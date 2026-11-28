@@ -133,3 +133,37 @@ commit at `end`.
 from the scratchpad (the fixture is not committed until the owner confirms its figures are test figures, not theirs: spending
 $80,004 and a $1.3M 401(k) are not round). Opus code review of the branch, fix wave, then open the PR (not merged), bind it with the
 ccd_pr tools.
+
+## Plan review (Opus, 2026-11-28) and what changed
+
+The review checked the placement (inside the pass loop after every `continue`: the kept pass's values), the draw table, the
+subtractions and the deposits as right, and found these. Each one supersedes the text above where they differ.
+
+1. **Row field only when on** (blocker): `tests/snapshot.js` and `tests/se_health.js` hash whole rows, so `timingGrowth` is
+   added as `if (timingF !== 0) row.timingGrowth = timingGrowth;` (the `row.iraDeducted` pattern). `ui_us.json` still moves (the new
+   markup, the default key, the MCP schema), so T6 runs `npm run snapshot:update` and the commit says that only the UI baseline moved.
+2. **Bond buckets, exact** (supersedes the blended rate and the spec's design point 1): the bucket strategy draws bonds first in a
+   down year, so a blended rate on the year-end mix would credit a stock-sized loss back on bond money in historical and Monte Carlo
+   crash years. `newWithdrawal` gets `bondTraditionalWithdrawn`, `bondTaxableWithdrawn`, `bondRothWithdrawn` (0), added at the draw
+   sites that know the bucket: `takeTraditional`, `takeTraditionalSplit`, `fillTraditional`, `fillTraditionalSplit`, `takeRoth`
+   (`if (bucket === 'bond...') ...`), and in the US-only shared wrappers `takeBondTaxable`, `takeRetirementBonds`, `takeBridgeOnly`
+   (Canada calls `takeTaxable` directly and is untouched). Each pool's stock draw is the total less the bond draw (and less the RMD
+   and the inherited draws); each bucket loses `d_i * r_i * f` at its own rate. The bridge counter falls in proportion to
+   `bondTaxable`. A pool emptied by its loss floors at 0 (asserted).
+3. **The RMD's share of a surplus earns nothing**: the surplus credits are scaled by `max(0, flow - rmd - inhDraw) / flow` (the
+   RMD and the scheduled inherited draw are December money).
+4. **Contributions per slot**: the credit goes through `accountsContribute(accts.trad, pool, slotCredit)` and the same for Roth
+   (exact attribution; it allocates as `accountsContribute` already does, only when the setting is on). The Roth basis ledger takes
+   nothing (earnings). The draw-side loss is pro rata across accounts (the same-allocation assumption): documented.
+5. **The backdoor's IRA dollars** (`bdA` / `bdB`, moved to Roth right after they land) take no credit, like a conversion.
+6. **Bridge top-up**: credited to `bondTaxable` only (`SURPLUS_OUT` does not separate it); documented.
+7. **Untimed, documented**: the tax part of the refill and ladder sales; one-time cash and the inherited Roth payout are not
+   credited, though cash later drawn from them is timed (a hysa-sized asymmetry).
+8. **UI**: the label also gets `style="display:block;margin-bottom:8px"` (index.html 55, 65); the Market assumptions details is
+   found from `#marketGroupState`; the pension field from `#pensionNoneBtn` (index.html 184, four buttons in two columns).
+   The new wiring module is US-only and imports `render` / `syncControls` directly.
+9. **T4 tolerance**: the review measured -0.035% (5.4%) and -0.043% (8%) at W/B 4% with a fixed nominal W; the test keeps 4% and
+   0.05%, and says it assumes a fixed W.
+10. **`start` for a saver** (owner to confirm): deposits earn a full year at `start`, so for someone still contributing `start` is
+    the more optimistic setting. One convention for both directions is kept (the owner's answer 3); the label and bubble say "all of
+    the year's money moves on January 1", not "conservative".
