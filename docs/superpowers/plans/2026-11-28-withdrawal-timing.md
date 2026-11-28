@@ -14,7 +14,7 @@ normalization: `values: ['end','mid','start']`. Tests first: `tests/unit/us/with
 
 **T2. Plumbing.** Seed exclusion and fingerprint (extend the prototype to three values), MCP field, save / load, undo.
 
-**T3. Control.** Markup in `src/us/index.html` (advanced assumptions, three-button choice with an info bubble), wiring in `fields.js`
+**T3. Control.** Markup in `src/us/index.html` (advanced assumptions; full-width `display:block` field, three-column `choice-3`, short labels, info bubble; see the spec's "Control layout"; the UI script checks every button is inside the group and the viewport at 1280 and 390 px), wiring in `fields.js`
 and `sync-controls.js` like `bondStart`; mobile layout. Playwright `test_withdrawal_timing.js`.
 
 **T4. Reference-model test.** `tests/unit/us/withdrawal-timing-monthly.test.js`.

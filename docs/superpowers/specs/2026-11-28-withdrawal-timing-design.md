@@ -50,6 +50,38 @@ cash events with no known date and get no timing treatment.
    accounts and different withdrawal records, so the haircut cannot be shared as code. Shared: the `f` lookup
    (`withdrawalTimingFraction`, `src/shared/core/projection/`), so Canada's PR reuses it. A roadmap line records the follow-up.
 
+## Control layout (checked against the built page)
+
+A plain `<div class="field">` is a two-column grid (label | 116px control). The bond-reserve start choice sits in that 116px column,
+so its second button ends past the sidebar group (measured at 1280 px: the "held" button spans 404 to 456 px against a group edge at
+441; at 390 px it ends at 396, off the 390 px screen). The new control must not copy that: it uses the full-width pattern of the
+income-type choices (`class="field" style="display:block"`, label above, `.choice` below), a three-column `.choice` (a `choice-3`
+modifier, `grid-template-columns:repeat(3,1fr)`), and short button labels that fit about 100 px at .82rem: **Through the year**
+(set active text "recommended" in the helper line, not on the button), **Start of year**, **End of year**. The Playwright script
+asserts each button's right edge is inside the group's and inside the viewport at 1280 and 390 px. The existing bond-reserve and
+pension-coverage choices have the same defect; fixing them is a separate one-line change (add `style="display:block"`), offered
+below, not part of this feature.
+
+## Review of the design points
+
+1. **Bond buckets, blended rate, pro rata** — keep. The exact alternative (record each draw's bucket in `wd`) touches every draw
+   path, which is where silent MAGI bugs live. The error is bounded: it needs a pool holding both stocks and bonds and a draw from the
+   bond share, and the rate gap between them (about 3 points) times half a year on a reserve draw is under 1.5% of the draw. Add a
+   test that fixes the bound, and a note in engine.md. Revisit only if the reserve draws in down years prove to matter in the Boldin
+   comparison (the fixture has no reserve).
+2. **Haircut placed after convergence** — keep, with one proof obligation. It is correct only if no later code in the year reads the
+   pre-haircut balances for a decision (the next year's opening balance is the only reader; the year's row and the estate figures
+   should read post-haircut). The plan's T5 adds the passes-identical test and a grep for readers of `bal.*` between the block and the
+   row. A haircut inside the snapshot would be wrong (the passes would rewind it).
+3. **Negative haircut in a down year** — keep as intended, but put a floor on its size. Growth credited back is
+   `withdrawn * |return| * f`, which in a -30% year at f = 1 returns 30% of the year's draw. That is the arithmetic of a January
+   lump that avoided the year's loss, and real for `start`, but it makes `start` look *better* than `end` in a crash. Document it, and
+   show both signs in the info bubble: "Withdrawals taken earlier in the year miss growth in good years and avoid losses in bad ones."
+   No clamp at zero: a clamp would make Monte Carlo biased (it would remove only the avoided losses).
+4. **Canada follow-up** — keep. The shared piece is only the fraction lookup. Record the follow-up in `docs/roadmap.md` in T6 so it
+   is not lost, and check at that point whether Canada's RRSP meltdown and FHSA need their own treatment (they are one-time moves,
+   like the US conversion: no haircut).
+
 ## Engine placement
 
 The haircut is applied once per year, **after the MAGI iteration has converged** and the year's withdrawals are final (the
