@@ -6,7 +6,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 86;
+const NEW_COUNT = 98;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -253,4 +253,19 @@ it('historical and Monte Carlo runs take the setting: success at mid is no highe
   const end = await at('end'), mid = await at('mid');
   c.expect(mid.hist <= end.hist).toBe(true);
   c.expect(mid.mc <= end.mc).toBe(true);
+});
+
+it('with the cliff plan and conversions on, year 0 converges to the same tax, MAGI, conversion and draws at every value', async () => {
+  const plan = {
+    singlePerson: false, ageA: 58, ageB: 58, retireAgeA: 58, retireAgeB: 58, lifeExpectancyA: 80, lifeExpectancyB: 80, stateTax: 'ma',
+    incomeA: 0, incomeB: 0, ssMonthlyA: 0, ssMonthlyB: 0, tradIraA: 0, trad401kA: 400000, trad401kB: 300000, rothIraA: 50000,
+    rothIraB: 0, roth401kA: 0, roth401kB: 0, taxable: 300000, basisRatio: 60, cash: 30000, cashReserve: 20000, bondYears: 3,
+    spending: 70000, acaEnabled: true, cliffGuardEnabled: true, rothConvEnabled: true, rothConvStartAge: 58, rothConvEndAge: 64,
+    rothConvBracket: 12,
+  };
+  const end = await runAt(plan, 'end'), mid = await runAt(plan, 'mid'), start = await runAt(plan, 'start');
+  for (const k of ['tax', 'magiProxy', 'conversionAmount', 'traditionalWithdrawn', 'taxableWithdrawn', 'rothWithdrawn']) {
+    c.expect(mid[0][k]).toBe(end[0][k]);
+    c.expect(start[0][k]).toBe(end[0][k]);
+  }
 });
