@@ -100,10 +100,13 @@ sale value). A pure function `assetValue(ctx, asset, year)`, so the year loop's 
 gainPct: gain / sale value }` through `lumpAmountsForYear`'s existing path (the same `taxFree` / `flowTotal` split), so taxes and
 MAGI need no new code. A named loan's balance that year is paid from the same year's flow (its schedule ends there).
 
-**Inflation and rates (Claude's call, after the builder check).** `rate` is nominal, as `homeGrowth` is (+3% property,
-−15% vehicle). The price grown to the buy year and the carrying cost use the run's own inflation factor, as one-time expenses do
-(`itemGrowthFactor`), so historical and Monte Carlo runs follow their path; `assetValue(ctx, asset, year)` takes that factor and
-stays one double per year across passes. The sale enters the lump path as a flat nominal amount (`flat`), `gainPct = 100 × gain /
+**Inflation and rates (owner's decision, 2026-11-29).** `rate` is **relative to inflation** (real): each year an asset's value
+is multiplied by that year's inflation (the run's own: the input in the normal projection, the year's history in a backtest, the
+path's in Monte Carlo) and then by `1 + rate`. Defaults about +0.5% for property (US home prices have run roughly 0-1% a year above
+inflation over the long run) and −15% for a vehicle. So a 1970s backtest grows a house about as fast as prices, a 1929-33 one
+shrinks it, and a car's value moves with the price level as used-car prices did in 2021-22. The price grown to the buy year and
+the carrying cost use the same factor, as one-time expenses do (`itemGrowthFactor`). `assetValue(ctx, asset, year)` takes that
+factor and stays one double per year across passes. The sale enters the lump path as a flat nominal amount (`flat`), `gainPct = 100 × gain /
 sale value`, matched on Partner A's age.
 
 **Survivor and death (Claude's call, after the builder check).** `owner` is `'A'`, `'B'` or `'joint'` (default joint). The

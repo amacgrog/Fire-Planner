@@ -113,6 +113,18 @@ intended behavior change: snapshot and golden figures move only for plans whose 
 **Tests.** Vitest per country: a loan whose term runs past the plan lowers the end value by exactly its last-year balance; a
 loan paid off before the end changes nothing. Badges bump.
 
+## 7. The main home's growth follows the run's inflation (both planners; to confirm with the owner)
+
+**What happens.** `growBalances` grows the home by a fixed `homeGrowth` every year (US `src/us/core/projection/balances.js:21`;
+Canada's equivalent), in historical and Monte Carlo runs too, so a 1970s backtest grows the house 3% while prices rise 10%. The
+asset list (its own design) uses a rate relative to inflation; the main home should match.
+
+**Fix.** The home grows each year by `(1 + homeGrowth) × (1 + i_year) / (1 + i_input)`: the input stays the nominal "Home value
+growth" the user knows, the normal projection (where `i_year` is the input) is unchanged (check that it is to the cent; if the
+division moves the last bit, special-case the normal run), and a backtest or Monte Carlo path follows its own year's prices.
+`futureHomePurchase` (rent then buy) prices the purchase the same way. An intended change to historical and Monte Carlo results
+for owners only; the commit says so.
+
 ## Non-goals
 
 Canada ports of 3 and 4 (later); per-list-row bands in the chart legend; changing what Optimize searches over.
