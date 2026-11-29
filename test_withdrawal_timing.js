@@ -12,8 +12,9 @@ const PLAN = {
   singlePerson: true, ageA: 60, retireAgeA: 60, lifeExpectancyA: 85, incomeA: 0, stateTax: 'tx', tradIraA: 0, trad401kA: 0,
   rothIraA: 0, roth401kA: 0, taxable: 1500000, basisRatio: 100, cash: 0, cashReserve: 0, spending: 60000, bondYears: 0,
 };
-// The choice groups whose buttons must fit: [first button id, label].
-const CHOICES = [['wtMidBtn', 'withdrawal timing']];
+// The choice groups whose buttons must fit: [first button id, label]. The bond-reserve start overflowed before it took the same
+// full-width layout.
+const CHOICES = [['wtMidBtn', 'withdrawal timing'], ['bondBuildBtn', 'bond reserve start']];
 
 async function open(browser, viewport, saved) {
   const context = await browser.newContext({ viewport });
@@ -33,6 +34,8 @@ const last = (r) => r[r.length - 1].investable;
 // Every button of the choice that holds `id`: inside its group (the enclosing <details>) and the viewport, right edges included.
 async function checkFits(page, id, label, width) {
   const res = await page.evaluate((bid) => {
+    // A phone opens on the results view: the inputs panel is shown the way its tab shows it.
+    document.getElementById('workspace').setAttribute('data-mobile-view', 'inputs');
     const btn = document.getElementById(bid);
     const group = btn.closest('details');
     group.open = true;
@@ -44,6 +47,7 @@ async function checkFits(page, id, label, width) {
     });
   }, id);
   for (const b of res) {
+    assert(b.right - b.left > 0, `${label} at ${width}: ${b.id} is not shown`);
     assert(b.right <= b.gRight + 0.5 && b.left >= b.gLeft - 0.5, `${label} at ${width}: ${b.id} spans ${b.left}-${b.right}, group ${b.gLeft}-${b.gRight}`);
     assert(b.right <= b.vw + 0.5, `${label} at ${width}: ${b.id} ends at ${b.right}, past the ${b.vw} px viewport`);
   }
