@@ -64,6 +64,11 @@ below, not part of this feature.
 
 ## Review of the design points
 
+**Superseded in part by the plan review (2026-11-28, the plan's "Plan review" section):** point 1 is built exactly (bond-bucket draw
+counters in `newWithdrawal`, each bucket at its own rate), because the bucket strategy draws bonds first in a crash year; the RMD's
+share of a surplus earns no credit; contributions are credited per account slot after convergence; `start` is optimistic, not
+conservative, for someone still saving.
+
 1. **Bond buckets, blended rate, pro rata** — keep. The exact alternative (record each draw's bucket in `wd`) touches every draw
    path, which is where silent MAGI bugs live. The error is bounded: it needs a pool holding both stocks and bonds and a draw from the
    bond share, and the rate gap between them (about 3 points) times half a year on a reserve draw is under 1.5% of the draw. Add a

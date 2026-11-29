@@ -131,6 +131,11 @@ cost is about two weeks before learning how they use the tool, and guessing whic
 - **8. Social Security survivor-claim optimizer** (`docs/next-batches-plan.md`, "Batch 8"): when a surviving
   spouse should start the survivor benefit and their own benefit, and when to switch, in both orders.
 
+Withdrawal timing follow-ups (US shipped opt-in 2026-11-28, `docs/superpowers/specs/2026-11-28-withdrawal-timing-design.md`):
+flip the US default from `end` to `mid` in its own PR (one-line default and an intended `snapshot:update`), once the Boldin
+comparison is reviewed; port it to Canada (its own year loop and `growBalances`, reusing `withdrawalTimingFraction`; the RRSP
+meltdown and FHSA moves stay untimed, like the US conversion).
+
 Later, not scheduled: E5 (real assets), the Canada province move, and Monte Carlo in a Web Worker (the engine is
 DOM-free and context-driven, so it can run off the main thread; the single-file build would need the worker inlined
 from a Blob URL, to check in Safari and Firefox; only if prep item 3's deferral and cache are not enough).

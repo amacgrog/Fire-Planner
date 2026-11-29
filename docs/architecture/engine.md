@@ -292,6 +292,26 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   rewound automatically; only scalars (depletedAge, homeDrawAge, firstWithdrawal) still need
   adding to `scalarSnapshot`; guardrail state lives in a `guardrails` object
   (`newGuardrails`, `guardrailSpendingMultiplier`, `recordGuardrailWithdrawal`).
+- **Withdrawal timing (US, 2026-11-28; spec `docs/superpowers/specs/2026-11-28-withdrawal-timing-design.md`).** `growBalances`
+  grows every balance for the whole year and the draws come out after it: every dollar leaves on December 31 (the default
+  `withdrawalTiming: 'end'`, fraction 0). At `'mid'` (0.5, close to a monthly engine: `withdrawal-timing-monthly.test.js`) or
+  `'start'` (1), `applyWithdrawalTiming` (`balances.js`) runs once a year **after the MAGI iteration has converged** (inside the
+  pass loop after every `continue`, so it reads the kept pass), just before the row: it is never income, tax or MAGI, never in the
+  snapshot, and year 0's tax and draws are the same at every value. Each dollar drawn loses `f` of a year of its own bucket's
+  return; `newWithdrawal` counts the bond buckets' draws (`bondTraditionalWithdrawn`, `bondTaxableWithdrawn`, `bondRothWithdrawn`,
+  set at the draw sites that know the bucket, the US-only bond-taxable wrappers in shared `draws.js` included), so a bucket-strategy
+  crash year's bond draw is priced at the bond return, not the stock return. Not timed: the RMD and 72(t) payments (late in the
+  year), the inherited last-resort draws (`inheritedGrossA/B`, `inheritedRothWithdrawn`: their own ledger) and scheduled draws,
+  Roth conversions, the backdoor, the ladder build, trims and refills and the tax part of their sales, home equity. Deposits earn
+  `f` of a year: the contributions per account slot through `accountsContribute` (less the backdoor's IRA dollars), the surplus to
+  cash, bonds and taxable scaled down by the share the RMD and the scheduled inherited draw paid, and the fill's kept cash. The
+  bridge counter moves with `bondTaxable`; a bridge top-up's credit is not added to the counter. A down year's return is negative,
+  so a draw then avoids part of the loss (no clamp: a clamp would bias Monte Carlo); at `'start'` a saver's deposits earn a full
+  year, so `'start'` is optimistic for someone still contributing. The draw-side loss falls on the pool's accounts pro rata (the
+  same-allocation assumption); one-time cash and the inherited Roth payout get no credit though cash later drawn from them is
+  timed. The readers of `bal` after the adjustment (`bridgeAtRetirement`, the investable sums, the row, the account log, next
+  year's growth) all see the timed balances. The row carries `timingGrowth` (the change, credits less losses) only when the setting
+  is on, so a default row is hash-identical. Canada is a follow-up (its year loop is separate; `withdrawalTimingFraction` is shared).
 
 ## Cash-flow fields on the row
 
