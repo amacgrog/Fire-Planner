@@ -1,6 +1,6 @@
 # Owner feedback 2026-11-29 and other assets: PR order
 
-Specs: [feedback batch](../specs/2026-11-29-feedback-batch-design.md) (pieces 1-7) and
+Specs: [feedback batch](../specs/2026-11-29-feedback-batch-design.md) (pieces 1-8) and
 [other assets](../specs/2026-11-29-assets-design.md). One plan per PR, written in full and reviewed just before its PR is built
 (the owner's rule); this file is the order. #131 merged 2026-11-29 (c365be2a): every PR starts from `main` and targets `main`.
 Badges: the next free US / Canada number at the time of each PR (US V209 and Canada V97 are taken by #131 / main).
@@ -9,6 +9,7 @@ Badges: the next free US / Canada number at the time of each PR (US V209 and Can
 | --- | --- | --- | --- |
 | 1 | 1 nest egg tile $0; 6 end value subtracts loans still owed | US + Canada (6 is US only) | [2026-11-29-pr1-nest-egg-end-loans.md](2026-11-29-pr1-nest-egg-end-loans.md) |
 | 2 | 7 main home growth follows the run's inflation | US + Canada | [2026-11-29-pr2-home-growth-inflation.md](2026-11-29-pr2-home-growth-inflation.md) |
+| 2b | 8 bond ladder build target: loan payments in, home purchase out | US + Canada | to write (after PR 2: the same engine lines) |
 | 3 | 2 spending bands in the cash-flow chart | US + Canada | to write |
 | 4 | 3 "Healthcare before Medicare" first in Spending | US | to write |
 | 5 | 4 income changes list | US | to write |

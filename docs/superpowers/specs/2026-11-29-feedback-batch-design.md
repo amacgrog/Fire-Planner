@@ -4,7 +4,7 @@ Status: design, approved pieces from the 2026-11-29 brainstorm. Built on PR #131
 US V209) and moved onto `main` once #131 merges. The asset list (property and vehicles) is its own design:
 [2026-11-29-assets-design.md](2026-11-29-assets-design.md).
 
-Six pieces, each its own PR (smallest and most user-visible first; 6 was added after the brainstorm and can ride with 1, both
+Eight pieces (7 and 8 added while planning), each its own PR (smallest and most user-visible first; 6 was added after the brainstorm and can ride with 1, both
 being small end-value / tile bugs). Pieces 1-3 and 6 are small changes; piece 4 is a small feature that copies an existing list;
 piece 5 is a diagnosis, not a build.
 
@@ -135,6 +135,27 @@ the inflation for that year"); rent, property tax and insurance keep their own r
 appreciation to the buy year) or "Stays in my budget" (the price in today's dollars grows with inflation only, as a buyer who
 would buy less home rather than pay more; in a backtest, the path's inflation). After the purchase the home grows by Home
 appreciation either way. The Other assets list gets the same choice per row (its spec).
+
+## 8. The bond ladder's build target: loan payments in, a home purchase out (both planners; owner's decision 2026-11-29)
+
+**What happens.** The reserve built before retirement (`planBondLadder`'s `ladderTarget`) is the sum of `projectedExpense(year)`
+over the first `bondYears` retirement years (`src/shared/core/income/projected-expense.js:10`): spending and its tiers,
+retired healthcare, LTC, housing and recurring extra expenses, at the plan's inflation. Two things differ from the reserve kept
+after the build (`reserveSpend * bondYears`, engine.md "The standard mode's maintained reserve"): the build leaves out the Loans
+list's payments, which the kept reserve counts, and it counts a rent-then-buy purchase's whole cash in the buy year (US
+`housingForYear` :52), which the kept reserve leaves out. So a plan with a loan paid in retirement builds less than it then keeps,
+and a purchase inside the window builds a reserve a house-price larger.
+
+**Fix (owner: "Loans and home purchase don't need to be sized... Yes please include loans").** `projectedExpense(year)` adds the
+year's scheduled loan payments (`loans[i].payments[year]` from `loanSchedules`, nominal, as the year loop pays them; never the
+survivor-year payoff of `loanPaymentForYear`, which is a one-time amount) and leaves out the purchase cash (the buy year's
+`purchaseCash`, Canada net of the FHSA as `reserveSpend` does). It stays plan-priced (no lookahead). `currentExpense`,
+`retirementExpense` (the nest egg tile, piece 1) and `ladderTarget` read it, so they follow.
+
+**Tests.** Vitest per country: a loan whose payments run into the window raises `ladderTarget` by exactly those years' payments;
+a loan paid off before retirement changes nothing; a purchase in the window no longer enters `ladderTarget`. An intended change
+for plans with a loan paid in the first bond years or a purchase in the window; every other plan stays exact to the cent, and the
+commit names the moved snapshots. Badges bump.
 
 ## Non-goals
 
