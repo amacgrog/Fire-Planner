@@ -46,13 +46,13 @@ const COUPLE = { ...PATCH, singlePerson: false, filingStatus: 'mfj', ageB: 60, r
   assert.strictEqual(s.estate.traditional, 1000000);
   assert.strictEqual(s.estate.lastTrad, 0);
   assert.strictEqual(s.estate.lastGain, 0);
-  const rest = s.estate.roth + s.estate.taxable + s.estate.cash + s.estate.homeEquity;
+  const rest = s.estate.roth + s.estate.taxable + s.estate.cash + s.estate.homeEquity - s.estate.loans;
   assert(Math.abs(s.value - (rest + 1000000 - 131700)) < 0.01, `single value ${s.value} vs ${rest + 1000000 - 131700}`);
 
   const c = await run(COUPLE);
   assert.strictEqual(c.estate.profile.filing, 'single', 'survivor return is single');
   // The survivor spends less (survivor spending share), so the balances differ; the tax on the traditional money must not.
-  const crest = c.estate.roth + c.estate.taxable + c.estate.cash + c.estate.homeEquity;
+  const crest = c.estate.roth + c.estate.taxable + c.estate.cash + c.estate.homeEquity - c.estate.loans;
   assert(Math.abs(c.value - (crest + 1000000 - 131700)) < 0.01, `survivor value ${c.value} vs ${crest + 1000000 - 131700}`);
   assert.deepStrictEqual(errors, []);
   await browser.close();

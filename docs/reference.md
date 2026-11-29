@@ -7450,3 +7450,17 @@ compares no conversions too, and picks it when not converting does better.
 - Tests: a test whose subject is not the timing pins `'end'` (the scan grid's `timing` option, `plan-households.js`'s property
   households, per-test pins with a one-line reason); identities (the cash-flow balance, the replay of `choose` at PLAN_G58) run at
   the default.
+
+## Nest egg tile and the end value with loans owed (2026-11-29; V210 US, V98 Canada)
+
+- Spec `docs/superpowers/specs/2026-11-29-feedback-batch-design.md` (pieces 1 and 6), plan
+  `docs/superpowers/plans/2026-11-29-pr1-nest-egg-end-loans.md` (reviewed by Opus before building).
+- `result.retirementExpense` was `ladder.ladderTranches[0]`: undefined with `bondYears` 0 (the "Nest egg for your retirement"
+  tile read $0 and 0% funded, the first-age tile "Beyond plan horizon") and half a year with 0.5. It is
+  `projectedExpense(retirementYear)` in both planners; `bondYears >= 1` is unchanged to the cent. Snapshots: the
+  `'R bondYears0'` scenarios moved in their non-row fields only (21 per planner).
+- The US `afterTaxEndValueUS` never subtracted the Loans list's balances still owed in the last year (the mortgage was already
+  out of `homeEquity`). `estate.loans` (the last row's `loanBalance`) now comes off. Canada's `afterTaxEstate` starts from the
+  last row's `total`, which already subtracted it. The value shows in the Roth optimizer card, the plan card's objective
+  breakdown and the claiming search; for a plan with a loan alive in its last year, the four relative-tolerance comparisons
+  (`bracketCandidateBetter`, `bracketEvenBest`, the stored-plan verdict, Optimize's `better`) can choose differently.
