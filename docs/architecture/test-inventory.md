@@ -94,7 +94,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   that the plan households PLAN_G58 and PLAN_G62 still plan and that PLAN_G58's no-refresh path is exercised;
   `--ignore-us-keys` drops those keys of the bundle's `us` part in both trees before comparing, for a base that still has a part
   this tree removed (Batch 5 step 5: `perYear,multiLever,scheduleCost,card`); the base of every stateless-engine stage is the stage 1 tree). The households of both live in
-  `tests/helpers/plan-households.js`. `__test_analysisBundle` (the guidance list's field impacts (`impacts`), the verdict and the moves (`verdict`, `moves`), the CAGR
+  `tests/helpers/plan-households.js` (its property households pin withdrawal timing `'end'`; `households()` runs PLAN_G58 and PLAN_G62 at the default `'mid'`). `__test_analysisBundle` (the guidance list's field impacts (`impacts`), the verdict and the moves (`verdict`, `moves`), the CAGR
   sweep, the unusual-assumption impacts, `us.planEndValue` (the after-tax end value on one historical path), the flat-bracket card, in both display modes; it throws if the state changed)
   and `__test_replaceState` (replace the state as load / undo / reset do, without `render()`) are installed by
   `src/shared/ui/install-test-hooks.js`; each country installer registers its part with `assignCountryAnalysis`.
@@ -285,7 +285,9 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   7a7df54 build produced when the plan was applied through the card on COUPLE62; it loads valid and unchanged, the guard still compares
   it, and the card says "computed for different inputs", where the pre-step-5 builds say "Applied plan in use."). Feedback B1
   adds three asserted cases ("ss start ..."): no switch key and a start age of 72 opens with the switch on and keeps 72, 80 opens
-  on at 75, and the switch off clamps 72 to 70.
+  on at 75, and the switch off clamps 72 to 70. The withdrawal timing default (2026-11-28) adds four: COUPLE62 with the step-5 plan
+  and the `madeFor` a fresh Apply stored before the flip (`'1106041688'`) loads at `'mid'` and reads "computed for different
+  inputs"; the same save at `'end'` reads fresh; a saved `'end'` is kept and a junk value loads as `'mid'`.
 - `tests/unit/us/ss-late-start.test.js` (Vitest, US, in `npm test`; feedback B1, 36 checks) — the Social Security start age
   past 70: on, 72 pays 0 before 72 and 24,000 (2,000 x 12, no inflation) from 72; off clamps 72 to 70 (paid from 70); on
   clamps 80 to 75; the migration of a save without the key; a hand-edited `"false"`; `clampSsStartAges` lowers only the top;
@@ -434,8 +436,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   conversion order, MAGI-iteration rewind, share invariants); `tests/account_inputs.js` —
   how the eight account inputs, the Roth basis rules, single-person mode and the opening
   ownership ratio feed the engine; `tests/unit/us/contribution-limits.test.js` (Vitest, in `npm test`) — the plan limits, catch-ups,
-  compensation limit, contribution order and profit sharing (hand-computed). `tests/unit/helpers/scan-grid.mjs` — test helper (ESM): `GAP_CASES` (the gap table's three households, `patch(lifeA, lifeB)`) and
-  `scanHouseholds({ conversions, mode })` (the 768-household sweep grid, `{ name, patch, g }` each, in the sweep's interleaved order);
+  compensation limit, contribution order and profit sharing (hand-computed). `tests/unit/helpers/scan-grid.mjs` — test helper (ESM): `GAP_CASES` (the gap table's three households, `patch(lifeA, lifeB, timing = 'end')`) and
+  `scanHouseholds({ conversions, mode, timing = 'end' })` (both pin the withdrawal timing to `'end'`, the timing their properties were found under; the US default is `'mid'`) (the 768-household sweep grid, `{ name, patch, g }` each, in the sweep's interleaved order);
   Vitest suites import it directly, the CommonJS scripts (`solver_scan.js`, `cliff_plan.js` F2) through
   `await import(pathToFileURL(...))`; it re-exports `legacyToAccounts`. `tests/legacy_balances.js` — test helper that turns the old
   pooled vocabulary (`traditional`, `roth`, `traditionalSharePctA`, `rothBasisPct`) into the
@@ -449,20 +451,23 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `tests/unit/us/bond-split.test.js` (Vitest, in `npm test`, US project; bond reserve split PR 2) — `fillSplit` where Roth covers the rest (traditional 300, Roth 400, 500 with a want of 100), `refillBondReserve`'s `tradShare` (0.8: 400 traditional and 100 Roth; the overflow to traditional when Roth is short; the taxable last resort unchanged; the default 1 the old order), a held year-0 retiree at `bondTradPct` 80 whose trace buckets keep four parts traditional to one part Roth through the same-year trim, `bondSplitHeld` (80 with ample Roth, 100 with none, null with no reserve; the build plan's fill at `rotationEndYear` and its 4:1 trace; the withdrawal-year refills at 4:1), no Roth money in the reserve until a conversion makes some, and `bondTradPct`'s normalization ('' / null / non-number 100, rounded, clamped).
 - `tests/unit/us/bridge.test.js` (Vitest, in `npm test`, US project; bond reserve split PR 3, Task 3.1) — the bridge counter `bal.bridgeBonds` in the shared moves, hand-computed: `trimBondReserve` (the retirement part trimmed by its own total, the bridge's dollars and basis share left; no key without a bridge), `refillBondReserve`'s deficit counting only the retirement part, `takeBondTaxable` (the bridge goes first, to 0 at the least, no key written without one), `takeBridgeOnly` (the bridge's pool with its basis share, never more than the bridge), `endBridge` (dollars and basis share to the brokerage, no tax), `routeSurplus` (retirement deficit first, then the bridge, both in `toBonds`; null `bondTarget` goes straight to the bridge; no `bridgeTarget` the old body), `rotateIntoBondLadder`'s bridge ramp (brokerage only, beside the retirement fill) and `growBalances` growing the counter only when held. Tasks 3.2-3.3 (runProjection): `bridgeBondYears` clamps, `bridgeOverAt` (single, couple, a dead partner), the held and build fills and `bridgeShortfall`, `bridgeAtRetirement`; a bucket-order and a standard-order crash at 52 (the fall years spend the bridge, not brokerage stocks; up years leave it), never refilled by a sale, the plain projection's relabel at 60 (rows `bonds` fall and `taxable` rises by the moved amount), a couple's end by the living partner (A dies at 62, B dies at 55), the surplus top-up of a held plan retiring now, and a build plan that turns 59 and a half inside its ramp. Task A2 (the follow-ups): the standard order's down-year bridge sale under a MAGI cap (`takeBridgeBonds`, hand-computed: a binding cap sells only the room and cash pays the rest, with no cash the reserve step sells the rest uncapped, no room, a zero-gain bridge identical capped or not, no cap or `off` bit-identical to `takeBridgeOnly` with `cappableGain` counting the gain, an up year leaves the bridge). Task A4: the bridge dollars a cap held back are released last (penalty-aware with Roth room enough or too small, the non-penalty-aware reserve step, no cap unchanged, a zero-gain bridge at room 0, and a run-level crash-at-52 `choose` year whose ACA stay-under trial holds with a held bridge as without one).
 - `tests/unit/us/withdrawal-timing.test.js` (Vitest, in `npm test`, US project; withdrawal timing) — `withdrawalTimingFraction`
-  (end 0, mid 0.5, start 1, anything else 0); `applyWithdrawalTiming` on hand-built balances at rates 1/8, 1/16, 1/32 (exact
+  (end 0, mid 0.5, start 1, anything else 0); the default `'mid'` (a state with no key gives the mid rows; normalization keeps the
+  three values and maps junk or a missing key to `'mid'`); `applyWithdrawalTiming` on hand-built balances at rates 1/8, 1/16, 1/32 (exact
   literals): a taxable draw at mid and start, a traditional pool's RMD untimed and its stock and bond draws at their own rates, a
   Roth draw at start with the inherited Roth and traditional last-resort draws untimed, a down year's credit back, the zero floor
   and basis clamp, the bridge counter in proportion, cash drawn and kept, the surplus deposits, the per-slot contribution credit
-  with the backdoor dollars excluded; the engine: `'end'` equals the default to the bit with no `timingGrowth`, year 0's draws and
+  with the backdoor dollars excluded; the engine: the default is `'mid'` (a state with no key gives the mid rows) and `'end'` carries no `timingGrowth`, year 0's draws and
   tax identical at mid and start (start twice mid's change), a working year's contribution and surplus credit, an RMD-funded
-  surplus untimed, a conversion untimed, normalization, the seed unchanged and the fingerprint changed only away from end,
-  historical and Monte Carlo success no higher at mid, and year 0 identical across the three with the cliff plan and conversions on.
+  surplus untimed, a conversion untimed, the seed unchanged at every value, the fingerprint at `'end'` the pre-flip literal
+  `'47067756'` and the default's different from it,
+  historical and Monte Carlo success no higher at mid, year 0 identical across the three with the cliff plan and conversions on, and at the default `apply` of `choose`'s intents
+  reproducing `choose` row for row (PLAN_G58).
 - `tests/unit/us/withdrawal-timing-monthly.test.js` (Vitest, in `npm test`, US project) — the planner's year rule at mid against a
   monthly engine (fixed nominal draw of 4%, 30 years, r 5.4% and 8%): within 0.05%, nearer than the end-of-year rule; start below
   mid below end. Pure arithmetic.
 - `test_withdrawal_timing.js` (root Playwright, US, in `npm run test:ui`) — each timing button changes `fireProjectionRows`
-  (through the year and start of year end lower, `timingGrowth` negative in year 0), End of year gives back the default rows
-  exactly, the choice survives a reload, and the timing and bond-reserve start buttons sit inside their sidebar group and the
+  (Through the year is the default and checked on load, `timingGrowth` negative in year 0; End of year has no timing field and ends
+  higher, start of year lower), Through the year gives back the default rows exactly, the choice survives a reload, and the timing and bond-reserve start buttons sit inside their sidebar group and the
   viewport at 1280x900 and 390x844 (inputs view) with no horizontal overflow.
 - `test_bond_reserve.js` (root Playwright, both planners, in `npm run test:ui`; bond reserve split PRs 1-3) — on a plan retiring in 5 years "Start with it held" raises `fireProjectionRows[0].bonds` from the ramp's first step to the whole reserve and Build restores it exactly; a plan retiring now with Build shows the `#bondStartNote` hint ("You retire this year: the reserve is built over your first 5 years...") with Build enabled and checked, and the hint hides once Held is picked; at bondYears 1 the hint says "your first year"; no horizontal scroll at 390x844, and both start buttons inside their group and the screen there (inputs view). US (PR 2): moving the `bondTradPct` slider from 100 to 80 changes the rows, the `#bondSplitNote` line is empty when the split was held and reads "Held 100/0 at retirement: not enough in Roth." with no Roth money, and the page does not overflow at 390x844 with the slider shown. US (PR 3): setting `bridgeBondYears` to 3 on a 52-year-old retiring now with a held reserve raises `fireProjectionRows[0].bonds`, a small brokerage shows `#bridgeShortNote` ("Bridge short by $...: the brokerage account is too small.") and it clears at 0, a large one shows none, and the page does not overflow at 390x844 with the field shown.
 - `tests/unit/shared/revolving-loan.test.js` (Vitest, in `npm test`, both projects; feedback B3, 98 US / 97 Canada checks) — a

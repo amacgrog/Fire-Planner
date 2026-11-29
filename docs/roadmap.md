@@ -132,9 +132,11 @@ cost is about two weeks before learning how they use the tool, and guessing whic
   spouse should start the survivor benefit and their own benefit, and when to switch, in both orders.
 
 Withdrawal timing follow-ups (US shipped opt-in 2026-11-28, `docs/superpowers/specs/2026-11-28-withdrawal-timing-design.md`):
-flip the US default from `end` to `mid` in its own PR (one-line default and an intended `snapshot:update`), once the Boldin
-comparison is reviewed; port it to Canada (its own year loop and `growBalances`, reusing `withdrawalTimingFraction`; the RRSP
-meltdown and FHSA moves stay untimed, like the US conversion).
+the US default flipped from `end` to `mid` (follow-up A, 2026-11-28, V207, plan
+`docs/superpowers/plans/2026-11-28-withdrawal-timing-default-mid.md`). The Canada port is planned and reviewed, on hold for later
+(owner, 2026-11-28): `docs/superpowers/plans/2026-11-28-withdrawal-timing-canada.md` (default `'end'`, so Canada's results do not
+move). After it, flip Canada's default to `'mid'` in its own small PR; the US-only `'end'` pins that would then need a Canada pin:
+`tests/unit/shared/moves.test.js`, `tests/unit/shared/maintained-reserve.test.js`, `tests/helpers/plan-households.js`.
 
 Later, not scheduled: E5 (real assets), the Canada province move, and Monte Carlo in a Web Worker (the engine is
 DOM-free and context-driven, so it can run off the main thread; the single-file build would need the worker inlined

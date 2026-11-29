@@ -86,7 +86,9 @@ const path = require('path');
       }
     }, [patch, lumps]);
 
-  const W = { singlePerson: true, ageA: 45, retireAgeA: 60, lifeExpectancyA: 90, incomeA: 100000, incomeKindA: 'wages', inflation: 0,
+  // Timing pinned to 'end' for the whole file: its subject is the lumps (twins compared to the cent and row for row), not the
+  // withdrawal timing (the US default is 'mid' since 2026-11-28; at 'mid' a twin's larger deposit also earns half a year).
+  const W = { withdrawalTiming: 'end', singlePerson: true, ageA: 45, retireAgeA: 60, lifeExpectancyA: 90, incomeA: 100000, incomeKindA: 'wages', inflation: 0,
     incomeGrowth: 0, stateTax: 'tx', k401PctA: 0, catchupPctA: 0, iraPctA: 0, profitSharingPctA: 0, megaBackdoor: false,
     healthPremiumA: 0, survivorEnabled: false, incomeSources: [], spending: 40000, guardrailsEnabled: false, acaEnabled: false,
     children: [], matchA: 0, bondYears: 0, tenure: 'rent', rent: 0, returnRate: 5, taxable: 0, cash: 0, tradIraA: 0, trad401kA: 0,

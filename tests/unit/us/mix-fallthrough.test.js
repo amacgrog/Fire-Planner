@@ -69,6 +69,9 @@ const HH = {
   homeValue: 400000, mortgage: 0, mortgagePrincipal: 0, mortgageRate: 0, mortgageYears: 0, mortgageStartAge: 0,
   spending: 60000, rothConvEnabled: false, guardrailsEnabled: false, survivorEnabled: false, cliffGuardEnabled: false,
   children: [], loans: [], oneTimeIncome: [], extraExpenses: [], lumpExpenses: [], spendingTiers: [], incomeSources: [],
+  // Timing pinned to 'end': the subject is the mix's fall-through, not the timing (at 'mid' roth-empty's cent drift meets a
+  // home-equity year, whose field the equivalence compares exactly).
+  withdrawalTiming: 'end',
 };
 // A per-age mix map (Partner A's age -> mode), the shape of optimizerState.withdrawalMixByAge.
 const mixFor = (mode, from, to) => new Map(Array.from({ length: to - from + 1 }, (_, i) => [from + i, mode]));

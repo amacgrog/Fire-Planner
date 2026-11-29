@@ -126,7 +126,8 @@ it('engine: profit sharing is untaxed employer money (Review Focus 4)', async ()
   // and MAGI unchanged.
   const run = (ps) => {
     const saved = JSON.parse(JSON.stringify(state));
-    Object.assign(state, { singlePerson: true, ageA: 40, retireAgeA: 60, incomeA: 150000, bondYears: 0, profitSharingPctA: ps });
+    // Timing pinned to 'end': the subject is the profit sharing's dollars (at 'mid' they also earn half a year), not the timing.
+    Object.assign(state, { singlePerson: true, ageA: 40, retireAgeA: 60, incomeA: 150000, bondYears: 0, profitSharingPctA: ps, withdrawalTiming: 'end' });
     try {
       const rows = JSON.parse(JSON.stringify(e.simulate(60).rows));
       const trace = e.accountTrace();

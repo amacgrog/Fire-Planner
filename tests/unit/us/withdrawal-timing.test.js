@@ -1,12 +1,16 @@
 // Withdrawal timing (US, withdrawalTiming end / mid / start): the fraction, applyWithdrawalTiming on hand-built balances (rates of
-// 1/8, 1/16 and 1/32 keep every product exact, so the expected values are hand-computed literals), and the engine: 'end' is the
-// default to the bit, the setting never reaches tax or MAGI, and each kind of money is timed or not as the spec says.
+// 1/8, 1/16 and 1/32 keep every product exact, so the expected values are hand-computed literals), and the engine: 'mid' is the
+// default, the setting never reaches tax or MAGI, and each kind of money is timed or not as the spec says.
 import { it, expect, afterAll, vi } from 'vitest';
 import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
+import { usPlan } from '../helpers/us-plan.js';
+import { createRequire } from 'node:module';
 
-const NEW_COUNT = 100;
+const require = createRequire(import.meta.url);
+
+const NEW_COUNT = 118;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -147,11 +151,13 @@ const runAt = async (patch, timing) => {
   return e.simulateRaw().rows;
 };
 
-// Both runs normalize to 'end', so the rows check is a guard on the key's plumbing; the default's bit-identity with the code before
-// the feature rests on tests/golden.js and tests/snapshot.js.
-it("'end' gives the default's rows to the bit, with no timingGrowth field", async () => {
-  const none = await runAt(RETIRED), end = await runAt(RETIRED, 'end');
-  c.expect(end).toStrictEqual(none);
+// The default is 'mid' (since the follow-up PR A): a state with no key runs at 'mid' and its rows carry timingGrowth; 'end' (the
+// planner's behavior before the setting) carries no timing field. Its bit-identity with the code before the feature rests on the
+// 'end'-pinned suites and the snapshot check recorded in the baselines commit.
+it("the default is 'mid': a state with no key gives the mid rows; 'end' has no timingGrowth field", async () => {
+  const none = await runAt(RETIRED), mid = await runAt(RETIRED, 'mid'), end = await runAt(RETIRED, 'end');
+  c.expect(none).toStrictEqual(mid);
+  c.expect(none[0].timingGrowth < 0).toBe(true);
   c.expect('timingGrowth' in end[0]).toBe(false);
 });
 
@@ -215,31 +221,41 @@ it('a Roth conversion year: the conversion is not timed', async () => {
   c.expect(mid[0].taxable < end[0].taxable).toBe(true);
 });
 
-it('normalization keeps the three values and maps a junk value to end', async () => {
+it("normalization keeps the three values and maps a junk value or a missing key to the default 'mid'", async () => {
   const w = await world();
   const { normalizeState } = await w.load('us/ui/inputs/normalize-state.js');
   c.expect(normalizeState({ withdrawalTiming: 'mid' }).withdrawalTiming).toBe('mid');
   c.expect(normalizeState({ withdrawalTiming: 'start' }).withdrawalTiming).toBe('start');
-  c.expect(normalizeState({ withdrawalTiming: 'later' }).withdrawalTiming).toBe('end');
-  c.expect(normalizeState({}).withdrawalTiming).toBe('end');
+  c.expect(normalizeState({ withdrawalTiming: 'end' }).withdrawalTiming).toBe('end');
+  c.expect(normalizeState({ withdrawalTiming: 'later' }).withdrawalTiming).toBe('mid');
+  c.expect(normalizeState({}).withdrawalTiming).toBe('mid');
 });
 
-it('the Monte Carlo seed is the same at every value; the stored-plan fingerprint changes only away from end', async () => {
+// ss-claim-basis.test.js's RETIREE: its stored-plan fingerprint before the default became 'mid' was '47067756' (recorded on the
+// pre-flip build; the literal that suite pins at 'end').
+const FP_RETIREE = {
+  singlePerson: true, ageA: 65, retireAgeA: 65, lifeExpectancyA: 90, incomeA: 0, spending: 40000, taxable: 800000, cash: 30000,
+  inflation: 0, ssMonthlyA: 2000, ssStartAgeA: 65, stateTax: 'tx', acaEnabled: false, healthcare: 0, rothConvEnabled: false,
+};
+it("the Monte Carlo seed is the same at every value; the fingerprint counts the key away from 'end', so the default moved it", async () => {
   const w = await world();
-  const s = await w.setState({});
+  const s = await w.setState(FP_RETIREE);
   const { monteCarloSeed } = await w.load('shared/core/projection/simulate.js');
   const seed = monteCarloSeed(2026, 500, s);
-  c.expect(monteCarloSeed(2026, 500, { ...s, withdrawalTiming: 'mid' })).toBe(seed);
+  c.expect(monteCarloSeed(2026, 500, { ...s, withdrawalTiming: 'end' })).toBe(seed);
   c.expect(monteCarloSeed(2026, 500, { ...s, withdrawalTiming: 'start' })).toBe(seed);
   // plan-optimizer.js sits in the UI tree: its imports look elements up at load, so give them an empty document.
   vi.stubGlobal('document', { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {} });
   try {
     const { storedPlanFingerprint } = await w.load('us/ui/results/plan-optimizer.js');
+    // 'end' gives the pre-flip fingerprint back: a plan applied before the flip reads fresh again once End of year is picked.
+    c.expect(storedPlanFingerprint({ ...s, withdrawalTiming: 'end' })).toBe('47067756');
+    // The default ('mid') is in the hash: a plan applied before the flip (madeFor '47067756') now reads "computed for different inputs".
+    c.expect(s.withdrawalTiming).toBe('mid');
+    c.expect(storedPlanFingerprint(s) === '47067756').toBe(false);
     const { withdrawalTiming, ...noKey } = s;
-    const a = storedPlanFingerprint(noKey);
-    c.expect(storedPlanFingerprint({ ...s, withdrawalTiming: 'end' })).toBe(a);
-    c.expect(storedPlanFingerprint({ ...s, withdrawalTiming: 'mid' }) !== a).toBe(true);
-    c.expect(storedPlanFingerprint({ ...s, withdrawalTiming: 'start' }) !== storedPlanFingerprint({ ...s, withdrawalTiming: 'mid' })).toBe(true);
+    c.expect(storedPlanFingerprint(noKey)).toBe(storedPlanFingerprint(s));
+    c.expect(storedPlanFingerprint({ ...s, withdrawalTiming: 'start' }) !== storedPlanFingerprint(s)).toBe(true);
   } finally {
     vi.unstubAllGlobals();
   }
@@ -275,5 +291,40 @@ it('with the cliff plan and conversions on, year 0 converges to the same tax, MA
   for (const k of ['tax', 'magiProxy', 'conversionAmount', 'traditionalWithdrawn', 'taxableWithdrawn', 'rothWithdrawn']) {
     c.expect(mid[0][k]).toBe(end[0][k]);
     c.expect(start[0][k]).toBe(end[0][k]);
+  }
+});
+
+// The plan-level suites pin 'end' (their households were picked for a property under it), so one replay invariant runs at the
+// default: apply of choose's own intents reproduces choose, row for row, for PLAN_G58 (its ACA stay-unders) at 'mid'.
+it("at the default 'mid', apply of choose's intents reproduces choose (PLAN_G58)", async () => {
+  const { PLAN_G58 } = require('../../helpers/plan-households.js');
+  const w = await world();
+  await w.setState({ ...PLAN_G58, withdrawalTiming: 'mid' });
+  const { makePlan } = await w.load('us/core/cliff-plan/plan-shape.js');
+  const P = await usPlan(w);
+  const chosen = P.runPlanMode({ planMode: 'choose', plan: makePlan({}) });
+  c.expect(Object.keys(chosen.intents).length > 0).toBe(true);
+  c.expect(chosen.rows[0].timingGrowth !== undefined).toBe(true);
+  const applied = P.runPlanMode({ planMode: 'apply', plan: makePlan({ intents: chosen.intents, family: 'all' }) });
+  c.expect(applied.rows).toStrictEqual(chosen.rows);
+  c.expect(applied.depletedAge).toBe(chosen.depletedAge);
+  c.expect(applied.homeDrawAge).toBe(chosen.homeDrawAge);
+});
+
+// The same invariant on a sample of the scan grid at the default (the grid pins 'end' for its property suites): four households,
+// conversions on, every 96th of the 384.
+it("at the default 'mid', apply of choose's intents reproduces choose on a scan-grid sample", async () => {
+  const { scanHouseholds } = await import('../helpers/scan-grid.mjs');
+  const sample = scanHouseholds({ conversions: true, timing: 'mid' }).filter((_, i) => i % 96 === 0);
+  c.expect(sample.length).toBe(4);
+  for (const h of sample) {
+    const w = await world();
+    await w.setState(h.patch);
+    const { makePlan } = await w.load('us/core/cliff-plan/plan-shape.js');
+    const P = await usPlan(w);
+    const chosen = P.runPlanMode({ planMode: 'choose', plan: makePlan({}) });
+    c.expect(chosen.rows[0].timingGrowth !== undefined, h.name).toBe(true);
+    const applied = P.runPlanMode({ planMode: 'apply', plan: makePlan({ intents: chosen.intents, family: 'all' }) });
+    c.expect(applied.rows, h.name).toStrictEqual(chosen.rows);
   }
 });

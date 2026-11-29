@@ -15,7 +15,8 @@ import { GAP_CASES } from '../helpers/scan-grid.mjs';
 
 const c = makeCounter();
 const FIXTURE = JSON.parse(fs.readFileSync(new URL('../../fixtures/dana-and-chris.json', import.meta.url), 'utf8'));
-const ZERO = { taxable: 0, cash: 0, tradIraA: 0, tradIraB: 0, trad401kA: 0, trad401kB: 0, rothIraA: 0, rothIraB: 0, roth401kA: 0, roth401kB: 0, hysaRate: 0 };
+// Timing pinned to 'end': this test's subject is the conversion's held kinds in households found under it, not the withdrawal timing (the US default is 'mid' since 2026-11-28).
+const ZERO = { taxable: 0, cash: 0, tradIraA: 0, tradIraB: 0, trad401kA: 0, trad401kB: 0, rothIraA: 0, rothIraB: 0, roth401kA: 0, roth401kB: 0, hysaRate: 0, withdrawalTiming: 'end' };
 // a self stream owned by A (se-settlement-plan.test.js's)
 const stream = (amount) => ({ amount, startAge: 55, endAge: 75, followGrowth: false, growth: 0, owner: 'A', kind: 'self', contribute: false, deferralType: 'traditional', deferralPct: 0, matchPct: 0, afterTaxPct: 0, personalPct: 0, profitSharingPct: 0, healthPremium: 0 });
 
@@ -40,7 +41,7 @@ const at = (sim, trace, age) => {
 
 it('the fixture: the dashboard run', async () => {
   const w = await world();
-  await w.setState(FIXTURE.state);
+  await w.setState({ ...FIXTURE.state, withdrawalTiming: 'end' }); // timing pinned to 'end' (the fixture's figures were recorded under it)
   const ctx = await w.ctx({ withPlan: true });
   // premises (docs/next-batches-plan.md, S3 results): the plan keeps the 10% bracket for the 22% setting; run-out 95 (a depletion
   // age, measured on Node 24: a last-bit difference on Node 22 could in principle move it, but the S3 figures carry years of margin)
@@ -68,7 +69,7 @@ it('the fixture: the dashboard run', async () => {
 
 it("the fixture: the card's 22% row", async () => {
   const w = await world();
-  await w.setState(FIXTURE.state);
+  await w.setState({ ...FIXTURE.state, withdrawalTiming: 'end' }); // timing pinned to 'end' (the fixture's figures were recorded under it)
   const store = await w.load('shared/core/store.js');
   const { optimizerState } = await w.load('us/core/optimizer-state.js');
   const { planForState } = await w.load('us/core/cliff-plan/planning.js');

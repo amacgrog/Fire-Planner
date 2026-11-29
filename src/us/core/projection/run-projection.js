@@ -224,7 +224,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     // Partner A's share of the pooled traditional balance (normalizeState
     // already clamps this to 0-100) — see traditionalShareA/B below.
     const opening = openingAccounts(ctx.inputs);
-    // Withdrawal timing: the fraction of a year of growth a withdrawn dollar misses (0 at the default 'end': nothing runs).
+    // Withdrawal timing: the fraction of a year of growth a withdrawn dollar misses (0 at 'end': nothing runs; the default 'mid' is 0.5).
     const timingF = withdrawalTimingFraction(inputs.withdrawalTiming);
     const hysa = pct(inputs.hysaRate),
       wageGrowth = pct(inputs.incomeGrowth),
@@ -3109,7 +3109,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         }
         // Historical and scenario rows also carry the running inflation factor (real-dollar charts divide by it).
         if (rowFactor) row.cumFactor = factor;
-        // Withdrawal timing: the year's growth change from it, on a row of a run with the setting on only (a default run's rows are unchanged).
+        // Withdrawal timing: the year's growth change from it, on a row of a run with the setting on only (an 'end' run's rows are those of the code before the setting).
         if (timingF !== 0) row.timingGrowth = timingGrowth;
         if (twoReturns) {
           row.magiA = magiHistoryA[year];

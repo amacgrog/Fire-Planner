@@ -7433,3 +7433,20 @@ compares no conversions too, and picks it when not converting does better.
 - Baselines moved: `tests/snapshots/ui_us.json`, the "std R everything" surface's `textHash` / `textLength` (the open card's
   intro sentence and its new first row); its projection and rows hashes did not move. (`out.rothOptimizer` of the shared hooks
   feeds `tests/analysis_parity.js`, a refactor comparison, not the snapshot.) No row, golden or Monte Carlo figure moved.
+
+## Withdrawal timing default 'mid' (2026-11-28; V207 US)
+
+- Follow-up A of the withdrawal timing feature (spec `docs/superpowers/specs/2026-11-28-withdrawal-timing-design.md`, plan
+  `docs/superpowers/plans/2026-11-28-withdrawal-timing-default-mid.md`): the US `withdrawalTiming` default and its normalize
+  fallback are `'mid'`. The owner decided it after comparing a test plan with another planner's monthly engine (not recorded).
+- What moved at the default: every US projection (564 of 564 snapshot scenarios), the UI baseline (rows now carry
+  `timingGrowth`; the copy, the markup's checked button, the MCP schema's fallback), the legacy corpus hashes. `'end'` checked
+  bit-identical: every snapshot scenario forced to `'end'` matched the old `us.json` exactly, and the UI surfaces' projection and
+  rows hashes at `'end'` matched the old `ui_us.json` (only text, markup and MCP hashes moved). Golden tests did not move.
+- Saved plans: the fingerprint counts the key away from `'end'`, so the default is now in the hash, a deliberate break from the
+  "no saved plan goes stale" rule for new keys: a plan applied before the flip reads "computed for different inputs" (the guard
+  still compares it and uses it only if it still wins) and fresh again if End of year is picked. Same reasoning as the step-5
+  decision (2026-10-29: no fingerprint compatibility code).
+- Tests: a test whose subject is not the timing pins `'end'` (the scan grid's `timing` option, `plan-households.js`'s property
+  households, per-test pins with a one-line reason); identities (the cash-flow balance, the replay of `choose` at PLAN_G58) run at
+  the default.

@@ -84,6 +84,9 @@ async function run(file, label, extra) {
       );
     else await setInput(page, id, value);
   }
+  // Withdrawal timing pinned to End of year: the invariant reads the balance path, and a draw timed through the year misses part
+  // of the nominal return, which moves with inflation (the year-end draw is the timing convention the comment above names).
+  if (await page.evaluate(() => !!document.getElementById('wtEndBtn'))) await click(page, 'wtEndBtn');
   await click(page, 'rentBtn');
   await setInput(page, 'rent', 0);
   await setInput(page, 'taxable', 0);

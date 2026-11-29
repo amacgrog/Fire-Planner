@@ -41,6 +41,9 @@ import { render } from './render.js';
   // false), each appended after the rest, so no saved plan goes stale when they ship (spec 9's rule for every new key). The widowed
   // keys (PR 2) count only for a widowed single person (the engine reads them only then), each away from its default. The
   // federal rate change's three keys (feedback C2) count only while its percent is not 0, appended after the rest.
+  // Withdrawal timing counts only away from 'end' (the convention every plan before the setting was made for). Its default became
+  // 'mid' (2026-11-28), so the default is in the hash: a deliberate break from spec 9's rule, because the numbers moved. A plan
+  // applied before the flip reads "computed for different inputs" (the guard still compares it), and fresh again at 'end'.
   function fingerprintJson(s) {
     const { storedPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, bondTradPct, bridgeBondYears, withdrawalTiming, ...rest } = withoutInertListKeys(normalizeState(s));
     const out = ssBenefitCutPct > 0 ? { ...rest, ssBenefitCutPct, ssBenefitCutStartYear } : rest;
@@ -68,7 +71,7 @@ import { render } from './render.js';
     if (bondTradPct !== 100) out.bondTradPct = bondTradPct;
     // PR 3: the bridge size counts only away from its default (0), appended after bondTradPct.
     if (bridgeBondYears !== 0) out.bridgeBondYears = bridgeBondYears;
-    // Withdrawal timing: counts only away from its default ('end'), appended last.
+    // Withdrawal timing: counts only away from 'end' (the pre-setting convention; the default is 'mid'), appended last.
     if (withdrawalTiming !== 'end') out.withdrawalTiming = withdrawalTiming;
     return JSON.stringify(out);
   }

@@ -6,6 +6,11 @@
 const { scenarios } = require('../snapshot_scenarios.js');
 const { legacyToAccounts } = require('../legacy_balances.js');
 
+// Withdrawal timing: the US households below that were picked for a plan property (PLAN_G58, planG62, ORDER_*, SPLIT_*) pin
+// 'end', the timing they were found under (the US default is 'mid' since 2026-11-28). households()' own entries and the constants
+// shared with Canada (LOAN, SURVIVOR, CHILD, DEPLETING) stay at each planner's default.
+const END = { withdrawalTiming: 'end' };
+
 const ACCOUNTS0 = { tradIraA: 0, tradIraB: 0, trad401kA: 0, trad401kB: 0, rothIraA: 0, rothIraB: 0, roth401kA: 0, roth401kB: 0, rothIraBasisA: 0, rothIraBasisB: 0 };
 
 // `std G single 58 aca default`, converted with legacyToAccounts. Its kept plan has three `under aca400` intents (62-64).
@@ -13,13 +18,13 @@ const PLAN_G58 = {
   singlePerson: true, children: [], ageA: 58, ageB: 58, retireAgeA: 58, retireAgeB: 58, lifeExpectancyA: 95, lifeExpectancyB: 95,
   acaEnabled: true, acaEnhanced: false, stateTax: 'tx', rothConvEnabled: true, rothConvBracket: 22, rothConvStartAge: 58,
   rothConvEndAge: 72, withdrawalMixEnabled: false, smoothWithdrawals: false, ruleOf55A: false, ruleOf55B: false,
-  sepp72tK401A: false, taxable: 300000, spending: 60000, ...ACCOUNTS0, trad401kA: 1500000, rothIraA: 200000,
+  sepp72tK401A: false, taxable: 300000, spending: 60000, ...ACCOUNTS0, trad401kA: 1500000, rothIraA: 200000, ...END,
 };
 
 // `std G mfj 62 aca 400% smooth` (the neighbouring row; it keeps the same three intents).
 function planG62() {
   const g62 = scenarios(true).find((s) => s.name === 'std G mfj 62 aca 400% smooth');
-  return legacyToAccounts(g62.patch, null);
+  return { ...legacyToAccounts(g62.patch, null), ...END };
 }
 
 const LOAN = { principal: 40000, balance: 30000, rate: 6, term: 10, extra: 500 };
@@ -34,7 +39,7 @@ const DEPLETING = { spending: 120000 };
 const ORDER_GRID = {
   children: [], lifeExpectancyA: 95, lifeExpectancyB: 95, acaEnabled: true, acaEnhanced: false, stateTax: 'tx', smoothWithdrawals: false,
   withdrawalMixEnabled: false, rothConvEnabled: false, rothConvEndAge: 72, rothConvBracket: 22, ruleOf55A: false, ruleOf55B: false,
-  sepp72tK401A: false, cliffGuardEnabled: true, ...ACCOUNTS0,
+  sepp72tK401A: false, cliffGuardEnabled: true, ...ACCOUNTS0, ...END,
 };
 // ORDER_DROP: order intents only, which the whole-run keep rule drops (Task 2's H1, moved in Task 3: with the toggle on its kept
 // plan holds no order, since the order at 68 depletes at 95 where the plan without it never does). `single person; age 66;
@@ -71,7 +76,7 @@ const SPLIT_H1 = {
   retireAgeB: 60, pensionCoverage: 'b', pensionYearlyA: 0, pensionStartAgeA: 60, pensionYearlyB: 90000, pensionStartAgeB: 60,
   trad401kA: 1000000, trad401kB: 1000000, taxable: 0, cash: 0, spending: 120000, rothConvEnabled: false, rothConvStartAge: 60,
   rothConvEndAge: 61, cliffGuardEnabled: true, withdrawalMixEnabled: true, smoothWithdrawals: false, acaEnabled: false,
-  stateTax: 'tx', ruleOf55A: false, ruleOf55B: false, sepp72tK401A: false,
+  stateTax: 'tx', ruleOf55A: false, ruleOf55B: false, sepp72tK401A: false, ...END,
 };
 // SPLIT_ML: SPLIT_H1 marrying at A's 63 (joint returns from then: no split).
 const SPLIT_ML = { ...SPLIT_H1, marryLater: true, marriageAgeA: 63 };
@@ -93,8 +98,10 @@ function households(isUS) {
         ['ny', { stateTax: 'ny' }],
         ['ca', { stateTax: 'ca' }],
         ['pa', { stateTax: 'pa' }],
-        ['PLAN_G58', PLAN_G58],
-        ['PLAN_G62', planG62()],
+        // The ratchet and parity invariants run the cliff-plan households at the default 'mid' (their pinned 'end' is for the
+        // property suites).
+        ['PLAN_G58', { ...PLAN_G58, withdrawalTiming: 'mid' }],
+        ['PLAN_G62', { ...planG62(), withdrawalTiming: 'mid' }],
       ]
     : [
         ['default', {}],

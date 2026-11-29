@@ -84,7 +84,9 @@ const { WITHDRAWAL_MIX_CANDIDATES } = await import(pathToFileURL(path.join(ROOT,
 // conversions 60-74 at 22%; Texas; the withdrawal toggle off.
 const TWO_RETURN = {
   name: 'couple 60, two returns to 63, ACA (TX)',
-  patch: (lifeA, lifeB) => ({
+  // withdrawalTiming pinned to 'end', as GAP_CASES (scan-grid.mjs): the yardstick's figures were measured under it.
+  patch: (lifeA, lifeB, timing = 'end') => ({
+    withdrawalTiming: timing,
     singlePerson: false, filingStatus: 'single', marryLater: true, marriageAgeA: 63, children: [],
     ageA: 60, ageB: 60, retireAgeA: 60, retireAgeB: 60, lifeExpectancyA: lifeA, lifeExpectancyB: lifeB,
     pensionCoverage: 'b', pensionYearlyA: 0, pensionStartAgeA: 60, pensionYearlyB: 60000, pensionStartAgeB: 60,
