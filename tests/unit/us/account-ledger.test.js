@@ -275,6 +275,9 @@ it('6c. a market drop between the RMD sizing and the draw', async () => {
   const crash = {
     ...FLAT, ageA: 100, retireAgeA: 100, lifeExpectancyA: 102, ageB: 50, retireAgeB: 50, lifeExpectancyB: 102, incomeA: 0, incomeB: 0,
     matchA: 0, spending: 0, tradIraA: 0, tradIraB: 0, trad401kA: 100000, trad401kB: 900000, rothIraA: 0, rothIraB: 0, taxable: 2000000, cash: 0, cashReserve: 0,
+    // Timing pinned to 'end': the subject is the ledger's RMD draw; since follow-up C (2026-11-29) the part of the RMD that pays
+    // the year's tax is timed, which in a -90% year credits the pool after the draw.
+    withdrawalTiming: 'end',
   };
   const r = withPatch(crash, () => e.accountTrace(undefined, undefined, (y) => [2000 + y, -90, 0, 0]));
   closeArr(r[0].trad, [0, 0, 0, 90000 - (100000 / 6.4 - 10000)], 'a partner short of their RMD is emptied and the ledger still matches the pool');

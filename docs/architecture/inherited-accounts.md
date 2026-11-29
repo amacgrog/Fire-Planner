@@ -16,7 +16,12 @@ in Partner A's age, `owner` A/B, a past year allowed). **Ledger:** `inheritedLed
 ledger is cloned and restored with the MAGI-iteration snapshot (`inheritedClone/Restore`). `inheritedYear` computes the year's draws once,
 before the iteration, from start-of-year balances (`INH_OUT.drawA/B` by pre-remap slot, `rothPayout`); `inheritedApply` grows each open
 row at the year's stock return, takes the draw, closes an emptied or expired row, and is the only place a row opens (a future row after
-that year's growth, with no scheduled draw in its receipt year; it gets its slot and post-remap slot when it opens, `b816cc9`). **The
+that year's growth, with no scheduled draw in its receipt year; it gets its slot and post-remap slot when it opens, `b816cc9`).
+**Withdrawal timing** (follow-up C, 2026-11-29; engine.md, "December money"): at `'mid'` / `'start'`, `inheritedTimingLoss(inh, bal,
+share, rate)` charges each open traditional row its scheduled draw's spent share times `stockReturn * f`, once, on the kept pass after
+convergence (not in the snapshot: it runs after the last restore), and moves `bal.inheritedTrad` by the change; next year's
+`inheritedClone` and draw read the reduced balance. A row closed this year (its deadline year) takes nothing; the caller charges its part to
+`bal.taxable`. The last-resort draws are not timed. **The
 schedule** is `inheritedDraw(b, r, k, L, roth, stretch)`: a 10-year traditional row `min(grown, max(grown / (11 - k), b / (L - k + 1)))`
 (the RMD on the heir's factor as a floor, the account as a cap; the whole account in year 10 or when `L - k + 1 <= 1`); a Roth row
 nothing until year 10, then the whole account, a tax-free transfer to `bal.cash` (no flow, tax or MAGI); a **stretch** row (decision 17:

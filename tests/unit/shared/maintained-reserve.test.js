@@ -94,8 +94,10 @@ async function runner() {
 const atTarget = (r) => Math.abs(r.bonds - r.target) <= 1e-6 * r.target;
 
 it('the standard projection holds the reserve at its target in every year after the build (refill after a shortfall)', async () => {
-  const { std, household } = await runner();
-  const rows = std(household);
+  const { isUS, std, household } = await runner();
+  // Timing pinned to 'end': the subject is the refill, which runs before the timing; since follow-up C (2026-11-29) the RMD years'
+  // spent RMD is timed, so at 'mid' its bond-bucket loss lands after the refill and the reserve ends a little under the target.
+  const rows = std(isUS ? { ...household, withdrawalTiming: 'end' } : household);
   const after = rows.slice(4);
   expect(after.length > 15).toBe(true);
   // The target grows 3% a year and the bonds earn nothing: without the refill the reserve would fall behind it every year.

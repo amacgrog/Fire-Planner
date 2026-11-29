@@ -206,7 +206,9 @@ const path = require('path');
       return withCode - tx;
     }, [profile, code, trad]);
   const Z0 = { accounts: 0 };
-  const H = { singlePerson: false, ageA: 60, ageB: 60, retireAgeA: 60, retireAgeB: 60, lifeExpectancyA: 90, lifeExpectancyB: 90,
+  // Timing pinned to 'end': this file's subject is the inherited ledger (hand-computed schedules, tax kinds, conservation twins), not
+  // the withdrawal timing; since follow-up C (2026-11-29) the spent scheduled draw is timed at 'mid', which moves the balances.
+  const H = { withdrawalTiming: 'end', singlePerson: false, ageA: 60, ageB: 60, retireAgeA: 60, retireAgeB: 60, lifeExpectancyA: 90, lifeExpectancyB: 90,
     incomeA: 0, incomeB: 0, stateTax: 'tx', acaEnabled: false, guardrailsEnabled: false, returnRate: 7, inflation: 0, spending: 40000,
     taxable: 1000000, cash: 0, bondYears: 0, tenure: 'rent', rent: 0, tradIraA: 0, trad401kA: 0, rothIraA: 0, roth401kA: 0,
     tradIraB: 0, trad401kB: 0, rothIraB: 0, roth401kB: 0, rothConvEnabled: false, cliffGuardEnabled: false, survivorEnabled: false,
