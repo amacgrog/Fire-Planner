@@ -71,6 +71,18 @@ const year0Bonds = (page) => page.evaluate(() => (window.__test_flushRender(), w
         assert.strictEqual(await noteHidden(page), true, `${p.name}: the hint hides once Held is picked`);
         assert(held > built * 2, `${p.name}: held from year 0 holds more than the ramp's first step (${held} vs ${built})`);
         assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, `${p.name}: no horizontal overflow at 390px`);
+        // The start buttons sit inside their sidebar group and the screen (the field is full width: label above, buttons below).
+        const fit = await page.evaluate(() => {
+          document.getElementById('workspace').setAttribute('data-mobile-view', 'inputs');
+          const g = document.getElementById('bondBuildBtn').closest('details');
+          g.open = true;
+          const gr = g.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+          return ['bondBuildBtn', 'bondHeldBtn'].map((id) => {
+            const r = document.getElementById(id).getBoundingClientRect();
+            return { id, ok: r.width > 0 && r.left >= gr.left - 0.5 && r.right <= gr.right + 0.5 && r.right <= vw + 0.5, right: r.right, gRight: gr.right };
+          });
+        });
+        for (const b of fit) assert(b.ok, `${p.name}: ${b.id} ends at ${b.right}, group at ${b.gRight} (390px)`);
         // A reserve of one year or less: the hint says "year", not "1 years".
         await page.evaluate(() => document.getElementById('bondBuildBtn').click());
         await page.evaluate(() => {

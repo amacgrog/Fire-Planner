@@ -65,6 +65,10 @@
     bondYears: 5,
     bridgeBondYears: 0,
     bondStart: 'build',
+    // When the year's money leaves (and enters) the accounts: 'end' (the default, as before: every draw after a full year of growth),
+    // 'mid' (through the year: each dollar drawn misses half a year of its account's growth, each deposit earns it; close to a monthly
+    // engine) or 'start' (all of it on January 1: a full year). See applyWithdrawalTiming (balances.js).
+    withdrawalTiming: 'end',
     bondTradPct: 100,
     smoothWithdrawals: false,
     withdrawalMixEnabled: false,

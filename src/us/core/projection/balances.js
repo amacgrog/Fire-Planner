@@ -1,4 +1,6 @@
-// US per-year balance growth and required-distribution withdrawals
+// US per-year balance growth, required-distribution withdrawals and the withdrawal timing adjustment
+
+import { accountsContribute } from '../accounts/account-ledger.js';
 
   // One year of growth on every account. Stocks (taxable/traditional/Roth),
   // bonds (the three bond-reserve buckets) and cash each grow at their own
@@ -24,4 +26,53 @@
     const rmdFromTraditional = Math.min(bal.traditional, rmd);
     bal.traditional = Math.max(0, bal.traditional - rmdFromTraditional);
     bal.bondTraditional = Math.max(0, bal.bondTraditional - (rmd - rmdFromTraditional));
+  }
+  // Withdrawal timing (withdrawalTiming 'mid' / 'start', fraction f of a year: withdrawalTimingFraction). growBalances grows every
+  // balance for the whole year and the year's draws come out after it, as if every dollar left on December 31. With f > 0, after the
+  // year has converged (so none of this is income, tax or MAGI), each dollar drawn misses f of a year of its own bucket's return
+  // and each dollar deposited earns it. A down year's return is negative, so a draw then avoids part of the loss. Not timed: the
+  // RMD and 72(t) payments (`rmd`, late in the year), the inherited accounts' draws (`inhTrad`, wd.inheritedRothWithdrawn: their
+  // own ledger), Roth conversions, the backdoor, the ladder build, trims and refills (not in the *Withdrawn totals). Deposits: the
+  // surplus to cash, bonds and taxable (`cashIn`, `bondsIn`, `taxableIn`, already cut to the share not funded by the RMD), the fill's
+  // kept proceeds (wd.cashKept) and the contributions `acct` ({ trad, roth } by account slot) less the backdoor's IRA dollars
+  // (`bdA`, `bdB`), credited per account through the share ledger. Every balance floors at 0 and the basis is clamped to it.
+  // Returns the change in the household's investable balances (credits less losses). Allocates only for a contribution's credit
+  // (accountsContribute), and only when the setting is on.
+  const TIMING_SLOTS = [0, 0, 0, 0];
+  export function applyWithdrawalTiming(wd, f, stockReturn, bondReturn, hysa, rmd, inhTrad, cashIn, bondsIn, taxableIn, acct, bdA, bdB) {
+    const bal = wd.bal;
+    const before = bal.taxable + bal.bondTaxable + bal.traditional + bal.bondTraditional + bal.roth + bal.bondRoth + bal.cash;
+    const sf = stockReturn * f,
+      bf = bondReturn * f,
+      cf = hysa * f;
+    // Draws: each bucket loses its own draw times its own rate.
+    bal.traditional = Math.max(0, bal.traditional - Math.max(0, wd.traditionalWithdrawn - rmd - inhTrad - wd.bondTraditionalWithdrawn) * sf);
+    bal.bondTraditional = Math.max(0, bal.bondTraditional - wd.bondTraditionalWithdrawn * bf);
+    bal.taxable = Math.max(0, bal.taxable - Math.max(0, wd.taxableWithdrawn - wd.bondTaxableWithdrawn) * sf + taxableIn * sf);
+    const bondTaxable0 = bal.bondTaxable;
+    bal.bondTaxable = Math.max(0, bal.bondTaxable - wd.bondTaxableWithdrawn * bf + bondsIn * bf);
+    // The bridge's counter is a part of bondTaxable: it moves in proportion.
+    if (bal.bridgeBonds > 0) bal.bridgeBonds = bondTaxable0 > 0 ? Math.min(bal.bondTaxable, (bal.bridgeBonds * bal.bondTaxable) / bondTaxable0) : 0;
+    bal.roth = Math.max(0, bal.roth - Math.max(0, wd.rothWithdrawn - wd.inheritedRothWithdrawn - wd.bondRothWithdrawn) * sf);
+    bal.bondRoth = Math.max(0, bal.bondRoth - wd.bondRothWithdrawn * bf);
+    bal.cash = Math.max(0, bal.cash - wd.cashWithdrawn * cf + (cashIn + wd.cashKept) * cf);
+    bal.taxableBasis = Math.min(bal.taxable, bal.taxableBasis);
+    bal.bondTaxableBasis = Math.min(bal.bondTaxable, bal.bondTaxableBasis);
+    // Contributions: the credit lands in the account that took the contribution (the ledger's shares move with it).
+    timingCredit(wd.accts.trad, bal, 'traditional', bal.traditional + bal.bondTraditional, acct.trad, bdA, bdB, sf);
+    timingCredit(wd.accts.roth, bal, 'roth', bal.roth + bal.bondRoth, acct.roth, 0, 0, sf);
+    return bal.taxable + bal.bondTaxable + bal.traditional + bal.bondTraditional + bal.roth + bal.bondRoth + bal.cash - before;
+  }
+  function timingCredit(shares, bal, key, pool, amounts, skipA, skipB, rate) {
+    TIMING_SLOTS[0] = Math.max(0, amounts[0] - skipA) * rate;
+    TIMING_SLOTS[1] = amounts[1] * rate;
+    TIMING_SLOTS[2] = Math.max(0, amounts[2] - skipB) * rate;
+    TIMING_SLOTS[3] = amounts[3] * rate;
+    const credit = TIMING_SLOTS[0] + TIMING_SLOTS[1] + TIMING_SLOTS[2] + TIMING_SLOTS[3];
+    if (credit === 0 || !(pool > 0)) return;
+    // A down year's debit larger than the stock bucket (the pool held in bonds) takes the bucket to 0: the ledger records only that.
+    const applied = Math.max(-bal[key], credit);
+    if (applied !== credit) for (let i = 0; i < 4; i++) TIMING_SLOTS[i] *= applied / credit;
+    accountsContribute(shares, pool, TIMING_SLOTS);
+    bal[key] += applied;
   }

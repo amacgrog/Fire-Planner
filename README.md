@@ -41,7 +41,8 @@ keep separate data; use scenario export and import to move a plan between copies
 **Investments and withdrawals**
 - Separate return assumptions for stocks, bonds and cash; dividends and interest taxed yearly; cost basis tracked on
   the taxable account.
-- A bond reserve sized in years of expenses, built before retirement and refilled after it.
+- A bond reserve sized in years of expenses, built before retirement and refilled after it. Its start choice (build or held)
+  sits under its label, so both buttons stay inside the form on a phone.
 - The bond reserve can start held (opt-in): the balances you enter already include the bonds, with nothing sold and no tax, and the reserve is in bonds from the first year, so a crash in the first retired years falls on the stocks only. The default builds it from stocks over the years before retirement (a plan that retires this year: over its first retired years), and says so for a plan that retires this year.
 - US: a slider sets how much of the retirement bond reserve sits in traditional accounts and how much in Roth (default all traditional first, as before). It applies to the held reserve, the build before retirement and each refill; when the accounts cannot hold the share, a line under the slider says what the reserve held at retirement.
 - US: a separate bridge bond reserve ("Bridge bonds (brokerage)", years of expenses, off by default) held only in the brokerage account for the years before 59 and a half. It is placed or bought once (a held plan relabels the brokerage account and the spare cash above your cash reserve; a build plan sells brokerage stocks, which can realize a gain), spent first in a down year, topped up only by a surplus, and moved back to stocks with no tax the first year every living partner is 59 and a half. A line under the field says how far short the brokerage account leaves it. The main bond field is now labeled "Retirement bonds" and its funded-years figure counts the retirement reserve alone. A bridge of more than 15 years is flagged among the unusual assumptions.
@@ -141,6 +142,11 @@ keep separate data; use scenario export and import to move a plan between copies
   partner's traditional IRA contribution is converted to their Roth IRA, taxed pro rata on their whole traditional IRA.
 - Roth access rules (basis, five-year conversions, earnings), the 10% early-withdrawal penalty per account,
   Rule of 55 and 72(t) payments, and required minimum distributions.
+- Withdrawal timing, when money leaves the account (Market assumptions): "End of year" (the default, as before: withdrawals come out after a
+  full year of growth), "Through the year" (each dollar spent misses half a year of its account's return and each dollar saved
+  or contributed earns it, within 0.05% of a monthly engine over 30 years) or "Start of year" (a full year). Each bond bucket
+  is priced at the bond return; RMDs, Roth conversions and one-time amounts are not timed, and the timing never changes the
+  year's tax.
 - Self-employment with a Solo 401(k), W-2 income streams with their own plan contributions, and inherited
   traditional and Roth accounts under the 10-year rule.
 - Social Security with a start age per partner (62 to 70, or up to 75 under an "if the law changes" switch for a

@@ -16,7 +16,8 @@ import { afterTaxValue, fillEligible, fillPlanOf, lineFamily, nextIrmaaTier, NO_
 import { BRACKET_CANDIDATES, PLAN_LEVERS, PLAN_LINE_IDS, lineNameOf, makePlan, orderPhasesOf, phaseOf } from '../cliff-plan/plan-shape.js';
 import { filingRow, taxYearOf } from '../tax/federal-rules.js';
 import { freeTraditionalFills, newWithdrawal, fillTraditional } from '../withdrawals/draws.js';
-import { growBalances, withdrawRequiredDistributions } from './balances.js';
+import { growBalances, withdrawRequiredDistributions, applyWithdrawalTiming } from './balances.js';
+import { withdrawalTimingFraction } from '../../../shared/core/projection/withdrawal-timing.js';
 import { COVER_CTX, listAmountsForYear, streamCoverBits } from '../income/streams-and-lumps.js';
 import { irmaaAppealKind, irmaaAppealTable, returnMagis, irmaaSurcharge, irmaaMagiOf } from '../healthcare/irmaa.js';
 import { investmentIncome, filingStatusFor, SE_OUT, payrollTax, selfEmploymentTax, taxFor } from '../tax/federal-tax.js';
@@ -223,6 +224,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     // Partner A's share of the pooled traditional balance (normalizeState
     // already clamps this to 0-100) — see traditionalShareA/B below.
     const opening = openingAccounts(ctx.inputs);
+    // Withdrawal timing: the fraction of a year of growth a withdrawn dollar misses (0 at the default 'end': nothing runs).
+    const timingF = withdrawalTimingFraction(inputs.withdrawalTiming);
     const hysa = pct(inputs.hysaRate),
       wageGrowth = pct(inputs.incomeGrowth),
       homeGrowth = pct(inputs.homeGrowth);
@@ -1487,7 +1490,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         if (seCarryIn !== 0) flow += seCarryIn;
         // The cash-flow chart's values of this pass (display only; set below, read by the row): the surplus's cash top-up, its
         // reinvested part and the bond-reserve part of that, the forced pass's cash credit, and the ladder sale's tax.
-        let cfCashTopUp = 0, cfReinvested = 0, cfToBonds = 0, cfForcedCash = 0, cfLadderTax = 0;
+        let cfCashTopUp = 0, cfReinvested = 0, cfToBonds = 0, cfForcedCash = 0, cfLadderTax = 0, cfToTaxable = 0;
         growBalances(ctx, bal, { stockReturn, bondReturn, hysa, homeGrowth, inv });
         if (inh !== null) inheritedApply(inh, bal, stockReturn, factor, year);
         // A 72(t) payment comes out of its own account; each partner's RMD out of their own accounts
@@ -1566,6 +1569,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           cfCashTopUp = SURPLUS_OUT.cashTopUp;
           cfToBonds = SURPLUS_OUT.toBonds;
           cfReinvested = SURPLUS_OUT.toBonds + SURPLUS_OUT.toTaxable;
+          cfToTaxable = SURPLUS_OUT.toTaxable;
           // PR 3: the backdoor moves after the contributions land and before the reserve refill, which can empty bal.traditional
           if (bdOn && bdA + bdB > 0) iraRecovered += backdoorMove(accts, bal, rothAccts, iraBasis, bdA, bdB, bdTaxA, bdTaxB, year);
           // A surplus year that holds the reserve refills it too, after the spare cash (Batch 5 step 5b fix): stocks move to
@@ -2986,6 +2990,14 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           irmaaMagiHistoryA[year] = irmaaMagiOf(magiHistoryA[year], profile.ssA || 0, irmaaStA);
           irmaaMagiHistoryB[year] = irmaaMagiOf(magiHistoryB[year], profile.ssB || 0, 'single');
         }
+        // Withdrawal timing (f > 0): applied once, after the year converged, so it is not income, tax or MAGI (balances.js). The
+        // surplus credits leave out the share of the surplus the RMD and the scheduled inherited draw paid (December money).
+        let timingGrowth = 0;
+        if (timingF !== 0) {
+          const surplusScale = flow > 0 ? Math.max(0, flow - rmd - inhDraw) / flow : 0;
+          timingGrowth = applyWithdrawalTiming(wd, timingF, stockReturn, bondReturn, hysa, rmd, inh === null ? 0 : wd.inheritedGrossA + wd.inheritedGrossB,
+            cfCashTopUp * surplusScale, cfToBonds * surplusScale, cfToTaxable * surplusScale, acctContrib, bdOn ? bdA : 0, bdOn ? bdB : 0);
+        }
         bal.mortgage = Math.max(0, bal.mortgage);
         // Survivor years: loanPaymentForYear pays every loan off in the death year, so nothing is owed from then on.
         if (ladder.bridgeTarget > 0 && year === (retirementYear >= 1 ? retirementYear - 1 : 0)) bridgeAtRetirement = bridgeHeld(bal);
@@ -3097,6 +3109,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         }
         // Historical and scenario rows also carry the running inflation factor (real-dollar charts divide by it).
         if (rowFactor) row.cumFactor = factor;
+        // Withdrawal timing: the year's growth change from it, on a row of a run with the setting on only (a default run's rows are unchanged).
+        if (timingF !== 0) row.timingGrowth = timingGrowth;
         if (twoReturns) {
           row.magiA = magiHistoryA[year];
           row.magiB = magiHistoryB[year];

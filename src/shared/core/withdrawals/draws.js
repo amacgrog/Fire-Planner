@@ -75,6 +75,7 @@ import { TAXABLE_BASIS_KEY } from '#country/core/seam-TAXABLE_BASIS_KEY';
     const { bal } = wd,
       before = bal.bondTaxable,
       net = takeTaxable(wd, 'bondTaxable', amount);
+    wd.bondTaxableWithdrawn += before - bal.bondTaxable;
     if (bal.bridgeBonds > 0) bal.bridgeBonds = Math.max(0, Math.min(bal.bridgeBonds, before) - (before - bal.bondTaxable));
     return net;
   }
@@ -91,6 +92,7 @@ import { TAXABLE_BASIS_KEY } from '#country/core/seam-TAXABLE_BASIS_KEY';
     bal.bondTaxableBasis -= d.basisTaken;
     wd.taxableGainGross += d.gain;
     wd.taxableWithdrawn += d.taken;
+    wd.bondTaxableWithdrawn += d.taken;
     return d.net;
   }
   // A draw on the bridge's bonds only (US, once the bridge is over for the retirement accounts' age but the retirement reserve
@@ -112,5 +114,6 @@ import { TAXABLE_BASIS_KEY } from '#country/core/seam-TAXABLE_BASIS_KEY';
     bal.bridgeBonds = Math.max(0, pool - d.taken);
     wd.taxableGainGross += d.gain;
     wd.taxableWithdrawn += d.taken;
+    wd.bondTaxableWithdrawn += d.taken;
     return d.net;
   }
