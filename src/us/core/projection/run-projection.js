@@ -3249,7 +3249,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       firstWithdrawal,
       retirementYear,
       currentExpense: projectedExpense(0),
-      retirementExpense: ladder.ladderTranches[0],
+      retirementExpense: projectedExpense(retirementYear),
       ladderTarget: ladder.ladderTarget,
       bondSplitHeld,
       bridgeFilled,
@@ -3312,6 +3312,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         profile: endTax ? endTax.profile : null,
         lastGain: endTax ? endTax.lastGain : 0,
         lastTrad: endTax ? endTax.lastTrad : 0,
+        // The Loans list's balances still owed in the last year (the row's loanBalance: 0 in survivor years); the end value subtracts them
+        loans: rows.length ? rows[rows.length - 1].loanBalance : 0,
       },
     });
     return result;

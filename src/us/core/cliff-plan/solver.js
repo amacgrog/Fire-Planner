@@ -545,5 +545,6 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
     const e = sim.estate;
     if (!e || !e.profile) return 0;
     const T = e.traditional;
-    return e.roth + e.taxable + e.cash + e.homeEquity + T - endTaxUS(ctx, sim);
+    // The loans still owed at the end come off (a hand-built estate with no `loans` reads 0); the mortgage is already out of homeEquity.
+    return e.roth + e.taxable + e.cash + e.homeEquity + T - endTaxUS(ctx, sim) - (e.loans || 0);
   }

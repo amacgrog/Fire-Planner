@@ -149,7 +149,7 @@ Related: [engine.md](engine.md), [magi-iteration.md](magi-iteration.md), [self-e
   (deviation 7, in [us-federal-tax.md](us-federal-tax.md)). Tests: `tests/unit/us/ira-backdoor.test.js`.
 - **The estate.** `estate.traditionalBasis` is the basis left, each partner's capped at that partner's IRA dollars of the final pool (basis
   carried above a fallen IRA never shelters 401(k) or inherited dollars); `endTaxUS` taxes only `traditional - traditionalBasis`, and
-  `afterTaxEndValueUS` adds the gross. The cliff plan's `lambdaEstimate` and `phaseScore` ignore basis.
+  `afterTaxEndValueUS` adds the gross (and subtracts `estate.loans`, the loans still owed in the last year). The cliff plan's `lambdaEstimate` and `phaseScore` ignore basis.
 
 ## Contribution limits and profit sharing
 

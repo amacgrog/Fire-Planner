@@ -27,7 +27,7 @@ afterAll(({}, suite) => {
 const synth = (roth = 100, tax0 = 1000) => ({
   rows: [{ year: 0, tax: tax0, healthcare: 500, rmd: 0 }, { year: 1, tax: 2000, healthcare: 0, rmd: 3000 }],
   depletedAge: null,
-  estate: { traditional: 0, roth, taxable: 200, cash: 50, homeEquity: 1000, profile: {}, lastGain: 0, lastTrad: 0 },
+  estate: { traditional: 0, roth, taxable: 200, cash: 50, homeEquity: 1000, profile: {}, lastGain: 0, lastTrad: 0, loans: 0 },
 });
 
 async function load() {
@@ -122,7 +122,7 @@ for (const [name, patch] of Object.entries(HOUSEHOLDS)) {
     // the traditional IRA basis left (PR 2: the default plan's nondeductible IRA contributions) is not taxed again
     const taxedT = e.traditionalBasis > 0 ? e.traditional - e.traditionalBasis : e.traditional;
     const oldTax = taxedT > 0 ? Math.max(0, 10 * (taxFor(ctx, e.profile, e.lastGain, e.lastTrad + taxedT / 10) - taxFor(ctx, e.profile, e.lastGain, e.lastTrad))) : 0;
-    const end = e.roth + e.taxable + e.cash + e.homeEquity + e.traditional - oldTax;
+    const end = e.roth + e.taxable + e.cash + e.homeEquity + e.traditional - oldTax - e.loans;
     c.expect(m.US_OBJECTIVES.lifetimeCost.value(ctx, sim)).toBe(cost);
     c.expect(m.US_OBJECTIVES.endValue.value(ctx, sim)).toBe(end);
     const b = m.objectiveBreakdown(ctx, sim);

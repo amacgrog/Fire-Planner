@@ -424,7 +424,7 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
       firstWithdrawal,
       retirementYear,
       currentExpense: projectedExpense(0),
-      retirementExpense: ladder.ladderTranches[0],
+      retirementExpense: projectedExpense(retirementYear),
       ladderTarget: ladder.ladderTarget,
       ...(isHistorical ? { startYear: source.startYear } : null),
       ...mortgageResultAges(ctx, futureBuy, schedule),

@@ -423,6 +423,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   0.25)`; "survivor keeps basis" (A dies with B's IRA half basis, the mirror gives the same rows, the survivor's taxable RMD is the
   trace profile's `rmdA` with `rmdB` 0, and the tax is below the 0%-basis run's). `tests/survivor_symmetry.js` also runs identical
   US partners with 50% IRA basis each (A-dies == B-dies, the survivor's RMDs partly tax-free).
+- `tests/unit/us/retirement-expense.test.js` and `tests/unit/canada/retirement-expense.test.js` (Vitest, in `npm test`; V210 / V98) — `result.retirementExpense` (the nest egg tile's yearly retirement spending) is a full year at `bondYears` 0, 0.5 and 3, against the `bondYears` 1 run's single tranche. `test_spending_and_fi_widgets.js` checks the tile is not $0 at `bondYears` 0.
+- `tests/unit/us/end-value-loans.test.js` (Vitest, in `npm test`; V210) — `afterTaxEndValueUS` subtracts `estate.loans` exactly (hand-built estate); a loan outliving a short plan leaves its last-row `loanBalance` in `estate.loans`; a paid-off loan and a survivor run (loans paid in the death year) leave 0.
 - `tests/unit/us/ira-backdoor.test.js` (Vitest, in `npm test`; IRA deduction PR 3) — the backdoor Roth box: a clean backdoor (the
   owner case, both ticked) is tax-free and taxes as the unticked run; a partial phase-out taxes the backdoor pro rata (2,150 of 4,300);
   pre-tax IRA money makes it taxable (8606 lines 6-9) and basis is conserved; a Roth IRA partner never backs door; a deficit year still
