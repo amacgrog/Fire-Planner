@@ -8,7 +8,7 @@ Badges: the next free US / Canada number at the time of each PR (US V209 and Can
 | PR | Pieces | Planners | Plan |
 | --- | --- | --- | --- |
 | 1 | 1 nest egg tile $0; 6 end value subtracts loans still owed | US + Canada (6 is US only) | [2026-11-29-pr1-nest-egg-end-loans.md](2026-11-29-pr1-nest-egg-end-loans.md) |
-| 2 | 7 main home growth follows the run's inflation | US + Canada | to write |
+| 2 | 7 main home growth follows the run's inflation | US + Canada | [2026-11-29-pr2-home-growth-inflation.md](2026-11-29-pr2-home-growth-inflation.md) |
 | 3 | 2 spending bands in the cash-flow chart | US + Canada | to write |
 | 4 | 3 "Healthcare before Medicare" first in Spending | US | to write |
 | 5 | 4 income changes list | US | to write |
