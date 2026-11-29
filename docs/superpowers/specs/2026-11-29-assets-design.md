@@ -18,11 +18,11 @@ are kept for good.
 ## Goals
 
 - A list, "Other assets", each row a **property** or a **vehicle** with: a name; bought at an age with a price, or **already
-  owned** with its value today and what was paid for it (property only, the gain's basis); a yearly growth (+) or loss (−) rate;
+  owned** with its value today and what was paid for it (property only, the gain's basis); a yearly growth rate and a yearly depreciation rate (both on every type);
   an optional yearly carrying cost; a sale age, or **Keep** (never sold in the plan).
 - **Buying** takes the price out of savings in the buy year, as a one-time expense does (the same withdrawal path, the same
   taxes on whatever has to be sold to pay for it).
-- **Holding**: the value grows or falls each year at its rate; it counts in net worth, kept apart from investable assets the way
+- **Holding**: the value moves each year with inflation, its growth and its depreciation; it counts in net worth, kept apart from investable assets the way
   home equity is. The carrying cost is spending from the buy year through the year before the sale (or the plan's end), rising with
   inflation, and stops on its own.
 - **Selling** puts the sale value into savings in the sale year. Property pays long-term capital-gains tax on the gain (sale
@@ -87,12 +87,13 @@ its own (a future car loan, a planned renovation loan) and is the assets' prereq
 **Row (`otherAssets`, a DYN list, ids `asset<i>…`):** `name`, `type` (`'property'` | `'vehicle'`), `owned` (bool: already owned),
 `buyAge` (Partner A's age; hidden when owned), `price` (today's dollars: the purchase price, or today's value when owned),
 `paid` (property only: what was paid, the gain's basis; when not owned it is the price grown to the buy year, so it is hidden),
-`rate` (percent a year, −50 to +20; defaults +3 property, −15 vehicle), `carry` (today's dollars a year, default 0), `sell`
+`growth` (percent a year relative to inflation, −20 to +20; default +0.5 property, 0 vehicle), `depreciation` (percent of
+value a year, 0 to 50; default 0 property, 15 vehicle), `carry` (today's dollars a year, default 0), `sell`
 (an age or `'keep'`), `loan` (index of a loan row or `-1`), `owner` (`'A'` | `'B'`, the gain's owner, as one-time income).
 The normalizer guards every enum and clamps ages to the plan; a `sell` at or before `buyAge` is moved to `buyAge + 1`.
 
-**Value in a year:** bought: nominal price at the buy year (price grown by inflation to then), then grown by `rate` each year
-held. Owned: today's value grown by `rate`. Zero before the buy year and from the sale year on (the sale year's value is the
+**Value in a year:** bought: nominal price at the buy year (price grown by inflation to then), then moved by the year factor
+below each year held. Owned: today's value moved the same way. Zero before the buy year and from the sale year on (the sale year's value is the
 sale value). A pure function `assetValue(ctx, asset, year)`, so the year loop's passes read the same double.
 
 **Sale value** = the value in the sale year. **Gain** = max(0, sale value − basis) for property, 0 for a vehicle; basis is
@@ -100,10 +101,13 @@ sale value). A pure function `assetValue(ctx, asset, year)`, so the year loop's 
 gainPct: gain / sale value }` through `lumpAmountsForYear`'s existing path (the same `taxFree` / `flowTotal` split), so taxes and
 MAGI need no new code. A named loan's balance that year is paid from the same year's flow (its schedule ends there).
 
-**Inflation and rates (owner's decision, 2026-11-29).** `rate` is **relative to inflation** (real): each year an asset's value
-is multiplied by that year's inflation (the run's own: the input in the normal projection, the year's history in a backtest, the
-path's in Monte Carlo) and then by `1 + rate`. Defaults about +0.5% for property (US home prices have run roughly 0-1% a year above
-inflation over the long run) and −15% for a vehicle. So a 1970s backtest grows a house about as fast as prices, a 1929-33 one
+**Inflation and rates (owner's decision, 2026-11-29).** `growth` is **relative to inflation** (real). Each year an asset's value
+is multiplied by `(1 + that year's inflation) × (1 + growth) × (1 − depreciation)` (inflation: the run's own, the input in the
+normal projection, the year's history in a backtest, the path's in Monte Carlo). Both fields are on every type (owner's decision):
+a newer tract-built house can lose value as it ages (growth 0, depreciation 1-2%), a land-heavy lot can gain while its building
+wears. Defaults: property growth +0.5% (US home prices have run roughly 0-1% a year above inflation over the long run),
+depreciation 0; vehicle growth 0, depreciation 15% (new-car prices have lagged overall inflation for decades, so this is a little
+above pure wear). So a 1970s backtest grows a house about as fast as prices, a 1929-33 one
 shrinks it, and a car's value moves with the price level as used-car prices did in 2021-22. The price grown to the buy year and
 the carrying cost use the same factor, as one-time expenses do (`itemGrowthFactor`). `assetValue(ctx, asset, year)` takes that
 factor and stays one double per year across passes. The sale enters the lump path as a flat nominal amount (`flat`), `gainPct = 100 × gain /
