@@ -132,8 +132,8 @@ cost is about two weeks before learning how they use the tool, and guessing whic
   spouse should start the survivor benefit and their own benefit, and when to switch, in both orders.
 
 Withdrawal timing follow-ups (US shipped opt-in 2026-11-28, `docs/superpowers/specs/2026-11-28-withdrawal-timing-design.md`):
-flip the US default from `end` to `mid` in its own PR (one-line default and an intended `snapshot:update`), once the Boldin
-comparison is reviewed; port it to Canada (its own year loop and `growBalances`, reusing `withdrawalTimingFraction`; the RRSP
+the US default flipped from `end` to `mid` (follow-up A, 2026-11-28, V207, plan
+`docs/superpowers/plans/2026-11-28-withdrawal-timing-default-mid.md`); port it to Canada (its own year loop and `growBalances`, reusing `withdrawalTimingFraction`; the RRSP
 meltdown and FHSA moves stay untimed, like the US conversion).
 
 Later, not scheduled: E5 (real assets), the Canada province move, and Monte Carlo in a Web Worker (the engine is

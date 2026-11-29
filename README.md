@@ -142,9 +142,9 @@ keep separate data; use scenario export and import to move a plan between copies
   partner's traditional IRA contribution is converted to their Roth IRA, taxed pro rata on their whole traditional IRA.
 - Roth access rules (basis, five-year conversions, earnings), the 10% early-withdrawal penalty per account,
   Rule of 55 and 72(t) payments, and required minimum distributions.
-- Withdrawal timing, when money leaves the account (Market assumptions): "End of year" (the default, as before: withdrawals come out after a
-  full year of growth), "Through the year" (each dollar spent misses half a year of its account's return and each dollar saved
-  or contributed earns it, within 0.05% of a monthly engine over 30 years) or "Start of year" (a full year). Each bond bucket
+- Withdrawal timing, when money leaves the account (Market assumptions): "Through the year" (the default: each dollar spent misses
+  half a year of its account's return and each dollar saved or contributed earns it, within 0.05% of a monthly engine over 30
+  years), "End of year" (the older convention: withdrawals come out after a full year of growth) or "Start of year" (a full year). Each bond bucket
   is priced at the bond return; RMDs, Roth conversions and one-time amounts are not timed, and the timing never changes the
   year's tax.
 - Self-employment with a Solo 401(k), W-2 income streams with their own plan contributions, and inherited

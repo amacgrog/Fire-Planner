@@ -293,9 +293,9 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   adding to `scalarSnapshot`; guardrail state lives in a `guardrails` object
   (`newGuardrails`, `guardrailSpendingMultiplier`, `recordGuardrailWithdrawal`).
 - **Withdrawal timing (US, 2026-11-28; spec `docs/superpowers/specs/2026-11-28-withdrawal-timing-design.md`).** `growBalances`
-  grows every balance for the whole year and the draws come out after it: every dollar leaves on December 31 (the default
-  `withdrawalTiming: 'end'`, fraction 0). At `'mid'` (0.5, close to a monthly engine: `withdrawal-timing-monthly.test.js`) or
-  `'start'` (1), `applyWithdrawalTiming` (`balances.js`) runs once a year **after the MAGI iteration has converged** (inside the
+  grows every balance for the whole year and the draws come out after it: every dollar leaves on December 31 (`withdrawalTiming:
+  'end'`, fraction 0, the planner's convention before the setting). At `'mid'` (0.5, close to a monthly engine:
+  `withdrawal-timing-monthly.test.js`; **the default since 2026-11-28**, follow-up A) or `'start'` (1), `applyWithdrawalTiming` (`balances.js`) runs once a year **after the MAGI iteration has converged** (inside the
   pass loop after every `continue`, so it reads the kept pass), just before the row: it is never income, tax or MAGI, never in the
   snapshot, and year 0's tax and draws are the same at every value. Each dollar drawn loses `f` of a year of its own bucket's
   return; `newWithdrawal` counts the bond buckets' draws (`bondTraditionalWithdrawn`, `bondTaxableWithdrawn`, `bondRothWithdrawn`,
@@ -312,7 +312,11 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   same-allocation assumption); one-time cash and the inherited Roth payout get no credit though cash later drawn from them is
   timed. The readers of `bal` after the adjustment (`bridgeAtRetirement`, the investable sums, the row, the account log, next
   year's growth) all see the timed balances. The row carries `timingGrowth` (the change, credits less losses) only when the setting
-  is on, so a default row is hash-identical. Canada is a follow-up (its year loop is separate; `withdrawalTimingFraction` is shared).
+  is on, so an `'end'` row is hash-identical to the code before the setting (checked when the default flipped: every snapshot
+  scenario forced to `'end'` matched the old `us.json` 564/564). Since the flip the default is in the stored-plan fingerprint
+  (`fingerprintJson` counts the key away from `'end'`): a plan applied before it reads "computed for different inputs" and
+  fresh again at `'end'`; a save without the key loads at `'mid'`. Tests whose subject is not the timing pin `'end'` (the scan
+  grid's `timing` option, the property households in `plan-households.js`, per-test pins with a reason). Canada is a follow-up (its year loop is separate; `withdrawalTimingFraction` is shared).
 
 ## Cash-flow fields on the row
 
