@@ -376,6 +376,10 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   couple, the group revealed, the rows at 60, 67 and 70, the select's first option, the paid-from note and the quote check (no
   quote, a limit, disagreeing), the group summary, the survivor earnings-test warning, the null start kept through the autosave
   and a reload, the rows back when unticked, the MCP tool, no overflow at 390x844.
+- `test_collapsible_banners.js` (root Playwright, both planners, in `npm run test:ui`, held) — each banner has one toggle,
+  collapses to its headline (the verdict word, the guidance heading, the unusual title, goal answers one line each), the goal
+  answers keep their toggle across a repaint, both choices survive a reload, the search and pills hide and the filter resets to
+  All, mobile keeps its search, no overflow at 390x844.
 - `test_ss_basis.js` (root Playwright, US, in `npm run test:ui`; SS claiming optimizer PR 1) — the basis choice moves the rows
   (70% at 62, a claim now at 65, collecting since 62) and the check line, the collecting box changes nothing in the start-age
   basis, the group summary, the guided-entry panel's link, the MCP tool (an off-list basis ignored), the spousal check line (PR 5:
