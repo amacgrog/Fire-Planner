@@ -89,11 +89,23 @@ its own (a future car loan, a planned renovation loan) and is the assets' prereq
 `paid` (property only: what was paid, the gain's basis; when not owned it is the price grown to the buy year, so it is hidden),
 `growth` (percent a year relative to inflation, −20 to +20; default +0.5 property, 0 vehicle), `depreciation` (percent of
 value a year, 0 to 50; default 0 property, 15 vehicle), `carry` (today's dollars a year, default 0), `sell`
-(an age or `'keep'`), `loan` (index of a loan row or `-1`), `owner` (`'A'` | `'B'`, the gain's owner, as one-time income).
+(an age or `'keep'`), `loan` (index of a loan row or `-1`), `owner` (`'A'` | `'B'`, the gain's owner, as one-time income),
+`priceBasis` (`'market'` | `'budget'`, default `'market'`; hidden when owned: see "Price when bought" below).
 The normalizer guards every enum and clamps ages to the plan; a `sell` at or before `buyAge` is moved to `buyAge + 1`.
 
-**Value in a year:** bought: nominal price at the buy year (price grown by inflation to then), then moved by the year factor
-below each year held. Owned: today's value moved the same way. Zero before the buy year and from the sale year on (the sale year's value is the
+**Value in a year:** bought: nominal price at the buy year (see "Price when bought"), then moved by the year factor
+below each year held.
+
+**Price when bought (owner's decision, 2026-11-29, the same choice as the main home's "Price when I buy", feedback piece 7).**
+`'market'` (the default, "Follows prices"): the price is today's price of the same thing, grown each year to the buy year by
+`(1 + that year's inflation) × (1 + growth)`: no depreciation before the purchase, since it is the price of a new one (a boat
+whose prices outrun inflation costs more). `'budget'` ("Stays in my budget"): today's price grown by inflation alone, as a
+buyer who would buy a smaller car or boat rather than pay more in today's dollars. After the purchase both move by the full
+year factor below. The basis of a bought asset is its nominal purchase price under either setting. A vehicle at its default
+growth 0 prices the same both ways, so the choice shows only when `growth` is not 0. Any reader that sizes the bond ladder or
+`projectedExpense` from a purchase uses the plan-priced value (the plan's inflation), as the main home does: no lookahead. The
+row's labels ("Follows prices" / "Stays in my budget") differ from the home's "Follows home prices" on purpose: a row is any
+property or vehicle. Owned: today's value moved the same way. Zero before the buy year and from the sale year on (the sale year's value is the
 sale value). A pure function `assetValue(ctx, asset, year)`, so the year loop's passes read the same double.
 
 **Sale value** = the value in the sale year. **Gain** = max(0, sale value − basis) for property, 0 for a vehicle; basis is
@@ -108,8 +120,9 @@ a newer tract-built house can lose value as it ages (growth 0, depreciation 1-2%
 wears. Defaults: property growth +0.5% (US home prices have run roughly 0-1% a year above inflation over the long run),
 depreciation 0; vehicle growth 0, depreciation 15% (new-car prices have lagged overall inflation for decades, so this is a little
 above pure wear). So a 1970s backtest grows a house about as fast as prices, a 1929-33 one
-shrinks it, and a car's value moves with the price level as used-car prices did in 2021-22. The price grown to the buy year and
-the carrying cost use the same factor, as one-time expenses do (`itemGrowthFactor`). `assetValue(ctx, asset, year)` takes that
+shrinks it, and a car's value moves with the price level as used-car prices did in 2021-22. The carrying cost grows by the run's
+inflation factor, as one-time expenses do (`itemGrowthFactor`); a budget price uses that same factor, a market price that factor
+times `(1 + growth)` a year. `assetValue(ctx, asset, year)` takes that
 factor and stays one double per year across passes. The sale enters the lump path as a flat nominal amount (`flat`), `gainPct = 100 × gain /
 sale value`, matched on Partner A's age.
 

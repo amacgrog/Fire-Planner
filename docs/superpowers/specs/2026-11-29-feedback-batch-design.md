@@ -129,6 +129,13 @@ division moves the last bit, special-case the normal run), and a backtest or Mon
 `futureHomePurchase` (rent then buy) prices the purchase the same way. An intended change to historical and Monte Carlo results
 for owners only; the commit says so.
 
+**Owner's decisions (2026-11-29, while planning).** Market scenarios move the home too ("home value appreciation should be tied to
+the inflation for that year"); rent, property tax and insurance keep their own rates (C3). And a rent-then-buy plan chooses its
+**price when I buy**: "Follows home prices" (the default, today's rule: the same home whatever it costs, grown by Home
+appreciation to the buy year) or "Stays in my budget" (the price in today's dollars grows with inflation only, as a buyer who
+would buy less home rather than pay more; in a backtest, the path's inflation). After the purchase the home grows by Home
+appreciation either way. The Other assets list gets the same choice per row (its spec).
+
 ## Non-goals
 
 Canada ports of 3 and 4 (later); per-list-row bands in the chart legend; changing what Optimize searches over.
