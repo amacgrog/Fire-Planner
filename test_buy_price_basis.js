@@ -31,7 +31,7 @@ async function buyYearHousing(page) {
       await page.locator('#buyLaterBtn').waitFor({ state: 'attached' });
       // The first-run wizard can cover the controls, so click through the DOM.
       await page.evaluate(() => document.getElementById('buyLaterBtn').click());
-      // A button alone is not a personalizing edit (the first-run banner waits for an input), so autosave needs one real field edit.
+      // A button alone is not a personalizing edit (the first-run banner waits for an input), so the first-run gate (src/shared/ui/plans/saved-plan.js, hasPersonalizedData) would skip the autosave without one real field edit.
       await page.fill('#buyAge', '50');
       assert.strictEqual(await page.getAttribute('#buyMarketBtn', 'aria-checked'), 'true', `[${p.key}] starts on follows home prices`);
       assert.strictEqual(await page.getAttribute('#buyBudgetBtn', 'aria-checked'), 'false', `[${p.key}] budget off at the start`);

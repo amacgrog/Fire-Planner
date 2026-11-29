@@ -354,7 +354,7 @@ async function planner(browser, P, other) {
     (await val(page, 'msSpellInflation')) === '7' && (await val(page, 'msSpellBond')) === '3.6' && (await val(page, 'msSpellStock')) === '6',
     [await val(page, 'msSpellYears'), await val(page, 'msSpellInflation'), await val(page, 'msSpellStock')]);
   ok(n + "spell: the note says spending entered in today's dollars rises with inflation",
-    (await text(page, 'msSpellNote')).startsWith("Spending, healthcare and benefits you entered in today's dollars rise with this inflation"), await text(page, 'msSpellNote'));
+    (await text(page, 'msSpellNote')).startsWith("Spending, healthcare, benefits you entered in today's dollars and your home's value (and a home you buy later) rise with this inflation"), await text(page, 'msSpellNote'));
   await page.click('#msSpellPreset2021');
   ok(n + 'spell: Like 2021-23 sets its numbers', (await isActive(page, 'msSpellPreset2021')) && (await val(page, 'msSpellYears')) === '3' &&
     (await val(page, 'msSpellBond')) === '-6.6' && (await val(page, 'msSpellStock')) === '9.9');

@@ -7464,3 +7464,19 @@ compares no conversions too, and picks it when not converting does better.
   last row's `total`, which already subtracted it. The value shows in the Roth optimizer card, the plan card's objective
   breakdown and the claiming search; for a plan with a loan alive in its last year, the four relative-tolerance comparisons
   (`bracketCandidateBetter`, `bracketEvenBest`, the stored-plan verdict, Optimize's `better`) can choose differently.
+
+## Home value follows each run's inflation (2026-11-29; V211 US, V99 Canada)
+
+- Spec `docs/superpowers/specs/2026-11-29-feedback-batch-design.md` (piece 2), owner decision 2026-11-29: "home value appreciation should
+  be tied to the inflation for that year". This reverses the home *value* half of C3 (2026-11-20); rent, property tax and insurance keep
+  their own rates.
+- Year sources return `yearInflation`; both engines grow the home by `homeGrowthForYear(homeGrowth, yearInflation, planInflation)`
+  (`year-factors.js`). The input keeps its meaning (nominal growth at the plan's inflation). At the plan's inflation the helper returns the
+  input itself, because the plain formula `(1 + g)(1 + i) / (1 + p) - 1` moves the last bit in 2,859 of 34,371 input pairs (8.3%, measured);
+  the normal projection stays exact and no standard snapshot moved.
+- A rent-then-buy purchase is re-priced at the buy year by `factor / Math.pow(1 + planInflation, buyYear)` when that ratio is not 1; the
+  ladder and `retirementExpense` keep the plan-priced purchase (no lookahead). New field `buyPriceBasis` ('market' default, 'budget' keeps
+  the price in today's dollars): at the default no plan's numbers, Monte Carlo seed or stored-plan fingerprint change.
+- Snapshots: every historical / Monte Carlo entry moved (US 442 of 564, Canada 330 of 399), no standard one. Dashboard historical success
+  moved: US default 82% to 87%, R 88% to 92%, R everything 81% to 88%; Canada default 82% to 87%, R everything 75% to 77%. The
+  Home appreciation tip moved every `ui_*.json` surface's `textHash` / `textLength` only.
