@@ -3249,7 +3249,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       firstWithdrawal,
       retirementYear,
       currentExpense: projectedExpense(0),
-      retirementExpense: ladder.ladderTranches[0],
+      retirementExpense: projectedExpense(retirementYear),
       ladderTarget: ladder.ladderTarget,
       bondSplitHeld,
       bridgeFilled,

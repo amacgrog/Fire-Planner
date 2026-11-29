@@ -198,6 +198,23 @@ async function run(browser, file) {
   await page.waitForTimeout(400);
   check((await page.$eval('.swr-input', (e) => e.value)) === '5', 'rate persists across reload');
 
+  // Bond years 0: the retirement nest egg is still a year of retirement spending × the multiple (it read the empty bond
+  // ladder's first tranche, so $0), and a household rich enough reaches it.
+  const setField = (id, v) =>
+    page.evaluate(([id, v]) => {
+      const el = document.getElementById(id);
+      el.value = v;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }, [id, v]);
+  await setField('bondYears', '0');
+  await setField('taxable', '3000000');
+  await page.evaluate(() => window.__test_flushRender());
+  const fire0 = parseCompact(await page.$eval('#fireNumber', (e) => e.textContent));
+  check(fire0 > 0, `bondYears 0: retirement nest egg is above $0 (${await page.$eval('#fireNumber', (e) => e.textContent)})`);
+  check(!/^0%/.test(await page.$eval('#fireNumberSub', (e) => e.textContent)), 'bondYears 0: funded % is not 0%');
+  check(!/Beyond/.test(await page.$eval('#fiRetireAge', (e) => e.textContent)), 'bondYears 0: a rich household reaches the nest egg');
+
   // Mobile
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(300);
