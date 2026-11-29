@@ -300,9 +300,24 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   snapshot, and year 0's tax and draws are the same at every value. Each dollar drawn loses `f` of a year of its own bucket's
   return; `newWithdrawal` counts the bond buckets' draws (`bondTraditionalWithdrawn`, `bondTaxableWithdrawn`, `bondRothWithdrawn`,
   set at the draw sites that know the bucket, the US-only bond-taxable wrappers in shared `draws.js` included), so a bucket-strategy
-  crash year's bond draw is priced at the bond return, not the stock return. Not timed: the RMD and 72(t) payments (late in the
-  year), the inherited last-resort draws (`inheritedGrossA/B`, `inheritedRothWithdrawn`: their own ledger) and scheduled draws,
-  Roth conversions, the backdoor, the ladder build, trims and refills and the tax part of their sales, home equity. Deposits earn
+  crash year's bond draw is priced at the bond return, not the stock return. **December money (follow-up C, 2026-11-29; plan
+  `docs/superpowers/plans/2026-11-29-withdrawal-timing-rmd-spent.md`):** the RMD with the 72(t) payments in it and the scheduled
+  inherited draw (`D = rmd + inhDraw`) land late in the year, but the part of them that paid for the year's spending is timed like
+  any draw (spending happens through the year whether the RMD is taken monthly or in December after other money bridged it); only
+  the part reinvested as surplus is not. Income pays spending first and a surplus is December money first (the same order as
+  `surplusScale`): `spentShare = (D - min(D, max(0, flow))) / D`, on `flow` (the carry in it), not `flowOwn`. The RMD's spent part
+  is priced by bucket (`withdrawRequiredDistributions` returns its stock part): the stock loss comes out of `bal.traditional` first
+  and, when that is empty by timing time (the RMD, the reserve's rotation or refill, or a draw emptied it), out of taxable stock,
+  then Roth stock, and is dropped only if no stock balance holds it; it never comes out of a bond bucket (an earlier version carried
+  it into `bondTraditional`, which left the maintained reserve under its target at `'mid'`). The bond part is priced at the bond
+  return on `bondTraditional` (a 72(t) amount above the pool after a crash is floored in `withdrawRequiredDistributions` but priced
+  here in full; the bond floor bounds it). All of it falls on the pool's accounts pro rata (the RMD owner's slot is not singled out; under the December reading the bridging
+  money came from another account at the same household total). The inherited part is charged per account on the inherited ledger
+  (`inheritedTimingLoss`, `inherited.js`); a closed account (its deadline year, when the draw is its whole grown balance) cannot
+  take its part, which comes out of `bal.taxable` (where the lump went), floored at 0, and only what even that cannot hold is
+  dropped. Not timed: the reinvested part of `D`, the inherited last-resort draws (`inheritedGrossA/B`, `inheritedRothWithdrawn`:
+  `inh.lastResort` is the decedent cap's running counter, not this year's draw per account; a follow-up), Roth conversions, the
+  backdoor, the ladder build, trims and refills and the tax part of their sales, home equity. Deposits earn
   `f` of a year: the contributions per account slot through `accountsContribute` (less the backdoor's IRA dollars), the surplus to
   cash, bonds and taxable scaled down by the share the RMD and the scheduled inherited draw paid, and the fill's kept cash. The
   bridge counter is rescaled with `bondTaxable` (its draw losses and deposit credits pro rata, a bridge-only draw's loss

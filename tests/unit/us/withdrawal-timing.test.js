@@ -10,7 +10,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 
-const NEW_COUNT = 118;
+const NEW_COUNT = 170;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -61,6 +61,73 @@ it('a traditional pool: the RMD is not timed, the stock and bond draws each at t
   c.expect(b.traditional).toBe(795);
   c.expect(b.bondTraditional).toBe(198.75);
   c.expect(g).toBe(-6.25);
+});
+
+// Follow-up C: the part of the RMD that paid for spending is timed (rmdSpentStock, rmdSpentBond); the reinvested part is not.
+it('the spent part of the RMD: stock and bond parts each at their own rate', async () => {
+  const { applyWithdrawalTiming } = await loadFns();
+  const b = bal({ traditional: 800, bondTraditional: 200 });
+  // 30 RMD, 24 of it spent: 16 came from stocks, 8 from bonds. Stocks lose 16 * 1/8 * 1/2 = 1, bonds 8 * 1/16 * 1/2 = 0.25.
+  const g = applyWithdrawalTiming(wdOf(b, { traditionalWithdrawn: 30 }), 0.5, R, BR, H, 30, 0, 0, 0, 0, NO_ACCT, 0, 0, 16, 8);
+  c.expect(b.traditional).toBe(799);
+  c.expect(b.bondTraditional).toBe(199.75);
+  c.expect(g).toBe(-1.25);
+});
+
+it('a down year: the spent RMD avoided part of the loss', async () => {
+  const { applyWithdrawalTiming } = await loadFns();
+  const b = bal({ traditional: 800 });
+  const g = applyWithdrawalTiming(wdOf(b, { traditionalWithdrawn: 32 }), 0.5, -R, BR, H, 32, 0, 0, 0, 0, NO_ACCT, 0, 0, 32, 0);
+  c.expect(b.traditional).toBe(802);
+  c.expect(g).toBe(2);
+});
+
+it('no stock traditional left: the stock part of the loss carries to taxable stock, then Roth stock, never to bonds', async () => {
+  const { applyWithdrawalTiming } = await loadFns();
+  // Stock loss 16 * 1/8 * 1/2 = 1 (no stock traditional left), bond loss 8 * 1/16 * 1/2 = 0.25 (the bond bucket's own part only).
+  const b = bal({ traditional: 0, bondTraditional: 200, taxable: 100, taxableBasis: 100 });
+  const g = applyWithdrawalTiming(wdOf(b, { traditionalWithdrawn: 30 }), 0.5, R, BR, H, 30, 0, 0, 0, 0, NO_ACCT, 0, 0, 16, 8);
+  c.expect(b.traditional).toBe(0);
+  c.expect(b.bondTraditional).toBe(199.75);
+  c.expect(b.taxable).toBe(99);
+  c.expect(b.taxableBasis).toBe(99);
+  c.expect(g).toBe(-1.25);
+  // Taxable holds 0.5 of it: the other 0.5 from Roth stock.
+  const b2 = bal({ traditional: 0, bondTraditional: 200, taxable: 0.5, taxableBasis: 0, roth: 50 });
+  const g2 = applyWithdrawalTiming(wdOf(b2, { traditionalWithdrawn: 30 }), 0.5, R, BR, H, 30, 0, 0, 0, 0, NO_ACCT, 0, 0, 16, 8);
+  c.expect(b2.taxable).toBe(0);
+  c.expect(b2.roth).toBe(49.5);
+  c.expect(b2.bondTraditional).toBe(199.75);
+  c.expect(g2).toBe(-1.25);
+});
+
+it('withdrawRequiredDistributions returns the stock part', async () => {
+  const { withdrawRequiredDistributions } = await loadFns();
+  const b = bal({ traditional: 20, bondTraditional: 100 });
+  c.expect(withdrawRequiredDistributions(b, 50)).toBe(20);
+  c.expect(b.traditional).toBe(0);
+  c.expect(b.bondTraditional).toBe(70);
+});
+
+it('inheritedTimingLoss: each open inherited traditional account loses its spent draw; a Roth or closed account nothing', async () => {
+  const w = await world();
+  const { inheritedTimingLoss } = await w.load('us/core/income/inherited.js');
+  const inh = {
+    n: 3, roth: [false, true, false], open: Uint8Array.from([1, 1, 0]),
+    bal: Float64Array.from([1000, 500, 0]), draw: Float64Array.from([64, 64, 64]),
+  };
+  const b = { inheritedTrad: 1000 };
+  // share 1/2, rate 1/16: account 0 loses 64 * 1/2 * 1/16 = 2.
+  const g = inheritedTimingLoss(inh, b, 0.5, 0.0625);
+  c.expect(inh.bal[0]).toBe(998);
+  c.expect(inh.bal[1]).toBe(500);
+  c.expect(inh.bal[2]).toBe(0);
+  c.expect(b.inheritedTrad).toBe(998);
+  c.expect(g).toBe(-2);
+  // A down year credits it back.
+  const g2 = inheritedTimingLoss(inh, b, 0.5, -0.0625);
+  c.expect(inh.bal[0]).toBe(1000);
+  c.expect(g2).toBe(2);
 });
 
 it('a Roth draw at start: a full year; the inherited Roth and traditional last-resort draws are not timed', async () => {
@@ -196,12 +263,76 @@ it('an RMD-funded surplus year: nothing from the RMD is timed', async () => {
     singlePerson: true, ageA: 80, retireAgeA: 60, lifeExpectancyA: 85, stateTax: 'tx', ssMonthlyA: 3000, ssStartAgeA: 70,
     trad401kA: 2000000, tradIraA: 0, rothIraA: 0, roth401kA: 0, taxable: 0, cash: 0, cashReserve: 0, spending: 20000,
   };
-  const mid = await runAt(rmdYear, 'mid');
+  // Follow-up C: the part of the RMD that paid for the year's spending is timed; the reinvested part is not.
+  const end = await runAt(rmdYear, 'end'), mid = await runAt(rmdYear, 'mid');
   c.expect(mid[0].rmd > 0).toBe(true);
   c.expect(mid[0].traditionalWithdrawn).toBe(mid[0].rmd);
-  // The surplus not paid by the RMD (SS less spending and tax) is the only credit: a small positive amount, far under the RMD's.
+  // Precondition: part of the RMD is spent (what was reinvested or kept is under the RMD).
+  c.expect(end[0].reinvested + end[0].cashTopUp < end[0].rmd).toBe(true);
+  c.expect(mid[0].timingGrowth < 0).toBe(true);
+  // The timing is the whole difference in the year-0 investable balance (each side rounded once: within two cents).
+  c.expect(Math.abs(end[0].investable + mid[0].timingGrowth - mid[0].investable) <= 0.02).toBe(true);
+});
+
+it('a surplus covering the whole RMD: nothing from the RMD is timed, only the income surplus is credited', async () => {
+  const surplus = {
+    singlePerson: true, ageA: 80, retireAgeA: 60, lifeExpectancyA: 85, stateTax: 'tx', ssMonthlyA: 9000, ssStartAgeA: 70,
+    trad401kA: 1000000, tradIraA: 0, rothIraA: 0, roth401kA: 0, taxable: 0, cash: 0, cashReserve: 0, spending: 1000,
+  };
+  const end = await runAt(surplus, 'end'), mid = await runAt(surplus, 'mid');
+  c.expect(end[0].rmd > 0).toBe(true);
+  // Precondition: flow >= rmd (the reinvested and kept surplus is at least the RMD).
+  c.expect(end[0].reinvested + end[0].cashTopUp >= end[0].rmd).toBe(true);
   c.expect(mid[0].timingGrowth >= 0).toBe(true);
-  c.expect(mid[0].timingGrowth < mid[0].rmd * 0.01).toBe(true);
+});
+
+// An 80-year-old with a 10-year inherited IRA received two years ago (age 78; tax year 2026, so 2024: not a stretch row) and
+// spending above Social Security, the RMD and the scheduled draw: a deficit year, so all of both December draws are spent.
+const INHERITED_DEFICIT = {
+  singlePerson: true, ageA: 80, retireAgeA: 60, lifeExpectancyA: 90, stateTax: 'tx', ssMonthlyA: 2000, ssStartAgeA: 70,
+  trad401kA: 500000, tradIraA: 0, rothIraA: 0, roth401kA: 0, taxable: 1000000, basisRatio: 100, cash: 0, cashReserve: 0,
+  spending: 200000, oneTimeIncome: [{ age: 78, amount: 300000, kind: 'inheritedTrad', owner: 'A' }],
+};
+it('a deficit year with an inherited draw: both December draws are timed', async () => {
+  const end = await runAt(INHERITED_DEFICIT, 'end'), mid = await runAt(INHERITED_DEFICIT, 'mid');
+  c.expect(mid[0].inheritedDraw > 0).toBe(true);
+  c.expect(mid[0].rmd > 0).toBe(true);
+  c.expect(end[0].reinvested + end[0].cashTopUp).toBe(0);
+  c.expect(mid[0].timingGrowth < 0).toBe(true);
+  c.expect(mid[0].inheritedTrad < end[0].inheritedTrad).toBe(true);
+  c.expect(mid[0].traditional < end[0].traditional).toBe(true);
+  c.expect(mid[0].tax).toBe(end[0].tax);
+  c.expect(mid[0].traditionalWithdrawn).toBe(end[0].traditionalWithdrawn);
+  c.expect(Math.abs(end[0].investable + mid[0].timingGrowth - mid[0].investable) <= 0.02).toBe(true);
+});
+
+it("the deadline year: a closed inherited account's part is not dropped", async () => {
+  // Received at 74 (2020 at tax year 2026: a 10-year row, not a stretch one), so year 4 is its deadline: inheritedApply draws the
+  // whole grown balance and closes it. No own traditional account (no RMD), no bonds, no cash: year 4's only timed money is the
+  // brokerage draw and the inherited draw, all spent (a deficit year, share 1), each at 1/16 * 1/2. Without the carry to taxable the
+  // closed account's part would be missing (thousands of dollars).
+  const patch = {
+    ...INHERITED_DEFICIT, trad401kA: 0, bondYears: 0, returnRate: 6.25,
+    oneTimeIncome: [{ age: 74, amount: 300000, kind: 'inheritedTrad', owner: 'A' }],
+  };
+  const mid = await runAt(patch, 'mid');
+  c.expect(mid[4].inheritedDraw > 0).toBe(true);
+  c.expect(mid[4].inheritedTrad).toBe(0);
+  c.expect(mid[4].rmd).toBe(0);
+  c.expect(mid[4].reinvested + mid[4].cashTopUp).toBe(0);
+  const want = -(mid[4].taxableWithdrawn + mid[4].inheritedDraw) * 0.03125;
+  // Each row figure is rounded to the cent: within two cents.
+  c.expect(Math.abs(mid[4].timingGrowth - want) <= 0.02).toBe(true);
+});
+
+it('the December draws never reach the passes: year 0 tax, MAGI and draws are the same at every value', async () => {
+  for (const patch of [INHERITED_DEFICIT]) {
+    const end = await runAt(patch, 'end'), mid = await runAt(patch, 'mid'), start = await runAt(patch, 'start');
+    for (const k of ['tax', 'magiProxy', 'rmd', 'inheritedDraw', 'traditionalWithdrawn']) {
+      c.expect(mid[0][k]).toBe(end[0][k]);
+      c.expect(start[0][k]).toBe(end[0][k]);
+    }
+  }
 });
 
 it('a Roth conversion year: the conversion is not timed', async () => {

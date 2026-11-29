@@ -3,6 +3,7 @@
 Status: design for owner review, 2026-11-28. Plan: `docs/superpowers/plans/2026-11-28-withdrawal-timing.md`. Nothing is built from this
 until the owner approves both. Starts from an uncommitted prototype (`withdrawalTiming` 'end' | 'mid').
 Superseded in part (2026-11-28): the US default became `'mid'`, fallback `'mid'` (`docs/superpowers/plans/2026-11-28-withdrawal-timing-default-mid.md`).
+Superseded in part (2026-11-29, follow-up C): "RMDs and 72(t) SEPP: excluded" below holds only for the part reinvested; the part that pays for the year's spending is timed, and so is the scheduled inherited draw's (`docs/superpowers/plans/2026-11-29-withdrawal-timing-rmd-spent.md`).
 
 ## Why
 

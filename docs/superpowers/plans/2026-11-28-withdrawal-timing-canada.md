@@ -9,6 +9,21 @@ build and its rules: `docs/superpowers/plans/2026-11-28-withdrawal-timing.md` (i
 PR (Canada's results and baselines do not move); the Canada flip is a later small PR, recorded in `docs/roadmap.md`. Branch from
 `main` once follow-up A is merged (or stack it on A's branch while A is open). Reviews on model opus.
 
+**Amendment (2026-11-29, US follow-up C, `docs/superpowers/plans/2026-11-29-withdrawal-timing-rmd-spent.md`): the RRIF minimum
+takes the US December-money rule.** Its part that paid for the year's spending is timed; only its reinvested part is not. Where this
+plan says otherwise, this wins:
+- the call (line 34) passes the spent RRIF minimum by bucket: `spentShare = rmd > 0 ? (rmd - Math.min(rmd, Math.max(0, flow))) / rmd : 0`,
+  then `rmdFromStock * spentShare` and `(rmd - rmdFromStock) * spentShare`; Canada's `withdrawRequiredDistributions`
+  (`src/canada/core/projection/balances.js`) returns its stock part as the US one does;
+- the traditional row (line 42) keeps `- rmd`, plus the spent RRIF minimum's stock loss out of the stock balance first and out of
+  `bondTraditional` when the minimum emptied it, its bond part at the bond return (the US `applyWithdrawalTiming`);
+- the surplus row (line 57) is unchanged (its scale is the complement of `spentShare`);
+- "Not timed" (line 62) and the info bubble (lines 87-88) say "the part of a RRIF minimum you reinvest" instead of "the RRIF minimum";
+- the tests (lines 99, 106) become the US pair: the unspent RRIF minimum untimed and a RRIF year's spent part timed (the investable
+  identity), plus a surplus covering the whole minimum untimed;
+- decision 4 (line 143) is moot for the spent part: a RRIF dollar that pays a contribution is spent money, timed on the draw side
+  and credited on the deposit side, so the two cancel; only a reinvested surplus is untimed.
+
 ## The Canada year (src/canada/core/projection/run-projection.js), what it does today
 
 One pass a year (no MAGI iteration, no cliff plan, no stored plan, no account share ledger). In order: contributions sized

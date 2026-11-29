@@ -457,12 +457,18 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `tests/unit/us/withdrawal-timing.test.js` (Vitest, in `npm test`, US project; withdrawal timing) — `withdrawalTimingFraction`
   (end 0, mid 0.5, start 1, anything else 0); the default `'mid'` (a state with no key gives the mid rows; normalization keeps the
   three values and maps junk or a missing key to `'mid'`); `applyWithdrawalTiming` on hand-built balances at rates 1/8, 1/16, 1/32 (exact
-  literals): a taxable draw at mid and start, a traditional pool's RMD untimed and its stock and bond draws at their own rates, a
+  literals): a taxable draw at mid and start, a traditional pool's unspent RMD untimed and its stock and bond draws at their own rates,
+  the spent RMD by bucket (its stock loss carried to the bond bucket when the RMD emptied the stock balance, a down year's credit),
+  `withdrawRequiredDistributions`' stock part, `inheritedTimingLoss` on a hand-built ledger (an open traditional account loses its
+  spent draw, a Roth or closed account nothing, a down year credits it), a
   Roth draw at start with the inherited Roth and traditional last-resort draws untimed, a down year's credit back, the zero floor
   and basis clamp, the bridge counter in proportion, cash drawn and kept, the surplus deposits, the per-slot contribution credit
   with the backdoor dollars excluded; the engine: the default is `'mid'` (a state with no key gives the mid rows) and `'end'` carries no `timingGrowth`, year 0's draws and
-  tax identical at mid and start (start twice mid's change), a working year's contribution and surplus credit, an RMD-funded
-  surplus untimed, a conversion untimed, the seed unchanged at every value, the fingerprint at `'end'` the pre-flip literal
+  tax identical at mid and start (start twice mid's change), a working year's contribution and surplus credit, an RMD year's spent
+  part timed (the investable identity), a surplus covering the whole RMD untimed, a deficit year with an inherited draw (both December
+  draws timed, year 0's tax, MAGI and draws identical at every value), the deadline year's closed inherited account charged to
+  taxable (an exact identity),
+  a conversion untimed, the seed unchanged at every value, the fingerprint at `'end'` the pre-flip literal
   `'47067756'` and the default's different from it,
   historical and Monte Carlo success no higher at mid, year 0 identical across the three with the cliff plan and conversions on, and at the default `apply` of `choose`'s intents
   reproducing `choose` row for row (PLAN_G58).
