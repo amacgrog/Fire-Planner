@@ -10,7 +10,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 
-const NEW_COUNT = 118;
+const NEW_COUNT = 136;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -61,6 +61,64 @@ it('a traditional pool: the RMD is not timed, the stock and bond draws each at t
   c.expect(b.traditional).toBe(795);
   c.expect(b.bondTraditional).toBe(198.75);
   c.expect(g).toBe(-6.25);
+});
+
+// Follow-up C: the part of the RMD that paid for spending is timed (rmdSpentStock, rmdSpentBond); the reinvested part is not.
+it('the spent part of the RMD: stock and bond parts each at their own rate', async () => {
+  const { applyWithdrawalTiming } = await loadFns();
+  const b = bal({ traditional: 800, bondTraditional: 200 });
+  // 30 RMD, 24 of it spent: 16 came from stocks, 8 from bonds. Stocks lose 16 * 1/8 * 1/2 = 1, bonds 8 * 1/16 * 1/2 = 0.25.
+  const g = applyWithdrawalTiming(wdOf(b, { traditionalWithdrawn: 30 }), 0.5, R, BR, H, 30, 0, 0, 0, 0, NO_ACCT, 0, 0, 16, 8);
+  c.expect(b.traditional).toBe(799);
+  c.expect(b.bondTraditional).toBe(199.75);
+  c.expect(g).toBe(-1.25);
+});
+
+it('a down year: the spent RMD avoided part of the loss', async () => {
+  const { applyWithdrawalTiming } = await loadFns();
+  const b = bal({ traditional: 800 });
+  const g = applyWithdrawalTiming(wdOf(b, { traditionalWithdrawn: 32 }), 0.5, -R, BR, H, 32, 0, 0, 0, 0, NO_ACCT, 0, 0, 32, 0);
+  c.expect(b.traditional).toBe(802);
+  c.expect(g).toBe(2);
+});
+
+it('stock traditional emptied by the RMD: the stock part of the loss carries to the bond bucket', async () => {
+  const { applyWithdrawalTiming } = await loadFns();
+  const b = bal({ traditional: 0, bondTraditional: 200 });
+  // Stock loss 16 * 1/8 * 1/2 = 1 (no stock left: from bonds), bond loss 8 * 1/16 * 1/2 = 0.25.
+  const g = applyWithdrawalTiming(wdOf(b, { traditionalWithdrawn: 30 }), 0.5, R, BR, H, 30, 0, 0, 0, 0, NO_ACCT, 0, 0, 16, 8);
+  c.expect(b.traditional).toBe(0);
+  c.expect(b.bondTraditional).toBe(198.75);
+  c.expect(g).toBe(-1.25);
+});
+
+it('withdrawRequiredDistributions returns the stock part', async () => {
+  const { withdrawRequiredDistributions } = await loadFns();
+  const b = bal({ traditional: 20, bondTraditional: 100 });
+  c.expect(withdrawRequiredDistributions(b, 50)).toBe(20);
+  c.expect(b.traditional).toBe(0);
+  c.expect(b.bondTraditional).toBe(70);
+});
+
+it('inheritedTimingLoss: each open inherited traditional account loses its spent draw; a Roth or closed account nothing', async () => {
+  const w = await world();
+  const { inheritedTimingLoss } = await w.load('us/core/income/inherited.js');
+  const inh = {
+    n: 3, roth: [false, true, false], open: Uint8Array.from([1, 1, 0]),
+    bal: Float64Array.from([1000, 500, 0]), draw: Float64Array.from([64, 64, 64]),
+  };
+  const b = { inheritedTrad: 1000 };
+  // share 1/2, rate 1/16: account 0 loses 64 * 1/2 * 1/16 = 2.
+  const g = inheritedTimingLoss(inh, b, 0.5, 0.0625);
+  c.expect(inh.bal[0]).toBe(998);
+  c.expect(inh.bal[1]).toBe(500);
+  c.expect(inh.bal[2]).toBe(0);
+  c.expect(b.inheritedTrad).toBe(998);
+  c.expect(g).toBe(-2);
+  // A down year credits it back.
+  const g2 = inheritedTimingLoss(inh, b, 0.5, -0.0625);
+  c.expect(inh.bal[0]).toBe(1000);
+  c.expect(g2).toBe(2);
 });
 
 it('a Roth draw at start: a full year; the inherited Roth and traditional last-resort draws are not timed', async () => {

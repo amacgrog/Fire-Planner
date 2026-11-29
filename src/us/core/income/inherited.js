@@ -1,4 +1,4 @@
-// US inherited account ledger: scheduled draws, growth, clone and restore
+// US inherited account ledger: scheduled draws, growth, the timing loss, clone and restore
 
 import { singleLifeFactor } from './distributions.js';
 
@@ -122,6 +122,20 @@ import { singleLifeFactor } from './distributions.js';
     bal.inheritedTrad = trad;
     bal.inheritedRoth = roth;
     INH_OUT.any = any;
+  }
+  // Withdrawal timing (run once, after the year converged): each open inherited traditional account loses its scheduled draw's spent
+  // share times `rate` (stockReturn * f; a credit in a down year), floored at 0. A closed account (its deadline year, or emptied)
+  // takes nothing here: the caller places its part. Returns the change applied to bal.inheritedTrad.
+  export function inheritedTimingLoss(inh, bal, share, rate) {
+    let change = 0;
+    for (let i = 0; i < inh.n; i++) {
+      if (inh.roth[i] || inh.open[i] !== 1 || !(inh.draw[i] > 0)) continue;
+      const after = Math.max(0, inh.bal[i] - inh.draw[i] * share * rate);
+      change += after - inh.bal[i];
+      inh.bal[i] = after;
+    }
+    bal.inheritedTrad += change;
+    return change;
   }
   // The MAGI iteration's snapshot of the ledger (preallocated: nothing is allocated per year).
   export function inheritedClone(inh) {

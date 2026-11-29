@@ -22,24 +22,29 @@ import { accountsContribute } from '../accounts/account-ledger.js';
   }
   // Takes the year's mandatory distribution (RMD + 72(t) SEPP) out of the
   // traditional balance first, then out of the traditional bond bucket.
+  // Returns the part taken from the stock traditional balance (withdrawal timing prices the rest at the bond return).
   export function withdrawRequiredDistributions(bal, rmd) {
     const rmdFromTraditional = Math.min(bal.traditional, rmd);
     bal.traditional = Math.max(0, bal.traditional - rmdFromTraditional);
     bal.bondTraditional = Math.max(0, bal.bondTraditional - (rmd - rmdFromTraditional));
+    return rmdFromTraditional;
   }
   // Withdrawal timing (withdrawalTiming 'mid' / 'start', fraction f of a year: withdrawalTimingFraction). growBalances grows every
   // balance for the whole year and the year's draws come out after it, as if every dollar left on December 31. With f > 0, after the
   // year has converged (so none of this is income, tax or MAGI), each dollar drawn misses f of a year of its own bucket's return
-  // and each dollar deposited earns it. A down year's return is negative, so a draw then avoids part of the loss. Not timed: the
-  // RMD and 72(t) payments (`rmd`, late in the year), the inherited accounts' draws (`inhTrad`, wd.inheritedRothWithdrawn: their
-  // own ledger), Roth conversions, the backdoor, the ladder build, trims and refills (not in the *Withdrawn totals). Deposits: the
+  // and each dollar deposited earns it. A down year's return is negative, so a draw then avoids part of the loss. The RMD and 72(t)
+  // payments (`rmd`) are December money: the part reinvested as surplus is not timed, the part that paid for the year's spending is
+  // (`rmdSpentStock` at the stock return, its loss out of the stock balance first and out of the bond bucket when the RMD emptied
+  // it; `rmdSpentBond` at the bond return; the caller sizes both, run-projection.js). Not timed: the inherited last-resort draws
+  // (`inhTrad`, wd.inheritedRothWithdrawn: their own ledger; the scheduled inherited draw is inheritedTimingLoss's), Roth
+  // conversions, the backdoor, the ladder build, trims and refills (not in the *Withdrawn totals). Deposits: the
   // surplus to cash, bonds and taxable (`cashIn`, `bondsIn`, `taxableIn`, already cut to the share not funded by the RMD), the fill's
   // kept proceeds (wd.cashKept) and the contributions `acct` ({ trad, roth } by account slot) less the backdoor's IRA dollars
   // (`bdA`, `bdB`), credited per account through the share ledger. Every balance floors at 0 and the basis is clamped to it.
   // Returns the change in the household's investable balances (credits less losses). Allocates only for a contribution's credit
   // (accountsContribute), and only when the setting is on.
   const TIMING_SLOTS = [0, 0, 0, 0];
-  export function applyWithdrawalTiming(wd, f, stockReturn, bondReturn, hysa, rmd, inhTrad, cashIn, bondsIn, taxableIn, acct, bdA, bdB) {
+  export function applyWithdrawalTiming(wd, f, stockReturn, bondReturn, hysa, rmd, inhTrad, cashIn, bondsIn, taxableIn, acct, bdA, bdB, rmdSpentStock = 0, rmdSpentBond = 0) {
     const bal = wd.bal;
     const before = bal.taxable + bal.bondTaxable + bal.traditional + bal.bondTraditional + bal.roth + bal.bondRoth + bal.cash;
     const sf = stockReturn * f,
@@ -48,6 +53,13 @@ import { accountsContribute } from '../accounts/account-ledger.js';
     // Draws: each bucket loses its own draw times its own rate.
     bal.traditional = Math.max(0, bal.traditional - Math.max(0, wd.traditionalWithdrawn - rmd - inhTrad - wd.bondTraditionalWithdrawn) * sf);
     bal.bondTraditional = Math.max(0, bal.bondTraditional - wd.bondTraditionalWithdrawn * bf);
+    if (rmdSpentStock !== 0 || rmdSpentBond !== 0) {
+      // The spent RMD: a stock loss beyond the stock balance (the RMD emptied it and reached the bonds) comes out of the bond bucket.
+      const stockLoss = rmdSpentStock * sf,
+        fromStock = stockLoss > 0 ? Math.min(bal.traditional, stockLoss) : stockLoss;
+      bal.traditional -= fromStock;
+      bal.bondTraditional = Math.max(0, bal.bondTraditional - (stockLoss - fromStock) - rmdSpentBond * bf);
+    }
     bal.taxable = Math.max(0, bal.taxable - Math.max(0, wd.taxableWithdrawn - wd.bondTaxableWithdrawn) * sf + taxableIn * sf);
     const bondTaxable0 = bal.bondTaxable;
     bal.bondTaxable = Math.max(0, bal.bondTaxable - wd.bondTaxableWithdrawn * bf + bondsIn * bf);
