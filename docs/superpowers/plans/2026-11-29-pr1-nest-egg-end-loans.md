@@ -14,7 +14,7 @@ in both `runProjection`s. The US result's non-enumerable `estate` gains `loans`,
 
 ## Global Constraints
 
-- Branch from `claude/transaction-calculation-accuracy-aadc91` (PR #131); rebase onto `main` once #131 merges.
+- Branch from `main` (PR #131 merged 2026-11-29).
 - Every plan with `bondYears >= 1` keeps `retirementExpense` to the cent; every US plan with no loan balance in its last year keeps
   its end value to the cent (`npm test` stays exact).
 - Vitest rules of CLAUDE.md: through `world()`, `toBe` only, a count in `afterAll` for a counted suite, expected values from a
@@ -94,4 +94,4 @@ in both `runProjection`s. The US result's non-enumerable `estate` gains `loans`,
 
 - [ ] `npm test` and `node tests/ui_scripts.js test_spending_and_fi_widgets.js` pass.
 - [ ] Load the owner's scenario file from `D:\Downloads` in the built US page (not committed): the tile shows a nest egg above $0.
-- [ ] Open the PR against PR #131's branch (or `main` if #131 has merged), with the spec link.
+- [ ] Open the PR against `main`, with the spec link.

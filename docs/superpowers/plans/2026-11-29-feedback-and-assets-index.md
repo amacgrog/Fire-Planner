@@ -2,8 +2,7 @@
 
 Specs: [feedback batch](../specs/2026-11-29-feedback-batch-design.md) (pieces 1-7) and
 [other assets](../specs/2026-11-29-assets-design.md). One plan per PR, written in full and reviewed just before its PR is built
-(the owner's rule); this file is the order. Every PR starts from PR #131's branch (`claude/transaction-calculation-accuracy-aadc91`)
-while #131 is open and is rebased onto `main` once #131 merges (`git rebase --onto origin/main <#131 tip>`), then targets `main`.
+(the owner's rule); this file is the order. #131 merged 2026-11-29 (c365be2a): every PR starts from `main` and targets `main`.
 Badges: the next free US / Canada number at the time of each PR (US V209 and Canada V97 are taken by #131 / main).
 
 | PR | Pieces | Planners | Plan |
