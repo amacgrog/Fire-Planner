@@ -1,4 +1,4 @@
-// Year factors: bond years, medical growth and tax index factor
+// Year factors: bond years, medical growth, home growth and tax index factor
 
 import { clamp, pct } from '../format/numbers.js';
 
@@ -11,6 +11,12 @@ import { clamp, pct } from '../format/numbers.js';
   // historical backtest/Monte Carlo (where CPI itself follows the path).
   export function medicalGrowth(ctx, year) {
     return Math.pow(1 + pct(ctx.inputs.medicalInflation), year);
+  }
+  // The main home's growth in a year whose inflation is `yearInflation`: the input's growth is nominal at the plan's inflation, so a
+  // year with another inflation moves it by the ratio of the two price levels. At the plan's inflation it is the input itself: the
+  // plain formula moves the last bit in about 8% of pairs (measured), and the normal projection must stay exact.
+  export function homeGrowthForYear(homeGrowth, yearInflation, planInflation) {
+    return yearInflation === planInflation ? homeGrowth : ((1 + homeGrowth) * (1 + yearInflation)) / (1 + planInflation) - 1;
   }
   export function getBondYears(inputs) {
     const v = Number(inputs.bondYears);
