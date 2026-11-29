@@ -305,7 +305,8 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   Roth conversions, the backdoor, the ladder build, trims and refills and the tax part of their sales, home equity. Deposits earn
   `f` of a year: the contributions per account slot through `accountsContribute` (less the backdoor's IRA dollars), the surplus to
   cash, bonds and taxable scaled down by the share the RMD and the scheduled inherited draw paid, and the fill's kept cash. The
-  bridge counter moves with `bondTaxable`; a bridge top-up's credit is not added to the counter. A down year's return is negative,
+  bridge counter is rescaled with `bondTaxable` (its draw losses and deposit credits pro rata, a bridge-only draw's loss
+  included: an approximation). A down year's return is negative,
   so a draw then avoids part of the loss (no clamp: a clamp would bias Monte Carlo); at `'start'` a saver's deposits earn a full
   year, so `'start'` is optimistic for someone still contributing. The draw-side loss falls on the pool's accounts pro rata (the
   same-allocation assumption); one-time cash and the inherited Roth payout get no credit though cash later drawn from them is

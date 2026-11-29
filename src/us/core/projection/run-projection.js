@@ -1490,7 +1490,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         if (seCarryIn !== 0) flow += seCarryIn;
         // The cash-flow chart's values of this pass (display only; set below, read by the row): the surplus's cash top-up, its
         // reinvested part and the bond-reserve part of that, the forced pass's cash credit, and the ladder sale's tax.
-        let cfCashTopUp = 0, cfReinvested = 0, cfToBonds = 0, cfForcedCash = 0, cfLadderTax = 0;
+        let cfCashTopUp = 0, cfReinvested = 0, cfToBonds = 0, cfForcedCash = 0, cfLadderTax = 0, cfToTaxable = 0;
         growBalances(ctx, bal, { stockReturn, bondReturn, hysa, homeGrowth, inv });
         if (inh !== null) inheritedApply(inh, bal, stockReturn, factor, year);
         // A 72(t) payment comes out of its own account; each partner's RMD out of their own accounts
@@ -1569,6 +1569,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           cfCashTopUp = SURPLUS_OUT.cashTopUp;
           cfToBonds = SURPLUS_OUT.toBonds;
           cfReinvested = SURPLUS_OUT.toBonds + SURPLUS_OUT.toTaxable;
+          cfToTaxable = SURPLUS_OUT.toTaxable;
           // PR 3: the backdoor moves after the contributions land and before the reserve refill, which can empty bal.traditional
           if (bdOn && bdA + bdB > 0) iraRecovered += backdoorMove(accts, bal, rothAccts, iraBasis, bdA, bdB, bdTaxA, bdTaxB, year);
           // A surplus year that holds the reserve refills it too, after the spare cash (Batch 5 step 5b fix): stocks move to
@@ -2995,7 +2996,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         if (timingF !== 0) {
           const surplusScale = flow > 0 ? Math.max(0, flow - rmd - inhDraw) / flow : 0;
           timingGrowth = applyWithdrawalTiming(wd, timingF, stockReturn, bondReturn, hysa, rmd, inh === null ? 0 : wd.inheritedGrossA + wd.inheritedGrossB,
-            cfCashTopUp * surplusScale, cfToBonds * surplusScale, (cfReinvested - cfToBonds) * surplusScale, acctContrib, bdOn ? bdA : 0, bdOn ? bdB : 0);
+            cfCashTopUp * surplusScale, cfToBonds * surplusScale, cfToTaxable * surplusScale, acctContrib, bdOn ? bdA : 0, bdOn ? bdB : 0);
         }
         bal.mortgage = Math.max(0, bal.mortgage);
         // Survivor years: loanPaymentForYear pays every loan off in the death year, so nothing is owed from then on.

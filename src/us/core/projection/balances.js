@@ -70,6 +70,9 @@ import { accountsContribute } from '../accounts/account-ledger.js';
     TIMING_SLOTS[3] = amounts[3] * rate;
     const credit = TIMING_SLOTS[0] + TIMING_SLOTS[1] + TIMING_SLOTS[2] + TIMING_SLOTS[3];
     if (credit === 0 || !(pool > 0)) return;
+    // A down year's debit larger than the stock bucket (the pool held in bonds) takes the bucket to 0: the ledger records only that.
+    const applied = Math.max(-bal[key], credit);
+    if (applied !== credit) for (let i = 0; i < 4; i++) TIMING_SLOTS[i] *= applied / credit;
     accountsContribute(shares, pool, TIMING_SLOTS);
-    bal[key] = Math.max(0, bal[key] + credit);
+    bal[key] += applied;
   }

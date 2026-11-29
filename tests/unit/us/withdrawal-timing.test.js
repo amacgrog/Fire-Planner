@@ -6,7 +6,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 98;
+const NEW_COUNT = 100;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -147,6 +147,8 @@ const runAt = async (patch, timing) => {
   return e.simulateRaw().rows;
 };
 
+// Both runs normalize to 'end', so the rows check is a guard on the key's plumbing; the default's bit-identity with the code before
+// the feature rests on tests/golden.js and tests/snapshot.js.
 it("'end' gives the default's rows to the bit, with no timingGrowth field", async () => {
   const none = await runAt(RETIRED), end = await runAt(RETIRED, 'end');
   c.expect(end).toStrictEqual(none);
@@ -160,7 +162,8 @@ it('mid and start: the same draws and tax in year 0, the end balance lower by th
     c.expect(start[0][k]).toBe(end[0][k]);
   }
   c.expect(mid[0].timingGrowth < 0).toBe(true);
-  c.expect(start[0].timingGrowth).toBe(2 * mid[0].timingGrowth);
+  // Each is a difference of two sums, rounded once each: within a cent of twice mid's.
+  c.expect(Math.abs(start[0].timingGrowth - 2 * mid[0].timingGrowth) <= 0.01).toBe(true);
   // One subtraction apart (the balance and the growth are each rounded once): within a cent.
   c.expect(Math.abs(end[0].taxable + mid[0].timingGrowth - mid[0].taxable) <= 0.01).toBe(true);
   c.expect(mid[mid.length - 1].investable < end[end.length - 1].investable).toBe(true);
@@ -248,11 +251,16 @@ it('historical and Monte Carlo runs take the setting: success at mid is no highe
     const w = await world();
     await w.setState({ ...lean, withdrawalTiming: timing });
     const e = await engine(w);
-    return { hist: e.runHistoricalCyclesRaw().successRate, mc: e.monteCarloSummary(200).successRate };
+    const cycles = e.runHistoricalCyclesRaw();
+    return { hist: cycles.successRate, mc: e.monteCarloSummary(200).successRate, growth0: cycles.cycles[0].rows[0].timingGrowth, growth3: cycles.cycles[0].rows[3].timingGrowth };
   };
   const end = await at('end'), mid = await at('mid');
   c.expect(mid.hist <= end.hist).toBe(true);
   c.expect(mid.mc <= end.mc).toBe(true);
+  // The setting reaches the historical engine: the 1928 cycle's first year (up) loses growth on the draw, its fourth (1931, down)
+  // gets part of the loss back, and an 'end' row carries no timing field.
+  c.expect(mid.growth0 < 0 && mid.growth3 > 0).toBe(true);
+  c.expect(end.growth0).toBe(undefined);
 });
 
 it('with the cliff plan and conversions on, year 0 converges to the same tax, MAGI, conversion and draws at every value', async () => {
