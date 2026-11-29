@@ -16,7 +16,7 @@ import { loanPaymentForYear, baseSpendingNominal, futureHomePurchase, loanSchedu
 import { guardrailSpendingMultiplier, newGuardrails, recordGuardrailWithdrawal } from '../../../shared/core/projection/guardrails.js';
 import { pensionIncome } from '../../../shared/core/income/pension-income.js';
 import { sweepExcessCash } from '../../../shared/core/withdrawals/draws.js';
-import { getBondYears, medicalGrowth } from '../../../shared/core/projection/year-factors.js';
+import { getBondYears, medicalGrowth, homeGrowthForYear } from '../../../shared/core/projection/year-factors.js';
 import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.js';
 
   // The projection engine, one year at a time, for both the standard projection and the
@@ -41,7 +41,7 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
     const hysa = pct(inputs.hysaRate),
       wageGrowth = pct(inputs.incomeGrowth),
       homeGrowth = pct(inputs.homeGrowth);
-    const futureBuy = inputs.tenure === 'rentThenBuy' ? futureHomePurchase(ctx, homeGrowth) : null;
+    let futureBuy = inputs.tenure === 'rentThenBuy' ? futureHomePurchase(ctx, homeGrowth) : null;
     const bal = {
       taxable: inputs.taxable,
       taxableBasis: inputs.taxable * pct(inputs.basisRatio),
@@ -103,7 +103,8 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
       ? Math.max(0, retireAgeA - inputs.ageA)
       : Math.max(0, retireAgeA - inputs.ageA, retireAgeB - inputs.ageB);
     const bondYears = getBondYears(ctx.inputs);
-    // The pre-retirement ladder is sized once from the plan's assumed inflation (not the path's),
+    // The pre-retirement ladder is sized once from the plan's assumed inflation (not the path's) and the plan-priced futureBuy
+    // (the year loop re-prices a purchase to the path),
     // in both engines; it also feeds currentExpense/retirementExpense/ladderTarget.
     const projectedExpense = makeProjectedExpense(ctx, { infl: source.inflation, wageGrowth, schedule, futureBuy, singlePerson, retireAgeA, retireAgeB });
     // A reserve held from the start (bondStart 'held', opt-in): the opening balances are relabelled into bonds before year 0's
@@ -117,7 +118,14 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
       : Math.max(0, inputs.lifeExpectancyA - inputs.ageA, inputs.lifeExpectancyB - inputs.ageB);
     let lastGains = 0; // the last year's realized gains, for the after-tax estate
     for (let age = inputs.ageA, year = 0; year <= projectionYears; age++, year++) {
-      const { stockReturn, bondReturn, bondYield, factor, limitFactor } = source.yearInputs(year);
+      const { stockReturn, bondReturn, bondYield, factor, limitFactor, yearInflation } = source.yearInputs(year);
+      // The home follows this run's inflation (a path year with the plan's own inflation gives homeGrowth itself); a purchase this
+      // year is priced at the path's price level.
+      const homeGrowthYear = homeGrowthForYear(homeGrowth, yearInflation, source.inflation);
+      if (futureBuy !== null && year === futureBuy.buyYear) {
+        const priceRatio = factor / Math.pow(1 + source.inflation, year);
+        if (priceRatio !== 1) futureBuy = futureHomePurchase(ctx, homeGrowth, priceRatio);
+      }
       const ageB = singlePerson ? null : inputs.ageB + year,
         workingA = age < retireAgeA,
         workingB = !singlePerson && ageB < retireAgeB,
@@ -266,7 +274,7 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
           traditionalContrib -
           rothContrib -
           fhsaContrib;
-      growBalances(ctx, bal, { stockReturn, bondReturn, hysa, homeGrowth, inv });
+      growBalances(ctx, bal, { stockReturn, bondReturn, hysa, homeGrowth: homeGrowthYear, inv });
       withdrawRequiredDistributions(bal, rmd);
       applyRrspMeltdown(bal, meltdownAmount);
       bal.cash += oneTimeAmount;

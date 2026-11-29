@@ -194,10 +194,11 @@ import { pct } from '../format/numbers.js';
   // value at the purchase year (today's homeValue input, appreciated
   // forward), the one-time cash outlay (full price if paying cash, or down
   // payment + closing costs if financing), and the resulting mortgage
-  // schedule.
-  export function futureHomePurchase(ctx, homeGrowth) {
+  // schedule. `priceRatio` is the run's price level at the purchase year over the plan's (1 at the plan's own inflation; a
+  // historical, Monte Carlo or scenario path with other inflation re-prices the purchase, see the year loops).
+  export function futureHomePurchase(ctx, homeGrowth, priceRatio = 1) {
     const buyYear = Math.max(0, Math.round(ctx.inputs.buyAge - ctx.inputs.ageA));
-    const homeValueAtPurchase = ctx.inputs.homeValue * Math.pow(1 + homeGrowth, buyYear);
+    const homeValueAtPurchase = ctx.inputs.homeValue * Math.pow(1 + homeGrowth, buyYear) * priceRatio;
     const downPayment = ctx.inputs.buyCash
       ? homeValueAtPurchase
       : homeValueAtPurchase * pct(ctx.inputs.buyDownPct);
