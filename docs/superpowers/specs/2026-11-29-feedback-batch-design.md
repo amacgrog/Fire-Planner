@@ -110,7 +110,8 @@ modeling `loanPaymentForYear` pays them in the death year, so the last year's ba
 which already subtracts `loanBalance`, so only the US is wrong.
 
 **Fix.** The US `estate` object gains `loans` (the last year's `loanBalance`, the row's own figure, 0 in survivor years), and
-`afterTaxEndValueUS` subtracts it, so everywhere the estate is shown (the end-value tile, the print report). An
+`afterTaxEndValueUS` subtracts it, so everywhere it is shown follows (the Roth optimizer card, the plan card's objective
+breakdown, the claiming search; there is no US end-value tile or report line). An
 intended behavior change: snapshot and golden figures move only for plans whose loans outlive the plan; the commit says so.
 
 **Tests.** Vitest (US): a loan whose term runs past the plan lowers the end value by exactly its last-year balance; a
