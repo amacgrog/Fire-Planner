@@ -1,0 +1,256 @@
+// Withdrawal timing (US, withdrawalTiming end / mid / start): the fraction, applyWithdrawalTiming on hand-built balances (rates of
+// 1/8, 1/16 and 1/32 keep every product exact, so the expected values are hand-computed literals), and the engine: 'end' is the
+// default to the bit, the setting never reaches tax or MAGI, and each kind of money is timed or not as the spec says.
+import { it, expect, afterAll, vi } from 'vitest';
+import { world } from '../helpers/world.js';
+import { engine } from '../helpers/engine.js';
+import { makeCounter } from '../helpers/count.js';
+
+const NEW_COUNT = 86;
+const c = makeCounter();
+afterAll(({}, suite) => {
+  if (suite.tasks.some((t) => t.mode === 'skip')) return;
+  expect(c.total).toBe(NEW_COUNT);
+});
+
+const bal = (o = {}) => ({
+  taxable: 0, taxableBasis: 0, bondTaxable: 0, bondTaxableBasis: 0, bridgeBonds: 0, traditional: 0, bondTraditional: 0,
+  roth: 0, bondRoth: 0, cash: 0, ...o,
+});
+const wdOf = (b, o = {}) => ({
+  bal: b, accts: { trad: [1, 0, 0, 0], roth: [1, 0, 0, 0] }, traditionalWithdrawn: 0, taxableWithdrawn: 0, rothWithdrawn: 0,
+  cashWithdrawn: 0, cashKept: 0, inheritedRothWithdrawn: 0, bondTraditionalWithdrawn: 0, bondTaxableWithdrawn: 0, bondRothWithdrawn: 0, ...o,
+});
+const NO_ACCT = { trad: [0, 0, 0, 0], roth: [0, 0, 0, 0] };
+// applyWithdrawalTiming(wd, f, stockReturn, bondReturn, hysa, rmd, inhTrad, cashIn, bondsIn, taxableIn, acct, bdA, bdB)
+const R = 0.125, BR = 0.0625, H = 0.03125;
+const loadFns = async () => {
+  const w = await world();
+  return { ...(await w.load('us/core/projection/balances.js')), ...(await w.load('shared/core/projection/withdrawal-timing.js')) };
+};
+
+it('the fraction: end 0, mid 0.5, start 1, anything else 0', async () => {
+  const { withdrawalTimingFraction } = await loadFns();
+  c.expect(withdrawalTimingFraction('end')).toBe(0);
+  c.expect(withdrawalTimingFraction('mid')).toBe(0.5);
+  c.expect(withdrawalTimingFraction('start')).toBe(1);
+  c.expect(withdrawalTimingFraction(undefined)).toBe(0);
+  c.expect(withdrawalTimingFraction('later')).toBe(0);
+});
+
+it('a taxable draw misses f of a year of the stock return; the basis stays', async () => {
+  const { applyWithdrawalTiming } = await loadFns();
+  for (const [f, want] of [[0.5, 993.75], [1, 987.5]]) {
+    const b = bal({ taxable: 1000, taxableBasis: 500 });
+    const g = applyWithdrawalTiming(wdOf(b, { taxableWithdrawn: 100 }), f, R, BR, H, 0, 0, 0, 0, 0, NO_ACCT, 0, 0);
+    c.expect(b.taxable).toBe(want);
+    c.expect(b.taxableBasis).toBe(500);
+    c.expect(g).toBe(want - 1000);
+  }
+});
+
+it('a traditional pool: the RMD is not timed, the stock and bond draws each at their own rate', async () => {
+  const { applyWithdrawalTiming } = await loadFns();
+  const b = bal({ traditional: 800, bondTraditional: 200 });
+  // 150 drawn: 30 RMD, 40 from bonds, 80 from stocks. Stocks lose 80 * 1/8 * 1/2 = 5, bonds 40 * 1/16 * 1/2 = 1.25.
+  const g = applyWithdrawalTiming(wdOf(b, { traditionalWithdrawn: 150, bondTraditionalWithdrawn: 40 }), 0.5, R, BR, H, 30, 0, 0, 0, 0, NO_ACCT, 0, 0);
+  c.expect(b.traditional).toBe(795);
+  c.expect(b.bondTraditional).toBe(198.75);
+  c.expect(g).toBe(-6.25);
+});
+
+it('a Roth draw at start: a full year; the inherited Roth and traditional last-resort draws are not timed', async () => {
+  const { applyWithdrawalTiming } = await loadFns();
+  const b = bal({ roth: 600, traditional: 600 });
+  applyWithdrawalTiming(wdOf(b, { rothWithdrawn: 90, inheritedRothWithdrawn: 30, traditionalWithdrawn: 100 }), 1, R, BR, H, 0, 100, 0, 0, 0, NO_ACCT, 0, 0);
+  c.expect(b.roth).toBe(592.5);
+  c.expect(b.traditional).toBe(600);
+  const b2 = bal({ roth: 600, bondRoth: 100 });
+  applyWithdrawalTiming(wdOf(b2, { rothWithdrawn: 40, bondRothWithdrawn: 40 }), 1, R, BR, H, 0, 0, 0, 0, 0, NO_ACCT, 0, 0);
+  c.expect(b2.roth).toBe(600);
+  c.expect(b2.bondRoth).toBe(97.5);
+});
+
+it('a down year: the draw avoided part of the loss (a credit back)', async () => {
+  const { applyWithdrawalTiming } = await loadFns();
+  const b = bal({ taxable: 1000, taxableBasis: 500 });
+  const g = applyWithdrawalTiming(wdOf(b, { taxableWithdrawn: 100 }), 0.5, -0.25, BR, H, 0, 0, 0, 0, 0, NO_ACCT, 0, 0);
+  c.expect(b.taxable).toBe(1012.5);
+  c.expect(b.taxableBasis).toBe(500);
+  c.expect(g).toBe(12.5);
+});
+
+it('a pool the loss would take below zero floors at 0, and its basis with it', async () => {
+  const { applyWithdrawalTiming } = await loadFns();
+  const b = bal({ taxable: 4, taxableBasis: 500 });
+  const g = applyWithdrawalTiming(wdOf(b, { taxableWithdrawn: 100 }), 1, R, BR, H, 0, 0, 0, 0, 0, NO_ACCT, 0, 0);
+  c.expect(b.taxable).toBe(0);
+  c.expect(b.taxableBasis).toBe(0);
+  c.expect(g).toBe(-4);
+});
+
+it('bond taxable draws at the bond rate; the bridge counter moves in proportion', async () => {
+  const { applyWithdrawalTiming } = await loadFns();
+  const b = bal({ bondTaxable: 400, bondTaxableBasis: 400, bridgeBonds: 100, taxable: 500, taxableBasis: 500 });
+  applyWithdrawalTiming(wdOf(b, { taxableWithdrawn: 80, bondTaxableWithdrawn: 80 }), 0.5, R, BR, H, 0, 0, 0, 0, 0, NO_ACCT, 0, 0);
+  c.expect(b.bondTaxable).toBe(397.5);
+  c.expect(b.bondTaxableBasis).toBe(397.5);
+  c.expect(b.bridgeBonds).toBe(99.375);
+  c.expect(b.taxable).toBe(500);
+});
+
+it('cash: a draw misses the HYSA rate, the fill proceeds kept as cash earn it', async () => {
+  const { applyWithdrawalTiming } = await loadFns();
+  const b = bal({ cash: 1000 });
+  applyWithdrawalTiming(wdOf(b, { cashWithdrawn: 200, cashKept: 100 }), 0.5, R, BR, H, 0, 0, 0, 0, 0, NO_ACCT, 0, 0);
+  // -200 / 64 + 100 / 64
+  c.expect(b.cash).toBe(998.4375);
+});
+
+it('surplus deposits earn f of a year at their own rate, without basis', async () => {
+  const { applyWithdrawalTiming } = await loadFns();
+  const b = bal({ cash: 1000, bondTaxable: 100, bondTaxableBasis: 100, taxable: 1000, taxableBasis: 1000 });
+  const g = applyWithdrawalTiming(wdOf(b), 0.5, R, BR, H, 0, 0, 64, 32, 128, NO_ACCT, 0, 0);
+  c.expect(b.cash).toBe(1001);
+  c.expect(b.bondTaxable).toBe(101);
+  c.expect(b.bondTaxableBasis).toBe(100);
+  c.expect(b.taxable).toBe(1008);
+  c.expect(b.taxableBasis).toBe(1000);
+  c.expect(g).toBe(10);
+});
+
+it('a contribution earns f of a year in its own account; the backdoor dollars earn nothing', async () => {
+  const { applyWithdrawalTiming } = await loadFns();
+  const b = bal({ traditional: 1000, roth: 400 });
+  const wd = wdOf(b, { accts: { trad: [0.5, 0.5, 0, 0], roth: [0, 0, 1, 0] } });
+  // traditional: 80 to IRA A (all backdoor), 160 to 401(k) A: 160 / 16 = 10. Roth: 32 to Roth IRA B: 2.
+  const g = applyWithdrawalTiming(wd, 0.5, R, BR, H, 0, 0, 0, 0, 0, { trad: [80, 160, 0, 0], roth: [0, 0, 32, 0] }, 80, 0);
+  c.expect(b.traditional).toBe(1010);
+  c.expect(wd.accts.trad[0]).toBe(500 / 1010);
+  c.expect(wd.accts.trad[1]).toBe(510 / 1010);
+  c.expect(b.roth).toBe(402);
+  c.expect(wd.accts.roth[2]).toBe(1);
+  c.expect(g).toBe(12);
+});
+
+// The engine. A retired single person in Texas, all in taxable stock with full basis: no income tax on the draws, so year 0's
+// balance difference is the timing alone.
+const RETIRED = {
+  singlePerson: true, ageA: 60, retireAgeA: 60, lifeExpectancyA: 75, stateTax: 'tx', acaEnabled: false, ssMonthlyA: 0,
+  pensionCoverage: 'none', pensionYearlyA: 0, tradIraA: 0, trad401kA: 0, rothIraA: 0, roth401kA: 0, taxable: 1000000, basisRatio: 100,
+  cash: 0, cashReserve: 0, bondYears: 0, spending: 40000, cliffGuardEnabled: false,
+};
+const runAt = async (patch, timing) => {
+  const w = await world();
+  await w.setState(timing === undefined ? patch : { ...patch, withdrawalTiming: timing });
+  const e = await engine(w);
+  return e.simulateRaw().rows;
+};
+
+it("'end' gives the default's rows to the bit, with no timingGrowth field", async () => {
+  const none = await runAt(RETIRED), end = await runAt(RETIRED, 'end');
+  c.expect(end).toStrictEqual(none);
+  c.expect('timingGrowth' in end[0]).toBe(false);
+});
+
+it('mid and start: the same draws and tax in year 0, the end balance lower by the timing (start twice mid)', async () => {
+  const end = await runAt(RETIRED, 'end'), mid = await runAt(RETIRED, 'mid'), start = await runAt(RETIRED, 'start');
+  for (const k of ['taxableWithdrawn', 'traditionalWithdrawn', 'tax', 'magiProxy', 'expenses']) {
+    c.expect(mid[0][k]).toBe(end[0][k]);
+    c.expect(start[0][k]).toBe(end[0][k]);
+  }
+  c.expect(mid[0].timingGrowth < 0).toBe(true);
+  c.expect(start[0].timingGrowth).toBe(2 * mid[0].timingGrowth);
+  // One subtraction apart (the balance and the growth are each rounded once): within a cent.
+  c.expect(Math.abs(end[0].taxable + mid[0].timingGrowth - mid[0].taxable) <= 0.01).toBe(true);
+  c.expect(mid[mid.length - 1].investable < end[end.length - 1].investable).toBe(true);
+  c.expect(start[start.length - 1].investable < mid[mid.length - 1].investable).toBe(true);
+});
+
+it('a working year: contributions and the saved surplus earn the timing credit', async () => {
+  const working = {
+    singlePerson: true, ageA: 40, retireAgeA: 50, lifeExpectancyA: 80, stateTax: 'tx', incomeA: 150000, spending: 50000,
+    taxable: 100000, basisRatio: 100, cash: 0, cashReserve: 0, trad401kA: 100000, tradIraA: 0, rothIraA: 0, roth401kA: 0,
+  };
+  const end = await runAt(working, 'end'), mid = await runAt(working, 'mid');
+  c.expect(end[0].contributions > 0).toBe(true);
+  c.expect(end[0].reinvested > 0).toBe(true);
+  c.expect(mid[0].timingGrowth > 0).toBe(true);
+  c.expect(mid[0].traditional > end[0].traditional).toBe(true);
+  c.expect(mid[0].taxable > end[0].taxable).toBe(true);
+  c.expect(mid[0].tax).toBe(end[0].tax);
+});
+
+it('an RMD-funded surplus year: nothing from the RMD is timed', async () => {
+  // 80, all traditional, spending well under the RMD: the surplus is RMD money, so nothing is credited or lost.
+  const rmdYear = {
+    singlePerson: true, ageA: 80, retireAgeA: 60, lifeExpectancyA: 85, stateTax: 'tx', ssMonthlyA: 3000, ssStartAgeA: 70,
+    trad401kA: 2000000, tradIraA: 0, rothIraA: 0, roth401kA: 0, taxable: 0, cash: 0, cashReserve: 0, spending: 20000,
+  };
+  const mid = await runAt(rmdYear, 'mid');
+  c.expect(mid[0].rmd > 0).toBe(true);
+  c.expect(mid[0].traditionalWithdrawn).toBe(mid[0].rmd);
+  // The surplus not paid by the RMD (SS less spending and tax) is the only credit: a small positive amount, far under the RMD's.
+  c.expect(mid[0].timingGrowth >= 0).toBe(true);
+  c.expect(mid[0].timingGrowth < mid[0].rmd * 0.01).toBe(true);
+});
+
+it('a Roth conversion year: the conversion is not timed', async () => {
+  const conv = {
+    singlePerson: true, ageA: 60, retireAgeA: 60, lifeExpectancyA: 70, stateTax: 'tx', acaEnabled: false, ssMonthlyA: 0,
+    tradIraA: 0, trad401kA: 1000000, rothIraA: 0, roth401kA: 0, taxable: 400000, basisRatio: 100, cash: 0, cashReserve: 0,
+    spending: 40000, rothConvEnabled: true, rothConvStartAge: 60, rothConvEndAge: 62, rothConvBracket: 22, cliffGuardEnabled: false,
+  };
+  const end = await runAt(conv, 'end'), mid = await runAt(conv, 'mid');
+  c.expect(end[0].conversionAmount > 0).toBe(true);
+  c.expect(mid[0].conversionAmount).toBe(end[0].conversionAmount);
+  c.expect(mid[0].tax).toBe(end[0].tax);
+  c.expect(mid[0].magiProxy).toBe(end[0].magiProxy);
+  // The traditional pool only lost the draw's share (none here: the spending came from taxable), so it ends where 'end' ends.
+  c.expect(end[0].traditionalWithdrawn - end[0].rmd).toBe(0);
+  c.expect(mid[0].traditional).toBe(end[0].traditional);
+  c.expect(mid[0].taxable < end[0].taxable).toBe(true);
+});
+
+it('normalization keeps the three values and maps a junk value to end', async () => {
+  const w = await world();
+  const { normalizeState } = await w.load('us/ui/inputs/normalize-state.js');
+  c.expect(normalizeState({ withdrawalTiming: 'mid' }).withdrawalTiming).toBe('mid');
+  c.expect(normalizeState({ withdrawalTiming: 'start' }).withdrawalTiming).toBe('start');
+  c.expect(normalizeState({ withdrawalTiming: 'later' }).withdrawalTiming).toBe('end');
+  c.expect(normalizeState({}).withdrawalTiming).toBe('end');
+});
+
+it('the Monte Carlo seed is the same at every value; the stored-plan fingerprint changes only away from end', async () => {
+  const w = await world();
+  const s = await w.setState({});
+  const { monteCarloSeed } = await w.load('shared/core/projection/simulate.js');
+  const seed = monteCarloSeed(2026, 500, s);
+  c.expect(monteCarloSeed(2026, 500, { ...s, withdrawalTiming: 'mid' })).toBe(seed);
+  c.expect(monteCarloSeed(2026, 500, { ...s, withdrawalTiming: 'start' })).toBe(seed);
+  // plan-optimizer.js sits in the UI tree: its imports look elements up at load, so give them an empty document.
+  vi.stubGlobal('document', { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {} });
+  try {
+    const { storedPlanFingerprint } = await w.load('us/ui/results/plan-optimizer.js');
+    const { withdrawalTiming, ...noKey } = s;
+    const a = storedPlanFingerprint(noKey);
+    c.expect(storedPlanFingerprint({ ...s, withdrawalTiming: 'end' })).toBe(a);
+    c.expect(storedPlanFingerprint({ ...s, withdrawalTiming: 'mid' }) !== a).toBe(true);
+    c.expect(storedPlanFingerprint({ ...s, withdrawalTiming: 'start' }) !== storedPlanFingerprint({ ...s, withdrawalTiming: 'mid' })).toBe(true);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('historical and Monte Carlo runs take the setting: success at mid is no higher than at end', async () => {
+  const lean = { ...RETIRED, spending: 50000, lifeExpectancyA: 90 };
+  const at = async (timing) => {
+    const w = await world();
+    await w.setState({ ...lean, withdrawalTiming: timing });
+    const e = await engine(w);
+    return { hist: e.runHistoricalCyclesRaw().successRate, mc: e.monteCarloSummary(200).successRate };
+  };
+  const end = await at('end'), mid = await at('mid');
+  c.expect(mid.hist <= end.hist).toBe(true);
+  c.expect(mid.mc <= end.mc).toBe(true);
+});

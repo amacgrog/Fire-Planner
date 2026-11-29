@@ -64,6 +64,7 @@ import { clampSsStartAges } from '../../core/inputs/ss-start-age.js';
     { key: 'bridgeBondYears', type: 'number' },
     { key: 'bondTradPct', type: 'number', out: (v) => `${v}% traditional`, outSync: 'controls', inlineOut: true, mcp: true, min: 0, max: 100 },
     { key: 'bondStart', type: 'choice', manual: true, values: ['build', 'held'], fallback: 'build', mcp: true },
+    { key: 'withdrawalTiming', type: 'choice', manual: true, values: ['end', 'mid', 'start'], fallback: 'end', mcp: true },
     { key: 'returnRate', type: 'number' },
     { key: 'bondReturn', type: 'number' },
     { key: 'hysaRate', type: 'number' },

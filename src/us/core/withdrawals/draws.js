@@ -77,6 +77,12 @@ import { groupTaxableFraction } from '../accounts/ira-basis.js';
       inh,
       inheritedGrossA: 0,
       inheritedGrossB: 0,
+      // Withdrawal timing: the pass's inherited Roth last-resort draws (inside rothWithdrawn, out of the inherited ledger), and the
+      // draws from each bond bucket (inside the pool's *Withdrawn total), so the timing loss prices each bucket at its own rate.
+      inheritedRothWithdrawn: 0,
+      bondTraditionalWithdrawn: 0,
+      bondTaxableWithdrawn: 0,
+      bondRothWithdrawn: 0,
       inhPost: inh === null ? null : inh.post,
       inhRule,
       bal,
@@ -140,6 +146,7 @@ import { groupTaxableFraction } from '../accounts/ira-basis.js';
     bal[bucket] -= fromTrad;
     wd.traditionalGross += fromTrad * tau;
     wd.traditionalWithdrawn += fromTrad;
+    if (bucket === 'bondTraditional') wd.bondTraditionalWithdrawn += fromTrad;
     if (!penalized && !uncapped) wd.cappableTraditional += fromTrad * tau;
     wd.earlyPenalty += penalty;
     return tradNet;
@@ -179,6 +186,7 @@ import { groupTaxableFraction } from '../accounts/ira-basis.js';
       const taxed = fromTrad * tau;
       wd.traditionalGross += taxed;
       wd.traditionalWithdrawn += fromTrad;
+      if (bucket === 'bondTraditional') wd.bondTraditionalWithdrawn += fromTrad;
       if (!uncapped) wd.cappableTraditional += taxed;
       if (wd.traditionalGross > 0) profile.ownerShareA = (attrA + (p === 0 ? taxed : 0)) / wd.traditionalGross;
       net += tradNet;
@@ -270,6 +278,7 @@ import { groupTaxableFraction } from '../accounts/ira-basis.js';
       bal[bucket] -= from;
       wd.traditionalGross += taxed;
       wd.traditionalWithdrawn += from;
+      if (bucket === 'bondTraditional') wd.bondTraditionalWithdrawn += from;
       const kept = from - (taxFor(ctx, wd.profile, wd.taxableGainGross, wd.traditionalGross) - before);
       bal.cash += kept;
       wd.cashKept += kept;
@@ -299,6 +308,7 @@ import { groupTaxableFraction } from '../accounts/ira-basis.js';
         bal[bucket] -= from;
         wd.traditionalGross += taxed;
         wd.traditionalWithdrawn += from;
+        if (bucket === 'bondTraditional') wd.bondTraditionalWithdrawn += from;
         profile.ownerShareA = (attrA + (p === 0 ? taxed : 0)) / wd.traditionalGross;
         const kept = from - (taxFor(ctx, profile, wd.taxableGainGross, wd.traditionalGross) - before);
         bal.cash += kept;
@@ -330,6 +340,7 @@ import { groupTaxableFraction } from '../accounts/ira-basis.js';
     );
     bal[bucket] -= d.gross;
     wd.rothWithdrawn += d.gross;
+    if (bucket === 'bondRoth') wd.bondRothWithdrawn += d.gross;
     wd.traditionalGross += d.earn;
     wd.earlyPenalty += d.penalty;
     return d.net;
@@ -424,6 +435,7 @@ import { groupTaxableFraction } from '../accounts/ira-basis.js';
       inh.lastResort[i] += x;
       bal.inheritedRoth -= x;
       wd.rothWithdrawn += x;
+      wd.inheritedRothWithdrawn += x;
       wd.need -= x;
     }
     const decedent = !!wd.inhRule && wd.inhRule.inhKind === INH_DECEDENT;
