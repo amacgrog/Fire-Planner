@@ -30,7 +30,7 @@ import { hasPenalizedMoney, penaltyFreeMoney, tradGroup } from '../accounts/pena
 import { withdrawBucketPenaltyAware, withdrawStandard } from '../withdrawals/strategies.js';
 import { accountBalances, accountsClone, accountsContribute, accountsConvertPreview, accountsDraw, accountsDrawSlots, accountsNew, accountsOwnerShareA, accountsRestore, accountStatuses, openingAccounts, sumSlots } from '../accounts/account-ledger.js';
 import { routeSurplus, SURPLUS_OUT } from './year-modes.js';
-import { inheritedLedger, INH_OUT, INH_CTX, inheritedYear, inheritedApply, inheritedClone, inheritedRestore } from '../income/inherited.js';
+import { inheritedLedger, INH_OUT, INH_CTX, inheritedYear, inheritedApply, inheritedClone, inheritedRestore, inheritedTimingLoss } from '../income/inherited.js';
 import { returnStatusA, irmaaSsOf } from '../tax/social-security-tax.js';
 import { marriedAtYear, socialSecurityIncome } from '../income/social-security.js';
 import { requiredDistributions } from '../income/distributions.js';
@@ -1503,7 +1503,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         if (seppPaid > 0) accountsDrawSlots(accts.trad, bal.traditional + bal.bondTraditional, seppSlots);
         if (rmd > seppPaid && !singlePerson && !isSurvivorPeriod)
           accountsDraw(accts.trad, bal.traditional + bal.bondTraditional - seppPaid, [rmdA - sepp72A, rmdB - sepp72B]);
-        withdrawRequiredDistributions(bal, rmd);
+        const rmdFromStock = withdrawRequiredDistributions(bal, rmd); // withdrawal timing prices its spent part (pass body: no snapshot)
         // PR 2 (Task 5b): the gross moves; in a basis year each Roth IRA's ledger gets the taxable and the tax-free part
         applyRothConversion(bal, rothAccts, accts, convGross, year, seppActive, basisOn ? iraRatio : null);
         // PR 2: the basis this pass recovered (the row's iraBasisRecovered), set by the year end
@@ -2991,12 +2991,30 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           irmaaMagiHistoryB[year] = irmaaMagiOf(magiHistoryB[year], profile.ssB || 0, 'single');
         }
         // Withdrawal timing (f > 0): applied once, after the year converged, so it is not income, tax or MAGI (balances.js). The
-        // surplus credits leave out the share of the surplus the RMD and the scheduled inherited draw paid (December money).
+        // surplus credits leave out the share of the surplus the RMD and the scheduled inherited draw paid (December money). The rest
+        // of that December money paid for the year's spending (income pays it first; a surplus is December money first), so it is
+        // timed: `spentShare` of the RMD (by bucket) and of each inherited account's draw. It reads `flow`, not `flowOwn`: it is the
+        // complement of surplusScale, which reads the flow with the carry (the flowOwn rule is for the guardrail and the records).
         let timingGrowth = 0;
         if (timingF !== 0) {
           const surplusScale = flow > 0 ? Math.max(0, flow - rmd - inhDraw) / flow : 0;
+          const decMoney = rmd + inhDraw,
+            spentShare = decMoney > 0 ? (decMoney - Math.min(decMoney, Math.max(0, flow))) / decMoney : 0;
           timingGrowth = applyWithdrawalTiming(wd, timingF, stockReturn, bondReturn, hysa, rmd, inh === null ? 0 : wd.inheritedGrossA + wd.inheritedGrossB,
-            cfCashTopUp * surplusScale, cfToBonds * surplusScale, cfToTaxable * surplusScale, acctContrib, bdOn ? bdA : 0, bdOn ? bdB : 0);
+            cfCashTopUp * surplusScale, cfToBonds * surplusScale, cfToTaxable * surplusScale, acctContrib, bdOn ? bdA : 0, bdOn ? bdB : 0,
+            rmdFromStock * spentShare, (rmd - rmdFromStock) * spentShare);
+          if (inh !== null && inhDraw > 0 && spentShare > 0) {
+            // A closed account (its deadline year) cannot take its part: that part comes out of taxable, where the lump went.
+            const inhRate = stockReturn * timingF,
+              placed = inheritedTimingLoss(inh, bal, spentShare, inhRate),
+              unplaced = inhDraw * spentShare * inhRate + placed,
+              taxable0 = bal.taxable;
+            if (unplaced !== 0) {
+              bal.taxable = Math.max(0, bal.taxable - unplaced);
+              bal.taxableBasis = Math.min(bal.taxable, bal.taxableBasis);
+            }
+            timingGrowth += placed + (bal.taxable - taxable0);
+          }
         }
         bal.mortgage = Math.max(0, bal.mortgage);
         // Survivor years: loanPaymentForYear pays every loan off in the death year, so nothing is owed from then on.
