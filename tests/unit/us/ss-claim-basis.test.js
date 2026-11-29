@@ -216,6 +216,9 @@ it('normalize: a basis off the list is atClaim, and collecting is true only when
 const RETIREE = {
   singlePerson: true, ageA: 65, retireAgeA: 65, lifeExpectancyA: 90, incomeA: 0, spending: 40000, taxable: 800000, cash: 30000,
   inflation: 0, ssMonthlyA: 2000, ssStartAgeA: 65, stateTax: 'tx', acaEnabled: false, healthcare: 0, rothConvEnabled: false,
+  // Timing pinned to 'end': the subject is the Social Security keys at their defaults, and '47067756' is the fingerprint at 'end'
+  // (the default 'mid' is in the hash since 2026-11-28; withdrawal-timing.test.js checks that).
+  withdrawalTiming: 'end',
 };
 it('the Monte Carlo seed and the stored-plan fingerprint do not move at the defaults', async () => {
   const w = await world();

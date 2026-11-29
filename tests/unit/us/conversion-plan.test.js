@@ -16,7 +16,9 @@ import { GAP_CASES, legacyToAccounts } from '../helpers/scan-grid.mjs';
 const c = makeCounter();
 const late = (x) => (x === null ? Infinity : x);
 // tests/yardstick.mjs's two-return couple (both 60, two single returns until they marry at A's 63; B's pension 60,000).
+// Timing pinned to 'end', as GAP_CASES (the kept ages counted below were recorded under it).
 const TWO = (life) => ({
+  withdrawalTiming: 'end',
   singlePerson: false, filingStatus: 'single', marryLater: true, marriageAgeA: 63, children: [],
   ageA: 60, ageB: 60, retireAgeA: 60, retireAgeB: 60, lifeExpectancyA: life, lifeExpectancyB: life,
   pensionCoverage: 'b', pensionYearlyA: 0, pensionStartAgeA: 60, pensionYearlyB: 60000, pensionStartAgeB: 60,

@@ -101,7 +101,9 @@ const withoutCashFlow = (rows) => rows.map((r) => {
   assert.deepStrictEqual(await sed(12000, 7000, 5000, false, { seAllowA: false, sePlanNetA: 8000, seAllowB: false, sePlanNetB: 8000 }), [0, 0], 'not allowed');
 
   // ---- engine: every case starts from the planner's defaults (replaceState), no balances unless given ----
-  const ZERO = { taxable: 0, cash: 0, tradIraA: 0, tradIraB: 0, trad401kA: 0, trad401kB: 0, rothIraA: 0, rothIraB: 0, roth401kA: 0, roth401kB: 0, hysaRate: 0 };
+  // Timing pinned to 'end' for every engine case (all start from ZERO): the subject is self-employment health, and the rows
+  // hashes below pin rows from before the withdrawal timing default became 'mid' (2026-11-28).
+  const ZERO = { taxable: 0, cash: 0, tradIraA: 0, tradIraB: 0, trad401kA: 0, trad401kB: 0, rothIraA: 0, rothIraB: 0, roth401kA: 0, roth401kB: 0, hysaRate: 0, withdrawalTiming: 'end' };
   const FP = {
     ...ZERO, singlePerson: true, ageA: 50, retireAgeA: 60, incomeA: 60000, incomeKindA: 'self', acaEnabled: true, healthcare: 18000,
     stateTax: 'tx', inflation: 0, incomeGrowth: 0, k401PctA: 0, catchupPctA: 0, profitSharingPctA: 0, iraPctA: 0, megaBackdoor: false,
@@ -464,7 +466,8 @@ const withoutCashFlow = (rows) => rows.map((r) => {
     const { legacyToAccounts } = require('./legacy_balances');
     const US_R = { ageA: 52, ageB: 50, retireAgeA: 52, retireAgeB: 50, lifeExpectancyA: 95, lifeExpectancyB: 95, taxable: 700000, traditional: 900000, roth: 200000, cash: 60000, spending: 90000, stateTax: 'tx' };
     const stream = { amount: 40000, startAge: 52, endAge: 60, followGrowth: true, growth: 3, owner: 'A', kind: 'self', contribute: true, deferralType: 'traditional', deferralPct: 100, matchPct: 0, afterTaxPct: 0, personalPct: 0, profitSharingPct: 25, healthPremium: 0 };
-    const x = await runS({ ...legacyToAccounts({ ...US_R, acaEnabled: true }, { singlePerson: false }), incomeSources: [stream] });
+    // Timing pinned to 'end': the hash pins this household's rows from before the timing default became 'mid' (2026-11-28).
+    const x = await runS({ ...legacyToAccounts({ ...US_R, acaEnabled: true }, { singlePerson: false }), incomeSources: [stream], withdrawalTiming: 'end' });
     assert.strictEqual(held(x.s0, x.s1), 0, 'no hold at a $0 deduction: nothing counted');
     // the rows pinned at 9b47b3a (sha256 of JSON.stringify(rows)): the $0 hold changed no number. Re-pinned at V145 (the free-room
     // fix) and for Batch 5 step 5b on top of it (the maintained bond reserve moves this household's rows; owner OK on the movers,

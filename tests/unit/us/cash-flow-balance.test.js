@@ -147,7 +147,8 @@ it('split: a two-return year drawing one partner first', async () => {
 
 it('forced: an ACA year ending in the forced pass refunds to cash', async () => {
   // se-settlement.test.js's carryRun2: year 2 holds and ends in the forced pass.
-  const S = await setup({ ...FC, basisRatio: 90, spending: 19000, incomeSources: [selfStream(8000)] });
+  // Timing pinned to 'end': this test's subject is a household that ends in the forced pass (the balance identity runs at the default in the other cases), not the withdrawal timing (the US default is 'mid' since 2026-11-28).
+  const S = await setup({ ...FC, basisRatio: 90, spending: 19000, incomeSources: [selfStream(8000)], withdrawalTiming: 'end' });
   S.testHooks.testSeCarryAt = { year: 1, amount: 500 };
   const rows = S.e.simulate().rows,
     trace = S.e.accountTrace();

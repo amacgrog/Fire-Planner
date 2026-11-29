@@ -47,6 +47,11 @@ const COMMON = {
 // The grid's two-returns couple, 62 (tests/unit/us/plan-search.test.js COUPLE62: 750,000 + 750,000 traditional, 2,000,000 taxable, spending
 // 130,000, conversions on, no elections), the household the stored plan below was applied on.
 const COUPLE62 = JSON.parse('{"singlePerson":false,"filingStatus":"single","children":[],"ageA":62,"ageB":62,"retireAgeA":62,"retireAgeB":62,"lifeExpectancyA":95,"lifeExpectancyB":95,"acaEnabled":true,"acaEnhanced":false,"stateTax":"tx","taxable":2000000,"spending":130000,"smoothWithdrawals":false,"withdrawalMixEnabled":false,"rothConvEnabled":true,"rothConvStartAge":62,"rothConvEndAge":72,"rothConvBracket":22,"ruleOf55A":false,"ruleOf55B":false,"sepp72tK401A":false,"cliffGuardEnabled":true,"tradIraA":0,"tradIraB":0,"trad401kA":750000,"trad401kB":750000,"rothIraA":100000,"rothIraB":100000,"roth401kA":0,"roth401kB":0,"rothIraBasisA":0,"rothIraBasisB":0}');
+// The step-5 save's stored plan (below), as a JSON string so the withdrawal timing cases can reuse it with another madeFor.
+const STEP5_PLAN = '{"v":1,"plan":{"intents":{"62":{"kind":"under","line":"aca400","ret":"A"},"63":{"kind":"under","line":"aca400","ret":"A"},"64":{"kind":"under","line":"aca400","ret":"A"}},"family":"all","bracket":10,"bracketFrom":22,"orders":{"62":"traditional","63":"traditional","64":"traditional"},"splits":null,"levers":{"order":true,"split":true},"mult":null,"orderPhases":[0],"conv":null},"objective":"endValue","mult":[1,1,1],"madeFor":"212821551","taxYear":2026,"summary":{"gain":66633.81419937058,"success":{"hist":[0.9692307692307692,0.9692307692307692],"mc":[0.981,0.981]}}}';
+// '1106041688': COUPLE62's stored-plan fingerprint on the build before the withdrawal timing default became 'mid' (2026-11-28;
+// the same with no timing key or with 'end'), i.e. the madeFor a fresh Apply on that build stored.
+const PRE_FLIP_PLAN = JSON.stringify({ ...JSON.parse(STEP5_PLAN), madeFor: '1106041688' });
 const US = {
   ...COMMON,
   'us invalid enums': { filingStatus: 'y', stateTax: 'zz', k401TypeA: 'bogus', k401TypeB: 'bogus', iraTypeA: 'bogus', iraTypeB: 'bogus', pensionCoverage: 'weird' },
@@ -123,7 +128,13 @@ const US = {
   // that build took over a state still holding the two retired keys). On that build a fresh load of this very save reads "Applied plan in
   // use."; here it loads valid and the guard still compares it, but the fingerprint no longer matches (the keys are gone from the state),
   // so the card says "computed for different inputs" until it is re-applied (owner decision 2026-10-29: no fingerprint compatibility code).
-  'stored plan across step 5': { ...COUPLE62, storedPlan: JSON.parse('{"v":1,"plan":{"intents":{"62":{"kind":"under","line":"aca400","ret":"A"},"63":{"kind":"under","line":"aca400","ret":"A"},"64":{"kind":"under","line":"aca400","ret":"A"}},"family":"all","bracket":10,"bracketFrom":22,"orders":{"62":"traditional","63":"traditional","64":"traditional"},"splits":null,"levers":{"order":true,"split":true},"mult":null,"orderPhases":[0],"conv":null},"objective":"endValue","mult":[1,1,1],"madeFor":"212821551","taxYear":2026,"summary":{"gain":66633.81419937058,"success":{"hist":[0.9692307692307692,0.9692307692307692],"mc":[0.981,0.981]}}}') },
+  'stored plan across step 5': { ...COUPLE62, storedPlan: JSON.parse(STEP5_PLAN) },
+  // Withdrawal timing default 'mid' (2026-11-28): a plan applied fresh before the flip (no timing key in the save) loads at 'mid'
+  // and reads "computed for different inputs"; the same save with End of year picked reads fresh (the pre-flip fingerprint).
+  'stored plan before the timing flip': { ...COUPLE62, storedPlan: JSON.parse(PRE_FLIP_PLAN) },
+  'stored plan before the timing flip, end picked': { ...COUPLE62, withdrawalTiming: 'end', storedPlan: JSON.parse(PRE_FLIP_PLAN) },
+  'withdrawal timing end kept': { withdrawalTiming: 'end' },
+  'withdrawal timing junk': { withdrawalTiming: 'later' },
   'rothConvBracket invalid': { rothConvBracket: 23 },
   // Conversion start search (plan 2026-11-08-conversion-start-search.md): a value off the menu reads 'quick' (the default).
   'rothConvStartSearch invalid': { rothConvStartSearch: 'fast' },
@@ -204,6 +215,16 @@ const sha = (s) => crypto.createHash('sha256').update(s).digest('hex').slice(0, 
           assert.ok(card.status.startsWith('Applied plan in use. It was computed for different inputs;') || card.status.startsWith('Your applied plan was computed for different inputs and no longer beats the automatic plan'), 'stored plan across step 5: the guard still compared it: ' + card.status);
           console.log('stored plan across step 5: card line: ' + card.status);
         }
+        if (p.key === 'US' && name.startsWith('stored plan before the timing flip')) {
+          const endPicked = name.endsWith('end picked');
+          assert.strictEqual(JSON.parse(state).withdrawalTiming, endPicked ? 'end' : 'mid', name + ': the timing');
+          const card = await page.evaluate(() => (window.__test_flushRender(), window.__test_planOptimizerCard()));
+          assert.ok(!card.statusHidden, name + ': the card shows a status line');
+          assert.strictEqual(/computed for different inputs/.test(card.status), !endPicked, name + ': stale only at the new default, got: ' + card.status);
+          console.log(name + ': card line: ' + card.status);
+        }
+        if (p.key === 'US' && name === 'withdrawal timing end kept') assert.strictEqual(JSON.parse(state).withdrawalTiming, 'end', 'a saved end loads as end');
+        if (p.key === 'US' && name === 'withdrawal timing junk') assert.strictEqual(JSON.parse(state).withdrawalTiming, 'mid', 'a junk timing loads as the default mid');
         if (p.key === 'US' && name === 'inherited kinds') {
           const rows = JSON.parse(state).oneTimeIncome;
           assert.deepStrictEqual(rows.map((r) => r.kind), ['inheritedTrad', 'inheritedRoth', 'free', 'inheritedTrad', 'inheritedTrad'], 'inherited kinds: kinds');

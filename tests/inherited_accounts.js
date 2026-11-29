@@ -347,7 +347,8 @@ const path = require('path');
   // equals the twin with a tax-free lump equal to the draw, less the tax difference; the inherited balance at year end is start x 1.07
   // less the draw exactly. Row received at 59 (k = 1 in year 0): 400,000 x 1.07 = 428,000, draw 42,800, end 385,200.
   {
-    const Wk = { ...H, incomeA: 150000, retireAgeA: 65 };
+    // Timing pinned to 'end': the twins' deposits differ, and at 'mid' the larger one also earns half a year (not this identity's subject).
+    const Wk = { ...H, incomeA: 150000, retireAgeA: 65, withdrawalTiming: 'end' };
     const a = await engine(Wk, [R({ amount: 400000, age: 59 })]);
     const b = await engine(Wk, [{ amount: 42800, age: 60, flat: true, kind: 'free', owner: 'A' }]);
     near(a.rows[0].inheritedTrad, 385200, 0.005, 'cash conservation: inherited balance = start x 1.07 - draw');

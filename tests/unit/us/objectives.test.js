@@ -145,7 +145,7 @@ it('cliff plan candidates: measure and Rule A through the registry', async () =>
     singlePerson: true, children: [], ageA: 58, ageB: 58, retireAgeA: 58, retireAgeB: 58, lifeExpectancyA: 95, lifeExpectancyB: 95,
     acaEnabled: true, acaEnhanced: false, stateTax: 'tx', taxable: 300000, spending: 130000, smoothWithdrawals: false, withdrawalMixEnabled: false,
     rothConvEnabled: false, rothConvStartAge: 58, rothConvEndAge: 72, rothConvBracket: 22, ruleOf55A: false, ruleOf55B: false, sepp72tK401A: false,
-    cliffGuardEnabled: true,
+    cliffGuardEnabled: true, withdrawalTiming: 'end', // timing pinned: the candidate list was recorded under 'end'
     tradIraA: 0, tradIraB: 0, trad401kA: 1500000, trad401kB: 0, rothIraA: 200000, rothIraB: 0, roth401kA: 0, roth401kB: 0, rothIraBasisA: 0, rothIraBasisB: 0,
   });
   w.setTaxYear(2026);

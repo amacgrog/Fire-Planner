@@ -452,7 +452,8 @@ it('forced pass under a carry, flowOwn >= 0 > flow: a balance due makes the year
 // stream, spending 19,000; a refund and a balance due that do not tip the year (year 2 still holds and ends forced). The re-record is -flowOwn - refund > 0, which a
 // re-record from the flow with the carry would miss by the carry.
 async function carryRun2(amount) {
-  const { e, testHooks } = await setup({ ...FC, basisRatio: 90, spending: 19000, incomeSources: [stream(8000)] });
+  // Timing pinned to 'end': this test's subject is a household that ends in the forced pass, not the withdrawal timing (the US default is 'mid' since 2026-11-28).
+  const { e, testHooks } = await setup({ ...FC, basisRatio: 90, spending: 19000, incomeSources: [stream(8000)], withdrawalTiming: 'end' });
   testHooks.testSeCarryAt = { year: Y - 1, amount };
   const { rows, trace } = runOf(e);
   testHooks.testSeCarryAt = null;

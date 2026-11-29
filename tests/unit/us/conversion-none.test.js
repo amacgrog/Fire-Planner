@@ -33,7 +33,8 @@ async function setup(patch = null, { sizingOn = true } = {}) {
   const w = await world();
   const { testHooks } = await w.load('us/core/test-hooks.js');
   testHooks.testConvSizingOff = !sizingOn;
-  await w.setState(patch ?? legacyToAccounts(sc.patch, null));
+  // Timing pinned to 'end': this test's subject is the no-conversion candidate on households found under it, not the withdrawal timing (the US default is 'mid' since 2026-11-28).
+  await w.setState({ ...(patch ?? legacyToAccounts(sc.patch, null)), withdrawalTiming: 'end' });
   const { computeCliffPlan, runProjection } = await w.load('us/core/projection/run-projection.js');
   const { newRunContext } = await w.load('shared/core/projection/run-context.js');
   const { makePlan } = await w.load('us/core/cliff-plan/plan-shape.js');

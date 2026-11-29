@@ -7,7 +7,9 @@ import { makeCounter } from '../helpers/count.js';
 const c = makeCounter();
 // 36 since bond reserve follow-ups PR B (the bracket search sizes the user's bracket too): the default plan with conversions on
 // keeps the user's 22% sized (another bracket before) and converts in one year fewer, so the per-age check ticks once less (37 before).
-const EXPECTED = 36;
+// 37 since the withdrawal timing default became 'mid' (2026-11-28): the default plan (kept at the default, this suite's subject)
+// converts in one year more.
+const EXPECTED = 37;
 
 const CA = 'us/core/analysis/conversion-answer.js';
 const NORMALIZE = 'us/ui/inputs/normalize-state.js';

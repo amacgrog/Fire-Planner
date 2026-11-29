@@ -7,7 +7,9 @@ const require = createRequire(import.meta.url);
 export const { legacyToAccounts } = require('../../legacy_balances.js');
 
 // the gap table (tests/solver_gap.js, deleted in Batch 5 step 5): three households, each converting at the plan's bracket setting (22%) from now to 74.
-// `patch(lifeA, lifeB)` is the full state patch for one plan length (a single person takes lifeA only).
+// `patch(lifeA, lifeB, timing = 'end')` is the full state patch for one plan length (a single person takes lifeA only).
+// Withdrawal timing: these households (and the grid below) were picked and their properties recorded under 'end', so they pin it
+// (the US default is 'mid' since 2026-11-28); pass `timing` to run one at another value.
 const GAP_BASE = [
   { name: 'early ACA single (TX)', p: { singlePerson: true, ageA: 55, retireAgeA: 55, acaEnabled: true, stateTax: 'tx', spending: 60000, taxable: 600000 }, acct: { traditional: 1200000, roth: 100000 } },
   { name: 'couple 62, IRMAA (CA)', p: { singlePerson: false, ageA: 62, ageB: 62, retireAgeA: 62, retireAgeB: 62, stateTax: 'ca', spending: 110000, taxable: 800000 }, acct: { traditional: 2500000, roth: 200000 } },
@@ -15,9 +17,9 @@ const GAP_BASE = [
 ];
 export const GAP_CASES = GAP_BASE.map((c) => ({
   name: c.name,
-  patch: (lifeA, lifeB) => {
+  patch: (lifeA, lifeB, timing = 'end') => {
     const life = c.p.singlePerson ? { lifeExpectancyA: lifeA } : { lifeExpectancyA: lifeA, lifeExpectancyB: lifeB };
-    return { ...c.p, ...life, rothConvEnabled: true, rothConvStartAge: c.p.ageA, rothConvEndAge: 74, ...legacyToAccounts(c.acct, c.p) };
+    return { ...c.p, ...life, rothConvEnabled: true, rothConvStartAge: c.p.ageA, rothConvEndAge: 74, ...legacyToAccounts(c.acct, c.p), withdrawalTiming: timing };
   },
 }));
 
@@ -30,7 +32,8 @@ const describe = (g) => {
   return `${FIL[g.filing]}; age ${g.age}; ${accts}; taxable ${kk(g.taxable)}; spending ${kk(g.spending)}; elections ${g.elections}; conversions ${g.conv ? 'on' : 'off'}`;
 };
 
-const patchOf = (g, mode) => ({
+const patchOf = (g, mode, timing) => ({
+  withdrawalTiming: timing,
   ...(g.filing === 'mfj' ? { singlePerson: false, filingStatus: 'mfj' } : g.filing === 'single-couple' ? { singlePerson: false, filingStatus: 'single' } : { singlePerson: true }),
   children: g.filing === 'hoh' ? [{ birthYear: 2016, student: false }] : [],
   ageA: g.age, ageB: g.age, retireAgeA: g.age, retireAgeB: g.age, lifeExpectancyA: 95, lifeExpectancyB: 95,
@@ -44,8 +47,9 @@ const patchOf = (g, mode) => ({
 
 // The 768-household grid in the interleaved order of tests/solver_scan.js (filing, age, traditional, taxable, spending,
 // elections, conversions off then on). Each item: { name, patch, g } (g is the household's own fields).
-// `conversions` (true / false) keeps one value of that axis; `mode` ('default' | 'smooth') sets the withdrawal patch.
-export function scanHouseholds({ conversions, mode = 'default' } = {}) {
+// `conversions` (true / false) keeps one value of that axis; `mode` ('default' | 'smooth') sets the withdrawal patch; `timing`
+// the withdrawal timing (default 'end', see GAP_BASE).
+export function scanHouseholds({ conversions, mode = 'default', timing = 'end' } = {}) {
   const out = [];
   for (const filing of ['mfj', 'single-couple', 'single-person', 'hoh'])
     for (const age of [52, 58, 62, 66])
@@ -56,7 +60,7 @@ export function scanHouseholds({ conversions, mode = 'default' } = {}) {
               for (const conv of [false, true]) {
                 if (conversions !== undefined && conversions !== conv) continue;
                 const g = { filing, age, trad, taxable, spending, elections, conv };
-                out.push({ name: describe(g), patch: patchOf(g, mode), g });
+                out.push({ name: describe(g), patch: patchOf(g, mode, timing), g });
               }
   return out;
 }

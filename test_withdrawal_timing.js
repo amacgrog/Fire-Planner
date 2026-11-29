@@ -1,6 +1,6 @@
 // Withdrawal timing UI check (US, CI: `npm run test:ui`): each of the three buttons sets withdrawalTiming and changes the rows
-// (a retiree drawing from stocks in a positive-return plan ends lower through the year, lower still at the start of the year), End
-// of year gives back the default rows exactly, the choice survives a reload, and every button of the choice groups this check
+// (a retiree drawing from stocks in a positive-return plan ends lower through the year, lower still at the start of the year; End of
+// year has no timing field), Through the year (the default) gives back the default rows exactly, the choice survives a reload, and every button of the choice groups this check
 // lists sits inside its sidebar group and the viewport at 1280x900 and 390x844 with no horizontal overflow.
 // Run: node test_withdrawal_timing.js (after npm run build)
 const { chromium } = require('playwright');
@@ -58,13 +58,15 @@ async function checkFits(page, id, label, width) {
   try {
     {
       const { page, errors, context } = await open(browser, { width: 1280, height: 900 }, PLAN);
-      assert.strictEqual(await page.getAttribute('#wtEndBtn', 'aria-checked'), 'true', 'End of year is the default');
-      const end = await rows(page);
-      assert.strictEqual('timingGrowth' in end[0], false, 'a default row has no timingGrowth');
-      await page.click('#wtMidBtn');
+      // Through the year is the default (since 2026-11-28).
+      assert.strictEqual(await page.getAttribute('#wtMidBtn', 'aria-checked'), 'true', 'Through the year is the default');
+      assert.strictEqual(await page.getAttribute('#wtEndBtn', 'aria-checked'), 'false', 'End of year is not checked by default');
       const mid = await rows(page);
-      assert.strictEqual(await page.getAttribute('#wtMidBtn', 'aria-checked'), 'true', 'Through the year checked');
       assert(mid[0].timingGrowth < 0, `through the year: year 0 loses growth on the draw (${mid[0].timingGrowth})`);
+      await page.click('#wtEndBtn');
+      const end = await rows(page);
+      assert.strictEqual(await page.getAttribute('#wtEndBtn', 'aria-checked'), 'true', 'End of year checked');
+      assert.strictEqual('timingGrowth' in end[0], false, 'an End of year row has no timingGrowth');
       assert(last(mid) < last(end), `through the year ends lower (${last(mid)} vs ${last(end)})`);
       await page.click('#wtStartBtn');
       const start = await rows(page);
@@ -76,8 +78,8 @@ async function checkFits(page, id, label, width) {
       await page.evaluate(() => { document.getElementById('wtMidBtn').closest('details').open = true; });
       assert.strictEqual(await page.getAttribute('#wtStartBtn', 'aria-checked'), 'true', 'start of year survives a reload');
       assert.deepStrictEqual(await rows(page), start, 'the reloaded rows are the start-of-year rows');
-      await page.click('#wtEndBtn');
-      assert.deepStrictEqual(await rows(page), end, 'End of year gives back the default rows');
+      await page.click('#wtMidBtn');
+      assert.deepStrictEqual(await rows(page), mid, 'Through the year gives back the default rows');
       for (const [id, label] of CHOICES) await checkFits(page, id, label, 1280);
       assert.deepStrictEqual(errors, [], 'page errors');
       await context.close();

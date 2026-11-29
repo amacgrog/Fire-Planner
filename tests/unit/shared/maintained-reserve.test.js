@@ -220,7 +220,9 @@ it('refillBondReserve with taxable: false never sells taxable, even when traditi
 // every year after the build is a surplus year whose surplus (after the cash top-up) is smaller than what the distribution
 // takes out of the reserve. Bonds +2% against a 3% inflating target. Before the fix the reserve decayed below its target in
 // those years (US from 76, Canada from 74); now the reallocation moves stock into bonds and holds the target.
+// Timing pinned to 'end': this test's subject is the reserve's refill (the timing's bond loss would land after it), not the withdrawal timing (the US default is 'mid' since 2026-11-28).
 const surplusHousehold = (isUS) => ({
+  ...(isUS ? { withdrawalTiming: 'end' } : {}),
   singlePerson: true, ageA: 70, retireAgeA: 70, lifeExpectancyA: 95,
   taxable: 300000, traditional: 250000, roth: 500000, cash: 40000,
   bondYears: 4, stockReturn: 7, bondReturn: 2, inflation: 3,

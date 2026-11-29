@@ -47,6 +47,9 @@ const LINE_IDS = ['medicaid', 'acaFloor', 'aca400', 'irmaa1', 'irmaa2', 'irmaa3'
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('file://' + path.resolve(__dirname, '..', 'dist', 'Planner_US.html'));
   await page.waitForTimeout(300);
+  // Timing pinned to 'end' on the page's state (every run here patches it and restores it): the households and their candidate
+  // counts were found under it (the US default is 'mid' since 2026-11-28; the replay invariant at 'mid' is withdrawal-timing.test.js's).
+  await page.evaluate(() => { window.__test_getState().withdrawalTiming = 'end'; });
 
   // 1. `off` equals the default run with the guard off (no plan: planForState gives null), row for row. (Before the switch
   // this compared `off` with the legacy in-path guard's guard-off year; tests/plan_off_anchor.js pins that against 3ebee0e.)
