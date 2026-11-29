@@ -29,6 +29,28 @@
        stick even on a browser that's never had a real plan saved. */
     #sidebarCollapseBtn{border:0;background:var(--surface);color:var(--hint);border-radius:9px;width:30px;height:30px;font-size:1rem;line-height:1;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:0;margin-left:10px}
     #sidebarCollapseBtn:hover{background:var(--surface-hover);color:var(--ink2)}
+    /* #searchCollapseBtn folds the search bar and the category pills away
+       (desktop only; mobile hides .panel-title and has its own header
+       toggle). setSearchCollapsed() in sidebar.js toggles .search-collapsed. */
+    #searchCollapseBtn{border:0;background:var(--surface);color:var(--hint);border-radius:9px;width:30px;height:30px;font-size:1rem;line-height:1;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:0;margin-left:auto}
+    #searchCollapseBtn:hover{background:var(--surface-hover);color:var(--ink2)}
+    .workspace.sidebar-collapsed #searchCollapseBtn{display:none}
+    @media(min-width:821px){.workspace.search-collapsed .field-search-wrap,.workspace.search-collapsed .category-rail{display:none}}
+    /* Collapsible dashboard banners (collapsible-banners.js): a chevron in
+       each banner's top-right corner; .banner-collapsed shrinks the banner
+       to its headline. */
+    #planVerdict,#movesCard,#goalAnswers,#guidanceCard,#unusualAssumptionsBanner{position:relative}
+    #planVerdict,#movesCard,#guidanceCard,#unusualAssumptionsBanner{padding-right:54px}
+    #goalAnswers .goal-answer:first-of-type{padding-right:54px}
+    .banner-toggle{position:absolute;top:9px;right:16px;border:1px solid var(--surface-border);background:var(--surface);color:var(--ink2);border-radius:8px;width:30px;height:30px;font-size:1.3rem;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+    .banner-toggle:hover{background:var(--surface-hover)}
+    #goalAnswers>.banner-toggle{top:4px;right:16px}
+    #planVerdict.banner-collapsed .verdict-text,#planVerdict.banner-collapsed .verdict-hist,#planVerdict.banner-collapsed .verdict-gauge{display:none}
+    #movesCard.banner-collapsed .moves-list{display:none}
+    #movesCard.banner-collapsed .moves-head,#guidanceCard.banner-collapsed .guidance-head{margin:0}
+    #goalAnswers.banner-collapsed .goal-answer{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+    #guidanceCard.banner-collapsed>:not(.guidance-head):not(.banner-toggle){display:none}
+    #unusualAssumptionsBanner.banner-collapsed ul{display:none}
     @media(min-width:821px){
       .workspace{transition:grid-template-columns .22s ease}
       .workspace.sidebar-collapsed{grid-template-columns:52px minmax(0,1fr)}

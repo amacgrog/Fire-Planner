@@ -424,6 +424,17 @@ rail form one sticky header: the search bar sticks at `--panel-title-h` and the 
 jump to a field (field search, the estimate review) lands it at `fieldLandingTop()`, 30% of the way down the panel
 below that header. Mobile is unchanged (the panel is in the page flow).
 
+**Collapsing the search bar and pills, and the banners.** `#searchCollapseBtn` (in `.panel-title`, beside
+`#sidebarCollapseBtn`; `setSearchCollapsed()` in `src/shared/ui/layout/sidebar.js`) toggles `.search-collapsed` on
+`#workspace`, which hides `.field-search-wrap` and `.category-rail` above 820px only (mobile keeps its own header
+toggle); it resets the category to All, so no filter is left applied out of sight, and re-measures the sticky header
+(`syncPanelMaxHeight()`). `wireCollapsibleBanners()` (`src/shared/ui/layout/collapsible-banners.js`) appends a
+`.banner-toggle` to `#planVerdict`, `#movesCard`, `#goalAnswers`, `#guidanceCard` and `#unusualAssumptionsBanner`;
+`.banner-collapsed` shrinks each to its headline in CSS only, so the renderers paint as before. `#goalAnswers` is
+repainted with `replaceChildren`, so `paintAnswers` keeps the toggle. Both are layout preferences with their own
+localStorage keys (`fireCouplePlanner.searchCollapsed.v1`, `fireCouplePlanner.collapsedBanners.v1`), like
+`sidebarCollapsed`, outside `state` and the autosave.
+
 ## Unusual-assumption warnings
 
 (Shared warnings: `UNUSUAL_RANGES` lives in `src/shared/core/inputs/estimates.js` and accepts an item with `check()` and `message()` instead of a

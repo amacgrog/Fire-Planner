@@ -327,7 +327,10 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
     const goals = chosenGoals(state);
     box.classList.toggle('measuring', dim);
     box.hidden = goals.length === 0;
+    // The collapse button (collapsible-banners.js) lives in the box: keep it.
+    const toggle = box.querySelector(':scope > .banner-toggle');
     box.replaceChildren(
+      ...(toggle ? [toggle] : []),
       ...goals.map((g) => {
         const a = shown.answers.get(g.key);
         const div = document.createElement('div');

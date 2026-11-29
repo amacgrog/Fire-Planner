@@ -1,6 +1,7 @@
 // The first-run wizard: steps, dismiss and close
 
 import { state } from '../core/store.js';
+import { expandBanner } from './layout/collapsible-banners.js';
 import { setMobileView } from './layout/mobile-view.js';
 import { movePreview } from './plans/move-preview-snapshot.js';
 import { resetSetupFeatures, setGoal } from './results/guidance.js';
@@ -109,6 +110,7 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
       // setMobileView has no visible effect; see the CSS note above).
       setMobileView('dashboard');
       // The guidance card is where the goals just chosen take effect.
+      expandBanner('guidanceCard');
       const card = document.getElementById('guidanceCard');
       card.scrollIntoView({ behavior: 'smooth', block: 'start' });
       card.classList.add('flash-highlight');
