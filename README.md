@@ -34,8 +34,8 @@ keep separate data; use scenario export and import to move a plan between copies
   and APR paid each month at the larger of the payment you choose and the card's minimum (a percent of the balance with a
   dollar floor), with the payoff time and total interest shown on the row, and a warning when the payment does not cover the
   interest.
-- Housing: own (with a mortgage and optional extra payments), rent, or rent then buy; property tax and insurance
-  tracked separately.
+- Housing: own (with a mortgage and optional extra payments), rent, or rent then buy (a future purchase at the home's market price or within a budget in today's dollars); property tax and
+  insurance tracked separately.
 - Pre- and post-retirement healthcare premiums, optional long-term-care costs, and medical inflation above CPI.
 
 **Investments and withdrawals**

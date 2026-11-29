@@ -11,7 +11,7 @@
   }
  },
  "mcp": {
-  "schemaHash": "a90d756c411172f0",
+  "schemaHash": "388cf99a37675368",
   "toolNames": [
    "update_fire_assumptions",
    "read_fire_projection"
@@ -142,6 +142,7 @@
    "sepp72tK401B",
    "tenure",
    "buyCash",
+   "buyPriceBasis",
    "k401TypeA",
    "k401TypeB",
    "incomeKindA",
@@ -177,6 +178,10 @@
     "own",
     "rent",
     "rentThenBuy"
+   ],
+   "buyPriceBasis": [
+    "market",
+    "budget"
    ],
    "k401TypeA": [
     "traditional",
@@ -226,7 +231,7 @@
    ]
   },
   "executeProjectionHash": "d460fbfb6fa62f97",
-  "executeStateHash": "3210b7e6c7195631",
+  "executeStateHash": "e43602dfe336e335",
   "readMatchesExecute": true
  },
  "surfaces": {

@@ -85,6 +85,7 @@
     meltdownBracket: 20.5,
     buyAge: 50,
     buyCash: false,
+    buyPriceBasis: 'market',
     buyDownPct: 20,
     buyClosingPct: 4,
     buyTerm: 25,

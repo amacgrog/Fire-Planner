@@ -45,7 +45,7 @@ import { render } from './render.js';
   // 'mid' (2026-11-28), so the default is in the hash: a deliberate break from spec 9's rule, because the numbers moved. A plan
   // applied before the flip reads "computed for different inputs" (the guard still compares it), and fresh again at 'end'.
   function fingerprintJson(s) {
-    const { storedPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, bondTradPct, bridgeBondYears, withdrawalTiming, ...rest } = withoutInertListKeys(normalizeState(s));
+    const { storedPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, buyPriceBasis, bondTradPct, bridgeBondYears, withdrawalTiming, ...rest } = withoutInertListKeys(normalizeState(s));
     const out = ssBenefitCutPct > 0 ? { ...rest, ssBenefitCutPct, ssBenefitCutStartYear } : rest;
     if (ssBenefitBasisA !== 'atClaim') out.ssBenefitBasisA = ssBenefitBasisA;
     if (ssBenefitBasisB !== 'atClaim') out.ssBenefitBasisB = ssBenefitBasisB;
@@ -73,6 +73,8 @@ import { render } from './render.js';
     if (bridgeBondYears !== 0) out.bridgeBondYears = bridgeBondYears;
     // Withdrawal timing: counts only away from 'end' (the pre-setting convention; the default is 'mid'), appended last.
     if (withdrawalTiming !== 'end') out.withdrawalTiming = withdrawalTiming;
+    // Home growth PR 2: the price basis counts only away from its default ('market'), appended last, so no saved plan goes stale.
+    if (buyPriceBasis !== 'market') out.buyPriceBasis = buyPriceBasis;
     return JSON.stringify(out);
   }
   // What a stored plan was made for (spec 4.4): the fnv1a32 hash of fingerprintJson, as a string.

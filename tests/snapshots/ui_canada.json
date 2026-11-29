@@ -11,7 +11,7 @@
   }
  },
  "mcp": {
-  "schemaHash": "021fc66c20ef2ed9",
+  "schemaHash": "40c545941b09167e",
   "toolNames": [
    "update_fire_assumptions",
    "read_fire_projection"
@@ -96,6 +96,7 @@
    "singlePerson",
    "tenure",
    "buyCash",
+   "buyPriceBasis",
    "province",
    "pensionCoverage",
    "pensionSplitEnabled",
@@ -112,6 +113,10 @@
     "own",
     "rent",
     "rentThenBuy"
+   ],
+   "buyPriceBasis": [
+    "market",
+    "budget"
    ],
    "province": [
     "on",
@@ -137,7 +142,7 @@
    ]
   },
   "executeProjectionHash": "1233eb7ccc6bfe7d",
-  "executeStateHash": "a3b1926364860e4f",
+  "executeStateHash": "fbd9f7f563ddbc94",
   "readMatchesExecute": true
  },
  "surfaces": {

@@ -198,7 +198,9 @@ import { pct } from '../format/numbers.js';
   // historical, Monte Carlo or scenario path with other inflation re-prices the purchase, see the year loops).
   export function futureHomePurchase(ctx, homeGrowth, priceRatio = 1) {
     const buyYear = Math.max(0, Math.round(ctx.inputs.buyAge - ctx.inputs.ageA));
-    const homeValueAtPurchase = ctx.inputs.homeValue * Math.pow(1 + homeGrowth, buyYear) * priceRatio;
+    // 'Stays in my budget' (buyPriceBasis) grows the price with the plan's inflation alone; 'market' follows the home's growth.
+    const priceGrowth = ctx.inputs.buyPriceBasis === 'budget' ? pct(ctx.inputs.inflation) : homeGrowth;
+    const homeValueAtPurchase = ctx.inputs.homeValue * Math.pow(1 + priceGrowth, buyYear) * priceRatio;
     const downPayment = ctx.inputs.buyCash
       ? homeValueAtPurchase
       : homeValueAtPurchase * pct(ctx.inputs.buyDownPct);

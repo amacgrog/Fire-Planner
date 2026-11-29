@@ -6,7 +6,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 31;
+const NEW_COUNT = 35;
 const c = makeCounter();
 
 afterAll(({}, suite) => {
@@ -49,7 +49,7 @@ it('a 10% inflation path grows the home at the same real rate', async () => {
 });
 it('a deflation year shrinks the home in real terms and in dollars', async () => {
   const rows = (await run(HOUSE, (y) => [2000 + y, 5, y === 1 ? -3 : 2.5, 3, 3])).rows;
-  checkRates(rows, [g, (1 + g) * 0.97 / (1 + p) - 1, g].slice(0, 3));
+  checkRates(rows, [g, (1 + g) * 0.97 / (1 + p) - 1, g]);
   c.expect(rows[1].homeEquity < rows[0].homeEquity).toBe(true);
 });
 it('a purchase on a 10% path is priced at that path\'s price level', async () => {
@@ -73,4 +73,17 @@ it('a market-scenario spell moves the owned home and a later purchase', async ()
   const F5 = Math.pow(1 + p, 2) * (1 + 0.1) * (1 + 0.1) * (1 + p);
   const buy = (await run({ ...BUY, marketScenario: SPELL })).rows;
   c.expect(buy[5].homeEquity).toBe((400000 * Math.pow(1 + g, 5) * (F5 / Math.pow(1 + p, 5))) * (1 + g));
+});
+it('Stays in my budget: the purchase price grows with inflation only, and the ladder reads the same basis', async () => {
+  const B = { ...BUY, buyPriceBasis: 'budget' };
+  const std = (await run(B)).rows;
+  c.expect(std[5].housing).toBe(400000 * Math.pow(1 + p, 5));
+  c.expect(std[5].homeEquity).toBe(400000 * Math.pow(1 + p, 5) * (1 + g));
+  let F = 1;
+  for (let i = 0; i < 5; i++) F *= 1 + 0.1;
+  const hist = (await run(B, (y) => [2000 + y, 5, 10, 3, 3])).rows;
+  c.expect(hist[5].housing).toBe(400000 * Math.pow(1 + p, 5) * (F / Math.pow(1 + p, 5)));
+  const budget = await run({ ...B, retireAgeA: 65 });
+  const market = await run({ ...BUY, retireAgeA: 65 });
+  c.expect(budget.retirementExpense < market.retirementExpense).toBe(true);
 });
