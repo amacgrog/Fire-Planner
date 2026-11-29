@@ -73,6 +73,15 @@ import { syncSsSurvivorStart } from './ss-survivor-inputs.js';
     document.getElementById('ltcLabelSuffix').textContent = state.singlePerson ? '' : ' (couple)';
     dynApplyVisibility('incomeSources');
     [
+      ['wtMidBtn', 'mid'],
+      ['wtStartBtn', 'start'],
+      ['wtEndBtn', 'end'],
+    ].forEach(([id, value]) => {
+      const active = state.withdrawalTiming === value;
+      document.getElementById(id).classList.toggle('active', active);
+      document.getElementById(id).setAttribute('aria-checked', active);
+    });
+    [
       ['bondBuildBtn', 'build'],
       ['bondHeldBtn', 'held'],
     ].forEach(([id, value]) => {
