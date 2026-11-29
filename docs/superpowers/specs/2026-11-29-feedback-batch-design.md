@@ -98,7 +98,7 @@ public repo): every trial's score against the automatic plan's, the best margin,
 margin or the depletion guard. Then on two or three synthetic households from the tests. Outcome: a short written finding;
 a change only if it shows a defect (a fix then gets its own design).
 
-## 6. The after-tax end value subtracts the other loans still owed (bug, both planners)
+## 6. The after-tax end value subtracts the other loans still owed (bug, US only)
 
 **What happens.** The after-tax end value (US `afterTaxEndValueUS`, `src/us/core/cliff-plan/solver.js:544-548`, read by the
 objectives and Optimize; Canada's after-tax estate, N8) adds `estate.homeEquity = max(0, home − mortgage)`, so the mortgage is
@@ -106,11 +106,14 @@ subtracted, but the Loans list's balances in the last year are never subtracted.
 owed reports and optimizes on a value that is too high. (Outside survivor modeling nothing pays loans off at the end; in survivor
 modeling `loanPaymentForYear` pays them in the death year, so the last year's balance is 0 and nothing changes.)
 
-**Fix.** Both `estate` objects gain `loans` (the last year's `loanBalance`, the row's own figure, 0 in survivor years), and the
-after-tax end value subtracts it, in both planners and wherever the estate is shown (the end-value tile, the print report). An
+**Found while planning:** Canada's `afterTaxEstate` (`src/canada/core/analysis/estate.js:25`) starts from the last row's `total`,
+which already subtracts `loanBalance`, so only the US is wrong.
+
+**Fix.** The US `estate` object gains `loans` (the last year's `loanBalance`, the row's own figure, 0 in survivor years), and
+`afterTaxEndValueUS` subtracts it, so everywhere the estate is shown (the end-value tile, the print report). An
 intended behavior change: snapshot and golden figures move only for plans whose loans outlive the plan; the commit says so.
 
-**Tests.** Vitest per country: a loan whose term runs past the plan lowers the end value by exactly its last-year balance; a
+**Tests.** Vitest (US): a loan whose term runs past the plan lowers the end value by exactly its last-year balance; a
 loan paid off before the end changes nothing. Badges bump.
 
 ## 7. The main home's growth follows the run's inflation (both planners; to confirm with the owner)

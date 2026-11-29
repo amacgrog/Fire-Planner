@@ -1,0 +1,22 @@
+# Owner feedback 2026-11-29 and other assets: PR order
+
+Specs: [feedback batch](../specs/2026-11-29-feedback-batch-design.md) (pieces 1-7) and
+[other assets](../specs/2026-11-29-assets-design.md). One plan per PR, written in full and reviewed just before its PR is built
+(the owner's rule); this file is the order. Every PR starts from PR #131's branch (`claude/transaction-calculation-accuracy-aadc91`)
+while #131 is open and is rebased onto `main` once #131 merges (`git rebase --onto origin/main <#131 tip>`), then targets `main`.
+Badges: the next free US / Canada number at the time of each PR (US V209 and Canada V97 are taken by #131 / main).
+
+| PR | Pieces | Planners | Plan |
+| --- | --- | --- | --- |
+| 1 | 1 nest egg tile $0; 6 end value subtracts loans still owed | US + Canada (6 is US only) | [2026-11-29-pr1-nest-egg-end-loans.md](2026-11-29-pr1-nest-egg-end-loans.md) |
+| 2 | 7 main home growth follows the run's inflation | US + Canada | to write |
+| 3 | 2 spending bands in the cash-flow chart | US + Canada | to write |
+| 4 | 3 "Healthcare before Medicare" first in Spending | US | to write |
+| 5 | 4 income changes list | US | to write |
+| — | 5 optimizer check: a diagnosis run outside the repo (the owner's scenario never enters the public repo); a PR only if it finds a defect | US | any time |
+| 6 | Assets PR 1: loans with a start age | US + Canada | to write |
+| 7 | Assets PR 2: the Other assets list (engine) | US | to write |
+| 8 | Assets PR 3: the Other assets list (UI, charts, report) | US | to write |
+
+PRs 3, 4 and the optimizer check touch disjoint files and can run beside 1-2; 5 after 4 (both edit the sidebar markup); 7 after
+6 and 3 (the "Other expenses" band); 8 after 7.
