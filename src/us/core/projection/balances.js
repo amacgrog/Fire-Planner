@@ -34,8 +34,8 @@ import { accountsContribute } from '../accounts/account-ledger.js';
   // year has converged (so none of this is income, tax or MAGI), each dollar drawn misses f of a year of its own bucket's return
   // and each dollar deposited earns it. A down year's return is negative, so a draw then avoids part of the loss. The RMD and 72(t)
   // payments (`rmd`) are December money: the part reinvested as surplus is not timed, the part that paid for the year's spending is
-  // (`rmdSpentStock` at the stock return, its loss out of the stock balance first and out of the bond bucket when the RMD emptied
-  // it; `rmdSpentBond` at the bond return; the caller sizes both, run-projection.js). Not timed: the inherited last-resort draws
+  // (`rmdSpentStock` at the stock return, out of stock traditional, then taxable and Roth stock when that is empty, never a bond
+  // bucket; `rmdSpentBond` at the bond return; the caller sizes both, run-projection.js). Not timed: the inherited last-resort draws
   // (`inhTrad`, wd.inheritedRothWithdrawn: their own ledger; the scheduled inherited draw is inheritedTimingLoss's), Roth
   // conversions, the backdoor, the ladder build, trims and refills (not in the *Withdrawn totals). Deposits: the
   // surplus to cash, bonds and taxable (`cashIn`, `bondsIn`, `taxableIn`, already cut to the share not funded by the RMD), the fill's
@@ -53,13 +53,6 @@ import { accountsContribute } from '../accounts/account-ledger.js';
     // Draws: each bucket loses its own draw times its own rate.
     bal.traditional = Math.max(0, bal.traditional - Math.max(0, wd.traditionalWithdrawn - rmd - inhTrad - wd.bondTraditionalWithdrawn) * sf);
     bal.bondTraditional = Math.max(0, bal.bondTraditional - wd.bondTraditionalWithdrawn * bf);
-    if (rmdSpentStock !== 0 || rmdSpentBond !== 0) {
-      // The spent RMD: a stock loss beyond the stock balance (the RMD emptied it and reached the bonds) comes out of the bond bucket.
-      const stockLoss = rmdSpentStock * sf,
-        fromStock = stockLoss > 0 ? Math.min(bal.traditional, stockLoss) : stockLoss;
-      bal.traditional -= fromStock;
-      bal.bondTraditional = Math.max(0, bal.bondTraditional - (stockLoss - fromStock) - rmdSpentBond * bf);
-    }
     bal.taxable = Math.max(0, bal.taxable - Math.max(0, wd.taxableWithdrawn - wd.bondTaxableWithdrawn) * sf + taxableIn * sf);
     const bondTaxable0 = bal.bondTaxable;
     bal.bondTaxable = Math.max(0, bal.bondTaxable - wd.bondTaxableWithdrawn * bf + bondsIn * bf);
@@ -68,6 +61,23 @@ import { accountsContribute } from '../accounts/account-ledger.js';
     bal.roth = Math.max(0, bal.roth - Math.max(0, wd.rothWithdrawn - wd.inheritedRothWithdrawn - wd.bondRothWithdrawn) * sf);
     bal.bondRoth = Math.max(0, bal.bondRoth - wd.bondRothWithdrawn * bf);
     bal.cash = Math.max(0, bal.cash - wd.cashWithdrawn * cf + (cashIn + wd.cashKept) * cf);
+    if (rmdSpentStock !== 0 || rmdSpentBond !== 0) {
+      // The spent RMD. Its stock part is a stock-rate loss: out of stock traditional, and when that is empty by now (the RMD, the
+      // reserve's rotation or refill, or a draw emptied it) out of taxable stock, then Roth stock; never out of a bond bucket, which
+      // only takes the bond part at the bond return. What no stock balance holds is dropped.
+      const stockLoss = rmdSpentStock * sf;
+      if (stockLoss > 0) {
+        let rest = stockLoss;
+        const fromTrad = Math.min(bal.traditional, rest);
+        bal.traditional -= fromTrad;
+        rest -= fromTrad;
+        const fromTaxable = Math.min(bal.taxable, rest);
+        bal.taxable -= fromTaxable;
+        rest -= fromTaxable;
+        bal.roth = Math.max(0, bal.roth - rest);
+      } else bal.traditional -= stockLoss;
+      bal.bondTraditional = Math.max(0, bal.bondTraditional - rmdSpentBond * bf);
+    }
     bal.taxableBasis = Math.min(bal.taxable, bal.taxableBasis);
     bal.bondTaxableBasis = Math.min(bal.bondTaxable, bal.bondTaxableBasis);
     // Contributions: the credit lands in the account that took the contribution (the ledger's shares move with it).

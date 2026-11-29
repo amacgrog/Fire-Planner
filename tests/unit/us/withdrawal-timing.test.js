@@ -10,7 +10,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 
-const NEW_COUNT = 164;
+const NEW_COUNT = 170;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -82,14 +82,23 @@ it('a down year: the spent RMD avoided part of the loss', async () => {
   c.expect(g).toBe(2);
 });
 
-it('stock traditional emptied by the RMD: the stock part of the loss carries to the bond bucket', async () => {
+it('no stock traditional left: the stock part of the loss carries to taxable stock, then Roth stock, never to bonds', async () => {
   const { applyWithdrawalTiming } = await loadFns();
-  const b = bal({ traditional: 0, bondTraditional: 200 });
-  // Stock loss 16 * 1/8 * 1/2 = 1 (no stock left: from bonds), bond loss 8 * 1/16 * 1/2 = 0.25.
+  // Stock loss 16 * 1/8 * 1/2 = 1 (no stock traditional left), bond loss 8 * 1/16 * 1/2 = 0.25 (the bond bucket's own part only).
+  const b = bal({ traditional: 0, bondTraditional: 200, taxable: 100, taxableBasis: 100 });
   const g = applyWithdrawalTiming(wdOf(b, { traditionalWithdrawn: 30 }), 0.5, R, BR, H, 30, 0, 0, 0, 0, NO_ACCT, 0, 0, 16, 8);
   c.expect(b.traditional).toBe(0);
-  c.expect(b.bondTraditional).toBe(198.75);
+  c.expect(b.bondTraditional).toBe(199.75);
+  c.expect(b.taxable).toBe(99);
+  c.expect(b.taxableBasis).toBe(99);
   c.expect(g).toBe(-1.25);
+  // Taxable holds 0.5 of it: the other 0.5 from Roth stock.
+  const b2 = bal({ traditional: 0, bondTraditional: 200, taxable: 0.5, taxableBasis: 0, roth: 50 });
+  const g2 = applyWithdrawalTiming(wdOf(b2, { traditionalWithdrawn: 30 }), 0.5, R, BR, H, 30, 0, 0, 0, 0, NO_ACCT, 0, 0, 16, 8);
+  c.expect(b2.taxable).toBe(0);
+  c.expect(b2.roth).toBe(49.5);
+  c.expect(b2.bondTraditional).toBe(199.75);
+  c.expect(g2).toBe(-1.25);
 });
 
 it('withdrawRequiredDistributions returns the stock part', async () => {

@@ -307,8 +307,11 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   the part reinvested as surplus is not. Income pays spending first and a surplus is December money first (the same order as
   `surplusScale`): `spentShare = (D - min(D, max(0, flow))) / D`, on `flow` (the carry in it), not `flowOwn`. The RMD's spent part
   is priced by bucket (`withdrawRequiredDistributions` returns its stock part): the stock loss comes out of `bal.traditional` first
-  and out of `bal.bondTraditional` when the RMD emptied the stock balance (it reaches the bonds only then), the bond part at the
-  bond return; on the pool's accounts pro rata (the RMD owner's slot is not singled out; under the December reading the bridging
+  and, when that is empty by timing time (the RMD, the reserve's rotation or refill, or a draw emptied it), out of taxable stock,
+  then Roth stock, and is dropped only if no stock balance holds it; it never comes out of a bond bucket (an earlier version carried
+  it into `bondTraditional`, which left the maintained reserve under its target at `'mid'`). The bond part is priced at the bond
+  return on `bondTraditional` (a 72(t) amount above the pool after a crash is floored in `withdrawRequiredDistributions` but priced
+  here in full; the bond floor bounds it). All of it falls on the pool's accounts pro rata (the RMD owner's slot is not singled out; under the December reading the bridging
   money came from another account at the same household total). The inherited part is charged per account on the inherited ledger
   (`inheritedTimingLoss`, `inherited.js`); a closed account (its deadline year, when the draw is its whole grown balance) cannot
   take its part, which comes out of `bal.taxable` (where the lump went), floored at 0, and only what even that cannot hold is

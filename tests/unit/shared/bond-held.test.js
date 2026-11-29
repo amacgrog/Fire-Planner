@@ -162,10 +162,8 @@ async function runner() {
 const atTarget = (r) => Math.abs(r.bonds - r.target) <= 1e-6 * r.target;
 
 it("a held year-0 retiree holds the reserve at its maintained target from year 0 (standard mode)", async () => {
-  const { isUS, run, rowsOf, household } = await runner();
-  // Timing pinned to 'end': the subject is the held reserve's maintained target; since follow-up C (2026-11-29) the spent RMD is
-  // timed, so at 'mid' its bond-bucket loss lands after the refill and the reserve ends a little under the target.
-  const rows = rowsOf(run({ ...household, bondStart: 'held', ...(isUS ? { withdrawalTiming: 'end' } : {}) }));
+  const { run, rowsOf, household } = await runner();
+  const rows = rowsOf(run({ ...household, bondStart: 'held' }));
   expect(atTarget(rows[0])).toBe(true);
   expect(rows.filter((r) => !atTarget(r))).toStrictEqual([]);
 });
