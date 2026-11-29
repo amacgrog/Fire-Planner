@@ -1,7 +1,8 @@
 // Withdrawal timing UI check (US, CI: `npm run test:ui`): each of the three buttons sets withdrawalTiming and changes the rows
-// (a retiree drawing from stocks in a positive-return plan ends lower through the year, lower still at the start of the year; End of
-// year has no timing field), Through the year (the default) gives back the default rows exactly, the choice survives a reload, and every button of the choice groups this check
-// lists sits inside its sidebar group and the viewport at 1280x900 and 390x844 with no horizontal overflow.
+// (a retiree drawing from stocks in a positive-return plan ends lower through the year, lower still at the start of the year;
+// End of year has no timing field), Through the year (the default) gives back the default rows exactly, the choice survives a
+// reload, and every button of the choice groups this check lists sits inside its sidebar group and the viewport at 1280x900 and
+// 390x844 with no horizontal overflow.
 // Run: node test_withdrawal_timing.js (after npm run build)
 const { chromium } = require('playwright');
 const assert = require('assert');

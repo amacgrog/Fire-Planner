@@ -124,14 +124,15 @@ it('rmd: a large traditional balance whose RMD exceeds the need', async () => {
 });
 
 it('conversion: the cliff plan converts', async () => {
-  const { rows } = await planned('conversion', PLAN_G58);
+  // plan-households.js pins PLAN_G58 and SPLIT_H1 to 'end'; the balance identity runs at the default 'mid' here.
+  const { rows } = await planned('conversion', { ...PLAN_G58, withdrawalTiming: 'mid' });
   feature('conversion: a conversion', rows.some((r) => r.conversionAmount > 0));
 });
 
 it('fill: a cliff-plan year filled to a floor keeps the draw as cash', async () => {
   // tests/cliff_plan.js T4.6: PLAN_G58 with Medicaid declined, spending 30,000, traditional 300,000, taxable 0, no conversions
   // (the kept plan fills to the 100% credit floor at 61).
-  const { rows } = await planned('fill', { ...PLAN_G58, medicaidWhenEligible: false, spending: 30000, trad401kA: 300000, taxable: 0, rothConvEnabled: false });
+  const { rows } = await planned('fill', { ...PLAN_G58, medicaidWhenEligible: false, spending: 30000, trad401kA: 300000, taxable: 0, rothConvEnabled: false, withdrawalTiming: 'mid' });
   const filled = rows.filter((r) => typeof r.cliffChoice === 'string' && r.cliffChoice.startsWith('filled to'));
   feature('fill: a filled year', filled.length > 0);
   feature('fill: its proceeds kept as cash', filled.some((r) => r.cashTopUp > 0 && r.oneTimeCash === 0 && r.reinvested === 0));
@@ -141,7 +142,7 @@ it('split: a two-return year drawing one partner first', async () => {
   // two-return-split.test.js's SPLIT_H1_PLAN: the kept plan draws A first from 60.
   // The per-row balance covers the per-draw tax sum in a split year: tax is on the out side and the gross draws on the in side,
   // so draw taxes that did not sum to tax would fail the balance.
-  const { rows } = await planned('split', { ...SPLIT_H1, spending: 110000 });
+  const { rows } = await planned('split', { ...SPLIT_H1, spending: 110000, withdrawalTiming: 'mid' });
   feature('split: a split year', rows.some((r) => r.drawSplit === 'A' || r.drawSplit === 'B'));
 });
 

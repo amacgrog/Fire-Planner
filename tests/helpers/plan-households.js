@@ -98,8 +98,10 @@ function households(isUS) {
         ['ny', { stateTax: 'ny' }],
         ['ca', { stateTax: 'ca' }],
         ['pa', { stateTax: 'pa' }],
-        ['PLAN_G58', PLAN_G58],
-        ['PLAN_G62', planG62()],
+        // The ratchet and parity invariants run the cliff-plan households at the default 'mid' (their pinned 'end' is for the
+        // property suites).
+        ['PLAN_G58', { ...PLAN_G58, withdrawalTiming: 'mid' }],
+        ['PLAN_G62', { ...planG62(), withdrawalTiming: 'mid' }],
       ]
     : [
         ['default', {}],

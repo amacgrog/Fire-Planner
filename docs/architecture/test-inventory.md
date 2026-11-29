@@ -94,7 +94,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   that the plan households PLAN_G58 and PLAN_G62 still plan and that PLAN_G58's no-refresh path is exercised;
   `--ignore-us-keys` drops those keys of the bundle's `us` part in both trees before comparing, for a base that still has a part
   this tree removed (Batch 5 step 5: `perYear,multiLever,scheduleCost,card`); the base of every stateless-engine stage is the stage 1 tree). The households of both live in
-  `tests/helpers/plan-households.js`. `__test_analysisBundle` (the guidance list's field impacts (`impacts`), the verdict and the moves (`verdict`, `moves`), the CAGR
+  `tests/helpers/plan-households.js` (its property households pin withdrawal timing `'end'`; `households()` runs PLAN_G58 and PLAN_G62 at the default `'mid'`). `__test_analysisBundle` (the guidance list's field impacts (`impacts`), the verdict and the moves (`verdict`, `moves`), the CAGR
   sweep, the unusual-assumption impacts, `us.planEndValue` (the after-tax end value on one historical path), the flat-bracket card, in both display modes; it throws if the state changed)
   and `__test_replaceState` (replace the state as load / undo / reset do, without `render()`) are installed by
   `src/shared/ui/install-test-hooks.js`; each country installer registers its part with `assignCountryAnalysis`.
@@ -456,7 +456,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   literals): a taxable draw at mid and start, a traditional pool's RMD untimed and its stock and bond draws at their own rates, a
   Roth draw at start with the inherited Roth and traditional last-resort draws untimed, a down year's credit back, the zero floor
   and basis clamp, the bridge counter in proportion, cash drawn and kept, the surplus deposits, the per-slot contribution credit
-  with the backdoor dollars excluded; the engine: `'end'` equals the default to the bit with no `timingGrowth`, year 0's draws and
+  with the backdoor dollars excluded; the engine: the default is `'mid'` (a state with no key gives the mid rows) and `'end'` carries no `timingGrowth`, year 0's draws and
   tax identical at mid and start (start twice mid's change), a working year's contribution and surplus credit, an RMD-funded
   surplus untimed, a conversion untimed, the seed unchanged at every value, the fingerprint at `'end'` the pre-flip literal
   `'47067756'` and the default's different from it,

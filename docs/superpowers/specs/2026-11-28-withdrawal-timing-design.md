@@ -2,6 +2,7 @@
 
 Status: design for owner review, 2026-11-28. Plan: `docs/superpowers/plans/2026-11-28-withdrawal-timing.md`. Nothing is built from this
 until the owner approves both. Starts from an uncommitted prototype (`withdrawalTiming` 'end' | 'mid').
+Superseded in part (2026-11-28): the US default became `'mid'`, fallback `'mid'` (`docs/superpowers/plans/2026-11-28-withdrawal-timing-default-mid.md`).
 
 ## Why
 

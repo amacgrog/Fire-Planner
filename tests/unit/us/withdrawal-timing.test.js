@@ -10,7 +10,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 
-const NEW_COUNT = 109;
+const NEW_COUNT = 118;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -309,4 +309,22 @@ it("at the default 'mid', apply of choose's intents reproduces choose (PLAN_G58)
   c.expect(applied.rows).toStrictEqual(chosen.rows);
   c.expect(applied.depletedAge).toBe(chosen.depletedAge);
   c.expect(applied.homeDrawAge).toBe(chosen.homeDrawAge);
+});
+
+// The same invariant on a sample of the scan grid at the default (the grid pins 'end' for its property suites): four households,
+// conversions on, every 96th of the 384.
+it("at the default 'mid', apply of choose's intents reproduces choose on a scan-grid sample", async () => {
+  const { scanHouseholds } = await import('../helpers/scan-grid.mjs');
+  const sample = scanHouseholds({ conversions: true, timing: 'mid' }).filter((_, i) => i % 96 === 0);
+  c.expect(sample.length).toBe(4);
+  for (const h of sample) {
+    const w = await world();
+    await w.setState(h.patch);
+    const { makePlan } = await w.load('us/core/cliff-plan/plan-shape.js');
+    const P = await usPlan(w);
+    const chosen = P.runPlanMode({ planMode: 'choose', plan: makePlan({}) });
+    c.expect(chosen.rows[0].timingGrowth !== undefined, h.name).toBe(true);
+    const applied = P.runPlanMode({ planMode: 'apply', plan: makePlan({ intents: chosen.intents, family: 'all' }) });
+    c.expect(applied.rows, h.name).toStrictEqual(chosen.rows);
+  }
 });
