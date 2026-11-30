@@ -133,7 +133,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   (`src/shared/core/projection/year-factors.js`): the input itself in a year at the plan's inflation (so the normal projection is exact to
   the bit; the plain formula moves the last bit in about 8% of pairs), else the same real growth at the year's own inflation. A rent-then-buy
   purchase is re-priced at the buy year by `factor / Math.pow(1 + planInflation, buyYear)` when that ratio is not 1, on either price basis: `buyPriceBasis`
-  picks the growth (`homeGrowth` for `'market'`, the plan's inflation for `'budget'`) and the path's price level scales both; the ladder and `retirementExpense` keep the plan-priced purchase (no lookahead). The bond reserve is refilled gradually: `routeSurplus` fills it from
+  picks the growth (`homeGrowth` for `'market'`, the plan's inflation for `'budget'`) and the path's price level scales both; the ladder and `retirementExpense` keep the plan-priced shelter (no lookahead), without the purchase's cash (PR 2b: see "The ladder's build target" below). The bond reserve is refilled gradually: `routeSurplus` fills it from
   surplus cash (limited by the surplus and `bondTarget`, no extra cap), and
   `refillBondReserve(wd, bondTarget, { maxMove })` (up years, after the draw)
   moves at most one year of that year's non-lump expenses into bonds:
@@ -156,7 +156,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   `heldStart`, the `rotateIntoBondLadder` call is skipped at both call sites (`ladderGain` 0, `cfLadderTax` 0): a held reserve
   that dips below the ramp in a down path is not rebuilt by a taxed sale. `rotationEndYear` is kept, so a `'held'` plan that
   retires later holds `ladderTarget` untouched through its working years (no window move, no trim) and the maintained rules start
-  at retirement. A held year-0 retiree is placed at `ladderTarget`; in the standard mode it is trimmed to `reserveSpend * bondYears` in the
+  at retirement. `ladderTarget` and the US `bridgeTarget` read `projectedExpense` (`makeProjectedExpense`, `projected-expense.js`), which counts the Loans list's scheduled payments (`loanSchedules().payments[year]`, never the death-year payoff, so a death in the tranche years still counts the scheduled ones) and leaves out a rent-then-buy purchase's cash (shelter is priced from a `futureBuy` copy with `purchaseCash: 0`; the buy year's mortgage payment still counts). A held year-0 retiree is placed at `ladderTarget`; in the standard mode it is trimmed to `reserveSpend * bondYears` in the
   same year, while the bucket mode trims only in an up year, so after a down year 0 the excess over the target stays in bonds
   until the first up year.
   `bal.bridgeBonds` (the US bridge reserve's counter, see the bridge bullet below) is in both `bal` literals; the US `trace` records carry
@@ -212,7 +212,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   (`year > ladder.rotationEndYear`, `bondYears > 0`; from year 0 for a held plan that retires in year 0) the standard mode holds the reserve at the bucket mode's target,
   `stdBondTarget = reserveSpend * bondYears`, where `reserveSpend` is the year's expenses less `lumpExpense` and, in a future home's buy
   year, its purchase cash (US `futureBuy.purchaseCash`, Canada net of the FHSA; Opus review C1), also the refill's cap (a `const` per
-  pass: nothing for the MAGI snapshot): `trimBondReserve`
+  pass: nothing for the MAGI snapshot; PR 2b: the build and this kept reserve now count the same items, loan payments in and lumps and purchase cash out, the build at the plan's prices): `trimBondReserve`
   (right after `rotateIntoBondLadder`, so after growth, RMDs, the conversion or meltdown and the cash sweep, before the
   withdrawal) moves any excess back to stocks of the same kind, the same fraction from each bucket, taxable bonds with their
   basis share and no tax event; `refillBondReserve` (after `withdrawStandard`, inside the US `runWithdraw`, so on every pass and

@@ -41,7 +41,7 @@ keep separate data; use scenario export and import to move a plan between copies
 **Investments and withdrawals**
 - Separate return assumptions for stocks, bonds and cash; dividends and interest taxed yearly; cost basis tracked on
   the taxable account.
-- A bond reserve sized in years of expenses, built before retirement and refilled after it. Its start choice (build or held)
+- A bond reserve sized in years of expenses (loan payments included, a home purchase's cash left out), built before retirement and refilled after it. Its start choice (build or held)
   sits under its label, so both buttons stay inside the form on a phone.
 - The bond reserve can start held (opt-in): the balances you enter already include the bonds, with nothing sold and no tax, and the reserve is in bonds from the first year, so a crash in the first retired years falls on the stocks only. The default builds it from stocks over the years before retirement (a plan that retires this year: over its first retired years), and says so for a plan that retires this year.
 - US: a slider sets how much of the retirement bond reserve sits in traditional accounts and how much in Roth (default all traditional first, as before). It applies to the held reserve, the build before retirement and each refill; when the accounts cannot hold the share, a line under the slider says what the reserve held at retirement.
@@ -70,7 +70,7 @@ keep separate data; use scenario export and import to move a plan between copies
   owed at the end of the plan makes the word Tight at best, and the sentence names it ("But $2.4K (today's dollars) of debt is
   still owed at age 100"); the moves card then says to raise its payment, since no move tested there clears a debt. A card
   with a 0% minimum, a $0 floor and no payment is read as a 1% minimum.
-- Headline tiles: assets at retirement, FI and FIRE numbers at an adjustable withdrawal rate, and how long the
+- Headline tiles: assets at retirement, FI and FIRE numbers at an adjustable withdrawal rate (they include the Loans list's payments), and how long the
   portfolio lasts; a plan status bar stays pinned as you scroll.
 - A year-by-year table and chart, in today's or future dollars, with CSV export and a printable report. The CSV (in the dollar
   view on screen) has every year's income by source, withdrawals by account, conversions, spending by category, taxes,

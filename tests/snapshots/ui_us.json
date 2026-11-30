@@ -252,11 +252,11 @@
    "errors": []
   },
   "std R everything": {
-   "textHash": "63259a32b775da1d",
-   "textLength": 35562,
-   "projectionHash": "95bc8893c4b8c98c",
-   "rowsHash": "65043350450b5fe3",
-   "histSuccess": "88%",
+   "textHash": "c9e5f9d4f2f470a2",
+   "textLength": 35575,
+   "projectionHash": "50b3f8d36817c44c",
+   "rowsHash": "5a51ec5930f07768",
+   "histSuccess": "92%",
    "errors": []
   }
  },
