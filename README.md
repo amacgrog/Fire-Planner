@@ -152,6 +152,9 @@ keep separate data; use scenario export and import to move a plan between copies
   is priced at the bond return. The part of an RMD (or of an inherited IRA's scheduled draw) that pays for the year's spending is
   timed like any other withdrawal; the part reinvested, Roth conversions and one-time amounts are not, and the timing never
   changes the year's tax.
+- Income changes (US): an age-based list of changes to a partner's pay (a raise, a pay cut, unpaid leave) or an "Unemployed" row with a weekly
+  benefit and weeks, paid in its first year as ordinary income. Unemployed years drop the payroll premium and the job's employer
+  health plan, so the marketplace (or Medicare from 65) applies; where two overlap, the later start wins.
 - Self-employment with a Solo 401(k), W-2 income streams with their own plan contributions, and inherited
   traditional and Roth accounts under the 10-year rule.
 - Social Security with a start age per partner (62 to 70, or up to 75 under an "if the law changes" switch for a

@@ -253,6 +253,7 @@ pure functions of `src/us/core/format/claim-text.js` (`tests/unit/us/claim-text.
 - The earnings test (the "Worth a second look" warning names it, for each partner's start and, PR 2, for a widowed person's
   survivor start, `ssSurvivorBeforeRetirementCase`). It applies to survivor benefits too and ends at the full retirement age of
   the retirement table, not the survivor table (20 CFR 404.415(a) cites 404.409(a); read 2026-11-21).
+  The warning reads pay in the window still ahead (PR 5, `paidBetween`, `social-security.js`): `basePayAt` for any year from the later of the claim and the current age to the earlier of retirement and the full retirement age, so an income change that stops the pay (Unemployed or $0) can clear it; with no window left it falls back to the pay now.
 - The spousal benefit: the child-in-care spouse, the marriage exceptions of 20 CFR 404.330(a)(2)-(3), the old restricted
   application for births before 1954, the earnings test on the excess (the warning, `ssBeforeRetirementCase`, needs an own
   amount, so it never fires for a spouse with no own benefit who has wages), divorced-spouse benefits; the family maximum.

@@ -204,9 +204,11 @@ async function run(browser, file) {
   check(!(await page.$eval('[data-dyn-add="loans"]', (b) => b.disabled)), 'Add re-enabled after removing');
 
   // 11b. US only: the Income changes list (PR 5).
+  let incBaseRows;
   if (file === 'Planner_US.html') {
     await fill(page, '#healthPremiumA', 200);
-    const baseRows = await rows(page),
+    incBaseRows = await rows(page);
+    const baseRows = incBaseRows,
       a0 = await num(page, '#ageA'),
       yr = a0 + 1;
     await add(page, 'incomeChanges');
@@ -234,11 +236,21 @@ async function run(browser, file) {
     check((await vis('#incChg0BenefitWeekly')) && (await vis('#incChg0Weeks')), 'Unemployed shows the benefit and weeks fields');
     await fill(page, '#incChg0BenefitWeekly', 400);
     await fill(page, '#incChg0Weeks', 10);
+    // The exact benefit: the same row unticked at $0 pay, with no payroll premium either way, differs by the benefit alone.
+    await fill(page, '#healthPremiumA', 0);
+    await page.uncheck('#incChg0Unemployed');
+    await page.evaluate(() => window.__test_flushRender());
+    const noPay = atAge(await rows(page), yr);
+    await page.check('#incChg0Unemployed');
+    await page.evaluate(() => window.__test_flushRender());
     const un = await rows(page),
       u = atAge(un, yr);
-    check(u.payrollPremiums === 0, 'Unemployed year has no payroll premiums');
-    check(u.unemploymentBenefit >= 4000 && u.wages >= u.unemploymentBenefit, 'Unemployed year pays the benefit: ' + u.unemploymentBenefit);
-    check(atAge(un, yr + 1).unemploymentBenefit === undefined, 'benefit is paid in the start year only');
+    await fill(page, '#healthPremiumA', 200);
+    const unPrem = atAge(await rows(page), yr);
+    check(unPrem.payrollPremiums === 0, 'Unemployed year has no payroll premiums');
+    check(u.unemploymentBenefit >= 4000, 'Unemployed year pays at least 400 x 10 weeks: ' + u.unemploymentBenefit);
+    check(u.wages - noPay.wages === u.unemploymentBenefit, 'Unemployed year wages differ from the $0-pay year by exactly the benefit');
+    check(!atAge(un, yr + 1).unemploymentBenefit, 'benefit is paid in the start year only');
     // After-retirement note.
     const ret = await num(page, '#retireAgeA');
     await fill(page, '#incChg0StartAge', ret);
@@ -252,14 +264,9 @@ async function run(browser, file) {
     check(!(await vis('#incChg0Owner')), 'owner select hides for a single person');
     await page.evaluate(() => { document.getElementById('singlePerson').click(); });
     await page.evaluate(() => window.__test_flushRender());
-    // Remove: rows are restored.
-    await page.click('#incomeChangeFields [data-dyn-remove="0"]');
+    // A second row, so the mobile check below runs with two open (row 0 stays Unemployed).
+    await add(page, 'incomeChanges');
     await page.evaluate(() => window.__test_flushRender());
-    const back = await rows(page);
-    check(
-      back.every((r, i) => r.contributions === baseRows[i].contributions && r.payrollPremiums === baseRows[i].payrollPremiums && r.wages === baseRows[i].wages),
-      'removing the income change restores the rows',
-    );
   }
 
   // 12. Mobile: no horizontal overflow with everything populated.
@@ -272,6 +279,16 @@ async function run(browser, file) {
   await page.press('#extraExp0Name', 'Tab');
   const rmRight = await page.$eval('#extraExpenseFields [data-dyn-remove="0"]', (b) => b.getBoundingClientRect().right);
   check(rmRight > 0 && rmRight <= 390, 'remove button inside the viewport for a 40-character unbroken name');
+  if (file === 'Planner_US.html') {
+    // Remove both income changes: the rows are restored.
+    for (const i of [1, 0]) await page.click('#incomeChangeFields [data-dyn-remove="' + i + '"]');
+    await page.evaluate(() => window.__test_flushRender());
+    const back = await rows(page);
+    check(
+      back.every((r, i) => r.contributions === incBaseRows[i].contributions && r.payrollPremiums === incBaseRows[i].payrollPremiums && r.wages === incBaseRows[i].wages),
+      'removing the income changes restores the rows',
+    );
+  }
   check(errors.length === 0, 'no page errors: ' + errors.join('; '));
   await ctx.close();
 
