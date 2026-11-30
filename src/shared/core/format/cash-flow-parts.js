@@ -1,5 +1,17 @@
 // Maps one projection row to the money-in and money-out parts of the yearly cash-flow chart
 
+// The year's spending (row.expenses) in the cash-flow chart's five bands: the seven terms runProjection adds into it. Payroll
+// health premiums are not a band: the chart's money in is wages net of them, and row.expenses never holds them.
+export function spendingBands(row) {
+  return [
+    { key: 'housing', value: row.housing },
+    { key: 'healthcare', value: row.healthcare + row.ltc },
+    { key: 'loans', value: row.loanPayment },
+    { key: 'everyday', value: row.baseSpend },
+    { key: 'other', value: row.extraExpense + row.lumpExpense },
+  ];
+}
+
 export function cashFlowParts(row, prevInvestable) {
   const seIn = row.seSettlementIn ?? 0;
   const rmd = row.rmd;
@@ -41,6 +53,7 @@ export function cashFlowParts(row, prevInvestable) {
   return {
     in: inParts,
     out: outParts,
+    spendingBands: spendingBands(row),
     // the dollars moved to Roth: a US basis year's gross (conversionGross; conversionAmount is its taxable part, PR 2), plus a US
     // backdoor Roth's gross (PR 3)
     conversion: (row.conversionGross ?? row.conversionAmount ?? row.meltdown ?? 0) + (row.backdoor ?? 0),

@@ -24,7 +24,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - Cash-flow chart: `tests/unit/shared/cash-flow-parts.test.js` (`cashFlowParts`: the parts for US and Canada rows, the zero keys,
   both countries' labels, a US basis conversion's gross), `tests/unit/us/cash-flow-balance.test.js` and `tests/unit/canada/cash-flow-balance.test.js` (money in
   equals money out within $1 in every row of many scenarios, and the new row fields are finite numbers), and the Playwright script
-  `test_cash_flow_chart.js` (the view, the Style row, the three styles, the remembered style, mobile width, tooltip and touch).
+  `test_cash_flow_chart.js` (the view, the Style row, the three styles, the remembered style, mobile width, tooltip, touch and the spending bands), and `tests/unit/us/spending-bands.test.js` and `tests/unit/canada/spending-bands.test.js` (`spendingBands`: the five bands sum to `row.expenses`, the Healthcare, Loans and Other bands equal their row fields, `sankeyColumns`' `spendItems` reconcile with the bands).
 - CSV export and printed report: `tests/unit/us/account-log.test.js` (the `accountLog` option: one entry per row, rows unchanged
   by it, year-0 slots equal to the opening balances grown, slots adding up to the row pools, Partner B empty for a single
   person; 29 checks) and the Playwright script `test_export_report.js` (both planners: the file name names the dollar view,
