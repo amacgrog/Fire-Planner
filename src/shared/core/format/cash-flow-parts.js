@@ -22,7 +22,8 @@ export function cashFlowParts(row, prevInvestable) {
   const home = row.homeWithdrawn;
   const sepp72 = row.sepp72 ?? 0;
   const inParts = [
-    { key: 'income', value: row.wages + row.oneTimeCash + Math.max(0, seIn) },
+    // PR 6: a loan's borrowed cash (in the year's flow) is money in with wages and one-time income.
+    { key: 'income', value: row.wages + row.oneTimeCash + (row.loanCash ?? 0) + Math.max(0, seIn) },
     { key: 'lifetime', value: row.ss + row.pension + (row.benefits ?? 0) },
     { key: 'rmd', value: rmd },
     { key: 'traditional', value: traditional },
@@ -48,7 +49,7 @@ export function cashFlowParts(row, prevInvestable) {
   }
   let excessRmd = 0;
   if (other < 1 && rmd - sepp72 >= 1) {
-    excessRmd = Math.min(rmd - sepp72, Math.max(0, row.cashTopUp - row.oneTimeCash - (row.inheritedRothPayout ?? 0) + row.reinvested));
+    excessRmd = Math.min(rmd - sepp72, Math.max(0, row.cashTopUp - row.oneTimeCash - (row.loanCash ?? 0) - (row.inheritedRothPayout ?? 0) + row.reinvested));
   }
   return {
     in: inParts,

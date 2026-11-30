@@ -79,7 +79,7 @@ async function us(browser) {
   let csv = await exportCsv(page);
   let rows = await runRows();
   check(csv.name === 'fire-planner-annual-projection-todays-dollars.csv', 'file name names today\'s dollars: ' + csv.name);
-  check(csv.header.length === 65, '65 columns: ' + csv.header.length);
+  check(csv.header.length === 66, '66 columns: ' + csv.header.length);
   check(csv.rows.length === rows.length, 'one CSV row per projection row: ' + csv.rows.length + ' vs ' + rows.length);
   check(csv.rows.every((r) => r.length === csv.header.length), 'every row has the header\'s cell count');
   const yi = csv.col('Year index'),
@@ -140,7 +140,7 @@ async function canada(browser) {
   const csv = await exportCsv(page);
   const n = await page.evaluate(() => window.fireProjectionRows.length);
   check(csv.name === 'fire-planner-canada-annual-projection-todays-dollars.csv', 'file name: ' + csv.name);
-  check(csv.header.length === 56, '56 columns: ' + csv.header.length);
+  check(csv.header.length === 57, '57 columns: ' + csv.header.length);
   check(csv.rows.length === n && csv.rows.every((r) => r.length === csv.header.length), 'one full row per projection year');
   check(csv.header.includes('RRSP/RRIF (household)') && csv.header.includes('TFSA (household)'), 'RRSP and TFSA columns');
   check(!csv.header.some((h) => /Roth|401\(k\)|Social Security/.test(h)), 'no US labels: ' + csv.header.filter((h) => /Roth|401|Social/.test(h)).join(', '));

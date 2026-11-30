@@ -29,14 +29,14 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 528;
+const NEW_COUNT = 606;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
   expect(c.total).toBe(NEW_COUNT);
 });
 
-const FIELDS = ['cashWithdrawn', 'homeWithdrawn', 'rothWithdrawn', 'cashTopUp', 'reinvested', 'toBondReserve', 'contributions', 'oneTimeCash', 'taxableSaleForTax', 'shortfall', 'meltdown'];
+const FIELDS = ['cashWithdrawn', 'homeWithdrawn', 'rothWithdrawn', 'cashTopUp', 'reinvested', 'toBondReserve', 'contributions', 'oneTimeCash', 'loanCash', 'taxableSaleForTax', 'shortfall', 'meltdown'];
 const sum = (parts) => parts.reduce((s, p) => s + p.value, 0);
 
 // The new fields on every row, then the balance per row; returns the parts per row.
@@ -172,3 +172,17 @@ it('bucketRefill: the RESERVE household on 1928 refills the bond reserve with a 
   balance('bucketRefill', rows, S.cashFlowParts);
   feature('bucketRefill: a refill sale for tax', rows.some((r) => r.taxableSaleForTax > 0));
 });
+
+// PR 6: a loan starting at 63 (a retired year before the pension): its cash is money in that year. Smaller than the purchase,
+// the year still draws; larger, it turns the year into a surplus (the rest topped up or reinvested).
+for (const [name, principal] of [['loanDeficit', 20000], ['loanSurplus', 250000]])
+  it(name + ': a loan starting at 63 beside a $20,000 purchase', async () => {
+    const { rows } = await planned(name, {
+      ...RESERVE,
+      loans: [{ name: 'Boat', principal, balance: 0, rate: 6, term: 5, extra: 0, startAge: 63 }],
+      lumpExpenses: [{ name: 'Boat', amount: 20000, age: 63, repeatEvery: 0, untilAge: 63, flat: false, followGrowth: true, growth: 0 }],
+    });
+    const r = rows.find((x) => x.age === 63);
+    feature(name + ': the borrowed cash in the start year', r.loanCash > 0 && rows.filter((x) => x.loanCash > 0).length === 1);
+    feature(name + (principal > 20000 ? ': a surplus year' : ': a drawing year'), principal > 20000 ? r.cashTopUp + r.reinvested > 0 : r.taxableWithdrawn + r.traditionalWithdrawn + r.rothWithdrawn + r.cashWithdrawn > 0);
+  });
