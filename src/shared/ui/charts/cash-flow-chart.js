@@ -150,7 +150,8 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
           } else if (b.key === 'loans' || b.key === 'other') {
             const list = counted(items[b.key]);
             const own = list.length === 1 && (list[0].label === label || list[0].label === 'Extra & one-time');
-            if (list.length && !own) html += sub(joined(foldItems(list, 5)));
+            // A single item is named only: the band line already shows its amount.
+            if (list.length && !own) html += sub(list.length === 1 ? list[0].label : joined(foldItems(list, 5)));
           } else if (b.key === 'everyday' && items.tier !== null) html += sub(items.tier);
           return html;
         })
