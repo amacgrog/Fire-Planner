@@ -133,7 +133,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   (`src/shared/core/projection/year-factors.js`): the input itself in a year at the plan's inflation (so the normal projection is exact to
   the bit; the plain formula moves the last bit in about 8% of pairs), else the same real growth at the year's own inflation. A rent-then-buy
   purchase is re-priced at the buy year by `factor / Math.pow(1 + planInflation, buyYear)` when that ratio is not 1, on either price basis: `buyPriceBasis`
-  picks the growth (`homeGrowth` for `'market'`, the plan's inflation for `'budget'`) and the path's price level scales both; the ladder and `retirementExpense` keep the plan-priced shelter (no lookahead), without the purchase's cash (PR 2b: see "The ladder's build target" below). The bond reserve is refilled gradually: `routeSurplus` fills it from
+  picks the growth (`homeGrowth` for `'market'`, the plan's inflation for `'budget'`) and the path's price level scales both; the ladder and `retirementExpense` keep the plan-priced shelter (no lookahead), without the purchase's cash (PR 2b: see the "reserve held from the start" bullet below). The bond reserve is refilled gradually: `routeSurplus` fills it from
   surplus cash (limited by the surplus and `bondTarget`, no extra cap), and
   `refillBondReserve(wd, bondTarget, { maxMove })` (up years, after the draw)
   moves at most one year of that year's non-lump expenses into bonds:
