@@ -267,6 +267,27 @@ async function run(browser, file) {
     // A second row, so the mobile check below runs with two open (row 0 stays Unemployed).
     await add(page, 'incomeChanges');
     await page.evaluate(() => window.__test_flushRender());
+    // Defaults follow the owner: a switch to Partner B moves an untouched start age and benefit to B's; a typed value stays.
+    const b0 = a0 + 3,
+      ageB0 = await num(page, '#ageB'),
+      incomeB0 = await num(page, '#incomeB');
+    await fill(page, '#ageB', b0);
+    await fill(page, '#incomeB', 52000);
+    const startA = await num(page, '#incChg1StartAge');
+    await page.selectOption('#incChg1Owner', 'B');
+    check((await num(page, '#incChg1StartAge')) === b0 + 1, 'owner switch moves the untouched start age to Partner B age + 1');
+    check((await num(page, '#incChg1BenefitWeekly')) === 500, 'owner switch moves the untouched benefit to half of Partner B weekly pay');
+    await page.selectOption('#incChg1Owner', 'A');
+    check((await num(page, '#incChg1StartAge')) === startA, 'switching back restores Partner A defaults');
+    await fill(page, '#incChg1StartAge', a0 + 5);
+    await page.selectOption('#incChg1Owner', 'B');
+    check((await num(page, '#incChg1StartAge')) === a0 + 5, 'a typed start age stays on an owner switch');
+    // A cleared start age reads as the owner's next age, not 0 (which would apply the change from birth).
+    await page.fill('#incChg1StartAge', '');
+    await page.evaluate(() => window.__test_flushRender());
+    check((await page.evaluate(() => window.__test_getState().incomeChanges[1].startAge)) === b0 + 1, 'a cleared start age reads as the owner next age');
+    await fill(page, '#ageB', ageB0);
+    await fill(page, '#incomeB', incomeB0);
   }
 
   // 12. Mobile: no horizontal overflow with everything populated.

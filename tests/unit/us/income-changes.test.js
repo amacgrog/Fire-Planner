@@ -230,11 +230,11 @@ describe('engine: pay', () => {
   it("a single person's Partner B row counts as Partner A's", async () => {
     const w = await world();
     const { basePayAt } = await w.load('us/core/income/income-changes.js');
-    const asB = { ...SINGLE, incomeChanges: [row({ owner: 'B', amount: 150000, startAge: 51 })] };
+    const asB = { ...SINGLE, incomeB: 0, incomeChanges: [row({ owner: 'B', amount: 150000, startAge: 51 })] };
     const asA = { ...SINGLE, incomeChanges: [row({ owner: 'A', amount: 150000, startAge: 51 })] };
     c.expect(await rowsOf(w, asB)).toStrictEqual(await rowsOf(w, asA));
     c.expect(basePayAt(asB, 'A', 52)).toBe(150000);
-    c.expect(basePayAt(asB, 'B', 52)).toBe(asB.incomeB);
+    c.expect(basePayAt(asB, 'B', 52)).toBe(0);
   });
   it('a row starting at or after the retirement age changes nothing', async () => {
     const w = await world();

@@ -106,7 +106,10 @@ only when literally `true`, `amount` and `benefitWeekly` at 0 or more, `weeks` a
 ticked (unticking restores it) and the engine ignores it then. The row's fields are the `name`, the owner (hidden for a single person), the
 Unemployed box (which hides the pay box and shows the benefit boxes), the new yearly pay, the weekly benefit (`benefitWeekly`, defaulting when
 the row is added to about half of Partner A's weekly pay, capped at $600, 0 when self-employed), the weeks, and the start and end ages,
-the partner's own age (`endAge` is an `int` number field with the `blankTo` option, below). A note appears when the start is at or past the owner's retirement age (no effect).
+the partner's own age (a new row starts at Partner A's age + 1). Both defaults come from `incomeChangeDefaults(p)` in the US `dyn.js`; a
+switch of owner (the owner field's `onSet`, below) moves the start age and the benefit to the new owner's defaults, each only while it still
+holds the previous owner's default, so a typed value stays. `endAge` is an `int` number field with `blankTo: 120` (open-ended) and `startAge`
+one with a `blankTo` function giving the owner's age + 1, so a cleared start box never makes the change apply from age 0. A note appears when the start is at or past the owner's retirement age (no effect).
 
 `src/us/core/income/income-changes.js` holds the helpers. `activeIncomeChange(inputs, p, age)` is the owner's row active at that partner's age
 (start through end, inclusive) that started **latest** (the spending tiers' rule; a tie goes to the first row), `null` when none or when the
@@ -135,7 +138,7 @@ off, so a legacy row keeps its exact shape; `dependentsInYear` and the US `hasCh
 the one reader that loops over `inputs.children` itself, `hasChildAtMost(inputs, taxYear, maxAge)`) skip a child while `c.joinYear > taxYear` (a missing key
 compares false), so a joined child counts for its whole join year and its age stays `taxYear - birthYear`. The field
 uses the shared list renderer's opt-in `blank: true` / `placeholder` number options (`src/shared/core/inputs/dyn-fields.js`: a missing
-value shows an empty box; clearing the box deletes the key; the third opt-in, `blankTo: n`, makes a cleared box read as `n` instead of deleting the key or reading 0: the income changes' end age uses `blankTo: 120`, open-ended, in `src/shared/ui/inputs/dynamic-list-editing.js`). Nothing is adjusted for children automatically (spending stays the
+value shows an empty box; clearing the box deletes the key; the third opt-in, `blankTo: n`, makes a cleared box read as `n` instead of deleting the key or reading 0: the income changes' end age uses `blankTo: 120`, open-ended, in `src/shared/ui/inputs/dynamic-list-editing.js`; `blankTo` may also be a function of the row, as the income changes' start age uses it). A select or check field may also carry `onSet(item, prev)`, called after a change of value; it may change other values of the row and returns true to redraw the row's boxes (the income changes' owner). Nothing is adjusted for children automatically (spending stays the
 user's). `dependentsInYear(inputs, taxYear)` (shared, now in `src/shared/core/inputs/lists.js`, takes a CALENDAR year; the US
 engines pass `taxYearOf(ctx, yearIndex)`) returns `{ age, student, qualifyingChild }` per child born by then, with
 `age = taxYear - birthYear` (a birth year counts as age 0 for the whole year). `qualifyingChild` is the

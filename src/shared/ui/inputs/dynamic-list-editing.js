@@ -37,18 +37,21 @@ import { render } from '#country/ui/seam-render';
           if (!typed && document.getElementById('sankeyCard')?.open) render();
           return;
         }
+        const prev = item[f.key];
         if (f.kind === 'check') item[f.key] = el.checked;
         else if (f.kind === 'select') item[f.key] = el.value;
         else if (f.kind === 'money') item[f.key] = Number(String(el.value).replace(/[^0-9]/g, '')) || 0;
         // `blank: true`: an empty box (a number input also reports '' for partly typed invalid text) deletes the key.
         else if (f.blank && String(el.value).trim() === '') delete item[f.key];
-        // `blankTo: n`: an empty box reads as n (the end age of an open-ended row).
-        else if (f.blankTo !== undefined && String(el.value).trim() === '') item[f.key] = f.blankTo;
+        // `blankTo: n`: an empty box reads as n (the end age of an open-ended row); a function of the row gives n for that row.
+        else if (f.blankTo !== undefined && String(el.value).trim() === '') item[f.key] = typeof f.blankTo === 'function' ? f.blankTo(item) : f.blankTo;
         else {
           const n = Number(el.value) || 0;
           item[f.key] = f.int ? Math.max(0, Math.round(n)) : n;
         }
-        dynApplyVisibility(name);
+        // `onSet(item, prev)`: a field whose new value changes others of the row's values; true redraws the row's boxes.
+        if (f.onSet && item[f.key] !== prev && f.onSet(item, prev)) renderDynList(name, true);
+        else dynApplyVisibility(name);
         if (typed) scheduleRender(el);
         else render();
         saveInputs();

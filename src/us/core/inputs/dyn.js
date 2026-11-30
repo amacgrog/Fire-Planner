@@ -5,6 +5,15 @@ import { LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
 import { state } from '../../../shared/core/store.js';
 import { defaults } from './defaults.js';
 
+  // An income change's defaults for partner p ('A' | 'B'): it starts next year (the partner's age + 1), and its weekly benefit is
+  // about half the partner's weekly pay, capped at $600 (0 for a self-employed partner). Read when a row is added, when its owner
+  // changes, and when its start-age box is cleared.
+  function incomeChangeDefaults(p) {
+    return {
+      benefitWeekly: state['incomeKind' + p] === 'self' ? 0 : Math.min(600, Math.round(state['income' + p] / 104)),
+      startAge: state['age' + p] + 1,
+    };
+  }
   // load-time: builds the list specs and calls DYN_GROWTH_FIELDS (a function of a module outside any cycle), spreading the loan field groups (literals of the same module); defaults and state are read only inside arrows
   export const DYN = {
     loans: {
@@ -209,20 +218,30 @@ import { defaults } from './defaults.js';
       addLabel: '+ Add an income change',
       note: 'Age-based changes to pay: a raise, a job loss, a gap between jobs.',
       tip: "e.g. a promotion, a job loss or a gap between jobs. While a change is active, its pay replaces that partner's income above and keeps growing at the annual income growth rate. Payroll tax, 401(k) and IRA contributions and the match follow it. A change at $0 keeps the employer health plan (unpaid leave). Tick Unemployed for no job: no pay, no contributions and no employer health plan (for the partner it covered too), so the marketplace applies (Medicare from 65) unless an income stream's plan covers them, or the other partner's employer plan, if it covers them. Unemployment benefits (weekly amount × weeks, in today's dollars, growing with inflation) are paid in the change's first year (a change that has already started pays none). They are taxed as ordinary federal income with no payroll tax, count toward the ACA and IRMAA income, and are taxed by your state (some states, such as California, New Jersey and Pennsylvania, do not tax them; the planner does not yet model that). When two of a partner's changes overlap, the one that started later wins. After a change ends, pay returns to the income above. Pay and benefits still end at the retirement age. Add as many as you need; remove one with the × on its row.",
-      // The benefit default is set once, when the row is added: about half of Partner A's weekly pay, capped at $600 (0 when self-employed).
-      fresh: () => ({
-        name: '', owner: 'A', unemployed: false, amount: 0,
-        benefitWeekly: state.incomeKindA === 'self' ? 0 : Math.min(600, Math.round(state.incomeA / 104)),
-        weeks: 26, startAge: state.ageA + 1, endAge: 120,
-      }),
+      // A new row starts next year (Partner A's age + 1) with a benefit of about half of Partner A's weekly pay, capped at $600
+      // (0 when self-employed): incomeChangeDefaults.
+      fresh: () => ({ name: '', owner: 'A', unemployed: false, amount: 0, ...incomeChangeDefaults('A'), weeks: 26, endAge: 120 }),
       fields: [
         { key: 'name', kind: 'text', label: 'Change name', placeholder: 'e.g. Sabbatical' },
-        { key: 'owner', kind: 'select', label: 'Owner', options: [['A', 'Partner A'], ['B', 'Partner B']], showIf: () => !state.singlePerson },
+        {
+          key: 'owner', kind: 'select', label: 'Owner', options: [['A', 'Partner A'], ['B', 'Partner B']], showIf: () => !state.singlePerson,
+          // A switch of owner moves the start age and the benefit to the new owner's defaults, each only while it still holds the
+          // previous owner's default (a value the user typed stays). True: the row's boxes are redrawn.
+          onSet: (it, prev) => {
+            const was = incomeChangeDefaults(prev === 'B' ? 'B' : 'A'),
+              now = incomeChangeDefaults(it.owner === 'B' ? 'B' : 'A');
+            let moved = false;
+            if (it.startAge === was.startAge && now.startAge !== was.startAge) { it.startAge = now.startAge; moved = true; }
+            if (it.benefitWeekly === was.benefitWeekly && now.benefitWeekly !== was.benefitWeekly) { it.benefitWeekly = now.benefitWeekly; moved = true; }
+            return moved;
+          },
+        },
         { key: 'unemployed', kind: 'check', label: 'Unemployed', tip: 'No job in these years: no pay, no contributions and no employer health plan. Unemployment benefits are paid in the first year.' },
         { key: 'amount', kind: 'money', label: 'New yearly pay', short: "In today's dollars", step: 1000, showIf: (it) => !it.unemployed },
         { key: 'benefitWeekly', kind: 'money', label: 'Weekly unemployment benefit', short: "Today's dollars; check your state's estimate", step: 10, showIf: (it) => it.unemployed },
         { key: 'weeks', kind: 'num', int: true, label: 'Weeks of benefits', short: 'Paid in the first year', min: 0, max: 52, step: 1, showIf: (it) => it.unemployed },
-        { key: 'startAge', kind: 'num', int: true, label: "Starts at the partner's age", short: 'First age it applies', min: 18, max: 120, step: 1 },
+        // blankTo: a cleared box reads as the owner's next age (a new row's start), not 0, which would make the row active from birth.
+        { key: 'startAge', kind: 'num', int: true, blankTo: (it) => incomeChangeDefaults(!state.singlePerson && it.owner === 'B' ? 'B' : 'A').startAge, label: "Starts at the partner's age", short: 'First age it applies', min: 18, max: 120, step: 1 },
         // blankTo: a cleared box means open-ended (120), the same as the normalizer reads it.
         { key: 'endAge', kind: 'num', int: true, blankTo: 120, label: "Ends at the partner's age", short: 'Last age it applies', min: 18, max: 120, step: 1 },
         {
