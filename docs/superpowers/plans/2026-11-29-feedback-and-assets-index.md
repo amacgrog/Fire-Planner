@@ -9,7 +9,7 @@ Badges: the next free US / Canada number at the time of each PR (US V209 and Can
 | --- | --- | --- | --- |
 | 1 | 1 nest egg tile $0; 6 end value subtracts loans still owed | US + Canada (6 is US only) | [2026-11-29-pr1-nest-egg-end-loans.md](2026-11-29-pr1-nest-egg-end-loans.md) |
 | 2 | 7 main home growth follows the run's inflation | US + Canada | [2026-11-29-pr2-home-growth-inflation.md](2026-11-29-pr2-home-growth-inflation.md) |
-| 2b | 8 bond ladder build target: loan payments in, home purchase out | US + Canada | to write (after PR 2: the same engine lines) |
+| 2b | 8 bond ladder build target: loan payments in, home purchase out | US + Canada | [2026-11-29-pr2b-ladder-target-loans.md](2026-11-29-pr2b-ladder-target-loans.md) (stacked on #133) |
 | 3 | 2 spending bands in the cash-flow chart | US + Canada | to write |
 | 4 | 3 "Healthcare before Medicare" first in Spending | US | to write |
 | 5 | 4 income changes list | US | to write |
