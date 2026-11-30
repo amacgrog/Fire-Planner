@@ -39,6 +39,12 @@ Related: [magi-iteration.md](magi-iteration.md), [cliff-plan.md](cliff-plan.md),
 
 ## ACA and Medicare cost lines (no Canada equivalent)
 
+Sidebar: `healthcare`, `acaEnabled`, `acaEnhanced`, `medicaidWhenEligible` and the payroll premiums (`healthPremiumA/B`,
+`employerCoversSpouseA/B`, `payFrequency`) sit in the US group "Healthcare before Medicare" (`#preRetireHealthGroup`, the first
+Spending group, open by default; feedback 2026-11-29 piece 3, V214); Medicare, IRMAA and LTC stay in "Retirement income &
+healthcare". Canada keeps its "Pre-retirement healthcare" group last in Spending (its opening lines are in `canada/index.html`,
+no longer in the shared `spendingTiersGroup` partial).
+
 - US splits post-retirement healthcare into two separate cost lines —
   `state.healthcare` (pre-65 ACA/retiree premium, gated on `acaEligibleA`/
   `acaEligibleB` from `acaEligibility()`: that partner retired AND under 65,

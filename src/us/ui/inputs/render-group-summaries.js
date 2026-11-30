@@ -48,16 +48,18 @@ import { openingAccounts, retirementTotal, sumSlots } from '../../core/accounts/
     if (state.megaBackdoor) contribText += ', mega backdoor on';
     setGroupState('retireContribGroupState', contribText);
 
-    // Pre-retirement healthcare: combined premium (converted to a monthly
-    // figure regardless of actual pay frequency, for a consistent unit).
+    // Healthcare before Medicare: the pre-65 premium, the ACA switch, then
+    // the combined payroll premium (converted to a monthly figure regardless
+    // of actual pay frequency, for a consistent unit).
     const premiumPerPeriod =
       (Number(state.healthPremiumA) || 0) +
       (state.singlePerson ? 0 : Number(state.healthPremiumB) || 0);
     const annualPremium = premiumPerPeriod * (freqPerYear[state.payFrequency] || 26);
-    setGroupState(
-      'preRetireHealthGroupState',
-      annualPremium > 0 ? `${compact(annualPremium / 12)}/mo premiums` : 'None',
-    );
+    const healthParts = [];
+    if (state.healthcare > 0) healthParts.push(`${compact(state.healthcare)}/yr before 65`);
+    if (state.acaEnabled) healthParts.push('ACA on');
+    if (annualPremium > 0) healthParts.push(`${compact(annualPremium / 12)}/mo payroll premiums`);
+    setGroupState('preRetireHealthGroupState', healthParts.length ? healthParts.join(' · ') : 'None');
 
     // Household spending: core annual spending + any active spending tiers.
     const activeTierCount = (state.spendingTiers || []).length;
@@ -94,7 +96,8 @@ import { openingAccounts, retirementTotal, sumSlots } from '../../core/accounts/
     }
     setGroupState('housingGroupState', housingText);
 
-    // Retirement income & healthcare: SS start age(s) + ACA/LTC clauses.
+    // Retirement income & healthcare: SS start age(s) + LTC clause (the ACA
+    // switch is summarized under Healthcare before Medicare).
     let riText =
       state.singlePerson || state.ssStartAgeA === state.ssStartAgeB
         ? `SS at ${state.ssStartAgeA}`
@@ -103,7 +106,6 @@ import { openingAccounts, retirementTotal, sumSlots } from '../../core/accounts/
     if (state.singlePerson && state.ssWidowed && state.ssSurvivorMonthlyFra > 0)
       riText += state.ssSurvivorStartAge === null ? ' · survivor at FRA' : ` · survivor at ${state.ssSurvivorStartAge}`;
     if (state.ssBenefitCutPct > 0) riText += ` · SS cut ${state.ssBenefitCutPct}% from ${state.ssBenefitCutStartYear}`;
-    if (state.acaEnabled) riText += ' · ACA on';
     if (state.ltcEnabled) riText += ' · LTC on';
     setGroupState('retireIncomeHealthGroupState', riText);
 
