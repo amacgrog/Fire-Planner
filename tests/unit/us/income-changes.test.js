@@ -4,7 +4,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 407;
+const NEW_COUNT = 410;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -226,6 +226,15 @@ describe('engine: pay', () => {
     c.expect(zero[2].payrollPremiums).toBe(b[2].payrollPremiums);
     c.expect(zero[2].healthcare).toBe(b[2].healthcare);
     c.expect(zero[2].contributions).toBe(0);
+  });
+  it("a single person's Partner B row counts as Partner A's", async () => {
+    const w = await world();
+    const { basePayAt } = await w.load('us/core/income/income-changes.js');
+    const asB = { ...SINGLE, incomeChanges: [row({ owner: 'B', amount: 150000, startAge: 51 })] };
+    const asA = { ...SINGLE, incomeChanges: [row({ owner: 'A', amount: 150000, startAge: 51 })] };
+    c.expect(await rowsOf(w, asB)).toStrictEqual(await rowsOf(w, asA));
+    c.expect(basePayAt(asB, 'A', 52)).toBe(150000);
+    c.expect(basePayAt(asB, 'B', 52)).toBe(asB.incomeB);
   });
   it('a row starting at or after the retirement age changes nothing', async () => {
     const w = await world();

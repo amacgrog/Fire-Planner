@@ -119,6 +119,7 @@ the row carries `unemploymentBenefit` / `unemploymentBenefitA` / `unemploymentBe
 through these helpers ([engine.md](engine.md)); the field, the summary, the report, the wizard and the guidance read `incomeA` / `incomeB` directly.
 Health coverage and the tax treatment: [us-health.md](us-health.md). The key is in `monteCarloSeed` and the plan optimizer's `fingerprintJson`
 (a list that is empty adds nothing to either), and `tests/unit/us/income-changes.test.js` covers the helpers and the engine.
+A single person's Partner B row counts as Partner A's (`activeIncomeChange` reads `(inputs.singlePerson ? 'A' : r.owner)`, the rule income streams and lumps follow); survivor periods keep `singlePerson` false, so the survivor remap is unaffected.
 Test: `node test_dynamic_lists.js`.
 
 ## Children

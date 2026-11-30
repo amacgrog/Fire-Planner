@@ -249,7 +249,7 @@ async function run(browser, file) {
     const unPrem = atAge(await rows(page), yr);
     check(unPrem.payrollPremiums === 0, 'Unemployed year has no payroll premiums');
     check(u.unemploymentBenefit >= 4000, 'Unemployed year pays at least 400 x 10 weeks: ' + u.unemploymentBenefit);
-    check(u.wages - noPay.wages === u.unemploymentBenefit, 'Unemployed year wages differ from the $0-pay year by exactly the benefit');
+    check(noPay.wages + u.unemploymentBenefit === u.wages, 'Unemployed year wages differ from the $0-pay year by exactly the benefit');
     check(!atAge(un, yr + 1).unemploymentBenefit, 'benefit is paid in the start year only');
     // After-retirement note.
     const ret = await num(page, '#retireAgeA');

@@ -6,10 +6,11 @@
   export function activeIncomeChange(inputs, p, age) {
     const rows = inputs.incomeChanges;
     let best = null;
+    const single = inputs.singlePerson;
     if (rows !== undefined)
       for (let i = 0; i < rows.length; i++) {
         const r = rows[i];
-        if (r.owner === p && age >= r.startAge && age <= r.endAge && (best === null || r.startAge > best.startAge)) best = r;
+        if ((single ? 'A' : r.owner) === p && age >= r.startAge && age <= r.endAge && (best === null || r.startAge > best.startAge)) best = r;
       }
     return best;
   }
