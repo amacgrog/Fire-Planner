@@ -10,7 +10,8 @@ import { stateRuleForYear } from '../tax/state-tax.js';
   // the year a future purchase happens. Also reports the balance-sheet change
   // that comes with it: `mortgage` is the loan balance when it changes this
   // year and `homeValue` the home's value in the purchase year (both null when
-  // nothing changes). projectedExpense() reads only `.housing`.
+  // nothing changes). projectedExpense() reads only `.housing`,
+  // from a `futureBuy` with no purchase cash.
   export function housingForYear(ctx, year, factor, schedule, futureBuy) {
     const ownsHome =
       ctx.inputs.tenure === 'own' || (ctx.inputs.tenure === 'rentThenBuy' && year >= futureBuy.buyYear);

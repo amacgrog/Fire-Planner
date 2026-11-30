@@ -5,12 +5,16 @@ import { medicalGrowth } from '../projection/year-factors.js';
 import { housingForYear } from '#country/core/seam-housingForYear';
 
   // Projected total living expense for a future year in nominal dollars at the plan's
-  // assumed inflation: spending + healthcare + LTC + shelter + recurring extra expenses.
-  // Sizes the pre-retirement bond ladder.
-  export function makeProjectedExpense(ctx, { infl, wageGrowth, schedule, futureBuy, singlePerson, retireAgeA, retireAgeB }) {
+  // assumed inflation: spending + healthcare + LTC + shelter + recurring extra expenses
+  // + the Loans list's scheduled payments. Sizes the bond ladder and bridge build and
+  // feeds the FI / FIRE tiles. It counts the loans' payments (a recurring cost the
+  // reserve must cover) and leaves out a future home's purchase cash (a one-off the
+  // kept reserve's reserveSpend also leaves out; the buy-year mortgage payment stays).
+  export function makeProjectedExpense(ctx, { infl, wageGrowth, schedule, futureBuy, loans, singlePerson, retireAgeA, retireAgeB }) {
+    const buyNoCash = futureBuy === null ? null : { ...futureBuy, purchaseCash: 0 };
     return (year) => {
       const factor = Math.pow(1 + infl, year);
-      const shelter = housingForYear(ctx, year, factor, schedule, futureBuy).housing;
+      const shelter = housingForYear(ctx, year, factor, schedule, buyNoCash).housing;
       const ageA = ctx.inputs.ageA + year,
         ageB = ctx.inputs.ageB + year;
       const healthcare = singlePerson
@@ -27,6 +31,6 @@ import { housingForYear } from '#country/core/seam-housingForYear';
           (sum, e) => sum + e.amount * itemGrowthFactor(e, year, 'expense', factor, Math.pow(1 + wageGrowth, year)),
           0,
         );
-      return baseSpendingNominal(ctx, ageA, year, factor, factor) + healthcare + ltc + shelter + extraRecurring;
+      return baseSpendingNominal(ctx, ageA, year, factor, factor) + healthcare + ltc + shelter + extraRecurring + loans.reduce((sum, l) => sum + (l.payments[year] || 0), 0);
     };
   }
