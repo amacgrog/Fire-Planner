@@ -237,7 +237,20 @@ Related: [lists.md](lists.md), [module-system.md](module-system.md), [test-inven
   asterisk on a Roth conversion (Canada: RRSP meltdown) year, and a touch shows it the same way. The spending lines and the
   asterisks are drawn in the page's ink (`chartInkColor`, `--ink`) over a wider outline in the card color (`chartHaloColor`,
   `--card`), all outlines before any ink, so they read on the bars and the card in both themes; account draws are labelled
-  "From ..." and money into an account "Into ...". The test hook `window.__test_cashFlowParts`
+  "From ..." and money into an account "Into ...". **Spending bands:** `cashFlowParts(...).spendingBands` is
+  `spendingBands(row)`: the year's spending in five bands, in the order housing, healthcare (`row.healthcare + row.ltc`),
+  loans, everyday and other (extra and lump expenses), colored by `SPENDING_BAND_COLORS` (a dark-to-light slate run, all distinct
+  from `CASH_FLOW_COLORS`) and named by `SPENDING_BAND_LABELS`. Payroll premiums are left out of Healthcare on purpose (the chart's
+  money in is wages net of them), so the Healthcare band can sit below the Sankey's healthcare figure. In / out draws the bands in
+  place of the one Spending segment (the legend lists them); Bars + lines and Simple are unchanged. The In / out and Bars + lines
+  tooltips list the bands as `.cf-band` lines (`data-key="band:<key>"`, `data-value` in display dollars) under the Spending
+  `.cf-item`, which stays the one `.cf-item` for spending (bands are not `.cf-item`); a band's sub line names its items (one
+  loan or expense by name; several as `label $X` folded at five; Healthcare both parts; Everyday the tier name) and is dropped
+  when the chart is under 520 px wide. The names come from `spendingBandItems(row)` (`src/<country>/ui/charts/compute-sankey-flow.js`,
+  through `#country/ui/seam-spendingBandItems`), which re-runs `sankeyColumns` for the row (its unfolded `spendItems`) and is
+  cached per (rows, bar). During the light render's debounce a hover can pair the new state's item names with the old rows;
+  harmless, it settles at the render. A rent-then-buy buy year's Housing band holds the purchase cash with no sub line (the Sankey
+  shows it the same way). The test hook `window.__test_cashFlowParts`
   (`src/shared/ui/install-test-hooks.js`) exposes the parts function to Playwright. Copy is descriptive ("drawn"), never advice.
 - **The cash-flow diagram** (`#sankeyCard`, a `<details>` drawn only while open) shows one year in five columns: items in →
   groups in (Earned income, Other inflows, Retirement income, From savings, Shortfall) → the year's total → groups out (Taxes,
