@@ -93,6 +93,7 @@ import { state } from '../../../shared/core/store.js';
     { key: 'singlePerson', type: 'bool', sync: 'controls', resync: ['controls', 'contrib'], mirrors: ['wizardSinglePerson'], mcp: true },
     { key: 'tenure', type: 'choice', manual: true, values: ['own', 'rent', 'rentThenBuy'], fallback: 'own', mcp: true },
     { key: 'buyCash', type: 'bool', manual: true, mcp: true },
+    { key: 'buyPriceBasis', type: 'choice', manual: true, values: ['market', 'budget'], fallback: 'market', mcp: true },
     { key: 'province', type: 'choice', sync: 'controls', resync: [], values: ['on', 'bc', 'ab', 'sk', 'mb', 'qc', 'nb', 'ns', 'pe', 'nl'], fallback: 'on', mcp: true },
     { key: 'pensionCoverage', type: 'choice', manual: true, values: ['none', 'a', 'b', 'both'], mcp: true },
     { key: 'pensionSplitEnabled', type: 'bool', sync: 'contrib', resync: [], mcp: true },

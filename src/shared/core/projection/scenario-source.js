@@ -98,7 +98,7 @@ import { planLastAge } from '../inputs/plan-last-age.js';
         }
         yearInflation = infl;
         taxFactors[year] = factor;
-        return { stockReturn: stock, bondReturn: bond, bondYield: yld, factor, limitFactor: factor };
+        return { stockReturn: stock, bondReturn: bond, bondYield: yld, factor, limitFactor: factor, yearInflation: infl };
       },
       endOfYear() {
         if (offPlan) cumFactor *= 1 + yearInflation;

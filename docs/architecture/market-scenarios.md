@@ -154,16 +154,18 @@ The historical cycles and the Monte Carlo runs ignore the scenario: they build t
 ## Known approximations
 
 - **Lookahead approximations shared with the historical runs.** `irmaaGrowth2` and the ladder sizing use `source.inflation`
-  (the plan's inflation; `run-projection.js` near :341, :349), and `lambdaEstimate` uses `returnRate` (`solver.js` near :388).
+  (the plan's inflation; `run-projection.js` near :341, :349), and `lambdaEstimate` uses `returnRate` (`solver.js` near :388). The ladder and `retirementExpense` also keep the plan-priced
+  rent-then-buy purchase (the no-lookahead choice); the year's cost re-prices it at the path's price level.
 - **Rates a scenario leaves on the plan.** Wage growth (`incomeFactor`), the cash/HYSA rate and the mortgage rate stay on the plan's
   rates under a scenario, as in the historical run (so under a high-inflation crash spending inflates on the path while salaries grow at
   the plan rate). So do the items with their own growth rates: rent, property tax and home insurance (`rentGrowth`,
-  `propertyTaxGrowth`, `homeInsuranceGrowth`), the home's value (`homeGrowth`), list items and spending tiers with their own growth
+  `propertyTaxGrowth`, `homeInsuranceGrowth`), list items and spending tiers with their own growth
   rate or `flat`, and loan payments (nominal); Canada's non-indexed provincial benefits stay unindexed. What follows the path's factor:
+  the home's value (`homeGrowth` at the plan's inflation, the same real growth at the path's) and a later purchase's price,
   spending and its tiers, healthcare, Medicare and LTC (times their medical premium), Social Security / CPP / OAS and pensions, list
   items that follow inflation, and everything indexed by `taxFactors` (brackets, deductions, FPL, IRMAA tiers, contribution limits,
   the OAS recovery threshold). The inflation spell's card note (`#msSpellNote`) says this; the owner chose (C3, 2026-11-20) to keep
-  the home costs on their own rates.
+  the home costs on their own rates, and on 2026-11-29 moved only the home's value (and a later purchase's price) onto the path's inflation.
 - **A hand-edited save.** Boot load strips `marketScenario` (scenario mode below), so a save carrying the key never starts a scenario.
 
 ## Tests

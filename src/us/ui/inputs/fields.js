@@ -159,6 +159,7 @@ import { clampSsStartAges } from '../../core/inputs/ss-start-age.js';
     { key: 'sepp72tK401B', type: 'bool', sync: 'controls', resync: ['controls'], reveals: [{ id: 'sepp72tK401BAgeField', hidden: (s) => !s.sepp72tK401B }], mcp: true },
     { key: 'tenure', type: 'choice', manual: true, values: ['own', 'rent', 'rentThenBuy'], fallback: 'own', mcp: true },
     { key: 'buyCash', type: 'bool', manual: true, mcp: true },
+    { key: 'buyPriceBasis', type: 'choice', manual: true, values: ['market', 'budget'], fallback: 'market', mcp: true },
     { key: 'k401TypeA', type: 'choice', manual: true, values: ['traditional', 'roth'], fallback: 'traditional', mcp: true },
     { key: 'k401TypeB', type: 'choice', manual: true, values: ['traditional', 'roth'], fallback: 'traditional', mcp: true },
     // E1c: a partner's main income is W-2 pay or self-employment (business profit). Self-employed hides the match and the

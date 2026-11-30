@@ -92,6 +92,14 @@ import { refreshMoneyPreviews } from '../../../shared/ui/inputs/money-format.js'
       document.getElementById(id).classList.toggle('active', active);
       document.getElementById(id).setAttribute('aria-checked', active);
     });
+    [
+      ['buyMarketBtn', 'market'],
+      ['buyBudgetBtn', 'budget'],
+    ].forEach(([id, value]) => {
+      const active = state.buyPriceBasis === value;
+      document.getElementById(id).classList.toggle('active', active);
+      document.getElementById(id).setAttribute('aria-checked', active);
+    });
     document.getElementById('buyMortgageFields').hidden = !!state.buyCash;
     [
       ['pensionNoneBtn', 'none', 'pensionCoverage'],

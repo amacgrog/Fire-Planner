@@ -34,8 +34,8 @@ keep separate data; use scenario export and import to move a plan between copies
   and APR paid each month at the larger of the payment you choose and the card's minimum (a percent of the balance with a
   dollar floor), with the payoff time and total interest shown on the row, and a warning when the payment does not cover the
   interest.
-- Housing: own (with a mortgage and optional extra payments), rent, or rent then buy; property tax and insurance
-  tracked separately.
+- Housing: own (with a mortgage and optional extra payments), rent, or rent then buy (a future purchase at the home's
+  market price or within a budget in today's dollars); property tax and insurance tracked separately.
 - Pre- and post-retirement healthcare premiums, optional long-term-care costs, and medical inflation above CPI.
 
 **Investments and withdrawals**
@@ -77,7 +77,8 @@ keep separate data; use scenario export and import to move a plan between copies
   contributions and balances, and in the US each partner's IRA, 401(k), Roth IRA and Roth 401(k); the report adds a
   year-by-year cash-flow table, lifetime taxes and today's balances.
 - Chart views: retirement date ±1 or ±3 years, a 0–7% real return sweep, a historical backtest over 1928–2025 S&P
-  500, Treasury and CPI data, and a Monte Carlo view built from 5-year blocks of the same history.
+  500, Treasury and CPI data, and a Monte Carlo view built from 5-year blocks of the same history; the home's value
+  follows each run's inflation.
 - A Cash flow chart view (money in by source, stacked, against spending and taxes each year) in three styles: Bars + lines,
   In / out and Simple; the chosen style is remembered between visits. Both planners.
 - A cash-flow diagram for any single year, in five columns: each source (named list rows by their name), its group (earned income, other inflows, retirement income, from savings, any shortfall), the year's total, then the groups out (taxes, essentials, everyday spending, extra & one-time, savings) and each use. Hover or tap a band for its amount and share of the year. A full-screen button opens the diagram over the whole window; on a phone the card shows a "View full screen" button, and full screen shows money in above money out when the phone is upright and all five columns (scrolling sideways) when it is turned.

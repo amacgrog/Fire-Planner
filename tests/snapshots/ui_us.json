@@ -11,7 +11,7 @@
   }
  },
  "mcp": {
-  "schemaHash": "a90d756c411172f0",
+  "schemaHash": "388cf99a37675368",
   "toolNames": [
    "update_fire_assumptions",
    "read_fire_projection"
@@ -142,6 +142,7 @@
    "sepp72tK401B",
    "tenure",
    "buyCash",
+   "buyPriceBasis",
    "k401TypeA",
    "k401TypeB",
    "incomeKindA",
@@ -177,6 +178,10 @@
     "own",
     "rent",
     "rentThenBuy"
+   ],
+   "buyPriceBasis": [
+    "market",
+    "budget"
    ],
    "k401TypeA": [
     "traditional",
@@ -226,32 +231,32 @@
    ]
   },
   "executeProjectionHash": "d460fbfb6fa62f97",
-  "executeStateHash": "3210b7e6c7195631",
+  "executeStateHash": "e43602dfe336e335",
   "readMatchesExecute": true
  },
  "surfaces": {
   "std default": {
-   "textHash": "d644be5bf6a1b810",
-   "textLength": 34196,
+   "textHash": "758c4685dc9a389a",
+   "textLength": 34199,
    "projectionHash": "9603a9ac95d392ce",
    "rowsHash": "29ba6ccbd69cae4a",
-   "histSuccess": "82%",
+   "histSuccess": "87%",
    "errors": []
   },
   "std R": {
-   "textHash": "827d9e2d9f580be7",
-   "textLength": 33480,
+   "textHash": "956209e7fd767eee",
+   "textLength": 33481,
    "projectionHash": "ad68cb1385d4f148",
    "rowsHash": "739070d444aadf35",
-   "histSuccess": "88%",
+   "histSuccess": "92%",
    "errors": []
   },
   "std R everything": {
-   "textHash": "70bfbb02c57be6de",
-   "textLength": 35561,
+   "textHash": "63259a32b775da1d",
+   "textLength": 35562,
    "projectionHash": "95bc8893c4b8c98c",
    "rowsHash": "65043350450b5fe3",
-   "histSuccess": "81%",
+   "histSuccess": "88%",
    "errors": []
   }
  },

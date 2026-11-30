@@ -128,6 +128,14 @@ import { syncSsSurvivorStart } from './ss-survivor-inputs.js';
       document.getElementById(id).classList.toggle('active', active);
       document.getElementById(id).setAttribute('aria-checked', active);
     });
+    [
+      ['buyMarketBtn', 'market'],
+      ['buyBudgetBtn', 'budget'],
+    ].forEach(([id, value]) => {
+      const active = state.buyPriceBasis === value;
+      document.getElementById(id).classList.toggle('active', active);
+      document.getElementById(id).setAttribute('aria-checked', active);
+    });
     document.getElementById('buyMortgageFields').hidden = !!state.buyCash;
     [
       ['incomeKindAWagesBtn', 'wages', 'incomeKindA'],

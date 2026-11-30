@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { world } from '../helpers/world.js';
 
 describe('normalizeState without a DOM (US)', () => {
@@ -172,5 +172,42 @@ describe('bondStart guard', () => {
     expect((await w.setState({ bondStart: 'build' })).bondStart).toBe('build');
     const w2 = await world();
     expect((await w2.setState({})).bondStart).toBe('build');
+  });
+});
+
+describe('buyPriceBasis guard', () => {
+  it('a bad value falls back to market, budget stays, missing is market', async () => {
+    const w = await world();
+    expect((await w.setState({ buyPriceBasis: 'bogus' })).buyPriceBasis).toBe('market');
+    expect((await w.setState({ buyPriceBasis: 'budget' })).buyPriceBasis).toBe('budget');
+    expect((await w.setState({ buyPriceBasis: 'market' })).buyPriceBasis).toBe('market');
+    const w2 = await world();
+    expect((await w2.setState({})).buyPriceBasis).toBe('market');
+  });
+  it('the Monte Carlo seed leaves the basis out by name', async () => {
+    const w = await world();
+    const { monteCarloSeed } = await w.load('shared/core/projection/simulate.js');
+    const st = await w.setState({});
+    const { buyPriceBasis, ...without } = st;
+    expect(monteCarloSeed(2026, 500, { ...st, buyPriceBasis: 'budget' })).toBe(monteCarloSeed(2026, 500, without));
+  });
+});
+
+describe('buyPriceBasis fingerprint (US)', () => {
+  it('a stored plan is stale once the basis is budget', async () => {
+    const w = await world();
+    const s = await w.setState({});
+    // plan-optimizer.js sits in the UI tree: its imports look elements up at load, so give them an empty document.
+    vi.stubGlobal('document', { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {} });
+    try {
+      const { storedPlanFingerprint } = await w.load('us/ui/results/plan-optimizer.js');
+      const rtb = { ...s, tenure: 'rentThenBuy' };
+      expect(storedPlanFingerprint({ ...rtb, buyPriceBasis: 'budget' })).not.toBe(storedPlanFingerprint({ ...rtb, buyPriceBasis: 'market' }));
+      // The engine reads the basis only for rent then buy: for an owner it is not part of the fingerprint.
+      const own = { ...s, tenure: 'own' };
+      expect(storedPlanFingerprint({ ...own, buyPriceBasis: 'budget' })).toBe(storedPlanFingerprint({ ...own, buyPriceBasis: 'market' }));
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

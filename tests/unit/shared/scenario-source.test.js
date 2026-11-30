@@ -30,6 +30,7 @@ it('A: a full recovery lands back on the plan line; plan-rate years are exactly 
   expect(col(out, 'factor')).toStrictEqual([1, 1, 1, 2, 4, 4, 4]);
   expect(tf).toStrictEqual([1, 1, 1, 2, 4, 4, 4]);
   expect(col(out, 'limitFactor')).toStrictEqual(col(out, 'factor'));
+  expect(col(out, 'yearInflation')).toStrictEqual([0, 0, 1, 1, 0, 0, 0]);
 });
 
 it('B: 0% recovery is permanent; the recovery years change nothing', async () => {
@@ -87,6 +88,9 @@ it('F: real history from an age, then the plan rates after the data ends', async
   expect(out[3].bondYield).toBe(2.42 / 100);
   expect(out[3].factor).toBe(1 * (1 + 0.11 / 100));
   expect(out[19].stockReturn).toBe(17.78 / 100);
+  expect(out[1].yearInflation).toBe(0);
+  expect(out[2].yearInflation).toBe(0.11 / 100);
+  expect(out[20].yearInflation).toBe(0);
 });
 
 it('G: endAge stops the real years; endAge at or below atAge means none', async () => {
@@ -188,6 +192,7 @@ it('L: a spell sets inflation and bonds for its years; stocks and the yield stay
   expect(col(out, 'factor')).toStrictEqual([1, 1, 1, 2, 4, 4, 4]);
   expect(col(out, 'limitFactor')).toStrictEqual(col(out, 'factor'));
   expect(tf).toStrictEqual([1, 1, 1, 2, 4, 4, 4]);
+  expect(col(out, 'yearInflation')).toStrictEqual([0, 0, 1, 1, 0, 0, 0]);
 });
 
 it('M: a spell\'s own stock return applies in its years only', async () => {

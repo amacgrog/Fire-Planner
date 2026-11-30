@@ -9,7 +9,7 @@ import { guardrailSpendingMultiplier, newGuardrails, recordGuardrailWithdrawal }
 import { pensionIncome } from '../../../shared/core/income/pension-income.js';
 import { sweepExcessCash } from '../../../shared/core/withdrawals/draws.js';
 import { newRunContext } from '../../../shared/core/projection/run-context.js';
-import { getBondYears, getBridgeYears, bridgeOverAt, medicalGrowth } from '../../../shared/core/projection/year-factors.js';
+import { getBondYears, getBridgeYears, bridgeOverAt, medicalGrowth, homeGrowthForYear } from '../../../shared/core/projection/year-factors.js';
 import { runSourceFor, pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { MAGI_ITER_MAX, MAGI_ITER_TOL, PREMIUM_SAME_TOL } from './engine-state.js';
 import { afterTaxValue, fillEligible, fillPlanOf, lineFamily, nextIrmaaTier, NO_PLAN, NO_PLANS, planMet, underEligible, underPlanOf, yearPlanCandidates, planCandidateBetter, bracketCandidateBetter, greedyAccepts, keptBracketOf, leverPlanStands, leverPassStands, userBracketStands, storedPlanVerdict, NO_THRESHOLDS, REACH_GROSS_UP, magiThresholds, lambdaEstimate, bridgeNeed } from '../cliff-plan/solver.js';
@@ -229,7 +229,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     const hysa = pct(inputs.hysaRate),
       wageGrowth = pct(inputs.incomeGrowth),
       homeGrowth = pct(inputs.homeGrowth);
-    const futureBuy = inputs.tenure === 'rentThenBuy' ? futureHomePurchase(ctx, homeGrowth) : null;
+    let futureBuy = inputs.tenure === 'rentThenBuy' ? futureHomePurchase(ctx, homeGrowth) : null;
     const bal = {
       taxable: inputs.taxable,
       taxableBasis: inputs.taxable * pct(inputs.basisRatio),
@@ -345,7 +345,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       ? Math.max(0, retireAgeA - inputs.ageA)
       : Math.max(0, retireAgeA - inputs.ageA, retireAgeB - inputs.ageB);
     const bondYears = getBondYears(ctx.inputs);
-    // The pre-retirement ladder is sized once from the plan's assumed inflation (not the path's),
+    // The pre-retirement ladder is sized once from the plan's assumed inflation (not the path's) and the plan-priced futureBuy
+    // (the year loop re-prices a purchase to the path),
     // in both engines; it also feeds currentExpense/retirementExpense/ladderTarget.
     const projectedExpense = makeProjectedExpense(ctx, { infl: source.inflation, wageGrowth, schedule, futureBuy, singlePerson, retireAgeA, retireAgeB });
     // A reserve held from the start (bondStart 'held', opt-in): the opening balances are relabelled into bonds before year 0's
@@ -379,7 +380,16 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     // Cliff plan: growth of the IRMAA tiers over the two-year lookback, at the plan's assumed inflation.
     const irmaaGrowth2 = (1 + source.inflation) * (1 + source.inflation);
     for (let age = inputs.ageA, year = 0; year <= projectionYears; age++, year++) {
-      const { stockReturn, bondReturn, bondYield, factor, limitFactor } = source.yearInputs(year);
+      const { stockReturn, bondReturn, bondYield, factor, limitFactor, yearInflation } = source.yearInputs(year);
+      // The home follows this run's inflation (a path year with the plan's own inflation gives homeGrowth itself); a purchase this
+      // year is priced at the path's price level. Both are fixed here, before the MAGI passes.
+      const homeGrowthYear = homeGrowthForYear(homeGrowth, yearInflation, source.inflation);
+      if (futureBuy !== null && year === futureBuy.buyYear) {
+        // On a historical path at exactly the plan's inflation, cumFactor differs from Math.pow by a few ulps, so the ratio can be 1 ± ε
+        // and the purchase moves in the last bit: expected and harmless.
+        const priceRatio = factor / Math.pow(1 + source.inflation, year);
+        if (priceRatio !== 1) futureBuy = futureHomePurchase(ctx, homeGrowth, priceRatio);
+      }
       const ageB = singlePerson ? null : inputs.ageB + year,
         workingA = age < retireAgeA,
         workingB = !singlePerson && ageB < retireAgeB,
@@ -1491,7 +1501,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // The cash-flow chart's values of this pass (display only; set below, read by the row): the surplus's cash top-up, its
         // reinvested part and the bond-reserve part of that, the forced pass's cash credit, and the ladder sale's tax.
         let cfCashTopUp = 0, cfReinvested = 0, cfToBonds = 0, cfForcedCash = 0, cfLadderTax = 0, cfToTaxable = 0;
-        growBalances(ctx, bal, { stockReturn, bondReturn, hysa, homeGrowth, inv });
+        growBalances(ctx, bal, { stockReturn, bondReturn, hysa, homeGrowth: homeGrowthYear, inv });
         if (inh !== null) inheritedApply(inh, bal, stockReturn, factor, year);
         // A 72(t) payment comes out of its own account; each partner's RMD out of their own accounts
         // pro rata (a single person or the survivor owns everything, so that draw is pro rata and no

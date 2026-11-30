@@ -5,7 +5,8 @@ import { pct } from '../format/numbers.js';
   // ---- Year sources and modes for runProjection() ----
   // A year source supplies each year's market inputs: yearInputs(year) returns the stock
   // return, bond return, bond interest yield (taxed each year) and the cumulative inflation
-  // `factor` (also the factor that indexes contribution limits); endOfYear() advances any
+  // `factor` (also the factor that indexes contribution limits) and `yearInflation`, the year's own inflation as a decimal (the
+  // plan's in the standard source); endOfYear() advances any
   // running state; `inflation` is the plan's assumed rate. `inputs` is the run's inputs (ctx.inputs).
   export function standardYearSource(inputs) {
     const stockReturn = pct(inputs.returnRate),
@@ -15,7 +16,7 @@ import { pct } from '../format/numbers.js';
       inflation: infl,
       yearInputs(year) {
         const factor = Math.pow(1 + infl, year);
-        return { stockReturn, bondReturn, bondYield: bondReturn, factor, limitFactor: factor };
+        return { stockReturn, bondReturn, bondYield: bondReturn, factor, limitFactor: factor, yearInflation: infl };
       },
       endOfYear() {},
     };
@@ -42,6 +43,7 @@ import { pct } from '../format/numbers.js';
           bondYield: histRow[4] != null ? histRow[4] / 100 : Math.max(0, bondReturn),
           factor: cumFactor,
           limitFactor: cumFactor,
+          yearInflation,
         };
       },
       endOfYear() {
