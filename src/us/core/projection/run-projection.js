@@ -385,6 +385,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       // year is priced at the path's price level. Both are fixed here, before the MAGI passes.
       const homeGrowthYear = homeGrowthForYear(homeGrowth, yearInflation, source.inflation);
       if (futureBuy !== null && year === futureBuy.buyYear) {
+        // On a historical path at exactly the plan's inflation, cumFactor differs from Math.pow by a few ulps, so the ratio can be 1 ± ε
+        // and the purchase moves in the last bit: expected and harmless.
         const priceRatio = factor / Math.pow(1 + source.inflation, year);
         if (priceRatio !== 1) futureBuy = futureHomePurchase(ctx, homeGrowth, priceRatio);
       }

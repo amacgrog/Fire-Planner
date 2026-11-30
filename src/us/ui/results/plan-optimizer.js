@@ -73,8 +73,9 @@ import { render } from './render.js';
     if (bridgeBondYears !== 0) out.bridgeBondYears = bridgeBondYears;
     // Withdrawal timing: counts only away from 'end' (the pre-setting convention; the default is 'mid'), appended last.
     if (withdrawalTiming !== 'end') out.withdrawalTiming = withdrawalTiming;
-    // Home growth PR 2: the price basis counts only away from its default ('market'), appended last, so no saved plan goes stale.
-    if (buyPriceBasis !== 'market') out.buyPriceBasis = buyPriceBasis;
+    // Home growth PR 2: the price basis counts only away from its default ('market') and only for rent then buy (the engine reads it
+    // only then), appended last, so no saved plan goes stale.
+    if (buyPriceBasis !== 'market' && rest.tenure === 'rentThenBuy') out.buyPriceBasis = buyPriceBasis;
     return JSON.stringify(out);
   }
   // What a stored plan was made for (spec 4.4): the fnv1a32 hash of fingerprintJson, as a string.

@@ -201,7 +201,11 @@ describe('buyPriceBasis fingerprint (US)', () => {
     vi.stubGlobal('document', { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {} });
     try {
       const { storedPlanFingerprint } = await w.load('us/ui/results/plan-optimizer.js');
-      expect(storedPlanFingerprint({ ...s, buyPriceBasis: 'budget' })).not.toBe(storedPlanFingerprint({ ...s, buyPriceBasis: 'market' }));
+      const rtb = { ...s, tenure: 'rentThenBuy' };
+      expect(storedPlanFingerprint({ ...rtb, buyPriceBasis: 'budget' })).not.toBe(storedPlanFingerprint({ ...rtb, buyPriceBasis: 'market' }));
+      // The engine reads the basis only for rent then buy: for an owner it is not part of the fingerprint.
+      const own = { ...s, tenure: 'own' };
+      expect(storedPlanFingerprint({ ...own, buyPriceBasis: 'budget' })).toBe(storedPlanFingerprint({ ...own, buyPriceBasis: 'market' }));
     } finally {
       vi.unstubAllGlobals();
     }
