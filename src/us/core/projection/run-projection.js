@@ -4,7 +4,7 @@ import { paychecksPerYear, pct } from '../../../shared/core/format/numbers.js';
 import { makeProjectedExpense } from '../../../shared/core/income/projected-expense.js';
 import { planBondLadder, placeHeldReserve, bridgeHeld, rotateIntoBondLadder, endBridge, refillBondReserve, trimBondReserve, LADDER_OUT } from '../../../shared/core/withdrawals/bond-ladder.js';
 import { withdrawBucket } from '../../../shared/core/withdrawals/bucket-order.js';
-import { loanPaymentForYear, baseSpendingNominal, futureHomePurchase, loanSchedules, mortgageSchedule, mortgageResultAges } from '../../../shared/core/income/spending-and-loans.js';
+import { loanPaymentForYear, baseSpendingNominal, futureHomePurchase, loanSchedules, loanSchedule, loanHorizon, mortgageSchedule, mortgageResultAges } from '../../../shared/core/income/spending-and-loans.js';
 import { guardrailSpendingMultiplier, newGuardrails, recordGuardrailWithdrawal } from '../../../shared/core/projection/guardrails.js';
 import { pensionIncome } from '../../../shared/core/income/pension-income.js';
 import { sweepExcessCash } from '../../../shared/core/withdrawals/draws.js';
@@ -350,7 +350,12 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     // (the year loop re-prices a purchase to the path),
     // in both engines; it also feeds currentExpense/retirementExpense/ladderTarget. It counts the Loans list's scheduled payments
     // (`loans`) and leaves out the purchase's cash.
-    const projectedExpense = makeProjectedExpense(ctx, { infl: source.inflation, wageGrowth, schedule, futureBuy, loans, singlePerson, retireAgeA, retireAgeB });
+    // PR 6: a loan that starts later is re-priced to the run's price level in its start year (in the year loop, as the purchase);
+    // the plan-time figures keep the plan-priced schedules (a copy of the list), and the rows carry the run's ratios (null
+    // until a loan is re-priced; loanRatios[i] is row i's ratio, 1 for the rest) so the Sankey can rebuild the same schedule.
+    const loanFuture = loans.some((l) => l.startYear > 0);
+    let loanRatios = null;
+    const projectedExpense = makeProjectedExpense(ctx, { infl: source.inflation, wageGrowth, schedule, futureBuy, loans: loanFuture ? loans.slice() : loans, singlePerson, retireAgeA, retireAgeB });
     // A reserve held from the start (bondStart 'held', opt-in): the opening balances are relabelled into bonds before year 0's
     // growth (no sale, no tax), and the build window never runs (rotateIntoBondLadder is skipped). 'build' (the default) builds
     // it over the window, a plan that retires in year 0 included.
@@ -391,6 +396,16 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // and the purchase moves in the last bit: expected and harmless.
         const priceRatio = factor / Math.pow(1 + source.inflation, year);
         if (priceRatio !== 1) futureBuy = futureHomePurchase(ctx, homeGrowth, priceRatio);
+      }
+      if (loanFuture && year > 0) {
+        const loanRatio = factor / Math.pow(1 + source.inflation, year);
+        if (loanRatio !== 1)
+          for (let i = 0; i < loans.length; i++) {
+            if (loans[i].startYear !== year) continue;
+            if (loanRatios === null) loanRatios = loans.map(() => 1);
+            loanRatios[i] = loanRatio;
+            loans[i] = loanSchedule(ctx, i, loanHorizon(ctx), loanRatio);
+          }
       }
       const ageB = singlePerson ? null : inputs.ageB + year,
         workingA = age < retireAgeA,
@@ -508,7 +523,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       const housing = housingYear.housing;
       if (housingYear.mortgage !== null) bal.mortgage = housingYear.mortgage;
       if (housingYear.homeValue !== null) bal.home = housingYear.homeValue;
-      const { loanPayment } = loanPaymentForYear(ctx, { year, deathYear, isSurvivorPeriod, loans });
+      const { loanPayment, loanCash } = loanPaymentForYear(ctx, { year, deathYear, isSurvivorPeriod, loans });
       const { filing } = filingStatusFor(ctx, { age, singlePerson, isSurvivorPeriod, year, deathYear });
       // E1c: 162(l) is barred in a year the person has employer coverage, or could join a spouse's employer plan (an
       // unticked box means no affordable offer; an unmarried partner's employer never bars it).
@@ -1517,6 +1532,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // The carry is cash, not income: it never enters the MAGI.
         const flowOwn = flow;
         if (seCarryIn !== 0) flow += seCarryIn;
+        // PR 6: the cash a loan starting this year brings in is cash too, like the carry (no MAGI, not a yearly draw for the
+        // records): it pays for what it was borrowed for (a one-time expense) before anything is drawn.
+        if (loanCash > 0) flow += loanCash;
         // The cash-flow chart's values of this pass (display only; set below, read by the row): the surplus's cash top-up, its
         // reinvested part and the bond-reserve part of that, the forced pass's cash credit, and the ladder sale's tax.
         let cfCashTopUp = 0, cfReinvested = 0, cfToBonds = 0, cfForcedCash = 0, cfLadderTax = 0, cfToTaxable = 0;
@@ -2135,7 +2153,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             if (!lumpYear) recordGuardrailWithdrawal(ctx, guardrails, recordedNet, guardrailPortfolioNow, working); // E1d decision 7
           } else if (inhNeedAdj > 0 && -flowOwn + inhNeedAdj > 0) {
             // E1e: a balance-due carry tipped the year (flowOwn >= 0 > flow) and the inherited path recorded (recordOwnNeed's
-            // test): re-record that need net of the refund, as above. Only reachable with a carry (without one flowOwn is the flow).
+            // test): re-record that need net of the refund, as above. Only reachable with a carry (without one flowOwn is the flow; a loan's cash only raises the flow).
             const recordedNet = Math.max(0, -flowOwn - refund - lumpExpense + inhNeedAdj);
             if (!lumpYear && !working && year === retirementYear) firstWithdrawal = recordedNet;
             guardrails.initialWR = guardrailSnapshot.initialWR;
@@ -3069,6 +3087,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           cash: bal.cash,
           homeEquity,
           loanBalance,
+          loanRatios,
           investable,
           total,
           working,
@@ -3111,6 +3130,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           employerContrib: employerMatch,
           payrollPremiums: healthPremiumA + healthPremiumB + streams.premiumA + streams.premiumB,
           oneTimeCash: oneTimeAmount,
+          // PR 6: the cash the loans starting this year brought in (in the year's flow)
+          loanCash,
           inheritedRothPayout: inhRothPayout,
           taxableSaleForTax: cfLadderTax + wd.saleForTax,
           shortfall: flow < 0 && wd.need > 0 ? wd.need : 0,
