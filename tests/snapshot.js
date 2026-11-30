@@ -92,6 +92,10 @@
 // everything and rentThenBuy (20 each: 10 series, plain and rich). 'std R loans' currentExpense 134,440.40 -> 145,769.39 (US) and
 // 111,107.15 -> 122,436.13 (Canada), year 0's 11,329 loan payment; ladderTarget 703,382 -> 736,135 (US). 'default rentThenBuy' and
 // legacy_state.json did not move; ui_us.json and ui_canada.json moved only in 'std R everything'.
+// PR 6 (US V216, Canada V102; loans with a start age): the rows of both planners gain loanCash (the cash a loan starting that year
+// brings in) and loanRatios (null unless a path run re-priced a future loan). Every scenario's row hash moved; against d8d41cc5
+// (dump and --compare), 963 scenario files compared, 0 differ with --ignore loanCash,loanRatios (no scenario has a start age).
+// ui_us.json and ui_canada.json moved only in their rowsHash; text and projection hashes did not.
 //
 // Finding out WHAT changed after a failure: dump the baseline tree and the
 // current tree and compare them, e.g.

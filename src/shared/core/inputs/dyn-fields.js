@@ -1,7 +1,8 @@
 // Field-spec HTML builders and growth fields for the add-as-you-go lists
 
 import { escapeHtml, money } from '../format/numbers.js';
-import { revolvingSchedule } from '../income/spending-and-loans.js';
+import { revolvingSchedule, loanStartYear } from '../income/spending-and-loans.js';
+import { state } from '../store.js';
 import { LIST_NAME_MAX } from './list-titles.js';
 
   // ---- "Add another" lists: loans, recurring income, one-time income, ----------
@@ -55,6 +56,32 @@ import { LIST_NAME_MAX } from './list-titles.js';
     tip: "A fixed-term loan (car, student, personal) has a set payment from its original amount and term. A credit card or line of credit has no term: each month you pay the larger of the payment you choose and the card's minimum.",
   };
   export const isFixedTermLoan = (it) => it.type !== 'revolving';
+  // PR 6: a fixed-term loan's start age (Partner A's; blank: running now). While it is in the future the remaining balance is not
+  // read (the loan starts at its principal), so its box hides; a start age that has passed with no balance entered gets a note.
+  export const loanStartsLater = (it) => loanStartYear(it, state.ageA) > 0;
+  export const DYN_LOAN_START_FIELD = {
+    key: 'startAge',
+    kind: 'num',
+    int: true,
+    blank: true,
+    placeholder: 'Now',
+    label: 'Starts at age',
+    short: "Partner A's age; blank if already running",
+    tip: "For a loan you will take out later (a car, a boat, a renovation): the age it starts, Partner A's. It then borrows its original principal, in today's dollars (it rises with inflation to that year), and pays it off over its term from that year. The borrowed money arrives as cash that year, so enter what it pays for as a one-time expense. Leave it blank for a loan you already have. A loan due to start in or after a partner's death year (survivor modeling) never starts.",
+    min: 0,
+    max: 120,
+    step: 1,
+    showIf: (it) => it.type !== 'revolving',
+  };
+  export const DYN_LOAN_STARTED_NOTE = {
+    key: 'startNote',
+    kind: 'note',
+    text: (it) =>
+      typeof it.startAge === 'number' && !loanStartsLater(it) && !(Number(it.balance) > 0)
+        ? { text: 'This loan has started: enter its remaining balance.', warn: true }
+        : { text: '', warn: false },
+    showIf: (it) => it.type !== 'revolving',
+  };
   export const DYN_REVOLVING_FIELDS = [
     {
       key: 'minPct',
