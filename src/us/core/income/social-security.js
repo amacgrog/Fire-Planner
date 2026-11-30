@@ -318,10 +318,13 @@ import { basePayAt } from './income-changes.js';
   // and a permanently higher benefit from then on returns the months withheld. A condition-based item of the
   // "Worth a second look" list (see `check` and `message` in computeUnusualAssumptions).
   export const SS_EARNINGS_TEST_2026 = { lower: 24480, higher: 65160 };
-  // Partner p has some pay (basePayAt: incomeX, or an income change) at an age a with floor(start) <= a < end, the years the
-  // earnings test withholds from the claim. With no income changes this is incomeX > 0 whenever floor(start) < end (PR 5).
-  function paidBetween(inputs, p, start, end) {
-    for (let a = Math.floor(start); a < end; a++) if (basePayAt(inputs, p, a) > 0) return true;
+  // Partner p (now `age`) has some pay (basePayAt: incomeX, or an income change) at an age a with max(floor(start), age) <= a < end,
+  // the years still ahead in which the earnings test withholds from the claim (PR 5). When none is left (the partner is already at
+  // or past the end), the pay now decides, so with no income changes this is always the old incomeX > 0.
+  function paidBetween(inputs, p, age, start, end) {
+    const lo = Math.max(Math.floor(start), age);
+    if (!(lo < end)) return basePayAt(inputs, p, age) > 0;
+    for (let a = lo; a < end; a++) if (basePayAt(inputs, p, a) > 0) return true;
     return false;
   }
   export function ssBeforeRetirementCase(ctx, p) {
@@ -330,7 +333,7 @@ import { basePayAt } from './income-changes.js';
       retire = ctx.inputs['retireAge' + p],
       fra = ssFullRetirementAgeMonths(ctx.taxYear - ctx.inputs['age' + p]) / 12;
     if (!(ctx.inputs['ssMonthly' + p] > 0)) return null;
-    return start < retire && start < fra && paidBetween(ctx.inputs, p, start, Math.min(retire, fra)) ? { start, retire, fra } : null;
+    return start < retire && start < fra && paidBetween(ctx.inputs, p, ctx.inputs['age' + p], start, Math.min(retire, fra)) ? { start, retire, fra } : null;
   }
   // The same check for a widowed single person's survivor benefit (SS PR 2): the earnings test applies to it too, and ends at
   // the full retirement age of the retirement table (20 CFR 404.415(a) cites 404.409(a)), not the survivor table.
@@ -340,7 +343,7 @@ import { basePayAt } from './income-changes.js';
     const start = ssSurvivorStartResolved(ctx),
       retire = inputs.retireAgeA,
       fra = ssFullRetirementAgeMonths(ctx.taxYear - inputs.ageA) / 12;
-    return start < retire && start < fra && paidBetween(inputs, 'A', start, Math.min(retire, fra)) ? { start, retire, fra } : null;
+    return start < retire && start < fra && paidBetween(inputs, 'A', inputs.ageA, start, Math.min(retire, fra)) ? { start, retire, fra } : null;
   }
   export function fraText(fra) {
     const years = Math.floor(fra),

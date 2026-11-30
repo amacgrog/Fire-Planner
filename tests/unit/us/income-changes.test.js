@@ -4,7 +4,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 400;
+const NEW_COUNT = 407;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -274,6 +274,23 @@ describe('engine: the unemployment benefit', () => {
     c.expect(a.filter((x) => 'unemploymentBenefit' in x).length).toBe(1);
     c.expect(strip(a)).toStrictEqual(b);
   });
+  it("a couple: B's benefit after A's death is a not-earned stream of B's (the survivor remap)", async () => {
+    const w = await world();
+    const C = {
+      ...FLAT, singlePerson: false, ageB: 48, retireAgeB: 55, lifeExpectancyB: 90, incomeB: 80000, healthPremiumB: 0, matchB: 5,
+      survivorEnabled: true, survivorPartner: 'A', survivorDeathAge: 49,
+    };
+    const uiB = { ...ui, owner: 'B' };
+    const a = await rowsOf(w, { ...C, incomeChanges: [uiB] });
+    const b = await rowsOf(w, {
+      ...C,
+      incomeChanges: [{ ...uiB, benefitWeekly: 0 }],
+      incomeSources: [{ name: '', amount: 10400, startAge: 50, endAge: 50, flat: true, kind: 'other', owner: 'B' }],
+    });
+    c.expect(a[2].unemploymentBenefitB).toBe(10400);
+    c.expect(a[2].unemploymentBenefitA).toBe(0);
+    c.expect(strip(a)).toStrictEqual(b);
+  });
   it('weeks 0 pays nothing; a two-year row pays only in its first year; a row past the retirement age pays nothing', async () => {
     const w = await world();
     const none = await rowsOf(w, { ...FLAT, incomeChanges: [{ ...ui, benefitWeekly: 0 }] });
@@ -366,5 +383,11 @@ describe('the other readers', () => {
     c.expect(await at({ incomeA: 100000, incomeChanges: [row({ unemployed: true, startAge: 50, endAge: 120 })] })).toBe(null);
     c.expect(await at({ retireAgeA: 70, incomeChanges: [row({ amount: 50000, startAge: 67 })] })).toBe(null);
     c.expect(await at({ retireAgeA: 70, incomeChanges: [row({ amount: 50000, startAge: 66 })] })).toStrictEqual({ start: 62, retire: 70, fra: 67 });
+    // Claimed before the current age: only the years still ahead count.
+    c.expect(await at({ ageA: 66, retireAgeA: 70, incomeChanges: [row({ amount: 50000, startAge: 62, endAge: 64 })] })).toBe(null);
+    c.expect(await at({ ageA: 66, retireAgeA: 70, incomeChanges: [row({ amount: 50000, startAge: 62, endAge: 66 })] })).toStrictEqual({ start: 62, retire: 70, fra: 67 });
+    // No rows: the old incomeA > 0, also when no year of the window is left (age 68, past full retirement age).
+    c.expect(await at({ ageA: 68, retireAgeA: 70, incomeA: 100000 })).toStrictEqual({ start: 62, retire: 70, fra: 800 / 12 }); // born 1958: 66 and 8 months
+    c.expect(await at({ ageA: 68, retireAgeA: 70 })).toBe(null);
   });
 });
