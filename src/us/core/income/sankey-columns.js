@@ -41,6 +41,8 @@ import { socialSecurityIncome } from './social-security.js';
     return { key, label, value: sumOf(kept), items: kept };
   }
 
+  // Also returns spendItems ({ loans, other }: the unfolded loan items and the extra / one-time items, after their reconcile): the
+  // tooltip of the cash-flow chart's Loans and Other expenses bands reads them.
   // Raw nominal dollars. The year context is rebuilt as runProjection builds it (run-projection.js: the death year, the factors,
   // the list windows, growth, owners and death rules of listAmountsForYear / streamAmountsForYear / lumpAmountsForYear and
   // loanPaymentForYear); the from-savings, tax, essentials and savings figures come from the row.
@@ -200,5 +202,7 @@ import { socialSecurityIncome } from './social-security.js';
     ];
     let total = 0;
     for (const g of inGroups) total += g.value;
-    return { total, in: inGroups, out: outGroups, issues };
+    // the unfolded loan and extra items (the cash-flow chart's Loans and Other expenses bands' tooltips read them)
+    const spendItems = { loans: loanItems.filter((it) => it.value > 0), other: extraItems.filter((it) => it.value > 0) };
+    return { total, in: inGroups, out: outGroups, issues, spendItems };
   }

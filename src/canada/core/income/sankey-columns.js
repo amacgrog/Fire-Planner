@@ -41,6 +41,8 @@ import { cppAndOasIncome } from './year-stages.js';
     return { key, label, value: sumOf(kept), items: kept };
   }
 
+  // Also returns spendItems ({ loans, other }: the unfolded loan items and the extra / one-time items, after their reconcile): the
+  // tooltip of the cash-flow chart's Loans and Other expenses bands reads them.
   // Raw nominal dollars, the same shape as the US sankeyColumns (src/us/core/income/sankey-columns.js). The year context is rebuilt
   // as runProjection builds it (run-projection.js: the death year and the retirement-age clamp at a death, the factors, the
   // premiums, cppAndOasIncome, pensionIncome, and listAmountsForYear's rules: Partner A's age, streams with no kind, owner or death
@@ -196,5 +198,7 @@ import { cppAndOasIncome } from './year-stages.js';
     ];
     let total = 0;
     for (const g of inGroups) total += g.value;
-    return { total, in: inGroups, out: outGroups, issues };
+    // the unfolded loan and extra items (the cash-flow chart's Loans and Other expenses bands' tooltips read them)
+    const spendItems = { loans: loanItems.filter((it) => it.value > 0), other: extraItems.filter((it) => it.value > 0) };
+    return { total, in: inGroups, out: outGroups, issues, spendItems };
   }
