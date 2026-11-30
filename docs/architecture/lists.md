@@ -89,7 +89,7 @@ so the next year holds the multiplier. The trace carries `guardrails`, `firstWit
 `state.spendingTiers` is a sixth DYN list (ids `tier<i>…`): amount, startAge,
 endAge, followGrowth/growth. `baseSpendingNominal(age, year, factor, incomeFactor)`
 is the single place both engines (and `projectedExpense`) read household
-spending — the active tier that started latest wins (ties: first in list),
+spending (`projectedExpense` also adds each year's `loanSchedules().payments`, the Loans list's scheduled payments, as its last term) — the active tier that started latest wins (ties: first in list),
 else `state.spending * factor`. Legacy five-slot saves (`enabled`/`age`) are
 migrated in `normalizeLists()` as open-ended (end 120) inflation-following
 changes, which reproduces the old projections exactly. Additional expenses

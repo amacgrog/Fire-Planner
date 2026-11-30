@@ -341,7 +341,7 @@ import { pct } from '../../../shared/core/format/numbers.js';
   // loan balance when it changes this year, `homeValue` the home's value in the
   // purchase year, `fhsaToRoth` the FHSA amount moving to the TFSA (the caller
   // then empties the FHSA); each is null when nothing changes. projectedExpense()
-  // reads only `.housing` and passes no FHSA balance.
+  // reads only `.housing`, from a `futureBuy` with no purchase cash, and passes no FHSA balance.
   export function housingForYear(ctx, year, factor, schedule, futureBuy, fhsa = 0) {
     const ownsHome =
       ctx.inputs.tenure === 'own' || (ctx.inputs.tenure === 'rentThenBuy' && year >= futureBuy.buyYear);

@@ -63,8 +63,8 @@ it('a purchase on a 10% path is priced at that path\'s price level', async () =>
   c.expect(std[5].homeEquity).toBe(400000 * Math.pow(1 + g, 5) * (1 + g));
 });
 it('the retirement-year purchase does not look ahead at the path', async () => {
-  const hist = await run({ ...BUY, retireAgeA: 65 }, (y) => [2000 + y, 5, 10, 3, 3]);
-  const std = await run({ ...BUY, retireAgeA: 65 });
+  const hist = await run({ ...BUY, buyCash: false, retireAgeA: 65 }, (y) => [2000 + y, 5, 10, 3, 3]);
+  const std = await run({ ...BUY, buyCash: false, retireAgeA: 65 });
   c.expect(hist.retirementExpense).toBe(std.retirementExpense);
 });
 it('a market-scenario spell moves the owned home and a later purchase', async () => {
@@ -83,7 +83,7 @@ it('Stays in my budget: the purchase price grows with inflation only, and the la
   for (let i = 0; i < 5; i++) F *= 1 + 0.1;
   const hist = (await run(B, (y) => [2000 + y, 5, 10, 3, 3])).rows;
   c.expect(hist[5].housing).toBe(400000 * Math.pow(1 + p, 5) * (F / Math.pow(1 + p, 5)));
-  const budget = await run({ ...B, retireAgeA: 65 });
-  const market = await run({ ...BUY, retireAgeA: 65 });
+  const budget = await run({ ...B, buyCash: false, retireAgeA: 65 });
+  const market = await run({ ...BUY, buyCash: false, retireAgeA: 65 });
   c.expect(budget.retirementExpense < market.retirementExpense).toBe(true);
 });
