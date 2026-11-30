@@ -111,13 +111,15 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
   // The tooltip: its own element in .chart-wrap (never the projection hover's). Mouse moves and touches show it for the bar
   // under the pointer; there is no touchend handler, so a tap's tooltip stays until a tap outside the chart.
   let tooltipEl = null;
+  let bandItemsCache = null;
   function hideCashFlowTooltip() {
     if (tooltipEl) tooltipEl.style.display = 'none';
+    // A list row's name box does not render, so a rename leaves the cached item names stale; leaving the chart to edit it hides the tooltip.
+    bandItemsCache = null;
   }
   const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   // The hovered row's band items: spendingBandItems runs the cash-flow diagram's columns, too slow for every mouse move.
   // Keyed by the rows array and the index; a render sets it to null (new rows).
-  let bandItemsCache = null;
   function bandItemsFor(rows, i) {
     if (!bandItemsCache || bandItemsCache.rows !== rows || bandItemsCache.i !== i)
       bandItemsCache = { rows, i, items: spendingBandItems(rows[i]) };
@@ -261,7 +263,7 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
       }
       const i = Math.max(0, Math.min(rows.length - 1, Math.floor((gx - p.l) / slot)));
       // A narrow chart (the phone layout) is too short for the band items' lines.
-      tooltipEl.innerHTML = tooltipHtml(rows[i], i, cashFlowStyle, rows, rect.width < 520);
+      tooltipEl.innerHTML = tooltipHtml(rows[i], i, cashFlowStyle, rows, rect.width < 520 || rect.height < 360);
       tooltipEl.style.display = 'block';
       const tw = tooltipEl.offsetWidth,
         th = tooltipEl.offsetHeight;

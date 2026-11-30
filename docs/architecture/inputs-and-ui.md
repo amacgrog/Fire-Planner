@@ -246,9 +246,9 @@ Related: [lists.md](lists.md), [module-system.md](module-system.md), [test-inven
   tooltips list the bands as `.cf-band` lines (`data-key="band:<key>"`, `data-value` in display dollars) under the Spending
   `.cf-item`, which stays the one `.cf-item` for spending (bands are not `.cf-item`); a band's sub line names its items (one
   loan or expense by name; several as `label $X` folded at five; Healthcare both parts; Everyday the tier name) and is dropped
-  when the chart is under 520 px wide. The names come from `spendingBandItems(row)` (`src/<country>/ui/charts/compute-sankey-flow.js`,
+  when the chart is under 520 px wide or 360 px tall (the 330 px tablet chart would overflow `.chart-wrap`). The names come from `spendingBandItems(row)` (`src/<country>/ui/charts/compute-sankey-flow.js`,
   through `#country/ui/seam-spendingBandItems`), which re-runs `sankeyColumns` for the row (its unfolded `spendItems`) and is
-  cached per (rows, bar). During the light render's debounce a hover can pair the new state's item names with the old rows;
+  cached per (rows, bar) and cleared whenever the tooltip hides (a list row's name box does not render, so a rename would otherwise show the old name on the next hover). During the light render's debounce a hover can pair the new state's item names with the old rows;
   harmless, it settles at the render. A rent-then-buy buy year's Housing band holds the purchase cash with no sub line (the Sankey
   shows it the same way). The test hook `window.__test_cashFlowParts`
   (`src/shared/ui/install-test-hooks.js`) exposes the parts function to Playwright. Copy is descriptive ("drawn"), never advice.

@@ -320,6 +320,27 @@ async function bandsRun(browser, file) {
   assert(sub('loans') && sub('loans').includes('Car'), file + ': Loans sub names the loan: ' + sub('loans'));
   assert(sub('everyday') && sub('everyday').includes('Travel years'), file + ': Everyday sub is the tier: ' + sub('everyday'));
 
+  // A rename does not render: after leaving the chart and coming back, the tooltip shows the new loan name.
+  await page.evaluate(() => {
+    // The replaced state has no list rows in the DOM yet: add a loan row (which builds them all), then remove it.
+    document.querySelector('[data-dyn-add="loans"]').click();
+    document.querySelector('[data-dyn-remove="1"]').click();
+  });
+  await page.mouse.move(5, 5);
+  await page.mouse.move(pt.x, pt.y); // fills the tooltip's item cache after that render
+  await page.locator('#cashFlowTooltip .cf-band').first().waitFor();
+  await page.evaluate(() => {
+    const el = [...document.querySelectorAll('input[data-dyn-k="name"]')].find((e) => e.value === 'Car');
+    el.value = 'Boat';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await page.mouse.move(5, 5);
+  await page.mouse.move(pt.x, pt.y);
+  await page.locator('#cashFlowTooltip .cf-band').first().waitFor();
+  t = await readBands(page);
+  assert(sub('loans') && sub('loans').includes('Boat') && !sub('loans').includes('Car'), file + ': Loans sub shows the renamed loan: ' + sub('loans'));
+
   // Bars + lines: the same band lines, no swatches, the legend unchanged.
   await page.click('#' + STYLE_IDS.bars);
   const barsLegend = await legendTexts(page);
@@ -365,6 +386,25 @@ async function bandsRun(browser, file) {
   assert(t.bottom <= t.wrapBottom + 0.5, file + ': mobile tooltip inside the chart (' + t.bottom + ' vs ' + t.wrapBottom + ')');
   assert.deepStrictEqual(merrors, [], file + ': mobile bands page errors');
   await mctx.close();
+
+  // 768 x 1024: the 330 px chart drops the sub lines, so the tooltip ends inside the chart.
+  const tctx = await browser.newContext({ viewport: { width: 768, height: 1024 } });
+  const tp = await tctx.newPage();
+  const terrors = [];
+  tp.on('pageerror', (e) => terrors.push(e.message));
+  await tp.goto('file://' + path.resolve(__dirname, 'dist', file));
+  await tp.waitForFunction(() => typeof window.__test_cashFlowParts === 'function');
+  await setPlan(tp, BAND_PLANS[file]);
+  if (await tp.locator('#mobileTabDashboard').isVisible()) await tp.click('#mobileTabDashboard');
+  await tp.click('#chartGroupCashFlowBtn');
+  await tp.click('#' + STYLE_IDS.inout);
+  const tpt = await barPoint(tp, idx);
+  await tp.mouse.move(tpt.x, tpt.y);
+  await tp.locator('#cashFlowTooltip .cf-band').first().waitFor();
+  t = await readBands(tp);
+  assert(t.bottom <= t.wrapBottom + 0.5, file + ': tablet tooltip inside the chart (' + t.bottom + ' vs ' + t.wrapBottom + ')');
+  assert.deepStrictEqual(terrors, [], file + ': tablet bands page errors');
+  await tctx.close();
 }
 
 (async () => {
