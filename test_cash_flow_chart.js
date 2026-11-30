@@ -1,4 +1,4 @@
-// Cash-flow chart: the view, the Style row, the three styles, the remembered style, mobile width, the tooltip and touch.
+// Cash-flow chart: the view, the Style row, the three styles, the remembered style, mobile width, the tooltip, touch and the spending bands.
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');
@@ -240,12 +240,180 @@ async function tooltipRun(browser, file) {
   await tctx.close();
 }
 
+// A household with a loan, a named tier, an extra and a lump expense and LTC: every spending band is present.
+const BAND_LISTS = {
+  loans: [{ name: 'Car', principal: 250000, balance: 250000, rate: 6, term: 20, extra: 0 }],
+  spendingTiers: [{ name: 'Travel years', amount: 90000, startAge: 46, endAge: 70, flat: false, followGrowth: true, growth: 0 }],
+  extraExpenses: [{ name: 'Tuition', amount: 10000, startAge: 46, endAge: 52, flat: false, followGrowth: true, growth: 0 }],
+  lumpExpenses: [{ name: 'Roof', amount: 25000, age: 50, repeatEvery: 0, untilAge: 50, flat: false, followGrowth: true, growth: 0 }],
+  ltcEnabled: true, ltcYearlyA: 50000, ltcAgeA: 80, ltcYearlyB: 50000, ltcAgeB: 82,
+};
+const BAND_PLANS = {
+  'Planner_US.html': { ...US_COUPLE, ...BAND_LISTS, ageA: 45, ageB: 43, retireAgeA: 47, retireAgeB: 47 },
+  'Planner_Canada.html': { ...CA_COUPLE, ...BAND_LISTS, ageA: 45, ageB: 43, retireAgeA: 47, retireAgeB: 47, meltdownStartAge: 47 },
+};
+const BAND_KEYS = ['housing', 'healthcare', 'loans', 'everyday', 'other'];
+const BAND_LABELS = ['Housing', 'Healthcare', 'Loans', 'Everyday spending', 'Other expenses'];
+const legendTexts = (page) => page.evaluate(() => [...document.querySelectorAll('#chartLegend > span')].map((s) => s.textContent.trim()));
+async function readBands(page) {
+  return page.evaluate(() => {
+    const t = document.getElementById('cashFlowTooltip');
+    return {
+      bands: [...t.querySelectorAll('.cf-band')].map((e) => ({ key: e.dataset.key, value: Number(e.dataset.value), sw: !!e.querySelector('.cf-sw'), sub: e.nextElementSibling?.classList.contains('cf-sub') ? e.nextElementSibling.textContent : null })),
+      subsUnderBands: t.querySelectorAll('.cf-band + .cf-sub').length,
+      bottom: t.getBoundingClientRect().bottom,
+      wrapBottom: document.querySelector('.chart-wrap').getBoundingClientRect().bottom,
+      items: [...t.querySelectorAll('.cf-item')].map((e) => e.dataset.key),
+    };
+  });
+}
+
+async function bandsRun(browser, file) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('file://' + path.resolve(__dirname, 'dist', file));
+  await page.waitForFunction(() => typeof window.__test_cashFlowParts === 'function');
+  await setPlan(page, BAND_PLANS[file]);
+  await page.click('#chartGroupCashFlowBtn');
+  // A bar where every band counts (one display dollar or more).
+  const idx = await page.evaluate(() => {
+    for (let i = 0; i < window.fireProjectionRows.length; i++) {
+      const b = window.__test_cashFlowParts(i).display.spendingBands;
+      if (b.length === 5 && b.every((x) => x.value >= 1)) return i;
+    }
+    return -1;
+  });
+  assert(idx >= 0, file + ': a bar where all five bands count');
+  const want = (await displayOf(page, idx)).spendingBands;
+  assert.deepStrictEqual(want.map((b) => b.key), BAND_KEYS, file + ': hook band order');
+
+  // In / out: the legend lists the bands, not a "Spending" entry; the Loans swatch paints the canvas.
+  await page.click('#' + STYLE_IDS.inout);
+  const legend = await legendTexts(page);
+  for (const l of BAND_LABELS) assert(legend.includes(l), file + ': In / out legend has ' + l + ' in ' + legend);
+  assert(!legend.includes('Spending'), file + ': no Spending entry in the In / out legend ' + legend);
+  const loansPainted = await page.evaluate(() => {
+    const sw = [...document.querySelectorAll('#chartLegend > span')].find((s) => s.textContent.trim() === 'Loans').querySelector('.swatch');
+    const [r, g, b] = getComputedStyle(sw).backgroundColor.match(/\d+/g).map(Number);
+    const c = document.getElementById('chart');
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] === r && d[i + 1] === g && d[i + 2] === b && d[i + 3] === 255) n++;
+    return n;
+  });
+  assert(loansPainted > 300, file + ': Loans band painted (' + loansPainted + ' pixels)');
+
+  // In / out tooltip.
+  let pt = await barPoint(page, idx);
+  await page.mouse.move(pt.x, pt.y);
+  await page.locator('#cashFlowTooltip .cf-band').first().waitFor();
+  let t = await readBands(page);
+  assert.deepStrictEqual(t.bands.map((b) => b.key), BAND_KEYS.map((k) => 'band:' + k), file + ': In / out band keys');
+  t.bands.forEach((b, j) => {
+    assert.strictEqual(b.value, want[j].value, file + ': In / out value of ' + b.key);
+    assert(b.sw, file + ': In / out band ' + b.key + ' has a swatch');
+  });
+  assert(t.items.includes('spending') && !t.items.some((k) => k.startsWith('band:')), file + ': bands are not .cf-item');
+  const sub = (k) => t.bands.find((b) => b.key === 'band:' + k).sub;
+  assert(sub('loans') && sub('loans').includes('Car'), file + ': Loans sub names the loan: ' + sub('loans'));
+  assert(sub('everyday') && sub('everyday').includes('Travel years'), file + ': Everyday sub is the tier: ' + sub('everyday'));
+
+  // A rename does not render: after leaving the chart and coming back, the tooltip shows the new loan name.
+  await page.evaluate(() => {
+    // The replaced state has no list rows in the DOM yet: add a loan row (which builds them all), then remove it.
+    document.querySelector('[data-dyn-add="loans"]').click();
+    document.querySelector('[data-dyn-remove="1"]').click();
+  });
+  await page.mouse.move(5, 5);
+  await page.mouse.move(pt.x, pt.y); // fills the tooltip's item cache after that render
+  await page.locator('#cashFlowTooltip .cf-band').first().waitFor();
+  await page.evaluate(() => {
+    const el = [...document.querySelectorAll('input[data-dyn-k="name"]')].find((e) => e.value === 'Car');
+    el.value = 'Boat';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await page.mouse.move(5, 5);
+  await page.mouse.move(pt.x, pt.y);
+  await page.locator('#cashFlowTooltip .cf-band').first().waitFor();
+  t = await readBands(page);
+  assert(sub('loans') && sub('loans').includes('Boat') && !sub('loans').includes('Car'), file + ': Loans sub shows the renamed loan: ' + sub('loans'));
+
+  // Bars + lines: the same band lines, no swatches, the legend unchanged.
+  await page.click('#' + STYLE_IDS.bars);
+  const barsLegend = await legendTexts(page);
+  for (const l of ['Spending', 'Spending + taxes']) assert(barsLegend.includes(l), file + ': Bars legend has ' + l + ' in ' + barsLegend);
+  for (const l of BAND_LABELS) assert(!barsLegend.includes(l), file + ': Bars legend has no ' + l);
+  pt = await barPoint(page, idx);
+  await page.mouse.move(pt.x, pt.y);
+  await page.locator('#cashFlowTooltip .cf-band').first().waitFor();
+  t = await readBands(page);
+  assert.deepStrictEqual(t.bands.map((b) => b.key), BAND_KEYS.map((k) => 'band:' + k), file + ': Bars band keys');
+  t.bands.forEach((b, j) => {
+    assert.strictEqual(b.value, want[j].value, file + ': Bars value of ' + b.key);
+    assert(!b.sw, file + ': Bars band ' + b.key + ' has no swatch');
+  });
+
+  // Simple: no band lines.
+  await page.click('#' + STYLE_IDS.simple);
+  pt = await barPoint(page, idx);
+  await page.mouse.move(pt.x, pt.y);
+  await page.locator('#cashFlowTooltip').waitFor({ state: 'visible' });
+  t = await readBands(page);
+  assert.strictEqual(t.bands.length, 0, file + ': Simple has no band lines');
+  assert.deepStrictEqual(errors, [], file + ': bands page errors');
+  await ctx.close();
+
+  // 390 x 844: the band lines stay, their sub lines go, and the tooltip ends inside the chart.
+  const mctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const mp = await mctx.newPage();
+  const merrors = [];
+  mp.on('pageerror', (e) => merrors.push(e.message));
+  await mp.goto('file://' + path.resolve(__dirname, 'dist', file));
+  await mp.waitForFunction(() => typeof window.__test_cashFlowParts === 'function');
+  await setPlan(mp, BAND_PLANS[file]);
+  await mp.click('#mobileTabDashboard');
+  await mp.click('#chartGroupCashFlowBtn');
+  await mp.click('#' + STYLE_IDS.inout);
+  const mpt = await barPoint(mp, idx);
+  await mp.mouse.move(mpt.x, mpt.y);
+  await mp.locator('#cashFlowTooltip .cf-band').first().waitFor();
+  t = await readBands(mp);
+  assert.strictEqual(t.bands.length, 5, file + ': mobile band lines');
+  assert.strictEqual(t.subsUnderBands, 0, file + ': mobile has no sub lines under the bands');
+  assert(t.bottom <= t.wrapBottom + 0.5, file + ': mobile tooltip inside the chart (' + t.bottom + ' vs ' + t.wrapBottom + ')');
+  assert.deepStrictEqual(merrors, [], file + ': mobile bands page errors');
+  await mctx.close();
+
+  // 768 x 1024: the 330 px chart drops the sub lines, so the tooltip ends inside the chart.
+  const tctx = await browser.newContext({ viewport: { width: 768, height: 1024 } });
+  const tp = await tctx.newPage();
+  const terrors = [];
+  tp.on('pageerror', (e) => terrors.push(e.message));
+  await tp.goto('file://' + path.resolve(__dirname, 'dist', file));
+  await tp.waitForFunction(() => typeof window.__test_cashFlowParts === 'function');
+  await setPlan(tp, BAND_PLANS[file]);
+  if (await tp.locator('#mobileTabDashboard').isVisible()) await tp.click('#mobileTabDashboard');
+  await tp.click('#chartGroupCashFlowBtn');
+  await tp.click('#' + STYLE_IDS.inout);
+  const tpt = await barPoint(tp, idx);
+  await tp.mouse.move(tpt.x, tpt.y);
+  await tp.locator('#cashFlowTooltip .cf-band').first().waitFor();
+  t = await readBands(tp);
+  assert(t.bottom <= t.wrapBottom + 0.5, file + ': tablet tooltip inside the chart (' + t.bottom + ' vs ' + t.wrapBottom + ')');
+  assert.deepStrictEqual(terrors, [], file + ': tablet bands page errors');
+  await tctx.close();
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
     for (const f of ['Planner_US.html', 'Planner_Canada.html']) {
       await run(browser, f);
       await tooltipRun(browser, f);
+      await bandsRun(browser, f);
     }
     console.log('PASS test_cash_flow_chart');
   } catch (e) {

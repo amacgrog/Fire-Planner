@@ -201,7 +201,7 @@ import { storeContext } from '#country/core/seam-storeContext';
     window.__test_revertMove = () => revertMove();
     window.__test_movePreview = () => (movePreview ? JSON.parse(JSON.stringify(movePreview)) : null);
     window.__test_analysisBundle = () => analysisBundle();
-    // The cash-flow chart's parts for row i of the dashboard's run: raw, and in display dollars (the in / out values, conversion,
+    // The cash-flow chart's parts for row i of the dashboard's run: raw, and in display dollars (the in / out and spendingBands values, conversion,
     // excessRmd, bondReserve, saleForTax and sepp72 through displayValue; rate is a ratio and stays as is).
     window.__test_cashFlowParts = (i) => {
       const rows = window.fireProjectionRows,
@@ -212,6 +212,7 @@ import { storeContext } from '#country/core/seam-storeContext';
         ...raw,
         in: raw.in.map((p) => ({ key: p.key, value: dv(p.value) })),
         out: raw.out.map((p) => ({ key: p.key, value: dv(p.value) })),
+        spendingBands: raw.spendingBands.map((b) => ({ key: b.key, value: dv(b.value) })),
       };
       ['conversion', 'excessRmd', 'bondReserve', 'saleForTax', 'sepp72'].forEach((k) => (display[k] = dv(raw[k])));
       return { raw, display };
