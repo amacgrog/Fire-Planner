@@ -81,8 +81,8 @@ moved; then `npm run snapshot:update`, logged in the `tests/snapshot.js` header 
    `showIf: (it) => !(loanStartYear(it, state.ageA) > 0)` (Canada `dyn.js` gains the `store.js` import, no cycle; its load-time
    comment becomes "defaults and state are read only inside arrows"). A row note (`kind: 'note'`, warn) when a fixed-term row has
    a `startAge` at or below today's age and `balance` 0: "This loan has started: enter its remaining balance." Both
-   `syncControls` call `dynApplyVisibility('loans')` (Canada gains the import) so a change of Partner A's age refreshes the box
-   and the note (review D3). The principal's tip adds: for a loan that starts later, the amount you will borrow in today's
+   `syncControls` already re-render the loan list (`renderLoanFields()`, US :38, Canada :33), so a change of Partner A's age
+   refreshes the box and the note (review D3; found while building, no change needed). The principal's tip adds: for a loan that starts later, the amount you will borrow in today's
    dollars (it rises with inflation to the start year), arriving as cash that year, so enter what it pays for as a one-time
    expense. The list tip adds one sentence on start ages. The group summary keeps counting every row's full-year payment.
 
@@ -124,3 +124,13 @@ moved; then `npm run snapshot:update`, logged in the `tests/snapshot.js` header 
 ## Left out (PR 7)
 
 The asset row naming a loan (the start age then read-only from the asset's buy age, and `price − principal` from savings).
+
+## As built (2026-11-30)
+
+- The start field, the balance `showIf` and the note live in `src/shared/core/inputs/dyn-fields.js` (`DYN_LOAN_START_FIELD`,
+  `loanStartsLater`, `DYN_LOAN_STARTED_NOTE`, which read the store), spread into both `dyn.js` loan specs; Canada's `dyn.js` gains
+  no import. Their `showIf` is an inline arrow (`tests/ui_cycles.js` treats a reference to `isFixedTermLoan` as not inert).
+- `test_revolving_debt.js` reads the payoff note by `data-dyn-k="payoffNote"`: a loan row now has two notes.
+- The UI script is its own file, `test_loan_start_age.js`. The run suite is one shared file, `tests/unit/shared/loan-start-age-run.test.js`,
+  run in both projects; its purchase check is a working year (a retired default plan runs out of money before the start year).
+- The batch notes went into `lists.md` ("A start age"), as the feedback batch's other PRs did.
