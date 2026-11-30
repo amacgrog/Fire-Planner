@@ -3,7 +3,7 @@
 import { isDomWired } from '../../../shared/core/inputs/dyn-fields.js';
 import { state } from '../../../shared/core/store.js';
 import { syncFieldOut, syncFieldDom } from '../../../shared/ui/inputs/field-dom-sync.js';
-import { dynApplyVisibility, renderLoanFields } from '../../../shared/ui/inputs/dynamic-lists.js';
+import { dynApplyVisibility, renderDynList, renderLoanFields } from '../../../shared/ui/inputs/dynamic-lists.js';
 import { refreshMoneyPreviews } from '../../../shared/ui/inputs/money-format.js';
 import { revealHidden } from '../../core/inputs/list-rules.js';
 import { SS_TRUSTEES_CUT_PCT, SS_TRUSTEES_CUT_START_YEAR, SS_TRUSTEES_REPORT_YEAR } from '../../core/inputs/ss-benefit-cut.js';
@@ -36,6 +36,7 @@ import { syncSsSurvivorStart } from './ss-survivor-inputs.js';
     });
     FIELDS.filter((field) => isDomWired(field) && field.sync === 'controls').forEach(syncFieldDom);
     renderLoanFields();
+    renderDynList('incomeChanges');
     syncSsSurvivorStart();
     // Partner B's elements hide in single-person mode, and otherwise only when their own registry reveal
     // hides them (the 72(t) first-payment fields while their box is unchecked).

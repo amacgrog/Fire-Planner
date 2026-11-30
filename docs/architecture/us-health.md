@@ -65,6 +65,17 @@ no longer in the shared `spendingTiersGroup` partial).
   argue for *lower* supplemental cost at 65, not a new mandatory expense —
   don't port `medicareYearly` to Canada.
 
+- **An Unemployed income change** (PR 5, [lists.md](lists.md), "Income changes (US only)") ends the partner's employer coverage for its
+  years: `jobA` / `jobB` (a W-2 main job and no Unemployed change) replace the old "working and not self-employed" test for the payroll
+  premium and for `employerA` / `employerB`, so that partner has no premium and `acaEligibility()` sees them uncovered. A `$0` change
+  without the box keeps the plan (unpaid leave). Side effects: it ends the spouse's coverage through `employerCoversSpouseA/B` (the flag
+  only keeps the other partner off the marketplace while the covered partner has a job); it unblocks the other partner's 162(l) deduction
+  (self-employed health insurance is blocked only while an employer plan covers them); Medicare (and so IRMAA) starts that year at 65 or
+  older rather than at retirement, and the IRMAA lookback's `medA` / `medB` test reads the change at `age + 2`; and a wage stream's plan
+  (`streams.coverA/B`) still covers. The unemployment benefit is ordinary income on that partner's slot (`streamOtherA/B`, in `row.wages`),
+  so it counts in the ACA and IRMAA MAGI as well as the federal and state return; it carries no payroll tax. **Non-goal:** an Unemployed row's
+  start is not an IRMAA appeal event. The appeal's retirement event reads the pay in the last working year
+  (`basePayAt(inputs, p, retireAge - 1) > 0`, `src/us/core/healthcare/irmaa.js`), not `incomeA` / `incomeB`.
 - **The IRMAA conversion ceiling** (`conversionMagiCeiling`, `src/us/core/withdrawals/roth-conversion.js`): once a retired partner
   is 63 or older (IRMAA is charged two years on), a conversion that fills under the MAGI ceiling keeps the year inside the IRMAA tier
   its no-conversion MAGI sits in, held within a year (Batch 5 follow-ups S1 Task 2f): the cap is the tier line above the pass's

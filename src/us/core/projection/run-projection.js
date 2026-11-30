@@ -33,6 +33,7 @@ import { routeSurplus, SURPLUS_OUT } from './year-modes.js';
 import { inheritedLedger, INH_OUT, INH_CTX, inheritedYear, inheritedApply, inheritedClone, inheritedRestore, inheritedTimingLoss } from '../income/inherited.js';
 import { returnStatusA, irmaaSsOf } from '../tax/social-security-tax.js';
 import { marriedAtYear, socialSecurityIncome } from '../income/social-security.js';
+import { activeIncomeChange } from '../income/income-changes.js';
 import { requiredDistributions } from '../income/distributions.js';
 import { housingForYear, buildTaxProfile, k401Fractions, stateReadsK401 } from '../income/year-stages.js';
 import { iraDeductionLimit, iraRange } from '../income/ira-deduction.js';
@@ -399,11 +400,23 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       // The bridge reserve is over this year (every living partner 59 and a half or more); false with no bridge, which nothing reads then.
       const bridgeOver = bridgeYears > 0 && bridgeOverAt(ctx.inputs, { year, singlePerson, deceasedIsA, deceasedIsB, deathYear });
       const incomeFactor = Math.pow(1 + wageGrowth, year);
+      // PR 5: the income change active for each working partner (null with no rows: the pay is then incomeX * incomeFactor, the
+      // same operation as before). An Unemployed change pays 0 and ends the job's coverage; a $0 change without the box keeps it.
+      const chgA = workingA ? activeIncomeChange(inputs, 'A', age) : null,
+        chgB = workingB ? activeIncomeChange(inputs, 'B', ageB) : null;
+      const payA = workingA ? (chgA === null ? inputs.incomeA : chgA.unemployed ? 0 : chgA.amount) * incomeFactor : 0,
+        payB = workingB ? (chgB === null ? inputs.incomeB : chgB.unemployed ? 0 : chgB.amount) * incomeFactor : 0;
       // E1c: a self-employed partner's main income is business profit, not wages.
-      const seMainA = workingA && inputs.incomeKindA === 'self' ? inputs.incomeA * incomeFactor : 0,
-        seMainB = workingB && inputs.incomeKindB === 'self' ? inputs.incomeB * incomeFactor : 0;
-      const wageA = workingA && inputs.incomeKindA !== 'self' ? inputs.incomeA * incomeFactor : 0,
-        wageB = workingB && inputs.incomeKindB !== 'self' ? inputs.incomeB * incomeFactor : 0;
+      const seMainA = inputs.incomeKindA === 'self' ? payA : 0,
+        seMainB = inputs.incomeKindB === 'self' ? payB : 0;
+      const wageA = inputs.incomeKindA !== 'self' ? payA : 0,
+        wageB = inputs.incomeKindB !== 'self' ? payB : 0;
+      // PR 5: a W-2 main job this year (the job's premium and employer coverage), and the unemployment benefit, paid in the
+      // Unemployed change's start year only and only while working (under the death-clamped retirement age); not-earned income.
+      const jobA = workingA && inputs.incomeKindA !== 'self' && (chgA === null || !chgA.unemployed),
+        jobB = workingB && inputs.incomeKindB !== 'self' && (chgB === null || !chgB.unemployed);
+      const uiA = chgA !== null && chgA.unemployed && age === chgA.startAge ? chgA.benefitWeekly * Math.min(52, chgA.weeks) * factor : 0,
+        uiB = chgB !== null && chgB.unemployed && ageB === chgB.startAge ? chgB.benefitWeekly * Math.min(52, chgB.weeks) * factor : 0;
       const { extraIncome, streams, lumps, oneTimeAmount, extraExpense, lumpExpense } = listAmountsForYear(ctx, {
         age, ageB, year, factor, incomeFactor, single: singlePerson,
         deadA: deceasedIsA && year >= deathYear, deadB: deceasedIsB && year >= deathYear,
@@ -416,6 +429,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         lumpOtherA = lumps.otherA, lumpOtherB = lumps.otherB,
         lumpGainA = lumps.gainA, lumpGainB = lumps.gainB,
         lumpNoNiitA = lumps.gainNoNiitA, lumpNoNiitB = lumps.gainNoNiitB;
+      // The not-earned stream income on each slot before the unemployment benefit (PR 5 appends the benefit to it).
+      const streamOtherA0 = lumpYear ? streams.otherA + lumpOtherA : streams.otherA,
+        streamOtherB0 = lumpYear ? streams.otherB + lumpOtherB : streams.otherB;
       // E1e: this year's scheduled inherited draws (pre-remap slots) and Roth payout; known now, so per-year constants like the RMD.
       let inhDraw = 0, inhDrawA = 0, inhDrawB = 0, inhRothPayout = 0;
       if (inh !== null) {
@@ -434,8 +450,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       const ssWagesA = lumpYear ? streams.wagesA + lumpWagesA : streams.wagesA,
         ssWagesB = lumpYear ? streams.wagesB + lumpWagesB : streams.wagesB;
       const paychecks = paychecksPerYear[inputs.payFrequency] || 26;
-      const healthPremiumA = workingA && inputs.incomeKindA !== 'self' ? inputs.healthPremiumA * paychecks * factor * medicalGrowth(ctx, year) : 0,
-        healthPremiumB = !singlePerson && workingB && inputs.incomeKindB !== 'self' ? inputs.healthPremiumB * paychecks * factor * medicalGrowth(ctx, year) : 0;
+      const healthPremiumA = jobA ? inputs.healthPremiumA * paychecks * factor * medicalGrowth(ctx, year) : 0,
+        healthPremiumB = jobB ? inputs.healthPremiumB * paychecks * factor * medicalGrowth(ctx, year) : 0;
       // E1c: self-employment profit per person (main income plus self streams), SE tax, its deductible half and the net
       // earnings that carry the Additional Medicare Tax. Social Security wages (net of the premium) use up the wage base.
       const seA = seMainA + streams.selfA,
@@ -452,12 +468,14 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       // E1c: employer health coverage this year: a W-2 main job while working, or a W-2 stream with a premium. It replaces
       // "working" in every health-insurance rule (marketplace eligibility, Medicare, IRMAA); `workingX` keeps its meaning
       // for pay, contributions and account statuses.
-      const employerA = (workingA && inputs.incomeKindA !== 'self') || streams.coverA,
-        employerB = (workingB && inputs.incomeKindB !== 'self') || streams.coverB;
+      const employerA = jobA || streams.coverA,
+        employerB = jobB || streams.coverB;
       let wages =
         wageA + wageB + extraIncome - healthPremiumA - healthPremiumB - streams.premiumA - streams.premiumB + seMainA + seMainB;
       // E1d: the taxable part of the year's one-time income enters the cash flow (appended: the old sum order is unchanged).
       if (lumpYear) wages += lumpFlow;
+      // PR 5: the unemployment benefit (appended: a year without it keeps the old sum).
+      if (uiA + uiB > 0) wages += uiA + uiB;
       const {
         traditionalContribA, traditionalContribB, traditionalContrib, rothContrib, acct: acctContrib,
         employerContrib: employerMatch, streamWageCutA, streamWageCutB, soloPlanCutA, soloPlanCutB, soloIraCutA, soloIraCutB,
@@ -578,8 +596,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         rmdB: rmdTaxB,
         streamWagesA: ssWagesA,
         streamWagesB: ssWagesB,
-        streamOtherA: lumpYear ? streams.otherA + lumpOtherA : streams.otherA,
-        streamOtherB: lumpYear ? streams.otherB + lumpOtherB : streams.otherB,
+        streamOtherA: uiA > 0 ? streamOtherA0 + uiA : streamOtherA0,
+        streamOtherB: uiB > 0 ? streamOtherB0 + uiB : streamOtherB0,
         streamWageCutA,
         streamWageCutB,
         streamPremiumA: streams.premiumA,
@@ -1170,8 +1188,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // The tier table is this year's return's filing status (E3, spec 5.1).
         const year2 = year + 2,
           survivor2 = year2 >= deathYear,
-          medA = !(survivor2 && deceasedIsA) && age + 2 >= 65 && !((inputs.incomeKindA !== 'self' && age + 2 < retireAgeA) || (cover2 & 1) !== 0),
-          medB = !singlePerson && !(survivor2 && deceasedIsB) && ageB + 2 >= 65 && !((inputs.incomeKindB !== 'self' && ageB + 2 < retireAgeB) || (cover2 & 2) !== 0);
+          medA = !(survivor2 && deceasedIsA) && age + 2 >= 65 && !((inputs.incomeKindA !== 'self' && age + 2 < retireAgeA && !activeIncomeChange(inputs, 'A', age + 2)?.unemployed) || (cover2 & 1) !== 0),
+          medB = !singlePerson && !(survivor2 && deceasedIsB) && ageB + 2 >= 65 && !((inputs.incomeKindB !== 'self' && ageB + 2 < retireAgeB && !activeIncomeChange(inputs, 'B', ageB + 2)?.unemployed) || (cover2 & 2) !== 0);
         // Batch 5 step 5b piece 3: the lines a sized conversion resolves a line target against, at a pre-conversion MAGI (household,
         // A's, B's), above it and up to `hi` (apply's lookup passes Infinity, so a line beyond the convertible balance is found and the
         // resolver caps the conversion at that balance, B6; a choice offering candidates inside the reach passes preMagi plus the
@@ -3097,6 +3115,13 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           taxableSaleForTax: cfLadderTax + wd.saleForTax,
           shortfall: flow < 0 && wd.need > 0 ? wd.need : 0,
         };
+        // PR 5: a year that pays an unemployment benefit carries it (household, A's, B's; in row.wages too). Only then: a key on
+        // every row would change every row's shape.
+        if (uiA + uiB > 0) {
+          row.unemploymentBenefit = uiA + uiB;
+          row.unemploymentBenefitA = uiA;
+          row.unemploymentBenefitB = uiB;
+        }
         // E1e: a year with an open or paid-out inherited account carries its fields; the draw is also a traditional withdrawal.
         if (inh !== null && INH_OUT.any) {
           row.inheritedTrad = bal.inheritedTrad;

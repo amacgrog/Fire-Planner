@@ -96,6 +96,35 @@ changes, which reproduces the old projections exactly. Additional expenses
 (`#extraExpensesGroup`) is `data-cat="spending"`; one-time expenses, other loans and the pre-retirement healthcare group are
 also `spending`; additional income is `income`; `extra` keeps survivor planning.
 
+## Income changes (US only)
+
+`state.incomeChanges` is a DYN list (ids `incChg<i>…`; container `#incomeChangeFields`, `DYN.incomeChanges` in `src/us/core/inputs/dyn.js`;
+Canada has none, `tests/unit/canada/income-changes-absent.test.js`). A row is `{ name, owner, unemployed, amount, benefitWeekly, weeks,
+startAge, endAge }`; `normalizeUsIncomeChanges` (`src/us/core/inputs/list-rules.js`, cap `LIST_MAX`) keeps `owner` `'A'` or `'B'`, `unemployed`
+only when literally `true`, `amount` and `benefitWeekly` at 0 or more, `weeks` a whole number 0-52 (default 26), `startAge` a whole age 0-120
+(whole, because the benefit is paid at `age === startAge`) and a blank `endAge` as 120 (open-ended). `amount` is kept while Unemployed is
+ticked (unticking restores it) and the engine ignores it then. The row's fields are the `name`, the owner (hidden for a single person), the
+Unemployed box (which hides the pay box and shows the benefit boxes), the new yearly pay, the weekly benefit (`benefitWeekly`, defaulting when
+the row is added to about half of Partner A's weekly pay, capped at $600, 0 when self-employed), the weeks, and the start and end ages,
+the partner's own age (a new row starts at Partner A's age + 1). Both defaults come from `incomeChangeDefaults(p)` in the US `dyn.js`; a
+switch of owner (the owner field's `onSet`, below) moves the start age and the benefit to the new owner's defaults, each only while it still
+holds the previous owner's default, so a typed value stays. `endAge` is an `int` number field with `blankTo: 120` (open-ended) and `startAge`
+one with a `blankTo` function giving the owner's age + 1 (Partner A's for a single person), so a cleared start box never makes the change apply from age 0; on `change` the box shows that value. A note appears when the start is at or past the owner's retirement age (no effect).
+
+`src/us/core/income/income-changes.js` holds the helpers. `activeIncomeChange(inputs, p, age)` is the owner's row active at that partner's age
+(start through end, inclusive) that started **latest** (the spending tiers' rule; a tie goes to the first row), `null` when none or when the
+list is missing (a hand-built test profile). `basePayAt(inputs, p, age)` is 0 for an Unemployed row, the row's `amount` otherwise, else
+`incomeA` / `incomeB`; `unemploymentBenefitAt(inputs, p, age)` is `benefitWeekly * min(52, weeks)` at the Unemployed row's `startAge`, else 0.
+**First-year rule:** the benefit is paid only in the year the partner's age equals the row's `startAge`, so a row that has already started
+(start age at or below the age now) pays no benefit. The engine multiplies it by the year's price level and pays it only while the partner is
+working (under the death-clamped retirement age), as not-earned income on that partner's slot (`streamOtherA/B`), also in `row.wages`;
+the row carries `unemploymentBenefit` / `unemploymentBenefitA` / `unemploymentBenefitB` only in a year that pays one. Base pay is read
+through these helpers ([engine.md](engine.md)); the field, the summary, the report, the wizard and the guidance read `incomeA` / `incomeB` directly.
+Health coverage and the tax treatment: [us-health.md](us-health.md). The key is in `monteCarloSeed` and the plan optimizer's `fingerprintJson`
+(a list that is empty adds nothing to either), and `tests/unit/us/income-changes.test.js` covers the helpers and the engine.
+A single person's Partner B row counts as Partner A's (`activeIncomeChange` reads `(inputs.singlePerson ? 'A' : r.owner)`, the rule income streams and lumps follow); survivor periods keep `singlePerson` false, so the survivor remap is unaffected.
+Test: `node test_dynamic_lists.js`.
+
 ## Children
 
 `state.children` is a seventh DYN list (ids `child<i>BirthYear` / `child<i>Student`; group `#childrenGroup`,
@@ -109,7 +138,7 @@ off, so a legacy row keeps its exact shape; `dependentsInYear` and the US `hasCh
 the one reader that loops over `inputs.children` itself, `hasChildAtMost(inputs, taxYear, maxAge)`) skip a child while `c.joinYear > taxYear` (a missing key
 compares false), so a joined child counts for its whole join year and its age stays `taxYear - birthYear`. The field
 uses the shared list renderer's opt-in `blank: true` / `placeholder` number options (`src/shared/core/inputs/dyn-fields.js`: a missing
-value shows an empty box; clearing the box deletes the key). Nothing is adjusted for children automatically (spending stays the
+value shows an empty box; clearing the box deletes the key; the third opt-in, `blankTo: n`, makes a cleared box read as `n` instead of deleting the key or reading 0: the income changes' end age uses `blankTo: 120`, open-ended, in `src/shared/ui/inputs/dynamic-list-editing.js`; `blankTo` may also be a function of the row, as the income changes' start age uses it). A select or check field may also carry `onSet(item, prev)`, called after a change of value (never for a typed box); it may change other values of the row and returns true to redraw the row's boxes, the focus returning to the field (the income changes' owner). Nothing is adjusted for children automatically (spending stays the
 user's). `dependentsInYear(inputs, taxYear)` (shared, now in `src/shared/core/inputs/lists.js`, takes a CALENDAR year; the US
 engines pass `taxYearOf(ctx, yearIndex)`) returns `{ age, student, qualifyingChild }` per child born by then, with
 `age = taxYear - birthYear` (a birth year counts as age 0 for the whole year). `qualifyingChild` is the

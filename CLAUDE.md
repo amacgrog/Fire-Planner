@@ -119,6 +119,7 @@ One line each; the topic file named holds the background.
   `ss-survivor.test.js` and `ss-spousal.test.js` scan `src/us/core/`; [us-social-security.md](docs/architecture/us-social-security.md)).
 - A new run site of the normal projection goes through `runSourceFor` (`src/shared/core/projection/run-source.js`), or that run silently
   ignores a market scenario (`tests/unit/shared/run-source.test.js`; [market-scenarios.md](docs/architecture/market-scenarios.md)).
+- A US base-pay read goes through `basePayAt` / `activeIncomeChange` (`src/us/core/income/income-changes.js`), never `inputs.incomeA` / `incomeB` directly. The input side stays direct: the field, the summary, the report, the wizard and the guidance read `state.incomeA` / `incomeB` themselves.
 
 **MAGI iteration** ([magi-iteration.md](docs/architecture/magi-iteration.md)):
 

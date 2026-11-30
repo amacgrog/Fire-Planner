@@ -60,7 +60,7 @@ async function run(browser, file) {
   const lists = ['loans', 'incomeSources', 'oneTimeIncome', 'extraExpenses', 'lumpExpenses'];
   for (const l of lists) check(await page.$(`[data-dyn-add="${l}"]`), `Add button for ${l}`);
   check((await page.$$('.dyn-row')).length === 0, 'no rows by default');
-  check((await page.$$('.dyn-empty')).length === 7, 'empty-state text in all seven lists');
+  check((await page.$$('.dyn-empty')).length === (file === 'Planner_US.html' ? 8 : 7), 'empty-state text in every list');
   const base = await rows(page);
   const ageA = await num(page, '#ageA'),
     infl = (await num(page, '#inflation')) / 100,
@@ -203,6 +203,97 @@ async function run(browser, file) {
   await page.waitForTimeout(100);
   check(!(await page.$eval('[data-dyn-add="loans"]', (b) => b.disabled)), 'Add re-enabled after removing');
 
+  // 11b. US only: the Income changes list (PR 5).
+  let incBaseRows;
+  if (file === 'Planner_US.html') {
+    await fill(page, '#healthPremiumA', 200);
+    incBaseRows = await rows(page);
+    const baseRows = incBaseRows,
+      a0 = await num(page, '#ageA'),
+      yr = a0 + 1;
+    await add(page, 'incomeChanges');
+    check((await page.textContent('#incomeChangeFields .dyn-row [data-dyn-title]')).trim() === 'Income change 1', 'income change row title reads Income change 1');
+    check((await num(page, '#incChg0StartAge')) === yr, 'income change starts the year after Partner A age');
+    check((await num(page, '#incChg0EndAge')) === 120, 'income change ends at 120 by default');
+    await fill(page, '#incChg0StartAge', yr);
+    await fill(page, '#incChg0EndAge', yr);
+    await fill(page, '#incChg0Amount', 0);
+    const paid = atAge(await rows(page), yr),
+      base = atAge(baseRows, yr);
+    check(paid.contributions !== base.contributions, 'income change at $0 pay changes that year contributions');
+    check(paid.payrollPremiums === base.payrollPremiums, 'income change at $0 pay keeps payroll premiums (unpaid leave)');
+    // A cleared end age reads as open-ended (120), not 0.
+    await page.fill('#incChg0EndAge', '');
+    await page.evaluate(() => window.__test_flushRender());
+    const open = await rows(page);
+    check(atAge(open, yr + 3).contributions !== atAge(baseRows, yr + 3).contributions, 'a cleared end age stays open-ended (the change still applies later)');
+    await fill(page, '#incChg0EndAge', yr);
+    // Unemployed: pay field hides, benefit and weeks show.
+    await page.check('#incChg0Unemployed');
+    await page.evaluate(() => window.__test_flushRender());
+    const vis = (sel) => page.$eval(sel, (e) => !e.closest('[data-dyn-wrap]').hidden);
+    check(!(await vis('#incChg0Amount')), 'Unemployed hides the pay field');
+    check((await vis('#incChg0BenefitWeekly')) && (await vis('#incChg0Weeks')), 'Unemployed shows the benefit and weeks fields');
+    await fill(page, '#incChg0BenefitWeekly', 400);
+    await fill(page, '#incChg0Weeks', 10);
+    // The exact benefit: the same row unticked at $0 pay, with no payroll premium either way, differs by the benefit alone.
+    await fill(page, '#healthPremiumA', 0);
+    await page.uncheck('#incChg0Unemployed');
+    await page.evaluate(() => window.__test_flushRender());
+    const noPay = atAge(await rows(page), yr);
+    await page.check('#incChg0Unemployed');
+    await page.evaluate(() => window.__test_flushRender());
+    const un = await rows(page),
+      u = atAge(un, yr);
+    await fill(page, '#healthPremiumA', 200);
+    const unPrem = atAge(await rows(page), yr);
+    check(unPrem.payrollPremiums === 0, 'Unemployed year has no payroll premiums');
+    check(u.unemploymentBenefit >= 4000, 'Unemployed year pays at least 400 x 10 weeks: ' + u.unemploymentBenefit);
+    check(noPay.wages + u.unemploymentBenefit === u.wages, 'Unemployed year wages differ from the $0-pay year by exactly the benefit');
+    check(!atAge(un, yr + 1).unemploymentBenefit, 'benefit is paid in the start year only');
+    // After-retirement note.
+    const ret = await num(page, '#retireAgeA');
+    await fill(page, '#incChg0StartAge', ret);
+    check((await page.textContent('#incomeChangeFields [data-dyn-k="retireNote"]')).includes('no effect'), 'note appears when the start age is at or past retirement');
+    await fill(page, '#incChg0StartAge', yr);
+    check(!(await page.textContent('#incomeChangeFields [data-dyn-k="retireNote"]')).trim(), 'note is empty before retirement');
+    // Owner select hides for a single person.
+    check(await vis('#incChg0Owner'), 'owner select shows for a couple');
+    await page.evaluate(() => { document.getElementById('singlePerson').click(); });
+    await page.evaluate(() => window.__test_flushRender());
+    check(!(await vis('#incChg0Owner')), 'owner select hides for a single person');
+    await page.evaluate(() => { document.getElementById('singlePerson').click(); });
+    await page.evaluate(() => window.__test_flushRender());
+    // A second row, so the mobile check below runs with two open (row 0 stays Unemployed).
+    await add(page, 'incomeChanges');
+    await page.evaluate(() => window.__test_flushRender());
+    // Defaults follow the owner: a switch to Partner B moves an untouched start age and benefit to B's; a typed value stays.
+    const b0 = a0 + 3,
+      ageB0 = await num(page, '#ageB'),
+      incomeB0 = await num(page, '#incomeB');
+    await fill(page, '#ageB', b0);
+    await fill(page, '#incomeB', 52000);
+    const startA = await num(page, '#incChg1StartAge'),
+      benefitA = await num(page, '#incChg1BenefitWeekly');
+    await page.selectOption('#incChg1Owner', 'B');
+    check((await num(page, '#incChg1StartAge')) === b0 + 1, 'owner switch moves the untouched start age to Partner B age + 1');
+    check((await num(page, '#incChg1BenefitWeekly')) === 500, 'owner switch moves the untouched benefit to half of Partner B weekly pay');
+    await page.selectOption('#incChg1Owner', 'A');
+    check((await num(page, '#incChg1StartAge')) === startA && (await num(page, '#incChg1BenefitWeekly')) === benefitA, 'switching back restores Partner A defaults');
+    check((await page.evaluate(() => document.activeElement && document.activeElement.id)) === 'incChg1Owner', 'focus returns to the owner select after the redraw');
+    await fill(page, '#incChg1StartAge', a0 + 5);
+    await page.selectOption('#incChg1Owner', 'B');
+    check((await num(page, '#incChg1StartAge')) === a0 + 5, 'a typed start age stays on an owner switch');
+    // A cleared start age reads as the owner's next age, not 0 (which would apply the change from birth).
+    await page.fill('#incChg1StartAge', '');
+    await page.evaluate(() => window.__test_flushRender());
+    check((await page.evaluate(() => window.__test_getState().incomeChanges[1].startAge)) === b0 + 1, 'a cleared start age reads as the owner next age');
+    await page.dispatchEvent('#incChg1StartAge', 'change');
+    check((await num(page, '#incChg1StartAge')) === b0 + 1, 'a cleared start box shows the age in use after change');
+    await fill(page, '#ageB', ageB0);
+    await fill(page, '#incomeB', incomeB0);
+  }
+
   // 12. Mobile: no horizontal overflow with everything populated.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(300);
@@ -213,6 +304,16 @@ async function run(browser, file) {
   await page.press('#extraExp0Name', 'Tab');
   const rmRight = await page.$eval('#extraExpenseFields [data-dyn-remove="0"]', (b) => b.getBoundingClientRect().right);
   check(rmRight > 0 && rmRight <= 390, 'remove button inside the viewport for a 40-character unbroken name');
+  if (file === 'Planner_US.html') {
+    // Remove both income changes: the rows are restored.
+    for (const i of [1, 0]) await page.click('#incomeChangeFields [data-dyn-remove="' + i + '"]');
+    await page.evaluate(() => window.__test_flushRender());
+    const back = await rows(page);
+    check(
+      back.every((r, i) => r.contributions === incBaseRows[i].contributions && r.payrollPremiums === incBaseRows[i].payrollPremiums && r.wages === incBaseRows[i].wages),
+      'removing the income changes restores the rows',
+    );
+  }
   check(errors.length === 0, 'no page errors: ' + errors.join('; '));
   await ctx.close();
 

@@ -12,7 +12,7 @@ Badges: the next free US / Canada number at the time of each PR (US V209 and Can
 | 2b | 8 bond ladder build target: loan payments in, home purchase out | US + Canada | [2026-11-29-pr2b-ladder-target-loans.md](2026-11-29-pr2b-ladder-target-loans.md) (stacked on #133) |
 | 3 | 2 spending bands in the cash-flow chart | US + Canada | [2026-11-29-pr3-spending-bands.md](2026-11-29-pr3-spending-bands.md) |
 | 4 | 3 "Healthcare before Medicare" first in Spending | US | [2026-11-30-pr4-healthcare-group.md](2026-11-30-pr4-healthcare-group.md) |
-| 5 | 4 income changes list | US | to write |
+| 5 | 4 income changes list | US | [2026-11-30-pr5-income-changes.md](2026-11-30-pr5-income-changes.md) (built, V215) |
 | — | 5 optimizer check: a diagnosis run outside the repo (the owner's scenario never enters the public repo); a PR only if it finds a defect | US | any time |
 | 6 | Assets PR 1: loans with a start age | US + Canada | to write |
 | 7 | Assets PR 2: the Other assets list (engine) | US | to write |

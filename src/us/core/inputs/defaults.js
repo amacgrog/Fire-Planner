@@ -182,6 +182,7 @@
     // "Add another" lists — all start empty; see normalizeLists().
     loans: [],
     spendingTiers: [],
+    incomeChanges: [],
     incomeSources: [],
     oneTimeIncome: [],
     extraExpenses: [],

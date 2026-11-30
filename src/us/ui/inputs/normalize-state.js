@@ -5,7 +5,7 @@ import { normalizeLists } from '../../../shared/core/inputs/lists.js';
 import { normalizeMarketScenario } from '../../../shared/core/inputs/market-scenario.js';
 import { isValidStoredPlan, migrateStoredPlan } from '../../core/cliff-plan/plan-shape.js';
 import { defaults } from '../../core/inputs/defaults.js';
-import { normalizeUsLumps, normalizeUsStreams } from '../../core/inputs/list-rules.js';
+import { normalizeUsIncomeChanges, normalizeUsLumps, normalizeUsStreams } from '../../core/inputs/list-rules.js';
 import { clampSsBenefitCutPct, ssBenefitCutYear } from '../../core/inputs/ss-benefit-cut.js';
 import { clampFedRateChangePct, fedRateYear } from '../../core/inputs/fed-rate-change.js';
 import { clampSsStartAges } from '../../core/inputs/ss-start-age.js';
@@ -53,6 +53,7 @@ import { FIELDS } from './fields.js';
     normalizeLists(s, raw);
     normalizeUsStreams(s, raw);
     normalizeUsLumps(s, raw);
+    normalizeUsIncomeChanges(s, raw);
     s.dismissedEstimates = Array.isArray(raw?.dismissedEstimates) ? raw.dismissedEstimates : [];
     s.guidanceGoals = normalizeGoals(raw?.guidanceGoals);
     s.dismissedUnusualAssumptions = Array.isArray(raw?.dismissedUnusualAssumptions)
