@@ -241,7 +241,7 @@ Related: [lists.md](lists.md), [module-system.md](module-system.md), [test-inven
   `spendingBands(row)`: the year's spending in five bands, in the order housing, healthcare (`row.healthcare + row.ltc`),
   loans, everyday and other (extra and lump expenses), colored by `SPENDING_BAND_COLORS` (a dark-to-light slate run, all distinct
   from `CASH_FLOW_COLORS`) and named by `SPENDING_BAND_LABELS`. Payroll premiums are left out of Healthcare on purpose (the chart's
-  money in is wages net of them), so the Healthcare band can sit below the Sankey's healthcare figure. In / out draws the bands in
+  money in is wages net of them; the Sankey shows them as their own Essentials item, Payroll health premiums). In / out draws the bands in
   place of the one Spending segment (the legend lists them); Bars + lines and Simple are unchanged. The In / out and Bars + lines
   tooltips list the bands as `.cf-band` lines (`data-key="band:<key>"`, `data-value` in display dollars) under the Spending
   `.cf-item`, which stays the one `.cf-item` for spending (bands are not `.cf-item`); a band's sub line names its items (one
