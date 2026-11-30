@@ -273,12 +273,14 @@ async function run(browser, file) {
       incomeB0 = await num(page, '#incomeB');
     await fill(page, '#ageB', b0);
     await fill(page, '#incomeB', 52000);
-    const startA = await num(page, '#incChg1StartAge');
+    const startA = await num(page, '#incChg1StartAge'),
+      benefitA = await num(page, '#incChg1BenefitWeekly');
     await page.selectOption('#incChg1Owner', 'B');
     check((await num(page, '#incChg1StartAge')) === b0 + 1, 'owner switch moves the untouched start age to Partner B age + 1');
     check((await num(page, '#incChg1BenefitWeekly')) === 500, 'owner switch moves the untouched benefit to half of Partner B weekly pay');
     await page.selectOption('#incChg1Owner', 'A');
-    check((await num(page, '#incChg1StartAge')) === startA, 'switching back restores Partner A defaults');
+    check((await num(page, '#incChg1StartAge')) === startA && (await num(page, '#incChg1BenefitWeekly')) === benefitA, 'switching back restores Partner A defaults');
+    check((await page.evaluate(() => document.activeElement && document.activeElement.id)) === 'incChg1Owner', 'focus returns to the owner select after the redraw');
     await fill(page, '#incChg1StartAge', a0 + 5);
     await page.selectOption('#incChg1Owner', 'B');
     check((await num(page, '#incChg1StartAge')) === a0 + 5, 'a typed start age stays on an owner switch');
@@ -286,6 +288,8 @@ async function run(browser, file) {
     await page.fill('#incChg1StartAge', '');
     await page.evaluate(() => window.__test_flushRender());
     check((await page.evaluate(() => window.__test_getState().incomeChanges[1].startAge)) === b0 + 1, 'a cleared start age reads as the owner next age');
+    await page.dispatchEvent('#incChg1StartAge', 'change');
+    check((await num(page, '#incChg1StartAge')) === b0 + 1, 'a cleared start box shows the age in use after change');
     await fill(page, '#ageB', ageB0);
     await fill(page, '#incomeB', incomeB0);
   }

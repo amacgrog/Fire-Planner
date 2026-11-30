@@ -49,9 +49,12 @@ import { render } from '#country/ui/seam-render';
           const n = Number(el.value) || 0;
           item[f.key] = f.int ? Math.max(0, Math.round(n)) : n;
         }
-        // `onSet(item, prev)`: a field whose new value changes others of the row's values; true redraws the row's boxes.
-        if (f.onSet && item[f.key] !== prev && f.onSet(item, prev)) renderDynList(name, true);
-        else dynApplyVisibility(name);
+        // `onSet(item, prev)` (a select or check field; never run for a typed box): a new value that changes others of the row's
+        // values; true redraws the row's boxes, and the focus returns to the redrawn field.
+        if (!typed && f.onSet && item[f.key] !== prev && f.onSet(item, prev)) {
+          renderDynList(name, true);
+          document.getElementById(el.id)?.focus();
+        } else dynApplyVisibility(name);
         if (typed) scheduleRender(el);
         else render();
         saveInputs();
@@ -62,8 +65,16 @@ import { render } from '#country/ui/seam-render';
       container.addEventListener('change', (e) => {
         if ((e.target.matches('input[data-dyn-k]') && e.target.type === 'checkbox') || e.target.matches('select[data-dyn-k]')) apply(e.target);
         else if (e.target.matches('input[data-dyn-k]')) {
-          if (spec.fields.some((x) => x.key === e.target.dataset.dynK && x.kind === 'text')) apply(e.target);
-          else flushRender();
+          const f = spec.fields.find((x) => x.key === e.target.dataset.dynK);
+          if (f && f.kind === 'text') apply(e.target);
+          else {
+            // A box left empty under a `blankTo` function shows the value in use (a start age, unlike an open end age, is not obvious).
+            if (f && typeof f.blankTo === 'function' && String(e.target.value).trim() === '') {
+              const item = state[spec.key][Number(e.target.dataset.dynI)];
+              if (item) e.target.value = item[f.key];
+            }
+            flushRender();
+          }
         }
       });
       container.addEventListener('click', (e) => {
