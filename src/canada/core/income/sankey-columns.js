@@ -198,7 +198,6 @@ import { cppAndOasIncome } from './year-stages.js';
     ];
     let total = 0;
     for (const g of inGroups) total += g.value;
-    // the unfolded loan and extra items (the cash-flow chart's Loans and Other expenses bands' tooltips read them)
     const spendItems = { loans: loanItems.filter((it) => it.value > 0), other: extraItems.filter((it) => it.value > 0) };
     return { total, in: inGroups, out: outGroups, issues, spendItems };
   }

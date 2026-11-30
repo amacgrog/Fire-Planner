@@ -14,7 +14,7 @@ import { makeCounter } from '../helpers/count.js';
 const require = createRequire(import.meta.url);
 const { LOAN } = require('../../helpers/plan-households.js');
 
-const NEW_COUNT = 1483;
+const NEW_COUNT = 1484;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -69,10 +69,12 @@ it('lists: two loans, a named tier, an extra and a lump expense, LTC, a rent-the
   const rows = S.e.simulate().rows;
   const res = await check('lists', S, rows);
   feature('lists: a loan payment', rows.some((r) => r.loanPayment > 0));
-  feature('lists: a loan ends mid-run', rows.some((r, i) => i > 0 && rows[i - 1].loanPayment > 0 && r.loanPayment < rows[i - 1].loanPayment));
+  feature('lists: a loan ends mid-run (two loan items, then one)', res.some((x, i) => x.k.spendItems.loans.length === 2 && res.slice(i + 1).some((y) => y.k.spendItems.loans.length === 1)));
   feature('lists: LTC', rows.some((r) => r.ltc > 0));
   feature('lists: healthcare', rows.some((r) => r.healthcare > 0));
   feature('lists: housing', rows.some((r) => r.housing > 0));
+  const at = (age) => rows.find((r) => r.age === age);
+  feature('lists: the purchase at 52 changes housing', at(52).housing !== at(51).housing);
   feature('lists: an extra expense', rows.some((r) => r.extraExpense > 0));
   feature('lists: a lump expense', rows.some((r) => r.lumpExpense > 0));
   feature('lists: the Loans tooltip items', res.some((x) => x.k.spendItems.loans.length === 2));
