@@ -38,7 +38,8 @@ import { openingAccounts, retirementTotal, sumSlots } from '../../core/accounts/
       : state.incomeA === state.incomeB
         ? `${compact(state.incomeA)} each`
         : `${compact(state.incomeA)} + ${compact(state.incomeB)}`;
-    setGroupState('incomeGroupState', `${incomeText} · ${state.incomeGrowth}%/yr growth`);
+    const changeCount = (state.incomeChanges || []).length;
+    setGroupState('incomeGroupState', `${incomeText} · ${state.incomeGrowth}%/yr growth${changeCount ? ` · ${changeCount} change${changeCount === 1 ? '' : 's'}` : ''}`);
 
     // Retirement contributions: 401(k) contribution % + account type, plus
     // mega backdoor clause when enabled.

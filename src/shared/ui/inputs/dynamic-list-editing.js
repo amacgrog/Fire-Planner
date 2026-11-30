@@ -42,6 +42,8 @@ import { render } from '#country/ui/seam-render';
         else if (f.kind === 'money') item[f.key] = Number(String(el.value).replace(/[^0-9]/g, '')) || 0;
         // `blank: true`: an empty box (a number input also reports '' for partly typed invalid text) deletes the key.
         else if (f.blank && String(el.value).trim() === '') delete item[f.key];
+        // `blankTo: n`: an empty box reads as n (the end age of an open-ended row).
+        else if (f.blankTo !== undefined && String(el.value).trim() === '') item[f.key] = f.blankTo;
         else {
           const n = Number(el.value) || 0;
           item[f.key] = f.int ? Math.max(0, Math.round(n)) : n;
