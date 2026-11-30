@@ -2,6 +2,7 @@
 
 import { defaults } from '#country/core/seam-defaults';
 import { LIST_NAME_MAX } from './list-titles.js';
+import { loanStartYear } from '../income/spending-and-loans.js';
 
   // Normalizes any raw/partial state object (a legacy autosave, an imported
   // scenario file from an older or newer version of this tool, or a
@@ -86,6 +87,8 @@ import { LIST_NAME_MAX } from './list-titles.js';
       minPct: num(l.minPct, 2, 0, 100),
       minFloor: num(l.minFloor, 25, 0),
       payment: num(l.payment, 0, 0),
+      // PR 6: a start age (Partner A's), kept only when it is a number, after the old keys; absent (every older save) runs now.
+      ...(typeof l.startAge === 'number' && Number.isFinite(l.startAge) ? { startAge: Math.min(120, Math.max(0, Math.round(l.startAge))) } : {}),
     }));
     // Feedback B5: a card cannot pay nothing at all. A 0% minimum with a $0 floor and no payment reads as a 1% minimum
     // (revolvingSchedule reads a live row the same way).
@@ -198,15 +201,22 @@ import { LIST_NAME_MAX } from './list-titles.js';
     }
     return out;
   }
-  // The inputs as the seed, the stored-plan fingerprint and the guidance memo hash them: without the row names, and without a
+  // The inputs as the seed, the stored-plan fingerprint and the guidance memo hash them: without the row names, without a
   // fixed-term loan's revolving keys (feedback B3; the engine reads none of them for that row), so a save with a fixed-term
-  // loan hashes as it did before revolving rows existed.
+  // loan hashes as it did before revolving rows existed, and without a start age the engine ignores (PR 6: a revolving row's,
+  // or one at or below today's age, which runs as a row without one).
   export function withoutInertListKeys(inputs) {
     const out = withoutListNames(inputs);
     if (Array.isArray(out.loans))
       out.loans = out.loans.map((r) => {
-        if (!r || typeof r !== 'object' || r.type === 'revolving') return r;
+        if (!r || typeof r !== 'object') return r;
+        if (r.type === 'revolving') {
+          if (!('startAge' in r)) return r;
+          const { startAge, ...card } = r;
+          return card;
+        }
         const { type, minPct, minFloor, payment, ...rest } = r;
+        if ('startAge' in rest && loanStartYear(rest, inputs.ageA) === 0) delete rest.startAge;
         return rest;
       });
     return out;
