@@ -3,6 +3,7 @@
 import { filingKey, SS_BASE } from '../tax/federal-rules.js';
 import { taxableSsOnRow, taxableSocialSecurity } from '../tax/social-security-tax.js';
 import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js';
+import { basePayAt } from '../income/income-changes.js';
 
   // E3 (spec 5.2): the IRMAA appeal events of a run, per person, by first post-event year E (the year after the last
   // working year, or the death year): 0 none, 1 the end of a W-2 or self-employed stream, 2 a main-job retirement, 3 a
@@ -28,10 +29,11 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       if (married(E)) put(!b, E, kind);
     };
     const eA = retireAgeA - ctx.inputs.ageA;
-    if (ctx.inputs.incomeA > 0 && eA >= 1 && eA <= projectionYears) cover(false, eA, 2);
+    // PR 5: the pay in the last working year (an income change can set it; with none, incomeA).
+    if (basePayAt(ctx.inputs, 'A', retireAgeA - 1) > 0 && eA >= 1 && eA <= projectionYears) cover(false, eA, 2);
     if (!singlePerson) {
       const eB = retireAgeB - ctx.inputs.ageB;
-      if (ctx.inputs.incomeB > 0 && eB >= 1 && eB <= projectionYears) cover(true, eB, 2);
+      if (basePayAt(ctx.inputs, 'B', retireAgeB - 1) > 0 && eB >= 1 && eB <= projectionYears) cover(true, eB, 2);
     }
     for (const s of ctx.inputs.incomeSources) {
       if ((s.kind !== 'wages' && s.kind !== 'self') || !(s.amount > 0) || !(s.startAge <= s.endAge)) continue;

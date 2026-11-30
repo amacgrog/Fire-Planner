@@ -9,6 +9,7 @@ import { MEDICAID_RULES, medicaidLimit } from '../healthcare/medicaid-rules.js';
 import { CTC_MAX_AGE, CTC_PHASE_START, taxFor } from '../tax/federal-tax.js';
 import { returnStatusA, irmaaSsOf } from '../tax/social-security-tax.js';
 import { paidBenefitYearly, ssPaidShare, survivorBenefitYearly } from '../income/social-security.js';
+import { basePayAt } from '../income/income-changes.js';
 import { pct } from '../../../shared/core/format/numbers.js';
 import { rmdDivisor, rmdStartAge } from '../income/distributions.js';
 import { BRACKET_CANDIDATES } from './plan-shape.js';
@@ -380,8 +381,8 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
       paid = ssPaidShare(ctx, y);
     let v = paidBenefitYearly(ctx, 'A', inputs.ageA + y, factor, paid) + pensionAt(inputs, singlePerson, 'A', inputs.ageA + y, factor) + (singlePerson ? 0 : paidBenefitYearly(ctx, 'B', inputs.ageB + y, factor, paid) + pensionAt(inputs, singlePerson, 'B', inputs.ageB + y, factor));
     if (wagesTo !== null) {
-      if (inputs.ageA + y < wagesTo.retireAgeA) v += inputs.incomeA * factor;
-      if (!singlePerson && inputs.ageB + y < wagesTo.retireAgeB) v += inputs.incomeB * factor;
+      if (inputs.ageA + y < wagesTo.retireAgeA) v += basePayAt(inputs, 'A', inputs.ageA + y) * factor;
+      if (!singlePerson && inputs.ageB + y < wagesTo.retireAgeB) v += basePayAt(inputs, 'B', inputs.ageB + y) * factor;
     }
     return v;
   }

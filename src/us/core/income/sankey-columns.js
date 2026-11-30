@@ -7,6 +7,7 @@ import { itemLabel, LIST_ROW_TITLES } from '../../../shared/core/inputs/list-tit
 import { itemGrowthFactor, lumpExpenseHits, loanSchedules } from '../../../shared/core/income/spending-and-loans.js';
 import { pensionIncome } from '../../../shared/core/income/pension-income.js';
 import { socialSecurityIncome } from './social-security.js';
+import { basePayAt } from './income-changes.js';
 
   // A list row's item: its name (or row title) as the label, the row title as `sub` when it is named, the list it came from.
   function listItem(key, listKey, row, i, value) {
@@ -73,8 +74,8 @@ import { socialSecurityIncome } from './social-security.js';
     const selfA = inputs.incomeKindA === 'self',
       selfB = inputs.incomeKindB === 'self',
       workingB = !singlePerson && row.workingB;
-    if (row.workingA && !selfA) earned.push({ key: 'wagesA', label: 'Wages' + who('A'), value: inputs.incomeA * incomeFactor });
-    if (workingB && !selfB) earned.push({ key: 'wagesB', label: 'Wages' + who('B'), value: inputs.incomeB * incomeFactor });
+    if (row.workingA && !selfA) earned.push({ key: 'wagesA', label: 'Wages' + who('A'), value: basePayAt(inputs, 'A', age) * incomeFactor });
+    if (workingB && !selfB) earned.push({ key: 'wagesB', label: 'Wages' + who('B'), value: basePayAt(inputs, 'B', ageB) * incomeFactor });
     const streams = inputs.incomeSources;
     for (let i = 0; i < streams.length; i++) {
       const s = streams[i],
@@ -87,8 +88,8 @@ import { socialSecurityIncome } from './social-security.js';
         earned.push(listItem('stream:' + i, 'incomeSources', s, i, amount));
       } else other.push(listItem('stream:' + i, 'incomeSources', s, i, amount));
     }
-    if (row.workingA && selfA) earned.push({ key: 'seA', label: 'Self-employment' + who('A'), value: inputs.incomeA * incomeFactor });
-    if (workingB && selfB) earned.push({ key: 'seB', label: 'Self-employment' + who('B'), value: inputs.incomeB * incomeFactor });
+    if (row.workingA && selfA) earned.push({ key: 'seA', label: 'Self-employment' + who('A'), value: basePayAt(inputs, 'A', age) * incomeFactor });
+    if (workingB && selfB) earned.push({ key: 'seB', label: 'Self-employment' + who('B'), value: basePayAt(inputs, 'B', ageB) * incomeFactor });
     earned.push({ key: 'employer', label: 'Employer contributions', value: row.employerContrib });
     const lumps = inputs.oneTimeIncome;
     for (let i = 0; i < lumps.length; i++) {
@@ -96,6 +97,9 @@ import { socialSecurityIncome } from './social-security.js';
       if (Math.round(o.age) !== age || o.kind === 'inheritedTrad' || o.kind === 'inheritedRoth') continue;
       other.push(listItem('lump:' + i, 'oneTimeIncome', o, i, o.amount * (o.flat ? 1 : factor)));
     }
+    // PR 5: the unemployment benefit (the row carries it per partner, only in a year that pays it; in row.wages).
+    if (row.unemploymentBenefitA > 0) other.push({ key: 'unemploymentA', label: 'Unemployment benefits' + who('A'), value: row.unemploymentBenefitA });
+    if (row.unemploymentBenefitB > 0) other.push({ key: 'unemploymentB', label: 'Unemployment benefits' + who('B'), value: row.unemploymentBenefitB });
     const seIn = row.seSettlementIn ?? 0;
     if (seIn > 0) other.push({ key: 'settlement', label: 'Health deduction settlement', value: seIn });
     // The pair has one row figure (spec 3.4): the rest goes to Other inflows; an excess drops both splits into one item.

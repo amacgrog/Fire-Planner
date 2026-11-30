@@ -1,5 +1,7 @@
 // US Social Security income by year (one benefit formula for the engine, the cliff plan and the Sankey: own, spousal, widowed and survivor benefits), with the earnings test, claiming text and the claiming search's axes
 
+import { basePayAt } from './income-changes.js';
+
   // The share of scheduled Social Security paid in projection year `year` (feedback B2): 1, or 1 less the benefit cut from
   // January of its calendar start year on (a what-if: the trust fund running out, or a higher full retirement age).
   // `(100 - pct) / 100`, so 22% is the double nearest 0.78. C4's means test (a later item) will multiply its own per-year
@@ -316,23 +318,29 @@
   // and a permanently higher benefit from then on returns the months withheld. A condition-based item of the
   // "Worth a second look" list (see `check` and `message` in computeUnusualAssumptions).
   export const SS_EARNINGS_TEST_2026 = { lower: 24480, higher: 65160 };
+  // Partner p has some pay (basePayAt: incomeX, or an income change) at an age a with floor(start) <= a < end, the years the
+  // earnings test withholds from the claim. With no income changes this is incomeX > 0 whenever floor(start) < end (PR 5).
+  function paidBetween(inputs, p, start, end) {
+    for (let a = Math.floor(start); a < end; a++) if (basePayAt(inputs, p, a) > 0) return true;
+    return false;
+  }
   export function ssBeforeRetirementCase(ctx, p) {
     if (p === 'B' && ctx.inputs.singlePerson) return null;
     const start = ctx.inputs['ssStartAge' + p],
       retire = ctx.inputs['retireAge' + p],
       fra = ssFullRetirementAgeMonths(ctx.taxYear - ctx.inputs['age' + p]) / 12;
-    if (!(ctx.inputs['ssMonthly' + p] > 0) || !(ctx.inputs['income' + p] > 0)) return null;
-    return start < retire && start < fra ? { start, retire, fra } : null;
+    if (!(ctx.inputs['ssMonthly' + p] > 0)) return null;
+    return start < retire && start < fra && paidBetween(ctx.inputs, p, start, Math.min(retire, fra)) ? { start, retire, fra } : null;
   }
   // The same check for a widowed single person's survivor benefit (SS PR 2): the earnings test applies to it too, and ends at
   // the full retirement age of the retirement table (20 CFR 404.415(a) cites 404.409(a)), not the survivor table.
   export function ssSurvivorBeforeRetirementCase(ctx) {
     const inputs = ctx.inputs;
-    if (!inputs.singlePerson || inputs.ssWidowed !== true || !(inputs.ssSurvivorMonthlyFra > 0) || !(inputs.incomeA > 0)) return null;
+    if (!inputs.singlePerson || inputs.ssWidowed !== true || !(inputs.ssSurvivorMonthlyFra > 0)) return null;
     const start = ssSurvivorStartResolved(ctx),
       retire = inputs.retireAgeA,
       fra = ssFullRetirementAgeMonths(ctx.taxYear - inputs.ageA) / 12;
-    return start < retire && start < fra ? { start, retire, fra } : null;
+    return start < retire && start < fra && paidBetween(inputs, 'A', start, Math.min(retire, fra)) ? { start, retire, fra } : null;
   }
   export function fraText(fra) {
     const years = Math.floor(fra),
