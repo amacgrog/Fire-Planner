@@ -63,6 +63,24 @@ import { CURRENT_YEAR } from '../inputs/current-year.js';
     cashTopUp: { light: '#b0307a', dark: '#d0407f' },
     reinvested: { light: '#4a4fd0', dark: '#6a6fe0' },
   };
+  // The cash-flow chart's spending bands: shades of the spending slate (CASH_FLOW_COLORS.spending is the middle one), dark to
+  // light from the axis, so Spending still reads as one block; the 1 px gaps between segments and the legend name each band.
+  // `loans` equals `spending` by design: Spending is no longer drawn in In / out and Bars draws no spending segment, so no
+  // pixel count of a swatch can confuse them.
+  export const SPENDING_BAND_COLORS = {
+    housing: { light: '#3d4a5c', dark: '#5d6e84' },
+    healthcare: { light: '#4e5d73', dark: '#71839a' },
+    loans: { light: '#5f6f86', dark: '#8497ad' },
+    everyday: { light: '#7a899e', dark: '#9dadc0' },
+    other: { light: '#97a4b6', dark: '#b8c4d2' },
+  };
+  export const SPENDING_BAND_LABELS = {
+    housing: 'Housing',
+    healthcare: 'Healthcare',
+    loans: 'Loans',
+    everyday: 'Everyday spending',
+    other: 'Other expenses',
+  };
   // load-time: reads only CASH_FLOW_COLORS, a literal declared above in this file
   // The cash-flow diagram's group hues (light, dark): the bar chart's colors where the bar chart has the same thing (income,
   // lifetime income, tax, spending, contributions, shortfall), else a hue the group's column does not use. Items take their
