@@ -183,7 +183,7 @@ import { LIST_NAME_MAX } from './list-titles.js';
     delete s.otherIncomeEnabled;
   }
   // load-time: freezes a literal; reads nothing
-  const NAMED_LISTS = Object.freeze(['loans', 'incomeSources', 'oneTimeIncome', 'extraExpenses', 'spendingTiers', 'lumpExpenses']);
+  const NAMED_LISTS = Object.freeze(['loans', 'incomeSources', 'oneTimeIncome', 'extraExpenses', 'spendingTiers', 'lumpExpenses', 'incomeChanges']);
   // A shallow copy of the inputs without the optional `name` of every list row (a name changes no number, so it stays out of the
   // Monte Carlo seed and the stored-plan fingerprint); a row without a `name` key is returned as it is.
   export function withoutListNames(inputs) {
