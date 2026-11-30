@@ -40,6 +40,8 @@ per-band item names (each loan, each extra / one-time expense, the active tier's
 - The band threshold is the chart's one threshold: a band under one display dollar is not drawn, not in the legend and not in the
   tooltip (`counts`).
 - Band order everywhere (stack from the axis down, legend, tooltip): Housing, Healthcare, Loans, Everyday spending, Other expenses.
+- Labels and colors of the bands are shared literals in `charts.js` (`SPENDING_BAND_LABELS`, `SPENDING_BAND_COLORS`): the text
+  is the same in both countries.
 - The tooltip's band lines use their own class `cf-band` (never `cf-item`): `test_cash_flow_chart.js`' `readTooltip` /
   `expectedItems` match every `.cf-item` key to the parts, and a band is not a part.
 - CLAUDE.md UI rules: line-1 purpose comments, a new name in shared UI code through a seam facade in both countries,
@@ -76,8 +78,12 @@ per-band item names (each loan, each extra / one-time expense, the active tier's
      an existing list fixture, e.g. `tests/unit/*/sankey-columns.test.js`' household, and reuse it).
   2. **survivor mid-loan:** the survivor on, the death year inside a loan's term (the death-year payoff year: assert that row's
      Loans band equals `row.loanPayment` and that it is larger than the scheduled payment the year before).
-  3. **US only, forced pass:** the `forced` household of `tests/unit/us/cash-flow-balance.test.js` (copy its patch; say so in a
-     comment). Assert at least one row with `row.healthcare > 0`.
+  3. **US only, forced pass:** the `forced` household of `tests/unit/us/cash-flow-balance.test.js` (copy its patch, including the
+     `withdrawalTiming: 'end'` pin, and its trace setup at :149-159; say so in a comment). Assert at least one year `k` with
+     `trace[k].forcedPass && trace[k].forcedRefund > 0`, so the identity is checked on a year the refund happened.
+  In scenario 2, give the loan a remaining balance larger than one year's payment, so the death-year row's `row.loanPayment` (the
+  payoff) is larger than the scheduled payment the year before (assert that; the band equal to `row.loanPayment` is true by
+  definition and is pinned once below).
   For every row of the planned run (`e.simulate().rows`, read only):
   - `bands = cashFlowParts(row, null).spendingBands`; keys in order
     `['housing', 'healthcare', 'loans', 'everyday', 'other']` (`toStrictEqual` on `bands.map((b) => b.key)`, once per scenario).
@@ -87,6 +93,8 @@ per-band item names (each loan, each extra / one-time expense, the active tier's
     `toBe(row.extraExpense + row.lumpExpense)` (exact: the same addition the function does; this pins the definition).
   - `sankeyColumns(ctx, row)` (`ctx` from `w.ctx()` built after the last `setState`): `issues` is `[]` for every row, and its new
     `spendItems.loans` values sum to the Loans band within 0.005, `spendItems.other` to the Other band within 0.005 (step 4).
+    If a reconcile issue appears, that is a bug in `src/`: report it, do not fix `sankey-columns.js` in this commit (CLAUDE.md
+    Vitest rule 7).
   Set `NEW_COUNT` after the first green run and state the count in the commit message.
 
 - [ ] **Step 2: Run them; they fail** (`npx vitest run tests/unit/us/spending-bands.test.js tests/unit/canada/spending-bands.test.js`):
@@ -131,8 +139,7 @@ export function spendingBands(row) {
 ## Task 2: the band labels, colors and the tooltip's item source (both planners)
 
 **Files:**
-- Modify: `src/shared/core/format/charts.js` (colors)
-- Modify: `src/us/ui/charts/cash-flow-labels.js`, `src/canada/ui/charts/cash-flow-labels.js` (labels)
+- Modify: `src/shared/core/format/charts.js` (colors and labels)
 - Modify: `src/us/ui/charts/compute-sankey-flow.js`, `src/canada/ui/charts/compute-sankey-flow.js` (`spendingBandItems`)
 - Create: `src/us/ui/seam-spendingBandItems.js`, `src/canada/ui/seam-spendingBandItems.js`
 
@@ -155,10 +162,9 @@ export function spendingBands(row) {
   longer drawn in In / out (Task 3), and Bars draws no spending segment, so no pixel count can confuse them; note this in the
   comment.
 
-- [ ] **Step 2: Labels.** Add to both `CASH_FLOW_LABELS` (same text in both countries):
-  `bandHousing: 'Housing', bandHealthcare: 'Healthcare', bandLoans: 'Loans', bandEveryday: 'Everyday spending',
-  bandOther: 'Other expenses'`. The chart maps band key `k` to `CASH_FLOW_LABELS['band' + k[0].toUpperCase() + k.slice(1)]`
-  through one helper (Task 3).
+- [ ] **Step 2: Labels.** The text is the same in both countries, so one shared literal beside the colors in `charts.js`:
+  `export const SPENDING_BAND_LABELS = { housing: 'Housing', healthcare: 'Healthcare', loans: 'Loans', everyday: 'Everyday
+  spending', other: 'Other expenses' };` (the spec's names; the country `CASH_FLOW_LABELS` files are not touched).
 
 - [ ] **Step 3: `spendingBandItems(row)`.** In each country's `compute-sankey-flow.js`, a second export using the same context as
   `computeSankeyFlow` (US `storeContext({ withPlan: false })`, Canada `storeContext()`; build it once into a local `const` per
@@ -195,51 +201,65 @@ export function spendingBands(row) {
 **Files:**
 - Modify: `src/shared/ui/charts/cash-flow-chart.js`
 
-- [ ] **Step 1: Imports and helpers.** Import `SPENDING_BAND_COLORS` from `../../core/format/charts.js` and `spendingBandItems`
-  from `#country/ui/seam-spendingBandItems`. Add:
+- [ ] **Step 1: Imports and helpers.** Import `SPENDING_BAND_COLORS` and `SPENDING_BAND_LABELS` from
+  `../../core/format/charts.js` (extend the existing import), `foldItems` from `../../core/format/sankey-fold.js` and
+  `spendingBandItems` from `#country/ui/seam-spendingBandItems`. Add:
 
 ```js
-  const BAND_ORDER = ['housing', 'healthcare', 'loans', 'everyday', 'other'];
   const bandColor = (key) => SPENDING_BAND_COLORS[key][isDarkTheme() ? 'dark' : 'light'];
-  const bandLabel = (key) => CASH_FLOW_LABELS['band' + key[0].toUpperCase() + key.slice(1)];
+  const BAND = 'band:';
+  // A drawn out item's color: a band's shade, else its part's color.
+  const outColor = (key) => (key.startsWith(BAND) ? bandColor(key.slice(BAND.length)) : colorOf(key));
 ```
 
-- [ ] **Step 2: `displayRow`.** Add `bands`: `parts.spendingBands.map((b) => ({ key: b.key, value: dv(b.value) })).filter((b) =>
-  counts(b.value))`, returned beside `spending`. Nothing else in `displayRow` changes (`spending`, `spendPlus`, `outTotal` keep
-  the total: the Bars line, the Simple line and the axis scale are unchanged).
+- [ ] **Step 2: `displayRow`.** Add, after `outItems`:
+  - `bands`: `parts.spendingBands.map((b) => ({ key: b.key, value: dv(b.value) })).filter((b) => counts(b.value))`.
+  - `outDrawn`: the In / out stack's list, built once: for each key of `OUT_ORDER`, `spending` becomes the bands
+    (`{ key: BAND + b.key, value }` each) when `bands.length`, else the `spending` out item itself when it counts (every band under
+    a dollar with the total at or over one: no money vanishes from the stack); every other key is its out item as today.
+  - `drawnOut`: `sum(outDrawn)`.
+  Return all three. Nothing else changes (`spending`, `spendPlus`, `outTotal` keep the total: the Bars line, the Simple line and
+  the axis scale are unchanged).
 
-- [ ] **Step 3: In / out drawing.** Replace the out-side stack with one built from a drawn list: for each key of `OUT_ORDER`,
-  `spending` expands to `d.bands` (each `{ key: 'band:' + b.key, value }`), every other key is its out item as today. Stack that
-  list with a color function that reads `bandColor` for a `band:` key and `colorOf` otherwise. The reinvested hatch's top becomes
-  the drawn list's sum (`drawnOut`), not `d.outTotal`: `hatch(i, -(drawnOut - d.reinvested), -drawnOut)`. The axis scale
-  (`downMax`) keeps `d.outTotal` (the difference is under a few dollars; the scale has an 8% headroom). When `d.bands` is empty
-  but `spending` counts (every band under a dollar, the total at or over one: only possible with several bands of cents), draw the
-  one `spending` segment as today, so no money vanishes from the stack.
+- [ ] **Step 3: In / out drawing.** The out stack is `stack(i, d.outDrawn, -1, outColor)`; the reinvested hatch's top is the
+  drawn sum: `hatch(i, -(d.drawnOut - d.reinvested), -d.drawnOut)`. The axis scale (`downMax`) keeps `d.outTotal` (the difference
+  is under a few dollars; the scale has an 8% headroom).
 
-- [ ] **Step 4: Legend.** In `buildLegend`, `seen` records each counted band in In / out (`seen.add('band:' + b.key)` for
-  `d.bands`) and drops `spending` there when any band was seen for that row. In the `inout` branch, `OUT_ORDER.forEach` becomes:
-  for `spending`, add each `BAND_ORDER` key seen as `item(sq(bandColor(k)), bandLabel(k))`, then `spending` itself only if it was
-  seen (the fallback of step 3); every other key as today. Bars and Simple legends are unchanged.
+- [ ] **Step 4: Legend.** In `buildLegend`, the In / out branch's out keys come from `d.outDrawn` (not `d.outItems`): `seen`
+  gets each drawn key. The out half of the legend is, in order: for each `OUT_ORDER` key, if it is `spending`, each band key seen
+  (`BAND + k`, in the band order) as `item(sq(bandColor(k)), SPENDING_BAND_LABELS[k])`, then `spending` if seen; every other key
+  as today (`addKey`). No drop rule is needed. Bars and Simple legends are unchanged.
 
-- [ ] **Step 5: Tooltip.** In `tooltipHtml`, a helper `bandLines(d, row, withSwatch)` returns the band lines under the Spending
-  item: for each band of `d.bands` in order, a `<div class="cf-band" data-key="band:<key>" data-value="<value>"
-  style="margin-left:16px">` with the swatch (In / out: `sw(bandColor(key))`; Bars: none), the label and `<b>${money(value)}</b>`,
-  then at most one `sub(...)` line naming its items, built from `spendingBandItems(row)` called **once per tooltip** (only when
-  `d.bands.length`), each item through `dv` and `counts`:
+- [ ] **Step 5: Tooltip.** In `tooltipHtml`, a helper `bandLines(d, items, withSwatch, narrow)` returns the band lines under the
+  Spending item: for each band of `d.bands` in order, a `<div class="cf-band" data-key="band:<key>" data-value="<value>"
+  style="margin-left:16px">` with the swatch (In / out: `sw(bandColor(key))` with a light ring,
+  `box-shadow:0 0 0 1px rgba(255,255,255,.35)`, since the tooltip's background is dark in both themes; Bars: none), the label
+  (`SPENDING_BAND_LABELS`) and `<b>${money(value)}</b>`, then, unless `narrow`, at most one `sub(...)` line naming its items, each
+  item through `dv` and `counts`:
   - healthcare: both parts when both count ("Healthcare $X · Long-term care $Y"), else no sub line.
-  - loans and other: the counted items, folded with `foldItems(items, 5)` (`../../core/format/sankey-fold.js`, the Sankey's own
-    fold: four largest and "Other (n items)"), joined `label $X · label $Y`; no sub line when there is a single item whose label
-    equals the band's label.
-  - everyday: the tier name when not null (`esc`), e.g. "Go-go years".
+  - loans and other: the counted items, folded with `foldItems(items, 5)` (the Sankey's own fold: four largest and "Other (n
+    items)"), joined `label $X · label $Y`; no sub line when there is a single item whose label equals the band's label or is the
+    Sankey group's own label ("Extra & one-time", the excess-reconcile item).
+  - everyday: the tier name when not null, e.g. "Go-go years".
   - housing: no sub line.
-  Escape every label (`esc`). In In / out, the `spending` item stays as today (`cf-item`, key `spending`, its total) followed by
-  `bandLines(d, row, true)`; in Bars, after the `spending` item, `bandLines(d, row, false)`. Simple: unchanged.
+  Escape every label (`esc`). `narrow` is the canvas's shown width under 520 px (the mobile chart is 290 px tall,
+  `styles.css:245`: twenty lines would spill over the legend), read in `handleMove` and passed through `tooltipHtml`.
+  **The items:** `spendingBandItems(row)` runs `sankeyColumns` (a fresh `storeContext`, every loan's schedule), so it is cached in
+  the module: `let bandItemsCache = null` holding `{ rows, i, items }`; `tooltipHtml` reuses it when `rows` and `i` are the ones
+  cached, else calls `spendingBandItems(rows[i])` (only when `d.bands.length`) and stores it. `renderCashFlowChart` sets the cache
+  to null (new rows). The hover rebuilds the tooltip on every mouse move, so without the cache this would run at mouse-move rate.
+  In In / out, the `spending` item stays (`cf-item`, key `spending`, its total) but its swatch becomes `sw('transparent')` (no
+  Spending segment is drawn any more, and the Loans shade equals the old spending color), followed by
+  `bandLines(d, items, true, narrow)`; in Bars, after the `spending` item, `bandLines(d, items, false, narrow)`. Simple: unchanged.
 
 - [ ] **Step 6: Build and look at it.** `npm run build`, open `dist/Planner_US.html` and `dist/Planner_Canada.html` in the browser
   pane, load a household with loans, a tier, an extra expense and LTC (e.g. `__test_replaceState` with the Task 1 scenario 1
-  patch), the Cash flow view, In / out and Bars + lines: the five shades stack under the axis, the legend names them, the
-  tooltip lists them with their items, both themes. Check 390×844: no sideways scroll, the tooltip stays inside the card. Fix what
-  is wrong before committing. **Commit:** "Cash-flow chart: spending in five bands (In / out stack, legend; tooltip breakdown in
+  patch), the Cash flow view, In / out and Bars + lines, both themes. Criteria, each written down in the task report: the five
+  shades stack under the axis in the band order and each is readable on the card (the lightest against the white card, the
+  darkest against the dark card) and told apart from its neighbor; the legend names them; the tooltip lists them with their items
+  and every band swatch is visible on the tooltip's dark background. If a shade fails, adjust `SPENDING_BAND_COLORS` (keep it a
+  dark-to-light slate run, every value distinct from every `CASH_FLOW_COLORS` value in its theme) and say which. Check 390×844: no
+  sideways scroll, the In / out tooltip has no sub lines and stays inside `.chart-wrap`. Fix what is wrong before committing. **Commit:** "Cash-flow chart: spending in five bands (In / out stack, legend; tooltip breakdown in
   In / out and Bars + lines)".
 
 ## Task 4: the UI test, the test hook, docs and badges
@@ -247,7 +267,7 @@ export function spendingBands(row) {
 **Files:**
 - Modify: `src/shared/ui/install-test-hooks.js` (`__test_cashFlowParts` display gets `spendingBands`)
 - Modify: `test_cash_flow_chart.js`
-- Modify: `README.md`, `docs/architecture/inputs-and-ui.md`, `docs/architecture/test-inventory.md`,
+- Modify: `README.md`, `docs/architecture/inputs-and-ui.md`, `docs/architecture/module-system.md`, `docs/architecture/test-inventory.md`,
   `docs/superpowers/plans/2026-11-29-feedback-and-assets-index.md` (row 3's plan link), `src/us/index.html`,
   `src/canada/index.html` (badges)
 
@@ -266,13 +286,18 @@ export function spendingBands(row) {
   - Bars + lines tooltip at the same bar: the same `.cf-band` keys and values, no swatch inside them; the legend unchanged
     ("Spending", "Spending + taxes").
   - Simple: no `.cf-band` in the tooltip.
+  - At 390×844 (the mobile tab, as the existing Simple-fit check at :228-235 does): the In / out tooltip at that bar has its
+    `.cf-band` lines but no `.cf-sub` under them, and its bottom is at or above `.chart-wrap`'s bottom.
   - No page errors. Keep it fast: locator waits, no fixed sleeps.
   Run `npm run build` then `node test_cash_flow_chart.js`.
 
 - [ ] **Step 3: Docs.** README line 82 (the Cash flow chart bullet): In / out splits spending into housing, healthcare, loans,
   everyday spending and other expenses; the tooltip lists them (and each loan and expense) in In / out and Bars + lines.
   `inputs-and-ui.md` (the cash-flow chart section, ~:228-240): `spendingBands`, the band order and colors, the premiums deviation
-  (one sentence), `spendingBandItems` through its seam, `.cf-band` vs `.cf-item`. `test-inventory.md`: the two new Vitest files
+  (one sentence), `spendingBandItems` through its seam and its per-bar cache, `.cf-band` vs `.cf-item`, and that during the
+  light render's debounce a hover can pair the new state's item names with the old rows (harmless: it settles at the render).
+  `module-system.md` (:121-122): the seam count 31 → 32 and `spendingBandItems` in the `ui/` list. A rent-then-buy buy year's
+  Housing band holds the purchase cash with no sub line (left as is: the Sankey shows it the same way). `test-inventory.md`: the two new Vitest files
   and the extended UI script. The index's row 3: link this plan. Badges US V213, Canada V101.
 
 - [ ] **Step 4: Full check.** `npm test` (no snapshot or golden entry may move: Global Constraints), then
