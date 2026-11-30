@@ -1,7 +1,8 @@
 // Draws the yearly cash-flow chart (three styles), its legend, and the Style row wiring
 
 import { cashFlowParts } from '../../core/format/cash-flow-parts.js';
-import { CASH_FLOW_COLORS, displayValue, xAxisLabel } from '../../core/format/charts.js';
+import { CASH_FLOW_COLORS, SPENDING_BAND_COLORS, SPENDING_BAND_LABELS, displayValue, xAxisLabel } from '../../core/format/charts.js';
+import { foldItems } from '../../core/format/sankey-fold.js';
 import { assignCashFlowStyle, cashFlowStyle } from '../../core/chart-prefs.js';
 import { compact, money } from '../../core/format/numbers.js';
 import { chartView } from '../../core/chart-prefs.js';
@@ -10,6 +11,7 @@ import { state } from '../../core/store.js';
 import { chartAxisColor, chartGridColor, chartHaloColor, chartInkColor, isDarkTheme } from './chart-colors.js';
 import { CASH_FLOW_LABELS } from '#country/ui/seam-CASH_FLOW_LABELS';
 import { render } from '#country/ui/seam-render';
+import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
 
   const STYLE_KEY = 'fireCouplePlanner.cashFlowStyle.v1';
   const STYLE_BUTTONS = { bars: 'cashFlowStyleBarsBtn', inout: 'cashFlowStyleInOutBtn', simple: 'cashFlowStyleSimpleBtn' };
@@ -26,6 +28,10 @@ import { render } from '#country/ui/seam-render';
   export let lastCashFlow = null;
 
   const colorOf = (key) => CASH_FLOW_COLORS[key][isDarkTheme() ? 'dark' : 'light'];
+  const bandColor = (key) => SPENDING_BAND_COLORS[key][isDarkTheme() ? 'dark' : 'light'];
+  const BAND = 'band:';
+  // A drawn out item's color: a band's shade, else its part's color.
+  const outColor = (key) => (key.startsWith(BAND) ? bandColor(key.slice(BAND.length)) : colorOf(key));
   // The one threshold for bars, legend and tooltip: an item counts at one display dollar or more.
   const counts = (v) => v >= 1;
 
@@ -61,6 +67,16 @@ import { render } from '#country/ui/seam-render';
     const dv = (n) => displayValue(n, row.year, row.cumFactor);
     const inItems = parts.in.map((p) => ({ key: p.key, value: dv(p.value) })).filter((p) => counts(p.value));
     const outItems = parts.out.map((p) => ({ key: p.key, value: dv(p.value) })).filter((p) => counts(p.value));
+    const bands = parts.spendingBands.map((b) => ({ key: b.key, value: dv(b.value) })).filter((b) => counts(b.value));
+    // The In / out stack: spending drawn as its bands, or as itself when every band is under a dollar (no money vanishes).
+    const outDrawn = [];
+    OUT_ORDER.forEach((k) => {
+      if (k === 'spending' && bands.length) bands.forEach((b) => outDrawn.push({ key: BAND + b.key, value: b.value }));
+      else {
+        const p = outItems.find((o) => o.key === k);
+        if (p) outDrawn.push(p);
+      }
+    });
     const get = (list, key) => list.find((p) => p.key === key)?.value ?? 0;
     const spending = get(outItems, 'spending');
     const spendPlus = spending + get(outItems, 'tax') + get(outItems, 'contributions') + get(outItems, 'cashTopUp');
@@ -79,6 +95,9 @@ import { render } from '#country/ui/seam-render';
       parts,
       inItems,
       outItems,
+      bands,
+      outDrawn,
+      drawnOut: sum(outDrawn),
       simple,
       spending,
       spendPlus,
@@ -96,7 +115,15 @@ import { render } from '#country/ui/seam-render';
     if (tooltipEl) tooltipEl.style.display = 'none';
   }
   const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  function tooltipHtml(row, i, style, rows) {
+  // The hovered row's band items: spendingBandItems runs the cash-flow diagram's columns, too slow for every mouse move.
+  // Keyed by the rows array and the index; a render sets it to null (new rows).
+  let bandItemsCache = null;
+  function bandItemsFor(rows, i) {
+    if (!bandItemsCache || bandItemsCache.rows !== rows || bandItemsCache.i !== i)
+      bandItemsCache = { rows, i, items: spendingBandItems(rows[i]) };
+    return bandItemsCache.items;
+  }
+  function tooltipHtml(row, i, style, rows, narrow) {
     const d = displayRow(row, i > 0 ? rows[i - 1].investable : null);
     const dv = (n) => displayValue(n, row.year, row.cumFactor);
     const sw = (bg) =>
@@ -107,6 +134,28 @@ import { render } from '#country/ui/seam-render';
     const item = (key, value, swatch, label, extra = '') =>
       `<div class="cf-item" data-key="${key}" data-value="${value}" style="${extra}">${swatch}${esc(label)}: <b>${money(value)}</b></div>`;
     const sub = (text) => `<div class="cf-sub" style="margin-left:16px;opacity:.7;font-size:.68rem;white-space:normal">${esc(text)}</div>`;
+    // The band lines under the Spending item, each with at most one line naming its items (none on a narrow chart).
+    const bandLines = (items, withSwatch) =>
+      d.bands
+        .map((b) => {
+          const swatch = withSwatch ? sw(`${bandColor(b.key)};box-shadow:0 0 0 1px rgba(255,255,255,.35)`) : '';
+          const label = SPENDING_BAND_LABELS[b.key];
+          let html = `<div class="cf-band" data-key="${BAND}${b.key}" data-value="${b.value}" style="margin-left:16px">${swatch}${esc(label)}: <b>${money(b.value)}</b></div>`;
+          if (narrow) return html;
+          const counted = (list) => list.map((it) => ({ ...it, value: dv(it.value) })).filter((it) => counts(it.value));
+          const joined = (list) => list.map((it) => `${it.label} ${money(it.value)}`).join(' · ');
+          if (b.key === 'healthcare') {
+            const hc = counted(items.healthcare);
+            if (hc.length === 2) html += sub(joined(hc));
+          } else if (b.key === 'loans' || b.key === 'other') {
+            const list = counted(items[b.key]);
+            const own = list.length === 1 && (list[0].label === label || list[0].label === 'Extra & one-time');
+            if (list.length && !own) html += sub(joined(foldItems(list, 5)));
+          } else if (b.key === 'everyday' && items.tier !== null) html += sub(items.tier);
+          return html;
+        })
+        .join('');
+    const bandItems = d.bands.length && style !== 'simple' ? bandItemsFor(rows, i) : null;
     const sepp = rows.some((r) => r.sepp72 >= 1);
     const seppNow = dv(d.parts.sepp72);
     const excess = dv(d.parts.excessRmd);
@@ -155,13 +204,17 @@ import { render } from '#country/ui/seam-render';
       OUT_ORDER.forEach((k) => {
         const p = d.outItems.find((o) => o.key === k);
         if (!p) return;
-        outHtml += item(k, p.value, k === 'reinvested' ? hatchSw(colorOf(k)) : sw(colorOf(k)), CASH_FLOW_LABELS[k]);
+        // Spending is drawn as its bands, so its own row carries an empty swatch and the band lines follow it.
+        const swatch = k === 'reinvested' ? hatchSw(colorOf(k)) : k === 'spending' && bandItems ? sw('transparent') : sw(colorOf(k));
+        outHtml += item(k, p.value, swatch, CASH_FLOW_LABELS[k]);
+        if (k === 'spending' && bandItems) outHtml += bandLines(bandItems, true);
         if (k === 'reinvested') outHtml += bondSub;
       });
     } else {
       // Simple draws no solid line and no hatch, so those two rows carry an empty swatch there.
       if (counts(d.spending))
         outHtml += item('spending', d.spending, style === 'bars' ? dash('solid') : sw('transparent'), CASH_FLOW_LABELS.spending);
+      if (style === 'bars' && counts(d.spending) && bandItems) outHtml += bandLines(bandItems, false);
       if (counts(d.spendPlus)) {
         outHtml += item('spendPlus', d.spendPlus, dash('dashed'), SPENDING_PLUS_LABEL);
         const adds = ['tax', 'contributions', 'cashTopUp']
@@ -206,7 +259,8 @@ import { render } from '#country/ui/seam-render';
         return;
       }
       const i = Math.max(0, Math.min(rows.length - 1, Math.floor((gx - p.l) / slot)));
-      tooltipEl.innerHTML = tooltipHtml(rows[i], i, cashFlowStyle, rows);
+      // A narrow chart (the phone layout) is too short for the band items' lines.
+      tooltipEl.innerHTML = tooltipHtml(rows[i], i, cashFlowStyle, rows, rect.width < 520);
       tooltipEl.style.display = 'block';
       const tw = tooltipEl.offsetWidth,
         th = tooltipEl.offsetHeight;
@@ -267,7 +321,7 @@ import { render } from '#country/ui/seam-render';
     let sepp = false;
     drows.forEach((d, i) => {
       if (rows[i].sepp72 >= 1) sepp = true;
-      const lists = style === 'simple' ? [d.simple] : style === 'inout' ? [d.inItems, d.outItems] : [d.inItems];
+      const lists = style === 'simple' ? [d.simple] : style === 'inout' ? [d.inItems, d.outDrawn] : [d.inItems];
       lists.forEach((l) => l.forEach((p) => seen.add(p.key)));
       if (style === 'bars') {
         if (counts(d.reinvested)) seen.add('reinvested');
@@ -292,7 +346,14 @@ import { render } from '#country/ui/seam-render';
       });
     } else {
       ['income', 'lifetime', 'rmd', 'traditional', 'roth', 'taxable', 'cash', 'home', 'shortfall'].forEach(addKey);
-      if (style === 'inout') OUT_ORDER.forEach(addKey);
+      if (style === 'inout')
+        OUT_ORDER.forEach((k) => {
+          if (k !== 'spending') return addKey(k);
+          Object.keys(SPENDING_BAND_LABELS).forEach((b) => {
+            if (seen.has(BAND + b)) items.push(item(sq(bandColor(b)), SPENDING_BAND_LABELS[b]));
+          });
+          addKey('spending');
+        });
       if (style === 'bars') addKey('reinvested');
     }
     if (seen.has('spendingLine'))
@@ -315,6 +376,7 @@ import { render } from '#country/ui/seam-render';
       rect = canvas.getBoundingClientRect(),
       dpr = Math.min(2, window.devicePixelRatio || 1);
     hideCashFlowTooltip();
+    bandItemsCache = null;
     canvas.width = Math.max(600, rect.width * dpr);
     canvas.height = Math.max(300, rect.height * dpr);
     const ctx = canvas.getContext('2d');
@@ -395,13 +457,8 @@ import { render } from '#country/ui/seam-render';
       else stack(i, d.inItems, 1, colorOf);
       if (style === 'bars' && counts(d.reinvested)) hatch(i, Math.max(0, d.inTotal - d.reinvested), d.inTotal);
       if (inout) {
-        stack(
-          i,
-          OUT_ORDER.map((k) => d.outItems.find((o) => o.key === k)).filter(Boolean),
-          -1,
-          colorOf,
-        );
-        if (counts(d.reinvested)) hatch(i, -(d.outTotal - d.reinvested), -d.outTotal);
+        stack(i, d.outDrawn, -1, outColor);
+        if (counts(d.reinvested)) hatch(i, -(d.drawnOut - d.reinvested), -d.drawnOut);
       }
     });
     if (inout) {
