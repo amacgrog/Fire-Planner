@@ -73,7 +73,9 @@ async function checkFits(page, id, label, width) {
       const start = await rows(page);
       assert(last(start) < last(mid), `start of year ends lower still (${last(start)} vs ${last(mid)})`);
       console.log(`last investable: end ${Math.round(last(end))}, mid ${Math.round(last(mid))}, start ${Math.round(last(start))}`);
-      // The choice is saved: a reload keeps it.
+      // The choice is saved: a reload keeps it. The autosave is debounced (250 ms); wait for the write so a slow runner's reload
+      // cannot beat it (CI failed here on 2026-11-29 and 2026-11-30).
+      await page.waitForFunction((k) => { try { return JSON.parse(localStorage.getItem(k)).state.withdrawalTiming === 'start'; } catch { return false; } }, KEY);
       await page.reload();
       await page.waitForFunction(() => Array.isArray(window.fireProjectionRows) && typeof window.__test_flushRender === 'function');
       await page.evaluate(() => { document.getElementById('wtMidBtn').closest('details').open = true; });
