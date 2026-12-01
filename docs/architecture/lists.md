@@ -217,7 +217,7 @@ Test: `node test_dynamic_lists.js`, `node test_spending_and_fi_widgets.js`.
   **Display:** the cash-flow chart counts `loanCash` in "Wages & other income" (and `excessRmd` subtracts it); the Sankey shows
   a "Borrowed" Other inflows item per loan (its sub-label the loan's name) and rebuilds each schedule with `row.loanRatios`;
   CSV "Borrowed". **UI:** "Starts at age" (`DYN_LOAN_START_FIELD`, placeholder "Now"); "Remaining balance" hides while
-  `loanStartsLater(it)`; `DYN_LOAN_STARTED_NOTE` warns when a start age has passed with no balance entered (both in
+  `loanStartsLater(it)`; `DYN_LOAN_STARTED_NOTE` warns while a future loan has no principal or term, and when a start age has passed with no balance entered (both in
   `dyn-fields.js`, which reads the store for Partner A's age). `syncControls` re-renders the loan list in both planners, so a
   change of Partner A's age refreshes both. Hashes: `withoutInertListKeys` drops a revolving row's `startAge` and a fixed-term
   row's start age at or below today's age, so an old save hashes as before. Tests: `tests/unit/shared/loan-start-age.test.js`,

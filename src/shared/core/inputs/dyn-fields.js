@@ -57,7 +57,8 @@ import { LIST_NAME_MAX } from './list-titles.js';
   };
   export const isFixedTermLoan = (it) => it.type !== 'revolving';
   // PR 6: a fixed-term loan's start age (Partner A's; blank: running now). While it is in the future the remaining balance is not
-  // read (the loan starts at its principal), so its box hides; a start age that has passed with no balance entered gets a note.
+  // read (the loan starts at its principal), so its box hides; a note asks for the principal and term while either is missing, and
+  // for the remaining balance once a start age has passed with none entered.
   export const loanStartsLater = (it) => loanStartYear(it, state.ageA) > 0;
   export const DYN_LOAN_START_FIELD = {
     key: 'startAge',
@@ -76,10 +77,15 @@ import { LIST_NAME_MAX } from './list-titles.js';
   export const DYN_LOAN_STARTED_NOTE = {
     key: 'startNote',
     kind: 'note',
-    text: (it) =>
-      typeof it.startAge === 'number' && !loanStartsLater(it) && !(Number(it.balance) > 0)
-        ? { text: 'This loan has started: enter its remaining balance.', warn: true }
-        : { text: '', warn: false },
+    // A loan that starts later borrows its original principal over its term, so without both it borrows nothing.
+    text: (it) => {
+      if (typeof it.startAge !== 'number') return { text: '', warn: false };
+      if (loanStartsLater(it))
+        return Number(it.principal) > 0 && Number(it.term) > 0
+          ? { text: '', warn: false }
+          : { text: 'Enter the amount to borrow and the term: a loan that starts later borrows its original principal.', warn: true };
+      return Number(it.balance) > 0 ? { text: '', warn: false } : { text: 'This loan has started: enter its remaining balance.', warn: true };
+    },
     showIf: (it) => it.type !== 'revolving',
   };
   export const DYN_REVOLVING_FIELDS = [

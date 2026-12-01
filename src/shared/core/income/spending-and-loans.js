@@ -137,7 +137,7 @@ import { pct } from '../format/numbers.js';
   // Each loan's payments and balances for years 0..loanHorizon(ctx), at the plan's price level.
   export function loanSchedules(ctx) {
     const last = loanHorizon(ctx);
-    return ctx.inputs.loans.map((loan, i) => loanSchedule(ctx, i, last, 1));
+    return ctx.inputs.loans.map((_, i) => loanSchedule(ctx, i, last, 1));
   }
   // Loan row i's schedule for years 0..last: { payments, balances, startYear, borrowed }. PR 6: a fixed-term row with a future
   // start year s owes nothing before s and borrows `borrowed` at the start of s: its principal (today's dollars) grown by the

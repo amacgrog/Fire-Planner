@@ -515,7 +515,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   year's purchase from being drawn (more invested than without the loan); a market scenario's inflation spell re-prices the loan
   (`row.loanRatios`, the cash equal to `loanSchedule` at that ratio), and `loanRatios` is null in a standard run.
 - `test_loan_start_age.js` (root Playwright, both planners, in `npm run test:ui`; PR 6) — a future start age hides Remaining
-  balance and puts the borrowed cash in year 3 of `window.fireProjectionRows` with five years of payments from it; clearing the
+  balance (with a note until the principal and term are entered) and puts the borrowed cash in year 3 of
+  `window.fireProjectionRows` with five years of payments from it; clearing the
   box deletes the key; a past start age with no balance shows the note; raising Partner A's age past the start shows the box and
   the note; a card shows no start box; no overflow at 390x844.
 - `tests/unit/shared/loan-schedule.test.js` (Vitest, in `npm test`, runs in both projects) — `loanSchedules` amortizes an other

@@ -51,13 +51,16 @@ async function check(browser, planner) {
     assert.strictEqual(await page.inputValue('#loan0StartAge'), '', `${planner}: a new row's start box is blank`);
     assert.strictEqual(await shown(page, 'loan0Balance'), true, `${planner}: the balance shows for a loan running now`);
 
-    // $20,000 at 6% over 5 years, starting 3 years from now.
-    await set(page, 'loan0Principal', '20000');
-    await set(page, 'loan0Rate', '6');
-    await set(page, 'loan0Term', '5');
+    // A future start with no principal or term yet: the note asks for them. Then $20,000 at 6% over 5 years, 3 years from now.
     let v = await view(page);
     const age0 = v.age0;
     await set(page, 'loan0StartAge', String(age0 + 3));
+    v = await view(page);
+    assert.strictEqual(v.note, 'Enter the amount to borrow and the term: a loan that starts later borrows its original principal.', `${planner}: the missing-principal note`);
+    assert.strictEqual(v.noteShown, true, `${planner}: the missing-principal note shows`);
+    await set(page, 'loan0Principal', '20000');
+    await set(page, 'loan0Rate', '6');
+    await set(page, 'loan0Term', '5');
     v = await view(page);
     assert.strictEqual(await shown(page, 'loan0Balance'), false, `${planner}: the balance hides for a future loan`);
     assert.strictEqual(v.noteShown, false, `${planner}: no note for a future loan`);
@@ -105,6 +108,7 @@ async function check(browser, planner) {
       document.getElementById('workspace').setAttribute('data-mobile-view', 'inputs');
       document.getElementById('otherLoansGroup').open = true;
     });
+    if (!(await m.$('#loan0Type'))) await m.click('[data-dyn-add="loans"]');
     await m.selectOption('#loan0Type', 'amortized');
     assert(await m.isVisible('#loan0StartAge'), `${planner} mobile: the start box is shown`);
     const overflow = await m.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
