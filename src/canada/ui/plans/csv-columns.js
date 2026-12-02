@@ -23,6 +23,7 @@ import { state } from '../../../shared/core/store.js';
       f('CPP / OAS (after recovery tax)', 'ss'),
       f('Pension', 'pension'),
       f('One-time income', 'oneTimeCash'),
+      f('Borrowed', 'loanCash'),
       f('Income-tested benefits', 'benefits'),
       f('GIS', 'benefitGis'),
       f('Allowance', 'benefitAllowance'),

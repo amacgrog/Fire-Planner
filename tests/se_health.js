@@ -8,7 +8,9 @@ const path = require('path');
 // keys their base builds recorded, so these keys are dropped before hashing (and before the held row's field check).
 const CASH_FLOW_KEYS = ['cashWithdrawn', 'homeWithdrawn', 'cashTopUp', 'reinvested', 'toBondReserve', 'contributions', 'oneTimeCash', 'inheritedRothPayout', 'taxableSaleForTax', 'shortfall',
   // the Sankey redesign, task 1 (2026-11-05)
-  'contribTraditional', 'contribRoth', 'employerContrib', 'payrollPremiums'];
+  'contribTraditional', 'contribRoth', 'employerContrib', 'payrollPremiums',
+  // PR 6, loans with a start age (2026-11-30): the borrowed cash and the run's loan price ratios (0 and null with no future loan)
+  'loanCash', 'loanRatios'];
 const withoutCashFlow = (rows) => rows.map((r) => {
   const o = { ...r };
   for (const k of CASH_FLOW_KEYS) delete o[k];

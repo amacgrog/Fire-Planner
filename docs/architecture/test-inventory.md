@@ -504,6 +504,21 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   back restores the fixed-term fields; a 0% minimum with a $0 floor reads as 1% (the same year-0 payment, the note says so,
   and the reload stores `minPct` 1; feedback B5); no overflow at 390x844 on the inputs view. `test_info_tips.js` and `test_guidance.js`
   check the updated trust copy.
+- `tests/unit/shared/loan-start-age.test.js` (Vitest, in `npm test`, runs in both projects; PR 6) — a loan with a start age, hand
+  figures: a start age at or below today's age gives the same schedule as none; $20,000 at 6% over 5 years starting 3 years out pays
+  nothing before year 3, then 4,640 a year for five years, borrows 20,000 and never reads its balance; principal 0 or term 0 borrows
+  nothing; at 2% inflation two years out it borrows 20,808.00, and 22,888.80 at a price ratio of 1.1; a card has no start age;
+  `loanPaymentForYear`'s cash only in the start year; a death in year 0, before or in the start year never starts it, a later one
+  pays it off; the normalizer's guard and key order; the hashes (an old row, a past start age and a card's start age hash as before).
+- `tests/unit/shared/loan-start-age-run.test.js` (Vitest, in `npm test`, runs in both projects; PR 6) — both year loops: the rows'
+  `loanCash`, `loanPayment` and `loanBalance` follow the schedule; a death before the start gives none; the cash keeps the start
+  year's purchase from being drawn (more invested than without the loan); a market scenario's inflation spell re-prices the loan
+  (`row.loanRatios`, the cash equal to `loanSchedule` at that ratio), and `loanRatios` is null in a standard run.
+- `test_loan_start_age.js` (root Playwright, both planners, in `npm run test:ui`; PR 6) — a future start age hides Remaining
+  balance (with a note until the principal and term are entered) and puts the borrowed cash in year 3 of
+  `window.fireProjectionRows` with five years of payments from it; clearing the
+  box deletes the key; a past start age with no balance shows the note; raising Partner A's age past the start shows the box and
+  the note; a card shows no start box; no overflow at 390x844.
 - `tests/unit/shared/loan-schedule.test.js` (Vitest, in `npm test`, runs in both projects) — `loanSchedules` amortizes an other
   loan at its rate as a fraction: $20,000 at 6% for 5 years pays a hand-computed $386.66 a month for five years; a 0% loan pays
   principal over the term.

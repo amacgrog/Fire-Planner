@@ -12,7 +12,7 @@ import { paychecksPerYear, pct } from '../../../shared/core/format/numbers.js';
 import { makeProjectedExpense } from '../../../shared/core/income/projected-expense.js';
 import { planBondLadder, placeHeldReserve, rotateIntoBondLadder, refillBondReserve, trimBondReserve, LADDER_OUT } from '../../../shared/core/withdrawals/bond-ladder.js';
 import { withdrawBucket } from '../../../shared/core/withdrawals/bucket-order.js';
-import { loanPaymentForYear, baseSpendingNominal, futureHomePurchase, loanSchedules, mortgageSchedule, mortgageResultAges } from '../../../shared/core/income/spending-and-loans.js';
+import { loanPaymentForYear, baseSpendingNominal, futureHomePurchase, loanSchedules, loanSchedule, loanHorizon, mortgageSchedule, mortgageResultAges } from '../../../shared/core/income/spending-and-loans.js';
 import { guardrailSpendingMultiplier, newGuardrails, recordGuardrailWithdrawal } from '../../../shared/core/projection/guardrails.js';
 import { pensionIncome } from '../../../shared/core/income/pension-income.js';
 import { sweepExcessCash } from '../../../shared/core/withdrawals/draws.js';
@@ -107,7 +107,12 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
     // (the year loop re-prices a purchase to the path),
     // in both engines; it also feeds currentExpense/retirementExpense/ladderTarget. It counts the Loans list's scheduled payments
     // (`loans`) and leaves out the purchase's cash.
-    const projectedExpense = makeProjectedExpense(ctx, { infl: source.inflation, wageGrowth, schedule, futureBuy, loans, singlePerson, retireAgeA, retireAgeB });
+    // PR 6: a loan that starts later is re-priced to the run's price level in its start year (in the year loop, as the purchase);
+    // the plan-time figures keep the plan-priced schedules (a copy of the list), and the rows carry the run's ratios (null
+    // until a loan is re-priced; loanRatios[i] is row i's ratio, 1 for the rest) so the Sankey can rebuild the same schedule.
+    const loanFuture = loans.some((l) => l.startYear > 0);
+    let loanRatios = null;
+    const projectedExpense = makeProjectedExpense(ctx, { infl: source.inflation, wageGrowth, schedule, futureBuy, loans: loanFuture ? loans.slice() : loans, singlePerson, retireAgeA, retireAgeB });
     // A reserve held from the start (bondStart 'held', opt-in): the opening balances are relabelled into bonds before year 0's
     // growth (no sale, no tax), and the build window never runs (rotateIntoBondLadder is skipped). 'build' (the default) builds
     // it over the window, a plan that retires in year 0 included.
@@ -128,6 +133,16 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
         // and the purchase moves in the last bit: expected and harmless.
         const priceRatio = factor / Math.pow(1 + source.inflation, year);
         if (priceRatio !== 1) futureBuy = futureHomePurchase(ctx, homeGrowth, priceRatio);
+      }
+      if (loanFuture && year > 0) {
+        const loanRatio = factor / Math.pow(1 + source.inflation, year);
+        if (loanRatio !== 1)
+          for (let i = 0; i < loans.length; i++) {
+            if (loans[i].startYear !== year) continue;
+            if (loanRatios === null) loanRatios = loans.map(() => 1);
+            loanRatios[i] = loanRatio;
+            loans[i] = loanSchedule(ctx, i, loanHorizon(ctx), loanRatio);
+          }
       }
       const ageB = singlePerson ? null : inputs.ageB + year,
         workingA = age < retireAgeA,
@@ -174,7 +189,7 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
         bal.roth += housingYear.fhsaToRoth;
         bal.fhsa = 0;
       }
-      const { loanPayment } = loanPaymentForYear(ctx, { year, deathYear, isSurvivorPeriod, loans });
+      const { loanPayment, loanCash } = loanPaymentForYear(ctx, { year, deathYear, isSurvivorPeriod, loans });
       // Dividends/interest earned this year on start-of-year balances, taxed
       // now. A couple is assumed to hold the taxable account jointly, so the
       // income splits evenly; a household that is effectively single puts it
@@ -257,7 +272,7 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
       // different order. The results differ only by rounding, but the withdrawal bisection can
       // amplify that into visibly different numbers, so each keeps its own order until the
       // numerics are unified deliberately.
-      const flow = mode.bucketStrategy
+      const flowOwn = mode.bucketStrategy
         ? wages + cppA + cppB + oasGrossA + oasGrossB + pension + rmd - expenses - tax - traditionalContrib - rothContrib - fhsaContrib
         : wages +
           cppA +
@@ -277,6 +292,10 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
           traditionalContrib -
           rothContrib -
           fhsaContrib;
+      // PR 6: the cash a loan starting this year brings in is cash, not income: it pays for what it was borrowed for (a one-time
+      // expense) before anything is drawn. The guardrail and first-withdrawal records read the flow before it (a loan is not a
+      // yearly draw).
+      const flow = loanCash > 0 ? flowOwn + loanCash : flowOwn;
       growBalances(ctx, bal, { stockReturn, bondReturn, hysa, homeGrowth: homeGrowthYear, inv });
       withdrawRequiredDistributions(bal, rmd);
       applyRrspMeltdown(bal, meltdownAmount);
@@ -317,6 +336,11 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
         cfCashTopUp = SURPLUS_OUT.cashTopUp;
         cfToBonds = SURPLUS_OUT.toBonds;
         cfReinvested = SURPLUS_OUT.toBonds + SURPLUS_OUT.toTaxable;
+        // PR 6: a year whose own flow draws but a loan's cash covers records that draw, as the deficit branch does.
+        if (flowOwn < 0) {
+          if (!working && year === retirementYear) firstWithdrawal = Math.max(0, -flowOwn - lumpExpense);
+          recordGuardrailWithdrawal(ctx, guardrails, Math.max(0, -flowOwn - lumpExpense), guardrailPortfolioNow, working);
+        }
         // A surplus year that holds the reserve refills it too, after the spare cash (Batch 5 step 5b fix): stocks move to
         // bonds inside the RRSP / RRIF, then the TFSA, never a taxable sale (no gain, no income). So a RRIF minimum drawn from
         // the reserve, or a bond loss, no longer leaves it decaying below target. A year routeSurplus already filled moves nothing.
@@ -328,8 +352,8 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
         }
       } else {
         wd.need = -flow;
-        if (!working && year === retirementYear) firstWithdrawal = Math.max(0, wd.need - lumpExpense);
-        recordGuardrailWithdrawal(ctx, guardrails, Math.max(0, wd.need - lumpExpense), guardrailPortfolioNow, working);
+        if (!working && year === retirementYear) firstWithdrawal = Math.max(0, -flowOwn - lumpExpense);
+        recordGuardrailWithdrawal(ctx, guardrails, Math.max(0, -flowOwn - lumpExpense), guardrailPortfolioNow, working);
         if (mode.bucketStrategy) withdrawBucket(wd, { yearReturn: stockReturn, bondTarget, refillCap: expenses - lumpExpense });
         else {
           withdrawStandard(wd);
@@ -372,6 +396,7 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
         cash: bal.cash + bal.fhsa,
         homeEquity,
         loanBalance,
+        loanRatios,
         investable,
         total,
         working,
@@ -419,6 +444,8 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
         employerContrib: matchA + matchB,
         payrollPremiums: healthPremiumA + healthPremiumB,
         oneTimeCash: oneTimeAmount,
+        // PR 6: the cash the loans starting this year brought in (in the year's flow)
+        loanCash,
         taxableSaleForTax: cfLadderTax + wd.saleForTax,
         shortfall: flow < 0 && wd.need > 0 ? wd.need : 0,
         meltdown: meltdownAmount,

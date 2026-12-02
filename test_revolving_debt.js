@@ -32,7 +32,7 @@ const shown = (page, id) => page.evaluate((id) => !document.getElementById(id).c
 const view = (page) =>
   page.evaluate(() => {
     window.__test_flushRender();
-    const note = document.querySelector('#loanFields .dyn-note');
+    const note = document.querySelector('#loanFields .dyn-note[data-dyn-k="payoffNote"]');
     return {
       pay0: window.fireProjectionRows[0].loanPayment,
       title: document.querySelector('#loanFields [data-dyn-title="0"]').textContent,

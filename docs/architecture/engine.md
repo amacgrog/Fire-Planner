@@ -355,6 +355,7 @@ draw) and `meltdown`. They are numbers, 0 when nothing happened, and no engine p
   proceeds kept as cash); Canada also `rothWithdrawn` and `homeDrawn` (the US `wd` already had them). The bond ladder's rotation reports
   its sale's tax through the scratch `LADDER_OUT.saleTax` (`bond-ladder.js`) and the withdrawal-year refill through `wd.saleForTax`
   (the tax paid out of the sale). Both scratches are registered in `tests/engine-purity.json`.
+- A loan's borrowed cash (PR 6, `loanCash`) is in the flow and counted in the `income` part.
 - The one-time cash and the inherited Roth payout are credited to cash outside the flow; the forced pass's refund is credited to
   cash (`cashTopUp`); the 162(l) carry is read from `seSettlementIn`. Internal moves (cash sweeps, bond trims, refills inside an
   account) are on neither side. Row fields are built inside the MAGI pass body, so each pass sets them afresh.
@@ -476,7 +477,10 @@ draw) and `meltdown`. They are numbers, 0 when nothing happened, and no engine p
   when `flowOwn < 0` (`-flowOwn - refund`) and, when a balance due tipped the year (`flowOwn >= 0 > flow`), only where the
   inherited path recorded (E1e: `max(0, -flowOwn - refund - lumpExpense + inhNeedAdj)`), and `lambdaOf`'s need uses `flowOwn`. The row of the receiving year carries
   `seSettlementIn`. The last year's carry has no next year: it is added to the estate's `cash` (`result.estate`, not
-  enumerable), not to the rows. With no carry `flowOwn` is `flow`, so every unsettled run is byte-identical.
+  enumerable), not to the rows. With no carry `flowOwn` is `flow`, so every unsettled run is byte-identical. A loan that starts this
+  year (PR 6) adds its borrowed cash to the flow right after the carry (`if (loanCash > 0) flow += loanCash`), read by the same
+  cash mechanics and left out of the records in the same way ([lists.md](lists.md), "A start age"); Canada splits its flow the same
+  way (`flowOwn`, then `flow`).
 
 ## Death clamp
 

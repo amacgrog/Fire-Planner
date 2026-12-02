@@ -195,3 +195,30 @@ Test: `node test_dynamic_lists.js`, `node test_spending_and_fi_widgets.js`.
   `runProjection`s. Until V183/V87 it kept summing `l.balances[year]` from the death
   year on, as if the payments continued, which understated net worth and the estate
   (`tests/unit/shared/survivor-loan-balance.test.js`). The mortgage is not paid off.
+- **A start age (PR 6, US V216 / Canada V102).** A fixed-term row may carry `startAge` (Partner A's age). The key is absent by
+  default and stays absent (`normalizeLists` keeps it only as a finite number, rounded, clamped 0-120, after `payment`; the
+  box is `blank: true`, so emptying it deletes the key). `loanStartYear(loan, ageA)` is 0 for a revolving row (a card gets no
+  start age: it has no principal, and a future card balance is spending; the spec allowed both kinds), a row without the key, or
+  one at or below today's age: that row runs from its remaining balance exactly as before. A future row (start year s > 0) owes
+  nothing before s and borrows `principal × (1 + inflation)^s` (today's dollars, owner's decision 2026-11-30) at the start of s;
+  principal 0 or term 0 borrows nothing. `loanSchedule(ctx, i, last, ratio)` builds one row (`loanSchedules` maps it over
+  `loanHorizon(ctx)`); each schedule is `{ payments, balances, startYear, borrowed }` for both kinds. **Re-pricing:** a path run
+  (historical, Monte Carlo, market scenario) re-prices a future row in its start year by the run's price level over the plan's
+  (`factor / (1 + inflation)^s`), as the rent-then-buy purchase is: both year loops replace `loans[i]` and record the ratio in a
+  per-run `loanRatios` array that every row carries (null until a loan is re-priced; one row shape). `makeProjectedExpense` gets
+  a copy of the plan-priced list, so the ladder and the FI figures stay plan-priced. **The cash:** `loanPaymentForYear` returns
+  `{ loanPayment, loanCash }`; `loanCash` (the rows' `loanCash`) enters the year's flow after the 162(l) carry (US: `flow +=
+  loanCash` after `flowOwn`; Canada: `flow = flowOwn + loanCash`), so it pays for what it was borrowed for (a one-time expense)
+  before anything is drawn; the guardrail and `firstWithdrawal` records read `flowOwn` (Canada records a year the cash turned
+  into a surplus from `flowOwn` too), and so does the US `lambdaOf`; it is never income or MAGI. **Death:** none is borrowed
+  from the survivor period's death year on, so a loan due to start then never starts (its schedule is 0 before s, so the
+  death-year payoff is 0; the year-0 branch reads the row's balance only for a start year of 0). One per-loan rule,
+  `loanYearPayment(ctx, l, i, year, deathYear, isSurvivorPeriod)`, serves `loanPaymentForYear` and both Sankey columns.
+  **Display:** the cash-flow chart counts `loanCash` in "Wages & other income" (and `excessRmd` subtracts it); the Sankey shows
+  a "Borrowed" Other inflows item per loan (its sub-label the loan's name) and rebuilds each schedule with `row.loanRatios`;
+  CSV "Borrowed". **UI:** "Starts at age" (`DYN_LOAN_START_FIELD`, placeholder "Now"); "Remaining balance" hides while
+  `loanStartsLater(it)`; `DYN_LOAN_STARTED_NOTE` warns while a future loan has no principal or term, and when a start age has passed with no balance entered (both in
+  `dyn-fields.js`, which reads the store for Partner A's age). `syncControls` re-renders the loan list in both planners, so a
+  change of Partner A's age refreshes both. Hashes: `withoutInertListKeys` drops a revolving row's `startAge` and a fixed-term
+  row's start age at or below today's age, so an old save hashes as before. Tests: `tests/unit/shared/loan-start-age.test.js`,
+  `loan-start-age-run.test.js`, the Sankey and cash-flow-balance suites' future-loan cases, `test_loan_start_age.js`.

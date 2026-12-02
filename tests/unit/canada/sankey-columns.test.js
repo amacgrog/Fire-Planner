@@ -9,7 +9,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 6324;
+const NEW_COUNT = 7392;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -45,7 +45,7 @@ function check(at, row, k) {
     extra = group(k, 'extra').value,
     // a Tax refund item (a negative year's tax) is outside the pair's row figure
     pair = group(k, 'earned').value + group(k, 'other').value - (item(k, 'taxRefund')?.value ?? 0),
-    pairRow = row.wages + row.oneTimeCash + row.payrollPremiums + row.employerContrib;
+    pairRow = row.wages + row.oneTimeCash + row.loanCash + row.payrollPremiums + row.employerContrib;
   c.expect(Math.abs(ret - (row.ss + row.pension + row.benefits)) <= 1, `${at}: retirement ${ret} vs ${row.ss + row.pension + row.benefits}`).toBe(true);
   c.expect(Math.abs(extra - (row.extraExpense + row.lumpExpense)) <= 1, `${at}: extra ${extra} vs ${row.extraExpense + row.lumpExpense}`).toBe(true);
   c.expect(Math.abs(pair - pairRow) <= 1, `${at}: earned + other ${pair} vs ${pairRow}`).toBe(true);
@@ -228,3 +228,21 @@ it("refund: a negative year's tax is a Tax refund in Other inflows", async () =>
   const j = rows.findIndex((r) => r.tax > 0);
   c.expect(j >= 0 && item(cols[j], 'tax')?.value, "refund: a positive year's Taxes item").toBe(j >= 0 && rows[j].tax);
 });
+
+// PR 6: a loan that starts later brings its cash in as an Other inflows item in its start year (named by the loan), its payments
+// follow from then on, and a market scenario's re-priced loan reconciles too (the row carries the run's ratio).
+for (const [name, scenario] of [['futureLoan', null], ['futureLoanScenario', { kind: 'inflation', order: 'standard', spell: { age: 60, years: 2, inflation: 10, bondReturn: 3, stockReturn: null } }]])
+  it(`${name}: a loan starting at 62 brings its cash in that year`, async () => {
+    const { rows, cols } = await planned(name, {
+      singlePerson: true, ageA: 58, retireAgeA: 65, lifeExpectancyA: 90, children: [], incomeSources: [], oneTimeIncome: [], extraExpenses: [], spendingTiers: [],
+      loans: [{ name: 'Boat', principal: 30000, balance: 0, rate: 7, term: 6, extra: 0, startAge: 62 }],
+      lumpExpenses: [{ name: 'Boat', amount: 30000, age: 62, repeatEvery: 0, untilAge: 62, flat: false, followGrowth: true, growth: 0 }],
+      marketScenario: scenario,
+    });
+    const at = rows.findIndex((r) => r.age === 62),
+      b = item(cols[at], 'borrowed:0');
+    c.expect(b && [b.label, b.sub, b.list, b.value], name + ': the borrowed item').toStrictEqual(['Borrowed', 'Boat', 'loans', rows[at].loanCash]);
+    c.expect(cols.filter((k) => item(k, 'borrowed:0') !== undefined).length, name + ': one borrowing year').toBe(1);
+    feature(name + ': payments from 62', item(cols[at + 1], 'loan:0')?.value > 0 && item(cols[at - 1], 'loan:0') === undefined);
+    feature(name + ': the ratio', scenario === null ? rows[at].loanRatios === null : rows[at].loanRatios[0] > 1);
+  });

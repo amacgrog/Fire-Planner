@@ -32,14 +32,14 @@ import { makeCounter } from '../helpers/count.js';
 const require = createRequire(import.meta.url);
 const { ACCOUNTS0, PLAN_G58, SPLIT_H1 } = require('../../helpers/plan-households.js');
 
-const NEW_COUNT = 706;
+const NEW_COUNT = 784;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
   expect(c.total).toBe(NEW_COUNT);
 });
 
-const FIELDS = ['cashWithdrawn', 'homeWithdrawn', 'cashTopUp', 'reinvested', 'toBondReserve', 'contributions', 'oneTimeCash', 'inheritedRothPayout', 'taxableSaleForTax', 'shortfall'];
+const FIELDS = ['cashWithdrawn', 'homeWithdrawn', 'cashTopUp', 'reinvested', 'toBondReserve', 'contributions', 'oneTimeCash', 'loanCash', 'inheritedRothPayout', 'taxableSaleForTax', 'shortfall'];
 const sum = (parts) => parts.reduce((s, p) => s + p.value, 0);
 
 // The new fields on every row, then the balance per row; returns the parts per row.
@@ -222,3 +222,17 @@ it('bucket: the reserve household on one historical path from a down year', asyn
   feature('bucket: a draw in a down year', rows.some((r, y) => HIST[i + y][1] < 0 && r.taxableWithdrawn + r.traditionalWithdrawn + r.rothWithdrawn + r.cashWithdrawn > 0));
   feature('bucket: a bond-reserve fill', rows.some((r) => r.toBondReserve > 0));
 });
+
+// PR 6: a loan starting at 63 (a retired year before the pension): its cash is money in that year. Smaller than the purchase,
+// the year still draws; larger, it turns the year into a surplus (the rest topped up or reinvested).
+for (const [name, principal] of [['loanDeficit', 20000], ['loanSurplus', 250000]])
+  it(name + ': a loan starting at 63 beside a $20,000 purchase', async () => {
+    const { rows } = await planned(name, {
+      ...RESERVE,
+      loans: [{ name: 'Boat', principal, balance: 0, rate: 6, term: 5, extra: 0, startAge: 63 }],
+      lumpExpenses: [{ name: 'Boat', amount: 20000, age: 63, repeatEvery: 0, untilAge: 63, flat: false, followGrowth: true, growth: 0 }],
+    });
+    const r = rows.find((x) => x.age === 63);
+    feature(name + ': the borrowed cash in the start year', r.loanCash > 0 && rows.filter((x) => x.loanCash > 0).length === 1);
+    feature(name + (principal > 20000 ? ': a surplus year' : ': a drawing year'), principal > 20000 ? r.cashTopUp + r.reinvested > 0 : r.taxableWithdrawn + r.traditionalWithdrawn + r.rothWithdrawn + r.cashWithdrawn > 0);
+  });

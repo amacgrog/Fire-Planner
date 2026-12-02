@@ -10,20 +10,34 @@ import { pct } from '../format/numbers.js';
       buyAge: ctx.inputs.tenure === 'rentThenBuy' ? ctx.inputs.buyAge : null,
     };
   }
-  // Total "other loans" payment for the year. In the survivor period the
-  // remaining balance is paid off as a lump sum in the year of death
-  // (approximating debts settled through probate) and nothing is owed after.
+  // One "other loan"'s payment for the year (l: its loanSchedule). In the survivor period the remaining balance is paid off as a
+  // lump sum in the year of death (approximating debts settled through probate) and nothing is owed after. A loan that has not
+  // started by the death year owes nothing then (its schedule is 0 before its start year; PR 6).
+  export function loanYearPayment(ctx, l, i, year, deathYear, isSurvivorPeriod) {
+    if (isSurvivorPeriod && year > deathYear) return 0;
+    if (year === deathYear) return year > 0 ? l.balances[year - 1] : l.startYear > 0 ? 0 : Number(ctx.inputs.loans[i]?.balance) || 0;
+    return l.payments[year] || 0;
+  }
+  // The year's total "other loans" payment, and the cash borrowed by the loans that start this year (PR 6: none from the death
+  // year on in the survivor period, so a loan due to start then never starts).
   export function loanPaymentForYear(ctx, { year, deathYear, isSurvivorPeriod, loans }) {
-    const loanPayment = isSurvivorPeriod && year > deathYear
-      ? 0
-      : year === deathYear
-        ? loans.reduce(
-            (sum, l, i) =>
-              sum + (year > 0 ? l.balances[year - 1] : Number(ctx.inputs.loans[i]?.balance) || 0),
-            0,
-          )
-        : loans.reduce((sum, l) => sum + (l.payments[year] || 0), 0);
-    return { loanPayment };
+    let loanPayment = 0,
+      loanCash = 0;
+    const borrowing = !(isSurvivorPeriod && year >= deathYear);
+    for (let i = 0; i < loans.length; i++) {
+      const l = loans[i];
+      loanPayment += loanYearPayment(ctx, l, i, year, deathYear, isSurvivorPeriod);
+      if (borrowing && l.startYear === year && l.borrowed > 0) loanCash += l.borrowed;
+    }
+    return { loanPayment, loanCash };
+  }
+  // PR 6: a fixed-term loan's start year (years from today) from its start age (Partner A's): 0 for a revolving row, a row
+  // without a start age (every save before PR 6) or one at or below today's age, which runs from its remaining balance.
+  export function loanStartYear(loan, ageA) {
+    if (!loan || loan.type === 'revolving') return 0;
+    const a = loan.startAge;
+    if (typeof a !== 'number' || !Number.isFinite(a)) return 0;
+    return Math.max(0, Math.round(a - ageA));
   }
   export function mortgagePayment(principal, annualRate, years) {
     if (!principal || !years) return 0;
@@ -114,43 +128,62 @@ import { pct } from '../format/numbers.js';
     }
     return { payments, balances, firstInterest, firstPayment, payoffMonth, totalInterest, fixedFromMonth, floored };
   }
-  // Each loan's payments and balances for years 0..last: the longer partner's horizon (a single person's Partner B too, which
-  // only lengthens it), never fewer than 71 years (0..70, the old fixed length), so a plan past year 70 still owes its balance.
+  // The last year of the loan schedules: the longer partner's horizon (a single person's Partner B too, which only lengthens
+  // it), never fewer than 71 years (0..70, the old fixed length), so a plan past year 70 still owes its balance.
+  export function loanHorizon(ctx) {
+    const { ageA, ageB, lifeExpectancyA, lifeExpectancyB } = ctx.inputs;
+    return Math.max(70, Math.ceil(lifeExpectancyA - ageA) || 0, Math.ceil(lifeExpectancyB - ageB) || 0);
+  }
+  // Each loan's payments and balances for years 0..loanHorizon(ctx), at the plan's price level.
   export function loanSchedules(ctx) {
-    const { ageA, ageB, lifeExpectancyA, lifeExpectancyB } = ctx.inputs,
-      last = Math.max(70, Math.ceil(lifeExpectancyA - ageA) || 0, Math.ceil(lifeExpectancyB - ageB) || 0);
-    return ctx.inputs.loans.map((loan) => {
-      if (loan.type === 'revolving') {
-        const { payments, balances } = revolvingSchedule(loan, (last + 1) * 12);
-        return { payments, balances };
+    const last = loanHorizon(ctx);
+    return ctx.inputs.loans.map((_, i) => loanSchedule(ctx, i, last, 1));
+  }
+  // Loan row i's schedule for years 0..last: { payments, balances, startYear, borrowed }. PR 6: a fixed-term row with a future
+  // start year s owes nothing before s and borrows `borrowed` at the start of s: its principal (today's dollars) grown by the
+  // plan's inflation to s, times `ratio`, the run's price level at s over the plan's (1 in a standard run; a historical, Monte
+  // Carlo or scenario path re-prices it in the year loops, as a future home purchase). Its schedule then runs from that balance
+  // (its remaining balance is not read); principal 0 or term 0 borrows nothing. Every other row starts now (startYear 0,
+  // borrowed 0), from its remaining balance.
+  export function loanSchedule(ctx, i, last, ratio = 1) {
+    const loan = ctx.inputs.loans[i];
+    if (loan.type === 'revolving') {
+      const { payments, balances } = revolvingSchedule(loan, (last + 1) * 12);
+      return { payments, balances, startYear: 0, borrowed: 0 };
+    }
+    const s = loanStartYear(loan, ctx.inputs.ageA);
+    let term = Math.max(0, Number(loan.term) || 0),
+      borrowed = 0,
+      balance;
+    if (s > 0) {
+      const p = Math.max(0, Number(loan.principal) || 0);
+      borrowed = p > 0 && term > 0 ? p * Math.pow(1 + pct(ctx.inputs.inflation), s) * ratio : 0;
+      balance = borrowed;
+    } else balance = Math.max(0, Number(loan.balance) || 0);
+    let rate = pct(Number(loan.rate) || 0) / 12,
+      // Fixed at origination by the original principal and term, not
+      // recalculated from today's balance — see mortgageSchedule() for
+      // why. Falls back to the current balance if no original principal
+      // is entered. A future loan's payment is set by what it borrows.
+      originalPrincipal = s > 0 ? borrowed : Number(loan.principal) > 0 ? Number(loan.principal) : balance,
+      scheduled = mortgagePayment(originalPrincipal, pct(Number(loan.rate) || 0), term),
+      payments = [],
+      balances = [];
+    for (let year = 0; year <= last; year++) {
+      let paid = 0;
+      for (let month = 0; month < 12 && balance > 0 && year >= s && year - s < term; month++) {
+        let interest = balance * rate,
+          principal = Math.min(
+            balance,
+            Math.max(0, scheduled - interest) + (Number(loan.extra) || 0),
+          );
+        balance -= principal;
+        paid += interest + principal;
       }
-      let balance = Math.max(0, Number(loan.balance) || 0),
-        rate = pct(Number(loan.rate) || 0) / 12,
-        term = Math.max(0, Number(loan.term) || 0),
-        // Fixed at origination by the original principal and term, not
-        // recalculated from today's balance — see mortgageSchedule() for
-        // why. Falls back to the current balance if no original principal
-        // is entered.
-        originalPrincipal = Number(loan.principal) > 0 ? Number(loan.principal) : balance,
-        scheduled = mortgagePayment(originalPrincipal, pct(Number(loan.rate) || 0), term),
-        payments = [],
-        balances = [];
-      for (let year = 0; year <= last; year++) {
-        let paid = 0;
-        for (let month = 0; month < 12 && balance > 0 && year < term; month++) {
-          let interest = balance * rate,
-            principal = Math.min(
-              balance,
-              Math.max(0, scheduled - interest) + (Number(loan.extra) || 0),
-            );
-          balance -= principal;
-          paid += interest + principal;
-        }
-        payments.push(paid);
-        balances.push(Math.max(0, balance));
-      }
-      return { payments, balances };
-    });
+      payments.push(paid);
+      balances.push(year < s ? 0 : Math.max(0, balance));
+    }
+    return { payments, balances, startYear: s, borrowed };
   }
   // Builds a payment/balance schedule for a mortgage that doesn't start
   // until startYear (used for a future home purchase), indexed 0..maxYear

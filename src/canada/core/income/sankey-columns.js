@@ -4,7 +4,7 @@ import { pct } from '../../../shared/core/format/numbers.js';
 import { cashFlowParts } from '../../../shared/core/format/cash-flow-parts.js';
 import { foldItems } from '../../../shared/core/format/sankey-fold.js';
 import { itemLabel, LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
-import { itemGrowthFactor, lumpExpenseHits, loanSchedules } from '../../../shared/core/income/spending-and-loans.js';
+import { itemGrowthFactor, lumpExpenseHits, loanSchedule, loanHorizon, loanYearPayment } from '../../../shared/core/income/spending-and-loans.js';
 import { pensionIncome } from '../../../shared/core/income/pension-income.js';
 import { cppAndOasIncome } from './year-stages.js';
 
@@ -87,11 +87,22 @@ import { cppAndOasIncome } from './year-stages.js';
       if (Math.round(o.age) !== age) continue;
       other.push(listItem('lump:' + i, 'oneTimeIncome', o, i, o.amount * (o.flat ? 1 : factor)));
     }
+    // PR 6: the loans' schedules as the run built them (a loan re-priced at its start carries the run's ratio on the row), and
+    // the cash a loan starting this year brought in, one Other inflows item per loan.
+    const loanRows = inputs.loans,
+      loanLast = loanHorizon(ctx),
+      loanRatios = row.loanRatios ?? null,
+      schedules = loanRows.map((_, i) => loanSchedule(ctx, i, loanLast, loanRatios === null ? 1 : loanRatios[i]));
+    if (row.loanCash > 0)
+      for (let i = 0; i < loanRows.length; i++) {
+        const l = schedules[i];
+        if (l.startYear === year && l.borrowed > 0) other.push({ key: 'borrowed:' + i, label: 'Borrowed', sub: itemLabel('loans', loanRows[i], i), value: l.borrowed, list: 'loans' });
+      }
     // The pair has one row figure (spec 3.4): the rest goes to Other inflows; an excess drops both splits into one item.
     let earnedItems = earned,
       otherItems = other;
     {
-      const figure = row.wages + row.oneTimeCash + row.payrollPremiums + row.employerContrib,
+      const figure = row.wages + row.oneTimeCash + (row.loanCash ?? 0) + row.payrollPremiums + row.employerContrib,
         diff = figure - (sumOf(earned) + sumOf(other));
       if (diff >= 1) {
         otherItems = [...other, { key: 'rest', label: 'Other other inflows', value: diff }];
@@ -134,19 +145,9 @@ import { cppAndOasIncome } from './year-stages.js';
       taxes = [];
     if (taxFigure < 0) otherItems = [...otherItems, { key: 'taxRefund', label: 'Tax refund', value: -taxFigure }];
     else taxes.push({ key: 'tax', label: 'Taxes', value: taxFigure });
-    const loanRows = inputs.loans,
-      schedules = loanSchedules(ctx),
-      loanItems = [];
-    for (let i = 0; i < loanRows.length; i++) {
-      // loanPaymentForYear's rule for this one loan: nothing after the death year, its balance paid off in the death year
-      const l = schedules[i],
-        value = isSurvivorPeriod && year > deathYear
-          ? 0
-          : year === deathYear
-            ? (year > 0 ? l.balances[year - 1] : Number(loanRows[i]?.balance) || 0)
-            : l.payments[year] || 0;
-      loanItems.push(listItem('loan:' + i, 'loans', loanRows[i], i, value));
-    }
+    const loanItems = [];
+    for (let i = 0; i < loanRows.length; i++)
+      loanItems.push(listItem('loan:' + i, 'loans', loanRows[i], i, loanYearPayment(ctx, schedules[i], i, year, deathYear, isSurvivorPeriod)));
     const essentials = reconcile('essentials', 'Essentials', [
       { key: 'housing', label: 'Housing', value: row.housing },
       { key: 'healthcare', label: 'Healthcare', value: row.healthcare },

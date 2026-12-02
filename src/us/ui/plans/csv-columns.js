@@ -25,6 +25,7 @@ import { storeContext } from '../../core/projection/store-context.js';
       f('Social Security', 'ss'),
       f('Pension', 'pension'),
       f('One-time income', 'oneTimeCash'),
+      f('Borrowed', 'loanCash'),
       f('162(l) carry (+ received / - paid)', 'seSettlementIn'),
       f('Income before deductions (est.)', 'income'),
       f('MAGI (est., household)', 'magiProxy'),
