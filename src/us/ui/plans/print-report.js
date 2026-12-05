@@ -56,7 +56,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       const loan = a.loan >= 0 ? state.loans[a.loan] : undefined;
       return [
         `Other asset: ${itemLabel('otherAssets', a, i)}`,
-        `${a.type === 'vehicle' ? 'Vehicle' : 'Property'}, ${a.owned ? 'owned' : assetBuyYear(a, state.ageA) === 0 ? 'bought this year' : 'bought at ' + a.buyAge} for ${money(a.price)} (today's dollars), ${assetRowStatus(a)}${loan === undefined ? '' : ', with ' + itemLabel('loans', loan, a.loan)}`,
+        `${a.type === 'vehicle' ? 'Vehicle' : 'Property'}, ${a.owned ? 'owned, worth ' + money(a.price) + ' today' : (assetBuyYear(a, state.ageA) === 0 ? 'bought this year' : 'bought at ' + a.buyAge) + ' for ' + money(a.price) + " (today's dollars)"}, ${assetRowStatus(a)}${loan === undefined ? '' : ', with ' + itemLabel('loans', loan, a.loan)}`,
       ];
     });
   }

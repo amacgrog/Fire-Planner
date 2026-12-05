@@ -175,7 +175,7 @@ import { remapAssetLoans, unlinkAssetLoan } from './list-rules.js';
         {
           key: 'type', kind: 'select', label: 'Type', options: [['property', 'Property'], ['vehicle', 'Vehicle']],
           // Growth and depreciation move to the new type's defaults, each only while it still holds the old type's (a value the user
-          // typed stays). The owner is kept (hidden for a vehicle). True: the row's boxes are redrawn.
+          // typed stays). The owner is kept (hidden for a vehicle). True: the list is redrawn.
           onSet: (it, prev) => {
             const was = ASSET_TYPE_DEFAULTS[prev === 'vehicle' ? 'vehicle' : 'property'],
               now = ASSET_TYPE_DEFAULTS[it.type === 'vehicle' ? 'vehicle' : 'property'];
@@ -375,7 +375,7 @@ import { remapAssetLoans, unlinkAssetLoan } from './list-rules.js';
         {
           key: 'owner', kind: 'select', label: 'Owner', options: [['A', 'Partner A'], ['B', 'Partner B']], showIf: () => !state.singlePerson,
           // A switch of owner moves the start age and the benefit to the new owner's defaults, each only while it still holds the
-          // previous owner's default (a value the user typed stays). True: the row's boxes are redrawn.
+          // previous owner's default (a value the user typed stays). True: the list is redrawn.
           onSet: (it, prev) => {
             const was = incomeChangeDefaults(prev === 'B' ? 'B' : 'A'),
               now = incomeChangeDefaults(it.owner === 'B' ? 'B' : 'A');

@@ -62,7 +62,7 @@ import { render } from '#country/ui/seam-render';
           }
         }
         // `onSet(item, prev)` (a select or check field; never run for a typed box): a new value that changes others of the row's
-        // values; true redraws the row's boxes, and the focus returns to the redrawn field.
+        // values; true redraws the list, and the focus returns to the redrawn field.
         if (!typed && f.onSet && item[f.key] !== prev && f.onSet(item, prev)) {
           renderDynList(name, true);
           document.getElementById(el.id)?.focus();

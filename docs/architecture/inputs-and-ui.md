@@ -99,7 +99,7 @@ Related: [lists.md](lists.md), [module-system.md](module-system.md), [test-inven
 (`src/shared/core/inputs/dyn-fields.js`) and the edit handlers (`dynamic-list-editing.js`) gained options no existing list uses, so every
 other list draws and edits as before (Other assets, [lists.md](lists.md), is the first user):
 
-- A field's `label` and `short` may be a function of the row, read at draw time (a row redraws when an `onSet` returns true).
+- A field's `label` and `short` may be a function of the row, read at draw time (the list redraws when an `onSet` returns true).
 - A select's `options` may be a function `(item, i) => [[value, label], ...]`. Option values are compared as strings
   (`String(item[key]) === String(v)`), so a numeric value is selected. `dynApplyVisibility` rebuilds such a select's `<option>`s in place
   and keeps its value, so a linked list's options follow without a redraw (the focused select is left alone).

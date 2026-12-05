@@ -276,6 +276,7 @@ Where the code differs from the plan above (the code wins):
   it), beside the "Enter the amount to borrow and the term" warning.
 - The asset-sales CSV header is "Asset sales (gross; the untaxed part, less a loan paid off, in one-time income, the gain in wages)" (not
   "(cash part in one-time income)"); the five flow columns sit together after "One-time expenses", and "Other assets" after "Home equity".
+- The print report's line for an owned row reads "owned, worth $X today" (not "owned for $X", which reads as a price paid); a bought row keeps "bought at N for $X (today's dollars)".
 - The print report says "bought this year" for a buy age at or below today's age (else "bought at N").
 - Helper names as exported: `dyn.js` exports `assetRowStatus`, `assetLoanOptions`, `assetNote` and `assetLoanNote` (the plan's
   `assetSaleAge` / `assetBoughtWhen` are private); `list-rules.js` exports `remapAssetLoans` and `unlinkAssetLoan`; `dyn-fields.js`

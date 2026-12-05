@@ -142,8 +142,8 @@ loan an asset names (the asset sets its start), so every save without assets has
 **The list (PR 8, V218).** `DYN.otherAssets` (US `dyn.js`; group `#otherAssetsGroup`, `data-cat="assets"`, placed after Housing; container
 `#otherAssetsFields`, ids `asset<i>...`) draws one row per asset, opt-in options `clampTyped: true`, `linked: ['loans']` and `rowStatus`
 (see [inputs-and-ui.md](inputs-and-ui.md)). A new row (`fresh`) is the normalizer's defaults with the buy age next year. Fields: name; type
-(a switch moves `growth` and `depreciation` to the new type's defaults only while each still holds the old type's, and redraws the row only
-then; the owner is kept); "I own it now" (redraws, so the price label reads "Value today" or "Price"); buy age (not owned; an empty box reads
+(a switch moves `growth` and `depreciation` to the new type's defaults only while each still holds the old type's, and redraws the list only
+then; the owner is kept); "I own it now" (redraws the list, so the price label reads "Value today" or "Price"); buy age (not owned; an empty box reads
 as next year); price; "What you paid" (owned property only); "Price when I buy" (`priceBasis`, a bought row with growth not 0); growth, depreciation,
 yearly carrying cost; sell age; owner (a couple's property only); "Paid with"; a note. **Keep is a blank sell box**: it stores `'keep'` (`blankTo:
 'keep'`) and a `'keep'` row's box shows empty (placeholder "Keep"). The row header ends with `assetRowStatus(item)`: `Kept`, or `Sold at N`
@@ -156,7 +156,7 @@ function `assetLoanOptions(item, i)`: "Cash from savings" (-1), then each fixed-
 always listed. The loans list is `linked`: an add or remove of a loan row redraws the assets list, any other edit of a loan (its name too)
 refreshes it in place (`dynApplyVisibility` rebuilds the option lists, leaving a focused select alone). Removing a loan row calls
 `onRemove` -> `remapAssetLoans(assets, removed)` (a link to it becomes -1, a higher one moves down by one), and retyping a loan row to
-revolving calls `unlinkAssetLoan(assets, j)` (a card or a line of credit cannot be named); both are sanctioned state writes (CLAUDE.md).
+revolving calls `unlinkAssetLoan(assets, j)` (a card or a line of credit cannot be named; retyping it back does not restore the link, and the retype takes no undo snapshot); both are sanctioned state writes (CLAUDE.md).
 The asset's note (`assetNote`) says what the loan does (bought: starts when bought and borrows its original principal; owned: its
 balance is paid from the sale; kept: runs its term), warns "Sold the year after it is bought (age N)." for a sale at or before the buy
 age ("Sold next year (age N)." for an owned row, and no warning when the sale is past the plan's end), or points to Other loans when
@@ -164,7 +164,7 @@ there is a price and no loan to pick. The loan row follows the asset: `loanStart
 is the asset's), the loan's start box and started note hide while an asset names it (`namedByAsset`), `assetLoanNote` says "Pays for
 ..." / "Tied to ..., owned now", and **the Remaining balance box follows the engine's read**: it is hidden for a loan named by an asset bought in a
 future year (`loanStartsLater`: the engine never reads it, even at principal 0), and for one bought this year while its principal and term are
-both above 0 (it borrows, so the balance is not read). It is shown only for a buy this year with principal or term 0 (it borrows nothing,
+both above 0 (it borrows, so the balance is not read). It is shown only for a buy this year with principal or term 0 (for a loan of a bought asset; it borrows nothing,
 and a death in year 0 then reads the balance), beside a warning
 (`Enter the amount to borrow and the term: ...`); an owned asset's loan with balance 0 warns "Enter its remaining balance: the loan runs
 from it."
@@ -174,8 +174,8 @@ every render) after Home equity. The CSV adds six columns only with an asset (so
 assets" after "Home equity", then after "One-time expenses" the five flows: "Asset purchases (in one-time expenses)", "Asset carrying costs
 (in other recurring expenses)", "Asset sales (gross; the untaxed part, less a loan paid off, in one-time income, the gain in wages)",
 "Asset sale gains (in wages)" and "Loan paid off from a sale" (named as parts of existing columns, so a sum never counts twice). The print
-report adds an "Other assets" column to the year table and one key-assumption line per asset (`Other asset: <label>`: kind, owned or
-"bought this year" / "bought at N", price in today's dollars, status, the loan). The chart subtitle and the "Net worth at retirement"
+report adds an "Other assets" column to the year table and one key-assumption line per asset (`Other asset: <label>`: kind, "owned, worth $X today" or
+"bought this year" / "bought at N" with the price in today's dollars, status, the loan). The chart subtitle and the "Net worth at retirement"
 caption (`#retireNWSub`) add "other assets" when there is a row. The Sankey and cash-flow items read `<label>: sale`, `: carrying cost`,
 `: purchase` and `: loan payoff` (`assetItem` in `sankey-columns.js`; `sub` is the row title only for a named row). The group summary reads
 `N asset(s) · $X today` (the prices).
