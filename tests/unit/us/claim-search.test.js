@@ -10,7 +10,7 @@ import { it, afterAll, expect } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 823;
+const NEW_COUNT = 826;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -468,6 +468,7 @@ it('the late partner: the folded axis runs, and the current choice stays in the 
   ({ res } = s.run());
   c.expect(res.cells.length).toBe(45);
   c.expect(res.current.cell).toBe(cellOf(res, null, 68, 62));
+  c.expect(res.cells[res.current.cell].a).toBe(68);
 });
 
 it('the late partner: the search runs the folded axis', async () => {
@@ -483,11 +484,13 @@ it('the late partner: the search runs the folded axis', async () => {
   s = await setup({ ...COUPLE, survivorDeathAge: 66, ssStartAgeA: 68 });
   ({ res } = s.run());
   c.expect(res.current.cell).toBe(cellOf(res, null, 68, 62));
+  c.expect(res.cells[res.current.cell].a).toBe(68);
   c.expect(res.runs).toBe(45);
   s = await setup({ ...COUPLE, survivorDeathAge: 66, ssLateStartEnabled: true, ssStartAgeA: 72 });
   ({ res } = s.run());
   c.expect(s.axes.a.ages).toStrictEqual([62, 63, 64, 65, 72]);
   c.expect(res.current.cell).toBe(cellOf(res, null, 72, 62));
+  c.expect(res.cells[res.current.cell].a).toBe(72);
   c.expect(res.runs).toBe(45);
   // Dying before a benefit could start: A has no ages, B is searched.
   s = await setup({ ...COUPLE, survivorDeathAge: 62 });
