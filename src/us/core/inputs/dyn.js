@@ -68,13 +68,14 @@ import { remapAssetLoans, unlinkAssetLoan } from './list-rules.js';
     return { text: '', warn: false };
   }
   // PR 8: a loan row's note when an asset names it: what starts and ends it, or a warning while a bought asset's loan has no amount
-  // or term (it then borrows nothing).
+  // or term (it then borrows nothing), or while an owned asset's loan has no balance (it runs from its balance).
   export function assetLoanNote(loan, inputs = state) {
     const j = inputs.loans.indexOf(loan),
       a = j < 0 ? null : assetNamingLoan(inputs, j);
     if (a === null) return { text: '', warn: false };
     const label = itemLabel('otherAssets', a, inputs.otherAssets.indexOf(a)),
       end = assetSaleAge(a, inputs) === null ? 'runs its term' : 'ends when it is sold';
+    if (a.owned && !(Number(loan.balance) > 0)) return { text: 'Enter its remaining balance: the loan runs from it.', warn: true };
     if (a.owned) return { text: `Tied to ${label}, owned now: it ${end}.`, warn: false };
     if (!(Number(loan.principal) > 0 && Number(loan.term) > 0))
       return { text: `Enter the amount to borrow and the term: it starts when ${label} is bought.`, warn: true };

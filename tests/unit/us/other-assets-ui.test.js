@@ -3,7 +3,7 @@ import { describe, it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 67;
+const NEW_COUNT = 69;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -118,8 +118,11 @@ describe('the asset row', () => {
     c.expect(r.owner).toBe('joint');
   });
   it('fresh: the normalizer defaults with a buy age of next year', async () => {
-    const { dyn } = await setup(BASE);
-    c.expect(dyn.DYN.otherAssets.fresh()).toStrictEqual(asset({ buyAge: 51 }));
+    const { w, dyn, store } = await setup(BASE);
+    const fresh = dyn.DYN.otherAssets.fresh();
+    c.expect(fresh).toStrictEqual(asset({ buyAge: 51 }));
+    await w.setState({ otherAssets: [fresh] });
+    c.expect(store.state.otherAssets[0]).toStrictEqual(fresh);
   });
   it('rowStatus: kept, a sale, a sale at the buy age, an owned row sold at today\'s age, a sale past the plan', async () => {
     const { dyn, fields, store } = await setup({ otherAssets: [asset({ name: 'Lake house', sell: 72 })] });
@@ -219,6 +222,8 @@ describe('notes', () => {
     c.expect(dyn.assetLoanNote(named).warn).toBe(true);
     a.owned = true;
     a.name = 'Lake house';
+    c.expect(dyn.assetLoanNote(named)).toStrictEqual({ text: 'Enter its remaining balance: the loan runs from it.', warn: true });
+    named.balance = 15000;
     c.expect(dyn.assetLoanNote(named)).toStrictEqual({ text: 'Tied to Lake house, owned now: it runs its term.', warn: false });
     a.sell = 70;
     c.expect(field(dyn.DYN.loans, 'assetLoanNote').text(named)).toStrictEqual({ text: 'Tied to Lake house, owned now: it ends when it is sold.', warn: false });
