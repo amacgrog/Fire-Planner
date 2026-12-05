@@ -10,7 +10,7 @@ import { it, afterAll, expect } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 809;
+const NEW_COUNT = 810;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -422,6 +422,9 @@ it('the late partner: the death on the axes and the folded axis', async () => {
   c.expect(axes.death).toStrictEqual({ partner: 'A', age: 66, unclaimed: 66 });
   c.expect(axes.a).toStrictEqual({ ages: [62, 63, 64, 65, 66], fixed: null, current: 62 });
   c.expect(axes.b.ages).toStrictEqual(range(62, 70));
+  // A fractional death age dies in its ceiling's year (the survivor period starts at year >= D - age).
+  axes = await axesOf({ survivorDeathAge: 65.5 });
+  c.expect({ a: axes.a, unclaimed: axes.death.unclaimed }).toStrictEqual({ a: { ages: [62, 63, 64, 65, 66], fixed: null, current: 62 }, unclaimed: 66 });
   // A current start at or after the death is the representative age.
   axes = await axesOf({ survivorDeathAge: 66, ssStartAgeA: 68 });
   c.expect(axes.death.unclaimed).toBe(68);

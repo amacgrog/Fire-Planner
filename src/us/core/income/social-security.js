@@ -267,12 +267,15 @@ import { basePayAt } from './income-changes.js';
     else if (Math.max(62, age) > 70) fixed = 'past';
     else if (amount > 0 && (p === 'A' ? inputs.ssBenefitBasisA : inputs.ssBenefitBasisB) !== 'pia') fixed = 'atClaim';
     const lo = Math.ceil(Math.max(62, age)),
-      current = ssFactorAge(ctx, p);
-    if (fixed === null && death !== null && death <= lo) fixed = 'deceased';
+      current = ssFactorAge(ctx, p),
+      // The survivor period starts in the year the late partner reaches the death age (year >= D - age), so a fractional D
+      // dies in effect at its ceiling.
+      dc = death === null ? null : Math.ceil(death);
+    if (fixed === null && dc !== null && dc <= lo) fixed = 'deceased';
     if (fixed !== null) return { ages: [], fixed, current };
-    if (death === null || death > 70) return { ages: ageRange(lo, 70), fixed, current };
-    const ages = ageRange(lo, death - 1);
-    ages.push(current >= death && current <= (inputs.ssLateStartEnabled === true ? 75 : 70) ? current : death);
+    if (dc === null || dc > 70) return { ages: ageRange(lo, 70), fixed, current };
+    const ages = ageRange(lo, dc - 1);
+    ages.push(current >= dc && current <= (inputs.ssLateStartEnabled === true ? 75 : 70) ? current : dc);
     return { ages, fixed, current };
   }
   function ageRange(lo, hi) {
@@ -302,7 +305,7 @@ import { basePayAt } from './income-changes.js';
     let death = null;
     if (late !== null) {
       const axis = late === 'A' ? a : b;
-      death = { partner: late, age: D, unclaimed: axis.fixed === null && D <= 70 ? axis.ages[axis.ages.length - 1] : null };
+      death = { partner: late, age: D, unclaimed: axis.fixed === null && Math.ceil(D) <= 70 ? axis.ages[axis.ages.length - 1] : null };
     }
     return { kind, a, b, survivor, death };
   }
