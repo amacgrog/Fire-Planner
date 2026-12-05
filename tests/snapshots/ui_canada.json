@@ -2084,10 +2084,11 @@
     "ageBHead",
     "chartXAxisAgeBBtn",
     "firstRunBanner",
+    "pensionCoverageField",
     "survivorGroup"
    ],
-   "domHash": "4f61fd9debfb",
-   "reloadDomHash": "4f61fd9debfb",
+   "domHash": "bc5bbb65ba45",
+   "reloadDomHash": "bc5bbb65ba45",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2507,10 +2508,11 @@
     "ageBHead",
     "chartXAxisAgeBBtn",
     "firstRunBanner",
+    "pensionCoverageField",
     "survivorGroup"
    ],
-   "domHash": "4f61fd9debfb",
-   "reloadDomHash": "4f61fd9debfb",
+   "domHash": "bc5bbb65ba45",
+   "reloadDomHash": "bc5bbb65ba45",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []

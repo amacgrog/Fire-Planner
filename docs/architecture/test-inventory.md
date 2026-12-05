@@ -305,6 +305,9 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   the key moves neither `monteCarloSeed` nor `storedPlanFingerprint`; survivor symmetry (identical partners, both from 72,
   death at 75: `ss`, `tax`, `income` and `investable` equal exactly, 48,000 at 72-74, 24,000 after); the start ages'
   FIELDS `min` / `max` (the MCP limits) are 62 and `SS_START_AGE_MAX_LAW_CHANGE`.
+- `test_pension_coverage.js` (root Playwright, US and Canada, in `npm run test:ui`) — pension coverage: for a couple the None / A only
+  buttons decide whose pension is paid; for a single person the buttons (`#pensionCoverageField`) and Partner B's pension fields are
+  hidden and an entered pension is paid under every stored coverage.
 - `test_ss_late_start.js` (root Playwright, US, in `npm run test:ui`; feedback B1) — the switch: the box's `max` 70 / 75,
   a typed 72 clamped to 70 when off and kept when on (rows: 0 at 70-71, paid from 72), 76 clamped to 75, unchecking lowers
   the age to 70 and the rows pay from 70 again; the MCP tool (a stubbed `document.modelContext`): off clamps 73 to 70, the

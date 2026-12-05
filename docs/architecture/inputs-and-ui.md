@@ -129,6 +129,8 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   Button groups (`tenure`, `buyCash`, `buyPriceBasis`, `bondStart`, `withdrawalTiming` (US), `k401TypeA/B`, `iraTypeA/B`, `pensionCoverage`,
   `filingStatus`) are still wired by hand (`manual: true`) but registered so
   MCP and `normalizeState` share their value lists.
+  The `pensionCoverage` row (`#pensionCoverageField`) carries `data-partner-b`: a single person never sees it, and the engine pays
+  Partner A's pension for a single person whatever the stored value (`pension-income.js`, the US cliff-plan solver).
 - `render()` — the "redraw everything" function called after every input
   change. Expensive collapsible results (Roth/RRSP bracket
   optimizer, cash-flow Sankey) are only computed when their card is open,
