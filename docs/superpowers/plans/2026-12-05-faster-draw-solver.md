@@ -364,7 +364,72 @@ The report to the owner (task 4) is one table per measurement plus the list of m
 
 ## 11. Batch notes
 
-(filled in by task 4)
+Measured 2026-12-05 on this machine (8 threads, Node 24, Chromium 141), base tree = `main` at `df53354`, branch at `2d3d18a`.
+
+**Deviations from revision 2 (decided while building):**
+
+- **`lo` priced first.** When `netLo` is unknown (NaN), `solveNet` prices `lo` before the loop and returns it if it covers (a 0%
+  gain, a benefit phasing in). This replaced two earlier ideas: a probe at `lo` after two covering probes, and an anchor at (0, 0).
+  Over the 19 households it took 3.3 probes a solve, against 3.7 to 4.2 for the others. The bound is 3 x 24 + 4 probes.
+- **A short top in the US.** The first version skipped the bisection fallback in the US (`DRAW_NET_MAY_DIP` false), on a
+  measurement of Texas households: 0 covering draws in 1,472,693 short-pool solves. That was wrong. State all-or-nothing steps
+  (Rhode Island's retirement and Social Security modifications, New York's recapture, ...) make the US net dip. On 384 planned
+  RI / PA / CA / NY households (smooth withdrawals), 757 of 1.49M short tops had a covering draw inside the pool. The old
+  bisection found it; the branch drew the whole balance and netted less, in one case **-$2,774** where $744 would have covered
+  $655.
+  - Fix (`2d3d18a`): `shortTopMayDip` runs the old bisection when the top nets at most 50% short, implies a rate over 0.65 from
+    `lo`, or nets NaN. It misses 0 of the 757 dips, and 0 on MD / OR / OH / CT (out of sample). It runs on about 40% of short
+    tops. Canada always runs the fallback, as before.
+  - Fallback on every US short top would have cost most of the speed-up (19 households: 3.12M `taxFor` calls against 0.97M).
+
+**Speed** (base -> branch):
+
+| measure | base | branch | |
+|---|---|---|---|
+| `bench_planning.js` summed medians, run 1 / run 2 | 3,490 / 3,502 ms | 1,797 / 1,785 ms | **1.94x / 1.96x** (gate 1.4x); every row faster (worst row -43%) |
+| `conversion_sizing.js` mean planning (sizing on) | 462, 435, 400 ms | 295, 255 ms | about 1.6x; wall 54 / 50 / 46 s -> 35 / 31 s |
+| `bench_runs_interleaved.js --warm-analysis`, 400 simulate | 302 to 514 ms | 205 to 285 ms | -29% (TX) to -46% (NY); historical -23% to -39% |
+| `bench_canada.js` | | | ratio 0.52 to 0.71 (faster everywhere) |
+| `taxFor` calls, 19 US households (planning + run) | 4,840,474 | 1,316,364 | 3.7x fewer; 85,104 short tops, 15,268 fell back |
+| `taxFor` calls, 16 Canada runs (4 households x ON / BC / QC / NS) | 16,232 | 9,360 | 230 fallback bisections are 5,520 of them; searched solves take 1 to 13 probes |
+
+**Figures:**
+
+- `conversion_sizing` (384 households): no run-out or first home draw moved. End value moved under $1 on 360 rows, $1-$10 on 23
+  and $238 on 1 (a plan change, a near-tie: below).
+- `solver_scan --sizing --conv-only` (960 rows, both modes, RI / PA included): no run-out or first home draw moved. End value moved
+  under $1 on 841 rows, $1-$10 on 97, $10-$100 on 3, $100-$1,000 on 5, and $1,000 or more on 14 (-$11,510 to +$75,434, nearly all
+  Rhode Island).
+  - With an unchanged plan: Rhode Island's step gives the net two covering ranges. The bisection took the far one and the new
+    solver takes the near one, which draws less and pays less tax (one household: $5,130 less tax a year at 68-70, +$75,434 at the
+    end).
+  - With a changed plan: classified below.
+- **Kept plans** (`refreshCliffPlan` with the search and sizing on, both trees, all 960): 16 changed. Each pair of plans was
+  scored on both engines. None is class (b) (section 7):
+  - 10 are near-ties: on the branch's engine the two plans are within the search's own band, max($1, 0.1%).
+  - 6 are engine moves: the branch's plan beats the base plan on the branch's engine by more than the band, and the base plan
+    beats it on the base engine, so the value of a fixed plan moved (the next bullet's cause). Their kept plans changed in their
+    intents (and one start age).
+- **A pre-existing sensitivity found on the way.** In a year where conversions fill to a MAGI ceiling, the MAGI iteration has a
+  line of fixed points: the conversion and the traditional draw (or a Roth draw's taxable earnings) trade one for one at the same
+  MAGI and tax. Where it settles depends on cents.
+  - Traced example: one Monte Carlo path converges at conversion $90.5k + traditional $83.9k on the base and at $161.2k +
+    $13.1k on the branch, both at MAGI $206,582. With only $13.1k of traditional, the plan's ACA stay-under at 62 is
+    ineligible, so the year converts the whole account.
+  - The same is true on `main`: spending $60,005 gives $132k, and $60,020 gives the branch's $161k and a run-out at 94. Another
+    path flips between $95k and $155k as spending moves by $1 to $10.
+  - This is what turns 6 of 251,136 Monte Carlo / historical path runs from "never runs out" to running out at 94 or 95. Overall
+    265 depletion ages moved by about a year, 174 later and 91 earlier. Success counts moved by 1 on 6 households.
+  - Not a solver error, and not fixed here (a follow-up: a deterministic tie-break for that year).
+- **Snapshots** (`snapshot.js --compare`): 960 of 963 scenario files differ. The largest first-row move is $21.49 (US) and $0.03
+  (Canada); no depletion field moved.
+- **Tests that pin the old numerics** (need the owner's OK):
+  - `tests/unit/us/order-draw.test.js` (6 expectations pinned the bisection formula: at zero tax the sale is now exactly `need`);
+  - `tests/unit/us/split-draw.test.js` (2: B's dollars 299999.99999999994 against 300000, ledger rounding);
+  - `tests/se_health.js` (a pinned hash);
+  - the `snapshot_ui.js` baselines (both countries).
+
+  `golden.js` passes unchanged.
 
 ## 12. Review (Opus, 2026-12-05) and what revision 2 did
 
