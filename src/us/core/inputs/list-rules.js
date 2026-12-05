@@ -88,13 +88,16 @@ import { state } from '../../../shared/core/store.js';
         const type = x.type === 'vehicle' ? 'vehicle' : 'property',
           owned = x.owned === true,
           buyAge = Math.round(num(x.buyAge, 60, 0, 120));
+        // Only a finite number or a non-blank numeric string counts: Number(true) is 1 and Number([0]) is 0.
+        const numeric = (v) => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')) && Number.isFinite(Number(v));
         let sell = 'keep';
-        if (x.sell !== 'keep' && x.sell !== '' && x.sell !== null && x.sell !== undefined && Number.isFinite(Number(x.sell))) {
+        if (x.sell !== 'keep' && numeric(x.sell)) {
           sell = Math.round(num(x.sell, 0, 0, 120));
+          // A buyAge of 120 gives 121: past every plan's end, so the row acts as keep.
           if (!owned && sell <= buyAge) sell = buyAge + 1;
         }
         let loan = -1;
-        if (x.loan !== '' && x.loan !== null && x.loan !== undefined && Number.isInteger(Number(x.loan))) {
+        if (numeric(x.loan) && Number.isInteger(Number(x.loan))) {
           const li = Number(x.loan);
           if (li >= 0 && li < (s.loans || []).length && s.loans[li].type !== 'revolving' && !named.has(li)) {
             loan = li;

@@ -177,7 +177,14 @@ so the only baseline that moves is `tests/snapshots/legacy_state.json` (the new 
 
 The sidebar list and its fields (with the loan box read-only from the asset), group summary and undo, index remapping when a loan
 row is removed, table / CSV / print-report columns, Sankey and cash-flow labels, README, the UI script (toggling a row changes
-`fireProjectionRows`), the mobile check.
+`fireProjectionRows`), the mobile check. From the whole-branch review:
+
+- (a) Remap or clear `otherAssets[k].loan` when a loan row is removed or switched to revolving.
+- (b) The read-only loan box requires a principal on a bought asset's named loan (else a year-0 death reads the loan's typed balance:
+  `spending-and-loans.js:22`).
+- (c) `loanStartsLater` (`dyn-fields.js`) reads the asset for a named loan.
+- (d) Distinct labels for an asset's carry vs purchase items in the Sankey, and no "underwater" in the payoff label (a low basis also
+  leaves a rest).
 
 ## As built (2026-12-04)
 

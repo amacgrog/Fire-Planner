@@ -490,7 +490,7 @@ needs no snapshot entry and is not module-level (nothing to register in `tests/e
 keeps its six-key return; the year's asset totals (`yearBuy`, `yearCarry`, `yearSale`, `yearGain`, `yearPayoff`, `yearRest`, `yearSales`) are
 written onto the run's asset object by `assetAmountsForYear` (a fourth key on every return cost about 3.5% on the bench). So `listAmountsForYear`
 must stay the one call per year: a second caller would overwrite the totals. A sale joins `LUMP_OUT` before `oneTimeAmount` is read; the
-purchase and an underwater payoff's rest go into `lumpExpense` and the carrying cost into `extraExpense`, only with assets ([lists.md](lists.md),
+purchase and a payoff's rest go into `lumpExpense` and the carrying cost into `extraExpense`, only with assets ([lists.md](lists.md),
 "Other assets (US only)"). The rows, `total` and `estate.otherAssets` take the held values.
 
 ## Death clamp

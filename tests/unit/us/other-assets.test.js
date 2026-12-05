@@ -3,7 +3,7 @@ import { describe, it, vi, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 75;
+const NEW_COUNT = 77;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -110,6 +110,16 @@ describe('normalizer', () => {
     ).otherAssets;
     c.expect(rows.map((r) => r.loan)).toStrictEqual([0, -1, -1, 2, -1, -1, -1, -1, -1, -1]);
   });
+  it('a boolean or an array in sell or loan falls back (keep, -1)', async () => {
+    const w = await world();
+    const loans = [
+      { name: 'a', balance: 1000, rate: 5, term: 10 },
+      { name: 'b', balance: 1000, rate: 5, term: 10 },
+    ];
+    const rows = (await w.setState({ loans, otherAssets: [{ sell: true }, { sell: [70] }, { loan: true }, { loan: [0] }] })).otherAssets;
+    c.expect(rows.map((r) => r.sell)).toStrictEqual(['keep', 'keep', 'keep', 'keep']);
+    c.expect(rows.map((r) => r.loan)).toStrictEqual([-1, -1, -1, -1]);
+  });
   it('a loan index with no loans is -1', async () => {
     const w = await world();
     c.expect((await w.setState({ loans: [], otherAssets: [{ loan: 0 }] })).otherAssets[0].loan).toBe(-1);
@@ -141,6 +151,8 @@ describe('hashes', () => {
     try {
       const { storedPlanFingerprint } = await w.load('us/ui/results/plan-optimizer.js');
       const f = storedPlanFingerprint(s);
+      // The empty-list exemption is really guarded by the pinned fingerprint in tests/legacy_state.js (an old save's madeFor);
+      // this line is vacuous, since storedPlanFingerprint normalizes and puts otherAssets: [] back.
       c.expect(storedPlanFingerprint(without)).toBe(f);
       c.expect(storedPlanFingerprint({ ...s, otherAssets: one }) === f).toBe(false);
     } finally {

@@ -129,7 +129,7 @@ Test: `node test_dynamic_lists.js`.
 
 `state.otherAssets` (US `defaults`: `[]`; Canada has none, `tests/unit/canada/other-assets-absent.test.js`) is a list of things owned or
 bought that the plan holds as net worth, not as investable money. After PR 7 it has an engine and no sidebar list or markup (PR 8), so only
-a loaded save, the MCP tool or a test can fill it. A row is `{ name, type, owned, buyAge, price, paid, growth, depreciation, carry, sell,
+a loaded save or a test can fill it. A row is `{ name, type, owned, buyAge, price, paid, growth, depreciation, carry, sell,
 loan, owner, priceBasis }`; `normalizeUsOtherAssets(s, raw)` (`src/us/core/inputs/list-rules.js`, cap `LIST_MAX`, called after
 `normalizeUsIncomeChanges`, read from the raw save) keeps `type` `'property'` or `'vehicle'` (else property), `owned` only when literally
 `true`, `buyAge` a whole age 0-120 (default 60), `price`, `paid` and `carry` at 0 or more, `growth` -20 to 20 (default 0.5 property, 0 vehicle),
@@ -142,8 +142,8 @@ loan an asset names (the asset sets its start), so every save without assets has
 
 **Years.** `src/shared/core/income/other-assets.js` holds the pure helpers. `assetBuyYear(a, ageA)` is 0 for an owned row, else
 `max(0, round(buyAge - ageA))` (a past buy age buys this year). `assetSaleYear(a, ageA)` is `Infinity` for `'keep'`, else `max(buy + 1,
-round(sell - ageA))`: an owned row is never sold in year 0, and a sale past the plan's last year is a keep. A sold row is held through its
-sale year and is worth 0 after it.
+round(sell - ageA))`: an owned row is never sold in year 0, and a sale past the plan's last year is a keep. A sold row is valued in its
+sale year (the sale value) but not held at that year's end (`otherAssets` counts `buy <= year < sale`), and is worth 0 after it.
 
 **Value.** `assetValue(a, ageA, year, factor)` is 0 before the buy year and after the sale year; `factor` is the run's price level at
 `year`. With `G = 1 + pct(growth)` and `R = G * (1 - pct(depreciation))`: owned, `price * factor * R^year`; bought at `b` on the market basis,
@@ -189,8 +189,8 @@ run's ratio, its balance is never read, and `loanPaymentForYear`'s cash arrives 
 row. The buy year's `loanCash` offsets the purchase in the flow, so savings pay `price - borrowed`. A loan bigger than the price brings the
 rest in as cash, as any unnamed future loan does: a **deviation from the spec's "never below 0"**, kept for one rule on borrowed cash. A loan
 named by an asset that is sold ends in its sale year `e` (`endYear`, `payoff = balances[e - 1]`, payments and balances 0 from `e` on; see
-"Loan schedules"). **The payoff is netted from the sale's tax-free part** (`taxFree -= min(payoff, value - gain)`, the row's `paid`), and only an
-underwater rest (`rest = payoff - paid`) goes into `lumpExpense`, a one-off left out of the guardrails and the reserve. Paying it through
+"Loan schedules"). **The payoff is netted from the sale's tax-free part** (`taxFree -= min(payoff, value - gain)`, the row's `paid`), and only the
+rest (`rest = payoff - paid`, positive for an underwater sale or a low basis: the gain is in the flow, so the net is still value - payoff) goes into `lumpExpense`, a one-off left out of the guardrails and the reserve. Paying it through
 `lumpExpense` alone would sweep the proceeds into taxable and then sell taxable or traditional money to pay the loan, moving MAGI, ACA and IRMAA in
 the sale year for money the sale itself covers. The row carries `loanPayoff` for display; the Sankey's sale item is the net proceeds. The loan is
 paid once: a death before `e` pays the balance in the death year (`loanYearPayment`) and nothing at `e` (`assetYearTop` reads a payoff of 0 after
@@ -198,7 +198,7 @@ the death year), a death in `e` pays it at the sale only. A loan an asset names 
 
 **Display.** The US Sankey (`sankey-columns.js`) rebuilds each item with the same functions and factor, so `reconcile` finds no issue: an Other
 inflows item per sold row (`'assetSale:' + i`, "Sold", the net proceeds `value - paid`; the gain is inside the lump wages), extra items per row for
-the carrying cost (`'assetCarry:' + i`) and the purchase (`'assetBuy:' + i`), and `'loanPayoff:' + i` for an underwater rest. The cash-flow chart
+the carrying cost (`'assetCarry:' + i`) and the purchase (`'assetBuy:' + i`), and `'loanPayoff:' + i` for a rest. The cash-flow chart
 needs no code (its totals carry them). The labels, sidebar list, table, CSV and report columns are PR 8. Tests: `tests/unit/us/other-assets.test.js`,
 `other-assets-run.test.js`, `named-loan.test.js`, `tests/survivor_symmetry.js` ([test-inventory.md](test-inventory.md)).
 

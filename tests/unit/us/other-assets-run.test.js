@@ -132,7 +132,7 @@ it('a named loan: its cash in the buy year, its payoff taken from the sale, noth
   c.expect(withdrawn(rows[6])).toBe(0);
 });
 
-it('an underwater sale: the sale pays what it can, only the rest is a lump expense', async () => {
+it('a payoff rest (an underwater sale or a low basis): the sale pays what it can, only the rest its tax-free part cannot cover is a lump expense', async () => {
   const CAR = asset({ type: 'vehicle', buyAge: 62, price: 30000, depreciation: 50, sell: 66, loan: 0 });
   const plan = { ...PAYOFF_PLAN, loans: [{ principal: 30000, balance: 0, rate: 6, term: 10, extra: 0 }] };
   const { w, st, rows } = await run({ ...plan, otherAssets: [CAR] });

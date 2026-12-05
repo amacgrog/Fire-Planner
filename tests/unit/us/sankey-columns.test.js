@@ -255,11 +255,11 @@ for (const [name, scenario] of [['futureLoan', null], ['futureLoanScenario', { k
 
 // PR 7: other assets. A house bought at 62 on a named loan, with a carrying cost, sold at 66 for a gain (its payoff taken from the
 // sale), and a car bought at 62 on a named loan that has lost half its value by the sale at 66 (underwater: the sale pays what it
-// can, the rest is a Loan payoff item). Every row reconciles in a standard and a market-scenario run.
+// can; the rest the sale's tax-free part cannot cover, an underwater sale or a low basis, is a Loan payoff item). Every row reconciles in a standard and a market-scenario run.
 const SPELL = { kind: 'inflation', order: 'standard', spell: { age: 61, years: 2, inflation: 10, bondReturn: 3, stockReturn: null } };
 const oAsset = (o) => ({ name: '', type: 'property', owned: false, buyAge: 60, price: 0, paid: 0, growth: 0, depreciation: 0, carry: 0, sell: 'keep', loan: -1, owner: 'joint', priceBasis: 'market', ...o });
 for (const [name, scenario] of [['assets', null], ['assetsScenario', SPELL]])
-  it(`${name}: a sale with a gain and a named loan, a carrying cost, a purchase and an underwater sale`, async () => {
+  it(`${name}: a sale with a gain and a named loan, a carrying cost, a purchase and a payoff rest`, async () => {
     const { rows, cols } = await planned(name, {
       singlePerson: true, ageA: 60, retireAgeA: 60, lifeExpectancyA: 80, inflation: 2, medicalInflation: 0, spending: 40000, taxable: 500000, cash: 20000,
       stateTax: 'tx', ssMonthlyA: 0, acaEnabled: false, healthcare: 0, tenure: 'rent', rent: 0, pensionYearlyA: 80000, pensionStartAgeA: 60,
