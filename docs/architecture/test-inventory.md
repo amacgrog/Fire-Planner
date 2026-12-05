@@ -490,7 +490,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   higher, start of year lower), Through the year gives back the default rows exactly, the choice survives a reload, and the timing and bond-reserve start buttons sit inside their sidebar group and the
   viewport at 1280x900 and 390x844 (inputs view) with no horizontal overflow.
 - `test_bond_reserve.js` (root Playwright, both planners, in `npm run test:ui`; bond reserve split PRs 1-3) — on a plan retiring in 5 years "Start with it held" raises `fireProjectionRows[0].bonds` from the ramp's first step to the whole reserve and Build restores it exactly; a plan retiring now with Build shows the `#bondStartNote` hint ("You retire this year: the reserve is built over your first 5 years...") with Build enabled and checked, and the hint hides once Held is picked; at bondYears 1 the hint says "your first year"; no horizontal scroll at 390x844, and both start buttons inside their group and the screen there (inputs view). US (PR 2): moving the `bondTradPct` slider from 100 to 80 changes the rows, the `#bondSplitNote` line is empty when the split was held and reads "Held 100/0 at retirement: not enough in Roth." with no Roth money, and the page does not overflow at 390x844 with the slider shown. US (PR 3): setting `bridgeBondYears` to 3 on a 52-year-old retiring now with a held reserve raises `fireProjectionRows[0].bonds`, a small brokerage shows `#bridgeShortNote` ("Bridge short by $...: the brokerage account is too small.") and it clears at 0, a large one shows none, and the page does not overflow at 390x844 with the field shown.
-- `tests/unit/shared/revolving-loan.test.js` (Vitest, in `npm test`, both projects; feedback B3, 98 US / 97 Canada checks) — a
+- `tests/unit/shared/revolving-loan.test.js` (Vitest, in `npm test`, both projects; feedback B3, 112 US / 111 Canada checks) — a
   credit card or line of credit as a loan row, against exact-fraction hand figures to the cent: $10,000 at 22% with a 2% / $25
   minimum paid at the minimum (203.67 the first month, paid off in month 1,158, 81,039.69 of interest), at $400 (month 34,
   3,499.76) and at $150 (the minimum is larger until month 152); the $25 floor on $1,000; a 1% minimum below the interest (the
@@ -514,6 +514,23 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   `loanCash`, `loanPayment` and `loanBalance` follow the schedule; a death before the start gives none; the cash keeps the start
   year's purchase from being drawn (more invested than without the loan); a market scenario's inflation spell re-prices the loan
   (`row.loanRatios`, the cash equal to `loanSchedule` at that ratio), and `loanRatios` is null in a standard run.
+- `tests/unit/us/other-assets.test.js` (Vitest, US, in `npm test`; PR 7) — the Other assets list's state and pure helpers: the normalizer's
+  guards and defaults (type, `sell` past `buyAge`, `loan` kept only for an existing fixed-term row not already named), the hashes (an empty
+  list gives the same Monte Carlo seed and stored-plan fingerprint as no key, a non-empty list moves both, a row name moves neither), and the
+  value curves at inflation 0 against hand figures (an owned property, a market and a budget purchase with growth not 0, a vehicle at 15%),
+  plus `assetCarry`, `assetDeadShare` and `assetGain`. `tests/unit/us/other-assets-run.test.js` (US) — the year loop:
+  an owned property's sale gives the same `tax` and `magi` as the same plan with a one-time gain row, a vehicle sale adds no tax, the purchase
+  in `lumpExpense`, the carrying cost in `extraExpense`, `total`, `estate.otherAssets` and `afterTaxEndValueUS`, a named loan's cash, its
+  payoff taken from the sale and the rest the sale's tax-free part cannot cover (an underwater sale or a low basis) in `lumpExpense`, a death before and in the sale year (the balance paid once), a purchase
+  after the death (full price, no `loanCash`), the survivor's basis step-up to the value in the death year, a market scenario's price level and
+  `projectedExpense` (carry, no purchase). `tests/unit/us/named-loan.test.js` (US) — a loan an asset names: the start from the asset (its own
+  `startAge` ignored), year-0 borrowing, `endYear` / `payoff` and zeroed tails, `loanYearPayment` with a death before, at and after the sale
+  (the balance paid once at most), an unnamed row beside a named one keeping its old schedule, `withoutInertListKeys` (an asset's loan loses its start age, an unnamed row's keeps it) and the year loop's rows. `tests/unit/canada/other-assets-absent.test.js` (Canada) —
+  Canada's state has no `otherAssets` key.
+- Extended in PR 7: `tests/survivor_symmetry.js` (a joint asset: identical partners, a sale after the death, growth not 0), the US
+  `sankey-columns.test.js` (an asset plan with a sale, carrying cost, purchase and named-loan payoff has no `issues`, standard and scenario run),
+  the US `cash-flow-balance.test.js` (an asset scenario, asserting some row's `assetSale > 0` and an `assetSales` rest > 0) and `revolving-loan.test.js` (the schedule's key
+  list now has `endYear` and `payoff`).
 - `test_loan_start_age.js` (root Playwright, both planners, in `npm run test:ui`; PR 6) — a future start age hides Remaining
   balance (with a note until the principal and term are entered) and puts the borrowed cash in year 3 of
   `window.fireProjectionRows` with five years of payments from it; clearing the

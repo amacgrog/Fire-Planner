@@ -9,7 +9,7 @@ import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
 const isUS = inject('country') === 'us';
-const NEW_COUNT = isUS ? 111 : 110;
+const NEW_COUNT = isUS ? 112 : 111;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -117,7 +117,8 @@ it('the warning shows cents: $1,370 at 22% with a 1% minimum pays the $25 floor 
 
 it('loanSchedules: a card returns the fixed-term shape (PR 6: starting now, borrowing nothing), 71 years long', async () => {
   const [s] = await schedules([CARD({ payment: 400 })]);
-  c.expect(Object.keys(s)).toStrictEqual(['payments', 'balances', 'startYear', 'borrowed']);
+  c.expect(Object.keys(s)).toStrictEqual(['payments', 'balances', 'startYear', 'borrowed', 'endYear', 'payoff']);
+  c.expect([s.endYear, s.payoff]).toStrictEqual([Infinity, 0]);
   c.expect([s.startYear, s.borrowed]).toStrictEqual([0, 0]);
   c.expect(s.payments.length).toBe(71);
   c.expect(s.balances.length).toBe(71);

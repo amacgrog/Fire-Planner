@@ -3,6 +3,7 @@
 import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
 import { itemGrowthFactor, lumpExpenseHits } from '../../../shared/core/income/spending-and-loans.js';
 import { medicalGrowth } from '../../../shared/core/projection/year-factors.js';
+import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../shared/core/income/other-assets.js';
 
   // load-time: a literal scratch object whose arrays are sized by LIST_MAX, imported from a module outside any cycle
   // This year's amounts from the add-as-you-go lists: recurring extra income
@@ -93,21 +94,67 @@ import { medicalGrowth } from '../../../shared/core/projection/year-factors.js';
     return out;
   }
   const STREAM_CTX = { ageA: 0, ageB: null, deadA: false, deadB: false, single: false, year: 0, factor: 1, incomeFactor: 1, premiumFactor: 1 };
-  export function listAmountsForYear(ctx, { age, ageB, year, factor, incomeFactor, deadA, deadB, single }) {
+  // PR 7: a year of the run's other assets (`assets`: newAssetRun's state, its year values filled by assetYearTop). A row sold this
+  // year joins LUMP_OUT (`lumps`) before oneTimeAmount is read: its gain is taxable (flowTotal, on the owner's slot: joint half
+  // each, single person A, after a death the living partner's), the rest tax-free less the named loan's payoff it pays. The year's
+  // totals go on the run object (not a scratch: kept until the next year top): the purchases, the carrying costs, the sales,
+  // their gains, the payoffs, the underwater rest and `sales` (the year's sales for the Sankey; null in a year without one).
+  function assetAmountsForYear(ctx, assets, year, factor, single, deadA, deadB, lumps) {
+    const ageA0 = ctx.inputs.ageA;
+    let buy = 0, carry = 0, sale = 0, gainSum = 0, payoffSum = 0, restSum = 0, sales = null;
+    for (let i = 0; i < assets.n; i++) {
+      const a = assets.rows[i];
+      if (assets.sale[i] === year) {
+        const value = assets.value[i],
+          gain = assetGainOf(a, value, assets.basis[i]),
+          payoff = assets.payoff[i],
+          paid = Math.min(payoff, value - gain),
+          rest = payoff - paid;
+        lumps.taxFree += value - gain - paid;
+        if (gain > 0) {
+          lumps.flowTotal += gain;
+          if (single || deadB) lumps.gainA += gain;
+          else if (deadA) lumps.gainB += gain;
+          else if (a.owner === 'A') lumps.gainA += gain;
+          else if (a.owner === 'B') lumps.gainB += gain;
+          else { lumps.gainA += gain / 2; lumps.gainB += gain / 2; }
+        }
+        sale += value;
+        gainSum += gain;
+        payoffSum += payoff;
+        restSum += rest;
+        if (sales === null) sales = [];
+        sales.push({ i, value, gain, paid, rest });
+      } else if (year === assets.buy[i] && !a.owned) buy += assets.value[i];
+      carry += assetCarryOf(a, ageA0, year, factor);
+    }
+    assets.yearBuy = buy; assets.yearCarry = carry; assets.yearSale = sale; assets.yearGain = gainSum;
+    assets.yearPayoff = payoffSum; assets.yearRest = restSum; assets.yearSales = sales;
+  }
+  // `assets` (PR 7): the run's asset state, or null (every plan without assets: the old statements only). With assets, the
+  // purchases and an underwater payoff's rest are appended to lumpExpense, the carrying costs to extraExpense (after the old sums);
+  // the year's asset totals are on `assets` (assetAmountsForYear).
+  export function listAmountsForYear(ctx, { age, ageB, year, factor, incomeFactor, deadA, deadB, single, assets = null }) {
     STREAM_CTX.ageA = age; STREAM_CTX.ageB = ageB; STREAM_CTX.deadA = deadA; STREAM_CTX.deadB = deadB;
     STREAM_CTX.single = single; STREAM_CTX.year = year; STREAM_CTX.factor = factor; STREAM_CTX.incomeFactor = incomeFactor;
     // (the premium's growth factor is a Math.pow: only worth computing when there is a stream to carry a premium)
     STREAM_CTX.premiumFactor = ctx.inputs.incomeSources.length ? factor * medicalGrowth(ctx, year) : 1;
     const streams = streamAmountsForYear(ctx.inputs.incomeSources, STREAM_CTX, STREAM_OUT),
       extraIncome = streams.total;
-    const lumps = lumpAmountsForYear(ctx.inputs.oneTimeIncome, STREAM_CTX, LUMP_OUT),
-      oneTimeAmount = lumps.taxFree;
-    const extraExpense = ctx.inputs.extraExpenses
+    const lumps = lumpAmountsForYear(ctx.inputs.oneTimeIncome, STREAM_CTX, LUMP_OUT);
+    if (assets !== null) assetAmountsForYear(ctx, assets, year, factor, single, deadA, deadB, lumps);
+    const oneTimeAmount = lumps.taxFree;
+    let extraExpense = ctx.inputs.extraExpenses
       .filter((e) => age >= e.startAge && age <= e.endAge)
       .reduce((sum, e) => sum + e.amount * itemGrowthFactor(e, year, 'expense', factor, incomeFactor), 0);
-    const lumpExpense = ctx.inputs.lumpExpenses
+    let lumpExpense = ctx.inputs.lumpExpenses
       .filter((e) => lumpExpenseHits(e, age))
       .reduce((sum, e) => sum + e.amount * itemGrowthFactor(e, year, 'expense', factor, incomeFactor), 0);
+    if (assets !== null) {
+      if (assets.yearCarry > 0) extraExpense += assets.yearCarry;
+      if (assets.yearBuy > 0) lumpExpense += assets.yearBuy;
+      if (assets.yearRest > 0) lumpExpense += assets.yearRest;
+    }
     return { extraIncome, streams, lumps, oneTimeAmount, extraExpense, lumpExpense };
   }
   // E1c: which partners a W-2 stream with a health premium covers at the ages in yearCtx (bit 1: A, bit 2: B); the IRMAA

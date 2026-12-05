@@ -5,6 +5,7 @@ import { cashFlowParts } from '../../../shared/core/format/cash-flow-parts.js';
 import { foldItems } from '../../../shared/core/format/sankey-fold.js';
 import { itemLabel, LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
 import { itemGrowthFactor, lumpExpenseHits, loanSchedule, loanHorizon, loanYearPayment } from '../../../shared/core/income/spending-and-loans.js';
+import { assetValue, assetCarry, assetBuyYear } from '../../../shared/core/income/other-assets.js';
 import { pensionIncome } from '../../../shared/core/income/pension-income.js';
 import { socialSecurityIncome } from './social-security.js';
 import { basePayAt } from './income-changes.js';
@@ -113,6 +114,12 @@ import { basePayAt } from './income-changes.js';
         const l = schedules[i];
         if (l.startYear === year && l.borrowed > 0) other.push({ key: 'borrowed:' + i, label: 'Borrowed', sub: itemLabel('loans', loanRows[i], i), value: l.borrowed, list: 'loans' });
       }
+    // PR 7: a sold asset's net proceeds (the sale's value less what went straight to its named loan), one Other inflows item per
+    // row sold; the gain is inside the row's wages, so the pair's figure holds.
+    const assets = Array.isArray(inputs.otherAssets) && inputs.otherAssets.length > 0 ? inputs.otherAssets : null;
+    if (assets !== null && row.assetSales !== undefined)
+      for (const s of row.assetSales)
+        other.push({ key: 'assetSale:' + s.i, label: 'Sold', sub: itemLabel('otherAssets', assets[s.i], s.i), value: s.value - s.paid, list: 'otherAssets' });
     // The pair has one row figure (spec 3.4): the rest goes to Other inflows; an excess drops both splits into one item.
     let earnedItems = earned,
       otherItems = other;
@@ -180,6 +187,21 @@ import { basePayAt } from './income-changes.js';
     inputs.lumpExpenses.forEach((e, i) => {
       if (lumpExpenseHits(e, age)) extra.push(listItem('lumpExp:' + i, 'lumpExpenses', e, i, e.amount * itemGrowthFactor(e, year, 'expense', factor, incomeFactor)));
     });
+    // PR 7: each asset row's carrying cost and purchase, and the underwater remainder of a sale's named loan.
+    if (assets !== null) {
+      for (let i = 0; i < assets.length; i++) {
+        const a = assets[i],
+          carry = assetCarry(a, inputs.ageA, year, factor);
+        if (carry > 0) extra.push(listItem('assetCarry:' + i, 'otherAssets', a, i, carry));
+        if (!a.owned && year === assetBuyYear(a, inputs.ageA)) {
+          const price = assetValue(a, inputs.ageA, year, factor);
+          if (price > 0) extra.push(listItem('assetBuy:' + i, 'otherAssets', a, i, price));
+        }
+      }
+      if (row.assetSales !== undefined)
+        for (const s of row.assetSales)
+          if (s.rest > 0) extra.push({ key: 'loanPayoff:' + s.i, label: 'Loan payoff', sub: itemLabel('otherAssets', assets[s.i], s.i), value: s.rest, list: 'otherAssets' });
+    }
     const extraItems = reconcile('extra', 'Extra & one-time', extra, row.extraExpense + row.lumpExpense, issues);
     const employerShown = row.employerContrib >= 1;
     const saved = [

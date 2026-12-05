@@ -32,7 +32,7 @@ import { makeCounter } from '../helpers/count.js';
 const require = createRequire(import.meta.url);
 const { ACCOUNTS0, PLAN_G58, SPLIT_H1 } = require('../../helpers/plan-households.js');
 
-const NEW_COUNT = 784;
+const NEW_COUNT = 826;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -236,3 +236,24 @@ for (const [name, principal] of [['loanDeficit', 20000], ['loanSurplus', 250000]
     feature(name + ': the borrowed cash in the start year', r.loanCash > 0 && rows.filter((x) => x.loanCash > 0).length === 1);
     feature(name + (principal > 20000 ? ': a surplus year' : ': a drawing year'), principal > 20000 ? r.cashTopUp + r.reinvested > 0 : r.taxableWithdrawn + r.traditionalWithdrawn + r.rothWithdrawn + r.cashWithdrawn > 0);
   });
+
+// PR 7: other assets. A property bought at 62 on a named loan, with a carrying cost, sold at 66 for a gain (a sale year's one-time
+// cash, its gain in wages, the loan's payoff taken from the sale); a car on a named loan sold underwater (the rest the sale's tax-free part cannot cover (an underwater sale or a low basis), a lump expense).
+it('assets: a purchase, a carrying cost, a sale with a gain and a named loan, a payoff rest', async () => {
+  const asset = (o) => ({ name: '', type: 'property', owned: false, buyAge: 62, price: 0, paid: 0, growth: 0, depreciation: 0, carry: 0, sell: 'keep', loan: -1, owner: 'joint', priceBasis: 'market', ...o });
+  const { rows } = await planned('assets', {
+    ...RESERVE, loans: [
+      { name: '', principal: 100000, balance: 0, rate: 6, term: 10, extra: 0 },
+      { name: '', principal: 30000, balance: 0, rate: 6, term: 10, extra: 0 },
+    ],
+    otherAssets: [
+      asset({ price: 200000, growth: 5, carry: 3000, sell: 66, loan: 0 }),
+      asset({ type: 'vehicle', price: 30000, depreciation: 50, sell: 66, loan: 1 }),
+    ],
+  });
+  feature('assets: a sale year', rows.some((r) => r.assetSale > 0));
+  feature('assets: a gain in the sale year', rows.some((r) => r.assetGain > 0));
+  feature('assets: a purchase and a carrying cost', rows.some((r) => r.assetBuy > 0) && rows.some((r) => r.assetCarry > 0));
+  feature('assets: a loan payoff taken from the sale', rows.some((r) => r.loanPayoff > 0));
+  feature('assets: a payoff rest', rows.some((r) => r.assetSales?.some((s) => s.rest > 0)));
+});

@@ -183,6 +183,7 @@
     loans: [],
     spendingTiers: [],
     incomeChanges: [],
+    otherAssets: [],
     incomeSources: [],
     oneTimeIncome: [],
     extraExpenses: [],

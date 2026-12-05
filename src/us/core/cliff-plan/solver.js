@@ -547,5 +547,7 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
     if (!e || !e.profile) return 0;
     const T = e.traditional;
     // The loans still owed at the end come off (a hand-built estate with no `loans` reads 0); the mortgage is already out of homeEquity.
-    return e.roth + e.taxable + e.cash + e.homeEquity + T - endTaxUS(ctx, sim) - (e.loans || 0);
+    const v = e.roth + e.taxable + e.cash + e.homeEquity + T - endTaxUS(ctx, sim) - (e.loans || 0);
+    // PR 7: the other assets held at the end, untaxed as the home equity (appended only when > 0: v + 0 would turn -0 into +0)
+    return e.otherAssets > 0 ? v + e.otherAssets : v;
   }
