@@ -22,6 +22,10 @@ import { state } from '../../core/store.js';
           Number.isFinite(v) && v >= 0 && v <= sim.rows.at(-1).year && a.indexOf(v) === i,
       )
       .sort((a, b) => a - b);
+    // PR 8: the Other assets column, only in a run with assets (US; Canada's rows never carry the key). Its header is set on every
+    // render, so removing the last asset hides it again.
+    const withAssets = sim.rows.some((r) => r.otherAssets !== undefined);
+    document.querySelector('th[data-col="otherAssets"]').hidden = !withAssets;
     document.getElementById('projectionRows').innerHTML = years
       .map((year) => {
         const r = sim.rows.find((x) => x.year === year);
@@ -33,6 +37,7 @@ import { state } from '../../core/store.js';
           'roth',
           'cash',
           'homeEquity',
+          ...(withAssets ? ['otherAssets'] : []),
           'loanBalance',
           'total',
         ]

@@ -9,6 +9,9 @@ import { mode, state } from '../../../shared/core/store.js';
 import { getBondYears, getBridgeYears } from '../../../shared/core/projection/year-factors.js';
 import { retirementTotal } from '../../core/accounts/account-ledger.js';
 import { fedRateChangeText } from '../../core/inputs/fed-rate-change.js';
+import { assetRowStatus } from '../../core/inputs/dyn.js';
+import { itemLabel } from '../../../shared/core/inputs/list-titles.js';
+import { assetBuyYear } from '../../../shared/core/income/other-assets.js';
 import { fiMultiple } from '../../../shared/core/analysis/decisions.js';
 import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-flow-table.js';
 
@@ -45,6 +48,17 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
     if (!state.singlePerson || !state.ssWidowed || !(state.ssSurvivorMonthlyFra > 0)) return [];
     const from = state.ssSurvivorStartAge === null ? 'from full retirement age' : `from ${state.ssSurvivorStartAge}`;
     return [['Survivor benefit', `${money(state.ssSurvivorMonthlyFra)} a month at full retirement age, ${from}`]];
+  }
+  // PR 8: one key-assumption row per other asset: its kind, when it is held from, its price, its status (the row header's) and
+  // the loan that pays for it.
+  function otherAssetRows() {
+    return state.otherAssets.map((a, i) => {
+      const loan = a.loan >= 0 ? state.loans[a.loan] : undefined;
+      return [
+        `Other asset: ${itemLabel('otherAssets', a, i)}`,
+        `${a.type === 'vehicle' ? 'Vehicle' : 'Property'}, ${a.owned ? 'owned, worth ' + money(a.price) + ' today' : (assetBuyYear(a, state.ageA) === 0 ? 'bought this year' : 'bought at ' + a.buyAge) + ' for ' + money(a.price) + " (today's dollars)"}, ${assetRowStatus(a)}${loan === undefined ? '' : ', with ' + itemLabel('loans', loan, a.loan)}`,
+      ];
+    });
   }
   export function buildPrintReport() {
     const sim = simulate(),
@@ -111,6 +125,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       ['Annual household spending', money(state.spending)],
       ...currentBalances(),
       ['Housing', tenureLabels[state.tenure] || state.tenure],
+      ...otherAssetRows(),
       ['Filing status', state.filingStatus === 'mfj' ? 'Married filing jointly' : 'Single'],
       ['Resident state', stateLabel],
       ['Stock return assumption', `${state.returnRate}%`],
@@ -136,10 +151,11 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
     } catch (e) {
       chartImg = '';
     }
+    const withAssets = state.otherAssets.length > 0;
     const projRows = sim.rows
       .map(
         (r) =>
-          `<tr><td>${r.age}${state.singlePerson ? '' : ` / ${r.ageB}`}</td><td>${money(displayValue(r.income, r.year, r.cumFactor))}</td><td>${money(displayValue(r.expenses, r.year, r.cumFactor))}</td><td>${money(displayValue(r.tax, r.year, r.cumFactor))}</td><td>${money(displayValue(r.taxable, r.year, r.cumFactor))}</td><td>${money(displayValue(r.bonds, r.year, r.cumFactor))}</td><td>${money(displayValue(r.traditional, r.year, r.cumFactor))}</td><td>${money(displayValue(r.roth, r.year, r.cumFactor))}</td><td>${money(displayValue(r.cash, r.year, r.cumFactor))}</td><td>${money(displayValue(r.homeEquity, r.year, r.cumFactor))}</td><td>${money(displayValue(r.total, r.year, r.cumFactor))}</td></tr>`,
+          `<tr><td>${r.age}${state.singlePerson ? '' : ` / ${r.ageB}`}</td><td>${money(displayValue(r.income, r.year, r.cumFactor))}</td><td>${money(displayValue(r.expenses, r.year, r.cumFactor))}</td><td>${money(displayValue(r.tax, r.year, r.cumFactor))}</td><td>${money(displayValue(r.taxable, r.year, r.cumFactor))}</td><td>${money(displayValue(r.bonds, r.year, r.cumFactor))}</td><td>${money(displayValue(r.traditional, r.year, r.cumFactor))}</td><td>${money(displayValue(r.roth, r.year, r.cumFactor))}</td><td>${money(displayValue(r.cash, r.year, r.cumFactor))}</td><td>${money(displayValue(r.homeEquity, r.year, r.cumFactor))}</td>${withAssets ? `<td>${money(displayValue(r.otherAssets ?? 0, r.year, r.cumFactor))}</td>` : ''}<td>${money(displayValue(r.total, r.year, r.cumFactor))}</td></tr>`,
       )
       .join('');
     const msText = currentMarketScenarioText();
@@ -155,7 +171,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       <h2>Projected total assets</h2>
       ${chartImg}
       <h2>Year-by-year projection</h2>
-      <table class="pr-proj"><thead><tr><th>Age${state.singlePerson ? '' : ' (A / B)'}</th><th>Income</th><th>Expenses</th><th>Taxes</th><th>Taxable</th><th>Bonds</th><th>Traditional</th><th>Roth</th><th>Cash</th><th>Home equity</th><th>Net assets</th></tr></thead><tbody>${projRows}</tbody></table>
+      <table class="pr-proj"><thead><tr><th>Age${state.singlePerson ? '' : ' (A / B)'}</th><th>Income</th><th>Expenses</th><th>Taxes</th><th>Taxable</th><th>Bonds</th><th>Traditional</th><th>Roth</th><th>Cash</th><th>Home equity</th>${withAssets ? '<th>Other assets</th>' : ''}<th>Net assets</th></tr></thead><tbody>${projRows}</tbody></table>
       <h2>Year-by-year cash flow</h2>
       ${cashFlowTableHtml(sim.rows)}
       <p class="pr-disclaimer">"Income" is income before deductions: wages after retirement contributions, full Social Security, pension, interest and dividends, traditional withdrawals (RMDs included), any Roth conversion, and realized brokerage gains; no deduction is taken. "Expenses" is household spending plus healthcare, long-term care, housing, and any other loan payments; "Taxes" is estimated federal/state income tax plus payroll tax. This tool was built with AI assistance (Claude) and may contain mistakes; verify all figures independently before making financial decisions. Federal tax brackets, state brackets, retirement contribution limits, capital-gains thresholds, RMD tables, Medicare IRMAA tiers, and ACA premium tax credit rules are 2026 planning estimates and held constant in real terms; federal rates follow the rate what-if when one is set. "Cash flow" shows where each year's money came from and where it went (money in equals money out, apart from rounding); its Taxes column can differ from the year's taxes in a year that receives a self-employed health insurance (162(l)) carry, which it counts as income or tax, and the conversion moves money between accounts, so it is on neither side. Lifetime taxes is the sum of the projection's taxes.</p>

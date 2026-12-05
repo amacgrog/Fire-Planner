@@ -45,7 +45,7 @@ import { assetBuyYear, assetSaleYear } from './other-assets.js';
   }
   // PR 7: the other asset that names loan row i (its `loan` is i; the normalizer lets one asset at most name a row), or null. A
   // Canada plan has no otherAssets key, and a plan without assets an empty list: both read null.
-  function assetNamingLoan(inputs, i) {
+  export function assetNamingLoan(inputs, i) {
     const assets = inputs.otherAssets;
     if (!Array.isArray(assets) || assets.length === 0) return null;
     for (let k = 0; k < assets.length; k++) if (assets[k] && assets[k].loan === i) return assets[k];

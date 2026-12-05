@@ -14,7 +14,7 @@
 <div class="app">
   <div class="top-disclaimer quiet">Planning estimate <button type="button" class="link-btn" id="disclaimerLinkBtn">· Learn about limitations</button></div>
   <header class="topbar">
-    <div class="brand"><div class="mark">F</div><div><h1>FIRE Planner <span style="opacity:.55;font-weight:700;font-size:.58em;vertical-align:middle">V217</span></h1><small>Runs entirely offline — nothing leaves this device.</small></div></div>
+    <div class="brand"><div class="mark">F</div><div><h1>FIRE Planner <span style="opacity:.55;font-weight:700;font-size:.58em;vertical-align:middle">V218</span></h1><small>Runs entirely offline — nothing leaves this device.</small></div></div>
     <div class="topbar-actions"><span class="save-status" id="saveStatus">Plan autosaved in this browser</span><button class="cta-btn" id="wizardBtn">✨ Get started</button><button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="Toggle dark mode">🌙 Dark</button><button class="reset" id="printReportBtn">Print report</button><button class="reset" id="exportCsvBtn">Export CSV</button><button class="reset" id="resetBtn">Reset</button><div class="dollar-mode-dd" id="dollarModeDd"><button type="button" class="btn-card" id="dollarModeBtn" aria-haspopup="true" aria-expanded="false">2026 dollars ▾</button><div class="dollar-mode-panel" id="dollarModePanel" hidden role="radiogroup" aria-label="Dollar view"><button type="button" id="realBtn" class="active" role="radio" aria-checked="true"><span class="dot"></span>Real dollars<small>Adjusted for inflation — shown in today's buying power.</small></button><button type="button" id="nominalBtn" role="radio" aria-checked="false"><span class="dot"></span>Future dollars<small>Actual amounts in the year they occur, unadjusted.</small></button></div></div></div>
   </header>
   <main>
@@ -167,6 +167,10 @@
               <div class="range-field"><div class="range-head"><label for="buyExtraPrincipal">Extra monthly principal</label><span class="range-value" id="buyExtraPrincipalOut"></span></div><input id="buyExtraPrincipal" type="range" min="0" max="5000" step="100"><small class="range-note" id="buyPayoffHint"></small></div>
             </div>
           </div>
+        </details>
+        <details class="group" id="otherAssetsGroup" data-cat="assets">
+          <summary><span class="group-summary-text"><span class="group-title">Other assets</span><span class="group-state" id="otherAssetsGroupState"></span></span></summary>
+          <div id="otherAssetsFields"></div>
         </details>
         <details class="group" data-cat="healthcare" open>
           <summary><span class="group-summary-text"><span class="group-title">Retirement income & healthcare (Social Security, pensions)</span><span class="group-state" id="retireIncomeHealthGroupState"></span></span></summary>

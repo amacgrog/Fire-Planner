@@ -1,4 +1,4 @@
-// US list rules: stream and lump normalization, life-expectancy clamps, reveal map
+// US list rules: stream, lump and asset normalization, the asset-loan links, life-expectancy clamps, reveal map
 
 import { LIST_NAME_MAX } from '../../../shared/core/inputs/list-titles.js';
 import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
@@ -120,6 +120,18 @@ import { state } from '../../../shared/core/store.js';
           priceBasis: x.priceBasis === 'budget' ? 'budget' : 'market',
         };
       });
+  }
+  // PR 8: keeps the assets' loan links valid when the Other loans list changes (sanctioned state writes, CLAUDE.md). After loan row
+  // `removed` is spliced out, a link to it becomes cash (-1) and a link above it moves down by one.
+  export function remapAssetLoans(assets, removed) {
+    for (const a of assets) {
+      if (a.loan === removed) a.loan = -1;
+      else if (a.loan > removed) a.loan -= 1;
+    }
+  }
+  // PR 8: loan row j became a credit card or line of credit, which an asset cannot name: a link to it becomes cash (-1).
+  export function unlinkAssetLoan(assets, j) {
+    for (const a of assets) if (a.loan === j) a.loan = -1;
   }
   export const clampLifeExpectancyA = () =>
     (state.lifeExpectancyA = Math.min(110, Math.max(state.lifeExpectancyA, state.ageA + 1)));

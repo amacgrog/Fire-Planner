@@ -279,13 +279,13 @@ for (const [name, scenario] of [['assets', null], ['assetsScenario', SPELL]])
     const cabin = item(cols[sale], 'assetSale:0'),
       car = item(cols[sale], 'assetSale:1');
     const s0 = rows[sale].assetSales.find((x) => x.i === 0);
-    c.expect(cabin && [cabin.label, cabin.sub, cabin.list, cabin.value], name + ': the cabin sale').toStrictEqual(['Sold', 'Cabin', 'otherAssets', s0.value - s0.paid]);
+    c.expect(cabin && [cabin.label, cabin.sub, cabin.list, cabin.value], name + ': the cabin sale').toStrictEqual(['Cabin: sale', 'Asset 1', 'otherAssets', s0.value - s0.paid]);
     c.expect(s0.paid > 0 && s0.gain > 0, name + ': the cabin sale has a gain and pays its loan').toBe(true);
     c.expect(car, name + ': the underwater car nets nothing').toBe(undefined);
     const rest = rows[sale].assetSales.find((x) => x.i === 1).rest,
       payoff = item(cols[sale], 'loanPayoff:1');
     c.expect(rest > 0, name + ': the car is underwater').toBe(true);
-    c.expect(payoff && [payoff.label, payoff.sub, payoff.list, payoff.value], name + ': the payoff item').toStrictEqual(['Loan payoff', 'Asset 2', 'otherAssets', rest]);
+    c.expect(payoff && [payoff.label, payoff.sub, payoff.list, payoff.value], name + ': the payoff item').toStrictEqual(['Asset 2: loan payoff', undefined, 'otherAssets', rest]);
     c.expect(cols.filter((k) => item(k, 'assetSale:0') !== undefined).length, name + ': one sale year').toBe(1);
     c.expect(item(cols[buy], 'assetBuy:0').value + item(cols[buy], 'assetBuy:1').value, name + ': the purchases are the row figure').toBe(rows[buy].assetBuy);
     c.expect(item(cols[buy], 'assetBuy:1').sub, name + ': the unnamed row is titled by its position').toBe(undefined);

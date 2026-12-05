@@ -60,7 +60,7 @@ async function run(browser, file) {
   const lists = ['loans', 'incomeSources', 'oneTimeIncome', 'extraExpenses', 'lumpExpenses'];
   for (const l of lists) check(await page.$(`[data-dyn-add="${l}"]`), `Add button for ${l}`);
   check((await page.$$('.dyn-row')).length === 0, 'no rows by default');
-  check((await page.$$('.dyn-empty')).length === (file === 'Planner_US.html' ? 8 : 7), 'empty-state text in every list');
+  check((await page.$$('.dyn-empty')).length === (file === 'Planner_US.html' ? 9 : 7), 'empty-state text in every list');
   const base = await rows(page);
   const ageA = await num(page, '#ageA'),
     infl = (await num(page, '#inflation')) / 100,
