@@ -2916,11 +2916,12 @@
     "healthPremiumBField",
     "iraBackdoorBField",
     "matchBField",
+    "pensionCoverageField",
     "ssCollectingBField",
     "survivorGroup"
    ],
-   "domHash": "779c705e24f5",
-   "reloadDomHash": "779c705e24f5",
+   "domHash": "3a9812d89f45",
+   "reloadDomHash": "3a9812d89f45",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -3971,11 +3972,12 @@
     "healthPremiumBField",
     "iraBackdoorBField",
     "matchBField",
+    "pensionCoverageField",
     "ssCollectingBField",
     "survivorGroup"
    ],
-   "domHash": "779c705e24f5",
-   "reloadDomHash": "779c705e24f5",
+   "domHash": "3a9812d89f45",
+   "reloadDomHash": "3a9812d89f45",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []

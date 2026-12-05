@@ -28,6 +28,8 @@ keep separate data; use scenario export and import to move a plan between copies
 
 **Household and timeline**
 - Couple or single person, each partner with their own age, income, retirement age and planning horizon.
+- A defined-benefit pension for each partner; a couple picks whose pension is paid (None / A only / B only / Both), and for a
+  single person those buttons are hidden and the entered pension is always paid.
 - Lists you add to as needed: income streams, recurring and one-time expenses, one-time income, spending changes
   by age, extra loans and children. Every row of the lists but children takes an optional name (shown in the row header).
   A loan is either fixed-term (amortized from its original principal and term) or a credit card or line of credit: a balance
