@@ -7481,3 +7481,25 @@ compares no conversions too, and picks it when not converting does better.
   moved: US default 82% to 87%, R 88% to 92%, R everything 81% to 88%; Canada default 82% to 87%, R everything 75% to 77%. The
   Home appreciation tip moved every `ui_*.json` surface's `textHash` / `textLength` only.
 - PR 2b (2026-11-29, V212/V100): the bond ladder's build target, the US bridge target and the FI / FIRE numbers (`makeProjectedExpense`) count the Loans list's scheduled payments (never the death-year payoff) and leave out a rent-then-buy purchase's cash, so the build and the maintained reserve count the same items. Snapshots: 86 of 564 US and 86 of 399 Canada entries moved (`std R loans`, `survivor+loans`, `survivor mid-loan`, `all lists`, `everything`, `rentThenBuy` and the historical grid's `R loans` / `all lists` / `everything` / `rentThenBuy`); `std R everything` moved in `ui_*.json`.
+
+## Faster draw solver (2026-12-05; V219 US, V103 Canada)
+
+- Plan `docs/superpowers/plans/2026-12-05-faster-draw-solver.md`, reviewed by Opus before building. Section 11 holds the
+  measurements and the classification of every plan change.
+- What changed:
+  - `solveNet` (`src/shared/core/withdrawals/net-solver.js`, safeguarded Illinois regula falsi) replaces the 24-step bisections
+    in `drawTaxable`, the US traditional, split, Roth and inherited solvers and the Canada RRSP solvers.
+  - Planning is about 1.95x faster (`bench_planning.js`). The US makes 3.7x fewer `taxFor` calls.
+  - Figures move by cents. A cent-level move can change a near-tie in the plan search, and a few households keep another plan.
+- Gotcha: **the US net can dip.** State all-or-nothing steps (Rhode Island's retirement and Social Security modifications, New
+  York's recapture, Maryland, Oregon, Ohio, Connecticut) let a bracket top net short while a smaller draw covers.
+  - A first version skipped the fallback bisection in the US on the strength of a Texas-only sample. On RI / PA / CA / NY it
+    then drew whole balances where `main` drew a fraction (757 of 1.49M short tops).
+  - `shortTopMayDip` now decides when the US runs the fallback. Canada always runs it (`DRAW_NET_MAY_DIP`).
+  - Measure a solver change on households with a state tax, never on Texas alone.
+- Gotcha: **the MAGI iteration's conversion-fill year has a line of fixed points.** At a MAGI ceiling, the conversion and the
+  traditional draw (or a Roth draw's taxable earnings) trade one for one at the same MAGI and tax, and the converged split
+  depends on cents.
+  - On `main`, changing spending by $1 to $15 moves one traced year's conversion between $95k and $155k. In another case it
+    decides whether a plan's ACA stay-under is eligible, and so whether a Monte Carlo path runs out at 94.
+  - Any numeric change can expose this. It is a candidate for a deterministic tie-break, not yet built.

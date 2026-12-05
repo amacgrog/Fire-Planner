@@ -9,6 +9,7 @@ import { drawTaxable, takeTaxable, takeBridgeOnly, takeBondTaxable, takeRetireme
 import { clamp } from '../../../shared/core/format/numbers.js';
 import { TAXABLE_BASIS_KEY } from './taxable-basis-key.js';
 import { groupTaxableFraction } from '../accounts/ira-basis.js';
+import { solveNet, bisectNet, shortTopMayDip, NET_ROOT } from '../../../shared/core/withdrawals/net-solver.js';
 
   // MAGI room left under this year's target for MAGI-bearing draws: penalty-free traditional draws (takeTraditional) and stock-account
   // taxable sales (takeStockTaxable) and the standard order's down-year bridge sale (takeBridgeBonds). The conversion and any ladder gain are already inside traditionalGross / taxableGainGross when
@@ -118,7 +119,7 @@ import { groupTaxableFraction } from '../accounts/ira-basis.js';
       ctx,
     };
   }
-  // `bucket` is 'traditional' | 'bondTraditional'; `solver` picks the bisection bracket (see
+  // `bucket` is 'traditional' | 'bondTraditional'; `solver` picks the solver's bracket (see
   // solveTraditionalForNetFromNeed). Draws the penalty-free accounts only (no 10%); the penalized
   // ones are takePenalized's job. A group's room in a bucket is its accounts' whole dollars, never more than the bucket
   // (groupRoom). `uncapped` ignores a MAGI cap (the bond reserve's draw in both
@@ -195,34 +196,41 @@ import { groupTaxableFraction } from '../accounts/ira-basis.js';
     wd.onlyPartner = -1;
     return net;
   }
-  // The split draw's bisection: solveTraditionalForNet (`fromNeed` false: [0, min(bal, 6 target + 1)]) or
-  // solveTraditionalForNetFromNeed (true: [target, 6 target + 1]), never penalized, with every probe x priced on the realized share
+  // The split draw's solve (solveNet): solveTraditionalForNet's bracket (`fromNeed` false: [0, min(bal, 6 target + 1)]) or
+  // solveTraditionalForNetFromNeed's (true: [target, 6 target + 1]), never penalized, with every probe x priced on the realized share
   // (D1): profile.ownerShareA = (attrA + x if `partner` is A) / (gross + x). The base tax (x = 0) uses the share in force. Leaves
   // profile.ownerShareA at the result's share. `taxableFrac` (PR 2, IRA basis: the piece's taxable fraction, 1 without basis):
   // a gross x adds x * taxableFrac to the income and to A's dollars; a share over no income keeps the share in force.
   export function solveSplitForNet(ctx, traditionalBal, target, gain, gross, profile, attrA, partner, fromNeed, taxableFrac = 1) {
     if (traditionalBal <= 0 || target <= 0) return { fromTrad: 0, tradNet: 0 };
     const baseTax = taxFor(ctx, profile, gain, gross);
-    let lo = fromNeed ? target : 0,
-      hi = fromNeed ? target * 6 + 1 : Math.min(traditionalBal, target * 6 + 1);
-    for (let i = 0; i < 24; i++) {
-      const mid = (lo + hi) / 2,
-        x = mid * taxableFrac;
+    const netAt = (g) => {
+      const x = g * taxableFrac;
       if (gross + x > 0) profile.ownerShareA = (attrA + (partner === 0 ? x : 0)) / (gross + x);
-      const net = mid - (taxFor(ctx, profile, gain, gross + x) - baseTax);
-      if (net < target) lo = mid;
-      else hi = mid;
-    }
-    const fromTrad = Math.min(traditionalBal, hi),
-      x = fromTrad * taxableFrac;
-    if (gross + x > 0) profile.ownerShareA = (attrA + (partner === 0 ? x : 0)) / (gross + x);
-    const tradNet = fromTrad - (taxFor(ctx, profile, gain, gross + x) - baseTax);
+      return g - (taxFor(ctx, profile, gain, gross + x) - baseTax);
+    };
+    // The top capped at the balance (the from-need bracket reaches past it) and priced. A balance that nets short is the answer,
+    // unless a state's step may hide a smaller covering draw (shortTopMayDip): then the old bisection on the old bracket, clamped
+    // to the balance. The probe at 0 rewrites the share to attrA / gross, which can differ from the share in force in
+    // the last bit, so the net 0 there is exact only up to an ulp of tax (harmless).
+    const lo = fromNeed ? target : 0,
+      hi = fromNeed ? target * 6 + 1 : Math.min(traditionalBal, target * 6 + 1),
+      top = Math.min(traditionalBal, hi),
+      netTop = netAt(top);
+    let fromTrad = top;
+    if (netTop >= target) {
+      solveNet(netAt, target, Math.min(lo, top), top, fromNeed ? NaN : 0, netTop, (top - Math.min(lo, top)) * 2 ** -24);
+      fromTrad = NET_ROOT.x;
+    } else if (shortTopMayDip(netAt, target, Math.min(lo, top), top, fromNeed ? NaN : 0, netTop))
+      fromTrad = Math.min(traditionalBal, bisectNet(netAt, target, lo, hi));
+    // priced again at the result, which leaves profile.ownerShareA at the result's share
+    const tradNet = netAt(fromTrad);
     return { fromTrad, tradNet };
   }
   // Solves for how much must come out of the traditional balance so that,
   // net of the tax (and early-withdrawal penalty, if applicable) that
   // marginal withdrawal itself triggers, `targetNet` actually lands in
-  // hand — the same bisection every withdrawal branch below needs (a
+  // hand — the same search every withdrawal branch below needs (a
   // traditional withdrawal's own tax depends on its size, so the size
   // can't be solved for directly). Pulled out as a shared helper so the
   // mix/smoothed/order/default branches don't
@@ -240,22 +248,23 @@ import { groupTaxableFraction } from '../accounts/ira-basis.js';
   ) {
     if (traditionalBal <= 0 || targetNet <= 0) return { fromTrad: 0, tradNet: 0, penalty: 0 };
     const baseTax = taxFor(ctx, profile, taxableGainGross, traditionalGross);
-    let lo = 0,
-      hi = Math.min(traditionalBal, targetNet * 6 + 1);
-    for (let i = 0; i < 24; i++) {
-      const mid = (lo + hi) / 2,
-        net =
-          mid -
-          (taxFor(ctx, profile, taxableGainGross, traditionalGross + mid * taxableFrac) - baseTax) -
-          (mid * taxableFrac) * 0.1 * penalizedFraction;
-      if (net < targetNet) lo = mid;
-      else hi = mid;
+    const netAt = (x) =>
+      x - (taxFor(ctx, profile, taxableGainGross, traditionalGross + x * taxableFrac) - baseTax) - (x * taxableFrac) * 0.1 * penalizedFraction;
+    const hi = Math.min(traditionalBal, targetNet * 6 + 1),
+      netHi = netAt(hi);
+    // a balance that nets short is the answer, unless a state's step may hide a smaller covering draw (shortTopMayDip): then
+    // the old bisection
+    let fromTrad = hi,
+      tradNet = netHi;
+    if (netHi >= targetNet) {
+      solveNet(netAt, targetNet, 0, hi, 0, netHi, hi * 2 ** -24);
+      fromTrad = NET_ROOT.x;
+      tradNet = NET_ROOT.net;
+    } else if (shortTopMayDip(netAt, targetNet, 0, hi, 0, netHi)) {
+      fromTrad = bisectNet(netAt, targetNet, 0, hi);
+      tradNet = netAt(fromTrad);
     }
-    const fromTrad = Math.min(traditionalBal, hi),
-      penalty = (fromTrad * taxableFrac) * 0.1 * penalizedFraction,
-      tradNet =
-        fromTrad - (taxFor(ctx, profile, taxableGainGross, traditionalGross + fromTrad * taxableFrac) - baseTax) - penalty;
-    return { fromTrad, tradNet, penalty };
+    return { fromTrad, tradNet, penalty: (fromTrad * taxableFrac) * 0.1 * penalizedFraction };
   }
   // "Fill to the line": `gross` more from penalty-free traditional money (stocks, then bonds), the after-tax
   // proceeds kept as cash. Returns the taxable income added (the gross drawn without IRA basis). With basis (PR 2) `gross` is a
@@ -360,7 +369,7 @@ import { groupTaxableFraction } from '../accounts/ira-basis.js';
     const capSum = caps ? caps.reduce((sum, c) => sum + c, 0) : 0,
       avail = caps ? Math.min(capSum, bucketBal) : bucketBal;
     if (targetNet > 0 && avail <= 0) return none;
-    // A slightly negative target (the withdrawal bisections above overshoot by a fraction of a
+    // A slightly negative target (the withdrawal solvers above overshoot by up to a tenth of a
     // cent) is handed back to the bucket.
     if (targetNet <= 0) {
       const gross = Math.min(avail, targetNet);
@@ -399,15 +408,37 @@ import { groupTaxableFraction } from '../accounts/ira-basis.js';
         tax = c.earn > 0 ? taxFor(ctx, profile, taxableGainGross, traditionalGross + c.earn) - baseTax : 0;
       return { ...c, tax, net: gross - tax - c.penalty };
     };
-    let lo = 0,
-      hi = Math.min(avail, targetNet * 6 + 1);
-    for (let i = 0; i < 24; i++) {
-      const mid = (lo + hi) / 2;
-      if (cost(mid).net < targetNet) lo = mid;
-      else hi = mid;
+    const hi = Math.min(avail, targetNet * 6 + 1);
+    // `kept` is the cost of the latest covering probe (the test solveNet makes, so a NaN probe is kept as it becomes the top): the
+    // cost at the result, with no final probe.
+    let kept = cost(hi),
+      gross = hi,
+      c = kept;
+    // a pool that nets short is the answer, unless a state's step may hide a smaller covering draw (shortTopMayDip): then the old
+    // bisection, clamped to the pool and priced
+    if (kept.net < targetNet) {
+      const k0 = kept;
+      if (shortTopMayDip((g) => cost(g).net, targetNet, 0, hi, 0, k0.net)) {
+        gross = Math.min(avail, bisectNet((g) => cost(g).net, targetNet, 0, hi));
+        c = gross === hi ? k0 : cost(gross);
+      }
+    } else {
+      solveNet(
+        (g) => {
+          const k = cost(g);
+          if (!(k.net < targetNet)) kept = k;
+          return k.net;
+        },
+        targetNet,
+        0,
+        hi,
+        0,
+        kept.net,
+        hi * 2 ** -24,
+      );
+      gross = NET_ROOT.x;
+      c = kept;
     }
-    const gross = Math.min(avail, hi),
-      c = cost(gross);
     apply(c.sp, gross);
     return { gross, net: c.net, penalty: c.penalty, earn: c.earn, tax: c.tax };
   }
@@ -416,7 +447,7 @@ import { groupTaxableFraction } from '../accounts/ira-basis.js';
   // a penalized traditional account (tax plus 10% on the whole draw), a Roth 401(k) (the earnings share
   // only, pro rata), a Roth IRA (conversions inside their 5 years, 10% only; then earnings, tax plus
   // 10%). A tie goes to traditional, which keeps Roth growing tax-free. `solverStocks` is the
-  // bisection bracket for traditional stock draws (bond draws always use solveTraditionalForNetFromNeed).
+  // solver's bracket for traditional stock draws (bond draws always use solveTraditionalForNetFromNeed).
   // E1e (spec 6.6): the last resort. When the household's own money cannot meet the need, the inherited accounts are drawn: Roth rows first
   // (cash only), then traditional rows, oldest receipt first. A traditional draw is taxed exactly like a scheduled draw x larger: on the
   // owner's post-remap return, the state's inherited treatment, MAGI, never penalized. The profile fields (inhExtraS, and under a decedent
@@ -453,15 +484,15 @@ import { groupTaxableFraction } from '../accounts/ira-basis.js';
         if (decedent) profile[exclKey] = excl0 + Math.min(x, room);
         return x - (taxFor(ctx, profile, wd.taxableGainGross, wd.traditionalGross) - baseTax);
       };
-      let lo = 0,
-        hi = Math.min(inh.bal[i], 6 * wd.need + 1);
-      for (let it = 0; it < 24; it++) {
-        const mid = (lo + hi) / 2;
-        if (netAt(mid) < wd.need) lo = mid;
-        else hi = mid;
-      }
-      const x = hi,
-        net = netAt(x);
+      const hi = Math.min(inh.bal[i], 6 * wd.need + 1),
+        netHi = netAt(hi);
+      let x = hi; // an account that nets short is drawn whole, unless a state's step may hide a smaller covering draw: the old bisection
+      if (netHi >= wd.need) {
+        solveNet(netAt, wd.need, 0, hi, 0, netHi, hi * 2 ** -24);
+        x = NET_ROOT.x;
+      } else if (shortTopMayDip(netAt, wd.need, 0, hi, 0, netHi)) x = bisectNet(netAt, wd.need, 0, hi);
+      // priced again at the result, which leaves the profile's inherited fields at the result's values
+      const net = netAt(x);
       if (slotA) wd.inheritedGrossA += x;
       else wd.inheritedGrossB += x;
       wd.traditionalWithdrawn += x;
@@ -471,29 +502,33 @@ import { groupTaxableFraction } from '../accounts/ira-basis.js';
       wd.need = Math.max(0, wd.need - net);
     }
   }
-  // Same job as solveTraditionalForNet, but bisecting from [need, 6*need + 1]
-  // instead of [0, min(balance, 6*need + 1)]. The brackets converge to slightly
-  // different values (~1e-7 relative), so both are kept until the numerics are
-  // unified deliberately; the bond-reserve draw and the historical engine use
-  // this one. `taxableFrac` as in solveTraditionalForNet.
+  // Same job as solveTraditionalForNet, but on the bracket [need, 6*need + 1]
+  // instead of [0, min(balance, 6*need + 1)]. Under the old bisection the two
+  // brackets converged ~1e-7 relative apart; solveNet ends both within a tenth of
+  // a cent of the need on a continuous curve (a cliff can still give them different
+  // crossings), and both stay so no caller changes; the bond-reserve draw and the
+  // historical engine use this one. `taxableFrac` as in solveTraditionalForNet.
   export function solveTraditionalForNetFromNeed(ctx, traditionalBal, need, taxableGainGross, traditionalGross, profile, penalizedFraction, taxableFrac = 1) {
     if (traditionalBal <= 0 || need <= 0) return { fromTrad: 0, tradNet: 0, penalty: 0 };
     const baseTax = taxFor(ctx, profile, taxableGainGross, traditionalGross);
-    let lo = need,
-      hi = need * 6 + 1;
-    for (let i = 0; i < 24; i++) {
-      const mid = (lo + hi) / 2,
-        net =
-          mid -
-          (taxFor(ctx, profile, taxableGainGross, traditionalGross + mid * taxableFrac) - baseTax) -
-          (mid * taxableFrac) * 0.1 * penalizedFraction;
-      if (net < need) lo = mid;
-      else hi = mid;
+    const netAt = (x) =>
+      x - (taxFor(ctx, profile, taxableGainGross, traditionalGross + x * taxableFrac) - baseTax) - (x * taxableFrac) * 0.1 * penalizedFraction;
+    // the top capped at the balance and priced; a balance that nets short is the answer, unless a state's step may hide a smaller
+    // covering draw (shortTopMayDip): then the old bisection on the old bracket [need, 6 need + 1], clamped to the balance
+    const top = Math.min(traditionalBal, need * 6 + 1),
+      netTop = netAt(top);
+    let fromTrad = top,
+      tradNet = netTop;
+    if (netTop >= need) {
+      const lo = Math.min(need, top);
+      solveNet(netAt, need, lo, top, NaN, netTop, (top - lo) * 2 ** -24);
+      fromTrad = NET_ROOT.x;
+      tradNet = NET_ROOT.net;
+    } else if (shortTopMayDip(netAt, need, Math.min(need, top), top, NaN, netTop)) {
+      fromTrad = Math.min(traditionalBal, bisectNet(netAt, need, need, need * 6 + 1));
+      tradNet = netAt(fromTrad);
     }
-    const fromTrad = Math.min(traditionalBal, hi),
-      penalty = (fromTrad * taxableFrac) * 0.1 * penalizedFraction,
-      tradNet = fromTrad - (taxFor(ctx, profile, taxableGainGross, traditionalGross + fromTrad * taxableFrac) - baseTax) - penalty;
-    return { fromTrad, tradNet, penalty };
+    return { fromTrad, tradNet, penalty: (fromTrad * taxableFrac) * 0.1 * penalizedFraction };
   }
   // Penalty-free traditional dollars available to a discretionary draw this year.
   export function freeTraditional(wd) {

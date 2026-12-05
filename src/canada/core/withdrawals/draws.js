@@ -1,51 +1,50 @@
 // Canada withdrawal object and the RRSP/RRIF and TFSA draw solvers
 
 import { taxFor } from '../tax/tax.js';
+import { solveNet, bisectNet, NET_ROOT } from '../../../shared/core/withdrawals/net-solver.js';
 
-  // How much RRSP to withdraw to net `targetNet` after tax, by bisection over
-  // [0, min(balance, 3*target + 1)]. Used for the smooth-withdrawal RRSP share.
+  // How much RRSP to withdraw to net `targetNet` after tax, on the bracket [0, min(balance, 3*target + 1)] (solveRrspNet).
+  // Used for the smooth-withdrawal RRSP share.
   export function solveTraditionalForNet(ctx, traditionalBal, targetNet, taxableGainGross, traditionalGross, profile) {
-    const baseTax = taxFor(ctx, profile, taxableGainGross, traditionalGross);
-    let lo = 0,
-      hi = Math.min(traditionalBal, targetNet * 3 + 1);
-    // Widen the bracket only when a benefit step leaves the net at its top short of the target (see drawTaxable).
-    for (let w = 0; w < 12 && hi < traditionalBal && hi - (taxFor(ctx, profile, taxableGainGross, traditionalGross + hi) - baseTax) < targetNet; w++) {
-      lo = hi;
-      hi = Math.min(traditionalBal, hi * 2);
-    }
-    for (let i = 0; i < 24; i++) {
-      const mid = (lo + hi) / 2,
-        net = mid - (taxFor(ctx, profile, taxableGainGross, traditionalGross + mid) - baseTax);
-      if (net < targetNet) lo = mid;
-      else hi = mid;
-    }
-    const fromTrad = Math.min(traditionalBal, hi),
-      tradNet = fromTrad - (taxFor(ctx, profile, taxableGainGross, traditionalGross + fromTrad) - baseTax);
-    return { fromTrad, tradNet };
+    if (traditionalBal <= 0 || targetNet <= 0) return { fromTrad: 0, tradNet: 0 };
+    return solveRrspNet(ctx, traditionalBal, targetNet, taxableGainGross, traditionalGross, profile, 0, Math.min(traditionalBal, targetNet * 3 + 1));
   }
-  // Same job, but bisecting from [need, 6*need + 1]. The two brackets converge to
-  // slightly different values (~1e-7 relative), so both are kept until the
-  // numerics are unified deliberately; the default draw, the bond-reserve draw
-  // and the historical engine use this one.
+  // Same job, on the bracket [need, 6*need + 1]. The two brackets used to converge to slightly different values (~1e-7 relative,
+  // the bisection's final width); the solver now ends both within a tenth of a cent of the need on a continuous curve. The default
+  // draw, the bond-reserve draw and the historical engine use this one.
   export function solveTraditionalForNetFromNeed(ctx, traditionalBal, need, taxableGainGross, traditionalGross, profile) {
     if (traditionalBal <= 0 || need <= 0) return { fromTrad: 0, tradNet: 0 };
+    return solveRrspNet(ctx, traditionalBal, need, taxableGainGross, traditionalGross, profile, need, need * 6 + 1);
+  }
+  // The two RRSP solvers' search on [lo, hi]: the top capped at the balance and priced, widened (doubling, at most 12 times, up to
+  // the balance) while it nets short of the target (a benefit that stops in a step, see drawTaxable), then solveNet; a balance
+  // that nets short runs the old bisection on the old bracket (its answer on a curve that is not monotone).
+  function solveRrspNet(ctx, traditionalBal, targetNet, taxableGainGross, traditionalGross, profile, lo0, hi0) {
     const baseTax = taxFor(ctx, profile, taxableGainGross, traditionalGross);
-    let lo = need,
-      hi = need * 6 + 1;
-    // Widen the bracket only when a benefit step leaves the net at its top short of the need (see drawTaxable).
-    for (let w = 0; w < 12 && hi < traditionalBal && hi - (taxFor(ctx, profile, taxableGainGross, traditionalGross + hi) - baseTax) < need; w++) {
+    const netAt = (x) => x - (taxFor(ctx, profile, taxableGainGross, traditionalGross + x) - baseTax);
+    let lo = lo0,
+      netLo = lo0 === 0 ? 0 : NaN,
+      top = Math.min(traditionalBal, hi0),
+      netTop = netAt(top);
+    for (let w = 0; w < 12 && netTop < targetNet && top < traditionalBal; w++) {
+      lo = top;
+      netLo = netTop;
+      top = Math.min(traditionalBal, top * 2);
+      netTop = netAt(top);
+    }
+    if (netTop >= targetNet) {
+      if (lo > top) lo = top;
+      solveNet(netAt, targetNet, lo, top, netLo, netTop, (top - lo) * 2 ** -24);
+      return { fromTrad: NET_ROOT.x, tradNet: NET_ROOT.net };
+    }
+    let hi = hi0;
+    lo = lo0;
+    for (let w = 0; w < 12 && hi < traditionalBal && netAt(hi) < targetNet; w++) {
       lo = hi;
       hi = Math.min(traditionalBal, hi * 2);
     }
-    for (let i = 0; i < 24; i++) {
-      const mid = (lo + hi) / 2,
-        net = mid - (taxFor(ctx, profile, taxableGainGross, traditionalGross + mid) - baseTax);
-      if (net < need) lo = mid;
-      else hi = mid;
-    }
-    const fromTrad = Math.min(traditionalBal, hi),
-      tradNet = fromTrad - (taxFor(ctx, profile, taxableGainGross, traditionalGross + fromTrad) - baseTax);
-    return { fromTrad, tradNet };
+    const fromTrad = Math.min(traditionalBal, bisectNet(netAt, targetNet, lo, hi));
+    return { fromTrad, tradNet: netAt(fromTrad) };
   }
   // A year's discretionary withdrawal in progress. `need` is the cash still to
   // be raised; the other fields accumulate what the draws did, for tax and the
@@ -81,7 +80,7 @@ import { taxFor } from '../tax/tax.js';
     return from;
   }
   // RRSP/RRIF withdrawals are fully taxable income. `bucket` is 'traditional' |
-  // 'bondTraditional'; `solver` picks the bisection bracket.
+  // 'bondTraditional'; `solver` picks the solver's bracket.
   export function takeTraditional(wd, bucket, amount, solver = solveTraditionalForNet) {
     const { bal } = wd;
     const { fromTrad, tradNet } = solver(wd.ctx, bal[bucket], amount, wd.taxableGainGross, wd.traditionalGross, wd.profile);

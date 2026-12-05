@@ -240,8 +240,36 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
 
 ## Tax-code hot-path rules and the context shape
 
-- **Tax-code hot-path rules (7D part 2).** `taxFor` is the hottest function (a withdrawal solve probes it 25 to 50 times
-  per year), so: `taxIndexFactor(ctx, yearIndex)` (`src/shared/core/projection/year-factors.js`, with its memo `taxFactorInflation`) remembers the plan's own factor per whole
+- **The draw solvers (2026-12-05; plan `docs/superpowers/plans/2026-12-05-faster-draw-solver.md`).** Every withdrawal solve that
+  prices a draw with `taxFor` (shared `drawTaxable`; US `solveTraditionalForNet`, `solveTraditionalForNetFromNeed`,
+  `solveSplitForNet`, `rothDraw`, the traditional rows of `takeInherited`; Canada's two RRSP solvers) finds its gross with
+  `solveNet(netAt, target, lo, hi, netLo, netHi, tolX)` (`src/shared/core/withdrawals/net-solver.js`): regula falsi with the
+  Illinois modification and a bisection safeguard, on the solver's own bracket (each keeps the bracket the old 24-step bisection
+  had). The caller caps the top at the pool or balance and prices it; `solveNet` needs that top to cover the target, prices `lo`
+  first when its net is unknown (a `lo` that covers is the answer: a draw that adds no tax), and returns the evaluated top in the
+  scratch `NET_ROOT` (`x`, `net`). It stops when the top's net is within `NET_TOL` ($0.001) of the target (each probe aims
+  `NET_AIM`, $0.000001, above it, so a probe inside a linear piece of the tax lands covering), or when the bracket is at most
+  `tolX` wide, 2^-24 of the starting bracket, the old bisection's final width (an upward jump of the net across the target: its
+  right side, as before); a probe outside the bracket, or the third of three steps that each fail to halve it, bisects, so at most
+  3 x 24 + 4 probes. A probe whose net is NaN counts as covering, as in the bisection. Measured on 19 planned US households: 3.3
+  probes a solve (the bisection: 24 to 36), `taxFor` calls 4,840,474 -> 966,680. **A pool that nets short:** where the capped top
+  nets short of the target, the answer is the top (all of the pool) and its net, except where the net may dip: there the old
+  bisection (`bisectNet`, the same loop) runs on the old bracket, clamped as before, and finds a covering draw inside the pool when
+  one of its midpoints lands on it, as it always did. Canada always runs it (`DRAW_NET_MAY_DIP`, a country seam: its benefits stop
+  in steps). The US runs it when `shortTopMayDip` (`net-solver.js`) says a covering draw is possible: the top nets at most
+  `SHORT_GAP` (50%) of the target short, or the average rate from the bracket's bottom to the top is over `SHORT_RATE` (0.65), or the
+  top's net is NaN. A state's all-or-nothing step (Rhode Island's retirement and Social Security modifications, New York's
+  recapture, Maryland, Oregon, Ohio, Connecticut) makes the US net fall by thousands past it: on 384 planned RI / PA / CA / NY
+  households 757 of 1.49M short tops had a covering draw inside the pool (all netting at most 22.5% short or at a rate over 0.65; a
+  Texas-only sample had none, which is why a first version skipped the fallback in the US). The guard runs the fallback on about
+  40% of short tops and misses none of them on that sample or on MD / OR / OH / CT; running it on every short top cost most of the
+  speed-up. The probes that write the profile (`solveSplitForNet`'s
+  `ownerShareA`, `takeInherited`'s `inhExtra*` / `inhExcl*`) are priced again at the result. A new draw solver goes through
+  `solveNet` (and, where its pool can net short, `bisectNet` behind `DRAW_NET_MAY_DIP` / `shortTopMayDip`). Tests: `tests/unit/shared/net-solver.test.js`
+  (hand curves and the guard), `tests/unit/us/net-solver-parity.test.js` (against the old bisection on real profiles),
+  `tests/unit/canada/net-solver-draws.test.js` (the dip fallback on the Nova Scotia cliff).
+- **Tax-code hot-path rules (7D part 2).** `taxFor` is the hottest function (each withdrawal solve probes it about 5 times, 25 to 50
+  before the draw solvers above), so: `taxIndexFactor(ctx, yearIndex)` (`src/shared/core/projection/year-factors.js`, with its memo `taxFactorInflation`) remembers the plan's own factor per whole
   year index while `ctx.inputs.inflation` is the value it was computed for (`Math.pow` was a fifth of a projection; the historical
   path still reads its own per-run array first); `drawTaxable`'s bisection computes the no-draw `taxFor` once, not per probe
   (the other solvers already did). Measured and rejected, do not retry: a memo inside `standardDeduction`, a conformity-
@@ -450,9 +478,10 @@ draw) and `meltdown`. They are numbers, 0 when nothing happened, and no engine p
   stock-account taxable sale (the no-mix default included) goes through `takeStockTaxable`, which applies this cap and counts the
   gain in `cappableGain` ([cliff-plan.md](cliff-plan.md)), so the step-2b asymmetry (the no-mix default sold taxable uncapped) is
   gone. Canada is unchanged (its only mix mode is balance-proportional smooth withdrawals).
-  `solveTraditionalForNet` and `solveTraditionalForNetFromNeed` bisect from
-  different brackets and give slightly different (~1e-7) answers; both are
-  kept on purpose until the numerics are unified as a deliberate change.
+  `solveTraditionalForNet` and `solveTraditionalForNetFromNeed` search different brackets; under the old bisection they gave
+  slightly different (~1e-7) answers, and since the draw solvers (above) both end within $0.001 of the target's net on a
+  continuous curve (a cliff can still give them different crossings). Both are kept so no caller changes; folding them into one
+  is a later cleanup.
   `solveRothConversionTop(ctx, profile, cap, yearIndex, bracketPct, drawBelow)` is the bracket fill (Batch 5 step 5b piece 3
   renamed it from `solveRothConversionTo` and exported it; `drawBelow`, the pass's estimated discretionary traditional draw
   `estTrad`, is added to the fill's other income only when non-zero, so a year with `estTrad === 0` gives the same doubles as a

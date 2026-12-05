@@ -90,6 +90,9 @@
     "src/shared/core/withdrawals/bond-ladder.js": {
       "LADDER_OUT": "scratch"
     },
+    "src/shared/core/withdrawals/net-solver.js": {
+      "NET_ROOT": "scratch"
+    },
     "src/shared/core/withdrawals/bucket-order.js": {
       "BUCKET_DOWN_YEAR_ORDER": "constant",
       "BUCKET_UP_YEAR_ORDER": "constant"

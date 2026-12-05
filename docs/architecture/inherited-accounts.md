@@ -46,7 +46,7 @@ convergence test and damped update, the forced pass, `realizedMagi` and every cl
 `inhEstA + inhEstB`, appended only when non-zero); `taxFor` reads the realized `inhExtraA/B`. Known limitation (decision 18, spec
 section 9): with a large last-resort draw the damped estimate reaches the 8-pass cap and the conversion ends about 0.04% of the draw
 short of a scheduled-draw twin (`fill convergence bound` in the test pins it). **Last resort:** `takeInherited(wd)` (inherited Roth,
-then traditional rows by bisection, oldest receipt first, each taxed like a scheduled draw on its post-remap slot through
+then traditional rows by the draw solver (`solveNet`, [engine.md](engine.md)), oldest receipt first, each taxed like a scheduled draw on its post-remap slot through
 `profile.inhExtraA/B` and, under `decedent`, the row's remaining room in `inhExclA/B`) runs right after `releaseMagiCap` in both
 `withdrawStandard` branches (before `takePenalized` in the penalty-aware one, before home equity in both) and inside the US-only
 `BUCKET_STEP.home` and `BUCKET_STEP.penalized`, so the shared bucket orders are unchanged; uncapped by the cliff plan. **Need

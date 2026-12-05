@@ -1,6 +1,6 @@
 // The split draw (US, Batch 5 step 4d, Task 3): with wd.splitFirst set (0 = Partner A, 1 = B), every penalty-free traditional
 // draw (takeTraditional, fillTraditional) takes that partner's free accounts first (wd.onlyPartner), then the other's, and
-// profile.ownerShareA follows the realized share of the year's traditional income: on every bisection probe
+// profile.ownerShareA follows the realized share of the year's traditional income: on every solver probe
 // (solveSplitForNet) and after each piece. With splitFirst -1 nothing changes.
 import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
@@ -44,6 +44,10 @@ async function setup() {
   return { ctx, draws, taxFor, mk, dollars };
 }
 
+// A slot no piece draws from. The ledger keeps shares of the account (share x the new total), so its dollars read back within
+// rounding of the old ones, not to the bit: a relative 1e-12 (B's 300,000 read 299,999.99999999994 after a $50,000 draw from A).
+const untouched = (after, before) => Math.abs(after - before) <= 1e-12 * before;
+
 it('the new fields start off', async () => {
   const S = await setup();
   const wd = S.mk(100000, 100000);
@@ -61,7 +65,7 @@ it('A first, A covers the need: every dollar from A, share 1', async () => {
   c.expect(net >= 50000).toBe(true);
   c.expect(wd.traditionalGross > 50000).toBe(true);
   c.expect(before[0] - after[0] > 50000).toBe(true);
-  c.expect(after[2]).toBe(before[2]);
+  c.expect(untouched(after[2], before[2])).toBe(true);
   c.expect(after[3]).toBe(before[3]);
   c.expect(wd.profile.ownerShareA).toBe(1);
   c.expect(wd.onlyPartner).toBe(-1);
@@ -90,7 +94,7 @@ it('B first mirror: share 0 when B covers it', async () => {
   const before = S.dollars(wd);
   S.draws.takeTraditional(wd, 'traditional', 50000);
   const after = S.dollars(wd);
-  c.expect(after[0]).toBe(before[0]);
+  c.expect(untouched(after[0], before[0])).toBe(true);
   c.expect(after[1]).toBe(before[1]);
   c.expect(before[2] - after[2] > 50000).toBe(true);
   c.expect(wd.profile.ownerShareA).toBe(0);

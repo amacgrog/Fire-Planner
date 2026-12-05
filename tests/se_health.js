@@ -475,8 +475,10 @@ const withoutCashFlow = (rows) => rows.map((r) => {
     // fix) and for Batch 5 step 5b on top of it (the maintained bond reserve moves this household's rows; owner OK on the movers,
     // 2026-10-27). Re-pinned for Batch 5 follow-ups S1 (the superset candidate holds a stay-under at 65: rows from 65 move, no
     // conversion differs, end investable 785,098 -> 849,052, the snapshot mover `std R side business stream`; owner OK 2026-11-01).
+    // Re-pinned for the faster draw solver (solveNet: every draw moves by cents; the largest field move $4.18, end investable
+    // 849,051.85 -> 849,056.03; owner OK 2026-12-05).
     const hash = require('crypto').createHash('sha256').update(JSON.stringify(withoutCashFlow(x.rows))).digest('hex');
-    assert.strictEqual(hash, '0b83bacdabe3dd23ffac9b1878f775a2e2c532e8c04e43c5bab9b98ae8ae07d9', 'no hold at a $0 deduction: rows identical to the S1 pin');
+    assert.strictEqual(hash, '383cd978171adfa1b1b266a9a8d13d0a59f42a93ade85a34050ad6b19187cd92', 'no hold at a $0 deduction: rows identical to the solver pin');
   }
   // a held joint year, both self-employed, A's cap binding: the total is split A first (A = min(total, capA), B the rest).
   if (want('joint')) {
@@ -523,11 +525,12 @@ const withoutCashFlow = (rows) => rows.map((r) => {
       forcedUnheld: { ...IGB, tradIraA: 600000, spending: 15000, incomeSources: [solo] },
     };
     // forcedUnheld re-pinned for Batch 5 step 5b (600k traditional with the default bond reserve: the maintained reserve moves its
-    // rows; owner OK on the movers, 2026-10-27); single and twoReturns are unchanged since d8e3cee.
+    // rows; owner OK on the movers, 2026-10-27), and for the faster draw solver (solveNet: its rows move by cents, at most $0.30;
+    // owner OK 2026-12-05); single and twoReturns are unchanged since d8e3cee.
     const want_ = {
       single: '51c54474cc09dd99678c523a66686e971f414a33e6cad109bf3bff9ea0dbad7f',
       twoReturns: '084c962ae81cbe98859c4f659d9ada69b346e8054841b37944afa6c35291ff18',
-      forcedUnheld: 'bb4214a4d440764e5dbdb92c6043a9e409b63f4ad0686596c4ef55befef7dc67',
+      forcedUnheld: 'be92b9ebbcc868b37a507b246ab606ad22df05acc14f89a3fa0855a5ff45507a',
     };
     for (const [name, p] of Object.entries(households)) {
       const rows = await rowsOf(p);
@@ -558,7 +561,8 @@ const withoutCashFlow = (rows) => rows.map((r) => {
       assert(r.trace.filter((t) => t.candidates && t.candidates.length > 1).length >= 5, 'base identity phased: candidates in years 0-4');
       const h = hashOf(r);
       console.log(`  base identity phased: ${h}`);
-      if (!process.env.SE_BASE_DIST) assert.strictEqual(h, '5a764fac4d7f92f012b563086799335f97d3e6f12f96c43f7a91d412a65453ba', 'base identity phased: plan trace and rows identical to the 5b pin (re-pinned for the maintained bond reserve)');
+      // re-pinned for the faster draw solver (solveNet: rows move by cents, at most $0.89 of MAGI; owner OK 2026-12-05)
+      if (!process.env.SE_BASE_DIST) assert.strictEqual(h, '7e260b95773e395977c884acd90c36be08e6831a579947f423132859388923d8', 'base identity phased: plan trace and rows identical to the solver pin (re-pinned for the maintained bond reserve, then the faster draw solver)');
     }
     // a held household: tests/irmaa_appeal.js's case 15 variant (single, 66, wages 200,000 to 68, then a self stream of 128,700;
     // no ACA, IRMAA appeal years 2 and 3 hold section 5.02's deduction): first held year 2
@@ -578,8 +582,10 @@ const withoutCashFlow = (rows) => rows.map((r) => {
     if (!process.env.SE_BASE_DIST) {
       assert.strictEqual(rows.findIndex((r) => 'seSettlement' in r), Y, 'base identity held: the first held year');
       assert.strictEqual(before, '3ab0103a613902a67160eaaf506b2bc26c5d3a0980c306b039001934ade1aa0b', 'base identity held: the years before the held year identical to d8e3cee');
-      // the base build's row 2 (d8e3cee)
-      const baseRow = {"age":68,"ageB":null,"year":2,"taxable":195220.79964530788,"bonds":0,"traditional":0,"roth":0.0036658801036537625,"cash":0,"homeEquity":0,"loanBalance":0,"investable":195220.80331118798,"total":195220.80331118798,"working":false,"workingA":false,"workingB":false,"conversionAmount":0,"mixCandidate":null,"magiProxy":109607.634575,"expenses":131148.4,"tax":28302.731156312,"income":119607.634575,"wages":128700,"ss":0,"pension":0,"rmd":0,"sepp72":0,"earlyPenalty":0,"traditionalWithdrawn":0,"taxableWithdrawn":30751.1348221921,"rothWithdrawn":-0.0036658801036537625,"housing":0,"healthcare":11148.4,"ltc":0,"loanPayment":0,"extraExpense":0,"lumpExpense":0,"baseSpend":120000,"irmaaAppealYearA":2028,"irmaaAppealKindA":2};
+      // the base build's row 2 (d8e3cee), with the faster draw solver's sale (owner OK 2026-12-05): the old bisection sold $0.0037 too
+      // much taxable and handed it to Roth as a negative draw; solveNet sells the need (taxable, total, investable, taxableWithdrawn,
+      // roth, rothWithdrawn)
+      const baseRow = {"age":68,"ageB":null,"year":2,"taxable":195220.803311188,"bonds":0,"traditional":0,"roth":0,"cash":0,"homeEquity":0,"loanBalance":0,"investable":195220.803311188,"total":195220.803311188,"working":false,"workingA":false,"workingB":false,"conversionAmount":0,"mixCandidate":null,"magiProxy":109607.634575,"expenses":131148.4,"tax":28302.731156312,"income":119607.634575,"wages":128700,"ss":0,"pension":0,"rmd":0,"sepp72":0,"earlyPenalty":0,"traditionalWithdrawn":0,"taxableWithdrawn":30751.131156311996,"rothWithdrawn":0,"housing":0,"healthcare":11148.4,"ltc":0,"loanPayment":0,"extraExpense":0,"lumpExpense":0,"baseSpend":120000,"irmaaAppealYearA":2028,"irmaaAppealKindA":2};
       const moved = new Set(['magiProxy', 'magiA', 'magiB', 'irmaaAppealYearA', 'irmaaAppealYearB', 'irmaaAppealKindA', 'irmaaAppealKindB', 'seDeductionA', 'seDeductionB', 'healthcareSettled', 'taxSettled', 'seSettlement']);
       for (const k of new Set([...Object.keys(rows[Y]), ...Object.keys(baseRow)]))
         if (!moved.has(k)) assert.strictEqual(rows[Y][k], baseRow[k], `base identity held: row ${Y} field ${k}`);
