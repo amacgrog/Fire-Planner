@@ -20,7 +20,11 @@ const CHOICES = [['wtMidBtn', 'withdrawal timing'], ['bondBuildBtn', 'bond reser
 async function open(browser, viewport, saved) {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
-  if (saved) await page.addInitScript(([k, v]) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem(k, v); sessionStorage.setItem('seeded', '1'); } }, [KEY, JSON.stringify({ state: saved, mode: 'real' })]);
+  // The init script runs again on every reload: it seeds only a context with no saved plan yet, so a reload keeps what the page
+  // saved. (It used to skip on a sessionStorage flag; on CI that flag was sometimes not seen after the reload, the seed, which has
+  // no withdrawalTiming, overwrote the saved 'start' and the page came back on the default: runs 47523922060, 47543048186,
+  // 47568295466.) Each open() makes a new context, so its storage starts empty.
+  if (saved) await page.addInitScript(([k, v]) => { if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, [KEY, JSON.stringify({ state: saved, mode: 'real' })]);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('file://' + path.resolve(__dirname, 'dist', 'Planner_US.html'));
@@ -81,7 +85,7 @@ async function checkFits(page, id, label, width) {
       await page.evaluate(() => { document.getElementById('wtMidBtn').closest('details').open = true; });
       const afterReload = await page.evaluate((k) => ({
         stored: (() => { try { return JSON.parse(localStorage.getItem(k)).state.withdrawalTiming; } catch (e) { return 'unreadable: ' + e.message; } })(),
-        seeded: sessionStorage.getItem('seeded'),
+        keys: (() => { try { return Object.keys(JSON.parse(localStorage.getItem(k)).state).length; } catch { return null; } })(),
         checked: ['wtMidBtn', 'wtStartBtn', 'wtEndBtn'].map((id) => document.getElementById(id).getAttribute('aria-checked')),
         saveStatus: document.getElementById('saveStatus')?.textContent,
       }), KEY);
