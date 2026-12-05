@@ -1,7 +1,7 @@
 // Renders the add-as-you-go lists (loans, income, expenses, tiers)
 
 import { escapeHtml } from '../../core/format/numbers.js';
-import { dynTipBtn, dynFieldHtml, listRowLabel } from '../../core/inputs/dyn-fields.js';
+import { dynTipBtn, dynFieldHtml, dynOptionsHtml, listRowLabel } from '../../core/inputs/dyn-fields.js';
 import { LIST_MAX } from '../../core/inputs/lists.js';
 import { state } from '../../core/store.js';
 import { refreshMoneyPreviews } from './money-format.js';
@@ -45,6 +45,15 @@ import { DYN } from '#country/core/seam-DYN';
       if (title) title.textContent = listRowLabel(spec, item, i);
       if (remove) remove.setAttribute('aria-label', `Remove ${spec.rowTitle(i, item).toLowerCase()}`);
       spec.fields.forEach((f) => {
+        // A select whose options are a function of the row (a linked list's rows) is rebuilt in place, keeping its value; an
+        // open dropdown (the focused select) is left alone.
+        if (f.kind === 'select' && typeof f.options === 'function') {
+          const select = container.querySelector(`select[data-dyn-i="${i}"][data-dyn-k="${f.key}"]`);
+          if (select && select !== document.activeElement) {
+            select.innerHTML = dynOptionsHtml(f, item, i);
+            select.value = String(item[f.key]);
+          }
+        }
         if (!f.showIf && f.kind !== 'note') return;
         const input = container.querySelector(`[data-dyn-i="${i}"][data-dyn-k="${f.key}"]`),
           wrap = input && input.closest('[data-dyn-wrap]');

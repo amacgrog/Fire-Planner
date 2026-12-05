@@ -136,18 +136,26 @@ import { LIST_NAME_MAX } from './list-titles.js';
       span = [years ? plural(years, 'year') : '', months ? plural(months, 'month') : ''].filter(Boolean).join(' ');
     return { text: `Paid off in ${span}, with ${money(r.totalInterest)} in interest.`, warn: false };
   }
+  // A select's <option>s. `options` may be a function (item, i) => [[value, label], ...] (opt-in); a value is compared as a string.
+  export function dynOptionsHtml(f, item, i) {
+    const list = typeof f.options === 'function' ? f.options(item, i) : f.options;
+    return list
+      .map(([v, l]) => `<option value="${escapeHtml(v)}"${String(item[f.key]) === String(v) ? ' selected' : ''}>${escapeHtml(l)}</option>`)
+      .join('');
+  }
   export function dynFieldHtml(spec, f, item, i) {
     const id = `${spec.prefix}${i}${f.key[0].toUpperCase()}${f.key.slice(1)}`,
-      small = f.short ? `<small>${escapeHtml(f.short)}</small>` : '',
+      // `label` and `short` may be a function of the row (opt-in), read at draw time.
+      labelText = typeof f.label === 'function' ? f.label(item) : f.label,
+      shortText = typeof f.short === 'function' ? f.short(item) : f.short,
+      small = shortText ? `<small>${escapeHtml(shortText)}</small>` : '',
       wrapAttrs = `class="field" data-dyn-wrap="${f.key}"${f.showIf && !f.showIf(item) ? ' hidden' : ''}`;
     if (f.kind === 'check') {
-      return `<div ${wrapAttrs}><label for="${id}"><input id="${id}" type="checkbox" data-dyn-i="${i}" data-dyn-k="${f.key}" ${item[f.key] ? 'checked' : ''}> ${dynLabel(f.label, f.tip)}${small}</label></div>`;
+      return `<div ${wrapAttrs}><label for="${id}"><input id="${id}" type="checkbox" data-dyn-i="${i}" data-dyn-k="${f.key}" ${item[f.key] ? 'checked' : ''}> ${dynLabel(labelText, f.tip)}${small}</label></div>`;
     }
     if (f.kind === 'select') {
-      const opts = f.options
-        .map(([v, l]) => `<option value="${escapeHtml(v)}"${String(item[f.key]) === v ? ' selected' : ''}>${escapeHtml(l)}</option>`)
-        .join('');
-      return `<div ${wrapAttrs}><label for="${id}">${dynLabel(f.label, f.tip)}${small}</label><select id="${id}" data-dyn-i="${i}" data-dyn-k="${f.key}">${opts}</select></div>`;
+      const opts = dynOptionsHtml(f, item, i);
+      return `<div ${wrapAttrs}><label for="${id}">${dynLabel(labelText, f.tip)}${small}</label><select id="${id}" data-dyn-i="${i}" data-dyn-k="${f.key}">${opts}</select></div>`;
     }
     if (f.kind === 'note') {
       // A computed line, not a field (no input, so the edit handlers never match it; not a .field, so field search skips it).
@@ -156,18 +164,19 @@ import { LIST_NAME_MAX } from './list-titles.js';
     }
     if (f.kind === 'text') {
       const ph = f.placeholder ? ` placeholder="${escapeHtml(f.placeholder)}"` : '';
-      return `<div ${wrapAttrs}><label for="${id}">${dynLabel(f.label, f.tip)}${small}</label><input id="${id}" type="text" maxlength="${LIST_NAME_MAX}" autocomplete="off"${ph} value="${escapeHtml(item[f.key] || '')}" data-dyn-i="${i}" data-dyn-k="${f.key}"></div>`;
+      return `<div ${wrapAttrs}><label for="${id}">${dynLabel(labelText, f.tip)}${small}</label><input id="${id}" type="text" maxlength="${LIST_NAME_MAX}" autocomplete="off"${ph} value="${escapeHtml(item[f.key] || '')}" data-dyn-i="${i}" data-dyn-k="${f.key}"></div>`;
     }
     const money = f.kind === 'money' ? ' class="money"' : '',
       bounds = `${f.min !== undefined ? ` min="${f.min}"` : ' min="0"'}${f.max !== undefined ? ` max="${f.max}"` : ''} step="${f.step || 1}"`,
       // `blank: true` (opt-in): a missing value shows an empty box, with an optional placeholder.
-      value = f.blank && item[f.key] === undefined ? '' : Number(item[f.key]) || 0,
+      value = (f.blank || f.blankTo !== undefined) && typeof item[f.key] !== 'number' ? '' : Number(item[f.key]) || 0,
       placeholder = f.placeholder ? ` placeholder="${escapeHtml(f.placeholder)}"` : '';
-    return `<div ${wrapAttrs}><label for="${id}">${dynLabel(f.label, f.tip)}${small}</label><input id="${id}" type="number"${money}${bounds}${placeholder} value="${value}" data-dyn-i="${i}" data-dyn-k="${f.key}"></div>`;
+    return `<div ${wrapAttrs}><label for="${id}">${dynLabel(labelText, f.tip)}${small}</label><input id="${id}" type="number"${money}${bounds}${placeholder} value="${value}" data-dyn-i="${i}" data-dyn-k="${f.key}"></div>`;
   }
   // The row header: the row's title, then ' · ' and its name when it has one.
   export function listRowLabel(spec, item, i) {
     const name = item && typeof item.name === 'string' ? item.name.trim() : '';
-    return name !== '' ? `${spec.rowTitle(i, item)} · ${name}` : spec.rowTitle(i, item);
+    const head = name !== '' ? `${spec.rowTitle(i, item)} · ${name}` : spec.rowTitle(i, item);
+    return spec.rowStatus ? `${head} · ${spec.rowStatus(item)}` : head;
   }
   export const isDomWired = (field) => field.type !== 'number' && !field.manual;
