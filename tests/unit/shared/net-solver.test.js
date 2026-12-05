@@ -5,7 +5,7 @@ import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 46;
+const NEW_COUNT = 47;
 const c = makeCounter();
 
 afterAll(({}, suite) => {
@@ -14,8 +14,8 @@ afterAll(({}, suite) => {
 });
 
 const W24 = 2 ** -24;
-// at most 3 probes per halving of the bracket at tolX = 2^-24 of it, plus 3 (the plan's bound)
-const BOUND = 3 * 24 + 3;
+// at most 3 probes per halving of the bracket at tolX = 2^-24 of it, plus 4 (lo priced first included; the plan's bound)
+const BOUND = 3 * 24 + 4;
 async function load() {
   const w = await world();
   return w.load('shared/core/withdrawals/net-solver.js');
@@ -38,13 +38,13 @@ function bracketNet(g) {
   return g - tax;
 }
 
-it('a linear net (70%): one probe, the root t / 0.7 within a tenth of a cent, netLo known or not', async () => {
+it('a linear net (70%): the root t / 0.7 within a tenth of a cent in one probe (two when lo is priced first)', async () => {
   const { solveNet, NET_ROOT, NET_TOL } = await load();
   for (const netLo of [0, NaN]) {
     const f = counted((g) => 0.7 * g);
     // target 7,000: root 10,000
     solveNet(f, 7000, 0, 30001, netLo, 0.7 * 30001, 30001 * W24);
-    c.expect(f.n).toBe(1);
+    c.expect(f.n).toBe(netLo === 0 ? 1 : 2);
     c.expect(NET_ROOT.net >= 7000 && NET_ROOT.net - 7000 <= NET_TOL).toBe(true);
     c.expect(NET_ROOT.x >= 10000 && NET_ROOT.x - 10000 <= NET_TOL / 0.7).toBe(true);
   }
@@ -107,15 +107,16 @@ it('two crossings (a cliff inside the covering range): the result covers and lie
   }
 });
 
-it('a phase-in at lo (net above gross, lo assumed short): within tolX of lo, as the bisection', async () => {
+it('a phase-in at lo (net above gross, lo not priced): lo itself, priced first, within one final bisection width of the old answer', async () => {
   const { solveNet, NET_ROOT, bisectNet } = await load();
   // net 1.2 g below 2,000, then 2,400 + 0.7 (g - 2,000); need 1,000 on [1,000, 3,001] (drawTaxable's bracket), net(lo) unknown
   const net = (g) => (g < 2000 ? 1.2 * g : 2400 + 0.7 * (g - 2000));
   const f = counted(net);
   const tolX = 2001 * W24;
   solveNet(f, 1000, 1000, 3001, NaN, net(3001), tolX);
-  c.expect(NET_ROOT.x >= 1000 && NET_ROOT.x - 1000 <= tolX).toBe(true);
-  c.expect(f.n <= BOUND).toBe(true);
+  c.expect(NET_ROOT.x).toBe(1000);
+  c.expect(NET_ROOT.net).toBe(1200);
+  c.expect(f.n).toBe(1);
   // the bisection ends at the same place: lo plus one final width
   c.expect(bisectNet(net, 1000, 1000, 3001)).toBe(1000 + 2001 * W24);
 });
@@ -137,8 +138,9 @@ it('a tiny and a huge target: the net covers, the overshoot within max(a tenth o
   // $0.01 under the brackets (no tax below 16,100): root 0.01
   let f = counted(bracketNet);
   solveNet(f, 0.01, 0.01, 0.04, NaN, bracketNet(0.04), 0.03 * W24);
-  c.expect(NET_ROOT.net >= 0.01 && NET_ROOT.net - 0.01 <= NET_TOL).toBe(true);
-  c.expect(f.n <= 6).toBe(true);
+  // no tax: lo, priced first, covers it
+  c.expect(NET_ROOT.x).toBe(0.01);
+  c.expect(f.n).toBe(1);
   // $50,000,000 in the 22% piece (slope 0.78)
   const need = 50000000,
     hi = 3 * need + 1,
