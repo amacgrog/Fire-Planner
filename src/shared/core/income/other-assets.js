@@ -1,4 +1,4 @@
-// Other assets (US, PR 7): the pure buy / sale year, value, carrying cost, death share and gain of an asset row
+// Other assets (US, PR 7): the pure buy / sale year, value, carrying cost, death share and gain of an asset row, and the run's asset state
 
 import { pct } from '../format/numbers.js';
 
@@ -34,4 +34,47 @@ import { pct } from '../format/numbers.js';
   // The taxable gain of a sale: a property's value over its basis (never below 0); a vehicle has none.
   export function assetGain(a, value, basis) {
     return a.type === 'property' ? Math.max(0, value - basis) : 0;
+  }
+  // The run's asset state (US year loop, PR 7): one object per run (null with no rows, every plan without assets), per-row arrays
+  // of the buy and sale years, this year's value, the basis and this year's named-loan payoff, `held` (the values of the rows
+  // held at the year's end) and the year's totals. Written only at the year top (assetYearTop, then the US listAmountsForYear), once
+  // a year before the MAGI passes (so it needs no snapshot entry).
+  export function newAssetRun(inputs) {
+    const rows = inputs.otherAssets;
+    if (!Array.isArray(rows) || rows.length === 0) return null;
+    const n = rows.length,
+      run = {
+        rows, n, buy: new Array(n), sale: new Array(n), value: new Array(n).fill(0), basis: new Array(n), payoff: new Array(n).fill(0), held: 0,
+        // this year's totals, written by the US listAmountsForYear (assetAmountsForYear) once a year before the passes
+        yearBuy: 0, yearCarry: 0, yearSale: 0, yearGain: 0, yearPayoff: 0, yearRest: 0, yearSales: null,
+      };
+    for (let i = 0; i < n; i++) {
+      const a = rows[i];
+      run.buy[i] = assetBuyYear(a, inputs.ageA);
+      run.sale[i] = assetSaleYear(a, inputs.ageA);
+      run.basis[i] = a.owned ? a.paid : 0; // an owned row's basis is what was paid (nominal, as entered)
+    }
+    return run;
+  }
+  // The year-top step: each row's value this year (with `factor` the run's price level), a bought row's basis set to its
+  // purchase price in its buy year, the dead partner's share of a held row's basis reset to that share of the value in the
+  // death year, and the payoff of the row's named loan when the loan ends this year (its sale year; `loans` are the run's
+  // schedules). After the death year nothing is paid at the sale: the death year paid the balance (loanYearPayment).
+  export function assetYearTop(ctx, run, year, factor, loans, deathYear, deceasedIsA, deceasedIsB) {
+    const ageA = ctx.inputs.ageA;
+    let held = 0;
+    for (let i = 0; i < run.n; i++) {
+      const a = run.rows[i],
+        v = assetValue(a, ageA, year, factor);
+      run.value[i] = v;
+      if (!a.owned && year === run.buy[i]) run.basis[i] = v;
+      if (year === deathYear && year >= run.buy[i] && year <= run.sale[i]) {
+        const s = assetDeadShare(a, deceasedIsA, deceasedIsB);
+        if (s > 0) run.basis[i] = (1 - s) * run.basis[i] + s * v;
+      }
+      const l = a.loan >= 0 ? loans[a.loan] : undefined;
+      run.payoff[i] = l !== undefined && l.endYear === year && !(year > deathYear) ? l.payoff : 0;
+      if (year < run.sale[i]) held += v;
+    }
+    run.held = held;
   }

@@ -2,6 +2,7 @@
 
 import { baseSpendingNominal, itemGrowthFactor } from './spending-and-loans.js';
 import { medicalGrowth } from '../projection/year-factors.js';
+import { assetCarry } from './other-assets.js';
 import { housingForYear } from '#country/core/seam-housingForYear';
 
   // Projected total living expense for a future year in nominal dollars at the plan's
@@ -12,6 +13,8 @@ import { housingForYear } from '#country/core/seam-housingForYear';
   // kept reserve's reserveSpend also leaves out; the buy-year mortgage payment stays).
   export function makeProjectedExpense(ctx, { infl, wageGrowth, schedule, futureBuy, loans, singlePerson, retireAgeA, retireAgeB }) {
     const buyNoCash = futureBuy === null ? null : { ...futureBuy, purchaseCash: 0 };
+    // PR 7: the other assets' carrying costs (US; Canada's inputs have no list), never a purchase or a payoff
+    const assets = Array.isArray(ctx.inputs.otherAssets) && ctx.inputs.otherAssets.length > 0 ? ctx.inputs.otherAssets : null;
     return (year) => {
       const factor = Math.pow(1 + infl, year);
       const shelter = housingForYear(ctx, year, factor, schedule, buyNoCash).housing;
@@ -31,6 +34,10 @@ import { housingForYear } from '#country/core/seam-housingForYear';
           (sum, e) => sum + e.amount * itemGrowthFactor(e, year, 'expense', factor, Math.pow(1 + wageGrowth, year)),
           0,
         );
-      return baseSpendingNominal(ctx, ageA, year, factor, factor) + healthcare + ltc + shelter + extraRecurring + loans.reduce((sum, l) => sum + (l.payments[year] || 0), 0);
+      const total = baseSpendingNominal(ctx, ageA, year, factor, factor) + healthcare + ltc + shelter + extraRecurring + loans.reduce((sum, l) => sum + (l.payments[year] || 0), 0);
+      if (assets === null) return total;
+      let withCarry = total;
+      for (let i = 0; i < assets.length; i++) withCarry += assetCarry(assets[i], ctx.inputs.ageA, year, factor);
+      return withCarry;
     };
   }

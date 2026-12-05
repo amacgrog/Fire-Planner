@@ -112,7 +112,7 @@ it('loanYearPayment: 0 from endYear on; a death before, in and after the sale ye
   expect(paid(Infinity)).toStrictEqual([0, 0, 0, l.payments[3], l.payments[4], l.payments[5], 0, 0, 0, 0, 0, 0]);
   // Death in year 5 (before the sale): the balance going into year 5 is paid then, nothing in the sale year or after.
   expect(paid(5)).toStrictEqual([0, 0, 0, l.payments[3], l.payments[4], l.balances[4], 0, 0, 0, 0, 0, 0]);
-  // Death in year 6 (the sale year): the loan pays 0 that year (the sale pays the payoff, Task 3).
+  // Death in year 6 (the sale year): the loan pays 0 that year (the sale pays the payoff: other-assets-run.test.js).
   expect(paid(6)).toStrictEqual([0, 0, 0, l.payments[3], l.payments[4], l.payments[5], 0, 0, 0, 0, 0, 0]);
   // Death in year 7 (after the sale): nothing is left to pay.
   expect(paid(7)).toStrictEqual(paid(Infinity));
@@ -144,5 +144,8 @@ it('the year loop: a past buy age\'s loan brings its cash in year 0 and the rows
     expect(rows[y].loanBalance).toBe(l.balances[y] || 0);
   }
   expect([rows[3].loanPayment, rows[3].loanBalance]).toStrictEqual([0, 0]);
+  // The sale year pays the payoff from the sale (row loanPayoff, only in that year).
+  expect(l.payoff > 0).toBe(true);
+  expect(rows.map((r) => r.loanPayoff).slice(0, 5)).toStrictEqual([undefined, undefined, undefined, l.payoff, undefined]);
   expect(rows.every((r) => r.loanRatios === null)).toBe(true);
 });

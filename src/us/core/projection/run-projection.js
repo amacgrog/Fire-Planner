@@ -34,6 +34,7 @@ import { inheritedLedger, INH_OUT, INH_CTX, inheritedYear, inheritedApply, inher
 import { returnStatusA, irmaaSsOf } from '../tax/social-security-tax.js';
 import { marriedAtYear, socialSecurityIncome } from '../income/social-security.js';
 import { activeIncomeChange } from '../income/income-changes.js';
+import { newAssetRun, assetYearTop } from '../../../shared/core/income/other-assets.js';
 import { requiredDistributions } from '../income/distributions.js';
 import { housingForYear, buildTaxProfile, k401Fractions, stateReadsK401 } from '../income/year-stages.js';
 import { iraDeductionLimit, iraRange } from '../income/ira-deduction.js';
@@ -356,6 +357,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     // PR 7: a loan named by an asset bought this year borrows in year 0 (startYear 0, borrowed > 0), and is re-priced then too.
     const loanFuture = loans.some((l) => l.startYear > 0 || l.borrowed > 0);
     let loanRatios = null;
+    // PR 7: the run's other assets (null with no rows): this year's values, the basis and the named loans' payoffs, filled at the
+    // year top (after the loan re-pricing, before the passes: written only there, so no snapshot entry).
+    const assetRun = newAssetRun(inputs);
     const projectedExpense = makeProjectedExpense(ctx, { infl: source.inflation, wageGrowth, schedule, futureBuy, loans: loanFuture ? loans.slice() : loans, singlePerson, retireAgeA, retireAgeB });
     // A reserve held from the start (bondStart 'held', opt-in): the opening balances are relabelled into bonds before year 0's
     // growth (no sale, no tax), and the build window never runs (rotateIntoBondLadder is skipped). 'build' (the default) builds
@@ -408,6 +412,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             loans[i] = loanSchedule(ctx, i, loanHorizon(ctx), loanRatio);
           }
       }
+      if (assetRun !== null) assetYearTop(ctx, assetRun, year, factor, loans, deathYear, deceasedIsA, deceasedIsB);
       const ageB = singlePerson ? null : inputs.ageB + year,
         workingA = age < retireAgeA,
         workingB = !singlePerson && ageB < retireAgeB,
@@ -435,7 +440,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         uiB = chgB !== null && chgB.unemployed && ageB === chgB.startAge ? chgB.benefitWeekly * Math.min(52, chgB.weeks) * factor : 0;
       const { extraIncome, streams, lumps, oneTimeAmount, extraExpense, lumpExpense } = listAmountsForYear(ctx, {
         age, ageB, year, factor, incomeFactor, single: singlePerson,
-        deadA: deceasedIsA && year >= deathYear, deadB: deceasedIsB && year >= deathYear,
+        deadA: deceasedIsA && year >= deathYear, deadB: deceasedIsB && year >= deathYear, assets: assetRun,
       });
       // E1d: this year's taxable one-time income (LUMP_OUT is a scratch object; the guardrail skip and row.income read
       // these late in the year body).
@@ -3076,7 +3081,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             inputs.tenure === 'own' || inputs.tenure === 'rentThenBuy'
               ? Math.max(0, bal.home - bal.mortgage)
               : 0,
-          total = investable + homeEquity - loanBalance;
+          // PR 7: the other assets held at the year's end count in net worth (appended, only in a run with assets)
+          total = assetRun === null ? investable + homeEquity - loanBalance : investable + homeEquity - loanBalance + assetRun.held;
         const row = {
           age,
           ageB,
@@ -3143,6 +3149,17 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           row.unemploymentBenefit = uiA + uiB;
           row.unemploymentBenefitA = uiA;
           row.unemploymentBenefitB = uiB;
+        }
+        // PR 7: a run with assets carries their fields (the held values, the purchase, the carrying cost, the sale and its gain);
+        // a year whose sale pays a named loan off carries the payoff, and a sale year the list of its sales (the Sankey's split).
+        if (assetRun !== null) {
+          row.otherAssets = assetRun.held;
+          row.assetBuy = assetRun.yearBuy;
+          row.assetCarry = assetRun.yearCarry;
+          row.assetSale = assetRun.yearSale;
+          row.assetGain = assetRun.yearGain;
+          if (assetRun.yearPayoff > 0) row.loanPayoff = assetRun.yearPayoff;
+          if (assetRun.yearSales !== null) row.assetSales = assetRun.yearSales;
         }
         // E1e: a year with an open or paid-out inherited account carries its fields; the draw is also a traditional withdrawal.
         if (inh !== null && INH_OUT.any) {
@@ -3372,6 +3389,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         lastTrad: endTax ? endTax.lastTrad : 0,
         // The Loans list's balances still owed in the last year (the row's loanBalance: 0 in survivor years); the end value subtracts them
         loans: rows.length ? rows[rows.length - 1].loanBalance : 0,
+        // PR 7: the other assets held at the end (the last row's; 0 with no assets or rows), added untaxed by the end value
+        otherAssets: assetRun !== null && rows.length ? rows[rows.length - 1].otherAssets : 0,
       },
     });
     return result;
