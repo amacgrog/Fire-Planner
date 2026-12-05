@@ -79,7 +79,13 @@ async function checkFits(page, id, label, width) {
       await page.reload();
       await page.waitForFunction(() => Array.isArray(window.fireProjectionRows) && typeof window.__test_flushRender === 'function');
       await page.evaluate(() => { document.getElementById('wtMidBtn').closest('details').open = true; });
-      assert.strictEqual(await page.getAttribute('#wtStartBtn', 'aria-checked'), 'true', 'start of year survives a reload');
+      const afterReload = await page.evaluate((k) => ({
+        stored: (() => { try { return JSON.parse(localStorage.getItem(k)).state.withdrawalTiming; } catch (e) { return 'unreadable: ' + e.message; } })(),
+        seeded: sessionStorage.getItem('seeded'),
+        checked: ['wtMidBtn', 'wtStartBtn', 'wtEndBtn'].map((id) => document.getElementById(id).getAttribute('aria-checked')),
+        saveStatus: document.getElementById('saveStatus')?.textContent,
+      }), KEY);
+      assert.strictEqual(await page.getAttribute('#wtStartBtn', 'aria-checked'), 'true', `start of year survives a reload (after the reload: ${JSON.stringify(afterReload)})`);
       assert.deepStrictEqual(await rows(page), start, 'the reloaded rows are the start-of-year rows');
       await page.click('#wtMidBtn');
       assert.deepStrictEqual(await rows(page), mid, 'Through the year gives back the default rows');
