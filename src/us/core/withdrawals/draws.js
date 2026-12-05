@@ -9,7 +9,7 @@ import { drawTaxable, takeTaxable, takeBridgeOnly, takeBondTaxable, takeRetireme
 import { clamp } from '../../../shared/core/format/numbers.js';
 import { TAXABLE_BASIS_KEY } from './taxable-basis-key.js';
 import { groupTaxableFraction } from '../accounts/ira-basis.js';
-import { solveNet, bisectNet, NET_ROOT } from '../../../shared/core/withdrawals/net-solver.js';
+import { solveNet, NET_ROOT } from '../../../shared/core/withdrawals/net-solver.js';
 
   // MAGI room left under this year's target for MAGI-bearing draws: penalty-free traditional draws (takeTraditional) and stock-account
   // taxable sales (takeStockTaxable) and the standard order's down-year bridge sale (takeBridgeBonds). The conversion and any ladder gain are already inside traditionalGross / taxableGainGross when
@@ -209,18 +209,18 @@ import { solveNet, bisectNet, NET_ROOT } from '../../../shared/core/withdrawals/
       if (gross + x > 0) profile.ownerShareA = (attrA + (partner === 0 ? x : 0)) / (gross + x);
       return g - (taxFor(ctx, profile, gain, gross + x) - baseTax);
     };
-    // The top capped at the balance (the from-need bracket reaches past it) and priced; a balance that nets short takes the old
-    // bisection on the old bracket. The probe at 0 rewrites the share to attrA / gross, which can differ from the share in force in
+    // The top capped at the balance (the from-need bracket reaches past it) and priced; a balance that nets short is the answer
+    // (the US net does not dip: DRAW_NET_MAY_DIP, us/core/withdrawals/draw-net-shape.js). The probe at 0 rewrites the share to attrA / gross, which can differ from the share in force in
     // the last bit, so the net 0 there is exact only up to an ulp of tax (harmless).
     const lo = fromNeed ? target : 0,
       hi = fromNeed ? target * 6 + 1 : Math.min(traditionalBal, target * 6 + 1),
       top = Math.min(traditionalBal, hi),
       netTop = netAt(top);
-    let fromTrad;
+    let fromTrad = top;
     if (netTop >= target) {
       solveNet(netAt, target, Math.min(lo, top), top, fromNeed ? NaN : 0, netTop, (top - Math.min(lo, top)) * 2 ** -24);
       fromTrad = NET_ROOT.x;
-    } else fromTrad = Math.min(traditionalBal, bisectNet(netAt, target, lo, hi));
+    }
     // priced again at the result, which leaves profile.ownerShareA at the result's share
     const tradNet = netAt(fromTrad);
     return { fromTrad, tradNet };
@@ -250,15 +250,13 @@ import { solveNet, bisectNet, NET_ROOT } from '../../../shared/core/withdrawals/
       x - (taxFor(ctx, profile, taxableGainGross, traditionalGross + x * taxableFrac) - baseTax) - (x * taxableFrac) * 0.1 * penalizedFraction;
     const hi = Math.min(traditionalBal, targetNet * 6 + 1),
       netHi = netAt(hi);
-    let fromTrad, tradNet;
+    // a balance that nets short is the answer (the US net does not dip: DRAW_NET_MAY_DIP)
+    let fromTrad = hi,
+      tradNet = netHi;
     if (netHi >= targetNet) {
       solveNet(netAt, targetNet, 0, hi, 0, netHi, hi * 2 ** -24);
       fromTrad = NET_ROOT.x;
       tradNet = NET_ROOT.net;
-    } else {
-      // the balance nets short: the old bisection (its answer where the net is not monotone)
-      fromTrad = Math.min(traditionalBal, bisectNet(netAt, targetNet, 0, hi));
-      tradNet = netAt(fromTrad);
     }
     return { fromTrad, tradNet, penalty: (fromTrad * taxableFrac) * 0.1 * penalizedFraction };
   }
@@ -408,8 +406,9 @@ import { solveNet, bisectNet, NET_ROOT } from '../../../shared/core/withdrawals/
     // `kept` is the cost of the latest covering probe (the test solveNet makes, so a NaN probe is kept as it becomes the top): the
     // cost at the result, with no final probe.
     let kept = cost(hi),
-      gross,
-      c;
+      gross = hi,
+      c = kept;
+    // a pool that nets short is the answer (the US net does not dip)
     if (!(kept.net < targetNet)) {
       solveNet(
         (g) => {
@@ -426,10 +425,6 @@ import { solveNet, bisectNet, NET_ROOT } from '../../../shared/core/withdrawals/
       );
       gross = NET_ROOT.x;
       c = kept;
-    } else {
-      // the pool nets short: the old bisection
-      gross = Math.min(avail, bisectNet((g) => cost(g).net, targetNet, 0, hi));
-      c = cost(gross);
     }
     apply(c.sp, gross);
     return { gross, net: c.net, penalty: c.penalty, earn: c.earn, tax: c.tax };
@@ -478,11 +473,11 @@ import { solveNet, bisectNet, NET_ROOT } from '../../../shared/core/withdrawals/
       };
       const hi = Math.min(inh.bal[i], 6 * wd.need + 1),
         netHi = netAt(hi);
-      let x;
+      let x = hi; // an account that nets short is drawn whole (the US net does not dip)
       if (netHi >= wd.need) {
         solveNet(netAt, wd.need, 0, hi, 0, netHi, hi * 2 ** -24);
         x = NET_ROOT.x;
-      } else x = bisectNet(netAt, wd.need, 0, hi);
+      }
       // priced again at the result, which leaves the profile's inherited fields at the result's values
       const net = netAt(x);
       if (slotA) wd.inheritedGrossA += x;
@@ -504,19 +499,16 @@ import { solveNet, bisectNet, NET_ROOT } from '../../../shared/core/withdrawals/
     const baseTax = taxFor(ctx, profile, taxableGainGross, traditionalGross);
     const netAt = (x) =>
       x - (taxFor(ctx, profile, taxableGainGross, traditionalGross + x * taxableFrac) - baseTax) - (x * taxableFrac) * 0.1 * penalizedFraction;
-    // the top capped at the balance and priced; a balance that nets short takes the old bisection on the old bracket
-    const hi = need * 6 + 1,
-      top = Math.min(traditionalBal, hi),
+    // the top capped at the balance and priced; a balance that nets short is the answer (the US net does not dip)
+    const top = Math.min(traditionalBal, need * 6 + 1),
       netTop = netAt(top);
-    let fromTrad, tradNet;
+    let fromTrad = top,
+      tradNet = netTop;
     if (netTop >= need) {
       const lo = Math.min(need, top);
       solveNet(netAt, need, lo, top, NaN, netTop, (top - lo) * 2 ** -24);
       fromTrad = NET_ROOT.x;
       tradNet = NET_ROOT.net;
-    } else {
-      fromTrad = Math.min(traditionalBal, bisectNet(netAt, need, need, hi));
-      tradNet = netAt(fromTrad);
     }
     return { fromTrad, tradNet, penalty: (fromTrad * taxableFrac) * 0.1 * penalizedFraction };
   }
