@@ -45,7 +45,7 @@ import { render } from './render.js';
   // 'mid' (2026-11-28), so the default is in the hash: a deliberate break from spec 9's rule, because the numbers moved. A plan
   // applied before the flip reads "computed for different inputs" (the guard still compares it), and fresh again at 'end'.
   function fingerprintJson(s) {
-    const { storedPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, buyPriceBasis, bondTradPct, bridgeBondYears, withdrawalTiming, incomeChanges, ...rest } = withoutInertListKeys(normalizeState(s));
+    const { storedPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, buyPriceBasis, bondTradPct, bridgeBondYears, withdrawalTiming, incomeChanges, otherAssets, ...rest } = withoutInertListKeys(normalizeState(s));
     const out = ssBenefitCutPct > 0 ? { ...rest, ssBenefitCutPct, ssBenefitCutStartYear } : rest;
     if (ssBenefitBasisA !== 'atClaim') out.ssBenefitBasisA = ssBenefitBasisA;
     if (ssBenefitBasisB !== 'atClaim') out.ssBenefitBasisB = ssBenefitBasisB;
@@ -78,6 +78,8 @@ import { render } from './render.js';
     if (buyPriceBasis !== 'market' && rest.tenure === 'rentThenBuy') out.buyPriceBasis = buyPriceBasis;
     // PR 5: the income changes count only when the list holds a row (the empty default keeps every saved plan fresh), appended last.
     if (incomeChanges !== undefined && incomeChanges.length > 0) out.incomeChanges = incomeChanges;
+    // PR 7: the other assets count only when the list holds a row, appended after the income changes.
+    if (otherAssets !== undefined && otherAssets.length > 0) out.otherAssets = otherAssets;
     return JSON.stringify(out);
   }
   // What a stored plan was made for (spec 4.4): the fnv1a32 hash of fingerprintJson, as a string.

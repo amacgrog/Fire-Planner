@@ -11,6 +11,7 @@
     extraExpenses: (i) => `Expense ${i + 1}`,
     spendingTiers: (i) => `Spending change ${i + 1}`,
     incomeChanges: (i) => `Income change ${i + 1}`,
+    otherAssets: (i) => `Asset ${i + 1}`,
     lumpExpenses: (i) => `One-time expense ${i + 1}`,
   });
   // The row's own name when it has one, else its title ("Loan 2", "Card or credit line 2").

@@ -60,10 +60,11 @@ import { monteCarloBands } from '../format/monte-carlo-bands.js';
   // bondStart (bond reserve split PR 1) is left out by name too: the new key would change every seed, and with the reserve held the same seed
   // runs the same market paths, so the difference is the start's alone. bondTradPct (PR 2) and bridgeBondYears (PR 3) are left out for the same reasons. withdrawalTiming (US) is left out for the same reasons.
   // incomeChanges (US, PR 5) counts only when it holds a row, appended after the rest (spec 9's rule for every new key): the empty default
-  // would change every US seed, and a plan with changes gets its own seed.
+  // would change every US seed, and a plan with changes gets its own seed. otherAssets (US, PR 7) is the same, appended after incomeChanges.
   export function monteCarloSeed(taxYear, pathCount, inputs) {
-    const { dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, storedPlan, marketScenario, rothConvStartSearch, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, buyPriceBasis, bondTradPct, bridgeBondYears, withdrawalTiming, incomeChanges, ...rest } = withoutInertListKeys(inputs);
-    const hashed = incomeChanges !== undefined && incomeChanges.length > 0 ? { ...rest, incomeChanges } : rest;
+    const { dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, storedPlan, marketScenario, rothConvStartSearch, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, buyPriceBasis, bondTradPct, bridgeBondYears, withdrawalTiming, incomeChanges, otherAssets, ...rest } = withoutInertListKeys(inputs);
+    const withChanges = incomeChanges !== undefined && incomeChanges.length > 0 ? { ...rest, incomeChanges } : rest;
+    const hashed = otherAssets !== undefined && otherAssets.length > 0 ? { ...withChanges, otherAssets } : withChanges;
     const canonical = JSON.stringify(hashed, (k, v) =>
       v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((key) => [key, v[key]])) : v
     );

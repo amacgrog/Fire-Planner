@@ -71,6 +71,53 @@ import { state } from '../../../shared/core/store.js';
         endAge: Math.round(num(x.endAge, 120, 0, 120)),
       }));
   }
+  // PR 7: other assets (US). Rows are read from the raw save, as the income changes are. A blank ('' or null) field takes its default;
+  // growth and depreciation default by type. A numeric sell at or below a bought row's buyAge becomes buyAge + 1. A loan index is kept
+  // only for an existing fixed-term row of s.loans that no earlier asset names (the engine reads no age beyond the row's own).
+  export function normalizeUsOtherAssets(s, raw) {
+    const num = (v, d, lo = -Infinity, hi = Infinity) => {
+        if (v === '' || v === null || v === undefined) return d;
+        const n = Number(v);
+        return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d;
+      },
+      nameOf = (r) => (typeof r.name === 'string' ? r.name.trim().slice(0, LIST_NAME_MAX) : ''),
+      named = new Set();
+    s.otherAssets = (Array.isArray(raw?.otherAssets) ? raw.otherAssets.filter((x) => x && typeof x === 'object') : [])
+      .slice(0, LIST_MAX)
+      .map((x) => {
+        const type = x.type === 'vehicle' ? 'vehicle' : 'property',
+          owned = x.owned === true,
+          buyAge = Math.round(num(x.buyAge, 60, 0, 120));
+        let sell = 'keep';
+        if (x.sell !== 'keep' && x.sell !== '' && x.sell !== null && x.sell !== undefined && Number.isFinite(Number(x.sell))) {
+          sell = Math.round(num(x.sell, 0, 0, 120));
+          if (!owned && sell <= buyAge) sell = buyAge + 1;
+        }
+        let loan = -1;
+        if (x.loan !== '' && x.loan !== null && x.loan !== undefined && Number.isInteger(Number(x.loan))) {
+          const li = Number(x.loan);
+          if (li >= 0 && li < (s.loans || []).length && s.loans[li].type !== 'revolving' && !named.has(li)) {
+            loan = li;
+            named.add(li);
+          }
+        }
+        return {
+          name: nameOf(x),
+          type,
+          owned,
+          buyAge,
+          price: num(x.price, 0, 0),
+          paid: num(x.paid, 0, 0),
+          growth: num(x.growth, type === 'vehicle' ? 0 : 0.5, -20, 20),
+          depreciation: num(x.depreciation, type === 'vehicle' ? 15 : 0, 0, 50),
+          carry: num(x.carry, 0, 0),
+          sell,
+          loan,
+          owner: x.owner === 'A' || x.owner === 'B' ? x.owner : 'joint',
+          priceBasis: x.priceBasis === 'budget' ? 'budget' : 'market',
+        };
+      });
+  }
   export const clampLifeExpectancyA = () =>
     (state.lifeExpectancyA = Math.min(110, Math.max(state.lifeExpectancyA, state.ageA + 1)));
   export const clampLifeExpectancyB = () =>

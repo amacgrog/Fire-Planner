@@ -32,6 +32,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
         lumpExpenses: defaults.lumpExpenses.map((t) => ({ ...t })),
         children: defaults.children.map((t) => ({ ...t })),
         ...(defaults.incomeChanges ? { incomeChanges: defaults.incomeChanges.map((t) => ({ ...t })) } : {}),
+        ...(defaults.otherAssets ? { otherAssets: defaults.otherAssets.map((t) => ({ ...t })) } : {}),
       });
       assignMode('real');
       assignLogScale(false);
