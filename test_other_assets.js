@@ -232,12 +232,16 @@ async function us(browser) {
   await set(page, 'loan0Rate', '6');
   await set(page, 'loan0Term', '5');
   check(await shown(page, 'loan0StartAge'), 'an unlinked loan shows its start box');
+  // A started loan with no balance shows its note; linking it to the asset hides the note (the asset starts the loan).
+  await set(page, 'loan0StartAge', ageA - 1);
+  const startNoteHidden = () => page.evaluate(() => document.querySelector('#loanFields [data-dyn-k="startNote"]').closest('[data-dyn-wrap]').hidden);
+  check(!(await startNoteHidden()), 'an unlinked started loan with no balance shows its started note');
   const before = await rows(page);
   await page.selectOption('#asset0Loan', '0');
   await page.evaluate(() => window.__test_flushRender());
   check((await st(page)).otherAssets[0].loan === 0, 'the link is stored as the number 0');
   check(!(await shown(page, 'loan0StartAge')), "a linked loan's start box hides");
-  check(await page.evaluate(() => document.querySelector('#loanFields [data-dyn-k="startNote"]').closest('[data-dyn-wrap]').hidden), "the loan's started note hides");
+  check(await startNoteHidden(), "the loan's started note hides once the asset names it");
   const an = await noteOf(page, '#otherAssetsFields [data-dyn-k="assetNote"]');
   check(!!an && an.text.startsWith('The loan starts when it is bought (at age ' + (ageA + 3) + ')') && !an.warn, "the asset's note describes the loan: " + (an && an.text));
   const ln = await noteOf(page, '#loanFields [data-dyn-k="assetLoanNote"]');
@@ -266,10 +270,14 @@ async function us(browser) {
   check((await optionTexts(page, 'asset0Loan')).includes('0=Loan: Boat loan'), 'the option label follows the rename: ' + (await optionTexts(page, 'asset0Loan')).join());
   check((await page.inputValue('#asset0Loan')) === '0', 'the link is still selected after a rename');
   const saved = await st(page);
+  // A real redraw: blur (renderDynList skips a list with focus inside), load the state, resync the controls.
   await page.evaluate((s) => {
+    document.activeElement?.blur();
     window.__test_replaceState(s);
+    window.__test_syncControls();
     window.__test_flushRender();
   }, saved);
+  check(await page.evaluate(() => document.querySelector('#asset0Loan option[value="0"]')?.defaultSelected === true), 'the reloaded list was redrawn with the loan option selected in its markup (R1)');
   check((await page.inputValue('#asset0Loan')) === '0', 'after a reload of the saved state the select still shows the loan (R1)');
   await page.evaluate(() => document.querySelectorAll('#otherAssetsGroup, #otherLoansGroup').forEach((d) => (d.open = true)));
 
