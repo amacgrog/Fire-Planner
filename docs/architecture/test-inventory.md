@@ -515,16 +515,18 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   year's purchase from being drawn (more invested than without the loan); a market scenario's inflation spell re-prices the loan
   (`row.loanRatios`, the cash equal to `loanSchedule` at that ratio), and `loanRatios` is null in a standard run.
 - `tests/unit/us/other-assets.test.js` (Vitest, US, in `npm test`; PR 7) — the Other assets list's state and pure helpers: the normalizer's
-  guards and defaults (type, `sell` past `buyAge`, `loan` kept only for an existing fixed-term row not already named), the hashes of a plan
-  without assets (literal strings), the value curves at inflation 0 against hand figures (an owned property, a market and a budget purchase with
-  growth not 0, a vehicle at 15%) and the basis and the death-year share reset. `tests/unit/us/other-assets-run.test.js` (US) — the year loop:
+  guards and defaults (type, `sell` past `buyAge`, `loan` kept only for an existing fixed-term row not already named), the hashes (an empty
+  list gives the same Monte Carlo seed and stored-plan fingerprint as no key, a non-empty list moves both, a row name moves neither), and the
+  value curves at inflation 0 against hand figures (an owned property, a market and a budget purchase with growth not 0, a vehicle at 15%),
+  plus `assetCarry`, `assetDeadShare` and `assetGain`. `tests/unit/us/other-assets-run.test.js` (US) — the year loop:
   an owned property's sale gives the same `tax` and `magi` as the same plan with a one-time gain row, a vehicle sale adds no tax, the purchase
-  in `lumpExpense`, the carrying cost in `extraExpense`, `total`, `estate.otherAssets` and `afterTaxEndValueUS`, a purchase after the death
-  (full price, no `loanCash`), the survivor's gain from the value at death, a market scenario's price level and `projectedExpense` (carry, no
-  purchase). `tests/unit/us/named-loan.test.js` (US) — a loan an asset names: the start from the asset (its own `startAge` ignored), year-0
-  borrowing, `endYear` / `payoff` and zeroed tails, a death before, at and after the sale (the balance paid once), the payoff taken from the
-  sale's cash and an underwater rest in `lumpExpense`. `tests/unit/canada/other-assets-absent.test.js` (Canada) — Canada's state has no
-  `otherAssets` and its loan schedules read `endYear` `Infinity`.
+  in `lumpExpense`, the carrying cost in `extraExpense`, `total`, `estate.otherAssets` and `afterTaxEndValueUS`, a named loan's cash, its
+  payoff taken from the sale and an underwater rest in `lumpExpense`, a death before and in the sale year (the balance paid once), a purchase
+  after the death (full price, no `loanCash`), the survivor's basis step-up to the value in the death year, a market scenario's price level and
+  `projectedExpense` (carry, no purchase). `tests/unit/us/named-loan.test.js` (US) — a loan an asset names: the start from the asset (its own
+  `startAge` ignored), year-0 borrowing, `endYear` / `payoff` and zeroed tails, `loanYearPayment` with a death before, at and after the sale
+  (the balance paid once at most), `withoutInertListKeys` and the year loop's rows. `tests/unit/canada/other-assets-absent.test.js` (Canada) —
+  Canada's state has no `otherAssets` key.
 - Extended in PR 7: `tests/survivor_symmetry.js` (a joint asset: identical partners, a sale after the death, growth not 0), the US
   `sankey-columns.test.js` (an asset plan with a sale, carrying cost, purchase and named-loan payoff has no `issues`, standard and scenario run),
   the US `cash-flow-balance.test.js` (an asset scenario, asserting some row's `assetSale > 0`) and `revolving-loan.test.js` (the schedule's key
