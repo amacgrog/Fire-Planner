@@ -262,3 +262,23 @@ Implementers: Sonnet for 1, 4 and 5 (mechanical), Opus for 2 and 3; every review
 - A guidance item or estimate badge for assets (nothing asks for one).
 - The year-0 death reading a loan's balance when its asset's purchase borrows nothing (principal or term 0): handled in the UI
   (decision 7 keeps the box visible, with a warning), not changed in the engine.
+
+## As built (2026-12-05)
+
+Where the code differs from the plan above (the code wins):
+
+- The tip says "(up to what was paid)" where the plan's copy says "(what was paid)".
+- An owned row's early-sale warning reads "Sold next year (age N)." (a bought row's: "Sold the year after it is bought (age N)."), and
+  `assetNote` skips the warning when the sale age is past the plan's last age (the engine treats it as a keep).
+- An owned asset's loan with balance 0 warns "Enter its remaining balance: the loan runs from it." (`assetLoanNote`, not in the plan).
+- The Remaining balance box of a loan named by an asset bought in a **future** year stays hidden even at principal 0 (`loanStartsLater`:
+  the engine never reads it); it is shown only for a buy this year with principal or term 0 (it borrows nothing, so a year-0 death reads
+  it), beside the "Enter the amount to borrow and the term" warning.
+- The asset-sales CSV header is "Asset sales (gross; the untaxed part, less a loan paid off, in one-time income, the gain in wages)" (not
+  "(cash part in one-time income)"); the five flow columns sit together after "One-time expenses", and "Other assets" after "Home equity".
+- The print report says "bought this year" for a buy age at or below today's age (else "bought at N").
+- Helper names as exported: `dyn.js` exports `assetRowStatus`, `assetLoanOptions`, `assetNote` and `assetLoanNote` (the plan's
+  `assetSaleAge` / `assetBoughtWhen` are private); `list-rules.js` exports `remapAssetLoans` and `unlinkAssetLoan`; `dyn-fields.js`
+  exports `dynOptionsHtml`, `loanStartsLater` and `namedByAsset`; `spending-and-loans.js` exports `assetNamingLoan`; `sankey-columns.js`
+  builds asset items with its own `assetItem`.
+- `dynApplyVisibility` leaves a focused select alone when it rebuilds a function-options select.

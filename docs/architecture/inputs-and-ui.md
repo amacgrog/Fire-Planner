@@ -93,6 +93,27 @@ Related: [lists.md](lists.md), [module-system.md](module-system.md), [test-inven
   has a side effect). `tests/field_registry.js` fails if a sidebar control is not
   registered or a registry entry points at a missing element/key.
 
+### The list renderer's opt-in options (PR 8)
+
+`renderDynList` / `dynApplyVisibility` (`src/shared/ui/inputs/dynamic-lists.js`), `dynFieldHtml` / `listRowLabel` / `dynOptionsHtml`
+(`src/shared/core/inputs/dyn-fields.js`) and the edit handlers (`dynamic-list-editing.js`) gained options no existing list uses, so every
+other list draws and edits as before (Other assets, [lists.md](lists.md), is the first user):
+
+- A field's `label` and `short` may be a function of the row, read at draw time (a row redraws when an `onSet` returns true).
+- A select's `options` may be a function `(item, i) => [[value, label], ...]`. Option values are compared as strings
+  (`String(item[key]) === String(v)`), so a numeric value is selected. `dynApplyVisibility` rebuilds such a select's `<option>`s in place
+  and keeps its value, so a linked list's options follow without a redraw (the focused select is left alone).
+- A select field `numeric: true` stores `Number(el.value)`.
+- A spec `clampTyped: true` holds a typed `num` to the field's `min` / `max` when it is stored; the box keeps what was typed until its
+  `change`, which rewrites it to the stored value.
+- A spec `rowStatus(item)` is appended to the row header (`Asset 1 · Lake house · Sold at 72`).
+- A spec `linked: [list names]`: after an add or remove the other lists are redrawn (`renderDynList(name, true)`), after any other edit
+  (typed or not, a name's `change` too) they are refreshed with `dynApplyVisibility` (a forced redraw on a `change` would rebuild a list
+  while a click lands in it).
+- A spec `onRemove(i)` runs after the splice and before the redraw (the undo snapshot is taken before the splice, so Undo restores both lists).
+- A number box under `blank` or `blankTo` shows an empty box for a value that is not a number (`'keep'`); an existing `blank` / `blankTo`
+  field holds a number or nothing, so its box is unchanged.
+
 ## Syncing, rendering and the charts
 
 - `syncControls()` and `syncContributionControls()` — **two separate**

@@ -542,6 +542,16 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   `sankey-columns.test.js` (an asset plan with a sale, carrying cost, purchase and named-loan payoff has no `issues`, standard and scenario run),
   the US `cash-flow-balance.test.js` (an asset scenario, asserting some row's `assetSale > 0` and an `assetSales` rest > 0) and `revolving-loan.test.js` (the schedule's key
   list now has `endYear` and `payoff`).
+- `tests/unit/us/other-assets-ui.test.js` (Vitest, US, in `npm test`; PR 8) — the Other assets list's UI rules through the DYN spec:
+  `remapAssetLoans` / `unlinkAssetLoan` and the loans spec's `onRemove` and retype hooks, `loanStartsLater` for a named loan, the named loan's
+  hidden start box, started note and balance box, the type switch's `onSet`, `fresh`, `rowStatus` (kept, sold, a sale at the buy age, an
+  owned row sold at today's age, a sale past the plan's end), `assetLoanOptions`, `assetNote` and `assetLoanNote`.
+- `test_other_assets.js` (root Playwright, US, in `npm run test:ui`; PR 8) — the sidebar list in the built file: no asset changes nothing
+  (66 CSV columns, no table column, the old subtitle and caption); a fresh row reads Kept, a blank sell box stores `keep`, a sale age reads
+  Sold at N; the table column, the 72 CSV columns with the six asset headers, the print report's column and line, the chart subtitle, the
+  net-worth caption and the Sankey label with an asset; removing the last asset restores all of it; the type switch and a typed growth
+  clamped; owned and bought fields; the loan link (options, the loan's boxes and notes, removing and retyping a loan, reload); the
+  balance-box rule; no overflow at 390x844. `test_dynamic_lists.js`'s US empty-list count is now 9 (the new list).
 - `test_loan_start_age.js` (root Playwright, both planners, in `npm run test:ui`; PR 6) — a future start age hides Remaining
   balance (with a note until the principal and term are entered) and puts the borrowed cash in year 3 of
   `window.fireProjectionRows` with five years of payments from it; clearing the
