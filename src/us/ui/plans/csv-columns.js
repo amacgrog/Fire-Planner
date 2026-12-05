@@ -10,6 +10,9 @@ import { storeContext } from '../../core/projection/store-context.js';
   export function csvColumns() {
     const { sim, accountLog } = simulateWithAccountLog(storeContext()),
       single = !!state.singlePerson,
+      // PR 8: the other-asset columns, only with assets (each a part of an existing column, named so nothing is counted twice).
+      withAssets = state.otherAssets.length > 0,
+      assetCols = (...cols) => (withAssets ? cols : []),
       f = (label, key) => ({ label, money: true, value: (r) => r[key] ?? 0 }),
       slot = (label, kind, i, partnerB) => ({ label, money: true, value: (r, n) => (partnerB && single ? '' : accountLog[n][kind][i]) });
     const columns = [
@@ -54,6 +57,13 @@ import { storeContext } from '../../core/projection/store-context.js';
       f('Loan payments', 'loanPayment'),
       f('Other recurring expenses', 'extraExpense'),
       f('One-time expenses', 'lumpExpense'),
+      ...assetCols(
+        f('Asset purchases (in one-time expenses)', 'assetBuy'),
+        f('Asset carrying costs (in other recurring expenses)', 'assetCarry'),
+        f('Asset sales (cash part in one-time income)', 'assetSale'),
+        f('Asset sale gains (in wages)', 'assetGain'),
+        f('Loan paid off from a sale', 'loanPayoff'),
+      ),
       f('Payroll health premiums (not in spending)', 'payrollPremiums'),
       // Taxes
       f('Taxes (total)', 'tax'),
@@ -72,6 +82,7 @@ import { storeContext } from '../../core/projection/store-context.js';
       f('Roth (all, incl. inherited; excl. bonds)', 'roth'),
       f('Cash / HYSA', 'cash'),
       f('Home equity', 'homeEquity'),
+      ...assetCols(f('Other assets', 'otherAssets')),
       f('Loan balances', 'loanBalance'),
       f('Investable assets', 'investable'),
       f('Net assets', 'total'),

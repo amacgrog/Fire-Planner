@@ -18,6 +18,15 @@ import { basePayAt } from './income-changes.js';
     if (label !== title) it.sub = title;
     return it;
   }
+  // PR 8: an asset row's item, labeled by the asset and the kind ('Cabin: sale'), so the cash-flow tooltip (labels only) tells the
+  // items apart; the row title as `sub` only when the row is named (not listItem's rule: an unnamed row's label already holds it).
+  function assetItem(key, row, i, kind, value) {
+    const label = itemLabel('otherAssets', row, i),
+      title = LIST_ROW_TITLES.otherAssets(i, row),
+      it = { key, label: `${label}: ${kind}`, value, list: 'otherAssets' };
+    if (label !== title) it.sub = title;
+    return it;
+  }
   const sumOf = (items) => {
     let s = 0;
     for (const it of items) s += it.value;
@@ -119,7 +128,7 @@ import { basePayAt } from './income-changes.js';
     const assets = Array.isArray(inputs.otherAssets) && inputs.otherAssets.length > 0 ? inputs.otherAssets : null;
     if (assets !== null && row.assetSales !== undefined)
       for (const s of row.assetSales)
-        other.push({ key: 'assetSale:' + s.i, label: 'Sold', sub: itemLabel('otherAssets', assets[s.i], s.i), value: s.value - s.paid, list: 'otherAssets' });
+        other.push(assetItem('assetSale:' + s.i, assets[s.i], s.i, 'sale', s.value - s.paid));
     // The pair has one row figure (spec 3.4): the rest goes to Other inflows; an excess drops both splits into one item.
     let earnedItems = earned,
       otherItems = other;
@@ -192,15 +201,15 @@ import { basePayAt } from './income-changes.js';
       for (let i = 0; i < assets.length; i++) {
         const a = assets[i],
           carry = assetCarry(a, inputs.ageA, year, factor);
-        if (carry > 0) extra.push(listItem('assetCarry:' + i, 'otherAssets', a, i, carry));
+        if (carry > 0) extra.push(assetItem('assetCarry:' + i, a, i, 'carrying cost', carry));
         if (!a.owned && year === assetBuyYear(a, inputs.ageA)) {
           const price = assetValue(a, inputs.ageA, year, factor);
-          if (price > 0) extra.push(listItem('assetBuy:' + i, 'otherAssets', a, i, price));
+          if (price > 0) extra.push(assetItem('assetBuy:' + i, a, i, 'purchase', price));
         }
       }
       if (row.assetSales !== undefined)
         for (const s of row.assetSales)
-          if (s.rest > 0) extra.push({ key: 'loanPayoff:' + s.i, label: 'Loan payoff', sub: itemLabel('otherAssets', assets[s.i], s.i), value: s.rest, list: 'otherAssets' });
+          if (s.rest > 0) extra.push(assetItem('loanPayoff:' + s.i, assets[s.i], s.i, 'loan payoff', s.rest));
     }
     const extraItems = reconcile('extra', 'Extra & one-time', extra, row.extraExpense + row.lumpExpense, issues);
     const employerShown = row.employerContrib >= 1;
