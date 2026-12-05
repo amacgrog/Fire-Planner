@@ -204,11 +204,11 @@ import { loanStartYear } from '../income/spending-and-loans.js';
   // The inputs as the seed, the stored-plan fingerprint and the guidance memo hash them: without the row names, without a
   // fixed-term loan's revolving keys (feedback B3; the engine reads none of them for that row), so a save with a fixed-term
   // loan hashes as it did before revolving rows existed, and without a start age the engine ignores (PR 6: a revolving row's,
-  // or one at or below today's age, which runs as a row without one).
+  // or one at or below today's age, which runs as a row without one; PR 7: a row an other asset names).
   export function withoutInertListKeys(inputs) {
     const out = withoutListNames(inputs);
     if (Array.isArray(out.loans))
-      out.loans = out.loans.map((r) => {
+      out.loans = out.loans.map((r, i) => {
         if (!r || typeof r !== 'object') return r;
         if (r.type === 'revolving') {
           if (!('startAge' in r)) return r;
@@ -216,7 +216,8 @@ import { loanStartYear } from '../income/spending-and-loans.js';
           return card;
         }
         const { type, minPct, minFloor, payment, ...rest } = r;
-        if ('startAge' in rest && loanStartYear(rest, inputs.ageA) === 0) delete rest.startAge;
+        // PR 7: a loan an other asset names starts with the asset, so its own start age is inert too.
+        if ('startAge' in rest && (loanStartYear(rest, inputs.ageA) === 0 || (Array.isArray(inputs.otherAssets) && inputs.otherAssets.some((a) => a && a.loan === i)))) delete rest.startAge;
         return rest;
       });
     return out;

@@ -353,7 +353,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     // PR 6: a loan that starts later is re-priced to the run's price level in its start year (in the year loop, as the purchase);
     // the plan-time figures keep the plan-priced schedules (a copy of the list), and the rows carry the run's ratios (null
     // until a loan is re-priced; loanRatios[i] is row i's ratio, 1 for the rest) so the Sankey can rebuild the same schedule.
-    const loanFuture = loans.some((l) => l.startYear > 0);
+    // PR 7: a loan named by an asset bought this year borrows in year 0 (startYear 0, borrowed > 0), and is re-priced then too.
+    const loanFuture = loans.some((l) => l.startYear > 0 || l.borrowed > 0);
     let loanRatios = null;
     const projectedExpense = makeProjectedExpense(ctx, { infl: source.inflation, wageGrowth, schedule, futureBuy, loans: loanFuture ? loans.slice() : loans, singlePerson, retireAgeA, retireAgeB });
     // A reserve held from the start (bondStart 'held', opt-in): the opening balances are relabelled into bonds before year 0's
@@ -397,11 +398,11 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         const priceRatio = factor / Math.pow(1 + source.inflation, year);
         if (priceRatio !== 1) futureBuy = futureHomePurchase(ctx, homeGrowth, priceRatio);
       }
-      if (loanFuture && year > 0) {
+      if (loanFuture) {
         const loanRatio = factor / Math.pow(1 + source.inflation, year);
         if (loanRatio !== 1)
           for (let i = 0; i < loans.length; i++) {
-            if (loans[i].startYear !== year) continue;
+            if (loans[i].startYear !== year || (year === 0 && !(loans[i].borrowed > 0))) continue;
             if (loanRatios === null) loanRatios = loans.map(() => 1);
             loanRatios[i] = loanRatio;
             loans[i] = loanSchedule(ctx, i, loanHorizon(ctx), loanRatio);

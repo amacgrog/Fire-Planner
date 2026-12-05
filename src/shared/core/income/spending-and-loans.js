@@ -1,6 +1,7 @@
 // Spending tiers, growth factors, mortgage and loan schedules, lump expenses
 
 import { pct } from '../format/numbers.js';
+import { assetBuyYear, assetSaleYear } from './other-assets.js';
 
   // Mortgage payoff and rent-then-buy fields that both engines return.
   export function mortgageResultAges(ctx, futureBuy, schedule) {
@@ -12,10 +13,13 @@ import { pct } from '../format/numbers.js';
   }
   // One "other loan"'s payment for the year (l: its loanSchedule). In the survivor period the remaining balance is paid off as a
   // lump sum in the year of death (approximating debts settled through probate) and nothing is owed after. A loan that has not
-  // started by the death year owes nothing then (its schedule is 0 before its start year; PR 6).
+  // started by the death year owes nothing then (its schedule is 0 before its start year; PR 6), nor does one that borrows in
+  // year 0 (PR 7: a named loan of an asset bought this year). A loan named by a sold asset owes nothing from the sale year on
+  // (PR 7: the sale pays its `payoff`), the death year included.
   export function loanYearPayment(ctx, l, i, year, deathYear, isSurvivorPeriod) {
+    if (year >= l.endYear) return 0;
     if (isSurvivorPeriod && year > deathYear) return 0;
-    if (year === deathYear) return year > 0 ? l.balances[year - 1] : l.startYear > 0 ? 0 : Number(ctx.inputs.loans[i]?.balance) || 0;
+    if (year === deathYear) return year > 0 ? l.balances[year - 1] : l.startYear > 0 || l.borrowed > 0 ? 0 : Number(ctx.inputs.loans[i]?.balance) || 0;
     return l.payments[year] || 0;
   }
   // The year's total "other loans" payment, and the cash borrowed by the loans that start this year (PR 6: none from the death
@@ -38,6 +42,21 @@ import { pct } from '../format/numbers.js';
     const a = loan.startAge;
     if (typeof a !== 'number' || !Number.isFinite(a)) return 0;
     return Math.max(0, Math.round(a - ageA));
+  }
+  // PR 7: the other asset that names loan row i (its `loan` is i; the normalizer lets one asset at most name a row), or null. A
+  // Canada plan has no otherAssets key, and a plan without assets an empty list: both read null.
+  function assetNamingLoan(inputs, i) {
+    const assets = inputs.otherAssets;
+    if (!Array.isArray(assets) || assets.length === 0) return null;
+    for (let k = 0; k < assets.length; k++) if (assets[k] && assets[k].loan === i) return assets[k];
+    return null;
+  }
+  // PR 7: loan row i's start year. A loan named by an asset starts with it (its own start age is ignored): 0 for an owned asset,
+  // the buy year for a bought one; any other row, loanStartYear (PR 6).
+  export function loanStartYearOf(inputs, i) {
+    const a = assetNamingLoan(inputs, i);
+    if (a === null) return loanStartYear(inputs.loans[i], inputs.ageA);
+    return a.owned ? 0 : assetBuyYear(a, inputs.ageA);
   }
   export function mortgagePayment(principal, annualRate, years) {
     if (!principal || !years) return 0;
@@ -139,23 +158,29 @@ import { pct } from '../format/numbers.js';
     const last = loanHorizon(ctx);
     return ctx.inputs.loans.map((_, i) => loanSchedule(ctx, i, last, 1));
   }
-  // Loan row i's schedule for years 0..last: { payments, balances, startYear, borrowed }. PR 6: a fixed-term row with a future
+  // Loan row i's schedule for years 0..last: { payments, balances, startYear, borrowed, endYear, payoff }. PR 6: a fixed-term row with a future
   // start year s owes nothing before s and borrows `borrowed` at the start of s: its principal (today's dollars) grown by the
   // plan's inflation to s, times `ratio`, the run's price level at s over the plan's (1 in a standard run; a historical, Monte
   // Carlo or scenario path re-prices it in the year loops, as a future home purchase). Its schedule then runs from that balance
   // (its remaining balance is not read); principal 0 or term 0 borrows nothing. Every other row starts now (startYear 0,
   // borrowed 0), from its remaining balance.
+  // PR 7: a row named by an other asset starts with it (loanStartYearOf). Named by a bought asset, it always borrows, in its buy
+  // year (year 0 for a past buy age included; its balance is never read); named by an owned one, it runs from its balance now.
+  // Named by an asset that is sold, it ends in the sale year: `endYear` is that year and `payoff` the balance owed going into it
+  // (balances[endYear - 1]), and payments and balances are 0 from endYear on. Every other row: endYear Infinity, payoff 0.
   export function loanSchedule(ctx, i, last, ratio = 1) {
     const loan = ctx.inputs.loans[i];
     if (loan.type === 'revolving') {
       const { payments, balances } = revolvingSchedule(loan, (last + 1) * 12);
-      return { payments, balances, startYear: 0, borrowed: 0 };
+      return { payments, balances, startYear: 0, borrowed: 0, endYear: Infinity, payoff: 0 };
     }
-    const s = loanStartYear(loan, ctx.inputs.ageA);
+    const asset = assetNamingLoan(ctx.inputs, i),
+      s = loanStartYearOf(ctx.inputs, i),
+      borrows = asset === null ? s > 0 : !asset.owned;
     let term = Math.max(0, Number(loan.term) || 0),
       borrowed = 0,
       balance;
-    if (s > 0) {
+    if (borrows) {
       const p = Math.max(0, Number(loan.principal) || 0);
       borrowed = p > 0 && term > 0 ? p * Math.pow(1 + pct(ctx.inputs.inflation), s) * ratio : 0;
       balance = borrowed;
@@ -165,7 +190,7 @@ import { pct } from '../format/numbers.js';
       // recalculated from today's balance — see mortgageSchedule() for
       // why. Falls back to the current balance if no original principal
       // is entered. A future loan's payment is set by what it borrows.
-      originalPrincipal = s > 0 ? borrowed : Number(loan.principal) > 0 ? Number(loan.principal) : balance,
+      originalPrincipal = borrows ? borrowed : Number(loan.principal) > 0 ? Number(loan.principal) : balance,
       scheduled = mortgagePayment(originalPrincipal, pct(Number(loan.rate) || 0), term),
       payments = [],
       balances = [];
@@ -183,7 +208,16 @@ import { pct } from '../format/numbers.js';
       payments.push(paid);
       balances.push(year < s ? 0 : Math.max(0, balance));
     }
-    return { payments, balances, startYear: s, borrowed };
+    const endYear = asset === null ? Infinity : assetSaleYear(asset, ctx.inputs.ageA);
+    let payoff = 0;
+    if (endYear - 1 <= last) {
+      payoff = balances[endYear - 1];
+      for (let year = endYear; year <= last; year++) {
+        payments[year] = 0;
+        balances[year] = 0;
+      }
+    }
+    return { payments, balances, startYear: s, borrowed, endYear, payoff };
   }
   // Builds a payment/balance schedule for a mortgage that doesn't start
   // until startYear (used for a future home purchase), indexed 0..maxYear
