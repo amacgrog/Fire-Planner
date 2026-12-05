@@ -125,6 +125,83 @@ Health coverage and the tax treatment: [us-health.md](us-health.md). The key is 
 A single person's Partner B row counts as Partner A's (`activeIncomeChange` reads `(inputs.singlePerson ? 'A' : r.owner)`, the rule income streams and lumps follow); survivor periods keep `singlePerson` false, so the survivor remap is unaffected.
 Test: `node test_dynamic_lists.js`.
 
+## Other assets (US only)
+
+`state.otherAssets` (US `defaults`: `[]`; Canada has none, `tests/unit/canada/other-assets-absent.test.js`) is a list of things owned or
+bought that the plan holds as net worth, not as investable money. After PR 7 it has an engine and no sidebar list or markup (PR 8), so only
+a loaded save, the MCP tool or a test can fill it. A row is `{ name, type, owned, buyAge, price, paid, growth, depreciation, carry, sell,
+loan, owner, priceBasis }`; `normalizeUsOtherAssets(s, raw)` (`src/us/core/inputs/list-rules.js`, cap `LIST_MAX`, called after
+`normalizeUsIncomeChanges`, read from the raw save) keeps `type` `'property'` or `'vehicle'` (else property), `owned` only when literally
+`true`, `buyAge` a whole age 0-120 (default 60), `price`, `paid` and `carry` at 0 or more, `growth` -20 to 20 (default 0.5 property, 0 vehicle),
+`depreciation` 0 to 50 (default 0 property, 15 vehicle), `sell` `'keep'` or a whole age 0-120 (a bought row's sale at or below its `buyAge`
+becomes `buyAge + 1`), `owner` `'A'`, `'B'` or `'joint'` (default), `priceBasis` `'market'` or `'budget'` (default market) and `loan` a whole
+index of an existing fixed-term (not revolving) loan row that no earlier asset already names, else -1. The normalizer reads no age but the
+row's own, because Partner A's age can change after a load: the engine clamps against today's age. The key is in `NAMED_LISTS`, in
+`monteCarloSeed` and the plan optimizer's `fingerprintJson` only when it holds a row, and `withoutInertListKeys` drops the `startAge` of a
+loan an asset names (the asset sets its start), so every save without assets hashes as before.
+
+**Years.** `src/shared/core/income/other-assets.js` holds the pure helpers. `assetBuyYear(a, ageA)` is 0 for an owned row, else
+`max(0, round(buyAge - ageA))` (a past buy age buys this year). `assetSaleYear(a, ageA)` is `Infinity` for `'keep'`, else `max(buy + 1,
+round(sell - ageA))`: an owned row is never sold in year 0, and a sale past the plan's last year is a keep. A sold row is held through its
+sale year and is worth 0 after it.
+
+**Value.** `assetValue(a, ageA, year, factor)` is 0 before the buy year and after the sale year; `factor` is the run's price level at
+`year`. With `G = 1 + pct(growth)` and `R = G * (1 - pct(depreciation))`: owned, `price * factor * R^year`; bought at `b` on the market basis,
+`price * factor * G^b * R^(year - b)`; on the budget basis `price * factor * R^(year - b)`. The buy year's value is the purchase price (no
+depreciation in it) and the sale year's is the sale value. The run's price level at `b` cancels out of a held value, so the value needs no
+per-run memory and is one double per year across passes, the Sankey included.
+
+**Basis.** `newAssetRun(inputs)` is `null` with no rows (every plan today), else the run's asset state: per-row `buy` / `sale` years,
+`value`, `basis`, `payoff`, `held` and the year's totals. An owned row's basis is its `paid` (nominal, as entered); a bought row's is set to its
+purchase price (that year's value) in its buy year. In the survivor period's death year the dead partner's share of a held row's basis resets
+to that share of the year's value (`assetDeadShare`: 1 for their own row, 1/2 for a joint one, 0 for the other's; no community-property rule), so
+the survivor's gain on a later sale is the value at sale minus the value at death for that share. `assetYearTop` does all of this (and each row's
+value, and the named loan's payoff, below) once a year at the year top.
+
+**The sale.** In the sale year (a survivor keeps the rows) `assetAmountsForYear` (`streams-and-lumps.js`) adds the sale into `LUMP_OUT`
+before `oneTimeAmount` is read. The gain is `max(0, value - basis)` for a property and 0 for a vehicle (`assetGain`); the gain goes into
+`flowTotal` (the lump wages) and to `gainA` / `gainB` by owner (joint half each, a single person's to A, after a death all of it to the living
+partner's slot, which the survivor remap moves), and the rest of the value is tax-free cash into `oneTimeAmount` (so into `bal.cash`). The sale
+is not `activeBusiness`, so NIIT applies, and taxes, MAGI, ACA and IRMAA need no code of their own. The one-time gain rule's dead-owner
+step-up (a dead owner's gain is tax-free) is **not** reused: the death-year basis reset replaces it, so only the dead share is stepped up.
+
+**Purchase and carrying cost.** `listAmountsForYear` appends them to the totals it returns, after the old sums, only with assets: the
+purchase price (the buy year's value, the run's price level) to `lumpExpense`, so it stays out of the guardrails' need, the bond target and the
+refill cap; the carrying cost (`assetCarry`: `carry` in today's dollars times the price level, from the buy year through the year before the
+sale) to `extraExpense`, so it is spending everywhere spending counts. `makeProjectedExpense` adds the same carrying cost at the plan's inflation
+for the ladder and the FI tiles (it reads `ctx.inputs.otherAssets` only when it is a non-empty array) and never the purchase or a payoff. A
+purchase in or after the survivor period's death year still happens (the survivor buys what the couple planned, as for a one-time purchase),
+but a loan it names never starts (below), so the whole price comes from savings.
+
+**Rows, net worth and the end.** The new row keys exist only in a run with assets, so a plan without them has the rows it always had:
+`otherAssets` (the values held at the year's end: rows with `buy <= year < sale`), `assetBuy`, `assetCarry`, `assetSale` (the sale value),
+`assetGain`, `loanPayoff` (only in a year it is above 0) and `assetSales` (only in a sale year: one `{ i, value, gain, paid, rest }` per
+row sold, which the Sankey needs for each sale's split). `total = investable + homeEquity - loanBalance + otherAssets`, the term appended last and
+only with assets. `investable`, `depletedAge`, the success rate and "lasts through" never read the value. `result.estate.otherAssets` is the last
+row's `otherAssets` (0 with none) and `afterTaxEndValueUS` adds it untaxed, as `homeEquity`, only when it is above 0 (`x + 0` would turn -0
+into +0); a kept asset's named loan still owed is in `loans` already.
+
+**The named loan.** An asset may name a fixed-term loan row (`loan`): the asset is then the single source of the loan's start and end.
+`loanStartYearOf(inputs, i)` (`spending-and-loans.js`) is the buy year for a loan a bought asset names, 0 for one an owned asset names, and
+`loanStartYear` (PR 6) for any other row; `loanSchedule` reads it and the loan's own `startAge` is ignored. **A loan named by a bought asset
+always borrows**, its buy year 0 included (a past buy age): `borrowed` is the principal grown to the buy year at the plan's inflation, times the
+run's ratio, its balance is never read, and `loanPaymentForYear`'s cash arrives in year 0 too; the year loop's re-pricing covers year 0 for such a
+row. The buy year's `loanCash` offsets the purchase in the flow, so savings pay `price - borrowed`. A loan bigger than the price brings the
+rest in as cash, as any unnamed future loan does: a **deviation from the spec's "never below 0"**, kept for one rule on borrowed cash. A loan
+named by an asset that is sold ends in its sale year `e` (`endYear`, `payoff = balances[e - 1]`, payments and balances 0 from `e` on; see
+"Loan schedules"). **The payoff is netted from the sale's tax-free part** (`taxFree -= min(payoff, value - gain)`, the row's `paid`), and only an
+underwater rest (`rest = payoff - paid`) goes into `lumpExpense`, a one-off left out of the guardrails and the reserve. Paying it through
+`lumpExpense` alone would sweep the proceeds into taxable and then sell taxable or traditional money to pay the loan, moving MAGI, ACA and IRMAA in
+the sale year for money the sale itself covers. The row carries `loanPayoff` for display; the Sankey's sale item is the net proceeds. The loan is
+paid once: a death before `e` pays the balance in the death year (`loanYearPayment`) and nothing at `e` (`assetYearTop` reads a payoff of 0 after
+the death year), a death in `e` pays it at the sale only. A loan an asset names that is due to start in or after the death year never starts.
+
+**Display.** The US Sankey (`sankey-columns.js`) rebuilds each item with the same functions and factor, so `reconcile` finds no issue: an Other
+inflows item per sold row (`'assetSale:' + i`, "Sold", the net proceeds `value - paid`; the gain is inside the lump wages), extra items per row for
+the carrying cost (`'assetCarry:' + i`) and the purchase (`'assetBuy:' + i`), and `'loanPayoff:' + i` for an underwater rest. The cash-flow chart
+needs no code (its totals carry them). The labels, sidebar list, table, CSV and report columns are PR 8. Tests: `tests/unit/us/other-assets.test.js`,
+`other-assets-run.test.js`, `named-loan.test.js`, `tests/survivor_symmetry.js` ([test-inventory.md](test-inventory.md)).
+
 ## Children
 
 `state.children` is a seventh DYN list (ids `child<i>BirthYear` / `child<i>Student`; group `#childrenGroup`,
@@ -222,3 +299,10 @@ Test: `node test_dynamic_lists.js`, `node test_spending_and_fi_widgets.js`.
   change of Partner A's age refreshes both. Hashes: `withoutInertListKeys` drops a revolving row's `startAge` and a fixed-term
   row's start age at or below today's age, so an old save hashes as before. Tests: `tests/unit/shared/loan-start-age.test.js`,
   `loan-start-age-run.test.js`, the Sankey and cash-flow-balance suites' future-loan cases, `test_loan_start_age.js`.
+- **A named loan (PR 7, US).** An other asset can name a fixed-term loan row ([Other assets](#other-assets-us-only)). `loanStartYearOf(inputs,
+  i)` gives such a row its asset's start (0 owned, the buy year bought; its `startAge` is ignored) and every other row `loanStartYear`;
+  `loanSchedule` reads it. A row named by a bought asset always borrows, in year 0 too. `loanSchedule` returns `{ payments, balances,
+  startYear, borrowed, endYear, payoff }` for every row: `endYear` is the sale year of the asset naming it (`Infinity` for every other row,
+  Canada's included) and `payoff` the balance going into it (`balances[endYear - 1]`, else 0), and payments and balances are 0 from `endYear` on.
+  `loanYearPayment` returns 0 from `endYear` on; `loanPaymentForYear` keeps its `{ loanPayment, loanCash }` shape: the payoff is paid out of the
+  sale in the year loop, not through the payment.

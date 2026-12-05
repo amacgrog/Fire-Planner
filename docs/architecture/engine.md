@@ -482,6 +482,17 @@ draw) and `meltdown`. They are numbers, 0 when nothing happened, and no engine p
   cash mechanics and left out of the records in the same way ([lists.md](lists.md), "A start age"); Canada splits its flow the same
   way (`flowOwn`, then `flow`).
 
+**Other assets (PR 7, US).** `newAssetRun(inputs)` makes the run's asset object (null with no `otherAssets` rows: every old plan runs its old
+statements only). At the year top, right after the loan re-pricing and before the MAGI passes, `assetYearTop` values each row once for the
+year, sets a bought row's basis in its buy year, resets the dead partner's share of a held row's basis in the death year and reads each named
+loan's payoff (`loans[i].payoff` in the loan's `endYear`, 0 after the death year). It writes only there, once a year, before the passes, so it
+needs no snapshot entry and is not module-level (nothing to register in `tests/engine-purity.json`). **Side channel:** `listAmountsForYear`
+keeps its six-key return; the year's asset totals (`yearBuy`, `yearCarry`, `yearSale`, `yearGain`, `yearPayoff`, `yearRest`, `yearSales`) are
+written onto the run's asset object by `assetAmountsForYear` (a fourth key on every return cost about 3.5% on the bench). So `listAmountsForYear`
+must stay the one call per year: a second caller would overwrite the totals. A sale joins `LUMP_OUT` before `oneTimeAmount` is read; the
+purchase and an underwater payoff's rest go into `lumpExpense` and the carrying cost into `extraExpense`, only with assets ([lists.md](lists.md),
+"Other assets (US only)"). The rows, `total` and `estate.otherAssets` take the held values.
+
 ## Death clamp
 
 **Death clamp (both planners).** At the top of each `runProjection`, after `deathYear`, the deceased partner's `retireAgeA/B`

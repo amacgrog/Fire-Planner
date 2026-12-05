@@ -178,3 +178,19 @@ so the only baseline that moves is `tests/snapshots/legacy_state.json` (the new 
 The sidebar list and its fields (with the loan box read-only from the asset), group summary and undo, index remapping when a loan
 row is removed, table / CSV / print-report columns, Sankey and cash-flow labels, README, the UI script (toggling a row changes
 `fireProjectionRows`), the mobile check.
+
+## As built (2026-12-04)
+
+Where the code differs from the plan above (the code wins):
+
+- `listAmountsForYear` keeps its six-key return. The year's totals (`yearBuy`, `yearCarry`, `yearSale`, `yearGain`, `yearPayoff`,
+  `yearRest`, `yearSales`) live on the run's asset object (`newAssetRun`, written by `assetAmountsForYear`); the plan's `assetBuy` ...
+  keys on the return cost about 3.5% on the bench. So it must stay one call per year.
+- `newAssetBasis` became `newAssetRun` (basis, values, buy / sale years, payoffs and totals in one run object), and `assetYearTop` is its
+  year-top step; `assetValue` takes no `inflation` argument (`assetValue(a, ageA, year, factor)`).
+- `loanPaymentForYear` keeps its `{ loanPayment, loanCash }` shape: there is one payoff path (the sale's tax-free part, the underwater rest in
+  `lumpExpense`), and `loanYearPayment` returns 0 from `endYear` on.
+- Rows carry `assetSales` in a sale year (`{ i, value, gain, paid, rest }` per row), because the Sankey needs each sale's split.
+- Sankey items: `'assetSale:' + i` (Other inflows, "Sold", the net proceeds `value - paid`), `'assetCarry:' + i` and `'assetBuy:' + i` (Extra), and
+  `'loanPayoff:' + i` only for an underwater rest.
+- Badge: US V217; Canada unchanged. README unchanged (PR 8).
