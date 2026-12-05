@@ -3,30 +3,46 @@
 import { clamp } from '../format/numbers.js';
 import { taxFor } from '#country/core/seam-taxFor';
 import { TAXABLE_BASIS_KEY } from '#country/core/seam-TAXABLE_BASIS_KEY';
+import { solveNet, bisectNet, NET_ROOT } from './net-solver.js';
 
   export function drawTaxable(ctx, pool, basis, need, profile, priorGains = 0, priorTraditionalExtra = 0) {
     if (pool <= 0 || need <= 0) return { taken: 0, net: 0, gain: 0, basisTaken: 0 };
     const gainRatio = clamp(1 - basis / pool, 0, 1),
       basisRatio = 1 - gainRatio;
-    let lo = need,
-      hi = need * 3 + 1;
     // The tax with nothing drawn is the same for every probe, so it is computed once.
     const baseTax = taxFor(ctx, profile, priorGains, priorTraditionalExtra);
-    const incrementalTax = (gross) => taxFor(ctx, profile, priorGains + gross * gainRatio, priorTraditionalExtra) - baseTax;
-    // A benefit that stops in a step can leave the net at the top of the bracket below the need, and the bisection would then
-    // return the top with a short net. Widen only in that case, so every other draw is unchanged.
-    for (let w = 0; w < 12 && hi < pool && hi - incrementalTax(hi) < need; w++) {
-      lo = hi;
-      hi = Math.min(pool, hi * 2);
+    const netAt = (gross) => gross - (taxFor(ctx, profile, priorGains + gross * gainRatio, priorTraditionalExtra) - baseTax);
+    // The bracket [need, 3 need + 1], its top capped at the pool. A benefit that stops in a step can leave the net at the top below
+    // the need: then the top is widened (doubling, at most 12 times, up to the pool), each new top priced, and the last short top
+    // is a known bottom.
+    let lo = need,
+      netLo = NaN,
+      top = Math.min(pool, need * 3 + 1),
+      netTop = netAt(top);
+    for (let w = 0; w < 12 && netTop < need && top < pool; w++) {
+      lo = top;
+      netLo = netTop;
+      top = Math.min(pool, top * 2);
+      netTop = netAt(top);
     }
-    for (let i = 0; i < 24; i++) {
-      const mid = (lo + hi) / 2,
-        net = mid - incrementalTax(mid);
-      if (net < need) lo = mid;
-      else hi = mid;
+    let taken, net;
+    if (netTop >= need) {
+      if (lo > top) lo = top; // a pool below the need that still covers it (a benefit phasing in)
+      solveNet(netAt, need, lo, top, netLo, netTop, (top - lo) * 2 ** -24);
+      taken = NET_ROOT.x;
+      net = NET_ROOT.net;
+    } else {
+      // The pool nets short of the need: the bisection on the old bracket, as before (on a curve that is not monotone, a benefit
+      // cliff, a draw inside the pool can still cover the need, and the bisection finds it).
+      let hi = need * 3 + 1;
+      lo = need;
+      for (let w = 0; w < 12 && hi < pool && netAt(hi) < need; w++) {
+        lo = hi;
+        hi = Math.min(pool, hi * 2);
+      }
+      taken = Math.min(pool, bisectNet(netAt, need, lo, hi));
+      net = netAt(taken);
     }
-    const taken = Math.min(pool, hi),
-      net = taken - incrementalTax(taken);
     return { taken, net, gain: taken * gainRatio, basisTaken: taken * basisRatio };
   }
   // Cash above the reserve target is invested in the taxable account (at full
