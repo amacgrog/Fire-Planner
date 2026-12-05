@@ -271,13 +271,15 @@ async function us(browser) {
   check((await page.inputValue('#asset0Loan')) === '0', 'the link is still selected after a rename');
   const saved = await st(page);
   // A real redraw: blur (renderDynList skips a list with focus inside), load the state, resync the controls.
+  await page.evaluate(() => (document.getElementById('asset0Loan').dataset.stale = '1'));
   await page.evaluate((s) => {
     document.activeElement?.blur();
     window.__test_replaceState(s);
     window.__test_syncControls();
     window.__test_flushRender();
   }, saved);
-  check(await page.evaluate(() => document.querySelector('#asset0Loan option[value="0"]')?.defaultSelected === true), 'the reloaded list was redrawn with the loan option selected in its markup (R1)');
+  check(await page.evaluate(() => document.getElementById('asset0Loan').dataset.stale === undefined), 'the reload redrew the asset list: the select is a new element');
+  check(await page.evaluate(() => document.querySelector('#asset0Loan option[value="0"]')?.defaultSelected === true), 'the redrawn select has the loan option selected in its markup (R1)');
   check((await page.inputValue('#asset0Loan')) === '0', 'after a reload of the saved state the select still shows the loan (R1)');
   await page.evaluate(() => document.querySelectorAll('#otherAssetsGroup, #otherLoansGroup').forEach((d) => (d.open = true)));
 
