@@ -4,7 +4,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 410;
+const NEW_COUNT = 415;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -398,5 +398,28 @@ describe('the other readers', () => {
     // No rows: the old incomeA > 0, also when no year of the window is left (age 68, past full retirement age).
     c.expect(await at({ ageA: 68, retireAgeA: 70, incomeA: 100000 })).toStrictEqual({ start: 62, retire: 70, fra: 800 / 12 }); // born 1958: 66 and 8 months
     c.expect(await at({ ageA: 68, retireAgeA: 70 })).toBe(null);
+  });
+  it('ssBeforeRetirementCase: a modeled death ends the window as the engine ends work (couple PR A)', async () => {
+    const w = await world();
+    const { ssBeforeRetirementCase } = await w.load('us/core/income/social-security.js');
+    // A couple; A (55 in 2026, born 1971: full retirement age 67) works to 68 with pay, B has no benefit.
+    const S = {
+      singlePerson: false, filingStatus: 'mfj', ageA: 55, ageB: 55, retireAgeA: 68, retireAgeB: 60, lifeExpectancyA: 90, lifeExpectancyB: 90,
+      incomeA: 100000, incomeB: 0, ssMonthlyA: 2000, ssMonthlyB: 0, ssBenefitBasisA: 'pia', ssBenefitBasisB: 'pia',
+      survivorEnabled: true, survivorPartner: 'A', survivorDeathAge: 66, ssStartAgeA: 66,
+    };
+    const at = async (patch, p = 'A') => {
+      await w.setState({ ...S, ...patch });
+      return ssBeforeRetirementCase(await w.ctx(), p);
+    };
+    // A start at the death age is never paid: no withholding to flag.
+    c.expect(await at({})).toBe(null);
+    // A start before the death: the window ends at the death (retirement read as 64).
+    c.expect(await at({ survivorDeathAge: 64, ssStartAgeA: 63 })).toStrictEqual({ start: 63, retire: 64, fra: 67 });
+    // A death after full retirement age: the case as without it.
+    c.expect(await at({ survivorDeathAge: 75, ssStartAgeA: 63 })).toStrictEqual({ start: 63, retire: 68, fra: 67 });
+    // Survivor modeling off, or B the one who dies: A's retirement age as entered.
+    c.expect(await at({ survivorEnabled: false })).toStrictEqual({ start: 66, retire: 68, fra: 67 });
+    c.expect(await at({ survivorPartner: 'B' })).toStrictEqual({ start: 66, retire: 68, fra: 67 });
   });
 });

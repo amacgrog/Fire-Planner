@@ -370,12 +370,16 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   own plan (the current choice keeps the kept plan) and its yields, the cliff plan off, guardrails off, a market scenario,
   couples (81 cells, the horizon dedupe), refusals that run nothing, and the state never written.
 - `tests/unit/us/claim-text.test.js` (Vitest, US, in `npm test`; SS claiming optimizer PR 4) — the claiming card's
-  text (`src/us/core/format/claim-text.js`) on hand-built results (138 checks since PR 5): a choice's names, the headline's four cases, the difference
+  text (`src/us/core/format/claim-text.js`) on hand-built results (177 checks since couple survivor PR A): a choice's names, the headline's four cases, the difference
   text, a cell's label and shown measure (a twin of a re-measured cell or of the current choice shows its twin's figures; the
   current cell stays "current"), the tooltips, the current choice outside the grid, the longevity sentence, the fixed-axis,
   status and measured lines; one real search of a single person. PR 5: a couple's names, Apply label and tooltips (the partner
   letters kept), the same-age pick (a diagonal twin, a fixed axis), the headline's same-age tails (the gap, "about the same" within
   $1 or below, run-outs both ways), the couple's legend and fixed-axis, status and measured lines, and one real couple search.
+  Couple survivor PR A: a death inside the claiming ages (`axes.death`, either partner): the "not claiming" names, short form and
+  Apply label, never "both at" and never a same-age pair, `claimDeathLine`, `claimAxisHeader` ("66+"), the `'deceased'` fixed
+  line, the `'nothing'` line's death clause with the other partner's `'collecting'`, `'none'` and `'past'`, and the current line's
+  "(never paid: ...)" under the late-start switch.
 - `test_claiming_card.js` (root Playwright, US, in `npm run test:ui`, held; SS claiming optimizer PR 4; couples, PR 5) — the
   default couple's card with its line naming both partners and the field button, and A's axis alone once A is in `pia`; the card
   hidden for no Social Security and everything collecting; the `'atClaim'` line painted at once and its field button; no search
@@ -384,8 +388,9 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   current choice outside the grid; the widowed 8 x 9 grid with "same as" cells and a hand-computed headline, Apply (the ages,
   the `null` survivor start, the synced boxes), the new result, Undo; Apply refused on changed inputs, in market-scenario mode
   and in a move preview; a couple's 9 x 9 grid (the hand winner and headline, no end-age row), Apply writing both ages and Undo,
-  a spouse with no own benefit and its "same as" cells; the real timer path unheld; no sideways scroll at 390x844 with the couple
-  and the widowed grids.
+  a spouse with no own benefit and its "same as" cells; a couple with Partner A dying at 66 (couple survivor PR A: five rows, the
+  last headed "66+", the death line, the current cell; the death age moved to 75 through its field gives nine rows and no line);
+  the real timer path unheld; no sideways scroll at 390x844 with the couple, the folded couple and the widowed grids.
 - `test_ss_survivor.js` (root Playwright, US, in `npm run test:ui`; SS claiming optimizer PR 2) — the widowed switch hidden for a
   couple, the group revealed, the rows at 60, 67 and 70, the select's first option, the paid-from note and the quote check (no
   quote, a limit, disagreeing), the group summary, the survivor earnings-test warning, the null start kept through the autosave
@@ -718,5 +723,5 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `tests/unit/shared/goal-answers.test.js` (both projects, 101 checks counted in the US; dashboard guidance PR 3) — the goal answers (`src/shared/core/analysis/goal-answers.js`) and every sentence of `src/shared/core/format/answer-text.js`: the retirement-age answer on the draw household (US only: already retired, so the range is empty) and its boundaries against `projectionWord` on the default and Short households, its edges (single person, a partner already retired: only the other is shifted and named, the age-70 cap; everyone retired and working past 70: an empty range and its sentence), `roomChangeSteps` (US only), the house and survivor variants, the legacy value and phrase through the `legacyValue` seam, and the retire, spend (tiers, cap, unfixable, guardrails), house, survivor, legacy and move sentences on literal inputs.
 - `tests/unit/us/conversion-answer.test.js` (US; 36 checks) — `src/us/core/analysis/conversion-answer.js`: conversions on against off with each run's own plan (gain, bracket, ages, ACA holds, sized), `stripAcaIntents`, the ACA answer on the early household (it keeps no ACA intent today, so the empty answer is checked; a later engine change that keeps one runs the other branch), and the conversion and ACA sentences.
 - `tests/unit/canada/meltdown-answer.test.js` (Canada; 30 checks) — `src/canada/core/analysis/meltdown-answer.js`: six runs (five brackets and none), the best bracket by the card's rule, and the sentences.
-- `tests/unit/us/income-changes.test.js` (Vitest, US, in `npm test`; PR 5) — the income changes list: the normalizer, `activeIncomeChange` / `basePayAt` / `unemploymentBenefitAt` (latest start wins, ties, a missing list), the engine's pay, payroll premium, coverage and benefit reads, the earnings-test window (`paidBetween`) and the IRMAA appeal's last-working-year pay, hand-computed. `tests/unit/canada/income-changes-absent.test.js` (Canada) checks Canada keeps no such key. `test_dynamic_lists.js` (Playwright) covers the Income changes rows: the title, defaults, the Unemployed box hiding the pay box, the exact benefit against the same row at $0 pay, the after-retirement note, the single-person owner select, and the 390x844 overflow check with two rows open.
+- `tests/unit/us/income-changes.test.js` (Vitest, US, in `npm test`; PR 5) — the income changes list: the normalizer, `activeIncomeChange` / `basePayAt` / `unemploymentBenefitAt` (latest start wins, ties, a missing list), the engine's pay, payroll premium, coverage and benefit reads, the earnings-test window (`paidBetween`; couple survivor PR A: a modeled death ends it, as the engine ends work) and the IRMAA appeal's last-working-year pay, hand-computed. `tests/unit/canada/income-changes-absent.test.js` (Canada) checks Canada keeps no such key. `test_dynamic_lists.js` (Playwright) covers the Income changes rows: the title, defaults, the Unemployed box hiding the pay box, the exact benefit against the same row at $0 pay, the after-retirement note, the single-person owner select, and the 390x844 overflow check with two rows open.
 - `tests/unit/shared/field-impact.test.js` (both projects; the seven hand-computed edge cases are US only: the setup's edge slope on a plan with room, one that runs out and an unfixable one, a balance, spending, a life expectancy and a zero balance through `fieldImpact`; `nudgedInputs` (exact money nudge, null when clamped, linked age keys, shares and rates) and `shownImpact` tables; on the default household the edge method keeps the exact order of fields and stays within a factor of two of the exact room change where that is $1,000 or more).

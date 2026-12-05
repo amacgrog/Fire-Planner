@@ -19,7 +19,26 @@ import { claimPick } from '../optimizer/claim-rank.js';
     collecting: (x) => `Partner ${x} already collects`,
     past: (x) => `Partner ${x}'s benefit has started (past 70)`,
     none: (x) => `Partner ${x} has no benefit entered`,
+    deceased: (x) => `Partner ${x} dies before a benefit could start`,
   };
+
+  // The late partner's death on a couple's axes (couple PR A), or null; a result or axes without `death` read as null.
+  function deathOf(axes) {
+    return axes.death ?? null;
+  }
+  // The late partner's key ('a' / 'b') when the axis is folded (a start at or after the death is one choice), else null.
+  function foldedKey(axes) {
+    const d = deathOf(axes);
+    return d !== null && d.unclaimed !== null ? d.partner.toLowerCase() : null;
+  }
+  // Whether a choice's `key` age is the folded "not claiming" one.
+  function unclaimedAt(r, key, x) {
+    return x !== null && foldedKey(r.axes) === key && x === r.axes.death.unclaimed;
+  }
+  // Whether a couple's cell is a real "same age for both" pair: equal ages, neither of them the folded "not claiming" one.
+  function sameAgePair(r, c) {
+    return c.a === c.b && !unclaimedAt(r, 'a', c.a) && !unclaimedAt(r, 'b', c.b);
+  }
 
   // The survivor axis's last age (the survivor full retirement age rounded up to a whole year), or null with no survivor axis
   // searched: the cell Apply writes as the null "at full retirement age" start (it pays the same).
@@ -38,10 +57,19 @@ import { claimPick } from '../optimizer/claim-rank.js';
   export function claimChoiceText(r, i, { short = false } = {}) {
     const { survivor: s, a, b } = claimChoice(r, i);
     if (r.kind === 'couple') {
-      if (short) return a === null ? `${b}` : b === null ? `${a}` : `${a} / ${b}`;
-      if (a === null) return `Partner B at ${b}`;
-      if (b === null) return `Partner A at ${a}`;
-      return a === b ? `both at ${a}` : `Partner A at ${a}, Partner B at ${b}`;
+      const noA = unclaimedAt(r, 'a', a),
+        noB = unclaimedAt(r, 'b', b);
+      if (short) {
+        const sa = noA ? 'none' : `${a}`,
+          sb = noB ? 'none' : `${b}`;
+        return a === null ? sb : b === null ? sa : `${sa} / ${sb}`;
+      }
+      const dies = ` not claiming (dies at ${noA || noB ? r.axes.death.age : ''})`,
+        pa = noA ? `Partner A${dies}` : `Partner A at ${a}`,
+        pb = noB ? `Partner B${dies}` : `Partner B at ${b}`;
+      if (a === null) return pb;
+      if (b === null) return pa;
+      return a === b && !noA && !noB ? `both at ${a}` : `${pa}, ${pb}`;
     }
     if (r.kind !== 'widowed') return short ? `${a}` : `claim at ${a}`;
     if (short) return s === null ? `${a}` : a === null ? `${s}` : `${s} / ${a}`;
@@ -55,7 +83,11 @@ import { claimPick } from '../optimizer/claim-rank.js';
   // A choice as the tooltips and the Apply button name it: "Claim at 70", "Survivor at 60, own at 70", "A at 70, B at 62".
   function choiceWho(r, i) {
     const { survivor: s, a, b } = claimChoice(r, i);
-    if (r.kind === 'couple') return a === null ? `B at ${b}` : b === null ? `A at ${a}` : `A at ${a}, B at ${b}`;
+    if (r.kind === 'couple') {
+      const wa = unclaimedAt(r, 'a', a) ? 'A not claiming' : `A at ${a}`,
+        wb = unclaimedAt(r, 'b', b) ? 'B not claiming' : `B at ${b}`;
+      return a === null ? wb : b === null ? wa : `${wa}, ${wb}`;
+    }
     if (r.kind !== 'widowed') return `Claim at ${a}`;
     if (s === null) return `Own at ${a}`;
     return a === null ? `Survivor at ${s}` : `Survivor at ${s}, own at ${a}`;
@@ -94,7 +126,7 @@ import { claimPick } from '../optimizer/claim-rank.js';
     if (r.kind !== 'couple' || r.axes.a.fixed !== null || r.axes.b.fixed !== null) return null;
     const diag = [];
     r.cells.forEach((c, i) => {
-      if (c.a === c.b) diag.push(i);
+      if (sameAgePair(r, c)) diag.push(i);
     });
     if (diag.length === 0) return null;
     diag.sort((i, j) => (i === r.current.cell ? -1 : j === r.current.cell ? 1 : r.cells[i].a - r.cells[j].a));
@@ -109,7 +141,7 @@ import { claimPick } from '../optimizer/claim-rank.js';
       bCanon = b.cell === -1 ? currentCanon(r) : (r.cells[b.cell].sameAs ?? b.cell),
       age = r.cells[s.cell].a;
     if (s.canon === bCanon) {
-      if (b.cell === s.cell || (b.cell >= 0 && r.cells[b.cell].a === r.cells[b.cell].b)) return ' It is also the best age for both of you to share.';
+      if (b.cell === s.cell || (b.cell >= 0 && sameAgePair(r, r.cells[b.cell]))) return ' It is also the best age for both of you to share.';
       return ` Same age for both: best at ${age}, which pays the same.`;
     }
     const m = b.measure,
@@ -222,8 +254,23 @@ import { claimPick } from '../optimizer/claim-rank.js';
     if (r.current.cell !== -1) return '';
     const m = r.top[0].measure,
       out = m.depletedAge === null ? '' : `; it runs out at ${m.depletedAge}`,
-      twin = r.current.sameAs === null ? '' : `; it pays the same as ${whoInline(r, r.current.sameAs)}`;
-    return `Your current choice (${claimChoiceText(r, -1)}) is outside the ages searched: after-tax end value ${money(m.today)} in today's dollars${out}${twin}.`;
+      twin = r.current.sameAs === null ? '' : `; it pays the same as ${whoInline(r, r.current.sameAs)}`,
+      d = r.kind === 'couple' ? deathOf(r.axes) : null,
+      // Under the late-start switch, a death at 71-75 is not folded: a current start at or after it is the extra run, never paid.
+      lateStart = d === null ? null : r.current[d.partner.toLowerCase()],
+      never = lateStart !== null && lateStart !== undefined && lateStart >= Math.ceil(d.age) ? ` (never paid: Partner ${d.partner} dies at ${d.age})` : '';
+    return `Your current choice (${claimChoiceText(r, -1)}) is outside the ages searched${never}: after-tax end value ${money(m.today)} in today's dollars${out}${twin}.`;
+  }
+  // The line under the fixed line for a folded axis (couple PR A, Decision 2), else ''.
+  export function claimDeathLine(r) {
+    if (r.kind !== 'couple' || foldedKey(r.axes) === null) return '';
+    const d = r.axes.death;
+    return `Partner ${d.partner} dies at ${d.age} in this plan: a start at ${Math.ceil(d.age)} or later is never paid, so those ages are one choice.`;
+  }
+  // A grid header for the `key` axis ('a', 'b', 'survivor') at `age`: "66+" for the folded "not claiming" age of the late
+  // partner's axis (the first age never paid, and on), else the age.
+  export function claimAxisHeader(r, key, age) {
+    return r.kind === 'couple' && unclaimedAt(r, key, age) ? `${Math.ceil(r.axes.death.age)}+` : `${age}`;
   }
 
   // "80", "80 or 85", "80, 85 or 90".
@@ -286,6 +333,13 @@ import { claimPick } from '../optimizer/claim-rank.js';
       return `Enter ${who.join(' and ')} ${who.length > 1 ? 'benefits' : 'benefit'} at full retirement age (set “amount entered is” to “At full retirement age”) to compare claiming ages.`;
     }
     if (status === 'atClaim') return 'Enter your benefit at full retirement age (set “amount entered is” to “At full retirement age”) to compare claiming ages.';
+    if (status === 'nothing' && axes !== null && axes.kind === 'couple') {
+      // A late partner who dies before a benefit could start (couple PR A): the other partner's own reason follows.
+      const late = axes.a.fixed === 'deceased' ? 'A' : axes.b.fixed === 'deceased' ? 'B' : null,
+        other = late === 'A' ? 'B' : 'A',
+        why = late === null ? null : COUPLE_FIXED[axes[other.toLowerCase()].fixed];
+      if (why) return `Nothing to choose: ${COUPLE_FIXED.deceased(late)} and ${why(other)}.`;
+    }
     if (status === 'nothing') return 'Nothing to choose: your claiming ages are already set (already collecting, or past the last claiming age).';
     return '';
   }

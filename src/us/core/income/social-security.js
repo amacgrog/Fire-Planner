@@ -353,10 +353,14 @@ import { basePayAt } from './income-changes.js';
     for (let a = lo; a < end; a++) if (basePayAt(inputs, p, a) > 0) return true;
     return false;
   }
+  // A couple's late partner (survivor modeling) stops working at the death, as the engine reads it (E1b, run-projection.js), so a
+  // start at or after the death (never paid) is no case and a start before it counts no withheld year past the death.
   export function ssBeforeRetirementCase(ctx, p) {
     if (p === 'B' && ctx.inputs.singlePerson) return null;
-    const start = ctx.inputs['ssStartAge' + p],
-      retire = ctx.inputs['retireAge' + p],
+    const inputs = ctx.inputs,
+      dies = !inputs.singlePerson && inputs.survivorEnabled && inputs.survivorPartner === p,
+      start = inputs['ssStartAge' + p],
+      retire = dies ? Math.min(inputs['retireAge' + p], inputs.survivorDeathAge) : inputs['retireAge' + p],
       fra = ssFullRetirementAgeMonths(ctx.taxYear - ctx.inputs['age' + p]) / 12;
     if (!(ctx.inputs['ssMonthly' + p] > 0)) return null;
     return start < retire && start < fra && paidBetween(ctx.inputs, p, ctx.inputs['age' + p], start, Math.min(retire, fra)) ? { start, retire, fra } : null;

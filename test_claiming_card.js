@@ -1,7 +1,8 @@
 // SS claiming optimizer PR 4 (US): the "When to claim Social Security" card; couples since PR 5 (the spousal benefit). It is
 // hidden for no Social Security and when everything is already collecting; it shows a one-line status with nothing to search; open, it searches in timer
 // slices (held here: __test_flushRender() then __test_flushClaimSearch()), draws the grid with the current choice outlined and
-// "same as" cells, the longevity row and its sentence; Apply writes the ages, syncs the boxes and undoes in one step, and is
+// "same as" cells, the longevity row and its sentence; a couple's death inside the claiming ages folds the late partner's
+// unpaid starts into one "66+" row with its line; Apply writes the ages, syncs the boxes and undoes in one step, and is
 // refused on changed inputs, in market-scenario mode and during a move preview; the 390x844 layout does not scroll sideways.
 // Run: node test_claiming_card.js (tests/ui_scripts.js runs it held too; it also holds its own pages).
 
@@ -73,6 +74,11 @@ const ZERO_COUPLE = {
 const COUPLE = { ...ZERO_COUPLE, ssMonthlyA: 2000, ssMonthlyB: 400 };
 const COUPLE_HEADLINE =
   "Best: Partner A at 70, Partner B at 62. After-tax end value $112,920 more than your current choice (both at 62), in today's dollars. Same age for both: best at 70, $13,920 less than the best.";
+// Couple survivor PR A: the same couple with Partner A dying at 66, so A's starts from 66 on are never paid and fold into one
+// "not claiming" row (66+).
+const COUPLE_A_DIES = { ...COUPLE, survivorPartner: 'A', survivorDeathAge: 66 };
+const DEATH_LINE = 'Partner A dies at 66 in this plan: a start at 66 or later is never paid, so those ages are one choice.';
+const rowHeads = (page) => page.evaluate(() => [...document.querySelectorAll('#claimingGrid tbody th')].map((th) => th.textContent));
 // B with no own benefit (the spousal excess alone), both life expectancies 85: hand winner A 67, B 62.
 const NO_OWN = { ...ZERO_COUPLE, ssMonthlyA: 2000, ssMonthlyB: 0, ssBenefitBasisB: 'atClaim', lifeExpectancyA: 85, lifeExpectancyB: 85 };
 
@@ -366,6 +372,35 @@ async function check(name, fn) {
       await openCard(page, false);
     });
 
+    await check('a couple with a death inside the claiming ages: the folded row, the death line, then a later death', async () => {
+      await load(page, COUPLE_A_DIES);
+      await openCard(page);
+      await flush(page);
+      let c = await card(page);
+      assert.strictEqual(c.status, 'ok');
+      assert.strictEqual(c.grid.length, 5, 'A 62-65 and one "not claiming" row');
+      assert(c.grid.every((row) => row.length === 9), 'nine columns');
+      assert.deepStrictEqual(await rowHeads(page), ['62', '63', '64', '65', '66+']);
+      assert.strictEqual(c.deathLine, DEATH_LINE);
+      assert.deepStrictEqual(c.currentCell, [0, 0]);
+      assert(c.titles[4 * 9].startsWith('A not claiming, B at 62: '), c.titles[4 * 9]);
+      assert(!c.headline.includes('both at 66'), c.headline);
+      // The death age moved past 70 through its field: the full grid, no death line.
+      await page.evaluate(() => {
+        const e = document.getElementById('survivorDeathAge');
+        e.value = '75';
+        e.dispatchEvent(new Event('input', { bubbles: true }));
+        e.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      await flush(page);
+      c = await card(page);
+      assert.strictEqual((await st(page)).survivorDeathAge, 75);
+      assert.strictEqual(c.grid.length, 9);
+      assert.strictEqual(c.deathLine, '');
+      assert.strictEqual((await rowHeads(page))[8], '70');
+      await openCard(page, false);
+    });
+
     assert.deepStrictEqual(errors, [], 'no page errors');
     await page.context().close();
 
@@ -389,6 +424,20 @@ async function check(name, fn) {
       await openCard(m.page);
       await flush(m.page);
       assert.strictEqual((await card(m.page)).grid.length, 9);
+      const over = await m.page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+      assert.strictEqual(over, false, 'the page does not scroll sideways');
+      assert.deepStrictEqual(m.errors, []);
+      await m.context.close();
+    });
+
+    await check('390x844: no sideways scroll with the folded couple grid open', async () => {
+      const m = await open(browser, { viewport: { width: 390, height: 844 } });
+      await load(m.page, COUPLE_A_DIES);
+      await openCard(m.page);
+      await flush(m.page);
+      const c = await card(m.page);
+      assert.strictEqual(c.grid.length, 5);
+      assert.strictEqual(c.deathLine, DEATH_LINE);
       const over = await m.page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
       assert.strictEqual(over, false, 'the page does not scroll sideways');
       assert.deepStrictEqual(m.errors, []);
