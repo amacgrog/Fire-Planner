@@ -47,12 +47,13 @@ read the topic file before touching its area.
 ## Commands
 
 - Node: Vitest 5 needs Node 22.12 or newer (CI's `node-version: 22` resolves to the latest 22.x).
-- `npm test` — builds `dist/` first, then runs the generator checks (`gen-*-rules.js --check`),
+- `npm test` — `tests/npm_test.js`: builds `dist/` first, then runs the generator checks (`gen-*-rules.js --check`),
   the module-map check (`module-map.js --check --require-purpose`), the build and tool tests and
-  the structural guards (`assemble_html` through `module_names` in `package.json`), then
-  `tests/golden.js` and the rest of the chain (requires `playwright`; `npm install` first if
-  `node_modules` isn't present). Must stay exact-to-the-cent. It runs `vitest run` after the structural guards
-  and before `tests/golden.js`.
+  the structural guards (`assemble_html` through `src_paths`), then `vitest run` alone, then
+  `tests/golden.js` and the rest of the checks, then `tests/snapshot_ui.js` alone (requires `playwright`; `npm install` first if
+  `node_modules` isn't present). Must stay exact-to-the-cent. The steps of a group run several at a time (`--jobs N`, default
+  half the CPUs, at most 4; `node tests/npm_test.js --jobs 1` runs them one at a time), and a failed group stops the run. A new
+  check goes in its group's list in `tests/npm_test.js`, not in `package.json` ([test-inventory.md](docs/architecture/test-inventory.md)).
 - `npm run test:unit` — all Vitest unit tests (`vitest run`, both planners, under two minutes; the slowest files (plan-search, order-lever, engine-ratchet, gains-capped, bracket-search, ...) take 10-50 s each). `npm run test:unit:us` and
   `npm run test:unit:canada` run one project (`vitest run --project us|canada`); `npm run test:unit:watch` is
   `vitest --project us` (a single file reruns in well under a second, except the slowest ones named above, which take 10-50 s each). One file: `npx vitest run tests/unit/us/qbi.test.js`;

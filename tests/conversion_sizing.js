@@ -19,7 +19,9 @@
 // every household (both plannings; only the sizing-on one reaches the search) and adds one line: the households whose sized planning
 // kept a start (report.sized.starts.kept), each with its start, and the most starts one planning tried (information only: no gate).
 // Without it the households keep the --root tree's default, and the output and the exit code are as before.
-const { chromium } = require('playwright');
+// --workers N: the households run on N pages at once (tests/helpers/page-pool.js; default half the CPUs, at most 4). The output,
+// the dump and the exit code do not depend on N; the planning time summed over the households does (the pages share the machine).
+const { runChunked, workerCount } = require('./helpers/page-pool');
 // The keep floor (spec 4.3, D; Batch 5 follow-ups S3, PR 3 ruling 30): the tip 6bab805 (2026-11-02, Task 9r) kept 145 sized
 // plans over these 384 households; 90% of it, rounded down: floor(0.9 x 145) = 130. A change that keeps fewer fails here.
 const FLOOR = 130;
@@ -40,22 +42,18 @@ if (START_SEARCH !== null && !['off', 'quick', 'thorough'].includes(START_SEARCH
   const t0 = Date.now();
   const { scanHouseholds } = await import(pathToFileURL(path.resolve(__dirname, 'unit/helpers/scan-grid.mjs')).href);
   const items = scanHouseholds({ conversions: true, mode: 'default' });
-  const browser = await chromium.launch();
-  const page = await browser.newPage();
   const errors = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  if (DUMP) await installPathFingerprint(page);
-  await page.clock.install({ time: new Date('2026-06-15T12:00:00Z') });
-  await page.goto(pathToFileURL(plannerPath('Planner_US.html', ROOT)).href);
-  await page.waitForFunction(() => typeof window.__test_setConversionSizing === 'function');
-  const failures = [];
-  const dump = [];
-  let keptCount = 0, noConvCount = 0, ranCount = 0, moved = 0, sizedYears = 0, tried = 0, accepted = 0, budgetHits = 0, onMs = 0;
-  const startsKept = [];
-  let maxStartsTried = 0;
-  const CHUNK = 24;
-  for (let i = 0; i < items.length; i += CHUNK) {
-    const out = await page.evaluate(({ patches, wantValue }) => {
+  const open = async (browser) => {
+    const page = await browser.newPage();
+    page.on('pageerror', (e) => errors.push(e.message));
+    if (DUMP) await installPathFingerprint(page);
+    await page.clock.install({ time: new Date('2026-06-15T12:00:00Z') });
+    await page.goto(pathToFileURL(plannerPath('Planner_US.html', ROOT)).href);
+    await page.waitForFunction(() => typeof window.__test_setConversionSizing === 'function');
+    return page;
+  };
+  const run = (page, slice) =>
+    page.evaluate(({ patches, wantValue }) => {
       const st = window.__test_getState();
       const saved = JSON.parse(JSON.stringify(st));
       const wasSizing = window.__test_setConversionSizing(false);
@@ -92,37 +90,42 @@ if (START_SEARCH !== null && !['off', 'quick', 'thorough'].includes(START_SEARCH
         Object.assign(st, saved);
         window.__test_refreshCliffPlan();
       }
-    }, { patches: items.slice(i, i + CHUNK).map((x) => (START_SEARCH === null ? x.patch : { ...x.patch, rothConvStartSearch: START_SEARCH })), wantValue: !!DUMP });
-    out.forEach((o, j) => {
-      const never = (d) => (d == null ? Infinity : d);
-      dump.push({ id: items[i + j].name, mode: 'default', runOut: o.on.dep == null ? null : o.on.dep, firstHomeDraw: o.on.home == null ? null : o.on.home, endValue: o.on.endValue, conv: o.on.conv, inv: o.on.inv, path: o.on.path });
-      if (o.on.home === undefined || o.off.home === undefined) failures.push('homeDrawAge missing on the run: ' + items[i + j].name);
-      if (o.off.kept) failures.push('a sized plan kept with the switch off: ' + items[i + j].name);
-      if (o.on.ran) ranCount++;
-      tried += o.on.tried;
-      accepted += o.on.accepted;
-      if (o.on.budgetHit) budgetHits++;
-      if (o.on.noConv) noConvCount++;
-      if (o.on.startKept != null) startsKept.push(`${items[i + j].name} (start ${o.on.startKept})`);
-      if (o.on.startsTried > maxStartsTried) maxStartsTried = o.on.startsTried;
-      onMs += o.on.ms;
-      if (o.on.kept) {
-        keptCount++;
-        sizedYears += o.on.nConv;
-      }
-      if (o.on.dep !== o.off.dep || o.on.home !== o.off.home) moved++;
-      if (never(o.on.dep) < never(o.off.dep)) failures.push(`earlier depletion ${o.on.dep} (sized, ${o.on.nConv} years) vs ${o.off.dep}: ${items[i + j].name}`);
-      if (never(o.on.home) < never(o.off.home)) failures.push(`earlier first home draw ${o.on.home} (sized, ${o.on.nConv} years) vs ${o.off.home}: ${items[i + j].name}`);
-    });
-  }
-  await browser.close();
+    }, { patches: slice.map((x) => (START_SEARCH === null ? x.patch : { ...x.patch, rothConvStartSearch: START_SEARCH })), wantValue: !!DUMP });
+  const workers = workerCount();
+  const results = await runChunked({ items, chunk: 12, workers, open, run });
+  const failures = [];
+  const dump = [];
+  let keptCount = 0, noConvCount = 0, ranCount = 0, moved = 0, sizedYears = 0, tried = 0, accepted = 0, budgetHits = 0, onMs = 0;
+  const startsKept = [];
+  let maxStartsTried = 0;
+  results.forEach((o, i) => {
+    const never = (d) => (d == null ? Infinity : d);
+    dump.push({ id: items[i].name, mode: 'default', runOut: o.on.dep == null ? null : o.on.dep, firstHomeDraw: o.on.home == null ? null : o.on.home, endValue: o.on.endValue, conv: o.on.conv, inv: o.on.inv, path: o.on.path });
+    if (o.on.home === undefined || o.off.home === undefined) failures.push('homeDrawAge missing on the run: ' + items[i].name);
+    if (o.off.kept) failures.push('a sized plan kept with the switch off: ' + items[i].name);
+    if (o.on.ran) ranCount++;
+    tried += o.on.tried;
+    accepted += o.on.accepted;
+    if (o.on.budgetHit) budgetHits++;
+    if (o.on.noConv) noConvCount++;
+    if (o.on.startKept != null) startsKept.push(`${items[i].name} (start ${o.on.startKept})`);
+    if (o.on.startsTried > maxStartsTried) maxStartsTried = o.on.startsTried;
+    onMs += o.on.ms;
+    if (o.on.kept) {
+      keptCount++;
+      sizedYears += o.on.nConv;
+    }
+    if (o.on.dep !== o.off.dep || o.on.home !== o.off.home) moved++;
+    if (never(o.on.dep) < never(o.off.dep)) failures.push(`earlier depletion ${o.on.dep} (sized, ${o.on.nConv} years) vs ${o.off.dep}: ${items[i].name}`);
+    if (never(o.on.home) < never(o.off.home)) failures.push(`earlier first home draw ${o.on.home} (sized, ${o.on.nConv} years) vs ${o.off.home}: ${items[i].name}`);
+  });
   if (DUMP) fs.writeFileSync(DUMP, JSON.stringify(dump));
   if (errors.length) failures.push('page errors: ' + errors.join('; '));
   if (ranCount === 0) failures.push('vacuous: no household carries report.sized (the sizing pass never ran)');
   if (keptCount === 0) failures.push('vacuous: no household keeps a sized plan');
   if (keptCount < FLOOR) failures.push('the kept count ' + keptCount + ' fell below the floor ' + FLOOR);
   const secs = (Date.now() - t0) / 1000;
-  console.log(`conversion_sizing: ${items.length} households, the pass ran on ${ranCount}, ${keptCount} keep a sized plan (${((100 * keptCount) / items.length).toFixed(1)}%; ${sizedYears} sized years), ${moved} with a different depletion or first home draw, ${secs.toFixed(1)} s`);
+  console.log(`conversion_sizing: ${items.length} households, the pass ran on ${ranCount}, ${keptCount} keep a sized plan (${((100 * keptCount) / items.length).toFixed(1)}%; ${sizedYears} sized years), ${moved} with a different depletion or first home draw, ${secs.toFixed(1)} s (${workers} workers)`);
   console.log(`  the pass: ${tried} apply runs tried, ${accepted} ages accepted, the budget hit on ${budgetHits}; the no-conversion candidate kept on ${noConvCount}; planning with sizing on ${(onMs / 1000).toFixed(1)} s in all (mean ${(onMs / items.length).toFixed(0)} ms, with the read-back run)`);
   if (START_SEARCH !== null) console.log(`  start search ${START_SEARCH}: a start kept on ${startsKept.length}; at most ${maxStartsTried} starts tried in one planning${startsKept.length ? ':\n    ' + startsKept.join('\n    ') : ''}`);
   if (failures.length) {
