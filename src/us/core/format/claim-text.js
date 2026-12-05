@@ -53,7 +53,8 @@ import { claimPick } from '../optimizer/claim-rank.js';
   }
   // A choice's name: "claim at 70"; "survivor benefit at 60, then your own at 70" (by start order); "both at 64"; one axis
   // only: "survivor benefit at 62" / "your own benefit at 66"; a couple: "Partner A at 70, Partner B at 62", "both at 67",
-  // "Partner A at 70". `short`: "70", "60 / 70" (survivor / own), "70 / 62" (A / B).
+  // "Partner A at 70"; not claiming (a death inside the claiming ages): "Partner A not claiming (dies at 66), Partner B at 62".
+  // `short`: "70", "60 / 70" (survivor / own), "70 / 62" (A / B), "none / 62" (A not claiming / B).
   export function claimChoiceText(r, i, { short = false } = {}) {
     const { survivor: s, a, b } = claimChoice(r, i);
     if (r.kind === 'couple') {
@@ -256,8 +257,9 @@ import { claimPick } from '../optimizer/claim-rank.js';
       out = m.depletedAge === null ? '' : `; it runs out at ${m.depletedAge}`,
       twin = r.current.sameAs === null ? '' : `; it pays the same as ${whoInline(r, r.current.sameAs)}`,
       d = r.kind === 'couple' ? deathOf(r.axes) : null,
-      // Under the late-start switch, a death at 71-75 is not folded: a current start at or after it is the extra run, never paid.
-      lateStart = d === null ? null : r.current[d.partner.toLowerCase()],
+      // Under the late-start switch, a death at 71-75 is not folded (unclaimed null): a current start at or after it is the extra run, never paid.
+      // A folded axis holds the current choice, so nothing is added there.
+      lateStart = d === null || d.unclaimed !== null ? null : r.current[d.partner.toLowerCase()],
       never = lateStart !== null && lateStart !== undefined && lateStart >= Math.ceil(d.age) ? ` (never paid: Partner ${d.partner} dies at ${d.age})` : '';
     return `Your current choice (${claimChoiceText(r, -1)}) is outside the ages searched${never}: after-tax end value ${money(m.today)} in today's dollars${out}${twin}.`;
   }

@@ -360,7 +360,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   benefit cut (rows) and an inflation factor of 1.37 (the functions); the cliff plan's `benefitIncomeAt` agrees; nothing moves for the default plan,
   identical partners or exactly half; the stream key covers the excess and its own/excess split; the scan that no core module
   but `social-security.js` calls `ownBenefitYearly`.
-- `tests/unit/us/claim-search.test.js` (Vitest, US, in `npm test`; SS claiming optimizer PR 3, 773 checks since PR 5) — the claiming
+- `tests/unit/us/claim-search.test.js` (Vitest, US, in `npm test`; SS claiming optimizer PR 3, 826 checks since couple survivor PR A) — the claiming
   search (`src/us/core/optimizer/claim-search.js`): the axes of a single, widowed and couple household (claims now, collecting,
   `'past'` before `atClaim`, a later start under the "law changes" switch), the status of spec 7.4, the variant's keys, the
   stream key, the ranking and its scan; on a no-tax cash household, hand-computed winners (survivor at 60 then own at 70; own
@@ -368,9 +368,9 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   duplicate of the winning cell), every "same as" pair against two
   real runs, measures against direct runs, the current choice inside and outside the grid; the re-measure with each choice's
   own plan (the current choice keeps the kept plan) and its yields, the cliff plan off, guardrails off, a market scenario,
-  couples (81 cells, the horizon dedupe), refusals that run nothing, and the state never written.
+  couples (81 cells, the horizon dedupe; couple survivor PR A: `death` on the axes, the folded late-partner axis (a fractional death age folds from its ceiling), `'deceased'`, the current choice as the representative cell, Partner B mirrored), refusals that run nothing, and the state never written.
 - `tests/unit/us/claim-text.test.js` (Vitest, US, in `npm test`; SS claiming optimizer PR 4) — the claiming card's
-  text (`src/us/core/format/claim-text.js`) on hand-built results (177 checks since couple survivor PR A): a choice's names, the headline's four cases, the difference
+  text (`src/us/core/format/claim-text.js`) on hand-built results (178 checks since couple survivor PR A): a choice's names, the headline's four cases, the difference
   text, a cell's label and shown measure (a twin of a re-measured cell or of the current choice shows its twin's figures; the
   current cell stays "current"), the tooltips, the current choice outside the grid, the longevity sentence, the fixed-axis,
   status and measured lines; one real search of a single person. PR 5: a couple's names, Apply label and tooltips (the partner

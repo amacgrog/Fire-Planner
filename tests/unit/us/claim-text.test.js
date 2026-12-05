@@ -5,7 +5,7 @@ import { it, afterAll, expect } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 177;
+const NEW_COUNT = 178;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -527,4 +527,9 @@ it('a couple with a death inside the claiming ages: the death line, the headers,
   );
   out.current.a = 71;
   c.expect(t.claimCurrentLine(out)).toBe("Your current choice (Partner A at 71, Partner B at 62) is outside the ages searched: after-tax end value $450,000 in today's dollars.");
+  // A folded axis holds A's current start (the "not claiming" age 68); only B's late start (72) is outside the grid: nothing is never paid.
+  const folded = coupleDeath({ age: 66, unclaimed: 68 });
+  folded.current = { ...folded.current, cell: -1, a: 68, b: 72 };
+  folded.top[0] = { cell: -1, measure: M(450000) };
+  c.expect(t.claimCurrentLine(folded).includes('never paid')).toBe(false);
 });
