@@ -10,7 +10,7 @@ import { it, afterAll, expect } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 810;
+const NEW_COUNT = 823;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -468,6 +468,33 @@ it('the late partner: the folded axis runs, and the current choice stays in the 
   ({ res } = s.run());
   c.expect(res.cells.length).toBe(45);
   c.expect(res.current.cell).toBe(cellOf(res, null, 68, 62));
+});
+
+it('the late partner: the search runs the folded axis', async () => {
+  // A dies at 66: A's ages are 62-65 and one "not claiming" choice (5), B's are 62-70 (9): 45 cells.
+  let s = await setup({ ...COUPLE, survivorDeathAge: 66 });
+  let { res } = s.run();
+  c.expect(res.cells.length).toBe(45);
+  c.expect(res.current.cell).toBe(cellOf(res, null, 62, 62));
+  c.expect(res.status).toBe('ok');
+  // The "not claiming" cell measures as a direct run of a start at 66.
+  checkDirect(s, res, cellOf(res, null, 66, 62));
+  // A current start after the death is that cell, with no extra run.
+  s = await setup({ ...COUPLE, survivorDeathAge: 66, ssStartAgeA: 68 });
+  ({ res } = s.run());
+  c.expect(res.current.cell).toBe(cellOf(res, null, 68, 62));
+  c.expect(res.runs).toBe(45);
+  s = await setup({ ...COUPLE, survivorDeathAge: 66, ssLateStartEnabled: true, ssStartAgeA: 72 });
+  ({ res } = s.run());
+  c.expect(s.axes.a.ages).toStrictEqual([62, 63, 64, 65, 72]);
+  c.expect(res.current.cell).toBe(cellOf(res, null, 72, 62));
+  c.expect(res.runs).toBe(45);
+  // Dying before a benefit could start: A has no ages, B is searched.
+  s = await setup({ ...COUPLE, survivorDeathAge: 62 });
+  ({ res } = s.run());
+  c.expect(res.cells.length).toBe(9);
+  c.expect(res.cells.every((x) => x.a === null)).toBe(true);
+  c.expect(res.axes.a.fixed).toBe('deceased');
 });
 
 // SS PR 5: zero-tax couples (ZERO_TAX's balances, both 62 born 1964, married; the cliff plan off). The couple's Social Security
