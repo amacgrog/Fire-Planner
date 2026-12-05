@@ -246,14 +246,20 @@ async function us(browser) {
   const after = await rows(page);
   check(after[3].loanCash > 0 && before[3].loanCash === 0, 'the buy year gets loan cash: ' + after[3].loanCash);
 
-  // The principal at 0: the balance box and the warning come back, the loan cash goes.
+  // The principal at 0 with a future buy: the loan borrows nothing but never reads its balance, so the box stays hidden and the
+  // warning shows. Bought this year (buy age at or below today's age) it reads the balance: the box shows beside the warning.
   await set(page, 'loan0Principal', '0');
-  check(await shown(page, 'loan0Balance'), 'principal 0 shows the balance box again');
+  check(!(await shown(page, 'loan0Balance')), 'principal 0, future buy: the balance box stays hidden');
   const w = await noteOf(page, '#loanFields [data-dyn-k="assetLoanNote"]');
   check(!!w && w.warn && w.text.startsWith('Enter the amount to borrow and the term'), 'principal 0 warns on the loan: ' + (w && w.text));
   check((await rows(page))[3].loanCash === 0, 'principal 0 borrows nothing');
+  await set(page, 'asset0BuyAge', ageA);
+  check(await shown(page, 'loan0Balance'), 'principal 0, bought this year: the balance box shows');
+  const w2 = await noteOf(page, '#loanFields [data-dyn-k="assetLoanNote"]');
+  check(!!w2 && w2.warn, 'bought this year with principal 0: the warning shows');
   await set(page, 'loan0Principal', '30000');
-  check(!(await shown(page, 'loan0Balance')), 'the balance box hides again');
+  check(!(await shown(page, 'loan0Balance')), 'principal and term restored: the balance box hides again');
+  await set(page, 'asset0BuyAge', ageA + 3);
 
   // Rename the loan: the option label follows with the link selected; a reload keeps the select on the loan.
   await set(page, 'loan0Name', 'Boat loan');
