@@ -22,7 +22,7 @@ import { refillBondReserve } from '../../../shared/core/withdrawals/bond-ladder.
   // (taxable, then penalty-free traditional, cap-aware) before Roth, cash, bonds,
   // inherited money and home equity, so a one-bucket mix means "this bucket first". Every taxable sale here goes through
   // takeStockTaxable and every traditional draw through takeTraditional (both capped under the cliff plan's MAGI cap), so
-  // after the order a shortfall is left only when a cap held money back. `solver` is the bisection bracket for traditional draws (the two
+  // after the order a shortfall is left only when a cap held money back. `solver` is the solver's bracket for traditional draws (the two
   // strategies keep their own, see solveTraditionalForNetFromNeed). Written
   // against the take*() primitives so the account model can change underneath.
   function drawMixedStockAccounts(wd, { age, solver }) {
@@ -163,7 +163,7 @@ import { refillBondReserve } from '../../../shared/core/withdrawals/bond-ladder.
     };
     if (wd.penaltyAware) {
       // Penalized money exists: cash and the taxable bond reserve come before Roth basis (decision 10),
-      // penalty-free Roth before anything penalized, home equity last. A bisection overshoot from the
+      // penalty-free Roth before anything penalized, home equity last. A solver overshoot from the
       // draws above is dropped, not credited back to cash.
       wd.need = Math.max(0, wd.need);
       wd.need -= takeCash(wd, wd.need);

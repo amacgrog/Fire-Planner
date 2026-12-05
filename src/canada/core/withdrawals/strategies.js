@@ -6,7 +6,7 @@ import { takeTaxable, takeCash, takeHomeEquity } from '../../../shared/core/with
   // Smooth withdrawals (the only mix mode Canada has): the year's need is split
   // between taxable and RRSP/RRIF in proportion to their balances, shared by the
   // standard cascade and the bucket strategy. Returns false when smooth is off, so
-  // the caller runs its own default order. `solver` is the bisection bracket for
+  // the caller runs its own default order. `solver` is the solver's bracket for
   // the RRSP draw (the two strategies keep their own, see
   // solveTraditionalForNetFromNeed). Written against the take*() primitives so the
   // account model can change underneath.

@@ -119,7 +119,7 @@ import { solveNet, NET_ROOT } from '../../../shared/core/withdrawals/net-solver.
       ctx,
     };
   }
-  // `bucket` is 'traditional' | 'bondTraditional'; `solver` picks the bisection bracket (see
+  // `bucket` is 'traditional' | 'bondTraditional'; `solver` picks the solver's bracket (see
   // solveTraditionalForNetFromNeed). Draws the penalty-free accounts only (no 10%); the penalized
   // ones are takePenalized's job. A group's room in a bucket is its accounts' whole dollars, never more than the bucket
   // (groupRoom). `uncapped` ignores a MAGI cap (the bond reserve's draw in both
@@ -196,8 +196,8 @@ import { solveNet, NET_ROOT } from '../../../shared/core/withdrawals/net-solver.
     wd.onlyPartner = -1;
     return net;
   }
-  // The split draw's bisection: solveTraditionalForNet (`fromNeed` false: [0, min(bal, 6 target + 1)]) or
-  // solveTraditionalForNetFromNeed (true: [target, 6 target + 1]), never penalized, with every probe x priced on the realized share
+  // The split draw's solve (solveNet): solveTraditionalForNet's bracket (`fromNeed` false: [0, min(bal, 6 target + 1)]) or
+  // solveTraditionalForNetFromNeed's (true: [target, 6 target + 1]), never penalized, with every probe x priced on the realized share
   // (D1): profile.ownerShareA = (attrA + x if `partner` is A) / (gross + x). The base tax (x = 0) uses the share in force. Leaves
   // profile.ownerShareA at the result's share. `taxableFrac` (PR 2, IRA basis: the piece's taxable fraction, 1 without basis):
   // a gross x adds x * taxableFrac to the income and to A's dollars; a share over no income keeps the share in force.
@@ -228,7 +228,7 @@ import { solveNet, NET_ROOT } from '../../../shared/core/withdrawals/net-solver.
   // Solves for how much must come out of the traditional balance so that,
   // net of the tax (and early-withdrawal penalty, if applicable) that
   // marginal withdrawal itself triggers, `targetNet` actually lands in
-  // hand — the same bisection every withdrawal branch below needs (a
+  // hand — the same search every withdrawal branch below needs (a
   // traditional withdrawal's own tax depends on its size, so the size
   // can't be solved for directly). Pulled out as a shared helper so the
   // mix/smoothed/order/default branches don't
@@ -363,7 +363,7 @@ import { solveNet, NET_ROOT } from '../../../shared/core/withdrawals/net-solver.
     const capSum = caps ? caps.reduce((sum, c) => sum + c, 0) : 0,
       avail = caps ? Math.min(capSum, bucketBal) : bucketBal;
     if (targetNet > 0 && avail <= 0) return none;
-    // A slightly negative target (the withdrawal bisections above overshoot by a fraction of a
+    // A slightly negative target (the withdrawal solvers above overshoot by up to a tenth of a
     // cent) is handed back to the bucket.
     if (targetNet <= 0) {
       const gross = Math.min(avail, targetNet);
@@ -434,7 +434,7 @@ import { solveNet, NET_ROOT } from '../../../shared/core/withdrawals/net-solver.
   // a penalized traditional account (tax plus 10% on the whole draw), a Roth 401(k) (the earnings share
   // only, pro rata), a Roth IRA (conversions inside their 5 years, 10% only; then earnings, tax plus
   // 10%). A tie goes to traditional, which keeps Roth growing tax-free. `solverStocks` is the
-  // bisection bracket for traditional stock draws (bond draws always use solveTraditionalForNetFromNeed).
+  // solver's bracket for traditional stock draws (bond draws always use solveTraditionalForNetFromNeed).
   // E1e (spec 6.6): the last resort. When the household's own money cannot meet the need, the inherited accounts are drawn: Roth rows first
   // (cash only), then traditional rows, oldest receipt first. A traditional draw is taxed exactly like a scheduled draw x larger: on the
   // owner's post-remap return, the state's inherited treatment, MAGI, never penalized. The profile fields (inhExtraS, and under a decedent
@@ -489,11 +489,12 @@ import { solveNet, NET_ROOT } from '../../../shared/core/withdrawals/net-solver.
       wd.need = Math.max(0, wd.need - net);
     }
   }
-  // Same job as solveTraditionalForNet, but bisecting from [need, 6*need + 1]
-  // instead of [0, min(balance, 6*need + 1)]. The brackets converge to slightly
-  // different values (~1e-7 relative), so both are kept until the numerics are
-  // unified deliberately; the bond-reserve draw and the historical engine use
-  // this one. `taxableFrac` as in solveTraditionalForNet.
+  // Same job as solveTraditionalForNet, but on the bracket [need, 6*need + 1]
+  // instead of [0, min(balance, 6*need + 1)]. Under the old bisection the two
+  // brackets converged ~1e-7 relative apart; solveNet ends both within a tenth of
+  // a cent of the need on a continuous curve (a cliff can still give them different
+  // crossings), and both stay so no caller changes; the bond-reserve draw and the
+  // historical engine use this one. `taxableFrac` as in solveTraditionalForNet.
   export function solveTraditionalForNetFromNeed(ctx, traditionalBal, need, taxableGainGross, traditionalGross, profile, penalizedFraction, taxableFrac = 1) {
     if (traditionalBal <= 0 || need <= 0) return { fromTrad: 0, tradNet: 0, penalty: 0 };
     const baseTax = taxFor(ctx, profile, taxableGainGross, traditionalGross);

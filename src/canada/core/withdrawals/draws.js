@@ -80,7 +80,7 @@ import { solveNet, bisectNet, NET_ROOT } from '../../../shared/core/withdrawals/
     return from;
   }
   // RRSP/RRIF withdrawals are fully taxable income. `bucket` is 'traditional' |
-  // 'bondTraditional'; `solver` picks the bisection bracket.
+  // 'bondTraditional'; `solver` picks the solver's bracket.
   export function takeTraditional(wd, bucket, amount, solver = solveTraditionalForNet) {
     const { bal } = wd;
     const { fromTrad, tradNet } = solver(wd.ctx, bal[bucket], amount, wd.taxableGainGross, wd.traditionalGross, wd.profile);
