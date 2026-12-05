@@ -263,7 +263,7 @@ import { updateChartGapPartnerButtons, updateChartShiftModeButtons } from './cha
       }
       titleEl.textContent = 'Total assets across retirement dates';
       subEl.textContent =
-        'Investments + cash + home equity, after projected spending and estimated federal and state income tax.';
+        `Investments + cash + home equity${state.otherAssets.length > 0 ? ' + other assets' : ''}, after projected spending and estimated federal and state income tax.`;
       // Legend, hover-tooltip line order, and canvas draw order all follow
       // the same top-to-bottom convention as the CAGR sweep: the "+N"/
       // "Farther" line (later retirement — generally the higher line, more

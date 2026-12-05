@@ -128,8 +128,7 @@ Test: `node test_dynamic_lists.js`.
 ## Other assets (US only)
 
 `state.otherAssets` (US `defaults`: `[]`; Canada has none, `tests/unit/canada/other-assets-absent.test.js`) is a list of things owned or
-bought that the plan holds as net worth, not as investable money. After PR 7 it has an engine and no sidebar list or markup (PR 8), so only
-a loaded save or a test can fill it. A row is `{ name, type, owned, buyAge, price, paid, growth, depreciation, carry, sell,
+bought that the plan holds as net worth, not as investable money. PR 7 built the engine; PR 8 (V218) added the sidebar list (see "The list (PR 8)" below). A row is `{ name, type, owned, buyAge, price, paid, growth, depreciation, carry, sell,
 loan, owner, priceBasis }`; `normalizeUsOtherAssets(s, raw)` (`src/us/core/inputs/list-rules.js`, cap `LIST_MAX`, called after
 `normalizeUsIncomeChanges`, read from the raw save) keeps `type` `'property'` or `'vehicle'` (else property), `owned` only when literally
 `true`, `buyAge` a whole age 0-120 (default 60), `price`, `paid` and `carry` at 0 or more, `growth` -20 to 20 (default 0.5 property, 0 vehicle),
@@ -139,6 +138,49 @@ index of an existing fixed-term (not revolving) loan row that no earlier asset a
 row's own, because Partner A's age can change after a load: the engine clamps against today's age. The key is in `NAMED_LISTS`, in
 `monteCarloSeed` and the plan optimizer's `fingerprintJson` only when it holds a row, and `withoutInertListKeys` drops the `startAge` of a
 loan an asset names (the asset sets its start), so every save without assets hashes as before.
+
+**The list (PR 8, V218).** `DYN.otherAssets` (US `dyn.js`; group `#otherAssetsGroup`, `data-cat="assets"`, placed after Housing; container
+`#otherAssetsFields`, ids `asset<i>...`) draws one row per asset, opt-in options `clampTyped: true`, `linked: ['loans']` and `rowStatus`
+(see [inputs-and-ui.md](inputs-and-ui.md)). A new row (`fresh`) is the normalizer's defaults with the buy age next year. Fields: name; type
+(a switch moves `growth` and `depreciation` to the new type's defaults only while each still holds the old type's, and redraws the list only
+then; the owner is kept); "I own it now" (redraws the list, so the price label reads "Value today" or "Price"); buy age (not owned; an empty box reads
+as next year); price; "What you paid" (owned property only); "Price when I buy" (`priceBasis`, a bought row with growth not 0); growth, depreciation,
+yearly carrying cost; sell age; owner (a couple's property only); "Paid with"; a note. **Keep is a blank sell box**: it stores `'keep'` (`blankTo:
+'keep'`) and a `'keep'` row's box shows empty (placeholder "Keep"). The row header ends with `assetRowStatus(item)`: `Kept`, or `Sold at N`
+with N the sale age the run uses (`assetSaleYear`'s max, so a sale age at or before the buy age shows the year after; a sale past
+`planLastAge` is a keep, as the engine treats it). A typed number is clamped to the field's min / max as it is stored (`clampTyped`): a
+growth of 30 holds 20 at once, and the box is rewritten to the held value on its `change`.
+
+**The loan link.** "Paid with" is a `numeric` select (the stored `loan` is a number; the engine compares with `===`) whose options are the
+function `assetLoanOptions(item, i)`: "Cash from savings" (-1), then each fixed-term loan row no other asset names; the row's own link is
+always listed. The loans list is `linked`: an add or remove of a loan row redraws the assets list, any other edit of a loan (its name too)
+refreshes it in place (`dynApplyVisibility` rebuilds the option lists, leaving a focused select alone). Removing a loan row calls
+`onRemove` -> `remapAssetLoans(assets, removed)` (a link to it becomes -1, a higher one moves down by one), and retyping a loan row to
+revolving calls `unlinkAssetLoan(assets, j)` (a card or a line of credit cannot be named; retyping it back does not restore the link, and the retype takes no undo snapshot); both are sanctioned state writes (CLAUDE.md).
+The asset's note (`assetNote`) says what the loan does (bought: starts when bought and borrows its original principal; owned: its
+balance is paid from the sale; kept: runs its term), warns "Sold the year after it is bought (age N)." for a sale at or before the buy
+age ("Sold next year (age N)." for an owned row, and no warning when the sale is past the plan's end), or points to Other loans when
+there is a price and no loan to pick. The loan row follows the asset: `loanStartsLater` reads `loanStartYearOf` (so a named loan's start
+is the asset's), the loan's start box and started note hide while an asset names it (`namedByAsset`), `assetLoanNote` says "Pays for
+..." / "Tied to ..., owned now", and **the Remaining balance box follows the engine's read**: it is hidden for a loan named by an asset bought in a
+future year (`loanStartsLater`: the engine never reads it, even at principal 0), and for one bought this year while its principal and term are
+both above 0 (it borrows, so the balance is not read). It is shown only for a buy this year with principal or term 0 (for a loan of a bought asset; it borrows nothing,
+and a death in year 0 then reads the balance), beside a warning
+(`Enter the amount to borrow and the term: ...`); an owned asset's loan with balance 0 warns "Enter its remaining balance: the loan runs
+from it."
+
+**Results.** The projection table has an "Other assets" column (`th[data-col="otherAssets"]`, no id, hidden unless a row has the key; set on
+every render) after Home equity. The CSV adds six columns only with an asset (so the 66-column export is unchanged otherwise): "Other
+assets" after "Home equity", then after "One-time expenses" the five flows: "Asset purchases (in one-time expenses)", "Asset carrying costs
+(in other recurring expenses)", "Asset sales (gross; the untaxed part, less a loan paid off, in one-time income, the gain in wages)",
+"Asset sale gains (in wages)" and "Loan paid off from a sale" (named as parts of existing columns, so a sum never counts twice). The print
+report adds an "Other assets" column to the year table and one key-assumption line per asset (`Other asset: <label>`: kind, "owned, worth $X today" or
+"bought this year" / "bought at N" with the price in today's dollars, status, the loan). The chart subtitle and the "Net worth at retirement"
+caption (`#retireNWSub`) add "other assets" when there is a row. The Sankey and cash-flow items read `<label>: sale`, `: carrying cost`,
+`: purchase` and `: loan payoff` (`assetItem` in `sankey-columns.js`; `sub` is the row title only for a named row). The group summary reads
+`N asset(s) · $X today` (the prices).
+
+Test: `tests/unit/us/other-assets-ui.test.js`, `node test_other_assets.js`.
 
 **Years.** `src/shared/core/income/other-assets.js` holds the pure helpers. `assetBuyYear(a, ageA)` is 0 for an owned row, else
 `max(0, round(buyAge - ageA))` (a past buy age buys this year). `assetSaleYear(a, ageA)` is `Infinity` for `'keep'`, else `max(buy + 1,

@@ -36,6 +36,7 @@ import { syncSsSurvivorStart } from './ss-survivor-inputs.js';
     });
     FIELDS.filter((field) => isDomWired(field) && field.sync === 'controls').forEach(syncFieldDom);
     renderLoanFields();
+    renderDynList('otherAssets');
     renderDynList('incomeChanges');
     syncSsSurvivorStart();
     // Partner B's elements hide in single-person mode, and otherwise only when their own registry reveal

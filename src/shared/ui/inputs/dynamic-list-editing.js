@@ -16,6 +16,10 @@ import { render } from '#country/ui/seam-render';
       const spec = DYN[name],
         container = document.getElementById(spec.container);
       if (!container) return;
+      // `spec.linked` (other list names, opt-in): a list whose rows read this one. After an add or a remove it is redrawn; after
+      // any other edit it is only refreshed in place (a forced redraw on a `change` would rebuild it while a click lands in it).
+      const refreshLinked = () => (spec.linked || []).forEach((other) => DYN[other] && dynApplyVisibility(other));
+      const redrawLinked = () => (spec.linked || []).forEach((other) => DYN[other] && renderDynList(other, true));
       // `typed`: a text or number box's `input` event, which renders through scheduleRender (its `change` flushes).
       const apply = (el, typed) => {
         const i = Number(el.dataset.dynI),
@@ -33,12 +37,15 @@ import { render } from '#country/ui/seam-render';
             el.value = item[f.key];
           }
           if (title) title.textContent = listRowLabel(spec, item, i);
+          refreshLinked();
           saveInputs();
           if (!typed && document.getElementById('sankeyCard')?.open) render();
           return;
         }
         const prev = item[f.key];
         if (f.kind === 'check') item[f.key] = el.checked;
+        // `numeric: true` (opt-in): the option's value is stored as a number.
+        else if (f.kind === 'select' && f.numeric) item[f.key] = Number(el.value);
         else if (f.kind === 'select') item[f.key] = el.value;
         else if (f.kind === 'money') item[f.key] = Number(String(el.value).replace(/[^0-9]/g, '')) || 0;
         // `blank: true`: an empty box (a number input also reports '' for partly typed invalid text) deletes the key.
@@ -48,13 +55,19 @@ import { render } from '#country/ui/seam-render';
         else {
           const n = Number(el.value) || 0;
           item[f.key] = f.int ? Math.max(0, Math.round(n)) : n;
+          // `clampTyped: true` (a spec option): a typed number is held to the field's min / max (the box is rewritten on `change`).
+          if (spec.clampTyped && f.kind === 'num') {
+            if (f.min !== undefined && item[f.key] < f.min) item[f.key] = f.min;
+            if (f.max !== undefined && item[f.key] > f.max) item[f.key] = f.max;
+          }
         }
         // `onSet(item, prev)` (a select or check field; never run for a typed box): a new value that changes others of the row's
-        // values; true redraws the row's boxes, and the focus returns to the redrawn field.
+        // values; true redraws the list, and the focus returns to the redrawn field.
         if (!typed && f.onSet && item[f.key] !== prev && f.onSet(item, prev)) {
           renderDynList(name, true);
           document.getElementById(el.id)?.focus();
         } else dynApplyVisibility(name);
+        refreshLinked();
         if (typed) scheduleRender(el);
         else render();
         saveInputs();
@@ -73,6 +86,11 @@ import { render } from '#country/ui/seam-render';
               const item = state[spec.key][Number(e.target.dataset.dynI)];
               if (item) e.target.value = item[f.key];
             }
+            // `clampTyped`: a number box shows the value held (what was typed, clamped).
+            else if (f && spec.clampTyped && f.kind === 'num') {
+              const item = state[spec.key][Number(e.target.dataset.dynI)];
+              if (item && typeof item[f.key] === 'number' && String(e.target.value).trim() !== '' && Number(e.target.value) !== item[f.key]) e.target.value = item[f.key];
+            }
             flushRender();
           }
         }
@@ -84,6 +102,7 @@ import { render } from '#country/ui/seam-render';
           if (state[spec.key].length >= LIST_MAX) return;
           state[spec.key].push(spec.fresh());
           renderDynList(name, true);
+          redrawLinked();
           render();
           saveInputs();
           const rows = container.querySelectorAll('.dyn-row'),
@@ -94,7 +113,10 @@ import { render } from '#country/ui/seam-render';
           if (!state[spec.key][i]) return;
           snapshotForUndo(`Removed ${spec.rowTitle(i, state[spec.key][i]).toLowerCase()}`);
           state[spec.key].splice(i, 1);
+          // `spec.onRemove(i)` (opt-in): fixes what points at the removed row (another list's links), after the splice.
+          if (spec.onRemove) spec.onRemove(i);
           renderDynList(name, true);
+          redrawLinked();
           render();
           saveInputs();
         }

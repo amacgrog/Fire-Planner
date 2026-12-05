@@ -79,6 +79,8 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
     document.getElementById('retireNW').textContent = compact(
       displayValue(retirement.total, retirement.year, retirement.cumFactor),
     );
+    // PR 8: the net worth includes the other assets' values when there are any.
+    document.getElementById('retireNWSub').textContent = state.otherAssets.length > 0 ? 'Includes home equity and other assets' : 'Includes home equity';
     document.getElementById('retireAssetsSub').textContent = state.singlePerson
       ? `when retired at age ${retirement.age}`
       : `when both retire (A ${retirement.age} / B ${retirement.ageB})`;

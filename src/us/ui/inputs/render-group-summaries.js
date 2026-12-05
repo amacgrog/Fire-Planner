@@ -133,6 +133,15 @@ import { openingAccounts, retirementTotal, sumSlots } from '../../core/accounts/
       setGroupState('otherLoansGroupState', '', false);
     }
 
+    // Other assets (PR 8): the rows' prices, today's dollars for both kinds.
+    if (state.otherAssets.length) {
+      const n = state.otherAssets.length,
+        total = state.otherAssets.reduce((sum, a) => sum + (Number(a.price) || 0), 0);
+      setGroupState('otherAssetsGroupState', `✓ ${n} asset${n === 1 ? '' : 's'} · ${compact(total)} today`, true);
+    } else {
+      setGroupState('otherAssetsGroupState', '', false);
+    }
+
     // Additional income.
     if (state.incomeSources.length || state.oneTimeIncome.length) {
       const sourcesTotal = state.incomeSources.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
