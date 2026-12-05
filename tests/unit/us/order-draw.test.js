@@ -18,8 +18,9 @@ const BAL0 = { taxable: 0, taxableBasis: 0, bondTaxable: 0, bondTaxableBasis: 0,
 // The first case's household: taxable 200,000 on a basis of 100,000 (gain ratio 0.5), 10,000 in A's IRA (penalty-free at 60).
 const HH = { taxable: 200000, taxableBasis: 100000, traditional: 10000 };
 const NEED = 15000;
-// At zero tax drawTaxable bisects on [need, 3 need + 1] and keeps the top: need + (2 need + 1) / 2**24.
-const sale = (need) => need + (2 * need + 1) / 2 ** 24;
+// At zero tax drawTaxable's solver (solveNet) prices the bracket's bottom, the need, first; it covers, so the sale is the need
+// itself (the old bisection kept the top of its last step, need + (2 need + 1) / 2**24).
+const sale = (need) => need;
 
 // newTestWithdrawal of src/us/ui/install-test-hooks.js, through the exported newWithdrawal, as the engine builds one.
 // `mix`: a per-age withdrawal-mix map (optimizerState.withdrawalMixByAge, written before the context is built).
@@ -118,7 +119,7 @@ it('smoothing runs when no order is set (A1)', async () => {
   c.expect(wd.mixCandidate).toBe(null);
   c.expect(wd.taxableWithdrawn).toBe(sale(share));
   c.expect(wd.taxableGainGross).toBe(sale(share) * 0.5);
-  // The traditional share's bisection on [0, 6 share + 1] keeps its top: at zero tax within one step of the share.
+  // The traditional share's solve on [0, 6 share + 1]: at zero tax within one old bisection step of the share (it lands on it).
   c.expect(wd.traditionalWithdrawn >= tradShare).toBe(true);
   c.expect(wd.traditionalWithdrawn - tradShare <= (6 * tradShare + 1) / 2 ** 23).toBe(true);
   c.expect(wd.need).toBe(0);
