@@ -1,7 +1,7 @@
 // Field-spec HTML builders and growth fields for the add-as-you-go lists
 
 import { escapeHtml, money } from '../format/numbers.js';
-import { revolvingSchedule, loanStartYear } from '../income/spending-and-loans.js';
+import { revolvingSchedule, loanStartYear, loanStartYearOf, assetNamingLoan } from '../income/spending-and-loans.js';
 import { state } from '../store.js';
 import { LIST_NAME_MAX } from './list-titles.js';
 
@@ -59,7 +59,17 @@ import { LIST_NAME_MAX } from './list-titles.js';
   // PR 6: a fixed-term loan's start age (Partner A's; blank: running now). While it is in the future the remaining balance is not
   // read (the loan starts at its principal), so its box hides; a note asks for the principal and term while either is missing, and
   // for the remaining balance once a start age has passed with none entered.
-  export const loanStartsLater = (it) => loanStartYear(it, state.ageA) > 0;
+  // PR 8: a row of the plan's loans starts as the engine starts it (loanStartYearOf: a loan an other asset names starts with the
+  // asset); a row not in the list (a test's raw row) by its own start age.
+  export const loanStartsLater = (it) => {
+    const i = state.loans.indexOf(it);
+    return (i >= 0 ? loanStartYearOf(state, i) : loanStartYear(it, state.ageA)) > 0;
+  };
+  // PR 8: the other asset that names this loan row, or null (a row not in the list, and every Canada row: no otherAssets).
+  export const namedByAsset = (it) => {
+    const i = state.loans.indexOf(it);
+    return i < 0 ? null : assetNamingLoan(state, i);
+  };
   export const DYN_LOAN_START_FIELD = {
     key: 'startAge',
     kind: 'num',
@@ -72,7 +82,8 @@ import { LIST_NAME_MAX } from './list-titles.js';
     min: 0,
     max: 120,
     step: 1,
-    showIf: (it) => it.type !== 'revolving',
+    // A loan an asset names starts with the asset (its own start age is not read).
+    showIf: (it) => it.type !== 'revolving' && namedByAsset(it) === null,
   };
   export const DYN_LOAN_STARTED_NOTE = {
     key: 'startNote',
@@ -86,7 +97,7 @@ import { LIST_NAME_MAX } from './list-titles.js';
           : { text: 'Enter the amount to borrow and the term: a loan that starts later borrows its original principal.', warn: true };
       return Number(it.balance) > 0 ? { text: '', warn: false } : { text: 'This loan has started: enter its remaining balance.', warn: true };
     },
-    showIf: (it) => it.type !== 'revolving',
+    showIf: (it) => it.type !== 'revolving' && namedByAsset(it) === null,
   };
   export const DYN_REVOLVING_FIELDS = [
     {
@@ -168,7 +179,7 @@ import { LIST_NAME_MAX } from './list-titles.js';
     }
     const money = f.kind === 'money' ? ' class="money"' : '',
       bounds = `${f.min !== undefined ? ` min="${f.min}"` : ' min="0"'}${f.max !== undefined ? ` max="${f.max}"` : ''} step="${f.step || 1}"`,
-      // `blank: true` (opt-in): a missing value shows an empty box, with an optional placeholder.
+      // Under `blank` or `blankTo` (opt-in), a non-number value shows an empty box, with an optional placeholder.
       value = (f.blank || f.blankTo !== undefined) && typeof item[f.key] !== 'number' ? '' : Number(item[f.key]) || 0,
       placeholder = f.placeholder ? ` placeholder="${escapeHtml(f.placeholder)}"` : '';
     return `<div ${wrapAttrs}><label for="${id}">${dynLabel(labelText, f.tip)}${small}</label><input id="${id}" type="number"${money}${bounds}${placeholder} value="${value}" data-dyn-i="${i}" data-dyn-k="${f.key}"></div>`;
