@@ -13,7 +13,7 @@ import { makeCounter } from '../helpers/count.js';
 const require = createRequire(import.meta.url);
 const { ACCOUNTS0, LOAN } = require('../../helpers/plan-households.js');
 
-const NEW_COUNT = 8288;
+const NEW_COUNT = 8986;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -251,6 +251,48 @@ for (const [name, scenario] of [['futureLoan', null], ['futureLoanScenario', { k
     c.expect(cols.filter((k) => item(k, 'borrowed:0') !== undefined).length, name + ': one borrowing year').toBe(1);
     feature(name + ': payments from 62', item(cols[at + 1], 'loan:0')?.value > 0 && item(cols[at - 1], 'loan:0') === undefined);
     feature(name + ': the ratio', scenario === null ? rows[at].loanRatios === null : rows[at].loanRatios[0] > 1);
+  });
+
+// PR 7: other assets. A house bought at 62 on a named loan, with a carrying cost, sold at 66 for a gain (its payoff taken from the
+// sale), and a car bought at 62 on a named loan that has lost half its value by the sale at 66 (underwater: the sale pays what it
+// can, the rest is a Loan payoff item). Every row reconciles in a standard and a market-scenario run.
+const SPELL = { kind: 'inflation', order: 'standard', spell: { age: 61, years: 2, inflation: 10, bondReturn: 3, stockReturn: null } };
+const oAsset = (o) => ({ name: '', type: 'property', owned: false, buyAge: 60, price: 0, paid: 0, growth: 0, depreciation: 0, carry: 0, sell: 'keep', loan: -1, owner: 'joint', priceBasis: 'market', ...o });
+for (const [name, scenario] of [['assets', null], ['assetsScenario', SPELL]])
+  it(`${name}: a sale with a gain and a named loan, a carrying cost, a purchase and an underwater sale`, async () => {
+    const { rows, cols } = await planned(name, {
+      singlePerson: true, ageA: 60, retireAgeA: 60, lifeExpectancyA: 80, inflation: 2, medicalInflation: 0, spending: 40000, taxable: 500000, cash: 20000,
+      stateTax: 'tx', ssMonthlyA: 0, acaEnabled: false, healthcare: 0, tenure: 'rent', rent: 0, pensionYearlyA: 80000, pensionStartAgeA: 60,
+      children: [], incomeSources: [], oneTimeIncome: [], extraExpenses: [], lumpExpenses: [], spendingTiers: [],
+      loans: [
+        { name: 'House loan', principal: 100000, balance: 0, rate: 6, term: 10, extra: 0 },
+        { name: 'Car loan', principal: 30000, balance: 0, rate: 6, term: 10, extra: 0 },
+      ],
+      otherAssets: [
+        oAsset({ name: 'Cabin', buyAge: 62, price: 200000, growth: 5, carry: 3000, sell: 66, loan: 0 }),
+        oAsset({ name: '', type: 'vehicle', buyAge: 62, price: 30000, depreciation: 50, sell: 66, loan: 1 }),
+      ],
+      marketScenario: scenario,
+    });
+    const buy = rows.findIndex((r) => r.age === 62),
+      sale = rows.findIndex((r) => r.age === 66);
+    const cabin = item(cols[sale], 'assetSale:0'),
+      car = item(cols[sale], 'assetSale:1');
+    const s0 = rows[sale].assetSales.find((x) => x.i === 0);
+    c.expect(cabin && [cabin.label, cabin.sub, cabin.list, cabin.value], name + ': the cabin sale').toStrictEqual(['Sold', 'Cabin', 'otherAssets', s0.value - s0.paid]);
+    c.expect(s0.paid > 0 && s0.gain > 0, name + ': the cabin sale has a gain and pays its loan').toBe(true);
+    c.expect(car, name + ': the underwater car nets nothing').toBe(undefined);
+    const rest = rows[sale].assetSales.find((x) => x.i === 1).rest,
+      payoff = item(cols[sale], 'loanPayoff:1');
+    c.expect(rest > 0, name + ': the car is underwater').toBe(true);
+    c.expect(payoff && [payoff.label, payoff.sub, payoff.list, payoff.value], name + ': the payoff item').toStrictEqual(['Loan payoff', 'Asset 2', 'otherAssets', rest]);
+    c.expect(cols.filter((k) => item(k, 'assetSale:0') !== undefined).length, name + ': one sale year').toBe(1);
+    c.expect(item(cols[buy], 'assetBuy:0').value + item(cols[buy], 'assetBuy:1').value, name + ': the purchases are the row figure').toBe(rows[buy].assetBuy);
+    c.expect(item(cols[buy], 'assetBuy:1').sub, name + ': the unnamed row is titled by its position').toBe(undefined);
+    c.expect(cols.filter((k) => item(k, 'assetBuy:0') !== undefined).length, name + ': one purchase year').toBe(1);
+    const carryYears = cols.map((k, y) => (item(k, 'assetCarry:0') !== undefined ? y : -1)).filter((y) => y >= 0);
+    c.expect(carryYears, name + ': the carrying cost from the buy year through the year before the sale').toStrictEqual([buy, buy + 1, buy + 2, buy + 3]);
+    c.expect(item(cols[buy], 'assetCarry:0').value, name + ': the carrying cost is the row figure').toBe(rows[buy].assetCarry);
   });
 
 it('fold: the smallest items fold into one', async () => {
