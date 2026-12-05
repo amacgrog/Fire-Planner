@@ -4,7 +4,7 @@ import { clamp } from '../format/numbers.js';
 import { taxFor } from '#country/core/seam-taxFor';
 import { TAXABLE_BASIS_KEY } from '#country/core/seam-TAXABLE_BASIS_KEY';
 import { DRAW_NET_MAY_DIP } from '#country/core/seam-DRAW_NET_MAY_DIP';
-import { solveNet, bisectNet, NET_ROOT } from './net-solver.js';
+import { solveNet, bisectNet, shortTopMayDip, NET_ROOT } from './net-solver.js';
 
   export function drawTaxable(ctx, pool, basis, need, profile, priorGains = 0, priorTraditionalExtra = 0) {
     if (pool <= 0 || need <= 0) return { taken: 0, net: 0, gain: 0, basisTaken: 0 };
@@ -32,12 +32,12 @@ import { solveNet, bisectNet, NET_ROOT } from './net-solver.js';
       solveNet(netAt, need, lo, top, netLo, netTop, (top - lo) * 2 ** -24);
       taken = NET_ROOT.x;
       net = NET_ROOT.net;
-    } else if (!DRAW_NET_MAY_DIP) {
-      // The pool nets short of the need on a curve that does not dip (US): the pool is the answer, priced.
+    } else if (!DRAW_NET_MAY_DIP && !shortTopMayDip(netAt, need, lo, top, netLo, netTop)) {
+      // The pool nets short of the need, well short at a plausible rate (US): the pool is the answer, priced.
       taken = top;
       net = netTop;
     } else {
-      // The pool nets short of the need where the net can dip (Canada, a benefit that stops in a step): the bisection on the old
+      // The pool nets short of the need where the net can dip (Canada, a benefit that stops in a step; a US state step): the bisection on the old
       // bracket, as before, which finds a draw inside the pool that covers the need when one of its midpoints lands on it.
       let hi = need * 3 + 1;
       lo = need;

@@ -71,6 +71,22 @@ export function solveNet(netAt, target, lo, hi, netLo, netHi, tolX) {
   NET_ROOT.x = hi;
   NET_ROOT.net = netHi;
 }
+// Whether a bracket top that nets short of the target may still have a smaller covering draw below it, so the bisection fallback
+// runs (the US solvers; Canada always runs it: DRAW_NET_MAY_DIP). A net that never falls as the draw grows, with a marginal rate
+// of at most SHORT_RATE, has none. A state's all-or-nothing step (Rhode Island's retirement and Social Security modifications,
+// New York's recapture, ...) makes the net fall by up to thousands of dollars, so a top can net short just past a step while a
+// smaller draw covers. Measured on 384 planned RI / PA / CA / NY households (2026-12-05): 757 of 1.49M short tops had a covering
+// draw the bisection finds; their top netted at most 22.5% short of the target or implied a marginal rate over 0.65 from lo.
+// So the fallback runs when the top nets at most SHORT_GAP of the target short, when the average rate from lo to the top is over
+// SHORT_RATE (netLo: NaN when lo is not priced, then priced here), or when the top's net is NaN (the bisection's covering test).
+export const SHORT_GAP = 0.5;
+export const SHORT_RATE = 0.65;
+export function shortTopMayDip(netAt, target, lo, top, netLo, netTop) {
+  if (netTop !== netTop || target - netTop <= SHORT_GAP * target) return true;
+  if (!(top > lo)) return false;
+  if (netLo !== netLo) netLo = netAt(lo);
+  return 1 - (netTop - netLo) / (top - lo) > SHORT_RATE;
+}
 // The 24-step bisection the solvers ran before solveNet, kept as the fallback when the bracket's (capped) top nets short of the
 // target: on a curve that is not monotone (a Canada benefit cliff) a midpoint inside the pool can still cover, and this finds it as
 // it always did. Returns the final bracket's top; the caller clamps and prices it as before.

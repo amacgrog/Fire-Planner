@@ -1,11 +1,11 @@
 // The draw solvers' root-finder (solveNet, src/shared/core/withdrawals/net-solver.js) on hand-built net curves with hand-computed
 // answers: a linear piece, tax brackets, an upward step, a downward cliff, two crossings, a phase-in, a NaN probe, tiny and huge
-// targets; plus bisectNet, the 24-step fallback. Plan: docs/superpowers/plans/2026-12-05-faster-draw-solver.md, section 5.1.
+// targets; plus bisectNet, the 24-step fallback, and shortTopMayDip, the US guard that decides when it runs. Plan: docs/superpowers/plans/2026-12-05-faster-draw-solver.md, section 5.1.
 import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 47;
+const NEW_COUNT = 54;
 const c = makeCounter();
 
 afterAll(({}, suite) => {
@@ -189,4 +189,24 @@ it('probe counts on a grid of bracket targets: at most 8 probes everywhere, the 
   }
   c.expect(ok).toBe(true);
   c.expect(worst <= 8).toBe(true);
+});
+
+it('shortTopMayDip: a top just past a step runs the fallback (which finds the covering draw); a well-short top at a plausible rate does not', async () => {
+  const { shortTopMayDip, bisectNet } = await load();
+  // a state step: net 0.7 g below 15,000, 0.7 g - 3,000 from 15,000 on; target 10,000 (covered from 14,285.714... to 15,000)
+  const step = (g) => (g < 15000 ? 0.7 * g : 0.7 * g - 3000);
+  // the top 15,500 nets 7,850: 2,150 short, 21.5% of the target (within SHORT_GAP = 50%)
+  c.expect(shortTopMayDip(step, 10000, 0, 15500, 0, step(15500))).toBe(true);
+  const x = bisectNet(step, 10000, 0, 15500);
+  c.expect(x >= 14285.714285714 && x < 15000 && step(x) >= 10000).toBe(true);
+  // a plain 30% curve, the top 5,000 netting 3,500 against 10,000: 65% short at a 30% rate, no fallback
+  c.expect(shortTopMayDip((g) => 0.7 * g, 10000, 0, 5000, 0, 3500)).toBe(false);
+  // a top implying a rate over SHORT_RATE from lo: 10,000 netting 2,000 (80%) against 20,000 (90% short): the fallback runs
+  c.expect(shortTopMayDip((g) => 0.2 * g, 20000, 0, 10000, 0, 2000)).toBe(true);
+  // a NaN top: the bisection's covering test, so the fallback runs
+  c.expect(shortTopMayDip((g) => NaN, 100, 0, 200, 0, NaN)).toBe(true);
+  // lo not priced (NaN): priced here, once; 0.7 g from lo 10,000 to the top 12,000 is a 30% rate, 60% short of 30,000: no fallback
+  const f = counted((g) => 0.7 * g);
+  c.expect(shortTopMayDip(f, 30000, 10000, 12000, NaN, 8400)).toBe(false);
+  c.expect(f.n).toBe(1);
 });

@@ -253,14 +253,20 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   right side, as before); a probe outside the bracket, or the third of three steps that each fail to halve it, bisects, so at most
   3 x 24 + 4 probes. A probe whose net is NaN counts as covering, as in the bisection. Measured on 19 planned US households: 3.3
   probes a solve (the bisection: 24 to 36), `taxFor` calls 4,840,474 -> 966,680. **A pool that nets short:** where the capped top
-  nets short of the target, the answer is the top (all of the pool) and its net, except where the net can dip
-  (`DRAW_NET_MAY_DIP`, a country seam: Canada true, its benefits stop in steps), where the old bisection (`bisectNet`, the same loop)
-  runs on the old bracket and finds a covering draw inside the pool when one of its midpoints lands on it, as it always did. The
-  US skips it (measured: 0 of 1,472,693 short-pool solves on the 384 `conversion_sizing` households would have found one; running it
-  cost most of the speed-up, since every drained account is such a solve). The probes that write the profile (`solveSplitForNet`'s
+  nets short of the target, the answer is the top (all of the pool) and its net, except where the net may dip: there the old
+  bisection (`bisectNet`, the same loop) runs on the old bracket, clamped as before, and finds a covering draw inside the pool when
+  one of its midpoints lands on it, as it always did. Canada always runs it (`DRAW_NET_MAY_DIP`, a country seam: its benefits stop
+  in steps). The US runs it when `shortTopMayDip` (`net-solver.js`) says a covering draw is possible: the top nets at most
+  `SHORT_GAP` (50%) of the target short, or the average rate from the bracket's bottom to the top is over `SHORT_RATE` (0.65), or the
+  top's net is NaN. A state's all-or-nothing step (Rhode Island's retirement and Social Security modifications, New York's
+  recapture, Maryland, Oregon, Ohio, Connecticut) makes the US net fall by thousands past it: on 384 planned RI / PA / CA / NY
+  households 757 of 1.49M short tops had a covering draw inside the pool (all netting at most 22.5% short or at a rate over 0.65; a
+  Texas-only sample had none, which is why a first version skipped the fallback in the US). The guard runs the fallback on about
+  40% of short tops and misses none of them on that sample or on MD / OR / OH / CT; running it on every short top cost most of the
+  speed-up. The probes that write the profile (`solveSplitForNet`'s
   `ownerShareA`, `takeInherited`'s `inhExtra*` / `inhExcl*`) are priced again at the result. A new draw solver goes through
-  `solveNet` (and `bisectNet` behind `DRAW_NET_MAY_DIP` where its pool can net short). Tests: `tests/unit/shared/net-solver.test.js`
-  (hand curves), `tests/unit/us/net-solver-parity.test.js` (against the old bisection on real profiles),
+  `solveNet` (and, where its pool can net short, `bisectNet` behind `DRAW_NET_MAY_DIP` / `shortTopMayDip`). Tests: `tests/unit/shared/net-solver.test.js`
+  (hand curves and the guard), `tests/unit/us/net-solver-parity.test.js` (against the old bisection on real profiles),
   `tests/unit/canada/net-solver-draws.test.js` (the dip fallback on the Nova Scotia cliff).
 - **Tax-code hot-path rules (7D part 2).** `taxFor` is the hottest function (each withdrawal solve probes it about 5 times, 25 to 50
   before the draw solvers above), so: `taxIndexFactor(ctx, yearIndex)` (`src/shared/core/projection/year-factors.js`, with its memo `taxFactorInflation`) remembers the plan's own factor per whole
