@@ -14,13 +14,16 @@ import { buildTaxProfile } from './year-stages.js';
   // unticked (preStartWithheldX false; payroll tax too when its kind is wages), (1 - share) of a partner's Social Security
   // when ssWithheldX is ticked (the caller passes 0 for a partner who did not collect before the start: social-security.js ssCollectedBefore),
   // (1 - share) of a pension unless pensionWithheldX is unticked (the caller passes 0 for one not paid before the start: its
-  // start age is not below the current age), and (1 - share) of the wage
-  // streams that ran before the start (their premiums net as on the return). Self-employment and 'other' streams are not
+  // start age is not below the current age), and the wage streams' months before the start (their premiums net as on the
+  // return): (1 - share) of a row without months' whole year plus a month-dated row's own months before the start (Months
+  // PR 2: STREAM_OUT.preWhole* and held*, so a plan without row months keeps PR 1's amounts). Self-employment and 'other' streams are not
   // withheld. The amount is the household's taxFor plus payrollTax on that money alone, built through buildTaxProfile with
   // every other input 0 (so seOn false, the year's filing status, the survivor remap and the two-filer branch all come from
   // the same code). A dead partner's entered amount is dropped, Partner B's in a single-person plan too.
   // yearFacts: { year, share, age, ageB, filing, singlePerson, isSurvivorPeriod, deceasedIsA, deadA, deadB, ssA, ssB,
-  // pensionA, pensionB, streamWagesA, streamWagesB, streamPremiumA, streamPremiumB } (the stream values: the whole year's).
+  // pensionA, pensionB, streamWholeWagesA, streamWholeWagesB, streamWholePremiumA, streamWholePremiumB (the rows without months:
+  // the whole year's), streamHeldWagesA, streamHeldWagesB, streamHeldPremiumA, streamHeldPremiumB (the rows with months: their
+  // months before the start) }.
   // Called once, in a stub year 0, before the MAGI passes. Allocates (one year a run).
   export function preStartTaxPaid(ctx, f) {
     const inputs = ctx.inputs,
@@ -40,10 +43,10 @@ import { buildTaxProfile } from './year-stages.js';
       ssB = inputs.ssWithheldB === true && f.ssB > 0 ? f.ssB * rest : 0,
       pensionA = inputs.pensionWithheldA !== false && f.pensionA > 0 ? f.pensionA * rest : 0,
       pensionB = inputs.pensionWithheldB !== false && f.pensionB > 0 ? f.pensionB * rest : 0,
-      sWagesA = f.streamWagesA > 0 ? f.streamWagesA * rest : 0,
-      sWagesB = f.streamWagesB > 0 ? f.streamWagesB * rest : 0,
-      sPremA = sWagesA > 0 && f.streamPremiumA > 0 ? f.streamPremiumA * rest : 0,
-      sPremB = sWagesB > 0 && f.streamPremiumB > 0 ? f.streamPremiumB * rest : 0;
+      sWagesA = (f.streamWholeWagesA > 0 ? f.streamWholeWagesA * rest : 0) + f.streamHeldWagesA,
+      sWagesB = (f.streamWholeWagesB > 0 ? f.streamWholeWagesB * rest : 0) + f.streamHeldWagesB,
+      sPremA = sWagesA > 0 ? (f.streamWholePremiumA > 0 ? f.streamWholePremiumA * rest : 0) + f.streamHeldPremiumA : 0,
+      sPremB = sWagesB > 0 ? (f.streamWholePremiumB > 0 ? f.streamWholePremiumB * rest : 0) + f.streamHeldPremiumB : 0;
     const streamWagesA = wageA + sWagesA,
       streamWagesB = wageB + sWagesB;
     if (streamWagesA + streamWagesB + otherA + otherB + ssA + ssB + pensionA + pensionB === 0) return 0;
