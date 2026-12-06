@@ -3,6 +3,7 @@
 import { state } from '../core/store.js';
 import { saveInputs } from './plans/autosave.js';
 import { syncContributionControls } from './inputs/sync-contribution-controls.js';
+import { planStartAccepts, planStartKeys, planStartSchemaFor, setPlanStartKey } from './inputs/plan-start-inputs.js';
 import { FIELDS } from '#country/ui/seam-FIELDS';
 import { mcpAccepts } from '#country/core/seam-mcpAccepts';
 import { mcpSchemaFor } from '#country/core/seam-mcpSchemaFor';
@@ -11,7 +12,8 @@ import { syncControls } from '#country/ui/seam-syncControls';
 
   // load-time: filters FIELDS, an imported constant; reads nothing a statement writes.
   // The update_fire_assumptions MCP tool exposes every numeric field plus each field marked
-  // `mcp`, in registry order. Values of the wrong type, outside a choice's list or outside a number's `min`/`max` are ignored.
+  // `mcp`, in registry order, then the plan start keys (not fields: set-only, plan-start-inputs.js). Values of the wrong type,
+  // outside a choice's list or outside a number's `min`/`max` are ignored.
   const MCP_FIELDS = FIELDS.filter((field) => field.type === 'number' || field.mcp);
   export function registerMcpTools() {
     if (mc?.registerTool) {
@@ -22,7 +24,10 @@ import { syncControls } from '#country/ui/seam-syncControls';
           'Update one or more FIRE projection assumptions and refresh the visible forecast.',
         inputSchema: {
           type: 'object',
-          properties: Object.fromEntries(MCP_FIELDS.map((field) => [field.key, mcpSchemaFor(field)])),
+          properties: Object.fromEntries([
+            ...MCP_FIELDS.map((field) => [field.key, mcpSchemaFor(field)]),
+            ...planStartKeys().map((key) => [key, planStartSchemaFor(key)]),
+          ]),
           additionalProperties: false,
         },
         annotations: { readOnlyHint: false, untrustedContentHint: false },
@@ -35,6 +40,8 @@ import { syncControls } from '#country/ui/seam-syncControls';
               written.add(k);
             }
           }
+          // The plan start keys go through setPlanStartKey (it stores only a set value and prunes), the month first.
+          for (const k of planStartKeys()) if (input && Object.hasOwn(input, k) && planStartAccepts(k, input[k])) setPlanStartKey(k, input[k]);
           // Each written field's clamp hook, as typing runs it, after all the writes (so a call that turns a limit's switch on and
           // sets a value past the old limit keeps the value, whatever the order of its keys); a rejected value runs none.
           for (const field of MCP_FIELDS) if (written.has(field.key)) (field.onInput || field.onChange)?.();

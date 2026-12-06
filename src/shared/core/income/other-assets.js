@@ -1,6 +1,7 @@
 // Other assets (US, PR 7): the pure buy / sale year, value, carrying cost, death share and gain of an asset row, and the run's asset state
 
 import { pct } from '../format/numbers.js';
+import { planYearShare } from './year-share.js';
 
   // The year (0 = this year) an asset is held from: an owned one from year 0, a bought one at its buy age (a past age buys this year).
   export function assetBuyYear(a, ageA) {
@@ -13,14 +14,27 @@ import { pct } from '../format/numbers.js';
   }
   // The asset's value in `year`, with `factor` the run's price level at that year: 0 before the buy year and after the sale year.
   // G is the yearly growth, R growth net of depreciation. The buy year's value is the purchase price, the sale year's the sale value.
-  export function assetValue(a, ageA, year, factor) {
+  // Months PR 1: `share` is year 0's share of a year (planYearShare(inputs, 0)): with a stub year 0 the growth from today to
+  // year y's value runs over y - 1 + share years (stubYears), the price level `factor` is unchanged.
+  export function assetValue(a, ageA, year, factor, share = 1) {
     const b = assetBuyYear(a, ageA);
     if (year < b || year > assetSaleYear(a, ageA)) return 0;
     const G = 1 + pct(a.growth),
       R = G * (1 - pct(a.depreciation));
+    if (share !== 1) {
+      const t = stubYears(year, share),
+        tb = stubYears(b, share);
+      if (a.owned) return a.price * factor * Math.pow(R, t);
+      if (a.priceBasis === 'budget') return a.price * factor * Math.pow(R, t - tb);
+      return a.price * factor * Math.pow(G, tb) * Math.pow(R, t - tb);
+    }
     if (a.owned) return a.price * factor * Math.pow(R, year);
     if (a.priceBasis === 'budget') return a.price * factor * Math.pow(R, year - b);
     return a.price * factor * Math.pow(G, b) * Math.pow(R, year - b);
+  }
+  // The years of growth from today to the top of year y when year 0 lasts `share` of a year.
+  function stubYears(y, share) {
+    return y === 0 ? 0 : y - 1 + share;
   }
   // The yearly carrying cost in today's dollars scaled by the price level, from the buy year through the year before the sale.
   export function assetCarry(a, ageA, year, factor) {
@@ -61,11 +75,12 @@ import { pct } from '../format/numbers.js';
   // death year, and the payoff of the row's named loan when the loan ends this year (its sale year; `loans` are the run's
   // schedules). After the death year nothing is paid at the sale: the death year paid the balance (loanYearPayment).
   export function assetYearTop(ctx, run, year, factor, loans, deathYear, deceasedIsA, deceasedIsB) {
-    const ageA = ctx.inputs.ageA;
+    const ageA = ctx.inputs.ageA,
+      share0 = planYearShare(ctx.inputs, 0); // Months PR 1: a stub year 0 shortens the assets' growth (assetValue)
     let held = 0;
     for (let i = 0; i < run.n; i++) {
       const a = run.rows[i],
-        v = assetValue(a, ageA, year, factor);
+        v = assetValue(a, ageA, year, factor, share0);
       run.value[i] = v;
       if (!a.owned && year === run.buy[i]) run.basis[i] = v;
       if (year === deathYear && year >= run.buy[i] && year <= run.sale[i]) {

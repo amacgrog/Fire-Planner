@@ -18,6 +18,7 @@ import { filingRow, taxYearOf } from '../tax/federal-rules.js';
 import { freeTraditionalFills, newWithdrawal, fillTraditional } from '../withdrawals/draws.js';
 import { growBalances, withdrawRequiredDistributions, applyWithdrawalTiming } from './balances.js';
 import { withdrawalTimingFraction } from '../../../shared/core/projection/withdrawal-timing.js';
+import { planStartMonthOf, planYearShare, stubReturn, uiWeeksAfterStart } from '../../../shared/core/income/year-share.js';
 import { COVER_CTX, listAmountsForYear, streamCoverBits } from '../income/streams-and-lumps.js';
 import { irmaaAppealKind, irmaaAppealTable, returnMagis, irmaaSurcharge, irmaaMagiOf } from '../healthcare/irmaa.js';
 import { investmentIncome, filingStatusFor, SE_OUT, payrollTax, selfEmploymentTax, taxFor } from '../tax/federal-tax.js';
@@ -32,11 +33,12 @@ import { accountBalances, accountsClone, accountsContribute, accountsConvertPrev
 import { routeSurplus, SURPLUS_OUT } from './year-modes.js';
 import { inheritedLedger, INH_OUT, INH_CTX, inheritedYear, inheritedApply, inheritedClone, inheritedRestore, inheritedTimingLoss } from '../income/inherited.js';
 import { returnStatusA, irmaaSsOf } from '../tax/social-security-tax.js';
-import { marriedAtYear, socialSecurityIncome } from '../income/social-security.js';
+import { marriedAtYear, socialSecurityIncome, ssCollectedBefore } from '../income/social-security.js';
 import { activeIncomeChange } from '../income/income-changes.js';
 import { newAssetRun, assetYearTop } from '../../../shared/core/income/other-assets.js';
 import { requiredDistributions } from '../income/distributions.js';
 import { housingForYear, buildTaxProfile, k401Fractions, stateReadsK401 } from '../income/year-stages.js';
+import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
 import { iraDeductionLimit, iraRange } from '../income/ira-deduction.js';
 import { iraBasisOpening, iraBasisRatios, conversionTaxable, conversionGross, backdoorMove } from '../accounts/ira-basis.js';
 import { stateRuleForYear } from '../tax/state-tax.js';
@@ -346,6 +348,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     const retirementYear = singlePerson
       ? Math.max(0, retireAgeA - inputs.ageA)
       : Math.max(0, retireAgeA - inputs.ageA, retireAgeB - inputs.ageB);
+    // Months PR 1: a stub year 0 records no baseline (guardrail, firstWithdrawal): a plan retired now records year 1.
+    const firstYear = retirementYear === 0 && planYearShare(inputs, 0) !== 1 ? 1 : retirementYear;
     const bondYears = getBondYears(ctx.inputs);
     // The pre-retirement ladder is sized once from the plan's assumed inflation (not the path's) and the plan-priced futureBuy
     // (the year loop re-prices a purchase to the path),
@@ -391,11 +395,22 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     const appeal = irmaaAppealTable(ctx, { singlePerson, retireAgeA, retireAgeB, deathYear, deceasedIsA, deceasedIsB, projectionYears });
     // Cliff plan: growth of the IRMAA tiers over the two-year lookback, at the plan's assumed inflation.
     const irmaaGrowth2 = (1 + source.inflation) * (1 + source.inflation);
+    // Months PR 1: the plan start month (0: none, a whole year 0).
+    const startMonth = planStartMonthOf(inputs);
     for (let age = inputs.ageA, year = 0; year <= projectionYears; age++, year++) {
-      const { stockReturn, bondReturn, bondYield, factor, limitFactor, yearInflation } = source.yearInputs(year);
+      const { stockReturn: stockReturn0, bondReturn: bondReturn0, bondYield, factor, limitFactor, yearInflation } = source.yearInputs(year);
+      // Months PR 1: the year's share of a year (below 1 only in a stub year 0, from the start month to December). The recurring
+      // flows are that share of a whole year's; the one-time items and the RMD stay whole. Every growth read uses the stub's
+      // returns (stubReturn: the yearly return compounded over the share; the return itself at share 1); only investmentIncome
+      // reads the raw yield and HYSA rate (then times the share).
+      const share = planYearShare(inputs, year),
+        stub = share !== 1,
+        stockReturn = stub ? stubReturn(stockReturn0, share) : stockReturn0,
+        bondReturn = stub ? stubReturn(bondReturn0, share) : bondReturn0,
+        hysaY = stub ? stubReturn(hysa, share) : hysa;
       // The home follows this run's inflation (a path year with the plan's own inflation gives homeGrowth itself); a purchase this
       // year is priced at the path's price level. Both are fixed here, before the MAGI passes.
-      const homeGrowthYear = homeGrowthForYear(homeGrowth, yearInflation, source.inflation);
+      const homeGrowthYear = stub ? stubReturn(homeGrowthForYear(homeGrowth, yearInflation, source.inflation), share) : homeGrowthForYear(homeGrowth, yearInflation, source.inflation);
       if (futureBuy !== null && year === futureBuy.buyYear) {
         // On a historical path at exactly the plan's inflation, cumFactor differs from Math.pow by a few ulps, so the ratio can be 1 ± ε
         // and the purchase moves in the last bit: expected and harmless.
@@ -425,8 +440,11 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       // same operation as before). An Unemployed change pays 0 and ends the job's coverage; a $0 change without the box keeps it.
       const chgA = workingA ? activeIncomeChange(inputs, 'A', age) : null,
         chgB = workingB ? activeIncomeChange(inputs, 'B', ageB) : null;
-      const payA = workingA ? (chgA === null ? inputs.incomeA : chgA.unemployed ? 0 : chgA.amount) * incomeFactor : 0,
-        payB = workingB ? (chgB === null ? inputs.incomeB : chgB.unemployed ? 0 : chgB.amount) * incomeFactor : 0;
+      // Months PR 1: payFullA/B are the whole year's pay (the contributions are priced on it); payA/B the stub's share of it.
+      const payFullA = workingA ? (chgA === null ? inputs.incomeA : chgA.unemployed ? 0 : chgA.amount) * incomeFactor : 0,
+        payFullB = workingB ? (chgB === null ? inputs.incomeB : chgB.unemployed ? 0 : chgB.amount) * incomeFactor : 0,
+        payA = stub ? payFullA * share : payFullA,
+        payB = stub ? payFullB * share : payFullB;
       // E1c: a self-employed partner's main income is business profit, not wages.
       const seMainA = inputs.incomeKindA === 'self' ? payA : 0,
         seMainB = inputs.incomeKindB === 'self' ? payB : 0;
@@ -436,11 +454,13 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       // Unemployed change's start year only and only while working (under the death-clamped retirement age); not-earned income.
       const jobA = workingA && inputs.incomeKindA !== 'self' && (chgA === null || !chgA.unemployed),
         jobB = workingB && inputs.incomeKindB !== 'self' && (chgB === null || !chgB.unemployed);
-      const uiA = chgA !== null && chgA.unemployed && age === chgA.startAge ? chgA.benefitWeekly * Math.min(52, chgA.weeks) * factor : 0,
-        uiB = chgB !== null && chgB.unemployed && ageB === chgB.startAge ? chgB.benefitWeekly * Math.min(52, chgB.weeks) * factor : 0;
-      const { extraIncome, streams, lumps, oneTimeAmount, extraExpense, lumpExpense } = listAmountsForYear(ctx, {
+      // Months PR 1: in a stub year 0 a row starting at the current age (January, no months of it yet) pays the weeks left after
+      // the start (uiWeeksAfterStart); every later row is untouched.
+      const uiA = chgA !== null && chgA.unemployed && age === chgA.startAge ? chgA.benefitWeekly * (stub ? uiWeeksAfterStart(Math.min(52, chgA.weeks), startMonth) : Math.min(52, chgA.weeks)) * factor : 0,
+        uiB = chgB !== null && chgB.unemployed && ageB === chgB.startAge ? chgB.benefitWeekly * (stub ? uiWeeksAfterStart(Math.min(52, chgB.weeks), startMonth) : Math.min(52, chgB.weeks)) * factor : 0;
+      const { extraIncome, streams, lumps, oneTimeAmount, extraExpense, lumpExpense, extraExpenseFull } = listAmountsForYear(ctx, {
         age, ageB, year, factor, incomeFactor, single: singlePerson,
-        deadA: deceasedIsA && year >= deathYear, deadB: deceasedIsB && year >= deathYear, assets: assetRun,
+        deadA: deceasedIsA && year >= deathYear, deadB: deceasedIsB && year >= deathYear, assets: assetRun, share,
       });
       // E1d: this year's taxable one-time income (LUMP_OUT is a scratch object; the guardrail skip and row.income read
       // these late in the year body).
@@ -451,8 +471,24 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         lumpGainA = lumps.gainA, lumpGainB = lumps.gainB,
         lumpNoNiitA = lumps.gainNoNiitA, lumpNoNiitB = lumps.gainNoNiitB;
       // The not-earned stream income on each slot before the unemployment benefit (PR 5 appends the benefit to it).
-      const streamOtherA0 = lumpYear ? streams.otherA + lumpOtherA : streams.otherA,
-        streamOtherB0 = lumpYear ? streams.otherB + lumpOtherB : streams.otherB;
+      // Months PR 1 (Task 4): in a stub year 0 the return carries the whole year's income: the streams' whole-year amounts
+      // (STREAM_OUT.pre*: every row active in year 0 ran before the start) and the before-start income a partner entered
+      // (preStartIncomeX: kind wages on the wage side, so payroll tax and the wage base count it; 'other' on the not-earned
+      // slot). A dead partner's entry and Partner B's in a single-person plan are dropped. The cash keeps the stub's share
+      // (`wages` reads the unprefixed stream fields). These are constants fixed before the MAGI passes: no snapshot or estimate.
+      let preWageA = 0, preWageB = 0, preOtherA = 0, preOtherB = 0;
+      if (stub) {
+        const amtA = deceasedIsA && year >= deathYear ? 0 : preStartAmount(inputs.preStartIncomeA),
+          amtB = singlePerson || (deceasedIsB && year >= deathYear) ? 0 : preStartAmount(inputs.preStartIncomeB);
+        if (inputs.preStartKindA === 'other') preOtherA = amtA; else preWageA = amtA;
+        if (inputs.preStartKindB === 'other') preOtherB = amtB; else preWageB = amtB;
+      }
+      const streamOtherA0 = stub
+          ? (lumpYear ? streams.preOtherA + lumpOtherA : streams.preOtherA) + preOtherA
+          : lumpYear ? streams.otherA + lumpOtherA : streams.otherA,
+        streamOtherB0 = stub
+          ? (lumpYear ? streams.preOtherB + lumpOtherB : streams.preOtherB) + preOtherB
+          : lumpYear ? streams.otherB + lumpOtherB : streams.otherB;
       // E1e: this year's scheduled inherited draws (pre-remap slots) and Roth payout; known now, so per-year constants like the RMD.
       let inhDraw = 0, inhDrawA = 0, inhDrawB = 0, inhRothPayout = 0;
       if (inh !== null) {
@@ -468,23 +504,59 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       }
       // E1d: Social Security wages for the wage base, payroll tax and the profile (a wages lump has no premium, no
       // contribution and no coverage, so it never touches `streams`).
-      const ssWagesA = lumpYear ? streams.wagesA + lumpWagesA : streams.wagesA,
-        ssWagesB = lumpYear ? streams.wagesB + lumpWagesB : streams.wagesB;
+      // Months PR 1 (Task 4): a stub year's return-side wages (the wage base, payroll tax, the profile) add the wage streams'
+      // months before the start and the entered before-start wages; their premiums (retPremiumA/B) are the whole year's too.
+      const ssWagesA = stub
+          ? (lumpYear ? streams.preWagesA + lumpWagesA : streams.preWagesA) + preWageA
+          : lumpYear ? streams.wagesA + lumpWagesA : streams.wagesA,
+        ssWagesB = stub
+          ? (lumpYear ? streams.preWagesB + lumpWagesB : streams.preWagesB) + preWageB
+          : lumpYear ? streams.wagesB + lumpWagesB : streams.wagesB,
+        retPremiumA = stub ? streams.prePremiumA : streams.premiumA,
+        retPremiumB = stub ? streams.prePremiumB : streams.premiumB;
       const paychecks = paychecksPerYear[inputs.payFrequency] || 26;
-      const healthPremiumA = jobA ? inputs.healthPremiumA * paychecks * factor * medicalGrowth(ctx, year) : 0,
-        healthPremiumB = jobB ? inputs.healthPremiumB * paychecks * factor * medicalGrowth(ctx, year) : 0;
+      // Months PR 1: the stub's share of the year's premiums (healthPremiumFullA/B: the whole year's, for the contributions' SE pricing).
+      const healthPremiumFullA = jobA ? inputs.healthPremiumA * paychecks * factor * medicalGrowth(ctx, year) : 0,
+        healthPremiumFullB = jobB ? inputs.healthPremiumB * paychecks * factor * medicalGrowth(ctx, year) : 0,
+        healthPremiumA = stub ? healthPremiumFullA * share : healthPremiumFullA,
+        healthPremiumB = stub ? healthPremiumFullB * share : healthPremiumFullB;
       // E1c: self-employment profit per person (main income plus self streams), SE tax, its deductible half and the net
       // earnings that carry the Additional Medicare Tax. Social Security wages (net of the premium) use up the wage base.
-      const seA = seMainA + streams.selfA,
-        seB = seMainB + streams.selfB;
+      // Months PR 1 (Task 4): a stub year's self streams carry their months before the start on the return (whole-year SE tax).
+      const seA = seMainA + (stub ? streams.preSelfA : streams.selfA),
+        seB = seMainB + (stub ? streams.preSelfB : streams.selfB);
       let seTaxA = 0, halfA = 0, seNeA = 0, seTaxB = 0, halfB = 0, seNeB = 0;
       if (seA > 0) {
-        selfEmploymentTax(ctx, seA, Math.max(0, wageA - healthPremiumA) + Math.max(0, ssWagesA - streams.premiumA), year, SE_OUT);
+        selfEmploymentTax(ctx, seA, Math.max(0, wageA - healthPremiumA) + Math.max(0, ssWagesA - retPremiumA), year, SE_OUT);
         seTaxA = SE_OUT.tax; halfA = SE_OUT.half; seNeA = SE_OUT.ne;
       }
       if (seB > 0) {
-        selfEmploymentTax(ctx, seB, Math.max(0, wageB - healthPremiumB) + Math.max(0, ssWagesB - streams.premiumB), year, SE_OUT);
+        selfEmploymentTax(ctx, seB, Math.max(0, wageB - healthPremiumB) + Math.max(0, ssWagesB - retPremiumB), year, SE_OUT);
         seTaxB = SE_OUT.tax; halfB = SE_OUT.half; seNeB = SE_OUT.ne;
+      }
+      // Months PR 1 ("Decisions"): a stub year's contributions are priced on the whole year's pay (wages, self-employment profit
+      // and its SE tax half, the streams' whole-year amounts), then prorated below; with no stub these are the year's own.
+      let wageFullA = wageA, wageFullB = wageB, seMainFullA = seMainA, seMainFullB = seMainB, seFullA = seA, seFullB = seB,
+        halfFullA = halfA, halfFullB = halfB, streamWagesFullA = streams.wagesA, streamWagesFullB = streams.wagesB;
+      if (stub) {
+        wageFullA = inputs.incomeKindA !== 'self' ? payFullA : 0;
+        wageFullB = inputs.incomeKindB !== 'self' ? payFullB : 0;
+        seMainFullA = inputs.incomeKindA === 'self' ? payFullA : 0;
+        seMainFullB = inputs.incomeKindB === 'self' ? payFullB : 0;
+        seFullA = seMainFullA + streams.preSelfA;
+        seFullB = seMainFullB + streams.preSelfB;
+        streamWagesFullA = streams.preWagesA;
+        streamWagesFullB = streams.preWagesB;
+        halfFullA = 0;
+        halfFullB = 0;
+        if (seFullA > 0) {
+          selfEmploymentTax(ctx, seFullA, Math.max(0, wageFullA - healthPremiumFullA) + Math.max(0, streamWagesFullA + lumpWagesA - streams.prePremiumA), year, SE_OUT);
+          halfFullA = SE_OUT.half;
+        }
+        if (seFullB > 0) {
+          selfEmploymentTax(ctx, seFullB, Math.max(0, wageFullB - healthPremiumFullB) + Math.max(0, streamWagesFullB + lumpWagesB - streams.prePremiumB), year, SE_OUT);
+          halfFullB = SE_OUT.half;
+        }
       }
       // E1c: employer health coverage this year: a W-2 main job while working, or a W-2 stream with a premium. It replaces
       // "working" in every health-insurance rule (marketplace eligibility, Medicare, IRMAA); `workingX` keeps its meaning
@@ -497,19 +569,44 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       if (lumpYear) wages += lumpFlow;
       // PR 5: the unemployment benefit (appended: a year without it keeps the old sum).
       if (uiA + uiB > 0) wages += uiA + uiB;
-      const {
+      let {
         traditionalContribA, traditionalContribB, traditionalContrib, rothContrib, acct: acctContrib,
         employerContrib: employerMatch, streamWageCutA, streamWageCutB, soloPlanCutA, soloPlanCutB, soloIraCutA, soloIraCutB,
         coveredA, coveredB, iraTradA, iraTradB, iraLimitA, iraLimitB,
       } = retirementContributions(ctx, {
-        wageA, wageB, age, ageB, singlePerson, limitFactor,
-        streamList: streams.contrib, streamWagesA: streams.wagesA, streamWagesB: streams.wagesB,
-        seA, seB, seMainA, seMainB, halfA, halfB,
+        wageA: wageFullA, wageB: wageFullB, age, ageB, singlePerson, limitFactor,
+        streamList: streams.contrib, streamWagesA: streamWagesFullA, streamWagesB: streamWagesFullB,
+        seA: seFullA, seB: seFullB, seMainA: seMainFullA, seMainB: seMainFullB, halfA: halfFullA, halfB: halfFullB,
       });
-      const { ssA, ssB, ss } =
+      // Months PR 1: a stub year contributes its share of the whole year's money (the coverage and the IRA limits are the year's).
+      if (stub) {
+        traditionalContribA *= share; traditionalContribB *= share; traditionalContrib *= share; rothContrib *= share;
+        for (let i = 0; i < 4; i++) { acctContrib.trad[i] *= share; acctContrib.roth[i] *= share; }
+        employerMatch *= share; streamWageCutA *= share; streamWageCutB *= share;
+        soloPlanCutA *= share; soloPlanCutB *= share; soloIraCutA *= share; soloIraCutB *= share;
+        iraTradA *= share; iraTradB *= share;
+      }
+      const { ssA: ssFullA, ssB: ssFullB, ss: ssFull } =
         socialSecurityIncome(ctx, { year, age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA, deathYear });
-      const { pensionA, pensionB, pension } =
+      const { pensionA: pensionFullA, pensionB: pensionFullB, pension } =
         pensionIncome(ctx, { age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA });
+      // Months PR 1 ("Decisions"): a pension is the whole year's on the return and in the MAGI only when it was paid before the
+      // start (its start age below the partner's current age, as CPP/OAS in Canada); one that starts at the current age starts
+      // at the plan start and carries the stub there, as in the cash. The cash flow and the row read the stub's share either way.
+      // Social Security is the whole year's on the return and in the MAGI only for a
+      // partner who collected it before the start (ssCollectedBefore: the collecting boxes); one who
+      // starts in year 0 carries the stub there too (Task 4 fix 1). The cash is the stub's share of the whole year either way.
+      const pensionColA = stub && inputs.pensionStartAgeA < inputs.ageA,
+        pensionColB = stub && !singlePerson && inputs.pensionStartAgeB < inputs.ageB,
+        pensionA = stub && !pensionColA ? pensionFullA * share : pensionFullA,
+        pensionB = stub && !pensionColB ? pensionFullB * share : pensionFullB;
+      const ssColA = stub && ssCollectedBefore(inputs, 'A', singlePerson),
+        ssColB = stub && ssCollectedBefore(inputs, 'B', singlePerson),
+        ssA = stub && !ssColA ? ssFullA * share : ssFullA,
+        ssB = stub && !ssColB ? ssFullB * share : ssFullB,
+        ss = stub && !(ssColA && ssColB) ? ssA + ssB : ssFull;
+      const ssCash = stub ? ssFull * share : ssFull,
+        pensionCash = stub ? pension * share : pension;
       const { traditionalBeforeRmd, rmdA, rmdB, rmd, sepp72A, sepp72B, seppSlots, seppActive, seppLocked } = requiredDistributions(ctx, {
         traditional: bal.traditional,
         bondTraditional: bal.bondTraditional,
@@ -525,12 +622,26 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         retireAgeA,
         retireAgeB,
       });
-      const housingYear = housingForYear(ctx, year, factor, schedule, futureBuy);
-      const housing = housingYear.housing;
+      // Months PR 1: in a stub year `housing` is the cash (the stub's share; the schedules' own stub payments) and the return's
+      // values stay a whole year's; housingFull (the reserve sizing) is the whole year's cash.
+      const housingYear = housingForYear(ctx, year, factor, schedule, futureBuy, share);
+      const housing = housingYear.housing,
+        housingFull = stub ? housingForYear(ctx, year, factor, schedule, futureBuy, 1, true).housing : housing;
       if (housingYear.mortgage !== null) bal.mortgage = housingYear.mortgage;
       if (housingYear.homeValue !== null) bal.home = housingYear.homeValue;
-      const { loanPayment, loanCash } = loanPaymentForYear(ctx, { year, deathYear, isSurvivorPeriod, loans });
+      const { loanPayment, loanCash, loanPaymentFull } = loanPaymentForYear(ctx, { year, deathYear, isSurvivorPeriod, loans, stub });
       const { filing } = filingStatusFor(ctx, { age, singlePerson, isSurvivorPeriod, year, deathYear });
+      // Months PR 1 (Task 4): the tax already withheld on the stub year's money earned before the start (preStartTaxPaid); the
+      // flow adds it back. A constant fixed before the MAGI passes: no snapshot or estimate.
+      const preTax = stub
+        ? preStartTaxPaid(ctx, {
+            year, share, age, ageB, filing, singlePerson, isSurvivorPeriod, deceasedIsA,
+            deadA: deceasedIsA && year >= deathYear, deadB: deceasedIsB && year >= deathYear,
+            ssA: ssColA ? ssA : 0, ssB: ssColB ? ssB : 0, pensionA: pensionColA ? pensionA : 0, pensionB: pensionColB ? pensionB : 0,
+            streamWagesA: streams.preWagesA, streamWagesB: streams.preWagesB,
+            streamPremiumA: streams.prePremiumA, streamPremiumB: streams.prePremiumB,
+          })
+        : 0;
       // E1c: 162(l) is barred in a year the person has employer coverage, or could join a spouse's employer plan (an
       // unticked box means no affordable offer; an unmarried partner's employer never bars it).
       const jointYear = filingRow(filing).joint && !singlePerson && !isSurvivorPeriod,
@@ -539,6 +650,10 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       // Dividends and interest earned this year on start-of-year balances;
       // taxed now (via profile.invOrd/invQual) and counted in MAGI.
       const inv = investmentIncome(ctx, bal.taxable, bal.bondTaxable, bal.cash, bondYield, hysa);
+      // Months PR 1: a stub year earns its share of the year's dividends and interest (priced on the raw yield and HYSA rate).
+      if (stub) {
+        inv.ordinary *= share; inv.qualified *= share; inv.divTotal *= share; inv.bondInterest *= share;
+      }
       // PR 2 (IRA basis): a year that starts with basis fixes each partner's ratio on the grown IRA (the ledger's start-of-year
       // shares times the grown pool, as growBalances will grow it; deviation 4) and recovers basis pro rata on each outflow.
       // The RMD's tax-free part per partner is the ratio times the IRA dollars in that partner's draw, replaying the ledger's
@@ -621,8 +736,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         streamOtherB: uiB > 0 ? streamOtherB0 + uiB : streamOtherB0,
         streamWageCutA,
         streamWageCutB,
-        streamPremiumA: streams.premiumA,
-        streamPremiumB: streams.premiumB,
+        streamPremiumA: retPremiumA,
+        streamPremiumB: retPremiumB,
         ssA,
         ssB,
         age,
@@ -1143,6 +1258,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           ssA: profile.ssA || 0,
           ssB: profile.ssB || 0,
           irmaaStA,
+          share, // Months PR 1: the stub's share of the year's costs (healthcareCost)
           // B5 (spec 6.2): the return's price. 0 in-year; the settlement captures the paid coverage kinds with -1, prices the
           // return with 1 (reconKindA: the household or A's return, reconKindB: B's), and resets it to 0.
           recon: 0,
@@ -1430,10 +1546,11 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         let totalIncome = otherA + otherB + ss + inv.ordinary + inv.qualified + conversionAmount;
         if (lumpYear) totalIncome += lumpGainA + lumpGainB; // E1d: the year's lump gains (appended)
         if (iraOn) totalIncome += iraAdd; // the IRA dollars added back to income: the nondeductible contributions and the backdoor's taxable part (appended)
-        const baseSpend =
+        const baseSpendFull =
           baseSpendingNominal(ctx, age, year, factor, incomeFactor) *
           guardrailSpendingMultiplier(ctx, guardrails, working) *
           (isSurvivorPeriod ? pct(inputs.survivorSpendingPct) : 1);
+        const baseSpend = stub ? baseSpendFull * share : baseSpendFull; // Months PR 1: the stub's share
         if (lumpYear) guardrails.prevPortfolio = null; // E1d decision 11: the year after a lump year holds
         // acaEligibleA/B (computed above, before the Roth-conversion guard) say
         // which partners are on the individual market this year.
@@ -1472,7 +1589,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // The year's medical expenses for the itemized deduction (O2): premiums, Medicare and the care itself, less the
         // premiums deducted under 162(l). Set every pass: it follows the premium, which follows this pass's MAGI estimate.
         profile.medicalExpense = seLive ? healthcare + ltc - (seRealA + seRealB) : healthcare + ltc;
-        const ficaTax = payrollTax(ctx, { wageA, wageB, healthPremiumA, healthPremiumB, filing, year, streamWagesA: ssWagesA, streamWagesB: ssWagesB, streamPremiumA: streams.premiumA, streamPremiumB: streams.premiumB, seTaxA, seTaxB, seNeA, seNeB });
+        const ficaTax = payrollTax(ctx, { wageA, wageB, healthPremiumA, healthPremiumB, filing, year, streamWagesA: ssWagesA, streamWagesB: ssWagesB, streamPremiumA: retPremiumA, streamPremiumB: retPremiumB, seTaxA, seTaxB, seNeA, seNeB });
         const tax = taxFor(ctx, profile, 0, conversionAmount) + ficaTax;
         // E1e decisions 15, 16 (spec 6.7): the need as if the inheritance were not there: the scheduled draw net of its own tax and of
         // the premium credit it costs this year. One taxFor and one healthcareCost per pass, only in a draw year.
@@ -1503,23 +1620,25 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // year.
         let totalTax = tax;
         let expenses = baseSpend + healthcare + ltc + housing + loanPayment + extraExpense + lumpExpense;
-      const bondTarget = mode.bucketStrategy ? (expenses - lumpExpense) * bondYears : null;
+        // Months PR 1 ("Decisions"): the reserves are sized on a whole year's spending (a stub year's whole-year values).
+        const expensesFull = stub ? baseSpendFull + hcOut.healthcareFull + hcOut.ltcFull + housingFull + loanPaymentFull + extraExpenseFull + lumpExpense : expenses;
+      const bondTarget = mode.bucketStrategy ? (expensesFull - lumpExpense) * bondYears : null;
         // The standard mode's maintained reserve (Batch 5 step 5b): after the ladder build, the same target, held by a trim
         // before the withdrawal, a refill after it (withdrawal years) and the surplus (surplus years). Null: no reserve to hold.
         // The year's spending it is sized on leaves out the one-off outlays: the lump expenses, as the bucket mode does, and the
         // purchase cash of a future home in its buy year (in `housing`), or the buy year's target and refill would be years of
         // the house price.
-        const reserveSpend = expenses - lumpExpense - (futureBuy !== null && year === futureBuy.buyYear ? futureBuy.purchaseCash : 0);
+        const reserveSpend = expensesFull - lumpExpense - (futureBuy !== null && year === futureBuy.buyYear ? futureBuy.purchaseCash : 0);
         const stdBondTarget = !mode.bucketStrategy && bondYears > 0 && year > ladder.rotationEndYear ? reserveSpend * bondYears : null;
         // Cash flow after spending, tax and contributions. The two modes sum the same terms in a
         // different order. The results differ only by rounding, but the withdrawal bisection can
         // amplify that into visibly different numbers, so each keeps its own order until the
         // numerics are unified deliberately.
         let flow = mode.bucketStrategy
-          ? wages + ss + pension + rmd - expenses - tax - traditionalContrib - rothContrib
+          ? wages + ssCash + pensionCash + rmd - expenses - tax - traditionalContrib - rothContrib
           : wages +
-            ss +
-            pension +
+            ssCash +
+            pensionCash +
             rmd -
             baseSpend -
             healthcare -
@@ -1533,6 +1652,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             rothContrib;
         // E1e: the scheduled inherited traditional draw is cash (appended after both strategies' sums: a legacy year is unchanged).
         if (inhDraw > 0) flow += inhDraw;
+        // Months PR 1 (Task 4): the tax withheld before the start is already paid; the year's own money, so in flowOwn too.
+        if (preTax > 0) flow += preTax;
         // B5 (spec 6.5): the records read the flow before the carry (its own double, never derived by subtracting); the cash
         // mechanics (the branch, wd.need, the forced gate, the plan's gate and reach, the statistic) read the flow with it.
         // The carry is cash, not income: it never enters the MAGI.
@@ -1544,7 +1665,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // The cash-flow chart's values of this pass (display only; set below, read by the row): the surplus's cash top-up, its
         // reinvested part and the bond-reserve part of that, the forced pass's cash credit, and the ladder sale's tax.
         let cfCashTopUp = 0, cfReinvested = 0, cfToBonds = 0, cfForcedCash = 0, cfLadderTax = 0, cfToTaxable = 0;
-        growBalances(ctx, bal, { stockReturn, bondReturn, hysa, homeGrowth: homeGrowthYear, inv });
+        growBalances(ctx, bal, { stockReturn, bondReturn, hysa: hysaY, homeGrowth: homeGrowthYear, inv });
         if (inh !== null) inheritedApply(inh, bal, stockReturn, factor, year);
         // A 72(t) payment comes out of its own account; each partner's RMD out of their own accounts
         // pro rata (a single person or the survivor owns everything, so that draw is pro rata and no
@@ -1634,13 +1755,13 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             totalIncome += ladderGain;
           }
           // The year's record, from the flow before the carry (recordOwnNeed).
-          const recorded = recordOwnNeed(ctx, guardrails, flowOwn, lumpYear, lumpExpense, inhNeedAdj, guardrailPortfolioNow, working);
-          if (recorded >= 0 && !working && year === retirementYear) firstWithdrawal = recorded;
+          const recorded = recordOwnNeed(ctx, guardrails, flowOwn, lumpYear || stub, lumpExpense, inhNeedAdj, guardrailPortfolioNow, working);
+          if (recorded >= 0 && !working && year === firstYear) firstWithdrawal = recorded;
         } else {
           wd.need = -flow;
           // The year's record, from the flow before the carry (recordOwnNeed).
-          const recorded = recordOwnNeed(ctx, guardrails, flowOwn, lumpYear, lumpExpense, inhNeedAdj, guardrailPortfolioNow, working);
-          if (recorded >= 0 && !working && year === retirementYear) firstWithdrawal = recorded;
+          const recorded = recordOwnNeed(ctx, guardrails, flowOwn, lumpYear || stub, lumpExpense, inhNeedAdj, guardrailPortfolioNow, working);
+          if (recorded >= 0 && !working && year === firstYear) firstWithdrawal = recorded;
           // Discretionary traditional / bondTraditional withdrawals (RMDs and 72(t) SEPP payments
           // are mandatory, handled above, and never penalized) owe the 10% early-withdrawal
           // penalty from an account unless its owner is 59.5+ or the account is a 401(k) covered
@@ -1664,8 +1785,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
               profile.ownerShareA = ownerShareA0;
             }
           }
+          // Months PR 1: the bucket refill's cap is the whole year's spending, as standard mode's maxMove (reserveSpend).
           const wopts = mode.bucketStrategy
-            ? { yearReturn: stockReturn, bondTarget, refillCap: expenses - lumpExpense, age, tradShare }
+            ? { yearReturn: stockReturn, bondTarget, refillCap: expensesFull - lumpExpense, age, tradShare }
             : { age, yearReturn: stockReturn };
           const runWithdraw = (w) => {
             if (mode.bucketStrategy) (w.penaltyAware ? withdrawBucketPenaltyAware : withdrawBucket)(w, wopts);
@@ -2154,16 +2276,16 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           if (flowOwn < 0) {
             const needNet = -flowOwn - refund;
             const recordedNet = inhNeedAdj !== 0 ? Math.max(0, needNet - lumpExpense + inhNeedAdj) : Math.max(0, needNet - lumpExpense);
-            if (!lumpYear && !working && year === retirementYear) firstWithdrawal = recordedNet;
+            if (!lumpYear && !stub && !working && year === firstYear) firstWithdrawal = recordedNet;
             guardrails.initialWR = guardrailSnapshot.initialWR;
-            if (!lumpYear) recordGuardrailWithdrawal(ctx, guardrails, recordedNet, guardrailPortfolioNow, working); // E1d decision 7
+            if (!lumpYear && !stub) recordGuardrailWithdrawal(ctx, guardrails, recordedNet, guardrailPortfolioNow, working); // E1d decision 7
           } else if (inhNeedAdj > 0 && -flowOwn + inhNeedAdj > 0) {
             // E1e: a balance-due carry tipped the year (flowOwn >= 0 > flow) and the inherited path recorded (recordOwnNeed's
             // test): re-record that need net of the refund, as above. Only reachable with a carry (without one flowOwn is the flow; a loan's cash only raises the flow).
             const recordedNet = Math.max(0, -flowOwn - refund - lumpExpense + inhNeedAdj);
-            if (!lumpYear && !working && year === retirementYear) firstWithdrawal = recordedNet;
+            if (!lumpYear && !stub && !working && year === firstYear) firstWithdrawal = recordedNet;
             guardrails.initialWR = guardrailSnapshot.initialWR;
-            if (!lumpYear) recordGuardrailWithdrawal(ctx, guardrails, recordedNet, guardrailPortfolioNow, working); // E1d decision 7
+            if (!lumpYear && !stub) recordGuardrailWithdrawal(ctx, guardrails, recordedNet, guardrailPortfolioNow, working); // E1d decision 7
           }
         }
         // B5 (spec 6.4): the phase's return. healthcare is final only here (after the forced pass's refund). Outside a settled phase the
@@ -3053,7 +3175,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           const surplusScale = flow > 0 ? Math.max(0, flow - rmd - inhDraw) / flow : 0;
           const decMoney = rmd + inhDraw,
             spentShare = decMoney > 0 ? (decMoney - Math.min(decMoney, Math.max(0, flow))) / decMoney : 0;
-          timingGrowth = applyWithdrawalTiming(wd, timingF, stockReturn, bondReturn, hysa, rmd, inh === null ? 0 : wd.inheritedGrossA + wd.inheritedGrossB,
+          timingGrowth = applyWithdrawalTiming(wd, timingF, stockReturn, bondReturn, hysaY, rmd, inh === null ? 0 : wd.inheritedGrossA + wd.inheritedGrossB,
             cfCashTopUp * surplusScale, cfToBonds * surplusScale, cfToTaxable * surplusScale, acctContrib, bdOn ? bdA : 0, bdOn ? bdB : 0,
             rmdFromStock * spentShare, (rmd - rmdFromStock) * spentShare);
           if (inh !== null && inhDraw > 0 && spentShare > 0) {
@@ -3107,8 +3229,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           tax: totalTax,
           income: totalIncome,
           wages,
-          ss,
-          pension,
+          ss: ssCash,
+          pension: pensionCash,
           rmd,
           sepp72: sepp72A + sepp72B,
           earlyPenalty,
@@ -3145,6 +3267,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         };
         // PR 5: a year that pays an unemployment benefit carries it (household, A's, B's; in row.wages too). Only then: a key on
         // every row would change every row's shape.
+        // Months PR 1: a stub year 0 carries its share of a year (only then: readers use row.share ?? 1).
+        if (stub) row.share = share;
+        if (preTax > 0) row.preStartTaxPaid = preTax;
         if (uiA + uiB > 0) {
           row.unemploymentBenefit = uiA + uiB;
           row.unemploymentBenefitA = uiA;

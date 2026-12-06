@@ -93,6 +93,33 @@ Related: [lists.md](lists.md), [module-system.md](module-system.md), [test-inven
   has a side effect). `tests/field_registry.js` fails if a sidebar control is not
   registered or a registry entry points at a missing element/key.
 
+### Set-only keys: the plan start month (Months PR 1)
+
+`planStartMonth` and the before-start keys (`preStartIncomeX`, `preStartKindX`, `preStartWithheldX`, `pensionWithheldX`, US
+`ssWithheldX`, Canada `cppOasWithheldX`) are **written only when set**: a missing key means off, and no default holds them. They
+are **not in `FIELDS`**: `tests/field_registry.js` requires every field key in the state, `wireFieldListeners` / `syncControls` wire
+every `type: 'number'` entry even when `manual`, and `normalizeState` writes a choice's `fallback`. Instead:
+
+- `src/shared/core/inputs/plan-start-keys.js` holds the tables (`PLAN_START_KEYS`, shared; `US_PLAN_START_KEYS` /
+  `CANADA_PLAN_START_KEYS`, each country's own, which the country seam `#country/core/seam-PLAN_START_COUNTRY_KEYS` hands to shared
+  code), the stored-value rule `planStartValue(kind, v)` (the month an integer 2..12, January not stored; money > 0; the kind only
+  `'other'`; a withheld box only at its off value: `false` for the before-start and pension boxes, `true` for Social Security /
+  CPP-OAS) and `prunePlanStartKeys(state, countryKeys)`, which every normalizer calls: invalid values go, and without a month every
+  dependent key goes (the engine ignores them then, so they must not change a fingerprint), as do the other country's keys.
+- `src/shared/ui/inputs/plan-start-inputs.js` is the one hand-written module that writes them (a sanctioned write, CLAUDE.md):
+  `setPlanStartKey(key, value)` stores the key's value or deletes it at its off value, coerces a numeric-string amount to a number,
+  and prunes; `syncPlanStartInputs()` (called at the end of each `syncControls`) shows an absent key's default (an empty amount, the
+  wages kind, a 'false' box ticked, a 'true' box unticked) and shows every `data-plan-start` element (the `#preStartFields` group, the
+  withheld boxes beside Social Security / CPP-OAS and each pension) only while a month is set; `wirePlanStartInputs()` (from each
+  `main.js`) wires the controls, each control's id being its key (the amount box is a typed `.money` box: `scheduleRender` /
+  `flushRender`; the select and boxes render on `change`; a dependent control's listener re-syncs the controls after its write, so a
+  key the prune dropped shows its default). The month select has no January option: its blank option, "Not set / January (full
+  year)", stores nothing.
+- The MCP tool lists the keys after the fields (`planStartSchemaFor`; `tests/field_registry.js` checks the order and that no key is
+  in `FIELDS`) and routes their writes through `setPlanStartKey`, the month first (`planStartAccepts` ignores a value of the wrong
+  type). `window.__test_planStartKeys()` lists the planner's keys. Tests: `tests/unit/shared/plan-start-fields.test.js`,
+  `test_plan_start_month.js`. The engine side: [engine.md](engine.md), "Plan start month".
+
 ### The list renderer's opt-in options (PR 8)
 
 `renderDynList` / `dynApplyVisibility` (`src/shared/ui/inputs/dynamic-lists.js`), `dynFieldHtml` / `listRowLabel` / `dynOptionsHtml`

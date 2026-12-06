@@ -7,6 +7,7 @@ import { assignCashFlowStyle, cashFlowStyle } from '../../core/chart-prefs.js';
 import { compact, money } from '../../core/format/numbers.js';
 import { chartView } from '../../core/chart-prefs.js';
 import { CURRENT_YEAR } from '../../core/inputs/current-year.js';
+import { yearLabel } from '../../core/format/stub-label.js';
 import { state } from '../../core/store.js';
 import { chartAxisColor, chartGridColor, chartHaloColor, chartInkColor, isDarkTheme } from './chart-colors.js';
 import { CASH_FLOW_LABELS } from '#country/ui/seam-CASH_FLOW_LABELS';
@@ -172,7 +173,7 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
     const saleSub = counts(saleNow) ? sub(`incl. ${money(saleNow)} sold to pay tax`) : '';
     const red = 'color:#fca5a5';
     const ages = state.singlePerson ? `age ${row.age}` : `ages ${row.age} / ${row.ageB}`;
-    let html = `<b>${CURRENT_YEAR + row.year} · ${ages}</b>`;
+    let html = `<b>${yearLabel(CURRENT_YEAR + row.year, row, state.planStartMonth)} · ${ages}</b>`;
     const head = (t) => `<div style="margin-top:5px;font-size:.62rem;letter-spacing:.06em;opacity:.65;font-weight:700">${t}</div>`;
     let inHtml = '';
     if (style === 'simple') {

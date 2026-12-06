@@ -34,7 +34,8 @@ export function cashFlowParts(row, prevInvestable) {
     { key: 'shortfall', value: row.shortfall },
   ];
   const outParts = [
-    { key: 'tax', value: row.tax + Math.max(0, -seIn) },
+    // Months PR 1: the tax withheld before the plan start (only a stub year 0 carries it) was paid before the balances were read.
+    { key: 'tax', value: row.tax + Math.max(0, -seIn) - (row.preStartTaxPaid ?? 0) },
     { key: 'spending', value: row.expenses },
     { key: 'contributions', value: row.contributions },
     { key: 'cashTopUp', value: row.cashTopUp },

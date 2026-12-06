@@ -6,7 +6,8 @@
 //     groups), and the `<key>Out` label / reveals / mirrors it names;
 //   - every sidebar input/select/textarea is registered, a wizard mirror of a registered key, or in
 //     the explicit UI-only list below;
-//   - the update_fire_assumptions schema lists exactly the numeric + `mcp` fields, in registry order.
+//   - the update_fire_assumptions schema lists exactly the numeric + `mcp` fields, in registry order, then the plan start keys
+//     (set-only keys outside FIELDS: their controls are wired by hand and are exempt from the registration check).
 // Add a new field: markup + `defaults` + one FIELDS entry (see CLAUDE.md "Field registry").
 
 const { chromium } = require('playwright');
@@ -47,6 +48,7 @@ async function check(browser, planner) {
       revealExists: Object.fromEntries(fields.flatMap((f) => f.reveals.map((id) => [id, exists(id)]))),
       mirrorExists: Object.fromEntries(fields.flatMap((f) => f.mirrors.map((id) => [id, exists(id)]))),
       schemaKeys: Object.keys(schema),
+      planStartKeys: window.__test_planStartKeys(),
     };
   });
   const label = planner.replace('Planner_', '').replace('.html', '');
@@ -71,13 +73,15 @@ async function check(browser, planner) {
   for (const [id, ok] of Object.entries(info.mirrorExists)) assert(ok, `${label}: mirror element #${id} not found`);
   const registered = new Set(keys);
   for (const id of info.controls) {
-    if (registered.has(id) || UI_ONLY.includes(id)) continue;
+    // Months PR 1: the plan start keys are set-only, outside FIELDS, wired by hand (src/shared/ui/inputs/plan-start-inputs.js).
+    if (registered.has(id) || UI_ONLY.includes(id) || info.planStartKeys.includes(id)) continue;
     const m = id.match(/^wizard([A-Z].*)$/);
     if (m && registered.has(m[1][0].toLowerCase() + m[1].slice(1))) continue;
     assert.fail(`${label}: control #${id} is not in FIELDS (register it, or add it to UI_ONLY in this test if it is not a state field)`);
   }
   const mcpKeys = info.fields.filter((f) => f.type === 'number' || f.mcp).map((f) => f.key);
-  assert.deepStrictEqual(info.schemaKeys, mcpKeys, `${label}: MCP schema properties differ from the registry (numeric + mcp fields, registry order)`);
+  assert.deepStrictEqual(info.schemaKeys, [...mcpKeys, ...info.planStartKeys], `${label}: MCP schema properties differ from the registry (numeric + mcp fields, registry order, then the plan start keys)`);
+  for (const k of info.planStartKeys) assert(!registered.has(k), `${label}: plan start key "${k}" must not be in FIELDS`);
   console.log(`[${label}] field registry test passed (${keys.length} fields, ${info.controls.length} controls, ${mcpKeys.length} MCP properties)`);
   await page.close();
 }

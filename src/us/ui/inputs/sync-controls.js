@@ -5,6 +5,7 @@ import { state } from '../../../shared/core/store.js';
 import { syncFieldOut, syncFieldDom } from '../../../shared/ui/inputs/field-dom-sync.js';
 import { dynApplyVisibility, renderDynList, renderLoanFields } from '../../../shared/ui/inputs/dynamic-lists.js';
 import { refreshMoneyPreviews } from '../../../shared/ui/inputs/money-format.js';
+import { syncPlanStartInputs } from '../../../shared/ui/inputs/plan-start-inputs.js';
 import { revealHidden } from '../../core/inputs/list-rules.js';
 import { SS_TRUSTEES_CUT_PCT, SS_TRUSTEES_CUT_START_YEAR, SS_TRUSTEES_REPORT_YEAR } from '../../core/inputs/ss-benefit-cut.js';
 import { FED_RATE_PRESET_PCT, FED_RATE_PRESET_YEAR } from '../../core/inputs/fed-rate-change.js';
@@ -164,5 +165,6 @@ import { syncSsSurvivorStart } from './ss-survivor-inputs.js';
       el.classList.toggle('active', selected);
       el.setAttribute('aria-checked', selected);
     });
+    syncPlanStartInputs();
     refreshMoneyPreviews();
   }

@@ -6,6 +6,7 @@ import { state } from '../../../shared/core/store.js';
 import { syncFieldOut, syncFieldDom } from '../../../shared/ui/inputs/field-dom-sync.js';
 import { renderLoanFields } from '../../../shared/ui/inputs/dynamic-lists.js';
 import { refreshMoneyPreviews } from '../../../shared/ui/inputs/money-format.js';
+import { syncPlanStartInputs } from '../../../shared/ui/inputs/plan-start-inputs.js';
 
   export function syncControls() {
     FIELDS.forEach((field) => {
@@ -112,5 +113,6 @@ import { refreshMoneyPreviews } from '../../../shared/ui/inputs/money-format.js'
       el.classList.toggle('active', selected);
       el.setAttribute('aria-checked', selected);
     });
+    syncPlanStartInputs();
     refreshMoneyPreviews();
   }

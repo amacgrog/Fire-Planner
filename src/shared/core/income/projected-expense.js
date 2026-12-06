@@ -11,13 +11,16 @@ import { housingForYear } from '#country/core/seam-housingForYear';
   // feeds the FI / FIRE tiles. It counts the loans' payments (a recurring cost the
   // reserve must cover) and leaves out a future home's purchase cash (a one-off the
   // kept reserve's reserveSpend also leaves out; the buy-year mortgage payment stays).
+  // Months PR 1: year 0 is always a whole year here (a stub year 0's FI number equals the no-month run's): the housing reads
+  // the whole-year switch (housingForYear's seventh argument) and the loans their fullYear0.
   export function makeProjectedExpense(ctx, { infl, wageGrowth, schedule, futureBuy, loans, singlePerson, retireAgeA, retireAgeB }) {
     const buyNoCash = futureBuy === null ? null : { ...futureBuy, purchaseCash: 0 };
     // PR 7: the other assets' carrying costs (US; Canada's inputs have no list), never a purchase or a payoff
     const assets = Array.isArray(ctx.inputs.otherAssets) && ctx.inputs.otherAssets.length > 0 ? ctx.inputs.otherAssets : null;
     return (year) => {
       const factor = Math.pow(1 + infl, year);
-      const shelter = housingForYear(ctx, year, factor, schedule, buyNoCash).housing;
+      // The 6th argument differs: US (share = 1), Canada (fhsa = 0); undefined is the default of both. The 7th is fullYear in both.
+      const shelter = housingForYear(ctx, year, factor, schedule, buyNoCash, undefined, true).housing;
       const ageA = ctx.inputs.ageA + year,
         ageB = ctx.inputs.ageB + year;
       const healthcare = singlePerson
@@ -34,7 +37,7 @@ import { housingForYear } from '#country/core/seam-housingForYear';
           (sum, e) => sum + e.amount * itemGrowthFactor(e, year, 'expense', factor, Math.pow(1 + wageGrowth, year)),
           0,
         );
-      const total = baseSpendingNominal(ctx, ageA, year, factor, factor) + healthcare + ltc + shelter + extraRecurring + loans.reduce((sum, l) => sum + (l.payments[year] || 0), 0);
+      const total = baseSpendingNominal(ctx, ageA, year, factor, factor) + healthcare + ltc + shelter + extraRecurring + loans.reduce((sum, l) => sum + ((year === 0 ? l.fullYear0 : l.payments[year]) || 0), 0);
       if (assets === null) return total;
       let withCarry = total;
       for (let i = 0; i < assets.length; i++) withCarry += assetCarry(assets[i], ctx.inputs.ageA, year, factor);

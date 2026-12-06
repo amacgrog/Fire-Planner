@@ -13,6 +13,8 @@ import { state } from '../../../shared/core/store.js';
     const columns = [
       { label: 'Calendar year', value: (r) => CURRENT_YEAR + r.year },
       { label: 'Year index', value: (r) => r.year },
+      // Months PR 1: the months a row covers, only when a row has `share` (a stub year 0: a plan start month is set).
+      ...(sim.rows.some((r) => r.share !== undefined) ? [{ label: 'Months', value: (r) => Math.round((r.share ?? 1) * 12) }] : []),
       { label: 'Partner A age', value: (r) => r.age },
       { label: 'Partner B age', value: (r) => (single ? '' : r.ageB) },
       { label: 'Any partner working', value: (r) => r.working },

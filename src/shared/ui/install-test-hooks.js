@@ -22,6 +22,7 @@ import { assignMovePreview, movePreview } from './plans/move-preview-snapshot.js
 import { keepMove, revertMove, tryMove } from './plans/move-preview.js';
 import { revertMarketScenario, runMarketScenario } from './plans/market-scenario-mode.js';
 import { cardSettings } from './plans/market-scenario-card.js';
+import { planStartKeys } from './inputs/plan-start-inputs.js';
 import { normalizeState } from '#country/ui/seam-normalizeState';
 import { BASIC_IDS, GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
 import { defaults } from '#country/core/seam-defaults';
@@ -147,6 +148,8 @@ import { storeContext } from '#country/core/seam-storeContext';
     // Runs a field input's pending passes now: the light render, then the deferred one (the historical and Monte Carlo
     // views, the open analysis cards, the US bracket search). __test_flushLightRender runs only the light one.
     window.__test_flushRender = flushRender;
+    // Months PR 1: this planner's plan start keys (set-only, outside FIELDS), the month first.
+    window.__test_planStartKeys = planStartKeys;
     window.__test_flushLightRender = flushLightRender;
     window.__test_planVerdict = () => lastVerdict;
     // Runs a pending historical backtest of the verdict now (its 500 ms pause skipped): the word, the line, the bar and the tile.

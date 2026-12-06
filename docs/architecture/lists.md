@@ -321,12 +321,13 @@ Test: `node test_dynamic_lists.js`, `node test_spending_and_fi_widgets.js`.
   one at or below today's age: that row runs from its remaining balance exactly as before. A future row (start year s > 0) owes
   nothing before s and borrows `principal × (1 + inflation)^s` (today's dollars, owner's decision 2026-11-30) at the start of s;
   principal 0 or term 0 borrows nothing. `loanSchedule(ctx, i, last, ratio)` builds one row (`loanSchedules` maps it over
-  `loanHorizon(ctx)`); each schedule is `{ payments, balances, startYear, borrowed }` for both kinds. **Re-pricing:** a path run
+  `loanHorizon(ctx)`); each schedule is `{ payments, balances, startYear, borrowed }` for both kinds (plus `endYear`, `payoff`
+  and `fullYear0` since PR 7 and Months PR 1, below). **Re-pricing:** a path run
   (historical, Monte Carlo, market scenario) re-prices a future row in its start year by the run's price level over the plan's
   (`factor / (1 + inflation)^s`), as the rent-then-buy purchase is: both year loops replace `loans[i]` and record the ratio in a
   per-run `loanRatios` array that every row carries (null until a loan is re-priced; one row shape). `makeProjectedExpense` gets
   a copy of the plan-priced list, so the ladder and the FI figures stay plan-priced. **The cash:** `loanPaymentForYear` returns
-  `{ loanPayment, loanCash }`; `loanCash` (the rows' `loanCash`) enters the year's flow after the 162(l) carry (US: `flow +=
+  `{ loanPayment, loanCash, loanPaymentFull }` (`loanPaymentFull`: Months PR 1, below); `loanCash` (the rows' `loanCash`) enters the year's flow after the 162(l) carry (US: `flow +=
   loanCash` after `flowOwn`; Canada: `flow = flowOwn + loanCash`), so it pays for what it was borrowed for (a one-time expense)
   before anything is drawn; the guardrail and `firstWithdrawal` records read `flowOwn` (Canada records a year the cash turned
   into a surplus from `flowOwn` too), and so does the US `lambdaOf`; it is never income or MAGI. **Death:** none is borrowed
@@ -344,7 +345,17 @@ Test: `node test_dynamic_lists.js`, `node test_spending_and_fi_widgets.js`.
 - **A named loan (PR 7, US).** An other asset can name a fixed-term loan row ([Other assets](#other-assets-us-only)). `loanStartYearOf(inputs,
   i)` gives such a row its asset's start (0 owned, the buy year bought; its `startAge` is ignored) and every other row `loanStartYear`;
   `loanSchedule` reads it. A row named by a bought asset always borrows, in year 0 too. `loanSchedule` returns `{ payments, balances,
-  startYear, borrowed, endYear, payoff }` for every row: `endYear` is the sale year of the asset naming it (`Infinity` for every other row,
+  startYear, borrowed, endYear, payoff, fullYear0 }` for every row (`fullYear0`: Months PR 1, below): `endYear` is the sale year of the asset naming it (`Infinity` for every other row,
   Canada's included) and `payoff` the balance going into it (`balances[endYear - 1]`, else 0), and payments and balances are 0 from `endYear` on.
-  `loanYearPayment` returns 0 from `endYear` on; `loanPaymentForYear` keeps its `{ loanPayment, loanCash }` shape: the payoff is paid out of the
+  `loanYearPayment` returns 0 from `endYear` on; `loanPaymentForYear` keeps its `{ loanPayment, loanCash, loanPaymentFull }` shape: the payoff is paid out of the
   sale in the year loop, not through the payment.
+- **A plan start month (Months PR 1, US V223 / Canada V105).** With `planStartMonth` m set (2..12; [engine.md](engine.md), "Plan start
+  month"), a row that runs from year 0 makes its first payment in month m of year 0: `loanSchedule` starts year 0's month loop at
+  `m - 1`, `revolvingSchedule(loan, months, off)` runs its months from `off = m - 1` (`payoffMonth` and `fixedFromMonth` count from
+  the plan start), and `mortgageSchedule` and the deferred mortgage of a year-0 home purchase (`buildDeferredMortgage(..., off)`) do the
+  same. A fixed term counts **`Math.ceil(term) × 12` payments from the first month** (a counter `k < n`), so a 10-year loan starting
+  in November still makes 120 payments and ends in year 10; with no month this is the same years as the old `year - s < term` test.
+  A row starting later (s > 0) runs whole calendar years, as before. Each schedule also returns `fullYear0` (and the mortgages
+  `fullInterest0`): year 0's payment (interest) of a whole year from a 12-month replay of the opening balance, which `projectedExpense`
+  and the reserve sizing read (`loanYearPayment(..., full)`, `loanPaymentForYear({ stub })`'s `loanPaymentFull`); a loan sold in
+  year 0 has `fullYear0` 0. Tests: `tests/unit/us/plan-start-stub.test.js`, `tests/unit/canada/plan-start.test.js`.

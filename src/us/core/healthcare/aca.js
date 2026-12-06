@@ -145,6 +145,9 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
   // A deceased partner's share drops out in the survivor period.
   // `recon` (B5): 0 is the in-year price; -1 also captures the coverage kinds into ACA_KIND (a side effect, filled only when
   // the ACA branch runs); 1 prices the filed return with reconKindA / reconKindB (see acaNetCost).
+  // Months PR 1: `share` (below 1 only in a stub year 0) is the part of the year the plan pays: healthcare, ltc, premA and premB
+  // are that share of the year's (each priced on the whole year, the premium credit at the year's MAGI); healthcareFull and
+  // ltcFull are the whole year's (the reserve sizing reads them).
   export function healthcareCost(ctx, {
     acaEligibleA,
     acaEligibleB,
@@ -178,6 +181,7 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
     recon = 0,
     reconKindA = 0,
     reconKindB = 0,
+    share = 1,
   }) {
     const inflate = (amount) => amount * factor * medicalGrowth(ctx, year);
     // An annual `total` shared equally between the two partners (or all Partner
@@ -301,7 +305,8 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
           : 0) *
           factor * medicalGrowth(ctx, year)
       : 0;
-    return { healthcare, ltc, usesMagiEstimate, premA, premB, appealA, appealB, inYearA, inYearB };
+    if (share !== 1) return { healthcare: healthcare * share, ltc: ltc * share, usesMagiEstimate, premA: premA * share, premB: premB * share, appealA, appealB, inYearA, inYearB, healthcareFull: healthcare, ltcFull: ltc };
+    return { healthcare, ltc, usesMagiEstimate, premA, premB, appealA, appealB, inYearA, inYearB, healthcareFull: healthcare, ltcFull: ltc };
   }
   // E1c: the self-employed health insurance deduction (IRC 162(l)) for the year's premiums (`healthcare`: marketplace after
   // the credit, the flat premium, Medicare and IRMAA; all of it is insurance for the household). A person may deduct it

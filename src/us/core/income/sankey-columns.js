@@ -6,6 +6,7 @@ import { foldItems } from '../../../shared/core/format/sankey-fold.js';
 import { itemLabel, LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
 import { itemGrowthFactor, lumpExpenseHits, loanSchedule, loanHorizon, loanYearPayment } from '../../../shared/core/income/spending-and-loans.js';
 import { assetValue, assetCarry, assetBuyYear } from '../../../shared/core/income/other-assets.js';
+import { planYearShare } from '../../../shared/core/income/year-share.js';
 import { pensionIncome } from '../../../shared/core/income/pension-income.js';
 import { socialSecurityIncome } from './social-security.js';
 import { basePayAt } from './income-changes.js';
@@ -64,7 +65,10 @@ import { basePayAt } from './income-changes.js';
       age = row.age,
       ageB = singlePerson ? null : row.ageB,
       factor = row.cumFactor ?? Math.pow(1 + pct(inputs.inflation), year),
-      incomeFactor = Math.pow(1 + pct(inputs.incomeGrowth), year);
+      incomeFactor = Math.pow(1 + pct(inputs.incomeGrowth), year),
+      // Months PR 1: a stub year 0 (the row carries `share`) gets that share of every recurring item rebuilt here, as the engine
+      // prorates them; one-time items (lumps, lump expenses, borrowed cash, asset purchases and sales) stay whole.
+      share = row.share ?? 1;
     const deceasedIsA = inputs.survivorEnabled && !singlePerson && inputs.survivorPartner === 'A',
       deceasedIsB = inputs.survivorEnabled && !singlePerson && inputs.survivorPartner === 'B',
       deathYear = deceasedIsA
@@ -84,22 +88,22 @@ import { basePayAt } from './income-changes.js';
     const selfA = inputs.incomeKindA === 'self',
       selfB = inputs.incomeKindB === 'self',
       workingB = !singlePerson && row.workingB;
-    if (row.workingA && !selfA) earned.push({ key: 'wagesA', label: 'Wages' + who('A'), value: basePayAt(inputs, 'A', age) * incomeFactor });
-    if (workingB && !selfB) earned.push({ key: 'wagesB', label: 'Wages' + who('B'), value: basePayAt(inputs, 'B', ageB) * incomeFactor });
+    if (row.workingA && !selfA) earned.push({ key: 'wagesA', label: 'Wages' + who('A'), value: basePayAt(inputs, 'A', age) * incomeFactor * share });
+    if (workingB && !selfB) earned.push({ key: 'wagesB', label: 'Wages' + who('B'), value: basePayAt(inputs, 'B', ageB) * incomeFactor * share });
     const streams = inputs.incomeSources;
     for (let i = 0; i < streams.length; i++) {
       const s = streams[i],
         b = !singlePerson && s.owner === 'B',
         ownerAge = b ? ageB : age;
       if (!(ownerAge >= s.startAge && ownerAge <= s.endAge)) continue;
-      const amount = s.amount * itemGrowthFactor(s, year, 'income', factor, incomeFactor);
+      const amount = s.amount * itemGrowthFactor(s, year, 'income', factor, incomeFactor) * share;
       if (s.kind === 'wages' || s.kind === 'self') {
         if (b ? deadB : deadA) continue;
         earned.push(listItem('stream:' + i, 'incomeSources', s, i, amount));
       } else other.push(listItem('stream:' + i, 'incomeSources', s, i, amount));
     }
-    if (row.workingA && selfA) earned.push({ key: 'seA', label: 'Self-employment' + who('A'), value: basePayAt(inputs, 'A', age) * incomeFactor });
-    if (workingB && selfB) earned.push({ key: 'seB', label: 'Self-employment' + who('B'), value: basePayAt(inputs, 'B', ageB) * incomeFactor });
+    if (row.workingA && selfA) earned.push({ key: 'seA', label: 'Self-employment' + who('A'), value: basePayAt(inputs, 'A', age) * incomeFactor * share });
+    if (workingB && selfB) earned.push({ key: 'seB', label: 'Self-employment' + who('B'), value: basePayAt(inputs, 'B', ageB) * incomeFactor * share });
     earned.push({ key: 'employer', label: 'Employer contributions', value: row.employerContrib });
     const lumps = inputs.oneTimeIncome;
     for (let i = 0; i < lumps.length; i++) {
@@ -147,10 +151,10 @@ import { basePayAt } from './income-changes.js';
     const ss = socialSecurityIncome(ctx, { year, age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA, deathYear }),
       pension = pensionIncome(ctx, { age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA });
     const retirement = reconcile('retirement', 'Retirement income', [
-      { key: 'ssA', label: 'Social Security' + who('A'), value: ss.ssA },
-      { key: 'ssB', label: 'Social Security' + who('B'), value: ss.ssB },
-      { key: 'pensionA', label: 'Pension' + who('A'), value: pension.pensionA },
-      { key: 'pensionB', label: 'Pension' + who('B'), value: pension.pensionB },
+      { key: 'ssA', label: 'Social Security' + who('A'), value: ss.ssA * share },
+      { key: 'ssB', label: 'Social Security' + who('B'), value: ss.ssB * share },
+      { key: 'pensionA', label: 'Pension' + who('A'), value: pension.pensionA * share },
+      { key: 'pensionB', label: 'Pension' + who('B'), value: pension.pensionB * share },
     ], row.ss + row.pension, issues);
     const parts = cashFlowParts(row, null).in,
       part = (k) => parts.find((p) => p.key === k).value;
@@ -165,8 +169,9 @@ import { basePayAt } from './income-changes.js';
 
     // ---- Money out ----
     // A negative year's tax (a refundable credit above the tax: the ACTC, a state credit) is money in: a Tax refund in Other
-    // inflows, outside the Earned + Other pair check. The penalty stays its own Taxes item.
-    const taxFigure = row.tax - row.earlyPenalty + Math.max(0, -seIn);
+    // inflows, outside the Earned + Other pair check. The penalty stays its own Taxes item. Months PR 1: the tax already withheld
+    // before the plan start (row.preStartTaxPaid) was paid from money the balances hold already, not from the year's cash.
+    const taxFigure = row.tax - row.earlyPenalty + Math.max(0, -seIn) - (row.preStartTaxPaid ?? 0);
     const taxes = [{ key: 'penalty', label: 'Early-withdrawal penalty', value: row.earlyPenalty }];
     if (taxFigure < 0) otherItems = [...otherItems, { key: 'taxRefund', label: 'Tax refund', value: -taxFigure }];
     else taxes.unshift({ key: 'tax', label: 'Taxes', value: taxFigure });
@@ -191,7 +196,7 @@ import { basePayAt } from './income-changes.js';
     }
     const extra = [];
     inputs.extraExpenses.forEach((e, i) => {
-      if (age >= e.startAge && age <= e.endAge) extra.push(listItem('extraExp:' + i, 'extraExpenses', e, i, e.amount * itemGrowthFactor(e, year, 'expense', factor, incomeFactor)));
+      if (age >= e.startAge && age <= e.endAge) extra.push(listItem('extraExp:' + i, 'extraExpenses', e, i, e.amount * itemGrowthFactor(e, year, 'expense', factor, incomeFactor) * share));
     });
     inputs.lumpExpenses.forEach((e, i) => {
       if (lumpExpenseHits(e, age)) extra.push(listItem('lumpExp:' + i, 'lumpExpenses', e, i, e.amount * itemGrowthFactor(e, year, 'expense', factor, incomeFactor)));
@@ -200,10 +205,10 @@ import { basePayAt } from './income-changes.js';
     if (assets !== null) {
       for (let i = 0; i < assets.length; i++) {
         const a = assets[i],
-          carry = assetCarry(a, inputs.ageA, year, factor);
+          carry = assetCarry(a, inputs.ageA, year, factor) * share;
         if (carry > 0) extra.push(assetItem('assetCarry:' + i, a, i, 'carrying cost', carry));
         if (!a.owned && year === assetBuyYear(a, inputs.ageA)) {
-          const price = assetValue(a, inputs.ageA, year, factor);
+          const price = assetValue(a, inputs.ageA, year, factor, planYearShare(inputs, 0));
           if (price > 0) extra.push(assetItem('assetBuy:' + i, a, i, 'purchase', price));
         }
       }

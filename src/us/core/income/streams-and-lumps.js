@@ -14,37 +14,52 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
   // the stored owner (anything but 'B' is A); the window is tested on the owner's age. W-2 wages stop once the owner is
   // dead; income that is not earned moves to the survivor. `total` is one running sum in list order (the old
   // extraIncome expression, bit for bit). Contributing W-2 streams are listed for streamPlanContributions (E1b 5.4).
+  // Months PR 1: in a stub year 0 (yearCtx.share below 1) every amount and premium is that share of the year's; a contributing
+  // stream's `pay` stays the whole year's (the contributions are priced on the whole year, then prorated by the caller). The
+  // pre* fields (zeroed each call, filled only in a stub year) are the whole year's amounts of the rows that ran before the start
+  // (start age at or below the current age: every row active in year 0), routed as the fields without the prefix (prePremium*
+  // the premiums), for the return's income before the plan start (Task 4) and the contributions.
   export const STREAM_OUT = {
     total: 0, wagesA: 0, wagesB: 0, otherA: 0, otherB: 0, selfA: 0, selfB: 0, premiumA: 0, premiumB: 0, coverA: false, coverB: false,
+    preWagesA: 0, preWagesB: 0, preOtherA: 0, preOtherB: 0, preSelfA: 0, preSelfB: 0, prePremiumA: 0, prePremiumB: 0,
     contrib: { n: 0, items: Array.from({ length: LIST_MAX }, () => ({ owner: 0, pay: 0, stream: null })) },
   };
   export function streamAmountsForYear(streams, yearCtx, out) {
     out.total = 0; out.wagesA = 0; out.wagesB = 0; out.otherA = 0; out.otherB = 0; out.contrib.n = 0;
     out.selfA = 0; out.selfB = 0; out.premiumA = 0; out.premiumB = 0; out.coverA = false; out.coverB = false;
+    out.preWagesA = 0; out.preWagesB = 0; out.preOtherA = 0; out.preOtherB = 0; out.preSelfA = 0; out.preSelfB = 0;
+    out.prePremiumA = 0; out.prePremiumB = 0;
+    // (a context without `share`, as the test hook's, is a whole year)
+    const share = yearCtx.share,
+      stub = share !== undefined && share !== 1;
     for (let i = 0; i < streams.length; i++) {
       const s = streams[i],
         b = !yearCtx.single && s.owner === 'B',
         age = b ? yearCtx.ageB : yearCtx.ageA;
       if (!(age >= s.startAge && age <= s.endAge)) continue;
-      const amount = s.amount * itemGrowthFactor(s, yearCtx.year, 'income', yearCtx.factor, yearCtx.incomeFactor),
+      const full = s.amount * itemGrowthFactor(s, yearCtx.year, 'income', yearCtx.factor, yearCtx.incomeFactor),
+        amount = stub ? full * share : full,
         dead = b ? yearCtx.deadB : yearCtx.deadA;
       if (s.kind === 'wages' || s.kind === 'self') {
         if (dead) continue;
         if (s.kind === 'wages') {
           if (b) out.wagesB += amount; else out.wagesA += amount;
+          if (stub) { if (b) out.preWagesB += full; else out.preWagesA += full; }
           // E1c: a W-2 stream with a health premium is its owner's employer coverage; the premium is pre-tax pay.
           if (s.healthPremium > 0) {
-            const premium = s.healthPremium * yearCtx.premiumFactor;
+            const premiumFull = s.healthPremium * yearCtx.premiumFactor,
+              premium = stub ? premiumFull * share : premiumFull;
             if (b) { out.premiumB += premium; out.coverB = true; } else { out.premiumA += premium; out.coverA = true; }
+            if (stub) { if (b) out.prePremiumB += premiumFull; else out.prePremiumA += premiumFull; }
           }
-        } else if (b) out.selfB += amount;
-        else out.selfA += amount;
+        } else if (b) { out.selfB += amount; if (stub) out.preSelfB += full; }
+        else { out.selfA += amount; if (stub) out.preSelfA += full; }
         if (s.contribute === true) {
           const it = out.contrib.items[out.contrib.n++];
-          it.owner = b ? 1 : 0; it.pay = amount; it.stream = s;
+          it.owner = b ? 1 : 0; it.pay = full; it.stream = s;
         }
-      } else if (b !== dead) out.otherB += amount; // owner B alive, or owner A dead: the money is B's
-      else out.otherA += amount;
+      } else if (b !== dead) { out.otherB += amount; if (stub) out.preOtherB += full; } // owner B alive, or owner A dead: the money is B's
+      else { out.otherA += amount; if (stub) out.preOtherA += full; }
       out.total += amount;
     }
     return out;
@@ -93,7 +108,7 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
     }
     return out;
   }
-  const STREAM_CTX = { ageA: 0, ageB: null, deadA: false, deadB: false, single: false, year: 0, factor: 1, incomeFactor: 1, premiumFactor: 1 };
+  const STREAM_CTX = { ageA: 0, ageB: null, deadA: false, deadB: false, single: false, year: 0, factor: 1, incomeFactor: 1, premiumFactor: 1, share: 1 };
   // PR 7: a year of the run's other assets (`assets`: newAssetRun's state, its year values filled by assetYearTop). A row sold this
   // year joins LUMP_OUT (`lumps`) before oneTimeAmount is read: its gain is taxable (flowTotal, on the owner's slot: joint half
   // each, single person A, after a death the living partner's), the rest tax-free less the named loan's payoff it pays. The year's
@@ -134,9 +149,13 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
   // `assets` (PR 7): the run's asset state, or null (every plan without assets: the old statements only). With assets, the
   // purchases and an underwater payoff's rest are appended to lumpExpense, the carrying costs to extraExpense (after the old sums);
   // the year's asset totals are on `assets` (assetAmountsForYear).
-  export function listAmountsForYear(ctx, { age, ageB, year, factor, incomeFactor, deadA, deadB, single, assets = null }) {
+  // Months PR 1: `share` (below 1 only in a stub year 0) prorates the recurring items: the streams and their premiums
+  // (STREAM_CTX.share), the extra expenses and the assets' carrying costs; the one-time income, the lump expenses and the asset
+  // purchases and sales stay whole. extraExpenseFull is the whole year's extraExpense (extraExpense itself with no stub).
+  export function listAmountsForYear(ctx, { age, ageB, year, factor, incomeFactor, deadA, deadB, single, assets = null, share = 1 }) {
     STREAM_CTX.ageA = age; STREAM_CTX.ageB = ageB; STREAM_CTX.deadA = deadA; STREAM_CTX.deadB = deadB;
     STREAM_CTX.single = single; STREAM_CTX.year = year; STREAM_CTX.factor = factor; STREAM_CTX.incomeFactor = incomeFactor;
+    STREAM_CTX.share = share;
     // (the premium's growth factor is a Math.pow: only worth computing when there is a stream to carry a premium)
     STREAM_CTX.premiumFactor = ctx.inputs.incomeSources.length ? factor * medicalGrowth(ctx, year) : 1;
     const streams = streamAmountsForYear(ctx.inputs.incomeSources, STREAM_CTX, STREAM_OUT),
@@ -155,7 +174,12 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
       if (assets.yearBuy > 0) lumpExpense += assets.yearBuy;
       if (assets.yearRest > 0) lumpExpense += assets.yearRest;
     }
-    return { extraIncome, streams, lumps, oneTimeAmount, extraExpense, lumpExpense };
+    const extraExpenseFull = extraExpense;
+    if (share !== 1) {
+      extraExpense *= share;
+      if (assets !== null) assets.yearCarry *= share;
+    }
+    return { extraIncome, streams, lumps, oneTimeAmount, extraExpense, lumpExpense, extraExpenseFull };
   }
   // E1c: which partners a W-2 stream with a health premium covers at the ages in yearCtx (bit 1: A, bit 2: B); the IRMAA
   // lookback asks it about the year two ahead. Same owner and window rules as streamAmountsForYear.

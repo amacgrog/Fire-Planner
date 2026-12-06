@@ -28,6 +28,9 @@
       "BEN_NO_EXIT": "constant",
       "BEN": "scratch"
     },
+    "src/canada/core/income/pre-start.js": {
+      "NO_INV": "constant"
+    },
     "src/canada/core/inputs/defaults.js": {
       "defaults": "constant"
     },
@@ -159,6 +162,9 @@
     },
     "src/us/core/income/ira-deduction.js": {
       "IRA_PHASEOUT": "constant"
+    },
+    "src/us/core/income/pre-start.js": {
+      "NO_INV": "constant"
     },
     "src/us/core/income/social-security.js": {
       "SS_EARNINGS_TEST_2026": "constant"

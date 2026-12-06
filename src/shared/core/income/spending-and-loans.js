@@ -2,6 +2,7 @@
 
 import { pct } from '../format/numbers.js';
 import { assetBuyYear, assetSaleYear } from './other-assets.js';
+import { planStartMonthOf } from './year-share.js';
 
   // Mortgage payoff and rent-then-buy fields that both engines return.
   export function mortgageResultAges(ctx, futureBuy, schedule) {
@@ -16,24 +17,28 @@ import { assetBuyYear, assetSaleYear } from './other-assets.js';
   // started by the death year owes nothing then (its schedule is 0 before its start year; PR 6), nor does one that borrows in
   // year 0 (PR 7: a named loan of an asset bought this year). A loan named by a sold asset owes nothing from the sale year on
   // (PR 7: the sale pays its `payoff`), the death year included.
-  export function loanYearPayment(ctx, l, i, year, deathYear, isSurvivorPeriod) {
+  // Months PR 1: `full` reads year 0's whole-year payment (fullYear0) for the reserve sizing of a stub year 0.
+  export function loanYearPayment(ctx, l, i, year, deathYear, isSurvivorPeriod, full = false) {
     if (year >= l.endYear) return 0;
     if (isSurvivorPeriod && year > deathYear) return 0;
     if (year === deathYear) return year > 0 ? l.balances[year - 1] : l.startYear > 0 || l.borrowed > 0 ? 0 : Number(ctx.inputs.loans[i]?.balance) || 0;
-    return l.payments[year] || 0;
+    return (full && year === 0 ? l.fullYear0 : l.payments[year]) || 0;
   }
   // The year's total "other loans" payment, and the cash borrowed by the loans that start this year (PR 6: none from the death
-  // year on in the survivor period, so a loan due to start then never starts).
-  export function loanPaymentForYear(ctx, { year, deathYear, isSurvivorPeriod, loans }) {
+  // year on in the survivor period, so a loan due to start then never starts). Months PR 1: `loanPaymentFull` is the year's
+  // payment of a whole year (fullYear0 in a stub year 0, `stub` true; the reserve sizing reads it), else loanPayment itself.
+  export function loanPaymentForYear(ctx, { year, deathYear, isSurvivorPeriod, loans, stub = false }) {
     let loanPayment = 0,
+      loanPaymentFull = 0,
       loanCash = 0;
     const borrowing = !(isSurvivorPeriod && year >= deathYear);
     for (let i = 0; i < loans.length; i++) {
       const l = loans[i];
       loanPayment += loanYearPayment(ctx, l, i, year, deathYear, isSurvivorPeriod);
+      if (stub) loanPaymentFull += loanYearPayment(ctx, l, i, year, deathYear, isSurvivorPeriod, true);
       if (borrowing && l.startYear === year && l.borrowed > 0) loanCash += l.borrowed;
     }
-    return { loanPayment, loanCash };
+    return { loanPayment, loanCash, loanPaymentFull: stub ? loanPaymentFull : loanPayment };
   }
   // PR 6: a fixed-term loan's start year (years from today) from its start age (Partner A's): 0 for a revolving row, a row
   // without a start age (every save before PR 6) or one at or below today's age, which runs from its remaining balance.
@@ -103,7 +108,9 @@ import { assetBuyYear, assetSaleYear } from './other-assets.js';
   // payments[y] / balances[y]: each full year inside `months` (its payments; the balance at its end). payoffMonth: the 1-based
   // month the balance reaches 0 (null if not inside `months`); totalInterest to then; fixedFromMonth: the first month the fixed
   // amount sets the payment (null with none); floored: the 0/0/0 row read as a 1% minimum (feedback B5).
-  export function revolvingSchedule(loan, months) {
+  // Months PR 1: `off` (0..11) is the plan start month less one: the months run from it, so the first year groups its 12 - off
+  // months and every later year a calendar year (`months` counts from January of year 0, so the off months are not run).
+  export function revolvingSchedule(loan, months, off = 0) {
     const fin = (v, d) => (v !== undefined && Number.isFinite(Number(v)) ? Number(v) : d),
       rate = pct(Math.max(0, fin(loan.rate, 0))) / 12,
       minFloor = Math.max(0, fin(loan.minFloor, 25)),
@@ -120,7 +127,7 @@ import { assetBuyYear, assetSaleYear } from './other-assets.js';
       fixedFromMonth = null,
       totalInterest = 0,
       paid = 0;
-    for (let m = 0; m < months; m++) {
+    for (let m = off; m < months; m++) {
       if (balance > 0) {
         const interest = balance * rate,
           owed = balance + interest,
@@ -130,13 +137,13 @@ import { assetBuyYear, assetSaleYear } from './other-assets.js';
           firstInterest = interest;
           firstPayment = pay;
         }
-        if (fixedFromMonth === null && fixed > 0 && fixed >= minimum) fixedFromMonth = m + 1;
+        if (fixedFromMonth === null && fixed > 0 && fixed >= minimum) fixedFromMonth = m + 1 - off;
         balance = owed - pay;
         paid += pay;
         totalInterest += interest;
         if (balance <= 0) {
           balance = 0;
-          payoffMonth = m + 1;
+          payoffMonth = m + 1 - off;
         }
       }
       if (m % 12 === 11) {
@@ -168,11 +175,16 @@ import { assetBuyYear, assetSaleYear } from './other-assets.js';
   // year (year 0 for a past buy age included; its balance is never read); named by an owned one, it runs from its balance now.
   // Named by an asset that is sold, it ends in the sale year: `endYear` is that year and `payoff` the balance owed going into it
   // (balances[endYear - 1]), and payments and balances are 0 from endYear on. Every other row: endYear Infinity, payoff 0.
+  // Months PR 1: with a plan start month m (planStartMonthOf) a row that runs from year 0 makes its first payment in month m of
+  // year 0 (its month loop starts at m - 1); the term counts Math.ceil(term) * 12 payments from that first month (with no month,
+  // the same years as `year - s < term`). `fullYear0` is year 0's payment of a whole year (the schedule's payments[0] without the
+  // month; projectedExpense and the reserve sizing read it).
   export function loanSchedule(ctx, i, last, ratio = 1) {
-    const loan = ctx.inputs.loans[i];
+    const loan = ctx.inputs.loans[i],
+      m = planStartMonthOf(ctx.inputs);
     if (loan.type === 'revolving') {
-      const { payments, balances } = revolvingSchedule(loan, (last + 1) * 12);
-      return { payments, balances, startYear: 0, borrowed: 0, endYear: Infinity, payoff: 0 };
+      const { payments, balances } = revolvingSchedule(loan, (last + 1) * 12, m === 0 ? 0 : m - 1);
+      return { payments, balances, startYear: 0, borrowed: 0, endYear: Infinity, payoff: 0, fullYear0: m === 0 ? payments[0] : revolvingSchedule(loan, 12).payments[0] };
     }
     const asset = assetNamingLoan(ctx.inputs, i),
       s = loanStartYearOf(ctx.inputs, i),
@@ -194,9 +206,13 @@ import { assetBuyYear, assetSaleYear } from './other-assets.js';
       scheduled = mortgagePayment(originalPrincipal, pct(Number(loan.rate) || 0), term),
       payments = [],
       balances = [];
+    const off = s === 0 && m !== 0 ? m - 1 : 0,
+      n = Math.ceil(term) * 12,
+      balance0 = balance;
+    let k = 0; // the payments made from the first month
     for (let year = 0; year <= last; year++) {
       let paid = 0;
-      for (let month = 0; month < 12 && balance > 0 && year >= s && year - s < term; month++) {
+      for (let month = year === 0 ? off : 0; month < 12 && balance > 0 && year >= s && k < n; month++, k++) {
         let interest = balance * rate,
           principal = Math.min(
             balance,
@@ -208,6 +224,18 @@ import { assetBuyYear, assetSaleYear } from './other-assets.js';
       payments.push(paid);
       balances.push(year < s ? 0 : Math.max(0, balance));
     }
+    // year 0's whole year: the payments of months 0..11 from the opening balance (the same steps as the loop above)
+    let fullYear0 = payments[0];
+    if (off !== 0) {
+      let b = balance0;
+      fullYear0 = 0;
+      for (let month = 0; month < 12 && b > 0 && month < n; month++) {
+        let interest = b * rate,
+          principal = Math.min(b, Math.max(0, scheduled - interest) + (Number(loan.extra) || 0));
+        b -= principal;
+        fullYear0 += interest + principal;
+      }
+    }
     const endYear = asset === null ? Infinity : assetSaleYear(asset, ctx.inputs.ageA);
     let payoff = 0;
     if (endYear - 1 <= last) {
@@ -216,13 +244,17 @@ import { assetBuyYear, assetSaleYear } from './other-assets.js';
         payments[year] = 0;
         balances[year] = 0;
       }
+      if (endYear <= 0) fullYear0 = 0;
     }
-    return { payments, balances, startYear: s, borrowed, endYear, payoff };
+    return { payments, balances, startYear: s, borrowed, endYear, payoff, fullYear0 };
   }
   // Builds a payment/balance schedule for a mortgage that doesn't start
   // until startYear (used for a future home purchase), indexed 0..maxYear
   // so it lines up directly with the main simulation loop; zero before
   // startYear and after payoff.
+  // Months PR 1: `off` (the plan start month less 1; only for a purchase in year 0 of a stub) starts year 0's month loop there,
+  // and the term counts Math.ceil(termYears) * 12 payments from the first (with off 0, the same years as before). fullYear0 and
+  // fullInterest0 are year 0's payment and interest of a whole year (projectedExpense and the return read them).
   function buildDeferredMortgage(
     principal,
     annualRate,
@@ -230,32 +262,47 @@ import { assetBuyYear, assetSaleYear } from './other-assets.js';
     extraMonthly,
     startYear,
     maxYear,
+    off = 0,
   ) {
     const payments = Array(maxYear + 1).fill(0),
       balances = Array(maxYear + 1).fill(0),
       interest = Array(maxYear + 1).fill(0);
-    if (principal <= 0 || termYears <= 0) return { payments, balances, interest, principal };
+    if (principal <= 0 || termYears <= 0) return { payments, balances, interest, principal, fullYear0: 0, fullInterest0: 0 };
     let balance = principal;
     const scheduled = mortgagePayment(principal, annualRate, termYears),
-      rate = annualRate / 12;
+      rate = annualRate / 12,
+      n = Math.ceil(termYears) * 12;
+    let k = 0; // the payments made from the first month
     for (let year = startYear; year <= maxYear; year++) {
       let paid = 0,
         interestPaid = 0;
-      if (year - startYear < termYears) {
-        for (let month = 0; month < 12 && balance > 0; month++) {
-          const monthInterest = balance * rate,
-            scheduledPrincipal = Math.max(0, scheduled - monthInterest),
-            princ = Math.min(balance, scheduledPrincipal + extraMonthly);
-          balance -= princ;
-          paid += monthInterest + princ;
-          interestPaid += monthInterest;
-        }
+      for (let month = year === startYear ? off : 0; month < 12 && balance > 0 && k < n; month++, k++) {
+        const monthInterest = balance * rate,
+          scheduledPrincipal = Math.max(0, scheduled - monthInterest),
+          princ = Math.min(balance, scheduledPrincipal + extraMonthly);
+        balance -= princ;
+        paid += monthInterest + princ;
+        interestPaid += monthInterest;
       }
       payments[year] = paid;
       interest[year] = interestPaid;
       balances[year] = Math.max(0, balance);
     }
-    return { payments, balances, interest, principal };
+    let fullYear0 = payments[0],
+      fullInterest0 = interest[0];
+    if (off !== 0) {
+      let b = principal;
+      fullYear0 = 0;
+      fullInterest0 = 0;
+      for (let month = 0; month < 12 && b > 0 && month < n; month++) {
+        const monthInterest = b * rate,
+          princ = Math.min(b, Math.max(0, scheduled - monthInterest) + extraMonthly);
+        b -= princ;
+        fullYear0 += monthInterest + princ;
+        fullInterest0 += monthInterest;
+      }
+    }
+    return { payments, balances, interest, principal, fullYear0, fullInterest0 };
   }
   // Precomputes the mechanics of a future rent-to-buy purchase: the home's
   // value at the purchase year (today's homeValue input, appreciated
@@ -282,6 +329,7 @@ import { assetBuyYear, assetSaleYear } from './other-assets.js';
       ctx.inputs.buyExtraPrincipal,
       buyYear,
       100,
+      buyYear === 0 && planStartMonthOf(ctx.inputs) !== 0 ? planStartMonthOf(ctx.inputs) - 1 : 0,
     );
     const payoffIdx = buySchedule.balances.findIndex((b, i) => i >= buyYear && b < 1);
     return {
@@ -308,10 +356,18 @@ import { assetBuyYear, assetSaleYear } from './other-assets.js';
       scheduled = mortgagePayment(originalPrincipal, pct(ctx.inputs.mortgageRate), ctx.inputs.mortgageYears),
       rate = pct(ctx.inputs.mortgageRate) / 12,
       maxYears = Math.max(0, ctx.inputs.mortgageYears);
+    // Months PR 1: with a plan start month m year 0 pays from month m (its month loop starts at m - 1) and the term counts
+    // Math.ceil(mortgageYears) * 12 payments from there (with no month, the same years as `year < maxYears`). fullYear0 and
+    // fullInterest0 are year 0's payment and interest of a whole year (projectedExpense and the return read them).
+    const m = planStartMonthOf(ctx.inputs),
+      off = m === 0 ? 0 : m - 1,
+      n = Math.ceil(maxYears) * 12,
+      balance0 = balance;
+    let k = 0; // the payments made from the first month
     for (let year = 0; year <= Math.max(70, maxYears); year++) {
       let paid = 0,
         interestPaid = 0;
-      for (let month = 0; month < 12 && balance > 0 && year < maxYears; month++) {
+      for (let month = year === 0 ? off : 0; month < 12 && balance > 0 && k < n; month++, k++) {
         const monthInterest = balance * rate,
           scheduledPrincipal = Math.max(0, scheduled - monthInterest),
           principal = Math.min(balance, scheduledPrincipal + ctx.inputs.extraPrincipal);
@@ -323,6 +379,20 @@ import { assetBuyYear, assetSaleYear } from './other-assets.js';
       interest.push(interestPaid);
       balances.push(Math.max(0, balance));
     }
+    let fullYear0 = payments[0],
+      fullInterest0 = interest[0];
+    if (off !== 0) {
+      let b = balance0;
+      fullYear0 = 0;
+      fullInterest0 = 0;
+      for (let month = 0; month < 12 && b > 0 && month < n; month++) {
+        const monthInterest = b * rate,
+          principal = Math.min(b, Math.max(0, scheduled - monthInterest) + ctx.inputs.extraPrincipal);
+        b -= principal;
+        fullYear0 += monthInterest + principal;
+        fullInterest0 += monthInterest;
+      }
+    }
     const payoffYear = balances.findIndex((b) => b < 1);
     return {
       payments,
@@ -330,5 +400,7 @@ import { assetBuyYear, assetSaleYear } from './other-assets.js';
       interest,
       originalPrincipal,
       payoffYear: payoffYear < 0 ? null : payoffYear,
+      fullYear0,
+      fullInterest0,
     };
   }

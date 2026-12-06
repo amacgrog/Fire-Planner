@@ -22,20 +22,24 @@ import { pct } from '../../../shared/core/format/numbers.js';
   // and extra expenses (active between their start and end age, growing with
   // inflation or their own rate), one-time income at an exact age, and lump
   // expenses (which may repeat). Ages are Partner A's.
-  export function listAmountsForYear(ctx, { age, year, factor, incomeFactor }) {
-    const extraIncome = ctx.inputs.incomeSources
+  // Months PR 1: `share` (below 1 only in a stub year 0) prorates the recurring rows (extraIncome, extraExpense); extraIncomeFull
+  // and extraExpenseFull are the whole year's (the return carries every stream active in year 0 as a whole year: each began at
+  // or before the current age; the reserve sizing reads the whole year's expense). One-time income and lump expenses stay whole.
+  export function listAmountsForYear(ctx, { age, year, factor, incomeFactor, share = 1 }) {
+    const extraIncomeFull = ctx.inputs.incomeSources
       .filter((s) => age >= s.startAge && age <= s.endAge)
       .reduce((sum, s) => sum + s.amount * itemGrowthFactor(s, year, 'income', factor, incomeFactor), 0);
     const oneTimeAmount = ctx.inputs.oneTimeIncome
       .filter((o) => Math.round(o.age) === age)
       .reduce((sum, o) => sum + o.amount * (o.flat ? 1 : factor), 0);
-    const extraExpense = ctx.inputs.extraExpenses
+    const extraExpenseFull = ctx.inputs.extraExpenses
       .filter((e) => age >= e.startAge && age <= e.endAge)
       .reduce((sum, e) => sum + e.amount * itemGrowthFactor(e, year, 'expense', factor, incomeFactor), 0);
     const lumpExpense = ctx.inputs.lumpExpenses
       .filter((e) => lumpExpenseHits(e, age))
       .reduce((sum, e) => sum + e.amount * itemGrowthFactor(e, year, 'expense', factor, incomeFactor), 0);
-    return { extraIncome, oneTimeAmount, extraExpense, lumpExpense };
+    if (share !== 1) return { extraIncome: extraIncomeFull * share, oneTimeAmount, extraExpense: extraExpenseFull * share, lumpExpense, extraIncomeFull, extraExpenseFull };
+    return { extraIncome: extraIncomeFull, oneTimeAmount, extraExpense: extraExpenseFull, lumpExpense, extraIncomeFull, extraExpenseFull };
   }
   // The tax profile handed to taxFor() for the year, and each partner's income. Canada taxes spouses as two individuals, so
   // `totalA`/`totalB` are each partner's own income (zero if deceased), and with
@@ -73,23 +77,32 @@ import { pct } from '../../../shared/core/format/numbers.js';
     propertyTaxPaid,
     homeBuyer = false,
     medical = 0,
+    preWageA = 0,
+    preWageB = 0,
+    preOtherA = 0,
+    preOtherB = 0,
   }) {
+    // Months PR 1: preWageA/B and preOtherA/B are the income a partner earned before the plan start month (a stub year 0 only;
+    // 0 otherwise): employment income on the wage side (payroll items and the earned income see it), other income on the slot.
+    // A deceased Partner A's remap carries B's with the rest of B's slot.
     // Payroll items per earner (7N N4): the enhanced CPP/QPP contribution is deducted from income, the base contribution,
     // EI and QPIP premiums and the employment amount become credit bases carried on the profile.
-    const payA = { ...payrollItems(ctx, Math.max(0, wageA - healthPremiumA), year) },
-      payB = { ...payrollItems(ctx, Math.max(0, wageB - healthPremiumB), year) };
-    const earnedA = Math.max(0, wageA - rrspContribA - fhsaContribA - healthPremiumA),
-      earnedB = Math.max(0, wageB - rrspContribB - fhsaContribB - healthPremiumB);
+    const payA = { ...payrollItems(ctx, Math.max(0, wageA + preWageA - healthPremiumA), year) },
+      payB = { ...payrollItems(ctx, Math.max(0, wageB + preWageB - healthPremiumB), year) };
+    const earnedA = Math.max(0, wageA + preWageA - rrspContribA - fhsaContribA - healthPremiumA),
+      earnedB = Math.max(0, wageB + preWageB - rrspContribB - fhsaContribB - healthPremiumB);
     const otherA =
         earnedA +
         pensionA +
         rrifA +
-        extraIncome -
+        extraIncome +
+        preOtherA -
         payA.deduction,
       otherB =
         earnedB +
         pensionB +
-        rrifB -
+        rrifB +
+        preOtherB -
         payB.deduction;
     // Pension income splitting: up to 50% of eligible pension/RRIF income
     // may be reallocated between spouses to minimize combined federal +
@@ -178,7 +191,9 @@ import { pct } from '../../../shared/core/format/numbers.js';
     // this cost doesn't apply until BOTH partners have stopped working.
     // Single-person and survivor cases are unaffected — there's no
     // spouse's plan to fall back on.
-  export function healthcareCost(ctx, { workingA, workingB, singlePerson, isSurvivorPeriod, deceasedIsA, deceasedIsB, factor, year, age, ageB }) {
+  // Months PR 1: `share` (below 1 only in a stub year 0) is the part of the year the plan pays: healthcare and ltc are that share
+  // of the year's; healthcareFull and ltcFull are the whole year's (the reserve sizing reads them).
+  export function healthcareCost(ctx, { workingA, workingB, singlePerson, isSurvivorPeriod, deceasedIsA, deceasedIsB, factor, year, age, ageB, share = 1 }) {
     const bothRetired = !workingA && !workingB;
     const healthcare = singlePerson
       ? (workingA ? 0 : ctx.inputs.healthcare) * factor * medicalGrowth(ctx, year)
@@ -193,7 +208,8 @@ import { pct } from '../../../shared/core/format/numbers.js';
           : 0) *
           factor * medicalGrowth(ctx, year)
       : 0;
-    return { healthcare, ltc };
+    if (share !== 1) return { healthcare: healthcare * share, ltc: ltc * share, healthcareFull: healthcare, ltcFull: ltc };
+    return { healthcare, ltc, healthcareFull: healthcare, ltcFull: ltc };
   }
   // RRIF minimum withdrawal factors (CRA prescribed factors). An RRSP must be
   // converted to a RRIF by the end of the year the holder turns 71; ages
@@ -237,6 +253,7 @@ import { pct } from '../../../shared/core/format/numbers.js';
   // future purchase (rentThenBuy, before the buy year) and has a $40,000
   // lifetime cap, so the caller passes what each partner has already put in.
   // Returns RRSP amounts as traditionalContrib and TFSA amounts as rothContrib.
+  // Months PR 1: a stub year 0 passes the whole year's wages and multiplies the outputs by its share (the caller).
   export function retirementContributions(ctx, { wageA, wageB, year, limitFactor, futureBuy, fhsaUsedA, fhsaUsedB }) {
     const rrspRoomA = Math.min(wageA * 0.18, 33810 * limitFactor),
       rrspRoomB = Math.min(wageB * 0.18, 33810 * limitFactor);
@@ -342,7 +359,10 @@ import { pct } from '../../../shared/core/format/numbers.js';
   // purchase year, `fhsaToRoth` the FHSA amount moving to the TFSA (the caller
   // then empties the FHSA); each is null when nothing changes. projectedExpense()
   // reads only `.housing`, from a `futureBuy` with no purchase cash, and passes no FHSA balance.
-  export function housingForYear(ctx, year, factor, schedule, futureBuy, fhsa = 0) {
+  // Months PR 1: `fullYear` (year 0 as a whole year: projectedExpense, the reserve sizing) reads the schedules' fullYear0; `share`
+  // (below 1 only in a stub year 0) keeps that share of the rent, maintenance and property costs in the cash `housing`, with the
+  // schedule's own (stub) payment and the whole purchase cash. The return's rentPaid and propertyTaxPaid stay a whole year's.
+  export function housingForYear(ctx, year, factor, schedule, futureBuy, fhsa = 0, fullYear = false, share = 1) {
     const ownsHome =
       ctx.inputs.tenure === 'own' || (ctx.inputs.tenure === 'rentThenBuy' && year >= futureBuy.buyYear);
     const propCosts = ownsHome
@@ -352,9 +372,9 @@ import { pct } from '../../../shared/core/format/numbers.js';
     const rent = ctx.inputs.rent * 12 * Math.pow(1 + pct(ctx.inputs.rentGrowth), year);
     const propertyTaxPaid = ownsHome ? ctx.inputs.propertyTax * Math.pow(1 + pct(ctx.inputs.propertyTaxGrowth), year) : 0;
     if (ctx.inputs.tenure === 'own') {
-      const annualPI = schedule.payments[year] || 0;
+      const annualPI = (year === 0 && fullYear ? schedule.fullYear0 : schedule.payments[year]) || 0;
       return {
-        housing: annualPI + ctx.inputs.maintenance * factor + propCosts,
+        housing: share === 1 ? annualPI + ctx.inputs.maintenance * factor + propCosts : annualPI + (ctx.inputs.maintenance * factor + propCosts) * share,
         mortgage: schedule.balances[year] || 0,
         homeValue: null,
         fhsaToRoth: null,
@@ -363,8 +383,8 @@ import { pct } from '../../../shared/core/format/numbers.js';
       };
     }
     if (ctx.inputs.tenure === 'rent' || year < futureBuy.buyYear)
-      return { housing: rent, mortgage: null, homeValue: null, fhsaToRoth: null, rentPaid: rent, propertyTaxPaid: 0 };
-    const buyAnnualPI = futureBuy.buySchedule.payments[year] || 0;
+      return { housing: share === 1 ? rent : rent * share, mortgage: null, homeValue: null, fhsaToRoth: null, rentPaid: rent, propertyTaxPaid: 0 };
+    const buyAnnualPI = (year === 0 && fullYear ? futureBuy.buySchedule.fullYear0 : futureBuy.buySchedule.payments[year]) || 0;
     let purchaseCashNet = year === futureBuy.buyYear ? futureBuy.purchaseCash : 0;
     let fhsaToRoth = null;
     if (year === futureBuy.buyYear) {
@@ -373,7 +393,9 @@ import { pct } from '../../../shared/core/format/numbers.js';
       fhsaToRoth = fhsa - fromFhsa;
     }
     return {
-      housing: buyAnnualPI + ctx.inputs.maintenance * factor + propCosts + purchaseCashNet,
+      housing: share === 1
+        ? buyAnnualPI + ctx.inputs.maintenance * factor + propCosts + purchaseCashNet
+        : buyAnnualPI + (ctx.inputs.maintenance * factor + propCosts) * share + purchaseCashNet,
       mortgage: futureBuy.buySchedule.balances[year] || 0,
       homeValue: year === futureBuy.buyYear ? futureBuy.homeValueAtPurchase : null,
       fhsaToRoth,

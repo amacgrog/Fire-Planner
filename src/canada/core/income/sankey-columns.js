@@ -54,7 +54,11 @@ import { cppAndOasIncome } from './year-stages.js';
       age = row.age,
       ageB = singlePerson ? null : row.ageB,
       factor = row.cumFactor ?? Math.pow(1 + pct(inputs.inflation), year),
-      incomeFactor = Math.pow(1 + pct(inputs.incomeGrowth), year);
+      incomeFactor = Math.pow(1 + pct(inputs.incomeGrowth), year),
+      // Months PR 1: a stub year 0 (the row carries `share`) gets that share of every recurring item rebuilt here and of the
+      // row's whole-year benefit split (row.benefits is already the cash share), as the engine prorates them; one-time items
+      // (lumps, lump expenses, borrowed cash) and the OAS recovery (charged on the year's return) stay whole.
+      share = row.share ?? 1;
     const deceasedIsA = inputs.survivorEnabled && !singlePerson && inputs.survivorPartner === 'A',
       deceasedIsB = inputs.survivorEnabled && !singlePerson && inputs.survivorPartner === 'B',
       deathYear = deceasedIsA
@@ -71,15 +75,15 @@ import { cppAndOasIncome } from './year-stages.js';
     const earned = [],
       other = [];
     const workingB = !singlePerson && row.workingB;
-    if (row.workingA) earned.push({ key: 'wagesA', label: 'Wages' + who('A'), value: inputs.incomeA * incomeFactor });
-    if (workingB) earned.push({ key: 'wagesB', label: 'Wages' + who('B'), value: inputs.incomeB * incomeFactor });
+    if (row.workingA) earned.push({ key: 'wagesA', label: 'Wages' + who('A'), value: inputs.incomeA * incomeFactor * share });
+    if (workingB) earned.push({ key: 'wagesB', label: 'Wages' + who('B'), value: inputs.incomeB * incomeFactor * share });
     earned.push({ key: 'employer', label: 'Employer contributions', value: row.employerContrib });
     // Every stream is Other inflows: Canada streams have no kind and no owner and are not stopped at a death.
     const streams = inputs.incomeSources;
     for (let i = 0; i < streams.length; i++) {
       const s = streams[i];
       if (!(age >= s.startAge && age <= s.endAge)) continue;
-      other.push(listItem('stream:' + i, 'incomeSources', s, i, s.amount * itemGrowthFactor(s, year, 'income', factor, incomeFactor)));
+      other.push(listItem('stream:' + i, 'incomeSources', s, i, s.amount * itemGrowthFactor(s, year, 'income', factor, incomeFactor) * share));
     }
     const lumps = inputs.oneTimeIncome;
     for (let i = 0; i < lumps.length; i++) {
@@ -117,17 +121,21 @@ import { cppAndOasIncome } from './year-stages.js';
     // and the recovery on the item for the tooltip.
     const cpp = cppAndOasIncome(ctx, { age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA }),
       pension = pensionIncome(ctx, { age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA }),
-      oasGross = cpp.oasGrossA + cpp.oasGrossB;
+      oasGross = (cpp.oasGrossA + cpp.oasGrossB) * share,
+      // Months PR 1: the year's whole recovery tax can exceed a stub's OAS, so a stub year shows it with the taxes instead
+      // (row.ss is net of it: the retirement figure adds it back, the tax figure adds it).
+      recoveryInTax = share !== 1 ? row.oasClawback : 0,
+      oasRecovery = row.oasClawback - recoveryInTax;
     const retirement = reconcile('retirement', 'Retirement income', [
-      { key: 'cppA', label: 'CPP' + who('A'), value: cpp.cppA },
-      { key: 'cppB', label: 'CPP' + who('B'), value: cpp.cppB },
-      { key: 'oas', label: 'OAS', value: oasGross - row.oasClawback, gross: oasGross, recovery: row.oasClawback },
-      { key: 'pensionA', label: 'Pension' + who('A'), value: pension.pensionA },
-      { key: 'pensionB', label: 'Pension' + who('B'), value: pension.pensionB },
-      { key: 'gis', label: 'GIS / Allowance', value: row.benefitGis + row.benefitAllowance },
-      { key: 'childBenefits', label: 'Child benefits', value: row.benefitCcb + row.benefitProvChild },
-      { key: 'credits', label: "Credits and provincial seniors' programs", value: row.benefitCgeb + row.benefitProvCredit + row.benefitProvSenior },
-    ], row.ss + row.pension + row.benefits, issues);
+      { key: 'cppA', label: 'CPP' + who('A'), value: cpp.cppA * share },
+      { key: 'cppB', label: 'CPP' + who('B'), value: cpp.cppB * share },
+      { key: 'oas', label: 'OAS', value: oasGross - oasRecovery, gross: oasGross, recovery: oasRecovery },
+      { key: 'pensionA', label: 'Pension' + who('A'), value: pension.pensionA * share },
+      { key: 'pensionB', label: 'Pension' + who('B'), value: pension.pensionB * share },
+      { key: 'gis', label: 'GIS / Allowance', value: (row.benefitGis + row.benefitAllowance) * share },
+      { key: 'childBenefits', label: 'Child benefits', value: (row.benefitCcb + row.benefitProvChild) * share },
+      { key: 'credits', label: "Credits and provincial seniors' programs", value: (row.benefitCgeb + row.benefitProvCredit + row.benefitProvSenior) * share },
+    ], row.ss + row.pension + row.benefits + recoveryInTax, issues);
     const parts = cashFlowParts(row, null).in,
       part = (k) => parts.find((p) => p.key === k).value;
     const savings = [
@@ -140,8 +148,9 @@ import { cppAndOasIncome } from './year-stages.js';
     ];
 
     // ---- Money out ----
-    // A negative year's tax would be money in: a Tax refund in Other inflows, outside the Earned + Other pair check.
-    const taxFigure = row.tax,
+    // A negative year's tax would be money in: a Tax refund in Other inflows, outside the Earned + Other pair check. Months PR 1:
+    // the tax already withheld before the plan start (row.preStartTaxPaid) was paid from money the balances hold already.
+    const taxFigure = row.tax - (row.preStartTaxPaid ?? 0) + recoveryInTax,
       taxes = [];
     if (taxFigure < 0) otherItems = [...otherItems, { key: 'taxRefund', label: 'Tax refund', value: -taxFigure }];
     else taxes.push({ key: 'tax', label: 'Taxes', value: taxFigure });
@@ -166,7 +175,7 @@ import { cppAndOasIncome } from './year-stages.js';
     }
     const extra = [];
     inputs.extraExpenses.forEach((e, i) => {
-      if (age >= e.startAge && age <= e.endAge) extra.push(listItem('extraExp:' + i, 'extraExpenses', e, i, e.amount * itemGrowthFactor(e, year, 'expense', factor, incomeFactor)));
+      if (age >= e.startAge && age <= e.endAge) extra.push(listItem('extraExp:' + i, 'extraExpenses', e, i, e.amount * itemGrowthFactor(e, year, 'expense', factor, incomeFactor) * share));
     });
     inputs.lumpExpenses.forEach((e, i) => {
       if (lumpExpenseHits(e, age)) extra.push(listItem('lumpExp:' + i, 'lumpExpenses', e, i, e.amount * itemGrowthFactor(e, year, 'expense', factor, incomeFactor)));
