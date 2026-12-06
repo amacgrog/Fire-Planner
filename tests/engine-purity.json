@@ -160,6 +160,9 @@
     "src/us/core/income/ira-deduction.js": {
       "IRA_PHASEOUT": "constant"
     },
+    "src/us/core/income/pre-start.js": {
+      "NO_INV": "constant"
+    },
     "src/us/core/income/social-security.js": {
       "SS_EARNINGS_TEST_2026": "constant"
     },

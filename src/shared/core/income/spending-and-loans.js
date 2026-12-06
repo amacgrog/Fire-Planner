@@ -252,6 +252,9 @@ import { planStartMonthOf } from './year-share.js';
   // until startYear (used for a future home purchase), indexed 0..maxYear
   // so it lines up directly with the main simulation loop; zero before
   // startYear and after payoff.
+  // Months PR 1: `off` (the plan start month less 1; only for a purchase in year 0 of a stub) starts year 0's month loop there,
+  // and the term counts Math.ceil(termYears) * 12 payments from the first (with off 0, the same years as before). fullYear0 and
+  // fullInterest0 are year 0's payment and interest of a whole year (projectedExpense and the return read them).
   function buildDeferredMortgage(
     principal,
     annualRate,
@@ -259,32 +262,47 @@ import { planStartMonthOf } from './year-share.js';
     extraMonthly,
     startYear,
     maxYear,
+    off = 0,
   ) {
     const payments = Array(maxYear + 1).fill(0),
       balances = Array(maxYear + 1).fill(0),
       interest = Array(maxYear + 1).fill(0);
-    if (principal <= 0 || termYears <= 0) return { payments, balances, interest, principal };
+    if (principal <= 0 || termYears <= 0) return { payments, balances, interest, principal, fullYear0: 0, fullInterest0: 0 };
     let balance = principal;
     const scheduled = mortgagePayment(principal, annualRate, termYears),
-      rate = annualRate / 12;
+      rate = annualRate / 12,
+      n = Math.ceil(termYears) * 12;
+    let k = 0; // the payments made from the first month
     for (let year = startYear; year <= maxYear; year++) {
       let paid = 0,
         interestPaid = 0;
-      if (year - startYear < termYears) {
-        for (let month = 0; month < 12 && balance > 0; month++) {
-          const monthInterest = balance * rate,
-            scheduledPrincipal = Math.max(0, scheduled - monthInterest),
-            princ = Math.min(balance, scheduledPrincipal + extraMonthly);
-          balance -= princ;
-          paid += monthInterest + princ;
-          interestPaid += monthInterest;
-        }
+      for (let month = year === startYear ? off : 0; month < 12 && balance > 0 && k < n; month++, k++) {
+        const monthInterest = balance * rate,
+          scheduledPrincipal = Math.max(0, scheduled - monthInterest),
+          princ = Math.min(balance, scheduledPrincipal + extraMonthly);
+        balance -= princ;
+        paid += monthInterest + princ;
+        interestPaid += monthInterest;
       }
       payments[year] = paid;
       interest[year] = interestPaid;
       balances[year] = Math.max(0, balance);
     }
-    return { payments, balances, interest, principal };
+    let fullYear0 = payments[0],
+      fullInterest0 = interest[0];
+    if (off !== 0) {
+      let b = principal;
+      fullYear0 = 0;
+      fullInterest0 = 0;
+      for (let month = 0; month < 12 && b > 0 && month < n; month++) {
+        const monthInterest = b * rate,
+          princ = Math.min(b, Math.max(0, scheduled - monthInterest) + extraMonthly);
+        b -= princ;
+        fullYear0 += monthInterest + princ;
+        fullInterest0 += monthInterest;
+      }
+    }
+    return { payments, balances, interest, principal, fullYear0, fullInterest0 };
   }
   // Precomputes the mechanics of a future rent-to-buy purchase: the home's
   // value at the purchase year (today's homeValue input, appreciated
@@ -311,6 +329,7 @@ import { planStartMonthOf } from './year-share.js';
       ctx.inputs.buyExtraPrincipal,
       buyYear,
       100,
+      buyYear === 0 && planStartMonthOf(ctx.inputs) !== 0 ? planStartMonthOf(ctx.inputs) - 1 : 0,
     );
     const payoffIdx = buySchedule.balances.findIndex((b, i) => i >= buyYear && b < 1);
     return {

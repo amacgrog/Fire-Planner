@@ -44,12 +44,14 @@ import { stateRuleForYear } from '../tax/state-tax.js';
     }
     if (ctx.inputs.tenure === 'rent' || year < futureBuy.buyYear)
       return { housing: share === 1 ? rent : rent * share, mortgage: null, homeValue: null, propertyTax: 0, rent, mortgageInterest: 0 };
-    const buyAnnualPI = futureBuy.buySchedule.payments[year] || 0;
+    // Months PR 1: a purchase in year 0 of a stub pays from the start month (buildDeferredMortgage's offset); the whole year's
+    // values (fullYear0, fullInterest0) as for the mortgage above.
+    const buyAnnualPI = (year === 0 && fullYear ? futureBuy.buySchedule.fullYear0 : futureBuy.buySchedule.payments[year]) || 0;
     return {
       propertyTax,
       rent: 0,
       mortgageInterest:
-        (futureBuy.buySchedule.interest?.[year] || 0) *
+        ((whole0 ? futureBuy.buySchedule.fullInterest0 : futureBuy.buySchedule.interest?.[year]) || 0) *
         mortgageInterestShare(futureBuy.buySchedule.principal || 0),
       housing:
         share === 1
