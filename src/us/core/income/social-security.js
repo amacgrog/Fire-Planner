@@ -221,7 +221,9 @@ import { basePayAt } from './income-changes.js';
     const ageS = deceasedIsA ? ageB : ageA,
       own = ownBenefitYearly(ctx, deceasedIsA ? 'B' : 'A', ageS, factor, paid);
     if (!marriedAtYear(ctx, deathYear)) return own;
-    const x = Math.max(60, (deceasedIsA ? inputs.ageB : inputs.ageA) + deathYear);
+    // The couple's survivor start key (PR B, Decision 3): read only with survivor modeling on, since the cliff plan's lambda walk
+    // calls this with the death its life expectancies imply even when modeling is off.
+    const x = Math.max(60, (deceasedIsA ? inputs.ageB : inputs.ageA) + deathYear, inputs.survivorEnabled === true ? (inputs.ssSurvivorCoupleStartAge ?? 0) : 0);
     if (ageS < x) return own;
     return Math.max(own, deceasedSurvivorYearly(ctx, deceasedIsA, deathYear, x) * factor * paid);
   }

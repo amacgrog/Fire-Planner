@@ -11,7 +11,7 @@ import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 import { usCoreFilesContaining } from '../helpers/markup.js';
 
-const NEW_COUNT = 111;
+const NEW_COUNT = 111 + 29;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -351,3 +351,89 @@ it('couple rows: the survivor in atClaim, and a death before a later wedding (Op
   c.expect(ssAt(await rowsOf({ ...COUPLE, marryLater: true, marriageAgeA: 80 }), 80)).toBe(24000 * 0.7);
 });
 
+
+// PR B, Task B1: the couple's survivor start key (`ssSurvivorCoupleStartAge`, Decision 3 of the 2026-12-05 plan). Both partners 62
+// (born 1964, full retirement age 67), both 'pia', married. Partner A 1,750 a month claiming at 67; Partner B 2,000 a month
+// claiming at 62. A dies at 63 (death year 1). A had not claimed and is under full retirement age, so the survivor benefit base
+// is 21,000 a year; B's own benefit is 24,000 x 0.7 = 16,800 (2520 / 3600). The survivor factor at x is the file's f(x) in units
+// of 1/84000 (f(63) = 70320, f(65) = 77160, f(67) = 84000).
+const KEYED = {
+  ...COUPLE, survivorPartner: 'A', survivorDeathAge: 63, ssMonthlyA: 1750, ssMonthlyB: 2000, ssStartAgeA: 67, ssStartAgeB: 62,
+};
+const keyedAt = async (patch, deceasedIsA, ageA, ageB) => {
+  const { m, ctx } = await ssModule({ ...KEYED, ...patch });
+  return m.survivorBenefitYearly(ctx, deceasedIsA, 1, ageA, ageB, 1, 1);
+};
+const B_OWN = 24000 * (2520 / 3600);
+
+it('couple survivor start key: null is today\'s rule; a later start waits, then pays the factor of that start', async () => {
+  c.expect(await keyedAt({ ssSurvivorCoupleStartAge: null }, true, 63, 63)).toBe(Math.max(B_OWN, 21000 * (70320 / 84000)));
+  c.expect(await keyedAt({ ssSurvivorCoupleStartAge: null }, true, 63, 63)).toBe(17580);
+  for (const age of [63, 64]) c.expect(await keyedAt({ ssSurvivorCoupleStartAge: 65 }, true, age, age)).toBe(B_OWN);
+  for (const age of [65, 80]) c.expect(await keyedAt({ ssSurvivorCoupleStartAge: 65 }, true, age, age)).toBe(Math.max(B_OWN, 21000 * (77160 / 84000)));
+  c.expect(await keyedAt({ ssSurvivorCoupleStartAge: 65 }, true, 65, 65)).toBe(19290);
+  c.expect(await keyedAt({ ssSurvivorCoupleStartAge: 67 }, true, 66, 66)).toBe(B_OWN);
+  c.expect(await keyedAt({ ssSurvivorCoupleStartAge: 67 }, true, 67, 67)).toBe(21000);
+  c.expect(await keyedAt({ ssSurvivorCoupleStartAge: 60 }, true, 63, 63)).toBe(17580);
+});
+
+it('couple survivor start key: the mirror, B dies', async () => {
+  const mirror = { survivorPartner: 'B', ssMonthlyA: 2000, ssMonthlyB: 1750, ssStartAgeA: 62, ssStartAgeB: 67 };
+  c.expect(await keyedAt({ ...mirror, ssSurvivorCoupleStartAge: null }, false, 63, 63)).toBe(17580);
+  c.expect(await keyedAt({ ...mirror, ssSurvivorCoupleStartAge: 65 }, false, 64, 64)).toBe(B_OWN);
+  c.expect(await keyedAt({ ...mirror, ssSurvivorCoupleStartAge: 65 }, false, 65, 65)).toBe(19290);
+  c.expect(await keyedAt({ ...mirror, ssSurvivorCoupleStartAge: 67 }, false, 66, 66)).toBe(B_OWN);
+  c.expect(await keyedAt({ ...mirror, ssSurvivorCoupleStartAge: 67 }, false, 67, 67)).toBe(21000);
+});
+
+it('couple survivor start key: not for atClaim, an unmarried couple, or a wedding after the death', async () => {
+  const none = await keyedAt({ ssBenefitBasisA: 'atClaim', ssSurvivorCoupleStartAge: null }, true, 63, 63),
+    late = await keyedAt({ ssBenefitBasisA: 'atClaim', ssSurvivorCoupleStartAge: 67 }, true, 63, 63);
+  c.expect(late).toBe(none);
+  c.expect(await keyedAt({ filingStatus: 'single', ssSurvivorCoupleStartAge: 67 }, true, 67, 67)).toBe(B_OWN);
+  c.expect(await keyedAt({ marryLater: true, marriageAgeA: 70, ssSurvivorCoupleStartAge: 67 }, true, 67, 67)).toBe(B_OWN);
+});
+
+it('couple survivor start key: the survivorEnabled gate, direct (it fails without the gate)', async () => {
+  c.expect(await keyedAt({ survivorEnabled: false, ssSurvivorCoupleStartAge: null }, true, 63, 63)).toBe(17580);
+  c.expect(await keyedAt({ survivorEnabled: false, ssSurvivorCoupleStartAge: 67 }, true, 63, 63)).toBe(17580);
+  c.expect(await keyedAt({ survivorEnabled: true, ssSurvivorCoupleStartAge: 67 }, true, 63, 63)).toBe(B_OWN);
+});
+
+it('couple survivor start key: the survivorEnabled gate, rows (the cliff plan\'s lambda walk; it fails without the gate)', async () => {
+  // Survivor modeling off, life expectancies 63 and 90: the implied death is A at 63, and lambdaEstimate samples a year past it.
+  const rowsWithKey = async (key) => {
+    const w = await world();
+    await w.setState({
+      ...KEYED, survivorEnabled: false, lifeExpectancyA: 63, lifeExpectancyB: 90, acaEnabled: true, cliffGuardEnabled: true, rothConvEnabled: true,
+      healthcare: 18000, tradIraA: 0, trad401kA: 700000, trad401kB: 700000, taxable: 200000, spending: 45000, returnRate: 7, ssSurvivorCoupleStartAge: key,
+    });
+    const { ensureTestPlan } = await w.load('us/core/cliff-plan/planning.js');
+    ensureTestPlan();
+    return (await engine(w)).simulateRaw().rows;
+  };
+  c.expect(await rowsWithKey(67)).toStrictEqual(await rowsWithKey(null));
+});
+
+// The default key must leave the Monte Carlo seed and the stored-plan fingerprint as they were (Decision 4).
+it('couple survivor start key: the seed and the stored-plan fingerprint', async () => {
+  const w = await world();
+  const { monteCarloSeed } = await w.load('shared/core/projection/simulate.js');
+  const s = await w.setState({ ...RETIREE });
+  const without = { ...s };
+  delete without.ssSurvivorCoupleStartAge;
+  c.expect(s.ssSurvivorCoupleStartAge).toBe(null);
+  c.expect(monteCarloSeed(2026, 500, without)).toBe(monteCarloSeed(2026, 500, s));
+  vi.stubGlobal('document', { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {} });
+  try {
+    const { storedPlanFingerprint: fp } = await w.load('us/ui/results/plan-optimizer.js');
+    c.expect(fp(without)).toBe(fp(s));
+    const couple = { ...s, ...KEYED, ssSurvivorCoupleStartAge: null };
+    c.expect(fp({ ...couple, ssSurvivorCoupleStartAge: 66 }) === fp(couple)).toBe(false);
+    c.expect(monteCarloSeed(2026, 500, { ...couple, ssSurvivorCoupleStartAge: 66 })).toBe(monteCarloSeed(2026, 500, couple));
+    c.expect(fp({ ...couple, survivorEnabled: false, ssSurvivorCoupleStartAge: 66 })).toBe(fp({ ...couple, survivorEnabled: false }));
+    c.expect(fp({ ...s, ssSurvivorCoupleStartAge: 66 })).toBe(fp(s));
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

@@ -99,8 +99,9 @@ names `ssMonthly` (`tests/unit/us/ss-claim-basis.test.js` scans for it):
 - `survivorBenefitYearly(ctx, deceasedIsA, deathYear, ageA, ageB, factor, paid)`: after a death. With the deceased's amount
   entered as paid at the start age (`'atClaim'`), today's simplified swap to the bit: the greater of the two own benefits, each
   as if both were alive, married or not. In `'pia'`: the survivor's own benefit, and if the couple was married at the death,
-  the higher of that and the survivor benefit, which starts in the death year or at the survivor's 60 if later (spec 5.3,
-  owner's option a: no input, not searched), reduced for that age. `lambdaEstimate` passes the death its life expectancies
+  the higher of that and the survivor benefit, which starts in the death year or at the survivor's 60 if later, or at `ssSurvivorCoupleStartAge` if
+  that is later still (spec 5.3; `null`, the default, is the old rule to the bit; read only with `survivorEnabled === true`, since
+  `lambdaEstimate` calls this with an implied death even with modeling off), reduced for that age. `lambdaEstimate` passes the death its life expectancies
   imply even with survivor modeling off (`isSurvivorPeriod ? deathYear : firstDeath`), always finite.
 - `socialSecurityIncome(ctx, { year, age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA, deathYear })`: the year
   loop's stage (`run-projection.js`) and the Sankey's (`sankey-columns.js`): each living partner's slot from

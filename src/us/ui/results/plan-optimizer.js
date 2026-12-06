@@ -45,7 +45,7 @@ import { render } from './render.js';
   // 'mid' (2026-11-28), so the default is in the hash: a deliberate break from spec 9's rule, because the numbers moved. A plan
   // applied before the flip reads "computed for different inputs" (the guard still compares it), and fresh again at 'end'.
   function fingerprintJson(s) {
-    const { storedPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, buyPriceBasis, bondTradPct, bridgeBondYears, withdrawalTiming, incomeChanges, otherAssets, ...rest } = withoutInertListKeys(normalizeState(s));
+    const { storedPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, ssSurvivorCoupleStartAge, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, buyPriceBasis, bondTradPct, bridgeBondYears, withdrawalTiming, incomeChanges, otherAssets, ...rest } = withoutInertListKeys(normalizeState(s));
     const out = ssBenefitCutPct > 0 ? { ...rest, ssBenefitCutPct, ssBenefitCutStartYear } : rest;
     if (ssBenefitBasisA !== 'atClaim') out.ssBenefitBasisA = ssBenefitBasisA;
     if (ssBenefitBasisB !== 'atClaim') out.ssBenefitBasisB = ssBenefitBasisB;
@@ -59,6 +59,8 @@ import { render } from './render.js';
       if (ssSurvivorStartAge !== null) out.ssSurvivorStartAge = ssSurvivorStartAge;
       if (ssSurvivorCollecting) out.ssSurvivorCollecting = true;
     }
+    // SS couple-survivor view PR B: the couple's survivor start counts only for a couple with survivor modeling, away from null.
+    if (!rest.singlePerson && rest.survivorEnabled && ssSurvivorCoupleStartAge !== null) out.ssSurvivorCoupleStartAge = ssSurvivorCoupleStartAge;
     // Feedback C2: the federal rate change counts only while its percent is not 0 (the year and the gains box do nothing then).
     if (fedRateChangePct !== 0) {
       out.fedRateChangePct = fedRateChangePct;

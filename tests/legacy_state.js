@@ -151,6 +151,11 @@ const US = {
   // 'atClaim' and a collecting box is true only when true.
   'ss basis': { ssBenefitBasisA: 'x', ssBenefitBasisB: 'pia', ssCollectingA: 'yes' },
   'ss widowed': { ssWidowed: 'yes', ssSurvivorStartAge: '64', ssSurvivorQuoteAge: 99 },
+  // SS couple-survivor view PR B: the couple's survivor start (null, or a whole age 60..67); a value off the list reads null.
+  'ss couple start 64': { ssSurvivorCoupleStartAge: '64' },
+  'ss couple start 59': { ssSurvivorCoupleStartAge: '59' },
+  'ss couple start abc': { ssSurvivorCoupleStartAge: 'abc' },
+  'ss couple start 70': { ssSurvivorCoupleStartAge: 70 },
   'lump legacy flag': { otherIncomeEnabled: true, oneTimeIncome: [
     { enabled: true, amount: 5000, age: 60, kind: 'wages', owner: 'B' },
     { enabled: false, amount: 9, age: 61 },
@@ -261,6 +266,10 @@ const sha = (s) => crypto.createHash('sha256').update(s).digest('hex').slice(0, 
           const st = JSON.parse(state);
           const want = name === 'empty' ? [false, null, 60] : [false, 64, 67];
           assert.deepStrictEqual([st.ssWidowed, st.ssSurvivorStartAge, st.ssSurvivorQuoteAge], want, name + ': the widowed survivor keys');
+        }
+        if (p.key === 'US' && (name === 'empty' || name.startsWith('ss couple start'))) {
+          const st = JSON.parse(state);
+          assert.strictEqual(st.ssSurvivorCoupleStartAge, name === 'ss couple start 64' ? 64 : null, name + ': the couple survivor start key');
         }
         got[p.key][name] = sha(JSON.stringify(canon(JSON.parse(state))));
         await ctx.close();
