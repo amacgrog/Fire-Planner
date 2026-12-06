@@ -1,6 +1,6 @@
 # Months: a plan start month and month-dated rows — design
 
-Status: draft for the owner's approval (2026-12-06). Both planners.
+Status: approved by the owner 2026-12-06. Both planners. Plans: PR 1 (plan start month, income before the plan start) first.
 
 ## Intent
 
@@ -196,9 +196,11 @@ Optional `startMonth` / `endMonth` on each row (1..12, absent = whole years).
   the user dated them in the plan, so they are still to come; one already done is removed from the plan.
 - **Year 1's RMD is the full year's required amount**, taken in the stub (the law requires it by December 31; one
   already taken is not modeled). Conversions and withdrawals are the plan's own, sized within the stub.
-- **Rates and baselines use an annualized year 1.** The table and charts show year 1's dollars as they are (the stub).
-  The guardrail record and `firstWithdrawal`, the withdrawal and savings rates, the verdict text and the tiles read
-  year 1's flows divided by `f1`, so a two-month stub does not set a two-month baseline.
+- **The stub year sets no baseline** (revised in planning, 2026-12-06). Dividing year 1's flows by `f1` would
+  multiply the full-year RMD, the one-time items and a nonlinear tax. So a stub year 1 records no guardrail entry and
+  no `firstWithdrawal` (as a lump year already does), and the first full year records them; a reader that shows a
+  yearly amount or rate from a stub row uses the next row; reserve sizing uses year 1's prorated expenses divided by
+  `f1`. The table and charts show year 1's dollars as they are.
 - **Health in year 1 is all prorated:** premiums, the ACA premium credit (a monthly credit: the stub's months),
   Medicare and IRMAA premiums are multiplied by `f1`. The credit is priced on the full year's MAGI, before-start income
   included. Coverage before the plan start is not modeled.
