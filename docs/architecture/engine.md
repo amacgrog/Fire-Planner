@@ -351,7 +351,20 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   `inh.lastResort` is the decedent cap's running counter, not this year's draw per account; a follow-up), Roth conversions, the
   backdoor, the ladder build, trims and refills and the tax part of their sales, home equity. Deposits earn
   `f` of a year: the contributions per account slot through `accountsContribute` (less the backdoor's IRA dollars), the surplus to
-  cash, bonds and taxable scaled down by the share the RMD and the scheduled inherited draw paid, and the fill's kept cash. The
+  cash, bonds and taxable scaled down by the share the RMD and the scheduled inherited draw paid, and the fill's kept cash. **Deposit
+  timing follows the row's months (Months PR 2, 2026-12-06):** money from month-dated pay comes in over its own months, so in a
+  year with month-dated pay (a boundary year of a partner's main pay, `bA` / `bB`, or a month-dated stream with cash) the deposits
+  earn their own fractions, passed as `applyWithdrawalTiming`'s trailing `fContribA`, `fContribB` (A's slots 0-1, B's 2-3) and
+  `fSurplus` (`cashIn`, `bondsIn`, `taxableIn`); each defaults to `f`, and the draws, the spent RMD, `cashKept` and the inherited
+  rate keep `f`. A window of months `lo..hi` of the period (the year from 1, the stub from the start month, `n = 13 - from`)
+  earns `windowDepositFraction(lo, hi, from, f)` = `(f × (hi − lo + 1) + (12 − hi)) / n` (0 at `f = 0`; the whole period gives
+  `f`). The main pay's runs of months with one active change are summed by `basePayTimed` (`income-changes.js`); the month-dated
+  streams' cash and timed cash (`STREAM_OUT.monthCash`, `monthTimed`, `monthContribCash*`, `monthContribTimed*`, and
+  `contribCash*` for every contributing row) are filled by `streamAmountsForYear` only when `STREAM_CTX.timingF > 0`.
+  `fContribX` is `Σ cash × fraction / Σ cash` over that partner's earned pay (main pay and contributing streams); `fSurplus` over
+  the year's cash income (main pay, streams, Social Security, pensions, the unemployment benefit, `lumpFlow`, `loanCash`, the
+  investment income). Every other source is one whole-period window (`f`); an empty sum, or a partner with no month-dated pay,
+  keeps `f`. A plan without row months passes `timingF` itself three times (no arithmetic): its doubles are unchanged. The
   bridge counter is rescaled with `bondTaxable` (its draw losses and deposit credits pro rata, a bridge-only draw's loss
   included: an approximation). A down year's return is negative,
   so a draw then avoids part of the loss (no clamp: a clamp would bias Monte Carlo); at `'start'` a saver's deposits earn a full

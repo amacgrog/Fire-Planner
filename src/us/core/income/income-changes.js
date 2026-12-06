@@ -1,6 +1,6 @@
 // Income changes (US): the change active for a partner at an age, and the base pay in force
 
-import { rowActiveAt, rowEndMonth, rowStartMonth, uiWeeksAfterStart } from '../../../shared/core/income/year-share.js';
+import { rowActiveAt, rowEndMonth, rowStartMonth, uiWeeksAfterStart, windowDepositFraction } from '../../../shared/core/income/year-share.js';
 
   // The income change of partner `p` ('A' | 'B') active at the partner's own age `age`: the one that started latest among those
   // active (rowActiveAt: start age through end age, inclusive; the spending tiers' rule); on a tie of start ages the later start
@@ -61,6 +61,24 @@ import { rowActiveAt, rowEndMonth, rowStartMonth, uiWeeksAfterStart } from '../.
       sum += r === null ? base : r.unemployed ? 0 : r.amount;
     }
     return sum / 12;
+  }
+  // Withdrawal timing (fraction f > 0): partner `p`'s base pay over months `from`..12 of the year at age `age`, each run of
+  // consecutive months with the same active change weighted by its window's deposit fraction (windowDepositFraction over the
+  // period from `from`): the sum of pay x months / 12 x fraction. Today's dollars before income growth. Allocates nothing.
+  export function basePayTimed(inputs, p, age, from, f) {
+    const base = p === 'A' ? inputs.incomeA : inputs.incomeB;
+    let sum = 0,
+      lo = from,
+      cur = activeIncomeChangeInMonth(inputs, p, age, from);
+    for (let k = from + 1; k <= 13; k++) {
+      const r = k <= 12 ? activeIncomeChangeInMonth(inputs, p, age, k) : undefined;
+      if (r === cur) continue;
+      const pay = cur === null ? base : cur.unemployed ? 0 : cur.amount;
+      if (pay !== 0) sum += ((pay * (k - lo)) / 12) * windowDepositFraction(lo, k - 1, from, f);
+      lo = k;
+      cur = r;
+    }
+    return sum;
   }
   // The yearly base pay of partner `p` at age `age`, in today's dollars before income growth: weighted by month in a year a
   // month-dated change starts or ends (incomeChangeBoundary), else the whole-year pay (basePayWhole).

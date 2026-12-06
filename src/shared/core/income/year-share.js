@@ -75,3 +75,11 @@ export function rowMonthKeys(x) {
     ...(Number.isInteger(em) && em >= 1 && em <= 11 ? { endMonth: em } : {}),
   };
 }
+
+// The share of the period's return a dollar deposited over months lo..hi earns, under the withdrawal timing fraction f (end 0,
+// mid 0.5, start 1). The period is the year (from 1) or the stub (from the plan start month), n = 13 - from months: f of the
+// window's months plus the months after it, over n (a window over the whole period gives f). 0 at f = 0 ("end": every dollar
+// arrives on December 31).
+export function windowDepositFraction(lo, hi, from, f) {
+  return f > 0 ? (f * (hi - lo + 1) + (12 - hi)) / (13 - from) : 0;
+}

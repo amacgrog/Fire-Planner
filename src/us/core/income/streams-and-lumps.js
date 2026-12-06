@@ -3,7 +3,7 @@
 import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
 import { itemGrowthFactor, lumpExpenseHits } from '../../../shared/core/income/spending-and-loans.js';
 import { medicalGrowth } from '../../../shared/core/projection/year-factors.js';
-import { rowActiveAt, rowHasMonths, rowMonthShare, rowMonthsBefore } from '../../../shared/core/income/year-share.js';
+import { rowActiveAt, rowEndMonth, rowHasMonths, rowMonthShare, rowMonthsBefore, rowStartMonth, windowDepositFraction } from '../../../shared/core/income/year-share.js';
 import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../shared/core/income/other-assets.js';
 
   // load-time: a literal scratch object whose arrays are sized by LIST_MAX, imported from a module outside any cycle
@@ -29,12 +29,19 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
   // contribWages* / contribSelf* / contribPremium* (filled only in a stub year) are the stub's contribution pricing basis, the
   // same as the items' `pay`: a row without months its whole year (PR 1's pre* sums for it), a row with months its stub
   // amount annualized (cash over `share`; premiums alike). A row without months keeps every PR 1 expression.
+  // Months PR 2 (deposit timing): under the withdrawal timing (yearCtx.timingF > 0; a context without it fills none) the
+  // month-dated rows' cash (monthCash) and that cash times its window's deposit fraction (monthTimed: the row's active months
+  // from the period's first month on, windowDepositFraction), and the same over the month-dated contributing rows by owner slot
+  // (monthContribCash* / monthContribTimed*); contribCash* is the cash of every contributing row by owner slot. A row with zero
+  // cash adds nothing. Zeroed each call.
   export const STREAM_OUT = {
     total: 0, wagesA: 0, wagesB: 0, otherA: 0, otherB: 0, selfA: 0, selfB: 0, premiumA: 0, premiumB: 0, coverA: false, coverB: false,
     preWagesA: 0, preWagesB: 0, preOtherA: 0, preOtherB: 0, preSelfA: 0, preSelfB: 0, prePremiumA: 0, prePremiumB: 0,
     preWholeWagesA: 0, preWholeWagesB: 0, preWholePremiumA: 0, preWholePremiumB: 0,
     heldWagesA: 0, heldWagesB: 0, heldPremiumA: 0, heldPremiumB: 0,
     contribWagesA: 0, contribWagesB: 0, contribSelfA: 0, contribSelfB: 0, contribPremiumA: 0, contribPremiumB: 0,
+    monthCash: 0, monthTimed: 0, monthContribCashA: 0, monthContribCashB: 0, monthContribTimedA: 0, monthContribTimedB: 0,
+    contribCashA: 0, contribCashB: 0,
     contrib: { n: 0, items: Array.from({ length: LIST_MAX }, () => ({ owner: 0, pay: 0, stream: null })) },
   };
   export function streamAmountsForYear(streams, yearCtx, out) {
@@ -45,10 +52,14 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
     out.preWholeWagesA = 0; out.preWholeWagesB = 0; out.preWholePremiumA = 0; out.preWholePremiumB = 0;
     out.heldWagesA = 0; out.heldWagesB = 0; out.heldPremiumA = 0; out.heldPremiumB = 0;
     out.contribWagesA = 0; out.contribWagesB = 0; out.contribSelfA = 0; out.contribSelfB = 0; out.contribPremiumA = 0; out.contribPremiumB = 0;
+    out.monthCash = 0; out.monthTimed = 0; out.monthContribCashA = 0; out.monthContribCashB = 0; out.monthContribTimedA = 0; out.monthContribTimedB = 0;
+    out.contribCashA = 0; out.contribCashB = 0;
     // (a context without `share`, as the test hook's, is a whole year; `startMonth` is read only in a stub)
     const share = yearCtx.share,
       stub = share !== undefined && share !== 1,
-      m = stub ? yearCtx.startMonth : 0;
+      m = stub ? yearCtx.startMonth : 0,
+      tf = yearCtx.timingF,
+      timed = tf > 0;
     for (let i = 0; i < streams.length; i++) {
       const s = streams[i],
         b = !yearCtx.single && s.owner === 'B',
@@ -65,6 +76,17 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
         // the stub's contribution basis: the stub amount annualized for a row with months, the whole year for one without
         ann = months && stub ? amount / share : full,
         dead = b ? yearCtx.deadB : yearCtx.deadA;
+      // deposit timing: a month-dated row's cash comes in over its active months from the period's first month (`from`) on
+      let frac = 0;
+      const timedRow = timed && months && amount !== 0 && !((s.kind === 'wages' || s.kind === 'self') && dead);
+      if (timedRow) {
+        const from = stub ? m : 1,
+          lo = Math.max(from, age === Math.ceil(s.startAge) ? rowStartMonth(s) : 1),
+          hi = age === Math.floor(s.endAge) ? rowEndMonth(s) : 12;
+        frac = windowDepositFraction(lo, hi, from, tf);
+        out.monthCash += amount;
+        out.monthTimed += amount * frac;
+      }
       if (s.kind === 'wages' || s.kind === 'self') {
         if (dead) continue;
         if (s.kind === 'wages') {
@@ -96,6 +118,13 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
         if (s.contribute === true) {
           const it = out.contrib.items[out.contrib.n++];
           it.owner = b ? 1 : 0; it.pay = stub ? ann : ret; it.stream = s;
+          if (timed) {
+            if (b) out.contribCashB += amount; else out.contribCashA += amount;
+            if (timedRow) {
+              if (b) { out.monthContribCashB += amount; out.monthContribTimedB += amount * frac; }
+              else { out.monthContribCashA += amount; out.monthContribTimedA += amount * frac; }
+            }
+          }
         }
       } else if (b !== dead) { out.otherB += amount; if (stub) out.preOtherB += ret; } // owner B alive, or owner A dead: the money is B's
       else { out.otherA += amount; if (stub) out.preOtherA += ret; }
@@ -147,7 +176,7 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
     }
     return out;
   }
-  const STREAM_CTX = { ageA: 0, ageB: null, deadA: false, deadB: false, single: false, year: 0, factor: 1, incomeFactor: 1, premiumFactor: 1, share: 1, startMonth: 0 };
+  const STREAM_CTX = { ageA: 0, ageB: null, deadA: false, deadB: false, single: false, year: 0, factor: 1, incomeFactor: 1, premiumFactor: 1, share: 1, startMonth: 0, timingF: 0 };
   // PR 7: a year of the run's other assets (`assets`: newAssetRun's state, its year values filled by assetYearTop). A row sold this
   // year joins LUMP_OUT (`lumps`) before oneTimeAmount is read: its gain is taxable (flowTotal, on the owner's slot: joint half
   // each, single person A, after a death the living partner's), the rest tax-free less the named loan's payoff it pays. The year's
@@ -192,10 +221,11 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
   // (STREAM_CTX.share), the extra expenses and the assets' carrying costs; the one-time income, the lump expenses and the asset
   // purchases and sales stay whole. extraExpenseFull is the whole year's extraExpense (extraExpense itself with no stub).
   // Months PR 2: `startMonth` is the plan start month in a stub year 0 (0 otherwise): the streams' months after it are cash.
-  export function listAmountsForYear(ctx, { age, ageB, year, factor, incomeFactor, deadA, deadB, single, assets = null, share = 1, startMonth = 0 }) {
+  // `timingF` is the withdrawal timing fraction (0: the deposit timing fields stay 0).
+  export function listAmountsForYear(ctx, { age, ageB, year, factor, incomeFactor, deadA, deadB, single, assets = null, share = 1, startMonth = 0, timingF = 0 }) {
     STREAM_CTX.ageA = age; STREAM_CTX.ageB = ageB; STREAM_CTX.deadA = deadA; STREAM_CTX.deadB = deadB;
     STREAM_CTX.single = single; STREAM_CTX.year = year; STREAM_CTX.factor = factor; STREAM_CTX.incomeFactor = incomeFactor;
-    STREAM_CTX.share = share; STREAM_CTX.startMonth = startMonth;
+    STREAM_CTX.share = share; STREAM_CTX.startMonth = startMonth; STREAM_CTX.timingF = timingF;
     // (the premium's growth factor is a Math.pow: only worth computing when there is a stream to carry a premium)
     STREAM_CTX.premiumFactor = ctx.inputs.incomeSources.length ? factor * medicalGrowth(ctx, year) : 1;
     const streams = streamAmountsForYear(ctx.inputs.incomeSources, STREAM_CTX, STREAM_OUT),
