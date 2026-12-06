@@ -459,8 +459,8 @@ Carlo seeds and fingerprints: the keys are left out of `monteCarloSeed` by name)
 - **Canada's income-tested benefits are paid monthly:** a stub year's cash keeps `share` of the year's final benefits
   (`row.benefits = share × benefitsNow`; the draw is sized on the pre-withdrawal `benLost` and the excess returns to cash). The
   return's tax is unchanged; `row.benefitGis` and the other parts stay whole-year figures. See [canada-benefits.md](canada-benefits.md).
-- **Unemployment weeks:** only in a stub year 0, an Unemployed row starting at the current age (January, no row months yet) pays
-  `uiWeeksAfterStart(Math.min(52, weeks), m)` weeks.
+- **Unemployment weeks:** in a stub year 0, an Unemployed row without row months starting at the current age (January) pays
+  `uiWeeksAfterStart(Math.min(52, weeks), m)` weeks; a row with months follows the Row months bullet below.
 - **The records skip the stub.** A stub year 0 records no guardrail baseline (`recordOwnNeed` gets `lumpYear || stub`; the direct
   `recordGuardrailWithdrawal` calls are behind `!stub`), and `firstWithdrawal` compares against `firstYear` (1 when the plan is retired
   in year 0 and year 0 is a stub, else `retirementYear`), a loop invariant. A reader showing a yearly amount from "the retirement

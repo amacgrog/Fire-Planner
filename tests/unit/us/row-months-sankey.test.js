@@ -19,7 +19,6 @@ const BASE = {
 const STREAM = (kind, amount, startAge, endAge, months = {}) => ({
   name: 's', amount, startAge, endAge, kind, owner: 'A', followGrowth: false, growth: 0, healthPremium: 0, ...months,
 });
-const CHANGE = (o) => ({ name: '', owner: 'A', unemployed: false, amount: 0, benefitWeekly: 0, weeks: 26, startAge: 50, endAge: 120, ...o });
 
 const sum = (items) => items.reduce((s, x) => s + x.value, 0);
 // The planned run's rows with each row's columns, each checked to balance to the row.

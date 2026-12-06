@@ -1,6 +1,6 @@
 // Income changes (US): the change active for a partner at an age, and the base pay in force
 
-import { rowActiveAt, rowEndMonth, rowStartMonth, uiWeeksAfterStart, windowDepositFraction } from '../../../shared/core/income/year-share.js';
+import { rowActiveAt, rowEndMonth, rowHasMonths, rowStartMonth, uiWeeksAfterStart, windowDepositFraction } from '../../../shared/core/income/year-share.js';
 
   // The income change of partner `p` ('A' | 'B') active at the partner's own age `age`: the one that started latest among those
   // active (rowActiveAt: start age through end age, inclusive; the spending tiers' rule); on a tie of start ages the later start
@@ -85,7 +85,8 @@ import { rowActiveAt, rowEndMonth, rowStartMonth, uiWeeksAfterStart, windowDepos
   export function basePayAt(inputs, p, age) {
     return incomeChangeBoundary(inputs, p, age) ? basePayMonths(inputs, p, age, 1) : basePayWhole(inputs, p, age);
   }
-  // Partner `p`'s unemployment benefit at age `age`, in today's dollars. An "Unemployed" change's weeks W = min(52, weeks) run
+  // Partner `p`'s unemployment benefit at age `age`, in today's dollars. An "Unemployed" change's weeks W = min(52, weeks) (a row with months: also at most 52/12 a month of its own
+  // start month through end month) run
   // from its start month at 52/12 weeks a month: a row that is the change active in its own start month pays, in its start
   // year, the weeks to December (less those before the plan start month `m` in a stub year 0), and the next year the rest
   // (the spill, less the weeks before `m` when that year is a stub year 0). `m` is the plan start month in a stub year 0, else
@@ -103,8 +104,10 @@ import { rowActiveAt, rowEndMonth, rowStartMonth, uiWeeksAfterStart, windowDepos
         if (!start && age !== r.startAge + 1) continue;
         const ms = rowStartMonth(r);
         if (activeIncomeChangeInMonth(inputs, p, r.startAge, ms) !== r) continue;
-        const W = Math.min(52, r.weeks),
-          first = 52 * (13 - ms) / 12;
+        let W = Math.min(52, r.weeks);
+        // a row with months pays only while it runs: at most 52/12 weeks for each month from its start month through its end month
+        if (rowHasMonths(r)) W = Math.min(W, 52 * ((Math.floor(r.endAge) - Math.ceil(r.startAge)) * 12 + rowEndMonth(r) - ms + 1) / 12);
+        const first = 52 * (13 - ms) / 12;
         if (start) {
           const w = Math.min(W, first);
           total += r.benefitWeekly * (m > ms ? Math.max(0, w - 52 * (m - ms) / 12) : w);

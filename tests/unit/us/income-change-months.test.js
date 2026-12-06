@@ -4,7 +4,7 @@ import { describe, it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 42;
+const NEW_COUNT = 46;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -72,6 +72,19 @@ describe('unemployment by month', () => {
     c.expect(at({ startMonth: 7 }, 42, 0)).toBe(26624);
     c.expect(at({ startMonth: 4 }, 43)).toBe(0);
     c.expect(at({ startMonth: 4 }, 40)).toBe(0);
+  });
+
+  it('the weeks are capped at the row\'s own months', async () => {
+    const h = await helpers();
+    // March through May (3 months): 52/12 x 3 = 13 weeks of the 26, all paid in the start year, nothing spilled.
+    const inputs = { incomeA: 120000, incomeB: 0, incomeChanges: [row({ unemployed: true, weeks: 26, benefitWeekly: 1000, startAge: 51, startMonth: 3, endAge: 51, endMonth: 5 })] };
+    c.expect(h.unemploymentBenefitAt(inputs, 'A', 51)).toBe(13000);
+    c.expect(h.unemploymentBenefitAt(inputs, 'A', 52)).toBe(0);
+    // A plan start in June: the 13 weeks all fall before it.
+    c.expect(h.unemploymentBenefitAt(inputs, 'A', 51, 6)).toBe(0);
+    // A row spanning a year end: July through February (8 months, 34.67 weeks of the 52): July to December (26 weeks) in the start year, the rest spills.
+    const span = { incomeA: 120000, incomeB: 0, incomeChanges: [row({ unemployed: true, weeks: 52, benefitWeekly: 1000, startAge: 51, startMonth: 7, endAge: 52, endMonth: 2 })] };
+    c.expect(h.unemploymentBenefitAt(span, 'A', 51)).toBe(26000);
   });
 
   it('without months: today\'s values', async () => {

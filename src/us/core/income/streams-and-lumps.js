@@ -57,7 +57,7 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
     // (a context without `share`, as the test hook's, is a whole year; `startMonth` is read only in a stub)
     const share = yearCtx.share,
       stub = share !== undefined && share !== 1,
-      m = stub ? yearCtx.startMonth : 0,
+      m = stub ? yearCtx.startMonth || 1 : 0,
       tf = yearCtx.timingF,
       timed = tf > 0;
     for (let i = 0; i < streams.length; i++) {

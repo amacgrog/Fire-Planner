@@ -171,7 +171,7 @@ keep separate data; use scenario export and import to move a plan between copies
   timed like any other withdrawal; the part reinvested, Roth conversions and one-time amounts are not, and the timing never
   changes the year's tax.
 - Income changes (US): an age-based list of changes to a partner's pay (a raise, a pay cut, unpaid leave) or an "Unemployed" row with a weekly
-  benefit and weeks, paid in its first year as ordinary income. Unemployed years drop the payroll premium and the job's employer
+  benefit and weeks (up to the row's end month), paid from its start as ordinary income. Unemployed years drop the payroll premium and the job's employer
   health plan, so the marketplace (or Medicare from 65) applies unless an income stream's plan or the other partner's employer plan
   covers them; a self-employed partner can tick Unemployed too (profit stops; the benefit is whatever is entered, default 0). Where two overlap, the later start wins.
 - Self-employment with a Solo 401(k), W-2 income streams with their own plan contributions, and inherited
