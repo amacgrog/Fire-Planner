@@ -197,7 +197,7 @@ import { openingAccounts, retirementTotal, sumSlots } from '../../core/accounts/
     if (state.survivorEnabled) {
       setGroupState(
         'survivorGroupState',
-        `✓ Partner ${state.survivorPartner}, age ${state.survivorDeathAge}`,
+        `✓ Partner ${state.survivorPartner}, age ${state.survivorDeathAge}${state.ssSurvivorCoupleStartAge === null ? '' : ` · survivor benefit at ${state.ssSurvivorCoupleStartAge}`}`,
         true,
       );
     } else {

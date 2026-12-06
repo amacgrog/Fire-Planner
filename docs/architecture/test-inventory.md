@@ -397,7 +397,9 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `test_ss_survivor.js` (root Playwright, US, in `npm run test:ui`; SS claiming optimizer PR 2) — the widowed switch hidden for a
   couple, the group revealed, the rows at 60, 67 and 70, the select's first option, the paid-from note and the quote check (no
   quote, a limit, disagreeing), the group summary, the survivor earnings-test warning, the null start kept through the autosave
-  and a reload, the rows back when unticked, the MCP tool, no overflow at 390x844.
+  and a reload, the rows back when unticked, the MCP tool, no overflow at 390x844; and the couple's survivor start select (PR B):
+  hidden with modeling off, the notes (first option, 67, the survivor's own benefit higher, the widow's limit, `'atClaim'`,
+  unmarried, no amount, past), the rows moving with the choice, the choice kept through a reload.
 - `test_collapsible_banners.js` (root Playwright, both planners, in `npm run test:ui`, held) — each banner has one toggle,
   collapses to its headline (the verdict word, the guidance heading, the unusual title, goal answers one line each), the goal
   answers keep their toggle across a repaint, both choices survive a reload, the search and pills hide and the filter resets to

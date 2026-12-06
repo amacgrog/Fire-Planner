@@ -227,6 +227,39 @@ import { basePayAt } from './income-changes.js';
     if (ageS < x) return own;
     return Math.max(own, deceasedSurvivorYearly(ctx, deceasedIsA, deathYear, x) * factor * paid);
   }
+  // What a couple's survivor benefit does in this plan, for the sidebar note (PR B, Decision 3): null without a couple's modeled
+  // death, else { reason, x, monthly, pct, capped, capPct, ownHigher }. `reason` is null when the rule runs, else why it does not:
+  // 'atClaim' (the late partner's amount is as paid at its start age), 'unmarried' (not married at the death), 'none' (no amount
+  // entered) or 'past' (the survivor is at or past the survivor full retirement age in the death year, so no age reduces it).
+  // `x` is the start the engine resolves, `monthly` today's dollars from deceasedSurvivorYearly (before the survivor's own
+  // benefit), `pct` the survivor age factor f(x), `capped` whether the widow's limit set `monthly` below the late partner's
+  // amount x f(x) (`capPct`, the limit's share of that amount) and `ownHigher` whether the survivor's own benefit at x is the
+  // higher one. It allocates: not for the year loop.
+  export function ssCoupleSurvivorStart(ctx) {
+    const inputs = ctx.inputs;
+    if (inputs.singlePerson || inputs.survivorEnabled !== true) return null;
+    const deceasedIsA = inputs.survivorPartner !== 'B',
+      s = deceasedIsA ? 'B' : 'A',
+      deathYear = inputs.survivorDeathAge - (deceasedIsA ? inputs.ageA : inputs.ageB),
+      ageS = inputs['age' + s] + deathYear,
+      x = Math.max(60, ageS, inputs.ssSurvivorCoupleStartAge ?? 0),
+      sfra = ssSurvivorFraMonths(ctx.taxYear - inputs['age' + s]),
+      out = { reason: null, x, monthly: 0, pct: ssSurvivorFactor(sfra, x), capped: false, capPct: 0, ownHigher: false };
+    if (inputs[deceasedIsA ? 'ssBenefitBasisA' : 'ssBenefitBasisB'] !== 'pia') out.reason = 'atClaim';
+    else if (!marriedAtYear(ctx, deathYear)) out.reason = 'unmarried';
+    else if (!(inputs[deceasedIsA ? 'ssMonthlyA' : 'ssMonthlyB'] > 0)) out.reason = 'none';
+    else if (Math.ceil(ageS) >= Math.ceil(sfra / 12)) out.reason = 'past';
+    if (out.reason !== null) return out;
+    const d = deceasedIsA ? 'A' : 'B',
+      yearly = deceasedSurvivorYearly(ctx, deceasedIsA, deathYear, x),
+      full = inputs['ssMonthly' + d] * 12 * out.pct,
+      r = ssClaimFactor(ssFullRetirementAgeMonths(ctx.taxYear - inputs['age' + d]), ssFactorAge(ctx, d));
+    out.monthly = yearly / 12;
+    out.capped = yearly < full;
+    out.capPct = Math.max(0.825, r);
+    out.ownHigher = ownBenefitYearly(ctx, s, x, 1, 1) > yearly;
+    return out;
+  }
   // Social Security for the year, each partner's benefit once they reach their claiming age (paidBenefitYearly: own plus any
   // spousal excess, or for a widowed single person the higher of own and survivor), inflated by `factor`. In the survivor period the survivor's slot
   // takes survivorBenefitYearly and the deceased's is 0. Both are paid at ssPaidShare (the

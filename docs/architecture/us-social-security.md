@@ -103,6 +103,13 @@ names `ssMonthly` (`tests/unit/us/ss-claim-basis.test.js` scans for it):
   that is later still (spec 5.3; `null`, the default, is the old rule to the bit; read only with `survivorEnabled === true`, since
   `lambdaEstimate` calls this with an implied death even with modeling off), reduced for that age. `lambdaEstimate` passes the death its life expectancies
   imply even with survivor modeling off (`isSurvivorPeriod ? deathYear : firstDeath`), always finite.
+- `ssCoupleSurvivorStart(ctx)`: the sidebar note's one reader (it allocates; never the year loop). `null` without a couple's modeled
+  death, else `{ reason, x, monthly, pct, capped, capPct, ownHigher }`: `reason` is `null` when the rule runs, else `'atClaim'`,
+  `'unmarried'`, `'none'` or `'past'` (the survivor at or past `ceil(survivor FRA / 12)` in the death year); `x` the resolved
+  start, `monthly` from `deceasedSurvivorYearly`, `pct` the factor f(x), `capped` / `capPct` the widow's limit, `ownHigher` the
+  survivor's own benefit at `x` beating the survivor benefit. The select `#ssSurvivorCoupleStartAge` (in `#survivorFields`, wired
+  by hand in `ss-survivor-inputs.js` as the widowed start is: the empty option is `null`) and its note
+  `#ssSurvivorCoupleNote` read it; the survivor group's summary appends the age when the key is not `null`.
 - `socialSecurityIncome(ctx, { year, age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA, deathYear })`: the year
   loop's stage (`run-projection.js`) and the Sankey's (`sankey-columns.js`): each living partner's slot from
   `paidBenefitYearly` (own plus any spousal excess), or in the survivor period the survivor's slot from `survivorBenefitYearly` and 0 in the deceased's.
