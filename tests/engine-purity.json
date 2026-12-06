@@ -28,6 +28,9 @@
       "BEN_NO_EXIT": "constant",
       "BEN": "scratch"
     },
+    "src/canada/core/income/pre-start.js": {
+      "NO_INV": "constant"
+    },
     "src/canada/core/inputs/defaults.js": {
       "defaults": "constant"
     },

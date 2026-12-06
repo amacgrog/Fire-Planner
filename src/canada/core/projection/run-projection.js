@@ -18,6 +18,8 @@ import { pensionIncome } from '../../../shared/core/income/pension-income.js';
 import { sweepExcessCash } from '../../../shared/core/withdrawals/draws.js';
 import { getBondYears, medicalGrowth, homeGrowthForYear } from '../../../shared/core/projection/year-factors.js';
 import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.js';
+import { planYearShare, stubReturn } from '../../../shared/core/income/year-share.js';
+import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
 
   // The projection engine, one year at a time, for both the standard projection and the
   // historical/Monte Carlo backtest. Everything that is the same lives here; the two
@@ -124,10 +126,19 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
       : Math.max(0, inputs.lifeExpectancyA - inputs.ageA, inputs.lifeExpectancyB - inputs.ageB);
     let lastGains = 0; // the last year's realized gains, for the after-tax estate
     for (let age = inputs.ageA, year = 0; year <= projectionYears; age++, year++) {
-      const { stockReturn, bondReturn, bondYield, factor, limitFactor, yearInflation } = source.yearInputs(year);
+      const { stockReturn: stockReturn0, bondReturn: bondReturn0, bondYield, factor, limitFactor, yearInflation } = source.yearInputs(year);
+      // Months PR 1: the year's share of a year (below 1 only in a stub year 0, from the start month to December). The recurring
+      // flows are that share of a whole year's; the one-time items and the RRIF minimum stay whole. Every growth read uses the
+      // stub's returns (stubReturn: the yearly return compounded over the share; the return itself at share 1); only
+      // investmentIncomeCA reads the raw yield and HYSA rate (then times the share).
+      const share = planYearShare(inputs, year),
+        stub = share !== 1,
+        stockReturn = stub ? stubReturn(stockReturn0, share) : stockReturn0,
+        bondReturn = stub ? stubReturn(bondReturn0, share) : bondReturn0,
+        hysaY = stub ? stubReturn(hysa, share) : hysa;
       // The home follows this run's inflation (a path year with the plan's own inflation gives homeGrowth itself); a purchase this
       // year is priced at the path's price level.
-      const homeGrowthYear = homeGrowthForYear(homeGrowth, yearInflation, source.inflation);
+      const homeGrowthYear = stub ? stubReturn(homeGrowthForYear(homeGrowth, yearInflation, source.inflation), share) : homeGrowthForYear(homeGrowth, yearInflation, source.inflation);
       if (futureBuy !== null && year === futureBuy.buyYear) {
         // On a historical path at exactly the plan's inflation, cumFactor differs from Math.pow by a few ulps, so the ratio can be 1 ± ε
         // and the purchase moves in the last bit: expected and harmless.
@@ -150,25 +161,52 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
         working = workingA || workingB,
         isSurvivorPeriod = year >= deathYear;
       const incomeFactor = Math.pow(1 + wageGrowth, year);
-      const wageA = workingA ? inputs.incomeA * incomeFactor : 0,
-        wageB = workingB ? inputs.incomeB * incomeFactor : 0,
+      // Months PR 1: wageFullA/B are the whole year's pay (the contributions are priced on it); wageA/B the stub's share of it.
+      const wageFullA = workingA ? inputs.incomeA * incomeFactor : 0,
+        wageFullB = workingB ? inputs.incomeB * incomeFactor : 0,
+        wageA = stub ? wageFullA * share : wageFullA,
+        wageB = stub ? wageFullB * share : wageFullB,
         matchA = workingA ? wageA * pct(inputs.matchA) : 0,
         matchB = workingB ? wageB * pct(inputs.matchB) : 0,
         employerMatch = matchA + matchB;
-      const { extraIncome, oneTimeAmount, extraExpense, lumpExpense } = listAmountsForYear(ctx, { age, year, factor, incomeFactor });
+      const { extraIncome, oneTimeAmount, extraExpense, lumpExpense, extraIncomeFull, extraExpenseFull } = listAmountsForYear(ctx, { age, year, factor, incomeFactor, share });
       const paychecks = paychecksPerYear[inputs.payFrequency] || 26;
-      const healthPremiumA = workingA ? inputs.healthPremiumA * paychecks * factor * medicalGrowth(ctx, year) : 0,
-        healthPremiumB = !singlePerson && workingB ? inputs.healthPremiumB * paychecks * factor * medicalGrowth(ctx, year) : 0;
+      const healthPremiumFullA = workingA ? inputs.healthPremiumA * paychecks * factor * medicalGrowth(ctx, year) : 0,
+        healthPremiumFullB = !singlePerson && workingB ? inputs.healthPremiumB * paychecks * factor * medicalGrowth(ctx, year) : 0,
+        healthPremiumA = stub ? healthPremiumFullA * share : healthPremiumFullA,
+        healthPremiumB = stub ? healthPremiumFullB * share : healthPremiumFullB;
       const wages =
         wageA + wageB + extraIncome - healthPremiumA - healthPremiumB;
-      const { rrspContribA, rrspContribB, fhsaContribA, fhsaContribB, fhsaContrib, traditionalContrib, rothContrib } =
-        retirementContributions(ctx, { wageA, wageB, year, limitFactor, futureBuy, fhsaUsedA, fhsaUsedB });
+      // Months PR 1 ("Decisions"): a stub year contributes its share of what the whole year's pay contributes.
+      let { rrspContribA, rrspContribB, fhsaContribA, fhsaContribB, fhsaContrib, traditionalContrib, rothContrib } =
+        retirementContributions(ctx, { wageA: wageFullA, wageB: wageFullB, year, limitFactor, futureBuy, fhsaUsedA, fhsaUsedB });
+      if (stub) {
+        rrspContribA *= share; rrspContribB *= share; fhsaContribA *= share; fhsaContribB *= share;
+        fhsaContrib *= share; traditionalContrib *= share; rothContrib *= share;
+      }
       fhsaUsedA += fhsaContribA;
       fhsaUsedB += fhsaContribB;
-      const { cppA, cppB, oasGrossA, oasGrossB } =
+      const { cppA: cppFullA, cppB: cppFullB, oasGrossA: oasFullA, oasGrossB: oasFullB } =
         cppAndOasIncome(ctx, { age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA });
       const { pensionA, pensionB, pension } =
         pensionIncome(ctx, { age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA });
+      // Months PR 1 ("Decisions"): pension and pensionA/B stay the whole year's on the return (each began at or before the current
+      // age); the cash flow and the row read the stub's share. CPP and OAS are the whole year's on the return only when collected
+      // before the start (Canada has no collecting box: a start age below the partner's current age; a slot reads its own
+      // partner's ages, the survivor's after a remap), else the stub's share as in the cash. The cash is the stub's share either way.
+      const cppColA = stub && inputs.cppStartAgeA < inputs.ageA,
+        cppColB = stub && !singlePerson && inputs.cppStartAgeB < inputs.ageB,
+        oasColA = stub && inputs.oasStartAgeA < inputs.ageA,
+        oasColB = stub && !singlePerson && inputs.oasStartAgeB < inputs.ageB;
+      const cppA = stub && !cppColA ? cppFullA * share : cppFullA,
+        cppB = stub && !cppColB ? cppFullB * share : cppFullB,
+        oasGrossA = stub && !oasColA ? oasFullA * share : oasFullA,
+        oasGrossB = stub && !oasColB ? oasFullB * share : oasFullB;
+      const cppCashA = stub ? cppFullA * share : cppFullA,
+        cppCashB = stub ? cppFullB * share : cppFullB,
+        oasCashA = stub ? oasFullA * share : oasFullA,
+        oasCashB = stub ? oasFullB * share : oasFullB,
+        pensionCash = stub ? pension * share : pension;
       const { traditionalBeforeRmd, rrifA, rrifB, rmd } = requiredDistributions({
         traditional: bal.traditional,
         bondTraditional: bal.bondTraditional,
@@ -178,8 +216,11 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
         isSurvivorPeriod,
         deceasedIsA,
       });
-      const housingYear = housingForYear(ctx, year, factor, schedule, futureBuy, bal.fhsa);
-      const housing = housingYear.housing;
+      // Months PR 1: in a stub year `housing` is the cash (the stub's share; the schedules' own stub payments) and the return's
+      // values stay a whole year's; housingFull (the reserve sizing) is the whole year's cash.
+      const housingYear = housingForYear(ctx, year, factor, schedule, futureBuy, bal.fhsa, false, share);
+      const housing = housingYear.housing,
+        housingFull = stub ? housingForYear(ctx, year, factor, schedule, futureBuy, bal.fhsa, true).housing : housing;
       if (housingYear.mortgage !== null) bal.mortgage = housingYear.mortgage;
       if (housingYear.homeValue !== null) bal.home = housingYear.homeValue;
       // The buy year's purchase cash in `housing` (net of the FHSA it used: fhsaToRoth is set only in the buy year), left out of the
@@ -189,15 +230,38 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
         bal.roth += housingYear.fhsaToRoth;
         bal.fhsa = 0;
       }
-      const { loanPayment, loanCash } = loanPaymentForYear(ctx, { year, deathYear, isSurvivorPeriod, loans });
+      const { loanPayment, loanCash, loanPaymentFull } = loanPaymentForYear(ctx, { year, deathYear, isSurvivorPeriod, loans, stub });
       // Dividends/interest earned this year on start-of-year balances, taxed
       // now. A couple is assumed to hold the taxable account jointly, so the
       // income splits evenly; a household that is effectively single puts it
       // all on the surviving partner's return (the B slot when Partner A is
       // the deceased, matching how the profile below is remapped).
       const inv = investmentIncomeCA(ctx, bal.taxable, bal.bondTaxable, bal.cash, bondYield, hysa);
+      // Months PR 1: a stub year earns its share of the year's dividends and interest (priced on the raw yield and HYSA rate).
+      if (stub) {
+        inv.ordinary *= share; inv.eligGrossed *= share; inv.divTotal *= share; inv.bondInterest *= share;
+      }
       // Healthcare and long-term care are worked out first: together they are the year's eligible medical expenses.
-      const { healthcare, ltc } = healthcareCost(ctx, { workingA, workingB, singlePerson, isSurvivorPeriod, deceasedIsA, deceasedIsB, factor, year, age, ageB });
+      const { healthcare, ltc, healthcareFull, ltcFull } = healthcareCost(ctx, { workingA, workingB, singlePerson, isSurvivorPeriod, deceasedIsA, deceasedIsB, factor, year, age, ageB, share });
+      // Months PR 1 (Task 5): in a stub year 0 the return carries the whole year's income: the streams' whole year
+      // (extraIncomeFull: every row active in year 0 began at or before the current age) and the before-start income a partner
+      // entered (preStartIncomeX: employment on the wage side, so the payroll items count it; 'other' on the slot). A dead
+      // partner's entry and Partner B's in a single-person plan are dropped. The cash keeps the stub's share.
+      let preWageA = 0, preWageB = 0, preOtherA = 0, preOtherB = 0, preTax = 0;
+      if (stub) {
+        const deadA = deceasedIsA && year >= deathYear,
+          deadB = deceasedIsB && year >= deathYear;
+        const amtA = deadA ? 0 : preStartAmount(inputs.preStartIncomeA),
+          amtB = singlePerson || deadB ? 0 : preStartAmount(inputs.preStartIncomeB);
+        if (inputs.preStartKindA === 'other') preOtherA = amtA; else preWageA = amtA;
+        if (inputs.preStartKindB === 'other') preOtherB = amtB; else preWageB = amtB;
+        // The tax already withheld on the money earned before the start (the flow adds it back).
+        preTax = preStartTaxPaid(ctx, {
+          year, share, age, ageB, singlePerson, isSurvivorPeriod, deceasedIsA, deceasedIsB, deadA, deadB,
+          cppA: cppColA ? cppA : 0, cppB: cppColB ? cppB : 0, oasA: oasColA ? oasGrossA : 0, oasB: oasColB ? oasGrossB : 0,
+          pensionA, pensionB,
+        });
+      }
       const { aliveA, aliveB, totalA, totalB, splitA, splitB, profile } = buildTaxProfile(ctx, {
         wageA,
         wageB,
@@ -211,7 +275,7 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
         pensionB,
         rrifA,
         rrifB,
-        extraIncome,
+        extraIncome: stub ? extraIncomeFull : extraIncome,
         cppA,
         cppB,
         oasGrossA,
@@ -228,6 +292,10 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
         propertyTaxPaid: housingYear.propertyTaxPaid,
         homeBuyer: inputs.tenure === 'rentThenBuy' && housingYear.homeValue !== null,
         medical: healthcare + ltc,
+        preWageA,
+        preWageB,
+        preOtherA,
+        preOtherB,
       });
       let meltdownAmount = 0;
       if (inputs.meltdownEnabled && age >= inputs.meltdownStartAge && age <= inputs.meltdownEndAge) {
@@ -240,12 +308,18 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
       }
       // The OAS recovery tax is part of `tax` (taxFor charges it on each return's full income, draws
       // included); the year's cash flow therefore starts from gross OAS.
-      const baseSpend =
+      const baseSpendFull =
         baseSpendingNominal(ctx, age, year, factor, incomeFactor) *
         guardrailSpendingMultiplier(ctx, guardrails, working) *
         (isSurvivorPeriod ? pct(inputs.survivorSpendingPct) : 1);
-      const cppTax = payrollTax(ctx, { wageA, wageB, healthPremiumA, healthPremiumB, year });
+      const baseSpend = stub ? baseSpendFull * share : baseSpendFull; // Months PR 1: the stub's share
+      // Months PR 1 ("Decisions"): the payroll cost counts the employment income earned before the start too (preStartTaxPaid
+      // pays back its withheld part).
+      const cppTax = payrollTax(ctx, { wageA: wageA + preWageA, wageB: wageB + preWageB, healthPremiumA, healthPremiumB, year });
       const tax = taxFor(ctx, profile, 0, meltdownAmount) + cppTax;
+      // Months PR 1 ("Decisions"): the income-tested benefits are paid monthly, so a stub year's cash keeps its share of the
+      // year's (taxFor just left them in BEN; the return's tax is unchanged). The flow takes off the rest.
+      const benLost = stub ? (1 - share) * BEN.total : 0;
       // The OAS recovery tax inside the tax just computed (taxFor leaves it in OAS_RECOVERY); each place
       // totalTax is recomputed below refreshes it, so the row reports the recovery at the final income.
       let oasRecoveryNow = OAS_RECOVERY.a + OAS_RECOVERY.b;
@@ -261,25 +335,29 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
       // withdrawals and taxable-brokerage gains.
       let totalIncome = totalA + totalB + meltdownAmount;
       const expenses = baseSpend + healthcare + ltc + housing + loanPayment + extraExpense + lumpExpense;
-      const bondTarget = mode.bucketStrategy ? (expenses - lumpExpense) * bondYears : null;
+      // Months PR 1 ("Decisions"): the reserves are sized on a whole year's spending (a stub year's whole-year values).
+      const expensesFull = stub ? baseSpendFull + healthcareFull + ltcFull + housingFull + loanPaymentFull + extraExpenseFull + lumpExpense : expenses;
+      const bondTarget = mode.bucketStrategy ? (expensesFull - lumpExpense) * bondYears : null;
       // The standard mode's maintained reserve (Batch 5 step 5b): after the ladder build, the same target, held by a trim
       // before the withdrawal, a refill after it (withdrawal years) and the surplus (surplus years). Null: no reserve to hold.
       // The year's spending it is sized on leaves out the one-off outlays: the lump expenses, as the bucket mode does, and the
       // buy year's purchase cash (homePurchase), or the buy year's target and refill would be years of the house price.
-      const reserveSpend = expenses - lumpExpense - homePurchase;
+      const reserveSpend = expensesFull - lumpExpense - homePurchase;
       const stdBondTarget = !mode.bucketStrategy && bondYears > 0 && year > ladder.rotationEndYear ? reserveSpend * bondYears : null;
       // Cash flow after spending, tax and contributions. The two modes sum the same terms in a
       // different order. The results differ only by rounding, but the withdrawal bisection can
       // amplify that into visibly different numbers, so each keeps its own order until the
       // numerics are unified deliberately.
-      const flowOwn = mode.bucketStrategy
-        ? wages + cppA + cppB + oasGrossA + oasGrossB + pension + rmd - expenses - tax - traditionalContrib - rothContrib - fhsaContrib
+      // Months PR 1: the cash reads the stub's CPP, OAS and pension (cppCash..., pensionCash); a stub year also takes off the
+      // benefits it does not receive (benLost) and adds back the tax withheld before the start (preTax), the year's own money.
+      const flowOwn0 = mode.bucketStrategy
+        ? wages + cppCashA + cppCashB + oasCashA + oasCashB + pensionCash + rmd - expenses - tax - traditionalContrib - rothContrib - fhsaContrib
         : wages +
-          cppA +
-          cppB +
-          oasGrossA +
-          oasGrossB +
-          pension +
+          cppCashA +
+          cppCashB +
+          oasCashA +
+          oasCashB +
+          pensionCash +
           rmd -
           baseSpend -
           healthcare -
@@ -292,11 +370,12 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
           traditionalContrib -
           rothContrib -
           fhsaContrib;
+      const flowOwn = stub ? flowOwn0 - benLost + preTax : flowOwn0;
       // PR 6: the cash a loan starting this year brings in is cash, not income: it pays for what it was borrowed for (a one-time
       // expense) before anything is drawn. The guardrail and first-withdrawal records read the flow before it (a loan is not a
       // yearly draw).
       const flow = loanCash > 0 ? flowOwn + loanCash : flowOwn;
-      growBalances(ctx, bal, { stockReturn, bondReturn, hysa, homeGrowth: homeGrowthYear, inv });
+      growBalances(ctx, bal, { stockReturn, bondReturn, hysa: hysaY, homeGrowth: homeGrowthYear, inv });
       withdrawRequiredDistributions(bal, rmd);
       applyRrspMeltdown(bal, meltdownAmount);
       bal.cash += oneTimeAmount;
@@ -354,7 +433,8 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
         wd.need = -flow;
         if (!working && year === retirementYear) firstWithdrawal = Math.max(0, -flowOwn - lumpExpense);
         recordGuardrailWithdrawal(ctx, guardrails, Math.max(0, -flowOwn - lumpExpense), guardrailPortfolioNow, working);
-        if (mode.bucketStrategy) withdrawBucket(wd, { yearReturn: stockReturn, bondTarget, refillCap: expenses - lumpExpense });
+        // Months PR 1: the bucket refill's cap is the whole year's spending, as the standard mode's maxMove (reserveSpend).
+        if (mode.bucketStrategy) withdrawBucket(wd, { yearReturn: stockReturn, bondTarget, refillCap: expensesFull - lumpExpense });
         else {
           withdrawStandard(wd);
           // The bucket mode's refill (its own call, inside withdrawBucket).
@@ -374,6 +454,8 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
         finalTrad = flow >= 0 ? meltdownAmount : wd.traditionalGross;
       benefitsFor(ctx, profile, finalGains, finalTrad);
       const benefitsNow = BEN.total;
+      // Months PR 1: the row's benefits are the cash received (the year's less what the stub year's flow took off).
+      const benefitsCash = stub ? benefitsNow - benLost : benefitsNow;
       const { traditionalWithdrawn, taxableWithdrawn } = wd;
       bal.mortgage = Math.max(0, bal.mortgage);
       // Survivor years: loanPaymentForYear pays every loan off in the death year, so nothing is owed from then on.
@@ -406,7 +488,7 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
         expenses,
         tax: totalTax + benefitsNow - oasRecoveryNow,
         oasClawback: oasRecoveryNow,
-        benefits: benefitsNow,
+        benefits: benefitsCash,
         benefitGis: BEN.gis,
         benefitAllowance: BEN.allowance,
         benefitCcb: BEN.ccb,
@@ -415,8 +497,8 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
         benefitProvSenior: BEN.provSenior,
         benefitProvCredit: BEN.provCredit,
         wages,
-        ss: cppA + cppB + oasGrossA + oasGrossB - oasRecoveryNow,
-        pension,
+        ss: cppCashA + cppCashB + oasCashA + oasCashB - oasRecoveryNow,
+        pension: pensionCash,
         rmd,
         traditionalWithdrawn,
         taxableWithdrawn,
@@ -452,6 +534,10 @@ import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.j
       };
       // Historical and scenario rows also carry the running inflation factor (real-dollar charts divide by it).
       if (rowFactor) row.cumFactor = factor;
+      // Months PR 1: a stub year 0 carries its share of a year and the tax withheld before the start (only then: readers use
+      // row.share ?? 1).
+      if (stub) row.share = share;
+      if (preTax > 0) row.preStartTaxPaid = preTax;
       lastGains = wd.taxableGainGross;
       rows.push(row);
       source.endOfYear();
