@@ -14,11 +14,13 @@ import { cliffPlanStore } from '../../core/cliff-plan-store.js';
 import { searchPending } from '../../core/cliff-plan/planning.js';
 import {
   claimApplyLabel,
+  claimAxisHeader,
   claimCellLabel,
   claimCellTip,
   claimCellTitle,
   claimChoiceText,
   claimCurrentLine,
+  claimDeathLine,
   claimFixedLine,
   claimHeadline,
   claimLegend,
@@ -223,12 +225,13 @@ import { render } from './render.js';
             ? 'Own at'
             : 'Survivor ↓<br>own →'
         : 'Claim at';
+    // A folded axis's "not claiming" age reads "66+" (couple PR A).
     const showCols = cols[0] !== null,
-      th = (x) => `<th scope="col">${x}</th>`;
+      th = (x) => `<th scope="col">${claimAxisHeader(r, colKey, x)}</th>`;
     let html = showCols ? `<thead><tr><th scope="col" class="claim-corner">${head}</th>${cols.map(th).join('')}</tr></thead>` : '';
     html += '<tbody>';
     for (const s of rows) {
-      html += `<tr><th scope="row">${!showCols ? `<span class="claim-axis">${head}</span> ` : ''}${s === null ? '' : s}</th>`;
+      html += `<tr><th scope="row">${!showCols ? `<span class="claim-axis">${head}</span> ` : ''}${s === null ? '' : claimAxisHeader(r, rowKey, s)}</th>`;
       for (const a of cols) {
         const i = r.cells.findIndex((c) => c[rowKey] === s && c[colKey] === a),
           cls = ['claim-cell'];
@@ -279,6 +282,9 @@ import { render } from './render.js';
     const fixed = claimFixedLine(r);
     $('claimingFixedLine').hidden = fixed === '';
     $('claimingFixedLine').textContent = fixed;
+    const death = claimDeathLine(r);
+    $('claimingDeathLine').hidden = death === '';
+    $('claimingDeathLine').textContent = death;
     $('claimingGrid').innerHTML = gridHtml(r);
     $('claimingCellNote').textContent = '';
     $('claimingLegend').textContent = claimLegend(r);
@@ -367,6 +373,7 @@ import { render } from './render.js';
       goToField: shown('claimingGoToFieldBtn'),
       headline: shown('claimingBody') ? text('claimingHeadline') : '',
       fixedLine: shown('claimingFixedLine') ? text('claimingFixedLine') : '',
+      deathLine: shown('claimingDeathLine') ? text('claimingDeathLine') : '',
       grid: [...document.querySelectorAll('#claimingGrid tbody tr')].map((tr) => [...tr.querySelectorAll('.claim-cell')].map((b) => b.textContent)),
       titles: cells.map((b) => b.getAttribute('aria-label')),
       legend: shown('claimingBody') ? text('claimingLegend') : '',

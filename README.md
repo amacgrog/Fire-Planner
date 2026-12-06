@@ -185,7 +185,9 @@ keep separate data; use scenario export and import to move a plan between copies
   them (money that never runs out first, then the after-tax end value, then the later run-out age); with the cliff plan on, the
   best few are re-checked with their own cliff plan. A shaded grid, the best choice if the plan ends at 80, 85, 90 or 95 (not
   for a couple: survivor modeling covers the first death), for a couple the best "same age for both" pair, and one-click Apply
-  (undoable). Standard projections with guardrails off.
+  (undoable). With survivor modeling, a start at or after the late partner's death age is never paid, so those ages are one
+  "not claiming" choice (a "66+" row or column with a line saying why), and a partner who dies by 62 (or by their current age) is not searched.
+  Standard projections with guardrails off.
 - A Social Security benefit-cut what-if: a percent cut of every benefit (each partner's and the survivor's) from a
   calendar year on, reaching taxes and the ACA and Medicare income tests; a "Use the Trustees' projection" button sets
   the 2026 Trustees Report's 22% from 2033 (the bubble notes the payable share falls to about 62% by 2100, so a long plan

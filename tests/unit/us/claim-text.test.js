@@ -5,7 +5,7 @@ import { it, afterAll, expect } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 138;
+const NEW_COUNT = 178;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -410,4 +410,126 @@ it('reads a real couple search', async () => {
   c.expect([r.cells[s.cell].a, r.cells[s.cell].b]).toStrictEqual([70, 70]);
   c.expect(s.measure).toStrictEqual(t.claimShownMeasure(r, s.cell));
   c.expect(r.cells.every((x, i) => t.claimCellTitle(r, i).startsWith(`A at ${x.a}, B at ${x.b}: `))).toBe(true);
+});
+
+// ---- Couple survivor PR A: a death inside the claiming ages ----
+
+// A couple of 62 where the late partner dies at `age` with the folded axis [62 .. age - 1, unclaimed] (the other partner 62..70),
+// Partner A's ages the rows; the current choice (62, 62) is cell 0, the best the cell `best` ([a, b]).
+function coupleDeath({ partner = 'A', age = 66, unclaimed = 66, best = [unclaimed, 62], fixedOther = null } = {}) {
+  const folded = [...range(62, Math.ceil(age) - 1), unclaimed],
+    other = fixedOther ? [null] : range(62, 70),
+    av = partner === 'A' ? folded : other,
+    bv = partner === 'A' ? other : folded;
+  const cells = [];
+  for (const a of av) for (const b of bv) cells.push({ survivor: null, a, b, sameAs: null, measure: M(500000 + 1000 * (a ?? 62) - 100 * (b ?? 62)) });
+  const otherAxis = axis(range(62, 70), 62, fixedOther);
+  const r = {
+    status: 'ok', kind: 'couple', ownFixed: null,
+    axes: {
+      kind: 'couple',
+      a: partner === 'A' ? axis(folded, 62) : otherAxis,
+      b: partner === 'A' ? otherAxis : axis(folded, 62),
+      survivor: null,
+      death: { partner, age, unclaimed },
+    },
+    cells, current: { cell: 0, survivor: null, a: av[0], b: bv[0], sameAs: null, measure: cells[0].measure },
+    gridBest: 0, longevity: null, runs: cells.length, plannings: 0,
+  };
+  const bi = cAt(r, ...best);
+  r.top = [{ cell: 0, measure: cells[0].measure }, { cell: bi, measure: cells[bi].measure }];
+  r.best = { cell: bi, isCurrent: bi === 0, measure: cells[bi].measure, gain: cells[bi].measure.today - cells[0].measure.today };
+  return r;
+}
+
+it('a couple with a death inside the claiming ages: names, the Apply label and the same-age pick', async () => {
+  const t = await load();
+  const r = coupleDeath();
+  c.expect(t.claimChoiceText(r, cAt(r, 66, 62))).toBe('Partner A not claiming (dies at 66), Partner B at 62');
+  c.expect(t.claimChoiceText(r, cAt(r, 66, 62), { short: true })).toBe('none / 62');
+  c.expect(t.claimChoiceText(r, cAt(r, 66, 66))).toBe('Partner A not claiming (dies at 66), Partner B at 66');
+  c.expect(t.claimChoiceText(r, cAt(r, 65, 65))).toBe('both at 65');
+  c.expect(t.claimApplyLabel(r)).toBe('Apply: A not claiming, B at 62');
+  c.expect(t.claimCellTip(r, cAt(r, 66, 70)).head).toBe('A not claiming, B at 70');
+  // The (66, 66) cell is never a same-age pair: with every other diagonal cell gone, no pick.
+  const only = coupleDeath();
+  only.cells = only.cells.filter((x) => x.a !== x.b || x.a === 66);
+  only.current.cell = cAt(only, 62, 63);
+  only.best = { ...only.best, cell: cAt(only, 66, 62) };
+  only.top = [{ cell: only.current.cell, measure: only.cells[only.current.cell].measure }, { cell: only.best.cell, measure: only.best.measure }];
+  c.expect(t.claimSameAge(only)).toBe(null);
+  // With the (66, 66) cell the best of all, the pick is still a real diagonal cell.
+  const big = coupleDeath({ best: [66, 66] });
+  big.cells[cAt(big, 66, 66)].measure = M(900000);
+  big.best.measure = M(900000);
+  big.top[1].measure = M(900000);
+  c.expect(big.cells[t.claimSameAge(big).cell].a).toBe(65);
+  c.expect(t.claimHeadline(big).includes('It is also the best age for both')).toBe(false);
+  // A representative age past the death age (a current start of 68): (68, 68) is not a same-age pair either.
+  const late = coupleDeath({ unclaimed: 68, best: [68, 68] });
+  late.cells[cAt(late, 68, 68)].measure = M(900000);
+  c.expect(t.claimChoiceText(late, cAt(late, 68, 68))).toBe('Partner A not claiming (dies at 66), Partner B at 68');
+  c.expect(late.cells[t.claimSameAge(late).cell].a).toBe(65);
+  // No death on the axes (the fixtures above have no `death`): the old names.
+  c.expect(t.claimChoiceText(couple(), cAt(couple(), 66, 66))).toBe('both at 66');
+  // Partner B dies at 66, the representative age 68.
+  const b = coupleDeath({ partner: 'B', unclaimed: 68, best: [62, 68] });
+  c.expect(t.claimChoiceText(b, cAt(b, 62, 68))).toBe('Partner A at 62, Partner B not claiming (dies at 66)');
+  c.expect(t.claimChoiceText(b, cAt(b, 62, 68), { short: true })).toBe('62 / none');
+  c.expect(t.claimApplyLabel(b)).toBe('Apply: A at 62, B not claiming');
+  c.expect(t.claimAxisHeader(b, 'b', 68)).toBe('66+');
+  c.expect(t.claimAxisHeader(b, 'a', 68)).toBe('68');
+  // The other partner fixed: one axis, the late partner's.
+  const one = coupleDeath({ fixedOther: 'collecting', best: [66, null] });
+  c.expect(t.claimChoiceText(one, one.best.cell)).toBe('Partner A not claiming (dies at 66)');
+  c.expect(t.claimChoiceText(one, one.best.cell, { short: true })).toBe('none');
+  c.expect(t.claimApplyLabel(one)).toBe('Apply: A not claiming');
+});
+
+it('a couple with a death inside the claiming ages: the death line, the headers, the fixed, status and current lines', async () => {
+  const t = await load();
+  const r = coupleDeath();
+  c.expect(t.claimDeathLine(r)).toBe('Partner A dies at 66 in this plan: a start at 66 or later is never paid, so those ages are one choice.');
+  c.expect(t.claimAxisHeader(r, 'a', 66)).toBe('66+');
+  c.expect(t.claimAxisHeader(r, 'a', 65)).toBe('65');
+  c.expect(t.claimAxisHeader(r, 'b', 66)).toBe('66');
+  c.expect(t.claimDeathLine(coupleDeath({ partner: 'B', age: 64, unclaimed: 64, best: [62, 64] }))).toBe(
+    'Partner B dies at 64 in this plan: a start at 64 or later is never paid, so those ages are one choice.',
+  );
+  const notFolded = coupleDeath();
+  notFolded.axes.death = { partner: 'A', age: 75, unclaimed: null };
+  c.expect(t.claimDeathLine(notFolded)).toBe('');
+  c.expect(t.claimAxisHeader(notFolded, 'a', 66)).toBe('66');
+  const noDeath = coupleDeath();
+  noDeath.axes.death = null;
+  c.expect(t.claimDeathLine(noDeath)).toBe('');
+  c.expect(t.claimDeathLine(couple())).toBe('');
+  c.expect(t.claimAxisHeader(couple(), 'a', 66)).toBe('66');
+  // The late partner's axis fixed as 'deceased'.
+  c.expect(t.claimFixedLine(couple({ fixedA: 'deceased' }))).toBe("Only Partner B's start is searched: Partner A dies before a benefit could start.");
+  c.expect(t.claimFixedLine(couple({ fixedB: 'deceased' }))).toBe("Only Partner A's start is searched: Partner B dies before a benefit could start.");
+  const dead = (other) => ({ kind: 'couple', a: axis([], 62, 'deceased'), b: axis([], 62, other), survivor: null, death: { partner: 'A', age: 60, unclaimed: null } });
+  c.expect(t.claimStatusLine('nothing', dead('collecting'))).toBe('Nothing to choose: Partner A dies before a benefit could start and Partner B already collects.');
+  c.expect(t.claimStatusLine('nothing', dead('none'))).toBe('Nothing to choose: Partner A dies before a benefit could start and Partner B has no benefit entered.');
+  c.expect(t.claimStatusLine('nothing', dead('past'))).toBe("Nothing to choose: Partner A dies before a benefit could start and Partner B's benefit has started (past 70).");
+  const deadB = { kind: 'couple', a: axis([], 70, 'collecting'), b: axis([], 62, 'deceased'), survivor: null, death: { partner: 'B', age: 60, unclaimed: null } };
+  c.expect(t.claimStatusLine('nothing', deadB)).toBe('Nothing to choose: Partner B dies before a benefit could start and Partner A already collects.');
+  c.expect(t.claimStatusLine('nothing', { kind: 'couple', a: axis([], 70, 'past'), b: axis([], 70, 'collecting'), survivor: null, death: null })).toBe(
+    'Nothing to choose: your claiming ages are already set (already collecting, or past the last claiming age).',
+  );
+  // Under the late-start switch, a death at 72 and a current start of 73: the extra run outside the grid, never paid.
+  const out = couple();
+  out.axes.death = { partner: 'A', age: 72, unclaimed: null };
+  out.current = { ...out.current, cell: -1, a: 73 };
+  out.top[0] = { cell: -1, measure: M(450000) };
+  c.expect(t.claimCurrentLine(out)).toBe(
+    "Your current choice (Partner A at 73, Partner B at 62) is outside the ages searched (never paid: Partner A dies at 72): after-tax end value $450,000 in today's dollars.",
+  );
+  out.current.a = 71;
+  c.expect(t.claimCurrentLine(out)).toBe("Your current choice (Partner A at 71, Partner B at 62) is outside the ages searched: after-tax end value $450,000 in today's dollars.");
+  // A folded axis holds A's current start (the "not claiming" age 68); only B's late start (72) is outside the grid: nothing is never paid.
+  const folded = coupleDeath({ age: 66, unclaimed: 68 });
+  folded.current = { ...folded.current, cell: -1, a: 68, b: 72 };
+  folded.top[0] = { cell: -1, measure: M(450000) };
+  c.expect(t.claimCurrentLine(folded).includes('never paid')).toBe(false);
 });

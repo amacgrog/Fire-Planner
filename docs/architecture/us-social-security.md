@@ -167,6 +167,16 @@ the one-formula scans (`ssMonthly`, `ssSurvivor` named nowhere else in `core/`) 
   read before `'atClaim'`, the age not changing the amount), with `current`, the age the current choice pays from (its factor
   age: a start below the current age, not collecting, "claims now"). Own: `max(62, age) .. 70`; survivor: `max(60, age) ..
   ceil(survivor FRA)`. The maximum is 70 even under the "law changes" switch; a later current start is an extra run.
+- `death` on the axes (couple survivor PR A): `null`, or for a couple with `survivorEnabled` `{ partner, age, unclaimed }`, the
+  late partner, `survivorDeathAge` as entered and the folded axis's representative age. A start at or after the death is never
+  paid (the whole death year is survivor period; a fractional D dies in effect at `ceil(D)`), so with `lo` the late partner's
+  first age: `ceil(D) <= lo` fixes the axis as `'deceased'` (read after the other four reasons; `ages` `[]`); `lo < ceil(D) <=
+  70` folds the axis to `[lo .. ceil(D) - 1]` plus one representative age `rep` (`unclaimed`); D past 70 changes nothing. The
+  folded ages are not twins: `ssStreamKey` writes the living-years stream to the last life expectancy, and the cliff plan's
+  lambda walk (`benefitIncomeAt`) reads the household's benefits past a death, so two such starts can keep plans that differ by
+  cents; so only `rep` runs. `rep` is the current factor age when it is `ceil(D)` or later (up to 70, or 75 under the
+  late-start switch `ssLateStartEnabled`), else `ceil(D)`: the current choice stays in the grid as the "not claiming" cell
+  rather than an extra run outside it, and the "not claiming" run is the run of a real start age, which Apply writes.
 - `ssClaimVariant(base, axes, cell)`: a shallow copy with only the varied start ages written (the survivor start as a number).
 - `ssStreamKey(ctx)`: the yearly benefit of a choice in the living years (factor and paid 1) as a string. Two choices with one
   key run once ("same as"): every engine reader of a start age is in this file and reads it only through the payment test and
@@ -233,6 +243,16 @@ pure functions of `src/us/core/format/claim-text.js` (`tests/unit/us/claim-text.
   with its gap from the best ("about the same" within $1 or below it, or when it runs out no earlier than the best, since the best
   is picked among the re-checked cells; "which pays the same" when its canonical cell is the best's but the best is off the
   diagonal, as for a spouse with no own benefit).
+- **A death inside the claiming ages** (couple survivor PR A, `axes.death`): the folded age's row or column header reads
+  `ceil(D)+` ("66+", `claimAxisHeader`); the choice reads "Partner A not claiming (dies at 66)" in full, "A not claiming" in a
+  tooltip head and the Apply label, "none" in the short form, never "both at 66" and never on the same-age diagonal
+  (`claimSameAge` skips it). `#claimingDeathLine`, under the fixed line (`claimDeathLine`): "Partner A dies at 66 in this plan: a
+  start at 66 or later is never paid, so those ages are one choice." A `'deceased'` axis's fixed line reads "Partner A dies
+  before a benefit could start"; with the other axis fixed too, the `'nothing'` line gains that clause followed by the other
+  partner's own reason ("... and Partner B already collects.", "... has no benefit entered.", "...'s benefit has started (past
+  70)."). Under the late-start switch a death at 71-75 is not folded, so a current start at or after it is still the extra run;
+  `claimCurrentLine` then adds "(never paid: Partner A dies at 72)" after "outside the ages searched". Apply writes `rep` as the
+  start age, as for any cell.
   The ranking lives in `src/us/core/optimizer/claim-rank.js`, shared by the search and the text.
 - **Apply** (spec 9): writes the best cell's varied ages, `ssStartAgeA`, `ssStartAgeB` (a couple) and `ssSurvivorStartAge`, the survivor axis's last age
   as `null` ("at full retirement age", which pays the same and stays out of the stored plan's fingerprint), with one undo
@@ -254,6 +274,9 @@ pure functions of `src/us/core/format/claim-text.js` (`tests/unit/us/claim-text.
   survivor start, `ssSurvivorBeforeRetirementCase`). It applies to survivor benefits too and ends at the full retirement age of
   the retirement table, not the survivor table (20 CFR 404.415(a) cites 404.409(a); read 2026-11-21).
   The warning reads pay in the window still ahead (PR 5, `paidBetween`, `social-security.js`): `basePayAt` for any year from the later of the claim and the current age to the earlier of retirement and the full retirement age, so an income change that stops the pay (Unemployed or $0) can clear it; with no window left it falls back to the pay now.
+  A couple's late partner under survivor modeling retires at `min(retireAge, survivorDeathAge)` there, as the engine reads it
+  (E1b, `run-projection.js`; couple survivor PR A): a start at or after a modeled death (never paid, the "not claiming" choice
+  Apply can write) is no case, and a start before it counts no withheld year past the death.
 - The spousal benefit: the child-in-care spouse, the marriage exceptions of 20 CFR 404.330(a)(2)-(3), the old restricted
   application for births before 1954, the earnings test on the excess (the warning, `ssBeforeRetirementCase`, needs an own
   amount, so it never fires for a spouse with no own benefit who has wages), divorced-spouse benefits; the family maximum.

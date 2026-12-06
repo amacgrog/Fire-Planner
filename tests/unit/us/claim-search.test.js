@@ -10,7 +10,7 @@ import { it, afterAll, expect } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 773;
+const NEW_COUNT = 826;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -402,12 +402,102 @@ it('couples run, and their dedupe', async () => {
   c.expect(res.current.cell).toBe(cellOf(res, null, 62, 62));
   c.expect(res.cells.every((x) => x.sameAs === null)).toBe(true);
   for (const i of [cellOf(res, null, 62, 62), cellOf(res, null, 70, 66), cellOf(res, null, 65, 70)]) checkDirect(s, res, i);
-  // Both life expectancies 67 and A dying at 65: starts of 68-70 are never paid, so they share a key.
-  s = await setup({ ...COUPLE, lifeExpectancyA: 67, lifeExpectancyB: 67, survivorDeathAge: 65 });
+  // Both life expectancies 67, no death modeled: starts of 68-70 are never paid, so they share a key. Each partner has 7
+  // distinct streams (62..67 and one for 68-70), so 49 of the 81 cells run and 32 are "same as".
+  s = await setup({ ...COUPLE, lifeExpectancyA: 67, lifeExpectancyB: 67, survivorEnabled: false });
   ({ res } = s.run());
   c.expect(res.cells[cellOf(res, null, 69, 62)].sameAs).toBe(cellOf(res, null, 68, 62));
   c.expect(res.cells[cellOf(res, null, 70, 70)].sameAs).toBe(cellOf(res, null, 68, 68));
+  c.expect(res.cells.filter((x) => x.sameAs !== null).length).toBe(32);
   checkSameAs(s, res);
+});
+
+// PR A (couple survivor view), Decision 1: the late partner's start ages at or after the death age are one choice.
+it('the late partner: the death on the axes and the folded axis', async () => {
+  const axesOf = async (patch) => (await setup({ ...COUPLE, ...patch })).axes;
+  let axes = await axesOf({});
+  c.expect(axes.death).toStrictEqual({ partner: 'A', age: 75, unclaimed: null });
+  c.expect(axes.a.ages).toStrictEqual(range(62, 70));
+  axes = await axesOf({ survivorDeathAge: 66 });
+  c.expect(axes.death).toStrictEqual({ partner: 'A', age: 66, unclaimed: 66 });
+  c.expect(axes.a).toStrictEqual({ ages: [62, 63, 64, 65, 66], fixed: null, current: 62 });
+  c.expect(axes.b.ages).toStrictEqual(range(62, 70));
+  // A fractional death age dies in its ceiling's year (the survivor period starts at year >= D - age).
+  axes = await axesOf({ survivorDeathAge: 65.5 });
+  c.expect({ a: axes.a, unclaimed: axes.death.unclaimed }).toStrictEqual({ a: { ages: [62, 63, 64, 65, 66], fixed: null, current: 62 }, unclaimed: 66 });
+  // A current start at or after the death is the representative age.
+  axes = await axesOf({ survivorDeathAge: 66, ssStartAgeA: 68 });
+  c.expect(axes.death.unclaimed).toBe(68);
+  c.expect(axes.a).toStrictEqual({ ages: [62, 63, 64, 65, 68], fixed: null, current: 68 });
+  axes = await axesOf({ ssLateStartEnabled: true, ssStartAgeA: 72, survivorDeathAge: 66 });
+  c.expect(axes.death.unclaimed).toBe(72);
+  c.expect(axes.a).toStrictEqual({ ages: [62, 63, 64, 65, 72], fixed: null, current: 72 });
+  // Dying before a benefit could start: fixed, and the other partner is still searched.
+  let s = await setup({ ...COUPLE, survivorDeathAge: 62 });
+  c.expect(s.axes.a).toStrictEqual({ ages: [], fixed: 'deceased', current: 62 });
+  c.expect(s.axes.death.unclaimed).toBe(null);
+  c.expect(s.cs.claimStatus(s.axes)).toBe('ok');
+  s = await setup({ ...COUPLE, survivorDeathAge: 62, ssCollectingB: true });
+  c.expect(s.cs.claimStatus(s.axes)).toBe('nothing');
+  // Partner B dies: mirrored.
+  axes = await axesOf({ survivorPartner: 'B', survivorDeathAge: 66 });
+  c.expect(axes.death.partner).toBe('B');
+  c.expect(axes.b.ages).toStrictEqual([62, 63, 64, 65, 66]);
+  c.expect(axes.a.ages).toStrictEqual(range(62, 70));
+  // No death modeled, an earlier reason, a single person and a widowed person.
+  c.expect((await axesOf({ survivorEnabled: false })).death).toBe(null);
+  axes = await axesOf({ ssBenefitBasisA: 'atClaim', survivorDeathAge: 66 });
+  c.expect(axes.a.fixed).toBe('atClaim');
+  c.expect(axes.death.unclaimed).toBe(null);
+  c.expect((await setup(ZERO_TAX)).axes.death).toBe(null);
+  c.expect((await setup(WIDOWED)).axes.death).toBe(null);
+});
+
+it('the late partner: the folded axis runs, and the current choice stays in the grid', async () => {
+  // Both life expectancies 67 and A dying at 65: A's axis is 62-64 plus 65 (one choice for 65-70); B's starts of 68-70 are
+  // never paid, so B has 7 distinct streams: 28 of the 36 cells run and 8 are "same as".
+  let s = await setup({ ...COUPLE, lifeExpectancyA: 67, lifeExpectancyB: 67, survivorDeathAge: 65 });
+  c.expect(s.axes.a.ages).toStrictEqual([62, 63, 64, 65]);
+  let { res } = s.run();
+  c.expect(res.cells.length).toBe(36);
+  c.expect(res.cells[cellOf(res, null, 65, 69)].sameAs).toBe(cellOf(res, null, 65, 68));
+  c.expect(res.cells.filter((x) => x.sameAs !== null).length).toBe(8);
+  checkSameAs(s, res);
+  // A current start after the death is the "not claiming" cell, not an extra run outside the grid.
+  s = await setup({ ...COUPLE, survivorDeathAge: 66, ssStartAgeA: 68 });
+  ({ res } = s.run());
+  c.expect(res.cells.length).toBe(45);
+  c.expect(res.current.cell).toBe(cellOf(res, null, 68, 62));
+  c.expect(res.cells[res.current.cell].a).toBe(68);
+});
+
+it('the late partner: the search runs the folded axis', async () => {
+  // A dies at 66: A's ages are 62-65 and one "not claiming" choice (5), B's are 62-70 (9): 45 cells.
+  let s = await setup({ ...COUPLE, survivorDeathAge: 66 });
+  let { res } = s.run();
+  c.expect(res.cells.length).toBe(45);
+  c.expect(res.current.cell).toBe(cellOf(res, null, 62, 62));
+  c.expect(res.status).toBe('ok');
+  // The "not claiming" cell measures as a direct run of a start at 66.
+  checkDirect(s, res, cellOf(res, null, 66, 62));
+  // A current start after the death is that cell, with no extra run.
+  s = await setup({ ...COUPLE, survivorDeathAge: 66, ssStartAgeA: 68 });
+  ({ res } = s.run());
+  c.expect(res.current.cell).toBe(cellOf(res, null, 68, 62));
+  c.expect(res.cells[res.current.cell].a).toBe(68);
+  c.expect(res.runs).toBe(45);
+  s = await setup({ ...COUPLE, survivorDeathAge: 66, ssLateStartEnabled: true, ssStartAgeA: 72 });
+  ({ res } = s.run());
+  c.expect(s.axes.a.ages).toStrictEqual([62, 63, 64, 65, 72]);
+  c.expect(res.current.cell).toBe(cellOf(res, null, 72, 62));
+  c.expect(res.cells[res.current.cell].a).toBe(72);
+  c.expect(res.runs).toBe(45);
+  // Dying before a benefit could start: A has no ages, B is searched.
+  s = await setup({ ...COUPLE, survivorDeathAge: 62 });
+  ({ res } = s.run());
+  c.expect(res.cells.length).toBe(9);
+  c.expect(res.cells.every((x) => x.a === null)).toBe(true);
+  c.expect(res.axes.a.fixed).toBe('deceased');
 });
 
 // SS PR 5: zero-tax couples (ZERO_TAX's balances, both 62 born 1964, married; the cliff plan off). The couple's Social Security

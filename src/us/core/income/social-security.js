@@ -250,7 +250,11 @@ import { basePayAt } from './income-changes.js';
   // past 70 is told to switch the basis) and when the amount does not depend on the age ('atClaim'); else it takes
   // max(62, age) .. 70; a spouse with no own benefit but a spousal excess is not 'none' (SS PR 5). The survivor benefit is fixed while collecting or past its rounded full retirement age, else it takes
   // max(60, age) .. ceil(survivor FRA). Not a hot path: it allocates.
-  function ownClaimAxis(ctx, p) {
+  // `death` (couple PR A, Decision 1): the late partner's death age D, else null. A start at or after D is never paid (the whole
+  // death year is survivor period), so after the four reasons above: D <= lo fixes the axis as 'deceased'; lo < D <= 70 folds
+  // D .. 70 into one representative age, the current factor age when it is D or later (to 70, or 75 under the late-start
+  // switch), else D, so the current choice stays in the grid; D > 70 changes nothing.
+  function ownClaimAxis(ctx, p, death = null) {
     const inputs = ctx.inputs,
       start = p === 'A' ? inputs.ssStartAgeA : inputs.ssStartAgeB,
       age = p === 'A' ? inputs.ageA : inputs.ageB;
@@ -262,7 +266,17 @@ import { basePayAt } from './income-changes.js';
     else if ((p === 'A' ? inputs.ssCollectingA : inputs.ssCollectingB) === true && start <= age) fixed = 'collecting';
     else if (Math.max(62, age) > 70) fixed = 'past';
     else if (amount > 0 && (p === 'A' ? inputs.ssBenefitBasisA : inputs.ssBenefitBasisB) !== 'pia') fixed = 'atClaim';
-    return { ages: fixed === null ? ageRange(Math.ceil(Math.max(62, age)), 70) : [], fixed, current: ssFactorAge(ctx, p) };
+    const lo = Math.ceil(Math.max(62, age)),
+      current = ssFactorAge(ctx, p),
+      // The survivor period starts in the year the late partner reaches the death age (year >= D - age), so a fractional D
+      // dies in effect at its ceiling.
+      dc = death === null ? null : Math.ceil(death);
+    if (fixed === null && dc !== null && dc <= lo) fixed = 'deceased';
+    if (fixed !== null) return { ages: [], fixed, current };
+    if (dc === null || dc > 70) return { ages: ageRange(lo, 70), fixed, current };
+    const ages = ageRange(lo, dc - 1);
+    ages.push(current >= dc && current <= (inputs.ssLateStartEnabled === true ? 75 : 70) ? current : dc);
+    return { ages, fixed, current };
   }
   function ageRange(lo, hi) {
     const out = [];
@@ -281,7 +295,19 @@ import { basePayAt } from './income-changes.js';
       else if (lo > hi) fixed = 'past';
       survivor = { ages: fixed === null ? ageRange(lo, hi) : [], fixed, current: ssSurvivorFactorAge(ctx) };
     }
-    return { kind, a: ownClaimAxis(ctx, 'A'), b: kind === 'couple' ? ownClaimAxis(ctx, 'B') : null, survivor };
+    if (kind !== 'couple') return { kind, a: ownClaimAxis(ctx, 'A'), b: null, survivor, death: null };
+    // `death`: null, or for a couple with survivor modeling the late partner, the death age and `unclaimed`, the representative
+    // age a folded axis lists for every start at or after the death (null when the axis is not folded).
+    const D = inputs.survivorEnabled === true ? inputs.survivorDeathAge : null,
+      late = D === null ? null : inputs.survivorPartner === 'B' ? 'B' : 'A',
+      a = ownClaimAxis(ctx, 'A', late === 'A' ? D : null),
+      b = ownClaimAxis(ctx, 'B', late === 'B' ? D : null);
+    let death = null;
+    if (late !== null) {
+      const axis = late === 'A' ? a : b;
+      death = { partner: late, age: D, unclaimed: axis.fixed === null && Math.ceil(D) <= 70 ? axis.ages[axis.ages.length - 1] : null };
+    }
+    return { kind, a, b, survivor, death };
   }
   // A claiming choice as inputs: a shallow copy of `base` with only the varied axes' start ages written (`cell` is
   // { survivor, a, b }; a fixed axis's entry is ignored). The survivor start is written as a number, never null.
@@ -327,10 +353,14 @@ import { basePayAt } from './income-changes.js';
     for (let a = lo; a < end; a++) if (basePayAt(inputs, p, a) > 0) return true;
     return false;
   }
+  // A couple's late partner (survivor modeling) stops working at the death, as the engine reads it (E1b, run-projection.js), so a
+  // start at or after the death (never paid) is no case and a start before it counts no withheld year past the death.
   export function ssBeforeRetirementCase(ctx, p) {
     if (p === 'B' && ctx.inputs.singlePerson) return null;
-    const start = ctx.inputs['ssStartAge' + p],
-      retire = ctx.inputs['retireAge' + p],
+    const inputs = ctx.inputs,
+      dies = !inputs.singlePerson && inputs.survivorEnabled && inputs.survivorPartner === p,
+      start = inputs['ssStartAge' + p],
+      retire = dies ? Math.min(inputs['retireAge' + p], inputs.survivorDeathAge) : inputs['retireAge' + p],
       fra = ssFullRetirementAgeMonths(ctx.taxYear - ctx.inputs['age' + p]) / 12;
     if (!(ctx.inputs['ssMonthly' + p] > 0)) return null;
     return start < retire && start < fra && paidBetween(ctx.inputs, p, ctx.inputs['age' + p], start, Math.min(retire, fra)) ? { start, retire, fra } : null;
