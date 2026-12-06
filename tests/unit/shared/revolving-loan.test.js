@@ -117,7 +117,7 @@ it('the warning shows cents: $1,370 at 22% with a 1% minimum pays the $25 floor 
 
 it('loanSchedules: a card returns the fixed-term shape (PR 6: starting now, borrowing nothing), 71 years long', async () => {
   const [s] = await schedules([CARD({ payment: 400 })]);
-  c.expect(Object.keys(s)).toStrictEqual(['payments', 'balances', 'startYear', 'borrowed', 'endYear', 'payoff']);
+  c.expect(Object.keys(s)).toStrictEqual(['payments', 'balances', 'startYear', 'borrowed', 'endYear', 'payoff', 'fullYear0']);
   c.expect([s.endYear, s.payoff]).toStrictEqual([Infinity, 0]);
   c.expect([s.startYear, s.borrowed]).toStrictEqual([0, 0]);
   c.expect(s.payments.length).toBe(71);

@@ -12,7 +12,11 @@ import { stateRuleForYear } from '../tax/state-tax.js';
   // year and `homeValue` the home's value in the purchase year (both null when
   // nothing changes). projectedExpense() reads only `.housing`,
   // from a `futureBuy` with no purchase cash.
-  export function housingForYear(ctx, year, factor, schedule, futureBuy) {
+  // Months PR 1: `share` is the year's share (planYearShare; below 1 only in a stub year 0): the cash `housing` keeps that share
+  // of the rent, maintenance and property costs and the schedule's own (stub) payment; the purchase cash stays whole. The return's
+  // values (propertyTax, rent, mortgageInterest) stay a whole year's (the mortgage's fullInterest0 in year 0). `fullYear` (year 0
+  // as a whole year: projectedExpense) reads the mortgage's fullYear0 and fullInterest0.
+  export function housingForYear(ctx, year, factor, schedule, futureBuy, share = 1, fullYear = false) {
     const ownsHome =
       ctx.inputs.tenure === 'own' || (ctx.inputs.tenure === 'rentThenBuy' && year >= futureBuy.buyYear);
     const propCosts = ownsHome
@@ -25,20 +29,21 @@ import { stateRuleForYear } from '../tax/state-tax.js';
     const propertyTax = ownsHome
       ? ctx.inputs.propertyTax * Math.pow(1 + pct(ctx.inputs.propertyTaxGrowth), year)
       : 0;
+    const whole0 = year === 0 && (fullYear || share !== 1);
     if (ctx.inputs.tenure === 'own') {
-      const annualPI = schedule.payments[year] || 0;
+      const annualPI = (year === 0 && fullYear ? schedule.fullYear0 : schedule.payments[year]) || 0;
       return {
-        housing: annualPI + ctx.inputs.maintenance * factor + propCosts,
+        housing: share === 1 ? annualPI + ctx.inputs.maintenance * factor + propCosts : annualPI + (ctx.inputs.maintenance * factor + propCosts) * share,
         mortgage: schedule.balances[year] || 0,
         homeValue: null,
         propertyTax,
         rent: 0,
         mortgageInterest:
-          (schedule.interest?.[year] || 0) * mortgageInterestShare(schedule.originalPrincipal || 0),
+          ((whole0 ? schedule.fullInterest0 : schedule.interest?.[year]) || 0) * mortgageInterestShare(schedule.originalPrincipal || 0),
       };
     }
     if (ctx.inputs.tenure === 'rent' || year < futureBuy.buyYear)
-      return { housing: rent, mortgage: null, homeValue: null, propertyTax: 0, rent, mortgageInterest: 0 };
+      return { housing: share === 1 ? rent : rent * share, mortgage: null, homeValue: null, propertyTax: 0, rent, mortgageInterest: 0 };
     const buyAnnualPI = futureBuy.buySchedule.payments[year] || 0;
     return {
       propertyTax,
@@ -47,10 +52,12 @@ import { stateRuleForYear } from '../tax/state-tax.js';
         (futureBuy.buySchedule.interest?.[year] || 0) *
         mortgageInterestShare(futureBuy.buySchedule.principal || 0),
       housing:
-        buyAnnualPI +
-        ctx.inputs.maintenance * factor +
-        propCosts +
-        (year === futureBuy.buyYear ? futureBuy.purchaseCash : 0),
+        share === 1
+          ? buyAnnualPI +
+            ctx.inputs.maintenance * factor +
+            propCosts +
+            (year === futureBuy.buyYear ? futureBuy.purchaseCash : 0)
+          : buyAnnualPI + (ctx.inputs.maintenance * factor + propCosts) * share + (year === futureBuy.buyYear ? futureBuy.purchaseCash : 0),
       mortgage: futureBuy.buySchedule.balances[year] || 0,
       homeValue: year === futureBuy.buyYear ? futureBuy.homeValueAtPurchase : null,
     };

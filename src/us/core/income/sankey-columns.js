@@ -6,6 +6,7 @@ import { foldItems } from '../../../shared/core/format/sankey-fold.js';
 import { itemLabel, LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
 import { itemGrowthFactor, lumpExpenseHits, loanSchedule, loanHorizon, loanYearPayment } from '../../../shared/core/income/spending-and-loans.js';
 import { assetValue, assetCarry, assetBuyYear } from '../../../shared/core/income/other-assets.js';
+import { planYearShare } from '../../../shared/core/income/year-share.js';
 import { pensionIncome } from '../../../shared/core/income/pension-income.js';
 import { socialSecurityIncome } from './social-security.js';
 import { basePayAt } from './income-changes.js';
@@ -203,7 +204,7 @@ import { basePayAt } from './income-changes.js';
           carry = assetCarry(a, inputs.ageA, year, factor);
         if (carry > 0) extra.push(assetItem('assetCarry:' + i, a, i, 'carrying cost', carry));
         if (!a.owned && year === assetBuyYear(a, inputs.ageA)) {
-          const price = assetValue(a, inputs.ageA, year, factor);
+          const price = assetValue(a, inputs.ageA, year, factor, planYearShare(inputs, 0));
           if (price > 0) extra.push(assetItem('assetBuy:' + i, a, i, 'purchase', price));
         }
       }

@@ -27,7 +27,7 @@ const dollars = (a) => a.map((p) => Math.round(p));
 it('a plan without assets: every schedule gets endYear Infinity and payoff 0, nothing else changes', async () => {
   const { s } = await setup([{ ...CAR, balance: 20000 }, { ...CAR, startAge: 53 }]);
   for (const l of s) {
-    expect(Object.keys(l)).toStrictEqual(['payments', 'balances', 'startYear', 'borrowed', 'endYear', 'payoff']);
+    expect(Object.keys(l)).toStrictEqual(['payments', 'balances', 'startYear', 'borrowed', 'endYear', 'payoff', 'fullYear0']);
     expect([l.endYear, l.payoff]).toStrictEqual([Infinity, 0]);
   }
   expect(dollars(s[0].payments.slice(0, 6))).toStrictEqual([4640, 4640, 4640, 4640, 4640, 0]);
@@ -116,8 +116,8 @@ it('loanYearPayment: 0 from endYear on; a death before, in and after the sale ye
   expect(paid(6)).toStrictEqual([0, 0, 0, l.payments[3], l.payments[4], l.payments[5], 0, 0, 0, 0, 0, 0]);
   // Death in year 7 (after the sale): nothing is left to pay.
   expect(paid(7)).toStrictEqual(paid(Infinity));
-  // loanPaymentForYear keeps its shape.
-  expect(Object.keys(m.loanPaymentForYear(ctx, { year: 6, deathYear: Infinity, isSurvivorPeriod: false, loans: s }))).toStrictEqual(['loanPayment', 'loanCash']);
+  // loanPaymentForYear keeps its shape (Months PR 1 added loanPaymentFull, the whole-year payment: loanPayment with no stub).
+  expect(Object.keys(m.loanPaymentForYear(ctx, { year: 6, deathYear: Infinity, isSurvivorPeriod: false, loans: s }))).toStrictEqual(['loanPayment', 'loanCash', 'loanPaymentFull']);
 });
 
 it('withoutInertListKeys drops the start age of a loan an asset names, and keeps an unnamed row\'s', async () => {
