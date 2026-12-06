@@ -104,6 +104,8 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
     const retirementYear = singlePerson
       ? Math.max(0, retireAgeA - inputs.ageA)
       : Math.max(0, retireAgeA - inputs.ageA, retireAgeB - inputs.ageB);
+    // Months PR 1: a stub year 0 records no baseline (guardrail, firstWithdrawal): a plan retired now records year 1.
+    const firstYear = retirementYear === 0 && planYearShare(inputs, 0) !== 1 ? 1 : retirementYear;
     const bondYears = getBondYears(ctx.inputs);
     // The pre-retirement ladder is sized once from the plan's assumed inflation (not the path's) and the plan-priced futureBuy
     // (the year loop re-prices a purchase to the path),
@@ -417,8 +419,8 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         cfReinvested = SURPLUS_OUT.toBonds + SURPLUS_OUT.toTaxable;
         // PR 6: a year whose own flow draws but a loan's cash covers records that draw, as the deficit branch does.
         if (flowOwn < 0) {
-          if (!working && year === retirementYear) firstWithdrawal = Math.max(0, -flowOwn - lumpExpense);
-          recordGuardrailWithdrawal(ctx, guardrails, Math.max(0, -flowOwn - lumpExpense), guardrailPortfolioNow, working);
+          if (!working && !stub && year === firstYear) firstWithdrawal = Math.max(0, -flowOwn - lumpExpense);
+          if (!stub) recordGuardrailWithdrawal(ctx, guardrails, Math.max(0, -flowOwn - lumpExpense), guardrailPortfolioNow, working);
         }
         // A surplus year that holds the reserve refills it too, after the spare cash (Batch 5 step 5b fix): stocks move to
         // bonds inside the RRSP / RRIF, then the TFSA, never a taxable sale (no gain, no income). So a RRIF minimum drawn from
@@ -431,8 +433,8 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         }
       } else {
         wd.need = -flow;
-        if (!working && year === retirementYear) firstWithdrawal = Math.max(0, -flowOwn - lumpExpense);
-        recordGuardrailWithdrawal(ctx, guardrails, Math.max(0, -flowOwn - lumpExpense), guardrailPortfolioNow, working);
+        if (!working && !stub && year === firstYear) firstWithdrawal = Math.max(0, -flowOwn - lumpExpense);
+        if (!stub) recordGuardrailWithdrawal(ctx, guardrails, Math.max(0, -flowOwn - lumpExpense), guardrailPortfolioNow, working);
         // Months PR 1: the bucket refill's cap is the whole year's spending, as the standard mode's maxMove (reserveSpend).
         if (mode.bucketStrategy) withdrawBucket(wd, { yearReturn: stockReturn, bondTarget, refillCap: expensesFull - lumpExpense });
         else {

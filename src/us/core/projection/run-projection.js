@@ -348,6 +348,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     const retirementYear = singlePerson
       ? Math.max(0, retireAgeA - inputs.ageA)
       : Math.max(0, retireAgeA - inputs.ageA, retireAgeB - inputs.ageB);
+    // Months PR 1: a stub year 0 records no baseline (guardrail, firstWithdrawal): a plan retired now records year 1.
+    const firstYear = retirementYear === 0 && planYearShare(inputs, 0) !== 1 ? 1 : retirementYear;
     const bondYears = getBondYears(ctx.inputs);
     // The pre-retirement ladder is sized once from the plan's assumed inflation (not the path's) and the plan-priced futureBuy
     // (the year loop re-prices a purchase to the path),
@@ -1747,13 +1749,13 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             totalIncome += ladderGain;
           }
           // The year's record, from the flow before the carry (recordOwnNeed).
-          const recorded = recordOwnNeed(ctx, guardrails, flowOwn, lumpYear, lumpExpense, inhNeedAdj, guardrailPortfolioNow, working);
-          if (recorded >= 0 && !working && year === retirementYear) firstWithdrawal = recorded;
+          const recorded = recordOwnNeed(ctx, guardrails, flowOwn, lumpYear || stub, lumpExpense, inhNeedAdj, guardrailPortfolioNow, working);
+          if (recorded >= 0 && !working && year === firstYear) firstWithdrawal = recorded;
         } else {
           wd.need = -flow;
           // The year's record, from the flow before the carry (recordOwnNeed).
-          const recorded = recordOwnNeed(ctx, guardrails, flowOwn, lumpYear, lumpExpense, inhNeedAdj, guardrailPortfolioNow, working);
-          if (recorded >= 0 && !working && year === retirementYear) firstWithdrawal = recorded;
+          const recorded = recordOwnNeed(ctx, guardrails, flowOwn, lumpYear || stub, lumpExpense, inhNeedAdj, guardrailPortfolioNow, working);
+          if (recorded >= 0 && !working && year === firstYear) firstWithdrawal = recorded;
           // Discretionary traditional / bondTraditional withdrawals (RMDs and 72(t) SEPP payments
           // are mandatory, handled above, and never penalized) owe the 10% early-withdrawal
           // penalty from an account unless its owner is 59.5+ or the account is a 401(k) covered
@@ -2268,16 +2270,16 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           if (flowOwn < 0) {
             const needNet = -flowOwn - refund;
             const recordedNet = inhNeedAdj !== 0 ? Math.max(0, needNet - lumpExpense + inhNeedAdj) : Math.max(0, needNet - lumpExpense);
-            if (!lumpYear && !working && year === retirementYear) firstWithdrawal = recordedNet;
+            if (!lumpYear && !stub && !working && year === firstYear) firstWithdrawal = recordedNet;
             guardrails.initialWR = guardrailSnapshot.initialWR;
-            if (!lumpYear) recordGuardrailWithdrawal(ctx, guardrails, recordedNet, guardrailPortfolioNow, working); // E1d decision 7
+            if (!lumpYear && !stub) recordGuardrailWithdrawal(ctx, guardrails, recordedNet, guardrailPortfolioNow, working); // E1d decision 7
           } else if (inhNeedAdj > 0 && -flowOwn + inhNeedAdj > 0) {
             // E1e: a balance-due carry tipped the year (flowOwn >= 0 > flow) and the inherited path recorded (recordOwnNeed's
             // test): re-record that need net of the refund, as above. Only reachable with a carry (without one flowOwn is the flow; a loan's cash only raises the flow).
             const recordedNet = Math.max(0, -flowOwn - refund - lumpExpense + inhNeedAdj);
-            if (!lumpYear && !working && year === retirementYear) firstWithdrawal = recordedNet;
+            if (!lumpYear && !stub && !working && year === firstYear) firstWithdrawal = recordedNet;
             guardrails.initialWR = guardrailSnapshot.initialWR;
-            if (!lumpYear) recordGuardrailWithdrawal(ctx, guardrails, recordedNet, guardrailPortfolioNow, working); // E1d decision 7
+            if (!lumpYear && !stub) recordGuardrailWithdrawal(ctx, guardrails, recordedNet, guardrailPortfolioNow, working); // E1d decision 7
           }
         }
         // B5 (spec 6.4): the phase's return. healthcare is final only here (after the forced pass's refund). Outside a settled phase the
