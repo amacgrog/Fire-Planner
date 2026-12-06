@@ -101,7 +101,7 @@ before the plan start do not count. With no months set every share is 0 or 1, as
 A helper computing this (a pure function of the row, the age and the plan start month) is shared by both planners,
 placed in `src/shared/core/income/` next to `spending-and-loans.js`.
 
-### Plan start month (`planStartMonth`, 1..12, null = not set)
+### Plan start month (`planStartMonth`, 2..12; January is the whole year, so it is stored as not set)
 
 Year 1's share is `f1 = (13 − m) / 12`. In year 1:
 
@@ -119,7 +119,7 @@ Year 1's share is `f1 = (13 − m) / 12`. In year 1:
 
 Shown only when `planStartMonth` is set. Per partner (A, and B in a couple): an amount and a kind.
 
-- US kinds: **wages** (payroll tax applies; counts as earned income for IRA contribution eligibility) and
+- US kinds: **wages** (taxable wages, W-2 box 1, so pretax 401(k) money is not counted twice; payroll tax applies; counts as earned income for IRA contribution eligibility) and
   **other taxable** (unemployment insurance and the like: federal ordinary income, no payroll tax; state treatment
   per the state's rule if the state rules already distinguish unemployment pay, else as other ordinary income).
 - Canada kinds: **employment** and **other taxable** (EI and the like).
