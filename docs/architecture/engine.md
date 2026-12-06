@@ -415,7 +415,7 @@ Carlo seeds and fingerprints: the keys are left out of `monteCarloSeed` by name)
   `oasCashX`), the investment income (the stub return; the yield's outputs times `share`) and the contributions
   (`retirementContributions` is called with the **full-year** pay, the compensation, and its money outputs are multiplied by
   `share`; the limits and coverage flags are untouched). The **tax return keeps the full year** where the year's real return has it:
-  the `ss` / `pension` locals (they feed the MAGI and the profile), property tax, rent and mortgage interest (`fullInterest0`), and
+  the `ss` / `pensionA` / `pensionB` locals (they feed the MAGI and the profile) for a benefit or pension paid before the start, property tax, rent and mortgage interest (`fullInterest0`), and
   the income before the start (below). One-time items stay whole: lumps, lump expenses, asset buys and sales, a loan borrowed in
   year 0, a year-0 home purchase's down payment, and the RMD / RRIF minimum. Year 0's ages, calendar year, price level, brackets and
   limits are unchanged.
@@ -426,18 +426,20 @@ Carlo seeds and fingerprints: the keys are left out of `monteCarloSeed` by name)
   (`bondTarget`, `reserveSpend`, so `bridgeNeed` and the refill's `maxMove`, and the bucket `refillCap`) reads `expensesFull`, the
   whole-year recurring expenses kept in locals, never the prorated ones divided back.
 - **Income before the start** (`preStartIncomeX`, kind `preStartKindX` wages or `'other'`; plus what the plan already knows was paid
-  before the start): it counts on year 0's return, not in its cash (it is already in the balances). Known before-start income: Social
-  Security a partner collects (`ssCollectedBefore`, `social-security.js`: `ssCollectingX`, and `ssSurvivorCollecting` for a widowed
-  person; a year-0 start that is not collected puts only the stub on the return), a pension with a start age at or below the current
-  age, a US side-income row active in year 0 (its start age at or below the current age; the return carries its whole-year amount
-  through `STREAM_OUT.pre*`, a self row with whole-year SE tax), Canada CPP / OAS with a start age **strictly below** the current
-  age (a start age equal to it puts the stub on the return) and Canada's streams (no kind, no owner: one total, whole-year on the
-  return). Payroll tax counts the earlier wages on both sides (FICA, the wage base, the Additional Medicare threshold, the SE
+  before the start): it counts on year 0's return, not in its cash (it is already in the balances). One rule for benefits and
+  pensions: **a benefit or pension counts as paid before the start only when it began before this year** (US Social Security: the
+  collecting box, `ssCollectedBefore` in `social-security.js`: `ssCollectingX`, and `ssSurvivorCollecting` for a widowed person;
+  CPP / OAS and pensions, both countries: a start age **strictly below** the partner's current age, `pensionColX` / `cppColX` /
+  `oasColX`). One that starts in year 0 (not collecting, or a start age equal to the current age) starts at the plan start: the
+  return and the MAGI carry only the stub, as the cash does, and `preStartTaxPaid` gets no part of it. The other known before-start
+  income: a US side-income row active in year 0 (its start age at or below the current age; the return carries its whole-year
+  amount through `STREAM_OUT.pre*`, a self row with whole-year SE tax) and Canada's streams (no kind, no owner: one total,
+  whole-year on the return). Payroll tax counts the earlier wages on both sides (FICA, the wage base, the Additional Medicare threshold, the SE
   wage-base offset; Canada CPP / EI through `payrollItems`).
 - **`preStartTaxPaid`** (`src/<country>/core/income/pre-start.js`): the tax already withheld on the before-start money, priced as an
   "alone" return through `buildTaxProfile` and `taxFor` / `incomeTaxCA` with only the withheld money (floored at 0), plus the payroll
-  tax on withheld wages. Withheld: the entered amount unless `preStartWithheldX === false`, `(1 - share)` of a pension unless
-  `pensionWithheldX === false`, of Social Security when `ssWithheldX === true`, of CPP / OAS when `cppOasWithheldX === true`, of a
+  tax on withheld wages. Withheld: the entered amount unless `preStartWithheldX === false`, `(1 - share)` of a pension paid before
+  the start unless `pensionWithheldX === false`, of Social Security when `ssWithheldX === true`, of CPP / OAS when `cppOasWithheldX === true`, of a
   US wage stream (self and other streams, and Canada's streams, are not). The flow adds it back (US `flow += preTax` before
   `flowOwn`; Canada `flowOwn = flowOwn0 - benLost + preTax`): it was paid from money already in the balances. A dead partner's entry,
   and B's in a single-person plan, is dropped.

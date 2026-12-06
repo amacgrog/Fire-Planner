@@ -10,7 +10,7 @@ import { render } from '#country/ui/seam-render';
 
   // The keys are not in FIELDS (a set-only key cannot be a field: tests/field_registry.js wants every field in the state, and the
   // shared listeners and normalizeState would write a default), so this module wires their controls itself. Each control's id is
-  // its key. The month select's '' is "Not set (full year)" and '1' January: both store nothing.
+  // its key. The month select's '' is "Not set / January (full year)" (no separate January option): it stores nothing.
 
   // A key's kind in this planner's tables ('month', 'money', 'other', 'false', 'true'), or undefined for any other key.
   function kindOf(key) {
@@ -89,6 +89,8 @@ import { render } from '#country/ui/seam-render';
         // A typed box: the light render after a pause, the pending passes on commit (CLAUDE.md "Inputs").
         el.addEventListener('input', () => {
           setPlanStartKey(key, Number(el.value.replace(/[^0-9]/g, '')) || 0);
+          // A key pruned by setPlanStartKey (no month) shows its default again (only then: no reformat on every keystroke).
+          if (state[key] === undefined) syncPlanStartInputs();
           scheduleRender(el);
           saveInputs();
         });
@@ -96,6 +98,7 @@ import { render } from '#country/ui/seam-render';
       } else
         el.addEventListener('change', () => {
           setPlanStartKey(key, el.type === 'checkbox' ? el.checked : el.value);
+          syncPlanStartInputs();
           render();
           saveInputs();
         });

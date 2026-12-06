@@ -13,7 +13,8 @@ import { buildTaxProfile } from './year-stages.js';
   // so the year's cash gets it back (the flow adds it). Withheld: the before-start amount a partner entered unless its box is
   // unticked (preStartWithheldX false; payroll tax too when its kind is wages), (1 - share) of a partner's Social Security
   // when ssWithheldX is ticked (the caller passes 0 for a partner who did not collect before the start: social-security.js ssCollectedBefore),
-  // (1 - share) of a pension unless pensionWithheldX is unticked, and (1 - share) of the wage
+  // (1 - share) of a pension unless pensionWithheldX is unticked (the caller passes 0 for one not paid before the start: its
+  // start age is not below the current age), and (1 - share) of the wage
   // streams that ran before the start (their premiums net as on the return). Self-employment and 'other' streams are not
   // withheld. The amount is the household's taxFor plus payrollTax on that money alone, built through buildTaxProfile with
   // every other input 0 (so seOn false, the year's filing status, the survivor remap and the two-filer branch all come from

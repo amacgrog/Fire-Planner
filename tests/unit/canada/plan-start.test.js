@@ -267,3 +267,29 @@ it('benefits with a taxed draw: a December start keeps 1/12 of the final benefit
   expect(s.benefits).toBe((1 / 12) * final);
   expect(s.benefits >= 0).toBe(true);
 });
+
+it('a pension starting at the current age starts at the plan start: the return and the box carry the stub only', async () => {
+  // start age = current age: paid from the start month only, like CPP starting this year
+  const P = { ageA: 60, retireAgeA: 60, lifeExpectancyA: 70, pensionCoverage: 'a', pensionStartAgeA: 60, pensionWithheldA: true, taxable: 0, cash: 1048576, spending: 16384 };
+  const stub = await runOf({ ...P, pensionYearlyA: 48000, planStartMonth: 7 });
+  // a whole-year run of half the pension: the same pension on the return
+  const half = await runOf({ ...P, pensionYearlyA: 24000 });
+  const s = stub.rows[0], h = half.rows[0];
+  expect(h.tax > 0).toBe(true);
+  expect(s.pension).toBe(24000);
+  expect(s.grossIncome).toBe(h.grossIncome);
+  expect(s.tax).toBe(h.tax);
+  // no pension part withheld before the start (and nothing else before it)
+  expect('preStartTaxPaid' in s).toBe(false);
+});
+
+it('a pension started before the current age stays whole-year on the return, its withheld part back in the cash', async () => {
+  const P = { ageA: 60, retireAgeA: 60, lifeExpectancyA: 70, pensionCoverage: 'a', pensionStartAgeA: 59, pensionYearlyA: 48000, pensionWithheldA: true, taxable: 0, cash: 1048576, spending: 16384 };
+  const [stub, whole] = await pair(P);
+  const s = stub.rows[0], f = whole.rows[0];
+  expect(f.tax > 0).toBe(true);
+  expect(s.pension).toBe(24000);
+  expect(s.grossIncome).toBe(f.grossIncome);
+  expect(s.tax).toBe(f.tax);
+  expect(s.preStartTaxPaid > 0).toBe(true);
+});

@@ -31,10 +31,11 @@ keep separate data; use scenario export and import to move a plan between copies
 - A plan start month (optional, US V223 / Canada V105): the month your balances are as of. With one set, this calendar year
   covers only the months left (November: two months of pay, spending, benefits, loan payments and growth), one-time items and
   the RMD stay whole, and the FI number still reads a whole year. Income already paid this year before the start (US W-2 box 1,
-  Canada T4 box 14, or other taxable income) counts on this year's tax return but not in cash, with its tax withheld unless you
-  untick the box; Social Security / CPP-OAS and pensions already collected are on the return too, each with a "Tax withheld"
+  Canada T4 box 14, or other taxable income, including retirement-account (RRSP/RRIF) withdrawals and conversions already
+  taken this year) counts on this year's tax return but not in cash, with its tax withheld unless you untick the box; Social
+  Security / CPP-OAS and pensions already collected (begun before this year) are on the return too, each with a "Tax withheld"
   box. The cash-flow chart and the diagram label the first year with its months ("2026 (Nov–Dec)") and the CSV adds a Months
-  column. Not set or January means a whole year, as before.
+  column. "Not set / January" means a whole year, as before.
 - A defined-benefit pension for each partner; a couple picks whose pension is paid (None / A only / B only / Both), and for a
   single person those buttons are hidden and the entered pension is always paid.
 - Lists you add to as needed: income streams, recurring and one-time expenses, one-time income, spending changes

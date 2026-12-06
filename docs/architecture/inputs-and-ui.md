@@ -112,7 +112,9 @@ every `type: 'number'` entry even when `manual`, and `normalizeState` writes a c
   wages kind, a 'false' box ticked, a 'true' box unticked) and shows every `data-plan-start` element (the `#preStartFields` group, the
   withheld boxes beside Social Security / CPP-OAS and each pension) only while a month is set; `wirePlanStartInputs()` (from each
   `main.js`) wires the controls, each control's id being its key (the amount box is a typed `.money` box: `scheduleRender` /
-  `flushRender`; the select and boxes render on `change`).
+  `flushRender`; the select and boxes render on `change`; a dependent control's listener re-syncs the controls after its write, so a
+  key the prune dropped shows its default). The month select has no January option: its blank option, "Not set / January (full
+  year)", stores nothing.
 - The MCP tool lists the keys after the fields (`planStartSchemaFor`; `tests/field_registry.js` checks the order and that no key is
   in `FIELDS`) and routes their writes through `setPlanStartKey`, the month first (`planStartAccepts` ignores a value of the wrong
   type). `window.__test_planStartKeys()` lists the planner's keys. Tests: `tests/unit/shared/plan-start-fields.test.js`,

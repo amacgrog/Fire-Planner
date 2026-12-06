@@ -3,6 +3,7 @@
 import { chartHoverEnabled } from '../../core/format/charts.js';
 import { chartView } from '../../core/chart-prefs.js';
 import { money } from '../../core/format/numbers.js';
+import { yearLabel } from '../../core/format/stub-label.js';
 import { CURRENT_YEAR } from '../../core/inputs/current-year.js';
 import { state } from '../../core/store.js';
 import { lastChart, renderChart } from './projection-chart.js';
@@ -118,7 +119,9 @@ import { lastChart, renderChart } from './projection-chart.js';
         // user specifically wanted the ages/year they *aren't* scrubbing by
         // visible too, rather than having to mentally convert from
         // whichever one is on the axis.
-        const calYear = CURRENT_YEAR + (age - state.ageA),
+        // A stub year 0 (a plan start month) names its months: '2026 (Nov–Dec)'.
+        const row0 = series.length ? series[0].sim.rows.find((rr) => rr.age === age) : undefined,
+          calYear = row0 ? yearLabel(CURRENT_YEAR + (age - state.ageA), row0, state.planStartMonth) : CURRENT_YEAR + (age - state.ageA),
           ageBVal = Math.round(age - state.ageA + state.ageB),
           header = state.singlePerson
             ? `${calYear} · Age ${age}`

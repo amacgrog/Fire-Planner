@@ -199,3 +199,30 @@ it('SS starting in year 0 (not collecting): the return and the MAGI carry the st
   expect(ticked.rows[0].preStartTaxPaid).toBe(unticked.rows[0].preStartTaxPaid);
   expect(ticked.rows).toStrictEqual(unticked.rows);
 });
+
+it('a pension starting at the current age starts at the plan start: the return, the MAGI and the box carry the stub only', async () => {
+  // start age = current age: paid from the start month only, like Social Security not yet collected
+  const P = { ageA: 60, retireAgeA: 60, lifeExpectancyA: 70, pensionStartAgeA: 60, pensionWithheldA: true };
+  const stub = await runOf({ ...P, pensionYearlyA: 48000, planStartMonth: 7 });
+  // a whole-year run of half the pension: the same pension on the return
+  const half = await runOf({ ...P, pensionYearlyA: 24000 });
+  const s = stub.rows[0], h = half.rows[0];
+  expect(h.tax > 0).toBe(true);
+  expect(s.pension).toBe(24000);
+  expect(s.tax).toBe(h.tax);
+  expect(s.magiProxy).toBe(h.magiProxy);
+  // no pension part withheld before the start (and nothing else before it)
+  expect('preStartTaxPaid' in s).toBe(false);
+});
+
+it('a pension started before the current age stays whole-year on the return, its withheld part back in the cash', async () => {
+  const P = { ageA: 60, retireAgeA: 60, lifeExpectancyA: 70, pensionStartAgeA: 59, pensionYearlyA: 48000, pensionWithheldA: true };
+  const stub = await runOf({ ...P, planStartMonth: 7 });
+  const whole = await runOf(P);
+  const s = stub.rows[0], f = whole.rows[0];
+  expect(f.tax > 0).toBe(true);
+  expect(s.pension).toBe(24000);
+  expect(s.tax).toBe(f.tax);
+  expect(s.magiProxy).toBe(f.magiProxy);
+  expect(s.preStartTaxPaid > 0).toBe(true);
+});

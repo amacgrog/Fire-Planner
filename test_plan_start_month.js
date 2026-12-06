@@ -96,6 +96,16 @@ async function run(browser, { file, ownBox }) {
   const first = await barHeader(page, 0);
   assert(first.startsWith(`${year} (Nov–Dec) · `), tag + ': year 0 header names its months: ' + first);
   await page.mouse.move(5, 5);
+  // The projection chart's hover names them too: the first point right of the plot's left edge is year 0.
+  await page.click('#chartGroupProjectionBtn');
+  const box = await page.locator('#chart').boundingBox();
+  let hover = null;
+  for (let dx = 30; dx < 160 && hover === null; dx += 4) {
+    await page.mouse.move(box.x + dx, box.y + box.height / 2);
+    if (await page.locator('#chartTooltip').isVisible()) hover = await page.locator('#chartTooltip b').first().textContent();
+  }
+  assert(hover !== null && hover.startsWith(`${year} (Nov–Dec) · `), tag + ': projection hover names the year 0 months: ' + hover);
+  await page.mouse.move(5, 5);
 
   // Export, clear, import: the keys come back.
   await page.evaluate(() => document.getElementById('saveScenarioBtn').click());
@@ -114,11 +124,14 @@ async function run(browser, { file, ownBox }) {
   assert.strictEqual(await page.inputValue('#preStartIncomeA'), '$50,000', tag + ': the box shows the imported amount');
   assert.strictEqual((await row0(page)).tax, withPre.tax, tag + ': the imported plan runs the same year 0');
 
-  // January stores nothing and hides the group again.
-  await chooseMonth(page, '1');
-  assert.deepStrictEqual(await stateKeys(page), [], tag + ': January stores nothing');
-  assert(await hidden(page, 'preStartFields') && (await hidden(page, ownBox)), tag + ': group and boxes hidden after January');
-  assert.strictEqual((await row0(page)).share, undefined, tag + ': January is a whole year');
+  // The blank option is "Not set / January": no separate January option; choosing it stores nothing and hides the group again.
+  const opts = await page.evaluate(() => [...document.getElementById('planStartMonth').options].map((o) => [o.value, o.text]));
+  assert.deepStrictEqual(opts[0], ['', 'Not set / January (full year)'], tag + ': the blank option names January');
+  assert(!opts.some(([v]) => v === '1'), tag + ': no separate January option');
+  await chooseMonth(page, '');
+  assert.deepStrictEqual(await stateKeys(page), [], tag + ': "Not set / January" stores nothing');
+  assert(await hidden(page, 'preStartFields') && (await hidden(page, ownBox)), tag + ': group and boxes hidden after "Not set / January"');
+  assert.strictEqual((await row0(page)).share, undefined, tag + ': "Not set / January" is a whole year');
 
   // 390 x 844 with the group shown: no sideways scroll.
   await chooseMonth(page, '6');

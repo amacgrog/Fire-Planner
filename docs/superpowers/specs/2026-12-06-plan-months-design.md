@@ -173,7 +173,7 @@ Optional `startMonth` / `endMonth` on each row (1..12, absent = whole years).
 ### Inputs and UI
 
 - `planStartMonth` near the top of the sidebar, with the ages: a month select whose blank option is "Not set
-  (full year)". The before-start income fields appear under it when a month is chosen.
+  / January (full year)" (no separate January option). The before-start income fields appear under it when a month is chosen.
 - Row months: a month select beside each start and end age, blank by default.
 - The results table and charts label year 1 with its months when the start month is set (for example
   "2026 (Nov–Dec)").

@@ -255,24 +255,24 @@
  },
  "surfaces": {
   "std default": {
-   "textHash": "5f454e56b7c92645",
-   "textLength": 34650,
+   "textHash": "c02ca1089af604d8",
+   "textLength": 34652,
    "projectionHash": "defeb90f1e3d76f3",
    "rowsHash": "a9a4984d741bf6ca",
    "histSuccess": "87%",
    "errors": []
   },
   "std R": {
-   "textHash": "e8bd4e267394ec97",
-   "textLength": 33932,
+   "textHash": "315c5b93fc4e5bf7",
+   "textLength": 33934,
    "projectionHash": "52e9a92a6debd64a",
    "rowsHash": "1be96872491cc88a",
    "histSuccess": "92%",
    "errors": []
   },
   "std R everything": {
-   "textHash": "5360e79d1fe1cc7e",
-   "textLength": 36026,
+   "textHash": "5c310042a39bbcab",
+   "textLength": 36028,
    "projectionHash": "edb8e38953a42cce",
    "rowsHash": "31d9ecf422d6db5a",
    "histSuccess": "92%",
@@ -2096,32 +2096,28 @@
   "pensionWithheldA": {
    "value": false,
    "stateDiff": {},
-   "domChanged": [
-    "pensionWithheldA"
-   ],
+   "domChanged": [],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [
     "firstRunBanner"
    ],
-   "domHash": "1e82b9197fec",
+   "domHash": "48685bafdffc",
    "reloadDomHash": "48685bafdffc",
-   "reloadMatchesLive": false,
+   "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
   },
   "pensionWithheldB": {
    "value": false,
    "stateDiff": {},
-   "domChanged": [
-    "pensionWithheldB"
-   ],
+   "domChanged": [],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [
     "firstRunBanner"
    ],
-   "domHash": "252224f66e16",
+   "domHash": "48685bafdffc",
    "reloadDomHash": "48685bafdffc",
-   "reloadMatchesLive": false,
+   "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
   },
@@ -2196,7 +2192,34 @@
    "errors": []
   },
   "planStartMonth": {
-   "value": "1",
+   "value": "2",
+   "stateDiff": {
+    "planStartMonth": [
+     null,
+     2
+    ]
+   },
+   "domChanged": [
+    "planStartMonth"
+   ],
+   "hiddenNowVisible": [
+    "pensionWithheldAField",
+    "pensionWithheldBField",
+    "preStartFields",
+    "ssWithheldAField",
+    "ssWithheldBField"
+   ],
+   "hiddenNowHidden": [
+    "firstRunBanner"
+   ],
+   "domHash": "08f32c155ac9",
+   "reloadDomHash": "08f32c155ac9",
+   "reloadMatchesLive": true,
+   "reloadStateMatchesLive": true,
+   "errors": []
+  },
+  "preStartIncomeA": {
+   "value": "12000",
    "stateDiff": {},
    "domChanged": [],
    "hiddenNowVisible": [],
@@ -2209,99 +2232,73 @@
    "reloadStateMatchesLive": true,
    "errors": []
   },
-  "preStartIncomeA": {
-   "value": "12000",
-   "stateDiff": {},
-   "domChanged": [
-    "preStartIncomeA"
-   ],
-   "hiddenNowVisible": [],
-   "hiddenNowHidden": [
-    "firstRunBanner"
-   ],
-   "domHash": "fbdbb998a52c",
-   "reloadDomHash": "48685bafdffc",
-   "reloadMatchesLive": false,
-   "reloadStateMatchesLive": true,
-   "errors": []
-  },
   "preStartIncomeB": {
    "value": "12000",
    "stateDiff": {},
-   "domChanged": [
-    "preStartIncomeB"
-   ],
+   "domChanged": [],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [
     "firstRunBanner"
    ],
-   "domHash": "0605c4f845b8",
+   "domHash": "48685bafdffc",
    "reloadDomHash": "48685bafdffc",
-   "reloadMatchesLive": false,
+   "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
   },
   "preStartKindA": {
    "value": "other",
    "stateDiff": {},
-   "domChanged": [
-    "preStartKindA"
-   ],
+   "domChanged": [],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [
     "firstRunBanner"
    ],
-   "domHash": "169fc0f9edad",
+   "domHash": "48685bafdffc",
    "reloadDomHash": "48685bafdffc",
-   "reloadMatchesLive": false,
+   "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
   },
   "preStartKindB": {
    "value": "other",
    "stateDiff": {},
-   "domChanged": [
-    "preStartKindB"
-   ],
+   "domChanged": [],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [
     "firstRunBanner"
    ],
-   "domHash": "27eb51a13f2a",
+   "domHash": "48685bafdffc",
    "reloadDomHash": "48685bafdffc",
-   "reloadMatchesLive": false,
+   "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
   },
   "preStartWithheldA": {
    "value": false,
    "stateDiff": {},
-   "domChanged": [
-    "preStartWithheldA"
-   ],
+   "domChanged": [],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [
     "firstRunBanner"
    ],
-   "domHash": "27a4fe52de75",
+   "domHash": "48685bafdffc",
    "reloadDomHash": "48685bafdffc",
-   "reloadMatchesLive": false,
+   "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
   },
   "preStartWithheldB": {
    "value": false,
    "stateDiff": {},
-   "domChanged": [
-    "preStartWithheldB"
-   ],
+   "domChanged": [],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [
     "firstRunBanner"
    ],
-   "domHash": "d2a80f59c86d",
+   "domHash": "48685bafdffc",
    "reloadDomHash": "48685bafdffc",
-   "reloadMatchesLive": false,
+   "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
   },
@@ -3522,32 +3519,28 @@
   "ssWithheldA": {
    "value": true,
    "stateDiff": {},
-   "domChanged": [
-    "ssWithheldA"
-   ],
+   "domChanged": [],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [
     "firstRunBanner"
    ],
-   "domHash": "b5bb65e3eb0e",
+   "domHash": "48685bafdffc",
    "reloadDomHash": "48685bafdffc",
-   "reloadMatchesLive": false,
+   "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
   },
   "ssWithheldB": {
    "value": true,
    "stateDiff": {},
-   "domChanged": [
-    "ssWithheldB"
-   ],
+   "domChanged": [],
    "hiddenNowVisible": [],
    "hiddenNowHidden": [
     "firstRunBanner"
    ],
-   "domHash": "5a32924d9ab9",
+   "domHash": "48685bafdffc",
    "reloadDomHash": "48685bafdffc",
-   "reloadMatchesLive": false,
+   "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
   },
