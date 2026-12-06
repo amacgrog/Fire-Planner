@@ -6,7 +6,7 @@
 planners): a row's yearly value is multiplied by the share of the year it runs, composed with PR 1's plan start month,
 and an Unemployed change's weeks spill into the next year when they outrun the start year.
 
-**Architecture:** Two pure share helpers join PR 1's `year-share.js`; every reader keeps today's exact expression for a
+**Architecture:** Pure share helpers join PR 1's `year-share.js`; every reader keeps today's exact expression for a
 row without months and uses the helpers only for a row with them, so a plan without row months computes the same
 doubles. Income changes get a month-weighted base pay (`basePayMonths`) used only in a year where a month-dated row
 starts or ends for that partner (`incomeChangeBoundary`); `basePayAt` becomes that year's blend, so its other readers
@@ -108,6 +108,28 @@ Reviewed by Opus (2026-12-06); its findings are folded in.
     whole-year job times the share, per partner, with no new output fields.
   - In a whole year a month-dated item's `pay` is the year's own pay (`full × rowMonthShare(row, age, 1)`), and the main
     pay is the year's blend, as `payFull` already is.
+- **Deposit timing follows the row's months (US; added at the owner's request, 2026-12-06).** Under the timing setting
+  (`withdrawalTiming`, fraction `f`: end 0, mid 0.5, start 1) a deposited dollar earns `f` of the year's return (the
+  stub's return in a stub year), as if the money came in evenly over the whole period. Money from month-dated pay comes in
+  over its own months instead, so it earns from where its window sits:
+  - A **window** is a run of the period's months `lo..hi` holding one source at one rate. The period is the year
+    (`from = 1`) or the stub (`from = m`), `n = 13 − from` months.
+  - `windowDepositFraction(lo, hi, from, f)` is `f × (hi − lo + 1) / n + (12 − hi) / n` for `f > 0`, else 0 ("end" keeps
+    its convention: every dollar arrives on December 31). A window covering the whole period gives `f`. "start" deposits
+    at the window's first month, "mid" at its middle.
+  - **Two fractions per year**, used only by the timing credits of `applyWithdrawalTiming` (draws keep `f`):
+    - `fContrib`, for the contributions (`acct`): over the earned pay that funds them (each partner's main pay, the
+      contributing streams);
+    - `fSurplus`, for the surplus deposits (`cashIn`, `bondsIn`, `taxableIn`): over the year's cash income, meaning the
+      main pay, every stream, the cash Social Security, pensions and the unemployment benefit.
+    Each is `Σ cash × its fraction / Σ cash`. A source without months is one whole-period window (its fraction is `f`).
+    Social Security, pensions and the unemployment benefit are always `f`. Main pay in a boundary year is a window per run
+    of months with the same active change. An empty sum gives `f`.
+  - **Exactness:** both are `f` itself, computed by no arithmetic, in a year where no month-dated source has cash (every
+    plan without row months), and nothing runs at `f = 0`. `cashKept` (the fill's kept proceeds) stays at `f`.
+  - Example: a job from October at "start" in a full year: its contributions earn 3/12 of the year's return; at "mid",
+    1.5/12. A side income from January to April at "mid": 20/24 of the year's return.
+  - Canada has no timing setting yet (its port is a follow-up), so this is US-only.
 - **Readers that rebuild these amounts** (the Sankey's earned and other items, US and Canada, wages and self-employment)
   use the same helpers and the same expressions, so a stub or month-dated year still balances to the row.
 
@@ -119,11 +141,13 @@ Reviewed by Opus (2026-12-06); its findings are folded in.
    return carries four months, a wage row's tax is withheld (Task 3 tests `stream months before the start`, `wage`
    variant).
 3. **A same-year row with its end month before its start month**: inactive everywhere, no crash, the warning note
-   (Tasks 1, 2 and 6).
+   (Tasks 1, 2 and 7).
 4. **Clearing a month select** writes no key (blank → deleted), and choosing January as a start or December as an end
-   stores nothing (Task 6 Playwright).
+   stores nothing (Task 7 Playwright).
 5. **Unemployment weeks across a year end and a plan start**, and a benefit row followed by a new job in the same year
    (Task 2 and Task 3 tests).
+6. **Timing with month-dated pay**: a plan without row months at "mid" or "start" keeps its doubles (golden runs the
+   default "mid"); a month-dated job's deposits earn from its own window (Task 4 tests).
 
 ---
 
@@ -261,7 +285,61 @@ Reviewed by Opus (2026-12-06); its findings are folded in.
   `node tests/bench_runs_interleaved.js --warm-analysis` within noise of the branch base.
 - [ ] **Step 5: Commit** `Months PR 2: US engine reads row months`
 
-### Task 4: Canada engine
+### Task 4: Deposit timing for month-dated pay (US)
+
+**Files:**
+- Modify: `src/shared/core/income/year-share.js` (`windowDepositFraction`)
+- Modify: `src/us/core/income/income-changes.js` (`basePayTimed`)
+- Modify: `src/us/core/income/streams-and-lumps.js` (`STREAM_CTX.timingF`; `STREAM_OUT` timing sums)
+- Modify: `src/us/core/projection/balances.js` (`applyWithdrawalTiming`: two trailing parameters)
+- Modify: `src/us/core/projection/run-projection.js` (the timing call ~3174-3180; `timingF` into `listAmountsForYear`)
+- Test: `tests/unit/shared/deposit-timing.test.js`, `tests/unit/us/row-months-timing.test.js`
+
+**Interfaces:**
+- Consumes: Tasks 1-3 (`rowMonthShare`, `rowActiveAt`, `incomeChangeBoundary`, `activeIncomeChangeInMonth`, the stream shares).
+- Produces:
+  - `windowDepositFraction(lo, hi, from, f) -> number` ("Decisions").
+  - `basePayTimed(inputs, p, age, from, f) -> number`: over the months `from..12`, `Σ` per run of consecutive months with
+    the same active change (`activeIncomeChangeInMonth`) of `pay × months / 12 × windowDepositFraction(run)`. Today's
+    dollars, before growth (the caller multiplies by `incomeFactor`). Allocates nothing.
+  - `STREAM_OUT.timedAll` (`Σ amount × fraction` over every stream with cash), `contribCash` and `contribTimed` (the
+    same over the contributing streams), and `monthCash` (the cash of the month-dated streams). They are filled only when
+    `STREAM_CTX.timingF > 0` and zeroed each call. A stream's window is its active months from `max(lo, from)` to `hi`, or
+    the whole period without months, which gives `amount × f`.
+  - `applyWithdrawalTiming(..., rmdSpentStock = 0, rmdSpentBond = 0, fContrib = f, fSurplus = f)`. The deposit terms
+    (`taxableIn`, `bondsIn`, `cashIn`) use `stockReturn × fSurplus`, `bondReturn × fSurplus` and `hysa × fSurplus`; the
+    `timingCredit` calls use `stockReturn × fContrib`; every draw term and `cashKept` keep `sf` / `bf` / `cf`. With both
+    defaults, today's expressions and doubles.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `windowDepositFraction(10, 12, 1, 1)` `3 / 12`; `(10, 12, 1, 0.5)` `1.5 / 12`; `(1, 4, 1, 0.5)` `20 / 24`;
+    `(1, 12, 1, 0.5)` `0.5`; `(1, 12, 1, 1)` `1`; `(10, 12, 1, 0)` `0`; stub `(7, 12, 7, 0.5)` `0.5`, `(11, 12, 7, 1)` `2 / 6`.
+  - `basePayTimed`: `incomeA: 0`, a change at 41 `startMonth: 10` to 120000: `(…, 41, 1, 1)` is `30000 × 3 / 12`
+    (`7500`); `(…, 41, 1, 0.5)` `3750`.
+  - Engine (single, working, no inflation, a constant 8% stock return through a market scenario, `hysaRate: 8`, no
+    draws: spending at 0 and no tax-deferred draws, so every timing term is a deposit). `incomeA: 0`, a change at age + 1
+    `startMonth: 10` to 120000, 401(k) deferral on:
+    - year 1's `row.timingGrowth` at `'start'` is twice its value at `'mid'`, written out as a tolerance
+      (`Math.abs(start − 2 × mid) <= 1e-6`: the credit is a difference of balance sums, not exact);
+    - at `'start'` it is `(row's contributions + row's surplus deposits) × 0.08 × 3 / 12`, written out as a tolerance
+      (`Math.abs(diff) <= 1e-6`: a sum of products is not exact);
+    - the same plan with the change in January (no months) at `'start'` credits a full year (`× 0.08`), the same way.
+  - `no months` is pinned by golden (the default "mid") and the existing `withdrawal-timing*.test.js` suites ("start"
+    and "mid"), which must pass unchanged (Step 4).
+- [ ] **Step 2:** run → FAIL.
+- [ ] **Step 3: Implement.** In the year loop, when `timingF !== 0` and (`bA || bB || streams.monthCash > 0`):
+  - each partner's main pay: cash `payX`, timed `bX ? basePayTimed(…, stub ? startMonth : 1, timingF) × incomeFactor
+    : payX × timingF`;
+  - `fContrib = (timedA + timedB + streams.contribTimed) / (payA + payB + streams.contribCash)`;
+  - `fSurplus = (timedA + timedB + streams.timedAll + (ssCash + pensionCash + uiA + uiB) × timingF) / (payA + payB +
+    streams.total + ssCash + pensionCash + uiA + uiB)`;
+  - a zero denominator gives `timingF`. Otherwise both are `timingF`. Pass them to `applyWithdrawalTiming`. They are
+    computed after the MAGI passes have converged, as the timing is, so there is no snapshot or estimate change.
+- [ ] **Step 4:** run → PASS; `npm run test:unit:us`; `npm run build && node tests/golden.js` (unchanged);
+  `node tests/engine_purity.js`; `npx vitest run tests/unit/us/withdrawal-timing*.test.js` (unchanged).
+- [ ] **Step 5: Commit** `Months PR 2: deposit timing follows the row's months`
+
+### Task 5: Canada engine
 
 **Files:**
 - Modify: `src/canada/core/income/year-stages.js:28-43` (`listAmountsForYear`: a `startMonth` argument)
@@ -280,7 +358,7 @@ Reviewed by Opus (2026-12-06); its findings are folded in.
 - [ ] **Step 4:** run → PASS; `npm run test:unit:canada`; `node tests/survivor_symmetry.js`.
 - [ ] **Step 5: Commit** `Months PR 2: Canada engine reads row months`
 
-### Task 5: The Sankey's rebuilt amounts
+### Task 6: The Sankey's rebuilt amounts
 
 **Files:**
 - Modify: `src/us/core/income/sankey-columns.js:91-106` (wages, streams, self-employment),
@@ -299,7 +377,7 @@ Reviewed by Opus (2026-12-06); its findings are folded in.
 - [ ] **Step 4:** run → PASS; `npm run test:unit`.
 - [ ] **Step 5: Commit** `Months PR 2: the Sankey reads row months`
 
-### Task 6: The month selects, copy, docs and badges
+### Task 7: The month selects, copy, docs and badges
 
 **Files:**
 - Modify: `src/shared/core/inputs/dyn-fields.js`: `dynOptionsHtml` (~150) compares `String(item[f.key] ?? '')`, so an
@@ -315,7 +393,7 @@ Reviewed by Opus (2026-12-06); its findings are folded in.
 - Modify: `README.md`, `CLAUDE.md` (the base-pay invariant: `basePayAt` is the year's month-weighted base pay,
   `basePayWhole` the yearly pick for the yearly rules), `docs/architecture/lists.md` (row months, the shares,
   `rowActiveAt`, the selects, the yearly job flag), `docs/architecture/engine.md` ("Plan start month": composing with
-  row months, `preWhole*` / `held*`, annualized contributions, the spill), `docs/architecture/us-health.md` (the IRMAA
+  row months, `preWhole*` / `held*`, annualized contributions, the spill, the deposit timing fractions), `docs/architecture/us-health.md` (the IRMAA
   appeal reads `basePayWhole`), `docs/architecture/inputs-and-ui.md` (the blank select),
   `docs/architecture/test-inventory.md`; `npm run analyze`
 
