@@ -195,8 +195,10 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       // Months PR 1 ("Decisions"): a pension is the whole year's on the return only when paid before the start (its start age below
       // the partner's current age), else the stub's share; the cash flow and the row read the stub's share. CPP and OAS are the
       // whole year's on the return only when collected
-      // before the start (Canada has no collecting box: a start age below the partner's current age; a slot reads its own
-      // partner's ages, the survivor's after a remap), else the stub's share as in the cash. The cash is the stub's share either way.
+      // before the start (Canada has no collecting box: a start age below the partner's current age), else the stub's share as in
+      // the cash. The cash is the stub's share either way. Each flag reads its own partner's inputs: a survivor run never remaps
+      // `inputs`, and these slots are the partners' own until buildTaxProfile moves a survivor into slot A. In a year-0 death the
+      // survivor's own start age decides (the US reads the survivor's own collecting box: ssCollectedBefore).
       const cppColA = stub && inputs.cppStartAgeA < inputs.ageA,
         cppColB = stub && !singlePerson && inputs.cppStartAgeB < inputs.ageB,
         oasColA = stub && inputs.oasStartAgeA < inputs.ageA,
