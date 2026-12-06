@@ -179,3 +179,23 @@ it('the alone return uses the year\'s filing branch: B\'s withheld amount on a s
   expect(married.rows[0].preStartTaxPaid > 0).toBe(true);
   expect(later.rows[0].preStartTaxPaid > married.rows[0].preStartTaxPaid).toBe(true);
 });
+
+it('SS starting in year 0 (not collecting): the return and the MAGI carry the stub; the box adds no SS part', async () => {
+  // start age = current age, not collecting: paid from the start month only
+  const NEW = { ageA: 70, retireAgeA: 60, lifeExpectancyA: 80, ssStartAgeA: 70, ssCollectingA: false, incomeSources: [OTHER(65536, 60, 80)] };
+  const stub = await runOf({ ...NEW, ssMonthlyA: 2048, planStartMonth: 7 });
+  // a whole-year run of half the benefit: the same SS and other income on the return
+  const half = await runOf({ ...NEW, ssMonthlyA: 1024 });
+  const s = stub.rows[0], h = half.rows[0];
+  expect(h.ss > 0).toBe(true);
+  expect(s.ss).toBe(h.ss);
+  expect(s.tax).toBe(h.tax);
+  expect(s.magiProxy).toBe(h.magiProxy);
+  // a withheld before-start amount: ticking the SS box changes nothing
+  const PRE = { ...NEW, ssMonthlyA: 2048, planStartMonth: 7, preStartIncomeA: 65536, preStartKindA: 'other' };
+  const ticked = await runOf({ ...PRE, ssWithheldA: true });
+  const unticked = await runOf(PRE);
+  expect(unticked.rows[0].preStartTaxPaid > 0).toBe(true);
+  expect(ticked.rows[0].preStartTaxPaid).toBe(unticked.rows[0].preStartTaxPaid);
+  expect(ticked.rows).toStrictEqual(unticked.rows);
+});

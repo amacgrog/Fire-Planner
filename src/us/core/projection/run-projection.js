@@ -33,7 +33,7 @@ import { accountBalances, accountsClone, accountsContribute, accountsConvertPrev
 import { routeSurplus, SURPLUS_OUT } from './year-modes.js';
 import { inheritedLedger, INH_OUT, INH_CTX, inheritedYear, inheritedApply, inheritedClone, inheritedRestore, inheritedTimingLoss } from '../income/inherited.js';
 import { returnStatusA, irmaaSsOf } from '../tax/social-security-tax.js';
-import { marriedAtYear, socialSecurityIncome } from '../income/social-security.js';
+import { marriedAtYear, socialSecurityIncome, ssCollectedBefore } from '../income/social-security.js';
 import { activeIncomeChange } from '../income/income-changes.js';
 import { newAssetRun, assetYearTop } from '../../../shared/core/income/other-assets.js';
 import { requiredDistributions } from '../income/distributions.js';
@@ -584,13 +584,20 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         soloPlanCutA *= share; soloPlanCutB *= share; soloIraCutA *= share; soloIraCutB *= share;
         iraTradA *= share; iraTradB *= share;
       }
-      const { ssA, ssB, ss } =
+      const { ssA: ssFullA, ssB: ssFullB, ss: ssFull } =
         socialSecurityIncome(ctx, { year, age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA, deathYear });
       const { pensionA, pensionB, pension } =
         pensionIncome(ctx, { age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA });
-      // Months PR 1 ("Decisions"): ss, pension, ssA/B and pensionA/B stay the whole year's (the return and the MAGI read them); the
-      // cash flow and the row read the stub's share.
-      const ssCash = stub ? ss * share : ss,
+      // Months PR 1 ("Decisions"): pension and pensionA/B stay the whole year's (the return and the MAGI read them); the cash
+      // flow and the row read the stub's share. Social Security is the whole year's on the return and in the MAGI only for a
+      // partner who collected it before the start (ssCollectedBefore: the collecting boxes); one who
+      // starts in year 0 carries the stub there too (Task 4 fix 1). The cash is the stub's share of the whole year either way.
+      const ssColA = stub && ssCollectedBefore(inputs, 'A', singlePerson),
+        ssColB = stub && ssCollectedBefore(inputs, 'B', singlePerson),
+        ssA = stub && !ssColA ? ssFullA * share : ssFullA,
+        ssB = stub && !ssColB ? ssFullB * share : ssFullB,
+        ss = stub && !(ssColA && ssColB) ? ssA + ssB : ssFull;
+      const ssCash = stub ? ssFull * share : ssFull,
         pensionCash = stub ? pension * share : pension;
       const { traditionalBeforeRmd, rmdA, rmdB, rmd, sepp72A, sepp72B, seppSlots, seppActive, seppLocked } = requiredDistributions(ctx, {
         traditional: bal.traditional,
@@ -622,7 +629,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         ? preStartTaxPaid(ctx, {
             year, share, age, ageB, filing, singlePerson, isSurvivorPeriod, deceasedIsA,
             deadA: deceasedIsA && year >= deathYear, deadB: deceasedIsB && year >= deathYear,
-            ssA, ssB, pensionA, pensionB,
+            ssA: ssColA ? ssA : 0, ssB: ssColB ? ssB : 0, pensionA, pensionB,
             streamWagesA: streams.preWagesA, streamWagesB: streams.preWagesB,
             streamPremiumA: streams.prePremiumA, streamPremiumB: streams.prePremiumB,
           })

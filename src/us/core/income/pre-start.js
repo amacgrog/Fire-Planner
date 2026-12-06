@@ -3,6 +3,8 @@
 import { taxFor, payrollTax } from '../tax/federal-tax.js';
 import { buildTaxProfile } from './year-stages.js';
 
+  // Approximation: the alone return gets the household's credits and the full standard deduction (as a W-4's withholding
+  // would), and the amount is floored at 0.
   // The zero investment income of the alone return (buildTaxProfile reads inv.ordinary and inv.qualified; never written).
   const NO_INV = { ordinary: 0, qualified: 0 };
 
@@ -10,7 +12,8 @@ import { buildTaxProfile } from './year-stages.js';
   // whole year's income; the part earned before the start month whose tax was withheld at source has paid that tax already,
   // so the year's cash gets it back (the flow adds it). Withheld: the before-start amount a partner entered unless its box is
   // unticked (preStartWithheldX false; payroll tax too when its kind is wages), (1 - share) of a partner's Social Security
-  // when ssWithheldX is ticked, (1 - share) of a pension unless pensionWithheldX is unticked, and (1 - share) of the wage
+  // when ssWithheldX is ticked (the caller passes 0 for a partner who did not collect before the start: social-security.js ssCollectedBefore),
+  // (1 - share) of a pension unless pensionWithheldX is unticked, and (1 - share) of the wage
   // streams that ran before the start (their premiums net as on the return). Self-employment and 'other' streams are not
   // withheld. The amount is the household's taxFor plus payrollTax on that money alone, built through buildTaxProfile with
   // every other input 0 (so seOn false, the year's filing status, the survivor remap and the two-filer branch all come from
@@ -60,3 +63,4 @@ import { buildTaxProfile } from './year-stages.js';
   export function preStartAmount(v) {
     return typeof v === 'number' && v > 0 ? v : 0;
   }
+

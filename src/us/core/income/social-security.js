@@ -448,3 +448,11 @@ import { basePayAt } from './income-changes.js';
       months = Math.round((fra - years) * 12);
     return months ? years + ' and ' + months + ' months' : String(years);
   }
+  // Months PR 1 (Task 4 fix 1): whether partner `p`'s Social Security was paid before the plan start in year 0: their own
+  // ssCollectingX box (a couple's survivor in a year-0 death: the survivor's own box); a widowed single person's A benefit (the
+  // higher of own and survivor) also counts with ssSurvivorCollecting. A benefit that starts in year 0 is not.
+  export function ssCollectedBefore(inputs, p, singlePerson) {
+    if (p === 'B') return !singlePerson && inputs.ssCollectingB === true;
+    if (singlePerson && inputs.ssWidowed === true) return inputs.ssCollectingA === true || inputs.ssSurvivorCollecting === true;
+    return inputs.ssCollectingA === true;
+  }
