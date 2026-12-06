@@ -554,18 +554,20 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         wageFullB = inputs.incomeKindB !== 'self' ? payAnnB : 0;
         seMainFullA = inputs.incomeKindA === 'self' ? payAnnA : 0;
         seMainFullB = inputs.incomeKindB === 'self' ? payAnnB : 0;
-        seFullA = seMainFullA + streams.preSelfA;
-        seFullB = seMainFullB + streams.preSelfB;
-        streamWagesFullA = streams.preWagesA;
-        streamWagesFullB = streams.preWagesB;
+        // Months PR 2: the streams on the items' basis (contrib*: a month-dated row's stub amount annualized, PR 1's whole year
+        // for the rest), so the Solo 401(k)'s per-stream shares and the W-2 rooms read one basis; the return keeps pre*.
+        seFullA = seMainFullA + streams.contribSelfA;
+        seFullB = seMainFullB + streams.contribSelfB;
+        streamWagesFullA = streams.contribWagesA;
+        streamWagesFullB = streams.contribWagesB;
         halfFullA = 0;
         halfFullB = 0;
         if (seFullA > 0) {
-          selfEmploymentTax(ctx, seFullA, Math.max(0, wageFullA - healthPremiumFullA) + Math.max(0, streamWagesFullA + lumpWagesA - streams.prePremiumA), year, SE_OUT);
+          selfEmploymentTax(ctx, seFullA, Math.max(0, wageFullA - healthPremiumFullA) + Math.max(0, streamWagesFullA + lumpWagesA - streams.contribPremiumA), year, SE_OUT);
           halfFullA = SE_OUT.half;
         }
         if (seFullB > 0) {
-          selfEmploymentTax(ctx, seFullB, Math.max(0, wageFullB - healthPremiumFullB) + Math.max(0, streamWagesFullB + lumpWagesB - streams.prePremiumB), year, SE_OUT);
+          selfEmploymentTax(ctx, seFullB, Math.max(0, wageFullB - healthPremiumFullB) + Math.max(0, streamWagesFullB + lumpWagesB - streams.contribPremiumB), year, SE_OUT);
           halfFullB = SE_OUT.half;
         }
       }

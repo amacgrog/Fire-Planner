@@ -96,3 +96,37 @@ it('contributions on annualized stub pay: a job starting at the plan start contr
   expect(plain.rows[0].contribTraditional > 0).toBe(true);
   expect(months.rows[0].contribTraditional).toBe(plain.rows[0].contribTraditional);
 });
+
+it('contributions on annualized stub pay: a change before the plan start is priced on the stub pay, not the year blend', async () => {
+  // the change from September: the stub (November, December) pays 120000 a year; the year's blend would be 40000
+  const P = { ageA: 40, retireAgeA: 50, planStartMonth: 11, k401PctA: 10, k401TypeA: 'traditional' };
+  const months = await runOf({ ...P, incomeA: 0, incomeChanges: [CHANGE({ startAge: 40, startMonth: 9, amount: 120000 })] });
+  const plain = await runOf({ ...P, incomeA: 120000 });
+  expect(months.rows[0].wages).toBe(20000);
+  expect(plain.rows[0].contribTraditional > 0).toBe(true);
+  expect(months.rows[0].contribTraditional).toBe(plain.rows[0].contribTraditional);
+});
+
+it('a contributing month-dated stream in the stub: one pricing basis, the stub amount annualized', async () => {
+  // a wage stream from October with the plan starting in October annualizes to its whole amount: the same contributions as
+  // the stream without months (a personal IRA priced on the year share, 6000, would be under the IRA limit)
+  const WAGE = (months) => ({
+    ...STREAM('wages', 24000, 50, 50, months), contribute: true, deferralPct: 10, deferralType: 'traditional', matchPct: 50,
+    afterTaxPct: 0, personalPct: 100,
+  });
+  const m = await runOf({ planStartMonth: 10, incomeSources: [WAGE({ startMonth: 10 })] });
+  const w = await runOf({ planStartMonth: 10, incomeSources: [WAGE()] });
+  expect(w.rows[0].contributions > 0).toBe(true);
+  expect(m.rows[0].contributions).toBe(w.rows[0].contributions);
+  expect(m.rows[0].contribTraditional).toBe(w.rows[0].contribTraditional);
+  // a self-employment stream with profit sharing: the stub's profit sharing never exceeds the no-month run's
+  const SELF = (months) => ({
+    ...STREAM('self', 120000, 50, 50, months), contribute: true, deferralPct: 0, deferralType: 'traditional',
+    profitSharingPct: 25, afterTaxPct: 0,
+  });
+  const sm = await runOf({ planStartMonth: 10, incomeSources: [SELF({ startMonth: 10 })] });
+  const sw = await runOf({ planStartMonth: 10, incomeSources: [SELF()] });
+  expect(sw.rows[0].contribTraditional > 0).toBe(true);
+  expect(sm.rows[0].contribTraditional <= sw.rows[0].contribTraditional).toBe(true);
+  expect(sm.rows[0].contribTraditional).toBe(sw.rows[0].contribTraditional);
+});

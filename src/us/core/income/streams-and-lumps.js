@@ -19,19 +19,22 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
   // stream's `pay` stays the whole year's (the contributions are priced on the whole year, then prorated by the caller). The
   // pre* fields (zeroed each call, filled only in a stub year) are the whole year's amounts of the rows that ran before the start
   // (start age at or below the current age: every row active in year 0), routed as the fields without the prefix (prePremium*
-  // the premiums), for the return's income before the plan start (Task 4) and the contributions.
+  // the premiums), for the return's income before the plan start (Task 4); contrib* (below) are the contributions' basis.
   // Months PR 2: a row with months (rowHasMonths) is active at an age only in a month of that year (rowActiveAt) and pays its
   // months: in a whole year `full` times rowMonthShare(row, age, 1); in a stub year 0 (plan start month yearCtx.startMonth) the
   // cash is `full` times rowMonthShare(row, age, m), its pre* amount (the return's) all of the year's months, and a wage row's
   // months before the start (rowMonthsBefore) are withheld: heldWages* / heldPremium*. preWholeWages* / preWholePremium* are
   // the pre* sums of the wage rows without months (PR 1's withheld base: preStartTaxPaid takes `preWhole * rest + held`). A
   // contributing stream's `pay` is the year's own pay in a whole year and the stub's pay annualized (over `share`) in a stub.
-  // A row without months keeps every PR 1 expression.
+  // contribWages* / contribSelf* / contribPremium* (filled only in a stub year) are the stub's contribution pricing basis, the
+  // same as the items' `pay`: a row without months its whole year (PR 1's pre* sums for it), a row with months its stub
+  // amount annualized (cash over `share`; premiums alike). A row without months keeps every PR 1 expression.
   export const STREAM_OUT = {
     total: 0, wagesA: 0, wagesB: 0, otherA: 0, otherB: 0, selfA: 0, selfB: 0, premiumA: 0, premiumB: 0, coverA: false, coverB: false,
     preWagesA: 0, preWagesB: 0, preOtherA: 0, preOtherB: 0, preSelfA: 0, preSelfB: 0, prePremiumA: 0, prePremiumB: 0,
     preWholeWagesA: 0, preWholeWagesB: 0, preWholePremiumA: 0, preWholePremiumB: 0,
     heldWagesA: 0, heldWagesB: 0, heldPremiumA: 0, heldPremiumB: 0,
+    contribWagesA: 0, contribWagesB: 0, contribSelfA: 0, contribSelfB: 0, contribPremiumA: 0, contribPremiumB: 0,
     contrib: { n: 0, items: Array.from({ length: LIST_MAX }, () => ({ owner: 0, pay: 0, stream: null })) },
   };
   export function streamAmountsForYear(streams, yearCtx, out) {
@@ -41,6 +44,7 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
     out.prePremiumA = 0; out.prePremiumB = 0;
     out.preWholeWagesA = 0; out.preWholeWagesB = 0; out.preWholePremiumA = 0; out.preWholePremiumB = 0;
     out.heldWagesA = 0; out.heldWagesB = 0; out.heldPremiumA = 0; out.heldPremiumB = 0;
+    out.contribWagesA = 0; out.contribWagesB = 0; out.contribSelfA = 0; out.contribSelfB = 0; out.contribPremiumA = 0; out.contribPremiumB = 0;
     // (a context without `share`, as the test hook's, is a whole year; `startMonth` is read only in a stub)
     const share = yearCtx.share,
       stub = share !== undefined && share !== 1,
@@ -58,6 +62,8 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
       const full = s.amount * itemGrowthFactor(s, yearCtx.year, 'income', yearCtx.factor, yearCtx.incomeFactor),
         amount = months ? full * cashPart : stub ? full * share : full,
         ret = months ? full * yearPart : full,
+        // the stub's contribution basis: the stub amount annualized for a row with months, the whole year for one without
+        ann = months && stub ? amount / share : full,
         dead = b ? yearCtx.deadB : yearCtx.deadA;
       if (s.kind === 'wages' || s.kind === 'self') {
         if (dead) continue;
@@ -66,6 +72,7 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
           if (b) out.wagesB += amount; else out.wagesA += amount;
           if (stub) {
             if (b) out.preWagesB += ret; else out.preWagesA += ret;
+            if (b) out.contribWagesB += ann; else out.contribWagesA += ann;
             if (!months) { if (b) out.preWholeWagesB += full; else out.preWholeWagesA += full; }
             else if (b) out.heldWagesB += full * heldPart; else out.heldWagesA += full * heldPart;
           }
@@ -74,19 +81,21 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
           if (s.healthPremium > 0) {
             const premiumFull = s.healthPremium * yearCtx.premiumFactor,
               premium = months ? premiumFull * cashPart : stub ? premiumFull * share : premiumFull,
-              premiumRet = months ? premiumFull * yearPart : premiumFull;
+              premiumRet = months ? premiumFull * yearPart : premiumFull,
+              premiumAnn = months && stub ? premium / share : premiumFull;
             if (b) { out.premiumB += premium; out.coverB = true; } else { out.premiumA += premium; out.coverA = true; }
             if (stub) {
               if (b) out.prePremiumB += premiumRet; else out.prePremiumA += premiumRet;
+              if (b) out.contribPremiumB += premiumAnn; else out.contribPremiumA += premiumAnn;
               if (!months) { if (b) out.preWholePremiumB += premiumFull; else out.preWholePremiumA += premiumFull; }
               else if (b) out.heldPremiumB += premiumFull * heldPart; else out.heldPremiumA += premiumFull * heldPart;
             }
           }
-        } else if (b) { out.selfB += amount; if (stub) out.preSelfB += ret; }
-        else { out.selfA += amount; if (stub) out.preSelfA += ret; }
+        } else if (b) { out.selfB += amount; if (stub) { out.preSelfB += ret; out.contribSelfB += ann; } }
+        else { out.selfA += amount; if (stub) { out.preSelfA += ret; out.contribSelfA += ann; } }
         if (s.contribute === true) {
           const it = out.contrib.items[out.contrib.n++];
-          it.owner = b ? 1 : 0; it.pay = months && stub ? amount / share : ret; it.stream = s;
+          it.owner = b ? 1 : 0; it.pay = stub ? ann : ret; it.stream = s;
         }
       } else if (b !== dead) { out.otherB += amount; if (stub) out.preOtherB += ret; } // owner B alive, or owner A dead: the money is B's
       else { out.otherA += amount; if (stub) out.preOtherA += ret; }
