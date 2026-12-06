@@ -4,7 +4,7 @@ import { describe, it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 46;
+const NEW_COUNT = 48;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -85,6 +85,10 @@ describe('unemployment by month', () => {
     // A row spanning a year end: July through February (8 months, 34.67 weeks of the 52): July to December (26 weeks) in the start year, the rest spills.
     const span = { incomeA: 120000, incomeB: 0, incomeChanges: [row({ unemployed: true, weeks: 52, benefitWeekly: 1000, startAge: 51, startMonth: 7, endAge: 52, endMonth: 2 })] };
     c.expect(h.unemploymentBenefitAt(span, 'A', 51)).toBe(26000);
+    // July through March (9 months): 52/12 x 9 = 39 weeks; 26 in the start year, 13 spill (uncapped, the spill would be 26).
+    const span9 = { incomeA: 120000, incomeB: 0, incomeChanges: [row({ unemployed: true, weeks: 52, benefitWeekly: 1000, startAge: 51, startMonth: 7, endAge: 52, endMonth: 3 })] };
+    c.expect(h.unemploymentBenefitAt(span9, 'A', 51)).toBe(26000);
+    c.expect(h.unemploymentBenefitAt(span9, 'A', 52)).toBe(13000);
   });
 
   it('without months: today\'s values', async () => {

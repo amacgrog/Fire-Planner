@@ -135,7 +135,7 @@ for one month of the year. `basePayWhole(inputs, p, age)` is the yearly pick: 0 
 starts after January or ends before December), else `basePayWhole`; `basePayTimed` is the withdrawal-timing form. Months: "Row months" above.
 `unemploymentBenefitAt(inputs, p, age, m)` pays an Unemployed row from its start month at 52/12 weeks a month, `benefitWeekly * W` with
 `W = min(52, weeks)` (a row with months: also at most 52/12 weeks for each month from its start month through its end month, so the weeks
-stop at "up to the row's end month"); weeks past December spill into the next year, weeks before the plan start month `m` (a stub year 0)
+stop at the row's end month); weeks past December spill into the next year, weeks before the plan start month `m` (a stub year 0)
 are dropped, and a row that started before last year pays none.
 **First-year rule:** the benefit is paid only in the year the partner's age equals the row's `startAge` (and the next year, for the spill), so a row that
 started before last year pays no benefit. The engine multiplies it by the year's price level and pays it only while the partner is

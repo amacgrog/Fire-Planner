@@ -85,9 +85,8 @@ import { rowActiveAt, rowEndMonth, rowHasMonths, rowStartMonth, uiWeeksAfterStar
   export function basePayAt(inputs, p, age) {
     return incomeChangeBoundary(inputs, p, age) ? basePayMonths(inputs, p, age, 1) : basePayWhole(inputs, p, age);
   }
-  // Partner `p`'s unemployment benefit at age `age`, in today's dollars. An "Unemployed" change's weeks W = min(52, weeks) (a row with months: also at most 52/12 a month of its own
-  // start month through end month) run
-  // from its start month at 52/12 weeks a month: a row that is the change active in its own start month pays, in its start
+  // Partner `p`'s unemployment benefit at age `age`, in today's dollars. An "Unemployed" change's weeks W = min(52, weeks) (a row with months: also at most
+  // 52/12 a month of its own start month through end month) run from its start month at 52/12 weeks a month: a row that is the change active in its own start month pays, in its start
   // year, the weeks to December (less those before the plan start month `m` in a stub year 0), and the next year the rest
   // (the spill, less the weeks before `m` when that year is a stub year 0). `m` is the plan start month in a stub year 0, else
   // 0. Without months a row pays W in its start year, as before. The caller multiplies by the year's price level and pays it

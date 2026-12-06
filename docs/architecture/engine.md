@@ -487,7 +487,7 @@ Carlo seeds and fingerprints: the keys are left out of `monteCarloSeed` by name)
   stub year are priced on the whole year's pay and multiplied by `share`; month-dated pay is annualized first (`basePayMonths(...) /
   share`, a stream's `full * rowMonthShare / share`). A US deposit earns from where its months sit under the timing setting
   (`windowDepositFraction`, the `fContribA/B` and `fSurplus` fractions in `applyWithdrawalTiming`); each is `f` itself when no month-dated
-  source has cash. An Unemployed change pays from its start month; weeks past December spill into the next year
+  source has cash. An Unemployed change pays from its start month (with months: at most 52/12 weeks a month through its end month); weeks past December spill into the next year
   (`unemploymentBenefitAt`), less the weeks before the plan start in a stub year.
 
 ## Withdrawals
