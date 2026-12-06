@@ -386,6 +386,7 @@ async function runAssetJoint(browser) {
   await runIraBasis(browser);
   await runSsPia(browser);
   await runSsSpousal(browser);
+  await runSsCoupleStart(browser);
   await runIraBackdoor(browser);
   await runAssetJoint(browser);
   await run(browser, 'Planner_Canada.html', false);

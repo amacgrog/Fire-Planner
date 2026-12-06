@@ -290,7 +290,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   sidebar control registered, every entry resolvable, MCP schema == registry.
 - `tests/legacy_state.js` — a corpus of old/partial/invalid saved states whose
   `normalizeState()` result is pinned (`tests/snapshots/legacy_state.json`); run it
-  when touching `normalizeState`, `normalizeLists`, or an enum guard. Two cases are asserted beyond the hash (Batch 5 step 5):
+  when touching `normalizeState`, `normalizeLists`, or an enum guard. Four "ss couple start" cases (the couple survivor start key: '64' loads 64, '59', 'abc' and 70 load null) and the "empty" default are asserted beyond the hash too. Two more cases are asserted beyond the hash (Batch 5 step 5):
   "retired schedules" (a raw state with `appliedRothSchedule` / `appliedMixSchedule`, a valid key and a garbage one in each: after the
   US load neither key is in `state` and the dashboard runs) and "stored plan across step 5" (a stored plan with the real `madeFor` a
   7a7df54 build produced when the plan was applied through the card on COUPLE62; it loads valid and unchanged, the guard still compares
@@ -337,7 +337,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   no effect in `atClaim`; a state without the keys projects as `atClaim`; survivor symmetry in `pia` (62 and 70 claims, death
   at 75); the cliff plan's `benefitIncomeAt` and the Sankey read the same benefit; the one-formula scan of `src/us/core/`;
   `normalizeState`'s guards; the Monte Carlo seed and the stored-plan fingerprint against values recorded on `main`.
-- `tests/unit/us/ss-survivor.test.js` (Vitest, US, in `npm test`; SS claiming optimizer PR 2, 111 checks) — the survivor full
+- `tests/unit/us/ss-survivor.test.js` (Vitest, US, in `npm test`; SS claiming optimizer PR 2, 140 checks) — the survivor full
   retirement age table; the survivor factor f(x) (71.5% at 60, units of 1/1000 of 28.5%) for survivor FRAs of 67 and 66 and 4
   months; the null start resolved; the two-quote reading (agree within $2 either way, the widow's limit, disagree); the widowed
   amount with and without the limit; the deceased's base (claimed early, at or after full retirement age, not yet, credits
@@ -347,11 +347,14 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   couple; the couple rule (the widow's limit, unmarried, `atClaim`) and a survivor under 60 at the death; the cliff plan and the
   Sankey agree; the one-formula scan for `ssSurvivor`; the earnings-test FRA from the retirement table; `normalizeState`'s guards;
   the estimate gate; the Monte Carlo seed and the stored-plan fingerprint against the values recorded on `main`; a survivor older
-  than the deceased, a death in year 0 of a deceased already collecting, a survivor in `atClaim`, a death before a later wedding.
+  than the deceased, a death in year 0 of a deceased already collecting, a survivor in `atClaim`, a death before a later wedding; and (couple-survivor PR B, `ssSurvivorCoupleStartAge`) the couple's
+  survivor start key by hand figures (null, 65, 67, 60, the mirror, `atClaim`, unmarried, a later wedding), the `survivorEnabled`
+  gate directly and in the cliff plan's rows, and the seed and fingerprint.
   `tests/survivor_symmetry.js` also runs identical partners of 62 with both amounts at full retirement age, claimed at 62,
   one dying at 75 (`runSsPia`): the survivor is paid 82.5% under the widow's limit, A-dies equal to B-dies; and (PR 5,
   `runSsSpousal`) mirrored partners of 3,000 and 1,000 with the higher earner dying at 75: the spousal excess before the death,
-  the survivor benefit after, A-dies equal to B-dies.
+  the survivor benefit after, A-dies equal to B-dies; and (couple-survivor PR B, `runSsCoupleStart`) a death at 63 with the key at 66,
+  the survivor keeping their own 16,800 until the start, A-dies equal to B-dies.
 - `tests/unit/us/ss-spousal.test.js` (Vitest, US, in `npm test`; SS claiming optimizer PR 5, 102 checks) — the spousal benefit:
   the factor (units of 1/3600, no delayed credits); the excess at 62 and at full retirement age in the rows' own order; deemed
   filing in both orders and at different ages, a worker past 70 under the "law changes" switch; the marriage gate (`marryLater`
