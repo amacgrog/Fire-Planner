@@ -188,10 +188,12 @@ the one-formula scans (`ssMonthly`, `ssSurvivor` named nowhere else in `core/`) 
 - A couple's survivor axis (couple survivor PR B, Decision 5): `survivor` is non-null for a couple only with `death`, the late
   partner's amount a PIA above 0 (`'pia'`), the couple married in the death year (`marriedAtYear`) and `lo < hi`, where `lo =
   ceil(max(60, the survivor's age in the death year, the survivor's current age))` and `hi` the survivor's rounded survivor full
-  retirement age; then `{ ages: [lo .. hi], fixed: null, current: max(lo, ssSurvivorCoupleStartAge or 0) }`. With whole ages
-  the key's `null` resolves to `lo` in the engine; a non-integer age (or a death age below the late partner's current age, a
-  death in the past) resolves to the unrounded age below `lo`, so there `null` and `lo` are not quite the same choice (the
-  search reads the current choice as the `lo` cell). Cells are then `{ survivor, a, b }` with every varied axis set.
+  retirement age; then `{ ages: [lo .. hi], fixed: null, current }`, `current` the start the engine resolves (one helper,
+  `coupleSurvivorStart`, shared by `survivorBenefitYearly`, `ssCoupleSurvivorStart` and the axis: `max(60, the survivor's age in
+  the death year, the key or 0)`). With whole ages and a death now or later that is `lo` for the key's `null`; after a death in
+  the past (a death age below the late partner's current age) or with a non-integer age it is below `lo` or not a whole age, no
+  cell, so the current choice runs outside the grid ("outside the ages searched"). Cells are then `{ survivor, a, b }` with
+  every varied axis set.
 - `ssClaimVariant(base, axes, cell)`: a shallow copy with only the varied start ages written (the survivor start as a number:
   `ssSurvivorStartAge` for a widowed person, `ssSurvivorCoupleStartAge` for a couple).
 - `ssStreamKey(ctx)`: the yearly benefit of a choice in the living years (factor and paid 1) as a string. Two choices with one

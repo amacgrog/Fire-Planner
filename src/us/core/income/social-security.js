@@ -214,6 +214,12 @@ import { basePayAt } from './income-changes.js';
   // each as if both were alive, to the bit. In `pia`: the survivor's own benefit, and if the couple was married at the death the
   // higher of that and the survivor benefit, which starts in the death year or at the survivor's 60 if later, reduced for that
   // age. The cliff plan passes the death its life expectancies imply.
+  // The age a couple's survivor benefit starts at after a death in `deathYear` (PR B, Decision 3): 60, the survivor's age in the
+  // death year, or the couple's survivor start key if later, the key read only with survivor modeling on (the cliff plan's
+  // lambda walk calls the rule with the death its life expectancies imply even when modeling is off). A number: no allocation.
+  function coupleSurvivorStart(inputs, deceasedIsA, deathYear) {
+    return Math.max(60, (deceasedIsA ? inputs.ageB : inputs.ageA) + deathYear, inputs.survivorEnabled === true ? (inputs.ssSurvivorCoupleStartAge ?? 0) : 0);
+  }
   export function survivorBenefitYearly(ctx, deceasedIsA, deathYear, ageA, ageB, factor, paid) {
     const inputs = ctx.inputs;
     if ((deceasedIsA ? inputs.ssBenefitBasisA : inputs.ssBenefitBasisB) !== 'pia')
@@ -221,9 +227,7 @@ import { basePayAt } from './income-changes.js';
     const ageS = deceasedIsA ? ageB : ageA,
       own = ownBenefitYearly(ctx, deceasedIsA ? 'B' : 'A', ageS, factor, paid);
     if (!marriedAtYear(ctx, deathYear)) return own;
-    // The couple's survivor start key (PR B, Decision 3): read only with survivor modeling on, since the cliff plan's lambda walk
-    // calls this with the death its life expectancies imply even when modeling is off.
-    const x = Math.max(60, (deceasedIsA ? inputs.ageB : inputs.ageA) + deathYear, inputs.survivorEnabled === true ? (inputs.ssSurvivorCoupleStartAge ?? 0) : 0);
+    const x = coupleSurvivorStart(inputs, deceasedIsA, deathYear);
     if (ageS < x) return own;
     return Math.max(own, deceasedSurvivorYearly(ctx, deceasedIsA, deathYear, x) * factor * paid);
   }
@@ -242,7 +246,7 @@ import { basePayAt } from './income-changes.js';
       s = deceasedIsA ? 'B' : 'A',
       deathYear = inputs.survivorDeathAge - (deceasedIsA ? inputs.ageA : inputs.ageB),
       ageS = inputs['age' + s] + deathYear,
-      x = Math.max(60, ageS, inputs.ssSurvivorCoupleStartAge ?? 0),
+      x = coupleSurvivorStart(inputs, deceasedIsA, deathYear),
       sfra = ssSurvivorFraMonths(ctx.taxYear - inputs['age' + s]),
       out = { reason: null, x, monthly: 0, pct: ssSurvivorFactor(sfra, x), capped: false, capPct: 0, ownHigher: false };
     if (inputs[deceasedIsA ? 'ssBenefitBasisA' : 'ssBenefitBasisB'] !== 'pia') out.reason = 'atClaim';
@@ -349,8 +353,9 @@ import { basePayAt } from './income-changes.js';
   // A couple's survivor start axis (PR B, Decision 5), or null when there is no choice to show: the late partner's amount must be
   // a PIA above 0 and the couple married in the death year (else the start changes nothing, as survivorBenefitYearly reads it),
   // and lo < hi, lo the first whole age from which a start is still ahead (60, the survivor's age in the death year, the
-  // survivor's current age), hi the survivor's rounded survivor full retirement age. `current` is lo for the key's null (with
-  // whole ages null resolves to lo; a non-integer age resolves to itself, which Apply's null for the first age keeps).
+  // survivor's current age), hi the survivor's rounded survivor full retirement age. `current` is the start the engine resolves
+  // (coupleSurvivorStart): lo for the key's null with whole ages and a death now or later; below lo after a death in the past,
+  // or a non-integer age, which no cell is, so the search runs the current choice outside the grid.
   function coupleSurvivorAxis(ctx, deceasedIsA, D) {
     const inputs = ctx.inputs,
       ageS0 = deceasedIsA ? inputs.ageB : inputs.ageA,
@@ -360,7 +365,7 @@ import { basePayAt } from './income-changes.js';
     const lo = Math.ceil(Math.max(60, ageS0 + deathYear, ageS0)),
       hi = Math.ceil(ssSurvivorFraMonths(ctx.taxYear - ageS0) / 12);
     if (!(lo < hi)) return null;
-    return { ages: ageRange(lo, hi), fixed: null, current: Math.max(lo, inputs.ssSurvivorCoupleStartAge ?? 0) };
+    return { ages: ageRange(lo, hi), fixed: null, current: coupleSurvivorStart(inputs, deceasedIsA, deathYear) };
   }
   // A claiming choice as inputs: a shallow copy of `base` with only the varied axes' start ages written (`cell` is
   // { survivor, a, b }; a fixed axis's entry is ignored). The survivor start is written as a number, never null: a widowed

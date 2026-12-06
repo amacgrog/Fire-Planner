@@ -10,7 +10,7 @@ import { it, afterAll, expect } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 1055;
+const NEW_COUNT = 1066;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -698,6 +698,26 @@ it('a couple: the hand case, A deceased and B collecting', async () => {
   checkDirect(s, res, cellOf(res, 67, null));
 });
 
+it('a couple: a death in the past runs the current survivor start outside the grid', async () => {
+  // Both 64 (born 1962), A dying at 63 (death year -1, A 'deceased'), B 1,000 a month (own at 64: 9,600): the engine starts the
+  // survivor benefit at max(60, 64 - 1) = 63 for the key's null, below the axis's first age 64 (no start already gone), so the
+  // current choice (f(63): 17,580 from year 0, above B's own) is no cell and runs outside the grid.
+  const s = await setup({ ...SURV, ageA: 64, retireAgeA: 64, ageB: 64, retireAgeB: 64, ssMonthlyB: 1000 });
+  c.expect(s.axes.a.fixed).toBe('deceased');
+  c.expect(s.axes.survivor).toStrictEqual({ ages: range(64, 67), fixed: null, current: 63 });
+  const { res } = s.run();
+  c.expect(res.cells.length).toBe(28);
+  c.expect(res.current.cell).toBe(-1);
+  c.expect(res.current.survivor).toBe(63);
+  c.expect(res.current.sameAs).toBe(null);
+  c.expect(res.runs).toBe(res.cells.filter((x) => x.sameAs === null).length + 1);
+  const d = s.direct(null);
+  c.expect(res.current.measure.value).toBe(d.value);
+  // With the key at 65 the current choice is the cell again.
+  const k = await setup({ ...SURV, ageA: 64, retireAgeA: 64, ageB: 64, retireAgeB: 64, ssMonthlyB: 1000, ssSurvivorCoupleStartAge: 65 });
+  c.expect(k.run().res.current.cell).toBe(cellOf(k.run().res, 65, null, 64));
+});
+
 it('the pair grid pick', async () => {
   const w = await world();
   const { claimPairGridPick } = await w.load('us/core/optimizer/claim-rank.js');
@@ -722,13 +742,25 @@ it('the pair grid pick', async () => {
 });
 
 it('a couple: the re-measure, by pair when both own starts vary', async () => {
-  // Both own axes vary: the three re-measured cells are three different (A, B) pairs, each the pair's grid pick.
+  // Both own axes vary: the three re-measured cells are three different (A, B) pairs, each the pair's grid pick. On SURV this
+  // distinguishes the pair rule from the old three best distinct cells. The household's sums over 62-90: B's own from b, and
+  // from x until b the survivor amount S(x): under A 67 (never paid) 21,000 f(x) (63..65: 17,580; 18,435; 19,290); under A 62
+  // the widow's limit caps it at 0.825 x 21,000 = 17,325 at every x, and A's own 14,700 is paid in year 0. B 70: 21 x 29,760
+  // = 624,960 plus (70 - x) S(x); B 69: 22 x 27,840 = 612,480 plus (69 - x) S(x). So (A 62, B 70) gives 760,935 (x 63) and
+  // 743,610 (x 64); (A 67, B 70) 748,020 (x 63) and 735,570 (x 64); (A 62, B 69) 731,130 (x 63). The old rule's three are
+  // 760,935, 748,020 and 743,610: two of them one pair. The pair rule takes x 63 of (62, 69), (62, 70) and (67, 70).
   let s = await setup({ ...SURV, cliffGuardEnabled: true });
   let { res } = s.run();
   c.expect(res.top.length).toBe(4);
   c.expect(res.plannings).toBe(4);
   const others = res.top.slice(1).map((t) => res.cells[t.cell]);
   c.expect(new Set(others.map((x) => x.a + '/' + x.b)).size).toBe(3);
+  c.expect(res.top.slice(1).map((t) => t.cell)).toStrictEqual([cellOf(res, 63, 62, 69), cellOf(res, 63, 62, 70), cellOf(res, 63, 67, 70)]);
+  // The old rule's three (the best distinct non-current cells by the sort key) hold only two pairs.
+  const key = (m) => (m.depletedAge === null ? 0 : 1e12) - m.value;
+  const old = res.cells.map((x, i) => i).filter((i) => res.cells[i].sameAs === null && i !== res.current.cell);
+  old.sort((i, j) => key(res.cells[i].measure) - key(res.cells[j].measure));
+  c.expect(old.slice(0, 3)).toStrictEqual([cellOf(res, 63, 62, 70), cellOf(res, 63, 67, 70), cellOf(res, 64, 62, 70)]);
   for (const t of res.top.slice(1)) {
     const { a, b } = res.cells[t.cell],
       pair = res.cells.map((x, i) => i).filter((i) => res.cells[i].a === a && res.cells[i].b === b);
