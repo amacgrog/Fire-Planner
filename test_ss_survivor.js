@@ -204,6 +204,12 @@ const SETUP = [
     // The reasons the rule does not run.
     await c.page.selectOption('#ssBenefitBasisA', 'atClaim');
     assert.strictEqual((await cread(64)).note, "Not used: Partner A's amount is entered as paid at its start age.");
+    await c.page.selectOption('#ssSurvivorCoupleStartAge', '67');
+    assert(!/survivor benefit at/.test((await cread(64)).summary), 'the rule is not used: the group summary does not name the start');
+    await c.page.selectOption('#ssBenefitBasisA', 'pia');
+    assert(/survivor benefit at 67/.test((await cread(64)).summary), 'the rule is in force: the group summary names the start');
+    await c.page.selectOption('#ssSurvivorCoupleStartAge', '');
+    await c.page.selectOption('#ssBenefitBasisA', 'atClaim');
     await c.page.selectOption('#ssBenefitBasisA', 'pia');
     await c.page.evaluate(() => { window.__test_replaceState({ ...window.__test_getState(), filingStatus: 'single' }); window.__test_syncControls(); document.getElementById('realBtn').click(); });
     assert.strictEqual((await cread(64)).note, 'Not used: no survivor benefit without a marriage at the death.');
