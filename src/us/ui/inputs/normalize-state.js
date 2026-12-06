@@ -2,6 +2,7 @@
 
 import { normalizeGoals } from '../../../shared/core/inputs/guidance-scope.js';
 import { normalizeLists } from '../../../shared/core/inputs/lists.js';
+import { prunePlanStartKeys, US_PLAN_START_KEYS } from '../../../shared/core/inputs/plan-start-keys.js';
 import { normalizeMarketScenario } from '../../../shared/core/inputs/market-scenario.js';
 import { isValidStoredPlan, migrateStoredPlan } from '../../core/cliff-plan/plan-shape.js';
 import { defaults } from '../../core/inputs/defaults.js';
@@ -55,6 +56,7 @@ import { FIELDS } from './fields.js';
     normalizeUsLumps(s, raw);
     normalizeUsIncomeChanges(s, raw);
     normalizeUsOtherAssets(s, raw);
+    prunePlanStartKeys(s, US_PLAN_START_KEYS);
     s.dismissedEstimates = Array.isArray(raw?.dismissedEstimates) ? raw.dismissedEstimates : [];
     s.guidanceGoals = normalizeGoals(raw?.guidanceGoals);
     s.dismissedUnusualAssumptions = Array.isArray(raw?.dismissedUnusualAssumptions)

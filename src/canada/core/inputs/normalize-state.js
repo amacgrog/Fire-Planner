@@ -4,6 +4,7 @@ import { defaults } from './defaults.js';
 import { FIELDS } from './fields.js';
 import { normalizeGoals } from '../../../shared/core/inputs/guidance-scope.js';
 import { normalizeLists } from '../../../shared/core/inputs/lists.js';
+import { prunePlanStartKeys, CANADA_PLAN_START_KEYS } from '../../../shared/core/inputs/plan-start-keys.js';
 import { normalizeMarketScenario } from '../../../shared/core/inputs/market-scenario.js';
 
   export function normalizeState(raw) {
@@ -21,6 +22,7 @@ import { normalizeMarketScenario } from '../../../shared/core/inputs/market-scen
     if (Number(s.meltdownBracket) === 29.29) s.meltdownBracket = 29;
     s.fiWithdrawalRate = Math.min(15, Math.max(0.5, Number(s.fiWithdrawalRate) || defaults.fiWithdrawalRate));
     normalizeLists(s, raw);
+    prunePlanStartKeys(s, CANADA_PLAN_START_KEYS);
     s.dismissedEstimates = Array.isArray(raw?.dismissedEstimates) ? raw.dismissedEstimates : [];
     s.guidanceGoals = normalizeGoals(raw?.guidanceGoals);
     s.dismissedUnusualAssumptions = Array.isArray(raw?.dismissedUnusualAssumptions)
