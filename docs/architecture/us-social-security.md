@@ -301,11 +301,13 @@ pure functions of `src/us/core/format/claim-text.js` (`tests/unit/us/claim-text.
   `claimSurvivorFirst`), short "67 / 62 / s66", "62 / s66", "s67"; the tooltip head and Apply "A at 67, B at 62, survivor at
   66", "survivor at 67"; the same-age tail "best at 67 with Partner B's survivor benefit at 65"; the legend's pair sentence
   "Each cell shows the pair with the best start for Partner B's survivor benefit." or the rows sentence "Rows: the age Partner
-  B's survivor benefit starts at."; the fixed lines "Only Partner B's start and survivor benefit start are searched: ..." and
+  B's survivor benefit starts at."; the fixed lines "Only Partner B's start and survivor benefit start are searched: ..."
+  ("Only Partner B's start and Partner A's survivor benefit start ..." when the survivor is not the varied partner) and
   "Only Partner B's survivor benefit start is searched: Partner A dies before a benefit could start and Partner B already
   collects." `claimSurvivorFull` (the widowed axis's last age) is `null` for a couple. A re-measured top entry may itself be a
   twin (a pair's grid pick); a cell's shown source compares top entries by canonical cell, so the twin, its canonical cell and
-  the canonical cell's other twins all show the own-plan figures.
+  the canonical cell's other twins all show the own-plan figures; the re-checked dot (`claimMarkRechecked`) marks such a twin
+  top entry too, never its canonical cell's other twins (they read "same as").
 - **Apply** (spec 9): writes the best cell's varied ages, `ssStartAgeA`, `ssStartAgeB` (a couple) and `ssSurvivorStartAge`, the survivor axis's last age
   as `null` ("at full retirement age", which pays the same and stays out of the stored plan's fingerprint). For a couple's
   survivor axis (PR B, Decision 8) it writes `ssSurvivorCoupleStartAge`: `null` when the cell's start is the axis's first age

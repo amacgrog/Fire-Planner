@@ -5,7 +5,7 @@ import { it, afterAll, expect } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 238;
+const NEW_COUNT = 246;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -682,4 +682,27 @@ it('a re-measured top entry that is itself a twin shows its own-plan figures', a
   c.expect(t.claimRechecked(r, 4)).toBe(true);
   c.expect(t.claimCellLabel(r, 4)).toBe('+$75K');
   c.expect(t.claimCellLabel(r, 7)).toBe('same as 66');
+});
+
+it('the fixed line names the survivor; the re-checked marker on a twin', async () => {
+  const t = await load();
+  // B dies, A's own axis fixed (collecting): B's start varies and the survivor benefit is A's.
+  const bDies = coupleSurv({ fixedA: 'collecting', cur: [63, null, 62], best: [66, null, 62] });
+  bDies.axes.death = { partner: 'B', age: 72, unclaimed: null };
+  c.expect(t.claimFixedLine(bDies)).toBe("Only Partner B's start and Partner A's survivor benefit start are searched: Partner A already collects.");
+  // A dies with A's folded axis varied, B fixed (collecting): the survivor benefit is B's.
+  const aFolded = coupleSurv({ av: [62, 63, 66], fixedB: 'collecting', cur: [63, 62, null], best: [66, 66, null] });
+  aFolded.axes.death = { partner: 'A', age: 66, unclaimed: 66 };
+  c.expect(t.claimFixedLine(aFolded)).toBe("Only Partner A's start and Partner B's survivor benefit start are searched: Partner B already collects.");
+  // A re-measured top entry that is a twin carries the dot; another twin of its canonical cell does not; the current cell does not.
+  const r = single();
+  r.cells[7].sameAs = 4;
+  r.cells[2].sameAs = 4;
+  r.top[2] = { cell: 7, measure: M(175000) };
+  c.expect(t.claimMarkRechecked(r, 7)).toBe(true);
+  c.expect(t.claimMarkRechecked(r, 4)).toBe(true);
+  c.expect(t.claimMarkRechecked(r, 2)).toBe(false);
+  c.expect(t.claimMarkRechecked(r, 0)).toBe(false);
+  c.expect(t.claimMarkRechecked(r, 5)).toBe(false);
+  c.expect(t.claimMarkRechecked(single({ plannings: 0 }), 8)).toBe(false);
 });

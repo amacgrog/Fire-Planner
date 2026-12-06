@@ -26,8 +26,8 @@ import {
   claimHeadline,
   claimLegend,
   claimLines,
+  claimMarkRechecked,
   claimPairCell,
-  claimRechecked,
   claimSameAge,
   claimShades,
   claimStatusLine,
@@ -216,7 +216,7 @@ import { render } from './render.js';
           isCur = pairs ? cur !== null && cur.a === s && cur.b === a : i === r.current.cell;
         if (isCur) cls.push('current');
         if (i === r.best.cell) cls.push('best');
-        if (i !== r.current.cell && r.cells[i].sameAs === null && claimRechecked(r, i)) cls.push('rechecked');
+        if (claimMarkRechecked(r, i)) cls.push('rechecked');
         const title = escapeHtml(claimCellTitle(r, i));
         html += `<td><button type="button" class="${cls.join(' ')}" data-cell="${i}" aria-label="${title}" style="background:${bg.get(i)}">${escapeHtml(claimCellLabel(r, i))}</button></td>`;
       });

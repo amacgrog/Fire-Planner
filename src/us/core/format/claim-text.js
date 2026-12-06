@@ -266,6 +266,12 @@ import { claimPairGridPick, claimPick } from '../optimizer/claim-rank.js';
   export function claimRechecked(r, i) {
     return r.plannings > 0 && shownSource(r, i) !== 'grid';
   }
+  // Whether a cell carries the grid's "re-checked" dot: re-checked, not the current cell, and either not a twin (a twin of a
+  // re-checked cell reads "same as") or itself a re-measured top entry (a pair's grid pick that is a twin, couple survivor PR B).
+  export function claimMarkRechecked(r, i) {
+    if (i === r.current.cell || !claimRechecked(r, i)) return false;
+    return r.cells[i].sameAs === null || r.top.some((t, k) => k > 0 && t.cell === i);
+  }
   // A difference in today's dollars: "+$12.3K", "−$8K" (a true minus), "$0" within the ranking's $1.
   export function claimDiffText(d) {
     if (Math.abs(d) <= 1) return '$0';
@@ -415,9 +421,10 @@ import { claimPairGridPick, claimPick } from '../optimizer/claim-rank.js';
           const late = r.axes.death.partner;
           return `Only Partner ${S}'s survivor benefit start is searched: ${COUPLE_FIXED[r.axes[late.toLowerCase()].fixed](late)} and ${COUPLE_FIXED[r.axes[S.toLowerCase()].fixed](S)}.`;
         }
-        return fa !== null
-          ? `Only Partner B's start and survivor benefit start are searched: ${COUPLE_FIXED[fa]('A')}.`
-          : `Only Partner A's start and survivor benefit start are searched: ${COUPLE_FIXED[fb]('B')}.`;
+        // The varied partner's start, and the survivor's benefit start, named when the survivor is the other partner.
+        const V = fa !== null ? 'B' : 'A',
+          sv = V === S ? 'survivor benefit start' : `Partner ${S}'s survivor benefit start`;
+        return `Only Partner ${V}'s start and ${sv} are searched: ${fa !== null ? COUPLE_FIXED[fa]('A') : COUPLE_FIXED[fb]('B')}.`;
       }
       return fa !== null ? `Only Partner B's start is searched: ${COUPLE_FIXED[fa]('A')}.` : `Only Partner A's start is searched: ${COUPLE_FIXED[fb]('B')}.`;
     }
