@@ -3,6 +3,7 @@
 import { LIST_NAME_MAX } from '../../../shared/core/inputs/list-titles.js';
 import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
 import { state } from '../../../shared/core/store.js';
+import { rowMonthKeys } from '../../../shared/core/income/year-share.js';
 
   // E1b: income stream owner, kind and retirement-contribution panel (US; Canada carries none of these keys until E1-CA).
   // normalizeLists (shared) keeps only the common stream keys, so these are read from the raw save, aligned the way
@@ -69,6 +70,7 @@ import { state } from '../../../shared/core/store.js';
         startAge: Math.round(num(x.startAge, 50, 0, 120)),
         // A blank end age is open-ended.
         endAge: Math.round(num(x.endAge, 120, 0, 120)),
+        ...rowMonthKeys(x),
       }));
   }
   // PR 7: other assets (US). Rows are read from the raw save, as the income changes are. A blank ('' or null) field takes its default;

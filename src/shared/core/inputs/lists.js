@@ -3,6 +3,7 @@
 import { defaults } from '#country/core/seam-defaults';
 import { LIST_NAME_MAX } from './list-titles.js';
 import { loanStartYear } from '../income/spending-and-loans.js';
+import { rowMonthKeys } from '../income/year-share.js';
 
   // Normalizes any raw/partial state object (a legacy autosave, an imported
   // scenario file from an older or newer version of this tool, or a
@@ -99,6 +100,7 @@ import { loanStartYear } from '../income/spending-and-loans.js';
       startAge: num(x.startAge, 65, 0, 120),
       endAge: num(x.endAge, 75, 0, 120),
       ...growthOf(x, legacyIncome, legacyIncome ? legacyGrowth : defaults.incomeGrowth),
+      ...rowMonthKeys(x),
     }));
     s.oneTimeIncome = lumps.slice(0, LIST_MAX).map((x) => ({
       name: nameOf(x),
