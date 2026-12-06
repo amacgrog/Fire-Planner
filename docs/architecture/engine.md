@@ -399,6 +399,71 @@ draw) and `meltdown`. They are numbers, 0 when nothing happened, and no engine p
   nothing happened; `tests/unit/{us,canada}/row-sankey-fields.test.js` covers them and `tests/se_health.js` drops them before its hashes.
   **US base pay (PR 5):** a partner's base pay at an age is read through `basePayAt` / `activeIncomeChange` (`src/us/core/income/income-changes.js`: the income change active at that age, else `incomeA` / `incomeB`), never `inputs.incomeA` / `incomeB` directly; see [lists.md](lists.md), "Income changes (US only)".
 
+## Plan start month (Months PR 1, US V223 / Canada V105)
+
+A plan may start partway through the calendar year: `planStartMonth` m (2..12; set-only, see [inputs-and-ui.md](inputs-and-ui.md),
+"Set-only keys") makes year 0 a **stub year** covering `share = (13 - m) / 12` of a year. The helpers are in
+`src/shared/core/income/year-share.js`: `planStartMonthOf(inputs)` (the month only when `Number.isInteger(m) && 2 <= m <= 12`, else
+0: helpers test validity, not presence), `planYearShare(inputs, year)` (1 except in year 0), `stubReturn(r, share)` (the compounded
+fraction `(1 + r)^share - 1`) and `uiWeeksAfterStart(weeks, m)`. With no month every figure is what it was (golden, snapshots, Monte
+Carlo seeds and fingerprints: the keys are left out of `monteCarloSeed` by name). Both year loops compute `share` and
+`stub = share !== 1` at the loop head; every year-0 branch is behind `stub`, one number per year, no allocation.
+
+- **Cash vs. the return.** The cash side (the flow, the row's flows) is the stub: pay and its premiums, streams and their premiums,
+  spending, extra expenses, an asset's carrying cost, housing (rent, maintenance, property costs; the mortgage and loans pay from the
+  start month), healthcare and long-term care, Social Security / CPP / OAS / pensions (`ssCash`, `pensionCash`; Canada `cppCashX`,
+  `oasCashX`), the investment income (the stub return; the yield's outputs times `share`) and the contributions
+  (`retirementContributions` is called with the **full-year** pay, the compensation, and its money outputs are multiplied by
+  `share`; the limits and coverage flags are untouched). The **tax return keeps the full year** where the year's real return has it:
+  the `ss` / `pension` locals (they feed the MAGI and the profile), property tax, rent and mortgage interest (`fullInterest0`), and
+  the income before the start (below). One-time items stay whole: lumps, lump expenses, asset buys and sales, a loan borrowed in
+  year 0, a year-0 home purchase's down payment, and the RMD / RRIF minimum. Year 0's ages, calendar year, price level, brackets and
+  limits are unchanged.
+- **Full-year values kept for sizing.** `projectedExpense` (the FI number, `retirementExpense`, the ladder target) reads year 0 as a
+  whole year: the schedules expose `fullYear0` (the loan, revolving, mortgage and deferred-mortgage schedules: year 0's payment of
+  a whole year from a 12-month replay) and the mortgages `fullInterest0`; `housingForYear` takes a `fullYear` switch (US 7th
+  argument, Canada 7th: `fhsa` is the 6th) and `loanPaymentForYear({ stub })` returns `loanPaymentFull`. The reserve sizing
+  (`bondTarget`, `reserveSpend`, so `bridgeNeed` and the refill's `maxMove`, and the bucket `refillCap`) reads `expensesFull`, the
+  whole-year recurring expenses kept in locals, never the prorated ones divided back.
+- **Income before the start** (`preStartIncomeX`, kind `preStartKindX` wages or `'other'`; plus what the plan already knows was paid
+  before the start): it counts on year 0's return, not in its cash (it is already in the balances). Known before-start income: Social
+  Security a partner collects (`ssCollectedBefore`, `social-security.js`: `ssCollectingX`, and `ssSurvivorCollecting` for a widowed
+  person; a year-0 start that is not collected puts only the stub on the return), a pension with a start age at or below the current
+  age, a US side-income row active in year 0 (its start age at or below the current age; the return carries its whole-year amount
+  through `STREAM_OUT.pre*`, a self row with whole-year SE tax), Canada CPP / OAS with a start age **strictly below** the current
+  age (a start age equal to it puts the stub on the return) and Canada's streams (no kind, no owner: one total, whole-year on the
+  return). Payroll tax counts the earlier wages on both sides (FICA, the wage base, the Additional Medicare threshold, the SE
+  wage-base offset; Canada CPP / EI through `payrollItems`).
+- **`preStartTaxPaid`** (`src/<country>/core/income/pre-start.js`): the tax already withheld on the before-start money, priced as an
+  "alone" return through `buildTaxProfile` and `taxFor` / `incomeTaxCA` with only the withheld money (floored at 0), plus the payroll
+  tax on withheld wages. Withheld: the entered amount unless `preStartWithheldX === false`, `(1 - share)` of a pension unless
+  `pensionWithheldX === false`, of Social Security when `ssWithheldX === true`, of CPP / OAS when `cppOasWithheldX === true`, of a
+  US wage stream (self and other streams, and Canada's streams, are not). The flow adds it back (US `flow += preTax` before
+  `flowOwn`; Canada `flowOwn = flowOwn0 - benLost + preTax`): it was paid from money already in the balances. A dead partner's entry,
+  and B's in a single-person plan, is dropped.
+- **Canada's income-tested benefits are paid monthly:** a stub year's cash keeps `share` of the year's final benefits
+  (`row.benefits = share × benefitsNow`; the draw is sized on the pre-withdrawal `benLost` and the excess returns to cash). The
+  return's tax is unchanged; `row.benefitGis` and the other parts stay whole-year figures. See [canada-benefits.md](canada-benefits.md).
+- **Unemployment weeks:** only in a stub year 0, an Unemployed row starting at the current age (January, no row months yet) pays
+  `uiWeeksAfterStart(Math.min(52, weeks), m)` weeks.
+- **The records skip the stub.** A stub year 0 records no guardrail baseline (`recordOwnNeed` gets `lumpYear || stub`; the direct
+  `recordGuardrailWithdrawal` calls are behind `!stub`), and `firstWithdrawal` compares against `firstYear` (1 when the plan is retired
+  in year 0 and year 0 is a stub, else `retirementYear`), a loop invariant. A reader showing a yearly amount from "the retirement
+  row" uses the next row when that row has `share`; balances still come from the chosen row.
+- **The row.** `row.share` is set only in a stub year and `row.preStartTaxPaid` only when > 0 (the `row.unemploymentBenefit`
+  convention): readers use `row.share ?? 1` and `row.preStartTaxPaid ?? 0`. `row.ss` / `row.pension` (and Canada `row.benefits`) are
+  the cash; `row.tax` is the return's whole tax. The displays: `cashFlowParts`' tax part is `row.tax - preStartTaxPaid`;
+  `sankeyColumns` (both countries) multiplies every recurring item it rebuilds from the inputs by `row.share ?? 1` (pay, streams, Social
+  Security / CPP / OAS / pensions, extra expenses, carrying costs; Canada's benefit split from the row's whole-year figures), nets
+  the tax the same way, and in a Canada stub year shows the year's whole OAS recovery with the taxes (it can exceed the stub's OAS);
+  `yearLabel` (`src/shared/core/format/stub-label.js`) labels the stub year `2026 (Nov–Dec)` in the cash-flow tooltip and the Sankey
+  readout, and the CSV adds a Months column when a row has `share`. Tests: `tests/unit/{us,canada}/plan-start-display.test.js` (a
+  stub row's parts balance), `tests/unit/shared/stub-label.test.js`.
+- Tests: `tests/unit/shared/year-share.test.js`, `tests/unit/us/plan-start-stub.test.js`, `tests/unit/us/pre-start-income.test.js`,
+  `tests/unit/canada/plan-start.test.js`, `tests/unit/{us,canada}/plan-start-records.test.js`. Known gaps (deferred): a dead
+  partner's entered `'other'` amount in a year-0 death is dropped, not moved to the survivor; Canada's FHSA lifetime cap is applied
+  before the share; the medical expense and 162(l) deductions stay on the stub premiums (coverage before the start is not modeled).
+
 ## Withdrawals
 
 - **Withdrawals** build a `wd` object (`newWithdrawal`) and run a strategy:

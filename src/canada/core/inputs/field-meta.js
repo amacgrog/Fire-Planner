@@ -1,6 +1,7 @@
-// Canada estimate-badge field sets and the MCP input schema derived from FIELDS
+// Canada estimate-badge field sets and the MCP input schema derived from FIELDS, and this planner's plan start keys
 
 import { state } from '../../../shared/core/store.js';
+import { CANADA_PLAN_START_KEYS } from '../../../shared/core/inputs/plan-start-keys.js';
 
   // "Still estimated" badges + dashboard rollup + guided review nav. A field
   // is "counted" when it's personal (not a pure modeling assumption like
@@ -39,3 +40,7 @@ import { state } from '../../../shared/core/store.js';
       : field.type === 'bool'
         ? typeof v === 'boolean'
         : field.values.includes(v);
+  // load-time: names an imported frozen table; reads nothing a statement writes.
+  // This planner's own plan start keys (cppOasWithheldA/B), beside the shared PLAN_START_KEYS: the hand-wired inputs module and the MCP
+  // schema read them through the country seam.
+  export const PLAN_START_COUNTRY_KEYS = CANADA_PLAN_START_KEYS;

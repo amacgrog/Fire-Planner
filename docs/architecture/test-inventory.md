@@ -744,3 +744,19 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `tests/unit/canada/meltdown-answer.test.js` (Canada; 30 checks) — `src/canada/core/analysis/meltdown-answer.js`: six runs (five brackets and none), the best bracket by the card's rule, and the sentences.
 - `tests/unit/us/income-changes.test.js` (Vitest, US, in `npm test`; PR 5) — the income changes list: the normalizer, `activeIncomeChange` / `basePayAt` / `unemploymentBenefitAt` (latest start wins, ties, a missing list), the engine's pay, payroll premium, coverage and benefit reads, the earnings-test window (`paidBetween`; couple survivor PR A: a modeled death ends it, as the engine ends work) and the IRMAA appeal's last-working-year pay, hand-computed. `tests/unit/canada/income-changes-absent.test.js` (Canada) checks Canada keeps no such key. `test_dynamic_lists.js` (Playwright) covers the Income changes rows: the title, defaults, the Unemployed box hiding the pay box, the exact benefit against the same row at $0 pay, the after-retirement note, the single-person owner select, and the 390x844 overflow check with two rows open.
 - `tests/unit/shared/field-impact.test.js` (both projects; the seven hand-computed edge cases are US only: the setup's edge slope on a plan with room, one that runs out and an unfixable one, a balance, spending, a life expectancy and a zero balance through `fieldImpact`; `nudgedInputs` (exact money nudge, null when clamped, linked age keys, shares and rates) and `shownImpact` tables; on the default household the edge method keeps the exact order of fields and stays within a factor of two of the exact room change where that is $1,000 or more).
+- Plan start month (Months PR 1, US V223 / Canada V105; [engine.md](engine.md), "Plan start month"):
+  `tests/unit/shared/plan-start-fields.test.js` (both projects: the set-only keys' stored-value rule, `prunePlanStartKeys` in both
+  normalizers, the other country's keys dropped, the Monte Carlo seed unchanged by the keys), `tests/unit/shared/year-share.test.js`
+  (`planStartMonthOf`, `planYearShare`, `stubReturn`, `uiWeeksAfterStart`), `tests/unit/shared/stub-label.test.js` (`yearLabel`),
+  `tests/unit/us/plan-start-stub.test.js` (the US stub year: flows, the stub return, prorated contributions, the loans' month
+  counting and `fullYear0`, unemployment weeks, the RMD and the FI number whole, the `share` key only on a stub row), `tests/unit/us/pre-start-income.test.js` (the
+  income before the start on the return and not in the cash, `preStartTaxPaid` by kind and withheld box, Social Security only when
+  collected before the start, side-income streams, payroll on both sides, single-person, survivor and marry-later plans, the
+  reserve sizing and the return's mortgage interest whole-year, a year-0 home purchase's mortgage from the start month), `tests/unit/canada/plan-start.test.js` (the Canada stub year and
+  income before the start: flows, CPP / OAS collected before, the benefits' cash share), `tests/unit/{us,canada}/plan-start-records.test.js`
+  (the stub year records no guardrail baseline; `firstWithdrawal` is year 1's), `tests/unit/{us,canada}/plan-start-display.test.js`
+  (a stub row's Sankey columns and cash-flow parts balance to the row) and the Playwright script `test_plan_start_month.js` (both
+  planners: "Not set" and January store nothing, the before-start group and withheld boxes show only with a month, an absent box shows
+  its default, November gives `share` 2/12 and the tooltip's `(Nov–Dec)`, the before-start amount changes the tax and not the wages,
+  export and import keep the keys, no sideways scroll at 390 x 844). `tests/field_registry.js` checks that the keys are outside
+  `FIELDS` and listed after the fields in the MCP schema.

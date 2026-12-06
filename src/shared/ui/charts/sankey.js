@@ -3,6 +3,7 @@
 import { compact, money } from '../../core/format/numbers.js';
 import { fitLabel, layoutSankey, sankeyColumnXs, sankeyRibbonPath } from '../../core/format/sankey-layout.js';
 import { CURRENT_YEAR } from '../../core/inputs/current-year.js';
+import { yearLabel } from '../../core/format/stub-label.js';
 import { state } from '../../core/store.js';
 import { chartHaloColor, chartInkColor } from './chart-colors.js';
 import { isPhoneViewport, redrawSankeyOverlay } from './sankey-fullscreen.js';
@@ -381,7 +382,7 @@ import { render } from '#country/ui/seam-render';
     slider.value = String(idx);
     const row = rows[idx],
       calendarYear = CURRENT_YEAR + row.year;
-    document.getElementById('sankeyAgeOut').textContent = `${agesOf(row)} · ${calendarYear}`;
+    document.getElementById('sankeyAgeOut').textContent = `${agesOf(row)} · ${yearLabel(calendarYear, row, state.planStartMonth)}`;
     document.getElementById('sankeyAgeMin').textContent = agesOf(rows[0]);
     document.getElementById('sankeyAgeMax').textContent = agesOf(rows[rows.length - 1]);
     // A phone shows only the slider and "View full screen" in the card (spec 4.2): nothing is drawn there.
