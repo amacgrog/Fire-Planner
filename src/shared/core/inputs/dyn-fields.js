@@ -2,6 +2,7 @@
 
 import { escapeHtml, money } from '../format/numbers.js';
 import { revolvingSchedule, loanStartYear, loanStartYearOf, assetNamingLoan } from '../income/spending-and-loans.js';
+import { rowEndMonth, rowStartMonth } from '../income/year-share.js';
 import { state } from '../store.js';
 import { LIST_NAME_MAX } from './list-titles.js';
 
@@ -147,11 +148,30 @@ import { LIST_NAME_MAX } from './list-titles.js';
       span = [years ? plural(years, 'year') : '', months ? plural(months, 'month') : ''].filter(Boolean).join(' ');
     return { text: `Paid off in ${span}, with ${money(r.totalInterest)} in interest.`, warn: false };
   }
+  // The optional start / end month selects of a row with a start and an end age (income streams, US income changes). An absent key
+  // is the blank option: January for the start, December for the end (the whole year); only 2..12 and 1..11 are ever stored.
+  const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  export function dynRowMonthField(which, short) {
+    const start = which === 'start',
+      options = MONTH_NAMES.map((n, k) => [String(k + 1), n]);
+    if (start) options[0][0] = '';
+    else options[11][0] = '';
+    return { key: start ? 'startMonth' : 'endMonth', kind: 'select', numeric: true, blank: true, label: start ? 'Start month' : 'End month', short, options };
+  }
+  // The warning for a row that starts and ends in one year with the end month before the start month: it is never active.
+  export const DYN_ROW_MONTHS_NOTE = {
+    key: 'monthsNote',
+    kind: 'note',
+    text: (it) =>
+      Math.ceil(it.startAge) === Math.floor(it.endAge) && rowEndMonth(it) < rowStartMonth(it)
+        ? { text: 'Ends before it starts: no effect.', warn: true }
+        : { text: '', warn: false },
+  };
   // A select's <option>s. `options` may be a function (item, i) => [[value, label], ...] (opt-in); a value is compared as a string.
   export function dynOptionsHtml(f, item, i) {
     const list = typeof f.options === 'function' ? f.options(item, i) : f.options;
     return list
-      .map(([v, l]) => `<option value="${escapeHtml(v)}"${String(item[f.key]) === String(v) ? ' selected' : ''}>${escapeHtml(l)}</option>`)
+      .map(([v, l]) => `<option value="${escapeHtml(v)}"${String(item[f.key] ?? '') === String(v) ? ' selected' : ''}>${escapeHtml(l)}</option>`)
       .join('');
   }
   export function dynFieldHtml(spec, f, item, i) {

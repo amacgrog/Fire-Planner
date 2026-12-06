@@ -760,3 +760,11 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   its default, November gives `share` 2/12 and the tooltip's `(Nov–Dec)`, the before-start amount changes the tax and not the wages,
   export and import keep the keys, no sideways scroll at 390 x 844). `tests/field_registry.js` checks that the keys are outside
   `FIELDS` and listed after the fields in the MCP schema.
+- Row months (Months PR 2, US V224 / Canada V106; [lists.md](lists.md), "Row months"): `tests/unit/shared/row-months.test.js` (the
+  `year-share.js` helpers and the normalizer keys), `tests/unit/shared/deposit-timing.test.js` (`windowDepositFraction`),
+  `tests/unit/us/income-change-months.test.js` and `income-change-month-keys.test.js` (`basePayAt` / `basePayWhole` / `basePayMonths`, the
+  month-aware pick, unemployment weeks and the spill), `tests/unit/us/row-months-engine.test.js` (the engine, with and without a stub
+  year), `tests/unit/us/row-months-timing.test.js` (the deposit fractions), `tests/unit/{us,canada}/row-months-sankey.test.js` (the
+  Sankey balances to the row), `tests/unit/canada/row-months.test.js` (the Canada engine) and the Playwright script `test_row_months.js`
+  (both planners: the blank start and end selects store no key, a month writes the number and changes the start year's row, blank again
+  deletes it, the end select's December is blank, the US income change's warning note, no sideways scroll at 390 x 844).

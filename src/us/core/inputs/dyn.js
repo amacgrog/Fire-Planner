@@ -2,7 +2,7 @@
 
 import { assetBuyYear, assetSaleYear } from '../../../shared/core/income/other-assets.js';
 import { assetNamingLoan } from '../../../shared/core/income/spending-and-loans.js';
-import { DYN_GROWTH_FIELDS, DYN_LOAN_TYPE_FIELD, DYN_LOAN_START_FIELD, DYN_LOAN_STARTED_NOTE, DYN_REVOLVING_FIELDS, isFixedTermLoan, loanStartsLater, namedByAsset } from '../../../shared/core/inputs/dyn-fields.js';
+import { DYN_GROWTH_FIELDS, DYN_ROW_MONTHS_NOTE, dynRowMonthField, DYN_LOAN_TYPE_FIELD, DYN_LOAN_START_FIELD, DYN_LOAN_STARTED_NOTE, DYN_REVOLVING_FIELDS, isFixedTermLoan, loanStartsLater, namedByAsset } from '../../../shared/core/inputs/dyn-fields.js';
 import { LIST_ROW_TITLES, itemLabel } from '../../../shared/core/inputs/list-titles.js';
 import { planLastAge } from '../../../shared/core/inputs/plan-last-age.js';
 import { state } from '../../../shared/core/store.js';
@@ -245,7 +245,10 @@ import { remapAssetLoans, unlinkAssetLoan } from './list-rules.js';
           step: 1000,
         },
         { key: 'startAge', kind: 'num', label: 'Starts at age', short: "Owner's age", min: 18, max: 100, step: 1 },
+        dynRowMonthField('start', "In the start age's year"),
         { key: 'endAge', kind: 'num', label: 'Ends at age', short: "Owner's age; last year received", min: 18, max: 100, step: 1 },
+        dynRowMonthField('end', 'Last month received'),
+        DYN_ROW_MONTHS_NOTE,
         ...DYN_GROWTH_FIELDS('income'),
         { key: 'contribute', kind: 'check', label: 'Contribute to retirement accounts', short: "From this job's pay", showIf: (it) => it.kind === 'wages' || it.kind === 'self' },
         { key: 'deferralType', kind: 'select', label: '401(k) type', options: [['traditional', 'Traditional'], ['roth', 'Roth']], showIf: (it) => (it.kind === 'wages' || it.kind === 'self') && it.contribute },
@@ -366,7 +369,7 @@ import { remapAssetLoans, unlinkAssetLoan } from './list-rules.js';
       rowTitle: LIST_ROW_TITLES.incomeChanges,
       addLabel: '+ Add an income change',
       note: 'Age-based changes to pay: a raise, a job loss, a gap between jobs.',
-      tip: "e.g. a promotion, a job loss or a gap between jobs. While a change is active, its pay replaces that partner's income above and keeps growing at the annual income growth rate. Payroll tax, 401(k) and IRA contributions and the match follow it. A change at $0 keeps the employer health plan (unpaid leave). Tick Unemployed for no job: no pay, no contributions and no employer health plan (for the partner it covered too), so the marketplace applies (Medicare from 65) unless an income stream's plan covers them, or the other partner's employer plan, if it covers them. Unemployment benefits (weekly amount × weeks, in today's dollars, growing with inflation) are paid in the change's first year (a change that has already started pays none). They are taxed as ordinary federal income with no payroll tax, count toward the ACA and IRMAA income, and are taxed by your state (some states, such as California, New Jersey and Pennsylvania, do not tax them; the planner does not yet model that). When two of a partner's changes overlap, the one that started later wins. After a change ends, pay returns to the income above. Pay and benefits still end at the retirement age. Add as many as you need; remove one with the × on its row.",
+      tip: "e.g. a promotion, a job loss or a gap between jobs. While a change is active, its pay replaces that partner's income above and keeps growing at the annual income growth rate. Payroll tax, 401(k) and IRA contributions and the match follow it. A change at $0 keeps the employer health plan (unpaid leave). Tick Unemployed for no job: no pay, no contributions and no employer health plan (for the partner it covered too), so the marketplace applies (Medicare from 65) unless an income stream's plan covers them, or the other partner's employer plan, if it covers them. Unemployment benefits (weekly amount × weeks, in today's dollars, growing with inflation) are paid from its start month, at 52 weeks a year; weeks past December are paid the next year (a change that started before last year pays none). Months move pay only: the employer health plan follows whole ages. They are taxed as ordinary federal income with no payroll tax, count toward the ACA and IRMAA income, and are taxed by your state (some states, such as California, New Jersey and Pennsylvania, do not tax them; the planner does not yet model that). When two of a partner's changes overlap, the one that started later wins. After a change ends, pay returns to the income above. Pay and benefits still end at the retirement age. Add as many as you need; remove one with the × on its row.",
       // A new row starts next year (Partner A's age + 1) with a benefit of about half of Partner A's weekly pay, capped at $600
       // (0 when self-employed): incomeChangeDefaults.
       fresh: () => ({ name: '', owner: 'A', unemployed: false, amount: 0, ...incomeChangeDefaults('A'), weeks: 26, endAge: 120 }),
@@ -385,14 +388,17 @@ import { remapAssetLoans, unlinkAssetLoan } from './list-rules.js';
             return moved;
           },
         },
-        { key: 'unemployed', kind: 'check', label: 'Unemployed', tip: 'No job in these years: no pay, no contributions and no employer health plan. Unemployment benefits are paid in the first year.' },
+        { key: 'unemployed', kind: 'check', label: 'Unemployed', tip: 'No job in these years: no pay, no contributions and no employer health plan. Unemployment benefits are paid from the start month.' },
         { key: 'amount', kind: 'money', label: 'New yearly pay', short: "In today's dollars", step: 1000, showIf: (it) => !it.unemployed },
         { key: 'benefitWeekly', kind: 'money', label: 'Weekly unemployment benefit', short: "Today's dollars; check your state's estimate", step: 10, showIf: (it) => it.unemployed },
-        { key: 'weeks', kind: 'num', int: true, label: 'Weeks of benefits', short: 'Paid in the first year', min: 0, max: 52, step: 1, showIf: (it) => it.unemployed },
+        { key: 'weeks', kind: 'num', int: true, label: 'Weeks of benefits', short: 'Paid from the start month', min: 0, max: 52, step: 1, showIf: (it) => it.unemployed },
         // blankTo: a cleared box reads as the owner's next age (a new row's start), not 0, which would make the row active from birth.
         { key: 'startAge', kind: 'num', int: true, blankTo: (it) => incomeChangeDefaults(!state.singlePerson && it.owner === 'B' ? 'B' : 'A').startAge, label: "Starts at the partner's age", short: 'First age it applies', min: 18, max: 120, step: 1 },
+        dynRowMonthField('start', "In the start age's year"),
         // blankTo: a cleared box means open-ended (120), the same as the normalizer reads it.
         { key: 'endAge', kind: 'num', int: true, blankTo: 120, label: "Ends at the partner's age", short: 'Last age it applies', min: 18, max: 120, step: 1 },
+        dynRowMonthField('end', 'Last month it applies'),
+        DYN_ROW_MONTHS_NOTE,
         {
           key: 'retireNote',
           kind: 'note',

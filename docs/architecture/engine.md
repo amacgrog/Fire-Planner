@@ -410,7 +410,7 @@ draw) and `meltdown`. They are numbers, 0 when nothing happened, and no engine p
   W-2 streams' `streams.premiumA + streams.premiumB`, which reduce the wages). Canada `contribRrsp`, `contribTfsa`, `contribFhsa`
   (sum is `contributions`), `employerContrib` (the match, `matchA + matchB`) and `payrollPremiums` (`healthPremiumA + healthPremiumB`). 0 when
   nothing happened; `tests/unit/{us,canada}/row-sankey-fields.test.js` covers them and `tests/se_health.js` drops them before its hashes.
-  **US base pay (PR 5):** a partner's base pay at an age is read through `basePayAt` / `activeIncomeChange` (`src/us/core/income/income-changes.js`: the income change active at that age, else `incomeA` / `incomeB`), never `inputs.incomeA` / `incomeB` directly; see [lists.md](lists.md), "Income changes (US only)".
+  **US base pay (PR 5):** a partner's base pay at an age is read through `basePayAt` (the year's month-weighted pay; `basePayWhole` is the yearly pick) / `activeIncomeChange` (`src/us/core/income/income-changes.js`: the income change active at that age, else `incomeA` / `incomeB`), never `inputs.incomeA` / `incomeB` directly; see [lists.md](lists.md), "Income changes (US only)".
 
 ## Plan start month (Months PR 1, US V223 / Canada V105)
 
@@ -478,6 +478,17 @@ Carlo seeds and fingerprints: the keys are left out of `monteCarloSeed` by name)
   `tests/unit/canada/plan-start.test.js`, `tests/unit/{us,canada}/plan-start-records.test.js`. Known gaps (deferred): a dead
   partner's entered `'other'` amount in a year-0 death is dropped, not moved to the survivor; Canada's FHSA lifetime cap is applied
   before the share; the medical expense and 162(l) deductions stay on the stub premiums (coverage before the start is not modeled).
+- **Row months (Months PR 2, US V224 / Canada V106).** A stream and a US income change may carry `startMonth` (2..12) and `endMonth`
+  (1..11), absent for the whole year ([lists.md](lists.md), "Row months"). They compose with the plan start month: a month-dated
+  stream's cash in a stub year 0 is `full * rowMonthShare(row, age, m)`, its return carries `full * rowMonthShare(row, age, 1)`, and a
+  wage row's months before the start are withheld (`full * rowMonthsBefore(row, age, m)`). `STREAM_OUT` gains `preWholeWagesA/B` and
+  `preWholePremiumA/B` (rows without months: their whole-year amounts) and `heldWagesA/B` and `heldPremiumA/B` (rows with months: the
+  withheld part); `preStartTaxPaid` takes `preWhole * rest + held`, so a plan without row months keeps PR 1's doubles. Contributions in a
+  stub year are priced on the whole year's pay and multiplied by `share`; month-dated pay is annualized first (`basePayMonths(...) /
+  share`, a stream's `full * rowMonthShare / share`). A US deposit earns from where its months sit under the timing setting
+  (`windowDepositFraction`, the `fContribA/B` and `fSurplus` fractions in `applyWithdrawalTiming`); each is `f` itself when no month-dated
+  source has cash. An Unemployed change pays from its start month; weeks past December spill into the next year
+  (`unemploymentBenefitAt`), less the weeks before the plan start in a stub year.
 
 ## Withdrawals
 

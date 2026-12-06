@@ -63,6 +63,22 @@ per-person deferral / catch-up / IRA rooms (what the salary left) and per-stream
 (`docs/superpowers/specs/2026-10-08-e1b-income-streams-design.md`) section 5.4. Every added term is an exact 0 for a legacy save, so
 existing snapshots did not move. Tests: `tests/income_streams.js`, `tests/stream_contributions.js`, `test_income_streams.js`.
 
+## Row months (Months PR 2, US V224 / Canada V106)
+
+An income stream (both planners) and a US income change may carry `startMonth` (an integer 2..12) and `endMonth` (1..11): the calendar
+month of the plan year in which the row's owner is the start age, and the last month of the year they are the end age. They are set-only
+like `planStartMonth`: the normalizers (`normalizeLists`, `normalizeUsIncomeChanges`) keep a valid integer (an integer-valued numeric
+string becomes the number) and drop anything else, so January as a start and December as an end are the absent key, which is the whole
+year. The helpers are in `src/shared/core/income/year-share.js`: `rowStartMonth`, `rowEndMonth`, `rowHasMonths` (validity, not presence),
+`rowMonthShare(row, age, from)` (the months of the year at `age` the row is active, from month `from`, over 12), `rowMonthsBefore`, and
+`rowActiveAt(row, age)`, the window test every yearly reader uses: today's `startAge <= age <= endAge`, and also at least one active month
+when the row has months (a same-year row whose end month is before its start month is never active; the row shows the warning note
+"Ends before it starts: no effect."). Stream ages are not rounded, so the start year is `ceil(startAge)` and the end year `floor(endAge)`.
+The row's selects are `dynRowMonthField('start' | 'end', short)` and the note `DYN_ROW_MONTHS_NOTE` (`dyn-fields.js`); an income change's
+months move **pay only**: the job flag, the employer health plan and Medicare's age + 2 test follow the year's whole-year pick
+(`activeIncomeChange`), and the IRMAA appeal reads `basePayWhole`. Row months are part of `monteCarloSeed` like a row's ages; absent keys
+leave every seed unchanged. How the engine reads them: [engine.md](engine.md), "Plan start month".
+
 ## One-time income
 
 **One-time income (US, E1d; spec `docs/superpowers/specs/2026-10-09-e1d-one-time-income-design.md`).** A `oneTimeIncome` row also

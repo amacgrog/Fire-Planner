@@ -1,7 +1,7 @@
 // DYN: the Canada add-as-you-go list specs (loans, income, expenses, children)
 
 import { defaults } from './defaults.js';
-import { DYN_GROWTH_FIELDS, DYN_LOAN_TYPE_FIELD, DYN_LOAN_START_FIELD, DYN_LOAN_STARTED_NOTE, DYN_REVOLVING_FIELDS, isFixedTermLoan, loanStartsLater } from '../../../shared/core/inputs/dyn-fields.js';
+import { DYN_GROWTH_FIELDS, DYN_ROW_MONTHS_NOTE, dynRowMonthField, DYN_LOAN_TYPE_FIELD, DYN_LOAN_START_FIELD, DYN_LOAN_STARTED_NOTE, DYN_REVOLVING_FIELDS, isFixedTermLoan, loanStartsLater } from '../../../shared/core/inputs/dyn-fields.js';
 import { LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
 
   // load-time: builds the list specs and calls DYN_GROWTH_FIELDS (a function of a module outside any cycle), spreading the loan field groups (literals of the same module); defaults is read only inside arrows
@@ -77,7 +77,10 @@ import { LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
           step: 1000,
         },
         { key: 'startAge', kind: 'num', label: 'Starts at Partner A age', min: 18, max: 100, step: 1 },
+        dynRowMonthField('start', "In the start age's year"),
         { key: 'endAge', kind: 'num', label: 'Ends at Partner A age', short: "Last age it's received", min: 18, max: 100, step: 1 },
+        dynRowMonthField('end', 'Last month received'),
+        DYN_ROW_MONTHS_NOTE,
         ...DYN_GROWTH_FIELDS('income'),
       ],
     },

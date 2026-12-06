@@ -44,6 +44,8 @@ import { render } from '#country/ui/seam-render';
         }
         const prev = item[f.key];
         if (f.kind === 'check') item[f.key] = el.checked;
+        // `blank: true` on a select: its '' option deletes the key (an optional value, read as absent), ahead of `numeric`.
+        else if (f.kind === 'select' && f.blank && el.value === '') delete item[f.key];
         // `numeric: true` (opt-in): the option's value is stored as a number.
         else if (f.kind === 'select' && f.numeric) item[f.key] = Number(el.value);
         else if (f.kind === 'select') item[f.key] = el.value;
