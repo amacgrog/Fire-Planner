@@ -5,6 +5,7 @@ import { mortgagePayment, revolvingSchedule } from '../../../shared/core/income/
 import { state } from '../../../shared/core/store.js';
 import { seppElections } from '../../core/income/distributions.js';
 import { fedRateChangeText } from '../../core/inputs/fed-rate-change.js';
+import { ssCoupleSurvivorStart } from '../../core/income/social-security.js';
 import { storeContext } from '../../core/projection/store-context.js';
 import { openingAccounts, retirementTotal, sumSlots } from '../../core/accounts/account-ledger.js';
 
@@ -195,9 +196,10 @@ import { openingAccounts, retirementTotal, sumSlots } from '../../core/accounts/
 
     // Survivor planning.
     if (state.survivorEnabled) {
+      const coupleStart = ssCoupleSurvivorStart(storeContext({ withPlan: false }));
       setGroupState(
         'survivorGroupState',
-        `✓ Partner ${state.survivorPartner}, age ${state.survivorDeathAge}`,
+        `✓ Partner ${state.survivorPartner}, age ${state.survivorDeathAge}${coupleStart !== null && coupleStart.reason === null ? ` · survivor benefit at ${state.ssSurvivorCoupleStartAge}` : ''}`,
         true,
       );
     } else {

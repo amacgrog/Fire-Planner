@@ -5,6 +5,7 @@ import { state } from '../../../shared/core/store.js';
 import { saveInputs } from '../../../shared/ui/plans/autosave.js';
 import {
   fraText,
+  ssCoupleSurvivorStart,
   ssSurvivorFactor,
   ssSurvivorFraMonths,
   ssSurvivorQuoteRead,
@@ -23,11 +24,17 @@ import { pctText } from './ss-basis-notes.js';
       from = Math.ceil(sfra / 12);
     el.options[0].textContent = `At full retirement age (${fraText(sfra / 12)}${from * 12 === sfra ? '' : '; paid from ' + from})`;
     el.value = state.ssSurvivorStartAge === null ? '' : String(state.ssSurvivorStartAge);
+    document.getElementById('ssSurvivorCoupleStartAge').value = state.ssSurvivorCoupleStartAge === null ? '' : String(state.ssSurvivorCoupleStartAge);
   }
   // Wired by hand: the shared choice listener would write Number('') = 0 for the first option.
   export function wireSsSurvivorInputs() {
     document.getElementById('ssSurvivorStartAge').addEventListener('change', (e) => {
       state.ssSurvivorStartAge = e.target.value === '' ? null : Number(e.target.value);
+      render();
+      saveInputs();
+    });
+    document.getElementById('ssSurvivorCoupleStartAge').addEventListener('change', (e) => {
+      state.ssSurvivorCoupleStartAge = e.target.value === '' ? null : Number(e.target.value);
       render();
       saveInputs();
     });
@@ -62,8 +69,24 @@ import { pctText } from './ss-basis-notes.js';
     else check = `The two quotes disagree (${money(Q)} at ${a} would be ${money(Q / ssSurvivorFactor(sfra, a))} at full retirement age): the planner uses your full-retirement-age quote.`;
     return [note, check];
   }
+  // The line under the couple's survivor start select: what the survivor benefit pays from when, or why the rule is not used.
+  function coupleNoteFor(ctx) {
+    const r = ssCoupleSurvivorStart(ctx);
+    if (r === null) return '';
+    const inputs = ctx.inputs,
+      d = inputs.survivorPartner === 'B' ? 'B' : 'A',
+      s = d === 'A' ? 'B' : 'A';
+    if (r.reason === 'atClaim') return `Not used: Partner ${d}'s amount is entered as paid at its start age.`;
+    if (r.reason === 'unmarried') return 'Not used: no survivor benefit without a marriage at the death.';
+    if (r.reason === 'none') return `Not used: Partner ${d} has no Social Security amount entered.`;
+    if (r.reason === 'past') return `Not used: Partner ${s} is past full retirement age at the death, so the survivor benefit is not reduced.`;
+    const capped = r.capped ? `, capped at ${pctText(r.capPct)} of Partner ${d}'s amount because Partner ${d} claimed early` : '';
+    return `Starts at ${r.x}: ${money(r.monthly)} a month, ${pctText(r.pct)} of the full survivor amount${capped}.${r.ownHigher ? ` (Partner ${s}'s own benefit is higher, so it is paid instead.)` : ''}`;
+  }
   export function renderSsSurvivorNotes() {
-    const [note, check] = notesFor(storeContext({ withPlan: false }));
+    const ctx = storeContext({ withPlan: false }),
+      [note, check] = notesFor(ctx);
+    document.getElementById('ssSurvivorCoupleNote').textContent = coupleNoteFor(ctx);
     document.getElementById('ssSurvivorNote').textContent = note;
     document.getElementById('ssSurvivorCheck').textContent = check;
   }

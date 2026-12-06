@@ -239,6 +239,41 @@ async function runSsPia(browser) {
   console.log(`[US SS pia] survivor symmetry test passed (${a.length} years, A-dies == B-dies, the widow's limit)`);
 }
 
+// Survivor start for a couple (PR B, task B1): partners of 62 (born 1964, full retirement age 67), the one who dies has 1,750 a
+// month claiming at 67 and the survivor 2,000 claiming at 62; the death is at 63, so the survivor (62 in the death year) is under 66
+// and the key 66 moves their start from 63 to 66. A-dies must equal B-dies in every row from the death year, and the survivor is
+// paid their own 16,800 until the start.
+async function runSsCoupleStart(browser) {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('file://' + plannerPath('Planner_US.html'));
+  await page.waitForTimeout(250);
+  const base = {
+    taxable: 400000, cash: 30000, tradIraA: 0, tradIraB: 0, trad401kA: 300000, trad401kB: 300000, rothIraA: 50000, rothIraB: 50000,
+    roth401kA: 0, roth401kB: 0, singlePerson: false, filingStatus: 'mfj', ageA: 62, ageB: 62, retireAgeA: 62, retireAgeB: 62,
+    lifeExpectancyA: 90, lifeExpectancyB: 90, incomeA: 0, incomeB: 0,
+    ssBenefitBasisA: 'pia', ssBenefitBasisB: 'pia', acaEnabled: false, healthcare: 0, stateTax: 'tx', inflation: 0, medicalInflation: 0,
+    survivorEnabled: true, survivorDeathAge: 63, survivorSpendingPct: 70, spending: 60000, tenure: 'rent', rent: 0, ssSurvivorCoupleStartAge: 66,
+  };
+  const rowsFor = (p) => page.evaluate((s) => { window.__test_replaceState(s); return JSON.parse(JSON.stringify(window.__test_simulate().rows)); }, { ...base, ...p });
+  const a = await rowsFor({ survivorPartner: 'A', ssMonthlyA: 1750, ssMonthlyB: 2000, ssStartAgeA: 67, ssStartAgeB: 62 }),
+    b = await rowsFor({ survivorPartner: 'B', ssMonthlyA: 2000, ssMonthlyB: 1750, ssStartAgeA: 62, ssStartAgeB: 67 });
+  assert.deepStrictEqual(errors, [], 'page errors: ' + errors);
+  await page.close();
+  const D = 1;
+  assert.strictEqual(a.length, b.length);
+  assert(Math.abs(a[D].ss - 24000 * 0.7) <= 0.01, 'US SS couple start: the survivor keeps their own benefit before the survivor start');
+  const diffs = [];
+  for (let i = D; i < a.length; i++)
+    for (const key of new Set([...Object.keys(a[i]), ...Object.keys(b[i])])) {
+      if (typeof a[i][key] !== 'number' && typeof b[i][key] !== 'number') continue;
+      if (!(Math.abs(a[i][key] - b[i][key]) <= 0.01)) diffs.push('age ' + a[i].age + ': ' + key + ' when A dies = ' + a[i][key] + ', when B dies = ' + b[i][key]);
+    }
+  assert.deepStrictEqual(diffs.slice(0, 6), [], 'US SS couple start: survivor outcome depends on who dies:\n' + diffs.slice(0, 6).join('\n'));
+  console.log('[US SS couple start] survivor symmetry test passed (' + a.length + ' years, A-dies == B-dies, the survivor starts at 66)');
+}
+
 // SS claiming optimizer PR 5: the spousal benefit. Mirrored partners of 62 (A 3,000 and B 1,000 a month at full retirement
 // age, against A 1,000 and B 3,000), both claiming at 62, married; the higher earner dies at 75. Before the death the lower
 // earner is paid the spousal excess on top of their own benefit; from it, the survivor benefit. The household where A dies must
@@ -351,6 +386,7 @@ async function runAssetJoint(browser) {
   await runIraBasis(browser);
   await runSsPia(browser);
   await runSsSpousal(browser);
+  await runSsCoupleStart(browser);
   await runIraBackdoor(browser);
   await runAssetJoint(browser);
   await run(browser, 'Planner_Canada.html', false);

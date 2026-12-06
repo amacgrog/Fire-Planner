@@ -367,6 +367,13 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   left out of `monteCarloSeed` by name and appended to `fingerprintJson` only for a widowed single person, each away from its
   default. `ssSurvivorMonthlyFra` is an estimate field gated on `singlePerson && ssWidowed` (`ESTIMATE_GATED_GROUPS`) and in the
   `retire`, `spend` and `convert` goals' fields.
+- **A couple's survivor start (US, couple survivor PR B).** `ssSurvivorCoupleStartAge`: a FIELDS choice with `manual: true`,
+  `valueAs: 'number'` and `values` `[null, 60, ..., 67]` (`null`, "As soon as it can start", the default), the select
+  `#ssSurvivorCoupleStartAge` in `#survivorFields`, wired by hand beside the widowed select in `ss-survivor-inputs.js` (one
+  listener per select; `syncSsSurvivorStart()` sets both), with its note `#ssSurvivorCoupleNote` (`renderSsSurvivorNotes()`).
+  Not MCP-exposed. Left out of `monteCarloSeed` by name; appended to `fingerprintJson` only for a couple with `survivorEnabled`
+  and a value other than `null`. The claiming card's Apply (`claiming-card.js`) writes it for a couple's survivor axis
+  ([us-social-security.md](us-social-security.md), "The card and Apply").
 - **Federal rate what-if (US, feedback C2).** `fedRateChangePct` (default 0, -50 to 50), `fedRateChangeYear` (default 2030) and
   `fedRateChangeGains` (default true, a `trueUnlessFalse` bool, MCP-exposed): the engine side is in
   [us-federal-tax.md](us-federal-tax.md), "The federal rate what-if". The input rules, the preset constants

@@ -36,8 +36,10 @@ Non-goals (named in one line on the card or in the README):
 - the disabled widow(er)'s benefit at 50-59, the child-in-care benefit, child benefits and the family maximum;
 - divorced-spouse benefits; the $255 lump-sum death payment;
 - the January lag of delayed credits; claiming in months rather than whole years;
-- searching the survivor's start age for a couple whose partner dies mid-plan (owner, 2026-11-21, option a: a fixed rule,
-  section 5.3). Once a death has happened, the user switches to the widowed input and the card searches it for real;
+- (Reversed 2026-12-05, owner: the survivor's start age for a couple whose partner dies mid-plan is now an input,
+  `ssSurvivorCoupleStartAge`, and the card searches it; see section 5.3.) Before the reversal this read: searching the
+  survivor's start age for a couple was out (2026-11-21, option a: a fixed rule). Once a death has happened, the user can
+  still switch to the widowed input;
 - Monte Carlo or the historical view as the ranking (they are not used to choose; section 6);
 - Canada (section 11).
 
@@ -142,8 +144,10 @@ marriage), the "keep the greater of the two" swap in `socialSecurityIncome` is r
 - The survivor benefit at survivor start age x: B x f(x), except when the deceased had claimed before full retirement
   age, where the widow's limit applies: min(PIA x f(x), max(82.5% of PIA, R)), R the deceased's reduced benefit (never
   R x f(x)).
-- **The survivor benefit starts in the death year, or at the survivor's age 60 if that is later** (owner, 2026-11-21,
-  option a), cut by `f` at that age. No input; this is what most survivors do.
+- **The survivor benefit starts in the death year, or at the survivor's age 60 if that is later, or at the couple's survivor
+  start age if that is later still** (owner, 2026-11-21, option a: a fixed rule with no input; amended 2026-12-05, owner: the
+  input `ssSurvivorCoupleStartAge`, `null` or a whole age 60 to 67, `null` being the old rule to the bit), cut by `f` at that
+  age. The key is read only with survivor modeling on. Most survivors start as soon as they can, which is the default.
 - The survivor is paid the higher of their own benefit (from their own start age, in either basis) and the survivor
   benefit.
 

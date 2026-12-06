@@ -52,7 +52,8 @@ import { monteCarloBands } from '../format/monte-carlo-bands.js';
   // A fixed-term loan's revolving keys (feedback B3) are left out too (withoutInertListKeys): every save with a loan would get a new seed.
   // ssBenefitBasisA/B and ssCollectingA/B (US, SS claiming optimizer PR 1) are left out by name too: the new keys would change every
   // US seed, and with a basis switched the same seed runs the same market paths, so the difference is the basis's alone.
-  // The widowed keys (US, SS claiming optimizer PR 2) are left out by name too, for the same reasons.
+  // The widowed keys (US, SS claiming optimizer PR 2) are left out by name too, for the same reasons. So is ssSurvivorCoupleStartAge
+  // (US, SS couple-survivor view PR B): the new key would change every US seed, and the same seed runs the same market paths.
   // fedRateChangePct, fedRateChangeYear and fedRateChangeGains (US, feedback C2) are left out by name too: the new keys would change
   // every US seed, and with a rate change on, the same seed runs the same market paths, so the difference is the rates' alone.
   // buyPriceBasis (home growth PR 2) is left out by name too: the new key would change every seed, and with the budget basis the same seed
@@ -62,7 +63,7 @@ import { monteCarloBands } from '../format/monte-carlo-bands.js';
   // incomeChanges (US, PR 5) counts only when it holds a row, appended after the rest (spec 9's rule for every new key): the empty default
   // would change every US seed, and a plan with changes gets its own seed. otherAssets (US, PR 7) is the same, appended after incomeChanges.
   export function monteCarloSeed(taxYear, pathCount, inputs) {
-    const { dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, storedPlan, marketScenario, rothConvStartSearch, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, buyPriceBasis, bondTradPct, bridgeBondYears, withdrawalTiming, incomeChanges, otherAssets, ...rest } = withoutInertListKeys(inputs);
+    const { dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, storedPlan, marketScenario, rothConvStartSearch, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, ssSurvivorCoupleStartAge, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, buyPriceBasis, bondTradPct, bridgeBondYears, withdrawalTiming, incomeChanges, otherAssets, ...rest } = withoutInertListKeys(inputs);
     const withChanges = incomeChanges !== undefined && incomeChanges.length > 0 ? { ...rest, incomeChanges } : rest;
     const hashed = otherAssets !== undefined && otherAssets.length > 0 ? { ...withChanges, otherAssets } : withChanges;
     const canonical = JSON.stringify(hashed, (k, v) =>

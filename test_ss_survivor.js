@@ -143,6 +143,86 @@ const SETUP = [
     assert.deepStrictEqual(errors, [], 'no page errors: ' + errors.join('; '));
     await page.close();
 
+    // PR B, Task B2: a couple's survivor start select. Both 62 (born 1964, full retirement age 67), 'pia', married; A 1,750 a
+    // month claiming at 67, B 2,000 claiming at 62; A dies at 63, so B is 63 at the death. Figures are invented.
+    const c = await open(browser, { width: 1280, height: 900 });
+    const COUPLE = [
+      ['singlePerson', false], ['ageA', 62], ['ageB', 62], ['retireAgeA', 62], ['retireAgeB', 62], ['lifeExpectancyA', 90], ['lifeExpectancyB', 90],
+      ['incomeA', 0], ['incomeB', 0], ['inflation', 0], ['ssMonthlyA', 1750], ['ssMonthlyB', 2000], ['ssStartAgeA', 67], ['ssStartAgeB', 62],
+    ];
+    for (const [id, v] of COUPLE) await c.set(id, v);
+    await c.page.selectOption('#ssBenefitBasisA', 'pia');
+    await c.page.selectOption('#ssBenefitBasisB', 'pia');
+    const cshown = (id) => c.page.evaluate((id) => document.getElementById(id).offsetParent !== null, id);
+    const cread = (age) =>
+      c.page.evaluate((age) => {
+        window.__test_flushRender();
+        return {
+          ss: window.fireProjectionRows.find((r) => r.age === age).ss,
+          note: document.getElementById('ssSurvivorCoupleNote').textContent,
+          summary: document.getElementById('survivorGroupState').textContent,
+        };
+      }, age);
+    await c.page.evaluate(() => (document.getElementById('survivorEnabled').closest('details.group').open = true));
+    await c.set('survivorEnabled', false);
+    assert(!(await cshown('ssSurvivorCoupleStartAge')), 'survivor modeling off: the select is hidden');
+    await c.set('survivorEnabled', true);
+    await c.set('survivorPartner', 'A');
+    await c.set('survivorDeathAge', 63);
+    assert(await cshown('ssSurvivorCoupleStartAge'), 'survivor modeling on: the select is shown');
+    assert.strictEqual(await c.page.evaluate(() => document.getElementById('ssSurvivorCoupleStartAge').value), '', 'the default is the first option');
+    assert.strictEqual(await c.page.evaluate(() => document.querySelector('#ssSurvivorCoupleStartAge option').textContent), 'As soon as it can start (at the death, or at 60)');
+    assert.deepStrictEqual(await c.page.evaluate(() => [...document.querySelectorAll('#ssSurvivorCoupleStartAge option')].map((o) => o.value)), ['', '60', '61', '62', '63', '64', '65', '66', '67']);
+    let cr = await cread(64);
+    assert.strictEqual(cr.note, 'Starts at 63: $1,465 a month, 83.7% of the full survivor amount.', 'the first option note: ' + cr.note);
+    const early = cr.ss;
+    await c.page.selectOption('#ssSurvivorCoupleStartAge', '67');
+    cr = await cread(66);
+    assert.strictEqual(cr.note, 'Starts at 67: $1,750 a month, 100% of the full survivor amount.', 'the 67 note: ' + cr.note);
+    assert(/survivor benefit at 67/.test(cr.summary), 'the survivor group summary names the start: ' + cr.summary);
+    assert(cr.ss !== (await (async () => { await c.page.selectOption('#ssSurvivorCoupleStartAge', ''); return (await cread(66)).ss; })()), 'a later start changes the survivor\'s Social Security at 66');
+    await c.page.selectOption('#ssSurvivorCoupleStartAge', '67');
+    assert.strictEqual((await cread(67)).ss, 21000, 'at 67 the survivor benefit pays 21,000 a year (the base, unreduced)');
+    assert(near((await cread(66)).ss, 24000 * (2520 / 3600)), 'at 66 only the survivor\'s own benefit is paid');
+    // Reload keeps the choice.
+    await c.page.reload();
+    await c.page.waitForFunction(() => Array.isArray(window.fireProjectionRows) && window.fireProjectionRows.length > 0);
+    assert.deepStrictEqual(await c.page.evaluate(() => [window.__test_getState().ssSurvivorCoupleStartAge, document.getElementById('ssSurvivorCoupleStartAge').value]), [67, '67'], 'reload keeps the choice');
+    await c.page.evaluate(() => (document.getElementById('survivorEnabled').closest('details.group').open = true));
+    await c.page.selectOption('#ssSurvivorCoupleStartAge', '');
+    assert.strictEqual(await c.page.evaluate(() => window.__test_getState().ssSurvivorCoupleStartAge), null, 'the first option stores null');
+    // The survivor's own benefit higher than the survivor benefit.
+    await c.set('ssMonthlyB', 4000);
+    assert.strictEqual((await cread(64)).note, "Starts at 63: $1,465 a month, 83.7% of the full survivor amount. (Partner B's own benefit is higher, so it is paid instead.)");
+    await c.set('ssMonthlyB', 2000);
+    // The widow's limit: A claimed at 62 (factor 0.7), dying at 63, the key 67: min(1,750, max(1,443.75, 1,225)).
+    await c.set('ssStartAgeA', 62);
+    await c.page.selectOption('#ssSurvivorCoupleStartAge', '67');
+    assert.strictEqual((await cread(64)).note, "Starts at 67: $1,444 a month, 100% of the full survivor amount, capped at 82.5% of Partner A's amount because Partner A claimed early.");
+    await c.page.selectOption('#ssSurvivorCoupleStartAge', '');
+    await c.set('ssStartAgeA', 67);
+    // The reasons the rule does not run.
+    await c.page.selectOption('#ssBenefitBasisA', 'atClaim');
+    assert.strictEqual((await cread(64)).note, "Not used: Partner A's amount is entered as paid at its start age.");
+    await c.page.selectOption('#ssSurvivorCoupleStartAge', '67');
+    assert(!/survivor benefit at/.test((await cread(64)).summary), 'the rule is not used: the group summary does not name the start');
+    await c.page.selectOption('#ssBenefitBasisA', 'pia');
+    assert(/survivor benefit at 67/.test((await cread(64)).summary), 'the rule is in force: the group summary names the start');
+    await c.page.selectOption('#ssSurvivorCoupleStartAge', '');
+    await c.page.selectOption('#ssBenefitBasisA', 'atClaim');
+    await c.page.selectOption('#ssBenefitBasisA', 'pia');
+    await c.page.evaluate(() => { window.__test_replaceState({ ...window.__test_getState(), filingStatus: 'single' }); window.__test_syncControls(); document.getElementById('realBtn').click(); });
+    assert.strictEqual((await cread(64)).note, 'Not used: no survivor benefit without a marriage at the death.');
+    await c.page.evaluate(() => { window.__test_replaceState({ ...window.__test_getState(), filingStatus: 'mfj' }); window.__test_syncControls(); document.getElementById('realBtn').click(); });
+    await c.set('ssMonthlyA', 0);
+    assert.strictEqual((await cread(64)).note, 'Not used: Partner A has no Social Security amount entered.');
+    await c.set('ssMonthlyA', 1750);
+    await c.set('survivorDeathAge', 75);
+    assert.strictEqual((await cread(64)).note, 'Not used: Partner B is past full retirement age at the death, so the survivor benefit is not reduced.');
+    await c.set('survivorDeathAge', 63);
+    assert.deepStrictEqual(c.errors, [], 'couple: no page errors: ' + c.errors.join('; '));
+    await c.page.close();
+
     // 390x844 with the group open: no horizontal overflow.
     const m = await open(browser, { width: 390, height: 844 });
     for (const [id, v] of SETUP) await m.set(id, v);
@@ -152,6 +232,10 @@ const SETUP = [
       document.getElementById('ssWidowed').closest('details.group').open = true;
     });
     assert(await m.page.isVisible('#ssSurvivorStartAge'), 'mobile: the select is shown');
+    await m.set('singlePerson', false);
+    await m.set('survivorEnabled', true);
+    await m.page.evaluate(() => (document.getElementById('survivorEnabled').closest('details.group').open = true));
+    assert(await m.page.isVisible('#ssSurvivorCoupleStartAge'), 'mobile: the couple select is shown');
     const overflow = await m.page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     assert.strictEqual(overflow, false, 'mobile: no horizontal overflow');
     assert.deepStrictEqual(m.errors, [], 'mobile: no page errors: ' + m.errors.join('; '));

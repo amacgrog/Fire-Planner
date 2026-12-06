@@ -5,7 +5,7 @@ import { it, afterAll, expect } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 178;
+const NEW_COUNT = 246;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -532,4 +532,177 @@ it('a couple with a death inside the claiming ages: the death line, the headers,
   folded.current = { ...folded.current, cell: -1, a: 68, b: 72 };
   folded.top[0] = { cell: -1, measure: M(450000) };
   c.expect(t.claimCurrentLine(folded).includes('never paid')).toBe(false);
+});
+
+// ---- Couple survivor PR B: a couple's survivor start ----
+
+// A couple where Partner A dies (at 72, past the claiming ages; at 60 when A's axis is 'deceased') and Partner B's survivor
+// benefit can start at 63 to 67. Cells row-major, survivor by A by B, as the search builds them; `fixedA` / `fixedB` fix an own
+// axis (null in the cells). `cur` and `best` are [survivor, a, b]; `bestToday` re-measures the best (its grid figure by default).
+const sAt = (r, s, a, b) => r.cells.findIndex((x) => x.survivor === s && x.a === a && x.b === b);
+function coupleSurv({ av = [62, 67, 70], bv = [62, 67], fixedA = null, fixedB = null, value = (s, a, b) => 500000 + 1000 * s + 100 * a - 10 * b, cur = [63, 67, 62], best = [66, 67, 62], bestToday = null } = {}) {
+  const sv = range(63, 67),
+    A = fixedA ? [null] : av,
+    B = fixedB ? [null] : bv;
+  const cells = [];
+  for (const s of sv) for (const a of A) for (const b of B) cells.push({ survivor: s, a, b, sameAs: null, measure: M(value(s, a ?? 0, b ?? 0)) });
+  const r = {
+    status: 'ok', kind: 'couple', ownFixed: null,
+    axes: { kind: 'couple', a: axis(av, 67, fixedA), b: axis(bv, 62, fixedB), survivor: axis(sv, cur[0]), death: { partner: 'A', age: fixedA === 'deceased' ? 60 : 72, unclaimed: null } },
+    cells, gridBest: 0, longevity: null, runs: cells.length, plannings: 0,
+  };
+  const ci = sAt(r, cur[0], fixedA ? null : cur[1], fixedB ? null : cur[2]),
+    bi = sAt(r, best[0], fixedA ? null : best[1], fixedB ? null : best[2]),
+    bm = bestToday === null ? cells[bi].measure : M(bestToday);
+  r.current = { cell: ci, survivor: cur[0], a: fixedA ? null : cur[1], b: fixedB ? null : cur[2], sameAs: null, measure: cells[ci].measure };
+  r.top = [{ cell: ci, measure: cells[ci].measure }, { cell: bi, measure: bm }];
+  r.best = { cell: bi, isCurrent: bi === ci, measure: bm, gain: bm.today - cells[ci].measure.today };
+  return r;
+}
+const noNull = (xs) => xs.every((x) => !String(x).includes('null'));
+
+it('a couple survivor start: names, the Apply label, the first age', async () => {
+  const t = await load();
+  const r = coupleSurv();
+  c.expect(t.claimChoiceText(r, sAt(r, 66, 67, 62))).toBe("Partner A at 67, Partner B at 62; Partner B's survivor benefit at 66");
+  c.expect(t.claimChoiceText(r, sAt(r, 63, 67, 62))).toBe("Partner A at 67, Partner B at 62; Partner B's survivor benefit at 63 (as soon as it can start)");
+  c.expect(t.claimChoiceText(r, sAt(r, 66, 67, 62), { short: true })).toBe('67 / 62 / s66');
+  c.expect(t.claimChoiceText(r, sAt(r, 64, 67, 67))).toBe("both at 67; Partner B's survivor benefit at 64");
+  c.expect(t.claimApplyLabel(r)).toBe('Apply: A at 67, B at 62, survivor at 66');
+  c.expect(t.claimCellTip(r, sAt(r, 66, 67, 62)).head).toBe('A at 67, B at 62, survivor at 66');
+  c.expect(t.claimSurvivorFirst(r)).toBe(63);
+  c.expect(t.claimSurvivorFull(r)).toBe(null);
+  c.expect(t.claimSurvivorFirst(couple())).toBe(null);
+  c.expect(t.claimSurvivorFirst(widowed())).toBe(null);
+  // The headline names the survivor start.
+  c.expect(t.claimHeadline(r).startsWith("Best: Partner A at 67, Partner B at 62; Partner B's survivor benefit at 66. After-tax end value $3,000 more than your current choice (Partner A at 67, Partner B at 62; Partner B's survivor benefit at 63 (as soon as it can start))")).toBe(true);
+  // Partner B dies: Partner A's survivor benefit.
+  r.axes.death.partner = 'B';
+  c.expect(t.claimChoiceText(r, sAt(r, 66, 67, 62))).toBe("Partner A at 67, Partner B at 62; Partner A's survivor benefit at 66");
+});
+
+it('a couple survivor start: the cell a pair shows (Decision 7b)', async () => {
+  const t = await load();
+  // The best (64, 70, 62) is shown for its pair though the pair's 67 has the higher grid figure.
+  const r = coupleSurv({ best: [64, 70, 62] });
+  c.expect(t.claimPairCell(r, 70, 62)).toBe(sAt(r, 64, 70, 62));
+  // Another pair: the grid winner (the latest start pays the most here).
+  c.expect(t.claimPairCell(r, 67, 67)).toBe(sAt(r, 67, 67, 67));
+  // The pair holding the current cell (63, 67, 62) shows its winner, 67, labelled by its difference (+$4K), not "current".
+  const shown = t.claimPairCell(r, 67, 62);
+  c.expect(shown).toBe(sAt(r, 67, 67, 62));
+  c.expect(t.claimCellLabel(r, shown)).toBe('+$4K');
+  // Ties: the current cell first (65 here), else the earliest survivor start.
+  const tie = coupleSurv({ value: (s, a) => (a === 70 ? 600000 : 500000), cur: [65, 67, 62], best: [63, 70, 62] });
+  c.expect(t.claimPairCell(tie, 67, 62)).toBe(sAt(tie, 65, 67, 62));
+  c.expect(t.claimCellLabel(tie, sAt(tie, 65, 67, 62))).toBe('current');
+  c.expect(t.claimPairCell(tie, 62, 67)).toBe(sAt(tie, 63, 62, 67));
+  // No survivor axis: the pair's one cell.
+  c.expect(t.claimPairCell(couple(), 70, 62)).toBe(cAt(couple(), 70, 62));
+  // The same-age pick reads each diagonal pair through claimPairCell: (62, 62) shows the best (re-measured at 700,000), not its
+  // 66 (800,000 on the kept plan); (67, 67) pays 500,000.
+  const d = coupleSurv({ value: (s, a, b) => (a === 62 && b === 62 ? (s === 66 ? 800000 : 650000) : 500000), best: [63, 62, 62], bestToday: 700000 });
+  c.expect(t.claimSameAge(d)).toStrictEqual({ cell: sAt(d, 63, 62, 62), canon: sAt(d, 63, 62, 62), measure: M(700000) });
+  c.expect(t.claimHeadline(d).endsWith(' It is also the best age for both of you to share.')).toBe(true);
+  const d2 = coupleSurv({ value: (s, a, b) => (a === 67 && b === 67 && s === 65 ? 650000 : 500000), best: [63, 70, 62], bestToday: 700000 });
+  c.expect(t.claimHeadline(d2).endsWith(" Same age for both: best at 67 with Partner B's survivor benefit at 65, $50,000 less than the best.")).toBe(true);
+});
+
+it('a couple survivor start: the layouts (Decision 7a)', async () => {
+  const t = await load();
+  c.expect(t.claimGridLayout(coupleSurv())).toStrictEqual({ rowKey: 'a', colKey: 'b', head: 'A ↓<br>B →', pairs: true });
+  const byB = coupleSurv({ fixedA: 'deceased', cur: [63, null, 62], best: [66, null, 62] });
+  c.expect(t.claimGridLayout(byB)).toStrictEqual({ rowKey: 'survivor', colKey: 'b', head: 'Survivor ↓<br>B →', pairs: false });
+  const byA = coupleSurv({ fixedB: 'collecting', cur: [63, 67, null], best: [66, 70, null] });
+  c.expect(t.claimGridLayout(byA)).toStrictEqual({ rowKey: 'survivor', colKey: 'a', head: 'Survivor ↓<br>A →', pairs: false });
+  const only = coupleSurv({ fixedA: 'deceased', fixedB: 'collecting', cur: [63, null, null], best: [67, null, null] });
+  c.expect(t.claimGridLayout(only)).toStrictEqual({ rowKey: 'survivor', colKey: 'b', head: 'Survivor at', pairs: false });
+  // The layouts without a couple's survivor axis are unchanged.
+  c.expect(t.claimGridLayout(couple())).toStrictEqual({ rowKey: 'a', colKey: 'b', head: 'A ↓<br>B →', pairs: false });
+  c.expect(t.claimGridLayout(couple({ fixedB: 'atClaim' }))).toStrictEqual({ rowKey: 'b', colKey: 'a', head: 'A at', pairs: false });
+  c.expect(t.claimGridLayout(couple({ fixedA: 'collecting' }))).toStrictEqual({ rowKey: 'a', colKey: 'b', head: 'B at', pairs: false });
+  c.expect(t.claimGridLayout(single())).toStrictEqual({ rowKey: 'survivor', colKey: 'a', head: 'Claim at', pairs: false });
+  c.expect(t.claimGridLayout(widowed())).toStrictEqual({ rowKey: 'survivor', colKey: 'a', head: 'Survivor ↓<br>own →', pairs: false });
+  c.expect(t.claimGridLayout(widowed({ ownFixed: 'atClaim' })).head).toBe('Survivor at');
+  c.expect(t.claimGridLayout(widowed({ survivorFixed: 'collecting' })).head).toBe('Own at');
+  // Survivor only.
+  const so = only.best.cell;
+  c.expect(t.claimChoiceText(only, so)).toBe("Partner B's survivor benefit at 67");
+  c.expect(t.claimChoiceText(only, so, { short: true })).toBe('s67');
+  c.expect(t.claimApplyLabel(only)).toBe('Apply: survivor at 67');
+  c.expect(t.claimCellTip(only, so).head).toBe('Survivor at 67');
+  c.expect(t.claimFixedLine(only)).toBe("Only Partner B's survivor benefit start is searched: Partner A dies before a benefit could start and Partner B already collects.");
+  c.expect(t.claimLegend(only).startsWith("Rows: the age Partner B's survivor benefit starts at. Each cell:")).toBe(true);
+  c.expect(noNull(only.cells.map((x, i) => t.claimCellTitle(only, i) + t.claimCellLabel(only, i) + t.claimChoiceText(only, i, { short: true })).concat([t.claimHeadline(only), t.claimLegend(only), t.claimCurrentLine(only)]))).toBe(true);
+  // Survivor by B.
+  const sb = byB.best.cell;
+  c.expect(t.claimChoiceText(byB, sb)).toBe("Partner B at 62; Partner B's survivor benefit at 66");
+  c.expect(t.claimChoiceText(byB, sb, { short: true })).toBe('62 / s66');
+  c.expect(t.claimApplyLabel(byB)).toBe('Apply: B at 62, survivor at 66');
+  c.expect(t.claimFixedLine(byB)).toBe("Only Partner B's start and survivor benefit start are searched: Partner A dies before a benefit could start.");
+  c.expect(t.claimLegend(byB).startsWith("Rows: the age Partner B's survivor benefit starts at. Columns: the age Partner B claims at. Each cell:")).toBe(true);
+  c.expect(noNull(byB.cells.map((x, i) => t.claimCellTitle(byB, i) + t.claimCellLabel(byB, i) + t.claimChoiceText(byB, i, { short: true })).concat([t.claimHeadline(byB), t.claimLegend(byB)]))).toBe(true);
+  // The pair-reduced legend and fixed line.
+  const p = coupleSurv();
+  c.expect(t.claimLegend(p).startsWith("Rows: the age Partner A's benefit starts. Columns: the age Partner B's benefit starts. Each cell shows the pair with the best start for Partner B's survivor benefit. Each cell:")).toBe(true);
+  c.expect(t.claimLegend(p).includes('"same as 67 / 62 / s64" (A / B / survivor)')).toBe(true);
+  c.expect(t.claimFixedLine(p)).toBe('');
+});
+
+it('a couple survivor start: the shades scale over the shown cells', async () => {
+  const t = await load();
+  // The hidden cell (66, 67, 62) pays the most; its pair shows the best (64). Shown: (62, 62) 572,580, (62, 67) 572,530,
+  // (67, 62) 570,080, (67, 67) 573,030, (70, 62) 573,380, (70, 67) 573,330.
+  const r = coupleSurv({ value: (s, a, b) => (s === 66 && a === 67 && b === 62 ? 900000 : 500000 + 1000 * s + 100 * a - 10 * b), best: [64, 67, 62] });
+  const shown = [];
+  for (const a of [62, 67, 70]) for (const b of [62, 67]) shown.push(t.claimPairCell(r, a, b));
+  const sh = t.claimShades(r, shown);
+  c.expect(sh[4]).toBe('color-mix(in srgb, var(--green) 45%, transparent)');
+  c.expect(sh[2]).toBe('color-mix(in srgb, var(--green) 8%, transparent)');
+  // A run-out cell is on the red scale; one distinct value gives the middle shade.
+  const s1 = single();
+  s1.cells[1].measure = M(0, 84);
+  const all = t.claimShades(s1, s1.cells.map((x, i) => i));
+  c.expect(all[1]).toBe('color-mix(in srgb, var(--red) 26%, transparent)');
+  c.expect(all[0]).toBe('color-mix(in srgb, var(--green) 8%, transparent)');
+});
+
+it('a re-measured top entry that is itself a twin shows its own-plan figures', async () => {
+  const t = await load();
+  const r = single();
+  // Cell 7 (69) pays as cell 4 (66) does and was re-measured with its own plan.
+  r.cells[7].sameAs = 4;
+  r.cells[7].measure = r.cells[4].measure;
+  r.cells[2].sameAs = 4;
+  r.cells[2].measure = r.cells[4].measure;
+  r.top[2] = { cell: 7, measure: M(175000) };
+  c.expect(t.claimShownMeasure(r, 7)).toStrictEqual(M(175000));
+  c.expect(t.claimShownMeasure(r, 4)).toStrictEqual(M(175000));
+  c.expect(t.claimShownMeasure(r, 2)).toStrictEqual(M(175000));
+  c.expect(t.claimRechecked(r, 4)).toBe(true);
+  c.expect(t.claimCellLabel(r, 4)).toBe('+$75K');
+  c.expect(t.claimCellLabel(r, 7)).toBe('same as 66');
+});
+
+it('the fixed line names the survivor; the re-checked marker on a twin', async () => {
+  const t = await load();
+  // B dies, A's own axis fixed (collecting): B's start varies and the survivor benefit is A's.
+  const bDies = coupleSurv({ fixedA: 'collecting', cur: [63, null, 62], best: [66, null, 62] });
+  bDies.axes.death = { partner: 'B', age: 72, unclaimed: null };
+  c.expect(t.claimFixedLine(bDies)).toBe("Only Partner B's start and Partner A's survivor benefit start are searched: Partner A already collects.");
+  // A dies with A's folded axis varied, B fixed (collecting): the survivor benefit is B's.
+  const aFolded = coupleSurv({ av: [62, 63, 66], fixedB: 'collecting', cur: [63, 62, null], best: [66, 66, null] });
+  aFolded.axes.death = { partner: 'A', age: 66, unclaimed: 66 };
+  c.expect(t.claimFixedLine(aFolded)).toBe("Only Partner A's start and Partner B's survivor benefit start are searched: Partner B already collects.");
+  // A re-measured top entry that is a twin carries the dot; another twin of its canonical cell does not; the current cell does not.
+  const r = single();
+  r.cells[7].sameAs = 4;
+  r.cells[2].sameAs = 4;
+  r.top[2] = { cell: 7, measure: M(175000) };
+  c.expect(t.claimMarkRechecked(r, 7)).toBe(true);
+  c.expect(t.claimMarkRechecked(r, 4)).toBe(true);
+  c.expect(t.claimMarkRechecked(r, 2)).toBe(false);
+  c.expect(t.claimMarkRechecked(r, 0)).toBe(false);
+  c.expect(t.claimMarkRechecked(r, 5)).toBe(false);
+  c.expect(t.claimMarkRechecked(single({ plannings: 0 }), 8)).toBe(false);
 });

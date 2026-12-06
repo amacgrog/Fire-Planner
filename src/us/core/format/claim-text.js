@@ -1,7 +1,7 @@
 // The claiming card's text (SS claiming optimizer PR 4; couples, PR 5): a choice's name, the headline, a cell's label and tooltip, the longevity sentence and the fixed-axis lines
 
 import { compact, money } from '../../../shared/core/format/numbers.js';
-import { claimPick } from '../optimizer/claim-rank.js';
+import { claimPairGridPick, claimPick } from '../optimizer/claim-rank.js';
 
 // Every function reads a claiming search's result (claim-search.js, "The result" in the PR 3 plan) as plain data; `i` is a
 // cell's index, or -1 for the current choice when it is outside the grid.
@@ -40,11 +40,74 @@ import { claimPick } from '../optimizer/claim-rank.js';
     return c.a === c.b && !unclaimedAt(r, 'a', c.a) && !unclaimedAt(r, 'b', c.b);
   }
 
-  // The survivor axis's last age (the survivor full retirement age rounded up to a whole year), or null with no survivor axis
-  // searched: the cell Apply writes as the null "at full retirement age" start (it pays the same).
+  // A couple's survivor start axis when it is searched (couple survivor PR B, Decision 5), else null.
+  function coupleSurvivorAxis(r) {
+    const s = r.kind === 'couple' ? (r.axes.survivor ?? null) : null;
+    return s !== null && s.fixed === null ? s : null;
+  }
+  // The partner a couple's survivor benefit is paid to (the one who does not die).
+  function survivorWho(r) {
+    return r.axes.death.partner === 'A' ? 'B' : 'A';
+  }
+  // A widowed person's survivor axis's last age (the survivor full retirement age rounded up to a whole year), or null with no
+  // survivor axis searched (and for a couple): the cell Apply writes as the null "at full retirement age" start (it pays the same).
   export function claimSurvivorFull(r) {
     const s = r.axes.survivor;
-    return s !== null && s.fixed === null ? s.ages[s.ages.length - 1] : null;
+    return r.kind === 'widowed' && s !== null && s.fixed === null ? s.ages[s.ages.length - 1] : null;
+  }
+  // A couple's survivor axis's first age (couple survivor PR B, Decision 8), else null: the "as soon as it can start" cell, which
+  // Apply writes as the key's null when null resolves to it.
+  export function claimSurvivorFirst(r) {
+    const s = coupleSurvivorAxis(r);
+    return s === null ? null : s.ages[0];
+  }
+  // Whether the grid is reduced per (a, b) pair (Decision 7a): a couple's survivor axis with both own axes varied.
+  function pairReduced(r) {
+    return coupleSurvivorAxis(r) !== null && r.axes.a.fixed === null && r.axes.b.fixed === null;
+  }
+  // The cell an (a, b) pair shows (Decision 7b): the best cell when it is in the pair, else the pair's grid pick
+  // (claimPairGridPick: the claimPick winner over the pair's grid measures, the current cell first, then by survivor start).
+  // Without a couple's survivor axis, the pair's one cell.
+  export function claimPairCell(r, a, b) {
+    if (coupleSurvivorAxis(r) === null) return r.cells.findIndex((c) => c.a === a && c.b === b);
+    const k = r.best.cell;
+    if (k >= 0 && r.cells[k].a === a && r.cells[k].b === b) return k;
+    return claimPairGridPick(r.cells, r.current.cell, a, b);
+  }
+  // The grid's layout (Decision 7a): the cells' keys of its rows and columns, its corner head and whether each (a, b) pair shows one
+  // cell (claimPairCell). Survivor start (rows) by own start (columns) for a widowed person; one row for a single person; Partner
+  // A's start by Partner B's for a couple, one row with one axis fixed (the varied partner's ages). A couple's survivor axis: A by
+  // B with both own axes varied (one cell a pair), survivor start by the varied partner's start, or one column of survivor starts.
+  export function claimGridLayout(r) {
+    const c0 = r.cells[0];
+    if (r.kind === 'couple' && coupleSurvivorAxis(r) !== null) {
+      if (pairReduced(r)) return { rowKey: 'a', colKey: 'b', head: 'A ↓<br>B →', pairs: true };
+      if (c0.a === null && c0.b === null) return { rowKey: 'survivor', colKey: 'b', head: 'Survivor at', pairs: false };
+      const colKey = c0.a === null ? 'b' : 'a';
+      return { rowKey: 'survivor', colKey, head: `Survivor ↓<br>${colKey.toUpperCase()} →`, pairs: false };
+    }
+    if (r.kind === 'couple') {
+      const [rowKey, colKey] = c0.b === null ? ['b', 'a'] : ['a', 'b'];
+      return { rowKey, colKey, head: c0[rowKey] === null ? `${colKey.toUpperCase()} at` : 'A ↓<br>B →', pairs: false };
+    }
+    if (r.kind === 'widowed') return { rowKey: 'survivor', colKey: 'a', head: c0.a === null ? 'Survivor at' : c0.survivor === null ? 'Own at' : 'Survivor ↓<br>own →', pairs: false };
+    return { rowKey: 'survivor', colKey: 'a', head: 'Claim at', pairs: false };
+  }
+  // The shade of each cell of `idx` (the cells the grid shows): never running out on a green scale by the shown value, running out
+  // on a red one by the run-out age (earlier is stronger); one distinct value gives the middle shade. Scaled over `idx` only, so a
+  // pair-reduced grid's hidden cells set no end of the scale.
+  export function claimShades(r, idx) {
+    const ms = idx.map((i) => claimShownMeasure(r, i)),
+      lasting = ms.filter((m) => m.depletedAge === null).map((m) => m.today),
+      outs = ms.filter((m) => m.depletedAge !== null).map((m) => m.depletedAge);
+    const scale = (lo, hi, x) => (hi > lo ? 8 + (37 * (x - lo)) / (hi - lo) : 26);
+    const [vLo, vHi] = [Math.min(...lasting), Math.max(...lasting)],
+      [aLo, aHi] = [Math.min(...outs), Math.max(...outs)];
+    return ms.map((m) =>
+      m.depletedAge === null
+        ? `color-mix(in srgb, var(--green) ${scale(vLo, vHi, m.today).toFixed(0)}%, transparent)`
+        : `color-mix(in srgb, var(--red) ${scale(aLo, aHi, aHi + aLo - m.depletedAge).toFixed(0)}%, transparent)`,
+    );
   }
   // The varied ages of a cell, or of the current choice (-1); a fixed axis's age is null.
   export function claimChoice(r, i) {
@@ -59,18 +122,23 @@ import { claimPick } from '../optimizer/claim-rank.js';
     const { survivor: s, a, b } = claimChoice(r, i);
     if (r.kind === 'couple') {
       const noA = unclaimedAt(r, 'a', a),
-        noB = unclaimedAt(r, 'b', b);
+        noB = unclaimedAt(r, 'b', b),
+        sv = coupleSurvivorAxis(r) !== null;
       if (short) {
         const sa = noA ? 'none' : `${a}`,
-          sb = noB ? 'none' : `${b}`;
-        return a === null ? sb : b === null ? sa : `${sa} / ${sb}`;
+          sb = noB ? 'none' : `${b}`,
+          own = a === null ? (b === null ? '' : sb) : b === null ? sa : `${sa} / ${sb}`;
+        return sv ? (own === '' ? `s${s}` : `${own} / s${s}`) : own;
       }
       const dies = ` not claiming (dies at ${noA || noB ? r.axes.death.age : ''})`,
         pa = noA ? `Partner A${dies}` : `Partner A at ${a}`,
-        pb = noB ? `Partner B${dies}` : `Partner B at ${b}`;
-      if (a === null) return pb;
-      if (b === null) return pa;
-      return a === b && !noA && !noB ? `both at ${a}` : `${pa}, ${pb}`;
+        pb = noB ? `Partner B${dies}` : `Partner B at ${b}`,
+        own = a === null ? (b === null ? '' : pb) : b === null ? pa : a === b && !noA && !noB ? `both at ${a}` : `${pa}, ${pb}`;
+      if (!sv) return own;
+      // A couple's survivor start (PR B, Decision 7): "Partner B's survivor benefit at 66", "(as soon as it can start)" for the
+      // axis's first age.
+      const sp = `Partner ${survivorWho(r)}'s survivor benefit at ${s}${s === claimSurvivorFirst(r) ? ' (as soon as it can start)' : ''}`;
+      return own === '' ? sp : `${own}; ${sp}`;
     }
     if (r.kind !== 'widowed') return short ? `${a}` : `claim at ${a}`;
     if (short) return s === null ? `${a}` : a === null ? `${s}` : `${s} / ${a}`;
@@ -81,13 +149,16 @@ import { claimPick } from '../optimizer/claim-rank.js';
     if (s === a) return `both at ${a}`;
     return s < a ? `survivor benefit at ${sv}, then your own at ${a}` : `your own benefit at ${a}, then the survivor benefit at ${sv}`;
   }
-  // A choice as the tooltips and the Apply button name it: "Claim at 70", "Survivor at 60, own at 70", "A at 70, B at 62".
+  // A choice as the tooltips and the Apply button name it: "Claim at 70", "Survivor at 60, own at 70", "A at 70, B at 62"; a
+  // couple's survivor start (PR B): "A at 67, B at 62, survivor at 66", "B at 62, survivor at 66", "Survivor at 67".
   function choiceWho(r, i) {
     const { survivor: s, a, b } = claimChoice(r, i);
     if (r.kind === 'couple') {
       const wa = unclaimedAt(r, 'a', a) ? 'A not claiming' : `A at ${a}`,
-        wb = unclaimedAt(r, 'b', b) ? 'B not claiming' : `B at ${b}`;
-      return a === null ? wb : b === null ? wa : `${wa}, ${wb}`;
+        wb = unclaimedAt(r, 'b', b) ? 'B not claiming' : `B at ${b}`,
+        own = a === null ? (b === null ? '' : wb) : b === null ? wa : `${wa}, ${wb}`;
+      if (coupleSurvivorAxis(r) === null) return own;
+      return own === '' ? `Survivor at ${s}` : `${own}, survivor at ${s}`;
     }
     if (r.kind !== 'widowed') return `Claim at ${a}`;
     if (s === null) return `Own at ${a}`;
@@ -95,7 +166,9 @@ import { claimPick } from '../optimizer/claim-rank.js';
   }
   // choiceWho inside a sentence: lower case, except a couple's partner letters (PR 5).
   function whoInline(r, i) {
-    return r.kind === 'couple' ? choiceWho(r, i) : choiceWho(r, i).toLowerCase();
+    if (r.kind !== 'couple') return choiceWho(r, i).toLowerCase();
+    const w = choiceWho(r, i);
+    return w.startsWith('Survivor') ? 's' + w.slice(1) : w;
   }
   // The Apply button's label.
   export function claimApplyLabel(r) {
@@ -125,9 +198,13 @@ import { claimPick } from '../optimizer/claim-rank.js';
   // (claimShownMeasure). `cell` names it ("both at 67"); `canon` is its canonical cell, compared with the best's.
   export function claimSameAge(r) {
     if (r.kind !== 'couple' || r.axes.a.fixed !== null || r.axes.b.fixed !== null) return null;
-    const diag = [];
-    r.cells.forEach((c, i) => {
-      if (sameAgePair(r, c)) diag.push(i);
+    // Each diagonal pair once, as the grid shows it (claimPairCell: one cell a pair with a couple's survivor axis, PR B).
+    const diag = [],
+      seen = new Set();
+    r.cells.forEach((c) => {
+      if (!sameAgePair(r, c) || seen.has(c.a)) return;
+      seen.add(c.a);
+      diag.push(claimPairCell(r, c.a, c.b));
     });
     if (diag.length === 0) return null;
     diag.sort((i, j) => (i === r.current.cell ? -1 : j === r.current.cell ? 1 : r.cells[i].a - r.cells[j].a));
@@ -140,7 +217,8 @@ import { claimPick } from '../optimizer/claim-rank.js';
     if (s === null) return '';
     const b = r.best,
       bCanon = b.cell === -1 ? currentCanon(r) : (r.cells[b.cell].sameAs ?? b.cell),
-      age = r.cells[s.cell].a;
+      sv = coupleSurvivorAxis(r) === null ? '' : ` with Partner ${survivorWho(r)}'s survivor benefit at ${r.cells[s.cell].survivor}`,
+      age = r.cells[s.cell].a + sv;
     if (s.canon === bCanon) {
       if (b.cell === s.cell || (b.cell >= 0 && sameAgePair(r, r.cells[b.cell]))) return ' It is also the best age for both of you to share.';
       return ` Same age for both: best at ${age}, which pays the same.`;
@@ -169,7 +247,11 @@ import { claimPick } from '../optimizer/claim-rank.js';
     if (i === -1 || i === r.current.cell) return 'current';
     const j = r.cells[i].sameAs ?? i;
     if (j === currentCanon(r)) return 'current';
-    for (let k = 1; k < r.top.length; k++) if (r.top[k].cell === j) return k;
+    // A top entry may itself be a twin (a pair's grid pick, PR B): compared by canonical cell.
+    for (let k = 1; k < r.top.length; k++) {
+      const t = r.top[k].cell;
+      if ((r.cells[t].sameAs ?? t) === j) return k;
+    }
     return 'grid';
   }
   // The measure a cell shows (Decision 8): the current choice's own-plan one for the current cell and its twins, a re-measured
@@ -183,6 +265,12 @@ import { claimPick } from '../optimizer/claim-rank.js';
   // Whether a cell's shown measure was re-checked with its own cliff plan (none were when nothing was planned).
   export function claimRechecked(r, i) {
     return r.plannings > 0 && shownSource(r, i) !== 'grid';
+  }
+  // Whether a cell carries the grid's "re-checked" dot: re-checked, not the current cell, and either not a twin (a twin of a
+  // re-checked cell reads "same as") or itself a re-measured top entry (a pair's grid pick that is a twin, couple survivor PR B).
+  export function claimMarkRechecked(r, i) {
+    if (i === r.current.cell || !claimRechecked(r, i)) return false;
+    return r.cells[i].sameAs === null || r.top.some((t, k) => k > 0 && t.cell === i);
   }
   // A difference in today's dollars: "+$12.3K", "−$8K" (a true minus), "$0" within the ranking's $1.
   export function claimDiffText(d) {
@@ -236,6 +324,7 @@ import { claimPick } from '../optimizer/claim-rank.js';
   }
   // The legend under the grid: what the rows and columns are and what each kind of cell means.
   export function claimLegend(r) {
+    if (coupleSurvivorAxis(r) !== null) return legendText(survivorAxesText(r), survivorTwinText(r));
     const couple = r.kind === 'couple',
       both = (r.kind === 'widowed' && r.cells[0].survivor !== null && r.cells[0].a !== null) || (couple && r.cells[0].a !== null && r.cells[0].b !== null),
       axes = couple
@@ -248,6 +337,25 @@ import { claimPick } from '../optimizer/claim-rank.js';
             ? 'Rows: the age the survivor benefit starts. '
             : 'Columns: the age you claim at. ',
       twin = couple && both ? '"same as 67 / 62" (A / B)' : both ? '"same as 60 / 62" (survivor / own)' : '"same as 62"';
+    return legendText(axes, twin);
+  }
+  // A couple's survivor axis's legend part (PR B, Decision 7a): A by B, each pair showing one survivor start; or survivor start rows,
+  // by the varied partner's columns.
+  function survivorAxesText(r) {
+    const S = survivorWho(r),
+      rows = `Rows: the age Partner ${S}'s survivor benefit starts at. `;
+    if (pairReduced(r))
+      return `Rows: the age Partner A's benefit starts. Columns: the age Partner B's benefit starts. Each cell shows the pair with the best start for Partner ${S}'s survivor benefit. `;
+    const c0 = r.cells[0];
+    if (c0.a === null && c0.b === null) return rows;
+    return `${rows}Columns: the age Partner ${c0.a === null ? 'B' : 'A'} claims at. `;
+  }
+  function survivorTwinText(r) {
+    if (pairReduced(r)) return '"same as 67 / 62 / s64" (A / B / survivor)';
+    const c0 = r.cells[0];
+    return c0.a === null && c0.b === null ? '"same as s64"' : `"same as 62 / s64" (${c0.a === null ? 'B' : 'A'} / survivor)`;
+  }
+  function legendText(axes, twin) {
     return `${axes}Each cell: the after-tax end value compared with your current choice (today's dollars); "out at 68" when the money runs out at 68; ${twin} when that choice pays exactly the same Social Security every year, so its result is the same. ★ best, • re-checked with its own cliff plan, outlined: your current choice. Hover or tap a cell for its figures.`;
   }
   // The line for a current choice outside the grid (a start of 71-75, a survivor start of 68-70), else ''.
@@ -306,6 +414,18 @@ import { claimPick } from '../optimizer/claim-rank.js';
       const fa = r.axes.a.fixed,
         fb = r.axes.b.fixed;
       if (fa === null && fb === null) return '';
+      // A couple's survivor axis (PR B, Decision 7a): the survivor start is searched beside the varied partner's start, or alone.
+      if (coupleSurvivorAxis(r) !== null) {
+        const S = survivorWho(r);
+        if (fa !== null && fb !== null) {
+          const late = r.axes.death.partner;
+          return `Only Partner ${S}'s survivor benefit start is searched: ${COUPLE_FIXED[r.axes[late.toLowerCase()].fixed](late)} and ${COUPLE_FIXED[r.axes[S.toLowerCase()].fixed](S)}.`;
+        }
+        // The varied partner's start, and the survivor's benefit start, named when the survivor is the other partner.
+        const V = fa !== null ? 'B' : 'A',
+          sv = V === S ? 'survivor benefit start' : `Partner ${S}'s survivor benefit start`;
+        return `Only Partner ${V}'s start and ${sv} are searched: ${fa !== null ? COUPLE_FIXED[fa]('A') : COUPLE_FIXED[fb]('B')}.`;
+      }
       return fa !== null ? `Only Partner B's start is searched: ${COUPLE_FIXED[fa]('A')}.` : `Only Partner A's start is searched: ${COUPLE_FIXED[fb]('B')}.`;
     }
     if (r.kind !== 'widowed') return '';

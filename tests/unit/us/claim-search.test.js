@@ -10,7 +10,7 @@ import { it, afterAll, expect } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 826;
+const NEW_COUNT = 1066;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -437,7 +437,14 @@ it('the late partner: the death on the axes and the folded axis', async () => {
   c.expect(s.axes.a).toStrictEqual({ ages: [], fixed: 'deceased', current: 62 });
   c.expect(s.axes.death.unclaimed).toBe(null);
   c.expect(s.cs.claimStatus(s.axes)).toBe('ok');
+  // PR B: B is 62 at the death, so the survivor start (62..67) is still a choice beside B's collecting benefit.
   s = await setup({ ...COUPLE, survivorDeathAge: 62, ssCollectingB: true });
+  c.expect(s.axes.survivor).toStrictEqual({ ages: range(62, 67), fixed: null, current: 62 });
+  c.expect(s.cs.claimStatus(s.axes)).toBe('ok');
+  // B 68 at the death (born 1958: survivor full retirement age 66 and 4 months, 67 rounded) and collecting: no survivor axis,
+  // nothing to choose.
+  s = await setup({ ...COUPLE, ageB: 68, retireAgeB: 68, ssStartAgeB: 66, ssCollectingB: true, survivorDeathAge: 62 });
+  c.expect(s.axes.survivor).toBe(null);
   c.expect(s.cs.claimStatus(s.axes)).toBe('nothing');
   // Partner B dies: mirrored.
   axes = await axesOf({ survivorPartner: 'B', survivorDeathAge: 66 });
@@ -454,48 +461,69 @@ it('the late partner: the death on the axes and the folded axis', async () => {
 });
 
 it('the late partner: the folded axis runs, and the current choice stays in the grid', async () => {
-  // Both life expectancies 67 and A dying at 65: A's axis is 62-64 plus 65 (one choice for 65-70); B's starts of 68-70 are
-  // never paid, so B has 7 distinct streams: 28 of the 36 cells run and 8 are "same as".
+  // Both life expectancies 67 and A dying at 65 (death year 3): A's axis is 62-64 plus 65 (one choice for 65-70), and since PR B
+  // B's survivor start (B is 65 at the death) is 65, 66 or 67: 4 x 9 x 3 = 108 cells. PIA 24,000 a year each. The survivor
+  // years are B's 65-67, each paying max(B's own, the survivor amount S from the survivor start x). B's own: 62 16,800; 63
+  // 18,000; 64 19,200; 65 20,800; 66 22,400 (from 66); 67 24,000 (from 67); 68-70 never paid by 67, so one stream (B's 68-70
+  // are twins for every A and x). A claimed at 62-64 (before the death): S = min(24,000 f(x), max(0.825, r) 24,000) = 19,800
+  // at every x (24,000 f(65) = 22,045.71); A at 65 (the death year: never paid): S = 24,000 f(x), 22,045.71 / 23,022.86 /
+  // 24,000. Per A of 62-64: B 62-64 (own below 19,800) 3 streams each; B 65 (20,800 above S) 1; B 66 (x 65 pays at 65, 66
+  // and 67 pay alike) 2; B 67 3; B 68-70 3 shared: 18 of 27 run, 9 "same as". A 65: B 62-67 3 each, B 68-70 3 shared: 21
+  // of 27, 6 "same as". In all 3 x 9 + 6 = 33 "same as".
   let s = await setup({ ...COUPLE, lifeExpectancyA: 67, lifeExpectancyB: 67, survivorDeathAge: 65 });
   c.expect(s.axes.a.ages).toStrictEqual([62, 63, 64, 65]);
+  c.expect(s.axes.survivor).toStrictEqual({ ages: [65, 66, 67], fixed: null, current: 65 });
   let { res } = s.run();
-  c.expect(res.cells.length).toBe(36);
-  c.expect(res.cells[cellOf(res, null, 65, 69)].sameAs).toBe(cellOf(res, null, 65, 68));
-  c.expect(res.cells.filter((x) => x.sameAs !== null).length).toBe(8);
+  c.expect(res.cells.length).toBe(108);
+  c.expect(res.cells[cellOf(res, 65, 65, 69)].sameAs).toBe(cellOf(res, 65, 65, 68));
+  c.expect(res.cells[cellOf(res, 67, 62, 65)].sameAs).toBe(cellOf(res, 65, 62, 65));
+  c.expect(res.cells[cellOf(res, 66, 62, 65)].sameAs).toBe(cellOf(res, 65, 62, 65));
+  c.expect(res.cells[cellOf(res, 67, 62, 66)].sameAs).toBe(cellOf(res, 66, 62, 66));
+  c.expect(res.cells[cellOf(res, 66, 65, 65)].sameAs).toBe(null);
+  c.expect(res.cells.filter((x) => x.sameAs !== null).length).toBe(33);
   checkSameAs(s, res);
-  // A current start after the death is the "not claiming" cell, not an extra run outside the grid.
+  // A current start after the death is the "not claiming" cell, not an extra run outside the grid. B is 66 at a death at 66:
+  // survivor 66 or 67, 5 x 9 x 2 = 90 cells.
   s = await setup({ ...COUPLE, survivorDeathAge: 66, ssStartAgeA: 68 });
   ({ res } = s.run());
-  c.expect(res.cells.length).toBe(45);
-  c.expect(res.current.cell).toBe(cellOf(res, null, 68, 62));
+  c.expect(res.cells.length).toBe(90);
+  c.expect(res.current.cell).toBe(cellOf(res, 66, 68, 62));
   c.expect(res.cells[res.current.cell].a).toBe(68);
 });
 
 it('the late partner: the search runs the folded axis', async () => {
-  // A dies at 66: A's ages are 62-65 and one "not claiming" choice (5), B's are 62-70 (9): 45 cells.
+  // A dies at 66: A's ages are 62-65 and one "not claiming" choice (5), B's are 62-70 (9), and since PR B the survivor start
+  // (B is 66 at the death) 66 or 67 (2): 90 cells.
   let s = await setup({ ...COUPLE, survivorDeathAge: 66 });
   let { res } = s.run();
-  c.expect(res.cells.length).toBe(45);
-  c.expect(res.current.cell).toBe(cellOf(res, null, 62, 62));
+  c.expect(res.cells.length).toBe(90);
+  c.expect(res.current.cell).toBe(cellOf(res, 66, 62, 62));
   c.expect(res.status).toBe('ok');
   // The "not claiming" cell measures as a direct run of a start at 66.
-  checkDirect(s, res, cellOf(res, null, 66, 62));
-  // A current start after the death is that cell, with no extra run.
+  checkDirect(s, res, cellOf(res, 66, 66, 62));
+  checkDirect(s, res, cellOf(res, 67, 66, 62));
+  // A current start after the death is that cell, with no extra run. The distinct streams (death year 4, B's survivor years
+  // 66-90; x 66 and 67 differ only in B's 66 unless the survivor amount S differs): A claimed at 62-64 gives S = 19,800 at both
+  // starts (the widow's limit 0.825 x 24,000; 24,000 f(66) = 23,022.86), A at 65 S = 20,800 (r = 3120 / 3600), so the two
+  // starts pay alike when B's own at 66 is at least S: B 65 (20,800) and 66 (22,400), else differ: 7 x 2 + 2 = 16 distinct
+  // of 18 for each of A 62-65. A's "not claiming" 68 (never paid: S = 24,000 f(x), 23,022.86 or 24,000) differs at B's 66 for
+  // every B (own at most 22,400 there): 18. 4 x 16 + 18 = 82 runs.
   s = await setup({ ...COUPLE, survivorDeathAge: 66, ssStartAgeA: 68 });
   ({ res } = s.run());
-  c.expect(res.current.cell).toBe(cellOf(res, null, 68, 62));
+  c.expect(res.current.cell).toBe(cellOf(res, 66, 68, 62));
   c.expect(res.cells[res.current.cell].a).toBe(68);
-  c.expect(res.runs).toBe(45);
+  c.expect(res.runs).toBe(82);
   s = await setup({ ...COUPLE, survivorDeathAge: 66, ssLateStartEnabled: true, ssStartAgeA: 72 });
   ({ res } = s.run());
   c.expect(s.axes.a.ages).toStrictEqual([62, 63, 64, 65, 72]);
-  c.expect(res.current.cell).toBe(cellOf(res, null, 72, 62));
+  c.expect(res.current.cell).toBe(cellOf(res, 66, 72, 62));
   c.expect(res.cells[res.current.cell].a).toBe(72);
-  c.expect(res.runs).toBe(45);
-  // Dying before a benefit could start: A has no ages, B is searched.
+  c.expect(res.runs).toBe(82);
+  // Dying before a benefit could start: A has no ages; B is searched, and B's survivor start (B is 62 at the death: 62-67):
+  // 9 x 6 = 54 cells.
   s = await setup({ ...COUPLE, survivorDeathAge: 62 });
   ({ res } = s.run());
-  c.expect(res.cells.length).toBe(9);
+  c.expect(res.cells.length).toBe(54);
   c.expect(res.cells.every((x) => x.a === null)).toBe(true);
   c.expect(res.axes.a.fixed).toBe('deceased');
 });
@@ -569,4 +597,182 @@ it('refusals run nothing, and the state is not written', async () => {
   const before = structuredClone(s.state);
   s.run();
   c.expect(s.state).toStrictEqual(before);
+});
+
+// ---- Couple survivor PR B: the couple's survivor start axis ----
+
+// B1's couple on ZERO_COUPLE: both 62 (born 1964: full and survivor full retirement ages 67), A 1,750 a month (21,000 a year at
+// full retirement age; start 67), B 2,000 (start 62: own 16,800), A dying at 63 (death year 1; A has not claimed and is under
+// full retirement age, so the survivor base is 21,000 x f(x)), both life expectancies 90. Household Social Security is at most
+// 26,040 + 29,760 = 55,800 a year (provisional income under $32,000 joint) and the survivor's at most 29,760, so no tax is due.
+const SURV = { ...ZERO_COUPLE, survivorPartner: 'A', survivorDeathAge: 63, ssMonthlyA: 1750, ssMonthlyB: 2000, ssStartAgeA: 67, ssStartAgeB: 62, lifeExpectancyB: 90 };
+// The hand case: A dies at 62 (death year 0, before a benefit could start), B collects from 62 (16,800 own).
+const SURV_HAND = { ...SURV, survivorDeathAge: 62, ssCollectingB: true };
+// B's own above the survivor amount at every start: B collects 2,600 from 62 (21,840 a year), above 21,000 x f(x) <= 21,000.
+const OWN_HIGH = { ...SURV, ssMonthlyB: 2600, ssCollectingB: true };
+
+it('a couple: the survivor axis', async () => {
+  let s = await setup(SURV);
+  c.expect(s.axes.survivor).toStrictEqual({ ages: range(63, 67), fixed: null, current: 63 });
+  c.expect(s.axes.a).toStrictEqual({ ages: [62, 67], fixed: null, current: 67 });
+  c.expect(s.axes.b.ages).toStrictEqual(range(62, 70));
+  s = await setup({ ...SURV, ssSurvivorCoupleStartAge: 65 });
+  c.expect(s.axes.survivor.current).toBe(65);
+  // The mirror: B dies at 63, A is the survivor.
+  s = await setup({ ...SURV, survivorPartner: 'B', ssMonthlyA: 2000, ssMonthlyB: 1750, ssStartAgeA: 62, ssStartAgeB: 67 });
+  c.expect(s.axes.survivor).toStrictEqual({ ages: range(63, 67), fixed: null, current: 63 });
+  // No choice to show: the survivor past 67 at the death, the late partner's amount as paid at its start, not married at the
+  // death (two single filers; "start single, then marry" with the wedding at A's 65), no amount, no death modeled.
+  for (const patch of [
+    { survivorDeathAge: 75 },
+    { ssBenefitBasisA: 'atClaim' },
+    { filingStatus: 'single' },
+    { marryLater: true, marriageAgeA: 65 },
+    { ssMonthlyA: 0 },
+    { survivorEnabled: false },
+  ])
+    c.expect((await setup({ ...SURV, ...patch })).axes.survivor).toBe(null);
+});
+
+it('a couple: the variant and the stream key name the survivor start', async () => {
+  let s = await setup(SURV);
+  const before = structuredClone(s.state);
+  c.expect(s.ss.ssClaimVariant(s.state, s.axes, { survivor: 66, a: 67, b: 62 })).toStrictEqual({ ...s.state, ssSurvivorCoupleStartAge: 66, ssStartAgeA: 67, ssStartAgeB: 62 });
+  c.expect(s.state).toStrictEqual(before);
+  // The stream key: a start of 63 pays 17,580 from 63 (above own 16,800), 67 pays own until 67; null is the first age, 63.
+  const key = (x) => s.ss.ssStreamKey(s.contextFor({ ...s.state, ssSurvivorCoupleStartAge: x }));
+  c.expect(key(63) === key(67)).toBe(false);
+  c.expect(key(null) === key(63)).toBe(true);
+  // A widowed person's variant still writes ssSurvivorStartAge.
+  s = await setup(WIDOWED);
+  c.expect(s.ss.ssClaimVariant(s.state, s.axes, { survivor: 61, a: 70, b: null })).toStrictEqual({ ...s.state, ssSurvivorStartAge: 61, ssStartAgeA: 70 });
+});
+
+it('a couple: the survivor start is searched', async () => {
+  const s = await setup(SURV);
+  const { res } = s.run();
+  c.expect(res.status).toBe('ok');
+  // A 62 or 67 (the "not claiming" choice for 63-70), B 62-70, survivor 63-67: 2 x 9 x 5 = 90 cells.
+  c.expect(res.cells.length).toBe(90);
+  c.expect(res.current.cell).toBe(cellOf(res, 63, 67, 62));
+  checkZeroCost(s, res);
+  // Survivor starts that pay differently are separate runs: under A 67, B 62 every start pays its own stream.
+  for (const x of range(63, 67)) c.expect(res.cells[cellOf(res, x, 67, 62)].sameAs).toBe(null);
+  checkSameAs(s, res);
+  checkDirect(s, res, cellOf(res, 67, 67, 62));
+  checkDirect(s, res, cellOf(res, 64, 62, 70));
+});
+
+it('a couple: own above the survivor benefit makes every survivor start one run', async () => {
+  for (const cliffGuardEnabled of [false, true]) {
+    const s = await setup({ ...OWN_HIGH, cliffGuardEnabled });
+    c.expect(s.axes.b.fixed).toBe('collecting');
+    c.expect(s.axes.survivor.ages).toStrictEqual(range(63, 67));
+    const { res } = s.run();
+    c.expect(res.cells.length).toBe(10);
+    for (const a of [62, 67]) {
+      c.expect(res.cells[cellOf(res, 63, a)].sameAs).toBe(null);
+      for (const x of range(64, 67)) c.expect(res.cells[cellOf(res, x, a)].sameAs).toBe(cellOf(res, 63, a));
+    }
+    checkSameAs(s, res);
+  }
+});
+
+it('a couple: the hand case, A deceased and B collecting', async () => {
+  // B's sums over 62-90 (29 years) from 16,800 own and 21,000 x f(x) from x: 62 487,200 (f(62) gives 16,725, below own);
+  // 63 509,040; 64 531,345; 65 551,940; 66 570,825; 67 588,000.
+  const s = await setup(SURV_HAND);
+  c.expect(s.axes.a).toStrictEqual({ ages: [], fixed: 'deceased', current: 67 });
+  c.expect(s.axes.b.fixed).toBe('collecting');
+  c.expect(s.axes.survivor).toStrictEqual({ ages: range(62, 67), fixed: null, current: 62 });
+  const { res } = s.run();
+  c.expect(res.cells.length).toBe(6);
+  c.expect(res.cells.every((x) => x.a === null && x.b === null)).toBe(true);
+  checkZeroCost(s, res);
+  c.expect(res.current.cell).toBe(cellOf(res, 62, null));
+  const want = [487200, 509040, 531345, 551940, 570825, 588000].map((t) => t - 487200),
+    got = range(62, 67).map((x) => res.cells[cellOf(res, x, null)].measure.today - res.cells[cellOf(res, 62, null)].measure.today);
+  c.expect(got.every((d, i) => Math.abs(d - want[i]) <= 0.01)).toBe(true);
+  c.expect(res.gridBest).toBe(cellOf(res, 67, null));
+  c.expect(res.best.cell).toBe(cellOf(res, 67, null));
+  checkDirect(s, res, cellOf(res, 67, null));
+});
+
+it('a couple: a death in the past runs the current survivor start outside the grid', async () => {
+  // Both 64 (born 1962), A dying at 63 (death year -1, A 'deceased'), B 1,000 a month (own at 64: 9,600): the engine starts the
+  // survivor benefit at max(60, 64 - 1) = 63 for the key's null, below the axis's first age 64 (no start already gone), so the
+  // current choice (f(63): 17,580 from year 0, above B's own) is no cell and runs outside the grid.
+  const s = await setup({ ...SURV, ageA: 64, retireAgeA: 64, ageB: 64, retireAgeB: 64, ssMonthlyB: 1000 });
+  c.expect(s.axes.a.fixed).toBe('deceased');
+  c.expect(s.axes.survivor).toStrictEqual({ ages: range(64, 67), fixed: null, current: 63 });
+  const { res } = s.run();
+  c.expect(res.cells.length).toBe(28);
+  c.expect(res.current.cell).toBe(-1);
+  c.expect(res.current.survivor).toBe(63);
+  c.expect(res.current.sameAs).toBe(null);
+  c.expect(res.runs).toBe(res.cells.filter((x) => x.sameAs === null).length + 1);
+  const d = s.direct(null);
+  c.expect(res.current.measure.value).toBe(d.value);
+  // With the key at 65 the current choice is the cell again.
+  const k = await setup({ ...SURV, ageA: 64, retireAgeA: 64, ageB: 64, retireAgeB: 64, ssMonthlyB: 1000, ssSurvivorCoupleStartAge: 65 });
+  c.expect(k.run().res.current.cell).toBe(cellOf(k.run().res, 65, null, 64));
+});
+
+it('the pair grid pick', async () => {
+  const w = await world();
+  const { claimPairGridPick } = await w.load('us/core/optimizer/claim-rank.js');
+  const m = (value) => ({ depletedAge: null, value, today: value });
+  // Two pairs, survivor 63-65 each, row-major as the search builds them; listed out of order to check the ascending scan.
+  const cells = [
+    { survivor: 65, a: 62, b: 62, measure: m(110) },
+    { survivor: 63, a: 62, b: 62, measure: m(110) },
+    { survivor: 64, a: 62, b: 62, measure: m(100) },
+    { survivor: 63, a: 67, b: 62, measure: m(100) },
+    { survivor: 64, a: 67, b: 62, measure: m(100.5) },
+    { survivor: 65, a: 67, b: 62, measure: m(102) },
+  ];
+  // Ties go to the earlier survivor start; the current cell is scanned first when it is in the pair.
+  c.expect(claimPairGridPick(cells, -1, 62, 62)).toBe(1);
+  c.expect(claimPairGridPick(cells, 0, 62, 62)).toBe(0);
+  c.expect(claimPairGridPick(cells, 4, 62, 62)).toBe(1);
+  // A win by more than $1 replaces; 100.5 against 100 does not.
+  c.expect(claimPairGridPick(cells, -1, 67, 62)).toBe(5);
+  c.expect(claimPairGridPick(cells, 4, 67, 62)).toBe(5);
+  c.expect(claimPairGridPick(cells, -1, 70, 62)).toBe(-1);
+});
+
+it('a couple: the re-measure, by pair when both own starts vary', async () => {
+  // Both own axes vary: the three re-measured cells are three different (A, B) pairs, each the pair's grid pick. On SURV this
+  // distinguishes the pair rule from the old three best distinct cells. The household's sums over 62-90: B's own from b, and
+  // from x until b the survivor amount S(x): under A 67 (never paid) 21,000 f(x) (63..65: 17,580; 18,435; 19,290); under A 62
+  // the widow's limit caps it at 0.825 x 21,000 = 17,325 at every x, and A's own 14,700 is paid in year 0. B 70: 21 x 29,760
+  // = 624,960 plus (70 - x) S(x); B 69: 22 x 27,840 = 612,480 plus (69 - x) S(x). So (A 62, B 70) gives 760,935 (x 63) and
+  // 743,610 (x 64); (A 67, B 70) 748,020 (x 63) and 735,570 (x 64); (A 62, B 69) 731,130 (x 63). The old rule's three are
+  // 760,935, 748,020 and 743,610: two of them one pair. The pair rule takes x 63 of (62, 69), (62, 70) and (67, 70).
+  let s = await setup({ ...SURV, cliffGuardEnabled: true });
+  let { res } = s.run();
+  c.expect(res.top.length).toBe(4);
+  c.expect(res.plannings).toBe(4);
+  const others = res.top.slice(1).map((t) => res.cells[t.cell]);
+  c.expect(new Set(others.map((x) => x.a + '/' + x.b)).size).toBe(3);
+  c.expect(res.top.slice(1).map((t) => t.cell)).toStrictEqual([cellOf(res, 63, 62, 69), cellOf(res, 63, 62, 70), cellOf(res, 63, 67, 70)]);
+  // The old rule's three (the best distinct non-current cells by the sort key) hold only two pairs.
+  const key = (m) => (m.depletedAge === null ? 0 : 1e12) - m.value;
+  const old = res.cells.map((x, i) => i).filter((i) => res.cells[i].sameAs === null && i !== res.current.cell);
+  old.sort((i, j) => key(res.cells[i].measure) - key(res.cells[j].measure));
+  c.expect(old.slice(0, 3)).toStrictEqual([cellOf(res, 63, 62, 70), cellOf(res, 63, 67, 70), cellOf(res, 64, 62, 70)]);
+  for (const t of res.top.slice(1)) {
+    const { a, b } = res.cells[t.cell],
+      pair = res.cells.map((x, i) => i).filter((i) => res.cells[i].a === a && res.cells[i].b === b);
+    pair.sort((i, j) => res.cells[i].survivor - res.cells[j].survivor);
+    const list = pair.includes(res.current.cell) ? [res.current.cell, ...pair.filter((i) => i !== res.current.cell)] : pair;
+    c.expect(t.cell).toBe(list[s.cs.claimPick(list.map((i) => res.cells[i].measure))]);
+  }
+  // Only the survivor start varies (A deceased, B collecting): the existing rule, three distinct survivor cells.
+  s = await setup({ ...SURV_HAND, cliffGuardEnabled: true });
+  ({ res } = s.run());
+  c.expect(res.top.length).toBe(4);
+  const xs = res.top.slice(1).map((t) => res.cells[t.cell].survivor);
+  c.expect(new Set(xs).size).toBe(3);
+  c.expect(xs.includes(res.cells[res.current.cell].survivor)).toBe(false);
 });

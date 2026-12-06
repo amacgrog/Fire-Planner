@@ -121,6 +121,9 @@
     ssSurvivorQuoteAge: 60,
     ssSurvivorStartAge: null,
     ssSurvivorCollecting: false,
+    // SS couple-survivor view PR B: the age a couple's survivor benefit starts, null (the default) meaning as soon as it can (the
+    // death year, or 60); read only with survivor modeling on (src/us/core/income/social-security.js).
+    ssSurvivorCoupleStartAge: null,
     // Feedback B1: "if the law changes", a start age up to 75 instead of 70 (src/us/core/inputs/ss-start-age.js).
     ssLateStartEnabled: false,
     // Feedback B2: a Social Security benefit-cut what-if, a percent from a calendar year on (src/us/core/inputs/ss-benefit-cut.js).

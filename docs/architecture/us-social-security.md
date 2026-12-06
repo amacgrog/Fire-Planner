@@ -99,9 +99,17 @@ names `ssMonthly` (`tests/unit/us/ss-claim-basis.test.js` scans for it):
 - `survivorBenefitYearly(ctx, deceasedIsA, deathYear, ageA, ageB, factor, paid)`: after a death. With the deceased's amount
   entered as paid at the start age (`'atClaim'`), today's simplified swap to the bit: the greater of the two own benefits, each
   as if both were alive, married or not. In `'pia'`: the survivor's own benefit, and if the couple was married at the death,
-  the higher of that and the survivor benefit, which starts in the death year or at the survivor's 60 if later (spec 5.3,
-  owner's option a: no input, not searched), reduced for that age. `lambdaEstimate` passes the death its life expectancies
+  the higher of that and the survivor benefit, which starts in the death year or at the survivor's 60 if later, or at `ssSurvivorCoupleStartAge` if
+  that is later still (spec 5.3; `null`, the default, is the old rule to the bit; read only with `survivorEnabled === true`, since
+  `lambdaEstimate` calls this with an implied death even with modeling off), reduced for that age. `lambdaEstimate` passes the death its life expectancies
   imply even with survivor modeling off (`isSurvivorPeriod ? deathYear : firstDeath`), always finite.
+- `ssCoupleSurvivorStart(ctx)`: the sidebar note's one reader (it allocates; never the year loop). `null` without a couple's modeled
+  death, else `{ reason, x, monthly, pct, capped, capPct, ownHigher }`: `reason` is `null` when the rule runs, else `'atClaim'`,
+  `'unmarried'`, `'none'` or `'past'` (the survivor at or past `ceil(survivor FRA / 12)` in the death year); `x` the resolved
+  start, `monthly` from `deceasedSurvivorYearly`, `pct` the factor f(x), `capped` / `capPct` the widow's limit, `ownHigher` the
+  survivor's own benefit at `x` beating the survivor benefit. The select `#ssSurvivorCoupleStartAge` (in `#survivorFields`, wired
+  by hand in `ss-survivor-inputs.js` as the widowed start is: the empty option is `null`) and its note
+  `#ssSurvivorCoupleNote` read it; the survivor group's summary appends the age when the key is not `null`.
 - `socialSecurityIncome(ctx, { year, age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA, deathYear })`: the year
   loop's stage (`run-projection.js`) and the Sankey's (`sankey-columns.js`): each living partner's slot from
   `paidBenefitYearly` (own plus any spousal excess), or in the survivor period the survivor's slot from `survivorBenefitYearly` and 0 in the deceased's.
@@ -177,12 +185,26 @@ the one-formula scans (`ssMonthly`, `ssSurvivor` named nowhere else in `core/`) 
   cents; so only `rep` runs. `rep` is the current factor age when it is `ceil(D)` or later (up to 70, or 75 under the
   late-start switch `ssLateStartEnabled`), else `ceil(D)`: the current choice stays in the grid as the "not claiming" cell
   rather than an extra run outside it, and the "not claiming" run is the run of a real start age, which Apply writes.
-- `ssClaimVariant(base, axes, cell)`: a shallow copy with only the varied start ages written (the survivor start as a number).
+- A couple's survivor axis (couple survivor PR B, Decision 5): `survivor` is non-null for a couple only with `death`, the late
+  partner's amount a PIA above 0 (`'pia'`), the couple married in the death year (`marriedAtYear`) and `lo < hi`, where `lo =
+  ceil(max(60, the survivor's age in the death year, the survivor's current age))` and `hi` the survivor's rounded survivor full
+  retirement age; then `{ ages: [lo .. hi], fixed: null, current }`, `current` the start the engine resolves (one helper,
+  `coupleSurvivorStart`, shared by `survivorBenefitYearly`, `ssCoupleSurvivorStart` and the axis: `max(60, the survivor's age in
+  the death year, the key or 0)`). With whole ages and a death now or later that is `lo` for the key's `null`; after a death in
+  the past (a death age below the late partner's current age) or with a non-integer age it is below `lo` or not a whole age, no
+  cell, so the current choice runs outside the grid ("outside the ages searched"). Cells are then `{ survivor, a, b }` with
+  every varied axis set.
+- `ssClaimVariant(base, axes, cell)`: a shallow copy with only the varied start ages written (the survivor start as a number:
+  `ssSurvivorStartAge` for a widowed person, `ssSurvivorCoupleStartAge` for a couple).
 - `ssStreamKey(ctx)`: the yearly benefit of a choice in the living years (factor and paid 1) as a string. Two choices with one
   key run once ("same as"): every engine reader of a start age is in this file and reads it only through the payment test and
   the factor age, both functions of the effective age; a couple's survivor benefit reads the deceased's factor age only when it
   was paid before the death, which two equal streams then share. The solver reads the same functions, so an own plan is one
-  plan too.
+  plan too. A couple with a modeled death appends the survivor period's stream (PR B, Decision 6): `survivorBenefitYearly` with
+  the run's own death for each whole year from `max(0, ceil(deathYear))` to the last life expectancy. That is all the couple's
+  survivor start key changes (its only readers are `survivorBenefitYearly` calls with the run's own death: the engine's survivor
+  period, and the cliff plan's `lambdaEstimate` with modeling on), so survivor starts that pay alike (the survivor's own above
+  the survivor benefit at every start) share one run, with the cliff plan on too, and `null` shares the axis's first age.
 
 The search, in order: `claimStatus` refuses before any run (`'none'` and `'collecting'` hide the card, `'atClaim'` asks for the
 amount at full retirement age, `'nothing'` when no axis varies or the grid is one cell that is the current choice). The grid
@@ -192,12 +214,25 @@ as" names the earliest cell. A measure is `{ depletedAge, value, today }`: the a
 `pricingContextFor` and deflated as `objectiveBreakdown` does. `claimBetter` / `claimPick`: never running out beats running out;
 then the value higher by more than the cliff plan's $1; between two that run out, the later age; the scan puts the current
 choice first, so ties go to it, then to earlier ages. `homeDrawAge` is not ranked. Then the current choice and the top three other
-distinct runs are re-measured with `planContextFor(planInputs, runInputs)` (the UI's `(p, r) => ownPlanContextFor(p)(r)`): each
+distinct runs (in a couple's pair-reduced grid, below, the three best pair representatives) are re-measured with `planContextFor(planInputs, runInputs)` (the UI's `(p, r) => ownPlanContextFor(p)(r)`): each
 planned as Apply would leave it (the variant with the base's guardrails; the base itself for the current choice, so it keeps the
 kept plan) and run with guardrails off; `best` (the headline) and `best.gain` read only those measures; `current.measure` stays
 the kept-plan one. Without the cliff plan there is nothing to search and the grid measures stand. Last, for a single or widowed
 person, the longevity row: the grid re-run with the life expectancy set to 80, 85, 90 and 95 (the plan's own end age reuses the
 grid), on the kept plan. The generator yields `'run'` after every projection and `'plan-next'` / `'plan'` around every own plan.
+
+The pair-reduced re-measure (couple survivor PR B, Decision 7b): when a couple's survivor axis and both own axes vary, each
+(a, b) pair is represented by its grid pick, `claimPairGridPick(cells, current, a, b)` (`claim-rank.js`: the `claimPick`
+winner over the pair's cells' grid measures, the current cell first when it is in the pair, then ascending survivor start;
+the one rule for the cell a pair shows, so the card reuses it for a pair without the best cell), and the top three are the three best representatives
+by the sort key, leaving out the current choice's run and a run already taken, so they are three different pairs. With one own
+axis or none varied, the existing rule (the three best distinct cells) stands.
+
+Costs of a couple's survivor axis, measured 2026-12-05 (Node 24.21.0, a Vitest world, `claimSearch` with the cliff plan on, warm
+repetitions after a first one): the largest grid (`ageA: 54, ageB: 43`, both `'pia'`, A dying at 71: B is 60 at the death, so
+9 x 9 x 8 = 648 cells), 635 distinct, 639 runs and 4 own plans in 1.38-1.46 s (1.78 s for the first); the default couple in
+`'pia'` with A dying at 63 (2 x 9 x 8 = 144 cells), 141 distinct, 145 runs and 4 own plans in 0.31-0.50 s (0.62 s first).
+The card runs the search in timer slices, so neither blocks the page.
 
 Costs measured 2026-11-21 (Node 24, a Vitest world): a widowed person of 60 on the default plan, 72 cells, 63 distinct, 319 runs
 and 4 own plans in about 0.7 s (most of it the longevity row); a single person, 49 runs in 0.1 s; a couple, 81 cells, 85 runs in
@@ -254,8 +289,30 @@ pure functions of `src/us/core/format/claim-text.js` (`tests/unit/us/claim-text.
   `claimCurrentLine` then adds "(never paid: Partner A dies at 72)" after "outside the ages searched". Apply writes `rep` as the
   start age, as for any cell.
   The ranking lives in `src/us/core/optimizer/claim-rank.js`, shared by the search and the text.
+- **A couple's survivor start** (couple survivor PR B, Decision 7): the layout is `claimGridLayout(r)` (`claim-text.js`, which
+  `gridHtml` reads for every kind: row and column keys, the corner head, `pairs`). With both own axes varied the grid stays A by
+  B (`pairs`), each pair showing one cell, `claimPairCell(r, a, b)`: the best cell when it is in the pair, else
+  `claimPairGridPick` (grid measures only, never mixed with own-plan ones). A pair holding the current cell is outlined; its
+  label reads "current" only when the shown cell is the current one, else the shown cell's own difference. The shades
+  (`claimShades(r, idx)`) scale over the shown cells only. `claimSameAge` reads each diagonal pair through `claimPairCell`. With
+  one own axis varied (the other fixed, `'deceased'` included) the grid is survivor start (rows) by that partner's start (corner
+  "Survivor ↓<br>B →"); with neither, one column of survivor starts ("Survivor at"). The text names the survivor start:
+  "Partner A at 67, Partner B at 62; Partner B's survivor benefit at 66" ("(as soon as it can start)" for the axis's first age,
+  `claimSurvivorFirst`), short "67 / 62 / s66", "62 / s66", "s67"; the tooltip head and Apply "A at 67, B at 62, survivor at
+  66", "survivor at 67"; the same-age tail "best at 67 with Partner B's survivor benefit at 65"; the legend's pair sentence
+  "Each cell shows the pair with the best start for Partner B's survivor benefit." or the rows sentence "Rows: the age Partner
+  B's survivor benefit starts at."; the fixed lines "Only Partner B's start and survivor benefit start are searched: ..."
+  ("Only Partner B's start and Partner A's survivor benefit start ..." when the survivor is not the varied partner) and
+  "Only Partner B's survivor benefit start is searched: Partner A dies before a benefit could start and Partner B already
+  collects." `claimSurvivorFull` (the widowed axis's last age) is `null` for a couple. A re-measured top entry may itself be a
+  twin (a pair's grid pick); a cell's shown source compares top entries by canonical cell, so the twin, its canonical cell and
+  the canonical cell's other twins all show the own-plan figures; the re-checked dot (`claimMarkRechecked`) marks such a twin
+  top entry too, never its canonical cell's other twins (they read "same as").
 - **Apply** (spec 9): writes the best cell's varied ages, `ssStartAgeA`, `ssStartAgeB` (a couple) and `ssSurvivorStartAge`, the survivor axis's last age
-  as `null` ("at full retirement age", which pays the same and stays out of the stored plan's fingerprint), with one undo
+  as `null` ("at full retirement age", which pays the same and stays out of the stored plan's fingerprint). For a couple's
+  survivor axis (PR B, Decision 8) it writes `ssSurvivorCoupleStartAge`: `null` when the cell's start is the axis's first age
+  (`claimSurvivorFirst`) and the key's `null` resolves to that age (`ssCoupleSurvivorStart` on the state with the key `null`;
+  after a death in the past, or with a non-integer age, `null` resolves elsewhere and the age is written), else the age; with one undo
   snapshot, then `dismissFirstRunBanner()`, `syncControls()`, `render()`, `saveInputs()`. The button shows only while the drawn
   result is for the live key; it is disabled in market-scenario mode and during a move preview; a click after a change with no
   repaint is refused ("Your inputs changed since these ages were compared; the card is comparing them again."). With the cliff
@@ -282,7 +339,7 @@ pure functions of `src/us/core/format/claim-text.js` (`tests/unit/us/claim-text.
   amount, so it never fires for a spouse with no own benefit who has wages), divorced-spouse benefits; the family maximum.
 - Survivor benefits: remarriage (remarrying before 60 ends it; named in the switch's bubble); the disabled widow(er)'s benefit at
   50-59; the child-in-care benefit and child benefits; divorced-spouse benefits; the $255 lump-sum death payment; SSA's 9 months
-  of marriage (whole years); a couple's survivor start is a fixed rule, not an input or a search.
+  of marriage (whole years).
 
 ## The seed and the fingerprint
 
@@ -291,4 +348,6 @@ the same seed runs the same market paths. The stored plan's `fingerprintJson` ap
 away from its default (`'atClaim'`, false): no saved plan went stale when they shipped, and a plan applied before a switch to
 `'pia'` reads stale (spec 9's rule for every new key of the claiming-age work). The six widowed keys (PR 2) are left out of the
 seed by name, and the fingerprint appends them only for a widowed single person (`singlePerson && ssWidowed`, the only time the
-engine reads them), each away from its default (`ssWidowed` itself then always).
+engine reads them), each away from its default (`ssWidowed` itself then always). `ssSurvivorCoupleStartAge` (couple survivor PR
+B) is left out of the seed by name, and the fingerprint appends it only for a couple with `survivorEnabled` and a value other
+than `null` (the only time the engine reads it): no saved plan goes stale, and Apply's `null` for the first age keeps it out.

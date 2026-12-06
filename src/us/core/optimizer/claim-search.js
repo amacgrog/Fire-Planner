@@ -6,7 +6,7 @@ import { pricingContextFor } from '../../../shared/core/projection/run-source.js
 import { drainSteps } from '../../../shared/core/analysis/spending-room.js';
 import { ssClaimAxes, ssClaimVariant, ssStreamKey } from '../income/social-security.js';
 import { US_OBJECTIVES } from './objectives.js';
-import { claimPick } from './claim-rank.js';
+import { claimPick, claimPairGridPick } from './claim-rank.js';
 
 // load-time: a frozen literal list; reads nothing.
 // The longevity row's end ages (spec 6, owner decision 4).
@@ -60,7 +60,8 @@ export function* claimSearchSteps(ctx, contextFor, planContextFor) {
     ownFixed = kind === 'widowed' ? axes.a.fixed : null;
   if (status !== 'ok') return { status, kind, axes, ownFixed };
 
-  // The cells, row-major: survivor start by own start (widowed), A by B (couple), one row (single); a fixed axis is null.
+  // The cells, row-major: survivor start by own start (widowed), survivor start by A by B (couple), one row (single); a fixed
+  // axis is null.
   const sv = axes.survivor !== null && axes.survivor.fixed === null ? axes.survivor.ages : [null],
     av = axes.a.fixed === null ? axes.a.ages : [null],
     bv = axes.b !== null && axes.b.fixed === null ? axes.b.ages : [null];
@@ -134,12 +135,32 @@ export function* claimSearchSteps(ctx, contextFor, planContextFor) {
 
   const grid = yield* pass(null);
   const gridBest = pickOf(grid).cell;
+  const outCells = cells.map((c, i) => ({ survivor: c.survivor, a: c.a, b: c.b, sameAs: grid.sameAs[i], measure: grid.measures[i] }));
 
   // The re-measure (spec 7.2, owner decision 1): the current choice and the top three other distinct runs, each with the plan
   // Apply would keep for it (planned with the base's guardrails setting, run with them off; the current choice plans as the
   // base itself, so it keeps the kept plan). Without the cliff plan there is no plan to search: the grid measures stand.
   const curSame = curCell >= 0 ? (grid.sameAs[curCell] ?? curCell) : grid.current.sameAs;
-  const others = order.filter((i) => grid.sameAs[i] === null && i !== curCell && i !== curSame);
+  let others = order.filter((i) => grid.sameAs[i] === null && i !== curCell && i !== curSame);
+  // A couple's pair-reduced grid (couple survivor PR B, Decision 7b: a survivor axis and both own axes vary): the candidates are
+  // the pairs' grid picks (claimPairGridPick, the cell the card shows for a pair without the best), one a pair in the
+  // earlier-ages order of its first cell, leaving out the current choice's run and a run already taken, so the top three are
+  // three different (a, b) pairs.
+  if (kind === 'couple' && sv[0] !== null && av[0] !== null && bv[0] !== null) {
+    const pairs = new Set(),
+      taken = new Set();
+    others = [];
+    for (const i of order) {
+      const p = cells[i].a + '/' + cells[i].b;
+      if (pairs.has(p)) continue;
+      pairs.add(p);
+      const r = claimPairGridPick(outCells, curCell, cells[i].a, cells[i].b),
+        canon = grid.sameAs[r] ?? r;
+      if (r === curCell || canon === curSame || taken.has(canon)) continue;
+      taken.add(canon);
+      others.push(r);
+    }
+  }
   const three = others
     .slice()
     .sort((i, j) => topOrder(grid.measures[i], grid.measures[j]))
@@ -179,7 +200,7 @@ export function* claimSearchSteps(ctx, contextFor, planContextFor) {
     kind,
     axes,
     ownFixed,
-    cells: cells.map((c, i) => ({ survivor: c.survivor, a: c.a, b: c.b, sameAs: grid.sameAs[i], measure: grid.measures[i] })),
+    cells: outCells,
     // The current choice's varied ages, null for a fixed axis as in `cells` (the fixed axis's own age is axes.x.current).
     current: {
       cell: curCell,

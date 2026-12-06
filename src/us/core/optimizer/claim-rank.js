@@ -14,3 +14,16 @@ export function claimPick(list) {
   for (let i = 1; i < list.length; i++) if (claimBetter(list[i], list[best])) best = i;
   return best;
 }
+// The grid pick of one (a, b) pair of a couple's pair-reduced grid (couple survivor PR B, Decision 7b): the index in `cells` (a
+// search result's `cells`, each { survivor, a, b, measure }) of the claimPick winner over the pair's cells' grid measures,
+// scanned with the current cell (`current`, the result's `current.cell`; -1 when outside the grid) first when it is in the pair,
+// then by ascending survivor start; -1 when no cell is in the pair. A twin's measure is its canonical cell's, so ties go to the
+// current cell, then to the earlier survivor start. The search's re-measure represents each pair by it, and the card shows it.
+export function claimPairGridPick(cells, current, a, b) {
+  const pair = [];
+  for (let i = 0; i < cells.length; i++) if (cells[i].a === a && cells[i].b === b && i !== current) pair.push(i);
+  pair.sort((i, j) => cells[i].survivor - cells[j].survivor);
+  if (current >= 0 && cells[current].a === a && cells[current].b === b) pair.unshift(current);
+  if (pair.length === 0) return -1;
+  return pair[claimPick(pair.map((i) => cells[i].measure))];
+}

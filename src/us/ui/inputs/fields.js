@@ -180,6 +180,7 @@ import { clampSsStartAges } from '../../core/inputs/ss-start-age.js';
     // (ss-survivor-inputs.js): the shared choice listener would read the null option as Number('') = 0. Not offered over MCP
     // (its schema would be a string enum); normalizeState falls anything off the list back to null.
     { key: 'ssSurvivorStartAge', type: 'choice', manual: true, valueAs: 'number', values: [null, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70], fallback: null },
+    { key: 'ssSurvivorCoupleStartAge', type: 'choice', manual: true, valueAs: 'number', values: [null, 60, 61, 62, 63, 64, 65, 66, 67], fallback: null },
     { key: 'marryLater', type: 'bool', sync: 'controls', resync: ['controls'], reveals: [{ id: 'marriageAgeField', hidden: (s) => !s.marryLater }], mcp: true },
     // Feedback B1: turning it off lowers a start age above 70 to 70 (`onChange` runs before the resyncs).
     { key: 'ssLateStartEnabled', type: 'bool', sync: 'controls', resync: ['controls'], onChange: () => clampSsStartAges(state), mcp: true },

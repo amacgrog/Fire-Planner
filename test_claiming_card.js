@@ -2,7 +2,8 @@
 // hidden for no Social Security and when everything is already collecting; it shows a one-line status with nothing to search; open, it searches in timer
 // slices (held here: __test_flushRender() then __test_flushClaimSearch()), draws the grid with the current choice outlined and
 // "same as" cells, the longevity row and its sentence; a couple's death inside the claiming ages folds the late partner's
-// unpaid starts into one "66+" row with its line; Apply writes the ages, syncs the boxes and undoes in one step, and is
+// unpaid starts into one "66+" row with its line; a couple's survivor start (PR B) keeps the A-by-B grid with one survivor start
+// a pair, or gives survivor rows by B's starts when A dies before a benefit could start, and Apply writes it; Apply writes the ages, syncs the boxes and undoes in one step, and is
 // refused on changed inputs, in market-scenario mode and during a move preview; the 390x844 layout does not scroll sideways.
 // Run: node test_claiming_card.js (tests/ui_scripts.js runs it held too; it also holds its own pages).
 
@@ -79,6 +80,16 @@ const COUPLE_HEADLINE =
 const COUPLE_A_DIES = { ...COUPLE, survivorPartner: 'A', survivorDeathAge: 66 };
 const DEATH_LINE = 'Partner A dies at 66 in this plan: a start at 66 or later is never paid, so those ages are one choice.';
 const rowHeads = (page) => page.evaluate(() => [...document.querySelectorAll('#claimingGrid tbody th')].map((th) => th.textContent));
+// Couple survivor PR B: test_ss_survivor.js's couple (B1/B2) on the default plan's accounts: both 62 (born 1964), 'pia', A 1,750
+// a month claiming at 67, B 2,000 claiming at 62, A dying at 63 (B is 63 at the death: survivor starts 63..67); the key at 65.
+// A's axis folds at 63 ([62, 67]), so the pair grid is 2 x 9 of 90 cells. Figures are invented.
+const SURV = {
+  singlePerson: false, filingStatus: 'mfj', marryLater: false, ageA: 62, ageB: 62, retireAgeA: 62, retireAgeB: 62, lifeExpectancyA: 90,
+  lifeExpectancyB: 90, incomeA: 0, incomeB: 0, inflation: 0, ssMonthlyA: 1750, ssMonthlyB: 2000, ssStartAgeA: 67, ssStartAgeB: 62,
+  ssBenefitBasisA: 'pia', ssBenefitBasisB: 'pia', survivorEnabled: true, survivorPartner: 'A', survivorDeathAge: 63, ssSurvivorCoupleStartAge: 65,
+};
+const cornerHead = (page) => page.evaluate(() => document.querySelector('#claimingGrid .claim-corner').innerHTML);
+const rowsJson = (page) => page.evaluate(() => JSON.stringify(window.fireProjectionRows));
 // B with no own benefit (the spousal excess alone), both life expectancies 85: hand winner A 67, B 62.
 const NO_OWN = { ...ZERO_COUPLE, ssMonthlyA: 2000, ssMonthlyB: 0, ssBenefitBasisB: 'atClaim', lifeExpectancyA: 85, lifeExpectancyB: 85 };
 
@@ -383,7 +394,8 @@ async function check(name, fn) {
       assert.deepStrictEqual(await rowHeads(page), ['62', '63', '64', '65', '66+']);
       assert.strictEqual(c.deathLine, DEATH_LINE);
       assert.deepStrictEqual(c.currentCell, [0, 0]);
-      assert(c.titles[4 * 9].startsWith('A not claiming, B at 62: '), c.titles[4 * 9]);
+      // B is 66 at the death: each pair shows one survivor start (66 or 67), named in its title (couple survivor PR B).
+      assert(/^A not claiming, B at 62, survivor at 6[67]: /.test(c.titles[4 * 9]), c.titles[4 * 9]);
       assert(!c.headline.includes('both at 66'), c.headline);
       // The death age moved past 70 through its field: the full grid, no death line.
       await page.evaluate(() => {
@@ -398,6 +410,80 @@ async function check(name, fn) {
       assert.strictEqual(c.grid.length, 9);
       assert.strictEqual(c.deathLine, '');
       assert.strictEqual((await rowHeads(page))[8], '70');
+      await openCard(page, false);
+    });
+
+    await check("a couple's survivor start: the pair grid, the headline, Apply writes the key, one Undo", async () => {
+      await page.evaluate(() => window.__test_freezeSimResults(true));
+      await load(page, SURV);
+      await openCard(page);
+      await flush(page);
+      let c = await card(page);
+      assert.strictEqual(c.status, 'ok');
+      assert.strictEqual(c.result.cells.length, 2 * 9 * 5, 'A [62, 63+] by B 62-70 by survivor 63-67');
+      assert.strictEqual(c.result.survivorFirst, 63);
+      assert.strictEqual(c.grid.length, 2, "A's ages, not multiplied by the survivor starts");
+      assert(c.grid.every((row) => row.length === 9), "B's ages");
+      assert.deepStrictEqual(await rowHeads(page), ['62', '63+']);
+      assert.strictEqual(await cornerHead(page), 'A ↓<br>B →');
+      assert.deepStrictEqual(c.currentCell, [1, 0], 'the pair holding the current choice (A 67, B 62, survivor 65)');
+      assert.match(c.headline, /^Best: .*Partner B's survivor benefit at 6\d/);
+      assert(c.legend.includes("Each cell shows the pair with the best start for Partner B's survivor benefit."), c.legend);
+      assert(c.titles.every((t) => /^A (at \d\d|not claiming), B at \d\d, survivor at 6\d: /.test(t)), c.titles[0]);
+      assert(c.titles.concat([c.headline, c.applyLabel]).every((t) => !t.includes('null')), 'never "null"');
+      assert.strictEqual(c.applyShown, true);
+      const bc = c.result.cells[c.result.best.cell];
+      assert.strictEqual(c.applyLabel, `Apply: A ${bc.a === 67 ? 'not claiming' : `at ${bc.a}`}, B at ${bc.b}, survivor at ${bc.survivor}`);
+      const rows0 = await rowsJson(page);
+      await page.click('#claimingApplyBtn');
+      let s = await st(page);
+      assert.deepStrictEqual([s.ssStartAgeA, s.ssStartAgeB], [bc.a, bc.b]);
+      // Null resolves to 63 (B's age at the death), the first age: that start is written as null.
+      assert.strictEqual(s.ssSurvivorCoupleStartAge, bc.survivor === 63 ? null : bc.survivor);
+      assert.strictEqual(await page.inputValue('#ssSurvivorCoupleStartAge'), s.ssSurvivorCoupleStartAge === null ? '' : String(s.ssSurvivorCoupleStartAge));
+      assert.strictEqual(await page.inputValue('#ssStartAgeB'), String(bc.b));
+      assert.notStrictEqual(await rowsJson(page), rows0, 'the rows change');
+      await flush(page);
+      c = await card(page);
+      assert.match(c.headline, /^Best: your current choice, /);
+      await page.click('#undoToastBtn');
+      s = await st(page);
+      assert.deepStrictEqual([s.ssStartAgeA, s.ssStartAgeB, s.ssSurvivorCoupleStartAge], [67, 62, 65], 'one Undo restores all three');
+      assert.strictEqual(await page.inputValue('#ssSurvivorCoupleStartAge'), '65');
+      assert.strictEqual(await rowsJson(page), rows0);
+      await page.evaluate(() => window.__test_freezeSimResults(false));
+    });
+
+    await check("a couple's survivor start: the late partner 'atClaim' names none; A 'deceased' gives survivor rows by B", async () => {
+      await load(page, { ...SURV, ssBenefitBasisA: 'atClaim' });
+      await flush(page);
+      let c = await card(page);
+      assert(!/survivor/.test(c.headline + c.applyLabel), c.headline);
+      assert.strictEqual(c.result.survivorFirst, null);
+      // A dies at 62: A's axis is 'deceased', B is 62 at the death.
+      await load(page, { ...SURV, survivorDeathAge: 62, ssSurvivorCoupleStartAge: null });
+      await flush(page);
+      c = await card(page);
+      assert.strictEqual(await cornerHead(page), 'Survivor ↓<br>B →');
+      assert.deepStrictEqual(await rowHeads(page), ['62', '63', '64', '65', '66', '67']);
+      assert(c.grid.every((row) => row.length === 9), "B's ages");
+      assert.deepStrictEqual(c.currentCell, [0, 0], 'survivor 62, B 62');
+      assert.strictEqual(c.fixedLine, "Only Partner B's start and survivor benefit start are searched: Partner A dies before a benefit could start.");
+      assert(c.legend.startsWith("Rows: the age Partner B's survivor benefit starts at. Columns: the age Partner B claims at. "), c.legend);
+      // A died at 60, two years ago (B was 60): null resolves to 60, below the first age (62), so Apply writes the age itself.
+      await load(page, { ...SURV, survivorDeathAge: 60, ssSurvivorCoupleStartAge: null });
+      await flush(page);
+      c = await card(page);
+      assert.strictEqual(c.result.currentCell, -1, 'the current choice (survivor 60) is outside the grid');
+      assert.match(c.currentLine, /^Your current choice \(Partner B at 62; Partner B's survivor benefit at 60\) is outside the ages searched/);
+      assert.strictEqual(c.applyShown, true);
+      const bc = c.result.cells[c.result.best.cell];
+      await page.click('#claimingApplyBtn');
+      const s = await st(page);
+      assert.strictEqual(s.ssSurvivorCoupleStartAge, bc.survivor, 'a number, never null');
+      assert.strictEqual(await page.inputValue('#ssSurvivorCoupleStartAge'), String(bc.survivor));
+      await page.click('#undoToastBtn');
+      assert.strictEqual((await st(page)).ssSurvivorCoupleStartAge, null);
       await openCard(page, false);
     });
 
@@ -438,6 +524,18 @@ async function check(name, fn) {
       const c = await card(m.page);
       assert.strictEqual(c.grid.length, 5);
       assert.strictEqual(c.deathLine, DEATH_LINE);
+      const over = await m.page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+      assert.strictEqual(over, false, 'the page does not scroll sideways');
+      assert.deepStrictEqual(m.errors, []);
+      await m.context.close();
+    });
+
+    await check("390x844: no sideways scroll with a couple's survivor pair grid open", async () => {
+      const m = await open(browser, { viewport: { width: 390, height: 844 } });
+      await load(m.page, SURV);
+      await openCard(m.page);
+      await flush(m.page);
+      assert.strictEqual((await card(m.page)).grid.length, 2);
       const over = await m.page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
       assert.strictEqual(over, false, 'the page does not scroll sideways');
       assert.deepStrictEqual(m.errors, []);
