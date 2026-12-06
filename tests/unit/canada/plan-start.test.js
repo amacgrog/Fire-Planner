@@ -252,3 +252,18 @@ it('survivor: B\'s before-start income lands on the survivor\'s slot when A dies
   const aDiesOwn = await runOf({ ...COUPLE, survivorPartner: 'A', ...ENTRY('A') });
   expect(aDiesOwn.rows).toStrictEqual(aDiesNone.rows);
 });
+
+it('benefits with a taxed draw: a December start keeps 1/12 of the final benefits, never the pre-draw ones', async () => {
+  // a GIS retiree with OAS only, living on an RRSP draw: the draw lowers GIS below its pre-draw amount
+  const GIS = { ageA: 70, retireAgeA: 60, lifeExpectancyA: 80, oasMonthlyA: 512, oasStartAgeA: 65, taxable: 0, cash: 0, traditional: 1048576, spending: 32768 };
+  const stub = await runOf({ ...GIS, planStartMonth: 12 });
+  const live = await runOf({ ...GIS, traditional: 0, cash: 1048576 });
+  const s = stub.rows[0];
+  const final = s.benefitGis + s.benefitAllowance + s.benefitCcb + s.benefitCgeb + s.benefitProvChild + s.benefitProvSenior + s.benefitProvCredit;
+  expect(s.traditionalWithdrawn > 0).toBe(true);
+  expect(final > 0).toBe(true);
+  // the draw cost benefits: a run living on cash keeps more of them
+  expect(live.rows[0].benefitGis > s.benefitGis).toBe(true);
+  expect(s.benefits).toBe((1 / 12) * final);
+  expect(s.benefits >= 0).toBe(true);
+});

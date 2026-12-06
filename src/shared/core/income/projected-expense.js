@@ -19,6 +19,7 @@ import { housingForYear } from '#country/core/seam-housingForYear';
     const assets = Array.isArray(ctx.inputs.otherAssets) && ctx.inputs.otherAssets.length > 0 ? ctx.inputs.otherAssets : null;
     return (year) => {
       const factor = Math.pow(1 + infl, year);
+      // The 6th argument differs: US (share = 1), Canada (fhsa = 0); undefined is the default of both. The 7th is fullYear in both.
       const shelter = housingForYear(ctx, year, factor, schedule, buyNoCash, undefined, true).housing;
       const ageA = ctx.inputs.ageA + year,
         ageB = ctx.inputs.ageB + year;

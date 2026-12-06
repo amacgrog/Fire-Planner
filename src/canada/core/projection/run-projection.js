@@ -454,8 +454,18 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         finalTrad = flow >= 0 ? meltdownAmount : wd.traditionalGross;
       benefitsFor(ctx, profile, finalGains, finalTrad);
       const benefitsNow = BEN.total;
-      // Months PR 1: the row's benefits are the cash received (the year's less what the stub year's flow took off).
-      const benefitsCash = stub ? benefitsNow - benLost : benefitsNow;
+      // Months PR 1: a stub year receives its share of the final benefits. The flow (and so the draw sizing) took off the
+      // pre-withdrawal benefits' rest (benLost), and each draw's taxFor already charged the benefits it lost in full; the
+      // difference, (1 - share) of that loss, comes back to cash here (the draw was sized that much too large), so the year's
+      // benefit cash is share x benefitsNow. The row reports it as the cash top-up, as the chart's balance needs.
+      const benefitsCash = stub ? share * benefitsNow : benefitsNow;
+      if (stub) {
+        const benBack = benLost - (1 - share) * benefitsNow;
+        if (benBack !== 0) {
+          bal.cash += benBack;
+          cfCashTopUp += benBack;
+        }
+      }
       const { traditionalWithdrawn, taxableWithdrawn } = wd;
       bal.mortgage = Math.max(0, bal.mortgage);
       // Survivor years: loanPaymentForYear pays every loan off in the death year, so nothing is owed from then on.
