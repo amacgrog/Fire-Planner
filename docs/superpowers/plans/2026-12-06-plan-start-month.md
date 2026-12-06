@@ -20,7 +20,7 @@ side-income rows already running), the withholding boxes, and the unemployment-w
 months (PR 2) and loan start months with the payoff month (PR 3) are out of scope, except that loans and the mortgage
 that run now pay from the plan start month (Task 3).
 
-Reviewed twice (Opus, 2026-12-06); both reviews' findings are folded in.
+Reviewed three times (Opus twice, Fable once, 2026-12-06); every review's findings are folded in.
 
 ## Global Constraints
 
@@ -38,10 +38,16 @@ Reviewed twice (Opus, 2026-12-06); both reviews' findings are folded in.
   - US `ssWithheldA`, `ssWithheldB`; Canada `cppOasWithheldA`, `cppOasWithheldB`: `true` (absent = not withheld).
   - The before-start and withheld keys are dropped by the normalizer while `planStartMonth` is absent (the engine
     ignores them then, so they must not change a fingerprint).
-- **All new keys are `manual: true`** in `FIELDS` and wired by one hand-written module,
-  `src/shared/ui/inputs/plan-start-inputs.js` (purpose comment), which writes a key or deletes it at its off value and
-  syncs an absent key to its default display (a withheld box absent → ticked for pensions/before-start, unticked for
-  SS/CPP-OAS; an absent amount → empty box). Add it to CLAUDE.md's sanctioned-writes list in the same commit.
+- **The new keys are not in `FIELDS`.** `FIELDS` cannot hold a set-only key: `tests/field_registry.js` requires every
+  key in state, `wireFieldListeners` / `syncControls` wire every `type: 'number'` entry even when `manual`, and
+  `normalizeState` writes a choice's `fallback`. So the keys are listed in a new `PLAN_START_KEYS` table (exported by
+  `src/shared/core/inputs/plan-start-keys.js`, purpose comment: key, kind, stored value rule) that the normalizers,
+  the MCP schema and the wiring read. One hand-written module, `src/shared/ui/inputs/plan-start-inputs.js` (purpose
+  comment), writes a key or deletes it at its off value and syncs an absent key to its default display (a withheld box
+  absent → ticked for pensions/before-start, unticked for SS/CPP-OAS; an absent amount → empty box). The MCP tool
+  (`src/shared/ui/mcp-tools.js:34`) adds the keys to its schema and routes their writes through that module's exported
+  `setPlanStartKey(key, value)` (which prunes). Add the module to CLAUDE.md's sanctioned-writes list in the same commit.
+  The US normalizer is `src/us/ui/inputs/normalize-state.js`.
 - Helpers test validity, not presence: the month counts only when `Number.isInteger(m) && m >= 2 && m <= 12`.
 - A row gets a `share` key only in a stub year (the `row.unemploymentBenefit` convention, run-projection.js:3146);
   `preStartTaxPaid` likewise only when > 0. Readers use `row.share ?? 1`.
@@ -57,10 +63,11 @@ Reviewed twice (Opus, 2026-12-06); both reviews' findings are folded in.
 
 ## Decisions this plan makes (owner's spec, filled in)
 
-- **The stub year records no baseline.** In a stub year 0 the guardrail record and `firstWithdrawal` are skipped, as a
-  lump year skips them, at **every** site: `recordOwnNeed` (~51) and the direct `recordGuardrailWithdrawal` calls at
-  ~2159 and ~2166, and the `firstWithdrawal` writes (~1638, ~1643, ~2157, ~2164; Canada ~341, ~355). The first full
-  retired year records them.
+- **The stub year records no baseline.** In a stub year 0 the guardrail record is skipped, as a lump year skips it, at
+  **every** site: `recordOwnNeed` (~51) and the direct `recordGuardrailWithdrawal` calls at ~2159 and ~2166. The
+  `firstWithdrawal` writes (~1638, ~1643, ~2157, ~2164; Canada ~341, ~355) compare against
+  `firstYear = retirementYear === 0 && share0 !== 1 ? 1 : retirementYear` (a loop-invariant computed once before the
+  loop from `planYearShare(inputs, 0)`), so a plan retired now records year 1.
 - **Yearly readers skip the stub.** A reader showing a yearly amount or rate from "the retirement row" uses the next
   row when that row has `share`; balances still come from the chosen row.
 - **Reserve sizing uses the full year:** the bucket `bondTarget` / `reserveSpend` (~1506-1513) and `bridgeNeed`'s
@@ -69,17 +76,26 @@ Reviewed twice (Opus, 2026-12-06); both reviews' findings are folded in.
 - **Payroll tax counts the earlier wages on both sides** (spec): FICA, the Social Security wage base, the Additional
   Medicare threshold and the SE wage-base offset (~482) see `stub wages + earlier wages`; `preStartTaxPaid` includes
   the payroll tax on withheld earlier wages, so it cancels. Canada the same for CPP/EI (`payrollItems`).
-- **Deductions and housing on the return are full-year** in a stub year when the before-start income is on: property
-  tax, mortgage interest and rent passed to `buildTaxProfile` use full-year values (the cash side is prorated).
+- **Deductions and housing on the return are full-year in every stub year**: property tax, mortgage interest and rent
+  passed to `buildTaxProfile` use full-year values (the cash side is prorated). The schedules expose `fullYear0` and
+  `fullInterest0`, and `housingForYear` gains a `fullYear` switch used by `projectedExpense` and the return.
 - **Known income before the start:** Social Security a partner collects (`ssCollectingA/B`, and `ssSurvivorCollecting`
-  for a widowed person), CPP/OAS with a start age below the current age, a pension with a start age below the current
-  age, and a **side-income row active in year 0 whose start age is below the current age**. Withheld: SS by
-  `ssWithheld*`, CPP/OAS by `cppOasWithheld*`, pensions by `pensionWithheld*`, a side-income row by kind (wages
-  withheld; self-employment and other not).
-- **IRA (US) / RRSP room (Canada):** earlier wages count as compensation (`Math.min(wageA + earnedExtraA, iraLimitA)`);
-  the contribution is paid from the plan's year-0 cash.
-- **Roth catch-up test** (`wageA > rothCatchupThreshold`, contributions.js:204) reads the full-year wage
-  (`wageA / share + earnedExtraA`).
+  for a widowed person), CPP/OAS with a start age **at or below** the current age, a pension with a start age at or
+  below the current age, and a **side-income row active in year 0 whose start age is at or below the current age** (a
+  missing month is January). Withheld: SS by `ssWithheld*`, CPP/OAS by `cppOasWithheld*`, pensions by
+  `pensionWithheld*`; a US side-income row by kind (wages withheld; self-employment and other not); a Canada stream
+  (no kind, no owner: one total on slot A) not withheld. A self-employment row's months before the start carry SE
+  tax on the return (full-year `seA`); its stream health premium is prorated as cash.
+- **Contributions are prorated** (spec): `retirementContributions` is called with the **full-year** pay (the pay
+  before the share) and its money outputs are multiplied by `share` (US: `traditionalContrib*`, `rothContrib`, the
+  `acct` arrays in place, `employerContrib`, the solo and stream cuts; `covered*` and `iraLimit*` untouched; Canada:
+  RRSP, TFSA, FHSA the same). No `earnedExtra` parameter: the full-year pay is the compensation. The Roth catch-up
+  test then reads the full-year pay as it is.
+- **The tax return's SS and pension totals stay full-year.** The `ss` / `pension` locals keep the full-year values
+  (they feed MAGI at ~723, ~1430, ~1691, and the profile); new `ssCash` / `pensionCash` locals feed only the flow
+  (~1519-1521) and `row.ss` / `row.pension`. Canada the same: the flow (~259) reads `cppCash…oasCash`.
+- **Canada's income-tested benefits are paid monthly:** in a stub year the cash keeps `share` of the year's benefits
+  (`(1 − share) × benefitsFor(...)` is subtracted at the pre-withdrawal profile); the return's tax is unchanged.
 - **Unemployment weeks:** only in year 0 of a stub, an Unemployed row starting at the current age (January, with no
   row months yet) pays `uiWeeksAfterStart(Math.min(52, weeks), m)` weeks. Later rows are untouched.
 
@@ -99,8 +115,9 @@ Reviewed twice (Opus, 2026-12-06); both reviews' findings are folded in.
 ### Task 1: The fields and their normalization (both planners)
 
 **Files:**
-- Modify: `src/us/ui/inputs/fields.js`, `src/canada/core/inputs/fields.js` (`FIELDS` entries, `manual: true`, `mcp: true`)
-- Modify: US `normalizeState` (`src/us/core/inputs/normalize-state.js` or its home), `src/canada/core/inputs/normalize-state.js`
+- Create: `src/shared/core/inputs/plan-start-keys.js`: `PLAN_START_KEYS` (shared keys) plus a country list from each
+  side's seam (US `ssWithheldA/B`, Canada `cppOasWithheldA/B`), and `prunePlanStartKeys(state)` (the stored-value rules)
+- Modify: `src/us/ui/inputs/normalize-state.js`, `src/canada/core/inputs/normalize-state.js` (call `prunePlanStartKeys`)
 - Modify: `src/shared/core/projection/simulate.js` (`monteCarloSeed`: the keys left out by name)
 - Test: `tests/unit/shared/plan-start-fields.test.js`
 
@@ -117,8 +134,9 @@ Reviewed twice (Opus, 2026-12-06); both reviews' findings are folded in.
   - Without `planStartMonth`: `preStartIncomeA: 50000`, `preStartWithheldA: false`, `pensionWithheldA: false` → absent.
   - `monteCarloSeed` of a plan with and without `planStartMonth: 11` is equal.
 - [ ] **Step 2:** `npx vitest run tests/unit/shared/plan-start-fields.test.js` → FAIL.
-- [ ] **Step 3:** implement the entries and the normalizer rules (delete a key at its off value; drop the dependent
-  keys without a month; numeric-string conversion for `planStartMonth` in Canada too).
+- [ ] **Step 3:** implement `PLAN_START_KEYS` and `prunePlanStartKeys` (delete a key at its off value; drop the
+  dependent keys without a month; numeric strings to numbers for `planStartMonth` in both planners), called by both
+  normalizers. No `FIELDS` entry (Global Constraints); `node tests/field_registry.js` still passes.
 - [ ] **Step 4:** run → PASS; `npm run build`.
 - [ ] **Step 5: Commit** `Months PR 1: plan start month and before-start income keys`
 
@@ -154,7 +172,6 @@ Reviewed twice (Opus, 2026-12-06); both reviews' findings are folded in.
 - Modify: `src/us/core/income/streams-and-lumps.js` (`STREAM_CTX.share`: recurring streams, their health premium
   (`premiumFactor`), `extraExpenses` and `assets.yearCarry` (~152); not lumps, lump expenses, asset buys and sales)
 - Modify: the US `healthcareCost` (`hcArgs.share` on `healthcare`, `ltc`, `premA`, `premB`; the credit's MAGI untouched)
-- Modify: `src/us/core/income/contributions.js` (catch-up test)
 - Modify: `src/shared/core/income/spending-and-loans.js` (`loanSchedule`, `mortgageSchedule`, `revolvingSchedule`)
 - Test: `tests/unit/us/plan-start-stub.test.js`
 
@@ -169,26 +186,34 @@ Reviewed twice (Opus, 2026-12-06); both reviews' findings are folded in.
     extra-expense row, a recurring income stream, rent (renter) are each exactly half the other run's; a one-time
     income and expense in year 0 are equal.
   - `stub flows, owner retired` (single, 70, retired, collecting SS, pension, owns a home, `acaEnabled: false`): SS,
-    pension, property tax and insurance, healthcare are half; the FI number (`currentExpense`) is equal.
+    pension, property tax and insurance, healthcare are half; the FI number (`currentExpense`) is equal (no mortgage
+    in this plan; the mortgage case is the `loans` test).
   - `stub RMD` (single, 75, traditional 262144): the RMD is equal in both runs.
-  - `stub growth`: all-stock taxable 100000, no flows, a market scenario of −43.75% in year 0 through `runSourceFor`:
-    year 0's end stock balance is `75000`.
+  - `stub growth`: all-stock taxable 100000, no flows, a market-scenario spell with `stockReturn: -43.75` in year 0
+    through `runSourceFor` (a crash rescales by `qNow/qPrev`, scenario-source.js:67: not a spell): year 0's end stock
+    balance is `75000` (`Math.pow(0.5625, 0.5)` is `0.75` exactly; run on Node 22 and 24, CLAUDE.md rule 6).
+  - `stub contributions`: working, 401(k) 50% of a 200000 wage, `planStartMonth: 7`: the contribution is half of the
+    no-month run's (`toBe`).
   - `loans pay from the start month` (`planStartMonth: 11`): a loan running now, 0% rate, `principal` and `balance`
     24000, `term: 2`: payments `2000`, `12000`, `10000`; balances `22000`, `10000`, `0`; `fullYear0` is `12000`. The
     same for the mortgage. A revolving card owing 1200 at 0% with a fixed 100 payment: year 0 `200`, year 1 `1000`.
-    Without the month, a term of 27.5 gives the same payments as before (compare to a recorded literal from `main`).
+    Without the month, a 0% loan of 33000 over 27.5 years pays `1200` a year for 27 years, then `600`, then `0`
+    (hand-computed: 100 a month).
   - `unemployment weeks` (`planStartMonth: 4`): an Unemployed change at the current age, 60 weeks at 1024: year 0
     pays `39 × 1024 = 39936`; the same row starting at the next age pays its full 52 weeks there.
   - `no month`: `rows[0]` has no `share` key.
 - [ ] **Step 2:** run → FAIL.
 - [ ] **Step 3: Implement.** `share = planYearShare(inputs, year)` at the loop head. When `share !== 1`, multiply at
-  the call sites: `payA` / `payB`, the job health premiums (~474), the cash SS and pension (keep `ssFullA/B`,
-  `pensionFullA/B`), the housing outputs used for **cash** (rent, property costs, maintenance; keep the full values for
+  the call sites: `payA` / `payB`, the job health premiums (~474), the cash SS and pension (new `ssCash` / `pensionCash`
+  locals for the flow and the row; `ss`, `pension`, `ssA/B`, `pensionA/B` stay full-year: "Decisions"), the housing outputs used for **cash** (rent, property costs, maintenance; keep the full values for
   the return and for reserve sizing), base spending (~1434), `inv` (priced with the **raw** `hysa` and yield, then
-  times `share`), the recurring list outputs (`STREAM_CTX.share`), and `hcArgs.share`. Returns: keep the raw
-  `stockReturn`, `bondReturn`, `hysa` and declare stubbed locals (`stockReturnY` ...) used only by `growBalances`
-  (~1547), the timing call (~3056) and other growth reads (home and other-asset growth: stub those too). Catch-up test
-  reads the full-year wage. FICA (~1475) and the SE wage-base offset (~482) are Task 4's. Loans: a row that runs now
+  times `share`), the recurring list outputs (`STREAM_CTX.share`; `STREAM_OUT` gains `preWagesA/B`, `preOtherA/B`, `preSelfA/B`: the
+  unprorated amounts of rows that ran before the start, zeroed each call, same owner and dead routing, for Task 4),
+  `hcArgs.share`, and the contributions ("Decisions": full-year pay in, outputs times `share`). Returns: destructure the
+  raw values as `stockReturn0` / `bondReturn0` and make `stockReturn` / `bondReturn` / `hysaY` the stubbed values for
+  **every** existing read (growth ~1547, timing ~3056, and the replays that must match the ledger: `INH_CTX.stockReturn`
+  ~460, the IRA-basis split ~552, ~598-599, ~705, ~1368-1369, `inheritedApply` ~1548, `inhRate` ~3061; home and
+  other-asset growth too); only `investmentIncome` (~541) reads the raw `hysa` and `bondYield`. FICA (~1475) and the SE wage-base offset (~482) are Task 4's. Loans: a row that runs now
   starts its year-0 month loop at month `m − 1` only when `m` is valid (else 0, as today); the term counts
   `Math.ceil(term) × 12` payments from the first month (identical to `year − s < term` for every existing term);
   `mortgageSchedule` the same; `revolvingSchedule` takes the offset so its calendar-year grouping starts at the start
@@ -204,7 +229,6 @@ Reviewed twice (Opus, 2026-12-06); both reviews' findings are folded in.
 - Create: `src/us/core/income/pre-start.js` (purpose comment): `preStartTaxPaid(ctx, yearFacts) -> number`
 - Modify: `src/us/core/projection/run-projection.js` (year 0 after `filingStatusFor` ~533; `buildTaxProfile` ~607;
   FICA ~1475; SE offset ~482; the flow after ~1535, before `flowOwn`; the row)
-- Modify: `src/us/core/income/contributions.js` (`retirementContributions` gains `earnedExtraA = 0, earnedExtraB = 0`)
 - Test: `tests/unit/us/pre-start-income.test.js`
 
 **Interfaces:**
@@ -227,13 +251,12 @@ Reviewed twice (Opus, 2026-12-06); both reviews' findings are folded in.
     as `Math.abs(diff − row.preStartTaxPaid) <= 1e-6` (a sum reassociation is not exact).
   - `SS before the start, withheld`: `ssCollectingA: true`, `planStartMonth: 7`, a withheld before-start 65536 'other'
     and `ssWithheldA: true` vs. `false`: `row.preStartTaxPaid` is larger with the SS box ticked; the taxable SS equals
-    the no-month run's.
+    that of a no-month run carrying a 65536 'other' stream that year; the year's MAGI equals that run's too.
   - `side income before the start`: a wage-kind income stream active from an age below the current one,
     `planStartMonth: 7`: the return carries the full-year amount, cash half, and `row.preStartTaxPaid > 0`.
-  - `payroll counts both`: before-start wages 131072 and stub wages up to the wage base: the year's Social Security
-    tax equals the no-month run's with 131072 + the stub wages as the year's pay.
+  - `payroll counts both`: contributions and premiums 0, before-start wages 131072 (not withheld) plus stub wages:
+    `row.tax` equals a no-month run's whose year pay is 131072 + the stub wages (two runs).
   - `ignored without a month`, `single person ignores B`: rows `toStrictEqual` the plan without the amounts.
-  - `IRA cap`: before-start wages 100000, stub wages 4096, IRA 100%: the IRA contribution is `7500`.
 - [ ] **Step 2:** run → FAIL.
 - [ ] **Step 3: Implement.** In year 0 when the month is valid: `buildTaxProfile` gets the full-year SS / pension /
   side-income for those that ran before the start, the full-year property tax, mortgage interest and rent, and the
@@ -241,7 +264,8 @@ Reviewed twice (Opus, 2026-12-06); both reviews' findings are folded in.
   remap and the single-person rule (B ignored) apply as to every slot. FICA and the SE offset add the earlier wages.
   The flow term `if (preTax > 0) flow += preTax` goes after ~1535 and before `flowOwn` (it is the year's own money,
   so it is in `flowOwn` too). The values are constants fixed before the passes: no snapshot or estimate change (a
-  comment says so). Pass `earnedExtraA/B` to `retirementContributions`.
+  comment says so). The full-year side-income amounts come from Task 3's `STREAM_OUT.pre*` fields. A module scratch
+  object in `pre-start.js`, if any, is registered in `tests/engine-purity.json`.
 - [ ] **Step 4:** run → PASS; `npm run test:unit:us`; `node tests/survivor_symmetry.js`; `node tests/estimate_sites.js`.
 - [ ] **Step 5: Commit** `Months PR 1: US income before the plan start`
 
@@ -251,7 +275,8 @@ Reviewed twice (Opus, 2026-12-06); both reviews' findings are folded in.
 - Modify: `src/canada/core/projection/run-projection.js` (~127-280; `wages` ~163 and `flowOwn` ~259 are `const`:
   add the terms where they are declared)
 - Modify: `src/canada/core/income/year-stages.js`: `listAmountsForYear` (share on recurring items only),
-  `healthcareCost` (~181), `retirementContributions` (~240), `buildTaxProfile` (~46: new per-slot parameters
+  `healthcareCost` (~181), `retirementContributions` (~240: full-year pay in, outputs times `share`), the benefits
+  ("Decisions": cash keeps `share`), `buildTaxProfile` (~46: new per-slot parameters
   `preWageA/B`, `preOtherA/B`, carried through the deceased-A remap ~141; `payrollItems` sees the earlier wages)
 - Create: `src/canada/core/income/pre-start.js`: `preStartTaxPaid(ctx, yearFacts)` priced with **`incomeTaxCA`** plus
   CPP/EI (not `taxFor`, which nets off GIS and provincial benefits, tax.js:357)
@@ -279,10 +304,11 @@ Reviewed twice (Opus, 2026-12-06); both reviews' findings are folded in.
   reader of a yearly amount from a row (grep `retirementYear` in `src/*/ui`)
 - Test: `tests/unit/us/plan-start-records.test.js`, `tests/unit/canada/plan-start-records.test.js`
 
-- [ ] **Step 1: Write the failing tests**: retired single person living on cash only (no tax), spending 12000, no
-  inflation, guardrails on, `planStartMonth: 12`: `firstWithdrawal` is `12000` (year 1's), not `1000`; without the
-  month it is `12000` from year 0.
-- [ ] **Step 2:** run → FAIL. **Step 3:** implement (one more condition beside the lump-year skip at every site).
+- [ ] **Step 1: Write the failing tests**: retired single person living on cash only (no tax), spending 12000,
+  healthcare, LTC, rent and property costs 0, no inflation, guardrails on, `planStartMonth: 12`: `firstWithdrawal` is
+  `12000` (year 1's), not `1000`; without the month it is `12000` from year 0.
+- [ ] **Step 2:** run → FAIL. **Step 3:** implement (the guardrail skip beside the lump-year skip at every site; the
+  `firstWithdrawal` sites compare against `firstYear`, "Decisions").
   **Step 4:** run → PASS; `npm run test:unit`. **Step 5: Commit** `Months PR 1: the stub year's records and readers`
 
 ### Task 7: The inputs module, UI copy, the year-0 label, docs, badges
@@ -298,6 +324,9 @@ Reviewed twice (Opus, 2026-12-06); both reviews' findings are folded in.
   `src/shared/ui/charts/sankey-fullscreen.js:46`, `src/us/ui/plans/csv-columns.js:19`,
   `src/canada/ui/plans/csv-columns.js:14` (CSV keeps the numeric year and adds a "Months" column only when a row has
   `share`), the results table's year cell
+- Modify: `src/us/core/income/sankey-columns.js` (~87-102, ~185-197) and `src/canada/core/income/sankey-columns.js`
+  (~74-82): the rebuilt recurring items times `row.share ?? 1`; `src/shared/ui/charts/cash-flow-parts.js:37`: the tax
+  part is `row.tax − (row.preStartTaxPaid ?? 0)` (Vitest: a stub row's Sankey and cash-flow parts balance to the row)
 - Create: `test_plan_start_month.js` (repo root)
 - Modify: `CLAUDE.md` (sanctioned writes: `plan-start-inputs.js`), `README.md`, `docs/architecture/engine.md`
   ("Plan start month": the share, the cash/tax split, the records, `fullYear0`), `docs/architecture/inputs-and-ui.md`

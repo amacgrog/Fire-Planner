@@ -204,8 +204,9 @@ Optional `startMonth` / `endMonth` on each row (1..12, absent = whole years).
 - **Health in year 1 is all prorated:** premiums, the ACA premium credit (a monthly credit: the stub's months),
   Medicare and IRMAA premiums are multiplied by `f1`. The credit is priced on the full year's MAGI, before-start income
   included. Coverage before the plan start is not modeled.
-- **Before-start wages are earned income**: they count for IRA contribution eligibility (US) and next year's RRSP
-  room (Canada). "No contribution room" above means no contributions are made out of them, not that they create none.
+- **Contributions are prorated with the year's pay** (revised in planning, 2026-12-06): they are figured on the
+  full-year pay and multiplied by `f1`, since the contribution model is a percent of the limit, which a short year's
+  pay can still reach. Before-start wages therefore add no contribution and need no earned-income rule.
 - **Loan payoff months are always shown.** A loan with no start month, or one that runs now, has its payment loop
   start in January of year 1 (today's behavior), or in the plan start month when one is set; the payoff month is the
   loop's last payment either way.
