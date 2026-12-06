@@ -8,6 +8,7 @@ import { medicalGrowth } from '../../../shared/core/projection/year-factors.js';
 import { solvePensionSplit, payrollItems } from '../tax/tax.js';
 import { BENEFIT_RULES } from '../benefits/benefit-rules.js';
 import { pct } from '../../../shared/core/format/numbers.js';
+import { rowHasMonths, rowActiveAt, rowMonthShare } from '../../../shared/core/income/year-share.js';
 
   // Home buyers' amounts for a first-time buyer in the purchase year (7N N10): the federal 10,000 and the province's own
   // (Saskatchewan 15,000 from 2025, Quebec 10,000 = the 1,400 maximum at its 14% rate), each a non-refundable credit base.
@@ -25,10 +26,30 @@ import { pct } from '../../../shared/core/format/numbers.js';
   // Months PR 1: `share` (below 1 only in a stub year 0) prorates the recurring rows (extraIncome, extraExpense); extraIncomeFull
   // and extraExpenseFull are the whole year's (the return carries every stream active in year 0 as a whole year: each began at
   // or before the current age; the reserve sizing reads the whole year's expense). One-time income and lump expenses stay whole.
-  export function listAmountsForYear(ctx, { age, year, factor, incomeFactor, share = 1 }) {
-    const extraIncomeFull = ctx.inputs.incomeSources
-      .filter((s) => age >= s.startAge && age <= s.endAge)
-      .reduce((sum, s) => sum + s.amount * itemGrowthFactor(s, year, 'income', factor, incomeFactor), 0);
+  export function listAmountsForYear(ctx, { age, year, factor, incomeFactor, share = 1, startMonth = 0 }) {
+    // Months PR 2: a stream with months pays its months of the year (the return's full amount the year's months, the cash in a
+    // stub the months from the plan start month); a plan without month-dated streams runs the statements it always did.
+    const streams = ctx.inputs.incomeSources;
+    let extraIncomeFull, monthCash = -1;
+    if (streams.some(rowHasMonths)) {
+      extraIncomeFull = 0;
+      monthCash = 0;
+      for (const s of streams) {
+        if (!rowActiveAt(s, age)) continue;
+        const full = s.amount * itemGrowthFactor(s, year, 'income', factor, incomeFactor);
+        if (rowHasMonths(s)) {
+          extraIncomeFull += full * rowMonthShare(s, age, 1);
+          monthCash += full * rowMonthShare(s, age, share !== 1 ? startMonth : 1);
+        } else {
+          extraIncomeFull += full;
+          monthCash += full * share;
+        }
+      }
+    } else {
+      extraIncomeFull = streams
+        .filter((s) => age >= s.startAge && age <= s.endAge)
+        .reduce((sum, s) => sum + s.amount * itemGrowthFactor(s, year, 'income', factor, incomeFactor), 0);
+    }
     const oneTimeAmount = ctx.inputs.oneTimeIncome
       .filter((o) => Math.round(o.age) === age)
       .reduce((sum, o) => sum + o.amount * (o.flat ? 1 : factor), 0);
@@ -38,8 +59,8 @@ import { pct } from '../../../shared/core/format/numbers.js';
     const lumpExpense = ctx.inputs.lumpExpenses
       .filter((e) => lumpExpenseHits(e, age))
       .reduce((sum, e) => sum + e.amount * itemGrowthFactor(e, year, 'expense', factor, incomeFactor), 0);
-    if (share !== 1) return { extraIncome: extraIncomeFull * share, oneTimeAmount, extraExpense: extraExpenseFull * share, lumpExpense, extraIncomeFull, extraExpenseFull };
-    return { extraIncome: extraIncomeFull, oneTimeAmount, extraExpense: extraExpenseFull, lumpExpense, extraIncomeFull, extraExpenseFull };
+    if (share !== 1) return { extraIncome: monthCash >= 0 ? monthCash : extraIncomeFull * share, oneTimeAmount, extraExpense: extraExpenseFull * share, lumpExpense, extraIncomeFull, extraExpenseFull };
+    return { extraIncome: monthCash >= 0 ? monthCash : extraIncomeFull, oneTimeAmount, extraExpense: extraExpenseFull, lumpExpense, extraIncomeFull, extraExpenseFull };
   }
   // The tax profile handed to taxFor() for the year, and each partner's income. Canada taxes spouses as two individuals, so
   // `totalA`/`totalB` are each partner's own income (zero if deceased), and with

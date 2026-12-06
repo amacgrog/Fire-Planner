@@ -18,7 +18,7 @@ import { pensionIncome } from '../../../shared/core/income/pension-income.js';
 import { sweepExcessCash } from '../../../shared/core/withdrawals/draws.js';
 import { getBondYears, medicalGrowth, homeGrowthForYear } from '../../../shared/core/projection/year-factors.js';
 import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.js';
-import { planYearShare, stubReturn } from '../../../shared/core/income/year-share.js';
+import { planYearShare, planStartMonthOf, stubReturn } from '../../../shared/core/income/year-share.js';
 import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
 
   // The projection engine, one year at a time, for both the standard projection and the
@@ -171,7 +171,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         matchA = workingA ? wageA * pct(inputs.matchA) : 0,
         matchB = workingB ? wageB * pct(inputs.matchB) : 0,
         employerMatch = matchA + matchB;
-      const { extraIncome, oneTimeAmount, extraExpense, lumpExpense, extraIncomeFull, extraExpenseFull } = listAmountsForYear(ctx, { age, year, factor, incomeFactor, share });
+      const { extraIncome, oneTimeAmount, extraExpense, lumpExpense, extraIncomeFull, extraExpenseFull } = listAmountsForYear(ctx, { age, year, factor, incomeFactor, share, startMonth: planStartMonthOf(inputs) });
       const paychecks = paychecksPerYear[inputs.payFrequency] || 26;
       const healthPremiumFullA = workingA ? inputs.healthPremiumA * paychecks * factor * medicalGrowth(ctx, year) : 0,
         healthPremiumFullB = !singlePerson && workingB ? inputs.healthPremiumB * paychecks * factor * medicalGrowth(ctx, year) : 0,
