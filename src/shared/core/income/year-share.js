@@ -35,6 +35,7 @@ export function rowEndMonth(row) {
   return Number.isInteger(m) && m >= 1 && m <= 11 ? m : 12;
 }
 
+// Whether the row has a start month after January or an end month before December (else it keeps the yearly rules).
 export function rowHasMonths(row) {
   return rowStartMonth(row) !== 1 || rowEndMonth(row) !== 12;
 }
@@ -58,8 +59,10 @@ export function rowMonthsBefore(row, age, m) {
   return monthsActive(row, age, 1, m - 1);
 }
 
+// Whether the row is active at `age`: today's window, and for a row with months some month of that year (a same-year row
+// whose end month is before its start month is never active).
 export function rowActiveAt(row, age) {
-  return monthsActive(row, age, 1, 12) > 0;
+  return row.startAge <= age && age <= row.endAge && (!rowHasMonths(row) || monthsActive(row, age, 1, 12) > 0);
 }
 
 // { startMonth } / { endMonth } for the stored values only (a number, or an integer-valued numeric string, converted), to spread into a row.

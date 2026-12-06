@@ -3,6 +3,7 @@
 import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
 import { itemGrowthFactor, lumpExpenseHits } from '../../../shared/core/income/spending-and-loans.js';
 import { medicalGrowth } from '../../../shared/core/projection/year-factors.js';
+import { rowActiveAt } from '../../../shared/core/income/year-share.js';
 import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../shared/core/income/other-assets.js';
 
   // load-time: a literal scratch object whose arrays are sized by LIST_MAX, imported from a module outside any cycle
@@ -190,7 +191,7 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
       if (s.kind !== 'wages' || !(s.healthPremium > 0)) continue;
       const b = !yearCtx.single && s.owner === 'B',
         age = b ? yearCtx.ageB : yearCtx.ageA;
-      if (!(age >= s.startAge && age <= s.endAge) || (b ? yearCtx.deadB : yearCtx.deadA)) continue;
+      if (!rowActiveAt(s, age) || (b ? yearCtx.deadB : yearCtx.deadA)) continue;
       bits |= b ? 2 : 1;
     }
     return bits;
