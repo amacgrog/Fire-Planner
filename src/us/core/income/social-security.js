@@ -284,7 +284,8 @@ import { basePayAt } from './income-changes.js';
   // amount ('none'), while already collecting ('collecting'), with nothing left below 70 ('past', before 'atClaim', so nobody
   // past 70 is told to switch the basis) and when the amount does not depend on the age ('atClaim'); else it takes
   // max(62, age) .. 70; a spouse with no own benefit but a spousal excess is not 'none' (SS PR 5). The survivor benefit is fixed while collecting or past its rounded full retirement age, else it takes
-  // max(60, age) .. ceil(survivor FRA). Not a hot path: it allocates.
+  // max(60, age) .. ceil(survivor FRA). A couple's survivor start (PR B) is an axis only with a modeled death (coupleSurvivorAxis).
+  // Not a hot path: it allocates.
   // `death` (couple PR A, Decision 1): the late partner's death age D, else null. A start at or after D is never paid (the whole
   // death year is survivor period), so after the four reasons above: D <= lo fixes the axis as 'deceased'; lo < D <= 70 folds
   // D .. 70 into one representative age, the current factor age when it is D or later (to 70, or 75 under the late-start
@@ -341,14 +342,32 @@ import { basePayAt } from './income-changes.js';
     if (late !== null) {
       const axis = late === 'A' ? a : b;
       death = { partner: late, age: D, unclaimed: axis.fixed === null && Math.ceil(D) <= 70 ? axis.ages[axis.ages.length - 1] : null };
+      survivor = coupleSurvivorAxis(ctx, late === 'A', D);
     }
     return { kind, a, b, survivor, death };
   }
+  // A couple's survivor start axis (PR B, Decision 5), or null when there is no choice to show: the late partner's amount must be
+  // a PIA above 0 and the couple married in the death year (else the start changes nothing, as survivorBenefitYearly reads it),
+  // and lo < hi, lo the first whole age from which a start is still ahead (60, the survivor's age in the death year, the
+  // survivor's current age), hi the survivor's rounded survivor full retirement age. `current` is lo for the key's null (with
+  // whole ages null resolves to lo; a non-integer age resolves to itself, which Apply's null for the first age keeps).
+  function coupleSurvivorAxis(ctx, deceasedIsA, D) {
+    const inputs = ctx.inputs,
+      ageS0 = deceasedIsA ? inputs.ageB : inputs.ageA,
+      deathYear = D - (deceasedIsA ? inputs.ageA : inputs.ageB);
+    if ((deceasedIsA ? inputs.ssBenefitBasisA : inputs.ssBenefitBasisB) !== 'pia' || !((deceasedIsA ? inputs.ssMonthlyA : inputs.ssMonthlyB) > 0)) return null;
+    if (!marriedAtYear(ctx, deathYear)) return null;
+    const lo = Math.ceil(Math.max(60, ageS0 + deathYear, ageS0)),
+      hi = Math.ceil(ssSurvivorFraMonths(ctx.taxYear - ageS0) / 12);
+    if (!(lo < hi)) return null;
+    return { ages: ageRange(lo, hi), fixed: null, current: Math.max(lo, inputs.ssSurvivorCoupleStartAge ?? 0) };
+  }
   // A claiming choice as inputs: a shallow copy of `base` with only the varied axes' start ages written (`cell` is
-  // { survivor, a, b }; a fixed axis's entry is ignored). The survivor start is written as a number, never null.
+  // { survivor, a, b }; a fixed axis's entry is ignored). The survivor start is written as a number, never null: a widowed
+  // person's to ssSurvivorStartAge, a couple's to ssSurvivorCoupleStartAge (PR B, Decision 6).
   export function ssClaimVariant(base, axes, cell) {
     const v = { ...base };
-    if (axes.survivor !== null && axes.survivor.fixed === null) v.ssSurvivorStartAge = cell.survivor;
+    if (axes.survivor !== null && axes.survivor.fixed === null) v[axes.kind === 'couple' ? 'ssSurvivorCoupleStartAge' : 'ssSurvivorStartAge'] = cell.survivor;
     if (axes.a.fixed === null) v.ssStartAgeA = cell.a;
     if (axes.b !== null && axes.b.fixed === null) v.ssStartAgeB = cell.b;
     return v;
@@ -358,7 +377,10 @@ import { basePayAt } from './income-changes.js';
   // last life expectancy; a couple's slots each as own|spousal excess (SS PR 5: the survivor years read the own part alone, so
   // two choices with one sum and different parts must not share a run). The claiming search runs two choices with one key once:
   // every engine reader of a start age is in this file and reads it only through the payment test and the factor ages, so one
-  // key is one run (the PR 3 plan's Decision 7).
+  // key is one run (the PR 3 plan's Decision 7). A couple with a modeled death appends the survivor period's stream (PR B,
+  // Decision 6): survivorBenefitYearly with the run's own death for every survivor year (the whole years from the death year,
+  // never before year 0) to the last life expectancy. It is all the couple's survivor start key changes, so two starts that pay
+  // alike (the survivor's own above the survivor benefit) share one run, and the key's null shares the axis's first age.
   export function ssStreamKey(ctx) {
     const inputs = ctx.inputs,
       couple = !inputs.singlePerson,
@@ -369,6 +391,12 @@ import { basePayAt } from './income-changes.js';
         key += ownBenefitYearly(ctx, 'A', inputs.ageA + y, 1, 1) + '|' + spousalExcessYearly(ctx, 'A', inputs.ageA + y, 1, 1) + ',' + ownBenefitYearly(ctx, 'B', inputs.ageB + y, 1, 1) + '|' + spousalExcessYearly(ctx, 'B', inputs.ageB + y, 1, 1);
       else key += paidBenefitYearly(ctx, 'A', inputs.ageA + y, 1, 1);
       key += ';';
+    }
+    if (couple && inputs.survivorEnabled === true && (inputs.survivorPartner === 'A' || inputs.survivorPartner === 'B')) {
+      const deceasedIsA = inputs.survivorPartner === 'A',
+        deathYear = inputs.survivorDeathAge - (deceasedIsA ? inputs.ageA : inputs.ageB);
+      key += 'S';
+      for (let y = Math.max(0, Math.ceil(deathYear)); y <= years; y++) key += survivorBenefitYearly(ctx, deceasedIsA, deathYear, inputs.ageA + y, inputs.ageB + y, 1, 1) + ';';
     }
     return key;
   }

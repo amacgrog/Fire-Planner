@@ -185,12 +185,24 @@ the one-formula scans (`ssMonthly`, `ssSurvivor` named nowhere else in `core/`) 
   cents; so only `rep` runs. `rep` is the current factor age when it is `ceil(D)` or later (up to 70, or 75 under the
   late-start switch `ssLateStartEnabled`), else `ceil(D)`: the current choice stays in the grid as the "not claiming" cell
   rather than an extra run outside it, and the "not claiming" run is the run of a real start age, which Apply writes.
-- `ssClaimVariant(base, axes, cell)`: a shallow copy with only the varied start ages written (the survivor start as a number).
+- A couple's survivor axis (couple survivor PR B, Decision 5): `survivor` is non-null for a couple only with `death`, the late
+  partner's amount a PIA above 0 (`'pia'`), the couple married in the death year (`marriedAtYear`) and `lo < hi`, where `lo =
+  ceil(max(60, the survivor's age in the death year, the survivor's current age))` and `hi` the survivor's rounded survivor full
+  retirement age; then `{ ages: [lo .. hi], fixed: null, current: max(lo, ssSurvivorCoupleStartAge or 0) }`. With whole ages
+  the key's `null` resolves to `lo` in the engine; a non-integer age (or a death age below the late partner's current age, a
+  death in the past) resolves to the unrounded age below `lo`, so there `null` and `lo` are not quite the same choice (the
+  search reads the current choice as the `lo` cell). Cells are then `{ survivor, a, b }` with every varied axis set.
+- `ssClaimVariant(base, axes, cell)`: a shallow copy with only the varied start ages written (the survivor start as a number:
+  `ssSurvivorStartAge` for a widowed person, `ssSurvivorCoupleStartAge` for a couple).
 - `ssStreamKey(ctx)`: the yearly benefit of a choice in the living years (factor and paid 1) as a string. Two choices with one
   key run once ("same as"): every engine reader of a start age is in this file and reads it only through the payment test and
   the factor age, both functions of the effective age; a couple's survivor benefit reads the deceased's factor age only when it
   was paid before the death, which two equal streams then share. The solver reads the same functions, so an own plan is one
-  plan too.
+  plan too. A couple with a modeled death appends the survivor period's stream (PR B, Decision 6): `survivorBenefitYearly` with
+  the run's own death for each whole year from `max(0, ceil(deathYear))` to the last life expectancy. That is all the couple's
+  survivor start key changes (its only readers are `survivorBenefitYearly` calls with the run's own death: the engine's survivor
+  period, and the cliff plan's `lambdaEstimate` with modeling on), so survivor starts that pay alike (the survivor's own above
+  the survivor benefit at every start) share one run, with the cliff plan on too, and `null` shares the axis's first age.
 
 The search, in order: `claimStatus` refuses before any run (`'none'` and `'collecting'` hide the card, `'atClaim'` asks for the
 amount at full retirement age, `'nothing'` when no axis varies or the grid is one cell that is the current choice). The grid
@@ -200,12 +212,25 @@ as" names the earliest cell. A measure is `{ depletedAge, value, today }`: the a
 `pricingContextFor` and deflated as `objectiveBreakdown` does. `claimBetter` / `claimPick`: never running out beats running out;
 then the value higher by more than the cliff plan's $1; between two that run out, the later age; the scan puts the current
 choice first, so ties go to it, then to earlier ages. `homeDrawAge` is not ranked. Then the current choice and the top three other
-distinct runs are re-measured with `planContextFor(planInputs, runInputs)` (the UI's `(p, r) => ownPlanContextFor(p)(r)`): each
+distinct runs (in a couple's pair-reduced grid, below, the three best pair representatives) are re-measured with `planContextFor(planInputs, runInputs)` (the UI's `(p, r) => ownPlanContextFor(p)(r)`): each
 planned as Apply would leave it (the variant with the base's guardrails; the base itself for the current choice, so it keeps the
 kept plan) and run with guardrails off; `best` (the headline) and `best.gain` read only those measures; `current.measure` stays
 the kept-plan one. Without the cliff plan there is nothing to search and the grid measures stand. Last, for a single or widowed
 person, the longevity row: the grid re-run with the life expectancy set to 80, 85, 90 and 95 (the plan's own end age reuses the
 grid), on the kept plan. The generator yields `'run'` after every projection and `'plan-next'` / `'plan'` around every own plan.
+
+The pair-reduced re-measure (couple survivor PR B, Decision 7b): when a couple's survivor axis and both own axes vary, each
+(a, b) pair is represented by its grid pick, `claimPairGridPick(cells, current, a, b)` (`claim-rank.js`: the `claimPick`
+winner over the pair's cells' grid measures, the current cell first when it is in the pair, then ascending survivor start;
+the one rule for the cell a pair shows, so the card reuses it for a pair without the best cell), and the top three are the three best representatives
+by the sort key, leaving out the current choice's run and a run already taken, so they are three different pairs. With one own
+axis or none varied, the existing rule (the three best distinct cells) stands.
+
+Costs of a couple's survivor axis, measured 2026-12-05 (Node 24.21.0, a Vitest world, `claimSearch` with the cliff plan on, warm
+repetitions after a first one): the largest grid (`ageA: 54, ageB: 43`, both `'pia'`, A dying at 71: B is 60 at the death, so
+9 x 9 x 8 = 648 cells), 635 distinct, 639 runs and 4 own plans in 1.38-1.46 s (1.78 s for the first); the default couple in
+`'pia'` with A dying at 63 (2 x 9 x 8 = 144 cells), 141 distinct, 145 runs and 4 own plans in 0.31-0.50 s (0.62 s first).
+The card runs the search in timer slices, so neither blocks the page.
 
 Costs measured 2026-11-21 (Node 24, a Vitest world): a widowed person of 60 on the default plan, 72 cells, 63 distinct, 319 runs
 and 4 own plans in about 0.7 s (most of it the longevity row); a single person, 49 runs in 0.1 s; a couple, 81 cells, 85 runs in
