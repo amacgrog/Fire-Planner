@@ -22,17 +22,20 @@ import {
   claimCurrentLine,
   claimDeathLine,
   claimFixedLine,
+  claimGridLayout,
   claimHeadline,
   claimLegend,
   claimLines,
+  claimPairCell,
   claimRechecked,
   claimSameAge,
-  claimShownMeasure,
+  claimShades,
   claimStatusLine,
+  claimSurvivorFirst,
   claimSurvivorFull,
   longevitySentence,
 } from '../../core/format/claim-text.js';
-import { ssClaimAxes } from '../../core/income/social-security.js';
+import { ssClaimAxes, ssCoupleSurvivorStart } from '../../core/income/social-security.js';
 import { claimSearchSteps, claimStatus } from '../../core/optimizer/claim-search.js';
 import { optimizerState } from '../../core/optimizer-state.js';
 import { ownPlanContextFor, storeContext } from '../../core/projection/store-context.js';
@@ -188,61 +191,37 @@ import { render } from './render.js';
     while (job) step(job.gen, true);
   }
 
-  // The shade of each cell: never running out on a green scale by the shown value, running out on a red one by the run-out age
-  // (earlier is stronger); one distinct value gives the middle shade.
-  function shades(r) {
-    const ms = r.cells.map((c, i) => claimShownMeasure(r, i)),
-      lasting = ms.filter((m) => m.depletedAge === null).map((m) => m.today),
-      outs = ms.filter((m) => m.depletedAge !== null).map((m) => m.depletedAge);
-    const scale = (lo, hi, x) => (hi > lo ? 8 + (37 * (x - lo)) / (hi - lo) : 26);
-    const [vLo, vHi] = [Math.min(...lasting), Math.max(...lasting)],
-      [aLo, aHi] = [Math.min(...outs), Math.max(...outs)];
-    return ms.map((m) =>
-      m.depletedAge === null
-        ? `color-mix(in srgb, var(--green) ${scale(vLo, vHi, m.today).toFixed(0)}%, transparent)`
-        : `color-mix(in srgb, var(--red) ${scale(aLo, aHi, aHi + aLo - m.depletedAge).toFixed(0)}%, transparent)`,
-    );
-  }
-  // The grid's HTML: survivor start (rows) by own start (columns), Partner A's start by Partner B's (a couple, PR 5), or one row
-  // (a couple with one axis fixed: the varied partner's ages, as a single person's).
+  // The grid's HTML in its layout (claimGridLayout, Decision 7a of couple survivor PR B): survivor start (rows) by own start
+  // (columns), Partner A's start by Partner B's (a couple, PR 5; with a couple's survivor axis each pair shows one cell,
+  // claimPairCell), survivor start by the varied partner's start, or one row or one column with one axis left. The shades scale
+  // over the cells shown (claimShades); a pair holding the current cell is outlined as current.
   function gridHtml(r) {
-    const couple = r.kind === 'couple';
-    let rowKey = couple ? 'a' : 'survivor',
-      colKey = couple ? 'b' : 'a';
-    if (couple && r.cells[0].b === null) [rowKey, colKey] = ['b', 'a'];
-    const rows = [...new Set(r.cells.map((c) => c[rowKey]))],
+    const { rowKey, colKey, head, pairs } = claimGridLayout(r),
+      rows = [...new Set(r.cells.map((c) => c[rowKey]))],
       cols = [...new Set(r.cells.map((c) => c[colKey]))],
-      bg = shades(r),
-      widowed = r.kind === 'widowed';
-    const head = couple
-      ? rows[0] === null
-        ? `${colKey === 'a' ? 'A' : 'B'} at`
-        : 'A ↓<br>B →'
-      : widowed
-        ? cols[0] === null
-          ? 'Survivor at'
-          : rows[0] === null
-            ? 'Own at'
-            : 'Survivor ↓<br>own →'
-        : 'Claim at';
+      cur = r.current.cell >= 0 ? r.cells[r.current.cell] : null;
+    const idx = rows.map((s) => cols.map((a) => (pairs ? claimPairCell(r, s, a) : r.cells.findIndex((c) => c[rowKey] === s && c[colKey] === a)))),
+      flat = idx.flat(),
+      bg = new Map(claimShades(r, flat).map((x, k) => [flat[k], x]));
     // A folded axis's "not claiming" age reads "66+" (couple PR A).
     const showCols = cols[0] !== null,
       th = (x) => `<th scope="col">${claimAxisHeader(r, colKey, x)}</th>`;
     let html = showCols ? `<thead><tr><th scope="col" class="claim-corner">${head}</th>${cols.map(th).join('')}</tr></thead>` : '';
     html += '<tbody>';
-    for (const s of rows) {
+    rows.forEach((s, ri) => {
       html += `<tr><th scope="row">${!showCols ? `<span class="claim-axis">${head}</span> ` : ''}${s === null ? '' : claimAxisHeader(r, rowKey, s)}</th>`;
-      for (const a of cols) {
-        const i = r.cells.findIndex((c) => c[rowKey] === s && c[colKey] === a),
-          cls = ['claim-cell'];
-        if (i === r.current.cell) cls.push('current');
+      cols.forEach((a, ci) => {
+        const i = idx[ri][ci],
+          cls = ['claim-cell'],
+          isCur = pairs ? cur !== null && cur.a === s && cur.b === a : i === r.current.cell;
+        if (isCur) cls.push('current');
         if (i === r.best.cell) cls.push('best');
         if (i !== r.current.cell && r.cells[i].sameAs === null && claimRechecked(r, i)) cls.push('rechecked');
         const title = escapeHtml(claimCellTitle(r, i));
-        html += `<td><button type="button" class="${cls.join(' ')}" data-cell="${i}" aria-label="${title}" style="background:${bg[i]}">${escapeHtml(claimCellLabel(r, i))}</button></td>`;
-      }
+        html += `<td><button type="button" class="${cls.join(' ')}" data-cell="${i}" aria-label="${title}" style="background:${bg.get(i)}">${escapeHtml(claimCellLabel(r, i))}</button></td>`;
+      });
       html += '</tr>';
-    }
+    });
     return html + '</tbody>';
   }
   function longevityHtml(r) {
@@ -316,6 +295,9 @@ import { render } from './render.js';
 
   // Apply (spec 9): writes the best choice's varied ages (Partner A's, Partner B's for a couple, the survivor's last age as the null
   // "at full retirement age" start, which pays the same), with one undo snapshot, then syncs the boxes, renders and autosaves.
+  // A couple's survivor start (couple survivor PR B, Decision 8) is written as null when it is the axis's first age and the key's
+  // null resolves to that age (the engine's start for null, read through ssCoupleSurvivorStart): it pays the same and stays out
+  // of the fingerprint. After a death in the past null resolves below the first age, so the age is written.
   // Refused in market-scenario mode, during a move preview and when the inputs changed since the drawn result.
   export function applyClaim() {
     const d = drawn;
@@ -332,12 +314,15 @@ import { render } from './render.js';
     }
     const r = d.result,
       cell = r.cells[r.best.cell],
-      full = claimSurvivorFull(r);
+      full = claimSurvivorFull(r),
+      first = claimSurvivorFirst(r),
+      nullStart = first === null ? null : ssCoupleSurvivorStart(stateContextFor()({ ...state, ssSurvivorCoupleStartAge: null })).x;
     appliedFrom = d.key;
     snapshotForUndo('Applied claiming ages');
     if (cell.a !== null) state.ssStartAgeA = cell.a;
     if (cell.b !== null) state.ssStartAgeB = cell.b;
-    if (cell.survivor !== null) state.ssSurvivorStartAge = cell.survivor === full ? null : cell.survivor;
+    if (cell.survivor !== null && r.kind === 'couple') state.ssSurvivorCoupleStartAge = cell.survivor === first && nullStart === first ? null : cell.survivor;
+    else if (cell.survivor !== null) state.ssSurvivorStartAge = cell.survivor === full ? null : cell.survivor;
     applyNote = 'applied';
     dismissFirstRunBanner();
     syncControls();
@@ -394,6 +379,7 @@ import { render } from './render.js';
             best: JSON.parse(JSON.stringify(r.best)),
             currentCell: r.current.cell,
             cells: r.cells.map((c) => ({ survivor: c.survivor, a: c.a, b: c.b, sameAs: c.sameAs })),
+            survivorFirst: claimSurvivorFirst(r),
             sameAge: claimSameAge(r),
             headline: claimHeadline(r),
           }

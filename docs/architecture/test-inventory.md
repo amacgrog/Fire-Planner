@@ -373,7 +373,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   own plan (the current choice keeps the kept plan) and its yields, the cliff plan off, guardrails off, a market scenario,
   couples (81 cells, the horizon dedupe; couple survivor PR A: `death` on the axes, the folded late-partner axis (a fractional death age folds from its ceiling), `'deceased'`, the current choice as the representative cell, Partner B mirrored; restated in PR B with the survivor axis and hand-derived run counts); couple survivor PR B: the couple's survivor start axis (its six null cases, the key as `current`, Partner B mirrored), the variant writing `ssSurvivorCoupleStartAge`, the stream key's survivor period (null shares the first age), survivor starts that pay differently never "same as", own above the survivor benefit making every start one run (cliff plan off and on), a hand case (A `'deceased'`, B collecting, best survivor start 67), a death in the past running the current survivor start outside the grid, `claimPairGridPick`, and the re-measure by pair (three different pairs, each the pair's grid pick, where the old rule's three hold two pairs) beside the survivor-only grid's existing rule; refusals that run nothing, and the state never written.
 - `tests/unit/us/claim-text.test.js` (Vitest, US, in `npm test`; SS claiming optimizer PR 4) — the claiming card's
-  text (`src/us/core/format/claim-text.js`) on hand-built results (178 checks since couple survivor PR A): a choice's names, the headline's four cases, the difference
+  text (`src/us/core/format/claim-text.js`) on hand-built results (238 checks since couple survivor PR B): a choice's names, the headline's four cases, the difference
   text, a cell's label and shown measure (a twin of a re-measured cell or of the current choice shows its twin's figures; the
   current cell stays "current"), the tooltips, the current choice outside the grid, the longevity sentence, the fixed-axis,
   status and measured lines; one real search of a single person. PR 5: a couple's names, Apply label and tooltips (the partner
@@ -382,7 +382,14 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   Couple survivor PR A: a death inside the claiming ages (`axes.death`, either partner): the "not claiming" names, short form and
   Apply label, never "both at" and never a same-age pair, `claimDeathLine`, `claimAxisHeader` ("66+"), the `'deceased'` fixed
   line, the `'nothing'` line's death clause with the other partner's `'collecting'`, `'none'` and `'past'`, and the current line's
-  "(never paid: ...)" under the late-start switch.
+  "(never paid: ...)" under the late-start switch. Couple survivor PR B: a couple's survivor start in the names, short forms,
+  Apply label, tooltip head and headline ("(as soon as it can start)" for `claimSurvivorFirst`; `claimSurvivorFull` null for a
+  couple; Partner B dying mirrored), `claimPairCell` (the best kept in its pair over a higher grid figure, the grid winner, ties
+  to the current cell then the earliest start, the current pair's other shown cell labelled by its difference), `claimSameAge`
+  reading pairs (a case the old per-cell pick gets wrong) and the same-age tail naming the start, `claimGridLayout` (the pair
+  grid, survivor by B or by A, the survivor-only column, every old layout unchanged), the survivor-only and survivor-by-B texts,
+  fixed lines and legends (never "null"), `claimShades` over the shown cells only, and a re-measured top entry that is itself a
+  twin showing its own-plan figures (for itself, its canonical cell and that cell's other twins).
 - `test_claiming_card.js` (root Playwright, US, in `npm run test:ui`, held; SS claiming optimizer PR 4; couples, PR 5) — the
   default couple's card with its line naming both partners and the field button, and A's axis alone once A is in `pia`; the card
   hidden for no Social Security and everything collecting; the `'atClaim'` line painted at once and its field button; no search
@@ -393,7 +400,12 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   and in a move preview; a couple's 9 x 9 grid (the hand winner and headline, no end-age row), Apply writing both ages and Undo,
   a spouse with no own benefit and its "same as" cells; a couple with Partner A dying at 66 (couple survivor PR A: five rows, the
   last headed "66+", the death line, the current cell; the death age moved to 75 through its field gives nine rows and no line);
-  the real timer path unheld; no sideways scroll at 390x844 with the couple, the folded couple and the widowed grids.
+  couple survivor PR B on test_ss_survivor.js's couple (A dying at 63, the key at 65): the 2 x 9 pair grid of 90 cells (corner,
+  "63+" row, the current pair outlined, the legend's pair sentence, every title naming a survivor start, never "null"), Apply
+  writing both starts and the key (`null` for the first age) with the synced select and new rows, one Undo restoring all three;
+  the late partner in `'atClaim'` naming no survivor start; A dying at 62 (survivor rows by B's starts, its fixed line and
+  legend); A dying at 60, a death in the past (the current survivor start outside the grid, Apply writing the age, never `null`);
+  the real timer path unheld; no sideways scroll at 390x844 with the couple, the folded couple, the survivor pair and the widowed grids.
 - `test_ss_survivor.js` (root Playwright, US, in `npm run test:ui`; SS claiming optimizer PR 2) — the widowed switch hidden for a
   couple, the group revealed, the rows at 60, 67 and 70, the select's first option, the paid-from note and the quote check (no
   quote, a limit, disagreeing), the group summary, the survivor earnings-test warning, the null start kept through the autosave

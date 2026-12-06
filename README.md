@@ -174,7 +174,8 @@ keep separate data; use scenario export and import to move a plan between copies
   when the late spouse had claimed early; check lines compare the planner's figures with SSA's quotes. With survivor modeling
   for a couple, SSA's survivor rules apply when the late partner's amount is entered at full retirement age (their claim and
   delayed credits, the widow's limit, the survivor benefit from the death year or 60, no survivor benefit for an unmarried
-  couple).
+  couple), and the survivor can choose a later start for it (60 to 67, in the survivor group; a note says what it pays and
+  when, or why it is not used).
 - SSA's spousal benefit for a couple (with the amounts entered at full retirement age, or 0 for a spouse with no own
   benefit): a spouse whose own amount is under half the other's also gets the difference, from the later of the two start ages
   (deemed filing), 62 and a year of marriage, reduced for the spouse's age then (65% at 62 for anyone born 1960 or later), with
@@ -187,6 +188,9 @@ keep separate data; use scenario export and import to move a plan between copies
   for a couple: survivor modeling covers the first death), for a couple the best "same age for both" pair, and one-click Apply
   (undoable). With survivor modeling, a start at or after the late partner's death age is never paid, so those ages are one
   "not claiming" choice (a "66+" row or column with a line saying why), and a partner who dies by 62 (or by their current age) is not searched.
+  It also searches when the survivor's benefit starts (from the death, or 60, to the survivor full retirement age): with both
+  partners' starts searched the grid stays Partner A's by Partner B's and each cell shows the pair with its best survivor start;
+  otherwise survivor starts by the other partner's starts, or one column. Apply writes that start too.
   Standard projections with guardrails off.
 - A Social Security benefit-cut what-if: a percent cut of every benefit (each partner's and the survivor's) from a
   calendar year on, reaching taxes and the ACA and Medicare income tests; a "Use the Trustees' projection" button sets
