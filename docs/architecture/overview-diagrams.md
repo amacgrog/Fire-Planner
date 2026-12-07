@@ -13,29 +13,22 @@ diagram that grows past about a dozen boxes is split in two.
 
 ## 1. Source to browser: build, tests, CI and delivery
 
-Everything is offline at runtime: the built HTML file is the whole program. See "Commands" in `CLAUDE.md`.
+Everything is offline at runtime: the built HTML file is the whole program. `src/` is edited; `dist/` is gitignored. See "Commands" in `CLAUDE.md`.
 
 ```mermaid
-flowchart LR
-  subgraph SRC["src/ (edit here)"]
-    direction TB
-    US["src/us/<br/>shell + main.js"]
-    SH["src/shared/<br/>modules, CSS,<br/>partials"]
-    CA["src/canada/<br/>shell + main.js"]
-  end
-
-  SRC --> BUILD["npm run build<br/>esbuild, one bundle<br/>per country"]
-
-  subgraph DIST["dist/ (gitignored)"]
-    direction TB
-    PUS["Planner_US.html"]
-    PIDX["index.html"]
-    PCA["Planner_Canada.html"]
-  end
-
-  BUILD --> DIST
-  DIST -->|"open the file"| BROWSER(["Browser:<br/>no server,<br/>no network"])
-  DIST --> CI["CI: npm test<br/>+ UI scripts"]
+flowchart TB
+  US["src/us/<br/>shell + main.js"] --> BUILD
+  SH["src/shared/<br/>modules, CSS,<br/>partials"] --> BUILD
+  CA["src/canada/<br/>shell + main.js"] --> BUILD
+  BUILD["npm run build<br/>esbuild, one bundle<br/>per country"]
+  BUILD --> PUS["dist/<br/>Planner_US.html"]
+  BUILD --> PIDX["dist/<br/>index.html"]
+  BUILD --> PCA["dist/<br/>Planner_Canada.html"]
+  PUS --> BROWSER
+  PIDX --> BROWSER
+  PCA --> BROWSER
+  BROWSER(["Browser: open the file<br/>no server, no network"])
+  BUILD --> CI["CI: npm test<br/>+ UI scripts"]
   CI -->|"main only"| PAGES["GitHub Pages"]
   PAGES --> BROWSER
 ```
