@@ -324,7 +324,8 @@ Test: `node test_dynamic_lists.js`, `node test_spending_and_fi_widgets.js`.
   over 100 years, or a `warn` line when the first payment does not cover the month's interest). A note is a `<p class="dyn-note">`,
   not a `.field` and not an input, so neither field search nor the edit handlers see it. `dynApplyVisibility` refreshes each
   note and each row header on every list edit, typing included: row-local text like the name box's header, not a render (do
-  not move it into the render). `LIST_ROW_TITLES.loans(i, item)` titles an unnamed card "Card or credit line N" (header,
+  not move the edit-time refresh into the render; since Months PR 3 each `render()` also calls `dynApplyVisibility('loans')`, for the
+  payoff lines, below). `LIST_ROW_TITLES.loans(i, item)` titles an unnamed card "Card or credit line N" (header,
   Sankey band and sub-label, remove button, undo text). The hashes: `withoutInertListKeys` (`lists.js`) drops the names and a
   fixed-term row's four revolving keys, so the Monte Carlo seed, the US stored-plan fingerprint and the guidance memo key of a
   save with a fixed-term loan are what they were before B3. An older build loading a newer save reads a card as a term-0 loan
@@ -381,3 +382,27 @@ Test: `node test_dynamic_lists.js`, `node test_spending_and_fi_widgets.js`.
   `fullInterest0`): year 0's payment (interest) of a whole year from a 12-month replay of the opening balance, which `projectedExpense`
   and the reserve sizing read (`loanYearPayment(..., full)`, `loanPaymentForYear({ stub })`'s `loanPaymentFull`); a loan sold in
   year 0 has `fullYear0` 0. Tests: `tests/unit/us/plan-start-stub.test.js`, `tests/unit/canada/plan-start.test.js`.
+- **A start month and the payoff month (Months PR 3, US V225 / Canada V107).** A fixed-term row that keeps a `startAge` may carry
+  `startMonth` (an integer 2..12; January, the whole start year, is not stored; `normalizeLists` keeps it only there, after
+  `startAge`). `loanSchedule` reads it (`rowStartMonth(loan)`, else 1) only for a row with a future start (`loanStartYearOf > 0`)
+  that no asset names: its month loop starts at month `startMonth - 1` of the start year and runs `Math.ceil(term) × 12` payments,
+  so the last year is partial (a 1-year loan from July pays 6 months in its start year and 6 the next, the last in June). A row
+  running now pays from the plan start month as before and ignores a stored month; a row an asset names starts with the asset
+  (asset dates have no months). The UI shows the month select (`DYN_LOAN_MONTH_FIELD`, "Start month", after "Starts at age")
+  only where it is read. Each schedule (the revolving branch too, with the same keys in the same order: one shape for
+  `loanYearPayment`) records its last payment, `lastPayYear` (year index) and `lastPayMonth` (1-based), `null` with no payment;
+  an asset sale at or before the last payment sets both to null. `loanPayoffOf(schedule, lastYear)` reads them:
+  `{ sale: true, year }` for a sale inside the projection that pays a balance, `{ sale: false, year, month }` for the last
+  payment, `{ sale: false, year: null, month: null }` when still owed (a balance of 1 or more at the horizon, or a last payment
+  after `projectionLastYear(inputs)`, the year loops' own length rule), `null` with nothing to pay. `loanPayoffFor(ctx, i)` runs
+  it on row i over `loanHorizon(ctx)`. The row's payoff line (`DYN_LOAN_PAYOFF_NOTE`, `loanPayoffNote(item)` in `dyn-fields.js`,
+  after "Extra monthly principal"; a row not in `state.loans` gives `''`) reads it with the country's `storeContext`:
+  "Paid off Jun 2031 (age 53)", "Paid off at the asset's sale in 2040 (age 48)", "Still owed at the end of the projection", or
+  hidden. The year is `CURRENT_YEAR + yearIndex` and the age Partner A's; the month `monthYear` (`stub-label.js`). A card's note
+  gains the date too: its `payoffMonth`-th month counted from the plan start month (January without one). Every `render()`
+  calls `dynApplyVisibility('loans')`, so the lines follow the plan start month, Partner A's age, inflation and an asset's sale
+  age. **Kept yearly (approximations):** the borrowed cash arrives whole in the start year and keeps the year's withdrawal-timing
+  fraction; `projectedExpense` reads the start year's partial payment as a loan's last partial year already did. The rent-then-buy
+  purchase month (`buyMonth`) and the purchase year's split are in [engine.md](engine.md), "Loan start months and the purchase month". Hashes:
+  `withoutInertListKeys` drops `startMonth` wherever it drops or lacks `startAge`. Tests: `tests/unit/shared/loan-month-keys.test.js`,
+  `tests/unit/shared/loan-months.test.js`, `tests/unit/{us,canada}/loan-months-run.test.js`, `test_loan_months.js`.

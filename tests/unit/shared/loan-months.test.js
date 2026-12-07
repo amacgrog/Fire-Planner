@@ -179,7 +179,47 @@ it('no month: buyMonth 1, 13 or absent and a loan startMonth 1 or absent give th
   c.expect(lastPay(ref.buySchedule)).toStrictEqual([11, 12]);
 });
 
+it('monthYear: the short month and the calendar year', async () => {
+  const w = await world();
+  const { monthYear } = await w.load('shared/core/format/stub-label.js');
+  c.expect(monthYear(2049, 10)).toBe('Oct 2049');
+  c.expect(monthYear(2026, 1)).toBe('Jan 2026');
+  c.expect(monthYear(2031, 12)).toBe('Dec 2031');
+});
+
+// The loan row's payoff line (dyn-fields.js loanPayoffNote): Partner A's age and the calendar year CURRENT_YEAR + year index.
+const noteOf = async (patch, row = (s) => s.loans[0]) => {
+  const { w } = await setup(patch);
+  const { loanPayoffNote } = await w.load('shared/core/inputs/dyn-fields.js');
+  const { state } = await w.load('shared/core/store.js');
+  return loanPayoffNote(row(state));
+};
+
+it('payoff note: the last payment month, still owed, nothing to pay, a row not in the list', async () => {
+  const w = await world();
+  const { CURRENT_YEAR: Y } = await w.load('shared/core/inputs/current-year.js');
+  c.expect(await noteOf({ loans: [LATER] })).toStrictEqual({ text: `Paid off Jun ${Y + 3} (age 53)`, warn: false });
+  c.expect(await noteOf({ loans: [{ ...LATER, extra: 1000 }] })).toStrictEqual({ text: `Paid off Dec ${Y + 2} (age 52)`, warn: false });
+  c.expect(await noteOf({ loans: [{ ...LATER, startAge: 80, startMonth: undefined, term: 50, principal: 60000 }] })).toStrictEqual({
+    text: 'Still owed at the end of the projection',
+    warn: false,
+  });
+  c.expect(await noteOf({ loans: [{ name: '', principal: 0, balance: 0, rate: 0, term: 0, extra: 0 }] })).toStrictEqual({ text: '', warn: false });
+  c.expect(await noteOf({ loans: [LATER] }, () => ({ ...LATER }))).toStrictEqual({ text: '', warn: false });
+});
+
+it('payoff note (US): sold first, paid off at the sale', async () => {
+  if (!isUS) return;
+  const w = await world();
+  const { CURRENT_YEAR: Y } = await w.load('shared/core/inputs/current-year.js');
+  const asset = { type: 'vehicle', owned: false, buyAge: 51, price: 40000, sell: 53, loan: 0 };
+  c.expect(await noteOf({ loans: [{ name: '', principal: 36000, rate: 0, term: 3, extra: 0 }], otherAssets: [asset] })).toStrictEqual({
+    text: `Paid off at the asset's sale in ${Y + 3} (age 53)`,
+    warn: false,
+  });
+});
+
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(isUS ? 50 : 45);
+  expect(c.total).toBe(isUS ? 59 : 53);
 });

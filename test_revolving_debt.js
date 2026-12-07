@@ -69,7 +69,9 @@ async function check(browser, planner) {
     await set(page, 'loan0Payment', '400');
     v = await view(page);
     assert(Math.abs(v.pay0 - 4800) < 0.005, `${planner}: year 0 pays 4,800 (got ${v.pay0})`);
-    assert.strictEqual(v.note, 'Paid off in 2 years 10 months, with $3,500 in interest.', `${planner}: the payoff note`);
+    // Months PR 3: the date, month 34 from January of this year (no plan start month), and Partner A's age then.
+    const { Y, ageA } = await page.evaluate(() => ({ Y: new Date().getFullYear(), ageA: window.__test_getState().ageA }));
+    assert.strictEqual(v.note, `Paid off in 2 years 10 months (Oct ${Y + 2}, age ${ageA + 2}), with $3,500 in interest.`, `${planner}: the payoff note`);
     assert.strictEqual(v.noteShown && !v.warn, true, `${planner}: the note shows, no warning`);
 
     // The minimum only, at 1%: below the month's interest, so the warning.

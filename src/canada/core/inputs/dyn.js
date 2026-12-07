@@ -1,10 +1,10 @@
 // DYN: the Canada add-as-you-go list specs (loans, income, expenses, children)
 
 import { defaults } from './defaults.js';
-import { DYN_GROWTH_FIELDS, DYN_ROW_MONTHS_NOTE, dynRowMonthField, DYN_LOAN_TYPE_FIELD, DYN_LOAN_START_FIELD, DYN_LOAN_STARTED_NOTE, DYN_REVOLVING_FIELDS, isFixedTermLoan, loanStartsLater } from '../../../shared/core/inputs/dyn-fields.js';
+import { DYN_GROWTH_FIELDS, DYN_ROW_MONTHS_NOTE, dynRowMonthField, DYN_LOAN_TYPE_FIELD, DYN_LOAN_START_FIELD, DYN_LOAN_MONTH_FIELD, DYN_LOAN_STARTED_NOTE, DYN_LOAN_PAYOFF_NOTE, DYN_REVOLVING_FIELDS, isFixedTermLoan, loanStartsLater } from '../../../shared/core/inputs/dyn-fields.js';
 import { LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
 
-  // load-time: builds the list specs and calls DYN_GROWTH_FIELDS (a function of a module outside any cycle), spreading the loan field groups (literals of the same module); defaults is read only inside arrows
+  // load-time: builds the list specs and calls DYN_GROWTH_FIELDS (a function of a module outside any cycle), spreading the loan field groups and naming DYN_LOAN_MONTH_FIELD and DYN_LOAN_PAYOFF_NOTE (literals of the same module); defaults is read only inside arrows
   export const DYN = {
     loans: {
       key: 'loans',
@@ -20,6 +20,7 @@ import { LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
         { key: 'name', kind: 'text', label: 'Loan name', placeholder: 'e.g. Car loan' },
         DYN_LOAN_TYPE_FIELD,
         DYN_LOAN_START_FIELD,
+        DYN_LOAN_MONTH_FIELD,
         {
           key: 'principal',
           kind: 'money',
@@ -53,6 +54,7 @@ import { LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
           showIf: isFixedTermLoan,
         },
         { key: 'extra', kind: 'money', label: 'Extra monthly principal', step: 50, showIf: isFixedTermLoan },
+        DYN_LOAN_PAYOFF_NOTE,
         ...DYN_REVOLVING_FIELDS,
       ],
     },

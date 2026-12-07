@@ -489,6 +489,26 @@ Carlo seeds and fingerprints: the keys are left out of `monteCarloSeed` by name)
   (`windowDepositFraction`, the `fContribA/B` and `fSurplus` fractions in `applyWithdrawalTiming`); each is `f` itself when no month-dated
   source has cash. An Unemployed change pays from its start month (with months: at most 52/12 weeks a month through its end month); weeks past December spill into the next year
   (`unemploymentBenefitAt`), less the weeks before the plan start in a stub year.
+- **Loan start months and the purchase month (Months PR 3, US V225 / Canada V107).** A later loan's `startMonth` and the payoff
+  months are in [lists.md](lists.md), "Loan schedules". **The purchase month:** a top-level `buyMonth` (2..12, a set-only key in
+  `PLAN_START_KEYS` kept whatever the tenure, [inputs-and-ui.md](inputs-and-ui.md)) moves the rent-then-buy purchase inside its
+  year. `buyMonthOf(inputs, buyYear)` gives the cash month `b` (0 without a valid month: today's path; raised to the plan start
+  month for a purchase in year 0 of a stub) and `buyMonthRaw` the raw month `b0`; `futureHomePurchase` returns both
+  (`buyMonth`, `buyMonthRaw`), its mortgage paying from month `b` with `fullYear0` / `fullInterest0` counted from `b0`
+  (`buildDeferredMortgage`'s `fullOff`). Both `housingForYear`s split the purchase year only when `futureBuy.buyMonth !== 0`:
+  the cash is `rent × (b − from) / 12 + payments[year] + (upkeep and property costs) × (13 − b) / 12 + purchase cash` (`from`: the
+  plan start month in year 0 of a stub, else 1; Canada nets the FHSA as before); the return takes rent `× (b0 − 1) / 12`, property
+  tax `× (13 − b0) / 12` and (US) the year's mortgage interest; `fullYear` (projectedExpense, the reserve sizing) the same by `b0`.
+  Every other year, and every plan without a buy month, runs today's code. `mortgageResultAges` (both engines' results) adds
+  `payoffYearIdx` / `payoffCalMonth` (the reading schedule's last payment, null with no payment or still owed) and `buyCalMonth`
+  (the purchase mortgage's first payment month), which `#payoffHint` / `#buyPayoffHint` read ("Paid off Oct 2049 (age 57)",
+  "Mortgage starts Jul 2031 (age 40); paid off Jun 2061 (age 70)", "Purchased for cash in Jul 2031 (age 40)"; with no
+  payment, the old `payoffAge` is today's age (own: "No mortgage balance") or the buy age). **Kept yearly (approximations):**
+  the purchase is priced at the start of the buy year whatever the month (`homeValueAtPurchase`: an October purchase pays
+  January's price, so the down payment, closing costs and mortgage are slightly low; the year-end home value is right either
+  way; owner's call 2026-12-06); Canada's FHSA contributions stop at the buy year whatever the month; a later loan's borrowed
+  cash arrives whole in its start year and the whole of it keeps the year's withdrawal-timing fraction `f` (`fSurplus` treats
+  `loanCash` so). Tests: `tests/unit/shared/loan-months.test.js`, `tests/unit/{us,canada}/loan-months-run.test.js`.
 
 ## Withdrawals
 

@@ -2,7 +2,7 @@
 
 import { assetBuyYear, assetSaleYear } from '../../../shared/core/income/other-assets.js';
 import { assetNamingLoan } from '../../../shared/core/income/spending-and-loans.js';
-import { DYN_GROWTH_FIELDS, DYN_ROW_MONTHS_NOTE, dynRowMonthField, DYN_LOAN_TYPE_FIELD, DYN_LOAN_START_FIELD, DYN_LOAN_STARTED_NOTE, DYN_REVOLVING_FIELDS, isFixedTermLoan, loanStartsLater, namedByAsset } from '../../../shared/core/inputs/dyn-fields.js';
+import { DYN_GROWTH_FIELDS, DYN_ROW_MONTHS_NOTE, dynRowMonthField, DYN_LOAN_TYPE_FIELD, DYN_LOAN_START_FIELD, DYN_LOAN_MONTH_FIELD, DYN_LOAN_STARTED_NOTE, DYN_LOAN_PAYOFF_NOTE, DYN_REVOLVING_FIELDS, isFixedTermLoan, loanStartsLater, namedByAsset } from '../../../shared/core/inputs/dyn-fields.js';
 import { LIST_ROW_TITLES, itemLabel } from '../../../shared/core/inputs/list-titles.js';
 import { planLastAge } from '../../../shared/core/inputs/plan-last-age.js';
 import { state } from '../../../shared/core/store.js';
@@ -83,7 +83,7 @@ import { remapAssetLoans, unlinkAssetLoan } from './list-rules.js';
   }
   // The asset type's default growth and depreciation (the normalizer's).
   const ASSET_TYPE_DEFAULTS = { property: { growth: 0.5, depreciation: 0 }, vehicle: { growth: 0, depreciation: 15 } };
-  // load-time: builds the list specs and calls DYN_GROWTH_FIELDS (a function of a module outside any cycle), spreading the loan field groups and DYN_LOAN_TYPE_FIELD (literals of the same module); defaults, state, ASSET_TYPE_DEFAULTS and the asset helpers are read only inside arrows
+  // load-time: builds the list specs and calls DYN_GROWTH_FIELDS (a function of a module outside any cycle), spreading the loan field groups and DYN_LOAN_TYPE_FIELD and naming DYN_LOAN_MONTH_FIELD and DYN_LOAN_PAYOFF_NOTE (literals of the same module); defaults, state, ASSET_TYPE_DEFAULTS and the asset helpers are read only inside arrows
   export const DYN = {
     loans: {
       key: 'loans',
@@ -109,6 +109,7 @@ import { remapAssetLoans, unlinkAssetLoan } from './list-rules.js';
           },
         },
         DYN_LOAN_START_FIELD,
+        DYN_LOAN_MONTH_FIELD,
         { key: 'assetLoanNote', kind: 'note', text: (it) => assetLoanNote(it) },
         {
           key: 'principal',
@@ -152,6 +153,7 @@ import { remapAssetLoans, unlinkAssetLoan } from './list-rules.js';
           showIf: isFixedTermLoan,
         },
         { key: 'extra', kind: 'money', label: 'Extra monthly principal', step: 50, showIf: isFixedTermLoan },
+        DYN_LOAN_PAYOFF_NOTE,
         ...DYN_REVOLVING_FIELDS,
       ],
     },

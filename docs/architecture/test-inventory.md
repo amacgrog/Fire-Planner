@@ -768,3 +768,14 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   Sankey balances to the row), `tests/unit/canada/row-months.test.js` (the Canada engine) and the Playwright script `test_row_months.js`
   (both planners: the blank start and end selects store no key, a month writes the number and changes the start year's row, blank again
   deletes it, the end select's December is blank, the US income change's warning note, no sideways scroll at 390 x 844).
+- Loan start months and the purchase month (Months PR 3, US V225 / Canada V107; [lists.md](lists.md), "Loan schedules";
+  [engine.md](engine.md), "Loan start months and the purchase month"): `tests/unit/shared/loan-month-keys.test.js` (a loan's
+  `startMonth` and the top-level `buyMonth`: `normalizeLists`, `planStartValue` / `prunePlanStartKeys`, the `withoutInertListKeys`
+  hash rules), `tests/unit/shared/loan-months.test.js` (the schedules with a start month and a buy month, the last payment
+  `lastPayYear` / `lastPayMonth`, `loanPayoffOf`, `loanPayoffFor`, `projectionLastYear`, `mortgageResultAges`, the one schedule
+  shape, `monthYear` and the row's payoff line `loanPayoffNote`), `tests/unit/{us,canada}/loan-months-run.test.js` (the purchase
+  year's housing split by the buy month and a later loan's start month in the run rows), the revolving note's date in
+  `tests/unit/shared/revolving-loan.test.js` and `test_revolving_debt.js`, and the Playwright script `test_loan_months.js` (both
+  planners: the loan month select shows only on a fixed-term row with a later start age, July stores 7 and halves a 0% loan's start
+  year, the payoff line's month and its move with extra principal, the buy month select stores `buyMonth` and changes the purchase
+  year's housing, the mortgage hints, export and import keep both keys, no sideways scroll at 390 x 844).
