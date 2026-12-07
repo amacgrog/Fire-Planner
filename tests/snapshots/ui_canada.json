@@ -11,7 +11,7 @@
   }
  },
  "mcp": {
-  "schemaHash": "e1ef29ff1190194a",
+  "schemaHash": "09a32025c182b2d1",
   "toolNames": [
    "update_fire_assumptions",
    "read_fire_projection"
@@ -104,6 +104,7 @@
    "survivorEnabled",
    "survivorPartner",
    "planStartMonth",
+   "buyMonth",
    "preStartIncomeA",
    "preStartIncomeB",
    "preStartKindA",
