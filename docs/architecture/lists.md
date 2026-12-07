@@ -394,12 +394,16 @@ Test: `node test_dynamic_lists.js`, `node test_spending_and_fi_widgets.js`.
   an asset sale at or before the last payment sets both to null. `loanPayoffOf(schedule, lastYear)` reads them:
   `{ sale: true, year }` for a sale inside the projection that pays a balance, `{ sale: false, year, month }` for the last
   payment, `{ sale: false, year: null, month: null }` when still owed (a balance of 1 or more at the horizon, or a last payment
-  after `projectionLastYear(inputs)`, the year loops' own length rule), `null` with nothing to pay. `loanPayoffFor(ctx, i)` runs
+  after `projectionLastYear(inputs)`, the year loops' own length rule, or a loan that borrows but starts after the horizon and
+  makes no payment), `null` with nothing to pay. `loanPayoffFor(ctx, i)` runs
   it on row i over `loanHorizon(ctx)`. The row's payoff line (`DYN_LOAN_PAYOFF_NOTE`, `loanPayoffNote(item)` in `dyn-fields.js`,
   after "Extra monthly principal"; a row not in `state.loans` gives `''`) reads it with the country's `storeContext`:
   "Paid off Jun 2031 (age 53)", "Paid off at the asset's sale in 2040 (age 48)", "Still owed at the end of the projection", or
   hidden. The year is `CURRENT_YEAR + yearIndex` and the age Partner A's; the month `monthYear` (`stub-label.js`). A card's note
-  gains the date too: its `payoffMonth`-th month counted from the plan start month (January without one). Every `render()`
+  gains the date too: its `payoffMonth`-th month counted from the plan start month (January without one), and none for a payoff
+  after `projectionLastYear` ("Paid off in 96 years 6 months, with $81,040 in interest."). The line shows the schedule's own
+  payoff: with survivor modeling the run pays the balance off in the death year (`loanYearPayment`), which the line does not
+  name. Every `render()`
   calls `dynApplyVisibility('loans')`, so the lines follow the plan start month, Partner A's age, inflation and an asset's sale
   age. **Kept yearly (approximations):** the borrowed cash arrives whole in the start year and keeps the year's withdrawal-timing
   fraction; `projectedExpense` reads the start year's partial payment as a loan's last partial year already did. The rent-then-buy

@@ -35,7 +35,8 @@ export function planStartValue(kind, v) {
 }
 
 // Writes the valid keys back (a numeric month string as its number) and deletes the rest; without a plan start month every
-// dependent key is deleted (buyMonth is not dependent: it is a month of its own, validated on its own and stored whatever the tenure), since the engine ignores them then and they must not change a fingerprint.
+// dependent key is deleted, since the engine ignores the dependent keys then and they must not change a fingerprint. buyMonth
+// is not dependent: it is a month of its own, validated on its own and stored whatever the tenure.
 export function prunePlanStartKeys(s, countryKeys) {
   const month = planStartValue('month', s.planStartMonth);
   if (month === undefined) delete s.planStartMonth;

@@ -70,18 +70,38 @@ it('an inflation spell re-prices the later loan: the cash and the payments carry
   c.expect([rows[2].loanCash, rows[2].loanPayment, rows[3].loanPayment]).toStrictEqual([15000, 7500, 7500]);
 });
 
+it('the buy year at 6%: the return deducts the interest of the months owned, from the raw month', async () => {
+  // 120000 at 6% over 10 years from April of year 2: nine months of interest on the return, summed month by month from the
+  // level payment (mortgagePayment), as the amortization does. Year 0 of a stub reads the whole year from the raw month.
+  const interestFor = (pay, months) => {
+    let b = 120000,
+      total = 0;
+    for (let k = 0; k < months; k++) {
+      const i = b * (0.06 / 12);
+      total += i;
+      b -= Math.min(b, Math.max(0, pay - i) + 0);
+    }
+    return total;
+  };
+  const { m, housing } = await setup({ mortgageRate: 6 });
+  const pay = m.mortgagePayment(120000, 0.06, 10);
+  c.expect(housing(2).mortgageInterest).toBe(interestFor(pay, 9));
+  const s = await setup({ buyAge: 50, buyMonth: 4, planStartMonth: 7, mortgageRate: 6 });
+  c.expect(s.housing(0, { share: 0.5 }).mortgageInterest).toBe(interestFor(pay, 9));
+  c.expect(s.fb.buySchedule.interest[0]).toBe(interestFor(pay, 6));
+});
+
 it('no month: buyMonth 1 gives the rows of a plan without one', async () => {
   const rowsOf = async (patch) => {
     const w = await world();
     await w.setState({ ...BASE, ...patch });
     return (await engine(w)).simulateRaw().rows;
   };
-  const { buyMonth, ...plain } = BASE;
   c.expect(await rowsOf({ buyMonth: 1 })).toStrictEqual(await rowsOf({ buyMonth: undefined }));
   c.expect((await rowsOf({ buyMonth: 4 }))[2].housing).toBe(3000 + 9000 + 2700 + 30000);
 });
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(12);
+  expect(c.total).toBe(15);
 });

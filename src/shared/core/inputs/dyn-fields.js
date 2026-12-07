@@ -2,7 +2,7 @@
 
 import { escapeHtml, money } from '../format/numbers.js';
 import { monthYear } from '../format/stub-label.js';
-import { revolvingSchedule, loanStartYear, loanStartYearOf, assetNamingLoan, loanPayoffFor } from '../income/spending-and-loans.js';
+import { revolvingSchedule, loanStartYear, loanStartYearOf, assetNamingLoan, loanPayoffFor, projectionLastYear } from '../income/spending-and-loans.js';
 import { planStartMonthOf, rowEndMonth, rowStartMonth } from '../income/year-share.js';
 import { state } from '../store.js';
 import { CURRENT_YEAR } from './current-year.js';
@@ -162,10 +162,12 @@ import { storeContext } from '#country/core/seam-storeContext';
       months = r.payoffMonth % 12,
       plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`,
       span = [years ? plural(years, 'year') : '', months ? plural(months, 'month') : ''].filter(Boolean).join(' ');
-    // Months PR 3: the date, the payoffMonth-th month from the plan start month (January without one), Partner A's age then.
+    // Months PR 3: the date, the payoffMonth-th month from the plan start month (January without one), Partner A's age then;
+    // no date for a payoff after the projection's last year (projectionLastYear).
     const m = planStartMonthOf(state),
       idx = r.payoffMonth - 1 + (m === 0 ? 0 : m - 1),
       year = Math.floor(idx / 12);
+    if (year > projectionLastYear(state)) return { text: `Paid off in ${span}, with ${money(r.totalInterest)} in interest.`, warn: false };
     return {
       text: `Paid off in ${span} (${monthYear(CURRENT_YEAR + year, (idx % 12) + 1)}, age ${state.ageA + year}), with ${money(r.totalInterest)} in interest.`,
       warn: false,

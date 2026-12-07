@@ -1,8 +1,8 @@
 // Months PR 3: a later loan's start month, the rent-then-buy purchase month and the payoff lines, in both planners. The month
 // select shows only on a fixed-term row with a future start age; July stores startMonth 7 and halves a 0% loan's start-year
 // payments; the payoff line names the last payment's month and moves with extra principal; the buy month select stores buyMonth
-// and changes the purchase year's housing; the mortgage hints name months (a 100% down payment: no mortgage balance); export and import keep both keys; nothing overflows
-// at 390 x 844. Run: npm run build, then node test_loan_months.js
+// and changes the purchase year's housing; the mortgage hints name months (a 100% down payment: no mortgage balance); export
+// and import keep both keys; nothing overflows at 390 x 844. Run: npm run build, then node test_loan_months.js
 const { chromium } = require('playwright');
 const { plannerPath } = require('./tests/helpers/planner-path');
 const assert = require('assert');
@@ -96,9 +96,12 @@ async function run(browser, { file }) {
   await select('#buyMonth', '7');
   assert.strictEqual((await st()).buyMonth, 7, tag + ': July stores buyMonth 7');
   assert.notStrictEqual((await rowAt(3)).housing, housingJan, tag + ': the buy month changes the purchase year\'s housing');
-  assert.match(
+  // 0% over 1 year from July of the buy year: 12 payments, the last in June of the next year.
+  await setNum('#mortgageRate', 0);
+  await setNum('#buyTerm', 1);
+  assert.strictEqual(
     await text('buyPayoffHint'),
-    new RegExp(`^Mortgage starts Jul ${Y + 3} \\(age ${a0 + 3}\\); (paid off [A-Z][a-z]{2} \\d{4} \\(age \\d+\\)|remains after the projection)$`),
+    `Mortgage starts Jul ${Y + 3} (age ${a0 + 3}); paid off Jun ${Y + 4} (age ${a0 + 4})`,
     tag + ': the purchase hint',
   );
   await click('buyCashBtn');
@@ -125,7 +128,11 @@ async function run(browser, { file }) {
   // ---- Own: the mortgage hint ----
   await click('ownBtn');
   assert.strictEqual(await text('buyPayoffHint'), '', tag + ': no purchase hint when owning');
-  assert.match(await text('payoffHint'), /^(Paid off [A-Z][a-z]{2} \d{4} \(age \d+\)|Mortgage remains after the projection)$/, tag + ': the mortgage hint');
+  // 24,000 at 0% over 2 years (the rate set above), from January: 1,000 a month, the last in December of next year.
+  await setNum('#mortgagePrincipal', 24000);
+  await setNum('#mortgage', 24000);
+  await setNum('#mortgageYears', 2);
+  assert.strictEqual(await text('payoffHint'), `Paid off Dec ${Y + 1} (age ${a0 + 1})`, tag + ': the mortgage hint');
   await setNum('#mortgage', 0);
   assert.strictEqual(await text('payoffHint'), 'No mortgage balance', tag + ': no balance');
 
@@ -140,8 +147,9 @@ async function run(browser, { file }) {
   await click('buyLaterBtn');
   await select('#buyMonth', '');
   assert(!('buyMonth' in (await st())) && !('startMonth' in (await st()).loans[0]), tag + ': both keys cleared');
+  const loads = await page.evaluate(() => document.querySelectorAll('[data-load]').length);
   await page.setInputFiles('#importScenarioInput', await download.path());
-  await page.waitForFunction(() => document.querySelectorAll('[data-load]').length === 2);
+  await page.waitForFunction((n) => document.querySelectorAll('[data-load]').length === n + 1, loads);
   await page.evaluate(() => [...document.querySelectorAll('[data-load]')].pop().click());
   await flush();
   const back = await st();

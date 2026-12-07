@@ -42,12 +42,15 @@ import { planStartMonthOf, rowStartMonth } from './year-share.js';
   // Months PR 3: a loan's payoff from its schedule (loanSchedule) for a projection ending in year lastYear. A sale inside the
   // projection that pays a balance: { sale: true, year: endYear } (sales have no month). Otherwise the last payment
   // { sale: false, year, month }, or { sale: false, year: null, month: null } when still owed (stillOwed; a balance never paid
-  // off, or a sale after the projection, included); null when no payment was made and nothing is paid at a sale.
+  // off, a sale after the projection, and a loan that borrows but starts after the horizon, so makes no payment, included);
+  // null when no payment was made and nothing is paid at a sale.
   export function loanPayoffOf(schedule, lastYear) {
-    const { endYear, payoff } = schedule;
-    if (Number.isFinite(endYear) && endYear <= lastYear && payoff > 0) return { sale: true, year: endYear };
+    const { endYear, payoff } = schedule,
+      sold = Number.isFinite(endYear);
+    if (sold && endYear <= lastYear && payoff > 0) return { sale: true, year: endYear };
     if (schedule.lastPayYear === null) {
-      if (schedule.balances[schedule.balances.length - 1] >= 1 || (Number.isFinite(endYear) && payoff > 0)) return { sale: false, year: null, month: null };
+      if (schedule.balances[schedule.balances.length - 1] >= 1 || (sold && payoff > 0) || (schedule.borrowed > 0 && !(sold && endYear <= lastYear)))
+        return { sale: false, year: null, month: null };
       return null;
     }
     if (stillOwed(schedule, lastYear)) return { sale: false, year: null, month: null };

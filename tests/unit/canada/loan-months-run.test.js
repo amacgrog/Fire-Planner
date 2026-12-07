@@ -29,7 +29,7 @@ async function setup(patch) {
   const ctx = await w.ctx();
   const fb = m.futureHomePurchase(ctx, 0);
   const sched = m.mortgageSchedule(ctx);
-  const housing = (year, o = {}, buy = fb) => ys.housingForYear(ctx, year, 1, sched, buy, 0, o.fullYear ?? false, o.share ?? 1);
+  const housing = (year, o = {}, buy = fb) => ys.housingForYear(ctx, year, 1, sched, buy, o.fhsa ?? 0, o.fullYear ?? false, o.share ?? 1);
   return { w, m, ctx, fb, housing };
 }
 const pick = (h) => [h.housing, h.rentPaid, h.propertyTaxPaid];
@@ -70,18 +70,29 @@ it('an inflation spell re-prices the later loan: the cash and the payments carry
   c.expect([rows[2].loanCash, rows[2].loanPayment, rows[3].loanPayment]).toStrictEqual([15000, 7500, 7500]);
 });
 
+it('the buy year with an FHSA: it pays the purchase cash first, and the rest moves to the TFSA', async () => {
+  const { housing } = await setup({});
+  const fh = (fhsa) => {
+    const h = housing(2, { fhsa });
+    return [h.housing, h.fhsaToRoth];
+  };
+  // 30000 of purchase cash: a 10000 FHSA pays a third of it, a 50000 one all of it with 20000 left for the TFSA.
+  c.expect(fh(10000)).toStrictEqual([3000 + 9000 + 2700 + 20000, 0]);
+  c.expect(fh(50000)).toStrictEqual([3000 + 9000 + 2700, 20000]);
+  c.expect(fh(0)).toStrictEqual([3000 + 9000 + 2700 + 30000, 0]);
+});
+
 it('no month: buyMonth 1 gives the rows of a plan without one', async () => {
   const rowsOf = async (patch) => {
     const w = await world();
     await w.setState({ ...BASE, ...patch });
     return (await engine(w)).simulateRaw().rows;
   };
-  const { buyMonth, ...plain } = BASE;
   c.expect(await rowsOf({ buyMonth: 1 })).toStrictEqual(await rowsOf({ buyMonth: undefined }));
   c.expect((await rowsOf({ buyMonth: 4 }))[2].housing).toBe(3000 + 9000 + 2700 + 30000);
 });
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(12);
+  expect(c.total).toBe(15);
 });

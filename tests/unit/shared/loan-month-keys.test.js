@@ -69,4 +69,6 @@ it('seeds: no month keys without a month, an inert month hashes as none, a live 
   expect(await seed({ loans: [{ ...CAR, startAge: 53 }], buyMonth: 7 })).toBe(base);
   expect(await seed({ ageA: 55, loans: [{ ...CAR, startAge: 53, startMonth: 7 }] })).toBe(await seed({ ageA: 55, loans: [{ ...CAR, startAge: 53 }] }));
   expect(await seed({ loans: [{ ...CAR, startAge: 53, startMonth: 7 }] })).not.toBe(base);
+  // A live buy month (rent then buy) changes the seed.
+  expect(await seed({ tenure: 'rentThenBuy', buyMonth: 7 })).not.toBe(await seed({ tenure: 'rentThenBuy' }));
 });

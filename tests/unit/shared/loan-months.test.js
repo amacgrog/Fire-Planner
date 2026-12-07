@@ -76,6 +76,14 @@ it('still owed: a last payment after the projection', async () => {
   c.expect(m.loanPayoffFor(ctx, 0)).toStrictEqual({ sale: false, year: null, month: null });
 });
 
+it('still owed: a loan that borrows but starts after the loan horizon makes no payment', async () => {
+  // Ages 40 to 95: the horizon is year 70 (never fewer) and the projection's last year 55; a start at 120 is year 80.
+  const { m, ctx } = await setup({ ageA: 40, ageB: 40, loans: [{ ...LATER, startAge: 120, startMonth: undefined, term: 10, principal: 60000 }] });
+  const s = m.loanSchedule(ctx, 0, m.loanHorizon(ctx));
+  c.expect([m.loanHorizon(ctx), s.startYear, s.borrowed, s.lastPayYear]).toStrictEqual([70, 80, 60000, null]);
+  c.expect(m.loanPayoffFor(ctx, 0)).toStrictEqual({ sale: false, year: null, month: null });
+});
+
 it('sold first (US): the sale pays the loan off', async () => {
   if (!isUS) return;
   const asset = { type: 'vehicle', owned: false, buyAge: 51, price: 40000, sell: 53, loan: 0 };
@@ -129,6 +137,19 @@ it('buy month clamp: a year-0 purchase month before the plan start pays from the
   const b = await setup({ ...BUY, buyAge: 50, buyMonth: 9, planStartMonth: 4 });
   const fb = b.m.futureHomePurchase(b.ctx, 0);
   c.expect([fb.buyMonth, fb.buyMonthRaw, fb.buySchedule.payments[0], fb.buySchedule.fullYear0]).toStrictEqual([9, 9, 4000, 4000]);
+});
+
+it('buy month clamp at 6%: the whole year 0 from the raw month is the schedule of a plan without a start month', async () => {
+  // The recompute (off !== fullOff) must give the very doubles the main loop gives from the raw month April: a plan with no
+  // plan start month pays from April in its loop (off === fullOff), so its year 0 is the comparison.
+  const a = await setup({ ...BUY, buyAge: 50, buyMonth: 4, planStartMonth: 7, mortgageRate: 6 });
+  const b = await setup({ ...BUY, buyAge: 50, buyMonth: 4, mortgageRate: 6 });
+  const sa = a.m.futureHomePurchase(a.ctx, 0).buySchedule,
+    sb = b.m.futureHomePurchase(b.ctx, 0).buySchedule;
+  c.expect([sb.fullYear0, sb.fullInterest0]).toStrictEqual([sb.payments[0], sb.interest[0]]);
+  c.expect([sa.fullYear0, sa.fullInterest0]).toStrictEqual([sb.payments[0], sb.interest[0]]);
+  // The stub's own year pays July to December only: 6 payments, less interest than April's 9.
+  c.expect(sb.interest[0] > sa.interest[0] && sa.interest[0] > 0).toBe(true);
 });
 
 it('buyCalMonth without a buy month: the plan start month for a year-0 purchase in a stub, else January; cash keeps it', async () => {
@@ -221,5 +242,5 @@ it('payoff note (US): sold first, paid off at the sale', async () => {
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(isUS ? 59 : 53);
+  expect(c.total).toBe(isUS ? 64 : 58);
 });

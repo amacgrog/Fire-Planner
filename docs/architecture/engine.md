@@ -500,7 +500,7 @@ Carlo seeds and fingerprints: the keys are left out of `monteCarloSeed` by name)
   plan start month in year 0 of a stub, else 1; Canada nets the FHSA as before); the return takes rent `× (b0 − 1) / 12`, property
   tax `× (13 − b0) / 12` and (US) the year's mortgage interest; `fullYear` (projectedExpense, the reserve sizing) the same by `b0`.
   Every other year, and every plan without a buy month, runs today's code. `mortgageResultAges` (both engines' results) adds
-  `payoffYearIdx` / `payoffCalMonth` (the reading schedule's last payment, null with no payment or still owed) , `buyCalMonth`
+  `payoffYearIdx` / `payoffCalMonth` (the reading schedule's last payment, null with no payment or still owed), `buyCalMonth`
   (the purchase mortgage's first payment month) and `buyYearIdx` (the purchase's year index, so render never re-derives it), which `#payoffHint` / `#buyPayoffHint` read ("Paid off Oct 2049 (age 57)",
   "Mortgage starts Jul 2031 (age 40); paid off Jun 2061 (age 70)", "Purchased for cash in Jul 2031 (age 40)"; with no
   payment, the old `payoffAge` is today's age (own: "No mortgage balance") or the buy age: "Purchased in Jul 2031 (age 40), no mortgage balance" for a 100% down payment). **Kept yearly (approximations):**
