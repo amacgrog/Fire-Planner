@@ -18,7 +18,7 @@ import { pensionIncome } from '../../../shared/core/income/pension-income.js';
 import { sweepExcessCash } from '../../../shared/core/withdrawals/draws.js';
 import { getBondYears, medicalGrowth, homeGrowthForYear } from '../../../shared/core/projection/year-factors.js';
 import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.js';
-import { planYearShare, stubReturn } from '../../../shared/core/income/year-share.js';
+import { planYearShare, planStartMonthOf, stubReturn } from '../../../shared/core/income/year-share.js';
 import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
 
   // The projection engine, one year at a time, for both the standard projection and the
@@ -171,7 +171,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         matchA = workingA ? wageA * pct(inputs.matchA) : 0,
         matchB = workingB ? wageB * pct(inputs.matchB) : 0,
         employerMatch = matchA + matchB;
-      const { extraIncome, oneTimeAmount, extraExpense, lumpExpense, extraIncomeFull, extraExpenseFull } = listAmountsForYear(ctx, { age, year, factor, incomeFactor, share });
+      const { extraIncome, oneTimeAmount, extraExpense, lumpExpense, extraIncomeFull, extraExpenseFull } = listAmountsForYear(ctx, { age, year, factor, incomeFactor, share, startMonth: planStartMonthOf(inputs) });
       const paychecks = paychecksPerYear[inputs.payFrequency] || 26;
       const healthPremiumFullA = workingA ? inputs.healthPremiumA * paychecks * factor * medicalGrowth(ctx, year) : 0,
         healthPremiumFullB = !singlePerson && workingB ? inputs.healthPremiumB * paychecks * factor * medicalGrowth(ctx, year) : 0,
@@ -195,8 +195,10 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       // Months PR 1 ("Decisions"): a pension is the whole year's on the return only when paid before the start (its start age below
       // the partner's current age), else the stub's share; the cash flow and the row read the stub's share. CPP and OAS are the
       // whole year's on the return only when collected
-      // before the start (Canada has no collecting box: a start age below the partner's current age; a slot reads its own
-      // partner's ages, the survivor's after a remap), else the stub's share as in the cash. The cash is the stub's share either way.
+      // before the start (Canada has no collecting box: a start age below the partner's current age), else the stub's share as in
+      // the cash. The cash is the stub's share either way. Each flag reads its own partner's inputs: a survivor run never remaps
+      // `inputs`, and these slots are the partners' own until buildTaxProfile moves a survivor into slot A. In a year-0 death the
+      // survivor's own start age decides (the US reads the survivor's own collecting box: ssCollectedBefore).
       const cppColA = stub && inputs.cppStartAgeA < inputs.ageA,
         cppColB = stub && !singlePerson && inputs.cppStartAgeB < inputs.ageB,
         oasColA = stub && inputs.oasStartAgeA < inputs.ageA,

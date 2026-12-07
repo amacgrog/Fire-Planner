@@ -6,10 +6,10 @@ import { foldItems } from '../../../shared/core/format/sankey-fold.js';
 import { itemLabel, LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
 import { itemGrowthFactor, lumpExpenseHits, loanSchedule, loanHorizon, loanYearPayment } from '../../../shared/core/income/spending-and-loans.js';
 import { assetValue, assetCarry, assetBuyYear } from '../../../shared/core/income/other-assets.js';
-import { planYearShare } from '../../../shared/core/income/year-share.js';
+import { planYearShare, planStartMonthOf, rowActiveAt, rowHasMonths, rowMonthShare } from '../../../shared/core/income/year-share.js';
 import { pensionIncome } from '../../../shared/core/income/pension-income.js';
 import { socialSecurityIncome } from './social-security.js';
-import { basePayAt } from './income-changes.js';
+import { basePayAt, basePayMonths, incomeChangeBoundary } from './income-changes.js';
 
   // A list row's item: its name (or row title) as the label, the row title as `sub` when it is named, the list it came from.
   function listItem(key, listKey, row, i, value) {
@@ -68,7 +68,11 @@ import { basePayAt } from './income-changes.js';
       incomeFactor = Math.pow(1 + pct(inputs.incomeGrowth), year),
       // Months PR 1: a stub year 0 (the row carries `share`) gets that share of every recurring item rebuilt here, as the engine
       // prorates them; one-time items (lumps, lump expenses, borrowed cash, asset purchases and sales) stay whole.
-      share = row.share ?? 1;
+      share = row.share ?? 1,
+      // Months PR 2: the first month the year's cash covers (the plan start month in a stub year 0, else January)
+      from = share !== 1 ? planStartMonthOf(inputs) : 1;
+    // The partner's pay as the engine pays it: month-weighted in a year a month-dated change starts or ends, else the whole-year pay times the share.
+    const payOf = (p, a) => (incomeChangeBoundary(inputs, p, a) ? basePayMonths(inputs, p, a, from) * incomeFactor : basePayAt(inputs, p, a) * incomeFactor * share);
     const deceasedIsA = inputs.survivorEnabled && !singlePerson && inputs.survivorPartner === 'A',
       deceasedIsB = inputs.survivorEnabled && !singlePerson && inputs.survivorPartner === 'B',
       deathYear = deceasedIsA
@@ -88,22 +92,24 @@ import { basePayAt } from './income-changes.js';
     const selfA = inputs.incomeKindA === 'self',
       selfB = inputs.incomeKindB === 'self',
       workingB = !singlePerson && row.workingB;
-    if (row.workingA && !selfA) earned.push({ key: 'wagesA', label: 'Wages' + who('A'), value: basePayAt(inputs, 'A', age) * incomeFactor * share });
-    if (workingB && !selfB) earned.push({ key: 'wagesB', label: 'Wages' + who('B'), value: basePayAt(inputs, 'B', ageB) * incomeFactor * share });
+    if (row.workingA && !selfA) earned.push({ key: 'wagesA', label: 'Wages' + who('A'), value: payOf('A', age) });
+    if (workingB && !selfB) earned.push({ key: 'wagesB', label: 'Wages' + who('B'), value: payOf('B', ageB) });
     const streams = inputs.incomeSources;
     for (let i = 0; i < streams.length; i++) {
       const s = streams[i],
         b = !singlePerson && s.owner === 'B',
         ownerAge = b ? ageB : age;
-      if (!(ownerAge >= s.startAge && ownerAge <= s.endAge)) continue;
-      const amount = s.amount * itemGrowthFactor(s, year, 'income', factor, incomeFactor) * share;
+      if (!rowActiveAt(s, ownerAge)) continue;
+      const amount = rowHasMonths(s)
+        ? s.amount * itemGrowthFactor(s, year, 'income', factor, incomeFactor) * rowMonthShare(s, ownerAge, from)
+        : s.amount * itemGrowthFactor(s, year, 'income', factor, incomeFactor) * share;
       if (s.kind === 'wages' || s.kind === 'self') {
         if (b ? deadB : deadA) continue;
         earned.push(listItem('stream:' + i, 'incomeSources', s, i, amount));
       } else other.push(listItem('stream:' + i, 'incomeSources', s, i, amount));
     }
-    if (row.workingA && selfA) earned.push({ key: 'seA', label: 'Self-employment' + who('A'), value: basePayAt(inputs, 'A', age) * incomeFactor * share });
-    if (workingB && selfB) earned.push({ key: 'seB', label: 'Self-employment' + who('B'), value: basePayAt(inputs, 'B', ageB) * incomeFactor * share });
+    if (row.workingA && selfA) earned.push({ key: 'seA', label: 'Self-employment' + who('A'), value: payOf('A', age) });
+    if (workingB && selfB) earned.push({ key: 'seB', label: 'Self-employment' + who('B'), value: payOf('B', ageB) });
     earned.push({ key: 'employer', label: 'Employer contributions', value: row.employerContrib });
     const lumps = inputs.oneTimeIncome;
     for (let i = 0; i < lumps.length; i++) {

@@ -50,6 +50,11 @@ keep separate data; use scenario export and import to move a plan between copies
   market price or within a budget in today's dollars); property tax and insurance tracked separately.
 - Pre- and post-retirement healthcare premiums, optional long-term-care costs, and medical inflation above CPI.
 - US: an Other assets list (property or vehicles): each owned now or bought at a Partner A age, with growth above inflation, depreciation and a yearly carrying cost, and then sold at an age or kept. A property's gain over what was paid is a long-term capital gain on the owner's return in the sale year (a vehicle's sale is not taxed). The purchase is paid in cash or with a loan from Other loans (the loan then starts and ends with the asset). The value counts in net assets and the end value, apart from your investments, and shows in the table, the CSV, the print report, and the Sankey and cash-flow charts. A plan with no asset is unchanged.
+- Optional start and end months on income streams (both planners) and US income changes (V224 / V106): "Start month" and "End
+  month" refine the start and end ages, so a side income can run April to October or a raise start in September. Blank is the whole
+  year. The months move pay and income only: an income change's employer health plan, Medicare and IRMAA appeal still follow whole ages
+  (an Unemployed change starting in December drops the employer plan for that whole year), and unemployment benefits are paid from the
+  start month at 52 weeks a year, with weeks past December paid the next year. With a plan start month set, the months compose with it.
 
 **Investments and withdrawals**
 - Separate return assumptions for stocks, bonds and cash; dividends and interest taxed yearly; cost basis tracked on
@@ -166,7 +171,7 @@ keep separate data; use scenario export and import to move a plan between copies
   timed like any other withdrawal; the part reinvested, Roth conversions and one-time amounts are not, and the timing never
   changes the year's tax.
 - Income changes (US): an age-based list of changes to a partner's pay (a raise, a pay cut, unpaid leave) or an "Unemployed" row with a weekly
-  benefit and weeks, paid in its first year as ordinary income. Unemployed years drop the payroll premium and the job's employer
+  benefit and weeks (up to the row's end month), paid from its start as ordinary income. Unemployed years drop the payroll premium and the job's employer
   health plan, so the marketplace (or Medicare from 65) applies unless an income stream's plan or the other partner's employer plan
   covers them; a self-employed partner can tick Unemployed too (profit stops; the benefit is whatever is entered, default 0). Where two overlap, the later start wins.
 - Self-employment with a Solo 401(k), W-2 income streams with their own plan contributions, and inherited

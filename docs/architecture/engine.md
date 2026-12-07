@@ -351,7 +351,20 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   `inh.lastResort` is the decedent cap's running counter, not this year's draw per account; a follow-up), Roth conversions, the
   backdoor, the ladder build, trims and refills and the tax part of their sales, home equity. Deposits earn
   `f` of a year: the contributions per account slot through `accountsContribute` (less the backdoor's IRA dollars), the surplus to
-  cash, bonds and taxable scaled down by the share the RMD and the scheduled inherited draw paid, and the fill's kept cash. The
+  cash, bonds and taxable scaled down by the share the RMD and the scheduled inherited draw paid, and the fill's kept cash. **Deposit
+  timing follows the row's months (Months PR 2, 2026-12-06):** money from month-dated pay comes in over its own months, so in a
+  year with month-dated pay (a boundary year of a partner's main pay, `bA` / `bB`, or a month-dated stream with cash) the deposits
+  earn their own fractions, passed as `applyWithdrawalTiming`'s trailing `fContribA`, `fContribB` (A's slots 0-1, B's 2-3) and
+  `fSurplus` (`cashIn`, `bondsIn`, `taxableIn`); each defaults to `f`, and the draws, the spent RMD, `cashKept` and the inherited
+  rate keep `f`. A window of months `lo..hi` of the period (the year from 1, the stub from the start month, `n = 13 - from`)
+  earns `windowDepositFraction(lo, hi, from, f)` = `(f × (hi − lo + 1) + (12 − hi)) / n` (0 at `f = 0`; the whole period gives
+  `f`). The main pay's runs of months with one active change are summed by `basePayTimed` (`income-changes.js`); the month-dated
+  streams' cash and timed cash (`STREAM_OUT.monthCash`, `monthTimed`, `monthContribCash*`, `monthContribTimed*`, and
+  `contribCash*` for every contributing row) are filled by `streamAmountsForYear` only when `STREAM_CTX.timingF > 0`.
+  `fContribX` is `Σ cash × fraction / Σ cash` over that partner's earned pay (main pay and contributing streams); `fSurplus` over
+  the year's cash income (main pay, streams, Social Security, pensions, the unemployment benefit, `lumpFlow`, `loanCash`, the
+  investment income). Every other source is one whole-period window (`f`); an empty sum, or a partner with no month-dated pay,
+  keeps `f`. A plan without row months passes `timingF` itself three times (no arithmetic): its doubles are unchanged. The
   bridge counter is rescaled with `bondTaxable` (its draw losses and deposit credits pro rata, a bridge-only draw's loss
   included: an approximation). A down year's return is negative,
   so a draw then avoids part of the loss (no clamp: a clamp would bias Monte Carlo); at `'start'` a saver's deposits earn a full
@@ -397,7 +410,7 @@ draw) and `meltdown`. They are numbers, 0 when nothing happened, and no engine p
   W-2 streams' `streams.premiumA + streams.premiumB`, which reduce the wages). Canada `contribRrsp`, `contribTfsa`, `contribFhsa`
   (sum is `contributions`), `employerContrib` (the match, `matchA + matchB`) and `payrollPremiums` (`healthPremiumA + healthPremiumB`). 0 when
   nothing happened; `tests/unit/{us,canada}/row-sankey-fields.test.js` covers them and `tests/se_health.js` drops them before its hashes.
-  **US base pay (PR 5):** a partner's base pay at an age is read through `basePayAt` / `activeIncomeChange` (`src/us/core/income/income-changes.js`: the income change active at that age, else `incomeA` / `incomeB`), never `inputs.incomeA` / `incomeB` directly; see [lists.md](lists.md), "Income changes (US only)".
+  **US base pay (PR 5):** a partner's base pay at an age is read through `basePayAt` (the year's month-weighted pay; `basePayWhole` is the yearly pick) / `activeIncomeChange` (`src/us/core/income/income-changes.js`: the income change active at that age, else `incomeA` / `incomeB`), never `inputs.incomeA` / `incomeB` directly; see [lists.md](lists.md), "Income changes (US only)".
 
 ## Plan start month (Months PR 1, US V223 / Canada V105)
 
@@ -446,8 +459,8 @@ Carlo seeds and fingerprints: the keys are left out of `monteCarloSeed` by name)
 - **Canada's income-tested benefits are paid monthly:** a stub year's cash keeps `share` of the year's final benefits
   (`row.benefits = share × benefitsNow`; the draw is sized on the pre-withdrawal `benLost` and the excess returns to cash). The
   return's tax is unchanged; `row.benefitGis` and the other parts stay whole-year figures. See [canada-benefits.md](canada-benefits.md).
-- **Unemployment weeks:** only in a stub year 0, an Unemployed row starting at the current age (January, no row months yet) pays
-  `uiWeeksAfterStart(Math.min(52, weeks), m)` weeks.
+- **Unemployment weeks:** in a stub year 0, an Unemployed row without row months starting at the current age (January) pays
+  `uiWeeksAfterStart(Math.min(52, weeks), m)` weeks; a row with months follows the Row months bullet below.
 - **The records skip the stub.** A stub year 0 records no guardrail baseline (`recordOwnNeed` gets `lumpYear || stub`; the direct
   `recordGuardrailWithdrawal` calls are behind `!stub`), and `firstWithdrawal` compares against `firstYear` (1 when the plan is retired
   in year 0 and year 0 is a stub, else `retirementYear`), a loop invariant. A reader showing a yearly amount from "the retirement
@@ -465,6 +478,17 @@ Carlo seeds and fingerprints: the keys are left out of `monteCarloSeed` by name)
   `tests/unit/canada/plan-start.test.js`, `tests/unit/{us,canada}/plan-start-records.test.js`. Known gaps (deferred): a dead
   partner's entered `'other'` amount in a year-0 death is dropped, not moved to the survivor; Canada's FHSA lifetime cap is applied
   before the share; the medical expense and 162(l) deductions stay on the stub premiums (coverage before the start is not modeled).
+- **Row months (Months PR 2, US V224 / Canada V106).** A stream and a US income change may carry `startMonth` (2..12) and `endMonth`
+  (1..11), absent for the whole year ([lists.md](lists.md), "Row months"). They compose with the plan start month: a month-dated
+  stream's cash in a stub year 0 is `full * rowMonthShare(row, age, m)`, its return carries `full * rowMonthShare(row, age, 1)`, and a
+  wage row's months before the start are withheld (`full * rowMonthsBefore(row, age, m)`). `STREAM_OUT` gains `preWholeWagesA/B` and
+  `preWholePremiumA/B` (rows without months: their whole-year amounts) and `heldWagesA/B` and `heldPremiumA/B` (rows with months: the
+  withheld part); `preStartTaxPaid` takes `preWhole * rest + held`, so a plan without row months keeps PR 1's doubles. Contributions in a
+  stub year are priced on the whole year's pay and multiplied by `share`; month-dated pay is annualized first (`basePayMonths(...) /
+  share`, a stream's `full * rowMonthShare / share`). A US deposit earns from where its months sit under the timing setting
+  (`windowDepositFraction`, the `fContribA/B` and `fSurplus` fractions in `applyWithdrawalTiming`); each is `f` itself when no month-dated
+  source has cash. An Unemployed change pays from its start month (with months: at most 52/12 weeks a month through its end month); weeks past December spill into the next year
+  (`unemploymentBenefitAt`), less the weeks before the plan start in a stub year.
 
 ## Withdrawals
 

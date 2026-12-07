@@ -75,7 +75,7 @@ no longer in the shared `spendingTiersGroup` partial).
   (`streams.coverA/B`) still covers. The unemployment benefit is ordinary income on that partner's slot (`streamOtherA/B`, in `row.wages`),
   so it counts in the ACA and IRMAA MAGI as well as the federal and state return; it carries no payroll tax. **Non-goal:** an Unemployed row's
   start is not an IRMAA appeal event. The appeal's retirement event reads the pay in the last working year
-  (`basePayAt(inputs, p, retireAge - 1) > 0`, `src/us/core/healthcare/irmaa.js`), not `incomeA` / `incomeB`.
+  (`basePayWhole(inputs, p, retireAge - 1) > 0`, the yearly pick: a month on an income change never moves the appeal, `src/us/core/healthcare/irmaa.js`), not `incomeA` / `incomeB`.
 - **The IRMAA conversion ceiling** (`conversionMagiCeiling`, `src/us/core/withdrawals/roth-conversion.js`): once a retired partner
   is 63 or older (IRMAA is charged two years on), a conversion that fills under the MAGI ceiling keeps the year inside the IRMAA tier
   its no-conversion MAGI sits in, held within a year (Batch 5 follow-ups S1 Task 2f): the cap is the tier line above the pass's

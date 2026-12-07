@@ -63,6 +63,22 @@ per-person deferral / catch-up / IRA rooms (what the salary left) and per-stream
 (`docs/superpowers/specs/2026-10-08-e1b-income-streams-design.md`) section 5.4. Every added term is an exact 0 for a legacy save, so
 existing snapshots did not move. Tests: `tests/income_streams.js`, `tests/stream_contributions.js`, `test_income_streams.js`.
 
+## Row months (Months PR 2, US V224 / Canada V106)
+
+An income stream (both planners) and a US income change may carry `startMonth` (an integer 2..12) and `endMonth` (1..11): the calendar
+month of the plan year in which the row's owner is the start age (Canada streams' months follow Partner A's age), and the last month of the year they are the end age. They are set-only
+like `planStartMonth`: the normalizers (`normalizeLists`, `normalizeUsIncomeChanges`) keep a valid integer (an integer-valued numeric
+string becomes the number) and drop anything else, so January as a start and December as an end are the absent key, which is the whole
+year. The helpers are in `src/shared/core/income/year-share.js`: `rowStartMonth`, `rowEndMonth`, `rowHasMonths` (validity, not presence),
+`rowMonthShare(row, age, from)` (the months of the year at `age` the row is active, from month `from`, over 12), `rowMonthsBefore`, and
+`rowActiveAt(row, age)`, the window test every yearly reader uses: today's `startAge <= age <= endAge`, and also at least one active month
+when the row has months (a same-year row whose end month is before its start month is never active; the row shows the warning note
+"Ends before it starts: no effect."). Stream ages are not rounded, so the start year is `ceil(startAge)` and the end year `floor(endAge)`.
+The row's selects are `dynRowMonthField('start' | 'end', short)` and the note `DYN_ROW_MONTHS_NOTE` (`dyn-fields.js`); an income change's
+months move **pay only**: the job flag, the employer health plan and Medicare's age + 2 test follow the year's whole-year pick
+(`activeIncomeChange`), and the IRMAA appeal reads `basePayWhole`. Row months are part of `monteCarloSeed` like a row's ages; absent keys
+leave every seed unchanged. How the engine reads them: [engine.md](engine.md), "Plan start month".
+
 ## One-time income
 
 **One-time income (US, E1d; spec `docs/superpowers/specs/2026-10-09-e1d-one-time-income-design.md`).** A `oneTimeIncome` row also
@@ -112,11 +128,17 @@ holds the previous owner's default, so a typed value stays. `endAge` is an `int`
 one with a `blankTo` function giving the owner's age + 1 (Partner A's for a single person), so a cleared start box never makes the change apply from age 0; on `change` the box shows that value. A note appears when the start is at or past the owner's retirement age (no effect).
 
 `src/us/core/income/income-changes.js` holds the helpers. `activeIncomeChange(inputs, p, age)` is the owner's row active at that partner's age
-(start through end, inclusive) that started **latest** (the spending tiers' rule; a tie goes to the first row), `null` when none or when the
-list is missing (a hand-built test profile). `basePayAt(inputs, p, age)` is 0 for an Unemployed row, the row's `amount` otherwise, else
-`incomeA` / `incomeB`; `unemploymentBenefitAt(inputs, p, age)` is `benefitWeekly * min(52, weeks)` at the Unemployed row's `startAge`, else 0.
-**First-year rule:** the benefit is paid only in the year the partner's age equals the row's `startAge`, so a row that has already started
-(start age at or below the age now) pays no benefit. The engine multiplies it by the year's price level and pays it only while the partner is
+(start through end, inclusive) that started **latest** (the spending tiers' rule; a tie of start ages goes to the later start month, then the
+first row), `null` when none or when the list is missing (a hand-built test profile); `activeIncomeChangeInMonth(inputs, p, age, k)` is the same
+for one month of the year. `basePayWhole(inputs, p, age)` is the yearly pick: 0 for an Unemployed row, the row's `amount` otherwise, else
+`incomeA` / `incomeB`. `basePayAt` is month-weighted (`basePayMonths(inputs, p, age, 1)`) in an `incomeChangeBoundary` year (a month-dated row
+starts after January or ends before December), else `basePayWhole`; `basePayTimed` is the withdrawal-timing form. Months: "Row months" above.
+`unemploymentBenefitAt(inputs, p, age, m)` pays an Unemployed row from its start month at 52/12 weeks a month, `benefitWeekly * W` with
+`W = min(52, weeks)` (a row with months: also at most 52/12 weeks for each month from its start month through its end month, so the weeks
+stop at the row's end month); weeks past December spill into the next year, weeks before the plan start month `m` (a stub year 0)
+are dropped, and a row that started before last year pays none.
+**First-year rule:** the benefit is paid only in the year the partner's age equals the row's `startAge` (and the next year, for the spill), so a row that
+started before last year pays no benefit. The engine multiplies it by the year's price level and pays it only while the partner is
 working (under the death-clamped retirement age), as not-earned income on that partner's slot (`streamOtherA/B`), also in `row.wages`;
 the row carries `unemploymentBenefit` / `unemploymentBenefitA` / `unemploymentBenefitB` only in a year that pays one. Base pay is read
 through these helpers ([engine.md](engine.md)); the field, the summary, the report, the wizard and the guidance read `incomeA` / `incomeB` directly.

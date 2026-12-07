@@ -5,6 +5,7 @@ import { cashFlowParts } from '../../../shared/core/format/cash-flow-parts.js';
 import { foldItems } from '../../../shared/core/format/sankey-fold.js';
 import { itemLabel, LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
 import { itemGrowthFactor, lumpExpenseHits, loanSchedule, loanHorizon, loanYearPayment } from '../../../shared/core/income/spending-and-loans.js';
+import { planStartMonthOf, rowActiveAt, rowHasMonths, rowMonthShare } from '../../../shared/core/income/year-share.js';
 import { pensionIncome } from '../../../shared/core/income/pension-income.js';
 import { cppAndOasIncome } from './year-stages.js';
 
@@ -82,8 +83,11 @@ import { cppAndOasIncome } from './year-stages.js';
     const streams = inputs.incomeSources;
     for (let i = 0; i < streams.length; i++) {
       const s = streams[i];
-      if (!(age >= s.startAge && age <= s.endAge)) continue;
-      other.push(listItem('stream:' + i, 'incomeSources', s, i, s.amount * itemGrowthFactor(s, year, 'income', factor, incomeFactor) * share));
+      if (!rowActiveAt(s, age)) continue;
+      // Months PR 2: a stream with months pays its months of the year (in a stub year 0 the months from the plan start month)
+      other.push(listItem('stream:' + i, 'incomeSources', s, i, rowHasMonths(s)
+        ? s.amount * itemGrowthFactor(s, year, 'income', factor, incomeFactor) * rowMonthShare(s, age, share !== 1 ? planStartMonthOf(inputs) : 1)
+        : s.amount * itemGrowthFactor(s, year, 'income', factor, incomeFactor) * share));
     }
     const lumps = inputs.oneTimeIncome;
     for (let i = 0; i < lumps.length; i++) {

@@ -140,6 +140,9 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
 - A spec `onRemove(i)` runs after the splice and before the redraw (the undo snapshot is taken before the splice, so Undo restores both lists).
 - A number box under `blank` or `blankTo` shows an empty box for a value that is not a number (`'keep'`); an existing `blank` / `blankTo`
   field holds a number or nothing, so its box is unchanged.
+- A select under `blank: true` (the row month selects, `dynRowMonthField`) has a `''` option that deletes the key (checked before
+  `numeric`); an absent key selects it (`dynOptionsHtml` compares `item[key] ?? ''`). The start select's blank option is January and the
+  end select's is December, so only 2..12 and 1..11 are ever stored. The warning note `DYN_ROW_MONTHS_NOTE` is evaluated per row.
 
 ## Syncing, rendering and the charts
 
