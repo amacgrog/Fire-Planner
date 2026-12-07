@@ -8,7 +8,7 @@ a block into <https://mermaid.live>. Related: [module-system.md](module-system.m
 
 When a module named here is renamed or a stage moves, update the diagram in the same commit (`npm run analyze` does not see this file).
 Keep each diagram small: GitHub draws a diagram in a fixed viewer about 870 px wide, shrinks a wider one and crops a tall one, and
-its font wraps a label line of more than about 25 characters. So one label line stays short (break it with `<br/>`), and a
+its font wraps a label line of more than about 15 characters. So one label line stays short (break it with `<br/>`), and a
 diagram that grows past about a dozen boxes is split in two.
 
 ## 1. Source to browser: build, tests, CI and delivery
