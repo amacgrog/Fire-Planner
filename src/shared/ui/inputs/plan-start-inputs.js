@@ -1,4 +1,4 @@
-// The plan start month and the income before it: the hand-wired set-only inputs (a key is written when set, deleted when off)
+// The plan start month, the buy month and the income before it: the hand-wired set-only inputs (a key is written when set, deleted when off)
 
 import { state } from '../../core/store.js';
 import { PLAN_START_KEYS, planStartValue, prunePlanStartKeys } from '../../core/inputs/plan-start-keys.js';
@@ -17,12 +17,12 @@ import { render } from '#country/ui/seam-render';
     if (Object.hasOwn(PLAN_START_KEYS, key)) return PLAN_START_KEYS[key];
     return Object.hasOwn(PLAN_START_COUNTRY_KEYS, key) ? PLAN_START_COUNTRY_KEYS[key] : undefined;
   }
-  // This planner's keys, the month first (a dependent key written while no month is set is pruned at once).
+  // This planner's keys, the month first (a dependent key written while no month is set is pruned at once; buyMonth is not one).
   export function planStartKeys() {
     return [...Object.keys(PLAN_START_KEYS), ...Object.keys(PLAN_START_COUNTRY_KEYS)];
   }
-  // Writes a key's stored value, or deletes the key at its off value (or an invalid one), then prunes: without a month every
-  // dependent key goes. A numeric-string amount ('50000', as an MCP client may send) is read as its number. False for a key that
+  // Writes a key's stored value, or deletes the key at its off value (or an invalid one), then prunes: without a plan start month
+  // every dependent key goes (buyMonth, a month of its own, stays). A numeric-string amount ('50000', as an MCP client may send) is read as its number. False for a key that
   // is not a plan start key of this planner.
   export function setPlanStartKey(key, value) {
     const kind = kindOf(key);
@@ -63,7 +63,8 @@ import { render } from '#country/ui/seam-render';
       if (!el) continue;
       const kind = kindOf(key),
         v = state[key];
-      if (kind === 'money') {
+      if (kind === 'month') el.value = v === undefined ? '' : String(v);
+      else if (kind === 'money') {
         const cur = Number(String(el.value).replace(/[^0-9]/g, '')) || 0;
         if (!(el === document.activeElement && cur === (v ?? 0))) el.value = v === undefined ? '' : String(v);
       } else if (kind === 'other') el.value = v === 'other' ? 'other' : 'wages';

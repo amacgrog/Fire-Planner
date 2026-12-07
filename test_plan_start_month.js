@@ -161,7 +161,8 @@ async function mcp(browser, { file, ownBox }) {
   const tag = file.replace('.html', '') + ' MCP';
   const call = (input) => page.evaluate((i) => window.__tools.find((t) => t.name === 'update_fire_assumptions').execute(i), input);
   const props = await page.evaluate(() => Object.keys(window.__tools.find((t) => t.name === 'update_fire_assumptions').inputSchema.properties));
-  assert.deepStrictEqual(props.slice(-11), await page.evaluate(() => window.__test_planStartKeys()), tag + ': the keys close the schema');
+  const keys = await page.evaluate(() => window.__test_planStartKeys());
+  assert.deepStrictEqual(props.slice(-keys.length), keys, tag + ': the keys close the schema');
   await call({ preStartIncomeA: '50000', [ownBox]: true, planStartMonth: 11 });
   assert.strictEqual(await stateOf(page, 'preStartIncomeA'), 50000, tag + ': a numeric-string amount stored as a number');
   assert.strictEqual(await stateOf(page, ownBox), true, tag + ': the box stored');
