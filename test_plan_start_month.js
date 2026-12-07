@@ -146,7 +146,8 @@ async function run(browser, { file, ownBox }) {
 }
 
 // The MCP tool: the keys are in its schema after the fields, a write goes through setPlanStartKey (a numeric-string amount is
-// read as its number, the month first whatever the key order), a wrong type is ignored, and January clears every key.
+// read as its number, the month first whatever the key order), a wrong type is ignored, and January clears every
+// key that depends on it (buyMonth, a month of its own, survives).
 async function mcp(browser, { file, ownBox }) {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
@@ -161,7 +162,8 @@ async function mcp(browser, { file, ownBox }) {
   const tag = file.replace('.html', '') + ' MCP';
   const call = (input) => page.evaluate((i) => window.__tools.find((t) => t.name === 'update_fire_assumptions').execute(i), input);
   const props = await page.evaluate(() => Object.keys(window.__tools.find((t) => t.name === 'update_fire_assumptions').inputSchema.properties));
-  assert.deepStrictEqual(props.slice(-11), await page.evaluate(() => window.__test_planStartKeys()), tag + ': the keys close the schema');
+  const keys = await page.evaluate(() => window.__test_planStartKeys());
+  assert.deepStrictEqual(props.slice(-keys.length), keys, tag + ': the keys close the schema');
   await call({ preStartIncomeA: '50000', [ownBox]: true, planStartMonth: 11 });
   assert.strictEqual(await stateOf(page, 'preStartIncomeA'), 50000, tag + ': a numeric-string amount stored as a number');
   assert.strictEqual(await stateOf(page, ownBox), true, tag + ': the box stored');
@@ -169,7 +171,7 @@ async function mcp(browser, { file, ownBox }) {
   await call({ planStartMonth: 'x', preStartKindA: 'bogus' });
   assert.deepStrictEqual(await stateKeys(page), ['planStartMonth', 'preStartIncomeA', ownBox], tag + ': wrong types ignored');
   await call({ planStartMonth: 1 });
-  assert.deepStrictEqual(await stateKeys(page), [], tag + ': January clears every key');
+  assert.deepStrictEqual(await stateKeys(page), [], tag + ': January clears the plan start month and the keys that depend on it (buyMonth survives)');
   assert.deepStrictEqual(errors, [], tag + ': page errors');
   await ctx.close();
   console.log(`[${tag}] plan start MCP test passed`);

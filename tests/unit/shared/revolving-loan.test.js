@@ -9,7 +9,7 @@ import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
 const isUS = inject('country') === 'us';
-const NEW_COUNT = isUS ? 112 : 111;
+const NEW_COUNT = isUS ? 116 : 115;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -117,7 +117,7 @@ it('the warning shows cents: $1,370 at 22% with a 1% minimum pays the $25 floor 
 
 it('loanSchedules: a card returns the fixed-term shape (PR 6: starting now, borrowing nothing), 71 years long', async () => {
   const [s] = await schedules([CARD({ payment: 400 })]);
-  c.expect(Object.keys(s)).toStrictEqual(['payments', 'balances', 'startYear', 'borrowed', 'endYear', 'payoff', 'fullYear0']);
+  c.expect(Object.keys(s)).toStrictEqual(['payments', 'balances', 'startYear', 'borrowed', 'endYear', 'payoff', 'fullYear0', 'lastPayYear', 'lastPayMonth']);
   c.expect([s.endYear, s.payoff]).toStrictEqual([Infinity, 0]);
   c.expect([s.startYear, s.borrowed]).toStrictEqual([0, 0]);
   c.expect(s.payments.length).toBe(71);
@@ -238,11 +238,24 @@ it('the projection: a $400 card pays $4,800 a year in years 0 and 1, and its bal
 
 it('the row note: payoff time and interest, the warning, and nothing with no balance', async () => {
   const w = await world();
+  await w.setState({ ageA: 50 });
   const { revolvingLoanNote } = await w.load('shared/core/inputs/dyn-fields.js');
-  c.expect(revolvingLoanNote(CARD({ payment: 400 }))).toStrictEqual({ text: 'Paid off in 2 years 10 months, with $3,500 in interest.', warn: false });
+  const { CURRENT_YEAR: Y } = await w.load('shared/core/inputs/current-year.js');
+  // Months PR 3: the date is the payoffMonth-th month from January of year 0 (from the plan start month with one), Partner A's age then.
+  c.expect(revolvingLoanNote(CARD({ payment: 400 }))).toStrictEqual({ text: `Paid off in 2 years 10 months (Oct ${Y + 2}, age 52), with $3,500 in interest.`, warn: false });
+  // A payoff after the projection's last year (Partner B, 43 to 100, sets it: year 57) has no date.
   c.expect(revolvingLoanNote(CARD({}))).toStrictEqual({ text: 'Paid off in 96 years 6 months, with $81,040 in interest.', warn: false });
-  c.expect(revolvingLoanNote(CARD({ balance: 1000, payment: 100 }))).toStrictEqual({ text: 'Paid off in 1 year, with $115 in interest.', warn: false });
-  c.expect(revolvingLoanNote(CARD({ balance: 1000, payment: 200 }))).toStrictEqual({ text: 'Paid off in 6 months, with $59 in interest.', warn: false });
+  c.expect(revolvingLoanNote(CARD({ balance: 1000, payment: 100 }))).toStrictEqual({ text: `Paid off in 1 year (Dec ${Y}, age 50), with $115 in interest.`, warn: false });
+  c.expect(revolvingLoanNote(CARD({ balance: 1000, payment: 200 }))).toStrictEqual({ text: `Paid off in 6 months (Jun ${Y}, age 50), with $59 in interest.`, warn: false });
+  // The edge: a payoff in year 2 is dated when the projection's last year is 2, and not when it is 1.
+  await w.setState({ ageA: 50, ageB: 50, lifeExpectancyA: 52, lifeExpectancyB: 52 });
+  c.expect(revolvingLoanNote(CARD({ payment: 400 }))).toStrictEqual({ text: `Paid off in 2 years 10 months (Oct ${Y + 2}, age 52), with $3,500 in interest.`, warn: false });
+  await w.setState({ ageA: 50, ageB: 50, lifeExpectancyA: 51, lifeExpectancyB: 51 });
+  c.expect(revolvingLoanNote(CARD({ payment: 400 }))).toStrictEqual({ text: 'Paid off in 2 years 10 months, with $3,500 in interest.', warn: false });
+  await w.setState({ ageA: 50, lifeExpectancyA: 100, lifeExpectancyB: 100, planStartMonth: 11 });
+  c.expect(revolvingLoanNote(CARD({ payment: 400 }))).toStrictEqual({ text: `Paid off in 2 years 10 months (Aug ${Y + 3}, age 53), with $3,500 in interest.`, warn: false });
+  c.expect(revolvingLoanNote(CARD({ balance: 1000, payment: 200 }))).toStrictEqual({ text: `Paid off in 6 months (Apr ${Y + 1}, age 51), with $59 in interest.`, warn: false });
+  await w.setState({ ageA: 50 });
   c.expect(revolvingLoanNote(CARD({ minPct: 1 }))).toStrictEqual({
     text: "The first payment ($101.83) does not cover the month's interest ($183.33), so the balance grows. Raise the payment or the minimum.",
     warn: true,

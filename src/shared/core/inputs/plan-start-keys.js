@@ -1,10 +1,11 @@
-// The plan start month and before-start income keys: key, kind and stored-value rule, and the pruning every normalizer calls
+// The plan start month, the buy month and before-start income keys: key, kind and stored-value rule, and the pruning every normalizer calls
 
 // load-time: freezes a literal table; reads nothing
 // Every key is written only when set (a missing key means off) and is not in FIELDS (a set-only key cannot be a field).
 // kind: 'month' (integer 2..12), 'money' (> 0), 'other' (the string 'other'), 'false' (stored only as false), 'true' (stored only as true).
 export const PLAN_START_KEYS = Object.freeze({
   planStartMonth: 'month',
+  buyMonth: 'month',
   preStartIncomeA: 'money',
   preStartIncomeB: 'money',
   preStartKindA: 'other',
@@ -33,8 +34,9 @@ export function planStartValue(kind, v) {
   return v === true ? true : undefined;
 }
 
-// Writes the valid keys back (a numeric month string as its number) and deletes the rest; without a month every
-// dependent key is deleted, since the engine ignores them then and they must not change a fingerprint.
+// Writes the valid keys back (a numeric month string as its number) and deletes the rest; without a plan start month every
+// dependent key is deleted, since the engine ignores the dependent keys then and they must not change a fingerprint. buyMonth
+// is not dependent: it is a month of its own, validated on its own and stored whatever the tenure.
 export function prunePlanStartKeys(s, countryKeys) {
   const month = planStartValue('month', s.planStartMonth);
   if (month === undefined) delete s.planStartMonth;
@@ -42,6 +44,12 @@ export function prunePlanStartKeys(s, countryKeys) {
   for (const table of [PLAN_START_KEYS, countryKeys]) {
     for (const key of Object.keys(table)) {
       if (key === 'planStartMonth') continue;
+      if (key === 'buyMonth') {
+        const b = planStartValue('month', s.buyMonth);
+        if (b === undefined) delete s.buyMonth;
+        else s.buyMonth = b;
+        continue;
+      }
       const v = month === undefined ? undefined : planStartValue(table[key], s[key]);
       if (v === undefined) delete s[key];
       else s[key] = v;

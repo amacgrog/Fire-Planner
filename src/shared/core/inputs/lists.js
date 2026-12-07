@@ -75,22 +75,27 @@ import { rowMonthKeys } from '../income/year-share.js';
         followGrowth: legacy && x.followGrowth === undefined ? false : x.followGrowth !== false,
         growth: num(x.growth, ownDefault, -10, 20),
       });
-    s.loans = loans.slice(0, LIST_MAX).map((l) => ({
-      name: nameOf(l),
-      principal: num(l.principal, 0, 0),
-      balance: num(l.balance, 0, 0),
-      rate: num(l.rate, 0, 0, 40),
-      term: num(l.term, 0, 0, 50),
-      extra: num(l.extra, 0, 0),
-      // Feedback B3, after the old keys (fingerprintJson and impactKey stringify unsorted): anything but 'revolving' is a
-      // fixed-term loan, so an old save loads unchanged; the card's minimum (percent, floor) and the payment chosen.
-      type: l.type === 'revolving' ? 'revolving' : 'amortized',
-      minPct: num(l.minPct, 2, 0, 100),
-      minFloor: num(l.minFloor, 25, 0),
-      payment: num(l.payment, 0, 0),
-      // PR 6: a start age (Partner A's), kept only when it is a number, after the old keys; absent (every older save) runs now.
-      ...(typeof l.startAge === 'number' && Number.isFinite(l.startAge) ? { startAge: Math.min(120, Math.max(0, Math.round(l.startAge))) } : {}),
-    }));
+    s.loans = loans.slice(0, LIST_MAX).map((l) => {
+      const { startMonth } = rowMonthKeys(l);
+      return {
+        name: nameOf(l),
+        principal: num(l.principal, 0, 0),
+        balance: num(l.balance, 0, 0),
+        rate: num(l.rate, 0, 0, 40),
+        term: num(l.term, 0, 0, 50),
+        extra: num(l.extra, 0, 0),
+        // Feedback B3, after the old keys (fingerprintJson and impactKey stringify unsorted): anything but 'revolving' is a
+        // fixed-term loan, so an old save loads unchanged; the card's minimum (percent, floor) and the payment chosen.
+        type: l.type === 'revolving' ? 'revolving' : 'amortized',
+        minPct: num(l.minPct, 2, 0, 100),
+        minFloor: num(l.minFloor, 25, 0),
+        payment: num(l.payment, 0, 0),
+        // PR 6: a start age (Partner A's), kept only when it is a number, after the old keys; absent (every older save) runs now.
+        ...(typeof l.startAge === 'number' && Number.isFinite(l.startAge) ? { startAge: Math.min(120, Math.max(0, Math.round(l.startAge))) } : {}),
+        // Months PR 3: the month of the start year (2..12), only on a fixed-term row that keeps a start age; a loan never stores endMonth.
+        ...(l.type !== 'revolving' && typeof l.startAge === 'number' && Number.isFinite(l.startAge) && startMonth !== undefined ? { startMonth } : {}),
+      };
+    });
     // Feedback B5: a card cannot pay nothing at all. A 0% minimum with a $0 floor and no payment reads as a 1% minimum
     // (revolvingSchedule reads a live row the same way).
     for (const l of s.loans) if (l.type === 'revolving' && l.minPct === 0 && l.minFloor === 0 && l.payment === 0) l.minPct = 1;
@@ -206,7 +211,8 @@ import { rowMonthKeys } from '../income/year-share.js';
   // The inputs as the seed, the stored-plan fingerprint and the guidance memo hash them: without the row names, without a
   // fixed-term loan's revolving keys (feedback B3; the engine reads none of them for that row), so a save with a fixed-term
   // loan hashes as it did before revolving rows existed, and without a start age the engine ignores (PR 6: a revolving row's,
-  // or one at or below today's age, which runs as a row without one; PR 7: a row an other asset names).
+  // or one at or below today's age, which runs as a row without one; PR 7: a row an other asset names). Months PR 3: a loan's
+  // startMonth goes wherever its start age does, and buyMonth is dropped unless the tenure is rent-then-buy.
   export function withoutInertListKeys(inputs) {
     const out = withoutListNames(inputs);
     if (Array.isArray(out.loans))
@@ -214,13 +220,17 @@ import { rowMonthKeys } from '../income/year-share.js';
         if (!r || typeof r !== 'object') return r;
         if (r.type === 'revolving') {
           if (!('startAge' in r)) return r;
-          const { startAge, ...card } = r;
+          const { startAge, startMonth, ...card } = r;
           return card;
         }
         const { type, minPct, minFloor, payment, ...rest } = r;
         // PR 7: a loan an other asset names starts with the asset, so its own start age is inert too.
         if ('startAge' in rest && (loanStartYear(rest, inputs.ageA) === 0 || (Array.isArray(inputs.otherAssets) && inputs.otherAssets.some((a) => a && a.loan === i)))) delete rest.startAge;
+        // Months PR 3: a start month goes wherever the start age does (a row without one, or one the engine ignores).
+        if (!('startAge' in rest)) delete rest.startMonth;
         return rest;
       });
+    // Months PR 3: the buy month means something only while the tenure is rent-then-buy.
+    if ('buyMonth' in out && out.tenure !== 'rentThenBuy') delete out.buyMonth;
     return out;
   }

@@ -2,6 +2,9 @@
 
 import { compact, money } from '../../../shared/core/format/numbers.js';
 import { simulate } from '../../../shared/core/projection/simulate.js';
+import { monthYear } from '../../../shared/core/format/stub-label.js';
+import { CURRENT_YEAR } from '../../../shared/core/inputs/current-year.js';
+import { dynApplyVisibility } from '../../../shared/ui/inputs/dynamic-lists.js';
 import { displayValue } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
 import { getBondYears, getBridgeYears } from '../../../shared/core/projection/year-factors.js';
@@ -127,25 +130,35 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
     bridgeShortNote.textContent = bridgeShort > 0 ? `Bridge short by ${money(bridgeShort)}: the brokerage account is too small.` : '';
     document.getElementById('bondLadderSub').textContent =
       `${fundedYears.toFixed(1)} years of projected costs funded`;
+    // Months PR 3: the payoff's month and year come from the run (mortgageResultAges: payoffYearIdx / payoffCalMonth, null with no
+    // payment and when still owed; with no payment the old payoffAge is today's age, or the buy age for a purchase).
+    const payoffAt = () => `${monthYear(CURRENT_YEAR + selected.payoffYearIdx, selected.payoffCalMonth)} (age ${state.ageA + selected.payoffYearIdx})`;
     document.getElementById('payoffHint').textContent =
       state.tenure === 'own'
-        ? selected.payoffAge === null
-          ? 'Mortgage remains after the projection'
-          : `Estimated payoff around age ${selected.payoffAge}`
+        ? selected.payoffYearIdx !== null
+          ? `Paid off ${payoffAt()}`
+          : selected.payoffAge === state.ageA
+            ? 'No mortgage balance'
+            : 'Mortgage remains after the projection'
         : '';
     if (state.tenure === 'rentThenBuy') {
+      // The buy year and the purchase mortgage's first payment month, from the run (buyYearIdx, buyCalMonth).
+      const buyYear = selected.buyYearIdx,
+        buyAt = `${monthYear(CURRENT_YEAR + buyYear, selected.buyCalMonth)} (age ${state.ageA + buyYear})`;
       if (state.buyCash)
-        document.getElementById('buyPayoffHint').textContent =
-          `Purchased for cash at age ${state.buyAge}`;
-      else if (selected.payoffAge === null)
-        document.getElementById('buyPayoffHint').textContent =
-          `Mortgage starts at age ${state.buyAge}; remains after the projection`;
+        document.getElementById('buyPayoffHint').textContent = `Purchased for cash in ${buyAt}`;
+      else if (selected.payoffYearIdx !== null)
+        document.getElementById('buyPayoffHint').textContent = `Mortgage starts ${buyAt}; paid off ${payoffAt()}`;
+      else if (selected.payoffAge === state.ageA + buyYear)
+        // Nothing borrowed (a 100% down payment): no payment, so no mortgage to start.
+        document.getElementById('buyPayoffHint').textContent = `Purchased in ${buyAt}, no mortgage balance`;
       else
-        document.getElementById('buyPayoffHint').textContent =
-          `Mortgage starts at age ${state.buyAge}; estimated payoff around age ${selected.payoffAge}`;
+        document.getElementById('buyPayoffHint').textContent = `Mortgage starts ${buyAt}; remains after the projection`;
     } else {
       document.getElementById('buyPayoffHint').textContent = '';
     }
+    // The loan rows' payoff lines follow the plan start month, Partner A's age, inflation and an asset's sale age.
+    dynApplyVisibility('loans');
     const currentInvestable = state.taxable + retirementTotal(state) + state.cash;
     // Both "nest egg" numbers compare liquid assets only (taxable, retirement
     // accounts, cash — never home equity) against yearly spending divided by

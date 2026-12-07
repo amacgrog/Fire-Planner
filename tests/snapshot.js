@@ -204,7 +204,8 @@ const PAGE_RUNNER = `(() => {
       if (sc.kind === 'std') res = window.__test_simulate(state.retireAgeA + sc.shift, state.retireAgeB + sc.shift);
       else res = window.__test_simulateHistorical(rowFnFor(sc.series));
       // bondSplitHeld (bond reserve split PR 2, US) and bridgeFilled / bridgeShortfall / bridgeAtRetirement / bridgeYearsEff (PR 3) are display-only reports of the fill; the baseline hashes the figures, so they are left out (unit-tested).
-      const { rows, bondSplitHeld: _held, bridgeFilled: _bf, bridgeShortfall: _bs, bridgeAtRetirement: _ba, bridgeYearsEff: _by, ...rest } = res;
+      // So are payoffYearIdx / payoffCalMonth / buyCalMonth / buyYearIdx (Months PR 3: the payoff and purchase dates the hints show; loan-months.test.js).
+      const { rows, bondSplitHeld: _held, bridgeFilled: _bf, bridgeShortfall: _bs, bridgeAtRetirement: _ba, bridgeYearsEff: _by, payoffYearIdx: _pyi, payoffCalMonth: _pcm, buyCalMonth: _bcm, buyYearIdx: _byi, ...rest } = res;
       return { rows: rows.map((r) => JSON.stringify(canon(r))), rest: JSON.stringify(canon(rest)),
                depletedAge: res.depletedAge ?? null,
                finalInvestable: rows.length ? rows[rows.length - 1].investable ?? null : null };

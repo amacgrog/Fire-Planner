@@ -1,10 +1,13 @@
 // Field-spec HTML builders and growth fields for the add-as-you-go lists
 
 import { escapeHtml, money } from '../format/numbers.js';
-import { revolvingSchedule, loanStartYear, loanStartYearOf, assetNamingLoan } from '../income/spending-and-loans.js';
-import { rowEndMonth, rowStartMonth } from '../income/year-share.js';
+import { monthYear } from '../format/stub-label.js';
+import { revolvingSchedule, loanStartYear, loanStartYearOf, assetNamingLoan, loanPayoffFor, projectionLastYear } from '../income/spending-and-loans.js';
+import { planStartMonthOf, rowEndMonth, rowStartMonth } from '../income/year-share.js';
 import { state } from '../store.js';
+import { CURRENT_YEAR } from './current-year.js';
 import { LIST_NAME_MAX } from './list-titles.js';
+import { storeContext } from '#country/core/seam-storeContext';
 
   // ---- "Add another" lists: loans, recurring income, one-time income, ----------
   // ---- recurring expenses, one-time expenses --------------------------------
@@ -124,6 +127,19 @@ import { LIST_NAME_MAX } from './list-titles.js';
     },
     { key: 'payoffNote', kind: 'note', text: (it) => revolvingLoanNote(it), showIf: (it) => it.type === 'revolving' },
   ];
+  // Months PR 3: a fixed-term loan row's payoff line, from the schedule the projection runs (loanPayoffFor): the month of its last
+  // payment, a sale that pays it off, or still owed at the end of the projection; '' with nothing to pay and for a row not in the
+  // list (a test's raw row). Partner A's age and the calendar year CURRENT_YEAR + the year index. Refreshed by every render.
+  export function loanPayoffNote(item) {
+    const i = state.loans.indexOf(item);
+    if (i < 0 || item.type === 'revolving') return { text: '', warn: false };
+    const p = loanPayoffFor(storeContext({ withPlan: false }), i);
+    if (p === null) return { text: '', warn: false };
+    if (p.sale) return { text: `Paid off at the asset's sale in ${CURRENT_YEAR + p.year} (age ${state.ageA + p.year})`, warn: false };
+    if (p.year === null) return { text: 'Still owed at the end of the projection', warn: false };
+    return { text: `Paid off ${monthYear(CURRENT_YEAR + p.year, p.month)} (age ${state.ageA + p.year})`, warn: false };
+  }
+  export const DYN_LOAN_PAYOFF_NOTE = { key: 'loanPayoffNote', kind: 'note', text: (it) => loanPayoffNote(it), showIf: (it) => isFixedTermLoan(it) };
   // The revolving row's note: when it is paid off and the interest it costs, or a warning when the first payment does not
   // cover the month's interest (the balance then never falls). { text: '' } with no balance. 100 years of months, cheap.
   // The warning's figures to the cent, so a payment just under the interest never reads as the same whole dollars.
@@ -146,7 +162,16 @@ import { LIST_NAME_MAX } from './list-titles.js';
       months = r.payoffMonth % 12,
       plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`,
       span = [years ? plural(years, 'year') : '', months ? plural(months, 'month') : ''].filter(Boolean).join(' ');
-    return { text: `Paid off in ${span}, with ${money(r.totalInterest)} in interest.`, warn: false };
+    // Months PR 3: the date, the payoffMonth-th month from the plan start month (January without one), Partner A's age then;
+    // no date for a payoff after the projection's last year (projectionLastYear).
+    const m = planStartMonthOf(state),
+      idx = r.payoffMonth - 1 + (m === 0 ? 0 : m - 1),
+      year = Math.floor(idx / 12);
+    if (year > projectionLastYear(state)) return { text: `Paid off in ${span}, with ${money(r.totalInterest)} in interest.`, warn: false };
+    return {
+      text: `Paid off in ${span} (${monthYear(CURRENT_YEAR + year, (idx % 12) + 1)}, age ${state.ageA + year}), with ${money(r.totalInterest)} in interest.`,
+      warn: false,
+    };
   }
   // The optional start / end month selects of a row with a start and an end age (income streams, US income changes). An absent key
   // is the blank option: January for the start, December for the end (the whole year); only 2..12 and 1..11 are ever stored.
@@ -158,6 +183,14 @@ import { LIST_NAME_MAX } from './list-titles.js';
     else options[11][0] = '';
     return { key: start ? 'startMonth' : 'endMonth', kind: 'select', numeric: true, blank: true, label: start ? 'Start month' : 'End month', short, options };
   }
+  // load-time: calls dynRowMonthField (a function of this module), which reads only MONTH_NAMES, a literal declared above; the
+  // showIf arrow reads the store only when called.
+  // Months PR 3: a later fixed-term loan's start month (the calendar month of the start age's year; blank is January, the whole
+  // year). Shown only where the schedule reads it: a fixed-term row with a future start age that no asset names.
+  export const DYN_LOAN_MONTH_FIELD = {
+    ...dynRowMonthField('start', "In the start age's year"),
+    showIf: (it) => it.type !== 'revolving' && namedByAsset(it) === null && loanStartsLater(it),
+  };
   // The warning for a row that starts and ends in one year with the end month before the start month: it is never active.
   export const DYN_ROW_MONTHS_NOTE = {
     key: 'monthsNote',

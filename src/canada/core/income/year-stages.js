@@ -8,7 +8,7 @@ import { medicalGrowth } from '../../../shared/core/projection/year-factors.js';
 import { solvePensionSplit, payrollItems } from '../tax/tax.js';
 import { BENEFIT_RULES } from '../benefits/benefit-rules.js';
 import { pct } from '../../../shared/core/format/numbers.js';
-import { rowHasMonths, rowActiveAt, rowMonthShare } from '../../../shared/core/income/year-share.js';
+import { rowHasMonths, rowActiveAt, rowMonthShare, planStartMonthOf } from '../../../shared/core/income/year-share.js';
 
   // Home buyers' amounts for a first-time buyer in the purchase year (7N N10): the federal 10,000 and the province's own
   // (Saskatchewan 15,000 from 2025, Quebec 10,000 = the 1,400 maximum at its 14% rate), each a non-refundable credit base.
@@ -405,6 +405,23 @@ import { rowHasMonths, rowActiveAt, rowMonthShare } from '../../../shared/core/i
     }
     if (ctx.inputs.tenure === 'rent' || year < futureBuy.buyYear)
       return { housing: share === 1 ? rent : rent * share, mortgage: null, homeValue: null, fhsaToRoth: null, rentPaid: rent, propertyTaxPaid: 0 };
+    // Months PR 3: the purchase year with a buy month splits the year: rent before the cash month b, owning from it (the return
+    // by the raw month b0). `from` is the first month the cash counts; fullYear (the whole-year figure) counts from January and b0.
+    if (futureBuy.buyMonth !== 0 && year === futureBuy.buyYear) {
+      const b = fullYear ? futureBuy.buyMonthRaw : futureBuy.buyMonth,
+        b0 = futureBuy.buyMonthRaw,
+        from = fullYear || year !== 0 ? 1 : Math.max(1, planStartMonthOf(ctx.inputs)),
+        payment = (year === 0 && fullYear ? futureBuy.buySchedule.fullYear0 : futureBuy.buySchedule.payments[year]) || 0,
+        fromFhsa = Math.min(fhsa, futureBuy.purchaseCash);
+      return {
+        housing: (rent * (b - from)) / 12 + payment + ((ctx.inputs.maintenance * factor + propCosts) * (13 - b)) / 12 + (futureBuy.purchaseCash - fromFhsa),
+        mortgage: futureBuy.buySchedule.balances[year] || 0,
+        homeValue: futureBuy.homeValueAtPurchase,
+        fhsaToRoth: fhsa - fromFhsa,
+        rentPaid: (rent * (b0 - 1)) / 12,
+        propertyTaxPaid: (propertyTaxPaid * (13 - b0)) / 12,
+      };
+    }
     const buyAnnualPI = (year === 0 && fullYear ? futureBuy.buySchedule.fullYear0 : futureBuy.buySchedule.payments[year]) || 0;
     let purchaseCashNet = year === futureBuy.buyYear ? futureBuy.purchaseCash : 0;
     let fhsaToRoth = null;

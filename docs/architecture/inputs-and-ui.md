@@ -93,7 +93,7 @@ Related: [lists.md](lists.md), [module-system.md](module-system.md), [test-inven
   has a side effect). `tests/field_registry.js` fails if a sidebar control is not
   registered or a registry entry points at a missing element/key.
 
-### Set-only keys: the plan start month (Months PR 1)
+### Set-only keys: the plan start month (Months PR 1) and the buy month (Months PR 3)
 
 `planStartMonth` and the before-start keys (`preStartIncomeX`, `preStartKindX`, `preStartWithheldX`, `pensionWithheldX`, US
 `ssWithheldX`, Canada `cppOasWithheldX`) are **written only when set**: a missing key means off, and no default holds them. They
@@ -119,6 +119,18 @@ every `type: 'number'` entry even when `manual`, and `normalizeState` writes a c
   in `FIELDS`) and routes their writes through `setPlanStartKey`, the month first (`planStartAccepts` ignores a value of the wrong
   type). `window.__test_planStartKeys()` lists the planner's keys. Tests: `tests/unit/shared/plan-start-fields.test.js`,
   `test_plan_start_month.js`. The engine side: [engine.md](engine.md), "Plan start month".
+- **`buyMonth` (Months PR 3, US V225 / Canada V107).** The rent-then-buy purchase month is a set-only key of `PLAN_START_KEYS`
+  (kind `'month'`, 2..12; January, the whole buy year, stores nothing) but not a dependent one: `prunePlanStartKeys` validates it
+  on its own, keeps it without a plan start month and whatever the tenure (as `buyAge`), and `withoutInertListKeys` drops it from
+  the hashes unless `tenure === 'rentThenBuy'`. Its control is `#buyMonth` beside `#buyAge` ("Buy month", blank option
+  "January"), wired by the generic `change` branch of `wirePlanStartInputs` and set by `syncPlanStartInputs` (every `'month'`
+  key's select by its id); the MCP schema lists it through `planStartKeys()`. The engine side: [engine.md](engine.md), "Loan
+  start months and the purchase month".
+- **The loan rows' month and payoff line (Months PR 3).** A loan row's `startMonth` is a list-row select (`DYN_LOAN_MONTH_FIELD`,
+  `numeric` and `blank`), not a set-only key. The payoff line (`DYN_LOAN_PAYOFF_NOTE`) and a card's note depend on the whole plan
+  (the plan start month, Partner A's age, inflation, an asset's sale age), so besides the list edits each planner's `render()`
+  calls `dynApplyVisibility('loans')` where it writes `#payoffHint`; the mortgage hints read the run's `payoffYearIdx` /
+  `payoffCalMonth` / `buyCalMonth` / `buyYearIdx` ([lists.md](lists.md), "Loan schedules").
 
 ### The list renderer's opt-in options (PR 8)
 

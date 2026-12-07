@@ -45,9 +45,15 @@ keep separate data; use scenario export and import to move a plan between copies
   dollar floor), with the payoff time and total interest shown on the row, and a warning when the payment does not cover the
   interest. A fixed-term loan can start at a later age (a car or boat bought on credit): it borrows its principal in today's
   dollars that year, the money arriving as cash (shown as "Borrowed"), and pays it off over its term from then on; a loan
-  due to start after a partner's death (survivor modeling) never starts.
+  due to start after a partner's death (survivor modeling) never starts. Such a loan takes an optional start month (US V225 /
+  Canada V107): from July it pays half a year's payments in its start year, and its last payment falls in June. Every fixed-term
+  row shows when it is paid off ("Paid off Jun 2031 (age 53)", at an asset's sale, or still owed at the end of the
+  projection), and a card's payoff line names its month and age too.
 - Housing: own (with a mortgage and optional extra payments), rent, or rent then buy (a future purchase at the home's
-  market price or within a budget in today's dollars); property tax and insurance tracked separately.
+  market price or within a budget in today's dollars); property tax and insurance tracked separately. A purchase takes an
+  optional buy month (US V225 / Canada V107): rent stops and the mortgage, property tax and upkeep start that month (the price
+  stays the start of the buy year's). The mortgage hints name the payoff month and year ("Paid off Oct 2049 (age 57)",
+  "Mortgage starts Jul 2031 (age 40); paid off Jun 2061 (age 70)").
 - Pre- and post-retirement healthcare premiums, optional long-term-care costs, and medical inflation above CPI.
 - US: an Other assets list (property or vehicles): each owned now or bought at a Partner A age, with growth above inflation, depreciation and a yearly carrying cost, and then sold at an age or kept. A property's gain over what was paid is a long-term capital gain on the owner's return in the sale year (a vehicle's sale is not taxed). The purchase is paid in cash or with a loan from Other loans (the loan then starts and ends with the asset). The value counts in net assets and the end value, apart from your investments, and shows in the table, the CSV, the print report, and the Sankey and cash-flow charts. A plan with no asset is unchanged.
 - Optional start and end months on income streams (both planners) and US income changes (V224 / V106): "Start month" and "End
