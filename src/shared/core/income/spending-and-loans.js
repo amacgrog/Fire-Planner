@@ -9,6 +9,8 @@ import { planStartMonthOf, rowStartMonth } from './year-share.js';
   // buy, else the mortgage) under the still-owed rule (stillOwed): null with no payment (no balance, a cash purchase) or when
   // still owed at the end of the projection. buyCalMonth (rent then buy, else null) is the purchase mortgage's first payment
   // month: the cash month b, or without a buy month the plan start month for a year-0 purchase in a stub, else 1 (January).
+  // buyYearIdx (rent then buy, else null) is the purchase's year index (futureHomePurchase's buyYear), so the hints never
+  // re-derive it.
   export function mortgageResultAges(ctx, futureBuy, schedule) {
     const rtb = ctx.inputs.tenure === 'rentThenBuy',
       payoffYear = rtb ? futureBuy.payoffYear : schedule.payoffYear,
@@ -21,6 +23,7 @@ import { planStartMonthOf, rowStartMonth } from './year-share.js';
       payoffYearIdx: paid ? s.lastPayYear : null,
       payoffCalMonth: paid ? s.lastPayMonth : null,
       buyCalMonth: !rtb ? null : futureBuy.buyMonth !== 0 ? futureBuy.buyMonth : futureBuy.buyYear === 0 && m !== 0 ? m : 1,
+      buyYearIdx: rtb ? futureBuy.buyYear : null,
     };
   }
   // Months PR 3: the projection's last year index, the rule both runProjection year loops use for their length (the loop runs

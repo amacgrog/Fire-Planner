@@ -1,7 +1,7 @@
 // Months PR 3: a later loan's start month, the rent-then-buy purchase month and the payoff lines, in both planners. The month
 // select shows only on a fixed-term row with a future start age; July stores startMonth 7 and halves a 0% loan's start-year
 // payments; the payoff line names the last payment's month and moves with extra principal; the buy month select stores buyMonth
-// and changes the purchase year's housing; the mortgage hints name months; export and import keep both keys; nothing overflows
+// and changes the purchase year's housing; the mortgage hints name months (a 100% down payment: no mortgage balance); export and import keep both keys; nothing overflows
 // at 390 x 844. Run: npm run build, then node test_loan_months.js
 const { chromium } = require('playwright');
 const { plannerPath } = require('./tests/helpers/planner-path');
@@ -104,6 +104,23 @@ async function run(browser, { file }) {
   await click('buyCashBtn');
   assert.strictEqual(await text('buyPayoffHint'), `Purchased for cash in Jul ${Y + 3} (age ${a0 + 3})`, tag + ': the cash hint');
   await click('buyMortgageBtn');
+  // A 100% down payment borrows nothing: no mortgage to start.
+  const down = await page.inputValue('#buyDownPct');
+  await page.evaluate(() => {
+    const e = document.getElementById('buyDownPct');
+    e.value = '100';
+    e.dispatchEvent(new Event('input', { bubbles: true }));
+    e.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await flush();
+  assert.strictEqual(await text('buyPayoffHint'), `Purchased in Jul ${Y + 3} (age ${a0 + 3}), no mortgage balance`, tag + ': the 100% down hint');
+  await page.evaluate((v) => {
+    const e = document.getElementById('buyDownPct');
+    e.value = v;
+    e.dispatchEvent(new Event('input', { bubbles: true }));
+    e.dispatchEvent(new Event('change', { bubbles: true }));
+  }, down);
+  await flush();
 
   // ---- Own: the mortgage hint ----
   await click('ownBtn');

@@ -46,7 +46,7 @@ keep separate data; use scenario export and import to move a plan between copies
   interest. A fixed-term loan can start at a later age (a car or boat bought on credit): it borrows its principal in today's
   dollars that year, the money arriving as cash (shown as "Borrowed"), and pays it off over its term from then on; a loan
   due to start after a partner's death (survivor modeling) never starts. Such a loan takes an optional start month (US V225 /
-  Canada V107): from July it pays half its year's payments in its start year and finishes the next June. Every fixed-term
+  Canada V107): from July it pays half a year's payments in its start year, and its last payment falls in June. Every fixed-term
   row shows when it is paid off ("Paid off Jun 2031 (age 53)", at an asset's sale, or still owed at the end of the
   projection), and a card's payoff line names its month and age too.
 - Housing: own (with a mortgage and optional extra payments), rent, or rent then buy (a future purchase at the home's

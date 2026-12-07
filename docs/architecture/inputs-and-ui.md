@@ -130,7 +130,7 @@ every `type: 'number'` entry even when `manual`, and `normalizeState` writes a c
   `numeric` and `blank`), not a set-only key. The payoff line (`DYN_LOAN_PAYOFF_NOTE`) and a card's note depend on the whole plan
   (the plan start month, Partner A's age, inflation, an asset's sale age), so besides the list edits each planner's `render()`
   calls `dynApplyVisibility('loans')` where it writes `#payoffHint`; the mortgage hints read the run's `payoffYearIdx` /
-  `payoffCalMonth` / `buyCalMonth` ([lists.md](lists.md), "Loan schedules").
+  `payoffCalMonth` / `buyCalMonth` / `buyYearIdx` ([lists.md](lists.md), "Loan schedules").
 
 ### The list renderer's opt-in options (PR 8)
 

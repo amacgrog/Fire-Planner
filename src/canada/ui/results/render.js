@@ -97,8 +97,8 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
             : 'Mortgage remains after the projection'
         : '';
     if (state.tenure === 'rentThenBuy') {
-      // The buy year as futureHomePurchase has it; the month is the purchase mortgage's first payment month (buyCalMonth).
-      const buyYear = Math.max(0, Math.round(state.buyAge - state.ageA)),
+      // The buy year and the purchase mortgage's first payment month, from the run (buyYearIdx, buyCalMonth).
+      const buyYear = selected.buyYearIdx,
         buyAt = `${monthYear(CURRENT_YEAR + buyYear, selected.buyCalMonth)} (age ${state.ageA + buyYear})`;
       if (state.buyCash)
         document.getElementById('buyPayoffHint').textContent = `Purchased for cash in ${buyAt}`;

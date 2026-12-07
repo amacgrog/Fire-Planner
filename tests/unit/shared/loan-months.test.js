@@ -94,7 +94,7 @@ it('mortgage: the last payment, with extra principal and from the plan start mon
   };
   const a = await run({});
   c.expect(lastPay(a.s)).toStrictEqual([1, 12]);
-  c.expect([a.r.payoffYearIdx, a.r.payoffCalMonth, a.r.buyCalMonth]).toStrictEqual([1, 12, null]);
+  c.expect([a.r.payoffYearIdx, a.r.payoffCalMonth, a.r.buyCalMonth, a.r.buyYearIdx]).toStrictEqual([1, 12, null, null]);
   const b = await run({ extraPrincipal: 1000 });
   c.expect(lastPay(b.s)).toStrictEqual([0, 12]);
   c.expect([b.r.payoffYearIdx, b.r.payoffCalMonth]).toStrictEqual([0, 12]);
@@ -115,7 +115,7 @@ it('purchase from July: the purchase mortgage pays from July of the buy year', a
   c.expect([p[1], p[2], p[3], p[11], p[12], p[13]]).toStrictEqual([0, 6000, 12000, 12000, 6000, 0]);
   c.expect(lastPay(fb.buySchedule)).toStrictEqual([12, 6]);
   const r = m.mortgageResultAges(ctx, fb, m.mortgageSchedule(ctx));
-  c.expect([r.payoffYearIdx, r.payoffCalMonth, r.buyCalMonth]).toStrictEqual([12, 6, 7]);
+  c.expect([r.payoffYearIdx, r.payoffCalMonth, r.buyCalMonth, r.buyYearIdx]).toStrictEqual([12, 6, 7, 2]);
   const x = await setup({ ...BUY, buyExtraPrincipal: 1000 });
   c.expect(lastPay(x.m.futureHomePurchase(x.ctx, 0).buySchedule)).toStrictEqual([7, 6]);
 });
