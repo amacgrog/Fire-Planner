@@ -1,6 +1,6 @@
 # Undo history and the single write path — design
 
-Status: draft, 2026-12-07; builder check done (three questions settled as designer calls, three code claims corrected). Both planners. Four PRs; the last one closes roadmap item 6 ("Centralized state writes").
+Status: approved by the owner 2026-12-07 (with the designer calls listed below). Both planners. Four PRs; the last one closes roadmap item 6 ("Centralized state writes"). Plans: PR 1 first.
 
 ## Intent
 
