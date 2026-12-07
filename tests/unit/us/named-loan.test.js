@@ -27,7 +27,7 @@ const dollars = (a) => a.map((p) => Math.round(p));
 it('a plan without assets: every schedule gets endYear Infinity and payoff 0, nothing else changes', async () => {
   const { s } = await setup([{ ...CAR, balance: 20000 }, { ...CAR, startAge: 53 }]);
   for (const l of s) {
-    expect(Object.keys(l)).toStrictEqual(['payments', 'balances', 'startYear', 'borrowed', 'endYear', 'payoff', 'fullYear0']);
+    expect(Object.keys(l)).toStrictEqual(['payments', 'balances', 'startYear', 'borrowed', 'endYear', 'payoff', 'fullYear0', 'lastPayYear', 'lastPayMonth']);
     expect([l.endYear, l.payoff]).toStrictEqual([Infinity, 0]);
   }
   expect(dollars(s[0].payments.slice(0, 6))).toStrictEqual([4640, 4640, 4640, 4640, 4640, 0]);
