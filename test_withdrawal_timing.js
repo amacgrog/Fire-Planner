@@ -1,8 +1,8 @@
 // Withdrawal timing UI check (US, CI: `npm run test:ui`): each of the three buttons sets withdrawalTiming and changes the rows
 // (a retiree drawing from stocks in a positive-return plan ends lower through the year, lower still at the start of the year;
-// End of year has no timing field), Through the year (the default) gives back the default rows exactly, the choice survives a
-// reload, and every button of the choice groups this check lists sits inside its sidebar group and the viewport at 1280x900 and
-// 390x844 with no horizontal overflow.
+// End of year has no timing field), Through the year (the default) gives back the default rows exactly, the saved choice opens
+// again in a fresh page, and every button of the choice groups this check lists sits inside its sidebar group and the viewport
+// at 1280x900 and 390x844 with no horizontal overflow.
 // Run: node test_withdrawal_timing.js (after npm run build)
 const { chromium } = require('playwright');
 const assert = require('assert');
@@ -20,11 +20,12 @@ const CHOICES = [['wtMidBtn', 'withdrawal timing'], ['bondBuildBtn', 'bond reser
 async function open(browser, viewport, saved) {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
-  // The init script runs again on every reload: it seeds only a context with no saved plan yet, so a reload keeps what the page
-  // saved. (It used to skip on a sessionStorage flag; on CI that flag was sometimes not seen after the reload, the seed, which has
-  // no withdrawalTiming, overwrote the saved 'start' and the page came back on the default: runs 47523922060, 47543048186,
-  // 47568295466.) Each open() makes a new context, so its storage starts empty.
-  if (saved) await page.addInitScript(([k, v]) => { if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, [KEY, JSON.stringify({ state: saved, mode: 'real' })]);
+  // Seeds the saved plan before the page loads: `saved` is a state object, or the exact JSON string a page saved. Each open()
+  // makes a new context, so its storage starts empty and the seed is the only plan there.
+  if (saved) {
+    const json = typeof saved === 'string' ? saved : JSON.stringify({ state: saved, mode: 'real' });
+    await page.addInitScript(([k, v]) => { if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, [KEY, json]);
+  }
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('file://' + path.resolve(__dirname, 'dist', 'Planner_US.html'));
@@ -77,20 +78,22 @@ async function checkFits(page, id, label, width) {
       const start = await rows(page);
       assert(last(start) < last(mid), `start of year ends lower still (${last(start)} vs ${last(mid)})`);
       console.log(`last investable: end ${Math.round(last(end))}, mid ${Math.round(last(mid))}, start ${Math.round(last(start))}`);
-      // The choice is saved: a reload keeps it. The autosave is debounced (250 ms); wait for the write so a slow runner's reload
-      // cannot beat it (CI failed here on 2026-11-29 and 2026-11-30).
+      // The choice is saved: wait for the debounced autosave (250 ms) to write it, then load exactly what it wrote into a fresh
+      // context. This is not a page.reload(): on CI the page's localStorage writes were sometimes lost across a reload of the
+      // file:// page (Chromium commits localStorage in batches), so the reloaded page found no plan, the init script seeded the
+      // 16-key PLAN again and the page came back on the default (runs 47523922060, 47543048186, 47568295466, 47699468366,
+      // 47740188502; waiting for the write, e54524a8, and seeding only an empty store, 2e575427, did not stop it). Reading the
+      // saved JSON out of the page proves the save; opening a page on it proves the load.
       await page.waitForFunction((k) => { try { return JSON.parse(localStorage.getItem(k)).state.withdrawalTiming === 'start'; } catch { return false; } }, KEY);
-      await page.reload();
-      await page.waitForFunction(() => Array.isArray(window.fireProjectionRows) && typeof window.__test_flushRender === 'function');
-      await page.evaluate(() => { document.getElementById('wtMidBtn').closest('details').open = true; });
-      const afterReload = await page.evaluate((k) => ({
-        stored: (() => { try { return JSON.parse(localStorage.getItem(k)).state.withdrawalTiming; } catch (e) { return 'unreadable: ' + e.message; } })(),
-        keys: (() => { try { return Object.keys(JSON.parse(localStorage.getItem(k)).state).length; } catch { return null; } })(),
-        checked: ['wtMidBtn', 'wtStartBtn', 'wtEndBtn'].map((id) => document.getElementById(id).getAttribute('aria-checked')),
-        saveStatus: document.getElementById('saveStatus')?.textContent,
-      }), KEY);
-      assert.strictEqual(await page.getAttribute('#wtStartBtn', 'aria-checked'), 'true', `start of year survives a reload (after the reload: ${JSON.stringify(afterReload)})`);
-      assert.deepStrictEqual(await rows(page), start, 'the reloaded rows are the start-of-year rows');
+      const savedJson = await page.evaluate((k) => localStorage.getItem(k), KEY);
+      {
+        const reopened = await open(browser, { width: 1280, height: 900 }, savedJson);
+        const checked = await reopened.page.evaluate(() => ['wtMidBtn', 'wtStartBtn', 'wtEndBtn'].map((id) => document.getElementById(id).getAttribute('aria-checked')));
+        assert.deepStrictEqual(checked, ['false', 'true', 'false'], 'start of year survives a reload (the saved plan opens on Start of year)');
+        assert.deepStrictEqual(await rows(reopened.page), start, 'the reloaded rows are the start-of-year rows');
+        assert.deepStrictEqual(reopened.errors, [], 'page errors (reopened)');
+        await reopened.context.close();
+      }
       await page.click('#wtMidBtn');
       assert.deepStrictEqual(await rows(page), mid, 'Through the year gives back the default rows');
       for (const [id, label] of CHOICES) await checkFits(page, id, label, 1280);
