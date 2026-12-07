@@ -98,8 +98,9 @@ non-goal: no early-payoff month. Reviewed by Opus (2026-12-06); its findings are
   - `fullYear` (projectedExpense, the reserve sizing): `rent × (b0 − 1) / 12 + fullYear0 + costs × (13 − b0) / 12`;
   - in a stub year 0 the cash months add to the stub: `(b − m) + (13 − b) = 13 − m`.
   Every other year, and every plan without a buy month, takes today's code unchanged.
-- **Kept yearly (named in engine.md and lists.md as approximations):** the home's growth in the purchase year is a whole
-  year's (`bal.home` starts at `homeValueAtPurchase` and `growBalances` grows it a year); Canada's FHSA contributions stop
+- **Kept yearly (named in engine.md and lists.md as approximations):** the purchase is priced at the start of the buy year
+  (`homeValueAtPurchase`), whatever the month: an October purchase pays January's price, so the down payment, closing costs
+  and mortgage are slightly low (the year-end home value is right either way; owner's call 2026-12-06: leave it); Canada's FHSA contributions stop
   at the buy year whatever the month (`canada/core/income/year-stages.js:290`); the borrowed cash of a later loan is
   whole and keeps the timing fraction `f`.
 - **Display.** Partner A's age and the calendar year `CURRENT_YEAR + yearIndex` (`src/shared/core/inputs/current-year.js`),
