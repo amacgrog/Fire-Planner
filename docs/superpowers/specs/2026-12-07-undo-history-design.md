@@ -115,6 +115,19 @@ Vitest can test it without a DOM. It holds the history and the one write functio
 Clamps that write `state` today become functions of the state they are given (`clampRetireAgeA(s)`), called inside `fn`, as
 `clampSsStartAges(s)` already is. They stay in `core/` and stop importing the store for writing.
 
+### Writes made outside the edit module: "Other changes" (owner decision, 2026-12-07, after the PR 1 plan review)
+
+Until PR 4, some modules still write `state` directly (in PR 1, every field edit). A whole-state undo would silently throw those
+writes away: remove a row, type for twenty minutes, press Ctrl+Z, and the typing is gone; redo would do the same. So the edit module
+keeps the JSON of the state as it last left it. Before every edit-module action that is not part of an open edit (opening an
+edit, a replace, a swap, an undo, a redo, a stash), if the state differs from that JSON, it first records an entry labelled
+**"Other changes"** whose `before` is that JSON. An undo then takes the typing back first, never loses it, and a new change clears the
+redo list as any edit does. The UI undoes menu rows by entry id, so an "Other changes" entry recorded at the moment of a click does
+not shift which entry the click undoes. Opening the menu records it first, so the menu shows what an undo would take.
+
+The entries fade out as PRs 2-4 move the writers onto `applyEdit`; after PR 4 none can occur. The same comparison is the runtime
+check: in the UI tests it reports in PRs 1-3 and throws in PR 4. Users see some "Other changes" entries between PR 1 and PR 4.
+
 ### The UI side
 
 - `src/shared/ui/plans/undo.js` keeps the toast and gains the topbar control. One `afterRestore(view)` function does what
