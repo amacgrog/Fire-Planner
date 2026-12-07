@@ -409,3 +409,4 @@ Read the one for the area you are touching. Each lists its related topics.
 - [us-social-security.md](docs/architecture/us-social-security.md) — the US Social Security inputs, the benefit basis and the claim-age factors, the one benefit formula (`social-security.js`), claims now and collecting.
 - [market-scenarios.md](docs/architecture/market-scenarios.md) — the marketScenario input, the scenario year source, runSourceFor (the run choke point), pricing under a scenario, scenario mode (snapshot, banner, autosave, undo, reset).
 - [test-inventory.md](docs/architecture/test-inventory.md) — every test, bench and scan script and what it covers.
+- [overview-diagrams.md](docs/architecture/overview-diagrams.md) — Mermaid diagrams of the whole project: build and delivery, the source tree and seams, start-up, one input change, the engine's year, the analyses above the engine.
