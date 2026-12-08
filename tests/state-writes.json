@@ -3,18 +3,13 @@
   "src/canada/main.js": 1,
   "src/shared/core/inputs/clamps.js": 2,
   "src/shared/ui/inputs/estimate-badges.js": 1,
-  "src/shared/ui/inputs/plan-start-inputs.js": 2,
   "src/shared/ui/mcp-tools.js": 3,
   "src/shared/ui/plans/saved-plan.js": 1,
   "src/shared/ui/plans/scenario-comparison.js": 4,
   "src/shared/ui/results/guidance.js": 1,
-  "src/shared/ui/results/headline-tiles.js": 1,
   "src/shared/ui/results/unusual-warnings.js": 1,
   "src/us/core/inputs/list-rules.js": 2,
   "src/us/main.js": 1,
-  "src/us/ui/inputs/fed-rate-change-button.js": 1,
   "src/us/ui/inputs/fields.js": 2,
-  "src/us/ui/inputs/ss-benefit-cut-button.js": 1,
-  "src/us/ui/inputs/ss-survivor-inputs.js": 2,
   "src/us/ui/install-test-hooks.js": 5
 }

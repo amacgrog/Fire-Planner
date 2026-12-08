@@ -909,6 +909,126 @@ async function us(browser) {
   }
 }
 
+// The hand-wired inputs (PR 3 task 2): plan start, survivor start selects, the withdrawal-rate boxes, the start-year rules.
+async function handWired(browser) {
+  {
+    const { context, page } = await open(browser, US);
+    await pick(page, '#planStartMonth', '3');
+    await flush(page);
+    const h = await hist(page);
+    await clickUndo(page);
+    await flush(page);
+    ok('US: the plan start month is one entry', isDeepStrictEqual(h.undo, ['Plan start month: Not set / January (full year) → March'])
+      && (await getState(page)).planStartMonth === undefined, h);
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: { planStartMonth: 4 } });
+    await openAround(page, '#preStartIncomeA');
+    const name = await boxLabel(page, '#preStartIncomeA');
+    await typeInto(page, 'preStartIncomeA', 30000);
+    const h = await hist(page);
+    await clickUndo(page);
+    await flush(page);
+    ok('US: a before-start income box is one entry', isDeepStrictEqual(h.undo, [`${name}: $0 → $30,000`])
+      && (await getState(page)).preStartIncomeA === undefined, { h, name });
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: { planStartMonth: 4, preStartIncomeA: 30000, pensionWithheldA: false } });
+    await pick(page, '#planStartMonth', '');
+    await flush(page);
+    const h = await hist(page), s1 = await getState(page);
+    await clickUndo(page);
+    await flush(page);
+    const s2 = await getState(page);
+    ok('US: clearing the plan start month is one entry; undo restores the pruned keys', h.undo.length === 1 && s1.planStartMonth === undefined
+      && s1.preStartIncomeA === undefined && s1.pensionWithheldA === undefined
+      && s2.planStartMonth === 4 && s2.preStartIncomeA === 30000 && s2.pensionWithheldA === false, { h, s1, s2 });
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: { planStartMonth: 4 } });
+    await pick(page, '#pensionWithheldA', false);
+    await flush(page);
+    const h = await hist(page);
+    const ids = ['preStartWithheldA', 'preStartWithheldB', 'ssWithheldA', 'ssWithheldB', 'pensionWithheldB'], got = [h.undo[0]];
+    for (const id of ids) {
+      await pick(page, '#' + id, id.startsWith('ss'));
+      await flush(page);
+      got.push((await hist(page)).undo[0]);
+    }
+    const e = got[0], names = got.map((t) => t.replace(/: (on|off) → (on|off)$/, ''));
+    ok('US: a withheld box has its own name', h.undo.length === 1 && e.endsWith(': on → off') && e.includes('pension')
+      && new Set(names).size === names.length && got.every((t) => t !== OTHER), { h, got });
+    await context.close();
+  }
+  for (const [flag, seed] of [['ssSurvivorStartAge', { singlePerson: true, ssWidowed: true, ageA: 55 }], ['ssSurvivorCoupleStartAge', { ageA: 55, ageB: 53 }]]) {
+    const { context, page } = await open(browser, US, { seed });
+    await openAround(page, '#' + flag);
+    await pick(page, '#' + flag, '62');
+    await flush(page);
+    const h = await hist(page), txt = await optText(page, '#' + flag, '62');
+    await clickUndo(page);
+    await flush(page);
+    ok(`US: ${flag} is one entry`, h.undo.length === 1 && h.undo[0].endsWith(' → ' + txt) && h.undo[0] !== OTHER && (await getState(page))[flag] === null, { h, txt });
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US);
+    const box = page.locator('.swr-input').first();
+    await box.fill('3.5');
+    await box.press('Tab');
+    await flush(page);
+    const h = await hist(page);
+    await clickUndo(page);
+    await flush(page);
+    const vals = await page.evaluate(() => [...document.querySelectorAll('.swr-input')].map((b) => b.value));
+    ok('US: the withdrawal-rate box is one entry', isDeepStrictEqual(h.undo, ['Withdrawal rate: 4% → 3.5%'])
+      && (await getState(page)).fiWithdrawalRate === 4 && isDeepStrictEqual(vals, ['4', '4']), { h, vals });
+    await context.close();
+  }
+  for (const [pct, year, seed] of [['ssBenefitCutPct', 'ssBenefitCutStartYear', { ssBenefitCutPct: 22, ssBenefitCutStartYear: 2040 }], ['fedRateChangePct', 'fedRateChangeYear', { fedRateChangePct: 3, fedRateChangeYear: 2040 }]]) {
+    const { context, page } = await open(browser, US, { seed });
+    await openAround(page, '#' + year);
+    await page.evaluate((id) => {
+      const el = document.getElementById(id);
+      el.value = '';
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }, year);
+    await flush(page);
+    const h = await hist(page), s = await getState(page);
+    ok(`US: ${year} committed without typing is one entry`, h.undo.length === 1 && h.undo[0] !== OTHER && /^[^:]*(: |$)/.test(h.undo[0]) && s[year] !== 2040 && s[pct] === seed[pct], { h, y: s[year] });
+    await context.close();
+  }
+}
+
+async function handWiredCanada(browser) {
+  {
+    const { context, page } = await open(browser, CA);
+    await pick(page, '#planStartMonth', '3');
+    await flush(page);
+    const h = await hist(page);
+    await clickUndo(page);
+    await flush(page);
+    ok('Canada: the plan start month is one entry', isDeepStrictEqual(h.undo, ['Plan start month: Not set / January (full year) → March'])
+      && (await getState(page)).planStartMonth === undefined, h);
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, CA, { seed: { planStartMonth: 4 } });
+    await openAround(page, '#preStartIncomeA');
+    const name = await boxLabel(page, '#preStartIncomeA');
+    await typeInto(page, 'preStartIncomeA', 30000);
+    const h = await hist(page);
+    await clickUndo(page);
+    await flush(page);
+    ok('Canada: a before-start income box is one entry', isDeepStrictEqual(h.undo, [`${name}: $0 → $30,000`])
+      && (await getState(page)).preStartIncomeA === undefined, { h, name });
+    await context.close();
+  }
+}
+
 async function canada(browser) {
   await typedRowCase(browser, CA);
   {
@@ -983,7 +1103,9 @@ async function mobile(browser) {
   const browser = await chromium.launch();
   try {
     await us(browser);
+    await handWired(browser);
     await canada(browser);
+    await handWiredCanada(browser);
     await names(browser);
     await mobile(browser);
   } finally {

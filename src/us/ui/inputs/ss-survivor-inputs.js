@@ -2,6 +2,8 @@
 
 import { money } from '../../../shared/core/format/numbers.js';
 import { state } from '../../../shared/core/store.js';
+import { applyEdit } from '../../../shared/core/edits.js';
+import { fieldEditLabel } from '../../../shared/ui/inputs/field-edit.js';
 import { saveInputs } from '../../../shared/ui/plans/autosave.js';
 import {
   fraText,
@@ -28,16 +30,25 @@ import { pctText } from './ss-basis-notes.js';
   }
   // Wired by hand: the shared choice listener would write Number('') = 0 for the first option.
   export function wireSsSurvivorInputs() {
-    document.getElementById('ssSurvivorStartAge').addEventListener('change', (e) => {
-      state.ssSurvivorStartAge = e.target.value === '' ? null : Number(e.target.value);
-      render();
-      saveInputs();
-    });
-    document.getElementById('ssSurvivorCoupleStartAge').addEventListener('change', (e) => {
-      state.ssSurvivorCoupleStartAge = e.target.value === '' ? null : Number(e.target.value);
-      render();
-      saveInputs();
-    });
+    for (const id of ['ssSurvivorStartAge', 'ssSurvivorCoupleStartAge']) {
+      const el = document.getElementById(id),
+        label = fieldEditLabel({
+          key: id,
+          out: (v) => {
+            const want = v === null || v === undefined ? '' : String(v),
+              opt = Array.from(el.options).find((o) => o.value === want);
+            return opt ? opt.textContent.trim() : want;
+          },
+        });
+      el.addEventListener('change', (e) => {
+        const value = e.target.value === '' ? null : Number(e.target.value);
+        applyEdit(label, (s) => {
+          s[id] = value;
+        });
+        render();
+        saveInputs();
+      });
+    }
   }
   // The two lines under the widowed group, '' unless a widowed single person: when the survivor benefit is paid from and what it
   // pays a month in today's dollars (the engine's own figure, widowedSurvivorYearly), and how the earlier quote reads.

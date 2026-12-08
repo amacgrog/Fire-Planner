@@ -2,6 +2,7 @@
 
 import { state } from '../../../shared/core/store.js';
 import { applyEdit } from '../../../shared/core/edits.js';
+import { fieldEditLabel } from '../../../shared/ui/inputs/field-edit.js';
 import { saveInputs } from '../../../shared/ui/plans/autosave.js';
 import { dismissFirstRunBanner } from '../../../shared/ui/plans/saved-plan.js';
 import { FED_RATE_PRESET_PCT, FED_RATE_PRESET_YEAR, fedRateYear } from '../../core/inputs/fed-rate-change.js';
@@ -32,7 +33,9 @@ import { syncControls } from './sync-controls.js';
   function settleStartYear(e) {
     const v = e.target.value.trim() === '' ? defaults.fedRateChangeYear : fedRateYear(state.fedRateChangeYear, defaults.fedRateChangeYear);
     if (v === state.fedRateChangeYear && e.target.value === String(v)) return;
-    state.fedRateChangeYear = v;
+    applyEdit(fieldEditLabel({ key: 'fedRateChangeYear' }), (s) => {
+      s.fedRateChangeYear = v;
+    }, { merge: 'field:fedRateChangeYear' });
     syncControls();
     saveInputs();
   }

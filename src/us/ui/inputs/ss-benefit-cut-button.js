@@ -2,6 +2,7 @@
 
 import { state } from '../../../shared/core/store.js';
 import { applyEdit } from '../../../shared/core/edits.js';
+import { fieldEditLabel } from '../../../shared/ui/inputs/field-edit.js';
 import { saveInputs } from '../../../shared/ui/plans/autosave.js';
 import { dismissFirstRunBanner } from '../../../shared/ui/plans/saved-plan.js';
 import { SS_TRUSTEES_CUT_PCT, SS_TRUSTEES_CUT_START_YEAR, ssBenefitCutYear } from '../../core/inputs/ss-benefit-cut.js';
@@ -34,7 +35,9 @@ import { syncControls } from './sync-controls.js';
   function settleStartYear(e) {
     const v = e.target.value.trim() === '' ? defaults.ssBenefitCutStartYear : ssBenefitCutYear(state.ssBenefitCutStartYear, defaults.ssBenefitCutStartYear);
     if (v === state.ssBenefitCutStartYear && e.target.value === String(v)) return;
-    state.ssBenefitCutStartYear = v;
+    applyEdit(fieldEditLabel({ key: 'ssBenefitCutStartYear' }), (s) => {
+      s.ssBenefitCutStartYear = v;
+    }, { merge: 'field:ssBenefitCutStartYear' });
     syncControls();
     saveInputs();
   }
