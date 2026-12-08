@@ -80,7 +80,8 @@ keep separate data; use scenario export and import to move a plan between copies
 **Results and analysis**
 - An Undo control in the top bar, with a menu of the last 50 changes: the button undoes the newest, a click on a listed change undoes
   it and every newer one, and Redo (Ctrl+Y, Ctrl+Shift+Z, Cmd+Shift+Z) brings back what was undone until you make a new change. Ctrl+Z (Cmd+Z) undoes too.
-  A field edit (named with its old and new value), a button group and a whole setup-wizard run are each one undoable change too.
+  A field edit (named with its old and new value), a button group and a whole setup-wizard run are each one undoable change too, and so is a change made by
+  the in-page assistant tool (`update_fire_assumptions`): one change named "Assistant changed: …".
   List rows (adding one, each box, the row name, removing one), the plan start inputs, the survivor start-age selects, the withdrawal-rate
   boxes, the goal chips and a confirmed estimate or dismissed warning are undoable too, each with its own name.
   The nine big actions (removing a list row, Keep on a move preview, Reset, loading a scenario, the benefit-cut and federal-rate buttons,

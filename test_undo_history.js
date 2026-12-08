@@ -950,6 +950,20 @@ async function us(browser) {
   }
   {
     const { context, page } = await open(browser, US, { seed: SEED, mcp: true });
+    const input = { spending: 72000, inflation: 3.1, returnRate: 6, retireAgeA: 58 };
+    const st = await getState(page);
+    const differs = st.spending !== 72000 && st.inflation !== 3.1 && st.returnRate !== 6 && st.retireAgeA !== 58 && st.ageA <= 58;
+    const keys = await page.evaluate((ks) => window.__test_FIELDS.filter((f) => (f.type === 'number' || f.mcp) && ks.includes(f.key)).map((f) => f.key), Object.keys(input));
+    const nm = [];
+    for (const k of keys) nm.push(await boxLabel(page, '#' + k));
+    await mcp(page, input);
+    const h = await hist(page);
+    ok('US: an MCP call with four keys says "and 1 more"', differs && keys.length === 4
+      && isDeepStrictEqual(h.undo, ['Assistant changed: ' + nm.slice(0, 3).join(', ') + ' and 1 more']), { h, nm, keys, differs });
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: SEED, mcp: true });
     const name = await boxLabel(page, '#ageA');
     await mcp(page, { ageA: 60 });
     const h = await hist(page), st = await getState(page);
@@ -990,6 +1004,22 @@ async function us(browser) {
     await flush(page);
     ok('US: an MCP plan start key is in the label', isDeepStrictEqual(h.undo, [`Assistant changed: Plan start month: ${from} → ${to}`])
       && !('planStartMonth' in (await getState(page))), { h, from, to });
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: { ...SEED, spending: 60000, returnRate: 5 } });
+    const name = await boxLabel(page, '#spending');
+    await openAround(page, '#spending');
+    await page.fill('#spending', '61000');
+    await page.evaluate(() => window.__test_editState((s) => { s.returnRate = 6; }));
+    await page.press('#spending', 'Tab');
+    await flush(page);
+    const h = await hist(page), st = await getState(page);
+    await clickUndo(page);
+    await flush(page);
+    const back = await getState(page);
+    ok('US: __test_editState inside an open entry joins it', isDeepStrictEqual(h.undo, [`${name}: $60,000 → $61,000`])
+      && st.returnRate === 6 && back.spending === 60000 && back.returnRate === 5, { h, st, back });
     await context.close();
   }
   {
@@ -1272,9 +1302,11 @@ async function goalsAndDismissals(browser) {
 }
 
 async function mobile(browser) {
-  const { context, page } = await open(browser, US, { viewport: { width: 390, height: 844 } });
+  const { context, page } = await open(browser, US, { viewport: { width: 390, height: 844 }, mcp: true });
   await action(page, 'ssTrusteesCutBtn');
   await typeInto(page, 'returnRate', 3.3);
+  await page.evaluate(() => window.__tools.find((t) => t.name === 'update_fire_assumptions').execute({ spending: 71000, inflation: 3.1, retireAgeA: 58, returnRate: 6 }));
+  await flush(page);
   const li = await addRow(page, 'extraExpenses');
   const lbox = rowBox('extraExpenseFields', li, 'amount');
   await openAround(page, lbox);
@@ -1287,7 +1319,7 @@ async function mobile(browser) {
     const r = document.getElementById('undoPanel').getBoundingClientRect();
     return { over: document.documentElement.scrollWidth > document.documentElement.clientWidth, left: r.left, right: r.right, w: innerWidth };
   });
-  ok('mobile 390×844: no horizontal overflow with the menu open after a field and a list-row edit', labelled && !m.over && m.left >= 0 && m.right <= m.w, m);
+  ok('mobile 390×844: no horizontal overflow with the menu open after a field, an MCP call and a list-row edit', labelled && (await undoRows(page)).some((t) => t.startsWith('Assistant changed: ')) && !m.over && m.left >= 0 && m.right <= m.w, m);
   // Escape and an outside click close the menu.
   await page.keyboard.press('Escape');
   const esc = await panelHidden(page);
