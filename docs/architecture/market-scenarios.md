@@ -131,8 +131,8 @@ the UI's single "is a scenario on" test (never read `state.marketScenario` for t
 `revertMarketScenario()` (`market-scenario-mode.js`) are the only writers:
 
 - **Run** keeps a clone of the real `state` (no `marketScenario`) in the snapshot, replaces `state` with a normalized copy carrying the
-  scenario, clears the undo slot, renders and saves. It returns false for an invalid scenario or when one is already on.
-- **Revert** puts the snapshot back as `state`, clears the snapshot and the undo slot, re-syncs the controls, renders and saves.
+  scenario, stashes the undo history, renders and saves. It returns false for an invalid scenario or when one is already on.
+- **Revert** puts the snapshot back as `state`, clears the snapshot, restores the stashed history, re-syncs the controls, renders and saves.
 - **What the snapshot changes elsewhere.** Autosave writes the snapshot (the real settings), never the scenario, and `#saveStatus` reads
   "Market scenario on: changes here are not saved". Boot load strips `marketScenario`, so a reload is always the real plan. Reset reverts
   first (R5). While on, `renderScenarioList` disables Save current, Import, Export all, and each row's Load and Export (with `#scenarioLockNote`); Compare and Delete stay enabled, because the comparison runs the saved states on the normal market (spec section 7); the comparison
