@@ -1,59 +1,173 @@
-// The undo snapshot and undo button
+// The undo toast, the topbar Undo control with its history menu and redo, and the undo / redo shortcuts
 
-import { logScale, assignLogScale } from '../../core/chart-prefs.js';
-import { mode, state, assignMode, assignState } from '../../core/store.js';
+import { logScale } from '../../core/chart-prefs.js';
+import { mode } from '../../core/store.js';
+import { history, onHistoryChange, redo, redoList, undoThrough, undoTo } from '../../core/edits.js';
 import { saveInputs } from './autosave.js';
 import { setMode } from '../charts/chart-view-mode.js';
 import { syncContributionControls } from '../inputs/sync-contribution-controls.js';
 import { render } from '#country/ui/seam-render';
 import { syncControls } from '#country/ui/seam-syncControls';
 
-  let undoSnapshot = null;
+  let undoToastId = null; // the id of the entry the toast announced
   let undoToastTimer = null;
-  export function snapshotForUndo(label, from = state) {
-    undoSnapshot = {
-      label,
-      state: JSON.parse(JSON.stringify(from)),
-      mode,
-      logScale,
-    };
-    showUndoToast(label);
-  }
-  function showUndoToast(label) {
+  function showUndoToast(id, label) {
     const toast = document.getElementById('undoToast');
     const text = document.getElementById('undoToastText');
     if (!toast || !text) return;
+    undoToastId = id;
     text.textContent = `${label}. `;
     toast.hidden = false;
     clearTimeout(undoToastTimer);
     undoToastTimer = setTimeout(() => hideUndoToast(), 10000);
   }
-  // Hides the toast and drops the slot (Run and Revert of a market scenario call it: the slot's state belongs to the other side).
-  export function clearUndo() {
-    hideUndoToast();
-  }
   function hideUndoToast() {
     const toast = document.getElementById('undoToast');
     if (toast) toast.hidden = true;
     clearTimeout(undoToastTimer);
-    undoSnapshot = null;
+    undoToastId = null;
+  }
+  // Redraws the page after the edit module put back an earlier state (the toast's Undo; the topbar's menu).
+  export function afterRestore() {
+    document.getElementById('logScaleToggle').checked = logScale;
+    syncControls();
+    syncContributionControls();
+    setMode(mode);
+    render();
+    saveInputs();
+  }
+  // How long ago an entry was recorded, as the menu shows it.
+  function agoText(time, now) {
+    const s = Math.max(0, (now - time) / 1000);
+    if (s < 60) return 'just now';
+    if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+    return `${Math.floor(s / 3600)} h ago`;
+  }
+  // The undo and redo paths (the button, the shortcuts): the page redraws only when the edit module put back a state.
+  function undoNewest() {
+    if (undoTo(0)) afterRestore();
+  }
+  function redoNext() {
+    if (redo(1)) afterRestore();
+  }
+  // One menu row: the label as the button's first text node, then the time.
+  function menuRow(label, time, now, attr, value) {
+    const li = document.createElement('li'),
+      btn = document.createElement('button'),
+      ago = document.createElement('span');
+    btn.type = 'button';
+    btn.setAttribute('role', 'menuitem');
+    btn.setAttribute(attr, String(value));
+    btn.textContent = label;
+    ago.className = 'undo-time';
+    ago.textContent = agoText(time, now);
+    btn.appendChild(ago);
+    li.appendChild(btn);
+    return li;
+  }
+  function closeUndoPanel() {
+    const panel = document.getElementById('undoPanel');
+    if (!panel || panel.hidden) return;
+    panel.hidden = true;
+    document.getElementById('undoMenuBtn').setAttribute('aria-expanded', 'false');
+  }
+  // Draws the button, the menu button and both lists from the edit module's history (on every history event and on open).
+  function drawUndoControl() {
+    const btn = document.getElementById('undoBtn');
+    if (!btn) return;
+    const menuBtn = document.getElementById('undoMenuBtn'),
+      past = history(),
+      next = redoList(),
+      now = Date.now();
+    btn.disabled = past.length === 0;
+    btn.title = past.length ? `Undo: ${past[0].label}` : 'Nothing to undo';
+    menuBtn.disabled = past.length === 0 && next.length === 0;
+    document.getElementById('undoList').replaceChildren(...past.map((e) => menuRow(e.label, e.time, now, 'data-undo-id', e.id)));
+    document.getElementById('redoList').replaceChildren(...next.map((e, i) => menuRow(e.label, e.time, now, 'data-redo-index', i)));
+    document.getElementById('redoSection').hidden = next.length === 0;
+    if (menuBtn.disabled) closeUndoPanel();
+  }
+  // A key typed here edits text, so Ctrl+Z belongs to the field (a slider, checkbox or radio keeps the focus after a drag or a
+  // click and does not count).
+  const TEXT_INPUT_TYPES = ['text', 'number', 'search', 'email', 'tel', 'url', 'password', 'date', 'month'];
+  function editsText(el) {
+    if (!el || el.nodeType !== 1) return false;
+    if (el.isContentEditable || el.closest('[contenteditable]')) return true;
+    const tag = el.tagName;
+    if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    if (tag !== 'INPUT') return false;
+    const type = (el.getAttribute('type') || '').toLowerCase();
+    return type === '' || TEXT_INPUT_TYPES.includes(type);
+  }
+  // Ctrl+Z / Cmd+Z undo; Ctrl+Y, Ctrl+Shift+Z and Cmd+Shift+Z redo; not in a text field or while the wizard is open.
+  function onUndoKey(e) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || typeof e.key !== 'string') return;
+    const k = e.key.toLowerCase(),
+      isUndo = k === 'z' && !e.shiftKey,
+      isRedo = (k === 'y' && e.ctrlKey && !e.shiftKey) || (k === 'z' && e.shiftKey);
+    if (!isUndo && !isRedo) return;
+    if (editsText(e.target)) return;
+    const wizard = document.getElementById('wizardOverlay');
+    if (wizard && wizard.classList.contains('open')) return;
+    if (!(isUndo ? undoTo(0) : redo(1))) return;
+    e.preventDefault();
+    afterRestore();
   }
   // load-time: looks up a static element; reads nothing a statement writes.
   const undoToastBtnEl = document.getElementById('undoToastBtn');
   export function wireUndoButton() {
+    // A toasting entry shows the toast; any other newer entry (its Undo would also undo that one), an undo, and a stash or
+    // restore of the history (a preview mode) hide it. An extended "Other changes" entry keeps its id, but it never toasts, so
+    // it is never the toast's entry. Every event redraws the topbar control.
+    onHistoryChange((ev) => {
+      if (ev.kind === 'record' && ev.toast) showUndoToast(ev.id, ev.label);
+      else if (ev.kind === 'record' ? ev.id !== undoToastId : ev.kind === 'undo' || ev.kind === 'clear' || ev.kind === 'restore') {
+        hideUndoToast();
+      }
+      drawUndoControl();
+    });
     if (undoToastBtnEl) {
       undoToastBtnEl.addEventListener('click', () => {
-        if (!undoSnapshot) return;
-        assignState(undoSnapshot.state);
-        assignMode(undoSnapshot.mode);
-        assignLogScale(undoSnapshot.logScale);
-        document.getElementById('logScaleToggle').checked = logScale;
-        syncControls();
-        syncContributionControls();
-        setMode(mode);
-        render();
-        saveInputs();
+        const id = undoToastId;
         hideUndoToast();
+        if (id === null || !undoThrough(id)) return;
+        afterRestore();
       });
     }
+    const dd = document.getElementById('undoDd');
+    if (dd) {
+      const menuBtn = document.getElementById('undoMenuBtn'),
+        panel = document.getElementById('undoPanel');
+      document.getElementById('undoBtn').addEventListener('click', undoNewest);
+      menuBtn.addEventListener('click', () => {
+        if (!panel.hidden) {
+          closeUndoPanel();
+          return;
+        }
+        drawUndoControl();
+        if (menuBtn.disabled) return;
+        // Where the panel sits on a narrow screen (fixed, below the control).
+        panel.style.setProperty('--undo-panel-top', `${Math.round(menuBtn.getBoundingClientRect().bottom + 6)}px`);
+        panel.hidden = false;
+        menuBtn.setAttribute('aria-expanded', 'true');
+      });
+      panel.addEventListener('click', (e) => {
+        const row = e.target.closest('button');
+        if (!row) return;
+        closeUndoPanel();
+        if (row.hasAttribute('data-undo-id')) {
+          if (undoThrough(Number(row.getAttribute('data-undo-id')))) afterRestore();
+        } else if (row.hasAttribute('data-redo-index')) {
+          if (redo(Number(row.getAttribute('data-redo-index')) + 1)) afterRestore();
+        }
+      });
+      document.addEventListener('click', (e) => {
+        if (!dd.contains(e.target)) closeUndoPanel();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeUndoPanel();
+      });
+      drawUndoControl();
+    }
+    document.addEventListener('keydown', onUndoKey);
   }

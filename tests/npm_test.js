@@ -28,7 +28,7 @@ const GROUPS = [
       ...[
         'assemble_html', 'build_output', 'closure_analyzer', 'planner_path', 'closure_names', 'country_contract', 'state_modules',
         'marker_source', 'extraction_plan', 'extract_units', 'compare_builds', 'regroup_modules', 'core_purity', 'core_import',
-        'ui_cycles', 'engine_purity', 'estimate_sites', 'no_bare_imports', 'no_markers', 'doc_paths', 'main_entry', 'module_map',
+        'ui_cycles', 'engine_purity', 'state_writes', 'estimate_sites', 'no_bare_imports', 'no_markers', 'doc_paths', 'main_entry', 'module_map',
         'module_names', 'src_paths',
       ].map((t) => node(`tests/${t}.js`)),
     ],

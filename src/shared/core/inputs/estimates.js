@@ -4,6 +4,7 @@ import { decisionDeltaPhrase } from '../analysis/decisions.js';
 import { simulateWith } from '../projection/runs.js';
 import { variantContext } from '#country/core/seam-variantContext';
 import { state } from '../store.js';
+import { applyEdit } from '../edits.js';
 import { goalBroughtIds } from './guidance-scope.js';
 import { ESTIMATE_ALWAYS_IDS } from '#country/core/seam-ESTIMATE_ALWAYS_IDS';
 import { ESTIMATE_GATED_GROUPS } from '#country/core/seam-ESTIMATE_GATED_GROUPS';
@@ -114,14 +115,14 @@ import { defaults } from '#country/core/seam-defaults';
       const v = r.check ? (r.check() ? 1 : NaN) : Number(state[r.id]);
       if (r.check && !Number.isFinite(v)) {
         const at = state.dismissedUnusualAssumptions.indexOf(r.id);
-        if (at !== -1) state.dismissedUnusualAssumptions.splice(at, 1);
+        if (at !== -1) applyEdit(null, (s) => { s.dismissedUnusualAssumptions.splice(at, 1); }, { record: false });
         return false;
       }
       if (!Number.isFinite(v)) return false;
       const out = r.check ? true : v < r.min || v > r.max;
       if (!out) {
         const idx = state.dismissedUnusualAssumptions.indexOf(r.id);
-        if (idx !== -1) state.dismissedUnusualAssumptions.splice(idx, 1);
+        if (idx !== -1) applyEdit(null, (s) => { s.dismissedUnusualAssumptions.splice(idx, 1); }, { record: false });
         return false;
       }
       return !state.dismissedUnusualAssumptions.includes(r.id);

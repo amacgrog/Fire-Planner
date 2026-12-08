@@ -2,7 +2,8 @@
 
 import { escapeHtml } from '../../core/format/numbers.js';
 import { cloneState } from '../../core/analysis/scenario-helpers.js';
-import { assignScenarios, assignState, compareIds, scenarios, state } from '../../core/store.js';
+import { assignScenarios, compareIds, scenarios, state } from '../../core/store.js';
+import { replaceState } from '../../core/edits.js';
 import { saveInputs } from './autosave.js';
 import { scenarioSnapshot } from './market-scenario-snapshot.js';
 import { movePreview } from './move-preview-snapshot.js';
@@ -11,7 +12,6 @@ import { renderScenarioComparison } from './scenario-comparison.js';
 import { exportAllScenarios, exportScenario } from './scenario-export.js';
 import { SCENARIO_SCHEMA_VERSION } from './storage.js';
 import { syncContributionControls } from '../inputs/sync-contribution-controls.js';
-import { snapshotForUndo } from './undo.js';
 import { normalizeState } from '#country/ui/seam-normalizeState';
 import { render } from '#country/ui/seam-render';
 import { syncControls } from '#country/ui/seam-syncControls';
@@ -40,8 +40,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
     if (scenarioSnapshot || movePreview) return;
     const sc = scenarios.find((s) => s.id === id);
     if (!sc) return;
-    snapshotForUndo(`Loaded "${sc.name || 'scenario'}"`);
-    assignState(withoutMarketScenario(normalizeState(sc.state)));
+    replaceState(`Loaded "${sc.name || 'scenario'}"`, withoutMarketScenario(normalizeState(sc.state)), { toast: true });
     syncControls();
     syncContributionControls();
     render();

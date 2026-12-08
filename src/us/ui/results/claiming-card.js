@@ -2,12 +2,12 @@
 
 import { escapeHtml } from '../../../shared/core/format/numbers.js';
 import { state } from '../../../shared/core/store.js';
+import { applyEdit } from '../../../shared/core/edits.js';
 import { revealField } from '../../../shared/ui/inputs/estimate-review.js';
 import { saveInputs } from '../../../shared/ui/plans/autosave.js';
 import { scenarioSnapshot } from '../../../shared/ui/plans/market-scenario-snapshot.js';
 import { movePreview } from '../../../shared/ui/plans/move-preview-snapshot.js';
 import { dismissFirstRunBanner } from '../../../shared/ui/plans/saved-plan.js';
-import { snapshotForUndo } from '../../../shared/ui/plans/undo.js';
 import { guidanceHeld, keptMemo } from '../../../shared/ui/results/guidance.js';
 import { stateContextFor } from '../../../shared/ui/results/state-context.js';
 import { cliffPlanStore } from '../../core/cliff-plan-store.js';
@@ -318,11 +318,12 @@ import { render } from './render.js';
       first = claimSurvivorFirst(r),
       nullStart = first === null ? null : ssCoupleSurvivorStart(stateContextFor()({ ...state, ssSurvivorCoupleStartAge: null })).x;
     appliedFrom = d.key;
-    snapshotForUndo('Applied claiming ages');
-    if (cell.a !== null) state.ssStartAgeA = cell.a;
-    if (cell.b !== null) state.ssStartAgeB = cell.b;
-    if (cell.survivor !== null && r.kind === 'couple') state.ssSurvivorCoupleStartAge = cell.survivor === first && nullStart === first ? null : cell.survivor;
-    else if (cell.survivor !== null) state.ssSurvivorStartAge = cell.survivor === full ? null : cell.survivor;
+    applyEdit('Applied claiming ages', (s) => {
+      if (cell.a !== null) s.ssStartAgeA = cell.a;
+      if (cell.b !== null) s.ssStartAgeB = cell.b;
+      if (cell.survivor !== null && r.kind === 'couple') s.ssSurvivorCoupleStartAge = cell.survivor === first && nullStart === first ? null : cell.survivor;
+      else if (cell.survivor !== null) s.ssSurvivorStartAge = cell.survivor === full ? null : cell.survivor;
+    }, { toast: true });
     applyNote = 'applied';
     dismissFirstRunBanner();
     syncControls();

@@ -1283,6 +1283,8 @@ sync with each other.
 
 ## Undo toast for Reset and Load scenario (`snapshotForUndo`, `#undoToast`)
 
+(Superseded 2026-12-07: `snapshotForUndo` and the single slot were replaced by the edit module and the Undo history; see the last entry of this file.)
+
 Reset and "Load" (on a saved scenario) are the two actions that silently
 discard whatever is currently in `state` with no way back other than
 re-entering it by hand — as opposed to importing a scenario file, which
@@ -7503,3 +7505,9 @@ compares no conversions too, and picks it when not converting does better.
   - On `main`, changing spending by $1 to $15 moves one traced year's conversion between $95k and $155k. In another case it
     decides whether a plan's ACA stay-under is eligible, and so whether a Monte Carlo path runs out at 94.
   - Any numeric change can expose this. It is a candidate for a deterministic tie-break, not yet built.
+
+## Undo history, PR 1 of 4 (2026-12-07; V226 US, V108 Canada)
+
+- Spec `docs/superpowers/specs/2026-12-07-undo-history-design.md`, plan `docs/superpowers/plans/2026-12-07-undo-history-pr1.md`. The single undo slot (`snapshotForUndo`, `clearUndo`) became `src/shared/core/edits.js`: 50 snapshot entries plus redo, a topbar Undo control with a menu, Ctrl/Cmd+Z and redo shortcuts. The nine former actions go through it; field edits move over in PRs 2-4 (item 6 of the roadmap, in progress). See `docs/architecture/inputs-and-ui.md`, "Undo history".
+- The spec's ordering traps, one line each: (1) `snapshotForUndo` is deleted in PR 1, never built on; (2) entries open on the first write with a `merge` key, not at `change`; (3) clamps run inside `fn`, taking the state as an argument; (4) temporary swaps use `withTemporaryState`, unrecorded, same object; (5) the runtime state-writes check ships in report mode in PR 1 and throws in PR 4; (6) `applyEdit` neither renders nor autosaves, callers keep theirs; (7) view preferences are restored only when the entry's action changed them; (8) preview modes stash and restore the history instead of clearing it; (9) `applyEdit` mutates the live object, only `replaceState`, `swapState`, undo and redo assign a new one; (10) snapshot baselines change only in PR 1 (the topbar control); (11) the estimate prune during render writes with `record: false`; (12) groups and nesting exist from PR 1 so one action is one entry.
+- Gotchas: a direct write is absorbed at the next render as an "Other changes" entry (so a hidden writer is undoable but shows in the report-mode summary); `__test_replaceState` clears the history, so it also hides the toast; Reset's confirm text now points to the Undo menu.

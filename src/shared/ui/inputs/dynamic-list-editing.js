@@ -4,9 +4,9 @@ import { LIST_MAX } from '../../core/inputs/lists.js';
 import { LIST_NAME_MAX } from '../../core/inputs/list-titles.js';
 import { listRowLabel } from '../../core/inputs/dyn-fields.js';
 import { state } from '../../core/store.js';
+import { applyEdit } from '../../core/edits.js';
 import { saveInputs } from '../plans/autosave.js';
 import { dynApplyVisibility, renderDynList } from './dynamic-lists.js';
-import { snapshotForUndo } from '../plans/undo.js';
 import { flushRender, scheduleRender } from '../results/render-scheduler.js';
 import { DYN } from '#country/core/seam-DYN';
 import { render } from '#country/ui/seam-render';
@@ -113,10 +113,11 @@ import { render } from '#country/ui/seam-render';
         } else if (remove) {
           const i = Number(remove.dataset.dynRemove);
           if (!state[spec.key][i]) return;
-          snapshotForUndo(`Removed ${spec.rowTitle(i, state[spec.key][i]).toLowerCase()}`);
-          state[spec.key].splice(i, 1);
           // `spec.onRemove(i)` (opt-in): fixes what points at the removed row (another list's links), after the splice.
-          if (spec.onRemove) spec.onRemove(i);
+          applyEdit(`Removed ${spec.rowTitle(i, state[spec.key][i]).toLowerCase()}`, (s) => {
+            s[spec.key].splice(i, 1);
+            if (spec.onRemove) spec.onRemove(i);
+          }, { toast: true });
           renderDynList(name, true);
           redrawLinked();
           render();

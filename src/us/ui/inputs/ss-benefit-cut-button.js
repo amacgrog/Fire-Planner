@@ -1,9 +1,9 @@
 // Wiring for the Social Security benefit cut: the Trustees' projection / remove button and the start year's clamp (feedback B2)
 
 import { state } from '../../../shared/core/store.js';
+import { applyEdit } from '../../../shared/core/edits.js';
 import { saveInputs } from '../../../shared/ui/plans/autosave.js';
 import { dismissFirstRunBanner } from '../../../shared/ui/plans/saved-plan.js';
-import { snapshotForUndo } from '../../../shared/ui/plans/undo.js';
 import { SS_TRUSTEES_CUT_PCT, SS_TRUSTEES_CUT_START_YEAR, ssBenefitCutYear } from '../../core/inputs/ss-benefit-cut.js';
 import { defaults } from '../../core/inputs/defaults.js';
 import { render } from '../results/render.js';
@@ -15,13 +15,14 @@ import { syncControls } from './sync-controls.js';
   // itself, or the example data's autosave would drop it.
   function toggleTrusteesCut() {
     const removing = state.ssBenefitCutPct > 0;
-    snapshotForUndo(removing ? 'Removed the benefit cut' : "Applied the Trustees' benefit cut");
-    if (removing) {
-      state.ssBenefitCutPct = 0;
-    } else {
-      state.ssBenefitCutPct = SS_TRUSTEES_CUT_PCT;
-      state.ssBenefitCutStartYear = SS_TRUSTEES_CUT_START_YEAR;
-    }
+    applyEdit(removing ? 'Removed the benefit cut' : "Applied the Trustees' benefit cut", (s) => {
+      if (removing) {
+        s.ssBenefitCutPct = 0;
+      } else {
+        s.ssBenefitCutPct = SS_TRUSTEES_CUT_PCT;
+        s.ssBenefitCutStartYear = SS_TRUSTEES_CUT_START_YEAR;
+      }
+    }, { toast: true });
     dismissFirstRunBanner();
     syncControls();
     render();

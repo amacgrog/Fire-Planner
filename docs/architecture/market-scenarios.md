@@ -114,8 +114,7 @@ Rulings of the PR 2 plan:
   per working copy of a variant.
 - **R4:** the path is 256 years (indexes 0..255, the range of `taxIndexFactor`'s memo); past it the factor falls back to the plan's pow.
 - **R5:** Reset while a scenario is on reverts first, then resets, so the reset's Undo returns to the real settings.
-- **R6:** Run and Revert clear the single undo slot (`clearUndo`); a snapshot taken inside the scenario carries `marketScenario`, so Undo
-  stays inside it.
+- **R6:** Run stashes the undo history and Revert restores it (`stashHistory` / `restoreHistory`; the stash lives in `market-scenario-snapshot.js`); an entry taken inside the scenario carries `marketScenario`, so Undo stays inside it.
 - **R7:** the banner is not sticky; it is first in `.content`, above the headline row.
 - **R8:** the stored plan's fingerprint keeps `marketScenario`, so the search key and Apply's staleness check stay correct inside a
   scenario. `renderPlanOptimizerStatus` names the case of a plan made for the normal market (the fingerprint without `marketScenario`
@@ -132,8 +131,8 @@ the UI's single "is a scenario on" test (never read `state.marketScenario` for t
 `revertMarketScenario()` (`market-scenario-mode.js`) are the only writers:
 
 - **Run** keeps a clone of the real `state` (no `marketScenario`) in the snapshot, replaces `state` with a normalized copy carrying the
-  scenario, clears the undo slot, renders and saves. It returns false for an invalid scenario or when one is already on.
-- **Revert** puts the snapshot back as `state`, clears the snapshot and the undo slot, re-syncs the controls, renders and saves.
+  scenario, stashes the undo history, renders and saves. It returns false for an invalid scenario or when one is already on.
+- **Revert** puts the snapshot back as `state`, clears the snapshot, restores the stashed history, re-syncs the controls, renders and saves.
 - **What the snapshot changes elsewhere.** Autosave writes the snapshot (the real settings), never the scenario, and `#saveStatus` reads
   "Market scenario on: changes here are not saved". Boot load strips `marketScenario`, so a reload is always the real plan. Reset reverts
   first (R5). While on, `renderScenarioList` disables Save current, Import, Export all, and each row's Load and Export (with `#scenarioLockNote`); Compare and Delete stay enabled, because the comparison runs the saved states on the normal market (spec section 7); the comparison

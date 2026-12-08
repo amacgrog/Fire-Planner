@@ -178,7 +178,7 @@ function `assetLoanOptions(item, i)`: "Cash from savings" (-1), then each fixed-
 always listed. The loans list is `linked`: an add or remove of a loan row redraws the assets list, any other edit of a loan (its name too)
 refreshes it in place (`dynApplyVisibility` rebuilds the option lists, leaving a focused select alone). Removing a loan row calls
 `onRemove` -> `remapAssetLoans(assets, removed)` (a link to it becomes -1, a higher one moves down by one), and retyping a loan row to
-revolving calls `unlinkAssetLoan(assets, j)` (a card or a line of credit cannot be named; retyping it back does not restore the link, and the retype takes no undo snapshot); both are sanctioned state writes (CLAUDE.md).
+revolving calls `unlinkAssetLoan(assets, j)` (a card or a line of credit cannot be named; retyping it back does not restore the link, and the retype takes no undo entry of its own: the next render absorbs it as an "Other changes" entry, so it can still be undone); both are sanctioned state writes (CLAUDE.md).
 The asset's note (`assetNote`) says what the loan does (bought: starts when bought and borrows its original principal; owned: its
 balance is paid from the sale; kept: runs its term), warns "Sold the year after it is bought (age N)." for a sale at or before the buy
 age ("Sold next year (age N)." for an owned row, and no warning when the sale is past the plan's end), or points to Other loans when

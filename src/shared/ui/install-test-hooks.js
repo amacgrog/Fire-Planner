@@ -5,7 +5,8 @@ import { displayValue } from '../core/format/charts.js';
 import { HIST } from '../core/projection/historical-data.js';
 import { assignFreezeResults, runHistoricalCyclesFresh, runMonteCarlo, simulate, simulateAtRealCagr, simulateFresh, simulateHistorical } from '../core/projection/simulate.js';
 import { refillBondReserve, rotateIntoBondLadder } from '../core/withdrawals/bond-ladder.js';
-import { assignMode, assignState, mode, state } from '../core/store.js';
+import { assignMode, mode, state } from '../core/store.js';
+import { clearHistory, history, redoList, swapState } from '../core/edits.js';
 import { assignChartView, chartView } from '../core/chart-prefs.js';
 import { UNUSUAL_RANGES, unusualAssumptionImpact } from '../core/inputs/estimates.js';
 import { fieldImpact, impactSetup } from '../core/analysis/field-impact.js';
@@ -17,7 +18,7 @@ import { flushVerdictHistRate, lastVerdict } from './results/plan-verdict.js';
 import { guidanceSnapshot, runGuidanceJobToEnd } from './results/guidance.js';
 import { evaluateMoves, guidanceAnswersSnapshot, runGuidanceAnswersToEnd } from './results/guidance-answers.js';
 import { impactBounds, impactKind, isPartnerBId } from '../core/inputs/guidance-scope.js';
-import { assignScenarioSnapshot, scenarioSnapshot } from './plans/market-scenario-snapshot.js';
+import { assignScenarioHistory, assignScenarioSnapshot, scenarioSnapshot } from './plans/market-scenario-snapshot.js';
 import { assignMovePreview, movePreview } from './plans/move-preview-snapshot.js';
 import { keepMove, revertMove, tryMove } from './plans/move-preview.js';
 import { revertMarketScenario, runMarketScenario } from './plans/market-scenario-mode.js';
@@ -188,8 +189,11 @@ import { storeContext } from '#country/core/seam-storeContext';
     // Replaces state the way load / undo / reset do, without render() (the US installer redefines it the same way).
     window.__test_replaceState = (raw) => {
       assignScenarioSnapshot(null);
+      assignScenarioHistory(null);
       assignMovePreview(null);
-      assignState(normalizeState(raw));
+      // A seeded state starts with an empty history and a fresh baseline (the dropped stashes go with the snapshots).
+      swapState(normalizeState(raw));
+      clearHistory();
     };
     // Market scenario mode: Run and Revert (no render wait: they render themselves), and the revert snapshot as a JSON clone.
     window.__test_runMarketScenario = (raw) => runMarketScenario(raw);
@@ -198,6 +202,8 @@ import { storeContext } from '#country/core/seam-storeContext';
     window.__test_marketScenarioCardSettings = () => (cardSettings ? JSON.parse(JSON.stringify(cardSettings)) : null);
     window.__test_marketScenarioSnapshot = () =>
       scenarioSnapshot ? JSON.parse(JSON.stringify(scenarioSnapshot)) : null;
+    // The undo history and the redo list as labels, newest / next first.
+    window.__test_undoHistory = () => ({ undo: history().map((e) => e.label), redo: redoList().map((e) => e.label) });
     // Try: a held preview of one move (they render themselves), and the preview snapshot as a JSON clone.
     window.__test_tryMove = (move) => tryMove(move);
     window.__test_keepMove = () => keepMove();

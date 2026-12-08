@@ -6,3 +6,8 @@
   export function assignScenarioSnapshot(s) {
     scenarioSnapshot = s;
   }
+  // The edit module's stash (stashHistory) of the history before Run, which Revert restores; null while no scenario is on.
+  export let scenarioHistory = null;
+  export function assignScenarioHistory(h) {
+    scenarioHistory = h;
+  }

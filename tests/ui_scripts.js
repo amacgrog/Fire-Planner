@@ -11,12 +11,17 @@
 // (`node test_foo.js`) is not held.
 const { spawn } = require('child_process');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const SERIAL = new Set();
 const HOLD_OFF = new Set(['test_guidance.js', 'test_guidance_answers.js']);
 const HOLD = path.join(__dirname, 'helpers', 'hold-guidance.js');
+// Report mode of the undo history's state-writes check: every script is preloaded with tests/helpers/check-state-writes.js (HOLD_OFF
+// ones too), which writes the keys the page wrote outside applyEdit to <STATE_WRITES_DIR>/<script>.json; the runner sums them.
+const CHECK = path.join(__dirname, 'helpers', 'check-state-writes.js');
+const WRITES_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'state-writes-'));
 
 const args = process.argv.slice(2);
 let jobs = 2;
@@ -40,7 +45,8 @@ if (!scripts.length) {
 function runOne(file) {
   return new Promise((resolve) => {
     const t0 = Date.now();
-    const child = spawn(process.execPath, HOLD_OFF.has(file) ? [file] : ['-r', HOLD, file], { cwd: ROOT });
+    const preloads = [...(HOLD_OFF.has(file) ? [] : ['-r', HOLD]), '-r', CHECK];
+    const child = spawn(process.execPath, [...preloads, file], { cwd: ROOT, env: { ...process.env, STATE_WRITES_DIR: WRITES_DIR } });
     let out = '';
     child.stdout.on('data', (d) => (out += d));
     child.stderr.on('data', (d) => (out += d));
@@ -63,12 +69,36 @@ async function pool(files, n) {
   return results;
 }
 
+// Prints the keys written outside applyEdit (report mode: never fails the run).
+function reportStateWrites() {
+  const byKey = {};
+  for (const f of fs.readdirSync(WRITES_DIR).filter((n) => n.endsWith('.json')).sort()) {
+    let counts = {};
+    try { counts = JSON.parse(fs.readFileSync(path.join(WRITES_DIR, f), 'utf8')); } catch (e) { continue; }
+    for (const [key, n] of Object.entries(counts)) {
+      const e = byKey[key] || (byKey[key] = { total: 0, scripts: [] });
+      e.total += n;
+      e.scripts.push(f.replace(/\.json$/, '') + '.js');
+    }
+  }
+  console.log('\nstate writes outside applyEdit (report mode):');
+  const keys = Object.keys(byKey).sort();
+  if (!keys.length) console.log('  none');
+  for (const key of keys) console.log(`  ${key}: ${byKey[key].total} (${byKey[key].scripts.join(', ')})`);
+  fs.rmSync(WRITES_DIR, { recursive: true, force: true });
+}
+
 (async () => {
   const t0 = Date.now();
   const results = [
     ...(await pool(scripts.filter((f) => !SERIAL.has(f)), jobs)),
     ...(await pool(scripts.filter((f) => SERIAL.has(f)), 1)),
   ];
+  try {
+    reportStateWrites();
+  } catch (e) {
+    console.warn('\nstate writes report failed (report mode: the result of the run is unchanged): ' + (e && e.message));
+  }
   const failed = results.filter((r) => r.code !== 0);
   const wall = ((Date.now() - t0) / 1000).toFixed(1);
   console.log(`\nui_scripts: ${results.length - failed.length} of ${results.length} passed in ${wall}s` + (failed.length ? `; failed: ${failed.map((r) => r.file).join(', ')}` : ''));

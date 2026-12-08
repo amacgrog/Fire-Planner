@@ -1,14 +1,14 @@
 // Try: a held preview of one tested move, with Keep and Revert
 
 import { cloneState } from '../../core/analysis/scenario-helpers.js';
-import { assignState, state } from '../../core/store.js';
+import { state } from '../../core/store.js';
+import { recordEntry, restoreHistory, stashHistory, swapState } from '../../core/edits.js';
 import { syncContributionControls } from '../inputs/sync-contribution-controls.js';
 import { saveInputs } from './autosave.js';
 import { scenarioSnapshot } from './market-scenario-snapshot.js';
 import { assignMovePreview, movePreview } from './move-preview-snapshot.js';
 import { dismissFirstRunBanner } from './saved-plan.js';
 import { renderScenarioList } from './scenarios.js';
-import { clearUndo, snapshotForUndo } from './undo.js';
 import { normalizeState } from '#country/ui/seam-normalizeState';
 import { render } from '#country/ui/seam-render';
 import { syncControls } from '#country/ui/seam-syncControls';
@@ -17,9 +17,9 @@ import { syncControls } from '#country/ui/seam-syncControls';
   // Returns false (and changes nothing) while a market scenario or another move is on.
   export function tryMove({ label, patch }) {
     if (scenarioSnapshot || movePreview) return false;
-    assignMovePreview({ real: cloneState(state), label });
-    assignState(normalizeState({ ...cloneState(state), ...cloneState(patch) }));
-    clearUndo();
+    // The history is stashed while the move is previewed (the stash's 'clear' hides the toast) and comes back on Keep or Revert.
+    assignMovePreview({ real: cloneState(state), label, history: stashHistory() });
+    swapState(normalizeState({ ...cloneState(state), ...cloneState(patch) }));
     syncControls();
     syncContributionControls();
     render();
@@ -31,10 +31,11 @@ import { syncControls } from '#country/ui/seam-syncControls';
   export function keepMove() {
     if (!movePreview) return false;
     const { real, label } = movePreview;
+    restoreHistory(movePreview.history);
+    recordEntry(`Kept: ${label}`, real, { toast: true });
     assignMovePreview(null);
     // autosave writes nothing before the page is personalized, so a Keep on the example data would be lost without this
     dismissFirstRunBanner();
-    snapshotForUndo(`Kept: ${label}`, real);
     render();
     renderScenarioList();
     saveInputs();
@@ -43,9 +44,9 @@ import { syncControls } from '#country/ui/seam-syncControls';
   // Puts the real settings back. Returns false when no move is previewed.
   export function revertMove() {
     if (!movePreview) return false;
-    assignState(movePreview.real);
+    swapState(movePreview.real);
+    restoreHistory(movePreview.history);
     assignMovePreview(null);
-    clearUndo();
     syncControls();
     syncContributionControls();
     render();
