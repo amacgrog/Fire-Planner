@@ -99,6 +99,33 @@ import { FIELDS } from '#country/ui/seam-FIELDS';
       return from === to ? fieldName(field.key) : `${fieldName(field.key)}: ${from} → ${to}`;
     };
   }
+  // The label of a list-row box edit ("Expense 2 · Travel, Annual amount: $0 → $12,000"). The field's name and a select's option
+  // texts are read when it is called (the row may be redrawn before the entry closes); the row's title is the row as it was before
+  // the edit. A row a folded-in direct write removed gives the row title and the field name: the label never throws.
+  export function listEditLabel(spec, i, f, el) {
+    const own = el.id ? document.querySelector(`label[for="${el.id}"]`) : null,
+      name = own ? mainLabelText(own) : typeof f.label === 'string' ? f.label : f.key,
+      opts = f.kind === 'select' && el.tagName === 'SELECT' ? new Map(Array.from(el.options).map((o) => [o.value, o.textContent.trim()])) : null;
+    const show = (v) => {
+      if (f.kind === 'money') return '$' + Number(v || 0).toLocaleString('en-US');
+      if (f.kind === 'check') return v ? 'on' : 'off';
+      if (f.kind === 'select') {
+        const key = v === undefined ? '' : String(v);
+        return opts && opts.has(key) ? opts.get(key) : String(v);
+      }
+      if (f.kind === 'text') return v ? String(v) : '(none)';
+      return v === undefined ? '(blank)' : String(v);
+    };
+    return (before, after) => {
+      const was = before[spec.key] && before[spec.key][i],
+        now = after[spec.key] && after[spec.key][i];
+      if (!was || !now) return `${spec.rowTitle(i, null)}, ${name}`;
+      const rowName = typeof was.name === 'string' ? was.name.trim() : '',
+        head = rowName !== '' && f.key !== 'name' ? `${spec.rowTitle(i, was)} · ${rowName}` : spec.rowTitle(i, was);
+      const from = show(was[f.key]), to = show(now[f.key]);
+      return from === to ? `${head}, ${name}` : `${head}, ${name}: ${from} → ${to}`;
+    };
+  }
   // The label of a button-group edit: the values are shown as the text of the button each value selects.
   export function choiceEditLabel(name, key, idByValue) {
     const show = (v) => {

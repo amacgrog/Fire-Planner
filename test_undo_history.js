@@ -1,6 +1,6 @@
 // UI check (CI: `npm run test:ui`, not `npm test`) of the topbar Undo control (src/shared/partials/undoMenu.html,
 // src/shared/ui/plans/undo.js): the button and its menu of the undo history newest first, the redo list, Ctrl+Z / Ctrl+Y /
-// Ctrl+Shift+Z (not inside a typed field), "Other changes" for a list-row box edit, labelled field edits, the view restored with Reset's undo, the preview
+// Ctrl+Shift+Z (not inside a typed field), "Other changes" for a write outside applyEdit, labelled field edits, labelled list-row edits, the view restored with Reset's undo, the preview
 // modes' stash, a reload, Canada, and the 390 px layout with the menu open.
 //   node test_undo_history.js
 const { chromium } = require('playwright');
@@ -73,19 +73,77 @@ async function typeInto(page, id, v) {
   await page.press('#' + id, 'Tab');
   await flush(page);
 }
-// A write by a list-row box, which is still outside applyEdit (PR 3): adds a row, then sets one of its boxes and dispatches `input`.
-async function writeListRowBox(page) {
-  await domClick(page, '[data-dyn-add="extraExpenses"]');
-  await flush(page);
+// A write outside applyEdit: a test-hook write to the state (the test hooks still write directly until PR 4), then a render (the
+// active dollar-view button, which changes no view) absorbs it.
+async function writeOutside(page) {
   await page.evaluate(() => {
-    const box = document.querySelector('#extraExpenseFields .dyn-row input[type="number"], #extraExpenseFields .dyn-row input.money');
-    box.value = '1234';
-    box.dispatchEvent(new Event('input', { bubbles: true }));
+    window.__test_getState().spending += 1000;
+    document.querySelector('#realBtn.active, #nominalBtn.active').click();
   });
   await flush(page);
 }
 async function blur(page) {
   await page.evaluate(() => document.activeElement && document.activeElement.blur());
+}
+// Opens every <details> around an element (a hidden element would make a Playwright action wait 30 s).
+const openAround = (page, sel) => page.evaluate((s) => {
+  let d = document.querySelector(s).closest('details');
+  while (d) {
+    d.open = true;
+    d = d.parentElement && d.parentElement.closest('details');
+  }
+}, sel);
+// A list row's box, by list container, row index and field key.
+const rowBox = (container, i, key) => `#${container} [data-dyn-i="${i}"][data-dyn-k="${key}"]`;
+// Adds a row to a list through its add button; returns the new row's index.
+async function addRow(page, list) {
+  const n = (await getState(page))[list].length;
+  await domClick(page, `[data-dyn-add="${list}"]`);
+  await flush(page);
+  return n;
+}
+// A box's field name as the page shows it: the label's own text nodes and its no-wrap span's text (not the help or the info button).
+const boxLabel = (page, sel) => page.evaluate((s) => {
+  const label = document.querySelector(`label[for="${document.querySelector(s).id}"]`);
+  let text = '';
+  label.childNodes.forEach((n) => {
+    if (n.nodeType === Node.TEXT_NODE) text += n.textContent;
+    else if (n.classList && n.classList.contains('info-nw')) n.childNodes.forEach((c) => { if (c.nodeType === Node.TEXT_NODE) text += c.textContent; });
+  });
+  return text.trim();
+}, sel);
+// Sets a select or checkbox and dispatches `change`, as a person's pick does.
+const pick = (page, sel, v) => page.evaluate(([s, val]) => {
+  const el = document.querySelector(s);
+  if (el.type === 'checkbox') el.checked = val;
+  else el.value = val;
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+}, [sel, v]);
+const optText = (page, sel, v) => page.evaluate(([s, val]) => [...document.querySelector(s).options].find((o) => o.value === val).textContent.trim(), [sel, v]);
+// A box's value, or null when the box is not on the page (a missing row must fail its check, not time out).
+const boxValue = (page, sel) => page.evaluate((s) => { const el = document.querySelector(s); return el ? el.value : null; }, sel);
+// Clicks Undo when it is enabled (a disabled button would make page.click wait 30 s; the case's checks then fail).
+async function clickUndo(page) {
+  if (!(await disabled(page, 'undoBtn'))) await page.click('#undoBtn');
+}
+const rowCount = (page, container) => page.locator(`#${container} .dyn-row`).count();
+
+// A typed row box: one entry with old -> new; Undo restores the value and the box.
+async function typedRowCase(browser, P) {
+  const { context, page } = await open(browser, P);
+  const i = await addRow(page, 'extraExpenses');
+  const box = rowBox('extraExpenseFields', i, 'amount');
+  await openAround(page, box);
+  const shown = await page.inputValue(box), label = await boxLabel(page, box);
+  await page.fill(box, '12000');
+  await page.press(box, 'Tab');
+  await flush(page);
+  const h = await hist(page);
+  await clickUndo(page);
+  await flush(page);
+  ok(`${P.name}: a typed row box is one entry`, isDeepStrictEqual(h.undo, [`Expense ${i + 1}, ${label}: $0 → $12,000`, `Added expense ${i + 1}`])
+    && (await getState(page)).extraExpenses[i].amount === 0 && (await boxValue(page, box)) === shown, { h, label, shown, now: await boxValue(page, box) });
+  await context.close();
 }
 
 async function us(browser) {
@@ -100,8 +158,7 @@ async function us(browser) {
   // Three actions after an add; the menu's third row; redo(2) from the menu.
   {
     const { context, page } = await open(browser, US);
-    await domClick(page, '[data-dyn-add="extraExpenses"]');
-    await flush(page);
+    const ADD = `Added expense ${(await addRow(page, 'extraExpenses')) + 1}`;
     const stateAfterAdd = await getState(page), rowsAfterAdd = await rows(page);
     await action(page, 'ssTrusteesCutBtn');
     await action(page, 'fedRateChangeBtn');
@@ -109,22 +166,22 @@ async function us(browser) {
     await flush(page);
     const removed = (await page.textContent('#undoToastText')).replace(/\. $/, '');
     const h = await hist(page);
-    ok('US: three actions listed newest first', /^Removed /.test(removed) && isDeepStrictEqual(h.undo, [removed, FED, CUT, OTHER])
+    ok('US: three actions listed newest first', /^Removed /.test(removed) && isDeepStrictEqual(h.undo, [removed, FED, CUT, ADD])
       && (await page.locator('#undoList li').count()) === 4 && (await page.getAttribute('#undoBtn', 'title')) === 'Undo: ' + removed, h);
 
     await openMenu(page);
-    ok('US: the menu lists the labels', isDeepStrictEqual(await undoRows(page), [removed, FED, CUT, OTHER]), await undoRows(page));
+    ok('US: the menu lists the labels', isDeepStrictEqual(await undoRows(page), [removed, FED, CUT, ADD]), await undoRows(page));
     await page.click('#undoList li:nth-child(3) button');
     await flush(page);
     ok('US: menu click on the third row restores the state before all three', isDeepStrictEqual(await getState(page), stateAfterAdd)
       && (await rows(page)) === rowsAfterAdd && (await panelHidden(page))
-      && isDeepStrictEqual(await hist(page), { undo: [OTHER], redo: [CUT, FED, removed] }), await hist(page));
+      && isDeepStrictEqual(await hist(page), { undo: [ADD], redo: [CUT, FED, removed] }), await hist(page));
 
     await openMenu(page);
     await page.click('#redoList li:nth-child(2) button');
     await flush(page);
     const st = await getState(page);
-    ok('US: redo(2) from the menu', isDeepStrictEqual(await hist(page), { undo: [FED, CUT, OTHER], redo: [removed] })
+    ok('US: redo(2) from the menu', isDeepStrictEqual(await hist(page), { undo: [FED, CUT, ADD], redo: [removed] })
       && st.ssBenefitCutPct > 0 && st.fedRateChangePct !== 0 && st.extraExpenses.length === stateAfterAdd.extraExpenses.length
       && (await panelHidden(page)), await hist(page));
     await context.close();
@@ -315,12 +372,150 @@ async function us(browser) {
     await context.close();
   }
 
-  // A list-row box is still an outside writer (PR 3): its edit is absorbed as "Other changes".
+  // A write outside applyEdit is absorbed as "Other changes".
   {
     const { context, page } = await open(browser, US);
-    await writeListRowBox(page);
+    await writeOutside(page);
     const h = await hist(page);
-    ok('US: a list-row box edit is recorded as Other changes', isDeepStrictEqual(h.undo, [OTHER]), h);
+    ok('US: a write outside applyEdit is recorded as Other changes', isDeepStrictEqual(h.undo, [OTHER]), h);
+    await context.close();
+  }
+
+  // Adding a row is one entry.
+  {
+    const { context, page } = await open(browser, US);
+    const n = (await getState(page)).extraExpenses.length;
+    await openAround(page, '[data-dyn-add="extraExpenses"]');
+    const i = await addRow(page, 'extraExpenses');
+    const h = await hist(page);
+    await clickUndo(page);
+    await flush(page);
+    ok('US: adding a row is one entry', i === n && h.undo[0] === `Added expense ${n + 1}` && h.undo.length === 1
+      && (await getState(page)).extraExpenses.length === n && (await rowCount(page, 'extraExpenseFields')) === n, h);
+    await context.close();
+  }
+
+  // A typed row box is one entry.
+  await typedRowCase(browser, US);
+
+  // A row name: Undo is enabled at the change, with no render.
+  {
+    const { context, page } = await open(browser, US, { seed: { extraExpenses: [{ name: '', amount: 1000, startAge: 65, endAge: 75, followGrowth: true, growth: 3 }] } });
+    const box = rowBox('extraExpenseFields', 0, 'name');
+    await openAround(page, box);
+    const label = await boxLabel(page, box);
+    const h0 = await hist(page);
+    await page.fill(box, 'Consulting');
+    await page.press(box, 'Tab');
+    const on = !(await disabled(page, 'undoBtn')), title = await page.getAttribute('#undoBtn', 'title');
+    await clickUndo(page);
+    await flush(page);
+    const head = String(await page.evaluate(() => document.querySelector('#extraExpenseFields [data-dyn-title="0"]')?.textContent));
+    ok('US: a row name enables Undo with no render', h0.undo.length === 0 && on && title === `Undo: Expense 1, ${label}: (none) → Consulting`
+      && (await boxValue(page, box)) === '' && (await getState(page)).extraExpenses[0].name === '' && !head.includes('Consulting'), { on, title, head });
+    await context.close();
+  }
+
+  // A row box typed back to its old value records nothing.
+  {
+    const { context, page } = await open(browser, US);
+    const i = await addRow(page, 'extraExpenses');
+    const ADD = `Added expense ${i + 1}`;
+    const box = rowBox('extraExpenseFields', i, 'amount');
+    await openAround(page, box);
+    await page.focus(box);
+    await page.fill(box, '5000');
+    await page.fill(box, '0');
+    await page.evaluate((s) => document.querySelector(s).blur(), box);
+    await flush(page);
+    const h0 = await hist(page);
+    await writeOutside(page);
+    const h1 = await hist(page);
+    ok('US: a row box typed back records nothing', isDeepStrictEqual(h0.undo, [ADD]) && isDeepStrictEqual(h1.undo, [OTHER, ADD]), [h0, h1]);
+    await context.close();
+  }
+
+  // Typing in a row, then removing it: two entries.
+  {
+    const { context, page } = await open(browser, US);
+    const i = await addRow(page, 'extraExpenses');
+    const ADD = `Added expense ${i + 1}`;
+    const box = rowBox('extraExpenseFields', i, 'amount');
+    await openAround(page, box);
+    const label = await boxLabel(page, box);
+    await page.fill(box, '3000');
+    await page.click(`#extraExpenseFields [data-dyn-remove="${i}"]`);
+    await flush(page);
+    const h = await hist(page);
+    await clickUndo(page);
+    await flush(page);
+    const back = await getState(page), backBox = String(await boxValue(page, box));
+    await clickUndo(page);
+    await flush(page);
+    const st = await getState(page);
+    ok('US: typing in a row, then removing it, is two entries', isDeepStrictEqual(h.undo, [`Removed expense ${i + 1}`, `Expense ${i + 1}, ${label}: $0 → $3,000`, ADD])
+      && back.extraExpenses.length === i + 1 && back.extraExpenses[i].amount === 3000 && backBox.replace(/[^0-9]/g, '') === '3000'
+      && st.extraExpenses[i].amount === 0, { h, backBox });
+    await context.close();
+  }
+
+  // A row select and a row checkbox: one entry each.
+  {
+    const { context, page } = await open(browser, US, { seed: { ...SEED, singlePerson: false } });
+    const i = await addRow(page, 'incomeSources');
+    const kind = rowBox('incomeSourceFields', i, 'kind'), owner = rowBox('incomeSourceFields', i, 'owner'), contrib = rowBox('incomeSourceFields', i, 'contribute');
+    await openAround(page, kind);
+    await pick(page, kind, 'wages');
+    await flush(page);
+    const [a, b] = [await optText(page, owner, 'A'), await optText(page, owner, 'B')];
+    await pick(page, owner, 'B');
+    await flush(page);
+    await pick(page, contrib, true);
+    await flush(page);
+    const h = await hist(page), st = await getState(page);
+    ok('US: a row select and a row checkbox are one entry each', h.undo.length === 4 && h.undo[3] === `Added income stream ${i + 1}`
+      && h.undo[2].startsWith(`Income stream ${i + 1}, `) && h.undo[1].endsWith(`: ${a} → ${b}`) && h.undo[0].endsWith(': off → on')
+      && st.incomeSources[i].kind === 'wages' && st.incomeSources[i].owner === 'B' && st.incomeSources[i].contribute === true, h);
+    await context.close();
+  }
+
+  // Ctrl+Z on a focused row checkbox undoes and redraws it.
+  {
+    const { context, page } = await open(browser, US, { seed: { ...SEED, singlePerson: false } });
+    const i = await addRow(page, 'incomeSources');
+    const kind = rowBox('incomeSourceFields', i, 'kind'), contrib = rowBox('incomeSourceFields', i, 'contribute');
+    await openAround(page, kind);
+    await pick(page, kind, 'wages');
+    await flush(page);
+    await page.focus(contrib);
+    await page.check(contrib);
+    await flush(page);
+    const on = (await getState(page)).incomeSources[i].contribute;
+    await page.keyboard.press('Control+z');
+    await flush(page);
+    ok('US: Ctrl+Z on a focused row checkbox redraws it', on === true && (await getState(page)).incomeSources[i]?.contribute === false
+      && (await page.evaluate((s) => document.querySelector(s)?.checked, contrib)) === false, await hist(page));
+    await context.close();
+  }
+
+  // Retyping a linked loan is one entry; undo restores the asset's link.
+  {
+    const { context, page } = await open(browser, US, { seed: {
+      ...SEED,
+      loans: [{ name: 'Car', principal: 20000, balance: 15000, rate: 5, term: 5, type: 'amortized' }],
+      otherAssets: [{ name: 'Van', type: 'vehicle', owned: true, price: 20000, loan: 0 }],
+    } });
+    const linked = (await getState(page)).otherAssets[0].loan;
+    const type = rowBox('loanFields', 0, 'type');
+    await openAround(page, type);
+    await pick(page, type, 'revolving');
+    await flush(page);
+    const h = await hist(page), st = await getState(page);
+    await clickUndo(page);
+    await flush(page);
+    const back = await getState(page);
+    ok('US: retyping a linked loan is one entry; undo restores the link', linked === 0 && h.undo.length === 1 && h.undo[0].startsWith('Loan 1 · Car, ')
+      && st.otherAssets[0].loan === -1 && back.loans[0].type === 'amortized' && back.otherAssets[0].loan === 0, { linked, h, link: st.otherAssets[0].loan });
     await context.close();
   }
 
@@ -370,7 +565,7 @@ async function us(browser) {
     await page.evaluate(() => document.getElementById('spending').blur());
     await flush(page);
     const h0 = await hist(page);
-    await writeListRowBox(page);
+    await writeOutside(page);
     const h1 = await hist(page);
     ok('US: typed back to the old value records nothing', isDeepStrictEqual(h0.undo, []) && isDeepStrictEqual(h1.undo, [OTHER]), [h0, h1]);
     await context.close();
@@ -715,6 +910,7 @@ async function us(browser) {
 }
 
 async function canada(browser) {
+  await typedRowCase(browser, CA);
   {
     const { context, page } = await open(browser, CA, { seed: { spending: 60000 } });
     await typeInto(page, 'spending', 72000);
