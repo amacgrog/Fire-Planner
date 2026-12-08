@@ -547,49 +547,56 @@ describe('edits: preview sequences', () => {
   });
 });
 
-describe('checkStateWrites report', () => {
+describe('checkStateWrites check mode', () => {
   afterEach(() => {
     delete globalThis.__testCheckStateWrites;
     vi.restoreAllMocks();
   });
 
-  it('checkStateWrites reports a write made outside applyEdit', async () => {
+  it('check mode: an outside write throws once, after it is absorbed', async () => {
     globalThis.__testCheckStateWrites = true;
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const { E, store } = await setup();
-    E.checkStateWrites();
-    store.state.retireAgeA = 60;
-    E.checkStateWrites();
-    expect(warn.mock.calls).toStrictEqual([['state written outside applyEdit: retireAgeA']]);
+    try {
+      const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { E, store } = await setup();
+      E.checkStateWrites();
+      store.state.spending = 1;
+      expect(() => E.checkStateWrites()).toThrow('state written outside applyEdit: spending');
+      expect(err.mock.calls).toStrictEqual([['state written outside applyEdit: spending']]);
+      expect(labels(E.history())).toStrictEqual(['Other changes']);
+      expect(() => E.checkStateWrites()).not.toThrow();
+    } finally {
+      delete globalThis.__testCheckStateWrites;
+    }
+  });
+
+  it('check mode: a direct write inside an open merge entry joins it and does not throw', async () => {
+    globalThis.__testCheckStateWrites = true;
+    try {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { E, store } = await setup();
+      E.checkStateWrites();
+      E.applyEdit('A', (s) => { s.retireAgeA = 58; }, { merge: 'field:retireAgeA' });
+      store.state.spending = 1;
+      expect(() => E.checkStateWrites()).not.toThrow();
+      E.closeEdit('field:retireAgeA');
+      expect(labels(E.history())).toStrictEqual(['A']);
+    } finally {
+      delete globalThis.__testCheckStateWrites;
+    }
   });
 
   it('checkStateWrites is silent after applyEdit writes', async () => {
     globalThis.__testCheckStateWrites = true;
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const { E } = await setup();
-    E.checkStateWrites();
-    E.applyEdit('A', (s) => { s.retireAgeA = 58; });
-    E.checkStateWrites();
-    expect(warn.mock.calls).toStrictEqual([]);
-  });
-
-  it('the report does not change what is recorded', async () => {
-    const run = async () => {
-      vi.spyOn(console, 'warn').mockImplementation(() => {});
-      const { E, store } = await setup();
+    try {
+      const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { E } = await setup();
       E.checkStateWrites();
-      store.state.retireAgeA = 60;
+      E.applyEdit('A', (s) => { s.retireAgeA = 58; });
       E.checkStateWrites();
-      E.applyEdit('A', (s) => { s.spending = 1234; });
-      store.state.retireAgeA = 61;
-      E.checkStateWrites();
-      return labels(E.history());
-    };
-    const without = await run();
-    globalThis.__testCheckStateWrites = true;
-    const withGlobal = await run();
-    expect(withGlobal).toStrictEqual(without);
-    expect(withGlobal).toStrictEqual(['Other changes', 'A', 'Other changes']);
+      expect(err.mock.calls).toStrictEqual([]);
+    } finally {
+      delete globalThis.__testCheckStateWrites;
+    }
   });
 
   it('an unrecorded applyEdit inside a temporary state writes it and never becomes the baseline', async () => {

@@ -3,7 +3,8 @@
 // An entry is { id, label, before, view, viewAfter, merge, toast, time }: `before` is the state when the entry opened, `view` the
 // display view ({ mode, logScale }) then and `viewAfter` the view when it closed. The history is kept oldest first and the redo
 // list with the next redo last; history() and redoList() return them newest / next first. A write made outside this module is
-// recorded as an "Other changes" entry (absorbOutsideWrites) before the next edit-module call or at the next render. No DOM
+// recorded as an "Other changes" entry (absorbOutsideWrites) before the next edit-module call or at the next render; in check
+// mode (tests only, the global __testCheckStateWrites) the absorb then logs the keys and throws. No DOM
 // access: this file is importable in plain Node. Design: docs/superpowers/specs/2026-12-07-undo-history-design.md.
 
 import { state, assignState, mode, assignMode } from './store.js';
@@ -27,10 +28,8 @@ let otherId = null; // the id of the newest "Other changes" entry while it may s
 let tempDepth = 0; // withTemporaryState calls running: the live state is not the user's
 // load-time: creates an empty Set; reads nothing
 const listeners = new Set();
-// load-time: reads the test-only global once, so the report is decided when the module loads (production never sets it)
-const REPORT_WRITES = globalThis.__testCheckStateWrites === true;
-// load-time: creates an empty Set; reads nothing
-const reported = new Set(); // the key sets already reported, so each is warned once
+// load-time: reads the test-only global once, so check mode is decided when the module loads (production never sets it)
+const CHECK_WRITES = globalThis.__testCheckStateWrites === true;
 
 // JSON with every object's keys sorted, so a deleted and re-added key is not a change.
 function stableJson(x) {
@@ -111,23 +110,20 @@ function runJoined(fn) {
   }
 }
 
-// Report mode (tests only): warns once per distinct set of top-level keys that differ from the baseline.
-function reportOutsideWrite(now) {
+// Check mode (tests only): the line naming the top-level keys that differ from the baseline.
+function outsideWriteLine(now) {
   const was = JSON.parse(committedJson);
   const cur = JSON.parse(now);
   const keys = [...new Set([...Object.keys(was), ...Object.keys(cur)])].sort()
     .filter((k) => JSON.stringify(was[k]) !== JSON.stringify(cur[k]));
-  const line = 'state written outside applyEdit: ' + keys.join(', ');
-  if (reported.has(line)) return;
-  reported.add(line);
-  console.warn(line);
+  return 'state written outside applyEdit: ' + keys.join(', ');
 }
 
 export function absorbOutsideWrites() {
   if (open || joining() || tempDepth > 0 || committedJson === null) return false;
   const now = stableJson(state);
   if (now === committedJson) return false;
-  if (REPORT_WRITES) reportOutsideWrite(now);
+  const line = CHECK_WRITES ? outsideWriteLine(now) : null;
   const newest = past[past.length - 1];
   const extend = otherId !== null && newest && newest.id === otherId;
   const id = extend ? otherId : nextId++;
@@ -143,6 +139,10 @@ export function absorbOutsideWrites() {
     } finally {
       otherId = id;
     }
+  }
+  if (line !== null) {
+    console.error(line);
+    throw new Error(line);
   }
   return true;
 }
