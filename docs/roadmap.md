@@ -146,7 +146,7 @@ from a Blob URL, to check in Safari and Firefox; only if prep item 3's deferral 
 
 The rest of section 11 of `docs/superpowers/specs/2026-10-10-modular-build-design.md` no longer has its own
 slots (the earlier order, by dependency, was TypeScript, centralized state writes, Vite, merging the engines):
-- **Centralized state writes:** in progress as item 6, through the undo history (`docs/superpowers/specs/2026-12-07-undo-history-design.md`, four PRs): PR 1 adds the edit module `src/shared/core/edits.js`, the Undo menu and the nine actions, with a static ratchet (`tests/state_writes.js`) and a report-mode runtime check; PRs 2-4 move the remaining writers, and PR 4 makes the check throw. Was: small; done inside whichever batch next touches the input or undo path.
+- **Centralized state writes:** in progress as item 6, through the undo history (`docs/superpowers/specs/2026-12-07-undo-history-design.md`, four PRs): PR 1 adds the edit module `src/shared/core/edits.js`, the Undo menu and the nine actions, with a static ratchet (`tests/state_writes.js`) and a report-mode runtime check; PR 2 (done) moves the field listeners, the button groups and the wizard; PRs 3-4 move the remaining writers, and PR 4 makes the check throw. Was: small; done inside whichever batch next touches the input or undo path.
   CLAUDE.md ("Who reads the store") lists today's sanctioned writes. Dependency-tracked recomputation (re-running
   only what an input affects), if it is ever wanted, belongs here too.
 - **TypeScript:** no conversion. Add `// @ts-check` with JSDoc types on `core/`, checked by `tsc --noEmit` in

@@ -735,12 +735,14 @@ async function names(browser) {
 async function mobile(browser) {
   const { context, page } = await open(browser, US, { viewport: { width: 390, height: 844 } });
   await action(page, 'ssTrusteesCutBtn');
+  await typeInto(page, 'returnRate', 3.3);
   await openMenu(page);
+  const labelled = (await undoRows(page)).some((t) => t.startsWith('Return rate') || t.includes('→'));
   const m = await page.evaluate(() => {
     const r = document.getElementById('undoPanel').getBoundingClientRect();
     return { over: document.documentElement.scrollWidth > document.documentElement.clientWidth, left: r.left, right: r.right, w: innerWidth };
   });
-  ok('mobile 390×844: no horizontal overflow with the menu open', !m.over && m.left >= 0 && m.right <= m.w, m);
+  ok('mobile 390×844: no horizontal overflow with the menu open after a field edit', labelled && !m.over && m.left >= 0 && m.right <= m.w, m);
   // Escape and an outside click close the menu.
   await page.keyboard.press('Escape');
   const esc = await panelHidden(page);

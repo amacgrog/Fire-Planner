@@ -80,6 +80,7 @@ keep separate data; use scenario export and import to move a plan between copies
 **Results and analysis**
 - An Undo control in the top bar, with a menu of the last 50 changes: the button undoes the newest, a click on a listed change undoes
   it and every newer one, and Redo (Ctrl+Y, Ctrl+Shift+Z, Cmd+Shift+Z) brings back what was undone until you make a new change. Ctrl+Z (Cmd+Z) undoes too.
+  A field edit (named with its old and new value), a button group and a whole setup-wizard run are each one undoable change too.
   The nine big actions (removing a list row, Keep on a move preview, Reset, loading a scenario, the benefit-cut and federal-rate buttons,
   applying claiming ages, applying or clearing a plan) are recorded with their own names; other edits show as "Other changes" until a later update labels them. The history
   lives in memory until you reload the page.
