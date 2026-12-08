@@ -4,6 +4,7 @@ import { beginGroup, endGroup } from '../core/edits.js';
 import { state } from '../core/store.js';
 import { expandBanner } from './layout/collapsible-banners.js';
 import { setMobileView } from './layout/mobile-view.js';
+import { hideUndoToast } from './plans/undo.js';
 import { movePreview } from './plans/move-preview-snapshot.js';
 import { resetSetupFeatures, setGoal } from './results/guidance.js';
 import { currentMarketScenarioText } from './results/market-scenario-banner.js';
@@ -88,6 +89,7 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
       renderWizardStep();
       if (!wizardOverlay.classList.contains('open')) beginGroup('Setup wizard');
       wizardOverlay.classList.add('open');
+      hideUndoToast(); // the toast floats above the wizard, and its Undo is ignored while a modal is open
     });
     document.getElementById('wizardNextBtn').addEventListener('click', () => {
       wizardStep = Math.min(wizardSteps.length, wizardStep + 1);

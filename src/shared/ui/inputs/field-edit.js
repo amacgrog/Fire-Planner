@@ -50,6 +50,10 @@ import { FIELDS } from '#country/ui/seam-FIELDS';
     const inner = wrap && wrap.querySelector('label');
     return inner ? mainLabelText(inner) : id;
   }
+  // A group title without its trailing parenthetical ("Retirement income & healthcare (Social Security, pensions)").
+  function crumbName(crumb) {
+    return crumb.replace(/\s*\([^()]*\)\s*$/, '') || crumb;
+  }
   export function fieldName(id) {
     if (nameCache.has(id)) return nameCache.get(id);
     const base = baseName(id);
@@ -58,19 +62,19 @@ import { FIELDS } from '#country/ui/seam-FIELDS';
     if (clash.length) {
       const el = document.getElementById(id);
       const crumb = el ? groupBreadcrumb(el) : '';
-      name = crumb ? `${base} (${crumb})` : base;
+      name = crumb ? `${base}, ${crumbName(crumb)}` : base;
       const still = clash.some((f) => {
         const o = document.getElementById(f.key);
         const oc = o ? groupBreadcrumb(o) : '';
-        return (oc ? `${base} (${oc})` : base) === name;
+        return (oc ? `${base}, ${crumbName(oc)}` : base) === name;
       });
       const side = /[AB]$/.exec(id);
       if (still && side && FIELDS.some((f) => f.key === id.slice(0, -1) + (side[0] === 'A' ? 'B' : 'A'))) {
-        name = `${base} (Partner ${side[0]})`;
+        name = `${base}, Partner ${side[0]}`;
       } else if (still) {
         // The same name in one group (the loan of the home owned and the loan of the home to buy): the housing sub-block names it.
         const sub = el && el.closest('.tenure-fields');
-        if (sub && SUB_NAMES[sub.id]) name = `${base} (${SUB_NAMES[sub.id]})`;
+        if (sub && SUB_NAMES[sub.id]) name = `${base}, ${SUB_NAMES[sub.id]}`;
       }
     }
     nameCache.set(id, name);

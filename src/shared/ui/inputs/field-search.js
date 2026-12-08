@@ -1,6 +1,7 @@
 // The sidebar field search
 
 import { escapeHtml } from '../../core/format/numbers.js';
+// mainLabelText reads the label's own text, not its full textContent: blurbs that mention "income" made a search for "income" match ~20 fields.
 import { groupBreadcrumb, mainLabelText } from './field-edit.js';
 import { activeCategory, setActiveCategory } from './category-rail.js';
 import { fieldLandingTop } from '../layout/layout-metrics.js';

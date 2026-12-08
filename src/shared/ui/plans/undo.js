@@ -21,7 +21,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
     clearTimeout(undoToastTimer);
     undoToastTimer = setTimeout(() => hideUndoToast(), 10000);
   }
-  function hideUndoToast() {
+  export function hideUndoToast() {
     const toast = document.getElementById('undoToast');
     if (toast) toast.hidden = true;
     clearTimeout(undoToastTimer);
@@ -45,9 +45,11 @@ import { syncControls } from '#country/ui/seam-syncControls';
   }
   // The undo and redo paths (the button, the shortcuts): the page redraws only when the edit module put back a state.
   function undoNewest() {
+    if (modalOpen()) return;
     if (undoTo(0)) afterRestore();
   }
   function redoNext() {
+    if (modalOpen()) return;
     if (redo(1)) afterRestore();
   }
   // One menu row: the label as the button's first text node, then the time.
@@ -146,6 +148,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
         panel = document.getElementById('undoPanel');
       document.getElementById('undoBtn').addEventListener('click', undoNewest);
       menuBtn.addEventListener('click', () => {
+        if (modalOpen()) return; // the wizard's group must not end early (a keyboard user can Tab past it)
         if (!panel.hidden) {
           closeUndoPanel();
           return;
@@ -159,7 +162,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
       });
       panel.addEventListener('click', (e) => {
         const row = e.target.closest('button');
-        if (!row) return;
+        if (!row || modalOpen()) return;
         const hadFocus = panel.contains(document.activeElement);
         closeUndoPanel();
         if (row.hasAttribute('data-undo-id')) {

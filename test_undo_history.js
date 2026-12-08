@@ -350,7 +350,10 @@ async function us(browser) {
     });
     await flush(page);
     const h = await hist(page);
-    ok('US: a slider drag is one entry', isDeepStrictEqual(h.undo, ['Partner A retirement age: Age 55 → Age 58']), h);
+    await page.click('#undoBtn');
+    await flush(page);
+    ok('US: a slider drag is one entry', isDeepStrictEqual(h.undo, ['Partner A retirement age: Age 55 → Age 58'])
+      && (await getState(page)).retireAgeA === 55, h);
     await context.close();
   }
 
@@ -533,10 +536,12 @@ async function us(browser) {
     await flush(page);
     const h = await hist(page);
     const after = await getState(page);
+    const clicks = way === 'x' ? after.singlePerson === true && after.guidanceGoals.includes('convert')
+      : way === 'close' ? after.guidanceGoals.includes('convert') : true;
     await page.click('#undoBtn');
     await flush(page);
     ok(`US: wizard (${way}): one entry, Undo restores`, h.undo[0] === 'Setup wizard' && h.undo.length === n0 + 1
-      && after.spending === 81000 && isDeepStrictEqual(await getState(page), before), { h, spending: after.spending });
+      && after.spending === 81000 && clicks && isDeepStrictEqual(await getState(page), before), { h, spending: after.spending });
     await context.close();
   }
   {
@@ -666,8 +671,33 @@ async function us(browser) {
     await domClick(page, '#undoToastBtn');
     await flush(page);
     const same = isDeepStrictEqual(await hist(page), h0) && isDeepStrictEqual(await getState(page), st0);
+    const hidden = await page.evaluate(() => document.getElementById('undoToast').hidden === true);
     await domClick(page, '#wizardXBtn');
-    ok('toast: ignored while the wizard is open', shown && same, { shown, h: await hist(page) });
+    ok('toast: hidden and ignored while the wizard is open', shown && hidden && same, { shown, hidden, h: await hist(page) });
+    await context.close();
+  }
+
+  // Keyboard: Tab past the wizard to the topbar Undo, redo and menu: nothing happens until the wizard closes.
+  {
+    const { context, page } = await open(browser, US, { seed: SEED });
+    await domClick(page, '#wizardBtn');
+    await page.evaluate(() => {
+      const el = document.getElementById('wizardSpending');
+      el.value = '66000';
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await flush(page);
+    const st0 = await getState(page), h0 = await hist(page);
+    await domClick(page, '#undoBtn');
+    await domClick(page, '#undoMenuBtn');
+    await flush(page);
+    const panelHidden = await page.evaluate(() => document.getElementById('undoPanel').hidden);
+    const same = isDeepStrictEqual(await hist(page), h0) && isDeepStrictEqual(await getState(page), st0);
+    await domClick(page, '#wizardXBtn');
+    await flush(page);
+    const h = await hist(page);
+    ok('wizard open: the topbar Undo and menu do nothing, then one Setup wizard entry', same && panelHidden && st0.spending === 66000
+      && isDeepStrictEqual(h.undo, ['Setup wizard']), { h0, h });
     await context.close();
   }
 
@@ -691,8 +721,8 @@ async function canada(browser) {
     const h = await hist(page);
     await page.click('#undoBtn');
     await flush(page);
-    ok('Canada: a typed field is one entry', h.undo.length === 1 && /: \$60,000 → \$72,000$/.test(h.undo[0])
-      && (await getState(page)).spending === 60000, h);
+    ok('Canada: a typed field is one entry', isDeepStrictEqual(h.undo, ['Annual household spending: $60,000 → $72,000'])
+      && (await getState(page)).spending === 60000 && (await page.inputValue('#spending')) === '$60,000', h);
     await context.close();
   }
   {
@@ -702,7 +732,8 @@ async function canada(browser) {
     const h = await hist(page);
     await page.click('#undoBtn');
     await flush(page);
-    ok('Canada: the pension buttons', h.undo.length === 1 && /^Pension coverage/.test(h.undo[0]) && (await getState(page)).pensionCoverage === 'none', h);
+    ok('Canada: the pension buttons', isDeepStrictEqual(h.undo, ['Pension coverage: None → A only']) && (await getState(page)).pensionCoverage === 'none'
+      && (await page.getAttribute('#pensionNoneBtn', 'aria-checked')) === 'true', h);
     await context.close();
   }
   const { context, page } = await open(browser, CA);
