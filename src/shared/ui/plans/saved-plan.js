@@ -1,6 +1,7 @@
 // Loading a saved plan and the first-run banner
 
-import { assignMode, assignState } from '../../core/store.js';
+import { assignMode } from '../../core/store.js';
+import { checkStateWrites, swapState } from '../../core/edits.js';
 import { scenarioSnapshot } from './market-scenario-snapshot.js';
 import { movePreview } from './move-preview-snapshot.js';
 import { legacyStorageKey, storage, storageKey } from './storage.js';
@@ -50,11 +51,13 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
         const loaded = normalizeState(saved.state);
         // A hand-edited or old save never opens in a market scenario.
         delete loaded.marketScenario;
-        assignState(loaded);
+        swapState(loaded);
         hadSavedState = true;
       }
       if (['real', 'nominal'].includes(saved?.mode)) assignMode(saved.mode);
     } catch {}
+    // Sets the baseline at load on the no-saved-plan path too (after a swapState it finds nothing).
+    checkStateWrites();
     hasPersonalizedData = hadSavedState;
   }
   export function wireFirstRunBanner() {

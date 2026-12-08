@@ -6,7 +6,7 @@ import { HIST } from '../core/projection/historical-data.js';
 import { assignFreezeResults, runHistoricalCyclesFresh, runMonteCarlo, simulate, simulateAtRealCagr, simulateFresh, simulateHistorical } from '../core/projection/simulate.js';
 import { refillBondReserve, rotateIntoBondLadder } from '../core/withdrawals/bond-ladder.js';
 import { assignMode, mode, state } from '../core/store.js';
-import { clearHistory, history, redoList, swapState } from '../core/edits.js';
+import { applyEdit, clearHistory, history, redoList, swapState } from '../core/edits.js';
 import { assignChartView, chartView } from '../core/chart-prefs.js';
 import { UNUSUAL_RANGES, unusualAssumptionImpact } from '../core/inputs/estimates.js';
 import { fieldImpact, impactSetup } from '../core/analysis/field-impact.js';
@@ -199,6 +199,8 @@ import { fieldName } from './inputs/field-edit.js';
       swapState(normalizeState(raw));
       clearHistory();
     };
+    // Test-only write to the live state without an entry: fn(s) writes it; inside an open entry it joins it, otherwise it records nothing and moves the baseline.
+    window.__test_editState = (fn) => { applyEdit('Test edit', fn, { record: false }); };
     // Market scenario mode: Run and Revert (no render wait: they render themselves), and the revert snapshot as a JSON clone.
     window.__test_runMarketScenario = (raw) => runMarketScenario(raw);
     window.__test_revertMarketScenario = () => revertMarketScenario();

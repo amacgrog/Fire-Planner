@@ -1294,6 +1294,50 @@ async function mobile(browser) {
   await context.close();
 }
 
+// Task 3: the start-up load, __test_editState and the comparison's temporary state.
+async function loadHooksAndComparison(browser) {
+  for (const P of [US, CA]) {
+    const { context, page } = await open(browser, P, { seed: { spending: 61000 } });
+    await flush(page);
+    const h = await hist(page);
+    ok(`${P.name}: a saved plan loads with an empty history`, isDeepStrictEqual(h, { undo: [], redo: [] }) && (await disabled(page, 'undoBtn')), h);
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: { spending: 61000 } });
+    await page.evaluate(() => window.__test_editState((s) => { s.spending += 1000; }));
+    await domClick(page, '#realBtn.active, #nominalBtn.active');
+    await flush(page);
+    const h = await hist(page);
+    ok('US: __test_editState writes without an entry', isDeepStrictEqual(h.undo, []) && (await getState(page)).spending === 62000, h);
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: { spending: 61000 } });
+    await page.fill('#scenarioName', 'Baseline');
+    await page.click('#saveScenarioBtn');
+    await page.evaluate(() => {
+      const el = document.querySelector('[data-compare]');
+      el.checked = true;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await flush(page);
+    const shown = await page.evaluate(() => !document.getElementById('overlayCard').hidden);
+    await page.evaluate(() => { window.__keep = window.__test_getState(); });
+    const h0 = (await hist(page)).undo;
+    await page.fill('#spending', '70000');
+    await flush(page);
+    const mid = (await hist(page)).undo;
+    await page.press('#spending', 'Tab');
+    await flush(page);
+    const end = (await hist(page)).undo;
+    const same = await page.evaluate(() => window.__keep === window.__test_getState());
+    ok('US: typing with a comparison shown is one entry', shown && isDeepStrictEqual(mid, h0) && end.length === h0.length + 1
+      && /^Annual household spending/.test(end[0]) && isDeepStrictEqual(end.slice(1), h0) && same, { shown, h0, mid, end, same });
+    await context.close();
+  }
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -1304,6 +1348,7 @@ async function mobile(browser) {
     await names(browser);
     await goalsAndDismissals(browser);
     await mobile(browser);
+    await loadHooksAndComparison(browser);
   } finally {
     await browser.close();
   }

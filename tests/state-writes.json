@@ -1,7 +1,4 @@
 {
   "src/canada/main.js": 1,
-  "src/shared/ui/plans/saved-plan.js": 1,
-  "src/shared/ui/plans/scenario-comparison.js": 4,
-  "src/us/main.js": 1,
-  "src/us/ui/install-test-hooks.js": 5
+  "src/us/main.js": 1
 }
