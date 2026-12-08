@@ -27,8 +27,11 @@ const RR = (a, b) => `Investment return: ${a} → ${b}`;
 const RETIRE = (a, b) => `Partner A retirement age: Age ${a} → Age ${b}`;
 
 let errors = 0;
-async function open(browser, P, { seed = null, viewport = { width: 1280, height: 900 }, mcp = false } = {}) {
+async function open(browser, P, { seed = null, viewport = { width: 1280, height: 900 }, mcp = false, outsideWrites = false } = {}) {
   const context = await browser.newContext({ viewport });
+  // A page that makes a deliberate outside write (writeOutside) opts out of the runtime state-write check; it runs after the
+  // preload's init script, which the runner registers inside newContext, so it wins.
+  if (outsideWrites) await context.addInitScript(() => { globalThis.__testCheckStateWrites = false; });
   const page = await context.newPage();
   // A stub model context, so the MCP tools register (as test_ss_late_start.js does).
   if (mcp) await page.addInitScript(() => {
@@ -78,8 +81,8 @@ async function typeInto(page, id, v) {
   await page.press('#' + id, 'Tab');
   await flush(page);
 }
-// A write outside applyEdit: a test-hook write to the state (the test hooks still write directly until PR 4), then a render (the
-// active dollar-view button, which changes no view) absorbs it.
+// A deliberate outside write (its page opens with `outsideWrites`, which opts it out of the runtime check): a direct write to the
+// state, then a render (the active dollar-view button, which changes no view) absorbs it.
 async function writeOutside(page) {
   await page.evaluate(() => {
     window.__test_getState().spending += 1000;
@@ -384,7 +387,7 @@ async function us(browser) {
 
   // A write outside applyEdit is absorbed as "Other changes".
   {
-    const { context, page } = await open(browser, US);
+    const { context, page } = await open(browser, US, { outsideWrites: true });
     await writeOutside(page);
     const h = await hist(page);
     ok('US: a write outside applyEdit is recorded as Other changes', isDeepStrictEqual(h.undo, [OTHER]), h);
@@ -428,7 +431,7 @@ async function us(browser) {
 
   // A row box typed back to its old value records nothing.
   {
-    const { context, page } = await open(browser, US);
+    const { context, page } = await open(browser, US, { outsideWrites: true });
     const i = await addRow(page, 'extraExpenses');
     const ADD = `Added expense ${i + 1}`;
     const box = rowBox('extraExpenseFields', i, 'amount');
@@ -566,7 +569,7 @@ async function us(browser) {
 
   // Typed back to the old value records nothing (the blur closes the entry).
   {
-    const { context, page } = await open(browser, US, { seed: { spending: 60000 } });
+    const { context, page } = await open(browser, US, { seed: { spending: 60000 }, outsideWrites: true });
     await page.evaluate(() => {
       const d = document.getElementById('spending').closest('details');
       if (d) d.open = true;

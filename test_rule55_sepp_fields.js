@@ -15,7 +15,7 @@ const path = require('path');
   const hidden = (id) => page.evaluate((id) => document.getElementById(id).hidden, id);
   const set = (patch) =>
     page.evaluate((patch) => {
-      Object.assign(window.__test_getState(), patch);
+      window.__test_editState((s) => Object.assign(s, patch));
       window.__test_syncControls();
     }, patch);
   const fields = [['sepp72tK401A', 'sepp72tK401AAgeField'], ['sepp72tIraA', 'sepp72tIraAAgeField'], ['sepp72tK401B', 'sepp72tK401BAgeField'], ['sepp72tIraB', 'sepp72tIraBAgeField']];

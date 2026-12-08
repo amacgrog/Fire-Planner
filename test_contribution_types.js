@@ -18,7 +18,7 @@ const path = require('path');
   // reads the spouse range, $242,000-$252,000 of joint MAGI, above this couple's); a fully phased-out traditional IRA would be
   // taxed like a Roth and the type click below would change nothing.
   await page.evaluate(() => {
-    Object.assign(window.__test_getState(), { singlePerson: false, incomeA: 120000, incomeB: 120000, iraPctA: 100, iraPctB: 100, iraTypeA: 'traditional', iraTypeB: 'traditional', k401TypeA: 'traditional', k401TypeB: 'traditional', k401PctB: 0, catchupPctB: 0, matchB: 0 });
+    window.__test_editState((s) => Object.assign(s, { singlePerson: false, incomeA: 120000, incomeB: 120000, iraPctA: 100, iraPctB: 100, iraTypeA: 'traditional', iraTypeB: 'traditional', k401TypeA: 'traditional', k401TypeB: 'traditional', k401PctB: 0, catchupPctB: 0, matchB: 0 }));
     window.__test_syncControls();
     document.querySelectorAll('details').forEach((d) => d.setAttribute('open', ''));
   });

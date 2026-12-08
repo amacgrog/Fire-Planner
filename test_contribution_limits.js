@@ -32,7 +32,7 @@ const path = require('path');
   assert.strictEqual(await income(), 500000, 'income survives a reload');
   assert.strictEqual(await page.inputValue('#incomeA'), '$500,000', 'income shown formatted');
 
-  await page.evaluate(() => { const s = window.__test_getState(); s.incomeA = 600000; });
+  await page.evaluate(() => window.__test_editState((s) => { s.incomeA = 600000; }));
   await type('#spending', 70000);
   assert.strictEqual(await income(), 600000, 'income above 350,000 survives an edit of another field');
 
@@ -48,8 +48,7 @@ const path = require('path');
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.waitForTimeout(150);
   await page.evaluate(() => {
-    const s = window.__test_getState();
-    Object.assign(s, { singlePerson: false, ageA: 40, retireAgeA: 60, incomeA: 150000 });
+    window.__test_editState((s) => Object.assign(s, { singlePerson: false, ageA: 40, retireAgeA: 60, incomeA: 150000 }));
     window.__test_syncControls();
     document.getElementById('profitSharingPctA').closest('details').open = true;
   });
