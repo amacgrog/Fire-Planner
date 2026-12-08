@@ -493,8 +493,10 @@ async function us(browser) {
     const on = (await getState(page)).incomeSources[i].contribute;
     await page.keyboard.press('Control+z');
     await flush(page);
+    const focusId = await page.evaluate(() => document.activeElement && document.activeElement.id);
     ok('US: Ctrl+Z on a focused row checkbox redraws it', on === true && (await getState(page)).incomeSources[i]?.contribute === false
-      && (await page.evaluate((s) => document.querySelector(s)?.checked, contrib)) === false, await hist(page));
+      && (await page.evaluate((s) => document.querySelector(s)?.checked, contrib)) === false
+      && focusId === (await page.evaluate((s) => document.querySelector(s)?.id, contrib)) && focusId !== '', await hist(page));
     await context.close();
   }
 

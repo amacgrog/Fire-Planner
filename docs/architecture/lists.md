@@ -413,4 +413,4 @@ Test: `node test_dynamic_lists.js`, `node test_spending_and_fi_widgets.js`.
 
 ## Undo entries for list edits
 
-A row edit is one undo entry: a typed box merges under `list:<listKey>:<i>:<field>` until its `change` or the container's `focusout`; a select, a check, add and remove are one entry each. The field's `onSet` and the list's `onRemove` run inside the entry's `fn`, so their repairs (the asset-loan link, the linked-list redraw flag) undo with it. See [inputs-and-ui.md](inputs-and-ui.md), "Undo history".
+A row edit is one undo entry: a typed box merges under `list:<listKey>:<i>:<field>` until its `change` or the container's `focusout`; a select, a check, add and remove are one entry each. The field's `onSet` and the list's `onRemove` run inside the entry's `fn`, so their repairs (the asset-loan link: the unlink and the remap) undo with it. See [inputs-and-ui.md](inputs-and-ui.md), "Undo history".
