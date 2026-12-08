@@ -10,10 +10,10 @@ import { clampFedRateChangePct, fedRateYear } from '../../core/inputs/fed-rate-c
 import { clampSsStartAges } from '../../core/inputs/ss-start-age.js';
 
   // Employer profit sharing, % of pay, strictly 0 to 25; the box is rewritten only when the typed value was out of range.
-  const clampProfitSharing = (key) => {
-    const v = Math.min(25, Math.max(0, state[key]));
-    if (v !== state[key]) {
-      state[key] = v;
+  const clampProfitSharing = (s, key) => {
+    const v = Math.min(25, Math.max(0, s[key]));
+    if (v !== s[key]) {
+      s[key] = v;
       document.getElementById(key).value = v;
     }
   };
@@ -28,8 +28,8 @@ import { clampSsStartAges } from '../../core/inputs/ss-start-age.js';
     { key: 'incomeB', type: 'number' },
     { key: 'matchA', type: 'number' },
     { key: 'matchB', type: 'number' },
-    { key: 'profitSharingPctA', type: 'number', min: 0, max: 25, onInput: () => clampProfitSharing('profitSharingPctA') },
-    { key: 'profitSharingPctB', type: 'number', min: 0, max: 25, onInput: () => clampProfitSharing('profitSharingPctB') },
+    { key: 'profitSharingPctA', type: 'number', min: 0, max: 25, onInput: (s) => clampProfitSharing(s, 'profitSharingPctA') },
+    { key: 'profitSharingPctB', type: 'number', min: 0, max: 25, onInput: (s) => clampProfitSharing(s, 'profitSharingPctB') },
     { key: 'k401PctA', type: 'number', out: (v) => `${v}%`, outSync: 'contrib', syncAfter: 'contrib' },
     { key: 'k401PctB', type: 'number', out: (v) => `${v}%`, outSync: 'contrib', syncAfter: 'contrib' },
     { key: 'catchupPctA', type: 'number', out: (v) => `${v}%`, outSync: 'contrib', syncAfter: 'contrib' },
@@ -87,18 +87,18 @@ import { clampSsStartAges } from '../../core/inputs/ss-start-age.js';
     { key: 'ssMonthlyA', type: 'number' },
     // The start ages' MCP limits: 62 to SS_START_AGE_MAX_LAW_CHANGE (a literal: FIELDS is a load-time literal); the switch's own
     // limit is applied by clampSsStartAges.
-    { key: 'ssStartAgeA', type: 'number', min: 62, max: 75, resync: true, onInput: () => clampSsStartAges(state) },
+    { key: 'ssStartAgeA', type: 'number', min: 62, max: 75, resync: true, onInput: (s) => clampSsStartAges(s) },
     { key: 'ssMonthlyB', type: 'number' },
-    { key: 'ssStartAgeB', type: 'number', min: 62, max: 75, resync: true, onInput: () => clampSsStartAges(state) },
+    { key: 'ssStartAgeB', type: 'number', min: 62, max: 75, resync: true, onInput: (s) => clampSsStartAges(s) },
     // Feedback B2: the benefit cut, 0-100 (clamped on typing), and its start year, whose MCP limits are SS_BENEFIT_CUT_YEAR_MIN/MAX
     // (literals: FIELDS is a load-time literal); the year is rounded and clamped on `change` and on load, not while typing. Its
     // `onChange` runs only after an MCP write (a number box's listener runs `onInput`); the box's `change` is wired in
     // ss-benefit-cut-button.js, which also reads a blank box as the default.
-    { key: 'ssBenefitCutPct', type: 'number', min: 0, max: 100, resync: true, onInput: () => clampSsBenefitCutPct(state) },
+    { key: 'ssBenefitCutPct', type: 'number', min: 0, max: 100, resync: true, onInput: (s) => clampSsBenefitCutPct(s) },
     { key: 'ssBenefitCutStartYear', type: 'number', min: 2000, max: 2200, onChange: () => { state.ssBenefitCutStartYear = ssBenefitCutYear(state.ssBenefitCutStartYear, defaults.ssBenefitCutStartYear); } },
     // Feedback C2: the federal rate change, FED_RATE_PCT_MIN/MAX (-50 to 50, clamped on typing), and its start year,
     // FED_RATE_YEAR_MIN/MAX, settled as B2's (the box's `change` is wired in fed-rate-change-button.js; `onChange` runs after MCP).
-    { key: 'fedRateChangePct', type: 'number', min: -50, max: 50, resync: true, onInput: () => clampFedRateChangePct(state) },
+    { key: 'fedRateChangePct', type: 'number', min: -50, max: 50, resync: true, onInput: (s) => clampFedRateChangePct(s) },
     { key: 'fedRateChangeYear', type: 'number', min: 2000, max: 2200, onChange: () => { state.fedRateChangeYear = fedRateYear(state.fedRateChangeYear, defaults.fedRateChangeYear); } },
     // SS claiming optimizer PR 2: a widowed single person's survivor benefit (the quote age's limits are SSA's 60 to the survivor
     // full retirement age, 67 at most; the engine clamps what it reads, and normalizeState on load).
@@ -183,7 +183,7 @@ import { clampSsStartAges } from '../../core/inputs/ss-start-age.js';
     { key: 'ssSurvivorCoupleStartAge', type: 'choice', manual: true, valueAs: 'number', values: [null, 60, 61, 62, 63, 64, 65, 66, 67], fallback: null },
     { key: 'marryLater', type: 'bool', sync: 'controls', resync: ['controls'], reveals: [{ id: 'marriageAgeField', hidden: (s) => !s.marryLater }], mcp: true },
     // Feedback B1: turning it off lowers a start age above 70 to 70 (`onChange` runs before the resyncs).
-    { key: 'ssLateStartEnabled', type: 'bool', sync: 'controls', resync: ['controls'], onChange: () => clampSsStartAges(state), mcp: true },
+    { key: 'ssLateStartEnabled', type: 'bool', sync: 'controls', resync: ['controls'], onChange: (s) => clampSsStartAges(s), mcp: true },
     { key: 'ssCollectingA', type: 'bool', sync: 'controls', resync: [], mcp: true },
     { key: 'ssCollectingB', type: 'bool', sync: 'controls', resync: [], mcp: true },
     // SS PR 2: the widowed switch shows only in single-person mode, and its group only while it is on.

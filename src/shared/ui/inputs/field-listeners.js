@@ -1,7 +1,8 @@
 // Input listeners for the registered sidebar fields
 
 import { isDomWired } from '../../core/inputs/dyn-fields.js';
-import { state } from '../../core/store.js';
+import { applyEdit, closeEdit } from '../../core/edits.js';
+import { fieldEditLabel } from './field-edit.js';
 import { saveInputs } from '../plans/autosave.js';
 import { syncFieldOut } from './field-dom-sync.js';
 import { syncContributionControls } from './sync-contribution-controls.js';
@@ -16,15 +17,18 @@ import { syncControls } from '#country/ui/seam-syncControls';
     FIELDS.filter((field) => field.type === 'number').forEach((field) => {
       const id = field.key;
       document.getElementById(id).addEventListener('input', (e) => {
-        state[id] = Number(
+        const value = Number(
           e.target.classList.contains('money') ? e.target.value.replace(/[^0-9]/g, '') : e.target.value,
         ) || 0;
-        // A real edit un-dismisses a previously-dismissed "estimated" badge,
-        // regardless of what the new value is (even if it round-trips back to
-        // the default) — see the "estimated field badges" note in CLAUDE.md.
-        const dismissedIdx = state.dismissedEstimates.indexOf(id);
-        if (dismissedIdx !== -1) state.dismissedEstimates.splice(dismissedIdx, 1);
-        if (field.onInput) field.onInput();
+        applyEdit(fieldEditLabel(field), (s) => {
+          s[id] = value;
+          // A real edit un-dismisses a previously-dismissed "estimated" badge,
+          // regardless of what the new value is (even if it round-trips back to
+          // the default) — see the "estimated field badges" note in CLAUDE.md.
+          const dismissedIdx = s.dismissedEstimates.indexOf(id);
+          if (dismissedIdx !== -1) s.dismissedEstimates.splice(dismissedIdx, 1);
+          if (field.onInput) field.onInput(s);
+        }, { merge: 'field:' + id });
         if (field.inlineOut) syncFieldOut(field);
         if (field.resync) syncControls();
         scheduleRender(e.target);
@@ -32,18 +36,26 @@ import { syncControls } from '#country/ui/seam-syncControls';
         if (field.syncAfter === 'contrib') syncContributionControls();
       });
       // A released slider or a committed text field draws the pending passes now.
-      document.getElementById(id).addEventListener('change', flushRender);
+      document.getElementById(id).addEventListener('change', () => {
+        closeEdit('field:' + id);
+        flushRender();
+      });
+      // A box left with a typed value that was never committed (typed back to the old value) closes its entry here.
+      document.getElementById(id).addEventListener('blur', () => closeEdit('field:' + id));
     });
     FIELDS.filter(isDomWired).forEach((field) => {
       document.getElementById(field.key).addEventListener('change', (e) => {
-        state[field.key] =
+        const value =
           field.type === 'bool' ? e.target.checked : field.valueAs === 'number' ? Number(e.target.value) : e.target.value;
-        // A choice field that can be flagged as estimated (a state or province) is un-dismissed by an edit, as a number is.
-        if (CHOICE_ESTIMATE_IDS.includes(field.key)) {
-          const dismissedIdx = state.dismissedEstimates.indexOf(field.key);
-          if (dismissedIdx !== -1) state.dismissedEstimates.splice(dismissedIdx, 1);
-        }
-        if (field.onChange) field.onChange();
+        applyEdit(fieldEditLabel(field), (s) => {
+          s[field.key] = value;
+          // A choice field that can be flagged as estimated (a state or province) is un-dismissed by an edit, as a number is.
+          if (CHOICE_ESTIMATE_IDS.includes(field.key)) {
+            const dismissedIdx = s.dismissedEstimates.indexOf(field.key);
+            if (dismissedIdx !== -1) s.dismissedEstimates.splice(dismissedIdx, 1);
+          }
+          if (field.onChange) field.onChange(s);
+        });
         field.resync.forEach((name) => syncFns[name]());
         render();
         saveInputs();

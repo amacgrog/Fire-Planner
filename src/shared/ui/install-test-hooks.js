@@ -29,6 +29,8 @@ import { BASIC_IDS, GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
 import { defaults } from '#country/core/seam-defaults';
 import { computeRothOptimizer } from '#country/ui/seam-computeRothOptimizer';
 import { storeContext } from '#country/core/seam-storeContext';
+import { FIELDS } from '#country/ui/seam-FIELDS';
+import { fieldName } from './inputs/field-edit.js';
 
   // The country's part of the analysis bundle, set by the country installer (assignCountryAnalysis):
   // { renderChartView, cagrSims() } and, US only, begin() and once().
@@ -149,6 +151,8 @@ import { storeContext } from '#country/core/seam-storeContext';
     // Runs a field input's pending passes now: the light render, then the deferred one (the historical and Monte Carlo
     // views, the open analysis cards, the US bracket search). __test_flushLightRender runs only the light one.
     window.__test_flushRender = flushRender;
+    // The undo label name of every registered field that has an element (tests check they are unique)
+    window.__test_fieldNames = () => Object.fromEntries(FIELDS.filter((f) => document.getElementById(f.key)).map((f) => [f.key, fieldName(f.key)]));
     // Months PR 1: this planner's plan start keys (set-only, outside FIELDS), the month first.
     window.__test_planStartKeys = planStartKeys;
     window.__test_flushLightRender = flushLightRender;
