@@ -89,8 +89,11 @@ import { FIELDS } from '#country/ui/seam-FIELDS';
     return String(v);
   }
   export function fieldEditLabel(field) {
-    return (before, after) =>
-      `${fieldName(field.key)}: ${fieldValueText(field, before[field.key])} → ${fieldValueText(field, after[field.key])}`;
+    return (before, after) => {
+      const from = fieldValueText(field, before[field.key]), to = fieldValueText(field, after[field.key]);
+      // Equal shown values (a clamp changed another field, or only a dismissal was spliced): the name alone.
+      return from === to ? fieldName(field.key) : `${fieldName(field.key)}: ${from} → ${to}`;
+    };
   }
   // The label of a button-group edit: the values are shown as the text of the button each value selects.
   export function choiceEditLabel(name, key, idByValue) {
@@ -98,5 +101,8 @@ import { FIELDS } from '#country/ui/seam-FIELDS';
       const btn = document.getElementById(idByValue[String(v)]);
       return btn ? btn.textContent.trim() : String(v);
     };
-    return (before, after) => `${name}: ${show(before[key])} → ${show(after[key])}`;
+    return (before, after) => {
+      const from = show(before[key]), to = show(after[key]);
+      return from === to ? name : `${name}: ${from} → ${to}`;
+    };
   }

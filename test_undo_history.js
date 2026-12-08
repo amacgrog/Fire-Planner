@@ -386,6 +386,29 @@ async function us(browser) {
     await context.close();
   }
 
+  // A field edit whose own value ends where it began is labelled by name alone; undo restores what the clamp raised.
+  {
+    const { context, page } = await open(browser, US, { seed: { ageA: 50, retireAgeA: 55 } });
+    await page.evaluate(() => {
+      const el = document.getElementById('ageA');
+      const d = el.closest('details');
+      if (d) d.open = true;
+      for (const v of [60, 50]) {
+        el.value = v;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await flush(page);
+    const h = await hist(page), st = await getState(page);
+    await page.click('#undoBtn');
+    await flush(page);
+    const back = await getState(page);
+    ok('US: a field edit that ends at its old value is labelled by name alone', isDeepStrictEqual(h.undo, ['Partner A starting age'])
+      && st.ageA === 50 && st.retireAgeA === 60 && back.ageA === 50 && back.retireAgeA === 55, [h, st.retireAgeA, back.retireAgeA]);
+    await context.close();
+  }
+
   // An edit that prunes a dismissal is undone with it.
   {
     const { context, page } = await open(browser, US, { seed: { returnRate: 15, dismissedUnusualAssumptions: ['returnRate'] } });
