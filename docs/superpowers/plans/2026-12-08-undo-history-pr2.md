@@ -303,8 +303,8 @@ Run: `npm run build && node test_undo_history.js` — Expected: the new cases FA
   - `inputs-and-ui.md`, "Undo history": the field merge entries (`input` opens, `change` flushes then closes, `blur` closes),
     `field-edit.js` and the unique names, the wizard group (and its Escape blur), the shortcut guards (`modalOpen`, `defaultPrevented`, `isComposing`).
   - `test-inventory.md`: the new cases in `test_undo_history.js` and the Vitest case.
-  - `docs/reference.md`: a section `## Undo history, PR 2 of 4 (2026-12-08; V227 US, V109 Canada)` — what moved, the flush-before-close
-    order (trap 11) and the blur close (Review Focus 1), and the writers the report-mode check still lists (Step 3).
+  - `docs/reference.md`: a section `## Undo history, PR 2 of 4 (2026-12-08; V227 US, V109 Canada)` — what moved, the close-then-flush order and why the dismissal is still restored (trap 11)
+    and the blur close (Review Focus 1), and the writers the report-mode check still lists (Step 3).
 - [ ] **Step 2: Badges** US `V227`, Canada `V109`.
 - [ ] **Step 3: Full check.** `npm test` (exact; the structural guards include `state_writes.js` and the module map);
   `npm run test:ui` — Expected: PASS; copy the report-mode summary of writes still made outside `applyEdit` into the reference
