@@ -88,7 +88,7 @@ const PLANNERS = [
       assert.strictEqual(await page.inputValue('#loan0Rate'), '0', `[${p.key}] loan rate shows 0 after a reload`);
       // The renderer side: a loan row with NO rate key still renders 0 (only a field with `blank` renders ''). The add
       // button forces a rebuild of the whole list.
-      await page.evaluate(() => delete window.__test_getState().loans[0].rate);
+      await page.evaluate(() => window.__test_editState((s) => { delete s.loans[0].rate; }));
       await page.locator('#loanFields [data-dyn-add="loans"]').evaluate((b) => b.click());
       assert.strictEqual(await page.inputValue('#loan0Rate'), '0', `[${p.key}] a missing loan rate renders 0`);
       await page.locator('#loanFields [data-dyn-remove="1"]').evaluate((b) => b.click());

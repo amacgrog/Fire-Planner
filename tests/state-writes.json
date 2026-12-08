@@ -1,12 +1,4 @@
 {
-  "src/canada/core/inputs/fields.js": 2,
   "src/canada/main.js": 1,
-  "src/shared/core/inputs/clamps.js": 2,
-  "src/shared/ui/mcp-tools.js": 3,
-  "src/shared/ui/plans/saved-plan.js": 1,
-  "src/shared/ui/plans/scenario-comparison.js": 4,
-  "src/us/core/inputs/list-rules.js": 2,
-  "src/us/main.js": 1,
-  "src/us/ui/inputs/fields.js": 2,
-  "src/us/ui/install-test-hooks.js": 5
+  "src/us/main.js": 1
 }

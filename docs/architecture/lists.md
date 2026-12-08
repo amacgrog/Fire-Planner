@@ -177,7 +177,7 @@ growth of 30 holds 20 at once, and the box is rewritten to the held value on its
 function `assetLoanOptions(item, i)`: "Cash from savings" (-1), then each fixed-term loan row no other asset names; the row's own link is
 always listed. The loans list is `linked`: an add or remove of a loan row redraws the assets list, any other edit of a loan (its name too)
 refreshes it in place (`dynApplyVisibility` rebuilds the option lists, leaving a focused select alone). Removing a loan row calls
-`onRemove` -> `remapAssetLoans(assets, removed)` (a link to it becomes -1, a higher one moves down by one), and retyping a loan row to
+`onRemove(i, s)` -> `remapAssetLoans(assets, removed)` (a link to it becomes -1, a higher one moves down by one), and retyping a loan row to
 revolving calls `unlinkAssetLoan(assets, j)` (a card or a line of credit cannot be named; retyping it back does not restore the link); both run inside the row's `applyEdit`, so one Undo restores the retype and the link together.
 The asset's note (`assetNote`) says what the loan does (bought: starts when bought and borrows its original principal; owned: its
 balance is paid from the sale; kept: runs its term), warns "Sold the year after it is bought (age N)." for a sale at or before the buy
@@ -413,4 +413,4 @@ Test: `node test_dynamic_lists.js`, `node test_spending_and_fi_widgets.js`.
 
 ## Undo entries for list edits
 
-A row edit is one undo entry: a typed box merges under `list:<listKey>:<i>:<field>` until its `change` or the container's `focusout`; a select, a check, add and remove are one entry each. The field's `onSet` and the list's `onRemove` run inside the entry's `fn`, so their repairs (the asset-loan link: the unlink and the remap) undo with it. See [inputs-and-ui.md](inputs-and-ui.md), "Undo history".
+A row edit is one undo entry: a typed box merges under `list:<listKey>:<i>:<field>` until its `change` or the container's `focusout`; a select, a check, add and remove are one entry each. The field's `onSet(item, prev, s)` and the list's `onRemove(i, s)` run inside the entry's `fn`, so their repairs (the asset-loan link: the unlink and the remap) undo with it. See [inputs-and-ui.md](inputs-and-ui.md), "Undo history".

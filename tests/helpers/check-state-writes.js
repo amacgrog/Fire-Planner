@@ -1,6 +1,7 @@
 // Preloaded by tests/ui_scripts.js (`node -r`) into every root UI script: each browser context sets globalThis.__testCheckStateWrites
-// before the page runs, the page's edit module then warns "state written outside applyEdit: <keys>" once per key set, and this
-// preload counts the keys and, at process exit, writes <STATE_WRITES_DIR>/<script>.json ({ key: count }). Report mode only.
+// before the page runs, the page's edit module then logs (console.error) and throws "state written outside applyEdit: <keys>",
+// and this preload counts the keys and, at process exit, writes <STATE_WRITES_DIR>/<script>.json ({ key: count }). Check mode:
+// the runner fails a script whose file lists any key.
 const fs = require('fs');
 const path = require('path');
 const playwright = require('playwright');
@@ -14,7 +15,7 @@ const watched = new WeakSet(); // Browser.newPage calls newContext internally: w
 async function watch(context) {
   if (watched.has(context)) return;
   watched.add(context);
-  try { await context.addInitScript(INIT); } catch (e) { /* report mode never fails a run */ }
+  await context.addInitScript(INIT);
   const listen = (page) => page.on('console', (msg) => {
     const text = msg.text();
     if (!text.startsWith(PREFIX)) return;

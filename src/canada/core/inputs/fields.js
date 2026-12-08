@@ -2,17 +2,16 @@
 
 import { clampRetireAgeA, clampRetireAgeB } from '../../../shared/core/inputs/clamps.js';
 import { money } from '../../../shared/core/format/numbers.js';
-import { state } from '../../../shared/core/store.js';
 
-  const clampLifeExpectancyA = () =>
-    (state.lifeExpectancyA = Math.min(110, Math.max(state.lifeExpectancyA, state.ageA + 1)));
-  const clampLifeExpectancyB = () =>
-    (state.lifeExpectancyB = Math.min(110, Math.max(state.lifeExpectancyB, state.ageB + 1)));
+  const clampLifeExpectancyA = (s) =>
+    (s.lifeExpectancyA = Math.min(110, Math.max(s.lifeExpectancyA, s.ageA + 1)));
+  const clampLifeExpectancyB = (s) =>
+    (s.lifeExpectancyB = Math.min(110, Math.max(s.lifeExpectancyB, s.ageB + 1)));
   export const FIELDS = [
-    { key: 'ageA', type: 'number', resync: true, onInput: () => { clampRetireAgeA(); clampLifeExpectancyA(); } },
-    { key: 'ageB', type: 'number', resync: true, onInput: () => { clampRetireAgeB(); clampLifeExpectancyB(); } },
-    { key: 'lifeExpectancyA', type: 'number', out: (v) => `Age ${v}`, outSync: 'controls', resync: true, onInput: () => { clampLifeExpectancyA(); } },
-    { key: 'lifeExpectancyB', type: 'number', out: (v) => `Age ${v}`, outSync: 'controls', resync: true, onInput: () => { clampLifeExpectancyB(); } },
+    { key: 'ageA', type: 'number', resync: true, onInput: (s) => { clampRetireAgeA(s); clampLifeExpectancyA(s); } },
+    { key: 'ageB', type: 'number', resync: true, onInput: (s) => { clampRetireAgeB(s); clampLifeExpectancyB(s); } },
+    { key: 'lifeExpectancyA', type: 'number', out: (v) => `Age ${v}`, outSync: 'controls', resync: true, onInput: (s) => { clampLifeExpectancyA(s); } },
+    { key: 'lifeExpectancyB', type: 'number', out: (v) => `Age ${v}`, outSync: 'controls', resync: true, onInput: (s) => { clampLifeExpectancyB(s); } },
     { key: 'retireAgeA', type: 'number', out: (v) => `Age ${v}`, outSync: 'controls', resync: true },
     { key: 'retireAgeB', type: 'number', out: (v) => `Age ${v}`, outSync: 'controls', resync: true },
     { key: 'incomeA', type: 'number', out: (v) => money(v), outSync: 'controls', resync: true },

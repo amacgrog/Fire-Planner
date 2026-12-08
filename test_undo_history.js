@@ -27,9 +27,17 @@ const RR = (a, b) => `Investment return: ${a} → ${b}`;
 const RETIRE = (a, b) => `Partner A retirement age: Age ${a} → Age ${b}`;
 
 let errors = 0;
-async function open(browser, P, { seed = null, viewport = { width: 1280, height: 900 } } = {}) {
+async function open(browser, P, { seed = null, viewport = { width: 1280, height: 900 }, mcp = false, outsideWrites = false } = {}) {
   const context = await browser.newContext({ viewport });
+  // A page that makes a deliberate outside write (writeOutside) opts out of the runtime state-write check; it runs after the
+  // preload's init script, which the runner registers inside newContext, so it wins (tests/helpers/check-state-writes.js is the preload).
+  if (outsideWrites) await context.addInitScript(() => { globalThis.__testCheckStateWrites = false; });
   const page = await context.newPage();
+  // A stub model context, so the MCP tools register (as test_ss_late_start.js does).
+  if (mcp) await page.addInitScript(() => {
+    window.__tools = [];
+    document.modelContext = { registerTool: (t) => window.__tools.push(t) };
+  });
   await page.clock.install({ time: new Date('2026-06-15T12:00:00Z') });
   page.on('pageerror', (e) => {
     errors++;
@@ -73,8 +81,8 @@ async function typeInto(page, id, v) {
   await page.press('#' + id, 'Tab');
   await flush(page);
 }
-// A write outside applyEdit: a test-hook write to the state (the test hooks still write directly until PR 4), then a render (the
-// active dollar-view button, which changes no view) absorbs it.
+// A deliberate outside write (its page opens with `outsideWrites`, which opts it out of the runtime check): a direct write to the
+// state, then a render (the active dollar-view button, which changes no view) absorbs it.
 async function writeOutside(page) {
   await page.evaluate(() => {
     window.__test_getState().spending += 1000;
@@ -125,6 +133,11 @@ const boxValue = (page, sel) => page.evaluate((s) => { const el = document.query
 // Clicks Undo when it is enabled (a disabled button would make page.click wait 30 s; the case's checks then fail).
 async function clickUndo(page) {
   if (!(await disabled(page, 'undoBtn'))) await page.click('#undoBtn');
+}
+// Runs the update_fire_assumptions tool as the assistant does, then the pending render.
+async function mcp(page, input) {
+  await page.evaluate((i) => window.__tools.find((t) => t.name === 'update_fire_assumptions').execute(i), input);
+  await flush(page);
 }
 const rowCount = (page, container) => page.locator(`#${container} .dyn-row`).count();
 
@@ -374,7 +387,7 @@ async function us(browser) {
 
   // A write outside applyEdit is absorbed as "Other changes".
   {
-    const { context, page } = await open(browser, US);
+    const { context, page } = await open(browser, US, { outsideWrites: true });
     await writeOutside(page);
     const h = await hist(page);
     ok('US: a write outside applyEdit is recorded as Other changes', isDeepStrictEqual(h.undo, [OTHER]), h);
@@ -418,7 +431,7 @@ async function us(browser) {
 
   // A row box typed back to its old value records nothing.
   {
-    const { context, page } = await open(browser, US);
+    const { context, page } = await open(browser, US, { outsideWrites: true });
     const i = await addRow(page, 'extraExpenses');
     const ADD = `Added expense ${i + 1}`;
     const box = rowBox('extraExpenseFields', i, 'amount');
@@ -556,7 +569,7 @@ async function us(browser) {
 
   // Typed back to the old value records nothing (the blur closes the entry).
   {
-    const { context, page } = await open(browser, US, { seed: { spending: 60000 } });
+    const { context, page } = await open(browser, US, { seed: { spending: 60000 }, outsideWrites: true });
     await page.evaluate(() => {
       const d = document.getElementById('spending').closest('details');
       if (d) d.open = true;
@@ -909,6 +922,118 @@ async function us(browser) {
     ok('US: after reload: control disabled, plan kept', on && (await disabled(page, 'undoBtn')) && (await page.inputValue('#returnRate')) === '4.4');
     await context.close();
   }
+
+  // The MCP tool: one labelled entry per call.
+  {
+    const { context, page } = await open(browser, US, { seed: { ...SEED, spending: 60000 }, mcp: true });
+    const name = await boxLabel(page, '#spending');
+    await mcp(page, { spending: 72000 });
+    const h = await hist(page);
+    await clickUndo(page);
+    await flush(page);
+    ok('US: an MCP call is one entry', isDeepStrictEqual(h.undo, [`Assistant changed: ${name}: $60,000 → $72,000`])
+      && (await getState(page)).spending === 60000 && (await page.inputValue('#spending')) === '$60,000', { h, name });
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: SEED, mcp: true });
+    const input = { spending: 72000, returnRate: 6, retireAgeA: 58 };
+    const st = await getState(page);
+    const differs = st.spending !== 72000 && st.returnRate !== 6 && st.retireAgeA !== 58 && st.ageA <= 58;
+    const keys = await page.evaluate((ks) => window.__test_FIELDS.filter((f) => (f.type === 'number' || f.mcp) && ks.includes(f.key)).map((f) => f.key), Object.keys(input));
+    const nm = [];
+    for (const k of keys) nm.push(await boxLabel(page, '#' + k));
+    await mcp(page, input);
+    const h = await hist(page);
+    ok('US: an MCP call with three keys names them', differs && keys.length === 3 && isDeepStrictEqual(h.undo, ['Assistant changed: ' + nm.join(', ')]), { h, nm, keys, differs });
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: SEED, mcp: true });
+    const input = { spending: 72000, inflation: 3.1, returnRate: 6, retireAgeA: 58 };
+    const st = await getState(page);
+    const differs = st.spending !== 72000 && st.inflation !== 3.1 && st.returnRate !== 6 && st.retireAgeA !== 58 && st.ageA <= 58;
+    const keys = await page.evaluate((ks) => window.__test_FIELDS.filter((f) => (f.type === 'number' || f.mcp) && ks.includes(f.key)).map((f) => f.key), Object.keys(input));
+    const nm = [];
+    for (const k of keys) nm.push(await boxLabel(page, '#' + k));
+    await mcp(page, input);
+    const h = await hist(page);
+    ok('US: an MCP call with four keys says "and 1 more"', differs && keys.length === 4
+      && isDeepStrictEqual(h.undo, ['Assistant changed: ' + nm.slice(0, 3).join(', ') + ' and 1 more']), { h, nm, keys, differs });
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: SEED, mcp: true });
+    const name = await boxLabel(page, '#ageA');
+    await mcp(page, { ageA: 60 });
+    const h = await hist(page), st = await getState(page);
+    await clickUndo(page);
+    await flush(page);
+    const back = await getState(page);
+    ok('US: an MCP clamp joins its entry', isDeepStrictEqual(h.undo, [`Assistant changed: ${name}: 50 → 60`]) && st.retireAgeA === 60
+      && back.ageA === 50 && back.retireAgeA === 55 && isDeepStrictEqual((await hist(page)).undo, []), { h, st, back });
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: { ...SEED, spending: 60000, returnRate: 5 }, mcp: true });
+    const spendName = await boxLabel(page, '#spending'), rrName = await boxLabel(page, '#returnRate');
+    await openAround(page, '#spending');
+    await page.fill('#spending', '61000');
+    await mcp(page, { returnRate: 6 });
+    const h = await hist(page);
+    await clickUndo(page);
+    await flush(page);
+    const st = await getState(page);
+    ok('US: an MCP call while typing is its own entry', isDeepStrictEqual(h.undo, [`Assistant changed: ${rrName}: 5 → 6`, `${spendName}: $60,000 → $61,000`])
+      && st.returnRate === 5 && st.spending === 61000, { h, st, rrName, spendName });
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: { ...SEED, spending: 60000 }, mcp: true });
+    await mcp(page, { spending: 'x' });
+    await mcp(page, { spending: 60000 });
+    ok('US: an MCP call that changes nothing records nothing', isDeepStrictEqual((await hist(page)).undo, []) && (await disabled(page, 'undoBtn')), await hist(page));
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: SEED, mcp: true });
+    const from = await optText(page, '#planStartMonth', ''), to = await optText(page, '#planStartMonth', '4');
+    await mcp(page, { planStartMonth: 4 });
+    const h = await hist(page);
+    await clickUndo(page);
+    await flush(page);
+    ok('US: an MCP plan start key is in the label', isDeepStrictEqual(h.undo, [`Assistant changed: Plan start month: ${from} → ${to}`])
+      && !('planStartMonth' in (await getState(page))), { h, from, to });
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: { ...SEED, spending: 60000, returnRate: 5 } });
+    const name = await boxLabel(page, '#spending');
+    await openAround(page, '#spending');
+    await page.fill('#spending', '61000');
+    await page.evaluate(() => window.__test_editState((s) => { s.returnRate = 6; }));
+    await page.press('#spending', 'Tab');
+    await flush(page);
+    const h = await hist(page), st = await getState(page);
+    await clickUndo(page);
+    await flush(page);
+    const back = await getState(page);
+    ok('US: __test_editState inside an open entry joins it', isDeepStrictEqual(h.undo, [`${name}: $60,000 → $61,000`])
+      && st.returnRate === 6 && back.spending === 60000 && back.returnRate === 5, { h, st, back });
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: { ...SEED, spending: 60000 }, mcp: true });
+    const name = await boxLabel(page, '#spending');
+    await openAround(page, '#spending');
+    await page.fill('#spending', '61000');
+    await mcp(page, { spending: 'x' });
+    await page.press('#spending', 'Tab');
+    await flush(page);
+    const h = await hist(page);
+    ok('US: an MCP call with nothing accepted leaves a typed entry open', isDeepStrictEqual(h.undo, [`${name}: $60,000 → $61,000`]), h);
+    await context.close();
+  }
 }
 
 // The hand-wired inputs (PR 3 task 2): plan start, survivor start selects, the withdrawal-rate boxes, the start-year rules.
@@ -1067,6 +1192,17 @@ async function canada(browser) {
       && (await page.getAttribute('#pensionNoneBtn', 'aria-checked')) === 'true', h);
     await context.close();
   }
+  {
+    const { context, page } = await open(browser, CA, { seed: { ageA: 50, retireAgeA: 55, lifeExpectancyA: 60 } });
+    await typeInto(page, 'ageA', 62);
+    const h = await hist(page), st = await getState(page);
+    await page.click('#undoBtn');
+    await flush(page);
+    const back = await getState(page);
+    ok('Canada: a clamped edit is one entry', h.undo.length === 1 && st.retireAgeA === 62 && st.lifeExpectancyA === 63
+      && back.ageA === 50 && back.retireAgeA === 55 && back.lifeExpectancyA === 60, [h, st.retireAgeA, st.lifeExpectancyA, back]);
+    await context.close();
+  }
   const { context, page } = await open(browser, CA);
   await domClick(page, '[data-dyn-add="extraExpenses"]');
   await flush(page);
@@ -1166,9 +1302,10 @@ async function goalsAndDismissals(browser) {
 }
 
 async function mobile(browser) {
-  const { context, page } = await open(browser, US, { viewport: { width: 390, height: 844 } });
+  const { context, page } = await open(browser, US, { viewport: { width: 390, height: 844 }, mcp: true });
   await action(page, 'ssTrusteesCutBtn');
   await typeInto(page, 'returnRate', 3.3);
+  await mcp(page, { spending: 71000, inflation: 3.1, retireAgeA: 58, returnRate: 6 });
   const li = await addRow(page, 'extraExpenses');
   const lbox = rowBox('extraExpenseFields', li, 'amount');
   await openAround(page, lbox);
@@ -1181,7 +1318,7 @@ async function mobile(browser) {
     const r = document.getElementById('undoPanel').getBoundingClientRect();
     return { over: document.documentElement.scrollWidth > document.documentElement.clientWidth, left: r.left, right: r.right, w: innerWidth };
   });
-  ok('mobile 390×844: no horizontal overflow with the menu open after a field and a list-row edit', labelled && !m.over && m.left >= 0 && m.right <= m.w, m);
+  ok('mobile 390×844: no horizontal overflow with the menu open after a field, an MCP call and a list-row edit', labelled && (await undoRows(page)).some((t) => t.startsWith('Assistant changed: ')) && !m.over && m.left >= 0 && m.right <= m.w, m);
   // Escape and an outside click close the menu.
   await page.keyboard.press('Escape');
   const esc = await panelHidden(page);
@@ -1189,6 +1326,50 @@ async function mobile(browser) {
   await page.mouse.click(5, 600);
   ok('menu closes on Escape and on an outside click', esc && (await panelHidden(page)) && (await page.getAttribute('#undoMenuBtn', 'aria-expanded')) === 'false');
   await context.close();
+}
+
+// Task 3: the start-up load, __test_editState and the comparison's temporary state.
+async function loadHooksAndComparison(browser) {
+  for (const P of [US, CA]) {
+    const { context, page } = await open(browser, P, { seed: { spending: 61000 } });
+    await flush(page);
+    const h = await hist(page);
+    ok(`${P.name}: a saved plan loads with an empty history`, isDeepStrictEqual(h, { undo: [], redo: [] }) && (await disabled(page, 'undoBtn')), h);
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: { spending: 61000 } });
+    await page.evaluate(() => window.__test_editState((s) => { s.spending += 1000; }));
+    await domClick(page, '#realBtn.active, #nominalBtn.active');
+    await flush(page);
+    const h = await hist(page);
+    ok('US: __test_editState writes without an entry', isDeepStrictEqual(h.undo, []) && (await getState(page)).spending === 62000, h);
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: { spending: 61000 } });
+    await page.fill('#scenarioName', 'Baseline');
+    await page.click('#saveScenarioBtn');
+    await page.evaluate(() => {
+      const el = document.querySelector('[data-compare]');
+      el.checked = true;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await flush(page);
+    const shown = await page.evaluate(() => !document.getElementById('overlayCard').hidden);
+    await page.evaluate(() => { window.__keep = window.__test_getState(); });
+    const h0 = (await hist(page)).undo;
+    await page.fill('#spending', '70000');
+    await flush(page);
+    const mid = (await hist(page)).undo;
+    await page.press('#spending', 'Tab');
+    await flush(page);
+    const end = (await hist(page)).undo;
+    const same = await page.evaluate(() => window.__keep === window.__test_getState());
+    ok('US: typing with a comparison shown is one entry', shown && isDeepStrictEqual(mid, h0) && end.length === h0.length + 1
+      && /^Annual household spending/.test(end[0]) && isDeepStrictEqual(end.slice(1), h0) && same, { shown, h0, mid, end, same });
+    await context.close();
+  }
 }
 
 (async () => {
@@ -1201,6 +1382,7 @@ async function mobile(browser) {
     await names(browser);
     await goalsAndDismissals(browser);
     await mobile(browser);
+    await loadHooksAndComparison(browser);
   } finally {
     await browser.close();
   }

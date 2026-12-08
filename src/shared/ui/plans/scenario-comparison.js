@@ -4,20 +4,18 @@ import { escapeHtml, compact, money } from '../../core/format/numbers.js';
 import { simulate } from '../../core/projection/simulate.js';
 import { deltaAge, deltaMoney, overlayColors } from '../../core/analysis/scenario-helpers.js';
 import { displayValue } from '../../core/format/charts.js';
-import { assignState, compareIds, scenarios, state } from '../../core/store.js';
+import { compareIds, scenarios, state } from '../../core/store.js';
+import { withTemporaryState } from '../../core/edits.js';
 import { chartAxisColor, chartGridColor, chartZeroLineColor } from '../charts/chart-colors.js';
 import { scenarioSnapshot } from './market-scenario-snapshot.js';
 import { normalizeState } from '#country/ui/seam-normalizeState';
 
   export function computeScenarioMetrics(scenarioState) {
-    const backup = state;
-    assignState(normalizeState(scenarioState));
-    let out;
-    try {
+    return withTemporaryState(normalizeState(scenarioState), () => {
       const sim = simulate();
       const retirement = sim.rows.find((r) => r.year === sim.retirementYear) || sim.rows[0],
         end = sim.rows.at(-1);
-      out = {
+      return {
         retireLabel: state.singlePerson
           ? `Age ${state.retireAgeA}`
           : `A ${state.retireAgeA} / B ${state.retireAgeB}`,
@@ -32,21 +30,13 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
         depleted: !!sim.depletedAge,
         endAssets: displayValue(end.total, end.year, end.cumFactor),
       };
-    } finally {
-      assignState(backup);
-    }
-    return out;
+    });
   }
   function computeOverlaySeriesFor(name, scenarioState) {
-    const backup = state;
-    assignState(normalizeState(scenarioState));
-    let rows;
-    try {
+    const rows = withTemporaryState(normalizeState(scenarioState), () => {
       const sim = simulate();
-      rows = sim.rows.map((r) => ({ age: r.age, value: displayValue(r.total, r.year, r.cumFactor) }));
-    } finally {
-      assignState(backup);
-    }
+      return sim.rows.map((r) => ({ age: r.age, value: displayValue(r.total, r.year, r.cumFactor) }));
+    });
     return { name, rows };
   }
   function renderOverlayChart(active) {

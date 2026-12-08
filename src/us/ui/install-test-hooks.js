@@ -5,7 +5,8 @@ import { dependentsInYear, qualifyingChildCount } from '../../shared/core/inputs
 import { runHistoricalCyclesFresh, runMonteCarlo, simulate, simulateFresh, simulateHistorical } from '../../shared/core/projection/simulate.js';
 import { mortgageSchedule } from '../../shared/core/income/spending-and-loans.js';
 import { state } from '../../shared/core/store.js';
-import { clearHistory, swapState } from '../../shared/core/edits.js';
+import { clearHistory, swapState, withTemporaryState } from '../../shared/core/edits.js';
+import { cloneState } from '../../shared/core/analysis/scenario-helpers.js';
 import { assignScenarioHistory, assignScenarioSnapshot } from '../../shared/ui/plans/market-scenario-snapshot.js';
 import { assignMovePreview } from '../../shared/ui/plans/move-preview-snapshot.js';
 import { taxIndexFactor } from '../../shared/core/projection/year-factors.js';
@@ -302,13 +303,9 @@ import { assignCountryAnalysis } from '../../shared/ui/install-test-hooks.js';
     window.__test_inhNoDrawCalls = (reset) => { const n = testHooks.inhNoDrawCalls; if (reset) testHooks.inhNoDrawCalls = 0; return n; };
     window.__test_irmaaInYearCalls = (reset) => { const n = testHooks.irmaaInYearCalls; if (reset) testHooks.irmaaInYearCalls = 0; return n; };
     window.__test_inherited.sourcesInh = () => [SOURCES_JOINT, SOURCES_SINGLE, SOURCES_A, SOURCES_B].map((s) => [s.inherited, s.inheritedA, s.inheritedB, s.inheritedExclA, s.inheritedExclB]);
-    // Test-only: run fn with state patched, restoring it afterwards.
-    window.__test_withState = (patch, fn) => {
-      const saved = {};
-      for (const k of Object.keys(patch)) saved[k] = state[k];
-      Object.assign(state, patch);
-      try { return fn(); } finally { Object.assign(state, saved); }
-    };
+    // Test-only: run fn with a copy of state ({ ...cloneState(state), ...patch }). fn sees a new state object (a nested write
+    // cannot reach the live rows) and must not make a recorded edit (withTemporaryState throws).
+    window.__test_withState = (patch, fn) => withTemporaryState({ ...cloneState(state), ...patch }, fn);
     window.__test_payrollTax = withStoreCtx(payrollTax);
     window.__test_selfEmploymentTax = (se, w, y) => ({ ...selfEmploymentTax(storeContext({ withPlan: false }), se, w, y, SE_OUT) });
     window.__test_streamCoverBits = streamCoverBits;
@@ -329,17 +326,11 @@ import { assignCountryAnalysis } from '../../shared/ui/install-test-hooks.js';
       streamPlanContributions({ n: items.length, items }, r, limits, pair(personalPretax), STREAM_PLAN);
       return { out: JSON.parse(JSON.stringify(STREAM_PLAN)), rooms: r };
     };
-    window.__test_retirementContributions = (patch, args) => {
-      const saved = JSON.parse(JSON.stringify(state));
-      try {
-        Object.assign(state, patch);
+    window.__test_retirementContributions = (patch, args) =>
+      withTemporaryState({ ...cloneState(state), ...patch }, () => {
         if (Array.isArray(args.streamList)) args = { ...args, streamList: { n: args.streamList.length, items: args.streamList } };
         return retirementContributions(storeContext({ withPlan: false }), args);
-      } finally {
-        for (const k of Object.keys(state)) delete state[k];
-        Object.assign(state, saved);
-      }
-    };
+      });
     window.__test_penalty = { penaltyStatus, rule55Applies: (...a) => rule55Applies(state, ...a), rothSlotSplit, accountStatuses: (c) => accountStatuses(state, c) };
     window.__test_accounts = { accountsNew: () => accountsNew(state), accountsContribute, accountsConvert, accountsDraw, accountsClone, accountsRestore, accountBalances };
     window.__test_FIELDS = FIELDS;

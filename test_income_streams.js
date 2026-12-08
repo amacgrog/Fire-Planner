@@ -106,7 +106,7 @@ const path = require('path');
     await page.waitForTimeout(300);
     await page.evaluate(
       ([p, ls]) => {
-        Object.assign(window.__test_getState(), p, { incomeSources: ls });
+        window.__test_editState((s) => Object.assign(s, p, { incomeSources: ls }));
         document.getElementById('singlePerson').checked = !!p.singlePerson;
         document.getElementById('singlePerson').dispatchEvent(new Event('change', { bubbles: true }));
       },

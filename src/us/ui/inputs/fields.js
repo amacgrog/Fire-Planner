@@ -2,7 +2,6 @@
 
 import { clampRetireAgeA, clampRetireAgeB } from '../../../shared/core/inputs/clamps.js';
 import { money } from '../../../shared/core/format/numbers.js';
-import { state } from '../../../shared/core/store.js';
 import { clampLifeExpectancyA, clampLifeExpectancyB } from '../../core/inputs/list-rules.js';
 import { defaults } from '../../core/inputs/defaults.js';
 import { clampSsBenefitCutPct, ssBenefitCutYear } from '../../core/inputs/ss-benefit-cut.js';
@@ -18,10 +17,10 @@ import { clampSsStartAges } from '../../core/inputs/ss-start-age.js';
     }
   };
   export const FIELDS = [
-    { key: 'ageA', type: 'number', resync: true, onInput: () => { clampRetireAgeA(); clampLifeExpectancyA(); } },
-    { key: 'ageB', type: 'number', resync: true, onInput: () => { clampRetireAgeB(); clampLifeExpectancyB(); } },
-    { key: 'lifeExpectancyA', type: 'number', out: (v) => `Age ${v}`, outSync: 'controls', resync: true, onInput: () => { clampLifeExpectancyA(); } },
-    { key: 'lifeExpectancyB', type: 'number', out: (v) => `Age ${v}`, outSync: 'controls', resync: true, onInput: () => { clampLifeExpectancyB(); } },
+    { key: 'ageA', type: 'number', resync: true, onInput: (s) => { clampRetireAgeA(s); clampLifeExpectancyA(s); } },
+    { key: 'ageB', type: 'number', resync: true, onInput: (s) => { clampRetireAgeB(s); clampLifeExpectancyB(s); } },
+    { key: 'lifeExpectancyA', type: 'number', out: (v) => `Age ${v}`, outSync: 'controls', resync: true, onInput: (s) => { clampLifeExpectancyA(s); } },
+    { key: 'lifeExpectancyB', type: 'number', out: (v) => `Age ${v}`, outSync: 'controls', resync: true, onInput: (s) => { clampLifeExpectancyB(s); } },
     { key: 'retireAgeA', type: 'number', out: (v) => `Age ${v}`, outSync: 'controls', resync: true },
     { key: 'retireAgeB', type: 'number', out: (v) => `Age ${v}`, outSync: 'controls', resync: true },
     { key: 'incomeA', type: 'number' },
@@ -95,11 +94,11 @@ import { clampSsStartAges } from '../../core/inputs/ss-start-age.js';
     // `onChange` runs only after an MCP write (a number box's listener runs `onInput`); the box's `change` is wired in
     // ss-benefit-cut-button.js, which also reads a blank box as the default.
     { key: 'ssBenefitCutPct', type: 'number', min: 0, max: 100, resync: true, onInput: (s) => clampSsBenefitCutPct(s) },
-    { key: 'ssBenefitCutStartYear', type: 'number', min: 2000, max: 2200, onChange: () => { state.ssBenefitCutStartYear = ssBenefitCutYear(state.ssBenefitCutStartYear, defaults.ssBenefitCutStartYear); } },
+    { key: 'ssBenefitCutStartYear', type: 'number', min: 2000, max: 2200, onChange: (s) => { s.ssBenefitCutStartYear = ssBenefitCutYear(s.ssBenefitCutStartYear, defaults.ssBenefitCutStartYear); } },
     // Feedback C2: the federal rate change, FED_RATE_PCT_MIN/MAX (-50 to 50, clamped on typing), and its start year,
     // FED_RATE_YEAR_MIN/MAX, settled as B2's (the box's `change` is wired in fed-rate-change-button.js; `onChange` runs after MCP).
     { key: 'fedRateChangePct', type: 'number', min: -50, max: 50, resync: true, onInput: (s) => clampFedRateChangePct(s) },
-    { key: 'fedRateChangeYear', type: 'number', min: 2000, max: 2200, onChange: () => { state.fedRateChangeYear = fedRateYear(state.fedRateChangeYear, defaults.fedRateChangeYear); } },
+    { key: 'fedRateChangeYear', type: 'number', min: 2000, max: 2200, onChange: (s) => { s.fedRateChangeYear = fedRateYear(s.fedRateChangeYear, defaults.fedRateChangeYear); } },
     // SS claiming optimizer PR 2: a widowed single person's survivor benefit (the quote age's limits are SSA's 60 to the survivor
     // full retirement age, 67 at most; the engine clamps what it reads, and normalizeState on load).
     { key: 'ssSurvivorMonthlyFra', type: 'number' },

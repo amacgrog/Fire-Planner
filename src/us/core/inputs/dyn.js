@@ -96,15 +96,15 @@ import { remapAssetLoans, unlinkAssetLoan } from './list-rules.js';
       tip: "Each loan's payment and remaining balance are included in the projection. A card's balance is paid down month by month at the payment you choose or the minimum, whichever is larger. A fixed-term loan can start at a later age: its money arrives as cash that year. Add as many as you have; remove one with the × on its row.",
       // PR 8: an other asset can name a row (its Paid with): removing a row keeps the links valid, and the assets' options follow.
       linked: ['otherAssets'],
-      onRemove: (i) => remapAssetLoans(state.otherAssets, i),
+      onRemove: (i, s) => remapAssetLoans(s.otherAssets, i),
       fresh: () => ({ name: '', principal: 0, balance: 0, rate: 0, term: 0, extra: 0, type: 'amortized', minPct: 2, minFloor: 25, payment: 0 }),
       fields: [
         { key: 'name', kind: 'text', label: 'Loan name', placeholder: 'e.g. Car loan' },
         {
           ...DYN_LOAN_TYPE_FIELD,
           // PR 8: an asset cannot name a card or a line of credit: retyping a named row unlinks it (the asset pays cash).
-          onSet: (it) => {
-            if (it.type === 'revolving') unlinkAssetLoan(state.otherAssets, state.loans.indexOf(it));
+          onSet: (it, prev, s) => {
+            if (it.type === 'revolving') unlinkAssetLoan(s.otherAssets, s.loans.indexOf(it));
             return false;
           },
         },

@@ -23,7 +23,7 @@ const path = require('path');
   // nondeductible, which would build basis at 0%), so the plan has no basis until the slider moves. A real render through the
   // input path (as tests/snapshot_ui.js does with #spending): syncControls does not render.
   await page.evaluate(() => {
-    Object.assign(window.__test_getState(), { tradIraA: 300000, iraPctA: 0, iraPctB: 0, tradIraBasisPctA: 0, tradIraBasisPctB: 0 });
+    window.__test_editState((s) => Object.assign(s, { tradIraA: 300000, iraPctA: 0, iraPctB: 0, tradIraBasisPctA: 0, tradIraBasisPctB: 0 }));
     window.__test_syncControls();
     const sp = document.getElementById('spending');
     sp.dispatchEvent(new Event('input', { bubbles: true }));
@@ -58,10 +58,10 @@ const path = require('path');
   assert(await page.locator('#iraBackdoorAField').isVisible(), 'A backdoor row visible after Traditional');
   // owner-like inputs: both covered by a Roth 401(k), the IRA fully phased out (nondeductible), nothing pre-tax
   await page.evaluate(() => {
-    Object.assign(window.__test_getState(), {
+    window.__test_editState((s) => Object.assign(s, {
       filingStatus: 'mfj', ageA: 58, ageB: 56, incomeA: 115000, incomeB: 72000, retireAgeA: 65, retireAgeB: 65, k401TypeA: 'roth',
       k401TypeB: 'roth', k401PctA: 10, k401PctB: 10, iraPctA: 100, iraPctB: 100, tradIraA: 0, tradIraB: 0, tradIraBasisPctA: 0,
-    });
+    }));
     window.__test_syncControls();
     const sp = document.getElementById('spending');
     sp.dispatchEvent(new Event('input', { bubbles: true }));

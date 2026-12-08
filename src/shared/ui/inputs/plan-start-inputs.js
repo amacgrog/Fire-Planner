@@ -81,18 +81,20 @@ import { render } from '#country/ui/seam-render';
   // The undo label of a key's edit: its name, then the shown value before and after. The eight 'Tax withheld' boxes share one label
   // text, so a 'false' / 'true' box is named by its label and its <small> ("Tax withheld, On Partner A's pension paid before the plan
   // start"; a small that names no partner gets ", Partner A" / ", Partner B" from the key's last letter, so all eight differ).
-  function planStartEditLabel(key) {
+  export function planStartEditName(key) {
     const kind = kindOf(key);
-    const name = () => {
-      if (kind !== 'false' && kind !== 'true') return fieldName(key);
-      const label = document.querySelector(`label[for="${key}"]`);
-      if (!label) return key;
-      const small = label.querySelector('small'),
-        text = small ? small.textContent.trim() : '',
-        side = /[AB]$/.exec(key);
-      // The suffix keeps the names unique (test_undo_history.js: 'a withheld box has its own name', US and Canada).
-      return `${mainLabelText(label)}, ${text}${side && !/Partner [AB]/.test(text) ? `, Partner ${side[0]}` : ''}`;
-    };
+    if (kind !== 'false' && kind !== 'true') return fieldName(key);
+    const label = document.querySelector(`label[for="${key}"]`);
+    if (!label) return key;
+    const small = label.querySelector('small'),
+      text = small ? small.textContent.trim() : '',
+      side = /[AB]$/.exec(key);
+    // The suffix keeps the names unique (test_undo_history.js: 'a withheld box has its own name', US and Canada).
+    return `${mainLabelText(label)}, ${text}${side && !/Partner [AB]/.test(text) ? `, Partner ${side[0]}` : ''}`;
+  }
+  export function planStartEditLabel(key) {
+    const kind = kindOf(key);
+    const name = () => planStartEditName(key);
     const show = (v) => {
       if (kind === 'month') {
         const want = v === undefined ? '' : String(v),

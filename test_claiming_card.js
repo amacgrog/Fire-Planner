@@ -229,7 +229,7 @@ async function check(name, fn) {
       const n = (await card(page)).searches;
       const before = (await card(page)).result;
       await page.evaluate(() => {
-        window.__test_getState().oneTimeIncome[0].name = 'Bequest';
+        window.__test_editState((s) => { s.oneTimeIncome[0].name = 'Bequest'; });
       });
       await fullRender(page);
       await flush(page);
@@ -305,7 +305,7 @@ async function check(name, fn) {
       await load(page, WIDOWED);
       await flush(page);
       await page.evaluate(() => {
-        window.__test_getState().spending += 1000;
+        window.__test_editState((s) => { s.spending += 1000; });
       });
       assert.strictEqual(await page.evaluate(() => window.__test_applyClaim()), false);
       const c = await card(page);

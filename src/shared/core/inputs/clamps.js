@@ -1,6 +1,4 @@
-// Input clamps run by the field registries' onInput hooks (they write the store's state)
+// Input clamps run by the field registries' onInput hooks (each writes the state it is given)
 
-import { state } from '../store.js';
-
-  export const clampRetireAgeA = () => (state.retireAgeA = Math.min(70, Math.max(state.retireAgeA, state.ageA)));
-  export const clampRetireAgeB = () => (state.retireAgeB = Math.min(70, Math.max(state.retireAgeB, state.ageB)));
+  export const clampRetireAgeA = (s) => (s.retireAgeA = Math.min(70, Math.max(s.retireAgeA, s.ageA)));
+  export const clampRetireAgeB = (s) => (s.retireAgeB = Math.min(70, Math.max(s.retireAgeB, s.ageB)));

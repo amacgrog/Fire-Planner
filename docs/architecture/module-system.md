@@ -67,13 +67,12 @@ nothing needs converting by hand.
   Canada `fields.js` / `field-meta.js`) and by `core/format/charts.js` (`displayValue`); the engine never does
   (`tests/engine_purity.js`). One exception the static guard cannot see: the `contextFor` factory the UI passes into the core
   analysis and optimizer functions (`stateContextFor` -> `variantContext`) reads the store when called, so those functions are pure
-  for a given factory, like `rowFn`. The sanctioned remaining writes to `state` are input writes: the input handlers and
-  their clamps (field listeners, button groups, `inputs/clamps.js`, the life-expectancy clamps in the US `list-rules.js` and the
-  Canada `fields.js`, the Social Security start-age clamp in the US `ss-start-age.js`, the US benefit cut's `ss-benefit-cut.js` and the US federal rate what-if's
-  `fed-rate-change.js` clamps, the MCP tool, load / undo / reset; the list rows, the plan start inputs, the survivor selects, `headline-tiles.js`,
-  the goal chips and the start-year `change` rules write through `applyEdit`),
-  `src/us/ui/results/plan-optimizer.js` (Apply writes `storedPlan`; Clear sets it to null). Centralizing them is item 6 of
-  `docs/roadmap.md`.
+  for a given factory, like `rowFn`. Every write to `state` goes through the edit module `src/shared/core/edits.js`
+  (plus the two `main.js` start-up lines): `applyEdit` for an edit (the field listeners, button groups, list rows, plan start inputs, the clamps
+  (`clampRetireAgeA(s)`, the life-expectancy clamps, the Social Security start-age, benefit-cut and federal rate clamps, which take the state and run inside the
+  edit's `fn`), the MCP tool: one `applyEdit` per call), `replaceState` / `recordEntry` for the whole-state actions, `swapState` for a preview or the start-up load,
+  `withTemporaryState` for a temporary swap (the scenario comparison, `__test_withState`). `tests/state_writes.js` ratchets the static writers
+  (only the two `main.js` entries remain); the runtime check throws in the UI scripts. Item 6 of `docs/roadmap.md` is closed.
 - **Country seams: shared code imports country code as `#country/<name>`.** `src/package.json` maps it to `src/us/<name>.js` or
   `src/canada/<name>.js`; `scripts/build.js` passes the planner's name as the esbuild condition (a build without it fails with
   `Could not resolve "#country/..."`), and plain Node resolves it with `--conditions=us|canada`. Both countries must provide

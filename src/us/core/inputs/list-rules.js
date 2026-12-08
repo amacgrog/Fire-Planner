@@ -135,10 +135,10 @@ import { rowMonthKeys } from '../../../shared/core/income/year-share.js';
   export function unlinkAssetLoan(assets, j) {
     for (const a of assets) if (a.loan === j) a.loan = -1;
   }
-  export const clampLifeExpectancyA = () =>
-    (state.lifeExpectancyA = Math.min(110, Math.max(state.lifeExpectancyA, state.ageA + 1)));
-  export const clampLifeExpectancyB = () =>
-    (state.lifeExpectancyB = Math.min(110, Math.max(state.lifeExpectancyB, state.ageB + 1)));
+  export const clampLifeExpectancyA = (s) =>
+    (s.lifeExpectancyA = Math.min(110, Math.max(s.lifeExpectancyA, s.ageA + 1)));
+  export const clampLifeExpectancyB = (s) =>
+    (s.lifeExpectancyB = Math.min(110, Math.max(s.lifeExpectancyB, s.ageB + 1)));
   // load-time: creates an empty Map; reads nothing
   // Registry reveals by element id, so code that shows or hides a whole group of elements (the partner-B
   // loop in syncControls) does not undo a reveal that hides one of them.
