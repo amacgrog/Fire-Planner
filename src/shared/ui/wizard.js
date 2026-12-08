@@ -1,5 +1,6 @@
 // The first-run wizard: steps, dismiss and close
 
+import { beginGroup, endGroup } from '../core/edits.js';
 import { state } from '../core/store.js';
 import { expandBanner } from './layout/collapsible-banners.js';
 import { setMobileView } from './layout/mobile-view.js';
@@ -15,6 +16,15 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
   // data-title and data-note (the "Step i of N" prefix is added here).
   const wizardSteps = Array.from(document.querySelectorAll('#wizardModal [data-wizard-step]'));
   let wizardStep = 1;
+  // One wizard run is one undo entry: the group opens with the overlay and ends here. A typed box still holding a
+  // pending `change` is blurred first, so that change drives the real field inside the group.
+  function closeWizard() {
+    if (!wizardOverlay.classList.contains('open')) return;
+    const active = document.activeElement;
+    if (active && active.closest && active.closest('#wizardModal')) active.blur();
+    wizardOverlay.classList.remove('open');
+    endGroup();
+  }
   function renderWizardStep() {
     wizardSteps.forEach((el, i) => (el.hidden = wizardStep !== i + 1));
     const current = wizardSteps[wizardStep - 1];
@@ -76,6 +86,7 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
       });
       wizardStep = 1;
       renderWizardStep();
+      if (!wizardOverlay.classList.contains('open')) beginGroup('Setup wizard');
       wizardOverlay.classList.add('open');
     });
     document.getElementById('wizardNextBtn').addEventListener('click', () => {
@@ -89,21 +100,21 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
   }
   export function wireWizardDismiss() {
     wizardOverlay.addEventListener('click', (e) => {
-      if (e.target === wizardOverlay) wizardOverlay.classList.remove('open');
+      if (e.target === wizardOverlay) closeWizard();
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') wizardOverlay.classList.remove('open');
+      if (e.key === 'Escape') closeWizard();
     });
     // Visible on every wizard step (unlike wizardBackBtn/wizardNextBtn/
     // wizardCloseBtn, which the wizardStep hidden-toggling logic above
     // governs) — does exactly what Escape/outside-click already do.
     document.getElementById('wizardXBtn').addEventListener('click', () => {
-      wizardOverlay.classList.remove('open');
+      closeWizard();
     });
   }
   export function wireWizardClose() {
     document.getElementById('wizardCloseBtn').addEventListener('click', () => {
-      wizardOverlay.classList.remove('open');
+      closeWizard();
       // "What's visible after the wizard is done" should be the plan itself,
       // not the input form they just finished with — on mobile, that means
       // landing on the Dashboard tab (harmless to call on desktop too, where

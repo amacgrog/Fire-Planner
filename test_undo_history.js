@@ -500,6 +500,81 @@ async function us(browser) {
     await context.close();
   }
 
+  // The setup wizard: one entry per run, every way out.
+  for (const way of ['close', 'x', 'escape', 'overlay']) {
+    const { context, page } = await open(browser, US, { seed: SEED });
+    const before = await getState(page);
+    const n0 = (await hist(page)).undo.length;
+    await domClick(page, '#wizardBtn');
+    if (way === 'close') await domClick(page, '#wizardNextBtn');
+    await page.evaluate(() => {
+      for (const [id, v] of [['wizardRetireAgeA', '57'], ['wizardSpending', '81000']]) {
+        const el = document.getElementById(id);
+        el.value = v;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
+    if (way === 'x') {
+      await page.evaluate(() => document.getElementById('wizardSinglePerson').click());
+      await domClick(page, '#wizardNextBtn');
+      await domClick(page, '#wizardNextBtn');
+      await domClick(page, '[data-wizard-goal="convert"]');
+    }
+    if (way === 'close') {
+      await domClick(page, '#wizardNextBtn');
+      await domClick(page, '[data-wizard-goal="convert"]');
+    }
+    if (way === 'close') await domClick(page, '#wizardCloseBtn');
+    else if (way === 'x') await domClick(page, '#wizardXBtn');
+    else if (way === 'escape') {
+      await page.focus('#wizardNextBtn');
+      await page.keyboard.press('Escape');
+    } else await page.mouse.click(3, 3);
+    await flush(page);
+    const h = await hist(page);
+    const after = await getState(page);
+    await page.click('#undoBtn');
+    await flush(page);
+    ok(`US: wizard (${way}): one entry, Undo restores`, h.undo[0] === 'Setup wizard' && h.undo.length === n0 + 1
+      && after.spending === 81000 && isDeepStrictEqual(await getState(page), before), { h, spending: after.spending });
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: SEED });
+    await domClick(page, '#wizardBtn');
+    await page.fill('#wizardSpending', '77000');
+    await page.keyboard.press('Escape');
+    await flush(page);
+    const h = await hist(page);
+    ok('US: wizard: Escape from a typed box is one entry', h.undo.length === 1 && h.undo[0] === 'Setup wizard'
+      && (await page.inputValue('#spending')).replace(/[^0-9]/g, '') === '77000', h);
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: SEED });
+    await domClick(page, '#wizardBtn');
+    await domClick(page, '#wizardXBtn');
+    await flush(page);
+    ok('US: wizard: an empty run records nothing', isDeepStrictEqual(await hist(page), { undo: [], redo: [] }), await hist(page));
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: SEED });
+    await domClick(page, '#wizardBtn');
+    await page.evaluate(() => {
+      const el = document.getElementById('wizardSpending');
+      el.value = '66000';
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await domClick(page, '#wizardXBtn');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await typeInto(page, 'spending', 70000);
+    const h = await hist(page);
+    ok('US: wizard: Escape with the wizard closed ends nothing', h.undo.length === 2 && h.undo[1] === 'Setup wizard' && h.undo[0] !== 'Setup wizard', h);
+    await context.close();
+  }
+
   // After a reload: the history is empty, the plan is kept.
   {
     const { context, page } = await open(browser, US, { seed: SEED });
