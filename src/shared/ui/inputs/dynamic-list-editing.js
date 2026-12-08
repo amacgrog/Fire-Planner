@@ -73,9 +73,9 @@ import { render } from '#country/ui/seam-render';
               if (f.max !== undefined && it[f.key] > f.max) it[f.key] = f.max;
             }
           }
-          // `onSet(item, prev)` (a select or check field; never run for a typed box): a new value that changes others of the row's
+          // `onSet(item, prev, s)` (a select or check field; never run for a typed box): a new value that changes others of the row's
           // values; true redraws the list, and the focus returns to the redrawn field.
-          redraw = !typed && f.onSet && it[f.key] !== prev && f.onSet(it, prev);
+          redraw = !typed && f.onSet && it[f.key] !== prev && f.onSet(it, prev, s);
         }, opts);
         if (redraw) {
           renderDynList(name, true);
@@ -134,10 +134,10 @@ import { render } from '#country/ui/seam-render';
         } else if (remove) {
           const i = Number(remove.dataset.dynRemove);
           if (!state[spec.key][i]) return;
-          // `spec.onRemove(i)` (opt-in): fixes what points at the removed row (another list's links), after the splice.
+          // `spec.onRemove(i, s)` (opt-in): fixes what points at the removed row (another list's links), after the splice.
           applyEdit(`Removed ${spec.rowTitle(i, state[spec.key][i]).toLowerCase()}`, (s) => {
             s[spec.key].splice(i, 1);
-            if (spec.onRemove) spec.onRemove(i);
+            if (spec.onRemove) spec.onRemove(i, s);
           }, { toast: true });
           renderDynList(name, true);
           redrawLinked();

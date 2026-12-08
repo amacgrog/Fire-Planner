@@ -85,16 +85,16 @@ describe('a named loan follows its asset', () => {
     const type = field(dyn.DYN.loans, 'type'),
       l = store.state.loans[1];
     l.type = 'amortized';
-    c.expect(type.onSet(l, 'amortized')).toBe(false);
+    c.expect(type.onSet(l, 'amortized', store.state)).toBe(false);
     c.expect(store.state.otherAssets[0].loan).toBe(1);
     l.type = 'revolving';
-    c.expect(type.onSet(l, 'amortized')).toBe(false);
+    c.expect(type.onSet(l, 'amortized', store.state)).toBe(false);
     c.expect(store.state.otherAssets[0].loan).toBe(-1);
   });
   it('removing a loan row remaps the links (the spec onRemove)', async () => {
     const { dyn, store } = await setup({ loans: [loan({}), loan({}), loan({})], otherAssets: [asset({ loan: 0 }), asset({ loan: 2 })] });
     store.state.loans.splice(1, 1);
-    dyn.DYN.loans.onRemove(1);
+    dyn.DYN.loans.onRemove(1, store.state);
     c.expect(store.state.otherAssets.map((a) => a.loan)).toStrictEqual([0, 1]);
   });
 });

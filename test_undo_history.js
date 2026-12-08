@@ -1067,6 +1067,17 @@ async function canada(browser) {
       && (await page.getAttribute('#pensionNoneBtn', 'aria-checked')) === 'true', h);
     await context.close();
   }
+  {
+    const { context, page } = await open(browser, CA, { seed: { ageA: 50, retireAgeA: 55, lifeExpectancyA: 60 } });
+    await typeInto(page, 'ageA', 62);
+    const h = await hist(page), st = await getState(page);
+    await page.click('#undoBtn');
+    await flush(page);
+    const back = await getState(page);
+    ok('Canada: a clamped edit is one entry', h.undo.length === 1 && st.retireAgeA === 62 && st.lifeExpectancyA === 63
+      && back.ageA === 50 && back.retireAgeA === 55 && back.lifeExpectancyA === 60, [h, st.retireAgeA, st.lifeExpectancyA, back]);
+    await context.close();
+  }
   const { context, page } = await open(browser, CA);
   await domClick(page, '[data-dyn-add="extraExpenses"]');
   await flush(page);
