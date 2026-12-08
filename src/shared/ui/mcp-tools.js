@@ -1,9 +1,11 @@
 // Registers the MCP tools (read_fire_projection and update_fire_assumptions)
 
-import { state } from '../core/store.js';
+import { applyEdit } from '../core/edits.js';
+import { clampRetireAgeA, clampRetireAgeB } from '../core/inputs/clamps.js';
+import { fieldEditLabel, fieldName } from './inputs/field-edit.js';
 import { saveInputs } from './plans/autosave.js';
 import { syncContributionControls } from './inputs/sync-contribution-controls.js';
-import { planStartAccepts, planStartKeys, planStartSchemaFor, setPlanStartKey } from './inputs/plan-start-inputs.js';
+import { planStartAccepts, planStartEditLabel, planStartEditName, planStartKeys, planStartSchemaFor, setPlanStartKey } from './inputs/plan-start-inputs.js';
 import { FIELDS } from '#country/ui/seam-FIELDS';
 import { mcpAccepts } from '#country/core/seam-mcpAccepts';
 import { mcpSchemaFor } from '#country/core/seam-mcpSchemaFor';
@@ -15,6 +17,21 @@ import { syncControls } from '#country/ui/seam-syncControls';
   // `mcp`, in registry order, then the plan start keys (not fields: set-only, plan-start-inputs.js). Values of the wrong type,
   // outside a choice's list or outside a number's `min`/`max` are ignored.
   const MCP_FIELDS = FIELDS.filter((field) => field.type === 'number' || field.mcp);
+  // The undo label of one call: "Assistant changed: " and the keys whose value moved (a clamp that moved only another key names none).
+  function mcpEditLabel(keys) {
+    return (before, after) => {
+      const moved = keys.filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
+      const nameOf = (k) => (planStartKeys().includes(k) ? planStartEditName(k) : fieldName(k));
+      if (moved.length === 0) return 'Assistant changed settings';
+      if (moved.length === 1) {
+        const k = moved[0];
+        const label = planStartKeys().includes(k) ? planStartEditLabel(k) : fieldEditLabel(MCP_FIELDS.find((f) => f.key === k));
+        return 'Assistant changed: ' + label(before, after);
+      }
+      const shown = moved.slice(0, 3).map(nameOf).join(', ');
+      return 'Assistant changed: ' + shown + (moved.length > 3 ? ` and ${moved.length - 3} more` : '');
+    };
+  }
   export function registerMcpTools() {
     if (mc?.registerTool) {
       mc.registerTool({
@@ -32,21 +49,25 @@ import { syncControls } from '#country/ui/seam-syncControls';
         },
         annotations: { readOnlyHint: false, untrustedContentHint: false },
         execute: async (input) => {
-          const written = new Set();
-          for (const [k, v] of Object.entries(input || {})) {
-            const field = MCP_FIELDS.find((f) => f.key === k);
-            if (field && mcpAccepts(field, v)) {
-              state[k] = v;
-              written.add(k);
-            }
+          // What the call accepts, found first with no write: a call that accepts nothing skips the edit (an empty one that is not
+          // a merge would close an open typed entry).
+          const fields = MCP_FIELDS.filter((f) => input && Object.hasOwn(input, f.key) && mcpAccepts(f, input[f.key]));
+          const starts = planStartKeys().filter((k) => input && Object.hasOwn(input, k) && planStartAccepts(k, input[k]));
+          if (fields.length || starts.length) {
+            // The write order: the accepted fields in registry order (the writes are independent), then the plan start keys (the month first).
+            const order = fields.map((f) => f.key);
+            const keys = [...order, ...starts];
+            applyEdit(mcpEditLabel(keys), (s) => {
+              for (const k of order) s[k] = input[k];
+              // The plan start keys go through setPlanStartKey (it stores only a set value and prunes).
+              for (const k of starts) setPlanStartKey(s, k, input[k]);
+              // Each written field's clamp hook, as typing runs it, after all the writes (so a call that turns a limit's switch on and
+              // sets a value past the old limit keeps the value, whatever the order of its keys); a rejected value runs none.
+              for (const field of fields) (field.onInput || field.onChange)?.(s);
+              clampRetireAgeA(s);
+              clampRetireAgeB(s);
+            });
           }
-          // The plan start keys go through setPlanStartKey (it stores only a set value and prunes), the month first.
-          for (const k of planStartKeys()) if (input && Object.hasOwn(input, k) && planStartAccepts(k, input[k])) setPlanStartKey(state, k, input[k]);
-          // Each written field's clamp hook, as typing runs it, after all the writes (so a call that turns a limit's switch on and
-          // sets a value past the old limit keeps the value, whatever the order of its keys); a rejected value runs none.
-          for (const field of MCP_FIELDS) if (written.has(field.key)) (field.onInput || field.onChange)?.(state);
-          state.retireAgeA = Math.min(70, Math.max(state.retireAgeA, state.ageA));
-          state.retireAgeB = Math.min(70, Math.max(state.retireAgeB, state.ageB));
           syncControls();
           syncContributionControls();
           render();

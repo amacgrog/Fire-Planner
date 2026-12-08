@@ -1,6 +1,5 @@
 {
   "src/canada/main.js": 1,
-  "src/shared/ui/mcp-tools.js": 3,
   "src/shared/ui/plans/saved-plan.js": 1,
   "src/shared/ui/plans/scenario-comparison.js": 4,
   "src/us/main.js": 1,

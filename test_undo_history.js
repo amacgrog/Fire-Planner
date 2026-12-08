@@ -27,9 +27,14 @@ const RR = (a, b) => `Investment return: ${a} → ${b}`;
 const RETIRE = (a, b) => `Partner A retirement age: Age ${a} → Age ${b}`;
 
 let errors = 0;
-async function open(browser, P, { seed = null, viewport = { width: 1280, height: 900 } } = {}) {
+async function open(browser, P, { seed = null, viewport = { width: 1280, height: 900 }, mcp = false } = {}) {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
+  // A stub model context, so the MCP tools register (as test_ss_late_start.js does).
+  if (mcp) await page.addInitScript(() => {
+    window.__tools = [];
+    document.modelContext = { registerTool: (t) => window.__tools.push(t) };
+  });
   await page.clock.install({ time: new Date('2026-06-15T12:00:00Z') });
   page.on('pageerror', (e) => {
     errors++;
@@ -125,6 +130,11 @@ const boxValue = (page, sel) => page.evaluate((s) => { const el = document.query
 // Clicks Undo when it is enabled (a disabled button would make page.click wait 30 s; the case's checks then fail).
 async function clickUndo(page) {
   if (!(await disabled(page, 'undoBtn'))) await page.click('#undoBtn');
+}
+// Runs the update_fire_assumptions tool as the assistant does, then the pending render.
+async function mcp(page, input) {
+  await page.evaluate((i) => window.__tools.find((t) => t.name === 'update_fire_assumptions').execute(i), input);
+  await flush(page);
 }
 const rowCount = (page, container) => page.locator(`#${container} .dyn-row`).count();
 
@@ -907,6 +917,88 @@ async function us(browser) {
     await page.reload();
     await ready(page);
     ok('US: after reload: control disabled, plan kept', on && (await disabled(page, 'undoBtn')) && (await page.inputValue('#returnRate')) === '4.4');
+    await context.close();
+  }
+
+  // The MCP tool: one labelled entry per call.
+  {
+    const { context, page } = await open(browser, US, { seed: { ...SEED, spending: 60000 }, mcp: true });
+    const name = await boxLabel(page, '#spending');
+    await mcp(page, { spending: 72000 });
+    const h = await hist(page);
+    await clickUndo(page);
+    await flush(page);
+    ok('US: an MCP call is one entry', isDeepStrictEqual(h.undo, [`Assistant changed: ${name}: $60,000 → $72,000`])
+      && (await getState(page)).spending === 60000 && (await page.inputValue('#spending')) === '$60,000', { h, name });
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: SEED, mcp: true });
+    const input = { spending: 72000, returnRate: 6, retireAgeA: 58 };
+    const st = await getState(page);
+    const differs = st.spending !== 72000 && st.returnRate !== 6 && st.retireAgeA !== 58 && st.ageA <= 58;
+    const keys = await page.evaluate((ks) => window.__test_FIELDS.filter((f) => (f.type === 'number' || f.mcp) && ks.includes(f.key)).map((f) => f.key), Object.keys(input));
+    const nm = [];
+    for (const k of keys) nm.push(await boxLabel(page, '#' + k));
+    await mcp(page, input);
+    const h = await hist(page);
+    ok('US: an MCP call with three keys names them', differs && keys.length === 3 && isDeepStrictEqual(h.undo, ['Assistant changed: ' + nm.join(', ')]), { h, nm, keys, differs });
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: SEED, mcp: true });
+    const name = await boxLabel(page, '#ageA');
+    await mcp(page, { ageA: 60 });
+    const h = await hist(page), st = await getState(page);
+    await clickUndo(page);
+    await flush(page);
+    const back = await getState(page);
+    ok('US: an MCP clamp joins its entry', isDeepStrictEqual(h.undo, [`Assistant changed: ${name}: 50 → 60`]) && st.retireAgeA === 60
+      && back.ageA === 50 && back.retireAgeA === 55 && isDeepStrictEqual((await hist(page)).undo, []), { h, st, back });
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: { ...SEED, spending: 60000, returnRate: 5 }, mcp: true });
+    const spendName = await boxLabel(page, '#spending'), rrName = await boxLabel(page, '#returnRate');
+    await openAround(page, '#spending');
+    await page.fill('#spending', '61000');
+    await mcp(page, { returnRate: 6 });
+    const h = await hist(page);
+    await clickUndo(page);
+    await flush(page);
+    const st = await getState(page);
+    ok('US: an MCP call while typing is its own entry', isDeepStrictEqual(h.undo, [`Assistant changed: ${rrName}: 5 → 6`, `${spendName}: $60,000 → $61,000`])
+      && st.returnRate === 5 && st.spending === 61000, { h, st, rrName, spendName });
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: { ...SEED, spending: 60000 }, mcp: true });
+    await mcp(page, { spending: 'x' });
+    await mcp(page, { spending: 60000 });
+    ok('US: an MCP call that changes nothing records nothing', isDeepStrictEqual((await hist(page)).undo, []) && (await disabled(page, 'undoBtn')), await hist(page));
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: SEED, mcp: true });
+    const from = await optText(page, '#planStartMonth', ''), to = await optText(page, '#planStartMonth', '4');
+    await mcp(page, { planStartMonth: 4 });
+    const h = await hist(page);
+    await clickUndo(page);
+    await flush(page);
+    ok('US: an MCP plan start key is in the label', isDeepStrictEqual(h.undo, [`Assistant changed: Plan start month: ${from} → ${to}`])
+      && !('planStartMonth' in (await getState(page))), { h, from, to });
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: { ...SEED, spending: 60000 }, mcp: true });
+    const name = await boxLabel(page, '#spending');
+    await openAround(page, '#spending');
+    await page.fill('#spending', '61000');
+    await mcp(page, { spending: 'x' });
+    await page.press('#spending', 'Tab');
+    await flush(page);
+    const h = await hist(page);
+    ok('US: an MCP call with nothing accepted leaves a typed entry open', isDeepStrictEqual(h.undo, [`${name}: $60,000 → $61,000`]), h);
     await context.close();
   }
 }
