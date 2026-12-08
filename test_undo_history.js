@@ -575,6 +575,102 @@ async function us(browser) {
     await context.close();
   }
 
+  // The Undo control: focus return, roles, shortcut guards.
+  {
+    const { context, page } = await open(browser, US);
+    await action(page, 'ssTrusteesCutBtn');
+    await action(page, 'fedRateChangeBtn');
+    await openMenu(page);
+    await page.focus('#undoList li:nth-child(1) button');
+    await page.keyboard.press('Enter');
+    await flush(page);
+    const afterEnter = await page.evaluate(() => document.activeElement.id);
+    await openMenu(page);
+    await page.focus('#undoList li:nth-child(1) button');
+    await page.keyboard.press('Escape');
+    const afterEsc = await page.evaluate(() => ({ id: document.activeElement.id, hidden: document.getElementById('undoPanel').hidden }));
+    await openMenu(page);
+    await page.mouse.click(5, 600);
+    const afterOutside = await page.evaluate(() => document.activeElement.id);
+    ok('menu: focus returns to the menu button', afterEnter === 'undoMenuBtn' && afterEsc.id === 'undoMenuBtn' && afterEsc.hidden
+      && afterOutside !== 'undoMenuBtn', { afterEnter, afterEsc, afterOutside });
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US);
+    await action(page, 'ssTrusteesCutBtn');
+    await action(page, 'fedRateChangeBtn');
+    await page.click('#undoBtn');
+    await flush(page);
+    await openMenu(page);
+    const r = await page.evaluate(() => ({
+      ols: [...document.querySelectorAll('#undoPanel ol')].map((o) => o.getAttribute('role')),
+      lis: [...document.querySelectorAll('#undoPanel li')].map((l) => l.getAttribute('role')),
+      group: [document.getElementById('redoSection').getAttribute('role'), document.getElementById('redoSection').getAttribute('aria-label')],
+      sep: document.querySelector('.undo-sep').getAttribute('aria-hidden'),
+    }));
+    ok('menu: roles', r.ols.length === 2 && r.ols.every((x) => x === 'none') && r.lis.length === 2 && r.lis.every((x) => x === 'none')
+      && isDeepStrictEqual(r.group, ['group', 'Redo']) && r.sep === 'true', r);
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US);
+    await action(page, 'ssTrusteesCutBtn');
+    const st0 = await getState(page), h0 = await hist(page);
+    await domClick(page, '#wizardBtn');
+    await page.focus('#wizardNextBtn');
+    await page.keyboard.press('Control+z');
+    await flush(page);
+    ok('shortcuts: wizard open blocks Ctrl+Z', isDeepStrictEqual(await hist(page), h0) && isDeepStrictEqual(await getState(page), st0), await hist(page));
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US);
+    await action(page, 'ssTrusteesCutBtn');
+    const st0 = await getState(page), h0 = await hist(page);
+    await page.evaluate(() => {
+      const d = document.getElementById('sankeyCard');
+      d.open = true;
+      d.dispatchEvent(new Event('toggle'));
+    });
+    await page.locator('#sankeySvg rect[data-col]').first().waitFor({ state: 'attached', timeout: 5000 });
+    await domClick(page, '#sankeyExpandBtn');
+    await page.waitForFunction(() => !document.getElementById('sankeyOverlay').hidden);
+    await page.keyboard.press('Control+z');
+    await flush(page);
+    ok('shortcuts: the cash-flow dialog blocks Ctrl+Z', isDeepStrictEqual(await hist(page), h0) && isDeepStrictEqual(await getState(page), st0), await hist(page));
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US);
+    await action(page, 'ssTrusteesCutBtn');
+    const st0 = await getState(page), h0 = await hist(page);
+    await page.evaluate(() => {
+      const mk = (extra) => new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true, ...extra });
+      const stop = (e) => e.preventDefault();
+      document.addEventListener('keydown', stop, true);
+      document.body.dispatchEvent(mk({}));
+      document.removeEventListener('keydown', stop, true);
+      document.body.dispatchEvent(mk({ isComposing: true }));
+    });
+    await flush(page);
+    ok('shortcuts: a handled or composing key is ignored', isDeepStrictEqual(await hist(page), h0) && isDeepStrictEqual(await getState(page), st0), await hist(page));
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US);
+    await action(page, 'ssTrusteesCutBtn');
+    const shown = await page.evaluate(() => document.getElementById('undoToast').hidden === false);
+    await domClick(page, '#wizardBtn');
+    const st0 = await getState(page), h0 = await hist(page);
+    await domClick(page, '#undoToastBtn');
+    await flush(page);
+    const same = isDeepStrictEqual(await hist(page), h0) && isDeepStrictEqual(await getState(page), st0);
+    await domClick(page, '#wizardXBtn');
+    ok('toast: ignored while the wizard is open', shown && same, { shown, h: await hist(page) });
+    await context.close();
+  }
+
   // After a reload: the history is empty, the plan is kept.
   {
     const { context, page } = await open(browser, US, { seed: SEED });

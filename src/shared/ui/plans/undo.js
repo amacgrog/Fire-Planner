@@ -55,6 +55,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
     const li = document.createElement('li'),
       btn = document.createElement('button'),
       ago = document.createElement('span');
+    li.setAttribute('role', 'none');
     btn.type = 'button';
     btn.setAttribute('role', 'menuitem');
     btn.setAttribute(attr, String(value));
@@ -87,6 +88,10 @@ import { syncControls } from '#country/ui/seam-syncControls';
     document.getElementById('redoSection').hidden = next.length === 0;
     if (menuBtn.disabled) closeUndoPanel();
   }
+  // A modal dialog is showing (the wizard, the cash-flow dialog): the page behind it is not the user's to undo.
+  function modalOpen() {
+    return [...document.querySelectorAll('[aria-modal="true"]')].some((el) => el.getClientRects().length > 0);
+  }
   // A key typed here edits text, so Ctrl+Z belongs to the field (a slider, checkbox or radio keeps the focus after a drag or a
   // click and does not count).
   const TEXT_INPUT_TYPES = ['text', 'number', 'search', 'email', 'tel', 'url', 'password', 'date', 'month'];
@@ -99,16 +104,16 @@ import { syncControls } from '#country/ui/seam-syncControls';
     const type = (el.getAttribute('type') || '').toLowerCase();
     return type === '' || TEXT_INPUT_TYPES.includes(type);
   }
-  // Ctrl+Z / Cmd+Z undo; Ctrl+Y, Ctrl+Shift+Z and Cmd+Shift+Z redo; not in a text field or while the wizard is open.
+  // Ctrl+Z / Cmd+Z undo; Ctrl+Y, Ctrl+Shift+Z and Cmd+Shift+Z redo; not in a text field, while a dialog is open, or for a key another handler took.
   function onUndoKey(e) {
+    if (e.defaultPrevented || e.isComposing) return;
     if (!(e.ctrlKey || e.metaKey) || e.altKey || typeof e.key !== 'string') return;
     const k = e.key.toLowerCase(),
       isUndo = k === 'z' && !e.shiftKey,
       isRedo = (k === 'y' && e.ctrlKey && !e.shiftKey) || (k === 'z' && e.shiftKey);
     if (!isUndo && !isRedo) return;
     if (editsText(e.target)) return;
-    const wizard = document.getElementById('wizardOverlay');
-    if (wizard && wizard.classList.contains('open')) return;
+    if (modalOpen()) return;
     if (!(isUndo ? undoTo(0) : redo(1))) return;
     e.preventDefault();
     afterRestore();
@@ -128,6 +133,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
     });
     if (undoToastBtnEl) {
       undoToastBtnEl.addEventListener('click', () => {
+        if (modalOpen()) return; // the toast floats above the wizard: its Undo would end the wizard's group early
         const id = undoToastId;
         hideUndoToast();
         if (id === null || !undoThrough(id)) return;
@@ -154,18 +160,23 @@ import { syncControls } from '#country/ui/seam-syncControls';
       panel.addEventListener('click', (e) => {
         const row = e.target.closest('button');
         if (!row) return;
+        const hadFocus = panel.contains(document.activeElement);
         closeUndoPanel();
         if (row.hasAttribute('data-undo-id')) {
           if (undoThrough(Number(row.getAttribute('data-undo-id')))) afterRestore();
         } else if (row.hasAttribute('data-redo-index')) {
           if (redo(Number(row.getAttribute('data-redo-index')) + 1)) afterRestore();
         }
+        if (hadFocus) menuBtn.focus();
       });
       document.addEventListener('click', (e) => {
         if (!dd.contains(e.target)) closeUndoPanel();
       });
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeUndoPanel();
+        if (e.key !== 'Escape') return;
+        const hadFocus = panel.contains(document.activeElement);
+        closeUndoPanel();
+        if (hadFocus) menuBtn.focus();
       });
       drawUndoControl();
     }
