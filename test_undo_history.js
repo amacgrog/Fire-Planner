@@ -1092,6 +1092,76 @@ async function names(browser) {
   }
 }
 
+// Goal chips and the dismissal clicks: one entry each.
+async function goalsAndDismissals(browser) {
+  for (const P of [US, CA]) {
+    const { context, page } = await open(browser, P, { seed: SEED });
+    await page.evaluate(() => window.__test_flushGuidance());
+    const sel = '#guidanceGoals [data-goal="spend"]';
+    const text = await page.evaluate((s) => document.querySelector(s).textContent, sel);
+    const before = (await getState(page)).guidanceGoals;
+    await domClick(page, sel);
+    await flush(page);
+    const on = (await hist(page)).undo;
+    await domClick(page, sel);
+    await flush(page);
+    const off = (await hist(page)).undo;
+    await clickUndo(page);
+    await clickUndo(page);
+    await flush(page);
+    ok(P.name + ': a goal chip is one entry', isDeepStrictEqual(on, ['Goal on: ' + text]) && isDeepStrictEqual(off, ['Goal off: ' + text, 'Goal on: ' + text])
+      && isDeepStrictEqual((await getState(page)).guidanceGoals, before), [on, off, text]);
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: SEED });
+    await page.evaluate((age) => window.__test_runMarketScenario({ kind: 'crash', crashes: [{ age, drop: 40, fallYears: 2, recoverPct: 50, recoverYears: 3, inflation: 9, bondReturn: 2 }] }), SEED.ageA + 3);
+    await flush(page);
+    await page.evaluate(() => window.__test_flushGuidance());
+    const sel = '#guidanceGoals [data-goal="spend"]';
+    const chipDisabled = await page.evaluate((s) => document.querySelector(s).disabled, sel);
+    const h0 = await hist(page), g0 = (await getState(page)).guidanceGoals;
+    await domClick(page, sel);
+    await flush(page);
+    ok('US: a goal chip is locked during a market scenario', chipDisabled && isDeepStrictEqual(await hist(page), h0) && isDeepStrictEqual((await getState(page)).guidanceGoals, g0), chipDisabled);
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US);
+    await flush(page);
+    const sel = '.estimate-dismiss:not(.unusual-dismiss)';
+    const field = await page.evaluate((s) => { const b = document.querySelector(s); return b ? b.dataset.field : null; }, sel);
+    const name = field && (await page.evaluate((f) => window.__test_fieldNames()[f] ?? document.querySelector(`label[for="${f}"]`).textContent.trim(), field));
+    if (field) await domClick(page, sel);
+    await flush(page);
+    const h = await hist(page);
+    const dismissed = (await getState(page)).dismissedEstimates.includes(field);
+    await clickUndo(page);
+    await flush(page);
+    const back = !(await getState(page)).dismissedEstimates.includes(field)
+      && (await page.evaluate((f) => !!document.querySelector(`.estimate-dismiss[data-field="${f}"]`), field));
+    ok('US: confirming an estimate is one entry', !!field && dismissed && isDeepStrictEqual(h.undo, ['Confirmed estimate: ' + name]) && back, [field, name, h]);
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: { ...SEED, returnRate: 15 } });
+    await flush(page);
+    const sel = '#unusualAssumptionsList .unusual-dismiss[data-field="returnRate"]';
+    const has = await page.evaluate((s) => !!document.querySelector(s), sel);
+    const name = has && (await page.evaluate((s) => document.querySelector(s).closest('li').querySelector('.unusual-jump b').textContent, sel));
+    if (has) await domClick(page, sel);
+    await flush(page);
+    const h = await hist(page), st = await getState(page);
+    await clickUndo(page);
+    await flush(page);
+    const st2 = await getState(page);
+    ok('US: dismissing an unusual-assumption warning is one entry', has && isDeepStrictEqual(h.undo, ['Dismissed warning: ' + name])
+      && st.dismissedUnusualAssumptions.includes('returnRate') && st.dismissedEstimates.includes('returnRate')
+      && !st2.dismissedUnusualAssumptions.includes('returnRate') && !st2.dismissedEstimates.includes('returnRate'), [has, name, h]);
+    await context.close();
+  }
+}
+
 async function mobile(browser) {
   const { context, page } = await open(browser, US, { viewport: { width: 390, height: 844 } });
   await action(page, 'ssTrusteesCutBtn');
@@ -1120,6 +1190,7 @@ async function mobile(browser) {
     await canada(browser);
     await handWiredCanada(browser);
     await names(browser);
+    await goalsAndDismissals(browser);
     await mobile(browser);
   } finally {
     await browser.close();
