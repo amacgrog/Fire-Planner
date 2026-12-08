@@ -6,7 +6,7 @@ import { HIST } from '../core/projection/historical-data.js';
 import { assignFreezeResults, runHistoricalCyclesFresh, runMonteCarlo, simulate, simulateAtRealCagr, simulateFresh, simulateHistorical } from '../core/projection/simulate.js';
 import { refillBondReserve, rotateIntoBondLadder } from '../core/withdrawals/bond-ladder.js';
 import { assignMode, mode, state } from '../core/store.js';
-import { clearHistory, swapState } from '../core/edits.js';
+import { clearHistory, history, redoList, swapState } from '../core/edits.js';
 import { assignChartView, chartView } from '../core/chart-prefs.js';
 import { UNUSUAL_RANGES, unusualAssumptionImpact } from '../core/inputs/estimates.js';
 import { fieldImpact, impactSetup } from '../core/analysis/field-impact.js';
@@ -202,6 +202,8 @@ import { storeContext } from '#country/core/seam-storeContext';
     window.__test_marketScenarioCardSettings = () => (cardSettings ? JSON.parse(JSON.stringify(cardSettings)) : null);
     window.__test_marketScenarioSnapshot = () =>
       scenarioSnapshot ? JSON.parse(JSON.stringify(scenarioSnapshot)) : null;
+    // The undo history and the redo list as labels, newest / next first.
+    window.__test_undoHistory = () => ({ undo: history().map((e) => e.label), redo: redoList().map((e) => e.label) });
     // Try: a held preview of one move (they render themselves), and the preview snapshot as a JSON clone.
     window.__test_tryMove = (move) => tryMove(move);
     window.__test_keepMove = () => keepMove();
