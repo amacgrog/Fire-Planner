@@ -9,8 +9,12 @@ const INIT = 'globalThis.__testCheckStateWrites = true;';
 const PREFIX = 'state written outside applyEdit: ';
 const counts = {};
 
-function watch(context) {
-  context.addInitScript(INIT);
+const watched = new WeakSet(); // Browser.newPage calls newContext internally: watch each context once
+
+async function watch(context) {
+  if (watched.has(context)) return;
+  watched.add(context);
+  try { await context.addInitScript(INIT); } catch (e) { /* report mode never fails a run */ }
   const listen = (page) => page.on('console', (msg) => {
     const text = msg.text();
     if (!text.startsWith(PREFIX)) return;
@@ -28,12 +32,12 @@ for (const type of [playwright.chromium, playwright.firefox, playwright.webkit])
     const newPage = browser.newPage.bind(browser);
     browser.newContext = async (...opts) => {
       const context = await newContext(...opts);
-      watch(context);
+      await watch(context);
       return context;
     };
     browser.newPage = async (...opts) => {
       const page = await newPage(...opts);
-      watch(page.context());
+      await watch(page.context());
       return page;
     };
     return browser;
