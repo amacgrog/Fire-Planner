@@ -942,7 +942,7 @@ async function handWired(browser) {
     await clickUndo(page);
     await flush(page);
     const s2 = await getState(page);
-    ok('US: clearing the plan start month is one entry; undo restores the pruned keys', h.undo.length === 1 && s1.planStartMonth === undefined
+    ok('US: clearing the plan start month is one entry; undo restores the pruned keys', isDeepStrictEqual(h.undo, ['Plan start month: April → Not set / January (full year)']) && s1.planStartMonth === undefined
       && s1.preStartIncomeA === undefined && s1.pensionWithheldA === undefined
       && s2.planStartMonth === 4 && s2.preStartIncomeA === 30000 && s2.pensionWithheldA === false, { h, s1, s2 });
     await context.close();
@@ -988,9 +988,10 @@ async function handWired(browser) {
       && (await getState(page)).fiWithdrawalRate === 4 && isDeepStrictEqual(vals, ['4', '4']), { h, vals });
     await context.close();
   }
-  for (const [pct, year, seed] of [['ssBenefitCutPct', 'ssBenefitCutStartYear', { ssBenefitCutPct: 22, ssBenefitCutStartYear: 2040 }], ['fedRateChangePct', 'fedRateChangeYear', { fedRateChangePct: 3, fedRateChangeYear: 2040 }]]) {
+  for (const [pct, year, def, seed] of [['ssBenefitCutPct', 'ssBenefitCutStartYear', 2033, { ssBenefitCutPct: 22, ssBenefitCutStartYear: 2040 }], ['fedRateChangePct', 'fedRateChangeYear', 2030, { fedRateChangePct: 3, fedRateChangeYear: 2040 }]]) {
     const { context, page } = await open(browser, US, { seed });
     await openAround(page, '#' + year);
+    const yname = await boxLabel(page, '#' + year);
     await page.evaluate((id) => {
       const el = document.getElementById(id);
       el.value = '';
@@ -998,12 +999,24 @@ async function handWired(browser) {
     }, year);
     await flush(page);
     const h = await hist(page), s = await getState(page);
-    ok(`US: ${year} committed without typing is one entry`, h.undo.length === 1 && h.undo[0] !== OTHER && /^[^:]*(: |$)/.test(h.undo[0]) && s[year] !== 2040 && s[pct] === seed[pct], { h, y: s[year] });
+    ok(`US: ${year} committed without typing is one entry`, h.undo.length === 1 && h.undo[0] === `${yname}: 2040 → ${def}` && s[year] === def && s[pct] === seed[pct], { h, yname, y: s[year] });
     await context.close();
   }
 }
 
 async function handWiredCanada(browser) {
+  {
+    const { context, page } = await open(browser, CA, { seed: { planStartMonth: 4 } });
+    const ids = ['preStartWithheldA', 'preStartWithheldB', 'cppOasWithheldA', 'cppOasWithheldB', 'pensionWithheldA', 'pensionWithheldB'], got = [];
+    for (const id of ids) {
+      await pick(page, '#' + id, id.startsWith('cppOas'));
+      await flush(page);
+      got.push((await hist(page)).undo[0]);
+    }
+    const names = got.map((t) => t.replace(/: (on|off) → (on|off)$/, ''));
+    ok('Canada: the withheld boxes have their own names', new Set(names).size === names.length && got.every((t) => t !== OTHER && /→ (on|off)$/.test(t)), { got });
+    await context.close();
+  }
   {
     const { context, page } = await open(browser, CA);
     await pick(page, '#planStartMonth', '3');

@@ -90,6 +90,7 @@ import { render } from '#country/ui/seam-render';
       const small = label.querySelector('small'),
         text = small ? small.textContent.trim() : '',
         side = /[AB]$/.exec(key);
+      // The suffix keeps the names unique (test_undo_history.js: 'a withheld box has its own name', US and Canada).
       return `${mainLabelText(label)}, ${text}${side && !/Partner [AB]/.test(text) ? `, Partner ${side[0]}` : ''}`;
     };
     const show = (v) => {
