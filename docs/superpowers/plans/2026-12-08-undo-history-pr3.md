@@ -19,6 +19,11 @@ list label never throws when a row is gone, every list case opens its closed gro
 lock, the dismissals use `domClick`, the income-stream case sets `wages` first, a literal asset seed, `let redraw`, the US `FIELDS`
 import, the module-map check in each task, the extra UI scripts and the two docs passages (`module-system.md`, `inputs-and-ui.md`).
 
+**Review round 2 (Fable, 2026-12-08):** applied: undo and redo force-redraw the lists (a focused row kept stale boxes), the
+plan start toggles get unique names, the name box's `el.value` rewrite and tail stay outside `fn`, a Canada plan-start case, the
+warning label from the card's own text, the MCP alias write noted for PR 4, the report-mode caveat, the stale `lists.md` / README
+sentences, `fieldEditLabel({ key })` without a `FIELDS` import, and the estimate and survivor test preconditions.
+
 **Tech Stack:** Plain ES modules bundled by esbuild; Playwright UI scripts at the repo root; plain-Node structural guards.
 
 **Spec:** `docs/superpowers/specs/2026-12-07-undo-history-design.md` (approved 2026-12-07): "The PRs" (PR 3), "Field edits",
@@ -43,7 +48,7 @@ merges, rebase onto `main` before opening the PR; if it is still open then, ask 
 - Label format (builder may polish wording, not shape): `<name>: <old> → <new>`; just `<name>` when the two shown values are equal.
   List rows: name = `<row head>, <field label>`. Fixed labels: add `Added <rowTitle lower-cased>` (mirrors PR 1's `Removed …`), goal
   chip `Goal on: <goal label>` / `Goal off: <goal label>`, estimate `Confirmed estimate: <field name>`, unusual assumption
-  `Dismissed warning: <field name>`. No new toast (the toast stays for PR 1's nine actions).
+  `Dismissed warning: <the warning's own label on the card>`. No new toast (the toast stays for PR 1's nine actions).
 - Version badges: US `V227` → `V228`, Canada `V109` → `V110` (re-check the base and bump by one from what it holds).
 - `tests/state-writes.json` is lowered in the task that moves each writer; `node tests/state_writes.js` passes after every task.
 - Project rules from CLAUDE.md: two-space module indentation, `npm run analyze` after an export changes (Task 1), Playwright cases
@@ -71,6 +76,7 @@ merges, rebase onto `main` before opening the PR; if it is still open then, ask 
 
 **Files:**
 - Modify: `src/shared/ui/inputs/field-edit.js` (new export `listEditLabel`)
+- Modify: `src/shared/ui/plans/undo.js` (`afterRestore` force-redraws the lists)
 - Modify: `src/shared/ui/inputs/dynamic-list-editing.js`
 - Modify: `tests/state-writes.json` (remove `src/shared/ui/inputs/dynamic-list-editing.js`)
 - Test: `test_undo_history.js`
@@ -126,6 +132,11 @@ merges, rebase onto `main` before opening the PR; if it is still open then, ask 
     whose label starts `Loan 1 · Car, `; `otherAssets[0].loan === -1`; Undo → `loans[0].type === 'amortized'` and `otherAssets[0].loan === 0`.
   - `Canada: a typed row box is one entry`: the US typed-row shape on a Canada `extraExpenses` row.
 
+  - `US: Ctrl+Z on a focused row checkbox redraws it`: on a new income stream row with kind `wages`, focus its `contribute` checkbox and
+    `page.check` it (one entry), then press Control+Z with the focus still on it; the state's `contribute` is `false` and the checkbox
+    is unticked.
+
+  In the list cases Undo is `page.click('#undoBtn')` unless stated (the focus-in-list path is covered by the case above).
   Every list case opens the row's group first (`el.closest('details').open = true`, as `typeInto` does: `#extraExpensesGroup`,
   `#otherLoansGroup` and `#otherIncomeGroup` are closed by default, and a hidden element makes a Playwright action wait 30 s). Adds and
   selects go through `domClick` / `evaluate` + `dispatchEvent`; `page.click` is used only for the remove in Review Focus 2 (it needs the
@@ -133,11 +144,18 @@ merges, rebase onto `main` before opening the PR; if it is still open then, ask 
 
   Run: `npm run build && node test_undo_history.js` — Expected: the new and updated cases FAIL (`Other changes`).
 
-- [ ] **Step 3: Add `listEditLabel`** to `field-edit.js` as specified above.
+- [ ] **Step 3: Add `listEditLabel`** to `field-edit.js` as specified above. In `undo.js`, `afterRestore` first force-redraws every
+  list: `Object.keys(DYN).forEach((n) => renderDynList(n, true))` (`DYN` from `#country/core/seam-DYN`, `renderDynList` from
+  `../inputs/dynamic-lists.js`), then its calls as today. Without it, `renderDynList`'s unforced path skips the rebuild while focus is in
+  the list and the row count is unchanged, so after Ctrl+Z on a focused row checkbox (or an undo right after `fill` + Tab, which leaves
+  focus in the next box) the boxes show the undone values. Run `node tests/ui_cycles.js` after the import.
 
 - [ ] **Step 4: Move the writes in `dynamic-list-editing.js` into `applyEdit`.**
   - `apply(el, typed)`: compute `label = listEditLabel(spec, i, f, el)` and the options as now; declare `let redraw = false;`; then
-    `applyEdit(label, (s) => { const item = s[spec.key][i]; <today's write chain on item>; redraw = !typed && f.onSet && item[f.key] !== prev && f.onSet(item, prev); }, typed || f.kind === 'text' ? { merge: mergeKey(el) } : {})`.
+    `applyEdit(label, (s) => { const item = s[spec.key][i]; <today's item[...] writes only>; if (f.kind !== 'text') redraw = !typed && f.onSet && item[f.key] !== prev && f.onSet(item, prev); }, typed || f.kind === 'text' ? { merge: mergeKey(el) } : {})`,
+    with `prev = item[f.key]` read before the call. `fn` holds only the `item[...]` writes and `onSet`: the name box's `change` rewrite
+    `el.value = item[f.key]` (the trimmed value) runs after `applyEdit`, and the text kind keeps its own tail and early return (title,
+    `refreshLinked`, `saveInputs`, the render only while `#sankeyCard` is open) while the other kinds keep theirs.
     The name box's non-typed (`change`) write joins its own merge entry, and the `change` handler closes it right after (below). Every
     DOM step (title text, `renderDynList` / `dynApplyVisibility`, focus, `refreshLinked`, `scheduleRender` / `render`, `saveInputs`)
     stays after the `applyEdit`, in today's order. `item` for the early return is still read from `state` (a read).
@@ -169,10 +187,13 @@ merges, rebase onto `main` before opening the PR; if it is still open then, ask 
 - Test: `test_undo_history.js`
 
 **Interfaces:**
-- Consumes: `applyEdit`, `closeEdit`; `fieldName`, `fieldEditLabel` (`field-edit.js`); the US `FIELDS` (imported from `./fields.js`: US code, no seam).
+- Consumes: `applyEdit`, `closeEdit`; `fieldName`, `fieldEditLabel` (`field-edit.js`).
 - Changes: `setPlanStartKey(s, key, value) → boolean` takes the state first (it writes `s` and prunes `s`); the wiring calls it inside
   `fn`, and `mcp-tools.js` passes `state` (the MCP tool stays a direct writer until PR 4).
-- Produces: `planStartEditLabel(key) → (before, after) => string` (module-local): name `fieldName(key)`; value text by kind: `month` →
+- Produces: `planStartEditLabel(key) → (before, after) => string` (module-local): name `fieldName(key)` for the month and the money and
+  `other` boxes; for the `false` / `true` kinds (the `Tax withheld` boxes: `preStartWithheldA/B`, `pensionWithheldA/B`, `ssWithheldA/B`,
+  Canada `cppOasWithheldA/B`, eight with the same label) the label text plus its `<small>` text, `<label>, <small>` (unique; the test
+  `plan start names are unique` checks it); value text by kind: `month` →
   the `#planStartMonth` / `#buyMonth` option text for `v === undefined ? '' : String(v)`; `money` → `'$' + (v ?? 0).toLocaleString('en-US')`;
   `other` → the select's option text for `v === 'other' ? 'other' : 'wages'`; `false` kind → `v !== false ? 'on' : 'off'`; `true` kind
   → `v === true ? 'on' : 'off'`.
@@ -185,9 +206,13 @@ merges, rebase onto `main` before opening the PR; if it is still open then, ask 
   - `US: clearing the plan start month is one entry; undo restores the pruned keys` (Review Focus 4): seed `planStartMonth: 4,
     preStartIncomeA: 30000, pensionWithheldA: false`; set `#planStartMonth` to `''` (dispatch `change`); one entry, and the three keys
     are absent; Undo → all three back with their values.
-  - `US: a survivor start select is one entry`: with the widowed group visible (seed `singlePerson: true, ssWidowed: true`), set
+  - `US: a withheld box has its own name`: seed `planStartMonth: 4`; untick `#pensionWithheldA` (dispatch `change`); one entry whose name
+    differs from the label of `#preStartWithheldA` / `#ssWithheldA` (`plan start names are unique`: the names of all eight boxes differ),
+    ending `: on → off`.
+  - `Canada: the plan start month is one entry`, and `Canada: a before-start income box is one entry`: the two US shapes on Canada.
+  - `US: a survivor start select is one entry`: with the widowed group visible (seed `singlePerson: true, ssWidowed: true, ageA: 55`), set
     `#ssSurvivorStartAge` to `62` (dispatch `change`); one entry ending `→ 62` (the option text, read in the test); Undo → `null`.
-    Same for `#ssSurvivorCoupleStartAge` on a couple seed.
+    Same for `#ssSurvivorCoupleStartAge` on a couple seed (`ageA: 55, ageB: 53`).
   - `US: the withdrawal-rate box is one entry`: `fill` the first `.swr-input` with `3.5`, Tab; one entry `'Withdrawal rate: 4% → 3.5%'`;
     Undo → `fiWithdrawalRate === 4` and both boxes show `4`.
   - `US: a start year committed without typing is one entry`: seed `ssBenefitCutPct: 22, ssBenefitCutStartYear: 2040`; set
@@ -199,7 +224,8 @@ merges, rebase onto `main` before opening the PR; if it is still open then, ask 
 - [ ] **Step 2: Plan start.** `setPlanStartKey(s, key, value)`; the month and non-money `change` listeners call
   `applyEdit(planStartEditLabel(key), (s) => setPlanStartKey(s, key, <value>))`; the money `input` listener the same with
   `{ merge: 'field:' + key }`; its `change` becomes `closeEdit('field:' + key)` then `flushRender()`, plus a `blur` listener
-  `closeEdit('field:' + key)`. Redraws, render and save stay after, as today. `mcp-tools.js`: `setPlanStartKey(state, k, input[k])`.
+  `closeEdit('field:' + key)`. Redraws, render and save stay after, as today. `mcp-tools.js`: `setPlanStartKey(state, k, input[k])` (its write is now an alias the static guard cannot see: list it in the
+  reference section's "left for PR 4" so PR 4 wraps that loop).
 
 - [ ] **Step 3: Survivor selects.** Each `change` listener: `applyEdit(label, (s) => { s[id] = <value>; })`, then `render(); saveInputs();`.
   `label = fieldEditLabel({ key: id, out: (v) => <the select's option text for v === null ? '' : String(v)> })`.
@@ -210,8 +236,8 @@ merges, rebase onto `main` before opening the PR; if it is still open then, ask 
   before its box rewrite. `swrLabel` = `(b, a) => b.fiWithdrawalRate === a.fiWithdrawalRate ? 'Withdrawal rate' : \`Withdrawal rate: ${b.fiWithdrawalRate}% → ${a.fiWithdrawalRate}%\``.
 
 - [ ] **Step 5: Start-year rules.** In both `settleStartYear`s the write becomes
-  `applyEdit(fieldEditLabel(FIELD), (s) => { s.<key> = v; }, { merge: 'field:<key>' })`, where `FIELD` is the `FIELDS` entry of
-  `ssBenefitCutStartYear` / `fedRateChangeYear`: inside the typed edit it joins the field's own open entry (the capture listener runs
+  `applyEdit(fieldEditLabel({ key: '<key>' }), (s) => { s.<key> = v; }, { merge: 'field:<key>' })` for `ssBenefitCutStartYear` /
+  `fedRateChangeYear` (`fieldEditLabel` reads only `key`, `out` and `type`; no `FIELDS` import): inside the typed edit it joins the field's own open entry (the capture listener runs
   before the field listener's `change` closes it); with none open it opens one that the field's `change` closes.
 
 - [ ] **Step 6: Lower the ratchet** and run `node tests/state_writes.js` — Expected: PASS.
@@ -239,11 +265,13 @@ merges, rebase onto `main` before opening the PR; if it is still open then, ask 
     click it again → `'Goal off: <text>'`; Undo twice → `guidanceGoals` as before.
   - `US: a goal chip is locked during a market scenario` (*pin*): run a market scenario the way the existing stash case does; the
     chip is `disabled` (`paintChips`), `domClick` on it dispatches nothing, and the in-mode history is unchanged.
-  - `US: confirming an estimate is one entry`: on a fresh page, `domClick` the first `.estimate-dismiss:not(.unusual-dismiss)` (badges sit in labels inside closed groups); one entry
+  - `US: confirming an estimate is one entry`: after `flush`, `domClick` the first `.estimate-dismiss:not(.unusual-dismiss)` (badges sit in labels inside closed groups); the case
+    first asserts one exists and must not pass vacuously: if a fresh page shows none, the implementer finds a seed that shows one and
+    writes it into the test; one entry
     `'Confirmed estimate: <fieldName of its data-field>'` (read the name through `__test_fieldNames()` when the id is a field, else
     the label text); Undo → the id is not in `dismissedEstimates` and its badge shows again (after `flush`).
   - `US: dismissing an unusual-assumption warning is one entry`: seed `returnRate: 15`; `domClick` its `.unusual-dismiss` button in the warnings card (after `flush`; precedent: `test_ss_before_retirement_warning.js`);
-    exactly one entry `'Dismissed warning: <fieldName>'`; the state after the click has `returnRate` in both
+    exactly one entry `'Dismissed warning: ' + <the row's .unusual-jump b text>`; the state after the click has `returnRate` in both
     `dismissedUnusualAssumptions` and `dismissedEstimates` (today's behavior, pinned); Undo → neither list holds it.
   - `Canada: a goal chip is one entry`.
 
@@ -261,10 +289,13 @@ merges, rebase onto `main` before opening the PR; if it is still open then, ask 
     click handlers: it dismisses the warning and, when the id is not yet in `dismissedEstimates`, confirms the estimate too (with the
     first-run banner dismissal). Moved as is, that would be two entries per click. Keep the resulting state exactly, as one entry: the
     estimate-badges handler returns early for a button that also has `unusual-dismiss`; `dismissUnusualAssumption(id)` becomes one
-    `applyEdit('Dismissed warning: ' + fieldName(id), (s) => { <push id into dismissedUnusualAssumptions if absent>; <push id into
+    `applyEdit('Dismissed warning: ' + name, (s) => { <push id into dismissedUnusualAssumptions if absent>; <push id into
     dismissedEstimates if absent> })`, then `dismissFirstRunBanner()` when the estimate push happened, `saveInputs()`, and it returns
     true when either push happened (its caller then renders, as both handlers did). Whether the double dismissal is intended is a
-    question for the owner (reported in the PR notes), not changed here.
+    question for the owner (reported in the PR notes), not changed here. `name` is the warning's own label: the click handler passes
+    `dismissBtn.closest('li')?.querySelector('.unusual-jump b')?.textContent` (the card shows condition warnings such as "Partner A Social
+    Security starts while working", which `fieldName` would name as the start-age field), falling back to `fieldName(id)`;
+    `dismissUnusualAssumption(id, name)`.
 
 - [ ] **Step 3: Lower the ratchet** and run `node tests/state_writes.js` — Expected: PASS.
 
@@ -295,6 +326,8 @@ merges, rebase onto `main` before opening the PR; if it is still open then, ask 
   - `module-system.md` (the sanctioned-writers passage, about lines 70-75): drop `headline-tiles.js`, the start-year `change` rules and
     the other writers this PR moved. `inputs-and-ui.md` (about lines 109-110): `plan-start-inputs.js` is no longer "a sanctioned write";
     `setPlanStartKey(s, key, value)`.
+  - `lists.md` line ~181 (the retype "takes no undo entry of its own … 'Other changes'" and "sanctioned state writes") and README line
+    ~85 ("other edits show as 'Other changes' until a later update labels them"): rewrite both.
   - `lists.md`: a row edit is one undo entry (merge key), add and remove are entries; `onSet` / `onRemove` run inside the row's `fn`.
   - `test-inventory.md`: the new cases in `test_undo_history.js`.
   - `docs/reference.md`: `## Undo history, PR 3 of 4 (<date>; V228 US, V110 Canada)` — what moved, the Review Focus items, the
@@ -303,7 +336,8 @@ merges, rebase onto `main` before opening the PR; if it is still open then, ask 
 - [ ] **Step 3: Full check.** `npm test` (exact); `npm run test:ui` — Expected: PASS. Copy the report-mode summary of writes outside
   `applyEdit` into the reference section. Expected keys: only those written by root test scripts through the MCP tool or
   `__test_getState()` (PR 4) and the clamps' sanctioned writes reached from them; a key written by an app handler is a finding to
-  report, not to fix here.
+  report, not to fix here. Caveat (as PR 2's notes said for fields): a root script that dispatches only `input` on a list box now leaves
+  a merge entry open, and while one is open `absorbOutsideWrites` records nothing, so later test-hook writes in that page go unreported.
 - [ ] **Step 4: Mobile.** At 390×844, with the undo menu open after a list-row edit, `scrollWidth > clientWidth` is `false` (extend the
   existing mobile case; long list labels must wrap or ellipsize inside the panel).
 - [ ] **Step 5: Commit** — `Undo PR 3: docs, version badges (US V228, Canada V110)`.
