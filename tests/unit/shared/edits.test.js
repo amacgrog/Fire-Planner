@@ -403,6 +403,40 @@ describe('edits', () => {
     expect(labels(E.history())).toStrictEqual(['M']);
   });
 
+  it('withTemporaryState: a render inside fn records nothing, and the baseline is untouched', async () => {
+    const { E, store } = await setup();
+    E.checkStateWrites();
+    const temp = JSON.parse(JSON.stringify(store.state));
+    E.withTemporaryState(temp, () => {
+      store.state.spending = 1;
+      expect(E.absorbOutsideWrites()).toBe(false);
+      E.checkStateWrites();
+    });
+    E.checkStateWrites();
+    expect(E.history()).toStrictEqual([]);
+  });
+
+  it('a throwing listener still records the entry and leaves no stale baseline', async () => {
+    const { E } = await setup();
+    E.checkStateWrites();
+    E.onHistoryChange((ev) => { if (ev.kind === 'record') throw new Error('listener'); });
+    expect(() => E.applyEdit('A', (s) => { s.retireAgeA = 58; })).toThrow('listener');
+    E.checkStateWrites();
+    expect(labels(E.history())).toStrictEqual(['A']);
+  });
+
+  it('swapState ends the "Other changes" extension', async () => {
+    const { E, store } = await setup();
+    E.checkStateWrites();
+    store.state.spending = 1;
+    E.checkStateWrites();
+    expect(labels(E.history())).toStrictEqual(['Other changes']);
+    E.swapState({ ...store.state, retireAgeA: 60 });
+    store.state.spending = 2;
+    E.checkStateWrites();
+    expect(labels(E.history())).toStrictEqual(['Other changes', 'Other changes']);
+  });
+
   it('stash and restore: the stashed lists come back unchanged; restoreHistory(null) empties both', async () => {
     const { E } = await setup();
     for (const v of [56, 57, 58]) E.applyEdit(String(v), (s) => { s.retireAgeA = v; });

@@ -24,6 +24,7 @@ let groupOwnsEntry = false; // the outermost beginGroup opened `open`
 let nextId = 1;
 let committedJson = null; // stableJson(state) as the edit module last left it; null until the baseline is set
 let otherId = null; // the id of the newest "Other changes" entry while it may still be extended
+let tempDepth = 0; // withTemporaryState calls running: the live state is not the user's
 // load-time: creates an empty Set; reads nothing
 const listeners = new Set();
 
@@ -70,14 +71,18 @@ function openEntry(label, merge, toast) {
 }
 
 function closeOpen() {
-  if (open) {
-    const e = open;
-    open = null;
-    const label = typeof e.label === 'function' ? e.label(e.before, state) : e.label;
-    const unchanged = stableJson(e.before) === stableJson(state) && sameView(e.view, currentView());
-    if (e.toast || !unchanged) push({ ...e, label });
+  // The baseline commit is in a finally: a throwing label function or listener must not leave it stale.
+  try {
+    if (open) {
+      const e = open;
+      open = null;
+      const label = typeof e.label === 'function' ? e.label(e.before, state) : e.label;
+      const unchanged = stableJson(e.before) === stableJson(state) && sameView(e.view, currentView());
+      if (e.toast || !unchanged) push({ ...e, label });
+    }
+  } finally {
+    commit();
   }
-  commit();
 }
 
 // Closes any open group and entry.
@@ -98,20 +103,25 @@ function runJoined(fn) {
 }
 
 export function absorbOutsideWrites() {
-  if (open || joining() || committedJson === null) return false;
+  if (open || joining() || tempDepth > 0 || committedJson === null) return false;
   const now = stableJson(state);
   if (now === committedJson) return false;
   const newest = past[past.length - 1];
-  if (otherId !== null && newest && newest.id === otherId) {
+  const extend = otherId !== null && newest && newest.id === otherId;
+  const id = extend ? otherId : nextId++;
+  const before = committedJson;
+  committedJson = now; // before any listener runs, so a throwing one leaves no stale baseline
+  if (extend) {
     newest.viewAfter = currentView();
     newest.time = Date.now();
-    notify({ kind: 'record', id: newest.id, label: newest.label, toast: newest.toast });
+    notify({ kind: 'record', id, label: newest.label, toast: newest.toast });
   } else {
-    const id = nextId++;
-    push({ id, label: OTHER_CHANGES_LABEL, before: JSON.parse(committedJson), view: currentView(), merge: null, toast: false });
-    otherId = id;
+    try {
+      push({ id, label: OTHER_CHANGES_LABEL, before: JSON.parse(before), view: currentView(), merge: null, toast: false });
+    } finally {
+      otherId = id;
+    }
   }
-  committedJson = now;
   return true;
 }
 
@@ -189,8 +199,11 @@ export function recordEntry(label, before, opts = {}) {
   if (joining()) return;
   absorbOutsideWrites();
   closeOpen();
-  push({ id: nextId++, label, before: cloneState(before), view: currentView(), merge: null, toast: !!opts.toast });
-  commit();
+  try {
+    push({ id: nextId++, label, before: cloneState(before), view: currentView(), merge: null, toast: !!opts.toast });
+  } finally {
+    commit();
+  }
 }
 
 export function swapState(next) {
@@ -198,6 +211,7 @@ export function swapState(next) {
   absorbOutsideWrites();
   closeOpen();
   assignState(next);
+  otherId = null;
   commit();
 }
 
@@ -205,9 +219,11 @@ export function withTemporaryState(temp, fn) {
   absorbOutsideWrites();
   const kept = state;
   assignState(temp);
+  tempDepth++;
   try {
     return fn();
   } finally {
+    tempDepth--;
     assignState(kept);
   }
 }
