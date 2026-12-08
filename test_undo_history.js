@@ -1136,11 +1136,12 @@ async function goalsAndDismissals(browser) {
     await flush(page);
     const h = await hist(page);
     const dismissed = (await getState(page)).dismissedEstimates.includes(field);
+    const badgeGone = !(await page.evaluate((f) => !!document.querySelector(`.estimate-dismiss[data-field="${f}"]`), field));
     await clickUndo(page);
     await flush(page);
     const back = !(await getState(page)).dismissedEstimates.includes(field)
       && (await page.evaluate((f) => !!document.querySelector(`.estimate-dismiss[data-field="${f}"]`), field));
-    ok('US: confirming an estimate is one entry', !!field && dismissed && isDeepStrictEqual(h.undo, ['Confirmed estimate: ' + name]) && back, [field, name, h]);
+    ok('US: confirming an estimate is one entry', !!field && dismissed && badgeGone && isDeepStrictEqual(h.undo, ['Confirmed estimate: ' + name]) && back, [field, name, h, badgeGone]);
     await context.close();
   }
   {
@@ -1166,13 +1167,19 @@ async function mobile(browser) {
   const { context, page } = await open(browser, US, { viewport: { width: 390, height: 844 } });
   await action(page, 'ssTrusteesCutBtn');
   await typeInto(page, 'returnRate', 3.3);
+  const li = await addRow(page, 'extraExpenses');
+  const lbox = rowBox('extraExpenseFields', li, 'amount');
+  await openAround(page, lbox);
+  await page.fill(lbox, '12000');
+  await page.press(lbox, 'Tab');
+  await flush(page);
   await openMenu(page);
-  const labelled = (await undoRows(page)).some((t) => t.startsWith('Investment return'));
+  const labelled = (await undoRows(page)).some((t) => t.startsWith('Investment return')) && (await undoRows(page)).some((t) => t.startsWith(`Expense ${li + 1}, `));
   const m = await page.evaluate(() => {
     const r = document.getElementById('undoPanel').getBoundingClientRect();
     return { over: document.documentElement.scrollWidth > document.documentElement.clientWidth, left: r.left, right: r.right, w: innerWidth };
   });
-  ok('mobile 390×844: no horizontal overflow with the menu open after a field edit', labelled && !m.over && m.left >= 0 && m.right <= m.w, m);
+  ok('mobile 390×844: no horizontal overflow with the menu open after a field and a list-row edit', labelled && !m.over && m.left >= 0 && m.right <= m.w, m);
   // Escape and an outside click close the menu.
   await page.keyboard.press('Escape');
   const esc = await panelHidden(page);
