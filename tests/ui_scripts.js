@@ -94,7 +94,11 @@ function reportStateWrites() {
     ...(await pool(scripts.filter((f) => !SERIAL.has(f)), jobs)),
     ...(await pool(scripts.filter((f) => SERIAL.has(f)), 1)),
   ];
-  reportStateWrites();
+  try {
+    reportStateWrites();
+  } catch (e) {
+    console.warn('\nstate writes report failed (report mode: the result of the run is unchanged): ' + (e && e.message));
+  }
   const failed = results.filter((r) => r.code !== 0);
   const wall = ((Date.now() - t0) / 1000).toFixed(1);
   console.log(`\nui_scripts: ${results.length - failed.length} of ${results.length} passed in ${wall}s` + (failed.length ? `; failed: ${failed.map((r) => r.file).join(', ')}` : ''));

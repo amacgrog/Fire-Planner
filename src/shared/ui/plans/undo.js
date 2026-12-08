@@ -116,11 +116,14 @@ import { syncControls } from '#country/ui/seam-syncControls';
   // load-time: looks up a static element; reads nothing a statement writes.
   const undoToastBtnEl = document.getElementById('undoToastBtn');
   export function wireUndoButton() {
-    // A toasting entry shows the toast; an undo, and a stash or restore of the history (a preview mode), hide it. Every event
-    // redraws the topbar control.
+    // A toasting entry shows the toast; any other newer entry (its Undo would also undo that one), an undo, and a stash or
+    // restore of the history (a preview mode) hide it. An extended "Other changes" entry keeps its id, but it never toasts, so
+    // it is never the toast's entry. Every event redraws the topbar control.
     onHistoryChange((ev) => {
       if (ev.kind === 'record' && ev.toast) showUndoToast(ev.id, ev.label);
-      else if (ev.kind === 'undo' || ev.kind === 'clear' || ev.kind === 'restore') hideUndoToast();
+      else if (ev.kind === 'record' ? ev.id !== undoToastId : ev.kind === 'undo' || ev.kind === 'clear' || ev.kind === 'restore') {
+        hideUndoToast();
+      }
       drawUndoControl();
     });
     if (undoToastBtnEl) {

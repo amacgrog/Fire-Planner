@@ -578,6 +578,55 @@ describe('checkStateWrites report', () => {
     expect(withGlobal).toStrictEqual(['Other changes', 'A', 'Other changes']);
   });
 
+  it('an unrecorded applyEdit inside a temporary state writes it and never becomes the baseline', async () => {
+    const { E, store } = await setup();
+    E.checkStateWrites();
+    const kept = store.state;
+    const keptJson = JSON.stringify(kept);
+    const temp = { a: 99, b: 99 };
+    E.withTemporaryState(temp, () => E.applyEdit(null, (s) => { s.b = 98; }, { record: false }));
+    expect(temp.b).toBe(98);
+    expect(store.state).toBe(kept);
+    E.checkStateWrites();
+    expect(E.history()).toStrictEqual([]);
+    expect(E.undoTo(0)).toBe(false);
+    expect(store.state).toBe(kept);
+    expect(JSON.stringify(store.state)).toBe(keptJson);
+  });
+
+  it('a recorded or history call inside a temporary state throws and leaves history and baseline untouched', async () => {
+    const { E, store } = await setup();
+    E.applyEdit('A', (s) => { s.retireAgeA = 58; });
+    const kept = store.state;
+    const temp = JSON.parse(JSON.stringify(kept));
+    temp.spending = 1;
+    const calls = [
+      () => E.applyEdit('T', (s) => { s.spending = 2; }),
+      () => E.replaceState('R', { ...temp }),
+      () => E.recordEntry('K', temp),
+      () => E.swapState({ ...temp }),
+      () => E.undoTo(0),
+      () => E.undoThrough(1),
+      () => E.redo(),
+      () => E.stashHistory(),
+      () => E.restoreHistory(null),
+      () => E.clearHistory(),
+      () => E.beginGroup('G'),
+      () => E.endGroup(),
+      () => E.closeEdit('k'),
+    ];
+    for (const call of calls) {
+      expect(() => E.withTemporaryState(temp, call)).toThrow('called inside withTemporaryState');
+      expect(store.state).toBe(kept);
+    }
+    expect(temp.spending).toBe(1);
+    E.checkStateWrites();
+    expect(labels(E.history())).toStrictEqual(['A']);
+    expect(E.undoTo(0)).toBe(true);
+    expect(store.state.retireAgeA).toBe(55);
+    expect(store.state.spending).toBe(kept.spending);
+  });
+
   it('a first check inside a temporary state sets no baseline', async () => {
     const { E, store } = await setup();
     const temp = JSON.parse(JSON.stringify(store.state));

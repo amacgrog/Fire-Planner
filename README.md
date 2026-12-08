@@ -81,7 +81,7 @@ keep separate data; use scenario export and import to move a plan between copies
 - An Undo control in the top bar, with a menu of the last 50 changes: the button undoes the newest, a click on a listed change undoes
   it and every newer one, and Redo (Ctrl+Y, Ctrl+Shift+Z, Cmd+Shift+Z) brings back what was undone until you make a new change. Ctrl+Z (Cmd+Z) undoes too.
   The nine big actions (removing a list row, Keep on a move preview, Reset, loading a scenario, the benefit-cut and federal-rate buttons,
-  applying claiming ages, applying or clearing a plan) are recorded now; edits to single fields join in a later update. The history
+  applying claiming ages, applying or clearing a plan) are recorded with their own names; other edits show as "Other changes" until a later update labels them. The history
   lives in memory until you reload the page.
 - A Market scenario card: design one or more crashes (depth, timing, how much comes back and how fast, with presets from
   real episodes, from the Great Depression with its 1937 second fall to 2022, that can also set the drop and recovery), an

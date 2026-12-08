@@ -58,6 +58,11 @@ function joining() {
 function commit() {
   committedJson = stableJson(state);
 }
+// Inside withTemporaryState the live state is not the user's: a history call or a recorded edit would make it the baseline or an
+// entry's `before`, so it throws instead.
+function notInTemp(name) {
+  if (tempDepth > 0) throw new Error(`${name}: called inside withTemporaryState`);
+}
 
 // The one push path: every recorded entry goes through here.
 function push(entry) {
@@ -150,6 +155,12 @@ export function checkStateWrites() {
 
 export function applyEdit(label, fn, opts = {}) {
   const { merge = null, record = true, toast = false } = opts;
+  if (tempDepth > 0) {
+    // An unrecorded write to the temporary state: no commit, so the temporary state never becomes the baseline.
+    if (record) notInTemp('applyEdit');
+    fn(state);
+    return;
+  }
   if (joining() || (!record && open)) {
     runJoined(fn);
     return;
@@ -174,11 +185,13 @@ export function applyEdit(label, fn, opts = {}) {
 }
 
 export function closeEdit(mergeKey) {
+  notInTemp('closeEdit');
   if (joining()) return;
   if (open && open.merge === mergeKey) closeOpen();
 }
 
 export function beginGroup(label) {
+  notInTemp('beginGroup');
   if (joining()) {
     groupDepth++;
     return;
@@ -191,6 +204,7 @@ export function beginGroup(label) {
 }
 
 export function endGroup() {
+  notInTemp('endGroup');
   if (groupDepth === 0) return;
   groupDepth--;
   if (groupDepth === 0 && groupOwnsEntry) {
@@ -200,6 +214,7 @@ export function endGroup() {
 }
 
 export function replaceState(label, next, opts = {}) {
+  notInTemp('replaceState');
   if (joining()) {
     assignState(next);
     commit();
@@ -214,6 +229,7 @@ export function replaceState(label, next, opts = {}) {
 }
 
 export function recordEntry(label, before, opts = {}) {
+  notInTemp('recordEntry');
   if (joining()) return;
   absorbOutsideWrites();
   closeOpen();
@@ -225,6 +241,7 @@ export function recordEntry(label, before, opts = {}) {
 }
 
 export function swapState(next) {
+  notInTemp('swapState');
   if (joining()) throw new Error('swapState: called inside an edit or a group');
   absorbOutsideWrites();
   closeOpen();
@@ -247,6 +264,7 @@ export function withTemporaryState(temp, fn) {
 }
 
 export function undoTo(index) {
+  notInTemp('undoTo');
   absorbOutsideWrites();
   closeAll();
   if (!(index >= 0 && index < past.length)) return false;
@@ -268,6 +286,7 @@ export function indexOfEntry(id) {
 }
 
 export function undoThrough(id) {
+  notInTemp('undoThrough');
   absorbOutsideWrites();
   closeAll();
   const index = indexOfEntry(id);
@@ -276,6 +295,7 @@ export function undoThrough(id) {
 }
 
 export function redo(count = 1) {
+  notInTemp('redo');
   absorbOutsideWrites();
   closeAll();
   if (!future.length) return false;
@@ -302,6 +322,7 @@ export function redoList() {
 }
 
 export function clearHistory() {
+  notInTemp('clearHistory');
   past = [];
   future = [];
   otherId = null;
@@ -310,6 +331,7 @@ export function clearHistory() {
 }
 
 export function stashHistory() {
+  notInTemp('stashHistory');
   absorbOutsideWrites();
   closeAll();
   const stash = { past, future };
@@ -321,6 +343,7 @@ export function stashHistory() {
 }
 
 export function restoreHistory(stash) {
+  notInTemp('restoreHistory');
   absorbOutsideWrites();
   closeAll();
   past = stash ? stash.past : [];

@@ -256,6 +256,21 @@ async function us(browser) {
     await context.close();
   }
 
+  // The toast hides when a newer entry is recorded (its Undo would also undo that entry).
+  {
+    const { context, page } = await open(browser, US);
+    await domClick(page, '[data-dyn-add="extraExpenses"]');
+    await flush(page);
+    await domClick(page, '#extraExpenseFields [data-dyn-remove="0"]');
+    await flush(page);
+    const shown = await page.evaluate(() => document.getElementById('undoToast').hidden === false);
+    const old = (await getState(page)).returnRate;
+    await typeInto(page, 'returnRate', old + 1);
+    const hidden = await page.evaluate(() => document.getElementById('undoToast').hidden);
+    ok('US: the toast hides when typing records a newer entry', shown && hidden && (await hist(page)).undo[0] === OTHER, [shown, hidden, await hist(page)]);
+    await context.close();
+  }
+
   // The menu row undoes its own entry after typing.
   {
     const { context, page } = await open(browser, US);
