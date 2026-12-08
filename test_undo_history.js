@@ -30,7 +30,7 @@ let errors = 0;
 async function open(browser, P, { seed = null, viewport = { width: 1280, height: 900 }, mcp = false, outsideWrites = false } = {}) {
   const context = await browser.newContext({ viewport });
   // A page that makes a deliberate outside write (writeOutside) opts out of the runtime state-write check; it runs after the
-  // preload's init script, which the runner registers inside newContext, so it wins.
+  // preload's init script, which the runner registers inside newContext, so it wins (tests/helpers/check-state-writes.js is the preload).
   if (outsideWrites) await context.addInitScript(() => { globalThis.__testCheckStateWrites = false; });
   const page = await context.newPage();
   // A stub model context, so the MCP tools register (as test_ss_late_start.js does).
