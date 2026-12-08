@@ -85,7 +85,7 @@ keep separate data; use scenario export and import to move a plan between copies
   List rows (adding one, each box, the row name, removing one), the plan start inputs, the survivor start-age selects, the withdrawal-rate
   boxes, the goal chips and a confirmed estimate or dismissed warning are undoable too, each with its own name.
   The nine big actions (removing a list row, Keep on a move preview, Reset, loading a scenario, the benefit-cut and federal-rate buttons,
-  applying claiming ages, applying or clearing a plan) are recorded with their own names; the few edits not yet labelled show as "Other changes". The history
+  applying claiming ages, applying or clearing a plan) are recorded with their own names. The history
   lives in memory until you reload the page.
 - A Market scenario card: design one or more crashes (depth, timing, how much comes back and how fast, with presets from
   real episodes, from the Great Depression with its 1937 second fall to 2022, that can also set the drop and recovery), an

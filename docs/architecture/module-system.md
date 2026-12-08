@@ -68,7 +68,7 @@ nothing needs converting by hand.
   (`tests/engine_purity.js`). One exception the static guard cannot see: the `contextFor` factory the UI passes into the core
   analysis and optimizer functions (`stateContextFor` -> `variantContext`) reads the store when called, so those functions are pure
   for a given factory, like `rowFn`. Every write to `state` goes through the edit module `src/shared/core/edits.js`
-  (plus the two start-up lines of each `main.js`): `applyEdit` for an edit (the field listeners, button groups, list rows, plan start inputs, the clamps
+  (plus the two `main.js` start-up lines): `applyEdit` for an edit (the field listeners, button groups, list rows, plan start inputs, the clamps
   (`clampRetireAgeA(s)`, the life-expectancy clamps, the Social Security start-age, benefit-cut and federal rate clamps, which take the state and run inside the
   edit's `fn`), the MCP tool: one `applyEdit` per call), `replaceState` / `recordEntry` for the whole-state actions, `swapState` for a preview or the start-up load,
   `withTemporaryState` for a temporary swap (the scenario comparison, `__test_withState`). `tests/state_writes.js` ratchets the static writers

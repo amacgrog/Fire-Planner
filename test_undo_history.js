@@ -1305,8 +1305,7 @@ async function mobile(browser) {
   const { context, page } = await open(browser, US, { viewport: { width: 390, height: 844 }, mcp: true });
   await action(page, 'ssTrusteesCutBtn');
   await typeInto(page, 'returnRate', 3.3);
-  await page.evaluate(() => window.__tools.find((t) => t.name === 'update_fire_assumptions').execute({ spending: 71000, inflation: 3.1, retireAgeA: 58, returnRate: 6 }));
-  await flush(page);
+  await mcp(page, { spending: 71000, inflation: 3.1, retireAgeA: 58, returnRate: 6 });
   const li = await addRow(page, 'extraExpenses');
   const lbox = rowBox('extraExpenseFields', li, 'amount');
   await openAround(page, lbox);
