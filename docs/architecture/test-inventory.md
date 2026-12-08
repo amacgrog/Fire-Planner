@@ -21,6 +21,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   `tests/build_output.js` (what `npm run build` wrote to `dist/`), `tests/planner_path.js` (`tests/helpers/planner-path.js`, which
   finds the built planner, fails with a clear message when it is not built).
 
+- Undo history (undo PR 1): `tests/unit/shared/edits.test.js` (Vitest, the edit module: applyEdit and merge keys, groups, record:false, replaceState / recordEntry / swapState / withTemporaryState, undoTo and undoThrough, redo, the 50-entry limit, stash and restore, absorbing outside writes, checkStateWrites) and the Playwright script `test_undo_history.js` (both planners: the topbar control, the menu list and redo section, Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z and their text-input and wizard exceptions, the toast, the nine actions, the preview stash; `window.__test_undoHistory()` returns `{ undo, redo }`). The runtime state-writes check (test-only global `__testCheckStateWrites`, preload `tests/helpers/check-state-writes.js`) runs in every root script's pages in report mode, and `tests/ui_scripts.js` prints its summary; PR 4 makes it throw.
 - Cash-flow chart: `tests/unit/shared/cash-flow-parts.test.js` (`cashFlowParts`: the parts for US and Canada rows, the zero keys,
   both countries' labels, a US basis conversion's gross), `tests/unit/us/cash-flow-balance.test.js` and `tests/unit/canada/cash-flow-balance.test.js` (money in
   equals money out within $1 in every row of many scenarios, and the new row fields are finite numbers), and the Playwright script

@@ -114,8 +114,7 @@ Rulings of the PR 2 plan:
   per working copy of a variant.
 - **R4:** the path is 256 years (indexes 0..255, the range of `taxIndexFactor`'s memo); past it the factor falls back to the plan's pow.
 - **R5:** Reset while a scenario is on reverts first, then resets, so the reset's Undo returns to the real settings.
-- **R6:** Run and Revert clear the single undo slot (`clearUndo`); a snapshot taken inside the scenario carries `marketScenario`, so Undo
-  stays inside it.
+- **R6:** Run stashes the undo history and Revert restores it (`stashHistory` / `restoreHistory`; the stash lives in `market-scenario-snapshot.js`); an entry taken inside the scenario carries `marketScenario`, so Undo stays inside it.
 - **R7:** the banner is not sticky; it is first in `.content`, above the headline row.
 - **R8:** the stored plan's fingerprint keeps `marketScenario`, so the search key and Apply's staleness check stay correct inside a
   scenario. `renderPlanOptimizerStatus` names the case of a plan made for the normal market (the fingerprint without `marketScenario`

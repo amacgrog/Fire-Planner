@@ -13,7 +13,7 @@ Related: [engine.md](engine.md), [inputs-and-ui.md](inputs-and-ui.md), [test-inv
 - `docs/superpowers/inventory/` — the generated inventory and module map, the region maps
   (`stage2-region-map.md`, `stage3-region-map.md`, `stage4-region-map.md`: which module holds each
   old `@@shared` region's units) and `stage4-open-items.md` (the deferred limits and cleanups of stage 4).
-- `src/shared/` — code both planners import. `src/shared/core/` is DOM-free and importable in plain Node: at its top the state modules `store.js` (`state`, `mode`, `scenarios`, `compareIds`), and `chart-prefs.js` (the chart display preferences); every other module is in a topic folder (see "Where new code goes" in CLAUDE.md; the device clock's year, `CURRENT_YEAR`, is read once in `inputs/current-year.js`, outside the engine). `src/shared/ui/plans/storage.js` holds the storage keys and the localStorage probe. `src/us/core/` holds US-only state (`tax-year.js`, `cliff-plan-store.js`, `optimizer-state.js`, `test-hooks.js`). `src/package.json` makes `src/` ES modules and defines the `#country/*` alias (below).
+- `src/shared/` — code both planners import. `src/shared/core/` is DOM-free and importable in plain Node: at its top the state modules `store.js` (`state`, `mode`, `scenarios`, `compareIds`), `chart-prefs.js` (the chart display preferences) and `edits.js` (the undo history); every other module is in a topic folder (see "Where new code goes" in CLAUDE.md; the device clock's year, `CURRENT_YEAR`, is read once in `inputs/current-year.js`, outside the engine). `src/shared/ui/plans/storage.js` holds the storage keys and the localStorage probe. `src/us/core/` holds US-only state (`tax-year.js`, `cliff-plan-store.js`, `optimizer-state.js`, `test-hooks.js`). `src/package.json` makes `src/` ES modules and defines the `#country/*` alias (below).
 
 - `scripts/plan-extraction.js` + `scripts/extract-units.js` (code in `scripts/lib/extraction-plan.js`, `extract-units.js`,
   `marker-source.js`) — the tool that moved top-level units out of `main.js` into modules. `scripts/extractions/stage2.json`,
@@ -53,7 +53,7 @@ nothing needs converting by hand.
   `assignMode`, `assignLogScale`, ...): assigning to an import is a build error (`Cannot assign to import`). The names are
   `assign…` because `set…` is taken by UI handlers (`setMode`, `setChartView`) that do more than assign. A new binding that
   several modules write belongs in one of these modules (or a new one next to them, at the top of `core/`).
-  The state modules sit at the top of their `core/`, beside the seam facades: shared `store.js`, `chart-prefs.js`;
+  The state modules sit at the top of their `core/`, beside the seam facades: shared `store.js`, `chart-prefs.js`, `edits.js` (the undo history: 50 whole-state snapshots plus redo, memory only, DOM-free; every write that should be undoable goes through its `applyEdit`; `tests/state_writes.js` ratchets the direct writers);
   US `tax-year.js`, `cliff-plan-store.js`, `optimizer-state.js`, `test-hooks.js`. Every other `core/` module is in a topic folder.
 - **US-only state** is in `src/us/core/`: `cliffPlanStore` (`.plan`, `.key`, `.report`, `.forState`, `.year`, `.overrides`,
   `.computed`, `.computes` (plus `.stateComputes`, `.searched`, `.searchPending`, named as they are): the fields [cliff-plan.md](cliff-plan.md) calls `cliffPlan`, `cliffPlanKey`,
