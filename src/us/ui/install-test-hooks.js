@@ -303,9 +303,9 @@ import { assignCountryAnalysis } from '../../shared/ui/install-test-hooks.js';
     window.__test_inhNoDrawCalls = (reset) => { const n = testHooks.inhNoDrawCalls; if (reset) testHooks.inhNoDrawCalls = 0; return n; };
     window.__test_irmaaInYearCalls = (reset) => { const n = testHooks.irmaaInYearCalls; if (reset) testHooks.irmaaInYearCalls = 0; return n; };
     window.__test_inherited.sourcesInh = () => [SOURCES_JOINT, SOURCES_SINGLE, SOURCES_A, SOURCES_B].map((s) => [s.inherited, s.inheritedA, s.inheritedB, s.inheritedExclA, s.inheritedExclB]);
-    // Test-only: run fn with a shallow variant of state ({ ...state, ...patch }). fn sees a new state object, must not write
-    // nested rows (they are shared with the live state) and must not make a recorded edit (withTemporaryState throws).
-    window.__test_withState = (patch, fn) => withTemporaryState({ ...state, ...patch }, fn);
+    // Test-only: run fn with a copy of state ({ ...cloneState(state), ...patch }). fn sees a new state object (a nested write
+    // cannot reach the live rows) and must not make a recorded edit (withTemporaryState throws).
+    window.__test_withState = (patch, fn) => withTemporaryState({ ...cloneState(state), ...patch }, fn);
     window.__test_payrollTax = withStoreCtx(payrollTax);
     window.__test_selfEmploymentTax = (se, w, y) => ({ ...selfEmploymentTax(storeContext({ withPlan: false }), se, w, y, SE_OUT) });
     window.__test_streamCoverBits = streamCoverBits;
