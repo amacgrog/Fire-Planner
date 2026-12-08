@@ -1,0 +1,102 @@
+// Field names and the undo labels of a sidebar field edit ("Annual household spending: $60,000 → $72,000")
+
+import { FIELDS } from '#country/ui/seam-FIELDS';
+
+  // mainLabelText() pulls only a label's direct text nodes, skipping the nested <small> help blurb, checkbox and "Estimated"
+  // badge child elements, and falls back to the full text if a label has no plain leading text node. The field search matches
+  // against it, so what is searched is exactly what is shown as a field's name.
+  export function mainLabelText(label) {
+    let text = '';
+    label.childNodes.forEach((n) => {
+      if (n.nodeType === Node.TEXT_NODE) text += n.textContent;
+      // A label's last word and its info button are wrapped together in a no-wrap span: that word is still part of the
+      // field's name, the button text is not.
+      else if (n.classList && n.classList.contains('info-nw'))
+        n.childNodes.forEach((c) => {
+          if (c.nodeType === Node.TEXT_NODE) text += c.textContent;
+        });
+    });
+    text = text.trim();
+    return text || label.textContent.trim();
+  }
+  // Breadcrumb = the outermost <details class="group"> a field lives under (walking all the way up, not just the nearest: a
+  // field inside the nested "Spending changes" sub-group should still show "Household spending").
+  export function groupBreadcrumb(fieldEl) {
+    let topGroup = null,
+      g = fieldEl.parentElement ? fieldEl.parentElement.closest('details.group') : null;
+    while (g) {
+      topGroup = g;
+      g = g.parentElement ? g.parentElement.closest('details.group') : null;
+    }
+    if (!topGroup) return '';
+    const titleEl = topGroup.querySelector(':scope > summary .group-title');
+    return titleEl ? titleEl.textContent.trim() : topGroup.querySelector(':scope > summary').textContent.trim();
+  }
+
+  // load-time: creates an empty Map (the per-key name cache); reads nothing
+  const nameCache = new Map();
+
+  // The housing sub-blocks that repeat a field name (the mortgage on the home owned and the one on the home to buy)
+  const SUB_NAMES = { ownerFields: 'home you own', buyLaterFields: 'home to buy' };
+
+  function baseName(id) {
+    const el = document.getElementById(id);
+    if (!el) return id;
+    const own = document.querySelector(`label[for="${id}"]`);
+    if (own) return mainLabelText(own);
+    const aria = el.getAttribute('aria-label');
+    if (aria) return aria;
+    const wrap = el.closest('.field, .range-field');
+    const inner = wrap && wrap.querySelector('label');
+    return inner ? mainLabelText(inner) : id;
+  }
+  export function fieldName(id) {
+    if (nameCache.has(id)) return nameCache.get(id);
+    const base = baseName(id);
+    const clash = FIELDS.filter((f) => f.key !== id && baseName(f.key) === base);
+    let name = base;
+    if (clash.length) {
+      const el = document.getElementById(id);
+      const crumb = el ? groupBreadcrumb(el) : '';
+      name = crumb ? `${base} (${crumb})` : base;
+      const still = clash.some((f) => {
+        const o = document.getElementById(f.key);
+        const oc = o ? groupBreadcrumb(o) : '';
+        return (oc ? `${base} (${oc})` : base) === name;
+      });
+      const side = /[AB]$/.exec(id);
+      if (still && side && FIELDS.some((f) => f.key === id.slice(0, -1) + (side[0] === 'A' ? 'B' : 'A'))) {
+        name = `${base} (Partner ${side[0]})`;
+      } else if (still) {
+        // The same name in one group (the loan of the home owned and the loan of the home to buy): the housing sub-block names it.
+        const sub = el && el.closest('.tenure-fields');
+        if (sub && SUB_NAMES[sub.id]) name = `${base} (${SUB_NAMES[sub.id]})`;
+      }
+    }
+    nameCache.set(id, name);
+    return name;
+  }
+
+  export function fieldValueText(field, v) {
+    if (field.out) return field.out(v);
+    const el = document.getElementById(field.key);
+    if (el && el.classList.contains('money')) return '$' + Number(v).toLocaleString('en-US');
+    if (field.type === 'bool') return v ? 'on' : 'off';
+    if (el && el.tagName === 'SELECT') {
+      const opt = Array.from(el.options).find((o) => o.value === String(v));
+      return opt ? opt.textContent.trim() : String(v);
+    }
+    return String(v);
+  }
+  export function fieldEditLabel(field) {
+    return (before, after) =>
+      `${fieldName(field.key)}: ${fieldValueText(field, before[field.key])} → ${fieldValueText(field, after[field.key])}`;
+  }
+  // The label of a button-group edit: the values are shown as the text of the button each value selects.
+  export function choiceEditLabel(name, key, idByValue) {
+    const show = (v) => {
+      const btn = document.getElementById(idByValue[String(v)]);
+      return btn ? btn.textContent.trim() : String(v);
+    };
+    return (before, after) => `${name}: ${show(before[key])} → ${show(after[key])}`;
+  }

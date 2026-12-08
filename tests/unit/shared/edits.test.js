@@ -531,6 +531,20 @@ describe('edits: preview sequences', () => {
     expect(store.state.returnRate).toBe(15);
     expect(store.state.dismissedUnusualAssumptions).toStrictEqual(['returnRate']);
   });
+
+  it('a prune during an open field entry is undone with it', async () => {
+    const { w, E, store } = await setup({ returnRate: 15, dismissedUnusualAssumptions: ['returnRate'] });
+    const est = await w.load('shared/core/inputs/estimates.js');
+    E.checkStateWrites(); // the baseline
+    E.applyEdit('R', (s) => { s.returnRate = 7; }, { merge: 'field:returnRate' });
+    est.computeUnusualAssumptions(); // the render: 7 is in range, so the dismissal is pruned (record: false joins)
+    expect(store.state.dismissedUnusualAssumptions).toStrictEqual([]);
+    E.closeEdit('field:returnRate');
+    expect(labels(E.history())).toStrictEqual(['R']);
+    expect(E.undoTo(0)).toBe(true);
+    expect(store.state.returnRate).toBe(15);
+    expect(store.state.dismissedUnusualAssumptions).toStrictEqual(['returnRate']);
+  });
 });
 
 describe('checkStateWrites report', () => {

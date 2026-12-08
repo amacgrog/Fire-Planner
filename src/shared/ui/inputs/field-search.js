@@ -1,6 +1,7 @@
 // The sidebar field search
 
 import { escapeHtml } from '../../core/format/numbers.js';
+import { groupBreadcrumb, mainLabelText } from './field-edit.js';
 import { activeCategory, setActiveCategory } from './category-rail.js';
 import { fieldLandingTop } from '../layout/layout-metrics.js';
 import { setMobileView } from '../layout/mobile-view.js';
@@ -47,51 +48,6 @@ import { setMobileView } from '../layout/mobile-view.js';
       }
       function panelFields() {
         return document.querySelectorAll('.panel .field, .panel .range-field');
-      }
-      // mainLabelText() pulls only a label's direct text nodes — skipping the
-      // nested <small> help blurb, checkbox, and "Estimated ✓" badge child
-      // elements — falling back to the full text if a field's markup doesn't
-      // have a plain leading text node (shouldn't happen, but better than
-      // showing nothing). This used to feed only the dropdown's display text,
-      // with matching itself done separately against the full
-      // label.textContent (including the <small> blurb) — deliberately broad,
-      // on the theory that jargon often lives in the blurb. In practice that
-      // made common words absurdly over-broad: "income" matched ~20 fields
-      // because most field blurbs mention income somewhere, which defeated
-      // the point of a filter meant to narrow things down. Matching now uses
-      // this same direct-label text everywhere (see the isMatch line below),
-      // so what's searched is exactly what's shown as a field's name — a
-      // person typing "income" gets only fields actually about income, not
-      // every field whose description happens to mention it in passing.
-      function mainLabelText(label) {
-        let text = '';
-        label.childNodes.forEach((n) => {
-          if (n.nodeType === Node.TEXT_NODE) text += n.textContent;
-          // A label's last word and its ⓘ button are wrapped together in a
-          // no-wrap span (so the button can't wrap onto its own line) — that
-          // word is still part of the field's name, the button text is not.
-          else if (n.classList && n.classList.contains('info-nw'))
-            n.childNodes.forEach((c) => {
-              if (c.nodeType === Node.TEXT_NODE) text += c.textContent;
-            });
-        });
-        text = text.trim();
-        return text || label.textContent.trim();
-      }
-      // Breadcrumb = the outermost <details class="group"> a field lives
-      // under (walking all the way up, not just the nearest — a field inside
-      // the nested "Spending changes" sub-group should still show "Household
-      // spending", not the sub-group's own plain-text summary).
-      function groupBreadcrumb(fieldEl) {
-        let topGroup = null,
-          g = fieldEl.parentElement ? fieldEl.parentElement.closest('details.group') : null;
-        while (g) {
-          topGroup = g;
-          g = g.parentElement ? g.parentElement.closest('details.group') : null;
-        }
-        if (!topGroup) return '';
-        const titleEl = topGroup.querySelector(':scope > summary .group-title');
-        return titleEl ? titleEl.textContent.trim() : topGroup.querySelector(':scope > summary').textContent.trim();
       }
       function hideResults() {
         resultsEl.hidden = true;

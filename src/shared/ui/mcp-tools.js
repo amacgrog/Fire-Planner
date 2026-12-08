@@ -44,7 +44,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
           for (const k of planStartKeys()) if (input && Object.hasOwn(input, k) && planStartAccepts(k, input[k])) setPlanStartKey(k, input[k]);
           // Each written field's clamp hook, as typing runs it, after all the writes (so a call that turns a limit's switch on and
           // sets a value past the old limit keeps the value, whatever the order of its keys); a rejected value runs none.
-          for (const field of MCP_FIELDS) if (written.has(field.key)) (field.onInput || field.onChange)?.();
+          for (const field of MCP_FIELDS) if (written.has(field.key)) (field.onInput || field.onChange)?.(state);
           state.retireAgeA = Math.min(70, Math.max(state.retireAgeA, state.ageA));
           state.retireAgeB = Math.min(70, Math.max(state.retireAgeB, state.ageB));
           syncControls();
