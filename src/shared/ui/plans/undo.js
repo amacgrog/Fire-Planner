@@ -1,59 +1,55 @@
-// The undo snapshot and undo button
+// The undo toast and its button, driven by the edit module's history events
 
-import { logScale, assignLogScale } from '../../core/chart-prefs.js';
-import { mode, state, assignMode, assignState } from '../../core/store.js';
+import { logScale } from '../../core/chart-prefs.js';
+import { mode } from '../../core/store.js';
+import { onHistoryChange, undoThrough } from '../../core/edits.js';
 import { saveInputs } from './autosave.js';
 import { setMode } from '../charts/chart-view-mode.js';
 import { syncContributionControls } from '../inputs/sync-contribution-controls.js';
 import { render } from '#country/ui/seam-render';
 import { syncControls } from '#country/ui/seam-syncControls';
 
-  let undoSnapshot = null;
+  let undoToastId = null; // the id of the entry the toast announced
   let undoToastTimer = null;
-  export function snapshotForUndo(label, from = state) {
-    undoSnapshot = {
-      label,
-      state: JSON.parse(JSON.stringify(from)),
-      mode,
-      logScale,
-    };
-    showUndoToast(label);
-  }
-  function showUndoToast(label) {
+  function showUndoToast(id, label) {
     const toast = document.getElementById('undoToast');
     const text = document.getElementById('undoToastText');
     if (!toast || !text) return;
+    undoToastId = id;
     text.textContent = `${label}. `;
     toast.hidden = false;
     clearTimeout(undoToastTimer);
     undoToastTimer = setTimeout(() => hideUndoToast(), 10000);
   }
-  // Hides the toast and drops the slot (Run and Revert of a market scenario call it: the slot's state belongs to the other side).
-  export function clearUndo() {
-    hideUndoToast();
-  }
   function hideUndoToast() {
     const toast = document.getElementById('undoToast');
     if (toast) toast.hidden = true;
     clearTimeout(undoToastTimer);
-    undoSnapshot = null;
+    undoToastId = null;
+  }
+  // Redraws the page after the edit module put back an earlier state (the toast's Undo; the topbar's menu).
+  export function afterRestore() {
+    document.getElementById('logScaleToggle').checked = logScale;
+    syncControls();
+    syncContributionControls();
+    setMode(mode);
+    render();
+    saveInputs();
   }
   // load-time: looks up a static element; reads nothing a statement writes.
   const undoToastBtnEl = document.getElementById('undoToastBtn');
   export function wireUndoButton() {
+    // A toasting entry shows the toast; an undo, and a stash or restore of the history (a preview mode), hide it.
+    onHistoryChange((ev) => {
+      if (ev.kind === 'record' && ev.toast) showUndoToast(ev.id, ev.label);
+      else if (ev.kind === 'undo' || ev.kind === 'clear' || ev.kind === 'restore') hideUndoToast();
+    });
     if (undoToastBtnEl) {
       undoToastBtnEl.addEventListener('click', () => {
-        if (!undoSnapshot) return;
-        assignState(undoSnapshot.state);
-        assignMode(undoSnapshot.mode);
-        assignLogScale(undoSnapshot.logScale);
-        document.getElementById('logScaleToggle').checked = logScale;
-        syncControls();
-        syncContributionControls();
-        setMode(mode);
-        render();
-        saveInputs();
+        const id = undoToastId;
         hideUndoToast();
+        if (id === null || !undoThrough(id)) return;
+        afterRestore();
       });
     }
   }

@@ -478,6 +478,61 @@ describe('edits', () => {
   });
 });
 
+// The sequences the preview modes (move preview's Try / Keep / Revert, market scenario's Run / Revert) and the render-time
+// prune run, with the edit module alone.
+describe('edits: preview sequences', () => {
+  it('move preview: Try stashes, Keep restores and adds one entry', async () => {
+    const { E, store } = await setup();
+    E.applyEdit('A', (s) => { s.retireAgeA = 56; });
+    E.applyEdit('B', (s) => { s.retireAgeA = 57; });
+    const real = JSON.parse(JSON.stringify(store.state));
+    const stash = E.stashHistory();
+    E.swapState({ ...JSON.parse(JSON.stringify(store.state)), retireAgeA: 60 });
+    E.applyEdit('in preview', (s) => { s.spending = 1; });
+    expect(labels(E.history())).toStrictEqual(['in preview']);
+    E.restoreHistory(stash);
+    E.recordEntry('Kept: x', real, { toast: true });
+    expect(labels(E.history())).toStrictEqual(['Kept: x', 'B', 'A']);
+    expect(E.undoTo(0)).toBe(true);
+    expect(store.state.retireAgeA).toBe(57);
+    expect(store.state.spending).toBe(real.spending);
+  });
+
+  it('market scenario: Revert restores the stash unchanged', async () => {
+    const { E, store } = await setup();
+    E.applyEdit('A', (s) => { s.retireAgeA = 56; });
+    E.applyEdit('B', (s) => { s.retireAgeA = 57; });
+    E.undoTo(0);
+    const h = E.history();
+    const r = E.redoList();
+    const real = store.state;
+    const stash = E.stashHistory();
+    E.swapState({ ...JSON.parse(JSON.stringify(store.state)), spending: 1 });
+    E.applyEdit('in scenario', (s) => { s.retireAgeA = 61; });
+    E.swapState(real);
+    E.restoreHistory(stash);
+    expect(E.history()).toStrictEqual(h);
+    expect(E.redoList()).toStrictEqual(r);
+    expect(store.state.retireAgeA).toBe(56);
+    E.checkStateWrites();
+    expect(E.history()).toStrictEqual(h);
+  });
+
+  it('the render-time prune records nothing', async () => {
+    const { w, E, store } = await setup({ returnRate: 15, dismissedUnusualAssumptions: ['returnRate'] });
+    const est = await w.load('shared/core/inputs/estimates.js');
+    E.checkStateWrites();
+    E.applyEdit('E', (s) => { s.returnRate = 7; });
+    est.computeUnusualAssumptions();
+    expect(store.state.dismissedUnusualAssumptions).toStrictEqual([]);
+    E.checkStateWrites();
+    expect(labels(E.history())).toStrictEqual(['E']);
+    expect(E.undoTo(0)).toBe(true);
+    expect(store.state.returnRate).toBe(15);
+    expect(store.state.dismissedUnusualAssumptions).toStrictEqual(['returnRate']);
+  });
+});
+
 describe('checkStateWrites report', () => {
   afterEach(() => {
     delete globalThis.__testCheckStateWrites;

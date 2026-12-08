@@ -4,8 +4,9 @@ import { HIST } from '../../shared/core/projection/historical-data.js';
 import { dependentsInYear, qualifyingChildCount } from '../../shared/core/inputs/lists.js';
 import { runHistoricalCyclesFresh, runMonteCarlo, simulate, simulateFresh, simulateHistorical } from '../../shared/core/projection/simulate.js';
 import { mortgageSchedule } from '../../shared/core/income/spending-and-loans.js';
-import { assignState, state } from '../../shared/core/store.js';
-import { assignScenarioSnapshot } from '../../shared/ui/plans/market-scenario-snapshot.js';
+import { state } from '../../shared/core/store.js';
+import { clearHistory, swapState } from '../../shared/core/edits.js';
+import { assignScenarioHistory, assignScenarioSnapshot } from '../../shared/ui/plans/market-scenario-snapshot.js';
 import { assignMovePreview } from '../../shared/ui/plans/move-preview-snapshot.js';
 import { taxIndexFactor } from '../../shared/core/projection/year-factors.js';
 import { historicalYearSource } from '../../shared/core/projection/year-sources.js';
@@ -193,8 +194,11 @@ import { assignCountryAnalysis } from '../../shared/ui/install-test-hooks.js';
     // Replaces state the way load / undo / reset do, without render() (the stale-plan tests).
     window.__test_replaceState = (raw) => {
       assignScenarioSnapshot(null);
+      assignScenarioHistory(null);
       assignMovePreview(null);
-      assignState(normalizeState(raw));
+      // A seeded state starts with an empty history and a fresh baseline (the dropped stashes go with the snapshots).
+      swapState(normalizeState(raw));
+      clearHistory();
     };
     // The scenario comparison's own row function (defined in a shared region, in scope here).
     window.__test_scenarioMetrics = (raw) => computeScenarioMetrics(raw);

@@ -1,9 +1,9 @@
 // Wiring for the federal tax-rate what-if: the preset / remove button and the start year's clamp (feedback C2)
 
 import { state } from '../../../shared/core/store.js';
+import { applyEdit } from '../../../shared/core/edits.js';
 import { saveInputs } from '../../../shared/ui/plans/autosave.js';
 import { dismissFirstRunBanner } from '../../../shared/ui/plans/saved-plan.js';
-import { snapshotForUndo } from '../../../shared/ui/plans/undo.js';
 import { FED_RATE_PRESET_PCT, FED_RATE_PRESET_YEAR, fedRateYear } from '../../core/inputs/fed-rate-change.js';
 import { defaults } from '../../core/inputs/defaults.js';
 import { render } from '../results/render.js';
@@ -14,13 +14,14 @@ import { syncControls } from './sync-controls.js';
   // note. Each click takes an undo entry first and dismisses the first-run banner itself (a click is neither `input` nor `change`).
   function toggleRatePreset() {
     const removing = state.fedRateChangePct !== 0;
-    snapshotForUndo(removing ? 'Removed the federal rate change' : 'Applied the federal rate rise');
-    if (removing) {
-      state.fedRateChangePct = 0;
-    } else {
-      state.fedRateChangePct = FED_RATE_PRESET_PCT;
-      state.fedRateChangeYear = FED_RATE_PRESET_YEAR;
-    }
+    applyEdit(removing ? 'Removed the federal rate change' : 'Applied the federal rate rise', (s) => {
+      if (removing) {
+        s.fedRateChangePct = 0;
+      } else {
+        s.fedRateChangePct = FED_RATE_PRESET_PCT;
+        s.fedRateChangeYear = FED_RATE_PRESET_YEAR;
+      }
+    }, { toast: true });
     dismissFirstRunBanner();
     syncControls();
     render();

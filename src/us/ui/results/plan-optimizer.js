@@ -6,9 +6,9 @@ import { fnv1a32, monteCarloSummaryWith, runHistoricalCyclesWith } from '../../.
 import { withoutInertListKeys } from '../../../shared/core/inputs/lists.js';
 import { mcPathCount } from '../../../shared/core/chart-prefs.js';
 import { state } from '../../../shared/core/store.js';
+import { applyEdit } from '../../../shared/core/edits.js';
 import { saveInputs } from '../../../shared/ui/plans/autosave.js';
 import { scenarioSnapshot } from '../../../shared/ui/plans/market-scenario-snapshot.js';
-import { snapshotForUndo } from '../../../shared/ui/plans/undo.js';
 import { cliffPlanStore } from '../../core/cliff-plan-store.js';
 import { cliffPlanSummary, storeRunContext } from '../../core/cliff-plan/planning.js';
 import { isValidStoredPlan } from '../../core/cliff-plan/plan-shape.js';
@@ -220,9 +220,10 @@ import { render } from './render.js';
     };
     const candidate = { v: 1, plan, objective: result.objective, mult: (result.mult || [1, 1, 1]).slice(), madeFor: '', taxYear: currentYear, summary };
     if (!isValidStoredPlan(candidate)) return false;
-    snapshotForUndo('Applied plan');
     candidate.madeFor = storedPlanFingerprint(state);
-    state.storedPlan = candidate;
+    applyEdit('Applied plan', (s) => {
+      s.storedPlan = candidate;
+    }, { toast: true });
     document.getElementById('planOptimizerApplyBtn').hidden = true;
     document.getElementById('planOptimizerApplyNote').textContent = 'Applied.';
     render();
@@ -231,8 +232,9 @@ import { render } from './render.js';
   }
   // Clear (spec 4.4): one undo snapshot, no stored plan.
   export function clearStoredPlan() {
-    snapshotForUndo('Cleared applied plan');
-    state.storedPlan = null;
+    applyEdit('Cleared applied plan', (s) => {
+      s.storedPlan = null;
+    }, { toast: true });
     render();
     saveInputs();
   }

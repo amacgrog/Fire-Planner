@@ -2,13 +2,13 @@
 
 import { cloneState } from '../../core/analysis/scenario-helpers.js';
 import { normalizeMarketScenario } from '../../core/inputs/market-scenario.js';
-import { assignState, state } from '../../core/store.js';
+import { state } from '../../core/store.js';
+import { restoreHistory, stashHistory, swapState } from '../../core/edits.js';
 import { syncContributionControls } from '../inputs/sync-contribution-controls.js';
 import { saveInputs } from './autosave.js';
-import { assignScenarioSnapshot, scenarioSnapshot } from './market-scenario-snapshot.js';
+import { assignScenarioHistory, assignScenarioSnapshot, scenarioHistory, scenarioSnapshot } from './market-scenario-snapshot.js';
 import { movePreview } from './move-preview-snapshot.js';
 import { renderScenarioList } from './scenarios.js';
-import { clearUndo } from './undo.js';
 import { normalizeState } from '#country/ui/seam-normalizeState';
 import { render } from '#country/ui/seam-render';
 import { syncControls } from '#country/ui/seam-syncControls';
@@ -21,8 +21,9 @@ import { syncControls } from '#country/ui/seam-syncControls';
     const real = cloneState(state);
     delete real.marketScenario;
     assignScenarioSnapshot(real);
-    assignState(normalizeState({ ...cloneState(state), marketScenario: ms }));
-    clearUndo();
+    // The history is stashed while the scenario is on (the stash's 'clear' hides the toast) and comes back on Revert.
+    assignScenarioHistory(stashHistory());
+    swapState(normalizeState({ ...cloneState(state), marketScenario: ms }));
     render();
     renderScenarioList();
     saveInputs();
@@ -31,9 +32,10 @@ import { syncControls } from '#country/ui/seam-syncControls';
   // Turns it off: the real settings come back from the snapshot. Returns false when no scenario is on.
   export function revertMarketScenario() {
     if (!scenarioSnapshot) return false;
-    assignState(scenarioSnapshot);
+    swapState(scenarioSnapshot);
+    restoreHistory(scenarioHistory);
+    assignScenarioHistory(null);
     assignScenarioSnapshot(null);
-    clearUndo();
     syncControls();
     syncContributionControls();
     render();
