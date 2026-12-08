@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { world } from '../helpers/world.js';
 
 // The edit module (src/shared/core/edits.js): the undo history, applyEdit and its joins, replace / swap / stash, and the
@@ -475,5 +475,61 @@ describe('edits', () => {
     off();
     E.applyEdit('B', (s) => { s.retireAgeA = 59; });
     expect(seen.length).toBe(5);
+  });
+});
+
+describe('checkStateWrites report', () => {
+  afterEach(() => {
+    delete globalThis.__testCheckStateWrites;
+    vi.restoreAllMocks();
+  });
+
+  it('checkStateWrites reports a write made outside applyEdit', async () => {
+    globalThis.__testCheckStateWrites = true;
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { E, store } = await setup();
+    E.checkStateWrites();
+    store.state.retireAgeA = 60;
+    E.checkStateWrites();
+    expect(warn.mock.calls).toStrictEqual([['state written outside applyEdit: retireAgeA']]);
+  });
+
+  it('checkStateWrites is silent after applyEdit writes', async () => {
+    globalThis.__testCheckStateWrites = true;
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { E } = await setup();
+    E.checkStateWrites();
+    E.applyEdit('A', (s) => { s.retireAgeA = 58; });
+    E.checkStateWrites();
+    expect(warn.mock.calls).toStrictEqual([]);
+  });
+
+  it('the report does not change what is recorded', async () => {
+    const run = async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const { E, store } = await setup();
+      E.checkStateWrites();
+      store.state.retireAgeA = 60;
+      E.checkStateWrites();
+      E.applyEdit('A', (s) => { s.spending = 1234; });
+      store.state.retireAgeA = 61;
+      E.checkStateWrites();
+      return labels(E.history());
+    };
+    const without = await run();
+    globalThis.__testCheckStateWrites = true;
+    const withGlobal = await run();
+    expect(withGlobal).toStrictEqual(without);
+    expect(withGlobal).toStrictEqual(['Other changes', 'A', 'Other changes']);
+  });
+
+  it('a first check inside a temporary state sets no baseline', async () => {
+    const { E, store } = await setup();
+    const temp = JSON.parse(JSON.stringify(store.state));
+    temp.spending = 1;
+    E.withTemporaryState(temp, () => { E.checkStateWrites(); });
+    E.checkStateWrites();
+    E.checkStateWrites();
+    expect(E.history()).toStrictEqual([]);
   });
 });

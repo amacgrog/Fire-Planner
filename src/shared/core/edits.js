@@ -27,6 +27,10 @@ let otherId = null; // the id of the newest "Other changes" entry while it may s
 let tempDepth = 0; // withTemporaryState calls running: the live state is not the user's
 // load-time: creates an empty Set; reads nothing
 const listeners = new Set();
+// load-time: reads the test-only global once, so the report is decided when the module loads (production never sets it)
+const REPORT_WRITES = globalThis.__testCheckStateWrites === true;
+// load-time: creates an empty Set; reads nothing
+const reported = new Set(); // the key sets already reported, so each is warned once
 
 // JSON with every object's keys sorted, so a deleted and re-added key is not a change.
 function stableJson(x) {
@@ -102,10 +106,23 @@ function runJoined(fn) {
   }
 }
 
+// Report mode (tests only): warns once per distinct set of top-level keys that differ from the baseline.
+function reportOutsideWrite(now) {
+  const was = JSON.parse(committedJson);
+  const cur = JSON.parse(now);
+  const keys = [...new Set([...Object.keys(was), ...Object.keys(cur)])].sort()
+    .filter((k) => JSON.stringify(was[k]) !== JSON.stringify(cur[k]));
+  const line = 'state written outside applyEdit: ' + keys.join(', ');
+  if (reported.has(line)) return;
+  reported.add(line);
+  console.warn(line);
+}
+
 export function absorbOutsideWrites() {
   if (open || joining() || tempDepth > 0 || committedJson === null) return false;
   const now = stableJson(state);
   if (now === committedJson) return false;
+  if (REPORT_WRITES) reportOutsideWrite(now);
   const newest = past[past.length - 1];
   const extend = otherId !== null && newest && newest.id === otherId;
   const id = extend ? otherId : nextId++;
@@ -126,6 +143,7 @@ export function absorbOutsideWrites() {
 }
 
 export function checkStateWrites() {
+  if (tempDepth > 0) return;
   if (committedJson === null) commit();
   else absorbOutsideWrites();
 }

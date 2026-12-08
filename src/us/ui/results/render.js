@@ -37,6 +37,7 @@ import { claimingCardVisibility, renderClaimingCard, scheduleClaimSearch } from 
 import { stateTaxTreatmentNote } from '../inputs/state-tax-treatment-note.js';
 import { updateChartXAxisButtons } from '../charts/chart-controls.js';
 import { fiMultiple } from '../../../shared/core/analysis/decisions.js';
+import { checkStateWrites } from '../../../shared/core/edits.js';
 import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStale } from '../../../shared/ui/results/render-scheduler.js';
 
   // The JSON of the cliff plan the rows on screen were drawn with (renderBody), so the deferred pass redraws them when the
@@ -44,6 +45,7 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
   let drawnPlanJson = null;
   // `light` (a field input, through scheduleRender): skips the deferred panels and marks them stale.
   export function render(opts) {
+    checkStateWrites();
     const light = !!(opts && opts.light);
     if (!light) cancelDeferredRender();
     // The cliff plan for this state, before anything projects (every run below applies it). The light render keeps the
@@ -258,6 +260,7 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
   // differs from the one the rows were drawn with, the light panels are drawn again with it; otherwise the summary line
   // still gains its conversion clause), then the panels the light render skipped.
   export function renderDeferred() {
+    checkStateWrites();
     refreshCliffPlan();
     const selected = simulate();
     if (JSON.stringify(cliffPlanStore.plan) !== drawnPlanJson) renderBody(selected, { light: true, deferredPass: true });

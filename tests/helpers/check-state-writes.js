@@ -1,0 +1,48 @@
+// Preloaded by tests/ui_scripts.js (`node -r`) into every root UI script: each browser context sets globalThis.__testCheckStateWrites
+// before the page runs, the page's edit module then warns "state written outside applyEdit: <keys>" once per key set, and this
+// preload counts the keys and, at process exit, writes <STATE_WRITES_DIR>/<script>.json ({ key: count }). Report mode only.
+const fs = require('fs');
+const path = require('path');
+const playwright = require('playwright');
+
+const INIT = 'globalThis.__testCheckStateWrites = true;';
+const PREFIX = 'state written outside applyEdit: ';
+const counts = {};
+
+function watch(context) {
+  context.addInitScript(INIT);
+  const listen = (page) => page.on('console', (msg) => {
+    const text = msg.text();
+    if (!text.startsWith(PREFIX)) return;
+    for (const key of text.slice(PREFIX.length).split(', ')) counts[key] = (counts[key] || 0) + 1;
+  });
+  context.pages().forEach(listen);
+  context.on('page', listen);
+}
+
+for (const type of [playwright.chromium, playwright.firefox, playwright.webkit]) {
+  const launch = type.launch.bind(type);
+  type.launch = async (...args) => {
+    const browser = await launch(...args);
+    const newContext = browser.newContext.bind(browser);
+    const newPage = browser.newPage.bind(browser);
+    browser.newContext = async (...opts) => {
+      const context = await newContext(...opts);
+      watch(context);
+      return context;
+    };
+    browser.newPage = async (...opts) => {
+      const page = await newPage(...opts);
+      watch(page.context());
+      return page;
+    };
+    return browser;
+  };
+}
+
+process.on('exit', () => {
+  const dir = process.env.STATE_WRITES_DIR;
+  if (!dir) return;
+  const script = path.basename(process.argv[1] || 'script', '.js');
+  fs.writeFileSync(path.join(dir, script + '.json'), JSON.stringify(counts));
+});

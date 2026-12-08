@@ -656,7 +656,11 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   `tests/helpers/hold-guidance.js` (`node -r`) into every script but its `HOLD_OFF` ones (`test_guidance.js`,
   `test_guidance_answers.js`, whose checks are about the jobs themselves): it wraps Playwright's `launch` so every context the
   script opens sets `globalThis.__testHoldGuidance = true` before the page runs, and the two guidance jobs wait for the script's
-  `__test_flushGuidance()` instead of running on their timers. A single-script run (`node test_foo.js`) is not held; every
+  `__test_flushGuidance()` instead of running on their timers. The runner also preloads `tests/helpers/check-state-writes.js` into every
+  script (the `HOLD_OFF` ones too): it sets `globalThis.__testCheckStateWrites = true` in each context, so the edit module's
+  `absorbOutsideWrites` warns `state written outside applyEdit: <keys>` (once per key set), counts the keys, and writes
+  `$STATE_WRITES_DIR/<script>.json`; after the run the runner prints `state writes outside applyEdit (report mode):` with one line
+  per key (total and scripts). Report mode never fails the run (PR 4 turns it into a throw). A single-script run (`node test_foo.js`) is not held; every
   script passes both ways.
   `test_result_cache.js` (both planners) freezes every cached simulation result (`window.__test_freezeSimResults`), visits every view, dollar display, path count and card, and asserts no page error (no caller writes to a cached result) and a stable Monte Carlo success figure across view, card and slider round trips (flushing the deferred render after the slider).
   `test_plan_verdict.js` (both planners) checks the plan verdict card: the word and its colour attribute, that the spending

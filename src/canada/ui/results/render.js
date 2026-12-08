@@ -28,10 +28,12 @@ import { renderMovePreviewBanner } from '../../../shared/ui/plans/move-preview.j
 import { renderGuidanceAnswers, scheduleGuidanceAnswers } from '../../../shared/ui/results/guidance-answers.js';
 import { renderUnusualAssumptions } from '../../../shared/ui/results/unusual-warnings.js';
 import { fiMultiple } from '../../../shared/core/analysis/decisions.js';
+import { checkStateWrites } from '../../../shared/core/edits.js';
 import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStale } from '../../../shared/ui/results/render-scheduler.js';
 
   // `light` (a field input, through scheduleRender): skips the deferred panels and marks them stale.
   export function render(opts) {
+    checkStateWrites();
     const light = !!(opts && opts.light);
     if (!light) cancelDeferredRender();
     document.body.classList.toggle('single-person', !!state.singlePerson);
@@ -191,6 +193,7 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
   }
   // The deferred pass of a field input (scheduleRender): the panels the light render skipped.
   export function renderDeferred() {
+    checkStateWrites();
     const selected = simulate();
     if (isDeferredChartView()) renderChartView(selected);
     renderOpenCards(selected);
