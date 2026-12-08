@@ -737,7 +737,7 @@ async function mobile(browser) {
   await action(page, 'ssTrusteesCutBtn');
   await typeInto(page, 'returnRate', 3.3);
   await openMenu(page);
-  const labelled = (await undoRows(page)).some((t) => t.startsWith('Return rate') || t.includes('→'));
+  const labelled = (await undoRows(page)).some((t) => t.startsWith('Investment return'));
   const m = await page.evaluate(() => {
     const r = document.getElementById('undoPanel').getBoundingClientRect();
     return { over: document.documentElement.scrollWidth > document.documentElement.clientWidth, left: r.left, right: r.right, w: innerWidth };
