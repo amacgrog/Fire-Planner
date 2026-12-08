@@ -45,7 +45,8 @@ chose to build it on **one write function from the first PR**, so the same code 
 
 ## Anti-goals
 
-- An undo that restores a state the planner never showed (a half-applied edit, a pre-clamp value).
+- An undo that restores a state the planner never showed (a pre-clamp value). If an edit's `fn` throws, the entry still closes
+  normally (what it changed is recorded and can be undone) and the error propagates; there is no silent rollback.
 - A migration PR that moves any number, row, snapshot baseline or golden figure.
 - A guard that passes while some module still writes `state` behind it (a write through an alias such as a list `item`).
 
@@ -102,7 +103,7 @@ Vitest can test it without a DOM. It holds the history and the one write functio
 
   So the edit module is the only caller of `assignState` besides the two `main.js` start-up lines, and every writer, recorded or
   not, goes through a function of this module from the PR that migrates it.
-- `closeEdit()` — closes the open entry: if `before` and the current state are equal (by their JSON), the entry is dropped
+- `closeEdit(mergeKey)` — closes the open entry if its `merge` key is `mergeKey` (a no-op otherwise, and always a no-op inside a running `fn` or an open group, so the wizard's own `change` events cannot split its group): if `before` and the current state are equal (by their JSON), the entry is dropped
   (typing 55, then back to 55, records nothing); otherwise it is pushed and the oldest entry beyond 50 is dropped.
 - `withTemporaryState(tempState, fn)` — assigns a temporary state, runs `fn`, and restores the same state object in a
   `finally`. Not recorded. For the scenario comparison's metric runs and the test hooks' save-and-restore.
@@ -123,7 +124,10 @@ keeps the JSON of the state as it last left it. Before every edit-module action 
 edit, a replace, a swap, an undo, a redo, a stash), if the state differs from that JSON, it first records an entry labelled
 **"Other changes"** whose `before` is that JSON. An undo then takes the typing back first, never loses it, and a new change clears the
 redo list as any edit does. The UI undoes menu rows by entry id, so an "Other changes" entry recorded at the moment of a click does
-not shift which entry the click undoes. Opening the menu records it first, so the menu shows what an undo would take.
+not shift which entry the click undoes. The check also runs at every render: the menu, the button and the redo list are current as
+soon as the page redraws, and a run of typing between two actions is one "Other changes" entry (extended while nothing else is
+recorded, undone or redone). Comparisons use key-sorted JSON, so a key deleted and re-added with the same value is not a change.
+(Fable review, 2026-12-07.)
 
 The entries fade out as PRs 2-4 move the writers onto `applyEdit`; after PR 4 none can occur. The same comparison is the runtime
 check: in the UI tests it reports in PRs 1-3 and throws in PR 4. Users see some "Other changes" entries between PR 1 and PR 4.
@@ -160,7 +164,7 @@ check: in the UI tests it reports in PRs 1-3 and throws in PR 4. Users see some 
 
 The number fields write `state` on every `input` (`src/shared/ui/inputs/field-listeners.js`); by the time `change` fires, the old
 value is gone. So the `input` listener wraps its write in `applyEdit(label, fn, { merge: 'field:<key>' })`: the first keystroke
-opens the entry with the old state, later keystrokes reuse it, and the existing `change` listener calls `closeEdit()` before its
+opens the entry with the old state, later keystrokes reuse it, and the existing `change` listener calls `closeEdit('field:<key>')` before its
 `flushRender`. A slider drag is the same (`change` on release). The DOM-wired fields (selects, checkboxes) write on `change` and
 use a non-merging `applyEdit`. List-row boxes use `merge: 'list:<listKey>:<rowIndex>:<field>'`. Any other edit closes an open
 entry first, so an unfinished typed edit is never lost or merged into something else.
@@ -200,7 +204,8 @@ fits on one line.
    new one, exactly where today's code assigns one. All of them exist from PR 1, so no later PR adds an API for a writer.
 11. **Writes made during render.** `computeUnusualAssumptions` (`src/shared/core/inputs/estimates.js`) removes a dismissal when
     its value returns to range, while the page draws (called from `unusual-warnings.js`). It goes through `applyEdit` with
-    `record: false` in PR 3: it joins the open field entry when one is open (undoing that field edit restores the dismissal too)
+    `record: false` in **PR 1** (in PR 1 it would otherwise make an "Other changes" entry after any action that clears a dismissed
+    warning, and the Undo button would undo only that, again and again): it joins the open field entry when one is open (undoing that field edit restores the dismissal too)
     and otherwise updates the fingerprint, so the runtime check never flags it.
 12. **Many entries from one action.** Writers that fire other writers (the wizard driving the real fields) would record one
     entry per field once PR 2 lands. Nesting and groups (above) exist from PR 1, and the wizard's group lands in PR 2, with the
@@ -261,7 +266,7 @@ From a scan of `src/` at 3a262fbf (the builder re-scans at the start of each PR)
 | `shared/ui/results/headline-tiles.js` | `fiWithdrawalRate` | 3 |
 | `shared/ui/results/guidance.js` (goal chips, wizard goal step) | `guidanceGoals` | 3 |
 | `shared/ui/inputs/estimate-badges.js`, `shared/ui/results/unusual-warnings.js` | dismissal lists (user clicks) | 3 |
-| `shared/core/inputs/estimates.js` (`computeUnusualAssumptions`) | render-time dismissal pruning | 3 (`record: false`) |
+| `shared/core/inputs/estimates.js` (`computeUnusualAssumptions`) | render-time dismissal pruning | 1 (`record: false`) |
 | `shared/ui/mcp-tools.js` | MCP set-fields tool | 4 (one entry per call: "Assistant changed: <labels>") |
 | `shared/ui/plans/scenario-comparison.js` | temporary swaps | 4 (`withTemporaryState`) |
 | `shared/ui/install-test-hooks.js`, `us/ui/install-test-hooks.js` | set-state hooks, save-and-restore | 4 (`applyEdit` with `record: false`, `withTemporaryState`) |
@@ -279,7 +284,9 @@ From a scan of `src/` at 3a262fbf (the builder re-scans at the start of each PR)
    the wizard's group. Allow-list shrinks. Playwright field cases. Badges bump (field edits become undoable).
 3. **Lists and the other inputs.** List rows (boxes, add; remove moved in PR 1), plan start inputs, survivor selects, headline tiles,
    goal chips, dismissals, the start-year `change` rules. Badges bump.
-4. **The rest and the enforcement.** MCP tool, temporary swaps, test hooks, start-up load, clamps taking the state. The allow-list
+4. **The rest and the enforcement.** MCP tool, temporary swaps, test hooks, start-up load, clamps taking the state. Moving the start-up load onto
+   `swapState` sets the baseline at load rather than at the first render: before turning the check into a throw, confirm with a
+   one-off run that nothing writes `state` between the two (report mode cannot see it). The allow-list
    reaches its final form; the runtime check throws. CLAUDE.md's sanctioned-writes paragraph becomes one line ("only
    `src/shared/core/edits.js` writes `state`: call `applyEdit`; `tests/state_writes.js`"); `module-system.md`, `inputs-and-ui.md`,
    `test-inventory.md` and roadmap item 6 updated. No user-facing change, so no badge bump unless the MCP entry label counts

@@ -41,8 +41,9 @@ spec's PR 1 only.
 
 ## Review Focus
 
-1. **`fn` throws inside `applyEdit`:** the state goes back to the before-copy, no entry is recorded, the error propagates
-   (anti-goal: never a half-applied state). Test: Task 1, `applyEdit: a throwing fn restores the state and records nothing`.
+1. **A write made while the page draws** (the unusual-assumption dismissal that clears itself when a value comes back into range):
+   it must never become an "Other changes" entry, or the Undo button would undo only that, forever. Tests: Task 4 Vitest
+   `the render-time prune records nothing`, Task 5 `dismissed warning, then an action that clears it, then Undo twice`.
 2. **Undo with nothing to undo** (double-click on the last entry, Ctrl+Z on an empty history): no throw, no state change.
    Tests: Task 1 `undoTo on an empty history returns false`, Task 5 `double-click Undo on one entry`.
 3. **Reload:** the history is empty and the control disabled after a reload, while the plan itself is restored by autosave.
@@ -72,7 +73,8 @@ spec's PR 1 only.
   - `HISTORY_LIMIT = 50`
   - `applyEdit(label, fn, opts = {})` → `void`. `label`: `string | ((before, after) => string) | null`; `fn(s)` gets the live
     state; `opts`: `{ merge?: string, record?: boolean, toast?: boolean }`.
-  - `closeEdit()` → `void`
+  - `closeEdit(mergeKey: string)` → `void`: closes the open entry only if its `merge` key is `mergeKey`; a no-op otherwise, and
+    always a no-op inside a running `fn` or an open group (so the wizard's `change` events in PR 2 cannot split its group)
   - `beginGroup(label: string)` / `endGroup()` → `void`
   - `replaceState(label: string | null, next: object, opts = {})` → `void` (`opts.toast`)
   - `recordEntry(label: string, before: object, opts = {})` → `void` (`opts.toast`)
@@ -85,8 +87,9 @@ spec's PR 1 only.
   - `stashHistory()` → `object` (opaque); `restoreHistory(stash: object | null)` → `void` (null leaves both lists empty)
   - `onHistoryChange(listener)` → `() => void` (unsubscribe). `listener({ kind, label, toast })`, `kind` one of
     `'record' | 'undo' | 'redo' | 'clear' | 'restore'`; `id`, `label` and `toast` only on `'record'`.
-  - `checkStateWrites()` → `void`: sets the baseline (below) when it is still null; Task 3 adds the test-mode report
-  - `absorbOutsideWrites()` → `boolean` (true when it recorded an "Other changes" entry)
+  - `checkStateWrites()` → `void`: sets the baseline (below) when it is still null, otherwise runs `absorbOutsideWrites()`; Task 3
+    adds the test-mode report. Each country's `render()` and `renderDeferred()` call it first.
+  - `absorbOutsideWrites()` → `boolean` (true when it recorded or extended an "Other changes" entry)
   - `undoThrough(id: number)` → `boolean`: absorbs first, then undoes every entry from the newest through the one with that `id`
     (false if it is gone). The UI undoes by id; `undoTo(index)` stays for tests and for "undo the newest".
   - `OTHER_CHANGES_LABEL = 'Other changes'`
@@ -103,14 +106,20 @@ spec's PR 1 only.
   closes the open entry first. A call made while another `applyEdit`'s `fn` is running, or while a group is open, joins: no new
   entry, its own `merge` and `label` ignored. `replaceState` and `recordEntry` called inside an `fn` or a group join in the same way
   (`replaceState`'s write happens; neither records an entry of its own). `swapState` never joins (below).
-- **Close:** evaluate a function label as `label(before, state)`. Drop the entry when `JSON.stringify(before) === JSON.stringify(state)`
+- **Comparisons use a key-sorted JSON** (`stableJson(x)`, a small module helper): `setPlanStartKey` deletes and re-adds keys, and a
+  plain `JSON.stringify` would see a reordering as a change. `committedJson` and every equality test below use it.
+- **Close:** evaluate a function label as `label(before, state)`. Drop the entry when `stableJson(before) === stableJson(state)`
   and `view` equals the current view, **unless the entry has `toast: true`** (the nine actions toast today even when they change nothing;
   that stays). Otherwise `push`.
 - **`record: false`:** joins an open entry or group if there is one; otherwise writes with no entry and does not touch the redo list.
-- **Throw:** if `fn` throws in an entry it opened, `assignState(before)` (the copy), discard the entry, rethrow.
+- **Throw:** no rollback. If `fn` throws, the entry it is in is closed as usual (recorded if anything changed, so the user can undo
+  it; joined calls stay in their outer entry) and the error is rethrown. Defined the same way for a first call, a merged keystroke and a
+  joined call.
 - **`replaceState(label, next)`:** outside a join `label` must be a string (throw a `TypeError` for null); it closes any open entry,
-  opens one, `assignState(next)`, closes it. **`recordEntry(label, before)`:** closes any open entry or group, then `push`es
-  `{ label, before: cloneState(before), view: current view }` without writing.
+  opens one, `assignState(next)`, closes it. **`recordEntry(label, before)`:** inside an `fn` or a group it joins (records nothing, like
+  `replaceState`); otherwise it closes any open entry, then `push`es `{ label, before: cloneState(before), view: current view }`
+  without writing.
+- **`clearHistory()`** empties both lists and re-baselines `committedJson` to the current state.
 - **`swapState(next)`:** throws if called inside an `fn` or a group (a swap is never part of an edit). Otherwise it closes any open
   entry, then `assignState(next)`; no entry.
 - **`stashHistory()` / `restoreHistory(stash)`:** each first closes any open entry or group (into the history that is current at
@@ -122,14 +131,22 @@ spec's PR 1 only.
 - `indexOfEntry(id)` → `number` (-1 if gone): added to the exports, for the toast.
 - **Outside writes ("Other changes"; owner decision 2026-12-07).** Until PR 4, some modules still write `state` directly. A whole-state
   undo would silently throw those writes away, so the module keeps `committedJson`, the JSON of the state as the edit module last
-  left it. It is set at the end of every edit-module call that writes or restores (a non-joined `applyEdit`, a close, `replaceState`,
-  `swapState`, an undo, a redo, `restoreHistory`), and by `checkStateWrites()` when it is still null (each country's `render()` calls
-  it first, so the first render after start-up sets the baseline). `absorbOutsideWrites()`: when no entry or group is open and
-  `committedJson` is set and differs from `JSON.stringify(state)`, it `push`es `{ label: OTHER_CHANGES_LABEL, before: JSON.parse(committedJson),
-  view: current view }` (so it also clears the redo list) and updates `committedJson`. It runs first in every edit-module entry point
-  that is not a join: opening an entry, `beginGroup`, `replaceState`, `recordEntry`, `swapState`, `undoTo`, `undoThrough`, `redo`,
-  `stashHistory`, `restoreHistory`, `withTemporaryState`. While an entry or group is open, an outside write simply belongs to it (its
-  `before` predates it). Cost: one `JSON.stringify` of a few KB per user action; nothing on the engine's paths.
+  left it. It is set at the end of **every** edit-module call that writes or restores: every `applyEdit` (joined and `record: false`
+  included), a close, `replaceState`, `swapState`, an undo, a redo, `restoreHistory`, `clearHistory`; and by `checkStateWrites()` when
+  it is still null (the first render after start-up sets the baseline). `absorbOutsideWrites()`: when no entry or group is open and
+  `committedJson` is set and differs from `stableJson(state)`:
+  - if the newest entry is an "Other changes" entry that this function recorded and nothing has been pushed, undone or redone since,
+    it **extends** it (keeps its `before`, sets `viewAfter` and `time` to now, notifies `'record'` again with the same `id`);
+  - otherwise it `push`es `{ label: OTHER_CHANGES_LABEL, before: JSON.parse(committedJson), view: current view }` (so it clears the
+    redo list like any new change);
+  - either way it updates `committedJson`.
+
+  It runs in `checkStateWrites()`, so **at every render**: the menu, the button's title and the redo list are current as soon as the
+  page redraws after a direct write, and a run of typing between two actions is one "Other changes" entry with the time of its last
+  change. It also runs first in every edit-module entry point that is not a join (opening an entry, `beginGroup`, `replaceState`,
+  `recordEntry`, `swapState`, `undoTo`, `undoThrough`, `redo`, `stashHistory`, `restoreHistory`, `withTemporaryState`), for a write
+  made after the last render. While an entry or group is open, an outside write simply belongs to it (its `before` predates it).
+  Cost: one key-sorted stringify of a few KB per render and per user action, next to a full projection.
 - **Deviation from the spec, on purpose:** `undoTo` / `redo` assign the view themselves and return a boolean, instead of returning the
   view for the UI to assign. `afterRestore()` (Task 4) reads the live `mode` / `logScale`, so the result is the same.
 - **`withTemporaryState`:** keeps the current state object, assigns `temp`, runs `fn`, and in `finally` assigns the kept object back
@@ -143,10 +160,10 @@ it('applyEdit records one entry with the before state', ...)
   expect(E.history().map((h) => h.label)).toStrictEqual(['A']);
   E.undoTo(0); expect(store.state.retireAgeA).toBe(55);
 it('merge: three keystrokes are one entry; the function label sees the final value', ...)
-  // applyEdit((b, a) => `${b.retireAgeA} → ${a.retireAgeA}`, set 5 / 56 / 58, { merge: 'field:retireAgeA' }) x3, closeEdit()
+  // applyEdit((b, a) => `${b.retireAgeA} → ${a.retireAgeA}`, set 5 / 56 / 58, { merge: 'field:retireAgeA' }) x3, closeEdit('field:retireAgeA')
   expect(E.history().map((h) => h.label)).toStrictEqual(['55 → 58']);
 it('a different merge key closes the open entry first', ...)        // two entries, newest first
-it('a no-op edit is dropped, unless it toasts', ...)                    // 55 → 58 → 55 then closeEdit(): history() is []; applyEdit('T', () => {}, { toast: true }): ['T']
+it('a no-op edit is dropped, unless it toasts', ...)                    // 55 → 58 → 55 (merge 'field:retireAgeA') then closeEdit('field:retireAgeA'): history() is []; applyEdit('T', () => {}, { toast: true }): ['T']
 it('recordEntry clears the redo list', ...)                            // edit, undoTo(0), recordEntry('K', before): redoList() is [], redo() returns false
 it('stashHistory closes an open merge entry into the main history', ...)  // open merge entry, stashHistory(), restoreHistory(stash): labels include it
 it('swapState inside an fn throws; replaceState(null) outside a join throws', ...)
@@ -158,12 +175,22 @@ it('undoThrough(id) undoes through that entry even after an outside write', ...)
   // edit 'A' (keep its id), direct write, undoThrough(idA): both undone; state equals the one before 'A'
 it('an outside write clears the redo list', ...)                       // edit, undoTo(0), direct write, redo(): returns false, the direct write kept
 it('no "Other changes" before the baseline is set, or while an entry is open', ...)
+it('checkStateWrites records "Other changes", and extends it while nothing else happens', ...)
+  // baseline; direct write 1; checkStateWrites(); direct write 2; checkStateWrites(): one entry, its before is the pre-write-1 state
+it('a key reordering is not a change', ...)                           // delete then re-add a key with the same value: checkStateWrites() records nothing
+it('closeEdit(key) closes only its own merge entry, and is a no-op inside a group', ...)
+  // merge 'field:a' open, closeEdit('field:b'): still open; beginGroup('G'), applyEdit(.., { merge: 'field:a' }), closeEdit('field:a'),
+  // another edit, endGroup(): labels ['G']
+it('a joined edit inside a group moves the baseline', ...)            // beginGroup, joined applyEdit, checkStateWrites(): no "Other changes"; endGroup(): one entry
+it('recordEntry inside a group joins', ...)
+it('clearHistory re-baselines', ...)                                   // direct write, clearHistory(), checkStateWrites(): history() is []
 it('a nested applyEdit joins the outer entry', ...)                    // outer 'Outer' calls applyEdit('Inner', ...): labels ['Outer']
 it('a group is one entry; an empty group records nothing', ...)
 it('record:false joins an open entry, and writes with no entry otherwise', ...)
-it('applyEdit: a throwing fn restores the state and records nothing', ...)
+it('applyEdit: a throwing fn rethrows and records what it changed', ...)
   // expect(() => E.applyEdit('X', (s) => { s.retireAgeA = 99; throw new Error('boom'); })).toThrow('boom');
-  expect(store.state.retireAgeA).toBe(55); expect(E.history()).toStrictEqual([]);
+  expect(store.state.retireAgeA).toBe(99); expect(E.history().map((h) => h.label)).toStrictEqual(['X']);
+  E.undoTo(0); expect(store.state.retireAgeA).toBe(55);
 it('history keeps the newest 50', ...)                                 // 51 edits labelled '1'..'51': length 50, newest '51', oldest '2'; undoTo(49) restores the value before edit '2'
 it('undoTo(2) undoes the three newest entries; redo(2) redoes two', ...)
 it('a new recorded edit clears the redo list', ...)
@@ -261,18 +288,18 @@ from `edits.js`, and every write inside `src/shared/core/edits.js` and `src/shar
   `STATE_WRITES_DIR` (set by `tests/ui_scripts.js`) where the preload writes `<script>.json` (`{ "<key>": <count> }`).
 
 **Behavior:** the report runs only when `globalThis.__testCheckStateWrites === true`, read once when the module loads (`// load-time:`
-comment). It reuses Task 1's `committedJson` and never changes it (the next edit-module call must still see the write and record
-"Other changes"). Two report points: `checkStateWrites()` (after its baseline step) and `absorbOutsideWrites()` (when it records). At
-either, it lists the top-level keys whose JSON differs from `committedJson`, and `console.warn`s the line above once per distinct key
-set (a module-level `Set` of reported sets). Without the global, `checkStateWrites()` costs one null test and one boolean test. PR 4
-turns the report into a throw at the same two points.
+comment). One report point: `absorbOutsideWrites()`, just before it records or extends an "Other changes" entry. It lists the
+top-level keys whose JSON differs from `committedJson`, and `console.warn`s the line above once per distinct key set (a module-level
+`Set` of reported sets). The absorb itself is unchanged. PR 4 turns the report into a throw at the same point.
 
 - [ ] **Step 1: Failing Vitest cases** — `checkStateWrites reports a write made outside applyEdit` (set
   `globalThis.__testCheckStateWrites = true` before `w.load`, spy on `console.warn` with `vi.spyOn`, call `checkStateWrites()` once (baseline), write `store.state.retireAgeA = 60`
   directly, call `checkStateWrites()`; expect one warn with `'state written outside applyEdit: retireAgeA'`) and `checkStateWrites is
-  silent after applyEdit writes`, and `the report leaves the write for "Other changes"` (after the warn, `undoTo(0)` on an earlier entry still records `Other changes` in the redo list). Delete the global in `afterEach`.
-- [ ] **Step 2: Run** `npx vitest run tests/unit/shared/edits.test.js` → the two new cases FAIL.
-- [ ] **Step 3: Implement** `checkStateWrites`; call it as the first statement of both `render()` and both `renderDeferred()`.
+  silent after applyEdit writes`, and `the report does not change what is recorded` (with and without the global, the same
+  `history()` labels after the same sequence). Delete the global in `afterEach`.
+- [ ] **Step 2: Run** `npx vitest run tests/unit/shared/edits.test.js` → the new cases FAIL.
+- [ ] **Step 3: Implement** the report; call `checkStateWrites()` as the first statement of both `render()` and both `renderDeferred()`
+  (this is also what makes Task 1's render-time absorb happen in the page).
 - [ ] **Step 4: The preload.** `tests/helpers/check-state-writes.js`, patterned on `tests/helpers/hold-guidance.js`: adds the init
   script `globalThis.__testCheckStateWrites = true;` to every context and page, listens to each context's `console` events, counts the
   keys of the lines above, and on process exit writes `<STATE_WRITES_DIR>/<script basename>.json` when the env var is set.
@@ -330,17 +357,24 @@ turns the report into a throw at the same two points.
   text and 10 s timer) and keeps the event's `id`; on `'undo'`, `'clear'` and `'restore'` it hides. The toast's Undo button calls
   `undoThrough(id)` (hiding and doing nothing more if it returns false), then `afterRestore()`. So from PR 2 on, an edit made while the toast
   is up does not change what the toast's button undoes.
-- **`__test_replaceState`** (both `install-test-hooks.js` files) also calls `clearHistory()` and drops the stashes
-  (`movePreview.history` goes with `movePreview`; `assignScenarioHistory(null)`).
+- **`__test_replaceState`** (both `install-test-hooks.js` files) replaces its `assignState(normalizeState(raw))` with
+  `swapState(normalizeState(raw))`, then calls `clearHistory()` and drops the stashes (`movePreview.history` goes with `movePreview`;
+  `assignScenarioHistory(null)`), so a test that seeds a state starts with an empty history and a fresh baseline.
+- **The render-time prune** (`computeUnusualAssumptions`, `src/shared/core/inputs/estimates.js`): its two `splice`s go inside
+  `applyEdit(null, (s) => …, { record: false })` (moved here from the spec's PR 3: in PR 1 it would otherwise make a phantom
+  "Other changes" entry after any action that clears a dismissed warning).
 
 - [ ] **Step 1: Failing Vitest cases** for the preview sequences, with the edit module alone: `move preview: Try stashes, Keep restores
   and adds one entry` (two entries, `stashHistory`, an edit, `restoreHistory(stash)`, `recordEntry('Kept: x', real)`: labels
-  `['Kept: x', 'B', 'A']`), and `market scenario: Revert restores the stash unchanged`.
+  `['Kept: x', 'B', 'A']`), `market scenario: Revert restores the stash unchanged`, and `the render-time prune records nothing`
+  (load `shared/core/inputs/estimates.js` too: dismiss an out-of-range assumption in the state, `checkStateWrites()` for the baseline,
+  an edit that brings the value into range, `computeUnusualAssumptions()`, `checkStateWrites()`: `history()` is that one edit, and
+  `undoTo(0)` restores the value and the dismissal).
 - [ ] **Step 2: Run** → they pass already if Task 1 is right (they pin the sequence for Task 4's callers); if one fails, fix Task 1's module.
 - [ ] **Step 3: Move the nine callers and the preview modes** as listed. Delete `snapshotForUndo` and `clearUndo`.
 - [ ] **Step 4: Ratchet.** `node tests/state_writes.js` → fails with `lower …` / `remove …` lines; apply them to the JSON. Expect
   `undo.js`, `move-preview.js`, `market-scenario-mode.js`, `reset-plan.js`, `scenarios.js`, `claiming-card.js` and `plan-optimizer.js`
-  removed, the two US button files lowered 4 → 1 (their start-year rule), and `dynamic-list-editing.js` lowered 2 → 1 (the add row's `push` stays until PR 3). Run again → passes.
+  removed, the two US button files lowered 4 → 1 (their start-year rule), and `dynamic-list-editing.js` lowered 2 → 1 (the add row's `push` stays until PR 3), and `src/shared/core/inputs/estimates.js` removed (the prune). Run again → passes.
 - [ ] **Step 5: Verify.** `npm test` → passes (exact). `npm run build && node tests/ui_scripts.js test_dynamic_lists.js test_move_preview.js
   test_market_scenario_mode.js test_market_scenario.js test_claiming_card.js test_plan_optimizer.js test_ss_benefit_cut.js
   test_fed_rate_change.js test_other_assets.js test_spending_and_fi_widgets.js` → all `ok` (they exercise the toast and its Undo).
@@ -371,25 +405,32 @@ turns the report into a throw at the same two points.
 - `#undoMenuBtn`: disabled when both lists are empty; toggles `#undoPanel` and `aria-expanded`. Closes on an outside click and on Escape,
   like `#dollarModePanel`. The panel is rebuilt on every `onHistoryChange` and on open.
 - Each undo row: `<li><button type="button" role="menuitem" data-undo-id="<entry id>">label<span class="undo-time">time</span></button></li>`;
-  click: `undoThrough(id)`, `afterRestore()`, close the panel. Each redo row: `data-redo-index="i"`; click: `redo(i + 1)`.
-- Opening the menu, and `pointerenter` / `focus` on `#undoBtn`, call `absorbOutsideWrites()` first, so the menu and the button's
-  title show the "Other changes" entry an undo would take first. `history()` entries carry their `id` for this
-  (`{ id, label, time }`).
+  click: `undoThrough(id)`, `afterRestore()`, close the panel. Each redo row: `data-redo-index="i"`; click: `redo(i + 1)`, then
+  `afterRestore()`, close the panel.
+- **Every** undo or redo path (the button, a menu row, the toast, both shortcuts) calls `afterRestore()`, and only when the edit-module
+  call returned true.
+- No absorb on hover, focus or menu open: the render-time absorb (Task 1) keeps the lists current.
 - Times: `just now` under 60 s, `N min ago` under 60 min, `N h ago` after.
 - `.undo-dd{position:relative}` like `.dollar-mode-dd`. Panel CSS follows `.dollar-mode-panel` (`position:absolute; right:0;
   z-index:30`, card colours, both themes) with `max-height: 60vh; overflow-y: auto;` and `width: min(320px, calc(100vw - 24px))`;
   at `max-width: 520px` the panel is `position:fixed; left:12px; right:12px; width:auto; top:<below the topbar>` (the control can wrap
   to the left of a row there, where a right-anchored panel would run off-screen).
 - **Keyboard:** a `keydown` listener on `document`: Ctrl+Z / Cmd+Z (no Shift) → undo; Ctrl+Y or Ctrl+Shift+Z / Cmd+Shift+Z → redo; ignored
-  when `e.target` is an `input`, `textarea`, `select` or `[contenteditable]`, or the wizard overlay is open. Calls `preventDefault()`
+  when `e.target` is a text-editable `input` (type `text`, `number`, `search`, `email`, `tel`, `url`, `password`, `date`, `month`,
+  or no type), a `textarea`, a `select` or `[contenteditable]`, or the wizard overlay is open. A focused slider, checkbox or radio does
+  not block it (after a drag or a click, focus stays there). Calls `preventDefault()`
   only when it acts.
 
 - [ ] **Step 1: Write `test_undo_history.js`** (US and Canada pages from `dist/`, standard script shape of the other root scripts:
   `ok(name, cond)` and exit 1 on a failure; `__test_flushRender()` before reading rows):
   - `US: control disabled on a fresh page`;
-  - `US: three actions listed newest first` (first add a row to a list through its Add button, which PR 1 does not record, and
-    capture the state and rows after it; then the benefit-cut button, the federal-rate button, remove that row:
-    `__test_undoHistory().undo` equals the three labels newest first, and `#undoList li` has 3 rows);
+  - `US: three actions listed newest first` (first add a row to a list through its Add button, which PR 1 does not record directly,
+    `__test_flushRender()`, and capture the state and rows after it; then the benefit-cut button, the federal-rate button, remove
+    that row: `__test_undoHistory().undo` equals the three labels newest first followed by `Other changes` (the add), and
+    `#undoList li` has 4 rows);
+  - `US: dismissed warning, then an action that clears it, then Undo twice` (dismiss the "Social Security before retirement" warning,
+    apply claiming ages that clear its condition, click `#undoBtn`: the claiming ages are back and `history()` is empty, so the second
+    click finds the button disabled; no "Other changes" entry at any point);
   - `US: Reset, then undo from the menu, view restored` (switch to future dollars and turn log scale on, Reset, open the menu, click
     `Reset to example data`: the state, `#nominalBtn`'s active class and `#logScaleToggle.checked` are back);
   - `US: load a scenario, undo from the menu` (save a scenario through the scenario UI, change a field, load it, undo: the field's value
@@ -397,13 +438,17 @@ turns the report into a throw at the same two points.
   - `US: menu click on the third row restores the state before all three` (deep-equal to the state captured before the first action;
     `window.fireProjectionRows` equal to the rows captured then);
   - `US: redo(2) from the menu`;
-  - `US: Ctrl+Z on the page undoes; Ctrl+Z inside #retireAgeA does not` (history length unchanged after the in-field key);
+  - `US: Ctrl+Z on the page undoes; Ctrl+Z inside #retireAgeA does not` (after the in-field key, `__test_undoHistory().redo` is
+    still empty: no app undo ran);
+  - `US: Ctrl+Z after a slider drag undoes` (focus left on a range input does not block it);
   - `US: Ctrl+Shift+Z redoes`;
   - `US: typing after an action is not lost` (benefit-cut button, then type a new value into `#retireAgeA` and press Tab, then click
     `#undoBtn`: `retireAgeA` is back to its old value and the benefit cut is still on; `__test_undoHistory().undo[0]` is the cut's label
     and `.redo[0]` is `Other changes`);
-  - `US: the menu row undoes its own entry after typing` (an action, type into a field, open the menu: the top row is `Other changes`;
-    click the action's row: both undone);
+  - `US: the menu row undoes its own entry after typing` (an action, type into a field, `__test_flushRender()`, open the menu: the top
+    row is `Other changes`; click the action's row: both undone);
+  - `US: typing on a fresh page enables Undo` (type into a field, press Tab, `__test_flushRender()`: `#undoBtn` is enabled with title
+    `Undo: Other changes`; Ctrl+Z restores the value; Ctrl+Y brings it back);
   - `US: double-click Undo on one entry` (no page error, state equals the before-state, control disabled);
   - `US: market scenario: history stashed and restored` (one entry, Run → control disabled, Revert → the one entry back);
   - `US: move preview: Keep adds one entry` (one entry, Try, Keep → labels `['Kept: …', <first>]`);
