@@ -41,7 +41,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
             }
           }
           // The plan start keys go through setPlanStartKey (it stores only a set value and prunes), the month first.
-          for (const k of planStartKeys()) if (input && Object.hasOwn(input, k) && planStartAccepts(k, input[k])) setPlanStartKey(k, input[k]);
+          for (const k of planStartKeys()) if (input && Object.hasOwn(input, k) && planStartAccepts(k, input[k])) setPlanStartKey(state, k, input[k]);
           // Each written field's clamp hook, as typing runs it, after all the writes (so a call that turns a limit's switch on and
           // sets a value past the old limit keeps the value, whatever the order of its keys); a rejected value runs none.
           for (const field of MCP_FIELDS) if (written.has(field.key)) (field.onInput || field.onChange)?.(state);

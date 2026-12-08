@@ -4,7 +4,8 @@ import { LIST_MAX } from '../../core/inputs/lists.js';
 import { LIST_NAME_MAX } from '../../core/inputs/list-titles.js';
 import { listRowLabel } from '../../core/inputs/dyn-fields.js';
 import { state } from '../../core/store.js';
-import { applyEdit } from '../../core/edits.js';
+import { applyEdit, closeEdit } from '../../core/edits.js';
+import { listEditLabel } from './field-edit.js';
 import { saveInputs } from '../plans/autosave.js';
 import { dynApplyVisibility, renderDynList } from './dynamic-lists.js';
 import { flushRender, scheduleRender } from '../results/render-scheduler.js';
@@ -20,22 +21,28 @@ import { render } from '#country/ui/seam-render';
       // any other edit it is only refreshed in place (a forced redraw on a `change` would rebuild it while a click lands in it).
       const refreshLinked = () => (spec.linked || []).forEach((other) => DYN[other] && dynApplyVisibility(other));
       const redrawLinked = () => (spec.linked || []).forEach((other) => DYN[other] && renderDynList(other, true));
+      // The undo history's merge key of a row box: a typed box's keystrokes (and a name box's `change`) join one entry.
+      const mergeKey = (el) => 'list:' + spec.key + ':' + el.dataset.dynI + ':' + el.dataset.dynK;
       // `typed`: a text or number box's `input` event, which renders through scheduleRender (its `change` flushes).
       const apply = (el, typed) => {
         const i = Number(el.dataset.dynI),
           f = spec.fields.find((x) => x.key === el.dataset.dynK),
           item = state[spec.key][i];
         if (!item || !f) return;
+        // The edit goes through the undo history: `fn` holds only the row's writes (and onSet); every DOM step comes after it.
+        const label = listEditLabel(spec, i, f, el),
+          opts = typed || f.kind === 'text' ? { merge: mergeKey(el) } : {};
         // A name box changes no number, seed or fingerprint: no render on `input` (the header text follows the box), and on
         // `change` a render only while the cash-flow card is open (it labels bands with the name).
         if (f.kind === 'text') {
           const row = el.closest('.dyn-row'),
             title = row && row.querySelector('[data-dyn-title]');
-          if (typed) item[f.key] = el.value.slice(0, LIST_NAME_MAX);
-          else {
-            item[f.key] = el.value.trim().slice(0, LIST_NAME_MAX);
-            el.value = item[f.key];
-          }
+          applyEdit(label, (s) => {
+            const it = s[spec.key][i];
+            if (typed) it[f.key] = el.value.slice(0, LIST_NAME_MAX);
+            else it[f.key] = el.value.trim().slice(0, LIST_NAME_MAX);
+          }, opts);
+          if (!typed) el.value = item[f.key];
           if (title) title.textContent = listRowLabel(spec, item, i);
           refreshLinked();
           saveInputs();
@@ -43,29 +50,34 @@ import { render } from '#country/ui/seam-render';
           return;
         }
         const prev = item[f.key];
-        if (f.kind === 'check') item[f.key] = el.checked;
-        // `blank: true` on a select: its '' option deletes the key (an optional value, read as absent), ahead of `numeric`.
-        else if (f.kind === 'select' && f.blank && el.value === '') delete item[f.key];
-        // `numeric: true` (opt-in): the option's value is stored as a number.
-        else if (f.kind === 'select' && f.numeric) item[f.key] = Number(el.value);
-        else if (f.kind === 'select') item[f.key] = el.value;
-        else if (f.kind === 'money') item[f.key] = Number(String(el.value).replace(/[^0-9]/g, '')) || 0;
-        // `blank: true`: an empty box (a number input also reports '' for partly typed invalid text) deletes the key.
-        else if (f.blank && String(el.value).trim() === '') delete item[f.key];
-        // `blankTo: n`: an empty box reads as n (the end age of an open-ended row); a function of the row gives n for that row.
-        else if (f.blankTo !== undefined && String(el.value).trim() === '') item[f.key] = typeof f.blankTo === 'function' ? f.blankTo(item) : f.blankTo;
-        else {
-          const n = Number(el.value) || 0;
-          item[f.key] = f.int ? Math.max(0, Math.round(n)) : n;
-          // `clampTyped: true` (a spec option): a typed number is held to the field's min / max (the box is rewritten on `change`).
-          if (spec.clampTyped && f.kind === 'num') {
-            if (f.min !== undefined && item[f.key] < f.min) item[f.key] = f.min;
-            if (f.max !== undefined && item[f.key] > f.max) item[f.key] = f.max;
+        let redraw = false;
+        applyEdit(label, (s) => {
+          const it = s[spec.key][i];
+          if (f.kind === 'check') it[f.key] = el.checked;
+          // `blank: true` on a select: its '' option deletes the key (an optional value, read as absent), ahead of `numeric`.
+          else if (f.kind === 'select' && f.blank && el.value === '') delete it[f.key];
+          // `numeric: true` (opt-in): the option's value is stored as a number.
+          else if (f.kind === 'select' && f.numeric) it[f.key] = Number(el.value);
+          else if (f.kind === 'select') it[f.key] = el.value;
+          else if (f.kind === 'money') it[f.key] = Number(String(el.value).replace(/[^0-9]/g, '')) || 0;
+          // `blank: true`: an empty box (a number input also reports '' for partly typed invalid text) deletes the key.
+          else if (f.blank && String(el.value).trim() === '') delete it[f.key];
+          // `blankTo: n`: an empty box reads as n (the end age of an open-ended row); a function of the row gives n for that row.
+          else if (f.blankTo !== undefined && String(el.value).trim() === '') it[f.key] = typeof f.blankTo === 'function' ? f.blankTo(it) : f.blankTo;
+          else {
+            const n = Number(el.value) || 0;
+            it[f.key] = f.int ? Math.max(0, Math.round(n)) : n;
+            // `clampTyped: true` (a spec option): a typed number is held to the field's min / max (the box is rewritten on `change`).
+            if (spec.clampTyped && f.kind === 'num') {
+              if (f.min !== undefined && it[f.key] < f.min) it[f.key] = f.min;
+              if (f.max !== undefined && it[f.key] > f.max) it[f.key] = f.max;
+            }
           }
-        }
-        // `onSet(item, prev)` (a select or check field; never run for a typed box): a new value that changes others of the row's
-        // values; true redraws the list, and the focus returns to the redrawn field.
-        if (!typed && f.onSet && item[f.key] !== prev && f.onSet(item, prev)) {
+          // `onSet(item, prev)` (a select or check field; never run for a typed box): a new value that changes others of the row's
+          // values; true redraws the list, and the focus returns to the redrawn field.
+          redraw = !typed && f.onSet && it[f.key] !== prev && f.onSet(it, prev);
+        }, opts);
+        if (redraw) {
           renderDynList(name, true);
           document.getElementById(el.id)?.focus();
         } else dynApplyVisibility(name);
@@ -81,8 +93,10 @@ import { render } from '#country/ui/seam-render';
         if ((e.target.matches('input[data-dyn-k]') && e.target.type === 'checkbox') || e.target.matches('select[data-dyn-k]')) apply(e.target);
         else if (e.target.matches('input[data-dyn-k]')) {
           const f = spec.fields.find((x) => x.key === e.target.dataset.dynK);
-          if (f && f.kind === 'text') apply(e.target);
-          else {
+          if (f && f.kind === 'text') {
+            apply(e.target);
+            closeEdit(mergeKey(e.target));
+          } else {
             // A box left empty under a `blankTo` function shows the value in use (a start age, unlike an open end age, is not obvious).
             if (f && typeof f.blankTo === 'function' && String(e.target.value).trim() === '') {
               const item = state[spec.key][Number(e.target.dataset.dynI)];
@@ -93,16 +107,23 @@ import { render } from '#country/ui/seam-render';
               const item = state[spec.key][Number(e.target.dataset.dynI)];
               if (item && typeof item[f.key] === 'number' && String(e.target.value).trim() !== '' && Number(e.target.value) !== item[f.key]) e.target.value = item[f.key];
             }
+            closeEdit(mergeKey(e.target));
             flushRender();
           }
         }
+      });
+      // Leaving a typed box closes its entry (a no-op after its `change`).
+      container.addEventListener('focusout', (e) => {
+        if (e.target.matches('input[data-dyn-k]') && e.target.type !== 'checkbox') closeEdit(mergeKey(e.target));
       });
       container.addEventListener('click', (e) => {
         const add = e.target.closest('[data-dyn-add]'),
           remove = e.target.closest('[data-dyn-remove]');
         if (add) {
           if (state[spec.key].length >= LIST_MAX) return;
-          state[spec.key].push(spec.fresh());
+          applyEdit('Added ' + spec.rowTitle(state[spec.key].length, null).toLowerCase(), (s) => {
+            s[spec.key].push(spec.fresh());
+          });
           renderDynList(name, true);
           redrawLinked();
           render();

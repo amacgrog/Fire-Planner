@@ -1,6 +1,6 @@
 // UI check (CI: `npm run test:ui`, not `npm test`) of the topbar Undo control (src/shared/partials/undoMenu.html,
 // src/shared/ui/plans/undo.js): the button and its menu of the undo history newest first, the redo list, Ctrl+Z / Ctrl+Y /
-// Ctrl+Shift+Z (not inside a typed field), "Other changes" for a list-row box edit, labelled field edits, the view restored with Reset's undo, the preview
+// Ctrl+Shift+Z (not inside a typed field), "Other changes" for a write outside applyEdit, labelled field edits, labelled list-row edits, the view restored with Reset's undo, the preview
 // modes' stash, a reload, Canada, and the 390 px layout with the menu open.
 //   node test_undo_history.js
 const { chromium } = require('playwright');
@@ -73,19 +73,77 @@ async function typeInto(page, id, v) {
   await page.press('#' + id, 'Tab');
   await flush(page);
 }
-// A write by a list-row box, which is still outside applyEdit (PR 3): adds a row, then sets one of its boxes and dispatches `input`.
-async function writeListRowBox(page) {
-  await domClick(page, '[data-dyn-add="extraExpenses"]');
-  await flush(page);
+// A write outside applyEdit: a test-hook write to the state (the test hooks still write directly until PR 4), then a render (the
+// active dollar-view button, which changes no view) absorbs it.
+async function writeOutside(page) {
   await page.evaluate(() => {
-    const box = document.querySelector('#extraExpenseFields .dyn-row input[type="number"], #extraExpenseFields .dyn-row input.money');
-    box.value = '1234';
-    box.dispatchEvent(new Event('input', { bubbles: true }));
+    window.__test_getState().spending += 1000;
+    document.querySelector('#realBtn.active, #nominalBtn.active').click();
   });
   await flush(page);
 }
 async function blur(page) {
   await page.evaluate(() => document.activeElement && document.activeElement.blur());
+}
+// Opens every <details> around an element (a hidden element would make a Playwright action wait 30 s).
+const openAround = (page, sel) => page.evaluate((s) => {
+  let d = document.querySelector(s).closest('details');
+  while (d) {
+    d.open = true;
+    d = d.parentElement && d.parentElement.closest('details');
+  }
+}, sel);
+// A list row's box, by list container, row index and field key.
+const rowBox = (container, i, key) => `#${container} [data-dyn-i="${i}"][data-dyn-k="${key}"]`;
+// Adds a row to a list through its add button; returns the new row's index.
+async function addRow(page, list) {
+  const n = (await getState(page))[list].length;
+  await domClick(page, `[data-dyn-add="${list}"]`);
+  await flush(page);
+  return n;
+}
+// A box's field name as the page shows it: the label's own text nodes and its no-wrap span's text (not the help or the info button).
+const boxLabel = (page, sel) => page.evaluate((s) => {
+  const label = document.querySelector(`label[for="${document.querySelector(s).id}"]`);
+  let text = '';
+  label.childNodes.forEach((n) => {
+    if (n.nodeType === Node.TEXT_NODE) text += n.textContent;
+    else if (n.classList && n.classList.contains('info-nw')) n.childNodes.forEach((c) => { if (c.nodeType === Node.TEXT_NODE) text += c.textContent; });
+  });
+  return text.trim();
+}, sel);
+// Sets a select or checkbox and dispatches `change`, as a person's pick does.
+const pick = (page, sel, v) => page.evaluate(([s, val]) => {
+  const el = document.querySelector(s);
+  if (el.type === 'checkbox') el.checked = val;
+  else el.value = val;
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+}, [sel, v]);
+const optText = (page, sel, v) => page.evaluate(([s, val]) => [...document.querySelector(s).options].find((o) => o.value === val).textContent.trim(), [sel, v]);
+// A box's value, or null when the box is not on the page (a missing row must fail its check, not time out).
+const boxValue = (page, sel) => page.evaluate((s) => { const el = document.querySelector(s); return el ? el.value : null; }, sel);
+// Clicks Undo when it is enabled (a disabled button would make page.click wait 30 s; the case's checks then fail).
+async function clickUndo(page) {
+  if (!(await disabled(page, 'undoBtn'))) await page.click('#undoBtn');
+}
+const rowCount = (page, container) => page.locator(`#${container} .dyn-row`).count();
+
+// A typed row box: one entry with old -> new; Undo restores the value and the box.
+async function typedRowCase(browser, P) {
+  const { context, page } = await open(browser, P);
+  const i = await addRow(page, 'extraExpenses');
+  const box = rowBox('extraExpenseFields', i, 'amount');
+  await openAround(page, box);
+  const shown = await page.inputValue(box), label = await boxLabel(page, box);
+  await page.fill(box, '12000');
+  await page.press(box, 'Tab');
+  await flush(page);
+  const h = await hist(page);
+  await clickUndo(page);
+  await flush(page);
+  ok(`${P.name}: a typed row box is one entry`, isDeepStrictEqual(h.undo, [`Expense ${i + 1}, ${label}: $0 → $12,000`, `Added expense ${i + 1}`])
+    && (await getState(page)).extraExpenses[i].amount === 0 && (await boxValue(page, box)) === shown, { h, label, shown, now: await boxValue(page, box) });
+  await context.close();
 }
 
 async function us(browser) {
@@ -100,8 +158,7 @@ async function us(browser) {
   // Three actions after an add; the menu's third row; redo(2) from the menu.
   {
     const { context, page } = await open(browser, US);
-    await domClick(page, '[data-dyn-add="extraExpenses"]');
-    await flush(page);
+    const ADD = `Added expense ${(await addRow(page, 'extraExpenses')) + 1}`;
     const stateAfterAdd = await getState(page), rowsAfterAdd = await rows(page);
     await action(page, 'ssTrusteesCutBtn');
     await action(page, 'fedRateChangeBtn');
@@ -109,22 +166,22 @@ async function us(browser) {
     await flush(page);
     const removed = (await page.textContent('#undoToastText')).replace(/\. $/, '');
     const h = await hist(page);
-    ok('US: three actions listed newest first', /^Removed /.test(removed) && isDeepStrictEqual(h.undo, [removed, FED, CUT, OTHER])
+    ok('US: three actions listed newest first', /^Removed /.test(removed) && isDeepStrictEqual(h.undo, [removed, FED, CUT, ADD])
       && (await page.locator('#undoList li').count()) === 4 && (await page.getAttribute('#undoBtn', 'title')) === 'Undo: ' + removed, h);
 
     await openMenu(page);
-    ok('US: the menu lists the labels', isDeepStrictEqual(await undoRows(page), [removed, FED, CUT, OTHER]), await undoRows(page));
+    ok('US: the menu lists the labels', isDeepStrictEqual(await undoRows(page), [removed, FED, CUT, ADD]), await undoRows(page));
     await page.click('#undoList li:nth-child(3) button');
     await flush(page);
     ok('US: menu click on the third row restores the state before all three', isDeepStrictEqual(await getState(page), stateAfterAdd)
       && (await rows(page)) === rowsAfterAdd && (await panelHidden(page))
-      && isDeepStrictEqual(await hist(page), { undo: [OTHER], redo: [CUT, FED, removed] }), await hist(page));
+      && isDeepStrictEqual(await hist(page), { undo: [ADD], redo: [CUT, FED, removed] }), await hist(page));
 
     await openMenu(page);
     await page.click('#redoList li:nth-child(2) button');
     await flush(page);
     const st = await getState(page);
-    ok('US: redo(2) from the menu', isDeepStrictEqual(await hist(page), { undo: [FED, CUT, OTHER], redo: [removed] })
+    ok('US: redo(2) from the menu', isDeepStrictEqual(await hist(page), { undo: [FED, CUT, ADD], redo: [removed] })
       && st.ssBenefitCutPct > 0 && st.fedRateChangePct !== 0 && st.extraExpenses.length === stateAfterAdd.extraExpenses.length
       && (await panelHidden(page)), await hist(page));
     await context.close();
@@ -315,12 +372,152 @@ async function us(browser) {
     await context.close();
   }
 
-  // A list-row box is still an outside writer (PR 3): its edit is absorbed as "Other changes".
+  // A write outside applyEdit is absorbed as "Other changes".
   {
     const { context, page } = await open(browser, US);
-    await writeListRowBox(page);
+    await writeOutside(page);
     const h = await hist(page);
-    ok('US: a list-row box edit is recorded as Other changes', isDeepStrictEqual(h.undo, [OTHER]), h);
+    ok('US: a write outside applyEdit is recorded as Other changes', isDeepStrictEqual(h.undo, [OTHER]), h);
+    await context.close();
+  }
+
+  // Adding a row is one entry.
+  {
+    const { context, page } = await open(browser, US);
+    const n = (await getState(page)).extraExpenses.length;
+    await openAround(page, '[data-dyn-add="extraExpenses"]');
+    const i = await addRow(page, 'extraExpenses');
+    const h = await hist(page);
+    await clickUndo(page);
+    await flush(page);
+    ok('US: adding a row is one entry', i === n && h.undo[0] === `Added expense ${n + 1}` && h.undo.length === 1
+      && (await getState(page)).extraExpenses.length === n && (await rowCount(page, 'extraExpenseFields')) === n, h);
+    await context.close();
+  }
+
+  // A typed row box is one entry.
+  await typedRowCase(browser, US);
+
+  // A row name: Undo is enabled at the change, with no render.
+  {
+    const { context, page } = await open(browser, US, { seed: { extraExpenses: [{ name: '', amount: 1000, startAge: 65, endAge: 75, followGrowth: true, growth: 3 }] } });
+    const box = rowBox('extraExpenseFields', 0, 'name');
+    await openAround(page, box);
+    const label = await boxLabel(page, box);
+    const h0 = await hist(page);
+    await page.fill(box, 'Consulting');
+    await page.press(box, 'Tab');
+    const on = !(await disabled(page, 'undoBtn')), title = await page.getAttribute('#undoBtn', 'title');
+    await clickUndo(page);
+    await flush(page);
+    const head = String(await page.evaluate(() => document.querySelector('#extraExpenseFields [data-dyn-title="0"]')?.textContent));
+    ok('US: a row name enables Undo with no render', h0.undo.length === 0 && on && title === `Undo: Expense 1, ${label}: (none) → Consulting`
+      && (await boxValue(page, box)) === '' && (await getState(page)).extraExpenses[0].name === '' && !head.includes('Consulting'), { on, title, head });
+    await context.close();
+  }
+
+  // A row box typed back to its old value records nothing.
+  {
+    const { context, page } = await open(browser, US);
+    const i = await addRow(page, 'extraExpenses');
+    const ADD = `Added expense ${i + 1}`;
+    const box = rowBox('extraExpenseFields', i, 'amount');
+    await openAround(page, box);
+    await page.focus(box);
+    await page.fill(box, '5000');
+    await page.fill(box, '0');
+    await page.evaluate((s) => document.querySelector(s).blur(), box);
+    await flush(page);
+    const h0 = await hist(page);
+    await writeOutside(page);
+    const h1 = await hist(page);
+    ok('US: a row box typed back records nothing', isDeepStrictEqual(h0.undo, [ADD]) && isDeepStrictEqual(h1.undo, [OTHER, ADD]), [h0, h1]);
+    await context.close();
+  }
+
+  // Typing in a row, then removing it: two entries.
+  {
+    const { context, page } = await open(browser, US);
+    const i = await addRow(page, 'extraExpenses');
+    const ADD = `Added expense ${i + 1}`;
+    const box = rowBox('extraExpenseFields', i, 'amount');
+    await openAround(page, box);
+    const label = await boxLabel(page, box);
+    await page.fill(box, '3000');
+    await page.click(`#extraExpenseFields [data-dyn-remove="${i}"]`);
+    await flush(page);
+    const h = await hist(page);
+    await clickUndo(page);
+    await flush(page);
+    const back = await getState(page), backBox = String(await boxValue(page, box));
+    await clickUndo(page);
+    await flush(page);
+    const st = await getState(page);
+    ok('US: typing in a row, then removing it, is two entries', isDeepStrictEqual(h.undo, [`Removed expense ${i + 1}`, `Expense ${i + 1}, ${label}: $0 → $3,000`, ADD])
+      && back.extraExpenses.length === i + 1 && back.extraExpenses[i].amount === 3000 && backBox.replace(/[^0-9]/g, '') === '3000'
+      && st.extraExpenses[i].amount === 0, { h, backBox });
+    await context.close();
+  }
+
+  // A row select and a row checkbox: one entry each.
+  {
+    const { context, page } = await open(browser, US, { seed: { ...SEED, singlePerson: false } });
+    const i = await addRow(page, 'incomeSources');
+    const kind = rowBox('incomeSourceFields', i, 'kind'), owner = rowBox('incomeSourceFields', i, 'owner'), contrib = rowBox('incomeSourceFields', i, 'contribute');
+    await openAround(page, kind);
+    await pick(page, kind, 'wages');
+    await flush(page);
+    const [a, b] = [await optText(page, owner, 'A'), await optText(page, owner, 'B')];
+    await pick(page, owner, 'B');
+    await flush(page);
+    await pick(page, contrib, true);
+    await flush(page);
+    const h = await hist(page), st = await getState(page);
+    ok('US: a row select and a row checkbox are one entry each', h.undo.length === 4 && h.undo[3] === `Added income stream ${i + 1}`
+      && h.undo[2].startsWith(`Income stream ${i + 1}, `) && h.undo[1].endsWith(`: ${a} → ${b}`) && h.undo[0].endsWith(': off → on')
+      && st.incomeSources[i].kind === 'wages' && st.incomeSources[i].owner === 'B' && st.incomeSources[i].contribute === true, h);
+    await context.close();
+  }
+
+  // Ctrl+Z on a focused row checkbox undoes and redraws it.
+  {
+    const { context, page } = await open(browser, US, { seed: { ...SEED, singlePerson: false } });
+    const i = await addRow(page, 'incomeSources');
+    const kind = rowBox('incomeSourceFields', i, 'kind'), contrib = rowBox('incomeSourceFields', i, 'contribute');
+    await openAround(page, kind);
+    await pick(page, kind, 'wages');
+    await flush(page);
+    await page.focus(contrib);
+    await page.check(contrib);
+    await flush(page);
+    const on = (await getState(page)).incomeSources[i].contribute;
+    await page.keyboard.press('Control+z');
+    await flush(page);
+    const focusId = await page.evaluate(() => document.activeElement && document.activeElement.id);
+    ok('US: Ctrl+Z on a focused row checkbox redraws it', on === true && (await getState(page)).incomeSources[i]?.contribute === false
+      && (await page.evaluate((s) => document.querySelector(s)?.checked, contrib)) === false
+      && focusId === (await page.evaluate((s) => document.querySelector(s)?.id, contrib)) && focusId !== '', await hist(page));
+    await context.close();
+  }
+
+  // Retyping a linked loan is one entry; undo restores the asset's link.
+  {
+    const { context, page } = await open(browser, US, { seed: {
+      ...SEED,
+      loans: [{ name: 'Car', principal: 20000, balance: 15000, rate: 5, term: 5, type: 'amortized' }],
+      otherAssets: [{ name: 'Van', type: 'vehicle', owned: true, price: 20000, loan: 0 }],
+    } });
+    const linked = (await getState(page)).otherAssets[0].loan;
+    const type = rowBox('loanFields', 0, 'type');
+    await openAround(page, type);
+    await pick(page, type, 'revolving');
+    await flush(page);
+    const h = await hist(page), st = await getState(page);
+    await clickUndo(page);
+    await flush(page);
+    const back = await getState(page);
+    ok('US: retyping a linked loan is one entry; undo restores the link', linked === 0 && h.undo.length === 1 && h.undo[0].startsWith('Loan 1 · Car, ')
+      && st.otherAssets[0].loan === -1 && back.loans[0].type === 'amortized' && back.otherAssets[0].loan === 0, { linked, h, link: st.otherAssets[0].loan });
     await context.close();
   }
 
@@ -370,7 +567,7 @@ async function us(browser) {
     await page.evaluate(() => document.getElementById('spending').blur());
     await flush(page);
     const h0 = await hist(page);
-    await writeListRowBox(page);
+    await writeOutside(page);
     const h1 = await hist(page);
     ok('US: typed back to the old value records nothing', isDeepStrictEqual(h0.undo, []) && isDeepStrictEqual(h1.undo, [OTHER]), [h0, h1]);
     await context.close();
@@ -714,7 +911,141 @@ async function us(browser) {
   }
 }
 
+// The hand-wired inputs (PR 3 task 2): plan start, survivor start selects, the withdrawal-rate boxes, the start-year rules.
+async function handWired(browser) {
+  {
+    const { context, page } = await open(browser, US);
+    await pick(page, '#planStartMonth', '3');
+    await flush(page);
+    const h = await hist(page);
+    await clickUndo(page);
+    await flush(page);
+    ok('US: the plan start month is one entry', isDeepStrictEqual(h.undo, ['Plan start month: Not set / January (full year) → March'])
+      && (await getState(page)).planStartMonth === undefined, h);
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: { planStartMonth: 4 } });
+    await openAround(page, '#preStartIncomeA');
+    const name = await boxLabel(page, '#preStartIncomeA');
+    await typeInto(page, 'preStartIncomeA', 30000);
+    const h = await hist(page);
+    await clickUndo(page);
+    await flush(page);
+    ok('US: a before-start income box is one entry', isDeepStrictEqual(h.undo, [`${name}: $0 → $30,000`])
+      && (await getState(page)).preStartIncomeA === undefined, { h, name });
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: { planStartMonth: 4, preStartIncomeA: 30000, pensionWithheldA: false } });
+    await pick(page, '#planStartMonth', '');
+    await flush(page);
+    const h = await hist(page), s1 = await getState(page);
+    await clickUndo(page);
+    await flush(page);
+    const s2 = await getState(page);
+    ok('US: clearing the plan start month is one entry; undo restores the pruned keys', isDeepStrictEqual(h.undo, ['Plan start month: April → Not set / January (full year)']) && s1.planStartMonth === undefined
+      && s1.preStartIncomeA === undefined && s1.pensionWithheldA === undefined
+      && s2.planStartMonth === 4 && s2.preStartIncomeA === 30000 && s2.pensionWithheldA === false, { h, s1, s2 });
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: { planStartMonth: 4 } });
+    await pick(page, '#pensionWithheldA', false);
+    await flush(page);
+    const h = await hist(page);
+    const ids = ['preStartWithheldA', 'preStartWithheldB', 'ssWithheldA', 'ssWithheldB', 'pensionWithheldB'], got = [h.undo[0]];
+    for (const id of ids) {
+      await pick(page, '#' + id, id.startsWith('ss'));
+      await flush(page);
+      got.push((await hist(page)).undo[0]);
+    }
+    const e = got[0], names = got.map((t) => t.replace(/: (on|off) → (on|off)$/, ''));
+    ok('US: a withheld box has its own name', h.undo.length === 1 && e.endsWith(': on → off') && e.includes('pension')
+      && new Set(names).size === names.length && got.every((t) => t !== OTHER), { h, got });
+    await context.close();
+  }
+  for (const [flag, seed] of [['ssSurvivorStartAge', { singlePerson: true, ssWidowed: true, ageA: 55 }], ['ssSurvivorCoupleStartAge', { ageA: 55, ageB: 53 }]]) {
+    const { context, page } = await open(browser, US, { seed });
+    await openAround(page, '#' + flag);
+    await pick(page, '#' + flag, '62');
+    await flush(page);
+    const h = await hist(page), txt = await optText(page, '#' + flag, '62');
+    await clickUndo(page);
+    await flush(page);
+    ok(`US: ${flag} is one entry`, h.undo.length === 1 && h.undo[0].endsWith(' → ' + txt) && h.undo[0] !== OTHER && (await getState(page))[flag] === null, { h, txt });
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US);
+    const box = page.locator('.swr-input').first();
+    await box.fill('3.5');
+    await box.press('Tab');
+    await flush(page);
+    const h = await hist(page);
+    await clickUndo(page);
+    await flush(page);
+    const vals = await page.evaluate(() => [...document.querySelectorAll('.swr-input')].map((b) => b.value));
+    ok('US: the withdrawal-rate box is one entry', isDeepStrictEqual(h.undo, ['Withdrawal rate: 4% → 3.5%'])
+      && (await getState(page)).fiWithdrawalRate === 4 && isDeepStrictEqual(vals, ['4', '4']), { h, vals });
+    await context.close();
+  }
+  for (const [pct, year, def, seed] of [['ssBenefitCutPct', 'ssBenefitCutStartYear', 2033, { ssBenefitCutPct: 22, ssBenefitCutStartYear: 2040 }], ['fedRateChangePct', 'fedRateChangeYear', 2030, { fedRateChangePct: 3, fedRateChangeYear: 2040 }]]) {
+    const { context, page } = await open(browser, US, { seed });
+    await openAround(page, '#' + year);
+    const yname = await boxLabel(page, '#' + year);
+    await page.evaluate((id) => {
+      const el = document.getElementById(id);
+      el.value = '';
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }, year);
+    await flush(page);
+    const h = await hist(page), s = await getState(page);
+    ok(`US: ${year} committed without typing is one entry`, h.undo.length === 1 && h.undo[0] === `${yname}: 2040 → ${def}` && s[year] === def && s[pct] === seed[pct], { h, yname, y: s[year] });
+    await context.close();
+  }
+}
+
+async function handWiredCanada(browser) {
+  {
+    const { context, page } = await open(browser, CA, { seed: { planStartMonth: 4 } });
+    const ids = ['preStartWithheldA', 'preStartWithheldB', 'cppOasWithheldA', 'cppOasWithheldB', 'pensionWithheldA', 'pensionWithheldB'], got = [];
+    for (const id of ids) {
+      await pick(page, '#' + id, id.startsWith('cppOas'));
+      await flush(page);
+      got.push((await hist(page)).undo[0]);
+    }
+    const names = got.map((t) => t.replace(/: (on|off) → (on|off)$/, ''));
+    ok('Canada: the withheld boxes have their own names', new Set(names).size === names.length && got.every((t) => t !== OTHER && /→ (on|off)$/.test(t)), { got });
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, CA);
+    await pick(page, '#planStartMonth', '3');
+    await flush(page);
+    const h = await hist(page);
+    await clickUndo(page);
+    await flush(page);
+    ok('Canada: the plan start month is one entry', isDeepStrictEqual(h.undo, ['Plan start month: Not set / January (full year) → March'])
+      && (await getState(page)).planStartMonth === undefined, h);
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, CA, { seed: { planStartMonth: 4 } });
+    await openAround(page, '#preStartIncomeA');
+    const name = await boxLabel(page, '#preStartIncomeA');
+    await typeInto(page, 'preStartIncomeA', 30000);
+    const h = await hist(page);
+    await clickUndo(page);
+    await flush(page);
+    ok('Canada: a before-start income box is one entry', isDeepStrictEqual(h.undo, [`${name}: $0 → $30,000`])
+      && (await getState(page)).preStartIncomeA === undefined, { h, name });
+    await context.close();
+  }
+}
+
 async function canada(browser) {
+  await typedRowCase(browser, CA);
   {
     const { context, page } = await open(browser, CA, { seed: { spending: 60000 } });
     await typeInto(page, 'spending', 72000);
@@ -763,17 +1094,94 @@ async function names(browser) {
   }
 }
 
+// Goal chips and the dismissal clicks: one entry each.
+async function goalsAndDismissals(browser) {
+  for (const P of [US, CA]) {
+    const { context, page } = await open(browser, P, { seed: SEED });
+    await page.evaluate(() => window.__test_flushGuidance());
+    const sel = '#guidanceGoals [data-goal="spend"]';
+    const text = await page.evaluate((s) => document.querySelector(s).textContent, sel);
+    const before = (await getState(page)).guidanceGoals;
+    await domClick(page, sel);
+    await flush(page);
+    const on = (await hist(page)).undo;
+    await domClick(page, sel);
+    await flush(page);
+    const off = (await hist(page)).undo;
+    await clickUndo(page);
+    await clickUndo(page);
+    await flush(page);
+    ok(P.name + ': a goal chip is one entry', isDeepStrictEqual(on, ['Goal on: ' + text]) && isDeepStrictEqual(off, ['Goal off: ' + text, 'Goal on: ' + text])
+      && isDeepStrictEqual((await getState(page)).guidanceGoals, before), [on, off, text]);
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: SEED });
+    await page.evaluate((age) => window.__test_runMarketScenario({ kind: 'crash', crashes: [{ age, drop: 40, fallYears: 2, recoverPct: 50, recoverYears: 3, inflation: 9, bondReturn: 2 }] }), SEED.ageA + 3);
+    await flush(page);
+    await page.evaluate(() => window.__test_flushGuidance());
+    const sel = '#guidanceGoals [data-goal="spend"]';
+    const chipDisabled = await page.evaluate((s) => document.querySelector(s).disabled, sel);
+    const h0 = await hist(page), g0 = (await getState(page)).guidanceGoals;
+    await domClick(page, sel);
+    await flush(page);
+    ok('US: a goal chip is locked during a market scenario', chipDisabled && isDeepStrictEqual(await hist(page), h0) && isDeepStrictEqual((await getState(page)).guidanceGoals, g0), chipDisabled);
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US);
+    await flush(page);
+    const sel = '.estimate-dismiss:not(.unusual-dismiss)';
+    const field = await page.evaluate((s) => { const b = document.querySelector(s); return b ? b.dataset.field : null; }, sel);
+    const name = field && (await page.evaluate((f) => window.__test_fieldNames()[f] ?? document.querySelector(`label[for="${f}"]`).textContent.trim(), field));
+    if (field) await domClick(page, sel);
+    await flush(page);
+    const h = await hist(page);
+    const dismissed = (await getState(page)).dismissedEstimates.includes(field);
+    const badgeGone = !(await page.evaluate((f) => !!document.querySelector(`.estimate-dismiss[data-field="${f}"]`), field));
+    await clickUndo(page);
+    await flush(page);
+    const back = !(await getState(page)).dismissedEstimates.includes(field)
+      && (await page.evaluate((f) => !!document.querySelector(`.estimate-dismiss[data-field="${f}"]`), field));
+    ok('US: confirming an estimate is one entry', !!field && dismissed && badgeGone && isDeepStrictEqual(h.undo, ['Confirmed estimate: ' + name]) && back, [field, name, h, badgeGone]);
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: { ...SEED, returnRate: 15 } });
+    await flush(page);
+    const sel = '#unusualAssumptionsList .unusual-dismiss[data-field="returnRate"]';
+    const has = await page.evaluate((s) => !!document.querySelector(s), sel);
+    const name = has && (await page.evaluate((s) => document.querySelector(s).closest('li').querySelector('.unusual-jump b').textContent, sel));
+    if (has) await domClick(page, sel);
+    await flush(page);
+    const h = await hist(page), st = await getState(page);
+    await clickUndo(page);
+    await flush(page);
+    const st2 = await getState(page);
+    ok('US: dismissing an unusual-assumption warning is one entry', has && isDeepStrictEqual(h.undo, ['Dismissed warning: ' + name])
+      && st.dismissedUnusualAssumptions.includes('returnRate') && st.dismissedEstimates.includes('returnRate')
+      && !st2.dismissedUnusualAssumptions.includes('returnRate') && !st2.dismissedEstimates.includes('returnRate'), [has, name, h]);
+    await context.close();
+  }
+}
+
 async function mobile(browser) {
   const { context, page } = await open(browser, US, { viewport: { width: 390, height: 844 } });
   await action(page, 'ssTrusteesCutBtn');
   await typeInto(page, 'returnRate', 3.3);
+  const li = await addRow(page, 'extraExpenses');
+  const lbox = rowBox('extraExpenseFields', li, 'amount');
+  await openAround(page, lbox);
+  await page.fill(lbox, '12000');
+  await page.press(lbox, 'Tab');
+  await flush(page);
   await openMenu(page);
-  const labelled = (await undoRows(page)).some((t) => t.startsWith('Investment return'));
+  const labelled = (await undoRows(page)).some((t) => t.startsWith('Investment return')) && (await undoRows(page)).some((t) => t.startsWith(`Expense ${li + 1}, `));
   const m = await page.evaluate(() => {
     const r = document.getElementById('undoPanel').getBoundingClientRect();
     return { over: document.documentElement.scrollWidth > document.documentElement.clientWidth, left: r.left, right: r.right, w: innerWidth };
   });
-  ok('mobile 390×844: no horizontal overflow with the menu open after a field edit', labelled && !m.over && m.left >= 0 && m.right <= m.w, m);
+  ok('mobile 390×844: no horizontal overflow with the menu open after a field and a list-row edit', labelled && !m.over && m.left >= 0 && m.right <= m.w, m);
   // Escape and an outside click close the menu.
   await page.keyboard.press('Escape');
   const esc = await panelHidden(page);
@@ -787,8 +1195,11 @@ async function mobile(browser) {
   const browser = await chromium.launch();
   try {
     await us(browser);
+    await handWired(browser);
     await canada(browser);
+    await handWiredCanada(browser);
     await names(browser);
+    await goalsAndDismissals(browser);
     await mobile(browser);
   } finally {
     await browser.close();

@@ -2,8 +2,10 @@
 
 import { isEstimateCountable } from '../../core/inputs/estimates.js';
 import { goalBroughtIds } from '../../core/inputs/guidance-scope.js';
+import { applyEdit } from '../../core/edits.js';
 import { state } from '../../core/store.js';
 import { saveInputs } from '../plans/autosave.js';
+import { fieldName } from './field-edit.js';
 import { ids } from './field-ids.js';
 import { dismissFirstRunBanner } from '../plans/saved-plan.js';
 import { defaults } from '#country/core/seam-defaults';
@@ -68,7 +70,9 @@ import { render } from '#country/ui/seam-render';
   // never duplicate the push/persist logic at a second call site.
   export function dismissEstimateField(id) {
     if (id && !state.dismissedEstimates.includes(id)) {
-      state.dismissedEstimates.push(id);
+      applyEdit('Confirmed estimate: ' + fieldName(id), (s) => {
+        s.dismissedEstimates.push(id);
+      });
       dismissFirstRunBanner();
       saveInputs();
       return true;
@@ -110,6 +114,8 @@ import { render } from '#country/ui/seam-render';
     document.addEventListener('click', (e) => {
       const btn = e.target.closest('.estimate-dismiss');
       if (!btn) return;
+      // An unusual-assumption warning's ✓ also carries this class: wireUnusualWarnings confirms the estimate with it, as one entry.
+      if (btn.classList.contains('unusual-dismiss')) return;
       // The button lives inside the field's <label for="...">, so a native
       // click here would also trigger the browser's "activate the label's
       // associated control" default action — refocusing/reselecting the very

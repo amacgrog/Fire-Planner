@@ -4,6 +4,7 @@ import { IMPACT_RULES, fieldImpact, impactSetup, shownImpact } from '../../core/
 import { compact } from '../../core/format/numbers.js';
 import { withoutInertListKeys } from '../../core/inputs/lists.js';
 import { chosenGoals, criticalRows, impactBounds, impactKind, normalizeGoals, scopeIds } from '../../core/inputs/guidance-scope.js';
+import { applyEdit } from '../../core/edits.js';
 import { state } from '../../core/store.js';
 import { computeCountedEstimateIds, renderEstimateBadges } from '../inputs/estimate-badges.js';
 import { saveInputs } from '../plans/autosave.js';
@@ -286,11 +287,20 @@ import { storeContext } from '#country/core/seam-storeContext';
   }
 
   // The only writer of state.guidanceGoals: a chip, or the wizard's goal step (fromSetup), which also turns the goal's feature
-  // on or off. Never renders the projection and takes no undo snapshot; does nothing under a market scenario or while a move is
-  // previewed.
+  // on or off. Never renders the projection; one undo entry (or part of the wizard's group); does nothing under a market scenario
+  // or while a move is previewed.
   export function setGoal(key, on, { fromSetup = false } = {}) {
     if (currentMarketScenarioText() !== null || movePreview !== null) return;
-    state.guidanceGoals = normalizeGoals(on ? [...state.guidanceGoals, key] : state.guidanceGoals.filter((k) => k !== key));
+    const goalLabel = GOALS.find((g) => g.key === key)?.label ?? key;
+    applyEdit(
+      (b, a) => {
+        const was = b.guidanceGoals.includes(key), is = a.guidanceGoals.includes(key);
+        return is && !was ? 'Goal on: ' + goalLabel : was && !is ? 'Goal off: ' + goalLabel : goalLabel;
+      },
+      (s) => {
+        s.guidanceGoals = normalizeGoals(on ? [...s.guidanceGoals, key] : s.guidanceGoals.filter((k) => k !== key));
+      },
+    );
     if (fromSetup) {
       const feature = GOALS.find((g) => g.key === key)?.feature;
       const box = feature ? document.getElementById(feature) : null;

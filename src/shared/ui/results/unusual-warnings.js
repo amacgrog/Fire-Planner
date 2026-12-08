@@ -1,18 +1,27 @@
 // The unusual-assumption warnings
 
 import { unusualAssumptionImpact, computeUnusualAssumptions, UNUSUAL_RANGES } from '../../core/inputs/estimates.js';
+import { applyEdit } from '../../core/edits.js';
 import { mode, state } from '../../core/store.js';
+import { fieldName } from '../inputs/field-edit.js';
 import { saveInputs } from '../plans/autosave.js';
+import { dismissFirstRunBanner } from '../plans/saved-plan.js';
 import { setMobileView, switchToDashboardTab } from '../layout/mobile-view.js';
 import { render } from '#country/ui/seam-render';
 
-  function dismissUnusualAssumption(id) {
-    if (id && !state.dismissedUnusualAssumptions.includes(id)) {
-      state.dismissedUnusualAssumptions.push(id);
-      saveInputs();
-      return true;
-    }
-    return false;
+  // The warning's ✓ dismisses it and, as it always did (the button also has the estimate badge's class), confirms the estimate too:
+  // both in one undo entry.
+  function dismissUnusualAssumption(id, name) {
+    if (!id) return false;
+    const warn = !state.dismissedUnusualAssumptions.includes(id), est = !state.dismissedEstimates.includes(id);
+    if (!warn && !est) return false;
+    applyEdit('Dismissed warning: ' + (name || fieldName(id)), (s) => {
+      if (warn) s.dismissedUnusualAssumptions.push(id);
+      if (est) s.dismissedEstimates.push(id);
+    });
+    if (est) dismissFirstRunBanner();
+    saveInputs();
+    return true;
   }
   // Same landing/scroll/flash idiom as jumpToEstimateField, duplicated
   // rather than shared: it has no reviewingFieldId-style guided-review
@@ -113,7 +122,8 @@ import { render } from '#country/ui/seam-render';
     document.addEventListener('click', (e) => {
       const dismissBtn = e.target.closest('.unusual-dismiss');
       if (dismissBtn) {
-        if (dismissUnusualAssumption(dismissBtn.dataset.field)) render();
+        const name = dismissBtn.closest('li')?.querySelector('.unusual-jump b')?.textContent;
+        if (dismissUnusualAssumption(dismissBtn.dataset.field, name)) render();
         return;
       }
       const jumpBtn = e.target.closest('.unusual-jump');

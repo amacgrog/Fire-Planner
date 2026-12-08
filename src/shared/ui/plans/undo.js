@@ -6,6 +6,8 @@ import { history, onHistoryChange, redo, redoList, undoThrough, undoTo } from '.
 import { saveInputs } from './autosave.js';
 import { setMode } from '../charts/chart-view-mode.js';
 import { syncContributionControls } from '../inputs/sync-contribution-controls.js';
+import { renderDynList } from '../inputs/dynamic-lists.js';
+import { DYN } from '#country/core/seam-DYN';
 import { render } from '#country/ui/seam-render';
 import { syncControls } from '#country/ui/seam-syncControls';
 
@@ -27,8 +29,16 @@ import { syncControls } from '#country/ui/seam-syncControls';
     clearTimeout(undoToastTimer);
     undoToastId = null;
   }
-  // Redraws the page after the edit module put back an earlier state (the toast's Undo; the topbar's menu).
+  // Redraws the page after the edit module put back an earlier state (the toast's Undo; the topbar's menu). The lists are redrawn
+  // first, forced: an unforced redraw skips a list with the focus in it and an unchanged row count, which would leave its boxes
+  // showing the undone values (Ctrl+Z on a focused row checkbox, an undo right after a Tab into the next box).
   export function afterRestore() {
+    // A redraw drops the focus from a box inside a list: remember it, and give it back to the rebuilt box.
+    const active = document.activeElement;
+    const focusId =
+      active && active.id && Object.values(DYN).some((spec) => document.getElementById(spec.container)?.contains(active)) ? active.id : null;
+    Object.keys(DYN).forEach((n) => renderDynList(n, true));
+    if (focusId) document.getElementById(focusId)?.focus();
     document.getElementById('logScaleToggle').checked = logScale;
     syncControls();
     syncContributionControls();

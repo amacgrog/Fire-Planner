@@ -1,6 +1,7 @@
 // The dashboard headline tiles and their safe-withdrawal-rate boxes
 
 import { state } from '../../core/store.js';
+import { applyEdit, closeEdit } from '../../core/edits.js';
 import { saveInputs } from '../plans/autosave.js';
 import { flushRender, scheduleRender } from './render-scheduler.js';
 
@@ -15,19 +16,27 @@ import { flushRender, scheduleRender } from './render-scheduler.js';
     })();
     // Safe-withdrawal-rate boxes on the FI / retirement-number tiles: two inputs,
     // one state value (state.fiWithdrawalRate), kept in sync by syncControls().
+    const swrLabel = (b, a) =>
+      b.fiWithdrawalRate === a.fiWithdrawalRate ? 'Withdrawal rate' : `Withdrawal rate: ${b.fiWithdrawalRate}% → ${a.fiWithdrawalRate}%`;
     document.querySelectorAll('.swr-input').forEach((input) => {
       input.addEventListener('input', () => {
         const v = parseFloat(input.value);
         if (!Number.isFinite(v) || v < 0.5 || v > 15) return;
-        state.fiWithdrawalRate = v;
+        applyEdit(swrLabel, (s) => {
+          s.fiWithdrawalRate = v;
+        }, { merge: 'field:fiWithdrawalRate' });
         document.querySelectorAll('.swr-input').forEach((o) => {
           if (o !== input) o.value = String(v);
         });
         scheduleRender(input);
         saveInputs();
       });
-      input.addEventListener('change', flushRender);
+      input.addEventListener('change', () => {
+        closeEdit('field:fiWithdrawalRate');
+        flushRender();
+      });
       input.addEventListener('blur', () => {
+        closeEdit('field:fiWithdrawalRate');
         input.value = String(state.fiWithdrawalRate);
       });
     });

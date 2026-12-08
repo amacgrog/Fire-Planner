@@ -1,9 +1,11 @@
 // The plan start month, the buy month and the income before it: the hand-wired set-only inputs (a key is written when set, deleted when off)
 
 import { state } from '../../core/store.js';
+import { applyEdit, closeEdit } from '../../core/edits.js';
 import { PLAN_START_KEYS, planStartValue, prunePlanStartKeys } from '../../core/inputs/plan-start-keys.js';
 import { saveInputs } from '../plans/autosave.js';
 import { flushRender, scheduleRender } from '../results/render-scheduler.js';
+import { fieldName, mainLabelText } from './field-edit.js';
 import { refreshMoneyPreviews } from './money-format.js';
 import { PLAN_START_COUNTRY_KEYS } from '#country/core/seam-PLAN_START_COUNTRY_KEYS';
 import { render } from '#country/ui/seam-render';
@@ -23,16 +25,16 @@ import { render } from '#country/ui/seam-render';
   }
   // Writes a key's stored value, or deletes the key at its off value (or an invalid one), then prunes: without a plan start month
   // every dependent key goes (buyMonth, a month of its own, stays). A numeric-string amount ('50000', as an MCP client may send) is read as its number. False for a key that
-  // is not a plan start key of this planner.
-  export function setPlanStartKey(key, value) {
+  // is not a plan start key of this planner. It writes the state `s` it is given (inside an edit's `fn`; the MCP tool passes `state`).
+  export function setPlanStartKey(s, key, value) {
     const kind = kindOf(key);
     if (kind === undefined) return false;
     let v = value;
     if (kind === 'money' && typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v))) v = Number(v);
     const stored = planStartValue(kind, v);
-    if (stored === undefined) delete state[key];
-    else state[key] = stored;
-    prunePlanStartKeys(state, PLAN_START_COUNTRY_KEYS);
+    if (stored === undefined) delete s[key];
+    else s[key] = stored;
+    prunePlanStartKeys(s, PLAN_START_COUNTRY_KEYS);
     return true;
   }
   // The MCP tool's schema of a key and the values it takes (each value sets or clears the key: January, 0, 'wages' and the
@@ -76,9 +78,46 @@ import { render } from '#country/ui/seam-render';
     document.querySelectorAll('[data-plan-start]').forEach((e) => (e.hidden = !on || (single && e.hasAttribute('data-partner-b'))));
     refreshMoneyPreviews(document.getElementById('preStartFields'));
   }
+  // The undo label of a key's edit: its name, then the shown value before and after. The eight 'Tax withheld' boxes share one label
+  // text, so a 'false' / 'true' box is named by its label and its <small> ("Tax withheld, On Partner A's pension paid before the plan
+  // start"; a small that names no partner gets ", Partner A" / ", Partner B" from the key's last letter, so all eight differ).
+  function planStartEditLabel(key) {
+    const kind = kindOf(key);
+    const name = () => {
+      if (kind !== 'false' && kind !== 'true') return fieldName(key);
+      const label = document.querySelector(`label[for="${key}"]`);
+      if (!label) return key;
+      const small = label.querySelector('small'),
+        text = small ? small.textContent.trim() : '',
+        side = /[AB]$/.exec(key);
+      // The suffix keeps the names unique (test_undo_history.js: 'a withheld box has its own name', US and Canada).
+      return `${mainLabelText(label)}, ${text}${side && !/Partner [AB]/.test(text) ? `, Partner ${side[0]}` : ''}`;
+    };
+    const show = (v) => {
+      if (kind === 'month') {
+        const want = v === undefined ? '' : String(v),
+          opt = Array.from(document.getElementById(key).options).find((o) => o.value === want);
+        return opt ? opt.textContent.trim() : want;
+      }
+      if (kind === 'money') return '$' + (v ?? 0).toLocaleString('en-US');
+      if (kind === 'other') {
+        const want = v === 'other' ? 'other' : 'wages',
+          opt = Array.from(document.getElementById(key).options).find((o) => o.value === want);
+        return opt ? opt.textContent.trim() : want;
+      }
+      if (kind === 'false') return v !== false ? 'on' : 'off';
+      return v === true ? 'on' : 'off';
+    };
+    return (before, after) => {
+      const from = show(before[key]),
+        to = show(after[key]);
+      return from === to ? name() : `${name()}: ${from} → ${to}`;
+    };
+  }
   export function wirePlanStartInputs() {
     document.getElementById('planStartMonth').addEventListener('change', (e) => {
-      setPlanStartKey('planStartMonth', e.target.value === '' ? undefined : Number(e.target.value));
+      const value = e.target.value === '' ? undefined : Number(e.target.value);
+      applyEdit(planStartEditLabel('planStartMonth'), (s) => setPlanStartKey(s, 'planStartMonth', value));
       syncPlanStartInputs();
       render();
       saveInputs();
@@ -89,16 +128,22 @@ import { render } from '#country/ui/seam-render';
       if (kindOf(key) === 'money') {
         // A typed box: the light render after a pause, the pending passes on commit (CLAUDE.md "Inputs").
         el.addEventListener('input', () => {
-          setPlanStartKey(key, Number(el.value.replace(/[^0-9]/g, '')) || 0);
+          const value = Number(el.value.replace(/[^0-9]/g, '')) || 0;
+          applyEdit(planStartEditLabel(key), (s) => setPlanStartKey(s, key, value), { merge: 'field:' + key });
           // A key pruned by setPlanStartKey (no month) shows its default again (only then: no reformat on every keystroke).
           if (state[key] === undefined) syncPlanStartInputs();
           scheduleRender(el);
           saveInputs();
         });
-        el.addEventListener('change', flushRender);
+        el.addEventListener('change', () => {
+          closeEdit('field:' + key);
+          flushRender();
+        });
+        el.addEventListener('blur', () => closeEdit('field:' + key));
       } else
         el.addEventListener('change', () => {
-          setPlanStartKey(key, el.type === 'checkbox' ? el.checked : el.value);
+          const value = el.type === 'checkbox' ? el.checked : el.value;
+          applyEdit(planStartEditLabel(key), (s) => setPlanStartKey(s, key, value));
           syncPlanStartInputs();
           render();
           saveInputs();
