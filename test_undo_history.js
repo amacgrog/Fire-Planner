@@ -469,6 +469,37 @@ async function us(browser) {
     await context.close();
   }
 
+  // The button groups: one entry each, labelled with the buttons' own text.
+  {
+    const { context, page } = await open(browser, US, { seed: { tenure: 'own' } });
+    await domClick(page, '#ownBtn');
+    await flush(page);
+    const none = await hist(page);
+    await domClick(page, '#rentBtn');
+    await flush(page);
+    const h = await hist(page);
+    await page.click('#undoBtn');
+    await flush(page);
+    ok('US: a button group is one entry', h.undo[0] === 'Housing: Own → Rent' && h.undo.length === none.undo.length + 1
+      && (await getState(page)).tenure === 'own' && /active/.test(await page.getAttribute('#ownBtn', 'class')), h);
+    ok('US: re-clicking the active button records nothing', none.undo.length === 0 && none.redo.length === 0, none);
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: { tenure: 'rentThenBuy' } });
+    await domClick(page, '#buyCashBtn');
+    await flush(page);
+    ok('US: home purchase, a boolean key', (await hist(page)).undo[0] === 'Home purchase: Mortgage → Cash', await hist(page));
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, US, { seed: SEED });
+    await domClick(page, '#k401RothBtnA');
+    await flush(page);
+    ok('US: a per-partner type button', (await hist(page)).undo[0] === 'Partner A 401(k): Traditional → Roth', await hist(page));
+    await context.close();
+  }
+
   // After a reload: the history is empty, the plan is kept.
   {
     const { context, page } = await open(browser, US, { seed: SEED });
@@ -491,6 +522,16 @@ async function canada(browser) {
     await flush(page);
     ok('Canada: a typed field is one entry', h.undo.length === 1 && /: \$60,000 → \$72,000$/.test(h.undo[0])
       && (await getState(page)).spending === 60000, h);
+    await context.close();
+  }
+  {
+    const { context, page } = await open(browser, CA, { seed: { pensionCoverage: 'none' } });
+    await domClick(page, '#pensionABtn');
+    await flush(page);
+    const h = await hist(page);
+    await page.click('#undoBtn');
+    await flush(page);
+    ok('Canada: the pension buttons', h.undo.length === 1 && /^Pension coverage/.test(h.undo[0]) && (await getState(page)).pensionCoverage === 'none', h);
     await context.close();
   }
   const { context, page } = await open(browser, CA);

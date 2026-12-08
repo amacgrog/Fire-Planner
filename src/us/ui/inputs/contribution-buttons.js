@@ -1,12 +1,24 @@
 // Wiring for the contribution type buttons (401(k) and IRA)
 
-import { state } from '../../../shared/core/store.js';
+import { applyEdit } from '../../../shared/core/edits.js';
+import { choiceEditLabel } from '../../../shared/ui/inputs/field-edit.js';
 import { saveInputs } from '../../../shared/ui/plans/autosave.js';
 import { render } from '../results/render.js';
 import { syncControls } from './sync-controls.js';
 
+  const NAMES = { incomeKind: 'income type', k401Type: '401(k)', iraType: 'IRA' };
+  // The two button ids of a key, by value.
+  function idsFor(key) {
+    const p = key.slice(-1), base = key.slice(0, -1);
+    if (base === 'incomeKind') return { wages: 'incomeKind' + p + 'WagesBtn', self: 'incomeKind' + p + 'SelfBtn' };
+    const b = base === 'k401Type' ? 'k401' : 'ira';
+    return { traditional: b + 'TraditionalBtn' + p, roth: b + 'RothBtn' + p };
+  }
   function setContributionType(key, value) {
-    state[key] = value;
+    const name = 'Partner ' + key.slice(-1) + ' ' + NAMES[key.slice(0, -1)];
+    applyEdit(choiceEditLabel(name, key, idsFor(key)), (s) => {
+      s[key] = value;
+    });
     syncControls();
     render();
     saveInputs();
