@@ -2,6 +2,7 @@
   "storeModules": [
     "src/shared/core/store.js",
     "src/shared/core/chart-prefs.js",
+    "src/shared/core/edits.js",
     "src/us/core/tax-year.js",
     "src/us/core/optimizer-state.js",
     "src/us/core/cliff-plan-store.js",

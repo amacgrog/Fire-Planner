@@ -44,6 +44,15 @@ const load = (rel) => import(pathToFileURL(path.join(__dirname, '..', rel)).href
     ['mc', 'gap', 'B', 'year', true, true, true, 250, 'cagr', 'inout'],
   );
 
+  // edits.js: the edit module (undo history) loads in plain Node and records an applyEdit on the store's state
+  const edits = await load('src/shared/core/edits.js');
+  assert.strictEqual(edits.HISTORY_LIMIT, 50);
+  assert.deepStrictEqual(edits.history(), []);
+  store.assignState({ a: 1 });
+  edits.applyEdit('A', (s) => { s.a = 2; });
+  assert.strictEqual(store.state.a, 2);
+  assert.deepStrictEqual(edits.history().map((h) => h.label), ['A']);
+
   // US-only modules
   const taxYear = await load('src/us/core/tax-year.js');
   assert.strictEqual(taxYear.currentYear, new Date().getFullYear());
