@@ -119,7 +119,8 @@ import { MAGI_ITER_TOL } from '../projection/engine-state.js';
   // estimate of this year's discretionary withdrawals.
   // Batch 5 follow-ups S1, Task 2f (spec 4.1, "The IRMAA tier within a year"): the IRMAA holds (engine MAGI; Infinity: none), the
   // lowest line a pass of the year read (the year loop keeps them, run-projection.js): the IRMAA cap is min(line, hold), household
-  // (irmaaHold) and per return (irmaaHoldA / irmaaHoldB). With every hold Infinity the ceiling is the very double it was without them.
+  // (irmaaHold) and per return (irmaaHoldA / irmaaHoldB), less MAGI_ITER_TOL since V232 (as the ACA cap). With every hold Infinity
+  // the ceiling is the very double it was without them.
 
   // load-time: a literal scratch object (the global NaN); reads nothing else.
   // CEIL_OUT (scratch, overwritten by the next call: read it right after the call): the IRMAA line(s) this call computed, before
@@ -202,9 +203,10 @@ import { MAGI_ITER_TOL } from '../projection/engine-state.js';
       // a held return's room (NaN: not held below its line), compared with the final room below
       let heldRoomA = NaN,
         heldRoomB = NaN;
+      // The IRMAA rooms are to each return's line (or hold) less MAGI_ITER_TOL (V232), as the ACA rooms (allowAca) are.
       if (!workingA && age >= 63) {
         const la = irmaaRoomFor(ctx, preMagiA, p.ssA || 0, returnStatusA(p.dependents), year),
-          roomA = allow(Math.min(la, irmaaHoldA), preMagiA, shareA);
+          roomA = allow(Math.min(la, irmaaHoldA) - MAGI_ITER_TOL, preMagiA, shareA);
         CEIL_OUT.lineA = la;
         if (irmaaHoldA < la) heldRoomA = roomA;
         if (roomA < room) CEIL_OUT.kind = 'irmaa';
@@ -212,7 +214,7 @@ import { MAGI_ITER_TOL } from '../projection/engine-state.js';
       }
       if (!workingB && ageB >= 63) {
         const lb = irmaaRoomFor(ctx, preMagiB, p.ssB || 0, 'single', year),
-          roomB = allow(Math.min(lb, irmaaHoldB), preMagiB, 1 - shareA);
+          roomB = allow(Math.min(lb, irmaaHoldB) - MAGI_ITER_TOL, preMagiB, 1 - shareA);
         CEIL_OUT.lineB = lb;
         if (irmaaHoldB < lb) heldRoomB = roomB;
         if (roomB < room) CEIL_OUT.kind = 'irmaa';
@@ -258,12 +260,16 @@ import { MAGI_ITER_TOL } from '../projection/engine-state.js';
         const ssH = irmaaSsOf(profile),
           line = magiForIrmaaLine(irmaaTierCeiling(ctx, irmaaMagiOf(preConvMagi, ssH, filing), filing, year), ssH, filing);
         CEIL_OUT.line = line;
-        const capI = Math.min(line, irmaaHold);
+        // The cap is the line (or the hold) less MAGI_ITER_TOL (V232, as the ACA cap since S3 Task 8b): a converged pass realizes at
+        // most MAGI_ITER_TOL over its estimate, so a year capped there lands at or under the tier's line, never cents over it (the
+        // next tier's surcharge two years on). Engine MAGI maps to Medicare's monotonically (magiForIrmaaLine), so at or under the
+        // engine line is at or under the tier. CEIL_OUT keeps the line itself (the release and the held tests read it).
+        const capI = Math.min(line, irmaaHold) - MAGI_ITER_TOL;
         if (capI < magiCeiling) CEIL_OUT.kind = 'irmaa';
         magiCeiling = Math.min(magiCeiling, capI);
         // Task 2g: the hold set the ceiling when it is below the line and no lower cap (the ACA 400% line's cap, the line less
         // MAGI_ITER_TOL, in a year at or under the line or not shown over it, 8d) did: a hold between that cap and the ACA line did not set it
-        CEIL_OUT.held = irmaaHold < line && irmaaHold <= magiCeiling;
+        CEIL_OUT.held = irmaaHold < line && irmaaHold - MAGI_ITER_TOL <= magiCeiling;
       }
     return magiCeiling;
   }

@@ -104,36 +104,55 @@ async function setup63() {
   return { ceiling: (patch) => conversionMagiCeiling(ctx, { ...H, ...patch }), held: () => [CEIL_OUT.held, CEIL_OUT.heldA, CEIL_OUT.heldB] };
 }
 
-// (e) Over the line (70,000 > 62,600): the IRMAA hold at 100,000 is the ceiling and set it (before S3: 62,600, the ACA line set
-// it, held false); with no hold the IRMAA line 109,000, held false.
+// (e) Over the line (70,000 > 62,600): the IRMAA hold at 100,000 sets the ceiling, less the $1 margin (V232): 99,999 (before S3:
+// 62,600, the ACA line set it, held false); with no hold the IRMAA line 109,000 less the margin, 108,999, held false.
 it('over the line, the IRMAA hold sets the ceiling', async () => {
   const { ceiling, held } = await setup63();
-  expect(ceiling({ preConvMagi: 70000, irmaaHold: 100000 })).toBe(100000);
+  expect(ceiling({ preConvMagi: 70000, irmaaHold: 100000 })).toBe(99999);
   expect(held()).toStrictEqual([true, false, false]);
-  expect(ceiling({ preConvMagi: 70000 })).toBe(109000);
+  expect(ceiling({ preConvMagi: 70000 })).toBe(108999);
   expect(held()).toStrictEqual([false, false, false]);
   // S3 Task 8d: not shown, the ACA cap 62,599 is below the hold, so the hold did not set the ceiling (a probe pass can never
-  // release); shown, (e)'s 100,000 and the hold set it.
+  // release); shown, (e)'s 99,999 and the hold set it.
   expect(ceiling({ preConvMagi: 70000, irmaaHold: 100000, acaShown: 0 })).toBe(62599);
   expect(held()).toStrictEqual([false, false, false]);
-  expect(ceiling({ preConvMagi: 70000, irmaaHold: 100000, acaShown: 1 })).toBe(100000);
+  expect(ceiling({ preConvMagi: 70000, irmaaHold: 100000, acaShown: 1 })).toBe(99999);
   expect(held()).toStrictEqual([true, false, false]);
 });
 
 // (f) Two returns: A at 63 on the marketplace, over its 62,600 line at 70,000; B at 66 (off the marketplace, IRMAA) at 0; share 1/2.
-// A's ACA room is Infinity; A's held room (100,000 - 70,000) / 0.5 = 60,000; B's IRMAA room (109,000 - 0) / 0.5 = 218,000: the
-// ceiling 70,000 + 60,000 = 130,000, A's hold set it (before S3: A's ACA room max(0, (62,600 - 70,000) / 0.5) = 0, the ceiling
-// 70,000, heldA false).
+// A's ACA room is Infinity; A's held room (100,000 - 1 - 70,000) / 0.5 = 59,998 (the $1 margin, V232); B's IRMAA room
+// (109,000 - 1 - 0) / 0.5 = 217,998: the ceiling 70,000 + 59,998 = 129,998, A's hold set it (before S3: A's ACA room
+// max(0, (62,600 - 70,000) / 0.5) = 0, the ceiling 70,000, heldA false).
 it('two returns, A over its line at 63: A\'s IRMAA hold sets the ceiling', async () => {
   const { ceiling, held } = await setup63();
   const T = { singlePerson: false, twoReturns: true, ageB: 66, preConvMagi: 70000, preMagiA: 70000, preMagiB: 0, shareA: 0.5, profile: { singlePerson: false, ssA: 0, ssB: 0, dependents: [] } };
-  expect(ceiling({ ...T, irmaaHoldA: 100000 })).toBe(130000);
+  expect(ceiling({ ...T, irmaaHoldA: 100000 })).toBe(129998);
   expect(held()).toStrictEqual([false, true, false]);
   // Rulings 2 and 3 together (review M2): B at 62 on the marketplace, under its 62,600 line at 40,000 (no IRMAA room before 63). B's
-  // ACA room (62,600 - 1 - 40,000) / 0.5 = 45,198 is below A's held room 60,000, so it caps the conversion and A's hold did not set
+  // ACA room (62,600 - 1 - 40,000) / 0.5 = 45,198 is below A's held room 59,998, so it caps the conversion and A's hold did not set
   // it: the ceiling 110,000 + 45,198 = 155,198, held all false.
   expect(ceiling({ ...T, acaEligibleB: true, ageB: 62, preConvMagi: 110000, preMagiB: 40000, irmaaHoldA: 100000 })).toBe(155198);
   expect(held()).toStrictEqual([false, false, false]);
+});
+
+// The IRMAA margin (V232): the IRMAA cap is the tier's line (or the hold) less MAGI_ITER_TOL ($1), as the ACA cap is, household
+// and per return, so a converged year (its realized MAGI at most MAGI_ITER_TOL over its estimate) stays in its tier. Before it
+// the cap was the line itself: scan-grid's single person at 52 (401(k) 500k, taxable 2000k, spending 60k) landed $0.70 over its
+// tier's line at 67 once the bracket fill counted the year's interest (conversion-fill-draw.test.js, 'a secant year keeps ...').
+// Single, 66 (on Medicare, ACA off), year 0, no Social Security: the first tier's line 109,000.
+it('the IRMAA cap is the tier line less MAGI_ITER_TOL, household and per return', async () => {
+  const w = await world();
+  await w.setState({ acaEnabled: false, stateTax: 'tx' });
+  const { conversionMagiCeiling, CEIL_OUT } = await w.load('us/core/withdrawals/roth-conversion.js');
+  const ctx = await w.ctx();
+  const H = { acaEligibleA: false, acaEligibleB: false, singlePerson: true, isSurvivorPeriod: false, deceasedIsA: false, deceasedIsB: false, workingA: false, workingB: false, age: 66, ageB: 66, filing: 'single', year: 0, profile: { singlePerson: true, ssA: 0, ssB: 0, dependents: [] } };
+  expect(conversionMagiCeiling(ctx, { ...H, preConvMagi: 50000 })).toBe(108999);
+  expect([CEIL_OUT.line, CEIL_OUT.kind]).toStrictEqual([109000, 'irmaa']); // the line itself is reported
+  // two returns, both 66, each at 50,000, share 1/2: each room (109,000 - 1 - 50,000) / 0.5 = 117,998
+  const T = { ...H, singlePerson: false, twoReturns: true, preConvMagi: 100000, preMagiA: 50000, preMagiB: 50000, shareA: 0.5, profile: { singlePerson: false, ssA: 0, ssB: 0, dependents: [] } };
+  expect(conversionMagiCeiling(ctx, T)).toBe(217998);
+  expect([CEIL_OUT.lineA, CEIL_OUT.lineB]).toStrictEqual([109000, 109000]);
 });
 
 // The knife-edge (S3, Task 8b, follow-up 4): before the margin a year capped at the line converged with its realized MAGI up to
