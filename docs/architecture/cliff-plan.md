@@ -623,6 +623,21 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   planning. With the levers the toggle's guarantee is held, as `leverPassStands` holds it, against toggle off's plan before the
   candidate (a toggle-on plan that the candidate does not beat stays; measured: 0 toggle-on rows earlier than toggle off on the 768
   grid rows, and the case never reached in 222 lever plannings).
+  **PR 1 (history ranking spec, Part 1, 2026-12-08): the candidate is the household's own conversions-off planning.** The plan
+  above lacked the stay-unders (and, with the toggle on, the orders) the conversions-off planning keeps, so the automatic plan
+  could end below simply turning conversions off (the grid's MFJ 58 / 500k / 300k / 60k: conversions off plans three `aca400`
+  stay-unders at 62-64). Now `noConvOf(levers)` runs a nested `computeCliffPlan` on `{ ...inputs, storedPlan: null,
+  rothConvEnabled: false }` (`search: false`, `sizing: false`, `startSearch: 'off'`, the caller's objective; no `mult`, `offMemo`
+  or `rankEvenly`), counted in `ctx.stats` as any planning (so a lever planning whose nested lever planning records a split counts
+  a second `orderTracks`), and measures its plan (family, intents, orders, order phases, splits) by one `apply` run with `'none'`
+  at every sizable age at the user's bracket (no `mult`: only `choose` reads it). The lever-free measure (`noConv`) is always
+  taken (the no-conversion floor and toggle off's start-search chain read it); with the levers the lever planning's measure is the
+  candidate when `leverPlanStands` it against the lever-free one. A measure whose plan is the final plan's (`samePlanShape`,
+  `solver.js`: family, intents, orders, splits and conv compared key by key, a null map equal to an empty one) is that plan, with
+  no run; `noConvTried` is `!samePlanShape(fin, candidate)` (stricter than the spec's "conv is 'none' at every sizable age": a final
+  plan that converts nothing but lacks the stay-unders is still compared). The fallback report's `noConvTried` compares toggle
+  off's best with the lever-free measure. `computeCliffPlan`'s `noConvMemo` option (a caller-owned Map for one working copy of the
+  inputs, keyed `${objective}|${levKey}`, `levKey` `'0'` or `'o'` / `'s'` / `'os'`) holds the nested plannings' returns.
   **Then the start-age search** (`rothConvStartSearch`: `'off'` | `'quick'` | `'thorough'`, default `'quick'` since the owner's
   2026-11-08 ruling; US V173+; plan `docs/superpowers/plans/2026-11-08-conversion-start-search.md`), last in the sizing block of
   `computeCliffPlan`, after the no-conversion candidate. Runs that skip `normalizeState` and lack the key (`tests/snapshot.js`,
