@@ -7547,7 +7547,8 @@ compares no conversions too, and picks it when not converting does better.
   ordinary income, and left the year's gains out of the provisional income that sets taxable Social Security: it saw that income as
   bracket room and converted past the top. It now adds `invOrd` to ordinary income and `gainsBelow` (the pass's `estGain`; `choose`'s
   realized `gain`) + `invQual` + a lump year's gains to provisional income only, each when non-zero. Two filers stay one combined
-  return in the fill (unchanged approximation; the totals match `taxFor`'s split). Canada's meltdown fill was checked: its `otherA`
+  return against one single bracket in the fill (unchanged approximation); `taxFor` gives each return half of `invOrd` and the
+  gains and its own lump gain, so the fill under-fills such a couple further (the safe side). `gainsBelow` defaults to 0. Canada's meltdown fill was checked: its `otherA`
   already carries the investment income (not this bug; it ignores the year's realized gains and partner B's income).
 - Found by the change, fixed in its own commit: the IRMAA conversion cap sat at the tier line itself, without the ACA cap's $1 margin
   (S3 Task 8b), so a year converged within MAGI_ITER_TOL could land cents over its tier (the next tier's surcharge two years on).
@@ -7565,3 +7566,6 @@ compares no conversions too, and picks it when not converting does better.
   comment says what moved. `cliff_plan.js` T6.10 now uses 'std G hoh 66 1966 household smooth' at the default 'mid' timing (no std
   scenario plans differently under 2026 and 2027 at the page's 'end' timing; this one does at 'mid'). `tests/golden.js` is unchanged; the US snapshot baseline moves on 63 of 564 scenarios (Canada
   exact).
+- Fable review (2026-12-09): no correctness bug found. Taken: (f) in `irmaa-magi.test.js` now pins the $1 margin (its bounds
+  admitted the pre-V232 figures), the `gainsBelow = 0` default, the two-filer notes above. Left: the stay-under probe that
+  `conv-zero-by.test.js` dropped (stay-under years stay covered through the `heldMap` pins).

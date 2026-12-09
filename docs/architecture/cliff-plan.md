@@ -513,7 +513,8 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   beside the draw: the pass's `estGain` beside `estTrad` (the sized `bracketTop`, the plain fill, the `-1` fallback, both held-kind
   probes), and `choose`'s `bracketTop` the realized `gain` beside `drawTrad`. Before V232 the fill saw `invOrd` (and the Social
   Security it makes taxable) as room and converted past the bracket top. Two separate filers stay priced as one combined return
-  (as before; `taxFor` splits `invOrd` and the gains between them, so the total is the same). The pass loop needs nothing new:
+  against one single bracket (as before); `taxFor` gives each return half of `invOrd` and the gains and its own lump gain, so loading
+  them on the one return under-fills such a couple further (the safe side). `gainsBelow` defaults to 0 (the pre-V232 fill). The pass loop needs nothing new:
   `estGain` is already a carried estimate and in the convergence test (the secant step still moves only `estTrad`; a year whose
   fill moves with the gain converges on the plain step, `tests/unit/us/conversion-fill-income.test.js`).
 - **Counters and the row.** At the kept pass of a year with a target: `planStats.convYears`, and `convApplied` or `convFellBack`

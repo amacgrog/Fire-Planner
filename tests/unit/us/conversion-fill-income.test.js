@@ -57,11 +57,13 @@ it('qualified dividends and lump gains count in provisional income only', async 
   expect(Math.abs(none - 57000) <= STEP).toBe(true);
 });
 
+// Explicit zeros and absent fields give the same doubles (each term is added only when non-zero), and an omitted gainsBelow is 0.
 it('with no investment income and no gains the fill gives the same doubles', async () => {
   const { ctx, solveRothConversionTop } = await setup();
   const ss = { ...MFJ, ssA: 18000, ssB: 9000, otherA: 12000 };
   const base = solveRothConversionTop(ctx, ss, 1e6, 0, 22, 15000, 0);
   expect(solveRothConversionTop(ctx, { ...ss, invOrd: 0, invQual: 0, lumpOn: false }, 1e6, 0, 22, 15000, 0)).toBe(base);
+  expect(solveRothConversionTop(ctx, ss, 1e6, 0, 22, 15000)).toBe(base);
 });
 
 // The fill lands on the bracket top as taxFor prices it: the marginal federal rate over $1,000 below the fill is the bracket's,

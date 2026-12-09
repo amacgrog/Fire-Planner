@@ -233,8 +233,9 @@ it('(f) conversion ceiling and (g) no benefit, no change', async () => {
   const fRows = sim({ ...conv, ssMonthlyA: 3333.34 });
   const fIrmaa = irmaa.irmaaMagiOf(fRows[0].magiProxy, 40000.08, 'single');
   same(drawn(fRows[0]) > 0, false, '(f) no withdrawal in year 0');
-  check(fIrmaa <= 109000 + 1e-6 && fIrmaa >= 109000 - 1, `(f) IRMAA MAGI at the first tier: ${fIrmaa}`);
-  near(fRows[0].conversionAmount, 24998.93, 1, '(f) the conversion rises by the untaxed benefit');
+  // the upper bounds sit at the cap ($1 under the line), so the pre-V232 figures (109,000 and 24,999.93) fail here
+  check(fIrmaa <= 108999 + 1e-6 && fIrmaa >= 108999 - 1, `(f) IRMAA MAGI $1 under the first tier: ${fIrmaa}`);
+  near(fRows[0].conversionAmount, 24998.93, 0.01, '(f) the conversion rises by the untaxed benefit');
 
   // (g) No benefit, no change: the same plan with no Social Security converts to an engine MAGI of 109,000 - 1 = 108,999
   // (C = 58,999): the IRMAA cap stops MAGI_ITER_TOL ($1) under the line (re-measured for V232, the IRMAA cap's $1 margin;

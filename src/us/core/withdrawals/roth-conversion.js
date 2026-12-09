@@ -47,8 +47,11 @@ import { MAGI_ITER_TOL } from '../projection/engine-state.js';
   // year's investment income as taxFor does: profile.invOrd (non-qualified dividends, bond and cash interest) is ordinary income,
   // and gainsBelow, profile.invQual and a lump year's gains raise only the provisional income that sets taxable Social Security,
   // never the ordinary total. Each is added only when non-zero, so a year without them gives the same doubles as before. Two
-  // separate filers are priced as one combined return here (taxFor splits invOrd and the gains between them: the same total).
-  export function solveRothConversionTop(ctx, profile, maxAvailable, yearIndex, bracketPct, drawBelow, gainsBelow) {
+  // separate filers are priced as one combined return against one single bracket and one single Social Security base (as before
+  // V232); taxFor gives each return half of invOrd and the gains and its own lump gain, so loading them all on the one return
+  // under-fills such a couple further (the safe side, never past either return's top). gainsBelow defaults to 0: a caller that
+  // omits it gets the pre-V232 fill, not NaN (which would make every comparison false and the fill silently 0).
+  export function solveRothConversionTop(ctx, profile, maxAvailable, yearIndex, bracketPct, drawBelow, gainsBelow = 0) {
     if (maxAvailable <= 0 || bracketPct === 0) return 0;
     const factor = taxIndexFactor(ctx, yearIndex),
       filing = FILING[profile.filing] ? profile.filing : 'single',
