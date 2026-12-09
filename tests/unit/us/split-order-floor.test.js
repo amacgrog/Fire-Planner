@@ -58,7 +58,11 @@ for (const [name, patch, keepsOrders] of [
   // toggle off's sized plan (leverPlanStands, spec B0.11.9), so both tracks end on toggle off's sized plan (conv, no orders), with
   // the two passes reported (report.sized.offPass); the order-only track still wins and its plan is still the one kept. Since S1
   // (the fill counts the draw) the sizing keeps nothing there (no conv, one pass); the order-only track still wins.
-  ['default, two returns, 52, 750k+750k, taxable 2M, 130k, SEPP, conversions on', grid('default', 'single-couple', 52, 1500000, 2000000, 130000, 'sepp', true), true],
+  // Re-found for V232 (the fill counts the year's interest and dividends; the IRMAA cap's $1 margin): the default 52 SEPP household
+  // now ends on the joint track (2 splits, 8 orders). Planning the 96 default-mode two-return conversions-on grid households with the
+  // toggle on: 25 plan a second track, 13 end on the order-only track, three of them with orders (62, 750k+750k, 2M, 130k, each
+  // election; orders at 62-64); this is the SEPP one, the old household's money and election at 62.
+  ['default, two returns, 62, 750k+750k, taxable 2M, 130k, SEPP, conversions on', grid('default', 'single-couple', 62, 1500000, 2000000, 130000, 'sepp', true), true],
   ['smooth, two returns, 62, 750k+750k, taxable 2M, 130k, no elections, conversions on', grid('smooth', 'single-couple', 62, 1500000, 2000000, 130000, 'none', true), false],
 ])
   it(`the order-only track wins: ${name}`, async () => {

@@ -52,19 +52,22 @@ it("'full': the fixture's window years with no room in the 10% bracket", async (
   await w.setState(FIXTURE.state);
   const ctx = await w.ctx({ withPlan: true });
   const { sim, trace } = await run(w, ctx);
-  // 60-61 (over the line, the 10% fill 0), 62-63 (stayed under, the fill 0: the stay-under branch's own call), 67 (below its cap)
-  c.expect(zeroMap(sim.rows)).toStrictEqual({ 60: 'full', 61: 'full', 62: 'full', 63: 'full', 67: 'full' });
+  // 60-61 (over the line, the 10% fill 0), 62-66 (stayed under, the fill 0: the stay-under branch's own call), 67 (below its
+  // cap). Before V232 (the fill counting the year's interest) 64-66 had room in the 10% bracket and were held by the stay-under.
+  const FULL = [60, 61, 62, 63, 64, 65, 66, 67];
+  c.expect(zeroMap(sim.rows)).toStrictEqual(Object.fromEntries(FULL.map((a) => [a, 'full'])));
   c.expect(both(sim.rows)).toStrictEqual([]);
   // the complement of the held test: each 'full' year's fill capped at conversion + 1 falls short of it
   const short = {};
-  for (const age of [60, 61, 62, 63, 67]) {
+  for (const age of FULL) {
     const i = sim.rows.findIndex((r) => r.age === age), x = sim.rows[i].conversionAmount + 1;
     short[age] = (await fillAt(w, ctx, trace[i], age, x)) < x;
   }
-  c.expect(short).toStrictEqual({ 60: true, 61: true, 62: true, 63: true, 67: true });
-  // and a held year's reaches it (64, the plan's stay-under: capped at $1)
-  const i64 = sim.rows.findIndex((r) => r.age === 64);
-  c.expect(await fillAt(w, ctx, trace[i64], 64, 1)).toBe(1);
+  c.expect(short).toStrictEqual(Object.fromEntries(FULL.map((a) => [a, true])));
+  // and a held year's reaches it (59, the ACA line: capped at its conversion + 1)
+  const i59 = sim.rows.findIndex((r) => r.age === 59), x59 = sim.rows[i59].conversionAmount + 1;
+  c.expect(sim.rows[i59].convHeldBy).toBe('aca');
+  c.expect(await fillAt(w, ctx, trace[i59], 59, x59)).toBe(x59);
   // every window year under $1 has a reason
   c.expect(await fallbacks(w, ctx, sim.rows)).toStrictEqual([]);
 });
@@ -106,25 +109,33 @@ it('a held year never has convZeroBy; a sized year that carried its target is ne
   const w = await world();
   await w.setState(GAP_CASES.find((g) => g.name === 'couple 58, trad-heavy, ACA (NY)').patch(100, 100));
   const ctx = await w.ctx({ withPlan: true });
-  c.expect(ctx.plan.conv).toStrictEqual({ 58: 'b10', 66: 'none', 68: 'none', 69: 'none', 73: 'none' }); // premise (conv-held-by.test.js)
+  c.expect(ctx.plan.conv).toStrictEqual({ 58: 'b12', 67: 'b12', 68: 'b12', 69: 'b12', 70: 'b12' }); // premise (conv-held-by.test.js)
   const { sim } = await run(w, ctx);
   c.expect(both(sim.rows)).toStrictEqual([]);
-  // the sized years (58 carries 'b10', the 'none' years carry no conversion): none is 'full'
-  c.expect([58, 66, 68, 69, 73].filter((a) => sim.rows.find((r) => r.age === a).convZeroBy === 'full')).toStrictEqual([]);
+  // the sized years (each carries 'b12'): none is 'full'
+  c.expect([58, 67, 68, 69, 70].filter((a) => sim.rows.find((r) => r.age === a).convZeroBy === 'full')).toStrictEqual([]);
   c.expect(await fallbacks(w, ctx, sim.rows)).toStrictEqual([]);
 });
 
 it("a convFell year can be 'full'", async () => {
   const w = await world();
-  await w.setState(SPLIT_COUPLE('sepp'));
-  const ctx = await w.ctx({ withPlan: true });
-  const { sim, trace } = await run(w, ctx);
-  const i = sim.rows.findIndex((r) => r.age === 60), row = sim.rows[i];
-  // found by the scratch scan: a sized year whose target was not reachable converts the plain fill under the ceiling, here $0
+  // Re-found for V232 (the fill counts the year's interest and dividends): the old case (SPLIT_COUPLE('sepp'), standard run, 60)
+  // no longer sizes 60 (its plan's targets are now {52: none, 58: 12%}), and a scratch sweep (2026-12-09) found no such row in a
+  // standard run: the 384 converting scan-grid households with their plans under both withdrawal timings, and the gap households
+  // at 75 and 100 under both timings, guard on and off. It found them in the historical mode from 2000 (HIST from 1928 + 72):
+  // this couple (SPLIT_COUPLE, no elections, also rule55) at 56 and 57, the 750k + 750k two-return couple at 58 (taxable 300k,
+  // spending 60k; and at 60 with taxable 2,000k, spending 130k, the 72(t)), and the single person at 66 (401(k) 500k, taxable
+  // 2,000k, spending 130k) at 69.
+  await w.setState(SPLIT_COUPLE('none'));
+  const { HIST } = await w.load('shared/core/projection/historical-data.js');
+  const ctx = await w.ctx({ withPlan: true, taxFactors: [] });
+  const { sim, trace } = await run(w, ctx, (y) => HIST[(72 + y) % HIST.length]);
+  const i = sim.rows.findIndex((r) => r.age === 56), row = sim.rows[i];
+  // a sized year whose target was not reachable converts the plain fill under the ceiling, here $0
   c.expect(row.convChoice).toBe('the bracket conversion (target not reachable this year)');
   c.expect(row.conversionAmount).toBe(0);
   c.expect(row.convZeroBy).toBe('full');
-  c.expect((await fillAt(w, ctx, trace[i], 60, 1)) < 1).toBe(true);
+  c.expect((await fillAt(w, ctx, trace[i], 56, 1)) < 1).toBe(true);
 });
 
 it("a pinned 0% bracket is never 'full'", async () => {
@@ -145,19 +156,20 @@ it("a forced or cap pick's year (the replay check on) keeps its kind", async () 
   const w = await world();
   const { testHooks, assignReplayCheck } = await w.load('us/core/test-hooks.js');
   assignReplayCheck(true);
-  await w.setState(SPLIT_COUPLE('none'));
+  await w.setState(SPLIT_COUPLE('sepp'));
   const ctx = await w.ctx({ withPlan: true });
   c.expect(ctx.test.replayCheck).toBe(true);
   const { sim, trace } = await run(w, ctx);
-  // 62 ends on a picked pass (found by the scratch scan) and is 'full'
-  const i = sim.rows.findIndex((r) => r.age === 62);
+  // 59 ends on a picked pass (a forced year; re-found for V232 in the same scan household with the 72(t) election: before it, the
+  // household without elections at 62) and is 'full'
+  const i = sim.rows.findIndex((r) => r.age === 59);
   c.expect(trace[i].picked >= 0).toBe(true);
   c.expect(sim.rows[i].convZeroBy).toBe('full');
   c.expect(testHooks.replayMismatch).toBe(0);
   c.expect(both(sim.rows)).toStrictEqual([]);
   // the same run with the check off gives the same rows
   const w2 = await world();
-  await w2.setState(SPLIT_COUPLE('none'));
+  await w2.setState(SPLIT_COUPLE('sepp'));
   const again = await run(w2, await w2.ctx({ withPlan: true }));
   c.expect(again.sim.rows).toStrictEqual(sim.rows);
 });
@@ -169,14 +181,14 @@ it('the historical mode decides the kinds too', async () => {
   const flat = (y) => [1970 + y, 0, 0, 0];
   const { sim } = await run(w, ctx, flat);
   const zm = zeroMap(sim.rows);
-  // the flat path gives the standard run's kinds and ages (60-61 over the line, 62-63 stayed under, 67 below its cap)
-  c.expect(zm).toStrictEqual({ 60: 'full', 61: 'full', 62: 'full', 63: 'full', 67: 'full' });
+  // the flat path gives the standard run's kinds and ages (60-61 over the line, 62-66 stayed under, 67 below its cap)
+  c.expect(zm).toStrictEqual(Object.fromEntries([60, 61, 62, 63, 64, 65, 66, 67].map((a) => [a, 'full'])));
   c.expect(both(sim.rows)).toStrictEqual([]);
   c.expect(await fallbacks(w, ctx, sim.rows)).toStrictEqual([]);
 });
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  // full 5, empty 3, the 72(t) lock 3, held / sized 4, convFell 4, 0% pin 2, picked 6, historical 3
-  expect(c.total).toBe(30);
+  // full 6, empty 3, the 72(t) lock 3, held / sized 4, convFell 4, 0% pin 2, picked 6, historical 3
+  expect(c.total).toBe(31);
 });

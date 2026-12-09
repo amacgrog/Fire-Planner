@@ -116,23 +116,31 @@ it('a forced plain-fill year breaks an overpay tie by the smallest drift', async
   expect(t.picked).toBe(best);
 });
 
-// Task 2c: a unit-slope year. In scan-grid's two-returns couple at 66 (401(k) 250k + 250k, taxable 300k, spending 130k, no
-// elections, conversions on at the 22% fill; the guard off: a single phase), the year at 72 draws a fixed traditional total, so
-// each dollar the fill gives back comes back as a dollar of draw: the realized draw moves one for one with the estimate and the line
-// through two passes has no fixed point. The secant step's rounding sent the estimate to 0 and the year ran all 8 passes
-// (MAGI_ITER_MAX, engine-state.js); the step now goes to the conversion's kink (here: the convertible balance) and the year settles,
-// its realized draw within MAGI_ITER_TOL ($1) of the estimate the fill read.
+// Task 2c: a unit-slope year. In scan-grid's MFJ couple at 58 (401(k) 750k + 750k, taxable 300k, spending 130k, no elections,
+// conversions on at the 22% fill; the guard off: a single phase), the year at 71 draws a fixed traditional total, so each dollar
+// the fill gives back comes back as a dollar of draw: the realized draw moves one for one with the estimate (its first two passes
+// realize 11,364 below the estimate each) and the line through two passes has no fixed point. Before Task 2c the secant step's
+// rounding sent such an estimate to 0 and the year ran all 8 passes (MAGI_ITER_MAX, engine-state.js); the step now goes to the
+// conversion's kink (here: the convertible balance, 210,429) and the year settles in 4 passes, its realized draw within
+// MAGI_ITER_TOL ($1) of the estimate the fill read. Re-found for V232 (the fill counts the year's interest and dividends): the
+// household before it (the two-returns couple at 66, 401(k) 250k + 250k, taxable 300k, spending 130k) at 72 now converts 0 (the
+// draw takes its ~$83k convertible balance) and every year of it converges in 2-4 passes. Found by sweeping the scan grid (both
+// withdrawal modes, the guard off) for a converting year with a unit-slope pass pair that settles at a kink.
 it('a unit-slope year steps to the conversion kink and settles', async () => {
   const w = await world();
-  const h = scanHouseholds({ conversions: true }).find((x) => x.g.filing === 'single-couple' && x.g.age === 66
-    && x.g.trad === 500000 && x.g.taxable === 300000 && x.g.spending === 130000 && x.g.elections === 'none');
+  const h = scanHouseholds({ conversions: true }).find((x) => x.g.filing === 'mfj' && x.g.age === 58
+    && x.g.trad === 1500000 && x.g.taxable === 300000 && x.g.spending === 130000 && x.g.elections === 'none');
   await w.setState({ ...h.patch, cliffGuardEnabled: false });
   const e = await engine(w);
   const { rows } = e.simulateRaw();
   const trace = e.accountTrace();
-  const i = rows.findIndex((r) => r.age === 72);
-  const row = rows[i], t = trace[i];
+  const i = rows.findIndex((r) => r.age === 71);
+  const row = rows[i], t = trace[i], L = t.passLog;
+  // the premise: two consecutive logged passes whose realized draw moved one for one (within 1e-3) with the estimate
+  expect(L.some((p, k) => k > 0 && p.estTrad !== L[k - 1].estTrad && p.realizedTrad !== p.estTrad
+    && Math.abs((p.realizedTrad - L[k - 1].realizedTrad) / (p.estTrad - L[k - 1].estTrad) - 1) <= 1e-3)).toBe(true);
   expect(row.conversionAmount > 0).toBe(true);
+  expect(row.conversionAmount).toBe(t.convertible); // settled at the kink: the convertible balance
   expect(t.passes < 8).toBe(true);
   const draw = row.traditionalWithdrawn - row.rmd - (row.inheritedDraw || 0);
   expect(Math.abs(draw - t.estTrad) <= 1).toBe(true);
@@ -278,7 +286,9 @@ it('a fill that holds the MAGI estimate takes the secant through sub-cent premiu
 // year converted up to it at the 8-pass cap. The line here is read from the rules module (irmaa.js), not copied from a run.
 // Since the IRMAA next-tier fallback (2026-11-09) both households' kept plans convert nothing at 68 (their sized conversions
 // moved), so the check runs on every bracket-fill converting year from 63 (no convChoice: a sized year aims at the plan's line, set
-// on the charged year's tiers, not at this ceiling) of each, at least one per household (67 in both, capped exactly at the line).
+// on the charged year's tiers, not at this ceiling) of each, at least one per household (67 in both, capped exactly at the line;
+// since V232 at the line less the IRMAA cap's $1 margin: with the fill counting the year's interest and dividends, the year at 67
+// before the margin landed $0.70 over its line, where it had been $0.23 under).
 it('a secant year keeps the conversion in the IRMAA tier its no-conversion MAGI sits in', async () => {
   for (const elections of ['none', 'rule55']) {
     const w = await world();
@@ -318,8 +328,9 @@ it('a secant year keeps the conversion in the IRMAA tier its no-conversion MAGI 
 });
 
 // Task 2f (spec 4.1, "The IRMAA tier within a year"): the conversion ceiling caps at min(line, hold) for the IRMAA holds the year
-// loop keeps (irmaaHold, household; irmaaHoldA / irmaaHoldB, per return), and reports the line it computed in CEIL_OUT. With every
-// hold Infinity it is the very double of a call without them. The arguments: a retired single person at 66 (the household branch)
+// loop keeps (irmaaHold, household; irmaaHoldA / irmaaHoldB, per return), less the $1 margin (MAGI_ITER_TOL) since V232 as the ACA
+// cap, and reports the line itself in CEIL_OUT. With every hold Infinity it is the very double of a call without them. (Re-measured
+// for V232, the IRMAA cap's $1 margin: before it the cap was the line or hold itself, 109,000, 90,000, 158,000, ...) The arguments: a retired single person at 66 (the household branch)
 // and a two-return couple at 66 (the two-return branch), ACA off, no Social Security (the engine's MAGI is IRMAA's).
 it('the conversion ceiling caps at the IRMAA hold and reports its line', async () => {
   const w = await world();
@@ -330,26 +341,28 @@ it('the conversion ceiling caps at the IRMAA hold and reports its line', async (
   const base = conversionMagiCeiling(ctx, H);
   expect([CEIL_OUT.lineA, CEIL_OUT.lineB]).toStrictEqual([NaN, NaN]);
   expect(CEIL_OUT.line).toBe(109000); // the 2026 single first-tier bound (irmaa.js IRMAA_TIERS), no Social Security to translate
-  expect(base).toBe(109000);
+  expect(base).toBe(108999); // the line less the $1 margin
   expect(Object.is(conversionMagiCeiling(ctx, { ...H, irmaaHold: Infinity, irmaaHoldA: Infinity, irmaaHoldB: Infinity }), base)).toBe(true);
-  expect(conversionMagiCeiling(ctx, { ...H, irmaaHold: 90000 })).toBe(90000);
-  expect(CEIL_OUT.line).toBe(109000); // the line before the hold
-  expect(conversionMagiCeiling(ctx, { ...H, irmaaHold: 120000 })).toBe(109000); // a hold above the line binds nothing
-  // Two returns: each return allows (its line - its MAGI) / its share of the conversion; A's MAGI 60,000, B's 0, share 1/2.
+  expect(conversionMagiCeiling(ctx, { ...H, irmaaHold: 90000 })).toBe(89999);
+  expect(CEIL_OUT.line).toBe(109000); // the line before the hold (and the margin)
+  expect(conversionMagiCeiling(ctx, { ...H, irmaaHold: 120000 })).toBe(108999); // a hold above the line binds nothing
+  // Two returns: each return allows (its line - $1 - its MAGI) / its share of the conversion; A's MAGI 60,000, B's 0, share 1/2.
   const T = { ...H, singlePerson: false, twoReturns: true, preConvMagi: 60000, preMagiA: 60000, preMagiB: 0, shareA: 0.5, profile: { singlePerson: false, ssA: 0, ssB: 0, dependents: [] } };
   const base2 = conversionMagiCeiling(ctx, T);
   expect([CEIL_OUT.line, CEIL_OUT.lineA, CEIL_OUT.lineB]).toStrictEqual([NaN, 109000, 109000]);
-  expect(base2).toBe(158000); // A binds: (109,000 - 60,000) / 0.5 = 98,000 of room
+  expect(base2).toBe(157998); // A binds: (108,999 - 60,000) / 0.5 = 97,998 of room
   expect(Object.is(conversionMagiCeiling(ctx, { ...T, irmaaHold: Infinity, irmaaHoldA: Infinity, irmaaHoldB: Infinity }), base2)).toBe(true);
-  expect(conversionMagiCeiling(ctx, { ...T, irmaaHoldA: 100000 })).toBe(140000); // (100,000 - 60,000) / 0.5 = 80,000 of room
-  expect(conversionMagiCeiling(ctx, { ...T, irmaaHoldB: 20000 })).toBe(100000); // B binds: (20,000 - 0) / 0.5 = 40,000
-  expect(conversionMagiCeiling(ctx, { ...T, irmaaHold: 1 })).toBe(158000); // the household hold is not read on two returns
+  expect(conversionMagiCeiling(ctx, { ...T, irmaaHoldA: 100000 })).toBe(139998); // (99,999 - 60,000) / 0.5 = 79,998 of room
+  expect(conversionMagiCeiling(ctx, { ...T, irmaaHoldB: 20000 })).toBe(99998); // B binds: (19,999 - 0) / 0.5 = 39,998
+  expect(conversionMagiCeiling(ctx, { ...T, irmaaHold: 1 })).toBe(157998); // the household hold is not read on two returns
 });
 
 // Task 2g (spec 4.1, the tighter release): CEIL_OUT also says whether a hold set the ceiling: `held` (household) when the hold is
 // below the line and no lower cap (the ACA 400% line) set the ceiling; `heldA` / `heldB` (two returns) when that return's held
 // room is the room that set it. A retired single person at 63 on the marketplace (ACA on, not enhanced): the 400% line is 4 x the
-// 2026 single FPL (aca.js fplForHousehold: 15,650 x 4 = 62,600 in year 0); the IRMAA first-tier line 109,000.
+// 2026 single FPL (aca.js fplForHousehold: 15,650 x 4 = 62,600 in year 0); the IRMAA first-tier line 109,000. Re-measured for V232
+// (the IRMAA cap's $1 margin): a hold caps at the hold less $1 as the line does, so a hold ties the ACA cap (62,599) at 62,600, not
+// 62,599 as before, and every IRMAA figure below is $1 (one return's room: $2 of conversion at share 1/2) lower.
 it('the conversion ceiling says when the hold set it', async () => {
   const w = await world();
   await w.setState({ acaEnabled: true, acaEnhanced: false, stateTax: 'tx' });
@@ -363,30 +376,30 @@ it('the conversion ceiling says when the hold set it', async () => {
   expect(conversionMagiCeiling(ctx, { ...H, irmaaHold: 100000 })).toBe(62599); // below the line, above the ACA cap: not binding
   expect(CEIL_OUT.line).toBe(109000);
   expect(held()).toStrictEqual([false, false, false]);
-  expect(conversionMagiCeiling(ctx, { ...H, irmaaHold: 50000 })).toBe(50000); // under both: the hold set the ceiling
+  expect(conversionMagiCeiling(ctx, { ...H, irmaaHold: 50000 })).toBe(49999); // under both: the hold set the ceiling
   expect(held()).toStrictEqual([true, false, false]);
-  expect(conversionMagiCeiling(ctx, { ...H, irmaaHold: 62599 })).toBe(62599); // a tie with the ACA cap counts as binding
+  expect(conversionMagiCeiling(ctx, { ...H, irmaaHold: 62600 })).toBe(62599); // a tie with the ACA cap counts as binding
   expect(held()).toStrictEqual([true, false, false]);
-  // a hold between the ACA cap (62,599) and the line (62,600): the cap is lower, so the hold did not set the ceiling
-  expect(conversionMagiCeiling(ctx, { ...H, irmaaHold: 62600 })).toBe(62599);
+  // a hold whose cap (62,600) is above the ACA cap (62,599): the ACA cap is lower, so the hold did not set the ceiling
+  expect(conversionMagiCeiling(ctx, { ...H, irmaaHold: 62601 })).toBe(62599);
   expect(held()).toStrictEqual([false, false, false]);
-  expect(conversionMagiCeiling(ctx, { ...H, acaEligibleA: false, irmaaHold: 100000 })).toBe(100000); // off the marketplace: binding
+  expect(conversionMagiCeiling(ctx, { ...H, acaEligibleA: false, irmaaHold: 100000 })).toBe(99999); // off the marketplace: binding
   expect(held()).toStrictEqual([true, false, false]);
-  expect(conversionMagiCeiling(ctx, { ...H, acaEligibleA: false, irmaaHold: 120000 })).toBe(109000); // above the line: not binding
+  expect(conversionMagiCeiling(ctx, { ...H, acaEligibleA: false, irmaaHold: 120000 })).toBe(108999); // above the line: not binding
   expect(held()).toStrictEqual([false, false, false]);
-  // Two returns (ACA off for them): A's MAGI 60,000, B's 0, share 1/2; the unheld rooms are 98,000 (A) and 218,000 (B).
+  // Two returns (ACA off for them): A's MAGI 60,000, B's 0, share 1/2; the unheld rooms are 97,998 (A) and 217,998 (B).
   const T = { ...H, acaEligibleA: false, singlePerson: false, twoReturns: true, age: 66, ageB: 66, preConvMagi: 60000, preMagiA: 60000, preMagiB: 0, shareA: 0.5, profile: { singlePerson: false, ssA: 0, ssB: 0, dependents: [] } };
-  expect(conversionMagiCeiling(ctx, T)).toBe(158000);
+  expect(conversionMagiCeiling(ctx, T)).toBe(157998);
   expect(held()).toStrictEqual([false, false, false]);
-  expect(conversionMagiCeiling(ctx, { ...T, irmaaHoldA: 100000 })).toBe(140000); // A's held room 80,000 is the minimum
+  expect(conversionMagiCeiling(ctx, { ...T, irmaaHoldA: 100000 })).toBe(139998); // A's held room 79,998 is the minimum
   expect(held()).toStrictEqual([false, true, false]);
-  expect(conversionMagiCeiling(ctx, { ...T, irmaaHoldB: 20000 })).toBe(100000); // B's held room 40,000 is the minimum
+  expect(conversionMagiCeiling(ctx, { ...T, irmaaHoldB: 20000 })).toBe(99998); // B's held room 39,998 is the minimum
   expect(held()).toStrictEqual([false, false, true]);
-  expect(conversionMagiCeiling(ctx, { ...T, irmaaHoldA: 100000, irmaaHoldB: 50000 })).toBe(140000); // B held at 100,000 of room: not the minimum
+  expect(conversionMagiCeiling(ctx, { ...T, irmaaHoldA: 100000, irmaaHoldB: 50000 })).toBe(139998); // B held at 99,998 of room: not the minimum
   expect(held()).toStrictEqual([false, true, false]);
-  expect(conversionMagiCeiling(ctx, { ...T, irmaaHoldA: 100000, irmaaHoldB: 40000 })).toBe(140000); // both held rooms 80,000: both bind
+  expect(conversionMagiCeiling(ctx, { ...T, irmaaHoldA: 100000, irmaaHoldB: 40000 })).toBe(139998); // both held rooms 79,998: both bind
   expect(held()).toStrictEqual([false, true, true]);
-  expect(conversionMagiCeiling(ctx, { ...T, irmaaHoldA: 120000 })).toBe(158000); // above A's line: not held
+  expect(conversionMagiCeiling(ctx, { ...T, irmaaHoldA: 120000 })).toBe(157998); // above A's line: not held
   expect(held()).toStrictEqual([false, false, false]);
 });
 
@@ -945,9 +958,12 @@ it('the replay check: the tier and release households repeat every replayed pass
 
 // The release in an ACA year (S3, ruling 3, review I2): over the line the ACA line no longer competes with the IRMAA hold, so a hold
 // can set the ceiling at 63-64 and the probe release can fire there (before S3 the ACA line set the ceiling and no release was
-// due). scan-grid's HoH household at 58 (401(k) 500k, taxable 2000k, spending 130k, no elections, conversions on at the 22% fill),
-// the guard off, at 63 (found by a sweep of the grid's single persons and HoH households): every pass sits over the line, the second
-// pass converts nothing under the held line and releases it, and the year converges converting more than $0. That run has one phase,
+// due). scan-grid's HoH household at 58 (401(k) 1500k, taxable 2000k, spending 130k, SEPP elections, conversions on at the 22% fill),
+// the guard off, at 63 (found by a sweep of the grid, both withdrawal modes, the guard and the brake off): every pass sits over the
+// line, a pass converts nothing under the held line and releases it, and the year converges converting more than $0 ($27,677).
+// Re-found for V232 (the fill counts the year's interest and dividends): the household before it (HoH at 58, 401(k) 500k, taxable
+// 2000k, spending 130k, no elections) no longer releases a hold at 63; of the sweep's three matches this is the default-mode one
+// that converts the most. That run has one phase,
 // so nothing is replayed in it (replayMismatch 0 there holds with no pass checked); the replay coverage is the second household:
 // scan-grid's single person at 52 (401(k) 1500k, taxable 300k, spending 130k, no elections, conversions on), planned (the guard on)
 // and run with the replay check on (found by a sweep of the grid, both withdrawal modes, guard on: the planned runs whose ACA year at
@@ -976,7 +992,9 @@ it('an over-the-line ACA year at 63-64 can release its hold', async () => {
   const w = await world();
   // the brake off (S3 Task 8f): this case tests S3's planless run, the run the planning makes at the user's bracket (the guard-on world below plans: the brake does not apply there)
   (await w.load('us/core/test-hooks.js')).assignAcaBrakeOff(true);
-  await w.setState({ ...gridOf('hoh', 58, 500000, 2000000, 130000), cliffGuardEnabled: false });
+  const hoh = scanHouseholds({ conversions: true }).find((x) => x.g.filing === 'hoh' && x.g.age === 58 && x.g.trad === 1500000
+    && x.g.taxable === 2000000 && x.g.spending === 130000 && x.g.elections === 'sepp');
+  await w.setState({ ...hoh.patch, cliffGuardEnabled: false });
   released(await yearAt(w, (e) => e.simulateRaw(), 63));
   // the guard on, planned and run with the replay check on: replayChecked asserts some replay kind > 0 and replayMismatch 0
   let y = null;
@@ -988,12 +1006,14 @@ it('an over-the-line ACA year at 63-64 can release its hold', async () => {
 
 // Targeted (review I5): the sites the scan data does not reach.
 // S1, the 162(l) switch (seHeld) kept the holds: a self-employed single person (net 20,000 a year to 69) from 63, ACA on, 401(k)
-// 300k, taxable 100k, spending 80k, converting 63-72 at the 22% fill, the guard off (found by a sweep of such households; re-found at
+// 300k, taxable 100k, spending 55k, converting 63-72 at the 22% fill, the guard off (found by a sweep of such households; re-found at
 // S3: the rule moved the same household at spending 50k's later years, and its 162(l) switch no longer seeds a phase; re-found at S3
-// Task 8c: at spending 70k the year now converges before the switch).
+// Task 8c: at spending 70k the year now converges before the switch; re-found for V232, the fill counting the year's interest and
+// dividends: at spending 80k no year reaches the switch, and of spending 40k-120k in $5k steps (401(k) 300k, taxable 100k, net
+// 20,000) 50k, 55k, 60k and 105k seed it, 55k three times).
 it('the replay check reaches the 162(l) switch (S1) in a converting household', async () => {
   const ZERO = { cash: 0, tradIraA: 0, tradIraB: 0, trad401kA: 0, trad401kB: 0, rothIraA: 0, rothIraB: 0, roth401kA: 0, roth401kB: 0, hysaRate: 0 };
-  const patch = { ...ZERO, singlePerson: true, ageA: 63, retireAgeA: 69, incomeA: 20000, incomeKindA: 'self', acaEnabled: true, healthcare: 18000, stateTax: 'tx', inflation: 0, incomeGrowth: 0, medicalInflation: 0, k401PctA: 0, catchupPctA: 0, profitSharingPctA: 0, iraPctA: 0, megaBackdoor: false, cliffGuardEnabled: false, taxable: 100000, trad401kA: 300000, spending: 80000, rothConvEnabled: true, rothConvStartAge: 63, rothConvEndAge: 72, rothConvBracket: 22, withdrawalTiming: 'end' }; // timing pinned: the household was found under 'end'
+  const patch = { ...ZERO, singlePerson: true, ageA: 63, retireAgeA: 69, incomeA: 20000, incomeKindA: 'self', acaEnabled: true, healthcare: 18000, stateTax: 'tx', inflation: 0, incomeGrowth: 0, medicalInflation: 0, k401PctA: 0, catchupPctA: 0, profitSharingPctA: 0, iraPctA: 0, megaBackdoor: false, cliffGuardEnabled: false, taxable: 100000, trad401kA: 300000, spending: 55000, rothConvEnabled: true, rothConvStartAge: 63, rothConvEndAge: 72, rothConvBracket: 22, withdrawalTiming: 'end' }; // timing pinned: the household was found under 'end'
   let rows = null;
   // the brake off (S3 Task 8f): this case tests S3's planless run, the run the planning makes at the user's bracket
   await replayChecked(patch, async (w) => {
@@ -1075,17 +1095,22 @@ it('a cap pick is not a forced year', async () => {
 });
 
 // Review I1: the cap pick skips a pass that released its IRMAA hold (rule 2: a pass converting 0 under a held line the year sits
-// above). scan-grid's single person at 62 (401(k) 1500k, taxable 300k, spending 130k, no elections, conversions on), default mode,
-// the guard off, at 69: the year cycles to the cap and its smallest-drift pass is the probe release's own pass. Re-found at S3 (the
-// rule moved the single person at 52 (401(k) 500k, taxable 2000k, spending 130k)'s later years: its year at 70 no longer releases).
+// above). scan-grid's HoH household at 58 (401(k) 1500k, taxable 300k, spending 130k, no elections, conversions on), default mode,
+// the guard off, at 72: the year cycles to the cap and its smallest-drift pass is the probe release's own pass. Re-found at S3 (the
+// rule moved the single person at 52 (401(k) 500k, taxable 2000k, spending 130k)'s later years: its year at 70 no longer releases);
+// re-found for V232 (the fill counts the year's interest and dividends): the single person at 62 (401(k) 1500k, taxable 300k,
+// spending 130k) no longer cap-picks at 69 in default mode (it still shows the case at 70 under smooth withdrawals). Found by
+// sweeping the scan grid (both withdrawal modes, the guard and the brake off) for a cap-picked year whose least drift is a
+// released pass.
+const CAP_REL_AGE = 72;
 it('the cap pick skips a pass that released its hold', async () => {
   const w = await world();
   // the brake off (S3 Task 8f): this case tests S3's planless run, the run the planning makes at the user's bracket
   (await w.load('us/core/test-hooks.js')).assignAcaBrakeOff(true);
-  await w.setState({ ...gridOf('single-person', 62, 1500000, 300000, 130000), cliffGuardEnabled: false });
+  await w.setState({ ...gridOf('hoh', 58, 1500000, 300000, 130000), cliffGuardEnabled: false });
   const e = await engine(w);
   const { rows } = e.simulateRaw();
-  const t = e.accountTrace()[rows.findIndex((r) => r.age === 69)], L = t.passLog;
+  const t = e.accountTrace()[rows.findIndex((r) => r.age === CAP_REL_AGE)], L = t.passLog;
   const least = Math.min(...L.map((p) => p.drift));
   expect(L.some((p) => p.released && p.drift === least)).toBe(true); // (not vacuous: a released pass has the least drift)
   expect(t.holdReleases > 0).toBe(true);
@@ -1094,7 +1119,7 @@ it('the cap pick skips a pass that released its hold', async () => {
   const leastKept = Math.min(...kept.map((p) => p.drift));
   expect(t.picked).toBe(L.findIndex((p) => !p.released && p.drift === leastKept));
   expect(L[t.picked].released).toBe(false);
-  expect(rows[rows.findIndex((r) => r.age === 69)].conversionAmount).toBe(L[t.picked].conversion);
+  expect(rows[rows.findIndex((r) => r.age === CAP_REL_AGE)].conversionAmount).toBe(L[t.picked].conversion);
 });
 
 it('an ACA year at the cap keeps the forced pick', async () => {

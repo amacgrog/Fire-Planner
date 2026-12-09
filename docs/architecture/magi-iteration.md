@@ -74,7 +74,10 @@ Related: [engine.md](engine.md), [self-employment.md](self-employment.md), [us-h
   (drift over $1, not forced), not years at 8 (S1 Task 4, the gate restatement in the follow-ups spec section 5).
   **The fill reads the draw (US, Batch 5 follow-ups S1, spec 4.1).** The plain bracket fill (and the sized path's fallback) converts
   only the room above the pass's own draw estimate (`solveRothConversion(..., estTrad)`), so the conversion and the draw depend on
-  each other inside a year. `convReadEst` (reset at each pass start) says this pass's conversion was resolved from `estTrad`; the
+  each other inside a year. Since V232 the fill also reads the pass's `estGain` (the gains raise the provisional income that sets
+  taxable Social Security) and the year's `invOrd`; `estGain` keeps its plain step (the secant pair is `estTrad`'s alone), and a
+  year whose fill moves with the gain converges on it (`conversion-fill-income.test.js`). `convReadEst` (reset at each pass start)
+  says this pass's conversion was resolved from `estTrad`; the
   plain fill also sets `estUsed` whenever it runs (a non-zero bracket, something to convert), so such a year iterates even with no
   ACA premium and no finite ceiling. The update of `estTrad` in such a year:
   - *No ACA premium* (`!usesMagiEstimate`): the secant step. From the second pass, `estTrad` moves to the fixed point of the line
@@ -119,7 +122,9 @@ Related: [engine.md](engine.md), [self-employment.md](self-employment.md), [us-h
   nothing: its realized MAGI is the year's no-conversion MAGI. So:
   - *The holds.* `irmaaHold` (household) and `irmaaHoldA` / `irmaaHoldB` (per return, the lines `irmaaRoomFor` computes, each in
     its return's MAGI), Infinity at each year's start: the lowest IRMAA line a pass of the phase read. `conversionMagiCeiling` takes
-    them and caps at `min(line, hold)` (Infinity: the very double of the ceiling before them) and reports the lines it computed in
+    them and caps at `min(line, hold)` less `MAGI_ITER_TOL` (V232, as the ACA cap: a converged pass realizes at most `MAGI_ITER_TOL`
+    over its estimate, so a capped year stays in its tier; before it a year could land cents over its line) (Infinity: the very
+    double of the ceiling before them) and reports the lines it computed in
     the scratch `CEIL_OUT` (`line`, `lineA`, `lineB`; NaN where none applied), read right after the call (`ceilLine` ...).
   - *The gate (rule 0).* The holds act only on a pass whose conversion is solved under the ceiling (`ceilRead`, reset at each pass
     start): the plain fill (`convertsThisYear`, not a stay-under trial, no `rothAmountByAge` age, something to convert, a non-zero

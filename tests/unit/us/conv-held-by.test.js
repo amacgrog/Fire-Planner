@@ -48,15 +48,16 @@ it('the fixture: the dashboard run', async () => {
   c.expect([ctx.planMode, ctx.plan.bracket, ctx.plan.bracketFrom]).toStrictEqual(['apply', 10, 22]);
   const { sim, trace, fills } = await run(w, ctx);
   c.expect(sim.depletedAge).toBe(95);
-  // The brief expected no held year (the 10% fill 0 at 60-66). The tree gives two kinds:
-  // 59: converts $20,226, exactly its room under the ACA 400% line (the kept pass's MAGI 66,488 under it), the 10% fill about
-  //     $58,400: the ACA line held it;
+  // The brief expected no held year (the 10% fill 0 at 60-66). The tree gives one kind (re-measured for V232, the fill counting
+  // the year's interest and dividends):
+  // 59: converts $20,305, exactly its room under the ACA 400% line (the kept pass's MAGI 66,409 under it), the 10% fill about
+  //     $56,900: the ACA line held it;
   // 60, 61: over the line and shown (room Infinity), the 10% fill 0 (the draw alone is over the 10% top): nothing held;
-  // 62, 63: stayed under the ACA line (the plan), the 10% fill 0 (draw estimates about $51,400 / $50,500): nothing held;
-  // 64-66: stayed under the ACA line, the 10% fill about $3,100 / $3,800 / $3,000 (B's Social Security starts at A's 64 and the
-  //     draw estimate falls to about $36,700-$39,100): the plan's stay-under held it;
-  // 67: converts 0 with room $107,130 left (a plain year below its cap, the 10% fill 0): nothing held, no fill test.
-  c.expect(heldMap(sim.rows)).toStrictEqual({ 59: 'aca', 64: 'stayUnder', 65: 'stayUnder', 66: 'stayUnder' });
+  // 62-66: stayed under the ACA line (the plan), the 10% fill 0 (draw estimates about $51,600 / $50,800, then about
+  //     $37,000-$39,400 from 64 when B's Social Security starts): nothing held. Before V232 the fill left out the year's interest
+  //     (about $1,460-$1,510) and the Social Security it makes taxable, and saw about $3,000-$3,800 of room at 64-66;
+  // 67: converts 0 with room about $107,000 left (a plain year below its cap, the 10% fill 0): nothing held, no fill test.
+  c.expect(heldMap(sim.rows)).toStrictEqual({ 59: 'aca' });
   const row59 = at(sim, trace, 59);
   c.expect(row59.row.conversionAmount).toBe(row59.t.magiSafeRoom);
   // the only conversion (59) is under the line: no convOverAca anywhere
@@ -102,12 +103,13 @@ it("'irmaa': a retired single person on Medicare, guard off", async () => {
   await w.setState({ ...ZERO, singlePerson: true, ageA: 66, retireAgeA: 66, lifeExpectancyA: 80, acaEnabled: false, tradIraA: 2000000, taxable: 500000, spending: 50000, ssMonthlyA: 0, stateTax: 'tx', rothConvEnabled: true, rothConvStartAge: 66, rothConvEndAge: 80, rothConvBracket: 24, cliffGuardEnabled: false });
   const { sim, trace } = await run(w, await w.ctx({ withPlan: true }));
   c.expect(Object.values(heldMap(sim.rows)).includes('irmaa')).toBe(true);
-  // Hand check at 66 (year 0, no Social Security to translate): the ceiling is the first IRMAA tier's line, 109,000 single; the
-  // kept pass's MAGI before the conversion is about 57,016, so the room is about 51,984, and the conversion fills it exactly. The
+  // Hand check at 66 (year 0, no Social Security to translate): the ceiling is the first IRMAA tier's line less MAGI_ITER_TOL,
+  // 109,000 - 1 = 108,999 single (re-measured for V232, the IRMAA cap's $1 margin; it was the line, 109,000); the kept pass's
+  // MAGI before the conversion is about 57,016, so the room is about 51,983, and the conversion fills it exactly. The
   // 24% fill (the 24% top 201,775 + the deduction, about 220,000) is far above it: the IRMAA tier held.
   const { row, t } = at(sim, trace, 66);
   // not exact: magiSafeRoom is ceiling - preConvMagi, and adding preConvMagi back can be an ulp off the ceiling
-  c.expect(Math.abs(t.preConvMagi + t.magiSafeRoom - 109000) <= 1e-6).toBe(true);
+  c.expect(Math.abs(t.preConvMagi + t.magiSafeRoom - 108999) <= 1e-6).toBe(true);
   c.expect(row.conversionAmount).toBe(t.magiSafeRoom);
   c.expect(row.convHeldBy).toBe('irmaa');
   c.expect('convOverAca' in row).toBe(false); // ACA off: no line
@@ -153,16 +155,17 @@ it("'sized' and 'stayUnder': the NY gap household at 100", async () => {
   const w = await world();
   await w.setState(GAP_CASES.find((g) => g.name === 'couple 58, trad-heavy, ACA (NY)').patch(100, 100));
   const ctx = await w.ctx({ withPlan: true });
-  c.expect(ctx.plan.conv).toStrictEqual({ 58: 'b10', 66: 'none', 68: 'none', 69: 'none', 73: 'none' }); // premise: the kept sizing
+  // premise: the kept sizing (re-measured for V232; before it the plan kept { 58: 'b10', 66, 68, 69, 73: 'none' })
+  c.expect(ctx.plan.conv).toStrictEqual({ 58: 'b12', 67: 'b12', 68: 'b12', 69: 'b12', 70: 'b12' });
   const { sim } = await run(w, ctx);
-  // 58: the 'b10' target converts $57,000 under the 22% fill; 66, 68, 69, 73: 'none' with a positive fill; 60-62, 64: the plan
-  // stayed under the ACA line; 59 the ACA line; the rest the IRMAA tier
+  // 58, 67-70: the 'b12' targets convert under the 22% fill ($130,700 at 58, about $10,600-$12,300 at 67-70); 60-64: the plan
+  // stayed under the ACA line; 59 the ACA line; 65, 66 and 71-74 the IRMAA tier
   c.expect(heldMap(sim.rows)).toStrictEqual({
-    58: 'sized', 59: 'aca', 60: 'stayUnder', 61: 'stayUnder', 62: 'stayUnder', 63: 'irmaa', 64: 'stayUnder', 65: 'irmaa', 66: 'sized',
-    67: 'irmaa', 68: 'sized', 69: 'sized', 70: 'irmaa', 71: 'irmaa', 72: 'irmaa', 73: 'sized', 74: 'irmaa',
+    58: 'sized', 59: 'aca', 60: 'stayUnder', 61: 'stayUnder', 62: 'stayUnder', 63: 'stayUnder', 64: 'stayUnder', 65: 'irmaa', 66: 'irmaa',
+    67: 'sized', 68: 'sized', 69: 'sized', 70: 'sized', 71: 'irmaa', 72: 'irmaa', 73: 'irmaa', 74: 'irmaa',
   });
-  // 63 converts $64,970 over the ACA line (the plan's fill of a year already over it)
-  c.expect(overAges(sim.rows)).toStrictEqual([63]);
+  // 58 converts $130,700 over the ACA line (its 'b12' target in a year already over it)
+  c.expect(overAges(sim.rows)).toStrictEqual([58]);
 });
 
 it("'balance': a small traditional balance, guard off; a plain year below its cap never calls the fill", async () => {
@@ -224,7 +227,8 @@ it('self-employed: the held kind reads the pass\'s 162(l) estimate, as a direct 
 
 // Two returns (ruling 3): the kind is the final minimum room's, per return. A (60, on the marketplace): its 2026 line for one
 // 15,650 x 4 = 62,600, room (62,599 - MAGI A) / share A. B (65, on Medicare, no marketplace): the first IRMAA tier 109,000 single
-// (no Social Security), room (109,000 - MAGI B) / share B. Shares 1/2.
+// (no Social Security) less the $1 margin, room (108,999 - MAGI B) / share B (V232: the IRMAA cap keeps the ACA cap's $1 margin;
+// it was 109,000 - MAGI B, and the tie was B 86,401). Shares 1/2.
 it('two returns: CEIL_OUT.kind from the per-return rooms', async () => {
   const w = await world();
   await w.setState({ acaEnabled: true, acaEnhanced: false, singlePerson: false, children: [] });
@@ -236,12 +240,12 @@ it('two returns: CEIL_OUT.kind from the per-return rooms', async () => {
     profile: { ssA: 0, ssB: 0, dependents: [] },
   };
   const ceil = (preMagiA, preMagiB) => [conversionMagiCeiling(ctx, { ...base, preMagiA, preMagiB, preConvMagi: preMagiA + preMagiB }), CEIL_OUT.kind];
-  // A 40,000: room (62,599 - 40,000) / 0.5 = 45,198; B 60,000: (109,000 - 60,000) / 0.5 = 98,000. A's ACA room is smaller.
+  // A 40,000: room (62,599 - 40,000) / 0.5 = 45,198; B 60,000: (108,999 - 60,000) / 0.5 = 97,998. A's ACA room is smaller.
   c.expect(ceil(40000, 60000)).toStrictEqual([100000 + 45198, 'aca']);
-  // B 100,000: (109,000 - 100,000) / 0.5 = 18,000, smaller than A's 45,198: the IRMAA tier
-  c.expect(ceil(40000, 100000)).toStrictEqual([140000 + 18000, 'irmaa']);
-  // a tie, B 86,401: (109,000 - 86,401) / 0.5 = 45,198 = A's room: 'aca' (applied first)
-  c.expect(ceil(40000, 86401)).toStrictEqual([126401 + 45198, 'aca']);
+  // B 100,000: (108,999 - 100,000) / 0.5 = 17,998, smaller than A's 45,198: the IRMAA tier
+  c.expect(ceil(40000, 100000)).toStrictEqual([140000 + 17998, 'irmaa']);
+  // a tie, B 86,400: (108,999 - 86,400) / 0.5 = 45,198 = A's room: 'aca' (applied first)
+  c.expect(ceil(40000, 86400)).toStrictEqual([126400 + 45198, 'aca']);
   // the household branch: under the line, the ACA cap (84,599 for two); over it and shown, no cap: ''
   const hh = (preConvMagi) => [conversionMagiCeiling(ctx, { ...base, twoReturns: false, acaEligibleB: true, ageB: 60, filing: 'mfj', preConvMagi }), CEIL_OUT.kind];
   c.expect(hh(50000)).toStrictEqual([84599, 'aca']);

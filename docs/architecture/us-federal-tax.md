@@ -25,7 +25,9 @@ Related: [us-state-tax.md](us-state-tax.md), [self-employment.md](self-employmen
   standard/itemized deduction in `ordinaryTax`/`longTermGainTax` calls and in `federalLiabilityForState`, on `sePlanNet - seHealth`
   per return (a joint return adds both; the two-filer branch gives each partner their own). Every business is a specified service
   business with no employees and no property, capped at 20% of taxable income less net gain, with the $400 minimum applied after the cap.
-  The Roth-conversion bracket fill subtracts 162(l) but not QBI. See [self-employment.md](self-employment.md).
+  The Roth-conversion bracket fill subtracts 162(l) but not QBI. See [self-employment.md](self-employment.md). Since V232 it counts
+  `invOrd` as ordinary income and the year's gains (with `invQual` and lump gains) in Social Security's provisional income, as
+  `taxFor` does ([cliff-plan.md](cliff-plan.md)).
   The tax year is `ctx.taxYear + yearIndex` in both engines (`taxYearOf(ctx, yearIndex)`) (historical runs replay
   returns, not tax law). `taxFor()` computes each return's deduction itself from its
   own income (AGI stands in for MAGI), the state tax it just computed, and the

@@ -24,7 +24,9 @@ const BROKE_TRAD = { ...BROKE, trad401kA: 300000, rothConvEnabled: true, rothCon
 // CA at a spending of 150,000 keeps the user's 22% bracket since Bond reserve follow-ups PR B (the bracket search sizes the user's
 // bracket too: its sized plan beats the 12% plan sized; it kept 12% before). From 190,000 the 12% plan ran out a year early (from
 // 200,000 since S1, the fill counting the draw); stored, the 22% plan runs out a year earlier than the re-planned plan from 200,000
-// (the same tries).
+// (the same tries). Re-measured for V232 (the fill counts the year's interest and dividends; the IRMAA cap's $1 margin): CA150
+// keeps 12% again (its 12% plan ends at 11,118,542 against the 22% plan's 11,101,901); stored, it still runs out a year earlier
+// than the re-planned plan (the 22% one) at 200,000 (96 against 97), after a first home draw at 190,000.
 const CA150 = { ...CA, spending: 150000 };
 // CA at a spending of 140,000 (the lifetimeCost case below): a bracket that costs less and is worth less than the kept one.
 const CA140 = { ...CA, spending: 140000 };
@@ -147,8 +149,9 @@ it("score: the automatic intents with a year's runner-up (TX) lose on the score;
 it('depletes: the CA plan stored, then a spending at which it runs out earlier than the re-planned automatic plan', async () => {
   const { run } = await setup();
   const first = await run(CA150);
-  // 22% since PR B (the user's bracket sized), 12% before
-  c.expect(first.plan.bracket).toBe(22);
+  // 22% since PR B (the user's bracket sized), 12% before; 12% again in V232 (the fill counts the year's interest and dividends;
+  // the IRMAA cap's $1 margin)
+  c.expect(first.plan.bracket).toBe(12);
   let hit = null;
   for (const spending of [150000, 160000, 170000, 180000, 190000, 200000]) {
     const out = await run({ ...CA, spending, storedPlan: stored(first.plan) });

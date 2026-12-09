@@ -40,7 +40,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   FIRST: `taxFor(ctx, profile, gains, traditionalExtra)` in both countries (and `incomeTaxCA`, `personTaxCA`, `benefitsFor`,
   `healthcareCost`, `buildTaxProfile`, the draws and solvers), `taxIndexFactor(ctx, yearIndex)`, `taxYearOf(ctx, yearIndex)`,
   `medicalGrowth(ctx, year)`, `newWithdrawal(ctx, { ... })` (the withdrawal carries it as `wd.ctx` for its draws and solvers),
-  `solveRothConversion(ctx, ...)` / `solveRothConversionTop(ctx, profile, cap, yearIndex, bracketPct, drawBelow)`, `growBalances(ctx, bal,
+  `solveRothConversion(ctx, ...)` / `solveRothConversionTop(ctx, profile, cap, yearIndex, bracketPct, drawBelow, gainsBelow)`, `growBalances(ctx, bal,
   ...)`, `guardrailSpendingMultiplier(ctx, g, working)` / `recordGuardrailWithdrawal(ctx, g, ...)`, `magiThresholds(ctx, c)`,
   `lambdaEstimate({ ..., ctx })`, `afterTaxEndValueUS(ctx, sim)` and Canada `afterTaxEstate(ctx, sim)` (both price with the context
   of the run that made `sim`); a function that needs only the inputs takes them: `getBondYears(inputs)`,
@@ -593,11 +593,13 @@ Carlo seeds and fingerprints: the keys are left out of `monteCarloSeed` by name)
   slightly different (~1e-7) answers, and since the draw solvers (above) both end within $0.001 of the target's net on a
   continuous curve (a cliff can still give them different crossings). Both are kept so no caller changes; folding them into one
   is a later cleanup.
-  `solveRothConversionTop(ctx, profile, cap, yearIndex, bracketPct, drawBelow)` is the bracket fill (Batch 5 step 5b piece 3
+  `solveRothConversionTop(ctx, profile, cap, yearIndex, bracketPct, drawBelow, gainsBelow)` is the bracket fill (Batch 5 step 5b piece 3
   renamed it from `solveRothConversionTo` and exported it; `drawBelow`, the pass's estimated discretionary traditional draw
   `estTrad`, is added to the fill's other income only when non-zero, so a year with `estTrad === 0` gives the same doubles as a
-  fill with no draw). Since Batch 5 follow-ups S1 (spec 4.1) the plain fill no longer passes 0:
-  `solveRothConversion(ctx, profile, maxAvailable, yearIndex, ageKey, drawBelow)` takes the draw as its last argument and both of
+  fill with no draw; since V232 it also counts `profile.invOrd` as ordinary income and `gainsBelow` (the pass's `estGain`), `invQual`
+  and a lump year's gains in the provisional income that sets taxable Social Security, each only when non-zero:
+  [cliff-plan.md](cliff-plan.md)). Since Batch 5 follow-ups S1 (spec 4.1) the plain fill no longer passes 0:
+  `solveRothConversion(ctx, profile, maxAvailable, yearIndex, ageKey, drawBelow, gainsBelow)` takes the draw (and, since V232, the gain) and both of
   its year-loop call sites (the plain branch and the sized path's `-1` fallback) pass `estTrad`, as the sized `bracketTop` already
   did, so a bracket fills ordinary income, the year's own draw included ([cliff-plan.md](cliff-plan.md),
   [magi-iteration.md](magi-iteration.md) for the iteration it needs). `solveRothConversion`

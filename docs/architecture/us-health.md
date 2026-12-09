@@ -81,7 +81,9 @@ no longer in the shared `spendingTiersGroup` partial).
   its no-conversion MAGI sits in, held within a year (Batch 5 follow-ups S1 Task 2f): the cap is the tier line above the pass's
   `preConvMagi` (household, or each return's in a two-return year), never above the lowest such line an earlier pass of the year
   read (the holds), unless a pass that converted nothing showed the year's no-conversion MAGI above that line (the probe release).
-  The line is translated into the engine's MAGI (`magiForIrmaaLine`). The rule, the gate and the replay argument:
+  The line is translated into the engine's MAGI (`magiForIrmaaLine`). Since V232 the cap is that line (or hold) less
+  `MAGI_ITER_TOL` ($1), as the ACA cap: a converged year lands at or under its tier line, never cents over it (the engine-to-Medicare
+  translation is monotone). The rule, the gate and the replay argument:
   [magi-iteration.md](magi-iteration.md), "The IRMAA tier holds within a year".
 - **The ACA conversion ceiling** (`conversionMagiCeiling`, the same function; Batch 5 follow-ups S3, PR 3, US V153). In a
   marketplace year (`acaEnabled`, not enhanced, a partner eligible) the 400% line caps the conversion at the line less

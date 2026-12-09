@@ -377,17 +377,23 @@ it('B0.11.9: TX at 100 with sizing on, toggle on keeps the toggle-off sized plan
 // still ends with toggle on sized equal to toggle off's plan. Restated on the default-mode single person at 66 (60k, no
 // elections), which has the rest of the case (no orders, no splits, other intents; toggle off sized and kept; toggle on's second
 // pass kept): the second pass's plan, still with no orders, ends above toggle off's sized plan.
-it('B0.11.9: a kept toggle-on plan with no orders but its own guard intents is checked after sizing (single 66)', async () => {
-  const NAME = 'single person; age 66; 401(k) 500k A; taxable 2000k; spending 60k; elections none; conversions on';
+// Re-found for V232 (the fill counts the year's interest and dividends; the IRMAA cap's $1 margin): the single 66 now sizes to
+// toggle off's own plan in one pass (no second pass, the same value). No grid household in TX (768, both modes, timing end or mid)
+// nor any GAP_CASES household (75 and 100, both modes and timings) has the case any more. Sweeping the RI grid rows (both modes,
+// timing mid then end, the bond reserve held then built), the first that does is this single person at 58 (default withdrawals,
+// SEPP, RI, timing end, the bond reserve held).
+it('B0.11.9: a kept toggle-on plan with no orders but its own guard intents is checked after sizing (single 58, RI, held)', async () => {
+  const NAME = 'single person; age 58; 401(k) 500k A; taxable 2000k; spending 60k; elections sepp; conversions on';
   const h = scanHouseholds().find((x) => x.name === NAME);
-  const off = await planned({ ...h.patch, withdrawalMixEnabled: false }, { sizingOn: true });
+  const H = { ...h.patch, stateTax: 'ri', bondStart: 'held' };
+  const off = await planned({ ...H, withdrawalMixEnabled: false }, { sizingOn: true });
   const vOff = off.P.runPlanMode({ planMode: 'apply', plan: off.plan, endValue: true }).value;
-  const unsizedOn = await planned({ ...h.patch, withdrawalMixEnabled: true }, { sizingOn: false });
+  const unsizedOn = await planned({ ...H, withdrawalMixEnabled: true }, { sizingOn: false });
   // the case: toggle on's unsized plan has no orders and no splits, and other intents than toggle off's
   c.expect(unsizedOn.plan.orders).toBe(null);
   c.expect(unsizedOn.plan.splits).toBe(null);
   c.expect(unsizedOn.plan.intents).not.toStrictEqual(off.plan.intents);
-  const on = await planned({ ...h.patch, withdrawalMixEnabled: true }, { sizingOn: true });
+  const on = await planned({ ...H, withdrawalMixEnabled: true }, { sizingOn: true });
   c.expect(off.report.sized.kept).toBe(true);
   c.expect(on.plan.orders).toBe(null);
   c.expect(on.P.runPlanMode({ planMode: 'apply', plan: on.plan, endValue: true }).value > vOff).toBe(true);
@@ -434,10 +440,15 @@ it("PR B with the levers: the user bracket's sized plan replaces toggle off's, n
 // such household of the searches above. Toggle on's kept best is not toggle off's, so toggle off's pass runs on its own (offPass);
 // the user's 22% sized replaces it (offSized is then the user pass), and toggle on's lever pass, judged against it by
 // leverPassStands, falls back to it: the plan is the user bracket's, with no orders or splits, never earlier than toggle off.
-it("PR B with the levers: the user bracket's sized plan replaces toggle off's own pass (single 58, TX, build)", async () => {
-  const NAME = 'single person; age 58; 401(k) 500k A; taxable 2000k; spending 60k; elections rule55; conversions on';
-  const h = scanHouseholds({ conversions: true, mode: 'default' }).find((x) => x.name === NAME);
-  const H = { ...h.patch, bondStart: 'build' };
+// Re-found for V232 (the fill counts the year's interest and dividends; the IRMAA cap's $1 margin): the single 58 now runs one
+// pass (toggle on's kept best is toggle off's own; the user's 22% still replaces it). Planning the 384 TX default-mode grid rows
+// (held and build) again found none; the 384 TX smooth-mode rows and the 384 RI and 384 PA default-mode rows (held and build each)
+// found 9 (TX smooth held 4, RI held 2, RI build 3, PA none). This one is the first: the smoothed two-return couple at 62 (750k +
+// 750k, taxable 300k, 60k, no elections, TX, the bond reserve held).
+it("PR B with the levers: the user bracket's sized plan replaces toggle off's own pass (two returns 62, smooth, TX, held)", async () => {
+  const NAME = 'couple, two single returns; age 62; 401(k) 750k A + 750k B; taxable 300k; spending 60k; elections none; conversions on';
+  const h = scanHouseholds({ conversions: true, mode: 'smooth' }).find((x) => x.name === NAME);
+  const H = { ...h.patch, bondStart: 'held' };
   const late = (x) => (x === null ? Infinity : x);
   const off = await planned({ ...H, withdrawalMixEnabled: false });
   const on = await planned({ ...H, withdrawalMixEnabled: true });
