@@ -82,6 +82,13 @@ async function search(page, objective) {
   await page.locator('#planOptimizerResult').waitFor({ state: 'visible', timeout: 180000 });
   return card(page);
 }
+// The card's Apply button, clicked only when shown: a hidden one (no winner, or a stale search) would make the click wait out its
+// 30 s timeout. The check before each call already fails in that case; the caller stops its section (`break`).
+async function clickApply(page) {
+  if (!(await page.locator('#planOptimizerApplyBtn').isVisible())) return false;
+  await page.click('#planOptimizerApplyBtn');
+  return true;
+}
 // The dashboard rows against the `apply` run of a plan (rows compared deep and strict).
 async function rowsAre(page, plan) {
   const { rows, applied } = await page.evaluate((plan) => ({ rows: window.fireProjectionRows, applied: window.__test_runPlanMode({ planMode: 'apply', plan }).rows }), plan);
@@ -120,7 +127,7 @@ const pctCells = (c) => c.rates.length === 2 && c.rates.every((r) => r.length ==
   const timings = {};
 
   // 1. SINGLE52: Search -> Apply -> the dashboard runs the plan; undo; reload; stale states; guard; Clear.
-  {
+  single52: {
     const { context, page } = await openHousehold(browser, SINGLE52);
     ok('the hooks and the card exist', await hooksExist(page));
     if (fail) {
@@ -164,7 +171,7 @@ const pctCells = (c) => c.rates.length === 2 && c.rates.every((r) => r.length ==
     await page.evaluate(() => { window.__test_editState((s) => { s.spending = 60000; }); });
     await setField(page, 'spending', 60000);
 
-    await page.click('#planOptimizerApplyBtn');
+    if (!(await clickApply(page))) { await context.close(); break single52; }
     const sp = await getStored(page);
     ok('apply: a stored plan', !!sp && sp.v === 1 && sp.objective === 'lifetimeCost' && sp.taxYear === 2026, sp);
     // The card rounds a success rate down (successPercent, feedback B4): never 100% after a failure.
@@ -329,12 +336,12 @@ const pctCells = (c) => c.rates.length === 2 && c.rates.every((r) => r.length ==
   }
 
   // 3. SINGLE52 applied through the card's button: Search right after Apply (the applied plan wins, no Apply button); a saved scenario with the stored plan in the comparison; 390 px.
-  {
+  applied: {
     const { context, page } = await openHousehold(browser, SINGLE52);
     await sizingOff(page);
     const r = await search(page, 'lifetimeCost');
     ok('applied: the search wins', r.winner === 'search' && r.applyShown, r);
-    await page.click('#planOptimizerApplyBtn');
+    if (!(await clickApply(page))) { await context.close(); break applied; }
     ok('apply: a stored plan, in use', !!(await getStored(page)) && (await card(page)).status === IN_USE, (await card(page)).status);
 
     const again = await search(page, 'lifetimeCost');
@@ -376,28 +383,31 @@ const pctCells = (c) => c.rates.length === 2 && c.rates.every((r) => r.length ==
     await context.close();
   }
 
-  // 4. COUPLE62 (tests/unit/us/plan-search.test.js): a stored plan the guard does not use (the search's own endValue winner,
+  // 4. COUPLE52 (tests/unit/us/plan-search.test.js): a stored plan the guard does not use (the search's own endValue winner,
   // stored under lifetimeCost, where it scores lower) wins the search on endValue: Apply is offered (the plan re-stored under
   // endValue), and once applied the guard uses it. (It was the MFJ couple, 62, with a constructed IRMAA fill at 66 stored under
   // lifetimeCost; since the maintained bond reserve of Batch 5 step 5b that fill changes nothing, so the plan stored is now the
   // endValue search's own winner, as the Vitest case does.)
-  {
+  notInUse: {
     const { scanHouseholds } = await import(pathToFileURL(path.resolve(__dirname, 'tests/unit/helpers/scan-grid.mjs')).href);
-    // The grid's two-returns couple, 62, 250,000 + 250,000 traditional, 300,000 taxable, spending 60,000, conversions on, no elections
-    // (the Vitest case's household since S3, PR 3: the 750,000 + 750,000 / 2,000,000 / 130,000 couple's stored winner is now used,
-    // 'better', so it no longer shows a plan not in use).
-    const COUPLE62 = scanHouseholds({ conversions: true }).find((h) => h.g.filing === 'single-couple' && h.g.age === 62 && h.g.trad === 500000 && h.g.taxable === 300000 && h.g.spending === 60000 && h.g.elections === 'none').patch;
+    // The grid's two-returns couple, 52, 750,000 + 750,000 traditional, 2,000,000 taxable, spending 130,000, conversions on, no
+    // elections: the Vitest case's household again since V232. (S3, PR 3 moved both to the 62 couple, 250,000 + 250,000 / 300,000 /
+    // 60,000, when this couple's stored winner came to be used, 'better'; at V232, where the fill counts the year's interest and
+    // dividends and the IRMAA cap keeps a $1 margin, the 62 couple's endValue search no longer wins (base), and this couple shows the
+    // case again: rejected on the score, ranked first on endValue by about $496,000, neither plan depleting. Re-found by the Vitest
+    // case's scan, storing the endValue winner under lifetimeCost for the grid's conversions-on households with no elections.)
+    const COUPLE52 = scanHouseholds({ conversions: true }).find((h) => h.g.filing === 'single-couple' && h.g.age === 52 && h.g.trad === 1500000 && h.g.taxable === 2000000 && h.g.spending === 130000 && h.g.elections === 'none').patch;
     // The search's own endValue winner, applied in a first context (closed: its autosave on unload would overwrite a save
     // written under it), then the household with that plan stored under lifetimeCost loaded in a fresh one.
-    const first = await openHousehold(browser, COUPLE62);
+    const first = await openHousehold(browser, COUPLE52);
     const f = await search(first.page, 'endValue');
     ok('not in use: the search finds a winner to store', f.winner === 'search', f.winner);
-    await first.page.click('#planOptimizerApplyBtn');
+    if (!(await clickApply(first.page))) { await first.context.close(); break notInUse; }
     const applied = await getStored(first.page);
     await first.context.close();
     const plan = applied.plan;
     const sp0 = { ...applied, objective: 'lifetimeCost', madeFor: 'test', summary: { gain: 0, success: { hist: [null, null], mc: [null, null] } } };
-    const { context, page } = await openHousehold(browser, { ...COUPLE62, storedPlan: sp0 });
+    const { context, page } = await openHousehold(browser, { ...COUPLE52, storedPlan: sp0 });
     ok('not in use: the stored plan loaded', isDeepStrictEqual(await getStored(page), sp0), await getStored(page));
     ok('not in use: the "no longer beats" copy, it scores lower', (await card(page)).status === NO_LONGER + ' (it scores lower)', (await card(page)).status);
     ok('not in use: the automatic plan runs', (await planInUse(page)).kind === 'auto');
@@ -406,14 +416,14 @@ const pctCells = (c) => c.rates.length === 2 && c.rates.every((r) => r.length ==
     ok('not in use: the re-apply copy', /^Your applied plan is not in use now \(the automatic plan is\)\. On this objective it leaves an estimated \$[\d,]+ more after-tax end value \(today's dollars\), compared with the automatic plan; re-applying it under this objective would put it in use\.$/.test(r.summary), r.summary);
     ok('not in use: Apply shown', r.applyShown);
     ok('not in use: the plan in words is the stored plan\'s (no "not used" clause)', r.planText.startsWith('The plan found: ') && !r.planText.includes('not used'), r.planText);
-    await page.click('#planOptimizerApplyBtn');
+    if (!(await clickApply(page))) { await context.close(); break notInUse; }
     const sp = await getStored(page);
     ok('re-apply: stored under endValue, the same plan', !!sp && sp.objective === 'endValue' && isDeepStrictEqual(sp.plan, plan), sp);
     ok('re-apply: "Applied plan in use."', (await card(page)).status === IN_USE, (await card(page)).status);
     ok('re-apply: the rows are the stored plan\'s', await rowsAre(page, plan));
     const again = await search(page, 'endValue');
     ok('re-apply, search again: the "your applied plan" copy, no Apply', again.winner === 'current' && again.summary === APPLIED_BEST && !again.applyShown, again);
-    ok('COUPLE62: no page errors', page.errors.length === 0, page.errors);
+    ok('COUPLE52: no page errors', page.errors.length === 0, page.errors);
     await context.close();
   }
 
@@ -487,20 +497,28 @@ const pctCells = (c) => c.rates.length === 2 && c.rates.every((r) => r.length ==
     await context.close();
   }
 
-  // 7. Optimize's sized trials (Batch 5 step 5, Task 4) with the shipped switch (sizing on): SIZED66 of
-  // tests/unit/us/plan-search.test.js, whose [1, 1, 1] trial re-planned with the sizing pass beats the sized base on endValue.
-  // Search and Apply through the card: the stored plan carries its conversion targets, the dashboard runs it, and the year table's
-  // status tooltip names a sized conversion.
-  {
+  // 7. Optimize's sized trials (Batch 5 step 5, Task 4) with the shipped switch (sizing on): a household whose best trial
+  // re-planned with the sizing pass beats the sized base on endValue. Search and Apply through the card: the stored plan carries its
+  // conversion targets, the dashboard runs it, and the year table's status tooltip names a sized conversion.
+  sized: {
     const { scanHouseholds } = await import(pathToFileURL(path.resolve(__dirname, 'tests/unit/helpers/scan-grid.mjs')).href);
-    // The grid's two-returns couple, 66, 250,000 + 250,000 traditional, 300,000 taxable, spending 60,000, conversions on, no elections.
-    const SIZED66 = scanHouseholds({ conversions: true }).find((h) => h.g.filing === 'single-couple' && h.g.age === 66 && h.g.trad === 500000 && h.g.taxable === 300000 && h.g.spending === 60000 && h.g.elections === 'none').patch;
-    const { context, page } = await openHousehold(browser, SIZED66);
+    // The grid's single person, 58, 500,000 traditional, 2,000,000 taxable, spending 60,000, conversions on, no elections. Its sized
+    // base converts nothing (conv null); the [1.5, 1, 1] trial sized (b10 at 65-68 and 71-72) is worth $16,540,760 in nominal end
+    // value against its unsized $16,522,288 and base's $16,466,296, and wins.
+    // Re-found for V232 (the fill counts the year's interest and dividends; the IRMAA cap's $1 margin). It was
+    // tests/unit/us/plan-search.test.js's SIZED66, the two-returns couple, 66, 250,000 + 250,000 / 300,000 / 60,000, whose sized
+    // trial no longer converts (the search wins with conv null). The Vitest case moved to the MFJ couple, 66, 750,000 + 750,000 /
+    // 300,000 / 60,000, but its sized years (70-72) are not rows of the year table (the table shows the current age, the retirement
+    // ages, 55, 62, 67, 75, 82, 90 and the last year), so its tooltip check has nothing to read. Found by Optimize on endValue (the
+    // test hook, then Apply) over the grid's 128 conversions-on households with no elections: 10 search wins carry conv, a few of them
+    // with a sized conversion in a table row; this one sizes from a base with no conversions at all.
+    const SIZED58 = scanHouseholds({ conversions: true }).find((h) => h.g.filing === 'single-person' && h.g.age === 58 && h.g.trad === 500000 && h.g.taxable === 2000000 && h.g.spending === 60000 && h.g.elections === 'none').patch;
+    const { context, page } = await openHousehold(browser, SIZED58);
     const r = await search(page, 'endValue');
-    timings.sized66 = r.ms;
+    timings.sized58 = r.ms;
     ok('sized trials: the search wins', r.winner === 'search', r.winner);
     ok('sized trials: Apply shown', r.applyShown, r);
-    await page.click('#planOptimizerApplyBtn');
+    if (!(await clickApply(page))) { await context.close(); break sized; }
     const sp = await getStored(page);
     ok('sized trials: the stored plan carries conversion targets', !!sp && sp.plan.conv !== null && Object.keys(sp.plan.conv).length > 0, sp && sp.plan.conv);
     ok('sized trials: "Applied plan in use."', (await card(page)).status === IN_USE, (await card(page)).status);
@@ -524,7 +542,7 @@ const pctCells = (c) => c.rates.length === 2 && c.rates.every((r) => r.length ==
     await context.close();
   }
 
-  console.log(`timing (search + four rates, ms): SINGLE52 ${timings.single52 && timings.single52.toFixed(0)}, TX100 ${timings.tx100 && timings.tx100.toFixed(0)}, SIZED66 ${timings.sized66 && timings.sized66.toFixed(0)}`);
+  console.log(`timing (search + four rates, ms): SINGLE52 ${timings.single52 && timings.single52.toFixed(0)}, TX100 ${timings.tx100 && timings.tx100.toFixed(0)}, SIZED58 ${timings.sized58 && timings.sized58.toFixed(0)}`);
   console.log(`${pass} passed, ${fail} failed`);
   await browser.close();
   process.exit(fail ? 1 : 0);
