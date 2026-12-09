@@ -80,10 +80,12 @@ export function optimizePlan(ctx, { objective = 'endValue', levers = PLAN_LEVERS
       const priceCtx = ins === inputs ? copyCtx : pricingContextFor(ctxOver(ins, 'off', null));
       return scored(byCost, sim.depletedAge, sim.homeDrawAge, US_OBJECTIVES.endValue.value(priceCtx, sim), US_OBJECTIVES.lifetimeCost.value(priceCtx, sim));
     };
+  // one memo of the nested conversions-off plannings per working copy (computeCliffPlan's noConvMemo); the seam switches it off
+  const noConvMemo = ctx.test.noConvMemoOff ? null : new Map();
   let plannings = 0;
   const plan = (ins, opts) => {
     plannings++;
-    return computeCliffPlan(ctxOver(ins, 'off', null), opts);
+    return computeCliffPlan(ctxOver(ins, 'off', null), { ...opts, noConvMemo });
   };
 
   const baseOut = plan(inputs);

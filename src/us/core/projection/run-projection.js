@@ -4033,7 +4033,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         sizable = sizedConvAges(ctx),
         noneAll = {};
       for (const a of sizable) noneAll[a] = 'none';
-      const noConvOf = (levOpt) => {
+      const noConvRes = (levOpt) => {
         const key = `${objective}|${levOpt.order || levOpt.split ? (levOpt.order ? 'o' : '') + (levOpt.split ? 's' : '') : '0'}`;
         let res = noConvMemo ? noConvMemo.get(key) : undefined;
         if (res === undefined) {
@@ -4041,17 +4041,26 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           res = computeCliffPlan(offCtx, { search: false, objective, levers: levOpt, sizing: false, startSearch: 'off' });
           if (noConvMemo) noConvMemo.set(key, res);
         }
+        return res;
+      };
+      const noConvShape = (p) => ({ family: p.family, intents: p.intents, orders: p.orders, splits: p.splits, conv: noneAll });
+      const noConvMeasure = (res) => {
         const p = res.plan,
-          shape = { family: p.family, intents: p.intents, orders: p.orders, splits: p.splits, conv: noneAll };
+          shape = noConvShape(p);
         if (samePlanShape(shape, fin)) return fin;
         return measure(p.family, p.intents, run('apply', makePlan({ intents: p.intents, family: p.family, bracket: from, bracketFrom: from, levers: p.levers, orders: p.orders, orderPhases: p.orderPhases, splits: p.splits, conv: noneAll })), p.orders, p.splits, noneAll);
       };
       // the no-conversion measure (lever-free), for the floor below and toggle off's end in the start search
-      const noConv = noConvOf({ order: false, split: false });
+      const noConvFree = noConvRes({ order: false, split: false }),
+        noConv = noConvMeasure(noConvFree);
       let noConvCand = noConv;
       if (lev) {
-        const noConvLev = noConvOf(lev);
-        if (leverPlanStands(noConvLev, noConv)) noConvCand = noConvLev;
+        // a lever planning that ends on the lever-free plan's shape is the same plan: its measure is noConv's (no second run)
+        const levRes = noConvRes(lev);
+        if (!samePlanShape(noConvShape(levRes.plan), noConvShape(noConvFree.plan))) {
+          const noConvLev = noConvMeasure(levRes);
+          if (leverPlanStands(noConvLev, noConv)) noConvCand = noConvLev;
+        }
       }
       sized.noConvTried = !samePlanShape(fin, noConvCand);
       sized.noConvKept = false;

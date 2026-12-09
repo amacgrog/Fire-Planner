@@ -34,7 +34,7 @@ let ownComputes = 0; // computeCliffPlan calls from ownPlanFor (read through own
       planMode,
       overrides: { rothBracketByAge: overrides.rothBracketByAge, withdrawalMixByAge: overrides.withdrawalMixByAge },
       stats: US_STATS,
-      test: { inhForce: testHooks.testInhForce, inhNoNeedAdj: testHooks.testInhNoNeedAdj, seCarryAt: testHooks.testSeCarryAt, seNoSettle: testHooks.testSeNoSettle, bracketSearchOff: testHooks.testBracketSearchOff, convSizingOff: testHooks.testConvSizingOff, convRunBudget: null, sizedTrials: testHooks.sizedTrials, replayCheck: testHooks.testReplayCheck, irmaaHoldOff: testHooks.testIrmaaHoldOff, acaProbeOff: testHooks.testAcaProbeOff, acaBrakeOff: testHooks.testAcaBrakeOff, iraPhaseoutOff: testHooks.testIraPhaseoutOff, startCheck: null },
+      test: { inhForce: testHooks.testInhForce, inhNoNeedAdj: testHooks.testInhNoNeedAdj, seCarryAt: testHooks.testSeCarryAt, seNoSettle: testHooks.testSeNoSettle, bracketSearchOff: testHooks.testBracketSearchOff, convSizingOff: testHooks.testConvSizingOff, convRunBudget: null, sizedTrials: testHooks.sizedTrials, noConvMemoOff: false, replayCheck: testHooks.testReplayCheck, irmaaHoldOff: testHooks.testIrmaaHoldOff, acaProbeOff: testHooks.testAcaProbeOff, acaBrakeOff: testHooks.testAcaBrakeOff, iraPhaseoutOff: testHooks.testIraPhaseoutOff, startCheck: null },
     });
   }
   // The planning context of `inputs` under the current tax year with the given override maps.

@@ -95,7 +95,7 @@ async function setup() {
       runOf = (p) => runProjection(at('apply', p), { mode: STANDARD_MODE, source: standardYearSource(inputs), retireAgeA: inputs.retireAgeA, retireAgeB: inputs.retireAgeB });
     return [at('off', null), runOf(a), runOf(b)];
   };
-  return { w, store, optimize, applyMeasure, copyRuns, computeCliffPlan };
+  return { w, store, optimize, applyMeasure, copyRuns, computeCliffPlan, optimizePlan };
 }
 
 // The properties every result holds: never earlier than base, at least base's score at equal ages, scored as Apply runs it.
@@ -423,6 +423,24 @@ it('sized trials: k = 0 is the unsized search', async () => {
   }
 });
 
+const optimizePlanOf = (S, ctx, opts) => S.optimizePlan(ctx, opts);
+
+it('Optimize: the noConvMemo changes no result', async () => {
+  // levers { order: true, split: false }: the base planning's PLAN_LEVERS and the trials' levers differ, so the nested plannings run
+  // under several lever sets; the memo shares them. The seam (ctx.test.noConvMemoOff) switches the memo off.
+  const S = await setup();
+  const { newRunContext } = await S.w.load('shared/core/projection/run-context.js');
+  const patch = { ...gap('couple 62, IRMAA (CA)', 75), withdrawalMixEnabled: true };
+  await S.w.setState(patch);
+  const ctx = await S.w.ctx();
+  const off = newRunContext({ inputs: ctx.inputs, taxYear: ctx.taxYear, taxFactors: null, plan: null, planMode: 'off', overrides: ctx.overrides, stats: ctx.stats, test: { ...ctx.test, noConvMemoOff: true } });
+  const opts = { objective: 'endValue', levers: { order: true, split: false } };
+  const on = optimizePlanOf(S, ctx, opts),
+    without = optimizePlanOf(S, off, opts);
+  const pickAll = (r) => ({ plan: r.plan, mult: r.mult, measure: r.measure, gain: r.gain, winner: r.winner, trials: r.trials });
+  c.expect(pickAll(on)).toStrictEqual(pickAll(without));
+});
+
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
   // 197 + 1: the stored-plan case now first asserts that the search found a winner to store (found.winner is 'search').
@@ -431,5 +449,5 @@ afterAll(({}, suite) => {
   // + 1: the sizing-on case also checks that the switch-off run sizes nothing (Batch 5 step 5, Task 4).
   // + 56: the sized-trials cases (Task 4): the sized win 28 (checkResult 11, its own 11, 3 per sized trial: SIZED66 sizes 2 at
   // SIZED_TRIALS 3), sizing or conversions off 10, k = 0 18.
-  expect(c.total).toBe(274);
+  expect(c.total).toBe(275);
 });
