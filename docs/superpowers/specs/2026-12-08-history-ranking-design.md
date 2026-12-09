@@ -353,6 +353,7 @@ accepts `'b0'` explicitly (it is not in `BRACKET_CANDIDATES`). The schedule's wh
   start with no cap; "buy now" buys up to the cap inside your retirement accounts.
 
 **Part 3.**
+- **`noConvMemo` scope (PR 1 final review).** PR 1's `noConvMemo` is keyed by objective and levers only and is valid for one working copy of the inputs; the history search's settings variants (different inputs) must each get their own memo (or add the conversions-off inputs' JSON to the key).
 - **History runs (minor).** No injected `historyFor`: `simulateHistoricalWith` (`src/shared/core/projection/runs.js`) is pure
   and engine-safe (`claim-search.js` already imports `runs.js`), so `history-rank.js` loops the historical start years itself,
   each with a fresh `newRunContext({ ..., taxFactors: [] })`, and prices each start year on that context. Vitest can test it

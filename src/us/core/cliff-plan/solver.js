@@ -228,8 +228,9 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
     return leverBest === offBest || planCandidateBetter(leverBest, offBest);
   }
   // Whether two measures (or plans) are the same plan (PR 1, the no-conversion candidate; history ranking spec Part 1): the same
-  // `family`, `intents`, `orders`, `splits` and `conv`, each map compared key by key regardless of insertion order (an intent
-  // value field by field), with a null or absent map equal to an empty one (a measure stores an empty map as null).
+  // `family`, `intents`, `orders`, `splits` and `conv`, each map compared key by key regardless of insertion order, values
+  // compared deeply (an intent value field by field), with a null or absent map equal to an empty one for the four top-level map
+  // fields only (`intents`, `orders`, `splits`, `conv`; a measure stores an empty map as null); nested values compare strictly.
   export function samePlanShape(a, b) {
     if (a.family !== b.family) return false;
     const same = (x, y) => {

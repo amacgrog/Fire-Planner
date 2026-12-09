@@ -423,8 +423,6 @@ it('sized trials: k = 0 is the unsized search', async () => {
   }
 });
 
-const optimizePlanOf = (S, ctx, opts) => S.optimizePlan(ctx, opts);
-
 it('Optimize: the noConvMemo changes no result', async () => {
   // levers { order: true, split: false }: the base planning's PLAN_LEVERS and the trials' levers differ, so the nested plannings run
   // under several lever sets; the memo shares them. The seam (ctx.test.noConvMemoOff) switches the memo off.
@@ -435,8 +433,8 @@ it('Optimize: the noConvMemo changes no result', async () => {
   const ctx = await S.w.ctx();
   const off = newRunContext({ inputs: ctx.inputs, taxYear: ctx.taxYear, taxFactors: null, plan: null, planMode: 'off', overrides: ctx.overrides, stats: ctx.stats, test: { ...ctx.test, noConvMemoOff: true } });
   const opts = { objective: 'endValue', levers: { order: true, split: false } };
-  const on = optimizePlanOf(S, ctx, opts),
-    without = optimizePlanOf(S, off, opts);
+  const on = S.optimizePlan(ctx, opts),
+    without = S.optimizePlan(off, opts);
   const pickAll = (r) => ({ plan: r.plan, mult: r.mult, measure: r.measure, gain: r.gain, winner: r.winner, trials: r.trials });
   c.expect(pickAll(on)).toStrictEqual(pickAll(without));
 });

@@ -274,6 +274,13 @@ it('a saved plan in the inputs does not reach the nested planning', async () => 
   expect(after.report.stored !== undefined).toBe(true);
   expect([after.report.sized.noConvTried, after.report.sized.noConvKept]).toStrictEqual([before.report.sized.noConvTried, before.report.sized.noConvKept]);
   expect(after.report.candidates).toStrictEqual(before.report.candidates);
+  // the nested plannings' own results: any planning on inputs that hold a stored plan sets report.stored, so each memo value
+  // (a nested planning's return) must carry none
+  const { computeCliffPlan } = await S.w.load('us/core/projection/run-projection.js');
+  const memo = new Map();
+  computeCliffPlan(await S.w.ctx(), { noConvMemo: memo });
+  expect(memo.size > 0).toBe(true);
+  for (const res of memo.values()) expect(res.report.stored).toBe(undefined);
 });
 
 it('samePlanShape: equal regardless of key order; null equals an absent map', async () => {

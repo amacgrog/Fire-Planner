@@ -4220,6 +4220,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           if (sized.offPass !== undefined) rep.offPass = sized.offPass;
           rep.userTried = userTried;
           rep.userKept = userKept;
+          // (in this fallback the plan is toggle off's searched end, and its candidate is the lever-free noConv)
           rep.noConvTried = !samePlanShape(offRes.best, noConv);
           // a kept start converts: the no-conversion candidate is not the plan (cliffPlanSummary reads noConvKept first)
           rep.noConvKept = offNoConvKept && offK === null;
