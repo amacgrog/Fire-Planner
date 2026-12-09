@@ -316,6 +316,18 @@ historical and Monte Carlo success rates:
   row's `notes` in `src/canada/core/tax/province-rules.js` still calls its
   low-income reduction "not yet modeled" (it is; canada-tax.md N6). Found by the
   methodology-card audit.
+- Backlog (owner, 2026-12-08: not scheduled): the conversion sizing gap on the
+  yardstick's CA couple at 75. Re-measured on main `1189d8ae` (US V229, Node 24,
+  `node tests/yardstick.mjs --objectives endValue [--hold-bonds] --jobs 4`; free
+  and held identical): the automatic plan ends at 3,713,546 real, reference A
+  (per-year conversion amounts and withdrawal mix) at 3,904,027, a gap of 4.88%,
+  unchanged since Batch 5 step 5b; the plan's own vocabulary (reference C) reaches
+  only 0.83% of it. A converts about 1.67M against the plan's 1.24M (real). The
+  other seven yardstick runs are within 0.1-2.4%. Find which per-year amounts
+  carry the gain (`--levers conv` reports A's MAGI against the lines and bracket
+  tops per changed age) before deciding whether a new sizing target closes it.
+  Read it beside the historical paths: the same review found larger conversions
+  often lower the worst-10% historical outcome.
 
 ## Verified as not needing changes
 2026 ACA FPL values (the subsidy uses the prior-year FPL); the two-year IRMAA
