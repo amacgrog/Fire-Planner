@@ -313,7 +313,7 @@ step 4a").
   with a `mult` other than all ones runs every `choose` with it (the user's bracket's as `makePlan({ bracket: from, bracketFrom:
   from, mult })`) and returns a plan carrying it; `null` or `[1, 1, 1]` is today's plan.
 - **`computeCliffPlan(ctx, { search = true, mult = null, objective = 'endValue', rankEvenly = false, tieBracket = null, offMemo =
-  null, levers = null })`.** (`levers`: the order and split levers, below.) `objective` is a registry id (`objectiveById`; an unknown id throws): each measure gains `score` (its last key),
+  null, levers = null, noConvMemo = null })`.** (`levers`: the order and split levers, below; `noConvMemo`: the conversions-off plannings' memo, in the no-conversion candidate paragraph.) `objective` is a registry id (`objectiveById`; an unknown id throws): each measure gains `score` (its last key),
   the value for `endValue`, `cost === 0 ? 0 : -cost` for `lifetimeCost` (never `-0`), and `planCandidateBetter` /
   `bracketCandidateBetter` compare `score` (for `endValue` the value: unchanged). `rankEvenly` keeps the bracket by
   `bracketEvenBest(brackets, tieBracket)` (`solver.js`) over every bracket's best instead of the strict-win chaining from the
@@ -411,7 +411,7 @@ step 4a").
 - **`optimizePlan(ctx, { objective = 'endValue', levers = PLAN_LEVERS, sizedTrials })`** (`src/us/core/optimizer/plan-search.js`; engine,
   context first, no store import). `levers` goes to every search planning (Batch 5 step 4c, A8, and 4d, D10: the order and split
   levers run in the search with the toggle on or off; `{ order: false, split: false }` is the 4b search); candidate 0 stays `plan(inputs)`, the
-  automatic plan, which follows the toggle. An applied plan's order years run even with the toggle off, since `apply` reads `plan.orders` regardless. One working copy `{ ...ctx.inputs, storedPlan: null }`; every
+  automatic plan, which follows the toggle. `optimizePlan` makes one `noConvMemo` `Map` per call and passes it to every search planning, so the nested conversions-off plannings run once per working copy (`ctx.test.noConvMemoOff`, a Vitest-only seam, switches it off to compare). An applied plan's order years run even with the toggle off, since `apply` reads `plan.orders` regardless. One working copy `{ ...ctx.inputs, storedPlan: null }`; every
   planning and run gets a `newRunContext` from `ctx`'s fields over it (through `runSourceFor`: standard mode with no tax factors, or under a market scenario its mode and tax factors). Candidates: `base`, the
   copy's automatic plan (candidate 0); `current`, a valid stored plan run through `apply` on the copy (`inUse` by
   `storedPlanVerdict` on its own objective); the search: from `[1, 1, 1]` (a `rankEvenly` planning, `tieBracket` base's bracket,

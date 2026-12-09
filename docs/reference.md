@@ -7539,3 +7539,8 @@ compares no conversions too, and picks it when not converting does better.
 - Known gaps (accepted): a direct write while a merge entry or a group (the wizard) is open joins it unflagged; a write is caught only at the next render or edit-module call, so a write just before exit goes undetected; the `tests/*.js` Playwright checks are not under the runtime check.
 - One-off start-up check (before the throw was on): the report-mode summary at the end of `npm run test:ui` listed 26 keys, every one from a root script; no app or start-up writer. After the moves it was `none`.
 - Item 6 of `docs/roadmap.md` (centralized state writes) is closed: #154, #155, #156 and this PR.
+
+## Optimizer plan quality, PR 1: the no-conversion candidate (2026-12-08; V230 US)
+
+- The automatic cliff plan's no-conversion candidate is now the household's own conversions-off planning (its stay-unders, orders and splits, with `'none'` at every sizable conversion age), not a bare conversions-off run; `noConvMemo` lets Optimize share the nested plannings (commits 1ce2d033, 48ee939e). Plan `docs/superpowers/plans/2026-12-08-pr1-full-no-conversion-candidate.md`.
+- Measured: `npm test` green with no snapshot movers (no `snapshot:update`). In a 99-household synthetic sample the automatic plan ends below conversions off (beyond the 0.1% keep tolerance) in 0 households, against 1 on main 1189d8ae (MFJ couple 58, 401(k) 250k + 250k, taxable 300k, spending 60k: 840,116 vs 851,890 real, 1.38%). Historical median and p10 counts unchanged. Speed: planning within +13 ms; Optimize within +15% except noise (two-return 75 re-measured +2.4%).
