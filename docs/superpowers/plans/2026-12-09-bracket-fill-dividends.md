@@ -102,3 +102,20 @@ income the same way and note the answer).
 
 1. Tests 1-6 failing; implement; green. 2. Callers + test 7 + existing direct-call tests. 3. `npm run test:unit`, then `npm test`;
 list golden/snapshot diffs. 4. Badge, docs, commit.
+
+## Review (Opus, 2026-12-09): approve with changes, taken
+
+- Arithmetic of tests 1, 2 and 6 confirmed.
+- Test 4 rewritten: the marginal federal rate over $1,000 on each side of the fill through `taxFor` (24% / 32% for test 1, 10% /
+  12% for test 2), tolerance written out (`<= 1e-9`).
+- The secant step treats the conversion as a function of `estTrad` alone; the fill now moves with `estGain` too (which takes the
+  plain step). Added a Vitest year with Social Security in the phase-in and taxable gains that move its fill: it converges unforced
+  in 4 passes, the realized gain within MAGI_ITER_TOL of the estimate. Pass counts and forced picks are compared over the moved
+  pins below.
+- Two filers: consistent with the fill's pre-existing combined-return approximation (out of scope, unchanged).
+- Pre-existing, out of scope (not changed): the non-joint branch sums `otherB` / `ssB` where `taxFor`'s one-person branch reads
+  slot A only; the joint branch passes `filing` where `taxFor` hard-codes 'mfj'; `choose` pricing reads `inhReal` where the fill
+  reads `inhEst`; the fill leaves out QBI, the senior deduction and state tax in the itemized deduction (documented).
+- Canada: not the same bug (`solveMeltdown` reads `otherA`, which already includes the investment income); it ignores the year's
+  realized gains and draws and partner B's income (report only).
+- Fallout: nearly every household has cash interest (`invOrd > 0`), so almost every converting run moves.

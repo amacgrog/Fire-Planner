@@ -29,7 +29,7 @@ async function setup(patch) {
 it('a 10% fill in a $190,000-draw year converts 0', async () => {
   const { ctx, solveRothConversion } = await setup({ rothConvBracket: 10 });
   // 24,800 + 32,200 = 57,000 of ordinary income fills the 10% bracket: the draw alone is above it.
-  expect(solveRothConversion(ctx, MFJ, 1e6, 0, 60, 190000)).toBe(0);
+  expect(solveRothConversion(ctx, MFJ, 1e6, 0, 60, 190000, 0)).toBe(0);
 });
 
 it('a 24% fill converts only the 24% room above the draw', async () => {
@@ -37,22 +37,22 @@ it('a 24% fill converts only the 24% room above the draw', async () => {
   // 403,550 (24% top) + 32,200 (standard deduction) - 190,000 (the draw) = 245,750; the bisection's last step is 1e6 / 2^24
   // (about 0.0596).
   const LIT = 245750;
-  const x = solveRothConversion(ctx, MFJ, 1e6, 0, 60, 190000);
+  const x = solveRothConversion(ctx, MFJ, 1e6, 0, 60, 190000, 0);
   expect(Math.abs(x - LIT) <= 0.06).toBe(true);
 });
 
 it('with no draw the fill is unchanged', async () => {
   const { ctx, solveRothConversion, solveRothConversionTop } = await setup({ rothConvBracket: 24 });
-  expect(solveRothConversion(ctx, MFJ, 1e6, 0, 60, 0)).toBe(solveRothConversionTop(ctx, MFJ, 1e6, 0, 24, 0));
+  expect(solveRothConversion(ctx, MFJ, 1e6, 0, 60, 0, 0)).toBe(solveRothConversionTop(ctx, MFJ, 1e6, 0, 24, 0, 0));
 });
 
 it('two returns: the draw counts in the single-filer branch too', async () => {
   const { ctx, solveRothConversion } = await setup({ rothConvBracket: 12 });
   const TWO = { filing: 'single', ageA: 60, ageB: 60, otherA: 0, otherB: 20000, ssA: 0, ssB: 0 };
   // 50,400 (12% top) + 16,100 (standard deduction) = 66,500 of ordinary income at year 0: 20,000 + a 46,500 draw fills it.
-  expect(solveRothConversion(ctx, TWO, 1e6, 0, 60, 46500)).toBe(0);
+  expect(solveRothConversion(ctx, TWO, 1e6, 0, 60, 46500, 0)).toBe(0);
   // (not vacuous: with no draw the fill converts)
-  expect(solveRothConversion(ctx, TWO, 1e6, 0, 60, 0) > 0).toBe(true);
+  expect(solveRothConversion(ctx, TWO, 1e6, 0, 60, 0, 0) > 0).toBe(true);
 });
 
 // A converting year with no finite limit (single, under 63: no IRMAA ceiling; ACA off: no ACA line) runs the pass loop and fills
@@ -80,7 +80,7 @@ it('a conversion year with no finite limit fills against its own draw', async ()
     const row = rows[i], t = trace[i];
     expect(row.conversionAmount > 0).toBe(true);
     expect(t.estTrad > 0).toBe(true);
-    expect(row.conversionAmount).toBe(solveRothConversionTop(ctx, t.profile, t.convertible, i, 24, t.estTrad));
+    expect(row.conversionAmount).toBe(solveRothConversionTop(ctx, t.profile, t.convertible, i, 24, t.estTrad, t.estGain));
     if (age === 60) expect(t.passes > 1).toBe(true);
     expect(t.passes <= (age === 60 ? 7 : 5)).toBe(true);
     const draw = row.traditionalWithdrawn - row.rmd - (row.inheritedDraw || 0);

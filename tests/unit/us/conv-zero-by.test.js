@@ -38,7 +38,7 @@ const both = (rows) => rows.filter((r) => 'convZeroBy' in r && 'convHeldBy' in r
 // the bracket fill of a traced year capped at `cap`, with the kept pass's inputs (the held test's call)
 async function fillAt(w, ctx, t, age, cap) {
   const { solveRothConversionTop, convBracketFor } = await w.load('us/core/withdrawals/roth-conversion.js');
-  return solveRothConversionTop(ctx, t.profile, cap, t.year, convBracketFor(ctx, age), t.estTrad);
+  return solveRothConversionTop(ctx, t.profile, cap, t.year, convBracketFor(ctx, age), t.estTrad, t.estGain);
 }
 // the window rows under $1 whose schedule why is the fallback (R2-3 step 7)
 async function fallbacks(w, ctx, rows) {

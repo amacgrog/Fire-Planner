@@ -43,7 +43,12 @@ import { MAGI_ITER_TOL } from '../projection/engine-state.js';
   // estTrad). Every engine path passes it (a sized bracket target since Batch 5 step 5b piece 3; the plain fill and the sized
   // fallback since the Batch 5 follow-ups, S1). It is added to the fill's other income only when non-zero, so a call with 0
   // (a pass whose estTrad is 0) gives the same doubles as before the draw was counted.
-  export function solveRothConversionTop(ctx, profile, maxAvailable, yearIndex, bracketPct, drawBelow) {
+  // gainsBelow (V232): the year's taxable gain from the draw (the pass's estGain; the `gains` taxFor gets). The fill counts the
+  // year's investment income as taxFor does: profile.invOrd (non-qualified dividends, bond and cash interest) is ordinary income,
+  // and gainsBelow, profile.invQual and a lump year's gains raise only the provisional income that sets taxable Social Security,
+  // never the ordinary total. Each is added only when non-zero, so a year without them gives the same doubles as before. Two
+  // separate filers are priced as one combined return here (taxFor splits invOrd and the gains between them: the same total).
+  export function solveRothConversionTop(ctx, profile, maxAvailable, yearIndex, bracketPct, drawBelow, gainsBelow) {
     if (maxAvailable <= 0 || bracketPct === 0) return 0;
     const factor = taxIndexFactor(ctx, yearIndex),
       filing = FILING[profile.filing] ? profile.filing : 'single',
@@ -57,6 +62,9 @@ import { MAGI_ITER_TOL } from '../projection/engine-state.js';
         itemizedDeduction(ctx, yearIndex, 0, 0, profile.propertyTax || 0, profile.mortgageInterest || 0),
       ),
       targetGrossOrdinary = bracketCeilingReal(bracketPct, filing) * factor + deduction;
+    const invOrd = Math.max(0, profile.invOrd || 0);
+    let ssExtra = gainsBelow + Math.max(0, profile.invQual || 0);
+    if (profile.lumpOn === true) ssExtra += profile.lumpGainA + profile.lumpGainB;
     const ordinaryAt = (conv) => {
       if (joint) {
         // E1c (decision 8c): AGI is lower by the 162(l) deduction; QBI is not seen by the fill.
@@ -64,13 +72,15 @@ import { MAGI_ITER_TOL } from '../projection/engine-state.js';
         // E1e (decision 18): the pass's last-resort estimate, appended only when non-zero.
         if (profile.inhEstA || profile.inhEstB) other += (profile.inhEstA || 0) + (profile.inhEstB || 0);
         if (drawBelow !== 0) other += drawBelow;
-        const taxableSS = taxableSocialSecurity(profile.ssA + profile.ssB, other, filing);
+        if (invOrd !== 0) other += invOrd;
+        const taxableSS = taxableSocialSecurity(profile.ssA + profile.ssB, ssExtra !== 0 ? other + ssExtra : other, filing);
         return other + taxableSS;
       }
       let other = profile.otherA + (profile.otherB || 0) - ((profile.seHealthA || 0) + (profile.seHealthB || 0)) + conv;
       if (profile.inhEstA || profile.inhEstB) other += (profile.inhEstA || 0) + (profile.inhEstB || 0);
       if (drawBelow !== 0) other += drawBelow;
-      const taxableSS = taxableSocialSecurity(profile.ssA + (profile.ssB || 0), other, filing);
+      if (invOrd !== 0) other += invOrd;
+      const taxableSS = taxableSocialSecurity(profile.ssA + (profile.ssB || 0), ssExtra !== 0 ? other + ssExtra : other, filing);
       return other + taxableSS;
     };
     if (ordinaryAt(0) >= targetGrossOrdinary) return 0;
@@ -268,14 +278,14 @@ import { MAGI_ITER_TOL } from '../projection/engine-state.js';
   // is ever called.
   // drawBelow (Batch 5 follow-ups S1): the pass's estTrad, the draw the fill sits on (solveRothConversionTop); the test-only
   // rothAmountByAge branch ignores it.
-  export function solveRothConversion(ctx, profile, maxAvailable, yearIndex, ageKey, drawBelow) {
+  export function solveRothConversion(ctx, profile, maxAvailable, yearIndex, ageKey, drawBelow, gainsBelow) {
     if (maxAvailable <= 0) return 0;
     // Test-only (Batch 5 step 5a, the yardstick `tests/yardstick.mjs`): ctx.overrides.rothAmountByAge, absent from every
     // context the app builds, a Map<Partner-A age, nominal dollars>: the year converts that amount, bounded by maxAvailable
     // (the caller lifts the MAGI ceiling for a mapped age, run-projection.js). Checked first.
     const amountByAge = ctx.overrides.rothAmountByAge;
     if (amountByAge && amountByAge.has(ageKey)) return Math.min(maxAvailable, Math.max(0, amountByAge.get(ageKey)));
-    return solveRothConversionTop(ctx, profile, maxAvailable, yearIndex, convBracketFor(ctx, ageKey), drawBelow);
+    return solveRothConversionTop(ctx, profile, maxAvailable, yearIndex, convBracketFor(ctx, ageKey), drawBelow, gainsBelow);
   }
   // The bracket the year at Partner A's age `ageKey` fills to (0: convert nothing), as solveRothConversion resolves it. The
   // flat-bracket card's pinning override takes priority (carried only by a context that sets it, see above; keyed by Partner A's

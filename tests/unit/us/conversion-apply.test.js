@@ -262,7 +262,7 @@ it('(k) the forced pick in a sized year (B0.11.10): std R everything at 60 stays
   // historical path of the same household below, where the year is still forced
   c.expect(t.forcedPass).toBe(false);
   c.expect(row.conversionAmount > 0).toBe(true);
-  const fill = solveRothConversionTop(ctx, t.profile, 4e6, row.year, 24, 0);
+  const fill = solveRothConversionTop(ctx, t.profile, 4e6, row.year, 24, 0, t.estGain);
   c.expect(fill > row.conversionAmount).toBe(true);
   // ends at the fill, not beyond it by more than $1,000 (the seed pass overshot it by about 184k before S1)
   c.expect(Math.abs(row.traditionalWithdrawn + row.conversionAmount - fill) <= 1000).toBe(true);
@@ -280,7 +280,7 @@ it('(k) the forced pick in a sized year (B0.11.10): std R everything at 60 stays
   c.expect(hrow.convChoice).toBe('the top of the 24% bracket');
   c.expect(ht.forcedPass).toBe(true);
   c.expect(hrow.conversionAmount > 0).toBe(true);
-  const hfill = solveRothConversionTop(hctx, ht.profile, 4e6, hrow.year, 24, 0);
+  const hfill = solveRothConversionTop(hctx, ht.profile, 4e6, hrow.year, 24, 0, ht.estGain);
   c.expect(hfill > hrow.conversionAmount).toBe(true);
   c.expect(Math.abs(hrow.traditionalWithdrawn + hrow.conversionAmount - hfill) <= 1000).toBe(true);
   // every logged pass ties at an overpay of 0 (the tie the drift breaks)

@@ -210,7 +210,7 @@ it('self-employed: the held kind reads the pass\'s 162(l) estimate, as a direct 
   c.expect(row.convHeldBy).toBe('irmaa');
   // the held test as the block runs it: the fill with the kept pass's estimates, capped at conversion + 1, returns its cap
   const x = row.conversionAmount + 1;
-  const fill = (seA, seB, cap) => solveRothConversionTop(ctx, { ...t.profile, seHealthA: seA, seHealthB: seB }, cap, t.year, convBracketFor(ctx, 63), t.estTrad);
+  const fill = (seA, seB, cap) => solveRothConversionTop(ctx, { ...t.profile, seHealthA: seA, seHealthB: seB }, cap, t.year, convBracketFor(ctx, 63), t.estTrad, t.estGain);
   c.expect(fill(t.estSeA, t.estSeB, x)).toBe(x);
   // the two pairs give different fills (about $52,000 and $77,500, uncapped at $10M), but both are above the conversion here: no
   // year was found where the settled pair answers the capped test differently in a gated year (a scratch search, 2026-11-03, of
