@@ -450,6 +450,21 @@ it('Optimize: the noConvMemo changes no result', async () => {
   c.expect(pickAll(on)).toStrictEqual(pickAll(without));
 });
 
+// D5: a stored history plan is scored on the end value inside optimizePlan, and its `inUse` comes from historyPlanVerdict.
+it('a stored history plan: fresh is in use as kept (scored on the end value); a changed madeFor is stale and not in use', async () => {
+  const S = await setup();
+  const CA = gap('couple 62, IRMAA (CA)', 100);
+  const { r } = await S.optimize(CA, { levers: { order: false, split: false } });
+  const { historyPlanFingerprint } = await S.w.load('us/core/cliff-plan/plan-fingerprint.js');
+  const fp = historyPlanFingerprint(S.store.state);
+  const hist = (madeFor) => ({ ...stored(r), objective: 'histSurvive', madeFor });
+  const fresh = (await S.optimize({ ...CA, storedPlan: hist(fp) }, { levers: { order: false, split: false } })).r;
+  c.expect([fresh.current.inUse, fresh.current.reason]).toStrictEqual([true, 'kept']);
+  c.expect(pick(fresh.current)).toStrictEqual(await S.applyMeasure(r.plan, 'endValue'));
+  const stale = (await S.optimize({ ...CA, storedPlan: hist(fp + 'x') }, { levers: { order: false, split: false } })).r;
+  c.expect([stale.current.inUse, stale.current.reason]).toStrictEqual([false, 'stale']);
+});
+
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
   // 197 + 1: the stored-plan case now first asserts that the search found a winner to store (found.winner is 'search').
@@ -458,5 +473,6 @@ afterAll(({}, suite) => {
   // + 1: the sizing-on case also checks that the switch-off run sizes nothing (Batch 5 step 5, Task 4).
   // + 56: the sized-trials cases (Task 4): the sized win 28 (checkResult 11, its own 11, 3 per sized trial: SIZED66 sizes 2 at
   // SIZED_TRIALS 3), sizing or conversions off 10, k = 0 18.
-  expect(c.total).toBe(275);
+  // + 5: the stored history plan case (Part 3, Task 2).
+  expect(c.total).toBe(280);
 });

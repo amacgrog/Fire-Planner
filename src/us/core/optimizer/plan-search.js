@@ -3,8 +3,9 @@
 import { newRunContext } from '../../../shared/core/projection/run-context.js';
 import { runSourceFor, pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { computeCliffPlan, conversionsInPlan, runProjection } from '../projection/run-projection.js';
-import { MULT_GRID, PLAN_LEVERS, isValidStoredPlan, phaseOf } from '../cliff-plan/plan-shape.js';
-import { storedPlanVerdict } from '../cliff-plan/solver.js';
+import { MULT_GRID, HISTORY_OBJECTIVE_IDS, PLAN_LEVERS, isValidStoredPlan, phaseOf } from '../cliff-plan/plan-shape.js';
+import { historyPlanFingerprint } from '../cliff-plan/plan-fingerprint.js';
+import { storedPlanVerdict, historyPlanVerdict } from '../cliff-plan/solver.js';
 import { US_OBJECTIVES, gainInTodaysDollars, objectiveById } from './objectives.js';
 
 // The search's passes: at most 3, each over the three phases in turn (spec 4.5).
@@ -98,11 +99,19 @@ export function optimizePlan(ctx, { objective = 'endValue', levers = PLAN_LEVERS
   const sp = orig.storedPlan;
   if (sp && isValidStoredPlan(sp)) {
     const sim = runOn(inputs, sp.plan),
-      m = measureOn(inputs, sim),
-      spByCost = objectiveById(sp.objective) === US_OBJECTIVES.lifetimeCost,
-      own = (x) => (spByCost ? (x.cost === 0 ? 0 : -x.cost) : x.value),
+      m = measureOn(inputs, sim);
+    let reason;
+    if (HISTORY_OBJECTIVE_IDS.includes(sp.objective)) {
+      // A history plan (D5) is scored on the end value here, as an endValue plan is; its verdict is the freshness and the
+      // depletion and home-draw tests (D4), computed as the engine does (D1).
+      const fresh = sp.taxYear === ctx.taxYear && historyPlanFingerprint(inputs) === sp.madeFor;
+      reason = historyPlanVerdict({ depletedAge: m.depletedAge, homeDrawAge: m.homeDrawAge }, { depletedAge: base.depletedAge, homeDrawAge: base.homeDrawAge }, fresh);
+    } else {
+      const spByCost = objectiveById(sp.objective) === US_OBJECTIVES.lifetimeCost,
+        own = (x) => (spByCost ? (x.cost === 0 ? 0 : -x.cost) : x.value);
       reason = storedPlanVerdict({ depletedAge: m.depletedAge, homeDrawAge: m.homeDrawAge, score: own(m) }, { depletedAge: base.depletedAge, homeDrawAge: base.homeDrawAge, score: own(base) });
-    current = { plan: sp.plan, inUse: reason === 'better' || reason === 'tie', reason, ...m, sim };
+    }
+    current = { plan: sp.plan, inUse: reason === 'better' || reason === 'tie' || reason === 'kept', reason, ...m, sim };
   }
 
   // The search: phases the plan reaches (some age of A in ageA .. ageA + projectionYears, as bracketSearchApplies counts the

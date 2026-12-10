@@ -197,6 +197,7 @@
       "BRACKET_CANDIDATES": "constant",
       "MULT_GRID": "constant",
       "STORED_OBJECTIVE_IDS": "constant",
+      "HISTORY_OBJECTIVE_IDS": "constant",
       "STORED_PLAN_KEYS": "constant",
       "PLAN_LEVERS": "constant"
     },

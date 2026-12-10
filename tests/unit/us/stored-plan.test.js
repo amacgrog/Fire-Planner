@@ -349,10 +349,109 @@ it('the stored plan with conv: a legacy v1 plan migrates, a valid conv survives,
   }
 });
 
+// ---- Part 3 of the optimizer plan quality work: a stored plan with a history objective (D1, D4, D5, D16) ----------------------
+it('historyPlanVerdict: not fresh is stale; fresh, an earlier depletion or home draw loses; else kept whatever the score', async () => {
+  const w = await world();
+  const { historyPlanVerdict: v } = await w.load('us/core/cliff-plan/solver.js');
+  const at = (depletedAge, homeDrawAge) => ({ depletedAge, homeDrawAge });
+  c.expect(v(at(null, null), at(null, null), false)).toBe('stale');
+  c.expect(v(at(89, null), at(90, null), false)).toBe('stale'); // staleness is checked first
+  c.expect(v(at(89, null), at(90, null), true)).toBe('depletes');
+  c.expect(v(at(90, null), at(null, null), true)).toBe('depletes'); // null: never, the latest
+  c.expect(v(at(95, 70), at(90, 80), true)).toBe('home'); // an earlier home draw loses, even depleting later
+  c.expect(v(at(null, 80), at(null, null), true)).toBe('home');
+  c.expect(v(at(90, 80), at(90, 80), true)).toBe('kept');
+  c.expect(v(at(null, null), at(null, null), true)).toBe('kept');
+  c.expect(v(at(91, 85), at(90, 80), true)).toBe('kept'); // later on either is kept too
+});
+
+// CA140's cheap plan (as the lifetimeCost case above): worth less at the end than the automatic plan by more than the end-value
+// tolerance at the same ages, so under 'endValue' it is 'score'.
+it('history plan: fresh is kept and used even when the end-value guard would reject it; one character of madeFor, or a tax year, makes it stale', async () => {
+  const { w, store, run, makePlan } = await setup();
+  const { historyPlanFingerprint } = await w.load('us/core/cliff-plan/plan-fingerprint.js');
+  const first = await run(CA140);
+  const kept = keptOf(first.report);
+  const cheap = first.report.brackets.find((b) => b.depletedAge === kept.depletedAge && b.homeDrawAge === kept.homeDrawAge && b.cost < kept.cost - Math.max(1, 0.001 * kept.cost) && b.value < kept.value);
+  c.expect(cheap !== undefined).toBe(true);
+  const plan = makePlan({ intents: {}, family: 'none', bracket: cheap.bracket, bracketFrom: 22 });
+  const hist = (objective, madeFor, taxYear = 2026) => ({ ...stored(plan, objective), madeFor, taxYear });
+  const fp = historyPlanFingerprint(store.state);
+  c.expect(typeof fp).toBe('string');
+  // the same plan under 'endValue' loses on the score
+  c.expect((await run({ ...CA140, storedPlan: stored(plan, 'endValue') })).report.stored.reason).toBe('score');
+  for (const objective of ['histSurvive', 'histWorst']) {
+    const out = await run({ ...CA140, storedPlan: hist(objective, fp) });
+    c.expect(out.report.stored.reason).toBe('kept');
+    c.expect(out.report.stored.used).toBe(true);
+    c.expect(Object.keys(out.report.stored)).toStrictEqual(STORED_KEYS);
+    c.expect(out.plan).toBe(store.state.storedPlan.plan);
+  }
+  // madeFor changed by one character: D16's stale report
+  const bad = await run({ ...CA140, storedPlan: hist('histSurvive', fp.slice(0, -1) + (fp.endsWith('0') ? '1' : '0')) });
+  c.expect(bad.report.stored).toStrictEqual({ used: false, reason: 'stale', depletedAge: null, homeDrawAge: null, value: null, cost: null, bracketHonoured: true, converts: bad.report.stored.converts });
+  c.expect(bad.plan).toStrictEqual(first.plan);
+  // the tax year one earlier
+  c.expect((await run({ ...CA140, storedPlan: hist('histSurvive', fp, 2025) })).report.stored.reason).toBe('stale');
+  // an end-value plan is not judged on its fingerprint or tax year: a madeFor of 'test' and a year of 2025 still compare
+  c.expect((await run({ ...CA140, storedPlan: { ...stored(plan, 'endValue'), taxYear: 2025 } })).report.stored.reason).toBe('score');
+});
+
+it('history plan: a stale plan runs nothing (the same engine counters as no stored plan), and it is kept again once the inputs return', async () => {
+  const { w, store, run } = await setup();
+  const { historyPlanFingerprint } = await w.load('us/core/cliff-plan/plan-fingerprint.js');
+  const first = await run(NY);
+  c.expect(Object.keys(first.plan.intents).length > 0).toBe(true);
+  const fp = historyPlanFingerprint(store.state);
+  const hist = { ...stored(first.plan, 'histSurvive'), madeFor: fp };
+  const { computeCliffPlan } = await w.load('us/core/projection/run-projection.js');
+  // the integer counters only: rothShift is a running dollar sum, whose delta carries the rounding of the total it is read from
+  const counted = async (patch) => {
+    await w.setState(patch);
+    const ctx = await w.ctx();
+    const before = { ...ctx.stats.plan };
+    const out = computeCliffPlan(ctx);
+    const after = ctx.stats.plan;
+    return { out, delta: Object.fromEntries(Object.keys(before).filter((k) => k !== 'rothShift').map((k) => [k, after[k] - before[k]])) };
+  };
+  const none = await counted({ ...NY, storedPlan: null });
+  const stale = await counted({ ...NY, storedPlan: hist, bondYears: NY.bondYears === undefined ? 4 : NY.bondYears + 1 });
+  c.expect(stale.out.report.stored.reason).toBe('stale');
+  // the inputs differ by bondYears, so compare against the same inputs without the plan
+  const noneBond = await counted({ ...NY, storedPlan: null, bondYears: NY.bondYears === undefined ? 4 : NY.bondYears + 1 });
+  c.expect(stale.delta).toStrictEqual(noneBond.delta);
+  c.expect(stale.out.plan).toStrictEqual(noneBond.out.plan);
+  // back to the original inputs: fresh, kept, the stored plan runs (its intents are counted again)
+  const fresh = await counted({ ...NY, storedPlan: hist });
+  c.expect(fresh.out.report.stored.reason).toBe('kept');
+  c.expect(fresh.out.plan).toBe(store.state.storedPlan.plan);
+  c.expect(fresh.delta.intentYears > none.delta.intentYears).toBe(true);
+});
+
+it('history plan: a fresh plan that runs out earlier than the automatic plan is depletes, not kept', async () => {
+  const { w, store, run } = await setup();
+  const { historyPlanFingerprint } = await w.load('us/core/cliff-plan/plan-fingerprint.js');
+  const first = await run(CA150);
+  c.expect(first.plan.bracket).toBe(12);
+  let hit = null;
+  for (const spending of [150000, 160000, 170000, 180000, 190000, 200000]) {
+    await w.setState({ ...CA, spending });
+    const fp = historyPlanFingerprint(store.state);
+    const out = await run({ ...CA, spending, storedPlan: { ...stored(first.plan, 'histSurvive'), madeFor: fp } });
+    if (out.report.stored.reason === 'depletes') {
+      hit = out;
+      break;
+    }
+  }
+  c.expect(hit !== null).toBe(true);
+  c.expect(hit.report.stored.used).toBe(false);
+  c.expect(hit.plan.bracket).toBe(hit.report.keptBracket);
+});
+
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
   // run() ticks one check per stored-plan run, and the depletes case now needs one more try (190,000, not 180,000): 116 + 1;
   // the conv case (Batch 5 step 5b piece 3) adds 13, and its empty map (revision 2, M-1) 2; S1 (the fill counts the draw) moves the
   // depletes case one more try, to 200,000 (the stored 12% plan runs out at 96 against the re-planned plan's 97): 133.
-  expect(c.total).toBe(133);
+  expect(c.total).toBe(180); // 133 before Part 3's history-plan cases
 });
