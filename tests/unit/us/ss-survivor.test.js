@@ -257,7 +257,8 @@ it('the Sankey reads the same benefit', async () => {
 });
 
 it('one formula: only the inputs modules and social-security.js read the survivor inputs', () => {
-  c.expect(usCoreFilesContaining('ssSurvivor').filter((f) => !f.startsWith('inputs/'))).toStrictEqual(['income/social-security.js']);
+  // cliff-plan/plan-fingerprint.js only names the keys to leave out of the stored-plan fingerprint (moved from ui/ in Part 3).
+  c.expect(usCoreFilesContaining('ssSurvivor').filter((f) => !f.startsWith('inputs/'))).toStrictEqual(['cliff-plan/plan-fingerprint.js', 'income/social-security.js']);
 });
 
 it('the earnings-test warning reads the retirement full retirement age for the survivor start', async () => {
