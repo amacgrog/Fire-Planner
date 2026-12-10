@@ -33,6 +33,10 @@ import { render } from './render.js';
   // The raw-state memos of liveFingerprint and searchKey: both are a function of the state's JSON (and the tax year, for the key).
   const liveMemo = { raw: null, hash: null };
   const keyMemo = { raw: null, year: null, key: null };
+  // The raw-JSON memos of historyKey (the live state's JSON and the year) and of the scenario snapshot's history fingerprint (the
+  // snapshot's JSON), as liveMemo and keyMemo: an in-place edit changes the JSON, so neither goes stale.
+  const historyKeyMemo = { raw: null, year: null, key: null };
+  const snapshotMemo = { raw: null, hash: null };
   // The running history search ({ gen, key, state, copy, ranking, budget, it, planNext, parked, result, t0 }) or null; `gen` tells
   // a live timer from a stale one. Assigned only in this module.
   let job = null;
@@ -98,10 +102,27 @@ import { render } from './render.js';
     keyMemo.key = key;
     return key;
   }
-  // What a history job and result are made for (D23): the tax year and historyPlanFingerprint of the live state (not normalized,
-  // so an edit normalization would erase still counts, and Apply's madeFor is the fingerprint of the searched inputs).
-  function historyKey() {
-    return currentYear + '|' + historyPlanFingerprint(state);
+  // What a history job and result are made for (D23): the tax year, historyPlanFingerprint of the live state (not normalized,
+  // so an edit normalization would erase still counts, and Apply's madeFor is the fingerprint of the searched inputs) and the stored
+  // plan's JSON (the fingerprint leaves it out, and an edit is in place: without it a Clear, or an undo or redo of the applied plan
+  // alone, would neither drop a job nor make a drawn result stale; madeFor stays the bare fingerprint, D2). Memoized on the state's
+  // JSON and the year, as searchKey is; `raw`: the state's JSON when the caller already has it.
+  function historyKey(raw = JSON.stringify(state)) {
+    if (raw === historyKeyMemo.raw && currentYear === historyKeyMemo.year) return historyKeyMemo.key;
+    const key = currentYear + '|' + historyPlanFingerprint(state) + '|' + JSON.stringify(state.storedPlan ?? null);
+    historyKeyMemo.raw = raw;
+    historyKeyMemo.year = currentYear;
+    historyKeyMemo.key = key;
+    return key;
+  }
+  // historyPlanFingerprint of the market scenario's snapshot (D14's line), memoized on the snapshot's JSON.
+  function snapshotFingerprint() {
+    const raw = JSON.stringify(scenarioSnapshot);
+    if (raw !== snapshotMemo.raw) {
+      snapshotMemo.raw = raw;
+      snapshotMemo.hash = historyPlanFingerprint(scenarioSnapshot);
+    }
+    return snapshotMemo.hash;
   }
   // The line shown (and Apply refused) when the inputs or the tax year changed since the search drawn in the card.
   const SEARCH_STALE = 'Your inputs changed since this search; search again.';
@@ -217,12 +238,15 @@ import { render } from './render.js';
     const text = parts.join('; ');
     return text[0].toUpperCase() + text.slice(1) + '.';
   }
-  // The summary of a history result: the settings it changes (or what wins at the current settings), then the notes.
+  // The summary of a history result: the settings it changes (or what wins at the current settings), then the notes. Candidate 0
+  // winning as the automatic plan (`isNow`, no applied plan in use): with no applied plan, what runs already ranks best; with one the
+  // guard does not use (stale or beaten), Apply clears it.
   function historySummary(r) {
     const lines = [];
     const settings = settingsSentence(r);
     if (settings) lines.push(settings);
-    else if (r.winner === 'current') lines.push('Your plan already ranks best on this goal.');
+    else if (r.winner === 'current' || (r.isNow && !r.hadStored)) lines.push('Your plan already ranks best on this goal.');
+    else if (r.isNow) lines.push('Your applied plan is not in use on these inputs; the automatic plan ranks best. Apply clears it.');
     else if (r.winner === 'trial') lines.push('A different plan at your current settings ranks better on this goal.');
     else lines.push('The automatic plan at your current settings ranks better on this goal than your applied plan.');
     if (r.allSurvived) lines.push('Every market history lasts with these plans, so both history goals rank the same way.');
@@ -242,7 +266,8 @@ import { render } from './render.js';
       applyNote = document.getElementById('planOptimizerApplyNote');
     resultEl.hidden = false;
     applyNote.textContent = '';
-    applyBtn.textContent = 'Apply these settings and this plan →';
+    // An automatic winner at the current settings over an applied plan: Apply only clears that plan.
+    applyBtn.textContent = r.winner === 'auto' && r.changed.length === 0 && r.plan === null ? 'Clear the applied plan →' : 'Apply these settings and this plan →';
     document.getElementById('planOptimizerRatesWrap').hidden = true;
     document.getElementById('planOptimizerRates').innerHTML = '';
     if (r.status !== 'ok') {
@@ -254,9 +279,11 @@ import { render } from './render.js';
       return;
     }
     summaryEl.textContent = historySummary(r);
-    planEl.textContent = r.winner === 'current' ? '' : cliffPlanSummary(r.runPlan, r.report).replace(/^(Cliff|Applied) plan: /, 'The plan found: ');
+    // No plan was found when what runs today wins: the applied plan, or the automatic plan with no applied plan.
+    const same = r.winner === 'current' || (r.isNow && !r.hadStored);
+    planEl.textContent = same ? '' : cliffPlanSummary(r.runPlan, r.report).replace(/^(Cliff|Applied) plan: /, 'The plan found: ');
     const m = r.mult || [1, 1, 1];
-    multEl.textContent = r.winner === 'current' ? '' : `How strongly the plan weighs future tax when choosing the years to stay under or fill a line: before 65 ${multText(m[0])}, 65 to RMDs ${multText(m[1])}, RMD years ${multText(m[2])}.`;
+    multEl.textContent = same ? '' : `How strongly the plan weighs future tax when choosing the years to stay under or fill a line: before 65 ${multText(m[0])}, 65 to RMDs ${multText(m[1])}, RMD years ${multText(m[2])}.`;
     const w = r.stats.winner,
       n = r.stats.now;
     histWrap.hidden = false;
@@ -367,7 +394,7 @@ import { render } from './render.js';
     const refused = applyNote.textContent === SEARCH_STALE;
     if (applyBtn.hidden && !refused) return;
     // A history result is made for historyKey() (D23), an end-value one for searchKey().
-    if (r.searchedFor !== (hist ? historyKey() : searchKey(false, raw))) {
+    if (r.searchedFor !== (hist ? historyKey(raw) : searchKey(false, raw))) {
       applyBtn.hidden = true;
       applyNote.textContent = SEARCH_STALE;
     } else if (refused) {
@@ -380,12 +407,12 @@ import { render } from './render.js';
   // scenario replaced (D24: the snapshot is the raw clone Revert puts back); else used, stale (the engine dropped it: D1, D16) or
   // the guard's reason.
   function historyStatusLine(sp, stored) {
-    if (scenarioSnapshot && sp.taxYear === currentYear && historyPlanFingerprint(scenarioSnapshot) === sp.madeFor)
+    if (scenarioSnapshot && sp.taxYear === currentYear && snapshotFingerprint() === sp.madeFor)
       return 'Your applied plan was checked against market history for the normal market; it is not used while a market scenario is on.';
     if (stored.used) return `Applied for: ${HISTORY_LABEL[sp.objective]}. Checked against market history on these inputs.`;
     if (stored.reason === 'stale') return 'Your inputs changed since this plan was checked against market history; search again. The automatic plan is in use.';
     const reason = stored.reason === 'depletes' ? ' (it runs out earlier)' : stored.reason === 'home' ? ' (it draws on home equity earlier)' : '';
-    return `Your applied plan does not beat the automatic plan on these inputs, which is in use. Re-run Optimize.${reason}`;
+    return `Your applied plan does not beat the automatic plan on these inputs${reason}. The automatic plan is in use; search again.`;
   }
 
   // The status line of the stored plan (spec 4.4), drawn by every render (the light one too): the guard's verdict on the
@@ -393,7 +420,7 @@ import { render } from './render.js';
   // fingerprint or the tax year differ from what it was made for).
   export function renderPlanOptimizerStatus() {
     const raw = JSON.stringify(state);
-    dropStaleJob();
+    dropStaleJob(raw);
     renderGoalControls();
     renderSearchStaleness(raw);
     const box = document.getElementById('planOptimizerStatus'),
@@ -491,9 +518,9 @@ import { render } from './render.js';
     document.getElementById('planOptimizerSearchBtn').disabled = false;
     renderGoalControls();
   }
-  // A changed state object or key drops the job and clears the progress line (every render, and each slice).
-  function dropStaleJob() {
-    if (job !== null && (state !== job.state || historyKey() !== job.key)) endJob('');
+  // A changed state object or key drops the job and clears the progress line (every render, and each slice). `raw`: as historyKey's.
+  function dropStaleJob(raw) {
+    if (job !== null && (state !== job.state || historyKey(raw) !== job.key)) endJob('');
   }
 
   // Starts a history search on `ranking` for the live inputs (D21: on a JSON copy taken now, so an in-place write between slices
@@ -585,7 +612,7 @@ import { render } from './render.js';
       };
     }
     const from = { bondYears: j.copy.bondYears, bondTradPct: j.copy.bondTradPct, bridgeBondYears: j.copy.bridgeBondYears, rothConvEnabled: j.copy.rothConvEnabled };
-    lastPlanSearch = { ...r, objective: j.ranking, searchedFor: j.key, rates, from, budget: j.budget, storedObjective: j.copy.storedPlan ? j.copy.storedPlan.objective : null };
+    lastPlanSearch = { ...r, objective: j.ranking, searchedFor: j.key, rates, from, budget: j.budget, storedObjective: j.copy.storedPlan ? j.copy.storedPlan.objective : null, hadStored: !!j.copy.storedPlan };
     lastPlanSearchMs = performance.now() - j.t0;
     endJob('');
     renderHistorySearch(lastPlanSearch);

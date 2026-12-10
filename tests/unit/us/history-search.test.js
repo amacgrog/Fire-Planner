@@ -1,14 +1,15 @@
 // The history search (optimizer plan quality, Part 3, Task 5; src/us/core/optimizer/history-search.js): the statuses, the searched
-// settings, the floor (candidate 0 kept on a tie), the memo (a return to the current settings gets the automatic plan), the
-// material threshold, the budget, the re-rank of Optimize's trials and its dedupe, determinism. Synthetic and grid households only.
+// settings, the floor (candidate 0 kept on a tie), `isNow` (candidate 0 winning), the memo (a return to the current settings gets
+// the automatic plan), the material threshold, the budget, the re-rank of Optimize's trials and its dedupe, determinism. Synthetic
+// and grid households only.
 // Budgets of 3 or less with reRank false, except the two re-rank cases; the full default search is measured in a scratch script,
-// not here. Each case's run time (this machine, run alone) is in its comment; the suite takes about 22 s.
+// not here. Each case's run time (this machine, run alone) is in its comment; the suite takes about 24 s.
 import { it, afterAll, expect } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 import { scanHouseholds } from '../helpers/scan-grid.mjs';
 
-const NEW_COUNT = 57;
+const NEW_COUNT = 62;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -115,6 +116,7 @@ it('floor: the applied plan is candidate 0 and a tie keeps it', async () =>
     const { r } = await S.search({ ranking: 'histWorst', budget: 2, reRank: false });
     c.expect(r.status).toBe('ok');
     c.expect([r.winner, r.changed, r.plan, r.ranked, r.budgetHit]).toStrictEqual(['current', [], null, 2, true]);
+    c.expect(r.isNow).toBe(true);
     c.expect(r.nowPlan).toBe(S.store.state.storedPlan.plan);
     c.expect(r.runPlan).toBe(r.nowPlan);
     c.expect(r.c1Plan).toStrictEqual(auto);
@@ -152,6 +154,7 @@ it('material threshold: conversions off wins on MAT by at least 3% and $1,000 on
     const { r, kinds, steps } = await S.search({ ranking: 'histWorst', reRank: false, fields: ['rothConvEnabled'], budget: 3 });
     c.expect([r.status, r.winner, r.changed, r.plan, r.ranked, r.budgetHit, r.searched]).toStrictEqual(['ok', 'auto', ['rothConvEnabled'], null, 2, false, ['rothConvEnabled']]);
     c.expect(r.settings.rothConvEnabled).toBe(false);
+    c.expect(r.isNow).toBe(false);
     c.expect(r.stats.winner.worst10 >= Math.max(r.stats.now.worst10 * 1.03, r.stats.now.worst10 + 1000)).toBe(true);
     c.expect(r.stats.winner.survived >= r.stats.now.survived).toBe(true);
     c.expect(r.runPlan).not.toBe(r.nowPlan);
@@ -163,6 +166,22 @@ it('material threshold: conversions off wins on MAT by at least 3% and $1,000 on
     c.expect(kinds.step).toBe(r.plannings + r.ranked * r.stats.now.n);
     c.expect(steps.every((s) => s.done <= s.estimate)).toBe(true);
     c.expect(steps[steps.length - 1].estimate).toBe(r.ranked);
+  }));
+
+// About 2.5 s. The final review's item 1: with budget 1 only candidate 0 is ranked, so it wins. With no applied plan it is the
+// automatic plan at the current settings ('auto', nothing changed) and `isNow` says it is what runs today; the same with an applied
+// plan the guard does not use (stale: madeFor names other inputs), where candidate 0 is again the automatic plan.
+it('isNow: candidate 0 wins as the automatic plan, with no applied plan and with one not in use', async () =>
+  timed('isNow', async () => {
+    const S = await setup();
+    await S.w.setState(MAT);
+    let { r } = await S.search({ ranking: 'histSurvive', budget: 1, reRank: false });
+    c.expect([r.winner, r.isNow, r.changed, r.plan, r.ranked]).toStrictEqual(['auto', true, [], null, 1]);
+    const auto = S.computeCliffPlan(await S.w.ctx()).plan;
+    await S.w.setState({ ...MAT, storedPlan: { ...S.histPlan(auto, 'histSurvive'), madeFor: 'other inputs' } });
+    c.expect(S.computeCliffPlan(await S.w.ctx()).report.stored.used).toBe(false);
+    ({ r } = await S.search({ ranking: 'histSurvive', budget: 1, reRank: false }));
+    c.expect([r.winner, r.isNow, r.changed, r.plan, r.ranked]).toStrictEqual(['auto', true, [], null, 1]);
   }));
 
 // About 1.1 s. D12: the budget counts history runs from candidate 0 on and stops the settings search.

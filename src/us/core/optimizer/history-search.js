@@ -69,12 +69,13 @@ function valuesFor(field, inputs, at) {
 // it ends RERANK_GUESS above it).
 // `fields` (tests only) replaces searchedFields(ctx.inputs), filtered to the fields that apply. Every context is built by
 // newRunContext from ctx's fields (D6). The result is plain data (no runs); see the plan, Task 5, "The result". It also names the
-// fields the search tried (`searched`, in search order; [] on an early status), which the card's summary reads.
+// fields the search tried (`searched`, in search order; [] on an early status), which the card's summary reads, and whether the
+// winner is candidate 0 (`isNow`; false on an early status).
 export function* historySearchSteps(ctx, { ranking, budget = HISTORY_BUDGET, reRank = true, fields = null } = {}) {
   if (!HISTORY_RANKINGS.includes(ranking)) throw new Error('unknown history ranking: ' + ranking);
   const orig = ctx.inputs;
   const early = (status) => ({
-    status, ranking, winner: null, settings: null, changed: [], plan: null, runPlan: null, nowPlan: null, mult: null, stats: null, projection: null, gain: 0,
+    status, ranking, winner: null, isNow: false, settings: null, changed: [], plan: null, runPlan: null, nowPlan: null, mult: null, stats: null, projection: null, gain: 0,
     measure: null, report: null, allSurvived: false, c1Plan: null, ranked: 0, plannings: 0, budgetHit: false, searched: [],
   });
   if (orig.marketScenario) return early('scenario');
@@ -242,6 +243,10 @@ export function* historySearchSteps(ctx, { ranking, budget = HISTORY_BUDGET, reR
     status: 'ok',
     ranking,
     winner: inc.kind,
+    // Whether the winner is candidate 0, what runs today: the applied plan ('current') or, when none is in use, the automatic plan
+    // at the current settings ('auto' with nothing changed; the card then says the plan already ranks best, or offers to clear an
+    // applied plan the guard does not use).
+    isNow: inc === c0,
     settings: inc.settings,
     changed: SETTINGS.filter((f) => inc.settings[f] !== cur[f]),
     plan: inc.kind === 'trial' ? inc.plan : null,

@@ -1,9 +1,12 @@
 // UI check (CI: `npm run test:ui`, not `npm test`) of the plan optimizer card's two history goals (optimizer plan quality, Part 3,
 // Task 7; src/us/ui/results/plan-optimizer.js): the goal radios; the history search through the hook (the table against the
-// historical view); the click path (progress, then the result); Stop; an edit during a search; Apply with settings and Apply with
-// a plan, each undone and redone in one step; a stored history plan going stale and fresh again, and after a reload; a market
-// scenario (the goals disabled, D14's status line); inputs not in their saved form (D25); 390 px; a UI-added list row and typed
-// boxes (the raw-state fingerprint); the end-value search with a history plan applied (D18); the claiming card's line (D17).
+// historical view); candidate 0 winning with no applied plan (no plan text, no Apply); the click path (progress, then the result);
+// Stop; an edit during a search; Apply with settings and Apply with a plan, each undone and redone in one step; a stored history
+// plan going stale and fresh again, and after a reload; while stale, candidate 0 winning (Apply clears the plan), and Clear making
+// the drawn result stale and dropping a running search (the stored plan is in the job key); a market scenario (the goals
+// disabled, D14's status line); inputs not in their saved form (D25); 390 px; UI-added list rows (an income stream and a spending
+// change) and typed boxes (the raw-state fingerprint, D25); the end-value search with a history plan applied (D18); the claiming
+// card's line (D17).
 // Every search is small ({ budget 4 or less, reRank false }); a stored history plan needs a re-rank win, which these budgets never
 // reach, so the sections that need one build it from a real history result and an end-value search's plan (Fable C2).
 // The pages are held (the guidance and claiming jobs, and the history job, start no timer): this script requires
@@ -56,6 +59,10 @@ const D18 = 'Your applied plan was chosen for survive the most market histories;
 const D25 = 'Some of your inputs hold values the planner rounds when it saves them; reload the page, then search again.';
 const SCENARIO_NOTE = 'Turn off the market scenario to rank plans on market history.';
 const HIST_APPLY = 'Apply these settings and this plan →';
+const CLEAR_APPLY = 'Clear the applied plan →';
+const ALREADY_BEST = 'Your plan already ranks best on this goal.';
+const NOT_IN_USE = 'Your applied plan is not in use on these inputs; the automatic plan ranks best. Apply clears it.';
+const SEARCH_STALE = 'Your inputs changed since this search; search again.';
 const SPELL = { kind: 'inflation', order: 'standard', spell: { age: 63, years: 2, inflation: 25, bondReturn: 0, stockReturn: null } };
 
 const ready = (page) => page.waitForFunction(() => typeof window.__test_flushRender === 'function' && typeof window.__test_flushHistorySearch === 'function');
@@ -163,6 +170,15 @@ const stop = async (browser) => {
     ok('2: the money rows', c.historyRows.slice(1, 4).every((row) => /^\$[\d,]+$/.test(row[1]) && /^\$[\d,]+$/.test(row[2])), c.historyRows);
     ok('2: a history result names its Apply', c.applyLabel === HIST_APPLY, c.applyLabel);
     if (r.budgetHit) ok('2: the budget note', c.summary.includes('The search stopped at its limit of 4 plans; this is the best it found.'), c.summary);
+  }
+
+  // 2b. Candidate 0 alone (budget 1) with no applied plan: the automatic plan that runs today wins; the summary says the plan
+  // already ranks best, with no plan text, no multipliers and no Apply.
+  {
+    const r = await histSearch(page, 'histSurvive', { budget: 1, reRank: false });
+    const c = await card(page);
+    ok('2b: candidate 0 wins as the automatic plan', r && r.winner === 'auto' && r.isNow === true && r.changed.length === 0 && r.hadStored === false, r && { winner: r.winner, isNow: r.isNow, changed: r.changed });
+    ok('2b: already best, no plan text or multipliers, no Apply', c.summary.startsWith(ALREADY_BEST) && c.planText === '' && c.mult === '' && !c.applyShown, c);
   }
 
   // 3. The click path: the worst-case goal, Search, the progress line (a slice of its own), then the result.
@@ -286,6 +302,29 @@ const stop = async (browser) => {
     let c = await card(page);
     ok('7: the stale line', c.status === STALE, c.status);
     ok('7: the guard drops it as stale', (await storedReason(page)) === 'stale');
+    // While stale, candidate 0 is the automatic plan; alone (budget 1) it wins, and Apply only clears the applied plan.
+    const r = await histSearch(page, 'histSurvive', { budget: 1, reRank: false });
+    c = await card(page);
+    ok('7: stale: candidate 0 (the automatic plan) wins', r && r.winner === 'auto' && r.isNow === true && r.hadStored === true && r.changed.length === 0, r && { winner: r.winner, isNow: r.isNow });
+    ok('7: stale: the summary and the Clear label', c.summary.startsWith(NOT_IN_USE) && c.planText !== '' && c.applyShown && c.applyLabel === CLEAR_APPLY, c);
+    // Clear changes only the stored plan (in place): the drawn result goes stale; Undo of the Clear offers Apply again.
+    await page.click('#planOptimizerClearBtn');
+    c = await card(page);
+    ok('7: Clear makes the drawn result stale', !c.applyShown && c.applyNote === SEARCH_STALE && c.statusHidden, c);
+    await undo(page);
+    c = await card(page);
+    ok('7: Undo of the Clear offers Apply again', c.applyShown && c.applyNote === '' && c.status === STALE, c);
+    // Clear during a search drops the job.
+    await page.check('#planGoalHistSurvive');
+    await page.click('#planOptimizerSearchBtn');
+    await page.evaluate(() => window.__test_stepHistorySearch());
+    ok('7: a search runs', (await card(page)).pending);
+    await page.click('#planOptimizerClearBtn');
+    await page.evaluate(() => window.__test_flushHistorySearch());
+    c = await card(page);
+    ok('7: Clear during a search drops it', !c.pending && c.resultHidden && c.progress === '', c);
+    await undo(page);
+    await page.check('#planGoalEndValue');
     await setField(page, 'bondYears', was);
     c = await card(page);
     ok('7: back to the searched inputs, in use again', c.status === APPLIED_SURVIVE && (await storedReason(page)) === 'kept', c.status);
@@ -353,9 +392,10 @@ const stop = async (browser) => {
   {
     const { context: c3, page: p3 } = await openHousehold(browser, SINGLE);
     await p3.evaluate(() => document.querySelector('[data-dyn-add="incomeSources"]').click());
+    await p3.evaluate(() => document.querySelector('[data-dyn-add="spendingTiers"]').click());
     // Typed as a person types (the boxes sit in collapsed sidebar groups): the value, `input`, then `change`.
     await p3.evaluate(() => {
-      for (const [id, v] of [['incSrc0Amount', '$12,000'], ['spending', '$41,500']]) {
+      for (const [id, v] of [['incSrc0Amount', '$12,000'], ['tier0Amount', '$39,000'], ['spending', '$41,500']]) {
         const el = document.getElementById(id);
         el.value = v;
         el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -364,9 +404,13 @@ const stop = async (browser) => {
       window.__test_flushRender();
     });
     const s0 = await getState(p3);
-    ok('10: the row and the box are in the state', s0.incomeSources.length === 1 && s0.incomeSources[0].amount === 12000 && s0.spending === 41500, { rows: s0.incomeSources, spending: s0.spending });
+    ok('10: the rows and the box are in the state', s0.incomeSources.length === 1 && s0.incomeSources[0].amount === 12000 && s0.spendingTiers.length === 1 && s0.spendingTiers[0].amount === 39000 && s0.spending === 41500, { rows: s0.incomeSources, tiers: s0.spendingTiers, spending: s0.spending });
     const built = await builtTrial(p3);
-    ok('10: Apply of the built result', (await p3.evaluate((r) => window.__test_applyStoredPlan(r), built)) === true);
+    // D25 with a second list: the UI-added spending change is a normalizeState fixed point, so Apply is allowed (a refusal would
+    // carry D25's note, a bug for ordinary input).
+    const applied = await p3.evaluate((r) => window.__test_applyStoredPlan(r), built);
+    const note = (await card(p3)).applyNote;
+    ok('10: Apply of the built result (UI-added income and spending-change rows)', applied === true, { applied, note, d25: note === D25 });
     ok('10: kept at once', (await storedReason(p3)) === 'kept');
     await reload(p3);
     ok('10: kept after a reload', (await storedReason(p3)) === 'kept' && (await card(p3)).status === APPLIED_SURVIVE);
