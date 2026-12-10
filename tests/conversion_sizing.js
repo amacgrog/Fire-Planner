@@ -24,7 +24,11 @@
 const { runChunked, workerCount } = require('./helpers/page-pool');
 // The keep floor (spec 4.3, D; Batch 5 follow-ups S3, PR 3 ruling 30): the tip 6bab805 (2026-11-02, Task 9r) kept 145 sized
 // plans over these 384 households; 90% of it, rounded down: floor(0.9 x 145) = 130. A change that keeps fewer fails here.
-const FLOOR = 130;
+// Re-based at V232 (2026-12-09, the owner's call): the bracket fill now counts the year's interest and dividends (and the IRMAA cap
+// keeps a $1 margin), so the flat fill no longer over-converts where dividends are large and sizing has less to win. Main (1189d8ae)
+// kept 148; this tree keeps 85 (78 lost, 15 gained; 63 of the lost have the $2,000k taxable account), the never-earlier check still
+// passing. floor(0.9 x 85) = 76.
+const FLOOR = 76;
 const { plannerPath } = require('./helpers/planner-path');
 const { installPathFingerprint } = require('./helpers/path-fingerprint');
 const path = require('path');

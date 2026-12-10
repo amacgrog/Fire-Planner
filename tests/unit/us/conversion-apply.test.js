@@ -237,6 +237,9 @@ it('(i) a historical path (real 1966): the target re-sized on the path; under th
 // and at every age) over the series of us-plan.js (boom, flat, sawtooth, crashFirst, mc 1-6 and real 1928-2005): of the sized
 // years at 60 that end forced with every logged pass tied at an overpay of 0, real 1961's and real 2001's end within $1,000 of
 // the fill (the others' picks, though the smallest-drift pass, end $4,000-$64,000 from it).
+// V232 (the fill counts the year's interest, dividends and gains): real 1961's year 60 now converges; of real 1928-2005 under the
+// 'b24' target only 1938 and 2001 end forced with every logged pass tied, and 2001's ends $118 under the fill (1938's $4,906 over):
+// the forced case moved to real 2001.
 it('(k) the forced pick in a sized year (B0.11.10): std R everything at 60 stays within the 24% top', async () => {
   const { scenarios } = require('../../snapshot_scenarios.js');
   const sc = scenarios(true).find((s) => s.name === 'std R everything');
@@ -262,11 +265,11 @@ it('(k) the forced pick in a sized year (B0.11.10): std R everything at 60 stays
   // historical path of the same household below, where the year is still forced
   c.expect(t.forcedPass).toBe(false);
   c.expect(row.conversionAmount > 0).toBe(true);
-  const fill = solveRothConversionTop(ctx, t.profile, 4e6, row.year, 24, 0);
+  const fill = solveRothConversionTop(ctx, t.profile, 4e6, row.year, 24, 0, t.estGain);
   c.expect(fill > row.conversionAmount).toBe(true);
   // ends at the fill, not beyond it by more than $1,000 (the seed pass overshot it by about 184k before S1)
   c.expect(Math.abs(row.traditionalWithdrawn + row.conversionAmount - fill) <= 1000).toBe(true);
-  // The forced pick itself, on real 1961 (the same plan applied on the historical path, as tests/snapshot.js runs a cycle): the
+  // The forced pick itself, on real 2001 (the same plan applied on the historical path, as tests/snapshot.js runs a cycle): the
   // sized year at 60 does not converge in 8 passes, every logged pass ties at an overpay of 0, and the pick is the
   // smallest-drift pass, not the seed pass.
   const { BUCKET_MODE } = await w.load('us/core/projection/year-modes.js');
@@ -274,13 +277,13 @@ it('(k) the forced pick in a sized year (B0.11.10): std R everything at 60 stays
   const P = await usPlan(w);
   const hctx = await w.ctx({ planMode: 'apply', plan, taxFactors: [] });
   const htrace = [];
-  const hsim = runProjection(hctx, { mode: BUCKET_MODE, source: historicalYearSource(state, P.rowFnFor({ type: 'real', start: 1961 }), hctx.taxFactors), retireAgeA: state.retireAgeA, retireAgeB: state.retireAgeB, trace: htrace });
+  const hsim = runProjection(hctx, { mode: BUCKET_MODE, source: historicalYearSource(state, P.rowFnFor({ type: 'real', start: 2001 }), hctx.taxFactors), retireAgeA: state.retireAgeA, retireAgeB: state.retireAgeB, trace: htrace });
   const hi = hsim.rows.findIndex((r) => r.age === 60);
   const hrow = hsim.rows[hi], ht = htrace[hi];
   c.expect(hrow.convChoice).toBe('the top of the 24% bracket');
   c.expect(ht.forcedPass).toBe(true);
   c.expect(hrow.conversionAmount > 0).toBe(true);
-  const hfill = solveRothConversionTop(hctx, ht.profile, 4e6, hrow.year, 24, 0);
+  const hfill = solveRothConversionTop(hctx, ht.profile, 4e6, hrow.year, 24, 0, ht.estGain);
   c.expect(hfill > hrow.conversionAmount).toBe(true);
   c.expect(Math.abs(hrow.traditionalWithdrawn + hrow.conversionAmount - hfill) <= 1000).toBe(true);
   // every logged pass ties at an overpay of 0 (the tie the drift breaks)

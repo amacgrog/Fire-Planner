@@ -226,22 +226,25 @@ it('(c) lines: the irmaa1 line is the translated edge', async () => {
 it('(f) conversion ceiling and (g) no benefit, no change', async () => {
   const { irmaa, sim } = await setup();
   // (f) Single, 66, retired; traditional 1,000,000, pension 50,000, Social Security 40,000.08, converting to the top of
-  // the 32% bracket (so the IRMAA cap binds). At the cap, IRMAA MAGI = 50,000 + C + 34,000.07 = 109,000: C = 24,999.93
-  // (engine MAGI 115,000.01). Before the fix the engine MAGI stopped at 109,000 (C = 18,999.92).
+  // the 32% bracket (so the IRMAA cap binds). At the cap, IRMAA MAGI = 50,000 + C + 34,000.07 = 109,000 - 1 (the cap stops
+  // MAGI_ITER_TOL under the line since V232; it was 109,000, C = 24,999.93): C = 24,998.93 (engine MAGI 115,000.01 - 1).
+  // Before the fix the engine MAGI stopped at 109,000 (C = 18,999.92).
   const conv = { singlePerson: true, ageA: 66, retireAgeA: 60, lifeExpectancyA: 71, tradIraA: 1000000, pensionCoverage: 'a', pensionYearlyA: 50000, pensionStartAgeA: 60, ssStartAgeA: 62, rothConvEnabled: true, rothConvStartAge: 66, rothConvEndAge: 70, rothConvBracket: 32, spending: 60000 };
   const fRows = sim({ ...conv, ssMonthlyA: 3333.34 });
   const fIrmaa = irmaa.irmaaMagiOf(fRows[0].magiProxy, 40000.08, 'single');
   same(drawn(fRows[0]) > 0, false, '(f) no withdrawal in year 0');
-  check(fIrmaa <= 109000 + 1e-6 && fIrmaa >= 109000 - 1, `(f) IRMAA MAGI at the first tier: ${fIrmaa}`);
-  near(fRows[0].conversionAmount, 24999.93, 1, '(f) the conversion rises by the untaxed benefit');
+  // the upper bounds sit at the cap ($1 under the line), so the pre-V232 figures (109,000 and 24,999.93) fail here
+  check(fIrmaa <= 108999 + 1e-6 && fIrmaa >= 108999 - 1, `(f) IRMAA MAGI $1 under the first tier: ${fIrmaa}`);
+  near(fRows[0].conversionAmount, 24998.93, 0.01, '(f) the conversion rises by the untaxed benefit');
 
-  // (g) No benefit, no change: the same plan with no Social Security converts to an engine MAGI of 109,000 (C = 59,000).
-  // Spending 20,000 here: at 60,000 the pension alone no longer covers the year, the draw enters the MAGI iteration and the
+  // (g) No benefit, no change: the same plan with no Social Security converts to an engine MAGI of 109,000 - 1 = 108,999
+  // (C = 58,999): the IRMAA cap stops MAGI_ITER_TOL ($1) under the line (re-measured for V232, the IRMAA cap's $1 margin;
+  // it was the edge itself, 109,000 and C = 59,000). Spending 20,000 here: at 60,000 the pension alone no longer covers the year, the draw enters the MAGI iteration and the
   // year ends within its tolerance of the edge (108,980.49, the same at CLIFF_TIP), not on it.
   const gRows = sim({ ...conv, ssMonthlyA: 0, spending: 20000 });
   same(drawn(gRows[0]), 0, '(g) no withdrawal in year 0');
-  near(gRows[0].magiProxy, 109000, 1e-6, '(g) no benefit: the tier edge itself');
-  near(gRows[0].conversionAmount, 59000, 1e-6, '(g) the conversion fills to the edge');
+  near(gRows[0].magiProxy, 108999, 1e-6, '(g) no benefit: $1 under the tier edge');
+  near(gRows[0].conversionAmount, 58999, 1e-6, '(g) the conversion fills to $1 under the edge');
 });
 
 // --- Review follow-ups M1 / M13: lambdaEstimate prices its IRMAA step on Medicare's MAGI ---

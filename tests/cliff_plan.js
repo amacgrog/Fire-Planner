@@ -504,15 +504,19 @@ const LINE_IDS = ['medicaid', 'acaFloor', 'aca400', 'irmaa1', 'irmaa2', 'irmaa3'
     assert(out.c6, 'T6.9 case 6: cache churn leaves results unchanged');
   }
 
-  // T6.10 planForState keys its plan on the tax year, as refreshCliffPlan does (review follow-ups, finding 3). R = 'std G two returns
-  // 66 irmaa default', the first household found by search (all 119 std scenarios, the std G ACA ones included) whose plan differs
+  // T6.10 planForState keys its plan on the tax year, as refreshCliffPlan does (review follow-ups, finding 3). R (until V232 'std G
+  // two returns 66 irmaa default', below) the first household found by search (all 119 std scenarios, the std G ACA ones included) whose plan differs
   // between the tax years 2026 and 2027: 2026 sizes no year, 2027 sizes 68 at the 10% bracket. (Until Batch 5 follow-ups S1 it was
   // 'std G single 66 500k 300k 130k smooth', whose plans, with the fill counting the draw, are now the same in both years; a search
-  // on S1 finds two such households, this one and 'std G single 62 aca smooth'.)
+  // on S1 finds two such households, this one and 'std G single 62 aca smooth'.) V232 (the fill counts the year's interest and
+  // dividends; the IRMAA cap's $1 margin): 'std G two returns 66 irmaa default' now plans the same in both years, and so does
+  // every std scenario under this page's 'end' timing (the procedure below, all 122). Under the default timing ('mid') one does:
+  // 'std G hoh 66 1966 household smooth' (2026 keeps stay-unders under the second IRMAA tier at 66-71, 2027 keeps no steering), so R
+  // carries withdrawalTiming 'mid' (this case tests the tax-year key, not the timing).
   {
     const full = (name) => { const sc = household(name); return legacyToAccounts(sc.patch, { singlePerson: !!sc.patch.singlePerson }); };
     const P = full('std G hoh 62 aca smooth'),
-      R = full('std G two returns 66 irmaa default');
+      R = { ...full('std G hoh 66 1966 household smooth'), withdrawalTiming: 'mid' };
     const out = await page.evaluate(
       ({ P, R }) => {
         const base = JSON.parse(JSON.stringify(window.__test_getState())),

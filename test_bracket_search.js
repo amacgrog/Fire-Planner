@@ -12,6 +12,8 @@
 // bondYears 0: this test is about the bracket search, not the bond reserve; with the default 5 years the maintained reserve (Batch 5
 // step 5b) leaves the CA couple's 22% as the best bracket at these spendings, so the reserve is off (as tests/unit/us/bracket-search.test.js).
 // The spending values are ones where this household keeps another bracket than 22 (with bondYears 0: 24 at $70k-$120k; from $125k to $140k it keeps 22).
+// Since V232 (the fill counts interest, dividends and gains; the IRMAA cap keeps a $1 margin) the plan keeps the 22% setting with
+// per-year sizing at $130k-$135k (just under IRMAA tier 1 at 65-74), and without it at $125k and $140k: the own-bracket step uses $140k.
 // Since the per-year conversion sizing ships on (V148) the whole-run pass runs on every searched plan and is not kept for this
 // couple (spec B0.11.3), so each searched clause ends with "tax-aware sizing found nothing better", merged into the bracket clause.
 //   node test_bracket_search.js
@@ -259,8 +261,9 @@ function ok(desc, cond, detail) {
   await page.evaluate(() => document.querySelector('[data-goal="convert"]').click());
   ok('convert answer: names the plan bracket', ladder.includes("to the cliff plan's 24% bracket, not your 22%"), ladder);
 
-  // A spending at which the household keeps its own bracket.
-  await typed(130000);
+  // A spending at which the household keeps its own bracket, with no sizing kept (until V232 this was $130k, which now keeps the 22%
+  // setting sized by year at 65-66 and 69-74; a scan of $70k-$150k finds the unsized 22% at $125k and $140k).
+  await typed(140000);
   const own = await page.evaluate(`(() => {
     document.getElementById('spending').dispatchEvent(new Event('change', { bubbles: true }));
     return (${look})();
@@ -331,6 +334,10 @@ function ok(desc, cond, detail) {
   // / 100, own spending or $60k, bondYears 5 or 0) finds this household alone. Since S3 (the ACA line caps only a year at or under
   // it, PR 3) the NY couple at 100 keeps the 22% setting; the same search finds the TX single again (life 75 / 90 / 100, own
   // spending or $60k): at 100, its own spending and the 5-year reserve it keeps 10%, sized at 7 ages (irmaa1 / irmaa2 at 65-71).
+  // Since V232 (the fill counts interest, dividends and gains; the IRMAA cap keeps a $1 margin) that household keeps its 22% setting
+  // (sized at 8 ages); the same search (the three gap cases, life 75 / 90 / 100, own spending or $60k, bondYears 5 or 0) finds the
+  // TX single keeping 10% with sizing at 75 and 90 (bondYears 5) and at 100 with bondYears 0: at 100, its own spending and no
+  // reserve it keeps 10%, sized at 8 ages (irmaa1 / irmaa2 at 65-72), so only the reserve changes here.
   const tx = GAP_CASES.find((c) => /\(TX\)/.test(c.name));
   const sized = await page.evaluate((patch) => {
     window.__test_setBracketSearch(true);
@@ -348,7 +355,7 @@ function ok(desc, cond, detail) {
       rowScore: row.score, kept: window.__test_runPlanMode({ planMode: 'apply', plan, endValue: true }).value,
       current: r.currentBracket,
     };
-  }, { ...tx.patch(100, 100), bondYears: 5 });
+  }, { ...tx.patch(100, 100), bondYears: 0 });
   ok('sized plan: keeps another bracket than the setting, with sized years', sized.bracket !== sized.from && sized.sizedAges > 0, sized);
   ok("sized plan: the card's baseline is the plan's bracket", sized.current === sized.bracket, sized);
   ok("sized plan: the cliff-plan row's end assets are the dashboard's", sized.rowEnd === sized.dashEnd, sized);
@@ -368,7 +375,7 @@ function ok(desc, cond, detail) {
     document.getElementById('themeToggleBtn').click();
     window.__test_flushRender();
     document.getElementById('rothOptimizerRows').innerHTML = '';
-  }, noConv.patch);
+  }, { ...noConv.patch, bondYears: 5 }); // the 5-year reserve, as before V232 (the step above now sets 0 and the state carries over)
   // Closed first if open, so the opening's toggle renders the rows waited for.
   if (await page.evaluate(() => document.getElementById('rothOptimizerCard').open)) await page.click('#rothOptimizerCard > summary');
   await page.click('#rothOptimizerCard > summary');
