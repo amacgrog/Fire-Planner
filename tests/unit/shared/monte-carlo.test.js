@@ -105,12 +105,12 @@ it('a variant on the base seed differs from the variant on its own seed', async 
   await w.setState(isUS ? { cliffGuardEnabled: false } : {});
   const sim = await w.load(SIM);
   const base = await w.ctx();
-  const variant = await w.ctx();
-  variant.inputs = { ...base.inputs, bondYears: base.inputs.bondYears + 2 };
+  const contextFor = (await w.load('shared/ui/results/state-context.js')).stateContextFor();
+  const variant = contextFor({ ...base.inputs, bondYears: base.inputs.bondYears + 2 });
   const baseSeed = sim.monteCarloSeed(base.taxYear, 20, base.inputs);
   const shared = sim.monteCarloSummaryWith(variant, 20, baseSeed);
   const own = sim.monteCarloSummaryWith(variant, 20);
-  expect(shared).not.toStrictEqual(own);
+  expect([shared.successRate, shared.bands]).not.toStrictEqual([own.successRate, own.bands]);
 });
 
 const BANDS = 'shared/core/format/monte-carlo-bands.js';
