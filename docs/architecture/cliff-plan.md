@@ -437,8 +437,8 @@ step 4a").
   `runHistoricalCyclesWith` and `monteCarloSummaryWith(ctx, mcPathCount)`. Apply is offered on a search win that gains more than
   $1 (`applyGateOpen`), lasts longer, or first draws on the house later (also on a win of a stored plan the guard does not use:
   Apply re-stores it under the searched objective; the plan line then describes the stored plan only), and refused when the inputs or the tax year changed since the search
-  (`searchedFor`, `'<tax year>|<fingerprint>'`, and `storedObjective`, the applied plan's objective when the search ran; every render also hides a drawn result's Apply and says "Your inputs changed
-  since this search; search again." until the inputs are back to the searched ones). Apply, Clear, the status line and the fingerprint: [inputs-and-ui.md](inputs-and-ui.md). The flat-bracket card names "the applied plan" when `report.stored.used`.
+  (`searchedFor`, `'<tax year>|<fingerprint>'`; every render also hides a drawn result's Apply and says "Your inputs changed
+  since this search; search again." until the inputs are back to the searched ones). The result also carries `storedObjective` (the applied plan's objective when the search ran), which picks the legacy line "The automatic plan does at least as well on after-tax end value ..." for a `lifetimeCost` plan in use. Apply, Clear, the status line and the fingerprint: [inputs-and-ui.md](inputs-and-ui.md). The flat-bracket card names "the applied plan" when `report.stored.used`.
 - **Hooks** (`src/us/ui/install-test-hooks.js`): `__test_optimizePlan(objective)` (the card's search, drawn into the card; still takes `'lifetimeCost'`: the UI scripts make a legacy stored plan with it; a JSON
   copy of the result with `rates`), `__test_applyStoredPlan(result)` (default the card's last search; `false` when refused),
   `__test_clearStoredPlan()`, `__test_planOptimizerCard()` (what the card shows, and `ms`: the last Search's wall time, search and
