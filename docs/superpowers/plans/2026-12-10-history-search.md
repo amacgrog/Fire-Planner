@@ -32,7 +32,9 @@ Part 3. **Where the two differ, the review resolutions win.** Part 2b (`bondStar
   - They read `ctx.inputs`, never `state`, and import no store module or store-layer file (`simulate.js`, `planning.js`,
     `store-context.js`).
   - They build every context with `newRunContext`.
-  - Any new module-level mutable is registered in `tests/engine-purity.json` (none is planned).
+  - Any new module-level binding with a call initializer is registered in `tests/engine-purity.json`. `tests/engine_purity.js:60-64`
+    flags any `CallExpression`, so `HISTORY_OBJECTIVE_IDS`, `HISTORY_RANKINGS` and `SEARCH_VALUES` (`Object.freeze(...)`) each get
+    a `"constant"` entry, as `STORED_OBJECTIVE_IDS` has.
 - Exact comparisons in Vitest (`toBe` / `toStrictEqual`). Expected money values are hand-computed, or are comparisons of two runs
   in one process; never a literal copied from an engine run (Node 22 / 24 last-bit drift).
 - `npm run snapshot:update` only with the owner's OK. Task 7 needs it for `tests/snapshots/ui_us.json`: the radios and the new
@@ -57,7 +59,7 @@ Part 3. **Where the two differ, the review resolutions win.** Part 2b (`bondStar
 | D7 | Slicing protocol | Generators yield `{ kind: 'plan-next' }` right before a planning (the driver then ends the slice, so a planning runs alone, as in the claiming card), and `{ kind: 'step', done, estimate }` after each start-year run and each planning. `done` counts candidates ranked on history, and `estimate` is the running estimate. |
 | D8 | Stop | Stop drops the job. The card shows "Search stopped." with no result (author's call: a partial result would need its own wording and its own Apply rules). |
 | D9 | Material vs fine comparison | A comparison is **material** (I4) when the candidate's searched settings differ from the incumbent's, and **fine** (the planner's tolerance) when they are equal (candidate 1 against candidate 0; Optimize's trials against the incumbent at the best settings). |
-| D10 | "Equal" in I4 | It is read as "within the key's tolerance", so the comparison falls through to the next key. Material tolerances: `worst10` needs a rise of at least `max(1000, 0.03 x \|inc.worst10\|)`, and `median` a rise of at least `max(1, 0.03 x \|inc.median\|)`. Fine tolerances: more than `max(1, 0.001 x \|inc.x\|)` (D20). A candidate worse by the same tolerance on a key loses. Counts compare exactly. |
+| D10 | "Equal" in I4 | It is read as "within the key's tolerance", so the comparison falls through to the next key. Material tolerances: `worst10` needs a rise of at least `max(1000, 0.03 x \|inc.worst10\|)`, and `median` a rise of at least `max(1, 0.03 x \|inc.median\|)`. Fine tolerances: more than `max(1, 0.001 x \|inc.x\|)` (D20). A candidate loses on a key when the incumbent is ahead by the same rule the other way: material, `inc - c >=` the tolerance; fine, `inc - c >` it. Counts compare exactly. Task 4 tests both boundaries. |
 | D11 | The anti-goal floor (a candidate must never be worse than candidate 0 on the ranking's first key) | Checked separately against candidate 0, exactly: `histSurvive` needs `c.survived >= c0.survived`, and `histWorst` needs `c.worst10 >= c0.worst10`. With D10's fall-through alone, a chain of within-tolerance steps could drift below c0. |
 | D12 | The budget | It counts history runs (ranked candidates) from candidate 0 on. It is checked before each settings candidate, and **only the settings search stops on it**: `budgetHit` is set, and the re-rank always runs to its end, whether or not the budget was hit (I8: its runs count beyond the budget). A search therefore ranks at most `budget` plus the distinct trial plans (about 17). Default `HISTORY_BUDGET = 100`. |
 | D13 | `__test_optimizePlan` with a history id | It runs the sliced job to its end synchronously and returns the JSON result. A third argument `{ budget, reRank }` is for tests only. `__test_flushHistorySearch()` runs a started job to its end. |
@@ -68,6 +70,12 @@ Part 3. **Where the two differ, the review resolutions win.** Part 2b (`bondStar
 | D19 | `bondTradPct`'s condition (beyond the spec) | It is searched when there is traditional money and Roth money **or conversions on**, because conversions make Roth money. |
 | D20 | The fine tolerance's base | `|inc.x|`, the incumbent's value, as `rankBetter` uses the best's score. |
 | D21 | The job's inputs (review minor) | The card runs the generator on a `JSON.parse(JSON.stringify(state))` copy taken at Search, so an in-place write between slices is never read. The key check still drops the job when the live key changes. |
+| D22 | Bonds already held (Fable I4; **owner may overturn**) | While `bondStart === 'held'`, none of the three bond fields is searched. Under 'held' the sizes describe what the user says they hold, so changing them would rewrite their accounts with no sale and no tax. Only conversions on or off is searched then. |
+| D23 | The history job's key and `searchedFor` (Fable I1) | History jobs and results are keyed on `currentYear + '\|' + historyPlanFingerprint(state)`, not on the normalized `searchKey()`. An edit that normalization would erase still drops the job and refuses Apply, so `madeFor` is always the fingerprint of the inputs that were searched. |
+| D24 | Detecting D14's case (Fable I2) | Under a scenario, the status line compares `historyPlanFingerprint(scenarioSnapshot) === sp.madeFor`. The snapshot is the raw clone, and Revert swaps that very object back. The existing strip-the-scenario test (`plan-optimizer.js:293`) stays for end-value plans. |
+| D25 | Apply only for inputs in their saved form (Fable I3) | A history Apply is refused when `historyPlanFingerprint(state) !== historyPlanFingerprint(normalizeState(state))`, with the note "Some of your inputs hold values the planner rounds when it saves them; reload the page, then search again." Otherwise the scenario comparison's current row and overlay (which project a normalized copy) and a reload would see the plan as stale while the dashboard uses it. Key order no longer matters (the fingerprint sorts keys), so only an unrounded or out-of-range typed value triggers this. |
+| D26 | Negative end values (Fable minor) | A path's outcome is `Math.max(0, value)`: a surviving path whose loans exceed its assets counts as nothing left, never below a depleted path. `survived` still counts it. |
+| D27 | `ssLateStartEnabled` (Fable minor) | `historyPlanFingerprint` includes it. The legacy fingerprint leaves it out ("the ages carry its whole effect"), which holds only after normalization; the new function has no saved plans to protect. |
 | D15 | Where the figures go | `docs/reference.md` (this work is outside `docs/next-batches-plan.md`'s batches, as PR 1 and PR 2's notes were). |
 
 ## Review Focus
@@ -99,7 +107,7 @@ Part 3. **Where the two differ, the review resolutions win.** Part 2b (`bondStar
 
 **Interfaces:**
 - Produces: `fnv1a32(str) -> number` (hash.js); `planFingerprintJson(inputs) -> string` and
-  `historyPlanFingerprint(inputs) -> string` (plan-fingerprint.js; D2). The card's `storedPlanFingerprint(s)` keeps its
+  `historyPlanFingerprint(inputs) -> string` (plan-fingerprint.js; D2, D27). The card's `storedPlanFingerprint(s)` keeps its
   signature and its values.
 
 - [ ] **Step 1: Record the current fingerprints.** Before any change, in a scratch Node script under the scratchpad (through
@@ -180,8 +188,9 @@ Part 3. **Where the two differ, the review resolutions win.** Part 2b (`bondStar
 - Test: `tests/unit/shared/monte-carlo.test.js` (extend)
 
 **Interfaces:**
-- Produces: `monteCarloSummaryWith(ctx, pathCount, seed = monteCarloSeed(ctx.taxYear, pathCount, ctx.inputs))`. The cache key's
-  `args` become `pathCount + ',' + seed`, so a run on another seed has its own entry.
+- Produces: `monteCarloSummaryWith(ctx, pathCount, seed)`, with `seed` optional.
+  - Left out: the key and the run are today's (the seed is computed on a miss only; a cache hit stringifies nothing more).
+  - Given: the key's `args` become `pathCount + ',' + seed`, so a run on another seed has its own entry.
 
 - [ ] **Step 1: Write the failing tests.**
   - With the default seed passed explicitly, the result is `toStrictEqual` to the call without it.
@@ -208,7 +217,7 @@ Part 3. **Where the two differ, the review resolutions win.** Part 2b (`bondStar
     `newRunContext({ inputs, taxYear: ctx.taxYear, taxFactors: [], plan, planMode: plan ? 'apply' : 'off', overrides:
     ctx.overrides, stats: ctx.stats, test: ctx.test })`.
     - It yields `{ kind: 'step' }` after each start year.
-    - It returns `{ outcomes: number[], survived, n }`. Per start year, the outcome is
+    - It returns `{ outcomes: number[], survived, n }`. Per start year (clamped at 0 per D26), the outcome is
       `afterTaxEndValueUS(pathCtx, sim) / lastRow.cumFactor`, or `0` when `sim.depletedAge` is truthy (the historical view's
       test). `survived` counts the falsy ones.
   - `export function statsOf(outcomes, survived) -> { survived, n, worst10, median }`.
@@ -236,6 +245,11 @@ Part 3. **Where the two differ, the review resolutions win.** Part 2b (`bondStar
   - `histSurvive`: survived + 1 wins even with a lower worst10; same survived with worst10 + 3% wins.
   - Fine tolerance: inc 1,000,000 against c 1,001,000: no win (the tolerance is 1,000 and "more than" is strict); c 1,001,001:
     win.
+  - Loss boundaries (D10), `histWorst` then the next key decides (c.survived + 1): material, inc 100,000 against c 97,000 is a
+    loss (`inc - c` = 3,000 = tolerance), c 97,001 falls through and wins; fine, inc 1,000,000 against c 999,000 falls through
+    and wins, c 998,999 is a loss.
+  - D26: a surviving path whose value is negative counts 0 (hand-built: `statsOf` gets what `historyOutcomeSteps` gives; test
+    the clamp through a one-path helper the module exports as `outcomeOf(value, depleted)`).
   - `historyFloorOk`: `histWorst` with c.worst10 one dollar below c0 gives false; `histSurvive` with c.survived one below gives
     false.
   - Parity on one household (the defaults): take one `sc = storeContext()`. `historyOutcomeSteps(sc, sc.inputs, sc.plan)`
@@ -264,13 +278,17 @@ Part 3. **Where the two differ, the review resolutions win.** Part 2b (`bondStar
     `SEARCH_VALUES = Object.freeze({ bondYears: [0, 2, 3, 5, 7, 8], bondTradPct: [0, 50, 100], bridgeBondYears: [0, 2, 4, 6] })`.
   - `export function searchedFields(inputs) -> string[]`. In the order `bondYears`, `bondTradPct`, `bridgeBondYears`,
     `rothConvEnabled`, each included only when:
-    - `bondYears`: always.
+    - None of the three bond fields while `bondStart === 'held'` (D22).
+    - `bondYears`: otherwise always.
     - `bondTradPct`: traditional money (`trad401k*`, `tradIra*`, B's only for a couple) > 0, and Roth money (`rothIra*`,
       `roth401k*`) > 0 or `rothConvEnabled`. Skipped while the incumbent's `bondYears` is 0, which is checked per candidate.
     - `bridgeBondYears`: `retireAgeA < 59.5`, or a couple with `retireAgeB < 59.5`.
     - `rothConvEnabled`: only when true in the inputs.
   - Values tried for a numeric field: its list plus the current value, sorted ascending, without the incumbent's value.
-  - `export function* historySearchSteps(ctx, { ranking, budget = HISTORY_BUDGET, reRank = true })`, returning the result below.
+  - `export function* historySearchSteps(ctx, { ranking, budget = HISTORY_BUDGET, reRank = true, fields = null })`, returning the
+    result below. `fields` is for tests only: when set, it replaces `searchedFields(inputs)` (filtered to the fields that
+    apply), so a test can reach `rothConvEnabled` without the bond values ahead of it.
+  - `keptMeasure(byCost, report)` is exported from `plan-search.js`; the search calls it with `byCost` false.
 
 **The search** (spec Part 3 and I3, I4, I8; D9-D12):
 1. Statuses, before any run:
@@ -283,7 +301,7 @@ Part 3. **Where the two differ, the review resolutions win.** Part 2b (`bondStar
    planning of `inputs` (with a stored plan) is kept outside it, so a return to the current settings gets the automatic plan,
    never the stored one (review I1).
 4. Planning a point: `computeCliffPlan(ctxOver(variant, 'off', null), { noConvMemo: new Map() })`. These are the defaults, so
-   it is the plan the dashboard computes after Apply. Its measure is `keptMeasure(report)` on the end value.
+   it is the plan the dashboard computes after Apply. Its measure is `keptMeasure(false, report)`.
 5. Candidate 0:
    - With a valid `inputs.storedPlan`: plan `inputs` itself. If `report.stored.used`, candidate 0 is `{ kind: 'current', plan:
      storedPlan.plan, measure: report.stored's ages }`, ranked on the copy with that plan.
@@ -296,8 +314,13 @@ Part 3. **Where the two differ, the review resolutions win.** Part 2b (`bondStar
    - A candidate replaces the incumbent on `eligible && historyBetter(ranking, c.stats, inc.stats, material)`.
    - Before each candidate: if `ranked >= budget`, set `budgetHit` and leave the passes.
 8. Re-rank (when `reRank`):
-   - Run `optimizePlanSteps` (end value, default levers) on the incumbent's settings copy, through `yield*`.
-   - Take the distinct plans (the dedupe key of `optimizePlan`'s sized step) of every trial, unsized and sized.
+   - Run `optimizePlanSteps` (end value, default levers) on the incumbent's settings copy. Do not use a bare `yield*`: wrap it and
+     re-yield each `{ kind: 'step' }` with the search's `done` and `estimate` (`'plan-next'` passes through). Its base planning
+     repeats the memo's planning of the same settings (one extra planning, accepted).
+   - Take the distinct plans of every trial, in trial order, each unsized plan followed by its sized plan when there is one. The
+     dedupe key is the whole plan less `mult` (`JSON.stringify` of `PLAN_KEYS` minus `mult`, so `conv` and `levers` count).
+     This is **not** `optimizePlan`'s sized-step key (`plan-search.js:176`), which leaves out `conv` and would merge each sized
+     plan into its unsized trial (Fable C1).
    - Skip any equal to the incumbent's plan.
    - Each eligible one (its `ownBase` is that optimizePlan's `base`) is ranked on history and compared **fine**. A strict win
      replaces the incumbent (`kind: 'trial'`).
@@ -315,7 +338,7 @@ Part 3. **Where the two differ, the review resolutions win.** Part 2b (`bondStar
   projection: { winner, now }, gain: projection.winner - projection.now,
   measure: { winner: { depletedAge, homeDrawAge }, now: {...} },
   report (the winner's planning report, for cliffPlanSummary), allSurvived (every ranked candidate survived n of n),
-  ranked, plannings, budgetHit }
+  c1Plan (candidate 1's plan, null when there is none), ranked, plannings, budgetHit }
 ```
 A winner that is candidate 0 has `changed: []` and `plan: null`. With `winner: 'auto'` and `changed: []` (candidate 1 beat an
 applied plan), Apply clears the stored plan.
@@ -337,13 +360,17 @@ applied plan), Apply clears the stored plan.
       `winner: 'current'`, `changed: []`, `plan: null`, and `ranked` 2, so candidate 1 really was ranked.
     - **memo: a return to the current settings gets the automatic plan.** Store a fresh history plan that differs from the
       automatic plan (another `mult`'s plan). Run with `budget: 3` on a household whose first searched value loses. Expected:
-      candidate 1's plan (exposed as `result.debug.c1Plan` only when `ctx.test.historyDebug`, or checked through `plannings`:
-      the builder picks one and says which) is the automatic plan, not the stored one.
+      `result.c1Plan` `toStrictEqual`s the automatic plan of the copy, not the stored plan. There is no test switch on
+      `ctx.test`, which is a fixed-key literal (one context shape).
     - **material threshold.** One of the 19 households of the spec's re-measure where conversions off has the higher worst 10%
-      (the builder finds it with the scan grid and names it in a comment): with `ranking: 'histWorst'` and `reRank: false`, the
+      (the builder finds it with the scan grid and names it in a comment): with `ranking: 'histWorst'`, `reRank: false`,
+      `fields: ['rothConvEnabled']` and `budget: 3`, the
       winner has `rothConvEnabled: false` in `changed`, and `stats.winner.worst10 >= Math.max(stats.now.worst10 * 1.03,
       stats.now.worst10 + 1000)`, `stats.winner.survived >= stats.now.survived`.
-    - **budget.** With `budget: 2` on the same household: `budgetHit: true`, and `ranked` is 2.
+    - **budget.** With `budget: 2` on the same household (default fields): `budgetHit: true`, and `ranked` is 2.
+    - **held.** With `bondStart: 'held'` and conversions on, `searchedFields` is `['rothConvEnabled']`.
+    - **re-rank dedupe.** On `SINGLE52_MULT`, with a sized trial whose plan differs from its unsized trial only in `conv`, both
+      are ranked (count them through `ranked`).
     - **determinism.** Two runs with `budget: 3` on the same inputs `toStrictEqual`.
     - **re-rank** (`reRank: true`, `budget: 2`) on a household where Optimize's end-value search wins (`SINGLE52_MULT`): every
       ranked trial is eligible or skipped, and the winner is never worse than candidate 0 on the first key. Record `ranked`,
@@ -432,21 +459,24 @@ applied plan), Apply clears the stored plan.
 
 **Behavior:**
 - A history goal's Search starts a job:
-  - `{ gen, key: searchKey(), state, it: historySearchSteps(storeRunContext(copy), { ranking, ...testOpts }) }`, with `copy`
-    the JSON copy of D21.
+  - `{ gen, key: historyKey(), state, it: historySearchSteps(storeRunContext(copy), { ranking, ...testOpts }) }`, with `copy`
+    the JSON copy of D21 and `historyKey() = currentYear + '|' + historyPlanFingerprint(state)` (D23).
   - It is driven by a step function like `claiming-card.js` `step`: `SLICE_MS` 30, a slice ends after a `'plan-next'` unless
     nothing has run yet, and the job is armed with `setTimeout` unless `guidanceHeld()`.
   - A changed `state` object or key drops the job and clears the progress line (Review Focus 3).
+  - A collapsed or hidden card parks the job and re-arms it when shown, as `claiming-card.js` does (about line 162).
   - Stop drops the job (D8).
   - While a job runs, the Search button and the radios are disabled.
 - On completion:
-  - Compute the Monte Carlo row, synchronously in the completing slice (about as long as today's `searchPlan` rates; accepted
-    and said in a comment), with `monteCarloSummaryWith(storeRunContext(winnerInputs, { plan: runPlan, planMode: 'apply' }),
+  - Hide Stop, show "Finishing…" in the progress line, and compute the Monte Carlo row in its own timer slice (it takes about
+    as long as today's `searchPlan` rates and cannot be stopped), with `monteCarloSummaryWith(storeRunContext(winnerInputs, { plan: runPlan, planMode: 'apply' }),
     mcPathCount, monteCarloSeed(currentYear, mcPathCount, state))`. The "Now" column uses the copy with `nowPlan`.
-  - Store `lastPlanSearch = { ...result, objective: ranking, searchedFor: searchKey(), rates }`.
+  - Store `lastPlanSearch = { ...result, objective: ranking, searchedFor: historyKey(), rates }`. `renderSearchStaleness`
+    compares a history result with `historyKey()`, and an end-value result with `searchKey()` as today.
   - Draw the result.
-- Apply for a history result: refused (as today) when `searchedFor` is stale, under a scenario, or during a move preview.
-  - Before the edit, build `candidate = { v: 1, plan: copy, objective: ranking, mult, madeFor: '', taxYear: currentYear,
+- Apply for a history result: refused (as today) when `searchedFor` is stale (against `historyKey()`), under a scenario, or
+  during a move preview; and refused with D25's note when the state is not in its saved form.
+  - Only with `result.plan` (an `'auto'` winner stores null and builds nothing): before the edit, build `candidate = { v: 1, plan: copy, objective: ranking, mult, madeFor: '', taxYear: currentYear,
     summary: { gain, success: { hist: [winner survived/n, now survived/n], mc: [winner rate, now rate] } } }` and check it with
     `isValidStoredPlan`; return false on failure. Never return early inside `fn`: that would leave an empty "Applied plan"
     entry in the undo history.
@@ -460,9 +490,17 @@ applied plan), Apply clears the stored plan.
   || plan !== null || (winner === 'auto' && state.storedPlan)`.
 
 - [ ] **Step 1: Write the UI script** `test_plan_optimizer_history.js`. It exits 1 on any failure, and its pages are held (do not
-  add it to `HOLD_OFF`). Use a fast household: the defaults with `lifeExpectancyA/B` lowered. That gives more start years, but
-  each run is shorter, so the total work drops. Set `{ budget: 4, reRank: false }` through `__test_setHistorySearchOpts` and the
-  hook's third argument; no full-default run (that is Task 6's). Print the script's wall time; it must stay under 60 s.
+  add it to `HOLD_OFF`). Use a fast household: a single person with modest balances. A history run's work is about
+  (98 - Y) x Y projection-years for Y projection years, which peaks at Y = 49, so changing the life expectancy does not save
+  much; the saving is in shorter plannings. Set `{ budget: 4, reRank: false }` through `__test_setHistorySearchOpts` and the
+  hook's third argument, plus `fields` where a section needs a particular setting; no full-default run (that is Task 6's).
+  Print the script's wall time; it must stay under 60 s.
+  - **Results without a long search (Fable C2).** A real stored history plan needs a re-rank win, which these budgets never
+    reach. So the sections that need one (6, 7, 10, 11, 12) build it:
+    - take a history result from a budget-2 run, so `searchedFor`, `stats` and `settings` are real;
+    - replace its `plan` with an end-value search's plan, `winner: 'trial'`, `changed: []`;
+    - apply it through `__test_applyStoredPlan(result)`, which takes history results too.
+    A settings change (section 6) uses Task 5's material household with `fields: ['rothConvEnabled']`, a real `'auto'` win.
   Sections:
   1. radios: three, end value checked, labels as above; the end-value Search still works (`winner` set, old table shown).
   2. history search through the hook: the progress line hides at the end; the history table has 5 rows and 3 columns;
@@ -471,13 +509,18 @@ applied plan), Apply clears the stored plan.
   3. click path: check `planGoalHistWorst`, click Search, see the progress line, `__test_flushHistorySearch()`, see the result.
   4. Stop: start, click Stop, then "Search stopped.", no result, and the Search button enabled again.
   5. edit-during-search: start, `__test_editState` a field, flush, then no result drawn and the job dropped.
-  6. apply-undo: with a result that changes a setting (force one: a household and goal from the Task 5 material case),
-     Apply; then the fields, `storedPlan` (or null) and the sidebar controls show the new values, and the status line is
-     "Applied for: …" when a plan is stored. Undo reverts all of them in one step; Redo restores them.
+  6. apply-undo, twice:
+     - the material household's `'auto'` win: Apply turns conversions off, the sidebar control shows it, and `storedPlan` is
+       null;
+     - the built `'trial'` result: Apply stores the plan, and the status line is "Applied for: …".
+     Each time, Undo reverts everything in one step and Redo restores it.
   7. stale-and-back: after Apply with a stored plan, change `bondYears` and see the stale line and the automatic plan in use
      (`__test_` cliff report `stored.reason === 'stale'`); change it back and see "Applied for: …" again. Reload (the saved
      inputs) and it is still in use.
-  8. scenario: with a market scenario on, the history radios are disabled and the note shows.
+  8. scenario: with a market scenario on, the history radios are disabled and the note shows. With section 6's stored plan,
+     the status line is D14's (D24's test); after Revert, "Applied for: …" again.
+  8b. not in saved form (D25): type 60.4 in `bondTradPct`'s box through `__test_editState`, run a history search, and see
+     Apply refused with D25's note.
   9. 390 px: `scrollWidth > clientWidth` is false with a history result drawn.
   10. raw-state fingerprint (review C1): add an income stream through the UI's add button, type a value in one of its boxes
       and in a sidebar number box (fire `change`), run a history search that stores a plan, and Apply. The cliff report's
