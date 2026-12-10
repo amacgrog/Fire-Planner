@@ -1,0 +1,76 @@
+// The plan fingerprint: what a stored plan was made for. planFingerprintJson is the end-value plan's (the card's saved plans), historyPlanFingerprint the history plan's.
+
+import { withoutInertListKeys } from '../../../shared/core/inputs/lists.js';
+import { fnv1a32 } from '../../../shared/core/format/hash.js';
+
+// The JSON a stored plan's fingerprint hashes: normalizeState(s) without the stored plan, the two dismissal lists, the guidance goals
+// and the start-age switch (feedback B1: the ages carry its whole effect, and the new key would make every saved plan stale).
+// The benefit cut's two keys (feedback B2) count only while the cut is on, appended after the rest: with no cut the JSON is
+// the one saved plans were made for, and a plan applied without a cut reads stale once one is set (the cliff plan reads it).
+// A fixed-term loan's revolving keys (feedback B3) are left out too (withoutInertListKeys), so a saved plan with a loan stays fresh.
+// The Social Security basis and collecting keys (SS claiming optimizer PR 1) count only away from their defaults ('atClaim',
+// false), each appended after the rest, so no saved plan goes stale when they ship (spec 9's rule for every new key). The widowed
+// keys (PR 2) count only for a widowed single person (the engine reads them only then), each away from its default. The
+// federal rate change's three keys (feedback C2) count only while its percent is not 0, appended after the rest.
+// Withdrawal timing counts only away from 'end' (the convention every plan before the setting was made for). Its default became
+// 'mid' (2026-11-28), so the default is in the hash: a deliberate break from spec 9's rule, because the numbers moved. A plan
+// applied before the flip reads "computed for different inputs" (the guard still compares it), and fresh again at 'end'.
+function fingerprintBody(inputs, keepLateStart) {
+  const { storedPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, ssSurvivorCoupleStartAge, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, buyPriceBasis, bondTradPct, bridgeBondYears, withdrawalTiming, incomeChanges, otherAssets, ...rest } = withoutInertListKeys(inputs);
+  const out = ssBenefitCutPct > 0 ? { ...rest, ssBenefitCutPct, ssBenefitCutStartYear } : rest;
+  if (ssBenefitBasisA !== 'atClaim') out.ssBenefitBasisA = ssBenefitBasisA;
+  if (ssBenefitBasisB !== 'atClaim') out.ssBenefitBasisB = ssBenefitBasisB;
+  if (ssCollectingA) out.ssCollectingA = true;
+  if (ssCollectingB) out.ssCollectingB = true;
+  if (rest.singlePerson && ssWidowed) {
+    out.ssWidowed = true;
+    if (ssSurvivorMonthlyFra !== 0) out.ssSurvivorMonthlyFra = ssSurvivorMonthlyFra;
+    if (ssSurvivorQuoteMonthly !== 0) out.ssSurvivorQuoteMonthly = ssSurvivorQuoteMonthly;
+    if (ssSurvivorQuoteAge !== 60) out.ssSurvivorQuoteAge = ssSurvivorQuoteAge;
+    if (ssSurvivorStartAge !== null) out.ssSurvivorStartAge = ssSurvivorStartAge;
+    if (ssSurvivorCollecting) out.ssSurvivorCollecting = true;
+  }
+  // SS couple-survivor view PR B: the couple's survivor start counts only for a couple with survivor modeling, away from null.
+  if (!rest.singlePerson && rest.survivorEnabled && ssSurvivorCoupleStartAge !== null) out.ssSurvivorCoupleStartAge = ssSurvivorCoupleStartAge;
+  // Feedback C2: the federal rate change counts only while its percent is not 0 (the year and the gains box do nothing then).
+  if (fedRateChangePct !== 0) {
+    out.fedRateChangePct = fedRateChangePct;
+    out.fedRateChangeYear = fedRateChangeYear;
+    out.fedRateChangeGains = fedRateChangeGains;
+  }
+  // Bond reserve split PR 1: the start counts only away from its default ('build'), appended last, so no saved plan goes stale.
+  if (bondStart !== 'build') out.bondStart = bondStart;
+  // PR 2: the traditional share counts only away from its default (100), appended after bondStart.
+  if (bondTradPct !== 100) out.bondTradPct = bondTradPct;
+  // PR 3: the bridge size counts only away from its default (0), appended after bondTradPct.
+  if (bridgeBondYears !== 0) out.bridgeBondYears = bridgeBondYears;
+  // Withdrawal timing: counts only away from 'end' (the pre-setting convention; the default is 'mid'), appended last.
+  if (withdrawalTiming !== 'end') out.withdrawalTiming = withdrawalTiming;
+  // Home growth PR 2: the price basis counts only away from its default ('market') and only for rent then buy (the engine reads it
+  // only then), appended last, so no saved plan goes stale.
+  if (buyPriceBasis !== 'market' && rest.tenure === 'rentThenBuy') out.buyPriceBasis = buyPriceBasis;
+  // PR 5: the income changes count only when the list holds a row (the empty default keeps every saved plan fresh), appended last.
+  if (incomeChanges !== undefined && incomeChanges.length > 0) out.incomeChanges = incomeChanges;
+  // PR 7: the other assets count only when the list holds a row, appended after the income changes.
+  if (otherAssets !== undefined && otherAssets.length > 0) out.otherAssets = otherAssets;
+  // historyPlanFingerprint only: the start-age switch counts (D27), appended last.
+  if (keepLateStart && ssLateStartEnabled !== undefined) out.ssLateStartEnabled = ssLateStartEnabled;
+  return out;
+}
+
+// planFingerprintJson(inputs) takes inputs already through normalizeState (the card calls it on normalizeState(s)): the JSON a stored
+// plan's fingerprint hashes.
+export function planFingerprintJson(inputs) {
+  return JSON.stringify(fingerprintBody(inputs, false));
+}
+
+// A history plan's fingerprint (spec D2, D27): the hash of the same body plus ssLateStartEnabled, serialized with sorted keys at
+// every depth (the canonical replacer of monteCarloSeed), on the inputs as the engine sees them, not normalized: a typed box
+// writes an unrounded value and a UI-added list row has another key order than a normalized one. Apply and the engine both call
+// it on the same object, so what Apply stores is what the engine compares.
+export function historyPlanFingerprint(inputs) {
+  const canonical = JSON.stringify(fingerprintBody(inputs, true), (k, v) =>
+    v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((key) => [key, v[key]])) : v
+  );
+  return String(fnv1a32(canonical));
+}

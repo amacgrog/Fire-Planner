@@ -7,6 +7,7 @@ import { simulateHistoricalWith, simulateWith } from './runs.js';
 import { newRunContext } from './run-context.js';
 import { storeContext } from '#country/core/seam-storeContext';
 import { pct } from '../format/numbers.js';
+import { fnv1a32 } from '../format/hash.js';
 import { monteCarloBands } from '../format/monte-carlo-bands.js';
 
   // Monte Carlo via block bootstrap: instead of drawing each year's return
@@ -20,14 +21,7 @@ import { monteCarloBands } from '../format/monte-carlo-bands.js';
   // The block draws are seeded from the inputs (monteCarloSeed), so the same
   // plan always gets the same paths and success rate.
   const MC_BLOCK_SIZE = 5;
-  export function fnv1a32(str) {
-    let h = 0x811c9dc5;
-    for (let i = 0; i < str.length; i++) {
-      h ^= str.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return h >>> 0;
-  }
+  export { fnv1a32 };
   function mulberry32(seed) {
     let a = seed | 0;
     return () => {
