@@ -7,7 +7,7 @@ import { computeCliffPlan, runProjection } from '../projection/run-projection.js
 import { PLAN_KEYS, isValidStoredPlan } from '../cliff-plan/plan-shape.js';
 import { objectiveBreakdown } from './objectives.js';
 import { optimizePlanSteps, keptMeasure } from './plan-search.js';
-import { HISTORY_RANKINGS, historyOutcomeSteps, statsOf, historyBetter, historyFloorOk, deterministicOk } from './history-rank.js';
+import { HISTORY_RANKINGS, projectionYearsOf, historyOutcomeSteps, statsOf, historyBetter, historyFloorOk, deterministicOk } from './history-rank.js';
 
 // The safety stop on the history runs of the settings search (spec I8, D12): the re-rank of Optimize's trials always runs to its end.
 export const HISTORY_BUDGET = 100;
@@ -26,10 +26,6 @@ const MAX_PASSES = 3;
 // The progress estimate's guess at the distinct trial plans the re-rank ranks, until Optimize's trials are known (measured
 // 2026-12-10 on every 16th conversions-on grid household: 1 to 4, mean 1.7).
 const RERANK_GUESS = 2;
-
-// The projection length in years (as history-rank.js copies it from the store layer's simulate.js).
-const projectionYearsOf = (s) =>
-  s.singlePerson ? Math.max(0, s.lifeExpectancyA - s.ageA) : Math.max(0, s.lifeExpectancyA - s.ageA, s.lifeExpectancyB - s.ageB);
 
 const settingsOf = (ins) => ({ bondYears: ins.bondYears, bondTradPct: ins.bondTradPct, bridgeBondYears: ins.bridgeBondYears, rothConvEnabled: ins.rothConvEnabled });
 const ages = (m) => ({ depletedAge: m.depletedAge, homeDrawAge: m.homeDrawAge });
@@ -159,6 +155,9 @@ export function* historySearchSteps(ctx, { ranking, budget = HISTORY_BUDGET, reR
   if (orig.storedPlan && isValidStoredPlan(orig.storedPlan)) {
     const out = yield* planOf(orig),
       st = out.report.stored;
+    // A valid stored plan the guard does not use: this planning of `orig` is thrown away and candidate 0 is planned again below as
+    // the copy's point. Its report carries `report.stored`, and the memo holds only plannings of copies (storedPlan null; review
+    // I1), so a return to the current settings always gets the copy's automatic plan and its own report.
     if (st.used) {
       c1Pending = 1;
       const stats = yield* rankOf(copy, orig.storedPlan.plan);
@@ -207,8 +206,11 @@ export function* historySearchSteps(ctx, { ranking, budget = HISTORY_BUDGET, reR
     plannings += r.plannings;
     phase = 'rerank';
     if (r.plan !== null) {
-      const seen = new Set([planKey(inc.plan)]),
-        list = [];
+      // Candidate 1's automatic plan (Optimize's base at the current settings) is already ranked when the applied plan stays the
+      // incumbent: it is not ranked again.
+      const seen = new Set([planKey(inc.plan)]);
+      if (inc.kind === 'current' && c1 !== null) seen.add(planKey(c1.plan));
+      const list = [];
       for (const t of r.trials)
         for (const x of t.sized === null ? [t] : [t, t.sized]) {
           const key = planKey(x.plan);

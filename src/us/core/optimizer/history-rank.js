@@ -9,8 +9,9 @@ import { afterTaxEndValueUS } from '../cliff-plan/solver.js';
 // The two rankings a history search can order its candidates by.
 export const HISTORY_RANKINGS = Object.freeze(['histSurvive', 'histWorst']);
 
-// The projection length in years (copied from the store layer's simulate.js, which the engine may not import).
-const projectionYearsOf = (s) =>
+// The projection length in years (copied from the store layer's simulate.js, which the engine may not import; history-search.js
+// imports it from here).
+export const projectionYearsOf = (s) =>
   s.singlePerson ? Math.max(0, s.lifeExpectancyA - s.ageA) : Math.max(0, s.lifeExpectancyA - s.ageA, s.lifeExpectancyB - s.ageB);
 
 // One path's outcome: 0 when the path ran out (the historical view's test), else its end value, never below 0 (D26: a surviving
