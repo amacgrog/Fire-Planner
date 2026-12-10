@@ -1,0 +1,146 @@
+// History rank (optimizer plan quality, Part 3, Task 4): per-start-year outcomes, stats and the two rankings.
+// Every expected figure is hand-computed; the parity case compares two runs in one process.
+import { it, afterAll, expect } from 'vitest';
+import { world } from '../helpers/world.js';
+import { makeCounter } from '../helpers/count.js';
+
+const NEW_COUNT = 94;
+const c = makeCounter();
+afterAll(({}, suite) => {
+  if (suite.tasks.some((t) => t.mode === 'skip')) return;
+  expect(c.total).toBe(NEW_COUNT);
+});
+
+const load = async () => (await world()).load('us/core/optimizer/history-rank.js');
+const st = (survived, worst10, median) => ({ survived, n: 20, worst10, median });
+
+it('statsOf: a failed-path share above 10% zeroes the worst-10% figure', async () => {
+  const { statsOf } = await load();
+  const r = statsOf([0, 0, 5, 1, 9, 3, 7, 2, 8, 6], 8);
+  c.expect(r.n).toBe(10);
+  c.expect(r.survived).toBe(8);
+  c.expect(r.worst10).toBe(0);
+  c.expect(r.median).toBe(5);
+});
+
+it('statsOf: all survive, the 10% and 50% ranks of a sorted list', async () => {
+  const { statsOf } = await load();
+  const r = statsOf([15, 11, 19, 10, 14, 12, 18, 13, 17, 16], 10);
+  c.expect(r.worst10).toBe(11);
+  c.expect(r.median).toBe(15);
+});
+
+it('statsOf: one path, the empty list, and the input is not sorted in place', async () => {
+  const { statsOf } = await load();
+  c.expect(statsOf([42], 1)).toStrictEqual({ survived: 1, n: 1, worst10: 42, median: 42 });
+  c.expect(statsOf([], 0)).toStrictEqual({ survived: 0, n: 0, worst10: 0, median: 0 });
+  const a = [3, 1, 2];
+  statsOf(a, 3);
+  c.expect(a).toStrictEqual([3, 1, 2]);
+});
+
+it('outcomeOf: a depleted path is 0 and a negative end value is 0 (D26)', async () => {
+  const { outcomeOf } = await load();
+  c.expect(outcomeOf(500, false)).toBe(500);
+  c.expect(outcomeOf(-500, false)).toBe(0);
+  c.expect(outcomeOf(500, 80)).toBe(0);
+  c.expect(Object.is(outcomeOf(-500, false), 0)).toBe(true);
+});
+
+it('historyBetter, material, histWorst: the 3% tolerance and the $1,000 floor', async () => {
+  const { historyBetter } = await load();
+  const inc = st(10, 100000, 50);
+  c.expect(historyBetter('histWorst', st(10, 102999, 50), inc, true)).toBe(false);
+  c.expect(historyBetter('histWorst', st(10, 103000, 50), inc, true)).toBe(true);
+  const low = st(10, 10000, 50);
+  c.expect(historyBetter('histWorst', st(10, 10999, 50), low, true)).toBe(false);
+  c.expect(historyBetter('histWorst', st(10, 11000, 50), low, true)).toBe(true);
+  // within tolerance on worst10, the next key (survived) decides
+  c.expect(historyBetter('histWorst', st(11, 102000, 50), inc, true)).toBe(true);
+  c.expect(historyBetter('histWorst', st(9, 102000, 50), inc, true)).toBe(false);
+  // then median
+  c.expect(historyBetter('histWorst', st(10, 100000, 52), inc, true)).toBe(true);
+  c.expect(historyBetter('histWorst', st(10, 100000, 51), inc, true)).toBe(false);
+  c.expect(historyBetter('histWorst', st(10, 100000, 50), inc, true)).toBe(false);
+});
+
+it('historyBetter, material, histSurvive: survived first, then worst10 by 3%', async () => {
+  const { historyBetter } = await load();
+  const inc = st(10, 100000, 50);
+  c.expect(historyBetter('histSurvive', st(11, 1, 1), inc, true)).toBe(true);
+  c.expect(historyBetter('histSurvive', st(9, 900000, 900), inc, true)).toBe(false);
+  c.expect(historyBetter('histSurvive', st(10, 103000, 50), inc, true)).toBe(true);
+  c.expect(historyBetter('histSurvive', st(10, 102999, 50), inc, true)).toBe(false);
+  c.expect(historyBetter('histSurvive', st(10, 100000, 54), inc, true)).toBe(true);
+  c.expect(historyBetter('histSurvive', st(10, 100000, 51), inc, true)).toBe(false);
+});
+
+it('historyBetter, fine tolerance: more than 0.1% of the incumbent', async () => {
+  const { historyBetter } = await load();
+  const inc = st(10, 1000000, 50);
+  c.expect(historyBetter('histWorst', st(10, 1001000, 50), inc, false)).toBe(false);
+  c.expect(historyBetter('histWorst', st(10, 1001001, 50), inc, false)).toBe(true);
+  // the median's floor is $1: a rise of exactly 1 is not "more than"
+  c.expect(historyBetter('histSurvive', st(10, 1000000, 51), inc, false)).toBe(false);
+  c.expect(historyBetter('histSurvive', st(10, 1000000, 52), inc, false)).toBe(true);
+});
+
+it('historyBetter: loss boundaries fall through or end the comparison (D10)', async () => {
+  const { historyBetter } = await load();
+  const inc = st(10, 100000, 50);
+  // material: inc - c = 3,000 = the tolerance is a loss, even with one more survivor
+  c.expect(historyBetter('histWorst', st(11, 97000, 50), inc, true)).toBe(false);
+  c.expect(historyBetter('histWorst', st(11, 97001, 50), inc, true)).toBe(true);
+  // fine: inc - c = 1,000 = the tolerance falls through; 1,001 is a loss
+  const fine = st(10, 1000000, 50);
+  c.expect(historyBetter('histWorst', st(11, 999000, 50), fine, false)).toBe(true);
+  c.expect(historyBetter('histWorst', st(11, 998999, 50), fine, false)).toBe(false);
+});
+
+it('historyFloorOk: never worse than candidate 0 on the first key', async () => {
+  const { historyFloorOk } = await load();
+  const c0 = st(10, 100000, 50);
+  c.expect(historyFloorOk('histWorst', st(10, 99999, 50), c0)).toBe(false);
+  c.expect(historyFloorOk('histWorst', st(0, 100000, 0), c0)).toBe(true);
+  c.expect(historyFloorOk('histSurvive', st(9, 900000, 50), c0)).toBe(false);
+  c.expect(historyFloorOk('histSurvive', st(10, 0, 0), c0)).toBe(true);
+});
+
+it('deterministicOk: a null age is the latest', async () => {
+  const { deterministicOk } = await load();
+  c.expect(deterministicOk({ depletedAge: null, homeDrawAge: null }, { depletedAge: 85, homeDrawAge: 80 })).toBe(true);
+  c.expect(deterministicOk({ depletedAge: 85, homeDrawAge: null }, { depletedAge: null, homeDrawAge: null })).toBe(false);
+  c.expect(deterministicOk({ depletedAge: 85, homeDrawAge: 80 }, { depletedAge: 85, homeDrawAge: 80 })).toBe(true);
+  c.expect(deterministicOk({ depletedAge: 85, homeDrawAge: 79 }, { depletedAge: 85, homeDrawAge: 80 })).toBe(false);
+  c.expect(deterministicOk({ depletedAge: 86, homeDrawAge: null }, { depletedAge: 85, homeDrawAge: 80 })).toBe(true);
+});
+
+it('HISTORY_RANKINGS lists the two rankings', async () => {
+  const { HISTORY_RANKINGS } = await load();
+  c.expect(HISTORY_RANKINGS).toStrictEqual(['histSurvive', 'histWorst']);
+  c.expect(Object.isFrozen(HISTORY_RANKINGS)).toBe(true);
+});
+
+it('historyOutcomeSteps: survived / n equals the historical view success rate, one step a start year', async () => {
+  const w = await world();
+  const { historyOutcomeSteps } = await w.load('us/core/optimizer/history-rank.js');
+  const { storeContext } = await w.load('us/core/projection/store-context.js');
+  const { runHistoricalCyclesWith } = await w.load('shared/core/projection/simulate.js');
+  await w.setState({});
+  const sc = storeContext();
+  const gen = historyOutcomeSteps(sc, sc.inputs, sc.plan);
+  let steps = 0;
+  let r = gen.next();
+  while (!r.done) {
+    c.expect(r.value).toStrictEqual({ kind: 'step' });
+    steps++;
+    r = gen.next();
+  }
+  const ref = runHistoricalCyclesWith(sc);
+  c.expect(r.value.n).toBe(ref.cycles.length);
+  c.expect(steps).toBe(ref.cycles.length);
+  c.expect(r.value.outcomes.length).toBe(r.value.n);
+  c.expect(r.value.survived / r.value.n).toBe(ref.successRate);
+  c.expect(r.value.outcomes.every((x) => x >= 0)).toBe(true);
+  c.expect(r.value.outcomes.filter((x) => x === 0).length >= r.value.n - r.value.survived).toBe(true);
+});
