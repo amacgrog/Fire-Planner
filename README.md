@@ -255,8 +255,9 @@ keep separate data; use scenario export and import to move a plan between copies
   left in the bracket, locked by the 72(t) payments, nothing left to convert, ...); adjacent $0 years with one reason share a
   row. A line under the bracket table names the bracket rows that run out sooner because they convert in years already over
   the ACA 400% line, where the extra tax buys no premium savings.
-- A Plan optimizer card that searches whole cliff plans for the objective you choose and can apply the plan it
-  finds; an applied plan is used only while it still beats the automatic plan on your current inputs.
+- A Plan optimizer card that searches whole cliff plans for the most after-tax end value and can apply the plan it finds; an
+  applied plan is used only while it still beats the automatic plan on your current inputs (a plan applied earlier for lowest
+  lifetime tax + healthcare, no longer offered, keeps working until you clear it).
 
 ## Canada planner
 

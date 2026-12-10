@@ -6,6 +6,7 @@
 // household where the automatic plan is already the best (no Apply); Search right after Apply; a saved scenario carrying a stored plan in the comparison; 390 px; a stored plan
 // the guard does not use that wins the search (Apply offered to re-store it under the searched objective); the same answer in
 // nominal and real display mode; Optimize's sized trials (a sized search win, applied, its conversions in the year table).
+// Sections 1 and 3 make their plan through the hook under lifetimeCost, the legacy goal (the card searches the end value only).
 // The households: tests/unit/us/plan-search.test.js's SINGLE52 (the search wins on lifetimeCost with sizing off, which sections 1
 // and 3 set, as that test does) and the gap table's TX single
 // at life 100 (tests/unit/helpers/scan-grid.mjs GAP_CASES; the search finds nothing better), as literal patches loaded through the autosave.
@@ -43,7 +44,9 @@ const TX100 = {
   cliffGuardEnabled: true, withdrawalMixEnabled: false,
 };
 const IN_USE = 'Applied plan in use.';
-const STILL_BEATS = 'Applied plan in use. It was computed for different inputs; it still beats the automatic plan on these inputs. Re-run Optimize to refine it.';
+const LEGACY_IN_USE = 'Applied for lowest lifetime tax + healthcare (no longer offered); Clear to use the automatic plan.';
+const LEGACY_STILL_BEATS = LEGACY_IN_USE + ' It was computed for different inputs; it still beats the automatic plan on these inputs.';
+const LEGACY_BASE_BEST = 'The automatic plan does at least as well on after-tax end value as your applied plan, which was applied for lowest lifetime tax + healthcare (no longer offered). Clear the applied plan to use the automatic plan.';
 const NO_LONGER = 'Your applied plan was computed for different inputs and no longer beats the automatic plan, which is in use. Re-run Optimize.';
 const REASONS = [' (it runs out earlier)', ' (it draws on home equity earlier)', ' (it scores lower)'];
 const GUARD_OFF = 'The cliff plan is off, so the applied plan is not used.';
@@ -73,11 +76,15 @@ const getStored = (page) => page.evaluate(() => window.__test_getState().storedP
 async function openCard(page) {
   if (!(await page.evaluate(() => document.getElementById('planOptimizerCard').open))) await page.click('#planOptimizerCard > summary');
 }
-// The card's Search button on an objective; waits for the result to show.
+// A search drawn into the card. 'endValue' is the card's Search button (the card offers no goal choice since V234); 'lifetimeCost'
+// (the legacy goal, no longer on the card) goes through the test hook, which draws into the card, and waits for nothing.
 async function search(page, objective) {
   await openCard(page);
-  await page.check(objective === 'lifetimeCost' ? '#planObjectiveLifetimeCost' : '#planObjectiveEndValue');
   await page.evaluate(() => { document.getElementById('planOptimizerResult').hidden = true; });
+  if (objective === 'lifetimeCost') {
+    await page.evaluate(() => window.__test_optimizePlan('lifetimeCost'));
+    return card(page);
+  }
   await page.click('#planOptimizerSearchBtn');
   await page.locator('#planOptimizerResult').waitFor({ state: 'visible', timeout: 180000 });
   return card(page);
@@ -130,6 +137,7 @@ const pctCells = (c) => c.rates.length === 2 && c.rates.every((r) => r.length ==
   single52: {
     const { context, page } = await openHousehold(browser, SINGLE52);
     ok('the hooks and the card exist', await hooksExist(page));
+    ok('the card offers no goal choice', await page.evaluate(() => document.querySelectorAll('#planOptimizerCard input[name="planObjective"]').length === 0));
     if (fail) {
       console.log(`${pass} passed, ${fail} failed`);
       await browser.close();
@@ -178,7 +186,7 @@ const pctCells = (c) => c.rates.length === 2 && c.rates.every((r) => r.length ==
     const shownPct = (r) => `${r === 1 ? 100 : Math.min(99, Math.floor(r * 100 + 1e-9))}%`;
     ok('apply: the summary holds the rates shown', !!sp && shownPct(sp.summary.success.mc[0]) === found.rates[1][1] && shownPct(sp.summary.success.hist[1]) === found.rates[0][2], sp && sp.summary);
     const applied = await card(page);
-    ok('apply: "Applied plan in use."', applied.status === IN_USE && !applied.statusHidden, applied.status);
+    ok('apply: the legacy in-use line', applied.status === LEGACY_IN_USE && !applied.statusHidden, applied.status);
     ok('apply: the Apply button hides', !applied.applyShown);
     ok('apply: the dashboard rows are the stored plan\'s apply run', await rowsAre(page, sp.plan));
     ok('apply: the summary line names the applied plan', (await page.textContent('#cliffPlanSummary')).startsWith('Applied plan'), await page.textContent('#cliffPlanSummary'));
@@ -195,7 +203,7 @@ const pctCells = (c) => c.rates.length === 2 && c.rates.every((r) => r.length ==
     ok('undo: the rows are the automatic plan\'s', await rowsAre(page, undone.plan));
     ok('undo: the status hides', (await card(page)).statusHidden);
     ok('apply again (the hook, the last search)', await page.evaluate(() => window.__test_applyStoredPlan()));
-    ok('apply again: in use', (await card(page)).status === IN_USE);
+    ok('apply again: in use', (await card(page)).status === LEGACY_IN_USE);
 
     // The last search's result after the inputs changed: not applied (the card asks for a new search); back to the searched
     // inputs, it applies, made for them.
@@ -203,7 +211,7 @@ const pctCells = (c) => c.rates.length === 2 && c.rates.every((r) => r.length ==
     ok('changed inputs: Apply refused', (await page.evaluate(() => window.__test_applyStoredPlan())) === false && isDeepStrictEqual(await getStored(page), sp));
     ok('changed inputs: the card says to search again', (await card(page)).applyNote === SEARCH_STALE, (await card(page)).applyNote);
     await setField(page, 'spending', 60000);
-    ok('searched inputs again: Apply works, not stale', (await page.evaluate(() => window.__test_applyStoredPlan())) === true && (await card(page)).status === IN_USE, (await card(page)).status);
+    ok('searched inputs again: Apply works, not stale', (await page.evaluate(() => window.__test_applyStoredPlan())) === true && (await card(page)).status === LEGACY_IN_USE, (await card(page)).status);
 
     // Reload: the autosave keeps the stored plan, and it runs.
     await page.reload();
@@ -211,7 +219,7 @@ const pctCells = (c) => c.rates.length === 2 && c.rates.every((r) => r.length ==
     await sizingOff(page);
     const reloaded = await getStored(page);
     ok('reload: the stored plan survives', isDeepStrictEqual(reloaded, sp), reloaded);
-    ok('reload: "Applied plan in use." (not stale)', (await card(page)).status === IN_USE, (await card(page)).status);
+    ok('reload: the legacy in-use line (not stale)', (await card(page)).status === LEGACY_IN_USE, (await card(page)).status);
     ok('reload: the rows are the stored plan\'s', await rowsAre(page, sp.plan));
 
     // Stale but still winning: Partner A's life expectancy one year off (the first of these values where it still wins).
@@ -219,13 +227,13 @@ const pctCells = (c) => c.rates.length === 2 && c.rates.every((r) => r.length ==
     for (const v of [96, 94, 97, 93]) {
       await setField(page, 'lifeExpectancyA', v);
       const c = await card(page);
-      if (c.status === STILL_BEATS) { stale = v; break; }
+      if (c.status === LEGACY_STILL_BEATS) { stale = v; break; }
     }
     console.log(`stale and still winning at lifeExpectancyA ${stale}`);
     ok('stale: a life expectancy where the plan is stale and still wins', stale !== null, stale);
     if (stale !== null) ok('stale: the rows are the stored plan\'s', await rowsAre(page, sp.plan));
     await setField(page, 'lifeExpectancyA', 95);
-    ok('stale: back to 95, fresh again', (await card(page)).status === IN_USE, (await card(page)).status);
+    ok('stale: back to 95, fresh again', (await card(page)).status === LEGACY_IN_USE, (await card(page)).status);
 
     // Stale and losing: spending up (the first of these values where the stored plan no longer wins after the flush).
     let lose = null;
@@ -237,7 +245,7 @@ const pctCells = (c) => c.rates.length === 2 && c.rates.every((r) => r.length ==
     }
     ok('losing: a spending where the stored plan no longer wins', lose !== null, lose);
     await setField(page, 'spending', 60000);
-    ok('losing: back to 60000, in use', (await card(page)).status === IN_USE, (await card(page)).status);
+    ok('losing: back to 60000, in use', (await card(page)).status === LEGACY_IN_USE, (await card(page)).status);
     if (lose !== null) {
       // Typed in steps (input only), then the flush: after each input the rows are the plan in use (the stored plan or the
       // automatic one; the guard decides per value, so the plan may change between values). For the last value, every rows
@@ -291,14 +299,14 @@ const pctCells = (c) => c.rates.length === 2 && c.rates.every((r) => r.length ==
       ok('losing: the automatic plan runs', after.kind === 'auto', after.kind);
       ok('losing: the rows are the automatic plan\'s', await rowsAre(page, after.plan));
       await setField(page, 'spending', 60000);
-      ok('losing: edited back, used again', (await card(page)).status === IN_USE && (await planInUse(page)).kind === 'stored', (await card(page)).status);
+      ok('losing: edited back, used again', (await card(page)).status === LEGACY_IN_USE && (await planInUse(page)).kind === 'stored', (await card(page)).status);
     }
 
     // The guard off, then on.
     await setGuard(page, false);
     ok('guard off: the "cliff plan is off" copy', (await card(page)).status === GUARD_OFF, (await card(page)).status);
     await setGuard(page, true);
-    ok('guard on: used again', (await card(page)).status === IN_USE, (await card(page)).status);
+    ok('guard on: used again', (await card(page)).status === LEGACY_IN_USE, (await card(page)).status);
 
     // Clear.
     await openCard(page);
@@ -342,12 +350,19 @@ const pctCells = (c) => c.rates.length === 2 && c.rates.every((r) => r.length ==
     const r = await search(page, 'lifetimeCost');
     ok('applied: the search wins', r.winner === 'search' && r.applyShown, r);
     if (!(await clickApply(page))) { await context.close(); break applied; }
-    ok('apply: a stored plan, in use', !!(await getStored(page)) && (await card(page)).status === IN_USE, (await card(page)).status);
+    ok('apply: a stored plan, in use', !!(await getStored(page)) && (await card(page)).status === LEGACY_IN_USE, (await card(page)).status);
 
     const again = await search(page, 'lifetimeCost');
     ok('search after apply: the applied plan wins', again.winner === 'current', again.winner);
     ok('search after apply: the "your applied plan" copy', again.summary === APPLIED_BEST, again.summary);
     ok('search after apply: no Apply button', !again.applyShown);
+
+    // The card's own (end-value) search with the legacy plan in use: never "already the best" when the automatic plan won.
+    const ev = await search(page, 'endValue');
+    console.log('SINGLE52 end-value search with the legacy plan in use: winner =', ev.winner);
+    ok('legacy plan, end-value search: no Apply, the copy fits the winner', !ev.applyShown === (ev.winner !== 'search') && (ev.winner === 'base' ? ev.summary === LEGACY_BASE_BEST : ev.winner === 'current' ? ev.summary === APPLIED_BEST : true), ev);
+    await page.evaluate(() => window.__test_flushRender());
+    ok('legacy plan, end-value search: the status is unchanged (a search writes no state)', (await card(page)).status === LEGACY_IN_USE, (await card(page)).status);
 
     // The comparison with a saved scenario carrying the stored plan: typing plans nothing for it, and its row is the dashboard
     // after loading it.
@@ -373,7 +388,7 @@ const pctCells = (c) => c.rates.length === 2 && c.rates.every((r) => r.length ==
     await page.click('#scenarioList [data-load]');
     const loaded = await page.evaluate(() => ({ end: window.fireProjection.endAssets, sp: !!window.__test_getState().storedPlan }));
     ok('comparison: loading it gives the row\'s end assets', fmt(loaded.end) === end0 && loaded.sp, [fmt(loaded.end), end0, loaded.sp]);
-    ok('comparison: loaded, the stored plan is in use', (await card(page)).status === IN_USE, (await card(page)).status);
+    ok('comparison: loaded, the stored plan is in use', (await card(page)).status === LEGACY_IN_USE, (await card(page)).status);
 
     // 390 x 844 with the card open and a result shown.
     await page.setViewportSize({ width: 390, height: 844 });
@@ -404,6 +419,7 @@ const pctCells = (c) => c.rates.length === 2 && c.rates.every((r) => r.length ==
     ok('not in use: the search finds a winner to store', f.winner === 'search', f.winner);
     if (!(await clickApply(first.page))) { await first.context.close(); break notInUse; }
     const applied = await getStored(first.page);
+    ok('Search on the card stores an endValue plan', applied.objective === 'endValue', applied.objective);
     await first.context.close();
     const plan = applied.plan;
     const sp0 = { ...applied, objective: 'lifetimeCost', madeFor: 'test', summary: { gain: 0, success: { hist: [null, null], mc: [null, null] } } };
