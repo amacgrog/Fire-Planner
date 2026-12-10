@@ -257,7 +257,12 @@ keep separate data; use scenario export and import to move a plan between copies
   the ACA 400% line, where the extra tax buys no premium savings.
 - A Plan optimizer card that searches whole cliff plans for the most after-tax end value and can apply the plan it finds; an
   applied plan is used only while it still beats the automatic plan on your current inputs (a plan applied earlier for lowest
-  lifetime tax + healthcare, no longer offered, keeps working until you clear it).
+  lifetime tax + healthcare, no longer offered, keeps working until you clear it). Two more goals rank plans on market history
+  (every historical start year, 1928-2025): "Survive the most market histories" and "Best worst case". They also try your
+  retirement and bridge bond years, the bond split and conversions on or off, show the result against your current plan in
+  today's dollars, and one Apply sets those settings and stores the plan together (one Undo step). A history search can take up
+  to a minute, shows its progress and can be stopped. An applied history plan is used only while your inputs are unchanged; it is
+  not used under a market scenario.
 
 ## Canada planner
 

@@ -54,7 +54,7 @@ read the topic file before touching its area.
   `node_modules` isn't present). Must stay exact-to-the-cent. The steps of a group run several at a time (`--jobs N`, default
   half the CPUs, at most 4; `node tests/npm_test.js --jobs 1` runs them one at a time), and a failed group stops the run. A new
   check goes in its group's list in `tests/npm_test.js`, not in `package.json` ([test-inventory.md](docs/architecture/test-inventory.md)).
-- `npm run test:unit` — all Vitest unit tests (`vitest run`, both planners, under two minutes; the slowest files (plan-search, order-lever, engine-ratchet, gains-capped, bracket-search, ...) take 10-50 s each). `npm run test:unit:us` and
+- `npm run test:unit` — all Vitest unit tests (`vitest run`, both planners, about 2½ minutes (the US project about 150 s); the slowest files (plan-search, order-lever, engine-ratchet, gains-capped, bracket-search, ...) take 10-50 s each). `npm run test:unit:us` and
   `npm run test:unit:canada` run one project (`vitest run --project us|canada`); `npm run test:unit:watch` is
   `vitest --project us` (a single file reruns in well under a second, except the slowest ones named above, which take 10-50 s each). One file: `npx vitest run tests/unit/us/qbi.test.js`;
   one case: add `-t "<name>"` (a filtered run skips the file's check-count assertion). The order must not matter:

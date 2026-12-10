@@ -7603,3 +7603,46 @@ compares no conversions too, and picks it when not converting does better.
 - Why: in the spec's 192-household table the lifetime-cost goal ignores the tax still owed on traditional accounts at the end, and with conversions on it lowers the worst 10% of outcomes in 34 of 96 households.
 - What stays: the registry objective (`US_OBJECTIVES.lifetimeCost`), `STORED_OBJECTIVE_IDS`, `isValidStoredPlan`, the guard (`storedPlanVerdict` on the plan's own objective) and `optimizePlan`'s `objective` option (tests, benches and `__test_optimizePlan('lifetimeCost')` use them). A plan applied earlier under it keeps working until cleared; its status line reads "Applied for lowest lifetime tax + healthcare (no longer offered); Clear to use the automatic plan.", and an end-value search that the automatic plan wins against it says so (SINGLE52 takes the `base` branch).
 - Snapshot `tests/snapshots/ui_us.json`: the two radio entries removed, every `domHash` / `reloadDomHash` and `textHash` / `textLength` moved; no projection figure moved.
+
+## Optimizer plan quality, Part 3: the history search (2026-12-10; V235 US)
+
+Spec `docs/superpowers/specs/2026-12-08-history-ranking-design.md`; plan and decisions in `.superpowers/sdd/2026-12-10-history-search/` (not committed). The plan card gains two goals that rank plans on every historical start year: `histSurvive` (most start years that never run out, then the worst 10% of end values, then the median) and `histWorst` (worst 10% first). The search also tries `bondYears`, `bridgeBondYears`, `bondTradPct` and conversions on or off. How it works: [cliff-plan.md](architecture/cliff-plan.md), "The history goals".
+
+**Decisions that deviate from, or settle a question left open by, the spec**
+
+- **Freshness (D1, D2, D4, D14, D16, D23-D25, D27).** A history plan is dropped in the engine (`computeCliffPlan`'s stored-plan block), not the planning adapter, so every planning sees it (the dashboard, Optimize's `current`, the variants). It carries `madeFor`, a fingerprint of the inputs as the engine sees them: key order sorted at every depth, not normalized (the live state is not a fixed point of `normalizeState`: a typed box writes an unrounded number, a UI-added row has another key order). It includes `marketScenario` (a scenario makes the plan stale; reverting brings it back) and `ssLateStartEnabled`. There is no score test: the guard is `historyPlanVerdict` (stale, depletes, home, kept). Apply is refused when the state differs from its normalized form, since a reload would then drop the plan (D25).
+- **Material and fine comparisons (D9-D12, D20).** A candidate with other settings than the incumbent must be materially better (3% of the incumbent, at least $1,000, on the worst 10%; 3% on the median); candidates at the same settings (the automatic plan against the current one; Optimize's trials) are compared with the planner's tolerance (0.1%). Separately, no candidate may end below candidate 0 on the ranking's first key, so a chain of small steps cannot drift down. The budget (100 history runs) stops only the settings passes; the re-rank of Optimize's trials always finishes.
+- **Contexts (D6).** The search builds its planning contexts as `optimizePlan` does, with no `contextFor`: a variant factory gives each variant its own kept plan, which is neither a planning context nor an apply context.
+- **Bonds already held (D22, owner, 2026-12-10).** Under `bondStart 'held'` none of the bond fields is searched: they describe what the user says they hold, so changing them would rewrite the accounts with no sale and no tax. Only conversions on or off is searched. Follow-up for its own PR (owner, 2026-12-10): a partly held reserve (an amount held now, plus a target the plan builds toward), so the search can size the target while the held amount stays fixed.
+- **`bondTradPct` (D19)** is searched when there is traditional money and Roth money or conversions on (conversions make Roth money).
+- **Guidance and the claiming card (D17).** A variant planning has other inputs, so it drops a history plan: a guidance move's or a claiming cell's figure includes the switch to the automatic plan, which is what Try or Apply does. The claiming card says so; the moves card has no extra line.
+- **End-value Search with a history plan applied (D18).** The history plan is measured on the end value; when it is in use and the search does not beat it, the card says the automatic plan does better on end value and offers no Apply.
+- **Negative end values (D26).** A path's outcome is `max(0, value)`: a surviving path whose loans exceed its assets counts as nothing left, never below a depleted path.
+- **Build deviations, accepted.** Optimize's trials carry `report` as well as `plan`, so a `'trial'` winner has its planning report (this also makes the end-value `lastPlanSearch` result bigger). The search's `done` and `estimate` count candidate plans, not steps. The result has `status: 'ok'`; the early statuses (`'scenario'`, `'off'`, `'noHistory'`) return null or empty fields, and every result carries `searched`. `__test_stepHistorySearch` is an extra hook. New card copy: the Apply lock notes, the two "ranks better" summaries, "bond split X% → Y% traditional". `tests/unit/us/ss-survivor.test.js`'s "one formula" scan allows `cliff-plan/plan-fingerprint.js`, which only names the survivor keys it leaves out of the fingerprint. `fnv1a32` moved to `src/shared/core/format/hash.js` (the engine may not import `simulate.js`).
+
+**Measured** (commit `70c2c9b6`; 99 synthetic grid households: every 4th conversions-on `scanHouseholds` household, 96, plus the 3 gap households at plan length 95; each searched once per ranking at the default budget with the re-rank on; plain Node, 6 parallel processes)
+
+| | histWorst | histSurvive |
+|---|---|---|
+| Wall time, median / max (parallel, inflated) | 5.5 s / 29.4 s | 5.5 s / 25.7 s |
+| Wall time, 5 households alone, each | 9.2, 4.4, 11.5, 5.4, 3.2 s (median 5.4 s) | not run |
+| Searches that hit the budget | 0 of 99 | 0 of 99 |
+| History runs ranked, median / max | 12 / 26 | 12 / 26 |
+| Winner changes a setting | 93 | 93 |
+| ... `bondYears` | 93 (every one to 0) | 93 (every one to 0) |
+| ... `bondTradPct` | 0 | 0 |
+| ... `bridgeBondYears` | 15 (14 to 2, 1 to 6) | 15 (14 to 2, 1 to 6) |
+| ... conversions turned off | 6 | 7 |
+| Winner kind: automatic plan / re-ranked trial | 46 / 53 | 47 / 52 |
+| Worst 10% against candidate 0: higher / lower | 57 / 0 | 57 / 0 |
+| Survived start years against candidate 0: more / fewer | 53 / 0 | 53 / 0 |
+| Largest worst-10% gain (start-year dollars) | $5.77M | $5.77M |
+| Median worst-10% gain, winners that change something | $1.16M | $1.16M |
+
+- Conversions-off shortfalls: candidate 0's worst 10% is below the conversions-off plan's by more than max($1, 0.1%) in 23 households (the spec counted 19 with the standard pricing; the search prices each path in its own start-year dollars). All 23 close under both rankings; only 2 (histWorst) / 3 (histSurvive) close by turning conversions off, the rest through the bond change.
+- 87 / 86 winners change only bond or bridge settings; their worst-10% gains are $0.7M-$5.8M in most cases (a few $0, where the gain shows only in survived start years: 7 to 25 more of about 55).
+- **`bondYears` goes to 0 in 93 of 99 households.** It is not a search artifact: the planner's own historical view gives the same picture for a grid household (success 0.618 at 5 bond years, 0.745 at 0). It is a property of the market history, where stocks beat bonds. A history goal will often drop the reserve; whether the bond-reserve model undervalues bonds was not examined.
+- Stop rule (Task 6): not tripped. 0% hit the budget (limit 10%); median single-process wall time 5.4 s (limit 40 s).
+- Tests: the US Vitest project took about 152 s on the development machine before this branch (over CLAUDE.md's old "under two minutes", now corrected); the new suites add about 11 s. The snapshot baseline `tests/snapshots/ui_us.json` moves for the card's markup (every `domHash`, `textHash`, three new radio entries) and no projection figure; the owner updates it for this intended change (not done in this task).
+
+**Part 2b ("buy the bonds now")**: the gate (only if Part 3 shows bond timing matters) is met, since bond settings move the worst 10% and the survived count in most households. Whether Part 2b goes ahead is the owner's call.
