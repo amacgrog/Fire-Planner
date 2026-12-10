@@ -7575,3 +7575,24 @@ compares no conversions too, and picks it when not converting does better.
 - The automatic cliff plan's no-conversion candidate is now the household's own conversions-off planning (its stay-unders, orders and splits, with `'none'` at every sizable conversion age), not a bare conversions-off run; `noConvMemo` lets Optimize share the nested plannings (commits 1ce2d033, 48ee939e). Plan `docs/superpowers/plans/2026-12-08-pr1-full-no-conversion-candidate.md`.
 - The flat-bracket card's tie (owner, 2026-12-10, after CI's `test_bracket_search.js` failed on #158): the MFJ 58 household's 22% plan now keeps the conversions-off planning, so its row converts nothing and ties the "No conversions" row to the cent; on main the card starred "No conversions" (it ended higher), with PR 1 alone it starred "22% (current)" and said the bracket "already left the highest". `pickFlatBracket` now gives such a tie to "No conversions" when the picked bracket's run converts nothing (`converts`), and the summary says the plan converts nothing at that bracket.
 - Measured: `npm test` green with no snapshot movers (no `snapshot:update`). In a 99-household synthetic sample the automatic plan ends below conversions off (beyond the 0.1% keep tolerance) in 0 households, against 1 on main 1189d8ae (MFJ couple 58, 401(k) 250k + 250k, taxable 300k, spending 60k: 840,116 vs 851,890 real, 1.38%). Historical median and p10 counts unchanged. Speed: planning within +13 ms; Optimize within +15% except noise (two-return 75 re-measured +2.4%).
+
+## Optimizer plan quality, PR 2 dropped: the deduction-only conversion target (2026-12-09; no version)
+
+- Spec Part 2 (`docs/superpowers/specs/2026-12-08-history-ranking-design.md`) proposed `'b0'`, a per-year conversion target sized to the
+  federal deduction alone. Plan `docs/superpowers/plans/2026-12-09-pr2-b0-deduction-only-target.md` (two Opus reviews). The owner dropped it
+  after measuring; nothing reached main.
+- The room: the spec's closed form (deduction less other ordinary income) overshoots whenever Social Security is taxable (each converted
+  dollar adds up to 85 cents of taxable benefit), so the build bisected a cheap gap function mirroring `taxFor`'s three branches. It was
+  exact against `taxFor` to the cent (commit 2eee3a24 on the local branch `claude/optimizer-plan-quality-pr2-c466db`, never pushed; the plan's Task 1 rebuilds it).
+- Ranked as one more `choose` candidate, `'b0'` often scored best for a single year and took that year's shortlist slot from a target that
+  served the whole run better: an RI household with its bonds held depleted at 92 instead of 93; a start-search household with a crash at
+  63 ended 0.45% lower. Five premise pins in four guarantee suites moved.
+- Walked after the existing walks instead (the proposal left byte-identical, each `'b0'` age kept only by `greedyAccepts`), each pass was
+  never below its PR 1 pass, but the final plan is not guaranteed: the picks between passes (`userBracketStands`, `leverPassStands`, the
+  no-conversion candidate, the start-search chain) are partial orders and can flip.
+- Measured, 105 synthetic households, full automatic planning with and without `'b0'`: 101 unchanged; better MFJ 66 (401(k) 250k + 250k,
+  taxable 300k, spending 60k) +11,008 (+0.335%) and MFJ 58 +3,979 (+0.187%); worse start-search H without a crash -92,265 (-0.092%: the
+  walk improved start 61, so start 64 no longer beat it by the 0.1% keep margin); no depletion or first-home-draw age moved; median change 0,
+  mean +0.006%. 33 households proposed a `'b0'` age; 6 ran out of the 24-run budget before the `'b0'` walk finished.
+- Why so little: after #159 (V232) the fill counts dividends and gains, and the per-year sizing already offers `'none'`, the 10% top and the
+  ACA and Medicaid lines, which cover the low-income years `'b0'` was for.

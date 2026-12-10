@@ -1,6 +1,6 @@
 # Ranking plans on market history (US plan optimizer), and two conversion fixes
 
-Status: design, 2026-12-08. US only (the plan optimizer card has no Canada counterpart). Owner decisions are marked
+Status: design, 2026-12-08; Part 2 dropped 2026-12-09 (owner; see Part 2). US only (the plan optimizer card has no Canada counterpart). Owner decisions are marked
 **(owner)**; calls the author made and the owner can overturn are marked **(author's call)**.
 
 ## Why
@@ -131,6 +131,15 @@ Builder's notes:
   history search to their plannings), and record Optimize's time against the +40% gate.
 
 ## Part 2: the deduction-only conversion size (its own PR, second)
+
+**Dropped (owner, 2026-12-09).** Built on the local (never pushed) branch `claude/optimizer-plan-quality-pr2-c466db` (`deductionRoom`, commit 2eee3a24,
+reverted) and measured on 105 synthetic households (every 4th conversions-on scan-grid household, the gap households at 75 and 100,
+RI held, start-search H with and without a crash, MFJ 58), full automatic planning with and without `'b0'`: ranked as one more
+candidate it took the per-year shortlist slot from better whole-run targets (RI held depleted at 92 instead of 93); walked after
+the existing walks it changed 4 plans: 101 unchanged, MFJ 66 +0.335% and MFJ 58 +0.187%, start-search H -0.092% (its start chain
+kept 61, under the 0.1% keep margin), no depletion or home-draw age moved, median 0. After #159 (the fill counts dividends and
+gains) the per-year sizing's existing targets already cover the deduction-only years. Details: `docs/reference.md`, "Optimizer
+plan quality, PR 2 dropped". Part 2b is next.
 
 A new per-year sizing target `'b0'`: **the largest conversion that adds no federal income tax** that year, capped at
 `convertible`. **(author's call, builder check)** It is found by bisection on the federal part of `taxFor` (the year's profile, the
