@@ -79,7 +79,7 @@ it('statuses: scenario, off and noHistory return before any planning', async () 
       const { r, kinds } = await S.search({ ranking: 'histWorst' });
       c.expect(r.status, status).toBe(status);
       c.expect(kinds, status).toStrictEqual({ 'plan-next': 0, step: 0 });
-      c.expect([r.ranked, r.plannings, r.winner, r.changed, r.plan], status).toStrictEqual([0, 0, null, [], null]);
+      c.expect([r.ranked, r.plannings, r.winner, r.changed, r.plan, r.searched], status).toStrictEqual([0, 0, null, [], null, []]);
     }
     // the noHistory case: the normalized inputs really are that long
     c.expect(S.store.state.lifeExpectancyA - S.store.state.ageA).toBe(105);
@@ -150,7 +150,7 @@ it('material threshold: conversions off wins on MAT by at least 3% and $1,000 on
     const S = await setup();
     await S.w.setState(MAT);
     const { r, kinds, steps } = await S.search({ ranking: 'histWorst', reRank: false, fields: ['rothConvEnabled'], budget: 3 });
-    c.expect([r.status, r.winner, r.changed, r.plan, r.ranked, r.budgetHit]).toStrictEqual(['ok', 'auto', ['rothConvEnabled'], null, 2, false]);
+    c.expect([r.status, r.winner, r.changed, r.plan, r.ranked, r.budgetHit, r.searched]).toStrictEqual(['ok', 'auto', ['rothConvEnabled'], null, 2, false, ['rothConvEnabled']]);
     c.expect(r.settings.rothConvEnabled).toBe(false);
     c.expect(r.stats.winner.worst10 >= Math.max(r.stats.now.worst10 * 1.03, r.stats.now.worst10 + 1000)).toBe(true);
     c.expect(r.stats.winner.survived >= r.stats.now.survived).toBe(true);

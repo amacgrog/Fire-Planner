@@ -17,7 +17,7 @@ import { cliffPlanSummary, storeRunContext } from '../../core/cliff-plan/plannin
 import { HISTORY_OBJECTIVE_IDS, isValidStoredPlan } from '../../core/cliff-plan/plan-shape.js';
 import { historyPlanFingerprint, planFingerprintJson } from '../../core/cliff-plan/plan-fingerprint.js';
 import { optimizePlan } from '../../core/optimizer/plan-search.js';
-import { HISTORY_BUDGET, historySearchSteps, searchedFields } from '../../core/optimizer/history-search.js';
+import { HISTORY_BUDGET, historySearchSteps } from '../../core/optimizer/history-search.js';
 import { HISTORY_RANKINGS } from '../../core/optimizer/history-rank.js';
 import { applyGateOpen, DEFAULT_OBJECTIVE_ID } from '../../core/optimizer/objectives.js';
 import { currentYear } from '../../core/tax-year.js';
@@ -33,7 +33,7 @@ import { render } from './render.js';
   // The raw-state memos of liveFingerprint and searchKey: both are a function of the state's JSON (and the tax year, for the key).
   const liveMemo = { raw: null, hash: null };
   const keyMemo = { raw: null, year: null, key: null };
-  // The running history search ({ gen, key, state, copy, ranking, searched, it, planNext, parked, result, t0 }) or null; `gen` tells
+  // The running history search ({ gen, key, state, copy, ranking, budget, it, planNext, parked, result, t0 }) or null; `gen` tells
   // a live timer from a stale one. Assigned only in this module.
   let job = null;
   let jobGen = 0;
@@ -256,7 +256,7 @@ import { render } from './render.js';
     summaryEl.textContent = historySummary(r);
     planEl.textContent = r.winner === 'current' ? '' : cliffPlanSummary(r.runPlan, r.report).replace(/^(Cliff|Applied) plan: /, 'The plan found: ');
     const m = r.mult || [1, 1, 1];
-    multEl.textContent = `How strongly the plan weighs future tax when choosing the years to stay under or fill a line: before 65 ${multText(m[0])}, 65 to RMDs ${multText(m[1])}, RMD years ${multText(m[2])}.`;
+    multEl.textContent = r.winner === 'current' ? '' : `How strongly the plan weighs future tax when choosing the years to stay under or fill a line: before 65 ${multText(m[0])}, 65 to RMDs ${multText(m[1])}, RMD years ${multText(m[2])}.`;
     const w = r.stats.winner,
       n = r.stats.now;
     histWrap.hidden = false;
@@ -502,7 +502,6 @@ import { render } from './render.js';
   function startHistorySearch(ranking, opts = {}) {
     if (job !== null) endJob('');
     const copy = JSON.parse(JSON.stringify(state));
-    const applies = searchedFields(copy);
     jobGen++;
     job = {
       gen: jobGen,
@@ -511,7 +510,6 @@ import { render } from './render.js';
       copy,
       ranking,
       budget: opts.budget === undefined ? HISTORY_BUDGET : opts.budget,
-      searched: opts.fields ? opts.fields.filter((f) => applies.includes(f)) : applies,
       it: historySearchSteps(storeRunContext(copy), { ranking, ...opts }),
       planNext: false,
       parked: false,
@@ -587,7 +585,7 @@ import { render } from './render.js';
       };
     }
     const from = { bondYears: j.copy.bondYears, bondTradPct: j.copy.bondTradPct, bridgeBondYears: j.copy.bridgeBondYears, rothConvEnabled: j.copy.rothConvEnabled };
-    lastPlanSearch = { ...r, objective: j.ranking, searchedFor: j.key, rates, from, searched: j.searched, budget: j.budget, storedObjective: j.copy.storedPlan ? j.copy.storedPlan.objective : null };
+    lastPlanSearch = { ...r, objective: j.ranking, searchedFor: j.key, rates, from, budget: j.budget, storedObjective: j.copy.storedPlan ? j.copy.storedPlan.objective : null };
     lastPlanSearchMs = performance.now() - j.t0;
     endJob('');
     renderHistorySearch(lastPlanSearch);

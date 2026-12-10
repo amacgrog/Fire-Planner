@@ -6,11 +6,13 @@
 // boxes (the raw-state fingerprint); the end-value search with a history plan applied (D18); the claiming card's line (D17).
 // Every search is small ({ budget 4 or less, reRank false }); a stored history plan needs a re-rank win, which these budgets never
 // reach, so the sections that need one build it from a real history result and an end-value search's plan (Fable C2).
-// The pages are held (the guidance and claiming jobs, and the history job, start no timer): this script sets the hold itself, so
-// a single run (`node test_plan_optimizer_history.js`) is held as tests/ui_scripts.js holds it.
+// The pages are held (the guidance and claiming jobs, and the history job, start no timer): this script requires
+// tests/helpers/hold-guidance.js itself (the module tests/ui_scripts.js preloads; required twice, it runs once), so a single run
+// (`node test_plan_optimizer_history.js`) is held as tests/ui_scripts.js holds it.
 // Households: a single person, 60, modest balances (fast plannings), and tests/unit/us/history-search.test.js's material household
 // (MFJ, 62, 250,000 + 250,000 traditional, 300,000 taxable, spending 60,000: turning conversions off raises its worst 10%).
 //   node test_plan_optimizer_history.js
+require('./tests/helpers/hold-guidance.js');
 const { chromium } = require('playwright');
 const path = require('path');
 const { pathToFileURL } = require('url');
@@ -60,7 +62,6 @@ const ready = (page) => page.waitForFunction(() => typeof window.__test_flushRen
 // A household loaded through the autosave: a fresh held context, the save written, then a reload.
 async function openHousehold(browser, patch) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-  await context.addInitScript('globalThis.__testHoldGuidance = true;');
   const page = await context.newPage();
   await page.clock.setFixedTime(new Date('2026-06-15T12:00:00Z'));
   page.errors = [];
@@ -190,6 +191,32 @@ const stop = async (browser) => {
     const c = await card(page);
     ok('4: Stop: "Search stopped.", no result', c.progress === 'Search stopped.' && c.resultHidden && !c.pending && !c.stopShown, c);
     ok('4: Search and the radios are enabled again', !c.searchDisabled && c.goalsDisabled.every((d) => !d), c);
+  }
+
+  // 4b. Parking: a closed card parks the job (a slice runs nothing); reopened, the slices go on and the count advances.
+  {
+    await page.click('#planOptimizerSearchBtn');
+    await page.evaluate(() => window.__test_stepHistorySearch());
+    const before = (await card(page)).progress;
+    await page.click('#planOptimizerCard > summary');
+    const parked = await page.evaluate(() => {
+      for (let i = 0; i < 3; i++) window.__test_stepHistorySearch();
+      return window.__test_planOptimizerCard();
+    });
+    ok('4b: closed, the job waits and the progress is unchanged', parked.pending && parked.progress === before, { before, after: parked.progress });
+    await openCard(page);
+    const done = (p) => Number((p.match(/^Checking (\d+) of about/) || [])[1]);
+    const after = await page.evaluate((b) => {
+      const n = (p) => Number((p.match(/^Checking (\d+) of about/) || [])[1]);
+      let p = window.__test_planOptimizerCard().progress;
+      for (let i = 0; i < 2000 && window.__test_planOptimizerCard().pending && !(n(p) > n(b)); i++) {
+        window.__test_stepHistorySearch();
+        p = window.__test_planOptimizerCard().progress;
+      }
+      return p;
+    }, before);
+    ok('4b: reopened, the count advances', done(after) > done(before), { before, after });
+    if (!(await page.locator('#planOptimizerStopBtn').isHidden())) await page.click('#planOptimizerStopBtn');
   }
 
   // 5. An edit during a search drops the job: no result is drawn, the progress line clears.

@@ -68,13 +68,14 @@ function valuesFor(field, inputs, at) {
 // over-estimate; it is never below `done`, and the last step's estimate is the final `ranked` unless a re-rank ranks no trial (then
 // it ends RERANK_GUESS above it).
 // `fields` (tests only) replaces searchedFields(ctx.inputs), filtered to the fields that apply. Every context is built by
-// newRunContext from ctx's fields (D6). The result is plain data (no runs); see the plan, Task 5, "The result".
+// newRunContext from ctx's fields (D6). The result is plain data (no runs); see the plan, Task 5, "The result". It also names the
+// fields the search tried (`searched`, in search order; [] on an early status), which the card's summary reads.
 export function* historySearchSteps(ctx, { ranking, budget = HISTORY_BUDGET, reRank = true, fields = null } = {}) {
   if (!HISTORY_RANKINGS.includes(ranking)) throw new Error('unknown history ranking: ' + ranking);
   const orig = ctx.inputs;
   const early = (status) => ({
     status, ranking, winner: null, settings: null, changed: [], plan: null, runPlan: null, nowPlan: null, mult: null, stats: null, projection: null, gain: 0,
-    measure: null, report: null, allSurvived: false, c1Plan: null, ranked: 0, plannings: 0, budgetHit: false,
+    measure: null, report: null, allSurvived: false, c1Plan: null, ranked: 0, plannings: 0, budgetHit: false, searched: [],
   });
   if (orig.marketScenario) return early('scenario');
   if (!orig.cliffGuardEnabled) return early('off');
@@ -257,5 +258,6 @@ export function* historySearchSteps(ctx, { ranking, budget = HISTORY_BUDGET, reR
     ranked,
     plannings,
     budgetHit,
+    searched: searched.slice(),
   };
 }
