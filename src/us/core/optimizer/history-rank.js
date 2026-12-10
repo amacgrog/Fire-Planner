@@ -19,7 +19,7 @@ export function outcomeOf(value, depleted) {
   return depleted ? 0 : Math.max(0, value);
 }
 
-// Runs `plan` (or the automatic plan, when null) on `inputs` over every historical start year with a full run of data. Yields
+// Runs `plan` (or no plan (planMode 'off') when null; pass the automatic plan explicitly to run it) on `inputs` over every historical start year with a full run of data. Yields
 // { kind: 'step' } after each start year; returns { outcomes, survived, n }, each outcome the after-tax end value in the start
 // year's dollars (divided by the last row's cumulative inflation factor).
 export function* historyOutcomeSteps(ctx, inputs, plan) {

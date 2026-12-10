@@ -4,7 +4,7 @@ import { it, afterAll, expect } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 94;
+const NEW_COUNT = 60;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -121,26 +121,56 @@ it('HISTORY_RANKINGS lists the two rankings', async () => {
   c.expect(Object.isFrozen(HISTORY_RANKINGS)).toBe(true);
 });
 
+// Runs the generator to its end; returns the steps and the result.
+function drain(gen) {
+  const steps = [];
+  let r = gen.next();
+  while (!r.done) {
+    steps.push(r.value);
+    r = gen.next();
+  }
+  return { steps, result: r.value };
+}
+
 it('historyOutcomeSteps: survived / n equals the historical view success rate, one step a start year', async () => {
   const w = await world();
   const { historyOutcomeSteps } = await w.load('us/core/optimizer/history-rank.js');
   const { storeContext } = await w.load('us/core/projection/store-context.js');
   const { runHistoricalCyclesWith } = await w.load('shared/core/projection/simulate.js');
+  const { newRunContext } = await w.load('shared/core/projection/run-context.js');
+  const { simulateHistoricalWith } = await w.load('shared/core/projection/runs.js');
+  const { afterTaxEndValueUS } = await w.load('us/core/cliff-plan/solver.js');
+  const { HIST } = await w.load('shared/core/projection/historical-data.js');
   await w.setState({});
   const sc = storeContext();
-  const gen = historyOutcomeSteps(sc, sc.inputs, sc.plan);
-  let steps = 0;
-  let r = gen.next();
-  while (!r.done) {
-    c.expect(r.value).toStrictEqual({ kind: 'step' });
-    steps++;
-    r = gen.next();
-  }
+  const { steps, result } = drain(historyOutcomeSteps(sc, sc.inputs, sc.plan));
   const ref = runHistoricalCyclesWith(sc);
-  c.expect(r.value.n).toBe(ref.cycles.length);
-  c.expect(steps).toBe(ref.cycles.length);
-  c.expect(r.value.outcomes.length).toBe(r.value.n);
-  c.expect(r.value.survived / r.value.n).toBe(ref.successRate);
-  c.expect(r.value.outcomes.every((x) => x >= 0)).toBe(true);
-  c.expect(r.value.outcomes.filter((x) => x === 0).length >= r.value.n - r.value.survived).toBe(true);
+  c.expect(steps.every((x) => x.kind === 'step' && Object.keys(x).length === 1)).toBe(true);
+  c.expect(steps.length).toBe(ref.cycles.length);
+  c.expect(result.n).toBe(ref.cycles.length);
+  c.expect(result.outcomes.length).toBe(result.n);
+  c.expect(result.survived / result.n).toBe(ref.successRate);
+  c.expect(result.outcomes.every((x) => x >= 0)).toBe(true);
+  // One surviving start year rebuilt by hand, under the store's plan and (when that is null) under a plan of the cliff-guard
+  // household, so both the 'off' and the 'apply' branch run.
+  const check = (ctx, inputs, plan) => {
+    const { result: r } = drain(historyOutcomeSteps(ctx, inputs, plan));
+    const i = r.outcomes.findIndex((x) => x > 0);
+    c.expect(i >= 0).toBe(true);
+    const pathCtx = newRunContext({
+      inputs, taxYear: ctx.taxYear, taxFactors: [], plan, planMode: plan ? 'apply' : 'off', overrides: ctx.overrides, stats: ctx.stats, test: ctx.test,
+    });
+    const sim = simulateHistoricalWith(pathCtx, (y) => HIST[i + y]);
+    c.expect(!sim.depletedAge).toBe(true);
+    c.expect(r.outcomes[i]).toBe(Math.max(0, afterTaxEndValueUS(pathCtx, sim) / sim.rows.at(-1).cumFactor));
+  };
+  check(sc, sc.inputs, sc.plan);
+  let plan = sc.plan;
+  if (plan === null) {
+    await w.setState({ cliffGuardEnabled: true });
+    plan = storeContext({ withPlan: true }).plan;
+  }
+  c.expect(plan === null).toBe(false);
+  const sc2 = storeContext({ withPlan: true });
+  check(sc2, sc2.inputs, plan);
 });
