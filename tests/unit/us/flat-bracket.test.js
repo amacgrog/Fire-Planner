@@ -1,11 +1,12 @@
 // The flat-bracket card's pick (pickFlatBracket, src/us/core/optimizer/roth-schedule.js) and the optimizers' shared guardrail
 // (notWorseThan, src/us/core/optimizer/objectives.js): the guardrail pool, the latest depletion, the $1 tie and its tie-break,
-// and the "No conversions" row (bracket null): picked only when it beats every bracket in the pool.
+// and the "No conversions" row (bracket null): picked when it beats every bracket in the pool, or on a $1 tie with a picked
+// bracket whose run converts nothing (converts: false).
 import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 18;
+const NEW_COUNT = 22;
 const c = makeCounter();
 
 afterAll(({}, suite) => {
@@ -107,4 +108,23 @@ it('no conversions: nothing passes the guardrail, it is the latest depletion', a
   const { rs } = await load();
   const results = [{ bracket: null, depletedAge: 88, score: 1 }, { bracket: 10, depletedAge: 84, score: 50 }];
   c.expect(rs.pickFlatBracket(results, null, 10)).toBe(results[0]);
+});
+
+// PR 1 (history-ranking spec): the automatic plan can keep its own conversions-off planning, so the current bracket's row (the
+// dashboard's run) converts nothing and ties the "No conversions" row. The tie then goes to "No conversions" (owner, 2026-12-10):
+// only when the bracket row the tie-break would pick converts nothing (converts: false); a row without the field is unchanged.
+it('no conversions: a $1 tie with a picked bracket that converts nothing goes to no conversions', async () => {
+  const { rs } = await load();
+  const none = { bracket: null, depletedAge: null, score: 500 };
+  const results = [none, { bracket: 10, depletedAge: null, score: 400, converts: true }, { bracket: 22, depletedAge: null, score: 500, converts: false }];
+  c.expect(rs.pickFlatBracket(results, null, 22)).toBe(none);
+  // the current row is not tied: the lowest tied bracket is the pick, and it converts nothing
+  const low = [none, { bracket: 12, depletedAge: null, score: 499.5, converts: false }, { bracket: 22, depletedAge: null, score: 300, converts: true }];
+  c.expect(rs.pickFlatBracket(low, null, 22)).toBe(none);
+  // the picked bracket converts: it keeps the tie
+  const conv = [none, { bracket: 22, depletedAge: null, score: 500, converts: true }];
+  c.expect(rs.pickFlatBracket(conv, null, 22)).toBe(conv[1]);
+  // no "No conversions" row in the tie: the bracket, converting or not
+  const alone = [{ bracket: null, depletedAge: null, score: 100 }, { bracket: 22, depletedAge: null, score: 500, converts: false }];
+  c.expect(rs.pickFlatBracket(alone, null, 22)).toBe(alone[1]);
 });

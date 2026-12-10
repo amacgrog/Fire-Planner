@@ -179,7 +179,10 @@ Related: [magi-iteration.md](magi-iteration.md), [engine.md](engine.md), [us-hea
   `ownPlanCache`), so the row is exactly the dashboard's run after the user turns conversions off (`test_bracket_search.js`
   checks that). It is not the cliff plan's bracket search: the dashboard keeps converting while the box is on (the per-year sizing
   already offers a no-conversion year, `report.sized.noConvKept`). `pickFlatBracket` gives a $1 tie to the current bracket,
-  else the lowest tied converting bracket, and takes the row only when it beats every bracket in the pool. When it is the pick
+  else the lowest tied converting bracket, and takes the row when it beats every bracket in the pool or when that tied bracket's
+  run converts nothing (each row's `converts`; since V233 the automatic plan can keep its own conversions-off planning, so the
+  current row can tie the "No conversions" row while converting nothing; owner, 2026-12-10). That tie's summary names no gain:
+  "... — at your current N% bracket the plan converts nothing in any year, so it ends the same as not converting." When it is the pick
   the summary reads "Suggested: turn off the Roth conversion ladder (in the sidebar) rather than fill to ...
   N% bracket — ..." (the link's words a `guidance-field` button that calls `revealField('rothConvEnabled')`, wired in
   `roth-optimizer-controls.js`; the card has no Apply, as for a bracket, so the user changes the setting). Two caveats: the row's
