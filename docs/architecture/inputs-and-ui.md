@@ -37,6 +37,7 @@ Related: [lists.md](lists.md), [module-system.md](module-system.md), [test-inven
   on the JSON it hashes, never on `cliffPlanStore.key`) and `taxYear` for staleness. The with / without success rates run on
   Optimize's working copy (`storeRunContext(copy, { plan, planMode: 'apply' })` through `runHistoricalCyclesWith` /
   `monteCarloSummaryWith`), so the "with" Monte Carlo rate is the dashboard's after Apply.
+  A used plan stored under `lifetimeCost` (the goal left the card in V234) gets its own status line, "Applied for lowest lifetime tax + healthcare (no longer offered); Clear to use the automatic plan." (plus the stale sentence and the bracket clause as for any plan); a plan the guard does not use keeps the common "no longer beats" lines, and a market scenario keeps its "made for the normal market" lines. In the card's result, an end-value search with a used legacy plan that the automatic plan matches or beats (`winner === 'base'`) says so instead of "already the best".
   The guard (`isValidStoredPlan`) drops the whole plan to `null`, never a part, unless it is exactly `{ v: 1, plan, objective, mult,
   madeFor, taxYear, summary }` (`STORED_PLAN_KEYS`, in that order) with a plan of exactly `PLAN_KEYS` in order: intent ages
   string keys with `String(Number(k)) === k`, integers 0-120; each intent exactly `{ kind, line, ret }` from `PLAN_KINDS` /

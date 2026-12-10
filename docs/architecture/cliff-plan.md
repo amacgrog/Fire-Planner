@@ -431,14 +431,15 @@ step 4a").
   winner's `apply` run reproduces `measure` (a unit test). 14 plannings when nothing wins (base, which runs the sizing pass when it applies, the `[1, 1, 1]` start, 4
   per searched phase), more when a pass changes something, plus `sizedCount`; trials are not memoized by `mult` (pass 2 repeats pass 1's).
 - **The plan card** (`src/us/ui/results/plan-optimizer.js`, replacing the multi-lever card's UI in V140; the multi-lever search
-  itself was deleted in V149): `searchPlan(objective)` runs `optimizePlan(storeRunContext(state))`, then
+  itself was deleted in V149): `searchPlan(objective)` runs `optimizePlan(storeRunContext(state))` (the card has no goal choice since V234: its Search button
+  always passes `DEFAULT_OBJECTIVE_ID`, the end value; `searchPlan` keeps the parameter for the hook), then
   the "with" and "without" rates on the working copy through `storeRunContext(copy, { plan, planMode: 'apply' })`,
   `runHistoricalCyclesWith` and `monteCarloSummaryWith(ctx, mcPathCount)`. Apply is offered on a search win that gains more than
   $1 (`applyGateOpen`), lasts longer, or first draws on the house later (also on a win of a stored plan the guard does not use:
   Apply re-stores it under the searched objective; the plan line then describes the stored plan only), and refused when the inputs or the tax year changed since the search
   (`searchedFor`, `'<tax year>|<fingerprint>'`; every render also hides a drawn result's Apply and says "Your inputs changed
   since this search; search again." until the inputs are back to the searched ones). Apply, Clear, the status line and the fingerprint: [inputs-and-ui.md](inputs-and-ui.md). The flat-bracket card names "the applied plan" when `report.stored.used`.
-- **Hooks** (`src/us/ui/install-test-hooks.js`): `__test_optimizePlan(objective)` (the card's search, drawn into the card; a JSON
+- **Hooks** (`src/us/ui/install-test-hooks.js`): `__test_optimizePlan(objective)` (the card's search, drawn into the card; still takes `'lifetimeCost'`: the UI scripts make a legacy stored plan with it; a JSON
   copy of the result with `rates`), `__test_applyStoredPlan(result)` (default the card's last search; `false` when refused),
   `__test_clearStoredPlan()`, `__test_planOptimizerCard()` (what the card shows, and `ms`: the last Search's wall time, search and
   rates). The Vitest helper mirrors the search as `usOptimizer(w).optimizePlan(objective)` (`tests/unit/helpers/us-plan.js`, no

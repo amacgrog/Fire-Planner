@@ -178,7 +178,9 @@ import { render } from './render.js';
       if (laterHome) parts.push(`first draws on home equity later (${r.measure.homeDrawAge === null ? 'never' : `at ${r.measure.homeDrawAge}`} instead of at ${ref.homeDrawAge})`);
     }
     if (!offer) {
-      summaryEl.textContent = inUse
+      summaryEl.textContent = inUse && r.winner === 'base' && state.storedPlan && state.storedPlan.objective === 'lifetimeCost'
+        ? 'The automatic plan does at least as well on after-tax end value as your applied plan, which was applied for lowest lifetime tax + healthcare (no longer offered). Clear the applied plan to use the automatic plan.'
+        : inUse
         ? 'Your applied plan is already the best this search found.'
         : 'The automatic plan is already the best this search found.';
     } else if (reapply) {
@@ -294,7 +296,15 @@ import { render } from './render.js';
     }
     const stale = liveFingerprint(raw) !== sp.madeFor || sp.taxYear !== currentYear;
     if (stored.used) {
-      let text = !stale
+      // The lifetime-cost goal left the card (V234); a plan applied under it keeps its guard, and its line says it is no longer offered.
+      const legacy = 'Applied for lowest lifetime tax + healthcare (no longer offered); Clear to use the automatic plan.';
+      let text = sp.objective === 'lifetimeCost'
+        ? (!stale
+          ? legacy
+          : stored.reason === 'tie'
+            ? legacy + ' It was computed for different inputs; it still does at least as well as the automatic plan on these inputs.'
+            : legacy + ' It was computed for different inputs; it still beats the automatic plan on these inputs.')
+        : !stale
         ? 'Applied plan in use.'
         : stored.reason === 'tie'
           ? 'Applied plan in use. It was computed for different inputs; it still does at least as well as the automatic plan on these inputs. Re-run Optimize to refine it.'
@@ -335,14 +345,12 @@ import { render } from './render.js';
     document.getElementById('planOptimizerSearchBtn').addEventListener('click', (e) => {
       const btn = e.target;
       const originalLabel = btn.textContent;
-      const checked = document.querySelector('input[name="planObjective"]:checked');
-      const objective = checked ? checked.value : DEFAULT_OBJECTIVE_ID;
       btn.disabled = true;
       btn.textContent = 'Searching…';
       requestAnimationFrame(() => {
         setTimeout(() => {
           try {
-            renderPlanSearch(searchPlan(objective));
+            renderPlanSearch(searchPlan(DEFAULT_OBJECTIVE_ID));
           } finally {
             btn.disabled = false;
             btn.textContent = originalLabel;

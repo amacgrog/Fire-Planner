@@ -7596,3 +7596,10 @@ compares no conversions too, and picks it when not converting does better.
   mean +0.006%. 33 households proposed a `'b0'` age; 6 ran out of the 24-run budget before the `'b0'` walk finished.
 - Why so little: after #159 (V232) the fill counts dividends and gains, and the per-year sizing already offers `'none'`, the 10% top and the
   ACA and Medicaid lines, which cover the low-income years `'b0'` was for.
+
+## Plan optimizer: the lifetime-cost goal removed (2026-12-10, US V234)
+
+- The card's two goal radios (after-tax end value, lifetime tax + healthcare) are gone; Search always runs the end value (`DEFAULT_OBJECTIVE_ID`), and the intro says so.
+- Why: in the spec's 192-household table the lifetime-cost goal ignores the tax still owed on traditional accounts at the end, and with conversions on it lowers the worst 10% of outcomes in 34 of 96 households.
+- What stays: the registry objective (`US_OBJECTIVES.lifetimeCost`), `STORED_OBJECTIVE_IDS`, `isValidStoredPlan`, the guard (`storedPlanVerdict` on the plan's own objective) and `optimizePlan`'s `objective` option (tests, benches and `__test_optimizePlan('lifetimeCost')` use them). A plan applied earlier under it keeps working until cleared; its status line reads "Applied for lowest lifetime tax + healthcare (no longer offered); Clear to use the automatic plan.", and an end-value search that the automatic plan wins against it says so (SINGLE52 takes the `base` branch).
+- Snapshot `tests/snapshots/ui_us.json`: the two radio entries removed, every `domHash` / `reloadDomHash` and `textHash` / `textLength` moved; no projection figure moved.
