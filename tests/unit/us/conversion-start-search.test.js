@@ -3,7 +3,9 @@
 // run with rothConvStartAge at that age, 'none' at every sizable age before it), keeping a start only by bracketCandidateBetter
 // over the plan the block ends on with 'off'. `H` is household H, a made-up household (tests/unit/helpers/start-search-household.json:
 // MFJ, CT, A 36 retiring at 55, B 37 retired at 43, ACA and Medicaid on, guard and mix on, conversions at 22%, the window 48-78),
-// where the wide window converts nothing with 'off' (the no-conversion candidate kept). The report (report.sized.starts), Quick's
+// where the wide window converted nothing with 'off' (the no-conversion candidate kept; since V232, the fill counting the year's
+// interest and dividends, H's 'off' planning keeps the 10% bracket instead, and 'a kept start clears noConvKept' uses H at a spending
+// of 34,000). The report (report.sized.starts), Quick's
 // and Thorough's order, a kept start's summary, a window with no converting year, the exempt ages, never earlier than 'off' and
 // the toggle's guarantee on 6 scan-grid households and H, a market scenario reaching every start (its kept plan priced through
 // runSourceFor), and Optimize's one search. Engine outputs are compared between runs in one process.
@@ -103,12 +105,16 @@ it('the first converting age is a start when the window begins before it', async
   expect(narrowQ.s.ages.includes(F)).toBe(false);
 });
 
-// A kept start converts, so the report does not say the no-conversion candidate is the plan (H's 'off' planning keeps it) and the
-// summary prints the per-age list, not "Conversions: none".
+// A kept start converts, so the report does not say the no-conversion candidate is the plan (H34's 'off' planning keeps it) and the
+// summary prints the per-age list, not "Conversions: none". Re-found for V232 (the fill counts the year's interest and dividends;
+// the IRMAA cap's $1 margin): H's own 'off' planning now keeps the 10% bracket with no conv (noConvKept false); H at a spending of
+// 34,000 (35,500 in H; swept with spending 30,000-40,000, taxable, cash, dividend yield and HYSA rate) keeps the no-conversion
+// candidate with 'off', and Quick keeps a start at 61.
+const H34 = { ...H, spending: 34000 };
 it('a kept start clears noConvKept', async () => {
-  const off = await planned(H, 'off');
+  const off = await planned(H34, 'off');
   expect(off.out.report.sized.noConvKept).toBe(true);
-  const q = await planned(H, 'quick');
+  const q = await planned(H34, 'quick');
   expect(typeof q.s.kept).toBe('number');
   expect(q.out.report.sized.noConvKept).toBe(false);
   const { cliffPlanSummary } = await q.w.load('us/core/cliff-plan/planning.js');

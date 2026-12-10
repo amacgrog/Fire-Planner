@@ -482,7 +482,7 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   `irmaa: { filing, a: medA, b: medB }`, the two-year growth, `lo: preMagi` and `hi`; `apply` passes `hi` Infinity, a choice
   offering candidates inside the reach passes `preMagi + convertible`; the guard's own call
   at the phase end cannot be reused, it reads `inYrA` / `inYrB`, known only after the conversion), and resolves the target with
-  `bracketTop = (pct) => solveRothConversionTop(ctx, profile, convertible, year, pct, estTrad)`. On `-1` it converts
+  `bracketTop = (pct) => solveRothConversionTop(ctx, profile, convertible, year, pct, estTrad, estGain)`. On `-1` it converts
   `solveRothConversion` at `min(convertible, magiSafeRoom)` with `estTrad` below it (the bracket conversion under today's ceiling:
   the user's bracket, or the plan's searched one) and sets `convFell`. A line above `preMagi + convertible` is found (no upper bound in `apply`) and the
   resolver caps the conversion at the convertible balance (B6). The fill clamp still
@@ -505,6 +505,18 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   such year, not only a sized one) are in [magi-iteration.md](magi-iteration.md). *Stored plans* applied at V140-V150 run under the
   new fill silently (spec 4.5, owner-accepted, no compatibility code), and since the superset candidate (above) the guard's
   `storedPlanVerdict` can read `'score'` for a plan it read `'tie'` before.
+- **The fill counts the year's investment income and gains** (US V232). `solveRothConversionTop(ctx, profile, cap, yearIndex,
+  bracketPct, drawBelow, gainsBelow)` adds `profile.invOrd` (non-qualified dividends, bond and cash interest: ordinary income, as
+  `taxFor` counts it) to the fill's other income, and the year's gains (`gainsBelow`, plus `profile.invQual` and a lump year's
+  `lumpGainA + lumpGainB`) to the provisional income that sets taxable Social Security only, never to the ordinary total. Each is
+  added only when non-zero (as `drawBelow`), so a year without them gives the same doubles. Every engine caller passes the gain
+  beside the draw: the pass's `estGain` beside `estTrad` (the sized `bracketTop`, the plain fill, the `-1` fallback, both held-kind
+  probes), and `choose`'s `bracketTop` the realized `gain` beside `drawTrad`. Before V232 the fill saw `invOrd` (and the Social
+  Security it makes taxable) as room and converted past the bracket top. Two separate filers stay priced as one combined return
+  against one single bracket (as before); `taxFor` gives each return half of `invOrd` and the gains and its own lump gain, so loading
+  them on the one return under-fills such a couple further (the safe side). `gainsBelow` defaults to 0 (the pre-V232 fill). The pass loop needs nothing new:
+  `estGain` is already a carried estimate and in the convergence test (the secant step still moves only `estTrad`; a year whose
+  fill moves with the gain converges on the plain step, `tests/unit/us/conversion-fill-income.test.js`).
 - **Counters and the row.** At the kept pass of a year with a target: `planStats.convYears`, and `convApplied` or `convFellBack`
   (`convYears = convApplied + convFellBack`). The row gains `convChoice` (only on such a year's row): `'no conversion
   (tax-aware)'`, `'the top of the 12% bracket'`, `'just under IRMAA tier 2'`, `'just over the ACA credit floor'` (with
@@ -526,7 +538,7 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   `irmaa(c) = irmaaAt(...)` with the same pair. Year 0 without `irmaaPriorKnown`: `seStand0` around each `costAt`, then the year-0
   history doubles restored. The PA / RI 401(k) conversion fractions are not re-derived per candidate (C7).
 - **Candidates:** the bracket target (target `null`, the phase's own `conversionAmount`), `'none'`, `'b10'`..`'b35'` at distinct
-  amounts (`solveRothConversionTop` with the realized `drawTrad` below), one per `convLineTargets` entry over the lines
+  amounts (`solveRothConversionTop` with the realized `drawTrad` and `gain` below), one per `convLineTargets` entry over the lines
   `convLinesAt(preM, preA, preB, preM + convertible)` that resolves above 0, and `{ id: 'medicaid', ret, side: 'over' }` when the
   premium plus IRMAA just over the Medicaid line is lower than just under it (`yearPlanCandidates`' floor reading). Score:
   `convScore(c, lambda, dTax, dPremium, dIrmaa)` against `c = 0`, `lambda` the year's held `lambdaOf().lambda` (computed from the bracket
@@ -732,7 +744,7 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   intents); the sizing pass only decides whether a year already over converts. Measured at `6bab805` (Task 9r, against main
   `2fc43c7`): the all-none candidate ran in 541 and was kept in 99 of the 960 scan-grid plannings (mean 9.04 ages); 21 of the 25
   grid rows the walks left earlier than main are restored (most a year later than main), and no row is earlier than S3 before the
-  candidate (`9fb1163`) in any guard-on set; `conversion_sizing`'s kept sized plans 137 -> 145 (the keep floor, `FLOOR = 130`, reads
+  candidate (`9fb1163`) in any guard-on set; `conversion_sizing`'s kept sized plans 137 -> 145 (the keep floor, `FLOOR = 130` then, 76 since V232, reads
   it). The four grid rows still earlier than main were ones where the candidate was tried and refused (two by the family stage;
   one is ruling 11's residual), owner-accepted; the no-conversion candidate (above, V156) restores the two family-stage rows (HoH 58
   / 500k / 2M / 130k rule55, default 91 / 87 and smooth 91 / 86, main's) and the single 62 / 500k / 2M / 130k rows (326,510 x3), so

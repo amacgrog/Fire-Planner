@@ -43,7 +43,15 @@ import { MAGI_ITER_TOL } from '../projection/engine-state.js';
   // estTrad). Every engine path passes it (a sized bracket target since Batch 5 step 5b piece 3; the plain fill and the sized
   // fallback since the Batch 5 follow-ups, S1). It is added to the fill's other income only when non-zero, so a call with 0
   // (a pass whose estTrad is 0) gives the same doubles as before the draw was counted.
-  export function solveRothConversionTop(ctx, profile, maxAvailable, yearIndex, bracketPct, drawBelow) {
+  // gainsBelow (V232): the year's taxable gain from the draw (the pass's estGain; the `gains` taxFor gets). The fill counts the
+  // year's investment income as taxFor does: profile.invOrd (non-qualified dividends, bond and cash interest) is ordinary income,
+  // and gainsBelow, profile.invQual and a lump year's gains raise only the provisional income that sets taxable Social Security,
+  // never the ordinary total. Each is added only when non-zero, so a year without them gives the same doubles as before. Two
+  // separate filers are priced as one combined return against one single bracket and one single Social Security base (as before
+  // V232); taxFor gives each return half of invOrd and the gains and its own lump gain, so loading them all on the one return
+  // under-fills such a couple further (the safe side, never past either return's top). gainsBelow defaults to 0: a caller that
+  // omits it gets the pre-V232 fill, not NaN (which would make every comparison false and the fill silently 0).
+  export function solveRothConversionTop(ctx, profile, maxAvailable, yearIndex, bracketPct, drawBelow, gainsBelow = 0) {
     if (maxAvailable <= 0 || bracketPct === 0) return 0;
     const factor = taxIndexFactor(ctx, yearIndex),
       filing = FILING[profile.filing] ? profile.filing : 'single',
@@ -57,6 +65,9 @@ import { MAGI_ITER_TOL } from '../projection/engine-state.js';
         itemizedDeduction(ctx, yearIndex, 0, 0, profile.propertyTax || 0, profile.mortgageInterest || 0),
       ),
       targetGrossOrdinary = bracketCeilingReal(bracketPct, filing) * factor + deduction;
+    const invOrd = Math.max(0, profile.invOrd || 0);
+    let ssExtra = gainsBelow + Math.max(0, profile.invQual || 0);
+    if (profile.lumpOn === true) ssExtra += profile.lumpGainA + profile.lumpGainB;
     const ordinaryAt = (conv) => {
       if (joint) {
         // E1c (decision 8c): AGI is lower by the 162(l) deduction; QBI is not seen by the fill.
@@ -64,13 +75,15 @@ import { MAGI_ITER_TOL } from '../projection/engine-state.js';
         // E1e (decision 18): the pass's last-resort estimate, appended only when non-zero.
         if (profile.inhEstA || profile.inhEstB) other += (profile.inhEstA || 0) + (profile.inhEstB || 0);
         if (drawBelow !== 0) other += drawBelow;
-        const taxableSS = taxableSocialSecurity(profile.ssA + profile.ssB, other, filing);
+        if (invOrd !== 0) other += invOrd;
+        const taxableSS = taxableSocialSecurity(profile.ssA + profile.ssB, ssExtra !== 0 ? other + ssExtra : other, filing);
         return other + taxableSS;
       }
       let other = profile.otherA + (profile.otherB || 0) - ((profile.seHealthA || 0) + (profile.seHealthB || 0)) + conv;
       if (profile.inhEstA || profile.inhEstB) other += (profile.inhEstA || 0) + (profile.inhEstB || 0);
       if (drawBelow !== 0) other += drawBelow;
-      const taxableSS = taxableSocialSecurity(profile.ssA + (profile.ssB || 0), other, filing);
+      if (invOrd !== 0) other += invOrd;
+      const taxableSS = taxableSocialSecurity(profile.ssA + (profile.ssB || 0), ssExtra !== 0 ? other + ssExtra : other, filing);
       return other + taxableSS;
     };
     if (ordinaryAt(0) >= targetGrossOrdinary) return 0;
@@ -109,7 +122,8 @@ import { MAGI_ITER_TOL } from '../projection/engine-state.js';
   // estimate of this year's discretionary withdrawals.
   // Batch 5 follow-ups S1, Task 2f (spec 4.1, "The IRMAA tier within a year"): the IRMAA holds (engine MAGI; Infinity: none), the
   // lowest line a pass of the year read (the year loop keeps them, run-projection.js): the IRMAA cap is min(line, hold), household
-  // (irmaaHold) and per return (irmaaHoldA / irmaaHoldB). With every hold Infinity the ceiling is the very double it was without them.
+  // (irmaaHold) and per return (irmaaHoldA / irmaaHoldB), less MAGI_ITER_TOL since V232 (as the ACA cap). With every hold Infinity
+  // the ceiling is the very double it was without them.
 
   // load-time: a literal scratch object (the global NaN); reads nothing else.
   // CEIL_OUT (scratch, overwritten by the next call: read it right after the call): the IRMAA line(s) this call computed, before
@@ -192,9 +206,10 @@ import { MAGI_ITER_TOL } from '../projection/engine-state.js';
       // a held return's room (NaN: not held below its line), compared with the final room below
       let heldRoomA = NaN,
         heldRoomB = NaN;
+      // The IRMAA rooms are to each return's line (or hold) less MAGI_ITER_TOL (V232), as the ACA rooms (allowAca) are.
       if (!workingA && age >= 63) {
         const la = irmaaRoomFor(ctx, preMagiA, p.ssA || 0, returnStatusA(p.dependents), year),
-          roomA = allow(Math.min(la, irmaaHoldA), preMagiA, shareA);
+          roomA = allow(Math.min(la, irmaaHoldA) - MAGI_ITER_TOL, preMagiA, shareA);
         CEIL_OUT.lineA = la;
         if (irmaaHoldA < la) heldRoomA = roomA;
         if (roomA < room) CEIL_OUT.kind = 'irmaa';
@@ -202,7 +217,7 @@ import { MAGI_ITER_TOL } from '../projection/engine-state.js';
       }
       if (!workingB && ageB >= 63) {
         const lb = irmaaRoomFor(ctx, preMagiB, p.ssB || 0, 'single', year),
-          roomB = allow(Math.min(lb, irmaaHoldB), preMagiB, 1 - shareA);
+          roomB = allow(Math.min(lb, irmaaHoldB) - MAGI_ITER_TOL, preMagiB, 1 - shareA);
         CEIL_OUT.lineB = lb;
         if (irmaaHoldB < lb) heldRoomB = roomB;
         if (roomB < room) CEIL_OUT.kind = 'irmaa';
@@ -248,12 +263,16 @@ import { MAGI_ITER_TOL } from '../projection/engine-state.js';
         const ssH = irmaaSsOf(profile),
           line = magiForIrmaaLine(irmaaTierCeiling(ctx, irmaaMagiOf(preConvMagi, ssH, filing), filing, year), ssH, filing);
         CEIL_OUT.line = line;
-        const capI = Math.min(line, irmaaHold);
+        // The cap is the line (or the hold) less MAGI_ITER_TOL (V232, as the ACA cap since S3 Task 8b): a converged pass realizes at
+        // most MAGI_ITER_TOL over its estimate, so a year capped there lands at or under the tier's line, never cents over it (the
+        // next tier's surcharge two years on). Engine MAGI maps to Medicare's monotonically (magiForIrmaaLine), so at or under the
+        // engine line is at or under the tier. CEIL_OUT keeps the line itself (the release and the held tests read it).
+        const capI = Math.min(line, irmaaHold) - MAGI_ITER_TOL;
         if (capI < magiCeiling) CEIL_OUT.kind = 'irmaa';
         magiCeiling = Math.min(magiCeiling, capI);
         // Task 2g: the hold set the ceiling when it is below the line and no lower cap (the ACA 400% line's cap, the line less
         // MAGI_ITER_TOL, in a year at or under the line or not shown over it, 8d) did: a hold between that cap and the ACA line did not set it
-        CEIL_OUT.held = irmaaHold < line && irmaaHold <= magiCeiling;
+        CEIL_OUT.held = irmaaHold < line && irmaaHold - MAGI_ITER_TOL <= magiCeiling;
       }
     return magiCeiling;
   }
@@ -268,14 +287,14 @@ import { MAGI_ITER_TOL } from '../projection/engine-state.js';
   // is ever called.
   // drawBelow (Batch 5 follow-ups S1): the pass's estTrad, the draw the fill sits on (solveRothConversionTop); the test-only
   // rothAmountByAge branch ignores it.
-  export function solveRothConversion(ctx, profile, maxAvailable, yearIndex, ageKey, drawBelow) {
+  export function solveRothConversion(ctx, profile, maxAvailable, yearIndex, ageKey, drawBelow, gainsBelow) {
     if (maxAvailable <= 0) return 0;
     // Test-only (Batch 5 step 5a, the yardstick `tests/yardstick.mjs`): ctx.overrides.rothAmountByAge, absent from every
     // context the app builds, a Map<Partner-A age, nominal dollars>: the year converts that amount, bounded by maxAvailable
     // (the caller lifts the MAGI ceiling for a mapped age, run-projection.js). Checked first.
     const amountByAge = ctx.overrides.rothAmountByAge;
     if (amountByAge && amountByAge.has(ageKey)) return Math.min(maxAvailable, Math.max(0, amountByAge.get(ageKey)));
-    return solveRothConversionTop(ctx, profile, maxAvailable, yearIndex, convBracketFor(ctx, ageKey), drawBelow);
+    return solveRothConversionTop(ctx, profile, maxAvailable, yearIndex, convBracketFor(ctx, ageKey), drawBelow, gainsBelow);
   }
   // The bracket the year at Partner A's age `ageKey` fills to (0: convert nothing), as solveRothConversion resolves it. The
   // flat-bracket card's pinning override takes priority (carried only by a context that sets it, see above; keyed by Partner A's

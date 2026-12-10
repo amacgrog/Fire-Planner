@@ -7540,7 +7540,37 @@ compares no conversions too, and picks it when not converting does better.
 - One-off start-up check (before the throw was on): the report-mode summary at the end of `npm run test:ui` listed 26 keys, every one from a root script; no app or start-up writer. After the moves it was `none`.
 - Item 6 of `docs/roadmap.md` (centralized state writes) is closed: #154, #155, #156 and this PR.
 
-## Optimizer plan quality, PR 1: the no-conversion candidate (2026-12-08; V230 US)
+## Bracket fill counts dividends and gains; the IRMAA cap's $1 margin (2026-12-09; V232 US)
+
+- Plan `docs/superpowers/plans/2026-12-09-bracket-fill-dividends.md` (Opus review: approve with changes, taken). The Roth bracket fill
+  (`solveRothConversionTop`) left out `profile.invOrd` (non-qualified dividends, bond and cash interest), which `taxFor` taxes as
+  ordinary income, and left the year's gains out of the provisional income that sets taxable Social Security: it saw that income as
+  bracket room and converted past the top. It now adds `invOrd` to ordinary income and `gainsBelow` (the pass's `estGain`; `choose`'s
+  realized `gain`) + `invQual` + a lump year's gains to provisional income only, each when non-zero. Two filers stay one combined
+  return against one single bracket in the fill (unchanged approximation); `taxFor` gives each return half of `invOrd` and the
+  gains and its own lump gain, so the fill under-fills such a couple further (the safe side). `gainsBelow` defaults to 0. Canada's meltdown fill was checked: its `otherA`
+  already carries the investment income (not this bug; it ignores the year's realized gains and partner B's income).
+- Found by the change, fixed in its own commit: the IRMAA conversion cap sat at the tier line itself, without the ACA cap's $1 margin
+  (S3 Task 8b), so a year converged within MAGI_ITER_TOL could land cents over its tier (the next tier's surcharge two years on).
+  Scan-grid single person at 52 (401(k) 500k, taxable 2000k, spending 60k) at 67: $0.23 under its line before the fill fix, $0.70
+  over after it. The cap is now `min(line, hold) - MAGI_ITER_TOL`, household and per return; CEIL_OUT keeps the line.
+- Convergence census (the 384 conversions-on grid households, guard on and off, 28,032 years), main 1189d8ae -> this tree: forced
+  years 83 -> 82, cap picks 30 -> 27, years at 8 or more passes 700 -> 651, passes 64,956 -> 65,035. A Social Security phase-in
+  year whose fill moves with the gain converges unforced in 4 passes (`conversion-fill-income.test.js`).
+- `conversion_sizing`: kept sized plans 148 -> 85 (78 lost, 15 gained; 63 of the lost have the $2,000k taxable account, where the
+  old fill most overstated the room and sizing used to correct it); the never-earlier check still passes. The keep floor is re-based
+  (owner, 2026-12-09): floor(0.9 x 85) = 76 (was 130).
+- Fallout re-pinned (Vitest): the moved pins and the premise households re-found by the same sweeps (conv-held-by, conv-zero-by,
+  conversion-apply, conversion-fill-draw, conversion-none, conversion-plan, conversion-choose, conversion-answer,
+  conversion-start-search, stored-plan, order-lever, plan-search, split-order-floor, irmaa-magi, conversion-aca-ceiling); each test's
+  comment says what moved. `cliff_plan.js` T6.10 now uses 'std G hoh 66 1966 household smooth' at the default 'mid' timing (no std
+  scenario plans differently under 2026 and 2027 at the page's 'end' timing; this one does at 'mid'). `tests/golden.js` is unchanged; the US snapshot baseline moves on 63 of 564 scenarios (Canada
+  exact).
+- Fable review (2026-12-09): no correctness bug found. Taken: (f) in `irmaa-magi.test.js` now pins the $1 margin (its bounds
+  admitted the pre-V232 figures), the `gainsBelow = 0` default, the two-filer notes above. Left: the stay-under probe that
+  `conv-zero-by.test.js` dropped (stay-under years stay covered through the `heldMap` pins).
+
+## Optimizer plan quality, PR 1: the no-conversion candidate (2026-12-08; V233 US, merged after V232)
 
 - The automatic cliff plan's no-conversion candidate is now the household's own conversions-off planning (its stay-unders, orders and splits, with `'none'` at every sizable conversion age), not a bare conversions-off run; `noConvMemo` lets Optimize share the nested plannings (commits 1ce2d033, 48ee939e). Plan `docs/superpowers/plans/2026-12-08-pr1-full-no-conversion-candidate.md`.
 - Measured: `npm test` green with no snapshot movers (no `snapshot:update`). In a 99-household synthetic sample the automatic plan ends below conversions off (beyond the 0.1% keep tolerance) in 0 households, against 1 on main 1189d8ae (MFJ couple 58, 401(k) 250k + 250k, taxable 300k, spending 60k: 840,116 vs 851,890 real, 1.38%). Historical median and p10 counts unchanged. Speed: planning within +13 ms; Optimize within +15% except noise (two-return 75 re-measured +2.4%).

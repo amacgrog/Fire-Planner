@@ -9,7 +9,9 @@ const c = makeCounter();
 // keeps the user's 22% sized (another bracket before) and converts in one year fewer, so the per-age check ticks once less (37 before).
 // 37 since the withdrawal timing default became 'mid' (2026-11-28): the default plan (kept at the default, this suite's subject)
 // converts in one year more.
-const EXPECTED = 37;
+// 36 since V232 (the bracket fill counts the year's interest and dividends): the default plan's sizing moved from {60: 12%,
+// 63: 12%} (converting at 60-63) to {60: 12%, 62: none} (converting at 60, 61, 63), one converting year fewer (37 before).
+const EXPECTED = 36;
 
 const CA = 'us/core/analysis/conversion-answer.js';
 const NORMALIZE = 'us/ui/inputs/normalize-state.js';

@@ -1421,11 +1421,11 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
               preMagiB,
               shareA: profile.ownerShareA,
               convertible: convertibleT,
-              bracketTop: (b) => solveRothConversionTop(ctx, profile, convertibleT, year, b, estTrad),
+              bracketTop: (b) => solveRothConversionTop(ctx, profile, convertibleT, year, b, estTrad, estGain),
             });
             if (amount < 0) {
               // Batch 5 follow-ups S1 (spec 4.1): the fallback fill counts the pass's draw too (estUsed is already set above).
-              conversionAmount = solveRothConversion(ctx, profile, Math.min(convertibleT, magiSafeRoom), year, age, estTrad);
+              conversionAmount = solveRothConversion(ctx, profile, Math.min(convertibleT, magiSafeRoom), year, age, estTrad, estGain);
               convFell = true;
               ceilRead = true; // Task 2f, rule 0: the fallback solves under the ceiling
             } else conversionAmount = amount;
@@ -1441,7 +1441,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
               estUsed = true;
               convReadEst = true;
             }
-            conversionAmount = solveRothConversion(ctx, profile, conversionCap, year, age, estTrad);
+            conversionAmount = solveRothConversion(ctx, profile, conversionCap, year, age, estTrad, estGain);
             // PR 2 (Task 5b): an amount-map year in a basis year takes its gross directly and taxes its taxable part
             if (mapYear && basisOn) {
               convGross = conversionAmount;
@@ -1477,7 +1477,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
               const x = Math.min(convertibleT, conversionAmount + 1);
               if (x > 0) {
                 hookStats.heldFills++;
-                if (solveRothConversionTop(ctx, profile, x, year, convBracketFor(ctx, age), estTrad) === x) {
+                if (solveRothConversionTop(ctx, profile, x, year, convBracketFor(ctx, age), estTrad, estGain) === x) {
                   if (x === conversionAmount + 1) heldKind = sized ? 'sized' : natCapped ? 'plan' : ceilKind;
                   else if (convertibleT >= 1) heldKind = 'balance';
                 }
@@ -1532,7 +1532,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           // F is at least $1 (one fill call, capped at $1; the fill's inputs are still the pass's own here).
           hookStats.heldFills++;
           const bracketNow = convBracketFor(ctx, age);
-          if (solveRothConversionTop(ctx, profile, 1, year, bracketNow, estTrad) === 1) heldKind = 'stayUnder';
+          if (solveRothConversionTop(ctx, profile, 1, year, bracketNow, estTrad, estGain) === 1) heldKind = 'stayUnder';
           else if (bracketNow !== 0) zeroKind = 'full'; // R2-2: the same call, exact at x = 1: no room left in the bracket
         }
         // R2-2 'empty' / 'locked': a window year (not an amount-map age) under $1 that nothing held and that had nothing to convert;
@@ -2473,7 +2473,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
                 preMagiB: preB,
                 shareA: profile.ownerShareA,
                 convertible: convertibleT,
-                bracketTop: (b) => solveRothConversionTop(ctx, profile, convertibleT, year, b, drawTrad),
+                bracketTop: (b) => solveRothConversionTop(ctx, profile, convertibleT, year, b, drawTrad, gain),
               };
               // Year 0 without entered prior MAGIs: each candidate's premium reads IRMAA's stand-in at its own MAGI (seStand0, as the
               // settlement prices), and the histories are restored after.

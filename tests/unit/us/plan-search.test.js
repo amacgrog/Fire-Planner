@@ -53,7 +53,11 @@ const COUPLE58 = grid('single-couple', 58, 1500000, 300000, 130000, 'sepp');
 // returns, 62, 250,000 + 250,000 traditional, 300,000 taxable, spending 60,000 (rejected on the score, ranked first on endValue by
 // $25,950 against a threshold of $4,009); MFJ 58 / 750k+750k / 2M / 60k, MFJ 66 / 250k+250k / 300k / 60k and two returns 52 /
 // 750k+750k / 2M / 130k have it too.
-const COUPLE62 = grid('single-couple', 62, 500000, 300000, 60000);
+// Re-found for V232 (the fill counts the year's interest and dividends; the IRMAA cap's $1 margin): the 62 couple's endValue search
+// no longer wins (base). Of the four above, MFJ 58 and MFJ 66 store a winner the guard now uses ('better'); the two returns 52 /
+// 750k+750k / 2M / 130k still has the case (rejected on the score, ranked first on endValue by $496,069 against a threshold of
+// $15,519, neither plan depleting), and is the household now.
+const COUPLE52 = grid('single-couple', 52, 1500000, 2000000, 130000);
 const late = (x) => (x === null ? Infinity : x);
 const MEASURE_KEYS = ['depletedAge', 'homeDrawAge', 'score', 'value', 'cost'];
 const pick = (m) => ({ depletedAge: m.depletedAge, homeDrawAge: m.homeDrawAge, score: m.score, value: m.value, cost: m.cost });
@@ -189,20 +193,20 @@ it('a win by a later depletion (two returns 58 SEPP, endValue): the winner lasts
 });
 
 // A stored plan the guard does not use that wins the search's final rank (finding 1 of the second review): the search's own winner on
-// endValue for COUPLE62, stored under lifetimeCost. On its own objective it costs more than the automatic plan (rejected on the
+// endValue for COUPLE52, stored under lifetimeCost. On its own objective it costs more than the automatic plan (rejected on the
 // score); on endValue it is worth more. optimizePlan on endValue ranks it first ('current', not in use), measures its gain against
 // base (what runs today), and re-stored under endValue the guard uses it.
 it('a stored plan not in use that wins on the searched objective: winner current, the gain against base, used once re-stored', async () => {
   const S = await setup();
-  const found = (await S.optimize(COUPLE62)).r;
+  const found = (await S.optimize(COUPLE52)).r;
   c.expect(found.winner).toBe('search');
   const plan = found.plan;
   const sp = (objective) => ({ v: 1, plan, objective, mult: found.mult, madeFor: 'test', taxYear: 2026, summary: { gain: 0, success: { hist: [null, null], mc: [null, null] } } });
-  await S.w.setState({ ...COUPLE62, storedPlan: sp('lifetimeCost') });
+  await S.w.setState({ ...COUPLE52, storedPlan: sp('lifetimeCost') });
   const guarded = S.computeCliffPlan(await S.w.ctx()).report.stored;
   c.expect([guarded.used, guarded.reason]).toStrictEqual([false, 'score']);
-  const { r, ms } = await S.optimize({ ...COUPLE62, storedPlan: sp('lifetimeCost') });
-  console.log(`plan-search COUPLE62 stored lifetimeCost, endValue: ${r.plannings} plannings, ${(ms / 1000).toFixed(2)} s, winner ${r.winner}, gain ${r.gain.toFixed(2)}`);
+  const { r, ms } = await S.optimize({ ...COUPLE52, storedPlan: sp('lifetimeCost') });
+  console.log(`plan-search COUPLE52 stored lifetimeCost, endValue: ${r.plannings} plannings, ${(ms / 1000).toFixed(2)} s, winner ${r.winner}, gain ${r.gain.toFixed(2)}`);
   c.expect([r.current.inUse, r.current.reason]).toStrictEqual([false, 'score']);
   c.expect(r.winner).toBe('current');
   c.expect(r.plan).toBe(r.current.plan);
@@ -216,7 +220,7 @@ it('a stored plan not in use that wins on the searched objective: winner current
   c.expect(r.gain).toBe(gainInTodaysDollars(US_OBJECTIVES.endValue, ...(await S.copyRuns(r.plan, r.base.plan))));
   c.expect([r.current.bracketHonoured, r.current.converts]).toStrictEqual([true, true]);
   // re-stored under the searched objective (as Apply stores it), the guard uses it
-  await S.w.setState({ ...COUPLE62, storedPlan: sp('endValue') });
+  await S.w.setState({ ...COUPLE52, storedPlan: sp('endValue') });
   const reapplied = S.computeCliffPlan(await S.w.ctx());
   c.expect(reapplied.report.stored.used).toBe(true);
   c.expect(reapplied.plan).toBe(S.store.state.storedPlan.plan);
@@ -299,7 +303,13 @@ it('per-year conversion sizing on: NY 75, the trials unsized, the sized base win
 // traditional, 300,000 taxable, spending 60,000, no elections. Unsized, the search loses to the sized base; its [1, 1, 1] trial
 // sized (b12 at 66-68, as base's own conv, on the trial's own intents and bracket) beats it by about 7,000 in nominal end value, at
 // every k >= 1 (the best trial of the rank's order is [1, 1, 1]; its 9 trials plan 2 distinct plans).
-const SIZED66 = grid('single-couple', 66, 500000, 300000, 60000);
+// Re-found for V232 (the fill counts the year's interest and dividends; the IRMAA cap's $1 margin): that couple's sized trial no
+// longer converts (the search still wins, by $4,274, with conv null). Re-found by Optimize on endValue over the 384
+// conversions-on grid households: 111 search wins, 27 of them carrying conv; this one is the MFJ couple, 66, 750,000 + 750,000
+// traditional, 300,000 taxable, spending 60,000, no elections. Its sized base keeps no conv; the unsized search already wins
+// ([1, 1, 1], $9,464,427 against base's $9,449,822 nominal), and that trial sized (b10 at 70-72) adds $11,600 more ($9,476,027);
+// 9 trials, 2 distinct plans.
+const SIZED66 = grid('mfj', 66, 1500000, 300000, 60000);
 // The trials' rank order (plan-search.js): Rule A against base first, then the later depletion, the later first home draw, the
 // higher score; ties keep the search order (Array.prototype.sort is stable).
 const rankOrder = (trials, base) => {
@@ -396,7 +406,8 @@ it('sized trials: sizing off, or conversions off, is the unsized search (no tria
 
 // k = 0 (the option, or ctx.test.sizedTrials through testHooks.sizedTrials) is the search before Task 4: the winner is the trials'
 // own best (the first trial, replaced by each later one that ranks strictly better, as the coordinate search walks them), then the
-// final rank against base. SIZED66 on endValue (base wins) and NY 75 on lifetimeCost (the unsized search wins).
+// final rank against base. SIZED66 on endValue and NY 75 on lifetimeCost (the unsized search wins on both;
+// base won on the SIZED66 before V232).
 it('sized trials: k = 0 is the unsized search', async () => {
   for (const [label, patch, objective] of [
     ['SIZED66 endValue', SIZED66, 'endValue'],

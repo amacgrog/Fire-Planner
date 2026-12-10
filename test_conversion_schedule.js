@@ -16,7 +16,7 @@
 // over-the-line line names the 22%, 24%, 32% and 35% rows at 60-61; (9) 390 px; (10) a spending input: stale with the card, then the
 // schedule and the line follow the new run; (11) the 'aca' couple of tests/unit/us/conv-held-by.test.js: the ACA line at 60-64, the
 // balance at 65-66; (11b) one row named (singular); (12) a run held by nothing: the schedule is the converting rows with the flat
-// bracket, the line hidden; (13) the NY gap household at 100: the sized $0 rows and the IRMAA tier; (14) a run that holds but
+// bracket, the line hidden; (13) the NY gap household at 95: the sized $0 rows and the IRMAA tier; (14) a run that holds but
 // converts nothing (ruling 5): the line and the held rows under it; (15) the schedule never writes a cached row
 // (__test_freezeSimResults); (16) the screenshot household (the fixture at a 24% setting the plan turns into 22%, the ladder
 // 59-71): 59 held by the ACA line, 60-61 the bracket, 62-66 stayed under, 67-71 the IRMAA tier.
@@ -320,15 +320,17 @@ function readSchedule() {
 
   // 8. The fixture (Dana and Chris): the plan keeps the 10% bracket for the 22% setting and runs out at 95. The dashboard's run
   // converts only at 59, held there by the ACA line; 60-61 (over the line) have no room left in the 10% bracket (convZeroBy 'full');
-  // 62-63 stay under the line with a fill of 0 ('full') and 64-66 are the plan's stay-under ('stayUnder'), so 62-66 is one row (the
-  // stayed-under why for both); 67, the window's last year, has no room left again. The over-the-line line names the 22%, 24%, 32% and
-  // 35% rows at 60-61 (Task 10, measured 2026-11-03).
+  // 62-66 stay under the line with a fill of 0 ('full'), so 62-66 is one row (the stayed-under why); 67, the window's last year, has
+  // no room left again. The over-the-line line names the 22%, 24%, 32% and 35% rows at 60-61 (Task 10, measured 2026-11-03).
+  // V232 (the fill counts interest and dividends; the IRMAA cap's $1 margin): 64-66 lost their 'stayUnder' held kind (their fill is
+  // now 0, convZeroBy 'full'), as conv-held-by.test.js's re-pinned heldMap { 59: 'aca' } and conv-zero-by.test.js's FULL (60-67)
+  // say; the schedule drawn is unchanged (re-measured 2026-12-09).
   await setupFresh(FIXTURE.state);
   await openCard();
   const fx = await lines(), fxs = await read();
-  ok('8: premise: the held kinds (conv-held-by.test.js)', same(fx.heldMap, { 59: 'aca', 64: 'stayUnder', 65: 'stayUnder', 66: 'stayUnder' }), fx.heldMap);
+  ok('8: premise: the held kinds (conv-held-by.test.js)', same(fx.heldMap, { 59: 'aca' }), fx.heldMap);
   ok('8: the schedule: 59 held by the ACA line, 60-61 no room, 62-66 stayed under, 67 no room', same(fxs.drawn, [['59', await dollars(fx, 59), ACA], ['60-61', '$0', 'No room left in the 10% bracket'], ['62-66', '$0', STAY], ['67', '$0', 'No room left in the 10% bracket']]), fxs.drawn);
-  ok("8: premise: convZeroBy 'full' at 60-63 and 67", same(fxs.zeroBy, { 60: 'full', 61: 'full', 62: 'full', 63: 'full', 67: 'full' }), fxs.zeroBy);
+  ok("8: premise: convZeroBy 'full' at 60-67", same(fxs.zeroBy, { 60: 'full', 61: 'full', 62: 'full', 63: 'full', 64: 'full', 65: 'full', 66: 'full', 67: 'full' }), fxs.zeroBy);
   ok('8: the schedule is rulings 1-3 on the rows', asExpected(fxs), [fxs.drawn, fxs.expected]);
   ok('8: the line and the table both show (it converts at 59)', !fxs.none && !fxs.tableHidden, fxs);
   ok('8: the over-the-line line names the 22%-35% rows at 60-61', fx.over === "The 22%, 24%, 32% and 35% rows run out sooner: they convert at 60-61, when you're already over the ACA 400% line, so the extra tax buys no premium savings.", fx.over);
@@ -398,17 +400,22 @@ function readSchedule() {
   for (const a of [60, 61, 62]) plainWant.push([String(a), await dollars(none2, a), flat(12)]);
   ok('12: the schedule: 60-62, each its own row and the flat 12% bracket', same(none2s.drawn, plainWant), [none2s.drawn, plainWant]);
 
-  // 13. The NY gap household at 100 (conv-held-by.test.js): the sizing's 'none' years (66, 68, 69, 73) show at $0 with their own
-  // target; the IRMAA tier's years say so; the plan's stay-under years (60-62, 64; $0) stay under the line.
-  await setupFresh(ny.patch(100, 100));
+  // 13. The NY gap household (the family of conv-held-by.test.js's NY couple): the sizing's 'none' years show at $0 with their own
+  // target; the IRMAA tier's years say so; the plan's stay-under years ($0) stay under the line, one row. Until V232 this was the
+  // household at 100 (none at 66, 68-69, 73). V232 (the fill counts interest and dividends; the IRMAA cap's $1 margin) sized those
+  // years to the 12% top instead, so at 100 no year is a sized $0 any more (67-70 convert about $8.5-9.2k). Re-found 2026-12-09 by a
+  // scratch sweep of the three GAP_CASES at life 75-100 and spending 70k-120k: the NY household at 95, default spending, keeps every
+  // premise: 58 sized (the 12% top), 59 held by the ACA line, 60-64 the plan's stay-under (one row), 65-66 and 69-74 the IRMAA tier
+  // (converting), and 67-68 the sizing's 'none' (one collapsed $0 row with its target).
+  await setupFresh(ny.patch(95, 95));
   await openCard();
   const nyl = await lines(), nys = await read();
-  ok('13: premise: the held kinds (conv-held-by.test.js)', same(nyl.heldMap, { 58: 'sized', 59: 'aca', 60: 'stayUnder', 61: 'stayUnder', 62: 'stayUnder', 63: 'irmaa', 64: 'stayUnder', 65: 'irmaa', 66: 'sized', 67: 'irmaa', 68: 'sized', 69: 'sized', 70: 'irmaa', 71: 'irmaa', 72: 'irmaa', 73: 'sized', 74: 'irmaa' }), nyl.heldMap);
+  ok('13: premise: the held kinds', same(nyl.heldMap, { 58: 'sized', 59: 'aca', 60: 'stayUnder', 61: 'stayUnder', 62: 'stayUnder', 63: 'stayUnder', 64: 'stayUnder', 65: 'irmaa', 66: 'irmaa', 67: 'sized', 68: 'sized', 69: 'irmaa', 70: 'irmaa', 71: 'irmaa', 72: 'irmaa', 73: 'irmaa', 74: 'irmaa' }), nyl.heldMap);
   ok('13: the schedule is rulings 1-3 on the rows', asExpected(nys), [nys.drawn, nys.expected]);
   const nyAt = (age) => nys.drawn.find((r) => r[0] === age);
-  ok('13: the sized $0 years show their target', ['66', '73'].every((a) => same(nyAt(a), [a, '$0', 'No conversion (tax-aware)'])) && same(nyAt('68-69'), ['68-69', '$0', 'No conversion (tax-aware)']), nys.drawn);
-  ok('13: the IRMAA years say the tier', ['63', '65', '67', '70', '71', '72', '74'].every((a) => nyAt(a) && nyAt(a)[2] === IRMAA && nyAt(a)[1] !== '$0'), nys.drawn);
-  ok('13: 60-62 stayed under the line, one row', same(nyAt('60-62'), ['60-62', '$0', STAY]), nys.drawn);
+  ok('13: the sized $0 years show their target, one row', same(nyAt('67-68'), ['67-68', '$0', 'No conversion (tax-aware)']), nys.drawn);
+  ok('13: the IRMAA years say the tier', ['65', '66', '69', '70', '71', '72', '73', '74'].every((a) => nyAt(a) && nyAt(a)[2] === IRMAA && nyAt(a)[1] !== '$0'), nys.drawn);
+  ok('13: 60-64 stayed under the line, one row', same(nyAt('60-64'), ['60-64', '$0', STAY]), nys.drawn);
 
   // 14. Ruling 5: a run that holds but converts nothing. conv-held-by.test.js's guard-off brake couple (over the ACA line before
   // the conversion, held at $0 by the line at 60-64) with the ladder ending at 64: the nothing line shows, and under it the held

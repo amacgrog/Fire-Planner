@@ -130,9 +130,13 @@ it('a full budget tries no none age', async () => {
 });
 
 it("the all-none candidate turns a depleting household's over-the-line block off at once", async () => {
-  // couple, MFJ; age 52; 401(k) 250k A + 250k B; taxable 2000k; spending 130k; elections none (at 9fb1163: proposed 21, noneProposed
-  // 19, tried 24, accepted 0, the budget hit, plan.conv null, run-out 93 / home 87; 2fc43c7 94 / 88; planning's prototype 95 / 89)
-  const { on, s, k, mk, u, off, none, applied, greedyAccepts } = await planned(gridOf('mfj', 52, 500000, 2000000, 130000, 'none'));
+  // couple, MFJ; age 52; 401(k) 250k A + 250k B; taxable 2000k; spending 130k; elections sepp (re-found for V232 in the same scan
+  // grid: the fill counting the year's interest and dividends, the household with elections none now has its walk accept one age, so
+  // the block is no longer the walks' first change there; the sepp household is the one grid household whose walks accept nothing,
+  // budget spent, and whose all-none block alone is kept: unsized run-out 93 / home 87, kept 95 / 89). The old household (elections
+  // none) at 9fb1163: proposed 21, noneProposed 19, tried 24, accepted 0, the budget hit, plan.conv null, run-out 93 / home 87;
+  // 2fc43c7 94 / 88; planning's prototype 95 / 89
+  const { on, s, k, mk, u, off, none, applied, greedyAccepts } = await planned(gridOf('mfj', 52, 500000, 2000000, 130000, 'sepp'));
   // premise: the walks accept nothing on a depleting household with the budget spent, and one 'none' age alone cannot move it
   expect(s.accepted).toBe(0);
   expect(s.budgetHit).toBe(true);
@@ -157,10 +161,12 @@ it("the all-none candidate turns a depleting household's over-the-line block off
 });
 
 it("the all-none candidate only ever replaces the walk's plan by a better one", async () => {
-  // (b1) accepted after a walk that kept targets: single person, HoH (1 child b. 2016); age 52; 401(k) 500k A; taxable 2000k;
-  // spending 60k; elections none
+  // (b1) accepted after a walk that kept targets: single person, HoH (1 child b. 2016); age 58; 401(k) 500k A; taxable 2000k;
+  // spending 60k; elections none (re-found for V232 in the same scan grid: the fill counting the year's interest and dividends, the
+  // age-52 household's pass is no longer kept (accepted 3, the all-none candidate refused); at 58 the walks accept 6 and the
+  // candidate adds 5 'none' ages, 62-64 and 71-72)
   {
-    const { on, s, mk, applied, greedyAccepts } = await planned(gridOf('hoh', 52, 500000, 2000000, 60000, 'none'));
+    const { on, s, mk, applied, greedyAccepts } = await planned(gridOf('hoh', 58, 500000, 2000000, 60000, 'none'));
     expect(s.accepted > 0 && s.allNoneAges.length >= 2).toBe(true);
     const conv = on.plan.conv;
     expect(Object.keys(conv).length).toBe(s.accepted + s.allNoneAges.length);
@@ -193,11 +199,14 @@ it("the all-none candidate only ever replaces the walk's plan by a better one", 
 });
 
 // Found by S3, item 3: the no-conversion candidate (the none family, 'none' at every sizable conversion age, at the user's bracket),
-// tried after the pass and kept only by bracketCandidateBetter over the final plan. The household is the scan grid's `single 62;
+// tried after the pass and kept only by bracketCandidateBetter over the final plan. The household was the scan grid's `single 62;
 // 500k; 2000k; 130k; none`: the family stage keeps stay-unders that only suppress the over-the-line conversions, and neither walk
-// nor the all-none candidate gets back to the plan that converts nothing.
+// nor the all-none candidate gets back to the plan that converts nothing. Re-found for V232 (the fill counts the year's interest
+// and dividends; the IRMAA cap's $1 margin) in the same scan grid: that household's pass is now kept ('none' at 62-67 by the second
+// walk, at the 10% bracket), so the no-conversion candidate is not; of the grid's 5 households that keep it, this is `HoH 66; 500k;
+// 2000k; 130k; none`.
 it('the no-conversion candidate: kept over the final plan, converting nothing at any window age', async () => {
-  const patch = gridOf('single-person', 62, 500000, 2000000, 130000, 'none');
+  const patch = gridOf('hoh', 66, 500000, 2000000, 130000, 'none');
   // the household's own conversions-off planning (PR 1: the candidate is its plan, with 'none' at every sizable age), planned
   // first: each setup makes a new world
   const off = await (await setup({ ...patch, rothConvEnabled: false })).plan();
@@ -212,9 +221,9 @@ it('the no-conversion candidate: kept over the final plan, converting nothing at
   expect([on.plan.family, on.plan.intents, on.plan.orders, on.plan.splits]).toStrictEqual([off.plan.family, off.plan.intents, off.plan.orders, off.plan.splits]);
   expect(on.plan.bracket).toBe(on.plan.bracketFrom);
   expect(on.report.keptBracket).toBe(on.plan.bracketFrom);
-  // the window is 62-72 (rothConvStartAge 62, rothConvEndAge 72): 'none' at every age, and every window row converts 0
-  expect(on.plan.conv).toStrictEqual({ 62: 'none', 63: 'none', 64: 'none', 65: 'none', 66: 'none', 67: 'none', 68: 'none', 69: 'none', 70: 'none', 71: 'none', 72: 'none' });
-  for (let a = 62; a <= 72; a++) expect(mk.rows.find((x) => x.age === a).conversionAmount, `age ${a}`).toBe(0);
+  // the window is 66-72 (rothConvStartAge 66, rothConvEndAge 72): 'none' at every age, and every window row converts 0
+  expect(on.plan.conv).toStrictEqual({ 66: 'none', 67: 'none', 68: 'none', 69: 'none', 70: 'none', 71: 'none', 72: 'none' });
+  for (let a = 66; a <= 72; a++) expect(mk.rows.find((x) => x.age === a).conversionAmount, `age ${a}`).toBe(0);
   // appended last and named by keptIndex; the kept measure is the plan's applied run, and it beats every other candidate
   expect(on.report.keptIndex).toBe(on.report.candidates.length - 1);
   expect([k.depletedAge, k.homeDrawAge, k.value]).toStrictEqual([mk.depletedAge, mk.homeDrawAge, mk.value]);
@@ -231,10 +240,14 @@ it('the no-conversion candidate: kept over the final plan, converting nothing at
 });
 
 it('the no-conversion candidate is not kept where the pass already does better (the snapshot household)', async () => {
-  const { on, s } = await planned(null);
+  const { on, s, mk } = await planned(null);
   expect(s.noConvTried).toBe(true);
   expect(s.noConvKept).toBe(false);
-  expect(on.plan.family === 'none' && Object.keys(on.plan.intents).length === 0 && on.plan.conv !== null && Object.values(on.plan.conv).every((t) => t === 'none')).toBe(false);
+  // the plan is not the no-conversion candidate's: it converts in some year. V232 (the fill counts the year's interest and
+  // dividends; the IRMAA cap's $1 margin): the pass's kept conv is now { 62, 63, 64: 'none' } (the second walk's three none ages)
+  // with no intents, so the old proxy (family none, no intents, every conv target 'none') no longer told the two apart; the rows do
+  expect(on.plan.conv).toStrictEqual({ 62: 'none', 63: 'none', 64: 'none' });
+  expect(mk.rows.some((x) => x.conversionAmount > 0)).toBe(true);
 });
 
 // PR 1 (docs/superpowers/specs/2026-12-08-history-ranking-design.md, Part 1): the no-conversion candidate is the household's own

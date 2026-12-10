@@ -265,9 +265,11 @@ it('apply reproduces choose: the gap households, the two-return couple, a self-e
     c.expect(r.rows.every((row) => ('convChoice' in row) === (row.age in ci))).toBe(true);
   }
   c.expect(sizedTotal > 0).toBe(true);
-  // the year-0 Medicare household sizes year 0 (choose ran the bracket phase, apply runs only the sized one)
+  // the year-0 Medicare household sizes year 0 (choose ran the bracket phase, apply runs only the sized one). Re-measured for V232
+  // (the fill counts the year's interest and dividends; the IRMAA cap's $1 margin): its year-0 winner is the 10% bracket target
+  // ('none' before)
   const { choose } = await setup(MED);
-  c.expect(choose({}).sim.cliffConvIntents[66]).toBe('none');
+  c.expect(choose({}).sim.cliffConvIntents[66]).toBe('b10');
 });
 
 it("a 'none' winner with a kept order phase: the CA couple at 62; apply reproduces the year", async () => {

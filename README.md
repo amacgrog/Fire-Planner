@@ -234,8 +234,9 @@ keep separate data; use scenario export and import to move a plan between copies
 - Medicare premiums and IRMAA surcharges, with the two-year income lookback.
 
 **Conversions and planning**
-- A Roth conversion ladder that fills ordinary income, the year's own traditional withdrawals included, to the top of a chosen
-  federal bracket, capped below the next IRMAA tier and, while the year's income without the conversion is under it, below
+- A Roth conversion ladder that fills ordinary income, the year's own traditional withdrawals and taxable interest and dividends
+  included (and the Social Security its gains make taxable), to the top of a chosen federal bracket, capped $1 below the next IRMAA
+  tier and, while the year's income without the conversion is under it, below
   the ACA cliff (with the cliff guard off, below the ACA cliff in every marketplace year, as before).
 - The cliff plan (on by default): picks the years to keep income under an ACA, Medicaid or IRMAA line, or to fill
   above one, and, with conversions on, compares the other conversion brackets and per-year conversion sizes, including
