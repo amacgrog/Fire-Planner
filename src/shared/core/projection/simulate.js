@@ -208,11 +208,13 @@ import { monteCarloBands } from '../format/monte-carlo-bands.js';
     return monteCarloSummaryWith(storeContext(), pathCount);
   }
   // monteCarloSummary for a run context (cached; see successKey): the same paths as runMonteCarlo for the store's context.
-  export function monteCarloSummaryWith(ctx, pathCount) {
-    return cached(mcCache, RESULT_CACHE_LIMITS.mc, successKey('mc', pathCount, ctx), ctx, () => {
+  // An optional seed runs the paths of that seed (the key's args then carry it, so each seed has its own entry); left out, the key and
+  // the run are the inputs' own seed, computed on a miss only.
+  export function monteCarloSummaryWith(ctx, pathCount, seed) {
+    return cached(mcCache, RESULT_CACHE_LIMITS.mc, successKey('mc', seed === undefined ? pathCount : pathCount + ',' + seed, ctx), ctx, () => {
       const projectionYears = projectionYearsOf(ctx.inputs);
       const length = projectionYears + 1,
-        rand = mulberry32(monteCarloSeed(ctx.taxYear, pathCount, ctx.inputs));
+        rand = mulberry32(seed === undefined ? monteCarloSeed(ctx.taxYear, pathCount, ctx.inputs) : seed);
       const paths = [];
       for (let i = 0; i < pathCount; i++) {
         const series = bootstrapReturnSeries(length, rand);
