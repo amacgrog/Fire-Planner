@@ -206,7 +206,11 @@ it("the all-none candidate only ever replaces the walk's plan by a better one", 
 // walk, at the 10% bracket), so the no-conversion candidate is not; of the grid's 5 households that keep it, this is `HoH 66; 500k;
 // 2000k; 130k; none`.
 it('the no-conversion candidate: kept over the final plan, converting nothing at any window age', async () => {
-  const { w, on, s, k, mk, applied, makePlan } = await planned(gridOf('hoh', 66, 500000, 2000000, 130000, 'none'));
+  const patch = gridOf('hoh', 66, 500000, 2000000, 130000, 'none');
+  // the household's own conversions-off planning (PR 1: the candidate is its plan, with 'none' at every sizable age), planned
+  // first: each setup makes a new world
+  const off = await (await setup({ ...patch, rothConvEnabled: false })).plan();
+  const { w, on, s, k, mk, applied, makePlan } = await planned(patch);
   const { bracketCandidateBetter } = await w.load('us/core/cliff-plan/solver.js');
   const { cliffPlanSummary } = await w.load('us/core/cliff-plan/planning.js');
   expect(s.noConvTried).toBe(true);
@@ -214,7 +218,7 @@ it('the no-conversion candidate: kept over the final plan, converting nothing at
   // the pass's own figures stay the pass's: its walks and the all-none candidate kept nothing here
   expect(s.kept).toBe(false);
   expect(s.convIntents).toStrictEqual({ none: 0, bracket: 0, under: 0, over: 0 });
-  expect([on.plan.family, on.plan.intents, on.plan.orders, on.plan.splits]).toStrictEqual(['none', {}, null, null]);
+  expect([on.plan.family, on.plan.intents, on.plan.orders, on.plan.splits]).toStrictEqual([off.plan.family, off.plan.intents, off.plan.orders, off.plan.splits]);
   expect(on.plan.bracket).toBe(on.plan.bracketFrom);
   expect(on.report.keptBracket).toBe(on.plan.bracketFrom);
   // the window is 66-72 (rothConvStartAge 66, rothConvEndAge 72): 'none' at every age, and every window row converts 0
@@ -244,4 +248,91 @@ it('the no-conversion candidate is not kept where the pass already does better (
   // with no intents, so the old proxy (family none, no intents, every conv target 'none') no longer told the two apart; the rows do
   expect(on.plan.conv).toStrictEqual({ 62: 'none', 63: 'none', 64: 'none' });
   expect(mk.rows.some((x) => x.conversionAmount > 0)).toBe(true);
+});
+
+// PR 1 (docs/superpowers/specs/2026-12-08-history-ranking-design.md, Part 1): the no-conversion candidate is the household's own
+// conversions-off planning (a nested computeCliffPlan on { ...inputs, storedPlan: null, rothConvEnabled: false }) measured with
+// 'none' at every sizable age. The household is the review's MFJ 58 one: conversions off plans three aca400 stay-unders (62-64)
+// that the old candidate (no intents) could not hold, and ended above the automatic plan.
+it('the full no-conversion candidate: the automatic plan ends no lower than its own conversions-off planning', async () => {
+  const patch = gridOf('mfj', 58, 500000, 300000, 60000, 'none');
+  const S = await setup(patch);
+  const on = await S.plan();
+  const mOn = await S.applied(on.plan);
+  const O = await setup({ ...patch, rothConvEnabled: false });
+  const off = await O.plan();
+  const mOff = await O.applied(off.plan);
+  expect(late(mOn.depletedAge) >= late(mOff.depletedAge)).toBe(true);
+  // the keep tolerance, written out (bracketCandidateBetter's max($1, 0.1%))
+  expect(mOn.value >= mOff.value - Math.max(1, 0.001 * Math.abs(mOff.value))).toBe(true);
+  expect(on.report.sized.noConvKept).toBe(true);
+  // the stay-unders came across
+  expect(Object.keys(off.plan.intents).length > 0).toBe(true);
+  expect(on.plan.intents).toStrictEqual(off.plan.intents);
+  expect(Object.values(on.plan.conv).every((t) => t === 'none')).toBe(true);
+});
+
+it('a saved plan in the inputs does not reach the nested planning', async () => {
+  const patch = gridOf('mfj', 58, 500000, 300000, 60000, 'none');
+  const S = await setup(patch);
+  const before = await S.plan();
+  const { isValidStoredPlan } = await S.w.load('us/core/cliff-plan/plan-shape.js');
+  const store = await S.w.load('shared/core/store.js');
+  // a different valid plan (a converting one), in the stored shape plan-optimizer's applyStoredPlan writes
+  const sp = { v: 1, plan: S.makePlan({ bracket: 24, bracketFrom: 22 }), objective: 'endValue', mult: [1, 1, 1], madeFor: 'test', taxYear: 2026, summary: { gain: 0, success: { hist: [null, null], mc: [null, null] } } };
+  expect(isValidStoredPlan(sp)).toBe(true);
+  await S.w.setState({ ...patch, withdrawalTiming: 'end', storedPlan: sp });
+  expect(store.state.storedPlan).toStrictEqual(sp);
+  const after = await S.plan();
+  expect(after.report.stored !== undefined).toBe(true);
+  expect([after.report.sized.noConvTried, after.report.sized.noConvKept]).toStrictEqual([before.report.sized.noConvTried, before.report.sized.noConvKept]);
+  expect(after.report.candidates).toStrictEqual(before.report.candidates);
+  // the nested plannings' own results: any planning on inputs that hold a stored plan sets report.stored, so each memo value
+  // (a nested planning's return) must carry none
+  const { computeCliffPlan } = await S.w.load('us/core/projection/run-projection.js');
+  const memo = new Map();
+  computeCliffPlan(await S.w.ctx(), { noConvMemo: memo });
+  expect(memo.size > 0).toBe(true);
+  for (const res of memo.values()) expect(res.report.stored).toBe(undefined);
+});
+
+it('samePlanShape: equal regardless of key order; null equals an absent map', async () => {
+  const w = await world();
+  const { samePlanShape } = await w.load('us/core/cliff-plan/solver.js');
+  const x = { kind: 'under', line: 'aca400', ret: 'joint' },
+    y = { kind: 'under', line: 'aca400', ret: 'joint' },
+    base = { family: 'aca', intents: { 62: x, 63: y }, orders: { 60: 'traditional' }, splits: null, conv: { 62: 'none', 63: 'none' } };
+  expect(samePlanShape(base, { conv: { 63: 'none', 62: 'none' }, splits: null, orders: { 60: 'traditional' }, intents: { 63: { ...y }, 62: { ret: 'joint', line: 'aca400', kind: 'under' } }, family: 'aca' })).toBe(true);
+  // conv null against conv absent (and splits null against an absent map)
+  expect(samePlanShape({ ...base, conv: null }, { family: 'aca', intents: base.intents, orders: base.orders })).toBe(true);
+  // one differing intent line
+  expect(samePlanShape(base, { ...base, intents: { 62: x, 63: { ...y, line: 'medicaid' } } })).toBe(false);
+  // one extra order age
+  expect(samePlanShape(base, { ...base, orders: { 60: 'traditional', 61: 'traditional' } })).toBe(false);
+  // the family
+  expect(samePlanShape(base, { ...base, family: 'all' })).toBe(false);
+});
+
+// Review Focus 1 and 3: with the withdrawal toggle on, the candidate is the conversions-off lever planning (orders kept) when it
+// stands against the lever-free one, so the toggle-on plan never ends below toggle off's. The household (found on the grid's
+// 2000k-taxable rows with withdrawalMixEnabled: true): couple, MFJ; age 52; 401(k) 750k A + 750k B; taxable 2000k; spending 60k;
+// elections none, whose conversions-off planning holds orders.
+it('the toggle on: the plan never ends below toggle off (the conversions-off planning keeps orders)', async () => {
+  const patch = gridOf('mfj', 52, 1500000, 2000000, 60000, 'none');
+  const OffOn = await setup({ ...patch, rothConvEnabled: false, withdrawalMixEnabled: true });
+  const offLever = await OffOn.plan();
+  // premise: the conversions-off planning with the toggle on holds orders
+  expect(offLever.plan.orders !== null).toBe(true);
+  const T0 = await setup({ ...patch, withdrawalMixEnabled: false });
+  const m0 = await T0.applied((await T0.plan()).plan);
+  const T1 = await setup({ ...patch, withdrawalMixEnabled: true });
+  const on = await T1.plan();
+  const m1 = await T1.applied(on.plan);
+  expect(late(m1.depletedAge) >= late(m0.depletedAge)).toBe(true);
+  expect(late(m1.homeDrawAge) >= late(m0.homeDrawAge)).toBe(true);
+  // the keep tolerance, written out (bracketCandidateBetter's max($1, 0.1%))
+  expect(m1.value >= m0.value - Math.max(1, 0.001 * Math.abs(m0.value))).toBe(true);
+  // the lever candidate was kept: the conversions-off lever planning's orders came across
+  expect(on.report.sized.noConvKept).toBe(true);
+  expect(on.plan.orders).toStrictEqual(offLever.plan.orders);
 });

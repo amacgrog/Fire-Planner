@@ -70,6 +70,9 @@ import { rowTax } from '../../core/projection/row-cost.js';
         score: endValue.score(price, sim),
         lifetimeTax: sim.rows.reduce((sum, r) => sum + displayValue(rowTax(r), r.year, r.cumFactor), 0),
         depletedAge: sim.depletedAge,
+        // whether the run converts in any year (pickFlatBracket gives a tie with the "No conversions" row to that row when the
+        // picked bracket's run converts nothing)
+        converts: sim.rows.some((r) => convMoved(r) > 0),
         overAca: new Map(sim.rows.filter((r) => r.convOverAca).map((r) => [r.age, convMoved(r)])),
       };
     };
@@ -112,17 +115,21 @@ import { rowTax } from '../../core/projection/row-cost.js';
     } else if (!current || best.bracket === currentBracket) {
       summaryEl.innerHTML = `Your current <b>${currentBracket}%</b> bracket target already left the highest estimated after-tax end value of the targets tried here.`;
     } else {
+      // the tie the "No conversions" row takes from a bracket whose run converts nothing (pickFlatBracket): no gain to name
+      const sameEnd = best.bracket == null && current.converts === false && best.depletedAge === current.depletedAge;
       const gain = best.afterTaxEnd - current.afterTaxEnd,
         savings = current.lifetimeTax - best.lifetimeTax;
       // A bracket can win on lasting longer while its end value is lower (the pick prefers the guardrail, then the value).
       const lasts = (r) => (r.depletedAge ? `age ${r.depletedAge}` : 'the end of the plan'),
-        valueClause = gain > 0
+        valueClause = sameEnd
+          ? `at ${byPlan ? `${planName()}'s` : 'your current'} <b>${currentBracket}%</b> bracket the plan converts nothing in any year, so it ends the same as not converting`
+          : gain > 0
           ? `an estimated <b>${money(gain)}</b> more after-tax end value (end assets less the tax still owed on the traditional balance, ${unit})`
           : `the portfolio lasts until ${lasts(best)} instead of ${lasts(current)}`;
       const what = best.bracket == null
         ? `<button type="button" class="guidance-field" data-reveal-field="rothConvEnabled">turn off the Roth conversion ladder</button> (in the sidebar) rather than fill to ${byPlan ? `${planName()}'s` : 'your current'} <b>${currentBracket}%</b> bracket`
         : `fill to the <b>${best.bracket}%</b> bracket instead of ${byPlan ? `${planName()}'s` : 'your current'} <b>${currentBracket}%</b>`;
-      summaryEl.innerHTML = `Suggested: ${what} — ${valueClause}${gain > 0 ? (savings >= 0 ? ` and <b>${money(savings)}</b> less lifetime tax` : ` at <b>${money(-savings)}</b> more lifetime tax`) : ''}${gain > 0 && guarded ? ', without shortening how long the portfolio lasts' : ''}.`;
+      summaryEl.innerHTML = `Suggested: ${what} — ${valueClause}${gain > 0 && !sameEnd ? (savings >= 0 ? ` and <b>${money(savings)}</b> less lifetime tax` : ` at <b>${money(-savings)}</b> more lifetime tax`) : ''}${gain > 0 && !sameEnd && guarded ? ', without shortening how long the portfolio lasts' : ''}.`;
     }
     rowsEl.innerHTML = results
       .map(

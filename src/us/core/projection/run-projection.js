@@ -12,7 +12,7 @@ import { newRunContext } from '../../../shared/core/projection/run-context.js';
 import { getBondYears, getBridgeYears, bridgeOverAt, medicalGrowth, homeGrowthForYear } from '../../../shared/core/projection/year-factors.js';
 import { runSourceFor, pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { MAGI_ITER_MAX, MAGI_ITER_TOL, PREMIUM_SAME_TOL } from './engine-state.js';
-import { afterTaxValue, fillEligible, fillPlanOf, lineFamily, nextIrmaaTier, NO_PLAN, NO_PLANS, planMet, underEligible, underPlanOf, yearPlanCandidates, planCandidateBetter, bracketCandidateBetter, greedyAccepts, keptBracketOf, leverPlanStands, leverPassStands, userBracketStands, storedPlanVerdict, NO_THRESHOLDS, REACH_GROSS_UP, magiThresholds, lambdaEstimate, bridgeNeed } from '../cliff-plan/solver.js';
+import { afterTaxValue, fillEligible, fillPlanOf, lineFamily, nextIrmaaTier, NO_PLAN, NO_PLANS, planMet, underEligible, underPlanOf, yearPlanCandidates, planCandidateBetter, bracketCandidateBetter, greedyAccepts, keptBracketOf, leverPlanStands, leverPassStands, userBracketStands, samePlanShape, storedPlanVerdict, NO_THRESHOLDS, REACH_GROSS_UP, magiThresholds, lambdaEstimate, bridgeNeed } from '../cliff-plan/solver.js';
 import { BRACKET_CANDIDATES, PLAN_LEVERS, PLAN_LINE_IDS, lineNameOf, makePlan, orderPhasesOf, phaseOf } from '../cliff-plan/plan-shape.js';
 import { filingRow, taxYearOf } from '../tax/federal-rules.js';
 import { freeTraditionalFills, newWithdrawal, fillTraditional } from '../withdrawals/draws.js';
@@ -3631,7 +3631,10 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
   // candidate has `orders` and `splits` (counts) and `orderPhases`, and the report `keptOrderPhases` and `keptSplits` (a count).
   // Batch 5 step 5b piece 3, revision 2 (spec B0.11.3, B0.11.4): `sizing` (default true) lets the whole-run sizing pass run (below,
   // with search set and sizingApplies); Optimize's mult trials pass false.
-  export function computeCliffPlan(ctx, { search = true, mult = null, objective = 'endValue', rankEvenly = false, tieBracket = null, offMemo = null, levers = null, sizing = true, startSearch = null } = {}) {
+  // PR 1 (history ranking spec, Part 1): `noConvMemo` (default null: none), a caller-owned Map valid for one working copy of the
+  // inputs (as `offMemo`), holds the sizing block's nested conversions-off plannings, keyed `${objective}|${levKey}` (`levKey`
+  // '0' for no levers, else 'o' and / or 's'), each value computeCliffPlan's return.
+  export function computeCliffPlan(ctx, { search = true, mult = null, objective = 'endValue', rankEvenly = false, tieBracket = null, offMemo = null, levers = null, sizing = true, startSearch = null, noConvMemo = null } = {}) {
     const inputs = ctx.inputs;
     if (!inputs.cliffGuardEnabled) return { plan: null, report: null };
     const lev = levers && (levers.order || levers.split) ? levers : levers === null && inputs.withdrawalMixEnabled ? PLAN_LEVERS : null;
@@ -4008,34 +4011,63 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       sized = pass.report;
       sized.userTried = userTried;
       sized.userKept = userKept;
-      // The no-conversion candidate (Found by S3, item 3; docs/superpowers/plans/2026-11-04-s3-no-conversion-candidate.md):
-      // the `none` family (no intents, orders or splits) with 'none' at every sizable conversion age (sizedConvAges), one `apply`
-      // run at the user's bracket (it converts nothing, so the bracket does not change it; the plan then names no other bracket),
-      // skipped when the final plan already is that plan. It replaces the final plan (the pass's when kept, else the automatic
-      // best) only by bracketCandidateBetter, so no plan ends earlier or lower than without it. Why after the pass: tried at
-      // stage 0 (each bracket's `none` family with the proposal's 'none' ages, the owner's alternative B) it changed the base the
-      // greedy pass starts from, and 4 grid rows ended earlier (measured). With the levers the toggle's guarantee (B0.11.9) is
-      // held, as leverPassStands holds it, against toggle off's plan before the candidate. report.sized gains `noConvTried`
-      // and `noConvKept`; `kept`, `convIntents` and the rest stay the pass's own figures.
+      // The no-conversion candidate (Found by S3, item 3; docs/superpowers/plans/2026-11-04-s3-no-conversion-candidate.md; PR 1,
+      // history ranking spec Part 1): the household's own conversions-off planning, a nested computeCliffPlan on a shallow copy of
+      // the inputs with conversions off and no stored plan (search, sizing and the start search off: none applies with conversions
+      // off; no mult, offMemo or rankEvenly), whose plan (its family, stay-unders, orders, order phases and splits) is measured by
+      // one `apply` run on these inputs with 'none' at every sizable conversion age (sizedConvAges) at the user's bracket (it
+      // converts nothing, so the bracket does not change it; the plan then names no other bracket; `mult` is left out: only
+      // `choose` reads it). The nested plannings are counted in ctx.stats as any planning, and with a noConvMemo each runs once
+      // per objective and levers. `noConv`: the lever-free planning's measure (levers { order: false, split: false }), always
+      // computed (the no-conversion floor and toggle off's chain in the start search read it); with the levers, the lever
+      // planning's measure is the candidate when it stands against the lever-free one by leverPlanStands (as the A2 check holds
+      // the lever plan), else the lever-free one is. A measure is `fin` itself, with no run, when its plan is fin's
+      // (samePlanShape). The candidate replaces the final plan (the pass's when kept, else the automatic best) only by
+      // bracketCandidateBetter, so no plan ends earlier or lower than without it; it is tried (`noConvTried`) unless the final
+      // plan already is it. Why after the pass: tried at stage 0 (each bracket's `none` family with the proposal's 'none' ages,
+      // the owner's alternative B) it changed the base the greedy pass starts from, and 4 grid rows ended earlier (measured). With
+      // the levers the toggle's guarantee (B0.11.9) is held, as leverPassStands holds it, against toggle off's plan before the
+      // candidate. report.sized gains `noConvTried` and `noConvKept`; `kept`, `convIntents` and the rest stay the pass's own figures.
       let final = sized.kept ? pass.best : null;
       const fin = final || best,
         sizable = sizedConvAges(ctx),
         noneAll = {};
       for (const a of sizable) noneAll[a] = 'none';
-      const nAges = Object.keys(noneAll),
-        isNoConv = (x) => x.family === 'none' && x.ni === 0 && x.orders === null && x.splits === null && x.conv !== null && Object.keys(x.conv).length === nAges.length && nAges.every((a) => x.conv[a] === 'none');
-      sized.noConvTried = !isNoConv(fin);
-      sized.noConvKept = false;
-      // the no-conversion measure, for toggle off's end in the start search (fin itself when the candidate was skipped: fin is it)
-      let noConv = fin;
-      if (sized.noConvTried) {
-        const m = measure('none', {}, run('apply', makePlan({ bracket: from, bracketFrom: from, mult: useMult, conv: noneAll })), null, null, noneAll);
-        noConv = m;
-        if (bracketCandidateBetter(m, fin)) {
-          final = m;
-          keptBracket = from;
-          sized.noConvKept = true;
+      const noConvRes = (levOpt) => {
+        const key = `${objective}|${levOpt.order || levOpt.split ? (levOpt.order ? 'o' : '') + (levOpt.split ? 's' : '') : '0'}`;
+        let res = noConvMemo ? noConvMemo.get(key) : undefined;
+        if (res === undefined) {
+          const offCtx = newRunContext({ inputs: { ...inputs, storedPlan: null, rothConvEnabled: false }, taxYear: ctx.taxYear, taxFactors: null, plan: null, planMode: 'off', overrides: ctx.overrides, stats: ctx.stats, test: ctx.test });
+          res = computeCliffPlan(offCtx, { search: false, objective, levers: levOpt, sizing: false, startSearch: 'off' });
+          if (noConvMemo) noConvMemo.set(key, res);
         }
+        return res;
+      };
+      const noConvShape = (p) => ({ family: p.family, intents: p.intents, orders: p.orders, splits: p.splits, conv: noneAll });
+      const noConvMeasure = (res) => {
+        const p = res.plan,
+          shape = noConvShape(p);
+        if (samePlanShape(shape, fin)) return fin;
+        return measure(p.family, p.intents, run('apply', makePlan({ intents: p.intents, family: p.family, bracket: from, bracketFrom: from, levers: p.levers, orders: p.orders, orderPhases: p.orderPhases, splits: p.splits, conv: noneAll })), p.orders, p.splits, noneAll);
+      };
+      // the no-conversion measure (lever-free), for the floor below and toggle off's end in the start search
+      const noConvFree = noConvRes({ order: false, split: false }),
+        noConv = noConvMeasure(noConvFree);
+      let noConvCand = noConv;
+      if (lev) {
+        // a lever planning that ends on the lever-free plan's shape is the same plan: its measure is noConv's (no second run)
+        const levRes = noConvRes(lev);
+        if (!samePlanShape(noConvShape(levRes.plan), noConvShape(noConvFree.plan))) {
+          const noConvLev = noConvMeasure(levRes);
+          if (leverPlanStands(noConvLev, noConv)) noConvCand = noConvLev;
+        }
+      }
+      sized.noConvTried = !samePlanShape(fin, noConvCand);
+      sized.noConvKept = false;
+      if (sized.noConvTried && bracketCandidateBetter(noConvCand, fin)) {
+        final = noConvCand;
+        keptBracket = from;
+        sized.noConvKept = true;
       }
       // The no-conversion floor (bond reserve follow-ups PR B, review I1; no run): when the user pass ran and was not kept, search
       // off ends on the candidate whenever it beats the user's sized plan; so the candidate is kept here too when it does and the
@@ -4188,7 +4220,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           if (sized.offPass !== undefined) rep.offPass = sized.offPass;
           rep.userTried = userTried;
           rep.userKept = userKept;
-          rep.noConvTried = !isNoConv(offRes.best);
+          // (in this fallback the plan is toggle off's searched end, and its candidate is the lever-free noConv)
+          rep.noConvTried = !samePlanShape(offRes.best, noConv);
           // a kept start converts: the no-conversion candidate is not the plan (cliffPlanSummary reads noConvKept first)
           rep.noConvKept = offNoConvKept && offK === null;
           rep.starts = starts;

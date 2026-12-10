@@ -67,7 +67,9 @@ for (const [name, patch, keepsOrders] of [
 ])
   it(`the order-only track wins: ${name}`, async () => {
     const { both, ord, tracks } = await plans(patch);
-    c.expect(tracks).toBe(1);
+    // 2: this planning's order-only track and the one of its nested conversions-off lever planning (PR 1, the no-conversion
+    // candidate), whose lever choose records a split too
+    c.expect(tracks).toBe(2);
     c.expect(both.report.leverTrack).toBe('order');
     // the plan is the order-only planning's, with the caller's levers (a copy) and no split
     c.expect(both.plan).toStrictEqual({ ...ord.plan, levers: { ...BOTH } });
@@ -89,7 +91,8 @@ for (const [name, patch, keepsOrders] of [
 // $3,742; this one (2 splits, 3 orders) is the one that wins by a later depletion, 85 / 80 against the order-only plan's 84 / 79.
 it('the joint track wins: smooth, two returns, 58, 750k+750k, taxable 300k, 130k, SEPP, conversions on', async () => {
   const { both, ord, tracks, planCandidateBetter } = await plans(grid('smooth', 'single-couple', 58, 1500000, 300000, 130000, 'sepp', true));
-  c.expect(tracks).toBe(1);
+  // 2: this planning's order-only track and its nested conversions-off lever planning's (PR 1, the no-conversion candidate)
+  c.expect(tracks).toBe(2);
   c.expect(both.report.leverTrack).toBe('joint');
   c.expect(both.plan.splits !== null).toBe(true);
   c.expect(both.report.keptSplits).toBe(Object.keys(both.plan.splits).length);

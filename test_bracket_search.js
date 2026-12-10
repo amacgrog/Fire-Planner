@@ -365,6 +365,9 @@ function ok(desc, cond, detail) {
   // 58, 401(k) $250k each, $300k taxable, $60k spending, no elections; 15 of the grid's 384 converting households pick it at
   // V198) where not converting leaves more after tax at the end. The card stars that row, no bracket row, and the summary says
   // to turn the box off; its link shows the sidebar checkbox. 390 px: no horizontal scroll with the seventh row.
+  // Since V233 (PR 1: the automatic plan keeps the household's own conversions-off planning when it ends higher) this household's
+  // 22% plan converts nothing and ties the "No conversions" row to the cent; the tie goes to "No conversions" (owner, 2026-12-10),
+  // and the summary says the plan converts nothing at that bracket instead of naming a gain.
   const { scanHouseholds } = await import(pathToFileURL(path.resolve(__dirname, 'tests/unit/helpers/scan-grid.mjs')).href);
   const noConv = scanHouseholds({ conversions: true }).find((h) => h.g.filing === 'mfj' && h.g.age === 58 && h.g.trad === 500000
     && h.g.taxable === 300000 && h.g.spending === 60000 && h.g.elections === 'none');
@@ -385,14 +388,15 @@ function ok(desc, cond, detail) {
     const none = r.results[0], brackets = r.results.filter((x) => x.bracket !== null);
     return {
       best: r.best.bracket, noneScore: none.score, topScore: Math.max(...brackets.map((x) => x.score)),
+      currentConverts: r.results.find((x) => x.bracket === r.currentBracket).converts,
       labels: [...document.querySelectorAll('#rothOptimizerRows tr td:first-child')].map((td) => td.textContent),
       summary: document.getElementById('rothOptimizerSummary').textContent,
       link: !!document.querySelector('#rothOptimizerSummary [data-reveal-field="rothConvEnabled"]'),
     };
   });
-  ok('no conversions wins: the pick', win.best === null && win.noneScore > win.topScore + 1, win);
+  ok('no conversions wins: the pick (a tie with a current plan that converts nothing)', win.best === null && win.currentConverts === false && Math.abs(win.noneScore - win.topScore) <= 1, win);
   ok('no conversions wins: its row is starred, no bracket row is', win.labels[0] === 'No conversions ★' && win.labels.slice(1).every((t) => !t.includes('★')), win.labels);
-  ok('no conversions wins: the summary says to turn the box off', /^Suggested: turn off the Roth conversion ladder \(in the sidebar\) rather than fill to (your current|the cliff plan's) \d+% bracket — an estimated \$[\d,]+ more after-tax end value/.test(win.summary), win.summary);
+  ok('no conversions wins: the summary says to turn the box off', /^Suggested: turn off the Roth conversion ladder \(in the sidebar\) rather than fill to (your current|the cliff plan's) \d+% bracket — at (your current|the cliff plan's) \d+% bracket the plan converts nothing in any year, so it ends the same as not converting\.$/.test(win.summary), win.summary);
   ok('no conversions wins: the summary links the checkbox', win.link);
   await page.setViewportSize({ width: 390, height: 844 });
   ok('no conversions wins, 390x844: no horizontal scroll', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));

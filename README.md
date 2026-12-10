@@ -240,7 +240,7 @@ keep separate data; use scenario export and import to move a plan between copies
   the ACA cliff (with the cliff guard off, below the ACA cliff in every marketplace year, as before).
 - The cliff plan (on by default): picks the years to keep income under an ACA, Medicaid or IRMAA line, or to fill
   above one, and, with conversions on, compares the other conversion brackets and per-year conversion sizes, including
-  turning a run of over-the-cliff conversions off at once, or not converting at all; it keeps a choice only when the
+  turning a run of over-the-cliff conversions off at once, or not converting at all (judged as the planner would plan the household with conversions off, its stay-unders and withdrawal order included); it keeps a choice only when the
   projection does not run out sooner. The plan search can also turn a year's conversion off when that helps over the whole run.
   A conversion start-age search (Off / Quick / Thorough, Quick by default) also tries starting the conversions at later ages
   inside the window and keeps a later start only when the plan lasts at least as long and leaves more after-tax money at the end.
@@ -248,7 +248,7 @@ keep separate data; use scenario export and import to move a plan between copies
 - An optional tax-aware withdrawal order: the cliff plan also picks years to draw traditional money before taxable,
   and, on separate returns, whose accounts to draw first.
 - A Roth conversion bracket search card that shows the after-tax end value at each bracket, and with no conversions
-  at all (suggested, with a link to the sidebar box, when not converting does better), and the conversion
+  at all (suggested, with a link to the sidebar box, when not converting does better, or when the plan at your bracket converts nothing anyway), and the conversion
   schedule of the plan in use. The schedule lists every year of the conversion window, and any other year that converts or was held,
   with the reason for each: the bracket filled, or what held the conversion (the ACA 400% line, an IRMAA tier, the cliff
   plan's stay-under, the whole remaining balance, ...), and for a year that converts nothing, why (stayed under a line, no room

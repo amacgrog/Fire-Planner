@@ -227,6 +227,23 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
   export function leverPlanStands(leverBest, offBest) {
     return leverBest === offBest || planCandidateBetter(leverBest, offBest);
   }
+  // Whether two measures (or plans) are the same plan (PR 1, the no-conversion candidate; history ranking spec Part 1): the same
+  // `family`, `intents`, `orders`, `splits` and `conv`, each map compared key by key regardless of insertion order, values
+  // compared deeply (an intent value field by field), with a null or absent map equal to an empty one for the four top-level map
+  // fields only (`intents`, `orders`, `splits`, `conv`; a measure stores an empty map as null); nested values compare strictly.
+  export function samePlanShape(a, b) {
+    if (a.family !== b.family) return false;
+    const same = (x, y) => {
+      if (x === y) return true;
+      if (x === null || y === null || typeof x !== 'object' || typeof y !== 'object') return false;
+      const kx = Object.keys(x);
+      if (kx.length !== Object.keys(y).length) return false;
+      for (const k of kx) if (!Object.hasOwn(y, k) || !same(x[k], y[k])) return false;
+      return true;
+    };
+    for (const f of ['intents', 'orders', 'splits', 'conv']) if (!same(a[f] ?? {}, b[f] ?? {})) return false;
+    return true;
+  }
   // The lever pass's guard after sizing (Batch 5 follow-ups S3 Task 8e, ruling 24): the sized lever pass (`lever`) stands against
   // toggle off's sized pass (`off`) when leverPlanStands(lever, off), or when the passes' walk plans (`leverWalk`, `offWalk`: each
   // pass's result before the all-none candidate) stood by leverPlanStands and `off` runs out or first draws on home equity earlier

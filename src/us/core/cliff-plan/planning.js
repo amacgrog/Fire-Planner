@@ -34,7 +34,7 @@ let ownComputes = 0; // computeCliffPlan calls from ownPlanFor (read through own
       planMode,
       overrides: { rothBracketByAge: overrides.rothBracketByAge, withdrawalMixByAge: overrides.withdrawalMixByAge },
       stats: US_STATS,
-      test: { inhForce: testHooks.testInhForce, inhNoNeedAdj: testHooks.testInhNoNeedAdj, seCarryAt: testHooks.testSeCarryAt, seNoSettle: testHooks.testSeNoSettle, bracketSearchOff: testHooks.testBracketSearchOff, convSizingOff: testHooks.testConvSizingOff, convRunBudget: null, sizedTrials: testHooks.sizedTrials, replayCheck: testHooks.testReplayCheck, irmaaHoldOff: testHooks.testIrmaaHoldOff, acaProbeOff: testHooks.testAcaProbeOff, acaBrakeOff: testHooks.testAcaBrakeOff, iraPhaseoutOff: testHooks.testIraPhaseoutOff, startCheck: null },
+      test: { inhForce: testHooks.testInhForce, inhNoNeedAdj: testHooks.testInhNoNeedAdj, seCarryAt: testHooks.testSeCarryAt, seNoSettle: testHooks.testSeNoSettle, bracketSearchOff: testHooks.testBracketSearchOff, convSizingOff: testHooks.testConvSizingOff, convRunBudget: null, sizedTrials: testHooks.sizedTrials, noConvMemoOff: false, replayCheck: testHooks.testReplayCheck, irmaaHoldOff: testHooks.testIrmaaHoldOff, acaProbeOff: testHooks.testAcaProbeOff, acaBrakeOff: testHooks.testAcaBrakeOff, iraPhaseoutOff: testHooks.testIraPhaseoutOff, startCheck: null },
     });
   }
   // The planning context of `inputs` under the current tax year with the given override maps.
@@ -131,7 +131,8 @@ let ownComputes = 0; // computeCliffPlan calls from ownPlanFor (read through own
     // the targets' runs, '' when there are none or (an applied plan) when apply does not follow them (made for another setting)
     const sizedRuns = applied && !report.stored.bracketHonoured ? '' : convRunsOf(plan);
     const sizedNotKept = !applied && !!(report && report.sized && !report.sized.kept) && !(plan.conv && Object.keys(plan.conv).length);
-    // the no-conversion candidate kept (report.sized.noConvKept, Found by S3 item 3): the plan converts at no sizable age, so no
+    // the no-conversion candidate kept (report.sized.noConvKept, Found by S3 item 3): the plan converts at no sizable age (it may still carry the
+    // household's own stay-unders, orders and splits: the candidate is the conversions-off planning), so no
     // bracket clause and no list of 'none' ages, one sentence
     const noConv = !applied && !!(report && report.sized && report.sized.noConvKept);
     const conversions = noConv

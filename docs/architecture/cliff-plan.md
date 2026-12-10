@@ -179,7 +179,10 @@ Related: [magi-iteration.md](magi-iteration.md), [engine.md](engine.md), [us-hea
   `ownPlanCache`), so the row is exactly the dashboard's run after the user turns conversions off (`test_bracket_search.js`
   checks that). It is not the cliff plan's bracket search: the dashboard keeps converting while the box is on (the per-year sizing
   already offers a no-conversion year, `report.sized.noConvKept`). `pickFlatBracket` gives a $1 tie to the current bracket,
-  else the lowest tied converting bracket, and takes the row only when it beats every bracket in the pool. When it is the pick
+  else the lowest tied converting bracket, and takes the row when it beats every bracket in the pool or when that tied bracket's
+  run converts nothing (each row's `converts`; since V233 the automatic plan can keep its own conversions-off planning, so the
+  current row can tie the "No conversions" row while converting nothing; owner, 2026-12-10). That tie's summary names no gain:
+  "... — at your current N% bracket the plan converts nothing in any year, so it ends the same as not converting." When it is the pick
   the summary reads "Suggested: turn off the Roth conversion ladder (in the sidebar) rather than fill to ...
   N% bracket — ..." (the link's words a `guidance-field` button that calls `revealField('rothConvEnabled')`, wired in
   `roth-optimizer-controls.js`; the card has no Apply, as for a bracket, so the user changes the setting). Two caveats: the row's
@@ -313,7 +316,7 @@ step 4a").
   with a `mult` other than all ones runs every `choose` with it (the user's bracket's as `makePlan({ bracket: from, bracketFrom:
   from, mult })`) and returns a plan carrying it; `null` or `[1, 1, 1]` is today's plan.
 - **`computeCliffPlan(ctx, { search = true, mult = null, objective = 'endValue', rankEvenly = false, tieBracket = null, offMemo =
-  null, levers = null })`.** (`levers`: the order and split levers, below.) `objective` is a registry id (`objectiveById`; an unknown id throws): each measure gains `score` (its last key),
+  null, levers = null, noConvMemo = null })`.** (`levers`: the order and split levers, below; `noConvMemo`: the conversions-off plannings' memo, in the no-conversion candidate paragraph.) `objective` is a registry id (`objectiveById`; an unknown id throws): each measure gains `score` (its last key),
   the value for `endValue`, `cost === 0 ? 0 : -cost` for `lifetimeCost` (never `-0`), and `planCandidateBetter` /
   `bracketCandidateBetter` compare `score` (for `endValue` the value: unchanged). `rankEvenly` keeps the bracket by
   `bracketEvenBest(brackets, tieBracket)` (`solver.js`) over every bracket's best instead of the strict-win chaining from the
@@ -411,7 +414,7 @@ step 4a").
 - **`optimizePlan(ctx, { objective = 'endValue', levers = PLAN_LEVERS, sizedTrials })`** (`src/us/core/optimizer/plan-search.js`; engine,
   context first, no store import). `levers` goes to every search planning (Batch 5 step 4c, A8, and 4d, D10: the order and split
   levers run in the search with the toggle on or off; `{ order: false, split: false }` is the 4b search); candidate 0 stays `plan(inputs)`, the
-  automatic plan, which follows the toggle. An applied plan's order years run even with the toggle off, since `apply` reads `plan.orders` regardless. One working copy `{ ...ctx.inputs, storedPlan: null }`; every
+  automatic plan, which follows the toggle. `optimizePlan` makes one `noConvMemo` `Map` per call and passes it to every search planning, so the nested conversions-off plannings run once per working copy (`ctx.test.noConvMemoOff`, a Vitest-only seam, switches it off to compare). An applied plan's order years run even with the toggle off, since `apply` reads `plan.orders` regardless. One working copy `{ ...ctx.inputs, storedPlan: null }`; every
   planning and run gets a `newRunContext` from `ctx`'s fields over it (through `runSourceFor`: standard mode with no tax factors, or under a market scenario its mode and tax factors). Candidates: `base`, the
   copy's automatic plan (candidate 0); `current`, a valid stored plan run through `apply` on the copy (`inUse` by
   `storedPlanVerdict` on its own objective); the search: from `[1, 1, 1]` (a `rankEvenly` planning, `tieBracket` base's bracket,
@@ -635,6 +638,21 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   planning. With the levers the toggle's guarantee is held, as `leverPassStands` holds it, against toggle off's plan before the
   candidate (a toggle-on plan that the candidate does not beat stays; measured: 0 toggle-on rows earlier than toggle off on the 768
   grid rows, and the case never reached in 222 lever plannings).
+  **PR 1 (history ranking spec, Part 1, 2026-12-08): the candidate is the household's own conversions-off planning.** The plan
+  above lacked the stay-unders (and, with the toggle on, the orders) the conversions-off planning keeps, so the automatic plan
+  could end below simply turning conversions off (the grid's MFJ 58 / 500k / 300k / 60k: conversions off plans three `aca400`
+  stay-unders at 62-64). Now `noConvOf(levers)` runs a nested `computeCliffPlan` on `{ ...inputs, storedPlan: null,
+  rothConvEnabled: false }` (`search: false`, `sizing: false`, `startSearch: 'off'`, the caller's objective; no `mult`, `offMemo`
+  or `rankEvenly`), counted in `ctx.stats` as any planning (so a lever planning whose nested lever planning records a split counts
+  a second `orderTracks`), and measures its plan (family, intents, orders, order phases, splits) by one `apply` run with `'none'`
+  at every sizable age at the user's bracket (no `mult`: only `choose` reads it). The lever-free measure (`noConv`) is always
+  taken (the no-conversion floor and toggle off's start-search chain read it); with the levers the lever planning's measure is the
+  candidate when `leverPlanStands` it against the lever-free one. A measure whose plan is the final plan's (`samePlanShape`,
+  `solver.js`: family, intents, orders, splits and conv compared key by key, a null map equal to an empty one) is that plan, with
+  no run; `noConvTried` is `!samePlanShape(fin, candidate)` (stricter than the spec's "conv is 'none' at every sizable age": a final
+  plan that converts nothing but lacks the stay-unders is still compared). The fallback report's `noConvTried` compares toggle
+  off's best with the lever-free measure. `computeCliffPlan`'s `noConvMemo` option (a caller-owned Map for one working copy of the
+  inputs, keyed `${objective}|${levKey}`, `levKey` `'0'` or `'o'` / `'s'` / `'os'`) holds the nested plannings' returns.
   **Then the start-age search** (`rothConvStartSearch`: `'off'` | `'quick'` | `'thorough'`, default `'quick'` since the owner's
   2026-11-08 ruling; US V173+; plan `docs/superpowers/plans/2026-11-08-conversion-start-search.md`), last in the sizing block of
   `computeCliffPlan`, after the no-conversion candidate. Runs that skip `normalizeState` and lack the key (`tests/snapshot.js`,
