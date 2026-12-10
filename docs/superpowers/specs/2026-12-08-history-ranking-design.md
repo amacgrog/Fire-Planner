@@ -1,6 +1,6 @@
-# Ranking plans on market history (US plan optimizer), and two conversion fixes
+# Ranking plans on market history (US plan optimizer), and a conversion fix
 
-Status: design, 2026-12-08; Part 2 dropped 2026-12-09 (owner; see Part 2). US only (the plan optimizer card has no Canada counterpart). Owner decisions are marked
+Status: design, 2026-12-08; Part 2 dropped 2026-12-09 (owner; see Part 2); order revised 2026-12-10 (owner; see Order). US only (the plan optimizer card has no Canada counterpart). Owner decisions are marked
 **(owner)**; calls the author made and the owner can overturn are marked **(author's call)**.
 
 ## Why
@@ -16,6 +16,19 @@ A review on main `1189d8ae` (US V229, 2026-12-08) found:
   over every historical start year and with death at 75 / 85): the automatic plan wins the historical median in 53 of 69, but
   its worst-10% historical outcome is lower than conversions-off in 25 (up to -$386k real) and its success rate lower in 5.
   Converting pays tax now for a gain later, which hurts in bad sequences and early deaths; nothing in the planner weighs that.
+- Re-measure (2026-12-10): 99 households (every 4th conversions-on `scanHouseholds` household plus the 3 gap cases at 95), the
+  automatic plan against the conversions-off plan over every historical start year, 0.1% tolerance; old main `1189d8ae`, PR 1
+  (#158), PR 1 + #159 (current main):
+
+  | | old main | PR 1 | PR 1 + #159 |
+  |---|---|---|---|
+  | Worst 10% lower than conversions off (households) | 24 | 23 | 19 |
+  | Total worst-10% shortfall, real | $3.67M | $3.64M | $2.99M |
+  | Success rate lower than conversions off (households; in each, by one start year) | 11 | 11 | 9 |
+
+  Largest shortfall: $386k -> $364k real (single person, 58, 401(k) $1,500k, taxable $2,000k). Median better / worse: 50 / 14 -> 49 / 11.
+  PR 1 + #159 narrowed the gap but did not close it, which is the case for Part 3. This sample (99) differs from the scratch
+  check's (69), so its counts are not comparable with that bullet's 25.
 - Optimize's two objectives, measured on 192 grid households (every 8th, half conversions off, half on), winners re-run over
   history:
 
@@ -49,10 +62,20 @@ wants each to be a choice, and the plan found for it to be appliable.
    sets the winning settings and the plan in one undoable step.
 3. Remove "Lifetime tax + healthcare" from the card; keep "After-tax end value" **(owner)**.
 4. The automatic plan's no-conversion candidate becomes the full conversions-off plan **(owner)**.
-5. A deduction-only conversion size ("0% bracket") among the per-year sizing targets **(owner: the planner should be able to
-   choose it; author's call: where it is offered, below)**.
+5. (Dropped, 2026-12-09: Part 2.)
 6. A "buy the bonds now" choice beside "build closer to retirement", for bonds not already held, in both countries; the history
-   search tries both **(owner)**.
+   search tries both **(owner)**. It comes last (Part 2b), and only if Part 3 shows that bond timing matters.
+
+## Order (owner, 2026-12-10)
+
+1. Remove "Lifetime tax + healthcare" (Goal 3; done in the PR that revised this order; plan
+   `docs/superpowers/plans/2026-12-10-remove-lifetime-cost-goal.md`).
+2. Part 3, the history search, on the existing bond settings (`bondYears`, `bondTradPct`, `bridgeBondYears`) and conversions
+   on / off, without `bondStart: 'now'`.
+3. Part 2b ("buy the bonds now") last, and only if the history search shows bond timing matters; it would then be one more
+   value for the search.
+
+Part 1 is merged (#158); Part 2 was dropped (#160).
 
 ## Non-goals
 
@@ -87,8 +110,7 @@ wants each to be a choice, and the plan found for it to be appliable.
   figures are about 120 ms), one history run (all start years) 180-290 ms. A candidate is a planning plus a history run, about
   0.4-1 s; an exhaustive grid of the bond settings (about 96 combinations) would take a minute or more, so the search is a
   coordinate search (below).
-- Snapshots: Parts 1 and 2 move projection numbers (they change the automatic plan); the movers are listed and the owner OKs
-  them before `snapshot:update`. Part 3 changes no number until a plan is applied.
+- Snapshots: Part 1 moved projection numbers (merged as #158); Part 3 changes no number until a plan is applied.
 - Version badge bump (US) in every PR with a user-facing change; README and `docs/architecture/cliff-plan.md` updated in the same
   PR.
 
@@ -139,7 +161,7 @@ candidate it took the per-year shortlist slot from better whole-run targets (RI 
 the existing walks it changed 4 plans: 101 unchanged, MFJ 66 +0.335% and MFJ 58 +0.187%, start-search H -0.092% (its start chain
 kept 61, under the 0.1% keep margin), no depletion or home-draw age moved, median 0. After #159 (the fill counts dividends and
 gains) the per-year sizing's existing targets already cover the deduction-only years. Details: `docs/reference.md`, "Optimizer
-plan quality, PR 2 dropped". Part 2b is next.
+plan quality, PR 2 dropped". Part 3 is next (owner's order of 2026-12-10).
 
 A new per-year sizing target `'b0'`: **the largest conversion that adds no federal income tax** that year, capped at
 `convertible`. **(author's call, builder check)** It is found by bisection on the federal part of `taxFor` (the year's profile, the
@@ -162,7 +184,10 @@ Acceptance: a Vitest household whose early years have unused
 deduction converts exactly that room in those years when nothing else (ACA credit, state tax) outweighs it, and a Texas ACA
 household where the premium credit loss outweighs it does not.
 
-## Part 2b: buy the bonds now, or closer to retirement (its own PR, third; both countries)
+## Part 2b: buy the bonds now, or closer to retirement (last, only if Part 3 shows bond timing matters; both countries)
+
+This part is built only if the Part 3 search, on the existing bond settings, shows that when the bonds are bought matters; until
+then Part 3 does not use `'now'` or `bondNowMaxPct`.
 
 Today `bondStart` is `'build' | 'held'` in both countries (one shared control, `src/shared/ui/inputs/bond-start-buttons.js`).
 `'held'` is a fact (the entered balances already include the bonds). `'build'` moves stocks into bonds linearly over the last
@@ -195,7 +220,7 @@ the search should try buying now against building closer to retirement when the 
   (`src/us/ui/results/plan-optimizer.js:71`), so `'now'` enters the fingerprint, as `'held'` does. `bondNowMaxPct` is left out
   of the seed by name (both countries) and counted in the fingerprint only when `bondStart === 'now'`, appended last, so no
   existing seed or saved plan changes.
-- **Search (Part 3).** When the user's setting is not `'held'`, `bondStart` is a searched setting with the values `'build'` and
+- **Search (Part 3, if Part 2b is built).** When the user's setting is not `'held'`, `bondStart` is a searched setting with the values `'build'` and
   `'now'`; `'held'` is never searched or applied.
 
 Acceptance: `'build'` and `'held'` runs are byte-identical to today (snapshots unchanged); a Vitest household 10 years from
@@ -242,20 +267,21 @@ Settings searched (each only when it can change the run; **(author's call)** for
 - `bondYears` (retirement bonds): 0, 2, 3, 5, 7, 8, and the current value;
 - `bondTradPct`: 0, 50, 100, and the current value (only when the household has both traditional and Roth money);
 - `bridgeBondYears`: 0, 2, 4, 6, and the current value (only when a partner is under 59 1/2 at retirement);
-- `bondStart`: `'build'` / `'now'` (only when the setting is not `'held'`, and only when the reserve is not yet built: before
-  retirement or retiring this year; Part 2b), and with `'now'` its cap `bondNowMaxPct`: 10, 20, 30, 40 and the current value;
+- `bondStart`: `'build'` / `'now'`, **only if Part 2b is built** (order item 3; until then `bondStart` is not searched). Then only when
+  the setting is not `'held'`, and only when the reserve is not yet built: before retirement or retiring this year; and with
+  `'now'` its cap `bondNowMaxPct`: 10, 20, 30, 40 and the current value;
 - `rothConvEnabled`: on / off (only when on today).
 
 Each settings variant gets its own automatic plan (`computeCliffPlan` on the variant, the bracket search and sizing on; Part 1
-and Part 2 included). Coordinate search: start from the current settings; in a pass, for each setting in the order above, try
+included). Coordinate search: start from the current settings; in a pass, for each setting in the order above, try
 each other value, keep a strict win by the ranking; at most 3 passes; stop on a pass with no change. Then, at the winning
 settings, Optimize's multiplier trials (the existing `optimizePlan` search, its unsized trials and sized re-plannings) are
 re-ranked by the history ranking instead of the end value: each trial plan gets a history run; the best by the ranking
 replaces the automatic plan when it strictly wins.
 
 Budget: the search reports progress (`done / estimated`) and stops at `budget` candidates (default 60, **author's call**),
-returning the best so far and `budgetHit`. The budget is a safety stop, not a search length: one pass tries about 13 settings
-values (6 bond-year values, 2-3 splits, 3-4 bridge values, conversions off), so three passes are about 40 and Optimize's
+returning the best so far and `budgetHit`. The budget is a safety stop, not a search length: one pass tries about 14 settings
+values (6 bond-year values, 2-3 splits, 3-4 bridge values, conversions off), so three passes are about 42 and Optimize's
 re-ranked trials about 17 more; most searches end before 60 because a pass changes nothing. The PR measures how often the
 budget is hit on the grid sample; a "Quick / Thorough" choice (as the conversion start search has) is added only if it is hit
 often. Estimated wall time in the browser: 10-40 s for the gap households (to be measured;
@@ -278,12 +304,12 @@ history; your market scenario is not used here." Apply leaves the scenario setti
 
 **"Held" is not searched (owner, 2026-12-08).** `bondStart: 'held'` means the accounts you entered already include the bonds
 (nothing sold, no tax). That is a fact about your accounts, not a choice: the search never sets or clears it. When it is not
-held, the search tries buying now against building closer to retirement (Part 2b).
+held and Part 2b is built, the search tries buying now against building closer to retirement.
 
 ### Apply and the stored plan
 
 Apply is one `applyEdit('Applied plan', fn, { toast: true })`: it sets the changed fields (`bondYears`, `bondTradPct`,
-`bondStart` (`'build'` / `'now'` only), `bondNowMaxPct`, `bridgeBondYears`, `rothConvEnabled`) and `storedPlan` together, so Undo reverts all of it. When the winner's plan
+`bondStart` (`'build'` / `'now'` only) and `bondNowMaxPct` (both only if Part 2b is built), `bridgeBondYears`, `rothConvEnabled`) and `storedPlan` together, so Undo reverts all of it. When the winner's plan
 is the automatic plan at the new settings, `storedPlan` is set to null (cleared) rather than storing a copy, so the plan keeps
 adapting to later edits **(author's call)**.
 
@@ -384,8 +410,8 @@ accepts `'b0'` explicitly (it is not in `BRACKET_CANDIDATES`). The schedule's wh
   disabled, with "Turn off the market scenario to rank plans on market history."; the end-value ranking works as today.
 - **Monte Carlo row (I2).** Both columns run on the current inputs' seed (a seed argument added to `monteCarloSummaryWith`), so
   the row compares the same market paths.
-- **Budget (I8).** A pass is about 19 values (bond years 6, split 2-3, bridge 3-4, buy now / closer 1, caps 4, conversions 1), so
-  the budget default is 100 candidates, counting the settings search and the history runs of Optimize's trials together; when it
+- **Budget (I8).** A pass is about 14 values (bond years 6, split 2-3, bridge 3-4, conversions 1; Part 2b, if built, would add buy now / closer 1
+  and caps 4), so the budget default stays 100 candidates as a safety stop (the PR for Part 3 measures it), counting the settings search and the history runs of Optimize's trials together; when it
   is hit during the settings search, Optimize's re-ranking still runs at the best settings so far (its runs count beyond the
   budget). The PR measures wall time and hit rate on the grid sample before the default is final; Quick / Thorough only if it is
   hit often.
