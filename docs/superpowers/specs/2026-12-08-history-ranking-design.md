@@ -47,7 +47,7 @@ A review on main `1189d8ae` (US V229, 2026-12-08) found:
   `aca400` at 62-64); conversions off with no plan 772,334.
 - The conversion sizes stop at the top of the 10% bracket. A conversion that only uses the standard deduction (taxable income
   0, no federal tax) is not offered, though it is free in a low-income year unless it costs ACA credit, Medicaid, state tax,
-  0% long-term-gains room or Social Security taxation, all of which the engine already prices.
+  0% long-term-gains room or Social Security taxation, all of which the engine already prices. (Part 2; dropped 2026-12-09: after #159 the existing sizing targets cover these years.)
 
 People retire with different goals: the most money left, the best odds of not running out, or the best worst case. The owner
 wants each to be a choice, and the plan found for it to be appliable.
@@ -105,7 +105,7 @@ Part 1 is merged (#158); Part 2 was dropped (#160).
   cannot call it: **(author's call, builder check)** the search takes a `historyFor(ctx)` runner from its caller (as variants take
   a `contextFor` factory); the UI passes one built on `simulateHistoricalWith` over every start year that returns, per start
   year, the sim and its own path context (`pathContext`), which `runHistoricalCyclesWith` does not return today. The search
-  does not go through the 8-entry history cache (`RESULT_CACHE_LIMITS.hist`): 60 candidates would only evict the view's entries.
+  does not go through the 8-entry history cache (`RESULT_CACHE_LIMITS.hist`): 100 candidates would only evict the view's entries.
 - Cost, measured in Node (warm JIT except the first planning): a planning 200-700 ms on the gap households (the browser gate
   figures are about 120 ms), one history run (all start years) 180-290 ms. A candidate is a planning plus a history run, about
   0.4-1 s; an exhaustive grid of the bond settings (about 96 combinations) would take a minute or more, so the search is a
@@ -279,10 +279,10 @@ settings, Optimize's multiplier trials (the existing `optimizePlan` search, its 
 re-ranked by the history ranking instead of the end value: each trial plan gets a history run; the best by the ranking
 replaces the automatic plan when it strictly wins.
 
-Budget: the search reports progress (`done / estimated`) and stops at `budget` candidates (default 60, **author's call**),
+Budget: the search reports progress (`done / estimated`) and stops at `budget` candidates (default 100, I8 below; author's call),
 returning the best so far and `budgetHit`. The budget is a safety stop, not a search length: one pass tries about 14 settings
 values (6 bond-year values, 2-3 splits, 3-4 bridge values, conversions off), so three passes are about 42 and Optimize's
-re-ranked trials about 17 more; most searches end before 60 because a pass changes nothing. The PR measures how often the
+re-ranked trials about 17 more; most searches end well before the budget because a pass changes nothing. The PR measures how often the
 budget is hit on the grid sample; a "Quick / Thorough" choice (as the conversion start search has) is added only if it is hit
 often. Estimated wall time in the browser: 10-40 s for the gap households (to be measured;
 the PR records the figures).
@@ -329,7 +329,7 @@ was checked against history; search again." The owner may prefer dropping the st
 
 ### Removing "Lifetime tax + healthcare"
 
-The radio goes. `US_OBJECTIVES.lifetimeCost` stays in the registry (the planner's reports, `objectiveBreakdown` and the
+Done in US V234 (plan `docs/superpowers/plans/2026-12-10-remove-lifetime-cost-goal.md`). The radio goes. `US_OBJECTIVES.lifetimeCost` stays in the registry (the planner's reports, `objectiveBreakdown` and the
 candidates' `cost` read it). A saved plan stored under `lifetimeCost` keeps working as today (its guard still compares on
 `lifetimeCost`) **(author's call)**; its status line says "Applied for lowest lifetime tax + healthcare (no longer offered); Clear
 to use the automatic plan." `STORED_OBJECTIVE_IDS` keeps `'lifetimeCost'`.
@@ -374,7 +374,7 @@ An independent Fable review checked this spec against the code at `1189d8ae`. Wh
   caller's working copy only), and inputs with `storedPlan: null` and `rothConvEnabled: false`. Its memo is keyed by those inputs'
   JSON **and** the levers' and objective's ids; `mult` is not in the key because the nested planning never takes it.
 
-**Part 2 (`'b0'`, I7).** Not a bisection on `taxFor` (24 `taxFor` calls per sized year on the hot path, and nonrefundable credits
+**Part 2 (`'b0'`, I7; dropped with Part 2, 2026-12-09, #160).** Not a bisection on `taxFor` (24 `taxFor` calls per sized year on the hot path, and nonrefundable credits
 would make the room look larger than the deduction). A closed form instead: per return, the deduction (`federalDeduction`, the
 senior deduction included) less the return's other ordinary taxable income before the conversion, floored at 0; in a two-return
 year the room is converted on each partner's own return through the share, as a per-return line target is. The new resolver
@@ -411,7 +411,7 @@ accepts `'b0'` explicitly (it is not in `BRACKET_CANDIDATES`). The schedule's wh
 - **Monte Carlo row (I2).** Both columns run on the current inputs' seed (a seed argument added to `monteCarloSummaryWith`), so
   the row compares the same market paths.
 - **Budget (I8).** A pass is about 14 values (bond years 6, split 2-3, bridge 3-4, conversions 1; Part 2b, if built, would add buy now / closer 1
-  and caps 4), so the budget default stays 100 candidates as a safety stop (the PR for Part 3 measures it), counting the settings search and the history runs of Optimize's trials together; when it
+  and caps 4), so the budget default is 100 candidates as a safety stop (the PR for Part 3 measures it), counting the settings search and the history runs of Optimize's trials together; when it
   is hit during the settings search, Optimize's re-ranking still runs at the best settings so far (its runs count beyond the
   budget). The PR measures wall time and hit rate on the grid sample before the default is final; Quick / Thorough only if it is
   hit often.

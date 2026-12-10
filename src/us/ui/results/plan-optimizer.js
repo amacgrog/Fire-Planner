@@ -131,7 +131,7 @@ import { render } from './render.js';
     const rates = result.plan
       ? { with: successRates(copy, result.plan), without: successRates(copy, result.base.plan) }
       : null;
-    lastPlanSearch = { ...result, rates, searchedFor: searchKey() };
+    lastPlanSearch = { ...result, rates, searchedFor: searchKey(), storedObjective: state.storedPlan ? state.storedPlan.objective : null };
     lastPlanSearchMs = performance.now() - t0;
     return lastPlanSearch;
   }
@@ -178,7 +178,7 @@ import { render } from './render.js';
       if (laterHome) parts.push(`first draws on home equity later (${r.measure.homeDrawAge === null ? 'never' : `at ${r.measure.homeDrawAge}`} instead of at ${ref.homeDrawAge})`);
     }
     if (!offer) {
-      summaryEl.textContent = inUse && r.winner === 'base' && state.storedPlan && state.storedPlan.objective === 'lifetimeCost'
+      summaryEl.textContent = inUse && r.winner === 'base' && r.storedObjective === 'lifetimeCost'
         ? 'The automatic plan does at least as well on after-tax end value as your applied plan, which was applied for lowest lifetime tax + healthcare (no longer offered). Clear the applied plan to use the automatic plan.'
         : inUse
         ? 'Your applied plan is already the best this search found.'

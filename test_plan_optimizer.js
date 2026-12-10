@@ -186,7 +186,7 @@ const pctCells = (c) => c.rates.length === 2 && c.rates.every((r) => r.length ==
     const shownPct = (r) => `${r === 1 ? 100 : Math.min(99, Math.floor(r * 100 + 1e-9))}%`;
     ok('apply: the summary holds the rates shown', !!sp && shownPct(sp.summary.success.mc[0]) === found.rates[1][1] && shownPct(sp.summary.success.hist[1]) === found.rates[0][2], sp && sp.summary);
     const applied = await card(page);
-    ok('apply: "Applied plan in use."', applied.status === LEGACY_IN_USE && !applied.statusHidden, applied.status);
+    ok('apply: the legacy in-use line', applied.status === LEGACY_IN_USE && !applied.statusHidden, applied.status);
     ok('apply: the Apply button hides', !applied.applyShown);
     ok('apply: the dashboard rows are the stored plan\'s apply run', await rowsAre(page, sp.plan));
     ok('apply: the summary line names the applied plan', (await page.textContent('#cliffPlanSummary')).startsWith('Applied plan'), await page.textContent('#cliffPlanSummary'));
@@ -219,7 +219,7 @@ const pctCells = (c) => c.rates.length === 2 && c.rates.every((r) => r.length ==
     await sizingOff(page);
     const reloaded = await getStored(page);
     ok('reload: the stored plan survives', isDeepStrictEqual(reloaded, sp), reloaded);
-    ok('reload: "Applied plan in use." (not stale)', (await card(page)).status === LEGACY_IN_USE, (await card(page)).status);
+    ok('reload: the legacy in-use line (not stale)', (await card(page)).status === LEGACY_IN_USE, (await card(page)).status);
     ok('reload: the rows are the stored plan\'s', await rowsAre(page, sp.plan));
 
     // Stale but still winning: Partner A's life expectancy one year off (the first of these values where it still wins).
