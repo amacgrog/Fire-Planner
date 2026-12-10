@@ -380,8 +380,10 @@ it('history plan: fresh is kept and used even when the end-value guard would rej
   c.expect(typeof fp).toBe('string');
   // the same plan under 'endValue' loses on the score
   c.expect((await run({ ...CA140, storedPlan: stored(plan, 'endValue') })).report.stored.reason).toBe('score');
+  let freshConverts = null;
   for (const objective of ['histSurvive', 'histWorst']) {
     const out = await run({ ...CA140, storedPlan: hist(objective, fp) });
+    freshConverts = out.report.stored.converts;
     c.expect(out.report.stored.reason).toBe('kept');
     c.expect(out.report.stored.used).toBe(true);
     c.expect(Object.keys(out.report.stored)).toStrictEqual(STORED_KEYS);
@@ -389,7 +391,7 @@ it('history plan: fresh is kept and used even when the end-value guard would rej
   }
   // madeFor changed by one character: D16's stale report
   const bad = await run({ ...CA140, storedPlan: hist('histSurvive', fp.slice(0, -1) + (fp.endsWith('0') ? '1' : '0')) });
-  c.expect(bad.report.stored).toStrictEqual({ used: false, reason: 'stale', depletedAge: null, homeDrawAge: null, value: null, cost: null, bracketHonoured: true, converts: bad.report.stored.converts });
+  c.expect(bad.report.stored).toStrictEqual({ used: false, reason: 'stale', depletedAge: null, homeDrawAge: null, value: null, cost: null, bracketHonoured: true, converts: freshConverts });
   c.expect(bad.plan).toStrictEqual(first.plan);
   // the tax year one earlier
   c.expect((await run({ ...CA140, storedPlan: hist('histSurvive', fp, 2025) })).report.stored.reason).toBe('stale');
@@ -421,6 +423,11 @@ it('history plan: a stale plan runs nothing (the same engine counters as no stor
   const noneBond = await counted({ ...NY, storedPlan: null, bondYears: NY.bondYears === undefined ? 4 : NY.bondYears + 1 });
   c.expect(stale.delta).toStrictEqual(noneBond.delta);
   c.expect(stale.out.plan).toStrictEqual(noneBond.out.plan);
+  // one character of madeFor on the same inputs: the same counters as no stored plan
+  const staleChar = await counted({ ...NY, storedPlan: { ...hist, madeFor: fp + 'x' } });
+  c.expect(staleChar.out.report.stored.reason).toBe('stale');
+  c.expect(staleChar.delta).toStrictEqual(none.delta);
+  c.expect(staleChar.out.plan).toStrictEqual(none.out.plan);
   // back to the original inputs: fresh, kept, the stored plan runs (its intents are counted again)
   const fresh = await counted({ ...NY, storedPlan: hist });
   c.expect(fresh.out.report.stored.reason).toBe('kept');
@@ -453,5 +460,5 @@ afterAll(({}, suite) => {
   // run() ticks one check per stored-plan run, and the depletes case now needs one more try (190,000, not 180,000): 116 + 1;
   // the conv case (Batch 5 step 5b piece 3) adds 13, and its empty map (revision 2, M-1) 2; S1 (the fill counts the draw) moves the
   // depletes case one more try, to 200,000 (the stored 12% plan runs out at 96 against the re-planned plan's 97): 133.
-  expect(c.total).toBe(180); // 133 before Part 3's history-plan cases
+  expect(c.total).toBe(183); // 133 before Part 3's history-plan cases
 });

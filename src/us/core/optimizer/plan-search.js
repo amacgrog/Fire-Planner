@@ -55,8 +55,8 @@ function rankBetter(c, best, ref) {
 // A8, and 4d, D10), each with the conversion-sizing pass off (`sizing: false`; Batch 5 step 5b piece 3, revision 2, spec B0.11.4);
 // then, when base's planning ran the pass, the best `k` distinct trials re-planned with it on (the sized trials, below; `k` is
 // `sizedTrials`, else ctx.test.sizedTrials when set, else SIZED_TRIALS), whose best is the search's best. The gain (today's dollars, on the objective) is the winner's apply run against the apply run of what runs
-// today: `current` when the guard would use it (storedPlanVerdict on the stored plan's own objective, as computeCliffPlan
-// decides), else `base`.
+// today: `current` when the guard would use it (storedPlanVerdict on the stored plan's own objective, or historyPlanVerdict for a
+// history id, as computeCliffPlan decides), else `base`.
 // The result: `plan` (the winner's plan; null with the cliff plan off, and then base and current are null, the gain 0, the
 // winner 'base', the report null and no trials), `mult` (the winner plan's multipliers), `objective` (the objective's id),
 // `measure` (the winner's { depletedAge, homeDrawAge, score, value, cost }), `base` (candidate 0: its plan, its planning's
@@ -98,6 +98,7 @@ export function optimizePlan(ctx, { objective = 'endValue', levers = PLAN_LEVERS
   let current = null;
   const sp = orig.storedPlan;
   if (sp && isValidStoredPlan(sp)) {
+    // The apply run is kept even for a stale history plan, on purpose: `current` still competes in rankBetter and needs its measures.
     const sim = runOn(inputs, sp.plan),
       m = measureOn(inputs, sim);
     let reason;

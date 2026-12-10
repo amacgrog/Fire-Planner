@@ -1,6 +1,7 @@
 // The claiming card's text (SS claiming optimizer PR 4; couples, PR 5): a choice's name, the headline, a cell's label and tooltip, the longevity sentence and the fixed-axis lines
 
 import { compact, money } from '../../../shared/core/format/numbers.js';
+import { HISTORY_OBJECTIVE_IDS } from '../cliff-plan/plan-shape.js';
 import { claimPairGridPick, claimPick } from '../optimizer/claim-rank.js';
 
 // Every function reads a claiming search's result (claim-search.js, "The result" in the PR 3 plan) as plain data; `i` is a
@@ -445,7 +446,7 @@ import { claimPairGridPick, claimPick } from '../optimizer/claim-rank.js';
     if (r.plannings > 0)
       lines.push(couple ? 'The best cells and your current choice were re-checked with their own cliff plan; the other cells use the current plan.' : 'The best cells and your current choice were re-checked with their own cliff plan; the other cells and the end-age row use the current plan.');
     // D17: a plan checked against market history is dropped by every other-ages planning, so say what happens after applying.
-    if (storedPlan) lines.push(storedPlan.objective === 'histSurvive' || storedPlan.objective === 'histWorst' ? 'Applying other ages stops using your plan checked against market history; search again after applying.' : 'Re-run Plan search after applying.');
+    if (storedPlan) lines.push(HISTORY_OBJECTIVE_IDS.includes(storedPlan.objective) ? 'Applying other ages stops using your plan checked against market history; search again after applying.' : 'Re-run Plan search after applying.');
     return lines;
   }
   // The one line of a search that did not run (spec 7.4), else ''; for a couple (`axes` given) it names the partners whose amount is
