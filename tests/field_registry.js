@@ -17,7 +17,7 @@ const path = require('path');
 
 // Controls that are real inputs but not state fields (search box, scenario name, file picker, chart
 // and optimizer display toggles). Anything else must be registered.
-const UI_ONLY = ['fieldSearch', 'scenarioName', 'importScenarioInput', 'logScaleToggle', 'sankeyAge', 'msCrashAge', 'msDrop', 'msFallYears', 'msRecover', 'msRecoverYears', 'msInflation', 'msBondReturn', 'msHistStart', 'msHistAge', 'msHistEnd', 'msPresetShape', 'msSpellAge', 'msSpellYears', 'msSpellInflation', 'msSpellBond', 'msSpellStock'];
+const UI_ONLY = ['fieldSearch', 'planGoalEndValue', 'planGoalHistSurvive', 'planGoalHistWorst', 'scenarioName', 'importScenarioInput', 'logScaleToggle', 'sankeyAge', 'msCrashAge', 'msDrop', 'msFallYears', 'msRecover', 'msRecoverYears', 'msInflation', 'msBondReturn', 'msHistStart', 'msHistAge', 'msHistEnd', 'msPresetShape', 'msSpellAge', 'msSpellYears', 'msSpellInflation', 'msSpellBond', 'msSpellStock'];
 
 async function check(browser, planner) {
   const page = await browser.newPage();

@@ -48,7 +48,7 @@ import { rothAccountsNew, rothSlotSplit } from '../core/accounts/roth-ledger.js'
 import { rule55Applies, penaltyStatus } from '../core/accounts/penalty-status.js';
 import { assignLastCagrSims, lastCagrSims, renderChartView } from './charts/chart-view.js';
 import { computeRothOptimizer } from './results/roth-optimizer.js';
-import { applyStoredPlan, clearStoredPlan, planOptimizerCardState, searchPlanAndRender } from './results/plan-optimizer.js';
+import { applyStoredPlan, clearStoredPlan, planOptimizerCardState, runHistorySearchToEnd, searchPlanAndRender, setHistorySearchOpts, stepHistorySearch } from './results/plan-optimizer.js';
 import { applyClaim, claimingCardState, runClaimSearchToEnd, scheduleClaimSearch } from './results/claiming-card.js';
 import { assignCountryAnalysis } from '../../shared/ui/install-test-hooks.js';
 
@@ -380,7 +380,13 @@ import { assignCountryAnalysis } from '../../shared/ui/install-test-hooks.js';
     window.__test_tax = { FILING, filingStatusFor: withStoreCtx(filingStatusFor), childCredits: withStoreCtx(childCredits), standardDeduction: withStoreCtx(standardDeduction), seniorDeduction: withStoreCtx(seniorDeduction), saltCap: withStoreCtx(saltCap), itemizedDeduction: withStoreCtx(itemizedDeduction), federalDeduction: withStoreCtx(federalDeduction), mortgageInterestShare, mortgageSchedule: withStoreCtx(mortgageSchedule), SENIOR_DEDUCTION_LAST_YEAR, acaNetCost: withStoreCtx(acaNetCost), additionalMedicareTax, irmaaSurcharge: withStoreCtx(irmaaSurcharge), irmaaTierCeiling: withStoreCtx(irmaaTierCeiling), irmaaMagiOf, magiForIrmaaLine, returnStatusA, irmaaSsOf, ordinaryTax: withStoreCtx(ordinaryTax), longTermGainTax: withStoreCtx(longTermGainTax), niitTax, taxableSocialSecurity, stateIncomeTax: withStoreCtx(stateIncomeTax), taxFor: withStoreCtx(taxFor), STATE_RULES, taxIndexFactor: (y) => taxIndexFactor(storeContext({ withPlan: false }), y) };
     // The plan card (Batch 5 step 4a): its search on an objective, drawn into the card (a JSON copy of the result, the rates
     // included; an optional second argument is optimizePlan's levers, e.g. { order: false, split: false }, for tests only); Apply of a result (default the card's last search; false when there is none); Clear; what the card shows.
-    window.__test_optimizePlan = (objective, levers) => JSON.parse(JSON.stringify(searchPlanAndRender(objective, levers)));
+    // A history ranking ('histSurvive', 'histWorst'; Part 3, D13) runs the card's sliced job to its end at once; the third argument
+    // is historySearchSteps' { budget, reRank, fields } (tests only); null when the job was dropped.
+    window.__test_optimizePlan = (objective, levers, opts) => JSON.parse(JSON.stringify(searchPlanAndRender(objective, levers, opts)));
+    // Runs a started history job to its end (no timer); runs one slice of it; sets what the card's own history Search passes besides the ranking (tests only).
+    window.__test_flushHistorySearch = () => runHistorySearchToEnd();
+    window.__test_stepHistorySearch = () => stepHistorySearch();
+    window.__test_setHistorySearchOpts = (opts) => setHistorySearchOpts(opts);
     window.__test_applyStoredPlan = (result) => applyStoredPlan(result);
     window.__test_clearStoredPlan = () => clearStoredPlan();
     window.__test_planOptimizerCard = () => planOptimizerCardState();
