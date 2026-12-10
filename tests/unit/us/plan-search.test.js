@@ -465,6 +465,38 @@ it('a stored history plan: fresh is in use as kept (scored on the end value); a 
   c.expect([stale.current.inUse, stale.current.reason]).toStrictEqual([false, 'stale']);
 });
 
+// Part 3, Task 5: optimizePlan is optimizePlanSteps drained. The generator yields { kind: 'plan-next' } before and { kind: 'step' }
+// after every planning, and each trial carries its planning's plan and report (a sized one its sized re-planning's too), so the
+// history search can re-rank them and show the winner's report. SIZED66 (about 1 s): the search wins with a sized trial's plan, 2 trials sized.
+it('optimizePlanSteps: plan-next and step around every planning; every trial carries its plan and report, a sized one sized.plan', async () => {
+  const S = await setup();
+  const { optimizePlanSteps, optimizePlan } = await S.w.load('us/core/optimizer/plan-search.js');
+  const { PLAN_KEYS } = await S.w.load('us/core/cliff-plan/plan-shape.js');
+  await S.w.setState(SIZED66);
+  const gen = optimizePlanSteps(await S.w.ctx());
+  const kinds = [];
+  let x = gen.next();
+  for (; !x.done; x = gen.next()) kinds.push(x.value.kind);
+  const r = x.value;
+  c.expect(kinds.filter((k) => k === 'plan-next').length).toBe(r.plannings);
+  c.expect(kinds.length).toBe(2 * r.plannings);
+  c.expect(kinds.every((k, i) => k === (i % 2 === 0 ? 'plan-next' : 'step'))).toBe(true);
+  c.expect(r.sizedCount > 0).toBe(true);
+  for (const t of r.trials) {
+    c.expect(Object.keys(t)).toStrictEqual(['mult', 'measure', 'plan', 'report', 'sized']);
+    c.expect(Object.keys(t.plan)).toStrictEqual(PLAN_KEYS.slice());
+    if (t.sized !== null) {
+      c.expect(Object.keys(t.sized)).toStrictEqual(['measure', 'plan', 'report']);
+      c.expect(Object.keys(t.sized.plan)).toStrictEqual(PLAN_KEYS.slice());
+    }
+  }
+  // the search's winner is one of the trials' plans, with its report (the very objects)
+  c.expect(r.winner).toBe('search');
+  c.expect(r.trials.some((t) => (t.plan === r.plan && t.report === r.report) || (t.sized !== null && t.sized.plan === r.plan && t.sized.report === r.report))).toBe(true);
+  // the drained generator is optimizePlan
+  c.expect(optimizePlan(await S.w.ctx())).toStrictEqual(r);
+});
+
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
   // 197 + 1: the stored-plan case now first asserts that the search found a winner to store (found.winner is 'search').
@@ -474,5 +506,6 @@ afterAll(({}, suite) => {
   // + 56: the sized-trials cases (Task 4): the sized win 28 (checkResult 11, its own 11, 3 per sized trial: SIZED66 sizes 2 at
   // SIZED_TRIALS 3), sizing or conversions off 10, k = 0 18.
   // + 5: the stored history plan case (Part 3, Task 2).
-  expect(c.total).toBe(280);
+  // + 29: the optimizePlanSteps case (Part 3, Task 5): 7, and 2 per trial (SIZED66: 9) and 2 per sized trial (2).
+  expect(c.total).toBe(309);
 });
