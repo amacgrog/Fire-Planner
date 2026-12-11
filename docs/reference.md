@@ -7654,3 +7654,14 @@ Spec `docs/superpowers/specs/2026-12-08-history-ranking-design.md`; plan and dec
 The bond-setting code and its tests stay (the tests pass `bonds: true`), and roadmap Step 6 turns the switch back on after the reserve rules are fixed. Spec and roadmap: `docs/superpowers/specs/2026-12-10-bond-reserve-steps-0-1-design.md`.
 
 **Part 2b ("buy the bonds now")**: the gate (only if Part 3 shows bond timing matters) is met, since bond settings move the worst 10% and the survived count in most households. (The bond settings are now off in the search, "Bond settings off" above; Part 2b waits for the bond reserve roadmap.) Whether Part 2b goes ahead is the owner's call.
+
+## Default retirement bonds 2 years (US), 2026-12-10
+
+`src/us/core/inputs/defaults.js` `bondYears` goes from 5 to 2 (US badge V236). Canada keeps 5 until its port (roadmap Step 6).
+
+- **Why.** The findings' engine figures for a renter put 2 years held as the only size never below 0 years at a 3.5% or 3.9% draw (0.985 / 0.985 and 0.941 / 0.926), and 5 years costs success from a 3.9% draw up.
+- **Saved plans keep their value.** Autosave and saved scenarios store the full normalized state, `bondYears: 5` included, and `normalizeState` fills only missing fields. Only a save with no `bondYears` at all (hand-made or very old), a first visit, or Reset reads 2. A stored (applied) plan in a save with no `bondYears` now shows as computed for different inputs, since `fingerprintBody` (`plan-fingerprint.js`) always hashes `bondYears`.
+- **`getBondYears` fallback stays 5** (`year-factors.js:23`, shared with Canada) for a non-number; `normalizeState` always supplies a number, so only hand-built inputs reach it.
+- **Tests pinned, not re-recorded.** Every household picked or recorded at 5 years has `bondYears: 5` written in: the Vitest helpers `scan-grid.mjs` and suite setups (plan-search, order-lever, conversion-*, cash-flow-balance, se-settlement, spending-bands, projection-verdict, moves, ss-*, withdrawal-timing, plan-fingerprint and the seed-literal suites), `tests/snapshot_scenarios.js` (so `us.json` does not move), `survivor_symmetry.js`, `se_health.js`, the COUPLE62 raw save in `legacy_state.js`, and the root scripts test_conversion_schedule, test_guidance_answers, test_plan_optimizer_history and test_plan_verdict. `golden.js` is unaffected.
+- **Baselines updated, with the owner's OK.** `tests/snapshots/legacy_state.json` (72 of 75 US hashes move; the three COUPLE62 stored-plan cases are pinned at 5 and keep their meaning; Canada 0 of 19) and `tests/snapshots/ui_us.json` (the default household).
+- **Measuring scripts.** `tests/yardstick.mjs`, `plan_mult_table.js` and the `bench_*` scripts build on the defaults, so they now measure a 2-year household; their figures recorded before this PR are not comparable.

@@ -65,7 +65,7 @@ keep separate data; use scenario export and import to move a plan between copies
 **Investments and withdrawals**
 - Separate return assumptions for stocks, bonds and cash; dividends and interest taxed yearly; cost basis tracked on
   the taxable account.
-- A bond reserve sized in years of expenses (loan payments included, a home purchase's cash left out), built before retirement and refilled after it. Its start choice (build or held)
+- A bond reserve sized in years of expenses (loan payments included, a home purchase's cash left out), built before retirement and refilled after it (a new US plan starts with 2 years, Canada with 5). Its start choice (build or held)
   sits under its label, so both buttons stay inside the form on a phone.
 - The bond reserve can start held (opt-in): the balances you enter already include the bonds, with nothing sold and no tax, and the reserve is in bonds from the first year, so a crash in the first retired years falls on the stocks only. The default builds it from stocks over the years before retirement (a plan that retires this year: over its first retired years), and says so for a plan that retires this year.
 - US: a slider sets how much of the retirement bond reserve sits in traditional accounts and how much in Roth (default all traditional first, as before). It applies to the held reserve, the build before retirement and each refill; when the accounts cannot hold the share, a line under the slider says what the reserve held at retirement.
