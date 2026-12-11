@@ -46,6 +46,9 @@ Steps 2-6 each get their own spec and plan. Step 1's households and key are what
 | O2 | Lowering the default `bondYears` to 2: with Step 0, its own PR, or not yet? US, or Canada too? | **Its own PR, US only.** Canada keeps 5 until its port (Step 6). |
 | O3 | When does a settings change win on failed years? | **By a material margin:** at least max(1 year, 3%) fewer. At the same settings, any reduction counts. |
 | O4 | Does the card show failed years? | **Yes, as a row** under "Histories that last". |
+| O5 | Below 34 failed years the margin is 1 year, so one fewer decides a settings change under `histSurvive`. Keep it? | **Keep it.** |
+| O6 | If fewer than 24 of the 48 households have a depleted history: what replaces the couples? | **Decide then**, from the measured figures. |
+| O7 | 0b: leave one US default scenario in `us.json` unpinned to show the new default? | **No: pin them all.** `us.json` does not move. |
 
 Standing rules: reviews run on Opus; each PR's plan is written in full and reviewed before it is built; nothing is pushed and
 no PR is opened without asking; a user-facing change bumps the badge; a bug found in `src/` while testing is reported, not

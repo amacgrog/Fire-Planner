@@ -194,12 +194,12 @@ A new branch and worktree from `main` after the Part 3 PR merges.
   - For every scenario that fails: add `await setInput(page, 'bondYears', 5);` where its other inputs are set, with the pin
     comment. Never change an expected figure.
 - [ ] `tests/snapshot_scenarios.js`: add `bondYears: 5` to `US_R` and to the US default scenarios' patches (each with the pin
-  comment), so `tests/snapshots/us.json` keeps its figures. Decide whether one US `default` scenario should show the new
-  default; if so, leave that one unpinned and name it in the commit. Run `node tests/snapshot.js`: no diff except that one.
+  comment), so `tests/snapshots/us.json` keeps its figures. All of them are pinned (owner, O7). Run `node tests/snapshot.js`:
+  no diff.
 - [ ] `node tests/legacy_state.js`: every US hash moves (old saves have no `bondYears`, so they now read 2). Check the Canada
   hashes are unchanged. With the owner's OK: `node tests/legacy_state.js --update`, then confirm the diff touches US cases only.
 - [ ] Before any `npm run snapshot:update` (it also runs `tests/snapshot.js --update`): the scenario pins must be in, so its
-  `us.json` diff is empty apart from the named default scenario.
+  `us.json` diff is empty.
 - [ ] `npm test`: pass except `tests/snapshot_ui.js` (`ui_us.json`: the default household's figures and hashes). The 59-test
   trial covered Vitest only, so expect other plain-Node and Playwright checks to fail too; pin them by the same rule. The plain-Node checks in `npm test` (for example `tests/cliff_plan.js`, `tests/bracket_search.js`,
   `tests/replay_check.js`) follow the same pin rule as the Vitest suites.
@@ -226,8 +226,7 @@ A new branch and worktree from `main` after the Part 3 PR merges.
   - that the bench and measuring scripts built on the defaults (`tests/yardstick.mjs`, `plan_mult_table.js`, `bench_*`) now
     measure a 2-year household, so their recorded figures from before this PR are not comparable.
 - [ ] Badge: US next free number in `src/us/index.html`'s `<h1>`.
-- [ ] Ask the owner for the snapshot OKs (`ui_us.json`, `legacy_state.json`, and the one default scenario in `us.json` if
-  any); on OK update, commit with "owner OK".
+- [ ] Ask the owner for the snapshot OKs (`ui_us.json` and `legacy_state.json`); on OK update, commit with "owner OK".
 - [ ] Final verification (both commands), Opus final review, report, wait for the push go.
 
 ---
