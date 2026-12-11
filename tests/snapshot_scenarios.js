@@ -273,7 +273,8 @@ function histGrid(std, names, seriesIds) {
 // and child-credit phase-outs, in the default and the smooth withdrawal modes, for MFJ, two single returns,
 // a single person and a head of household, in the standard engine and (bucket engine) on the 1929, 1966 and
 // 1973 starts. Every one of them labels at least one year with a cliffChoice at the commit that added them.
-const GUARD_CONV = { bondYears: 5, /* picked and recorded at the old default of 5 reserve years (bond reserve Step 0b) */ acaEnabled: true, acaEnhanced: false, stateTax: 'tx', lifeExpectancyA: 95, lifeExpectancyB: 95,
+// bondYears: 5 is picked and recorded at the old default of 5 reserve years (bond reserve Step 0b)
+const GUARD_CONV = { bondYears: 5, acaEnabled: true, acaEnhanced: false, stateTax: 'tx', lifeExpectancyA: 95, lifeExpectancyB: 95,
   withdrawalMixEnabled: false, rothConvEnabled: true, rothConvBracket: 22, ruleOf55A: false, ruleOf55B: false, sepp72tK401A: false };
 const gHousehold = (filing, age, trad, taxable, spending, smooth, extra = {}) => ({
   ...GUARD_CONV,
