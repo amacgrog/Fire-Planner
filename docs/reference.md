@@ -7642,8 +7642,15 @@ Spec `docs/superpowers/specs/2026-12-08-history-ranking-design.md`; plan and dec
 
 - Conversions-off shortfalls: candidate 0's worst 10% is below the conversions-off plan's by more than max($1, 0.1%) in 23 households (the spec counted 19 with the standard pricing; the search prices each path in its own start-year dollars). All 23 close under both rankings; only 2 (histWorst) / 3 (histSurvive) close by turning conversions off, the rest through the bond change.
 - 87 / 86 winners change only bond or bridge settings; their worst-10% gains are $0.7M-$5.8M in most cases (a few $0, where the gain shows only in survived start years: 7 to 25 more of about 55).
-- **`bondYears` goes to 0 in 93 of 99 households.** It is not a search artifact: the planner's own historical view gives the same picture for a grid household (success 0.618 at 5 bond years, 0.745 at 0). It is a property of the market history, where stocks beat bonds. A history goal will often drop the reserve; whether the bond-reserve model undervalues bonds was not examined.
+- **`bondYears` goes to 0 in 93 of 99 households.** It is not a search artifact: the planner's own historical view gives the same picture for a grid household (success 0.618 at 5 bond years, 0.745 at 0). It is a property of the market history, where stocks beat bonds. A history goal will often drop the reserve; whether the bond-reserve model undervalues bonds was examined afterwards: see "Bond settings off" below.
 - Stop rule (Task 6): not tripped. 0% hit the budget (limit 10%); median single-process wall time 5.4 s (limit 40 s).
 - Tests: the US Vitest project took about 152 s on the development machine before this branch (over CLAUDE.md's old "under two minutes", now corrected); the new suites add about 11 s. The snapshot baseline `tests/snapshots/ui_us.json` moves for the card's markup (every `domHash`, `textHash`, three new radio entries) and no projection figure; the owner updates it for this intended change (not done in this task).
+
+**Bond settings off (2026-12-10, owner; bond reserve Step 0).** The history search ships without the bond settings: `HISTORY_BOND_SEARCH` is `false` (`history-search.js`), so it tries turning conversions off and re-ranks Optimize's trials. The 93-of-99 result above is why. A follow-up investigation (synthetic households) found three causes:
+- **The market:** the cycles that fit a 29-43-year plan have their early years mostly in 1941-81, when 10-year Treasuries lost about 2% a year after inflation.
+- **The model:** the reserve is held for life and refilled in any flat or up year; a retire-now `'build'` plan buys it after a crash; it is sized on gross expenses.
+- **The test set and rankings:** no household draws 3.5-5%; most own the default home, so a history can last on the house; and both rankings score a history that runs out at 91 like one that runs out at 89.
+
+The bond-setting code and its tests stay (the tests pass `bonds: true`), and roadmap Step 6 turns the switch back on after the reserve rules are fixed. Spec and roadmap: `docs/superpowers/specs/2026-12-10-bond-reserve-steps-0-1-design.md`.
 
 **Part 2b ("buy the bonds now")**: the gate (only if Part 3 shows bond timing matters) is met, since bond settings move the worst 10% and the survived count in most households. Whether Part 2b goes ahead is the owner's call.

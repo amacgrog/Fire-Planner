@@ -49,6 +49,11 @@ const MAT = {
   trad401kB: 250000, rothIraA: 100000, rothIraB: 100000, roth401kA: 0, roth401kB: 0, rothIraBasisA: 0, rothIraBasisB: 0,
 };
 const FAST = { budget: 4, reRank: false };
+// The bond settings are off in the search (bond reserve Step 0). Case 2 needs a winner that changes something, and cases 3 to 5
+// (the click path, Stop, parking, an edit mid-search) a job of several candidates; with conversions alone SINGLE's automatic plan
+// wins and it ranks about 2 (a fast machine could finish 4b's job in the slice after the park). Those cases search the bond
+// settings too (a tests-only option the card passes through); case 2b checks the default searches conversions only.
+const SLICED = { ...FAST, bonds: true };
 const LABELS = [['planGoalEndValue', 'endValue', 'After-tax end value'], ['planGoalHistSurvive', 'histSurvive', 'Survive the most market histories'], ['planGoalHistWorst', 'histWorst', 'Best worst case']];
 const ROW_LABELS = ['Histories that last', 'Worst 10% at the end', 'Median at the end', 'Projection at the end', 'Monte Carlo success'];
 const APPLIED_SURVIVE = 'Applied for: survive the most market histories. Checked against market history on these inputs.';
@@ -154,7 +159,7 @@ const stop = async (browser) => {
   // 2. A history search through the hook: the progress line hides at the end; the table has 5 rows of 3 cells; "Now" lasts in
   // as many start years as the historical view of the current plan.
   {
-    const r = await histSearch(page, 'histSurvive', FAST);
+    const r = await histSearch(page, 'histSurvive', SLICED);
     const c = await card(page);
     ok('2: the search finishes', r && r.status === 'ok' && c.progress === '' && !c.pending && !c.resultHidden, { r: r && r.status, c });
     ok('2: the history table: 5 rows, 3 columns', c.historyRows.length === 5 && c.historyRows.every((row) => row.length === 3), c.historyRows);
@@ -177,13 +182,14 @@ const stop = async (browser) => {
   {
     const r = await histSearch(page, 'histSurvive', { budget: 1, reRank: false });
     const c = await card(page);
+    ok('2b: the default searches conversions only (the bond settings are off)', JSON.stringify(r.searched) === '["rothConvEnabled"]', r.searched);
     ok('2b: candidate 0 wins as the automatic plan', r && r.winner === 'auto' && r.isNow === true && r.changed.length === 0 && r.hadStored === false, r && { winner: r.winner, isNow: r.isNow, changed: r.changed });
     ok('2b: already best, no plan text or multipliers, no Apply', c.summary.startsWith(ALREADY_BEST) && c.planText === '' && c.mult === '' && !c.applyShown, c);
   }
 
   // 3. The click path: the worst-case goal, Search, the progress line (a slice of its own), then the result.
   {
-    await page.evaluate((o) => window.__test_setHistorySearchOpts(o), FAST);
+    await page.evaluate((o) => window.__test_setHistorySearchOpts(o), SLICED);
     await page.check('#planGoalHistWorst');
     await page.click('#planOptimizerSearchBtn');
     let c = await card(page);

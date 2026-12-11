@@ -115,14 +115,15 @@ export const HISTORY_BOND_SEARCH = false;
 - [ ] `src/us/index.html:312`: replace "They also try your retirement and bridge bond sizes, the bond split and conversions on
   or off, and Apply sets those with the plan." with "They also try turning your conversions off, and Apply sets that with the
   plan." (The search only ever turns conversions off: `history-search.js:49`.)
-- [ ] `test_plan_optimizer_history.js`, case 2: add
-  `ok('2: only conversions are searched', JSON.stringify(r.searched) === '["rothConvEnabled"]', r.searched);`.
-  The card's `lastPlanSearch` spreads the engine result, so check that `__test_optimizePlan`'s returned JSON carries
-  `searched`. If it does not, read it from the hook's documented result fields. Do not add a hook.
+- [ ] `test_plan_optimizer_history.js`, case 2b (budget 1, the plain options): add
+  `ok('2b: the default searches conversions only ...', JSON.stringify(r.searched) === '["rothConvEnabled"]', r.searched);`.
+  (Built 2026-12-10: case 2 itself needs a winner that changes something, and with conversions alone SINGLE's automatic plan
+  wins, so case 2 runs with `bonds: true` like 3-5; `searched` is set before the budget stops a search, so 2b sees the
+  default.)
 - [ ] Cases 3, 4 and 4b (the click path, Stop, parking) need a job of several candidates. With bonds off, SINGLE ranks about
   2, so a fast machine can finish 4b's job in the slice after the park (a flaky failure). Set their options to
   `{ ...FAST, bonds: true }` through `__test_setHistorySearchOpts` (the card spreads its options into `historySearchSteps`,
-  `plan-optimizer.js:540`). Keep plain `FAST` for case 2, so its `searched` check sees the production default. Case 5 inherits
+  `plan-optimizer.js:540`). Case 2 uses the same options; case 2b keeps the plain options. Case 5 inherits
   these options from case 3's `__test_setHistorySearchOpts`, which is fine. Update the comments of 3, 4, 4b and 5 to say why.
 - [ ] `npm run build`, then `node test_plan_optimizer_history.js`: all pass.
 - [ ] README line 262: "They also try your retirement and bridge bond years, the bond split and conversions on or off" becomes
