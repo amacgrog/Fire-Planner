@@ -28,6 +28,8 @@ async function run(browser, file) {
     }, { id, value });
     await flush();
   };
+  // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b); the US default is 2 now, Canada's unchanged
+  if (file === 'Planner_US.html') await setField('bondYears', 5);
   const verdict = () => page.evaluate(() => window.__test_planVerdict());
   const text = () => page.locator('#planVerdictText').textContent();
   const attr = () => page.locator('#planVerdict').getAttribute('data-verdict');

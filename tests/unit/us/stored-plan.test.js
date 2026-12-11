@@ -8,7 +8,7 @@ import { makeCounter } from '../helpers/count.js';
 import { GAP_CASES } from '../helpers/scan-grid.mjs';
 
 const c = makeCounter();
-// bondYears 0: these cases are about the stored-plan verdict, not the bond reserve; with the default 5 years the maintained reserve
+// bondYears 0: these cases are about the stored-plan verdict, not the bond reserve; with 5 reserve years (the old default) the maintained reserve
 // (Batch 5 step 5b) moves CA's kept brackets and verdicts off the ones the cases below need, so the reserve is switched off.
 const CA = { ...GAP_CASES.find((g) => g.name === 'couple 62, IRMAA (CA)').patch(100, 100), bondYears: 0 };
 const NY = GAP_CASES.find((g) => g.name === 'couple 58, trad-heavy, ACA (NY)').patch(100, 100);

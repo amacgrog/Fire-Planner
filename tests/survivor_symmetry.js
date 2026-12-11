@@ -153,6 +153,8 @@ async function runSelfEmployed(browser) {
     singlePerson: false, filingStatus: 'mfj', ageA: 58, ageB: 58, retireAgeA: 58, retireAgeB: 58, lifeExpectancyA: 75, lifeExpectancyB: 75, incomeA: 0,
     incomeB: 0, acaEnabled: true, healthcare: 18000, stateTax: 'tx', inflation: 0, medicalInflation: 0, survivorEnabled: true, survivorDeathAge: 61,
     survivorSpendingPct: 70, spending: 40000, tenure: 'rent', rent: 0, incomeSources: [stream('A'), stream('B')],
+    // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b)
+    bondYears: 5,
   };
   const rowsFor = (who) => page.evaluate((p) => { window.__test_replaceState(p); return JSON.parse(JSON.stringify(window.__test_simulate().rows)); }, { ...base, survivorPartner: who });
   const a = await rowsFor('A'), b = await rowsFor('B');

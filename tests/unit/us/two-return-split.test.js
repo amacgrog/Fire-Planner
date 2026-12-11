@@ -313,8 +313,9 @@ async function planned(patch, opts) {
 
 // SPLIT_H1 at spending 120k no longer keeps its split in the plan since the maintained bond reserve (Batch 5 step 5b): the joint
 // plan's 15 splits are worth 8,000 less than none and the order-only track wins. At 110k (a search over spending, 100k-140k, with
-// the default bondYears) the joint track stands again, with 15 splits (A first at 60) and no order.
-const SPLIT_H1_PLAN = { ...SPLIT_H1, spending: 110000 };
+// 5 reserve years, the then-default) the joint track stands again, with 15 splits (A first at 60) and no order.
+// bondYears 5: picked and recorded at the old default of 5 reserve years (bond reserve Step 0b)
+const SPLIT_H1_PLAN = { ...SPLIT_H1, spending: 110000, bondYears: 5 };
 it('computeCliffPlan on SPLIT_H1 (toggle on): keeps A first at 60, levers a copy of PLAN_LEVERS, the report counts splits', async () => {
   const on = await planned(SPLIT_H1_PLAN);
   const { w, P, plan, report } = on;

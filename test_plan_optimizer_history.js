@@ -47,6 +47,7 @@ const MAT = {
   smoothWithdrawals: false, withdrawalMixEnabled: false, rothConvEnabled: true, rothConvStartAge: 62, rothConvEndAge: 72, rothConvBracket: 22,
   ruleOf55A: false, ruleOf55B: false, sepp72tK401A: false, cliffGuardEnabled: true, tradIraA: 0, tradIraB: 0, trad401kA: 250000,
   trad401kB: 250000, rothIraA: 100000, rothIraB: 100000, roth401kA: 0, roth401kB: 0, rothIraBasisA: 0, rothIraBasisB: 0,
+  bondYears: 5, // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b)
 };
 const FAST = { budget: 4, reRank: false };
 // The bond settings are off in the search (bond reserve Step 0). Case 2 needs a winner that changes something, and cases 3 to 5

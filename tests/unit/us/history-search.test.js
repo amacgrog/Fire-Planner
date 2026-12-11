@@ -29,7 +29,7 @@ const SINGLE52_MULT = { ...grid('single-person', 52, 1500000, 300000, 60000), bo
 // The memo household (found by a scratch scan of every 8th conversions-on grid household at 0 reserve years: Optimize's end-value
 // search wins with a plan other than the automatic one, that plan stored as a fresh history plan is in use, and the first searched
 // value, 2 reserve years, loses on both rankings): two single returns, 66, 250,000 + 250,000 traditional, 300,000 taxable,
-// spending 60,000, no elections, no retirement bonds. At the default 5 reserve years, 0 wins in every household the scan tried.
+// spending 60,000, no elections, no retirement bonds. At 5 reserve years (the old default), 0 wins in every household the scan tried.
 const MEMO66 = { ...grid('single-couple', 66, 500000, 300000, 60000), bondYears: 0 };
 const SPELL = { kind: 'inflation', order: 'standard', spell: { age: 67, years: 2, inflation: 25, bondReturn: 0, stockReturn: null } };
 
