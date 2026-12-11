@@ -151,13 +151,13 @@ After the Part 3 PR merges. US badge: the next free number when it is built.
 - Three `npm test` baselines read the default (Fable review C1):
   - `tests/snapshots/us.json` (`tests/snapshot.js`): its scenarios patch the defaults (`tests/snapshot_scenarios.js`), and the
     US bases (`US_R`, the US default scenarios) do not set `bondYears`. They get `bondYears: 5` written in (they cover engine
-    branches, not the default). One default scenario may move on purpose; the plan decides and names it.
+    branches, not the default). All are pinned (O7).
   - `tests/snapshots/legacy_state.json` (`tests/legacy_state.js`): it hashes the normalized state of old saves, none of which
     has `bondYears`, so every US hash moves. This is the intended change (an old save now reads 2); updated with the owner's OK,
     Canada hashes unchanged.
   - `tests/snapshots/ui_us.json`: the default household's figures. Intended; owner's OK.
   - `npm run snapshot:update` also re-records `us.json`, so it runs only after the scenario pins, and its `us.json` diff must be
-    empty apart from any default scenario named above.
+    empty.
 - `getBondYears` (`src/shared/core/projection/year-factors.js:23`, shared with Canada) falls back to 5 when the value is not a
   number. `normalizeState` always supplies a number, so the fallback is reached only by hand-built inputs. It stays at 5 and is
   documented **(author's call)**; a country seam for it is not worth the code.
