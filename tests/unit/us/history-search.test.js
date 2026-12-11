@@ -199,7 +199,7 @@ it('budget: budget 2 stops the settings search after two ranked candidates', asy
   }));
 
 // About 1 s. Step 0 (spec 2026-12-10 bond reserve): the default search (no `bonds` option) searches conversions only:
-// candidate 0, then conversions off; the second pass tries conversions on, a memo hit that ranks nothing.
+// candidate 0, then conversions off; the second pass re-tries the other value, a memo hit that ranks nothing.
 it('default: the bond settings are not searched', async () =>
   timed('default', async () => {
     const S = await setup();

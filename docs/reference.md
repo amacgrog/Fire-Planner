@@ -7653,4 +7653,4 @@ Spec `docs/superpowers/specs/2026-12-08-history-ranking-design.md`; plan and dec
 
 The bond-setting code and its tests stay (the tests pass `bonds: true`), and roadmap Step 6 turns the switch back on after the reserve rules are fixed. Spec and roadmap: `docs/superpowers/specs/2026-12-10-bond-reserve-steps-0-1-design.md`.
 
-**Part 2b ("buy the bonds now")**: the gate (only if Part 3 shows bond timing matters) is met, since bond settings move the worst 10% and the survived count in most households. Whether Part 2b goes ahead is the owner's call.
+**Part 2b ("buy the bonds now")**: the gate (only if Part 3 shows bond timing matters) is met, since bond settings move the worst 10% and the survived count in most households. (The bond settings are now off in the search, "Bond settings off" above; Part 2b waits for the bond reserve roadmap.) Whether Part 2b goes ahead is the owner's call.

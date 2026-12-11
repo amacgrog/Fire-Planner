@@ -182,7 +182,7 @@ const stop = async (browser) => {
   {
     const r = await histSearch(page, 'histSurvive', { budget: 1, reRank: false });
     const c = await card(page);
-    ok('2b: the default searches conversions only (the bond settings are off)', JSON.stringify(r.searched) === '["rothConvEnabled"]', r.searched);
+    ok('2b: the default searches conversions only (the bond settings are off)', r && JSON.stringify(r.searched) === '["rothConvEnabled"]', r.searched);
     ok('2b: candidate 0 wins as the automatic plan', r && r.winner === 'auto' && r.isNow === true && r.changed.length === 0 && r.hadStored === false, r && { winner: r.winner, isNow: r.isNow, changed: r.changed });
     ok('2b: already best, no plan text or multipliers, no Apply', c.summary.startsWith(ALREADY_BEST) && c.planText === '' && c.mult === '' && !c.applyShown, c);
   }

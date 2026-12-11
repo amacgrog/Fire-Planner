@@ -381,7 +381,7 @@ import { assignCountryAnalysis } from '../../shared/ui/install-test-hooks.js';
     // The plan card (Batch 5 step 4a): its search on an objective, drawn into the card (a JSON copy of the result, the rates
     // included; an optional second argument is optimizePlan's levers, e.g. { order: false, split: false }, for tests only); Apply of a result (default the card's last search; false when there is none); Clear; what the card shows.
     // A history ranking ('histSurvive', 'histWorst'; Part 3, D13) runs the card's sliced job to its end at once; the third argument
-    // is historySearchSteps' { budget, reRank, fields } (tests only); null when the job was dropped.
+    // is historySearchSteps' { budget, reRank, fields, bonds } (tests only); null when the job was dropped.
     window.__test_optimizePlan = (objective, levers, opts) => JSON.parse(JSON.stringify(searchPlanAndRender(objective, levers, opts)));
     // Runs a started history job to its end (no timer); runs one slice of it; sets what the card's own history Search passes besides the ranking (tests only).
     window.__test_flushHistorySearch = () => runHistorySearchToEnd();

@@ -524,7 +524,7 @@ import { render } from './render.js';
   }
 
   // Starts a history search on `ranking` for the live inputs (D21: on a JSON copy taken now, so an in-place write between slices
-  // is never read; the key check drops the job when the live inputs change). `opts`: historySearchSteps' budget, reRank and fields.
+  // is never read; the key check drops the job when the live inputs change). `opts`: historySearchSteps' budget, reRank, fields and bonds.
   // Under the test hold the job starts no timer and waits for __test_flushHistorySearch.
   function startHistorySearch(ranking, opts = {}) {
     if (job !== null) endJob('');
@@ -633,7 +633,7 @@ import { render } from './render.js';
     runHistorySearchToEnd();
     return lastPlanSearch;
   }
-  // Tests only: what the card's own history Search passes besides the ranking ({ budget, reRank, fields }).
+  // Tests only: what the card's own history Search passes besides the ranking ({ budget, reRank, fields, bonds }).
   export function setHistorySearchOpts(opts) {
     historySearchOpts = { ...opts };
   }
@@ -715,7 +715,7 @@ import { render } from './render.js';
     });
   }
   // The test hook's search: the card's search, drawn into the card as a click draws it. A history ranking runs the sliced job to its
-  // end at once (D13), `opts` its budget, reRank and fields (tests only); the result, or null when the job was dropped.
+  // end at once (D13), `opts` its budget, reRank, fields and bonds (tests only); the result, or null when the job was dropped.
   export function searchPlanAndRender(objective, levers, opts = {}) {
     if (HISTORY_RANKINGS.includes(objective)) return historySearchNow(objective, opts);
     const r = searchPlan(objective, levers);
