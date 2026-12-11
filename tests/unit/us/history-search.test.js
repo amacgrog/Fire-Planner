@@ -1,5 +1,5 @@
 // The history search (optimizer plan quality, Part 3, Task 5; src/us/core/optimizer/history-search.js): the statuses, the searched
-// settings, the floor (candidate 0 kept on a tie), `isNow` (candidate 0 winning), the memo (a return to the current settings gets
+// settings (the bond settings off by default, Step 0; the other cases pass `bonds: true`), the floor (candidate 0 kept on a tie), `isNow` (candidate 0 winning), the memo (a return to the current settings gets
 // the automatic plan), the material threshold, the budget, the re-rank of Optimize's trials and its dedupe, determinism. Synthetic
 // and grid households only.
 // Budgets of 3 or less with reRank false, except the two re-rank cases; the full default search is measured in a scratch script,
@@ -9,7 +9,7 @@ import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 import { scanHouseholds } from '../helpers/scan-grid.mjs';
 
-const NEW_COUNT = 62;
+const NEW_COUNT = 69;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -91,17 +91,22 @@ it('searchedFields: single 62, no Roth, conversions off; a couple with B at 55 a
   const S = await setup();
   const money = { trad401kA: 400000, tradIraA: 0, trad401kB: 0, tradIraB: 0, rothIraA: 0, roth401kA: 0, rothIraB: 0, roth401kB: 0 };
   const single = { ...money, singlePerson: true, retireAgeA: 62, retireAgeB: 50, rothIraB: 9000, bondStart: 'build', rothConvEnabled: false };
-  c.expect(S.hs.searchedFields(single)).toStrictEqual(['bondYears']);
+  c.expect(S.hs.searchedFields(single, true)).toStrictEqual(['bondYears']);
   const couple = { ...money, singlePerson: false, retireAgeA: 62, retireAgeB: 55, rothIraB: 9000, bondStart: 'build', rothConvEnabled: true };
-  c.expect(S.hs.searchedFields(couple)).toStrictEqual(['bondYears', 'bondTradPct', 'bridgeBondYears', 'rothConvEnabled']);
+  c.expect(S.hs.searchedFields(couple, true)).toStrictEqual(['bondYears', 'bondTradPct', 'bridgeBondYears', 'rothConvEnabled']);
   // D19: conversions on count as Roth money; off, the split is not searched without Roth money
-  c.expect(S.hs.searchedFields({ ...single, rothConvEnabled: true })).toStrictEqual(['bondYears', 'bondTradPct', 'rothConvEnabled']);
-  c.expect(S.hs.searchedFields({ ...single, retireAgeA: 59 })).toStrictEqual(['bondYears', 'bridgeBondYears']);
+  c.expect(S.hs.searchedFields({ ...single, rothConvEnabled: true }, true)).toStrictEqual(['bondYears', 'bondTradPct', 'rothConvEnabled']);
+  c.expect(S.hs.searchedFields({ ...single, retireAgeA: 59 }, true)).toStrictEqual(['bondYears', 'bridgeBondYears']);
   // B's money and age count only for a couple
-  c.expect(S.hs.searchedFields({ ...single, singlePerson: true, rothIraA: 0, trad401kA: 0, trad401kB: 5000, rothConvEnabled: false })).toStrictEqual(['bondYears']);
+  c.expect(S.hs.searchedFields({ ...single, singlePerson: true, rothIraA: 0, trad401kA: 0, trad401kB: 5000, rothConvEnabled: false }, true)).toStrictEqual(['bondYears']);
   // D22: bonds already held, only conversions are searched
+  c.expect(S.hs.searchedFields({ ...couple, bondStart: 'held' }, true)).toStrictEqual(['rothConvEnabled']);
+  c.expect(S.hs.searchedFields({ ...couple, bondStart: 'held', rothConvEnabled: false }, true)).toStrictEqual([]);
+  // Step 0 (spec 2026-12-10 bond reserve): the bond settings are off by default; only conversions are searched
+  c.expect(S.hs.HISTORY_BOND_SEARCH).toBe(false);
+  c.expect(S.hs.searchedFields(single)).toStrictEqual([]);
+  c.expect(S.hs.searchedFields(couple)).toStrictEqual(['rothConvEnabled']);
   c.expect(S.hs.searchedFields({ ...couple, bondStart: 'held' })).toStrictEqual(['rothConvEnabled']);
-  c.expect(S.hs.searchedFields({ ...couple, bondStart: 'held', rothConvEnabled: false })).toStrictEqual([]);
 });
 
 // About 2.1 s. Review Focus 1: the automatic plan stored as a fresh histWorst plan is candidate 0 ('current'); candidate 1, the
@@ -113,7 +118,7 @@ it('floor: the applied plan is candidate 0 and a tie keeps it', async () =>
     const auto = S.computeCliffPlan(await S.w.ctx()).plan;
     await S.w.setState({ ...MAT, storedPlan: S.histPlan(auto, 'histWorst') });
     c.expect(S.computeCliffPlan(await S.w.ctx()).report.stored.used).toBe(true);
-    const { r } = await S.search({ ranking: 'histWorst', budget: 2, reRank: false });
+    const { r } = await S.search({ ranking: 'histWorst', budget: 2, reRank: false, bonds: true });
     c.expect(r.status).toBe('ok');
     c.expect([r.winner, r.changed, r.plan, r.ranked, r.budgetHit]).toStrictEqual(['current', [], null, 2, true]);
     c.expect(r.isNow).toBe(true);
@@ -138,7 +143,7 @@ it('memo: a return to the current settings gets the automatic plan', async () =>
     c.expect(opt.plan).not.toStrictEqual(auto);
     await S.w.setState({ ...MEMO66, storedPlan: S.histPlan(opt.plan, 'histSurvive') });
     c.expect(S.computeCliffPlan(await S.w.ctx()).report.stored.used).toBe(true);
-    const { r } = await S.search({ ranking: 'histSurvive', budget: 3, reRank: false });
+    const { r } = await S.search({ ranking: 'histSurvive', budget: 3, reRank: false, bonds: true });
     c.expect([r.ranked, r.budgetHit, r.winner, r.changed]).toStrictEqual([3, true, 'current', []]);
     c.expect(r.c1Plan).toStrictEqual(auto);
     c.expect(r.c1Plan).not.toStrictEqual(opt.plan);
@@ -189,8 +194,21 @@ it('budget: budget 2 stops the settings search after two ranked candidates', asy
   timed('budget', async () => {
     const S = await setup();
     await S.w.setState(MAT);
-    const { r } = await S.search({ ranking: 'histSurvive', budget: 2, reRank: false });
+    const { r } = await S.search({ ranking: 'histSurvive', budget: 2, reRank: false, bonds: true });
     c.expect([r.budgetHit, r.ranked]).toStrictEqual([true, 2]);
+  }));
+
+// About 1 s. Step 0 (spec 2026-12-10 bond reserve): the default search (no `bonds` option) searches conversions only:
+// candidate 0, then conversions off; the second pass tries conversions on, a memo hit that ranks nothing.
+it('default: the bond settings are not searched', async () =>
+  timed('default', async () => {
+    const S = await setup();
+    await S.w.setState(MAT);
+    const { r } = await S.search({ ranking: 'histWorst', budget: 3, reRank: false });
+    c.expect(r.searched).toStrictEqual(['rothConvEnabled']);
+    c.expect([r.ranked, r.budgetHit]).toStrictEqual([2, false]);
+    const st = S.store.state;
+    c.expect([r.settings.bondYears, r.settings.bondTradPct, r.settings.bridgeBondYears]).toStrictEqual([st.bondYears, st.bondTradPct, st.bridgeBondYears]);
   }));
 
 // About 2.4 s: two runs on the same inputs.
@@ -198,8 +216,8 @@ it('determinism: two searches with budget 3 are equal', async () =>
   timed('determinism', async () => {
     const S = await setup();
     await S.w.setState(MAT);
-    const a = (await S.search({ ranking: 'histWorst', budget: 3, reRank: false })).r;
-    const b = (await S.search({ ranking: 'histWorst', budget: 3, reRank: false })).r;
+    const a = (await S.search({ ranking: 'histWorst', budget: 3, reRank: false, bonds: true })).r;
+    const b = (await S.search({ ranking: 'histWorst', budget: 3, reRank: false, bonds: true })).r;
     c.expect(a).toStrictEqual(b);
     c.expect(a.ranked).toBe(3);
   }));
@@ -229,7 +247,7 @@ it('re-rank dedupe: a sized plan that differs from its unsized trial only in con
   timed('re-rank dedupe', async () => {
     const S = await setup();
     await S.w.setState(SINGLE52_MULT);
-    const { r } = await S.search({ ranking: 'histWorst', budget: 2, reRank: true });
+    const { r } = await S.search({ ranking: 'histWorst', budget: 2, reRank: true, bonds: true });
     const keyOf = (drop) => (p) => JSON.stringify(S.PLAN_KEYS.filter((k) => !drop.includes(k)).map((k) => p[k]));
     const full = await expectedTrials(S, SINGLE52_MULT, r, keyOf(['mult']));
     const noConv = await expectedTrials(S, SINGLE52_MULT, r, keyOf(['mult', 'conv']));
@@ -249,7 +267,7 @@ it('re-rank: Optimize trials ranked on history, eligible only, the winner never 
   timed('re-rank', async () => {
     const S = await setup();
     await S.w.setState(SINGLE52_MULT);
-    const { r, kinds } = await S.search({ ranking: 'histWorst', budget: 2, reRank: true });
+    const { r, kinds } = await S.search({ ranking: 'histWorst', budget: 2, reRank: true, bonds: true });
     console.log(`history-search re-rank: ranked ${r.ranked}, plannings ${r.plannings}, winner ${r.winner}, changed ${JSON.stringify(r.changed)}`);
     const { opt, out } = await expectedTrials(S, SINGLE52_MULT, r, (p) => JSON.stringify(S.PLAN_KEYS.filter((k) => k !== 'mult').map((k) => p[k])));
     c.expect(r.ranked).toBe(2 + out.length);

@@ -1,4 +1,4 @@
-// The history search (optimizer plan quality, Part 3): the bond settings and conversions on / off searched on market history, then Optimize's trials re-ranked
+// The history search (optimizer plan quality, Part 3): the bond settings (off: HISTORY_BOND_SEARCH) and conversions on / off searched on market history, then Optimize's trials re-ranked
 
 import { newRunContext } from '../../../shared/core/projection/run-context.js';
 import { runSourceFor, pricingContextFor } from '../../../shared/core/projection/run-source.js';
@@ -14,6 +14,11 @@ export const HISTORY_BUDGET = 100;
 // The material comparison's thresholds (spec I4, D10), as history-rank.js's historyBetter applies them (for the card's text).
 export const MATERIAL_PCT = 0.03;
 export const MATERIAL_MIN = 1000;
+// The bond settings (bondYears, bondTradPct, bridgeBondYears) are not searched (bond reserve Step 0, spec
+// docs/superpowers/specs/2026-12-10-bond-reserve-steps-0-1-design.md): under today's reserve rules (held for life, refilled in
+// any up year) the search dropped the reserve in 93 of 99 households, an effect of those rules more than of market history.
+// Step 6 of that roadmap turns this back on. Tests pass `bonds: true`.
+export const HISTORY_BOND_SEARCH = false;
 // load-time: a frozen object of literal lists; reads nothing.
 // The values each numeric setting is tried at (spec Part 3, author's call), besides the inputs' own value.
 export const SEARCH_VALUES = Object.freeze({ bondYears: [0, 2, 3, 5, 7, 8], bondTradPct: [0, 50, 100], bridgeBondYears: [0, 2, 4, 6] });
@@ -32,16 +37,17 @@ const ages = (m) => ({ depletedAge: m.depletedAge, homeDrawAge: m.homeDrawAge })
 // A plan's identity for the re-rank's dedupe: every plan key but `mult` (so `conv` and `levers` count; Fable C1).
 const planKey = (p) => JSON.stringify(PLAN_KEYS.filter((k) => k !== 'mult').map((k) => p[k]));
 
-// The settings the search tries for these inputs, in search order (D19, D22): no bond setting while the bonds are already held;
+// The settings the search tries for these inputs, in search order (D19, D22): no bond setting unless `bonds` (default
+// HISTORY_BOND_SEARCH, off), nor while the bonds are already held;
 // `bondTradPct` only with traditional money and Roth money (or conversions on, which make Roth money); `bridgeBondYears` only when
 // a partner retires before 59 1/2; `rothConvEnabled` only when on.
-export function searchedFields(inputs) {
+export function searchedFields(inputs, bonds = HISTORY_BOND_SEARCH) {
   const couple = !inputs.singlePerson,
     both = (a, b) => a + (couple ? b : 0);
   const trad = both(inputs.trad401kA + inputs.tradIraA, inputs.trad401kB + inputs.tradIraB),
     roth = both(inputs.rothIraA + inputs.roth401kA, inputs.rothIraB + inputs.roth401kB);
   const out = [];
-  if (inputs.bondStart !== 'held') {
+  if (bonds && inputs.bondStart !== 'held') {
     out.push('bondYears');
     if (trad > 0 && (roth > 0 || inputs.rothConvEnabled)) out.push('bondTradPct');
     if (inputs.retireAgeA < 59.5 || (couple && inputs.retireAgeB < 59.5)) out.push('bridgeBondYears');
@@ -67,11 +73,12 @@ function valuesFor(field, inputs, at) {
 // trials (RERANK_GUESS until Optimize's trials are known, then the eligible distinct plans left). Memo hits make it an
 // over-estimate; it is never below `done`, and the last step's estimate is the final `ranked` unless a re-rank ranks no trial (then
 // it ends RERANK_GUESS above it).
-// `fields` (tests only) replaces searchedFields(ctx.inputs), filtered to the fields that apply. Every context is built by
+// `fields` (tests only) replaces searchedFields(ctx.inputs), filtered to the fields that apply. `bonds` (tests only; default
+// HISTORY_BOND_SEARCH, off) lets the bond settings be searched. Every context is built by
 // newRunContext from ctx's fields (D6). The result is plain data (no runs); see the plan, Task 5, "The result". It also names the
 // fields the search tried (`searched`, in search order; [] on an early status), which the card's summary reads, and whether the
 // winner is candidate 0 (`isNow`; false on an early status).
-export function* historySearchSteps(ctx, { ranking, budget = HISTORY_BUDGET, reRank = true, fields = null } = {}) {
+export function* historySearchSteps(ctx, { ranking, budget = HISTORY_BUDGET, reRank = true, fields = null, bonds = HISTORY_BOND_SEARCH } = {}) {
   if (!HISTORY_RANKINGS.includes(ranking)) throw new Error('unknown history ranking: ' + ranking);
   const orig = ctx.inputs;
   const early = (status) => ({
@@ -85,7 +92,7 @@ export function* historySearchSteps(ctx, { ranking, budget = HISTORY_BUDGET, reR
   const copy = { ...orig, storedPlan: null },
     cur = settingsOf(orig);
   const ctxOver = (ins, planMode, plan) => newRunContext({ inputs: ins, taxYear: ctx.taxYear, taxFactors: null, plan, planMode, overrides: ctx.overrides, stats: ctx.stats, test: ctx.test });
-  const applies = searchedFields(orig),
+  const applies = searchedFields(orig, bonds),
     searched = fields === null ? applies : fields.filter((f) => applies.includes(f));
 
   // The progress state (see the estimate above).
