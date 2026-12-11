@@ -19,7 +19,8 @@ export const GAP_CASES = GAP_BASE.map((c) => ({
   name: c.name,
   patch: (lifeA, lifeB, timing = 'end') => {
     const life = c.p.singlePerson ? { lifeExpectancyA: lifeA } : { lifeExpectancyA: lifeA, lifeExpectancyB: lifeB };
-    return { ...c.p, ...life, rothConvEnabled: true, rothConvStartAge: c.p.ageA, rothConvEndAge: 74, ...legacyToAccounts(c.acct, c.p), withdrawalTiming: timing };
+    // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b)
+    return { ...c.p, ...life, rothConvEnabled: true, rothConvStartAge: c.p.ageA, rothConvEndAge: 74, ...legacyToAccounts(c.acct, c.p), withdrawalTiming: timing, bondYears: 5 };
   },
 }));
 
@@ -33,6 +34,8 @@ const describe = (g) => {
 };
 
 const patchOf = (g, mode, timing) => ({
+  // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b)
+  bondYears: 5,
   withdrawalTiming: timing,
   ...(g.filing === 'mfj' ? { singlePerson: false, filingStatus: 'mfj' } : g.filing === 'single-couple' ? { singlePerson: false, filingStatus: 'single' } : { singlePerson: true }),
   children: g.filing === 'hoh' ? [{ birthYear: 2016, student: false }] : [],

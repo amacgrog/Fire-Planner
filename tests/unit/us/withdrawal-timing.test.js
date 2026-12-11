@@ -367,6 +367,8 @@ it("normalization keeps the three values and maps a junk value or a missing key 
 const FP_RETIREE = {
   singlePerson: true, ageA: 65, retireAgeA: 65, lifeExpectancyA: 90, incomeA: 0, spending: 40000, taxable: 800000, cash: 30000,
   inflation: 0, ssMonthlyA: 2000, ssStartAgeA: 65, stateTax: 'tx', acaEnabled: false, healthcare: 0, rothConvEnabled: false,
+  // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b)
+  bondYears: 5,
 };
 it("the Monte Carlo seed is the same at every value; the fingerprint counts the key away from 'end', so the default moved it", async () => {
   const w = await world();

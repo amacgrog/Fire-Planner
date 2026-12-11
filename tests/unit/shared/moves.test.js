@@ -173,7 +173,7 @@ it("a move's verdict is the verdict of its inputs", async () => {
 
 it('guardrails: moves judged by the cut', async () => {
   // Timing pinned to 'end': this test's subject is the guardrail cut at a spending found by stepping, not the withdrawal timing (the US default is 'mid' since 2026-11-28).
-  const { w, state, ctxFor } = await setup({ guardrailsEnabled: true, spending: GUARD_SPENDING, ...(isUS ? { withdrawalTiming: 'end' } : {}) });
+  const { w, state, ctxFor } = await setup({ guardrailsEnabled: true, spending: GUARD_SPENDING, ...(isUS ? { withdrawalTiming: 'end', bondYears: 5 } : {}) }); // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b)
   const m = await w.load(MOVES);
   const { projectionVerdict } = await w.load(PV);
   const { ownPlanContextFor } = await w.load(STORE_CTX);

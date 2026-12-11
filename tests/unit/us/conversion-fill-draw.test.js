@@ -20,7 +20,7 @@ const MFJ = { filing: 'mfj', ageA: 60, ageB: 60, otherA: 0, otherB: 0, ssA: 0, s
 
 async function setup(patch) {
   const w = await world();
-  await w.setState(patch);
+  await w.setState({ bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b)
   const rc = await w.load('us/core/withdrawals/roth-conversion.js');
   const ctx = await w.ctx();
   return { ctx, ...rc };
@@ -254,7 +254,7 @@ it('a fill that holds the MAGI estimate takes the secant through sub-cent premiu
   const w = await world();
   const sc = scenarios(true).find((s) => s.name === 'hist R rothConv+aca | real2000');
   const base = await w.setState({});
-  await w.setState({ ...JSON.parse(JSON.stringify(base)), ...legacyToAccounts(sc.patch, base) });
+  await w.setState({ ...JSON.parse(JSON.stringify(base)), ...legacyToAccounts(sc.patch, base), bondYears: 5 }); // pinned at the old default of 5 reserve years: picked and recorded at it (bond reserve Step 0b)
   const { magiStats, MAGI_ITER_TOL, PREMIUM_SAME_TOL } = await w.load('us/core/projection/engine-state.js');
   const e = await engine(w);
   const rowFn = (await usPlan(w)).rowFnFor(sc.series);
@@ -434,7 +434,7 @@ async function noConversionYear(w, age, i, year) {
 async function releaseCase(patch, age, converged, brakeOff = false) {
   const w = await world();
   if (brakeOff) (await w.load('us/core/test-hooks.js')).assignAcaBrakeOff(true);
-  await w.setState(patch);
+  await w.setState({ bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b)
   const { MAGI_ITER_MAX } = await w.load('us/core/projection/engine-state.js');
   const e = await engine(w);
   const trace = e.accountTrace();
@@ -800,7 +800,7 @@ it('a return with no share of the conversion keeps the S3 rows', async () => {
     // the brake off (S3 Task 8f): this case tests S3's planless run, the run the planning makes at the user's bracket
     (await w.load('us/core/test-hooks.js')).assignAcaBrakeOff(true);
     if (probeOff) (await w.load('us/core/test-hooks.js')).assignAcaProbeOff(true);
-    await w.setState(patch);
+    await w.setState({ bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b)
     const e = await engine(w);
     return { rows: e.simulateRaw().rows, trace: e.accountTrace() };
   };
@@ -883,7 +883,7 @@ it('the IRMAA holds change nothing in a year that does not fill under the ceilin
     // third world with the probe off gives the same rows too
     for (const off of [false, true, 'probe']) {
       const w = await world();
-      await w.setState(patch);
+      await w.setState({ bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b)
       const hooks = await w.load('us/core/test-hooks.js');
       if (off === 'probe') hooks.assignAcaProbeOff(true);
       else hooks.assignIrmaaHoldOff(off);
@@ -926,7 +926,7 @@ it('a secant year settles its draw and gains estimates without the damping', asy
 async function replayChecked(patch, run, kinds, { brakeOff = false } = {}) {
   const w = await world();
   if (brakeOff) (await w.load('us/core/test-hooks.js')).assignAcaBrakeOff(true);
-  await w.setState(patch);
+  await w.setState({ bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b)
   const { testHooks, assignReplayCheck } = await w.load('us/core/test-hooks.js');
   assignReplayCheck(true);
   await run(w);

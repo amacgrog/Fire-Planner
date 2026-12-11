@@ -35,7 +35,7 @@ async function setup(patch, { sizingOn = true, before = null } = {}) {
   const w = await world();
   (await w.load('us/core/test-hooks.js')).testHooks.testConvSizingOff = !sizingOn;
   if (before) await before(w);
-  await w.setState(patch);
+  await w.setState({ bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b)
   const { makePlan } = await w.load('us/core/cliff-plan/plan-shape.js');
   const { planStats } = await w.load('us/core/projection/engine-state.js');
   const P = await usPlan(w);
@@ -246,7 +246,7 @@ it('(k) the forced pick in a sized year (B0.11.10): std R everything at 60 stays
   const w = await world();
   (await w.load('us/core/test-hooks.js')).testHooks.testConvSizingOff = false;
   const base = await w.setState({});
-  const state = await w.setState({ ...JSON.parse(JSON.stringify(base)), ...legacyToAccounts(sc.patch, base) });
+  const state = await w.setState({ ...JSON.parse(JSON.stringify(base)), ...legacyToAccounts(sc.patch, base), bondYears: 5 }); // pinned at the old default of 5 reserve years: picked and recorded at it (bond reserve Step 0b)
   const { computeCliffPlan, runProjection } = await w.load('us/core/projection/run-projection.js');
   const { STANDARD_MODE } = await w.load('us/core/projection/year-modes.js');
   const { standardYearSource } = await w.load('shared/core/projection/year-sources.js');

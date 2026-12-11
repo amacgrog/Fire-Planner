@@ -102,7 +102,7 @@ describe('stream month keys', () => {
   it('a plan without month keys keeps its Monte Carlo seed', async () => {
     const w = await world();
     const { monteCarloSeed } = await w.load('shared/core/projection/simulate.js');
-    const s = await w.setState({ incomeSources: [STREAM], incomeChanges: [{ owner: 'A', amount: 30000, startAge: 50, endAge: 55 }] });
+    const s = await w.setState({ incomeSources: [STREAM], incomeChanges: [{ owner: 'A', amount: 30000, startAge: 50, endAge: 55 }], bondYears: 5 }); // the seed was recorded at the old default of 5 reserve years (bond reserve Step 0b)
     c.expect(monteCarloSeed(2026, 500, s)).toBe(SEED[w.country]);
   });
 });

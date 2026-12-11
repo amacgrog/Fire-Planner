@@ -16,7 +16,8 @@ import { GAP_CASES } from '../helpers/scan-grid.mjs';
 const c = makeCounter();
 const FIXTURE = JSON.parse(fs.readFileSync(new URL('../../fixtures/dana-and-chris.json', import.meta.url), 'utf8'));
 // Timing pinned to 'end': this test's subject is the conversion's held kinds in households found under it, not the withdrawal timing (the US default is 'mid' since 2026-11-28).
-const ZERO = { taxable: 0, cash: 0, tradIraA: 0, tradIraB: 0, trad401kA: 0, trad401kB: 0, rothIraA: 0, rothIraB: 0, roth401kA: 0, roth401kB: 0, hysaRate: 0, withdrawalTiming: 'end' };
+const ZERO = { taxable: 0, cash: 0, tradIraA: 0, tradIraB: 0, trad401kA: 0, trad401kB: 0, rothIraA: 0, rothIraB: 0, roth401kA: 0, roth401kB: 0, hysaRate: 0, withdrawalTiming: 'end',
+  bondYears: 5 }; // pinned at the old default of 5 reserve years: picked and recorded at it (bond reserve Step 0b)
 // a self stream owned by A (se-settlement-plan.test.js's)
 const stream = (amount) => ({ amount, startAge: 55, endAge: 75, followGrowth: false, growth: 0, owner: 'A', kind: 'self', contribute: false, deferralType: 'traditional', deferralPct: 0, matchPct: 0, afterTaxPct: 0, personalPct: 0, profitSharingPct: 0, healthPremium: 0 });
 

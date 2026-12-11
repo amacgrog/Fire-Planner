@@ -98,7 +98,7 @@ const AGREE = [[{}], [{ spending: 64000 }], [{ spending: 76000 }], [{ spending: 
 it('the word check agrees with the full verdict', async () => {
   const words = [];
   for (const [patch] of AGREE) {
-    const { w, state, ctxFor } = await setup(patch);
+    const { w, state, ctxFor } = await setup({ ...patch, bondYears: 5 }); // recorded at the old default of 5 reserve years (bond reserve Step 0b)
     const { projectionVerdict, projectionVerdictSteps, projectionWord, projectionWordSteps } = await w.load(PV);
     const { drainSteps } = await w.load(ROOM);
     const full = projectionVerdict(state, ctxFor);

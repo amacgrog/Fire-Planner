@@ -302,6 +302,8 @@ const RETIREE = {
   // Timing pinned to 'end': the subject is the Social Security keys at their defaults, and '47067756' is the fingerprint at 'end'
   // (the default 'mid' is in the hash since 2026-11-28; withdrawal-timing.test.js checks that).
   withdrawalTiming: 'end',
+  // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b)
+  bondYears: 5,
 };
 it('the Monte Carlo seed and the stored-plan fingerprint do not move for the widowed keys at their defaults', async () => {
   const w = await world();

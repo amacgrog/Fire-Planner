@@ -74,7 +74,7 @@ async function setup() {
   const { STANDARD_MODE } = await w.load('us/core/projection/year-modes.js');
   const { US_OBJECTIVES } = await w.load('us/core/optimizer/objectives.js');
   const optimize = async (patch, opts) => {
-    await w.setState(patch);
+    await w.setState({ bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b)
     if (patch.storedPlan) c.expect(store.state.storedPlan !== null).toBe(true);
     const t0 = performance.now();
     const r = optimizePlan(await w.ctx(), opts);
@@ -440,7 +440,7 @@ it('Optimize: the noConvMemo changes no result', async () => {
   const S = await setup();
   const { newRunContext } = await S.w.load('shared/core/projection/run-context.js');
   const patch = { ...gap('couple 62, IRMAA (CA)', 75), withdrawalMixEnabled: true };
-  await S.w.setState(patch);
+  await S.w.setState({ bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b)
   const ctx = await S.w.ctx();
   const off = newRunContext({ inputs: ctx.inputs, taxYear: ctx.taxYear, taxFactors: null, plan: null, planMode: 'off', overrides: ctx.overrides, stats: ctx.stats, test: { ...ctx.test, noConvMemoOff: true } });
   const opts = { objective: 'endValue', levers: { order: true, split: false } };

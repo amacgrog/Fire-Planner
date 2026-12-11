@@ -21,7 +21,7 @@ describe('plan start month keys', () => {
 
   it('a default state has none of the new keys and keeps its Monte Carlo seed', async () => {
     const w = await world();
-    const s = await w.setState({});
+    const s = await w.setState({ bondYears: 5 }); // the seed was recorded at the old default of 5 reserve years (bond reserve Step 0b)
     for (const k of ['planStartMonth', 'preStartIncomeA', 'preStartIncomeB', 'preStartKindA', 'preStartKindB', 'preStartWithheldA', 'preStartWithheldB', 'pensionWithheldA', 'pensionWithheldB', 'ssWithheldA', 'ssWithheldB', 'cppOasWithheldA', 'cppOasWithheldB'])
       c.expect(k in s).toBe(false);
     const { monteCarloSeed } = await w.load('shared/core/projection/simulate.js');

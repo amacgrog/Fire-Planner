@@ -62,7 +62,7 @@
     tradIraBasisPctB: 0,
     cash: 50000,
     cashReserve: 30000,
-    bondYears: 5,
+    bondYears: 2,
     bridgeBondYears: 0,
     bondStart: 'build',
     // When the year's money leaves (and enters) the accounts: 'mid' (the default since 2026-11-28: through the year, each dollar

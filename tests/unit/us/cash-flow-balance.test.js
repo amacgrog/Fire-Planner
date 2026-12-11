@@ -59,7 +59,7 @@ const feature = (name, ok) => c.expect(ok, name).toBe(true);
 
 async function setup(patch) {
   const w = await world();
-  await w.setState(patch);
+  await w.setState({ bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b)
   const e = await engine(w);
   const { cashFlowParts } = await w.load('shared/core/format/cash-flow-parts.js');
   const { testHooks } = await w.load('us/core/test-hooks.js');
