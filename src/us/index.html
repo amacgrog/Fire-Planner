@@ -14,7 +14,7 @@
 <div class="app">
   <div class="top-disclaimer quiet">Planning estimate <button type="button" class="link-btn" id="disclaimerLinkBtn">· Learn about limitations</button></div>
   <header class="topbar">
-    <div class="brand"><div class="mark">F</div><div><h1>FIRE Planner <span style="opacity:.55;font-weight:700;font-size:.58em;vertical-align:middle">V234</span></h1><small>Runs entirely offline — nothing leaves this device.</small></div></div>
+    <div class="brand"><div class="mark">F</div><div><h1>FIRE Planner <span style="opacity:.55;font-weight:700;font-size:.58em;vertical-align:middle">V235</span></h1><small>Runs entirely offline — nothing leaves this device.</small></div></div>
     <div class="topbar-actions"><span class="save-status" id="saveStatus">Plan autosaved in this browser</span><button class="cta-btn" id="wizardBtn">✨ Get started</button><button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="Toggle dark mode">🌙 Dark</button><button class="reset" id="printReportBtn">Print report</button><button class="reset" id="exportCsvBtn">Export CSV</button>
       <!-- @@include undoMenu -->
       <button class="reset" id="resetBtn">Reset</button><div class="dollar-mode-dd" id="dollarModeDd"><button type="button" class="btn-card" id="dollarModeBtn" aria-haspopup="true" aria-expanded="false">2026 dollars ▾</button><div class="dollar-mode-panel" id="dollarModePanel" hidden role="radiogroup" aria-label="Dollar view"><button type="button" id="realBtn" class="active" role="radio" aria-checked="true"><span class="dot"></span>Real dollars<small>Adjusted for inflation — shown in today's buying power.</small></button><button type="button" id="nominalBtn" role="radio" aria-checked="false"><span class="dot"></span>Future dollars<small>Actual amounts in the year they occur, unadjusted.</small></button></div></div></div>
@@ -309,16 +309,25 @@
 
         <details class="result-card" id="planOptimizerCard">
           <summary style="cursor:pointer;font-weight:800;font-size:1.05rem;color:var(--ink2)">Plan optimizer</summary>
-          <p style="color:var(--muted);font-size:.85rem;margin:8px 0 14px">Searches for the plan that leaves the most after-tax end value (what your accounts are worth at the end of the plan, less the tax still owed on them, in today's dollars) on your own assumptions; a better one may exist. Each candidate is a full cliff plan (the years to stay under or fill a cost line, and the flat conversion bracket), found with a different weight on future tax in three phases of life and scored the way the dashboard would run it; none runs out of money or draws on home equity earlier than the automatic plan. "Apply this plan" stores it with your inputs: the dashboard, the historical and the Monte Carlo runs then use it for as long as it still beats the automatic plan on your current inputs, and the automatic plan otherwise. Only computed when you click Search; it takes a few seconds.</p>
+          <p style="color:var(--muted);font-size:.85rem;margin:8px 0 14px">Find the plan that best fits your goal. "After-tax end value" searches for the most after-tax end value on your own assumptions; it takes a few seconds. The two history goals rank plans over every historical start year (1928–2025): "Survive the most market histories" first counts the start years that never run out, then the worst 10% of end values; "Best worst case" ranks the worst 10% first. If your conversions are on, they also try turning them off, and Apply sets that with the plan. A history search can take up to a minute. No plan runs out of money or draws on home equity earlier than the plan you have now.</p>
           <div id="planOptimizerStatus" style="font-size:.8rem;margin:0 0 14px" hidden><div class="callout method" style="padding:10px 12px"><span id="planOptimizerStatusText"></span> <button type="button" class="link-btn" id="planOptimizerClearBtn">Clear applied plan</button></div></div>
+          <div role="radiogroup" aria-label="Optimize for" style="display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.85rem;color:var(--ink2)">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="planGoal" id="planGoalEndValue" value="endValue" checked> After-tax end value</label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="planGoal" id="planGoalHistSurvive" value="histSurvive"> Survive the most market histories</label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="planGoal" id="planGoalHistWorst" value="histWorst"> Best worst case</label>
+          </div>
+          <p id="planOptimizerGoalNote" style="font-size:.78rem;color:var(--muted);margin:6px 0 0" hidden>Turn off the market scenario to rank plans on market history.</p>
           <div style="margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
             <button type="button" id="planOptimizerSearchBtn" class="btn-card">Search →</button>
+            <span id="planOptimizerProgress" aria-live="polite" style="font-size:.8rem;color:var(--muted)" hidden></span>
+            <button type="button" id="planOptimizerStopBtn" class="link-btn" hidden>Stop</button>
           </div>
           <div id="planOptimizerResult" hidden>
             <p id="planOptimizerSummary" style="font-size:.85rem;color:var(--ink2);margin:14px 0 8px"></p>
             <p id="planOptimizerPlanText" style="font-size:.8rem;color:var(--ink2);margin:0 0 8px"></p>
             <p id="planOptimizerMult" style="font-size:.8rem;color:var(--muted);margin:0 0 12px"></p>
-            <div class="table-wrap"><table style="min-width:0"><thead><tr><th>Success rate</th><th>With this plan</th><th>Automatic plan</th></tr></thead><tbody id="planOptimizerRates"></tbody></table></div>
+            <div class="table-wrap" id="planOptimizerRatesWrap"><table style="min-width:0"><thead><tr><th>Success rate</th><th>With this plan</th><th>Automatic plan</th></tr></thead><tbody id="planOptimizerRates"></tbody></table></div>
+            <div class="table-wrap" id="planOptimizerHistoryWrap" hidden><table id="planOptimizerHistory" style="min-width:0"><caption style="caption-side:bottom;text-align:left;font-size:.78rem;color:var(--muted);padding-top:4px">(today's dollars, after tax)</caption><thead><tr><th></th><th>This plan</th><th>Now</th></tr></thead><tbody id="planOptimizerHistoryRows"></tbody></table></div>
             <div style="margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
               <button type="button" id="planOptimizerApplyBtn" class="btn-card" hidden>Apply this plan →</button>
               <span id="planOptimizerApplyNote" style="font-size:.78rem;color:var(--muted)"></span>

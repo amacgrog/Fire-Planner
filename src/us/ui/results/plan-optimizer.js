@@ -1,21 +1,28 @@
-// The plan optimizer card (Batch 5 step 4a, spec 4.4-4.6): Search (optimizePlan), the success rates with and without the plan, Apply / Clear of state.storedPlan and its status
+// The plan optimizer card (Batch 5 step 4a, spec 4.4-4.6; the history goals, Part 3): Search (optimizePlan, or the sliced history search), the rates, Apply / Clear of state.storedPlan and its status
 
 import { successPercent } from '../../../shared/core/format/history-text.js';
 import { money } from '../../../shared/core/format/numbers.js';
-import { fnv1a32, monteCarloSummaryWith, runHistoricalCyclesWith } from '../../../shared/core/projection/simulate.js';
-import { withoutInertListKeys } from '../../../shared/core/inputs/lists.js';
+import { monteCarloSeed, monteCarloSummaryWith, runHistoricalCyclesWith } from '../../../shared/core/projection/simulate.js';
+import { fnv1a32 } from '../../../shared/core/format/hash.js';
 import { mcPathCount } from '../../../shared/core/chart-prefs.js';
 import { state } from '../../../shared/core/store.js';
 import { applyEdit } from '../../../shared/core/edits.js';
 import { saveInputs } from '../../../shared/ui/plans/autosave.js';
 import { scenarioSnapshot } from '../../../shared/ui/plans/market-scenario-snapshot.js';
+import { movePreview } from '../../../shared/ui/plans/move-preview-snapshot.js';
+import { syncContributionControls } from '../../../shared/ui/inputs/sync-contribution-controls.js';
+import { guidanceHeld } from '../../../shared/ui/results/guidance.js';
 import { cliffPlanStore } from '../../core/cliff-plan-store.js';
 import { cliffPlanSummary, storeRunContext } from '../../core/cliff-plan/planning.js';
-import { isValidStoredPlan } from '../../core/cliff-plan/plan-shape.js';
+import { HISTORY_OBJECTIVE_IDS, isValidStoredPlan } from '../../core/cliff-plan/plan-shape.js';
+import { historyPlanFingerprint, planFingerprintJson } from '../../core/cliff-plan/plan-fingerprint.js';
 import { optimizePlan } from '../../core/optimizer/plan-search.js';
+import { HISTORY_BUDGET, historySearchSteps } from '../../core/optimizer/history-search.js';
+import { HISTORY_RANKINGS } from '../../core/optimizer/history-rank.js';
 import { applyGateOpen, DEFAULT_OBJECTIVE_ID } from '../../core/optimizer/objectives.js';
 import { currentYear } from '../../core/tax-year.js';
 import { normalizeState } from '../inputs/normalize-state.js';
+import { syncControls } from '../inputs/sync-controls.js';
 import { render } from './render.js';
 
   // The last search the card shows (Apply stores its plan), the time it took (search and the four rates, ms) and the
@@ -26,63 +33,40 @@ import { render } from './render.js';
   // The raw-state memos of liveFingerprint and searchKey: both are a function of the state's JSON (and the tax year, for the key).
   const liveMemo = { raw: null, hash: null };
   const keyMemo = { raw: null, year: null, key: null };
+  // The raw-JSON memos of historyKey (the live state's JSON and the year) and of the scenario snapshot's history fingerprint (the
+  // snapshot's JSON), as liveMemo and keyMemo: an in-place edit changes the JSON, so neither goes stale.
+  const historyKeyMemo = { raw: null, year: null, key: null };
+  const snapshotMemo = { raw: null, hash: null };
+  // The running history search ({ gen, key, state, copy, ranking, budget, it, planNext, parked, result, t0 }) or null; `gen` tells
+  // a live timer from a stale one. Assigned only in this module.
+  let job = null;
+  let jobGen = 0;
+  // What the card's own history Search passes besides the ranking (tests only: __test_setHistorySearchOpts). Assigned only here.
+  let historySearchOpts = {};
+  // A slice of the history job runs for about this long (ms); a planning always ends its slice.
+  const SLICE_MS = 30;
+
+  // The history goals' labels in the status line and the end-value summary.
+  const HISTORY_LABEL = { histSurvive: 'survive the most market histories', histWorst: 'best worst case' };
+  // A history result's line for an early status ('scenario' is the markup's #planOptimizerGoalNote, I6).
+  const HISTORY_STATUS_TEXT = {
+    off: 'The cliff plan is off, so there is no plan to search.',
+    scenario: 'Turn off the market scenario to rank plans on market history.',
+    noHistory: 'No market history is long enough for this plan.',
+  };
+  const LOCK_SCENARIO = 'Revert the market scenario to apply a plan.';
+  const LOCK_PREVIEW = 'Keep or revert the change you are previewing to apply a plan.';
+  // D25: a history Apply needs the inputs in their saved form.
+  const NOT_SAVED_FORM = 'Some of your inputs hold values the planner rounds when it saves them; reload the page, then search again.';
+  const isHistoryResult = (r) => !!r && HISTORY_RANKINGS.includes(r.objective);
 
   const late = (x) => (x === null || x === undefined ? Infinity : x);
   const lastsTo = (age) => (age === null || age === undefined ? 'the end of the plan' : `age ${age}`);
   const rateText = (r) => (r === null || r === undefined ? '—' : `${successPercent(r)}%`);
   const multText = (m) => `×${m}`;
 
-  // The JSON a stored plan's fingerprint hashes: normalizeState(s) without the stored plan, the two dismissal lists, the guidance goals
-  // and the start-age switch (feedback B1: the ages carry its whole effect, and the new key would make every saved plan stale).
-  // The benefit cut's two keys (feedback B2) count only while the cut is on, appended after the rest: with no cut the JSON is
-  // the one saved plans were made for, and a plan applied without a cut reads stale once one is set (the cliff plan reads it).
-  // A fixed-term loan's revolving keys (feedback B3) are left out too (withoutInertListKeys), so a saved plan with a loan stays fresh.
-  // The Social Security basis and collecting keys (SS claiming optimizer PR 1) count only away from their defaults ('atClaim',
-  // false), each appended after the rest, so no saved plan goes stale when they ship (spec 9's rule for every new key). The widowed
-  // keys (PR 2) count only for a widowed single person (the engine reads them only then), each away from its default. The
-  // federal rate change's three keys (feedback C2) count only while its percent is not 0, appended after the rest.
-  // Withdrawal timing counts only away from 'end' (the convention every plan before the setting was made for). Its default became
-  // 'mid' (2026-11-28), so the default is in the hash: a deliberate break from spec 9's rule, because the numbers moved. A plan
-  // applied before the flip reads "computed for different inputs" (the guard still compares it), and fresh again at 'end'.
   function fingerprintJson(s) {
-    const { storedPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, ssSurvivorCoupleStartAge, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, buyPriceBasis, bondTradPct, bridgeBondYears, withdrawalTiming, incomeChanges, otherAssets, ...rest } = withoutInertListKeys(normalizeState(s));
-    const out = ssBenefitCutPct > 0 ? { ...rest, ssBenefitCutPct, ssBenefitCutStartYear } : rest;
-    if (ssBenefitBasisA !== 'atClaim') out.ssBenefitBasisA = ssBenefitBasisA;
-    if (ssBenefitBasisB !== 'atClaim') out.ssBenefitBasisB = ssBenefitBasisB;
-    if (ssCollectingA) out.ssCollectingA = true;
-    if (ssCollectingB) out.ssCollectingB = true;
-    if (rest.singlePerson && ssWidowed) {
-      out.ssWidowed = true;
-      if (ssSurvivorMonthlyFra !== 0) out.ssSurvivorMonthlyFra = ssSurvivorMonthlyFra;
-      if (ssSurvivorQuoteMonthly !== 0) out.ssSurvivorQuoteMonthly = ssSurvivorQuoteMonthly;
-      if (ssSurvivorQuoteAge !== 60) out.ssSurvivorQuoteAge = ssSurvivorQuoteAge;
-      if (ssSurvivorStartAge !== null) out.ssSurvivorStartAge = ssSurvivorStartAge;
-      if (ssSurvivorCollecting) out.ssSurvivorCollecting = true;
-    }
-    // SS couple-survivor view PR B: the couple's survivor start counts only for a couple with survivor modeling, away from null.
-    if (!rest.singlePerson && rest.survivorEnabled && ssSurvivorCoupleStartAge !== null) out.ssSurvivorCoupleStartAge = ssSurvivorCoupleStartAge;
-    // Feedback C2: the federal rate change counts only while its percent is not 0 (the year and the gains box do nothing then).
-    if (fedRateChangePct !== 0) {
-      out.fedRateChangePct = fedRateChangePct;
-      out.fedRateChangeYear = fedRateChangeYear;
-      out.fedRateChangeGains = fedRateChangeGains;
-    }
-    // Bond reserve split PR 1: the start counts only away from its default ('build'), appended last, so no saved plan goes stale.
-    if (bondStart !== 'build') out.bondStart = bondStart;
-    // PR 2: the traditional share counts only away from its default (100), appended after bondStart.
-    if (bondTradPct !== 100) out.bondTradPct = bondTradPct;
-    // PR 3: the bridge size counts only away from its default (0), appended after bondTradPct.
-    if (bridgeBondYears !== 0) out.bridgeBondYears = bridgeBondYears;
-    // Withdrawal timing: counts only away from 'end' (the pre-setting convention; the default is 'mid'), appended last.
-    if (withdrawalTiming !== 'end') out.withdrawalTiming = withdrawalTiming;
-    // Home growth PR 2: the price basis counts only away from its default ('market') and only for rent then buy (the engine reads it
-    // only then), appended last, so no saved plan goes stale.
-    if (buyPriceBasis !== 'market' && rest.tenure === 'rentThenBuy') out.buyPriceBasis = buyPriceBasis;
-    // PR 5: the income changes count only when the list holds a row (the empty default keeps every saved plan fresh), appended last.
-    if (incomeChanges !== undefined && incomeChanges.length > 0) out.incomeChanges = incomeChanges;
-    // PR 7: the other assets count only when the list holds a row, appended after the income changes.
-    if (otherAssets !== undefined && otherAssets.length > 0) out.otherAssets = otherAssets;
-    return JSON.stringify(out);
+    return planFingerprintJson(normalizeState(s));
   }
   // What a stored plan was made for (spec 4.4): the fnv1a32 hash of fingerprintJson, as a string.
   export function storedPlanFingerprint(s) {
@@ -118,6 +102,28 @@ import { render } from './render.js';
     keyMemo.key = key;
     return key;
   }
+  // What a history job and result are made for (D23): the tax year, historyPlanFingerprint of the live state (not normalized,
+  // so an edit normalization would erase still counts, and Apply's madeFor is the fingerprint of the searched inputs) and the stored
+  // plan's JSON (the fingerprint leaves it out, and an edit is in place: without it a Clear, or an undo or redo of the applied plan
+  // alone, would neither drop a job nor make a drawn result stale; madeFor stays the bare fingerprint, D2). Memoized on the state's
+  // JSON and the year, as searchKey is; `raw`: the state's JSON when the caller already has it.
+  function historyKey(raw = JSON.stringify(state)) {
+    if (raw === historyKeyMemo.raw && currentYear === historyKeyMemo.year) return historyKeyMemo.key;
+    const key = currentYear + '|' + historyPlanFingerprint(state) + '|' + JSON.stringify(state.storedPlan ?? null);
+    historyKeyMemo.raw = raw;
+    historyKeyMemo.year = currentYear;
+    historyKeyMemo.key = key;
+    return key;
+  }
+  // historyPlanFingerprint of the market scenario's snapshot (D14's line), memoized on the snapshot's JSON.
+  function snapshotFingerprint() {
+    const raw = JSON.stringify(scenarioSnapshot);
+    if (raw !== snapshotMemo.raw) {
+      snapshotMemo.raw = raw;
+      snapshotMemo.hash = historyPlanFingerprint(scenarioSnapshot);
+    }
+    return snapshotMemo.hash;
+  }
   // The line shown (and Apply refused) when the inputs or the tax year changed since the search drawn in the card.
   const SEARCH_STALE = 'Your inputs changed since this search; search again.';
   // The card's search: optimizePlan on the store's inputs, then the rates with the found plan and with the automatic plan.
@@ -139,7 +145,13 @@ import { render } from './render.js';
   // a search win, or a win of the applied plan while the guard does not use it (`reapply`: the same plan re-stored under the
   // searched objective, measured against the automatic plan, which runs today), when it gains more than $1 or lasts longer or
   // first draws on home equity later.
+  // A history result is offered when its winner is not what runs today and Apply would change something: a setting, a plan to
+  // store, or (the automatic plan winning over an applied plan) clearing the applied plan.
   function offerOf(r) {
+    if (isHistoryResult(r)) {
+      const offer = r.status === 'ok' && r.winner !== 'current' && (r.changed.length > 0 || r.plan !== null || (r.winner === 'auto' && !!state.storedPlan));
+      return { offer, ref: null, longer: false, laterHome: false, reapply: false };
+    }
     const reapply = !!r.plan && r.winner === 'current' && !!r.current && !r.current.inUse;
     if (!r.plan || (r.winner !== 'search' && !reapply)) return { offer: false, ref: null, longer: false, laterHome: false, reapply: false };
     const ref = r.current && r.current.inUse ? r.current : r.base,
@@ -159,6 +171,9 @@ import { render } from './render.js';
       applyNote = document.getElementById('planOptimizerApplyNote');
     resultEl.hidden = false;
     applyNote.textContent = '';
+    applyBtn.textContent = 'Apply this plan →';
+    document.getElementById('planOptimizerRatesWrap').hidden = false;
+    document.getElementById('planOptimizerHistoryWrap').hidden = true;
     if (!r.plan) {
       summaryEl.textContent = 'The cliff plan is off, so there is no plan to search.';
       for (const el of [planEl, multEl]) el.textContent = '';
@@ -178,7 +193,9 @@ import { render } from './render.js';
       if (laterHome) parts.push(`first draws on home equity later (${r.measure.homeDrawAge === null ? 'never' : `at ${r.measure.homeDrawAge}`} instead of at ${ref.homeDrawAge})`);
     }
     if (!offer) {
-      summaryEl.textContent = inUse && r.winner === 'base' && r.storedObjective === 'lifetimeCost'
+      summaryEl.textContent = inUse && r.winner === 'base' && HISTORY_OBJECTIVE_IDS.includes(r.storedObjective)
+        ? `Your applied plan was chosen for ${HISTORY_LABEL[r.storedObjective]}; on after-tax end value the automatic plan does better. Clear the applied plan to use it.`
+        : inUse && r.winner === 'base' && r.storedObjective === 'lifetimeCost'
         ? 'The automatic plan does at least as well on after-tax end value as your applied plan, which was applied for lowest lifetime tax + healthcare (no longer offered). Clear the applied plan to use the automatic plan.'
         : inUse
         ? 'Your applied plan is already the best this search found.'
@@ -204,11 +221,88 @@ import { render } from './render.js';
     applyBtn.hidden = !offer;
   }
 
+  // The settings a history result changes, in the spec's form ("Retirement bonds 5 → 7 years; bridge bonds 0 → 4 years;
+  // conversions turned off."); conversions left on say "conversions kept on" when they were searched. '' when nothing changed.
+  const years = (n) => `${n} year${n === 1 ? '' : 's'}`;
+  function settingsSentence(r) {
+    const parts = r.changed.map((f) => {
+      const a = r.from[f],
+        b = r.settings[f];
+      if (f === 'bondYears') return `retirement bonds ${a} → ${years(b)}`;
+      if (f === 'bondTradPct') return `bond split ${a}% → ${b}% traditional`;
+      if (f === 'bridgeBondYears') return `bridge bonds ${a} → ${years(b)}`;
+      return b ? 'conversions turned on' : 'conversions turned off';
+    });
+    if (parts.length === 0) return '';
+    if (r.searched.includes('rothConvEnabled') && !r.changed.includes('rothConvEnabled')) parts.push('conversions kept on');
+    const text = parts.join('; ');
+    return text[0].toUpperCase() + text.slice(1) + '.';
+  }
+  // The summary of a history result: the settings it changes (or what wins at the current settings), then the notes. Candidate 0
+  // winning as the automatic plan (`isNow`, no applied plan in use): with no applied plan, what runs already ranks best; with one the
+  // guard does not use (stale or beaten), Apply clears it.
+  function historySummary(r) {
+    const lines = [];
+    const settings = settingsSentence(r);
+    if (settings) lines.push(settings);
+    else if (r.winner === 'current' || (r.isNow && !r.hadStored)) lines.push('Your plan already ranks best on this goal.');
+    else if (r.isNow) lines.push('Your applied plan is not in use on these inputs; the automatic plan ranks best. Apply clears it.');
+    else if (r.winner === 'trial') lines.push('A different plan at your current settings ranks better on this goal.');
+    else lines.push('The automatic plan at your current settings ranks better on this goal than your applied plan.');
+    if (r.allSurvived) lines.push('Every market history lasts with these plans, so both history goals rank the same way.');
+    const under = (st) => st.survived < 0.9 * st.n;
+    if (r.ranking === 'histWorst' && (under(r.stats.winner) || under(r.stats.now))) lines.push('Fewer than 9 in 10 market histories last; ranked by how many do.');
+    if (r.budgetHit) lines.push(`The search stopped at its limit of ${r.budget} plans; this is the best it found.`);
+    return lines.join(' ');
+  }
+  // Draws a history search result into the card: the summary, the plan in words, the history table and Apply.
+  function renderHistorySearch(r) {
+    const resultEl = document.getElementById('planOptimizerResult'),
+      summaryEl = document.getElementById('planOptimizerSummary'),
+      planEl = document.getElementById('planOptimizerPlanText'),
+      multEl = document.getElementById('planOptimizerMult'),
+      histWrap = document.getElementById('planOptimizerHistoryWrap'),
+      applyBtn = document.getElementById('planOptimizerApplyBtn'),
+      applyNote = document.getElementById('planOptimizerApplyNote');
+    resultEl.hidden = false;
+    applyNote.textContent = '';
+    // An automatic winner at the current settings over an applied plan: Apply only clears that plan.
+    applyBtn.textContent = r.winner === 'auto' && r.changed.length === 0 && r.plan === null ? 'Clear the applied plan →' : 'Apply these settings and this plan →';
+    document.getElementById('planOptimizerRatesWrap').hidden = true;
+    document.getElementById('planOptimizerRates').innerHTML = '';
+    if (r.status !== 'ok') {
+      summaryEl.textContent = HISTORY_STATUS_TEXT[r.status];
+      for (const el of [planEl, multEl]) el.textContent = '';
+      histWrap.hidden = true;
+      document.getElementById('planOptimizerHistoryRows').innerHTML = '';
+      applyBtn.hidden = true;
+      return;
+    }
+    summaryEl.textContent = historySummary(r);
+    // No plan was found when what runs today wins: the applied plan, or the automatic plan with no applied plan.
+    const same = r.winner === 'current' || (r.isNow && !r.hadStored);
+    planEl.textContent = same ? '' : cliffPlanSummary(r.runPlan, r.report).replace(/^(Cliff|Applied) plan: /, 'The plan found: ');
+    const m = r.mult || [1, 1, 1];
+    multEl.textContent = same ? '' : `How strongly the plan weighs future tax when choosing the years to stay under or fill a line: before 65 ${multText(m[0])}, 65 to RMDs ${multText(m[1])}, RMD years ${multText(m[2])}.`;
+    const w = r.stats.winner,
+      n = r.stats.now;
+    histWrap.hidden = false;
+    document.getElementById('planOptimizerHistoryRows').innerHTML = [
+      ['Histories that last', `${w.survived} of ${w.n}`, `${n.survived} of ${n.n}`],
+      ['Worst 10% at the end', money(w.worst10), money(n.worst10)],
+      ['Median at the end', money(w.median), money(n.median)],
+      ['Projection at the end', money(r.projection.winner), money(r.projection.now)],
+      ['Monte Carlo success', rateText(r.rates.with.mc), rateText(r.rates.without.mc)],
+    ].map(([label, a, b]) => `<tr><td>${label}</td><td>${a}</td><td>${b}</td></tr>`).join('');
+    applyBtn.hidden = !offerOf(r).offer;
+  }
+
   // Apply (spec 4.6): one undo snapshot; the found plan stored as a JSON
   // copy (never the engine's object: a plan's intents can be shared), its fingerprint taken over the live state.
   // A result whose inputs changed since its search is not applied (the card asks for a new search): the plan would otherwise
   // be stored as made for inputs it was not made for.
   export function applyStoredPlan(result = lastPlanSearch) {
+    if (isHistoryResult(result)) return applyHistoryResult(result);
     if (!result || !result.plan) return false;
     if (result.searchedFor !== searchKey(true)) {
       document.getElementById('planOptimizerApplyBtn').hidden = true;
@@ -232,6 +326,52 @@ import { render } from './render.js';
     saveInputs();
     return true;
   }
+  // Apply of a history result: the changed settings and the plan in one undo snapshot (spec "Apply and the stored plan"). Refused
+  // when the inputs or the tax year changed since the search (D23), under a market scenario, during a move preview, or when the
+  // inputs are not in their saved form (D25). A trial winner's plan is stored as a history plan whose madeFor is the fingerprint
+  // of the state after the settings are set (D2); an automatic winner clears the applied plan, so the plan keeps adapting.
+  function applyHistoryResult(result) {
+    const applyBtn = document.getElementById('planOptimizerApplyBtn'),
+      applyNote = document.getElementById('planOptimizerApplyNote');
+    const refuse = (text) => {
+      applyBtn.hidden = true;
+      applyNote.textContent = text;
+      return false;
+    };
+    if (result.status !== 'ok' || result.winner === 'current') return false;
+    if (result.searchedFor !== historyKey()) return refuse(SEARCH_STALE);
+    if (scenarioSnapshot) return refuse(LOCK_SCENARIO);
+    if (movePreview) return refuse(LOCK_PREVIEW);
+    if (historyPlanFingerprint(state) !== historyPlanFingerprint(normalizeState(state))) return refuse(NOT_SAVED_FORM);
+    let candidate = null;
+    if (result.plan) {
+      const summary = {
+        gain: result.gain,
+        success: { hist: [result.rates.with.hist, result.rates.without.hist], mc: [result.rates.with.mc, result.rates.without.mc] },
+      };
+      const plan = JSON.parse(JSON.stringify(result.plan));
+      candidate = { v: 1, plan, objective: result.objective, mult: result.mult === null ? null : result.mult.slice(), madeFor: '', taxYear: currentYear, summary };
+      if (!isValidStoredPlan(candidate)) return false;
+    }
+    const changed = result.changed.slice(),
+      settings = { ...result.settings };
+    applyEdit('Applied plan', (s) => {
+      for (const f of changed) s[f] = settings[f];
+      if (candidate) {
+        // Last, after the settings (D2): the fingerprint of the inputs the plan is applied to.
+        candidate.madeFor = historyPlanFingerprint(s);
+        s.storedPlan = candidate;
+      } else s.storedPlan = null;
+    }, { toast: true });
+    applyBtn.hidden = true;
+    applyNote.textContent = 'Applied.';
+    // rothConvEnabled's own change listener syncs the contribution controls (its `sync: 'contrib'`); the bond sizes are number boxes.
+    syncControls();
+    syncContributionControls();
+    render();
+    saveInputs();
+    return true;
+  }
   // Clear (spec 4.4): one undo snapshot, no stored plan.
   export function clearStoredPlan() {
     applyEdit('Cleared applied plan', (s) => {
@@ -246,12 +386,15 @@ import { render } from './render.js';
   // result is drawn and Apply is offered or was refused for staleness (never after "Applied.").
   function renderSearchStaleness(raw) {
     const r = lastPlanSearch;
-    if (!r || !r.plan || document.getElementById('planOptimizerResult').hidden) return;
+    if (!r || document.getElementById('planOptimizerResult').hidden) return;
+    const hist = isHistoryResult(r);
+    if (hist ? r.status !== 'ok' : !r.plan) return;
     const applyBtn = document.getElementById('planOptimizerApplyBtn'),
       applyNote = document.getElementById('planOptimizerApplyNote');
     const refused = applyNote.textContent === SEARCH_STALE;
     if (applyBtn.hidden && !refused) return;
-    if (r.searchedFor !== searchKey(false, raw)) {
+    // A history result is made for historyKey() (D23), an end-value one for searchKey().
+    if (r.searchedFor !== (hist ? historyKey(raw) : searchKey(false, raw))) {
       applyBtn.hidden = true;
       applyNote.textContent = SEARCH_STALE;
     } else if (refused) {
@@ -260,11 +403,25 @@ import { render } from './render.js';
     }
   }
 
+  // The status line of a stored history plan: D14's line under a market scenario when the plan was made for the inputs the
+  // scenario replaced (D24: the snapshot is the raw clone Revert puts back); else used, stale (the engine dropped it: D1, D16) or
+  // the guard's reason.
+  function historyStatusLine(sp, stored) {
+    if (scenarioSnapshot && sp.taxYear === currentYear && snapshotFingerprint() === sp.madeFor)
+      return 'Your applied plan was checked against market history for the normal market; it is not used while a market scenario is on.';
+    if (stored.used) return `Applied for: ${HISTORY_LABEL[sp.objective]}. Checked against market history on these inputs.`;
+    if (stored.reason === 'stale') return 'Your inputs changed since this plan was checked against market history; search again. The automatic plan is in use.';
+    const reason = stored.reason === 'depletes' ? ' (it runs out earlier)' : stored.reason === 'home' ? ' (it draws on home equity earlier)' : '';
+    return `Your applied plan does not beat the automatic plan on these inputs${reason}. The automatic plan is in use; search again.`;
+  }
+
   // The status line of the stored plan (spec 4.4), drawn by every render (the light one too): the guard's verdict on the
   // current inputs (cliffPlanStore.report.stored, for the state the plan was made for) and whether it is stale (the inputs'
   // fingerprint or the tax year differ from what it was made for).
   export function renderPlanOptimizerStatus() {
     const raw = JSON.stringify(state);
+    dropStaleJob(raw);
+    renderGoalControls();
     renderSearchStaleness(raw);
     const box = document.getElementById('planOptimizerStatus'),
       textEl = document.getElementById('planOptimizerStatusText');
@@ -284,6 +441,10 @@ import { render } from './render.js';
     // Unreachable from the UI (every render plans the state before the status draws); kept for a hook that renders the status alone.
     if (!stored) {
       textEl.textContent = 'Your applied plan is saved; its comparison with the automatic plan is not computed yet.';
+      return;
+    }
+    if (HISTORY_OBJECTIVE_IDS.includes(sp.objective)) {
+      textEl.textContent = historyStatusLine(sp, stored);
       return;
     }
     // A market scenario is on and the plan was made for the same inputs without it: the guard's verdict stands, and the line says the plan
@@ -320,6 +481,163 @@ import { render } from './render.js';
       : `Your applied plan does not beat the automatic plan on these inputs, which is in use. Re-run Optimize.${reason}`;
   }
 
+  // The goal radios and the Search button against the job and the market scenario: everything is disabled while a history job
+  // runs; under a scenario the history goals are disabled (a checked one falls back to the end value) and the note shows (I6).
+  function renderGoalControls() {
+    const scenario = !!scenarioSnapshot,
+      busy = job !== null;
+    const ev = document.getElementById('planGoalEndValue');
+    ev.disabled = busy;
+    for (const id of ['planGoalHistSurvive', 'planGoalHistWorst']) {
+      const el = document.getElementById(id);
+      el.disabled = busy || scenario;
+      if (scenario && el.checked) ev.checked = true;
+    }
+    document.getElementById('planOptimizerGoalNote').hidden = !scenario;
+  }
+  function checkedGoal() {
+    const el = document.querySelector('#planOptimizerCard input[name="planGoal"]:checked');
+    return el ? el.value : DEFAULT_OBJECTIVE_ID;
+  }
+  const cardShown = () => {
+    const card = document.getElementById('planOptimizerCard');
+    return card.open && !card.hidden;
+  };
+  // The progress line: `text` shown ('' hides it), with Stop while the search part runs.
+  function paintProgress(text, stop) {
+    const el = document.getElementById('planOptimizerProgress');
+    el.textContent = text;
+    el.hidden = text === '';
+    document.getElementById('planOptimizerStopBtn').hidden = !stop;
+  }
+  // Ends the job (a result, Stop, or an edit), the progress line showing `text` ('' hides it), and frees the controls.
+  function endJob(text) {
+    job = null;
+    jobGen++;
+    paintProgress(text, false);
+    document.getElementById('planOptimizerSearchBtn').disabled = false;
+    renderGoalControls();
+  }
+  // A changed state object or key drops the job and clears the progress line (every render, and each slice). `raw`: as historyKey's.
+  function dropStaleJob(raw) {
+    if (job !== null && (state !== job.state || historyKey(raw) !== job.key)) endJob('');
+  }
+
+  // Starts a history search on `ranking` for the live inputs (D21: on a JSON copy taken now, so an in-place write between slices
+  // is never read; the key check drops the job when the live inputs change). `opts`: historySearchSteps' budget, reRank, fields and bonds.
+  // Under the test hold the job starts no timer and waits for __test_flushHistorySearch.
+  function startHistorySearch(ranking, opts = {}) {
+    if (job !== null) endJob('');
+    const copy = JSON.parse(JSON.stringify(state));
+    jobGen++;
+    job = {
+      gen: jobGen,
+      key: historyKey(),
+      state,
+      copy,
+      ranking,
+      budget: opts.budget === undefined ? HISTORY_BUDGET : opts.budget,
+      it: historySearchSteps(storeRunContext(copy), { ranking, ...opts }),
+      planNext: false,
+      parked: false,
+      result: null,
+      t0: performance.now(),
+    };
+    document.getElementById('planOptimizerResult').hidden = true;
+    document.getElementById('planOptimizerSearchBtn').disabled = true;
+    renderGoalControls();
+    paintProgress('Checking plans…', true);
+    arm(job.gen);
+  }
+  function arm(g) {
+    if (!guidanceHeld()) setTimeout(() => step(g), 0);
+  }
+  // One slice (the claiming card's driver): steps until SLICE_MS (no limit when `sync`); after a 'plan-next' the slice ends unless
+  // it has run nothing yet, so a planning runs alone. A changed state or key drops the job; a closed or hidden card parks it (the
+  // card's toggle re-arms it). When the search returns, Stop hides, the line says "Finishing…" and the Monte Carlo rates run in a
+  // slice of their own (they cannot be stopped).
+  function step(g, sync = false) {
+    if (!job || job.gen !== g) return;
+    dropStaleJob();
+    if (!job) return;
+    if (!sync && !cardShown()) {
+      job.parked = true;
+      return;
+    }
+    if (job.result !== null) {
+      finishHistorySearch();
+      return;
+    }
+    const t0 = performance.now();
+    let ran = 0,
+      last = null;
+    for (;;) {
+      if (job.planNext && ran > 0 && !sync) break;
+      const planning = job.planNext;
+      job.planNext = false;
+      const r = job.it.next();
+      if (r.done) {
+        job.result = r.value;
+        paintProgress('Finishing…', false);
+        if (sync) finishHistorySearch();
+        else arm(g);
+        return;
+      }
+      if (r.value.kind === 'plan-next') {
+        job.planNext = true;
+        continue;
+      }
+      ran++;
+      last = r.value;
+      if (!sync && (planning || performance.now() - t0 >= SLICE_MS)) break;
+    }
+    if (last !== null) paintProgress(`Checking ${last.done} of about ${last.estimate} plans…`, true);
+    arm(g);
+  }
+  // The finished search: the Monte Carlo rates of the winner and of what runs now, both on candidate 0's seed, then the result
+  // stored (lastPlanSearch, made for the job's key) and drawn.
+  function finishHistorySearch() {
+    const j = job,
+      r = j.result;
+    let rates = null;
+    if (r.status === 'ok') {
+      const base = { ...j.copy, storedPlan: null },
+        seed = monteCarloSeed(currentYear, mcPathCount, j.copy);
+      const mc = (inputs, plan) => monteCarloSummaryWith(storeRunContext(inputs, { plan, planMode: 'apply' }), mcPathCount, seed).successRate;
+      const w = r.stats.winner,
+        n = r.stats.now;
+      rates = {
+        with: { hist: w.survived / w.n, mc: mc({ ...base, ...r.settings }, r.runPlan) },
+        without: { hist: n.survived / n.n, mc: mc(base, r.nowPlan) },
+      };
+    }
+    const from = { bondYears: j.copy.bondYears, bondTradPct: j.copy.bondTradPct, bridgeBondYears: j.copy.bridgeBondYears, rothConvEnabled: j.copy.rothConvEnabled };
+    lastPlanSearch = { ...r, objective: j.ranking, searchedFor: j.key, rates, from, budget: j.budget, storedObjective: j.copy.storedPlan ? j.copy.storedPlan.objective : null, hadStored: !!j.copy.storedPlan };
+    lastPlanSearchMs = performance.now() - j.t0;
+    endJob('');
+    renderHistorySearch(lastPlanSearch);
+  }
+  // Runs a started job to its end at once, scheduling no timer (the test hooks).
+  export function runHistorySearchToEnd() {
+    while (job) step(job.gen, true);
+  }
+  // Runs one slice of a started job as its timer would (the test hook; under the hold the slice arms no timer).
+  export function stepHistorySearch() {
+    if (job) step(job.gen);
+  }
+  // The test hook's history search: started on `ranking` with `opts` and run to its end; the stored result (null when the job was
+  // dropped).
+  function historySearchNow(ranking, opts) {
+    lastPlanSearch = null;
+    startHistorySearch(ranking, opts);
+    runHistorySearchToEnd();
+    return lastPlanSearch;
+  }
+  // Tests only: what the card's own history Search passes besides the ranking ({ budget, reRank, fields, bonds }).
+  export function setHistorySearchOpts(opts) {
+    historySearchOpts = { ...opts };
+  }
+
   // What the card shows (tests): the status line, the result's lines, whether Apply shows, the rates as drawn, the last search's
   // winner and its wall time.
   export function planOptimizerCardState() {
@@ -336,13 +654,32 @@ import { render } from './render.js';
       applyNote: text('planOptimizerApplyNote'),
       winner: lastPlanSearch ? lastPlanSearch.winner : null,
       ms: lastPlanSearchMs,
+      goal: checkedGoal(),
+      goalsDisabled: ['planGoalEndValue', 'planGoalHistSurvive', 'planGoalHistWorst'].map((id) => document.getElementById(id).disabled),
+      goalNote: document.getElementById('planOptimizerGoalNote').hidden ? '' : text('planOptimizerGoalNote'),
+      progress: document.getElementById('planOptimizerProgress').hidden ? '' : text('planOptimizerProgress'),
+      stopShown: !document.getElementById('planOptimizerStopBtn').hidden,
+      searchDisabled: document.getElementById('planOptimizerSearchBtn').disabled,
+      pending: job !== null,
+      ratesShown: !document.getElementById('planOptimizerRatesWrap').hidden,
+      historyRows: document.getElementById('planOptimizerHistoryWrap').hidden
+        ? []
+        : [...document.querySelectorAll('#planOptimizerHistoryRows tr')].map((tr) => [...tr.children].map((td) => td.textContent)),
+      applyLabel: text('planOptimizerApplyBtn'),
     };
   }
 
   export function wirePlanOptimizer() {
     // Deliberately not run by render(): a search is several seconds of plannings, so it runs only on a click, after one
     // frame so the "Searching…" label paints before the synchronous search blocks the main thread.
+    // A history goal starts the sliced job instead (it shows its own progress and Stop).
     document.getElementById('planOptimizerSearchBtn').addEventListener('click', (e) => {
+      const goal = checkedGoal();
+      if (HISTORY_RANKINGS.includes(goal)) {
+        if (!scenarioSnapshot) startHistorySearch(goal, historySearchOpts);
+        return;
+      }
+      paintProgress('', false);
       const btn = e.target;
       const originalLabel = btn.textContent;
       btn.disabled = true;
@@ -364,9 +701,23 @@ import { render } from './render.js';
     document.getElementById('planOptimizerClearBtn').addEventListener('click', () => {
       clearStoredPlan();
     });
+    // Stop drops the job with no result (D8).
+    document.getElementById('planOptimizerStopBtn').addEventListener('click', () => {
+      if (job !== null) endJob('Search stopped.');
+    });
+    // A job parked while the card was closed goes on when it opens again.
+    const card = document.getElementById('planOptimizerCard');
+    card.addEventListener('toggle', () => {
+      if (card.open && job !== null && job.parked) {
+        job.parked = false;
+        arm(job.gen);
+      }
+    });
   }
-  // The test hook's search: the card's search, drawn into the card as a click draws it.
-  export function searchPlanAndRender(objective, levers) {
+  // The test hook's search: the card's search, drawn into the card as a click draws it. A history ranking runs the sliced job to its
+  // end at once (D13), `opts` its budget, reRank, fields and bonds (tests only); the result, or null when the job was dropped.
+  export function searchPlanAndRender(objective, levers, opts = {}) {
+    if (HISTORY_RANKINGS.includes(objective)) return historySearchNow(objective, opts);
     const r = searchPlan(objective, levers);
     renderPlanSearch(r);
     return r;

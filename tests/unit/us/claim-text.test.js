@@ -5,7 +5,7 @@ import { it, afterAll, expect } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 246;
+const NEW_COUNT = 248;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -229,6 +229,8 @@ it('the fixed-axis, status and measured lines', async () => {
     'The best cells and your current choice were re-checked with their own cliff plan; the other cells and the end-age row use the current plan.',
   ]);
   c.expect(t.claimLines(single({ plannings: 0 }), { lifeExpectancy: 90, storedPlan: { v: 1 } })).toStrictEqual([first, 'Re-run Plan search after applying.']);
+  for (const objective of ['histSurvive', 'histWorst'])
+    c.expect(t.claimLines(single({ plannings: 0 }), { lifeExpectancy: 90, storedPlan: { v: 1, objective } })).toStrictEqual([first, 'Applying other ages stops using your plan checked against market history; search again after applying.']);
 });
 
 it('reads a real search', async () => {

@@ -3,9 +3,11 @@
 import { newRunContext } from '../../../shared/core/projection/run-context.js';
 import { runSourceFor, pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { computeCliffPlan, conversionsInPlan, runProjection } from '../projection/run-projection.js';
-import { MULT_GRID, PLAN_LEVERS, isValidStoredPlan, phaseOf } from '../cliff-plan/plan-shape.js';
-import { storedPlanVerdict } from '../cliff-plan/solver.js';
+import { MULT_GRID, HISTORY_OBJECTIVE_IDS, PLAN_LEVERS, isValidStoredPlan, phaseOf } from '../cliff-plan/plan-shape.js';
+import { historyPlanFingerprint } from '../cliff-plan/plan-fingerprint.js';
+import { storedPlanVerdict, historyPlanVerdict } from '../cliff-plan/solver.js';
 import { US_OBJECTIVES, gainInTodaysDollars, objectiveById } from './objectives.js';
+import { drainSteps } from '../../../shared/core/analysis/spending-room.js';
 
 // The search's passes: at most 3, each over the three phases in turn (spec 4.5).
 const MAX_PASSES = 3;
@@ -23,8 +25,9 @@ function scored(byCost, depletedAge, homeDrawAge, value, cost) {
   return { depletedAge, homeDrawAge, score: byCost ? (cost === 0 ? 0 : -cost) : value, value, cost };
 }
 
-// A planning's kept candidate (the report's entry for its kept bracket), scored on the objective.
-function keptMeasure(byCost, report) {
+// A planning's kept candidate (the report's entry for its kept bracket), scored on the objective (the history search reads it
+// with byCost false).
+export function keptMeasure(byCost, report) {
   const k = report.brackets.find((b) => b.bracket === report.keptBracket);
   return scored(byCost, k.depletedAge, k.homeDrawAge, k.value, k.cost);
 }
@@ -54,8 +57,8 @@ function rankBetter(c, best, ref) {
 // A8, and 4d, D10), each with the conversion-sizing pass off (`sizing: false`; Batch 5 step 5b piece 3, revision 2, spec B0.11.4);
 // then, when base's planning ran the pass, the best `k` distinct trials re-planned with it on (the sized trials, below; `k` is
 // `sizedTrials`, else ctx.test.sizedTrials when set, else SIZED_TRIALS), whose best is the search's best. The gain (today's dollars, on the objective) is the winner's apply run against the apply run of what runs
-// today: `current` when the guard would use it (storedPlanVerdict on the stored plan's own objective, as computeCliffPlan
-// decides), else `base`.
+// today: `current` when the guard would use it (storedPlanVerdict on the stored plan's own objective, or historyPlanVerdict for a
+// history id, as computeCliffPlan decides), else `base`.
 // The result: `plan` (the winner's plan; null with the cliff plan off, and then base and current are null, the gain 0, the
 // winner 'base', the report null and no trials), `mult` (the winner plan's multipliers), `objective` (the objective's id),
 // `measure` (the winner's { depletedAge, homeDrawAge, score, value, cost }), `base` (candidate 0: its plan, its planning's
@@ -64,8 +67,16 @@ function rankBetter(c, best, ref) {
 // for a summary of the stored plan) and its measure), `gain` (when the winner is a stored plan not in use, against base), `plannings` (the count of computeCliffPlan calls),
 // `winner` ('base', 'current' or 'search': the final rank's strict winner), `report` (the search's best planning's
 // report when the search wins, else base's), `trials` (every unsized search planning in order: its `mult`, its kept `measure` and
-// `sized`, null or `{ measure }`: its sized re-planning's kept measure) and `sizedCount` (how many trials were re-planned sized).
-export function optimizePlan(ctx, { objective = 'endValue', levers = PLAN_LEVERS, sizedTrials } = {}) {
+// `plan` and `report` (the planning's plan and report: the history search re-ranks the plans and shows the winner's report) and
+// `sized`, null or `{ measure, plan, report }`: its sized re-planning's) and `sizedCount` (how many trials were re-planned sized).
+export function optimizePlan(ctx, opts) {
+  return drainSteps(optimizePlanSteps(ctx, opts));
+}
+
+// optimizePlanSteps(ctx, opts): optimizePlan as a generator (optimizer plan quality, Part 3, D7), so a card can drive it in timer
+// slices: it yields { kind: 'plan-next' } right before every planning and { kind: 'step' } right after it, and returns
+// optimizePlan's result.
+export function* optimizePlanSteps(ctx, { objective = 'endValue', levers = PLAN_LEVERS, sizedTrials } = {}) {
   const obj = objectiveById(objective),
     byCost = obj === US_OBJECTIVES.lifetimeCost;
   const orig = ctx.inputs,
@@ -83,12 +94,15 @@ export function optimizePlan(ctx, { objective = 'endValue', levers = PLAN_LEVERS
   // one memo of the nested conversions-off plannings per working copy (computeCliffPlan's noConvMemo); the seam switches it off
   const noConvMemo = ctx.test.noConvMemoOff ? null : new Map();
   let plannings = 0;
-  const plan = (ins, opts) => {
+  const plan = function* (ins, opts) {
     plannings++;
-    return computeCliffPlan(ctxOver(ins, 'off', null), { ...opts, noConvMemo });
+    yield { kind: 'plan-next' };
+    const out = computeCliffPlan(ctxOver(ins, 'off', null), { ...opts, noConvMemo });
+    yield { kind: 'step' };
+    return out;
   };
 
-  const baseOut = plan(inputs);
+  const baseOut = yield* plan(inputs);
   if (!baseOut.plan) return { plan: null, mult: null, objective: obj.id, measure: null, base: null, current: null, gain: 0, plannings, winner: 'base', report: null, trials: [], sizedCount: 0 };
   const baseM = keptMeasure(byCost, baseOut.report),
     base = { plan: baseOut.plan, report: baseOut.report, ...baseM };
@@ -97,12 +111,21 @@ export function optimizePlan(ctx, { objective = 'endValue', levers = PLAN_LEVERS
   let current = null;
   const sp = orig.storedPlan;
   if (sp && isValidStoredPlan(sp)) {
+    // The apply run is kept even for a stale history plan, on purpose: `current` still competes in rankBetter and needs its measures.
     const sim = runOn(inputs, sp.plan),
-      m = measureOn(inputs, sim),
-      spByCost = objectiveById(sp.objective) === US_OBJECTIVES.lifetimeCost,
-      own = (x) => (spByCost ? (x.cost === 0 ? 0 : -x.cost) : x.value),
+      m = measureOn(inputs, sim);
+    let reason;
+    if (HISTORY_OBJECTIVE_IDS.includes(sp.objective)) {
+      // A history plan (D5) is scored on the end value here, as an endValue plan is; its verdict is the freshness and the
+      // depletion and home-draw tests (D4), computed as the engine does (D1).
+      const fresh = sp.taxYear === ctx.taxYear && historyPlanFingerprint(inputs) === sp.madeFor;
+      reason = historyPlanVerdict({ depletedAge: m.depletedAge, homeDrawAge: m.homeDrawAge }, { depletedAge: base.depletedAge, homeDrawAge: base.homeDrawAge }, fresh);
+    } else {
+      const spByCost = objectiveById(sp.objective) === US_OBJECTIVES.lifetimeCost,
+        own = (x) => (spByCost ? (x.cost === 0 ? 0 : -x.cost) : x.value);
       reason = storedPlanVerdict({ depletedAge: m.depletedAge, homeDrawAge: m.homeDrawAge, score: own(m) }, { depletedAge: base.depletedAge, homeDrawAge: base.homeDrawAge, score: own(base) });
-    current = { plan: sp.plan, inUse: reason === 'better' || reason === 'tie', reason, ...m, sim };
+    }
+    current = { plan: sp.plan, inUse: reason === 'better' || reason === 'tie' || reason === 'kept', reason, ...m, sim };
   }
 
   // The search: phases the plan reaches (some age of A in ageA .. ageA + projectionYears, as bracketSearchApplies counts the
@@ -113,19 +136,19 @@ export function optimizePlan(ctx, { objective = 'endValue', levers = PLAN_LEVERS
   const offMemo = new Map(),
     trials = [],
     searched = [];
-  const planTrial = (mult, sizing) => {
+  const planTrial = function* (mult, sizing) {
     // Conversion start search (plan 2026-11-08-conversion-start-search.md): only base's planning runs it; every trial passes
     // startSearch 'off' (a mult trial, sizing false, never reaches it; a sized re-planning would run it once per trial).
-    const out = plan(inputs, { mult, objective: obj.id, rankEvenly: true, tieBracket: base.plan.bracket, offMemo, levers, sizing, startSearch: 'off' });
+    const out = yield* plan(inputs, { mult, objective: obj.id, rankEvenly: true, tieBracket: base.plan.bracket, offMemo, levers, sizing, startSearch: 'off' });
     return { mult, out, ...keptMeasure(byCost, out.report) };
   };
-  const trial = (mult) => {
-    const t = planTrial(mult, false);
-    trials.push({ mult, measure: pick(t), sized: null });
+  const trial = function* (mult) {
+    const t = yield* planTrial(mult, false);
+    trials.push({ mult, measure: pick(t), plan: t.out.plan, report: t.out.report, sized: null });
     searched.push(t);
     return t;
   };
-  let best = trial([1, 1, 1]);
+  let best = yield* trial([1, 1, 1]);
   for (let pass = 0; pass < MAX_PASSES; pass++) {
     let changed = false;
     for (let p = 0; p < 3; p++) {
@@ -135,7 +158,7 @@ export function optimizePlan(ctx, { objective = 'endValue', levers = PLAN_LEVERS
         if (v === at) continue;
         const mult = best.mult.slice();
         mult[p] = v;
-        const t = trial(mult);
+        const t = yield* trial(mult);
         if (rankBetter(t, best, base)) {
           best = t;
           changed = true;
@@ -181,8 +204,8 @@ export function optimizePlan(ctx, { objective = 'endValue', levers = PLAN_LEVERS
         key = JSON.stringify({ intents: p.intents, family: p.family, bracket: p.bracket, orders: p.orders, orderPhases: p.orderPhases, splits: p.splits });
       if (seen.has(key)) continue;
       seen.add(key);
-      const t = planTrial(searched[i].mult, true);
-      trials[i].sized = { measure: pick(t) };
+      const t = yield* planTrial(searched[i].mult, true);
+      trials[i].sized = { measure: pick(t), plan: t.out.plan, report: t.out.report };
       sizedCount++;
       if (sizedBest === null || rankBetter(t, sizedBest, base)) sizedBest = t;
     }

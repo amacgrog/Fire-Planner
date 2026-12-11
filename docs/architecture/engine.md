@@ -174,6 +174,11 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   `rotationEndYear`, in `scalarSnapshot`); `null` with no reserve or nothing in the retirement part. The US render shows the note
   `#bondSplitNote` when it differs from `bondTradPct` by 1 or more ("Held 100/0 at retirement: not enough in Roth."). Tests:
   `tests/unit/us/bond-split.test.js`, `test_bond_reserve.js`.
+- **Known limits of the retirement reserve (bond reserve roadmap, 2026-12-10; spec `docs/superpowers/specs/2026-12-10-bond-reserve-steps-0-1-design.md`).** The reserve is held for life
+  and refilled in any year whose stock return is 0 or more, so it is a permanent bond holding rather than a tent around
+  retirement (roadmap Steps 2 and 3). A retire-now `'build'` plan buys its reserve over its first retired years whatever the
+  market does, so it can buy after a crash (Step 4). The target is gross expenses times the years, ignoring Social Security
+  and pensions (Step 5). Because of these, the history search does not search the bond settings for now (`HISTORY_BOND_SEARCH`).
 - **The bridge reserve (bond reserve split PR 3, US; `bridgeBondYears`, 0-15, default 0 = off).** A second bond reserve held only in the
   brokerage account, to pay the early retirement years before the retirement accounts open at 59 and a half without selling stocks
   at a low. It is a dollar counter, `bal.bridgeBonds`, inside `bal.bondTaxable` (not an account); `bridgeHeld(bal)` reads it clamped to

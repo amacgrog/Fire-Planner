@@ -1,6 +1,6 @@
 # Ranking plans on market history (US plan optimizer), and a conversion fix
 
-Status: design, 2026-12-08; Part 2 dropped 2026-12-09 (owner; see Part 2); order revised 2026-12-10 (owner; see Order). US only (the plan optimizer card has no Canada counterpart). Owner decisions are marked
+Status: Part 3 built (V235, 2026-12-10); design 2026-12-08; Part 2 dropped 2026-12-09 (owner; see Part 2); order revised 2026-12-10 (owner; see Order). US only (the plan optimizer card has no Canada counterpart). Owner decisions are marked
 **(owner)**; calls the author made and the owner can overturn are marked **(author's call)**.
 
 ## Why

@@ -188,6 +188,13 @@
     "src/us/core/optimizer/claim-search.js": {
       "CLAIM_END_AGES": "constant"
     },
+    "src/us/core/optimizer/history-rank.js": {
+      "HISTORY_RANKINGS": "constant"
+    },
+    "src/us/core/optimizer/history-search.js": {
+      "SEARCH_VALUES": "constant",
+      "SETTINGS": "constant"
+    },
     "src/us/core/cliff-plan/plan-shape.js": {
       "PLAN_KEYS": "constant",
       "PLAN_LINE_IDS": "constant",
@@ -197,6 +204,7 @@
       "BRACKET_CANDIDATES": "constant",
       "MULT_GRID": "constant",
       "STORED_OBJECTIVE_IDS": "constant",
+      "HISTORY_OBJECTIVE_IDS": "constant",
       "STORED_PLAN_KEYS": "constant",
       "PLAN_LEVERS": "constant"
     },

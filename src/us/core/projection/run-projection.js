@@ -12,8 +12,9 @@ import { newRunContext } from '../../../shared/core/projection/run-context.js';
 import { getBondYears, getBridgeYears, bridgeOverAt, medicalGrowth, homeGrowthForYear } from '../../../shared/core/projection/year-factors.js';
 import { runSourceFor, pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { MAGI_ITER_MAX, MAGI_ITER_TOL, PREMIUM_SAME_TOL } from './engine-state.js';
-import { afterTaxValue, fillEligible, fillPlanOf, lineFamily, nextIrmaaTier, NO_PLAN, NO_PLANS, planMet, underEligible, underPlanOf, yearPlanCandidates, planCandidateBetter, bracketCandidateBetter, greedyAccepts, keptBracketOf, leverPlanStands, leverPassStands, userBracketStands, samePlanShape, storedPlanVerdict, NO_THRESHOLDS, REACH_GROSS_UP, magiThresholds, lambdaEstimate, bridgeNeed } from '../cliff-plan/solver.js';
-import { BRACKET_CANDIDATES, PLAN_LEVERS, PLAN_LINE_IDS, lineNameOf, makePlan, orderPhasesOf, phaseOf } from '../cliff-plan/plan-shape.js';
+import { afterTaxValue, fillEligible, fillPlanOf, lineFamily, nextIrmaaTier, NO_PLAN, NO_PLANS, planMet, underEligible, underPlanOf, yearPlanCandidates, planCandidateBetter, bracketCandidateBetter, greedyAccepts, keptBracketOf, leverPlanStands, leverPassStands, userBracketStands, samePlanShape, storedPlanVerdict, historyPlanVerdict, NO_THRESHOLDS, REACH_GROSS_UP, magiThresholds, lambdaEstimate, bridgeNeed } from '../cliff-plan/solver.js';
+import { historyPlanFingerprint } from '../cliff-plan/plan-fingerprint.js';
+import { BRACKET_CANDIDATES, HISTORY_OBJECTIVE_IDS, PLAN_LEVERS, PLAN_LINE_IDS, lineNameOf, makePlan, orderPhasesOf, phaseOf } from '../cliff-plan/plan-shape.js';
 import { filingRow, taxYearOf } from '../tax/federal-rules.js';
 import { freeTraditionalFills, newWithdrawal, fillTraditional } from '../withdrawals/draws.js';
 import { growBalances, withdrawRequiredDistributions, applyWithdrawalTiming } from './balances.js';
@@ -4276,6 +4277,22 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     // (normalizeState) has validated it, so the winner is the stored plan object itself.
     const sp = inputs.storedPlan;
     if (sp) {
+      if (HISTORY_OBJECTIVE_IDS.includes(sp.objective)) {
+        // A plan ranked on market history (D1, D4, D16): kept while fresh (the inputs' fingerprint and the tax year are what it was
+        // made for) unless it depletes or draws on home equity earlier than the automatic plan; no score test. The fingerprint
+        // (a stringify of the inputs) is computed only here, so an end-value plan pays nothing. A stale plan is not run at all.
+        const fresh = sp.taxYear === ctx.taxYear && historyPlanFingerprint(inputs) === sp.madeFor;
+        if (!fresh) {
+          out.report.stored = { used: false, reason: 'stale', depletedAge: null, homeDrawAge: null, value: null, cost: null, bracketHonoured: sp.plan.bracketFrom === from, converts: conversionsInPlan(inputs) };
+        } else {
+          const mine = measure(sp.plan.family, sp.plan.intents, run('apply', sp.plan)),
+            reason = historyPlanVerdict({ depletedAge: mine.depletedAge, homeDrawAge: mine.homeDrawAge }, { depletedAge: best.depletedAge, homeDrawAge: best.homeDrawAge }, true),
+            used = reason === 'kept';
+          out.report.stored = { used, reason, depletedAge: mine.depletedAge, homeDrawAge: mine.homeDrawAge, value: mine.value, cost: mine.cost, bracketHonoured: sp.plan.bracketFrom === from, converts: conversionsInPlan(inputs) };
+          if (used) out.plan = sp.plan;
+        }
+        return out;
+      }
       const spByCost = objectiveById(sp.objective) === US_OBJECTIVES.lifetimeCost,
         scoreOf = (m) => (spByCost ? (m.cost === 0 ? 0 : -m.cost) : m.value),
         mine = measure(sp.plan.family, sp.plan.intents, run('apply', sp.plan)),

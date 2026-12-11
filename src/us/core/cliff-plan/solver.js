@@ -283,6 +283,20 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
     if (auto.score > stored.score + tol) return 'score';
     return 'tie';
   }
+  // A stored history plan's verdict (D4): the plan was ranked on market history, not on the end value, so there is no score test.
+  // `fresh` is whether its inputs fingerprint and tax year still match what it was made for (D1); a plan that is not fresh is
+  // 'stale' (it is not run at all). A fresh plan keeps unless it runs out ('depletes') or first draws on home equity ('home')
+  // earlier than the automatic plan, on the end value's run, whatever its score; otherwise 'kept'.
+  export function historyPlanVerdict(stored, auto, fresh) {
+    if (!fresh) return 'stale';
+    const sd = stored.depletedAge === null ? Infinity : stored.depletedAge,
+      ad = auto.depletedAge === null ? Infinity : auto.depletedAge,
+      sh = stored.homeDrawAge === null ? Infinity : stored.homeDrawAge,
+      ah = auto.homeDrawAge === null ? Infinity : auto.homeDrawAge;
+    if (sd < ad) return 'depletes';
+    if (sh < ah) return 'home';
+    return 'kept';
+  }
   // ---- Per-year solver (Batch 3C) ----------------------------------------------------------------------
   // Each year with a withdrawal, the solver may test a few candidates (a MAGI target just under a line or
   // just over a floor, the stock-account order, whose accounts fund the draw) by dry-running the year's

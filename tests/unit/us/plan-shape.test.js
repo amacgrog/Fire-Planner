@@ -77,7 +77,19 @@ it('the levers (Batch 5 steps 4c, 4d): PLAN_LEVERS, and orderPhasesOf at tax yea
   c.expect(orderPhasesOf(ctx, null)).toBe(null);
 });
 
+it('isValidStoredPlan: a plan stored under a history objective is valid, an unknown objective is not', async () => {
+  const w = await world();
+  const { makePlan, isValidStoredPlan, HISTORY_OBJECTIVE_IDS } = await w.load('us/core/cliff-plan/plan-shape.js');
+  const env = (objective) => ({ v: 1, plan: makePlan({ bracket: 22, bracketFrom: 22 }), objective, mult: null, madeFor: 'x', taxYear: 2026, summary: { gain: 0, success: { hist: [null, null], mc: [null, null] } } });
+  c.expect(HISTORY_OBJECTIVE_IDS).toStrictEqual(['histSurvive', 'histWorst']);
+  c.expect(Object.isFrozen(HISTORY_OBJECTIVE_IDS)).toBe(true);
+  c.expect(isValidStoredPlan(env('endValue'))).toBe(true);
+  c.expect(isValidStoredPlan(env('histSurvive'))).toBe(true);
+  c.expect(isValidStoredPlan(env('histWorst'))).toBe(true);
+  c.expect(isValidStoredPlan(env('histBest'))).toBe(false);
+});
+
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(30);
+  expect(c.total).toBe(36);
 });

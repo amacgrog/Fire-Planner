@@ -65,6 +65,10 @@ export function orderPhasesOf(ctx, orders) {
 
 // load-time: a frozen literal list. The objective ids, inlined because objectives.js imports solver.js; a Vitest check keeps it equal to Object.keys(US_OBJECTIVES).
 export const STORED_OBJECTIVE_IDS = Object.freeze(['endValue', 'lifetimeCost']);
+// load-time: a frozen literal list. The history objectives (Part 3 of the optimizer plan quality work): a plan found by ranking on
+// market history, not on the end value. They are not in US_OBJECTIVES, so they are not in STORED_OBJECTIVE_IDS either (a Vitest
+// check keeps that one equal to the objectives).
+export const HISTORY_OBJECTIVE_IDS = Object.freeze(['histSurvive', 'histWorst']);
 // load-time: a frozen literal list.
 export const STORED_PLAN_KEYS = Object.freeze(['v', 'plan', 'objective', 'mult', 'madeFor', 'taxYear', 'summary']);
 
@@ -110,7 +114,7 @@ export function isValidStoredPlan(sp) {
   if (!leversOk(p.levers) || !phasesOk(p.orderPhases) || (p.orders === null) !== (p.orderPhases === null)) return false;
   if (!convOk(p.conv)) return false;
   if (!validMult(p.mult) || !validMult(sp.mult)) return false;
-  if (!STORED_OBJECTIVE_IDS.includes(sp.objective) || typeof sp.madeFor !== 'string') return false;
+  if (!(STORED_OBJECTIVE_IDS.includes(sp.objective) || HISTORY_OBJECTIVE_IDS.includes(sp.objective)) || typeof sp.madeFor !== 'string') return false;
   if (!Number.isInteger(sp.taxYear)) return false;
   const s = sp.summary;
   if (!isObj(s) || !sameKeys(s, ['gain', 'success']) || typeof s.gain !== 'number' || !Number.isFinite(s.gain)) return false;

@@ -6,7 +6,7 @@
 // household where the automatic plan is already the best (no Apply); Search right after Apply; a saved scenario carrying a stored plan in the comparison; 390 px; a stored plan
 // the guard does not use that wins the search (Apply offered to re-store it under the searched objective); the same answer in
 // nominal and real display mode; Optimize's sized trials (a sized search win, applied, its conversions in the year table).
-// Sections 1 and 3 make their plan through the hook under lifetimeCost, the legacy goal (the card searches the end value only).
+// Sections 1 and 3 make their plan through the hook under lifetimeCost, the legacy goal (the card offers the end value and the two history goals; test_plan_optimizer_history.js covers those).
 // The households: tests/unit/us/plan-search.test.js's SINGLE52 (the search wins on lifetimeCost with sizing off, which sections 1
 // and 3 set, as that test does) and the gap table's TX single
 // at life 100 (tests/unit/helpers/scan-grid.mjs GAP_CASES; the search finds nothing better), as literal patches loaded through the autosave.
@@ -76,7 +76,7 @@ const getStored = (page) => page.evaluate(() => window.__test_getState().storedP
 async function openCard(page) {
   if (!(await page.evaluate(() => document.getElementById('planOptimizerCard').open))) await page.click('#planOptimizerCard > summary');
 }
-// A search drawn into the card. 'endValue' is the card's Search button (the card offers no goal choice since V234); 'lifetimeCost'
+// A search drawn into the card. 'endValue' is the card's Search button with its default goal (the end value); 'lifetimeCost'
 // (the legacy goal, no longer on the card) goes through the test hook, which draws into the card, and waits for nothing.
 async function search(page, objective) {
   await openCard(page);
@@ -137,7 +137,7 @@ const pctCells = (c) => c.rates.length === 2 && c.rates.every((r) => r.length ==
   single52: {
     const { context, page } = await openHousehold(browser, SINGLE52);
     ok('the hooks and the card exist', await hooksExist(page));
-    ok('the card offers no goal choice', await page.evaluate(() => document.querySelectorAll('#planOptimizerCard input[name="planObjective"]').length === 0));
+    ok('the card offers no lifetime-cost goal', await page.evaluate(() => [...document.querySelectorAll('#planOptimizerCard input[type="radio"]')].every((el) => el.value !== 'lifetimeCost')));
     if (fail) {
       console.log(`${pass} passed, ${fail} failed`);
       await browser.close();
