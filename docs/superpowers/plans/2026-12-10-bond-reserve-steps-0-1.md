@@ -122,8 +122,8 @@ export const HISTORY_BOND_SEARCH = false;
 - [ ] Cases 3, 4 and 4b (the click path, Stop, parking) need a job of several candidates. With bonds off, SINGLE ranks about
   2, so a fast machine can finish 4b's job in the slice after the park (a flaky failure). Set their options to
   `{ ...FAST, bonds: true }` through `__test_setHistorySearchOpts` (the card spreads its options into `historySearchSteps`,
-  `plan-optimizer.js:540`). Keep plain `FAST` for case 2, so its `searched` check sees the production default. Update the
-  comments of 3, 4 and 4b to say why.
+  `plan-optimizer.js:540`). Keep plain `FAST` for case 2, so its `searched` check sees the production default. Case 5 inherits
+  these options from case 3's `__test_setHistorySearchOpts`, which is fine. Update the comments of 3, 4, 4b and 5 to say why.
 - [ ] `npm run build`, then `node test_plan_optimizer_history.js`: all pass.
 - [ ] README line 262: "They also try your retirement and bridge bond years, the bond split and conversions on or off" becomes
   "They also try turning your conversions off". Read the whole sentence afterwards; "those settings" becomes "that setting".
@@ -193,8 +193,15 @@ A new branch and worktree from `main` after the Part 3 PR merges.
   - The scenarios that set `bondYears` (`testDrawdown`, `testCompounding`, `testLiveMixRothUntouched` set 0) are unaffected.
   - For every scenario that fails: add `await setInput(page, 'bondYears', 5);` where its other inputs are set, with the pin
     comment. Never change an expected figure.
-- [ ] `npm test`: pass except `tests/snapshot_ui.js` (`ui_us.json`: the default household's figures and hashes). Check that
-  the US snapshot alone moves. The plain-Node checks in `npm test` (for example `tests/cliff_plan.js`, `tests/bracket_search.js`,
+- [ ] `tests/snapshot_scenarios.js`: add `bondYears: 5` to `US_R` and to the US default scenarios' patches (each with the pin
+  comment), so `tests/snapshots/us.json` keeps its figures. Decide whether one US `default` scenario should show the new
+  default; if so, leave that one unpinned and name it in the commit. Run `node tests/snapshot.js`: no diff except that one.
+- [ ] `node tests/legacy_state.js`: every US hash moves (old saves have no `bondYears`, so they now read 2). Check the Canada
+  hashes are unchanged. With the owner's OK: `node tests/legacy_state.js --update`, then confirm the diff touches US cases only.
+- [ ] Before any `npm run snapshot:update` (it also runs `tests/snapshot.js --update`): the scenario pins must be in, so its
+  `us.json` diff is empty apart from the named default scenario.
+- [ ] `npm test`: pass except `tests/snapshot_ui.js` (`ui_us.json`: the default household's figures and hashes). The 59-test
+  trial covered Vitest only, so expect other plain-Node and Playwright checks to fail too; pin them by the same rule. The plain-Node checks in `npm test` (for example `tests/cliff_plan.js`, `tests/bracket_search.js`,
   `tests/replay_check.js`) follow the same pin rule as the Vitest suites.
 - [ ] `node tests/ui_scripts.js`: pin any root script that fails in the same way, in the script's own household, with the pin
   comment. Report anything that is not a default-dependence.
@@ -210,13 +217,17 @@ A new branch and worktree from `main` after the Part 3 PR merges.
 - [ ] `docs/reference.md`: a short section "Default retirement bonds 2 years (US), 2026-12-10". It covers:
   - why: the findings' engine figures for a renter, where 2 years held is the only size never below 0 years at a 3.5% or 3.9%
     draw (0.985 / 0.985 and 0.941 / 0.926), and 5 years costs success from 3.9% up;
-  - that saved plans keep their value (`normalizeState` fills only missing fields);
+  - that saved plans keep their value (`normalizeState` fills only missing fields), except a save with no `bondYears` at all,
+    which now reads 2 (the `legacy_state.json` move);
+  - that `getBondYears`'s fallback for a non-number stays 5 (`year-factors.js:23`, shared with Canada; `normalizeState` always
+    supplies a number);
   - that Canada stays at 5 until Step 6;
   - which tests were pinned and which updated;
   - that the bench and measuring scripts built on the defaults (`tests/yardstick.mjs`, `plan_mult_table.js`, `bench_*`) now
     measure a 2-year household, so their recorded figures from before this PR are not comparable.
 - [ ] Badge: US next free number in `src/us/index.html`'s `<h1>`.
-- [ ] Ask the owner for the snapshot OK; on OK `npm run snapshot:update`, commit with "owner OK".
+- [ ] Ask the owner for the snapshot OKs (`ui_us.json`, `legacy_state.json`, and the one default scenario in `us.json` if
+  any); on OK update, commit with "owner OK".
 - [ ] Final verification (both commands), Opus final review, report, wait for the push go.
 
 ---
@@ -327,6 +338,8 @@ A new branch and worktree from `main` after the Part 3 PR merges.
   end values". This moves `ui_us.json`'s `textHash` (owner's OK needed, Task D.6).
 - [ ] `historySummary`: the note becomes "Fewer than 9 in 10 market histories last; ranked by how many do, then by the years
   they fall short."
+- [ ] `historySummary`: when `r.stats.winner.failedYears > r.stats.now.failedYears`, add the spec's line ("This plan falls short
+  in a few more history-years than your plan now, ...").
 - [ ] The UI script:
   - `ROW_LABELS` gains 'Years short, all histories' second.
   - "5 rows" becomes 6. The Monte Carlo row index goes from 4 to 5, and the money rows' slice from `(1, 4)` to `(2, 5)`.
@@ -346,8 +359,10 @@ A new branch and worktree from `main` after the Part 3 PR merges.
 - [ ] **The script first** (`tests/history_draw_scan.mjs`), plain Node, run as
   `node --conditions=us tests/history_draw_scan.mjs [--calibrate] [--jobs N] [--only <name substring>]`:
   - Load the engine as `tests/yardstick.mjs` does: `ensureUsConditions()`, then `loadEngine()` from
-    `tests/helpers/engine-node.mjs` (it pins the clock and the tax year 2026). Import `historySearchSteps` from
-    `src/us/core/optimizer/history-search.js` the same way `loadEngine` imports modules.
+    `tests/helpers/engine-node.mjs` (it pins the clock and the tax year 2026). `loadEngine` exposes no importer:
+    after `loadEngine()` has pinned the clock, the script imports `src/us/core/optimizer/history-search.js` and
+    `history-rank.js` itself with `import(pathToFileURL(...).href)`. Its contexts come from `loadEngine`'s `ctxOf`, whose `TEST`
+    object follows the shipped sizing switch.
   - Build each household as `inputsOf(patch)` and the context as `ctxOf(inputs)`.
   - **`--calibrate`:** for each household template (no balances), find the scale `s` that multiplies the template's base
     balances so the realized draw rate hits the label.
@@ -357,6 +372,11 @@ A new branch and worktree from `main` after the Part 3 PR merges.
       retired year; 0 when retiring now). `P` is the start balances' sum (`taxable + cash + every retirement account`) when
       `k === 0`, else `rows[k - 1].investable`.
     - Print each household's balances, rounded to $1,000, as a JS object literal to paste into the helper.
+    - ACA cliffs can make the rate jump with the scale. If the bisection cannot get within 0.0001, or the rounded balances
+      leave the rate more than 0.0005 off, stop and report the household. Do not widen the tolerance.
+    - Also print each household's `netRate` (spec, "The rate is a year-0 label"): the first year both partners collect Social
+      Security (the single person: the first retired year), `(rows[j].expenses - rows[j].ss) / P_j`, where `P_j` is the start
+      of that year's investable. It goes into `g` beside `rate`.
   - **The scan:** for each household and each ranking, drain
     `historySearchSteps(ctx, { ranking, bonds: true })` (the default budget, re-rank on). Print one line per household and
     ranking:
@@ -365,8 +385,12 @@ A new branch and worktree from `main` after the Part 3 PR merges.
     - now and winner `survived/n`;
     - `failedYears` (print `-` when the field is missing);
     - `worst10`, `median`, `ranked`, seconds.
-    - At the end, a summary: winners by `bondYears` value, and the households where the winner differs between the two runs
-      the owner compares (see Task D.5).
+    - At the end, a summary: winners by `bondYears` value.
+    - `--json OUT` writes every line's fields to a file. `--compare BASE.json HEAD.json` reads two such files and prints the
+      households whose winner differs, with both winners' settings and stats.
+    - `--at BASE.json` (head only): for each household, also ranks the base winner's settings (one more point, its automatic
+      plan) with the key on, so both winners have `failedYears` in the comparison.
+  - Per household, also report whether any history runs out at 0, 2 or 5 bond years (spec acceptance line: at least 24 of 48).
   - Also print, per renter household, the plain historical view of the household's own automatic plan at `bondYears`
     0, 2 and 5 (no search): `survived/n` and `failedYears`. Compute it with `historyOutcomeSteps` and the automatic plan.
   - `--jobs N` (default 4): split households over child processes, as `yardstick.mjs` does.
@@ -404,10 +428,10 @@ A new branch and worktree from `main` after the Part 3 PR merges.
     48 times. Compute the rate as the script does.
   - Checks:
     - `c.expect(Math.abs(rate - g.rate) <= 0.0005, name).toBe(true)`;
-    - a renter's row-0 `housing` is greater than 0 and an owner's home equity is greater than 0 at year 0 (always true with the
-      default home; it only guards that the patch sets `tenure`);
+    - a renter's row-0 `homeEquity` is 0 and an owner's is above 0 (`run-projection.js:3246`; confirm the field name on the
+      row). This guards that the patch sets `tenure`;
     - `drawHouseholds().length === 48`, and the names are unique.
-  - Count the checks with `makeCounter` (48 rate checks + 48 housing checks + 2).
+  - Count the checks with `makeCounter` (48 rate checks + 48 home-equity checks + 2).
   - Run it alone, shuffled, and on Node 22 if available (the rate check has a written-out tolerance, so last-bit drift cannot
     fail it).
   - Expected time is about 3-6 s (48 plain projections). If it is over 15 s, report.
@@ -418,11 +442,16 @@ A new branch and worktree from `main` after the Part 3 PR merges.
 - [ ] Run `node --conditions=us tests/history_draw_scan.mjs --jobs 4` on this branch's head (key on). With `bonds: true`, the
   default budget and the re-rank, a search can take up to a minute: expect 10-25 minutes for 96 searches over 4 jobs. Run it
   in the background.
+- [ ] Run with `--json head.json` here, and with `--json base.json` on the base (below). Then on head run `--at base.json` and
+  `--compare base.json head.json`.
+- [ ] **Acceptance:** at least 24 of 48 households have a depleted history at some bond size. If not, stop and report to the
+  owner (spec: couples without Social Security, or couples calibrated on `netRate`).
 - [ ] Run the same script on the base (key off): check out the exact merge base of this branch (`git merge-base HEAD main`;
   name the commit in the notes, since `main` may by then include 0b) in a scratch worktree, copy the two new
   test files into it, and run. The base has no `failedYears`, so those columns print `-`.
 - [ ] `docs/reference.md`: a section "Bond reserve Step 1 (PR D): failed years and the draw-rate households (date; V…)":
-  - the household set and the calibration command;
+  - the household set and the calibration command, with each household's `rate` and `netRate`, and a note that a later
+    retiree's label holds only on the standard projection;
   - a table, by draw rate, of winners' `bondYears` (0 / 2 / 3 / 5 / 7 / 8) for each ranking, before and after the key;
   - the households where the key changed the winner, and how;
   - the renters' plain historical figures at 0 / 2 / 5 years: `survived/n` and `failedYears`;

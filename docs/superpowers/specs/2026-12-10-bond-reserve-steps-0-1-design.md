@@ -70,7 +70,8 @@ Non-goals:
 Anti-goals (a failure even if it works):
 - Any projection figure moving in Step 0 or Step 1. Only the default PR (0b) moves figures, and only for households that do not
   set `bondYears`.
-- A saved plan changing. `normalizeState` fills only missing fields, so a saved `bondYears` is kept.
+- A saved plan changing. `normalizeState` fills only missing fields, so a saved `bondYears` is kept. The one exception is a save
+  or file with no `bondYears` at all (older than the field): it now reads 2, not 5. That is recorded in `docs/reference.md`.
 - The new key letting a settings change win on noise. O3's margin (max(1 year, 3%)) needs a larger drop as the count grows: from
   34 failed years up, one fewer is not enough. Below 34 the margin is 1 year, so one fewer failed year does decide a settings
   change under `histSurvive`, even if the worst 10% falls. That is the owner's rule (O3): with few failed years, each one is a
@@ -144,8 +145,19 @@ After the Part 3 PR merges. US badge: the next free number when it is built.
   about the default itself (if any) is updated to 2, with the reason in its comment.
 - Golden (`tests/golden.js`) is exact to the cent. Its scenarios that rely on the default get `bondYears` 5 written in, so no
   golden figure moves. The plan checks each scenario.
-- `tests/snapshots/ui_us.json` moves for the default household's figures. This is the PR's intended change and needs the
-  owner's OK.
+- Three `npm test` baselines read the default (Fable review C1):
+  - `tests/snapshots/us.json` (`tests/snapshot.js`): its scenarios patch the defaults (`tests/snapshot_scenarios.js`), and the
+    US bases (`US_R`, the US default scenarios) do not set `bondYears`. They get `bondYears: 5` written in (they cover engine
+    branches, not the default). One default scenario may move on purpose; the plan decides and names it.
+  - `tests/snapshots/legacy_state.json` (`tests/legacy_state.js`): it hashes the normalized state of old saves, none of which
+    has `bondYears`, so every US hash moves. This is the intended change (an old save now reads 2); updated with the owner's OK,
+    Canada hashes unchanged.
+  - `tests/snapshots/ui_us.json`: the default household's figures. Intended; owner's OK.
+  - `npm run snapshot:update` also re-records `us.json`, so it runs only after the scenario pins, and its `us.json` diff must be
+    empty apart from any default scenario named above.
+- `getBondYears` (`src/shared/core/projection/year-factors.js:23`, shared with Canada) falls back to 5 when the value is not a
+  number. `normalizeState` always supplies a number, so the fallback is reached only by hand-built inputs. It stays at 5 and is
+  documented **(author's call)**; a country seam for it is not worth the code.
 - Copy: the bond-years field's descriptor and info tip do not state a default (checked). The plan greps the README, the wizard
   and the MCP tool descriptions for a stated default.
 - `docs/reference.md`: a short section with the reason (the findings' engine figures for a renter at a 3.5-3.9% draw: 2 years
@@ -178,8 +190,16 @@ The chosen count is simpler and matches the measurement. **(Author's call)**
 - `histSurvive`: `survived`, then `failedYears`, then `worst10`, then `median`.
 - `histWorst`: `worst10`, then `survived`, then `failedYears`, then `median`.
 
-Below 90% surviving, `worst10` is always 0. It is also always a surviving history: the 10% index is at least the depleted count
-whenever at most 10% fail. So `failedYears` is exactly the tiebreak among depleted histories in both rankings.
+Below 90% surviving, `worst10` is 0. At 90% or more it is always a surviving history: the 10% index is at least the depleted
+count. So in `histWorst`, `failedYears` acts only as the tiebreak among depleted histories. In `histSurvive` it is a real key
+ahead of `worst10`: with equal survivors, fewer failed years (by the margin) wins even if the worst 10% falls (the anti-goal
+paragraph describes this).
+
+**A winner can show more years short than Now (accepted).** A settings candidate within the margin on failed years (41 against
+40) can still win on `worst10`, and the floor checks only the first key. The same already holds for `worst10` under
+`histSurvive`. The new row makes it visible, so the summary adds a line when the winner's failed years exceed Now's: "This
+plan falls short in a few more history-years than your plan now, within the margin the search allows; it wins on the worst
+10%." **(Author's call; Fable review M1)**
 
 **Comparing `failedYears` (lower is better):**
 - **Material** (the settings differ): the candidate wins when `inc - c >= max(1, 0.03 × inc)` and loses when
@@ -236,10 +256,19 @@ hit the rate. Healthcare depends on income, so the scale is found by bisection, 
 to $1,000. The scaled balances are written into the helper as literals, so the set is fixed and the same in Node 22 and 24. A
 calibration mode of the measuring script prints them.
 
+**The rate is a year-0 label, not a lifelong draw (Fable review I1, M6).** For the couples, Social Security ($48k a year) starts
+at 67 and Medicare replaces the ACA at 65, so their draw falls to about half the label within five years. For a later
+retiree, the label holds only on the standard projection: in a history run the portfolio at retirement depends on the start
+year. Each household's `g` therefore also carries `netRate`: the first year both partners collect Social Security (the single
+person: the first retired year), `(expenses - ss) / investable at the start of that year`, from the same plan-off run. The
+scan reports, per household, whether any history runs out at 0, 2 or 5 bond years. **Acceptance line:** at least half of the
+48 households (24) must have a depleted history at some size before the set is called the baseline. If it falls short, the
+owner chooses between couples without Social Security or couples calibrated on `netRate`; the plan stops there.
+
 **A Vitest suite** (`tests/unit/us/draw-households.test.js`, about 3-6 s: 48 plain projections, no planning):
 every household's realized rate is within 0.05
 percentage points of its label, written as an explicit `Math.abs(...) <= 0.0005` check (not `toBeCloseTo`). It also checks a
-renter's housing is rent and an owner's is not, and that the count is 48. A change to the expense model that moves a rate fails
+renter's year-0 home equity is 0 and an owner's is above 0, and that the count is 48. A change to the expense model that moves a rate fails
 here, which is the point: the set must keep meaning "draws 4%".
 
 **The measuring script** (`tests/history_draw_scan.mjs`, committed, not in `npm test`; listed in `test-inventory.md` as a bench):
