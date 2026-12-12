@@ -9,7 +9,7 @@ import { guardrailSpendingMultiplier, newGuardrails, recordGuardrailWithdrawal }
 import { pensionIncome } from '../../../shared/core/income/pension-income.js';
 import { sweepExcessCash } from '../../../shared/core/withdrawals/draws.js';
 import { newRunContext } from '../../../shared/core/projection/run-context.js';
-import { getBondYears, getBridgeYears, bridgeOverAt, medicalGrowth, homeGrowthForYear } from '../../../shared/core/projection/year-factors.js';
+import { getBondYears, getBondGlideYears, getBridgeYears, bridgeOverAt, medicalGrowth, homeGrowthForYear } from '../../../shared/core/projection/year-factors.js';
 import { runSourceFor, pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { MAGI_ITER_MAX, MAGI_ITER_TOL, PREMIUM_SAME_TOL } from './engine-state.js';
 import { afterTaxValue, fillEligible, fillPlanOf, lineFamily, nextIrmaaTier, NO_PLAN, NO_PLANS, planMet, underEligible, underPlanOf, yearPlanCandidates, planCandidateBetter, bracketCandidateBetter, greedyAccepts, keptBracketOf, leverPlanStands, leverPassStands, userBracketStands, samePlanShape, storedPlanVerdict, historyPlanVerdict, NO_THRESHOLDS, REACH_GROSS_UP, magiThresholds, lambdaEstimate, bridgeNeed } from '../cliff-plan/solver.js';
@@ -376,6 +376,10 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     const bridgeYearsSet = getBridgeYears(ctx.inputs),
       bridgeYears = bridgeYearsSet > 0 && bridgeOverAt(ctx.inputs, { year: retirementYear, singlePerson, deceasedIsA, deceasedIsB, deathYear }) ? 0 : bridgeYearsSet;
     const ladder = planBondLadder({ retirementYear, bondYears, bridgeYears, held: heldStart, projectedExpense });
+    // Bond reserve Step 2: the retirement reserve's glide to stocks. From the first maintained year (G0, the year after the build,
+    // or year 0 for a held plan retiring now) its target falls evenly to 0 over glideYears years; 0 is off (a lifelong reserve).
+    const glideYears = bondYears > 0 ? getBondGlideYears(ctx.inputs) : 0,
+      glideStart = ladder.rotationEndYear + 1;
     if (heldStart && (bondYears > 0 || bridgeYears > 0)) placeHeldReserve(bal, { target: ladder.ladderTarget, tradShare, bridgeTarget: ladder.bridgeTarget, cashFree: Math.max(0, inputs.cash - inputs.cashReserve) });
     // What the bridge held at the fill (before any draw) and what it fell short of its target, in whole dollars (lets, written in the
     // year body for a build plan: in scalarSnapshot). 0 with no bridge.
@@ -1644,14 +1648,16 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         let expenses = baseSpend + healthcare + ltc + housing + loanPayment + extraExpense + lumpExpense;
         // Months PR 1 ("Decisions"): the reserves are sized on a whole year's spending (a stub year's whole-year values).
         const expensesFull = stub ? baseSpendFull + hcOut.healthcareFull + hcOut.ltcFull + housingFull + loanPaymentFull + extraExpenseFull + lumpExpense : expenses;
-      const bondTarget = mode.bucketStrategy ? (expensesFull - lumpExpense) * bondYears : null;
+        // The glide's share of the reserve this year (1 up to G0; 0 from G0 + glideYears on). A const per year: no snapshot entry.
+        const glideF = glideYears > 0 && year > glideStart ? Math.max(0, 1 - (year - glideStart) / glideYears) : 1;
+      const bondTarget = mode.bucketStrategy ? (glideYears > 0 ? (expensesFull - lumpExpense) * bondYears * glideF : (expensesFull - lumpExpense) * bondYears) : null;
         // The standard mode's maintained reserve (Batch 5 step 5b): after the ladder build, the same target, held by a trim
         // before the withdrawal, a refill after it (withdrawal years) and the surplus (surplus years). Null: no reserve to hold.
         // The year's spending it is sized on leaves out the one-off outlays: the lump expenses, as the bucket mode does, and the
         // purchase cash of a future home in its buy year (in `housing`), or the buy year's target and refill would be years of
         // the house price.
         const reserveSpend = expensesFull - lumpExpense - (futureBuy !== null && year === futureBuy.buyYear ? futureBuy.purchaseCash : 0);
-        const stdBondTarget = !mode.bucketStrategy && bondYears > 0 && year > ladder.rotationEndYear ? reserveSpend * bondYears : null;
+        const stdBondTarget = !mode.bucketStrategy && bondYears > 0 && year > ladder.rotationEndYear ? (glideYears > 0 ? reserveSpend * bondYears * glideF : reserveSpend * bondYears) : null;
         // Cash flow after spending, tax and contributions. The two modes sum the same terms in a
         // different order. The results differ only by rounding, but the withdrawal bisection can
         // amplify that into visibly different numbers, so each keeps its own order until the
@@ -1734,7 +1740,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         if (stdBondTarget !== null) trimBondReserve(bal, stdBondTarget);
         // The bucket strategy trims in an up year, the mirror of its up-year refill (Batch 5 step 5b): a conversion or meltdown
         // of reserve money keeps it in bonds, so without the trim the reserve would grow past its target for good.
-        else if (mode.bucketStrategy && stockReturn >= 0 && bondYears > 0 && year > ladder.rotationEndYear) trimBondReserve(bal, bondTarget);
+        // Step 2: while gliding the bucket mode trims in a down year too (the glide is a schedule, spec G3).
+        else if (mode.bucketStrategy && (stockReturn >= 0 || glideYears > 0) && bondYears > 0 && year > ladder.rotationEndYear) trimBondReserve(bal, bondTarget);
         const gpBase = bal.taxable + bal.bondTaxable + bal.traditional + bal.bondTraditional + bal.roth + bal.bondRoth + bal.cash;
         // E1e: the portfolio the rate is measured on includes the open inherited accounts and the year's draw (the portfolio before it).
         const guardrailPortfolioNow = inh === null ? gpBase : gpBase + bal.inheritedTrad + bal.inheritedRoth + inhDraw;
