@@ -7690,7 +7690,7 @@ Winners' `bondYears` by draw rate (12 households per rate; every winner was at 0
 
 `histWorst` is unchanged by the key (it comes after worst 10%). Under `histSurvive` the reserve is still dropped to 0 in most households (head: 41 of 48 winners at 0 years; under `histWorst` 46 of 48), so the Step 1 key alone does not bring the reserve back; that is for Steps 2-6.
 
-**Households where the key changed the winner** (6 of 96 lines; all `histSurvive`, all single households, all at equal survived; `failedYears` is lower by 2-6 and the worst 10% is lower, up to about two-thirds). That is the accepted behaviour of O3 and O5: with equal survived counts, fewer years short beats a better worst 10%. The base has no `failedYears` (shown `-`); "base winner ranked on head" is the base winner's settings run through the head's ranking.
+**Households where the key changed the winner** (6 of 96 lines; all `histSurvive`, all single households, all at equal survived; `failedYears` is lower by 2-6 and the worst 10% is lower, up to about two-thirds). That is the accepted behaviour of O3 and O5: with equal survived counts, fewer years short beats a better worst 10%. The owner confirmed it on these figures (2026-12-12): the history goals exist to cut the years short in the histories that fail; a history that lasts with a larger worst 10% does so by holding more invested assets and fewer stable ones (bonds, cash), so it is not preferred. The base has no `failedYears` (shown `-`); "base winner ranked on head" is the base winner's settings run through the head's ranking.
 
 | Household | base winner | head winner | survived | failedYears base winner on head -> head | worst10 base -> head |
 |---|---|---|---|---|---|
