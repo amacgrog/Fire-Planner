@@ -163,7 +163,9 @@ reading the opened `bal`.
 `'held'`-only branch (the held placement, its cash-to-bridge) is untouched.
 
 **The test-only switch (H9):** `ctx.test.retireNowBuild` (default false; production never sets it) restores today's retire-now
-ramp for the suites whose household was picked at it.
+ramp for the suites whose household was picked at it. Its lifetime: until those suites are re-picked for production households (a
+later PR); no new suite uses it, and every identity check (balance, apply-reproduces, survivor symmetry) also runs with it off
+(plan Task 4a).
 
 **Which bonds a later refill or the maintained trims touch:** owned bonds are ordinary reserve bonds from day one. The top-up is
 unchanged except for item 4 (a retire-now Build plan's top-up never sells brokerage stock). A note on the sliders and `bondTradPct`:
@@ -389,7 +391,7 @@ now at 57 with an empty brokerage and a 5-year bridge"):
 
 | # | Question | Recommendation |
 |---|---|---|
-| N1 | Owned bonds above the reserve's target: count them all as bonds, or only up to the target? | **Up to the target**, the rest modelled as stocks, and the slider line says so. The engine has no bond holding outside the reserve; counting more would need one, and the maintained trim would sell the excess back to stocks at retirement anyway. |
+| N1 | Owned bonds above the reserve's target: count them all as bonds, or only up to the target? (Owner, 2026-12-12, after the Fable review of 973c7ae0: the sliders describe today's bond bucket, so the cap is the target **in today's dollars**, deflated from retirement by the inflation `projectedExpense` uses; plan Task 4a.) | **Up to the target**, the rest modelled as stocks, and the slider line says so. The engine has no bond holding outside the reserve; counting more would need one, and the maintained trim would sell the excess back to stocks at retirement anyway. |
 | N2 | A plan retiring later that owns some bonds: buy the rest by today's schedule (nothing until the schedule passes what is owned), or evenly over the years left? | **Today's schedule** (no new ramp code; the owned bonds simply count toward it). "Buy over (years)", on the roadmap, is where a different pace belongs. |
 | N3 | Show the sliders with Held, or with no reserve and no bridge? | **No** in both: Held means the whole reserve, and with no reserve and no bridge the sliders do nothing. With a bridge and no reserve, only the brokerage slider. |
 | N4 | `legacy_state.json`: every US hash moves (three new keys). OK? | Needs the owner's OK, as in Step 2. |
