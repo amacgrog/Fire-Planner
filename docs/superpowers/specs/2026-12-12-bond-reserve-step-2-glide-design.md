@@ -1,7 +1,7 @@
 # Bond reserve, Step 2 (PR C): the retirement reserve glides to stocks over the first N retired years
 
-Status: design, 2026-12-12, revised after an Opus review and a Fable review the same day. Awaiting the owner's decisions G1-G9
-(below). Plan:
+Status: approved, 2026-12-12, revised after an Opus review and a Fable review the same day. The owner took every recommendation
+(G1-G9, below) and gave the OK for the `legacy_state.json` and `ui_us.json` baseline updates the same day. Plan:
 `docs/superpowers/plans/2026-12-12-bond-reserve-step-2-glide.md`. Roadmap and earlier decisions (O1-O7):
 `docs/superpowers/specs/2026-12-10-bond-reserve-steps-0-1-design.md`. Baseline figures: `docs/reference.md`, "Bond reserve Step 1
 (PR D): failed years and the draw-rate households".
@@ -377,7 +377,8 @@ the search brings the reserve back is the input to Step 6.
 | G8 | A retire-now `'build'` plan: glide after its build window, or from year 0? | **After the build window** (`G0 = rotationEndYear + 1`); Step 4 removes the buy-then-sell (held from day one, the glide measured clearly better than no reserve). |
 | G9 | While gliding, refill a reserve a draw has spent (up to the shrinking size, as now), or stop refilling once the glide starts (the classic bond tent)? | **Keep the refill up to the shrinking size.** Measured: no material difference (2,993 / 655 without against 2,994 / 660 with at 2 years); keeping it needs no new rule, and the standard projection then shows exactly the schedule. |
 
-Also needed at build time (not a design choice): the owner's OK for the `legacy_state.json` and `ui_us.json` baseline updates (AC1).
+Decided 2026-12-12: the owner took every recommendation above, and gave the OK for the `legacy_state.json` and `ui_us.json`
+baseline updates (AC1).
 
 ## What's left to the builder
 

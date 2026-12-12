@@ -1,7 +1,7 @@
 # Bond reserve Step 2 (PR C): the glide to stocks — implementation plan
 
-Spec: `docs/superpowers/specs/2026-12-12-bond-reserve-step-2-glide-design.md`. **Build nothing until the owner has decided G1-G9
-and given the go.** This plan assumes the spec's recommendations; the table at the end says what changes under another decision.
+Spec: `docs/superpowers/specs/2026-12-12-bond-reserve-step-2-glide-design.md`. The owner took the spec's recommendations for G1-G9
+and gave the go and the baseline OK on 2026-12-12; the table at the end says what would have changed under another decision.
 Revised 2026-12-12 after an Opus review and a Fable review.
 
 Branch: `claude/bond-step2-glide-cbe5b6`, from `main` at `995b6cc6` (#164 merged; US V237, Canada V111). One PR. US badge V238 (the
