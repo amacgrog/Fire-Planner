@@ -46,8 +46,7 @@ if (COMPARE) {
     if (h.atBase) console.log(`  base winner's settings, ranked on head: survived ${sn(h.atBase)} failedYears ${f2(h.atBase.failedYears)} worst10 ${money(h.atBase.worst10)} median ${money(h.atBase.median)}`);
   }
   const common = b.lines.filter((h) => baseBy.has(key(h))).length;
-  console.log(`
-${diff} of ${common} common lines have a different winner (${a.lines.length} in base, ${b.lines.length} in head)`);
+  console.log(`\n${diff} of ${common} common lines have a different winner (${a.lines.length} in base, ${b.lines.length} in head)`);
   process.exit(0);
 }
 

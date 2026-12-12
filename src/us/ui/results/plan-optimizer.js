@@ -255,7 +255,7 @@ import { render } from './render.js';
     const wf = r.stats.winner,
       nf = r.stats.now;
     if (wf.failedYears > nf.failedYears) {
-      if (wf.survived === nf.survived) lines.push('This plan falls short in a few more history-years than your plan now, within the margin the search allows; it wins on the worst 10%.');
+      if (wf.survived === nf.survived) lines.push(r.ranking === 'histSurvive' ? 'This plan falls short in a few more history-years than your plan now, within the margin the search allows; it wins on the worst 10%.' : 'This plan falls short in a few more history-years than your plan now; it wins on the worst 10%.');
       else if (wf.survived > nf.survived) lines.push('More histories last with this plan, though the ones that run out fall short for more years in all than with your plan now.');
     }
     if (r.budgetHit) lines.push(`The search stopped at its limit of ${r.budget} plans; this is the best it found.`);
