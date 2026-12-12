@@ -201,6 +201,10 @@ const year0Bonds = (page) => page.evaluate(() => (window.__test_flushRender(), w
       assert(/Bonds moved to stocks over\s*5 years/.test(rep), 'US: the report shows the glide row at 5');
       assert.strictEqual(await page.$eval('#bondGlideMethodNote', (e) => e.hidden), false, 'US: the method note shows at 5');
       assert(/over 5 years/.test(await page.$eval('#bondGlideMethodNote', (e) => e.textContent)), 'US: the method note names 5 years');
+      // A glide of 5 with no reserve (bondYears 0): the engine ignores it, so the report shows no row.
+      await page.evaluate(() => { const el = document.getElementById('bondYears'); el.value = '0'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); window.__test_flushRender(); });
+      assert.strictEqual((await reportText()).includes('Bonds moved to stocks over'), false, 'US: no glide row in the report with no reserve');
+      await page.evaluate(() => document.getElementById('undoBtn').click());
       await page.evaluate(() => document.getElementById('bondGlideYears').scrollIntoView());
       assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, 'US: no horizontal overflow at 390px with the glide field shown');
       await page.evaluate(() => document.getElementById('undoBtn').click());

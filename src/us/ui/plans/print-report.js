@@ -133,7 +133,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       ['HYSA / cash rate assumption', `${state.hysaRate}%`],
       ['Inflation assumption', `${state.inflation}%`],
       ['Retirement bonds', `${getBondYears(state)} years of expenses`],
-      ...(getBondGlideYears(state) > 0 ? [['Bonds moved to stocks over', `${getBondGlideYears(state)} years`]] : []),
+      ...(getBondYears(state) > 0 && getBondGlideYears(state) > 0 ? [['Bonds moved to stocks over', `${getBondGlideYears(state)} years`]] : []),
       ...(getBridgeYears(state) > 0 ? [['Bridge bonds (brokerage)', `${getBridgeYears(state)} years of expenses`]] : []),
       // The page's shortfall line, when the brokerage account leaves the bridge short of its target.
       ...(sim.bridgeShortfall > 0 ? [['Bridge shortfall', `Bridge short by ${money(sim.bridgeShortfall)}: the brokerage account is too small.`]] : []),

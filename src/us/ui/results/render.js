@@ -120,7 +120,7 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
     const glideNow = bondYearsNow > 0 ? getBondGlideYears(state) : 0,
       glideNote = document.getElementById('bondGlideMethodNote');
     glideNote.hidden = glideNow === 0;
-    glideNote.textContent = glideNow > 0 ? `Your retirement bonds move into stocks over ${glideNow} years after the reserve is complete (see Retirement bonds).` : '';
+    glideNote.textContent = glideNow > 0 ? `Your retirement bonds move into stocks over ${glideNow} years after the reserve is complete (an exception to the "no glide path" note above; see Retirement bonds).` : '';
     for (const el of document.querySelectorAll('.bond-glide-clause')) el.hidden = glideNow === 0;
     const fundedYears = selected.ladderTarget
       ? bondAtRetirement / (selected.ladderTarget / getBondYears(state))
