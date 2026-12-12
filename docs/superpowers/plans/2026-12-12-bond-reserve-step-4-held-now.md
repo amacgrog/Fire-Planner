@@ -1,13 +1,13 @@
 # Bond reserve Step 4 (PR A): the reserve in place on day one, and the bonds you own now — implementation plan
 
-Spec: `docs/superpowers/specs/2026-12-12-bond-reserve-step-4-held-now-design.md` (revision 2). The owner decided H1-H10 on
-2026-12-12; N1-N5 follow the spec's recommendations unless the owner says otherwise (table at the end). **Nothing is built before
+Spec: `docs/superpowers/specs/2026-12-12-bond-reserve-step-4-held-now-design.md` (revision 3). The owner decided H1-H13 on
+2026-12-12; N1-N6 follow the spec's recommendations unless the owner says otherwise (table at the end). **Nothing is built before
 the owner's go.**
 
 Branch: `claude/bond-step4-held-20efa6`, from `main` at `d0d65fd9` (#165 merged; US V238, Canada V111). One PR. US badge V239 (the
 next free number; check `main` before the bump). Canada unchanged.
 
-Standing rules: Opus for the reviews and for Tasks 1, 2 and 6; Sonnet may do Tasks 3 and 4 from this plan. Synthetic households only.
+Standing rules: Opus for the reviews and for Tasks 1, 2, 4b and 6; Sonnet may do Tasks 3 and 4 from this plan. Synthetic households only.
 A bug found in `src/` is reported, not fixed in passing. No push, no PR without the owner's go. Baselines only with the owner's OK,
 **asked for with the go**: `us.json` (H5, about 420 US scenarios), `ui_us.json`, `legacy_state.json` (N4, every US hash: three new
 keys). Docs, README and the badge go in the commit of the change they describe; every commit passes `npm run analyze`'s module-map
@@ -15,7 +15,8 @@ check.
 
 **Commit order.** The engine change is user-visible and moves about 60 tests and three baselines, so **Tasks 1-4 land as one
 commit** (engine, inputs, switch, tests, copy, README, badge, docs, baselines). Working commits inside them are squashed before
-Task 5, so no commit fails `npm test` or ships stale copy. Task 6 and Task 7 are their own commits.
+Task 5, so no commit fails `npm test` or ships stale copy. Task 4b's new household helper and scan options are kept out of that
+commit and land with Task 6's (the measurement commit). Task 6 and Task 7 are their own commits.
 
 **The trial run** (revision 1's patch, 2026-12-12, reverted; the input to Task 2; the build re-runs it):
 - Vitest (US): 59 cases in 22 files: `shared/bond-held` 1, `shared/maintained-reserve` 1, `us/bond-glide` 1, `us/bracket-search` 1,
@@ -35,7 +36,8 @@ Task 5, so no commit fails `npm test` or ships stale copy. Task 6 and Task 7 are
 Task 3: a `FIELDS` entry without its element breaks the page on load), `src/us/core/cliff-plan/plan-fingerprint.js`,
 `src/shared/core/projection/simulate.js`, `src/shared/core/withdrawals/bond-ladder.js`, `src/us/core/projection/run-projection.js`,
 `src/shared/core/projection/run-context.js`, `src/us/core/test-hooks.js`, `src/us/core/cliff-plan/planning.js`,
-`src/us/ui/install-test-hooks.js`, `tests/helpers/engine-node.mjs`, `src/us/core/optimizer/history-search.js`, `docs/architecture/engine.md`,
+`src/us/ui/install-test-hooks.js`, `tests/helpers/engine-node.mjs`, `src/us/core/optimizer/history-search.js`,
+`src/shared/core/withdrawals/bucket-order.js`, `src/us/core/withdrawals/strategies.js`, `docs/architecture/engine.md`,
 `docs/architecture/inputs-and-ui.md`, `docs/architecture/cliff-plan.md`.
 
 1. **The inputs.** `defaults.js`: `bondNowTradPct: 0, bondNowRothPct: 0, bondNowTaxablePct: 0` after `bondGlideYears`.
@@ -47,12 +49,15 @@ Task 3: a `FIELDS` entry without its element breaks the page on load), `src/us/c
    - `owned = { trad, roth, taxable }` in dollars (the engine computes them from the opening balances and the sliders).
    - The bridge first (N5): `fromB = min(bridgeTarget, owned.taxable)`, relabelled from `taxable` into `bondTaxable` with its basis
      share, and `bal.bridgeBonds += fromB`.
-   - The retirement reserve's owned part: `want = owned.trad + owned.roth + (owned.taxable - fromB)`; if `want > target`, scale each by
-     `target / want` (N1). Relabel `trad` from `traditional` into `bondTraditional`, `roth` from `roth` into `bondRoth`, the brokerage
-     part from `taxable` into `bondTaxable` with its basis share.
+   - The retirement reserve's owned part, retirement accounts first (N1): `r = owned.trad + owned.roth`; if `r > target`, scale both
+     by `target / r`; then the brokerage remainder `min(owned.taxable - fromB, target - (scaled trad + roth))`. Relabel `trad` from
+     `traditional` into `bondTraditional`, `roth` from `roth` into `bondRoth`, the brokerage part from `taxable` into `bondTaxable`
+     with its basis share.
    - `retirementOnly` (a plan retiring now): then `fillSplit(bal, target - held, max(0, target * tradShare - bal.bondTraditional))`
-     buys the rest inside traditional and Roth (a reallocation, no tax); the brokerage last resort and the bridge's rest are not
-     bought. Returns `{ reserveShort, bridgeShort }` (dollars left unbought; 0 when not `retirementOnly`).
+     buys the rest inside traditional and Roth (a reallocation, no tax); the brokerage last resort is not used. The bridge's rest
+     takes spare cash (H13): `fromCash = min(cashFree, bridgeTarget - bridge held, bal.cash)` with `cashFree = max(0, bal.cash -
+     cashReserve)` (the same formula `placeHeldReserve` uses), moved from `cash` into `bondTaxable` at full basis and counted in
+     `bridgeBonds`. Returns `{ reserveShort, bridgeShort }` (dollars left unbought after all of this; 0 when not `retirementOnly`).
    - Hand-computed Vitest cases on a small balance (as `maintained-reserve.test.js`'s `BAL()`), in Task 2.
 3. **The engine** (`run-projection.js`, ~369-395):
    ```js
@@ -66,7 +71,7 @@ Task 3: a `FIELDS` entry without its element breaks the page on load), `src/us/c
    ```
    then, after the existing `placeHeldReserve` line, when `!heldStart && (bondYears > 0 || bridgeYears > 0) && (retireNowBuy || owned
    !== null)`: `placeOwnedReserve(bal, { target: ladder.ladderTarget, tradShare, bridgeTarget: ladder.bridgeTarget, owned: owned ??
-   NO_OWNED, retirementOnly: retireNowBuy })`, keeping its two shortfalls.
+   NO_OWNED, retirementOnly: retireNowBuy, cashFree })`, keeping its two shortfalls.
    - `ownedBonds(inputs)` (a small US helper beside the engine, or in `year-factors.js`): the three household totals times the
      sliders / 100; `null` when all three are 0, so a default plan takes no new branch (bit-identical).
    - The ramp: `rotateIntoBondLadder` is skipped when `heldStart || retireNowBuy` (`ladderGain` 0, `cfLadderTax` 0); with owned
@@ -75,7 +80,13 @@ Task 3: a `FIELDS` entry without its element breaks the page on load), `src/us/c
      retirement with owned bonds, at the window's end as today.
    - New result `reserveShortNow` (whole dollars, 0 unless `retireNowBuy`), a const after the placement (no `scalarSnapshot` entry: it
      is set once before the loop). The snapshot baselines leave it out, as `bridgeShortfall`.
-   - Grep: no other US engine site reads `bondStart`; every reader of `ladder.rotationEndYear` behaves as for `'held'` when the window
+   - **The top-up (H11):** `refillBondReserve`'s brokerage last resort is off for a retire-now Build plan, for its life:
+     `run-projection.js` ~1826 passes `taxable: !retireNowBuy`; the bucket options object (~1819) gains `refillTaxable: !retireNowBuy`,
+     which `withdrawBucket` (`bucket-order.js` ~25) and `withdrawBucketPenaltyAware` (`us/core/withdrawals/strategies.js` ~136) pass
+     on as `taxable: opts.refillTaxable !== false` (Canada's options have no field: `true`, today's). The surplus-year call (~1781)
+     already passes `false`. No cap on the target; `routeSurplus` unchanged.
+   - Grep: no other US engine site reads `bondStart`, and no other site calls `refillBondReserve` (`grep -rn "refillBondReserve(" src`
+     lists the two Canada calls, the test hook and these four); every reader of `ladder.rotationEndYear` behaves as for `'held'` when the window
      is empty (the review of revision 1 checked the gates).
 4. **The switch (H9)**, wired as `acaBrakeOff`: `NO_TEST` gains `retireNowBuild: false` (last); `test-hooks.js`
    `testRetireNowBuild` + `assignRetireNowBuild`; `planning.js:37`'s literal gains it after `startCheck`; `engine-node.mjs` spreads
@@ -99,28 +110,36 @@ Task 3: a `FIELDS` entry without its element breaks the page on load), `src/us/c
 **2a. `tests/unit/us/bond-held-now.test.js`** (new; through `world()`; CLAUDE.md rules 1-6; `makeCounter` and the `afterAll` count).
 Base: a single person at 60 retiring now, traditional 900k, Roth 200k, brokerage 400k (basis 250k), cash 50k, `bondYears: 2`, life to
 90, `withdrawalTiming: 'end'`, `stateTax: 'tx'`, `acaEnabled: false`, `cliffGuardEnabled: false` unless a case needs the plan.
-1. **Fits: Build equals Held.** Standard mode, one historical start year (1973, a down year 0, `accountTrace` and
+1. **Fits: Build equals Held**, given that the held run never sells brokerage in a top-up (asserted: its reserve's `bondTaxable` is 0
+   in every year of each run; a household picked so). Standard mode, one historical start year (1973, a down year 0, `accountTrace` and
    `simulateHistoricalRaw` from `helpers/engine.js`), glide 5, a stub year 0, a couple both retiring now, and the death clamp (a couple
    whose clamped retirement lands on year 0): the Build run's rows and result fields `toStrictEqual` the Held run's.
-2. **The accounts are too small.** Traditional 60k, Roth 20k, the rest brokerage, `bondYears: 2`: year 0's trace `bondTraditional +
-   bondRoth` equals 80k (hand figure), `bondTaxable` is 0, the placement realizes no gain (year 0's `gainRealized` equals a
-   `bondYears: 0` run's), and `reserveShortNow` equals `ladderTarget - 80000` (within a written tolerance). Held, by contrast, has
-   `bondTaxable > 0`.
-3. **The bridge is not bought.** Retiring now at 55, `bridgeBondYears: 3`, brokerage slider 0: `bridgeFilled` 0, `bridgeShortfall`
-   equals `bridgeTarget`. With the brokerage slider at 25: the bridge holds `min(bridgeTarget, 0.25 × taxable)`, carrying the basis
-   share `0.25 × taxableBasis` (hand figures).
-4. **The sliders, retiring later** (retire in 3 years, `bondYears: 2`): traditional slider 10 → year 0's `bondTraditional` before any
-   ramp step is `0.1 × traditional` when below the target; the ramp then buys nothing while `ladderTarget × progress` is below what is
-   held, and reaches `ladderTarget` by the year before retirement; above the target (slider 100) the relabel stops at `ladderTarget`
-   and the rest stays in `traditional` (N1); with traditional and Roth sliders that together exceed the target, each is scaled by the
-   same fraction (hand figures).
+2. **The accounts are too small.** Traditional 60k, Roth 20k, the rest brokerage, `bondYears: 2`: `placeOwnedReserve` on a small
+   `BAL()` gives `bondTraditional + bondRoth` = 80k, `bondTaxable` 0, `taxable` and `taxableBasis` unchanged (hand figures), and the
+   engine's `reserveShortNow` equals `ladderTarget - 80000` (within a written tolerance). Held, by contrast, has `bondTaxable > 0`.
+   The all-years check is case 7.
+3. **The bridge: owned bonds, then spare cash, no sale.** Retiring now at 55, `bridgeBondYears: 3`, cash 50k, `cashReserve` 20k,
+   brokerage slider 0: the bridge holds `min(bridgeTarget, 30000)` from cash at full basis, `taxable` unchanged, `bridgeShortfall`
+   the rest (hand figures). With the brokerage slider at 25: the owned bonds first (`min(bridgeTarget, 0.25 × taxable)`, carrying
+   `0.25 × taxableBasis`), then cash for what is left. With cash at or below `cashReserve`: no cash moves.
+4. **The sliders, retiring later** (retire in 3 years, `bondYears: 2`): traditional slider 10 → `placeOwnedReserve` relabels
+   `0.1 × traditional` when below the target (checked on the balances right after the call); in the run, the ramp then buys nothing
+   while `ladderTarget × progress` is below what is held, and reaches `ladderTarget` by the year before retirement; above the target
+   (slider 100) the relabel stops at `ladderTarget` and the rest stays in `traditional` (N1); traditional and Roth sliders that
+   together exceed the target are scaled by the same fraction, and a brokerage slider then adds nothing (retirement accounts first);
+   all hand figures on `BAL()`.
 5. **Sliders at 0 and a later retirement: nothing moves.** Retire in 3 years, `'build'`: the run `toStrictEqual`s the same run under
    `assignRetireNowBuild(true)` (the switch touches only retire-now plans), and the ramp's steps are today's (hand: with a window
    starting in year 1, year 0 holds no bonds and year 1 holds `ladderTarget / 2`).
-6. **The switch restores the old build, with a hand anchor:** retiring now, sliders 0, `assignRetireNowBuild(true)`: year 0's
-   `bondTraditional` equals `ladderTarget / 2` (the first step of a two-year window) within a written tolerance.
-7. **No sale after retirement:** case 2's run and a bridge run: no year's ladder sale (`cfLadderTax`, the cash-flow chart's sale tax
-   field on the rows) is above 0.
+6. **The switch restores the old build, with a hand anchor:** retiring now, sliders 0, `assignRetireNowBuild(true)`: the reserve
+   right after year 0's ramp step (the year-0 trace field written before the withdrawal and growth; name it in the test, or call
+   `rotateIntoBondLadder` on `BAL()` directly) equals `ladderTarget / 2`, the first step of a two-year window, within a written
+   tolerance. Under the switch the top-up sells brokerage as today.
+7. **No brokerage sale in any year (H11):** case 2's household (no surplus year: spending above income every year), in the standard
+   projection and in a history run with up years (a start year whose first decade has several up years): the reserve's brokerage
+   bonds (`bondTaxable` minus `bridgeBonds`, from `accountTrace`) are 0 in every year. (Not `cfLadderTax`, which is 0 whenever the
+   ramp is skipped, nor the sale tax, which is 0 in the 0% gains bracket even when a sale happens.) The same household as `'held'`
+   and as a plan retiring in 3 years: a top-up sale does happen (brokerage bonds above 0 in some year), as today.
 8. **Canada untouched** (`tests/unit/canada/` or a shared file with a country branch): a Canada retire-now `'build'` run still ramps
    (differs from its `'held'` run); a Canada input with the three keys patched in equals one without.
 9. **Inputs:** `normalizeState` for the three (missing → 0, `'12.6'` → 13, -5 → 0, 140 → 100, `'x'` → 0); the fingerprint (0 hashes
@@ -145,11 +164,14 @@ Run alone and with `--sequence.shuffle`; Node 22 and 24 if available.
   balance above that is in bonds today: part of it, not in addition"), and per slider a readout line (`<small>`) filled by the render.
   An info tip: the owned bonds count as bonds from day one; the rest of the reserve is bought before retirement, or on day one inside
   the retirement accounts if you retire now; brokerage bonds fill the bridge first; above the reserve they are counted as stocks.
-  Hidden with Held (N3). `fields.js`: three entries as `bondTradPct`'s (check how a range slider is registered there and follow it).
+  Hidden with Held and with no reserve and no bridge (N3). The tip also says the split setting (`bondTradPct`) governs where the
+  reserve sits after day one. `fields.js`: three entries as `bondTradPct`'s (check how a range slider is registered there and follow it).
 - The render (`src/us/ui/results/render.js` ~107-125): each readout "$X in bonds (about N years of retirement spending)", N =
   `X / (ladderTarget / bondYears)` from the selected run (one decimal), plus "$Y of it above your reserve, counted as stocks" when over
-  (N1); the group hidden while Held. `#bondStartNote` (condition `retirementYear < 1`, Build, a reserve or a bridge): the spec's text,
-  with the shortfall sentences from `reserveShortNow` and `bridgeShortfall`. Never "nothing sold"; the window count `n` removed.
+  (N1) and what to do about it (lower the stock return or raise the reserve years); the group hidden as N3. `#bondStartNote` (condition `retirementYear < 1`, Build, a reserve or a bridge): the spec's text,
+  with the shortfall sentences from `reserveShortNow` and `bridgeShortfall` and the spare cash put into the bridge. It says no
+  brokerage stock is sold "now or later", and never invites a user who owns no bonds to set the slider or pick Held. Never "nothing
+  sold"; the window count `n` removed.
 - The tips (`index.html:124-127`) and the method note (`:362`): per the spec.
 - README: `:70` keeps Canada's sentence and gains a "US:" clause; the bridge bullet; a new bullet for the sliders; the main projection
   a little lower with a lifelong reserve held from day one. US badge V238 → V239.
@@ -171,6 +193,20 @@ Run alone and with `--sequence.shuffle`; Node 22 and 24 if available.
   default page's text (the sliders' markup and readouts).
 - Then squash Tasks 1-4 into one commit.
 
+## Task 4b: the brokerage-heavy measurement (Opus; H12, AC6) — before the baselines
+
+Runs after Task 1 and Task 2a pass and **before** Task 4's baseline updates, so `us.json` is recorded once.
+1. `tests/unit/helpers/early-brokerage-households.mjs` (new; the 48's helper untouched): the 24 households of the spec's AC6 table,
+   calibrated to their draw rates as the 48 are (`--calibrate`).
+2. `tests/history_draw_scan.mjs` gains `--set early-brokerage` (the household set) and `--variant V0|V1|V1c|V2|V3|V5` (V1c: the
+   spare-cash bridge off, through a scratch patch or a test-only option, not shipped; V2: `bondStart: 'held'`; V3: the switch;
+   V5: the top-up's brokerage sale on, a scratch patch, not shipped), with keys `<by>g5b<bridge>`; plus the standard projection's end
+   value and depletion age, Monte Carlo success (500 paths), lifetime tax plus ACA premiums, and the years with a top-up sale.
+3. Files under `.superpowers/sdd/2026-12-12-bond-reserve-step-4/scan/early/`, not tracked. The spec's decision rule applied and
+   reported in the PR and in `docs/reference.md` (Task 6); it decides the later PR, not this one. If V1 makes a household **worse
+   than V3** (today's ramp) by the material margin at any key, stop and report to the owner before the baselines.
+4. The scratch patches are reverted; `git status` clean.
+
 ## Task 5: the full test run
 
 `npm test`, `npm run test:ui`, `npx vitest run --sequence.shuffle`.
@@ -189,7 +225,10 @@ Run alone and with `--sequence.shuffle`; Node 22 and 24 if available.
    true`), the cost; the standard-projection and Monte Carlo table re-run on the build.
 5. `docs/reference.md`: a section "Bond reserve Step 4 (PR A)" with the tables, lists, cost, the baselines moved and the triage.
    `docs/roadmap.md`: Step 4 built; two new items: **moving held brokerage bonds into the retirement accounts** (an asset-location
-   swap; measured on households with real brokerage bonds; ships only if it adds benefit) and **"Buy the bonds over (years)"**.
+   swap, framed at spend time: in a down year before 59 and a half, sell brokerage stocks for spending and move the same amount from
+   IRA bonds to IRA stocks; measured first, weighed against AC6; ships only if it adds benefit), **"Buy the bonds over (years)"**
+   (before retirement only), and **the brokerage rule after AC6** (widen the no-sale rule to later retirees and held plans, or a
+   taxed purchase, per the decision rule).
    Commit.
 
 ## Task 7: the final review (Opus) and the report
