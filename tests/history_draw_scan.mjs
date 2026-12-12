@@ -45,7 +45,9 @@ if (COMPARE) {
     console.log(`${h.name} [${h.ranking}]\n  base: ${sets(base)}; ${st(base)}\n  head: ${sets(h)}; ${st(h)}`);
     if (h.atBase) console.log(`  base winner's settings, ranked on head: survived ${sn(h.atBase)} failedYears ${f2(h.atBase.failedYears)} worst10 ${money(h.atBase.worst10)} median ${money(h.atBase.median)}`);
   }
-  console.log(`\n${diff} of ${b.lines.length} lines have a different winner (${a.lines.length} in base)`);
+  const common = b.lines.filter((h) => baseBy.has(key(h))).length;
+  console.log(`
+${diff} of ${common} common lines have a different winner (${a.lines.length} in base, ${b.lines.length} in head)`);
   process.exit(0);
 }
 
@@ -108,7 +110,7 @@ function scanOne(idx, atBase) {
   // The plain historical view of the household's own automatic plan at three bond reserves (no search).
   for (const by of [0, 2, 5]) {
     const ins = eng.inputsOf({ ...hh.patch, bondYears: by }),
-      r = drain(historyOutcomeSteps(eng.ctxOf(ins), ins, eng.autoPlan(ins)));
+      r = drain(historyOutcomeSteps(eng.ctxOf(ins), ins, eng.autoPlan(ins).plan));
     out.plain[by] = { survived: r.survived, n: r.n, failedYears: r.failedYears };
   }
   for (const ranking of RANKINGS) {
@@ -121,7 +123,7 @@ function scanOne(idx, atBase) {
       const base = atBase && atBase.get(`${name}|${ranking}`);
       if (base && base.settings) {
         const ins = eng.inputsOf({ ...hh.patch, ...base.settings }),
-          r = drain(historyOutcomeSteps(eng.ctxOf(ins), ins, eng.autoPlan(ins)));
+          r = drain(historyOutcomeSteps(eng.ctxOf(ins), ins, eng.autoPlan(ins).plan));
         line.atBase = statsOf(r.outcomes, r.survived, r.failedYears);
       }
     }
@@ -131,7 +133,7 @@ function scanOne(idx, atBase) {
 }
 const printRecord = (rec) => {
   const p = rec.plain;
-  const plain = [0, 2, 5].map((by) => `${by}y ${p[by].survived}/${p[by].n} fy ${p[by].failedYears}`).join('; ');
+  const plain = [0, 2, 5].map((by) => `${by}y ${p[by].survived}/${p[by].n} fy ${f2(p[by].failedYears)}`).join('; ');
   console.log(`${rec.name}: plain auto plan: ${plain}`);
   for (const l of rec.lines)
     if (l.status !== 'ok') console.log(`  ${l.ranking}: status ${l.status}`);
