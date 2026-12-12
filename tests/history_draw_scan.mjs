@@ -2,11 +2,15 @@
 // Plain Node (tests/helpers/engine-node.mjs), no browser. Re-runs itself under `node --conditions=us`.
 //
 //   node tests/history_draw_scan.mjs [--only <name substring>] [--jobs N] [--rankings histSurvive,histWorst] [--json OUT] [--at BASE.json]
+//                                    [--glide 0,5] [--plain-only]
+//     --glide: the glide lengths (bondGlideYears) of the plain view, default 0; every bond reserve of 2 and 5 years runs at each, keyed "<bondYears>g<glide>"
+//              (0g0 alone at size 0). --plain-only: only the plain view, no history search (the base run of a comparison).
 //   node tests/history_draw_scan.mjs --calibrate [--jobs N] [--only <substring>]   (prints the balances literals for the helper)
 //   node tests/history_draw_scan.mjs --compare BASE.json HEAD.json                 (households whose winner differs)
 //
 // It imports only modules that exist on the commit before the failed-years key (history-search.js, history-rank.js), so the same
-// file runs on that base commit: a stats object without `failedYears` prints `-`.
+// file runs on that base commit: a stats object without `failedYears` prints `-`. It also runs on a base without the glide field
+// (bondGlideYears): that base's normalizeState keeps the unknown key and its engine ignores it, so every glide gives the same figures.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -22,19 +26,25 @@ const JSON_OUT = opt('--json', null),
   JOBS = Number(opt('--jobs', 4)),
   RANKINGS = opt('--rankings', 'histSurvive,histWorst').split(','),
   ONE = opt('--one', null),
+  GLIDES = opt('--glide', '0').split(',').map(Number),
+  PLAIN_ONLY = args.includes('--plain-only'),
   CAL = args.includes('--calibrate'),
   COMPARE = args.includes('--compare');
 const self = fileURLToPath(import.meta.url);
 const f2 = (v) => (v === undefined || v === null ? '-' : String(v));
 const money = (v) => (v === undefined || v === null ? '-' : Math.round(v).toLocaleString('en-US'));
 const sn = (s) => (s ? `${s.survived}/${s.n}` : '-');
-const winLine = (r) => `${r.name} | ${r.ranking} | bond ${r.settings.bondYears}y trad ${r.settings.bondTradPct}% bridge ${r.settings.bridgeBondYears}y conv ${r.settings.rothConvEnabled ? 'on' : 'off'}`;
+const winLine = (r) => `${r.name} | ${r.ranking} | bond ${r.settings.bondYears}y trad ${r.settings.bondTradPct}% bridge ${r.settings.bridgeBondYears}y glide ${f2(r.settings.bondGlideYears)}y conv ${r.settings.rothConvEnabled ? 'on' : 'off'}`;
+const PLAIN_BY = [0, 2, 5];
+const plainKeys = () => PLAIN_BY.flatMap((by) => (by === 0 ? [0] : GLIDES).map((gl) => `${by}g${gl}`));
+const keyOrder = (a, b) => Number(a.split('g')[0]) - Number(b.split('g')[0]) || Number(a.split('g')[1]) - Number(b.split('g')[1]);
+const plainStr = (p) => `${sn(p)} fy ${f2(p.failedYears)} worst10 ${money(p.worst10)} median ${money(p.median)}`;
 
 if (COMPARE) {
   const [a, b] = [args[args.indexOf('--compare') + 1], args[args.indexOf('--compare') + 2]].map((f) => JSON.parse(fs.readFileSync(f, 'utf8')));
   const key = (r) => `${r.name}|${r.ranking}`;
   const baseBy = new Map(a.lines.map((r) => [key(r), r]));
-  const sets = (r) => `bond ${r.settings.bondYears}y trad ${r.settings.bondTradPct}% bridge ${r.settings.bridgeBondYears}y conv ${r.settings.rothConvEnabled ? 'on' : 'off'}`;
+  const sets = (r) => `bond ${r.settings.bondYears}y trad ${r.settings.bondTradPct}% bridge ${r.settings.bridgeBondYears}y glide ${f2(r.settings.bondGlideYears)}y conv ${r.settings.rothConvEnabled ? 'on' : 'off'}`;
   const st = (r) => `survived ${sn(r.win)} failedYears ${f2(r.win.failedYears)} worst10 ${money(r.win.worst10)} median ${money(r.win.median)}`;
   let diff = 0;
   for (const h of b.lines) {
@@ -47,6 +57,25 @@ if (COMPARE) {
   }
   const common = b.lines.filter((h) => baseBy.has(key(h))).length;
   console.log(`\n${diff} of ${common} common lines have a different winner (${a.lines.length} in base, ${b.lines.length} in head)`);
+  // The plain figures per household, for every key both files hold.
+  const baseHh = new Map((a.households || []).map((h) => [h.name, h]));
+  let pdiff = 0,
+    pcmp = 0;
+  for (const h of b.households || []) {
+    const bh = baseHh.get(h.name);
+    if (!bh) continue;
+    const lines = [];
+    for (const k of Object.keys(h.plain).filter((k) => k in bh.plain).sort(keyOrder)) {
+      pcmp++;
+      const [x, y] = [plainStr(bh.plain[k]), plainStr(h.plain[k])];
+      if (x !== y) lines.push(`  ${k}: base ${x}\n  ${' '.repeat(k.length)}  head ${y}`);
+    }
+    if (lines.length) {
+      pdiff++;
+      console.log(`${h.name} plain figures differ\n${lines.join('\n')}`);
+    }
+  }
+  console.log(`${pdiff} of ${(b.households || []).length} households have different plain figures (${pcmp} figures compared)`);
   process.exit(0);
 }
 
@@ -106,13 +135,15 @@ function scanOne(idx, atBase) {
   const hh = H.drawHouseholds()[idx];
   const inputs = eng.inputsOf(hh.patch);
   const out = { idx, name, g: hh.g, plain: {}, lines: [] };
-  // The plain historical view of the household's own automatic plan at three bond reserves (no search).
-  for (const by of [0, 2, 5]) {
-    const ins = eng.inputsOf({ ...hh.patch, bondYears: by }),
-      r = drain(historyOutcomeSteps(eng.ctxOf(ins), ins, eng.autoPlan(ins).plan));
-    out.plain[by] = { survived: r.survived, n: r.n, failedYears: r.failedYears };
-  }
-  for (const ranking of RANKINGS) {
+  // The plain historical view of the household's own automatic plan at three bond reserves and each glide (no search).
+  for (const by of PLAIN_BY)
+    for (const gl of by === 0 ? [0] : GLIDES) {
+      const ins = eng.inputsOf({ ...hh.patch, bondYears: by, bondGlideYears: gl }),
+        r = drain(historyOutcomeSteps(eng.ctxOf(ins), ins, eng.autoPlan(ins).plan)),
+        st = statsOf(r.outcomes, r.survived, r.failedYears);
+      out.plain[`${by}g${gl}`] = { survived: r.survived, n: r.n, failedYears: r.failedYears, worst10: st.worst10, median: st.median };
+    }
+  for (const ranking of PLAIN_ONLY ? [] : RANKINGS) {
     const t0 = performance.now();
     const res = drain(historySearchSteps(eng.ctxOf(inputs), { ranking, bonds: true }));
     const line = { name, ranking, status: res.status, secs: (performance.now() - t0) / 1000, ranked: res.ranked, settings: res.settings, isNow: res.isNow };
@@ -132,13 +163,13 @@ function scanOne(idx, atBase) {
 }
 const printRecord = (rec) => {
   const p = rec.plain;
-  const plain = [0, 2, 5].map((by) => `${by}y ${p[by].survived}/${p[by].n} fy ${f2(p[by].failedYears)}`).join('; ');
+  const plain = Object.keys(p).sort(keyOrder).map((k) => `${k} ${plainStr(p[k])}`).join('; ');
   console.log(`${rec.name}: plain auto plan: ${plain}`);
   for (const l of rec.lines)
     if (l.status !== 'ok') console.log(`  ${l.ranking}: status ${l.status}`);
     else
       console.log(
-        `  ${l.ranking}: bond ${l.settings.bondYears}y trad ${l.settings.bondTradPct}% bridge ${l.settings.bridgeBondYears}y conv ${l.settings.rothConvEnabled ? 'on' : 'off'}` +
+        `  ${l.ranking}: bond ${l.settings.bondYears}y trad ${l.settings.bondTradPct}% bridge ${l.settings.bridgeBondYears}y glide ${f2(l.settings.bondGlideYears)}y conv ${l.settings.rothConvEnabled ? 'on' : 'off'}` +
           ` | now ${sn(l.now)} win ${sn(l.win)} | failedYears now ${f2(l.now.failedYears)} win ${f2(l.win.failedYears)} | worst10 ${money(l.win.worst10)} median ${money(l.win.median)}` +
           ` | ranked ${l.ranked} | ${l.secs.toFixed(1)} s` +
           (l.atBase ? ` | base settings on head: ${sn(l.atBase)} fy ${f2(l.atBase.failedYears)}` : ''),
@@ -190,7 +221,7 @@ if (JOBS <= 1) {
   await pool(picked, ([, i]) =>
     new Promise((res, rej) => {
       const out = path.join(dir, `h${i}.json`);
-      const c = spawn(process.execPath, ['--conditions=us', self, '--one', `${i},${out}`, '--rankings', RANKINGS.join(','), ...(AT ? ['--at', AT] : [])], { stdio: ['ignore', 'inherit', 'inherit'] });
+      const c = spawn(process.execPath, ['--conditions=us', self, '--one', `${i},${out}`, '--rankings', RANKINGS.join(','), '--glide', GLIDES.join(','), ...(PLAIN_ONLY ? ['--plain-only'] : []), ...(AT ? ['--at', AT] : [])], { stdio: ['ignore', 'inherit', 'inherit'] });
       c.on('exit', (code) => {
         if (code !== 0) return rej(new Error(`household ${i} exited ${code}`));
         const rec = JSON.parse(fs.readFileSync(out, 'utf8'));
@@ -205,13 +236,38 @@ if (JOBS <= 1) {
 records.sort((a, b) => a.idx - b.idx);
 
 // --- summary -----------------------------------------------------------------------------------------------------------------
-console.log('\nWinners by bondYears:');
-for (const ranking of RANKINGS) {
-  const tally = {};
-  for (const r of records) for (const l of r.lines) if (l.ranking === ranking && l.status === 'ok') tally[l.settings.bondYears] = (tally[l.settings.bondYears] || 0) + 1;
-  console.log(`  ${ranking}: ${Object.keys(tally).sort((a, b) => a - b).map((k) => `${k}y x${tally[k]}`).join(', ') || 'none'}`);
+if (!PLAIN_ONLY) {
+  console.log('\nWinners by bondYears:');
+  for (const ranking of RANKINGS) {
+    const tally = {};
+    for (const r of records) for (const l of r.lines) if (l.ranking === ranking && l.status === 'ok') tally[l.settings.bondYears] = (tally[l.settings.bondYears] || 0) + 1;
+    console.log(`  ${ranking}: ${Object.keys(tally).sort((a, b) => a - b).map((k) => `${k}y x${tally[k]}`).join(', ') || 'none'}`);
+  }
 }
-const runsOut = records.filter((r) => [0, 2, 5].some((by) => r.plain[by].survived < r.plain[by].n));
-console.log(`Households where some history runs out at 0, 2 or 5 bond years (automatic plan): ${runsOut.length} of ${records.length}`);
+const keys = plainKeys();
+const runsOut = records.filter((r) => keys.some((k) => r.plain[k].survived < r.plain[k].n));
+console.log(`Households where some history runs out at the plain keys ${keys.join(', ')} (automatic plan): ${runsOut.length} of ${records.length}`);
+// The plain figures summed over every household, the renters and the 4.5-5% renters.
+const isRenter = (r) => r.name.includes('renter'),
+  isHighRenter = (r) => isRenter(r) && /^(4\.5|5\.0)%/.test(r.name);
+console.log('\nPlain figures (survived/n, failed years), summed:');
+for (const [label, pick] of [['all', () => true], ['renters', isRenter], ['4.5-5% renters', isHighRenter]]) {
+  const rs = records.filter(pick);
+  console.log(`  ${label} (${rs.length} households): ` + keys.map((k) => `${k} ${rs.reduce((t, r) => t + r.plain[k].survived, 0)}/${rs.reduce((t, r) => t + r.plain[k].n, 0)} fy ${rs.reduce((t, r) => t + (r.plain[k].failedYears || 0), 0)}`).join('; '));
+}
+// Per household: better / worse (lasting first, then failed years) of every glide key against the same size at glide 0 and against 0g0.
+const cmpKeys = (x, y) => (x.survived !== y.survived ? Math.sign(x.survived - y.survived) : Math.sign((y.failedYears || 0) - (x.failedYears || 0)));
+for (const k of keys.filter((k) => !k.endsWith('g0'))) {
+  for (const ref of [`${k.split('g')[0]}g0`, '0g0'].filter((v, i, a) => keys.includes(v) && a.indexOf(v) === i)) {
+    const better = [],
+      worse = [];
+    for (const r of records) {
+      const c = cmpKeys(r.plain[k], r.plain[ref]);
+      if (c > 0) better.push(r.name);
+      else if (c < 0) worse.push(r.name);
+    }
+    console.log(`  ${k} against ${ref}: better ${better.length}, worse ${worse.length}, same ${records.length - better.length - worse.length}` + (worse.length ? `\n    worse: ${worse.join('; ')}` : ''));
+  }
+}
 console.log(`Total ${((performance.now() - t0) / 1000).toFixed(0)} s`);
-if (JSON_OUT) fs.writeFileSync(JSON_OUT, JSON.stringify({ lines: records.flatMap((r) => r.lines.map((l) => ({ ...l, g: r.g, plain: r.plain }))) }, null, 1));
+if (JSON_OUT) fs.writeFileSync(JSON_OUT, JSON.stringify({ households: records.map(({ idx, name, g, plain }) => ({ idx, name, g, plain })), lines: records.flatMap((r) => r.lines) }, null, 1));
