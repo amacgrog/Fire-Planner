@@ -354,7 +354,8 @@ The build's scan (`node --conditions=us tests/history_draw_scan.mjs`, extended t
   every-year trim from the up-year one (660 against 687) but not the trim order (the same counts here).
 - **AC5, independent of the scratch.** The build and the scratch share the formula, so exact engine tests check the schedule on
   their own: in the standard mode the reserve equals the glided target each glide year, and in the bucket mode, after an up year
-  with no draw from bonds, the year-end reserve equals the glided target grown at that year's bond return.
+  with no draw from bonds, the year-end reserve equals the glided target (the year's growth runs before the trim; corrected
+  2026-12-12 in the build, which first wrote "grown at that year's bond return").
 
 If AC2 or AC3 fails, the builder stops and reports to the owner with the figures; nothing is tuned to pass.
 

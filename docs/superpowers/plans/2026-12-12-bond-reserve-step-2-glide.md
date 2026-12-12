@@ -140,8 +140,8 @@ written-out tolerance where a double meets a formula. One historical start year 
    down year and grow at the year's bond return, so an absolute bound against the target alone would hold without the trim). No
    equality to the target here.
 7b. **The bucket schedule, exactly (spec AC5).** The same start year, a glide year that is an up year with no draw from bonds (a
-   surplus year: a pension above spending from G0 on): the year-end retirement reserve equals `(expensesFull - lump) × 2 × glideF ×
-   (1 + bondReturn of that year)`, within a written tolerance; `expensesFull` is the row's `expenses` under the pins above. This checks
+   surplus year: a pension above spending from G0 on): the year-end retirement reserve equals `(expensesFull - lump) × 2 × glideF`
+   (growth runs before the trim, so not grown; corrected in the build), within a written tolerance; `expensesFull` is the row's `expenses` under the pins above. This checks
    the schedule independently of the scratch.
 8. **A market scenario.** A crash scenario in the bucket order ("bonds first") and the same in the `'standard'` order, through
    `runSourceFor` (the pattern: `tests/unit/us/bridge.test.js`; `helpers/engine.js` has no scenario runner): with glide 5, retirement bonds at G0 + 5 are 0 in both; with glide 0, above 0.
