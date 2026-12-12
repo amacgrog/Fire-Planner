@@ -1,6 +1,6 @@
 # Bond reserve, Step 4 (PR A): a household that retires now holds its reserve from day one
 
-Status: design, 2026-12-12, for the owner's decisions (H1-H9, below). Plan:
+Status: design, 2026-12-12, for the owner's decisions (H1-H9, below). Revised the same day after an Opus review. Plan:
 `docs/superpowers/plans/2026-12-12-bond-reserve-step-4-held-now.md`. Roadmap and earlier decisions (O1-O7):
 `docs/superpowers/specs/2026-12-10-bond-reserve-steps-0-1-design.md`. Step 2 (the glide, G1-G9):
 `docs/superpowers/specs/2026-12-12-bond-reserve-step-2-glide-design.md`. Baseline figures: `docs/reference.md`, "Bond reserve
@@ -45,7 +45,7 @@ Anti-goals (a failure even if it works):
 - **A saved plan changing silently.** This step must move saved plans (H4): every US save that retires now with `'build'` and a
   reserve or a bridge. So the move is shown where those households look (the note under the start buttons, which already
   shows for exactly them), and the owner OKs it. No save's state changes: `bondStart` keeps its value.
-- A household outside the change moving. The engine change is one condition (`retirementYear === 0`), and the build tests it
+- A household outside the change moving. The engine change is one condition (`retirementYear < 1`), and the build tests it
   three ways: the scan (32 of the 48 households unchanged at every key), `golden.js` unchanged, and the US snapshot scenarios
   that retire later unchanged.
 - A year-0 tax nobody asked for. Holding the reserve from day one is a relabel inside the accounts, as `'held'` is (H2); it adds
@@ -55,7 +55,10 @@ Anti-goals (a failure even if it works):
 
 ### Which plans (H1)
 
-The plans whose run has `retirementYear === 0`: the run's household retirement year, the same value `planBondLadder` reads
+The plans whose run has `retirementYear < 1`: the run's household retirement year, the same value and the same test `planBondLadder`
+uses for its retire-now window (`bond-ladder.js` ~98: `retirementYear >= 1 ? ... : held ? -1 : ...`). It is `< 1`, not `=== 0`:
+`normalizeState` does not round the retirement ages (a saved or MCP-set 55.5 gives a year of 0.5, which `planBondLadder` treats as
+retiring now). It is the value `planBondLadder` reads
 (`run-projection.js` ~348: `max(0, retireAgeA - ageA)`, and for a couple the later of the two partners, after the death clamp of
 the retirement ages). These are exactly the plans whose build window today falls after retirement (`rotationEndYear =
 max(0, ceil(window) - 1)` in `planBondLadder`).
@@ -69,13 +72,16 @@ max(0, ceil(window) - 1)` in `planBondLadder`).
   partner): unchanged.
 - A plan start month (a stub year 0) retiring now: held from day one, as a `'held'` plan with a stub is today (the placement is
   before the year loop).
+- The death clamp: `retirementYear` is computed after the retirement ages are clamped to a death age (`run-projection.js` ~339), so
+  a plan whose partner's death clamps the household retirement to year 0 holds from day one too. The build tests it.
+- `ctx.test.retireNowBuild` is the test-only switch of H9 (default false; production never sets it).
 
 ### How the engine holds it (H2)
 
 **The held path, unchanged.** `runProjection` (US) computes
 
 ```js
-const heldStart = inputs.bondStart === 'held' || retirementYear === 0,
+const heldStart = inputs.bondStart === 'held' || (retirementYear < 1 && ctx.test.retireNowBuild !== true),
 ```
 
 so a retire-now `'build'` plan takes every `'held'` branch that exists today, with no new code in them:
@@ -89,8 +95,13 @@ so a retire-now `'build'` plan takes every `'held'` branch that exists today, wi
 - `rotateIntoBondLadder` is skipped (`ladderGain` 0, `cfLadderTax` 0).
 - `bondSplitHeld`, `bridgeFilled` and `bridgeShortfall` are set right after the placement, as for `'held'`.
 
-So for a plan that retires now, `'build'` and `'held'` give the same run to the bit. That is the build's strongest check (a Vitest
-`toStrictEqual` of the two runs) and it keeps the two start buttons from disagreeing for these households.
+So for a plan that retires now, `'build'` and `'held'` give the same run to the bit (the review confirmed `heldStart` is the US
+engine's only reader of `bondStart`). That holds by construction, so the Vitest `toStrictEqual` of the two runs is a regression
+guard, not evidence; the evidence is the scan (AC2) and the switch case with a hand-derived anchor (the plan, Task 2a). Two things
+still differ between the buttons outside the run: the plan fingerprint counts `bondStart` away from `'build'` (`plan-fingerprint.js:42`),
+so switching to Held makes an applied plan read stale although its run is the same; and `searchedFields` reads the setting (H7).
+A plan with no reserve and no bridge does not move: its `rotationEndYear` becomes -1 instead of 0, but every reader of it is gated
+on `bondYears > 0`, `bridgeYears > 0` or `bridgeTarget > 0` (`run-projection.js` ~1660, ~1724-1736, ~1744, ~1767).
 
 **The tax: a relabel, not a sale (recommendation).** A `'build'` user does not own the bonds yet. Inside traditional and Roth the
 purchase is a reallocation with no tax either way, so only the brokerage part is in question: the retirement reserve's last
@@ -132,6 +143,11 @@ traditional and Roth accounts.
   change. **(Recommendation, H7.)**
 - **Market scenarios:** a scenario run goes through the same `runProjection`, so it holds from day one in either mode.
 - **Survivor years:** unchanged. The flag is set once, from the run's `retirementYear`.
+- **Retirement-age variants cross the boundary.** Every run at another retirement age (the moves card's `retireShiftRange`, whose
+  low end can reach "retire now"; the goal answers' `retireAnswerSteps` and `retireShift(-1)`; the snapshot's `shift` scenarios)
+  gets the held reserve when the shifted age lands on year 0, and the build otherwise. So "retire one year earlier" that lands on
+  year 0 compares a held run with a built one. That is the point of the step (retiring now means holding from today), so nothing
+  is special-cased; the change in those answers is part of H4's move.
 - **The results readout:** for a retire-now plan the bond row is year 0's (`retirementYear - 1` does not exist), as for `'held'`;
   the funded-years figure now reads the held reserve, not the first ramp step.
 
@@ -159,9 +175,10 @@ standard projection (86 to 84). The lifelong reserve's cost was always there; th
 the first years.
 
 **How it is shown (recommendation).** The note under the start buttons (`#bondStartNote`) already shows for exactly these
-households (`retirementYear === 0 && bondStart === 'build'` with a reserve or a bridge). Its text changes from "the reserve is built
-over your first N years. Choose held if you already own these bonds." to say the reserve is in bonds from today (H6). The README,
-the info tips and `docs/reference.md` say it too. An applied plan stays applied and fresh: the engine replays its per-year targets
+households (today `retirementYear === 0 && bondStart === 'build'` with a reserve or a bridge). Its text changes from "the reserve is built
+over your first N years. Choose held if you already own these bonds." to say the reserve is held from today (H6). The README,
+the info tips and `docs/reference.md` say it too, and the README and `docs/reference.md` also say the main projection is a little
+lower with a lifelong reserve (the H4 table; the "R" snapshot household depletes at 84 instead of 86). An applied plan stays applied and fresh: the engine replays its per-year targets
 on the held reserve, as it does after any engine change that keeps the inputs.
 
 The alternatives:
@@ -178,10 +195,13 @@ The alternatives:
 
 Text that says a retire-now plan builds its reserve over its first retired years becomes false. Each changes in this PR (the
 exact copy is the builder's, within these facts):
-- `#bondStartNote` (`src/us/ui/results/render.js` ~113, same condition): "You retire this year, so the reserve is in bonds from
-  today: moved inside your accounts (traditional first, then Roth, then brokerage), with nothing sold and no tax. Build and held
-  work the same way when you retire this year." With the glide on it adds "It then moves to stocks over N years." Both buttons stay
-  enabled and keep the user's choice (it matters again if the retirement age moves later).
+- `#bondStartNote` (`src/us/ui/results/render.js` ~113, the condition changed to `retirementYear < 1`, as the engine's): "You retire
+  this year, so the planner counts the reserve as moved into bonds today (traditional first, then Roth, then brokerage; the bridge
+  from brokerage, then spare cash), with no tax now: a brokerage gain stays with those bonds until they are spent. Build and held
+  give the same projection when you retire this year." With the glide on it adds "It then moves to stocks over N years." The
+  wording must not say "nothing sold" (review: a Build user's brokerage part is a modelled relabel; in reality it is a sale whose
+  gain the model defers). Both buttons stay enabled and keep the user's choice (it matters again if the retirement age moves later;
+  switching to Held still counts in the plan fingerprint and the search, see "How the engine holds it").
 - The start buttons' info tip (`src/us/index.html:127`): "(a plan that retires this year builds it over its first retired years)"
   becomes "(a plan that retires this year holds it from today either way)".
 - The bridge tip (`:126`): "a plan that retires now builds it over its first retired years" becomes "a plan that retires now holds
@@ -190,7 +210,10 @@ exact copy is the builder's, within these facts):
   retires now, from today)".
 - The method note (`:362`): "It is built over the years before retirement" gains "(a plan that retires this year holds it from
   today)".
-- README `:70` (the held bullet) and the bridge bullet: the same facts. US badge V238 to V239 (the next free number at build time).
+- The `bondYears` tip (`:124`, "built up before retirement, or held from the start"): checked; still true (a retire-now plan is held
+  from the start). Changed only if the builder finds a sentence that is not.
+- README `:70` (the held bullet) is shared by both planners: it keeps Canada's "over its first retired years" and gains a "US:"
+  clause for the held-from-today rule; the bridge bullet (US only) the same facts. US badge V238 to V239 (the next free number at build time).
 - Canada's note and tips are not touched (its engine still builds).
 
 ### US only (H8)
@@ -271,8 +294,10 @@ then `--compare`) must show:
 
 - **AC1, nothing else moves.** 32 of the 48 households (every one that does not retire now) have the same plain figures at every
   key; the 16 retire-now households the same at `0g0`. `golden.js` unchanged (the trial run passed unchanged). The US snapshot
-  (`tests/snapshots/us.json`): no scenario that retires in year 1 or later, or is `'held'`, or has no reserve and no bridge, moves
-  (the plan lists how the build checks this before re-recording). Canada's snapshot, its Vitest suites and `legacy_state.json`
+  (`tests/snapshots/us.json`): no scenario whose **run** retires in year 1 or later, or is `'held'`, or has no reserve and no bridge,
+  moves. The run's retirement year is the scenario's ages after its `shift` (`tests/snapshot.js:204` runs `std` scenarios at
+  `retireAgeA + shift`): "std R shift+1/+3" must not move, "std R shift-1/-3" may, and a base retiring 1-3 years out may move at a
+  negative shift (the plan's check computes `max(0, retireAgeA + shift - ageA, retireAgeB + shift - ageB)`, with the survivor clamp). Canada's snapshot, its Vitest suites and `legacy_state.json`
   (no state change): unchanged.
 - **AC2, the governing check: the scratch reproduced.** The 16 retire-now households equal the scratch figures above at every key
   (in particular 1,023 / 317, 1,032 / 267, 1,016 / 342, 1,043 / 158), and the 48 totals equal the table's Step 4 column. A
@@ -280,9 +305,10 @@ then `--compare`) must show:
 - **AC3, built equals held.** A Vitest suite runs a retire-now plan with `'build'` and with `'held'` and finds the two runs
   `toStrictEqual`, in the standard mode and on a historical start year, with a bridge and with the glide on; and a plan that
   retires in year 3 with `'build'` still ramps (its year-0 bonds below the held run's).
-- **AC4, the floor.** On the 16 retire-now households, held against built: at 5 years (lifelong and glide 5) no household worse;
-  at every key failed years lower by at least the material margin (O3: max(1, 3%)). Lasting histories at 2 years glide 5 are
-  reported, not a criterion (one fewer in the scratch).
+- **AC4, the floor if AC2 misses.** AC2 is exact, so AC4 adds nothing while AC2 holds; it is the bar a build that differs from the
+  scratch (and explains why) must still clear. On the 16 retire-now households, held against built: at 5 years (lifelong and glide 5)
+  no household worse; at every key but `0g0`, failed years lower by at least the material margin (O3: max(1, 3%)). Lasting
+  histories at 2 years glide 5 are reported, not a criterion (one fewer in the scratch).
 
 If AC2 or AC4 fails, the builder stops and reports to the owner with the figures; nothing is tuned to pass.
 
@@ -292,7 +318,8 @@ Step 2's table, and its cost. No criterion: it is the input to Step 6.
 ### Baselines that move
 
 From a trial run of the one-line patch (2026-12-12, reverted):
-- `tests/snapshots/us.json`: **420 of 564 US scenarios move**: the snapshot's "R" base retires now with a 5-year reserve, and most
+- `tests/snapshots/us.json`: **420 of 564 US scenarios move** (O7, "pin them all; `us.json` does not move", was 0b's rule for a
+  default change; here no pin can keep the old figures, so H5 departs from it explicitly): the snapshot's "R" base retires now with a 5-year reserve, and most
   US scenarios are built on it (for example "std R" depletes at 84, not 86). Canada: 399 of 399 unchanged. Re-recorded with
   the owner's OK, after the build's check that every moved scenario retires now (AC1).
 - `tests/snapshots/ui_us.json`: the "std R" and "std R everything" pages (retire-now households) move, and the start-button note's
@@ -319,12 +346,12 @@ Either way no expected value is re-recorded from the engine (CLAUDE.md, Vitest r
 
 | # | Question | Recommendation |
 |---|---|---|
-| H1 | Which plans hold from day one: retiring in year 0 only, or any plan whose build window is shorter than its reserve? | **Year 0 only** (`retirementYear === 0`): the only plans whose window falls after retirement; the measurement covers them. |
+| H1 | Which plans hold from day one: retiring in year 0 only (`retirementYear < 1`, `planBondLadder`'s own test), or any plan whose build window is shorter than its reserve? | **Year 0 only** (`retirementYear < 1`): the only plans whose window falls after retirement; the measurement covers them. |
 | H2 | How: the held path as it is (relabel, brokerage last, its basis carried; the bridge from brokerage and spare cash), a taxed sale of the brokerage part in year 0, or retirement accounts now and the brokerage part by the ramp? | **The held path as it is.** One condition, built and held give the same run, no year-0 tax or MAGI jump; the brokerage gain is deferred into the bonds, not lost (G5's argument). It matters only with a bridge or a reserve larger than the retirement accounts. |
 | H3 | The bridge reserve of a retire-now `'build'` plan: held too, or still built? | **Held too** (the window is shared; holding only the retirement reserve would keep the window, and `G0` after it, for the bridge). |
 | H4 | Existing saves move (every US retire-now `'build'` save with a reserve or bridge). OK, shown by the rewritten note? Or only while the glide is on (no pre-V238 save moves)? Mark applied plans stale? | **Move them, shown by the note, README and tips; applied plans stay fresh.** The main projection's figures fall a little with a lifelong reserve (-0.8% end value at 2 years, -4.2% at 5, on the 16) while history and Monte Carlo improve; the owner's OK is needed for this and for the `us.json` / `ui_us.json` baselines. |
-| H5 | `us.json`: re-record the 420 moved scenarios, or pin the "R" base to keep the old figures (for example retiring in year 1)? | **Re-record** with the owner's OK. Pinning would change what "R" covers (a retire-now early retiree, every withdrawal path from year 0); "R held" already covers the held path, and the build path for a later retirement is covered by the scenarios that retire later. |
-| H6 | The note and the start buttons for a retire-now plan: keep both buttons enabled with the note saying they work the same, or disable Build? | **Both enabled, note says so.** The setting is kept, and it matters again if the retirement age moves later. |
+| H5 | `us.json`: re-record the 420 moved scenarios (a departure from O7's "pin them all"), or keep the old figures (the snapshot runner sets the test switch)? | **Re-record** with the owner's OK. Pinning would change what "R" covers (a retire-now early retiree, every withdrawal path from year 0); "R held" already covers the held path, and the build path for a later retirement is covered by the scenarios that retire later. |
+| H6 | The note and the start buttons for a retire-now plan: keep both buttons enabled with the note saying they give the same projection, or disable Build? | **Both enabled, note says so** (without "nothing sold": the brokerage gain is deferred). The setting is kept, and it matters again if the retirement age moves later; switching still marks an applied plan stale (fingerprint) and changes the search's fields, which the note does not claim otherwise. |
 | H7 | The history search: keep searching a retire-now `'build'` plan's size and glide (behind the still-off switch)? | **Yes, unchanged.** How much to hold from today is a choice; `'held'` stays unsearched. |
 | H8 | Canada: now or with Step 6? | **Step 6**, with the glide. |
 | H9 | The ~60 tests picked at the retire-now build: a test-only switch that restores it (`ctx.test.retireNowBuild`), or re-pick each household? | **The switch** for households picked for another property; the reserve's own cases rewritten for Step 4. Follows `acaBrakeOff`; keeps every figure exact. |

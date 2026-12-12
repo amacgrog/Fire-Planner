@@ -1,7 +1,8 @@
 # Bond reserve Step 4 (PR A): a retire-now household holds its reserve from day one — implementation plan
 
 Spec: `docs/superpowers/specs/2026-12-12-bond-reserve-step-4-held-now-design.md`. This plan follows the spec's recommendations for
-H1-H9; the table at the end says what changes under another decision. **Nothing is built before the owner's go.**
+H1-H9; the table at the end says what changes under another decision. **Nothing is built before the owner's go.** Revised
+2026-12-12 after an Opus review.
 
 Branch: `claude/bond-step4-held-20efa6`, from `main` at `d0d65fd9` (#165 merged; US V238, Canada V111). One PR. US badge V239 (the
 next free number; check `main` before the bump). Canada unchanged (badge stays V111).
@@ -13,19 +14,24 @@ scenarios, the "R" family) and `ui_us.json` ("std R", "std R everything") move. 
 change), so `node tests/legacy_state.js --update` is not run. Docs, README and the badge go in the commit of the change they
 describe (CLAUDE.md); every commit passes `npm run analyze`'s module-map check.
 
+**Commit order (review).** The engine change is user-visible and moves about 60 tests and two baselines, so **Tasks 1-4 land as
+one commit**: the engine line and the switch, the new and triaged tests, the copy, README, badge, the docs and (with the OK) the two
+snapshot baselines. Working commits inside those tasks are allowed but are squashed before Task 5, so no commit on the branch fails
+`npm test` or ships stale copy. Task 6 (the scan option, the measurement, `reference.md`) and Task 7 are their own commits.
+
 **The trial run** (2026-12-12, the one-line engine change patched in and reverted; it is the input to Task 2):
-- Vitest (US project): 59 cases fail in 22 files: `shared/bond-held` (1), `shared/maintained-reserve` (1), `us/bond-glide` (3),
-  `us/bracket-search` (2), `us/bridge` (1), `us/cash-flow-balance` (4), `us/conv-held-by` (6), `us/conv-zero-by` (5),
-  `us/conversion-apply` (4), `us/conversion-fill-draw` (12), `us/conversion-none` (3), `us/conversion-plan` (1, plus its count),
-  `us/gains-capped` (3, plus its count), `us/order-lever` (10), `us/plan-search` (7, plus its count), `us/plan-superset` (2),
-  `us/scenario-plan` (1), `us/se-settlement` (7), `us/spending-bands` (1), `us/split-order-floor` (6, plus its count),
-  `us/stored-plan` (2, plus its count), `us/two-return-split` (11, plus its count). (Counts per file are the trial log's; the build
-  re-runs and lists them.) Canada: not run in the trial (no Canada code changes); the build runs it.
+- Vitest (US project): 59 cases fail in 22 files (cases per file): `shared/bond-held` 1, `shared/maintained-reserve` 1,
+  `us/bond-glide` 1, `us/bracket-search` 1, `us/bridge` 1, `us/cash-flow-balance` 2, `us/conv-held-by` 3, `us/conv-zero-by` 3,
+  `us/conversion-apply` 2, `us/conversion-fill-draw` 12, `us/conversion-none` 3, `us/conversion-plan` 1, `us/gains-capped` 1,
+  `us/order-lever` 5, `us/plan-search` 3, `us/plan-superset` 2, `us/scenario-plan` 1, `us/se-settlement` 7, `us/spending-bands` 1,
+  `us/split-order-floor` 3, `us/stored-plan` 1, `us/two-return-split` 4; six of these files also fail their check-count
+  `afterAll` (`conversion-plan`, `gains-capped`, `plan-search`, `split-order-floor`, `stored-plan`, `two-return-split`), which goes
+  away when their cases pass. Canada: not run in the trial (no Canada code changes); the build runs it.
 - Plain-Node checks: `cliff_plan`, `conversion_sizing`, `survivor_symmetry` (its self-employed case's precondition "the year before
   the death year settles", not the symmetry itself), `se_health` (a pinned rows hash). The other 45 of the "checks" group pass, and
   `golden.js` passes unchanged.
 - `tests/snapshot.js`: US 420 of 564 move; Canada 399 of 399 unchanged.
-- Root UI scripts: see Task 4 (the trial's list is recorded there).
+- Root UI scripts: 3 of 52 fail (Task 4 lists them).
 
 ## Task 1: the engine and the test switch (Opus)
 
@@ -40,29 +46,37 @@ describe (CLAUDE.md); every commit passes `npm run analyze`'s module-map check.
    // kept). The opening balances are relabelled into bonds before year 0's growth (no sale, no tax), and the build window never
    // runs (rotateIntoBondLadder is skipped). 'build' builds it over the window before a later retirement.
    // Test-only ctx.test.retireNowBuild: a retire-now 'build' plan builds over its first retired years again (the pre-Step 4 run).
-   const heldStart = inputs.bondStart === 'held' || (retirementYear === 0 && ctx.test.retireNowBuild !== true),
+   const heldStart = inputs.bondStart === 'held' || (retirementYear < 1 && ctx.test.retireNowBuild !== true),
    ```
-   Nothing else in the engine changes: every `heldStart` reader (`planBondLadder`'s `held`, `placeHeldReserve`, the skipped
+   `retirementYear < 1`, not `=== 0`: `planBondLadder`'s own retire-now test (`bond-ladder.js` ~98), and `normalizeState` does
+   not round the retirement ages (a 55.5 gives 0.5). `retirementYear` is in scope (~349) and is after the death clamp (~339); `ctx.test`
+   is readable (`testCtl`, ~178). Nothing else in the engine changes: every `heldStart` reader (`planBondLadder`'s `held`, `placeHeldReserve`, the skipped
    `rotateIntoBondLadder`, `bondSplitHeld`, `bridgeFilled` / `bridgeShortfall`) already gives the held run. Confirm by grep that no
    other US engine site reads `inputs.bondStart` (the trial found none: the other readers are the fingerprint, the seed, the search's
    `searchedFields`, the sync and the render, none of which changes).
 2. The switch, as `acaBrakeOff` / `iraPhaseoutOff` are wired: `NO_TEST` gains `retireNowBuild: false` (appended last, one key
-   order); `test-hooks.js` gains `testRetireNowBuild: false` with a comment and `assignRetireNowBuild(v)`; `planning.js`'s `test`
-   object gains `retireNowBuild: testHooks.testRetireNowBuild` (appended last); `install-test-hooks.js` (US) gains
-   `window.__test_setRetireNowBuild(v)` beside the others; `engine-node.mjs`'s `loadEngine` gains `{ retireNowBuild = false }`, put
-   into `TEST`. Check every other place a `test` object literal is built (`grep -rn "iraPhaseoutOff" src tests`) and append the key in
-   the same position: one context shape (`tests/unit/shared/run-context.test.js` lists the keys; update it). `node
+   order); `test-hooks.js` gains `testRetireNowBuild: false` with a comment and `assignRetireNowBuild(v)`; `planning.js:37`'s `test`
+   literal gains `retireNowBuild: testHooks.testRetireNowBuild` (appended after `startCheck`); `engine-node.mjs` spreads `NO_TEST`
+   (~111), so its key order follows; its `loadEngine` gains `{ retireNowBuild = false }`, put into `TEST`. The Vitest helpers spread
+   `{ ...ctx.test, ...test }` (fine). `tests/unit/shared/run-context.test.js` lists the keys at ~44 and ~193: both gain it. Check every
+   other `test` object literal (`grep -rn "iraPhaseoutOff" src tests`) and append the key in the same position: one context shape.
+   **The Playwright hook must drop the plan caches** (review): unlike `acaBrakeOff` (guard-off runs never plan), this switch changes
+   planned runs, and `cliffPlanStore`, `cliffPlanCache` and `ownPlanCache` are keyed on the year and the inputs only (`planning.js`
+   ~62-95). So `window.__test_setRetireNowBuild(v)` in `install-test-hooks.js` (US) is modelled on `__test_setBracketSearch` (~94-101):
+   it sets the hook, resets `cliffPlanStore.key` and `forState`, and clears `cliffPlanCache` and `ownPlanCache`. In Vitest a suite
+   sets the switch in its world before any plan is computed (a fresh world per test, so no cache to drop). `node
    tests/engine_purity.js` (no new module-level mutable in an engine module; `test-hooks.js` is a store module).
 3. `bond-ladder.js`: the `planBondLadder` comment says the retire-now window is Canada's, and the US engine's only under the test
    switch. No code change in the shared module.
-4. `engine.md`: the "reserve held from the start" bullet gains the Step 4 rule (US: `heldStart` is also true for `retirementYear ===
+4. `engine.md`: the "reserve held from the start" bullet (~149, which says "the default 'build' changes no plan, a year-0 retiree
+   included": now false for the US) gains the Step 4 rule (US: `heldStart` is also true for `retirementYear ===
    0`, the switch, Canada unchanged); "Known limits" drops the retire-now buy for the US (still Canada's until Step 6); the glide
-   bullet's `G0` list: a retire-now plan's `G0` is 0 in either start (the build-window and longer-bridge cases remain Canada's only,
+   bullet's `G0` list (~186): a retire-now plan's `G0` is 0 in either start (the build-window and longer-bridge cases remain Canada's only,
    and the US's under the switch); the bridge "Fill, once" bullet: a retire-now plan's bridge is held.
 5. `npm run analyze` (new export `assignRetireNowBuild`).
 
 **Check:** `npm run build`, `node tests/golden.js` (unchanged), `node tests/snapshot.js` (expect the US "R" family to move;
-Canada none; record the list for Task 5). Commit.
+Canada none; record the list for Task 4). (Working commit; squashed, see "Commit order".)
 
 ## Task 2: the tests (Opus)
 
@@ -75,17 +89,23 @@ Canada none; record the list for Task 5). Commit.
    (a stub year 0); a couple where both retire now: the `'build'` run's rows and its result fields `toStrictEqual` the `'held'` run's
    (compare `rows`, `depletedAge`, `ladderTarget`, `bondSplitHeld`, `bridgeFilled`, `bridgeShortfall`, `bridgeAtRetirement`; and the
    trace, in the historical case).
-2. **The switch restores the build.** The same base with `assignRetireNowBuild(true)`: year 0's `bonds` is below the held run's
-   (the ramp's first step) and the build window's `rotateIntoBondLadder` runs (`rows[0]` differs); the run `toStrictEqual`s a later
-   retire-now-build reference computed the same way (two runs in one process, rule 6).
+   Case 1 holds by construction (`heldStart` is the only reader of `bondStart`), so it is a regression guard; cases 2 and 5 carry the
+   evidence.
+2. **The switch restores the build, with a hand anchor.** The same base (traditional large enough for the reserve) with
+   `assignRetireNowBuild(true)`: year 0's trace `bondTraditional` equals `ladderTarget / 2` (the ramp's first step of a 2-year
+   window; `ladderTarget` from the result, the division by hand) within a written tolerance, where the held run's equals
+   `ladderTarget`; and `rows[0].bonds` is below the held run's.
 3. **Nothing else moves.** A plan retiring in year 3 with `'build'`: year 0's bonds are the ramp's first step (below the held run's),
    so the build window is untouched; a couple where one partner retires now and the other in 4 years: the same. A plan with
    `bondYears: 0` and no bridge: `'build'` and `'held'` give the same run (nothing to hold), as today.
 4. **The glide starts at year 0.** `bondGlideYears: 5`, retiring now, standard mode: `rows[1].bonds` is 4/5 of the target as Step 2's
    held case (`bond-glide.test.js` "G0 by start" has the formula and tolerance; reuse it).
-5. **No tax event in year 0.** The brokerage-heavy base with traditional and Roth emptied (so the reserve's last resort is the
-   brokerage account): year 0's `tax` and the trace's `gainRealized` equal the `'held'` run's (they are the same run) and are below
-   the switched build run's (which sells): a direct check that the relabel replaced the sale.
+5. **No tax event in year 0.** Traditional and Roth emptied (so the reserve's last resort is the brokerage account), and cash
+   large enough to cover year 0's spending (so year 0's draw comes from cash, not a brokerage sale): the held run's trace
+   `gainRealized` in year 0 is 0, and the switched build run's is above 0 (its ramp sold brokerage stock); the held run's year-0
+   `tax` is below the switched run's. A direct check that the relabel replaced the sale.
+5b. **The death clamp.** A couple whose partner A's death age clamps the household retirement to year 0 (A retires later than B
+   and dies before A's retirement age, so `retireAgeA` is clamped): `'build'` equals `'held'`; the switched run differs.
 6. **Canada untouched** (a shared file with a country branch, as `tests/unit/shared/bond-default.test.js`, or in
    `tests/unit/canada/`): a Canada retire-now `'build'` run still differs from its `'held'` run (the ramp runs there).
 Use `makeCounter` and the `afterAll` count. Run alone and with `--sequence.shuffle`; on Node 22 and 24 if available.
@@ -107,22 +127,29 @@ checks, then sort every failure into one of two kinds:
 - Every suite edited runs alone and with `--sequence.shuffle`.
 Record the triage (file, case, kind) in the commit message and in the PR notes. If a case fits neither kind, stop and ask.
 
-**Check:** `npm run test:unit` (both projects), the four checks. Commit (2a and 2b may be two commits).
+`docs/architecture/test-inventory.md`: the new `bond-held-now.test.js`, the switch in the suites that set it, and the changed
+`test_bond_reserve.js` entry (~544 quotes the old hint text).
+
+**Check:** `npm run test:unit` (both projects), the four checks. (Working commit; squashed, see "Commit order".)
 
 ## Task 3: the copy, README and badge (Sonnet)
 
 **Files:** `src/us/ui/results/render.js`, `src/us/index.html`, `README.md`.
 
-- `render.js` ~107-117 (`#bondStartNote`, same condition): the spec's text (H6): "You retire this year, so the reserve is in bonds
-  from today: moved inside your accounts (traditional first, then Roth, then brokerage), with nothing sold and no tax. Build and
-  held work the same way when you retire this year." plus " It then moves to stocks over N years." while the glide is on with a
-  reserve. With a bridge and no retirement reserve the note names the bridge ("the bridge bonds are in bonds from today ..."); the
+- `render.js` ~107-117 (`#bondStartNote`; its condition `selected.retirementYear === 0` becomes `< 1`, as the engine's): the spec's
+  text (H6): the planner counts the reserve as moved into bonds today (traditional, then Roth, then brokerage; the bridge from
+  brokerage, then spare cash), with no tax now, a brokerage gain staying with those bonds until spent; build and held give the same
+  projection when you retire this year; plus " It then moves to stocks over N years." while the glide is on with a reserve. Never
+  "nothing sold". With a bridge and no retirement reserve the note names the bridge ("the bridge bonds are in bonds from today ..."); the
   builder's wording. The window count `n` is no longer used: remove it. The comment above names Step 4.
 - `index.html`: the start tip (`:127`), the bridge tip (`:126`), the glide tip (`:125`) and the method note (`:362`), per the spec.
-- README `:70` and the bridge bullet (`:72`): the same facts. US badge V238 → V239.
+- README `:70` is shared by both planners: keep Canada's "over its first retired years" and add a "US:" clause (held from today
+  for a plan that retires this year, and the main projection a little lower with a lifelong reserve). The bridge bullet (`:72`, US):
+  the same facts. US badge V238 → V239.
+- The `bondYears` tip (`:124`): checked, changed only if a sentence is false.
 - Canada's `render.js`, `index.html` and the shared partials: unchanged.
 
-Run `npm run build`. Commit with Task 4.
+Run `npm run build`. (Working commit; squashed with Tasks 1, 2 and 4.)
 
 ## Task 4: the UI test and the snapshots
 
@@ -134,14 +161,23 @@ Run `npm run build`. Commit with Task 4.
 - The other root UI scripts that fail on the build (the trial's list, below): the same triage as Task 2b, through
   `window.__test_setRetireNowBuild(true)` for a page picked at the build.
 - With the owner's OK: `npm run snapshot:update`. Then check the diffs: `tests/snapshots/us.json` changes only in scenarios whose
-  household retires now with a reserve or a bridge and `'build'` (a small script lists every changed scenario name with its
-  `retireAgeA - ageA` and `retireAgeB - ageB` and `bondStart`, and any line that is not retire-now `'build'` stops the PR); every
+  **run** retires in year 0 with a reserve or a bridge and `'build'`. A small script (scratch, not committed) reads
+  `tests/snapshot_scenarios.js`, and for every changed scenario computes the run's retirement year as `tests/snapshot.js:204` runs it:
+  `max(0, retireAgeA + shift - ageA, retireAgeB + shift - ageB)` (single: A only; the survivor clamp of the retirement ages applied
+  first), from the normalized state with the defaults filled; any changed scenario whose run does not retire in year 0 with
+  `'build'` and a reserve or bridge stops the PR, and so does an unchanged one that does (it should have moved). "std R shift+1/+3"
+  must be unchanged, "std R shift-1/-3" may move; every
   "held" scenario ("R held", ...) and every later-retirement one is unchanged; `ca.json` unchanged; `ui_us.json` changes only in "std
   R" and "std R everything" (and the start note's text, inside them).
 
-Trial list of root UI scripts failing on the patched build: _filled in from the trial run_ (`node tests/ui_scripts.js`, 2026-12-12).
+Trial list of root UI scripts failing on the patched build (`node tests/ui_scripts.js`, 2026-12-12: 49 of 52 passed):
+`test_bond_reserve.js` (the retire-now case, as expected: build 121,909 against held 633,926 in year 0 before; equal after),
+`test_conversion_schedule.js` (5 of 103 checks, starting with its premise "the held kinds", a household picked at the build) and
+`test_plan_optimizer.js` (6 of 94 checks, a stored plan "stale and still winning" household). The last two are the second kind
+(switch).
 
-Run `npm run build`, `node test_bond_reserve.js`, the triaged scripts. Commit.
+Run `npm run build`, `node test_bond_reserve.js`, the triaged scripts. Then squash Tasks 1-4 into one commit (see "Commit
+order") and run Task 5 on it.
 
 ## Task 5: the full test run
 
