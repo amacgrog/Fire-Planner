@@ -18,7 +18,7 @@ import { HISTORY_OBJECTIVE_IDS, isValidStoredPlan } from '../../core/cliff-plan/
 import { historyPlanFingerprint, planFingerprintJson } from '../../core/cliff-plan/plan-fingerprint.js';
 import { optimizePlan } from '../../core/optimizer/plan-search.js';
 import { HISTORY_BUDGET, historySearchSteps } from '../../core/optimizer/history-search.js';
-import { HISTORY_RANKINGS } from '../../core/optimizer/history-rank.js';
+import { HISTORY_RANKINGS, historyDecidingKey, keysOf } from '../../core/optimizer/history-rank.js';
 import { applyGateOpen, DEFAULT_OBJECTIVE_ID } from '../../core/optimizer/objectives.js';
 import { currentYear } from '../../core/tax-year.js';
 import { normalizeState } from '../inputs/normalize-state.js';
@@ -255,7 +255,14 @@ import { render } from './render.js';
     const wf = r.stats.winner,
       nf = r.stats.now;
     if (wf.failedYears > nf.failedYears) {
-      if (wf.survived === nf.survived) lines.push(r.ranking === 'histSurvive' ? 'This plan falls short in a few more history-years than your plan now, within the margin the search allows; it wins on the worst 10%.' : 'This plan falls short in a few more history-years than your plan now; it wins on the worst 10%.');
+      if (wf.survived === nf.survived) {
+        // The key that decided, from the search's own rules (settings changed: the material rule; else the fine one).
+        const d = historyDecidingKey(r.ranking, wf, nf, r.changed.length > 0),
+          keys = keysOf(r.ranking),
+          margin = d !== null && keys.indexOf('failedYears') < keys.indexOf(d.key) ? ', within the margin the search allows' : '',
+          wins = d !== null && d.win ? (d.key === 'worst10' ? '; it wins on the worst 10%' : d.key === 'median' ? '; it wins on the median end value' : '') : '';
+        lines.push(`This plan falls short in a few more history-years than your plan now${wins ? margin + wins : ''}.`);
+      }
       else if (wf.survived > nf.survived) lines.push('More histories last with this plan, though the ones that run out fall short for more years in all than with your plan now.');
     }
     if (r.budgetHit) lines.push(`The search stopped at its limit of ${r.budget} plans; this is the best it found.`);

@@ -4,7 +4,7 @@ import { it, afterAll, expect } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 84;
+const NEW_COUNT = 94;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -244,4 +244,28 @@ it('historyOutcomeSteps: failedYears sums the years from each depleted cycle fir
     c.expect(dep[0].rows.length).toBe(31);
     c.expect(dep[0].rows.length - dep[0].rows.findIndex((r) => r.age === dep[0].depletedAge)).toBe(96 - dep[0].depletedAge);
   }
+});
+
+// historyDecidingKey: the key that decided and the candidate's side of it (hand-built stats; st(survived, worst10, median, failedYears)).
+it('historyDecidingKey: which key decides, in both rankings, material and fine', async () => {
+  const { historyDecidingKey: d, historyBetter } = await load();
+  // histSurvive below 90% surviving (worst10 0 for both), equal survived; failedYears 101 vs 100 is within the margin (3), median higher
+  c.expect(d('histSurvive', st(10, 0, 600000, 101), st(10, 0, 500000, 100), true)).toStrictEqual({ key: 'median', win: true });
+  // histSurvive at 90% or more surviving, worst10 materially higher (1,000,000 vs 900,000), failedYears within the margin
+  c.expect(d('histSurvive', st(19, 1000000, 500000, 101), st(19, 900000, 500000, 100), true)).toStrictEqual({ key: 'worst10', win: true });
+  // histWorst, worst10 and survived tie, failedYears within the margin (51 vs 50, margin 2), median higher
+  c.expect(d('histWorst', st(19, 900000, 600000, 51), st(19, 900000, 500000, 50), true)).toStrictEqual({ key: 'median', win: true });
+  // failedYears decides: 40 vs 50 (margin 2) under histSurvive with equal survived, a lower median does not matter
+  c.expect(d('histSurvive', st(19, 800000, 400000, 40), st(19, 900000, 500000, 50), true)).toStrictEqual({ key: 'failedYears', win: true });
+  // failedYears decides against the candidate: 60 vs 50
+  c.expect(d('histSurvive', st(19, 1000000, 600000, 60), st(19, 900000, 500000, 50), true)).toStrictEqual({ key: 'failedYears', win: false });
+  // survived decides
+  c.expect(d('histSurvive', st(18, 900000, 500000, 0), st(19, 900000, 500000, 0), true)).toStrictEqual({ key: 'survived', win: false });
+  // histWorst: worst10 comes first, a lower one loses
+  c.expect(d('histWorst', st(19, 800000, 900000, 0), st(19, 900000, 500000, 0), true)).toStrictEqual({ key: 'worst10', win: false });
+  // all equal: null; and historyBetter agrees (no win)
+  c.expect(d('histSurvive', st(19, 900000, 500000, 50), st(19, 900000, 500000, 50), true)).toBe(null);
+  c.expect(historyBetter('histWorst', st(19, 900000, 500000, 50), st(19, 900000, 500000, 50), false)).toBe(false);
+  // fine (material false): a one-year difference in failedYears decides at once, where the material rule would pass it
+  c.expect(d('histSurvive', st(19, 900000, 500000, 99), st(19, 900000, 500000, 100), false)).toStrictEqual({ key: 'failedYears', win: true });
 });

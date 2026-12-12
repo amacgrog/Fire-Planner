@@ -7690,7 +7690,7 @@ Winners' `bondYears` by draw rate (12 households per rate; every winner was at 0
 
 `histWorst` is unchanged by the key (it comes after worst 10%). Under `histSurvive` the reserve is still dropped to 0 in most households (head: 41 of 48 winners at 0 years; under `histWorst` 46 of 48), so the Step 1 key alone does not bring the reserve back; that is for Steps 2-6.
 
-**Households where the key changed the winner** (6 of 96 lines; all `histSurvive`, all single households, all at equal survived; `failedYears` is lower by 2-6 and the worst 10% is lower, up to about half). That is the accepted behaviour of O3 and O5: with equal survived counts, fewer years short beats a better worst 10%. The base has no `failedYears` (shown `-`); "base winner ranked on head" is the base winner's settings run through the head's ranking.
+**Households where the key changed the winner** (6 of 96 lines; all `histSurvive`, all single households, all at equal survived; `failedYears` is lower by 2-6 and the worst 10% is lower, up to about two-thirds). That is the accepted behaviour of O3 and O5: with equal survived counts, fewer years short beats a better worst 10%. The base has no `failedYears` (shown `-`); "base winner ranked on head" is the base winner's settings run through the head's ranking.
 
 | Household | base winner | head winner | survived | failedYears base winner on head -> head | worst10 base -> head |
 |---|---|---|---|---|---|
@@ -7732,4 +7732,4 @@ Winners' `bondYears` by draw rate (12 households per rate; every winner was at 0
 | 5.0% single, in 5 | 56/63, 79 | 53/63, 101 | 48/63, 170 |
 | 5.0% couple, in 5 | 60/60, 0 | 59/60, 14 | 57/60, 42 |
 
-In the plain view a larger reserve rarely helps: failedYears is never lower at 5 years than at 0, and in every 4.5% and 5.0% household survived is lower at 5 years than at 0. The scan files (`base.txt`, `head.txt`, `compare.txt`, `summary.txt`) are in `.superpowers/sdd/2026-12-10-bond-reserve-steps-0-1/scan/` (not in the repo's tracked docs).
+In the plain view a larger reserve rarely helps: failedYears is never lower at 5 years than at 0, and in every 4.5% and 5.0% renter household survived is lower at 5 years than at 0. The scan files (`base.txt`, `head.txt`, `compare.txt`, `summary.txt`) are in `.superpowers/sdd/2026-12-10-bond-reserve-steps-0-1/scan/` (not in the repo's tracked docs).

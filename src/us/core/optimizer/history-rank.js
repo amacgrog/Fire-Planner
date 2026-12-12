@@ -68,7 +68,7 @@ export function statsOf(outcomes, survived, failedYears = 0) {
 
 // The key order of each ranking; a key is a count (survived: compared exactly; failedYears: fewer is better, with a tolerance) or a
 // dollar figure (compared with a tolerance).
-const keysOf = (ranking) => (ranking === 'histSurvive' ? ['survived', 'failedYears', 'worst10', 'median'] : ['worst10', 'survived', 'failedYears', 'median']);
+export const keysOf = (ranking) => (ranking === 'histSurvive' ? ['survived', 'failedYears', 'worst10', 'median'] : ['worst10', 'survived', 'failedYears', 'median']);
 
 // The tolerance of a dollar key against the incumbent's value: material (D10) a rise of at least max(floor, 3%); fine (D20)
 // more than max(1, 0.1%).
@@ -78,31 +78,38 @@ function tolerance(key, incVal, material) {
   return Math.max(1, 0.001 * a);
 }
 
-// A strict win of candidate stats `c` over the incumbent's `inc` under `ranking` (D10): keys in order; a key decides when one
-// side is ahead beyond its tolerance (material: by at least it, fine: by more than it), else the next key decides.
-export function historyBetter(ranking, c, inc, material) {
+// The key that decides between candidate stats `c` and the incumbent's `inc` under `ranking` (D10), and whether the candidate wins on
+// it: { key, win } for the first key where one side is ahead beyond its tolerance (material: by at least it, fine: by more than it),
+// else null (every key ties).
+export function historyDecidingKey(ranking, c, inc, material) {
   const keys = keysOf(ranking);
   for (let i = 0; i < keys.length; i++) {
     const k = keys[i];
     if (k === 'survived') {
-      if (c[k] !== inc[k]) return c[k] > inc[k];
+      if (c[k] !== inc[k]) return { key: k, win: c[k] > inc[k] };
       continue;
     }
     if (k === 'failedYears') {
       // Fewer is better (spec O3): material, by at least max(1, 3%) of the incumbent's; fine, any difference.
       const fewer = inc[k] - c[k],
         tol = Math.max(1, 0.03 * inc[k]);
-      if (material ? fewer >= tol : fewer > 0) return true;
-      if (material ? -fewer >= tol : fewer < 0) return false;
+      if (material ? fewer >= tol : fewer > 0) return { key: k, win: true };
+      if (material ? -fewer >= tol : fewer < 0) return { key: k, win: false };
       continue;
     }
     const tol = tolerance(k, inc[k], material);
     const up = c[k] - inc[k],
       down = inc[k] - c[k];
-    if (material ? up >= tol : up > tol) return true;
-    if (material ? down >= tol : down > tol) return false;
+    if (material ? up >= tol : up > tol) return { key: k, win: true };
+    if (material ? down >= tol : down > tol) return { key: k, win: false };
   }
-  return false;
+  return null;
+}
+
+// A strict win of candidate stats `c` over the incumbent's `inc` under `ranking` (D10): the deciding key's side, no win on a tie.
+export function historyBetter(ranking, c, inc, material) {
+  const d = historyDecidingKey(ranking, c, inc, material);
+  return d !== null && d.win;
 }
 
 // The anti-goal floor (D11): a candidate is never worse than candidate 0 on the ranking's first key, compared exactly.
