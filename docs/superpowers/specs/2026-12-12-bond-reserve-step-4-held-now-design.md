@@ -1,6 +1,6 @@
 # Bond reserve, Step 4 (PR A): the reserve in place on day one, and the bonds you own now
 
-Status: design, 2026-12-12, revision 3. Revision 1 (commits a7edb4e0, 5180b723, after an Opus review) made a retire-now `'build'`
+Status: design, 2026-12-12, revision 3 (the Opus review of 20a2e6cf addressed). Revision 1 (commits a7edb4e0, 5180b723, after an Opus review) made a retire-now `'build'`
 plan take the `'held'` path. The owner's answers the same day (below, "Owner decisions") changed it: a retire-now purchase happens
 only inside the retirement accounts, and a new set of sliders says how much of each account is in bonds today (revision 2,
 770f333b). Revision 3 follows a Fable review of revision 2 and the owner's answers H11-H13: the yearly top-up of a retire-now Build
@@ -91,7 +91,7 @@ Anti-goals (a failure even if it works):
 | — | "Buy the bonds over (years)" | **Roadmap**, later; before retirement only (buying after retirement measured clearly worse). |
 | H11 | Does the no-brokerage rule also stop the yearly top-up from selling brokerage stock? | **Yes, for retire-now Build plans only, for the plan's life**, in the standard projection and in history. Held plans and later retirees keep today's top-up in this PR. No cap on the target. Surplus cash still tops up (no sale). Recommended by the Fable review; owner 2026-12-12. |
 | H12 | Measure brokerage-heavy early retirees before fixing the rule? | **Yes**: 24 synthetic households (AC6), before the baselines are re-recorded. |
-| H13 | Fill a retire-now Build plan's bridge from spare cash above the cash reserve? | **Yes, the bridge only**, the same formula as Held, after the owned brokerage bonds. |
+| H13 | Fill a retire-now Build plan's bridge from spare cash above the cash reserve? | **Yes, the bridge only**, as Held does it, after the owned brokerage bonds. |
 
 Still open, with a recommendation: N1-N6 at the end.
 
@@ -101,15 +101,19 @@ Still open, with a recommendation: N1-N6 at the end.
 
 Three US fields, `bondNowTradPct`, `bondNowRothPct`, `bondNowTaxablePct`: whole percent, 0-100, default 0. Each is the share of
 that account kind's **current balance** that is in bonds today:
-- traditional: `tradIraA + tradIraB + trad401kA + trad401kB` (one slider for the household's traditional money);
-- Roth: `rothIraA + rothIraB + roth401kA + roth401kB`;
-- brokerage: `taxable`.
+- traditional, Roth and brokerage as the engine opens them: `bal.traditional`, `bal.roth`, `bal.taxable` right after
+  `openingAccounts` (which zeroes a single person's B slots, so a stale B balance in the state is never counted). One slider per kind
+  for the household; the engine and the readout use the same totals.
 
-The sidebar group "Bonds you own now", under the start buttons, shown only with Build (Held already says "all of it"). Each slider's
-line shows the dollars and the equivalent in years of retirement spending, from the last run: "$120,000 in bonds (about 1.5 years
-of retirement spending)". The descriptor says plainly that it is part of the balance entered above, not in addition to it.
+The sidebar group "Bonds you own now", under the start buttons, shown only with Build and a reserve or a bridge (N3; with a bridge and no
+reserve only the brokerage slider shows, the bridge being brokerage only). Labels name the group ("Bonds now: traditional", "Bonds
+now: Roth", "Bonds now: brokerage"), so field search does not confuse them with the balance fields. Each slider's line shows the
+dollars and the equivalent in years of spending, from the last run: "$120,000 in bonds (about 1.5 years of spending)", years =
+dollars / `currentExpense` (a result field, today's dollars, as the slider's dollars are; never `ladderTarget / bondYears`, which is
+nominal and is 0 with only a bridge). The descriptor says plainly that it is part of the balance entered above, not in addition to it.
 `normalizeState`: round and clamp to 0-100, a non-number reads 0 (as `bondTradPct`). `FIELDS` entries (MCP takes them with
-`min`/`max`). The plan fingerprint counts each only away from 0, appended after `bondGlideYears`; `monteCarloSeed` leaves them out
+`min`/`max`). The plan fingerprint counts each only away from 0 and only when `bondStart === 'build'` with a reserve or a bridge (as
+`bondGlideYears` is gated, `plan-fingerprint.js` ~48: sliders left behind under Held stale nothing), appended after `bondGlideYears`; `monteCarloSeed` leaves them out
 by name. Not in the wizard, not an estimate.
 
 ### What the engine does with them
@@ -134,10 +138,16 @@ A new placement before the year loop (where `placeHeldReserve` runs; before year
    the window is empty (as for `'held'`: `rotationEndYear` -1, so the maintained rules and the glide start at year 0, `G0 = 0`), and
    the rest of the retirement reserve is bought on day one **inside the retirement accounts only**: `fillSplit` (traditional, then
    Roth, by `bondTradPct`), a reallocation inside the account, no tax. The brokerage last resort is skipped. **The bridge** takes the
-   owned brokerage bonds, then spare cash above the cash reserve (H13: `cashFree = max(0, cash - cashReserve)`, the formula
-   `placeHeldReserve` uses, at full basis, counted in `bridgeBonds`); the rest is not bought. What is left out is recorded as results
-   `reserveShortNow` and (existing) `bridgeShortfall`, whole dollars, for the note. `rotateIntoBondLadder` is skipped (`ladderGain` 0,
-   `cfLadderTax` 0). `bondSplitHeld` and `bridgeFilled` are set after the placement.
+   owned brokerage bonds, then spare cash above the cash reserve (H13: the caller passes `cashFree = max(0, inputs.cash -
+   inputs.cashReserve)` as the held line does, `run-projection.js` ~383, and the placement takes `min(cashFree, bridgeTarget - owned
+   placed, bal.cash)`, as `placeHeldReserve` does, at full basis, counted in `bridgeBonds`); the rest is not bought.
+   `rotateIntoBondLadder` is skipped (`ladderGain` 0, `cfLadderTax` 0). `bondSplitHeld`, `bridgeFilled` and `bridgeShortfall` are set
+   after the placement.
+   **Results for the note and the readout** (whole dollars, consts set before the loop, so no snapshot entry; left out of
+   `tests/snapshot.js` as `bridgeShortfall` is): `reserveShortNow` (the retirement reserve left unbought, retire-now only),
+   `bridgeFromCash` (the spare cash put into the bridge), `ownedAbove` (owned bonds the relabel capped, counted as stocks, by kind:
+   `{ trad, roth, taxable }`). `placeOwnedReserve` returns them.
+   **Every relabel is clamped to the balance** (`min(owned, bal.x)`), so no account goes negative.
 4. **The yearly top-up of a retire-now Build plan (H11).** `refillBondReserve` swaps inside traditional and Roth first and then, as a
    last resort, sells brokerage stock (taxed). For a retire-now Build plan that last step is off for the plan's life: the engine passes
    `taxable: !retireNowBuy` at the three US call sites that sell today (`run-projection.js` ~1826, the standard projection's
@@ -146,8 +156,9 @@ A new placement before the year loop (where `placeHeldReserve` runs; before year
    `true` is today's default, so every other plan is bit-identical. The maintained target stays the size asked for (no cap): the trim
    does nothing while the reserve is under it, and `routeSurplus` (cash, no sale) still tops it up in a surplus year.
 
-In code: `placeHeldReserve` gains an option (`{ owned: { trad, roth, taxable }, retirementOnly: true }`) or a sibling
-`placeOwnedReserve`; the builder picks the form, with `placeHeldReserve`'s `'held'` behaviour byte for byte unchanged.
+In code: a new shared `placeOwnedReserve(bal, { target, tradShare, bridgeTarget, owned, retirementOnly, cashFree })` beside
+`placeHeldReserve`, which is not touched. The owned dollars come from a US helper beside `openingAccounts` (these are US-only keys),
+reading the opened `bal`.
 `planBondLadder` gets `held: heldStart || retireNow` for its window. `heldStart` itself stays `bondStart === 'held'`, so every
 `'held'`-only branch (the held placement, its cash-to-bridge) is untouched.
 
@@ -177,7 +188,9 @@ setting governs where the reserve sits after day one.
   retirement reserve's brokerage part.
 - **The cliff plan and the MAGI iteration:** nothing new: a pre-loop relabel, the ramp skipped or unchanged. Plans change because the
   runs change.
-- **The history search (H7):** `searchedFields` for `'held'` gains `bondGlideYears` as a single coordinate (Step 2's plan already
+- **The history search (H7):** `searchedFields` for `'held'` with `bondYears > 0` (a held plan with only a bridge has no glide)
+  gains `bondGlideYears` as a single coordinate; the comment at `history-search.js` ~41-45 ("nor while the bonds are already held")
+  is updated (Step 2's plan already
   runs it alone through `valuesFor` when the size is not searched); the size, the split and the bridge stay unsearched for held. For
   `'build'` nothing changes (the sliders are facts, never searched). Behind `HISTORY_BOND_SEARCH`, still off; the tests pass
   `bonds: true`.
@@ -189,7 +202,7 @@ setting governs where the reserve sits after day one.
   rule is aligned, if needed, in the later PR.
 - **Market scenarios, survivor years:** the same run path; the placement reads the run's `retirementYear` (after the death clamp).
 - **The results readout:** for a retire-now plan the bond row is year 0's, as for `'held'`.
-- **Plan fingerprint:** the sliders count away from 0. Switching Build/Held still counts (`bondStart` away from `'build'`).
+- **Plan fingerprint:** the sliders count away from 0, under Build with a reserve or a bridge. Switching Build/Held still counts (`bondStart` away from `'build'`).
 
 ### Saved plans move (H4)
 
@@ -218,9 +231,16 @@ stays applied and fresh (its inputs did not change); the engine replays its targ
 The exact copy is the builder's, within these facts:
 - `#bondStartNote`, Build, retiring now: "You retire this year, so the reserve is bought today inside your retirement accounts
   (a swap, no tax)." Plus, when the accounts cannot hold it all: "They hold $X of the $Y reserve; the planner does not sell brokerage
-  stocks to buy the rest, now or later." With a bridge: "$Z of spare cash went into bridge bonds; the other $W is not bought." Plus,
-  only when the user may already own such bonds: "If you already hold bonds in brokerage, set the brokerage slider." (The note must not
-  invite a user who owns no bonds to set the slider or pick Held to get a free reserve: those count the bonds as owned, with no tax.)
+  stocks to buy the rest, now or later." With a bridge: "$Z of spare cash went into bridge bonds (`bridgeFromCash`); the other $W is not bought
+  (`bridgeShortfall`): the planner does not sell brokerage stocks for it." Nothing invites a user who owns no bonds to set the slider
+  or pick Held to get a free reserve (those count the bonds as owned, with no tax); the slider group's own descriptor says what it is
+  for.
+- `#bridgeShortNote` (`render.js` ~136-139, today "Bridge short by $X: the brokerage account is too small"): false for a retire-now
+  Build plan, whose shortfall is the not-bought rule even with a large brokerage account. For it the text becomes "Bridge short by
+  $X: not bought, the planner does not sell brokerage stocks for it" (or the bridge sentence moves into `#bondStartNote` and this note
+  hides for it); Held and later retirees keep today's text. `test-inventory.md` ~544 quotes it.
+- The slider readout, when `ownedAbove` is above 0: "$Y of it above your reserve, counted as stocks. Lower the stock return or raise
+  the reserve years to reflect it." 
   With the glide: "It then moves to stocks over N years."
 - The start tip (`src/us/index.html:127`), the bridge tip (`:126`), the glide tip (`:125`) and the method note (`:362`): the
   retire-now build over the first retired years becomes the day-one purchase inside the retirement accounts, and the sliders.
@@ -309,7 +329,8 @@ The scan (`node --conditions=us tests/history_draw_scan.mjs --jobs 4 --glide 0,3
   holds the spare cash above the cash reserve, up to its target, and shows the rest as the shortfall; owned bonds are relabelled at the
   slider's share, retirement accounts first, capped at the targets; a plan retiring in 3 years with owned bonds above the ramp's first
   steps buys nothing until the schedule passes them; a `'held'` plan and a later retiree with the same small accounts still sell
-  brokerage in a top-up, as today.
+  brokerage **in a top-up** after retirement, as today (asserted on the top-up itself, not on `bondTaxable > 0`, which Held's
+  placement and the later retiree's ramp already produce).
 - **AC4, the floor if AC2 misses.** On the 16, Step 4 against today: at 5 years (lifelong, glide 5) no household worse; at every key
   but `0g0`, failed years lower by at least max(1, 3%).
 - **AC5, owned bonds in history (reported, not a criterion).** The scan's new `--own-years Y` run (each household's sliders set so it
@@ -370,7 +391,7 @@ now at 57 with an empty brokerage and a 5-year bridge"):
 |---|---|---|
 | N1 | Owned bonds above the reserve's target: count them all as bonds, or only up to the target? | **Up to the target**, the rest modelled as stocks, and the slider line says so. The engine has no bond holding outside the reserve; counting more would need one, and the maintained trim would sell the excess back to stocks at retirement anyway. |
 | N2 | A plan retiring later that owns some bonds: buy the rest by today's schedule (nothing until the schedule passes what is owned), or evenly over the years left? | **Today's schedule** (no new ramp code; the owned bonds simply count toward it). "Buy over (years)", on the roadmap, is where a different pace belongs. |
-| N3 | Show the sliders with Held, or with no reserve and no bridge? | **No** in both: Held means the whole reserve, and with no reserve and no bridge the sliders do nothing (the readout's years would divide by 0). |
+| N3 | Show the sliders with Held, or with no reserve and no bridge? | **No** in both: Held means the whole reserve, and with no reserve and no bridge the sliders do nothing. With a bridge and no reserve, only the brokerage slider. |
 | N4 | `legacy_state.json`: every US hash moves (three new keys). OK? | Needs the owner's OK, as in Step 2. |
 | N5 | Owned brokerage bonds: bridge first, then the retirement reserve? | **Bridge first** (the bridge can only be brokerage; the retirement reserve can use the other accounts). |
 | N6 | The history search with sliders set (Step 6) | When `HISTORY_BOND_SEARCH` is turned on, floor the searched size at the owned amount, so the search cannot drop owned bonds tax-free. Recorded now; built in Step 6. |
@@ -378,6 +399,5 @@ now at 57 with an empty brokerage and a 5-year bridge"):
 ## What's left to the builder
 
 - The copy within the facts above; the slider group's layout (mobile width checked).
-- `placeOwnedReserve` as planned, or an option of `placeHeldReserve` if that reads better, with `'held'` byte for byte unchanged.
 - Which moved tests are "about the build" and which set the switch, by the rule (the plan lists the trial's failures).
 - US badge: the next free number when built (V239 if nothing lands first).
