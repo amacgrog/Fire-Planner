@@ -30,6 +30,7 @@ const JSON_OUT = opt('--json', null),
   PLAIN_ONLY = args.includes('--plain-only'),
   CAL = args.includes('--calibrate'),
   COMPARE = args.includes('--compare');
+if (GLIDES.some((g) => !Number.isInteger(g) || g < 0 || g > 15)) throw new Error('bad --glide');
 const self = fileURLToPath(import.meta.url);
 const f2 = (v) => (v === undefined || v === null ? '-' : String(v));
 const money = (v) => (v === undefined || v === null ? '-' : Math.round(v).toLocaleString('en-US'));
@@ -61,12 +62,16 @@ if (COMPARE) {
   const baseHh = new Map((a.households || []).map((h) => [h.name, h]));
   let pdiff = 0,
     pcmp = 0;
+  const compared = new Set(),
+    missing = new Set();
   for (const h of b.households || []) {
     const bh = baseHh.get(h.name);
     if (!bh) continue;
     const lines = [];
+    for (const k of Object.keys(bh.plain)) if (!(k in h.plain)) missing.add(k);
     for (const k of Object.keys(h.plain).filter((k) => k in bh.plain).sort(keyOrder)) {
       pcmp++;
+      compared.add(k);
       const [x, y] = [plainStr(bh.plain[k]), plainStr(h.plain[k])];
       if (x !== y) lines.push(`  ${k}: base ${x}\n  ${' '.repeat(k.length)}  head ${y}`);
     }
@@ -76,6 +81,8 @@ if (COMPARE) {
     }
   }
   console.log(`${pdiff} of ${(b.households || []).length} households have different plain figures (${pcmp} figures compared)`);
+  console.log(`plain keys compared: ${[...compared].sort(keyOrder).join(', ') || 'none'}`);
+  if (missing.size) console.log(`WARNING: base plain keys missing from head, not compared: ${[...missing].sort(keyOrder).join(', ')}`);
   process.exit(0);
 }
 
