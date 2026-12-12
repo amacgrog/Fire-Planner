@@ -213,48 +213,82 @@ Run alone and with `--sequence.shuffle`; Node 22 and 24 if available.
 ## Task 4a: fixes from the Fable review of 973c7ae0 (Opus; before Task 4b restarts)
 
 The owner (2026-12-12): resume, with these fixes before the measurement; item 4 decided ("the sliders describe today's
-bond bucket, only with Build, not the start of a build years from now"); item 5 yes, including the `CLAUDE.md` line.
+bond bucket, only with Build, not the start of a build years from now"); item 5 yes, including the `CLAUDE.md` line. Revised after
+an Opus review of this task (same day).
 
-1. **Owned bonds are capped in today's dollars (item 4, owner).** The sliders describe the bonds held today. `placeOwnedReserve`'s
-   owned-bond cap (N1) is the reserve's size **in today's dollars**: `ladderTarget` and `bridgeTarget` deflated from retirement to
-   year 0 by the same inflation assumption `projectedExpense` uses (for a plan retiring now the factor is 1, so nothing measured
-   moves). The engine passes `capTarget` / `capBridge` (today's dollars) beside the nominal targets; the cap and `ownedAbove` use them;
-   `retirementOnly`'s day-one purchase still fills to the nominal `ladderTarget` (equal for a retire-now plan). Owned bonds then grow at
-   the bond return until the build window, where today's ramp tops up to the nominal target (N2 unchanged); a small trim at
-   retirement remains possible when bonds outgrow inflation, and the spec says so. The readout's "above" is `ownedAbove` (today's
-   dollars, the readout's own unit). Hand-computed Vitest: age 40 retiring at 60, 2% inflation, the reviewer's case (traditional 30%,
-   Roth 100%): owned relabel equals the deflated target, the rest stays stock; a retire-now case unchanged.
-2. **H11 on the penalty-aware path (item 1).** `bond-held-now.test.js` case 7 gains a variant at age 50 (under 59 1/2, so the history
-   run takes `withdrawBucketPenaltyAware`, `strategies.js` ~136): small retirement accounts, no surplus year, history starts 1950,
-   1975 and 1982: the reserve's brokerage bonds are 0 in every year, and the same household as `'held'` shows a top-up sale on 1950
-   or 1975 (the contrast on the top-up itself). First confirm by reading the code that age 50 takes the penalty-aware function; the
-   test asserts the function was reached (a `testHooks` counter if one exists, else a comment naming the check).
-3. **`#bondSplitNote` (item 2).** When owned bonds were placed (`ownedAbove !== null`) the split reflects where the user's bonds sit,
-   not a lack of traditional room: the note says so ("Your bonds sit X/Y: where you hold them") or hides; it never blames "not enough
-   in traditional" then. Task 4's UI test covers it.
-4. **Identity checks on the production path (item 3).** In the switched suites that hold identities (`cash-flow-balance`,
-   `two-return-split`, `se-settlement`, `plan-superset`, and `tests/survivor_symmetry.js`): each balance, replay/apply-reproduces and
-   A-dies-equals-B-dies assertion runs with the switch off as well as on; only the "feature present" / picked-figure (vacuity) checks
-   stay under the switch alone, with the picking comment. A check that fails with the switch off is a real finding: stop and report.
-   The spec states the switch's lifetime: it exists until the picked suites are re-picked for production households (a later PR on
-   the roadmap), and no new suite uses it.
-5. **The guard (item 5).** `CLAUDE.md`, "Engine and run context", one line: a US `refillBondReserve` call or a new bucket withdrawal
-   strategy names `taxable` explicitly (`!retireNowBuy` after retirement), or a retire-now Build plan silently sells brokerage stock
-   for bonds (bond reserve Step 4, H11). A plain-Node scan `tests/refill_taxable.js` (in `tests/npm_test.js`'s guard group): every
-   `refillBondReserve(` call under `src/us/` and in `src/shared/core/withdrawals/bucket-order.js` passes `taxable`; listed in
-   `test-inventory.md`.
-6. **Minor items.** The tips `src/us/index.html` ~124 ("refilled from stocks") and ~134 (the split tip: brokerage "fills what both
-   cannot") gain the retire-now Build exception; `#bondStartNote` says "already in bonds" rather than "bought today" when the sliders
-   own the whole reserve (`reserveShortNow` 0 and nothing bought: compare the owned dollars with the target); README or
-   `docs/reference.md` gains one line that an applied plan should be re-optimized after Step 4 (H4: it stays fresh but its run moved);
-   `tests/snapshot_scenarios.js` gains two US scenarios with sliders set (one retire-now, one retiring in 10 years) so `us.json` is
-   recorded once in Task 4; Task 4's `us.json` rule reads "an unchanged retire-now Build scenario is explained (no retirement-account
-   money, ...), not a stop"; Task 6.2's base run uses the head's `tests/helpers/engine-node.mjs` as well as the head's scan script;
-   `ownedAbove` with a bridge and no reserve reports 0 for the hidden traditional and Roth kinds; `test_plan_optimizer.js`'s
-   theme-toggle render keeps its comment (no full-render hook exists).
-7. Docs: `engine.md` (the cap's unit, the guard), `inputs-and-ui.md` (the split note), `test-inventory.md`. Run `npm run test:unit`,
-   the changed plain-Node checks, `node tests/survivor_symmetry.js`, the new scan, `npm run analyze`, and the UI scripts touched.
-   Working commits; part of the Tasks 1-4 squash.
+1. **Owned bonds are capped in today's dollars (item 4, owner).** In `run-projection.js` (~398) compute
+   `defl = retireNowBuy ? 1 : Math.pow(1 + source.inflation, retirementYear)` and pass `target: ladder.ladderTarget / defl,
+   bridgeTarget: ladder.bridgeTarget / defl` to the unchanged `placeOwnedReserve` (`retirementOnly` is only true when `retireNowBuy`,
+   so the day-one purchase still fills the nominal target; the forced 1 keeps a retire-now plan bit-identical with fractional
+   ages; `source.inflation` is the plan's inflation in every year source). `ownedAbove` is then in today's dollars. **What follows,
+   stated in the spec (N1) and `engine.md`:** owned bonds at the cap earn the bond return, so at the defaults (bonds 4%, inflation 2.5%)
+   they reach (1.04/1.025)^R of the target at retirement: 1.16x at R = 10, 1.34x at R = 20. The ramp buys nothing while they are ahead
+   (N2); the excess is trimmed back to stocks at the first maintained year (standard projection: the year after the window; bucket
+   mode: the first up year, or the glide). Bridge bonds above the bridge target are not trimmed and stay in the bridge until 59 1/2.
+   Worked example for the report: age 40 retiring at 60, 5-year reserve: the sliders count up to 5 years of retirement spending in
+   today's dollars; those bonds earn the bond return for 20 years, the ramp buys nothing, and at 60 about a quarter go back to stocks.
+   **The readout's years** use the same unit as the cap: the run exports `reserveYearToday` (the today's-dollar target divided by
+   `bondYears`; for a bridge-only plan the today's-dollar bridge target divided by the bridge years), and the readout divides by it
+   instead of `currentExpense`, so "5.0 years" against a 5-year reserve never shows an "above" line and 5.1 always does. README's slider
+   bullet says "years of your reserve" if its wording changes. Vitest (HAND-style pins: healthcare 0, rent 0, `medicalInflation` equal
+   to inflation, `bondReturn` 0, inflation 2%): age 40 retiring at 60, the reviewer's case (traditional 30%, Roth 100%): rounded
+   `ownedAbove` and `Math.round(trace[0].bondTraditional + trace[0].bondRoth)` against hand literals (target = spending x the sum of
+   1.02^(20+i), deflated by 1.02^20); a retire-now case unchanged. When `target === 0` (a bridge and no reserve) `placeOwnedReserve`
+   reports `ownedAbove.trad` and `.roth` as 0 (the sliders are hidden).
+2. **H11 on the penalty-aware path (item 1).** Add `bucketPenaltyAwareCalls: 0` to `testHooks` (`src/us/core/test-hooks.js`, and
+   `tests/state_modules.js`'s literal), bumped through `hookStats` inside `runWithdraw` when `mode.bucketStrategy && w.penaltyAware`
+   (as `splitCheckCalls` is, ~1833; register nothing new in `engine-purity.json` unless the purity check asks). `bond-held-now.test.js`
+   case 7 gains a variant at age 50 (traditional money, so `hasPenalizedMoney` is true; Rule of 55 needs separation at 55 or later):
+   small retirement accounts, no surplus year (asserted), history starts 1950, 1975 and 1982 (check 1982 + 40 is inside the history
+   table; the trace has 41 years): the counter is above 0 on each start, and the reserve's brokerage bonds are 0 in every year. The
+   contrast as `'held'`: Held already holds brokerage bonds from day one, so detect a top-up sale as the reserve's brokerage bonds
+   (less the bridge) rising in an up year by more than that year's bond growth, on 1950 or 1975.
+3. **`#bondSplitNote` (item 2).** The engine reports `splitFromOwned` (boolean result, set when `placeOwnedReserve` ran): true when
+   the owned relabel alone put a kind past its share (placed traditional above `cap x tradShare`, or placed Roth above `cap x (1 -
+   tradShare)`). Only then the note says the split reflects where the user holds the bonds (and never "not enough in traditional");
+   otherwise today's text. The split tip (`index.html` ~134) matches. Task 4's UI test covers it.
+4. **Identity checks on the production path (item 3).** Enumerate the switched suites' identity cases by grepping `pickedWorld()`
+   with `reproduc|replay|balance|symmetr` (the review found `cash-flow-balance`, `two-return-split`, `se-settlement`, `order-lever`
+   ~72, `gains-capped` ~300, `scenario-plan` ~93, `conversion-fill-draw` ~848 and ~929, `conv-held-by`, `conv-zero-by`; not
+   `plan-superset`, which holds only picked figures). Each identity `it` runs with the switch on and off (parametrize `[true,
+   false]`, a picker per `it`); picked-figure checks stay switched only. `tests/survivor_symmetry.js`: the symmetry pairs also run
+   with the switch off; its self-employed precondition stays switched. A check that fails with the switch off is a real finding: stop
+   and report. The counts' `afterAll` totals change accordingly.
+5. **The guard (item 5).** `CLAUDE.md`, "Engine and run context", one line: a US `refillBondReserve` call names `taxable`, and a US
+   bucket options literal names `refillTaxable` (`!retireNowBuy` after retirement), or a retire-now Build plan silently sells
+   brokerage stock for bonds (bond reserve Step 4, H11). `tests/refill_taxable.js` (modelled on `tests/estimate_sites.js` /
+   `no_markers.js`: read, regex, exit 1), in the first group's array of `tests/npm_test.js`: every `refillBondReserve(` call under
+   `src/` (today `run-projection.js` ~1805 and ~1852, `strategies.js` ~136, `bucket-order.js` ~26; Canada's two calls listed as
+   known, `src/shared/ui/install-test-hooks.js` ~189 excluded by name) has a `taxable:` key, and the US bucket `wopts` literal
+   (~1845) has `refillTaxable`. Listed in `test-inventory.md`.
+6. **Minor items.**
+   - Tips: `src/us/index.html` ~124 and the method list ~368 ("a shortfall is refilled from stocks") and the split tip ~134 gain the
+     retire-now Build exception.
+   - `placeOwnedReserve` returns `bought` (what `fillSplit` placed under `retirementOnly`); the run exports it rounded
+     (`reserveBoughtNow`); `#bondStartNote` says "already in bonds" (bought 0), "$X already in bonds, $Y bought today" or "bought
+     today" from it.
+   - README (or `docs/reference.md`): one line that an applied plan should be re-optimized after Step 4 (H4: it stays fresh but its
+     run moved).
+   - `tests/snapshot_scenarios.js` 'std' list, next to `'R bondYears3 working'`: `['R bondNow', { ...R, bondNowTradPct: 15,
+     bondNowRothPct: 20, bondNowTaxablePct: 10 }]` and `['R bondYears3 working bondNow', { ...R, ageA: 45, ageB: 44, retireAgeA: 55,
+     retireAgeB: 53, bondYears: 3, bondNowTradPct: 30 }]` (R keeps inflation 2.5, so the cap is exercised). Task 4's `us.json` rule:
+     scenario names absent from the old `us.json` are listed separately, not checked; an unchanged retire-now Build scenario is
+     explained (no retirement-account money, ...), not a stop.
+   - Task 6.2's base run uses the head's `tests/helpers/engine-node.mjs` as well as the head's scan script; Task 6.1's `--own-years`
+     sizes the sliders on `reserveYearToday`, not `currentExpense`.
+   - `test_plan_optimizer.js`'s theme-toggle render keeps its comment (no full-render hook exists).
+7. Docs: `engine.md` (the cap's unit and what follows, the guard, the counter), `inputs-and-ui.md` (the readout unit, the split note,
+   the start note), `test-inventory.md`, README if its copy changes (badge stays V239). Run `npm run test:unit`, the changed plain-Node
+   checks, `node tests/survivor_symmetry.js`, `node tests/refill_taxable.js`, `node tests/engine_purity.js`,
+   `node tests/state_modules.js`, `npm run analyze`, and the UI scripts touched. Working commits.
+
+**The squash and Task 4b after 4a.** The docs-only commits 08a1c7cc, 30ca1e66 and 958c6d00 stay as their own commits; the squash
+folds only the working commits of Tasks 1-4 (`git reset --soft` onto the last docs commit's parent chain is not possible across the
+docs commits in between, so rebuild: create the squashed commit from the final tree minus the docs commits, by `git reset --soft
+958c6d00` after first moving 958c6d00's two doc edits into the squashed tree — or keep 958c6d00 inside the squash and say so in its
+message; the builder picks the simpler, recorded in the ledger). Task 4b's WIP is reapplied after Task 4a with `git apply --3way`
+(a hand merge expected in `test-inventory.md` only); 4a changes only runs with sliders set or a later retirement with sliders, so the
+4b households (sliders 0) are unaffected and their calibration stands.
 
 ## Task 4b: the brokerage-heavy measurement (Opus; H12, AC6) — before the baselines
 
