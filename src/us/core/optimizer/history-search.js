@@ -137,7 +137,7 @@ export function* historySearchSteps(ctx, { ranking, budget = HISTORY_BUDGET, reR
     const h = yield* relay(historyOutcomeSteps(ctx, ins, plan));
     inFlight = 0;
     ranked++;
-    const stats = statsOf(h.outcomes, h.survived);
+    const stats = statsOf(h.outcomes, h.survived, h.failedYears);
     if (stats.survived !== stats.n) allSurvived = false;
     return stats;
   };
