@@ -46,14 +46,16 @@ const UNDER_PATCHES = [
   ['us/core/cliff-plan/solver.js', "return plan.ret === 'A' ? magiA >= plan.own - 1 : plan.ret === 'B' ? magiB >= plan.own - 1 : true;",
     "return plan.ret === 'A' ? magiA >= plan.own - 1 && magiA <= plan.own + 1 : plan.ret === 'B' ? magiB >= plan.own - 1 && magiB <= plan.own + 1 : true;"],
 ];
-function underCopy() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fire-5a-under-'));
+// A patched copy of src/ in a temp folder: each [rel, from, to] replaces the one copy of `from` in src/<rel> (more or none stops the
+// caller). `fillUnder` uses UNDER_PATCHES; `loadEngine({ patches })` takes a measuring script's own (never shipped, src/ untouched).
+function patchedCopy(patches, label) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `fire-${label}-`));
   fs.cpSync(path.join(ROOT, 'src'), path.join(dir, 'src'), { recursive: true });
-  for (const [rel, from, to] of UNDER_PATCHES) {
+  for (const [rel, from, to] of patches) {
     const f = path.join(dir, 'src', rel),
       text = fs.readFileSync(f, 'utf8'),
       n = text.split(from).length - 1;
-    if (n !== 1) throw new Error(`fill-under patch: ${rel} has ${n} copies of ${JSON.stringify(from)}, expected 1`);
+    if (n !== 1) throw new Error(`${label} patch: ${rel} has ${n} copies of ${JSON.stringify(from)}, expected 1`);
     fs.writeFileSync(f, text.replace(from, to));
   }
   const remove = () => fs.rmSync(dir, { recursive: true, force: true });
@@ -86,10 +88,13 @@ export async function shippedSizing() {
 }
 let pinned = false;
 // retireNowBuild: ctx.test.retireNowBuild (bond reserve Step 4's test-only switch: the pre-Step 4 retire-now build).
-export async function loadEngine({ fillUnder = false, sizing, sizedTrials = null, retireNowBuild = false } = {}) {
+// patches: [[rel, from, to], ...] loads a patched copy of src/ (patchedCopy; not with fillUnder); the returned `src(rel)` imports a
+// module of the loaded tree (the copy's own module graph), so a script's other engine imports share it.
+export async function loadEngine({ fillUnder = false, sizing, sizedTrials = null, retireNowBuild = false, patches = null } = {}) {
   if (!pinned) pinClock();
   pinned = true;
-  const base = fillUnder ? underCopy() : ROOT,
+  if (fillUnder && patches) throw new Error('loadEngine: fillUnder and patches together');
+  const base = fillUnder ? patchedCopy(UNDER_PATCHES, '5a-under') : patches && patches.length ? patchedCopy(patches, 'patched') : ROOT,
     src = (rel) => import(pathToFileURL(path.join(base, 'src', rel)).href);
   const [{ normalizeState }, { newRunContext, NO_TEST }, { standardYearSource }, rp, { STANDARD_MODE }, { US_OBJECTIVES }, { optimizePlan }, { US_STATS }, { currentYear }, { pct }] =
     await Promise.all([
@@ -124,6 +129,7 @@ export async function loadEngine({ fillUnder = false, sizing, sizedTrials = null
     return { value, real: value / deflator(inputs, sim), cost, depletedAge: sim.depletedAge ?? null, homeDrawAge: sim.homeDrawAge ?? null, endValue: value, lifetimeCost: cost === 0 ? 0 : -cost };
   };
   return {
+    src,
     sizing: sizingOn,
     planStats: US_STATS.plan,
     inputsOf: (patch) => normalizeState(patch),

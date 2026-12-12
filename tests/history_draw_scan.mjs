@@ -2,11 +2,25 @@
 // Plain Node (tests/helpers/engine-node.mjs), no browser. Re-runs itself under `node --conditions=us`.
 //
 //   node tests/history_draw_scan.mjs [--only <name substring>] [--jobs N] [--rankings histSurvive,histWorst] [--json OUT] [--at BASE.json]
-//                                    [--glide 0,5] [--plain-only]
+//                                    [--glide 0,5] [--plain-only] [--retire-now-build]
 //     --glide: the glide lengths (bondGlideYears) of the plain view, default 0; every bond reserve of 2 and 5 years runs at each, keyed "<bondYears>g<glide>"
 //              (0g0 alone at size 0). --plain-only: only the plain view, no history search (the base run of a comparison).
-//   node tests/history_draw_scan.mjs --calibrate [--jobs N] [--only <substring>]   (prints the balances literals for the helper)
+//     --retire-now-build: every run with the test-only switch ctx.test.retireNowBuild (bond reserve Step 4: the pre-Step 4 retire-now ramp).
+//   node tests/history_draw_scan.mjs --calibrate [--set early-brokerage] [--jobs N] [--only <substring>]   (prints the balances literals for the helper)
 //   node tests/history_draw_scan.mjs --compare BASE.json HEAD.json                 (households whose winner differs)
+//
+// Bond reserve Step 4, AC6 (H12): the 24 brokerage-heavy early retirees (tests/unit/helpers/early-brokerage-households.mjs), plain view only:
+//   node tests/history_draw_scan.mjs --set early-brokerage --variant V0|V1|V1c|V2|V3|V5 [--only S] [--jobs N] [--json OUT]
+//                                    [--glide 5] [--bridge 0,3,5] [--mc-paths 500] [--basis PCT] [--state XX]
+//     Keys "<bondYears>g<glide>b<bridgeYears>": reserves of 2 and 5 years at each --glide (default 5 here) and each --bridge; V0 is
+//     "0g0b0" alone. Variants: V0 no reserve and no bridge; V1 the engine as built; V1c V1 without the retire-now bridge's spare cash
+//     (cashFree 0); V2 bondStart 'held'; V3 the test switch (as --retire-now-build); V5 V1 with the retire-now top-up's brokerage sale
+//     on. V1c and V5 are scratch patches applied to a temp copy of src/ (engine-node.mjs `patches`; src/ is never written), and every
+//     variant of this set runs on a copy with the counting patch (COUNT_PATCHES: the top-up's sale and gain on each row, figures
+//     unchanged). Per key: the history view of the automatic plan (lasting / n, failed years, worst 10%, median, and the top-up sale
+//     years and real gain summed over the start years), the standard projection with that plan (real after-tax end value, depletion
+//     age, real lifetime tax + healthcare, the top-up sale years and nominal gain) and seeded Monte Carlo (--mc-paths paths, seed
+//     1000 + household index, the same for every variant and key). --basis / --state: the sensitivity runs (balances as calibrated).
 //
 // It imports only modules that exist on the commit before the failed-years key (history-search.js, history-rank.js), so the same
 // file runs on that base commit: a stats object without `failedYears` prints `-`. It also runs on a base without the glide field
@@ -15,7 +29,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { ensureUsConditions } from './helpers/engine-node.mjs';
 
 const args = process.argv.slice(2);
@@ -29,8 +43,23 @@ const JSON_OUT = opt('--json', null),
   GLIDES = opt('--glide', '0').split(',').map(Number),
   PLAIN_ONLY = args.includes('--plain-only'),
   CAL = args.includes('--calibrate'),
-  COMPARE = args.includes('--compare');
+  COMPARE = args.includes('--compare'),
+  SET = opt('--set', 'draw'),
+  VARIANT = opt('--variant', null),
+  RETIRE_NOW_BUILD = args.includes('--retire-now-build') || VARIANT === 'V3',
+  BRIDGES = opt('--bridge', '0,3,5').split(',').map(Number),
+  MC_PATHS = Number(opt('--mc-paths', 500)),
+  BASIS = opt('--basis', null),
+  STATE = opt('--state', null);
 if (GLIDES.some((g) => !Number.isInteger(g) || g < 0 || g > 15)) throw new Error('bad --glide');
+if (!['draw', 'early-brokerage'].includes(SET)) throw new Error('bad --set');
+const EARLY = SET === 'early-brokerage';
+if (EARLY && !CAL && !['V0', 'V1', 'V1c', 'V2', 'V3', 'V5'].includes(VARIANT)) throw new Error('--set early-brokerage needs --variant V0|V1|V1c|V2|V3|V5');
+if (!EARLY && (VARIANT || BASIS !== null || STATE !== null || args.includes('--bridge') || args.includes('--mc-paths'))) throw new Error('--variant, --bridge, --mc-paths, --basis and --state need --set early-brokerage');
+if (BRIDGES.some((b) => !Number.isInteger(b) || b < 0 || b > 15)) throw new Error('bad --bridge');
+// The early set's glides: 5 unless --glide is given.
+const EARLY_GLIDES = args.includes('--glide') ? GLIDES : [5];
+const HOPTS = { ...(BASIS !== null ? { basisRatio: Number(BASIS) } : {}), ...(STATE !== null ? { stateTax: STATE } : {}) };
 const self = fileURLToPath(import.meta.url);
 const f2 = (v) => (v === undefined || v === null ? '-' : String(v));
 const money = (v) => (v === undefined || v === null ? '-' : Math.round(v).toLocaleString('en-US'));
@@ -88,12 +117,30 @@ if (COMPARE) {
 
 ensureUsConditions();
 const { loadEngine } = await import('./helpers/engine-node.mjs');
-const H = await import('./unit/helpers/draw-households.mjs');
-const eng = await loadEngine();
-const root = path.resolve(path.dirname(self), '..');
-const imp = (rel) => import(pathToFileURL(path.join(root, 'src', rel)).href);
+const H = await import(EARLY ? './unit/helpers/early-brokerage-households.mjs' : './unit/helpers/draw-households.mjs');
+// The early set's scratch patches (measurement only, never shipped; each anchored replacement must match exactly once, so a change
+// to these lines in src/ stops the scan). COUNT_PATCHES only add two row fields (the top-up's brokerage sale and its gain).
+const RP = 'us/core/projection/run-projection.js';
+const COUNT_PATCHES = [
+  ['us/core/withdrawals/draws.js', 'saleForTax: 0,', 'saleForTax: 0, topupSold: 0, topupGain: 0,'],
+  ['shared/core/withdrawals/bond-ladder.js', 'wd.saleForTax += d.taken - d.net;', 'wd.saleForTax += d.taken - d.net; wd.topupSold = (wd.topupSold || 0) + d.taken; wd.topupGain = (wd.topupGain || 0) + d.gain;'],
+  [RP, 'taxableSaleForTax: cfLadderTax + wd.saleForTax,', 'taxableSaleForTax: cfLadderTax + wd.saleForTax, topupSold: wd.topupSold || 0, topupGain: wd.topupGain || 0,'],
+];
+const VARIANT_PATCHES = {
+  V1c: [[RP, 'retirementOnly: retireNowBuy, cashFree: Math.max(0, inputs.cash - inputs.cashReserve) })', 'retirementOnly: retireNowBuy, cashFree: 0 })']],
+  V5: [
+    [RP, 'refillTaxable: !retireNowBuy }', 'refillTaxable: true }'],
+    [RP, 'taxable: !retireNowBuy, tradShare });', 'taxable: true, tradShare });'],
+  ],
+};
+const eng = await loadEngine({
+  retireNowBuild: RETIRE_NOW_BUILD,
+  ...(EARLY && !CAL ? { patches: [...COUNT_PATCHES, ...(VARIANT_PATCHES[VARIANT] || [])] } : {}),
+});
+// The loaded tree's modules (a patched copy's own graph for the early set; src/ itself otherwise).
+const imp = eng.src;
 const { historySearchSteps } = await imp('us/core/optimizer/history-search.js');
-const { historyOutcomeSteps, statsOf } = await imp('us/core/optimizer/history-rank.js');
+const { historyOutcomeSteps, statsOf, projectionYearsOf } = await imp('us/core/optimizer/history-rank.js');
 
 const drain = (gen) => {
   let r;
@@ -111,8 +158,8 @@ function measureRate(g, b) {
     k = inputs.retireAgeA - inputs.ageA,
     P = (j) => (j === 0 ? startSum(inputs) : rows[j - 1].investable);
   const rate = rows[k].expenses / P(k);
-  // The first year all Social Security is paid: the couple's start age 67, the single person's first retired year.
-  const j = g.type === 'couple' ? 67 - inputs.ageA : k;
+  // The first year all Social Security is paid: the couple's start age 67, the single person's first retired year (the early set: its helper's).
+  const j = H.firstSsYear ? H.firstSsYear(g, inputs) : g.type === 'couple' ? 67 - inputs.ageA : k;
   const netRate = g.type === 'couple' && !(rows[j].ss > 0) ? NaN : (rows[j].expenses - rows[j].ss) / P(j);
   return { rate, netRate };
 }
@@ -168,6 +215,98 @@ function scanOne(idx, atBase) {
   }
   return out;
 }
+// --- the early set (AC6): one variant's plain figures --------------------------------------------------------------------------
+const earlyKeys = () => (VARIANT === 'V0' ? ['0g0b0'] : [2, 5].flatMap((by) => EARLY_GLIDES.flatMap((gl) => BRIDGES.map((b) => `${by}g${gl}b${b}`))));
+const earlyKeyOrder = (a, b) => {
+  const p = (k) => k.split(/[gb]/).map(Number);
+  const [x, y] = [p(a), p(b)];
+  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+};
+const [{ HIST }, { simulateHistoricalWith }, { newRunContext }, { afterTaxEndValueUS }, { monteCarloSummaryWith }] = EARLY
+  ? await Promise.all([
+      imp('shared/core/projection/historical-data.js'),
+      imp('shared/core/projection/runs.js'),
+      imp('shared/core/projection/run-context.js'),
+      imp('us/core/cliff-plan/solver.js'),
+      imp('shared/core/projection/simulate.js'),
+    ])
+  : [{}, {}, {}, {}, {}];
+// historyOutcomeSteps (history-rank.js) with the top-up counts: the same paths and the same outcome per path, plus each path's
+// years with a top-up brokerage sale and its gain in the start year's dollars (row.topupSold / topupGain, the counting patch).
+function earlyHistory(ctx, inputs, plan) {
+  const lastStart = HIST.length - 1 - projectionYearsOf(inputs);
+  const outcomes = [];
+  let survived = 0,
+    failedYears = 0,
+    topupYears = 0,
+    topupPaths = 0,
+    topupGain = 0;
+  for (let i = 0; i <= lastStart; i++) {
+    const pathCtx = newRunContext({
+      inputs, taxYear: ctx.taxYear, taxFactors: [], plan, planMode: plan ? 'apply' : 'off', overrides: ctx.overrides, stats: ctx.stats, test: ctx.test,
+    });
+    const sim = simulateHistoricalWith(pathCtx, (y) => HIST[i + y]);
+    const depleted = !!sim.depletedAge;
+    if (!depleted) survived++;
+    else failedYears += sim.rows.length - sim.rows.findIndex((r) => r.age === sim.depletedAge);
+    const last = sim.rows[sim.rows.length - 1];
+    outcomes.push(depleted ? 0 : Math.max(0, afterTaxEndValueUS(pathCtx, sim) / last.cumFactor));
+    let t = 0;
+    for (const r of sim.rows)
+      if (r.topupSold > 0) {
+        t++;
+        topupGain += r.topupGain / r.cumFactor;
+      }
+    topupYears += t;
+    if (t) topupPaths++;
+  }
+  return { outcomes, survived, failedYears, n: outcomes.length, topupYears, topupPaths, topupGain };
+}
+function scanEarly(idx) {
+  const hh = H.drawHouseholds(HOPTS)[idx];
+  const out = { idx, name: hh.name, g: hh.g, variant: VARIANT, plain: {}, lines: [] };
+  earlyKeys().forEach((key, ki) => {
+    const [by, gl, br] = key.split(/[gb]/).map(Number);
+    const ins = eng.inputsOf({ ...hh.patch, bondYears: by, bondGlideYears: gl, bridgeBondYears: br, ...(VARIANT === 'V2' ? { bondStart: 'held' } : {}) }),
+      plan = eng.autoPlan(ins).plan,
+      ctx = eng.ctxOf(ins, plan ? { planMode: 'apply', plan } : {});
+    const h = earlyHistory(ctx, ins, plan),
+      st = statsOf(h.outcomes, h.survived, h.failedYears);
+    // The counted loop must give historyOutcomeSteps' figures (checked at each household's first key).
+    if (ki === 0) {
+      const r = drain(historyOutcomeSteps(eng.ctxOf(ins), ins, plan)),
+        ref = statsOf(r.outcomes, r.survived, r.failedYears);
+      if (JSON.stringify(ref) !== JSON.stringify(st)) throw new Error(`${hh.name} ${key}: the counted history ${JSON.stringify(st)} differs from historyOutcomeSteps ${JSON.stringify(ref)}`);
+    }
+    const sim = eng.run(ctx),
+      m = eng.measure(ins, sim);
+    let stdTopupYears = 0,
+      stdTopupGain = 0;
+    for (const r of sim.rows)
+      if (r.topupSold > 0) {
+        stdTopupYears++;
+        stdTopupGain += r.topupGain;
+      }
+    const mc = monteCarloSummaryWith(ctx, MC_PATHS, 1000 + idx);
+    out.plain[key] = {
+      survived: h.survived, n: h.n, failedYears: h.failedYears, worst10: st.worst10, median: st.median,
+      histTopupYears: h.topupYears, histTopupPaths: h.topupPaths, histTopupGain: h.topupGain,
+      stdReal: m.real, stdDepletedAge: m.depletedAge, stdCost: m.cost, stdTopupYears, stdTopupGain,
+      mcSurvived: mc.survived, mcN: mc.pathCount,
+    };
+  });
+  return out;
+}
+const printEarly = (rec) => {
+  console.log(`${rec.name} [${rec.variant}]`);
+  for (const k of Object.keys(rec.plain).sort(earlyKeyOrder)) {
+    const p = rec.plain[k];
+    console.log(
+      `  ${k}: ${sn(p)} fy ${p.failedYears} worst10 ${money(p.worst10)} median ${money(p.median)} | hist top-up years ${p.histTopupYears} (${p.histTopupPaths} paths) gain ${money(p.histTopupGain)}` +
+        ` | std real ${money(p.stdReal)} depleted ${f2(p.stdDepletedAge)} cost ${money(p.stdCost)} top-up years ${p.stdTopupYears} gain ${money(p.stdTopupGain)} | MC ${p.mcSurvived}/${p.mcN}`,
+    );
+  }
+};
 const printRecord = (rec) => {
   const p = rec.plain;
   const plain = Object.keys(p).sort(keyOrder).map((k) => `${k} ${plainStr(p[k])}`).join('; ');
@@ -186,7 +325,7 @@ const printRecord = (rec) => {
 if (ONE) {
   const [idx, out] = ONE.split(',');
   const atBase = AT ? new Map(JSON.parse(fs.readFileSync(AT, 'utf8')).lines.map((r) => [`${r.name}|${r.ranking}`, r])) : null;
-  fs.writeFileSync(out, JSON.stringify(scanOne(Number(idx), atBase)));
+  fs.writeFileSync(out, JSON.stringify(EARLY ? scanEarly(Number(idx)) : scanOne(Number(idx), atBase)));
   process.exit(0);
 }
 
@@ -219,21 +358,28 @@ const atBase = AT ? new Map(JSON.parse(fs.readFileSync(AT, 'utf8')).lines.map((r
 const records = [];
 if (JOBS <= 1) {
   for (const [, i] of picked) {
-    const rec = scanOne(i, atBase);
+    const rec = EARLY ? scanEarly(i) : scanOne(i, atBase);
     records.push(rec);
-    printRecord(rec);
+    (EARLY ? printEarly : printRecord)(rec);
   }
 } else {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'draw-scan-'));
   await pool(picked, ([, i]) =>
     new Promise((res, rej) => {
       const out = path.join(dir, `h${i}.json`);
-      const c = spawn(process.execPath, ['--conditions=us', self, '--one', `${i},${out}`, '--rankings', RANKINGS.join(','), '--glide', GLIDES.join(','), ...(PLAIN_ONLY ? ['--plain-only'] : []), ...(AT ? ['--at', AT] : [])], { stdio: ['ignore', 'inherit', 'inherit'] });
+      const earlyArgs = EARLY
+        ? ['--set', SET, '--variant', VARIANT, '--bridge', BRIDGES.join(','), '--mc-paths', String(MC_PATHS), ...(BASIS !== null ? ['--basis', BASIS] : []), ...(STATE !== null ? ['--state', STATE] : [])]
+        : [];
+      const c = spawn(
+        process.execPath,
+        ['--conditions=us', self, '--one', `${i},${out}`, '--rankings', RANKINGS.join(','), '--glide', (EARLY ? EARLY_GLIDES : GLIDES).join(','), ...(PLAIN_ONLY ? ['--plain-only'] : []), ...(AT ? ['--at', AT] : []), ...(RETIRE_NOW_BUILD && VARIANT !== 'V3' ? ['--retire-now-build'] : []), ...earlyArgs],
+        { stdio: ['ignore', 'inherit', 'inherit'] },
+      );
       c.on('exit', (code) => {
         if (code !== 0) return rej(new Error(`household ${i} exited ${code}`));
         const rec = JSON.parse(fs.readFileSync(out, 'utf8'));
         records.push(rec);
-        printRecord(rec);
+        (EARLY ? printEarly : printRecord)(rec);
         res();
       });
     }),
@@ -241,6 +387,21 @@ if (JOBS <= 1) {
   fs.rmSync(dir, { recursive: true, force: true });
 }
 records.sort((a, b) => a.idx - b.idx);
+
+if (EARLY) {
+  // The plain figures summed over the households, per key.
+  console.log(`\nVariant ${VARIANT}${BASIS !== null ? `, basis ${BASIS}%` : ''}${STATE !== null ? `, state ${STATE}` : ''}: sums over ${records.length} households`);
+  for (const k of Object.keys(records[0].plain).sort(earlyKeyOrder)) {
+    const sum = (f) => records.reduce((t, r) => t + (r.plain[k][f] || 0), 0);
+    console.log(
+      `  ${k}: ${sum('survived')}/${sum('n')} fy ${sum('failedYears')} median sum ${money(sum('median'))} | std real sum ${money(sum('stdReal'))}, depleted ${records.filter((r) => r.plain[k].stdDepletedAge).length}` +
+        ` | cost sum ${money(sum('stdCost'))} | top-up years std ${sum('stdTopupYears')} hist ${sum('histTopupYears')} | MC ${sum('mcSurvived')}/${sum('mcN')}`,
+    );
+  }
+  console.log(`Total ${((performance.now() - t0) / 1000).toFixed(0)} s`);
+  if (JSON_OUT) fs.writeFileSync(JSON_OUT, JSON.stringify({ set: SET, variant: VARIANT, basis: BASIS, state: STATE, mcPaths: MC_PATHS, households: records.map(({ idx, name, g, variant, plain }) => ({ idx, name, g, variant, plain })) }, null, 1));
+  process.exit(0);
+}
 
 // --- summary -----------------------------------------------------------------------------------------------------------------
 if (!PLAIN_ONLY) {
