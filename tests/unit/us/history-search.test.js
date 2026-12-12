@@ -10,7 +10,7 @@ import { makeCounter } from '../helpers/count.js';
 import { scanHouseholds } from '../helpers/scan-grid.mjs';
 import { drawHouseholds } from '../helpers/draw-households.mjs';
 
-const NEW_COUNT = 84;
+const NEW_COUNT = 85;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -295,7 +295,7 @@ it('re-rank: Optimize trials ranked on history, eligible only, the winner never 
   }));
 
 // Pure, on hand-built inputs (well under 0.1 s): the (size, glide) pairs against the incumbent's settings.
-it('bondPairsFor: pairs by size then glide, the 0-year pair keeps the incumbent glide, the incumbent not re-tried', async () => {
+it('bondPairsFor: pairs by size then glide, the 0-year pair keeps the inputs own glide, the incumbent not re-tried', async () => {
   const S = await setup();
   const P = (bondYears, bondGlideYears) => ({ bondYears, bondGlideYears });
   const all = (g0) => [P(0, g0), P(2, 0), P(2, 5), P(3, 0), P(3, 5), P(5, 0), P(5, 5), P(7, 0), P(7, 5), P(8, 0), P(8, 5)];
@@ -304,12 +304,14 @@ it('bondPairsFor: pairs by size then glide, the 0-year pair keeps the incumbent 
   // an incumbent at 0 years with glide 5: its own pair (0, 5) is not re-tried, and no (0, g > 0) is ever listed otherwise
   c.expect(S.hs.bondPairsFor(P(0, 5), P(0, 5)).slice(0, 2)).toStrictEqual([P(2, 0), P(2, 5)]);
   c.expect(S.hs.bondPairsFor(P(0, 5), P(0, 5)).length).toBe(10);
-  // the 0-year pair keeps the incumbent's glide (here 5), not the inputs'
-  c.expect(S.hs.bondPairsFor(P(5, 0), P(3, 5))[0]).toStrictEqual(P(0, 5));
-  c.expect(S.hs.bondPairsFor(P(5, 0), P(3, 5)).some((p) => p.bondYears === 0 && p.bondGlideYears !== 5)).toBe(false);
+  // the 0-year pair carries the inputs' glide (here 0) while the incumbent is glided (3, 5), not the incumbent's
+  c.expect(S.hs.bondPairsFor(P(5, 0), P(3, 5))[0]).toStrictEqual(P(0, 0));
+  c.expect(S.hs.bondPairsFor(P(5, 0), P(3, 5)).some((p) => p.bondYears === 0 && p.bondGlideYears !== 0)).toBe(false);
+  // an incumbent that is the 0-year pair itself (0, 3) with the inputs' glide 3 is left out
+  c.expect(S.hs.bondPairsFor(P(5, 3), P(0, 3))[0]).toStrictEqual(P(2, 0));
   // the inputs' own values are added: size 4 and glide 3 join the lists
   const own = S.hs.bondPairsFor(P(4, 3), P(8, 5));
-  c.expect(own.map((p) => `${p.bondYears}/${p.bondGlideYears}`).slice(0, 9)).toStrictEqual(['0/5', '2/0', '2/3', '2/5', '3/0', '3/3', '3/5', '4/0', '4/3']);
+  c.expect(own.map((p) => `${p.bondYears}/${p.bondGlideYears}`).slice(0, 9)).toStrictEqual(['0/3', '2/0', '2/3', '2/5', '3/0', '3/3', '3/5', '4/0', '4/3']);
   c.expect(own.length).toBe(18);
   c.expect(own.some((p) => p.bondYears === 8 && p.bondGlideYears === 5)).toBe(false);
 });

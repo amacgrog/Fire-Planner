@@ -161,7 +161,7 @@ Use the counter (`makeCounter`, the `afterAll` count) for more than a handful of
 - `searchedFields`: inside `if (bonds && inputs.bondStart !== 'held')`, push `'bondGlideYears'` right after `'bondYears'`; update the
   comment.
 - **The pair.** An exported function `bondPairsFor(inputs, at)` (beside `valuesFor`; `at` is the incumbent's settings): the pair
-  `{ bondYears: 0, bondGlideYears: at.bondGlideYears }` (a 0-year reserve keeps the incumbent's glide, so a win at 0 years changes
+  `{ bondYears: 0, bondGlideYears: inputs.bondGlideYears }` (a 0-year reserve keeps the user's glide (revised in the build, 2026-12-12: the incumbent's glide could apply one the user never set), so a win at 0 years changes
   and reports only the size, and Apply leaves the user's glide alone) and `{ bondYears: s, bondGlideYears: g }` for every `s > 0` in
   `SEARCH_VALUES.bondYears` plus `inputs.bondYears`, every `g` in `SEARCH_VALUES.bondGlideYears` plus `inputs.bondGlideYears`,
   ascending by size then glide, without the incumbent's own pair. `npm run analyze` (new export).
@@ -180,7 +180,7 @@ Use the counter (`makeCounter`, the `afterAll` count) for more than a handful of
 - Tests (`history-search.test.js`): every `searchedFields(…, true)` expectation for a non-held plan gains `bondGlideYears` after
   `bondYears`; settings objects in `toStrictEqual` gain the key; use normalized state (`valuesFor` / `bondPairsFor` read
   `inputs.bondGlideYears`). New cases: `bondPairsFor` lists the pairs (no `(0, g > 0)`, no incumbent, the inputs' own values
-  added, the 0-year pair keeping the incumbent's glide, an incumbent at 0 years not re-tried); and **the pair path**: the draw
+  added, the 0-year pair keeping the user's glide, an incumbent at 0 years not re-tried); and **the pair path**: the draw
   household "4.5% renter retires now single" (`drawHouseholds()` index 24) at `bondYears: 2` (its pin is 5), called with
   `{ ranking: 'histSurvive', bonds: true, reRank: false, fields: ['bondYears', 'bondGlideYears'], budget: 3 }`: candidate 0 is
   (2, 0), then (0, 0), then (2, 5). Scratch figures (automatic plans, plain view): (2, 0) 59/68 lasting, 77 failed years; (0, 0)

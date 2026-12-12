@@ -65,12 +65,12 @@ function valuesFor(field, inputs, at) {
   return vals.sort((a, b) => a - b).filter((v) => v !== at);
 }
 
-// The (size, glide) pairs tried against the incumbent's settings `at`: a 0-year reserve (keeping the incumbent's glide, so a win
-// there changes only the size) and every size above 0 with every glide, from the lists and the inputs' own values, ascending by
+// The (size, glide) pairs tried against the incumbent's settings `at`: a 0-year reserve (keeping the inputs' own glide, so a win
+// there changes only the size and Apply sets no glide the user never chose) and every size above 0 with every glide, from the lists and the inputs' own values, ascending by
 // size then glide, without the incumbent's own pair.
 export function bondPairsFor(inputs, at) {
   const list = (f) => (SEARCH_VALUES[f].includes(inputs[f]) ? SEARCH_VALUES[f].slice() : [...SEARCH_VALUES[f], inputs[f]]).sort((a, b) => a - b);
-  const out = [{ bondYears: 0, bondGlideYears: at.bondGlideYears }];
+  const out = [{ bondYears: 0, bondGlideYears: inputs.bondGlideYears }];
   for (const s of list('bondYears')) if (s > 0) for (const g of list('bondGlideYears')) out.push({ bondYears: s, bondGlideYears: g });
   return out.filter((p) => !(p.bondYears === at.bondYears && p.bondGlideYears === at.bondGlideYears));
 }

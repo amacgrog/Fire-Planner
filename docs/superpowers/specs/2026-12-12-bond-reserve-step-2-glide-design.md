@@ -248,10 +248,11 @@ setting at a time, the others held (`history-search.js` ~185-205). If the glide 
 find a glided reserve from today's settings. It would try the sizes first at glide 0, where 0 wins against the lifetime reserve
 (41 of 48 households under `histSurvive` in PR D). After that a glide of a 0-year reserve is meaningless, and passes 2-3 retry the
 sizes at glide 0 again. So `bondYears` and `bondGlideYears` are searched together, as pairs:
-- The pair's values are `(0, the incumbent's glide)` and `(s, g)` for every size `s` above 0 in `SEARCH_VALUES.bondYears` (plus the
+- The pair's values are `(0, the user's glide)` and `(s, g)` for every size `s` above 0 in `SEARCH_VALUES.bondYears` (plus the
   inputs' own) and every glide `g` in `SEARCH_VALUES.bondGlideYears = [0, 5]` (plus the inputs' own), ascending by size then
   glide, without the incumbent's pair (an incumbent at 0 years counts as `(0, its glide)`, so no identical trial). A 0-year reserve
-  keeps the incumbent's glide, so a win at 0 years changes and reports only the size, and Apply leaves the user's glide alone.
+  keeps the user's (the inputs') glide, so a win at 0 years changes and reports only the size, and Apply leaves the user's glide alone
+  (revised in the build, 2026-12-12: the incumbent's glide could apply a glide the user never set).
 - `searchedFields` lists `'bondYears'` as today and `'bondGlideYears'` right after it (both with `bonds` and not `'held'`); the
   search treats them as one step. `changed` names each that moved. The card says each ("retirement bonds 2 → 3 years; bonds moved to
   stocks over 0 → 5 years") and the `from` record keeps both.
