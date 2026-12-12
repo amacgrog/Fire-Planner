@@ -34,8 +34,7 @@ Step 4 also lets the user say what they own.
 - **US only.** Canada's engine, inputs, note and default do not change (the Canada port is Step 6). The shared
   `bond-ladder.js` gains a new function (`placeOwnedReserve`) and `bucket-order.js` one option field (`refillTaxable`), which only the US engine uses; Canada passes neither and every existing function behaves as today.
 - **Not in this step** (each on the roadmap): a drawdown trigger (Step 3); sizing on the net draw (Step 5); defaults and the bond
-  search on (Step 6); **"Buy the bonds over (years)"**, a build window the user sets, before retirement only (owner, 2026-12-12:
-  later); **moving bonds held in brokerage into the retirement accounts** (an asset-location swap; owner, 2026-12-12: on the
+  search on (Step 6); **moving bonds held in brokerage into the retirement accounts** (an asset-location swap; owner, 2026-12-12: on the
   roadmap, measured before it ships). The Fable review suggests framing it **at spend time**: in a down year before 59 and a half,
   sell brokerage stocks for spending and move the same amount from IRA bonds to IRA stocks, the same exposure as spending the bonds,
   with no penalty, so the bridge can live in the retirement accounts. Weighed against AC6's result; suggested right after Step 4.
@@ -88,10 +87,12 @@ Anti-goals (a failure even if it works):
 | H9 | The ~60 tests picked at the retire-now build | **A test-only switch** that restores it (`ctx.test.retireNowBuild`). |
 | H10 | How does the user say what they own: dollars, or a share of each account? | **Sliders, one per account kind, percent of today's value** (owner: a dollar field could read as money in addition to the accounts). |
 | — | Moving held brokerage bonds into the retirement accounts | **Roadmap**, its own step, only if a measurement shows it adds benefit. |
-| — | "Buy the bonds over (years)" | **Roadmap**, later; before retirement only (buying after retirement measured clearly worse). |
+| — | "Buy the bonds over (years)" | Was roadmap; **folded into Step 4 as H14** (owner, 2026-12-12). |
 | H11 | Does the no-brokerage rule also stop the yearly top-up from selling brokerage stock? | **Yes, for retire-now Build plans only, for the plan's life**, in the standard projection and in history. Held plans and later retirees keep today's top-up in this PR. No cap on the target. Surplus cash still tops up (no sale). Recommended by the Fable review; owner 2026-12-12. |
 | H12 | Measure brokerage-heavy early retirees before fixing the rule? | **Yes**: 24 synthetic households (AC6), before the baselines are re-recorded. |
 | H13 | Fill a retire-now Build plan's bridge from spare cash above the cash reserve? | **Yes, the bridge only**, as Held does it, after the owned brokerage bonds. |
+| H14 | When does a Build plan buy, and over how many years? | **A choice, in Step 4** (owner, 2026-12-12): "Start buying the bonds": **before retirement** (default, today's) or **now**; and **"Buy over (years)"**, X, for both (default: the reserve's length, so nothing moves). "Now" buys from this year over X years, then the bonds simply grow at the bond return until retirement, with no rebalancing ("it's unlikely that the person holding the bonds is going to continuously rebalance"). |
+| H15 | Does X apply to both choices? | **Yes** (controller's ruling on the owner's fold-in, stated to the owner; default = the reserve's length). |
 
 N1-N6 at the end: the owner took the recommendations (2026-12-12).
 
@@ -171,6 +172,35 @@ later PR); no new suite uses it, and every identity check (balance, apply-reprod
 unchanged except for item 4 (a retire-now Build plan's top-up never sells brokerage stock). A note on the sliders and `bondTradPct`:
 owned Roth bonds with `bondTradPct` 100 are later pushed back toward traditional by the top-up's split; the slider tip says the split
 setting governs where the reserve sits after day one.
+
+### When a Build plan buys (H14, H15)
+
+Two US fields, shown under Build with a reserve or a bridge, hidden for Held and for a plan retiring now (it buys on day one):
+- `bondBuyStart`: `'retire'` (default; "Before retirement") or `'now'` ("Now"). An enum: a `FIELDS` `values` / `fallback` guard in
+  `normalizeState`.
+- `bondBuyYears`: whole years 0-15, default 0, meaning "the reserve's length" (today's window, `max(ceil(bondYears),
+  ceil(bridgeYears))`). The plan fingerprint counts each only away from its default (and only under Build with a reserve or a
+  bridge); `monteCarloSeed` leaves them out by name. Not searched (a fact about the user's intent).
+
+The engine (a plan retiring in year 1 or later; Build; X = `bondBuyYears || windowYears`):
+- **Before retirement:** the ramp's window is the X years before retirement (`rotationStartYear = max(0, R - X)`), toward the
+  nominal targets, as today. X = the reserve's length is today's window exactly (bit-identical).
+- **Now:** a buy window from year 0 over `min(X, R)` years. The ramp buys toward the targets **in today's dollars** (the same
+  deflated targets the sliders are capped at, N1), `progress` over the buy window, owned bonds counted as today (N2). After the buy
+  window the ramp **buys nothing**: the bonds grow (or fall) with the bond return until retirement, with no rebalancing. At retirement
+  the maintained rules take over as for any plan: an excess is trimmed back to stocks at the first maintained year; a shortfall is
+  topped up by the yearly top-up (for a later retiree its last resort may sell brokerage, as today, H11's scope). `rotationEndYear`
+  stays `R - 1`, so no maintained rule, trim or glide runs before retirement. If X is longer than the years to retirement, buying ends
+  at retirement (the buy window is `min(X, R)`; its progress reaches 1 in year `R - 1`).
+- The bridge follows the same window and unit as the reserve.
+- A plan retiring now ignores both fields (day one, retirement accounts only). Held ignores them.
+
+What the user sees: a radio pair and a slider (`Buy over N years`), with a one-line descriptor and an info tip: "Now" buys over the
+next X years and then lets the bonds ride until retirement; at retirement the planner trims any excess back to stocks or tops up a
+shortfall. Default leaves the page and every saved plan unchanged.
+
+Measurement (AC7, reported): on the 32 later-retiring households, "now" at X = the reserve's length against "before retirement",
+2 and 5 years, glide 0 and 5: lasting and failed years, medians, standard-projection end value, Monte Carlo success.
 
 ### What a retire-now household gets
 
@@ -368,6 +398,8 @@ The scan (`node --conditions=us tests/history_draw_scan.mjs --jobs 4 --glide 0,3
   3. Either way, the roadmap's swap at spend time (below) is weighed against the result.
 
   It runs after the engine task and before the baselines are re-recorded, so `us.json` is recorded once.
+
+- **AC7, buying now (H14; reported).** As the H14 section. With both fields at their defaults, AC1 holds (bit-identical).
 
 If AC2 or AC4 fails, the builder stops and reports to the owner. The scan also reports the history search with the search on (the held
 glide coordinate included) against Step 2's table, and its cost.

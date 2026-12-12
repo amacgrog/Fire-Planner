@@ -13,6 +13,8 @@ A bug found in `src/` is reported, not fixed in passing. No push, no PR without 
 keys). Docs, README and the badge go in the commit of the change they describe; every commit passes `npm run analyze`'s module-map
 check.
 
+**Order (revised 2026-12-12):** 1, 2, 3, 4a, 4c, 4b, 4, 5, 6, 7.
+
 **Commit order.** The engine change is user-visible and moves about 60 tests and three baselines, so **Tasks 1-4 land as one
 commit** (engine, inputs, switch, tests, copy, README, badge, docs, baselines). Working commits inside them are squashed before
 Task 5, so no commit fails `npm test` or ships stale copy. Task 4b's new household helper and scan options are kept out of that
@@ -289,6 +291,37 @@ docs commits in between, so rebuild: create the squashed commit from the final t
 message; the builder picks the simpler, recorded in the ledger). Task 4b's WIP is reapplied after Task 4a with `git apply --3way`
 (a hand merge expected in `test-inventory.md` only); 4a changes only runs with sliders set or a later retirement with sliders, so the
 4b households (sliders 0) are unaffected and their calibration stands.
+
+## Task 4c: when a Build plan buys (H14, H15) (Opus; after 4a, before 4b)
+
+Spec: "When a Build plan buys (H14, H15)".
+1. Inputs (US): `bondBuyStart` (`'retire'` | `'now'`, default `'retire'`; `FIELDS` `values` / `fallback`), `bondBuyYears` (0-15, default
+   0 = the reserve's length; round and clamp). `defaults.js`, `normalize-state.js`, `fields.js`, the markup (a radio pair and a range
+   slider under the "Bonds you own now" group, hidden for Held, for a plan retiring now and with no reserve and no bridge, with the
+   percent-style value output; descriptor under ~70 characters and an info tip), the render's hiding, the fingerprint (each away from
+   its default, under Build with a reserve or a bridge) and `monteCarloSeed` (left out by name). MCP description.
+2. Engine: `planBondLadder` gains `buyYears` and `buyNow` (defaults give today's result bit for bit) and returns `buyStartYear` /
+   `buyEndYear` (the ramp's years) beside `rotationStartYear` / `rotationEndYear` (the maintained rules still start after
+   `rotationEndYear = R - 1`). Before retirement: `buyStartYear = max(0, R - X)`, `buyEndYear = R - 1`. Now: `buyStartYear = 0`,
+   `buyEndYear = min(X, R) - 1`, and the ramp's targets are the today's-dollar targets (Task 4a's `defl`). `rotateIntoBondLadder` runs
+   only for `buyStartYear <= year <= buyEndYear` with `progress` over that window (the bridge's ramp too); after `buyEndYear` it buys
+   nothing. Every reader of `rotationStartYear` that means the ramp (the bridge's `prevProgress` ~1771, the window-end reports
+   `bondSplitHeld` / `bridgeFilled` ~1761-1762) is checked and switched to the buy window where it means the ramp. No new year-body
+   mutable (or one in `scalarSnapshot` if needed).
+3. Vitest (`bond-held-now.test.js` or a new `bond-buy-start.test.js`, hand figures with HAND-style pins, inflation 0 and bond return 0
+   where steps are compared): defaults equal today's run (`toStrictEqual`) for a later retiree; "before" with X = 2 on a 5-year
+   reserve buys in the last 2 years only; "now" with X = 3, retiring in 10 years: the bonds reach the today's-dollar target by the end
+   of year 2 and nothing is bought in years 3-9 (with bond return 5%, the bonds grow untouched: trace equals target x 1.05^k); X longer
+   than the years to retirement ends at retirement; a retire-now plan and Held ignore both fields; Canada untouched (keys patched in
+   give an equal run). `normalizeState` and fingerprint cases.
+4. UI: `test_bond_reserve.js` (Task 4) gains: the controls hidden for Held and retire-now, shown for a later Build plan; switching to
+   "Now" + `change` + `__test_flushRender()` changes `fireProjectionRows[0]`'s bonds (CLAUDE.md checklist 4); Undo restores; 390x844 no
+   overflow.
+5. Docs: `engine.md` (the buy window), `inputs-and-ui.md` (the two fields), README (a bullet), `test-inventory.md`. The badge stays
+   V239. `npm run analyze`, `node tests/engine_purity.js`, `node tests/estimate_sites.js`, `npm run test:unit`, the scratch
+   bit-identity comparison (defaults: a few later retirees, held, retire-now unchanged), `npm run build`.
+6. Task 6 gains AC7: `history_draw_scan.mjs --buy-now [X]` on the 32 later-retiring households, "now" at X = the reserve's length
+   against the default, 2 and 5 years, glide 0 and 5; results in `docs/reference.md`.
 
 ## Task 4b: the brokerage-heavy measurement (Opus; H12, AC6) — before the baselines
 
