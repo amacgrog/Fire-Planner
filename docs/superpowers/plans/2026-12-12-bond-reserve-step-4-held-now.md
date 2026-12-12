@@ -1,8 +1,8 @@
 # Bond reserve Step 4 (PR A): the reserve in place on day one, and the bonds you own now — implementation plan
 
 Spec: `docs/superpowers/specs/2026-12-12-bond-reserve-step-4-held-now-design.md` (revision 3). The owner decided H1-H13 on
-2026-12-12; N1-N6 follow the spec's recommendations unless the owner says otherwise (table at the end). **Nothing is built before
-the owner's go.**
+2026-12-12; N1-N6 as the spec recommends (owner, 2026-12-12). **The owner gave the go on 2026-12-12**, with the OK for the
+`us.json`, `ui_us.json` and `legacy_state.json` updates.
 
 Branch: `claude/bond-step4-held-20efa6`, from `main` at `d0d65fd9` (#165 merged; US V238, Canada V111). One PR. US badge V239 (the
 next free number; check `main` before the bump). Canada unchanged.

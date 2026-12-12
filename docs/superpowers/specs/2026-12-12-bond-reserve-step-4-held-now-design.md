@@ -93,7 +93,7 @@ Anti-goals (a failure even if it works):
 | H12 | Measure brokerage-heavy early retirees before fixing the rule? | **Yes**: 24 synthetic households (AC6), before the baselines are re-recorded. |
 | H13 | Fill a retire-now Build plan's bridge from spare cash above the cash reserve? | **Yes, the bridge only**, as Held does it, after the owned brokerage bonds. |
 
-Still open, with a recommendation: N1-N6 at the end.
+N1-N6 at the end: the owner took the recommendations (2026-12-12).
 
 ## The design
 
@@ -385,7 +385,7 @@ now at 57 with an empty brokerage and a 5-year bridge"):
   that retire now. They set the switch (H9); the reserve's own cases are rewritten. Root UI scripts: 3 of 52 failed
   (`test_bond_reserve.js` as expected, `test_conversion_schedule.js` and `test_plan_optimizer.js` picked households).
 
-## Still open (recommendations)
+## N1-N6 (owner: recommendations taken, 2026-12-12; N4 legacy_state.json update OK'd)
 
 | # | Question | Recommendation |
 |---|---|---|
