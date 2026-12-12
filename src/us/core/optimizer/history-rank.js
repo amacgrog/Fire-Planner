@@ -21,7 +21,8 @@ export function outcomeOf(value, depleted) {
 }
 
 // Runs `plan` (or no plan (planMode 'off') when null; pass the automatic plan explicitly to run it) on `inputs` over every historical start year with a full run of data. Yields
-// { kind: 'step' } after each start year; returns { outcomes, survived, failedYears, n } (failedYears: the years from each depleted path's first short year to the plan's end, summed), each outcome the after-tax end value in the start
+// { kind: 'step' } after each start year; returns { outcomes, survived, failedYears, n } (failedYears: the years from each depleted
+// path's first short year to the plan's end, summed), each outcome the after-tax end value in the start
 // year's dollars (divided by the last row's cumulative inflation factor).
 export function* historyOutcomeSteps(ctx, inputs, plan) {
   const lastStart = HIST.length - 1 - projectionYearsOf(inputs);
@@ -50,7 +51,8 @@ export function* historyOutcomeSteps(ctx, inputs, plan) {
   return { outcomes, survived, failedYears, n: outcomes.length };
 }
 
-// The stats a ranking reads: how many paths survived, the failed years summed over the paths (0 when not given), the outcome at the 10% rank (0 when more than 10% ran out) and the median.
+// The stats a ranking reads: how many paths survived, the failed years summed over the paths (0 when not given), the outcome at the
+// 10% rank (0 when more than 10% ran out) and the median.
 export function statsOf(outcomes, survived, failedYears = 0) {
   const n = outcomes.length;
   if (n === 0) return { survived: 0, n: 0, failedYears: 0, worst10: 0, median: 0 };
@@ -64,7 +66,8 @@ export function statsOf(outcomes, survived, failedYears = 0) {
   };
 }
 
-// The key order of each ranking; a key is a count (survived: compared exactly; failedYears: fewer is better, with a tolerance) or a dollar figure (compared with a tolerance).
+// The key order of each ranking; a key is a count (survived: compared exactly; failedYears: fewer is better, with a tolerance) or a
+// dollar figure (compared with a tolerance).
 const keysOf = (ranking) => (ranking === 'histSurvive' ? ['survived', 'failedYears', 'worst10', 'median'] : ['worst10', 'survived', 'failedYears', 'median']);
 
 // The tolerance of a dollar key against the incumbent's value: material (D10) a rise of at least max(floor, 3%); fine (D20)

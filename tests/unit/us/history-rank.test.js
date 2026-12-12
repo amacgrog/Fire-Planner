@@ -4,7 +4,7 @@ import { it, afterAll, expect } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 82;
+const NEW_COUNT = 84;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -107,6 +107,7 @@ it('historyBetter, histSurvive, material: failed years after survived, by max(1,
   c.expect(historyBetter('histSurvive', st(15, 5000, 50, 42), inc, true)).toBe(false);
   const few = st(15, 1000, 50, 10);
   c.expect(historyBetter('histSurvive', st(15, 1000, 50, 9), few, true)).toBe(true);
+  c.expect(historyBetter('histSurvive', st(15, 1000, 50, 11), few, true)).toBe(false);
 });
 
 it('historyBetter, histSurvive, fine: any difference in failed years decides', async () => {
@@ -189,7 +190,8 @@ it('historyOutcomeSteps: survived / n equals the historical view success rate, o
   c.expect(result.outcomes.length).toBe(result.n);
   c.expect(result.survived / result.n).toBe(ref.successRate);
   c.expect(result.outcomes.every((x) => x >= 0)).toBe(true);
-  // At the default household (2 reserve years) 4 of 41 start years deplete, so this sum is not trivially 0.
+  // The default household has depleted cycles at the 2-year default, so this sum is not trivially 0.
+  c.expect(result.survived < result.n).toBe(true);
   const failedOf = (cycles) =>
     cycles.reduce((t, cy) => (cy.depletedAge ? t + cy.rows.length - cy.rows.findIndex((r) => r.age === cy.depletedAge) : t), 0);
   c.expect(result.failedYears).toBe(failedOf(ref.cycles));
@@ -217,7 +219,8 @@ it('historyOutcomeSteps: survived / n equals the historical view success rate, o
   check(sc2, sc2.inputs, plan);
 });
 
-// A renter drawing about 7% with rent and healthcare: 41 of 68 start years deplete at the default 2 reserve years, so failedYears is not trivially 0.
+// A renter drawing about 7% with rent and healthcare: many start years deplete at the default 2 reserve years, so failedYears is
+// not trivially 0.
 it('historyOutcomeSteps: failedYears sums the years from each depleted cycle first short year to the end', async () => {
   const w = await world();
   const { historyOutcomeSteps } = await w.load('us/core/optimizer/history-rank.js');
@@ -237,6 +240,8 @@ it('historyOutcomeSteps: failedYears sums the years from each depleted cycle fir
   c.expect(result.failedYears).toBe(sum);
   c.expect(result.failedYears > 0).toBe(true);
   // Rows run from 65 to 95 (31 rows) and A's age is the row age: a cycle first short at age a contributes 96 - a.
-  c.expect(dep[0].rows.length).toBe(31);
-  c.expect(dep[0].rows.length - dep[0].rows.findIndex((r) => r.age === dep[0].depletedAge)).toBe(96 - dep[0].depletedAge);
+  if (dep.length > 0) {
+    c.expect(dep[0].rows.length).toBe(31);
+    c.expect(dep[0].rows.length - dep[0].rows.findIndex((r) => r.age === dep[0].depletedAge)).toBe(96 - dep[0].depletedAge);
+  }
 });
