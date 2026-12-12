@@ -65,7 +65,7 @@ keep separate data; use scenario export and import to move a plan between copies
 **Investments and withdrawals**
 - Separate return assumptions for stocks, bonds and cash; dividends and interest taxed yearly; cost basis tracked on
   the taxable account.
-- A bond reserve sized in years of expenses (loan payments included, a home purchase's cash left out), built before retirement and refilled after it (a new US plan starts with 2 years, Canada with 5). Its start choice (build or held)
+- A bond reserve sized in years of expenses (loan payments included, a home purchase's cash left out), built before retirement and refilled after it (a new US plan starts with 2 years, Canada with 5). US: an optional "Move the bonds to stocks over (years)" setting (0-15, off by default) shrinks the reserve evenly to nothing after it is complete, with no tax, instead of holding it for life. Its start choice (build or held)
   sits under its label, so both buttons stay inside the form on a phone.
 - The bond reserve can start held (opt-in): the balances you enter already include the bonds, with nothing sold and no tax, and the reserve is in bonds from the first year, so a crash in the first retired years falls on the stocks only. The default builds it from stocks over the years before retirement (a plan that retires this year: over its first retired years), and says so for a plan that retires this year.
 - US: a slider sets how much of the retirement bond reserve sits in traditional accounts and how much in Roth (default all traditional first, as before). It applies to the held reserve, the build before retirement and each refill; when the accounts cannot hold the share, a line under the slider says what the reserve held at retirement.
@@ -133,7 +133,7 @@ keep separate data; use scenario export and import to move a plan between copies
 - Markers for fields still at their example values, and a warning for modeling assumptions outside a realistic range.
 - Plain statements of what the projection takes on trust: a "Before you rely on this" note on the wizard's first step and
   in the methodology card (you spend and save what you entered and owe nothing you left out), an "Assumptions: what stays
-  fixed" section (one rate per holding, the bond reserve, contributions, no rebalancing or glide path, the guardrail rule),
+  fixed" section (one rate per holding, the bond reserve, contributions, no rebalancing or glide path unless you set the bonds to move to stocks, the guardrail rule),
   spending help in the wizard, the spending bubble and the guidance card (12 months of actual spending, irregular costs, cards paid in
   full), and return and inflation bubbles that point to the Market scenario card and the Historical and Monte Carlo views.
   The methodology card's "How this was checked" section says what was verified and what was not: the hand-worked

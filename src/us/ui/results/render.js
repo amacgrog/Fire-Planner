@@ -7,7 +7,7 @@ import { CURRENT_YEAR } from '../../../shared/core/inputs/current-year.js';
 import { dynApplyVisibility } from '../../../shared/ui/inputs/dynamic-lists.js';
 import { displayValue } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
-import { getBondYears, getBridgeYears } from '../../../shared/core/projection/year-factors.js';
+import { getBondGlideYears, getBondYears, getBridgeYears } from '../../../shared/core/projection/year-factors.js';
 import { renderTable } from '../../../shared/ui/results/projection-table.js';
 import { computeCountedEstimateIds, markDefaultFields, renderEstimateBadges } from '../../../shared/ui/inputs/estimate-badges.js';
 import { renderEstimateReview } from '../../../shared/ui/inputs/estimate-review.js';
@@ -114,8 +114,14 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
     if (!bondNote.hidden) {
       // The build window is the larger of the two reserves' lengths.
       const n = Math.max(Math.ceil(bondYearsNow), Math.ceil(bridgeYearsNow));
-      bondNote.textContent = `You retire this year: the reserve is built over your first ${n === 1 ? 'year' : n + ' years'}. Choose held if you already own these bonds.`;
+      bondNote.textContent = `You retire this year: the reserve is built over your first ${n === 1 ? 'year' : n + ' years'}. Choose held if you already own these bonds.${getBondGlideYears(state) > 0 && bondYearsNow > 0 ? ` The bought reserve then moves to stocks over ${getBondGlideYears(state)} years.` : ''}`;
     }
+    // The glide's method-panel paragraph and clauses show only while it is on (a reserve of 0 years has nothing to move).
+    const glideNow = bondYearsNow > 0 ? getBondGlideYears(state) : 0,
+      glideNote = document.getElementById('bondGlideMethodNote');
+    glideNote.hidden = glideNow === 0;
+    glideNote.textContent = glideNow > 0 ? `Your retirement bonds move into stocks over ${glideNow} years after the reserve is complete (see Retirement bonds).` : '';
+    for (const el of document.querySelectorAll('.bond-glide-clause')) el.hidden = glideNow === 0;
     const fundedYears = selected.ladderTarget
       ? bondAtRetirement / (selected.ladderTarget / getBondYears(state))
       : 0;
