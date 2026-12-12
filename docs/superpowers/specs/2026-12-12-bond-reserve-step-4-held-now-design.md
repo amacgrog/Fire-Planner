@@ -93,6 +93,8 @@ Anti-goals (a failure even if it works):
 | H13 | Fill a retire-now Build plan's bridge from spare cash above the cash reserve? | **Yes, the bridge only**, as Held does it, after the owned brokerage bonds. |
 | H14 | When does a Build plan buy, and over how many years? | **A choice, in Step 4** (owner, 2026-12-12): "Start buying the bonds": **before retirement** (default, today's) or **now**; and **"Buy over (years)"**, X, for both (default: the reserve's length, so nothing moves). "Now" buys from this year over X years, then the bonds simply grow at the bond return until retirement, with no rebalancing ("it's unlikely that the person holding the bonds is going to continuously rebalance"). |
 | H15 | Does X apply to both choices? | **Yes** (controller's ruling on the owner's fold-in, stated to the owner; default = the reserve's length). |
+| H16 | "Now" bonds short at retirement: top up in the last working year, or year by year after retiring? | **Last working year**, to the full reserve (owner, 2026-12-12, on the Fable review's recommendation): the reserve is full on day one of retirement, the bridge has no yearly top-up, and a working-year sale rarely touches ACA income. |
+| H17 | "Now": buy bonds with spare income before retirement in the history runs? | **No** (owner, on the recommendation): under "Now" the bucket mode's surplus routing and refill are off before retirement. |
 
 N1-N6 at the end: the owner took the recommendations (2026-12-12).
 
@@ -173,34 +175,50 @@ unchanged except for item 4 (a retire-now Build plan's top-up never sells broker
 owned Roth bonds with `bondTradPct` 100 are later pushed back toward traditional by the top-up's split; the slider tip says the split
 setting governs where the reserve sits after day one.
 
-### When a Build plan buys (H14, H15)
+### When a Build plan buys (H14-H17)
 
-Two US fields, shown under Build with a reserve or a bridge, hidden for Held and for a plan retiring now (it buys on day one):
-- `bondBuyStart`: `'retire'` (default; "Before retirement") or `'now'` ("Now"). An enum: a `FIELDS` `values` / `fallback` guard in
-  `normalizeState`.
+Revised after a Fable review (2026-12-12); H16 and H17 decided by the owner on its recommendation.
+
+Two US fields, shown under Build with a reserve or a bridge, hidden for Held and for a plan retiring now (the engine's own test:
+`retirementYear < 1` after the death clamp, unrounded ages; it buys on day one):
+- `bondBuyStart`: `'retire'` (default; "Before retirement") or `'now'` ("Now"). An enum, guarded through its `FIELDS` choice as
+  `bondStart` is.
 - `bondBuyYears`: whole years 0-15, default 0, meaning "the reserve's length" (today's window, `max(ceil(bondYears),
-  ceil(bridgeYears))`). The plan fingerprint counts each only away from its default (and only under Build with a reserve or a
-  bridge); `monteCarloSeed` leaves them out by name. Not searched (a fact about the user's intent).
+  ceil(bridgeYears))`); the slider at 0 reads "the reserve's length (N years)". An explicit X stays fixed when the history search
+  changes `bondYears`; X = 0 follows it. The fingerprint counts each only away from its default, under Build with a reserve or a
+  bridge; `monteCarloSeed` leaves them out by name. Not searched.
 
-The engine (a plan retiring in year 1 or later; Build; X = `bondBuyYears || windowYears`):
-- **Before retirement:** the ramp's window is the X years before retirement (`rotationStartYear = max(0, R - X)`), toward the
-  nominal targets, as today. X = the reserve's length is today's window exactly (bit-identical).
-- **Now:** a buy window from year 0 over `min(X, R)` years. The ramp buys toward the targets **in today's dollars** (the same
-  deflated targets the sliders are capped at, N1), `progress` over the buy window, owned bonds counted as today (N2). After the buy
-  window the ramp **buys nothing**: the bonds grow (or fall) with the bond return until retirement, with no rebalancing. At retirement
-  the maintained rules take over as for any plan: an excess is trimmed back to stocks at the first maintained year; a shortfall is
-  topped up by the yearly top-up (for a later retiree its last resort may sell brokerage, as today, H11's scope). `rotationEndYear`
-  stays `R - 1`, so no maintained rule, trim or glide runs before retirement. If X is longer than the years to retirement, buying ends
-  at retirement (the buy window is `min(X, R)`; its progress reaches 1 in year `R - 1`).
-- The bridge follows the same window and unit as the reserve.
-- A plan retiring now ignores both fields (day one, retirement accounts only). Held ignores them.
+The engine (Build, a plan retiring in year 1 or later; R = `ceil(retirementYear)`; X = `bondBuyYears || windowYears`):
+- **Before retirement:** the ramp runs over the X years before retirement (`max(0, R - X)` to `R - 1`) toward the nominal targets,
+  as today. X = the reserve's length is today's window exactly (bit-identical).
+- **Now:** the ramp runs from year 0 over `min(X, R)` years toward the targets **in today's dollars** (the deflated targets of the
+  sliders' cap, N1; year-0 dollars throughout, so slightly under in real terms by year X - 1), owned bonds counted (N2). Then:
+  - **Between the buy window and retirement nothing is bought** (H17): the bonds grow or fall with the bond return. In the bucket mode
+    (history, Monte Carlo) the year's surplus routing into bonds and the withdrawal-year refill are also off before retirement under
+    "Now" (today they run in working years toward the year's target); defaults unchanged.
+  - **In the last working year (R - 1) a top-up to the full reserve** (H16): the ordinary ramp's final step toward the nominal
+    targets, buying only what is missing (usually nothing at the default rates, where the bonds outgrow inflation). So "now" and
+    "before retirement" arrive at retirement with the same full reserve and differ only in when they bought. Any excess is trimmed
+    back to stocks at the first maintained year (bridge bonds above target stay in the bridge until 59 1/2). With X >= R the buy
+    window and the top-up meet, and the two choices give the same reserve at retirement.
+  - The bridge follows the same windows and units. A bridge that ends inside the gap years (a death before retirement) reports
+    against `min(1, (year - buyStart) / buyLen)` of the today's-dollar bridge target.
+- `rotationEndYear` stays `R - 1`: no maintained rule, trim or glide runs before retirement. The new windows are passed to the
+  unchanged `rotateIntoBondLadder` (the US engine passes the buy window's start and end and, under "now", the deflated targets), so
+  Canada, the test switch's retire-now ramp and the direct callers are untouched.
+- A plan retiring now and Held ignore both fields.
 
-What the user sees: a radio pair and a slider (`Buy over N years`), with a one-line descriptor and an info tip: "Now" buys over the
-next X years and then lets the bonds ride until retirement; at retirement the planner trims any excess back to stocks or tops up a
-shortfall. Default leaves the page and every saved plan unchanged.
+What the user sees: the first start button "Build before retirement" is renamed ("Build it up"), and under it a radio pair "Start
+buying: Before retirement / Now" and a slider "Buy over N years". The info tip says what "Now" does and what it costs: the bonds
+earn the bond return instead of the stock return for the extra years, and a bridge (brokerage) is bought by a taxed sale while
+working; for a couple retiring years apart, purchases can fall in years when one partner is retired and on ACA. Every tip that says
+the reserve is built "before retirement" or "over the build window" (`src/us/index.html` ~124, ~126, ~127, ~129, the method text
+~368, and a US-only clause in the shared `methodAssumptions.html`) is corrected. Defaults leave the page and every saved plan
+unchanged.
 
 Measurement (AC7, reported): on the 32 later-retiring households, "now" at X = the reserve's length against "before retirement",
-2 and 5 years, glide 0 and 5: lasting and failed years, medians, standard-projection end value, Monte Carlo success.
+2 and 5 years, glide 0 and 5: lasting and failed years, medians, standard-projection end value, Monte Carlo success, and how much the
+last-working-year top-up bought.
 
 ### What a retire-now household gets
 

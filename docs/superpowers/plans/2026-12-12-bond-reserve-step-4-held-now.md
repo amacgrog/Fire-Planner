@@ -284,7 +284,7 @@ an Opus review of this task (same day).
    checks, `node tests/survivor_symmetry.js`, `node tests/refill_taxable.js`, `node tests/engine_purity.js`,
    `node tests/state_modules.js`, `npm run analyze`, and the UI scripts touched. Working commits.
 
-**The squash and Task 4b after 4a.** The docs-only commits 08a1c7cc, 30ca1e66 and 958c6d00 stay as their own commits; the squash
+**The squash and Task 4b after 4a.** The docs-only commits (08a1c7cc, 30ca1e66, 958c6d00, a3ad7cdb, 5748f331 and the H16/H17 revision) stay as their own commits; the squash
 folds only the working commits of Tasks 1-4 (`git reset --soft` onto the last docs commit's parent chain is not possible across the
 docs commits in between, so rebuild: create the squashed commit from the final tree minus the docs commits, by `git reset --soft
 958c6d00` after first moving 958c6d00's two doc edits into the squashed tree — or keep 958c6d00 inside the squash and say so in its
@@ -292,36 +292,45 @@ message; the builder picks the simpler, recorded in the ledger). Task 4b's WIP i
 (a hand merge expected in `test-inventory.md` only); 4a changes only runs with sliders set or a later retirement with sliders, so the
 4b households (sliders 0) are unaffected and their calibration stands.
 
-## Task 4c: when a Build plan buys (H14, H15) (Opus; after 4a, before 4b)
+## Task 4c: when a Build plan buys (H14-H17) (Opus; after 4a, before 4b)
 
-Spec: "When a Build plan buys (H14, H15)".
-1. Inputs (US): `bondBuyStart` (`'retire'` | `'now'`, default `'retire'`; `FIELDS` `values` / `fallback`), `bondBuyYears` (0-15, default
-   0 = the reserve's length; round and clamp). `defaults.js`, `normalize-state.js`, `fields.js`, the markup (a radio pair and a range
-   slider under the "Bonds you own now" group, hidden for Held, for a plan retiring now and with no reserve and no bridge, with the
-   percent-style value output; descriptor under ~70 characters and an info tip), the render's hiding, the fingerprint (each away from
-   its default, under Build with a reserve or a bridge) and `monteCarloSeed` (left out by name). MCP description.
-2. Engine: `planBondLadder` gains `buyYears` and `buyNow` (defaults give today's result bit for bit) and returns `buyStartYear` /
-   `buyEndYear` (the ramp's years) beside `rotationStartYear` / `rotationEndYear` (the maintained rules still start after
-   `rotationEndYear = R - 1`). Before retirement: `buyStartYear = max(0, R - X)`, `buyEndYear = R - 1`. Now: `buyStartYear = 0`,
-   `buyEndYear = min(X, R) - 1`, and the ramp's targets are the today's-dollar targets (Task 4a's `defl`). `rotateIntoBondLadder` runs
-   only for `buyStartYear <= year <= buyEndYear` with `progress` over that window (the bridge's ramp too); after `buyEndYear` it buys
-   nothing. Every reader of `rotationStartYear` that means the ramp (the bridge's `prevProgress` ~1771, the window-end reports
-   `bondSplitHeld` / `bridgeFilled` ~1761-1762) is checked and switched to the buy window where it means the ramp. No new year-body
-   mutable (or one in `scalarSnapshot` if needed).
-3. Vitest (`bond-held-now.test.js` or a new `bond-buy-start.test.js`, hand figures with HAND-style pins, inflation 0 and bond return 0
-   where steps are compared): defaults equal today's run (`toStrictEqual`) for a later retiree; "before" with X = 2 on a 5-year
-   reserve buys in the last 2 years only; "now" with X = 3, retiring in 10 years: the bonds reach the today's-dollar target by the end
-   of year 2 and nothing is bought in years 3-9 (with bond return 5%, the bonds grow untouched: trace equals target x 1.05^k); X longer
-   than the years to retirement ends at retirement; a retire-now plan and Held ignore both fields; Canada untouched (keys patched in
-   give an equal run). `normalizeState` and fingerprint cases.
-4. UI: `test_bond_reserve.js` (Task 4) gains: the controls hidden for Held and retire-now, shown for a later Build plan; switching to
-   "Now" + `change` + `__test_flushRender()` changes `fireProjectionRows[0]`'s bonds (CLAUDE.md checklist 4); Undo restores; 390x844 no
-   overflow.
-5. Docs: `engine.md` (the buy window), `inputs-and-ui.md` (the two fields), README (a bullet), `test-inventory.md`. The badge stays
-   V239. `npm run analyze`, `node tests/engine_purity.js`, `node tests/estimate_sites.js`, `npm run test:unit`, the scratch
-   bit-identity comparison (defaults: a few later retirees, held, retire-now unchanged), `npm run build`.
-6. Task 6 gains AC7: `history_draw_scan.mjs --buy-now [X]` on the 32 later-retiring households, "now" at X = the reserve's length
-   against the default, 2 and 5 years, glide 0 and 5; results in `docs/reference.md`.
+Spec: "When a Build plan buys (H14-H17)" (revised after a Fable review; H16, H17 owner-decided).
+1. **Inputs (US):** `bondBuyStart` (`'retire'` | `'now'`, default `'retire'`; guarded through its `FIELDS` choice as `bondStart`),
+   `bondBuyYears` (0-15, default 0; round and clamp). `defaults.js`, `normalize-state.js`, `fields.js` (MCP description), the
+   markup: rename the first start button ("Build it up"); under the start buttons a radio pair and a range slider with a years output
+   that reads "the reserve's length (N years)" at 0; descriptor under ~70 characters; info tip per the spec (what "Now" does and
+   costs). Hidden for Held, for a plan retiring now (the engine's test, the same the 4a sliders use) and with no reserve and no bridge.
+   Fingerprint (each away from its default, under Build with a reserve or a bridge), `monteCarloSeed` (left out by name). Copy fixes:
+   `src/us/index.html` ~124, ~126, ~127, ~129, ~368 and a US-only clause in `src/shared/partials/methodAssumptions.html` ~4 (Canada's
+   built page text unchanged: check the built Canada file).
+2. **Engine (US only; `planBondLadder` and `rotateIntoBondLadder` unchanged in signature and result):** in `run-projection.js`
+   compute R = `ceil(retirementYear)`, X, and the buy window: before retirement `[max(0, R - X), R - 1]`; now `[0, min(X, R) - 1]`
+   plus the top-up year R - 1. Pass to `rotateIntoBondLadder` per year: in the buy window, `rotationStartYear` / `rotationEndYear` =
+   the buy window and (now) the targets / `defl` (Task 4a's deflator); in year R - 1 under "now" (when outside the buy window),
+   `progress` 1 toward the nominal targets (pass a window of that single year); in the gap years no call. Under "now" in bucket mode,
+   gate the surplus routing (~1792, `year-modes.js` ~19-25) and the withdrawal-year refill to `year > rotationEndYear` (defaults
+   bit-identical). The bridge-ends-in-ramp report (~1770-1774): under "now", `prevProgress = min(1, (year - buyStart) / buyLen)` on the
+   today's-dollar bridge target, gap years included. `bondSplitHeld` / `bridgeFilled` / `bridgeShortfall` stay at R - 1 against the
+   nominal targets. No new year-body mutable (or `scalarSnapshot` if one is needed). Check every `ladder.rotationStartYear` reader.
+3. **Vitest** (`tests/unit/us/bond-buy-start.test.js`, HAND-style pins; the reserve in one account kind: `bondTradPct` 100 with enough
+   traditional; compare growth year to year as previous x 1.05 in the same process or with a written tolerance, never a `Math.pow`
+   literal): defaults `toStrictEqual` today's run for a later retiree (single and couple); "before" with X = 2 on a 5-year reserve
+   buys in the last 2 years only; "now" with X = 3 retiring in 10 years: the bonds reach the today's-dollar target at the end of year 2,
+   then grow untouched in years 3-8 (k = year - 2), and year 9 tops up to the nominal target only if short (a case where it buys: bond
+   return 0 and inflation 2%; a case where it buys nothing: bond return 5%, inflation 0); X >= R gives the same reserve at retirement
+   as "before"; bucket mode under "now": no bond purchase in a working surplus year; a couple retiring years apart; a bridge-only plan
+   under "now"; "now" with the sliders at the cap (the ramp buys nothing); a death in a gap year (the bridge report); a retire-now plan
+   and Held ignore both fields; Canada untouched (keys patched in give an equal run); `normalizeState` and fingerprint cases.
+4. **UI** (`test_bond_reserve.js`, Task 4): the controls hidden for Held and retire-now, shown for a later Build plan; "Now" + `change`
+   + `__test_flushRender()` changes the rows' bonds (CLAUDE.md checklist 4); Undo restores; the renamed button; 390x844 no overflow.
+5. **Docs:** `engine.md` (the buy window, the top-up, the bucket gate), `inputs-and-ui.md` (the fields), `cliff-plan.md` (ramp sales
+   in more working years, ACA for staggered couples), `market-scenarios.md` (a scenario before retirement hits bonds bought early),
+   README (a bullet), `test-inventory.md`. Badge stays V239. `npm run analyze`, `node tests/engine_purity.js`,
+   `node tests/estimate_sites.js`, `npm run test:unit`, a scratch bit-identity comparison at the defaults (later retirees, held,
+   retire-now, Canada), `npm run build`.
+6. **Task 6 gains AC7:** `history_draw_scan.mjs --buy-now [X]` on the 32 later-retiring households, per the spec; results in
+   `docs/reference.md`.
+7. **Commits:** Task 4c stays its own commit after the Tasks 1-4 squash (bit-identical at defaults, easier to review and bisect).
 
 ## Task 4b: the brokerage-heavy measurement (Opus; H12, AC6) — before the baselines
 
