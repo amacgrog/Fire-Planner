@@ -1,5 +1,5 @@
 // The history search (optimizer plan quality, Part 3, Task 5; src/us/core/optimizer/history-search.js): the statuses, the searched
-// settings (the bond settings off by default, Step 0; the other cases pass `bonds: true`), the floor (candidate 0 kept on a tie), `isNow` (candidate 0 winning), the memo (a return to the current settings gets
+// settings (the bond settings, the size and glide as one pair, off by default, Step 0; the other cases pass `bonds: true`), the floor (candidate 0 kept on a tie), `isNow` (candidate 0 winning), the memo (a return to the current settings gets
 // the automatic plan), the material threshold, the budget, the re-rank of Optimize's trials and its dedupe, determinism. Synthetic
 // and grid households only.
 // Budgets of 3 or less with reRank false, except the two re-rank cases; the full default search is measured in a scratch script,
@@ -8,8 +8,9 @@ import { it, afterAll, expect } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 import { scanHouseholds } from '../helpers/scan-grid.mjs';
+import { drawHouseholds } from '../helpers/draw-households.mjs';
 
-const NEW_COUNT = 71;
+const NEW_COUNT = 84;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -91,14 +92,14 @@ it('searchedFields: single 62, no Roth, conversions off; a couple with B at 55 a
   const S = await setup();
   const money = { trad401kA: 400000, tradIraA: 0, trad401kB: 0, tradIraB: 0, rothIraA: 0, roth401kA: 0, rothIraB: 0, roth401kB: 0 };
   const single = { ...money, singlePerson: true, retireAgeA: 62, retireAgeB: 50, rothIraB: 9000, bondStart: 'build', rothConvEnabled: false };
-  c.expect(S.hs.searchedFields(single, true)).toStrictEqual(['bondYears']);
+  c.expect(S.hs.searchedFields(single, true)).toStrictEqual(['bondYears', 'bondGlideYears']);
   const couple = { ...money, singlePerson: false, retireAgeA: 62, retireAgeB: 55, rothIraB: 9000, bondStart: 'build', rothConvEnabled: true };
-  c.expect(S.hs.searchedFields(couple, true)).toStrictEqual(['bondYears', 'bondTradPct', 'bridgeBondYears', 'rothConvEnabled']);
+  c.expect(S.hs.searchedFields(couple, true)).toStrictEqual(['bondYears', 'bondGlideYears', 'bondTradPct', 'bridgeBondYears', 'rothConvEnabled']);
   // D19: conversions on count as Roth money; off, the split is not searched without Roth money
-  c.expect(S.hs.searchedFields({ ...single, rothConvEnabled: true }, true)).toStrictEqual(['bondYears', 'bondTradPct', 'rothConvEnabled']);
-  c.expect(S.hs.searchedFields({ ...single, retireAgeA: 59 }, true)).toStrictEqual(['bondYears', 'bridgeBondYears']);
+  c.expect(S.hs.searchedFields({ ...single, rothConvEnabled: true }, true)).toStrictEqual(['bondYears', 'bondGlideYears', 'bondTradPct', 'rothConvEnabled']);
+  c.expect(S.hs.searchedFields({ ...single, retireAgeA: 59 }, true)).toStrictEqual(['bondYears', 'bondGlideYears', 'bridgeBondYears']);
   // B's money and age count only for a couple
-  c.expect(S.hs.searchedFields({ ...single, singlePerson: true, rothIraA: 0, trad401kA: 0, trad401kB: 5000, rothConvEnabled: false }, true)).toStrictEqual(['bondYears']);
+  c.expect(S.hs.searchedFields({ ...single, singlePerson: true, rothIraA: 0, trad401kA: 0, trad401kB: 5000, rothConvEnabled: false }, true)).toStrictEqual(['bondYears', 'bondGlideYears']);
   // D22: bonds already held, only conversions are searched
   c.expect(S.hs.searchedFields({ ...couple, bondStart: 'held' }, true)).toStrictEqual(['rothConvEnabled']);
   c.expect(S.hs.searchedFields({ ...couple, bondStart: 'held', rothConvEnabled: false }, true)).toStrictEqual([]);
@@ -291,4 +292,40 @@ it('re-rank: Optimize trials ranked on history, eligible only, the winner never 
       c.expect(out.some((x) => x.plan === r.plan || JSON.stringify(x.plan) === JSON.stringify(r.plan))).toBe(true);
       c.expect(r.runPlan).toBe(r.plan);
     } else c.expect(r.plan).toBe(null);
+  }));
+
+// Pure, on hand-built inputs (well under 0.1 s): the (size, glide) pairs against the incumbent's settings.
+it('bondPairsFor: pairs by size then glide, the 0-year pair keeps the incumbent glide, the incumbent not re-tried', async () => {
+  const S = await setup();
+  const P = (bondYears, bondGlideYears) => ({ bondYears, bondGlideYears });
+  const all = (g0) => [P(0, g0), P(2, 0), P(2, 5), P(3, 0), P(3, 5), P(5, 0), P(5, 5), P(7, 0), P(7, 5), P(8, 0), P(8, 5)];
+  // the inputs' values (5, 0) are in the lists: the incumbent (5, 0) is left out
+  c.expect(S.hs.bondPairsFor(P(5, 0), P(5, 0))).toStrictEqual(all(0).filter((p) => !(p.bondYears === 5 && p.bondGlideYears === 0)));
+  // an incumbent at 0 years with glide 5: its own pair (0, 5) is not re-tried, and no (0, g > 0) is ever listed otherwise
+  c.expect(S.hs.bondPairsFor(P(0, 5), P(0, 5)).slice(0, 2)).toStrictEqual([P(2, 0), P(2, 5)]);
+  c.expect(S.hs.bondPairsFor(P(0, 5), P(0, 5)).length).toBe(10);
+  // the 0-year pair keeps the incumbent's glide (here 5), not the inputs'
+  c.expect(S.hs.bondPairsFor(P(5, 0), P(3, 5))[0]).toStrictEqual(P(0, 5));
+  c.expect(S.hs.bondPairsFor(P(5, 0), P(3, 5)).some((p) => p.bondYears === 0 && p.bondGlideYears !== 5)).toBe(false);
+  // the inputs' own values are added: size 4 and glide 3 join the lists
+  const own = S.hs.bondPairsFor(P(4, 3), P(8, 5));
+  c.expect(own.map((p) => `${p.bondYears}/${p.bondGlideYears}`).slice(0, 9)).toStrictEqual(['0/5', '2/0', '2/3', '2/5', '3/0', '3/3', '3/5', '4/0', '4/3']);
+  c.expect(own.length).toBe(18);
+  c.expect(own.some((p) => p.bondYears === 8 && p.bondGlideYears === 5)).toBe(false);
+});
+
+// The pair path: "4.5% renter retires now single" (draw households, index 24) at bondYears 2, ranked on histSurvive, budget 3:
+// candidate 0 is (2, 0), then (0, 0) and (2, 5) are tried.
+it('the pair: a glide win at a size the single-value path would have left (2, 5 over 0, 0)', async () =>
+  timed('pair', async () => {
+    const S = await setup();
+    const h = drawHouseholds()[24];
+    c.expect(h.name).toBe('4.5% renter retires now single');
+    await S.w.setState({ ...h.patch, bondYears: 2 });
+    const { r } = await S.search({ ranking: 'histSurvive', bonds: true, reRank: false, fields: ['bondYears', 'bondGlideYears'], budget: 3 });
+    console.log(`history-search pair: ranked ${r.ranked}, settings ${JSON.stringify(r.settings)}, changed ${JSON.stringify(r.changed)}, winner ${r.winner}`);
+    c.expect(r.ranked).toBe(3);
+    c.expect(r.searched).toStrictEqual(['bondYears', 'bondGlideYears']);
+    c.expect([r.settings.bondYears, r.settings.bondGlideYears]).toStrictEqual([2, 5]);
+    c.expect(r.changed).toStrictEqual(['bondGlideYears']);
   }));

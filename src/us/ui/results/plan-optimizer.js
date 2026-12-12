@@ -229,6 +229,7 @@ import { render } from './render.js';
       const a = r.from[f],
         b = r.settings[f];
       if (f === 'bondYears') return `retirement bonds ${a} → ${years(b)}`;
+      if (f === 'bondGlideYears') return `bonds moved to stocks over ${a} → ${years(b)}`;
       if (f === 'bondTradPct') return `bond split ${a}% → ${b}% traditional`;
       if (f === 'bridgeBondYears') return `bridge bonds ${a} → ${years(b)}`;
       return b ? 'conversions turned on' : 'conversions turned off';
@@ -625,7 +626,7 @@ import { render } from './render.js';
         without: { hist: n.survived / n.n, mc: mc(base, r.nowPlan) },
       };
     }
-    const from = { bondYears: j.copy.bondYears, bondTradPct: j.copy.bondTradPct, bridgeBondYears: j.copy.bridgeBondYears, rothConvEnabled: j.copy.rothConvEnabled };
+    const from = { bondYears: j.copy.bondYears, bondGlideYears: j.copy.bondGlideYears, bondTradPct: j.copy.bondTradPct, bridgeBondYears: j.copy.bridgeBondYears, rothConvEnabled: j.copy.rothConvEnabled };
     lastPlanSearch = { ...r, objective: j.ranking, searchedFor: j.key, rates, from, budget: j.budget, storedObjective: j.copy.storedPlan ? j.copy.storedPlan.objective : null, hadStored: !!j.copy.storedPlan };
     lastPlanSearchMs = performance.now() - j.t0;
     endJob('');
