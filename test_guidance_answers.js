@@ -21,6 +21,8 @@ async function open(browser, file, viewport = { width: 1280, height: 900 }) {
   page.on('pageerror', (e) => page._errors.push(e.message));
   await page.goto('file://' + plannerPath(file));
   await page.waitForFunction(() => typeof window.__test_guidanceAnswers === 'function' && window.__test_planVerdict() !== null);
+  // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b); the US default is 2 now, Canada's unchanged
+  if (file === 'Planner_US.html') await setField(page, 'bondYears', 5);
   await settle(page);
   return page;
 }

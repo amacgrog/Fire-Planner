@@ -10,6 +10,8 @@
 // standard engine and the historical engine.
 
 const US_R = {
+  // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b)
+  bondYears: 5,
   // "Early retiree": both retired now, well before 59.5, so every withdrawal
   // path (taxable, traditional with penalty, Roth ledger, bond buckets) runs.
   ageA: 52, ageB: 50, retireAgeA: 52, retireAgeB: 50,
@@ -38,7 +40,8 @@ const ALL_LISTS = { ...LISTS };
 const HI_INCOME = [{ amount: 400000, startAge: 52, endAge: 58, followGrowth: false, growth: 0 }];
 
 function usStd() {
-  const D = {};
+  // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b)
+  const D = { bondYears: 5 };
   const R = US_R;
   return [
     ['default', D],
@@ -123,8 +126,8 @@ function usStd() {
     ['R single self-employed cliff band', { ...R, singlePerson: true, retireAgeA: 60, incomeA: 82000, incomeKindA: 'self', acaEnabled: true }],
     // E1c 9b: inside the 162(l) band with no income-paying balances (cash and taxable 0, no contributions), year 0 at a MAGI near the
     // 400% line: 82,000 has no consistent deduction (the alternative calculation), 73,000 has one (held).
-    ['single self-employed band, alternative', { singlePerson: true, ageA: 50, retireAgeA: 60, incomeKindA: 'self', acaEnabled: true, healthcare: 18000, stateTax: 'tx', taxable: 0, cash: 0, hysaRate: 0, traditional: 300000, roth: 100000, k401PctA: 0, catchupPctA: 0, profitSharingPctA: 0, iraPctA: 0, megaBackdoor: false, incomeA: 82000 }],
-    ['single self-employed band, consistent', { singlePerson: true, ageA: 50, retireAgeA: 60, incomeKindA: 'self', acaEnabled: true, healthcare: 18000, stateTax: 'tx', taxable: 0, cash: 0, hysaRate: 0, traditional: 300000, roth: 100000, k401PctA: 0, catchupPctA: 0, profitSharingPctA: 0, iraPctA: 0, megaBackdoor: false, incomeA: 73000 }],
+    ['single self-employed band, alternative', { ...D, singlePerson: true, ageA: 50, retireAgeA: 60, incomeKindA: 'self', acaEnabled: true, healthcare: 18000, stateTax: 'tx', taxable: 0, cash: 0, hysaRate: 0, traditional: 300000, roth: 100000, k401PctA: 0, catchupPctA: 0, profitSharingPctA: 0, iraPctA: 0, megaBackdoor: false, incomeA: 82000 }],
+    ['single self-employed band, consistent', { ...D, singlePerson: true, ageA: 50, retireAgeA: 60, incomeKindA: 'self', acaEnabled: true, healthcare: 18000, stateTax: 'tx', taxable: 0, cash: 0, hysaRate: 0, traditional: 300000, roth: 100000, k401PctA: 0, catchupPctA: 0, profitSharingPctA: 0, iraPctA: 0, megaBackdoor: false, incomeA: 73000 }],
     ['R oneTimeIncome', { ...R, oneTimeIncome: LISTS.oneTimeIncome }],
     ['R extraExpenses', { ...R, extraExpenses: LISTS.extraExpenses }],
     ['R spendingTiers', { ...R, spendingTiers: LISTS.spendingTiers }],
@@ -270,7 +273,8 @@ function histGrid(std, names, seriesIds) {
 // and child-credit phase-outs, in the default and the smooth withdrawal modes, for MFJ, two single returns,
 // a single person and a head of household, in the standard engine and (bucket engine) on the 1929, 1966 and
 // 1973 starts. Every one of them labels at least one year with a cliffChoice at the commit that added them.
-const GUARD_CONV = { acaEnabled: true, acaEnhanced: false, stateTax: 'tx', lifeExpectancyA: 95, lifeExpectancyB: 95,
+// bondYears: 5 is picked and recorded at the old default of 5 reserve years (bond reserve Step 0b)
+const GUARD_CONV = { bondYears: 5, acaEnabled: true, acaEnhanced: false, stateTax: 'tx', lifeExpectancyA: 95, lifeExpectancyB: 95,
   withdrawalMixEnabled: false, rothConvEnabled: true, rothConvBracket: 22, ruleOf55A: false, ruleOf55B: false, sepp72tK401A: false };
 const gHousehold = (filing, age, trad, taxable, spending, smooth, extra = {}) => ({
   ...GUARD_CONV,
@@ -329,6 +333,8 @@ function usGuard() {
 // inlined (plan-households requires this file): both 60 and retired, B's pension 90k a year from 60, A none, 401(k) 1000k A +
 // 1000k B, no taxable, spending 120k, conversions off, TX, life expectancy the planner default (100).
 const SPLIT_H1 = {
+  // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b)
+  bondYears: 5,
   tradIraA: 0, tradIraB: 0, trad401kA: 1000000, trad401kB: 1000000, rothIraA: 0, rothIraB: 0, roth401kA: 0, roth401kB: 0,
   rothIraBasisA: 0, rothIraBasisB: 0, children: [], singlePerson: false, filingStatus: 'single', marryLater: false,
   ageA: 60, ageB: 60, retireAgeA: 60, retireAgeB: 60, pensionCoverage: 'b', pensionYearlyA: 0, pensionStartAgeA: 60,

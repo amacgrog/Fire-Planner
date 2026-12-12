@@ -368,7 +368,8 @@ function readSchedule() {
 
   // 11. The 'aca' couple of conv-held-by.test.js: 60/60 on the marketplace, guard on (held 60-64 by the ACA line, 65-66 by the
   // balance). Every held year converts (the room, then the balance), so no row collapses.
-  await setupFresh({ ...ZERO, singlePerson: false, filingStatus: 'mfj', children: [], ageA: 60, ageB: 60, retireAgeA: 60, retireAgeB: 60, lifeExpectancyA: 90, lifeExpectancyB: 90, acaEnabled: true, acaEnhanced: false, ssMonthlyA: 0, ssMonthlyB: 0, stateTax: 'tx', rothConvEnabled: true, rothConvStartAge: 60, rothConvEndAge: 70, rothConvBracket: 22, tradIraA: 300000, taxable: 400000, spending: 40000, cliffGuardEnabled: true });
+  // bondYears 5: picked and recorded at the old default of 5 reserve years (bond reserve Step 0b), as conv-held-by.test.js
+  await setupFresh({ ...ZERO, singlePerson: false, filingStatus: 'mfj', children: [], ageA: 60, ageB: 60, retireAgeA: 60, retireAgeB: 60, lifeExpectancyA: 90, lifeExpectancyB: 90, acaEnabled: true, acaEnhanced: false, ssMonthlyA: 0, ssMonthlyB: 0, stateTax: 'tx', rothConvEnabled: true, rothConvStartAge: 60, rothConvEndAge: 70, rothConvBracket: 22, tradIraA: 300000, taxable: 400000, spending: 40000, cliffGuardEnabled: true, bondYears: 5 });
   await openCard();
   const aca = await lines(), acas = await read();
   ok('11: premise: the held kinds (conv-held-by.test.js)', same(aca.heldMap, { 60: 'aca', 61: 'aca', 62: 'aca', 63: 'aca', 64: 'aca', 65: 'balance', 66: 'balance' }), aca.heldMap);

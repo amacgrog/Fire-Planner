@@ -54,7 +54,7 @@ async function setup(patch, { sizingOn = true, brackets = null, bracketSearchOff
   const { testHooks } = await w.load('us/core/test-hooks.js');
   testHooks.testConvSizingOff = !sizingOn;
   if (bracketSearchOff) testHooks.testBracketSearchOff = true;
-  await w.setState(patch);
+  await w.setState({ bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b)
   if (brackets) (await w.load('us/core/optimizer-state.js')).optimizerState.rothBracketByAge = brackets;
   const { computeCliffPlan, runProjection } = await w.load('us/core/projection/run-projection.js');
   const { newRunContext } = await w.load('shared/core/projection/run-context.js');

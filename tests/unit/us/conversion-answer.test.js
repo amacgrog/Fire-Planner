@@ -31,7 +31,7 @@ async function variantRuns(w, state, patchOn) {
 
 it('conversion answer on the default plan', async () => {
   const w = await world();
-  const state = await w.setState({});
+  const state = await w.setState({ bondYears: 5 }); // pinned at the old default of 5 reserve years: picked and recorded at it (bond reserve Step 0b)
   (await w.load('us/core/cliff-plan/planning.js')).refreshCliffPlan();
   const { conversionAnswer } = await w.load(CA);
   const { US_OBJECTIVES, gainInTodaysDollars } = await w.load('us/core/optimizer/objectives.js');
@@ -77,7 +77,7 @@ it('strip ACA intents', async () => {
 
 it('ACA answer on the early household', async () => {
   const w = await world();
-  const state = await w.setState({ ageA: 40, ageB: 40, retireAgeA: 50, retireAgeB: 50, acaEnabled: true });
+  const state = await w.setState({ ageA: 40, ageB: 40, retireAgeA: 50, retireAgeB: 50, acaEnabled: true, bondYears: 5 }); // pinned at the old default of 5 reserve years: picked and recorded at it (bond reserve Step 0b)
   (await w.load('us/core/cliff-plan/planning.js')).refreshCliffPlan();
   const { acaAnswer, stripAcaIntents } = await w.load(CA);
   const { cliffPlanStore } = await w.load('us/core/cliff-plan-store.js');

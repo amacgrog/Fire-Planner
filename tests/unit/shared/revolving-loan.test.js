@@ -213,7 +213,7 @@ it('the seed: a fixed-term loan hashes as before, a card does not', async () => 
   const w = await world();
   const { monteCarloSeed } = await w.load('shared/core/projection/simulate.js');
   const LOAN = { name: 'Car', principal: 20000, balance: 15000, rate: 6, term: 5, extra: 100 };
-  const s = await w.setState({ loans: [LOAN] });
+  const s = await w.setState({ loans: [LOAN], bondYears: 5 }); // the seed was recorded at the old default of 5 reserve years (bond reserve Step 0b)
   const seed = monteCarloSeed(2026, 1000, s);
   // US: the seed of this save on main at af3247c, before B3.
   if (isUS) c.expect(seed).toBe(2539645778);

@@ -29,12 +29,12 @@ for (const life of [100, 75])
 const grid = (filing, age, trad, taxable, spending, elections = 'none') =>
   scanHouseholds({ conversions: true }).find((h) => h.g.filing === filing && h.g.age === age && h.g.trad === trad && h.g.taxable === taxable && h.g.spending === spending && h.g.elections === elections).patch;
 const SINGLE52 = grid('single-person', 52, 1500000, 300000, 60000);
-// SINGLE52 at the default bondYears (5) won on lifetimeCost with a bracket change only (mult null) after the maintained bond reserve
+// SINGLE52 at 5 reserve years (the old default, now pinned: bond reserve Step 0b) won on lifetimeCost with a bracket change only (mult null) after the maintained bond reserve
 // (Batch 5 step 5b); since S3 it wins at [1.5, 1, 1] again (see below). Before S1, at 6 reserve years (found by trying 0-8) its win is again at mult [1.5, 1, 1], which the levers case pins.
 // S1 plan changed (the fill counts the draw): at 0-7 reserve years every multiplier trial keeps family none at one cost, so the
 // search wins with no multipliers (at 6: $1,064,070 against base's $1,087,194); at 8 (tried 0-8 again) the win is at [1.5, 1, 1].
 // S3 (the ACA line caps only a year at or under it, PR 3): at 8 the win is a bracket change only again (mult null); tried 0-9 at
-// spending 60,000 (sizing off, levers off, lifetimeCost): 0-7 win at [1.5, 1, 1] (the default 5 among them), 8 and 9 with mult
+// spending 60,000 (sizing off, levers off, lifetimeCost): 0-7 win at [1.5, 1, 1] (the old default 5 among them), 8 and 9 with mult
 // null. 7 is the largest reserve that keeps the premise (gain $16,849).
 const SINGLE52_MULT = { ...SINGLE52, bondYears: 7 };
 // The later-depletion case below is no longer the MFJ couple (58, same money, 130k): since the maintained bond reserve (Batch 5 step 5b)
@@ -74,7 +74,7 @@ async function setup() {
   const { STANDARD_MODE } = await w.load('us/core/projection/year-modes.js');
   const { US_OBJECTIVES } = await w.load('us/core/optimizer/objectives.js');
   const optimize = async (patch, opts) => {
-    await w.setState(patch);
+    await w.setState({ bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b)
     if (patch.storedPlan) c.expect(store.state.storedPlan !== null).toBe(true);
     const t0 = performance.now();
     const r = optimizePlan(await w.ctx(), opts);
@@ -440,7 +440,7 @@ it('Optimize: the noConvMemo changes no result', async () => {
   const S = await setup();
   const { newRunContext } = await S.w.load('shared/core/projection/run-context.js');
   const patch = { ...gap('couple 62, IRMAA (CA)', 75), withdrawalMixEnabled: true };
-  await S.w.setState(patch);
+  await S.w.setState({ bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b)
   const ctx = await S.w.ctx();
   const off = newRunContext({ inputs: ctx.inputs, taxYear: ctx.taxYear, taxFactors: null, plan: null, planMode: 'off', overrides: ctx.overrides, stats: ctx.stats, test: { ...ctx.test, noConvMemoOff: true } });
   const opts = { objective: 'endValue', levers: { order: true, split: false } };

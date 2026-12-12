@@ -469,7 +469,8 @@ const withoutCashFlow = (rows) => rows.map((r) => {
     const US_R = { ageA: 52, ageB: 50, retireAgeA: 52, retireAgeB: 50, lifeExpectancyA: 95, lifeExpectancyB: 95, taxable: 700000, traditional: 900000, roth: 200000, cash: 60000, spending: 90000, stateTax: 'tx' };
     const stream = { amount: 40000, startAge: 52, endAge: 60, followGrowth: true, growth: 3, owner: 'A', kind: 'self', contribute: true, deferralType: 'traditional', deferralPct: 100, matchPct: 0, afterTaxPct: 0, personalPct: 0, profitSharingPct: 25, healthPremium: 0 };
     // Timing pinned to 'end': the hash pins this household's rows from before the timing default became 'mid' (2026-11-28).
-    const x = await runS({ ...legacyToAccounts({ ...US_R, acaEnabled: true }, { singlePerson: false }), incomeSources: [stream], withdrawalTiming: 'end' });
+    // bondYears 5: picked and recorded at the old default of 5 reserve years (bond reserve Step 0b); the hash below was taken at it.
+    const x = await runS({ ...legacyToAccounts({ ...US_R, acaEnabled: true }, { singlePerson: false }), incomeSources: [stream], withdrawalTiming: 'end', bondYears: 5 });
     assert.strictEqual(held(x.s0, x.s1), 0, 'no hold at a $0 deduction: nothing counted');
     // the rows pinned at 9b47b3a (sha256 of JSON.stringify(rows)): the $0 hold changed no number. Re-pinned at V145 (the free-room
     // fix) and for Batch 5 step 5b on top of it (the maintained bond reserve moves this household's rows; owner OK on the movers,
@@ -522,7 +523,8 @@ const withoutCashFlow = (rows) => rows.map((r) => {
       // two returns under 65 with a child (A self-employed), converged
       twoReturns: { ...ZERO, singlePerson: false, ageA: 50, ageB: 50, retireAgeA: 60, retireAgeB: 50, incomeA: 40000, incomeKindA: 'self', incomeB: 0, filingStatus: 'single', acaEnabled: true, healthcare: 18000, stateTax: 'tx', inflation: 0, incomeGrowth: 0, k401PctA: 0, catchupPctA: 0, iraPctA: 0, children: [{ birthYear: 2018, student: false }], ...NP },
       // forced unheld years near the 100% line (Texas): the Solo plan takes the whole net (a step-1 deduction of 0, never held)
-      forcedUnheld: { ...IGB, tradIraA: 600000, spending: 15000, incomeSources: [solo] },
+      // bondYears 5: picked and recorded at the old default of 5 reserve years (bond reserve Step 0b); the hash below was taken at it.
+      forcedUnheld: { ...IGB, tradIraA: 600000, spending: 15000, incomeSources: [solo], bondYears: 5 },
     };
     // forcedUnheld re-pinned for Batch 5 step 5b (600k traditional with the default bond reserve: the maintained reserve moves its
     // rows; owner OK on the movers, 2026-10-27), and for the faster draw solver (solveNet: its rows move by cents, at most $0.30;
@@ -542,7 +544,8 @@ const withoutCashFlow = (rows) => rows.map((r) => {
     // B5 (spec 6.7): a phased E1c household with no held phase: a choose run (the cliff plan on) with candidates in years 0-4 is
     // judged as before; its plan trace and its rows identical to d8e3cee.
     {
-      const PH = { ...IGB, cliffGuardEnabled: true, tradIraA: 900000, basisRatio: 100, spending: 50000, incomeSources: [selfStream(10000, 55, 75)] };
+      // bondYears 5: picked and recorded at the old default of 5 reserve years (bond reserve Step 0b); the hash below was taken at it.
+      const PH = { ...IGB, cliffGuardEnabled: true, tradIraA: 900000, basisRatio: 100, spending: 50000, incomeSources: [selfStream(10000, 55, 75)], bondYears: 5 };
       const r = await idPage.evaluate((p) => {
         window.__test_replaceState(p);
         const x = window.__test_runPlanMode({ planMode: 'choose', planTrace: true });

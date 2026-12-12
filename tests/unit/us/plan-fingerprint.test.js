@@ -18,7 +18,7 @@ async function load() {
 
 it('planFingerprintJson hashes to the values the card stored before the move', async () => {
   const { normalizeState, fnv1a32, planFingerprintJson } = await load();
-  const base = normalizeState({});
+  const base = normalizeState({ bondYears: 5 }); // recorded at the old default of 5 reserve years (bond reserve Step 0b)
   for (const [patch, hash] of PATCHES) expect(String(fnv1a32(planFingerprintJson(normalizeState({ ...base, ...patch }))))).toBe(hash);
 });
 
