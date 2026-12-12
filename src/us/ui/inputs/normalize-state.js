@@ -48,6 +48,8 @@ import { FIELDS } from './fields.js';
     s.ssSurvivorQuoteAge = Math.min(67, Math.max(60, Math.round(Number(s.ssSurvivorQuoteAge)) || 60));
     // Bond reserve split PR 2: the retirement reserve's traditional share, a whole percent 0-100 (a blank, null or non-number is the default).
     s.bondTradPct = s.bondTradPct !== '' && s.bondTradPct !== null && Number.isFinite(Number(s.bondTradPct)) ? Math.min(100, Math.max(0, Math.round(Number(s.bondTradPct)))) : defaults.bondTradPct;
+    // Bond reserve Step 2: the glide's length in whole years, 0 (off) to 15.
+    s.bondGlideYears = s.bondGlideYears !== '' && s.bondGlideYears !== null && Number.isFinite(Number(s.bondGlideYears)) ? Math.min(15, Math.max(0, Math.round(Number(s.bondGlideYears)))) : defaults.bondGlideYears;
     s.fiWithdrawalRate = Math.min(15, Math.max(0.5, Number(s.fiWithdrawalRate) || defaults.fiWithdrawalRate));
     // Employer profit sharing, % of pay: 0 to 25 (the employer's deduction limit, and the usual ceiling for an owner).
     for (const k of ['profitSharingPctA', 'profitSharingPctB']) s[k] = Math.min(25, Math.max(0, Number(s[k]) || 0));
