@@ -5,7 +5,8 @@
 // and a small-accounts household's note gives the shortfall. No horizontal overflow at 390x844. US only: "Bonds you own now" (the
 // sliders: hidden with Held, shown with Build; the traditional slider raises year 0's bonds on a plan retiring in 10 years, its readout
 // gives dollars and years, Undo restores 0, the over-the-reserve line with the glide on; the split note when the owned bonds set the
-// split); the glide field (bondGlideYears) empties the reserve
+// split); when a Build plan buys (H14: hidden for Held, a plan retiring now and with no reserve or bridge, shown for a later Build plan;
+// "Now" changes year 0's bonds and Undo restores them; the "Build it up" button); the glide field (bondGlideYears) empties the reserve
 // from retirement + N on; the bridge field (bridgeBondYears) on a 52-year-old retiring now changes year 0's bonds, a small brokerage
 // shows the shortfall line, and a large one does not. Run: node test_bond_reserve.js (after npm run build)
 const { chromium } = require('playwright');
@@ -232,6 +233,53 @@ const year0Bonds = (page) => page.evaluate(() => (window.__test_flushRender(), w
         const split = await page.$eval('#bondSplitNote', (e) => e.textContent);
         assert(/^Held \d+\/\d+ at retirement: the split reflects where you hold your bonds now\.$/.test(split), `US: the split note names the owned bonds (${split})`);
         assert.deepStrictEqual(errors, [], 'US: page errors (split note)');
+        await page.close();
+      }
+    }
+    // US only (H14): when a Build plan buys. Shown for a Build plan retiring in 5 years, hidden for Held, a plan retiring now and a plan
+    // with no reserve and no bridge; "Now" changes year 0's bonds (the ramp starts this year) and Undo restores them; "Buy over" at 2
+    // moves the purchase to the last 2 working years (year 0 buys nothing); no horizontal overflow at 390x844.
+    {
+      const p = PLANNERS[0];
+      const buyHidden = (page) => page.evaluate(() => (window.__test_flushRender(), document.getElementById('bondBuyGroup').hidden));
+      const bondsOf = (page) => page.evaluate(() => (window.__test_flushRender(), window.fireProjectionRows.map((r) => r.bonds)));
+      {
+        const { page, errors } = await open(browser, p, base(p), { width: 390, height: 844 });
+        assert.strictEqual(await page.$eval('#bondBuildBtn', (e) => e.textContent), 'Build it up', 'US: the renamed Build button');
+        assert.strictEqual(await buyHidden(page), false, 'US: the buy controls show for a later Build plan');
+        assert.strictEqual(await page.getAttribute('#bondBuyRetireBtn', 'aria-checked'), 'true', 'US: Before retirement is the default');
+        const before = await bondsOf(page);
+        await page.evaluate(() => document.getElementById('bondBuyNowBtn').click());
+        const now = await bondsOf(page);
+        assert.strictEqual(await page.getAttribute('#bondBuyNowBtn', 'aria-checked'), 'true', 'US: Now checked');
+        assert.notStrictEqual(now[0], before[0], `US: Now changes year 0's bonds (${now[0]} vs ${before[0]})`);
+        await page.evaluate(() => {
+          document.getElementById('workspace').setAttribute('data-mobile-view', 'inputs');
+          const d = document.getElementById('bondBuyGroup').closest('details');
+          d.open = true;
+          document.getElementById('bondBuyGroup').scrollIntoView();
+        });
+        assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, 'US: no horizontal overflow at 390px with the buy controls shown');
+        await page.evaluate(() => document.getElementById('undoBtn').click());
+        assert.strictEqual(await page.getAttribute('#bondBuyRetireBtn', 'aria-checked'), 'true', 'US: Undo restores Before retirement');
+        assert.deepStrictEqual(await bondsOf(page), before, 'US: Undo restores the projection rows');
+        await page.evaluate(() => {
+          const el = document.getElementById('bondBuyYears');
+          el.value = '2';
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        const two = await bondsOf(page);
+        assert.strictEqual(two[0], 0, `US: Buy over 2 buys nothing in year 0 of a plan retiring in 5 years (${two[0]})`);
+        await page.evaluate(() => document.getElementById('bondHeldBtn').click());
+        assert.strictEqual(await buyHidden(page), true, 'US: the buy controls hide with Held');
+        assert.deepStrictEqual(errors, [], 'US: page errors (buy controls)');
+        await page.close();
+      }
+      for (const [what, over] of [['a plan retiring now', { retireAgeA: 55, incomeA: 0 }], ['no reserve and no bridge', { bondYears: 0 }]]) {
+        const { page, errors } = await open(browser, p, base(p, over), { width: 1280, height: 900 });
+        assert.strictEqual(await buyHidden(page), true, `US: the buy controls hide for ${what}`);
+        assert.deepStrictEqual(errors, [], `US: page errors (${what})`);
         await page.close();
       }
     }

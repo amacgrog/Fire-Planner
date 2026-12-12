@@ -165,6 +165,10 @@ The historical cycles and the Monte Carlo runs ignore the scenario: they build t
   items that follow inflation, and everything indexed by `taxFactors` (brackets, deductions, FPL, IRMAA tiers, contribution limits,
   the OAS recovery threshold). The inflation spell's card note (`#msSpellNote`) says this; the owner chose (C3, 2026-11-20) to keep
   the home costs on their own rates, and on 2026-11-29 moved only the home's value (and a later purchase's price) onto the path's inflation.
+- **Bonds bought early (bond reserve Step 4, Task 4c, US).** Under "Start buying: Now" (or a "Buy over" window longer than the
+  reserve) the reserve's bonds are bought years before retirement and then only grow or fall with the year's bond return, so a
+  scenario before retirement (a crash's or spell's bond return, a history window) hits bonds that under the default window would not
+  be bought yet; the last working year's top-up then buys what the fall took (H16). Nothing scenario-specific: the same run path.
 - **A hand-edited save.** Boot load strips `marketScenario` (scenario mode below), so a save carrying the key never starts a scenario.
 
 ## Tests

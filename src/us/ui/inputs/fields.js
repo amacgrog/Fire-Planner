@@ -7,6 +7,8 @@ import { defaults } from '../../core/inputs/defaults.js';
 import { clampSsBenefitCutPct, ssBenefitCutYear } from '../../core/inputs/ss-benefit-cut.js';
 import { clampFedRateChangePct, fedRateYear } from '../../core/inputs/fed-rate-change.js';
 import { clampSsStartAges } from '../../core/inputs/ss-start-age.js';
+import { state } from '../../../shared/core/store.js';
+import { getBondYears, getBridgeYears } from '../../../shared/core/projection/year-factors.js';
 
   // Employer profit sharing, % of pay, strictly 0 to 25; the box is rewritten only when the typed value was out of range.
   const clampProfitSharing = (s, key) => {
@@ -15,6 +17,14 @@ import { clampSsStartAges } from '../../core/inputs/ss-start-age.js';
       s[key] = v;
       document.getElementById(key).value = v;
     }
+  };
+  // Bond reserve Step 4 (H14): the buy-over slider's readout; 0 is the reserve's length (the longer of the reserve and the bridge,
+  // in whole years: the engine's default window). The render rewrites it with the run's effective bridge (`bridgeYearsEff`: a bridge
+  // already over at retirement is none), so N matches the engine; typing uses the state's until that render.
+  export const bondBuyYearsText = (v, bridgeYears = getBridgeYears(state)) => (v > 0 ? `${v} year${v === 1 ? '' : 's'}` : `the reserve's length (${Math.max(0, Math.ceil(getBondYears(state)), Math.ceil(bridgeYears))} years)`);
+  // The buy window's length is whole years: an MCP value (mcpAccepts takes any number in 0-15) is rounded as normalizeState does.
+  const roundBondBuyYears = (s) => {
+    s.bondBuyYears = Math.min(15, Math.max(0, Math.round(Number(s.bondBuyYears) || 0)));
   };
   export const FIELDS = [
     { key: 'ageA', type: 'number', resync: true, onInput: (s) => { clampRetireAgeA(s); clampLifeExpectancyA(s); } },
@@ -68,6 +78,9 @@ import { clampSsStartAges } from '../../core/inputs/ss-start-age.js';
     { key: 'bondNowRothPct', type: 'number', out: (v) => `${v}%`, outSync: 'controls', inlineOut: true, mcp: true, min: 0, max: 100 },
     { key: 'bondNowTaxablePct', type: 'number', out: (v) => `${v}%`, outSync: 'controls', inlineOut: true, mcp: true, min: 0, max: 100 },
     { key: 'bondStart', type: 'choice', manual: true, values: ['build', 'held'], fallback: 'build', mcp: true },
+    // Step 4 (H14): when a Build plan retiring later buys its reserve, and over how many years (0: the reserve's length).
+    { key: 'bondBuyStart', type: 'choice', manual: true, values: ['retire', 'now'], fallback: 'retire', mcp: true },
+    { key: 'bondBuyYears', type: 'number', out: (v) => bondBuyYearsText(v), outSync: 'controls', inlineOut: true, mcp: true, min: 0, max: 15, onInput: (s) => roundBondBuyYears(s) },
     { key: 'withdrawalTiming', type: 'choice', manual: true, values: ['end', 'mid', 'start'], fallback: 'mid', mcp: true },
     { key: 'returnRate', type: 'number' },
     { key: 'bondReturn', type: 'number' },

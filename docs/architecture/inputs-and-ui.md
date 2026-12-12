@@ -471,6 +471,23 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   brokerage account is too small". `#bondSplitNote` (the split held at the fill, off the slider by 1 point or more) says the split
   reflects where the user holds the bonds now when the run's `splitFromOwned` is true (the owned relabel alone put a kind past its
   share), and otherwise names the account that fell short (Task 4a).
+- **When a Build plan buys (US, bond reserve Step 4, Task 4c, H14).** `bondBuyStart` (`'retire'` default | `'now'`; a `FIELDS` choice,
+  `manual`, `mcp`, so `normalizeState` guards it through its `values` / `fallback`) and `bondBuyYears` (whole years 0-15, default 0 =
+  the reserve's length; `normalizeState` rounds and clamps it, a blank, `null` or non-number reads 0; a range slider, `FIELDS`
+  `min` 0 / `max` 15 for MCP), read by the engine only for a Build plan retiring later ([engine.md](engine.md), "When a Build plan
+  buys"). The first start button reads "Build it up" (its value stays `'build'`). Under the start buttons `#bondBuyGroup` holds the
+  pair `#bondBuyRetireBtn` / `#bondBuyNowBtn` ("Before retirement" / "Now", `role="radio"`, wired by `wireBondBuyButtons`
+  (`src/us/ui/inputs/bond-buy-buttons.js`: one `applyEdit` per click with a `choiceEditLabel`, then `syncControls`, `render`,
+  `saveInputs`; `syncControls` sets `active` / `aria-checked`) and the slider "Buy over (years)", whose output reads "N years" or, at
+  0, "the reserve's length (N years)" (`bondBuyYearsText` in `fields.js`, from the state's reserve and bridge years; the render
+  rewrites it with the run's `bridgeYearsEff`, so N matches the engine's window and a new reserve size updates it). Its `onInput`
+  hook rounds and clamps (an MCP value such as 2.5 becomes 3, as `normalizeState` would), so the state, the readout, the fingerprint
+  and the engine agree. The group is hidden for Held, for a plan retiring now (`selected.retirementYear < 1`,
+  the engine's test after the death clamp) and with no reserve and no bridge. The plan fingerprint appends each after the bondNow
+  sliders, only away from its default and only under `'build'` with a reserve or a bridge; `monteCarloSeed` leaves both out by name.
+  The wiring also inserts `#bondBuyMethodClause` (" (or from now, if you choose)") into the bond reserve line of the shared
+  `methodAssumptions.html` partial (`insertBondBuyMethodClause`, in `wireBondBuyButtons`; it throws if the sentence is gone), so the
+  clause is US-only and Canada's page (text and DOM) is unchanged. Not in the wizard, not an estimate, not searched.
 - MCP tool hooks (`read_fire_projection`, `update_fire_assumptions`) in
   `src/shared/ui/mcp-tools.js`, registered by `registerMcpTools()` (called near the end of
   `main.js`) if `document.modelContext` exists. The input

@@ -417,6 +417,26 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     // A plan placed on day one (held, or a retire-now build) reports its fill right after the placement; a build plan with a window,
     // at the window's end (the year body).
     const placedNow = heldStart || retireNowBuy;
+    // Step 4 (H14-H17): when a Build plan retiring in year 1 or later buys (bondBuyStart, bondBuyYears X; 0 is the reserve's length,
+    // today's window, so the defaults keep `ladder` itself and every run is bit-identical). The windows are passed to the unchanged
+    // rotateIntoBondLadder; rotationEndYear stays the ladder's (no maintained rule before retirement). lastBuy is the ramp's last
+    // year (R - 1 for a whole-year retirement; the last year at or before rotationEndYear).
+    //  - 'retire' with X: the X years before retirement, toward the nominal targets.
+    //  - 'now' (buyNow): from year 0 over min(X, lastBuy + 1) years toward the targets in today's dollars (defl, N1), then nothing
+    //    until lastBuy (H17: in the bucket mode the surplus routing and the refill are off too), and in lastBuy a top-up to the
+    //    nominal targets (H16: progress 1, buying only what is missing), also when the buy window reaches lastBuy (X >= R).
+    // Built once before the loop (consts: no snapshot entry); the year body picks one per year.
+    const buyCustom = !placedNow && retirementYear >= 1 && (bondYears > 0 || bridgeYears > 0) && (inputs.bondBuyStart === 'now' || inputs.bondBuyYears > 0),
+      buyNow = buyCustom && inputs.bondBuyStart === 'now',
+      lastBuy = Math.floor(ladder.rotationEndYear),
+      buyYears = buyCustom ? (inputs.bondBuyYears > 0 ? Math.max(1, Math.round(inputs.bondBuyYears)) : Math.max(Math.max(0, Math.ceil(bondYears)), Math.max(0, Math.ceil(bridgeYears)))) : 0,
+      buyLen = buyNow ? Math.min(buyYears, lastBuy + 1) : 0,
+      buyWindow = !buyCustom
+        ? ladder
+        : buyNow
+          ? { ladderTarget: ladder.ladderTarget / defl, bridgeTarget: ladder.bridgeTarget / defl, rotationStartYear: 0, rotationEndYear: buyLen - 1 }
+          : { ladderTarget: ladder.ladderTarget, bridgeTarget: ladder.bridgeTarget, rotationStartYear: Math.max(0, retirementYear - buyYears), rotationEndYear: ladder.rotationEndYear },
+      buyTopUp = buyNow ? { ladderTarget: ladder.ladderTarget, bridgeTarget: ladder.bridgeTarget, rotationStartYear: lastBuy, rotationEndYear: lastBuy } : null;
     // What the bridge held at the fill (before any draw) and what it fell short of its target, in whole dollars (lets, written in the
     // year body for a build plan: in scalarSnapshot). 0 with no bridge.
     // The bridge's bonds at the end of the year the results readout reads its bond row in (retirementYear - 1, or year 0 for a plan
@@ -1756,7 +1776,10 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // A held reserve has no build window (a held reserve below the ramp in a down path is not rebuilt by a taxed sale).
         // A bridge that is over this year is not bought any more (a build plan that reaches 59 and a half inside its window).
         // Step 4: a retire-now build plan (placedNow) bought its reserve on day one: no window, as held.
-        const ladderGain = placedNow ? 0 : rotateIntoBondLadder(ctx, bal, bridgeOver ? { year, ...ladder, bridgeTarget: 0 } : { year, ...ladder }, profile, conversionAmount, tradShare);
+        // Step 4 (H14-H17): the year's window (buyWindow is `ladder` at the defaults; under 'now' lastBuy takes the top-up, and the
+        // years between the buy window and lastBuy fall outside buyWindow: rotateIntoBondLadder buys nothing and zeroes saleTax).
+        const buyStep = buyTopUp !== null && year === lastBuy ? buyTopUp : buyWindow;
+        const ladderGain = placedNow ? 0 : rotateIntoBondLadder(ctx, bal, bridgeOver ? { year, ...buyStep, bridgeTarget: 0 } : { year, ...buyStep }, profile, conversionAmount, tradShare);
         cfLadderTax = placedNow ? 0 : LADDER_OUT.saleTax;
         if (!placedNow && bondYears > 0 && year === ladder.rotationEndYear) bondSplitHeld = heldSplitPct(bal);
         if (!placedNow && ladder.bridgeTarget > 0 && year === ladder.rotationEndYear && !bridgeOver) {
@@ -1767,10 +1790,12 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // endBridge). A build plan that gets there inside its ramp reports what the counter holds (possibly 0) and how far that is under
         // the share the ramp had reached by last year's end (a well-funded bridge: none; a never-filled one: the gap).
         if (bridgeOver) {
-          if (!placedNow && ladder.bridgeTarget > 0 && year <= ladder.rotationEndYear && year >= ladder.rotationStartYear && !(year > 0 && bridgeOverAt(ctx.inputs, { year: year - 1, singlePerson, deceasedIsA, deceasedIsB, deathYear }))) {
-            const prevProgress = (year - ladder.rotationStartYear) / (ladder.rotationEndYear - ladder.rotationStartYear + 1);
+          // Step 4: against the buy window (the defaults: the ladder's); under 'now' the share of the today's-dollar bridge target
+          // the buy window had reached, gap years included (min(1, year / buyLen)).
+          if (!placedNow && ladder.bridgeTarget > 0 && year <= ladder.rotationEndYear && year >= buyWindow.rotationStartYear && !(year > 0 && bridgeOverAt(ctx.inputs, { year: year - 1, singlePerson, deceasedIsA, deceasedIsB, deathYear }))) {
+            const prevProgress = buyNow ? Math.min(1, year / buyLen) : (year - buyWindow.rotationStartYear) / (buyWindow.rotationEndYear - buyWindow.rotationStartYear + 1);
             bridgeFilled = Math.round(bridgeHeld(bal));
-            bridgeShortfall = Math.round(Math.max(0, ladder.bridgeTarget * prevProgress - bridgeHeld(bal)));
+            bridgeShortfall = Math.round(Math.max(0, buyWindow.bridgeTarget * prevProgress - bridgeHeld(bal)));
           }
           endBridge(bal);
         }
@@ -1789,7 +1814,10 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         wd.taxableGainGross = ladderGain;
         // The bucket strategy only steers new surplus into the bond reserve in an up year; the standard mode does in every
         // year it holds the reserve.
-        const surplusBondTarget = mode.bucketStrategy ? (stockReturn >= 0 ? bondTarget : null) : stdBondTarget;
+        // Step 4 (H17): under 'now' the bucket mode buys no bonds before retirement (nowGap), neither from a surplus nor by the
+        // withdrawal-year refill (its target 0 moves nothing); false at the defaults.
+        const nowGap = buyNow && year <= ladder.rotationEndYear;
+        const surplusBondTarget = mode.bucketStrategy ? (stockReturn >= 0 && !nowGap ? bondTarget : null) : stdBondTarget;
         if (flow >= 0) {
           if (basisOn || iraAdd > 0)
             iraRecovered = iraBasisYearEnd(iraBasis, basisOn ? iraRatio : null, iraDollars, accts.trad, bal.traditional + bal.bondTraditional, iraNdA, iraNdB);
@@ -1855,7 +1883,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           // Step 4 (H11): a retire-now build plan's top-up never sells brokerage stock, for the plan's life (refillTaxable false: the
           // swap inside traditional and Roth only).
           const wopts = mode.bucketStrategy
-            ? { yearReturn: stockReturn, bondTarget, refillCap: expensesFull - lumpExpense, age, tradShare, refillTaxable: !retireNowBuy }
+            ? { yearReturn: stockReturn, bondTarget: nowGap ? 0 : bondTarget, refillCap: expensesFull - lumpExpense, age, tradShare, refillTaxable: !retireNowBuy }
             : { age, yearReturn: stockReturn };
           const runWithdraw = (w) => {
             if (mode.bucketStrategy) {

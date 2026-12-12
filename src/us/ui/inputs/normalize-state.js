@@ -54,6 +54,8 @@ import { FIELDS } from './fields.js';
     s.bondNowTradPct = s.bondNowTradPct !== '' && s.bondNowTradPct !== null && Number.isFinite(Number(s.bondNowTradPct)) ? Math.min(100, Math.max(0, Math.round(Number(s.bondNowTradPct)))) : defaults.bondNowTradPct;
     s.bondNowRothPct = s.bondNowRothPct !== '' && s.bondNowRothPct !== null && Number.isFinite(Number(s.bondNowRothPct)) ? Math.min(100, Math.max(0, Math.round(Number(s.bondNowRothPct)))) : defaults.bondNowRothPct;
     s.bondNowTaxablePct = s.bondNowTaxablePct !== '' && s.bondNowTaxablePct !== null && Number.isFinite(Number(s.bondNowTaxablePct)) ? Math.min(100, Math.max(0, Math.round(Number(s.bondNowTaxablePct)))) : defaults.bondNowTaxablePct;
+    // Step 4 (H14): the buy window's length in whole years, 0 (the reserve's length) to 15 (bondBuyStart is a FIELDS choice).
+    s.bondBuyYears = s.bondBuyYears !== '' && s.bondBuyYears !== null && Number.isFinite(Number(s.bondBuyYears)) ? Math.min(15, Math.max(0, Math.round(Number(s.bondBuyYears)))) : defaults.bondBuyYears;
     s.fiWithdrawalRate = Math.min(15, Math.max(0.5, Number(s.fiWithdrawalRate) || defaults.fiWithdrawalRate));
     // Employer profit sharing, % of pay: 0 to 25 (the employer's deduction limit, and the usual ceiling for an owner).
     for (const k of ['profitSharingPctA', 'profitSharingPctB']) s[k] = Math.min(25, Math.max(0, Number(s[k]) || 0));

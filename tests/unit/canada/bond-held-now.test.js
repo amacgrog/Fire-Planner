@@ -1,5 +1,5 @@
 // Bond reserve Step 4 is US only (spec AC3, case 8): a Canada retire-now 'build' plan still ramps its reserve over its first retired
-// years, and the three US bondNow keys mean nothing to the Canada engine. The US side is tests/unit/us/bond-held-now.test.js.
+// years, and the three US bondNow keys (and Task 4c's bondBuyStart / bondBuyYears) mean nothing to the Canada engine. The US side is tests/unit/us/bond-held-now.test.js.
 import { it, expect } from 'vitest';
 import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
@@ -31,6 +31,15 @@ it('the three bondNow keys patched in change nothing', async () => {
   for (const bondStart of ['build', 'held']) {
     const without = await run({ ...HH, bondStart });
     const withKeys = await run({ ...HH, bondStart, bondNowTradPct: 50, bondNowRothPct: 50, bondNowTaxablePct: 50 });
+    expect(withKeys).toStrictEqual(without);
+  }
+});
+
+it('the two US buy keys (bondBuyStart, bondBuyYears) patched in change nothing, retiring later', async () => {
+  for (const bondStart of ['build', 'held']) {
+    const later = { ...HH, ageA: 45, retireAgeA: 55, bondYears: 3, bondStart };
+    const without = await run(later);
+    const withKeys = await run({ ...later, bondBuyStart: 'now', bondBuyYears: 5 });
     expect(withKeys).toStrictEqual(without);
   }
 });

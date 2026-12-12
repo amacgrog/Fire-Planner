@@ -288,6 +288,13 @@ Related: [magi-iteration.md](magi-iteration.md), [engine.md](engine.md), [us-hea
   after `refreshCliffPlan()`; without one every variant plans itself through `planForState`. `ownPlanFor`'s cache
   (`OWN_PLAN_CACHE_MAX`) holds 16 plans since PR 4 (the claiming card): its re-measure adds up to three, the moves card about
   five, a Try and its Revert more, and at 8 the clear-when-full cache could empty itself between the two cards.
+- **When a Build plan buys (bond reserve Step 4, Task 4c, US).** The ramp's brokerage sales (the bridge, and reserve money the
+  retirement accounts cannot hold) are gains in `wd.taxableGainGross`, so the solver, the MAGI iteration and the ACA / IRMAA lines see
+  them as before; nothing in the solver changes. What moves is when: with "Buy over" longer than the reserve, or "Start buying: Now",
+  the sales fall in more (and earlier) working years, plus a possible top-up sale in the last working year. For a couple retiring years
+  apart (the household retires when the later partner does) those years can be ones in which the earlier partner is retired and on the
+  ACA, where the gain counts toward the premium credit's income: a plan can lose some credit it kept under the default window. The
+  info tip says so. Under the defaults the window is today's (bit-identical).
 
 ## The stored plan and Optimize (Batch 5 step 4a, US V140)
 

@@ -28,6 +28,7 @@ import { STATE_TAX_NOT_MODELED_NOTE, stateTaxTipText } from '../../core/tax/stat
 import { openingAccounts, retirementTotal, sumSlots } from '../../core/accounts/account-ledger.js';
 import { annotateAppealRows, annotateInheritedRows, annotateSolverRows } from './table-annotations.js';
 import { renderChartView } from '../charts/chart-view.js';
+import { bondBuyYearsText } from '../inputs/fields.js';
 import { renderGroupSummaries } from '../inputs/render-group-summaries.js';
 import { renderSsBasisNotes } from '../inputs/ss-basis-notes.js';
 import { renderSsSurvivorNotes } from '../inputs/ss-survivor-inputs.js';
@@ -168,6 +169,11 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
           : '';
       }
     }
+    // Step 4 (H14): when a Build plan buys, shown with Build and a reserve or a bridge for a plan retiring later (the engine's own
+    // test, retirementYear < 1 after the death clamp: a plan retiring now buys on day one and ignores both fields).
+    const buyShown = nowShown && selected.retirementYear >= 1;
+    document.getElementById('bondBuyGroup').hidden = !buyShown;
+    if (buyShown) document.getElementById('bondBuyYearsOut').textContent = bondBuyYearsText(state.bondBuyYears, bridgeYearsNow);
     // The glide's method-panel paragraph and clauses show only while it is on (a reserve of 0 years has nothing to move).
     const glideNow = bondYearsNow > 0 ? getBondGlideYears(state) : 0,
       glideNote = document.getElementById('bondGlideMethodNote');

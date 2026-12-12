@@ -214,6 +214,26 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   bit-identical to before. The test-only switch `ctx.test.retireNowBuild` (US `testHooks.testRetireNowBuild`, `assignRetireNowBuild`,
   `window.__test_setRetireNowBuild`, `loadEngine({ retireNowBuild })`) restores the pre-Step 4 retire-now ramp for the suites whose
   household was picked at it.
+- **When a Build plan buys (bond reserve Step 4, Task 4c, H14-H17; US).** Two inputs, `bondBuyStart` (`'retire'` default | `'now'`) and
+  `bondBuyYears` (X, whole years 0-15, 0 = the reserve's length `max(ceil(bondYears), ceil(bridgeYears))`, today's window), read only
+  by a `'build'` plan retiring in year 1 or later with a reserve or a bridge (`buyCustom`; a retire-now plan and Held ignore both). At
+  the defaults `buyWindow` is `ladder` itself, so every run is bit-identical. Otherwise the run builds, before the loop (consts, no
+  snapshot entry), the windows it passes to the unchanged `rotateIntoBondLadder` (whose signature and `planBondLadder`'s result
+  are untouched): `'retire'` with X: `[max(0, retirementYear - X), rotationEndYear]` toward the nominal targets; `'now'`: `[0, buyLen -
+  1]`, `buyLen = min(X, lastBuy + 1)`, toward the targets in today's dollars (`/ defl`, N1; owned bonds counted, N2), and in `lastBuy`
+  (`floor(rotationEndYear)`, R - 1 for a whole-year retirement) a one-year window toward the nominal targets (`buyTopUp`, progress 1:
+  H16's top-up, buying only what is missing; also when the buy window reaches `lastBuy`, so with X >= R both choices reach the same
+  reserve at R - 1). The years between are outside both windows: the call buys nothing and zeroes `LADDER_OUT.saleTax` (no stale
+  `cfLadderTax`). `rotationEndYear` stays the ladder's, so no maintained rule, trim or glide runs before retirement, and
+  `bondSplitHeld`, `bridgeFilled` and `bridgeShortfall` are still read at R - 1 against the nominal targets. **The bucket gate (H17):**
+  `nowGap = buyNow && year <= rotationEndYear` (a per-year const): the surplus routing gets `bondTarget` null and the withdrawal-year
+  refill a `bondTarget` of 0 (moves nothing), so under `'now'` the history and Monte Carlo runs buy no bonds before retirement except
+  through the ramp (false at the defaults). So in those runs a working year that has to draw (a couple after the first partner
+  retires, a low-income year) can spend the early bonds first (a down year draws cash and bonds first), and they are bought back only
+  by the last working year's top-up. The bridge-ends-in-the-ramp report reads the buy window (under `'now'`, `min(1, year /
+  buyLen)` of the today's-dollar bridge target); for a plan retiring in year 1 or later it is unreachable (a bridge open at retirement
+  is open in every earlier year: the living only age, and a death before retirement moves retirement with it), kept for the formula's
+  sake. Tests: `tests/unit/us/bond-buy-start.test.js`, `test_bond_reserve.js`.
 - **Known limits of the retirement reserve (bond reserve roadmap, 2026-12-10; spec `docs/superpowers/specs/2026-12-10-bond-reserve-steps-0-1-design.md`).** The reserve is held for life
   and refilled in any year whose stock return is 0 or more, so it is a permanent bond holding rather than a tent around
   retirement (roadmap Steps 2 and 3). A Canada retire-now `'build'` plan buys its reserve over its first retired years whatever the
