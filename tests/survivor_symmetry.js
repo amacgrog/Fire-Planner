@@ -140,13 +140,16 @@ async function run(browser, planner, isUS, low = false, province = null, high = 
 
 // B5 (the 162(l) settlement): identical self-employed partners on the marketplace (Texas), a held year (2) just before the death
 // year (3, age 61), so its settlement is carried into the survivor's first year; more held years after it. A-dies must equal
-// B-dies in every row from the death year, the settlement fields included.
-async function runSelfEmployed(browser) {
+// B-dies in every row from the death year, the settlement fields included. `picked` (the household was picked at the retire-now
+// build, bond reserve Step 4): true sets the test switch and checks the settlement preconditions; false (Task 4a) runs the same
+// pair on the production path (the switch off) and checks the symmetry alone.
+async function runSelfEmployed(browser, picked = true) {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('file://' + plannerPath('Planner_US.html'));
   await page.waitForTimeout(250);
+  if (picked) await page.evaluate(() => window.__test_setRetireNowBuild(true)); // picked at the retire-now build (bond reserve Step 4)
   const stream = (owner) => ({ amount: 30000, startAge: 55, endAge: 70, followGrowth: false, growth: 0, owner, kind: 'self', contribute: false, deferralType: 'traditional', deferralPct: 0, matchPct: 0, afterTaxPct: 0, personalPct: 0, profitSharingPct: 0, healthPremium: 0 });
   const base = {
     taxable: 300000, cash: 0, tradIraA: 0, tradIraB: 0, trad401kA: 0, trad401kB: 0, rothIraA: 0, rothIraB: 0, roth401kA: 0, roth401kB: 0, hysaRate: 0,
@@ -160,18 +163,21 @@ async function runSelfEmployed(browser) {
   const a = await rowsFor('A'), b = await rowsFor('B');
   assert.deepStrictEqual(errors, [], `page errors: ${errors}`);
   await page.close();
-  const D = 3;
-  assert('seSettlement' in a[D - 1], 'US self-employed: the year before the death year settles');
-  assert(a[D].seSettlementIn !== undefined && a[D].seSettlementIn === a[D - 1].seSettlement, 'US self-employed: the carry reaches the survivor');
-  assert(a.slice(D).some((r) => 'seSettlement' in r), 'US self-employed: a survivor year settles');
+  const D = 3,
+    tag = picked ? 'US self-employed' : 'US self-employed, switch off';
+  if (picked) {
+    assert('seSettlement' in a[D - 1], 'US self-employed: the year before the death year settles');
+    assert(a[D].seSettlementIn !== undefined && a[D].seSettlementIn === a[D - 1].seSettlement, 'US self-employed: the carry reaches the survivor');
+    assert(a.slice(D).some((r) => 'seSettlement' in r), 'US self-employed: a survivor year settles');
+  }
   const diffs = [];
   for (let i = D; i < a.length; i++)
     for (const key of new Set([...Object.keys(a[i]), ...Object.keys(b[i])])) {
       if (typeof a[i][key] !== 'number' && typeof b[i][key] !== 'number') continue;
       if (!(Math.abs(a[i][key] - b[i][key]) <= 0.01)) diffs.push(`age ${a[i].age}: ${key} when A dies = ${a[i][key]}, when B dies = ${b[i][key]}`);
     }
-  assert.deepStrictEqual(diffs.slice(0, 6), [], `US self-employed: survivor outcome depends on who dies:\n${diffs.slice(0, 6).join('\n')}`);
-  console.log(`[US self-employed] survivor symmetry test passed (${a.length} years, A-dies == B-dies, settlement included)`);
+  assert.deepStrictEqual(diffs.slice(0, 6), [], `${tag}: survivor outcome depends on who dies:\n${diffs.slice(0, 6).join('\n')}`);
+  console.log(`[${tag}] survivor symmetry test passed (${a.length} years, A-dies == B-dies${picked ? ', settlement included' : ''})`);
 }
 
 // IRA deduction PR 2 (Task 6): identical partners with a traditional IRA at 50% after-tax basis each and a 401(k), past their RMD
@@ -385,6 +391,7 @@ async function runAssetJoint(browser) {
   const browser = await chromium.launch();
   await run(browser, 'Planner_US.html', true);
   await runSelfEmployed(browser);
+  await runSelfEmployed(browser, false);
   await runIraBasis(browser);
   await runSsPia(browser);
   await runSsSpousal(browser);

@@ -146,10 +146,11 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   adds that to `wd.taxableGainGross` (and to the row's tax/income in a surplus
   year).
 - **The reserve held from the start (bond reserve split PR 1, 2026-11-23; opt-in, owner amendment the same day).** Both
-  engines set `heldStart = inputs.bondStart === 'held'` (the default `'build'` changes no plan, a year-0 retiree included) and
-  pass `held: heldStart` to `planBondLadder`. A held plan that retires in year 0 gets an empty window (`rotationStartYear` 0,
-  `rotationEndYear` -1), so `year > rotationEndYear` holds from year 0 and the maintained rules below run from year 0; a
-  `'build'` plan that retires in year 0 keeps its window over the first `ceil(bondYears)` retired years
+  engines set `heldStart = inputs.bondStart === 'held'` and pass `held: heldStart` to `planBondLadder` (the US passes
+  `heldStart || retireNowBuy`: a retire-now `'build'` plan buys its reserve on day one since Step 4, next bullet but one; in Canada
+  the default `'build'` changes no plan, a year-0 retiree included). A held plan that retires in year 0 gets an empty window (`rotationStartYear` 0,
+  `rotationEndYear` -1), so `year > rotationEndYear` holds from year 0 and the maintained rules below run from year 0; a Canada
+  `'build'` plan that retires in year 0 (and a US one under the test-only `ctx.test.retireNowBuild`) keeps its window over the first `ceil(bondYears)` retired years
   (`rotationEndYear = max(0, ceil(window) - 1)`). When `heldStart && bondYears > 0` the engines call `placeHeldReserve(bal, { target: ladderTarget })`
   before the year loop: before year 0's investment income, `balSnapshot` and `growBalances`, so it needs no snapshot entry. It is a
   relabel of the opening balances (traditional, then Roth, then taxable with its basis share; no sale, no tax, no MAGI). While
@@ -174,17 +175,58 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   `rotationEndYear`, in `scalarSnapshot`); `null` with no reserve or nothing in the retirement part. The US render shows the note
   `#bondSplitNote` when it differs from `bondTradPct` by 1 or more ("Held 100/0 at retirement: not enough in Roth."). Tests:
   `tests/unit/us/bond-split.test.js`, `test_bond_reserve.js`.
+- **The bonds you own now and the retire-now purchase (bond reserve Step 4, US; spec
+  `docs/superpowers/specs/2026-12-12-bond-reserve-step-4-held-now-design.md`).** Three inputs, `bondNowTradPct`, `bondNowRothPct`,
+  `bondNowTaxablePct` (whole percent 0-100, default 0, read only under `'build'`): the share of each account kind's opening balance that
+  is in bonds today. `ownedBonds(inputs, bal)` (`account-ledger.js`, beside `openingAccounts`) turns them into dollars of the opened
+  `bal` (`traditional`, `roth`, `taxable`; a single person's B slots are already 0), or `null` when all three are 0. `retireNowBuy =
+  !heldStart && retirementYear < 1 && ctx.test.retireNowBuild !== true` (planBondLadder's own retire-now test; the ages are not
+  rounded). When `!heldStart` with a reserve or a bridge and `retireNowBuy || owned !== null`, `placeOwnedReserve` (shared
+  `bond-ladder.js`, beside `placeHeldReserve`, which is not touched) runs before the year loop where the held placement does (before
+  year 0's growth: no snapshot entry): the owned brokerage bonds fill the bridge first (up to `bridgeTarget`, with their basis share),
+  then the retirement reserve takes the owned traditional and Roth bonds (scaled by one fraction when they alone exceed `ladderTarget`)
+  and then the rest of the owned brokerage bonds, up to `ladderTarget`; owned bonds above the targets stay stocks (N1). Every relabel is
+  clamped to its account. **The cap is in today's dollars** (N1, owner, Task 4a): the run passes `ladderTarget / defl` and
+  `bridgeTarget / defl`, `defl = retireNowBuy ? 1 : (1 + source.inflation)^retirementYear` (the forced 1 keeps a retire-now plan
+  bit-identical with fractional ages; `retirementOnly` is true only then, so the day-one purchase fills the nominal target). What
+  follows: owned bonds at the cap earn the bond return until retirement, ahead of the nominal target (at the defaults, bonds 4% and
+  inflation 2.5%, (1.04/1.025)^R of it: 1.16x at R = 10, 1.34x at R = 20); the ramp buys nothing while they are ahead (N2), and the
+  excess is trimmed back to stocks at the first maintained year (standard projection: the year after the window; bucket mode: the first
+  up year, or the glide). Bridge bonds above the bridge target are not trimmed and stay in the bridge until 59 1/2. Example: 40 retiring
+  at 60 with a 5-year reserve: the sliders count up to 5 years of retirement spending in today's dollars, those bonds earn the bond
+  return for 20 years, the ramp buys nothing and at 60 about a quarter go back to stocks. With no retirement reserve (a bridge only)
+  `ownedAbove.trad` and `.roth` are 0 (those sliders are hidden). For a retire-now plan the rest is then bought inside traditional and Roth (`fillSplit`, a swap, no tax), never
+  by a brokerage sale, and the bridge's rest takes spare cash above the cash reserve (`cashFree`, at full basis, as the held placement);
+  `rotateIntoBondLadder` is skipped (`placedNow = heldStart || retireNowBuy`), and `bondSplitHeld`, `bridgeFilled`, `bridgeShortfall`
+  are set right after the placement. A plan retiring later keeps its ramp, which counts the owned bonds (its `remaining` subtracts what
+  is held: it buys nothing until the schedule passes them, N2). **The top-up (H11):** a retire-now build plan's `refillBondReserve`
+  never sells brokerage stock, for its life: the standard projection's withdrawal-year call passes `taxable: !retireNowBuy`, and the
+  bucket options carry `refillTaxable: !retireNowBuy`, which `withdrawBucket` and `withdrawBucketPenaltyAware` pass on as `taxable:
+  opts.refillTaxable !== false` (Canada's options have no field: today's). Results (whole dollars, consts, left out of
+  `tests/snapshot.js`): `reserveShortNow` (the reserve a retire-now plan could not buy inside its accounts), `bridgeFromCash` (the spare
+  cash put into its bridge), `ownedAbove` (`{ trad, roth, taxable }`, the owned bonds the cap left as stocks; `null` without the
+  placement or with every slider at 0), `reserveBoughtNow` (what the retire-now purchase bought, `placeOwnedReserve`'s `bought`),
+  `splitFromOwned` (the owned relabel alone put traditional above `cap x tradShare` or Roth above `cap x (1 - tradShare)`, a dollar of
+  slack: the split note's wording) and `reserveYearToday` (one reserve year in the cap's unit: the today's-dollar target over
+  `bondYears`, or the bridge's over the bridge years; the readout's divisor). **The guard:** a US `refillBondReserve` call names
+  `taxable` and the US bucket options literal names `refillTaxable` (`tests/refill_taxable.js`); the penalty-aware bucket draws are
+  counted in `testHooks.bucketPenaltyAwareCalls` (bumped in `runWithdraw`, test-only; `bond-held-now.test.js` reads it). With the sliders at 0, a held plan, a plan retiring in year 1 or later and a plan with no reserve and no bridge are
+  bit-identical to before. The test-only switch `ctx.test.retireNowBuild` (US `testHooks.testRetireNowBuild`, `assignRetireNowBuild`,
+  `window.__test_setRetireNowBuild`, `loadEngine({ retireNowBuild })`) restores the pre-Step 4 retire-now ramp for the suites whose
+  household was picked at it.
 - **Known limits of the retirement reserve (bond reserve roadmap, 2026-12-10; spec `docs/superpowers/specs/2026-12-10-bond-reserve-steps-0-1-design.md`).** The reserve is held for life
   and refilled in any year whose stock return is 0 or more, so it is a permanent bond holding rather than a tent around
-  retirement (roadmap Steps 2 and 3). A retire-now `'build'` plan buys its reserve over its first retired years whatever the
-  market does, so it can buy after a crash (Step 4). The target is gross expenses times the years, ignoring Social Security
+  retirement (roadmap Steps 2 and 3). A Canada retire-now `'build'` plan buys its reserve over its first retired years whatever the
+  market does, so it can buy after a crash (the US buys it on day one since Step 4; Canada's port is Step 6). A US plan retiring in one
+  year still buys its bridge and any reserve overflow by a taxed brokerage sale in its last working year, and its top-up may sell
+  brokerage after retirement; the same plan retiring now buys neither (a discontinuity the "retire one year earlier" variants can show). The target is gross expenses times the years, ignoring Social Security
   and pensions (Step 5). Because of these, the history search does not search the bond settings for now (`HISTORY_BOND_SEARCH`).
   The lifelong reserve stays the default; the glide to stocks (next bullet, Step 2) is the opt-in remedy for the first limit.
 - **The glide to stocks (bond reserve Step 2, US; `bondGlideYears`, 0-15, default 0 = off; spec
   `docs/superpowers/specs/2026-12-12-bond-reserve-step-2-glide-design.md`).** `runProjection` reads `glideYears`
   (`getBondGlideYears`, 0 without a retirement reserve) and `glideStart` = G0 = `ladder.rotationEndYear + 1`, the first maintained
-  year: the first retired year for a plan retiring in year 1 or later (build or held), 0 for a held plan retiring now, and the
-  build window's end + 1 for a `'build'` plan retiring now (the window is the larger of the reserve's and the bridge's, so a longer
+  year: the first retired year for a plan retiring in year 1 or later (build or held), 0 for a held plan retiring now and (Step 4) a US
+  `'build'` plan retiring now, and the build window's end + 1 for a Canada `'build'` plan retiring now (the window is the larger of the reserve's and the bridge's, so a longer
   bridge delays the glide). Each year `glideF = max(0, 1 - (year - G0) / glideYears)` from G0 on, 1 before (a per-year const that
   depends only on `year`, so the MAGI passes need no snapshot entry). Both targets take it: the bucket mode's `bondTarget` and the
   standard mode's `stdBondTarget`, so every reader follows (the trims, `surplusBondTarget`, both `refillBondReserve` calls, the
@@ -203,7 +245,9 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   (or `bridgeYears > 0`), with today's expression otherwise: with the bridge off nothing moves to the bit.
   - **Fill, once.** `planBondLadder` sizes `bridgeTarget` (the projected expenses of the first `bridgeYears` retired years) and lengthens
     the build window to the longer reserve. A held plan relabels the brokerage account, then the free cash above `cashReserve`, into bonds
-    (`placeHeldReserve`, `bridgeTarget`, `cashFree`; no sale, no tax); a build plan sells brokerage stocks only, in the ramp beside the retirement
+    (`placeHeldReserve`, `bridgeTarget`, `cashFree`; no sale, no tax); a US build plan retiring now (Step 4) relabels the owned brokerage
+    bonds (the `bondNowTaxablePct` slider), then the spare cash above `cashReserve`, and buys nothing more (`placeOwnedReserve`;
+    `bridgeShortfall` is the rest); a build plan with a window first counts its owned brokerage bonds (bridge first), then sells brokerage stocks only, in the ramp beside the retirement
     reserve (a taxed sale; the ramp fills the bridge first, so the retirement reserve's brokerage sale stacks on the bridge sale's gain), never traditional or Roth. A bridge already over at retirement
     (`bridgeOverAt`) is not bought and does not widen the build window (the run reads `bridgeYears` as 0, result `bridgeYearsEff`, so rows equal a bridge-0 plan's); a build plan that reaches 59 and a half inside its ramp stops buying
     (the call passes `bridgeTarget: 0` from that year) and reports what the counter held (possibly 0) against the share the ramp had reached by the year before (`bridgeTarget` times the previous progress: a well-funded bridge shows no shortfall, a never-filled one its gap). Results: `bridgeFilled` and

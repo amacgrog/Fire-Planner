@@ -29,10 +29,14 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
+// picked at the retire-now build (bond reserve Step 4)
+// `on` false (Task 4a): the production path (the switch off), for the balance identity, which must hold in any household.
+const pickedWorld = async (on = true) => { const w = await world(); if (on) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true); return w; };
+
 const require = createRequire(import.meta.url);
 const { ACCOUNTS0, PLAN_G58, SPLIT_H1 } = require('../../helpers/plan-households.js');
 
-const NEW_COUNT = 826;
+const NEW_COUNT = 1617;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -55,10 +59,17 @@ function balance(name, rows, cashFlowParts) {
     return p;
   });
 }
-const feature = (name, ok) => c.expect(ok, name).toBe(true);
+// The feature each scenario exists for (not vacuous): a picked figure, so checked with the switch on only (`on`).
+const feature = (on, name, ok) => {
+  if (on) c.expect(ok, name).toBe(true);
+};
+// Each scenario twice: with the switch on (picked) and off (the production path: the balance alone, Task 4a).
+const itBoth = (name, fn) => {
+  for (const on of [true, false]) it(name + (on ? '' : ' (switch off)'), () => fn(on));
+};
 
-async function setup(patch) {
-  const w = await world();
+async function setup(on, patch) {
+  const w = await pickedWorld(on);
   await w.setState({ bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b)
   const e = await engine(w);
   const { cashFlowParts } = await w.load('shared/core/format/cash-flow-parts.js');
@@ -66,8 +77,8 @@ async function setup(patch) {
   return { w, e, cashFlowParts, testHooks };
 }
 // The planned run the chart shows (cached: read only).
-async function planned(name, patch) {
-  const S = await setup(patch);
+async function planned(on, name, patch) {
+  const S = await setup(on, patch);
   const rows = S.e.simulate().rows;
   return { ...S, rows, parts: balance(name, rows, S.cashFlowParts) };
 }
@@ -99,96 +110,96 @@ const SMALL = {
   cashReserve: 10000, spending: 70000, ssMonthlyA: 1500, ssStartAgeA: 70, children: [],
 };
 
-it('working: a couple saving into traditional and Roth, the surplus reinvested', async () => {
-  const { rows } = await planned('working', { ageA: 45, ageB: 43, k401TypeA: 'traditional', k401TypeB: 'traditional', iraTypeA: 'roth', iraTypeB: 'roth' });
-  feature('working: contributions in a working year', rows.some((r) => r.working && r.contributions > 0 && r.wages > 0));
-  feature('working: a surplus reinvested', rows.some((r) => r.working && r.reinvested > 0));
+itBoth('working: a couple saving into traditional and Roth, the surplus reinvested', async (on) => {
+  const { rows } = await planned(on, 'working', { ageA: 45, ageB: 43, k401TypeA: 'traditional', k401TypeB: 'traditional', iraTypeA: 'roth', iraTypeB: 'roth' });
+  feature(on, 'working: contributions in a working year', rows.some((r) => r.working && r.contributions > 0 && r.wages > 0));
+  feature(on, 'working: a surplus reinvested', rows.some((r) => r.working && r.reinvested > 0));
 });
 
-it('surplus: a retiree whose pension covers spending reinvests the rest', async () => {
-  const { rows } = await planned('surplus', { ...ACCOUNTS0, singlePerson: true, ageA: 65, retireAgeA: 65, lifeExpectancyA: 90, pensionCoverage: 'a', pensionYearlyA: 120000, pensionStartAgeA: 65, spending: 40000, tenure: 'rent', children: [] });
-  feature('surplus: reinvested in a retired year', rows.some((r) => !r.working && r.reinvested > 0));
+itBoth('surplus: a retiree whose pension covers spending reinvests the rest', async (on) => {
+  const { rows } = await planned(on, 'surplus', { ...ACCOUNTS0, singlePerson: true, ageA: 65, retireAgeA: 65, lifeExpectancyA: 90, pensionCoverage: 'a', pensionYearlyA: 120000, pensionStartAgeA: 65, spending: 40000, tenure: 'rent', children: [] });
+  feature(on, 'surplus: reinvested in a retired year', rows.some((r) => !r.working && r.reinvested > 0));
 });
 
-it('reserve: the surplus tops cash up to the reserve and fills the bond reserve', async () => {
-  const { rows } = await planned('reserve', RESERVE);
-  feature('reserve: a cash top-up', rows.some((r) => r.cashTopUp > 0));
-  feature('reserve: a bond-reserve fill', rows.some((r) => r.toBondReserve > 0));
-  feature('reserve: a draw year', rows.some((r) => r.taxableWithdrawn + r.traditionalWithdrawn + r.rothWithdrawn + r.cashWithdrawn > 0));
+itBoth('reserve: the surplus tops cash up to the reserve and fills the bond reserve', async (on) => {
+  const { rows } = await planned(on, 'reserve', RESERVE);
+  feature(on, 'reserve: a cash top-up', rows.some((r) => r.cashTopUp > 0));
+  feature(on, 'reserve: a bond-reserve fill', rows.some((r) => r.toBondReserve > 0));
+  feature(on, 'reserve: a draw year', rows.some((r) => r.taxableWithdrawn + r.traditionalWithdrawn + r.rothWithdrawn + r.cashWithdrawn > 0));
 });
 
-it('rmd: a large traditional balance whose RMD exceeds the need', async () => {
-  const { rows, parts } = await planned('rmd', { ...ACCOUNTS0, singlePerson: true, ageA: 72, retireAgeA: 72, lifeExpectancyA: 90, trad401kA: 3000000, taxable: 100000, spending: 50000, ssMonthlyA: 3000, ssStartAgeA: 70, tenure: 'rent', children: [] });
-  feature('rmd: an RMD', rows.some((r) => r.rmd > 0));
-  feature('rmd: an RMD beyond the need', parts.some((p) => p.excessRmd > 0));
+itBoth('rmd: a large traditional balance whose RMD exceeds the need', async (on) => {
+  const { rows, parts } = await planned(on, 'rmd', { ...ACCOUNTS0, singlePerson: true, ageA: 72, retireAgeA: 72, lifeExpectancyA: 90, trad401kA: 3000000, taxable: 100000, spending: 50000, ssMonthlyA: 3000, ssStartAgeA: 70, tenure: 'rent', children: [] });
+  feature(on, 'rmd: an RMD', rows.some((r) => r.rmd > 0));
+  feature(on, 'rmd: an RMD beyond the need', parts.some((p) => p.excessRmd > 0));
 });
 
-it('conversion: the cliff plan converts', async () => {
+itBoth('conversion: the cliff plan converts', async (on) => {
   // plan-households.js pins PLAN_G58 and SPLIT_H1 to 'end'; the balance identity runs at the default 'mid' here.
-  const { rows } = await planned('conversion', { ...PLAN_G58, withdrawalTiming: 'mid' });
-  feature('conversion: a conversion', rows.some((r) => r.conversionAmount > 0));
+  const { rows } = await planned(on, 'conversion', { ...PLAN_G58, withdrawalTiming: 'mid' });
+  feature(on, 'conversion: a conversion', rows.some((r) => r.conversionAmount > 0));
 });
 
-it('fill: a cliff-plan year filled to a floor keeps the draw as cash', async () => {
+itBoth('fill: a cliff-plan year filled to a floor keeps the draw as cash', async (on) => {
   // tests/cliff_plan.js T4.6: PLAN_G58 with Medicaid declined, spending 30,000, traditional 300,000, taxable 0, no conversions
   // (the kept plan fills to the 100% credit floor at 61).
-  const { rows } = await planned('fill', { ...PLAN_G58, medicaidWhenEligible: false, spending: 30000, trad401kA: 300000, taxable: 0, rothConvEnabled: false, withdrawalTiming: 'mid' });
+  const { rows } = await planned(on, 'fill', { ...PLAN_G58, medicaidWhenEligible: false, spending: 30000, trad401kA: 300000, taxable: 0, rothConvEnabled: false, withdrawalTiming: 'mid' });
   const filled = rows.filter((r) => typeof r.cliffChoice === 'string' && r.cliffChoice.startsWith('filled to'));
-  feature('fill: a filled year', filled.length > 0);
-  feature('fill: its proceeds kept as cash', filled.some((r) => r.cashTopUp > 0 && r.oneTimeCash === 0 && r.reinvested === 0));
+  feature(on, 'fill: a filled year', filled.length > 0);
+  feature(on, 'fill: its proceeds kept as cash', filled.some((r) => r.cashTopUp > 0 && r.oneTimeCash === 0 && r.reinvested === 0));
 });
 
-it('split: a two-return year drawing one partner first', async () => {
+itBoth('split: a two-return year drawing one partner first', async (on) => {
   // two-return-split.test.js's SPLIT_H1_PLAN: the kept plan draws A first from 60.
   // The per-row balance covers the per-draw tax sum in a split year: tax is on the out side and the gross draws on the in side,
   // so draw taxes that did not sum to tax would fail the balance.
-  const { rows } = await planned('split', { ...SPLIT_H1, spending: 110000, withdrawalTiming: 'mid' });
-  feature('split: a split year', rows.some((r) => r.drawSplit === 'A' || r.drawSplit === 'B'));
+  const { rows } = await planned(on, 'split', { ...SPLIT_H1, spending: 110000, withdrawalTiming: 'mid' });
+  feature(on, 'split: a split year', rows.some((r) => r.drawSplit === 'A' || r.drawSplit === 'B'));
 });
 
-it('forced: an ACA year ending in the forced pass refunds to cash', async () => {
+itBoth('forced: an ACA year ending in the forced pass refunds to cash', async (on) => {
   // se-settlement.test.js's carryRun2: year 2 holds and ends in the forced pass.
   // Timing pinned to 'end': this test's subject is a household that ends in the forced pass (the balance identity runs at the default in the other cases), not the withdrawal timing (the US default is 'mid' since 2026-11-28).
-  const S = await setup({ ...FC, basisRatio: 90, spending: 19000, incomeSources: [selfStream(8000)], withdrawalTiming: 'end' });
+  const S = await setup(on, { ...FC, basisRatio: 90, spending: 19000, incomeSources: [selfStream(8000)], withdrawalTiming: 'end' });
   S.testHooks.testSeCarryAt = { year: 1, amount: 500 };
   const rows = S.e.simulate().rows,
     trace = S.e.accountTrace();
   S.testHooks.testSeCarryAt = null;
   balance('forced', rows, S.cashFlowParts);
-  feature('forced: a refund', trace[2].forcedPass === true && trace[2].forcedRefund > 0);
-  feature('forced: the refund kept as cash', rows[2].cashTopUp > 0);
+  feature(on, 'forced: a refund', trace[2].forcedPass === true && trace[2].forcedRefund > 0);
+  feature(on, 'forced: the refund kept as cash', rows[2].cashTopUp > 0);
 });
 
-it('home: an owner whose portfolio runs out draws on home equity', async () => {
-  const { rows } = await planned('home', { ...SMALL, tenure: 'own', homeValue: 600000, mortgage: 0, mortgagePrincipal: 0 });
-  feature('home: a home-equity draw', rows.some((r) => r.homeWithdrawn > 0));
+itBoth('home: an owner whose portfolio runs out draws on home equity', async (on) => {
+  const { rows } = await planned(on, 'home', { ...SMALL, tenure: 'own', homeValue: 600000, mortgage: 0, mortgagePrincipal: 0 });
+  feature(on, 'home: a home-equity draw', rows.some((r) => r.homeWithdrawn > 0));
 });
 
-it('depleted: a renter whose portfolio runs out has a shortfall', async () => {
-  const { rows } = await planned('depleted', { ...SMALL, tenure: 'rent' });
-  feature('depleted: a shortfall', rows.some((r) => r.shortfall > 0));
-  feature('depleted: a cash draw', rows.some((r) => r.cashWithdrawn > 0));
+itBoth('depleted: a renter whose portfolio runs out has a shortfall', async (on) => {
+  const { rows } = await planned(on, 'depleted', { ...SMALL, tenure: 'rent' });
+  feature(on, 'depleted: a shortfall', rows.some((r) => r.shortfall > 0));
+  feature(on, 'depleted: a cash draw', rows.some((r) => r.cashWithdrawn > 0));
 });
 
-it('survivor: Partner A dies at 75', async () => {
-  const { rows } = await planned('survivor', { survivorEnabled: true, survivorPartner: 'A', survivorDeathAge: 75 });
-  feature('survivor: years after the death', rows.some((r) => r.age > 75));
+itBoth('survivor: Partner A dies at 75', async (on) => {
+  const { rows } = await planned(on, 'survivor', { survivorEnabled: true, survivorPartner: 'A', survivorDeathAge: 75 });
+  feature(on, 'survivor: years after the death', rows.some((r) => r.age > 75));
 });
 
-it('inherited: an inherited IRA and an inherited Roth', async () => {
-  const { rows } = await planned('inherited', { oneTimeIncome: [{ age: 50, amount: 200000, kind: 'inheritedTrad', owner: 'A' }, { age: 52, amount: 100000, kind: 'inheritedRoth', owner: 'B' }] });
-  feature('inherited: a scheduled inherited draw', rows.some((r) => r.inheritedDraw > 0));
-  feature('inherited: an inherited Roth payout', rows.some((r) => r.inheritedRothPayout > 0));
+itBoth('inherited: an inherited IRA and an inherited Roth', async (on) => {
+  const { rows } = await planned(on, 'inherited', { oneTimeIncome: [{ age: 50, amount: 200000, kind: 'inheritedTrad', owner: 'A' }, { age: 52, amount: 100000, kind: 'inheritedRoth', owner: 'B' }] });
+  feature(on, 'inherited: a scheduled inherited draw', rows.some((r) => r.inheritedDraw > 0));
+  feature(on, 'inherited: an inherited Roth payout', rows.some((r) => r.inheritedRothPayout > 0));
 });
 
-it('selfEmployed: a settled 162(l) year carries a refund or balance due into the next', async () => {
-  const { rows } = await planned('selfEmployed', { ...FP, incomeA: 82000 });
-  feature('selfEmployed: a carry', rows.some((r) => (r.seSettlementIn ?? 0) !== 0));
+itBoth('selfEmployed: a settled 162(l) year carries a refund or balance due into the next', async (on) => {
+  const { rows } = await planned(on, 'selfEmployed', { ...FP, incomeA: 82000 });
+  feature(on, 'selfEmployed: a carry', rows.some((r) => (r.seSettlementIn ?? 0) !== 0));
 });
 
-it('selfEmployed: a balance due carried into a draw year', async () => {
+itBoth('selfEmployed: a balance due carried into a draw year', async (on) => {
   // tests/unit/us/se-carry.test.js's household and switch.
-  const S = await setup({
+  const S = await setup(on, {
     singlePerson: true, ageA: 50, retireAgeA: 52, lifeExpectancyA: 61, inflation: 0, acaEnabled: false, guardrailsEnabled: true, tenure: 'rent',
     cliffGuardEnabled: false, ssMonthlyA: 0, pensionYearlyA: 400000, pensionStartAgeA: 57, cash: 0, cashReserve: 0, taxable: 2000000,
     children: [], incomeSources: [], extraExpenses: [], lumpExpenses: [], spendingTiers: [],
@@ -197,51 +208,51 @@ it('selfEmployed: a balance due carried into a draw year', async () => {
   const rows = S.e.simulate().rows;
   S.testHooks.testSeCarryAt = null;
   balance('carryDue', rows, S.cashFlowParts);
-  feature('carryDue: a balance due', rows[3].seSettlementIn === -20000);
+  feature(on, 'carryDue: a balance due', rows[3].seSettlementIn === -20000);
 });
 
-it('ladder: the pre-retirement bond ladder sells taxable and pays its tax from the sale', async () => {
-  const { rows } = await planned('ladder', {
+itBoth('ladder: the pre-retirement bond ladder sells taxable and pays its tax from the sale', async (on) => {
+  const { rows } = await planned(on, 'ladder', {
     ...ACCOUNTS0, singlePerson: true, ageA: 50, retireAgeA: 55, lifeExpectancyA: 90, incomeA: 150000, k401PctA: 0, catchupPctA: 0, iraPctA: 0,
     taxable: 1500000, basisRatio: 20, bondYears: 5, spending: 60000, tenure: 'rent', children: [],
   });
-  feature('ladder: a sale for tax', rows.some((r) => r.taxableSaleForTax > 0));
+  feature(on, 'ladder: a sale for tax', rows.some((r) => r.taxableSaleForTax > 0));
 });
 
-it('oneTime: a tax-free one-time income is credited to cash', async () => {
-  const { rows } = await planned('oneTime', { oneTimeIncome: [{ age: 60, amount: 100000, kind: 'free' }] });
-  feature('oneTime: one-time cash', rows.some((r) => r.oneTimeCash > 0));
+itBoth('oneTime: a tax-free one-time income is credited to cash', async (on) => {
+  const { rows } = await planned(on, 'oneTime', { oneTimeIncome: [{ age: 60, amount: 100000, kind: 'free' }] });
+  feature(on, 'oneTime: one-time cash', rows.some((r) => r.oneTimeCash > 0));
 });
 
-it('bucket: the reserve household on one historical path from a down year', async () => {
-  const S = await setup(RESERVE);
+itBoth('bucket: the reserve household on one historical path from a down year', async (on) => {
+  const S = await setup(on, RESERVE);
   const { HIST } = await S.w.load('shared/core/projection/historical-data.js');
   const i = HIST.findIndex((h) => h[0] === 1973);
   const rows = S.e.simulateHistoricalRaw((y) => HIST[i + y]).rows;
   balance('bucket', rows, S.cashFlowParts);
-  feature('bucket: a draw in a down year', rows.some((r, y) => HIST[i + y][1] < 0 && r.taxableWithdrawn + r.traditionalWithdrawn + r.rothWithdrawn + r.cashWithdrawn > 0));
-  feature('bucket: a bond-reserve fill', rows.some((r) => r.toBondReserve > 0));
+  feature(on, 'bucket: a draw in a down year', rows.some((r, y) => HIST[i + y][1] < 0 && r.taxableWithdrawn + r.traditionalWithdrawn + r.rothWithdrawn + r.cashWithdrawn > 0));
+  feature(on, 'bucket: a bond-reserve fill', rows.some((r) => r.toBondReserve > 0));
 });
 
 // PR 6: a loan starting at 63 (a retired year before the pension): its cash is money in that year. Smaller than the purchase,
 // the year still draws; larger, it turns the year into a surplus (the rest topped up or reinvested).
 for (const [name, principal] of [['loanDeficit', 20000], ['loanSurplus', 250000]])
-  it(name + ': a loan starting at 63 beside a $20,000 purchase', async () => {
-    const { rows } = await planned(name, {
+  itBoth(name + ': a loan starting at 63 beside a $20,000 purchase', async (on) => {
+    const { rows } = await planned(on, name, {
       ...RESERVE,
       loans: [{ name: 'Boat', principal, balance: 0, rate: 6, term: 5, extra: 0, startAge: 63 }],
       lumpExpenses: [{ name: 'Boat', amount: 20000, age: 63, repeatEvery: 0, untilAge: 63, flat: false, followGrowth: true, growth: 0 }],
     });
     const r = rows.find((x) => x.age === 63);
-    feature(name + ': the borrowed cash in the start year', r.loanCash > 0 && rows.filter((x) => x.loanCash > 0).length === 1);
-    feature(name + (principal > 20000 ? ': a surplus year' : ': a drawing year'), principal > 20000 ? r.cashTopUp + r.reinvested > 0 : r.taxableWithdrawn + r.traditionalWithdrawn + r.rothWithdrawn + r.cashWithdrawn > 0);
+    feature(on, name + ': the borrowed cash in the start year', r.loanCash > 0 && rows.filter((x) => x.loanCash > 0).length === 1);
+    feature(on, name + (principal > 20000 ? ': a surplus year' : ': a drawing year'), principal > 20000 ? r.cashTopUp + r.reinvested > 0 : r.taxableWithdrawn + r.traditionalWithdrawn + r.rothWithdrawn + r.cashWithdrawn > 0);
   });
 
 // PR 7: other assets. A property bought at 62 on a named loan, with a carrying cost, sold at 66 for a gain (a sale year's one-time
 // cash, its gain in wages, the loan's payoff taken from the sale); a car on a named loan sold underwater (the rest the sale's tax-free part cannot cover (an underwater sale or a low basis), a lump expense).
-it('assets: a purchase, a carrying cost, a sale with a gain and a named loan, a payoff rest', async () => {
+itBoth('assets: a purchase, a carrying cost, a sale with a gain and a named loan, a payoff rest', async (on) => {
   const asset = (o) => ({ name: '', type: 'property', owned: false, buyAge: 62, price: 0, paid: 0, growth: 0, depreciation: 0, carry: 0, sell: 'keep', loan: -1, owner: 'joint', priceBasis: 'market', ...o });
-  const { rows } = await planned('assets', {
+  const { rows } = await planned(on, 'assets', {
     ...RESERVE, loans: [
       { name: '', principal: 100000, balance: 0, rate: 6, term: 10, extra: 0 },
       { name: '', principal: 30000, balance: 0, rate: 6, term: 10, extra: 0 },
@@ -251,9 +262,9 @@ it('assets: a purchase, a carrying cost, a sale with a gain and a named loan, a 
       asset({ type: 'vehicle', price: 30000, depreciation: 50, sell: 66, loan: 1 }),
     ],
   });
-  feature('assets: a sale year', rows.some((r) => r.assetSale > 0));
-  feature('assets: a gain in the sale year', rows.some((r) => r.assetGain > 0));
-  feature('assets: a purchase and a carrying cost', rows.some((r) => r.assetBuy > 0) && rows.some((r) => r.assetCarry > 0));
-  feature('assets: a loan payoff taken from the sale', rows.some((r) => r.loanPayoff > 0));
-  feature('assets: a payoff rest', rows.some((r) => r.assetSales?.some((s) => s.rest > 0)));
+  feature(on, 'assets: a sale year', rows.some((r) => r.assetSale > 0));
+  feature(on, 'assets: a gain in the sale year', rows.some((r) => r.assetGain > 0));
+  feature(on, 'assets: a purchase and a carrying cost', rows.some((r) => r.assetBuy > 0) && rows.some((r) => r.assetCarry > 0));
+  feature(on, 'assets: a loan payoff taken from the sale', rows.some((r) => r.loanPayoff > 0));
+  feature(on, 'assets: a payoff rest', rows.some((r) => r.assetSales?.some((s) => s.rest > 0)));
 });

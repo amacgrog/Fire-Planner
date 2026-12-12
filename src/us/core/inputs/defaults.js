@@ -65,6 +65,10 @@
     bondYears: 2,
     bridgeBondYears: 0,
     bondGlideYears: 0,
+    // Bond reserve Step 4: the share (whole percent) of each account kind that is in bonds today, used with bondStart 'build'.
+    bondNowTradPct: 0,
+    bondNowRothPct: 0,
+    bondNowTaxablePct: 0,
     bondStart: 'build',
     // When the year's money leaves (and enters) the accounts: 'mid' (the default since 2026-11-28: through the year, each dollar
     // drawn misses half a year of its account's growth and each deposit earns it; close to a monthly engine), 'end' (the planner's

@@ -63,6 +63,10 @@ import { clampSsStartAges } from '../../core/inputs/ss-start-age.js';
     { key: 'bondGlideYears', type: 'number', min: 0, max: 15 },
     { key: 'bridgeBondYears', type: 'number' },
     { key: 'bondTradPct', type: 'number', out: (v) => `${v}% traditional`, outSync: 'controls', inlineOut: true, mcp: true, min: 0, max: 100 },
+    // Bond reserve Step 4: the bonds owned now, whole percent of each account kind (used with bondStart 'build').
+    { key: 'bondNowTradPct', type: 'number', out: (v) => `${v}%`, outSync: 'controls', inlineOut: true, mcp: true, min: 0, max: 100 },
+    { key: 'bondNowRothPct', type: 'number', out: (v) => `${v}%`, outSync: 'controls', inlineOut: true, mcp: true, min: 0, max: 100 },
+    { key: 'bondNowTaxablePct', type: 'number', out: (v) => `${v}%`, outSync: 'controls', inlineOut: true, mcp: true, min: 0, max: 100 },
     { key: 'bondStart', type: 'choice', manual: true, values: ['build', 'held'], fallback: 'build', mcp: true },
     { key: 'withdrawalTiming', type: 'choice', manual: true, values: ['end', 'mid', 'start'], fallback: 'mid', mcp: true },
     { key: 'returnRate', type: 'number' },

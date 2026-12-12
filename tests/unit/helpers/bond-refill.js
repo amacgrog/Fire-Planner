@@ -183,6 +183,8 @@ export function bondRefillCases(isUS, c) {
   const PATH = (y) => [2000 + y, 8, 3, 0, 0];
   async function engineCases() {
     const { w, st } = await setup();
+    // picked at the retire-now build (bond reserve Step 4): the US households retire now and refill from the brokerage as the last resort
+    if (isUS) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true);
     const e = await engine(w);
     const baseState = JSON.parse(JSON.stringify(st));
     const run = (patch) => {

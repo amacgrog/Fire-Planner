@@ -8,6 +8,9 @@ import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 import { GAP_CASES, scanHouseholds } from '../helpers/scan-grid.mjs';
 
+// picked at the retire-now build (bond reserve Step 4)
+const pickedWorld = async () => { const w = await world(); (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true); return w; };
+
 const require = createRequire(import.meta.url);
 const { DEPLETING } = require('../../helpers/plan-households.js');
 
@@ -65,7 +68,7 @@ const pick = (m) => ({ depletedAge: m.depletedAge, homeDrawAge: m.homeDrawAge, s
 const stored = (r) => ({ v: 1, plan: r.plan, objective: r.objective, mult: r.mult, madeFor: 'test', taxYear: 2026, summary: { gain: r.gain, success: { hist: [null, null], mc: [null, null] } } });
 
 async function setup() {
-  const w = await world();
+  const w = await pickedWorld();
   const store = await w.load('shared/core/store.js');
   const { optimizePlan } = await w.load('us/core/optimizer/plan-search.js');
   const { computeCliffPlan, runProjection } = await w.load('us/core/projection/run-projection.js');

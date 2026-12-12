@@ -16,7 +16,7 @@ import { computeScenarioMetrics } from '../../shared/ui/plans/scenario-compariso
 import { magiStats, planStats } from '../core/projection/engine-state.js';
 import { afterTaxValue, yearPlanCandidates, planCandidateBetter, magiThresholds, lambdaEstimate, afterTaxEndValueUS } from '../core/cliff-plan/solver.js';
 import { cliffPlanStore } from '../core/cliff-plan-store.js';
-import { cliffPlanCache, cliffPlanSummary, ensureTestPlan, ownPlanComputes, planForState, refreshCliffPlan } from '../core/cliff-plan/planning.js';
+import { cliffPlanCache, cliffPlanSummary, ensureTestPlan, ownPlanCache, ownPlanComputes, planForState, refreshCliffPlan } from '../core/cliff-plan/planning.js';
 import { storeContext } from '../core/projection/store-context.js';
 import { FILING, SENIOR_DEDUCTION_LAST_YEAR, itemizedDeduction, saltCap, seniorDeduction, mortgageInterestShare, standardDeduction, federalDeduction } from '../core/tax/federal-rules.js';
 import { freeTraditional, releaseMagiCap, magiCapLeft, newWithdrawal, takeTraditional, solveTraditionalForNet, fillTraditional } from '../core/withdrawals/draws.js';
@@ -36,7 +36,7 @@ import { taxableSocialSecurity, returnStatusA, irmaaSsOf } from '../core/tax/soc
 import { SE_OUT, niitTax, additionalMedicareTax, filingStatusFor, childCredits, longTermGainTax, ordinaryTax, payrollTax, qbiDeduction, selfEmploymentTax, taxFor } from '../core/tax/federal-tax.js';
 import { STATE_RULES } from '../core/tax/state-rules.js';
 import { assignCurrentYear, currentYear } from '../core/tax-year.js';
-import { assignAcaBrakeOff, assignReplayCheck, testHooks } from '../core/test-hooks.js';
+import { assignAcaBrakeOff, assignReplayCheck, assignRetireNowBuild, testHooks } from '../core/test-hooks.js';
 import { withdrawStandard } from '../core/withdrawals/strategies.js';
 import { accountBalances, accountsClone, accountsContribute, accountsConvert, accountsDraw, accountsNew, accountsRestore, accountStatuses } from '../core/accounts/account-ledger.js';
 import { BUCKET_MODE } from '../core/projection/year-modes.js';
@@ -133,6 +133,19 @@ import { assignCountryAnalysis } from '../../shared/ui/install-test-hooks.js';
     window.__test_setAcaBrakeOff = (off) => {
       const was = testHooks.testAcaBrakeOff;
       assignAcaBrakeOff(off === true);
+      return was;
+    };
+    // Bond reserve Step 4: the pre-Step 4 retire-now build on or off (ctx.test.retireNowBuild, assignRetireNowBuild; default false:
+    // the day-one purchase). It changes planned runs and no plan key holds it, so, as __test_setBracketSearch, the stored plan's key,
+    // its state object, the plan cache and the own-plan cache are dropped: the next refresh or planForState re-plans. Returns whether
+    // it was on before (so a test can put it back).
+    window.__test_setRetireNowBuild = (on) => {
+      const was = testHooks.testRetireNowBuild;
+      assignRetireNowBuild(on === true);
+      cliffPlanStore.key = null;
+      cliffPlanStore.forState = null;
+      cliffPlanCache.clear();
+      ownPlanCache.clear();
       return was;
     };
     // Optimize's sized trials, k (testHooks.sizedTrials, Batch 5 step 5 Task 4; null: plan-search.js's SIZED_TRIALS): the next

@@ -111,9 +111,9 @@ that account kind's **current balance** that is in bonds today:
 The sidebar group "Bonds you own now", under the start buttons, shown only with Build and a reserve or a bridge (N3; with a bridge and no
 reserve only the brokerage slider shows, the bridge being brokerage only). Labels name the group ("Bonds now: traditional", "Bonds
 now: Roth", "Bonds now: brokerage"), so field search does not confuse them with the balance fields. Each slider's line shows the
-dollars and the equivalent in years of spending, from the last run: "$120,000 in bonds (about 1.5 years of spending)", years =
-dollars / `currentExpense` (a result field, today's dollars, as the slider's dollars are; never `ladderTarget / bondYears`, which is
-nominal and is 0 with only a bridge). The descriptor says plainly that it is part of the balance entered above, not in addition to it.
+dollars and the equivalent in years of the reserve, from the last run: "$120,000 in bonds (about 1.5 years of your reserve)", years =
+dollars / `reserveYearToday` (Task 4a: one reserve year in today's dollars, the cap's unit (N1), the bridge's year with only a bridge;
+it replaced `currentExpense`, so a slider at the reserve's years shows exactly that many and no "above" line). The descriptor says plainly that it is part of the balance entered above, not in addition to it.
 `normalizeState`: round and clamp to 0-100, a non-number reads 0 (as `bondTradPct`). `FIELDS` entries (MCP takes them with
 `min`/`max`). The plan fingerprint counts each only away from 0 and only when `bondStart === 'build'` with a reserve or a bridge (as
 `bondGlideYears` is gated, `plan-fingerprint.js` ~48: sliders left behind under Held stale nothing), appended after `bondGlideYears`; `monteCarloSeed` leaves them out
@@ -128,7 +128,7 @@ A new placement before the year loop (where `placeHeldReserve` runs; before year
    p_b`, from the opening balances. The brokerage part carries its basis share (`taxableBasis × p_b`).
    - Brokerage bonds fill the **bridge** first, up to `bridgeTarget` (the bridge is brokerage only), then the retirement reserve.
    - **Owned above the targets (N1):** the relabel stops at the targets (the retirement reserve's `ladderTarget`, the bridge's
-     `bridgeTarget`); bonds above them are modelled as stocks, as today, and the slider's line says so and what to do about it
+     `bridgeTarget`, both in today's dollars for a later retirement: Task 4a, see N1 in the table); bonds above them are modelled as stocks, as today, and the slider's line says so and what to do about it
      ("$40,000 above your reserve; the planner counts it as stocks. Lower the stock return or raise the reserve years to reflect
      it"). The reserve is the model's only bond holding. **The order within the target:** traditional and Roth owned bonds count first
      (scaled by the same fraction if they alone exceed `ladderTarget`), the brokerage remainder last, up to what is left of the target.

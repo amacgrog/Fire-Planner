@@ -2,7 +2,7 @@
 
 import { paychecksPerYear, pct } from '../../../shared/core/format/numbers.js';
 import { makeProjectedExpense } from '../../../shared/core/income/projected-expense.js';
-import { planBondLadder, placeHeldReserve, bridgeHeld, rotateIntoBondLadder, endBridge, refillBondReserve, trimBondReserve, LADDER_OUT } from '../../../shared/core/withdrawals/bond-ladder.js';
+import { planBondLadder, placeHeldReserve, placeOwnedReserve, bridgeHeld, rotateIntoBondLadder, endBridge, refillBondReserve, trimBondReserve, LADDER_OUT } from '../../../shared/core/withdrawals/bond-ladder.js';
 import { withdrawBucket } from '../../../shared/core/withdrawals/bucket-order.js';
 import { loanPaymentForYear, baseSpendingNominal, futureHomePurchase, loanSchedules, loanSchedule, loanHorizon, mortgageSchedule, mortgageResultAges } from '../../../shared/core/income/spending-and-loans.js';
 import { guardrailSpendingMultiplier, newGuardrails, recordGuardrailWithdrawal } from '../../../shared/core/projection/guardrails.js';
@@ -30,7 +30,7 @@ import { resolveConvTarget, convLineTargets, convScore, pickConvTarget, bridgeSh
 import { INH_DECEDENT } from '../tax/state-rules.js';
 import { hasPenalizedMoney, penaltyFreeMoney, tradGroup } from '../accounts/penalty-status.js';
 import { withdrawBucketPenaltyAware, withdrawStandard } from '../withdrawals/strategies.js';
-import { accountBalances, accountsClone, accountsContribute, accountsConvertPreview, accountsDraw, accountsDrawSlots, accountsNew, accountsOwnerShareA, accountsRestore, accountStatuses, openingAccounts, sumSlots } from '../accounts/account-ledger.js';
+import { accountBalances, accountsClone, accountsContribute, accountsConvertPreview, accountsDraw, accountsDrawSlots, accountsNew, accountsOwnerShareA, accountsRestore, accountStatuses, openingAccounts, ownedBonds, sumSlots } from '../accounts/account-ledger.js';
 import { routeSurplus, SURPLUS_OUT } from './year-modes.js';
 import { inheritedLedger, INH_OUT, INH_CTX, inheritedYear, inheritedApply, inheritedClone, inheritedRestore, inheritedTimingLoss } from '../income/inherited.js';
 import { returnStatusA, irmaaSsOf } from '../tax/social-security-tax.js';
@@ -87,6 +87,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
   const CONV_RUN_BUDGET = 24;
   // Conversion start search (plan 2026-11-08-conversion-start-search.md): Thorough tries at most this many start ages in all.
   const START_CAP = 16;
+  // load-time: a frozen literal object (Object.freeze copies nothing it reads).
+  // Bond reserve Step 4: the owned bonds of a plan with every bondNow slider at 0 (placeOwnedReserve's `owned` for a retire-now buy).
+  const NO_OWNED = Object.freeze({ trad: 0, roth: 0, taxable: 0 });
   // Batch 5 step 5b piece 3 (spec B0.2, builder's call C8): an age whose conversion is not sized: one the yardstick's amount map
   // (ctx.overrides.rothAmountByAge, absent from the store's overrides literal) or the flat-bracket card's bracket map
   // (ctx.overrides.rothBracketByAge) sets.
@@ -368,31 +371,64 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     const projectedExpense = makeProjectedExpense(ctx, { infl: source.inflation, wageGrowth, schedule, futureBuy, loans: loanFuture ? loans.slice() : loans, singlePerson, retireAgeA, retireAgeB });
     // A reserve held from the start (bondStart 'held', opt-in): the opening balances are relabelled into bonds before year 0's
     // growth (no sale, no tax), and the build window never runs (rotateIntoBondLadder is skipped). 'build' (the default) builds
-    // it over the window, a plan that retires in year 0 included.
+    // it over the window before retirement (a plan retiring now: Step 4, below).
     const heldStart = inputs.bondStart === 'held',
       tradShare = inputs.bondTradPct / 100; // the retirement reserve's traditional share (bondTradPct, 0-100)
     // A bridge already over at retirement (every living partner 59 and a half or more) is not bought, and it does not widen the build
     // window either: it is as if the size were 0 (the run reads bridgeYears for every bridge decision below).
     const bridgeYearsSet = getBridgeYears(ctx.inputs),
       bridgeYears = bridgeYearsSet > 0 && bridgeOverAt(ctx.inputs, { year: retirementYear, singlePerson, deceasedIsA, deceasedIsB, deathYear }) ? 0 : bridgeYearsSet;
-    const ladder = planBondLadder({ retirementYear, bondYears, bridgeYears, held: heldStart, projectedExpense });
+    // Bond reserve Step 4 (US): a 'build' plan that retires in year 0 has no build window: its reserve is bought on day one inside
+    // the retirement accounts (a swap, no tax), never in brokerage, and the bonds the user owns now (the three bondNow sliders) are
+    // counted from day one. retirementYear < 1 is planBondLadder's own retire-now test (the ages are not rounded).
+    // Test-only ctx.test.retireNowBuild: the pre-Step 4 retire-now ramp (the suites picked at it).
+    const retireNowBuy = !heldStart && retirementYear < 1 && ctx.test.retireNowBuild !== true,
+      owned = heldStart ? null : ownedBonds(inputs, bal); // { trad, roth, taxable } dollars, or null when every slider is 0
+    const ladder = planBondLadder({ retirementYear, bondYears, bridgeYears, held: heldStart || retireNowBuy, projectedExpense });
     // Bond reserve Step 2: the retirement reserve's glide to stocks. From the first maintained year (G0, the year after the build,
-    // or year 0 for a held plan retiring now) its target falls evenly to 0 over glideYears years; 0 is off (a lifelong reserve).
+    // or year 0 for a held plan or, Step 4, a build plan retiring now) its target falls evenly to 0 over glideYears years; 0 is off (a lifelong reserve).
     const glideYears = bondYears > 0 ? getBondGlideYears(ctx.inputs) : 0,
       glideStart = ladder.rotationEndYear + 1;
     if (heldStart && (bondYears > 0 || bridgeYears > 0)) placeHeldReserve(bal, { target: ladder.ladderTarget, tradShare, bridgeTarget: ladder.bridgeTarget, cashFree: Math.max(0, inputs.cash - inputs.cashReserve) });
+    // Step 4: the owned bonds and the retire-now purchase (placeOwnedReserve), before year 0's growth like the held placement (no
+    // snapshot entry). What it reports, in whole dollars, for the note and the readout (consts: never written in the year body):
+    // the retirement reserve a retire-now plan could not buy inside its retirement accounts, the spare cash put into its bridge, and
+    // the owned bonds above the targets (counted as stocks), by kind. 0 when the placement does not run; ownedAbove null then and
+    // with every slider at 0 (so a retire-now build plan without sliders reports what a held plan reports).
+    // N1 (owner, Task 4a): the owned bonds are capped in today's dollars, the targets deflated from retirement to today at the plan's
+    // inflation (source.inflation, every year source's). A retire-now plan divides by exactly 1 (bit-identical with fractional ages;
+    // retirementOnly is only true then, so the day-one purchase fills the nominal target). Owned bonds at the cap then earn the bond
+    // return until retirement, ahead of the nominal target: the ramp buys nothing while they are ahead, and the first maintained year
+    // trims the excess back to stocks (bridge bonds above the bridge target stay until 59 1/2).
+    const defl = retireNowBuy ? 1 : Math.pow(1 + source.inflation, retirementYear);
+    const ownedPlace = !heldStart && (bondYears > 0 || bridgeYears > 0) && (retireNowBuy || owned !== null)
+      ? placeOwnedReserve(bal, { target: ladder.ladderTarget / defl, tradShare, bridgeTarget: ladder.bridgeTarget / defl, owned: owned ?? NO_OWNED, retirementOnly: retireNowBuy, cashFree: Math.max(0, inputs.cash - inputs.cashReserve) })
+      : null;
+    const reserveShortNow = ownedPlace !== null ? Math.round(ownedPlace.reserveShort) : 0,
+      bridgeFromCash = ownedPlace !== null ? Math.round(ownedPlace.bridgeFromCash) : 0,
+      ownedAbove = ownedPlace !== null && owned !== null ? { trad: Math.round(ownedPlace.ownedAbove.trad), roth: Math.round(ownedPlace.ownedAbove.roth), taxable: Math.round(ownedPlace.ownedAbove.taxable) } : null,
+      // What the retire-now purchase bought on day one (whole dollars; 0 when nothing ran) and whether the owned relabel alone set the
+      // reserve's split (the split note's wording).
+      reserveBoughtNow = ownedPlace !== null ? Math.round(ownedPlace.bought) : 0,
+      splitFromOwned = ownedPlace !== null && ownedPlace.splitFromOwned,
+      // One year of the reserve in the cap's unit (today's dollars; a bridge-only plan, the bridge's year): the sliders' readout
+      // divides by it, so a slider at the reserve's years shows exactly that many and nothing above. 0 with neither.
+      reserveYearToday = bondYears > 0 ? ladder.ladderTarget / defl / bondYears : bridgeYears > 0 ? ladder.bridgeTarget / defl / bridgeYears : 0;
+    // A plan placed on day one (held, or a retire-now build) reports its fill right after the placement; a build plan with a window,
+    // at the window's end (the year body).
+    const placedNow = heldStart || retireNowBuy;
     // What the bridge held at the fill (before any draw) and what it fell short of its target, in whole dollars (lets, written in the
     // year body for a build plan: in scalarSnapshot). 0 with no bridge.
     // The bridge's bonds at the end of the year the results readout reads its bond row in (retirementYear - 1, or year 0 for a plan
     // retiring now): the readout subtracts them, so the funded-years figure counts the retirement reserve alone. In scalarSnapshot.
     let bridgeAtRetirement = 0;
-    let bridgeFilled = heldStart && ladder.bridgeTarget > 0 ? Math.round(bridgeHeld(bal)) : 0,
-      bridgeShortfall = heldStart && ladder.bridgeTarget > 0 ? Math.round(Math.max(0, ladder.bridgeTarget - bridgeHeld(bal))) : 0;
+    let bridgeFilled = placedNow && ladder.bridgeTarget > 0 ? Math.round(bridgeHeld(bal)) : 0,
+      bridgeShortfall = placedNow && ladder.bridgeTarget > 0 ? Math.round(Math.max(0, ladder.bridgeTarget - bridgeHeld(bal))) : 0;
     // The traditional share, in whole percent, the retirement reserve actually held at the fill (before any draw): a held plan right
     // after the placement, a build plan in year rotationEndYear (a let, written in the year body: in scalarSnapshot). null with no
     // reserve or nothing in the retirement part.
     const heldSplitPct = (b) => (b.bondTraditional + b.bondRoth > 0 ? Math.round((100 * b.bondTraditional) / (b.bondTraditional + b.bondRoth)) : null);
-    let bondSplitHeld = heldStart && bondYears > 0 ? heldSplitPct(bal) : null;
+    let bondSplitHeld = placedNow && bondYears > 0 ? heldSplitPct(bal) : null;
     const projectionYears = singlePerson
       ? Math.max(0, inputs.lifeExpectancyA - inputs.ageA)
       : Math.max(0, inputs.lifeExpectancyA - inputs.ageA, inputs.lifeExpectancyB - inputs.ageB);
@@ -1719,10 +1755,11 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // (retirement itself) regardless of how large bondYears is set.
         // A held reserve has no build window (a held reserve below the ramp in a down path is not rebuilt by a taxed sale).
         // A bridge that is over this year is not bought any more (a build plan that reaches 59 and a half inside its window).
-        const ladderGain = heldStart ? 0 : rotateIntoBondLadder(ctx, bal, bridgeOver ? { year, ...ladder, bridgeTarget: 0 } : { year, ...ladder }, profile, conversionAmount, tradShare);
-        cfLadderTax = heldStart ? 0 : LADDER_OUT.saleTax;
-        if (!heldStart && bondYears > 0 && year === ladder.rotationEndYear) bondSplitHeld = heldSplitPct(bal);
-        if (!heldStart && ladder.bridgeTarget > 0 && year === ladder.rotationEndYear && !bridgeOver) {
+        // Step 4: a retire-now build plan (placedNow) bought its reserve on day one: no window, as held.
+        const ladderGain = placedNow ? 0 : rotateIntoBondLadder(ctx, bal, bridgeOver ? { year, ...ladder, bridgeTarget: 0 } : { year, ...ladder }, profile, conversionAmount, tradShare);
+        cfLadderTax = placedNow ? 0 : LADDER_OUT.saleTax;
+        if (!placedNow && bondYears > 0 && year === ladder.rotationEndYear) bondSplitHeld = heldSplitPct(bal);
+        if (!placedNow && ladder.bridgeTarget > 0 && year === ladder.rotationEndYear && !bridgeOver) {
           bridgeFilled = Math.round(bridgeHeld(bal));
           bridgeShortfall = Math.round(Math.max(0, ladder.bridgeTarget - bridgeHeld(bal)));
         }
@@ -1730,7 +1767,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // endBridge). A build plan that gets there inside its ramp reports what the counter holds (possibly 0) and how far that is under
         // the share the ramp had reached by last year's end (a well-funded bridge: none; a never-filled one: the gap).
         if (bridgeOver) {
-          if (!heldStart && ladder.bridgeTarget > 0 && year <= ladder.rotationEndYear && year >= ladder.rotationStartYear && !(year > 0 && bridgeOverAt(ctx.inputs, { year: year - 1, singlePerson, deceasedIsA, deceasedIsB, deathYear }))) {
+          if (!placedNow && ladder.bridgeTarget > 0 && year <= ladder.rotationEndYear && year >= ladder.rotationStartYear && !(year > 0 && bridgeOverAt(ctx.inputs, { year: year - 1, singlePerson, deceasedIsA, deceasedIsB, deathYear }))) {
             const prevProgress = (year - ladder.rotationStartYear) / (ladder.rotationEndYear - ladder.rotationStartYear + 1);
             bridgeFilled = Math.round(bridgeHeld(bal));
             bridgeShortfall = Math.round(Math.max(0, ladder.bridgeTarget * prevProgress - bridgeHeld(bal)));
@@ -1815,15 +1852,21 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             }
           }
           // Months PR 1: the bucket refill's cap is the whole year's spending, as standard mode's maxMove (reserveSpend).
+          // Step 4 (H11): a retire-now build plan's top-up never sells brokerage stock, for the plan's life (refillTaxable false: the
+          // swap inside traditional and Roth only).
           const wopts = mode.bucketStrategy
-            ? { yearReturn: stockReturn, bondTarget, refillCap: expensesFull - lumpExpense, age, tradShare }
+            ? { yearReturn: stockReturn, bondTarget, refillCap: expensesFull - lumpExpense, age, tradShare, refillTaxable: !retireNowBuy }
             : { age, yearReturn: stockReturn };
           const runWithdraw = (w) => {
-            if (mode.bucketStrategy) (w.penaltyAware ? withdrawBucketPenaltyAware : withdrawBucket)(w, wopts);
+            if (mode.bucketStrategy) {
+              // Test-only: the penalty-aware bucket draws (bond-held-now.test.js, H11 on that path).
+              if (w.penaltyAware) hookStats.bucketPenaltyAwareCalls++;
+              (w.penaltyAware ? withdrawBucketPenaltyAware : withdrawBucket)(w, wopts);
+            }
             else {
               withdrawStandard(w, wopts);
               // The bucket mode's refill (its own call, inside withdrawBucket), so before the plan's fill step.
-              if (stdBondTarget !== null) refillBondReserve(w, stdBondTarget, { maxMove: reserveSpend, tradShare });
+              if (stdBondTarget !== null) refillBondReserve(w, stdBondTarget, { maxMove: reserveSpend, taxable: !retireNowBuy, tradShare });
             }
           };
           // The phased year holds its plan (set at the end of a phase, below) on every pass: the cap at the line, or the fill
@@ -3507,6 +3550,14 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       bridgeShortfall,
       bridgeAtRetirement,
       bridgeYearsEff: bridgeYears,
+      // Step 4: the retire-now shortfall, the spare cash in the bridge and the owned bonds above the targets (null: no placement).
+      reserveShortNow,
+      bridgeFromCash,
+      ownedAbove,
+      // Task 4a: the day-one purchase, the split's cause and one reserve year in today's dollars (the readout's unit).
+      reserveBoughtNow,
+      splitFromOwned,
+      reserveYearToday,
       ...(isHistorical ? { startYear: source.startYear } : null),
       ...mortgageResultAges(ctx, futureBuy, schedule),
     };

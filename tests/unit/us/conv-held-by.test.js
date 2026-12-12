@@ -13,6 +13,10 @@ import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 import { GAP_CASES } from '../helpers/scan-grid.mjs';
 
+// picked at the retire-now build (bond reserve Step 4)
+// `on` false (Task 4a): the production path (the switch off), for the identity (the held test as a direct fill).
+const pickedWorld = async (on = true) => { const w = await world(); if (on) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true); return w; };
+
 const c = makeCounter();
 const FIXTURE = JSON.parse(fs.readFileSync(new URL('../../fixtures/dana-and-chris.json', import.meta.url), 'utf8'));
 // Timing pinned to 'end': this test's subject is the conversion's held kinds in households found under it, not the withdrawal timing (the US default is 'mid' since 2026-11-28).
@@ -41,7 +45,7 @@ const at = (sim, trace, age) => {
 };
 
 it('the fixture: the dashboard run', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   await w.setState({ ...FIXTURE.state, withdrawalTiming: 'end' }); // timing pinned to 'end' (the fixture's figures were recorded under it)
   const ctx = await w.ctx({ withPlan: true });
   // premises (docs/next-batches-plan.md, S3 results): the plan keeps the 10% bracket for the 22% setting; run-out 95 (a depletion
@@ -70,7 +74,7 @@ it('the fixture: the dashboard run', async () => {
 });
 
 it("the fixture: the card's 22% row", async () => {
-  const w = await world();
+  const w = await pickedWorld();
   await w.setState({ ...FIXTURE.state, withdrawalTiming: 'end' }); // timing pinned to 'end' (the fixture's figures were recorded under it)
   const store = await w.load('shared/core/store.js');
   const { optimizerState } = await w.load('us/core/optimizer-state.js');
@@ -100,7 +104,7 @@ it("the fixture: the card's 22% row", async () => {
 });
 
 it("'irmaa': a retired single person on Medicare, guard off", async () => {
-  const w = await world();
+  const w = await pickedWorld();
   await w.setState({ ...ZERO, singlePerson: true, ageA: 66, retireAgeA: 66, lifeExpectancyA: 80, acaEnabled: false, tradIraA: 2000000, taxable: 500000, spending: 50000, ssMonthlyA: 0, stateTax: 'tx', rothConvEnabled: true, rothConvStartAge: 66, rothConvEndAge: 80, rothConvBracket: 24, cliffGuardEnabled: false });
   const { sim, trace } = await run(w, await w.ctx({ withPlan: true }));
   c.expect(Object.values(heldMap(sim.rows)).includes('irmaa')).toBe(true);
@@ -120,7 +124,7 @@ it("'irmaa': a retired single person on Medicare, guard off", async () => {
 const COUPLE = { ...ZERO, singlePerson: false, filingStatus: 'mfj', children: [], ageA: 60, ageB: 60, retireAgeA: 60, retireAgeB: 60, lifeExpectancyA: 90, lifeExpectancyB: 90, acaEnabled: true, acaEnhanced: false, ssMonthlyA: 0, ssMonthlyB: 0, stateTax: 'tx', rothConvEnabled: true, rothConvStartAge: 60, rothConvEndAge: 70, rothConvBracket: 22 };
 
 it("'aca', guard on: the couple under the line", async () => {
-  const w = await world();
+  const w = await pickedWorld();
   await w.setState({ ...COUPLE, tradIraA: 300000, taxable: 400000, spending: 40000, cliffGuardEnabled: true });
   const { sim, trace } = await run(w, await w.ctx({ withPlan: true }));
   const { row, t } = at(sim, trace, 60);
@@ -135,7 +139,7 @@ it("'aca', guard on: the couple under the line", async () => {
 });
 
 it("'aca', guard off (the brake): over the line, held at $0, no convOverAca", async () => {
-  const w = await world();
+  const w = await pickedWorld();
   await w.setState({ ...COUPLE, tradIraA: 1000000, taxable: 400000, basisRatio: 0, spending: 150000, cliffGuardEnabled: false });
   const { sim, trace } = await run(w, await w.ctx({ withPlan: true }));
   const { row, t } = at(sim, trace, 60);
@@ -153,7 +157,7 @@ it("'aca', guard off (the brake): over the line, held at $0, no convOverAca", as
 // The brief named the TX gap household at 100 for both kinds: its sized years (65-71) convert more than its 10% fill (0 there), so
 // none reads 'sized'. The NY gap household at 100 (couple 58, trad-heavy, ACA; sizing ships on) has both in one run.
 it("'sized' and 'stayUnder': the NY gap household at 100", async () => {
-  const w = await world();
+  const w = await pickedWorld();
   await w.setState(GAP_CASES.find((g) => g.name === 'couple 58, trad-heavy, ACA (NY)').patch(100, 100));
   const ctx = await w.ctx({ withPlan: true });
   // premise: the kept sizing (re-measured for V232; before it the plan kept { 58: 'b10', 66, 68, 69, 73: 'none' })
@@ -170,7 +174,7 @@ it("'sized' and 'stayUnder': the NY gap household at 100", async () => {
 });
 
 it("'balance': a small traditional balance, guard off; a plain year below its cap never calls the fill", async () => {
-  const w = await world();
+  const w = await pickedWorld();
   await w.setState({ ...ZERO, singlePerson: true, ageA: 60, retireAgeA: 60, lifeExpectancyA: 75, acaEnabled: false, tradIraA: 30000, taxable: 500000, spending: 40000, ssMonthlyA: 0, stateTax: 'tx', rothConvEnabled: true, rothConvStartAge: 60, rothConvEndAge: 75, rothConvBracket: 22, cliffGuardEnabled: false });
   const { sim, fills } = await run(w, await w.ctx({ withPlan: true }));
   const r60 = sim.rows.find((r) => r.age === 60);
@@ -184,7 +188,7 @@ it("'balance': a small traditional balance, guard off; a plain year below its ca
 });
 
 it('a plain run whose every window year converts below its cap makes no fill call', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   // single, 60, retired, ACA off, guard off (no plan), a large balance, the 10% bracket: 60-62 have no ceiling (no ACA, before
   // IRMAA), 63-66 fill about $30,700-$35,400 under IRMAA rooms of about $60,800-$70,200, and 67-70 fill $0 (the year's draw fills
   // the 10% bracket): never at the room or the balance, so no year is gated
@@ -199,13 +203,20 @@ it('a plain run whose every window year converts below its cap makes no fill cal
   c.expect(fills).toBe(0);
 });
 
-it('self-employed: the held kind reads the pass\'s 162(l) estimate, as a direct fill with it does', async () => {
-  const w = await world();
+// With the switch on and off (Task 4a): in every year held by a ceiling ('irmaa' or 'aca') the fill with the kept pass's estimates,
+// capped at the conversion + 1, returns its cap (an identity); the year-63 premises and the kinds are the picked household's (on only).
+it.each([true, false])('self-employed: the held kind reads the pass\'s 162(l) estimate, as a direct fill with it does (switch on: %s)', async (on) => {
+  const w = await pickedWorld(on);
   // single, 60, retired, a self stream of $80,000 owned by A, on the marketplace (premium 30,000), Texas, guard on
   await w.setState({ ...ZERO, singlePerson: true, ageA: 60, retireAgeA: 60, incomeA: 0, incomeKindA: 'wages', acaEnabled: true, acaEnhanced: false, healthcare: 30000, stateTax: 'tx', inflation: 0, incomeGrowth: 0, medicalInflation: 0, ssMonthlyA: 0, tenure: 'rent', rent: 0, taxable: 100000, tradIraA: 600000, basisRatio: 30, spending: 40000, incomeSources: [stream(80000)], rothConvEnabled: true, rothConvStartAge: 60, rothConvEndAge: 70, rothConvBracket: 22, cliffGuardEnabled: true });
   const ctx = await w.ctx({ withPlan: true });
   const { solveRothConversionTop, convBracketFor } = await w.load('us/core/withdrawals/roth-conversion.js');
   const { sim, trace } = await run(w, ctx);
+  const fillAt = (t, age, seA, seB, cap) => solveRothConversionTop(ctx, { ...t.profile, seHealthA: seA, seHealthB: seB }, cap, t.year, convBracketFor(ctx, age), t.estTrad, t.estGain);
+  const ceilingHeld = sim.rows.map((r, i) => [r, trace[i]]).filter(([r]) => r.convHeldBy === 'irmaa' || r.convHeldBy === 'aca');
+  c.expect(ceilingHeld.length > 0).toBe(true); // not vacuous, with the switch on and off (8 such years each, Task 4a review)
+  c.expect(ceilingHeld.filter(([r, t]) => fillAt(t, r.age, t.estSeA, t.estSeB, r.conversionAmount + 1) !== r.conversionAmount + 1).map(([r]) => r.age)).toStrictEqual([]);
+  if (!on) return;
   const { row, t } = at(sim, trace, 63);
   // premise: the held year's 162(l) estimate (the fill's, about $4,546) is not the settled deduction the row's profile carries
   // (the premium, $30,000), so a decision at the row build would read other fill inputs
@@ -231,7 +242,7 @@ it('self-employed: the held kind reads the pass\'s 162(l) estimate, as a direct 
 // (no Social Security) less the $1 margin, room (108,999 - MAGI B) / share B (V232: the IRMAA cap keeps the ACA cap's $1 margin;
 // it was 109,000 - MAGI B, and the tie was B 86,401). Shares 1/2.
 it('two returns: CEIL_OUT.kind from the per-return rooms', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   await w.setState({ acaEnabled: true, acaEnhanced: false, singlePerson: false, children: [] });
   const { conversionMagiCeiling, CEIL_OUT } = await w.load('us/core/withdrawals/roth-conversion.js');
   const ctx = await w.ctx();
@@ -255,6 +266,7 @@ it('two returns: CEIL_OUT.kind from the per-return rooms', async () => {
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  // fixture 6, card 8, irmaa 5, aca guard on 6, guard off 6, NY 3, balance 4, below its cap 4, self-employed 6, two returns 5
-  expect(c.total).toBe(53);
+  // fixture 6, card 8, irmaa 5, aca guard on 6, guard off 6, NY 3, balance 4, below its cap 4, self-employed 6 + 2 (every
+  // ceiling-held year, switch on and off: Task 4a), two returns 5
+  expect(c.total).toBe(57); // 55 + 2: the ceiling-held years not vacuous, on and off (Task 4a review)
 });

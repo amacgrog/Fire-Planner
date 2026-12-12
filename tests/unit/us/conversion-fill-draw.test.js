@@ -9,6 +9,10 @@ import { scanHouseholds } from '../helpers/scan-grid.mjs';
 import { usPlan } from '../helpers/us-plan.js';
 import { createRequire } from 'node:module';
 
+// picked at the retire-now build (bond reserve Step 4)
+// `on` false (Task 4a): the production path (the switch off), for the identities (the replay check, the holds' gate).
+const pickedWorld = async (on = true) => { const w = await world(); if (on) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true); return w; };
+
 const require = createRequire(import.meta.url);
 const { scenarios } = require('../../snapshot_scenarios.js');
 const { legacyToAccounts } = require('../../legacy_balances.js');
@@ -19,7 +23,7 @@ const { SPLIT_H1 } = require('../../helpers/plan-households.js');
 const MFJ = { filing: 'mfj', ageA: 60, ageB: 60, otherA: 0, otherB: 0, ssA: 0, ssB: 0 };
 
 async function setup(patch) {
-  const w = await world();
+  const w = await pickedWorld();
   await w.setState({ bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b)
   const rc = await w.load('us/core/withdrawals/roth-conversion.js');
   const ctx = await w.ctx();
@@ -63,7 +67,7 @@ it('two returns: the draw counts in the single-filer branch too', async () => {
 // converts the whole bracket, the next estimate lands above the bracket top (conversion 0, the draw flat there), and the line
 // crosses that kink before the step settles. A seeded year (61) settles within 5.
 it('a conversion year with no finite limit fills against its own draw', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   await w.setState({
     singlePerson: true, ageA: 60, retireAgeA: 60, lifeExpectancyA: 70, stateTax: 'tx', acaEnabled: false,
     ssMonthlyA: 0, pensionCoverage: 'none', pensionYearlyA: 0,
@@ -94,7 +98,7 @@ it('a conversion year with no finite limit fills against its own draw', async ()
 // the 22% fill) with the guard off (a single phase: phases clear the pass log); at 63 its plain-fill (unsized) year is forced with
 // a three-way overpay tie whose seed is not the smallest drift (found by scanning the grid's 384 converting households, Task 3).
 it('a forced plain-fill year breaks an overpay tie by the smallest drift', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const h = scanHouseholds({ conversions: true }).find((x) => x.g.filing === 'mfj' && x.g.age === 58 && x.g.trad === 500000
     && x.g.taxable === 300000 && x.g.spending === 60000 && x.g.elections === 'none');
   await w.setState({ ...h.patch, cliffGuardEnabled: false });
@@ -127,7 +131,7 @@ it('a forced plain-fill year breaks an overpay tie by the smallest drift', async
 // draw takes its ~$83k convertible balance) and every year of it converges in 2-4 passes. Found by sweeping the scan grid (both
 // withdrawal modes, the guard off) for a converting year with a unit-slope pass pair that settles at a kink.
 it('a unit-slope year steps to the conversion kink and settles', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const h = scanHouseholds({ conversions: true }).find((x) => x.g.filing === 'mfj' && x.g.age === 58
     && x.g.trad === 1500000 && x.g.taxable === 300000 && x.g.spending === 130000 && x.g.elections === 'none');
   await w.setState({ ...h.patch, cliffGuardEnabled: false });
@@ -152,7 +156,7 @@ it('a unit-slope year steps to the conversion kink and settles', async () => {
 // step the year ran all 8 passes (MAGI_ITER_MAX) and ended in a forced pass; it now settles, its realized draw within
 // MAGI_ITER_TOL ($1) of the estimate the fill read.
 it('an ACA year whose fill reads the draw settles while the premium holds', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const h = scanHouseholds({ conversions: true }).find((x) => x.g.filing === 'mfj' && x.g.age === 52 && x.g.trad === 500000
     && x.g.taxable === 300000 && x.g.spending === 60000 && x.g.elections === 'none');
   await w.setState({ ...h.patch, cliffGuardEnabled: false });
@@ -185,7 +189,7 @@ it('an ACA year whose fill reads the draw settles while the premium holds', asyn
 // ruling 7). Found by sweeping the scan grid (both withdrawal modes, guard off) for an ACA year of at least 5 logged passes with a
 // damped step, charged differently from the pass before it, where a secant would have run.
 it('an ACA year whose premium moves between passes keeps the damped step', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const h = scanHouseholds({ conversions: true, mode: 'smooth' }).find((x) => x.g.filing === 'single-couple' && x.g.age === 58 && x.g.trad === 500000
     && x.g.taxable === 2000000 && x.g.spending === 60000 && x.g.elections === 'sepp');
   // the brake off (S3 Task 8f): this case tests S3's planless run, the run the planning makes at the user's bracket
@@ -221,7 +225,7 @@ it('an ACA year whose premium moves between passes keeps the damped step', async
 // damped gains step (weight 0.5 from pass 3) crawled: 63 ended forced (9 passes, kept drift $4.31) and 64 took all 8 passes; now
 // both converge, 64 in fewer passes.
 it('an ACA year whose passes pay the same premium steps undamped', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   // the brake off (S3 Task 8f): this case tests S3's planless run, the run the planning makes at the user's bracket
   (await w.load('us/core/test-hooks.js')).assignAcaBrakeOff(true);
   await w.setState({ ...gridOf('mfj', 52, 1500000, 2000000, 60000), cliffGuardEnabled: false });
@@ -251,7 +255,7 @@ it('an ACA year whose passes pay the same premium steps undamped', async () => {
 // cent (the fill's `estTrad + conversion` is the bracket top only to rounding), so before 8c `healthcare === secHc` failed, the
 // secant never ran and the year ended unresolved after 8 damped passes.
 it('a fill that holds the MAGI estimate takes the secant through sub-cent premium noise', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const sc = scenarios(true).find((s) => s.name === 'hist R rothConv+aca | real2000');
   const base = await w.setState({});
   await w.setState({ ...JSON.parse(JSON.stringify(base)), ...legacyToAccounts(sc.patch, base), bondYears: 5 }); // pinned at the old default of 5 reserve years: picked and recorded at it (bond reserve Step 0b)
@@ -291,7 +295,7 @@ it('a fill that holds the MAGI estimate takes the secant through sub-cent premiu
 // before the margin landed $0.70 over its line, where it had been $0.23 under).
 it('a secant year keeps the conversion in the IRMAA tier its no-conversion MAGI sits in', async () => {
   for (const elections of ['none', 'rule55']) {
-    const w = await world();
+    const w = await pickedWorld();
     const h = scanHouseholds({ conversions: true }).find((x) => x.g.filing === 'single-person' && x.g.age === 52 && x.g.trad === 500000
       && x.g.taxable === 2000000 && x.g.spending === 60000 && x.g.elections === elections);
     expect(h).toBeDefined();
@@ -333,7 +337,7 @@ it('a secant year keeps the conversion in the IRMAA tier its no-conversion MAGI 
 // for V232, the IRMAA cap's $1 margin: before it the cap was the line or hold itself, 109,000, 90,000, 158,000, ...) The arguments: a retired single person at 66 (the household branch)
 // and a two-return couple at 66 (the two-return branch), ACA off, no Social Security (the engine's MAGI is IRMAA's).
 it('the conversion ceiling caps at the IRMAA hold and reports its line', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   await w.setState({ acaEnabled: false, stateTax: 'tx' });
   const { conversionMagiCeiling, CEIL_OUT } = await w.load('us/core/withdrawals/roth-conversion.js');
   const ctx = await w.ctx();
@@ -364,7 +368,7 @@ it('the conversion ceiling caps at the IRMAA hold and reports its line', async (
 // (the IRMAA cap's $1 margin): a hold caps at the hold less $1 as the line does, so a hold ties the ACA cap (62,599) at 62,600, not
 // 62,599 as before, and every IRMAA figure below is $1 (one return's room: $2 of conversion at share 1/2) lower.
 it('the conversion ceiling says when the hold set it', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   await w.setState({ acaEnabled: true, acaEnhanced: false, stateTax: 'tx' });
   const { conversionMagiCeiling, CEIL_OUT } = await w.load('us/core/withdrawals/roth-conversion.js');
   const ctx = await w.ctx();
@@ -432,7 +436,7 @@ async function noConversionYear(w, age, i, year) {
 // The release cases' check: at `age` the year released a hold (`converged`: on a pass that had converged), converts more than $0
 // and lands above the tier line below its no-conversion MAGI and at most the one above it; the kept pass holds the higher line.
 async function releaseCase(patch, age, converged, brakeOff = false) {
-  const w = await world();
+  const w = await pickedWorld();
   if (brakeOff) (await w.load('us/core/test-hooks.js')).assignAcaBrakeOff(true);
   await w.setState({ bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b)
   const { MAGI_ITER_MAX } = await w.load('us/core/projection/engine-state.js');
@@ -487,7 +491,7 @@ it('a converged pass converting nothing still releases the held tier', async () 
 // (the premise); the year converts more than $0 ($29,319 at 63) and stays in the IRMAA tier its no-conversion MAGI sits in, and pays the very
 // premium of the pinned year (both over the line pay the full premium: the conversion costs no credit).
 it('an ACA year over the 400% line converts under its IRMAA hold', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   // the brake off (S3 Task 8f): this case tests S3's planless run, the run the planning makes at the user's bracket
   (await w.load('us/core/test-hooks.js')).assignAcaBrakeOff(true);
   await w.setState({ ...gridOf('single-person', 62, 500000, 2000000, 130000), cliffGuardEnabled: false });
@@ -535,7 +539,7 @@ it('an ACA year over the 400% line converts under its IRMAA hold', async () => {
 const late = (x) => (x === null ? Infinity : x);
 it('with the guard off the ACA line still caps the conversion in a marketplace year over it (the planless brake)', async () => {
   const runOf = async (brakeOff) => {
-    const w = await world();
+    const w = await pickedWorld();
     if (brakeOff) (await w.load('us/core/test-hooks.js')).assignAcaBrakeOff(true);
     await w.setState({ ...gridOf('single-person', 62, 500000, 2000000, 130000), cliffGuardEnabled: false });
     const { fplForHousehold, acaHouseholdSize } = await w.load('us/core/healthcare/aca.js');
@@ -562,9 +566,10 @@ it('with the guard off the ACA line still caps the conversion in a marketplace y
 // run planless (runProjection directly, so no plan applies): the very rows, and the same passes year by year (one process).
 // It pins the switch (that acaBrakeOff gives back S3's planless run), not the brake: it passes without the engine change too.
 // The test above pins the brake itself.
-it('the brake-off switch is the planning\'s planless run', async () => {
+// With the switch on and off (Task 4a): the rows are an identity; the premise is the picked household's (switch on only).
+it.each([true, false])('the brake-off switch is the planning\'s planless run (switch on: %s)', async (sw) => {
   const runOf = async (guard) => {
-    const w = await world();
+    const w = await pickedWorld(sw);
     if (!guard) (await w.load('us/core/test-hooks.js')).assignAcaBrakeOff(true);
     await w.setState({ ...gridOf('single-person', 62, 500000, 2000000, 130000), cliffGuardEnabled: guard });
     const store = await w.load('shared/core/store.js');
@@ -579,7 +584,7 @@ it('the brake-off switch is the planning\'s planless run', async () => {
     return { rows, passes: trace.map((t) => t.passes) };
   };
   const on = await runOf(true), off = await runOf(false);
-  expect(off.rows.some((r) => r.conversionAmount > 0)).toBe(true);
+  if (sw) expect(off.rows.some((r) => r.conversionAmount > 0)).toBe(true);
   expect(off.rows).toStrictEqual(on.rows);
   expect(off.passes).toStrictEqual(on.passes);
 });
@@ -595,7 +600,7 @@ it('the brake-off switch is the planning\'s planless run', async () => {
 // and the rest over it (88,039 to 158,230), and the year converges in the over regime. No price check here: before the $1 margin a
 // year capped at the line can land cents over it (the knife-edge; (g2), Task 8b).
 it('a year whose pre-conversion MAGI crosses the line between passes ends converged or forced, never unresolved', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   // the brake off (S3 Task 8f): this case tests S3's planless run, the run the planning makes at the user's bracket
   (await w.load('us/core/test-hooks.js')).assignAcaBrakeOff(true);
   await w.setState({ ...gridOf('single-person', 52, 500000, 300000, 60000), cliffGuardEnabled: false });
@@ -637,7 +642,7 @@ it('a year whose pre-conversion MAGI crosses the line between passes ends conver
 // kept charged the credit price while realizing the full premium (the knife-edge). Checked on every year that logs its passes (the
 // straddling years among them, so not vacuous).
 it('a straddling year is never kept under its realized price', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   // the brake off (S3 Task 8f): this case tests S3's planless run, the run the planning makes at the user's bracket
   (await w.load('us/core/test-hooks.js')).assignAcaBrakeOff(true);
   await w.setState({ ...gridOf('single-person', 52, 500000, 300000, 60000), cliffGuardEnabled: false });
@@ -679,7 +684,7 @@ it('the probe keeps a year under the line when its no-conversion MAGI is under i
     taxable: 0, trad401kA: 1500000, spending: 9000, rothConvEnabled: true, rothConvStartAge: 59, rothConvEndAge: 64, rothConvBracket: 22, cliffGuardEnabled: false };
   const lump = [{ amount: 15000, age: 60, repeatEvery: 0, untilAge: 60, flat: true, followGrowth: false, growth: 0 }];
   const runOf = async (lumpExpenses, probeOff) => {
-    const w = await world();
+    const w = await pickedWorld();
     // the brake off (S3 Task 8f): this case tests S3's planless run, the run the planning makes at the user's bracket
     (await w.load('us/core/test-hooks.js')).assignAcaBrakeOff(true);
     if (probeOff) (await w.load('us/core/test-hooks.js')).assignAcaProbeOff(true);
@@ -734,9 +739,10 @@ it('the probe keeps a year under the line when its no-conversion MAGI is under i
 // 250k + 250k, taxable 2000k, spending 60k, no elections, conversions on at the 22% fill), the guard off (one phase): the probe fires
 // (planning: 9 probe passes) and every row is the very row of the same household with the probe off (ctx.test.acaProbeOff, one
 // process), each year taking its probe-off passes plus its probe passes.
-it('a year truly over the line computes the S3 row after one probe pass', async () => {
+// With the switch on and off (Task 4a): the rows are an identity; the premise is the picked household's (switch on only).
+it.each([true, false])('a year truly over the line computes the S3 row after one probe pass (switch on: %s)', async (sw) => {
   const runOf = async (probeOff) => {
-    const w = await world();
+    const w = await pickedWorld(sw);
     // the brake off (S3 Task 8f): this case tests S3's planless run, the run the planning makes at the user's bracket
     (await w.load('us/core/test-hooks.js')).assignAcaBrakeOff(true);
     if (probeOff) (await w.load('us/core/test-hooks.js')).assignAcaProbeOff(true);
@@ -745,7 +751,7 @@ it('a year truly over the line computes the S3 row after one probe pass', async 
     return { rows: e.simulateRaw().rows, trace: e.accountTrace() };
   };
   const on = await runOf(false), off = await runOf(true);
-  expect(on.trace.some((t) => t.acaProbes > 0)).toBe(true); // the premise: the probe fired
+  if (sw) expect(on.trace.some((t) => t.acaProbes > 0)).toBe(true); // the premise: the probe fired
   expect(off.trace.every((t) => t.acaProbes === 0)).toBe(true);
   expect(on.rows).toStrictEqual(off.rows);
   expect(on.trace.map((t) => t.passes)).toStrictEqual(off.trace.map((t, i) => t.passes + on.trace[i].acaProbes));
@@ -758,7 +764,7 @@ it('a year truly over the line computes the S3 row after one probe pass', async 
 // probe A's MAGI sits at its line less the $1 margin, each year pays less, and the run lasts longer (planning: 92 -> 94).
 it('a two-return year keeps the cap on the return its conversion lifts over the line', async () => {
   const runOf = async (probeOff) => {
-    const w = await world();
+    const w = await pickedWorld();
     // the brake off (S3 Task 8f): this case tests S3's planless run, the run the planning makes at the user's bracket
     (await w.load('us/core/test-hooks.js')).assignAcaBrakeOff(true);
     if (probeOff) (await w.load('us/core/test-hooks.js')).assignAcaProbeOff(true);
@@ -789,14 +795,15 @@ it('a two-return year keeps the cap on the return its conversion lifts over the 
 // 6 passes against the probe-off run's 4, in the reviewer's run) and rows moved by cents. Now the rows are the probe-off run's (one
 // process). (A pass where B itself sits over its line with its bit clear keeps a real cap: at 60 one pair is dropped for that, and
 // the rows still match.)
-it('a return with no share of the conversion keeps the S3 rows', async () => {
+// With the switch on and off (Task 4a): the rows are an identity; the premise is the picked household's (switch on only).
+it.each([true, false])('a return with no share of the conversion keeps the S3 rows (switch on: %s)', async (sw) => {
   const ZERO = { cash: 0, tradIraA: 0, tradIraB: 0, trad401kA: 0, trad401kB: 0, rothIraA: 0, rothIraB: 0, roth401kA: 0, roth401kB: 0, hysaRate: 0 };
   const patch = { ...ZERO, singlePerson: false, filingStatus: 'single', ageA: 52, ageB: 52, retireAgeA: 52, retireAgeB: 52, lifeExpectancyA: 95,
     lifeExpectancyB: 95, acaEnabled: true, acaEnhanced: false, stateTax: 'tx', children: [], taxable: 300000, trad401kB: 1000000, spending: 70000,
     rothConvEnabled: true, rothConvStartAge: 52, rothConvEndAge: 72, rothConvBracket: 22, cliffGuardEnabled: false,
     incomeSources: [{ amount: 80000, startAge: 52, endAge: 64, followGrowth: false, growth: 0, owner: 'A', kind: 'other' }] };
   const runOf = async (probeOff) => {
-    const w = await world();
+    const w = await pickedWorld(sw);
     // the brake off (S3 Task 8f): this case tests S3's planless run, the run the planning makes at the user's bracket
     (await w.load('us/core/test-hooks.js')).assignAcaBrakeOff(true);
     if (probeOff) (await w.load('us/core/test-hooks.js')).assignAcaProbeOff(true);
@@ -806,7 +813,7 @@ it('a return with no share of the conversion keeps the S3 rows', async () => {
   };
   const on = await runOf(false), off = await runOf(true);
   // the premise: two-return years that convert, A over its line (a household of 1: 62,600 at year 0)
-  expect(on.rows.some((r) => r.age <= 64 && r.conversionAmount > 0 && r.magiA > 62600)).toBe(true);
+  if (sw) expect(on.rows.some((r) => r.age <= 64 && r.conversionAmount > 0 && r.magiA > 62600)).toBe(true);
   expect(on.rows).toStrictEqual(off.rows);
 });
 
@@ -819,7 +826,7 @@ const GUARD_ON_2R = () => scanHouseholds({ conversions: true }).find((x) => x.g.
   && x.g.taxable === 300000 && x.g.spending === 130000 && x.g.elections === 'sepp').patch;
 it('a guard-on ruling-11 year keeps its credit', async () => {
   const runOf = async (probeOff) => {
-    const w = await world();
+    const w = await pickedWorld();
     if (probeOff) (await w.load('us/core/test-hooks.js')).assignAcaProbeOff(true);
     await w.setState(GUARD_ON_2R());
     const { fplForHousehold } = await w.load('us/core/healthcare/aca.js');
@@ -842,8 +849,9 @@ it('a guard-on ruling-11 year keeps its credit', async () => {
 // winner's replay R6 and the trial seeds P5) with ctx.test.replayCheck: no replayed or seeded pass differs from its source (acaShown
 // compared with the holds), and some year that probed (acaProbes > 0) replayed or seeded a pass. The trace's push is intercepted to
 // read the counters at each year's end.
-it('the replay check reaches a probed year', async () => {
-  const w = await world();
+// With the switch on and off (Task 4a): no mismatch is an identity; reaching a probed year holds with the switch off too (1 year off, 2 on).
+it.each([true, false])('the replay check reaches a probed year (switch on: %s)', async (on) => {
+  const w = await pickedWorld(on);
   await w.setState(GUARD_ON_2R());
   const { testHooks, assignReplayCheck } = await w.load('us/core/test-hooks.js');
   assignReplayCheck(true);
@@ -864,6 +872,7 @@ it('the replay check reaches a probed year', async () => {
   const trace = { push(t) { const now = total(); if (t.acaProbes > 0 && now > prev) { reached++; if (t.acaShown !== 0) reachedShown++; } prev = now; } };
   const ctx = storeContext({ planMode: 'choose', plan: cliffPlanStore.plan });
   runProjection(ctx, { mode: STANDARD_MODE, source: standardYearSource(ctx.inputs), retireAgeA: store.state.retireAgeA, retireAgeB: store.state.retireAgeB, trace });
+  // the reach holds with the switch off too (Task 4a review: 1 such year off, 2 on)
   expect(reached > 0).toBe(true);
   expect(reachedShown > 0).toBe(true);
   expect(testHooks.replayMismatchLast).toBe(null);
@@ -874,7 +883,8 @@ it('the replay check reaches a probed year', async () => {
 // household at 63+ and the same household converting only outside its window give the same rows, row for row, with the holds
 // forced off (ctx.test.irmaaHoldOff: the conversion ceiling as before Task 2f) as with them on, in the plan modes the engine runs
 // (off, and choose with both levers).
-it('the IRMAA holds change nothing in a year that does not fill under the ceiling', async () => {
+// With the switch on and off (Task 4a): an identity.
+it.each([true, false])('the IRMAA holds change nothing in a year that does not fill under the ceiling (switch on: %s)', async (on) => {
   const h = scanHouseholds({ conversions: false }).find((x) => x.g.filing === 'mfj' && x.g.age === 66 && x.g.trad === 1500000
     && x.g.taxable === 2000000 && x.g.spending === 130000 && x.g.elections === 'none');
   for (const patch of [h.patch, { ...h.patch, rothConvEnabled: true, rothConvStartAge: 55, rothConvEndAge: 60 }]) {
@@ -882,7 +892,7 @@ it('the IRMAA holds change nothing in a year that does not fill under the ceilin
     // S3 Task 8d (review M4): the ACA probe has the same gate (a pass that does not fill under the ceiling gets acaShown 3), so a
     // third world with the probe off gives the same rows too
     for (const off of [false, true, 'probe']) {
-      const w = await world();
+      const w = await pickedWorld(on);
       await w.setState({ bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b)
       const hooks = await w.load('us/core/test-hooks.js');
       if (off === 'probe') hooks.assignAcaProbeOff(true);
@@ -903,7 +913,7 @@ it('the IRMAA holds change nothing in a year that does not fill under the ceilin
 // damped gains step both years ran all MAGI_ITER_MAX passes; they now settle, the draw and the gains estimates within
 // MAGI_ITER_TOL ($1, engine-state.js) of what the kept pass realized.
 it('a secant year settles its draw and gains estimates without the damping', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const sc = scenarios(true).find((s) => s.name === 'std G two returns 66 irmaa smooth');
   await w.setState({ ...legacyToAccounts(sc.patch, null), cliffGuardEnabled: false });
   const { MAGI_ITER_MAX, MAGI_ITER_TOL } = await w.load('us/core/projection/engine-state.js');
@@ -923,15 +933,17 @@ it('a secant year settles its draw and gains estimates without the damping', asy
 // The replay check (ctx.test.replayCheck, testHooks' counters): every replayed pass (R2-R6), forced pass and seeded phase's first
 // pass of a run repeats its source (the holds entering it, its conversion and MAGI). `run` runs the household; the counters of
 // `kinds` (null: their sum over every kind) must be above 0 and replayMismatch 0.
-async function replayChecked(patch, run, kinds, { brakeOff = false } = {}) {
-  const w = await world();
+// `on` false (Task 4a): the switch off; the named kinds' reach is then not checked (it is the picked households'), the sum over
+// every kind (kinds null) and the mismatch are (the tier and release households replay 58-4,692 passes each with the switch off).
+async function replayChecked(patch, run, kinds, { brakeOff = false, on = true } = {}) {
+  const w = await pickedWorld(on);
   if (brakeOff) (await w.load('us/core/test-hooks.js')).assignAcaBrakeOff(true);
   await w.setState({ bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b)
   const { testHooks, assignReplayCheck } = await w.load('us/core/test-hooks.js');
   assignReplayCheck(true);
   await run(w);
   if (kinds === null) expect(Object.keys(testHooks).filter((k) => k.startsWith('replayChecked')).reduce((n, k) => n + testHooks[k], 0) > 0).toBe(true);
-  else for (const k of kinds) expect(testHooks['replayChecked' + k] > 0, k).toBe(true);
+  else if (on) for (const k of kinds) expect(testHooks['replayChecked' + k] > 0, k).toBe(true);
   expect(testHooks.replayMismatchLast).toBe(null);
   expect(testHooks.replayMismatch).toBe(0);
   return testHooks;
@@ -945,15 +957,16 @@ const plannedRun = async (w) => {
 
 // (f) The tier household of 90f9e8b's case, the release households and the converged probe's, planned (the guard on) and run: no
 // replayed, forced or seeded pass differs from its source.
-it('the replay check: the tier and release households repeat every replayed pass', async () => {
+// With the switch on and off (Task 4a).
+it.each([true, false])('the replay check: the tier and release households repeat every replayed pass (switch on: %s)', async (on) => {
   for (const elections of ['none', 'rule55']) {
     const h = scanHouseholds({ conversions: true }).find((x) => x.g.filing === 'single-person' && x.g.age === 52 && x.g.trad === 500000
       && x.g.taxable === 2000000 && x.g.spending === 60000 && x.g.elections === elections);
-    await replayChecked(h.patch, plannedRun, null);
+    await replayChecked(h.patch, plannedRun, null, { on });
   }
-  await replayChecked(gridOf('single-person', 52, 500000, 2000000, 130000), plannedRun, null);
-  await replayChecked(gridOf('hoh', 66, 500000, 2000000, 130000), plannedRun, null);
-  await replayChecked(gridOf('single-person', 62, 500000, 300000, 130000), plannedRun, null);
+  await replayChecked(gridOf('single-person', 52, 500000, 2000000, 130000), plannedRun, null, { on });
+  await replayChecked(gridOf('hoh', 66, 500000, 2000000, 130000), plannedRun, null, { on });
+  await replayChecked(gridOf('single-person', 62, 500000, 300000, 130000), plannedRun, null, { on });
 });
 
 // The release in an ACA year (S3, ruling 3, review I2): over the line the ACA line no longer competes with the IRMAA hold, so a hold
@@ -989,7 +1002,7 @@ it('an over-the-line ACA year at 63-64 can release its hold', async () => {
     expect(row.conversionAmount > 0).toBe(true);
   };
   // the guard off, one phase (HoH: a household of 2 with the child)
-  const w = await world();
+  const w = await pickedWorld();
   // the brake off (S3 Task 8f): this case tests S3's planless run, the run the planning makes at the user's bracket (the guard-on world below plans: the brake does not apply there)
   (await w.load('us/core/test-hooks.js')).assignAcaBrakeOff(true);
   const hoh = scanHouseholds({ conversions: true }).find((x) => x.g.filing === 'hoh' && x.g.age === 58 && x.g.trad === 1500000
@@ -1069,7 +1082,7 @@ async function capYear(w) {
 }
 
 it('a non-ACA plain-fill year at the cap keeps its smallest-drift pass', async () => {
-  const { t, row } = await capYear(await world());
+  const { t, row } = await capYear(await pickedWorld());
   const L = t.passLog;
   expect(t.capPicked).toBe(true);
   expect(L.length > 1).toBe(true);
@@ -1084,7 +1097,7 @@ it('a non-ACA plain-fill year at the cap keeps its smallest-drift pass', async (
 });
 
 it('a cap pick is not a forced year', async () => {
-  const { t, trace, stats } = await capYear(await world());
+  const { t, trace, stats } = await capYear(await pickedWorld());
   expect(t.forcedPass).toBe(false);
   expect(stats.capPicked >= 1).toBe(true);
   expect(stats.capPicked).toBe(trace.filter((x) => x.capPicked).length);
@@ -1104,7 +1117,7 @@ it('a cap pick is not a forced year', async () => {
 // released pass.
 const CAP_REL_AGE = 72;
 it('the cap pick skips a pass that released its hold', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   // the brake off (S3 Task 8f): this case tests S3's planless run, the run the planning makes at the user's bracket
   (await w.load('us/core/test-hooks.js')).assignAcaBrakeOff(true);
   await w.setState({ ...gridOf('hoh', 58, 1500000, 300000, 130000), cliffGuardEnabled: false });
@@ -1123,7 +1136,7 @@ it('the cap pick skips a pass that released its hold', async () => {
 });
 
 it('an ACA year at the cap keeps the forced pick', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const h = scanHouseholds({ conversions: true }).find((x) => x.g.filing === 'mfj' && x.g.age === 58 && x.g.trad === 500000
     && x.g.taxable === 300000 && x.g.spending === 60000 && x.g.elections === 'none');
   await w.setState({ ...h.patch, cliffGuardEnabled: false });
@@ -1135,7 +1148,7 @@ it('an ACA year at the cap keeps the forced pick', async () => {
 });
 
 it('a converged year logs no cap pick', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const h = scanHouseholds({ conversions: true }).find((x) => x.g.filing === 'single-couple' && x.g.age === 66
     && x.g.trad === 500000 && x.g.taxable === 300000 && x.g.spending === 130000 && x.g.elections === 'none');
   await w.setState({ ...h.patch, cliffGuardEnabled: false });

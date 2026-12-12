@@ -9,6 +9,10 @@ import { usPlan, usOptimizer } from '../helpers/us-plan.js';
 import { makeCounter } from '../helpers/count.js';
 import { GAP_CASES, scanHouseholds } from '../helpers/scan-grid.mjs';
 
+// picked at the retire-now build (bond reserve Step 4)
+// `on` false (bond reserve Step 4 Task 4a): the production path (the switch off), for the identities.
+const pickedWorld = async (on = true) => { const w = await world(); if (on) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true); return w; };
+
 const c = makeCounter();
 // the gap table's couple 62 (GAP_CASES), IRMAA (CA), converting from 62 to 74 at the 22% setting, both living to 100. bondYears 0: these cases
 // are about the bracket search, not the bond reserve; with 5 reserve years (the old default) the maintained reserve (Batch 5 step 5b) leaves CA's
@@ -30,8 +34,8 @@ const BROKE = {
   trad401kB: 0, rothIraA: 0, rothIraB: 0, roth401kA: 0, roth401kB: 0, tenure: 'own', homeValue: 450000, mortgagePrincipal: 300000, mortgage: 300000,
 };
 
-async function setup(patch) {
-  const w = await world();
+async function setup(patch, on = true) {
+  const w = await pickedWorld(on);
   await w.setState(patch);
   return { w, P: await usPlan(w) };
 }
@@ -68,23 +72,27 @@ it('override map wins over the plan bracket', async () => {
 });
 
 // The CA couple records no intent at any bracket; the NY couple (two ACA stay-unders) pins it with intents.
-it('apply reproduces choose with the plan bracket', async () => {
+// With the switch on and off (Task 4a): the replay is an identity; the NY couple's intents (not vacuous) are the picked household's.
+it.each([true, false])('apply reproduces choose with the plan bracket (switch on: %s)', async (on) => {
   for (const [patch, withIntents] of [[CA, false], [NY, true]]) {
-    const { P } = await setup(patch);
+    const { P } = await setup(patch, on);
     const chosen = P.runPlanMode({ planMode: 'choose', plan: AT24 });
-    if (withIntents) c.expect(Object.keys(chosen.intents).length > 0).toBe(true);
+    if (on && withIntents) c.expect(Object.keys(chosen.intents).length > 0).toBe(true);
     const applied = P.runPlanMode({ planMode: 'apply', plan: { intents: chosen.intents, family: 'all', bracket: 24, bracketFrom: 22 } });
     c.expect(applied.rows).toStrictEqual(chosen.rows);
   }
 });
 
-it('filing change: the plan bracket across a marriage equals the 24% setting', async () => {
-  const { w, P } = await setup(MARRY);
+// With the switch on and off (Task 4a): the plan bracket equals the setting (an identity); the conversions growing at 24% are the
+// picked household's (switch on only).
+it.each([true, false])('filing change: the plan bracket across a marriage equals the 24% setting (switch on: %s)', async (on) => {
+  const { w, P } = await setup(MARRY, on);
   const plan24 = P.runPlanMode({ planMode: 'apply', plan: AT24 }).rows;
   const plain22 = P.runPlanMode({ planMode: 'apply', plan: PLAIN }).rows;
   await w.setState({ ...MARRY, rothConvBracket: 24 });
   const plain24 = P.runPlanMode({ planMode: 'apply', plan: PLAIN }).rows;
   c.expect(plan24).toStrictEqual(plain24);
+  if (!on) return;
   // a single-return year (58) and a joint year (60) both convert more at 24%
   c.expect(plan24[0].conversionAmount > plain22[0].conversionAmount).toBe(true);
   c.expect(plan24[2].conversionAmount > plain22[2].conversionAmount).toBe(true);
@@ -115,7 +123,7 @@ it('no snapshot field: homeDrawAge is not enumerable', async () => {
 // ---- The search (spec A2, A3) ----
 // The plan and report of computeCliffPlan for `patch` in a fresh world, the search switched on unless `searchOff`.
 async function plan(patch, { searchOff = false, opts } = {}) {
-  const w = await world();
+  const w = await pickedWorld();
   (await w.load('us/core/test-hooks.js')).testHooks.testBracketSearchOff = searchOff;
   await w.setState(patch);
   const { computeCliffPlan } = await w.load('us/core/projection/run-projection.js');
@@ -126,7 +134,7 @@ const depOf = (d) => (d === null ? Infinity : d);
 const keptOf = (report) => report.brackets.find((b) => b.bracket === report.keptBracket);
 
 it('bracketCandidateBetter: depletion, then the first home draw, then the score by more than the threshold', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const { bracketCandidateBetter: better } = await w.load('us/core/cliff-plan/solver.js');
   const at = (depletedAge, homeDrawAge, score) => ({ depletedAge, homeDrawAge, score });
   c.expect(better(at(91, null, 0), at(90, null, 1e9))).toBe(true); // later depletion wins whatever the value
@@ -142,7 +150,7 @@ it('bracketCandidateBetter: depletion, then the first home draw, then the score 
 });
 
 it('home draw blocks: a richer candidate that draws on the house at 80 never replaces one that never does', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const { bracketCandidateBetter } = await w.load('us/core/cliff-plan/solver.js');
   c.expect(bracketCandidateBetter({ depletedAge: null, homeDrawAge: 80, score: 2e6 }, { depletedAge: null, homeDrawAge: null, score: 1e6 })).toBe(false);
 });
@@ -250,7 +258,7 @@ it('a lifetime cost of exactly 0 scores 0, not -0 (a household with no tax and n
 });
 
 it('offMemo: one entry per bracket searched, and a second call (also with another mult) gives the same results', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   (await w.load('us/core/test-hooks.js')).testHooks.testBracketSearchOff = false;
   await w.setState(CA);
   const { computeCliffPlan } = await w.load('us/core/projection/run-projection.js');
@@ -267,7 +275,7 @@ it('offMemo: one entry per bracket searched, and a second call (also with anothe
 });
 
 it('bracketEvenBest: depletion, then the home draw, then the score; ties to tieBracket, else the lowest bracket in any order', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const { bracketEvenBest } = await w.load('us/core/cliff-plan/solver.js');
   const at = (bracket, depletedAge, homeDrawAge, score) => ({ bracket, depletedAge, homeDrawAge, score });
   // 24 has the top score; 12 is within 0.1% of it (1000 of 1000500); 32 is not; 10 depletes; 35 draws on the house
@@ -354,7 +362,7 @@ it('report shape: userTried and userKept right before noConvTried', async () => 
 });
 
 it('userBracketStands: the other plan earlier on either age, else a strict bracketCandidateBetter win; null is never', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const { userBracketStands: stands, bracketCandidateBetter: better } = await w.load('us/core/cliff-plan/solver.js');
   const at = (depletedAge, homeDrawAge, score) => ({ depletedAge, homeDrawAge, score });
   c.expect(stands(at(93, 71, 0), at(92, 80, 1e9))).toBe(true); // the other runs out earlier, whatever its home draw and value
@@ -380,5 +388,5 @@ it('userBracketStands: the other plan earlier on either age, else a strict brack
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(181);
+  expect(c.total).toBe(184); // 181 + 3: the replay and the filing change with the switch off (bond reserve Step 4 Task 4a)
 });

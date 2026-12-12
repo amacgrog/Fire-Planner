@@ -5,6 +5,10 @@ import { it, expect } from 'vitest';
 import { world } from '../helpers/world.js';
 import { GAP_CASES } from '../helpers/scan-grid.mjs';
 
+// picked at the retire-now build (bond reserve Step 4)
+// `on` false (Task 4a): the production path (the switch off), for the identities (the replay).
+const pickedWorld = async (on = true) => { const w = await world(); if (on) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true); return w; };
+
 // The gap table's NY couple (58, trad-heavy, ACA), at a life of 75 (the shorter plan keeps the plannings quick).
 const NY = GAP_CASES.find((g) => g.name === 'couple 58, trad-heavy, ACA (NY)').patch(75, 75);
 // Task 2 test A's crash two years in (A's 60): a 75% drop over two years, a full recovery over two; its 100% inflation is
@@ -13,8 +17,8 @@ const CRASH = { kind: 'crash', order: 'bucket', crashes: [{ age: NY.ageA + 2, dr
 const pick = (m) => ({ depletedAge: m.depletedAge, homeDrawAge: m.homeDrawAge, score: m.score, value: m.value, cost: m.cost });
 const stored = (r) => ({ v: 1, plan: r.plan, objective: r.objective, mult: r.mult, madeFor: 'test', taxYear: 2026, summary: { gain: r.gain, success: { hist: [null, null], mc: [null, null] } } });
 
-async function setup() {
-  const w = await world();
+async function setup(on = true) {
+  const w = await pickedWorld(on);
   const store = await w.load('shared/core/store.js');
   const { optimizePlan } = await w.load('us/core/optimizer/plan-search.js');
   const { computeCliffPlan } = await w.load('us/core/projection/run-projection.js');
@@ -87,8 +91,9 @@ it('the plan under a scenario differs from the plan without it', async () => {
 
 // Planning has never run in BUCKET_MODE or with tax factors before (cliff-plan.md): a `choose` run's intents, orders, splits and
 // conversion targets, fed to an `apply` run through the same choke point, must give the very same rows.
-it('choose replays as apply under a scenario, in both orders (review S3)', async () => {
-  const S = await setup();
+// With the switch on and off (Task 4a): the replay is an identity; the not-vacuous check is the picked household's (switch on only).
+it.each([true, false])('choose replays as apply under a scenario, in both orders (review S3) (switch on: %s)', async (on) => {
+  const S = await setup(on);
   for (const order of ['bucket', 'standard']) {
     await S.w.setState({ ...NY, marketScenario: { ...CRASH, order } });
     const state = S.store.state;
@@ -97,7 +102,7 @@ it('choose replays as apply under a scenario, in both orders (review S3)', async
     const replay = { ...plan, conv: chosen.cliffConvIntents, intents: chosen.cliffIntents, orders: chosen.orderIntents, splits: chosen.splitIntents };
     const applied = S.simulateWith(await S.w.ctx({ planMode: 'apply', plan: replay }));
     // never vacuous: the choose run recorded something to replay
-    expect(Object.keys(chosen.cliffIntents).length + Object.keys(chosen.cliffConvIntents || {}).length > 0, order).toBe(true);
+    if (on) expect(Object.keys(chosen.cliffIntents).length + Object.keys(chosen.cliffConvIntents || {}).length > 0, order).toBe(true);
     expect(applied.rows, order).toStrictEqual(chosen.rows);
     expect(applied.depletedAge, order).toBe(chosen.depletedAge);
     expect(applied.homeDrawAge, order).toBe(chosen.homeDrawAge);

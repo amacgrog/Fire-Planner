@@ -76,6 +76,10 @@ function usStd() {
     ['R work past 65 single', { ...R, singlePerson: true, ageA: 60, retireAgeA: 69, lifeExpectancyA: 92 }],
     ['R work past 65 survivor', { ...R, ageA: 60, ageB: 58, retireAgeA: 68, retireAgeB: 66, lifeExpectancyA: 92, lifeExpectancyB: 92, survivorEnabled: true, survivorPartner: 'A', survivorDeathAge: 67, survivorSpendingPct: 70 }],
     ['R bondYears3 working', { ...R, ageA: 45, ageB: 44, retireAgeA: 55, retireAgeB: 53, bondYears: 3 }],
+    // Bond reserve Step 4 (Task 4a): the bonds owned now (the three sliders), retiring now, and a later retirement whose owned
+    // traditional bonds pass the reserve's cap in today's dollars (R keeps inflation 2.5, so the cap is exercised).
+    ['R bondNow', { ...R, bondNowTradPct: 15, bondNowRothPct: 20, bondNowTaxablePct: 10 }],
+    ['R bondYears3 working bondNow', { ...R, ageA: 45, ageB: 44, retireAgeA: 55, retireAgeB: 53, bondYears: 3, bondNowTradPct: 30 }],
     // Bond reserve held from the start (bondStart 'held', opt-in): placed before year 0's growth, no build window.
     ['R held', { ...R, bondStart: 'held' }],
     ['R bondYears3 working held', { ...R, ageA: 45, ageB: 44, retireAgeA: 55, retireAgeB: 53, bondYears: 3, bondStart: 'held' }],

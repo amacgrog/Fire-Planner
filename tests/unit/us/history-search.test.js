@@ -10,7 +10,7 @@ import { makeCounter } from '../helpers/count.js';
 import { scanHouseholds } from '../helpers/scan-grid.mjs';
 import { drawHouseholds } from '../helpers/draw-households.mjs';
 
-const NEW_COUNT = 85;
+const NEW_COUNT = 91;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -100,14 +100,16 @@ it('searchedFields: single 62, no Roth, conversions off; a couple with B at 55 a
   c.expect(S.hs.searchedFields({ ...single, retireAgeA: 59 }, true)).toStrictEqual(['bondYears', 'bondGlideYears', 'bridgeBondYears']);
   // B's money and age count only for a couple
   c.expect(S.hs.searchedFields({ ...single, singlePerson: true, rothIraA: 0, trad401kA: 0, trad401kB: 5000, rothConvEnabled: false }, true)).toStrictEqual(['bondYears', 'bondGlideYears']);
-  // D22: bonds already held, only conversions are searched
-  c.expect(S.hs.searchedFields({ ...couple, bondStart: 'held' }, true)).toStrictEqual(['rothConvEnabled']);
-  c.expect(S.hs.searchedFields({ ...couple, bondStart: 'held', rothConvEnabled: false }, true)).toStrictEqual([]);
+  // D22: bonds already held, only conversions are searched, and (Step 4, H7) with a reserve its glide alone (the size, the split
+  // and the bridge are facts)
+  c.expect(S.hs.searchedFields({ ...couple, bondStart: 'held', bondYears: 2 }, true)).toStrictEqual(['bondGlideYears', 'rothConvEnabled']);
+  c.expect(S.hs.searchedFields({ ...couple, bondStart: 'held', bondYears: 2, rothConvEnabled: false }, true)).toStrictEqual(['bondGlideYears']);
+  c.expect(S.hs.searchedFields({ ...couple, bondStart: 'held', bondYears: 0, rothConvEnabled: false }, true)).toStrictEqual([]);
   // Step 0 (spec 2026-12-10 bond reserve): the bond settings are off by default; only conversions are searched
   c.expect(S.hs.HISTORY_BOND_SEARCH).toBe(false);
   c.expect(S.hs.searchedFields(single)).toStrictEqual([]);
   c.expect(S.hs.searchedFields(couple)).toStrictEqual(['rothConvEnabled']);
-  c.expect(S.hs.searchedFields({ ...couple, bondStart: 'held' })).toStrictEqual(['rothConvEnabled']);
+  c.expect(S.hs.searchedFields({ ...couple, bondStart: 'held', bondYears: 2 })).toStrictEqual(['rothConvEnabled']);
 });
 
 // About 2.1 s. Review Focus 1: the automatic plan stored as a fresh histWorst plan is candidate 0 ('current'); candidate 1, the
@@ -329,5 +331,21 @@ it('the pair: a glide win at a size the single-value path would have left (2, 5 
     c.expect(r.ranked).toBe(3);
     c.expect(r.searched).toStrictEqual(['bondYears', 'bondGlideYears']);
     c.expect([r.settings.bondYears, r.settings.bondGlideYears]).toStrictEqual([2, 5]);
+    c.expect(r.changed).toStrictEqual(['bondGlideYears']);
+  }));
+
+// Bond reserve Step 4 (H7): a held plan's reserve is searched for its glide alone. The same household (index 24) held at its own 5
+// reserve years, glide 0, ranked on histSurvive: candidate 0 is glide 0, then glide 5 is tried and wins (found by running the search,
+// 2026-12-12).
+it('a held plan can pick glide 5: the glide alone is searched, the size kept', async () =>
+  timed('held glide', async () => {
+    const S = await setup();
+    const h = drawHouseholds()[24];
+    c.expect(h.name).toBe('4.5% renter retires now single');
+    await S.w.setState({ ...h.patch, bondStart: 'held', bondGlideYears: 0 });
+    const { r } = await S.search({ ranking: 'histSurvive', bonds: true, reRank: false, fields: ['bondGlideYears'], budget: 3 });
+    c.expect(r.ranked).toBe(2);
+    c.expect(r.searched).toStrictEqual(['bondGlideYears']);
+    c.expect([r.settings.bondYears, r.settings.bondGlideYears]).toStrictEqual([5, 5]);
     c.expect(r.changed).toStrictEqual(['bondGlideYears']);
   }));

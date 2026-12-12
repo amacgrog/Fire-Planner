@@ -50,6 +50,10 @@ import { FIELDS } from './fields.js';
     s.bondTradPct = s.bondTradPct !== '' && s.bondTradPct !== null && Number.isFinite(Number(s.bondTradPct)) ? Math.min(100, Math.max(0, Math.round(Number(s.bondTradPct)))) : defaults.bondTradPct;
     // Bond reserve Step 2: the glide's length in whole years, 0 (off) to 15.
     s.bondGlideYears = s.bondGlideYears !== '' && s.bondGlideYears !== null && Number.isFinite(Number(s.bondGlideYears)) ? Math.min(15, Math.max(0, Math.round(Number(s.bondGlideYears)))) : defaults.bondGlideYears;
+    // Bond reserve Step 4: the bonds owned now, whole percent of each account kind (0-100).
+    s.bondNowTradPct = s.bondNowTradPct !== '' && s.bondNowTradPct !== null && Number.isFinite(Number(s.bondNowTradPct)) ? Math.min(100, Math.max(0, Math.round(Number(s.bondNowTradPct)))) : defaults.bondNowTradPct;
+    s.bondNowRothPct = s.bondNowRothPct !== '' && s.bondNowRothPct !== null && Number.isFinite(Number(s.bondNowRothPct)) ? Math.min(100, Math.max(0, Math.round(Number(s.bondNowRothPct)))) : defaults.bondNowRothPct;
+    s.bondNowTaxablePct = s.bondNowTaxablePct !== '' && s.bondNowTaxablePct !== null && Number.isFinite(Number(s.bondNowTaxablePct)) ? Math.min(100, Math.max(0, Math.round(Number(s.bondNowTaxablePct)))) : defaults.bondNowTaxablePct;
     s.fiWithdrawalRate = Math.min(15, Math.max(0.5, Number(s.fiWithdrawalRate) || defaults.fiWithdrawalRate));
     // Employer profit sharing, % of pay: 0 to 25 (the employer's deduction limit, and the usual ceiling for an owner).
     for (const k of ['profitSharingPctA', 'profitSharingPctB']) s[k] = Math.min(25, Math.max(0, Number(s[k]) || 0));

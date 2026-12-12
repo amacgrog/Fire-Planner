@@ -9,6 +9,10 @@ import { makeCounter } from '../helpers/count.js';
 import { createRequire } from 'node:module';
 import { GAP_CASES, legacyToAccounts } from '../helpers/scan-grid.mjs';
 
+// picked at the retire-now build (bond reserve Step 4)
+// `on` false (bond reserve Step 4 Task 4a): the production path (the switch off), for the identities.
+const pickedWorld = async (on = true) => { const w = await world(); if (on) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true); return w; };
+
 const require = createRequire(import.meta.url);
 
 const c = makeCounter();
@@ -31,8 +35,8 @@ const FELL = 'the bracket conversion (target not reachable this year)';
 
 // A fresh world with sizing on (unless `sizingOn` is false) and the state set; `run(conv, opts)` is one `apply` run of the 22%
 // plan with that `conv`; `stats()` reads the sizing counters.
-async function setup(patch, { sizingOn = true, before = null } = {}) {
-  const w = await world();
+async function setup(patch, { sizingOn = true, before = null, on = true } = {}) {
+  const w = await pickedWorld(on);
   (await w.load('us/core/test-hooks.js')).testHooks.testConvSizingOff = !sizingOn;
   if (before) await before(w);
   await w.setState({ bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b)
@@ -51,8 +55,9 @@ const allAges = (from, to, target) => {
   return m;
 };
 
-it('(a) conv: null is the plan without conv (shape only), and sizes nothing', async () => {
-  const { P, makePlan, run, stats } = await setup(TX);
+// With the switch on and off (Task 4a): an identity, so the whole case runs on the production path too.
+it.each([true, false])('(a) conv: null is the plan without conv (shape only), and sizes nothing (switch on: %s)', async (on) => {
+  const { P, makePlan, run, stats } = await setup(TX, { on });
   const s0 = stats();
   const dflt = P.runPlanMode({ planMode: 'apply', plan: makePlan({ bracket: 22, bracketFrom: 22 }) }).rows;
   const explicit = run(null);
@@ -101,22 +106,26 @@ it('(d) under the ACA 400% line at 59 (year 4): carried, the MAGI below the line
   c.expect(rows[4].conversionAmount > 0).toBe(true);
 });
 
-it('(e) the same target at 55, whose MAGI without a conversion is over the line: the unsized conversion, counted fallen back', async () => {
-  const { run, stats } = await setup(TX);
+// With the switch on and off (Task 4a): the fallen-back year is the unsized run (an identity); its counters and the premise are the picked household's (on only).
+it.each([true, false])('(e) the same target at 55, whose MAGI without a conversion is over the line: the unsized conversion, counted fallen back (switch on: %s)', async (on) => {
+  const { run, stats } = await setup(TX, { on });
   const unsized = run(null);
   const s0 = stats();
   const rows = run({ 55: UNDER_400 });
-  c.expect(since(s0, stats())).toStrictEqual([1, 0, 1]);
-  c.expect(unsized[0].magiProxy > 62600).toBe(true);
-  c.expect(rows[0].convChoice).toBe(FELL);
+  if (on) {
+    c.expect(since(s0, stats())).toStrictEqual([1, 0, 1]);
+    c.expect(unsized[0].magiProxy > 62600).toBe(true);
+    c.expect(rows[0].convChoice).toBe(FELL);
+  }
   c.expect(rows[0].conversionAmount).toBe(unsized[0].conversionAmount);
   c.expect(strip(rows)).toStrictEqual(unsized);
 });
 
-it('(f) exempt ages: a bracket map holding the age (the flat-bracket card pinning), or the yardstick amount map, ignores the target', async () => {
+// With the switch on and off (Task 4a): identities, so the whole case runs on the production path too.
+it.each([true, false])('(f) exempt ages: a bracket map holding the age (the flat-bracket card pinning), or the yardstick amount map, ignores the target (switch on: %s)', async (on) => {
   // the optimizer's per-age bracket (optimizerState.rothBracketByAge, read when the context is built)
   {
-    const { run, stats } = await setup(TX, { before: async (w) => { (await w.load('us/core/optimizer-state.js')).optimizerState.rothBracketByAge = new Map([[57, 12]]); } });
+    const { run, stats } = await setup(TX, { on, before: async (w) => { (await w.load('us/core/optimizer-state.js')).optimizerState.rothBracketByAge = new Map([[57, 12]]); } });
     const ref = run(null);
     const s0 = stats();
     const rows = run({ 57: UNDER_400 });
@@ -126,7 +135,7 @@ it('(f) exempt ages: a bracket map holding the age (the flat-bracket card pinnin
   // the yardstick's amount map (ctx.overrides.rothAmountByAge, test-only: the store's overrides literal never carries it, so it is
   // set on the context's own overrides object, as the yardstick's contexts carry it)
   {
-    const { w, makePlan, stats } = await setup(TX);
+    const { w, makePlan, stats } = await setup(TX, { on });
     const { runProjection } = await w.load('us/core/projection/run-projection.js');
     const { STANDARD_MODE } = await w.load('us/core/projection/year-modes.js');
     const { standardYearSource } = await w.load('shared/core/projection/year-sources.js');
@@ -161,8 +170,9 @@ it('(j) a line target above preMagi + the convertible balance converts the whole
   c.expect(rows[0].traditional).toBe(0);
 });
 
-it('(g) the switch off: a plan with targets is the conv: null run', async () => {
-  const { run, stats } = await setup(TX, { sizingOn: false });
+// With the switch on and off (Task 4a): an identity, so the whole case runs on the production path too.
+it.each([true, false])('(g) the switch off: a plan with targets is the conv: null run (switch on: %s)', async (on) => {
+  const { run, stats } = await setup(TX, { sizingOn: false, on });
   const ref = run(null);
   const s0 = stats();
   const rows = run(allAges(55, 74, UNDER_400));
@@ -243,7 +253,7 @@ it('(i) a historical path (real 1966): the target re-sized on the path; under th
 it('(k) the forced pick in a sized year (B0.11.10): std R everything at 60 stays within the 24% top', async () => {
   const { scenarios } = require('../../snapshot_scenarios.js');
   const sc = scenarios(true).find((s) => s.name === 'std R everything');
-  const w = await world();
+  const w = await pickedWorld();
   (await w.load('us/core/test-hooks.js')).testHooks.testConvSizingOff = false;
   const base = await w.setState({});
   const state = await w.setState({ ...JSON.parse(JSON.stringify(base)), ...legacyToAccounts(sc.patch, base), bondYears: 5 }); // pinned at the old default of 5 reserve years: picked and recorded at it (bond reserve Step 0b)
@@ -326,5 +336,6 @@ it('(l) a sized plan made for 22% on a variant at 12% sizes nothing; on the 22% 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
   // 69: the forced pick moved to the boom path in S1 (Task 4) adds 7 checks to (k); 70: S3 (PR 3) adds (k)'s overpay-tie check
-  expect(c.total).toBe(70);
+  // 82: (a), (e), (f) and (g) also run with the switch off (bond reserve Step 4 Task 4a: 3 + 2 + 5 + 2)
+  expect(c.total).toBe(82);
 });

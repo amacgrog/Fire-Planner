@@ -17,6 +17,10 @@ import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 import { GAP_CASES, scanHouseholds } from '../helpers/scan-grid.mjs';
 
+// picked at the retire-now build (bond reserve Step 4)
+// `on` false (Task 4a): the production path (the switch off), for the identities (the replay check).
+const pickedWorld = async (on = true) => { const w = await world(); if (on) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true); return w; };
+
 const c = makeCounter();
 const FIXTURE = JSON.parse(fs.readFileSync(new URL('../../fixtures/dana-and-chris.json', import.meta.url), 'utf8'));
 const ZERO = { taxable: 0, cash: 0, tradIraA: 0, tradIraB: 0, trad401kA: 0, trad401kB: 0, rothIraA: 0, rothIraB: 0, roth401kA: 0, roth401kB: 0, hysaRate: 0 };
@@ -48,7 +52,7 @@ async function fallbacks(w, ctx, rows) {
 }
 
 it("'full': the fixture's window years with no room in the 10% bracket", async () => {
-  const w = await world();
+  const w = await pickedWorld();
   await w.setState(FIXTURE.state);
   const ctx = await w.ctx({ withPlan: true });
   const { sim, trace } = await run(w, ctx);
@@ -73,7 +77,7 @@ it("'full': the fixture's window years with no room in the 10% bracket", async (
 });
 
 it("'empty': the balance gone (no 72(t) lock)", async () => {
-  const w = await world();
+  const w = await pickedWorld();
   // conv-held-by.test.js's 'balance' single: $30,000 traditional converted by 63, nothing left 64-75
   await w.setState({ ...ZERO, singlePerson: true, ageA: 60, retireAgeA: 60, lifeExpectancyA: 75, acaEnabled: false, tradIraA: 30000, taxable: 500000, spending: 40000, ssMonthlyA: 0, stateTax: 'tx', rothConvEnabled: true, rothConvStartAge: 60, rothConvEndAge: 75, rothConvBracket: 22, cliffGuardEnabled: false });
   const ctx = await w.ctx({ withPlan: true });
@@ -88,7 +92,7 @@ it("'empty': the balance gone (no 72(t) lock)", async () => {
 });
 
 it("'locked': the 72(t) lock takes the whole balance; 'empty' once the balance is gone", async () => {
-  const w = await world();
+  const w = await pickedWorld();
   // the scan grid's single person at 52 (401(k) 500k, taxable 300k, spending 60k, the 72(t) election, conversions on; found by the
   // scratch scan): a 72(t) series locks the account, so with $500,000+ in it nothing is convertible ('locked', the owner's "Name the
   // 72(t)", 2026-11-03)
@@ -106,7 +110,7 @@ it("'locked': the 72(t) lock takes the whole balance; 'empty' once the balance i
 });
 
 it('a held year never has convZeroBy; a sized year that carried its target is never full', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   await w.setState(GAP_CASES.find((g) => g.name === 'couple 58, trad-heavy, ACA (NY)').patch(100, 100));
   const ctx = await w.ctx({ withPlan: true });
   c.expect(ctx.plan.conv).toStrictEqual({ 58: 'b12', 67: 'b12', 68: 'b12', 69: 'b12', 70: 'b12' }); // premise (conv-held-by.test.js)
@@ -118,7 +122,7 @@ it('a held year never has convZeroBy; a sized year that carried its target is ne
 });
 
 it("a convFell year can be 'full'", async () => {
-  const w = await world();
+  const w = await pickedWorld();
   // Re-found for V232 (the fill counts the year's interest and dividends): the old case (SPLIT_COUPLE('sepp'), standard run, 60)
   // no longer sizes 60 (its plan's targets are now {52: none, 58: 12%}), and a scratch sweep (2026-12-09) found no such row in a
   // standard run: the 384 converting scan-grid households with their plans under both withdrawal timings, and the gap households
@@ -139,7 +143,7 @@ it("a convFell year can be 'full'", async () => {
 });
 
 it("a pinned 0% bracket is never 'full'", async () => {
-  const w = await world();
+  const w = await pickedWorld();
   await w.setState(FIXTURE.state);
   const store = await w.load('shared/core/store.js');
   const { optimizerState } = await w.load('us/core/optimizer-state.js');
@@ -152,8 +156,10 @@ it("a pinned 0% bracket is never 'full'", async () => {
   c.expect(sim.rows.every((r) => r.conversionAmount === 0)).toBe(true); // premise: the 0% pin converts nothing
 });
 
-it("a forced or cap pick's year (the replay check on) keeps its kind", async () => {
-  const w = await world();
+// With the switch on and off (Task 4a): no mismatch, no row with both fields and the same rows with the check off are identities; the
+// picked year 59 (forced, 'full') is the picked household's (switch on only).
+it.each([true, false])("a forced or cap pick's year (the replay check on) keeps its kind (switch on: %s)", async (on) => {
+  const w = await pickedWorld(on);
   const { testHooks, assignReplayCheck } = await w.load('us/core/test-hooks.js');
   assignReplayCheck(true);
   await w.setState(SPLIT_COUPLE('sepp'));
@@ -163,19 +169,21 @@ it("a forced or cap pick's year (the replay check on) keeps its kind", async () 
   // 59 ends on a picked pass (a forced year; re-found for V232 in the same scan household with the 72(t) election: before it, the
   // household without elections at 62) and is 'full'
   const i = sim.rows.findIndex((r) => r.age === 59);
-  c.expect(trace[i].picked >= 0).toBe(true);
-  c.expect(sim.rows[i].convZeroBy).toBe('full');
+  if (on) {
+    c.expect(trace[i].picked >= 0).toBe(true);
+    c.expect(sim.rows[i].convZeroBy).toBe('full');
+  }
   c.expect(testHooks.replayMismatch).toBe(0);
   c.expect(both(sim.rows)).toStrictEqual([]);
   // the same run with the check off gives the same rows
-  const w2 = await world();
+  const w2 = await pickedWorld(on);
   await w2.setState(SPLIT_COUPLE('sepp'));
   const again = await run(w2, await w2.ctx({ withPlan: true }));
   c.expect(again.sim.rows).toStrictEqual(sim.rows);
 });
 
 it('the historical mode decides the kinds too', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   await w.setState(FIXTURE.state);
   const ctx = await w.ctx({ withPlan: true, taxFactors: [] });
   const flat = (y) => [1970 + y, 0, 0, 0];
@@ -189,6 +197,6 @@ it('the historical mode decides the kinds too', async () => {
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  // full 6, empty 3, the 72(t) lock 3, held / sized 4, convFell 4, 0% pin 2, picked 6, historical 3
-  expect(c.total).toBe(31);
+  // full 6, empty 3, the 72(t) lock 3, held / sized 4, convFell 4, 0% pin 2, picked 6 (+ 4 with the switch off, Task 4a), historical 3
+  expect(c.total).toBe(35);
 });

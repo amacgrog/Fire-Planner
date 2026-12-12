@@ -13,6 +13,9 @@ import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 import { GAP_CASES, legacyToAccounts } from '../helpers/scan-grid.mjs';
 
+// picked at the retire-now build (bond reserve Step 4)
+const pickedWorld = async () => { const w = await world(); (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true); return w; };
+
 const c = makeCounter();
 const late = (x) => (x === null ? Infinity : x);
 // tests/yardstick.mjs's two-return couple (both 60, two single returns until they marry at A's 63; B's pension 60,000).
@@ -50,7 +53,7 @@ const withoutConv = (p) => Object.fromEntries(Object.entries(p).filter(([x]) => 
 // `brackets`: a per-age bracket map (optimizerState.rothBracketByAge, written before any context is built); `bracketSearchOff`: the
 // cliff plan's bracket search off (testHooks.testBracketSearchOff), as an applied schedule over a conversion age once left it.
 async function setup(patch, { sizingOn = true, brackets = null, bracketSearchOff = false } = {}) {
-  const w = await world();
+  const w = await pickedWorld();
   const { testHooks } = await w.load('us/core/test-hooks.js');
   testHooks.testConvSizingOff = !sizingOn;
   if (bracketSearchOff) testHooks.testBracketSearchOff = true;
@@ -82,7 +85,7 @@ const withoutSized = (report) => {
 };
 
 it("leverPassStands by hand: the lever pass stands, or its walk plan stood and toggle off's improved plan is earlier", async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const { leverPassStands } = await w.load('us/core/cliff-plan/solver.js');
   const m = (depletedAge, homeDrawAge, score = 100, n = 0) => ({ depletedAge, homeDrawAge, score, n });
   // the lever pass beats toggle off's: it stands (whatever the walks)
@@ -104,7 +107,7 @@ it("leverPassStands by hand: the lever pass stands, or its walk plan stood and t
 });
 
 it('greedyAccepts by hand: no earlier depletion or first home draw, then later on either or a score more than $1 above', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const { greedyAccepts } = await w.load('us/core/cliff-plan/solver.js');
   const m = (depletedAge, homeDrawAge, score) => ({ depletedAge, homeDrawAge, score });
   // equal ages: exactly $1 above is not enough, $1.01 is
@@ -334,7 +337,7 @@ it('a stored plan carrying conv: it passes the guard, survives normalizeState, i
 });
 
 it('the summary: the sized clause by runs of equal targets, per-return targets, the not-kept clause, a sizing-only plan', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const { cliffPlanSummary } = await w.load('us/core/cliff-plan/planning.js');
   const { makePlan } = await w.load('us/core/cliff-plan/plan-shape.js');
   const conv = {};

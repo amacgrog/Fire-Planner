@@ -355,10 +355,10 @@ Runs after Task 1 and Task 2a pass and **before** Task 4's baseline updates, so 
 ## Task 6: the measurement (Opus)
 
 1. `tests/history_draw_scan.mjs` (on Task 4b's WIP commit): `--own-years Y` (each household's plain runs with the sliders set so it owns about Y years of its reserve:
-   traditional first, `bondNowTradPct = round(100 × min(1, Y × currentExpense / traditional))`, then Roth for any rest; keys
+   traditional first, `bondNowTradPct = round(100 × min(1, Y × reserveYearToday / traditional))` (Task 4a: the readout's unit, not `currentExpense`), then Roth for any rest; keys
    `<by>g<gl>o<Y>`). Header comment and `test-inventory.md`.
 2. Runs (files in `.superpowers/sdd/2026-12-12-bond-reserve-step-4/scan/`, not tracked): base on `main` at `d0d65fd9` in a scratch
-   worktree with the head's script, `--glide 0,3,5,10 --plain-only`; head with the searches; `--compare`; head `--own-years 1` and
+   worktree with the head's script and the head's `tests/helpers/engine-node.mjs` (Task 4a), `--glide 0,3,5,10 --plain-only`; head with the searches; `--compare`; head `--own-years 1` and
    `--own-years 2`, `--plain-only --glide 0,5`.
 3. AC1-AC4 as the spec; AC5 reported. If AC2 or AC4 fails: stop and report.
 4. Also reported: the search winners (and, for the held glide, the 16 retire-now households run with `bondStart: 'held'` and `bonds:

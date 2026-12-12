@@ -68,8 +68,17 @@ async function openHousehold(browser, patch) {
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [STORAGE_KEY, JSON.stringify({ state: patch, mode: 'real' })]);
   await page.reload();
   await page.waitForFunction(() => typeof window.__test_flushRender === 'function');
+  await retireNowBuildOn(page);
   return { context, page };
 }
+// picked at the retire-now build (bond reserve Step 4): the switch (a page variable, so set again after every reload), then a full
+// render, so the dashboard's plan is made under it. There is no full-render test hook (__test_flushRender only runs a pending one):
+// the theme toggle's click calls render(), and it is relied on as that full render (twice, so the theme is unchanged), as sizingOff does.
+const retireNowBuildOn = (page) => page.evaluate(() => {
+  window.__test_setRetireNowBuild(true);
+  document.getElementById('themeToggleBtn').click();
+  document.getElementById('themeToggleBtn').click();
+});
 const hooksExist = (page) => page.evaluate(() => ['__test_optimizePlan', '__test_applyStoredPlan', '__test_clearStoredPlan', '__test_planOptimizerCard'].every((h) => typeof window[h] === 'function') && !!document.getElementById('planOptimizerCard'));
 const card = (page) => page.evaluate(() => window.__test_planOptimizerCard());
 const getStored = (page) => page.evaluate(() => window.__test_getState().storedPlan);
@@ -216,6 +225,7 @@ const pctCells = (c) => c.rates.length === 2 && c.rates.every((r) => r.length ==
     // Reload: the autosave keeps the stored plan, and it runs.
     await page.reload();
     await page.waitForFunction(() => typeof window.__test_planOptimizerCard === 'function');
+    await retireNowBuildOn(page);
     await sizingOff(page);
     const reloaded = await getStored(page);
     ok('reload: the stored plan survives', isDeepStrictEqual(reloaded, sp), reloaded);

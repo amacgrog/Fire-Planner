@@ -17,10 +17,11 @@ import { BUCKET_STEP } from '#country/core/seam-BUCKET_STEP';
   // split follows the user's mix mode (see BUCKET_STEP.stocks); `opts` carries
   // what that step needs (age). A step can overshoot the
   // need by a tiny amount (the order / smoothing taxable step does) and leave wd.need slightly negative; the loop only tests
-  // wd.need > 0, so the later steps are skipped.
+  // wd.need > 0, so the later steps are skipped. `opts.refillTaxable` false (US bond reserve Step 4: a retire-now build plan) keeps
+  // the top-up inside traditional and Roth (no brokerage sale); absent (Canada) or true is the brokerage last resort as before.
   export function withdrawBucket(wd, opts) {
     const { yearReturn, bondTarget } = opts;
     for (const step of yearReturn < 0 ? BUCKET_DOWN_YEAR_ORDER : BUCKET_UP_YEAR_ORDER) if (wd.need > 0) step(wd, opts);
     if (yearReturn >= 0)
-      refillBondReserve(wd, bondTarget, { maxMove: opts.refillCap, tradShare: opts.tradShare });
+      refillBondReserve(wd, bondTarget, { maxMove: opts.refillCap, taxable: opts.refillTaxable !== false, tradShare: opts.tradShare });
   }

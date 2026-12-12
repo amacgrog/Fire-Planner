@@ -85,7 +85,8 @@ export async function shippedSizing() {
   return !testHooks.testConvSizingOff;
 }
 let pinned = false;
-export async function loadEngine({ fillUnder = false, sizing, sizedTrials = null } = {}) {
+// retireNowBuild: ctx.test.retireNowBuild (bond reserve Step 4's test-only switch: the pre-Step 4 retire-now build).
+export async function loadEngine({ fillUnder = false, sizing, sizedTrials = null, retireNowBuild = false } = {}) {
   if (!pinned) pinClock();
   pinned = true;
   const base = fillUnder ? underCopy() : ROOT,
@@ -108,7 +109,7 @@ export async function loadEngine({ fillUnder = false, sizing, sizedTrials = null
   const sizingOn = sizing === undefined ? !testHooks.testConvSizingOff : sizing;
   if (currentYear !== 2026) throw new Error(`tax year ${currentYear}, expected 2026 (clock not pinned)`);
   const NO_MAPS = Object.freeze({ rothBracketByAge: null, withdrawalMixByAge: null, rothAmountByAge: null });
-  const TEST = Object.freeze({ ...NO_TEST, convSizingOff: !sizingOn, sizedTrials });
+  const TEST = Object.freeze({ ...NO_TEST, convSizingOff: !sizingOn, sizedTrials, retireNowBuild: retireNowBuild === true });
   const ctxOf = (inputs, { planMode = 'off', plan = null, overrides = NO_MAPS } = {}) =>
     newRunContext({ inputs, taxYear: currentYear, taxFactors: null, plan, planMode, overrides, stats: US_STATS, test: TEST });
   const run = (ctx) =>

@@ -12,10 +12,14 @@ import { usPlan } from '../helpers/us-plan.js';
 import { makeCounter } from '../helpers/count.js';
 import { scanHouseholds } from '../helpers/scan-grid.mjs';
 
+// picked at the retire-now build (bond reserve Step 4)
+// `on` false (Task 4a): the production path (the switch off), for the identities (the replay, the symmetry).
+const pickedWorld = async (on = true) => { const w = await world(); if (on) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true); return w; };
+
 const require = createRequire(import.meta.url);
 const { SPLIT_H1, SPLIT_ML, SPLIT_CONV } = require('../../helpers/plan-households.js');
 
-const NEW_COUNT = 158;
+const NEW_COUNT = 190; // 180 + 10: the lever-off and skipped-split cases with the switch off (Task 4a review)
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -28,8 +32,8 @@ const STATS = ['intentYears', 'applied', 'skippedSide', 'skippedIneligible', 'fa
 const delta = (s0, s1) => Object.fromEntries(STATS.map((k) => [k, s1[k] - s0[k]]));
 const nullIfEmpty = (m) => (m && Object.keys(m).length ? m : null);
 
-async function setup(patch) {
-  const w = await world();
+async function setup(patch, on = true) {
+  const w = await pickedWorld(on);
   await w.setState(patch);
   const { makePlan } = await w.load('us/core/cliff-plan/plan-shape.js');
   const { planStats } = await w.load('us/core/projection/engine-state.js');
@@ -93,11 +97,12 @@ it('SPLIT_H1 under ACA at 60: both phases ran and built their own lines (whateve
   c.expect(applied.rows).toStrictEqual(chosen.rows);
 });
 
-it('survivor symmetry with the lever on: identical partners filing single, A-dies equals B-dies (I6)', async () => {
+// The symmetry with the switch on and off (Task 4a); the not-vacuous checks are the picked household's (switch on only).
+it.each([true, false])('survivor symmetry with the lever on: identical partners filing single, A-dies equals B-dies (I6) (switch on: %s)', async (on) => {
   const twin = { ...SPLIT_H1, pensionCoverage: 'none', pensionYearlyB: 0, survivorEnabled: true, survivorDeathAge: 75, survivorSpendingPct: 70 };
   const runs = {};
   for (const who of ['A', 'B']) {
-    const { P, makePlan } = await setup({ ...twin, survivorPartner: who });
+    const { P, makePlan } = await setup({ ...twin, survivorPartner: who }, on);
     runs[who] = P.runPlanMode({ planMode: 'choose', plan: makePlan({ levers: LEVER }), planTrace: true });
   }
   const a = runs.A.rows, b = runs.B.rows;
@@ -109,6 +114,7 @@ it('survivor symmetry with the lever on: identical partners filing single, A-die
     for (const k of keys) if (!(Math.abs(a[i][k] - b[i][k]) <= 0.01)) diffs.push(`age ${a[i].age}: ${k} ${a[i][k]} vs ${b[i][k]}`);
   }
   c.expect(diffs).toStrictEqual([]);
+  if (!on) return;
   // an even draw is already the pro-rata draw: no split is kept, though both phases ran
   c.expect(runs.A.splitIntents).toStrictEqual({});
   c.expect(runs.B.splitIntents).toStrictEqual({});
@@ -165,8 +171,9 @@ it('SPLIT_H1 filing jointly: no split', async () => {
   c.expect(chosen.trace.some((t) => t.split)).toBe(false);
 });
 
-it('the lever off: choose with no levers equals choose with both levers off, row for row', async () => {
-  const { P, makePlan } = await setup(SPLIT_H1);
+// With the switch on and off (Task 4a): an identity, so the whole case runs on the production path too.
+it.each([true, false])('the lever off: choose with no levers equals choose with both levers off, row for row (switch on: %s)', async (on) => {
+  const { P, makePlan } = await setup(SPLIT_H1, on);
   const none = P.runPlanMode({ planMode: 'choose', plan: null });
   const off = P.runPlanMode({ planMode: 'choose', plan: makePlan({ levers: { order: false, split: false } }) });
   c.expect(off.rows).toStrictEqual(none.rows);
@@ -177,20 +184,21 @@ it('the lever off: choose with no levers equals choose with both levers off, row
   }
 });
 
-it('replay: apply of choose reproduces choose (SPLIT_H1, SPLIT_ML, SPLIT_H1 ACA, a kept stay-under in a split year)', async () => {
+// The replay with the switch on and off (Task 4a); the not-vacuous checks are the picked households' (switch on only).
+it.each([true, false])('replay: apply of choose reproduces choose (SPLIT_H1, SPLIT_ML, SPLIT_H1 ACA, a kept stay-under in a split year) (switch on: %s)', async (on) => {
   // couple, two single returns; age 58; 401(k) 750k A + 750k B; taxable 2000k; spending 130k; elections none; conversions off
   const under = grid(58, 1500000, 2000000, 130000, 'none').patch;
   for (const [name, patch, levers] of [['H1', SPLIT_H1, LEVER], ['H1 split only', SPLIT_H1, SPLIT_ONLY], ['ML', SPLIT_ML, LEVER], ['H1 ACA', { ...SPLIT_H1, acaEnabled: true }, LEVER], ['under', under, LEVER]]) {
-    const { P, makePlan } = await setup(patch);
+    const { P, makePlan } = await setup(patch, on);
     const { chosen, plan } = chooseAndPlan(P, makePlan, levers);
     const applied = P.runPlanMode({ planMode: 'apply', plan, planTrace: true });
-    c.expect(Object.keys(chosen.splitIntents).length > 0, name).toBe(true);
+    if (on) c.expect(Object.keys(chosen.splitIntents).length > 0, name).toBe(true);
     c.expect(applied.rows, name).toStrictEqual(chosen.rows);
     c.expect(applied.depletedAge, name).toBe(chosen.depletedAge);
     c.expect(applied.homeDrawAge, name).toBe(chosen.homeDrawAge);
     // apply kept a split phase in every split year
     c.expect(applied.trace.filter((t) => t.split && t.split.kept).length, name).toBe(Object.keys(chosen.splitIntents).length);
-    if (name === 'under') {
+    if (on && name === 'under') {
       // a stay-under on A's own ACA line kept in a year whose split is kept: the trial ran from the split phase (R2 (a))
       const both = Object.keys(chosen.splitIntents).filter((a) => chosen.intents[a]);
       c.expect(both.length > 0, name).toBe(true);
@@ -218,8 +226,9 @@ it('a partner with no penalty-free money is never split (Review Focus 1)', async
   c.expect(early).toStrictEqual(lever0.rows.slice(0, 5));
 });
 
-it('apply: a split intent the year cannot carry is skipped, the rows those of the plan without it (Review Focus 5)', async () => {
-  const { P, makePlan, planStats } = await setup({ ...SPLIT_H1, trad401kA: 0 });
+// With the switch on and off (Task 4a): the skipped split is an identity (the rows of the plan without it).
+it.each([true, false])('apply: a split intent the year cannot carry is skipped, the rows those of the plan without it (Review Focus 5) (switch on: %s)', async (on) => {
+  const { P, makePlan, planStats } = await setup({ ...SPLIT_H1, trad401kA: 0 }, on);
   const s0 = { ...planStats };
   const skipped = P.runPlanMode({ planMode: 'apply', plan: makePlan({ splits: { 60: 'A' } }) });
   c.expect(delta(s0, planStats)).toStrictEqual({ intentYears: 0, applied: 0, skippedSide: 0, skippedIneligible: 0, fallback: 0, absent: 0, splitYears: 1, splitApplied: 0, splitSkipped: 1 });
@@ -388,7 +397,7 @@ it('Optimize (toggle off): a splits-only winner carries the split, orders null, 
 });
 
 it('cliffPlanSummary: the split clause, runs of consecutive ages per partner', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const { cliffPlanSummary } = await w.load('us/core/cliff-plan/planning.js');
   const { makePlan } = await w.load('us/core/cliff-plan/plan-shape.js');
   c.expect(cliffPlanSummary(makePlan({ splits: { 60: 'A', 61: 'A', 63: 'B' } }), null)).toBe("Cliff plan: draw Partner A's traditional accounts first at 60-61; draw Partner B's traditional accounts first at 63.");

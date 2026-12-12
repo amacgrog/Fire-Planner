@@ -233,6 +233,8 @@ const surplusHousehold = (isUS) => ({
 async function fullRunner() {
   const w = await world();
   const isUS = w.country === 'us';
+  // picked at the retire-now build (bond reserve Step 4): the US household's ladder is built over years 0-3, as the comment above says
+  if (isUS) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true);
   const st = await w.setState();
   const e = await engine(w);
   const baseState = JSON.parse(JSON.stringify(st));
