@@ -1,7 +1,7 @@
 // Bond reserve UI check (CI: `npm run test:ui`), both planners: "Start with it held" on a plan retiring in 5 years changes year 0's
 // bonds (held: the whole reserve from year 0; build: the first step of the ramp); a plan retiring now keeps Build (held is opt-in)
 // and shows the hint that the reserve is built over its first years, which hides once Held is picked; no horizontal overflow at
-// 390x844. US only: the bridge field (bridgeBondYears) on a 52-year-old retiring now changes year 0's bonds, a small brokerage shows
+// 390x844. US only: the glide field (bondGlideYears) empties the reserve from retirement + N on; the bridge field (bridgeBondYears) on a 52-year-old retiring now changes year 0's bonds, a small brokerage shows
 // the shortfall line, and a large one does not. Run: node test_bond_reserve.js (after npm run build)
 const { chromium } = require('playwright');
 const assert = require('assert');
@@ -167,6 +167,51 @@ const year0Bonds = (page) => page.evaluate(() => (window.__test_flushRender(), w
         assert.deepStrictEqual(small.errors, [], 'US: page errors (bridge shortfall)');
         await small.page.close();
       }
+    }
+    // US only: the glide (bondGlideYears). A 55-year-old retiring at 60, bridge 0: the field reads 0; 5 empties the reserve from the
+    // retirement year + 5 on (0 keeps it); the printed report and the method note show it only while it is on; Undo restores 0;
+    // no horizontal overflow at 390x844 with the field in view.
+    {
+      const p = PLANNERS[0];
+      const { page, errors } = await open(browser, p, base(p, { bondStart: 'held' }), { width: 390, height: 844 });
+      const rowsOf = (pg) => pg.evaluate(() => (window.__test_flushRender(), window.fireProjectionRows.map((r) => ({ y: r.year, b: r.bonds }))));
+      const setGlide = (pg, v) => pg.evaluate((x) => {
+        const el = document.getElementById('bondGlideYears');
+        el.value = String(x);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        window.__test_flushRender();
+      }, v);
+      const reportText = async () => {
+        await page.evaluate(() => { window.print = () => {}; });
+        await page.click('#printReportBtn');
+        return page.$eval('#printReport', (e) => e.textContent);
+      };
+      assert.strictEqual(await page.$eval('#bondGlideYears', (e) => e.value), '0', 'US: the glide field reads 0');
+      const g0 = 5; // years from now to retirement (ageA 55, retireAgeA 60)
+      const off = await rowsOf(page);
+      assert(off[g0 + 5].b > 1, `US: with the glide off the reserve is still held 5 years after retirement (${off[g0 + 5].b})`);
+      assert.strictEqual((await reportText()).includes('Bonds moved to stocks over'), false, 'US: no glide row in the report at 0');
+      assert.strictEqual(await page.$eval('#bondGlideMethodNote', (e) => e.hidden), true, 'US: the method note is hidden at 0');
+      await setGlide(page, 5);
+      const on = await rowsOf(page);
+      for (let i = g0 + 5; i < on.length; i++) assert(on[i].b <= 1e-9, `US: the glide empties the reserve from row ${g0 + 5} (row ${i}: ${on[i].b})`);
+      assert(on[g0].b > 1, `US: the reserve is held in the retirement year (${on[g0].b})`);
+      const rep = await reportText();
+      assert(/Bonds moved to stocks over\s*5 years/.test(rep), 'US: the report shows the glide row at 5');
+      assert.strictEqual(await page.$eval('#bondGlideMethodNote', (e) => e.hidden), false, 'US: the method note shows at 5');
+      assert(/over 5 years/.test(await page.$eval('#bondGlideMethodNote', (e) => e.textContent)), 'US: the method note names 5 years');
+      // A glide of 5 with no reserve (bondYears 0): the engine ignores it, so the report shows no row.
+      await page.evaluate(() => { const el = document.getElementById('bondYears'); el.value = '0'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); window.__test_flushRender(); });
+      assert.strictEqual((await reportText()).includes('Bonds moved to stocks over'), false, 'US: no glide row in the report with no reserve');
+      await page.evaluate(() => document.getElementById('undoBtn').click());
+      await page.evaluate(() => document.getElementById('bondGlideYears').scrollIntoView());
+      assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, 'US: no horizontal overflow at 390px with the glide field shown');
+      await page.evaluate(() => document.getElementById('undoBtn').click());
+      assert.strictEqual(await page.$eval('#bondGlideYears', (e) => e.value), '0', 'US: Undo restores the glide field to 0');
+      assert.strictEqual(JSON.stringify(await rowsOf(page)), JSON.stringify(off), 'US: Undo restores the projection rows');
+      assert.deepStrictEqual(errors, [], 'US: page errors (glide)');
+      await page.close();
     }
   } finally {
     await browser.close();

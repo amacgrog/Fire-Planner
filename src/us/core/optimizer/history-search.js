@@ -1,4 +1,4 @@
-// The history search (optimizer plan quality, Part 3): the bond settings (off: HISTORY_BOND_SEARCH) and conversions on / off searched on market history, then Optimize's trials re-ranked
+// The history search (optimizer plan quality, Part 3): the bond settings, the reserve's size and glide searched as one pair (off: HISTORY_BOND_SEARCH) and conversions on / off searched on market history, then Optimize's trials re-ranked
 
 import { newRunContext } from '../../../shared/core/projection/run-context.js';
 import { runSourceFor, pricingContextFor } from '../../../shared/core/projection/run-source.js';
@@ -17,29 +17,30 @@ export const MATERIAL_MIN = 1000;
 // The bond settings (bondYears, bondTradPct, bridgeBondYears) are not searched (bond reserve Step 0, spec
 // docs/superpowers/specs/2026-12-10-bond-reserve-steps-0-1-design.md): under today's reserve rules (held for life, refilled in
 // any up year) the search dropped the reserve in 93 of 99 households, an effect of those rules more than of market history.
-// Step 6 of that roadmap turns this back on. Tests pass `bonds: true`.
+// Step 6 of that roadmap turns this back on. Tests pass `bonds: true`. The glide to stocks (bondGlideYears, Step 2) is searched with
+// the size as one pair (bondPairsFor): a reserve that glides is worth keeping only at some sizes, so one coordinate each would stop early.
 export const HISTORY_BOND_SEARCH = false;
 // load-time: a frozen object of literal lists; reads nothing.
 // The values each numeric setting is tried at (spec Part 3, author's call), besides the inputs' own value.
-export const SEARCH_VALUES = Object.freeze({ bondYears: [0, 2, 3, 5, 7, 8], bondTradPct: [0, 50, 100], bridgeBondYears: [0, 2, 4, 6] });
+export const SEARCH_VALUES = Object.freeze({ bondYears: [0, 2, 3, 5, 7, 8], bondGlideYears: [0, 5], bondTradPct: [0, 50, 100], bridgeBondYears: [0, 2, 4, 6] });
 
 // load-time: a frozen literal list; reads nothing.
 // The searched settings, in search order.
-const SETTINGS = Object.freeze(['bondYears', 'bondTradPct', 'bridgeBondYears', 'rothConvEnabled']);
+const SETTINGS = Object.freeze(['bondYears', 'bondGlideYears', 'bondTradPct', 'bridgeBondYears', 'rothConvEnabled']);
 // The coordinate search's passes (a pass with no change ends them).
 const MAX_PASSES = 3;
 // The progress estimate's guess at the distinct trial plans the re-rank ranks, until Optimize's trials are known (measured
 // 2026-12-10 on every 16th conversions-on grid household: 1 to 4, mean 1.7).
 const RERANK_GUESS = 2;
 
-const settingsOf = (ins) => ({ bondYears: ins.bondYears, bondTradPct: ins.bondTradPct, bridgeBondYears: ins.bridgeBondYears, rothConvEnabled: ins.rothConvEnabled });
+const settingsOf = (ins) => ({ bondYears: ins.bondYears, bondGlideYears: ins.bondGlideYears, bondTradPct: ins.bondTradPct, bridgeBondYears: ins.bridgeBondYears, rothConvEnabled: ins.rothConvEnabled });
 const ages = (m) => ({ depletedAge: m.depletedAge, homeDrawAge: m.homeDrawAge });
 // A plan's identity for the re-rank's dedupe: every plan key but `mult` (so `conv` and `levers` count; Fable C1).
 const planKey = (p) => JSON.stringify(PLAN_KEYS.filter((k) => k !== 'mult').map((k) => p[k]));
 
 // The settings the search tries for these inputs, in search order (D19, D22): no bond setting unless `bonds` (default
 // HISTORY_BOND_SEARCH, off), nor while the bonds are already held;
-// `bondTradPct` only with traditional money and Roth money (or conversions on, which make Roth money); `bridgeBondYears` only when
+// `bondGlideYears` with the size (tried as a pair with it); `bondTradPct` only with traditional money and Roth money (or conversions on, which make Roth money); `bridgeBondYears` only when
 // a partner retires before 59 1/2; `rothConvEnabled` only when on.
 export function searchedFields(inputs, bonds = HISTORY_BOND_SEARCH) {
   const couple = !inputs.singlePerson,
@@ -48,7 +49,7 @@ export function searchedFields(inputs, bonds = HISTORY_BOND_SEARCH) {
     roth = both(inputs.rothIraA + inputs.roth401kA, inputs.rothIraB + inputs.roth401kB);
   const out = [];
   if (bonds && inputs.bondStart !== 'held') {
-    out.push('bondYears');
+    out.push('bondYears', 'bondGlideYears');
     if (trad > 0 && (roth > 0 || inputs.rothConvEnabled)) out.push('bondTradPct');
     if (inputs.retireAgeA < 59.5 || (couple && inputs.retireAgeB < 59.5)) out.push('bridgeBondYears');
   }
@@ -62,6 +63,16 @@ function valuesFor(field, inputs, at) {
   if (field === 'rothConvEnabled') return [!at];
   const vals = SEARCH_VALUES[field].includes(inputs[field]) ? SEARCH_VALUES[field].slice() : [...SEARCH_VALUES[field], inputs[field]];
   return vals.sort((a, b) => a - b).filter((v) => v !== at);
+}
+
+// The (size, glide) pairs tried against the incumbent's settings `at`: a 0-year reserve (keeping the inputs' own glide, so a win
+// there changes only the size and Apply sets no glide the user never chose) and every size above 0 with every glide, from the lists and the inputs' own values, ascending by
+// size then glide, without the incumbent's own pair.
+export function bondPairsFor(inputs, at) {
+  const list = (f) => (SEARCH_VALUES[f].includes(inputs[f]) ? SEARCH_VALUES[f].slice() : [...SEARCH_VALUES[f], inputs[f]]).sort((a, b) => a - b);
+  const out = [{ bondYears: 0, bondGlideYears: inputs.bondGlideYears }];
+  for (const s of list('bondYears')) if (s > 0) for (const g of list('bondGlideYears')) out.push({ bondYears: s, bondGlideYears: g });
+  return out.filter((p) => !(p.bondYears === at.bondYears && p.bondGlideYears === at.bondGlideYears));
 }
 
 // historySearchSteps(ctx, { ranking, budget, reRank, fields }): the plan and settings that rank best on market history under
@@ -158,7 +169,8 @@ export function* historySearchSteps(ctx, { ranking, budget = HISTORY_BUDGET, reR
 
   // Candidate 0: what runs today. The applied plan when the guard keeps it (ranked on the copy with that plan; the automatic plan
   // at the current settings is then candidate 1, compared fine), else the automatic plan at the current settings.
-  perPass = searched.reduce((s, f) => s + valuesFor(f, orig, cur[f]).length, 0);
+  const paired = searched.includes('bondYears') && searched.includes('bondGlideYears');
+  perPass = searched.reduce((s, f) => s + (paired && f === 'bondYears' ? bondPairsFor(orig, cur).length : paired && f === 'bondGlideYears' ? 0 : valuesFor(f, orig, cur[f]).length), 0);
   let c0 = null,
     c1 = null;
   if (orig.storedPlan && isValidStoredPlan(orig.storedPlan)) {
@@ -187,20 +199,27 @@ export function* historySearchSteps(ctx, { ranking, budget = HISTORY_BUDGET, reR
   passes: for (pass = 0; pass < MAX_PASSES; pass++) {
     changed = false;
     tried = 0;
+    // One trial: the budget check, then the point's rank against the incumbent (a strict material win replaces).
+    const trial = function* (delta) {
+      if (ranked >= budget) {
+        budgetHit = true;
+        return false;
+      }
+      tried++;
+      const c = yield* point({ ...inc.settings, ...delta });
+      if (eligible(c, c.measure) && historyBetter(ranking, c.stats, inc.stats, true)) {
+        inc = c;
+        changed = true;
+      }
+      return true;
+    };
     for (const f of searched) {
-      for (const v of valuesFor(f, orig, inc.settings[f])) {
+      if (f === 'bondGlideYears' && paired) continue; // tried with the size, as a pair
+      const deltas = f === 'bondYears' && paired ? bondPairsFor(orig, inc.settings) : valuesFor(f, orig, inc.settings[f]).map((v) => ({ [f]: v }));
+      for (const d of deltas) {
         // bondTradPct is not searched while the incumbent holds no retirement bonds (checked per candidate)
         if (f === 'bondTradPct' && inc.settings.bondYears === 0) break;
-        if (ranked >= budget) {
-          budgetHit = true;
-          break passes;
-        }
-        tried++;
-        const c = yield* point({ ...inc.settings, [f]: v });
-        if (eligible(c, c.measure) && historyBetter(ranking, c.stats, inc.stats, true)) {
-          inc = c;
-          changed = true;
-        }
+        if (!(yield* trial(d))) break passes;
       }
     }
     if (!changed) break;

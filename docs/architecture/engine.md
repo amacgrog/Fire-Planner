@@ -179,6 +179,21 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   retirement (roadmap Steps 2 and 3). A retire-now `'build'` plan buys its reserve over its first retired years whatever the
   market does, so it can buy after a crash (Step 4). The target is gross expenses times the years, ignoring Social Security
   and pensions (Step 5). Because of these, the history search does not search the bond settings for now (`HISTORY_BOND_SEARCH`).
+  The lifelong reserve stays the default; the glide to stocks (next bullet, Step 2) is the opt-in remedy for the first limit.
+- **The glide to stocks (bond reserve Step 2, US; `bondGlideYears`, 0-15, default 0 = off; spec
+  `docs/superpowers/specs/2026-12-12-bond-reserve-step-2-glide-design.md`).** `runProjection` reads `glideYears`
+  (`getBondGlideYears`, 0 without a retirement reserve) and `glideStart` = G0 = `ladder.rotationEndYear + 1`, the first maintained
+  year: the first retired year for a plan retiring in year 1 or later (build or held), 0 for a held plan retiring now, and the
+  build window's end + 1 for a `'build'` plan retiring now (the window is the larger of the reserve's and the bridge's, so a longer
+  bridge delays the glide). Each year `glideF = max(0, 1 - (year - G0) / glideYears)` from G0 on, 1 before (a per-year const that
+  depends only on `year`, so the MAGI passes need no snapshot entry). Both targets take it: the bucket mode's `bondTarget` and the
+  standard mode's `stdBondTarget`, so every reader follows (the trims, `surplusBondTarget`, both `refillBondReserve` calls, the
+  surplus routing and the bucket orders' `wopts.bondTarget`). From G0 + glideYears the target is 0 and nothing refills it. While
+  gliding the bucket mode also trims in a down year from G0 on (the glide is a schedule, spec G3); the standard mode's trim already
+  runs every year. The trim is today's pro-rata `trimBondReserve` (G6): bonds become stocks in the same account, a relabel with no
+  tax event (G5). The bridge reserve is untouched (the trim leaves its dollars in `bondTaxable`; it still ends at 59 and a half). A
+  market scenario's run takes the glide in the scenario's own mode (`run-source.js:18`). The off case (0) keeps today's expressions
+  verbatim (not `* 1`), so it is bit-identical.
 - **The bridge reserve (bond reserve split PR 3, US; `bridgeBondYears`, 0-15, default 0 = off).** A second bond reserve held only in the
   brokerage account, to pay the early retirement years before the retirement accounts open at 59 and a half without selling stocks
   at a low. It is a dollar counter, `bal.bridgeBonds`, inside `bal.bondTaxable` (not an account); `bridgeHeld(bal)` reads it clamped to
