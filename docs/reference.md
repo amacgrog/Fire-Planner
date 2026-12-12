@@ -7665,3 +7665,71 @@ The bond-setting code and its tests stay (the tests pass `bonds: true`), and roa
 - **Tests pinned, not re-recorded.** Every household whose recorded figure moved has `bondYears: 5` written in: the Vitest helpers `scan-grid.mjs` and suite setups (plan-search, order-lever, conv-held-by, conversion-*, two-return-split, cash-flow-balance, se-settlement, spending-bands, projection-verdict, moves, ss-*, withdrawal-timing, plan-fingerprint and the seed-literal suites), `tests/snapshot_scenarios.js` (so `us.json` does not move), `survivor_symmetry.js`, `se_health.js`, the COUPLE62 raw save in `legacy_state.js`, and the root scripts test_conversion_schedule, test_guidance_answers, test_plan_optimizer_history and test_plan_verdict. `golden.js` is unaffected. Households whose checks pass at 2 were left on the default (for example SPLIT_H1 under `cliff_plan.js` / `replay_check.js`). No test was updated to 2. `tests/unit/shared/bond-default.test.js` checks the two defaults (US 2, Canada 5) and the shared fallback of 5.
 - **Baselines updated, with the owner's OK.** `tests/snapshots/legacy_state.json` (72 of 75 US hashes move; the three COUPLE62 stored-plan cases are pinned at 5 and keep their meaning; Canada 0 of 19) and `tests/snapshots/ui_us.json` (the default household).
 - **Measuring scripts.** `tests/yardstick.mjs`, `plan_mult_table.js` and the `bench_*` scripts build on the defaults, so they now measure a 2-year household; their figures recorded before this PR are not comparable.
+
+## Bond reserve Step 1 (PR D): failed years and the draw-rate households (2026-12-11; US V237)
+
+Spec: `docs/superpowers/specs/2026-12-10-bond-reserve-steps-0-1-design.md` ("Step 1", decisions O3 and O5). Measured with `node --conditions=us tests/history_draw_scan.mjs --jobs 4` (bonds searched, default budget 100, re-rank on). **Base** = `99b2eac8` (main after #163, US default `bondYears` 2; the measuring households pin `bondYears` 5 themselves); **head** = `20f5dada`. These are the figures Steps 2-6 report against. Bench figures recorded before #163 measured a 5-year default household and are not comparable.
+
+- **The key.** `failedYears` (the years from each depleted path's first short year to the plan's end, summed over all start years) is the new key: `histSurvive` ranks survived, then failedYears, then worst 10%, then median; `histWorst` ranks worst 10%, then survived, then failedYears, then median. Fewer is better; material rule: at least max(1, 3% of the incumbent's); fine rule: any difference. The card has a row "Years short, all histories".
+- **The households.** 48 synthetic households (`tests/unit/helpers/draw-households.mjs`): draw rates 3.5, 4, 4.5 and 5%, renters and owners, retiring now, in 3 and in 5 years, single and couple, bond reserve pinned at 5 years. Balances are calibrated (`node --conditions=us tests/history_draw_scan.mjs --calibrate`, 2026-12-11) so the first retired year draws the labelled `rate` on the standard projection; a later retiree's label holds only on that standard projection (not under a history). `rate` is the labelled draw; `netRate` is the draw net of Social Security and other income. Singles: `netRate` equals `rate` to within 0.0001 (for example 4.0% renter single now and in 5: 0.0399; 5.0% single in 3 and 5: 0.0501 and 0.0499). Couples' `netRate` 3.5% renter 0.0199-0.0205, owner 0.0184-0.0187; 4.0% renter 0.0236-0.0243, owner 0.0217-0.0221; 4.5% renter 0.0273-0.0283, owner 0.0252-0.0258; 5.0% renter 0.0313-0.0326, owner 0.029-0.0296 (the full list is in the scan's `rates` block).
+- **Acceptance.** 35 of the 48 households have a depleted history at some bond size (needed at least 24). Met.
+- **Cost.** Each run is 96 searches (48 households x 2 rankings): 83 s wall with `--jobs 4`; per search median 2.3 s (base) / 2.4 s (head), max 5.1 / 5.4 s; at most 15 (base) / 21 (head) plans ranked; no budget hit; every status `ok`.
+
+Winners' `bondYears` by draw rate (12 households per rate; every winner was at 0, 2 or 3 years, none at 5, 7 or 8):
+
+| Ranking, rate | base 0 | base 2 | base 3 | head 0 | head 2 | head 3 |
+|---|---|---|---|---|---|---|
+| histSurvive 3.5% | 11 | 1 | 0 | 10 | 2 | 0 |
+| histSurvive 4.0% | 10 | 1 | 1 | 8 | 1 | 3 |
+| histSurvive 4.5% | 12 | 0 | 0 | 11 | 1 | 0 |
+| histSurvive 5.0% | 11 | 1 | 0 | 12 | 0 | 0 |
+| histWorst 3.5% | 12 | 0 | 0 | 12 | 0 | 0 |
+| histWorst 4.0% | 12 | 0 | 0 | 12 | 0 | 0 |
+| histWorst 4.5% | 11 | 1 | 0 | 11 | 1 | 0 |
+| histWorst 5.0% | 11 | 1 | 0 | 11 | 1 | 0 |
+
+`histWorst` is unchanged by the key (it comes after worst 10%). Under `histSurvive` the reserve is still dropped to 0 in most households (head: 41 of 48 winners at 0 years; under `histWorst` 46 of 48), so the Step 1 key alone does not bring the reserve back; that is for Steps 2-6.
+
+**Households where the key changed the winner** (6 of 96 lines; all `histSurvive`, all single households, all at equal survived; `failedYears` is lower by 2-6 and the worst 10% is lower, up to about two-thirds). That is the accepted behaviour of O3 and O5: with equal survived counts, fewer years short beats a better worst 10%. The owner confirmed it on these figures (2026-12-12): the history goals exist to cut the years short in the histories that fail; a history that lasts with a larger worst 10% does so by holding more invested assets and fewer stable ones (bonds, cash), so it is not preferred. The base has no `failedYears` (shown `-`); "base winner ranked on head" is the base winner's settings run through the head's ranking.
+
+| Household | base winner | head winner | survived | failedYears base winner on head -> head | worst10 base -> head |
+|---|---|---|---|---|---|
+| 3.5% renter retires now single | bond 0y, trad 100% | bond 2y, trad 50% | 66/68 | 21 -> 19 | 3,023,583 -> 2,568,640 |
+| 4.0% renter retires in 3 single | bond 2y, trad 100% | bond 3y, trad 100% | 63/65 | 29 -> 27 | 1,493,372 -> 1,153,128 |
+| 4.0% owner retires now single | bond 0y, trad 100% | bond 2y, trad 50% | 66/68 | 8 -> 5 | 2,334,251 -> 1,953,074 |
+| 4.0% owner retires in 3 single | bond 0y, trad 100% | bond 3y, trad 0% | 64/65 | 4 -> 2 | 2,568,917 -> 1,711,728 |
+| 4.5% owner retires now single | bond 0y, trad 100% | bond 2y, trad 0% | 66/68 | 18 -> 14 | 1,389,515 -> 702,630 |
+| 5.0% owner retires in 3 single | bond 2y, trad 100% | bond 0y, trad 100% | 59/65 | 30 -> 24 | 281,180 -> 91,631 |
+
+(All winners: bridge 0y, conversions off.) In "3.5% renter retires now single" the base winner's own worst 10% (3,023,583) differs from its settings ranked on the head (2,754,694): the base winner was an Optimize trial plan, while `--at` ranks the automatic plan at those settings.
+
+**The renters' plain historical figures** (the household's automatic plan at `bondYears` 0 / 2 / 5, no search; `survived/n, failedYears`):
+
+| Household | 0y | 2y | 5y |
+|---|---|---|---|
+| 3.5% single, now | 66/68, 21 | 66/68, 20 | 65/68, 30 |
+| 3.5% couple, now | 65/65, 0 | 65/65, 0 | 63/65, 20 |
+| 3.5% single, in 3 | 64/65, 12 | 63/65, 20 | 63/65, 23 |
+| 3.5% couple, in 3 | 62/62, 0 | 62/62, 0 | 62/62, 0 |
+| 3.5% single, in 5 | 62/63, 3 | 62/63, 13 | 61/63, 26 |
+| 3.5% couple, in 5 | 60/60, 0 | 60/60, 0 | 60/60, 0 |
+| 4.0% single, now | 65/68, 35 | 65/68, 30 | 63/68, 60 |
+| 4.0% couple, now | 65/65, 0 | 64/65, 10 | 63/65, 31 |
+| 4.0% single, in 3 | 62/65, 27 | 63/65, 29 | 61/65, 45 |
+| 4.0% couple, in 3 | 62/62, 0 | 62/62, 0 | 60/62, 14 |
+| 4.0% single, in 5 | 62/63, 13 | 60/63, 29 | 59/63, 39 |
+| 4.0% couple, in 5 | 60/60, 0 | 60/60, 0 | 59/60, 10 |
+| 4.5% single, now | 62/68, 56 | 59/68, 77 | 57/68, 111 |
+| 4.5% couple, now | 64/65, 13 | 63/65, 22 | 60/65, 53 |
+| 4.5% single, in 3 | 61/65, 49 | 58/65, 57 | 54/65, 107 |
+| 4.5% couple, in 3 | 62/62, 0 | 61/62, 11 | 59/62, 30 |
+| 4.5% single, in 5 | 59/63, 28 | 58/63, 51 | 53/63, 105 |
+| 4.5% couple, in 5 | 60/60, 0 | 59/60, 5 | 58/60, 26 |
+| 5.0% single, now | 56/68, 120 | 56/68, 136 | 49/68, 200 |
+| 5.0% couple, now | 63/65, 29 | 63/65, 30 | 60/65, 71 |
+| 5.0% single, in 3 | 57/65, 93 | 53/65, 123 | 47/65, 188 |
+| 5.0% couple, in 3 | 61/62, 13 | 60/62, 26 | 58/62, 50 |
+| 5.0% single, in 5 | 56/63, 79 | 53/63, 101 | 48/63, 170 |
+| 5.0% couple, in 5 | 60/60, 0 | 59/60, 14 | 57/60, 42 |
+
+In the plain view a larger reserve rarely helps: failedYears is never lower at 5 years than at 0, and in every 4.5% and 5.0% renter household survived is lower at 5 years than at 0. The scan files (`base.txt`, `head.txt`, `compare.txt`, `summary.txt`) are in `.superpowers/sdd/2026-12-10-bond-reserve-steps-0-1/scan/` (not in the repo's tracked docs).

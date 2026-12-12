@@ -9,7 +9,7 @@ import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 import { scanHouseholds } from '../helpers/scan-grid.mjs';
 
-const NEW_COUNT = 69;
+const NEW_COUNT = 71;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -162,6 +162,18 @@ it('material threshold: conversions off wins on MAT by at least 3% and $1,000 on
     c.expect(r.isNow).toBe(false);
     c.expect(r.stats.winner.worst10 >= Math.max(r.stats.now.worst10 * 1.03, r.stats.now.worst10 + 1000)).toBe(true);
     c.expect(r.stats.winner.survived >= r.stats.now.survived).toBe(true);
+    // now's failedYears is what a direct run of the now plan gives, in this process (nowPlan null runs no plan: the automatic plan is passed)
+    const { historyOutcomeSteps } = await S.w.load('us/core/optimizer/history-rank.js');
+    const ctxNow = await S.w.ctx();
+    const direct = (() => {
+      const sc = { ...S.store.state, storedPlan: null };
+      const gen = historyOutcomeSteps(ctxNow, sc, r.nowPlan);
+      let x = gen.next();
+      while (!x.done) x = gen.next();
+      return x.value;
+    })();
+    c.expect(r.stats.now.failedYears).toBe(direct.failedYears);
+    c.expect(r.stats.now.survived).toBe(direct.survived);
     c.expect(r.runPlan).not.toBe(r.nowPlan);
     c.expect(r.mult).toBe(r.runPlan.mult);
     c.expect(r.gain).toBe(r.projection.winner - r.projection.now);

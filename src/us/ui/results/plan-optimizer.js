@@ -18,7 +18,7 @@ import { HISTORY_OBJECTIVE_IDS, isValidStoredPlan } from '../../core/cliff-plan/
 import { historyPlanFingerprint, planFingerprintJson } from '../../core/cliff-plan/plan-fingerprint.js';
 import { optimizePlan } from '../../core/optimizer/plan-search.js';
 import { HISTORY_BUDGET, historySearchSteps } from '../../core/optimizer/history-search.js';
-import { HISTORY_RANKINGS } from '../../core/optimizer/history-rank.js';
+import { HISTORY_RANKINGS, historyDecidingKey, keysOf } from '../../core/optimizer/history-rank.js';
 import { applyGateOpen, DEFAULT_OBJECTIVE_ID } from '../../core/optimizer/objectives.js';
 import { currentYear } from '../../core/tax-year.js';
 import { normalizeState } from '../inputs/normalize-state.js';
@@ -251,7 +251,20 @@ import { render } from './render.js';
     else lines.push('The automatic plan at your current settings ranks better on this goal than your applied plan.');
     if (r.allSurvived) lines.push('Every market history lasts with these plans, so both history goals rank the same way.');
     const under = (st) => st.survived < 0.9 * st.n;
-    if (r.ranking === 'histWorst' && (under(r.stats.winner) || under(r.stats.now))) lines.push('Fewer than 9 in 10 market histories last; ranked by how many do.');
+    if (r.ranking === 'histWorst' && (under(r.stats.winner) || under(r.stats.now))) lines.push('Fewer than 9 in 10 market histories last; ranked by how many do, then by the years they fall short.');
+    const wf = r.stats.winner,
+      nf = r.stats.now;
+    if (wf.failedYears > nf.failedYears) {
+      if (wf.survived === nf.survived) {
+        // The key that decided, from the search's own rules (settings changed: the material rule; else the fine one).
+        const d = historyDecidingKey(r.ranking, wf, nf, r.changed.length > 0),
+          keys = keysOf(r.ranking),
+          margin = d !== null && keys.indexOf('failedYears') < keys.indexOf(d.key) ? ', within the margin the search allows' : '',
+          wins = d !== null && d.win ? (d.key === 'worst10' ? '; it wins on the worst 10%' : d.key === 'median' ? '; it wins on the median end value' : '') : '';
+        lines.push(`This plan falls short in a few more history-years than your plan now${wins ? margin + wins : ''}.`);
+      }
+      else if (wf.survived > nf.survived) lines.push('More histories last with this plan, though the ones that run out fall short for more years in all than with your plan now.');
+    }
     if (r.budgetHit) lines.push(`The search stopped at its limit of ${r.budget} plans; this is the best it found.`);
     return lines.join(' ');
   }
@@ -289,6 +302,7 @@ import { render } from './render.js';
     histWrap.hidden = false;
     document.getElementById('planOptimizerHistoryRows').innerHTML = [
       ['Histories that last', `${w.survived} of ${w.n}`, `${n.survived} of ${n.n}`],
+      ['Years short, all histories', w.failedYears.toLocaleString('en-US'), n.failedYears.toLocaleString('en-US')],
       ['Worst 10% at the end', money(w.worst10), money(n.worst10)],
       ['Median at the end', money(w.median), money(n.median)],
       ['Projection at the end', money(r.projection.winner), money(r.projection.now)],
