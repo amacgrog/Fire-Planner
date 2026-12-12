@@ -7733,3 +7733,57 @@ Winners' `bondYears` by draw rate (12 households per rate; every winner was at 0
 | 5.0% couple, in 5 | 60/60, 0 | 59/60, 14 | 57/60, 42 |
 
 In the plain view a larger reserve rarely helps: failedYears is never lower at 5 years than at 0, and in every 4.5% and 5.0% renter household survived is lower at 5 years than at 0. The scan files (`base.txt`, `head.txt`, `compare.txt`, `summary.txt`) are in `.superpowers/sdd/2026-12-10-bond-reserve-steps-0-1/scan/` (not in the repo's tracked docs).
+
+## Bond reserve Step 2 (PR C): the glide to stocks (2026-12-12; US V238)
+
+Spec: `docs/superpowers/specs/2026-12-12-bond-reserve-step-2-glide-design.md`. A new input `bondGlideYears` (0-15, default 0 = the lifelong reserve) shrinks the retirement bond reserve's target evenly to 0 over N retired years from G0 (`glideF` on `bondTarget` and `stdBondTarget`); while gliding the bucket mode trims every year, down years included; the move is the existing pro-rata trim (a relabel, no tax). The history search learns (size, glide) as one coordinate, behind `HISTORY_BOND_SEARCH` (still off; glides tried `[0, 5]`).
+
+Measured with `node --conditions=us tests/history_draw_scan.mjs --jobs 4`. **Base** = `995b6cc6` (main after #164), run in a scratch worktree with the head's scan script copied in, `--plain-only`. **Head** = `cf840862`, `--glide 0,3,5,10` with the searches (bonds searched, default budget 100, re-rank on). Then `--compare base.json head.json`.
+
+- **AC1, nothing moves when off: met.** The compare: 0 of 48 households differ, 144 plain figures compared (keys `0g0`, `2g0`, `5g0`). `npm test` (90 steps: golden, `tests/snapshots/us.json`, every engine suite) passes; the only planned test edits are the switched-off search's expectations in `history-search.test.js` and the two baselines `legacy_state.json` and `ui_us.json` (owner's OK).
+- **The 48-household baselines** (base run; these are what Steps 3-6 report against): 0 years 2,985 / 699; 2 years lifetime 2,958 / 944; 5 years lifetime 2,878 / 1,787 (histories lasting of 3,064 / failed years). They equal the spec's scratch figures.
+- **AC2 (2 years, N 5): met.** 2,994 lasting (at least 2,958) and 660 failed years (at most 915); no household lasts fewer histories than at 2 years lifetime. Against no reserve (reported only): 9 more histories lasting, 39 fewer failed years; better in 15 households, worse in 8.
+- **AC3 (5 years, N 5): met.** 796 failed years (at most 893). Against no reserve (reported only): 5 fewer lasting, 97 more failed years; better in 11, worse in 14, 11 of the 14 retiring now (the `'build'` reserve: Step 4).
+- **AC4, the scratch reproduced: met exactly** at every N measured (3, 5 and 10, at 2 and 5 years), and the motivating household (5.0% renter single, now: 5 years glide 5 56/68 and 138 failed years; 4.5% renter single, now: 61/68 and 68 at N 5, 59/68 and 80 at N 10).
+- **AC5: met.** `tests/unit/us/bond-glide.test.js` checks the schedule without the scan: standard mode, the reserve equals the glided target each glide year; bucket mode with no draw, the year-end reserve equals the glided target (the year's growth runs before the trim), down years included.
+
+**The plain figures** (the household's automatic plan on every start year, no search; summed; histories lasting / failed years; `NgG` = N bond years, glide G, G 0 the lifelong reserve):
+
+| Households | 0 years | 2y lifetime | 2y N 3 | 2y N 5 | 2y N 10 | 5y lifetime | 5y N 3 | 5y N 5 | 5y N 10 |
+|---|---|---|---|---|---|---|---|---|---|
+| all 48 (of 3,064) | 2,985 / 699 | 2,958 / 944 | 2,991 / 668 | 2,994 / 660 | 2,993 / 654 | 2,878 / 1,787 | 2,980 / 801 | 2,980 / 796 | 2,974 / 838 |
+| renters 24 (of 1,532) | 1,476 / 591 | 1,454 / 804 | 1,476 / 575 | 1,478 / 571 | 1,477 / 568 | 1,399 / 1,451 | 1,471 / 659 | 1,469 / 653 | 1,467 / 697 |
+| 4.5-5% renters 12 (of 766) | 721 / 480 | 702 / 653 | 719 / 472 | 721 / 470 | 721 / 469 | 660 / 1,153 | 718 / 518 | 715 / 521 | 713 / 565 |
+| sum of medians, all 48 | $535.8M | $497.1M | $520.7M | $519.4M | $516.6M | $427.5M | $488.1M | $484.4M | $476.8M |
+
+**Better / worse per household** (lasting first, then failed years):
+
+| Key | against the same size, lifetime | against 0 years |
+|---|---|---|
+| 2y N 3 | 27 better, 1 worse | 16 better, 8 worse |
+| 2y N 5 | 27 better, 1 worse | 15 better, 8 worse |
+| 2y N 10 | 28 better, 1 worse | 16 better, 8 worse |
+| 5y N 3 | 35 better, 0 worse | 9 better, 18 worse |
+| 5y N 5 | 35 better, 0 worse | 11 better, 14 worse |
+| 5y N 10 | 35 better, 0 worse | 10 better, 15 worse |
+
+The one household worse than the 2-year lifetime reserve at every N is the 5.0% renter couple retiring now (63/65 either way; 31 failed years at N 5 against 30). At 2 years N hardly matters; at 5 years N 10 is worse than N 3 and 5, which is why the search tries only `[0, 5]` (G2).
+
+**The search winners** (the search on, with the pair coordinate; 12 households per rate; `size/glide`). Every winner with a reserve glides (N 5); no winner keeps a lifelong reserve:
+
+| Ranking, rate | PR D head 0 / 2 / 3 | Step 2: 0 | 2/5 | 3/5 | 5/5 | 7/5 | 8/5 |
+|---|---|---|---|---|---|---|---|
+| histSurvive 3.5% | 10 / 2 / 0 | 7 | 4 | 0 | 1 | 0 | 0 |
+| histSurvive 4.0% | 8 / 1 / 3 | 6 | 4 | 1 | 0 | 0 | 1 |
+| histSurvive 4.5% | 11 / 1 / 0 | 5 | 1 | 4 | 1 | 1 | 0 |
+| histSurvive 5.0% | 12 / 0 / 0 | 8 | 2 | 2 | 0 | 0 | 0 |
+| histWorst 3.5% | 12 / 0 / 0 | 7 | 3 | 2 | 0 | 0 | 0 |
+| histWorst 4.0% | 12 / 0 / 0 | 7 | 2 | 2 | 1 | 0 | 0 |
+| histWorst 4.5% | 11 / 1 / 0 | 5 | 2 | 2 | 2 | 1 | 0 |
+| histWorst 5.0% | 11 / 1 / 0 | 9 | 1 | 1 | 0 | 1 | 0 |
+
+Totals: `histSurvive` 26 of 48 at 0 years (PR D: 41), 22 with a glided reserve (2 years 11, 3 years 7, 5 years 2, 7 and 8 years 1 each); `histWorst` 28 of 48 at 0 (PR D: 46), 20 glided. The glide brings the reserve back in about half the households; Steps 3-6 change this again.
+
+**Cost** (head, 96 searches): 134 s wall with `--jobs 4` (PR D: 83 s); per search median 3.3 s, max 8.4 s (PR D head: 2.4 s, 5.4 s); plans ranked median 17, max 30 (PR D: at most 21); no budget hit (budget 100); every status `ok`. The base plain-only run took 26 s. `npm test` 720.7 s (90 of 90), `npm run test:ui` 489.4 s (52 of 52).
+
+The scan files (`base.json`, `base.txt`, `head.json`, `head.txt`, `compare.txt`) are in `.superpowers/sdd/2026-12-12-bond-reserve-step-2-glide/scan/` (not in the repo's tracked docs).

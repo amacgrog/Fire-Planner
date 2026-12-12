@@ -284,7 +284,10 @@ historical and Monte Carlo success rates:
   default of 2 retirement bond years (US, 0b); draw-rate test households and a failed-years ranking key (Step 1); then the
   reserve converts to stocks over N retired years (Step 2), a drawdown trigger (Step 3), a retire-now household holds its
   reserve from day one (Step 4), net sizing with a cap (Step 5), and defaults, the bond settings back in the search and the
-  Canada port (Step 6). Spec: `docs/superpowers/specs/2026-12-10-bond-reserve-steps-0-1-design.md`.
+  Canada port (Step 6). Spec: `docs/superpowers/specs/2026-12-10-bond-reserve-steps-0-1-design.md`. **Step 2 built
+  (2026-12-12, PR C, US V238):** `bondGlideYears` (default 0, off), the search's (size, glide) pair behind the still-off
+  `HISTORY_BOND_SEARCH`; spec `docs/superpowers/specs/2026-12-12-bond-reserve-step-2-glide-design.md`, measurement in
+  `docs/reference.md` ("Bond reserve Step 2 (PR C)"). Next: Step 3.
 - ~~Canada survivor period: partner B's income zeroed when partner A dies
   first.~~ Confirmed and fixed in Phase 1 (V33 Canada, V74 US for the
   extra-income variant); see `docs/reference.md`.
