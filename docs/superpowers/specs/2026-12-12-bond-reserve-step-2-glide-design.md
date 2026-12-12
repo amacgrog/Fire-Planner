@@ -1,16 +1,16 @@
 # Bond reserve, Step 2 (PR C): the retirement reserve glides to stocks over the first N retired years
 
-Status: design, 2026-12-12. Awaiting the owner's decisions G1-G8 (below). Plan:
+Status: design, 2026-12-12, revised after an Opus review the same day. Awaiting the owner's decisions G1-G8 (below). Plan:
 `docs/superpowers/plans/2026-12-12-bond-reserve-step-2-glide.md`. Roadmap and earlier decisions (O1-O7):
 `docs/superpowers/specs/2026-12-10-bond-reserve-steps-0-1-design.md`. Baseline figures: `docs/reference.md`, "Bond reserve Step 1
 (PR D): failed years and the draw-rate households".
 
 ## Why
 
-Today the retirement bond reserve is held for life. After the build, every year the engine trims it to `bondYears` years of
-the year's spending and refills it from stocks (the standard projection every year, the bucket mode of the history and Monte
-Carlo runs in up years). So it is a permanent bond holding of 15-20% of a typical portfolio, not a tent around the retirement
-date. That is cause 2 of the three causes the bond-model investigation named (Steps 0-1 spec, "Why").
+Today the retirement bond reserve is held for life. After the build, every year the engine trims it to `bondYears` years of the
+year's spending and refills it from stocks (the standard projection every year; the bucket mode of the history runs, Monte Carlo
+and the default market-scenario order in up years). So it is a permanent bond holding of 15-20% of a typical portfolio, not a tent
+around the retirement date. That is cause 2 of the three causes the bond-model investigation named (Steps 0-1 spec, "Why").
 
 PR D measured the cost on the 48 draw-rate households. In the renters' own automatic plans a larger reserve never cut the years
 short, and at 4.5-5% draws 5 bond years left fewer histories lasting than 0. The 5.0% single renter retiring now: 56/68 lasting
@@ -22,20 +22,20 @@ retired years, when a crash does the most damage (sequence risk), then move them
 
 ## Scope
 
-- **US only.** The Canada engine, its inputs and its default (`bondYears` 5) do not change; the Canada port is Step 6. The one
-  shared module that changes (`src/shared/core/withdrawals/bond-ladder.js`) gains an argument only the US engine passes. Canada's
-  `normalizeState` has no new field.
+- **US only.** The Canada engine, its inputs and its default (`bondYears` 5) do not change; the Canada port is Step 6. Canada's
+  `normalizeState` gets no new field. If the owner picks brokerage-first (G6), the one shared module that changes
+  (`src/shared/core/withdrawals/bond-ladder.js`) gains an argument only the US engine passes.
 - **Not in this step:** a drawdown trigger (Step 3), a retire-now reserve held from day one (Step 4), sizing on the net draw
   (Step 5), new defaults and turning the bond search on (Step 6).
 
 ## Goals, non-goals, anti-goals
 
 Goals:
-- A new US input, `bondGlideYears` (whole years, 0-15, 0 = off): after the reserve is complete, its target falls evenly to 0
-  over that many years. The excess moves to stocks, from the brokerage account's bonds first.
+- A new US input, `bondGlideYears` (whole years, 0-15, 0 = off): after the reserve is complete, its target falls evenly to 0 over
+  that many years, and the excess moves to stocks of the same account.
 - With it off, every figure is the same to the bit.
 - A measurement on PR D's 48 households that says whether the glide cuts the failed years (acceptance criteria below).
-- The history search can try the glide when Step 6 turns the bond search on.
+- The history search can try the glide when Step 6 turns the bond search on, and can find a glided reserve from today's settings.
 
 Non-goals:
 - Changing the build (the ramp, `'build'` vs `'held'`), the bridge reserve, the down-year draw order, the refill's cap or the
@@ -47,8 +47,9 @@ Anti-goals (a failure even if it works):
 - **A saved plan changing silently.** The default is 0 (off, G4). A save without the key reads 0, so every existing household's
   figures stay the same to the bit, applied plans included (the plan fingerprint adds the key only away from 0, as
   `bridgeBondYears` did).
-- A glided reserve being bought back. Once the glide has converted a year's bonds, no refill, surplus or ladder step buys them
-  again.
+- The reserve being rebuilt above the glided target. Once the glide has lowered the target, no refill, surplus or ladder step
+  buys bonds above it. (Below it, today's upkeep still applies: after a draw the refill tops the reserve back up to that year's
+  glided target, and in the standard mode that can be a taxed brokerage sale, as today.)
 - The glide spending the bridge reserve. The bridge is its own reserve with its own end (59 and a half), and every
   retirement-reserve total already leaves it out.
 
@@ -63,7 +64,7 @@ That is:
 |---|---|
 | Retires in year R ≥ 1 (build or held) | R, the first retired year |
 | Retires now, `'held'` | 0 |
-| Retires now, `'build'` | the end of its build window + 1 (`max(ceil(bondYears), ceil(bridgeYears))`) |
+| Retires now, `'build'` | the end of its build window + 1. The window is `max(ceil(bondYears), ceil(bridgeYears))`, so with a bridge longer than the reserve the glide waits for the bridge's window (bonds 2, bridge 6: G0 is 6) |
 
 In year `y ≥ G0` the reserve's target is multiplied by
 
@@ -72,13 +73,19 @@ glideF(y) = max(0, 1 - (y - G0) / N)          (N = bondGlideYears > 0)
 glideF(y) = 1                                 (N = 0, or y < G0)
 ```
 
-So year G0 holds the full reserve, and N steps of `1/N` each move it into stocks in years G0+1 … G0+N. From year G0+N on the
-target is 0: the reserve is gone, nothing refills it, and the rules that read the target do nothing.
+So year G0 holds the full reserve, and N steps of `1/N` each move it into stocks in years G0+1 … G0+N. From year G0+N on the target
+is 0: the reserve is gone, nothing refills it, and the rules that read the target do nothing.
 
-**Even, not front-loaded (G1).** An even schedule is the literature's usual form, has one parameter, and reads plainly in the
-copy ("moved into stocks over 5 years"). A front-loaded schedule (for example halving each year) converts most of the reserve
-in the first two or three years, exactly the years the tent exists to protect. Not measured; the measurement below shows the
-even schedule is not sensitive to N between 3 and 10, so a different shape is unlikely to change the answer.
+**An example.** A household spending $80,000 with 2 bond years and N 5 holds $160,000 of bonds in its first retired year. In
+year 2 the target is 4/5 of 2 years of that year's spending: at 2.5% inflation about 0.8 × 2 × $82,000 = $131,000. Then 3/5,
+2/5, 1/5 of two years' spending, and nothing from year 6 on. The target follows each year's spending, so "evenly" means in years
+of spending, not in dollars.
+
+A year-0 stub (a plan start month) counts as a whole glide year when G0 is 0, as it counts as a whole year for the reserve today.
+
+**Even, not front-loaded (G1).** An even schedule is the literature's usual form, has one parameter, and reads plainly in the copy
+("moved into stocks over 5 years"). A front-loaded schedule (for example halving each year) converts most of the reserve in the
+first two or three years, exactly the years the tent exists to protect. Not measured.
 
 **Start after the build (G8).** A retire-now `'build'` plan buys its reserve over its first retired years and only then glides.
 With bondYears 2 and N 5 it buys in years 0-1 and sells in years 3-7. That is today's Step 4 problem (it buys after a crash) made
@@ -87,8 +94,8 @@ from the retirement year, while the build ramp is still buying) has two rules fi
 
 ### What reads the glided target
 
-`glideF` is a `const` per year computed at the top of the year body next to `reserveSpend` (no MAGI snapshot entry: it depends
-only on `year`). It multiplies the two targets the year loop already computes:
+`glideF` is a `const` per year at the top of the year body next to `reserveSpend` (no MAGI snapshot entry: it depends only on
+`year`). It multiplies the two targets the year loop already computes:
 
 - `bondTarget` (bucket mode): `(expensesFull - lumpExpense) * bondYears * glideF`.
 - `stdBondTarget` (standard mode): `reserveSpend * bondYears * glideF`.
@@ -97,109 +104,143 @@ Every reader of those two then follows the glide with no change of its own:
 
 - **The trim** (`trimBondReserve`, before the withdrawal): moves the excess over the glided target to stocks. This is where the
   conversion happens.
-- **The refills** (standard mode: `refillBondReserve` after `withdrawStandard`, both calls; the surplus-year reallocation; bucket
-  mode: the up-year refill inside the bucket order, `wopts.bondTarget`): top up only to the glided target, so they never buy back
-  what the glide converted.
+- **The refills:** standard mode, `refillBondReserve` after `withdrawStandard` (both calls, run-projection.js ~1774 and ~1819) and
+  the surplus-year reallocation; bucket mode, the up-year refill through `wopts.bondTarget` in both bucket orders
+  (`bucket-order.js` and the penalty-aware order in `src/us/core/withdrawals/strategies.js` ~134). They top up only to the glided
+  target.
 - **The surplus** (`routeSurplus`, `surplusBondTarget`): fills only to the glided target; the rest goes to the brokerage account.
 - **The ladder** (`rotateIntoBondLadder`) runs only up to `rotationEndYear`, so it never overlaps the glide.
 
-With N = 0 the code takes today's expression (`glideF` is not multiplied in), so the off case is bit-identical by construction,
-not by `x * 1 === x`.
+With N = 0 the code takes today's expression (`glideF` is not multiplied in), so the off case is bit-identical by construction.
 
 ### The trim runs every year while gliding, in both modes (G3)
 
-Today the standard mode trims every year and the bucket mode trims in an up year only, the mirror of its up-year refill. With
-the glide on, the bucket mode also trims in a down year. The glide is then a schedule: in glide year k the reserve holds at most
-`(N - k)/N` of its size, whatever the market did. The alternative keeps the up-year rule, so the conversion pauses in a down year
-and catches up in the next up year (holding more bonds through a crash).
+Today the standard mode trims every year and the bucket mode trims in an up year only, the mirror of its up-year refill. With the
+glide on, the bucket mode also trims in a down year, from G0 on (in year G0 itself `glideF` is 1, so a down-year trim there only
+removes excess from another cause, such as a conversion of reserve money). The glide is then a schedule: in glide year k the
+reserve holds at most `(N - k)/N` of its size, whatever the market did. The alternative keeps the up-year rule, so the conversion
+pauses in a down year and catches up in the next up year (holding more bonds through a crash). In a down year the trim runs before
+the draw, so the year's draw sees the scheduled reserve, not the larger unconverted one.
 
-The scratch measurement (below) favours the mechanical schedule: at 2 bond years and N 5, 2,994 histories lasting and 660 failed
-years against 2,991 and 687 with the up-year rule; at 5 bond years and N 5, 2,980 and 796 against 2,970 and 912. One household of
-48 is worse with it, by one failed year. In a down year the trim runs before the draw, so the year's draw sees the scheduled
-reserve, not the larger unconverted one.
+The scratch measurement (below) favours the schedule: at 2 bond years and N 5, 2,994 histories lasting and 660 failed years
+against 2,991 and 687 with the up-year rule (one household worse, by one failed year); at 5 bond years and N 5, 2,980 and 796
+against 2,970 and 912 (two households worse; one of them, the 5.0% renter single retiring in 5, loses a lasting history, 51/63
+against 52/63).
 
 With the glide off the bucket mode keeps its up-year-only trim (nothing moves).
 
-### Brokerage bonds first (roadmap; G5, G6)
+### Which bonds move: the account order (G6) and the tax (G5)
 
-The glide's trim takes the excess from the retirement reserve's brokerage bonds (`bondTaxable` less the bridge's dollars) first,
-then from `bondTraditional` and `bondRoth` pro rata. Today's trim is pro rata across all three.
+**The roadmap said brokerage bonds first. The measurement says the order makes no difference here, and this spec recommends
+keeping today's pro-rata trim (G6).**
 
-Why brokerage first: bond interest in the brokerage account is taxed every year as ordinary income, and the brokerage account is
-the one where a stock holding's growth is taxed at the lower capital gains rates (and only when sold). So when the reserve shrinks,
-the bonds to keep are those in the retirement accounts. Most reserves hold no brokerage bonds at all: the build fills traditional,
-then Roth, and uses the brokerage account only as a last resort. The order matters for a household with little in its retirement
-accounts, a `'held'` plan whose placement reached the brokerage, and a surplus year's top-up (which lands in `bondTaxable`).
+- *Brokerage first (the roadmap).* The glide's trim would take the excess from the retirement reserve's brokerage bonds
+  (`bondTaxable` less the bridge's dollars) first, then from `bondTraditional` and `bondRoth` pro rata. The case for it: bond
+  interest in the brokerage account is taxed every year as ordinary income, while a stock holding there is taxed at the lower
+  capital gains rates and only when sold.
+- *Pro rata (today's trim).* The same fraction from each bucket. The case for it: brokerage bonds are the cheapest money to spend
+  in a down year (the bucket order spends cash, then `bondTaxable`, then `bondTraditional`, then `bondRoth`, `bucket-order.js:7`):
+  no income, and no early-withdrawal penalty before 59 and a half. Converting them first makes an early retiree's later down-year
+  draws reach the traditional bonds sooner. It also keeps the split the user chose (`bondTradPct`) and needs no new code.
+- *Measured* (scratch, every-year trim, N 5): pro rata gives exactly the same histories lasting and failed years as brokerage first
+  in all 48 households, at 2 and at 5 bond years (2,994 / 660 and 2,980 / 796). End values differ only in the fourth significant
+  figure, and only for a household retiring later. The households hold few brokerage bonds at the glide: the build fills
+  traditional, then Roth, and uses the brokerage account only as a last resort. In the bucket mode a working-year surplus in an
+  up year can also top the reserve up in `bondTaxable` (`surplusBondTarget` is set in every up year, run-projection.js ~1748), but
+  these households save little before retiring. A household with little in its retirement accounts, or a `'held'` plan whose
+  placement reached the brokerage, would see a difference.
+- *If G6 is brokerage first:* the trim gains a boolean `taxableFirst` (the plan's "If the owner decides otherwise" table), on the
+  hot path without allocation, and the pro-rata code stays as it is for every other call.
 
-**How the brokerage move is taxed (G5): not a sale in the model.** It is a relabel of `bondTaxable` into `taxable` carrying its
-share of `bondTaxableBasis`, as today's trim and `endBridge` do. No gain enters `wd`, no MAGI, no tax. This is near exact: the
-bonds' basis tracks their interest (`balances.js:20`, `basis = min(value, basis + interest)`), so the unrealized gain is only a
-bond price rise, and a price fall is already absorbed into the basis. The gain that is there is not lost: it moves into the
-stocks' basis gap and is taxed when they are sold. `takeStockTaxable` (the capped stock sale) is not involved, since nothing sells
-stocks. A taxed sale (the alternative) would add the gain to `wd.taxableGainGross` the way `ladderGain` does, a new MAGI input in
-every glide year of every brokerage-bond household, for a gain the basis rule makes small.
-
-**After brokerage, pro rata between traditional and Roth (G6).** That keeps the split the user chose (`bondTradPct`) and the fills
-made, as today's trim does. The asset-location alternative (Roth bonds next, traditional last, so Roth holds growth) is what
-`bondTradPct` already lets the user say.
-
-The order applies to every trim while `bondGlideYears > 0` (including a trim of excess from another cause, such as a conversion
-of reserve money, in the glide years). With the glide off the trim is today's.
-
-Implementation: `trimBondReserve(bal, target, taxableFirst = false)`. A boolean, not an options object: the trim is on the
-hot path (no allocation per year). The pro-rata branch is today's code unchanged.
+**The tax on a brokerage move (G5): not a sale in the model.** It is a relabel of `bondTaxable` into `taxable` carrying its share
+of `bondTaxableBasis`, as today's trim and `endBridge` do. No gain enters `wd`, no MAGI, no tax. The bonds' basis grows by their
+interest and is clamped to their value (`balances.js:20`), so the unrealized gain is a bond price rise only; a price fall's
+capital loss is discarded by the clamp rather than realized. In the standard projection that makes the relabel close to exact. In
+a history run a bond rally (1982-86, for example) can leave a real unrealized gain, which the relabel carries into the stocks'
+basis gap: deferred until those stocks are sold, not lost. `takeStockTaxable` (the capped stock sale) is not involved, since
+nothing sells stocks. A taxed sale (the alternative) would add the gain to `wd.taxableGainGross` the way `ladderGain` is, a new
+MAGI input in every glide year of every brokerage-bond household.
 
 ### Interactions
 
 - **`'held'` vs `'build'`:** only through `G0` (the table above). A held plan retiring later holds the reserve untouched through
   its working years, as today, and glides from retirement.
-- **The bridge reserve:** untouched. The trim already leaves the bridge's dollars and their basis share in `bondTaxable`; the
-  brokerage-first branch takes only `bondTaxable - bridgeHeld(bal)`, with the basis share of that part. The bridge still ends
-  at 59 and a half (`endBridge`) and is still spent first in a down year.
+- **The bridge reserve:** untouched. The trim already leaves the bridge's dollars and their basis share in `bondTaxable`. The
+  bridge still ends at 59 and a half (`endBridge`) and is still spent first in a down year.
 - **Draw order:** unchanged. A down year's draw still spends cash and bonds before stocks (bucket mode), or the bridge before
-  brokerage stocks (standard mode); there are simply fewer bonds as the glide proceeds.
+  brokerage stocks (standard mode); there are fewer bonds as the glide proceeds.
 - **The cliff plan and the MAGI iteration:** the trim is before `newWithdrawal`, a relabel with no income; `bal` is rewound by the
   snapshot automatically; `glideF` is a per-year `const`. Nothing new for `scalarSnapshot`, the estimate sites or the ledgers. The
   cliff plan's valuation counts all bonds, as today.
 - **Survivor years:** the glide runs on its schedule through a death; nothing reads the partner.
-- **Results and readouts:** `bondSplitHeld`, `bridgeFilled`, `bridgeAtRetirement` and the funded-years readout read the reserve at
+- **Market scenarios:** a scenario runs the bucket mode unless its order is `'standard'` (`run-source.js:18`; "bonds first" is the
+  scenario card's default order). So a crash scenario gets the bucket glide, including the down-year trim before the draw; a
+  scenario in the standard order gets the standard trim. Both are tested.
+- **The engine's results:** `bondSplitHeld`, `bridgeFilled`, `bridgeAtRetirement` and the funded-years readout read the reserve at
   or before retirement, before the first glide step, so they do not move.
-- **Market scenarios:** a scenario runs the standard mode on its own year source (`runSourceFor`), so the standard trim applies.
+
+### The copy that must change when the glide is on
+
+Text that describes a lifelong reserve becomes false with the glide on. The default (0) keeps every one of them true, so the
+changes are additions or conditional sentences, not rewrites:
+- The `bondYears` info tip (`src/us/index.html:124`): "The main projection then keeps it at that size each year" and "The
+  historical backtest and Monte Carlo bucket strategy hold it the same way in up-market years" gain "unless you move it to stocks
+  over the years below (then every year, in down years too)".
+- The method and assumptions panel (`src/shared/partials/methodAssumptions.html:4` and `:6`: the reserve kept at its size, "No
+  rebalancing and no glide path"). It is shared with Canada, so the US sentence goes in through a US-only element (a partial
+  include in the US shell, or a sentence the US render shows only while the glide is on). The author's call at build time; the
+  Canada text stays as it is.
+- The printed report (`src/us/ui/plans/print-report.js:135`): a row "Bonds moved to stocks over: N years" only when N > 0, so the
+  default report does not change.
+- The history and Monte Carlo chart notes (`src/us/ui/charts/chart-view.js` ~80, ~115) say the reserve is refilled: a clause "(or
+  moved to stocks over N years)" while the glide is on. Optional (the builder's call).
 
 ### The input
 
 - `bondGlideYears`: whole years, 0-15; 0 = off (today's lifelong reserve). Default **0** (G4).
 - `getBondGlideYears(inputs)` in `src/shared/core/projection/year-factors.js` beside `getBridgeYears`: `Math.round` then clamp to
   0-15; a value that is not a finite number reads 0. (Shared because `getBridgeYears` is; Canada inputs have no key, so it reads 0.)
-- `normalizeState` (US): a `FIELDS` entry, and the same rounding and clamp as `bondTradPct`'s line, so a save holds a whole number.
+- `normalizeState` (US): a `FIELDS` entry, and the same rounding and clamp as `bondTradPct`'s line (FIELDS `min`/`max` only gate
+  the MCP input, `field-meta.js:43`).
+- MCP: a `type: 'number'` field is offered to the assistant automatically (`mcp-tools.js:19`); nothing to add.
 - Plan fingerprint: appended only when not 0, after `bridgeBondYears` (no applied plan goes stale).
 - `monteCarloSeed`: left out by name, as `bridgeBondYears` (the new key would change every US seed; the same seed then runs the same
   market paths, so a difference is the glide's alone).
-- The sidebar field (`src/us/index.html`, under "Retirement bonds" and above the bridge): label "Move the bonds to stocks over
-  (years)", `<small>` "0 keeps the reserve for life", an info tip: "After the reserve is complete (at retirement, or after a
+- The sidebar field (`src/us/index.html`, right under "Retirement bonds", above the bridge): label "Move the bonds to stocks over
+  (years)", `<small>` "0 keeps the reserve for life", and an info tip: "After the reserve is complete (at retirement, or after a
   retire-now plan has bought it), its size falls evenly to 0 over this many years, every year whatever the market does. The bonds
-  move to stocks of the same account, brokerage bonds first, with no tax. Nothing buys them back. The bridge bonds are not
-  affected." `type="number" min="0" max="15" step="1"`. MCP: `mcp: true` (as `bondTradPct`), so the assistant can set it. The final
-  copy is the builder's, within these facts.
+  move to stocks in the same account, with no tax. Nothing buys them back. The bridge bonds are not affected."
+  `type="number" min="0" max="15" step="1"`. The final copy is the builder's, within these facts.
 - Not an estimate (no "generic example value" marker), not in the wizard, not in the guidance moves.
 
 ### The history search (G7)
 
-`HISTORY_BOND_SEARCH` stays false. Behind it, the search learns the glide so Step 6 turns it on with the rest:
-- `bondGlideYears` joins `SETTINGS` (after `bondYears`), `settingsOf`, `SEARCH_VALUES` (`[0, 5, 10]`) and the card's `from` record
-  and wording ("bonds moved to stocks over 0 → 5 years").
-- `searchedFields`: added when `bonds` is true (and not `'held'`, as the others), and skipped per candidate while the incumbent's
-  `bondYears` is 0 (as `bondTradPct` is), since a glide of no reserve changes nothing.
-- Tests pass `bonds: true` as today.
+`HISTORY_BOND_SEARCH` stays false. Behind it, the search learns the glide so Step 6 turns it on with the rest.
+
+**The size and the glide are one coordinate.** The search is a coordinate search that starts from the user's settings: one
+setting at a time, the others held (`history-search.js` ~185-205). If the glide were its own coordinate, the search would fail to
+find a glided reserve from today's settings. It would try the sizes first at glide 0, where 0 wins against the lifetime reserve
+(41 of 48 households under `histSurvive` in PR D). After that a glide of a 0-year reserve is meaningless, and passes 2-3 retry the
+sizes at glide 0 again. So `bondYears` and `bondGlideYears` are searched together, as pairs:
+- The pair's values are `(0, 0)` and `(s, g)` for every size `s` above 0 in `SEARCH_VALUES.bondYears` (plus the inputs' own) and
+  every glide `g` in `SEARCH_VALUES.bondGlideYears = [0, 5, 10]` (plus the inputs' own), without the incumbent's pair. A 0-year
+  reserve is only tried at glide 0 (no duplicate trials).
+- `searchedFields` lists `'bondYears'` as today and `'bondGlideYears'` right after it (both with `bonds` and not `'held'`); the
+  search treats them as one step. `changed` names each that moved. The card says each ("retirement bonds 2 → 3 years; bonds moved to
+  stocks over 0 → 5 years") and the `from` record keeps both.
+- Cost: the first pass ranks up to 16 pairs instead of 6 sizes. PR D's search ranked at most 21 plans with no budget hit
+  (`HISTORY_BUDGET` 100); the build measures the new cost and reports it.
+- A test: an incumbent at 2 years and glide 0, where a glided pair ranks best, finds the glided pair.
 
 ## The measurement
 
 ### Scratch figures (2026-12-12, not committed)
 
-To recommend N, the engine was patched in the worktree (reverted, not committed) with the design above: `glideF` on both targets,
-the brokerage-first trim while gliding, and the bucket trim either in up years only ("up") or every year ("every"). Each figure
-is the household's automatic plan run on every start year (the plain view of `history_draw_scan.mjs`: `historyOutcomeSteps` with
-`computeCliffPlan`'s plan, no search), summed over the 48 households. `0y` and `Ny lifetime` reproduce PR D's plain table.
+To recommend N, the engine was patched in the worktree (reverted, not committed) with the design above: `glideF` on both targets
+and the brokerage-first trim while gliding (a second run used today's pro-rata trim). The bucket trim ran either in up years only
+("up") or every year ("every"). Each figure is the household's automatic plan run on every start year (the plain view of
+`history_draw_scan.mjs`: `historyOutcomeSteps` with `computeCliffPlan`'s plan, no search), summed over the 48 households. The `0 years`
+and `lifetime` rows reproduce PR D's plain table.
 
 | Reserve | Glide | Trim | Histories lasting (of 3,064) | Failed years |
 |---|---|---|---|---|
@@ -208,70 +249,74 @@ is the household's automatic plan run on every start year (the plain view of `hi
 | 2 years | 3 | every | 2,991 | 668 |
 | 2 years | 5 | up | 2,991 | 687 |
 | 2 years | 5 | every | **2,994** | **660** |
+| 2 years | 5 | every, pro rata | 2,994 | 660 |
 | 2 years | 10 | every | 2,993 | 654 |
 | 3 years | 5 | every | 2,991 | 685 |
 | 5 years | lifetime (today) | - | 2,878 | 1,787 |
 | 5 years | 3 | every | 2,980 | 801 |
 | 5 years | 5 | up | 2,970 | 912 |
 | 5 years | 5 | every | 2,980 | 796 |
+| 5 years | 5 | every, pro rata | 2,980 | 796 |
 | 5 years | 10 | every | 2,974 | 838 |
 
-Per household (lasting first, then failed years):
-- 2 years, glide 5, every year, against the 2-year lifetime reserve: better in 27, worse in 1 (5.0% renter couple retiring now:
-  63/65 both, 31 failed years against 30).
-- The same against no reserve: better in 15, worse in 8. The 8: 3.5% renter single in 5 (8 vs 3 failed years), 4.0% renter
-  single in 5 (15 vs 13), 4.5% owner single in 3 (63 vs 64 lasting), 4.5% owner single in 5 (5 vs 1), 5.0% renter single now (121
-  vs 120), 5.0% renter couple now (31 vs 29), 5.0% renter single in 3 (56 vs 57 lasting), 5.0% renter single in 5 (55 vs 56
-  lasting).
-- 5 years, glide 5, every year, against the 5-year lifetime reserve: better in 35, worse in 0. Against no reserve: better in 11,
-  worse in 14, 10 of the 14 retiring now (the `'build'` reserve is bought over the first retired years: Step 4).
-- The motivating household (5.0% renter single, now): 0 years 56/68 and 120; 5 years lifetime 49/68 and 200; 5 years glide 5
-  56/68 and 138; 2 years glide 5 56/68 and 121.
+Per household (lasting first, then failed years), N 5, every year:
+- 2 years against the 2-year lifetime reserve: better in 27, worse in 1 (5.0% renter couple retiring now: 63/65 both, 31 failed years
+  against 30).
+- 2 years against no reserve: better in 15, worse in 8. The 8: 3.5% renter single in 5 (8 vs 3 failed years), 4.0% renter single
+  in 5 (15 vs 13), 4.5% owner single in 3 (63 vs 64 lasting), 4.5% owner single in 5 (5 vs 1), 5.0% renter single now (121 vs 120),
+  5.0% renter couple now (31 vs 29), 5.0% renter single in 3 (56 vs 57 lasting), 5.0% renter single in 5 (55 vs 56 lasting).
+- 5 years against the 5-year lifetime reserve: better in 35, worse in 0. Against no reserve: better in 11, worse in 14, 11 of the 14
+  retiring now (the `'build'` reserve is bought over the first retired years: Step 4).
+- The motivating household (5.0% renter single, now): 0 years 56/68 and 120; 5 years lifetime 49/68 and 200; 5 years glide 5 56/68
+  and 138; 2 years glide 5 56/68 and 121.
 
-Reading: the glide removes almost all of the lifetime reserve's harm, and a 2-year reserve that glides over 3-10 years is a little
-better than no reserve in total (9 more histories lasting, 39 fewer failed years over 48 households). A 5-year reserve that
-glides is still worse than none, mostly for the retire-now households, which Step 4 addresses. N between 3 and 10 changes little;
-5 is in the middle of that range.
+Reading: the glide removes almost all of the lifetime reserve's harm, and a 2-year reserve that glides is a little better than no
+reserve in total (9 more histories lasting, 39 fewer failed years over 48 households). At 2 years N hardly matters (668, 660 and
+654 failed years at N 3, 5 and 10). At 5 years N 10 is worse (838 against 796-801; 4.5% renter single retiring now: 61/68 and 69
+at N 5, 59/68 and 82 at N 10). A 5-year reserve that glides is still worse than none, mostly for the retire-now households, which
+Step 4 addresses. N 5 is the best or near it at both sizes.
 
-### Acceptance criteria for PR C (measured on the build)
+### Acceptance criteria for PR C (measured on the build, at N 5; N 3 and 10 reported)
 
 The build's scan (`node --conditions=us tests/history_draw_scan.mjs`, extended to the glide, see the plan) must show:
 
-- **AC1, nothing moves when off.** With `bondGlideYears` 0: `golden.js`, `tests/snapshots/us.json`, every Vitest suite (none
-  re-recorded) and the PR D plain figures (`0y/2y/5y`) unchanged. Only `legacy_state.json` (every US hash: the normalized state
-  gains a key) and `ui_us.json` (the new field) move, with the owner's OK.
-- **AC2, the glide does what the lifelong reserve did not.** At 2 bond years with the chosen N, summed over the 48 households:
-  histories lasting at least the lifetime reserve's (2,958) and at least no reserve's (2,985); failed years below the lifetime
-  reserve's by at least the material margin (O3: max(1, 3%) of 944, so 915 or fewer) and no more than no reserve's (699). Per
-  household against the 2-year lifetime reserve: no household has fewer histories lasting.
-- **AC3, the larger reserve.** At 5 bond years with the chosen N: failed years at most half the lifetime reserve's (893 or fewer).
-  The comparison with no reserve is reported, not a criterion (Step 4).
-- **AC4, reproduce the scratch.** The build's figures equal the scratch "every" rows above for N 5 at 2 and 5 bond years. A
-  difference is explained in the PR (the scratch is the design; a difference means one of them is not).
+- **AC1, nothing moves when off.** With `bondGlideYears` 0: `golden.js`, `tests/snapshots/us.json`, every engine-figure Vitest suite
+  (none edited) and the PR D plain figures (`0`, `2` and `5` years, lifetime) unchanged for every household. The planned edits are
+  the switched-off search's expectations in `history-search.test.js` (the searched lists, the settings objects) and the two
+  baselines `legacy_state.json` (every US hash: the normalized state gains a key) and `ui_us.json` (the new field), the baselines
+  with the owner's OK.
+- **AC2, the glide does what the lifelong reserve did not.** At 2 bond years, N 5, summed over the 48 households: histories lasting
+  at least the lifetime reserve's (2,958) and at least no reserve's (2,985); failed years below the lifetime reserve's by at least
+  the material margin (O3: max(1, 3%) of 944, so 915 or fewer) and no more than no reserve's (699). Per household against the
+  2-year lifetime reserve: no household has fewer histories lasting.
+- **AC3, the larger reserve.** At 5 bond years, N 5: failed years at most half the lifetime reserve's (893 or fewer). The comparison
+  with no reserve is reported, not a criterion (Step 4).
+- **AC4, reproduce the scratch.** The build's figures equal the scratch rows above for N 5 at 2 and 5 bond years (2,994 / 660;
+  2,980 / 796). A difference is explained in the PR (the scratch is the design; a difference means one of them is not).
 
 If AC2 or AC3 fails, the builder stops and reports to the owner with the figures; nothing is tuned to pass.
 
-The scan also runs the search with `bonds: true` (the glide included) and reports the winners' `bondYears` and `bondGlideYears`
-counts against PR D's table (41 of 48 at 0 years under `histSurvive`). No criterion: whether the search brings the reserve back is
-the input to Step 6.
+The scan also runs the search with `bonds: true` (the pair coordinate included) and reports the winners' `bondYears` and
+`bondGlideYears` counts against PR D's table (41 of 48 at 0 years under `histSurvive`), and the search's cost. No criterion: whether
+the search brings the reserve back is the input to Step 6.
 
 ## Owner decisions
 
 | # | Question | Recommendation |
 |---|---|---|
-| G1 | The schedule: even, or front-loaded? | **Even** (one parameter, reads plainly; not sensitive to N in the measurement). |
-| G2 | Which N to offer, and which the search tries (when Step 6 turns it on)? | **The field takes 0-15 whole years; the search tries `[0, 5, 10]`.** 3, 5 and 10 measured within 14 failed years of each other at 2 bond years. |
-| G3 | The bucket mode (history, Monte Carlo): glide every year, or pause in a down year? | **Every year** (2,994 / 660 against 2,991 / 687 at 2 years; 2,980 / 796 against 2,970 / 912 at 5). |
+| G1 | The schedule: even, or front-loaded? | **Even** (one parameter, reads plainly). |
+| G2 | Which N does the search try when Step 6 turns it on? | **`[0, 5, 10]`.** N 5 is the best or near it at 2 and 5 years; 10 is close at 2 years and worse at 5. (The field takes 0-15 whole years: the author's call.) |
+| G3 | The bucket mode (history, Monte Carlo, scenarios): glide every year, or pause in a down year? | **Every year** (2,994 / 660 against 2,991 / 687 at 2 years; 2,980 / 796 against 2,970 / 912 at 5; one household loses a lasting history at 5). |
 | G4 | The default N, and do existing saves move? | **Default 0 (off): nothing moves**, a save without the key included. A non-zero default (with 0b-style pins) is for Step 6, after Steps 3-5 have changed the reserve again. |
-| G5 | The brokerage bonds' move: a relabel carrying basis (no tax), or a taxed sale? | **Relabel**, as the trim and the bridge's end do today; the bonds' basis tracks their interest, so the gain is small and is deferred, not lost. |
-| G6 | After the brokerage bonds: traditional and Roth pro rata, or Roth first? | **Pro rata**, keeping the user's `bondTradPct` split. |
-| G7 | Add the glide to the (switched-off) history search now? | **Yes, behind `HISTORY_BOND_SEARCH` (still off)**, so Step 6 changes one constant. |
+| G5 | A brokerage bond's move: a relabel carrying its basis (no tax), or a taxed sale? | **Relabel**, as the trim and the bridge's end do today; the gain is a bond price rise only, and it is deferred into the stocks' basis, not lost. |
+| G6 | Which bonds move first: brokerage (the roadmap), or the same fraction from each account (today's trim)? | **Today's pro-rata trim.** Measured: identical counts in all 48 households. Brokerage bonds are the cheapest to spend in a down year before 59½; pro rata keeps the `bondTradPct` split and adds no code. |
+| G7 | Teach the (switched-off) history search the glide now, as a pair with the size? | **Yes, behind `HISTORY_BOND_SEARCH` (still off)**, as one (size, glide) coordinate so it can find a glided reserve from today's settings. |
 | G8 | A retire-now `'build'` plan: glide after its build window, or from year 0? | **After the build window** (`G0 = rotationEndYear + 1`); Step 4 removes the buy-then-sell. |
 
 Also needed at build time (not a design choice): the owner's OK for the `legacy_state.json` and `ui_us.json` baseline updates (AC1).
 
 ## What's left to the builder
 
-- The exact copy of the label, descriptor and tip, within the facts above.
+- The exact copy of the label, descriptor, tips and report row, within the facts above; how the US-only method sentence is shown.
 - The scan script's output format for the glide.
 - US badge: the next free number when built (V238 if nothing lands first).
