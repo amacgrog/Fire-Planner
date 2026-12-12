@@ -56,7 +56,7 @@ const FAST = { budget: 4, reRank: false };
 // settings too (a tests-only option the card passes through); case 2b checks the default searches conversions only.
 const SLICED = { ...FAST, bonds: true };
 const LABELS = [['planGoalEndValue', 'endValue', 'After-tax end value'], ['planGoalHistSurvive', 'histSurvive', 'Survive the most market histories'], ['planGoalHistWorst', 'histWorst', 'Best worst case']];
-const ROW_LABELS = ['Histories that last', 'Worst 10% at the end', 'Median at the end', 'Projection at the end', 'Monte Carlo success'];
+const ROW_LABELS = ['Histories that last', 'Years short, all histories', 'Worst 10% at the end', 'Median at the end', 'Projection at the end', 'Monte Carlo success'];
 const APPLIED_SURVIVE = 'Applied for: survive the most market histories. Checked against market history on these inputs.';
 const STALE = 'Your inputs changed since this plan was checked against market history; search again. The automatic plan is in use.';
 const D14 = 'Your applied plan was checked against market history for the normal market; it is not used while a market scenario is on.';
@@ -157,13 +157,13 @@ const stop = async (browser) => {
     ok("1: Apply keeps the end value's label", c.applyLabel === 'Apply this plan →', c.applyLabel);
   }
 
-  // 2. A history search through the hook: the progress line hides at the end; the table has 5 rows of 3 cells; "Now" lasts in
+  // 2. A history search through the hook: the progress line hides at the end; the table has 6 rows of 3 cells; "Now" lasts in
   // as many start years as the historical view of the current plan.
   {
     const r = await histSearch(page, 'histSurvive', SLICED);
     const c = await card(page);
     ok('2: the search finishes', r && r.status === 'ok' && c.progress === '' && !c.pending && !c.resultHidden, { r: r && r.status, c });
-    ok('2: the history table: 5 rows, 3 columns', c.historyRows.length === 5 && c.historyRows.every((row) => row.length === 3), c.historyRows);
+    ok('2: the history table: 6 rows, 3 columns', c.historyRows.length === 6 && c.historyRows.every((row) => row.length === 3), c.historyRows);
     ok('2: the row labels', JSON.stringify(c.historyRows.map((row) => row[0])) === JSON.stringify(ROW_LABELS), c.historyRows);
     ok('2: the end-value table hides', !c.ratesShown, c);
     const view = await page.evaluate(() => {
@@ -172,8 +172,9 @@ const stop = async (browser) => {
     });
     ok('2: "Histories that last" now equals the historical view', c.historyRows.length > 0 && c.historyRows[0][2] === view, { row: c.historyRows[0], view });
     ok('2: the stats behind it', r.stats && `${r.stats.now.survived} of ${r.stats.now.n}` === view, r.stats);
-    ok('2: the Monte Carlo row is two rates', c.historyRows.length > 4 && /^\d+%$/.test(c.historyRows[4][1]) && /^\d+%$/.test(c.historyRows[4][2]), c.historyRows[4]);
-    ok('2: the money rows', c.historyRows.slice(1, 4).every((row) => /^\$[\d,]+$/.test(row[1]) && /^\$[\d,]+$/.test(row[2])), c.historyRows);
+    ok('2: years short equals the stats', c.historyRows[1][1] === r.stats.winner.failedYears.toLocaleString('en-US') && c.historyRows[1][2] === r.stats.now.failedYears.toLocaleString('en-US'), c.historyRows[1]);
+    ok('2: the Monte Carlo row is two rates', c.historyRows.length > 5 && /^\d+%$/.test(c.historyRows[5][1]) && /^\d+%$/.test(c.historyRows[5][2]), c.historyRows[5]);
+    ok('2: the money rows', c.historyRows.slice(2, 5).every((row) => /^\$[\d,]+$/.test(row[1]) && /^\$[\d,]+$/.test(row[2])), c.historyRows);
     ok('2: a history result names its Apply', c.applyLabel === HIST_APPLY, c.applyLabel);
     if (r.budgetHit) ok('2: the budget note', c.summary.includes('The search stopped at its limit of 4 plans; this is the best it found.'), c.summary);
   }
@@ -201,7 +202,7 @@ const stop = async (browser) => {
     ok('3: a slice counts the plans', /^Checking \d+ of about \d+ plans…$/.test(c.progress) && c.stopShown, c.progress);
     await page.evaluate(() => window.__test_flushHistorySearch());
     c = await card(page);
-    ok('3: the result after the flush', !c.resultHidden && c.historyRows.length === 5 && c.progress === '' && !c.stopShown && c.goal === 'histWorst', c);
+    ok('3: the result after the flush', !c.resultHidden && c.historyRows.length === 6 && c.progress === '' && !c.stopShown && c.goal === 'histWorst', c);
     ok('3: Search and the radios are enabled again', !c.searchDisabled && c.goalsDisabled.every((d) => !d), c);
   }
 
