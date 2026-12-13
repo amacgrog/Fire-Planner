@@ -9,7 +9,7 @@ import { guardrailSpendingMultiplier, newGuardrails, recordGuardrailWithdrawal }
 import { pensionIncome } from '../../../shared/core/income/pension-income.js';
 import { sweepExcessCash } from '../../../shared/core/withdrawals/draws.js';
 import { newRunContext } from '../../../shared/core/projection/run-context.js';
-import { getBondYears, getBondGlideYears, getBridgeYears, bridgeOverAt, medicalGrowth, homeGrowthForYear } from '../../../shared/core/projection/year-factors.js';
+import { getBondYears, getBondGlideYears, getBondDrawdownPct, getBridgeYears, bridgeOverAt, medicalGrowth, homeGrowthForYear } from '../../../shared/core/projection/year-factors.js';
 import { runSourceFor, pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { MAGI_ITER_MAX, MAGI_ITER_TOL, PREMIUM_SAME_TOL } from './engine-state.js';
 import { afterTaxValue, fillEligible, fillPlanOf, lineFamily, nextIrmaaTier, NO_PLAN, NO_PLANS, planMet, underEligible, underPlanOf, yearPlanCandidates, planCandidateBetter, bracketCandidateBetter, greedyAccepts, keptBracketOf, leverPlanStands, leverPassStands, userBracketStands, samePlanShape, storedPlanVerdict, historyPlanVerdict, NO_THRESHOLDS, REACH_GROSS_UP, magiThresholds, lambdaEstimate, bridgeNeed } from '../cliff-plan/solver.js';
@@ -389,6 +389,10 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     // or year 0 for a held plan or, Step 4, a build plan retiring now) its target falls evenly to 0 over glideYears years; 0 is off (a lifelong reserve).
     const glideYears = bondYears > 0 ? getBondGlideYears(ctx.inputs) : 0,
       glideStart = ladder.rotationEndYear + 1;
+    // Bond reserve Step 3: the bucket mode's down-market threshold (0: off, a year is down when its own stock return is below 0) and
+    // the real level of the run's stock series, which the year end advances after the passes (never inside them: no snapshot entry).
+    const ddX = mode.bucketStrategy ? getBondDrawdownPct(ctx.inputs) / 100 : 0;
+    let mktLevel = 1, mktPeak = 1;
     if (heldStart && (bondYears > 0 || bridgeYears > 0)) placeHeldReserve(bal, { target: ladder.ladderTarget, tradShare, bridgeTarget: ladder.bridgeTarget, cashFree: Math.max(0, inputs.cash - inputs.cashReserve) });
     // Step 4: the owned bonds and the retire-now purchase (placeOwnedReserve), before year 0's growth like the held placement (no
     // snapshot entry). What it reports, in whole dollars, for the note and the readout (consts: never written in the year body):
@@ -481,6 +485,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         stockReturn = stub ? stubReturn(stockReturn0, share) : stockReturn0,
         bondReturn = stub ? stubReturn(bondReturn0, share) : bondReturn0,
         hysaY = stub ? stubReturn(hysa, share) : hysa;
+      // Step 3: the year is down when stocks ended last year more than ddX below their real peak since the plan start (no peek at
+      // this year's return); with the trigger off, when the year's own return is below 0 (today's test).
+      const bucketDown = ddX > 0 ? 1 - mktLevel / mktPeak > ddX : stockReturn < 0;
       // The home follows this run's inflation (a path year with the plan's own inflation gives homeGrowth itself); a purchase this
       // year is priced at the path's price level. Both are fixed here, before the MAGI passes.
       const homeGrowthYear = stub ? stubReturn(homeGrowthForYear(homeGrowth, yearInflation, source.inflation), share) : homeGrowthForYear(homeGrowth, yearInflation, source.inflation);
@@ -1813,7 +1820,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // The bucket strategy trims in an up year, the mirror of its up-year refill (Batch 5 step 5b): a conversion or meltdown
         // of reserve money keeps it in bonds, so without the trim the reserve would grow past its target for good.
         // Step 2: while gliding the bucket mode trims in a down year too (the glide is a schedule, spec G3).
-        else if (mode.bucketStrategy && (stockReturn >= 0 || glideYears > 0) && bondYears > 0 && year > ladder.rotationEndYear) trimBondReserve(bal, bondTarget);
+        else if (mode.bucketStrategy && (!bucketDown || glideYears > 0) && bondYears > 0 && year > ladder.rotationEndYear) trimBondReserve(bal, bondTarget);
         const gpBase = bal.taxable + bal.bondTaxable + bal.traditional + bal.bondTraditional + bal.roth + bal.bondRoth + bal.cash;
         // E1e: the portfolio the rate is measured on includes the open inherited accounts and the year's draw (the portfolio before it).
         const guardrailPortfolioNow = inh === null ? gpBase : gpBase + bal.inheritedTrad + bal.inheritedRoth + inhDraw;
@@ -1827,7 +1834,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // Step 4 (H17): under 'now' the bucket mode buys no bonds before retirement (nowGap), neither from a surplus nor by the
         // withdrawal-year refill (its target 0 moves nothing); false at the defaults.
         const nowGap = buyNow && year <= ladder.rotationEndYear;
-        const surplusBondTarget = mode.bucketStrategy ? (stockReturn >= 0 && !nowGap ? bondTarget : null) : stdBondTarget;
+        const surplusBondTarget = mode.bucketStrategy ? (!bucketDown && !nowGap ? bondTarget : null) : stdBondTarget;
         if (flow >= 0) {
           if (basisOn || iraAdd > 0)
             iraRecovered = iraBasisYearEnd(iraBasis, basisOn ? iraRatio : null, iraDollars, accts.trad, bal.traditional + bal.bondTraditional, iraNdA, iraNdB);
@@ -1893,7 +1900,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           // Step 4 (H11): a retire-now build plan's top-up never sells brokerage stock, for the plan's life (refillTaxable false: the
           // swap inside traditional and Roth only).
           const wopts = mode.bucketStrategy
-            ? { yearReturn: stockReturn, bondTarget: nowGap ? 0 : bondTarget, refillCap: expensesFull - lumpExpense, age, tradShare, refillTaxable: !retireNowBuy }
+            ? { yearReturn: stockReturn, down: bucketDown, bondTarget: nowGap ? 0 : bondTarget, refillCap: expensesFull - lumpExpense, age, tradShare, refillTaxable: !retireNowBuy }
             : { age, yearReturn: stockReturn };
           const runWithdraw = (w) => {
             if (mode.bucketStrategy) {
@@ -3572,6 +3579,11 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // Test only: an outgoing carry added to this year's (after the settlement's own assignment).
         if (testCtl.seCarryAt !== null && testCtl.seCarryAt.year === year) seCarry += testCtl.seCarryAt.amount;
         break;
+      }
+      // Step 3: the real level advances by the return the balances grew at and the year's inflation over the same share (a stub's).
+      if (ddX > 0) {
+        mktLevel = (mktLevel * (1 + stockReturn)) / (1 + (stub ? stubReturn(yearInflation, share) : yearInflation));
+        if (mktLevel > mktPeak) mktPeak = mktLevel;
       }
       source.endOfYear();
     }
