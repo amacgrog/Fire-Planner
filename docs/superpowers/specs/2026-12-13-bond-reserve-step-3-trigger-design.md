@@ -76,7 +76,8 @@ Anti-goals (a failure even if it works):
 - **A saved plan changing silently.** Default 0; a save without the key reads 0; the plan fingerprint adds the key only away from 0.
 - **The standard projection moving**, at any X, with no market scenario or a scenario in "my normal order". Its figures (the main
   chart, the dashboard, golden, `us.json`'s standard scenarios) are the same to the bit with the trigger set, because the standard
-  mode never reads it. (A scenario in the default bucket order runs the bucket mode, so its projection does move with X, by design.)
+  mode never reads it. Two exceptions, by design: a scenario in the default bucket order runs the bucket mode, so its projection
+  moves with X; and an applied history plan goes stale when X is set, so the standard run falls back to the automatic plan (AC2).
 - **A look-ahead.** With the trigger on, the year's test reads nothing of the year's own return (decision C); today's peek stays only
   in the off case, which must not move.
 - **Year-loop state in the MAGI snapshot.** The market level advances once per year, after the passes (below).
@@ -119,8 +120,16 @@ where this year's spending comes from, and it is the simplest rule. Two alternat
 - **Under `'mid'` only, the geometric mid-year level** `mktLevel × ((1 + stockReturn) / (1 + inflY))^0.5`. This is the engine's own
   smooth-year model of a mid-year draw.
 
-Last year's close was better than both at every key, under the default `'mid'` timing and under the measuring households' `'end'`
-timing. That includes `'end'`, where nothing peeks, so the gain is the lag itself, not the absence of a peek.
+At X 10, last year's close was better than both at every key, under the default `'mid'` timing and under the measuring
+households' `'end'` timing. That includes `'end'`, where nothing peeks, so there the gain is the lag itself, not the absence of a
+peek. The claim is narrower than "always":
+- Under `'end'` it holds at X 10 and X 15 only. At X 5 the year's close has fewer failed years at `2g0`, `5g0` and `5g5` (637, 625,
+  465 against 664, 670, 467). At X 20 it wins at `5g0` (727 against 734).
+- Under `'mid'` the year's close was measured at X 10 only.
+- With the glide the per-household difference is small (`'end'`, `5g5`: 12 / 3 better / worse against Step 4 at last close, 10 / 2
+  at the year's close).
+
+So the case for last year's close rests mostly on principle (no peek at any timing, one rule) and on X 10's figures.
 
 **The lag has a price and a benefit,** one year at each end of a drawdown:
 - **The price: the first fall from any peak is drawn stocks first.** That year reads the close before the fall, at or near the
@@ -218,7 +227,7 @@ mirror of its refill, as today's up-year rule.
 ### What the user sees
 
 - **The field** (`src/us/index.html`, right under "Move the bonds to stocks over", above the bridge): label "Spend bonds first when
-  stocks are down (%)", `<small>` "0: in any year stocks fall", and an info tip: "History and Monte Carlo only. A market counts as down
+  stocks are down (%)", `<small>` "0: any year stocks fall (today's rule)", and an info tip: "History, Monte Carlo and market scenarios (bonds-first order) only. A market counts as down
   when stocks, after inflation, ended last year more than this far below their highest point since your plan began. Then spending comes from cash and the bond reserve first, and the reserve is not
   refilled from stocks until they are back within this distance (the bridge can still take a surplus). 0 uses each year's own return, as before: any year stocks fall. The main projection, with
   fixed returns, is not affected." `type="number" min="0" max="50" step="1"`. Shown always (it also governs cash, decision H). The
@@ -320,11 +329,11 @@ year's close; households higher / lower): `0g0` 92.06% → 92.18% (19 / 1); `2g0
   at any X or read point measured, and raises the medians (the reserve is refilled less often at a low).
 - **With the glide it adds less but still clearly**, on last year's close: `2g5` 622 → 530, `5g5` 482 → 426 (`'end'`); 917 → 719, 797
   → 589 (`'mid'`). On the year's close it adds little (596, 466) and a few households lose a lasting history.
-- **Against no reserve** (the question Step 6 asks): at `'mid'` with X 10 the 5-year reserve gliding over 5 years has 26 more
+- **Against no reserve** (the question Step 6 asks): at `'mid'` with X 10 the 5-year reserve gliding over 5 years has 24 more
   histories lasting and 314 fewer failed years than no reserve with the trigger (2,988 / 589 against 2,964 / 903); better in 19 of 48
   households, worse in 5 (Step 4, both at X 0: 16 better, 9 worse). The `0g0` row moves only through cash.
-- **The read point matters more than X.** Last year's close beats the year's own close at every key and both timings; the mid-year
-  level sits between.
+- **The read point matters at X 10.** Last year's close beats the year's own close at every key under both timings, and the mid-year
+  level sits between. At other X the read point is mixed (see "The drawdown is last year's close" above).
 - **X 10 is the robust choice (at last year's close).** Per household, each X against X 10 (better / worse, at `0g0`, `2g0`, `2g5`,
   `5g0`, `5g5`):
 
@@ -347,10 +356,21 @@ year's close; households higher / lower): `0g0` 92.06% → 92.18% (19 / 1); `2g0
   and it has fewer histories lasting at `2g0`, `2g5` and `5g5`. It has higher medians. Under `'mid'` it is worse at every key
   (923, 904, 844, 880, 678 against 903, 788, 719, 826, 589), and worse than last close alone in 12-21 households per key. At X 20 it is weaker still (924, 905, 858, 882, 690).
 - **Pausing the glide's trim while down is worse** at every X and read point (more failed years, up to 17 households worse than Step
-  4). **"A down year or a drawdown"** is weaker than the drawdown alone. **Refilling only at a new peak** (a second rule) is close to the
-  single threshold: fewer failed years at 3 keys, fewer histories lasting at `2g0`.
-- **Not measured here:** the bridge (none of the 48 has one; AC6 measures it), Monte Carlo at other X, and the search's response
-  (reported by the build).
+  4). **"A down year or a drawdown"** is weaker than the drawdown alone. **Refilling only at a new peak** (a second rule), measured
+  at the year's close only, had fewer failed years than the single threshold at 4 of 5 keys (613, 590, 607, 465 against 620, 596,
+  666, 466) and fewer histories lasting at `2g0` (2,987 against 2,991). Its `5g0` figure (607) beats the recommended rule's 638.
+  New-peak refill combined with last year's close is unmeasured (decision E).
+- **Part of the lifelong reserve's gain may be holding fewer bonds, not timing.** In long real drawdowns (1966-81, 2000-12) the
+  triggered reserve is not refilled for years. The gain is largest where the reserve is largest (`5g0`), and X 20, which leaves
+  the down state sooner and so refills more, is worse there. No control measured the average bond holding or a smaller reserve
+  without the trigger. This matters for Step 6's reading (default and size), not for this build.
+- **Monte Carlo is weak evidence for the trigger.** Its 5-year blocks cut exactly the long drawdowns the real, peak-based test is
+  about. It also ranks `5g0` above `5g5` at X 10 (93.22% against 92.83%), while history says the reverse (826 against 589 failed
+  years).
+- **The sample is small.** About 64 overlapping start years over 48 households hold only a few independent bad eras (1929-32,
+  1937, 1966-81, 2000-09). Rankings between neighbouring variants (X 10 against 20, the read points at X 5) are within that noise.
+- **Not measured here:** the bridge (none of the 48 has one; AC6 measures it), market scenarios (AC8), Monte Carlo at other X, and
+  the search's response (reported by the build).
 
 ## Acceptance criteria (measured on the build)
 
@@ -363,12 +383,17 @@ Base `main` (Step 4 as built), head the branch; then `--compare`.
   (every US hash: the normalized state gains a key) and `ui_us.json` (the new field, the MCP schema), with the owner's OK.
 - **AC2, the standard projection never moves.** With the trigger set (X 10 and 20), the standard run of every `us.json` scenario
   equals the trigger-off run to the bit (a scan of the snapshot scenarios with the key patched in, run by the plan's Task 2), and a
-  Vitest case covers a household whose return is below inflation (where a standard-mode trigger would fire every year).
+  Vitest case covers a household whose return is below inflation (where a standard-mode trigger would fire every year). **The one
+  exception, by design:** with an applied history plan (`storedPlan.kind` history), setting the trigger changes the history
+  fingerprint, and `computeCliffPlan` drops a stale history plan (`run-projection.js` ~4380, `plan-search.js` ~121). The standard run
+  then uses the automatic plan, as it does after any other change the history plan was not ranked for. A Vitest case pins this: with
+  a stored history plan, X 10 makes it stale, and the standard rows equal those of the same state with no stored plan.
 - **AC3, the governing check: the scratch reproduced.** At X 10 with the read point (C) and the trim rule (G) the owner picks
   (recommended: last year's close, the schedule kept), the build's plain figures at `'end'` equal the scratch row above for all 48 at
   every key (2,988 / 678; 2,998 / 592; 3,002 / 530; 2,980 / 638; 3,012 / 426), and the `'mid'` run equals its row (2,964 / 903; 2,967 /
-  788; 2,978 / 719; 2,956 / 826; 2,988 / 589). A difference is explained in the PR (the scratch is the design; a difference means one
-  of them is not).
+  788; 2,978 / 719; 2,956 / 826; 2,988 / 589). The sums, the medians and the per-household better / worse counts against Step 4 in the
+  tables above must all match (the per-household scratch JSONs are outside the repository; matching sums and counts are the check).
+  A difference is explained in the PR (the scratch is the design; a difference means one of them is not).
 - **AC4, the floor if AC3 misses** (against Step 4 as built, all 48, at X 10, both timings): at `2g0` and `5g0` (the lifelong reserve)
   failed years lower by at least the material margin (O3: max(1, 3%)), histories lasting not lower, and no household worse; at `2g5`
   and `5g5` histories lasting not lower and failed years lower by at least the margin in total. At `0g0` (cash only) reported.
@@ -386,6 +411,11 @@ Base `main` (Step 4 as built), head the branch; then `--compare`.
   triggered year, the glide's trim does not; the surplus is not routed into bonds while triggered; a scenario crash triggers until the
   recovery is within X; X 0 equals today's rule (`toStrictEqual` on the rows of a history run).
 
+- **AC8, market scenarios (reported).** For the `us.json` scenarios in the bucket order, and for a retire-now and a retire-later
+  household under one-crash presets (a 30% crash at retirement and 5 years in), report the end value and the depletion age at X 0
+  against X 10. Expected, because of the lag: the crash year draws stocks first, and the reserve is spent during the recovery. The
+  scenario card's order copy says so when X > 0. Not a criterion.
+
 If AC3 and AC4 both fail, the builder stops and reports to the owner with the figures; nothing is tuned to pass.
 
 ## Owner decisions (lettered; recommendations in bold)
@@ -393,15 +423,15 @@ If AC3 and AC4 both fail, the builder stops and reports to the owner with the fi
 | # | Question | Recommendation |
 |---|---|---|
 | A | What makes a year "down": the real drawdown from the peak, the nominal drawdown, today's down year, or either of a down year and a drawdown? | **The real drawdown alone.** The nominal one hides 1966-81 (toy); "either" measured weaker than the drawdown alone at both read points (at last year's close, X 10, `'end'`: more failed years at 4 of 5 keys, `2g5` 606 against 530, `5g5` 463 against 426; better only at `5g0`). It would catch the first fall from a peak (the lag's price), but it also brings back spending bonds in small dips. |
-| B | The default, and do saved plans move? | **Default 0 (off): nothing moves**, as G4. Step 6 sets a default (the measurement points to about 10; X 20 is the one close alternative, better at some keys and clearly worse at `5g0`) with the other bond defaults, after Step 5. The build measures AC3 at X 10. |
-| C | When is the drawdown read: last year's close (whatever the timing), the year's own close (today's peek), or by the withdrawal timing (the mid-year level under `'mid'`)? | **Last year's close.** No peek; the simplest; measured best at every key under both timings (`'mid'`, `5g5`: 589 failed years against 658 at the mid-year level and 713 at the year's close). |
+| B | The default, and do saved plans move? | **Default 0 (off): nothing moves**, as G4 (an applied history plan goes stale only when the user sets X, AC2). Step 6 sets a default (the measurement points to about 10; X 20 is the one close alternative, better at some keys and clearly worse at `5g0`) with the other bond defaults, after Step 5. The build measures AC3 at X 10. "About 10" is an in-sample pick (X 15 loses to both 10 and 20; Monte Carlo was run at X 10 only): Step 6 measures Monte Carlo at 5, 10 and 20 and a smaller reserve without the trigger before it sets a default. |
+| C | When is the drawdown read: last year's close (whatever the timing), the year's own close (today's peek), or by the withdrawal timing (the mid-year level under `'mid'`)? | **Last year's close.** No peek at any timing; the simplest. Measured best at every key under both timings at X 10 (`'mid'`, `5g5`: 589 failed years against 658 at the mid-year level and 713 at the year's close; Monte Carlo higher in 16-37 households per key). Mixed at other X under `'end'` (X 5: the year's close wins 3 keys). Its price: the first fall from a peak is drawn from stocks first (most visible in a one-crash scenario, AC8). |
 | D | Where does the peak start: the plan start, or the history before the start year? | **The plan start.** Monte Carlo and the scenarios have no "before"; one rule for all. The cost: year 0 is never down under the trigger, and a user who retires part-way through a real drawdown starts at "the peak" (a "stocks are now N% below their peak" input could seed it later; not in this step). |
-| E | Refill at the same threshold, or only once stocks reach a new peak (a second rule)? | **The same threshold** (one setting, the toy's rule). Measured close: refill at a new peak had fewer failed years at 3 keys and fewer histories lasting at `2g0` (2,987 against 2,991). |
+| E | Refill at the same threshold, or only once stocks reach a new peak (a second rule)? | **The same threshold for this step** (one setting, the toy's rule), **with one more scratch cell before the build**: new-peak refill at last year's close, both timings. At the year's close new-peak refill had fewer failed years at 4 of 5 keys (`5g0` 607 against 666; it also beats the recommended rule's 638) and fewer histories lasting at `2g0` (2,987 against 2,991). If that cell beats the single threshold at last close without a key worse, the owner may prefer it (the plan's alternatives table, E). |
 | F | The standard projection and a scenario in "my normal order": read the trigger too? | **No.** Fixed returns have no market path (below inflation every year would be "down"); the standard order is the order the user chose instead of "bonds first in down years". The standard projection stays bit-identical at any X. |
 | G | While gliding, does a down year still move the glide's step into stocks (G3), or pause it? | **Keep the schedule (G3).** Pausing was worse at every X and read point (at X 10, last year's close, `5g5`: 603 failed years paused against 426; 17 households worse than Step 4). |
 | H | Does cash follow the trigger (the down order spends cash first)? | **Yes:** one meaning of a down year for the whole bucket strategy. So the field is shown, and fingerprinted, without a reserve. The alternative needs a second pair of orders. |
 | I | Search the trigger in the (switched-off) history search now? | **No.** Step 6 decides between a default and a searched value once Step 5 has changed the reserve again; a third coordinate costs budget. |
-| J | The field: whole percent 0-50, shown always under the bond settings? | **Yes.** The deepest real drawdown in the 1928-2025 data is 55% (1928-31 start years to 1931); above 50% only those three start years would ever trigger, so 50 is a sensible top. |
+| J | The field: whole percent 0-50, shown always under the bond settings? | **Yes.** The deepest real drawdown in the 1928-2025 data is 55% (1928-31 start years to 1931); above 50% only those start years would ever trigger, so 50 is a sensible top. **Caveat:** the field is not continuous at 0. X 1 is not "nearly off" but the new rule (real, peak-based, lagged), while 0 is today's own-year test. The copy says so (the `<small>` and the tip's "0 uses each year's own return, as before"); a checkbox plus a number is the alternative if the owner prefers. |
 | K | The measuring households pin `'end'` timing, but the US default is `'mid'`: which run governs? | **Both, under AC3:** the build reproduces the scratch row at each timing. `'end'` is the record comparable with every earlier step; `'mid'` is what a user gets by default, and Monte Carlo (AC5) is measured there. The households are not re-calibrated. |
 | L | Baselines: `legacy_state.json` (every US hash: a new key) and `ui_us.json` (the field, the MCP schema). | **OK asked for with the go**, as Steps 2 and 4. `us.json` and golden must not move. |
 | M | The bridge's surplus top-up (`routeSurplus`'s `bridgeTarget`, ungated today) and the Build plan's ramp: gate them by the trigger too? | **No.** The top-up spends income above spending, never a stock sale, and gating it leaves a bridge short just before it is needed; the ramp is a schedule (the toy's market-aware ramp did not help). AC6 reports the bridge either way. |

@@ -1,7 +1,7 @@
 # Bond reserve Step 3 (PR N1): the drawdown trigger — implementation plan
 
 Spec: `docs/superpowers/specs/2026-12-13-bond-reserve-step-3-trigger-design.md`. Written 2026-12-13 for the owner's review with the
-spec; **not to be built until the owner has decided A-L and given the go**. The table at the end says what changes under another
+spec; **not to be built until the owner has decided A-M and given the go**. The table at the end says what changes under another
 decision.
 
 Branch: a new `claude/bond-step3-trigger-*` from `main` at `ab5f2fc9` or later (#166 merged; US V239, Canada V111). One PR. US badge
@@ -172,6 +172,9 @@ undefined, rowFn)` from `tests/unit/helpers/engine.js` (bucket mode: `bondTaxabl
    standard order with X 10 `toStrictEqual` X 0.
 10. **Monte Carlo** (`monteCarloSummaryWith`, 20 paths, a fixed seed): X 10 and X 0 run the same paths (the seed leaves the key out)
     and their success rates are reported, not asserted.
+11. **A stored history plan goes stale** (spec AC2's exception): a state with an applied history plan made at X 0; at X 10
+    `historyPlanFingerprint` differs from `madeFor`, and the standard rows `toStrictEqual` those of the same state with no stored
+    plan (the automatic plan); `planFingerprintJson` is unchanged (no scenario).
 
 Run alone, shuffled, and `npm run test:unit:us`. Commit.
 
@@ -229,6 +232,8 @@ households (the spec's per-household table, or `.superpowers/sdd/.../scratch/` i
      `--compare base.json head.json`;
    - the base and head plain runs again with `--timing mid` (`base-mid.json`, `head-mid.json`; decision K), and their `--compare`;
    - AC6: `--set early-brokerage --variant V1 --glide 5 --bridge 0,3,5 --trigger 0,X` on head.
+   - AC8 (reported): the bucket-order `us.json` scenarios and two one-crash presets (a 30% crash at retirement and 5 years in) on a
+     retire-now and a retire-later household, X 0 against 10: end value and depletion age (a throwaway script in the scratchpad).
 4. The acceptance criteria (spec): AC1 (the compare: no plain difference at X 0 at any key; golden, `us.json`, the suites), AC2
    (Task 2's scan; the scan's std end values equal across X), AC3 (the build's figures equal the spec's scratch rows at the chosen X,
    read point and trim rule, per household), AC4 if AC3 misses, AC5 (the medians, MC), AC6 reported, AC7 (Task 3). If AC3 and AC4
