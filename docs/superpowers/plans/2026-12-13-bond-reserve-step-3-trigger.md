@@ -1,7 +1,7 @@
 # Bond reserve Step 3 (PR N1): the drawdown trigger — implementation plan
 
-Spec: `docs/superpowers/specs/2026-12-13-bond-reserve-step-3-trigger-design.md`. Written 2026-12-13 for the owner's review with the
-spec; **not to be built until the owner has decided A-N and given the go**. The table at the end says what changes under another
+Spec: `docs/superpowers/specs/2026-12-13-bond-reserve-step-3-trigger-design.md`. Written 2026-12-13 with the spec. The owner decided A-N on
+2026-12-13 (every recommendation, as the plan assumes); **not to be built until the owner gives the go**. The table at the end says what changes under another
 decision.
 
 Branch: a new `claude/bond-step3-trigger-*` from `main` at `ab5f2fc9` or later (#166 merged; US V239, Canada V111). One PR. US badge
@@ -252,7 +252,7 @@ An Opus review of the whole diff against the spec (the off case's bit identity, 
 report to the owner: the commits, the AC figures, the two baseline updates and anything left open. No push, no PR without the
 owner's go.
 
-## If the owner decides otherwise
+## If a decision is reopened
 
 | Decision | Change |
 |---|---|

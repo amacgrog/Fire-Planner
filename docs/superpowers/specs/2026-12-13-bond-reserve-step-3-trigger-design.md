@@ -1,6 +1,7 @@
 # Bond reserve, Step 3 (PR N1): spend the reserve when stocks are down from their peak (the drawdown trigger)
 
-Status: design, 2026-12-13, for the owner's review. Nothing is built. Plan:
+Status: design, 2026-12-13. Decisions A-N decided by the owner 2026-12-13: the recommendations, as written below. Nothing is built
+(the build waits for the owner's go). Plan:
 `docs/superpowers/plans/2026-12-13-bond-reserve-step-3-trigger.md`. Roadmap and earlier decisions: Steps 0-1
 (`2026-12-10-bond-reserve-steps-0-1-design.md`, O1-O7), Step 2 (`2026-12-12-bond-reserve-step-2-glide-design.md`, G1-G9), Step 4
 (`2026-12-12-bond-reserve-step-4-held-now-design.md`, H1-H17, N1-N6). Baseline figures: `docs/reference.md`, "Bond reserve Step 4
@@ -630,9 +631,9 @@ Base `main` (Step 4 as built), head the branch; then `--compare`.
 
 If AC3 and AC4 both fail, the builder stops and reports to the owner with the figures; nothing is tuned to pass.
 
-## Owner decisions (lettered; recommendations in bold)
+## Owner decisions (lettered; decided 2026-12-13: the owner took every recommendation, in bold)
 
-| # | Question | Recommendation |
+| # | Question | Decision |
 |---|---|---|
 | A | What makes a year "down": the real drawdown from the peak, the nominal drawdown, today's down year, or either of a down year and a drawdown? | **The real drawdown alone.** The nominal one hides 1966-81 (toy); "either" measured weaker than the drawdown alone at both read points (at last year's close, X 10, `'end'`: more failed years at 4 of 5 keys, `2g5` 606 against 530, `5g5` 463 against 426; better only at `5g0`). It would catch the first fall from a peak (the lag's price), but it also brings back spending bonds in small dips. |
 | B | The default, and do saved plans move? | **Default 0 (off): nothing moves**, as G4 (an applied history plan goes stale only when the user sets X, AC2). Step 6 sets a default (the measurement points to about 10; X 20 is the one close alternative, better at some keys and clearly worse at `5g0`) with the other bond defaults, after Step 5. The build measures AC3 at X 10. "About 10" is an in-sample pick (X 15 loses to both 10 and 20; Monte Carlo was run at X 10 only): Before it sets a default, Step 6 measures Monte Carlo and other countries' history at X 5 and 20 (both are measured at X 10 only), and a smaller reserve without the trigger. |
