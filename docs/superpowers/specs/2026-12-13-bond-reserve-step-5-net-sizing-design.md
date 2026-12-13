@@ -52,7 +52,7 @@ Goals:
 Non-goals:
 - Changing when the reserve is spent or refilled (the orders, the trigger, the glide's schedule, H11's no-brokerage rule). Only how
   large the target is changes.
-- Counting other income as guaranteed (wages, self-employment, the income-stream list, RMDs, inherited draws; decision 1).
+- Counting other income as guaranteed (wages, self-employment, the income-stream list, RMDs, inherited draws; decision 2).
 - Capping the build (the ramp, the held placement, the day-one purchase; decision 5).
 
 Anti-goals (a failure even if it works):
@@ -64,7 +64,7 @@ Anti-goals (a failure even if it works):
 
 ## The design
 
-### Guaranteed income in a year (decision 1)
+### Guaranteed income in a year (decision 2)
 
 `G(y)` = the household's Social Security plus pensions in year `y`, as the engine pays them:
 - Social Security through `socialSecurityIncome` (`src/us/core/income/social-security.js`): each living partner's
@@ -77,11 +77,11 @@ Anti-goals (a failure even if it works):
   indexed in the engine (the factor), so a future year's benefit in this year's prices is the benefit as entered, like the spending.
 - A stub year (a plan start month) uses the whole year's amounts, as `expensesFull` does (the reserve is sized on whole years).
 
-Not counted (decision 1): wages and self-employment (the reserve is a retirement holding; a partner still working is before
+Not counted (decision 2): wages and self-employment (the reserve is a retirement holding; a partner still working is before
 `retirementYear`, see "Working years" below), not-earned income streams (they can be anything: rent, an annuity, a part-time job;
 the user cannot mark one guaranteed), RMDs and inherited-account draws (portfolio money), unemployment benefits.
 
-### The net draw over the reserve's years: the forward window (decision 2)
+### The net draw over the reserve's years: the forward window (decision 3)
 
 In a year `t`, with this year's reserve spending `S` (the same `S` as today: `expensesFull - lumpExpense` in the bucket mode,
 `reserveSpend` in the standard mode) and `N = bondYears`:
@@ -105,7 +105,7 @@ years. The alternative measured, the roadmap's literal "this year's net draw × 
 once; it measured within noise of the window (tables below). The window is recommended on principle: it is what the reserve is for
 (the next N years' draws), it is the ladder's own shape at the build, and it has no step down when a benefit starts.
 
-### The cap (decision 3)
+### The cap (decision 5)
 
 ```
 target(t) = min(netTarget(t) × glideF, c × P(t))            (from the first maintained year; c = bondCapPct / 100)
@@ -121,31 +121,46 @@ rewind `bal`), so it needs no snapshot entry.
   (a relabel, no tax), in the years the trim runs today (every standard year; the bucket mode's untriggered years, every year while
   gliding).
 - The **build** is not capped (decision 5): the ramp buys toward the (net) ladder target, the held and day-one placements place it,
-  and the first maintained year trims to the cap. Measured: capping the day-one purchase as well moved nothing material (below).
+  and the first maintained year trims to the cap. Measured: capping the day-one purchase of a retire-now plan as well moved nothing
+  material (below). **Not measured: the ramp of a later retiree.** Its last resort is a taxed brokerage sale; bonds bought that way
+  above the cap are trimmed back to stocks in the first retired year (a pro-rata relabel, so part of the trim falls on the brokerage
+  bonds just bought): a taxed round trip for that excess. It arises only when the ramp runs out of retirement-account stocks and the
+  cap binds at retirement (a large reserve against a small portfolio). Decision 5 asks whether to accept it or cap the ramp.
+- **In the bucket mode without a glide, the cap is not enforced by a trim in a down year** (the lifelong trim runs only when not
+  down, Step 3's rule): there the cap binds through the refill and the surplus routing (they buy nothing above it), and the excess is
+  trimmed at the next up year. With a glide the trim runs every year, so the cap does too. Decision 5 asks whether to keep this.
 - The cap applies whether sizing is gross or net (it is independent: a household with no benefits gains only from the cap).
-- The bridge is outside it (its own target and the cap's figure never include it).
+- The bridge: `P(t)` includes the bridge's bonds (they are investable money), but the capped target and the trim are the retirement
+  reserve's only (the reserve's bonds are `bondTaxable - bridgeHeld + bondTraditional + bondRoth`, as the refill counts them), so the
+  bridge is never trimmed by the cap and its own target is unchanged.
 
 ### Working years
 
 The targets are computed before retirement too (the bucket mode's working-year surplus routing and refill read `bondTarget`, the
-standard mode's maintained rules start after the build window). The window there reads the benefits of the next N years, which are
-normally 0, so it is gross, as today; the cap reads `P(t)` from the first maintained year on only (`year > ladder.rotationEndYear`),
+standard mode's maintained rules start after the build window). The window there reads the benefits of the next N years: for a household whose benefits
+start more than N years after the year it is gross, as today; within N years of a benefit's start (a working year shortly before
+retiring, when benefits start at retirement) it is already net, consistently with the build ladder, which nets the same years; the cap reads `P(t)` from the first maintained year on only (`year > ladder.rotationEndYear`),
 so the build window is never capped.
 
-### What it does not touch (decision 4)
+### What it does not touch (decision 7)
 
 - **The glide (Step 2):** multiplies the net target, as it multiplies today's; the schedule is unchanged.
 - **The trigger (Step 3):** says when the reserve is spent and refilled; sizing says how much. Unchanged.
 - **Held, Build, the day-one purchase, the bonds owned now (Step 4):** they read the ladder target, so under net sizing they place
   or buy the net ladder. The owned sliders' cap (N1) and the readout's unit `reserveYearToday` (`ladderTarget / defl / N`) become an
-  average net year. H11 unchanged.
+  average net year. H11 unchanged. **A zero net target** (benefits cover the spending in every reserve year, `bondYears > 0`): the
+  build buys nothing and the owned bonds now are all above the target, so they are counted as stocks (N1's rule). The readout then
+  says so ("Your benefits cover these years: the bonds you own now are counted as stocks"), not "about 0.0 years of your reserve";
+  decision 7 asks for it.
 - **The refill's yearly limit** (`refillCap` / `maxMove`: one year of gross spending): unchanged (author's call: it only limits how
   fast a shortfall is bought back).
 - **The cliff plan:** `bridgeNeed` (the conversion bridge check) reads the bridge's gross spending, unchanged. The plan is computed on
   the standard run, which now reads the settings, so a plan made with them set differs; the fingerprints cover it.
 - **The MAGI iteration:** `G` depends only on the year and the inputs (not on the pass), and the targets are per-pass consts as today.
-  No `scalarSnapshot` entry, no estimate site. The window's benefits are computed once per year at the year top into a module
-  scratch array (registered in `engine-purity.json`), so the passes add a loop of at most 16 subtractions.
+  No `scalarSnapshot` entry, no estimate site. The window's benefits are computed once per year at the year top into a per-run
+  `Float64Array(16)` (allocated once, only under net sizing, passed explicitly to the function that sums the window: no module state),
+  so the passes add a loop of at most 16 subtractions. The benefits are read through the sanctioned functions with positional
+  arguments (`paidBenefitYearly` / `survivorBenefitYearly` and a non-allocating pension sibling), so a year allocates nothing new.
 
 ### What the user sees
 
@@ -160,7 +175,9 @@ so the build window is never capped.
   The final copy is the builder's, within these facts.
 - **The readout** ("N years of projected costs funded", `bondLadderSub`): under net, "years of projected net costs" (the unit is the
   net ladder's average year). When the net ladder is 0 (benefits cover the spending in every reserve year): "Your Social Security and
-  pensions cover your spending in these years: no reserve is bought."
+  pensions cover your spending in these years: no reserve is bought." With a cap that binds at retirement, the readout's figure (the
+  reserve held at the fill, before the first maintained year's trim) would overstate what is kept: the readout shows the capped size
+  ("capped at X% of savings: N years") when the first retired year's capped target is below the fill.
 - The `bondYears` tip's "sized in years of expenses" gains "(or, with the setting below, of what your savings pay)". README's bond
   reserve lines and the printed report's key assumptions (a row "Bonds sized on: net of benefits" / "Bond cap: X%" when set).
 - US badge: the next free number (V241 if nothing lands first).
@@ -189,13 +206,22 @@ reproduces Step 3's recorded figures exactly at every key (for example `2g0` 2,9
 
 **The sets:**
 - **The 48 draw households** (`tests/unit/helpers/draw-households.mjs`): the 24 singles have no Social Security, so net sizing is
-  exactly gross for them (a check that held: identical figures); the 24 couples retire at 62 with Social Security at 67, so the
-  window starts netting at 63 and holds net years only from 67.
+  exactly gross for them (a check that held: identical figures); the 24 couples retire at 62 with Social Security at 67, so at 5
+  bond years the window starts netting at 63 (at 2 years, at 66) and holds net years only from 67.
 - **The 48 income households** (scratch, the same grid): Social Security from retirement, so net sizing applies from day one. The
   single retires at 67 with $2,000 a month from 67, spending $60,000; the couple retires at 65 with $2,200 (A, from 65) and $1,400
   (B, from 67) a month, spending $90,000; otherwise the draw template. Calibrated (bisection on the scale, rounded to $1,000) so the
   **net** draw in the first year all Social Security is paid is 3.5, 4, 4.5 or 5%; their gross year-0 draws are 4.6-7.2%. The
-  balances are in the session notes (`income_cal.json`); Task 6 commits them as a helper.
+  balances are in the session notes (`income_cal.json`); Task 5 commits them as a helper.
+- **What the scratch did differently from the design** (and why AC3 still holds): it netted the benefits with the cliff plan's
+  `benefitIncomeAt` (each living partner's `paidBenefitYearly` plus pensions, no survivor period) rather than `socialSecurityIncome` /
+  `pensionIncome`, and its cap's portfolio left out the inherited accounts. Neither set has a pension, a modeled death, a benefit cut
+  or an inherited account, so both give the same doubles as the design (the Opus review checked this). Summing the window's N terms
+  instead of `S × N` was bit-identical for all 576 single-household records.
+- **The reference files** (per household, for AC3), in the session notes folder `step5-scratch/`: `draw_end.json`, `inc_end.json`
+  (`'end'`, every key of the first two tables), `draw_capshape.json`, `income_capshape.json`, `*_capbuild.json` (the cap levels and the
+  build cap), `draw_mid_mc.json`, `income_mid_mc.json` (`'mid'` with Monte Carlo: gross, net, gross cap 25, net cap 20 and 25 only),
+  `income_size_end.json`, `income_size_mid.json` (the sizes), `income_cal.json` (the income set's balances), and the scratch script.
 
 Keys are `<bondYears>g<glide>t<X>` with the sizing and the cap: `gross` / `win` (the window) / `year` (this year's × N), `c<cap %>`.
 Figures: histories lasting / failed years / sum of the medians (real, after tax); in brackets households better / worse than the same
@@ -310,18 +336,24 @@ similar dollar size:
 - **The cap is the clear gain.** At 25% it never raises failed years in total, at any key, in either set, at either timing, and
   raises Monte Carlo success at every key but three where it is flat (2 years with a glide). Its gain is largest for the lifelong reserve (`5g0`, `'mid'`: 1,942 →
   1,116 failed years on the draw set, 4,197 → 1,938 on the income set; Monte Carlo +1.9 and +4.5 points) and still clear with the
-  trigger (income `5g0t10` 1,696 → 1,480, Monte Carlo 88.19% → 89.65%). With a glide it adds nothing at 2 years and 9-15% at 5. It is not just a smaller reserve:
+  trigger (income `5g0t10` 1,696 → 1,480, Monte Carlo 88.19% → 89.65%). With a glide it adds nothing at 2 years and about 7-18% at 5. It is not just a smaller reserve:
   5 years lifelong with a 20% cap (draw, `'end'`: 602) beats 2 years lifelong with none (880). It binds in the paths where the portfolio
   has fallen, so it moves bonds back to stocks exactly when the gross target would have kept selling stocks to hold them.
-- **The cap's level is flat between 15 and 30%,** and the best level depends on the trigger: without it the lowest cap wins (15%),
-  with it 25-30% is best for the lifelong reserve and 15-25% are level with a glide. 25% is the robust choice alongside the trigger
-  (which Step 6 is expected to default), and 20% is within a few percent everywhere.
+- **The cap's best level depends on the reserve and the trigger; no level is best everywhere.**
+  - The 2-year lifelong reserve: 15% is best with or without the trigger (draw `2g0t10` 550 / 558 / 559 / 568 at 15 / 20 / 25 / 30;
+    income 856 / 870 / 888 / 900).
+  - The 5-year lifelong reserve: without the trigger 15% (draw 570 against 706 at 30; income 1,021 against 1,217); with it 25-30%
+    (draw 632 / 595 / 562 / 546; income 982 / 945 / 902 / 873).
+  - The 5-year glide: 20-25% (draw `5g5t0` 448 at 20, `5g5t10` 380-381 at 20-25; income 776 and 581).
+  - With the trigger (which Step 6 is expected to default), 25% is within about 4% of the best level at every key and 20% within
+    about 9% (both off most at the 5-year lifelong reserve). So 25% is the recommendation (decision 5), 20% the close
+    alternative; the level is Step 6's to set as a default.
 - **Net sizing works as designed but its gain is mostly the size.** On the draw set it changes only the couples (the singles are a
   fixed point), and helps the lifelong reserve (couples' `5g0` failed years halve). On the income set it helps every lifelong reserve
   (`5g0t10` 1,696 → 1,323; Monte Carlo 88.19% → 88.93%) and the 5-year glide (1,040 → 972), and costs at 1-2 years with a glide
   (`2g5t10` 1,124 → 1,168; 23 households worse). The size table shows why: at the same N it holds about 60% of the dollars.
-- **Net and the cap overlap.** With a cap of 25, net adds history gains only at 5 years (income `5g5t10` 884 → 865, `5g0t10` 1,480 →
-  1,191) and costs at 2-4 years with a glide, and Monte Carlo prefers gross with the cap at most keys (income `2g0t10` 88.95% against
+- **Net and the cap overlap.** With a cap of 25, net adds history gains at 5 years (income `5g5t10` 884 → 865, `5g0t10` 1,480 →
+  1,191) and with a lifelong reserve of 3 (1,151 → 1,107 `'mid'`, 869 → 844 `'end'`), and costs at 2-4 years with a glide, and Monte Carlo prefers gross with the cap at most keys (income `2g0t10` 88.95% against
   88.74%, `5g0t10` 89.65% against 89.55%). So the measurement does not show that net sizing beats gross once a cap is in place; it
   shows that the size, in whichever unit, is what Step 6 must choose.
 - **Why build net sizing anyway (decision 1's recommendation).** It is what "N years of bonds" should mean to a user: the years the
@@ -329,9 +361,12 @@ similar dollar size:
   reserve, and Step 6's search and default (in years) would treat a household whose benefits pay 60% of its spending as needing as
   many bonds as one with none. Step 6 measures the default size in net years against gross years with the cap, and chooses; with both
   settings built and measured that is a default change, not a new build.
-- **The window against "this year's net × N".** Within noise of each other everywhere (draw `5g0t0` 1,294 against 1,284; income
-  `5g0t10` 1,027 against 1,021; `5g5t10` 671 against 670). The window is chosen on principle (decision 2).
-- **Capping the build does not matter** (above): decision 5 keeps the build uncapped.
+- **The window against "this year's net × N".** Within noise of each other everywhere (income `5g0t10` 1,027 against 1,021; `5g5t10`
+  671 against 670). The comparison is confounded: the scratch's "this year's × N" also sized the build as the first retired year's
+  net draw × N instead of the projected tranches, for every household, so the draw singles (no benefits) move under it and not under
+  the window (draw `5g0t0` singles 1,190 → 1,181; the whole 1,294 against 1,284 gap). Neither form is shown better; the window is
+  chosen on principle (decision 3).
+- **Capping the day-one purchase does not matter** (above); the ramp was not measured (decision 5).
 - **The standard projection moves** under both settings (the reserve is smaller, so the end value rises: income `5g0t0` $59.1M →
   $70.5M net, $66.8M with the cap alone), which is why both are opt-in until Step 6 (decision 4).
 - **What it cannot show.** The same caveats as Step 3: about 64 overlapping start years hold a few independent bad eras; the income
@@ -354,10 +389,13 @@ branch; then `--compare`.
   under `'net'` (cap 0) equal `'gross'` to the bit (rows `toStrictEqual` in Vitest on one of them; the scan's figures for all 24).
 - **AC3, the governing check: the scratch reproduced.** The build's plain figures, at the owner's choice of window and cap, equal the
   scratch tables above for every household (both sets, `'end'` and `'mid'`, X 0 and 10, keys `2g0`, `2g5`, `5g0`, `5g5`), and the
-  Monte Carlo figures equal the scratch's. A difference is explained in the PR.
+  Monte Carlo figures equal the scratch's (the reference files above). The `'mid'` and Monte Carlo reference exists for net at caps 0,
+  20 and 25 and gross at cap 25 only: another level chosen in decision 5 has its `'end'` reference (the cap-level files) but needs a
+  new scratch run at `'mid'` before the build. A difference is explained in the PR.
 - **AC4, the floor if AC3 misses** (against Step 3 as built, X 10, `'mid'`, net with the chosen cap): on the income set failed years
-  lower by at least the material margin (O3) at `5g0` and `5g5` and histories lasting not lower at every key; on the draw set no key's
-  failed years higher by more than the margin.
+  lower by at least the material margin (O3) and histories lasting not lower at `5g0` and `5g5`; at `2g0` and `2g5` reported (the
+  scratch itself has net sizing losing 9 lasting histories at `2g5t10`, 9 households better and 23 worse: the size effect above); on
+  the draw set no key's failed years higher by more than the margin.
 - **AC5, end value.** The sum of the history medians and the standard end value at the chosen settings at least Step 3's at every key
   of the income set; Monte Carlo (`'mid'`, 500 paths, seed 1000 + household index) mean success not lower at `5g0` and `5g5`; the
   rest reported.
@@ -380,9 +418,9 @@ If AC3 and AC4 both fail, the builder stops and reports to the owner with the fi
 | 2 | What counts as guaranteed income? | **Social Security and pensions, as the engine pays them** (spousal, survivor after a modeled death, the benefit cut; a pension from its start age, gone with its partner). Not wages, self-employment, the income-stream list (a "guaranteed" flag per stream is a later option), RMDs or inherited draws. |
 | 3 | From which year: a forward window (each of the reserve's N years net of that year's benefits), or this year's net draw × N? | **The window.** Before benefits start it holds full years and moves smoothly to net years; it is the build ladder's own shape. Measured within noise of "this year's × N". |
 | 4 | A new setting, or a change of behaviour for every plan? And do saved plans move? | **Two new settings, both off** (`bondSizing` 'gross', `bondCapPct` 0), as Steps 2 and 3; Step 6 sets the defaults with the others. **Nothing moves**; a save without the keys reads them off; both fingerprints add a key only away from its default (and only with a reserve). |
-| 5 | The cap: what level, relative to what, and on what? | **A share of the investable portfolio at the start of the year** (every account's stocks, bonds and cash, the bridge's bonds and the open inherited accounts; not the home), on the **maintained target only** (the build uncapped: capping the day-one purchase measured no change), applied after the glide. The field takes 0-50 in steps of 5 (0 = off); **25%** is the level the measurement supports with the trigger (20% is close; 15% is best without the trigger). The level itself is Step 6's default to set. |
+| 5 | The cap: what level, relative to what, and on what? | **A share of the investable portfolio at the start of the year** (every account's stocks, bonds and cash, the bridge's bonds and the open inherited accounts; not the home), on the **maintained target only**, applied after the glide; the field takes 0-50 in steps of 5 (0 = off). **25%** is the level the measurement supports with the trigger (within about 4% of the best level at every key with it; 20% within about 9%); 20% is the close alternative, 15% is best without the trigger and for the 2-year lifelong reserve. The level is Step 6's default to set. Two sub-questions: (a) **the build stays uncapped**: capping the day-one purchase measured no change; a later retiree's ramp can buy taxed brokerage bonds above the cap that the first retired year trims back (unmeasured, rare: accept, or cap the ramp's yearly goal at the ramp year's portfolio); (b) **in the bucket mode without a glide, a down year does not trim to the cap** (Step 3's lifelong rule; the refill and the surplus still respect it): keep, or trim to the cap in every year. Recommended: accept (a), keep (b) (a down-year trim sells bonds into stocks at a low, the trigger's own rule). |
 | 6 | The bridge: net it, or cap it with the reserve? | **Neither.** It covers the years before 59 and a half, before Social Security can start; its own target and fill rules stay as built (H13). |
-| 7 | With the glide (Step 2), the trigger (Step 3), held / day-one / owned bonds (Step 4)? | **Compose without change:** the glide multiplies the net target and the cap applies after it; the trigger still decides when bonds are spent and refilled; held, the day-one purchase and the owned sliders take the net ladder (their unit, `reserveYearToday`, becomes an average net year); H11 unchanged. The refill's one-year limit stays gross. |
+| 7 | With the glide (Step 2), the trigger (Step 3), held / day-one / owned bonds (Step 4)? | **Compose without change:** the glide multiplies the net target and the cap applies after it; the trigger still decides when bonds are spent and refilled; held, the day-one purchase and the owned sliders take the net ladder (their unit, `reserveYearToday`, becomes an average net year); H11 unchanged. The refill's one-year limit stays gross. **When the net target is 0** (benefits cover every reserve year): nothing is bought, owned bonds now count as stocks (N1), and the readout says so instead of "about 0.0 years". |
 | 8 | The readout and the copy under net sizing. | **The readout counts net years**, and says when benefits cover the reserve years so nothing is bought. The two fields sit under "Retirement bonds"; `bondYears`' own label stays "years of expenses" with a clause for net. |
 | 9 | Search either setting now? | **No.** The bond search is off until Step 6, which decides between defaults and searched values for the size, the sizing, the cap and the trigger together. |
 | 10 | Baselines. | **The owner's OK asked for with the go:** `legacy_state.json` (every US hash: two new keys) and `ui_us.json` (two fields, the MCP schema). `us.json` and golden must not move. The income households become a committed helper (Task 5) so Step 6 can measure on them. |
