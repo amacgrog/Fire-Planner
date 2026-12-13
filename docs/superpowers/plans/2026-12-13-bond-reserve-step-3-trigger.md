@@ -268,5 +268,4 @@ owner's go.
 | I search the trigger now | A Task 4b: `SEARCH_VALUES.bondDrawdownPct = [0, 10]` plus the inputs' own, as its own coordinate after the (size, glide) pair, behind `HISTORY_BOND_SEARCH` (still off); `history-search.test.js` cases with `bonds: true`; the card's wording (`plan-optimizer.js` ~231) and the `from` record; the cost measured. |
 | An X other than 10 for AC3 | AC3 uses the spec's row for that X at last year's close (5, 15 or 20; both timings measured). |
 | M gate the bridge's surplus top-up by the trigger | Task 2: `routeSurplus`'s `bridgeTarget` read 0 while `bucketDown` (bucket mode only); Task 3 case 6's bridge half inverts; AC6 re-measured, no scratch row. |
-| N the trigger only with a glide | Task 2: `ddX = mode.bucketStrategy && glideYears > 0 ? getBondDrawdownPct(ctx.inputs) / 100 : 0` (cash then follows today's rule without a glide: decision H changes for `0g0` and every lifelong reserve); the field shows only with a glide; the fingerprint gates on `bondGlideYears > 0`; AC3's `0g0`, `2g0`, `5g0` rows become X 0's. |
 | J other values in the field | The `max`, the getter's clamp, the FIELDS entry and Task 1's tests. |

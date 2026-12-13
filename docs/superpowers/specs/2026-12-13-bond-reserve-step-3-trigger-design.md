@@ -229,7 +229,7 @@ mirror of its refill, as today's up-year rule.
 - **The field** (`src/us/index.html`, right under "Move the bonds to stocks over", above the bridge): label "Spend bonds first when
   stocks are down (%)", `<small>` "0: any year stocks fall (today's rule)", and an info tip: "History, Monte Carlo and market scenarios (bonds-first order) only. A market counts as down
   when stocks, after inflation, ended last year more than this far below their highest point since your plan began. Then spending comes from cash and the bond reserve first, and the reserve is not
-  refilled from stocks until they are back within this distance (the bridge can still take a surplus). It assumes stocks recover: in a market that stays down for decades it can leave you with less, most of all with a reserve kept for life (decision N). 0 uses each year's own return, as before: any year stocks fall. The main projection, with
+  refilled from stocks until they are back within this distance (the bridge can still take a surplus). In a slump that lasts decades it holds fewer bonds, which costs you if bonds beat stocks all that time (decision N). 0 uses each year's own return, as before: any year stocks fall. The main projection, with
   fixed returns, is not affected." `type="number" min="0" max="50" step="1"`. Shown always (it also governs cash, decision H). The
   final copy is the builder's, within these facts.
 - **Copy that says "a year stocks fall" or "up years"**, made conditional on X > 0 (the default keeps every sentence true): the
@@ -334,7 +334,9 @@ year's close; the real after-tax end value and the depletion age). The grid cros
 - the fall at the plan's inflation, or at 8% with bonds at 0%.
 
 That is 96 crashes, plus four more paths: a double crash (40% over 3 years from retirement, then 45% in one year at +8), and two
-**Japan-like** paths (50% in one year at retirement or +5, then 20 years of 0% real stock return: no recovery at all).
+**Japan-like** paths (50% in one year at retirement or +5, then 20 years of 0% real stock return: no recovery at all). A second run added, at
+retirement and +5: the Japan-like path with bonds at 0% and at +3% real for the 20 years (the plan's bonds are +1.5% real), and a
+10-year flat spell that then recovers at the plan's rates; and two more trigger variants, a rolling peak over the last 5 and 10 years.
 
 X 10 against X 0 (runs better / worse by real end value; runs depleted X 0 → X 10; depletion earlier / later; the change in the
 sum of real end values):
@@ -351,11 +353,21 @@ sum of real end values):
   over (the real drawdown crosses 10% in its second or third year), and from then on it spends the reserve into the recovery. That
   is the lag's price, and it shows as a small net change (+0.1% to +1.7%) with 7-21 earlier depletions per key. Every deeper or
   faster crash is better at X 10, with no run worse (`d35`, `d50`: 0 worse at the lifelong keys).
-- **A market that never recovers is the trigger's real risk, and the lifelong reserve carries it.** In the Japan-like paths the
-  trigger spends the reserve in the first years and never refills it. Today's rule refills the reserve every year (each year's
-  nominal return is positive), and the bonds then out-earn stocks with zero real return. At `5g0` the trigger makes 33 households
-  run out sooner and costs 31.5% of the summed end value. **With the glide (`2g5`, `5g5`) the loss disappears** (+9.4%, +2.0%):
-  the glide moves the reserve into stocks on its schedule either way, so the trigger has little left to strand.
+- **The Japan-like loss is small in years, and set by the bond return.**
+  - **The path ruins nearly everyone under any rule.** At `5g0`, 37 of 48 households run out at X 0 and 40 at X 10; with no reserve,
+    45. The summed real end value is $2.9M (against $123.6M under the plan's rates). So the −31.5% is $2.91M → $1.99M, held by 11
+    owner couples. The 33 earlier depletions total 37 years, about one year each.
+  - **It is an allocation effect.** The trigger spends the reserve in the first years and never refills it. Today's rule reads every
+    flat year as up (its nominal return is the inflation) and holds a full reserve for life. So the sign depends on whether bonds
+    out-earn flat stocks. In the extra cells (`5g0`, X 10, Japan-like at retirement): with bonds at 0% real the trigger *gains*
+    (+16.9%, 7 households later, none sooner); at the plan's bonds (+1.5% real) it loses 31.5%; at +3% real it loses 53.0%, with
+    37 households sooner by 145 years in total. Decades of bonds beating stocks did happen in Japan, so the risk is real, but its
+    size is one assumed number.
+  - **A 10-year flat spell that then recovers is a gain** (`5g0` +42.2%, `2g0` +26.7%): the harm needs the slump to last.
+  - **The glide makes the difference small, not the outcome good.** With a glide the trigger's Japan-like difference is small and
+    mostly positive (`2g5` +2.4% to +13.6%, `5g5` −1.8% to +4.6%) because the glide has sold the reserve whatever the trigger does.
+    The lifelong reserve still ends better five years in (`5g0` at X 10, Japan-like at +5: $7.7M against `5g5`'s $4.4M), and with
+    the crash at retirement both last about the same (Fable's count: 3.6 extra years over no reserve each).
 - **X 20 is worse than X 10 in the grid** at every reserve key (`2g0`: 29 earlier depletions against 15; `5g0`: 49 against 21; the
   summed end value +6.1% against +8.0%, +11.1% against +16.6%). It never fires on a 20% fall, but it fires late on the deeper ones.
   The Japan-like paths are the same at X 20.
@@ -405,16 +417,45 @@ sum of real end values):
   triggered reserve is not refilled for years. The gain is largest where the reserve is largest (`5g0`), and X 20, which leaves
   the down state sooner and so refills more, is worse there. No control measured the average bond holding or a smaller reserve
   without the trigger. This matters for Step 6's reading (default and size), not for this build.
-- **Monte Carlo is weak evidence for the trigger.** Its 5-year blocks cut exactly the long drawdowns the real, peak-based test is
-  about. It also ranks `5g0` above `5g5` at X 10 (93.22% against 92.83%), while history says the reverse (826 against 589 failed
-  years).
+- **Monte Carlo at other chunk lengths agrees with history.** The product's Monte Carlo stitches 5-year chunks of 1928-2025, which
+  cut the long drawdowns the trigger is about. Measured at other lengths (scratch; `'mid'`, 500 paths, seed 1000 + household index;
+  "random" is a stationary bootstrap, chunk lengths drawn with a mean of 10 years, wrapping 2025 to 1928). Mean success of the 48,
+  X 0 → X 10 (households higher / lower at X 10):
+
+  | Chunks | `0g0` | `2g0` | `2g5` | `5g0` | `5g5` |
+  |---|---|---|---|---|---|
+  | 5 years (the product) | 92.06 → 92.18% (19/1) | 91.17 → 92.59% (43/1) | 92.04 → 92.50% (39/2) | 90.43 → 93.22% (41/3) | 92.40 → 92.83% (35/1) |
+  | 10 years | 92.98 → 93.03% (13/1) | 91.93 → 93.50% (38/2) | 92.95 → 93.50% (36/1) | 90.32 → 93.20% (36/3) | 93.12 → 93.71% (33/1) |
+  | 15 years | 93.56 → 93.66% (18/0) | 92.43 → 94.09% (38/0) | 93.54 → 94.08% (34/1) | 90.50 → 93.99% (37/0) | 93.77 → 94.40% (34/1) |
+  | 20 years | 95.17 → 95.26% (14/1) | 94.00 → 95.58% (36/0) | 95.23 → 95.68% (28/0) | 91.85 → 95.39% (36/0) | 95.45 → 95.98% (26/1) |
+  | random, mean 10 | 93.29 → 93.35% (11/2) | 92.32 → 93.82% (44/0) | 93.34 → 93.74% (33/2) | 90.72 → 93.92% (43/1) | 93.48 → 94.08% (37/0) |
+
+  - The trigger raises success at every reserve key and every chunk length, with 0-3 households lower.
+  - Only the 5-year chunks rank `5g0` above `5g5` at X 10. From 10 years up, and with random lengths, the glide ranks above the
+    lifelong reserve, as in history. So that disagreement was the 5-year chunks, not the trigger.
+  - Every figure rises with the chunk length (longer chunks repeat more of the real record, whose 30-year windows mostly succeed),
+    so compare within a row, not across rows.
+  - The 5-year rolling peak is worse here too (5-year chunks, X 10: `2g0` 92.46% against 92.59%, 21 households lower; `5g0` 92.92%
+    against 93.22%, 24 lower).
+  - It is still the US record resampled: support, not an out-of-sample test. The product's Monte Carlo stays at 5-year chunks; a
+    switch to random lengths (mean about 10) is a separate proposal after Step 6 (every user's Monte Carlo figure and the snapshots
+    would move once).
 - **The sample is small.** About 64 overlapping start years over 48 households hold only a few independent bad eras (1929-32,
   1937, 1966-81, 2000-09). Rankings between neighbouring variants (X 10 against 20, the read points at X 5) are within that noise.
-- **Not measured here:** the bridge (none of the 48 has one; AC6 measures it), Monte Carlo at other X, other countries' history
-  (the only real out-of-sample test; before Step 6), and the search's response (reported by the build).
-- **The stress grid supports X 10 and the glide** (above). The trigger helps in every crash that is deep or fast, costs a little in
-  a shallow slow fall, and with a lifelong reserve loses badly in a market that never recovers. The glide removes that loss. This
-  points Step 6 to the trigger together with the glide, not the trigger alone.
+- **Not measured here:** the bridge (none of the 48 has one; AC6 measures it), Monte Carlo at X 5 and 20, other countries' history
+  (the only real out-of-sample test; before Step 6, after the owner's OK for the data), and the search's response (reported by the
+  build).
+- **The stress grid supports X 10.** The trigger helps in every crash that is deep or fast, costs a little in a shallow slow fall,
+  and with a lifelong reserve loses in a market that stays flat for decades *while bonds beat stocks* (about a year of depletion on
+  a path where nearly every household fails anyway). It does not argue for tying the trigger to the glide: Step 6 chooses glide
+  against lifelong on history, chunk-length Monte Carlo and other countries.
+- **A rolling peak does not pay.** "Below their high of the last N years" instead of the peak since the plan start:
+  - **5 years:** it cuts the Japan-like loss at `5g0` (−31.5% → −10.6%, 33 households sooner → 11) but costs everywhere else: the
+    grid at `5g0` (+16.6% → +13.8%; 808 depleted runs against 755) and history at `5g0` (`'end'` 638 → 718 failed years, `'mid'` 826
+    → 898; 19-20 households worse than the plan-start peak). The other keys are unchanged or within a few households.
+  - **10 years:** identical to the plan-start peak in history at every key and both timings; it softens the Japan-like loss only
+    partly (−31.5% → −24.6%).
+  So decision D keeps the peak since the plan start.
 
 ## Acceptance criteria (measured on the build)
 
@@ -466,9 +507,9 @@ If AC3 and AC4 both fail, the builder stops and reports to the owner with the fi
 | # | Question | Recommendation |
 |---|---|---|
 | A | What makes a year "down": the real drawdown from the peak, the nominal drawdown, today's down year, or either of a down year and a drawdown? | **The real drawdown alone.** The nominal one hides 1966-81 (toy); "either" measured weaker than the drawdown alone at both read points (at last year's close, X 10, `'end'`: more failed years at 4 of 5 keys, `2g5` 606 against 530, `5g5` 463 against 426; better only at `5g0`). It would catch the first fall from a peak (the lag's price), but it also brings back spending bonds in small dips. |
-| B | The default, and do saved plans move? | **Default 0 (off): nothing moves**, as G4 (an applied history plan goes stale only when the user sets X, AC2). Step 6 sets a default (the measurement points to about 10; X 20 is the one close alternative, better at some keys and clearly worse at `5g0`) with the other bond defaults, after Step 5. The build measures AC3 at X 10. "About 10" is an in-sample pick (X 15 loses to both 10 and 20; Monte Carlo was run at X 10 only): Step 6 measures Monte Carlo at 5, 10 and 20 and a smaller reserve without the trigger before it sets a default. |
+| B | The default, and do saved plans move? | **Default 0 (off): nothing moves**, as G4 (an applied history plan goes stale only when the user sets X, AC2). Step 6 sets a default (the measurement points to about 10; X 20 is the one close alternative, better at some keys and clearly worse at `5g0`) with the other bond defaults, after Step 5. The build measures AC3 at X 10. "About 10" is an in-sample pick (X 15 loses to both 10 and 20; Monte Carlo was run at X 10 only): Step 6 measures Monte Carlo at 5, 10 and 20, a smaller reserve without the trigger, and other countries' history before it sets a default. |
 | C | When is the drawdown read: last year's close (whatever the timing), the year's own close (today's peek), or by the withdrawal timing (the mid-year level under `'mid'`)? | **Last year's close.** No peek at any timing; the simplest. Measured best at every key under both timings at X 10 (`'mid'`, `5g5`: 589 failed years against 658 at the mid-year level and 713 at the year's close; Monte Carlo higher in 16-37 households per key). Mixed at other X under `'end'` (X 5: the year's close wins 3 keys). Its price: the first fall from a peak is drawn from stocks first (most visible in a one-crash scenario, AC8). |
-| D | Where does the peak start: the plan start, or the history before the start year? | **The plan start.** Monte Carlo and the scenarios have no "before"; one rule for all. The cost: year 0 is never down under the trigger, and a user who retires part-way through a real drawdown starts at "the peak" (a "stocks are now N% below their peak" input could seed it later; not in this step). |
+| D | Where does the peak start: the plan start, or the history before the start year? | **The plan start.** Monte Carlo and the scenarios have no "before"; one rule for all. The cost: year 0 is never down under the trigger, and a user who retires part-way through a real drawdown starts at "the peak" (a "stocks are now N% below their peak" input could seed it later; not in this step). A rolling peak (the high of the last 5 or 10 years) was measured and does not pay (the Reading section): 5 years costs history at `5g0` (638 → 718 failed years); 10 years equals the plan-start peak in history. |
 | E | Refill at the same threshold, or only once stocks reach a new peak (a second rule)? | **The same threshold** (one setting, the toy's rule). Measured at last year's close (X 10), the new-peak refill is better only at `5g0` (`'end'` 607 against 638 failed years; `'mid'` 799 against 826) and worse at `2g0`, `2g5` and `5g5` under both timings (`'mid'` `2g0` 824 against 788, 16 households worse). At the year's close it had looked better at 4 of 5 keys: the read point changes the answer. |
 | F | The standard projection and a scenario in "my normal order": read the trigger too? | **No.** Fixed returns have no market path (below inflation every year would be "down"); the standard order is the order the user chose instead of "bonds first in down years". The standard projection stays bit-identical at any X. |
 | G | While gliding, does a down year still move the glide's step into stocks (G3), or pause it? | **Keep the schedule (G3).** Pausing was worse at every X and read point (at X 10, last year's close, `5g5`: 603 failed years paused against 426; 17 households worse than Step 4). |
@@ -478,7 +519,7 @@ If AC3 and AC4 both fail, the builder stops and reports to the owner with the fi
 | K | The measuring households pin `'end'` timing, but the US default is `'mid'`: which run governs? | **Both, under AC3:** the build reproduces the scratch row at each timing. `'end'` is the record comparable with every earlier step; `'mid'` is what a user gets by default, and Monte Carlo (AC5) is measured there. The households are not re-calibrated. |
 | L | Baselines: `legacy_state.json` (every US hash: a new key) and `ui_us.json` (the field, the MCP schema). | **OK asked for with the go**, as Steps 2 and 4. `us.json` and golden must not move. |
 | M | The bridge's surplus top-up (`routeSurplus`'s `bridgeTarget`, ungated today) and the Build plan's ramp: gate them by the trigger too? | **No.** The top-up spends income above spending, never a stock sale, and gating it leaves a bridge short just before it is needed; the ramp is a schedule (the toy's market-aware ramp did not help). AC6 reports the bridge either way. |
-| N | The trigger with a lifelong reserve (no glide): allow it, or allow the trigger only with a glide? | **Allow it (opt-in, default 0), and say what it bets on.** In the history runs the lifelong reserve gains the most (`5g0` 1,396 → 638 failed years at `'end'`). In a market that never recovers (the stress grid's Japan-like paths) it loses the most (33 households sooner out of money at `5g0`). The glide removes that loss. So the tip says the trigger assumes stocks recover, and Step 6 defaults it only together with the glide. The alternative (the engine ignores X while `bondGlideYears` is 0) is in the plan's alternatives table. |
+| N | The trigger with a lifelong reserve (no glide): allow it, or allow the trigger only with a glide? | **Allow it (opt-in, default 0).** In history the lifelong reserve gains the most (`5g0` 1,396 → 638 failed years at `'end'`). Its risk is a slump of decades while bonds beat stocks (the Japan-like cells: about a year of depletion on a path that ruins nearly everyone; a gain when bonds earn no more than flat stocks). The glide only shrinks the difference, so it is no reason to tie the two. The tip says what the trigger costs in such a slump; Step 6 chooses glide against lifelong on the wider evidence (chunk-length Monte Carlo, other countries). |
 
 ## What's left to the builder
 
