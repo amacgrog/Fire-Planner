@@ -67,11 +67,12 @@ Anti-goals (a failure even if it works):
 ### Guaranteed income in a year (decision 2)
 
 `G(y)` = the household's Social Security plus pensions in year `y`, as the engine pays them:
-- Social Security through `socialSecurityIncome` (`src/us/core/income/social-security.js`): each living partner's
+- Social Security as `socialSecurityIncome` (`src/us/core/income/social-security.js`) computes it, calling the same functions directly
+  (it allocates a result object; the window must not): each living partner's
   `paidBenefitYearly` (own plus any spousal excess, a widowed single person's higher of own and survivor), from the death year on the
   survivor's `survivorBenefitYearly`; times `ssPaidShare` (the benefit cut from its start year). CLAUDE.md's rule holds: no copy of
   the formula.
-- Pensions through `pensionIncome` (`src/shared/core/income/pension-income.js`): each covered partner's from the start age, the late
+- Pensions as `pensionIncome` (`src/shared/core/income/pension-income.js`) computes them, through a non-allocating sibling: each covered partner's from the start age, the late
   partner's dropping out in the survivor period.
 - **At the price level of the year the target is computed** (`factor`), with each partner's age in year `y`. Both benefits are
   indexed in the engine (the factor), so a future year's benefit in this year's prices is the benefit as entered, like the spending.
@@ -94,6 +95,12 @@ with every `G(t + k)` at year `t`'s price level. It is the gross target's own sh
 `S × N`, so when every `G` in the window is 0 the engine takes `S × N` itself: with no benefit in the window the target is the gross
 target to the bit, and a household without Social Security or a pension (the 24 singles of the draw set) is unchanged by
 construction (AC2). Then, as today, × `glideF` while gliding.
+
+**The survivor's spending in the window (decision 11).** `S` is this year's spending. Before a modeled death the window's later years
+read the survivor's lower benefit but not the survivor's lower spending (`survivorSpendingPct` applies to `S` only once the survivor
+period has begun, and `projectedExpense` has no cut), so the reserve rises in the N years before a death. Recommended: apply the cut to
+the window's years at or after the death (the build's tranches likewise), so each year's term is that year's own net draw. Neither
+measured set has a death; AC6 tests it.
 
 **The build** (the ladder target) takes the same tranches: `planBondLadder`'s ladder sums `max(0, projectedExpense(R + i) - G(R + i))`
 (the projected benefit at the plan's inflation, `(1 + inflation)^(R + i)`, as the projected spending), the fractional tranche likewise.
@@ -217,7 +224,9 @@ reproduces Step 3's recorded figures exactly at every key (for example `2g0` 2,9
   `benefitIncomeAt` (each living partner's `paidBenefitYearly` plus pensions, no survivor period) rather than `socialSecurityIncome` /
   `pensionIncome`, and its cap's portfolio left out the inherited accounts. Neither set has a pension, a modeled death, a benefit cut
   or an inherited account, so both give the same doubles as the design (the Opus review checked this). Summing the window's N terms
-  instead of `S × N` was bit-identical for all 576 single-household records.
+  instead of `S × N` was bit-identical for all 576 single-household records. The design takes `S × N` whenever every `G` in the
+  window is 0, which includes a couple's years before any benefit; the scratch summed those too, and a five-term sum can differ from
+  `5 × S` in the last bit for a couple (not checked). AC3 allows such a last-bit difference in a couple's figures, explained in the PR.
 - **The reference files** (per household, for AC3), in the session notes folder `step5-scratch/`: `draw_end.json`, `inc_end.json`
   (`'end'`, every key of the first two tables), `draw_capshape.json`, `income_capshape.json`, `*_capbuild.json` (the cap levels and the
   build cap), `draw_mid_mc.json`, `income_mid_mc.json` (`'mid'` with Monte Carlo: gross, net, gross cap 25, net cap 20 and 25 only),
@@ -310,7 +319,7 @@ Per household (better / worse than gross, uncapped; lasting, then failed years),
 
 ### Net sizing is mostly a smaller reserve: the sizes compared (income set, X 10, glide 5 unless marked; failed years)
 
-Net sizing at the same N holds fewer dollars (for these households about 60% of the gross reserve). So the fair comparison is at a
+Net sizing at the same N holds fewer dollars (for these households about 60% of the gross reserve for the singles, 52% for the couples). So the fair comparison is at a
 similar dollar size:
 
 | N | Gross `'mid'` | Net `'mid'` | Gross, cap 25 `'mid'` | Net, cap 25 `'mid'` | Gross `'end'` | Net `'end'` |
@@ -345,15 +354,18 @@ similar dollar size:
   - The 5-year lifelong reserve: without the trigger 15% (draw 570 against 706 at 30; income 1,021 against 1,217); with it 25-30%
     (draw 632 / 595 / 562 / 546; income 982 / 945 / 902 / 873).
   - The 5-year glide: 20-25% (draw `5g5t0` 448 at 20, `5g5t10` 380-381 at 20-25; income 776 and 581).
-  - With the trigger (which Step 6 is expected to default), 25% is within about 4% of the best level at every key and 20% within
-    about 9% (both off most at the 5-year lifelong reserve). So 25% is the recommendation (decision 5), 20% the close
+  - With the trigger (which Step 6 is expected to default), 25% is within about 4% of the best level measured (15-30%, `'end'`, net
+    sizing, the `2g0` and `5g0` lifelong and `5g5` keys) at every such key and 20% within about 9% (both off most at the 5-year
+    lifelong reserve, where failed years still fall at 30%: draw 546, income 873; levels above 30 were not measured, and the field
+    allows 50). So 25% is the recommendation (decision 5), 20% the close
     alternative; the level is Step 6's to set as a default.
 - **Net sizing works as designed but its gain is mostly the size.** On the draw set it changes only the couples (the singles are a
-  fixed point), and helps the lifelong reserve (couples' `5g0` failed years halve). On the income set it helps every lifelong reserve
-  (`5g0t10` 1,696 → 1,323; Monte Carlo 88.19% → 88.93%) and the 5-year glide (1,040 → 972), and costs at 1-2 years with a glide
-  (`2g5t10` 1,124 → 1,168; 23 households worse). The size table shows why: at the same N it holds about 60% of the dollars.
+  fixed point), and helps the lifelong reserve (couples' `5g0` failed years halve). On the income set it lowers failed years at every
+  lifelong key (`5g0t10` 1,696 → 1,323; Monte Carlo 88.19% → 88.93%), though Monte Carlo falls slightly at income `2g0t10` (88.82% →
+  88.63%) and draw `5g0t10` (93.22% → 93.11%), and the 5-year glide (1,040 → 972), and costs at 1-2 years with a glide
+  (`2g5t10` 1,124 → 1,168; 23 households worse). The size table shows why: at the same N it holds about 60% of the dollars for the singles and about 52% for the couples.
 - **Net and the cap overlap.** With a cap of 25, net adds history gains at 5 years (income `5g5t10` 884 → 865, `5g0t10` 1,480 →
-  1,191) and with a lifelong reserve of 3 (1,151 → 1,107 `'mid'`, 869 → 844 `'end'`), and costs at 2-4 years with a glide, and Monte Carlo prefers gross with the cap at most keys (income `2g0t10` 88.95% against
+  1,191) and with a lifelong reserve of 3 (1,151 → 1,107 `'mid'`; `'end'` 869 → 844, from the cap-level files), and costs at 2-4 years with a glide, and Monte Carlo prefers gross with the cap at most keys (income `2g0t10` 88.95% against
   88.74%, `5g0t10` 89.65% against 89.55%). So the measurement does not show that net sizing beats gross once a cap is in place; it
   shows that the size, in whichever unit, is what Step 6 must choose.
 - **Why build net sizing anyway (decision 1's recommendation).** It is what "N years of bonds" should mean to a user: the years the
@@ -384,7 +396,8 @@ branch; then `--compare`.
 - **AC1, nothing moves when off.** With `bondSizing` `'gross'` and `bondCapPct` 0: `golden.js`, `tests/snapshots/us.json`, every
   engine-figure Vitest suite (none edited), Canada's snapshot and suites, and the scan's plain figures (both sets, both timings, every
   key, Monte Carlo included) identical to the base. The planned baselines move: `legacy_state.json` (every US hash: two new keys)
-  and `ui_us.json` (two fields, the MCP schema), with the owner's OK.
+  and `ui_us.json` (in Task 1 its `executeStateHash`, the state after the MCP execute, for the two new keys; in Task 4 the two fields
+  and the MCP schema), with the owner's OK.
 - **AC2, the singles are a fixed point.** Net sizing with no benefit in the window equals gross: the draw set's 24 singles at every key
   under `'net'` (cap 0) equal `'gross'` to the bit (rows `toStrictEqual` in Vitest on one of them; the scan's figures for all 24).
 - **AC3, the governing check: the scratch reproduced.** The build's plain figures, at the owner's choice of window and cap, equal the
@@ -392,6 +405,11 @@ branch; then `--compare`.
   Monte Carlo figures equal the scratch's (the reference files above). The `'mid'` and Monte Carlo reference exists for net at caps 0,
   20 and 25 and gross at cap 25 only: another level chosen in decision 5 has its `'end'` reference (the cap-level files) but needs a
   new scratch run at `'mid'` before the build. A difference is explained in the PR.
+**Which settings the criteria govern (decision 12).** AC4 and AC5 are judged at net sizing with the chosen cap (25 unless decision 5
+says otherwise), the combination recommended for Step 6 to weigh. Net sizing alone (cap 0) and the cap alone (gross) are reported, not
+gated: by the scratch's own `'mid'` table net alone misses AC5's Monte Carlo test at draw `5g0t10` (93.11 against 93.22), `5g5t10`
+(92.80 against 92.83) and income `5g5t10` (88.91 against 88.93).
+
 - **AC4, the floor if AC3 misses** (against Step 3 as built, X 10, `'mid'`, net with the chosen cap): on the income set failed years
   lower by at least the material margin (O3) and histories lasting not lower at `5g0` and `5g5`; at `2g0` and `2g5` reported (the
   scratch itself has net sizing losing 9 lasting histories at `2g5t10`, 9 households better and 23 worse: the size effect above); on
@@ -414,7 +432,7 @@ If AC3 and AC4 both fail, the builder stops and reports to the owner with the fi
 
 | # | Question | Recommendation |
 |---|---|---|
-| 1 | Build net sizing at all, given that its measured gain is mostly a size change and overlaps the cap? | **Yes, as an opt-in setting.** It makes "years" mean the years the savings pay, so Step 6's size and search compare households fairly; it helps every lifelong reserve and the 5-year glide, and at a similar dollar size it is level or better. Alternative: build only the cap now, and leave net sizing to Step 6 if its measurement asks for it. |
+| 1 | Build net sizing at all, given that its measured gain is mostly a size change and overlaps the cap? | **Yes, as an opt-in setting.** It makes "years" mean the years the savings pay, so Step 6's size and search compare households fairly; it lowers failed years at every lifelong key and the 5-year glide (Monte Carlo slightly lower at two of them), and at a similar dollar size it is level or better. Alternative: build only the cap now, and leave net sizing to Step 6 if its measurement asks for it. |
 | 2 | What counts as guaranteed income? | **Social Security and pensions, as the engine pays them** (spousal, survivor after a modeled death, the benefit cut; a pension from its start age, gone with its partner). Not wages, self-employment, the income-stream list (a "guaranteed" flag per stream is a later option), RMDs or inherited draws. |
 | 3 | From which year: a forward window (each of the reserve's N years net of that year's benefits), or this year's net draw × N? | **The window.** Before benefits start it holds full years and moves smoothly to net years; it is the build ladder's own shape. Measured within noise of "this year's × N". |
 | 4 | A new setting, or a change of behaviour for every plan? And do saved plans move? | **Two new settings, both off** (`bondSizing` 'gross', `bondCapPct` 0), as Steps 2 and 3; Step 6 sets the defaults with the others. **Nothing moves**; a save without the keys reads them off; both fingerprints add a key only away from its default (and only with a reserve). |
@@ -423,7 +441,12 @@ If AC3 and AC4 both fail, the builder stops and reports to the owner with the fi
 | 7 | With the glide (Step 2), the trigger (Step 3), held / day-one / owned bonds (Step 4)? | **Compose without change:** the glide multiplies the net target and the cap applies after it; the trigger still decides when bonds are spent and refilled; held, the day-one purchase and the owned sliders take the net ladder (their unit, `reserveYearToday`, becomes an average net year); H11 unchanged. The refill's one-year limit stays gross. **When the net target is 0** (benefits cover every reserve year): nothing is bought, owned bonds now count as stocks (N1), and the readout says so instead of "about 0.0 years". |
 | 8 | The readout and the copy under net sizing. | **The readout counts net years**, and says when benefits cover the reserve years so nothing is bought. The two fields sit under "Retirement bonds"; `bondYears`' own label stays "years of expenses" with a clause for net. |
 | 9 | Search either setting now? | **No.** The bond search is off until Step 6, which decides between defaults and searched values for the size, the sizing, the cap and the trigger together. |
-| 10 | Baselines. | **The owner's OK asked for with the go:** `legacy_state.json` (every US hash: two new keys) and `ui_us.json` (two fields, the MCP schema). `us.json` and golden must not move. The income households become a committed helper (Task 5) so Step 6 can measure on them. |
+| 10 | Baselines. | **The owner's OK asked for with the go:** `legacy_state.json` (every US hash: two new keys) and `ui_us.json` (Task 1: the execute state's hash; Task 4: two fields, the MCP schema). `us.json` and golden must not move. The income households become a committed helper (Task 5) so Step 6 can measure on them. |
+| 11 | The survivor's spending in the window (found by the Fable review): before a modeled death the window reads the survivor's lower benefit but today's full spending, so the reserve rises in the N years before the death. | **Apply the survivor spending cut to the window's years at or after the death** (and the build's tranches), so every term is that year's own net draw. Alternative: accept it and document it. Unmeasured either way (no measured household has a death). |
+| 12 | Which combination the acceptance criteria govern, given two independent settings. | **Net sizing with the chosen cap** (25%): AC4 and AC5 are judged there; net alone and the cap alone are reported. Net alone misses AC5's Monte Carlo test at three keys by the scratch's own figures. |
+| 13 | What the cap's base holds. | **The whole investable portfolio, as measured**: every account's stocks, bonds and cash (so emergency cash and the reserve itself count), the bridge's bonds, the open inherited accounts; not the home. A base without the reserve or the cash would cap harder in the same paths and was not measured. |
+| 14 | A no-benefit household that sets `'net'` gets the same figures but a different fingerprint, so a saved cliff plan reads as stale. | **Accept**: a rare, harmless re-plan; gating the fingerprint on "has a benefit in the plan" adds a rule for no gain. |
+| 15 | Under net sizing the claiming-age card's comparisons include the reserve's response (a later claim means a larger reserve before it). | **Accept, and say so** in `us-social-security.md` and the card's note on what is held fixed; nothing in the card changes. |
 
 
 ## What's left to the builder

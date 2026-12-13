@@ -11,8 +11,10 @@ Standing rules: Opus for the reviews and for Tasks 2, 3 and 6 (engine, engine te
 this plan. Synthetic households only. A bug found in `src/` is reported, not fixed in passing. No push, no PR without the owner's go.
 Baselines only with the owner's OK, **asked for with the go**: `legacy_state.json` (every US hash: two new keys; `legacy_state` runs
 early in `npm test`, where a failed group stops the run) and `ui_us.json` (two fields, the MCP schema). `us.json` and golden must not
-move (AC1). With the OK, Task 1's commit carries `node tests/legacy_state.js --update` and Task 4's `npm run snapshot:update` (then
-`git diff tests/snapshots/us.json` is empty), so every commit passes `npm test`. Docs, README and the badge go in the commit of the
+move (AC1). With the OK, Task 1's commit carries `node tests/legacy_state.js --update` and `npm run snapshot:update` (the two new
+`defaults` keys change `ui_us.json`'s `executeStateHash`, `tests/snapshot_ui.js` ~235, which hashes the state after the MCP execute:
+only that hash moves in Task 1), and Task 4's `npm run snapshot:update` again (the fields, the MCP schema); each time
+`git diff tests/snapshots/us.json` is empty, so every commit passes `npm test`. Docs, README and the badge go in the commit of the
 change they describe; every commit passes `npm run analyze`'s module-map check. Each commit ends with the implementer's
 `Co-Authored-By` line.
 
@@ -65,7 +67,9 @@ Run alone and shuffled, plus `tests/unit/us/plan-fingerprint.test.js`. Commit.
 ## Task 2: the engine (Opus)
 
 **Files:** `src/us/core/withdrawals/reserve-size.js` (new), `src/shared/core/withdrawals/bond-ladder.js`,
-`src/us/core/projection/run-projection.js`, `tests/engine-purity.json`, `docs/architecture/engine.md`. Nothing in Canada's engine.
+`src/shared/core/income/pension-income.js` (the non-allocating sibling), `src/us/core/projection/run-projection.js`,
+`tests/snapshot.js` (the new result field left out by name), `docs/architecture/engine.md`, `docs/architecture/cliff-plan.md`. Nothing in
+Canada's engine. (No `engine-purity.json` entry: no module state.)
 
 1. **`reserve-size.js`** (US, `core/withdrawals/`; line 1 its purpose; engine rules: context first, no store import; nothing on the
    hot path allocates: positional arguments, no option literals, no result objects):
@@ -79,13 +83,20 @@ Run alone and shuffled, plus `tests/unit/us/plan-fingerprint.test.js`. Commit.
      `pensionIncome` in `src/shared/core/income/pension-income.js` (`pensionTotal(ctx, age, ageB, singlePerson, factor, isSurvivorPeriod,
      deceasedIsA)`, the same expression, returning the sum; `pensionIncome` itself unchanged). The sum is `ss + pension` in that order.
      Check against `socialSecurityIncome(...).ss + pensionIncome(...).pension` in Task 3 (`toBe`).
-   - `export function fillReserveWindow(ctx, G, year, bondYears, age, ageB, factor, singlePerson, deathYear, deceasedIsA)` writing `G[k] =
+   - `export function fillReserveWindow(ctx, G, F, year, bondYears, age, ageB, factor, singlePerson, deathYear, deceasedIsA)`, returning
+     `true` when any `G[k]` is above 0 (so the engine branches once, below), writing `G[k] =
      guaranteedIncomeAt(ctx, year + k, age + k, ageB + k, ...)` for `k = 0 .. ceil(bondYears) - 1`, where `G` is a **per-run**
      `Float64Array(16)` that `runProjection` allocates once, only under net sizing (at most 16 entries: N ≤ 15 with a fraction), and
      passes explicitly. No module state, so no `engine-purity.json` entry.
-   - `export function netReserveTarget(G, spend, bondYears)`: when every `G[k]` of the window is 0, `spend * bondYears` (today's
-     expression: a window with no benefit is the gross target to the bit, AC2); otherwise `Σ_{k<⌊N⌋} max(0, spend - G[k]) + (N - ⌊N⌋)
-     × max(0, spend - G[⌊N⌋])`. Under `'gross'` the engine never calls it (today's expressions verbatim). The build's tranches likewise:
+   - **The survivor's spending (spec decision 11, recommended "apply"):** `fillReserveWindow` also writes `F[k]`, the spending factor of
+     window year `year + k`: `pct(inputs.survivorSpendingPct)` when that year is at or after `deathYear` and this year is not yet in the
+     survivor period (where `S` already carries the cut), else 1. `F` is a second per-run `Float64Array(16)` beside `G`; a window with a
+     death counts as "not all zero" (return `true`) so the net path runs. `netReserveTarget` reads `max(0, spend * F[k] - G[k])`, and the
+     build's `reserveExpense` closure multiplies `projectedExpense(y)` by the same factor for `y >= deathYear`. If the owner rules
+     "accept", drop `F` (the reopen table).
+   - `export function netReserveTarget(G, F, spend, bondYears)`, called only when `fillReserveWindow` returned `true` (a window with no
+     benefit takes today's gross expression at the call site, so AC2 holds by construction): `Σ_{k<⌊N⌋} max(0, spend - G[k]) + (N - ⌊N⌋)
+     × max(0, spend - G[⌊N⌋])`, summed in `k` order. Under `'gross'` the engine never calls it (today's expressions verbatim). The build's tranches likewise:
      `planBondLadder`'s ladder already sums tranches, so with no benefit the sum is today's to the bit.
 2. **`bond-ladder.js`** (`planBondLadder`): an optional `reserveExpense = projectedExpense` parameter read by the ladder's tranches only
    (the bridge's tranches keep `projectedExpense`). Canada passes none: its call is unchanged and bit-identical.
@@ -100,13 +111,16 @@ Run alone and shuffled, plus `tests/unit/us/plan-fingerprint.test.js`. Commit.
    inputs.ageA + y, inputs.ageB + y, Math.pow(1 + source.inflation, y), singlePerson, deathYear, deceasedIsA))` (the projected price
    level, as `projectedExpense`'s own, which also reads `ageA + year`; a closure built once per run, not on the hot path). The death
    fields are resolved before the ladder today (`bridgeOverAt` reads them just above it). Gross: the call is unchanged. Under
-   `sizeNet`, also `const reserveG = new Float64Array(16);` here (once per run).
+   `sizeNet`, also `const reserveG = sizeNet ? new Float64Array(16) : null, reserveF = sizeNet ? new Float64Array(16) : null;` here (once per run). A single person's `inputs.ageB` / the
+   loop's `ageB` is `null`, so `ageB + k` passes a number the single branch never reads (say so in a comment). B's age in the loop is
+   `inputs.ageB + year`, not incremented; the window passes `ageB + k` as the engine's own expression would give in year `year + k`.
 4. At the year top, before the passes (after `factor`, `deathYear` and `singlePerson` are known for the year), under `sizeNet` only:
-   `fillReserveWindow(ctx, reserveG, year, bondYears, age, ageB, factor, singlePerson, deathYear, deceasedIsA)`. The investable at the start of the year
+   `const windowG = sizeNet && fillReserveWindow(ctx, reserveG, reserveF, year, bondYears, age, ageB, factor, singlePerson, deathYear, deceasedIsA);`
+   (a year-top `const`, read by every pass; not pass-dependent, so no snapshot). The investable at the start of the year
    for the cap is read at the target sites (below), not here.
 5. The two targets (find by their text):
    ```js
-   const bondBase = mode.bucketStrategy ? (sizeNet ? netReserveTarget(reserveG, expensesFull - lumpExpense, bondYears) : (expensesFull - lumpExpense) * bondYears) : 0;
+   const bondBase = mode.bucketStrategy ? (windowG ? netReserveTarget(reserveG, reserveF, expensesFull - lumpExpense, bondYears) : (expensesFull - lumpExpense) * bondYears) : 0;
    let bondTarget = mode.bucketStrategy ? (glideYears > 0 ? bondBase * glideF : bondBase) : null;
    ```
    Keep the gross expression's evaluation order: today's `(expensesFull - lumpExpense) * bondYears * glideF` is `(a × N) × g`, which the
@@ -122,6 +136,11 @@ Run alone and shuffled, plus `tests/unit/us/plan-fingerprint.test.js`. Commit.
    ```
    (`let` instead of `const`: a per-pass local, not a year-loop `let` the snapshot must rewind, because it is recomputed every pass.)
    With both settings off the code takes today's expressions, so the off case is bit-identical by construction.
+5b. **The capped size for the readout** (a new result field, `reserveCappedAt`: the first retired year's capped target when the cap
+   binds in it, else `null`). It is known only inside the year body, so it is a year-loop `let` written at the cap block in the first
+   maintained year, and it goes in `scalarSnapshot` / its restore (as `bridgeFilled` does) or is written once after the year's
+   convergence; the implementer picks one and says which. `tests/snapshot.js` leaves it out by name beside `reserveYearToday` (a
+   display-only report: `us.json` must not move, AC1). Task 3 tests it.
 6. Every reader of the two targets already takes them (the trims, `surplusBondTarget`, both `refillBondReserve` calls, `wopts.bondTarget`).
    Grep `bondYears` in the year body: any other reserve-size read (the readout's `reserveYearToday` reads `ladder.ladderTarget`, which is
    now net under `'net'`: intended) is listed in the commit message.
@@ -142,9 +161,14 @@ round numbers: inflation 0 where the case allows (`medicalInflation` equal to it
 `medicareYearly: 0`, `acaEnabled: false`, IRMAA off: so `expensesFull` is the spending alone; check one row's `expenses` equals the
 spending before relying on it), no LTC, renters with a flat rent or rent 0, no loans, no lumps.
 
+**One account where exact.** The trim splits the excess pro rata across accounts, so where a case can use a household whose
+investable is all in one account (traditional only, no brokerage, no Roth, no cash beyond the engine's own), the trimmed bonds are
+compared with `toBe`; the written-out tolerance below is only for a case that needs several accounts. The partners are the same age in
+every couple case.
+
 **How a target is observed.** No row carries `bondTarget` / `stdBondTarget`. Observe it through the trim, as
 `tests/unit/us/bond-glide.test.js` does: a held reserve above the target (`bondStart: 'held'`), a surplus household (income above
-spending, so no draw mixes in), `bondReturn: 0` and stock and bond returns that keep the arithmetic exact; the reserve's bonds after
+spending, so no draw mixes in: the surplus comes from a not-earned income-list stream, which `G` does not count), `bondReturn: 0` and stock and bond returns that keep the arithmetic exact; the reserve's bonds after
 the year's trim equal the target. The trim splits the excess pro rata across the accounts, so the sum of the per-account bonds is
 compared with a written-out tolerance of 1e-6 (`Math.abs(a - b) <= 1e-6`, as `bond-glide.test.js`), not `toBe`. Where a case can read
 a target with no trim (the floor at 0: nothing bought), it is exact.
@@ -157,10 +181,14 @@ a target with no trim (the floor at 0: nothing bought), it is exact.
    64 is 3 × 80,000 + 2 × 41,000 = 322,000; at 66, 80,000 + 4 × 41,000 = 244,000; from 67, 5 × 41,000 = 205,000. A fractional
    `bondYears: 2.5` at 66: 80,000 + 41,000 + 0.5 × 41,000 = 141,500. The `guaranteedIncomeAt` check: equal (`toBe`) to
    `socialSecurityIncome(...).ss + pensionIncome(...).pension` at each window year.
-4. **Pensions and the cut:** a pension from 65 nets from its year; `ssBenefitCutPct` from a year inside the window raises that
-   year's net draw by the cut.
-5. **The survivor:** a modeled death of A inside the window: from the death year on the window reads the survivor's benefit (the
-   higher of the two at `'atClaim'`) and B's pension alone; before it, both.
+4. **Pensions and the cut** (case 3's couple, plus A's pension $12,000 a year from 65 and `ssBenefitCutPct: 20` from the year A is
+   68): at 64 the target is 80,000 + 2 × 68,000 + 29,000 + (80,000 - 12,000 - 0.8 × 39,000 =) 36,800 = 281,800 (64: no benefit; 65-66: the
+   pension; 67: both benefits and the pension; 68: the cut); check the cut's start
+   year against `ssPaidShare` and restate the figure if the cut starts in another year of the window.
+5. **The survivor** (case 3's couple, no pension, A dies at 69, `survivorSpendingPct` as decision 11 rules): at 67 the target is
+   2 × 41,000 + 3 × (S' - 24,000), where `S'` is 80,000 if the window keeps today's spending (decision 11 "accept") or 80,000 × the
+   survivor percentage if the window applies the survivor cut to its years from the death (decision 11 "apply"). Hand-compute the
+   chosen one; the survivor's benefit is A's 24,000 (the higher at `'atClaim'`).
 6. **The floor:** benefits above spending in every reserve year: the target 0, nothing bought at the build, the readout's
    `ladderTarget` 0.
 7. **The build:** the ladder target equals the hand sum of the net tranches (projected at the plan's inflation, 2% in this case,
@@ -169,9 +197,12 @@ a target with no trim (the floor at 0: nothing bought), it is exact.
    the target is 200,000; the trim moves the excess to stocks in the same account (traditional bonds down, traditional stocks up, no
    tax, no brokerage sale); at a target below the cap nothing changes; before the first maintained year (the ramp) the ramp's buys are
    uncapped; the bridge's bonds are counted in the portfolio and not trimmed.
-9. **The glide and the trigger compose:** glide 5 × the net target in year 2 of the glide; with `bondDrawdownPct: 10` a triggered year
+9. **The glide and the trigger compose:** glide 5 × the net target in year 2 of the glide (case 3's couple at 66, `bondGlideYears:
+   5`: 244,000 × the glide factor the glide's own test writes out for year 2); with `bondDrawdownPct: 10` a triggered year
    keeps the lifelong reserve above its (capped) target untrimmed, as Step 3 does.
-10. **A stub year:** a plan start month: the window and the cap read the whole year's figures (`expensesFull`).
+10. **A stub year:** a plan start month: the window reads the whole year's spending (`expensesFull`), so the target equals case 3's
+    at the same age; the cap reads the portfolio at the start of the stub year (not pro-rated).
+12. **The readout field:** `reserveCappedAt` is the capped target in case 8, `null` with the cap off and when it does not bind.
 11. **The standard projection moves** under `'net'` for a couple with benefits (the end value differs), and the cliff plan made with
     it set fingerprints differently.
 
@@ -190,15 +221,16 @@ Run alone, shuffled, and `npm run test:unit:us`. Commit.
   `src/us/ui/inputs/bond-buy-buttons.js` beside the buy buttons, or a new `bond-sizing-buttons.js` with its line-1 purpose) that calls
   `applyEdit(choiceEditLabel(...))`, `syncControls`, `render` and `saveInputs` as those do; its `wire…()` call in `src/us/main.js` where
   the others are wired; the active / `aria-checked` block in `src/us/ui/inputs/sync-controls.js`; `npm run analyze` for a new module.
-  Both fields hide when `bondYears` is 0, as the glide's does (check `syncControls`' bond group; follow what the glide does).
+  Both fields stay visible at `bondYears` 0, as the glide's and the trigger's do (no UI module hides them).
 - `index.html`: the two fields right after `bondYears`, before `bondGlideYears` (the spec's copy; `<small>` under ~70 characters; tips
   as `button.info-tip` inside `<span class="info-nw">`). The `bondYears` tip's added clause.
 - `render.js`: the readout's unit under net, the zero-target sentence (owned bonds counted as stocks when the net target is 0,
   instead of "about 0.0 years of your reserve" at the sliders' readout, ~160), and the capped size when the first retired year's
-  capped target is below the fill (the readout needs that figure from the run: a new result field, a whole-dollar const set once).
+  capped target is below the fill (reads Task 2's `reserveCappedAt`). The owned sliders' cap (`reserveYearToday`) guards a net ladder
+  of 0 as `render.js` ~160 already guards its division.
 - The print report's two rows (only when set).
 - README: the bond reserve lines gain one sentence. US badge V240 → V241.
-- With the owner's OK: `npm run snapshot:update` (`ui_us.json` only; `git diff tests/snapshots/us.json` empty).
+- With the owner's OK: `npm run snapshot:update` (`ui_us.json` only, its second move; `git diff tests/snapshots/us.json` empty).
 - The UI test: both fields exist at their defaults; set `'net'` + `change` on an income-set couple: `__test_flushRender()`, the standard
   rows (`window.fireProjectionRows`) differ from gross and the readout says "net"; set 25 on a household where the cap binds in the
   standard run: the rows differ; Undo restores each. Mobile 390×844: no horizontal scroll.
@@ -248,6 +280,7 @@ touches, commit. Then stop and report to the owner. No push, no PR without the o
 | 2 this year's net × N | `netReserveTarget` reads `RESERVE_G[0]` only (`max(0, spend - G(t)) × N`); the build's tranches likewise from the first retired year; Task 3 case 3's figures change; AC3 uses the scratch's "this year's × N" columns. |
 | 3 another cap level, or a cap relative to something else | The level: the default, the clamp and AC3's column. A cap in years of the net draw or relative to the gross reserve: re-plan. |
 | 4 net sizing as the behaviour for everyone (no setting) | No `bondSizing` input; the engine always nets; every plan with a reserve and benefits moves (golden, `us.json`, the suites' picked households need `'gross'`-equivalent pins that no longer exist): a separate, larger PR with 0b's process and the owner's OK for every baseline. |
+| 11 accept the survivor asymmetry instead | Drop `F` and the build closure's factor; `netReserveTarget(G, spend, bondYears)`; a death alone no longer makes the window "not all zero"; Task 3 case 5 takes `S' = 80,000`. |
 | 5b trim to the cap in a down year too | The bucket mode's lifelong trim runs when `!bucketDown || glideYears > 0 || (capF > 0 && bondTarget < the reserve)`; Task 3 adds the case; re-measure (no scratch row). |
 | 5 cap the build too | The ladder target capped at the day-one placement against the opening portfolio (measured: no material change) and the ramp's yearly goal at the ramp year's portfolio (unmeasured); re-measure. |
 | 6 net the bridge too | `planBondLadder`'s bridge tranches and the surplus's `bridgeTarget` read the net draw; `bridgeNeed` likewise; re-measure AC7. |
