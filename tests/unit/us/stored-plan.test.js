@@ -7,6 +7,9 @@ import { usPlan } from '../helpers/us-plan.js';
 import { makeCounter } from '../helpers/count.js';
 import { GAP_CASES } from '../helpers/scan-grid.mjs';
 
+// picked at the retire-now build (bond reserve Step 4)
+const pickedWorld = async () => { const w = await world(); (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true); return w; };
+
 const c = makeCounter();
 // bondYears 0: these cases are about the stored-plan verdict, not the bond reserve; with 5 reserve years (the old default) the maintained reserve
 // (Batch 5 step 5b) moves CA's kept brackets and verdicts off the ones the cases below need, so the reserve is switched off.
@@ -40,7 +43,7 @@ const STORED_KEYS = ['used', 'reason', 'depletedAge', 'homeDrawAge', 'value', 'c
 // A fresh world with the bracket search on or off; `run(patch, opts)` sets the state and plans it (asserting a set stored plan
 // survived the guard).
 async function setup({ searchOff = false } = {}) {
-  const w = await world();
+  const w = await pickedWorld();
   (await w.load('us/core/test-hooks.js')).testHooks.testBracketSearchOff = searchOff;
   const store = await w.load('shared/core/store.js');
   const { computeCliffPlan } = await w.load('us/core/projection/run-projection.js');
@@ -54,7 +57,7 @@ async function setup({ searchOff = false } = {}) {
 }
 
 it('storedPlanVerdict: depletion, then the home draw, then the score beyond max($1, 0.1% of the stored score)', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const { storedPlanVerdict: v } = await w.load('us/core/cliff-plan/solver.js');
   const at = (depletedAge, homeDrawAge, score) => ({ depletedAge, homeDrawAge, score });
   c.expect(v(at(89, null, 9e9), at(90, null, 0))).toBe('depletes');
@@ -325,7 +328,7 @@ it('cliffPlanSummary: a used stored plan reads "Applied plan:" with no "not used
 // field as saved; a well-formed `conv` survives; a malformed one drops the stored plan, not the state, and so does an empty map
 // (Fable M-1: an empty `conv` is null, as for `orders` and `splits`).
 it('the stored plan with conv: a legacy v1 plan migrates, a valid conv survives, a malformed conv drops the plan', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const store = await w.load('shared/core/store.js');
   const { makePlan } = await w.load('us/core/cliff-plan/plan-shape.js');
   const base = makePlan({ intents: { 60: { kind: 'under', line: 'aca400', ret: 'H' } }, family: 'all', bracket: 22, bracketFrom: 22 });
@@ -351,7 +354,7 @@ it('the stored plan with conv: a legacy v1 plan migrates, a valid conv survives,
 
 // ---- Part 3 of the optimizer plan quality work: a stored plan with a history objective (D1, D4, D5, D16) ----------------------
 it('historyPlanVerdict: not fresh is stale; fresh, an earlier depletion or home draw loses; else kept whatever the score', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const { historyPlanVerdict: v } = await w.load('us/core/cliff-plan/solver.js');
   const at = (depletedAge, homeDrawAge) => ({ depletedAge, homeDrawAge });
   c.expect(v(at(null, null), at(null, null), false)).toBe('stale');

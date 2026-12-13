@@ -8,10 +8,13 @@ import { world } from '../helpers/world.js';
 import { scanHouseholds } from '../helpers/scan-grid.mjs';
 import { usPlan } from '../helpers/us-plan.js';
 
+// picked at the retire-now build (bond reserve Step 4)
+const pickedWorld = async () => { const w = await world(); (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true); return w; };
+
 const householdOf = (el) => scanHouseholds({ mode: 'smooth', conversions: true }).find((x) => x.name.startsWith('single person; age 66; 401(k) 1500k A; taxable 300k; spending 130k; elections ' + el));
 
 it('choose at 24% drops three met stay-unders that the superset holds', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   await w.setState(householdOf('none').patch);
   const { makePlan } = await w.load('us/core/cliff-plan/plan-shape.js');
   const store = await w.load('shared/core/store.js');
@@ -25,7 +28,7 @@ it('choose at 24% drops three met stay-unders that the superset holds', async ()
 
 it('the plan keeps the superset: 86 / 83 on every election', async () => {
   for (const el of ['none', 'rule55', 'sepp']) {
-    const w = await world();
+    const w = await pickedWorld();
     await w.setState(householdOf(el).patch);
     const { computeCliffPlan } = await w.load('us/core/projection/run-projection.js');
     const { plan, report } = computeCliffPlan(await w.ctx());

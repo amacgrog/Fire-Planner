@@ -25,9 +25,10 @@ import { renderUnusualAssumptions } from '../../../shared/ui/results/unusual-war
 import { cliffPlanStore } from '../../core/cliff-plan-store.js';
 import { cliffPlanSummary, refreshCliffPlan } from '../../core/cliff-plan/planning.js';
 import { STATE_TAX_NOT_MODELED_NOTE, stateTaxTipText } from '../../core/tax/state-rules.js';
-import { retirementTotal } from '../../core/accounts/account-ledger.js';
+import { openingAccounts, retirementTotal, sumSlots } from '../../core/accounts/account-ledger.js';
 import { annotateAppealRows, annotateInheritedRows, annotateSolverRows } from './table-annotations.js';
 import { renderChartView } from '../charts/chart-view.js';
+import { bondBuyYearsText } from '../inputs/fields.js';
 import { renderGroupSummaries } from '../inputs/render-group-summaries.js';
 import { renderSsBasisNotes } from '../inputs/ss-basis-notes.js';
 import { renderSsSurvivorNotes } from '../inputs/ss-survivor-inputs.js';
@@ -104,18 +105,75 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
     document.getElementById('bondLadder').textContent = compact(
       displayValue(bondAtRetirement, bondRow.year, bondRow.cumFactor),
     );
-    // A plan that retires this year with the default build: say the reserve is built over the first retired years, and that
-    // held is the choice for someone who already owns the bonds (held is opt-in; the buttons follow state.bondStart).
+    // A plan that retires this year with the default build buys its reserve on day one inside the retirement accounts (a swap, no
+    // tax); the note says what the accounts could not hold and what the bridge got. Held is opt-in and has no note.
     const bondNote = document.getElementById('bondStartNote'),
       bondYearsNow = getBondYears(state),
-      // A bridge already over at retirement does not widen the window (the run reports the size it used).
-      bridgeYearsNow = selected.bridgeYearsEff ?? getBridgeYears(state);
-    bondNote.hidden = !(selected.retirementYear === 0 && state.bondStart === 'build' && (bondYearsNow > 0 || bridgeYearsNow > 0));
-    if (!bondNote.hidden) {
-      // The build window is the larger of the two reserves' lengths.
-      const n = Math.max(Math.ceil(bondYearsNow), Math.ceil(bridgeYearsNow));
-      bondNote.textContent = `You retire this year: the reserve is built over your first ${n === 1 ? 'year' : n + ' years'}. Choose held if you already own these bonds.${getBondGlideYears(state) > 0 && bondYearsNow > 0 ? ` The bought reserve then moves to stocks over ${getBondGlideYears(state)} years.` : ''}`;
+      // A bridge already over at retirement is not bought (the run reports the size it used).
+      bridgeYearsNow = selected.bridgeYearsEff ?? getBridgeYears(state),
+      retireNowBuild = selected.retirementYear < 1 && state.bondStart === 'build' && (bondYearsNow > 0 || bridgeYearsNow > 0);
+    bondNote.hidden = !retireNowBuild;
+    if (retireNowBuild) {
+      const parts = [];
+      if (bondYearsNow > 0) {
+        // What the owned bonds already held (the reserve held less the day-one purchase; within a dollar of the rounding).
+        const bought = selected.reserveBoughtNow ?? 0,
+          already = Math.round(selected.ladderTarget - selected.reserveShortNow - bought);
+        if (already > 1 && bought > 0)
+          parts.push(`You retire this year: ${money(already)} of the reserve is already in bonds, and ${money(bought)} is bought today inside your retirement accounts (a swap, no tax).`);
+        else if (already > 1 && selected.reserveShortNow > 0) parts.push(`You retire this year: ${money(already)} of the reserve is already in bonds.`);
+        else if (already > 1) parts.push('You retire this year, and the reserve is already in bonds.');
+        else if (bought <= 0 && selected.reserveShortNow > 0) parts.push('You retire this year: no retirement-account money could buy the reserve.');
+        else parts.push('You retire this year, so the reserve is bought today inside your retirement accounts (a swap, no tax).');
+        if (selected.reserveShortNow > 0)
+          parts.push(`The reserve holds ${money(selected.ladderTarget - selected.reserveShortNow)} of ${money(selected.ladderTarget)}; the planner does not sell brokerage stocks to buy the rest, now or later.`);
+      }
+      if (bridgeYearsNow > 0) {
+        const fromCash = selected.bridgeFromCash > 0 ? `${money(selected.bridgeFromCash)} of spare cash went into bridge bonds` : '',
+          notBought = selected.bridgeShortfall > 0 ? `${fromCash ? 'the other ' : ''}${money(selected.bridgeShortfall)} is not bought: the planner does not sell brokerage stocks for it` : '';
+        if (fromCash || notBought) parts.push(`${[fromCash, notBought].filter(Boolean).join('; ')}.`.replace(/^./, (c) => c.toUpperCase()));
+      }
+      if (getBondGlideYears(state) > 0 && bondYearsNow > 0) parts.push(`The bought reserve then moves to stocks over ${getBondGlideYears(state)} years.`);
+      bondNote.textContent = parts.join(' ');
+      bondNote.hidden = parts.length === 0;
     }
+    // "Bonds you own now": shown with Build and a reserve or a bridge (with a bridge and no reserve, the brokerage slider alone: the
+    // bridge is brokerage only). Each readout: the slider's dollars (the opened balances, single-aware), the years of the reserve they
+    // equal (reserveYearToday: one reserve year in today's dollars, the cap's unit, so a slider at the reserve's years shows exactly
+    // that many and no above line) and what lies above the reserve's target (counted as stocks).
+    const nowGroup = document.getElementById('bondNowGroup'),
+      nowShown = state.bondStart === 'build' && (bondYearsNow > 0 || bridgeYearsNow > 0);
+    nowGroup.hidden = !nowShown;
+    if (nowShown) {
+      const opened = openingAccounts(state),
+        totals = { trad: sumSlots(opened.trad), roth: sumSlots(opened.roth), taxable: state.taxable },
+        above = selected.ownedAbove,
+        glideN = bondYearsNow > 0 ? getBondGlideYears(state) : 0,
+        // above the bridge's target when there is no retirement reserve
+        target = bondYearsNow > 0 ? 'reserve' : 'bridge';
+      for (const [kind, key] of [['trad', 'bondNowTradPct'], ['roth', 'bondNowRothPct'], ['taxable', 'bondNowTaxablePct']]) {
+        const field = document.getElementById(key).closest('.range-field'),
+          show = kind === 'taxable' || bondYearsNow > 0;
+        field.hidden = !show;
+        if (!show) continue;
+        const dollars = Math.round(totals[kind] * (state[key] / 100)),
+          years = selected.reserveYearToday > 0 ? dollars / selected.reserveYearToday : 0,
+          over = above ? above[kind] : 0;
+        // The glide sentence only on the retirement accounts' readouts (brokerage bonds may sit in the bridge, which does not glide);
+        // with bonds above the reserve it follows the above line and names the rest (the part above is counted as stocks already).
+        const glides = glideN > 0 && kind !== 'taxable';
+        document.getElementById(key + 'Readout').textContent = dollars > 0
+          ? over > 0
+            ? `${money(dollars)} in bonds (about ${years.toFixed(1)} years of your ${target}). ${money(over)} of it above your ${target}, counted as stocks. Lower the stock return or raise the ${target} years to reflect it.${glides ? ` The rest moves to stocks over ${glideN} years.` : ''}`
+            : `${money(dollars)} in bonds (about ${years.toFixed(1)} years of your ${target})${glides ? `; it moves to stocks over ${glideN} years` : ''}`
+          : '';
+      }
+    }
+    // Step 4 (H14): when a Build plan buys, shown with Build and a reserve or a bridge for a plan retiring later (the engine's own
+    // test, retirementYear < 1 after the death clamp: a plan retiring now buys on day one and ignores both fields).
+    const buyShown = nowShown && selected.retirementYear >= 1;
+    document.getElementById('bondBuyGroup').hidden = !buyShown;
+    if (buyShown) document.getElementById('bondBuyYearsOut').textContent = bondBuyYearsText(state.bondBuyYears, bridgeYearsNow, Math.floor(selected.retirementYear));
     // The glide's method-panel paragraph and clauses show only while it is on (a reserve of 0 years has nothing to move).
     const glideNow = bondYearsNow > 0 ? getBondGlideYears(state) : 0,
       glideNote = document.getElementById('bondGlideMethodNote');
@@ -125,17 +183,21 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
     const fundedYears = selected.ladderTarget
       ? bondAtRetirement / (selected.ladderTarget / getBondYears(state))
       : 0;
-    // The split the reserve held at the fill, when the accounts could not meet the slider (the one that fell short is named).
+    // The split the reserve held at the fill, when it is off the slider: the bonds owned now put one account past its share
+    // (splitFromOwned), or the accounts could not meet the slider (the one that fell short is named).
     const heldPct = selected.bondSplitHeld,
       splitOff = heldPct !== null && heldPct !== undefined && Math.abs(heldPct - state.bondTradPct) >= 1;
-    document.getElementById('bondSplitNote').textContent = splitOff
-      ? `Held ${heldPct}/${100 - heldPct} at retirement: not enough in ${heldPct > state.bondTradPct ? 'Roth' : 'traditional'}.`
-      : '';
+    document.getElementById('bondSplitNote').textContent = !splitOff
+      ? ''
+      : selected.splitFromOwned
+        ? `Held ${heldPct}/${100 - heldPct} at retirement: the split reflects where you hold your bonds now.`
+        : `Held ${heldPct}/${100 - heldPct} at retirement: not enough in ${heldPct > state.bondTradPct ? 'Roth' : 'traditional'}.`;
     // The bridge's shortfall at the fill (the brokerage account was too small for the target), hidden at 0.
     const bridgeShortNote = document.getElementById('bridgeShortNote'),
       bridgeShort = selected.bridgeShortfall > 0 ? selected.bridgeShortfall : 0;
-    bridgeShortNote.hidden = bridgeShort === 0;
-    bridgeShortNote.textContent = bridgeShort > 0 ? `Bridge short by ${money(bridgeShort)}: the brokerage account is too small.` : '';
+    // (a retire-now Build plan says it in #bondStartNote, so this note hides for it)
+    bridgeShortNote.hidden = bridgeShort === 0 || retireNowBuild;
+    bridgeShortNote.textContent = bridgeShort > 0 && !retireNowBuild ? `Bridge short by ${money(bridgeShort)}: the brokerage account is too small.` : '';
     document.getElementById('bondLadderSub').textContent =
       `${fundedYears.toFixed(1)} years of projected costs funded`;
     // Months PR 3: the payoff's month and year come from the run (mortgageResultAges: payoffYearIdx / payoffCalMonth, null with no

@@ -14,6 +14,7 @@ export const testHooks = {
   testConvSizingOff: false, // switch off the cliff plan's per-year conversion sizing (Batch 5 step 5b piece 3; ships on since V148)
   sizedTrials: null, // Optimize's sized trials, k (null: SIZED_TRIALS of src/us/core/optimizer/plan-search.js; Batch 5 step 5, Task 4)
   splitCheckCalls: 0, // evaluations of the split lever's eligibility (wd.splittable; Batch 5 step 4d)
+  bucketPenaltyAwareCalls: 0, // bond reserve Step 4 (Task 4a): the bucket strategy's penalty-aware draws (runWithdraw; H11's test)
   heldFills: 0, // S4 Task 10: the held-kind test's fill calls (one per gated pass at most; run-projection.js, the row's convHeldBy)
   // Batch 5 follow-ups S1, Task 2f: the replay check (ctx.test.replayCheck; tests/replay_check.js) and the IRMAA holds off
   // (ctx.test.irmaaHoldOff, the gate test), read into storeRunContext's test literal; set through the assign functions below.
@@ -27,6 +28,9 @@ export const testHooks = {
   testAcaBrakeOff: false,
   // PR 2 (IRC 219(g)): the IRA deduction phase-out off (ctx.test.iraPhaseoutOff): the deduction is never limited (the comparison run)
   testIraPhaseoutOff: false,
+  // Bond reserve Step 4: the pre-Step 4 retire-now build (ctx.test.retireNowBuild): a 'build' plan retiring in year 0 ramps its
+  // reserve over its first retired years again, as before the day-one purchase (the suites whose household was picked at it)
+  testRetireNowBuild: false,
   // The replay check's counters: a replayed or forced pass (or a seeded phase's first pass) that did not repeat its source exactly,
   // and the passes checked per kind (the forced pass, the replays R2-R6, the seeds P1-P5, S1 and P4 of the site table).
   replayMismatch: 0,
@@ -64,4 +68,9 @@ export function assignAcaBrakeOff(on) {
 // The IRA deduction phase-out off (testHooks.testIraPhaseoutOff; PR 2): every traditional IRA dollar deducted, as before IRC 219(g).
 export function assignIraPhaseoutOff(on) {
   testHooks.testIraPhaseoutOff = on === true;
+}
+// The pre-Step 4 retire-now build (testHooks.testRetireNowBuild; bond reserve Step 4): a retire-now 'build' plan ramps over its first
+// retired years, as before the day-one purchase.
+export function assignRetireNowBuild(on) {
+  testHooks.testRetireNowBuild = on === true;
 }

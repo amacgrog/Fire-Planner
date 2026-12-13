@@ -25,6 +25,7 @@ const withoutCashFlow = (rows) => rows.map((r) => {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('file://' + path.resolve(__dirname, '..', 'dist', 'Planner_US.html'));
   await page.waitForTimeout(300);
+  await page.evaluate(() => window.__test_setRetireNowBuild(true)); // picked at the retire-now build (bond reserve Step 4)
   const near = (a, b, tol, msg) => assert(Math.abs(a - b) <= tol, `${msg}: ${a} vs ${b}`);
 
   const W2 = (o) => ({ amount: 30000, startAge: 50, endAge: 60, followGrowth: false, growth: 0, owner: 'A', kind: 'wages', healthPremium: 6000, ...o });
@@ -635,6 +636,14 @@ const withoutCashFlow = (rows) => rows.map((r) => {
     assert(r.absent > 0, `cliff plan replay: absent lines counted (${r.absent})`);
     assert(r.absentOff, 'cliff plan replay: absent lines replay the natural year (= off)');
     console.log(`  cliff plan replay: stream ${amount}, ${r.n} intents, absent +${r.absent}`);
+    // The replay and the absent-line identities with the switch off too (the production path; bond reserve Step 4 Task 4a), at the
+    // amount found above; the intent count is logged, not required (it is the picked household's).
+    await page.evaluate(() => window.__test_setRetireNowBuild(false));
+    const rOff = await replay(amount);
+    await page.evaluate(() => window.__test_setRetireNowBuild(true));
+    assert(rOff.same, 'cliff plan replay (switch off): apply(choose intents) equals choose');
+    assert(rOff.absentOff, 'cliff plan replay (switch off): absent lines replay the natural year (= off)');
+    console.log(`  cliff plan replay (switch off): stream ${amount}, ${rOff.n} intents`);
   }
 
   // historical path: a constant-return path (the plan's own assumptions); year 0 matches the standard run.

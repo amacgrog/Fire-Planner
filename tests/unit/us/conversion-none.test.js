@@ -13,6 +13,9 @@ import { usPlan } from '../helpers/us-plan.js';
 import { scanHouseholds } from '../helpers/scan-grid.mjs';
 import { createRequire } from 'node:module';
 
+// picked at the retire-now build (bond reserve Step 4)
+const pickedWorld = async () => { const w = await world(); (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true); return w; };
+
 const require = createRequire(import.meta.url);
 const { scenarios } = require('../../snapshot_scenarios.js');
 const { legacyToAccounts } = require('../../legacy_balances.js');
@@ -30,7 +33,7 @@ const gridOf = (filing, age, trad, taxable, spending, elections) => scanHousehol
 // is the value), with its rows.
 async function setup(patch = null, { sizingOn = true } = {}) {
   const sc = scenarios(true).find((s) => s.name === NAME);
-  const w = await world();
+  const w = await pickedWorld();
   const { testHooks } = await w.load('us/core/test-hooks.js');
   testHooks.testConvSizingOff = !sizingOn;
   // Timing pinned to 'end': this test's subject is the no-conversion candidate on households found under it, not the withdrawal timing (the US default is 'mid' since 2026-11-28).
@@ -297,7 +300,7 @@ it('a saved plan in the inputs does not reach the nested planning', async () => 
 });
 
 it('samePlanShape: equal regardless of key order; null equals an absent map', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const { samePlanShape } = await w.load('us/core/cliff-plan/solver.js');
   const x = { kind: 'under', line: 'aca400', ret: 'joint' },
     y = { kind: 'under', line: 'aca400', ret: 'joint' },

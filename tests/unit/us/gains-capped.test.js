@@ -9,6 +9,10 @@ import { usPlan } from '../helpers/us-plan.js';
 import { engine } from '../helpers/engine.js';
 import { GAP_CASES, scanHouseholds } from '../helpers/scan-grid.mjs';
 
+// picked at the retire-now build (bond reserve Step 4)
+// `on` false (Task 4a): the production path (the switch off), for the identities (the replay).
+const pickedWorld = async (on = true) => { const w = await world(); if (on) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true); return w; };
+
 const c = makeCounter();
 // Single, 60, Texas, nothing else: a gain of 10,000 is taxed at 0% (2026 deduction 16,100), so a sale nets its gross.
 const PROFILE = {
@@ -28,7 +32,7 @@ const TAX = { taxable: 200000, taxableBasis: 100000 };
 // newTestWithdrawal of src/us/ui/install-test-hooks.js, through the exported newWithdrawal, as the engine builds one.
 // `mix`: a per-age withdrawal-mix map (optimizerState.withdrawalMixByAge, written before the context is built).
 async function setup(patch = {}, mix = null) {
-  const w = await world();
+  const w = await pickedWorld();
   await w.setState({ stateTax: 'tx', inflation: 0, singlePerson: true, tenure: 'rent', ...patch });
   if (mix) (await w.load('us/core/optimizer-state.js')).optimizerState.withdrawalMixByAge = mix;
   const store = await w.load('shared/core/store.js');
@@ -185,7 +189,7 @@ it('capped: the penalty-aware bucket strategy, up year', async () => {
 
 // ---- The gains-capped eligibility (Task 2) ----
 it('underEligible: traditional-driven as before; gains-driven on a household line only (R0 (c)); natGain absent is the old answer', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const { underEligible } = await w.load('us/core/cliff-plan/solver.js');
   const nat = (p) => ({ natMagi: 90000, natConv: 0, natTrad: 0, natGain: 0, lo: 20000, hi: 300000, canFill: false, ...p });
   const H = { magi: 80000, ret: 'H' },
@@ -224,8 +228,8 @@ const depOf = (d) => (d === null || d === undefined ? Infinity : d);
 const STAY = { kind: 'under', line: 'aca400', ret: 'H' };
 
 // A fresh world on `patch` with the bracket search on (it ships off in tests), as bracket-search.test.js sets it.
-async function searched(patch) {
-  const w = await world();
+async function searched(patch, on = true) {
+  const w = await pickedWorld(on);
   (await w.load('us/core/test-hooks.js')).testHooks.testBracketSearchOff = false;
   await w.setState(patch);
   const { computeCliffPlan } = await w.load('us/core/projection/run-projection.js');
@@ -294,15 +298,18 @@ async function replayEqual(P, makePlan, held) {
 // A run whose choose trace records a stay-under intent in a year with no cappable traditional draw.
 const gainsDriven = (chosen) => chosen.trace.some((t) => t.intent && t.intent.kind === 'under' && t.natTrad === 0);
 
-it('replay: apply of choose reproduces choose with gains-driven intents (TX at its kept bracket, two scan-grid households)', async () => {
+// With the switch on and off (Task 4a): the replay is an identity; the not-vacuous checks (gains-driven, two found) are the picked
+// households' (switch on only).
+it.each([true, false])('replay: apply of choose reproduces choose with gains-driven intents (TX at its kept bracket, two scan-grid households) (switch on: %s)', async (on) => {
   {
-    const { w, P, makePlan, computeCliffPlan } = await searched(TX);
+    const { w, P, makePlan, computeCliffPlan } = await searched(TX, on);
     const B = computeCliffPlan(await w.ctx()).report.keptBracket;
-    c.expect(gainsDriven(await replayEqual(P, makePlan, heldAt(makePlan, B)))).toBe(true);
+    const driven = gainsDriven(await replayEqual(P, makePlan, heldAt(makePlan, B)));
+    if (on) c.expect(driven).toBe(true);
   }
   let found = 0;
   for (const h of scanHouseholds().filter((_, i) => i % 16 === 0)) {
-    const w = await world();
+    const w = await pickedWorld(on);
     await w.setState(h.patch);
     const P = await usPlan(w);
     if (!gainsDriven(P.runPlanMode({ planMode: 'choose', planTrace: true }))) continue;
@@ -310,7 +317,7 @@ it('replay: apply of choose reproduces choose with gains-driven intents (TX at i
     await replayEqual(P, makePlan, null);
     if (++found === 2) break;
   }
-  c.expect(found).toBe(2);
+  if (on) c.expect(found).toBe(2);
 });
 
 it('TX: no missed plan over its planning and its historical cycles', async () => {
@@ -324,7 +331,7 @@ it('TX: no missed plan over its planning and its historical cycles', async () =>
 
 // ---- The home-aware keep rule (Task 3, decision 9) ----
 it('planCandidateBetter: never an earlier depletion or first home draw (null / absent: never), then the score by more than $1, then fewer intents', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const { planCandidateBetter: better } = await w.load('us/core/cliff-plan/solver.js');
   // equal depletion, higher score, earlier home draw: not kept
   c.expect(better({ depletedAge: 90, homeDrawAge: 70, score: 2e6, n: 1 }, { depletedAge: 90, homeDrawAge: 80, score: 1e6, n: 0 })).toBe(false);
@@ -429,6 +436,7 @@ it('property: the kept family never depletes or first draws on the house earlier
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
   // 808: S1 leaves one household moving (scan[94] dropped: its patch check and its 4 loop checks); 814: S3 adds the grid's
-  // entry 11 to the sample (homeAware's 6 checks), the one household that moves
-  expect(c.total).toBe(814);
+  // entry 11 to the sample (homeAware's 6 checks), the one household that moves; 823: the replay with the switch off (bond reserve
+  // Step 4 Task 4a: 3 for TX, 3 for each of the two households found)
+  expect(c.total).toBe(823);
 });

@@ -76,7 +76,8 @@ import { drawTaxable } from './draws.js';
   // sum (projected expenses over bridgeYears from retirement, the last tranche fractional; 0 with
   // no bridge), and the window is as long as the longer of the two. A plan that retires in year 0 builds
   // over its first retired years (rotationEndYear = the window less one), unless its reserve is held from
-  // the start (`held`, bondStart 'held': placeHeldReserve), which gives it an empty window (rotationEndYear -1).
+  // the start (`held`: bondStart 'held', placeHeldReserve; or, US Step 4, a retire-now 'build' plan that buys it on day one,
+  // placeOwnedReserve), which gives it an empty window (rotationEndYear -1).
   export function planBondLadder({ retirementYear, bondYears, bridgeYears = 0, held = false, projectedExpense }) {
     const bondYearsCeil = Math.max(0, Math.ceil(bondYears)),
       bondWhole = Math.floor(bondYears),
@@ -144,6 +145,82 @@ import { drawTaxable } from './draws.js';
       bal.bondTaxable += moved;
       bal.bondTaxableBasis += basisMoved;
     }
+  }
+  // Bond reserve Step 4 (US): the bonds the user owns now (`owned`, { trad, roth, taxable } dollars of the opening balances, from
+  // the bondNow sliders), relabelled into the reserve before year 0's growth (no sale, no tax, no gain), and, for a plan retiring now
+  // (`retirementOnly`), the rest of the reserve bought on day one inside the retirement accounts only.
+  //  - The bridge first (brokerage only): the owned brokerage bonds up to bridgeTarget, carrying their basis share.
+  //  - Then the retirement reserve, up to `target`: owned traditional and Roth bonds first (both scaled by the same fraction when
+  //    they alone exceed it), then what is left of the owned brokerage bonds. Owned bonds above the targets stay stocks
+  //    (`ownedAbove`). Every relabel is clamped to its account's balance.
+  //  - retirementOnly: the rest of the target is moved inside traditional and Roth (fillSplit, a reallocation: no tax); never a
+  //    brokerage sale (what they cannot hold is `reserveShort`). The bridge's rest takes up to cashFree of cash at full basis (as
+  //    placeHeldReserve does); what is still missing is `bridgeShort`. Both shortfalls are 0 when not retirementOnly.
+  //  - It also reports `bought` (what the retirementOnly fill moved; 0 otherwise), `splitFromOwned` (true when the owned relabel
+  //    alone put traditional above target x tradShare or Roth above target x (1 - tradShare), past a dollar of slack) and, with no
+  //    retirement reserve (target 0, a bridge only), ownedAbove.trad and .roth as 0 (those sliders are hidden then).
+  // The caller passes the targets in the unit it caps in (the US engine: today's dollars for a later retirement, Step 4 N1).
+  // placeHeldReserve ('held') is a different rule and is not this function.
+  export function placeOwnedReserve(bal, { target, tradShare = 1, bridgeTarget = 0, owned, retirementOnly = false, cashFree = 0 }) {
+    const fromTaxable = (amount) => {
+      const moved = Math.min(amount, bal.taxable),
+        basisMoved = bal.taxable > 0 ? (bal.taxableBasis * moved) / bal.taxable : 0;
+      bal.taxable -= moved;
+      bal.taxableBasis -= basisMoved;
+      bal.bondTaxable += moved;
+      bal.bondTaxableBasis += basisMoved;
+      return moved;
+    };
+    let fromB = 0;
+    if (bridgeTarget > 0 && owned.taxable > 0) {
+      fromB = fromTaxable(Math.min(bridgeTarget, owned.taxable));
+      bal.bridgeBonds = (bal.bridgeBonds || 0) + fromB;
+    }
+    let trad = 0,
+      roth = 0,
+      taxable = 0;
+    if (target > 0) {
+      trad = owned.trad;
+      roth = owned.roth;
+      const r = trad + roth;
+      if (r > target) {
+        trad *= target / r;
+        roth *= target / r;
+      }
+      trad = Math.min(trad, bal.traditional);
+      roth = Math.min(roth, bal.roth);
+      bal.traditional -= trad;
+      bal.bondTraditional += trad;
+      bal.roth -= roth;
+      bal.bondRoth += roth;
+      const brokerage = Math.max(0, Math.min(owned.taxable - fromB, target - (trad + roth)));
+      if (brokerage > 0) taxable = fromTaxable(brokerage);
+    }
+    // A kind the owned relabel alone put past its share of the target (a dollar of slack: the scaling above is not exact).
+    const splitFromOwned = target > 0 && (trad > target * tradShare + 1 || roth > target * (1 - tradShare) + 1);
+    let reserveShort = 0,
+      bridgeShort = 0,
+      bridgeFromCash = 0,
+      bought = 0;
+    if (retirementOnly) {
+      if (target > 0) {
+        const held = bal.bondTaxable - bridgeHeld(bal) + bal.bondTraditional + bal.bondRoth,
+          want = Math.max(0, target - held);
+        reserveShort = fillSplit(bal, want, Math.max(0, target * tradShare - bal.bondTraditional));
+        bought = want - reserveShort;
+      }
+      if (bridgeTarget > 0) {
+        bridgeFromCash = Math.max(0, Math.min(cashFree, bridgeTarget - bridgeHeld(bal), bal.cash));
+        bal.cash -= bridgeFromCash;
+        bal.bondTaxable += bridgeFromCash;
+        bal.bondTaxableBasis += bridgeFromCash;
+        bal.bridgeBonds = (bal.bridgeBonds || 0) + bridgeFromCash;
+        bridgeShort = Math.max(0, bridgeTarget - bridgeHeld(bal));
+      }
+    }
+    const aboveTrad = target > 0 ? owned.trad - trad : 0,
+      aboveRoth = target > 0 ? owned.roth - roth : 0;
+    return { reserveShort, bridgeShort, bridgeFromCash, bought, splitFromOwned, ownedAbove: { trad: aboveTrad, roth: aboveRoth, taxable: owned.taxable - fromB - taxable } };
   }
   // Tops the bond reserve up toward bondTarget by moving stocks into bonds: traditional first,
   // then Roth, then taxable only as a last resort when neither has anything left to move.

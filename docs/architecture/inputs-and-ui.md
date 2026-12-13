@@ -448,6 +448,52 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   and the note under it (from the constants), so every path that changes the percent relabels it. Both keys are left out of `monteCarloSeed` by name (the
   same paths with and without a cut), and `fingerprintJson` drops them while the percent is 0, so no saved plan goes stale
   until a cut is set. The group summary and the printed report show the cut while it is on.
+- **Bonds you own now (US, bond reserve Step 4).** `bondNowTradPct`, `bondNowRothPct`, `bondNowTaxablePct` (whole percent, 0-100,
+  default 0): the share of the traditional, Roth and brokerage balances that is in bonds today, read by the engine only under
+  `bondStart: 'build'` with a reserve or a bridge ([engine.md](engine.md), "The bonds you own now and the retire-now purchase").
+  Three range sliders (`FIELDS` `type: 'number'`, `min` 0, `max` 100, so MCP takes them) in `#bondNowGroup` under the bond start
+  buttons, each with a readout `<small id="<key>Readout">`. `normalizeState` rounds and clamps each to 0-100 (a blank, `null` or
+  non-number reads 0, as `bondTradPct`), and each `FIELDS` entry's `onInput` hook (`roundBondNowPct`) does the same to an MCP or
+  typed value (2.5 becomes 3), so the state, the readout and the engine agree. The plan fingerprint appends each, after `bondGlideYears`, only away from 0 and only under
+  `'build'` with `bondYears > 0` or `bridgeBondYears > 0` (sliders left behind under Held stale nothing; no saved plan goes stale);
+  `monteCarloSeed` leaves all three out by name. Not in the wizard, not an estimate.
+  The render (`render.js`, beside `#bondStartNote`) fills each readout from the selected run: "$X in bonds (about N years of your
+  reserve)" ("of your bridge" with no reserve), X = the slider's percent times the opened balance (`openingAccounts` sums, single-aware,
+  and `state.taxable`), N = X / `reserveYearToday` (one reserve year in today's dollars, the unit of the engine's cap, so a slider at the
+  reserve's years shows exactly that many and no "above" line; Task 4a, N1; one decimal); the traditional and Roth readouts add "; it moves to stocks over N years" under a glide; when
+  `ownedAbove` for the kind is above 0 it adds "$Y of it above your reserve (your bridge, with no reserve), counted as stocks" and what
+  to do, and under a glide the glide sentence follows it as "The rest moves to stocks over N years." (the part above is stocks
+  already). Each slider has a `range-value` percent output (`inlineOut`). Hiding (N3): `#bondNowGroup` hidden under Held and with no
+  reserve and no bridge; with a bridge and no reserve only the brokerage slider shows. For a retire-now Build plan (`retirementYear < 1`,
+  Build, a reserve or a bridge) `#bondStartNote` says the reserve is bought today inside the retirement accounts, or (Task 4a, from
+  `reserveBoughtNow`) that it is already in bonds (nothing bought) or "$X of the reserve is already in bonds, and $Y is bought today", what they hold of the
+  target (`reserveShortNow`), the spare cash in the bridge (`bridgeFromCash`) and what is not bought (`bridgeShortfall`); it is hidden
+  when empty. `#bridgeShortNote` is hidden for that plan (its sentence is in `#bondStartNote`); Held and later retirees keep "the
+  brokerage account is too small". `#bondSplitNote` (the split held at the fill, off the slider by 1 point or more) says the split
+  reflects where the user holds the bonds now when the run's `splitFromOwned` is true (the owned relabel alone put a kind past its
+  share), and otherwise names the account that fell short (Task 4a).
+- **When a Build plan buys (US, bond reserve Step 4, Task 4c, H14).** `bondBuyStart` (`'retire'` default | `'now'`; a `FIELDS` choice,
+  `manual`, `mcp`, so `normalizeState` guards it through its `values` / `fallback`) and `bondBuyYears` (whole years 0-15, default 0 =
+  the reserve's length; `normalizeState` rounds and clamps it, a blank, `null` or non-number reads 0; a range slider, `FIELDS`
+  `min` 0 / `max` 15 for MCP), read by the engine only for a Build plan retiring later ([engine.md](engine.md), "When a Build plan
+  buys"). The first start button reads "Build it up" (its value stays `'build'`). Under the start buttons `#bondBuyGroup` holds the
+  pair `#bondBuyRetireBtn` / `#bondBuyNowBtn` ("Before retirement" / "Now", `role="radio"`, wired by `wireBondBuyButtons`
+  (`src/us/ui/inputs/bond-buy-buttons.js`: one `applyEdit` per click with a `choiceEditLabel`, then `syncControls`, `render`,
+  `saveInputs`; `syncControls` sets `active` / `aria-checked`) and the slider "Buy over (years)", whose output reads "N years" ("1 year") or, at
+  0, "the reserve's length (N years)" (`bondBuyYearsText` in `fields.js`, from the state's reserve and bridge years; the render
+  rewrites it with the run's `bridgeYearsEff`, so N matches the engine's window and a new reserve size updates it). A window longer
+  than the whole years before retirement (`floor(retirementYear)`, the engine's `lastBuy + 1`; the render passes the run's, typing
+  uses the state's ages) reads what is used, "M years (until you retire)". Its `onInput`
+  hook rounds and clamps (an MCP value such as 2.5 becomes 3, as `normalizeState` would), so the state, the readout, the fingerprint
+  and the engine agree. The group is hidden for Held, for a plan retiring now (`selected.retirementYear < 1`,
+  the engine's test after the death clamp) and with no reserve and no bridge. The plan fingerprint appends each after the bondNow
+  sliders, only away from its default and only under `'build'` with a reserve or a bridge; `monteCarloSeed` leaves both out by name.
+  The wiring also inserts `#bondBuyMethodClause` (" (or from now, if you choose)") into the bond reserve line of the shared
+  `methodAssumptions.html` partial (`insertBondBuyMethodClause`, in `wireBondBuyButtons`; it throws if the sentence is gone), so the
+  clause is US-only and Canada's page (text and DOM) is unchanged. The insertion is coupled to that partial's wording: it finds the
+  `<li>` starting "The bond reserve is sized" and splits its text node right after "built in the years before retirement", so
+  rewording either phrase in the partial breaks the US page at start-up (the throw); `test_bond_reserve.js` (H14 block) asserts the
+  clause's text and the whole line around it. Not in the wizard, not an estimate, not searched.
 - MCP tool hooks (`read_fire_projection`, `update_fire_assumptions`) in
   `src/shared/ui/mcp-tools.js`, registered by `registerMcpTools()` (called near the end of
   `main.js`) if `document.modelContext` exists. The input

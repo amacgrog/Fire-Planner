@@ -14,6 +14,9 @@ import { it, expect } from 'vitest';
 import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 
+// picked at the retire-now build (bond reserve Step 4)
+const pickedWorld = async () => { const w = await world(); (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true); return w; };
+
 const ZERO = { taxable: 0, cash: 0, tradIraA: 0, tradIraB: 0, trad401kA: 0, trad401kB: 0, rothIraA: 0, rothIraB: 0, roth401kA: 0, roth401kB: 0, hysaRate: 0 };
 // tests/se_health.js's FP (Task 9a single, working, self-employed, no draws), with no medical inflation and no plan.
 const FP = {
@@ -38,7 +41,7 @@ const MIX = {
 };
 
 async function setup(patch) {
-  const w = await world();
+  const w = await pickedWorld();
   await w.setState({ bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b)
   const { testHooks } = await w.load('us/core/test-hooks.js');
   const e = await engine(w);
@@ -104,7 +107,7 @@ it('legal bound: the settled deduction is at most the return premium (+$1) and t
 });
 
 it('settleChoice: the lowest sum, the lowest index on a tie', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const { settleChoice } = await w.load('us/core/projection/run-projection.js');
   expect(settleChoice([5, 5], 2)).toBe(0);
   expect(settleChoice([7, 5], 2)).toBe(1);
@@ -201,7 +204,7 @@ it('forced unheld year has no deduction: a step-1 deduction of 0 (the Solo plan 
 });
 
 it('two returns: both parts settled, the rows read the settled pair', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const { returnMagis } = await w.load('us/core/healthcare/irmaa.js');
   for (const incomeA of [70000, 72000, 74000]) {
     await w.setState({ ...ZERO, singlePerson: false, ageA: 50, ageB: 50, retireAgeA: 60, retireAgeB: 50, incomeA, incomeKindA: 'self', incomeB: 0, filingStatus: 'single', acaEnabled: true, healthcare: 18000, stateTax: 'tx', inflation: 0, incomeGrowth: 0, medicalInflation: 0, k401PctA: 0, catchupPctA: 0, profitSharingPctA: 0, iraPctA: 0, k401PctB: 0, iraPctB: 0, megaBackdoor: false, children: [], cliffGuardEnabled: false });
@@ -255,7 +258,7 @@ it('two returns, A consistent and B not: two combinations (nB = 2), decoded on B
 });
 
 it('settleCombos and settleDecide (pure): every branch with hand values', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const { settleCombos, settleDecide } = await w.load('us/core/projection/run-projection.js');
   const C = (a, b, pa, pb) => ({ a, b, partsA: pa, partsB: pb });
   // no search result: the pair 0

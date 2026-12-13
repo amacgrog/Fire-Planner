@@ -275,9 +275,11 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { legacyToAccounts } = require('../../legacy_balances.js');
 
-async function run(patch, { scenario = false } = {}) {
+async function run(patch, { scenario = false, retireNowBuild = false } = {}) {
   const w = await world();
   w.setTaxYear(2026);
+  // Bond reserve Step 4: the test switch back to the pre-Step 4 retire-now ramp (the cases about that ramp)
+  if (retireNowBuild) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true);
   const st = await w.setState();
   const { runProjection } = await w.load('us/core/projection/run-projection.js');
   const { STANDARD_MODE } = await w.load('us/core/projection/year-modes.js');
@@ -441,12 +443,12 @@ it('bridgeAtRetirement is the counter at the bond row (a late-retiring held plan
   expect(Math.abs(a.trace[row.year].bondTaxable - a.trace[row.year].bridgeBonds - offTrace.bondTaxable) <= 1e-6).toBe(true);
 });
 
-it('bridgeAtRetirement for a build plan retiring now: the bond row is year 0, which holds only its share of the ramp', async () => {
+it('bridgeAtRetirement for a build plan retiring now (the pre-Step 4 ramp, under the test switch): the bond row is year 0, which holds only its share of the ramp', async () => {
   const now = (over = {}) => ({
     singlePerson: true, ageA: 59, retireAgeA: 59, lifeExpectancyA: 80, taxable: 800000, traditional: 600000, roth: 300000,
     cash: 50000, cashReserve: 30000, spending: 55000, bondYears: 0, bondReturn: 0, inflation: 3, stateTax: 'tx', bondStart: 'build', bridgeBondYears: 3, ...over,
   });
-  const a = await run(now());
+  const a = await run(now(), { retireNowBuild: true });
   const row = bondRowOf(a);
   expect(row.year).toBe(0);
   expect(a.result.bridgeAtRetirement).toBe(a.trace[0].bridgeBonds);
@@ -532,8 +534,10 @@ it('a surplus tops the bridge up toward its target after the retirement reserve,
   expect(off.trace[0].bridgeBonds).toBe(0);
 });
 
-it('a build plan retiring now at 59 reaches 59 and a half inside its ramp: nothing more is bought, the bridge ends in year 1 and reports no shortfall', async () => {
-  const a = await run(frozen({ ageA: 59, retireAgeA: 59, lifeExpectancyA: 65, bondStart: 'build' }));
+// The next four cases are about the retire-now ramp, which Step 4 replaced by the day-one purchase: they run under the test switch
+// (the Step 4 bridge of a plan retiring now is in bond-held-now.test.js, and in the last of them).
+it('a build plan retiring now at 59 reaches 59 and a half inside its ramp (test switch): nothing more is bought, the bridge ends in year 1 and reports no shortfall', async () => {
+  const a = await run(frozen({ ageA: 59, retireAgeA: 59, lifeExpectancyA: 65, bondStart: 'build' }), { retireNowBuild: true });
   expect(a.trace[0].bridgeBonds > 0).toBe(true);
   expect(a.trace[1].bridgeBonds).toBe(0);
   expect(a.trace[2].bridgeBonds).toBe(0);
@@ -544,8 +548,8 @@ it('a build plan retiring now at 59 reaches 59 and a half inside its ramp: nothi
   expect(within(a.result.rows[2].taxable, a.result.rows[1].taxable - a.result.rows[2].expenses)).toBe(true);
 });
 
-it('a build plan retiring now at 58 turns 59 and a half in the last year of its ramp: no shortfall, filled is what year 1 left it', async () => {
-  const a = await run(frozen({ ageA: 58, retireAgeA: 58, lifeExpectancyA: 65, bondStart: 'build' }));
+it('a build plan retiring now at 58 turns 59 and a half in the last year of its ramp (test switch): no shortfall, filled is what year 1 left it', async () => {
+  const a = await run(frozen({ ageA: 58, retireAgeA: 58, lifeExpectancyA: 65, bondStart: 'build' }), { retireNowBuild: true });
   // The window is years 0-2; age 60 arrives in year 2, so year 2 buys nothing more and the bridge ends there (bonds earn 0%).
   expect(a.trace[1].bridgeBonds > 0).toBe(true);
   expect(a.trace[2].bridgeBonds).toBe(0);
@@ -571,9 +575,9 @@ it('a build plan whose bridge is over at retirement is the same plan as bridge 0
   expect(b.trace[6].bridgeBonds).toBe(0);
 });
 
-it('a build plan retiring now at 57 with an empty brokerage and a 5-year bridge: the bridge ends in year 3 unfunded and shows its gap', async () => {
+it('a build plan retiring now at 57 with an empty brokerage and a 5-year bridge (test switch): the bridge ends in year 3 unfunded and shows its gap', async () => {
   const mk = (over = {}) => frozen({ ageA: 57, retireAgeA: 57, lifeExpectancyA: 65, bondStart: 'build', bridgeBondYears: 5, ...over });
-  const a = await run(mk({ taxable: 0 })), funded = await run(mk());
+  const a = await run(mk({ taxable: 0 }), { retireNowBuild: true }), funded = await run(mk(), { retireNowBuild: true });
   expect(a.trace[2].bridgeBonds).toBe(0);
   expect(a.result.bridgeFilled).toBe(0);
   // The window is years 0-4 and age 60 arrives in year 3, so the ramp should have reached 3 of its 5 equal steps by the end of year 2:
@@ -582,11 +586,30 @@ it('a build plan retiring now at 57 with an empty brokerage and a 5-year bridge:
   expect(a.result.bridgeShortfall > 0).toBe(true);
 });
 
-it('a well-funded build bridge that ends inside its window shows no shortfall (57, 5-year bridge, 2,000,000 in brokerage)', async () => {
-  const a = await run(frozen({ ageA: 57, retireAgeA: 57, lifeExpectancyA: 65, bondStart: 'build', bridgeBondYears: 5 }));
+it('a well-funded build bridge that ends inside its window shows no shortfall (57, 5-year bridge, 2,000,000 in brokerage; test switch)', async () => {
+  const a = await run(frozen({ ageA: 57, retireAgeA: 57, lifeExpectancyA: 65, bondStart: 'build', bridgeBondYears: 5 }), { retireNowBuild: true });
   expect(a.result.bridgeShortfall).toBe(0);
   expect(a.result.bridgeFilled).toBe(Math.round(a.trace[2].bridgeBonds));
   expect(a.trace[3].bridgeBonds).toBe(0);
+});
+
+it('Step 4, the same plan retiring now: no brokerage sale for the bridge; the brokerage slider at 100 fills it from the bonds owned', async () => {
+  // Pinned so the bridge's target is a hand figure: no healthcare, a renter paying no rent (and no inflation, frozen's): every year's
+  // projected expense is the spending, 55,000, so a 5-year bridge's target is 5 x 55,000 = 275,000.
+  const mk = (over = {}) => frozen({ ageA: 57, retireAgeA: 57, lifeExpectancyA: 65, bondStart: 'build', bridgeBondYears: 5, healthcare: 0, tenure: 'rent', rent: 0, ...over });
+  // Slider 0 and no spare cash (cash 0): nothing is placed, the whole target is the shortfall, and the brokerage is untouched.
+  const a = await run(mk()), off = await run(mk({ bridgeBondYears: 0 }));
+  expect(a.result.bridgeFilled).toBe(0);
+  expect(a.result.bridgeFromCash).toBe(0);
+  expect(a.result.bridgeShortfall).toBe(275000);
+  expect(a.trace[0].bridgeBonds).toBe(0);
+  expect(a.trace[0].taxable).toBe(off.trace[0].taxable);
+  // Slider 100: the owned brokerage bonds (all 2,000,000) fill the bridge on day one (a relabel at basis 100%), no shortfall; the
+  // rest stays stocks: 2,000,000 - 275,000 = 1,725,000 above the target.
+  const b = await run(mk({ bondNowTaxablePct: 100 }));
+  expect(b.result.bridgeShortfall).toBe(0);
+  expect(b.result.bridgeFilled).toBe(275000);
+  expect(b.result.ownedAbove).toStrictEqual({ trad: 0, roth: 0, taxable: 1725000 });
 });
 
 // ---- Task A2: the standard order's down-year bridge sale under the MAGI cap (takeBridgeBonds) ----

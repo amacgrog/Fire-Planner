@@ -64,9 +64,11 @@ const PENSION = 250000; // a pension well above the year's expenses (~110k-150k)
 
 // One run, in a fresh world: the standard projection (or a market scenario) through runSourceFor, or one historical start year in the
 // bucket mode. Returns the rows and the trace (bondTaxable, bondTraditional, bondRoth, bridgeBonds, taxable, taxableBasis, gainRealized).
-async function run(patch, { histStart } = {}) {
+async function run(patch, { histStart, retireNowBuild = false } = {}) {
   const w = await world();
   w.setTaxYear(2026);
+  // Bond reserve Step 4: the test switch back to the pre-Step 4 retire-now ramp
+  if (retireNowBuild) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true);
   const st = await w.setState();
   const { runProjection } = await w.load('us/core/projection/run-projection.js');
   const { BUCKET_MODE } = await w.load('us/core/projection/year-modes.js');
@@ -151,12 +153,18 @@ it('G0 by start: held retiring now, build retiring now, and either start retirin
   let rows = (await run({ ...BASE, ageA: 62, bondStart: 'held', bondGlideYears: 5 })).rows;
   c.expect(atShare(rows[0], 1)).toBe(true);
   c.expect(atShare(rows[1], 0.8), 'held now, year 1: ' + share(rows, 1)).toBe(true);
-  // 'build', retiring now, bondYears 2: the build in years 0-1, G0 = 2.
+  // 'build', retiring now (Step 4): the reserve is bought on day one, so G0 = 0 as for held. The reserve fits in traditional, so the
+  // run is the held run's.
   rows = (await run({ ...BASE, ageA: 62, bondGlideYears: 5 })).rows;
-  const off = (await run({ ...BASE, ageA: 62, bondGlideYears: 0 })).rows;
+  c.expect(atShare(rows[0], 1)).toBe(true);
+  c.expect(atShare(rows[1], 0.8), 'build now, year 1: ' + share(rows, 1)).toBe(true);
+  c.expect(rows).toStrictEqual((await run({ ...BASE, ageA: 62, bondStart: 'held', bondGlideYears: 5 })).rows);
+  // Under the test switch (the pre-Step 4 build), bondYears 2: the build in years 0-1, G0 = 2.
+  rows = (await run({ ...BASE, ageA: 62, bondGlideYears: 5 }, { retireNowBuild: true })).rows;
+  const off = (await run({ ...BASE, ageA: 62, bondGlideYears: 0 }, { retireNowBuild: true })).rows;
   c.expect(rows.slice(0, 2)).toStrictEqual(off.slice(0, 2));
   c.expect(atShare(rows[2], 1)).toBe(true);
-  c.expect(atShare(rows[3], 0.8), 'build now, year 3: ' + share(rows, 3)).toBe(true);
+  c.expect(atShare(rows[3], 0.8), 'build now (switch), year 3: ' + share(rows, 3)).toBe(true);
   // Retiring in three years, either start: G0 = 3.
   for (const bondStart of ['build', 'held']) {
     rows = (await run({ ...BASE, ageA: 59, bondStart, bondGlideYears: 5 })).rows;
@@ -197,7 +205,8 @@ it('no tax event: a reserve in the brokerage account glides back to stocks as a 
 
 it('the bridge is untouched: its counter follows the glide-0 run until it ends', async () => {
   const hh = (g) => ({ ...BASE, ageA: 55, retireAgeA: 55, taxable: 600000, bridgeBondYears: 3, bondGlideYears: g });
-  const a = (await run(hh(5))).trace, b = (await run(hh(0))).trace;
+  // picked at the retire-now build (bond reserve Step 4)
+  const a = (await run(hh(5), { retireNowBuild: true })).trace, b = (await run(hh(0), { retireNowBuild: true })).trace;
   c.expect(a[0].bridgeBonds > 100000).toBe(true);
   // The bridge ends at 59 and a half (year 5 is its first year at 0).
   c.expect(a[5].bridgeBonds).toBe(0);
@@ -250,5 +259,5 @@ it('a market scenario (bucket and standard order): the reserve is 0 at G0 + 5 wi
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(98);
+  expect(c.total).toBe(101);
 });

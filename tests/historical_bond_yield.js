@@ -29,6 +29,8 @@ async function run(file, isUS) {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('file://' + plannerPath(file));
   await page.waitForTimeout(300);
+  // picked at the retire-now build (bond reserve Step 4): a retire-now, all-brokerage household buys no brokerage bonds under Step 4
+  if (isUS) await page.evaluate(() => window.__test_setRetireNowBuild(true));
   const set = (id, v) =>
     page.evaluate(
       ({ id, v }) => {

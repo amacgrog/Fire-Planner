@@ -16,7 +16,7 @@ import { fnv1a32 } from '../../../shared/core/format/hash.js';
 // 'mid' (2026-11-28), so the default is in the hash: a deliberate break from spec 9's rule, because the numbers moved. A plan
 // applied before the flip reads "computed for different inputs" (the guard still compares it), and fresh again at 'end'.
 function fingerprintBody(inputs, keepLateStart) {
-  const { storedPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, ssSurvivorCoupleStartAge, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, buyPriceBasis, bondTradPct, bridgeBondYears, bondGlideYears, withdrawalTiming, incomeChanges, otherAssets, ...rest } = withoutInertListKeys(inputs);
+  const { storedPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, ssSurvivorCoupleStartAge, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, buyPriceBasis, bondTradPct, bridgeBondYears, bondGlideYears, bondNowTradPct, bondNowRothPct, bondNowTaxablePct, bondBuyStart, bondBuyYears, withdrawalTiming, incomeChanges, otherAssets, ...rest } = withoutInertListKeys(inputs);
   const out = ssBenefitCutPct > 0 ? { ...rest, ssBenefitCutPct, ssBenefitCutStartYear } : rest;
   if (ssBenefitBasisA !== 'atClaim') out.ssBenefitBasisA = ssBenefitBasisA;
   if (ssBenefitBasisB !== 'atClaim') out.ssBenefitBasisB = ssBenefitBasisB;
@@ -46,6 +46,16 @@ function fingerprintBody(inputs, keepLateStart) {
   if (bridgeBondYears !== 0) out.bridgeBondYears = bridgeBondYears;
   // Step 2: the glide counts only away from its default (0) and with a reserve (the engine ignores it at 0 years), appended after bridgeBondYears.
   if (bondGlideYears !== 0 && rest.bondYears > 0) out.bondGlideYears = bondGlideYears;
+  // Step 4: the bonds owned now count only away from 0 and only under 'build' with a reserve or a bridge (the engine reads them only
+  // then: sliders left behind under 'held' stale nothing), appended after bondGlideYears, so no saved plan goes stale.
+  if (bondStart === 'build' && (rest.bondYears > 0 || bridgeBondYears > 0)) {
+    if (bondNowTradPct !== 0) out.bondNowTradPct = bondNowTradPct;
+    if (bondNowRothPct !== 0) out.bondNowRothPct = bondNowRothPct;
+    if (bondNowTaxablePct !== 0) out.bondNowTaxablePct = bondNowTaxablePct;
+    // Step 4 (H14): when the Build plan buys, each only away from its default, appended after the sliders (no saved plan goes stale).
+    if (bondBuyStart !== 'retire') out.bondBuyStart = bondBuyStart;
+    if (bondBuyYears !== 0) out.bondBuyYears = bondBuyYears;
+  }
   // Withdrawal timing: counts only away from 'end' (the pre-setting convention; the default is 'mid'), appended last.
   if (withdrawalTiming !== 'end') out.withdrawalTiming = withdrawalTiming;
   // Home growth PR 2: the price basis counts only away from its default ('market') and only for rent then buy (the engine reads it

@@ -115,6 +115,7 @@ function readSchedule() {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(pathToFileURL(path.resolve(__dirname, 'dist', 'Planner_US.html')).href);
   await page.waitForFunction(() => typeof window.__test_flushRender === 'function');
+  await page.evaluate(() => window.__test_setRetireNowBuild(true)); // picked at the retire-now build (bond reserve Step 4)
   // Withdrawal timing pinned to 'end' for every household here: the schedules below were recorded under it (the US default is
   // 'mid' since 2026-11-28), as tests/unit/us/conv-held-by.test.js pins its households.
   await page.evaluate(() => { window.__startState = { ...JSON.parse(JSON.stringify(window.__test_getState())), withdrawalTiming: 'end' }; });

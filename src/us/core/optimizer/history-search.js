@@ -39,7 +39,8 @@ const ages = (m) => ({ depletedAge: m.depletedAge, homeDrawAge: m.homeDrawAge })
 const planKey = (p) => JSON.stringify(PLAN_KEYS.filter((k) => k !== 'mult').map((k) => p[k]));
 
 // The settings the search tries for these inputs, in search order (D19, D22): no bond setting unless `bonds` (default
-// HISTORY_BOND_SEARCH, off), nor while the bonds are already held;
+// HISTORY_BOND_SEARCH, off); while the bonds are already held (bondStart 'held', bond reserve Step 4, H7) only the glide, alone
+// (how to get rid of them: the size, the split and the bridge are facts), and only with a reserve;
 // `bondGlideYears` with the size (tried as a pair with it); `bondTradPct` only with traditional money and Roth money (or conversions on, which make Roth money); `bridgeBondYears` only when
 // a partner retires before 59 1/2; `rothConvEnabled` only when on.
 export function searchedFields(inputs, bonds = HISTORY_BOND_SEARCH) {
@@ -52,6 +53,9 @@ export function searchedFields(inputs, bonds = HISTORY_BOND_SEARCH) {
     out.push('bondYears', 'bondGlideYears');
     if (trad > 0 && (roth > 0 || inputs.rothConvEnabled)) out.push('bondTradPct');
     if (inputs.retireAgeA < 59.5 || (couple && inputs.retireAgeB < 59.5)) out.push('bridgeBondYears');
+  } else if (bonds && inputs.bondYears > 0) {
+    // Step 4 (H7): a held plan's glide, as one coordinate (the pass loop runs it alone when the size is not searched).
+    out.push('bondGlideYears');
   }
   if (inputs.rothConvEnabled) out.push('rothConvEnabled');
   return out;

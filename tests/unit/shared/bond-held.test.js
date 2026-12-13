@@ -135,11 +135,14 @@ it('placeHeldReserve bridge: taxable first (basis share), then cash up to cashFr
 });
 
 // The engines (Task 1.3, held opt-in per the owner's amendment of 2026-11-23): a 'held' plan holds the reserve from the start
-// (placed before year 0's growth, a relabel); a 'build' plan, a year-0 retiree included, ramps it over the window. The runner() pattern of
+// (placed before year 0's growth, a relabel); a 'build' plan ramps it over the window (a year-0 retiree: Canada, and the US only under
+// the test switch; US Step 4 buys it on day one). The runner() pattern of
 // maintained-reserve.test.js: a single retiree at 61, bondYears 4, bonds 0%.
-async function runner() {
+async function runner({ retireNowBuild = false } = {}) {
   const w = await world();
   const isUS = w.country === 'us';
+  // Bond reserve Step 4 (US): the test switch back to the pre-Step 4 retire-now ramp
+  if (isUS && retireNowBuild) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true);
   const st = await w.setState();
   const e = await engine(w);
   const { scenarioMarketPath } = await w.load('shared/core/projection/scenario-source.js');
@@ -201,11 +204,24 @@ it("bondStart 'build', retiring in 3 years: year 0 holds a third of the ladder t
   expect(res.rows[0].bonds).toBe(res.ladderTarget * ((0 - 0 + 1) / 3));
 });
 
-it("bondStart 'build', retiring in year 0: year 0 holds the first step of the ramp (today's build)", async () => {
-  const { run, household } = await runner();
+it("bondStart 'build', retiring in year 0: Canada (and the US under the test switch) holds the first step of the ramp", async () => {
+  const { run, household } = await runner({ retireNowBuild: true });
   const res = run({ ...household, bondYears: 5, bondStart: 'build' });
-  // The window is years 0-4 (bondYears 5 from retirement): progress (0 - 0 + 1) / 5, the engine's own expression.
+  // The window is years 0-4 (bondYears 5 from retirement): progress (0 - 0 + 1) / 5, the engine's own expression. In the US this
+  // is the pre-Step 4 build, kept behind ctx.test.retireNowBuild.
   expect(res.rows[0].bonds).toBe(res.ladderTarget * ((0 - 0 + 1) / 5));
+});
+
+it("bondStart 'build', retiring in year 0 (US, Step 4): the reserve is bought on day one, year 0 is the held plan's", async () => {
+  const { isUS, run, household } = await runner();
+  if (!isUS) return;
+  // The reserve (5 years, about 572,000) fits in traditional (600,000), so the day-one purchase is the held placement (both fill
+  // traditional first, tradShare 1); the year-0 row is the held run's, and the reserve is at its maintained target from year 0.
+  const build = run({ ...household, bondYears: 5, bondStart: 'build' }), held = run({ ...household, bondYears: 5, bondStart: 'held' });
+  expect(build.rows[0]).toStrictEqual(held.rows[0]);
+  expect(build.reserveShortNow).toBe(0);
+  const r0 = build.rows[0], target0 = (r0.expenses - r0.lumpExpense) * 5;
+  expect(Math.abs(r0.bonds - target0) <= 1e-6 * target0).toBe(true);
 });
 
 it("the held placement's taxable last resort is a relabel: year 0's tax, income and draws equal a no-reserve run's", async () => {

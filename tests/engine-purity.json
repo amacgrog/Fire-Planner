@@ -215,6 +215,9 @@
     "src/us/core/projection/balances.js": {
       "TIMING_SLOTS": "scratch"
     },
+    "src/us/core/projection/run-projection.js": {
+      "NO_OWNED": "constant"
+    },
     "src/us/core/projection/year-modes.js": {
       "STANDARD_MODE": "constant",
       "BUCKET_MODE": "constant",

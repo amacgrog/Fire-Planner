@@ -65,7 +65,15 @@
     bondYears: 2,
     bridgeBondYears: 0,
     bondGlideYears: 0,
+    // Bond reserve Step 4: the share (whole percent) of each account kind that is in bonds today, used with bondStart 'build'.
+    bondNowTradPct: 0,
+    bondNowRothPct: 0,
+    bondNowTaxablePct: 0,
     bondStart: 'build',
+    // Bond reserve Step 4 (H14): when a Build plan retiring later buys its reserve ('retire': over the years before retirement;
+    // 'now': from this year), and over how many years (0: the reserve's length, today's window).
+    bondBuyStart: 'retire',
+    bondBuyYears: 0,
     // When the year's money leaves (and enters) the accounts: 'mid' (the default since 2026-11-28: through the year, each dollar
     // drawn misses half a year of its account's growth and each deposit earns it; close to a monthly engine), 'end' (the planner's
     // convention before the setting: every draw after a full year of growth) or 'start' (all of it on January 1: a full year). See

@@ -10,6 +10,10 @@ import { usPlan } from '../helpers/us-plan.js';
 import { makeCounter } from '../helpers/count.js';
 import { GAP_CASES, scanHouseholds } from '../helpers/scan-grid.mjs';
 
+// picked at the retire-now build (bond reserve Step 4)
+// `on` false (Task 4a): the production path (the switch off), for the identities (the replay).
+const pickedWorld = async (on = true) => { const w = await world(); if (on) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true); return w; };
+
 const require = createRequire(import.meta.url);
 const { ORDER_DROP, ORDER_H1, ORDER_H2, ORDER_H3, ORDER_H4 } = require('../../helpers/plan-households.js');
 
@@ -22,8 +26,8 @@ const DROP_NO_TAXABLE_AGE = 75;
 
 // `sizingOn`: conversion sizing on (spec B0.11.9's checks); left out, the shipped switch (off until R4).
 // `mix`: a per-age withdrawal-mix map (optimizerState.withdrawalMixByAge, written before any context is built).
-async function setup(patch, { sizingOn, mix } = {}) {
-  const w = await world();
+async function setup(patch, { sizingOn, mix, on = true } = {}) {
+  const w = await pickedWorld(on);
   if (sizingOn !== undefined) (await w.load('us/core/test-hooks.js')).testHooks.testConvSizingOff = !sizingOn;
   await w.setState({ bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b)
   if (mix) (await w.load('us/core/optimizer-state.js')).optimizerState.withdrawalMixByAge = mix;
@@ -36,9 +40,10 @@ async function setup(patch, { sizingOn, mix } = {}) {
 const ageOfYear = (rows, y) => rows.find((r) => r.year === y).age;
 const delta = (s0, s1) => ({ orderYears: s1.orderYears - s0.orderYears, orderApplied: s1.orderApplied - s0.orderApplied, orderSkipped: s1.orderSkipped - s0.orderSkipped });
 
-it('the lever off: choose with levers null or { order: false } is the 4b run row for row', async () => {
+// With the switch on and off (Task 4a): an identity, so the whole case runs on the production path too.
+it.each([true, false])('the lever off: choose with levers null or { order: false } is the 4b run row for row (switch on: %s)', async (on) => {
   for (const patch of [ORDER_H1, ORDER_H2]) {
-    const { P, makePlan, from } = await setup(patch);
+    const { P, makePlan, from } = await setup(patch, { on });
     const none = P.runPlanMode({ planMode: 'choose', plan: null });
     const held = P.runPlanMode({ planMode: 'choose', plan: makePlan({ bracket: from, bracketFrom: from }) });
     const off = P.runPlanMode({ planMode: 'choose', plan: makePlan({ bracket: from, bracketFrom: from, levers: { order: false, split: false } }) });
@@ -51,32 +56,38 @@ it('the lever off: choose with levers null or { order: false } is the 4b run row
   }
 });
 
-it('choose with the lever that records nothing is off row for row', async () => {
+// With the switch on and off (Task 4a): the rows are an identity; that the lever records nothing (the premise) is the picked
+// household's (switch on only).
+it.each([true, false])('choose with the lever that records nothing is off row for row (switch on: %s)', async (on) => {
   // couple, MFJ; age 62; 401(k) 250k A + 250k B; taxable 2000k; spending 130k; elections none; conversions off
   const h = scanHouseholds({ conversions: false }).find((x) => x.g.filing === 'mfj' && x.g.age === 62 && x.g.trad === 500000 && x.g.taxable === 2000000 && x.g.spending === 130000 && x.g.elections === 'none');
-  const { P, makePlan } = await setup(h.patch);
+  const { P, makePlan } = await setup(h.patch, { on });
   const lever = P.runPlanMode({ planMode: 'choose', plan: makePlan({ levers: LEVER }), planTrace: true });
   const off = P.runPlanMode({ planMode: 'off' });
-  c.expect(lever.orderIntents).toStrictEqual({});
-  c.expect(lever.intents).toStrictEqual({});
-  // not vacuous: the order phase ran (and was not kept)
-  c.expect(lever.trace.some((t) => t.order && t.order.kept === false)).toBe(true);
+  if (on) {
+    c.expect(lever.orderIntents).toStrictEqual({});
+    c.expect(lever.intents).toStrictEqual({});
+    // not vacuous: the order phase ran (and was not kept)
+    c.expect(lever.trace.some((t) => t.order && t.order.kept === false)).toBe(true);
+  }
   c.expect(lever.rows).toStrictEqual(off.rows);
   c.expect(lever.depletedAge).toBe(off.depletedAge);
   c.expect(lever.homeDrawAge).toBe(off.homeDrawAge);
 });
 
-it('replay: apply of choose reproduces choose (H1, DROP, H2, H3, H4)', async () => {
+// With the switch on and off (Task 4a): the replay is an identity; the not-vacuous checks are the picked households' (switch on only).
+it.each([true, false])('replay: apply of choose reproduces choose (H1, DROP, H2, H3, H4) (switch on: %s)', async (on) => {
   for (const [name, patch] of [['H1', ORDER_H1], ['DROP', ORDER_DROP], ['H2', ORDER_H2], ['H3', ORDER_H3], ['H4', ORDER_H4]]) {
-    const { P, makePlan } = await setup(patch);
+    const { P, makePlan } = await setup(patch, { on });
     const held = makePlan({ levers: LEVER });
     const chosen = P.runPlanMode({ planMode: 'choose', plan: held, planTrace: true });
     const applied = P.runPlanMode({ planMode: 'apply', plan: makePlan({ ...held, intents: chosen.intents, family: 'all', orders: chosen.orderIntents }), planTrace: true });
     const orderAges = Object.keys(chosen.orderIntents).map(Number);
-    c.expect(orderAges.length > 0, name).toBe(true);
     c.expect(applied.rows, name).toStrictEqual(chosen.rows);
     c.expect(applied.depletedAge, name).toBe(chosen.depletedAge);
     c.expect(applied.homeDrawAge, name).toBe(chosen.homeDrawAge);
+    if (!on) continue;
+    c.expect(orderAges.length > 0, name).toBe(true);
     // never vacuous: both runs have an order phase
     c.expect(chosen.trace.some((t) => t.order), name).toBe(true);
     c.expect(applied.trace.some((t) => t.order && t.order.kept), name).toBe(true);
@@ -272,7 +283,7 @@ it('stage 2 keeps one phase\'s orders: the grid household whose choose orders sp
 });
 
 it('cliffPlanSummary: the order clause, alone and after the cliff clauses', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const { cliffPlanSummary } = await w.load('us/core/cliff-plan/planning.js');
   const { makePlan } = await w.load('us/core/cliff-plan/plan-shape.js');
   const T = 'traditional';
@@ -287,7 +298,7 @@ it('cliffPlanSummary: the order clause, alone and after the cliff clauses', asyn
 // 24% no longer beats, so the lever ranking keeps 22% with a home draw at 80, earlier than toggle off's 85: the lever plan does
 // not stand, and computeCliffPlan returns toggle off's plan.
 it('the whole-plan check: a lifted bracket best that moves the kept bracket to an earlier home draw does not stand (synthetic pair)', async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const { keptBracketOf, leverPlanStands } = await w.load('us/core/cliff-plan/solver.js');
   const m = (bracket, depletedAge, homeDrawAge, n) => ({ bracket, depletedAge, homeDrawAge, score: 0, value: 0, n });
   const off22 = m(22, 90, 80, 0),
@@ -466,6 +477,6 @@ it("PR B with the levers: the user bracket's sized plan replaces toggle off's ow
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  // 473 + 11 + 8 (bond reserve follow-ups PR B, the two lever cases)
-  expect(c.total).toBe(492);
+  // 473 + 11 + 8 (bond reserve follow-ups PR B, the two lever cases) + 15 (bond reserve Step 4 Task 4a: the replay with the switch off)
+  expect(c.total).toBe(526); // 507 + 19: the lever-off and records-nothing cases with the switch off (Task 4a review)
 });

@@ -9,10 +9,14 @@ import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 import { scanHouseholds } from '../helpers/scan-grid.mjs';
 
+// picked at the retire-now build (bond reserve Step 4)
+// `on` false (bond reserve Step 4 Task 4a): the production path (the switch off), for the identities.
+const pickedWorld = async (on = true) => { const w = await world(); if (on) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true); return w; };
+
 const SWEEP = process.env.FIRE_SPLIT_FLOOR_SWEEP === '1';
 const SWEEP_NAME = 'sweep: the order-only plan never beats the toggle-on plan (192 two-return households x 2 modes)';
-// 46 checks, 48 with the sweep; the count is skipped only when a test other than the gated sweep is skipped (a -t filter)
-const NEW_COUNT = SWEEP ? 48 : 46;
+// 49 checks, 51 with the sweep (46 / 48 before Task 4a ran the toggle-off identity with the switch off too); the count is skipped only when a test other than the gated sweep is skipped (a -t filter)
+const NEW_COUNT = SWEEP ? 51 : 49;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip' && t.name !== SWEEP_NAME)) return;
@@ -29,8 +33,8 @@ const grid = (mode, filing, age, trad, taxable, spending, elections, conv) => {
 };
 // the toggle-on plan (levers null: PLAN_LEVERS) and the order-only plan of one household, in one world, with the order-only
 // track count of the toggle-on call
-async function plans(patch) {
-  const w = await world();
+async function plans(patch, on = true) {
+  const w = await pickedWorld(on);
   await w.setState(patch);
   const { computeCliffPlan } = await w.load('us/core/projection/run-projection.js');
   const { planCandidateBetter } = await w.load('us/core/cliff-plan/solver.js');
@@ -117,8 +121,9 @@ for (const [name, patch] of [
     c.expect(both.report).toStrictEqual(ord.report);
   });
 
-it('toggle off and both levers off: no levers, no second track', async () => {
-  const { computeCliffPlan, ctx, planStats } = await plans({ ...grid('default', 'single-couple', 58, 1500000, 2000000, 130000, 'rule55', false), withdrawalMixEnabled: false });
+// With the switch on and off (Task 4a): an identity, so the whole case runs on the production path too.
+it.each([true, false])('toggle off and both levers off: no levers, no second track (switch on: %s)', async (on) => {
+  const { computeCliffPlan, ctx, planStats } = await plans({ ...grid('default', 'single-couple', 58, 1500000, 2000000, 130000, 'rule55', false), withdrawalMixEnabled: false }, on);
   const t0 = planStats.orderTracks;
   const off = computeCliffPlan(ctx),
     leversOff = computeCliffPlan(ctx, { levers: { order: false, split: false } }),
@@ -163,7 +168,7 @@ it('stage 2: a top with splits and no orders is not re-run as its own no-orders 
 // (iv) The sweep: over the scan grid's two-return households in both withdrawal modes, the toggle-on plan's kept candidate is
 // never beaten by the order-only plan's (planCandidateBetter).
 it.runIf(SWEEP)(SWEEP_NAME, async () => {
-  const w = await world();
+  const w = await pickedWorld();
   const { computeCliffPlan } = await w.load('us/core/projection/run-projection.js');
   const { planCandidateBetter } = await w.load('us/core/cliff-plan/solver.js');
   const below = [];
