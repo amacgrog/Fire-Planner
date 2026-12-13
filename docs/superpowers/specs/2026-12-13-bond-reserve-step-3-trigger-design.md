@@ -413,7 +413,7 @@ Under `'end'`: `2g5` 18 / 0, `5g5` 16 / 2, `2g0` and `5g0` 15 / 3.
   (588 → 589). Postwar Japan improves with the glide (`5g5` 743 → 711 at `'mid'`, none worse). That is against the glide's own
   X 0. **Against no reserve at all** (both at X 10), `5g5` has fewer failed years in only 12 of 18 stretches (`'mid'`; 14 at
   `'end'`): it is worse in France, postwar Japan, the Netherlands, Norway, Spain and the UK, and 2.6% better pooled (123,847 against
-  127,138). Whether any reserve beats no reserve out of sample is thin.
+  127,138). The three checks below take this up across 13 reserve settings.
 - **With a lifelong reserve it fails in three places.** These are the real-data version of the stress grid's Japan-like cells:
   - **Japan 1948-2020:** `2g0` 605 → 656 failed years, `5g0` 436 → 584 at `'mid'`; 21-23 households worse, 1 better.
   - **Portugal 1871-2020:** `2g0` 28,523 → 29,208, `5g0` 28,003 → 29,461 at `'mid'`; 22 and 33 households worse.
@@ -438,6 +438,55 @@ Under `'end'`: `2g5` 18 / 0, `5g5` 16 / 2, `2g0` and `5g0` 15 / 3.
 - **What it cannot show.** These are 16 of today's rich economies, so it is survivorship-biased: no Russia, China or Argentina, and
   the dropped war years hide the worst losses. It is measured at X 10 only, so it supports the rule, not the exact X. Overlapping
   start years again make the independent bad eras few, though there are many more than in the US alone.
+
+**Fewer bonds against timing (the three checks).** Does the trigger help because it times the reserve's use, or only because it
+leaves the household holding fewer bonds? Measured by re-running US history (both timings) and the 18 stretches (`'mid'`) with
+13 settings, 1, 2, 3 and 5 years at glides of 0, 3 and 5 plus no reserve, at X 0 and X 10. Two counters were added per run:
+- the share of retired years in the down state;
+- the average bond share of the investable portfolio over retired years (year-end).
+
+1. **The down state.** It is set by the market alone, so it is the same at every setting. Today's rule (a negative year) marks
+   23% of retired years in US history and 29% in the countries. X 10 marks 40% and 48%, about half of all retired years abroad.
+   The trigger holds the reserve back far more often than the rule it replaces.
+2. **The bond holding.** The trigger cuts the lifelong reserve's average bond share by about a third: `5g0` 15.8% → 10.8% (US
+   `'end'`) and 20.7% → 12.7% (countries). A glided reserve is spent in the first years whatever the trigger does, so its average
+   over retirement barely moves (`5g5` 1.7% → 1.6%, 1.9% → 1.7%).
+3. **At equal bond holdings, the trigger still wins.** It is not only fewer bonds. Failed years, X 10 against an X 0 setting with
+   about the same average bond share:
+
+| Set | Trigger on (X 10) | Trigger off (X 0), similar bonds | Change |
+|---|---|---|---|
+| US `'end'` | `5g0` 10.8% bonds: 638 | `3g0` 8.7%: 987 | −35% |
+| US `'end'` | `5g5` 1.6%: 426 | `5g5` 1.7%: 482 | −12% |
+| US `'mid'` | `5g0` 11.1%: 826 | `3g0` 9.3%: 1,433 | −42% |
+| US `'mid'` | `5g5` 1.6%: 589 | `5g5` 1.7%: 797 | −26% |
+| Countries | `5g0` 12.7%: 124,600 | `3g0` 12.7%: 137,730 | −9.5% |
+| Countries | `5g5` 1.7%: 123,847 | `5g5` 1.9%: 128,583 | −3.7% |
+
+   Without the trigger a smaller lifelong reserve does not close the gap: US `'end'` `1g0` (2.7% bonds) loses 800 years against
+   no reserve's 699. So the lifelong reserve's gain is mostly timing, not bond drag removed. The review's reading ("most of the
+   gain is bond drag removed") does not hold at equal holdings; it holds only for the France-style flattening of the totals.
+4. **Against no reserve** (failed years against `0g0` at X 0; median stretch and stretches better / worse for the countries):
+
+| Setting | US `'end'` | US `'mid'` | Countries pooled | Countries median, stretches |
+|---|---|---|---|---|
+| no reserve, trigger on (cash only) | −3.0% | −2.4% | −0.5% | −0.8%, 18 / 0 |
+| `1g5` X 10 | −17.2% | −13.9% | −1.4% | −3.4%, 16 / 1 |
+| `2g5` X 10 | −24.2% | −22.3% | −1.7% | −5.1%, 16 / 2 |
+| `5g3` X 10 | −36.3% | −31.8% | −2.9% | −7.7%, 12 / 6 |
+| `5g5` X 10 | −39.1% | −36.3% | −3.0% | −7.7%, 12 / 6 |
+| `5g0` X 10 | −8.7% | −10.7% | −2.4% | −0.3%, 10 / 8 |
+| `5g5` X 0 (today) | −31.0% | −13.8% | +0.7% | +0.6%, 9 / 9 |
+| `5g0` X 0 (today) | +99.7% | +109.9% | +11.4% | +21.6%, 4 / 14 |
+
+   - **Out of sample, no reserve without the trigger beats holding none.** Every setting at X 0 is level or worse pooled, from
+     +0.2% (`3g3`) to +11.4% (`5g0`). With the trigger, every setting beats holding none, pooled and in most stretches.
+   - **The size of the reserve is a trade.** A 5-year glide gives the largest typical gain (median −7.7%) but loses in 6 of 18
+     stretches. A 1-2-year glide gains less (−3 to −5%) but almost never loses (16 of 17-18).
+   - **The glide length (3 against 5) hardly matters:** `5g3` against `5g5` is 445 against 426 (US `'end'`), 631 against 589
+     (`'mid'`), and 123,975 against 123,847 (countries).
+   - **With the trigger, a lifelong reserve is level across its sizes** (US `'end'` `1g0` 590, `2g0` 592, `3g0` 590, `5g0` 638),
+     and is beaten by any glide of 2 years or more.
 
 **Reading.**
 - **The trigger is the largest single gain of the series for the lifelong reserve.** At 2 and 5 years lifelong it removes a third to
@@ -516,12 +565,11 @@ Under `'end'`: `2g5` 18 / 0, `5g5` 16 / 2, `2g0` and `5g0` 15 / 3.
 - **Out of sample, turning the trigger on never hurt a gliding reserve (`'mid'`) and can hurt a lifelong one.** That makes the
   trigger with the glide the no-regret default for Step 6. It does not show that the glide is the better reserve under the
   trigger: lifelong and glide are within 0.6% pooled, and lifelong wins in postwar Japan and Sweden.
-- **The main open question is "fewer bonds" against timing.** The countries show the trigger pulling every key toward no
-  reserve, and any reserve with the trigger beats no reserve in only 12 of 18 stretches. Before Step 6, these come ahead of more
-  X values:
-  - the share of years in the down state and the average bond holding per key, from the existing runs;
-  - smaller or shorter reserves without the trigger (for example `1g0`, `3g0`, `2g3` at X 0), on US history and the countries;
-  - every key against no reserve at X 10, not only against its own X 0.
+- **"Fewer bonds" against timing is answered: the trigger's gain is timing.** At equal average bond holdings, X 10 beats X 0 by
+  12-42% in US history and 4-10% in the countries (the three checks). Out of sample the reserve only pays with the trigger: without
+  it every setting is level with or worse than holding none, and with it every setting is better. For Step 6 this argues for
+  defaulting the trigger together with any reserve, and puts the open choice on the reserve's size: a 5-year glide gains most
+  (median stretch −7.7%) and loses in 6 of 18 stretches, while a 1-2-year glide gains less and almost never loses.
 - **X 5 and 20 out of sample are low value.** They would only decide 10 against 20, and only for the lifelong reserve; with the
   glide the two are near-equal. Monte Carlo resamples the US record, where 10 against 20 is within noise. Run the countries at X 20
   (about 25 minutes) only if Step 6's choice between 10 and 20 is live.
