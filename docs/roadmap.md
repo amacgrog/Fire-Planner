@@ -287,7 +287,27 @@ historical and Monte Carlo success rates:
   Canada port (Step 6). Spec: `docs/superpowers/specs/2026-12-10-bond-reserve-steps-0-1-design.md`. **Step 2 built
   (2026-12-12, PR C, US V238):** `bondGlideYears` (default 0, off), the search's (size, glide) pair behind the still-off
   `HISTORY_BOND_SEARCH`; spec `docs/superpowers/specs/2026-12-12-bond-reserve-step-2-glide-design.md`, measurement in
-  `docs/reference.md` ("Bond reserve Step 2 (PR C)"). Next: Step 3.
+  `docs/reference.md` ("Bond reserve Step 2 (PR C)"). **Step 4 built (2026-12-12, PR A, US V239):** a retire-now Build plan buys its
+  reserve on day one inside the retirement accounts and its top-up never sells brokerage stock; three sliders for the bonds owned now;
+  `bondBuyStart` / `bondBuyYears` (when a later retiree buys, "buy over X years", H14); the held glide coordinate in the search; spec
+  `docs/superpowers/specs/2026-12-12-bond-reserve-step-4-held-now-design.md`, measurement in `docs/reference.md` ("Bond reserve Step 4
+  (PR A)"). Next: Step 3, and the three items below.
+- **Moving held brokerage bonds into the retirement accounts** (bond reserve, after Step 4; an asset-location swap). Framed at spend
+  time: in a down year before 59 and a half, sell brokerage stocks for the year's spending and move the same amount inside the IRA from
+  bonds to stocks, so the reserve ends up in the retirement accounts without a taxed purchase. Measured first and weighed against AC6
+  (`docs/reference.md`, "Bond reserve Step 4 (PR A)"); ships only if it adds benefit. The later PR's tests: V4 (a taxed day-one
+  brokerage purchase) with its cost measured against V2 (Held, the upper bound) and its benefit against V1 (Step 4 as built); a V4 sale
+  capped under the ACA 400% line or split over two tax years (AC6's main driver is the subsidy lost in sale years); full recalibrated
+  runs with ACA off and in a Medicaid-expansion state; a size control (V2 with the reserve cut to what V1 holds, since V2's win is
+  holding the reserve where V1 cannot); the spend-time swap itself; glide 0; full-premium years as a metric. AC6's evidence rests on
+  3-4 households, and V2's own standard end-value cost (-0.7% to -29%) means the spec's 1-2% end-value test cannot be passed by any
+  purchase that delivers V2's gain: restate it.
+- **The brokerage rule after AC6.** Step 4's "no brokerage sale" applies only to retire-now Build plans. Per AC6's decision rule (V2
+  materially better than V1, and the retire-in-1 twins differ: in-1 V2 beats in-1 V1 at all 6 keys), either widen the no-sale rule to
+  later retirees and held plans, or adopt a taxed purchase (V4 over V5, which failed), measured as the item above.
+- **The ACA floor gap.** In a non-expansion state (Texas) a brokerage-heavy early retiree's income falls under 100% FPL in about 13% of
+  pre-65 history years (AC6's households), where no premium credit applies, and no gain harvest lifts it. Investigate why, and
+  how the page should show it.
 - ~~Canada survivor period: partner B's income zeroed when partner A dies
   first.~~ Confirmed and fixed in Phase 1 (V33 Canada, V74 US for the
   extra-income variant); see `docs/reference.md`.

@@ -7787,3 +7787,236 @@ Totals: `histSurvive` 26 of 48 at 0 years (PR D: 41), 22 with a glided reserve (
 **Cost** (head, 96 searches): 134 s wall with `--jobs 4` (PR D: 83 s); per search median 3.3 s, max 8.4 s (PR D head: 2.4 s, 5.4 s); plans ranked median 17, max 30 (PR D: at most 21); no budget hit (budget 100); every status `ok`. The base plain-only run took 26 s. `npm test` 720.7 s (90 of 90), `npm run test:ui` 489.4 s (52 of 52).
 
 The scan files (`base.json`, `base.txt`, `head.json`, `head.txt`, `compare.txt`) are in `.superpowers/sdd/2026-12-12-bond-reserve-step-2-glide/scan/` (not in the repo's tracked docs).
+
+## Bond reserve Step 4 (PR A): the reserve in place on day one, and the bonds you own now (2026-12-12; US V239)
+
+Spec: `docs/superpowers/specs/2026-12-12-bond-reserve-step-4-held-now-design.md` (revision 3, H1-H17, N1-N6); plan
+`docs/superpowers/plans/2026-12-12-bond-reserve-step-4-held-now.md`. What was built (US only; Canada untouched): a retire-now Build
+plan buys its reserve on day one inside the retirement accounts (a swap, no tax) and its yearly top-up never sells brokerage stock
+(H11), the bridge takes the spare cash above the cash reserve (H13); three sliders say how much of each account is in bonds today
+(`bondNowTradPct`, `bondNowRothPct`, `bondNowTaxablePct`, capped at the targets in today's dollars, N1); `bondBuyStart` ('retire' |
+'now') and `bondBuyYears` say when a later retiree's Build plan buys (H14-H17); the history search learns the held glide coordinate
+(behind the still-off `HISTORY_BOND_SEARCH`). The test-only switch `ctx.test.retireNowBuild` keeps the pre-Step 4 retire-now ramp
+for the picked tests.
+
+Measured with `node --conditions=us tests/history_draw_scan.mjs --jobs 4` (Node 24.21). **Base** = `main` at `d0d65fd9` (Step 2,
+V238), run in a scratch worktree with the head's scan script and `tests/helpers/engine-node.mjs`, `--glide 0,3,5,10 --plain-only`.
+**Head** = the branch at `b8ed55dc` (engine as at `57bb115f` + `4012bba8`), `--glide 0,3,5,10` with the searches (bonds searched,
+budget 100, re-rank on); then `--compare base.json head.json`. The scan files are in
+`.superpowers/sdd/2026-12-12-bond-reserve-step-4/scan/t6/` (and `early/` for AC6), not in the repo's tracked docs.
+
+**The acceptance criteria**
+
+- **AC1, nothing else moves: met.** The compare: the 32 households that retire later have identical plain figures at all 9 keys (288
+  figures); the 16 retire-now households are identical at `0g0`; 16 of 48 households differ, all retire-now, at the reserve keys only.
+  `golden.js` unchanged; `tests/snapshots/us.json`: the 420 moved scenarios are exactly the retire-now Build plans with a reserve or a
+  bridge (no scenario whose run retires in year 1 or later, none held, none without a reserve and a bridge moves); Canada's snapshot,
+  legacy hashes and suites unchanged. AC7's defaults (`bondBuyStart` 'retire', `bondBuyYears` 0) are inside this: the 32 are
+  bit-identical.
+- **AC2, the governing check: met exactly.** The 16 equal the spec's Step 4 column at every key (lasting / failed years / sum of the
+  medians), and the 48 totals equal its column. The per-household counts reproduce too.
+- **AC3, the rules: met** (Vitest): `tests/unit/us/bond-held-now.test.js` (28 cases, 142 checks), `tests/unit/canada/bond-held-now.test.js`,
+  `tests/unit/us/bond-buy-start.test.js`, the Step 4 cases of `bridge.test.js` and `shared/bond-held.test.js` pass (147 tests in those
+  files); the full shuffled run 2,376 passed (Task 5).
+- **AC4, the floor: met.** On the 16, at 5 years no household is worse (lifelong: 15 better, glide 5: 13 better); at every key but
+  `0g0` the failed years fall by more than max(1, 3%) (table below: by 29 to 391 against margins of 9.0 to 22.0).
+- **AC5** and **AC6**, **AC7**: reported below.
+
+**The 16 retire-now households** (histories lasting of 1,064 / failed years / sum of the medians; `NgG` = N bond years, glide G):
+
+| Key | Base (Step 2) | Step 4 | Failed years down (AC4 margin) |
+|---|---|---|---|
+| 0 years | 1,028 / 331 / $161.8M | the same | - |
+| 2 years, lifelong | 1,021 / 381 / $147.9M | 1,023 / 317 / $149.1M | 64 (11.4) |
+| 2 years, glide 3 | 1,032 / 303 / $156.6M | 1,033 / 274 / $160.4M | 29 (9.1) |
+| 2 years, glide 5 | 1,033 / 305 / $156.3M | 1,032 / 267 / $159.2M | 38 (9.2) |
+| 2 years, glide 10 | 1,033 / 299 / $155.3M | 1,033 / 261 / $157.7M | 38 (9.0) |
+| 5 years, lifelong | 989 / 733 / $133.7M | 1,016 / 342 / $127.0M | 391 (22.0) |
+| 5 years, glide 3 | 1,020 / 473 / $146.5M | 1,038 / 183 / $154.8M | 290 (14.2) |
+| 5 years, glide 5 | 1,022 / 472 / $145.5M | **1,043 / 158 / $151.4M** | 314 (14.2) |
+| 5 years, glide 10 | 1,017 / 480 / $142.0M | 1,043 / 152 / $147.1M | 328 (14.4) |
+
+Per household, Step 4 against the base (lasting first, then failed years): 5 years better in 15 / 13 / 13 / 12 (lifelong, glide 3, 5,
+10), worse in none; 2 years lifelong better in 8, worse in 2 (5.0% renter single, 5.0% owner couple); 2 years gliding better in 4-5,
+worse in 3 at each glide, each losing one lasting history (glide 5: 4.0% renter single, 4.5% renter single, 5.0% owner single).
+Against no reserve within the 16: 2 and 5 years glide 5 better in 10, worse in none.
+
+**All 48 households** (lasting of 3,064 / failed years / sum of the medians):
+
+| Key | Base (Step 2) | Step 4 |
+|---|---|---|
+| 0 years | 2,985 / 699 / $535.8M | the same |
+| 2 years, lifelong | 2,958 / 944 / $497.1M | 2,960 / 880 / $498.3M |
+| 2 years, glide 3 | 2,991 / 668 / $520.7M | 2,992 / 639 / $524.4M |
+| 2 years, glide 5 | 2,994 / 660 / $519.4M | 2,993 / 622 / $522.3M |
+| 2 years, glide 10 | 2,993 / 654 / $516.6M | 2,993 / 616 / $519.0M |
+| 5 years, lifelong | 2,878 / 1,787 / $427.5M | 2,905 / 1,396 / $420.8M |
+| 5 years, glide 3 | 2,980 / 801 / $488.1M | 2,998 / 511 / $496.4M |
+| 5 years, glide 5 | 2,980 / 796 / $484.4M | **3,001 / 482 / $490.3M** |
+| 5 years, glide 10 | 2,974 / 838 / $476.8M | 3,000 / 510 / $481.9M |
+
+Against no reserve, all 48: 2 years glide 5 better in 18, worse in 6 (Step 2: 15, 8); 5 years glide 5 better in 19, worse in 3 (Step
+2: 11, 14), none of the 3 retiring now. With Step 4 a 5-year reserve gliding over 5 years beats no reserve over the 48 (16 more
+histories lasting, 217 fewer failed years); with Step 2's build it lost (5 fewer, 97 more).
+
+**The standard projection and Monte Carlo on the 16 retire-now households** (re-run on the build; the spec's table, "Saved plans
+move"). The real after-tax end value summed, with no plan as the spec's scratch measured it, reproduces it exactly; with each
+household's automatic plan applied (what the page shows), and Monte Carlo with that plan (500 paths, seed 1000 + household index, the
+same paths for base and head):
+
+| Key | No plan: base / Step 4 | With the plan: base / Step 4 (change; households lower) | Monte Carlo mean: base / Step 4 |
+|---|---|---|---|
+| 0 years | $55.01M / the same | $55.51M / the same | 0.930 / 0.930 |
+| 2 years, lifelong | $50.65M / $50.26M | $51.22M / $50.82M (-0.8%; lower in all 16) | 0.927 / 0.930 |
+| 2 years, glide 5 | $53.92M / $53.97M | $54.47M / $54.51M (+0.1%; lower in 1) | 0.930 / 0.931 |
+| 5 years, lifelong | $44.72M / $42.85M | $45.62M / $43.83M (-3.9%; lower in 15) | 0.912 / 0.927 |
+| 5 years, glide 5 | $51.66M / $52.38M | $52.27M / $52.97M (+1.3%; lower in none) | 0.928 / 0.936 |
+
+The spec's Monte Carlo row (0.931 / 0.935 / 0.917 / 0.933 against 0.934 / 0.936 / 0.933 / 0.941) used other seeds; the direction is the
+same (Step 4 higher at every key, most at 5 years lifelong). One household depletes in the standard projection at 5 years lifelong in
+both (5.0% renter single, at 95 in the base, 94 with Step 4).
+
+**The search winners** (head, the search on with bonds; 12 households per rate; `size/glide`; every winner with a reserve glides 5):
+
+| Ranking, rate | Step 2: 0 / 2/5 / 3/5 / 5/5 / 7/5 / 8/5 | Step 4: 0 | 2/5 | 3/5 | 5/5 | 7/5 | 8/5 |
+|---|---|---|---|---|---|---|---|
+| histSurvive 3.5% | 7 / 4 / 0 / 1 / 0 / 0 | 6 | 3 | 0 | 1 | 2 | 0 |
+| histSurvive 4.0% | 6 / 4 / 1 / 0 / 0 / 1 | 6 | 2 | 1 | 1 | 0 | 2 |
+| histSurvive 4.5% | 5 / 1 / 4 / 1 / 1 / 0 | 4 | 0 | 3 | 2 | 2 | 1 |
+| histSurvive 5.0% | 8 / 2 / 2 / 0 / 0 / 0 | 6 | 1 | 2 | 1 | 2 | 0 |
+| histWorst 3.5% | 7 / 3 / 2 / 0 / 0 / 0 | 5 | 4 | 1 | 0 | 2 | 0 |
+| histWorst 4.0% | 7 / 2 / 2 / 1 / 0 / 0 | 7 | 1 | 1 | 2 | 0 | 1 |
+| histWorst 4.5% | 5 / 2 / 2 / 2 / 1 / 0 | 3 | 3 | 1 | 3 | 1 | 1 |
+| histWorst 5.0% | 9 / 1 / 1 / 0 / 1 / 0 | 7 | 3 | 0 | 0 | 2 | 0 |
+
+Totals: `histSurvive` 22 of 48 at 0 years (Step 2: 26), 26 with a glided reserve (2 years 6, 3 years 6, 5 years 5, 7 years 6, 8 years
+3); `histWorst` 22 at 0 (Step 2: 28), 26 glided. Of the 16 retire-now households, 11 winners keep a reserve under each ranking (sizes 2
+to 8). **The held glide** (H7): the 16 retire-now households run with `bondStart: 'held'` (`--start held`, their 5 reserve years, the
+search on with `bonds: true`): every one of the 32 winners picks glide 5 (the only coordinate searched for held); their plain figures
+equal the Build ones above (the reserves fit). **Cost:** the head's 96 searches 138 s wall with `--jobs 4` (Step 2: 134 s); per search
+median 3.1 s, max 9.5 s; plans ranked median 17, max 32; every status `ok`, no budget hit. The held run: 32 searches, median 1.8 s,
+max 3.9 s, at most 10 ranked. The base plain-only run: 49 s.
+
+**AC5, the bonds you own now (reported).** `--own-years 1,2 --plain-only --glide 0,5`: each household's sliders set so it owns about Y
+years of its reserve, traditional first (`bondNowTradPct` = round(100 x min(1, Y x `reserveYearToday` / traditional)), then Roth for any
+rest; traditional held the whole amount for all 32, for example 9% at 2 years Y 1 and 20% at 5 years Y 2 for the 4.0% renter single
+retiring in 5). The 32 later retirees (lasting of 2,000 / failed years / sum of the medians):
+
+| Key | Sliders 0 | Own 1 year | Own 2 years | Better / worse (Y 1; Y 2) |
+|---|---|---|---|---|
+| 2 years, lifelong | 1,937 / 563 / $349.2M | 1,945 / 455 / $344.6M | 1,950 / 376 / $339.4M | 18 / 0; 18 / 0 |
+| 2 years, glide 5 | 1,961 / 355 / $363.1M | 1,965 / 287 / $358.6M | 1,968 / 222 / $353.5M | 13 / 0; 11 / 2 |
+| 5 years, lifelong | 1,889 / 1,054 / $293.8M | 1,896 / 974 / $290.2M | 1,902 / 876 / $287.7M | 19 / 0; 20 / 0 |
+| 5 years, glide 5 | 1,958 / 324 / $338.9M | 1,962 / 306 / $337.5M | 1,969 / 264 / $336.5M | 11 / 0; 11 / 0 |
+
+(Worse at 2 years glide 5, Y 2: 4.5% renter retiring in 3 single, 5.0% renter retiring in 5 single.) Owning part of the reserve early
+helps the history view at every key (more lasting, fewer failed years) for a lower median: an early start of the reserve is a bond
+tent that begins before retirement. The 16 retire-now households are unchanged by the sliders (the day-one purchase fills the same
+reserve inside the same accounts).
+
+**AC6, the 24 brokerage-heavy early retirees (H12; reported, decides the later PR).** Measured in Task 4b on `35639189` + the WIP
+scan commit (the engine is unchanged since: `git diff 35639189 HEAD -- src/us/core src/shared/core` is empty). Households:
+`tests/unit/helpers/early-brokerage-households.mjs` (single retiring at 50, couple at 52; now, in 1, in 3 years; traditional / Roth /
+brokerage 20/10/70 and 5/0/95; 4% and 5% draws, calibrated as the 48; spending $40,000 / $70,000 all-in, basis 50%, ACA on, Texas, Social
+Security from 67, no conversions, $20,000 spare cash). Keys `<by>g5b<bridge>`, variants V0 (none), V1 (as built), V1c (V1 without the
+spare-cash bridge), V2 (Held: the upper bound, bonds on day one with no tax), V3 (the test switch: the pre-Step 4 ramp), V5 (V1 with
+the top-up's brokerage sale on). The retire-now 8 (lasting of 432 / failed years / standard real end value summed):
+
+| Key | V0 | V1 | V2 | V3 | V5 |
+|---|---|---|---|---|---|
+| 2g5b0 | 397 / 633 / $20.69M | 401 / 515 / $20.19M | 401 / 501 / $20.05M | 395 / 609 / $20.18M | 398 / 549 / $19.88M |
+| 2g5b3 | | 401 / 535 / $19.91M | 413 / 291 / $16.86M | 391 / 929 / $17.75M | 397 / 559 / $19.59M |
+| 2g5b5 | | 401 / 535 / $19.91M | 403 / 468 / $14.75M | 369 / 1,477 / $16.45M | 397 / 559 / $19.59M |
+| 5g5b0 | | 401 / 486 / $19.68M | 411 / 328 / $18.97M | 378 / 1,164 / $18.33M | 397 / 551 / $18.77M |
+| 5g5b3 | | 402 / 491 / $19.39M | 412 / 334 / $15.76M | 364 / 1,623 / $15.45M | 398 / 564 / $18.38M |
+| 5g5b5 | | 402 / 491 / $19.39M | 398 / 581 / $13.73M | 355 / 1,920 / $14.25M | 398 / 564 / $18.38M |
+
+All 24, V1 against V2 (lasting / failed years): 2g5b0 1,171 / 1,574 against 1,184 / 1,396; 5g5b0 1,166 / 1,657 against 1,194 / 1,194;
+5g5b5 1,089 / 3,737 against 1,097 / 2,903. The retire-in-1 group, V1 (= V3 for them) against V2: 2g5b0 391 / 564 against 397 / 486;
+5g5b0 391 / 558 against 402 / 367; 5g5b5 361 / 1,439 against 377 / 773. V1, V1c, V3 and V5 are identical on the 16 households
+retiring later (96 household-keys), as designed. Full tables: `.superpowers/sdd/2026-12-12-bond-reserve-step-4-held-now/task-4b-results.md`.
+
+What it shows, with the corrections of the Fable review of Task 4b (owner, 2026-12-12):
+- **The stop condition** (V1 materially worse than V3) did not fire on AC4's failed-years margin anywhere. It fired only on the
+  stricter "any lasting history lost", in the basis-80% sensitivity run, on 2 household-keys (5.0% 5/0/95 single 2g5b0: V1 43/53 and
+  209 failed years against V3 45/53 and 218; the couple 2g5b3: 51/55 and 50 against 52/55 and 81), V1 with fewer failed years in both.
+  The main set and California: not fired; V1 better than V3 in 6-8 households per key, worse in none.
+- **The main driver is the ACA subsidy lost in the ramp's sale years**, not capital-gains tax (the Fable review's probes): a taxed
+  brokerage sale (V3's ramp and top-up, V5's top-up) raises the MAGI of a pre-65 year and costs premium credits.
+- **Decision rule step 1: V2 is materially better than V1** on the retire-now 8 at 4 of 6 keys (2g5b3, 2g5b5, 5g5b0, 5g5b3; not 2g5b0,
+  14 fewer failed years against a margin of 15.4; not 5g5b5, where V2 is worse) and over all 24 at every key. **V2's win is having
+  the reserve where V1 cannot hold it**: where the reserve fits in the retirement accounts V1 equals V2 (the 20/10/70 households at 2
+  years with no bridge, and the 4.0% ones at 5 years); the gap is in the 5/0/95 households and at the bridge keys, where V1 buys no brokerage bonds. So step 2
+  applies: the later PR builds V4 (a taxed day-one brokerage purchase) and compares V4, V5 and V3 with V1.
+- **V2's standard end-value cost is -0.7% to -29% across the six keys** (retire-now 8, against V1: 2g5b0 -0.7%, 5g5b0 -3.6%, 2g5b3
+  -15%, 5g5b3 -19%, 2g5b5 -26%, 5g5b5 -29%). That is the cost of holding the reserve (bonds earn less than stocks in the fixed-return
+  projection), not of a sale, so the decision rule's "about 1-2% of end value" test cannot be passed by any purchase that delivers V2's
+  gain. The later PR measures V4's cost against V2 and its benefit against V1.
+- **V5** (the top-up sells brokerage over the years) keeps none of V2's gain: worse than V1 on the retire-now 8 at every key (5g5b0:
+  397 / 551 against 401 / 486), never better per household, and lower end values. It fails the adoption test.
+- **The retire-in-1 twins** (H12's discontinuity): the review's example compared different holdings (the retire-now V1 against the
+  in-1 V1 hold different reserves). The clean figure is in-1 V1 against in-1 V2: V2 materially better at all 6 keys (78 to 666 fewer
+  failed years, 6 to 20 more lasting), so the later PR should weigh widening the rule to later retirees.
+- **The spare-cash bridge (H13)** is mixed where it acts: V1 worse than V1c in 2-3 retire-now households at the bridge keys (for
+  example 5.0% 20/10/70 single 2g5b3: 40/53 and 243 failed years against 41/53 and 208), better in 2-3; a 3- and 5-year bridge give the
+  same V1 figures (only the $20,000 of spare cash fills it).
+- **The evidence rests on 3-4 households** (the 5.0% draw households and, at some keys, the 4.0% 5/0/95 single); the 4.0% couples do
+  not move at all. The later PR's tests are listed in `docs/roadmap.md` ("Moving held brokerage bonds into the retirement accounts").
+- A side finding (the ACA floor gap, on the roadmap): in a non-expansion state (Texas) a brokerage-heavy early retiree's income falls
+  under 100% FPL in about 13% of pre-65 history years, where no premium credit applies, and no gain harvest lifts it.
+
+**AC7, buying now (H14; reported).** `--buy-now 0,2,5 --plain-only --glide 0,5 --only "retires in"` (the std-mc figures with the
+households' automatic plans; Monte Carlo 500 paths, seed 1000 + household index): the 32 households retiring in 3 and 5 years, "now"
+at X = the reserve's length, 2 and 5 against "before retirement" (lasting of 2,000 / failed years; better / worse per household
+against "before"). The top-up is H16's last-working-year purchase toward the nominal target, counted only in a year past the buy window
+(with X >= R the window and the top-up meet, and the last year is the ramp's own step), in today's dollars: the standard projection
+summed over the households, and the mean per history path that bought one (of 2,000 paths):
+
+| Key | Buy | Lasting / failed | Median sum | Std real end | MC success | Better / worse | Top-up, std (sum) | Top-up, history (mean; paths) |
+|---|---|---|---|---|---|---|---|---|
+| 2y lifelong | before retirement | 1,937 / 563 | $349.2M | $104.2M | 92.27% | - | - | - |
+| | now, X = 2 (= length) | 1,943 / 454 | $343.7M | $103.0M | 92.56% | 15 / 3 | $134,679 | $11,993; 1,384 |
+| | now, X = 5 | 1,940 / 511 | $348.5M | $103.7M | 92.42% | 17 / 1 | (window meets) | - |
+| 2y glide 5 | before retirement | 1,961 / 355 | $363.1M | $111.5M | 92.71% | - | - | - |
+| | now, X = 2 (= length) | 1,965 / 263 | $356.5M | $110.3M | 92.87% | 13 / 0 | $134,679 | $11,993; 1,384 |
+| | now, X = 5 | 1,963 / 307 | $360.7M | $111.0M | 92.76% | 12 / 1 | (window meets) | - |
+| 5y lifelong | before retirement | 1,889 / 1,054 | $293.8M | $88.0M | 91.70% | - | - | - |
+| | now, X = 5 (= length) | 1,889 / 1,069 | $295.3M | $88.3M | 91.64% | 3 / 9 | (window meets) | - |
+| | now, X = 2 | 1,892 / 960 | $291.2M | $86.6M | 91.93% | 12 / 7 | $349,807 | $31,153; 1,384 |
+| 5y glide 5 | before retirement | 1,958 / 324 | $338.9M | $106.2M | 93.13% | - | - | - |
+| | now, X = 5 (= length) | 1,959 / 327 | $341.3M | $106.5M | 93.07% | 2 / 4 | (window meets) | - |
+| | now, X = 2 | 1,964 / 275 | $333.3M | $104.8M | 93.34% | 9 / 2 | $349,807 | $31,153; 1,384 |
+
+- "Now" with a gap before retirement (X < R) helps the history view at every key (2 years lifelong: 109 fewer failed years; 5 years
+  glide 5 with X = 2: 49 fewer) for a lower median and standard end value (-1.1% to -1.6%): the bonds earn the bond return for the
+  extra years. With X >= R (the 5-year reserve here, R being 3 or 5) "now" and "before" buy over the same years and differ only in the
+  targets' units (today's dollars, then the top-up): a wash (3 / 9 and 2 / 4 better / worse, 15 and 3 more failed years).
+- The top-up buys in every household's standard projection (small: about $4,200 a household at 2 years, $10,900 at 5 years, summed in
+  today's dollars; most in the households retiring in 3, $115,212 of the $134,679) and in 1,384 of 2,000 history paths, against the spec's expectation ("usually
+  nothing at the default rates"): the today's-dollar target is deflated over all R years, but the bonds bought in the window grow only
+  over the R - X years after it, so the top-up buys whenever the bond return over R - X years trails inflation over R years (at the
+  defaults, 4% and 2.5%: 1.04 against 1.025^3 for a household retiring in 3 with X = 2, about 3.4% short), and in history whenever
+  the bond return trails inflation over the gap.
+- By group, at 2 years lifelong: retiring in 3, 984 / 261 against 981 / 315; retiring in 5, 959 / 193 against 956 / 248.
+
+**Baselines moved (owner's OK, H5 and N4).** `tests/snapshots/us.json`: 420 of 564 US scenarios (every retire-now Build plan with a
+reserve), plus 2 new scenarios (`std R bondNow`, `std R bondYears3 working bondNow`); `tests/snapshots/legacy_state.json`: 75 of 75 US
+hashes (five new keys: the three sliders and the two H14 fields), Canada 0 of 19; `tests/snapshots/ui_us.json`: "std R" and "std R
+everything", the default page's text (the new controls), the MCP schema (5 new properties) and every wiring entry's `domHash`.
+`golden.js`, `canada.json` and `ui_canada.json` unchanged (the US method clause "(or from now, if you choose)" is inserted by the US
+wiring, `insertBondBuyMethodClause()`, so the shared partial and Canada's DOM do not change).
+
+**Triage of the moved tests** (Task 1 left 64 US Vitest cases failing in 23 files; the rule: a test about the retire-now build is
+rewritten, a test whose household was picked for another property sets the switch): rewritten or extended, `shared/bond-held`,
+`us/bond-glide` (G0 for a build plan retiring now is 0 and equals the held run), `us/bridge` (four retire-now cases under the switch, a
+new Step 4 case for the spare-cash bridge and the brokerage slider); the switch in one runner, `shared/maintained-reserve`,
+`helpers/bond-refill.js`; the switch for the whole file (`pickedWorld()`), the 18 picked files `bracket-search`, `cash-flow-balance`,
+`conv-held-by`, `conv-zero-by`, `conversion-apply`, `conversion-fill-draw`, `conversion-none`, `conversion-plan`, `gains-capped`,
+`order-lever`, `plan-search`, `plan-superset`, `scenario-plan`, `se-settlement`, `spending-bands`, `split-order-floor`, `stored-plan`,
+`two-return-split`. Plain-Node: `cliff_plan.js`, `se_health.js`, `survivor_symmetry.js` (its self-employed precondition) and
+`historical_bond_yield.js` set `__test_setRetireNowBuild(true)`; `conversion_sizing.js` passes unchanged. Root UI scripts:
+`test_conversion_schedule.js` and `test_plan_optimizer.js` set the switch; `test_bond_reserve.js` is rewritten for Step 4 (the
+retire-now note, the sliders, the H14 controls). New suites: `tests/unit/us/bond-held-now.test.js`, `tests/unit/canada/bond-held-now.test.js`,
+`tests/unit/us/bond-buy-start.test.js`; `history-search.test.js` 85 -> 91 checks (the held glide coordinate). Full runs (Task 5):
+`npm test` 91 of 91 steps (751 s), `npm run test:ui` 52 of 52 (521 s, no state writes outside `applyEdit`), `npx vitest run
+--sequence.shuffle` 242 files, 2,376 passed.
