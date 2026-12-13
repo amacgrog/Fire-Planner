@@ -12,7 +12,7 @@ import { makeCounter } from '../helpers/count.js';
 const require = createRequire(import.meta.url);
 const { legacyToAccounts } = require('../../legacy_balances.js');
 
-const NEW_COUNT = 208;
+const NEW_COUNT = 259;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -323,6 +323,38 @@ it('bondBuyYears from MCP or a typed value is rounded by its FIELDS hook as norm
     field.onInput(s);
     c.expect(s.bondBuyYears, String(v)).toBe(want);
   }
+});
+
+it('the bondNow sliders from MCP or a typed value are rounded and clamped by their FIELDS hooks as normalizeState does', async () => {
+  const w = await world();
+  const { FIELDS } = await w.load('us/ui/inputs/fields.js');
+  const { normalizeState } = await w.load('us/ui/inputs/normalize-state.js');
+  for (const key of ['bondNowTradPct', 'bondNowRothPct', 'bondNowTaxablePct']) {
+    const field = FIELDS.find((f) => f.key === key);
+    for (const [v, want] of [[2.5, 3], [2.4, 2], [0.4, 0], [100, 100], [7, 7], [140, 100], [-3, 0]]) {
+      const s = { [key]: v };
+      field.onInput(s);
+      c.expect(s[key], `${key} ${v}`).toBe(want);
+      c.expect(normalizeState({ [key]: v })[key], `${key} ${v} (normalizeState)`).toBe(want);
+    }
+  }
+});
+
+it('the Buy over readout: "1 year" in the singular, and a window longer than the years before retirement reads what is used', async () => {
+  const w = await world();
+  await w.setState({ singlePerson: true, ageA: 45, retireAgeA: 55, bondYears: 1, bridgeBondYears: 0 });
+  const { bondBuyYearsText } = await w.load('us/ui/inputs/fields.js');
+  c.expect(bondBuyYearsText(1)).toBe('1 year');
+  c.expect(bondBuyYearsText(3)).toBe('3 years');
+  c.expect(bondBuyYearsText(0)).toBe("the reserve's length (1 year)");
+  c.expect(bondBuyYearsText(10)).toBe('10 years');
+  // R = 10 (the state's ages, or the run's retirementYear the render passes): 12 buys over the 10 years before retirement.
+  c.expect(bondBuyYearsText(12)).toBe('10 years (until you retire)');
+  c.expect(bondBuyYearsText(12, 0, 7)).toBe('7 years (until you retire)');
+  c.expect(bondBuyYearsText(2, 0, 1)).toBe('1 year (until you retire)');
+  // 0 is the reserve's length, capped the same way (a 3-year bridge retiring in 2 years).
+  c.expect(bondBuyYearsText(0, 3, 2)).toBe('2 years (until you retire)');
+  c.expect(bondBuyYearsText(0, 3, 5)).toBe("the reserve's length (3 years)");
 });
 
 it('the plan fingerprint counts each only away from its default, under Build with a reserve or a bridge; monteCarloSeed ignores them', async () => {

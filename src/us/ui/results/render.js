@@ -173,7 +173,7 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
     // test, retirementYear < 1 after the death clamp: a plan retiring now buys on day one and ignores both fields).
     const buyShown = nowShown && selected.retirementYear >= 1;
     document.getElementById('bondBuyGroup').hidden = !buyShown;
-    if (buyShown) document.getElementById('bondBuyYearsOut').textContent = bondBuyYearsText(state.bondBuyYears, bridgeYearsNow);
+    if (buyShown) document.getElementById('bondBuyYearsOut').textContent = bondBuyYearsText(state.bondBuyYears, bridgeYearsNow, Math.floor(selected.retirementYear));
     // The glide's method-panel paragraph and clauses show only while it is on (a reserve of 0 years has nothing to move).
     const glideNow = bondYearsNow > 0 ? getBondGlideYears(state) : 0,
       glideNote = document.getElementById('bondGlideMethodNote');

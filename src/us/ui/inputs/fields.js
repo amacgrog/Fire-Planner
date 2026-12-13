@@ -21,10 +21,24 @@ import { getBondYears, getBridgeYears } from '../../../shared/core/projection/ye
   // Bond reserve Step 4 (H14): the buy-over slider's readout; 0 is the reserve's length (the longer of the reserve and the bridge,
   // in whole years: the engine's default window). The render rewrites it with the run's effective bridge (`bridgeYearsEff`: a bridge
   // already over at retirement is none), so N matches the engine; typing uses the state's until that render.
-  export const bondBuyYearsText = (v, bridgeYears = getBridgeYears(state)) => (v > 0 ? `${v} year${v === 1 ? '' : 's'}` : `the reserve's length (${Math.max(0, Math.ceil(getBondYears(state)), Math.ceil(bridgeYears))} years)`);
+  // A window longer than the whole years before retirement (`avail`, floor(retirementYear): the engine's lastBuy + 1) buys over
+  // those years only, and the readout says so: "10 years (until you retire)". The render passes the run's retirementYear (after the
+  // death clamp); typing uses the state's ages until that render.
+  const yearsText = (n) => `${n} year${n === 1 ? '' : 's'}`;
+  const availFromState = () => Math.floor(state.singlePerson ? state.retireAgeA - state.ageA : Math.max(state.retireAgeA - state.ageA, state.retireAgeB - state.ageB));
+  export const bondBuyYearsText = (v, bridgeYears = getBridgeYears(state), avail = availFromState()) => {
+    const n = v > 0 ? v : Math.max(0, Math.ceil(getBondYears(state)), Math.ceil(bridgeYears));
+    if (avail >= 1 && n > avail) return `${yearsText(avail)} (until you retire)`;
+    return v > 0 ? yearsText(v) : `the reserve's length (${yearsText(n)})`;
+  };
   // The buy window's length is whole years: an MCP value (mcpAccepts takes any number in 0-15) is rounded as normalizeState does.
   const roundBondBuyYears = (s) => {
     s.bondBuyYears = Math.min(15, Math.max(0, Math.round(Number(s.bondBuyYears) || 0)));
+  };
+  // The bonds-owned-now sliders are whole percents 0-100: an MCP value (mcpAccepts takes any number in 0-100) is rounded and clamped
+  // as normalizeState does.
+  const roundBondNowPct = (s, key) => {
+    s[key] = Math.min(100, Math.max(0, Math.round(Number(s[key]) || 0)));
   };
   export const FIELDS = [
     { key: 'ageA', type: 'number', resync: true, onInput: (s) => { clampRetireAgeA(s); clampLifeExpectancyA(s); } },
@@ -74,9 +88,9 @@ import { getBondYears, getBridgeYears } from '../../../shared/core/projection/ye
     { key: 'bridgeBondYears', type: 'number' },
     { key: 'bondTradPct', type: 'number', out: (v) => `${v}% traditional`, outSync: 'controls', inlineOut: true, mcp: true, min: 0, max: 100 },
     // Bond reserve Step 4: the bonds owned now, whole percent of each account kind (used with bondStart 'build').
-    { key: 'bondNowTradPct', type: 'number', out: (v) => `${v}%`, outSync: 'controls', inlineOut: true, mcp: true, min: 0, max: 100 },
-    { key: 'bondNowRothPct', type: 'number', out: (v) => `${v}%`, outSync: 'controls', inlineOut: true, mcp: true, min: 0, max: 100 },
-    { key: 'bondNowTaxablePct', type: 'number', out: (v) => `${v}%`, outSync: 'controls', inlineOut: true, mcp: true, min: 0, max: 100 },
+    { key: 'bondNowTradPct', type: 'number', out: (v) => `${v}%`, outSync: 'controls', inlineOut: true, mcp: true, min: 0, max: 100, onInput: (s) => roundBondNowPct(s, 'bondNowTradPct') },
+    { key: 'bondNowRothPct', type: 'number', out: (v) => `${v}%`, outSync: 'controls', inlineOut: true, mcp: true, min: 0, max: 100, onInput: (s) => roundBondNowPct(s, 'bondNowRothPct') },
+    { key: 'bondNowTaxablePct', type: 'number', out: (v) => `${v}%`, outSync: 'controls', inlineOut: true, mcp: true, min: 0, max: 100, onInput: (s) => roundBondNowPct(s, 'bondNowTaxablePct') },
     { key: 'bondStart', type: 'choice', manual: true, values: ['build', 'held'], fallback: 'build', mcp: true },
     // Step 4 (H14): when a Build plan retiring later buys its reserve, and over how many years (0: the reserve's length).
     { key: 'bondBuyStart', type: 'choice', manual: true, values: ['retire', 'now'], fallback: 'retire', mcp: true },

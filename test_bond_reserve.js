@@ -239,7 +239,7 @@ const year0Bonds = (page) => page.evaluate(() => (window.__test_flushRender(), w
     // US only (H14): when a Build plan buys. Shown for a Build plan retiring in 5 years (a 2-year reserve: with X >= R "Now" is
     // "Before retirement" over the same years), hidden for Held, a plan retiring now and a plan with no reserve and no bridge; "Now"
     // changes year 0's bonds (the ramp starts this year) and Undo restores them; "Buy over" at 4 moves the start to year 1 (year 0 buys
-    // nothing); no horizontal overflow at 390x844.
+    // nothing); its readout reads what is used ("1 year", and 7 reads "5 years (until you retire)"); no horizontal overflow at 390x844.
     {
       const p = PLANNERS[0];
       const buyHidden = (page) => page.evaluate(() => (window.__test_flushRender(), document.getElementById('bondBuyGroup').hidden));
@@ -247,6 +247,15 @@ const year0Bonds = (page) => page.evaluate(() => (window.__test_flushRender(), w
       {
         const { page, errors } = await open(browser, p, base(p, { bondYears: 2 }), { width: 390, height: 844 });
         assert.strictEqual(await page.$eval('#bondBuildBtn', (e) => e.textContent), 'Build it up', 'US: the renamed Build button');
+        // The US method clause (insertBondBuyMethodClause): one span, right after its anchor in the shared methodAssumptions line.
+        const clause = await page.evaluate(() => {
+          const spans = document.querySelectorAll('#bondBuyMethodClause');
+          const li = spans.length === 1 ? spans[0].closest('li') : null;
+          return { n: spans.length, text: spans.length === 1 ? spans[0].textContent : null, li: li ? li.textContent : null };
+        });
+        assert.strictEqual(clause.n, 1, 'US: one method clause');
+        assert.strictEqual(clause.text, ' (or from now, if you choose)', 'US: the method clause text');
+        assert.strictEqual(clause.li, 'The bond reserve is sized in years of expenses. It is built in the years before retirement (or from now, if you choose) by moving invested money into bonds, then kept at that size (see “Saving and withdrawals”).', 'US: the method clause sits right after its anchor');
         assert.strictEqual(await buyHidden(page), false, 'US: the buy controls show for a later Build plan');
         assert.strictEqual(await page.getAttribute('#bondBuyRetireBtn', 'aria-checked'), 'true', 'US: Before retirement is the default');
         const before = await bondsOf(page);
@@ -270,10 +279,16 @@ const year0Bonds = (page) => page.evaluate(() => (window.__test_flushRender(), w
           el.dispatchEvent(new Event('input', { bubbles: true }));
           el.dispatchEvent(new Event('change', { bubbles: true }));
         }, v);
+        const buyOverText = () => page.evaluate(() => (window.__test_flushRender(), document.getElementById('bondBuyYearsOut').textContent));
         await setBuyOver(4);
         const four = await bondsOf(page);
         assert.strictEqual(four[0], 0, `US: Buy over 4 buys nothing in year 0 of a plan retiring in 5 years (${four[0]})`);
         assert(four[1] > 0 && before[1] === 0, `US: Buy over 4 starts in year 1 (${four[1]}; default ${before[1]})`);
+        assert.strictEqual(await buyOverText(), '4 years', 'US: the Buy over readout');
+        await setBuyOver(1);
+        assert.strictEqual(await buyOverText(), '1 year', 'US: the Buy over readout, singular');
+        await setBuyOver(7);
+        assert.strictEqual(await buyOverText(), '5 years (until you retire)', 'US: Buy over 7 reads the 5 years used');
         await page.evaluate(() => document.getElementById('bondHeldBtn').click());
         assert.strictEqual(await buyHidden(page), true, 'US: the buy controls hide with Held');
         assert.deepStrictEqual(errors, [], 'US: page errors (buy controls)');

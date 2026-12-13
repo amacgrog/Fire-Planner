@@ -453,7 +453,8 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   `bondStart: 'build'` with a reserve or a bridge ([engine.md](engine.md), "The bonds you own now and the retire-now purchase").
   Three range sliders (`FIELDS` `type: 'number'`, `min` 0, `max` 100, so MCP takes them) in `#bondNowGroup` under the bond start
   buttons, each with a readout `<small id="<key>Readout">`. `normalizeState` rounds and clamps each to 0-100 (a blank, `null` or
-  non-number reads 0, as `bondTradPct`). The plan fingerprint appends each, after `bondGlideYears`, only away from 0 and only under
+  non-number reads 0, as `bondTradPct`), and each `FIELDS` entry's `onInput` hook (`roundBondNowPct`) does the same to an MCP or
+  typed value (2.5 becomes 3), so the state, the readout and the engine agree. The plan fingerprint appends each, after `bondGlideYears`, only away from 0 and only under
   `'build'` with `bondYears > 0` or `bridgeBondYears > 0` (sliders left behind under Held stale nothing; no saved plan goes stale);
   `monteCarloSeed` leaves all three out by name. Not in the wizard, not an estimate.
   The render (`render.js`, beside `#bondStartNote`) fills each readout from the selected run: "$X in bonds (about N years of your
@@ -478,16 +479,21 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   buys"). The first start button reads "Build it up" (its value stays `'build'`). Under the start buttons `#bondBuyGroup` holds the
   pair `#bondBuyRetireBtn` / `#bondBuyNowBtn` ("Before retirement" / "Now", `role="radio"`, wired by `wireBondBuyButtons`
   (`src/us/ui/inputs/bond-buy-buttons.js`: one `applyEdit` per click with a `choiceEditLabel`, then `syncControls`, `render`,
-  `saveInputs`; `syncControls` sets `active` / `aria-checked`) and the slider "Buy over (years)", whose output reads "N years" or, at
+  `saveInputs`; `syncControls` sets `active` / `aria-checked`) and the slider "Buy over (years)", whose output reads "N years" ("1 year") or, at
   0, "the reserve's length (N years)" (`bondBuyYearsText` in `fields.js`, from the state's reserve and bridge years; the render
-  rewrites it with the run's `bridgeYearsEff`, so N matches the engine's window and a new reserve size updates it). Its `onInput`
+  rewrites it with the run's `bridgeYearsEff`, so N matches the engine's window and a new reserve size updates it). A window longer
+  than the whole years before retirement (`floor(retirementYear)`, the engine's `lastBuy + 1`; the render passes the run's, typing
+  uses the state's ages) reads what is used, "M years (until you retire)". Its `onInput`
   hook rounds and clamps (an MCP value such as 2.5 becomes 3, as `normalizeState` would), so the state, the readout, the fingerprint
   and the engine agree. The group is hidden for Held, for a plan retiring now (`selected.retirementYear < 1`,
   the engine's test after the death clamp) and with no reserve and no bridge. The plan fingerprint appends each after the bondNow
   sliders, only away from its default and only under `'build'` with a reserve or a bridge; `monteCarloSeed` leaves both out by name.
   The wiring also inserts `#bondBuyMethodClause` (" (or from now, if you choose)") into the bond reserve line of the shared
   `methodAssumptions.html` partial (`insertBondBuyMethodClause`, in `wireBondBuyButtons`; it throws if the sentence is gone), so the
-  clause is US-only and Canada's page (text and DOM) is unchanged. Not in the wizard, not an estimate, not searched.
+  clause is US-only and Canada's page (text and DOM) is unchanged. The insertion is coupled to that partial's wording: it finds the
+  `<li>` starting "The bond reserve is sized" and splits its text node right after "built in the years before retirement", so
+  rewording either phrase in the partial breaks the US page at start-up (the throw); `test_bond_reserve.js` (H14 block) asserts the
+  clause's text and the whole line around it. Not in the wizard, not an estimate, not searched.
 - MCP tool hooks (`read_fire_projection`, `update_fire_assumptions`) in
   `src/shared/ui/mcp-tools.js`, registered by `registerMcpTools()` (called near the end of
   `main.js`) if `document.modelContext` exists. The input
