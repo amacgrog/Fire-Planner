@@ -19,6 +19,7 @@ import { syncControls } from './sync-controls.js';
     document.getElementById('bondBuyRetireBtn').addEventListener('click', () => setBondBuyStart('retire'));
     document.getElementById('bondBuyNowBtn').addEventListener('click', () => setBondBuyStart('now'));
     insertBondBuyMethodClause();
+    insertScenarioDownMarketClause();
   }
 
   // The shared method text (the methodAssumptions partial) gets a clause that only the US planner offers, inserted here so
@@ -32,4 +33,12 @@ import { syncControls } from './sync-controls.js';
     span.id = 'bondBuyMethodClause';
     span.textContent = ' (or from now, if you choose)';
     li.insertBefore(span, text.splitText(text.data.indexOf(anchor) + anchor.length));
+  }
+
+  // The scenario card's Withdrawals tip (shared partial) gets a sentence that only the US planner has, since only the US has the
+  // down-market setting; set here so Canada's page never has it.
+  function insertScenarioDownMarketClause() {
+    const tip = document.querySelector('#marketScenarioCard .ms-label .info-tip');
+    if (!tip || !tip.dataset.tip.includes('in a year stocks fall')) throw new Error('bond-buy-buttons: the scenario Withdrawals tip is missing');
+    tip.dataset.tip += ' With "Spend bonds first when stocks are down" set (Retirement bonds), a down year is a market that far below its peak instead.';
   }

@@ -6,7 +6,7 @@ import { movePreview } from '../../../shared/ui/plans/move-preview-snapshot.js';
 import { simulate } from '../../../shared/core/projection/simulate.js';
 import { displayValue } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
-import { getBondGlideYears, getBondYears, getBridgeYears } from '../../../shared/core/projection/year-factors.js';
+import { getBondDrawdownPct, getBondGlideYears, getBondYears, getBridgeYears } from '../../../shared/core/projection/year-factors.js';
 import { retirementTotal } from '../../core/accounts/account-ledger.js';
 import { fedRateChangeText } from '../../core/inputs/fed-rate-change.js';
 import { assetRowStatus } from '../../core/inputs/dyn.js';
@@ -134,6 +134,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       ['Inflation assumption', `${state.inflation}%`],
       ['Retirement bonds', `${getBondYears(state)} years of expenses`],
       ...(getBondYears(state) > 0 && getBondGlideYears(state) > 0 ? [['Bonds moved to stocks over', `${getBondGlideYears(state)} years`]] : []),
+      ...(getBondDrawdownPct(state) > 0 ? [['Down market', `Stocks ${getBondDrawdownPct(state)}% below their peak`]] : []),
       ...(getBridgeYears(state) > 0 ? [['Bridge bonds (brokerage)', `${getBridgeYears(state)} years of expenses`]] : []),
       // The page's shortfall line, when the brokerage account leaves the bridge short of its target.
       ...(sim.bridgeShortfall > 0 ? [['Bridge shortfall', `Bridge short by ${money(sim.bridgeShortfall)}: the brokerage account is too small.`]] : []),

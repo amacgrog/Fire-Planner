@@ -7,7 +7,7 @@ import { CURRENT_YEAR } from '../../../shared/core/inputs/current-year.js';
 import { dynApplyVisibility } from '../../../shared/ui/inputs/dynamic-lists.js';
 import { displayValue } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
-import { getBondGlideYears, getBondYears, getBridgeYears } from '../../../shared/core/projection/year-factors.js';
+import { getBondDrawdownPct, getBondGlideYears, getBondYears, getBridgeYears } from '../../../shared/core/projection/year-factors.js';
 import { renderTable } from '../../../shared/ui/results/projection-table.js';
 import { computeCountedEstimateIds, markDefaultFields, renderEstimateBadges } from '../../../shared/ui/inputs/estimate-badges.js';
 import { renderEstimateReview } from '../../../shared/ui/inputs/estimate-review.js';
@@ -180,6 +180,8 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
     glideNote.hidden = glideNow === 0;
     glideNote.textContent = glideNow > 0 ? `Your retirement bonds move into stocks over ${glideNow} years after the reserve is complete (an exception to the "no glide path" note above; see Retirement bonds).` : '';
     for (const el of document.querySelectorAll('.bond-glide-clause')) el.hidden = glideNow === 0;
+    // Step 3: the method panel's down-market clause shows only while the trigger is set (read through the getter: a typed value stays raw in the state).
+    for (const el of document.querySelectorAll('.bond-drawdown-clause')) el.hidden = getBondDrawdownPct(state) === 0;
     const fundedYears = selected.ladderTarget
       ? bondAtRetirement / (selected.ladderTarget / getBondYears(state))
       : 0;
