@@ -210,7 +210,17 @@ Run alone and with `--sequence.shuffle`; Node 22 and 24 if available.
   bridge (`bridgeOverAt`: a bridge already over at retirement does not count) stops the PR, and so does an
   unchanged one that does. Every "held" scenario unchanged; `ca.json` unchanged; `ui_us.json`: "std R", "std R everything" and the
   default page's text (the sliders' markup and readouts).
-- Then squash Tasks 1-4 into one commit.
+- Also in Task 4 (carried from earlier reviews): the H14 controls in `test_bond_reserve.js` (hidden for Held, a retire-now plan and no
+  reserve/bridge, shown for a later Build plan; "Now" + `change` + `__test_flushRender()` changes `fireProjectionRows` bonds; Undo
+  restores; the renamed "Build it up" button; 390x844 no overflow) and the split note (`#bondSplitNote`); Task 3's two parked Minors
+  (the comment indent in `render.js` ~177; the glide clause's wording when `over > 0`); Task 4c's two Minors (the
+  `#bondBuyMethodClause` sentence in `inputs-and-ui.md`; the `bond-buy-start` test comment: 24,000 is the ramp's year-1 target);
+  `tests/historical_bond_yield.js` (a retire-now, all-brokerage household: no brokerage bonds under Step 4) sets the switch
+  (`__test_setRetireNowBuild(true)`) with the picking comment, figures unchanged.
+- Then the squash (owner's go, 2026-12-12, on the Fable review of Task 4b): the working commits of Tasks 1, 2, 3, 4a and 4 become one
+  commit; the docs-only commits stay; Task 4c's two commits (74a39c24, 35639189) follow as one commit; Task 4b's WIP (511fd814) last,
+  outside both. Rebuild by cherry-picking/reapplying in that order onto `d0d65fd9` (the final tree must equal today's tip exactly:
+  `git diff <old tip> <new tip>` empty); the old tip is kept as a local branch `claude/bond-step4-held-pre-squash` until the PR merges.
 
 ## Task 4a: fixes from the Fable review of 973c7ae0 (Opus; before Task 4b restarts)
 
@@ -366,9 +376,18 @@ Runs after Task 1 and Task 2a pass and **before** Task 4's baseline updates, so 
 5. `docs/reference.md`: a section "Bond reserve Step 4 (PR A)" with the tables, lists, cost, the baselines moved and the triage.
    `docs/roadmap.md`: Step 4 built; two new items: **moving held brokerage bonds into the retirement accounts** (an asset-location
    swap, framed at spend time: in a down year before 59 and a half, sell brokerage stocks for spending and move the same amount from
-   IRA bonds to IRA stocks; measured first, weighed against AC6; ships only if it adds benefit), **"Buy the bonds over (years)"**
-   (before retirement only), and **the brokerage rule after AC6** (widen the no-sale rule to later retirees and held plans, or a
-   taxed purchase, per the decision rule).
+   IRA bonds to IRA stocks; measured first, weighed against AC6; ships only if it adds benefit), and **the brokerage rule after AC6**
+   (widen the no-sale rule to later retirees and held plans, or a taxed purchase, per the decision rule). ("Buy over X years" was
+   built in Step 4 as H14.) The AC6 write-up takes the Fable review of Task 4b (owner, 2026-12-12): the stop condition did not fire on
+   AC4's failed-years margin (only on the stricter "any lasting history lost"); the main driver is ACA subsidy loss in the ramp's sale
+   years, not capital-gains tax; V2's win is having the reserve where V1 cannot hold it (V1 = V2 where the reserve fits); V2's
+   standard end-value cost is -0.7% to -29% across the six keys, the cost of holding the reserve, so the decision rule's 1-2% test
+   cannot be passed by any purchase that delivers it; the twins example compares different holdings (the clean figure is in-1 V1 vs
+   in-1 V2); the evidence rests on 3-4 households. The swap's roadmap item lists the later PR's tests: V4 with its cost measured
+   against V2 and its benefit against V1; a V4 sale capped under the ACA 400% line or split over two tax years; full recalibrated runs
+   with ACA off and in a Medicaid-expansion state; a size control (V2 with the reserve cut to what V1 holds); the spend-time swap;
+   glide 0; full-premium years as a metric. A further roadmap item: **the ACA floor gap** (in a non-expansion state a brokerage-heavy
+   early retiree's income falls under 100% FPL in about 13% of pre-65 history years, no gain harvest lifts it; investigate).
    Commit.
 
 ## Task 7: the final review (Opus) and the report
