@@ -8,7 +8,7 @@ import { BUCKET_STEP } from '#country/core/seam-BUCKET_STEP';
   // load-time: maps step names to BUCKET_STEP entries; BUCKET_STEP is imported from a module outside any cycle
   const BUCKET_UP_YEAR_ORDER = ['stocks', 'cash', 'bondTaxable', 'bondTraditional', 'bondRoth', 'home'].map((k) => BUCKET_STEP[k]);
   // The bucket-strategy withdrawal used by simulateHistorical(): cash and bonds
-  // are a sequence-risk reserve. In a market-down year (yearReturn < 0) spending
+  // are a sequence-risk reserve. In a market-down year (yearReturn < 0, or `opts.down` when given: the US passes its drawdown trigger there) spending
   // comes from cash, then the bond-reserve buckets, and only then from the
   // stock accounts (taxable, tax-deferred, tax-free) and home equity. In an up
   // year it comes from the stock accounts first, then cash, bonds and home, and

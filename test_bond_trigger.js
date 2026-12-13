@@ -76,7 +76,7 @@ const reportRows = async (page) => {
     await m.page.$eval('#bondDrawdownPct', (el) => { el.closest('details').open = true; });
     await m.page.$eval('#bondDrawdownPct', (el) => { el.value = '10'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
     await m.page.evaluate(() => window.__test_flushRender());
-    assert.strictEqual(await m.page.$$eval('.bond-drawdown-clause', (els) => els.length === 2 && els.every((e) => e.hidden)), false, 'the method clause shows on the phone with 10 set');
+    assert.strictEqual(await m.page.$$eval('.bond-drawdown-clause', (els) => els.length === 2 && els.every((e) => !e.hidden)), true, 'the method clause shows on the phone with 10 set');
     assert.strictEqual(await m.page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, 'no horizontal overflow at 390x844');
     assert.deepStrictEqual(m.errors, [], 'no page errors on the phone');
     console.log('bond trigger UI: ok');

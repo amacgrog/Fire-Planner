@@ -68,7 +68,7 @@ function fingerprintBody(inputs, history) {
   // Step 3: the down-market threshold counts only away from 0, with no reserve gate (it also decides when cash goes first): always in
   // the history fingerprint (the history runs read it), and in the end-value plan's only under a market scenario in the bucket order
   // (the only standard-side run that reads it), so setting it stales no saved plan it cannot change. Appended after otherAssets.
-  if (bondDrawdownPct !== 0 && (history || (rest.marketScenario !== undefined && rest.marketScenario.order !== 'standard'))) out.bondDrawdownPct = bondDrawdownPct;
+  if (bondDrawdownPct !== 0 && (history || (rest.marketScenario && rest.marketScenario.order !== 'standard'))) out.bondDrawdownPct = bondDrawdownPct;
   // historyPlanFingerprint only: the start-age switch counts (D27), appended last.
   if (history && ssLateStartEnabled !== undefined) out.ssLateStartEnabled = ssLateStartEnabled;
   return out;

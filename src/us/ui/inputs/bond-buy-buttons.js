@@ -1,4 +1,4 @@
-// Wiring for the bond reserve buy start buttons (before retirement / now) and the method panel's US-only clause
+// Wiring for the bond reserve buy start buttons (before retirement / now), the method panel's US-only clauses (bond buy and down year) and the scenario Withdrawals tip's down-market sentence
 
 import { applyEdit } from '../../../shared/core/edits.js';
 import { choiceEditLabel } from '../../../shared/ui/inputs/field-edit.js';
@@ -41,7 +41,7 @@ import { syncControls } from './sync-controls.js';
   function insertScenarioDownMarketClause() {
     const tip = document.querySelector('#marketScenarioCard .ms-label .info-tip');
     if (!tip || !tip.dataset.tip.includes('in a year stocks fall')) throw new Error('bond-buy-buttons: the scenario Withdrawals tip is missing');
-    tip.dataset.tip += ' With "Spend bonds first when stocks are down" set (Retirement bonds), a down year is a market that far below its peak instead.';
+    tip.dataset.tip += ' With "Spend bonds first when stocks are down" set (Retirement bonds), a down year is a market that far below its peak instead (judged on last year\'s close, so a crash\'s first year still draws stocks first).';
   }
 
   // The shared methods note says "a down year is paid from cash and bonds first"; with the down-market setting the US adds what a
