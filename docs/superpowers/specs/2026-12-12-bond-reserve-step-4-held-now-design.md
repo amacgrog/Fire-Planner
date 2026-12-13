@@ -93,7 +93,7 @@ Anti-goals (a failure even if it works):
 | H13 | Fill a retire-now Build plan's bridge from spare cash above the cash reserve? | **Yes, the bridge only**, as Held does it, after the owned brokerage bonds. |
 | H14 | When does a Build plan buy, and over how many years? | **A choice, in Step 4** (owner, 2026-12-12): "Start buying the bonds": **before retirement** (default, today's) or **now**; and **"Buy over (years)"**, X, for both (default: the reserve's length, so nothing moves). "Now" buys from this year over X years, then the bonds simply grow at the bond return until retirement, with no rebalancing ("it's unlikely that the person holding the bonds is going to continuously rebalance"). |
 | H15 | Does X apply to both choices? | **Yes** (controller's ruling on the owner's fold-in, stated to the owner; default = the reserve's length). |
-| H16 | "Now" bonds short at retirement: top up in the last working year, or year by year after retiring? | **Last working year**, to the full reserve (owner, 2026-12-12, on the Fable review's recommendation): the reserve is full on day one of retirement, the bridge has no yearly top-up, and a working-year sale rarely touches ACA income. |
+| H16 | "Now" bonds short at retirement: top up in the last working year, or year by year after retiring? | **Last working year**, to the full reserve (owner, 2026-12-12, on the Fable review's recommendation): the reserve is full on day one of retirement, the bridge has no yearly top-up, and a working-year sale rarely touches ACA income. **Option (b)** (owner, 2026-12-13, after the AC7 measurement found the top-up buying in every default projection): the ramp under "Now" buys toward the targets in the prices of the window's end (the nominal targets deflated over the whole years from the window's end to the ramp's last year), not today's dollars, so the reserve is full when the window ends and the top-up buys only when the bonds earned less than inflation ($0 at the default rates; in history when bonds lost to inflation). |
 | H17 | "Now": buy bonds with spare income before retirement in the history runs? | **No** (owner, on the recommendation): under "Now" the bucket mode's surplus routing and refill are off before retirement. |
 
 N1-N6 at the end: the owner took the recommendations (2026-12-12).
@@ -191,18 +191,23 @@ Two US fields, shown under Build with a reserve or a bridge, hidden for Held and
 The engine (Build, a plan retiring in year 1 or later; R = `ceil(retirementYear)`; X = `bondBuyYears || windowYears`):
 - **Before retirement:** the ramp runs over the X years before retirement (`max(0, R - X)` to `R - 1`) toward the nominal targets,
   as today. X = the reserve's length is today's window exactly (bit-identical).
-- **Now:** the ramp runs from year 0 over `min(X, R)` years toward the targets **in today's dollars** (the deflated targets of the
-  sliders' cap, N1; year-0 dollars throughout, so slightly under in real terms by year X - 1), owned bonds counted (N2). Then:
+- **Now:** the ramp runs from year 0 over `min(X, R)` years toward the targets **in the prices of the window's end** (H16 option
+  (b), 2026-12-13: the nominal targets deflated at the plan's inflation over the `lastBuy + 1 - buyLen` whole years from the window's
+  end to the ramp's last year, `R - X` for a whole-year retirement, so the reserve is full when the window ends; revision 3 used
+  today's dollars, the sliders' cap, which left the top-up buying in every default projection: see AC7), owned bonds counted (N2).
+  Then:
   - **Between the buy window and retirement nothing is bought** (H17): the bonds grow or fall with the bond return. In the bucket mode
     (history, Monte Carlo) the year's surplus routing into bonds and the withdrawal-year refill are also off before retirement under
     "Now" (today they run in working years toward the year's target); defaults unchanged.
   - **In the last working year (R - 1) a top-up to the full reserve** (H16): the ordinary ramp's final step toward the nominal
-    targets, buying only what is missing (usually nothing at the default rates, where the bonds outgrow inflation). So "now" and
-    "before retirement" arrive at retirement with the same full reserve and differ only in when they bought. Any excess is trimmed
+    targets, buying only what is missing: nothing when the bonds earned at least the inflation over the gap (the default rates,
+    under option (b)); in history, what they fell short when bonds lost to inflation. So "now" arrives at retirement with at least
+    the full reserve (above it when the bonds outgrew inflation) and "before retirement" with the full reserve. Any excess is trimmed
     back to stocks at the first maintained year (bridge bonds above target stay in the bridge until 59 1/2). With X >= R the buy
-    window and the top-up meet, and the two choices give the same reserve at retirement.
+    window and the top-up meet, the window's targets are the nominal ones, and for a whole-year retirement "now" is "before
+    retirement" with X = R.
   - The bridge follows the same windows and units. A bridge that ends inside the gap years (a death before retirement) reports
-    against `min(1, (year - buyStart) / buyLen)` of the today's-dollar bridge target.
+    against `min(1, (year - buyStart) / buyLen)` of the window's bridge target.
 - `rotationEndYear` stays `R - 1`: no maintained rule, trim or glide runs before retirement. The new windows are passed to the
   unchanged `rotateIntoBondLadder` (the US engine passes the buy window's start and end and, under "now", the deflated targets), so
   Canada, the test switch's retire-now ramp and the direct callers are untouched.

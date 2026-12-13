@@ -236,15 +236,16 @@ const year0Bonds = (page) => page.evaluate(() => (window.__test_flushRender(), w
         await page.close();
       }
     }
-    // US only (H14): when a Build plan buys. Shown for a Build plan retiring in 5 years, hidden for Held, a plan retiring now and a plan
-    // with no reserve and no bridge; "Now" changes year 0's bonds (the ramp starts this year) and Undo restores them; "Buy over" at 2
-    // moves the purchase to the last 2 working years (year 0 buys nothing); no horizontal overflow at 390x844.
+    // US only (H14): when a Build plan buys. Shown for a Build plan retiring in 5 years (a 2-year reserve: with X >= R "Now" is
+    // "Before retirement" over the same years), hidden for Held, a plan retiring now and a plan with no reserve and no bridge; "Now"
+    // changes year 0's bonds (the ramp starts this year) and Undo restores them; "Buy over" at 4 moves the start to year 1 (year 0 buys
+    // nothing); no horizontal overflow at 390x844.
     {
       const p = PLANNERS[0];
       const buyHidden = (page) => page.evaluate(() => (window.__test_flushRender(), document.getElementById('bondBuyGroup').hidden));
       const bondsOf = (page) => page.evaluate(() => (window.__test_flushRender(), window.fireProjectionRows.map((r) => r.bonds)));
       {
-        const { page, errors } = await open(browser, p, base(p), { width: 390, height: 844 });
+        const { page, errors } = await open(browser, p, base(p, { bondYears: 2 }), { width: 390, height: 844 });
         assert.strictEqual(await page.$eval('#bondBuildBtn', (e) => e.textContent), 'Build it up', 'US: the renamed Build button');
         assert.strictEqual(await buyHidden(page), false, 'US: the buy controls show for a later Build plan');
         assert.strictEqual(await page.getAttribute('#bondBuyRetireBtn', 'aria-checked'), 'true', 'US: Before retirement is the default');
@@ -263,14 +264,16 @@ const year0Bonds = (page) => page.evaluate(() => (window.__test_flushRender(), w
         await page.evaluate(() => document.getElementById('undoBtn').click());
         assert.strictEqual(await page.getAttribute('#bondBuyRetireBtn', 'aria-checked'), 'true', 'US: Undo restores Before retirement');
         assert.deepStrictEqual(await bondsOf(page), before, 'US: Undo restores the projection rows');
-        await page.evaluate(() => {
+        const setBuyOver = (v) => page.evaluate((x) => {
           const el = document.getElementById('bondBuyYears');
-          el.value = '2';
+          el.value = String(x);
           el.dispatchEvent(new Event('input', { bubbles: true }));
           el.dispatchEvent(new Event('change', { bubbles: true }));
-        });
-        const two = await bondsOf(page);
-        assert.strictEqual(two[0], 0, `US: Buy over 2 buys nothing in year 0 of a plan retiring in 5 years (${two[0]})`);
+        }, v);
+        await setBuyOver(4);
+        const four = await bondsOf(page);
+        assert.strictEqual(four[0], 0, `US: Buy over 4 buys nothing in year 0 of a plan retiring in 5 years (${four[0]})`);
+        assert(four[1] > 0 && before[1] === 0, `US: Buy over 4 starts in year 1 (${four[1]}; default ${before[1]})`);
         await page.evaluate(() => document.getElementById('bondHeldBtn').click());
         assert.strictEqual(await buyHidden(page), true, 'US: the buy controls hide with Held');
         assert.deepStrictEqual(errors, [], 'US: page errors (buy controls)');

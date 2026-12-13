@@ -7965,39 +7965,47 @@ What it shows, with the corrections of the Fable review of Task 4b (owner, 2026-
 - A side finding (the ACA floor gap, on the roadmap): in a non-expansion state (Texas) a brokerage-heavy early retiree's income falls
   under 100% FPL in about 13% of pre-65 history years, where no premium credit applies, and no gain harvest lifts it.
 
-**AC7, buying now (H14; reported).** `--buy-now 0,2,5 --plain-only --glide 0,5 --only "retires in"` (the std-mc figures with the
-households' automatic plans; Monte Carlo 500 paths, seed 1000 + household index): the 32 households retiring in 3 and 5 years, "now"
-at X = the reserve's length, 2 and 5 against "before retirement" (lasting of 2,000 / failed years; better / worse per household
-against "before"). The top-up is H16's last-working-year purchase toward the nominal target, counted only in a year past the buy window
-(with X >= R the window and the top-up meet, and the last year is the ramp's own step), in today's dollars: the standard projection
-summed over the households, and the mean per history path that bought one (of 2,000 paths):
+**AC7, buying now (H14; reported; rerun 2026-12-13 on H16 option (b)).** `--buy-now 0,2,5 --plain-only --glide 0,5 --only "retires
+in"` (the std-mc figures with the households' automatic plans; Monte Carlo 500 paths, seed 1000 + household index; 177 s): the 32
+households retiring in 3 and 5 years, "now" at X = the reserve's length, 2 and 5 against "before retirement" (lasting of 2,000 / failed
+years; better / worse per household against "before"). "Now" buys toward the targets in the prices of the window's end (option (b),
+owner 2026-12-13; revision 3 bought toward today's dollars, figures below the table). The top-up is H16's last-working-year purchase
+toward the nominal target, counted only in a year past the buy window (with X >= R the window and the top-up meet, and the last year
+is the ramp's own step), in today's dollars: the standard projection summed over the households, and the mean per history path that
+bought one (of 2,000 paths):
 
 | Key | Buy | Lasting / failed | Median sum | Std real end | MC success | Better / worse | Top-up, std (sum) | Top-up, history (mean; paths) |
 |---|---|---|---|---|---|---|---|---|
 | 2y lifelong | before retirement | 1,937 / 563 | $349.2M | $104.2M | 92.27% | - | - | - |
-| | now, X = 2 (= length) | 1,943 / 454 | $343.7M | $103.0M | 92.56% | 15 / 3 | $134,679 | $11,993; 1,384 |
-| | now, X = 5 | 1,940 / 511 | $348.5M | $103.7M | 92.42% | 17 / 1 | (window meets) | - |
+| | now, X = 2 (= length) | 1,945 / 450 | $343.1M | $102.9M | 92.56% | 15 / 3 | $0 | $6,435; 792 |
+| | now, X = 5 | 1,940 / 506 | $348.1M | $103.6M | 92.45% | 17 / 1 | (window meets) | - |
 | 2y glide 5 | before retirement | 1,961 / 355 | $363.1M | $111.5M | 92.71% | - | - | - |
-| | now, X = 2 (= length) | 1,965 / 263 | $356.5M | $110.3M | 92.87% | 13 / 0 | $134,679 | $11,993; 1,384 |
-| | now, X = 5 | 1,963 / 307 | $360.7M | $111.0M | 92.76% | 12 / 1 | (window meets) | - |
+| | now, X = 2 (= length) | 1,968 / 259 | $356.2M | $110.2M | 92.88% | 13 / 0 | $0 | $6,435; 792 |
+| | now, X = 5 | 1,963 / 301 | $360.3M | $110.9M | 92.78% | 12 / 1 | (window meets) | - |
 | 5y lifelong | before retirement | 1,889 / 1,054 | $293.8M | $88.0M | 91.70% | - | - | - |
-| | now, X = 5 (= length) | 1,889 / 1,069 | $295.3M | $88.3M | 91.64% | 3 / 9 | (window meets) | - |
-| | now, X = 2 | 1,892 / 960 | $291.2M | $86.6M | 91.93% | 12 / 7 | $349,807 | $31,153; 1,384 |
+| | now, X = 5 (= length) | 1,887 / 1,059 | $294.2M | $88.0M | 91.63% | 0 / 3 | (window meets) | - |
+| | now, X = 2 | 1,891 / 957 | $290.6M | $86.4M | 91.99% | 13 / 7 | $0 | $16,715; 792 |
 | 5y glide 5 | before retirement | 1,958 / 324 | $338.9M | $106.2M | 93.13% | - | - | - |
-| | now, X = 5 (= length) | 1,959 / 327 | $341.3M | $106.5M | 93.07% | 2 / 4 | (window meets) | - |
-| | now, X = 2 | 1,964 / 275 | $333.3M | $104.8M | 93.34% | 9 / 2 | $349,807 | $31,153; 1,384 |
+| | now, X = 5 (= length) | 1,958 / 324 | $339.7M | $106.2M | 93.12% | 0 / 0 | (window meets) | - |
+| | now, X = 2 | 1,965 / 277 | $332.2M | $104.5M | 93.29% | 8 / 3 | $0 | $16,715; 792 |
 
-- "Now" with a gap before retirement (X < R) helps the history view at every key (2 years lifelong: 109 fewer failed years; 5 years
-  glide 5 with X = 2: 49 fewer) for a lower median and standard end value (-1.1% to -1.6%): the bonds earn the bond return for the
-  extra years. With X >= R (the 5-year reserve here, R being 3 or 5) "now" and "before" buy over the same years and differ only in the
-  targets' units (today's dollars, then the top-up): a wash (3 / 9 and 2 / 4 better / worse, 15 and 3 more failed years).
-- The top-up buys in every household's standard projection (small: about $4,200 a household at 2 years, $10,900 at 5 years, summed in
-  today's dollars; most in the households retiring in 3, $115,212 of the $134,679) and in 1,384 of 2,000 history paths, against the spec's expectation ("usually
-  nothing at the default rates"): the today's-dollar target is deflated over all R years, but the bonds bought in the window grow only
-  over the R - X years after it, so the top-up buys whenever the bond return over R - X years trails inflation over R years (at the
-  defaults, 4% and 2.5%: 1.04 against 1.025^3 for a household retiring in 3 with X = 2, about 3.4% short), and in history whenever
-  the bond return trails inflation over the gap.
-- By group, at 2 years lifelong: retiring in 3, 984 / 261 against 981 / 315; retiring in 5, 959 / 193 against 956 / 248.
+- "Now" with a gap before retirement (X < R) helps the history view at every key (2 years lifelong: 113 fewer failed years; 5 years
+  glide 5 with X = 2: 47 fewer) for a lower median and standard end value (-1.2% to -1.9%): the bonds earn the bond return for the
+  extra years, and under option (b) the reserve is full when the window ends, so it holds more bonds in the gap than revision 3 did.
+- With X >= R (the 5-year reserve here, R being 3 or 5; the 2-year reserve at X = 5) "now" buys over the same years toward the same
+  nominal targets as "before": the standard projection is identical (5 years: $87,997,112 both; `bond-buy-start.test.js` asserts the
+  run bit for bit), and history differs only by H17 (under "now" the bucket mode routes no working-year surplus into bonds): 0 / 3
+  better / worse at 5 years lifelong (5 more failed years), 0 / 0 with the glide.
+- **The top-up (H16) now buys nothing in any household's standard projection** (revision 3: in every one, $134,679 summed at 2 years
+  and $349,807 at 5 years), as the spec expected: the reserve is full at the window's end in that year's prices and the bonds then
+  outgrow inflation at the default rates (4% against 2.5%). In history it buys in 792 of 2,000 paths (revision 3: 1,384), the paths
+  where the bond return trailed inflation over the gap, a mean of $6,435 a path at 2 years and $16,715 at 5 years (revision 3:
+  $11,993 and $31,153), in today's dollars.
+- By group, at 2 years lifelong: retiring in 3, 986 / 257 against 981 / 315; retiring in 5, 959 / 193 against 956 / 248.
+- Revision 3 (today's-dollar targets, 2026-12-12), for the record: 2 years lifelong X = 2 1,943 / 454, $343.7M, $103.0M, 92.56%, 15 / 3;
+  X = 5 1,940 / 511; 2 years glide 5 X = 2 1,965 / 263, X = 5 1,963 / 307; 5 years lifelong X = 5 1,889 / 1,069 ($88.3M, 3 / 9), X = 2
+  1,892 / 960 ($86.6M, 12 / 7); 5 years glide 5 X = 5 1,959 / 327 (2 / 4), X = 2 1,964 / 275 ($104.8M, 9 / 2). Option (b) moves
+  little in history (within 5 failed years at every key) and removes the top-up from the standard projection.
 
 **Baselines moved (owner's OK, H5 and N4).** `tests/snapshots/us.json`: 420 of 564 US scenarios (every retire-now Build plan with a
 reserve), plus 2 new scenarios (`std R bondNow`, `std R bondYears3 working bondNow`); `tests/snapshots/legacy_state.json`: 75 of 75 US

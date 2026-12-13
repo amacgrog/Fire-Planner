@@ -422,19 +422,29 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     // rotateIntoBondLadder; rotationEndYear stays the ladder's (no maintained rule before retirement). lastBuy is the ramp's last
     // year (R - 1 for a whole-year retirement; the last year at or before rotationEndYear).
     //  - 'retire' with X: the X years before retirement, toward the nominal targets.
-    //  - 'now' (buyNow): from year 0 over min(X, lastBuy + 1) years toward the targets in today's dollars (defl, N1), then nothing
-    //    until lastBuy (H17: in the bucket mode the surplus routing and the refill are off too), and in lastBuy a top-up to the
-    //    nominal targets (H16: progress 1, buying only what is missing), also when the buy window reaches lastBuy (X >= R).
+    //  - 'now' (buyNow): from year 0 over buyLen = min(X, lastBuy + 1) years toward the targets in the prices of the window's end
+    //    (H16 option (b), owner 2026-12-13: the nominal targets deflated by nowDefl, the plan's inflation over the lastBuy + 1 - buyLen
+    //    whole years from the window's last year to lastBuy), so the reserve is full, in that year's prices, when the window ends;
+    //    then nothing until lastBuy (H17: in the bucket mode the surplus routing and the refill are off too), and in lastBuy a top-up
+    //    to the nominal targets (H16: progress 1, buying only what is missing: $0 when the bonds earned at least the inflation, as at
+    //    the default rates; in history it buys when bonds lost to inflation), also when the buy window reaches lastBuy (X >= R).
+    //    The exponent counts from lastBuy, not from retirementYear, because the ramp's own convention ('retire' and the top-up) holds
+    //    the nominal (retirement-priced) targets at the end of lastBuy: it is R - buyLen for a whole-year retirement, and for a
+    //    fractional one (R = 10.5: lastBuy 9) it is floor(R) - buyLen, so bonds earning exactly the inflation reach the nominal
+    //    targets at lastBuy and the top-up buys nothing (R - buyLen would leave half a year's inflation to it every time). It is a
+    //    whole number and never negative (buyLen <= lastBuy + 1); 0 when X >= R, so 'now' with X >= R is 'retire' with X = R for a
+    //    whole-year retirement (the window's targets are the nominal ones and its last year is the top-up's).
     // Built once before the loop (consts: no snapshot entry); the year body picks one per year.
     const buyCustom = !placedNow && retirementYear >= 1 && (bondYears > 0 || bridgeYears > 0) && (inputs.bondBuyStart === 'now' || inputs.bondBuyYears > 0),
       buyNow = buyCustom && inputs.bondBuyStart === 'now',
       lastBuy = Math.floor(ladder.rotationEndYear),
       buyYears = buyCustom ? (inputs.bondBuyYears > 0 ? Math.max(1, Math.round(inputs.bondBuyYears)) : Math.max(Math.max(0, Math.ceil(bondYears)), Math.max(0, Math.ceil(bridgeYears)))) : 0,
       buyLen = buyNow ? Math.min(buyYears, lastBuy + 1) : 0,
+      nowDefl = buyNow ? Math.pow(1 + source.inflation, lastBuy + 1 - buyLen) : 1,
       buyWindow = !buyCustom
         ? ladder
         : buyNow
-          ? { ladderTarget: ladder.ladderTarget / defl, bridgeTarget: ladder.bridgeTarget / defl, rotationStartYear: 0, rotationEndYear: buyLen - 1 }
+          ? { ladderTarget: ladder.ladderTarget / nowDefl, bridgeTarget: ladder.bridgeTarget / nowDefl, rotationStartYear: 0, rotationEndYear: buyLen - 1 }
           : { ladderTarget: ladder.ladderTarget, bridgeTarget: ladder.bridgeTarget, rotationStartYear: Math.max(0, retirementYear - buyYears), rotationEndYear: ladder.rotationEndYear },
       buyTopUp = buyNow ? { ladderTarget: ladder.ladderTarget, bridgeTarget: ladder.bridgeTarget, rotationStartYear: lastBuy, rotationEndYear: lastBuy } : null;
     // What the bridge held at the fill (before any draw) and what it fell short of its target, in whole dollars (lets, written in the
@@ -1790,7 +1800,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // endBridge). A build plan that gets there inside its ramp reports what the counter holds (possibly 0) and how far that is under
         // the share the ramp had reached by last year's end (a well-funded bridge: none; a never-filled one: the gap).
         if (bridgeOver) {
-          // Step 4: against the buy window (the defaults: the ladder's); under 'now' the share of the today's-dollar bridge target
+          // Step 4: against the buy window (the defaults: the ladder's); under 'now' the share of the window's bridge target
           // the buy window had reached, gap years included (min(1, year / buyLen)).
           if (!placedNow && ladder.bridgeTarget > 0 && year <= ladder.rotationEndYear && year >= buyWindow.rotationStartYear && !(year > 0 && bridgeOverAt(ctx.inputs, { year: year - 1, singlePerson, deceasedIsA, deceasedIsB, deathYear }))) {
             const prevProgress = buyNow ? Math.min(1, year / buyLen) : (year - buyWindow.rotationStartYear) / (buyWindow.rotationEndYear - buyWindow.rotationStartYear + 1);
