@@ -372,6 +372,48 @@ sum of real end values):
   summed end value +6.1% against +8.0%, +11.1% against +16.6%). It never fires on a 20% fall, but it fires late on the deeper ones.
   The Japan-like paths are the same at X 20.
 
+**Other countries' history (out of sample).** Source: the Jordà-Schularick-Taylor Macrohistory Database, release R6
+(macrohistory.net, consulted 2026-12-13; CC BY-NC-SA 4.0; returns data from Jordà, Knoll, Kuvshinov, Schularick and Taylor, "The
+Rate of Return on Everything, 1870-2015", QJE 134(3), 2019). The data file is kept out of the repository and used for measurement
+only.
+
+How it was run:
+- **The series.** Each country's own equity total return, government bond total return and CPI inflation, in local currency, as a
+  local retiree would live them. The yield column is the prior year's long-term rate.
+- **The stretches.** Every unbroken stretch of 50 years or more with all four series. Canada and Ireland have none. The war,
+  hyperinflation and closure gaps are dropped, not filled.
+- **The runs.** 18 stretches from 16 countries, plus the US series as a control, for 61,632 histories. They went through the same
+  history runner in place of `HIST` (a scratch patch), with the 48 households and their automatic plans, X 0 against X 10 at last
+  year's close.
+- **What it tests.** The households keep their US taxes and benefits, so only the market path changes.
+
+Pooled failed years, X 0 → X 10 (per-stretch households better / worse, summed):
+
+| Timing | `0g0` | `2g0` | `2g5` | `5g0` | `5g5` |
+|---|---|---|---|---|---|
+| `'mid'` | 127,718 → 127,138 (298/24) | 136,532 → 125,639 (555/50) | 129,155 → 125,551 (531/10) | 142,334 → 124,600 (539/95) | 128,583 → 123,847 (529/21) |
+| `'end'` | 121,459 → 121,169 (213/72) | 126,359 → 119,675 (472/91) | 121,616 → 119,602 (426/61) | 129,753 → 117,795 (467/130) | 119,795 → 117,342 (394/84) |
+
+Histories lasting rise at every key under both timings (for example `5g0` `'mid'` 48,311 → 50,050 of 61,632).
+
+- **With the glide, the trigger holds up in every country.** At `2g5` and `5g5` failed years fall in all 18 stretches at `'mid'`.
+  Under `'end'` two cells are flat: the UK at `5g5` (3,177 → 3,193; 11 households better, 11 worse) and Germany 1949-2020 at both
+  glide keys (686 → 684, 588 → 589). Postwar Japan, the hard case, improves with the glide too (`5g5` 743 → 711 at `'mid'`, none
+  worse).
+- **With a lifelong reserve it fails in three places.** These are the real-data version of the stress grid's Japan-like cells:
+  - **Japan 1948-2020:** `2g0` 605 → 656 failed years, `5g0` 436 → 584 at `'mid'`; 21-23 households worse, 1 better.
+  - **Portugal 1871-2020:** `2g0` 28,523 → 29,208, `5g0` 28,003 → 29,461 at `'mid'`; 22 and 33 households worse.
+  - **Sweden 1871-2020 at `5g0`:** 10,759 → 10,733 at `'mid'` (21 better, 25 worse), and 10,073 → 10,510 at `'end'` (33 worse).
+  - Germany 1949-2020 at `2g0` under `'end'` is slightly worse (691 → 699).
+
+  Everywhere else the lifelong reserve gains the most, as in the US: Spain `5g0` 10,774 → 7,115; Switzerland 3,384 → 1,946;
+  Australia 1,569 → 376.
+- **The US control agrees with the main measurement.** The JST US series (1872-2020, a broader index than the S&P 500): `5g0`
+  2,451 → 869, `5g5` 828 → 652 at `'mid'`.
+- **What it cannot show.** These are 16 of today's rich economies, so it is survivorship-biased: no Russia, China or Argentina, and
+  the dropped war years hide the worst losses. It is measured at X 10 only, so it supports the rule, not the exact X. Overlapping
+  start years again make the independent bad eras few, though there are many more than in the US alone.
+
 **Reading.**
 - **The trigger is the largest single gain of the series for the lifelong reserve.** At 2 and 5 years lifelong it removes a third to
   more than half of the failed years (`'end'`: 880 → 592, 1,396 → 638; `'mid'`: 1,282 → 788, 1,942 → 826), with no household worse
@@ -442,9 +484,12 @@ sum of real end values):
     would move once).
 - **The sample is small.** About 64 overlapping start years over 48 households hold only a few independent bad eras (1929-32,
   1937, 1966-81, 2000-09). Rankings between neighbouring variants (X 10 against 20, the read points at X 5) are within that noise.
-- **Not measured here:** the bridge (none of the 48 has one; AC6 measures it), Monte Carlo at X 5 and 20, other countries' history
-  (the only real out-of-sample test; before Step 6, after the owner's OK for the data), and the search's response (reported by the
-  build).
+- **Not measured here:** the bridge (none of the 48 has one; AC6 measures it), Monte Carlo and other countries at X 5 and 20, and the
+  search's response (reported by the build).
+- **Out of sample, the trigger with the glide is the robust pairing.** The trigger with the glide improved in every one of the 18
+  stretches. The trigger with a lifelong reserve lost in postwar Japan, Portugal and Sweden (at `5g0`), the markets where bonds
+  beat stocks for decades. This is the strongest evidence in the spec for Step 6's choice. It points the default to the trigger
+  together with the glide, while the field stays open to a lifelong reserve.
 - **The stress grid supports X 10.** The trigger helps in every crash that is deep or fast, costs a little in a shallow slow fall,
   and with a lifelong reserve loses in a market that stays flat for decades *while bonds beat stocks* (about a year of depletion on
   a path where nearly every household fails anyway). It does not argue for tying the trigger to the glide: Step 6 chooses glide
@@ -507,7 +552,7 @@ If AC3 and AC4 both fail, the builder stops and reports to the owner with the fi
 | # | Question | Recommendation |
 |---|---|---|
 | A | What makes a year "down": the real drawdown from the peak, the nominal drawdown, today's down year, or either of a down year and a drawdown? | **The real drawdown alone.** The nominal one hides 1966-81 (toy); "either" measured weaker than the drawdown alone at both read points (at last year's close, X 10, `'end'`: more failed years at 4 of 5 keys, `2g5` 606 against 530, `5g5` 463 against 426; better only at `5g0`). It would catch the first fall from a peak (the lag's price), but it also brings back spending bonds in small dips. |
-| B | The default, and do saved plans move? | **Default 0 (off): nothing moves**, as G4 (an applied history plan goes stale only when the user sets X, AC2). Step 6 sets a default (the measurement points to about 10; X 20 is the one close alternative, better at some keys and clearly worse at `5g0`) with the other bond defaults, after Step 5. The build measures AC3 at X 10. "About 10" is an in-sample pick (X 15 loses to both 10 and 20; Monte Carlo was run at X 10 only): Step 6 measures Monte Carlo at 5, 10 and 20, a smaller reserve without the trigger, and other countries' history before it sets a default. |
+| B | The default, and do saved plans move? | **Default 0 (off): nothing moves**, as G4 (an applied history plan goes stale only when the user sets X, AC2). Step 6 sets a default (the measurement points to about 10; X 20 is the one close alternative, better at some keys and clearly worse at `5g0`) with the other bond defaults, after Step 5. The build measures AC3 at X 10. "About 10" is an in-sample pick (X 15 loses to both 10 and 20; Monte Carlo was run at X 10 only): Before it sets a default, Step 6 measures Monte Carlo and other countries' history at X 5 and 20 (both are measured at X 10 only), and a smaller reserve without the trigger. |
 | C | When is the drawdown read: last year's close (whatever the timing), the year's own close (today's peek), or by the withdrawal timing (the mid-year level under `'mid'`)? | **Last year's close.** No peek at any timing; the simplest. Measured best at every key under both timings at X 10 (`'mid'`, `5g5`: 589 failed years against 658 at the mid-year level and 713 at the year's close; Monte Carlo higher in 16-37 households per key). Mixed at other X under `'end'` (X 5: the year's close wins 3 keys). Its price: the first fall from a peak is drawn from stocks first (most visible in a one-crash scenario, AC8). |
 | D | Where does the peak start: the plan start, or the history before the start year? | **The plan start.** Monte Carlo and the scenarios have no "before"; one rule for all. The cost: year 0 is never down under the trigger, and a user who retires part-way through a real drawdown starts at "the peak" (a "stocks are now N% below their peak" input could seed it later; not in this step). A rolling peak (the high of the last 5 or 10 years) was measured and does not pay (the Reading section): 5 years costs history at `5g0` (638 → 718 failed years); 10 years equals the plan-start peak in history. |
 | E | Refill at the same threshold, or only once stocks reach a new peak (a second rule)? | **The same threshold** (one setting, the toy's rule). Measured at last year's close (X 10), the new-peak refill is better only at `5g0` (`'end'` 607 against 638 failed years; `'mid'` 799 against 826) and worse at `2g0`, `2g5` and `5g5` under both timings (`'mid'` `2g0` 824 against 788, 16 households worse). At the year's close it had looked better at 4 of 5 keys: the read point changes the answer. |
@@ -519,7 +564,7 @@ If AC3 and AC4 both fail, the builder stops and reports to the owner with the fi
 | K | The measuring households pin `'end'` timing, but the US default is `'mid'`: which run governs? | **Both, under AC3:** the build reproduces the scratch row at each timing. `'end'` is the record comparable with every earlier step; `'mid'` is what a user gets by default, and Monte Carlo (AC5) is measured there. The households are not re-calibrated. |
 | L | Baselines: `legacy_state.json` (every US hash: a new key) and `ui_us.json` (the field, the MCP schema). | **OK asked for with the go**, as Steps 2 and 4. `us.json` and golden must not move. |
 | M | The bridge's surplus top-up (`routeSurplus`'s `bridgeTarget`, ungated today) and the Build plan's ramp: gate them by the trigger too? | **No.** The top-up spends income above spending, never a stock sale, and gating it leaves a bridge short just before it is needed; the ramp is a schedule (the toy's market-aware ramp did not help). AC6 reports the bridge either way. |
-| N | The trigger with a lifelong reserve (no glide): allow it, or allow the trigger only with a glide? | **Allow it (opt-in, default 0).** In history the lifelong reserve gains the most (`5g0` 1,396 → 638 failed years at `'end'`). Its risk is a slump of decades while bonds beat stocks (the Japan-like cells: about a year of depletion on a path that ruins nearly everyone; a gain when bonds earn no more than flat stocks). The glide only shrinks the difference, so it is no reason to tie the two. The tip says what the trigger costs in such a slump; Step 6 chooses glide against lifelong on the wider evidence (chunk-length Monte Carlo, other countries). |
+| N | The trigger with a lifelong reserve (no glide): allow it, or allow the trigger only with a glide? | **Allow it (opt-in, default 0).** In history the lifelong reserve gains the most (`5g0` 1,396 → 638 failed years at `'end'`). Its risk is a slump of decades while bonds beat stocks (the Japan-like cells: about a year of depletion on a path that ruins nearly everyone; a gain when bonds earn no more than flat stocks). The glide only shrinks the difference, so it is no reason to tie the two in the engine. But out of sample (16 countries) the trigger with the glide improved everywhere, while the trigger with a lifelong reserve lost in postwar Japan, Portugal and Sweden. So Step 6 should default the trigger only together with the glide, and the tip says what the trigger costs in a long slump. |
 
 ## What's left to the builder
 
