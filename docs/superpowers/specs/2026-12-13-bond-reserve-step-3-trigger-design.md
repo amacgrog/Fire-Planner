@@ -382,7 +382,7 @@ How it was run:
   local retiree would live them. The yield column is the prior year's long-term rate.
 - **The stretches.** Every unbroken stretch of 50 years or more with all four series. Canada and Ireland have none. The war,
   hyperinflation and closure gaps are dropped, not filled.
-- **The runs.** 18 stretches from 16 countries, plus the US series as a control, for 61,632 histories. They went through the same
+- **The runs.** 18 stretches: 17 from 15 countries, plus the JST US series as a control (61,632 histories in all, the US included). They went through the same
   history runner in place of `HIST` (a scratch patch), with the 48 households and their automatic plans, X 0 against X 10 at last
   year's close.
 - **What it tests.** The households keep their US taxes and benefits, so only the market path changes.
@@ -396,10 +396,24 @@ Pooled failed years, X 0 → X 10 (per-stretch households better / worse, summed
 
 Histories lasting rise at every key under both timings (for example `5g0` `'mid'` 48,311 → 50,050 of 61,632).
 
-- **With the glide, the trigger holds up in every country.** At `2g5` and `5g5` failed years fall in all 18 stretches at `'mid'`.
-  Under `'end'` two cells are flat: the UK at `5g5` (3,177 → 3,193; 11 households better, 11 worse) and Germany 1949-2020 at both
-  glide keys (686 → 684, 588 → 589). Postwar Japan, the hard case, improves with the glide too (`5g5` 743 → 711 at `'mid'`, none
-  worse).
+**France and Portugal dominate the pooled sums.** Together they hold 47-54% of all failed years at X 0 (in France only 47% of the
+histories last). So the pooled table understates the typical effect. Per stretch (`'mid'`, the change in failed years at X 10):
+
+| Key | Pooled | Without France and Portugal | Median stretch | Stretches better / worse |
+|---|---|---|---|---|
+| `2g0` | −8.0% | −13.9% | −14.4% | 16 / 2 |
+| `2g5` | −2.8% | −4.2% | −5.0% | 18 / 0 |
+| `5g0` | −12.5% | −20.9% | −22.7% | 16 / 2 |
+| `5g5` | −3.7% | −5.7% | −6.3% | 18 / 0 |
+
+Under `'end'`: `2g5` 18 / 0, `5g5` 16 / 2, `2g0` and `5g0` 15 / 3.
+
+- **Turning the trigger on never hurt a gliding reserve at `'mid'`.** At `2g5` and `5g5` failed years fall in all 18 stretches.
+  Under `'end'` two `5g5` cells are slightly worse: the UK (3,177 → 3,193; 11 households better, 11 worse) and Germany 1949-2020
+  (588 → 589). Postwar Japan improves with the glide (`5g5` 743 → 711 at `'mid'`, none worse). That is against the glide's own
+  X 0. **Against no reserve at all** (both at X 10), `5g5` has fewer failed years in only 12 of 18 stretches (`'mid'`; 14 at
+  `'end'`): it is worse in France, postwar Japan, the Netherlands, Norway, Spain and the UK, and 2.6% better pooled (123,847 against
+  127,138). Whether any reserve beats no reserve out of sample is thin.
 - **With a lifelong reserve it fails in three places.** These are the real-data version of the stress grid's Japan-like cells:
   - **Japan 1948-2020:** `2g0` 605 → 656 failed years, `5g0` 436 → 584 at `'mid'`; 21-23 households worse, 1 better.
   - **Portugal 1871-2020:** `2g0` 28,523 → 29,208, `5g0` 28,003 → 29,461 at `'mid'`; 22 and 33 households worse.
@@ -408,6 +422,17 @@ Histories lasting rise at every key under both timings (for example `5g0` `'mid'
 
   Everywhere else the lifelong reserve gains the most, as in the US: Spain `5g0` 10,774 → 7,115; Switzerland 3,384 → 1,946;
   Australia 1,569 → 376.
+
+  This is mostly the "fewer bonds" effect, visible in the data:
+  - **The three losses are where bonds were worth holding.** At X 0, `5g0` is the best of the five keys in exactly those three
+    stretches. Elsewhere `5g0` at X 0 is far worse than no reserve: Australia +1,252 failed years, the UK +2,353, Spain +3,365.
+  - **The trigger pulls every key toward the no-reserve result.** France at X 10 across the five keys: 36,271 / 36,199 / 36,268 /
+    36,341 / 36,383. So much of the lifelong reserve's "gain" is bond drag removed, and its "loss" is bond benefit removed.
+  - **Lifelong with the trigger still beats the glide with the trigger in two of the three:** postwar Japan 584 against 711,
+    Sweden 10,733 against 11,103. Only Portugal reverses (29,461 against 28,886). Pooled at X 10 the two are within 0.6% (124,600
+    against 123,847). `5g0` is the best key in 7 stretches, `5g5` in 5.
+  - **Portugal is probably Japan's case** (a hypothesis, not checked): after the 1974 revolution its equities lost most of their
+    real value for decades. The peak since the plan start is never regained, so the reserve is spent once and never refilled.
 - **The US control agrees with the main measurement.** The JST US series (1872-2020, a broader index than the S&P 500): `5g0`
   2,451 → 869, `5g5` 828 → 652 at `'mid'`.
 - **What it cannot show.** These are 16 of today's rich economies, so it is survivorship-biased: no Russia, China or Argentina, and
@@ -473,8 +498,10 @@ Histories lasting rise at every key under both timings (for example `5g0` `'mid'
   | random, mean 10 | 93.29 → 93.35% (11/2) | 92.32 → 93.82% (44/0) | 93.34 → 93.74% (33/2) | 90.72 → 93.92% (43/1) | 93.48 → 94.08% (37/0) |
 
   - The trigger raises success at every reserve key and every chunk length, with 0-3 households lower.
-  - Only the 5-year chunks rank `5g0` above `5g5` at X 10. From 10 years up, and with random lengths, the glide ranks above the
-    lifelong reserve, as in history. So that disagreement was the 5-year chunks, not the trigger.
+  - Only the 5-year chunks rank `5g0` above `5g5` at X 10 by the mean. From 10 years up the 5-year glide ranks above the 5-year
+    lifelong reserve, as in history, also per household (`5g5` against `5g0`: 23 / 11, 24 / 6, 22 / 5 at 10, 15 and 20 years). With
+    random lengths it is a tie (20 / 20 households; 94.08% against 93.92%). At 2 years of reserve the lifelong reserve is level or
+    ahead (`2g5` against `2g0`: 10 / 18 at 10 years, 12 / 14 at 15, 10 / 22 with random lengths; 16 / 10 only at 20).
   - Every figure rises with the chunk length (longer chunks repeat more of the real record, whose 30-year windows mostly succeed),
     so compare within a row, not across rows.
   - The 5-year rolling peak is worse here too (5-year chunks, X 10: `2g0` 92.46% against 92.59%, 21 households lower; `5g0` 92.92%
@@ -486,10 +513,18 @@ Histories lasting rise at every key under both timings (for example `5g0` `'mid'
   1937, 1966-81, 2000-09). Rankings between neighbouring variants (X 10 against 20, the read points at X 5) are within that noise.
 - **Not measured here:** the bridge (none of the 48 has one; AC6 measures it), Monte Carlo and other countries at X 5 and 20, and the
   search's response (reported by the build).
-- **Out of sample, the trigger with the glide is the robust pairing.** The trigger with the glide improved in every one of the 18
-  stretches. The trigger with a lifelong reserve lost in postwar Japan, Portugal and Sweden (at `5g0`), the markets where bonds
-  beat stocks for decades. This is the strongest evidence in the spec for Step 6's choice. It points the default to the trigger
-  together with the glide, while the field stays open to a lifelong reserve.
+- **Out of sample, turning the trigger on never hurt a gliding reserve (`'mid'`) and can hurt a lifelong one.** That makes the
+  trigger with the glide the no-regret default for Step 6. It does not show that the glide is the better reserve under the
+  trigger: lifelong and glide are within 0.6% pooled, and lifelong wins in postwar Japan and Sweden.
+- **The main open question is "fewer bonds" against timing.** The countries show the trigger pulling every key toward no
+  reserve, and any reserve with the trigger beats no reserve in only 12 of 18 stretches. Before Step 6, these come ahead of more
+  X values:
+  - the share of years in the down state and the average bond holding per key, from the existing runs;
+  - smaller or shorter reserves without the trigger (for example `1g0`, `3g0`, `2g3` at X 0), on US history and the countries;
+  - every key against no reserve at X 10, not only against its own X 0.
+- **X 5 and 20 out of sample are low value.** They would only decide 10 against 20, and only for the lifelong reserve; with the
+  glide the two are near-equal. Monte Carlo resamples the US record, where 10 against 20 is within noise. Run the countries at X 20
+  (about 25 minutes) only if Step 6's choice between 10 and 20 is live.
 - **The stress grid supports X 10.** The trigger helps in every crash that is deep or fast, costs a little in a shallow slow fall,
   and with a lifelong reserve loses in a market that stays flat for decades *while bonds beat stocks* (about a year of depletion on
   a path where nearly every household fails anyway). It does not argue for tying the trigger to the glide: Step 6 chooses glide
@@ -564,7 +599,7 @@ If AC3 and AC4 both fail, the builder stops and reports to the owner with the fi
 | K | The measuring households pin `'end'` timing, but the US default is `'mid'`: which run governs? | **Both, under AC3:** the build reproduces the scratch row at each timing. `'end'` is the record comparable with every earlier step; `'mid'` is what a user gets by default, and Monte Carlo (AC5) is measured there. The households are not re-calibrated. |
 | L | Baselines: `legacy_state.json` (every US hash: a new key) and `ui_us.json` (the field, the MCP schema). | **OK asked for with the go**, as Steps 2 and 4. `us.json` and golden must not move. |
 | M | The bridge's surplus top-up (`routeSurplus`'s `bridgeTarget`, ungated today) and the Build plan's ramp: gate them by the trigger too? | **No.** The top-up spends income above spending, never a stock sale, and gating it leaves a bridge short just before it is needed; the ramp is a schedule (the toy's market-aware ramp did not help). AC6 reports the bridge either way. |
-| N | The trigger with a lifelong reserve (no glide): allow it, or allow the trigger only with a glide? | **Allow it (opt-in, default 0).** In history the lifelong reserve gains the most (`5g0` 1,396 → 638 failed years at `'end'`). Its risk is a slump of decades while bonds beat stocks (the Japan-like cells: about a year of depletion on a path that ruins nearly everyone; a gain when bonds earn no more than flat stocks). The glide only shrinks the difference, so it is no reason to tie the two in the engine. But out of sample (16 countries) the trigger with the glide improved everywhere, while the trigger with a lifelong reserve lost in postwar Japan, Portugal and Sweden. So Step 6 should default the trigger only together with the glide, and the tip says what the trigger costs in a long slump. |
+| N | The trigger with a lifelong reserve (no glide): allow it, or allow the trigger only with a glide? | **Allow it (opt-in, default 0).** In history the lifelong reserve gains the most (`5g0` 1,396 → 638 failed years at `'end'`). Its risk is a slump of decades while bonds beat stocks. In postwar Japan 96% of histories last, yet the trigger raises the lifelong reserve's failed years 436 → 584 (`'mid'`, +34%; `'end'` 375 → 564, +50%), with 21-22 of 48 households worse; Portugal and Sweden (at `5g0`) also lose. The trigger never hurt a gliding reserve at `'mid'` in any of the 18 stretches. So Step 6 defaults the trigger only together with the glide, on no-regret grounds (lifelong with the trigger still beats the glide with the trigger in postwar Japan and Sweden). The field stays open to a lifelong reserve, and the tip says what the trigger costs in a long slump. |
 
 ## What's left to the builder
 
