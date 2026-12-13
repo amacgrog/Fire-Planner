@@ -525,19 +525,27 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   target's `ownedAbove`; the three inputs (`normalizeState`, the fingerprint, `monteCarloSeed`). `tests/unit/canada/bond-held-now.test.js` (Canada
   project): a retire-now Build still ramps (below its held run), the three keys patched in change nothing, and (Task 4c) the two buy keys
   patched in change nothing for a plan retiring later (build and held).
-- `tests/unit/us/bond-buy-start.test.js` (Vitest, in `npm test`, US project, 169 counted checks; bond reserve Step 4, Task 4c,
-  H14-H17) — when a Build plan buys, on hand figures (single, 45 retiring at 55, R = 10, a 2-year reserve in traditional, spending
-  60,000, no inflation unless set, no healthcare, rent 0: target 120,000): 'retire' with X = the reserve's length equals the default
-  run (single, a couple retiring years apart with a bridge, history from 1975; `toStrictEqual`); the default window (years 8-9: 60,000,
-  120,000); 'retire' with X = 2 on a 5-year reserve (0 through year 7, 150,000, 300,000) and X = 8 (37,500 from year 2); 'now' with X =
-  3 at 5% bonds (a third a year to 120,000 by year 2, then the previous year x 1.05 through year 9, no top-up, no sale) and at 0% bonds
-  and 2% inflation (the today's-dollar target by year 2, flat in years 3-8, topped up to the nominal target in year 9, as 'retire');
-  X >= R the same reserve at R - 1 as 'retire' (both rate pairs); 'now' at X = 0; the bucket gate (history from 1975, X = 1: no
-  `toBondReserve` and no brokerage bonds in a working year, the bonds the previous year x (1 + the year's bond return); 'retire' does
-  route surplus); the withdrawal-year refill gate (history from 1975, income 20,000: up years 0-1 that draw hold only the ramp, 12,000 and 24,000, while 'retire' refills in both); a couple retiring years apart; a bridge only (sales in years 0-2 only, grown after); the sliders at the cap (nothing
-  bought); a death before retirement (the bridge is over at retirement, nothing bought or reported for it); retire-now Build, held
-  later and held now ignore both fields; `normalizeState`, the fingerprint (`planFingerprintJson`, `historyPlanFingerprint`) and
-  `monteCarloSeed`; the `bondBuyYears` FIELDS hook rounds an MCP value (2.5 to 3, 2.4 to 2, 0.4 to 0). Growth is compared year to year in the same process with a written cent tolerance (rule 6).
+- `tests/unit/us/bond-buy-start.test.js` (Vitest, in `npm test`, US project, 259 counted checks; bond reserve Step 4, Task 4c,
+  H14-H17, H16 option (b)) — when a Build plan buys, on hand figures (single, 45 retiring at 55, R = 10, a 2-year reserve in
+  traditional, spending 60,000, no inflation unless set, no healthcare, rent 0: target 120,000): 'retire' with X = the reserve's length
+  equals the default run (single, a couple retiring years apart with a bridge, history from 1975; `toStrictEqual`); the default window
+  (years 8-9: 60,000, 120,000); 'retire' with X = 2 on a 5-year reserve (0 through year 7, 150,000, 300,000) and X = 8 (37,500 from
+  year 2); 'now' with X = 3 at 5% bonds (a third a year to 120,000 by year 2, then the previous year x 1.05 through year 9, no top-up,
+  no sale); at 5% bonds and 2% inflation (the window's-end target 60,000 x (1.02^3 + 1.02^4) = 128,618.4096 by year 2, then x 1.05,
+  no top-up; nominal target 147,742.12); at 0% bonds and 2% inflation (the window's-end target by year 2, flat in years 3-8, topped up
+  to the nominal target in year 9 (19,123.71), as 'retire'); X >= R (X = 10 and 12) bit-identical (`toStrictEqual`, result and reserve
+  trace) to 'retire' with X = R, both rate pairs; a fractional retirement (55.5, R = 10.5): X = 3 at 2% bonds and 2% inflation reaches
+  60,000 x (1.02^3.5 + 1.02^4.5) by year 2 and the nominal 149,212.23 at year 9 with no top-up, and X = 12 at 0% bonds buys a tenth of
+  the nominal target a year; 'now' at X = 0; the bucket gate (history from 1975, X = 1: no `toBondReserve` and no brokerage bonds in a
+  working year, the bonds the previous year x (1 + the year's bond return); 'retire' does route surplus); the withdrawal-year refill
+  gate (history from 1975, income 20,000: up years 0-1 that draw hold only the ramp, 12,000 and 24,000, while 'retire' refills in
+  both); a couple retiring years apart; a bridge only (sales in years 0-2 only, grown after); the sliders at the cap (nothing bought);
+  a death before retirement (the bridge is over at retirement, nothing bought or reported for it); retire-now Build, held later and
+  held now ignore both fields; `normalizeState`, the fingerprint (`planFingerprintJson`, `historyPlanFingerprint`) and
+  `monteCarloSeed`; the `bondBuyYears` FIELDS hook rounds an MCP value (2.5 to 3, 2.4 to 2, 0.4 to 0); the `bondNowTradPct` /
+  `bondNowRothPct` / `bondNowTaxablePct` FIELDS hooks round and clamp as `normalizeState` does (7 values each); the Buy over readout
+  (`bondBuyYearsText`: "1 year", "the reserve's length (1 year)", and a window longer than the years before retirement reads "N
+  years (until you retire)"). Growth is compared year to year in the same process with a written cent tolerance (rule 6).
 - **The retire-now build switch** (bond reserve Step 4, H9): `ctx.test.retireNowBuild` (`assignRetireNowBuild` in
   `src/us/core/test-hooks.js`; in the browser `window.__test_setRetireNowBuild(on)`, which drops the plan caches; in plain Node
   `loadEngine({ retireNowBuild })` of `tests/helpers/engine-node.mjs`) restores the pre-Step 4 retire-now ramp. The suites whose

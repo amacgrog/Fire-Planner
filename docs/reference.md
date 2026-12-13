@@ -7990,9 +7990,10 @@ bought one (of 2,000 paths):
 | | now, X = 2 | 1,965 / 277 | $332.2M | $104.5M | 93.29% | 8 / 3 | $0 | $16,715; 792 |
 
 - "Now" with a gap before retirement (X < R) helps the history view at every key (2 years lifelong: 113 fewer failed years; 5 years
-  glide 5 with X = 2: 47 fewer) for a lower median and standard end value (-1.2% to -1.9%): the bonds earn the bond return for the
+  glide 5 with X = 2: 47 fewer) for a lower median (-1.1% to -2.0%: -1.12% at 5 years lifelong, -1.96% at 5 years glide 5) and standard end value
+  (-1.2% to -1.9%: -1.20% at 2 years glide 5, -1.85% at 5 years lifelong): the bonds earn the bond return for the
   extra years, and under option (b) the reserve is full when the window ends, so it holds more bonds in the gap than revision 3 did.
-- With X >= R (the 5-year reserve here, R being 3 or 5; the 2-year reserve at X = 5) "now" buys over the same years toward the same
+- With X >= R (the 5-year reserve here, R being 3 or 5) "now" buys over the same years toward the same
   nominal targets as "before": the standard projection is identical (5 years: $87,997,112 both; `bond-buy-start.test.js` asserts the
   run bit for bit), and history differs only by H17 (under "now" the bucket mode routes no working-year surplus into bonds): 0 / 3
   better / worse at 5 years lifelong (5 more failed years), 0 / 0 with the glide.

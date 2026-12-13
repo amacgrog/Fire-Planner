@@ -21,8 +21,9 @@ import { getBondYears, getBridgeYears } from '../../../shared/core/projection/ye
   // Bond reserve Step 4 (H14): the buy-over slider's readout; 0 is the reserve's length (the longer of the reserve and the bridge,
   // in whole years: the engine's default window). The render rewrites it with the run's effective bridge (`bridgeYearsEff`: a bridge
   // already over at retirement is none), so N matches the engine; typing uses the state's until that render.
-  // A window longer than the whole years before retirement (`avail`, floor(retirementYear): the engine's lastBuy + 1) buys over
-  // those years only, and the readout says so: "10 years (until you retire)". The render passes the run's retirementYear (after the
+  // A window longer than the whole years before retirement (`avail`, floor(retirementYear)) buys over those years only, and the
+  // readout says so: "10 years (until you retire)". Under 'now' the engine caps it at lastBuy + 1; under 'retire' the window starts
+  // at max(0, R - X), so it holds because the start clamps at year 0. The render passes the run's retirementYear (after the
   // death clamp); typing uses the state's ages until that render.
   const yearsText = (n) => `${n} year${n === 1 ? '' : 's'}`;
   const availFromState = () => Math.floor(state.singlePerson ? state.retireAgeA - state.ageA : Math.max(state.retireAgeA - state.ageA, state.retireAgeB - state.ageB));

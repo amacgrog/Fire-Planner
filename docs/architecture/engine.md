@@ -224,7 +224,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   nominal targets over `nowDefl = (1 + inflation)^(lastBuy + 1 - buyLen)`, so the reserve is full when the window ends; owned bonds
   counted, N2), and in `lastBuy` (`floor(rotationEndYear)`, R - 1 for a whole-year retirement) a one-year window toward the nominal
   targets (`buyTopUp`, progress 1: H16's top-up, buying only what is missing: $0 when the bonds earned at least the inflation, as at
-  the default rates; in history it buys when bonds lost to inflation). The exponent counts from `lastBuy`, where the ramp holds the
+  the default rates; in history it buys when bonds lost to inflation or a working year spent some, H17). The exponent counts from `lastBuy`, where the ramp holds the
   nominal targets, not from `retirementYear`: equal for a whole-year retirement, `floor(R) - buyLen` for a fractional one (so bonds
   earning exactly the inflation need no top-up), a whole number, never negative, 0 when X >= R: then the window's targets are the
   nominal ones and its last year is the top-up's, and for a whole-year retirement `'now'` is `'retire'` with X = R bit for bit. Bonds

@@ -26,7 +26,7 @@ const LATER = {
   basisRatio: 62.5, cash: 50000, bondYears: 2, bondTradPct: 100, bondReturn: 5, withdrawalTiming: 'end', stateTax: 'tx', acaEnabled: false,
   cliffGuardEnabled: false, inflation: 0, medicalInflation: 0, healthcare: 0, tenure: 'rent', rent: 0, spending: 60000,
 };
-// The case that buys at the top-up: bonds earn 0 and prices rise 2% a year, so the today's-dollar target falls short of the nominal one.
+// The case that buys at the top-up: bonds earn 0 and prices rise 2% a year, so the window's-end target falls short of the nominal one.
 const SHORT = { ...LATER, bondReturn: 0, inflation: 2 };
 // A couple retiring years apart: A 45 retiring at 55 (year 10), B 50 retiring at 55 (year 5), R = 10.
 const COUPLE = { ...LATER, singlePerson: false, ageB: 50, retireAgeB: 55, lifeExpectancyB: 90, incomeB: 100000, filingStatus: 'mfj' };
