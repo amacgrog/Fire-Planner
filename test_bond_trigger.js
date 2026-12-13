@@ -31,7 +31,7 @@ async function setX(page, v) {
   await page.evaluate(() => { window.__test_flushRender(); window.__test_flushVerdictHist(); });
 }
 const histSub = (page) => page.evaluate(() => (window.__test_flushRender(), document.getElementById('histSuccessSub').textContent.split(' historical starting years')[0]));
-const clauseHidden = (page) => page.$eval('.bond-drawdown-clause', (e) => e.hidden);
+const clauseHidden = (page) => page.$$eval('.bond-drawdown-clause', (els) => els.length === 2 && els.every((e) => e.hidden));
 const reportRows = async (page) => {
   await page.evaluate(() => { window.print = () => {}; });
   await page.click('#printReportBtn');
@@ -55,7 +55,7 @@ const reportRows = async (page) => {
     const hist10 = await histSub(page);
     console.log(`history at 0: "${hist0}"; at 10: "${hist10}"`);
     assert.notStrictEqual(hist10, hist0, 'the historical figure differs at 10');
-    assert.strictEqual(await clauseHidden(page), false, 'the method clause shows at 10');
+    assert.strictEqual(await page.$$eval('.bond-drawdown-clause', (els) => els.length === 2 && els.every((e) => !e.hidden)), true, 'both method clauses show at 10');
     assert(/more than 10% below their peak/.test(await page.textContent('#chartViewNote')), 'the history note names the 10% peak');
     const rep = await reportRows(page);
     assert.strictEqual(rep.length, 1, 'the printed report shows the down-market row at 10');
@@ -72,10 +72,11 @@ const reportRows = async (page) => {
 
     // A phone: no horizontal overflow with the field present.
     const m = await open(browser, { width: 390, height: 844 });
-    // The field sits in a closed group at phone width: edit it through its own events.
+    // The field sits in a closed group at phone width: open the group so the field is laid out, then edit it through its own events.
+    await m.page.$eval('#bondDrawdownPct', (el) => { el.closest('details').open = true; });
     await m.page.$eval('#bondDrawdownPct', (el) => { el.value = '10'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
     await m.page.evaluate(() => window.__test_flushRender());
-    assert.strictEqual(await m.page.$eval('.bond-drawdown-clause', (e) => e.hidden), false, 'the method clause shows on the phone with 10 set');
+    assert.strictEqual(await m.page.$$eval('.bond-drawdown-clause', (els) => els.length === 2 && els.every((e) => e.hidden)), false, 'the method clause shows on the phone with 10 set');
     assert.strictEqual(await m.page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, 'no horizontal overflow at 390x844');
     assert.deepStrictEqual(m.errors, [], 'no page errors on the phone');
     console.log('bond trigger UI: ok');

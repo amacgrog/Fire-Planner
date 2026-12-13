@@ -72,7 +72,7 @@ plan year, so `t0 = max(0, round(crash.age - ageA))` for a crash and `histT0 = r
 
 So an off-window or off-crash year returns the plan's stock return, bond return and yield. The factor (and `limitFactor` and
 `taxFactors`) keeps the running product once any year has gone off-plan, including the years after a crash's fall or after a history
-window ends. With `order: 'standard'`, a scenario run matches the plain run until the first affected year; with `'bucket'` (the default) the withdrawal mode differs from year 0.
+window ends. With `order: 'standard'`, a scenario run matches the plain run until the first affected year; with `'bucket'` (the default) the withdrawal mode differs from year 0. A bucket-order scenario's down years follow the US `bondDrawdownPct` (bond reserve Step 3), the lag included: the first fall is drawn stocks first. Its plan can change with the setting, since the end-value fingerprint covers it in the bucket order.
 
 ## `runSourceFor`: the run choke point
 
