@@ -389,14 +389,21 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     // its cap (a share of the investable portfolio at the year's start, maintained target only; 0 off).
     const sizeNet = bondYears > 0 && bondSizingNet(ctx.inputs),
       capF = bondYears > 0 ? getBondCapPct(ctx.inputs) / 100 : 0;
-    // Under net sizing the build's tranches are each year's projected spending (the survivor spending cut from a modeled death on)
-    // less that year's Social Security and pensions at the plan's projected price level, floored at 0; the bridge's stay gross.
+    // Under net sizing the build's tranches are each year's projected spending less that year's Social Security and pensions at the
+    // plan's projected price level, floored at 0; from a modeled death on the projected base spending is cut to the survivor's share
+    // (the engine cuts the base spending only; baseSpendingNominal with projectedExpense's own arguments). The bridge's stay gross.
     // A single person's inputs.ageB + y is a number the single branch never reads. Built once per run (not on the hot path).
-    const survivorCut = pct(inputs.survivorSpendingPct);
+    const survivorCut = sizeNet ? pct(inputs.survivorSpendingPct) : 1;
     const ladder = planBondLadder({
       retirementYear, bondYears, bridgeYears, held: heldStart || retireNowBuy, projectedExpense,
       reserveExpense: sizeNet
-        ? (y) => Math.max(0, (y >= deathYear ? projectedExpense(y) * survivorCut : projectedExpense(y)) - guaranteedIncomeAt(ctx, y, inputs.ageA + y, inputs.ageB + y, Math.pow(1 + source.inflation, y), singlePerson, deathYear, deceasedIsA))
+        ? (y) => {
+            const f = Math.pow(1 + source.inflation, y),
+              g = guaranteedIncomeAt(ctx, y, inputs.ageA + y, inputs.ageB + y, f, singlePerson, deathYear, deceasedIsA);
+            return y >= deathYear
+              ? Math.max(0, projectedExpense(y) - (1 - survivorCut) * baseSpendingNominal(ctx, inputs.ageA + y, y, f, f) - g)
+              : Math.max(0, projectedExpense(y) - g);
+          }
         : projectedExpense,
     });
     // The window of the net target (G: each window year's Social Security and pensions at this year's price level; F: its spending
@@ -1749,8 +1756,11 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // The glide's share of the reserve this year (1 up to G0; 0 from G0 + glideYears on). A const per year: no snapshot entry.
         const glideF = glideYears > 0 && year > glideStart ? Math.max(0, 1 - (year - glideStart) / glideYears) : 1;
         // Step 5: under net sizing with a benefit or a death in the window, the window's sum of net draws (netReserveTarget); else
-        // today's gross expression (bit-identical). The glide multiplies either, (S × N) × glideF as before.
-        const bondBase = mode.bucketStrategy ? (windowG ? netReserveTarget(reserveG, reserveF, expensesFull - lumpExpense, bondYears) : (expensesFull - lumpExpense) * bondYears) : 0;
+        // today's gross expression (bit-identical). The glide multiplies either, (S × N) × glideF as before. reserveCutD: the
+        // survivor's cut of this year's base spending (baseSpendFull before a death is the uncut, guardrail-adjusted whole-year
+        // base), subtracted in the window's years from the death on (reserveF's mask; 0 in the survivor period itself).
+        const reserveCutD = windowG ? baseSpendFull * (1 - survivorCut) : 0;
+        const bondBase = mode.bucketStrategy ? (windowG ? netReserveTarget(reserveG, reserveF, expensesFull - lumpExpense, reserveCutD, bondYears) : (expensesFull - lumpExpense) * bondYears) : 0;
         let bondTarget = mode.bucketStrategy ? (glideYears > 0 ? bondBase * glideF : bondBase) : null;
         // The standard mode's maintained reserve (Batch 5 step 5b): after the ladder build, the same target, held by a trim
         // before the withdrawal, a refill after it (withdrawal years) and the surplus (surplus years). Null: no reserve to hold.
@@ -1758,7 +1768,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // purchase cash of a future home in its buy year (in `housing`), or the buy year's target and refill would be years of
         // the house price.
         const reserveSpend = expensesFull - lumpExpense - (futureBuy !== null && year === futureBuy.buyYear ? futureBuy.purchaseCash : 0);
-        const stdBase = !mode.bucketStrategy && bondYears > 0 && year > ladder.rotationEndYear ? (windowG ? netReserveTarget(reserveG, reserveF, reserveSpend, bondYears) : reserveSpend * bondYears) : 0;
+        const stdBase = !mode.bucketStrategy && bondYears > 0 && year > ladder.rotationEndYear ? (windowG ? netReserveTarget(reserveG, reserveF, reserveSpend, reserveCutD, bondYears) : reserveSpend * bondYears) : 0;
         let stdBondTarget = !mode.bucketStrategy && bondYears > 0 && year > ladder.rotationEndYear ? (glideYears > 0 ? stdBase * glideF : stdBase) : null;
         // Step 5: the cap, from the first maintained year: the target is at most capF of the investable portfolio at the year's start
         // (the balances here are the year's opening ones: the passes rewind bal). Per-pass lets, recomputed every pass (no snapshot).

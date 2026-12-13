@@ -291,22 +291,28 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
     deceasedIsA)`): the household's Social Security plus pensions in year `y` at price level `factor`, as the engine pays them:
     `paidBenefitYearly` for each living partner, `survivorBenefitYearly` from the death year on, at `ssPaidShare(ctx, y)` (the
     sanctioned functions called directly, as `socialSecurityIncome` does, not a formula copy), plus `pensionTotal`, the
-    non-allocating sibling of `pensionIncome` (`pension-income.js`, the same expression returning the sum), summed `ss + pension`.
+    non-allocating sibling of `pensionIncome` (`pension-income.js`; both sum the per-partner `pensionOf`), summed `ss + pension`.
     Not counted: wages, self-employment, the income list, RMDs, inherited draws, unemployment. Whole-year amounts in a stub year.
   - **The window.** At each year top, under `sizeNet` only, `fillReserveWindow(ctx, G, F, year, bondYears, age, ageB, factor, ...)`
     writes `G[k] = G(year + k)` at this year's `factor` with the ages `age + k` / `ageB + k` (a single person's null `ageB` gives a
-    number the single branch never reads), and `F[k]`, the window year's spending factor: `pct(survivorSpendingPct)` for a year at or
-    after a modeled death while this year is before it (decision 11; in the survivor period `S` already carries the cut), else 1, for
-    `k < ceil(bondYears)`. `G` and `F` are per-run `Float64Array(16)`s allocated once before the loop, only under net sizing, and
-    passed explicitly (no module state). It returns the year-top const `windowG`: true when any `G[k] > 0` or `F[k] !== 1`. Only then
-    do the targets take `netReserveTarget(G, F, S, N) = Σ_{k<⌊N⌋} max(0, S·F[k] - G[k]) + (N - ⌊N⌋)·max(0, S·F[⌊N⌋] - G[⌊N⌋])` (each
-    term floored at 0; benefits above the spending give 0); otherwise today's `S × N`, so a window without a benefit or a death (and
-    gross sizing) is bit-identical. `S` is `expensesFull - lumpExpense` (bucket) or `reserveSpend` (standard), and the glide
+    number the single branch never reads; for a non-dyadic fractional age `age + k` can differ in the last bit from the loop's own
+    `age` after k increments, equal at k = 0), and `F[k]`, the window year's survivor mask: 1 for a year at or after a modeled death
+    while this year is before it and the survivor spending is below 100% (decision 11; in the survivor period `S` already carries
+    the cut), else 0, for `k < ceil(bondYears)`. `G` and `F` are per-run `Float64Array(16)`s allocated once before the loop, only
+    under net sizing, and passed explicitly (no module state). It returns the year-top const `windowG`: true when any `G[k] > 0` or
+    `F[k] === 1`. Only then do the targets take `netReserveTarget(G, F, S, cutD, N) = Σ_{k<⌊N⌋} max(0, S - F[k]·cutD - G[k]) +
+    (N - ⌊N⌋)·max(0, S - F[⌊N⌋]·cutD - G[⌊N⌋])` (each term floored at 0; benefits above the spending give 0), with `cutD =
+    baseSpendFull × (1 - pct(survivorSpendingPct))`: as in the engine's own survivor years, the cut applies to the base spending
+    only (the uncut, guardrail-adjusted, whole-year base of this year). The deceased's healthcare and LTC share and the death year's
+    loan payoff are not modeled in the window. Otherwise today's `S × N`, so a window without a benefit or a cut (and gross sizing)
+    is bit-identical. `S` is `expensesFull - lumpExpense` (bucket) or `reserveSpend` (standard), and the glide
     multiplies the result as before (`(S × N) × glideF`). `G` depends only on the year and the inputs, so no snapshot entry, no
     estimate site. In working years the window is already net within N years of a benefit's start, as the build is.
   - **The build's tranches.** `planBondLadder` takes an optional `reserveExpense` (default `projectedExpense`; Canada passes none)
-    for the retirement reserve's tranches only; under `sizeNet` it is `max(0, projectedExpense(y) × (y >= deathYear ? survivor cut :
-    1) - G(y))` at the plan's projected price level `(1 + inflation)^y` (a closure built once per run). So `ladderTarget` (Held, the
+    for the retirement reserve's tranches only; under `sizeNet` it is `max(0, projectedExpense(y) - G(y))` at the plan's projected
+    price level `f = (1 + inflation)^y`, and from a modeled death on `max(0, projectedExpense(y) - (1 - cut) ×
+    baseSpendingNominal(ctx, ageA + y, y, f, f) - G(y))` (projectedExpense's own base term: the base spending cut only; a closure
+    built once per run). So `ladderTarget` (Held, the
     ramp, the day-one purchase, the owned sliders' cap, and the readout's unit `reserveYearToday`) is net. The bridge's tranches
     stay on `projectedExpense`.
   - **The cap.** From the first maintained year (`year > ladder.rotationEndYear`), after the glide, each pass caps `bondTarget` /
