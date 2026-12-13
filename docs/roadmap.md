@@ -291,7 +291,11 @@ historical and Monte Carlo success rates:
   reserve on day one inside the retirement accounts and its top-up never sells brokerage stock; three sliders for the bonds owned now;
   `bondBuyStart` / `bondBuyYears` (when a later retiree buys, "buy over X years", H14); the held glide coordinate in the search; spec
   `docs/superpowers/specs/2026-12-12-bond-reserve-step-4-held-now-design.md`, measurement in `docs/reference.md` ("Bond reserve Step 4
-  (PR A)"). Next: Step 3, and the three items below.
+  (PR A)"). **Step 3 built (2026-12-13, PR N1, US V240):** `bondDrawdownPct` (default 0, off), the drawdown trigger: in the bucket
+  mode a year is down when stocks, after inflation, ended last year more than X below their peak since the plan began; the standard
+  projection never reads it; not searched; spec `docs/superpowers/specs/2026-12-13-bond-reserve-step-3-trigger-design.md`,
+  measurement in `docs/reference.md` ("Bond reserve Step 3 (PR N1)"; the scratch reproduced exactly; X 10 cuts failed years at
+  every key). Next: Step 5, then Step 6 (it sets the trigger's default, decision B), and the three items below.
 - **Moving held brokerage bonds into the retirement accounts** (bond reserve, after Step 4; an asset-location swap). Framed at spend
   time: in a down year before 59 and a half, sell brokerage stocks for the year's spending and move the same amount inside the IRA from
   bonds to stocks, so the reserve ends up in the retirement accounts without a taxed purchase. Measured first and weighed against AC6
