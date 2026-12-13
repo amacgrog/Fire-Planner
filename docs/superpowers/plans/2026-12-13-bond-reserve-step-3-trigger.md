@@ -1,7 +1,7 @@
 # Bond reserve Step 3 (PR N1): the drawdown trigger — implementation plan
 
 Spec: `docs/superpowers/specs/2026-12-13-bond-reserve-step-3-trigger-design.md`. Written 2026-12-13 for the owner's review with the
-spec; **not to be built until the owner has decided A-M and given the go**. The table at the end says what changes under another
+spec; **not to be built until the owner has decided A-N and given the go**. The table at the end says what changes under another
 decision.
 
 Branch: a new `claude/bond-step3-trigger-*` from `main` at `ab5f2fc9` or later (#166 merged; US V239, Canada V111). One PR. US badge
@@ -232,8 +232,9 @@ households (the spec's per-household table, or `.superpowers/sdd/.../scratch/` i
      `--compare base.json head.json`;
    - the base and head plain runs again with `--timing mid` (`base-mid.json`, `head-mid.json`; decision K), and their `--compare`;
    - AC6: `--set early-brokerage --variant V1 --glide 5 --bridge 0,3,5 --trigger 0,X` on head.
-   - AC8 (reported): the bucket-order `us.json` scenarios and two one-crash presets (a 30% crash at retirement and 5 years in) on a
-     retire-now and a retire-later household, X 0 against 10: end value and depletion age (a throwaway script in the scratchpad).
+   - AC8 (reported): the spec's stress grid on the build, X 0 against 10 and 20: copy the scratch script (`_scratch_stress_grid.mjs`,
+     in the session notes folder `step3-scratch/`) into `tests/` uncommitted, drop its `TRIG_PATCHES` and set `bondDrawdownPct` in the
+     inputs instead; its sums and counts must equal the spec's table. Then the bucket-order `us.json` scenarios at X 0 and 10.
 4. The acceptance criteria (spec): AC1 (the compare: no plain difference at X 0 at any key; golden, `us.json`, the suites), AC2
    (Task 2's scan; the scan's std end values equal across X), AC3 (the build's figures equal the spec's scratch rows at the chosen X,
    read point and trim rule, per household), AC4 if AC3 misses, AC5 (the medians, MC), AC6 reported, AC7 (Task 3). If AC3 and AC4
@@ -267,4 +268,5 @@ owner's go.
 | I search the trigger now | A Task 4b: `SEARCH_VALUES.bondDrawdownPct = [0, 10]` plus the inputs' own, as its own coordinate after the (size, glide) pair, behind `HISTORY_BOND_SEARCH` (still off); `history-search.test.js` cases with `bonds: true`; the card's wording (`plan-optimizer.js` ~231) and the `from` record; the cost measured. |
 | An X other than 10 for AC3 | AC3 uses the spec's row for that X at last year's close (5, 15 or 20; both timings measured). |
 | M gate the bridge's surplus top-up by the trigger | Task 2: `routeSurplus`'s `bridgeTarget` read 0 while `bucketDown` (bucket mode only); Task 3 case 6's bridge half inverts; AC6 re-measured, no scratch row. |
+| N the trigger only with a glide | Task 2: `ddX = mode.bucketStrategy && glideYears > 0 ? getBondDrawdownPct(ctx.inputs) / 100 : 0` (cash then follows today's rule without a glide: decision H changes for `0g0` and every lifelong reserve); the field shows only with a glide; the fingerprint gates on `bondGlideYears > 0`; AC3's `0g0`, `2g0`, `5g0` rows become X 0's. |
 | J other values in the field | The `max`, the getter's clamp, the FIELDS entry and Task 1's tests. |
