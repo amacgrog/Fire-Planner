@@ -35,6 +35,17 @@
 //     age, real lifetime tax + healthcare, the top-up sale years and nominal gain) and seeded Monte Carlo (--mc-paths paths, seed
 //     1000 + household index, the same for every variant and key). --basis / --state: the sensitivity runs (balances as calibrated).
 //
+//   Bond reserve Step 3 (the drawdown trigger, bondDrawdownPct):
+//     --trigger 10,20: every plain key also runs with bondDrawdownPct X (0-50), under the key plus "t<X>" ("0g0t10", "2g5t10", "2g5o1t10"),
+//              beside the plain key (X 0 is the plain key itself, so 0 in the list adds nothing). With --std-mc a trigger key's standard
+//              end value must equal its plain key's (the standard run has no drawdown: the scan throws otherwise). The early set takes it
+//              too (keys "<by>g<gl>b<br>t<X>", V1 and the like; V0 has no reserve and ignores it). The summary compares each t key
+//              with the same key at X 0 and with 0g0.
+//     --timing end|mid|start: every household's withdrawalTiming (the balances as calibrated; the default is the engine's own).
+//     --search-trigger X: the history searches (and the --at re-run of the base winner) run with bondDrawdownPct X (0-50, default 0),
+//              so they rank plans with the trigger set (the trigger itself is not searched). --trigger sets only the plain keys: with a
+//              non-zero --trigger and the searches on (no --plain-only), --search-trigger must be given, or the scan stops.
+//
 // It imports only modules that exist on the commit before the failed-years key (history-search.js, history-rank.js), so the same
 // file runs on that base commit: a stats object without `failedYears` prints `-`. It also runs on a base without the glide field
 // (bondGlideYears): that base's normalizeState keeps the unknown key and its engine ignores it, so every glide gives the same figures.
@@ -67,7 +78,16 @@ const JSON_OUT = opt('--json', null),
   OWN_YEARS = args.includes('--own-years') ? opt('--own-years').split(',').map(Number) : [],
   BUY_NOW = args.includes('--buy-now') ? opt('--buy-now').split(',').map(Number) : [],
   STD_MC = args.includes('--std-mc') || BUY_NOW.length > 0,
-  START = opt('--start', null);
+  START = opt('--start', null),
+  TRIGGERS = [...new Set(opt('--trigger', '0').split(',').map(Number))].filter((x) => x !== 0),
+  TIMING = opt('--timing', null),
+  SEARCH_TRIGGER = Number(opt('--search-trigger', 0));
+if (!opt('--trigger', '0').split(',').map(Number).every((x) => Number.isInteger(x) && x >= 0 && x <= 50)) throw new Error('bad --trigger');
+if (TIMING !== null && !['end', 'mid', 'start'].includes(TIMING)) throw new Error('bad --timing');
+if (!(Number.isInteger(SEARCH_TRIGGER) && SEARCH_TRIGGER >= 0 && SEARCH_TRIGGER <= 50)) throw new Error('bad --search-trigger');
+// --trigger reaches only the plain keys: a search run with it and no --search-trigger would rank at X 0 without saying so.
+if (TRIGGERS.length && !args.includes('--plain-only') && !args.includes('--search-trigger') && !args.includes('--calibrate') && !args.includes('--compare') && opt('--set', 'draw') === 'draw')
+  throw new Error('--trigger sets only the plain keys; with the searches on, give --search-trigger X (the X the searches run at; 0 keeps the year-return rule) or --plain-only');
 if (OWN_YEARS.some((y) => !(y > 0 && y <= 15))) throw new Error('bad --own-years');
 if (BUY_NOW.some((x) => !Number.isInteger(x) || x < 0 || x > 15)) throw new Error('bad --buy-now');
 if (START !== null && !['build', 'held'].includes(START)) throw new Error('bad --start');
@@ -89,14 +109,16 @@ const winLine = (r) => `${r.name} | ${r.ranking} | bond ${r.settings.bondYears}y
 const PLAIN_BY = [0, 2, 5];
 // A plain key "<by>g<gl>", or with a Task 6 suffix "o<Y>" (owned years) / "n<X>" (buy now over X years).
 const SUFFIXES = [...OWN_YEARS.map((y) => `o${y}`), ...BUY_NOW.map((x) => `n${x}`)];
-const plainKeys = () => PLAIN_BY.flatMap((by) => (by === 0 ? [0] : GLIDES).flatMap((gl) => [`${by}g${gl}`, ...(by === 0 ? [] : SUFFIXES.map((s) => `${by}g${gl}${s}`))]));
+// Step 3: each key also under every --trigger X as "<key>t<X>" (after its X 0 key, so a comparison finds that key done).
+const withTriggers = (k) => [k, ...TRIGGERS.map((x) => `${k}t${x}`)];
+const plainKeys = () => PLAIN_BY.flatMap((by) => (by === 0 ? [0] : GLIDES).flatMap((gl) => [`${by}g${gl}`, ...(by === 0 ? [] : SUFFIXES.map((s) => `${by}g${gl}${s}`))])).flatMap(withTriggers);
 const parseKey = (k) => {
-  const m = /^(\d+)g(\d+)(?:([on])(\d+(?:\.\d+)?))?$/.exec(k);
-  return { by: Number(m[1]), gl: Number(m[2]), kind: m[3] || '', v: m[4] === undefined ? -1 : Number(m[4]), base: `${m[1]}g${m[2]}` };
+  const m = /^(\d+)g(\d+)(?:([on])(\d+(?:\.\d+)?))?(?:t(\d+))?$/.exec(k);
+  return { by: Number(m[1]), gl: Number(m[2]), kind: m[3] || '', v: m[4] === undefined ? -1 : Number(m[4]), trig: m[5] === undefined ? 0 : Number(m[5]), base: `${m[1]}g${m[2]}`, atX0: m[5] === undefined ? k : k.replace(/t\d+$/, '') };
 };
 const keyOrder = (a, b) => {
   const [x, y] = [parseKey(a), parseKey(b)];
-  return x.by - y.by || x.gl - y.gl || x.kind.localeCompare(y.kind) || x.v - y.v;
+  return x.by - y.by || x.gl - y.gl || x.kind.localeCompare(y.kind) || x.v - y.v || x.trig - y.trig;
 };
 const plainStr = (p) =>
   `${sn(p)} fy ${f2(p.failedYears)} worst10 ${money(p.worst10)} median ${money(p.median)}` +
@@ -231,13 +253,15 @@ function calibrate({ g, name }) {
 function scanOne(idx, atBase) {
   const { name, g } = specs[idx];
   const hh0 = H.drawHouseholds()[idx];
-  const hh = START === null ? hh0 : { ...hh0, patch: { ...hh0.patch, bondStart: START } };
-  const inputs = eng.inputsOf(hh.patch);
+  const hh = { ...hh0, patch: { ...hh0.patch, ...(START === null ? {} : { bondStart: START }), ...(TIMING === null ? {} : { withdrawalTiming: TIMING }) } };
+  // --search-trigger: the searches and the --at re-run read bondDrawdownPct X; the plain keys take theirs from --trigger.
+  const searchPatch = SEARCH_TRIGGER ? { ...hh.patch, bondDrawdownPct: SEARCH_TRIGGER } : hh.patch;
+  const inputs = eng.inputsOf(searchPatch);
   const out = { idx, name, g: hh.g, plain: {}, lines: [] };
   // The plain historical view of the household's own automatic plan at three bond reserves and each glide (no search), and the
   // Task 6 keys (owned years, buy now) beside each reserve.
   for (const key of plainKeys()) {
-    const { by, gl, kind, v } = parseKey(key);
+    const { by, gl, kind, v, trig, atX0 } = parseKey(key);
     let extra = {};
     if (kind === 'o') {
       // AC5: the sliders that own about v years of the reserve (traditional first, then Roth), in the readout's unit.
@@ -250,6 +274,7 @@ function scanOne(idx, atBase) {
         rest = Math.max(0, want - trad);
       extra = { bondNowTradPct: trad > 0 ? Math.round(100 * Math.min(1, want / trad)) : 0, bondNowRothPct: roth > 0 && rest > 0 ? Math.round(100 * Math.min(1, rest / roth)) : 0 };
     } else if (kind === 'n') extra = { bondBuyStart: 'now', bondBuyYears: v };
+    if (trig) extra = { ...extra, bondDrawdownPct: trig };
     const ins = eng.inputsOf({ ...hh.patch, bondYears: by, bondGlideYears: gl, ...extra }),
       plan = eng.autoPlan(ins).plan;
     if (!STD_MC) {
@@ -278,6 +303,8 @@ function scanOne(idx, atBase) {
       stdReal: m.real, stdDepletedAge: m.depletedAge, mcSurvived: mc.survived, mcN: mc.pathCount,
       stdTopupBought, histTopupBought: h.topupBought, histTopupBoughtPaths: h.topupBoughtPaths,
     };
+    // AC2: the standard projection has no drawdown, so a trigger key's end value is its X 0 key's, to the bit.
+    if (trig && !Object.is(out.plain[key].stdReal, out.plain[atX0].stdReal)) throw new Error(`${name} ${key}: the standard end value ${out.plain[key].stdReal} differs from ${atX0}'s ${out.plain[atX0].stdReal}`);
   }
   for (const ranking of PLAIN_ONLY ? [] : RANKINGS) {
     const t0 = performance.now();
@@ -288,7 +315,7 @@ function scanOne(idx, atBase) {
       line.now = res.stats.now;
       const base = atBase && atBase.get(`${name}|${ranking}`);
       if (base && base.settings) {
-        const ins = eng.inputsOf({ ...hh.patch, ...base.settings }),
+        const ins = eng.inputsOf({ ...searchPatch, ...base.settings }),
           r = drain(historyOutcomeSteps(eng.ctxOf(ins), ins, eng.autoPlan(ins).plan));
         line.atBase = statsOf(r.outcomes, r.survived, r.failedYears);
       }
@@ -298,11 +325,11 @@ function scanOne(idx, atBase) {
   return out;
 }
 // --- the early set (AC6): one variant's plain figures --------------------------------------------------------------------------
-const earlyKeys = () => (VARIANT === 'V0' ? ['0g0b0'] : [2, 5].flatMap((by) => EARLY_GLIDES.flatMap((gl) => BRIDGES.map((b) => `${by}g${gl}b${b}`))));
+const earlyKeys = () => (VARIANT === 'V0' ? ['0g0b0'] : [2, 5].flatMap((by) => EARLY_GLIDES.flatMap((gl) => BRIDGES.flatMap((b) => withTriggers(`${by}g${gl}b${b}`)))));
 const earlyKeyOrder = (a, b) => {
-  const p = (k) => k.split(/[gb]/).map(Number);
+  const p = (k) => k.split(/[gbt]/).map(Number);
   const [x, y] = [p(a), p(b)];
-  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || (x[3] || 0) - (y[3] || 0);
 };
 const [{ HIST }, { simulateHistoricalWith }, { newRunContext }, { afterTaxEndValueUS }, { monteCarloSummaryWith }] = EARLY || STD_MC
   ? await Promise.all([
@@ -356,8 +383,8 @@ function scanEarly(idx) {
   const hh = H.drawHouseholds(HOPTS)[idx];
   const out = { idx, name: hh.name, g: hh.g, variant: VARIANT, plain: {}, lines: [] };
   earlyKeys().forEach((key, ki) => {
-    const [by, gl, br] = key.split(/[gb]/).map(Number);
-    const ins = eng.inputsOf({ ...hh.patch, bondYears: by, bondGlideYears: gl, bridgeBondYears: br, ...(VARIANT === 'V2' ? { bondStart: 'held' } : {}) }),
+    const [by, gl, br, trig = 0] = key.split(/[gbt]/).map(Number);
+    const ins = eng.inputsOf({ ...hh.patch, ...(TIMING === null ? {} : { withdrawalTiming: TIMING }), bondYears: by, bondGlideYears: gl, bridgeBondYears: br, ...(trig ? { bondDrawdownPct: trig } : {}), ...(VARIANT === 'V2' ? { bondStart: 'held' } : {}) }),
       plan = eng.autoPlan(ins).plan,
       ctx = eng.ctxOf(ins, plan ? { planMode: 'apply', plan } : {});
     const h = earlyHistory(ctx, ins, plan),
@@ -465,6 +492,9 @@ if (JOBS <= 1) {
         ...(BUY_NOW.length ? ['--buy-now', BUY_NOW.join(',')] : []),
         ...(STD_MC ? ['--std-mc', '--mc-paths', String(MC_PATHS)] : []),
         ...(START !== null ? ['--start', START] : []),
+        ...(TRIGGERS.length ? ['--trigger', TRIGGERS.join(',')] : []),
+        ...(TIMING !== null ? ['--timing', TIMING] : []),
+        ...(args.includes('--search-trigger') ? ['--search-trigger', String(SEARCH_TRIGGER)] : []),
       ];
       const c = spawn(
         process.execPath,
@@ -527,9 +557,9 @@ for (const [label, pick] of groups) {
 }
 // Per household: better / worse (lasting first, then failed years) of every glide key against the same size at glide 0 and against 0g0.
 const cmpKeys = (x, y) => (x.survived !== y.survived ? Math.sign(x.survived - y.survived) : Math.sign((y.failedYears || 0) - (x.failedYears || 0)));
-for (const k of keys.filter((k) => parseKey(k).kind !== '' || !k.endsWith('g0'))) {
+for (const k of keys.filter((k) => parseKey(k).kind !== '' || parseKey(k).trig > 0 || !k.endsWith('g0'))) {
   const pk = parseKey(k);
-  for (const ref of (pk.kind ? [pk.base] : [`${pk.by}g0`, '0g0']).filter((v, i, a) => keys.includes(v) && a.indexOf(v) === i)) {
+  for (const ref of (pk.trig ? [pk.atX0, '0g0'] : pk.kind ? [pk.base] : [`${pk.by}g0`, '0g0']).filter((v, i, a) => keys.includes(v) && a.indexOf(v) === i)) {
     const better = [],
       worse = [];
     for (const r of records) {

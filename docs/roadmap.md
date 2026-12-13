@@ -291,7 +291,26 @@ historical and Monte Carlo success rates:
   reserve on day one inside the retirement accounts and its top-up never sells brokerage stock; three sliders for the bonds owned now;
   `bondBuyStart` / `bondBuyYears` (when a later retiree buys, "buy over X years", H14); the held glide coordinate in the search; spec
   `docs/superpowers/specs/2026-12-12-bond-reserve-step-4-held-now-design.md`, measurement in `docs/reference.md` ("Bond reserve Step 4
-  (PR A)"). Next: Step 3, and the three items below.
+  (PR A)"). **Step 3 built (2026-12-13, PR N1, US V240):** `bondDrawdownPct` (default 0, off), the drawdown trigger: in the bucket
+  mode a year is down when stocks, after inflation, ended last year more than X below their peak since the plan began; the standard
+  projection never reads it; not searched; spec `docs/superpowers/specs/2026-12-13-bond-reserve-step-3-trigger-design.md`,
+  measurement in `docs/reference.md` ("Bond reserve Step 3 (PR N1)"; the scratch reproduced exactly; X 10 cuts failed years at
+  every key). Next: Step 5, then Step 6 (it sets the trigger's default, decision B), and the three items below.
+- **Inputs for Step 6 (owner, 2026-12-13).** When Step 6 sets the defaults and turns the bond search back on:
+  - **The optimum is flat, so name a range, not one number.** A 3-year and a 5-year glide land within a few failed years of each
+    other, and 10 against 20 for the trigger is within noise. The search and the card show the settings that hold up across
+    history, the countries and Monte Carlo at several chunk lengths, and say how close the next ones are. A winner is never
+    shown with precision the evidence lacks.
+  - **The objective decides the winner.** The two rankings (`histSurvive`, `histWorst`) pick different reserves. The card says
+    which one a recommendation serves, and the default is chosen on the measure the owner names.
+  - **The framing.** Copy says "these reserve shapes held up in history and simulation", never "your optimal reserve": the
+    planner informs, it does not advise.
+  - **Later ideas, outside Step 6:**
+    - **A real-yield (TIPS) ladder.** The reserve earns historical nominal bond returns. A ladder bought at today's real yield
+      and held to maturity behaves like neither, and it protects better when stocks and nominal bonds fall together (2022).
+      This needs a new input and a new return series.
+    - **A valuation signal.** The trigger reads the drawdown only, by design. A tent sized by starting valuations (CAPE) is a
+      different design, with its own out-of-sample test.
 - **Moving held brokerage bonds into the retirement accounts** (bond reserve, after Step 4; an asset-location swap). Framed at spend
   time: in a down year before 59 and a half, sell brokerage stocks for the year's spending and move the same amount inside the IRA from
   bonds to stocks, so the reserve ends up in the retirement accounts without a taxed purchase. Measured first and weighed against AC6

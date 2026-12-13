@@ -8029,3 +8029,130 @@ retire-now note, the sliders, the H14 controls). New suites: `tests/unit/us/bond
 `tests/unit/us/bond-buy-start.test.js`; `history-search.test.js` 85 -> 91 checks (the held glide coordinate). Full runs (Task 5):
 `npm test` 91 of 91 steps (751 s), `npm run test:ui` 52 of 52 (521 s, no state writes outside `applyEdit`), `npx vitest run
 --sequence.shuffle` 242 files, 2,376 passed.
+
+## Bond reserve Step 3 (PR N1): the drawdown trigger (2026-12-13; US V240)
+
+Spec: `docs/superpowers/specs/2026-12-13-bond-reserve-step-3-trigger-design.md` (decisions A-N, the recommendations); plan
+`docs/superpowers/plans/2026-12-13-bond-reserve-step-3-trigger.md`. What was built (US only; Canada's engine, inputs and figures
+untouched): a new input `bondDrawdownPct` (whole percent 0-50, default 0 = off). In the bucket mode (history, Monte Carlo, a market
+scenario in the bonds-first order) a year is down when stocks, after inflation, ended last year more than X below their highest level
+since the plan began (`bucketDown`; `mktLevel` / `mktPeak` advance after the passes). The three bucket sites read it: the draw order
+and the refill (`opts.down`), the lifelong reserve's trim (the glide keeps its schedule, decision G) and the surplus into bonds. The
+standard projection never reads it (decision F). The engine write-up is in [engine.md](architecture/engine.md) ("The down-market
+trigger").
+
+Measured with `node --conditions=us tests/history_draw_scan.mjs --jobs 4` (Node 24.21). **Base** = `main` at `ab5f2fc9` (Step 4 as
+built, V239), run in a scratch worktree with the head's scan script, `--glide 0,5 --plain-only --std-mc`. **Head** = the branch at
+`f5ece949` (the engine as at `6f862df7`, the field and copy at `cc37640b`, the scan's `--trigger` / `--timing` at `f5ece949`),
+`--glide 0,5 --trigger 0,5,10,20 --plain-only --std-mc`; both again with `--timing mid`; then `--compare` for each pair. The scan
+files are in `.superpowers/sdd/2026-12-13-bond-reserve-step-3-trigger/scan/`, not in the repo's tracked docs.
+
+**The acceptance criteria**
+
+- **AC1, nothing moves when off: met.** Both compares (`'end'` and `'mid'`): 0 of 48 households differ, 240 figures compared (keys
+  `0g0`, `2g0`, `2g5`, `5g0`, `5g5`; each figure includes the standard end value and Monte Carlo). `npm test` 91 of 91 steps
+  (`golden.js`, `tests/snapshots/us.json` and every engine suite unchanged); the only baseline moves are the two planned ones,
+  `legacy_state.json` (Task 1) and `ui_us.json` (Task 4), with the owner's OK.
+- **AC2, the standard projection never moves: met.** Task 2's scan: all 566 `us.json` scenarios' standard runs identical at X 10 and
+  20. In this scan the standard end value of every trigger key equals its X 0 key's to the bit (the scan throws otherwise) for all 48
+  at X 5, 10 and 20 under both timings; summed: `'mid'` $161.79M / $147.38M / $158.47M / $124.65M / $151.58M at every X. The stale
+  history plan case is pinned in `tests/unit/us/bond-trigger.test.js`.
+- **AC3, the governing check: met exactly.** At X 5, 10 and 20 (last year's close, the glide's schedule kept) every per-household
+  figure (lasting, n, failed years, median, worst 10%) equals the spec's scratch JSONs: 0 mismatches of 4,800 at `'end'` and 4,800 at
+  `'mid'` (X 0 included). The sums, medians and better / worse counts below are therefore the spec's rows, and the households worse at
+  X 10 are the spec's (`0g0` 4.5% renter single in 5; `2g5` 4.0% renter single in 5, 5.0% renter single now and in 3; `5g5` 3.5%,
+  4.0% and 4.5% renter singles in 5, `'end'`). AC4 (the floor if AC3 misses) is not needed; it holds anyway (below).
+- **AC5, end value: met.** The sum of the history medians at X 10 is above Step 4's at every key under both timings (table). Per
+  household, the median is higher / lower at X 10: `'end'` `0g0` 28 / 19, `2g0` 42 / 6, `2g5` 32 / 16, `5g0` 48 / 0, `5g5` 33 / 15;
+  `'mid'` 34 / 13, 48 / 0, 45 / 3, 48 / 0, 47 / 1. Monte Carlo (`'mid'`, 500 paths, seed 1000 + household index, the same paths for
+  base and head; every Monte Carlo figure at X 0 and 10 equals the scratch's), mean success of the 48, Step 4 -> X 10 (households higher / lower):
+  `0g0` 92.06% -> 92.18% (19 / 1), `2g0` 91.17% -> 92.59% (43 / 1), `2g5` 92.04% -> 92.50% (39 / 2), `5g0` 90.43% -> 93.22% (41 / 3),
+  `5g5` 92.40% -> 92.83% (35 / 1). Under `'end'` (reported): 92.72% -> 92.75%, 92.53% -> 93.20%, 92.85% -> 93.10%, 92.03% -> 93.75%,
+  93.29% -> 93.49%.
+- **AC6** (the bridge) and **AC8** (market scenarios): reported below. **AC7, the rules: met** (Task 3,
+  `tests/unit/us/bond-trigger.test.js`, 134 counted checks, hand-computed).
+
+**The plain figures, all 48** (the household's automatic plan on every start year, no search; lasting of 3,064 / failed years / sum of
+the medians; in brackets the households better / worse than Step 4 at the same key, lasting first, then failed years):
+
+| Timing, X | `0g0` (cash only) | `2g0` | `2g5` | `5g0` | `5g5` |
+|---|---|---|---|---|---|
+| `'end'`, X 0 (Step 4) | 2,985 / 699 / $535.8M | 2,960 / 880 / $498.3M | 2,993 / 622 / $522.3M | 2,905 / 1,396 / $420.8M | 3,001 / 482 / $490.3M |
+| `'end'`, X 5 | 2,987 / 688 / $536.6M (8 / 2) | 2,988 / 664 / $513.4M (28 / 0) | 2,999 / 580 / $527.0M (13 / 5) | 2,978 / 670 / $454.5M (29 / 0) | 3,007 / 467 / $494.4M (11 / 5) |
+| `'end'`, **X 10** | 2,988 / 678 / $536.4M (11 / 1) | **2,998 / 592 / $512.2M** (29 / 0) | **3,002 / 530 / $525.0M** (15 / 3) | **2,980 / 638 / $447.8M** (29 / 0) | **3,012 / 426 / $494.9M** (12 / 3) |
+| `'end'`, X 20 | 2,991 / 663 / $532.6M (15 / 0) | 3,002 / 539 / $499.4M (29 / 0) | 3,004 / 523 / $519.7M (17 / 1) | 2,975 / 734 / $434.5M (29 / 0) | 3,012 / 423 / $487.7M (12 / 1) |
+| `'mid'`, X 0 (Step 4) | 2,962 / 925 / $514.8M | 2,923 / 1,282 / $470.2M | 2,963 / 917 / $498.2M | 2,835 / 1,942 / $394.1M | 2,965 / 797 / $467.9M |
+| `'mid'`, X 5 | 2,963 / 911 / $516.6M (8 / 0) | 2,962 / 869 / $496.2M (32 / 0) | 2,973 / 786 / $508.3M (23 / 0) | 2,953 / 856 / $439.0M (36 / 0) | 2,984 / 636 / $478.0M (20 / 0) |
+| `'mid'`, **X 10** | 2,964 / 903 / $516.1M (12 / 0) | **2,967 / 788 / $494.6M** (32 / 0) | **2,978 / 719 / $506.5M** (25 / 0) | **2,956 / 826 / $432.2M** (36 / 0) | **2,988 / 589 / $477.9M** (20 / 0) |
+| `'mid'`, X 20 | 2,964 / 891 / $512.1M (14 / 0) | 2,974 / 724 / $480.6M (32 / 0) | 2,977 / 733 / $498.4M (25 / 0) | 2,944 / 891 / $416.4M (36 / 0) | 2,987 / 596 / $469.3M (20 / 0) |
+
+By group at X 10 (`'end'`; Step 4 in brackets): retiring now (16, of 1,064) 1,031 / 310, 1,042 / 192, 1,040 / 205, 1,043 / 134,
+1,046 / 123 (1,028 / 331, 1,023 / 317, 1,032 / 267, 1,016 / 342, 1,043 / 158); retiring later (32, of 2,000) 1,957 / 368, 1,956 /
+400, 1,962 / 325, 1,937 / 504, 1,966 / 303 (1,957 / 368, 1,937 / 563, 1,961 / 355, 1,889 / 1,054, 1,958 / 324). The `'mid'` groups
+equal the spec's. **AC4's floor** (reported, AC3 met): at `2g0` and `5g0` failed years fall by 288 and 758 (`'end'`) and 494 and 1,116
+(`'mid'`), far above max(1, 3%), with no household worse; at `2g5` and `5g5` lasting rises and failed years fall by 92 and 56 (`'end'`),
+198 and 208 (`'mid'`). Against no reserve at X 10 (`'end'`): `2g5` better in 20, worse in 4; `5g5` better in 20, worse in 4 (Step 4:
+18 / 6 and 19 / 3).
+
+**The timing check (decision K).** `'end'` (the record comparable with Steps 1-4) and `'mid'` (the US default) both reproduce their
+scratch rows; the trigger's gain is larger under `'mid'`, where no household is worse than Step 4 at any reserve key or X measured.
+
+**AC6, the bridge (reported).** The 24 brokerage-heavy early retirees, V1 (as built), glide 5, `--trigger 0,10` (lasting of 1,264 /
+failed years / sum of the medians; X 0 equals Step 4's AC6 V1 column; the standard end value equal at X 0 and 10 in every household,
+so unchanged; Monte Carlo survivors of 12,000; per household better / worse at X 10):
+
+| Key | X 0 | X 10 | Better / worse |
+|---|---|---|---|
+| `2g5b0` | 1,171 / 1,574 / $211.1M; MC 10,484 | 1,167 / 1,505 / $208.7M; MC 10,477 | 10 / 6 |
+| `2g5b3` | 1,157 / 1,917 / $189.8M; MC 10,416 | 1,161 / 1,721 / $190.9M; MC 10,431 | 11 / 4 |
+| `2g5b5` | 1,117 / 2,848 / $159.8M; MC 10,234 | 1,131 / 2,345 / $164.9M; MC 10,288 | 14 / 3 |
+| `5g5b0` | 1,166 / 1,657 / $196.9M; MC 10,458 | 1,168 / 1,541 / $191.6M; MC 10,444 | 12 / 4 |
+| `5g5b3` | 1,136 / 2,354 / $168.3M; MC 10,345 | 1,150 / 2,005 / $172.5M; MC 10,364 | 14 / 3 |
+| `5g5b5` | 1,089 / 3,737 / $147.6M; MC 10,076 | 1,108 / 3,095 / $152.5M; MC 10,110 | 16 / 1 |
+
+The larger the bridge, the more the trigger helps (failed years -4% and -7% with no bridge, -17% to -18% with 5 bridge years). Without a
+bridge `2g5b0` loses 4 lasting histories, Monte Carlo is flat or slightly lower, and the sum of the medians falls at both no-bridge keys
+(`2g5b0` $211.1M -> $208.7M, `5g5b0` $196.9M -> $191.6M); the households worse are mostly the 5.0% draws.
+The 5.0% 5/0/95 single retiring now is worse at five of six keys (one or two lasting histories). Not a criterion: the bridge's
+evidence rests on a few households (Step 4, AC6).
+
+**AC8, market scenarios (reported).** The spec's stress grid re-run on the build (a scratch copy of the scratch script, its patches
+dropped and `bondDrawdownPct` set in the inputs; 48 households, `'mid'`, each automatic plan made without a scenario; X 0, 10 and
+20): all 72,000 runs equal the scratch's to the bit (end value, real end value, depletion age), so the spec's stress table and its
+X 20 figures stand as written (X 10 against X 0, the 96-crash grid: `2g0` 3,576 / 317 better / worse, depleted 855 -> 710, +8.0%;
+`5g0` 3,547 / 306, 1,028 -> 755, +16.6%; `2g5` +2.5%; `5g5` +3.4%; Japan-like at retirement `2g0` -23.4%, `5g0` -31.5%). The
+`us.json` historical scenarios (the bucket mode; 442 runs, 10 series), X 0 against X 10, the real final investable balance: 356
+move (none of `boom` and `flat`: a market that never falls below its real peak by more than 10%); better / worse 179 / 47; depleted
+146 -> 134 runs (29 earlier, 46 later); summed +3.4%. By series: the real 1929, 1966, 1973 and 2000 starts gain (+23.9%, +10.2%,
++4.1%, +8.0%; 1966: 15 later depletions, none earlier); the two seeded random series gain (+24.8%, depleted 18 -> 5; +0.9%); the
+two one-shot shapes lose, as the lag predicts: `crashFirst` (a 3-year fall from year 0, then a recovery) -0.8%, 12 earlier
+depletions, and `sawtooth` (alternating -15% / +25%) -4.7%, 6 earlier, 23 worse: the trigger reads each -15% year's close only in the
+following +25% year, so it spends bonds in the up years.
+
+**The search winners at X 10** (the search on with bonds, as Step 4's table; every household with `bondDrawdownPct: 10`, so the
+search ranks plans with the trigger set; the trigger itself is not searched, decision I; `size/glide`): `node --conditions=us
+tests/history_draw_scan.mjs --jobs 4 --glide 0,5 --trigger 10 --search-trigger 10` (`--search-trigger` sets the searches' X;
+`--trigger` only the plain keys). The same search at X 0 on the head reproduces Step 4's table exactly.
+
+| Ranking, rate | Step 4 (X 0): 0 / 2/5 / 3/5 / 5/5 / 7/5 / 8/5 | X 10: 0 | 2/5 | 3/5 | 5/5 | 7/5 | 8/5 | lifelong |
+|---|---|---|---|---|---|---|---|---|
+| histSurvive 3.5% | 6 / 3 / 0 / 1 / 2 / 0 | 6 | 1 | 0 | 3 | 0 | 0 | 2/0 x2 |
+| histSurvive 4.0% | 6 / 2 / 1 / 1 / 0 / 2 | 6 | 3 | 0 | 0 | 2 | 1 | - |
+| histSurvive 4.5% | 4 / 0 / 3 / 2 / 2 / 1 | 2 | 2 | 3 | 3 | 1 | 1 | - |
+| histSurvive 5.0% | 6 / 1 / 2 / 1 / 2 / 0 | 4 | 2 | 3 | 1 | 0 | 1 | 7/0 x1 |
+| histWorst 3.5% | 5 / 4 / 1 / 0 / 2 / 0 | 5 | 2 | 1 | 2 | 0 | 0 | 2/0 x2 |
+| histWorst 4.0% | 7 / 1 / 1 / 2 / 0 / 1 | 6 | 3 | 1 | 0 | 2 | 0 | - |
+| histWorst 4.5% | 3 / 3 / 1 / 3 / 1 / 1 | 3 | 2 | 3 | 1 | 2 | 0 | 2/0 x1 |
+| histWorst 5.0% | 7 / 3 / 0 / 0 / 2 / 0 | 5 | 1 | 2 | 0 | 2 | 1 | 2/0 x1 |
+
+Totals: `histSurvive` 18 of 48 at 0 years (Step 4: 22), 27 glided, 3 lifelong; `histWorst` 19 at 0 (Step 4: 22), 25 glided, 4
+lifelong (the first lifelong winners since the glide coordinate was added in Step 2: with the trigger a lifelong reserve can rank first, as decision N allows). 44 of 96
+winners differ from X 0, mostly in size and the traditional share; 11 of 16 retire-now households keep a reserve under each ranking, as
+at X 0. The winners summed (lasting / failed years): `histSurvive` 3,024 / 363 against 3,017 / 415 at X 0, `histWorst` 3,010 / 422
+against 2,999 / 534.
+
+**Cost.** The search at X 10: 96 searches, 126 s wall with `--jobs 4` (X 0 on the head: 123 s; Step 4: 138 s, in "Bond reserve Step 4 (PR A)" above); per search median 3.2
+s, max 9.7 s; plans ranked median 18, max 30; every status `ok`, no budget hit. The trigger adds a few arithmetic operations per bucket
+year when X > 0 and nothing in the standard mode. The plain runs (each with `--std-mc`, partly alongside `npm test`, so not a benchmark):
+base 156 s (`'end'`) and 326 s (`'mid'`), head with four X 526 s and 435 s. `npm test` 91 of 91 steps (1,205 s), `npm run test:ui` 53
+of 53 (507 s).

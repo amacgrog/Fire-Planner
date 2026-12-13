@@ -247,7 +247,9 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   year still buys its bridge and any reserve overflow by a taxed brokerage sale in its last working year, and its top-up may sell
   brokerage after retirement; the same plan retiring now buys neither (a discontinuity the "retire one year earlier" variants can show). The target is gross expenses times the years, ignoring Social Security
   and pensions (Step 5). Because of these, the history search does not search the bond settings for now (`HISTORY_BOND_SEARCH`).
-  The lifelong reserve stays the default; the glide to stocks (next bullet, Step 2) is the opt-in remedy for the first limit.
+  The lifelong reserve stays the default; the glide to stocks (next bullet, Step 2) is the opt-in remedy for the first limit. The
+  crude down-year test ("any year whose stock return is below 0") is now an opt-in remedy too: the down-market trigger (Step 3, the
+  bullet after the glide's) reads the real drawdown from the peak instead.
 - **The glide to stocks (bond reserve Step 2, US; `bondGlideYears`, 0-15, default 0 = off; spec
   `docs/superpowers/specs/2026-12-12-bond-reserve-step-2-glide-design.md`).** `runProjection` reads `glideYears`
   (`getBondGlideYears`, 0 without a retirement reserve) and `glideStart` = G0 = `ladder.rotationEndYear + 1`, the first maintained
@@ -262,6 +264,26 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   tax event (G5). The bridge reserve is untouched (the trim leaves its dollars in `bondTaxable`; it still ends at 59 and a half). A
   market scenario's run takes the glide in the scenario's own mode (`run-source.js:18`). The off case (0) keeps today's expressions
   verbatim (not `* 1`), so it is bit-identical.
+- **The down-market trigger (bond reserve Step 3, US; `bondDrawdownPct`, 0-50, default 0 = off; spec
+  `docs/superpowers/specs/2026-12-13-bond-reserve-step-3-trigger-design.md`).** In the bucket mode `runProjection` reads
+  `ddX = getBondDrawdownPct(ctx.inputs) / 100` (0 in the standard mode) and keeps two run-local `let`s, `mktLevel` and `mktPeak`
+  (both 1 at the plan start: the peak starts there, decision D), the real total-return level of the run's stock series and its
+  highest value so far. The year end advances them after the pass loop, right before `source.endOfYear()` and only when `ddX > 0`:
+  `mktLevel *= (1 + stockReturn) / (1 + inflation)` (the stub's return and `stubReturn(yearInflation, share)` in a stub year 0),
+  then the peak. Nothing inside the MAGI passes writes them, so they need no snapshot entry and no estimate site; no `continue` of
+  the year loop exists (every `continue` in the year body belongs to the pass loop or an inner loop), so a year that runs always
+  advances them. At the year top, before the passes, the per-year const `bucketDown = ddX > 0 ? 1 - mktLevel / mktPeak > ddX :
+  stockReturn < 0` reads last year's close at every withdrawal timing (decision C: no peek; year 0 reads 0, so the first fall from
+  any peak, year 0's included, is drawn stocks first, and the first year back within X is still down). With the trigger off it is
+  today's expression, so the off case is bit-identical. Three bucket sites read it: the lifelong reserve's trim
+  (`!bucketDown || glideYears > 0`: the glide's every-year trim is unchanged, decision G), `surplusBondTarget` (`!bucketDown &&
+  !nowGap`) and the bucket `wopts`, which passes `down: bucketDown` beside `yearReturn`. The two bucket orders (`withdrawBucket`,
+  shared `bucket-order.js`, and `withdrawBucketPenaltyAware`, US `strategies.js`) read `opts.down` for the down order and the
+  refill, and fall back to `yearReturn < 0` when it is absent (Canada, which passes none). So cash and the bridge's spending (the
+  bridge is spent inside `bondTaxable` in the down order) follow the trigger (decision H); the bridge's surplus top-up
+  (`routeSurplus`'s `bridgeTarget`) and the build ramp do not (decision M). The standard mode never reads it (decision F:
+  `withdrawStandard`'s down-year bridge keeps `yearReturn < 0`); a market scenario in the bucket order does, so its cliff plan can
+  move with X.
 - **The bridge reserve (bond reserve split PR 3, US; `bridgeBondYears`, 0-15, default 0 = off).** A second bond reserve held only in the
   brokerage account, to pay the early retirement years before the retirement accounts open at 59 and a half without selling stocks
   at a low. It is a dollar counter, `bal.bridgeBonds`, inside `bal.bondTaxable` (not an account); `bridgeHeld(bal)` reads it clamped to

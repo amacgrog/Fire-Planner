@@ -130,10 +130,14 @@ import { refillBondReserve } from '../../../shared/core/withdrawals/bond-ladder.
   const BUCKET_DOWN_PENALIZED_ORDER = ['cash', 'bondTaxable', 'bondTraditional', 'bondRoth', 'stocks', 'roth', 'penalized', 'home'].map((k) => BUCKET_STEP[k]);
   // load-time: maps step names to BUCKET_STEP entries; BUCKET_STEP is declared earlier in this file
   const BUCKET_UP_PENALIZED_ORDER = ['stocks', 'cash', 'bondTaxable', 'bondTraditional', 'bondRoth', 'roth', 'penalized', 'home'].map((k) => BUCKET_STEP[k]);
+  // `opts.down` (bond reserve Step 3) says whether the year is a down year: the run's drawdown trigger, or `yearReturn < 0` with the
+  // trigger off; absent (a caller that leaves it out), the year is down when its own return `yearReturn` is below 0.
   export function withdrawBucketPenaltyAware(wd, opts) {
     const { yearReturn, bondTarget } = opts;
-    for (const step of yearReturn < 0 ? BUCKET_DOWN_PENALIZED_ORDER : BUCKET_UP_PENALIZED_ORDER) if (wd.need > 0) step(wd, opts);
-    if (yearReturn >= 0) refillBondReserve(wd, bondTarget, { maxMove: opts.refillCap, taxable: opts.refillTaxable !== false, tradShare: opts.tradShare });
+    // Bond reserve Step 3: the US passes `down` (its drawdown trigger, or yearReturn < 0 with the trigger off); absent, the year's own return.
+    const down = opts.down === undefined ? yearReturn < 0 : opts.down;
+    for (const step of down ? BUCKET_DOWN_PENALIZED_ORDER : BUCKET_UP_PENALIZED_ORDER) if (wd.need > 0) step(wd, opts);
+    if (!down) refillBondReserve(wd, bondTarget, { maxMove: opts.refillCap, taxable: opts.refillTaxable !== false, tradShare: opts.tradShare });
   }
   // The standard (non-bucket) withdrawal strategy, used by simulate(). First the
   // discretionary draw from taxable / traditional (and Roth, for an explicit

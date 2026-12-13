@@ -86,6 +86,7 @@ import { getBondYears, getBridgeYears } from '../../../shared/core/projection/ye
     { key: 'cashReserve', type: 'number', out: (v) => money(v), outSync: 'controls', resync: true },
     { key: 'bondYears', type: 'number' },
     { key: 'bondGlideYears', type: 'number', min: 0, max: 15 },
+    { key: 'bondDrawdownPct', type: 'number', min: 0, max: 50 },
     { key: 'bridgeBondYears', type: 'number' },
     { key: 'bondTradPct', type: 'number', out: (v) => `${v}% traditional`, outSync: 'controls', inlineOut: true, mcp: true, min: 0, max: 100 },
     // Bond reserve Step 4: the bonds owned now, whole percent of each account kind (used with bondStart 'build').
