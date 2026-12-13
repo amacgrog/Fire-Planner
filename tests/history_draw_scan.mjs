@@ -6,6 +6,19 @@
 //     --glide: the glide lengths (bondGlideYears) of the plain view, default 0; every bond reserve of 2 and 5 years runs at each, keyed "<bondYears>g<glide>"
 //              (0g0 alone at size 0). --plain-only: only the plain view, no history search (the base run of a comparison).
 //     --retire-now-build: every run with the test-only switch ctx.test.retireNowBuild (bond reserve Step 4: the pre-Step 4 retire-now ramp).
+//   Bond reserve Step 4, Task 6 (the draw set's plain view; each adds keys beside the plain "<bondYears>g<glide>" ones, at 2 and 5 years):
+//     --own-years 1,2: AC5, the bonds owned now. Key "<by>g<gl>o<Y>": the plain run with the sliders set so the household owns about Y
+//              years of its reserve, traditional first: bondNowTradPct = round(100 x min(1, Y x reserveYearToday / traditional)), then
+//              bondNowRothPct = round(100 x min(1, rest / Roth)) for what traditional cannot hold (reserveYearToday: the readout's unit,
+//              from the standard run with the sliders at 0).
+//     --buy-now 0,2,5: AC7, H14. Key "<by>g<gl>n<X>": bondBuyStart 'now', bondBuyYears X (0: the reserve's length). The plain key is
+//              "before retirement" (the default). Loads a copy of src/ with a counting patch (BUY_PATCHES: the last-working-year
+//              top-up's purchase on each row, figures unchanged) and implies --std-mc.
+//     --std-mc: per plain key also the standard projection's real end value and depletion age and seeded Monte Carlo (--mc-paths,
+//              default 500, seed 1000 + household index), and (with --buy-now) the top-up's purchases, real, std and summed over history.
+//     --start held: every household with bondStart 'held' (the plain view and the searches; the Step 4 held glide coordinate).
+//     The summary adds the groups "retires now" (16) and "retires later" (32), the sums of the medians, and each o/n key against its
+//     plain key.
 //   node tests/history_draw_scan.mjs --calibrate [--set early-brokerage] [--jobs N] [--only <substring>]   (prints the balances literals for the helper)
 //   node tests/history_draw_scan.mjs --compare BASE.json HEAD.json                 (households whose winner differs)
 //
@@ -50,12 +63,20 @@ const JSON_OUT = opt('--json', null),
   BRIDGES = opt('--bridge', '0,3,5').split(',').map(Number),
   MC_PATHS = Number(opt('--mc-paths', 500)),
   BASIS = opt('--basis', null),
-  STATE = opt('--state', null);
+  STATE = opt('--state', null),
+  OWN_YEARS = args.includes('--own-years') ? opt('--own-years').split(',').map(Number) : [],
+  BUY_NOW = args.includes('--buy-now') ? opt('--buy-now').split(',').map(Number) : [],
+  STD_MC = args.includes('--std-mc') || BUY_NOW.length > 0,
+  START = opt('--start', null);
+if (OWN_YEARS.some((y) => !(y > 0 && y <= 15))) throw new Error('bad --own-years');
+if (BUY_NOW.some((x) => !Number.isInteger(x) || x < 0 || x > 15)) throw new Error('bad --buy-now');
+if (START !== null && !['build', 'held'].includes(START)) throw new Error('bad --start');
 if (GLIDES.some((g) => !Number.isInteger(g) || g < 0 || g > 15)) throw new Error('bad --glide');
 if (!['draw', 'early-brokerage'].includes(SET)) throw new Error('bad --set');
 const EARLY = SET === 'early-brokerage';
 if (EARLY && !CAL && !['V0', 'V1', 'V1c', 'V2', 'V3', 'V5'].includes(VARIANT)) throw new Error('--set early-brokerage needs --variant V0|V1|V1c|V2|V3|V5');
-if (!EARLY && (VARIANT || BASIS !== null || STATE !== null || args.includes('--bridge') || args.includes('--mc-paths'))) throw new Error('--variant, --bridge, --mc-paths, --basis and --state need --set early-brokerage');
+if (!EARLY && (VARIANT || BASIS !== null || STATE !== null || args.includes('--bridge') || (args.includes('--mc-paths') && !STD_MC))) throw new Error('--variant, --bridge, --mc-paths, --basis and --state need --set early-brokerage (--mc-paths: or --std-mc)');
+if (EARLY && (OWN_YEARS.length || BUY_NOW.length || STD_MC || START !== null)) throw new Error('--own-years, --buy-now, --std-mc and --start are for the draw set');
 if (BRIDGES.some((b) => !Number.isInteger(b) || b < 0 || b > 15)) throw new Error('bad --bridge');
 // The early set's glides: 5 unless --glide is given.
 const EARLY_GLIDES = args.includes('--glide') ? GLIDES : [5];
@@ -66,9 +87,22 @@ const money = (v) => (v === undefined || v === null ? '-' : Math.round(v).toLoca
 const sn = (s) => (s ? `${s.survived}/${s.n}` : '-');
 const winLine = (r) => `${r.name} | ${r.ranking} | bond ${r.settings.bondYears}y trad ${r.settings.bondTradPct}% bridge ${r.settings.bridgeBondYears}y glide ${f2(r.settings.bondGlideYears)}y conv ${r.settings.rothConvEnabled ? 'on' : 'off'}`;
 const PLAIN_BY = [0, 2, 5];
-const plainKeys = () => PLAIN_BY.flatMap((by) => (by === 0 ? [0] : GLIDES).map((gl) => `${by}g${gl}`));
-const keyOrder = (a, b) => Number(a.split('g')[0]) - Number(b.split('g')[0]) || Number(a.split('g')[1]) - Number(b.split('g')[1]);
-const plainStr = (p) => `${sn(p)} fy ${f2(p.failedYears)} worst10 ${money(p.worst10)} median ${money(p.median)}`;
+// A plain key "<by>g<gl>", or with a Task 6 suffix "o<Y>" (owned years) / "n<X>" (buy now over X years).
+const SUFFIXES = [...OWN_YEARS.map((y) => `o${y}`), ...BUY_NOW.map((x) => `n${x}`)];
+const plainKeys = () => PLAIN_BY.flatMap((by) => (by === 0 ? [0] : GLIDES).flatMap((gl) => [`${by}g${gl}`, ...(by === 0 ? [] : SUFFIXES.map((s) => `${by}g${gl}${s}`))]));
+const parseKey = (k) => {
+  const m = /^(\d+)g(\d+)(?:([on])(\d+(?:\.\d+)?))?$/.exec(k);
+  return { by: Number(m[1]), gl: Number(m[2]), kind: m[3] || '', v: m[4] === undefined ? -1 : Number(m[4]), base: `${m[1]}g${m[2]}` };
+};
+const keyOrder = (a, b) => {
+  const [x, y] = [parseKey(a), parseKey(b)];
+  return x.by - y.by || x.gl - y.gl || x.kind.localeCompare(y.kind) || x.v - y.v;
+};
+const plainStr = (p) =>
+  `${sn(p)} fy ${f2(p.failedYears)} worst10 ${money(p.worst10)} median ${money(p.median)}` +
+  (p.stdReal !== undefined ? ` | std real ${money(p.stdReal)} depleted ${f2(p.stdDepletedAge)} | MC ${p.mcSurvived}/${p.mcN}` : '') +
+  (p.histTopupBought ? ` | top-up bought std ${money(p.stdTopupBought)} hist ${money(p.histTopupBought)} (${p.histTopupBoughtPaths} paths)` : '') +
+  (p.sliders ? ` | sliders trad ${p.sliders.bondNowTradPct}% roth ${p.sliders.bondNowRothPct}%` : '');
 
 if (COMPARE) {
   const [a, b] = [args[args.indexOf('--compare') + 1], args[args.indexOf('--compare') + 2]].map((f) => JSON.parse(fs.readFileSync(f, 'utf8')));
@@ -133,9 +167,19 @@ const VARIANT_PATCHES = {
     [RP, 'taxable: !retireNowBuy, tradShare });', 'taxable: true, tradShare });'],
   ],
 };
+// Task 6 (--buy-now): what the last-working-year top-up (H16) bought, on each row (row.topupBought, nominal; 0 in every other year).
+// The bonds before and after rotateIntoBondLadder in that year, counted only when the year is past the buy window (X < R: with
+// X >= R the window and the top-up meet and the year is the ramp's own last step); figures unchanged.
+const BUY_PATCHES = [
+  [RP, 'const buyStep = buyTopUp !== null && year === lastBuy ? buyTopUp : buyWindow;',
+    'const buyStep = buyTopUp !== null && year === lastBuy ? buyTopUp : buyWindow; const scanPre = buyStep === buyTopUp && year > buyWindow.rotationEndYear ? bal.bondTaxable + bal.bondTraditional + bal.bondRoth : 0;'],
+  [RP, 'cfLadderTax = placedNow ? 0 : LADDER_OUT.saleTax;',
+    'cfLadderTax = placedNow ? 0 : LADDER_OUT.saleTax; const scanTopupBought = buyStep === buyTopUp && year > buyWindow.rotationEndYear ? bal.bondTaxable + bal.bondTraditional + bal.bondRoth - scanPre : 0;'],
+  [RP, 'taxableSaleForTax: cfLadderTax + wd.saleForTax,', 'taxableSaleForTax: cfLadderTax + wd.saleForTax, topupBought: scanTopupBought,'],
+];
 const eng = await loadEngine({
   retireNowBuild: RETIRE_NOW_BUILD,
-  ...(EARLY && !CAL ? { patches: [...COUNT_PATCHES, ...(VARIANT_PATCHES[VARIANT] || [])] } : {}),
+  ...(EARLY && !CAL ? { patches: [...COUNT_PATCHES, ...(VARIANT_PATCHES[VARIANT] || [])] } : BUY_NOW.length && !CAL ? { patches: BUY_PATCHES } : {}),
 });
 // The loaded tree's modules (a patched copy's own graph for the early set; src/ itself otherwise).
 const imp = eng.src;
@@ -186,17 +230,55 @@ function calibrate({ g, name }) {
 // --- the scan ----------------------------------------------------------------------------------------------------------------
 function scanOne(idx, atBase) {
   const { name, g } = specs[idx];
-  const hh = H.drawHouseholds()[idx];
+  const hh0 = H.drawHouseholds()[idx];
+  const hh = START === null ? hh0 : { ...hh0, patch: { ...hh0.patch, bondStart: START } };
   const inputs = eng.inputsOf(hh.patch);
   const out = { idx, name, g: hh.g, plain: {}, lines: [] };
-  // The plain historical view of the household's own automatic plan at three bond reserves and each glide (no search).
-  for (const by of PLAIN_BY)
-    for (const gl of by === 0 ? [0] : GLIDES) {
-      const ins = eng.inputsOf({ ...hh.patch, bondYears: by, bondGlideYears: gl }),
-        r = drain(historyOutcomeSteps(eng.ctxOf(ins), ins, eng.autoPlan(ins).plan)),
+  // The plain historical view of the household's own automatic plan at three bond reserves and each glide (no search), and the
+  // Task 6 keys (owned years, buy now) beside each reserve.
+  for (const key of plainKeys()) {
+    const { by, gl, kind, v } = parseKey(key);
+    let extra = {};
+    if (kind === 'o') {
+      // AC5: the sliders that own about v years of the reserve (traditional first, then Roth), in the readout's unit.
+      const ins0 = eng.inputsOf({ ...hh.patch, bondYears: by, bondGlideYears: gl }),
+        ryt = eng.run(eng.ctxOf(ins0)).reserveYearToday,
+        o = openingAccounts(ins0),
+        trad = o.trad.reduce((a, x) => a + x, 0),
+        roth = o.roth.reduce((a, x) => a + x, 0),
+        want = v * ryt,
+        rest = Math.max(0, want - trad);
+      extra = { bondNowTradPct: trad > 0 ? Math.round(100 * Math.min(1, want / trad)) : 0, bondNowRothPct: roth > 0 && rest > 0 ? Math.round(100 * Math.min(1, rest / roth)) : 0 };
+    } else if (kind === 'n') extra = { bondBuyStart: 'now', bondBuyYears: v };
+    const ins = eng.inputsOf({ ...hh.patch, bondYears: by, bondGlideYears: gl, ...extra }),
+      plan = eng.autoPlan(ins).plan;
+    if (!STD_MC) {
+      const r = drain(historyOutcomeSteps(eng.ctxOf(ins), ins, plan)),
         st = statsOf(r.outcomes, r.survived, r.failedYears);
-      out.plain[`${by}g${gl}`] = { survived: r.survived, n: r.n, failedYears: r.failedYears, worst10: st.worst10, median: st.median };
+      out.plain[key] = { survived: r.survived, n: r.n, failedYears: r.failedYears, worst10: st.worst10, median: st.median, ...(kind === 'o' ? { sliders: extra } : {}) };
+      continue;
     }
+    // --std-mc: the counted history loop (checked against historyOutcomeSteps at the first key), the standard projection and Monte Carlo.
+    const ctx = eng.ctxOf(ins, plan ? { planMode: 'apply', plan } : {}),
+      h = earlyHistory(ctx, ins, plan),
+      st = statsOf(h.outcomes, h.survived, h.failedYears);
+    if (key === '0g0') {
+      const r = drain(historyOutcomeSteps(eng.ctxOf(ins), ins, plan)),
+        ref = statsOf(r.outcomes, r.survived, r.failedYears);
+      if (JSON.stringify(ref) !== JSON.stringify(st)) throw new Error(`${name} ${key}: the counted history ${JSON.stringify(st)} differs from historyOutcomeSteps ${JSON.stringify(ref)}`);
+    }
+    const sim = eng.run(ctx),
+      m = eng.measure(ins, sim),
+      infl = 1 + pct(ins.inflation);
+    let stdTopupBought = 0;
+    for (const r of sim.rows) if (r.topupBought > 0) stdTopupBought += r.topupBought / Math.pow(infl, r.year);
+    const mc = monteCarloSummaryWith(ctx, MC_PATHS, 1000 + idx);
+    out.plain[key] = {
+      survived: h.survived, n: h.n, failedYears: h.failedYears, worst10: st.worst10, median: st.median, ...(kind === 'o' ? { sliders: extra } : {}),
+      stdReal: m.real, stdDepletedAge: m.depletedAge, mcSurvived: mc.survived, mcN: mc.pathCount,
+      stdTopupBought, histTopupBought: h.topupBought, histTopupBoughtPaths: h.topupBoughtPaths,
+    };
+  }
   for (const ranking of PLAIN_ONLY ? [] : RANKINGS) {
     const t0 = performance.now();
     const res = drain(historySearchSteps(eng.ctxOf(inputs), { ranking, bonds: true }));
@@ -222,7 +304,7 @@ const earlyKeyOrder = (a, b) => {
   const [x, y] = [p(a), p(b)];
   return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
 };
-const [{ HIST }, { simulateHistoricalWith }, { newRunContext }, { afterTaxEndValueUS }, { monteCarloSummaryWith }] = EARLY
+const [{ HIST }, { simulateHistoricalWith }, { newRunContext }, { afterTaxEndValueUS }, { monteCarloSummaryWith }] = EARLY || STD_MC
   ? await Promise.all([
       imp('shared/core/projection/historical-data.js'),
       imp('shared/core/projection/runs.js'),
@@ -231,6 +313,7 @@ const [{ HIST }, { simulateHistoricalWith }, { newRunContext }, { afterTaxEndVal
       imp('shared/core/projection/simulate.js'),
     ])
   : [{}, {}, {}, {}, {}];
+const [{ openingAccounts }, { pct }] = await Promise.all([imp('us/core/accounts/account-ledger.js'), imp('shared/core/format/numbers.js')]);
 // historyOutcomeSteps (history-rank.js) with the top-up counts: the same paths and the same outcome per path, plus each path's
 // years with a top-up brokerage sale and its gain in the start year's dollars (row.topupSold / topupGain, the counting patch).
 function earlyHistory(ctx, inputs, plan) {
@@ -240,7 +323,9 @@ function earlyHistory(ctx, inputs, plan) {
     failedYears = 0,
     topupYears = 0,
     topupPaths = 0,
-    topupGain = 0;
+    topupGain = 0,
+    topupBought = 0,
+    topupBoughtPaths = 0;
   for (let i = 0; i <= lastStart; i++) {
     const pathCtx = newRunContext({
       inputs, taxYear: ctx.taxYear, taxFactors: [], plan, planMode: plan ? 'apply' : 'off', overrides: ctx.overrides, stats: ctx.stats, test: ctx.test,
@@ -259,8 +344,13 @@ function earlyHistory(ctx, inputs, plan) {
       }
     topupYears += t;
     if (t) topupPaths++;
+    // Task 6 (--buy-now's counting patch): the last-working-year top-up's purchase, in the start year's dollars.
+    let b = 0;
+    for (const r of sim.rows) if (r.topupBought > 0) b += r.topupBought / r.cumFactor;
+    topupBought += b;
+    if (b > 0) topupBoughtPaths++;
   }
-  return { outcomes, survived, failedYears, n: outcomes.length, topupYears, topupPaths, topupGain };
+  return { outcomes, survived, failedYears, n: outcomes.length, topupYears, topupPaths, topupGain, topupBought, topupBoughtPaths };
 }
 function scanEarly(idx) {
   const hh = H.drawHouseholds(HOPTS)[idx];
@@ -370,9 +460,15 @@ if (JOBS <= 1) {
       const earlyArgs = EARLY
         ? ['--set', SET, '--variant', VARIANT, '--bridge', BRIDGES.join(','), '--mc-paths', String(MC_PATHS), ...(BASIS !== null ? ['--basis', BASIS] : []), ...(STATE !== null ? ['--state', STATE] : [])]
         : [];
+      const drawArgs = [
+        ...(OWN_YEARS.length ? ['--own-years', OWN_YEARS.join(',')] : []),
+        ...(BUY_NOW.length ? ['--buy-now', BUY_NOW.join(',')] : []),
+        ...(STD_MC ? ['--std-mc', '--mc-paths', String(MC_PATHS)] : []),
+        ...(START !== null ? ['--start', START] : []),
+      ];
       const c = spawn(
         process.execPath,
-        ['--conditions=us', self, '--one', `${i},${out}`, '--rankings', RANKINGS.join(','), '--glide', (EARLY ? EARLY_GLIDES : GLIDES).join(','), ...(PLAIN_ONLY ? ['--plain-only'] : []), ...(AT ? ['--at', AT] : []), ...(RETIRE_NOW_BUILD && VARIANT !== 'V3' ? ['--retire-now-build'] : []), ...earlyArgs],
+        ['--conditions=us', self, '--one', `${i},${out}`, '--rankings', RANKINGS.join(','), '--glide', (EARLY ? EARLY_GLIDES : GLIDES).join(','), ...(PLAIN_ONLY ? ['--plain-only'] : []), ...(AT ? ['--at', AT] : []), ...(RETIRE_NOW_BUILD && VARIANT !== 'V3' ? ['--retire-now-build'] : []), ...earlyArgs, ...drawArgs],
         { stdio: ['ignore', 'inherit', 'inherit'] },
       );
       c.on('exit', (code) => {
@@ -419,14 +515,21 @@ console.log(`Households where some history runs out at the plain keys ${keys.joi
 const isRenter = (r) => r.name.includes('renter'),
   isHighRenter = (r) => isRenter(r) && /^(4\.5|5\.0)%/.test(r.name);
 console.log('\nPlain figures (survived/n, failed years), summed:');
-for (const [label, pick] of [['all', () => true], ['renters', isRenter], ['4.5-5% renters', isHighRenter]]) {
+const isNow = (r) => r.name.includes('retires now');
+const groups = [['all', () => true], ['renters', isRenter], ['4.5-5% renters', isHighRenter], ['retires now', isNow], ['retires later', (r) => !isNow(r)]];
+for (const [label, pick] of groups) {
   const rs = records.filter(pick);
-  console.log(`  ${label} (${rs.length} households): ` + keys.map((k) => `${k} ${rs.reduce((t, r) => t + r.plain[k].survived, 0)}/${rs.reduce((t, r) => t + r.plain[k].n, 0)} fy ${rs.reduce((t, r) => t + (r.plain[k].failedYears || 0), 0)}`).join('; '));
+  if (!rs.length) continue;
+  const sum = (k, f) => rs.reduce((t, r) => t + (r.plain[k][f] || 0), 0);
+  console.log(`  ${label} (${rs.length} households): ` + keys.map((k) => `${k} ${sum(k, 'survived')}/${sum(k, 'n')} fy ${sum(k, 'failedYears')} median sum ${money(sum(k, 'median'))}` +
+    (STD_MC ? ` std real sum ${money(sum(k, 'stdReal'))} depleted ${rs.filter((r) => r.plain[k].stdDepletedAge).length} MC ${sum(k, 'mcSurvived')}/${sum(k, 'mcN')}` : '') +
+    (BUY_NOW.length ? ` top-up bought std ${money(sum(k, 'stdTopupBought'))} hist ${money(sum(k, 'histTopupBought'))} (${sum(k, 'histTopupBoughtPaths')} paths)` : '')).join(';\n    '));
 }
 // Per household: better / worse (lasting first, then failed years) of every glide key against the same size at glide 0 and against 0g0.
 const cmpKeys = (x, y) => (x.survived !== y.survived ? Math.sign(x.survived - y.survived) : Math.sign((y.failedYears || 0) - (x.failedYears || 0)));
-for (const k of keys.filter((k) => !k.endsWith('g0'))) {
-  for (const ref of [`${k.split('g')[0]}g0`, '0g0'].filter((v, i, a) => keys.includes(v) && a.indexOf(v) === i)) {
+for (const k of keys.filter((k) => parseKey(k).kind !== '' || !k.endsWith('g0'))) {
+  const pk = parseKey(k);
+  for (const ref of (pk.kind ? [pk.base] : [`${pk.by}g0`, '0g0']).filter((v, i, a) => keys.includes(v) && a.indexOf(v) === i)) {
     const better = [],
       worse = [];
     for (const r of records) {
