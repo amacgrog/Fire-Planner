@@ -78,14 +78,16 @@ import { drawTaxable } from './draws.js';
   // over its first retired years (rotationEndYear = the window less one), unless its reserve is held from
   // the start (`held`: bondStart 'held', placeHeldReserve; or, US Step 4, a retire-now 'build' plan that buys it on day one,
   // placeOwnedReserve), which gives it an empty window (rotationEndYear -1).
-  export function planBondLadder({ retirementYear, bondYears, bridgeYears = 0, held = false, projectedExpense }) {
+  // `reserveExpense` (US Step 5, net sizing: a year's spending less its Social Security and pensions, floored at 0) sizes the
+  // retirement reserve's tranches only; the bridge's stay on projectedExpense. Omitted (Canada, gross sizing) it is projectedExpense.
+  export function planBondLadder({ retirementYear, bondYears, bridgeYears = 0, held = false, projectedExpense, reserveExpense = projectedExpense }) {
     const bondYearsCeil = Math.max(0, Math.ceil(bondYears)),
       bondWhole = Math.floor(bondYears),
       bondFrac = bondYears - bondWhole;
     const ladderTranches = Array.from({ length: bondWhole }, (_, i) =>
-      projectedExpense(retirementYear + i),
+      reserveExpense(retirementYear + i),
     );
-    if (bondFrac > 0) ladderTranches.push(projectedExpense(retirementYear + bondWhole) * bondFrac);
+    if (bondFrac > 0) ladderTranches.push(reserveExpense(retirementYear + bondWhole) * bondFrac);
     const ladderTarget = ladderTranches.reduce((a, b) => a + b, 0);
     let bridgeTarget = 0;
     if (bridgeYears > 0) {
