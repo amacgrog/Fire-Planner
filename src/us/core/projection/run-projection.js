@@ -406,8 +406,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           }
         : projectedExpense,
     });
-    // The window of the net target (G: each window year's Social Security and pensions at this year's price level; F: its spending
-    // factor, the survivor cut), filled at each year top by fillReserveWindow: per run, allocated once, only under net sizing.
+    // The window of the net target (G: each window year's Social Security and pensions at this year's price level; F: the survivor
+    // mask, 1 for a window year from a modeled death on while this year is before it, else 0; the cut's amount is the year's
+    // reserveCutD), filled at each year top by fillReserveWindow: per run, allocated once, only under net sizing.
     const reserveG = sizeNet ? new Float64Array(16) : null,
       reserveF = sizeNet ? new Float64Array(16) : null;
     // The first maintained year (the cap's first year): the readout's capped size (reserveCappedAt) is that year's capped target
