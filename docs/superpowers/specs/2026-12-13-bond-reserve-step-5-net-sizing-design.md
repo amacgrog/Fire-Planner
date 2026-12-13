@@ -430,6 +430,8 @@ If AC3 and AC4 both fail, the builder stops and reports to the owner with the fi
 
 ## Owner decisions (numbered; recommendations in bold)
 
+**Decided 2026-12-13: the owner took every recommendation (1-15), gave the go to build, and approved the baselines (decision 10).**
+
 | # | Question | Recommendation |
 |---|---|---|
 | 1 | Build net sizing at all, given that its measured gain is mostly a size change and overlaps the cap? | **Yes, as an opt-in setting.** It makes "years" mean the years the savings pay, so Step 6's size and search compare households fairly; it lowers failed years at every lifelong key and the 5-year glide (Monte Carlo slightly lower at two of them), and at a similar dollar size it is level or better. Alternative: build only the cap now, and leave net sizing to Step 6 if its measurement asks for it. |
