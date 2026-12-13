@@ -8111,7 +8111,8 @@ so unchanged; Monte Carlo survivors of 12,000; per household better / worse at X
 | `5g5b5` | 1,089 / 3,737 / $147.6M; MC 10,076 | 1,108 / 3,095 / $152.5M; MC 10,110 | 16 / 1 |
 
 The larger the bridge, the more the trigger helps (failed years -4% and -7% with no bridge, -17% to -18% with 5 bridge years). Without a
-bridge `2g5b0` loses 4 lasting histories and Monte Carlo is flat or slightly lower; the households worse are mostly the 5.0% draws.
+bridge `2g5b0` loses 4 lasting histories, Monte Carlo is flat or slightly lower, and the sum of the medians falls at both no-bridge keys
+(`2g5b0` $211.1M -> $208.7M, `5g5b0` $196.9M -> $191.6M); the households worse are mostly the 5.0% draws.
 The 5.0% 5/0/95 single retiring now is worse at five of six keys (one or two lasting histories). Not a criterion: the bridge's
 evidence rests on a few households (Step 4, AC6).
 
@@ -8129,8 +8130,9 @@ depletions, and `sawtooth` (alternating -15% / +25%) -4.7%, 6 earlier, 23 worse:
 following +25% year, so it spends bonds in the up years.
 
 **The search winners at X 10** (the search on with bonds, as Step 4's table; every household with `bondDrawdownPct: 10`, so the
-search ranks plans with the trigger set; the trigger itself is not searched, decision I; `size/glide`; a scratch copy of the scan
-with that one patch). The same search at X 0 on the head reproduces Step 4's table exactly.
+search ranks plans with the trigger set; the trigger itself is not searched, decision I; `size/glide`): `node --conditions=us
+tests/history_draw_scan.mjs --jobs 4 --glide 0,5 --trigger 10 --search-trigger 10` (`--search-trigger` sets the searches' X;
+`--trigger` only the plain keys). The same search at X 0 on the head reproduces Step 4's table exactly.
 
 | Ranking, rate | Step 4 (X 0): 0 / 2/5 / 3/5 / 5/5 / 7/5 / 8/5 | X 10: 0 | 2/5 | 3/5 | 5/5 | 7/5 | 8/5 | lifelong |
 |---|---|---|---|---|---|---|---|---|
@@ -8149,7 +8151,7 @@ winners differ from X 0, mostly in size and the traditional share; 11 of 16 reti
 at X 0. The winners summed (lasting / failed years): `histSurvive` 3,024 / 363 against 3,017 / 415 at X 0, `histWorst` 3,010 / 422
 against 2,999 / 534.
 
-**Cost.** The search at X 10: 96 searches, 126 s wall with `--jobs 4` (X 0 on the head: 123 s; Step 4: 138 s); per search median 3.2
+**Cost.** The search at X 10: 96 searches, 126 s wall with `--jobs 4` (X 0 on the head: 123 s; Step 4: 138 s, in "Bond reserve Step 4 (PR A)" above); per search median 3.2
 s, max 9.7 s; plans ranked median 18, max 30; every status `ok`, no budget hit. The trigger adds a few arithmetic operations per bucket
 year when X > 0 and nothing in the standard mode. The plain runs (each with `--std-mc`, partly alongside `npm test`, so not a benchmark):
 base 156 s (`'end'`) and 326 s (`'mid'`), head with four X 526 s and 435 s. `npm test` 91 of 91 steps (1,205 s), `npm run test:ui` 53

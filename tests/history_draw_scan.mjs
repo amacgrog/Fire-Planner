@@ -42,6 +42,9 @@
 //              too (keys "<by>g<gl>b<br>t<X>", V1 and the like; V0 has no reserve and ignores it). The summary compares each t key
 //              with the same key at X 0 and with 0g0.
 //     --timing end|mid|start: every household's withdrawalTiming (the balances as calibrated; the default is the engine's own).
+//     --search-trigger X: the history searches (and the --at re-run of the base winner) run with bondDrawdownPct X (0-50, default 0),
+//              so they rank plans with the trigger set (the trigger itself is not searched). --trigger sets only the plain keys: with a
+//              non-zero --trigger and the searches on (no --plain-only), --search-trigger must be given, or the scan stops.
 //
 // It imports only modules that exist on the commit before the failed-years key (history-search.js, history-rank.js), so the same
 // file runs on that base commit: a stats object without `failedYears` prints `-`. It also runs on a base without the glide field
@@ -77,9 +80,14 @@ const JSON_OUT = opt('--json', null),
   STD_MC = args.includes('--std-mc') || BUY_NOW.length > 0,
   START = opt('--start', null),
   TRIGGERS = [...new Set(opt('--trigger', '0').split(',').map(Number))].filter((x) => x !== 0),
-  TIMING = opt('--timing', null);
+  TIMING = opt('--timing', null),
+  SEARCH_TRIGGER = Number(opt('--search-trigger', 0));
 if (!opt('--trigger', '0').split(',').map(Number).every((x) => Number.isInteger(x) && x >= 0 && x <= 50)) throw new Error('bad --trigger');
 if (TIMING !== null && !['end', 'mid', 'start'].includes(TIMING)) throw new Error('bad --timing');
+if (!(Number.isInteger(SEARCH_TRIGGER) && SEARCH_TRIGGER >= 0 && SEARCH_TRIGGER <= 50)) throw new Error('bad --search-trigger');
+// --trigger reaches only the plain keys: a search run with it and no --search-trigger would rank at X 0 without saying so.
+if (TRIGGERS.length && !args.includes('--plain-only') && !args.includes('--search-trigger') && !args.includes('--calibrate') && !args.includes('--compare') && opt('--set', 'draw') === 'draw')
+  throw new Error('--trigger sets only the plain keys; with the searches on, give --search-trigger X (the X the searches run at; 0 keeps the year-return rule) or --plain-only');
 if (OWN_YEARS.some((y) => !(y > 0 && y <= 15))) throw new Error('bad --own-years');
 if (BUY_NOW.some((x) => !Number.isInteger(x) || x < 0 || x > 15)) throw new Error('bad --buy-now');
 if (START !== null && !['build', 'held'].includes(START)) throw new Error('bad --start');
@@ -246,7 +254,9 @@ function scanOne(idx, atBase) {
   const { name, g } = specs[idx];
   const hh0 = H.drawHouseholds()[idx];
   const hh = { ...hh0, patch: { ...hh0.patch, ...(START === null ? {} : { bondStart: START }), ...(TIMING === null ? {} : { withdrawalTiming: TIMING }) } };
-  const inputs = eng.inputsOf(hh.patch);
+  // --search-trigger: the searches and the --at re-run read bondDrawdownPct X; the plain keys take theirs from --trigger.
+  const searchPatch = SEARCH_TRIGGER ? { ...hh.patch, bondDrawdownPct: SEARCH_TRIGGER } : hh.patch;
+  const inputs = eng.inputsOf(searchPatch);
   const out = { idx, name, g: hh.g, plain: {}, lines: [] };
   // The plain historical view of the household's own automatic plan at three bond reserves and each glide (no search), and the
   // Task 6 keys (owned years, buy now) beside each reserve.
@@ -305,7 +315,7 @@ function scanOne(idx, atBase) {
       line.now = res.stats.now;
       const base = atBase && atBase.get(`${name}|${ranking}`);
       if (base && base.settings) {
-        const ins = eng.inputsOf({ ...hh.patch, ...base.settings }),
+        const ins = eng.inputsOf({ ...searchPatch, ...base.settings }),
           r = drain(historyOutcomeSteps(eng.ctxOf(ins), ins, eng.autoPlan(ins).plan));
         line.atBase = statsOf(r.outcomes, r.survived, r.failedYears);
       }
@@ -484,6 +494,7 @@ if (JOBS <= 1) {
         ...(START !== null ? ['--start', START] : []),
         ...(TRIGGERS.length ? ['--trigger', TRIGGERS.join(',')] : []),
         ...(TIMING !== null ? ['--timing', TIMING] : []),
+        ...(args.includes('--search-trigger') ? ['--search-trigger', String(SEARCH_TRIGGER)] : []),
       ];
       const c = spawn(
         process.execPath,
