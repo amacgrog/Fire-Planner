@@ -16,7 +16,7 @@ import { fnv1a32 } from '../../../shared/core/format/hash.js';
 // 'mid' (2026-11-28), so the default is in the hash: a deliberate break from spec 9's rule, because the numbers moved. A plan
 // applied before the flip reads "computed for different inputs" (the guard still compares it), and fresh again at 'end'.
 function fingerprintBody(inputs, history) {
-  const { storedPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, ssSurvivorCoupleStartAge, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, buyPriceBasis, bondTradPct, bridgeBondYears, bondGlideYears, bondNowTradPct, bondNowRothPct, bondNowTaxablePct, bondBuyStart, bondBuyYears, bondDrawdownPct, withdrawalTiming, incomeChanges, otherAssets, ...rest } = withoutInertListKeys(inputs);
+  const { storedPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, ssSurvivorCoupleStartAge, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, buyPriceBasis, bondTradPct, bridgeBondYears, bondGlideYears, bondNowTradPct, bondNowRothPct, bondNowTaxablePct, bondBuyStart, bondBuyYears, bondDrawdownPct, bondSizing, bondCapPct, withdrawalTiming, incomeChanges, otherAssets, ...rest } = withoutInertListKeys(inputs);
   const out = ssBenefitCutPct > 0 ? { ...rest, ssBenefitCutPct, ssBenefitCutStartYear } : rest;
   if (ssBenefitBasisA !== 'atClaim') out.ssBenefitBasisA = ssBenefitBasisA;
   if (ssBenefitBasisB !== 'atClaim') out.ssBenefitBasisB = ssBenefitBasisB;
@@ -69,6 +69,10 @@ function fingerprintBody(inputs, history) {
   // the history fingerprint (the history runs read it), and in the end-value plan's only under a market scenario in the bucket order
   // (the only standard-side run that reads it), so setting it stales no saved plan it cannot change. Appended after otherAssets.
   if (bondDrawdownPct !== 0 && (history || (rest.marketScenario && rest.marketScenario.order !== 'standard'))) out.bondDrawdownPct = bondDrawdownPct;
+  // Step 5: the reserve's sizing and cap count only away from their defaults and only with a retirement reserve, in both fingerprints
+  // (every run mode reads them). Appended after bondDrawdownPct, so no saved plan goes stale.
+  if (bondSizing === 'net' && rest.bondYears > 0) out.bondSizing = bondSizing;
+  if (bondCapPct !== 0 && rest.bondYears > 0) out.bondCapPct = bondCapPct;
   // historyPlanFingerprint only: the start-age switch counts (D27), appended last.
   if (history && ssLateStartEnabled !== undefined) out.ssLateStartEnabled = ssLateStartEnabled;
   return out;

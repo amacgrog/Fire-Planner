@@ -52,6 +52,9 @@ import { FIELDS } from './fields.js';
     s.bondGlideYears = s.bondGlideYears !== '' && s.bondGlideYears !== null && Number.isFinite(Number(s.bondGlideYears)) ? Math.min(15, Math.max(0, Math.round(Number(s.bondGlideYears)))) : defaults.bondGlideYears;
     // Bond reserve Step 3: the down-market threshold, whole percent drawdown 0 (off) to 50.
     s.bondDrawdownPct = s.bondDrawdownPct !== '' && s.bondDrawdownPct !== null && Number.isFinite(Number(s.bondDrawdownPct)) ? Math.min(50, Math.max(0, Math.round(Number(s.bondDrawdownPct)))) : defaults.bondDrawdownPct;
+    // Bond reserve Step 5: the reserve's cap, whole percent 0 (off) to 50, and its sizing ('net' only when exactly that, else 'gross').
+    s.bondCapPct = s.bondCapPct !== '' && s.bondCapPct !== null && Number.isFinite(Number(s.bondCapPct)) ? Math.min(50, Math.max(0, Math.round(Number(s.bondCapPct)))) : defaults.bondCapPct;
+    s.bondSizing = s.bondSizing === 'net' ? 'net' : 'gross';
     // Bond reserve Step 4: the bonds owned now, whole percent of each account kind (0-100).
     s.bondNowTradPct = s.bondNowTradPct !== '' && s.bondNowTradPct !== null && Number.isFinite(Number(s.bondNowTradPct)) ? Math.min(100, Math.max(0, Math.round(Number(s.bondNowTradPct)))) : defaults.bondNowTradPct;
     s.bondNowRothPct = s.bondNowRothPct !== '' && s.bondNowRothPct !== null && Number.isFinite(Number(s.bondNowRothPct)) ? Math.min(100, Math.max(0, Math.round(Number(s.bondNowRothPct)))) : defaults.bondNowRothPct;

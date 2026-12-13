@@ -75,6 +75,8 @@
     bondBuyStart: 'retire',
     bondBuyYears: 0,
     bondDrawdownPct: 0,
+    bondSizing: 'gross',
+    bondCapPct: 0,
     // When the year's money leaves (and enters) the accounts: 'mid' (the default since 2026-11-28: through the year, each dollar
     // drawn misses half a year of its account's growth and each deposit earns it; close to a monthly engine), 'end' (the planner's
     // convention before the setting: every draw after a full year of growth) or 'start' (all of it on January 1: a full year). See

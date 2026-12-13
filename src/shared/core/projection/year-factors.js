@@ -38,6 +38,14 @@ import { clamp, pct } from '../format/numbers.js';
     const v = Number(inputs.bondDrawdownPct);
     return Number.isFinite(v) ? clamp(Math.round(v), 0, 50) : 0;
   }
+  // The retirement reserve's cap (US, bond reserve Step 5): whole percent 0-50 of the investable portfolio at the start of the year,
+  // 0 (off) when blank or not a number.
+  export function getBondCapPct(inputs) {
+    const v = Number(inputs.bondCapPct);
+    return Number.isFinite(v) ? clamp(Math.round(v), 0, 50) : 0;
+  }
+  // The reserve's sizing (US, Step 5): 'net' (spending less Social Security and pensions) or 'gross' (anything else, Canada's inputs).
+  export const bondSizingNet = (inputs) => inputs.bondSizing === 'net';
   // Whether the bridge is already over in a year: every living partner is 59 and a half or more (a partner counts until
   // their death year). `year` is the year index (age = the input age + year); the survivor fields are run-projection's own.
   export function bridgeOverAt(inputs, { year, singlePerson, deceasedIsA, deceasedIsB, deathYear }) {
