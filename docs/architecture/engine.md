@@ -325,7 +325,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
     refill count `bondTaxable - bridgeHeld`), so the bridge is never trimmed by it. In the bucket mode without a glide there is no
     down-year trim (Step 3's rule), so the cap binds there through the refill and the surplus routing only, and the excess is trimmed
     at the next up year. `reserveCappedAt` (a result field, `null` unless the cap binds in the first maintained year: that year's
-    capped target, for the readout) is a year-loop `let` in `scalarSnapshot` and its restore; `tests/snapshot.js` leaves it out.
+    capped target, for the readout) is a year-loop `let` in `scalarSnapshot` and its restore; `reserveCappedToday` is the same figure deflated by the engine's own price factor of that year (`(1 + source.inflation)^capFirstYear`, the readout's unit, divided by `reserveYearToday`); `tests/snapshot.js` leaves both out.
   - With both settings off the code takes today's expressions, so nothing moves (golden, `us.json`). Tests:
     `tests/unit/us/bond-net-sizing.test.js`.
 - **The bridge reserve (bond reserve split PR 3, US; `bridgeBondYears`, 0-15, default 0 = off).** A second bond reserve held only in the

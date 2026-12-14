@@ -3661,6 +3661,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       reserveYearToday,
       // Step 5: the first maintained year's capped target, when the cap binds in it (else null), for the readout.
       reserveCappedAt,
+      // The same figure in today's dollars (the engine's own price factor of that year), the readout's unit; null with it.
+      reserveCappedToday: reserveCappedAt === null ? null : reserveCappedAt / Math.pow(1 + source.inflation, capFirstYear),
       ...(isHistorical ? { startYear: source.startYear } : null),
       ...mortgageResultAges(ctx, futureBuy, schedule),
     };

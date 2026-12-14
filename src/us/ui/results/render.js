@@ -158,9 +158,10 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
         if (!show) continue;
         const dollars = Math.round(totals[kind] * (state[key] / 100)),
           years = selected.reserveYearToday > 0 ? dollars / selected.reserveYearToday : 0,
-          // Net sizing with a net reserve of 0 (benefits cover the spending in every reserve year): owned bonds above it count as stocks.
-          noReserve = bondYearsNow > 0 && selected.reserveYearToday === 0,
-          over = above ? above[kind] : 0;
+          over = above ? above[kind] : 0,
+          // Net sizing with a net reserve of 0 (benefits cover the spending in every reserve year): when the engine counts all of this
+          // kind's owned bonds as stocks (over), say so; owned brokerage bonds held by a bridge keep the ordinary wording.
+          noReserve = bondYearsNow > 0 && selected.reserveYearToday === 0 && over > 0 && over >= dollars;
         // The glide sentence only on the retirement accounts' readouts (brokerage bonds may sit in the bridge, which does not glide);
         // with bonds above the reserve it follows the above line and names the rest (the part above is counted as stocks already).
         const glides = glideN > 0 && kind !== 'taxable';
@@ -192,8 +193,8 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
         : 0,
       // Step 5: the cap lowers the first maintained year's target below the fill: the capped size in the same unit (that year's
       // target, nominal, taken to today's dollars at the plan's inflation, over one reserve year in today's dollars).
-      cappedYears = selected.reserveCappedAt !== null && selected.reserveCappedAt !== undefined && selected.reserveYearToday > 0
-        ? selected.reserveCappedAt / Math.pow(1 + state.inflation / 100, Math.floor(selected.retirementYear)) / selected.reserveYearToday
+      cappedYears = selected.reserveCappedToday !== null && selected.reserveCappedToday !== undefined && selected.reserveYearToday > 0
+        ? selected.reserveCappedToday / selected.reserveYearToday
         : null,
       unit = netSized ? 'projected net costs' : 'projected costs';
     // The split the reserve held at the fill, when it is off the slider: the bonds owned now put one account past its share

@@ -375,6 +375,10 @@ it('case 12, reserveCappedAt: the capped target when the cap binds in the first 
   c.expect((await run(C8)).reserveCappedAt).toBe(200000);
   c.expect((await run({ ...C8, bondCapPct: 0 })).reserveCappedAt).toBe(null);
   c.expect((await run({ ...C8, bondCapPct: 50 })).reserveCappedAt).toBe(null);
+  // A year-0 held plan: the first maintained year is year 0, price factor 1, so the today's-dollars figure is the same number.
+  const t = await run(C8);
+  c.expect(t.reserveCappedToday).toBe(t.reserveCappedAt);
+  c.expect((await run({ ...C8, bondCapPct: 0 })).reserveCappedToday).toBe(null);
 });
 
 it('case 11, the standard projection moves under net sizing for a couple with benefits; the plan fingerprints differ', async () => {
@@ -392,5 +396,5 @@ it('case 11, the standard projection moves under net sizing for a couple with be
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(160);
+  expect(c.total).toBe(162);
 });

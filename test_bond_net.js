@@ -63,6 +63,8 @@ const undo = async (page) => { await page.click('#undoBtn'); await page.evaluate
     const rowsCap = await rowsJson(page), subCap = await readout(page);
     assert.notStrictEqual(rowsCap, rows0, 'a binding cap changes the standard rows');
     assert(/^Capped at 10% of savings/.test(subCap), 'the readout names the cap: ' + subCap);
+    const yrs = (t) => Number(/(\d+\.\d) years/.exec(t)[1]);
+    assert(yrs(subCap) < yrs(sub0), `the capped years (${subCap}) are below the uncapped (${sub0})`);
     const rep = await reportRows(page);
     assert.strictEqual(rep.length, 1, 'the printed report shows the cap row');
     assert(/10%/.test(rep[0]), 'the row names 10%: ' + rep[0]);
@@ -83,6 +85,14 @@ const undo = async (page) => { await page.click('#undoBtn'); await page.evaluate
     const zero = await readout(rich.page);
     assert(/cover your spending in these years: no reserve is bought/.test(zero), 'the zero-target sentence: ' + zero);
     assert.deepStrictEqual(rich.errors, [], 'no page errors at a net ladder of 0');
+
+    // The same, with a bridge and owned brokerage bonds the bridge holds (below its target): not called stocks, not "the reserve is 0".
+    const bridge = await open(browser, { width: 1280, height: 900 }, { ...HH, ageA: 62, ageB: 55, retireAgeA: 62, retireAgeB: 55, spending: 20000, ssMonthlyA: 4000, ssMonthlyB: 0, ssStartAgeA: 62, bridgeBondYears: 2, bondNowTaxablePct: 5 });
+    await bridge.page.click('#bondSizeNetBtn');
+    await bridge.page.evaluate(() => window.__test_flushRender());
+    const owned = await bridge.page.textContent('#bondNowTaxablePctReadout');
+    assert(/in bonds/.test(owned) && !/counted as stocks|reserve is 0/.test(owned), 'bridge-held owned bonds are not called stocks: ' + owned);
+    assert.deepStrictEqual(bridge.errors, [], 'no page errors with a bridge');
 
     const m = await open(browser, { width: 390, height: 844 });
     await m.page.evaluate(() => { document.getElementById('workspace').setAttribute('data-mobile-view', 'inputs'); document.getElementById('bondCapPct').closest('details').open = true; document.getElementById('bondSizeNetBtn').click(); });
