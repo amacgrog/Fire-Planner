@@ -10,7 +10,7 @@ export { balancesAt };
 export function templateOf(g) {
   const base = drawTemplateOf(g);
   if (g.type === 'single') return { ...base, ageA: 67 - g.retireIn, retireAgeA: 67, ssMonthlyA: 2000, ssStartAgeA: 67, ssBenefitBasisA: 'atClaim', spending: 60000 };
-  return { ...base, ageA: 65 - g.retireIn, ageB: 65 - g.retireIn, retireAgeA: 65, retireAgeB: 65, ssStartAgeA: 65, ssStartAgeB: 67, ssMonthlyA: 2200, ssMonthlyB: 1400, rothConvStartAge: 65, rothConvEndAge: 72, spending: 90000 };
+  return { ...base, ageA: 65 - g.retireIn, ageB: 65 - g.retireIn, retireAgeA: 65, retireAgeB: 65, ssStartAgeA: 65, ssStartAgeB: 67, ssBenefitBasisA: 'atClaim', ssBenefitBasisB: 'atClaim', ssMonthlyA: 2200, ssMonthlyB: 1400, rothConvStartAge: 65, rothConvEndAge: 72, spending: 90000 };
 }
 
 // The patch of household `g` with the balances `b` (the five fields of balancesAt).

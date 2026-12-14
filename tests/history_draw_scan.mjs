@@ -26,6 +26,9 @@
 //     --cap 0,25: bondCapPct of the plain keys (default 0). A key away from the default gets "-c<X>" appended ("2g0t10-net-c25").
 //              The gross, uncapped keys keep their old names, so a base run and a head run compare. The summary compares each "-net" /
 //              "-c<X>" key with its gross, uncapped twin (the same key with no suffix). Size 0 (no reserve) has no net or cap keys.
+//     --search-sizing gross|net, --search-cap X: the history searches (and the --at re-run) run with bondSizing / bondCapPct, as --search-trigger does for
+//              bondDrawdownPct (the plain keys take theirs from --sizing / --cap); with the searches on, a net --sizing or non-zero --cap needs them
+//              (or --plain-only), or the scan stops. The early set takes --sizing and --cap too (keys "<by>g<gl>b<br>[t<X>][-net][-c<X>]").
 //     With --std-mc: per key the standard end value, depletion age and seeded Monte Carlo (as for the draw set's other keys).
 //   node tests/history_draw_scan.mjs --calibrate [--set early-brokerage|income] [--jobs N] [--only <substring>]   (prints the balances literals for the helper;
 //     the income set calibrates the net rate to 0.005 points, the others the gross rate)
@@ -78,7 +81,7 @@ const JSON_OUT = opt('--json', null),
   CAL = args.includes('--calibrate'),
   COMPARE = args.includes('--compare'),
   SET = opt('--set', 'draw'),
-  SIZINGS = opt('--sizing', 'gross').split(','),
+  SIZINGS = [...new Set(opt('--sizing', 'gross').split(','))],
   CAPS = [...new Set(opt('--cap', '0').split(',').map(Number))],
   VARIANT = opt('--variant', null),
   RETIRE_NOW_BUILD = args.includes('--retire-now-build') || VARIANT === 'V3',
@@ -92,13 +95,21 @@ const JSON_OUT = opt('--json', null),
   START = opt('--start', null),
   TRIGGERS = [...new Set(opt('--trigger', '0').split(',').map(Number))].filter((x) => x !== 0),
   TIMING = opt('--timing', null),
-  SEARCH_TRIGGER = Number(opt('--search-trigger', 0));
+  SEARCH_TRIGGER = Number(opt('--search-trigger', 0)),
+  SEARCH_SIZING = opt('--search-sizing', null),
+  SEARCH_CAP = Number(opt('--search-cap', 0));
 if (!opt('--trigger', '0').split(',').map(Number).every((x) => Number.isInteger(x) && x >= 0 && x <= 50)) throw new Error('bad --trigger');
 if (TIMING !== null && !['end', 'mid', 'start'].includes(TIMING)) throw new Error('bad --timing');
 if (!(Number.isInteger(SEARCH_TRIGGER) && SEARCH_TRIGGER >= 0 && SEARCH_TRIGGER <= 50)) throw new Error('bad --search-trigger');
+if (SEARCH_SIZING !== null && !['gross', 'net'].includes(SEARCH_SIZING)) throw new Error('bad --search-sizing');
+if (!(Number.isInteger(SEARCH_CAP) && SEARCH_CAP >= 0 && SEARCH_CAP <= 50)) throw new Error('bad --search-cap');
 // --trigger reaches only the plain keys: a search run with it and no --search-trigger would rank at X 0 without saying so.
-if (TRIGGERS.length && !args.includes('--plain-only') && !args.includes('--search-trigger') && !args.includes('--calibrate') && !args.includes('--compare') && opt('--set', 'draw') === 'draw')
+if (TRIGGERS.length && !args.includes('--plain-only') && !args.includes('--search-trigger') && !args.includes('--calibrate') && !args.includes('--compare') && opt('--set', 'draw') !== 'early-brokerage')
   throw new Error('--trigger sets only the plain keys; with the searches on, give --search-trigger X (the X the searches run at; 0 keeps the year-return rule) or --plain-only');
+// Likewise --sizing net / --cap X reach only the plain keys: the searches rank at gross, uncapped unless --search-sizing / --search-cap say otherwise.
+if (!args.includes('--plain-only') && !args.includes('--calibrate') && !args.includes('--compare') && opt('--set', 'draw') !== 'early-brokerage' &&
+  ((SIZINGS.includes('net') && !args.includes('--search-sizing')) || (CAPS.some((c) => c > 0) && !args.includes('--search-cap'))))
+  throw new Error('--sizing and --cap set only the plain keys; with the searches on, give --search-sizing gross|net and --search-cap X (what the searches run at) or --plain-only');
 if (OWN_YEARS.some((y) => !(y > 0 && y <= 15))) throw new Error('bad --own-years');
 if (BUY_NOW.some((x) => !Number.isInteger(x) || x < 0 || x > 15)) throw new Error('bad --buy-now');
 if (START !== null && !['build', 'held'].includes(START)) throw new Error('bad --start');
@@ -111,7 +122,6 @@ const EARLY = SET === 'early-brokerage';
 if (EARLY && !CAL && !['V0', 'V1', 'V1c', 'V2', 'V3', 'V5'].includes(VARIANT)) throw new Error('--set early-brokerage needs --variant V0|V1|V1c|V2|V3|V5');
 if (!EARLY && (VARIANT || BASIS !== null || STATE !== null || args.includes('--bridge') || (args.includes('--mc-paths') && !STD_MC))) throw new Error('--variant, --bridge, --mc-paths, --basis and --state need --set early-brokerage (--mc-paths: or --std-mc)');
 if (EARLY && (OWN_YEARS.length || BUY_NOW.length || STD_MC || START !== null)) throw new Error('--own-years, --buy-now, --std-mc and --start are for the draw set');
-if (EARLY && (args.includes('--sizing') || args.includes('--cap'))) throw new Error('--sizing and --cap are for the draw and income sets');
 if (BRIDGES.some((b) => !Number.isInteger(b) || b < 0 || b > 15)) throw new Error('bad --bridge');
 // The early set's glides: 5 unless --glide is given.
 const EARLY_GLIDES = args.includes('--glide') ? GLIDES : [5];
@@ -281,7 +291,7 @@ function scanOne(idx, atBase) {
   const hh0 = H.drawHouseholds()[idx];
   const hh = { ...hh0, patch: { ...hh0.patch, ...(START === null ? {} : { bondStart: START }), ...(TIMING === null ? {} : { withdrawalTiming: TIMING }) } };
   // --search-trigger: the searches and the --at re-run read bondDrawdownPct X; the plain keys take theirs from --trigger.
-  const searchPatch = SEARCH_TRIGGER ? { ...hh.patch, bondDrawdownPct: SEARCH_TRIGGER } : hh.patch;
+  const searchPatch = { ...hh.patch, ...(SEARCH_TRIGGER ? { bondDrawdownPct: SEARCH_TRIGGER } : {}), ...(SEARCH_SIZING === 'net' ? { bondSizing: 'net' } : {}), ...(SEARCH_CAP ? { bondCapPct: SEARCH_CAP } : {}) };
   const inputs = eng.inputsOf(searchPatch);
   const out = { idx, name, g: hh.g, plain: {}, lines: [] };
   // The plain historical view of the household's own automatic plan at three bond reserves and each glide (no search), and the
@@ -353,11 +363,16 @@ function scanOne(idx, atBase) {
   return out;
 }
 // --- the early set (AC6): one variant's plain figures --------------------------------------------------------------------------
-const earlyKeys = () => (VARIANT === 'V0' ? ['0g0b0'] : [2, 5].flatMap((by) => EARLY_GLIDES.flatMap((gl) => BRIDGES.flatMap((b) => withTriggers(`${by}g${gl}b${b}`)))));
+const earlyKeys = () => (VARIANT === 'V0' ? ['0g0b0'] : [2, 5].flatMap((by) => EARLY_GLIDES.flatMap((gl) => BRIDGES.flatMap((b) => withTriggers(`${by}g${gl}b${b}`).flatMap(withSizing)))));
 const earlyKeyOrder = (a, b) => {
-  const p = (k) => k.split(/[gbt]/).map(Number);
+  // a key is "<by>g<gl>b<br>[t<X>][-net][-c<X>]": the suffixes come off before the split (the t of "-net" would split)
+  const p = (k) => {
+    const m = /^(.*?)(-net)?(?:-c(\d+))?$/.exec(k);
+    const [by, gl, br, trig = 0] = m[1].split(/[gbt]/).map(Number);
+    return [by, gl, br, trig, Number(!!m[2]), Number(m[3] || 0)];
+  };
   const [x, y] = [p(a), p(b)];
-  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || (x[3] || 0) - (y[3] || 0);
+  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || x[3] - y[3] || x[4] - y[4] || x[5] - y[5];
 };
 const [{ HIST }, { simulateHistoricalWith }, { newRunContext }, { afterTaxEndValueUS }, { monteCarloSummaryWith }] = EARLY || STD_MC
   ? await Promise.all([
@@ -411,8 +426,9 @@ function scanEarly(idx) {
   const hh = H.drawHouseholds(HOPTS)[idx];
   const out = { idx, name: hh.name, g: hh.g, variant: VARIANT, plain: {}, lines: [] };
   earlyKeys().forEach((key, ki) => {
-    const [by, gl, br, trig = 0] = key.split(/[gbt]/).map(Number);
-    const ins = eng.inputsOf({ ...hh.patch, ...(TIMING === null ? {} : { withdrawalTiming: TIMING }), bondYears: by, bondGlideYears: gl, bridgeBondYears: br, ...(trig ? { bondDrawdownPct: trig } : {}), ...(VARIANT === 'V2' ? { bondStart: 'held' } : {}) }),
+    const km = /^(.*?)(-net)?(?:-c(\d+))?$/.exec(key);
+    const [by, gl, br, trig = 0] = km[1].split(/[gbt]/).map(Number);
+    const ins = eng.inputsOf({ ...hh.patch, ...(TIMING === null ? {} : { withdrawalTiming: TIMING }), bondYears: by, bondGlideYears: gl, bridgeBondYears: br, ...(trig ? { bondDrawdownPct: trig } : {}), ...(km[2] ? { bondSizing: 'net' } : {}), ...(km[3] ? { bondCapPct: Number(km[3]) } : {}), ...(VARIANT === 'V2' ? { bondStart: 'held' } : {}) }),
       plan = eng.autoPlan(ins).plan,
       ctx = eng.ctxOf(ins, plan ? { planMode: 'apply', plan } : {});
     const h = earlyHistory(ctx, ins, plan),
@@ -492,7 +508,7 @@ if (CAL) {
     if (r.error) {
       bad++;
       console.log(`// FAILED ${r.name}: ${r.error}`);
-    } else console.log(`  { balances: [${r.balances.join(', ')}], netRate: ${Number(r.netRate.toFixed(4))}${INCOME ? `, grossRate: ${Number(r.rate.toFixed(4))}` : ""} }, // ${r.name}: s ${r.s.toFixed(4)} rate ${r.rate.toFixed(4)} (picked ${picked[i][1]})`);
+    } else console.log(`  { balances: [${r.balances.join(', ')}], netRate: ${Number(r.netRate.toFixed(4))}${INCOME ? `, grossRate: ${Number(r.rate.toFixed(4))}` : ''} }, // ${r.name}: s ${r.s.toFixed(4)} rate ${r.rate.toFixed(4)} (picked ${picked[i][1]})`);
   });
   console.error(`calibrated ${results.length - bad} of ${results.length} in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
   process.exit(bad ? 1 : 0);
@@ -526,6 +542,8 @@ if (JOBS <= 1) {
         ...(TRIGGERS.length ? ['--trigger', TRIGGERS.join(',')] : []),
         ...(TIMING !== null ? ['--timing', TIMING] : []),
         ...(args.includes('--search-trigger') ? ['--search-trigger', String(SEARCH_TRIGGER)] : []),
+        ...(SEARCH_SIZING !== null ? ['--search-sizing', SEARCH_SIZING] : []),
+        ...(args.includes('--search-cap') ? ['--search-cap', String(SEARCH_CAP)] : []),
       ];
       const c = spawn(
         process.execPath,
