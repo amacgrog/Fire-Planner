@@ -243,6 +243,35 @@ The history result's summary gains, when the bond settings were searched:
   shape, the no-reserve line, Apply.
 - `npm test`, `npm run test:ui`.
 
+## The measurement
+
+### Dry run of the rule on figures already measured (2026-12-14)
+
+From `docs/reference.md` ("Bond reserve Step 3 (PR N1)", "Step 5 (PR B)") and the Step 3 spec's countries table; only sizes 2 and 5,
+glides 0 and 5, trigger 10, and only the survive measure (the tables carry no worst-10% shares). Failed histories / failed years,
+`'mid'`, of 3,064 histories:
+
+| Key (trigger 10) | Draw, cap 0 | Draw, cap 25 | Income, cap 25 | Draw `'end'`, cap 0 |
+|---|---|---|---|---|
+| `0g0` | 100 / 903 | 100 / 903 | n/a | 76 / 678 |
+| `2g0` | 97 / 788 | 94 / 752 | 33 / 1,164 | 66 / 592 |
+| `2g5` | 86 / 719 | 86 / 719 | 32 / 1,119 | 62 / 530 |
+| `5g0` | 108 / 826 | 90 / 747 | 67 / 1,480 | 84 / 638 |
+| `5g5` | 76 / 589 | 69 / 532 | 8 / 884 | 52 / 426 |
+
+- **The range (step 1) is one key: `5g5`.** It is best on every US-history table, and every other key is behind it by more than 10%
+  on failed histories (draw `'mid'` cap 25: `2g5` 86 against 69, 17 more, the margin 6.9). Sizes 3 and 4 and glide 3 are not in
+  these tables; Step 3 found `5g3` close to `5g5` (failed years 445 against 426 `'end'`, 631 against 589 `'mid'`), so the real range
+  is likely the 4-5-year glides, not `5g5` alone.
+- **The guards (step 2) on what is known.** The medians: `5g5` passes (draw `'mid'` $477.9M against `2g0` X 0's $470.2M; income
+  $304.2M against $308.8M, -1.5%). The countries: `5g5` is behind no reserve in 6 of 18 stretches, but Step 3 counted any amount
+  behind, not 10%; with a typical gain of 7.7% the losses may be mostly inside the margin, so this guard is the one that decides.
+  Monte Carlo and the early set at bridge 0 have no `0g0` figure in the tables.
+- **Reading.** The rule gives an answer, and it leans to the larger reserve: on US history a 5-year glide is clearly ahead, and only
+  the countries' guard can pull the pick down. The range will likely be narrow, so the 5% and 15% widths will be reported as the
+  rule says. What decides the pick is how far behind no reserve the 4-5-year glides are in their losing stretches; the scan measures
+  that directly.
+
 ## Later: the Canada reserve series (not in Step 6, D4)
 
 Recorded so the later series starts from what was found here. It gets its own spec, plan and reviews; nothing below is built
