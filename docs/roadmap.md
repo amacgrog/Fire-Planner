@@ -295,7 +295,13 @@ historical and Monte Carlo success rates:
   mode a year is down when stocks, after inflation, ended last year more than X below their peak since the plan began; the standard
   projection never reads it; not searched; spec `docs/superpowers/specs/2026-12-13-bond-reserve-step-3-trigger-design.md`,
   measurement in `docs/reference.md` ("Bond reserve Step 3 (PR N1)"; the scratch reproduced exactly; X 10 cuts failed years at
-  every key). Next: Step 5, then Step 6 (it sets the trigger's default, decision B), and the three items below.
+  every key). **Step 5 built (2026-12-13, PR B, US V241):** `bondSizing` (`'gross'` | `'net'`, default `'gross'`: each reserve year
+  net of the Social Security and pensions the plan pays in it) and `bondCapPct` (0-50, default 0: the maintained reserve capped at a
+  share of the investable portfolio), both off and not searched; spec
+  `docs/superpowers/specs/2026-12-13-bond-reserve-step-5-net-sizing-design.md`, measurement in `docs/reference.md` ("Bond reserve
+  Step 5 (PR B)"; the scratch reproduced exactly; the cap at 25% is the clear gain, net sizing's gain is mostly a smaller reserve).
+  Next: Step 6 (the defaults of the size, the unit, the cap and the trigger together, the bond search back on, the Canada port), and
+  the three items below.
 - **Inputs for Step 6 (owner, 2026-12-13).** When Step 6 sets the defaults and turns the bond search back on:
   - **The optimum is flat, so name a range, not one number.** A 3-year and a 5-year glide land within a few failed years of each
     other, and 10 against 20 for the trigger is within noise. The search and the card show the settings that hold up across

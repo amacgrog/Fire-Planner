@@ -246,7 +246,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   market does, so it can buy after a crash (the US buys it on day one since Step 4; Canada's port is Step 6). A US plan retiring in one
   year still buys its bridge and any reserve overflow by a taxed brokerage sale in its last working year, and its top-up may sell
   brokerage after retirement; the same plan retiring now buys neither (a discontinuity the "retire one year earlier" variants can show). The target is gross expenses times the years, ignoring Social Security
-  and pensions (Step 5). Because of these, the history search does not search the bond settings for now (`HISTORY_BOND_SEARCH`).
+  and pensions (opt-in remedy: Step 5). Because of these, the history search does not search the bond settings for now (`HISTORY_BOND_SEARCH`).
   The lifelong reserve stays the default; the glide to stocks (next bullet, Step 2) is the opt-in remedy for the first limit. The
   crude down-year test ("any year whose stock return is below 0") is now an opt-in remedy too: the down-market trigger (Step 3, the
   bullet after the glide's) reads the real drawdown from the peak instead.
@@ -284,6 +284,50 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   (`routeSurplus`'s `bridgeTarget`) and the build ramp do not (decision M). The standard mode never reads it (decision F:
   `withdrawStandard`'s down-year bridge keeps `yearReturn < 0`); a market scenario in the bucket order does, so its cliff plan can
   move with X.
+- **Net sizing and the cap (bond reserve Step 5, US; `bondSizing`, `'gross'` | `'net'`, default `'gross'`; `bondCapPct`, 0-50, default
+  0 = off; spec `docs/superpowers/specs/2026-12-13-bond-reserve-step-5-net-sizing-design.md`).** `runProjection` reads `sizeNet =
+  bondYears > 0 && bondSizingNet(inputs)` and `capF = getBondCapPct(inputs) / 100` (0 without a retirement reserve).
+  - **G(y)** (`src/us/core/withdrawals/reserve-size.js`, `guaranteedIncomeAt(ctx, y, ageA, ageB, factor, singlePerson, deathYear,
+    deceasedIsA)`): the household's Social Security plus pensions in year `y` at price level `factor`, as the engine pays them:
+    `paidBenefitYearly` for each living partner, `survivorBenefitYearly` from the death year on, at `ssPaidShare(ctx, y)` (the
+    sanctioned functions called directly, as `socialSecurityIncome` does, not a formula copy), plus `pensionTotal`, the
+    non-allocating sibling of `pensionIncome` (`pension-income.js`; both sum the per-partner `pensionOf`), summed `ss + pension`.
+    Not counted: wages, self-employment, the income list, RMDs, inherited draws, unemployment. Whole-year amounts in a stub year.
+  - **The window.** At each year top, under `sizeNet` only, `fillReserveWindow(ctx, G, F, year, bondYears, age, ageB, factor, ...)`
+    writes `G[k] = G(year + k)` at this year's `factor` with the ages `age + k` / `ageB + k` (a single person's null `ageB` gives a
+    number the single branch never reads; for a non-dyadic fractional age `age + k` can differ in the last bit from the loop's own
+    `age` after k increments, equal at k = 0), and `F[k]`, the window year's survivor mask: 1 for a year at or after a modeled death
+    while this year is before it and the survivor spending is below 100% (decision 11; in the survivor period `S` already carries
+    the cut), else 0, for `k < ceil(bondYears)`. `G` and `F` are per-run `Float64Array(16)`s allocated once before the loop, only
+    under net sizing, and passed explicitly (no module state). It returns the year-top const `windowG`: true when any `G[k] > 0` or
+    `F[k] === 1`. Only then do the targets take `netReserveTarget(G, F, S, cutD, N) = Σ_{k<⌊N⌋} max(0, S - F[k]·cutD - G[k]) +
+    (N - ⌊N⌋)·max(0, S - F[⌊N⌋]·cutD - G[⌊N⌋])` (each term floored at 0; benefits above the spending give 0), with `cutD =
+    baseSpendFull × (1 - pct(survivorSpendingPct))`: as in the engine's own survivor years, the cut applies to the base spending
+    only (the uncut, guardrail-adjusted, whole-year base of this year). The deceased's healthcare and LTC share and the death year's
+    loan payoff are not modeled in the window. Otherwise today's `S × N`, so a window without a benefit or a cut (and gross sizing)
+    is bit-identical. `S` is `expensesFull - lumpExpense` (bucket) or `reserveSpend` (standard), and the glide
+    multiplies the result as before (`(S × N) × glideF`). `G` depends only on the year and the inputs, so no snapshot entry, no
+    estimate site. In working years the window is already net within N years of a benefit's start, as the build is.
+  - **The build's tranches.** `planBondLadder` takes an optional `reserveExpense` (default `projectedExpense`; Canada passes none)
+    for the retirement reserve's tranches only; under `sizeNet` it is `max(0, projectedExpense(y) - G(y))` at the plan's projected
+    price level `f = (1 + inflation)^y`, and from a modeled death on `max(0, projectedExpense(y) - (1 - cut) ×
+    baseSpendingNominal(ctx, ageA + y, y, f, f) - G(y))` (projectedExpense's own base term: the base spending cut only; a closure
+    built once per run). So `ladderTarget` (Held, the
+    ramp, the day-one purchase, the owned sliders' cap, and the readout's unit `reserveYearToday`) is net. The bridge's tranches
+    stay on `projectedExpense`.
+  - **The cap.** From the first maintained year (`year > ladder.rotationEndYear`), after the glide, each pass caps `bondTarget` /
+    `stdBondTarget` (now per-pass `let`s, recomputed every pass) at `capF × P`, where `P` is the investable portfolio at the year's
+    start (`taxable + bondTaxable + traditional + bondTraditional + roth + bondRoth + cash`, plus the open inherited accounts: the
+    balances at that site are the year's opening ones, since the passes rewind `bal` and nothing writes them earlier in the pass).
+    Every reader takes the capped target: the trims (a relabel to stocks in the same account, no tax), `surplusBondTarget`, both
+    `refillBondReserve` calls and `wopts.bondTarget`. The build is uncapped (the ramp, Held, the day-one purchase; the first
+    maintained year trims to the cap). The bridge's bonds are in `P` but not in the reserve the cap is compared with (the trim and the
+    refill count `bondTaxable - bridgeHeld`), so the bridge is never trimmed by it. In the bucket mode without a glide there is no
+    down-year trim (Step 3's rule), so the cap binds there through the refill and the surplus routing only, and the excess is trimmed
+    at the next up year. `reserveCappedAt` (a result field, `null` unless the cap binds in the first maintained year: that year's
+    capped target, for the readout) is a year-loop `let` in `scalarSnapshot` and its restore; `reserveCappedToday` is the same figure deflated by the engine's own price factor of that year (`(1 + source.inflation)^capFirstYear`, the readout's unit, divided by `reserveYearToday`); `tests/snapshot.js` leaves both out.
+  - With both settings off the code takes today's expressions, so nothing moves (golden, `us.json`). Tests:
+    `tests/unit/us/bond-net-sizing.test.js`.
 - **The bridge reserve (bond reserve split PR 3, US; `bridgeBondYears`, 0-15, default 0 = off).** A second bond reserve held only in the
   brokerage account, to pay the early retirement years before the retirement accounts open at 59 and a half without selling stocks
   at a low. It is a dollar counter, `bal.bridgeBonds`, inside `bal.bondTaxable` (not an account); `bridgeHeld(bal)` reads it clamped to

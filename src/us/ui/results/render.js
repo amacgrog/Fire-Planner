@@ -7,7 +7,7 @@ import { CURRENT_YEAR } from '../../../shared/core/inputs/current-year.js';
 import { dynApplyVisibility } from '../../../shared/ui/inputs/dynamic-lists.js';
 import { displayValue } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
-import { getBondDrawdownPct, getBondGlideYears, getBondYears, getBridgeYears } from '../../../shared/core/projection/year-factors.js';
+import { getBondCapPct, getBondDrawdownPct, getBondGlideYears, getBondYears, getBridgeYears } from '../../../shared/core/projection/year-factors.js';
 import { renderTable } from '../../../shared/ui/results/projection-table.js';
 import { computeCountedEstimateIds, markDefaultFields, renderEstimateBadges } from '../../../shared/ui/inputs/estimate-badges.js';
 import { renderEstimateReview } from '../../../shared/ui/inputs/estimate-review.js';
@@ -158,12 +158,17 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
         if (!show) continue;
         const dollars = Math.round(totals[kind] * (state[key] / 100)),
           years = selected.reserveYearToday > 0 ? dollars / selected.reserveYearToday : 0,
-          over = above ? above[kind] : 0;
+          over = above ? above[kind] : 0,
+          // Net sizing with a net reserve of 0 (benefits cover the spending in every reserve year): when the engine counts all of this
+          // kind's owned bonds as stocks (over), say so; owned brokerage bonds held by a bridge keep the ordinary wording.
+          noReserve = bondYearsNow > 0 && selected.reserveYearToday === 0 && over > 0 && over >= dollars;
         // The glide sentence only on the retirement accounts' readouts (brokerage bonds may sit in the bridge, which does not glide);
         // with bonds above the reserve it follows the above line and names the rest (the part above is counted as stocks already).
         const glides = glideN > 0 && kind !== 'taxable';
         document.getElementById(key + 'Readout').textContent = dollars > 0
-          ? over > 0
+          ? noReserve
+            ? `${money(dollars)} in bonds, counted as stocks: your Social Security and pensions cover your spending in the reserve's years, so the reserve is 0.`
+          : over > 0
             ? `${money(dollars)} in bonds (about ${years.toFixed(1)} years of your ${target}). ${money(over)} of it above your ${target}, counted as stocks. Lower the stock return or raise the ${target} years to reflect it.${glides ? ` The rest moves to stocks over ${glideN} years.` : ''}`
             : `${money(dollars)} in bonds (about ${years.toFixed(1)} years of your ${target})${glides ? `; it moves to stocks over ${glideN} years` : ''}`
           : '';
@@ -182,9 +187,16 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
     for (const el of document.querySelectorAll('.bond-glide-clause')) el.hidden = glideNow === 0;
     // Step 3: the method panel's down-market clause shows only while the trigger is set (read through the getter: a typed value stays raw in the state).
     for (const el of document.querySelectorAll('.bond-drawdown-clause')) el.hidden = getBondDrawdownPct(state) === 0;
-    const fundedYears = selected.ladderTarget
-      ? bondAtRetirement / (selected.ladderTarget / getBondYears(state))
-      : 0;
+    const netSized = state.bondSizing === 'net' && bondYearsNow > 0,
+      fundedYears = selected.ladderTarget
+        ? bondAtRetirement / (selected.ladderTarget / getBondYears(state))
+        : 0,
+      // Step 5: the cap lowers the first maintained year's target below the fill: the capped size in the same unit (that year's
+      // target, nominal, taken to today's dollars at the plan's inflation, over one reserve year in today's dollars).
+      cappedYears = selected.reserveCappedToday !== null && selected.reserveCappedToday !== undefined && selected.reserveYearToday > 0
+        ? selected.reserveCappedToday / selected.reserveYearToday
+        : null,
+      unit = netSized ? 'projected net costs' : 'projected costs';
     // The split the reserve held at the fill, when it is off the slider: the bonds owned now put one account past its share
     // (splitFromOwned), or the accounts could not meet the slider (the one that fell short is named).
     const heldPct = selected.bondSplitHeld,
@@ -201,7 +213,11 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
     bridgeShortNote.hidden = bridgeShort === 0 || retireNowBuild;
     bridgeShortNote.textContent = bridgeShort > 0 && !retireNowBuild ? `Bridge short by ${money(bridgeShort)}: the brokerage account is too small.` : '';
     document.getElementById('bondLadderSub').textContent =
-      `${fundedYears.toFixed(1)} years of projected costs funded`;
+      netSized && !selected.ladderTarget
+        ? "Your Social Security and pensions cover your spending in the reserve's years from retirement: no reserve is bought at retirement (a later rise in spending or fall in benefits can still bring one)."
+        : cappedYears !== null && cappedYears < fundedYears
+          ? `Capped at ${getBondCapPct(state)}% of savings: ${cappedYears.toFixed(1)} years of ${unit} funded`
+          : `${fundedYears.toFixed(1)} years of ${unit} funded`;
     // Months PR 3: the payoff's month and year come from the run (mortgageResultAges: payoffYearIdx / payoffCalMonth, null with no
     // payment and when still owed; with no payment the old payoffAge is today's age, or the buy age for a purchase).
     const payoffAt = () => `${monthYear(CURRENT_YEAR + selected.payoffYearIdx, selected.payoffCalMonth)} (age ${state.ageA + selected.payoffYearIdx})`;

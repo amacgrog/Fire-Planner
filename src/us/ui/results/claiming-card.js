@@ -3,6 +3,7 @@
 import { escapeHtml } from '../../../shared/core/format/numbers.js';
 import { state } from '../../../shared/core/store.js';
 import { applyEdit } from '../../../shared/core/edits.js';
+import { bondSizingNet, getBondYears } from '../../../shared/core/projection/year-factors.js';
 import { revealField } from '../../../shared/ui/inputs/estimate-review.js';
 import { saveInputs } from '../../../shared/ui/plans/autosave.js';
 import { scenarioSnapshot } from '../../../shared/ui/plans/market-scenario-snapshot.js';
@@ -276,7 +277,7 @@ import { render } from './render.js';
       $('claimingSentence').textContent = longevitySentence(r);
     }
     $('claimingLines').replaceChildren(
-      ...claimLines(r, { lifeExpectancy: state.lifeExpectancyA, lifeExpectancyB: state.lifeExpectancyB, survivorEnabled: !!state.survivorEnabled, storedPlan: state.storedPlan }).map((t) => {
+      ...claimLines(r, { lifeExpectancy: state.lifeExpectancyA, lifeExpectancyB: state.lifeExpectancyB, survivorEnabled: !!state.survivorEnabled, storedPlan: state.storedPlan, bondNet: bondSizingNet(state) && getBondYears(state) > 0 }).map((t) => {
         const p = document.createElement('p');
         p.className = 'claiming-line claiming-muted';
         p.textContent = t;

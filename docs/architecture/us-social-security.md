@@ -351,3 +351,17 @@ seed by name, and the fingerprint appends them only for a widowed single person 
 engine reads them), each away from its default (`ssWidowed` itself then always). `ssSurvivorCoupleStartAge` (couple survivor PR
 B) is left out of the seed by name, and the fingerprint appends it only for a couple with `survivorEnabled` and a value other
 than `null` (the only time the engine reads it): no saved plan goes stale, and Apply's `null` for the first age keeps it out.
+
+## The reserve under net sizing
+
+With the bond reserve sized on expenses less Social Security and pensions (`bondSizing` `'net'`, bond reserve Step 5), the reserve's
+window reads the benefits the plan pays, so a claiming-age comparison includes the reserve's response: a later claim means smaller
+benefits in the early window years and so a larger reserve before it (owner decision 15). The comparison is of whole plans, not
+of the benefit alone; `bondSizing` `'gross'` (the default) leaves it as it was. The search holds the sizing setting fixed, not the
+reserve's dollars: every choice runs with `bondSizing` `'net'`, so its reserve is sized from its own benefits. The card says so in
+one last line under the grid (`claimLines`' `bondNet` option, `CLAIM_BOND_NET` in `claim-text.js`, set by `claiming-card.js` when
+`bondSizingNet(state) && getBondYears(state) > 0`): "Your bond reserve stays sized on expenses less Social Security and pensions in
+every choice: a later claim holds a larger reserve in the years before its benefits start." Off (gross, or no reserve) the lines
+are the old ones. Known gap (Fable review M3): `ssStreamKey` lists the benefit streams to the last life expectancy, while the
+net window reads benefits up to `ceil(bondYears) - 1` years past it, so two claim ages that both start after the plan ends share
+one run although their reserves differ in the last years; rare and small, left for Step 6.

@@ -206,7 +206,8 @@ const PAGE_RUNNER = `(() => {
       // bondSplitHeld (bond reserve split PR 2, US) and bridgeFilled / bridgeShortfall / bridgeAtRetirement / bridgeYearsEff (PR 3) are display-only reports of the fill; the baseline hashes the figures, so they are left out (unit-tested).
       // So are reserveShortNow / bridgeFromCash / ownedAbove / reserveBoughtNow / splitFromOwned / reserveYearToday (bond reserve Step 4: the day-one placement's reports, for the notes and the readout).
       // So are payoffYearIdx / payoffCalMonth / buyCalMonth / buyYearIdx (Months PR 3: the payoff and purchase dates the hints show; loan-months.test.js).
-      const { rows, bondSplitHeld: _held, bridgeFilled: _bf, bridgeShortfall: _bs, bridgeAtRetirement: _ba, bridgeYearsEff: _by, reserveShortNow: _rsn, bridgeFromCash: _bfc, ownedAbove: _oa, reserveBoughtNow: _rbn, splitFromOwned: _sfo, reserveYearToday: _ryt, payoffYearIdx: _pyi, payoffCalMonth: _pcm, buyCalMonth: _bcm, buyYearIdx: _byi, ...rest } = res;
+      // So is reserveCappedAt (bond reserve Step 5: the first maintained year's capped target, and reserveCappedToday in today's dollars, for the readout; bond-net-sizing.test.js).
+      const { rows, bondSplitHeld: _held, bridgeFilled: _bf, bridgeShortfall: _bs, bridgeAtRetirement: _ba, bridgeYearsEff: _by, reserveShortNow: _rsn, bridgeFromCash: _bfc, ownedAbove: _oa, reserveBoughtNow: _rbn, splitFromOwned: _sfo, reserveYearToday: _ryt, reserveCappedAt: _rca, reserveCappedToday: _rct, payoffYearIdx: _pyi, payoffCalMonth: _pcm, buyCalMonth: _bcm, buyYearIdx: _byi, ...rest } = res;
       return { rows: rows.map((r) => JSON.stringify(canon(r))), rest: JSON.stringify(canon(rest)),
                depletedAge: res.depletedAge ?? null,
                finalInvestable: rows.length ? rows[rows.length - 1].investable ?? null : null };

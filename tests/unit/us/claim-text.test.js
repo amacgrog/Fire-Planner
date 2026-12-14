@@ -5,7 +5,7 @@ import { it, afterAll, expect } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 248;
+const NEW_COUNT = 250;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -231,6 +231,10 @@ it('the fixed-axis, status and measured lines', async () => {
   c.expect(t.claimLines(single({ plannings: 0 }), { lifeExpectancy: 90, storedPlan: { v: 1 } })).toStrictEqual([first, 'Re-run Plan search after applying.']);
   for (const objective of ['histSurvive', 'histWorst'])
     c.expect(t.claimLines(single({ plannings: 0 }), { lifeExpectancy: 90, storedPlan: { v: 1, objective } })).toStrictEqual([first, 'Applying other ages stops using your plan checked against market history; search again after applying.']);
+  // Bond reserve Step 5 (decision 15): a reserve sized net of benefits adds one last line; bondNet false is the lines without it.
+  const bondLine = 'Your bond reserve stays sized on expenses less Social Security and pensions in every choice: a later claim holds a larger reserve in the years before its benefits start.';
+  c.expect(t.claimLines(single({ plannings: 0 }), { lifeExpectancy: 90, storedPlan: { v: 1 }, bondNet: true })).toStrictEqual([first, 'Re-run Plan search after applying.', bondLine]);
+  c.expect(t.claimLines(single({ plannings: 0 }), { lifeExpectancy: 90, storedPlan: null, bondNet: false })).toStrictEqual([first]);
 });
 
 it('reads a real search', async () => {

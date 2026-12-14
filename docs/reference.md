@@ -8156,3 +8156,174 @@ s, max 9.7 s; plans ranked median 18, max 30; every status `ok`, no budget hit. 
 year when X > 0 and nothing in the standard mode. The plain runs (each with `--std-mc`, partly alongside `npm test`, so not a benchmark):
 base 156 s (`'end'`) and 326 s (`'mid'`), head with four X 526 s and 435 s. `npm test` 91 of 91 steps (1,205 s), `npm run test:ui` 53
 of 53 (507 s).
+
+## Bond reserve Step 5 (PR B): net sizing and the cap (2026-12-13; US V241)
+
+Spec: `docs/superpowers/specs/2026-12-13-bond-reserve-step-5-net-sizing-design.md` (owner decisions 1-15, every recommendation
+taken); plan `docs/superpowers/plans/2026-12-13-bond-reserve-step-5-net-sizing.md`. What was built (US only; Canada's engine, inputs
+and figures untouched): two inputs, both off by default. `bondSizing` (`'gross'` | `'net'`): under `'net'` each of the reserve's N
+years is that year's spending less the Social Security and pensions the engine pays in it (`guaranteedIncomeAt`, through
+`paidBenefitYearly` / `survivorBenefitYearly` and the shared `pensionTotal`), never below 0, summed over a forward window
+(`fillReserveWindow` / `netReserveTarget` in `src/us/core/withdrawals/reserve-size.js`), with the survivor spending cut applied to
+window years at or after a modeled death (decision 11); the build's tranches take the same net years; with no benefit and no cut in
+the window the gross expression is used verbatim, so a household without benefits is a fixed point. `bondCapPct` (0-50, steps of 5):
+the maintained target (after the glide; the build and the bridge never) is capped at that share of the investable portfolio at the
+year's start (every account's stocks, bonds and cash, the bridge's bonds, open inherited accounts; not the home); the trim is a
+relabel to stocks inside the same account, no tax. `reserveCappedAt` / `reserveCappedToday` give the readout its sentence. Both are in
+the end-value and history fingerprints only away from their defaults with a reserve, and left out of `monteCarloSeed`. Not searched
+(decision 9), not in the wizard or the guidance moves. The engine write-up is in [engine.md](architecture/engine.md) ("Net sizing and
+the cap").
+
+Measured with `node --conditions=us tests/history_draw_scan.mjs --jobs 3` (Node 24.21). **Base** = `main` at `1a7c4267` (Step 3 as
+built, V240), run in a scratch worktree with the head's scan script and `tests/unit/helpers/income-households.mjs` copied in,
+`--glide 0,5 --trigger 0,10 --plain-only --std-mc`, draw and income sets, `'end'` (the households' own timing) and `--timing mid`.
+**Head** = the branch at `db431a28`, the same plus `--sizing gross,net --cap 0,20,25`; the cap levels again at `--cap 15,25,30`
+(`'end'`, no `--std-mc`); then `--compare` for each base / head pair. The scan files are in
+`.superpowers/sdd/2026-12-13-bond-reserve-step-5-net-sizing/scan/`, not in the repo's tracked docs. Monte Carlo: 500 paths, seed
+1000 + household index, the same paths for every key.
+
+**The acceptance criteria**
+
+- **AC1, nothing moves when off: met.** The four `--compare` runs (draw and income, `'end'` and `'mid'`): 0 of 48 households differ,
+  480 figures each (keys `0g0`, `2g0`, `2g5`, `5g0`, `5g5`, each at X 0 and 10; a figure includes the standard end value and Monte
+  Carlo); a bit-exact field-by-field comparison of the same keys: 4,320 values per pair, 0 differ. `npm test` 91 of 91 steps (755 s, `--jobs 3`; `golden.js`,
+  `tests/snapshots/us.json`, Canada's snapshot and every engine suite unchanged); the only baseline moves are the two planned ones,
+  `legacy_state.json` (Task 1) and `ui_us.json` (Tasks 1 and 4), with the owner's OK.
+- **AC2, the singles are a fixed point: met.** In the draw set's 24 singles (no Social Security) every `-net` key equals its gross
+  twin in every field, cap or not: 576 of 576 keys at `'end'` and 576 of 576 at `'mid'`. Vitest pins it on one household
+  (`tests/unit/us/bond-net-sizing.test.js`). The early set (AC7) is a second fixed point.
+- **AC3, the governing check: met exactly.** Every per-household figure equals the spec's scratch JSONs (keys mapped: the scratch's
+  `-win` is the build's `-net`, its `t0` no suffix, its `-c0` no suffix): draw `'end'` 16,800 values (50 keys: gross, net, caps 0 / 20
+  / 25, X 0 and 10, the standard end value and depletion age included), income `'end'` 16,800, draw `'mid'` with Monte Carlo 18,144
+  (42 keys), income `'mid'` 18,144, and the cap-level files (caps 15, 25, 30, gross and net) 9,600 per set: 0 differences. The couples
+  included: the scratch's summed window of zero benefits gave the same doubles as the build's `S × N` in every household, so the
+  last-bit allowance of the spec was not needed. The spec's tables are therefore the build's figures as written. (The scratch's
+  "this year's net × N" and the capped day-one purchase were not built and have no build figures.)
+- **AC4, the floor if AC3 misses** (not needed; it holds): net with cap 25 against Step 3, X 10, `'mid'`. Income set: `5g0` failed years
+  1,696 -> 1,191 (-29.8%), lasting 2,949 -> 3,027; `5g5` 1,040 -> 865 (-16.8%), lasting 3,040 -> 3,052; reported: `2g0` 1,246 -> 1,179,
+  lasting 3,015 -> 3,026; `2g5` 1,124 -> 1,168 (+3.9%), lasting 3,032 -> 3,023 (the size effect: 9 households better, 23 worse). Draw
+  set: `2g0` 788 -> 751, `2g5` 719 -> 719, `5g0` 826 -> 748, `5g5` 589 -> 532 (none higher).
+- **AC5, end value: met** (net with cap 25, income set, every key, both timings). The sum of the history medians and the standard real
+  end value against Step 3: `'mid'` X 0 `2g0` $308.8M -> $321.6M (std $76.1M -> $80.5M), `2g5` $335.4M -> $340.0M ($87.8M -> $88.7M),
+  `5g0` $227.1M -> $270.4M ($53.0M -> $65.2M), `5g5` $299.4M -> $313.1M ($80.0M -> $83.1M); X 10 $325.5M -> $333.6M, $341.0M -> $344.6M,
+  $253.5M -> $287.2M, $304.2M -> $318.5M (the standard run does not read the trigger); `'end'` X 0 $328.9M -> $341.8M ($83.4M ->
+  $87.9M), $353.8M -> $357.7M ($95.1M -> $96.0M), $248.8M -> $290.9M ($59.1M -> $71.8M), $317.9M -> $331.9M ($87.5M -> $90.6M); X 10
+  $340.3M -> $348.3M, $356.0M -> $359.5M, $267.6M -> $301.8M, $320.0M -> $334.9M. Monte Carlo (`'mid'`) mean success, not lower at
+  `5g0` and `5g5`: X 0 83.39% -> 87.64%, 88.14% -> 88.30%; X 10 88.19% -> 89.55%, 88.93% -> 89.01%. Reported: `2g0` 86.21% -> 86.85%,
+  X 10 88.82% -> 88.74%; `2g5` 87.87% -> 87.88%, X 10 88.66% -> 88.52%.
+- **AC6, the rules: met** (Tasks 2-3, `tests/unit/us/bond-net-sizing.test.js`, hand-computed). **AC7, the early set:** below.
+
+**The governing combination and its parts, `'mid'` with Monte Carlo** (lasting / failed years / Monte Carlo mean success; the spec's
+`'mid'` table, reproduced; in brackets households better / worse than Step 3 at the same key, lasting first, then failed years):
+
+| Set, key | Step 3 (gross) | Net | Gross, cap 25 | Net, cap 25 |
+|---|---|---|---|---|
+| draw `2g0t10` | 2,967 / 788 / 92.59% | 2,967 / 774 / 92.60% (5/0) | 2,970 / 752 / 92.66% (15/1) | 2,971 / 751 / 92.65% (15/1) |
+| draw `2g5t10` | 2,978 / 719 / 92.50% | 2,978 / 719 / 92.50% (0/0) | 2,978 / 719 / 92.50% (0/0) | 2,978 / 719 / 92.50% (0/0) |
+| draw `5g0t10` | 2,956 / 826 / 93.22% | 2,957 / 814 / 93.11% (3/0) | 2,974 / 747 / 93.59% (15/8) | 2,974 / 748 / 93.46% (15/8) |
+| draw `5g5t10` | 2,988 / 589 / 92.83% | 2,988 / 587 / 92.80% (1/0) | 2,995 / 532 / 92.89% (13/1) | 2,995 / 532 / 92.86% (13/1) |
+| income `2g0t10` | 3,015 / 1,246 / 88.82% | 3,020 / 1,228 / 88.63% (23/14) | 3,031 / 1,164 / 88.95% (28/0) | 3,026 / 1,179 / 88.74% (29/10) |
+| income `2g5t10` | 3,032 / 1,124 / 88.66% | 3,023 / 1,168 / 88.52% (9/23) | 3,032 / 1,119 / 88.66% (5/0) | 3,023 / 1,168 / 88.52% (9/23) |
+| income `5g0t10` | 2,949 / 1,696 / 88.19% | 2,991 / 1,323 / 88.93% (30/8) | 2,997 / 1,480 / 89.65% (25/10) | 3,027 / 1,191 / 89.55% (32/5) |
+| income `5g5t10` | 3,040 / 1,040 / 88.93% | 3,043 / 972 / 88.91% (20/11) | 3,056 / 884 / 89.15% (23/6) | 3,052 / 865 / 89.01% (23/9) |
+
+The X 0 keys, the `'end'` tables, the cap levels and the reading are the spec's ("The measurement"), unchanged. In short: the cap is
+the clear gain (at 25% it never raises failed years in total at any key, set or timing); net sizing alone lowers failed years at every
+lifelong key and the 5-year glide but holds about 52-60% of the gross dollars at the same N, so it costs at 2 years with a glide
+(income `2g5t10` 23 households worse) and Monte Carlo is slightly lower at five of the eight keys (three of them the gated 5-year keys); with the cap the two overlap, and Monte Carlo
+prefers gross with the cap at most keys. Step 6 chooses the size and the unit together.
+
+**AC7, the bridge and the early set (reported).** The 24 brokerage-heavy early retirees, V1, glide 5, bridge 0 / 3 / 5, X 0 and 10,
+`--sizing gross,net --cap 0,10,25` (lasting of 1,264 / failed years / sum of the medians; Monte Carlo survivors of 12,000). **Net equals
+gross to the bit** in all 864 net keys (every field): the early households retire at 50 (single) or 52 (couple) with Social Security
+from 67 and no pension, and with the 5-year glide the reserve is gone by 55 / 57, so no window that sizes a non-zero reserve reaches a
+benefit and the window takes the gross expression; the bridge's target is never netted or capped (Vitest pins it, case 7). The gross, uncapped columns equal Step 3's AC6
+table. **The cap at 25 rarely binds**: with 2 reserve years it changes 1 household at bridge 0 (1 better) and none at bridge 3 and 5;
+with 5 years it changes 18-19 households per key:
+
+| Key | Uncapped | Cap 25 (better / worse) | Cap 10 (better / worse) |
+|---|---|---|---|
+| `5g5b0` | 1,166 / 1,657 / $196.9M; MC 10,458 | 1,170 / 1,651 / $198.8M; 10,466 (5/3) | 1,166 / 1,780 / $202.4M; 10,471 (7/9) |
+| `5g5b3` | 1,136 / 2,354 / $168.3M; MC 10,345 | 1,139 / 2,232 / $170.8M; 10,363 (8/3) | 1,151 / 2,161 / $181.7M; 10,397 (12/6) |
+| `5g5b5` | 1,089 / 3,737 / $147.6M; MC 10,076 | 1,095 / 3,557 / $148.4M; 10,108 (12/1) | 1,110 / 3,246 / $156.7M; 10,150 (15/3) |
+| `5g5b0t10` | 1,168 / 1,541 / $191.6M; MC 10,444 | 1,174 / 1,452 / $194.4M; 10,466 (8/2) | 1,179 / 1,476 / $199.7M; 10,490 (11/3) |
+| `5g5b3t10` | 1,150 / 2,005 / $172.5M; MC 10,364 | 1,157 / 1,937 / $175.5M; 10,388 (7/3) | 1,155 / 1,897 / $187.4M; 10,423 (6/8) |
+| `5g5b5t10` | 1,108 / 3,095 / $152.5M; MC 10,110 | 1,114 / 2,935 / $154.4M; 10,150 (9/4) | 1,119 / 2,691 / $161.8M; 10,224 (7/8) |
+| `2g5b0` / `2g5b0t10` | 1,171 / 1,574; 1,167 / 1,505 | 1,171 / 1,573; 1,167 / 1,504 (1/0 each) | 1,174 / 1,506; 1,173 / 1,411 (9/2; 11/1) |
+
+Cap 10 binds in almost every household (20-24 per key) and lowers failed years at every key but `5g5b0` (1,657 -> 1,780); it is a
+much smaller reserve, not a recommendation. Cap 25 never raises failed years on this set.
+
+**The search at the chosen settings** (reported; the bond settings searched as built, neither new setting searched, decision 9):
+`--glide 0,5 --trigger 10 --sizing net --cap 25 --search-trigger 10 --search-sizing net --search-cap 25` against the same search at
+gross, uncapped (`--search-trigger 10`; on the draw set it reproduces Step 3's X 10 table exactly). Winners by size (0 years / glided /
+lifelong) and the winners summed (lasting / failed years, each at its own settings):
+
+| Set, ranking | Gross, X 10 | Net, cap 25, X 10 | Winners that differ |
+|---|---|---|---|
+| draw `histSurvive` | 18 / 27 / 3; 3,024 / 363 | 13 / 31 / 4; 3,027 / 351 | 41 of 96 (both rankings) |
+| draw `histWorst` | 19 / 25 / 4; 3,010 / 422 | 14 / 29 / 5; 3,016 / 386 | |
+| income `histSurvive` | 9 / 38 / 1; 3,111 / 564 | 7 / 36 / 5; 3,119 / 509 | 60 of 96 (both rankings) |
+| income `histWorst` | 12 / 35 / 1; 3,088 / 653 | 10 / 34 / 4; 3,094 / 628 | |
+
+Under net sizing with the cap the search picks more years (mean winning size, draw `histSurvive` 2.60 -> 3.46 years, income 3.35 ->
+4.19; among the non-zero winners 4.17 -> 4.74 and 4.13 -> 4.90), as net years are smaller in dollars; more households keep a reserve
+(draw: 0-year winners 18 -> 13 and 19 -> 14), and a few more lifelong winners appear (the cap bounds a lifelong reserve in a fall).
+The winners summed improve slightly under both rankings in both sets. Every status `ok`; per search median 2.5-3.9 s, max 8.9 s;
+plans ranked median 18-19, max 31 (gross: max 34); 96 searches 152-169 s wall per set at `--jobs 3`.
+
+**Cost.** `guaranteedIncomeAt` returns a number and the window lives in two per-run `Float64Array(16)`s made only under `'net'`, so no
+per-year allocation. Off (`'gross'`, cap 0) the run does a few more cheap operations and allocates nothing more: per year a
+short-circuited `sizeNet && ...` at the year top and one more field (`reserveCappedAt`, null) in the MAGI iteration's scalar snapshot;
+per pass the `windowG` ternaries of the two targets (`reserveCutD`, `bondBase` / `stdBase`, the same gross expressions) and one
+`capF > 0` test; `pensionIncome` reads each partner through the shared `pensionOf` (once per year); and per run the ladder's
+`reserveExpense` argument (`projectedExpense` itself) and the result's two new fields. The plain runs, income set, 18 keys at X 0
+and 10, `--plain-only`, one after another on an otherwise idle scan queue: `--sizing gross` 49 s and 47 s, `--sizing net` 49 s and
+49 s (within noise). The `--std-mc` scans: base 163-187 s per set and timing (10 keys), head 614-719 s (50 keys).
+
+**The off-path bench (Task 6 and its fix round).** `node tests/bench_runs_interleaved.js` on the default household (base `1a7c4267`,
+head this branch, the off path) first read as about 2-4% slower on `simulate()` (two runs, 11 and 21 rounds: -1.4% to +6.6% per
+state, 11 of 12 not faster). A closer look found no regression beyond noise:
+- The bench is biased by page order: the base tree against itself (`--base` = the same tree, 31 rounds) reads -3.7%, -1.6%, -2.2% and
+  -0.7% on `simulate()` (mean of the six states per run), so one run's mean moves by about 3 points with nothing changed (single states by up to 5). Head against
+  base, 31 rounds, three runs: +1.7%, -0.8%, +3.3% (and +1.5% in a fourth); the trees swapped (head as `--base`): base -3.7%, -0.9%,
+  -2.8% against head. Averaging the two directions (+1.5% and -2.5%) cancels the order bias and puts head at about +2%, within the run-to-run spread.
+- The bisect at 31 rounds (each tree against base, one run): Task 1 (`3d620b62`) -1.6%, Task 2 (`81b9b043`) +6.3%, its fix (`a1df5de6`)
+  +1.2%, Task 4's fix (`4b3ec1e8`, the head's engine) -2.8%: no step that holds across runs (the Task 2 fix changed nothing on the off
+  path, and the same engine reads +1.5% and -2.8%).
+- The engine alone in plain Node, without the browser (a throwaway script: `runProjection` through `tests/helpers/engine-node.mjs`,
+  the default household, 400 standard runs at retirement ages 55-62 per timing, 15 timings after warm-up; one process per tree and
+  round, the order alternating, 12 rounds, nothing else running): base 360.9 ms, head 361.6 ms (median of the rounds' medians,
+  +0.2%; per-round head / base -4.1% to +5.9%, median +0.6%). 120 historical bucket-mode runs (`historicalYearSource`, the
+  `__test_HIST` rows) the same way: base 124.1 ms, head 125.1 ms (+0.8%; per round -7.2% to +7.6%, median +0.8%).
+So no `src/` change: the engine's off path costs nothing measurable, and the browser bench's residual (about +2%) is within its own run-to-run spread. `npm run test:ui` 54 of 54 (487 s).
+
+**Gotchas.**
+- The scan's keys name only what differs from the default: `2g0t10-net-c25`, while the scratch wrote `2g0t10-win-c25` and `2g0t0-gross-c0`;
+  a comparison maps them in a throwaway script, never in the committed scan.
+- Net sizing at the same N is a smaller reserve (about 52-60% of the gross dollars on the income set), so comparing net and gross at
+  the same N mixes the unit and the size; the size table in the spec compares them at a similar dollar size.
+- A no-benefit household that sets `'net'` gets the same figures but a different fingerprint, so a saved cliff plan reads as stale
+  (decision 14, accepted).
+
+**The Fable review's fixes (2026-12-14).** A read-only second-opinion review found no engine issue. The fixes took no `src/` engine
+change:
+- I1, the tests: `tests/unit/us/bond-net-sizing.test.js` gained hand-computed runs for the rules only the scan's match with the
+  scratch had guarded: the bucket mode's net target, the window at 3% inflation (G priced at the year's own level, not year t + k's
+  or 1), the build's survivor tranches (`y >= deathYear`, A dying inside the ladder: 312,000), `reserveCappedToday` at a non-zero
+  exponent, Partner B dying inside the window (A's pension kept), a `pia` couple with a spousal excess, and the cap's
+  inherited-account term (162 to 198 checks). All passed on the first run except one assertion of the test's own: at 3% inflation a
+  rising target is topped up by the surplus in brokerage bonds (`routeSurplus`), not in traditional, so that case reads the whole
+  reserve.
+- M1: the zero-ladder readout said "no reserve is bought", which can be false later (the maintained target is recomputed each year;
+  long-term care, a death or a benefit cut can buy bonds later). It now reads "... cover your spending in the reserve's years from
+  retirement: no reserve is bought at retirement (a later rise in spending or fall in benefits can still bring one)."
+- M2: the cap's tip said "Once the reserve is built", but the cap starts in the first maintained year, `floor(rotationEndYear) + 1`,
+  which is the retirement year for every plan retiring in year 1 or later (`rotationEndYear = retirementYear - 1`, also Held and
+  Start buying Now, whose reserves are complete earlier) and year 0 for a plan retiring this year. The tip now says "From retirement
+  on (from the start, for a plan that retires this year) ...; before retirement it is not capped".
+- Decision 15: the claiming card says what the search holds fixed under net sizing (one last line under the grid; gross or no
+  reserve: unchanged). The search runs every choice with the net sizing, so each choice's reserve follows its own benefits.
+- Left for Step 6: M3 (`ssStreamKey` does not reach the window's years past the plan end; noted in `us-social-security.md`), M4
+  (`survivorSpendingPct` above 100 handled differently by the ladder and the window), M5 (a fractional retirement year mixes two
+  exponents in the capped readout), M6 (rename `survivorCut` to `survivorShare`), M7, M8 (the sizing tip omits the survivor cut).
