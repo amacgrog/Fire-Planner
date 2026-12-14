@@ -1,6 +1,6 @@
 # Bond reserve, Step 5 (PR B): size the reserve on the net draw, with a cap
 
-Status: design, 2026-12-13. Decisions 1-10 are the owner's (recommendations below; not yet decided); nothing is built until the owner says go. Plan:
+Status: decided 2026-12-13 (the owner took all 15 recommendations); built on branch claude/modest-bose-ca489e (US V241). Plan:
 `docs/superpowers/plans/2026-12-13-bond-reserve-step-5-net-sizing.md`. Roadmap and earlier decisions: Steps 0-1
 (`2026-12-10-bond-reserve-steps-0-1-design.md`, O1-O7), Step 2 (`2026-12-12-bond-reserve-step-2-glide-design.md`, G1-G9), Step 4
 (`2026-12-12-bond-reserve-step-4-held-now-design.md`, H1-H17, N1-N6), Step 3 (`2026-12-13-bond-reserve-step-3-trigger-design.md`,

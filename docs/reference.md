@@ -8230,7 +8230,7 @@ built, V240), run in a scratch worktree with the head's scan script and `tests/u
 The X 0 keys, the `'end'` tables, the cap levels and the reading are the spec's ("The measurement"), unchanged. In short: the cap is
 the clear gain (at 25% it never raises failed years in total at any key, set or timing); net sizing alone lowers failed years at every
 lifelong key and the 5-year glide but holds about 52-60% of the gross dollars at the same N, so it costs at 2 years with a glide
-(income `2g5t10` 23 households worse) and Monte Carlo is slightly lower at three keys; with the cap the two overlap, and Monte Carlo
+(income `2g5t10` 23 households worse) and Monte Carlo is slightly lower at five of the eight keys (three of them the gated 5-year keys); with the cap the two overlap, and Monte Carlo
 prefers gross with the cap at most keys. Step 6 chooses the size and the unit together.
 
 **AC7, the bridge and the early set (reported).** The 24 brokerage-heavy early retirees, V1, glide 5, bridge 0 / 3 / 5, X 0 and 10,
