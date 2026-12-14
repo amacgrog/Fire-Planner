@@ -1,4 +1,4 @@
-# Bond reserve Step 6: the defaults, the bond search back on, the Canada port (design)
+# Bond reserve Step 6: the US defaults and the bond search back on (design)
 
 Status: draft, 2026-12-14. Owner decisions so far: D1-D3 (below). Earlier steps: Steps 0-1
 (`2026-12-10-bond-reserve-steps-0-1-design.md`), Step 2 (`2026-12-12-bond-reserve-step-2-glide-design.md`), Step 4
@@ -13,9 +13,9 @@ Steps 2-5 built four reserve settings: the glide to stocks (`bondGlideYears`), t
 Step 1 measured as worse than no reserve in most households: 2 years held for life (US), 5 years held for life (Canada). The
 measurements say the settings together turn the reserve from a cost into a gain (Step 3: with the trigger and a glide, every reserve
 setting beats no reserve in US history and in most other countries' stretches). Step 6 gives every new plan those settings, lets
-the history search find a reserve again, and brings Canada to the same engine.
+the history search find a reserve again. Canada is not in Step 6 (D4): it lacks Steps 2-5, so it is a later series of its own.
 
-The owner's rules (2026-12-13) shape all three parts: the optimum is flat, so the planner names a range that held up, never one
+The owner's rules (2026-12-13) shape both parts: the optimum is flat, so the planner names a range that held up, never one
 "optimal" figure; it says which goal a recommendation serves; the copy says "these reserve shapes held up in history and
 simulation", never "your optimal reserve".
 
@@ -25,7 +25,8 @@ simulation", never "your optimal reserve".
 |---|---|---|
 | D1 | Which measure picks the defaults, `histSurvive` or `histWorst`? | **Both: the default comes from the overlap.** For each measure, the settings within the material margin of that measure's best on every source (below) form its range; the default is chosen inside the overlap of the two ranges. If they do not overlap, the figures go to the owner, who chooses. A user who wants one goal runs the history search on it (the card already offers both). |
 | D2 | Do saved plans move to the new defaults? | **No.** A save with no key for a new-default setting reads it as off (its value before Step 6); only a new plan and Reset get the new defaults. Matches Step 0's anti-goal "a saved plan changing". |
-| D3 | How is the work split? | **Measure first, then three PRs:** PR 1 the US defaults (measurement, defaults, save migration, snapshots); PR 2 the US search and card; PR 3 the Canada port. |
+| D3 | How is the work split? | **Measure first, then two PRs:** PR 1 the US defaults (measurement, defaults, save migration, snapshots); PR 2 the US search and card. |
+| D4 | Does Step 6 port the reserve to Canada? | **No, later (owner, 2026-12-14).** Canada has none of Steps 2-5 (no glide, trigger, net sizing, cap or day-one placement) and no history search, so a port is a series of its own, not a defaults PR. Noted below ("Later: the Canada reserve series") and in `docs/roadmap.md`. No Canada file changes in Step 6; Canada's badge stays V111. |
 
 ## Scope
 
@@ -35,10 +36,7 @@ simulation", never "your optimal reserve".
   `npm run snapshot:update`); US badge V242. No search change, no card change.
 - **PR 2 (US search and card).** `HISTORY_BOND_SEARCH` on; the search keeps the shapes close to its winner; the card names the range,
   the goal it served and how close the next shapes came; the owned-bonds floor (Step 4, N6); US badge V243.
-- **PR 3 (Canada port).** Canada's engine gains the glide, the trigger, net sizing (CPP, OAS, pensions) and the cap; a synthetic
-  Canada measuring set; Canada's defaults by the same overlap rule; the same save migration; Canada badge V112. Canada has no
-  history search or optimizer, so PR 2 has no Canada half.
-- **Not in Step 6:** a real-yield (TIPS) ladder; a valuation (CAPE) signal; moving held brokerage bonds into the retirement accounts
+- **Not in Step 6:** the Canada reserve (D4, below); a real-yield (TIPS) ladder; a valuation (CAPE) signal; moving held brokerage bonds into the retirement accounts
   and the brokerage rule after AC6 (roadmap loose ends); switching the product's Monte Carlo to other chunk lengths (Step 3's
   separate proposal); the Step 5 minors M3-M8 except where a default makes one user-visible (below).
 
@@ -48,7 +46,6 @@ Goals:
 - A new US plan gets a reserve that held up under both history goals, across US history (both timings), Monte Carlo at several
   chunk lengths and other countries' history, on the draw, income and early-retiree sets.
 - The history search can recommend a reserve again, and the card states a range and the goal it served.
-- Canada computes the same reserve rules and gets defaults by the same rule.
 
 Non-goals:
 - A per-household default (the search is that).
@@ -229,7 +226,11 @@ The history result's summary gains, when the bond settings were searched:
   Apply.
 - `npm test`, `npm run test:ui`.
 
-## PR 3: the Canada port
+## Later: the Canada reserve series (not in Step 6, D4)
+
+Recorded so the later series starts from what was found here. It gets its own spec, plan and reviews; nothing below is built
+in Step 6. Its open questions: Q1 (port the retire-now day-one placement; recommended yes), C7 (OAS counted gross of the
+recovery tax in net sizing) and C8 (Canada takes the US default when it is in Canada's overlap).
 
 ### What Canada has
 
@@ -265,13 +266,13 @@ Read both planners side by side first (CLAUDE.md, "US vs. Canada"). Each rule is
   explain); otherwise the owner chooses.
 - The save migration (D2) for Canada's `bondYears` 5 and the four new keys.
 
-### PR 3 acceptance criteria
+### Its acceptance criteria (draft)
 
 - **Nothing moves when off:** with the old values pinned, Canada's golden figures, `tests/snapshots/canada.json` and every Canada
   suite are unchanged; `tests/survivor_symmetry.js` passes.
 - **The rules:** a Canada Vitest suite per rule, hand-computed, as the US suites (`bond-glide`, `bond-trigger`, `bond-net-sizing`),
   including a survivor case and an OAS-recovery household for net sizing.
-- **Canada's measurement** in `docs/reference.md`; `canada-tax.md` / `engine.md` updated; badge V112; `npm test`, `npm run test:ui`.
+- **Canada's measurement** in `docs/reference.md`; `canada-tax.md` / `engine.md` updated; the Canada badge bumped; `npm test`, `npm run test:ui`.
 
 ## Process
 
@@ -286,17 +287,9 @@ the baselines, the owner's go before pushing. PR 1's measurement is run and writ
 - C4: the early set runs V1 at sizes 2, 3, 5 only.
 - C5: net keys are their own keys; net at 6 and 8 years is run so a dollar-similar comparison exists.
 - C6: the card checks the range in the product's Monte Carlo, or drops "and in simulation" if that is too slow.
-- C7: Canada's OAS counts gross of the recovery tax in net sizing.
-- C8: Canada takes the US default when it is in Canada's overlap.
-
-## Open questions for the owner
-
-- Q1: Port Step 4's retire-now day-one placement to Canada in PR 3 (recommended), or leave Canada's retire-now plans building the
-  reserve as today?
 
 ## What's left to the builder
 
 - The Stage A shortlist's exact keys once the US history runs are in.
 - The scan's patch text for `--mc-block` and `--hist` (Step 3's scratch lines are the reference).
 - The mechanism that tells `normalizeState` a raw object is a loaded save.
-- The Canada scan's form.
