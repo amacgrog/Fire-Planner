@@ -8273,15 +8273,30 @@ The winners summed improve slightly under both rankings in both sets. Every stat
 plans ranked median 18-19, max 31 (gross: max 34); 96 searches 152-169 s wall per set at `--jobs 3`.
 
 **Cost.** `guaranteedIncomeAt` returns a number and the window lives in two per-run `Float64Array(16)`s made only under `'net'`, so no
-per-year allocation; off, the year loop adds one boolean test. The plain runs, income set, 18 keys at X 0 and 10, `--plain-only`, one
-after another on an otherwise idle scan queue: `--sizing gross` 49 s and 47 s, `--sizing net` 49 s and 49 s (within noise). The
-`--std-mc` scans: base 163-187 s per set and timing (10 keys), head 614-719 s (50 keys). `node tests/bench_runs_interleaved.js` on
-the default household (base `1a7c4267`, head this branch, `'gross'`, the off path), two interleaved runs (11 and 21 rounds), base -> head medians: 400 `simulate()` tx 233 -> 240 / 235 -> 241 ms,
-  ca 283 -> 279 / 268 -> 272, ny 289 -> 292 / 286 -> 293, pa 259 -> 265 / 267 -> 273, ct 319 -> 319 / 305 -> 324, wa 229 -> 241 / 241 ->
-  257 (-1.4% to +6.6%, 11 of 12 not faster); 120 historical runs -7.1% to +7.9% (mixed). The standard path reads as about 2-4% slower
-  with both settings off: within the interleaved bench's noise per state, but consistently in one direction; not localized (the off
-  path's changes: the cap and sizing tests per year, `reserveCappedAt` in the scalar snapshot, `pensionIncome` through the shared
-  `pensionOf`, the ladder's `reserveExpense` argument). `npm run test:ui` 54 of 54 (487 s).
+per-year allocation. Off (`'gross'`, cap 0) the run does a few more cheap operations and allocates nothing more: per year a
+short-circuited `sizeNet && ...` at the year top and one more field (`reserveCappedAt`, null) in the MAGI iteration's scalar snapshot;
+per pass the `windowG` ternaries of the two targets (`reserveCutD`, `bondBase` / `stdBase`, the same gross expressions) and one
+`capF > 0` test; `pensionIncome` reads each partner through the shared `pensionOf` (once per year); and per run the ladder's
+`reserveExpense` argument (`projectedExpense` itself) and the result's two new fields. The plain runs, income set, 18 keys at X 0
+and 10, `--plain-only`, one after another on an otherwise idle scan queue: `--sizing gross` 49 s and 47 s, `--sizing net` 49 s and
+49 s (within noise). The `--std-mc` scans: base 163-187 s per set and timing (10 keys), head 614-719 s (50 keys).
+
+**The off-path bench (Task 6 and its fix round).** `node tests/bench_runs_interleaved.js` on the default household (base `1a7c4267`,
+head this branch, the off path) first read as about 2-4% slower on `simulate()` (two runs, 11 and 21 rounds: -1.4% to +6.6% per
+state, 11 of 12 not faster). A closer look found no regression beyond noise:
+- The bench is biased by page order: the base tree against itself (`--base` = the same tree, 31 rounds) reads -3.7%, -1.6%, -2.2% and
+  -0.7% on `simulate()` (mean of the six states per run), so one run's mean moves by about 3 points with nothing changed (single states by up to 5). Head against
+  base, 31 rounds, three runs: +1.7%, -0.8%, +3.3% (and +1.5% in a fourth); the trees swapped (head as `--base`): base -3.7%, -0.9%,
+  -2.8% against head. Averaging the two directions (+1.5% and -2.5%) cancels the order bias and puts head at about +2%, within the run-to-run spread.
+- The bisect at 31 rounds (each tree against base, one run): Task 1 (`3d620b62`) -1.6%, Task 2 (`81b9b043`) +6.3%, its fix (`a1df5de6`)
+  +1.2%, Task 4's fix (`4b3ec1e8`, the head's engine) -2.8%: no step that holds across runs (the Task 2 fix changed nothing on the off
+  path, and the same engine reads +1.5% and -2.8%).
+- The engine alone in plain Node, without the browser (a throwaway script: `runProjection` through `tests/helpers/engine-node.mjs`,
+  the default household, 400 standard runs at retirement ages 55-62 per timing, 15 timings after warm-up; one process per tree and
+  round, the order alternating, 12 rounds, nothing else running): base 360.9 ms, head 361.6 ms (median of the rounds' medians,
+  +0.2%; per-round head / base -4.1% to +5.9%, median +0.6%). 120 historical bucket-mode runs (`historicalYearSource`, the
+  `__test_HIST` rows) the same way: base 124.1 ms, head 125.1 ms (+0.8%; per round -7.2% to +7.6%, median +0.8%).
+So no `src/` change: the engine's off path costs nothing measurable, and the browser bench's residual (about +2%) is within its own run-to-run spread. `npm run test:ui` 54 of 54 (487 s).
 
 **Gotchas.**
 - The scan's keys name only what differs from the default: `2g0t10-net-c25`, while the scratch wrote `2g0t10-win-c25` and `2g0t0-gross-c0`;
