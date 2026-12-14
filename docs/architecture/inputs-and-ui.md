@@ -454,9 +454,9 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   `bondYears` 0. The sizing is a two-button group (`#bondSizeGrossBtn` / `#bondSizeNetBtn`, `wireBondBuyButtons`, active / `aria-checked`
   in `syncControls`). The readout (`#bondLadderSub`, `render.js`) says "projected net costs" under net, "Your Social Security and
   pensions cover your spending in the reserve's years from retirement: no reserve is bought at retirement (a later rise in spending
-  can still bring one)." when the net ladder is 0 (only the window from retirement is covered: the maintained target is recomputed
-  each year, so long-term care, a death or a benefit cut later can still buy bonds; Fable review M1) (the owned sliders then say the owned
-  bonds are counted as stocks: `reserveYearToday` is 0, no division), and "Capped at X% of savings: N years ..." when `reserveCappedAt`
+  or fall in benefits can still bring one)." when the net ladder is 0. Only the window from retirement is covered: the maintained
+  target is recomputed each year, so long-term care, a death or a benefit cut later can still buy bonds (Fable review M1). The owned
+  sliders then say the owned bonds are counted as stocks (`reserveYearToday` is 0, no division), and "Capped at X% of savings: N years ..." when `reserveCappedAt`
   (nominal, that year's price level, deflated at the plan's inflation) is below the fill. The printed report adds "Bonds sized on" and
   "Bond cap" rows only when set. [engine.md](engine.md) has the engine side.
 - **Bonds you own now (US, bond reserve Step 4).** `bondNowTradPct`, `bondNowRothPct`, `bondNowTaxablePct` (whole percent, 0-100,

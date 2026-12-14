@@ -183,7 +183,7 @@ so the build window is never capped.
 - **The readout** ("N years of projected costs funded", `bondLadderSub`): under net, "years of projected net costs" (the unit is the
   net ladder's average year). When the net ladder is 0 (benefits cover the spending in every reserve year): "Your Social Security and
   pensions cover your spending in these years: no reserve is bought." (As built, after the Fable review's M1: "... in the reserve's
-  years from retirement: no reserve is bought at retirement (a later rise in spending can still bring one)", since the maintained
+  years from retirement: no reserve is bought at retirement (a later rise in spending or fall in benefits can still bring one)", since the maintained
   target is recomputed each year and a later cost can still buy bonds.) With a cap that binds at retirement, the readout's figure (the
   reserve held at the fill, before the first maintained year's trim) would overstate what is kept: the readout shows the capped size
   ("capped at X% of savings: N years") when the first retired year's capped target is below the fill.

@@ -214,7 +214,7 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
     bridgeShortNote.textContent = bridgeShort > 0 && !retireNowBuild ? `Bridge short by ${money(bridgeShort)}: the brokerage account is too small.` : '';
     document.getElementById('bondLadderSub').textContent =
       netSized && !selected.ladderTarget
-        ? "Your Social Security and pensions cover your spending in the reserve's years from retirement: no reserve is bought at retirement (a later rise in spending can still bring one)."
+        ? "Your Social Security and pensions cover your spending in the reserve's years from retirement: no reserve is bought at retirement (a later rise in spending or fall in benefits can still bring one)."
         : cappedYears !== null && cappedYears < fundedYears
           ? `Capped at ${getBondCapPct(state)}% of savings: ${cappedYears.toFixed(1)} years of ${unit} funded`
           : `${fundedYears.toFixed(1)} years of ${unit} funded`;

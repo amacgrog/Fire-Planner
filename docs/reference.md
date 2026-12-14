@@ -8317,7 +8317,7 @@ change:
   reserve.
 - M1: the zero-ladder readout said "no reserve is bought", which can be false later (the maintained target is recomputed each year;
   long-term care, a death or a benefit cut can buy bonds later). It now reads "... cover your spending in the reserve's years from
-  retirement: no reserve is bought at retirement (a later rise in spending can still bring one)."
+  retirement: no reserve is bought at retirement (a later rise in spending or fall in benefits can still bring one)."
 - M2: the cap's tip said "Once the reserve is built", but the cap starts in the first maintained year, `floor(rotationEndYear) + 1`,
   which is the retirement year for every plan retiring in year 1 or later (`rotationEndYear = retirementYear - 1`, also Held and
   Start buying Now, whose reserves are complete earlier) and year 0 for a plan retiring this year. The tip now says "From retirement

@@ -117,7 +117,9 @@ const undo = async (page) => { await page.click('#undoBtn'); await page.evaluate
     await claim.page.click('#bondSizeNetBtn');
     await claim.page.locator('#bondYears').fill('0');
     await claim.page.locator('#bondYears').dispatchEvent('change');
-    assert(!(await claimLines(claim.page)).lines.includes(BOND_NOTE), 'no note under net with no reserve');
+    const none = await claimLines(claim.page);
+    assert(none.status === 'ok' && none.fresh && none.lines.length > 0, 'the claiming card searched with no reserve: ' + JSON.stringify(none));
+    assert(!none.lines.includes(BOND_NOTE), 'no note under net with no reserve');
     assert.deepStrictEqual(claim.errors, [], 'no page errors on the claiming card');
 
     const m = await open(browser, { width: 390, height: 844 });
