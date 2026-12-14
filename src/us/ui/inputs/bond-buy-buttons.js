@@ -1,4 +1,4 @@
-// Wiring for the bond reserve buy start buttons (before retirement / now), the method panel's US-only clauses (bond buy and down year) and the scenario Withdrawals tip's down-market sentence
+// Wiring for the bond reserve buy start buttons (before retirement / now), the sizing buttons (full expenses / net of benefits), the method panel's US-only clauses (bond buy and down year) and the scenario Withdrawals tip's down-market sentence
 
 import { applyEdit } from '../../../shared/core/edits.js';
 import { choiceEditLabel } from '../../../shared/ui/inputs/field-edit.js';
@@ -15,7 +15,18 @@ import { syncControls } from './sync-controls.js';
     saveInputs();
   }
 
+  function setBondSizing(value) {
+    applyEdit(choiceEditLabel('Size the bonds on', 'bondSizing', { gross: 'bondSizeGrossBtn', net: 'bondSizeNetBtn' }), (s) => {
+      s.bondSizing = value;
+    });
+    syncControls();
+    render();
+    saveInputs();
+  }
+
   export function wireBondBuyButtons() {
+    document.getElementById('bondSizeGrossBtn').addEventListener('click', () => setBondSizing('gross'));
+    document.getElementById('bondSizeNetBtn').addEventListener('click', () => setBondSizing('net'));
     document.getElementById('bondBuyRetireBtn').addEventListener('click', () => setBondBuyStart('retire'));
     document.getElementById('bondBuyNowBtn').addEventListener('click', () => setBondBuyStart('now'));
     insertBondBuyMethodClause();

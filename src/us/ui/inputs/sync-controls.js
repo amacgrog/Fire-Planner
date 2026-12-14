@@ -93,6 +93,14 @@ import { syncSsSurvivorStart } from './ss-survivor-inputs.js';
       document.getElementById(id).setAttribute('aria-checked', active);
     });
     [
+      ['bondSizeGrossBtn', 'gross'],
+      ['bondSizeNetBtn', 'net'],
+    ].forEach(([id, value]) => {
+      const active = state.bondSizing === value;
+      document.getElementById(id).classList.toggle('active', active);
+      document.getElementById(id).setAttribute('aria-checked', active);
+    });
+    [
       ['bondBuyRetireBtn', 'retire'],
       ['bondBuyNowBtn', 'now'],
     ].forEach(([id, value]) => {

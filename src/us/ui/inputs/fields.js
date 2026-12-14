@@ -85,6 +85,8 @@ import { getBondYears, getBridgeYears } from '../../../shared/core/projection/ye
     { key: 'cash', type: 'number' },
     { key: 'cashReserve', type: 'number', out: (v) => money(v), outSync: 'controls', resync: true },
     { key: 'bondYears', type: 'number' },
+    { key: 'bondSizing', type: 'choice', manual: true, values: ['gross', 'net'], fallback: 'gross', mcp: true },
+    { key: 'bondCapPct', type: 'number', min: 0, max: 50 },
     { key: 'bondGlideYears', type: 'number', min: 0, max: 15 },
     { key: 'bondDrawdownPct', type: 'number', min: 0, max: 50 },
     { key: 'bridgeBondYears', type: 'number' },

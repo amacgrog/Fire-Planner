@@ -448,6 +448,15 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   and the note under it (from the constants), so every path that changes the percent relabels it. Both keys are left out of `monteCarloSeed` by name (the
   same paths with and without a cut), and `fingerprintJson` drops them while the percent is 0, so no saved plan goes stale
   until a cut is set. The group summary and the printed report show the cut while it is on.
+- **Bond reserve sizing and cap (US, bond reserve Step 5).** `bondSizing` (`'gross'` default | `'net'`; a `FIELDS` choice, `manual`,
+  `mcp`, so the choice guard in `normalizeState` covers it with no explicit line) and `bondCapPct` (whole percent 0-50, default 0; a
+  `FIELDS` number with `min` / `max`, rounded and clamped in `normalizeState`), both after `bondYears` and before the glide, visible at
+  `bondYears` 0. The sizing is a two-button group (`#bondSizeGrossBtn` / `#bondSizeNetBtn`, `wireBondBuyButtons`, active / `aria-checked`
+  in `syncControls`). The readout (`#bondLadderSub`, `render.js`) says "projected net costs" under net, "Your Social Security and
+  pensions cover your spending in these years: no reserve is bought." when the net ladder is 0 (the owned sliders then say the owned
+  bonds are counted as stocks: `reserveYearToday` is 0, no division), and "Capped at X% of savings: N years ..." when `reserveCappedAt`
+  (nominal, that year's price level, deflated at the plan's inflation) is below the fill. The printed report adds "Bonds sized on" and
+  "Bond cap" rows only when set. [engine.md](engine.md) has the engine side.
 - **Bonds you own now (US, bond reserve Step 4).** `bondNowTradPct`, `bondNowRothPct`, `bondNowTaxablePct` (whole percent, 0-100,
   default 0): the share of the traditional, Roth and brokerage balances that is in bonds today, read by the engine only under
   `bondStart: 'build'` with a reserve or a bridge ([engine.md](engine.md), "The bonds you own now and the retire-now purchase").

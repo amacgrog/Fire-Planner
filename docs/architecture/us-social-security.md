@@ -351,3 +351,10 @@ seed by name, and the fingerprint appends them only for a widowed single person 
 engine reads them), each away from its default (`ssWidowed` itself then always). `ssSurvivorCoupleStartAge` (couple survivor PR
 B) is left out of the seed by name, and the fingerprint appends it only for a couple with `survivorEnabled` and a value other
 than `null` (the only time the engine reads it): no saved plan goes stale, and Apply's `null` for the first age keeps it out.
+
+## The reserve under net sizing
+
+With the bond reserve sized on expenses less Social Security and pensions (`bondSizing` `'net'`, bond reserve Step 5), the reserve's
+window reads the benefits the plan pays, so a claiming-age comparison includes the reserve's response: a later claim means smaller
+benefits in the early window years and so a larger reserve before it (owner decision 15). The comparison is of whole plans, not
+of the benefit alone; `bondSizing` `'gross'` (the default) leaves it as it was.
