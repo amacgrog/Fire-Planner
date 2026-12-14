@@ -1,6 +1,6 @@
 # Bond reserve Step 6: the US defaults and the bond search back on (design)
 
-Status: draft, 2026-12-14. Owner decisions so far: D1-D4 (below). Opus spec review 2026-12-14 folded in. Earlier steps: Steps 0-1
+Status: draft, 2026-12-14. Owner decisions so far: D1-D5 (below). Opus spec review and Fable review (2026-12-14) folded in. Earlier steps: Steps 0-1
 (`2026-12-10-bond-reserve-steps-0-1-design.md`), Step 2 (`2026-12-12-bond-reserve-step-2-glide-design.md`), Step 4
 (`2026-12-12-bond-reserve-step-4-held-now-design.md`), Step 3 (`2026-12-13-bond-reserve-step-3-trigger-design.md`), Step 5
 (`2026-12-13-bond-reserve-step-5-net-sizing-design.md`). Measurements: `docs/reference.md`, "Bond reserve Step 1" to "Step 5".
@@ -12,50 +12,53 @@ Steps 2-5 built four reserve settings: the glide to stocks (`bondGlideYears`), t
 (`bondSizing`) and the cap (`bondCapPct`). Each ships off and unsearched, so a user who never opens them still gets the reserve that
 Step 1 measured as worse than no reserve in most households: 2 years held for life. The
 measurements say the settings together turn the reserve from a cost into a gain (Step 3: with the trigger and a glide, every reserve
-setting beats no reserve in US history and in most other countries' stretches). Step 6 gives every new plan those settings, lets
+setting beats no reserve in US history and in most other countries' stretches). Step 6 gives every new plan those settings and lets
 the history search find a reserve again. Canada is not in Step 6 (D4): it lacks Steps 2-5, so it is a later series of its own.
 
 The owner's rules (2026-12-13) shape both parts: the optimum is flat, so the planner names a range that held up, never one
 "optimal" figure; it says which goal a recommendation serves; the copy says "these reserve shapes held up in history and
-simulation", never "your optimal reserve".
+simulation", never "your optimal reserve". (The defaults were measured in history and simulation; the card's search is in market history
+only, so its copy says that, C6.)
 
 ## Owner decisions (2026-12-14)
 
 | # | Question | Decision |
 |---|---|---|
-| D1 | Which measure picks the defaults, `histSurvive` or `histWorst`? | **Both: the default comes from the overlap.** For each measure, the settings within the material margin of that measure's best on every source (below) form its range; the default is chosen inside the overlap of the two ranges. If they do not overlap, the figures go to the owner, who chooses. A user who wants one goal runs the history search on it (the card already offers both). |
+| D1 | Which measure picks the defaults, `histSurvive` or `histWorst`? | **Both: the default comes from the overlap.** For each measure, the settings within the margin of that measure's best on US history form its range; the default is chosen inside the overlap of the two ranges (D5 says which sources set the range and which only guard it). If they do not overlap, the figures go to the owner, who chooses. A user who wants one goal runs the history search on it (the card already offers both). |
 | D2 | Do saved plans move to the new defaults? | **No.** A save with no key for a new-default setting reads it as off (its value before Step 6); only a new plan and Reset get the new defaults. Matches Step 0's anti-goal "a saved plan changing". |
 | D3 | How is the work split? | **Measure first, then two PRs:** PR 1 the US defaults (measurement, defaults, save migration, snapshots); PR 2 the US search and card. |
-| D4 | Does Step 6 port the reserve to Canada? | **No, later (owner, 2026-12-14).** Canada has none of Steps 2-5 (no glide, trigger, net sizing, cap or day-one placement) and no history search, so a port is a series of its own, not a defaults PR. Noted below ("Later: the Canada reserve series") and in `docs/roadmap.md`. No Canada file changes in Step 6; Canada's badge stays V111. |
+| D4 | Does Step 6 port the reserve to Canada? | **No, later.** Canada has none of Steps 2-5 (no glide, trigger, net sizing, cap or day-one placement) and no history search, so a port is a series of its own, not a defaults PR. Noted below ("Later: the Canada reserve series") and in `docs/roadmap.md`. No Canada file changes in Step 6; Canada's badge stays V111. |
+| D5 | What is a default? (Fable review) | **A reserve that is near the best in US history and never clearly loses to no reserve anywhere else.** The sources pull the size opposite ways by far more than any margin (US history `'mid'`, draw set, trigger 10, cap 25: `5g5` 532 failed years against `2g5` 719; the early set with a 5-year bridge: `2g5` 2,345 against `5g5` 3,095; the countries: `5g5` behind no reserve in 6 of 18 stretches, `2g5` in 2), so "near the best on every source" has no answer. US history sets the range; Monte Carlo, the early set and the countries are guards against no reserve. A user who wants the US-history best runs the history search (PR 2). |
 
 ## Scope
 
-- **PR 1 (US defaults).** The scan's new axes (Monte Carlo chunk lengths, other countries' history from an outside data file); the
-  measurement; new US defaults for `bondYears`, `bondGlideYears`, `bondDrawdownPct`, `bondSizing`, `bondCapPct`; the save
-  migration (D2); the copy that names the defaults' evidence; the baselines and snapshots (owner's OK before
-  `npm run snapshot:update`); US badge V242. No search change, no card change.
-- **PR 2 (US search and card).** `HISTORY_BOND_SEARCH` on; the search keeps the shapes close to its winner; the card names the range,
-  the goal it served and how close the next shapes came; the owned-bonds floor (Step 4, N6); US badge V243.
-- **Not in Step 6:** the Canada reserve (D4, below); a real-yield (TIPS) ladder; a valuation (CAPE) signal; moving held brokerage bonds into the retirement accounts
-  and the brokerage rule after AC6 (roadmap loose ends); switching the product's Monte Carlo to other chunk lengths (Step 3's
-  separate proposal); the Step 5 minors M3-M8 except where a default makes one user-visible (below).
+- **PR 1 (US defaults).** The scan's new options (sizes, Monte Carlo chunk lengths, other countries' history from an outside data
+  file, all five settings pinned per key); the countries' build script; the measurement; new US defaults for `bondYears`,
+  `bondGlideYears`, `bondDrawdownPct`, `bondSizing`, `bondCapPct`; the save migration (D2) and its guard test; the note offering an
+  old save the new defaults; one sentence of copy; the baselines and snapshots (owner's OK before `npm run snapshot:update`); US
+  badge V242. No search change, no card change.
+- **PR 2 (US search and card).** `HISTORY_BOND_SEARCH` on; the search keeps the shapes close to its winner; the card names them, the
+  goal they served and how close the next shape came; the owned-bonds floor (Step 4, N6); US badge V243.
+- **Not in Step 6:** the Canada reserve (D4, below); a real-yield (TIPS) ladder; a valuation (CAPE) signal; moving held brokerage
+  bonds into the retirement accounts and the brokerage rule after AC6 (roadmap loose ends); switching the product's Monte Carlo to
+  other chunk lengths (Step 3's separate proposal); the Step 5 minors M3-M8 except where a default makes one user-visible.
 
 ## Goals, non-goals, anti-goals
 
 Goals:
-- A new US plan gets a reserve that held up under both history goals, across US history (both timings), Monte Carlo at several
-  chunk lengths and other countries' history, on the draw, income and early-retiree sets.
-- The history search can recommend a reserve again, and the card states a range and the goal it served.
+- A new US plan gets a reserve that is near the best in US history under both history goals and never clearly loses to no reserve
+  in Monte Carlo at several chunk lengths, on the early-retiree set or in other countries' history (D5).
+- The history search can recommend a reserve again, and the card names the shapes that held up and the goal they served.
 
 Non-goals:
 - A per-household default (the search is that).
-- Searching the trigger, the sizing or the cap (decision S1 below: they are defaults, not search axes).
+- Searching the trigger, the sizing or the cap (S1 below: they are defaults, not search axes).
 - Re-calibrating the measuring households.
 
 Anti-goals (a failure even if it works):
-- A saved plan's figures changing (D2).
+- A saved plan's figures changing by itself (D2).
 - Any copy that calls a setting optimal, best for you, or recommended for you; any figure shown with precision the evidence lacks.
-- A default picked on one source that loses clearly on another (the point of "held up").
+- A default that loses clearly to no reserve on any source (the point of "held up").
 - PR 1 changing anything but the defaults' figures: with the old values set explicitly, every figure equals main's to the bit.
 
 ## PR 1: the US defaults
@@ -64,191 +67,180 @@ Anti-goals (a failure even if it works):
 
 `tests/history_draw_scan.mjs` already has the glide, trigger, sizing, cap and timing axes (`--glide`, `--trigger`, `--sizing`,
 `--cap`, `--timing`, `--std-mc`, the draw, income and early sets), but its plain sizes are fixed (`PLAIN_BY = [0, 2, 5]`; the early
-set builds its keys in `earlyKeys` with `[2, 5]` hard-coded). PR 1 adds, as committed scan options (measurement only, not in `npm test`):
+set builds its keys in `earlyKeys` with `[2, 5]` hard-coded). PR 1 adds, as committed scan options (measurement only, not in
+`npm test`):
 
-- `--sizes 1,2,3,4,5`: the plain view's reserve sizes (default `0,2,5`, so old runs keep their keys; `0` adds `0g0`), on every set: it replaces both `PLAIN_BY` and the early set's
-  sizes in `earlyKeys`.
+- `--sizes 1,2,3,4,5`: the plain view's reserve sizes (default `0,2,5`, so old runs keep their keys; `0` adds `0g0`), on every
+  set: it replaces both `PLAIN_BY` and the early set's sizes in `earlyKeys`.
 - **Every key pins all five settings.** Today the scan sets the trigger, net sizing and cap only when a key asks for them, and
   otherwise inherits the household's value, which is the default. Once PR 1 changes the defaults, every "trigger 0 / gross / cap 0"
-  key (the `2g0` control included) would silently run at the new defaults. PR 1 makes the scan write all five fields (size, glide,
-  trigger, sizing, cap) on every key, so a key means the same before and after the defaults change.
-
+  key (the `2g0` control included) would silently run at the new defaults. The scan writes all five fields on every key, so a key
+  means the same before and after the defaults change.
 - `--mc-block N` and `--mc-block random`: the Monte Carlo chunk length for `--std-mc` (5, the product's, is the default; `random` is
-  Step 3's stationary bootstrap, mean 10, wrapping 2025 to 1928). Done as Step 3's scratch did: a load-time patch of a temporary copy
-  of `src/` through `engine-node.mjs`'s `patches` (Step 3's `SIM` patch lines), so `src/` keeps its fixed 5-year chunks. The scan
-  also records per key the Monte Carlo 10th-percentile real end value (summed), for the worst-case measure. Monte Carlo's survive
-  measure is mean success alone (my call: no failed path-years, so the scan needs no new path record).
-- `--hist FILE`: run the plain view on another return series (a JSON array in `HIST`'s row shape) instead of `HIST`, through the same
-  patch mechanism (Step 3's `HD` patch). The 18 stretches from the Jordà-Schularick-Taylor Macrohistory Database R6 (CC BY-NC-SA
-  4.0) stay outside the repository; the scan only reads a path. The stretch files built for Step 3 are kept in the session notes
-  folder (`step6-scratch/jst-hist/`); the PR records how they were built (Step 3's spec, "Other countries' history").
+  Step 3's stationary bootstrap, mean 10, wrapping 2025 to 1928). Done as Step 3's scratch did: a load-time patch of a temporary
+  copy of `src/` through `tests/helpers/engine-node.mjs`'s `patches` (Step 3's `SIM` patch lines), so `src/` keeps its fixed 5-year
+  chunks. The scan records per key the Monte Carlo failure rate (1 - success) and the 10th-percentile real end value (summed).
+- `--hist FILE`: run the plain view on another return series (a JSON array in `HIST`'s row shape) instead of `HIST`, through the
+  same patch mechanism (Step 3's `HD` patch).
+- **The countries' data, reproducible.** The 18 stretches come from the Jordà-Schularick-Taylor Macrohistory Database R6 (CC
+  BY-NC-SA 4.0), which stays outside the repository. PR 1 commits the script that builds the stretch files from the public JST file
+  (as Step 3's spec, "Other countries' history", describes), with a checksum of the source file and of each stretch file, so a later
+  session can rebuild and verify them. The scan only reads a path.
 - `--summary-defaults`: the population figures per key that the selection rule reads (below), as one JSON block per source.
 
-### The candidates
+### The keys
 
-Staged, because a full grid with Monte Carlo and the countries is too slow (the countries take about 5 minutes a key):
+One small grid, every key run on every source (about 85 minutes for the countries at about 5 minutes a key):
+- **The grid:** gross sizing, trigger 10, cap 25 (Steps 3 and 5 found both no-regret: X 10 robust, cap 25 the clear gain), sizes 1,
+  2, 3, 4, 5 years by glides 0, 3, 5: 15 keys, `<size>g<glide>t10-c25`.
+- **The controls:** no reserve (`0g0`) and today's default (`2g0`, trigger 0, gross, cap 0).
+- **Checks at the pick** (run once the pick is known, on every source, reported, not ranked): trigger 0 and 20, cap 0, 20 and 30,
+  net sizing at the pick's size and at the next listed size up. If a check is within the margin of the pick on US history and
+  materially better on some source, or materially better on US history while passing the guards, the figures go to the owner.
 
-- **Stage A (shape), every source.** Size 1, 2, 3, 4, 5 years; glide 0, 3, 5; trigger 0 and 10; sizing gross and net; cap 0 and 25;
-  plus no reserve (`0g0`, trigger 0 and 10). Trigger 0 and cap 0 stay in so the overlap can show what each setting adds. 146 keys
-  (120, plus net at 6 and 8 years at each glide, trigger and cap (24), plus the two `0g0` keys)
-  on US history (both timings, three sets) and Monte Carlo at 5-year chunks; Monte Carlo at 10, 15, 20 and random and the countries
-  only on Stage A's leading keys (any key whose every score component is within twice that component's material margin of the best on US history `'mid'`, either measure,
-  draw or income set), plus the controls `0g0`, today's default `2g0` and the Step 3/5 favourites `2g5t10-c25`, `5g5t10-c25`.
-- **Stage B (levels), around the overlap.** At the leading shapes: trigger 10, 15, 20; cap 20, 25, 30. Every source.
+Gross is fixed because a net default depends on Social Security and pension figures a new user has not entered yet, and Step 5
+found net's gain to be mostly a smaller reserve.
 
-Net sizing means "N years of the spending the savings pay"; gross means "N years of spending". Net keys are ranked as keys of their
-own (net at N is a different reserve from gross at N, not a variant of it). Stage A therefore also runs net at 6 and 8 years, so a
-net key exists at about the dollar size of gross 3-5 (Step 5's gotcha: net at the same N is about 52-60% of gross dollars on the
-income set); a table of net against gross at a similar dollar size is reported, not used by the rule.
-
-**The early set** (`--set early-brokerage`, 24 households) runs variant `V1` (the engine as built), bridge 0, 3 and 5, at the
-sizes 2, 3 and 5, glides 3 and 5, trigger 0 and 10, gross and net, cap 0 and 25 (its keys carry the bridge; the sizes 1 and 4 and
-the lifelong reserve are not run there: no early household keeps a lifelong reserve under any step's search). A Stage A key the
-early set does not run is judged on the early set by its nearest run key (same glide, trigger, sizing and cap; the next size up, and size 5 for any size above 5, so net 6 and 8 read as net 5).
-
-**Which keys the rule ranks.** Stage A is a filter only. The selection rule (below) ranks only the keys run on every source: the
-shortlist, the controls and Stage B's keys. A source's "best" is the best of those keys on that source.
+**The early set** (`--set early-brokerage`, 24 households) runs variant `V1` (the engine as built) at bridge 0 on the same 17 keys:
+that is the guard (a new plan's bridge is 0). Bridge 3 and 5 are run and reported, not ranked.
 
 ### The two measures at the population level
 
 A default is one setting for every household, so each measure becomes a population score per source:
 - **Survive (`histSurvive`):** two components, in order: failed histories summed over the set's households (fewer is better: the
-  number of (household, history) pairs that ran out), then failed years summed (fewer is better). Counting failures rather than
-  histories lasting gives the margin a base that is the size of the problem, not of the whole grid. Monte Carlo: one component,
-  the mean success of the set's households (48, or 24 on the early set). Countries: per stretch, failed histories then failed
-  years summed over the 48, and the median stretch is reported; France and Portugal are reported with and without.
-- **Worst (`histWorst`):** one component. Per household, the key's worst 10% as a share of the best worst 10% over **all ranked keys**
-  (the rule's keys, below), computed once after both stages so Stage B does not shift it; averaged over the households, so a rich
-  household does not dominate. A household where that best is 0 (every ranked key fails in more than 10% of its histories, so
-  `statsOf` reports worst 10% as 0) is left out, and the count left out is reported per source. Monte Carlo the same with the 10th
-  percentile; countries the same per stretch, median over stretches.
-- **The material margin, per component** (my call; it departs from `historyBetter` on purpose). `historyBetter(ranking, c, inc,
-  material)` (`src/us/core/optimizer/history-rank.js`) compares one household's histories: `survived` exactly, `failedYears` by
-  max(1, 3%), the dollar keys by max(floor, 3%). Summed over 48 households an exact compare would leave each range one key, so the
-  population scores use max(1, 3% of the best's value) for every count (failed histories, failed years) and 3% of the best's value
-  for every share or rate (Monte Carlo success, the worst share). A key is **within the margin** of the best when the best beats it
-  by at least the margin on **no** component. Every score is an absolute count, rate or share, so the margin always has a base.
-- **If a range comes out at one or two keys,** the measurement section also reports how many keys a 5% and a 10% margin admit, and
-  the owner chooses; the rule does not loosen itself.
-- **The countries as sources.** Each of the 18 stretches is a source. Requiring every stretch would make one odd stretch (postwar
-  Japan, Portugal) decide alone, so for the countries "on every source" reads "within the margin in at least 15 of 18 stretches,
-  and, as a guard, behind the no-reserve key `0g0` (same trigger) by at least the margin on some component in no more than 2". The
-  stretches that fail are listed.
+  number of (household, history) pairs that ran out), then failed years summed (fewer is better). Monte Carlo: one component, the
+  mean failure rate of the set's households (fewer is better; 48 households, 24 on the early set). Countries: per stretch, failed
+  histories then failed years summed over the 48.
+- **Worst (`histWorst`):** one component. Per household, the key's worst 10% as a share of the best worst 10% over the 17 keys;
+  averaged over the households, so a rich household does not dominate. A household where that best is 0 (every key fails in more
+  than 10% of its histories, so `statsOf` reports worst 10% as 0) is left out, and the count left out is reported. Monte Carlo the
+  same with the 10th percentile; countries the same per stretch.
+- **The margin, per component, fixed before any run** (my call; it departs from `historyBetter`, which compares one household's
+  histories, on purpose): 10% of the reference's value, at least 1, on every count and failure rate; 3 points on the worst share (a
+  share near 100%, where 10% would admit everything). A key is **within the margin** of a reference when the reference beats it by
+  at least the margin on **no** component, and **clearly behind** it when the reference does.
+- **If the range comes out at one key,** the measurement section also reports what 5% and 15% admit, and the owner chooses; the
+  rule does not loosen itself.
 
-### The selection rule (D1)
+### The selection rule (D1, D5)
 
-1. **Sources:** US history `'mid'` and `'end'` on the draw set and the income set; the early set (`'mid'`, bridge 0, 3, 5); Monte
-   Carlo at 5, 10, 15, 20 years and random lengths (`'mid'`, draw and income sets); the countries (`'mid'`).
-2. **A measure's range:** the keys within the material margin of that measure's best key on every source. If no key qualifies on
-   every source, the range is the keys outside the margin on the fewest sources, and the spec's measurement section lists which.
-3. **The overlap:** keys in both ranges. The pick, in order:
-   a. **The shape.** Group the overlap's keys by everything but the size: (glide, trigger, sizing, cap). Take the group with the
-      most sizes in the overlap (the shape that holds up over the widest span of sizes). Tie: the group whose keys are inside the
-      margin on the most source-measure pairs; then gross over net (simpler to explain); then the smaller cap, the smaller glide,
-      the smaller trigger (in that order).
-   b. **The size**, inside that group, in its own unit (gross and net years are never mixed): the middle size of the group's span;
-      with two middles, the smaller (less bond drag where history is kind).
-4. **Guards** (a key failing one is dropped before step 3), each tested separately on the draw set and on the income set, at
-   `'mid'` (the US default timing):
-   - Monte Carlo success at 5-year chunks (the product's) not below no reserve's at the same trigger;
-   - the sum of the history medians not more than 3% below today's default (`2g0`, trigger 0, gross, cap 0);
-   - the summed standard real end value not more than 3% below today's default.
-   (The countries' guard is in the countries' reading above.)
-5. **No overlap or a failed guard everywhere:** stop and bring the figures to the owner.
+1. **The range (US history).** For each measure, the keys within the margin of that measure's best key on all four US-history
+   sources: `'mid'` and `'end'`, the draw set and the income set. The range is the keys in both measures' sets (D1).
+2. **The guards (against no reserve).** A key in the range is dropped if it is clearly behind `0g0`:
+   - on Monte Carlo at 5, 10, 15, 20 years or random lengths (`'mid'`, the draw set and the income set separately), either measure;
+   - on the early set at bridge 0 (`'mid'`), either measure;
+   - in more than 2 of the 18 countries' stretches, either measure (one odd stretch, postwar Japan or Portugal, does not decide
+     alone; the stretches it is behind in are listed, and France and Portugal are reported with and without).
+   And it is dropped if, on the draw or the income set at `'mid'`, the sum of the history medians or the summed standard real end
+   value is more than 3% below `2g0`'s (the reserve's cost where history is kind).
+3. **The pick.** For each glide, the sizes left after step 2. The glide is the one with the most sizes left (tie: the shorter
+   glide). The size is the middle of that glide's sizes left (two middles: the smaller, less bond drag where history is kind).
+   Explained as "the middle of the sizes that held up everywhere".
+4. **Nothing left:** stop and bring the figures to the owner.
 
-The measurement section of this spec (filled in before PR 1 is built) records every source's best key, both ranges, the overlap
-and the pick, with the per-source figures. The owner approves the pick before the build sets it.
+Before the scan runs, the rule is dry-run on the tables Steps 3 and 5 already measured (`docs/reference.md`; sizes 2 and 5, glides
+0 and 5), to show it gives an answer on real figures; the dry run is written into the measurement section.
+
+The measurement section of this spec (filled in before PR 1 is built) records every source's figures for the 17 keys, both
+measures' sets, the guards each key failed, the pick and the checks. The owner approves the pick before the build sets it.
 
 ### What the build changes
 
-- `src/us/core/inputs/defaults.js`: the five defaults (expected from Steps 3 and 5, to be confirmed by the measurement: about 2-3
-  years, glide 3-5, trigger 10, cap 25; gross or net open).
+PR 1 is built in two commits, so AC1 is proven before anything moves: first every test that should not move pins the old bond
+settings, with the defaults unchanged (all green); then the defaults change and the baselines that should move are updated.
+
+- `src/us/core/inputs/defaults.js`: the five defaults (trigger 10, cap 25, gross; size and glide from the measurement).
 - **The save migration (D2):** each of the five reads its pre-Step-6 value (`bondYears` 2, glide 0, trigger 0, `'gross'`, cap 0)
   when a loaded save has no key for it, so only an absent key changes reading. A save from V238-V241 has explicit values and keeps
   them; an older save without the keys reads them off. `bondYears` is migrated only if its default changes (a save older than the
-  field already reads 2, Step 0). The migration is a separate function (`migrateSaveBondDefaults(raw)`, my call on the name) called
-  **only on the load paths**, through an option on the existing seam: `normalizeState(raw, { save: true })` runs the migration
-  first (US). Canada's `normalizeState(raw)` takes one argument and ignores the second, so the shared sites pass it with no Canada
-  file change and no new seam (my call; D4 holds). The load sites, all in `src/shared/ui/plans/`: the autosave, which is also the
-  start-up load (`saved-plan.js:51`, `loadSavedState`), a saved scenario and a file import (`scenarios.js:43`, `:71`), and the
-  scenario comparison's stored states (`scenario-comparison.js:14`, `:36`). Not `main.js:68`'s `normalizeState(null)`, which is a
-  new plan and takes the new defaults. The migration is not unconditional in `normalizeState`, because `normalizeState` also takes bare partial
-  objects that are not saves: Vitest's `w.setState(patch)` (`tests/unit/helpers/world.js`) and the test hooks'
-  `swapState(normalizeState(raw))` (both `install-test-hooks.js`), which take the new defaults. The MCP tool writes fields inside
-  `applyEdit` and never reaches either. A shared plan link or any other path that loads a save, if one exists, gets the call too
-  (the plan lists them).
-- **The wizard** edits the current state and never resets it or touches a bond field, so it takes whatever the plan has: a new
-  plan's defaults, or a save's own values. No wizard change.
-- **Copy:** each of the five fields' info tip gains one sentence on the default's evidence, in the owner's framing ("This default
-  is a reserve shape that held up in market history and in simulation, under both history goals; it is not tailored to your
-  plan."). The readout under the reserve says nothing new. `README.md`'s feature list names the defaults.
-- **Docs:** `engine.md` ("The bond reserve") lists the defaults; `inputs-and-ui.md` records the migration; `docs/reference.md` gains
-  "Bond reserve Step 6 (PR 1)" with the measurement; `docs/roadmap.md` updated.
+  field already reads 2, Step 0). The migration is a separate function (`migrateSaveBondDefaults(raw)`, my call on the name) run
+  **only on the load paths**, through an option on the existing seam: `normalizeState(raw, { save: true })` runs it first (US).
+  Canada's `normalizeState(raw)` takes one argument and ignores the second, so the shared sites pass it with no Canada file change
+  and no new seam (D4 holds). The load sites, all in `src/shared/ui/plans/`: the autosave, which is also the start-up load
+  (`saved-plan.js:51`, `loadSavedState`), a saved scenario and a file import (`scenarios.js:43`, `:71`), and the scenario
+  comparison's stored states (`scenario-comparison.js:14`, `:36`). Not `main.js:68`'s `normalizeState(null)`, which is a new plan.
+  Not the bare partial objects that are not saves: Vitest's `w.setState(patch)` and the test hooks' `swapState(normalizeState(raw))`
+  (both `install-test-hooks.js`), the previews (`move-preview.js`, `market-scenario-mode.js`, which normalize the current state).
+  The MCP tool writes fields inside `applyEdit` and never reaches either.
+- **The migration's guard test** (plain Node, in `npm test`): every `normalizeState(` call under `src/` either passes
+  `{ save: true }` or is on a listed set of exceptions (the ones above), so a future load site cannot silently move a save.
+- **The note for old saves.** When a loaded save was migrated (it lacked a key whose default changed), the reserve section shows a
+  short note: "New plans now start with a different bond reserve: [the new shape]. Your plan keeps its own." with **Use the new
+  defaults** (one `applyEdit` with `toast: true`, so it is undoable) and **Keep mine**, which writes the old values explicitly
+  (`applyEdit` with `record: false`; no figure changes) so the note does not return. Nothing changes unless the user chooses.
+- **The wizard** edits the current state and never resets it or touches a bond field, so it takes whatever the plan has. No change.
+- **Copy:** one sentence at the top of the reserve section's tip, not one per field: "New plans start with this reserve because it
+  held up across market history, other countries' markets and simulations. It is a general starting point, not fitted to your
+  plan." `README.md`'s feature list names the defaults.
+- **Docs:** `engine.md` ("The bond reserve") lists the defaults; `inputs-and-ui.md` records the migration, its guard and the note;
+  `test-inventory.md` the new guard and script; `docs/reference.md` gains "Bond reserve Step 6 (PR 1)" with the measurement;
+  `docs/roadmap.md` updated.
 - **Snapshots and baselines.** The new defaults move every US figure that does not pin the bond settings: `golden.js`'s US cases,
-  `tests/snapshots/us.json`, `ui_us.json`, Vitest suites that assert default-household figures. Rule (as 0b,
-  O7): a test that exists to check something other than the reserve pins the old bond settings and does not move; a test about the
-  default household's figures takes the new ones. `us.json`: pin every scenario (it does not move) except one new scenario at the
-  new defaults. `legacy_state.json` must **not** move: every case in it loads as an autosave, so the migration pins the old values
-  (a free check of AC2). The owner's OK is asked with the go, before `npm run snapshot:update`.
+  `tests/snapshots/us.json`, `ui_us.json`, Vitest suites that assert default-household figures. Rule (as 0b, O7): a test that
+  exists to check something other than the reserve pins the old bond settings and does not move; a test about the default
+  household's figures takes the new ones. `us.json`: pin every scenario (it does not move) except one new scenario at the new
+  defaults. `legacy_state.json` must **not** move: every case in it loads as an autosave, so the migration pins the old values.
+  The owner's OK is asked with the go, before `npm run snapshot:update`.
+- **A bench at the new defaults** (`tests/bench_runs_interleaved.js` or the gate bench): the trigger, glide and cap now run on every
+  default plan, so the run time against main is reported.
 
 ### PR 1 acceptance criteria
 
-- **AC1, nothing moves but the defaults.** With the five settings pinned to their old values, every figure equals main's: golden,
-  `us.json` (pinned), every engine suite, the scan's plain figures at the old default key.
+- **AC1, nothing moves but the defaults.** After the first commit, with the defaults unchanged and the five settings pinned to
+  their old values where tests pin them, every figure equals main's: golden, `us.json`, every engine suite, the scan's figures at
+  `2g0`. After the second, only the tests about the default household move.
 - **AC2, the migration.** Vitest: a save without the keys reads the old values; a save with explicit values keeps them; Reset and a
-  new plan read the new defaults; a partial patch (`w.setState`) is not migrated. A root UI script: an old-format autosave and an
-  imported file load with the old values; Reset brings the new ones.
-- **AC3, the measurement reproduced.** The build's scan at the chosen default equals the spec's measurement row on every source (the
-  same commit range, so exact).
-- **AC4.** `npm test` and `npm run test:ui` pass; mobile width unchanged.
+  new plan read the new defaults; a partial patch (`w.setState`) is not migrated. `legacy_state.json` does not move. The guard test
+  passes and fails on an unlisted call. A root UI script: an old-format autosave and an imported file load with the old values and
+  show the note; **Use the new defaults** sets them and Undo restores; **Keep mine** hides the note for good; Reset brings the new
+  defaults.
+- **AC3, the measurement reproduced.** The build's scan at the chosen default equals the spec's measurement row on every source.
+- **AC4.** The bench reported; `npm test` and `npm run test:ui` pass; mobile width unchanged.
 
 ## PR 2: the US search and card
 
 ### The search
 
-- `HISTORY_BOND_SEARCH = true`. The searched fields stay as built: the (size, glide) pair, `bondTradPct`, `bridgeBondYears`, and for a
-  held plan the glide alone (Step 4, H7).
-- **S1, not searched:** the trigger, the sizing and the cap. They are defaults the search runs every candidate with (the user's
-  values), as Step 3 and 5 decided (decisions I, 9). Each extra axis costs the budget, and the evidence for their levels is flat.
-- **The size list** in the user's unit: `SEARCH_VALUES.bondYears` stays `[0, 2, 3, 5, 7, 8]` unless PR 1's measurement says the
-  default sizing is net, where the list may need larger sizes (net years are smaller in dollars; Step 5's search picked 0.9 more
-  years under net). PR 1 records the list; PR 2 sets it. The glide list adds the new default glide if it is not 0 or 5 (`SEARCH_VALUES` already appends the user's own value, so this
-  matters only for a user who has moved off the default).
+- `HISTORY_BOND_SEARCH = true`. The searched fields stay as built: the (size, glide) pair, `bondTradPct`, `bridgeBondYears`, and for
+  a held plan the glide alone (Step 4, H7).
+- **S1, not searched:** the trigger, the sizing and the cap. The search runs every candidate with the user's values, as Steps 3 and
+  5 decided (decisions I, 9). Each extra axis costs the budget, and the evidence for their levels is flat.
+- **The size list:** `SEARCH_VALUES.bondYears` stays `[0, 2, 3, 5, 7, 8]` (the default is gross). The glide list adds the new
+  default glide if it is not 0 or 5 (`SEARCH_VALUES` already appends the user's own value, so this matters only for a user who has
+  moved off the default).
 - **N6, the owned-bonds floor** (Step 4): a Build plan with `bondNow*Pct` set never searches a size below what it owns now, in
   reserve years at today's prices, rounded up to a listed size, so the search cannot drop owned bonds tax-free.
 - **The near shapes.** The search keeps every (size, glide) pair it ranked at the winner's other settings that the winner does not
-  beat under the material rule (`historyBetter(ranking, x, winner, true)` false: the winner is not materially better): the result gains `near: [{ bondYears, bondGlideYears,
-  stats }]` and `next`, the best-ranked pair outside that set with its stats (null if none). A coordinate search does not rank every
-  pair at the winner's other settings; PR 2 re-ranks the listed pairs it has not ranked at those settings (at most the pair list,
-  8-13 plans) so the range is complete, inside the budget, after the re-rank of Optimize's trials. The cost is measured (Step 4:
-  median search 3.2 s).
-- **Monte Carlo for the range.** So that "held up in history and simulation" is true of what the card names, the card runs the
-  product's Monte Carlo (the user's path count) on the two ends of the range and the winner, and names the range only for shapes
-  whose success is within the material margin of the winner's; a shape outside it is reported as the next one. If this costs more
-  than about 3 seconds on the median household, the copy says "held up in market history" instead, and the owner is told.
+  beat under the material rule (`historyBetter(ranking, x, winner, true)` false): the result gains `near: [{ bondYears,
+  bondGlideYears, stats }]` and `next`, the best-ranked pair outside that set with its stats (null if none). A coordinate search
+  does not rank every pair at the winner's other settings; PR 2 re-ranks the listed pairs it has not ranked at those settings (at
+  most the pair list, 8-13 plans) so the list is complete, inside the budget. No Monte Carlo check: the card speaks of market
+  history only.
 
 ### The card
 
 The history result's summary gains, when the bond settings were searched:
-- **The range:** "These reserve shapes held up about as well on this goal, in market history and in simulation: 2 to 5 years of
-  spending in bonds, moved to stocks over 3 to 5 years." A single shape says "This reserve shape held up best ..." and still names
-  the next one. No reserve in the range says "Holding no reserve did as well as any reserve on this goal."
-- **The goal:** the existing goal label ("survive the most market histories" / "best worst case") is named in the sentence: "... on
-  the goal 'survive the most market histories'".
-- **How close the next shape came:** "The next shape, 7 years moved over 5, fell short in 40 more history-years" (survive) or "...
-  had a worst 10% 6% lower" (worst), from `next`'s stats against the winner's.
-- **Apply** sets the winner's shape, as today; the copy says the range's other shapes are as good on this goal, so a user may set
+- **The shapes, as pairs** (never a range sentence, which would imply combinations that were never ranked): "These reserve shapes
+  held up about as well in market history on the goal 'survive the most market histories': 2 years moved to stocks over 5; 3 years
+  over 5." A single shape: "This reserve shape held up best in market history on the goal ...".
+- **Yours:** "Your current reserve is one of them." when it is.
+- **How close the next shape came,** in plain counts: "The next shape, 7 years over 5, ran out in 2 more of the 64 histories"
+  (survive; failed years when the histories tie: "fell short in 12 more years across the histories"), or "had a worst 10% about 6%
+  lower" (worst), from `next`'s stats against the winner's.
+- **No reserve wins:** "The starting reserve is a general shape; on this goal your plan did as well without one."
+- **Apply** sets the winner's shape, as today; the copy says the other listed shapes are as good on this goal, so a user may set
   one by hand.
 - Never "optimal", "best for you" or "recommended". The tips and the README use the same framing.
 
 ### PR 2 acceptance criteria
 
 - The 48-household search (both sets, both rankings) at the new defaults: every status `ok`, no budget hit, median and maximum time
-  per search reported; the winners and the ranges tabulated (as Step 3's search table) in `docs/reference.md`.
+  per search reported; the median search time is at most 1.5 s above today's (Step 4: 3.2 s), or the owner is told before the PR;
+  the winners and the shape lists tabulated (as Step 3's search table) in `docs/reference.md`.
 - Vitest: the near set and `next` (a hand-built household where two pairs tie within the margin); N6's floor; the switched-on
   `searchedFields`.
-- A root UI script (`test_history_bond_range.js` or an extension of the card's script): the range sentence, the goal, the next shape,
-  Apply.
+- A root UI script (`test_history_bond_range.js` or an extension of the card's script): the shape list, the goal, "yours", the next
+  shape, the no-reserve line, Apply.
 - `npm test`, `npm run test:ui`.
 
 ## Later: the Canada reserve series (not in Step 6, D4)
@@ -306,18 +298,17 @@ the baselines, the owner's go before pushing. PR 1's measurement is run and writ
 
 ## Calls made in writing this spec (the owner checks these)
 
-- C1: the trigger, the sizing and the cap are defaults, not search axes (S1).
-- C2: the countries count as one source with a 15-of-18 rule, not 18 sources that must all pass.
-- C3: the guards are tested on the draw and income sets at `'mid'`, each separately.
-- C4: the early set runs V1 at sizes 2, 3, 5 only.
-- C5: net keys are their own keys; net at 6 and 8 years is run so a dollar-similar comparison exists.
-- C6: the card checks the range in the product's Monte Carlo, or drops "and in simulation" if that is too slow.
-- C7: the population margin is max(1, 3%) on every count and 3% on every share or rate, not `historyBetter`'s exact `survived`.
-- C8: the survive score counts failed histories, not histories lasting; Monte Carlo survive is mean success alone.
-- C9: the pick takes the shape with the widest size span first, then the middle size in that shape's own unit.
-- C10: the migration rides on `normalizeState(raw, { save: true })`, so Canada needs no file change.
+- C1: the trigger, the sizing and the cap are defaults, not search axes (S1); the grid fixes them at trigger 10, cap 25, gross.
+- C2: the countries guard with a "behind no reserve in no more than 2 of 18" rule, not every stretch.
+- C3: Monte Carlo is guarded on the draw and income sets separately, at `'mid'`.
+- C4: the early set guards at bridge 0 only; bridge 3 and 5 are reported.
+- C5: the margin is 10% on counts and failure rates, 3 points on the worst share, fixed before any run.
+- C6: the card speaks of market history only (no Monte Carlo check), with a search-time limit.
+- C7: the survive score counts failed histories; Monte Carlo is scored on its failure rate.
+- C8: the pick is the glide with the most sizes left, then the middle size.
+- C9: the migration rides on `normalizeState(raw, { save: true })`, so Canada needs no file change; a guard test lists every call.
+- C10: "Keep mine" writes the old values explicitly so the note does not return.
 
 ## What's left to the builder
 
-- The Stage A shortlist's exact keys once the US history runs are in.
 - The scan's patch text for `--mc-block` and `--hist` (Step 3's scratch lines are the reference).
