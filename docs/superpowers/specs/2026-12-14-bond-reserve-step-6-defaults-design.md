@@ -272,6 +272,42 @@ glides 0 and 5, trigger 10, and only the survive measure (the tables carry no wo
   rule says. What decides the pick is how far behind no reserve the 4-5-year glides are in their losing stretches; the scan measures
   that directly.
 
+### The full run (2026-12-14, commit 48040f74's scan, 31 sources, 53.5 min)
+
+`tests/step6_defaults_rule.mjs` on the run's summaries: **the rule picks nothing** at 10% (and at 5% and 15%). The range on US history
+is `5g5t10-c25` alone (survive also admits `5g3`), and every key fails a guard. Every guard failure of a glided key is in the
+countries; Monte Carlo (every chunk length, both sets) never fails a key, and the cost guards (medians, standard end value against
+`2g0`) fail only the lifelong 3-5-year keys. The lifelong keys (glide 0) also fail the early set.
+
+Survive figures (failed histories / failed years, of 3,064 US histories per set; early set of 1,264); "countries" counts the
+stretches where the key is behind no reserve by 10% on failed histories or failed years:
+
+| Key (t10, c25, gross) | Countries behind (survive) | Draw `'mid'` | Income `'mid'` | Draw `'end'` | Income `'end'` | Early, bridge 0 |
+|---|---|---|---|---|---|---|
+| `0g0` (no reserve) | | 102 / 925 | 181 / 1,530 | 79 / 699 | 141 / 1,179 | 127 / 2,538 |
+| `2g0` today (t0, c0) | | 141 / 1,282 | 283 / 2,326 | 104 / 880 | 203 / 1,595 | 207 / 4,412 |
+| `1g3` | 0 | 95 / 806 | 162 / 1,276 | 68 / 595 | 123 / 945 | 124 / 2,313 |
+| `2g3` | 0 | 90 / 748 | 159 / 1,180 | 66 / 553 | 113 / 846 | 116 / 2,197 |
+| `3g3` | 0 | 82 / 687 | 151 / 1,056 | 61 / 516 | 100 / 746 | 119 / 2,099 |
+| `4g3` | 2 (Netherlands 1947, UK) | 81 / 639 | 144 / 1,005 | 54 / 456 | 94 / 691 | 113 / 2,059 |
+| `5g3` | 3 (+ Japan 1948) | 72 / 578 | 139 / 947 | 49 / 412 | 89 / 648 | 119 / 2,155 |
+| `1g5` | 0 | 94 / 796 | 162 / 1,253 | 65 / 579 | 117 / 904 | 123 / 2,342 |
+| `2g5` | 0 | 86 / 719 | 152 / 1,119 | 62 / 530 | 106 / 797 | 120 / 2,243 |
+| `3g5` | 0 | 80 / 652 | 142 / 977 | 59 / 478 | 95 / 693 | 119 / 2,168 |
+| `4g5` | 2 (Netherlands 1947, UK) | 76 / 591 | 133 / 910 | 51 / 429 | 86 / 644 | 115 / 2,098 |
+| `5g5` | 3 (Japan 1948, Netherlands 1947, UK) | 69 / 532 | 128 / 884 | 47 / 380 | 88 / 606 | 126 / 2,209 |
+
+(Lifelong `1g0`-`5g0`: 0, 0, 3, 3, 3 countries behind; all behind no reserve on the early set.)
+
+**What fails the glided keys is the worst-case share in the countries.** Every reserve of 2 years or more trails no reserve by more
+than 3 points on the worst 10% in 4-9 stretches (`2g5` 4, `3g5` 7, `4g5` 7, `5g5` 8; `1g3` and `1g5` 1, Norway). The share is
+thin there: it leaves out every household whose best key fails in more than 10% of its histories (25-48 of 48 in Belgium, France,
+both Italys, Norway, Portugal, Spain and Sweden), so in half the stretches it averages a handful of households. On survival alone,
+`4g5` passes every guard (2 stretches behind, the limit) and is within the margin of the US best on three of the four US sources
+(draw `'mid'` 76 against 69 failed histories, a margin of 6.9: out by 0.1).
+
+The owner's decision on the pick follows (D6).
+
 ## Later: the Canada reserve series (not in Step 6, D4)
 
 Recorded so the later series starts from what was found here. It gets its own spec, plan and reviews; nothing below is built
