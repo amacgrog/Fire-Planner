@@ -1,4 +1,4 @@
-// The reserve's net sizing and cap (bond reserve Step 5): the inputs (Task 1: normalization, the readers, the plan fingerprints, the Monte Carlo seed) and the engine (Task 3).
+// The reserve's net sizing and cap (bond reserve Step 5): the inputs (Task 1: normalization, the readers, the plan fingerprints, the Monte Carlo seed), the engine (Task 3) and the Fable review's added runs (I1).
 import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
@@ -394,7 +394,106 @@ it('case 11, the standard projection moves under net sizing for a couple with be
   c.expect(historyPlanFingerprint(n) === historyPlanFingerprint(g)).toBe(false);
 });
 
+// ---- The Fable review's I1: the rules with no hand-computed run before it ----
+
+it('case 3 in the bucket mode: the maintained net target is the window\'s sum, as in the standard mode', async () => {
+  // Case 3's couple on a flat +5% path (every year up, inflation and bonds 0): the same targets as the standard run, 64: 3 x 80,000
+  // + 2 x 41,000 = 322,000; 65: 2 x 80,000 + 3 x 41,000 = 283,000; 66: 80,000 + 4 x 41,000 = 244,000; 67: 5 x 41,000 = 205,000.
+  const r = await run(C3, path([5, 5, 5, 5]));
+  for (let y = 0; y <= 3; y++) c.expect(r.rows[y].expenses, 'year ' + y).toBe(80000);
+  c.expect(r.ladderTarget).toBe(322000);
+  c.expect([0, 1, 2, 3].map((y) => reserve(r.trace[y]))).toStrictEqual([322000, 283000, 244000, 205000]);
+  // The gross bucket run holds 5 x 80,000 (not vacuous).
+  c.expect(reserve((await run({ ...C3, bondSizing: 'gross' }, path([5, 5, 5, 5]))).trace[3])).toBe(400000);
+});
+
+it('the window at 3% inflation: every G[k] is priced at the year\'s own price level, not at year t + k\'s', async () => {
+  // Case 3's couple at 3% inflation (the benefits 'atClaim', so paid as monthly x 12 x the year's factor 1.03^t). Year t's spending
+  // is 80,000 x 1.03^t and every window year's benefit 39,000 x 1.03^t (the year's level), so a benefit year nets 41,000 x 1.03^t:
+  //   64 (t 0): 3 x 80,000 + 2 x 41,000                       = 322,000
+  //   65 (t 1): 2 x 82,400 + 3 x 42,230                       = 164,800 + 126,690 = 291,490
+  //   66 (t 2): 84,872 + 4 x 43,496.9                         = 84,872 + 173,987.6 = 258,859.6
+  //   67 (t 3): 5 x 44,801.807                                = 224,009.035
+  //   68 (t 4): 5 x 46,145.86121                              = 230,729.30605 (a rise: the year's surplus tops the reserve up, in
+  //             brokerage bonds, so the reserve is read whole)
+  // G at year t + k's level would be larger in every later window year (65: 164,800 + 3 x 82,400 - 39,000 x (1.092727 + 1.12550881
+  // + 1.1592740743) = 280,277.11, not 291,490); G at level 1 would give 65: 164,800 + 3 x 43,400 = 295,000. The engine raises 1.03 by Math.pow (rule 6): within a millionth of a dollar.
+  const r = await run({ ...C3, inflation: 3, medicalInflation: 3 });
+  const spend = [80000, 82400, 84872, 87418.16, 90040.7048],
+    target = [322000, 291490, 258859.6, 224009.035, 230729.30605];
+  for (let y = 0; y <= 4; y++) {
+    c.expect(Math.abs(r.rows[y].expenses - spend[y]) <= 1e-6, 'expenses, year ' + y).toBe(true);
+    c.expect(Math.abs(reserve(r.trace[y]) - target[y]) <= 1e-6, 'reserve, year ' + y + ': ' + reserve(r.trace[y])).toBe(true);
+  }
+  c.expect(r.trace[4].bondTaxable > 6000).toBe(true);
+});
+
+it('the build\'s survivor tranches: a death inside the ladder cuts the base spending and pays the survivor\'s benefit', async () => {
+  // Case 3's couple at 62, retiring at 64 (year 2), a Build plan, A dies at 67 (year 5). The tranches are years 2-6 (64-68): 64,
+  // 65, 66 at 80,000 (no benefit before 67); 67, 68 in the survivor period: 80,000 less the cut of the base spending (25% of 80,000
+  // = 20,000) less the survivor's benefit (A's 24,000, the higher as paid at the start age) = 36,000. 3 x 80,000 + 2 x 36,000 =
+  // 312,000. Gross: 5 x 80,000 = 400,000 (no cut: not vacuous).
+  const D = { ...C3, ageA: 62, ageB: 62, bondStart: 'build', survivorEnabled: true, survivorPartner: 'A', survivorDeathAge: 67 };
+  const net = await run(D), gross = await run({ ...D, bondSizing: 'gross' });
+  c.expect(net.ladderTarget).toBe(312000);
+  c.expect(gross.ladderTarget).toBe(400000);
+  // The build fills the target by its end (year 1); year 2 (64, the first maintained year) reads its own window: 3 x 80,000 +
+  // 2 x 36,000 = 312,000 as well.
+  c.expect(reserve(net.trace[1])).toBe(312000);
+  c.expect(reserve(net.trace[2])).toBe(312000);
+});
+
+it('reserveCappedToday deflates the capped size from the first maintained year: a Build plan retiring in 2 years at 3%', async () => {
+  // Case 8's Build plan (both 62, retiring at 64) at 3% inflation: the first maintained year is year 2 (rotationEndYear 1), so
+  // the readout is reserveCappedAt / 1.03^2 = reserveCappedAt / 1.0609 (Math.pow: a relative millionth of a cent).
+  const r = await run({ ...C8, ageA: 62, ageB: 62, bondStart: 'build', inflation: 3, medicalInflation: 3 });
+  c.expect(r.reserveCappedAt !== null && r.reserveCappedAt > 0).toBe(true);
+  c.expect(Math.abs(r.reserveCappedToday - r.reserveCappedAt / 1.0609) <= 1e-8).toBe(true);
+  // not vacuous: undeflated, or deflated by one year, it is more than $10,000 away
+  c.expect(r.reserveCappedAt - r.reserveCappedToday > 10000).toBe(true);
+  c.expect(Math.abs(r.reserveCappedToday - r.reserveCappedAt / 1.03) > 5000).toBe(true);
+});
+
+it('Partner B dies inside the window: the survivor A keeps A\'s pension and takes the survivor benefit', async () => {
+  // Case 3's couple plus A's pension $12,000 from 64, B dies at 69 (year 5), survivor spending 75%. G: 64-66: 12,000; 67, 68:
+  // 39,000 + 12,000 = 51,000; from 69 (A survives): the survivor benefit (A's own 24,000, the higher) + A's pension = 36,000. Net:
+  // 68,000, then 29,000, then from the death 80,000 - 20,000 (the cut) - 36,000 = 24,000.
+  //   64: 3 x 68,000 + 2 x 29,000 = 262,000;  65: 2 x 68,000 + 2 x 29,000 + 24,000 = 218,000;  66: 68,000 + 58,000 + 48,000 =
+  //   174,000;  67: 58,000 + 3 x 24,000 = 130,000;  68: 29,000 + 4 x 24,000 = 125,000;  69 (survivor period, 60,000 spent):
+  //   5 x 24,000 = 120,000.
+  // Read with A as the deceased instead, the pension would stop from 69 (net 36,000 there): every figure would differ.
+  const r = await run({ ...C3, pensionCoverage: 'a', pensionYearlyA: 12000, pensionStartAgeA: 64, survivorEnabled: true, survivorPartner: 'B', survivorDeathAge: 69 });
+  c.expect([0, 1, 2, 3, 4, 5].map((y) => r.rows[y].expenses)).toStrictEqual([80000, 80000, 80000, 80000, 80000, 60000]);
+  c.expect(r.rows[5].pension).toBe(12000);
+  c.expect(r.ladderTarget).toBe(262000);
+  c.expect([0, 1, 2, 3, 4, 5].map((y) => r.trace[y].bondTraditional)).toStrictEqual([262000, 218000, 174000, 130000, 125000, 120000]);
+});
+
+it('a pia couple with a spousal excess: the window reads paidBenefitYearly (own plus the excess)', async () => {
+  // Both 64 in 2026 (born 1962: full retirement age 67), both 'pia', both claiming at 67 (unreduced). A's PIA $2,000 a month; B's
+  // $500, so B's spousal excess is (0.5 x 2,000 - 500) x 12 = 6,000 a year from 67: B is paid 6,000 + 6,000 = 12,000, A 24,000,
+  // 36,000 together, and a benefit year nets 80,000 - 36,000 = 44,000. 64: 3 x 80,000 + 2 x 44,000 = 328,000; 65: 2 x 80,000 +
+  // 3 x 44,000 = 292,000; 66: 80,000 + 4 x 44,000 = 256,000; 67: 5 x 44,000 = 220,000. Without the excess (own only) 67 would
+  // be 5 x 50,000 = 250,000.
+  const r = await run({ ...C3, ssBenefitBasisA: 'pia', ssBenefitBasisB: 'pia', ssMonthlyA: 2000, ssMonthlyB: 500 });
+  c.expect([r.rows[2].ss, r.rows[3].ss]).toStrictEqual([0, 36000]);
+  c.expect(r.ladderTarget).toBe(328000);
+  c.expect([0, 1, 2, 3].map((y) => r.trace[y].bondTraditional)).toStrictEqual([328000, 292000, 256000, 220000]);
+});
+
+it('the cap\'s base counts the inherited accounts: 20% of $750,000 traditional plus a $250,000 inherited Roth', async () => {
+  // Case 8 (a held 400,000 gross reserve, a 20% cap, retiring now) with $750,000 in A's traditional 401(k) and an inherited Roth
+  // of $250,000 received last year (A's age 63; a 10-year Roth row: nothing is drawn before year 10). Year 0's opening investable
+  // portfolio is 750,000 + 250,000 = 1,000,000: the cap is 200,000 (150,000 without the inherited term).
+  const I = { ...C8, trad401kA: 750000, oneTimeIncome: [{ name: 'Inherited', age: 63, amount: 250000, kind: 'inheritedRoth', owner: 'A' }] };
+  const r = await run(I);
+  c.expect(r.trace[0].bondTraditional).toBe(200000);
+  c.expect(r.reserveCappedAt).toBe(200000);
+  // without the inherited row: 20% of 750,000
+  c.expect((await run({ ...I, oneTimeIncome: [] })).reserveCappedAt).toBe(150000);
+});
+
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(162);
+  expect(c.total).toBe(198);
 });

@@ -1,7 +1,8 @@
 // Bond reserve Step 5 UI check (CI: `npm run test:ui`), US only: "Size the bonds on" (gross / net) and "Cap the bonds at (% of savings)"
 // exist at their defaults (gross, 0, visible even at a reserve of 0 years); net sizing changes the standard projection rows and the
 // readout says "net"; a cap that binds changes the rows and the readout says "Capped"; the printed report shows its rows only when
-// set; Undo restores each; nothing overflows at 390x844.
+// set; Undo restores each; the claiming card ends its lines with the net-sizing note under net with a reserve, and not under gross or
+// with no reserve (decision 15); nothing overflows at 390x844.
 // Run: node test_bond_net.js (after npm run build)
 const { chromium } = require('playwright');
 const assert = require('assert');
@@ -83,7 +84,7 @@ const undo = async (page) => { await page.click('#undoBtn'); await page.evaluate
     const rich = await open(browser, { width: 1280, height: 900 }, { ...HH, spending: 20000, ssMonthlyA: 4000, ssMonthlyB: 2000, ssStartAgeA: 60, ssStartAgeB: 60 });
     await rich.page.click('#bondSizeNetBtn');
     const zero = await readout(rich.page);
-    assert(/cover your spending in these years: no reserve is bought/.test(zero), 'the zero-target sentence: ' + zero);
+    assert(/cover your spending in the reserve's years from retirement: no reserve is bought at retirement/.test(zero), 'the zero-target sentence: ' + zero);
     assert.deepStrictEqual(rich.errors, [], 'no page errors at a net ladder of 0');
 
     // The same, with a bridge and owned brokerage bonds the bridge holds (below its target): not called stocks, not "the reserve is 0".
@@ -93,6 +94,31 @@ const undo = async (page) => { await page.click('#undoBtn'); await page.evaluate
     const owned = await bridge.page.textContent('#bondNowTaxablePctReadout');
     assert(/in bonds/.test(owned) && !/counted as stocks|reserve is 0/.test(owned), 'bridge-held owned bonds are not called stocks: ' + owned);
     assert.deepStrictEqual(bridge.errors, [], 'no page errors with a bridge');
+
+    // The claiming card (decision 15): under net sizing with a reserve its lines end with the note; under gross, or with no reserve,
+    // it is absent and the lines are the gross ones.
+    const BOND_NOTE = 'Your bond reserve stays sized on expenses less Social Security and pensions in every choice: a later claim holds a larger reserve in the years before its benefits start.';
+    const claim = await open(browser, { width: 1280, height: 900 }, { ...HH, singlePerson: true, ageA: 62, retireAgeA: 62, ssMonthlyA: 2000, ssBenefitBasisA: 'pia', ssStartAgeA: 62, bondSizing: 'net' });
+    const claimLines = (p) => p.evaluate(() => {
+      document.getElementById('claimingCard').open = true;
+      window.__test_flushRender();
+      window.__test_flushClaimSearch();
+      const s = window.__test_claimingCard();
+      return { status: s.status, fresh: s.fresh, lines: s.lines };
+    });
+    const net = await claimLines(claim.page);
+    assert(net.status === 'ok' && net.fresh, 'the claiming card searched: ' + JSON.stringify(net));
+    assert.strictEqual(net.lines[net.lines.length - 1], BOND_NOTE, 'the note ends the lines under net: ' + JSON.stringify(net.lines));
+    await claim.page.click('#bondSizeGrossBtn');
+    const gross = await claimLines(claim.page);
+    assert(gross.status === 'ok' && gross.fresh, 'the claiming card searched under gross');
+    assert(!gross.lines.includes(BOND_NOTE), 'no note under gross: ' + JSON.stringify(gross.lines));
+    assert.deepStrictEqual(net.lines.slice(0, -1), gross.lines, 'the other lines are the gross ones');
+    await claim.page.click('#bondSizeNetBtn');
+    await claim.page.locator('#bondYears').fill('0');
+    await claim.page.locator('#bondYears').dispatchEvent('change');
+    assert(!(await claimLines(claim.page)).lines.includes(BOND_NOTE), 'no note under net with no reserve');
+    assert.deepStrictEqual(claim.errors, [], 'no page errors on the claiming card');
 
     const m = await open(browser, { width: 390, height: 844 });
     await m.page.evaluate(() => { document.getElementById('workspace').setAttribute('data-mobile-view', 'inputs'); document.getElementById('bondCapPct').closest('details').open = true; document.getElementById('bondSizeNetBtn').click(); });

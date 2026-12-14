@@ -182,7 +182,9 @@ so the build window is never capped.
   The final copy is the builder's, within these facts.
 - **The readout** ("N years of projected costs funded", `bondLadderSub`): under net, "years of projected net costs" (the unit is the
   net ladder's average year). When the net ladder is 0 (benefits cover the spending in every reserve year): "Your Social Security and
-  pensions cover your spending in these years: no reserve is bought." With a cap that binds at retirement, the readout's figure (the
+  pensions cover your spending in these years: no reserve is bought." (As built, after the Fable review's M1: "... in the reserve's
+  years from retirement: no reserve is bought at retirement (a later rise in spending can still bring one)", since the maintained
+  target is recomputed each year and a later cost can still buy bonds.) With a cap that binds at retirement, the readout's figure (the
   reserve held at the fill, before the first maintained year's trim) would overstate what is kept: the readout shows the capped size
   ("capped at X% of savings: N years") when the first retired year's capped target is below the fill.
 - The `bondYears` tip's "sized in years of expenses" gains "(or, with the setting below, of what your savings pay)". README's bond
@@ -448,7 +450,7 @@ If AC3 and AC4 both fail, the builder stops and reports to the owner with the fi
 | 12 | Which combination the acceptance criteria govern, given two independent settings. | **Net sizing with the chosen cap** (25%): AC4 and AC5 are judged there; net alone and the cap alone are reported. Net alone misses AC5's Monte Carlo test at three keys by the scratch's own figures. |
 | 13 | What the cap's base holds. | **The whole investable portfolio, as measured**: every account's stocks, bonds and cash (so emergency cash and the reserve itself count), the bridge's bonds, the open inherited accounts; not the home. A base without the reserve or the cash would cap harder in the same paths and was not measured. |
 | 14 | A no-benefit household that sets `'net'` gets the same figures but a different fingerprint, so a saved cliff plan reads as stale. | **Accept**: a rare, harmless re-plan; gating the fingerprint on "has a benefit in the plan" adds a rule for no gain. |
-| 15 | Under net sizing the claiming-age card's comparisons include the reserve's response (a later claim means a larger reserve before it). | **Accept, and say so** in `us-social-security.md` and the card's note on what is held fixed; nothing in the card changes. |
+| 15 | Under net sizing the claiming-age card's comparisons include the reserve's response (a later claim means a larger reserve before it). | **Accept, and say so** in `us-social-security.md` and in the card: under net sizing with a reserve, the card's lines end with a note that every choice keeps the net sizing, so a later claim holds a larger reserve in the years before its benefits start (added after the Fable review; gross or no reserve: the card is unchanged). The search itself does not change. |
 
 
 ## What's left to the builder

@@ -8305,3 +8305,25 @@ So no `src/` change: the engine's off path costs nothing measurable, and the bro
   the same N mixes the unit and the size; the size table in the spec compares them at a similar dollar size.
 - A no-benefit household that sets `'net'` gets the same figures but a different fingerprint, so a saved cliff plan reads as stale
   (decision 14, accepted).
+
+**The Fable review's fixes (2026-12-14).** A read-only second-opinion review found no engine issue. The fixes took no `src/` engine
+change:
+- I1, the tests: `tests/unit/us/bond-net-sizing.test.js` gained hand-computed runs for the rules only the scan's match with the
+  scratch had guarded: the bucket mode's net target, the window at 3% inflation (G priced at the year's own level, not year t + k's
+  or 1), the build's survivor tranches (`y >= deathYear`, A dying inside the ladder: 312,000), `reserveCappedToday` at a non-zero
+  exponent, Partner B dying inside the window (A's pension kept), a `pia` couple with a spousal excess, and the cap's
+  inherited-account term (162 to 198 checks). All passed on the first run except one assertion of the test's own: at 3% inflation a
+  rising target is topped up by the surplus in brokerage bonds (`routeSurplus`), not in traditional, so that case reads the whole
+  reserve.
+- M1: the zero-ladder readout said "no reserve is bought", which can be false later (the maintained target is recomputed each year;
+  long-term care, a death or a benefit cut can buy bonds later). It now reads "... cover your spending in the reserve's years from
+  retirement: no reserve is bought at retirement (a later rise in spending can still bring one)."
+- M2: the cap's tip said "Once the reserve is built", but the cap starts in the first maintained year, `floor(rotationEndYear) + 1`,
+  which is the retirement year for every plan retiring in year 1 or later (`rotationEndYear = retirementYear - 1`, also Held and
+  Start buying Now, whose reserves are complete earlier) and year 0 for a plan retiring this year. The tip now says "From retirement
+  on (from the start, for a plan that retires this year) ...; before retirement it is not capped".
+- Decision 15: the claiming card says what the search holds fixed under net sizing (one last line under the grid; gross or no
+  reserve: unchanged). The search runs every choice with the net sizing, so each choice's reserve follows its own benefits.
+- Left for Step 6: M3 (`ssStreamKey` does not reach the window's years past the plan end; noted in `us-social-security.md`), M4
+  (`survivorSpendingPct` above 100 handled differently by the ladder and the window), M5 (a fractional retirement year mixes two
+  exponents in the capped readout), M6 (rename `survivorCut` to `survivorShare`), M7, M8 (the sizing tip omits the survivor cut).

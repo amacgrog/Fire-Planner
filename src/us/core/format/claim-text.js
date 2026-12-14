@@ -436,9 +436,12 @@ import { claimPairGridPick, claimPick } from '../optimizer/claim-rank.js';
     if (s === 'past') return 'Only your own start is searched: the survivor benefit has reached its full amount.';
     return '';
   }
-  // The lines under the grid (spec 7.2, 8): what was measured, a couple's missing end-age row (PR 5), and the Plan search reminder
-  // when a stored plan exists.
-  export function claimLines(r, { lifeExpectancy, lifeExpectancyB = null, survivorEnabled = false, storedPlan }) {
+  // The note on a bond reserve sized net of benefits (bond reserve Step 5, decision 15).
+  export const CLAIM_BOND_NET = 'Your bond reserve stays sized on expenses less Social Security and pensions in every choice: a later claim holds a larger reserve in the years before its benefits start.';
+  // The lines under the grid (spec 7.2, 8): what was measured, a couple's missing end-age row (PR 5), the Plan search reminder
+  // when a stored plan exists, and (`bondNet`: bondSizing 'net' with bondYears > 0, bond reserve Step 5, decision 15) that every
+  // choice is run with the reserve sized net of benefits, so each choice's reserve follows its own benefits.
+  export function claimLines(r, { lifeExpectancy, lifeExpectancyB = null, survivorEnabled = false, storedPlan, bondNet = false }) {
     const couple = r.kind === 'couple',
       lines = [`Uses standard projections with guardrails off and your current plan settings; depends on life expectancy (${couple ? `A: ${lifeExpectancy}, B: ${lifeExpectancyB}` : `yours: ${lifeExpectancy}`}).`];
     if (couple)
@@ -447,6 +450,7 @@ import { claimPairGridPick, claimPick } from '../optimizer/claim-rank.js';
       lines.push(couple ? 'The best cells and your current choice were re-checked with their own cliff plan; the other cells use the current plan.' : 'The best cells and your current choice were re-checked with their own cliff plan; the other cells and the end-age row use the current plan.');
     // D17: a plan checked against market history is dropped by every other-ages planning, so say what happens after applying.
     if (storedPlan) lines.push(HISTORY_OBJECTIVE_IDS.includes(storedPlan.objective) ? 'Applying other ages stops using your plan checked against market history; search again after applying.' : 'Re-run Plan search after applying.');
+    if (bondNet) lines.push(CLAIM_BOND_NET);
     return lines;
   }
   // The one line of a search that did not run (spec 7.4), else ''; for a couple (`axes` given) it names the partners whose amount is
