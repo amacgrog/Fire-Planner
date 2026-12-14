@@ -19,7 +19,16 @@
 //     --start held: every household with bondStart 'held' (the plain view and the searches; the Step 4 held glide coordinate).
 //     The summary adds the groups "retires now" (16) and "retires later" (32), the sums of the medians, and each o/n key against its
 //     plain key.
-//   node tests/history_draw_scan.mjs --calibrate [--set early-brokerage] [--jobs N] [--only <substring>]   (prints the balances literals for the helper)
+//   Bond reserve Step 5 (net sizing and the cap; the draw and income sets' plain view; each adds keys beside the plain ones, at 2 and 5 years):
+//     --set income: the 48 income households (tests/unit/helpers/income-households.mjs: the draw grid with Social Security; the rates are
+//              the draw NET of it; names "<rate> net <housing> ...", e.g. --only "4.5% net renter retires now"). Takes every draw-set flag.
+//     --sizing gross,net: bondSizing of the plain keys (default gross). A key away from the default gets "-net" appended (after "t<X>").
+//     --cap 0,25: bondCapPct of the plain keys (default 0). A key away from the default gets "-c<X>" appended ("2g0t10-net-c25").
+//              The gross, uncapped keys keep their old names, so a base run and a head run compare. The summary compares each "-net" /
+//              "-c<X>" key with its gross, uncapped twin (the same key with no suffix). Size 0 (no reserve) has no net or cap keys.
+//     With --std-mc: per key the standard end value, depletion age and seeded Monte Carlo (as for the draw set's other keys).
+//   node tests/history_draw_scan.mjs --calibrate [--set early-brokerage|income] [--jobs N] [--only <substring>]   (prints the balances literals for the helper;
+//     the income set calibrates the net rate to 0.005 points, the others the gross rate)
 //   node tests/history_draw_scan.mjs --compare BASE.json HEAD.json                 (households whose winner differs)
 //
 // Bond reserve Step 4, AC6 (H12): the 24 brokerage-heavy early retirees (tests/unit/helpers/early-brokerage-households.mjs), plain view only:
@@ -69,6 +78,8 @@ const JSON_OUT = opt('--json', null),
   CAL = args.includes('--calibrate'),
   COMPARE = args.includes('--compare'),
   SET = opt('--set', 'draw'),
+  SIZINGS = opt('--sizing', 'gross').split(','),
+  CAPS = [...new Set(opt('--cap', '0').split(',').map(Number))],
   VARIANT = opt('--variant', null),
   RETIRE_NOW_BUILD = args.includes('--retire-now-build') || VARIANT === 'V3',
   BRIDGES = opt('--bridge', '0,3,5').split(',').map(Number),
@@ -92,11 +103,15 @@ if (OWN_YEARS.some((y) => !(y > 0 && y <= 15))) throw new Error('bad --own-years
 if (BUY_NOW.some((x) => !Number.isInteger(x) || x < 0 || x > 15)) throw new Error('bad --buy-now');
 if (START !== null && !['build', 'held'].includes(START)) throw new Error('bad --start');
 if (GLIDES.some((g) => !Number.isInteger(g) || g < 0 || g > 15)) throw new Error('bad --glide');
-if (!['draw', 'early-brokerage'].includes(SET)) throw new Error('bad --set');
+if (!['draw', 'early-brokerage', 'income'].includes(SET)) throw new Error('bad --set');
+if (!SIZINGS.every((x) => ['gross', 'net'].includes(x))) throw new Error('bad --sizing');
+if (!CAPS.every((x) => Number.isInteger(x) && x >= 0 && x <= 50)) throw new Error('bad --cap');
+const INCOME = SET === 'income';
 const EARLY = SET === 'early-brokerage';
 if (EARLY && !CAL && !['V0', 'V1', 'V1c', 'V2', 'V3', 'V5'].includes(VARIANT)) throw new Error('--set early-brokerage needs --variant V0|V1|V1c|V2|V3|V5');
 if (!EARLY && (VARIANT || BASIS !== null || STATE !== null || args.includes('--bridge') || (args.includes('--mc-paths') && !STD_MC))) throw new Error('--variant, --bridge, --mc-paths, --basis and --state need --set early-brokerage (--mc-paths: or --std-mc)');
 if (EARLY && (OWN_YEARS.length || BUY_NOW.length || STD_MC || START !== null)) throw new Error('--own-years, --buy-now, --std-mc and --start are for the draw set');
+if (EARLY && (args.includes('--sizing') || args.includes('--cap'))) throw new Error('--sizing and --cap are for the draw and income sets');
 if (BRIDGES.some((b) => !Number.isInteger(b) || b < 0 || b > 15)) throw new Error('bad --bridge');
 // The early set's glides: 5 unless --glide is given.
 const EARLY_GLIDES = args.includes('--glide') ? GLIDES : [5];
@@ -111,14 +126,21 @@ const PLAIN_BY = [0, 2, 5];
 const SUFFIXES = [...OWN_YEARS.map((y) => `o${y}`), ...BUY_NOW.map((x) => `n${x}`)];
 // Step 3: each key also under every --trigger X as "<key>t<X>" (after its X 0 key, so a comparison finds that key done).
 const withTriggers = (k) => [k, ...TRIGGERS.map((x) => `${k}t${x}`)];
-const plainKeys = () => PLAIN_BY.flatMap((by) => (by === 0 ? [0] : GLIDES).flatMap((gl) => [`${by}g${gl}`, ...(by === 0 ? [] : SUFFIXES.map((s) => `${by}g${gl}${s}`))])).flatMap(withTriggers);
+// Step 5: each key also under every --sizing and --cap away from the defaults, as "<key>-net", "<key>-c<X>", "<key>-net-c<X>" (not at size 0).
+const withSizing = (k) => (k.startsWith('0g') ? [k] : SIZINGS.flatMap((z) => CAPS.map((c) => k + (z === 'net' ? '-net' : '') + (c ? `-c${c}` : ''))));
+const plainKeys = () => PLAIN_BY.flatMap((by) => (by === 0 ? [0] : GLIDES).flatMap((gl) => [`${by}g${gl}`, ...(by === 0 ? [] : SUFFIXES.map((s) => `${by}g${gl}${s}`))])).flatMap(withTriggers).flatMap(withSizing);
 const parseKey = (k) => {
-  const m = /^(\d+)g(\d+)(?:([on])(\d+(?:\.\d+)?))?(?:t(\d+))?$/.exec(k);
-  return { by: Number(m[1]), gl: Number(m[2]), kind: m[3] || '', v: m[4] === undefined ? -1 : Number(m[4]), trig: m[5] === undefined ? 0 : Number(m[5]), base: `${m[1]}g${m[2]}`, atX0: m[5] === undefined ? k : k.replace(/t\d+$/, '') };
+  const m = /^(\d+)g(\d+)(?:([on])(\d+(?:\.\d+)?))?(?:t(\d+))?(-net)?(?:-c(\d+))?$/.exec(k);
+  return {
+    by: Number(m[1]), gl: Number(m[2]), kind: m[3] || '', v: m[4] === undefined ? -1 : Number(m[4]), trig: m[5] === undefined ? 0 : Number(m[5]), base: `${m[1]}g${m[2]}`,
+    net: !!m[6], cap: m[7] === undefined ? 0 : Number(m[7]),
+    // the same key with no trigger (the standard run has none), and its gross, uncapped twin (the same key with no sizing or cap suffix)
+    atX0: k.replace(/t\d+(?=(-net)?(-c\d+)?$)/, ''), twin: k.replace(/(-net)?(-c\d+)?$/, ''),
+  };
 };
 const keyOrder = (a, b) => {
   const [x, y] = [parseKey(a), parseKey(b)];
-  return x.by - y.by || x.gl - y.gl || x.kind.localeCompare(y.kind) || x.v - y.v || x.trig - y.trig;
+  return x.by - y.by || x.gl - y.gl || x.kind.localeCompare(y.kind) || x.v - y.v || x.trig - y.trig || Number(x.net) - Number(y.net) || x.cap - y.cap;
 };
 const plainStr = (p) =>
   `${sn(p)} fy ${f2(p.failedYears)} worst10 ${money(p.worst10)} median ${money(p.median)}` +
@@ -173,7 +195,7 @@ if (COMPARE) {
 
 ensureUsConditions();
 const { loadEngine } = await import('./helpers/engine-node.mjs');
-const H = await import(EARLY ? './unit/helpers/early-brokerage-households.mjs' : './unit/helpers/draw-households.mjs');
+const H = await import(EARLY ? './unit/helpers/early-brokerage-households.mjs' : INCOME ? './unit/helpers/income-households.mjs' : './unit/helpers/draw-households.mjs');
 // The early set's scratch patches (measurement only, never shipped; each anchored replacement must match exactly once, so a change
 // to these lines in src/ stops the scan). COUNT_PATCHES only add two row fields (the top-up's brokerage sale and its gain).
 const RP = 'us/core/projection/run-projection.js';
@@ -230,22 +252,26 @@ function measureRate(g, b) {
   return { rate, netRate };
 }
 function calibrate({ g, name }) {
-  const f = (s, round) => measureRate(g, H.balancesAt(g, s, round)).rate - g.rate;
-  let lo = 0.2,
-    hi = 5;
-  if (!(f(lo, false) >= 0 && f(hi, false) <= 0)) return { name, error: `target ${g.rate} not bracketed: rate ${f(lo, false) + g.rate} at 0.2, ${f(hi, false) + g.rate} at 5` };
+  // The income set's rate is the net one (the draw net of Social Security); the others' the gross one.
+  const which = INCOME ? 'netRate' : 'rate',
+    tol = INCOME ? 0.00005 : 0.0001;
+  const f = (s, round) => measureRate(g, H.balancesAt(g, s, round))[which] - g.rate;
+  let lo = INCOME ? 0.1 : 0.2,
+    hi = INCOME ? 6 : 5;
+  if (!(f(lo, false) >= 0 && f(hi, false) <= 0)) return { name, error: `target ${g.rate} not bracketed: rate ${f(lo, false) + g.rate} at ${lo}, ${f(hi, false) + g.rate} at ${hi}` };
   let s = 1;
   for (let it = 0; it < 40; it++) {
     s = (lo + hi) / 2;
     const d = f(s, false);
-    if (Math.abs(d) <= 0.0001) break;
+    if (Math.abs(d) <= tol) break;
     if (d > 0) lo = s;
     else hi = s;
   }
-  if (Math.abs(f(s, false)) > 0.0001) return { name, error: `bisection ended ${f(s, false)} off at s=${s}` };
+  if (Math.abs(f(s, false)) > tol) return { name, error: `bisection ended ${f(s, false)} off at s=${s}` };
   const balances = H.balancesAt(g, s, true),
     { rate, netRate } = measureRate(g, balances);
-  if (Math.abs(rate - g.rate) > 0.0005) return { name, error: `rounded balances ${balances} give rate ${rate}, ${rate - g.rate} off` };
+  const got = INCOME ? netRate : rate;
+  if (Math.abs(got - g.rate) > 0.0005) return { name, error: `rounded balances ${balances} give rate ${got}, ${got - g.rate} off` };
   return { name, s, balances, rate, netRate };
 }
 
@@ -261,7 +287,7 @@ function scanOne(idx, atBase) {
   // The plain historical view of the household's own automatic plan at three bond reserves and each glide (no search), and the
   // Task 6 keys (owned years, buy now) beside each reserve.
   for (const key of plainKeys()) {
-    const { by, gl, kind, v, trig, atX0 } = parseKey(key);
+    const { by, gl, kind, v, trig, atX0, net, cap } = parseKey(key);
     let extra = {};
     if (kind === 'o') {
       // AC5: the sliders that own about v years of the reserve (traditional first, then Roth), in the readout's unit.
@@ -275,6 +301,8 @@ function scanOne(idx, atBase) {
       extra = { bondNowTradPct: trad > 0 ? Math.round(100 * Math.min(1, want / trad)) : 0, bondNowRothPct: roth > 0 && rest > 0 ? Math.round(100 * Math.min(1, rest / roth)) : 0 };
     } else if (kind === 'n') extra = { bondBuyStart: 'now', bondBuyYears: v };
     if (trig) extra = { ...extra, bondDrawdownPct: trig };
+    if (net) extra = { ...extra, bondSizing: 'net' };
+    if (cap) extra = { ...extra, bondCapPct: cap };
     const ins = eng.inputsOf({ ...hh.patch, bondYears: by, bondGlideYears: gl, ...extra }),
       plan = eng.autoPlan(ins).plan;
     if (!STD_MC) {
@@ -464,7 +492,7 @@ if (CAL) {
     if (r.error) {
       bad++;
       console.log(`// FAILED ${r.name}: ${r.error}`);
-    } else console.log(`  { balances: [${r.balances.join(', ')}], netRate: ${Number(r.netRate.toFixed(4))} }, // ${r.name}: s ${r.s.toFixed(4)} rate ${r.rate.toFixed(4)} (picked ${picked[i][1]})`);
+    } else console.log(`  { balances: [${r.balances.join(', ')}], netRate: ${Number(r.netRate.toFixed(4))}${INCOME ? `, grossRate: ${Number(r.rate.toFixed(4))}` : ""} }, // ${r.name}: s ${r.s.toFixed(4)} rate ${r.rate.toFixed(4)} (picked ${picked[i][1]})`);
   });
   console.error(`calibrated ${results.length - bad} of ${results.length} in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
   process.exit(bad ? 1 : 0);
@@ -488,6 +516,9 @@ if (JOBS <= 1) {
         ? ['--set', SET, '--variant', VARIANT, '--bridge', BRIDGES.join(','), '--mc-paths', String(MC_PATHS), ...(BASIS !== null ? ['--basis', BASIS] : []), ...(STATE !== null ? ['--state', STATE] : [])]
         : [];
       const drawArgs = [
+        ...(INCOME ? ['--set', 'income'] : []),
+        ...(args.includes('--sizing') ? ['--sizing', SIZINGS.join(',')] : []),
+        ...(args.includes('--cap') ? ['--cap', CAPS.join(',')] : []),
         ...(OWN_YEARS.length ? ['--own-years', OWN_YEARS.join(',')] : []),
         ...(BUY_NOW.length ? ['--buy-now', BUY_NOW.join(',')] : []),
         ...(STD_MC ? ['--std-mc', '--mc-paths', String(MC_PATHS)] : []),
@@ -557,9 +588,10 @@ for (const [label, pick] of groups) {
 }
 // Per household: better / worse (lasting first, then failed years) of every glide key against the same size at glide 0 and against 0g0.
 const cmpKeys = (x, y) => (x.survived !== y.survived ? Math.sign(x.survived - y.survived) : Math.sign((y.failedYears || 0) - (x.failedYears || 0)));
-for (const k of keys.filter((k) => parseKey(k).kind !== '' || parseKey(k).trig > 0 || !k.endsWith('g0'))) {
+for (const k of keys.filter((k) => parseKey(k).kind !== '' || parseKey(k).trig > 0 || parseKey(k).net || parseKey(k).cap > 0 || !k.endsWith('g0'))) {
   const pk = parseKey(k);
-  for (const ref of (pk.trig ? [pk.atX0, '0g0'] : pk.kind ? [pk.base] : [`${pk.by}g0`, '0g0']).filter((v, i, a) => keys.includes(v) && a.indexOf(v) === i)) {
+  // Step 5: a net or capped key against its gross, uncapped twin (the same trigger and kind).
+  for (const ref of (pk.net || pk.cap ? [pk.twin] : pk.trig ? [pk.atX0, '0g0'] : pk.kind ? [pk.base] : [`${pk.by}g0`, '0g0']).filter((v, i, a) => keys.includes(v) && a.indexOf(v) === i)) {
     const better = [],
       worse = [];
     for (const r of records) {
