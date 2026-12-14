@@ -29,6 +29,7 @@ only, so its copy says that, C6.)
 | D3 | How is the work split? | **Measure first, then two PRs:** PR 1 the US defaults (measurement, defaults, save migration, snapshots); PR 2 the US search and card. |
 | D4 | Does Step 6 port the reserve to Canada? | **No, later.** Canada has none of Steps 2-5 (no glide, trigger, net sizing, cap or day-one placement) and no history search, so a port is a series of its own, not a defaults PR. Noted below ("Later: the Canada reserve series") and in `docs/roadmap.md`. No Canada file changes in Step 6; Canada's badge stays V111. |
 | D5 | What is a default? (Fable review) | **A reserve that is near the best in US history and never clearly loses to no reserve anywhere else.** The sources pull the size opposite ways by far more than any margin (US history `'mid'`, draw set, trigger 10, cap 25: `5g5` 532 failed years against `2g5` 719; the early set with a 5-year bridge: `2g5` 2,345 against `5g5` 3,095; the countries: `5g5` behind no reserve in 6 of 18 stretches, `2g5` in 2), so "near the best on every source" has no answer. US history sets the range; Monte Carlo, the early set and the countries are guards against no reserve. A user who wants the US-history best runs the history search (PR 2). |
+| D6 | The rule picked nothing: which default? (2026-12-14, after the full run and the checks) | **`4g5t10-c20`: 4 years, a 5-year glide, trigger 10, cap 20, gross.** The size and glide: the largest reserve that never clearly loses to no reserve on survival (`4g5`: 2 of 18 stretches behind, the limit), second to `5g5` on US history and within the margin on three of the four US sources. The countries' worst-10% share is reported, not a guard: it is thin there (in half the stretches most households are left out) and it blocks every reserve of 2 years or more. The alternatives offered were `3g5` (no stretch behind, 80 failed draw histories against 76) and keeping that guard (only a 1-year reserve passes, 94 against no reserve's 102). The cap: the checks at the pick found cap 20 within the margin of cap 25 on every US source and slightly better on almost every source ("### The checks at the pick"); the owner chose 20. |
 
 ## Scope
 
@@ -149,7 +150,7 @@ measures' sets, the guards each key failed, the pick and the checks. The owner a
 PR 1 is built in two commits, so AC1 is proven before anything moves: first every test that should not move pins the old bond
 settings, with the defaults unchanged (all green); then the defaults change and the baselines that should move are updated.
 
-- `src/us/core/inputs/defaults.js`: the five defaults (trigger 10, cap 25, gross; size and glide from the measurement).
+- `src/us/core/inputs/defaults.js`: the five defaults (D6: `bondYears` 4, `bondGlideYears` 5, `bondDrawdownPct` 10, `bondSizing` `'gross'`, `bondCapPct` 20).
 - **The save migration (D2):** each of the five reads its pre-Step-6 value (`bondYears` 2, glide 0, trigger 0, `'gross'`, cap 0)
   when a loaded save has no key for it, so only an absent key changes reading. A save from V238-V241 has explicit values and keeps
   them; an older save without the keys reads them off. `bondYears` is migrated only if its default changes (a save older than the
@@ -306,7 +307,31 @@ both Italys, Norway, Portugal, Spain and Sweden), so in half the stretches it av
 `4g5` passes every guard (2 stretches behind, the limit) and is within the margin of the US best on three of the four US sources
 (draw `'mid'` 76 against 69 failed histories, a margin of 6.9: out by 0.1).
 
-The owner's decision on the pick follows (D6).
+The owner chose the size and glide of `4g5t10-c25` (D6, above): the countries' worst-10% share is reported, not a guard.
+
+### The checks at the pick (2026-12-14)
+
+The seven checks around `4g5t10-c25` on all 32 sources (9 keys with `0g0`, 31 minutes; the pick reproduced the full run's figures
+exactly). Failed histories / failed years; "worst" is the worst-10% share against the pick, in points, averaged over the households
+where either is above 0.
+
+| Check | US draw `'mid'` | US draw `'end'` | US income `'mid'` | US income `'end'` | Early, bridge 0 | Reading |
+|---|---|---|---|---|---|---|
+| the pick `4g5t10-c25` | 76 / 591 | 51 / 429 | 133 / 910 | 86 / 644 | 115 / 2,098 | |
+| trigger 0 (`4g5-c25`) | 96 / 808 | 63 / 503 | 177 / 1,363 | 107 / 846 | 130 / 2,432 | clearly worse everywhere; behind no reserve in 5 stretches |
+| trigger 20 | 74 / 586 | 51 / 428 | 133 / 932 | 85 / 643 | 112 / 2,045 | even on US history; early bridge 5 200 against 180, income worst -6 points |
+| cap 0 (`4g5t10`) | 81 / 619 | 53 / 452 | 145 / 1,042 | 100 / 750 | 122 / 2,220 | worse on the income set |
+| **cap 20** | **73 / 580** | **49 / 416** | **132 / 918** | **85 / 656** | **114 / 2,059** | within the margin on every US source, slightly better almost everywhere |
+| cap 30 | 78 / 607 | 53 / 443 | 135 / 929 | 89 / 659 | 119 / 2,153 | a little worse than 25 |
+| net at 4 | 76 / 591 | 51 / 429 | 142 / 968 | 92 / 670 | 115 / 2,098 | as gross on the draw set, worse on the income set |
+| net at 5 | 69 / 532 | 47 / 380 | 132 / 865 | 81 / 581 | 126 / 2,209 | better on US draw history; early bridge 5 198 against 180, behind no reserve in 3 stretches, standard end value -1.4% |
+
+Cap 20 against cap 25 elsewhere: Monte Carlo a little lower failure at every chunk length (draw `'mid'` 5-year chunks 7.21% against
+7.22%), income-set worst share +4.1 points, early bridge 0 worst share +7.7; the countries: Finland 7 against 8 failed histories,
+Switzerland worst share +3.5, Norway -3.1, the same 2 stretches behind no reserve (Netherlands 1947, UK); medians equal or up to 1%
+higher. Every gap is inside the margin on US history, but in one direction: a slightly lower ceiling on the reserve helps a little nearly
+everywhere. Per the spec's rule the figures went to the owner, who chose cap 20 (D6). The full table: the scratch `compare-checks.mjs`
+output, summarized here.
 
 ## Later: the Canada reserve series (not in Step 6, D4)
 
