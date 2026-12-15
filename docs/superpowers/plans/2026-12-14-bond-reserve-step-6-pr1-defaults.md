@@ -243,7 +243,7 @@ Behavior:
   a save that lacked the trigger keeps its 3. Undo restores the values (the list was cleared, so the note does not return).
 - **Keep mine** (`#bondDefaultsKeep`): clear the list and hide the note. No state write: the state already holds the values
   explicitly and the autosave has written them.
-- Imports: see "Open for the owner" below.
+- Imports: no note (the owner's decision, below).
 
 - [ ] **Step 1: Write `test_bond_defaults_note.js`** (exit 1 on failure; locator waits, no fixed sleeps; `__test_flushRender()` before
   reading). Synthetic saves injected into `localStorage` before load. Cases:
@@ -256,6 +256,7 @@ Behavior:
   - Reset: 4 / 5 / 10 / 20, no note.
   - A market scenario turned on with the note pending: the note is hidden; turned off: shown again.
   - Scenario comparison of a stored old scenario: the comparison renders; the note's state does not change.
+  - An imported old file (no bond keys), then opened: 2 / 0 / 0 / 0, no note.
   - Mobile 390×844 with the note shown: `scrollWidth > clientWidth` is false.
 - [ ] **Step 2:** `npm run build && node test_bond_defaults_note.js` → FAIL.
 - [ ] **Step 3:** Implement; `npm run analyze`.
@@ -306,9 +307,9 @@ Behavior:
 - The offer persists in its own storage key until the user chooses, changes one of those values, or resets.
 - A save's junk bond value (`null`, `''`, text) counts as lacking and reads the old value.
 
-## Open for the owner
+## Decided by the owner (2026-12-14)
 
-- **Importing an old exported file.** An import is converted when it is added to the scenario list (`scenarios.js:71`), so opening it
-  later finds every key present: it keeps its old values but shows no note. The spec's AC2 expected the note. Options: (a) accept that
-  (recommended: an import adds a scenario, not the plan, and its values never move); (b) store the lacking keys on the imported
-  scenario record and offer the note when it is opened (a shared-file change; Canada would carry an unused field).
+- **Importing an old exported file: no note.** An import is converted when it is added to the scenario list (`scenarios.js:71`), so
+  opening it later finds every key present: it keeps its old values and shows no note (an import adds a scenario, not the plan). This
+  narrows the spec's AC2 ("an imported file ... shows the note"): the UI script checks that an imported old file loads with the old
+  values and no note.

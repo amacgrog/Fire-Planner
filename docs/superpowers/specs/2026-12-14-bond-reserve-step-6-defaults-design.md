@@ -192,8 +192,8 @@ settings, with the defaults unchanged (all green); then the defaults change and 
   `2g0`. After the second, only the tests about the default household move.
 - **AC2, the migration.** Vitest: a save without the keys reads the old values; a save with explicit values keeps them; Reset and a
   new plan read the new defaults; a partial patch (`w.setState`) is not migrated. `legacy_state.json` does not move. The guard test
-  passes and fails on an unlisted call. A root UI script: an old-format autosave and an imported file load with the old values and
-  show the note; **Use the new defaults** sets them and Undo restores; **Keep mine** hides the note for good; Reset brings the new
+  passes and fails on an unlisted call. A root UI script: an old-format autosave loads with the old values and shows the note, and an
+  imported old file loads with the old values and no note (owner, 2026-12-14: an import adds a scenario, not the plan); **Use the new defaults** sets them and Undo restores; **Keep mine** hides the note for good; Reset brings the new
   defaults.
 - **AC3, the measurement reproduced.** The build's scan at the chosen default equals the spec's measurement row on every source.
 - **AC4.** The bench reported; `npm test` and `npm run test:ui` pass; mobile width unchanged.
