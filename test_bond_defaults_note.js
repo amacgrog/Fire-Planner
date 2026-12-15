@@ -10,6 +10,9 @@ const { pathToFileURL } = require('url');
 
 const KEY = 'fireCouplePlanner.massachusettsOffline.v1';
 const FLAG = KEY + '.bondDefaultsOffer';
+// The test's own marker: the save is seeded once per context. It lives in localStorage, not sessionStorage, so the reload's
+// wait below covers it too (a sessionStorage marker written just before a reload can miss it on CI, and the save is re-seeded).
+const SEEDED = '__test_bondNoteSeeded';
 // A synthetic single person; each case adds its own bond keys.
 const HH = {
   singlePerson: true, ageA: 50, retireAgeA: 55, lifeExpectancyA: 90, incomeA: 90000, spending: 50000, tenure: 'rent', rent: 1500,
@@ -32,11 +35,11 @@ async function open(browser, bond, viewport = { width: 1280, height: 900 }) {
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
   page.on('dialog', (d) => d.accept());
-  await page.addInitScript(([k, v]) => {
-    if (sessionStorage.getItem('__seeded')) return;
+  await page.addInitScript(([k, v, m]) => {
+    if (localStorage.getItem(m)) return;
     localStorage.setItem(k, v);
-    sessionStorage.setItem('__seeded', '1');
-  }, [KEY, JSON.stringify({ state: { ...HH, ...bond }, mode: 'real' })]);
+    localStorage.setItem(m, '1');
+  }, [KEY, JSON.stringify({ state: { ...HH, ...bond }, mode: 'real' }), SEEDED]);
   await page.goto(pathToFileURL(path.resolve(__dirname, 'dist', 'Planner_US.html')).href);
   await ready(page);
   return { context, page };
@@ -54,7 +57,7 @@ async function reload(page) {
   }, [KEY, FLAG]);
   const probe = await page.context().newPage();
   await probe.goto(pathToFileURL(path.resolve(__dirname, 'dist', 'index.html')).href);
-  await probe.waitForFunction(([k, f, w]) => localStorage.getItem(k) === w[0] && localStorage.getItem(f) === w[1], [KEY, FLAG, want]);
+  await probe.waitForFunction(([k, f, m, w]) => localStorage.getItem(k) === w[0] && localStorage.getItem(f) === w[1] && localStorage.getItem(m) === '1', [KEY, FLAG, SEEDED, want]);
   await probe.close();
   await page.reload();
   await ready(page);
@@ -245,7 +248,7 @@ async function transientZero(browser) {
       await page.locator('#bondYears').fill('0');
       await page.locator('#bondYears').dispatchEvent('change');
       await reload(page);
-      ok(n + 'reload at 0 years: no note, the flag is kept', !(await shown(page)) && (await flag(page)) === '1');
+      ok(n + 'reload at 0 years: no note, the flag is kept', !(await shown(page)) && (await flag(page)) === '1', { four: await four(page), shown: await shown(page), flag: await flag(page) });
     }
     ok(n + 'no page errors', page.errors.length === 0, page.errors);
     await context.close();
