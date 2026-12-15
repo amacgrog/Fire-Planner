@@ -101,3 +101,26 @@ describe('the save migration of the bond reserve defaults (US)', () => {
     expect('bondCapPct' in body).toBe(false);
   });
 });
+
+describe('the new US defaults (bond reserve Step 6, D6)', () => {
+  it('a new plan reads the new defaults', async () => {
+    const w = await world();
+    const { normalizeState } = await w.load(NORM);
+    const s = normalizeState(null);
+    expect(four(s)).toStrictEqual([4, 5, 10, 20]);
+    expect(s.bondSizing).toBe('gross');
+  });
+
+  it('a partial patch is not migrated', async () => {
+    const w = await world();
+    const state = await w.setState({ ageA: 45 });
+    expect(four(state)).toStrictEqual([4, 5, 10, 20]);
+  });
+
+  it("Reset's source holds the four literals", async () => {
+    const w = await world();
+    const { defaults } = await w.load('us/core/inputs/defaults.js');
+    expect(four(defaults)).toStrictEqual([4, 5, 10, 20]);
+    expect(defaults.bondSizing).toBe('gross');
+  });
+});

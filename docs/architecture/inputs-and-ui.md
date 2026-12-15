@@ -26,7 +26,7 @@ Related: [lists.md](lists.md), [module-system.md](module-system.md), [test-inven
   corrupt the simulation.
 - The save migration (bond reserve Step 6, US): `normalizeState(raw, { save: true })` first runs `migrateSaveBondDefaults(raw)`
   (`src/us/core/inputs/bond-defaults-migration.js`), a shallow copy in which each bond reserve key the save lacks reads its value
-  from before Step 6 (`PRE_STEP6_BOND`: `bondYears` 2, `bondGlideYears`, `bondDrawdownPct` and `bondCapPct` 0). `bondYears` lacks
+  from before Step 6 (`PRE_STEP6_BOND`: `bondYears` 2, `bondGlideYears`, `bondDrawdownPct` and `bondCapPct` 0). A new plan, Reset and a test's `setState` patch read the new `defaults` instead: `bondYears` 4, `bondGlideYears` 5, `bondDrawdownPct` 10, `bondCapPct` 20 (`bondSizing` `'gross'`); the Retirement bonds tip opens with a sentence built from them (`insertBondDefaultsTip`, `bond-buy-buttons.js`). `bondYears` lacks
   only when the key is absent; each other key also when junk (`undefined`, `null`, `''` or a non-number). Every load path passes
   the option: the boot load (`saved-plan.js`, `plan: 'boot'`), a scenario's Load (`scenarios.js`, `plan: 'load'`), the file import
   into the scenario list and the scenario comparison (which also passes the live state through the migration when it compares it,
@@ -457,7 +457,7 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   same paths with and without a cut), and `fingerprintJson` drops them while the percent is 0, so no saved plan goes stale
   until a cut is set. The group summary and the printed report show the cut while it is on.
 - **Bond reserve sizing and cap (US, bond reserve Step 5).** `bondSizing` (`'gross'` default | `'net'`; a `FIELDS` choice, `manual`,
-  `mcp`, so the choice guard in `normalizeState` covers it with no explicit line) and `bondCapPct` (whole percent 0-50, default 0; a
+  `mcp`, so the choice guard in `normalizeState` covers it with no explicit line) and `bondCapPct` (whole percent 0-50, default 20 since Step 6, 0 = no cap; a
   `FIELDS` number with `min` / `max`, rounded and clamped in `normalizeState`), both after `bondYears` and before the glide, visible at
   `bondYears` 0. The sizing is a two-button group (`#bondSizeGrossBtn` / `#bondSizeNetBtn`, `wireBondBuyButtons`, active / `aria-checked`
   in `syncControls`). The readout (`#bondLadderSub`, `render.js`) says "projected net costs" under net, "Your Social Security and

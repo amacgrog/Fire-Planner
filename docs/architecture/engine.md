@@ -247,10 +247,11 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   year still buys its bridge and any reserve overflow by a taxed brokerage sale in its last working year, and its top-up may sell
   brokerage after retirement; the same plan retiring now buys neither (a discontinuity the "retire one year earlier" variants can show). The target is gross expenses times the years, ignoring Social Security
   and pensions (opt-in remedy: Step 5). Because of these, the history search does not search the bond settings for now (`HISTORY_BOND_SEARCH`).
-  The lifelong reserve stays the default; the glide to stocks (next bullet, Step 2) is the opt-in remedy for the first limit. The
-  crude down-year test ("any year whose stock return is below 0") is now an opt-in remedy too: the down-market trigger (Step 3, the
-  bullet after the glide's) reads the real drawdown from the peak instead.
-- **The glide to stocks (bond reserve Step 2, US; `bondGlideYears`, 0-15, default 0 = off; spec
+  A new US plan no longer keeps the reserve for life: since Step 6 it starts with 4 years of expenses in bonds, moved to stocks over
+  5 years after retirement (the glide, next bullet, Step 2), spent first when stocks are 10% below their peak (the trigger, Step 3,
+  the bullet after the glide's) and capped at 20% of savings (Step 5); the old crude down-year test ("any year whose stock return is
+  below 0") is what a trigger of 0 still gives. A saved plan keeps its own settings (the save migration).
+- **The glide to stocks (bond reserve Step 2, US; `bondGlideYears`, 0-15, default 5 since Step 6 (a saved plan keeps its own), 0 = off; spec
   `docs/superpowers/specs/2026-12-12-bond-reserve-step-2-glide-design.md`).** `runProjection` reads `glideYears`
   (`getBondGlideYears`, 0 without a retirement reserve) and `glideStart` = G0 = `ladder.rotationEndYear + 1`, the first maintained
   year: the first retired year for a plan retiring in year 1 or later (build or held), 0 for a held plan retiring now and (Step 4) a US
@@ -264,7 +265,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   tax event (G5). The bridge reserve is untouched (the trim leaves its dollars in `bondTaxable`; it still ends at 59 and a half). A
   market scenario's run takes the glide in the scenario's own mode (`run-source.js:18`). The off case (0) keeps today's expressions
   verbatim (not `* 1`), so it is bit-identical.
-- **The down-market trigger (bond reserve Step 3, US; `bondDrawdownPct`, 0-50, default 0 = off; spec
+- **The down-market trigger (bond reserve Step 3, US; `bondDrawdownPct`, 0-50, default 10 since Step 6 (a saved plan keeps its own), 0 = off; spec
   `docs/superpowers/specs/2026-12-13-bond-reserve-step-3-trigger-design.md`).** In the bucket mode `runProjection` reads
   `ddX = getBondDrawdownPct(ctx.inputs) / 100` (0 in the standard mode) and keeps two run-local `let`s, `mktLevel` and `mktPeak`
   (both 1 at the plan start: the peak starts there, decision D), the real total-return level of the run's stock series and its
@@ -285,7 +286,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   `withdrawStandard`'s down-year bridge keeps `yearReturn < 0`); a market scenario in the bucket order does, so its cliff plan can
   move with X.
 - **Net sizing and the cap (bond reserve Step 5, US; `bondSizing`, `'gross'` | `'net'`, default `'gross'`; `bondCapPct`, 0-50, default
-  0 = off; spec `docs/superpowers/specs/2026-12-13-bond-reserve-step-5-net-sizing-design.md`).** `runProjection` reads `sizeNet =
+  20 since Step 6 (a saved plan keeps its own), 0 = off; spec `docs/superpowers/specs/2026-12-13-bond-reserve-step-5-net-sizing-design.md`).** `runProjection` reads `sizeNet =
   bondYears > 0 && bondSizingNet(inputs)` and `capF = getBondCapPct(inputs) / 100` (0 without a retirement reserve).
   - **G(y)** (`src/us/core/withdrawals/reserve-size.js`, `guaranteedIncomeAt(ctx, y, ageA, ageB, factor, singlePerson, deathYear,
     deceasedIsA)`): the household's Social Security plus pensions in year `y` at price level `factor`, as the engine pays them:

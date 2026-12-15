@@ -62,9 +62,9 @@
     tradIraBasisPctB: 0,
     cash: 50000,
     cashReserve: 30000,
-    bondYears: 2,
+    bondYears: 4,
     bridgeBondYears: 0,
-    bondGlideYears: 0,
+    bondGlideYears: 5,
     // Bond reserve Step 4: the share (whole percent) of each account kind that is in bonds today, used with bondStart 'build'.
     bondNowTradPct: 0,
     bondNowRothPct: 0,
@@ -74,9 +74,9 @@
     // 'now': from this year), and over how many years (0: the reserve's length, today's window).
     bondBuyStart: 'retire',
     bondBuyYears: 0,
-    bondDrawdownPct: 0,
+    bondDrawdownPct: 10,
     bondSizing: 'gross',
-    bondCapPct: 0,
+    bondCapPct: 20,
     // When the year's money leaves (and enters) the accounts: 'mid' (the default since 2026-11-28: through the year, each dollar
     // drawn misses half a year of its account's growth and each deposit earns it; close to a monthly engine), 'end' (the planner's
     // convention before the setting: every draw after a full year of growth) or 'start' (all of it on January 1: a full year). See

@@ -53,6 +53,8 @@ function usStd() {
   const R = US_R;
   return [
     ['default', D],
+    // no pins: the household at the new US bond defaults (bond reserve Step 6: 4 years, glide 5, trigger 10, cap 20)
+    ['default bond reserve (Step 6)', {}],
     ['default single', { ...D, singlePerson: true }],
     ['default rent', { ...D, tenure: 'rent' }],
     ['default rentThenBuy', { ...D, tenure: 'rentThenBuy' }],
