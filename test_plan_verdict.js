@@ -32,7 +32,7 @@ async function run(browser, file) {
   };
   // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b); the other three are the pre-Step-6 settings
   if (file === 'Planner_US.html') {
-    await page.evaluate((pre) => window.__test_editState((s) => Object.assign(s, pre)), PRE_STEP6_BOND);
+    await page.evaluate((pre) => { window.__test_editState((s) => Object.assign(s, pre)); window.__test_syncControls(); }, PRE_STEP6_BOND);
     await setField('bondYears', 5);
   }
   const verdict = () => page.evaluate(() => window.__test_planVerdict());
