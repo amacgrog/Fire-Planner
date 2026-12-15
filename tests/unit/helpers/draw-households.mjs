@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { legacyToAccounts } = require('../../legacy_balances.js');
+const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
 
 export const DRAW_RATES = [0.035, 0.04, 0.045, 0.05];
 export const DRAW_HOUSING = ['rent', 'own'];
@@ -17,6 +18,8 @@ export function templateOf(g) {
   const couple = g.type === 'couple';
   const retire = couple ? 62 : 65;
   const common = {
+    // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+    ...PRE_STEP6_BOND,
     tenure: g.housing,
     stateTax: 'tx',
     withdrawalTiming: 'end',

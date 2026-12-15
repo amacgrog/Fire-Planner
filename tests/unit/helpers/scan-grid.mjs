@@ -5,6 +5,8 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 // The legacy-balance conversion the scripts use (tests/legacy_balances.js, CommonJS): re-exported, not copied.
 export const { legacyToAccounts } = require('../../legacy_balances.js');
+// the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
 
 // the gap table (tests/solver_gap.js, deleted in Batch 5 step 5): three households, each converting at the plan's bracket setting (22%) from now to 74.
 // `patch(lifeA, lifeB, timing = 'end')` is the full state patch for one plan length (a single person takes lifeA only).
@@ -19,8 +21,9 @@ export const GAP_CASES = GAP_BASE.map((c) => ({
   name: c.name,
   patch: (lifeA, lifeB, timing = 'end') => {
     const life = c.p.singlePerson ? { lifeExpectancyA: lifeA } : { lifeExpectancyA: lifeA, lifeExpectancyB: lifeB };
-    // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b)
-    return { ...c.p, ...life, rothConvEnabled: true, rothConvStartAge: c.p.ageA, rothConvEndAge: 74, ...legacyToAccounts(c.acct, c.p), withdrawalTiming: timing, bondYears: 5 };
+    // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6); bondYears 5: picked and
+    // recorded at the old default of 5 reserve years (bond reserve Step 0b)
+    return { ...PRE_STEP6_BOND, ...c.p, ...life, rothConvEnabled: true, rothConvStartAge: c.p.ageA, rothConvEndAge: 74, ...legacyToAccounts(c.acct, c.p), withdrawalTiming: timing, bondYears: 5 };
   },
 }));
 
@@ -34,6 +37,8 @@ const describe = (g) => {
 };
 
 const patchOf = (g, mode, timing) => ({
+  // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+  ...PRE_STEP6_BOND,
   // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b)
   bondYears: 5,
   withdrawalTiming: timing,

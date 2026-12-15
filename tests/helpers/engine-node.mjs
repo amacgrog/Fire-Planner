@@ -5,9 +5,14 @@
 // (the `#country/*` alias); `ensureUsConditions()` re-runs the calling script with it.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+
+// the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6) (inputsOf
+// spreads it under every patch: the scripts' households were measured at them; a patch's own bond keys win).
+const { PRE_STEP6_BOND } = createRequire(import.meta.url)('./pre-step6-bond.js');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -132,7 +137,7 @@ export async function loadEngine({ fillUnder = false, sizing, sizedTrials = null
     src,
     sizing: sizingOn,
     planStats: US_STATS.plan,
-    inputsOf: (patch) => normalizeState(patch),
+    inputsOf: (patch) => normalizeState({ ...PRE_STEP6_BOND, ...patch }),
     ctxOf,
     run,
     measure,

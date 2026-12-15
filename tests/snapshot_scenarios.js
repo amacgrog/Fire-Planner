@@ -8,8 +8,15 @@
 // (withdrawal paths, Roth conversion / meltdown, penalties, survivor,
 // guardrails, bond reserve, housing, the add-as-you-go lists) for BOTH the
 // standard engine and the historical engine.
+//
+// Every US source object (US_R, usStd's D, GUARD_CONV, SPLIT_H1, and so every std, shift, history and Monte Carlo entry built
+// from them) spreads PRE_STEP6_BOND first: the grid was recorded at the bond settings before Step 6. 'R bondYears0' keeps the
+// pinned trigger too (it also decides when cash goes first). Canada's grid is unchanged.
+const { PRE_STEP6_BOND } = require('./helpers/pre-step6-bond.js');
 
 const US_R = {
+  // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+  ...PRE_STEP6_BOND,
   // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b)
   bondYears: 5,
   // "Early retiree": both retired now, well before 59.5, so every withdrawal
@@ -40,8 +47,9 @@ const ALL_LISTS = { ...LISTS };
 const HI_INCOME = [{ amount: 400000, startAge: 52, endAge: 58, followGrowth: false, growth: 0 }];
 
 function usStd() {
-  // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b)
-  const D = { bondYears: 5 };
+  // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6); bondYears 5: picked and
+  // recorded at the old default of 5 reserve years (bond reserve Step 0b)
+  const D = { ...PRE_STEP6_BOND, bondYears: 5 };
   const R = US_R;
   return [
     ['default', D],
@@ -278,7 +286,8 @@ function histGrid(std, names, seriesIds) {
 // a single person and a head of household, in the standard engine and (bucket engine) on the 1929, 1966 and
 // 1973 starts. Every one of them labels at least one year with a cliffChoice at the commit that added them.
 // bondYears: 5 is picked and recorded at the old default of 5 reserve years (bond reserve Step 0b)
-const GUARD_CONV = { bondYears: 5, acaEnabled: true, acaEnhanced: false, stateTax: 'tx', lifeExpectancyA: 95, lifeExpectancyB: 95,
+// the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+const GUARD_CONV = { ...PRE_STEP6_BOND, bondYears: 5, acaEnabled: true, acaEnhanced: false, stateTax: 'tx', lifeExpectancyA: 95, lifeExpectancyB: 95,
   withdrawalMixEnabled: false, rothConvEnabled: true, rothConvBracket: 22, ruleOf55A: false, ruleOf55B: false, sepp72tK401A: false };
 const gHousehold = (filing, age, trad, taxable, spending, smooth, extra = {}) => ({
   ...GUARD_CONV,
@@ -337,6 +346,8 @@ function usGuard() {
 // inlined (plan-households requires this file): both 60 and retired, B's pension 90k a year from 60, A none, 401(k) 1000k A +
 // 1000k B, no taxable, spending 120k, conversions off, TX, life expectancy the planner default (100).
 const SPLIT_H1 = {
+  // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+  ...PRE_STEP6_BOND,
   // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b)
   bondYears: 5,
   tradIraA: 0, tradIraB: 0, trad401kA: 1000000, trad401kB: 1000000, rothIraA: 0, rothIraB: 0, roth401kA: 0, roth401kB: 0,
