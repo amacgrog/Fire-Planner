@@ -78,7 +78,10 @@
 //              not in the search's pair list. The plain keys do not read it.
 //     The search line also prints the owned-bonds floor, the near shapes (`near`, as <size>g<glide> keys), `next` (key and its stats) and
 //              the winner's kind (auto, current, trial ...), and the near set's reference kind (`nearRef`: winner, or auto for the automatic
-//              plan at the winner's settings); a base commit without those fields prints `-`.
+//              plan at the winner's settings); a base commit without those fields prints `-`. The JSON line also carries `budgetHit`,
+//              `nearRefStats` (the reference's stats) and `nextDecide` ({ key, win }: historyDecidingKey(ranking, reference, next, true),
+//              the key the card's next line reads).
+//     --search-bonds-off: the history searches run with bonds: false (the bond settings are not searched: the default before Step 6 PR 2).
 //
 // It imports only modules that exist on the commit before the failed-years key (history-search.js, history-rank.js), so the same
 // file runs on that base commit: a stats object without `failedYears` prints `-`. It also runs on a base without the glide field
@@ -121,6 +124,7 @@ const JSON_OUT = opt('--json', null),
   SEARCH_SIZING = opt('--search-sizing', null),
   SEARCH_CAP = Number(opt('--search-cap', 0)),
   SEARCH_BOND = opt('--search-bond', null),
+  SEARCH_BONDS = !args.includes('--search-bonds-off'),
   SIZES = args.includes('--sizes') ? opt('--sizes').split(',').map(Number) : null,
   KEYS = args.includes('--keys') ? [...new Set(opt('--keys').split(','))] : null,
   MC_BLOCK = opt('--mc-block', null),
@@ -292,7 +296,7 @@ const eng = await loadEngine({
 // The loaded tree's modules (a patched copy's own graph for the early set; src/ itself otherwise).
 const imp = eng.src;
 const { historySearchSteps } = await imp('us/core/optimizer/history-search.js');
-const { historyOutcomeSteps, statsOf, projectionYearsOf } = await imp('us/core/optimizer/history-rank.js');
+const { historyOutcomeSteps, statsOf, projectionYearsOf, historyDecidingKey } = await imp('us/core/optimizer/history-rank.js');
 
 const drain = (gen) => {
   let r;
@@ -411,7 +415,7 @@ function scanOne(idx, atBase) {
   }
   for (const ranking of PLAIN_ONLY ? [] : RANKINGS) {
     const t0 = performance.now();
-    const res = drain(historySearchSteps(eng.ctxOf(inputs), { ranking, bonds: true }));
+    const res = drain(historySearchSteps(eng.ctxOf(inputs), { ranking, bonds: SEARCH_BONDS }));
     const line = { name, ranking, status: res.status, secs: (performance.now() - t0) / 1000, ranked: res.ranked, settings: res.settings, isNow: res.isNow };
     if (res.status === 'ok') {
       // Step 6 PR 2: the floor, the near shapes, `next` and the winner's kind (absent on an older base commit).
@@ -421,6 +425,9 @@ function scanOne(idx, atBase) {
       line.next = res.next ? { key: shapeKey(res.next), stats: res.next.stats } : null;
       line.winnerKind = res.winner;
       line.nearRef = res.nearRef ? res.nearRef.kind : null;
+      line.budgetHit = res.budgetHit;
+      line.nearRefStats = res.nearRef ? res.nearRef.stats : null;
+      line.nextDecide = res.next && res.nearRef && historyDecidingKey ? historyDecidingKey(ranking, res.nearRef.stats, res.next.stats, true) : null;
       line.win = res.stats.winner;
       line.now = res.stats.now;
       const base = atBase && atBase.get(`${name}|${ranking}`);
@@ -632,6 +639,7 @@ if (JOBS <= 1) {
         ...(TIMING !== null ? ['--timing', TIMING] : []),
         ...(args.includes('--search-trigger') ? ['--search-trigger', String(SEARCH_TRIGGER)] : []),
         ...(SEARCH_BOND !== null ? ['--search-bond', SEARCH_BOND] : []),
+        ...(SEARCH_BONDS ? [] : ['--search-bonds-off']),
         ...(SEARCH_SIZING !== null ? ['--search-sizing', SEARCH_SIZING] : []),
         ...(args.includes('--search-cap') ? ['--search-cap', String(SEARCH_CAP)] : []),
       ];
