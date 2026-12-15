@@ -4,7 +4,7 @@
 Source: the Jorda-Schularick-Taylor Macrohistory Database, release R6 (macrohistory.net; CC BY-NC-SA 4.0; returns data from
 Jorda, Knoll, Kuvshinov, Schularick and Taylor, "The Rate of Return on Everything, 1870-2015", QJE 134(3), 2019). The .dta file is
 NOT in the repository (non-commercial licence); keep it outside the tree.
-Versions run: Python 3.7.4 with pandas 0.24.2 (Anaconda; its `Libraryin` must be on PATH for numpy). Run it with `python -I`.
+Versions run: Python 3.7.4 with pandas 0.24.2 (Anaconda; its `Library/bin` must be on PATH for numpy). Run it with `python -I`.
 
 Usage: python -I scripts/measurement/jst_stretches.py JSTdatasetR6.dta OUT_DIR [--check]
 Writes OUT_DIR/<Country>_<first>-<last>.json: a JSON array of rows
