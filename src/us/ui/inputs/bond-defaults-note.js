@@ -61,10 +61,11 @@ import { HISTORY_OBJECTIVE_IDS } from '../../core/cliff-plan/plan-shape.js';
       : storedPlanFingerprint(s) !== storedPlanFingerprint(patched);
   }
   // Shown while the offer is pending and a key is still offered, hidden during a market scenario or a move preview (its buttons would
-  // write the preview; the flag is kept). A pending flag with nothing left to offer (Reset, or each value changed) is cleared.
+  // write the preview; the flag is kept) and at 0 years (the flag kept: the years box passes through 0 while it is retyped). A pending
+  // flag with a reserve and nothing left to offer (Reset, or each value changed) is cleared.
   export function syncBondDefaultsNote(s) {
     const note = document.getElementById('bondDefaultsNote');
-    if (!bondOfferPending || scenarioSnapshot || movePreview) {
+    if (!bondOfferPending || scenarioSnapshot || movePreview || getBondYears(s) === 0) {
       note.hidden = true;
       return;
     }

@@ -11,23 +11,27 @@ import { normalizeUsIncomeChanges, normalizeUsLumps, normalizeUsOtherAssets, nor
 import { clampSsBenefitCutPct, ssBenefitCutYear } from '../../core/inputs/ss-benefit-cut.js';
 import { clampFedRateChangePct, fedRateYear } from '../../core/inputs/fed-rate-change.js';
 import { clampSsStartAges } from '../../core/inputs/ss-start-age.js';
+import { getBondYears } from '../../../shared/core/projection/year-factors.js';
 import { FIELDS } from './fields.js';
 import { assignBondOfferPending } from './bond-defaults-flag.js';
 
   // opts.save: `raw` is a stored state (a save, a scenario, an imported file) becoming the plan or being simulated, so it first
   // reads the bond reserve keys it lacks at their pre-Step 6 values (bond-defaults-migration.js). opts.plan ('boot' or 'load')
   // names the plan-load site: there the offer of the new defaults (bond-defaults-flag.js) is set from what `raw` lacked, before the
-  // migration. 'load' (a saved scenario opened) sets it either way; 'boot' (this browser's autosave) only sets it, since after the
-  // first autosave the save is complete and the persisted flag keeps the offer.
+  // migration, and only for a save with a reserve (the migrated years read above 0: a save at 0 years is never offered anything).
+  // 'load' (a saved scenario opened) sets it either way; 'boot' (this browser's autosave) only sets it, since after the first
+  // autosave the save is complete and the persisted flag keeps the offer (through a transient 0 in the years box too).
   export function normalizeState(raw, opts = {}) {
+    let offer = null;
     if (opts?.save === true) {
-      if (opts.plan === 'load' || opts.plan === 'boot') {
-        const lacking = bondKeysLacking(raw).length > 0;
-        if (opts.plan === 'load' || lacking) assignBondOfferPending(lacking);
-      }
+      if (opts.plan === 'load' || opts.plan === 'boot') offer = bondKeysLacking(raw).length > 0;
       raw = migrateSaveBondDefaults(raw);
     }
     const s = { ...defaults, ...(raw || {}) };
+    if (offer !== null) {
+      const on = offer && getBondYears(s) > 0;
+      if (opts.plan === 'load' || on) assignBondOfferPending(on);
+    }
     FIELDS.forEach((field) => {
       // A numeric field's finite numeric string (a hand-edited file, an old save: "24") is read as its number before the
       // values check, as the engine coerced it before the field had a fallback; anything else off the list falls back.

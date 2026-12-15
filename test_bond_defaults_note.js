@@ -2,7 +2,7 @@
 // (src/us/ui/inputs/bond-defaults-note.js). The three real old save shapes load 2 / 0 / 0 / 0 with the note naming the new shape;
 // a reload without a choice keeps it; Use moves the offered keys (a toast; Undo restores the values, not the note); Keep mine
 // sticks across a reload; an explicit 3 years is neither named nor changed; complete saves, Reset and an imported old file show no
-// note; a typed glide leaves the offer; a market scenario hides it (the flag kept); __test_scenarioMetrics leaves it alone; 390 px.
+// note; a typed glide leaves the offer; a transient 0 in the years box hides it without dropping it; a market scenario hides it (the flag kept); __test_scenarioMetrics leaves it alone; 390 px.
 // Run: node test_bond_defaults_note.js (after npm run build)
 const { chromium } = require('playwright');
 const path = require('path');
@@ -206,8 +206,41 @@ async function zeroYears(browser) {
   const n = '{ bondYears: 0 }: ';
   const { context, page } = await open(browser, { bondYears: 0 });
   ok(n + 'loads 0 / 0 / 0 / 0 with no note and no flag', JSON.stringify(await four(page)) === '[0,0,0,0]' && !(await shown(page)) && (await flag(page)) === null, await four(page));
+  await reload(page);
+  ok(n + 'reload: still no note and no flag', JSON.stringify(await four(page)) === '[0,0,0,0]' && !(await shown(page)) && (await flag(page)) === null, await four(page));
+  // A reserve typed later is not offered anything: the save never had the offer.
+  await page.locator('#bondYears').fill('3');
+  await page.locator('#bondYears').dispatchEvent('change');
+  ok(n + 'typing 3 years: no note', JSON.stringify(await four(page)) === '[3,0,0,0]' && !(await shown(page)) && (await flag(page)) === null, await four(page));
   ok(n + 'no page errors', page.errors.length === 0, page.errors);
   await context.close();
+}
+
+// Review I1: the years box passes through 0 while it is retyped (cleared, or 0 then 3); a pending offer survives it.
+async function transientZero(browser) {
+  for (const zero of ['', '0']) {
+    const n = `transient ${JSON.stringify(zero)} in the years box: `;
+    const { context, page } = await open(browser, { bondYears: 2 });
+    ok(n + 'the note shows first', await shown(page));
+    await page.locator('#bondYears').fill(zero);
+    await page.evaluate(() => window.__test_flushRender());
+    ok(n + 'at 0 years: the note hides, the flag is kept', !(await shown(page)) && (await flag(page)) === '1');
+    await page.locator('#bondYears').fill('3');
+    await page.evaluate(() => window.__test_flushRender());
+    const t = await text(page);
+    ok(n + 'at 3 years: the note shows again', await shown(page));
+    ok(n + 'it offers the glide, the trigger and the cap', changes(t) === 'Use the new defaults to change the move to stocks to 5 years, the down-market rule to 10% and the cap to 20%.', t);
+    await page.locator('#bondYears').dispatchEvent('change');
+    if (zero === '') {
+      // Pending at 0 years across a reload: still hidden, still kept.
+      await page.locator('#bondYears').fill('0');
+      await page.locator('#bondYears').dispatchEvent('change');
+      await reload(page);
+      ok(n + 'reload at 0 years: no note, the flag is kept', !(await shown(page)) && (await flag(page)) === '1');
+    }
+    ok(n + 'no page errors', page.errors.length === 0, page.errors);
+    await context.close();
+  }
 }
 
 async function movePreview(browser) {
@@ -282,6 +315,7 @@ async function phone(browser) {
     await importOld(browser);
     await scenarioMetrics(browser);
     await zeroYears(browser);
+    await transientZero(browser);
     await movePreview(browser);
     await appliedPlan(browser);
     await phone(browser);

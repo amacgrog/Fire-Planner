@@ -34,14 +34,15 @@ Related: [lists.md](lists.md), [module-system.md](module-system.md), [test-inven
   `null`, the test hooks, the current state with a patch) is on the exception list of `tests/normalize_state_sites.js`.
 - The note offering an old save the new defaults (bond reserve Step 6, US; `#bondDefaultsNote` above Retirement bonds,
   `src/us/ui/inputs/bond-defaults-note.js`): the two plan-load sites set the offer in `normalizeState`, from `bondKeysLacking(raw)`
-  before the migration (`plan: 'load'` sets it either way; `plan: 'boot'` only sets it, since the first autosave makes the save
+  before the migration, and only when the migrated save has a reserve (`getBondYears` above 0: a save at 0 years is never offered
+  anything; `plan: 'load'` sets it either way, false at 0 years; `plan: 'boot'` only sets it, since the first autosave makes the save
   complete). The flag (`bondOfferPending`, `src/us/ui/inputs/bond-defaults-flag.js`) is persisted under `storageKey +
   '.bondDefaultsOffer'` so a reload made before choosing keeps the offer; that module imports only the storage wrapper (null
   storage in Node, every call in a `try`). `render()` calls `syncBondDefaultsNote(state)`: shown while the flag is set and
   `bondOfferKeys(state)` (each key still at its `PRE_STEP6_BOND` value through its getter, and differing from `defaults`; none at
-  0 years, where the engine reads neither the glide nor the cap) is non-empty; hidden during a market scenario or a move preview
-  (the flag kept); a set flag with nothing left to offer (Reset, which sets the new defaults, or each value changed by hand) is
-  cleared. The note adds that Use marks the applied plan as made for other inputs only when it would: the state's fingerprint with
+  0 years, where the engine reads neither the glide nor the cap) is non-empty; hidden during a market scenario, a move preview or at
+  0 years (the flag kept: the years box writes 0 while it is cleared or retyped, and the note comes back with the reserve); a set
+  flag with a reserve and nothing left to offer (Reset, which sets the new defaults, or each value changed by hand) is cleared. The note adds that Use marks the applied plan as made for other inputs only when it would: the state's fingerprint with
   and without the offered keys differs (`historyPlanFingerprint` for a history plan, `storedPlanFingerprint` (`plan-optimizer.js`, the
   status line's stale test) for an end-value one; a trigger-only offer leaves an end-value plan fresh). Use the new defaults is one `applyEdit` with the toast setting only the offered keys (an explicit
   3 years stays); Keep mine clears the flag and writes nothing. The offer is made once: Undo after Use, a scenario Load or Reset
