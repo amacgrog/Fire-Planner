@@ -1,4 +1,4 @@
-// The history search (optimizer plan quality, Part 3): the bond settings, the reserve's size and glide searched as one pair (off: HISTORY_BOND_SEARCH) never below the owned bonds (bondFloorOf), and conversions on / off searched on market history, the reserve shapes near the winner named, then Optimize's trials re-ranked
+// The history search (optimizer plan quality, Part 3): the bond settings, the reserve's size and glide searched as one pair (HISTORY_BOND_SEARCH) never below the owned bonds (bondFloorOf), and conversions on / off searched on market history, the reserve shapes near the winner named, then Optimize's trials re-ranked
 
 import { newRunContext } from '../../../shared/core/projection/run-context.js';
 import { runSourceFor, pricingContextFor } from '../../../shared/core/projection/run-source.js';
@@ -14,15 +14,16 @@ export const HISTORY_BUDGET = 100;
 // The material comparison's thresholds (spec I4, D10), as history-rank.js's historyBetter applies them (for the card's text).
 export const MATERIAL_PCT = 0.03;
 export const MATERIAL_MIN = 1000;
-// The bond settings (bondYears, bondTradPct, bridgeBondYears) are not searched (bond reserve Step 0, spec
-// docs/superpowers/specs/2026-12-10-bond-reserve-steps-0-1-design.md): under today's reserve rules (held for life, refilled in
+// The bond settings (bondYears, bondTradPct, bridgeBondYears) were not searched at Step 0 (spec
+// docs/superpowers/specs/2026-12-10-bond-reserve-steps-0-1-design.md): under the reserve rules then (held for life, refilled in
 // any up year) the search dropped the reserve in 93 of 99 households, an effect of those rules more than of market history.
-// Step 6 of that roadmap turns this back on. Tests pass `bonds: true`. The glide to stocks (bondGlideYears, Step 2) is searched with
-// the size as one pair (bondPairsFor): a reserve that glides is worth keeping only at some sizes, so one coordinate each would stop early.
-// Step 6 (PR 2): a Build plan that owns bonds now is never searched below the size that holds them (bondFloorOf, N6), and after the
+// Step 6 (PR 2) turns it on. Only the size, the glide, the split and the bridge are searched (S1): the trigger, the sizing and the
+// cap are not. The glide to stocks (bondGlideYears, Step 2) is searched with the size as one pair (bondPairsFor): a reserve that
+// glides is worth keeping only at some sizes, so one coordinate each would stop early.
+// A Build plan that owns bonds now is never searched below the size that holds them (bondFloorOf, N6), and after the
 // passes every (size, glide) shape at the winner's other settings is ranked and split into the shapes `near` the winner (not
 // materially beaten by it) and the `next` best of the rest, which the card names.
-export const HISTORY_BOND_SEARCH = false;
+export const HISTORY_BOND_SEARCH = true;
 // load-time: a frozen object of literal lists; reads nothing.
 // The values each numeric setting is tried at (spec Part 3, author's call), besides the inputs' own value.
 export const SEARCH_VALUES = Object.freeze({ bondYears: [0, 2, 3, 5, 7, 8], bondGlideYears: [0, 5], bondTradPct: [0, 50, 100], bridgeBondYears: [0, 2, 4, 6] });
@@ -42,7 +43,7 @@ const ages = (m) => ({ depletedAge: m.depletedAge, homeDrawAge: m.homeDrawAge })
 const planKey = (p) => JSON.stringify(PLAN_KEYS.filter((k) => k !== 'mult').map((k) => p[k]));
 
 // The settings the search tries for these inputs, in search order (D19, D22): no bond setting unless `bonds` (default
-// HISTORY_BOND_SEARCH, off); while the bonds are already held (bondStart 'held', bond reserve Step 4, H7) only the glide, alone
+// HISTORY_BOND_SEARCH); while the bonds are already held (bondStart 'held', bond reserve Step 4, H7) only the glide, alone
 // (how to get rid of them: the size, the split and the bridge are facts), and only with a reserve;
 // `bondGlideYears` with the size (tried as a pair with it); `bondTradPct` only with traditional money and Roth money (or conversions on, which make Roth money); `bridgeBondYears` only when
 // a partner retires before 59 1/2; `rothConvEnabled` only when on.
@@ -137,7 +138,7 @@ export function bondFloorOf(ctx, inputs) {
 // plans, the shapes are classified again against it (same settings, no new runs), so the winner's shape carries the winner's stats.
 // The near rankings count in `allSurvived`.
 // `fields` (tests only) replaces searchedFields(ctx.inputs), filtered to the fields that apply. `bonds` (tests only; default
-// HISTORY_BOND_SEARCH, off) lets the bond settings be searched. Every context is built by
+// HISTORY_BOND_SEARCH) lets the bond settings be searched. Every context is built by
 // newRunContext from ctx's fields (D6). The result is plain data (no runs); see the plan, Task 5, "The result". It also names the
 // fields the search tried (`searched`, in search order; [] on an early status), which the card's summary reads, and whether the
 // winner is candidate 0 (`isNow`; false on an early status).

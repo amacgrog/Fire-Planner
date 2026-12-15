@@ -50,10 +50,9 @@ const MAT = {
   bondYears: 5, // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b)
 };
 const FAST = { budget: 4, reRank: false };
-// The bond settings are off in the search (bond reserve Step 0). Case 2 needs a winner that changes something, and cases 3 to 5
-// (the click path, Stop, parking, an edit mid-search) a job of several candidates; with conversions alone SINGLE's automatic plan
-// wins and it ranks about 2 (a fast machine could finish 4b's job in the slice after the park). Those cases search the bond
-// settings too (a tests-only option the card passes through); case 2b checks the default searches conversions only.
+// The bond settings are searched by default (bond reserve Step 6 PR 2). Case 2 needs a winner that changes something, and cases 3 to 5
+// (the click path, Stop, parking, an edit mid-search) a job of several candidates; SLICED passes `bonds: true` explicitly (as before
+// Step 6, when the default was off); case 2b checks the default searches the bond settings.
 const SLICED = { ...FAST, bonds: true };
 const LABELS = [['planGoalEndValue', 'endValue', 'After-tax end value'], ['planGoalHistSurvive', 'histSurvive', 'Survive the most market histories'], ['planGoalHistWorst', 'histWorst', 'Best worst case']];
 const ROW_LABELS = ['Histories that last', 'Years short, all histories', 'Worst 10% at the end', 'Median at the end', 'Projection at the end', 'Monte Carlo success'];
@@ -126,7 +125,8 @@ const redo = async (page) => {
 // A stored history plan built from a real history result (its key, stats and settings) and an end-value search's plan: a trial
 // winner that changes no setting (Fable C2).
 async function builtTrial(page) {
-  const r = await histSearch(page, 'histSurvive', { budget: 2, reRank: false });
+  // bonds: false: this trial winner is built on a conversions-only search (the old default)
+  const r = await histSearch(page, 'histSurvive', { budget: 2, reRank: false, bonds: false });
   const ev = await page.evaluate(() => window.__test_optimizePlan('endValue'));
   return { ...r, plan: ev.plan, mult: ev.plan.mult, winner: 'trial', changed: [] };
 }
@@ -184,7 +184,7 @@ const stop = async (browser) => {
   {
     const r = await histSearch(page, 'histSurvive', { budget: 1, reRank: false });
     const c = await card(page);
-    ok('2b: the default searches conversions only (the bond settings are off)', r && JSON.stringify(r.searched) === '["rothConvEnabled"]', r.searched);
+    ok('2b: the default searches the bond settings (the size and glide pair, then conversions)', r && r.searched.includes('bondYears') && r.searched.includes('bondGlideYears') && r.searched.includes('rothConvEnabled'), r.searched);
     ok('2b: candidate 0 wins as the automatic plan', r && r.winner === 'auto' && r.isNow === true && r.changed.length === 0 && r.hadStored === false, r && { winner: r.winner, isNow: r.isNow, changed: r.changed });
     ok('2b: already best, no plan text or multipliers, no Apply', c.summary.startsWith(ALREADY_BEST) && c.planText === '' && c.mult === '' && !c.applyShown, c);
   }
@@ -311,7 +311,8 @@ const stop = async (browser) => {
     ok('7: the stale line', c.status === STALE, c.status);
     ok('7: the guard drops it as stale', (await storedReason(page)) === 'stale');
     // While stale, candidate 0 is the automatic plan; alone (budget 1) it wins, and Apply only clears the applied plan.
-    const r = await histSearch(page, 'histSurvive', { budget: 1, reRank: false });
+    // bonds: false: the case was written for a conversions-only search.
+    const r = await histSearch(page, 'histSurvive', { budget: 1, reRank: false, bonds: false });
     c = await card(page);
     ok('7: stale: candidate 0 (the automatic plan) wins', r && r.winner === 'auto' && r.isNow === true && r.hadStored === true && r.changed.length === 0, r && { winner: r.winner, isNow: r.isNow });
     ok('7: stale: the summary and the Clear label', c.summary.startsWith(NOT_IN_USE) && c.planText !== '' && c.applyShown && c.applyLabel === CLEAR_APPLY, c);
@@ -375,7 +376,8 @@ const stop = async (browser) => {
   {
     await page.evaluate(() => window.__test_clearStoredPlan());
     await page.evaluate(() => { window.__test_editState((s) => { s.bondTradPct = 60.4; }); window.__test_flushRender(); });
-    const r = await histSearch(page, 'histWorst', { budget: 2, reRank: false });
+    // bonds: false: the case was written for a conversions-only search.
+    const r = await histSearch(page, 'histWorst', { budget: 2, reRank: false, bonds: false });
     const before = (await undoLabels(page)).undo.length;
     const applied = await page.evaluate((x) => window.__test_applyStoredPlan(x), { ...r, winner: 'trial', plan: r.runPlan, changed: [] });
     const c = await card(page);
@@ -386,7 +388,7 @@ const stop = async (browser) => {
 
   // 9. 390 px with a history result drawn: no sideways scroll.
   {
-    await histSearch(page, 'histSurvive', { budget: 2, reRank: false });
+    await histSearch(page, 'histSurvive', { budget: 2, reRank: false, bonds: false }); // the case was written for a conversions-only search
     await page.setViewportSize({ width: 390, height: 844 });
     const over = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     ok('9: no sideways scroll at 390 px', !over);

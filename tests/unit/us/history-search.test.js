@@ -1,5 +1,5 @@
 // The history search (optimizer plan quality, Part 3, Task 5; src/us/core/optimizer/history-search.js): the statuses, the searched
-// settings (the bond settings, the size and glide as one pair, off by default, Step 0; the other cases pass `bonds: true`), the floor (candidate 0 kept on a tie), `isNow` (candidate 0 winning), the memo (a return to the current settings gets
+// settings (the bond settings, the size and glide as one pair, on by default since Step 6 PR 2; the other cases pass `bonds: true` or `false` explicitly), the floor (candidate 0 kept on a tie), `isNow` (candidate 0 winning), the memo (a return to the current settings gets
 // the automatic plan), the material threshold, the budget, the re-rank of Optimize's trials and its dedupe, determinism. Synthetic
 // and grid households only. Bond reserve Step 6 PR 2: the owned-bonds floor, the near shapes and `next` (the cases at the end).
 // Budgets of 3 or less with reRank false, except the two re-rank cases; the full default search is measured in a scratch script,
@@ -11,7 +11,7 @@ import { scanHouseholds } from '../helpers/scan-grid.mjs';
 import { drawHouseholds } from '../helpers/draw-households.mjs';
 import { engine } from '../helpers/engine.js';
 
-const NEW_COUNT = 142;
+const NEW_COUNT = 145;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -106,11 +106,11 @@ it('searchedFields: single 62, no Roth, conversions off; a couple with B at 55 a
   c.expect(S.hs.searchedFields({ ...couple, bondStart: 'held', bondYears: 2 }, true)).toStrictEqual(['bondGlideYears', 'rothConvEnabled']);
   c.expect(S.hs.searchedFields({ ...couple, bondStart: 'held', bondYears: 2, rothConvEnabled: false }, true)).toStrictEqual(['bondGlideYears']);
   c.expect(S.hs.searchedFields({ ...couple, bondStart: 'held', bondYears: 0, rothConvEnabled: false }, true)).toStrictEqual([]);
-  // Step 0 (spec 2026-12-10 bond reserve): the bond settings are off by default; only conversions are searched
-  c.expect(S.hs.HISTORY_BOND_SEARCH).toBe(false);
-  c.expect(S.hs.searchedFields(single)).toStrictEqual([]);
-  c.expect(S.hs.searchedFields(couple)).toStrictEqual(['rothConvEnabled']);
-  c.expect(S.hs.searchedFields({ ...couple, bondStart: 'held', bondYears: 2 })).toStrictEqual(['rothConvEnabled']);
+  // Step 6 PR 2: the bond settings are searched by default (no second argument)
+  c.expect(S.hs.HISTORY_BOND_SEARCH).toBe(true);
+  c.expect(S.hs.searchedFields(single)).toStrictEqual(['bondYears', 'bondGlideYears']);
+  c.expect(S.hs.searchedFields(couple)).toStrictEqual(['bondYears', 'bondGlideYears', 'bondTradPct', 'bridgeBondYears', 'rothConvEnabled']);
+  c.expect(S.hs.searchedFields({ ...couple, bondStart: 'held', bondYears: 2 })).toStrictEqual(['bondGlideYears', 'rothConvEnabled']);
 });
 
 // About 2.1 s. Review Focus 1: the automatic plan stored as a fresh histWorst plan is candidate 0 ('current'); candidate 1, the
@@ -214,17 +214,21 @@ it('budget: budget 2 stops the settings search after two ranked candidates', asy
     c.expect([r.budgetHit, r.ranked]).toStrictEqual([true, 2]);
   }));
 
-// About 1 s. Step 0 (spec 2026-12-10 bond reserve): the default search (no `bonds` option) searches conversions only:
-// candidate 0, then conversions off; the second pass re-tries the other value, a memo hit that ranks nothing.
-it('default: the bond settings are not searched', async () =>
+// About 1 s. Step 6 PR 2: the default search (no `bonds` option) searches the bond settings too, ahead of conversions; `bonds: false`
+// (the old default) searches conversions only: candidate 0, then conversions off.
+it('default: the bond settings are searched; bonds: false searches conversions only', async () =>
   timed('default', async () => {
     const S = await setup();
     await S.w.setState(MAT);
     const { r } = await S.search({ ranking: 'histWorst', budget: 3, reRank: false });
-    c.expect(r.searched).toStrictEqual(['rothConvEnabled']);
-    c.expect([r.ranked, r.budgetHit]).toStrictEqual([2, false]);
+    c.expect(r.searched).toStrictEqual(S.hs.searchedFields(S.store.state));
+    c.expect(r.searched.includes('bondYears') && r.searched.includes('bondGlideYears')).toBe(true);
+    c.expect(r.budgetHit).toBe(true);
+    const off = (await S.search({ ranking: 'histWorst', budget: 3, reRank: false, bonds: false })).r;
+    c.expect(off.searched).toStrictEqual(['rothConvEnabled']);
+    c.expect([off.ranked, off.budgetHit]).toStrictEqual([2, false]);
     const st = S.store.state;
-    c.expect([r.settings.bondYears, r.settings.bondTradPct, r.settings.bridgeBondYears]).toStrictEqual([st.bondYears, st.bondTradPct, st.bridgeBondYears]);
+    c.expect([off.settings.bondYears, off.settings.bondTradPct, off.settings.bridgeBondYears]).toStrictEqual([st.bondYears, st.bondTradPct, st.bridgeBondYears]);
   }));
 
 // About 2.4 s: two runs on the same inputs.
@@ -467,7 +471,8 @@ it('no shapes: the early statuses, a conversions-only search and a budget hit', 
       c.expect([r.status, r.floor, ...none(r)], status).toStrictEqual([status, 0, [], [], null]);
     }
     await S.w.setState(MAT);
-    let { r } = await S.search({ ranking: 'histWorst', budget: 3, reRank: false });
+    // bonds: false (the old default): the case is about a conversions-only search, which has no shapes
+    let { r } = await S.search({ ranking: 'histWorst', budget: 3, reRank: false, bonds: false });
     c.expect([r.searched, r.budgetHit, r.floor, ...none(r)]).toStrictEqual([['rothConvEnabled'], false, 0, [], [], null]);
     ({ r } = await S.search({ ranking: 'histSurvive', budget: 2, reRank: false, bonds: true }));
     c.expect([r.budgetHit, ...none(r)]).toStrictEqual([true, [], [], null]);
