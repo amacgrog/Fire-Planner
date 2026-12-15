@@ -184,7 +184,9 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
       glideNote = document.getElementById('bondGlideMethodNote');
     glideNote.hidden = glideNow === 0;
     glideNote.textContent = glideNow > 0 ? `Your retirement bonds move into stocks over ${glideNow} years after the reserve is complete (an exception to the "no glide path" note above; see Retirement bonds).` : '';
-    for (const el of document.querySelectorAll('.bond-glide-clause')) el.hidden = glideNow === 0;
+    for (const el of document.querySelectorAll('.bond-glide-clause, .bond-held-glide-clause')) el.hidden = glideNow === 0;
+    // The cap's clause on the shared "kept at that size" statement (a reserve of 0 years has nothing to cap).
+    for (const el of document.querySelectorAll('.bond-held-cap-clause')) el.hidden = !(bondYearsNow > 0 && getBondCapPct(state) > 0);
     // Step 3: the method panel's down-market clause shows only while the trigger is set (read through the getter: a typed value stays raw in the state).
     for (const el of document.querySelectorAll('.bond-drawdown-clause')) el.hidden = getBondDrawdownPct(state) === 0;
     const netSized = state.bondSizing === 'net' && bondYearsNow > 0,
