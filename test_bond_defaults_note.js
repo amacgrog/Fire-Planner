@@ -202,6 +202,63 @@ async function scenarioMetrics(browser) {
   await none.context.close();
 }
 
+async function zeroYears(browser) {
+  const n = '{ bondYears: 0 }: ';
+  const { context, page } = await open(browser, { bondYears: 0 });
+  ok(n + 'loads 0 / 0 / 0 / 0 with no note and no flag', JSON.stringify(await four(page)) === '[0,0,0,0]' && !(await shown(page)) && (await flag(page)) === null, await four(page));
+  ok(n + 'no page errors', page.errors.length === 0, page.errors);
+  await context.close();
+}
+
+async function movePreview(browser) {
+  const n = 'move preview: ';
+  const { context, page } = await open(browser, { bondYears: 2 });
+  ok(n + 'the note shows first', await shown(page));
+  ok(n + 'Try returns true', (await page.evaluate(() => window.__test_tryMove({ label: 'retire 2 years later', patch: { retireAgeA: 57 } }))) === true);
+  ok(n + 'previewing: the note hides, the flag is kept', !(await shown(page)) && (await flag(page)) === '1');
+  await page.evaluate(() => window.__test_revertMove());
+  ok(n + 'reverted: the note shows again', await shown(page));
+  ok(n + 'no page errors', page.errors.length === 0, page.errors);
+  await context.close();
+}
+
+// The applied-plan sentence: tests/unit/us/plan-search.test.js's SINGLE52 (as test_market_scenario_mode.js), where the search finds a plan.
+const SINGLE52 = {
+  singlePerson: true, children: [], ageA: 52, ageB: 52, retireAgeA: 52, retireAgeB: 52, lifeExpectancyA: 95, lifeExpectancyB: 95,
+  acaEnabled: true, acaEnhanced: false, stateTax: 'tx', taxable: 300000, spending: 60000, smoothWithdrawals: false,
+  withdrawalMixEnabled: false, rothConvEnabled: true, rothConvStartAge: 52, rothConvEndAge: 72, rothConvBracket: 22,
+  ruleOf55A: false, ruleOf55B: false, sepp72tK401A: false, cliffGuardEnabled: true, tradIraA: 0, tradIraB: 0,
+  trad401kA: 1500000, trad401kB: 0, rothIraA: 200000, rothIraB: 0, roth401kA: 0, roth401kB: 0, rothIraBasisA: 0, rothIraBasisB: 0,
+};
+const STALE = 'Using it marks your applied plan as made for other inputs.';
+async function appliedPlan(browser) {
+  for (const [label, bond, want, offer] of [
+    ['typical old save', { bondYears: 2 }, true, ALL_CHANGES],
+    // Years, glide and cap set by hand: only the down-market rule is offered, which an end-value plan's fingerprint leaves out.
+    ['trigger-only offer', { bondYears: 3, bondGlideYears: 3, bondCapPct: 30 }, false, 'Use the new defaults to change the down-market rule to 10%.'],
+  ]) {
+    const n = `applied plan, ${label}: `;
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    page.errors = [];
+    page.on('pageerror', (e) => page.errors.push(e.message));
+    await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify({ state: { ...SINGLE52, ...bond }, mode: 'real' })]);
+    await page.goto(pathToFileURL(path.resolve(__dirname, 'dist', 'Planner_US.html')).href);
+    await ready(page);
+    await page.evaluate(() => window.__test_setConversionSizing(false));
+    const found = await page.evaluate(() => window.__test_optimizePlan('lifetimeCost'));
+    ok(n + 'the search finds a plan', !!(found && found.plan));
+    ok(n + 'apply', (await page.evaluate(() => window.__test_applyStoredPlan())) === true);
+    ok(n + 'the plan is stored', await page.evaluate(() => !!window.__test_getState().storedPlan));
+    const t = await text(page);
+    ok(n + 'the note shows', await shown(page));
+    ok(n + 'the offer', changes(t) === offer, t);
+    ok(n + (want ? 'the sentence is there' : 'no sentence'), t.endsWith(STALE) === want, t);
+    ok(n + 'no page errors', page.errors.length === 0, page.errors);
+    await context.close();
+  }
+}
+
 async function phone(browser) {
   const n = '390x844: ';
   const { context, page } = await open(browser, { bondYears: 2 }, { width: 390, height: 844 });
@@ -224,6 +281,9 @@ async function phone(browser) {
     await marketScenario(browser);
     await importOld(browser);
     await scenarioMetrics(browser);
+    await zeroYears(browser);
+    await movePreview(browser);
+    await appliedPlan(browser);
     await phone(browser);
   } catch (e) {
     console.error(e);
