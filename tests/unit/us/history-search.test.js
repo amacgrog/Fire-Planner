@@ -11,7 +11,7 @@ import { scanHouseholds } from '../helpers/scan-grid.mjs';
 import { drawHouseholds } from '../helpers/draw-households.mjs';
 import { engine } from '../helpers/engine.js';
 
-const NEW_COUNT = 151;
+const NEW_COUNT = 157;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -544,4 +544,24 @@ it('the estimate through a near phase that ranks: the last step is the final cou
     c.expect(r.shapes.filter((x) => x.isYours).map(shapeKey)).toStrictEqual(['2/5']);
     c.expect(steps.every((s) => s.done <= s.estimate)).toBe(true);
     c.expect(steps[steps.length - 1].estimate).toBe(r.ranked);
+  }));
+
+// The reference of an applied plan (O3, revised): MEMO66's Optimize winner (not the automatic plan) stored as a fresh histSurvive plan
+// is candidate 0 ('current'). Its shapes are ranked with the automatic plan, so the reference is the point at the winner's shape (the
+// automatic plan at the current settings, candidate 1's), not the applied plan's own stats: kind 'auto', and the shape's entry of
+// `shapes` carries those stats. The pair alone, reRank false.
+it('nearRef of an applied plan: kind auto, the automatic plan at the winner\'s shape', async () =>
+  timed('near ref current', async () => {
+    const S = await setup();
+    await S.w.setState(MEMO66);
+    const opt = S.optimizePlan(await S.w.ctx());
+    c.expect(opt.winner).toBe('search');
+    await S.w.setState({ ...MEMO66, storedPlan: S.histPlan(opt.plan, 'histSurvive') });
+    const { r } = await S.search({ ranking: 'histSurvive', bonds: true, reRank: false, fields: ['bondYears', 'bondGlideYears'], budget: 100 });
+    c.expect([r.winner, r.changed, r.budgetHit]).toStrictEqual(['current', [], false]);
+    const own = r.shapes.find((x) => shapeKey(x) === shapeKey(r.settings));
+    c.expect(r.nearRef.kind).toBe('auto');
+    c.expect(r.nearRef.stats).toBe(own.stats);
+    c.expect(r.nearRef.stats === r.stats.winner).toBe(false);
+    c.expect(own.near).toBe(true);
   }));

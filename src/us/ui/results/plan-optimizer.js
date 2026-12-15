@@ -271,7 +271,13 @@ import { render } from './render.js';
       held = r.searched.includes('bondGlideYears') && !r.searched.includes('bondYears'),
       goal = HISTORY_LABEL[r.ranking];
     if (r.near.length > 0) {
-      const names = r.near.map((x, i) => shapeText(x, held, i > 0));
+      // "moved to stocks" is dropped only after a shape in this sentence has said it
+      let said = false;
+      const names = r.near.map((x) => {
+        const t = shapeText(x, held, said);
+        if (!held && x.bondYears > 0 && x.bondGlideYears > 0) said = true;
+        return t;
+      });
       if (r.near.length > 1) lines.push(`These reserve shapes held up about as well in market history on the goal '${goal}': ${names.join('; ')}.`);
       else lines.push(`This reserve shape held up best in market history on the goal '${goal}': ${names[0]}.`);
       if (r.near.some((x) => x.isYours)) lines.push(r.near.length > 1 ? 'Your current reserve is one of them.' : 'It is your current reserve.');
@@ -281,7 +287,8 @@ import { render } from './render.js';
       }
     }
     if (r.settings.bondYears === 0 && r.from.bondYears > 0) lines.push('The starting reserve is a general shape; on this goal your plan did as well without one.');
-    if (r.near.length > 1 && offerOf(r).offer) lines.push('Apply sets the first shape the search ranked; the others held up about as well on this goal, so you can set one yourself under Retirement bonds.');
+    if (r.near.length > 1 && offerOf(r).offer && (r.changed.includes('bondYears') || r.changed.includes('bondGlideYears')))
+      lines.push(`Apply sets ${shapeText(r.settings, held)}; the other shapes held up about as well on this goal, so you can set one yourself under Retirement bonds.`);
     return lines;
   }
   // The summary of a history result: the settings it changes (or what wins at the current settings), then the notes. Candidate 0
@@ -295,7 +302,7 @@ import { render } from './render.js';
     else if (r.isNow) lines.push('Your applied plan is not in use on these inputs; the automatic plan ranks best. Apply clears it.');
     else if (r.winner === 'trial') lines.push('A different plan at your current settings ranks better on this goal.');
     else lines.push('The automatic plan at your current settings ranks better on this goal than your applied plan.');
-    if (r.allSurvived) lines.push('Every market history lasts with these plans, so both history goals rank the same way.');
+    if (r.allSurvived) lines.push('Every market history lasts with these plans.');
     const under = (st) => st.survived < 0.9 * st.n;
     if (r.ranking === 'histWorst' && (under(r.stats.winner) || under(r.stats.now))) lines.push('Fewer than 9 in 10 market histories last; ranked by how many do, then by the years they fall short.');
     const wf = r.stats.winner,

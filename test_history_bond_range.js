@@ -41,39 +41,66 @@ const PAIR = { fields: ['bondYears', 'bondGlideYears'], reRank: false, budget: 1
 const YOURS_MANY = 'Your current reserve is one of them.';
 const YOURS_ONE = 'It is your current reserve.';
 const GENERAL = 'The starting reserve is a general shape; on this goal your plan did as well without one.';
-const APPLY_NOTE = 'Apply sets the first shape the search ranked; the others held up about as well on this goal, so you can set one yourself under Retirement bonds.';
+const APPLY_START = 'Apply sets ';
 const AUTO = ' (each shape checked with the automatic plan at these settings).';
 
 const yrs = (n) => `${n} year${n === 1 ? '' : 's'}`;
 // A shape as the card writes it (the held form "your N years ..." when `held`).
-const shapeOf = (x, held, short) => (held
+const shapeOf = (x, held, said) => (held
   ? `your ${yrs(x.bondYears)} ${x.bondGlideYears > 0 ? 'moved to stocks over ' + x.bondGlideYears : 'kept for life'}`
-  : x.bondYears === 0 ? 'no reserve' : `${yrs(x.bondYears)} ${x.bondGlideYears > 0 ? (short ? '' : 'moved to stocks ') + 'over ' + x.bondGlideYears : 'kept for life'}`);
+  : x.bondYears === 0 ? 'no reserve' : `${yrs(x.bondYears)} ${x.bondGlideYears > 0 ? (said ? '' : 'moved to stocks ') + 'over ' + x.bondGlideYears : 'kept for life'}`);
+// The shapes sentence: "moved to stocks" is dropped only after an earlier shape in the sentence has said it.
 const shapesSentence = (r, held) => {
-  const names = r.near.map((x, i) => shapeOf(x, held, i > 0));
+  let said = false;
+  const names = r.near.map((x) => {
+    const t = shapeOf(x, held, said);
+    if (!held && x.bondYears > 0 && x.bondGlideYears > 0) said = true;
+    return t;
+  });
   return r.near.length > 1
     ? `These reserve shapes held up about as well in market history on the goal '${GOAL[r.ranking]}': ${names.join('; ')}.`
     : `This reserve shape held up best in market history on the goal '${GOAL[r.ranking]}': ${names[0]}.`;
 };
-// The next line as drawn, parsed: { what, n, n2 } or null.
+// Structural: every "N years over G" (no "moved to stocks") comes after a "moved to stocks" in the same sentence.
+const shortFormsOk = (summary) => {
+  const m = /goal '[^']*': ([^.]*)\./.exec(summary);
+  if (!m) return false;
+  let said = false;
+  for (const part of m[1].split('; ')) {
+    if (part.includes('moved to stocks')) said = true;
+    else if (/^\d+ years? over \d+$/.test(part) && !said) return false;
+  }
+  return true;
+};
+// The Apply note: the winner's own shape, in full.
+const applyNote = (r, held) => `Apply sets ${shapeOf(r.settings, held, false)}; the other shapes held up about as well on this goal, so you can set one yourself under Retirement bonds.`;
+// The next line as drawn, parsed, or null.
 const nextLine = (summary) => {
   const m = /The next shape, (.+?), (ran out in (\d+) more of the (\d+) histories|fell short in (\d+) more years across the histories|had a (worst 10%|median end value) about (\d+)% lower|had a lower (worst 10%|median end value))( \(each shape checked with the automatic plan at these settings\))?\./.exec(summary);
   return m ? { shape: m[1], text: m[2], ranOut: m[3] && +m[3], of: m[4] && +m[4], short: m[5] && +m[5], key: m[6] || m[8], pct: m[7] && +m[7], auto: !!m[9] } : null;
 };
+// The key order of each ranking, read from keysOf in src/us/core/optimizer/history-rank.js.
+const KEYS = { histSurvive: ['survived', 'failedYears', 'worst10', 'median'], histWorst: ['worst10', 'survived', 'failedYears', 'median'] };
+// Whether stats `ref` and `x` tie on key `k` under the material rule (the tolerance is read off the next shape's figure, as
+// historyDecidingKey reads the incumbent's) and whether `ref` is ahead of `x` by at least it.
+function gap(k, ref, x) {
+  if (k === 'survived') return { tie: ref[k] === x[k], ahead: ref[k] > x[k] };
+  const d = k === 'failedYears' ? x[k] - ref[k] : ref[k] - x[k];
+  const tol = k === 'failedYears' ? Math.max(1, 0.03 * x[k]) : Math.max(k === 'worst10' ? 1000 : 1, 0.03 * Math.abs(x[k]));
+  return { tie: Math.abs(d) < tol, ahead: d >= tol };
+}
 function checkNext(label, r, summary, held) {
   const n = nextLine(summary);
   ok(`${label}: the next line is drawn`, n !== null, summary);
   if (n === null) return;
   const ref = r.nearRef.stats, x = r.next.stats;
   ok(`${label}: it names the next shape`, n.shape === shapeOf(r.next, held, false), { got: n.shape, want: shapeOf(r.next, held, false) });
-  if (n.text.startsWith('ran out')) {
-    ok(`${label}: ran out in N more of the n histories, counted from the reference`, n.ranOut === ref.survived - x.survived && n.of === ref.n && n.ranOut >= 1, { n, ref: ref.survived, x: x.survived });
-  } else if (n.text.startsWith('fell short')) {
-    ok(`${label}: fell short in N more years, counted from the reference`, n.short === x.failedYears - ref.failedYears && n.short >= 1 && ref.survived === x.survived, { n, ref, x });
-  } else {
-    const k = n.key === 'worst10' || n.key === 'worst 10%' ? 'worst10' : 'median';
-    ok(`${label}: a lower ${k} by a whole percent from the reference`, n.text.startsWith('had a lower') ? ref[k] <= 0 : n.pct === Math.max(1, Math.round((100 * (ref[k] - x[k])) / ref[k])) && ref.survived === x.survived, { n, ref, x });
-  }
+  const k = n.text.startsWith('ran out') ? 'survived' : n.text.startsWith('fell short') ? 'failedYears' : n.key === 'worst 10%' ? 'worst10' : 'median';
+  const order = KEYS[r.ranking], before = order.slice(0, order.indexOf(k));
+  ok(`${label}: every key before ${k} ties under the material rule, and the reference is ahead on ${k}`, before.every((b) => gap(b, ref, x).tie) && gap(k, ref, x).ahead, { k, before, ref, x });
+  if (k === 'survived') ok(`${label}: ran out in N more of the n histories, counted from the reference`, n.ranOut === ref.survived - x.survived && n.of === ref.n && n.ranOut >= 1, { n, ref: ref.survived, x: x.survived });
+  else if (k === 'failedYears') ok(`${label}: fell short in N more years, counted from the reference`, n.short === x.failedYears - ref.failedYears && n.short >= 1, { n, ref, x });
+  else ok(`${label}: a lower ${k} by a whole percent from the reference`, n.text.startsWith('had a lower') ? ref[k] <= 0 : n.pct === Math.max(1, Math.round((100 * (ref[k] - x[k])) / ref[k])), { n, ref, x });
   ok(`${label}: the clause "(each shape checked ...)" shows exactly when the reference is the automatic plan`, n.auto === (r.nearRef.kind === 'auto'), { auto: n.auto, kind: r.nearRef.kind });
   ok(`${label}: the sentence ends at its period or the clause, nothing after`, summary.includes(n.auto ? AUTO : n.text + '.'), summary);
 }
@@ -127,7 +154,8 @@ const cardText = (page) => page.evaluate(() => document.getElementById('planOpti
     checkNext('1', r, c.summary, false);
     ok('1: the winner stats are the reference (an automatic winner)', JSON.stringify(r.nearRef.stats) === JSON.stringify(r.stats.winner));
     ok('1: no "starting reserve" line when the reserve was not dropped', !c.summary.includes(GENERAL), c.summary);
-    ok('1: the Apply note, when Apply is offered', c.summary.includes(APPLY_NOTE) === c.applyShown, { applyShown: c.applyShown, summary: c.summary });
+    ok('1: no Apply note when the winner keeps the current shape', r.changed.every((f) => f !== 'bondYears' && f !== 'bondGlideYears') && !c.summary.includes(APPLY_START), { changed: r.changed, summary: c.summary });
+    ok('1: the short "over G" form only after "moved to stocks"', shortFormsOk(c.summary), c.summary);
   }
   // 3b. The same household re-ranked: a trial plan wins, the reference is the automatic plan at its settings.
   {
@@ -139,6 +167,9 @@ const cardText = (page) => page.evaluate(() => document.getElementById('planOpti
     ok('3b: a re-ranked plan wins and the reference is the automatic plan', r.winner === 'trial' && r.nearRef.kind === 'auto' && r.next !== null, { winner: r.winner, kind: r.nearRef && r.nearRef.kind });
     ok('3b: the shapes sentence still names every near shape', c.summary.includes(shapesSentence(r, false)), { summary: c.summary, want: shapesSentence(r, false) });
     checkNext('3b', r, c.summary, false);
+    ok('3b: the reference is not the winner stats', JSON.stringify(r.nearRef.stats) !== JSON.stringify(r.stats.winner));
+    ok('3b: a trial at the current shape gives no Apply note', r.changed.every((f) => f !== 'bondYears' && f !== 'bondGlideYears') && !c.summary.includes(APPLY_START), { changed: r.changed, summary: c.summary });
+    ok('3b: the short form only after "moved to stocks"', shortFormsOk(c.summary), c.summary);
     // 7. 390 px with the longest drawn text (the clause)
     await page.setViewportSize({ width: 390, height: 844 });
     const o = await page.evaluate(() => {
@@ -160,7 +191,7 @@ const cardText = (page) => page.evaluate(() => document.getElementById('planOpti
     ok('2: a single near shape that is the user\'s', r.near.length === 1 && r.near[0].isYours && r.nearRef.kind === 'winner', { near: r.near });
     ok('2: the single-shape sentence with the goal', c.summary.includes(shapesSentence(r, false)) && c.summary.includes("held up best in market history on the goal 'survive the most market histories': 4 years moved to stocks over 5."), c.summary);
     ok('2: "It is your current reserve."', c.summary.includes(YOURS_ONE) && !c.summary.includes(YOURS_MANY), c.summary);
-    ok('2: no Apply note for one shape', !c.summary.includes(APPLY_NOTE));
+    ok('2: no Apply note for one shape', !c.summary.includes(APPLY_START));
     if (r.next !== null) checkNext('2', r, c.summary, false);
     else ok('2: no next line when every shape is near', nextLine(c.summary) === null);
     ok('2: no page errors', page.errors.length === 0, page.errors);
@@ -180,7 +211,8 @@ const cardText = (page) => page.evaluate(() => document.getElementById('planOpti
     ok('3: the general-shape line', c.summary.includes(GENERAL), c.summary);
     ok('3: your 4-year reserve is not near here, so no "one of them" claim', c.summary.includes(YOURS_MANY) === r.near.some((x) => x.isYours), { near: r.near.map((x) => [x.bondYears, x.bondGlideYears, x.isYours]) });
     if (r.next !== null) checkNext('3', r, c.summary, false);
-    ok('3: Apply is offered and names the first shape the search ranked', c.applyShown && c.summary.includes(APPLY_NOTE), c);
+    ok("3: Apply is offered and the note names the winner's own shape", c.applyShown && r.changed.includes('bondYears') && c.summary.includes(applyNote(r, false)) && c.summary.includes('Apply sets no reserve; '), c.summary);
+    ok('3: the glide shape after "no reserve" says "moved to stocks"', c.summary.includes('no reserve; 2 years moved to stocks over 5') && shortFormsOk(c.summary), c.summary);
     // 5. Apply sets the winner's size and glide; Undo restores them.
     await page.click('#planOptimizerApplyBtn');
     let s = await getState(page);
