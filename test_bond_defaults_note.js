@@ -44,9 +44,18 @@ async function open(browser, bond, viewport = { width: 1280, height: 900 }) {
 async function ready(page) {
   await page.waitForFunction(() => Array.isArray(window.fireProjectionRows) && typeof window.__test_flushRender === 'function');
 }
-// Writes the pending autosave now (pagehide flushes it), then reloads.
+// Writes the pending autosave now (pagehide flushes it), then reloads. Chromium commits a page's localStorage writes to the
+// browser process asynchronously, so a reload right after the flush can read the value from before it (seen on CI): a second
+// page in the same context (the landing page, which runs no planner) waits until it sees the save and the flag as written.
 async function reload(page) {
-  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  const want = await page.evaluate(([k, f]) => {
+    dispatchEvent(new Event('pagehide'));
+    return [localStorage.getItem(k), localStorage.getItem(f)];
+  }, [KEY, FLAG]);
+  const probe = await page.context().newPage();
+  await probe.goto(pathToFileURL(path.resolve(__dirname, 'dist', 'index.html')).href);
+  await probe.waitForFunction(([k, f, w]) => localStorage.getItem(k) === w[0] && localStorage.getItem(f) === w[1], [KEY, FLAG, want]);
+  await probe.close();
   await page.reload();
   await ready(page);
 }
