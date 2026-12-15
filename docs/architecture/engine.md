@@ -246,7 +246,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   market does, so it can buy after a crash (the US buys it on day one since Step 4; Canada's port is a later series, D4). A US plan retiring in one
   year still buys its bridge and any reserve overflow by a taxed brokerage sale in its last working year, and its top-up may sell
   brokerage after retirement; the same plan retiring now buys neither (a discontinuity the "retire one year earlier" variants can show). The target is gross expenses times the years, ignoring Social Security
-  and pensions (opt-in remedy: Step 5). Because of these, the history search does not search the bond settings for now (`HISTORY_BOND_SEARCH`).
+  and pensions (opt-in remedy: Step 5). The history search did not search the bond settings from Step 0 to Step 6 PR 2; since V243 it does (`HISTORY_BOND_SEARCH` is `true`), never below the bonds the plan owns now, and its card names the shapes that held up (`cliff-plan.md`, "Reserve shapes (bond reserve Step 6 PR 2)").
   A new US plan no longer keeps the reserve for life: since Step 6 it starts with 4 years of expenses in bonds, moved to stocks over
   5 years after retirement (the glide, next bullet, Step 2), spent first when stocks are 10% below their peak (the trigger, Step 3,
   the bullet after the glide's) and capped at 20% of savings (Step 5); the old crude down-year test ("any year whose stock return is

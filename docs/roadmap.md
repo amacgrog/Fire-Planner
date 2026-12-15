@@ -303,8 +303,17 @@ historical and Monte Carlo success rates:
   **Step 6 PR 1 built (2026-12-15, US V242):** the US defaults are 4 years, a 5-year glide, trigger 10, cap 20 (gross) for a new plan
   and Reset; a saved plan keeps its own settings (the save migration, with a note offering the new defaults); spec
   `docs/superpowers/specs/2026-12-14-bond-reserve-step-6-defaults-design.md`, measurement in `docs/reference.md` ("Bond reserve Step 6
-  (PR 1): the US defaults"). Next: Step 6 PR 2 (the US history search and its card with the bond settings back in, the spec's "PR 2"),
-  then the Canada reserve series (below), and the three items below.
+  (PR 1): the US defaults").
+  **Step 6 PR 2 built (2026-12-15, US V243; not yet merged):** the US history search searches the reserve's size and glide again
+  (`HISTORY_BOND_SEARCH` true), never below the bonds a Build plan owns, the card names the reserve shapes that held up about as well
+  on the chosen goal (the near shapes, measured against the automatic plan at the winner's settings; the next shape's distance), and
+  the bonds tile shows the capped reserve once retired; plan `docs/superpowers/plans/2026-12-15-bond-reserve-step-6-pr2-search.md`,
+  measurement in `docs/reference.md` ("Bond reserve Step 6 (PR 2): the US search and card"; the search is +1.78 s median over main's
+  bonds-off default, the same as main with bonds on). Next: the Canada reserve series (below), and the items below.
+  - **Loose end: the bonds tile shows $0 with a fractional retirement age** (found 2026-12-15 in PR 2's tile work; also on origin/main,
+    so not from PR 2): with `retireAgeA` 60.5 the bonds tile's figure reads $0 though the rows hold bonds. Not fixed in PR 2.
+  - **Loose ends known from PR 2's measurement:** the owned-bonds floor ignores the cap and the bridge, and no scan household sets the
+    bond sliders (only the unit cases exercise it); `next` is often absent on `histWorst` because of the floor.
 - **The Canada bond reserve (later, its own series; owner, 2026-12-14).** Taken out of Step 6: Canada has the basic reserve (5 years,
   held for life, Build / held, the bucket mode) but none of Steps 2-5 (the glide, the trigger, net sizing with CPP / OAS / pensions,
   the cap, the retire-now day-one placement in the RRSP / RRIF and TFSA) and no history search. The series ports those rules, builds
