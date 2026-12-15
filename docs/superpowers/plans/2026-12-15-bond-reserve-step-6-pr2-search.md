@@ -36,6 +36,10 @@ The card, PR 2 acceptance criteria), D1-D6, C6; Step 4's N6 (`docs/superpowers/s
 
 ## Open decisions for the owner (asked before the build; the plan's recommendation first)
 
+**Owner, 2026-12-15: every recommendation taken** (O1 (a) the capped reserve on the tile; O2 the user's own size when no listed size
+holds the owned bonds; O3 the winner as the reference; O6 adopt a better shape; O4 and O5 as written). Plan reviewed by Opus
+(2 blocking, 10 should-fix, 5 minor), folded in.
+
 - **O1, the bonds tile.** Today (`render.js:101-107`, `:216-224`) the tile's figure is the reserve at the end of the build (the row
   before retirement, uncapped: about $565k on the example household) and its line under it says "Capped at 20% of savings: 2.6 years of
   projected costs funded" (the first retired year holds about $277k). (a, recommended) **Show what the reserve holds once retired:**
