@@ -206,7 +206,9 @@ holds the owned bonds; O3 the winner as the reference; O6 adopt a better shape; 
   reserve is one of them." exactly when the hook's result marks it, the next line's count equal to `stats.winner` against `next` from the
   hook's result; (2) a single-shape result; (3) a no-reserve winner from a reserve (find the household in Task 1's scratch scan; if none
   exists at a small budget, build the result through the hook on a household where 0 years wins and say so in the comment); (4) a held
-  plan's glide shapes; (5) Apply sets the winner's size and glide, Undo restores them; (6) no word "optimal", "best for you" or
+  plan's glide shapes; (5) Apply sets the winner's size and glide, Undo restores them; (6b) one click of `#planOptimizerSearchBtn` with no `__test_setHistorySearchOpts` (the default, bonds on, budget 100), run to its end
+  with `__test_flushHistorySearch`, on a fast household: the result is drawn with its shapes (Task 2 review: no UI case finished a
+  default search); (6) no word "optimal", "best for you" or
   "recommended" in the card's text; (7) 390 px: no horizontal scroll. Each check reads the hook's result and the DOM, never a pasted engine figure.
 - [ ] **Step 3:** `npm run build`, `node test_history_bond_range.js`, `node test_plan_optimizer_history.js`: pass.
 - [ ] **Step 4:** commit "Bond reserve Step 6 PR 2: the card names the reserve shapes that held up (V243)".
@@ -240,7 +242,7 @@ holds the owned bonds; O3 the winner as the reference; O6 adopt a better shape; 
 - [ ] `README.md`: the history search's feature line names the reserve shapes and the "held up in market history" framing.
 - [ ] `docs/architecture/cliff-plan.md` ("The history goals"): the bond settings are searched again (Step 6 PR 2), the floor, the near
   phase, `near` / `next`; `engine.md:249`: the sentence that the search does not search the bond settings becomes that it does (PR 2);
-  `test-inventory.md`: `test_history_bond_range.js`.
+  `test-inventory.md`: `test_history_bond_range.js`, and its line on `history-search.test.js` ("the bond settings off by default") updated.
 - [ ] `docs/reference.md`: "Bond reserve Step 6 (PR 2): the US search and card" with the decisions (O1-O5 as the owner chose), Task 5's
   table and times, the tile change, what moved. `docs/roadmap.md`: the bond entry says PR 2 built; next the Canada series.
 - [ ] `npm test` and `npm run test:ui`. Only `ui_us.json` may move (the tile, the card's tip if changed): ask the owner's OK, then
