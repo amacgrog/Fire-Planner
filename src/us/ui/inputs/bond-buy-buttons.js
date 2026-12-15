@@ -1,4 +1,4 @@
-// Wiring for the bond reserve buy start buttons (before retirement / now), the sizing buttons (full expenses / net of benefits), the method panel's US-only clauses (bond buy and down year) the scenario Withdrawals tip's down-market sentence, and the US-only clauses that qualify the shared "kept at that size", "no glide path" and "refilled" statements
+// Wiring for the bond reserve buy start buttons (before retirement / now), the sizing buttons (full expenses / net of benefits), the method panel's US-only clauses (bond buy and down year), the scenario Withdrawals tip's down-market sentence, and the US-only clauses that qualify the shared "kept at that size", "no glide path" and "refilled" statements
 
 import { applyEdit } from '../../../shared/core/edits.js';
 import { choiceEditLabel } from '../../../shared/ui/inputs/field-edit.js';
@@ -72,8 +72,7 @@ import { syncControls } from './sync-controls.js';
   // says the reserve is refilled in an up year. With the glide or the cap set those are no longer the whole story, so the US adds
   // a hidden clause to each (render.js shows .bond-held-glide-clause while the glide is on, .bond-held-cap-clause while the cap is on).
   function insertHeldStatementClauses() {
-    const sized = [...document.querySelectorAll('li')].find((el) => el.textContent.startsWith('The bond reserve is sized'),
-      ),
+    const sized = [...document.querySelectorAll('li')].find((el) => el.textContent.startsWith('The bond reserve is sized')),
       noGlide = [...document.querySelectorAll('li')].find((el) => el.textContent.startsWith('No rebalancing and no glide path'));
     if (!sized || !noGlide) throw new Error('bond-buy-buttons: the methods notes for .bond-held-glide-clause are missing');
     const add = (li, cls, text) => {
@@ -88,5 +87,5 @@ import { syncControls } from './sync-controls.js';
     add(noGlide, 'bond-held-glide-clause', ' With a glide set, that is not so for the bond reserve: after retirement it moves into stocks over the years you chose.');
     const tip = document.querySelector('#marketScenarioCard .ms-label .info-tip');
     if (!tip || !tip.dataset.tip.includes('the bond reserve is refilled')) throw new Error('bond-buy-buttons: the scenario Withdrawals tip is missing');
-    tip.dataset.tip += ' With a glide set (Retirement bonds), the reserve is not refilled once the glide starts; it moves into stocks instead. With a cap set, the refill stops at the cap.';
+    tip.dataset.tip += ' With a glide set (Retirement bonds), the refill only goes up to the falling size of the glide, and anything above it moves into stocks, in down years too. With a cap set, the refill only goes up to the capped size.';
   }
