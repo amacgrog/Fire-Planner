@@ -8524,7 +8524,7 @@ more" in 20 of 21 cases and "2 more" once.
 **A pre-existing bug, found and not fixed.** With a fractional retirement age (for example `retireAgeA` 60.5) the bonds tile shows $0.
 Confirmed on `origin/main` too, so it is not from this PR; reported as a loose end in `docs/roadmap.md`.
 
-**What moved.** `tests/snapshots/ui_us.json`: the textHash / textLength of "std default", "std R" and "std R everything" (+128 characters, the Plan optimizer card's intro now names the bond settings the history goals try); no projection or rows hash moved, and the update waits for the owner's OK; the history card's text
+**What moved.** `tests/snapshots/ui_us.json`: the textHash / textLength of "std default", "std R" and "std R everything" (+128 characters, the Plan optimizer card's intro now names the bond settings the history goals try); no projection or rows hash moved; updated with the owner's OK, 2026-12-15, who also accepted the search time above; the history card's text
 changes only where a result has shapes to name. Tests: `tests/unit/us/history-search.test.js` (the floor, the near phase, `nearRef`,
 O6, the budget hit), `test_history_bond_range.js` (new, the card), `test_bond_reserve.js` (the tile), `test_bond_net.js` (the tile's
 "N of Y years" wording), `test_plan_optimizer_history.js` (the bond settings searched by default); the scan gained `--search-bond`,
