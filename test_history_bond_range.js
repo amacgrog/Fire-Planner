@@ -11,10 +11,12 @@
 //   4. a held plan's glide shapes ("your 5 years kept for life");
 //   6. no "optimal", "best for you" or "recommended" in any card text drawn;
 //   6b. one click of Search with no search options (the default: bonds on, budget 100) run to its end: the shapes are drawn;
+//   8. the owned-bonds floor (N6): bonds owned now force a floor above 0; no shape below it but the user's own;
 //   7. 390 px: no sideways scroll, the summary fits.
 // Households: the draw scan's synthetic households (tests/unit/helpers/draw-households.mjs) at the new bond defaults (4 years moved to
 // stocks over 5, trigger 10, cap 20): index 6 "3.5% owner retires now single", 0 "3.5% renter retires now single", 1 "3.5% renter
 // retires now couple", 24 "4.5% renter retires now single" (held). Found by a scratch scan of the 48 at both rankings (2026-12-15).
+// (The held plan's Apply note, "Apply moves your reserve to stocks over G years" / "Apply keeps your reserve for life", is checked in case 4 only if a held household draws it.)
 // Every check reads the hook's result and the DOM, never a pasted engine figure.
 // The pages are held (tests/helpers/hold-guidance.js, as tests/ui_scripts.js holds them).
 //   node test_history_bond_range.js
@@ -235,7 +237,33 @@ const cardText = (page) => page.evaluate(() => document.getElementById('planOpti
     ok('4: the shapes sentence writes the held size ("your 5 years kept for life")', c.summary.includes(shapesSentence(r, true)) && c.summary.includes('your 5 years kept for life'), { summary: c.summary, want: shapesSentence(r, true) });
     ok('4: the held size is the user\'s own', r.near.some((x) => x.isYours) === c.summary.includes(r.near.length > 1 ? YOURS_MANY : YOURS_ONE), c.summary);
     if (r.next !== null) checkNext('4', r, c.summary, true);
+    // The held plan's Apply note says what Apply does to the reserve (no household here has a held glide change with several near shapes
+    // to draw it, so this holds only if one shows up): never the old "Apply sets your N years moved to stocks over G".
+    ok('4: a held plan never gets the old "Apply sets your ..." note', !c.summary.includes('Apply sets your'), c.summary);
+    if (c.summary.includes(' held up about as well on this goal, so you can set one')) {
+      const g = r.settings.bondGlideYears;
+      ok("4: a drawn held Apply note reads from the winner's glide", c.summary.includes(`${g > 0 ? `Apply moves your reserve to stocks over ${yrs(g)}` : 'Apply keeps your reserve for life'}; the other shapes held up about as well on this goal, so you can set one yourself under Retirement bonds.`), c.summary);
+    }
     ok('4: no page errors', page.errors.length === 0, page.errors);
+    await context.close();
+  }
+
+  // 8. The owned-bonds floor (N6): household 28 (Build, retiring in 5, single) at its own 2 years with bonds owned now (the traditional
+  // slider at 40, about 3 reserve years: a standard run holds them at 5 listed years, not 3), the pair searched. The sizes below the
+  // floor are never tried but candidate 0's own shape.
+  {
+    const { context, page } = await openHousehold(browser, { ...named(28, '4.5% renter retires in 5 single'), bondYears: 2, bondNowTradPct: 40 });
+    const r = await histSearch(page, 'histSurvive', { fields: ['bondYears', 'bondGlideYears'], reRank: false, budget: 20, bonds: true });
+    const c = await card(page);
+    summaries.push(c.summary);
+    ok('8: the search finishes with a floor above 0', r.status === 'ok' && r.floor > 0, { status: r.status, floor: r.floor });
+    ok("8: the floor is a listed size above the user's own 2 years", r.floor > 2, r.floor);
+    const own = (x) => x.bondYears === 2 && x.bondGlideYears === 5;
+    ok("8: candidate 0 is the user's own 2 years over 5", r.from.bondYears === 2 && r.from.bondGlideYears === 5, r.from);
+    ok('8: the winner is at the floor or above, unless it is the user own shape (candidate 0)', r.settings.bondYears >= r.floor || own(r.settings), { floor: r.floor, settings: r.settings });
+    ok('8: every shape but the user own is at the floor or above', r.shapes.length > 1 && r.shapes.every((x) => x.isYours === own(x) && (x.isYours || x.bondYears >= r.floor)), r.shapes.map((x) => [x.bondYears, x.bondGlideYears, x.isYours]));
+    ok('8: the near shapes and the next one respect the floor too', r.near.every((x) => x.isYours || x.bondYears >= r.floor) && (r.next === null || own(r.next) || r.next.bondYears >= r.floor), { near: r.near.map((x) => x.bondYears), next: r.next && [r.next.bondYears, r.next.bondGlideYears] });
+    ok('8: the card draws the shapes without errors', !c.resultHidden && /held up (about as well|best) in market history on the goal/.test(c.summary) && page.errors.length === 0, { summary: c.summary, errors: page.errors });
     await context.close();
   }
 

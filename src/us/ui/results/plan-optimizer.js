@@ -289,8 +289,11 @@ import { render } from './render.js';
       }
     }
     if (r.settings.bondYears === 0 && r.from.bondYears > 0) lines.push('The starting reserve is a general shape; on this goal your plan did as well without one.');
-    if (r.near.length > 1 && offerOf(r).offer && (r.changed.includes('bondYears') || r.changed.includes('bondGlideYears')))
-      lines.push(`Apply sets ${shapeText(r.settings, held)}; the other shapes held up about as well on this goal, so you can set one yourself under Retirement bonds.`);
+    if (r.near.length > 1 && offerOf(r).offer && (r.changed.includes('bondYears') || r.changed.includes('bondGlideYears'))) {
+      // a held plan searches the glide alone: its note says what Apply does to the reserve, not "sets your N years moved ... over G"
+      const what = held ? (r.settings.bondGlideYears > 0 ? `moves your reserve to stocks over ${years(r.settings.bondGlideYears)}` : 'keeps your reserve for life') : `sets ${shapeText(r.settings, held)}`;
+      lines.push(`Apply ${what}; the other shapes held up about as well on this goal, so you can set one yourself under Retirement bonds.`);
+    }
     return lines;
   }
   // The summary of a history result: the settings it changes (or what wins at the current settings), then the notes. Candidate 0

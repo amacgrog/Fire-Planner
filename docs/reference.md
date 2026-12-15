@@ -8467,7 +8467,7 @@ trigger, the sizing and the cap are not searched (S1). Canada is untouched (V111
   shapes as pairs, never a range sentence; plain counts for the next shape ("ran out in N more of the n histories", "fell short in N more
   years across the histories", "a worst 10% / median end value about P% lower"); a held plan's shapes are the glide alone; a winner of
   no reserve from a reserve above 0 adds "The starting reserve is a general shape; on this goal your plan did as well without one."; the
-  Apply note appears only when more than one shape is near and Apply changes the size or glide; "Every market history lasts with these
+  Apply note appears only when more than one shape is near and Apply changes the size or glide; a held plan's note reads "Apply moves your reserve to stocks over G years; ..." ("Apply keeps your reserve for life; ..." at a glide of 0) instead of the clumsy "Apply sets your 5 years moved to stocks over 5"; "Every market history lasts with these
   plans." lost its tail about both goals ranking the same.
 - **O6, a better shape found in the near phase is adopted** (it becomes the winner, as one more pass would, and the shapes are
   classified again). It never fired: see the measurement.
