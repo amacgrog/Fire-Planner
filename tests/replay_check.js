@@ -19,7 +19,11 @@ const { pathToFileURL } = require('url');
 const { plannerPath } = require('./helpers/planner-path');
 const { scenarios } = require('./snapshot_scenarios.js');
 const { legacyToAccounts } = require('./legacy_balances.js');
-const H = require('./helpers/plan-households.js');
+const { PRE_STEP6_BOND } = require('./helpers/pre-step6-bond.js');
+const H0 = require('./helpers/plan-households.js');
+// the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+// (plan-households.js pins all but the reserve length; these runs set none, so they pin the old 2)
+const H = { ...H0, ...Object.fromEntries(['ORDER_DROP', 'ORDER_H1', 'ORDER_H2', 'ORDER_H3', 'ORDER_H4', 'SPLIT_H1', 'SPLIT_ML', 'SPLIT_CONV'].map((k) => [k, { ...PRE_STEP6_BOND, ...H0[k] }])) };
 
 const args = process.argv.slice(2);
 const opt = (n, d) => {

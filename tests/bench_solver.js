@@ -23,7 +23,9 @@ const SCENARIOS = {
 };
 // Batch 5 step 4d: the two-return split household (SPLIT_H1 at life 100, the default), toggle on.
 const { SPLIT_H1 } = require('./helpers/plan-households.js');
-SCENARIOS['two-return split (TX), toggle on'] = { ...SPLIT_H1 };
+const { PRE_STEP6_BOND } = require('./helpers/pre-step6-bond.js');
+// the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+SCENARIOS['two-return split (TX), toggle on'] = { ...PRE_STEP6_BOND, ...SPLIT_H1 };
 const median = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
 (async () => {
   const browser = await chromium.launch();

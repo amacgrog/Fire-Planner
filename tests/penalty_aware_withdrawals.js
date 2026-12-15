@@ -9,6 +9,7 @@
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');
+const { PRE_STEP6_BOND } = require('./helpers/pre-step6-bond');
 
 const near = (a, e, tol, label) => assert(Math.abs(a - e) <= tol, `${label}: expected ${e} (+/-${tol}), got ${a}`);
 const fedTax = (gross) => {
@@ -26,7 +27,9 @@ const grossForNet = (net, rate) => {
   return hi;
 };
 
+// the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
 const BASE = {
+  ...PRE_STEP6_BOND,
   singlePerson: true, ageA: 50, retireAgeA: 50, lifeExpectancyA: 60, ageB: 45, retireAgeB: 45, lifeExpectancyB: 60,
   returnRate: 0, bondReturn: 0, inflation: 0, hysaRate: 0, dividendYield: 0, incomeGrowth: 0, medicalInflation: 0,
   healthcare: 0, medicareYearly: 0, acaEnabled: false, ltcEnabled: false, stateTax: 'tx', ssMonthlyA: 0, ssMonthlyB: 0,

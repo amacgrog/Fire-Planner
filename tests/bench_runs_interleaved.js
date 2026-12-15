@@ -34,7 +34,8 @@ const APPEAL_PATCH = {
 };
 // --household split (Batch 5 step 4d): SPLIT_H1 (a couple filing single, two returns, the toggle on) with its kept plan applied by
 // refreshCliffPlan, so the apply cost of split years shows on the standard and historical paths (the state sweep sets stateTax).
-const SPLIT_PATCH = require('./helpers/plan-households.js').SPLIT_H1;
+// the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+const SPLIT_PATCH = { ...require('./helpers/pre-step6-bond.js').PRE_STEP6_BOND, ...require('./helpers/plan-households.js').SPLIT_H1 };
 const median = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
 
 (async () => {
