@@ -37,7 +37,7 @@ The card, PR 2 acceptance criteria), D1-D6, C6; Step 4's N6 (`docs/superpowers/s
 ## Open decisions for the owner (asked before the build; the plan's recommendation first)
 
 **Owner, 2026-12-15: every recommendation taken** (O1 (a) the capped reserve on the tile; O2 the user's own size when no listed size
-holds the owned bonds; O3 the winner as the reference; O6 adopt a better shape; O4 and O5 as written). Plan reviewed by Opus
+holds the owned bonds; O3 the winner as the reference, revised to the automatic plan at the winner's settings; O6 adopt a better shape; O4 and O5 as written). Plan reviewed by Opus
 (2 blocking, 10 should-fix, 5 minor), folded in.
 
 - **O1, the bonds tile.** Today (`render.js:101-107`, `:216-224`) the tile's figure is the reserve at the end of the build (the row
@@ -62,13 +62,15 @@ holds the owned bonds; O3 the winner as the reference; O6 adopt a better shape; 
   bonds above the reserve, counted as stocks); the floor ignores the cap (the placement is uncapped; at cap 20 the first retired year
   trims back, as the N1 readout already does). Candidate 0's own shape is exempt (it can be below the floor). The floor applies to the
   pair list and to the single-field `valuesFor('bondYears')` path alike.
-- **O3, the near set's reference.** (recommended, changed after the plan review) **The winner itself** (the spec's rule: a shape is near
-  when the winner does not beat it materially, `historyBetter(ranking, winner.stats, x.stats, true)` false; the spec's formula
-  `historyBetter(ranking, x, winner, true)` is written the wrong way round, and the plan follows its words), and the shape is eligible
-  (the search's `eligible`). The winner's shape is always in `near` with the winner's stats. So the card's counts match its table. The
-  cost: when the winner is an applied plan or one of Optimize's re-ranked plans, shapes ranked with the automatic plan are compared with
-  a better-planned winner, so the list is narrower (conservative). The alternative (the automatic plan at the winner's settings as the
-  reference) makes "ran out in 2 more" disagree with the table in those cases.
+- **O3, the near set's reference.** **Revised by the owner, 2026-12-15, after the build's measurement: the automatic plan at the
+  winner's settings.** Every shape is ranked with the automatic plan at the winner's other settings, so every shape's stats, the
+  winner's own shape included, are its point; the reference is the point at the winner's shape (`ref`). A shape is near when it is
+  eligible and `historyBetter(ranking, ref.stats, x.stats, true)` is false; the winner's own shape is always near. When the winner is
+  the automatic plan (`'auto'`, or a pass winner) the reference is the winner itself, as first built. When it is an applied plan
+  (`'current'`) or a re-ranked trial plan (`'trial'`), the result's `nearRef` is `'auto'` and the card's next line adds "(each shape
+  checked with the automatic plan at these settings)": its counts can differ from the table, which shows the winner. O6's adoption still compares with the winner.
+  Measured on 48 draw households, both rankings (96 searches; 67 trial winners): a second shape is named in 41 searches instead of 21.
+  The first build used the winner itself (narrower when a better-planned winner beats every automatic-plan shape).
 - **O4, the near phase's cost and the budget.** The near phase is free (every pair a memo hit) whenever the passes converge, because the
   last no-change pass tried every pair at the final settings; it ranks new shapes only when `MAX_PASSES` ends on a change. It runs
   outside `HISTORY_BUDGET` (at most the pair list, 13 at the defaults). **On a budget hit it is skipped** (`near: []`, `next: null`; the
@@ -85,7 +87,7 @@ holds the owned bonds; O3 the winner as the reference; O6 adopt a better shape; 
   years moved to stocks over G" / "kept for life". A winner of 0 years from a reserve above 0 adds the spec's line "The starting reserve
   is a general shape; on this goal your plan did as well without one." and the near list, if it names reserves, still shows ("These
   reserve shapes held up about as well ...", 0 years named as "no reserve"). The "next" line follows the key that decides between the
-  winner and `next` (`historyDecidingKey(ranking, winner, next, true)`): survived "ran out in N more of the n histories"; failed years
+  reference and `next` (`historyDecidingKey(ranking, r.nearRef.stats, next.stats, true)`; the reference per O3): survived "ran out in N more of the n histories"; failed years
   "fell short in N more years across the histories" (N at least 1 by the material tolerance); worst 10% "had a worst 10% about P% lower";
   median "had a median end value about P% lower" (P rounded to a whole percent, at least 1; when the winner's figure is 0 or below, no
   percentage: "had a lower worst 10%" / "a lower median end value"). No `next` (every shape near): no line.
@@ -151,7 +153,7 @@ holds the owned bonds; O3 the winner as the reference; O6 adopt a better shape; 
     and the `valuesFor('bondYears')` path pass it (candidate 0's own value exempt).
   - The near phase, after the coordinate passes and before the re-rank, skipped on `budgetHit`: the shapes (the full pair list at
     `floor`, plus candidate 0's own shape; for a held plan the glides) each through `point({ ...inc.settings, ...shape })` (memo hits
-    free); the winner's own shape carries `inc.stats`. `phase = 'near'`. Classification and `next` per O3; O6's adoption (then reclassify).
+    free). `phase = 'near'`. Classification and `next` per O3; O6's adoption (then reclassify).
     `next` = the best eligible non-near shape by the fine order (`historyBetter(..., false)`; ties keep list order).
   - The estimate per O4. `allSurvived` counts the near rankings.
   - Line 1's purpose comment and the `HISTORY_BOND_SEARCH` comment name the floor and the near shapes; the flag stays `false` in this task.
@@ -194,8 +196,10 @@ holds the owned bonds; O3 the winner as the reference; O6 adopt a better shape; 
     by size then glide; the second and later drop the repeated "moved to stocks": "3 years over 5", as the spec's example).
   - one: `This reserve shape held up best in market history on the goal '${GOAL}': ${shapeText(s)}.`
   - yours (`near.some(x => x.isYours)`): two or more `Your current reserve is one of them.`; one `It is your current reserve.`
-  - next (O5; compared with the winner, the table's left column): `The next shape, ${shapeText(next)}, ran out in ${d} more of the ${n} histories.` / `..., fell short in ${d} more years
-    across the histories.` / `..., had a worst 10% about ${p}% lower.` / `..., had a median end value about ${p}% lower.`
+  - next (O5; compared with `r.nearRef.stats`, the reference per O3): `The next shape, ${shapeText(next)}, ran out in ${d} more of the ${n} histories.` / `..., fell short in ${d} more years
+    across the histories.` / `..., had a worst 10% about ${p}% lower.` / `..., had a median end value about ${p}% lower.` When
+    `r.nearRef.kind === 'auto'` (the winner is an applied or re-ranked plan) the sentence ends `... (each shape checked with the
+    automatic plan at these settings).` instead of the bare period.
   - no reserve wins (`r.settings.bondYears === 0 && r.from.bondYears > 0`): `The starting reserve is a general shape; on this goal your
     plan did as well without one.`
   - Apply note, when two or more and Apply is offered: `Apply sets the first shape the search ranked; the others held up about as well on
