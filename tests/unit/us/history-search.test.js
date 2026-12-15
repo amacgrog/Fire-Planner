@@ -1,16 +1,17 @@
 // The history search (optimizer plan quality, Part 3, Task 5; src/us/core/optimizer/history-search.js): the statuses, the searched
 // settings (the bond settings, the size and glide as one pair, off by default, Step 0; the other cases pass `bonds: true`), the floor (candidate 0 kept on a tie), `isNow` (candidate 0 winning), the memo (a return to the current settings gets
 // the automatic plan), the material threshold, the budget, the re-rank of Optimize's trials and its dedupe, determinism. Synthetic
-// and grid households only.
+// and grid households only. Bond reserve Step 6 PR 2: the owned-bonds floor, the near shapes and `next` (the cases at the end).
 // Budgets of 3 or less with reRank false, except the two re-rank cases; the full default search is measured in a scratch script,
-// not here. Each case's run time (this machine, run alone) is in its comment; the suite takes about 24 s.
+// not here. Each case's run time (this machine, run alone) is in its comment; the suite takes about 30 s.
 import { it, afterAll, expect } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 import { scanHouseholds } from '../helpers/scan-grid.mjs';
 import { drawHouseholds } from '../helpers/draw-households.mjs';
+import { engine } from '../helpers/engine.js';
 
-const NEW_COUNT = 91;
+const NEW_COUNT = 129;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -348,4 +349,138 @@ it('a held plan can pick glide 5: the glide alone is searched, the size kept', a
     c.expect(r.searched).toStrictEqual(['bondGlideYears']);
     c.expect([r.settings.bondYears, r.settings.bondGlideYears]).toStrictEqual([5, 5]);
     c.expect(r.changed).toStrictEqual(['bondGlideYears']);
+  }));
+
+// ---- Bond reserve Step 6, PR 2: the owned-bonds floor (N6, owner O2), the near shapes and `next` (O3, O4) ----
+
+// The floor household: "4.5% renter retires in 5 single" (draw households, index 28; Build, no bridge, retiring at 65, gross
+// sizing) at a 2-year reserve with the new defaults' glide, trigger and cap (5, 10, 20). The bondNowTradPct slider is set from the
+// household's own reserveYearToday (a standard run at its 2 years), so the owned bonds equal about `years` reserve years.
+const FLOOR_IDX = 28;
+const FLOOR_BASE = () => ({ ...drawHouseholds()[FLOOR_IDX].patch, bondYears: 2, bondGlideYears: 5, bondDrawdownPct: 10, bondCapPct: 20 });
+async function floorPatch(S, years) {
+  const base = FLOOR_BASE();
+  await S.w.setState(base);
+  const y = (await engine(S.w)).simulateRaw().reserveYearToday;
+  return { ...base, bondNowTradPct: Math.round(((years * y) / base.trad401kA) * 100) };
+}
+const shapeKey = (x) => `${x.bondYears}/${x.bondGlideYears}`;
+
+// About 0.2 s (a standard run per size tried). About 3.4 reserve years owned are held at 5 (3 is too small); about 1.5 at 2; with
+// no slider, a held plan or no reserve the floor is 0; owning more than 8 years (the whole traditional balance) keeps the user's
+// own size (4), not 8.
+it('bondFloorOf: the smallest listed size that holds the owned bonds, 0 without them, the own size above the list', async () =>
+  timed('floor of', async () => {
+    const S = await setup();
+    c.expect(drawHouseholds()[FLOOR_IDX].name).toBe('4.5% renter retires in 5 single');
+    const floorAt = async (patch) => {
+      await S.w.setState(patch);
+      const ctx = await S.w.ctx();
+      return S.hs.bondFloorOf(ctx, ctx.inputs);
+    };
+    const p34 = await floorPatch(S, 3.4),
+      p15 = await floorPatch(S, 1.5);
+    c.expect(await floorAt(p34)).toBe(5);
+    c.expect(await floorAt(p15)).toBe(2);
+    c.expect(await floorAt(FLOOR_BASE())).toBe(0);
+    c.expect(await floorAt({ ...p34, bondStart: 'held' })).toBe(0);
+    c.expect(await floorAt({ ...p34, bondYears: 0 })).toBe(0);
+    // the whole traditional balance in bonds: more than 8 reserve years (some of it above the reserve at 8), so the own size 4
+    const all = { ...FLOOR_BASE(), bondYears: 4, bondNowTradPct: 100 };
+    await S.w.setState({ ...all, bondYears: 8 });
+    const above8 = (await engine(S.w)).simulateRaw().ownedAbove;
+    c.expect(above8.trad + above8.roth + above8.taxable > 2).toBe(true);
+    c.expect(await floorAt(all)).toBe(4);
+  }));
+
+// Pure, on hand-built inputs (well under 0.1 s): the floor drops every size below it and the 0-year pair.
+it('bondPairsFor with a floor: no size below it, no 0-year pair; floor 0 is the default', async () => {
+  const S = await setup();
+  const P = (bondYears, bondGlideYears) => ({ bondYears, bondGlideYears });
+  c.expect(S.hs.bondPairsFor(P(2, 5), P(2, 5), 5).map(shapeKey)).toStrictEqual(['5/0', '5/5', '7/0', '7/5', '8/0', '8/5']);
+  c.expect(S.hs.bondPairsFor(P(4, 3), P(8, 5), 0)).toStrictEqual(S.hs.bondPairsFor(P(4, 3), P(8, 5)));
+  // the inputs' own size at the floor is kept; the incumbent's pair is still left out
+  c.expect(S.hs.bondPairsFor(P(4, 3), P(4, 3), 4).map(shapeKey)).toStrictEqual(['4/0', '4/5', '5/0', '5/3', '5/5', '7/0', '7/3', '7/5', '8/0', '8/3', '8/5']);
+});
+
+// About 0.9 s. Review Focus 1: the 3.4-year household at its own 2 years: candidate 0 stays at (2, 5), the pairs start at the floor
+// (5), so at most candidate 0 and the 6 pairs are ranked (only the bond fields are searched: every point at the same other
+// settings), and no shape below the floor is named but candidate 0's own.
+it('the floored search: no size below the floor but candidate 0 own shape', async () =>
+  timed('floored search', async () => {
+    const S = await setup();
+    await S.w.setState(await floorPatch(S, 3.4));
+    const { r, steps } = await S.search({ ranking: 'histSurvive', bonds: true, reRank: false, fields: ['bondYears', 'bondGlideYears'], budget: 20 });
+    c.expect(r.floor).toBe(5);
+    c.expect([r.ranked, r.budgetHit]).toStrictEqual([7, false]);
+    c.expect(r.shapes.map(shapeKey)).toStrictEqual(['2/5', '5/0', '5/5', '7/0', '7/5', '8/0', '8/5']);
+    const ok = (x) => x.bondYears >= 5 || shapeKey(x) === '2/5';
+    c.expect(r.shapes.every((x) => ok(x) && x.isYours === (shapeKey(x) === '2/5'))).toBe(true);
+    c.expect(r.near.every(ok)).toBe(true);
+    c.expect(r.next === null || ok(r.next)).toBe(true);
+    c.expect(r.settings.bondYears >= 5 || r.settings.bondYears === 2).toBe(true);
+    c.expect(r.near.length >= 1).toBe(true);
+    c.expect(steps.every((s) => s.done <= s.estimate)).toBe(true);
+  }));
+
+// The near set and `next` (O3): "3.5% owner retires now single" (draw households, index 6) at the new defaults (4 years over 5,
+// trigger 10, cap 20), histSurvive, the pair alone, reRank false. Found by a scratch scan of the 48 draw households at 4g5, both
+// rankings (2026-12-15): here candidate 0 (4, 5) wins with several other shapes near it (Review Focus 4) and a `next` outside
+// them; picked as one of the fastest such searches. About 1.1 s.
+it('near and next: the shapes the winner does not beat materially, and the best of the rest', async () =>
+  timed('near', async () => {
+    const S = await setup();
+    const { historyBetter } = await S.w.load('us/core/optimizer/history-rank.js');
+    const h = drawHouseholds()[6];
+    c.expect(h.name).toBe('3.5% owner retires now single');
+    await S.w.setState({ ...h.patch, bondYears: 4, bondGlideYears: 5, bondDrawdownPct: 10, bondCapPct: 20 });
+    const ranking = 'histSurvive';
+    const { r } = await S.search({ ranking, bonds: true, reRank: false, fields: ['bondYears', 'bondGlideYears'], budget: 100 });
+    const w = r.stats.winner,
+      win = shapeKey(r.settings);
+    c.expect([r.budgetHit, r.floor]).toStrictEqual([false, 0]);
+    // the winner's own shape is near, with the winner's stats
+    c.expect(r.near.find((x) => shapeKey(x) === win).stats).toBe(w);
+    c.expect(r.near.length >= 2).toBe(true);
+    c.expect(r.near).toStrictEqual(r.shapes.filter((x) => x.near));
+    c.expect(r.near.every((x) => x.eligible && !historyBetter(ranking, w, x.stats, true))).toBe(true);
+    c.expect(r.next !== null && !r.near.some((x) => shapeKey(x) === shapeKey(r.next))).toBe(true);
+    c.expect(historyBetter(ranking, w, r.next.stats, true)).toBe(true);
+    c.expect(r.shapes.some((o) => o.eligible && !o.near && historyBetter(ranking, o.stats, r.next.stats, false))).toBe(false);
+    // O6: no eligible shape beats the winner materially
+    c.expect(r.shapes.some((o) => o.eligible && historyBetter(ranking, o.stats, w, true))).toBe(false);
+    // exactly the user's shape (4, 5) is theirs
+    c.expect(r.shapes.filter((x) => x.isYours).map(shapeKey)).toStrictEqual(['4/5']);
+  }));
+
+// About 1.8 s. Review Focus 5: an early status, a search with no bond field (conversions only) and a budget hit name no shape.
+it('no shapes: the early statuses, a conversions-only search and a budget hit', async () =>
+  timed('no shapes', async () => {
+    const S = await setup();
+    const none = (r) => [r.near, r.shapes, r.next];
+    for (const [status, patch] of [
+      ['scenario', { ...MAT, marketScenario: SPELL }],
+      ['off', { ...MAT, cliffGuardEnabled: false }],
+    ]) {
+      await S.w.setState(patch);
+      const { r } = await S.search({ ranking: 'histWorst', bonds: true });
+      c.expect([r.status, r.floor, ...none(r)], status).toStrictEqual([status, 0, [], [], null]);
+    }
+    await S.w.setState(MAT);
+    let { r } = await S.search({ ranking: 'histWorst', budget: 3, reRank: false });
+    c.expect([r.searched, r.budgetHit, r.floor, ...none(r)]).toStrictEqual([['rothConvEnabled'], false, 0, [], [], null]);
+    ({ r } = await S.search({ ranking: 'histSurvive', budget: 2, reRank: false, bonds: true }));
+    c.expect([r.budgetHit, ...none(r)]).toStrictEqual([true, [], [], null]);
+  }));
+
+// About 0.3 s. A held plan's shapes are its glides at its held size: the 'held glide' case's household (index 24), held at 5 years.
+it('a held plan: the shapes are the glides at the held size', async () =>
+  timed('held shapes', async () => {
+    const S = await setup();
+    const h = drawHouseholds()[24];
+    await S.w.setState({ ...h.patch, bondStart: 'held', bondGlideYears: 0 });
+    const { r } = await S.search({ ranking: 'histSurvive', bonds: true, reRank: false, fields: ['bondGlideYears'], budget: 3 });
+    c.expect([r.floor, r.ranked, r.shapes.map(shapeKey)]).toStrictEqual([0, 2, ['5/0', '5/5']]);
+    c.expect(r.shapes.filter((x) => x.isYours).map(shapeKey)).toStrictEqual(['5/0']);
+    c.expect(r.near.some((x) => shapeKey(x) === shapeKey(r.settings))).toBe(true);
   }));

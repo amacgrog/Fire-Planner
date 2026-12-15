@@ -1,4 +1,4 @@
-// The history search (optimizer plan quality, Part 3): the bond settings, the reserve's size and glide searched as one pair (off: HISTORY_BOND_SEARCH) and conversions on / off searched on market history, then Optimize's trials re-ranked
+// The history search (optimizer plan quality, Part 3): the bond settings, the reserve's size and glide searched as one pair (off: HISTORY_BOND_SEARCH) never below the owned bonds (bondFloorOf), and conversions on / off searched on market history, the reserve shapes near the winner named, then Optimize's trials re-ranked
 
 import { newRunContext } from '../../../shared/core/projection/run-context.js';
 import { runSourceFor, pricingContextFor } from '../../../shared/core/projection/run-source.js';
@@ -19,6 +19,9 @@ export const MATERIAL_MIN = 1000;
 // any up year) the search dropped the reserve in 93 of 99 households, an effect of those rules more than of market history.
 // Step 6 of that roadmap turns this back on. Tests pass `bonds: true`. The glide to stocks (bondGlideYears, Step 2) is searched with
 // the size as one pair (bondPairsFor): a reserve that glides is worth keeping only at some sizes, so one coordinate each would stop early.
+// Step 6 (PR 2): a Build plan that owns bonds now is never searched below the size that holds them (bondFloorOf, N6), and after the
+// passes every (size, glide) shape at the winner's other settings is ranked and split into the shapes `near` the winner (not
+// materially beaten by it) and the `next` best of the rest, which the card names.
 export const HISTORY_BOND_SEARCH = false;
 // load-time: a frozen object of literal lists; reads nothing.
 // The values each numeric setting is tried at (spec Part 3, author's call), besides the inputs' own value.
@@ -62,21 +65,55 @@ export function searchedFields(inputs, bonds = HISTORY_BOND_SEARCH) {
 }
 
 // The values tried for a setting against the incumbent's value `at`: a numeric setting's list and the inputs' own value, ascending,
-// without `at`; conversions, the other of on / off.
-function valuesFor(field, inputs, at) {
+// without `at`; conversions, the other of on / off. The size (`floor`, Step 6 N6): no value below the owned-bonds floor but the inputs'
+// own (candidate 0's).
+function valuesFor(field, inputs, at, floor = 0) {
   if (field === 'rothConvEnabled') return [!at];
-  const vals = SEARCH_VALUES[field].includes(inputs[field]) ? SEARCH_VALUES[field].slice() : [...SEARCH_VALUES[field], inputs[field]];
-  return vals.sort((a, b) => a - b).filter((v) => v !== at);
+  return listOf(field, inputs).filter((v) => v !== at && (field !== 'bondYears' || v >= floor || v === inputs[field]));
 }
 
-// The (size, glide) pairs tried against the incumbent's settings `at`: a 0-year reserve (keeping the inputs' own glide, so a win
-// there changes only the size and Apply sets no glide the user never chose) and every size above 0 with every glide, from the lists and the inputs' own values, ascending by
-// size then glide, without the incumbent's own pair.
-export function bondPairsFor(inputs, at) {
-  const list = (f) => (SEARCH_VALUES[f].includes(inputs[f]) ? SEARCH_VALUES[f].slice() : [...SEARCH_VALUES[f], inputs[f]]).sort((a, b) => a - b);
-  const out = [{ bondYears: 0, bondGlideYears: inputs.bondGlideYears }];
-  for (const s of list('bondYears')) if (s > 0) for (const g of list('bondGlideYears')) out.push({ bondYears: s, bondGlideYears: g });
-  return out.filter((p) => !(p.bondYears === at.bondYears && p.bondGlideYears === at.bondGlideYears));
+// A numeric setting's list and the inputs' own value, ascending.
+const listOf = (f, inputs) => (SEARCH_VALUES[f].includes(inputs[f]) ? SEARCH_VALUES[f].slice() : [...SEARCH_VALUES[f], inputs[f]]).sort((a, b) => a - b);
+
+// Every (size, glide) pair at or above the owned-bonds floor: a 0-year reserve (keeping the inputs' own glide, so a win there changes
+// only the size and Apply sets no glide the user never chose; only with no floor) and every size above 0 with every glide, from the
+// lists and the inputs' own values, ascending by size then glide.
+function allPairs(inputs, floor) {
+  const out = floor === 0 ? [{ bondYears: 0, bondGlideYears: inputs.bondGlideYears }] : [];
+  for (const s of listOf('bondYears', inputs)) if (s > 0 && s >= floor) for (const g of listOf('bondGlideYears', inputs)) out.push({ bondYears: s, bondGlideYears: g });
+  return out;
+}
+
+// The (size, glide) pairs tried against the incumbent's settings `at`: allPairs at the floor (no size below it; Step 6, N6), without
+// the incumbent's own pair.
+export function bondPairsFor(inputs, at, floor = 0) {
+  return allPairs(inputs, floor).filter((p) => !(p.bondYears === at.bondYears && p.bondGlideYears === at.bondGlideYears));
+}
+
+// The owned-bonds floor (bond reserve Step 6, N6; owner O2): the smallest size of the size list (the listed sizes and the inputs'
+// own, above 0, ascending) at which the engine holds every bond the plan owns now (the bondNow sliders) as reserve or bridge: one
+// standard run of `inputs` at each size (planMode 'off': the placement reads no plan), the first whose `ownedAbove` (whole dollars per
+// kind) sums to at most $2, the slider readout's own rule. 0 unless Build, a reserve above 0 and a slider above 0 (or when no
+// placement ran); the inputs' own size when no listed size holds them all (more than the largest size, or net sizing with a reserve
+// target near 0 at every size), so the search never goes below what the user has. Known limits: it is measured at the inputs' own
+// bridge (the bridge is searched without a floor) and ignores the cap (the placement is uncapped). Yields { kind: 'step' } after each
+// run (the search relays it as its own progress step); bondFloorOf drains it.
+export function* bondFloorSteps(ctx, inputs) {
+  if (inputs.bondStart !== 'build' || !(inputs.bondYears > 0) || !(inputs.bondNowTradPct > 0 || inputs.bondNowRothPct > 0 || inputs.bondNowTaxablePct > 0)) return 0;
+  for (const s of listOf('bondYears', inputs)) {
+    if (s <= 0) continue;
+    const at = newRunContext({ inputs: { ...inputs, bondYears: s }, taxYear: ctx.taxYear, taxFactors: null, plan: null, planMode: 'off', overrides: ctx.overrides, stats: ctx.stats, test: ctx.test });
+    const run = runSourceFor(at),
+      above = runProjection(run.ctx, { mode: run.mode, source: run.source, retireAgeA: inputs.retireAgeA, retireAgeB: inputs.retireAgeB }).ownedAbove;
+    yield { kind: 'step' };
+    if (above === null) return 0;
+    if (above.trad + above.roth + above.taxable <= 2) return s;
+  }
+  return inputs.bondYears;
+}
+export function bondFloorOf(ctx, inputs) {
+  const gen = bondFloorSteps(ctx, inputs);
+  for (let x = gen.next(); ; x = gen.next()) if (x.done) return x.value;
 }
 
 // historySearchSteps(ctx, { ranking, budget, reRank, fields }): the plan and settings that rank best on market history under
@@ -84,10 +121,18 @@ export function bondPairsFor(inputs, at) {
 // and { kind: 'step', done, estimate } after every planning and every start-year run (D7). `done` is the count of candidates
 // ranked on history so far; `estimate` the running estimate of the candidates the whole search ranks (same unit, so the card can
 // say "Checking done of about estimate plans"): those ranked, the one being ranked, the values left in this pass (plus one more
-// pass when this one has changed the incumbent and passes remain; the settings part capped by the budget), and the re-rank's
-// trials (RERANK_GUESS until Optimize's trials are known, then the eligible distinct plans left). Memo hits make it an
-// over-estimate; it is never below `done`, and the last step's estimate is the final `ranked` unless a re-rank ranks no trial (then
-// it ends RERANK_GUESS above it).
+// pass when this one has changed the incumbent and passes remain; the settings part capped by the budget), the near phase's shapes
+// not yet ranked at the incumbent's settings (in the last pass possible, those this pass will not try; in the near phase, those
+// left), and the re-rank's trials (RERANK_GUESS until Optimize's trials are known, then the eligible distinct plans left). Memo hits
+// make it an over-estimate; it is never below `done`, and the last step's estimate is the final `ranked` unless a re-rank ranks no
+// trial (then it ends RERANK_GUESS above it, or above when memo hits end the settings phase).
+// Step 6 (PR 2): the size is never searched below the owned-bonds floor (`floor`, bondFloorSteps; candidate 0's own size exempt).
+// After the passes, unless the budget stopped them, the near phase ranks every reserve shape at the winner's other settings (the
+// pairs at the floor and candidate 0's own shape; a held plan, the glides at its size; outside the budget, mostly memo hits) and
+// classifies them (owner O3): a shape is `near` when it is eligible and the winner does not beat it materially (the winner's own
+// shape always, with the winner's stats); a shape that materially beats the winner is adopted as the winner first (O6), as one more
+// pass would; `next` is the best eligible shape outside `near` (fine order; a tie keeps list order). The near rankings count in
+// `allSurvived`.
 // `fields` (tests only) replaces searchedFields(ctx.inputs), filtered to the fields that apply. `bonds` (tests only; default
 // HISTORY_BOND_SEARCH, off) lets the bond settings be searched. Every context is built by
 // newRunContext from ctx's fields (D6). The result is plain data (no runs); see the plan, Task 5, "The result". It also names the
@@ -99,6 +144,7 @@ export function* historySearchSteps(ctx, { ranking, budget = HISTORY_BUDGET, reR
   const early = (status) => ({
     status, ranking, winner: null, isNow: false, settings: null, changed: [], plan: null, runPlan: null, nowPlan: null, mult: null, stats: null, projection: null, gain: 0,
     measure: null, report: null, allSurvived: false, c1Plan: null, ranked: 0, plannings: 0, budgetHit: false, searched: [],
+    floor: 0, shapes: [], near: [], next: null,
   });
   if (orig.marketScenario) return early('scenario');
   if (!orig.cliffGuardEnabled) return early('off');
@@ -121,13 +167,28 @@ export function* historySearchSteps(ctx, { ranking, budget = HISTORY_BUDGET, reR
     tried = 0,
     pass = 0,
     changed = false,
-    trialsLeft = 0;
+    trialsLeft = 0,
+    // the pair trials of this pass not yet ranked (the one in flight included), and the near phase's shapes left
+    pairsQueued = [],
+    nearQueued = [];
+  // The near phase's shapes not yet ranked at the incumbent's settings: in the settings phase, only in the last pass possible (an
+  // earlier pass that changes the incumbent is followed by one that tries them), less those this pass will still try; in the near
+  // phase, those left.
+  const nearLeft = () => {
+    if (phase === 'near') return nearQueued.filter((sh) => !memo.has(JSON.stringify({ ...inc.settings, ...sh }))).length;
+    if (phase !== 'settings' || pass + 1 < MAX_PASSES || !bondSearched) return 0;
+    const same = (a, b) => a.bondYears === b.bondYears && a.bondGlideYears === b.bondGlideYears;
+    return shapesFor(inc.settings).filter((sh) => !same(sh, inc.settings) && !pairsQueued.some((q) => same(q, sh)) && !memo.has(JSON.stringify({ ...inc.settings, ...sh }))).length;
+  };
   const estimate = () => {
     let rest = c1Pending;
     if (phase === 'settings') {
-      const more = perPass - tried + (changed && pass + 1 < MAX_PASSES ? perPass : 0);
-      rest += Math.max(0, Math.min(more, budget - ranked - inFlight - c1Pending));
-    }
+      const more = perPass - tried + (changed && pass + 1 < MAX_PASSES ? perPass : 0),
+        room = budget - ranked - inFlight - c1Pending;
+      rest += Math.max(0, Math.min(more, room));
+      // the near phase runs only when the budget does not stop the passes
+      if (more < room) rest += nearLeft();
+    } else if (phase === 'near') rest += nearLeft();
     if (reRank) rest += phase === 'rerank' ? trialsLeft : RERANK_GUESS;
     return ranked + inFlight + rest;
   };
@@ -173,8 +234,29 @@ export function* historySearchSteps(ctx, { ranking, budget = HISTORY_BUDGET, reR
 
   // Candidate 0: what runs today. The applied plan when the guard keeps it (ranked on the copy with that plan; the automatic plan
   // at the current settings is then candidate 1, compared fine), else the automatic plan at the current settings.
-  const paired = searched.includes('bondYears') && searched.includes('bondGlideYears');
-  perPass = searched.reduce((s, f) => s + (paired && f === 'bondYears' ? bondPairsFor(orig, cur).length : paired && f === 'bondGlideYears' ? 0 : valuesFor(f, orig, cur[f]).length), 0);
+  const paired = searched.includes('bondYears') && searched.includes('bondGlideYears'),
+    bondSearched = searched.includes('bondYears') || searched.includes('bondGlideYears');
+  // The owned-bonds floor (N6), once, when the size is searched (the copy: the placement reads no plan).
+  const floor = searched.includes('bondYears') ? yield* relay(bondFloorSteps(ctx, copy)) : 0;
+  // The reserve shapes the near phase classifies at the incumbent's settings `at`, by size then glide: the pairs at the floor and
+  // candidate 0's own shape; the size alone (tests), the sizes at the floor (candidate 0's own exempt) at the incumbent's glide; the
+  // glide alone (a held plan), the glides at the incumbent's size; the incumbent's own shape always.
+  const shapesFor = (at) => {
+    const out = paired
+      ? [...allPairs(orig, floor), { bondYears: cur.bondYears, bondGlideYears: cur.bondGlideYears }]
+      : searched.includes('bondYears')
+        ? listOf('bondYears', orig).filter((v) => v >= floor || v === orig.bondYears).map((v) => ({ bondYears: v, bondGlideYears: at.bondGlideYears }))
+        : listOf('bondGlideYears', orig).map((g) => ({ bondYears: at.bondYears, bondGlideYears: g }));
+    out.push({ bondYears: at.bondYears, bondGlideYears: at.bondGlideYears });
+    const seen = new Set();
+    return out
+      .filter((sh) => {
+        const k = sh.bondYears + '/' + sh.bondGlideYears;
+        return seen.has(k) ? false : (seen.add(k), true);
+      })
+      .sort((a, b) => a.bondYears - b.bondYears || a.bondGlideYears - b.bondGlideYears);
+  };
+  perPass = searched.reduce((s, f) => s + (paired && f === 'bondYears' ? bondPairsFor(orig, cur, floor).length : paired && f === 'bondGlideYears' ? 0 : valuesFor(f, orig, cur[f], floor).length), 0);
   let c0 = null,
     c1 = null;
   if (orig.storedPlan && isValidStoredPlan(orig.storedPlan)) {
@@ -219,19 +301,64 @@ export function* historySearchSteps(ctx, { ranking, budget = HISTORY_BUDGET, reR
     };
     for (const f of searched) {
       if (f === 'bondGlideYears' && paired) continue; // tried with the size, as a pair
-      const deltas = f === 'bondYears' && paired ? bondPairsFor(orig, inc.settings) : valuesFor(f, orig, inc.settings[f]).map((v) => ({ [f]: v }));
-      for (const d of deltas) {
+      const pairs = f === 'bondYears' && paired,
+        deltas = pairs ? bondPairsFor(orig, inc.settings, floor) : valuesFor(f, orig, inc.settings[f], floor).map((v) => ({ [f]: v }));
+      for (let i = 0; i < deltas.length; i++) {
+        const d = deltas[i];
         // bondTradPct is not searched while the incumbent holds no retirement bonds (checked per candidate)
         if (f === 'bondTradPct' && inc.settings.bondYears === 0) break;
+        if (pairs) pairsQueued = deltas.slice(i);
         if (!(yield* trial(d))) break passes;
       }
+      pairsQueued = [];
     }
     if (!changed) break;
+  }
+  pairsQueued = [];
+
+  // The near phase (Step 6 PR 2; see above): skipped on a budget hit (a near list around a winner the search never finished checking
+  // could name a shape that beats it) and when no bond setting is searched.
+  let shapes = [],
+    near = [],
+    next = null;
+  if (bondSearched && !budgetHit) {
+    phase = 'near';
+    const same = (a, b) => a.bondYears === b.bondYears && a.bondGlideYears === b.bondGlideYears;
+    const list = shapesFor(inc.settings),
+      points = [];
+    nearQueued = list.slice();
+    for (const sh of list) {
+      nearQueued.shift();
+      points.push(yield* point({ ...inc.settings, ...sh }));
+    }
+    // The winner's own shape carries the winner (its stats); every other shape its point (all at the same other settings).
+    const entry = (sh, i) => (same(sh, inc.settings) ? inc : points[i]);
+    const eligibleAt = (sh, i) => same(sh, inc.settings) || eligible(points[i], points[i].measure);
+    // O6: a shape that materially beats the winner becomes the winner, in list order as a pass would; again until none does (no new
+    // rankings: every shape is ranked at the same other settings).
+    for (let round = 0; round < list.length; round++) {
+      let moved = false;
+      for (let i = 0; i < list.length; i++)
+        if (!same(list[i], inc.settings) && eligibleAt(list[i], i) && historyBetter(ranking, points[i].stats, inc.stats, true)) {
+          inc = points[i];
+          moved = true;
+        }
+      if (!moved) break;
+    }
+    shapes = list.map((sh, i) => {
+      const e = entry(sh, i),
+        ok = eligibleAt(sh, i);
+      return { bondYears: sh.bondYears, bondGlideYears: sh.bondGlideYears, stats: e.stats, eligible: ok, near: ok && !historyBetter(ranking, inc.stats, e.stats, true), isYours: same(sh, cur) };
+    });
+    near = shapes.filter((x) => x.near);
+    for (const x of shapes)
+      if (x.eligible && !x.near && (next === null || historyBetter(ranking, x.stats, next.stats, false))) next = { bondYears: x.bondYears, bondGlideYears: x.bondGlideYears, stats: x.stats };
   }
 
   // The re-rank (when asked): Optimize's end-value search at the incumbent's settings, each distinct trial plan (unsized, then its
   // sized one) eligible against that search's own base and candidate 0, ranked and compared fine; a strict win replaces.
   if (reRank) {
+    // at the winner's settings, after the near phase (O6 may have moved them)
     phase = 'reopt';
     const ins = inc.inputs,
       r = yield* relay(optimizePlanSteps(ctxOver(ins, 'off', null)));
@@ -294,5 +421,11 @@ export function* historySearchSteps(ctx, { ranking, budget = HISTORY_BUDGET, reR
     plannings,
     budgetHit,
     searched: searched.slice(),
+    // Step 6 PR 2: the owned-bonds floor (0: none), every shape the near phase classified, those near the winner (the winner's own
+    // shape always among them) and the best of the rest (null: none); [] / null when the near phase did not run.
+    floor,
+    shapes,
+    near,
+    next,
   };
 }
