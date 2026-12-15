@@ -8366,8 +8366,8 @@ of 1,264):
 
 Lifelong `1g0`-`5g0`: 0, 0, 3, 3, 3 countries behind; all behind no reserve on the early set. What fails the glided keys is the
 worst-10% share in the countries (`2g5` 4 stretches, `3g5` 7, `4g5` 7, `5g5` 8 behind no reserve by more than 3 points; `1g3` and `1g5`
-1, Norway), and that share is thin there: in half the stretches it leaves out every household whose best key fails in more than 10% of
-its histories, so the owner took the size and glide of `4g5` (2 of 18 stretches behind, the limit; within the margin of the US best on
+1, Norway), and that share is thin there: it leaves out every household whose best key fails in more than 10% of its histories (25-48 of 48 in
+Belgium, France, both Italys, Norway, Portugal, Spain and Sweden), so in half the stretches it averages a handful of households. So the owner took the size and glide of `4g5` (2 of 18 stretches behind, the limit; within the margin of the US best on
 three of the four US sources: draw `'mid'` 76 against 69, margin 6.9, out by 0.1). The alternatives offered were `3g5` (no stretch behind,
 80 failed draw histories against 76) and a 1-year reserve (the only one the worst-share guard passes, 94 against no reserve's 102).
 
@@ -8398,33 +8398,35 @@ tools themselves (the `--keys`, `--mc-block`, `--hist` and `--summary-defaults` 
 [test-inventory.md](architecture/test-inventory.md); the run's driver and outputs are outside the repository.
 
 **What moved and what did not.** Moved (the tests about the default household): `ui_us.json` (209 keys in `snapshot_ui`: `mcp`'s
-schema hash, the three surfaces' text, 205 `wiring` entries whose DOM hash changed by the new hidden markup; the projection and rows hashes
+schema hash, the three surfaces' text, and the `wiring` keys (209 minus those four; not a counted list here, Task 8 lists them exactly), which moved because every wiring probe starts from the default page, so its before-state (`bondYears` 2 -> 4, glide 0 -> 5, trigger 0 -> 10, cap 0 -> 20) and DOM differ; the projection and rows hashes
 of the surfaces did not move; the baseline is updated only with the owner's OK), `tests/unit/shared/bond-default.test.js` (US 4),
 `test_bond_reserve.js` (its method-clause check now drops hidden clause spans), and `us.json` gains one scenario, `std default bond
 reserve (Step 6)`. Did not move: `legacy_state.json` (every case loads as a saved plan, so the migration pins the old values: US 75,
 Canada 19 hashes), `golden.js`, every other `us.json` scenario (pinned at the old shape through `tests/helpers/pre-step6-bond.js`), and
-`ui_canada.json`. About 1,700 Vitest tests that pin nothing now run at the new reserve shape (and pass, with no figure edited); the ones that exist for something else pin `PRE_STEP6_BOND`.
+`ui_canada.json`. The unpinned US and shared Vitest tests (most of the suite) now run at the new reserve shape and pass with no figure edited; the ones that exist for something else pin `PRE_STEP6_BOND`.
 `tests/helpers/plan-households.js` pins only the glide, trigger and cap (its Step 0b consumers set their own `bondYears`).
 
 **The note's behavior.** It shows when a loaded plan lacked a key whose default changed and the offered keys differ from `defaults`
 (none at 0 years); the typical real old save is `{ bondYears: 2 }` plus whichever of the glide, trigger and cap its version lacked (before
 V238, V240, V241), and Use writes each of the four still at its old value, so a value the user changed is kept. It is persisted, so a reload
 before choosing keeps it (start-up autosaves at once, which completes the save); hidden during a market scenario or a move preview; not
-shown for an imported file (an import adds a scenario, not the plan) until it is opened; Undo after Use restores the values but not the note.
+shown for an imported file, nor when that file is opened (an import adds a scenario, not the plan); Use marks the applied plan stale
+only when it would change the plan's fingerprint (the sentence about it appears only then: a trigger-only offer leaves an end-value
+plan fresh); Undo after Use restores the values but not the note.
 
 **The measuring tools after the change.** `tests/helpers/engine-node.mjs`'s `inputsOf` pins `PRE_STEP6_BOND`, so `yardstick.mjs` and
 `fill_probe.mjs` stay on the old reserve; `bench_optimize.js` and `bench_planning.js` inject partial autosaves (`{ state: patch }`), which
 the migration reads as lacking the keys, so they stay old too. The scripts that measure the new defaults are `bench_runs.js`,
 `bench_runs_interleaved.js`, `bench_heavy.js` and `bench_input.js` (they load the default page), and the scan at `4g5t10-c20`.
 
-**The bench (2026-12-15; main's defaults against the new defaults, so it measures the default change, not code overhead).** The base is
+**The bench (2026-12-15; main's defaults against the new defaults, so it measures mostly the default change; the base also lacks the rest of PR 1's code).** The base is
 the plan's starting tree `40857b27` (the local `main` is 104 commits behind this branch's base `995b6cc6`, so a worktree of that ref was
 used), the head the branch tip. `bench_runs_interleaved.js --warm-analysis`, 11 interleaved rounds, medians, 400 `simulate()` / 120
 historical runs on the default household per state: tx 277 -> 269 ms (-2.9%) / 96 -> 89 (-7.3%); ca 340 -> 313 (-7.9%) / 111 -> 102
 (-8.1%); ny 309 -> 314 (+1.6%) / 106 -> 105 (-0.9%); pa 256 -> 262 (+2.3%) / 88 -> 89 (+1.1%); ct 318 -> 323 (+1.6%) / 111 -> 107 (-3.6%);
-wa 228 -> 228 (0.0%) / 77 -> 77 (0.0%). All inside the machine's +-10% noise; the +4% standard and +7% historical expected from the
+wa 228 -> 228 (0.0%) / 77 -> 77 (0.0%). All within run-to-run noise; the +4% standard and +7% historical expected from the
 reserve's extra work did not show on this household. `bench_heavy.js` (a slider move, then 100 Monte Carlo paths; three runs per tree,
 medians, base -> new): slider 2-3 ms on both (all cards closed and open); Monte Carlo tx 271 -> 263 ms (-3%), ma 149 -> 214 (+44%), or 186
 -> 239 (+28%), mo 184 -> 175 (-5%). The ma and or Monte Carlo increases were the same in all three runs (not noise within a run, the
-trees ran alternately), so the new reserve shape costs those two states' simulations about a third more at 100 paths; no gate can fail
+trees ran alternately), so the new reserve shape costs those two states' simulations +28% (or) and +44% (ma) at 100 paths; no gate can fail
 on time.

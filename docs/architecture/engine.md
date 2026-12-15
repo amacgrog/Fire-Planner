@@ -243,7 +243,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
 - **Known limits of the retirement reserve (bond reserve roadmap, 2026-12-10; spec `docs/superpowers/specs/2026-12-10-bond-reserve-steps-0-1-design.md`).** The reserve is held for life
   and refilled in any year whose stock return is 0 or more, so it is a permanent bond holding rather than a tent around
   retirement (roadmap Steps 2 and 3). A Canada retire-now `'build'` plan buys its reserve over its first retired years whatever the
-  market does, so it can buy after a crash (the US buys it on day one since Step 4; Canada's port is Step 6). A US plan retiring in one
+  market does, so it can buy after a crash (the US buys it on day one since Step 4; Canada's port is a later series, D4). A US plan retiring in one
   year still buys its bridge and any reserve overflow by a taxed brokerage sale in its last working year, and its top-up may sell
   brokerage after retirement; the same plan retiring now buys neither (a discontinuity the "retire one year earlier" variants can show). The target is gross expenses times the years, ignoring Social Security
   and pensions (opt-in remedy: Step 5). Because of these, the history search does not search the bond settings for now (`HISTORY_BOND_SEARCH`).
