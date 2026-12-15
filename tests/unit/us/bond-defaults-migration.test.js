@@ -55,6 +55,16 @@ describe('the save migration of the bond reserve defaults (US)', () => {
       expect(bondKeysLacking({ bondYears: v }).includes('bondYears')).toBe(false);
       expect(normalizeState({ bondYears: v }, { save: true }).bondYears).toBe(normalizeState({ bondYears: v }).bondYears);
     }
+    // A present key, even undefined, is not lacking (bondYears lacks only when absent).
+    expect(bondKeysLacking({ bondYears: undefined })).toStrictEqual(['bondGlideYears', 'bondDrawdownPct', 'bondCapPct']);
+  });
+
+  it('a null save with the option reads the defaults, and a null option does not throw', async () => {
+    const w = await world();
+    const { normalizeState } = await w.load(NORM);
+    const { defaults } = await w.load('us/core/inputs/defaults.js');
+    expect(four(normalizeState(null, { save: true }))).toStrictEqual(four(defaults));
+    expect(four(normalizeState({ ageA: 40 }, null))).toStrictEqual(four(defaults));
   });
 
   it('no option, no migration', async () => {

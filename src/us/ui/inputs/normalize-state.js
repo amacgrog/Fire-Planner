@@ -17,7 +17,7 @@ import { FIELDS } from './fields.js';
   // reads the bond reserve keys it lacks at their pre-Step 6 values (bond-defaults-migration.js). opts.plan ('boot' or 'load')
   // names the plan-load site.
   export function normalizeState(raw, opts = {}) {
-    if (opts.save === true) raw = migrateSaveBondDefaults(raw);
+    if (opts?.save === true) raw = migrateSaveBondDefaults(raw);
     const s = { ...defaults, ...(raw || {}) };
     FIELDS.forEach((field) => {
       // A numeric field's finite numeric string (a hand-edited file, an old save: "24") is read as its number before the

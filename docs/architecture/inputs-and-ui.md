@@ -29,7 +29,8 @@ Related: [lists.md](lists.md), [module-system.md](module-system.md), [test-inven
   from before Step 6 (`PRE_STEP6_BOND`: `bondYears` 2, `bondGlideYears`, `bondDrawdownPct` and `bondCapPct` 0). `bondYears` lacks
   only when the key is absent; each other key also when junk (`undefined`, `null`, `''` or a non-number). Every load path passes
   the option: the boot load (`saved-plan.js`, `plan: 'boot'`), a scenario's Load (`scenarios.js`, `plan: 'load'`), the file import
-  into the scenario list and the scenario comparison; Canada's `normalizeState(raw)` ignores it. Every other call (a new plan from
+  into the scenario list and the scenario comparison (which also passes the live state through the migration when it compares it,
+  a no-op for a normalized state, which holds all four keys); Canada's `normalizeState(raw)` ignores it. Every other call (a new plan from
   `null`, the test hooks, the current state with a patch) is on the exception list of `tests/normalize_state_sites.js`.
 - `state.storedPlan` (US, Batch 5 4a; default `null`) is the saved cliff plan. `normalizeState` keeps the very object when
   `isValidStoredPlan` (`src/us/core/cliff-plan/plan-shape.js`) accepts it, else `null`; `monteCarloSeed` leaves it out by name.
