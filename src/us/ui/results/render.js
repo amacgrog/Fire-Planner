@@ -217,11 +217,21 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
     // (a retire-now Build plan says it in #bondStartNote, so this note hides for it)
     bridgeShortNote.hidden = bridgeShort === 0 || retireNowBuild;
     bridgeShortNote.textContent = bridgeShort > 0 && !retireNowBuild ? `Bridge short by ${money(bridgeShort)}: the brokerage account is too small.` : '';
+    const capBinds = !(netSized && !selected.ladderTarget) && cappedYears !== null && cappedYears < fundedYears,
+      // The build before retirement (a later retiree on Build); a held plan or a retire-now Build plan has none.
+      hasBuild = selected.retirementYear >= 1 && state.bondStart !== 'held',
+      // The cap's first year, as the engine derives it (floor(rotationEndYear) + 1): the retirement year for a later retiree on Build,
+      // year 0 for a held reserve; a retire-now Build plan's depends on its buy window, so its figure stays the day-one reserve.
+      capFirstYear = hasBuild ? Math.floor(selected.retirementYear) : state.bondStart === 'held' ? 0 : null,
+      capRow = capBinds && capFirstYear !== null ? selected.rows.find((r) => r.year === capFirstYear) : undefined;
+    // Owner's choice (O1 a): when the cap binds, the figure is what the reserve holds once retired (the capped target, nominal at that
+    // year, shown in the display's dollars) and the line names the build before retirement.
+    if (capRow) document.getElementById('bondLadder').textContent = compact(displayValue(selected.reserveCappedAt, capRow.year, capRow.cumFactor));
     document.getElementById('bondLadderSub').textContent =
       netSized && !selected.ladderTarget
         ? "Your Social Security and pensions cover your spending in the reserve's years from retirement: no reserve is bought at retirement (a later rise in spending or fall in benefits can still bring one)."
-        : cappedYears !== null && cappedYears < fundedYears
-          ? `Capped at ${getBondCapPct(state)}% of savings: ${cappedYears.toFixed(1)} years of ${unit} funded`
+        : capBinds
+          ? `Capped at ${getBondCapPct(state)}% of savings: ${cappedYears.toFixed(1)} of ${bondYearsNow} years${netSized ? ' of net costs' : ''} funded${hasBuild ? `; ${compact(displayValue(bondAtRetirement, bondRow.year, bondRow.cumFactor))} is built before retirement and the rest moves to stocks at retirement` : ''}`
           : `${fundedYears.toFixed(1)} years of ${unit} funded`;
     // Months PR 3: the payoff's month and year come from the run (mortgageResultAges: payoffYearIdx / payoffCalMonth, null with no
     // payment and when still owed; with no payment the old payoffAge is today's age, or the buy age for a purchase).
