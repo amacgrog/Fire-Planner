@@ -172,7 +172,7 @@ settings, with the defaults unchanged (all green); then the defaults change and 
 - **The wizard** edits the current state and never resets it or touches a bond field, so it takes whatever the plan has. No change.
 - **Copy:** one sentence at the top of the reserve section's tip, not one per field: "New plans start with this reserve because it
   held up across market history, other countries' markets and simulations. It is a general starting point, not fitted to your
-  plan." `README.md`'s feature list names the defaults.
+  plan." `README.md`'s feature list names the defaults. (Owner, 2026-12-14, at the plan review: the sentence names the shape instead, "New plans start with 4 years of expenses in bonds, moved to stocks over 5 years after retirement, spent first when stocks are 10% below their peak and capped at 20% of savings: it held up across market history, other countries' markets and simulations. It is a general starting point, not fitted to your plan."; "Use the new defaults" sets each of the four still at its pre-Step-6 value, so a real old save, which holds `bondYears` 2 explicitly, gets the whole new shape while a value the user changed is kept; the shared method notes and scenario card get US-only clauses.)
 - **Docs:** `engine.md` ("The bond reserve") lists the defaults; `inputs-and-ui.md` records the migration, its guard and the note;
   `test-inventory.md` the new guard and script; `docs/reference.md` gains "Bond reserve Step 6 (PR 1)" with the measurement;
   `docs/roadmap.md` updated.
