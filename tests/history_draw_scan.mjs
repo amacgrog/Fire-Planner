@@ -135,7 +135,7 @@ if (HIST_FILE !== null) process.env.SCAN_HIST = HIST_FILE;
 if (!opt('--trigger', '0').split(',').map(Number).every((x) => Number.isInteger(x) && x >= 0 && x <= 50)) throw new Error('bad --trigger');
 if (TIMING !== null && !['end', 'mid', 'start'].includes(TIMING)) throw new Error('bad --timing');
 if (!(Number.isInteger(SEARCH_TRIGGER) && SEARCH_TRIGGER >= 0 && SEARCH_TRIGGER <= 50)) throw new Error('bad --search-trigger');
-if (SEARCH_BOND !== null && !/^\d{1,2}g\d{1,2}$/.test(SEARCH_BOND)) throw new Error('bad --search-bond (<size>g<glide>, e.g. 4g5)');
+if (SEARCH_BOND !== null && !(/^\d{1,2}g\d{1,2}$/.test(SEARCH_BOND) && SEARCH_BOND.split('g').every((x) => Number(x) <= 15))) throw new Error('bad --search-bond (<size>g<glide>, each 0-15, e.g. 4g5)');
 if (SEARCH_SIZING !== null && !['gross', 'net'].includes(SEARCH_SIZING)) throw new Error('bad --search-sizing');
 if (!(Number.isInteger(SEARCH_CAP) && SEARCH_CAP >= 0 && SEARCH_CAP <= 50)) throw new Error('bad --search-cap');
 // --trigger reaches only the plain keys: a search run with it and no --search-trigger would rank at X 0 without saying so.
@@ -414,7 +414,7 @@ function scanOne(idx, atBase) {
     const line = { name, ranking, status: res.status, secs: (performance.now() - t0) / 1000, ranked: res.ranked, settings: res.settings, isNow: res.isNow };
     if (res.status === 'ok') {
       // Step 6 PR 2: the floor, the near shapes, `next` and the winner's kind (absent on an older base commit).
-      const shapeKey = (s) => `${s.bondYears}g${s.bondGlideYears}`;
+      const shapeKey = (s) => (s.bondYears === 0 ? '0g0' : `${s.bondYears}g${s.bondGlideYears}`);
       line.floor = res.floor;
       line.near = res.near ? res.near.map(shapeKey) : null;
       line.next = res.next ? { key: shapeKey(res.next), stats: res.next.stats } : null;

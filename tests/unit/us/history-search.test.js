@@ -221,7 +221,8 @@ it('default: the bond settings are searched; bonds: false searches conversions o
     const S = await setup();
     await S.w.setState(MAT);
     const { r } = await S.search({ ranking: 'histWorst', budget: 3, reRank: false });
-    c.expect(r.searched).toStrictEqual(S.hs.searchedFields(S.store.state));
+    // MAT: MFJ, both retire at 62 (no bridge), traditional and Roth money (the split), conversions on
+    c.expect(r.searched).toStrictEqual(['bondYears', 'bondGlideYears', 'bondTradPct', 'rothConvEnabled']);
     c.expect(r.searched.includes('bondYears') && r.searched.includes('bondGlideYears')).toBe(true);
     c.expect(r.budgetHit).toBe(true);
     const off = (await S.search({ ranking: 'histWorst', budget: 3, reRank: false, bonds: false })).r;
