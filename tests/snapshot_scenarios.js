@@ -388,7 +388,7 @@ function usSplit() {
 function scenarios(isUS) {
   const std = isUS ? usStd() : caStd();
   const histNames = isUS
-    ? ['default', 'R', 'R single', 'R smooth', 'R mixLive', 'R rothConv+aca', 'R aca', 'R guardrails',
+    ? ['default', 'default bond reserve (Step 6)', 'R', 'R single', 'R smooth', 'R mixLive', 'R rothConv+aca', 'R aca', 'R guardrails',
        'R survivor A', 'R bondYears0', 'R bondYears8', 'R bondYears3 working', 'R held', 'R work past 65', 'R work past 65 survivor', 'R loans', 'R lumpExpenses', 'R rentThenBuy',
        'R ruleOf55', 'R sepp72t both + ruleOf55', 'R all lists', 'R everything']
     : ['default', 'R', 'R single', 'R smooth', 'R meltdown+split', 'R guardrails', 'R survivor A',
