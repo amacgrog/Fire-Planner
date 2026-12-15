@@ -3,7 +3,7 @@
 // the automatic plan), the material threshold, the budget, the re-rank of Optimize's trials and its dedupe, determinism. Synthetic
 // and grid households only. Bond reserve Step 6 PR 2: the owned-bonds floor, the near shapes and `next` (the cases at the end).
 // Budgets of 3 or less with reRank false, except the two re-rank cases; the full default search is measured in a scratch script,
-// not here. Each case's run time (this machine, run alone) is in its comment; the suite takes about 30 s.
+// not here. Each case's run time (this machine, run alone) is in its comment; the suite takes about 34 s.
 import { it, afterAll, expect } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
@@ -11,7 +11,7 @@ import { scanHouseholds } from '../helpers/scan-grid.mjs';
 import { drawHouseholds } from '../helpers/draw-households.mjs';
 import { engine } from '../helpers/engine.js';
 
-const NEW_COUNT = 129;
+const NEW_COUNT = 142;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -483,4 +483,48 @@ it('a held plan: the shapes are the glides at the held size', async () =>
     c.expect([r.floor, r.ranked, r.shapes.map(shapeKey)]).toStrictEqual([0, 2, ['5/0', '5/5']]);
     c.expect(r.shapes.filter((x) => x.isYours).map(shapeKey)).toStrictEqual(['5/0']);
     c.expect(r.near.some((x) => shapeKey(x) === shapeKey(r.settings))).toBe(true);
+  }));
+
+// The shapes after the re-rank (O3, the winner itself): "4.5% renter retires now single" (draw households, index 24) at the new
+// defaults, histWorst, the pair alone, reRank on. A scratch scan of the 48 draw households at 4g5 with the re-rank on (2026-12-15)
+// found one of Optimize's trial plans winning in most searches; this is among the fastest. The shapes are classified again against
+// the trial: the winner's own shape carries its stats. The re-rank ranks trials, so the last step's estimate is the final count.
+// About 1.6 s.
+it('near after the re-rank: a trial winner, its shape carries its stats', async () =>
+  timed('near re-rank', async () => {
+    const S = await setup();
+    const { historyBetter } = await S.w.load('us/core/optimizer/history-rank.js');
+    const h = drawHouseholds()[24];
+    c.expect(h.name).toBe('4.5% renter retires now single');
+    await S.w.setState({ ...h.patch, bondYears: 4, bondGlideYears: 5, bondDrawdownPct: 10, bondCapPct: 20 });
+    const ranking = 'histWorst';
+    const { r, steps } = await S.search({ ranking, bonds: true, reRank: true, fields: ['bondYears', 'bondGlideYears'], budget: 100 });
+    const w = r.stats.winner;
+    c.expect([r.winner, r.budgetHit]).toStrictEqual(['trial', false]);
+    c.expect(r.near.find((x) => shapeKey(x) === shapeKey(r.settings)).stats).toBe(w);
+    c.expect(r.near.every((x) => x.eligible && !historyBetter(ranking, w, x.stats, true))).toBe(true);
+    c.expect(r.next === null || historyBetter(ranking, w, r.next.stats, true)).toBe(true);
+    c.expect(steps.every((s) => s.done <= s.estimate)).toBe(true);
+    c.expect(steps[steps.length - 1].estimate).toBe(r.ranked);
+  }));
+
+// The estimate through a near phase that ranks (O4): "5.0% renter retires in 5 single" (draw households, index 40) owning about 3.4
+// reserve years at its own 2 years (floor 5), the pair and the split searched, reRank off. Found by a scratch scan (2026-12-15): the
+// split moves to 0, so candidate 0's own shape (2, 5), below the floor, is first ranked at the new split by the near phase, the last
+// ranking of the search; the last step's estimate is the final count. About 1.6 s.
+it('the estimate through a near phase that ranks: the last step is the final count', async () =>
+  timed('near estimate', async () => {
+    const S = await setup();
+    const h = drawHouseholds()[40];
+    c.expect(h.name).toBe('5.0% renter retires in 5 single');
+    const base = { ...h.patch, bondYears: 2, bondGlideYears: 5, bondDrawdownPct: 10, bondCapPct: 20 };
+    await S.w.setState(base);
+    const y = (await engine(S.w)).simulateRaw().reserveYearToday;
+    await S.w.setState({ ...base, bondNowTradPct: Math.round(((3.4 * y) / base.trad401kA) * 100) });
+    const { r, steps } = await S.search({ ranking: 'histWorst', bonds: true, reRank: false, fields: ['bondYears', 'bondGlideYears', 'bondTradPct'], budget: 100 });
+    c.expect([r.floor, r.budgetHit]).toStrictEqual([5, false]);
+    c.expect(r.changed.includes('bondTradPct')).toBe(true);
+    c.expect(r.shapes.filter((x) => x.isYours).map(shapeKey)).toStrictEqual(['2/5']);
+    c.expect(steps.every((s) => s.done <= s.estimate)).toBe(true);
+    c.expect(steps[steps.length - 1].estimate).toBe(r.ranked);
   }));
