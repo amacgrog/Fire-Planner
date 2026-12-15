@@ -8327,3 +8327,104 @@ change:
 - Left for Step 6: M3 (`ssStreamKey` does not reach the window's years past the plan end; noted in `us-social-security.md`), M4
   (`survivorSpendingPct` above 100 handled differently by the ladder and the window), M5 (a fractional retirement year mixes two
   exponents in the capped readout), M6 (rename `survivorCut` to `survivorShare`), M7, M8 (the sizing tip omits the survivor cut).
+
+## Bond reserve Step 6 (PR 1): the US defaults (2026-12-14 to 2026-12-15; US V242)
+
+Spec: `docs/superpowers/specs/2026-12-14-bond-reserve-step-6-defaults-design.md`; plan
+`docs/superpowers/plans/2026-12-14-bond-reserve-step-6-pr1-defaults.md`. A new US plan and Reset start with a bond reserve of 4 years of
+expenses, a 5-year glide to stocks, trigger 10, cap 20 and gross sizing (`bondYears` 4, `bondGlideYears` 5, `bondDrawdownPct` 10,
+`bondCapPct` 20, `bondSizing` `'gross'`); a saved plan keeps what it has. Canada is untouched (D4; V111).
+
+**The decisions.** D1: the default comes from the overlap of the two rankings' ranges (`histSurvive`, `histWorst`). D2: a saved plan
+never moves: a save that lacks a key reads its pre-Step-6 value (`bondYears` 2, glide 0, trigger 0, cap 0; `bondYears` only when the key is
+absent, the other three also when junk), through `migrateSaveBondDefaults` on the load paths only (`normalizeState(raw, { save: true })`;
+`tests/normalize_state_sites.js` guards every call), and a note above Retirement bonds offers the new defaults once (Use, one undoable
+edit, or Keep mine). D3: measure first, then two PRs (this one the defaults, PR 2 the search and card). D4: Canada's reserve is a later
+series. D5: a default is a reserve near the best in US history that never clearly loses to no reserve elsewhere (US history sets the
+range; Monte Carlo, the early set and the countries are guards). D6: the rule picked nothing, and the owner chose `4g5t10-c20`.
+
+**The measurement (31 sources, 53.5 min; the checks 32 sources, 31 min).** The rule (`tests/step6_defaults_rule.mjs`) picks nothing at 10%
+(nor 5% or 15%): the range on US history is `5g5t10-c25` alone (survive also admits `5g3`) and every key fails a guard, every failure of a
+glided key in the countries. Monte Carlo (every chunk length, both sets) never fails a key; the cost guards fail only the lifelong 3-5-year
+keys; the lifelong keys (glide 0) also fail the early set. Failed histories / failed years (of 3,064 US histories per set; the early set
+of 1,264):
+
+| Key (t10, c25, gross) | Countries behind (survive) | Draw `'mid'` | Income `'mid'` | Draw `'end'` | Income `'end'` | Early, bridge 0 |
+|---|---|---|---|---|---|---|
+| `0g0` (no reserve) | | 102 / 925 | 181 / 1,530 | 79 / 699 | 141 / 1,179 | 127 / 2,538 |
+| `2g0` today (t0, c0) | | 141 / 1,282 | 283 / 2,326 | 104 / 880 | 203 / 1,595 | 207 / 4,412 |
+| `1g3` | 0 | 95 / 806 | 162 / 1,276 | 68 / 595 | 123 / 945 | 124 / 2,313 |
+| `2g3` | 0 | 90 / 748 | 159 / 1,180 | 66 / 553 | 113 / 846 | 116 / 2,197 |
+| `3g3` | 0 | 82 / 687 | 151 / 1,056 | 61 / 516 | 100 / 746 | 119 / 2,099 |
+| `4g3` | 2 (Netherlands 1947, UK) | 81 / 639 | 144 / 1,005 | 54 / 456 | 94 / 691 | 113 / 2,059 |
+| `5g3` | 3 (+ Japan 1948) | 72 / 578 | 139 / 947 | 49 / 412 | 89 / 648 | 119 / 2,155 |
+| `1g5` | 0 | 94 / 796 | 162 / 1,253 | 65 / 579 | 117 / 904 | 123 / 2,342 |
+| `2g5` | 0 | 86 / 719 | 152 / 1,119 | 62 / 530 | 106 / 797 | 120 / 2,243 |
+| `3g5` | 0 | 80 / 652 | 142 / 977 | 59 / 478 | 95 / 693 | 119 / 2,168 |
+| `4g5` | 2 (Netherlands 1947, UK) | 76 / 591 | 133 / 910 | 51 / 429 | 86 / 644 | 115 / 2,098 |
+| `5g5` | 3 (Japan 1948, Netherlands 1947, UK) | 69 / 532 | 128 / 884 | 47 / 380 | 88 / 606 | 126 / 2,209 |
+
+Lifelong `1g0`-`5g0`: 0, 0, 3, 3, 3 countries behind; all behind no reserve on the early set. What fails the glided keys is the
+worst-10% share in the countries (`2g5` 4 stretches, `3g5` 7, `4g5` 7, `5g5` 8 behind no reserve by more than 3 points; `1g3` and `1g5`
+1, Norway), and that share is thin there: in half the stretches it leaves out every household whose best key fails in more than 10% of
+its histories, so the owner took the size and glide of `4g5` (2 of 18 stretches behind, the limit; within the margin of the US best on
+three of the four US sources: draw `'mid'` 76 against 69, margin 6.9, out by 0.1). The alternatives offered were `3g5` (no stretch behind,
+80 failed draw histories against 76) and a 1-year reserve (the only one the worst-share guard passes, 94 against no reserve's 102).
+
+**The checks at the pick (`4g5t10-c25`).** Failed histories / failed years; "worst" is the worst-10% share against the pick, in points.
+
+| Check | US draw `'mid'` | US draw `'end'` | US income `'mid'` | US income `'end'` | Early, bridge 0 | Reading |
+|---|---|---|---|---|---|---|
+| the pick `4g5t10-c25` | 76 / 591 | 51 / 429 | 133 / 910 | 86 / 644 | 115 / 2,098 | |
+| trigger 0 (`4g5-c25`) | 96 / 808 | 63 / 503 | 177 / 1,363 | 107 / 846 | 130 / 2,432 | clearly worse everywhere; behind no reserve in 5 stretches |
+| trigger 20 | 74 / 586 | 51 / 428 | 133 / 932 | 85 / 643 | 112 / 2,045 | even on US history; early bridge 5 200 against 180, income worst -6 points |
+| cap 0 (`4g5t10`) | 81 / 619 | 53 / 452 | 145 / 1,042 | 100 / 750 | 122 / 2,220 | worse on the income set |
+| **cap 20** | **73 / 580** | **49 / 416** | **132 / 918** | **85 / 656** | **114 / 2,059** | within the margin on every US source, slightly better almost everywhere |
+| cap 30 | 78 / 607 | 53 / 443 | 135 / 929 | 89 / 659 | 119 / 2,153 | a little worse than 25 |
+| net at 4 | 76 / 591 | 51 / 429 | 142 / 968 | 92 / 670 | 115 / 2,098 | as gross on the draw set, worse on the income set |
+| net at 5 | 69 / 532 | 47 / 380 | 132 / 865 | 81 / 581 | 126 / 2,209 | better on US draw history; early bridge 5 198 against 180, behind no reserve in 3 stretches, standard end value -1.4% |
+
+Cap 20 against cap 25 elsewhere: Monte Carlo a little lower failure at every chunk length (draw `'mid'` 5-year chunks 7.21% against
+7.22%), income-set worst share +4.1 points, early bridge 0 worst share +7.7; the countries: Finland 7 against 8 failed histories,
+Switzerland worst share +3.5, Norway -3.1, the same 2 stretches behind no reserve; medians equal or up to 1% higher. Every gap is inside
+the margin on US history, but in one direction, so the owner chose cap 20 (D6). The pick's own figures reproduced the full run's exactly.
+
+**AC3, reproduced on the built tree (2026-12-15).** `run-all.mjs <worktree> --keys 0g0,2g0,4g5t10-c20` over the 31 sources (20.0 min,
+8 jobs; the scan pins all five settings, so the new defaults cannot move it) gave 99 key summaries; every `--summary-defaults` field
+(failed histories and years, the worst-10% shares, the sum of the medians, and with Monte Carlo the standard end value, the failure rate and
+the 10th percentiles) is identical to the earlier runs (`0g0` and `4g5t10-c20` against the checks run, `2g0` against the full run). The
+tools themselves (the `--keys`, `--mc-block`, `--hist` and `--summary-defaults` options of `tests/history_draw_scan.mjs`, `step6_defaults_rule.mjs`,
+`scripts/measurement/jst_stretches.py` and its checksums for the 18 country files, built from the Jordà-Schularick-Taylor R6 file) are in
+[test-inventory.md](architecture/test-inventory.md); the run's driver and outputs are outside the repository.
+
+**What moved and what did not.** Moved (the tests about the default household): `ui_us.json` (209 keys in `snapshot_ui`: `mcp`'s
+schema hash, the three surfaces' text, 205 `wiring` entries whose DOM hash changed by the new hidden markup; the projection and rows hashes
+of the surfaces did not move; the baseline is updated only with the owner's OK), `tests/unit/shared/bond-default.test.js` (US 4),
+`test_bond_reserve.js` (its method-clause check now drops hidden clause spans), and `us.json` gains one scenario, `std default bond
+reserve (Step 6)`. Did not move: `legacy_state.json` (every case loads as a saved plan, so the migration pins the old values: US 75,
+Canada 19 hashes), `golden.js`, every other `us.json` scenario (pinned at the old shape through `tests/helpers/pre-step6-bond.js`), and
+`ui_canada.json`. About 1,700 Vitest tests that pin nothing now run at the new reserve shape (and pass, with no figure edited); the ones that exist for something else pin `PRE_STEP6_BOND`.
+`tests/helpers/plan-households.js` pins only the glide, trigger and cap (its Step 0b consumers set their own `bondYears`).
+
+**The note's behavior.** It shows when a loaded plan lacked a key whose default changed and the offered keys differ from `defaults`
+(none at 0 years); the typical real old save is `{ bondYears: 2 }` plus whichever of the glide, trigger and cap its version lacked (before
+V238, V240, V241), and Use writes each of the four still at its old value, so a value the user changed is kept. It is persisted, so a reload
+before choosing keeps it (start-up autosaves at once, which completes the save); hidden during a market scenario or a move preview; not
+shown for an imported file (an import adds a scenario, not the plan) until it is opened; Undo after Use restores the values but not the note.
+
+**The measuring tools after the change.** `tests/helpers/engine-node.mjs`'s `inputsOf` pins `PRE_STEP6_BOND`, so `yardstick.mjs` and
+`fill_probe.mjs` stay on the old reserve; `bench_optimize.js` and `bench_planning.js` inject partial autosaves (`{ state: patch }`), which
+the migration reads as lacking the keys, so they stay old too. The scripts that measure the new defaults are `bench_runs.js`,
+`bench_runs_interleaved.js`, `bench_heavy.js` and `bench_input.js` (they load the default page), and the scan at `4g5t10-c20`.
+
+**The bench (2026-12-15; main's defaults against the new defaults, so it measures the default change, not code overhead).** The base is
+the plan's starting tree `40857b27` (the local `main` is 104 commits behind this branch's base `995b6cc6`, so a worktree of that ref was
+used), the head the branch tip. `bench_runs_interleaved.js --warm-analysis`, 11 interleaved rounds, medians, 400 `simulate()` / 120
+historical runs on the default household per state: tx 277 -> 269 ms (-2.9%) / 96 -> 89 (-7.3%); ca 340 -> 313 (-7.9%) / 111 -> 102
+(-8.1%); ny 309 -> 314 (+1.6%) / 106 -> 105 (-0.9%); pa 256 -> 262 (+2.3%) / 88 -> 89 (+1.1%); ct 318 -> 323 (+1.6%) / 111 -> 107 (-3.6%);
+wa 228 -> 228 (0.0%) / 77 -> 77 (0.0%). All inside the machine's +-10% noise; the +4% standard and +7% historical expected from the
+reserve's extra work did not show on this household. `bench_heavy.js` (a slider move, then 100 Monte Carlo paths; three runs per tree,
+medians, base -> new): slider 2-3 ms on both (all cards closed and open); Monte Carlo tx 271 -> 263 ms (-3%), ma 149 -> 214 (+44%), or 186
+-> 239 (+28%), mo 184 -> 175 (-5%). The ma and or Monte Carlo increases were the same in all three runs (not noise within a run, the
+trees ran alternately), so the new reserve shape costs those two states' simulations about a third more at 100 paths; no gate can fail
+on time.

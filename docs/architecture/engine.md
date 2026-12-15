@@ -251,6 +251,10 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   5 years after retirement (the glide, next bullet, Step 2), spent first when stocks are 10% below their peak (the trigger, Step 3,
   the bullet after the glide's) and capped at 20% of savings (Step 5); the old crude down-year test ("any year whose stock return is
   below 0") is what a trigger of 0 still gives. A saved plan keeps its own settings (the save migration).
+  Why these values (owner D6, 2026-12-14): the largest reserve that never clearly loses to no reserve on survival (`4g5`: 2 of 18
+  other-country stretches behind, the limit), second to 5 years on US history and within the margin on three of the four US sources,
+  with the cap at 20 because the checks found it within the margin of 25 everywhere and slightly better on almost every source; the
+  measurement is in `docs/reference.md`, "Bond reserve Step 6 (PR 1): the US defaults". `bondSizing` stays `'gross'`.
 - **The glide to stocks (bond reserve Step 2, US; `bondGlideYears`, 0-15, default 5 since Step 6 (a saved plan keeps its own), 0 = off; spec
   `docs/superpowers/specs/2026-12-12-bond-reserve-step-2-glide-design.md`).** `runProjection` reads `glideYears`
   (`getBondGlideYears`, 0 without a retirement reserve) and `glideStart` = G0 = `ladder.rotationEndYear + 1`, the first maintained

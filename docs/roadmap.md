@@ -300,8 +300,11 @@ historical and Monte Carlo success rates:
   share of the investable portfolio), both off and not searched; spec
   `docs/superpowers/specs/2026-12-13-bond-reserve-step-5-net-sizing-design.md`, measurement in `docs/reference.md` ("Bond reserve
   Step 5 (PR B)"; the scratch reproduced exactly; the cap at 25% is the clear gain, net sizing's gain is mostly a smaller reserve).
-  Next: Step 6 (the defaults of the size, the unit, the cap and the trigger together, the bond search back on), and
-  the three items below.
+  **Step 6 PR 1 built (2026-12-15, US V242):** the US defaults are 4 years, a 5-year glide, trigger 10, cap 20 (gross) for a new plan
+  and Reset; a saved plan keeps its own settings (the save migration, with a note offering the new defaults); spec
+  `docs/superpowers/specs/2026-12-14-bond-reserve-step-6-defaults-design.md`, measurement in `docs/reference.md` ("Bond reserve Step 6
+  (PR 1): the US defaults"). Next: Step 6 PR 2 (the US history search and its card with the bond settings back in, the spec's "PR 2"),
+  then the Canada reserve series (below), and the three items below.
 - **The Canada bond reserve (later, its own series; owner, 2026-12-14).** Taken out of Step 6: Canada has the basic reserve (5 years,
   held for life, Build / held, the bucket mode) but none of Steps 2-5 (the glide, the trigger, net sizing with CPP / OAS / pensions,
   the cap, the retire-now day-one placement in the RRSP / RRIF and TFSA) and no history search. The series ports those rules, builds
