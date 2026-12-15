@@ -4,7 +4,7 @@
 Source: the Jorda-Schularick-Taylor Macrohistory Database, release R6 (macrohistory.net; CC BY-NC-SA 4.0; returns data from
 Jorda, Knoll, Kuvshinov, Schularick and Taylor, "The Rate of Return on Everything, 1870-2015", QJE 134(3), 2019). The .dta file is
 NOT in the repository (non-commercial licence); keep it outside the tree.
-Versions: written for Python 3.7.4 / pandas 1.3.5 (also runs on pandas 0.24.2). Run it with `python -I`.
+Versions run: Python 3.7.4 with pandas 0.24.2 (Anaconda; its `Libraryin` must be on PATH for numpy). Run it with `python -I`.
 
 Usage: python -I scripts/measurement/jst_stretches.py JSTdatasetR6.dta OUT_DIR [--check]
 Writes OUT_DIR/<Country>_<first>-<last>.json: a JSON array of rows
@@ -20,7 +20,9 @@ import sys
 import pandas as pd
 
 MIN_YEARS = 50
-MAX_INFLATION_PCT = 100.0  # a year above this is a hyperinflation gap (dropped, not filled)
+# A year above this is a hyperinflation gap (dropped, not filled). The cutoff was inferred to reproduce the Step 3 files: the years
+# dropped there are 145% and above, the highest kept is 97%; any value from 97 to 145 gives the same 18 files.
+MAX_INFLATION_PCT = 100.0
 SHA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'jst_stretches.sha256')
 SOURCE_KEY = 'source:JSTdatasetR6.dta'
 
