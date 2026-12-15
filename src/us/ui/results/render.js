@@ -29,6 +29,7 @@ import { openingAccounts, retirementTotal, sumSlots } from '../../core/accounts/
 import { annotateAppealRows, annotateInheritedRows, annotateSolverRows } from './table-annotations.js';
 import { renderChartView } from '../charts/chart-view.js';
 import { bondBuyYearsText } from '../inputs/fields.js';
+import { syncBondDefaultsNote } from '../inputs/bond-defaults-note.js';
 import { renderGroupSummaries } from '../inputs/render-group-summaries.js';
 import { renderSsBasisNotes } from '../inputs/ss-basis-notes.js';
 import { renderSsSurvivorNotes } from '../inputs/ss-survivor-inputs.js';
@@ -137,6 +138,8 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
       bondNote.textContent = parts.join(' ');
       bondNote.hidden = parts.length === 0;
     }
+    // The note offering an old save the new bond reserve defaults (Step 6; hidden during a market scenario or a move preview).
+    syncBondDefaultsNote(state);
     // "Bonds you own now": shown with Build and a reserve or a bridge (with a bridge and no reserve, the brokerage slider alone: the
     // bridge is brokerage only). Each readout: the slider's dollars (the opened balances, single-aware), the years of the reserve they
     // equal (reserveYearToday: one reserve year in today's dollars, the cap's unit, so a slider at the reserve's years shows exactly

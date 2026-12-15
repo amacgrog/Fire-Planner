@@ -1,0 +1,236 @@
+// Bond reserve Step 6 UI check (CI: `npm run test:ui`), US only: the note offering an old save the new bond reserve defaults
+// (src/us/ui/inputs/bond-defaults-note.js). The three real old save shapes load 2 / 0 / 0 / 0 with the note naming the new shape;
+// a reload without a choice keeps it; Use moves the offered keys (a toast; Undo restores the values, not the note); Keep mine
+// sticks across a reload; an explicit 3 years is neither named nor changed; complete saves, Reset and an imported old file show no
+// note; a typed glide leaves the offer; a market scenario hides it (the flag kept); __test_scenarioMetrics leaves it alone; 390 px.
+// Run: node test_bond_defaults_note.js (after npm run build)
+const { chromium } = require('playwright');
+const path = require('path');
+const { pathToFileURL } = require('url');
+
+const KEY = 'fireCouplePlanner.massachusettsOffline.v1';
+const FLAG = KEY + '.bondDefaultsOffer';
+// A synthetic single person; each case adds its own bond keys.
+const HH = {
+  singlePerson: true, ageA: 50, retireAgeA: 55, lifeExpectancyA: 90, incomeA: 90000, spending: 50000, tenure: 'rent', rent: 1500,
+  trad401kA: 600000, rothIraA: 100000, taxable: 300000, cash: 30000, stateTax: 'tx',
+};
+
+let pass = 0, fail = 0;
+function ok(desc, cond, detail) {
+  if (cond) pass++;
+  else {
+    fail++;
+    console.log('FAIL: ' + desc + (detail !== undefined ? ' -- ' + JSON.stringify(detail).slice(0, 600) : ''));
+  }
+}
+
+// Seeds the save once per context (a reload keeps what the page itself saved), then opens the planner.
+async function open(browser, bond, viewport = { width: 1280, height: 900 }) {
+  const context = await browser.newContext({ viewport });
+  const page = await context.newPage();
+  page.errors = [];
+  page.on('pageerror', (e) => page.errors.push(e.message));
+  page.on('dialog', (d) => d.accept());
+  await page.addInitScript(([k, v]) => {
+    if (sessionStorage.getItem('__seeded')) return;
+    localStorage.setItem(k, v);
+    sessionStorage.setItem('__seeded', '1');
+  }, [KEY, JSON.stringify({ state: { ...HH, ...bond }, mode: 'real' })]);
+  await page.goto(pathToFileURL(path.resolve(__dirname, 'dist', 'Planner_US.html')).href);
+  await ready(page);
+  return { context, page };
+}
+async function ready(page) {
+  await page.waitForFunction(() => Array.isArray(window.fireProjectionRows) && typeof window.__test_flushRender === 'function');
+}
+// Writes the pending autosave now (pagehide flushes it), then reloads.
+async function reload(page) {
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  await page.reload();
+  await ready(page);
+}
+const four = (page) => page.evaluate(() => {
+  window.__test_flushRender();
+  const s = window.__test_getState();
+  return [s.bondYears, s.bondGlideYears, s.bondDrawdownPct, s.bondCapPct];
+});
+const shown = (page) => page.evaluate(() => (window.__test_flushRender(), !document.getElementById('bondDefaultsNote').hidden));
+const text = (page) => page.evaluate(() => (window.__test_flushRender(), document.getElementById('bondDefaultsNoteText').textContent));
+const flag = (page) => page.evaluate((k) => localStorage.getItem(k), FLAG);
+// The sentence naming what Use changes.
+const changes = (t) => (t.match(/Use the new defaults to change [^.]*\./) || [''])[0];
+const NEW_SHAPE = 'New plans now start with a different bond reserve: 4 years, moved to stocks over 5 years after retirement, spent first when stocks are 10% below their peak, capped at 20% of savings.';
+const OLD_YOURS = 'Yours: 2 years, kept for life, no down-market rule, no cap.';
+const ALL_CHANGES = 'Use the new defaults to change the years in bonds to 4, the move to stocks to 5 years, the down-market rule to 10% and the cap to 20%.';
+
+async function realShapes(browser) {
+  const shapes = [{ bondYears: 2 }, { bondYears: 2, bondGlideYears: 0 }, { bondYears: 2, bondGlideYears: 0, bondDrawdownPct: 0 }];
+  for (const [i, shape] of shapes.entries()) {
+    const n = `old save ${JSON.stringify(shape)}: `;
+    const { context, page } = await open(browser, shape);
+    ok(n + 'loads 2 / 0 / 0 / 0', JSON.stringify(await four(page)) === '[2,0,0,0]', await four(page));
+    ok(n + 'the note shows', await shown(page));
+    const t = await text(page);
+    ok(n + 'the text: the new shape, yours, the change list', t === `${NEW_SHAPE} ${OLD_YOURS} ${ALL_CHANGES}`, t);
+    ok(n + 'the flag is persisted', (await flag(page)) === '1');
+    if (i === 0) {
+      // Review Focus 2: start-up autosaved a complete save; the note still shows on the next reload.
+      await reload(page);
+      const saved = JSON.parse(await page.evaluate((k) => localStorage.getItem(k), KEY));
+      ok(n + 'the autosave is now complete', ['bondGlideYears', 'bondDrawdownPct', 'bondCapPct'].every((k) => saved.state[k] === 0), saved.state);
+      ok(n + 'reload without choosing: still 2 / 0 / 0 / 0 and the note shows', JSON.stringify(await four(page)) === '[2,0,0,0]' && (await shown(page)));
+    }
+    await page.click('#bondDefaultsUse');
+    ok(n + 'Use: 4 / 5 / 10 / 20', JSON.stringify(await four(page)) === '[4,5,10,20]', await four(page));
+    ok(n + 'Use: the note hides and the flag is gone', !(await shown(page)) && (await flag(page)) === null);
+    ok(n + 'Use: the toast names the change', await page.evaluate(() => !document.getElementById('undoToast').hidden && /bond reserve defaults/.test(document.getElementById('undoToastText').textContent)));
+    ok(n + 'Use: the fields show the new values', JSON.stringify(await page.evaluate(() => ['bondYears', 'bondGlideYears', 'bondDrawdownPct', 'bondCapPct'].map((id) => document.getElementById(id).value))) === '["4","5","10","20"]');
+    if (i === 0) {
+      await page.click('#undoToastBtn');
+      ok(n + 'Undo: 2 / 0 / 0 / 0 and no note', JSON.stringify(await four(page)) === '[2,0,0,0]' && !(await shown(page)), await four(page));
+      await reload(page);
+      ok(n + 'Undo, then reload: 2 / 0 / 0 / 0 and still no note', JSON.stringify(await four(page)) === '[2,0,0,0]' && !(await shown(page)));
+    }
+    ok(n + 'no page errors', page.errors.length === 0, page.errors);
+    await context.close();
+  }
+}
+
+async function keepMine(browser) {
+  const n = 'Keep mine: ';
+  const { context, page } = await open(browser, { bondYears: 2 });
+  ok(n + 'the note shows', await shown(page));
+  const before = await page.evaluate(() => JSON.stringify(window.__test_getState()));
+  await page.click('#bondDefaultsKeep');
+  ok(n + 'the note hides, the state is unchanged, the flag is gone', !(await shown(page)) && before === (await page.evaluate(() => JSON.stringify(window.__test_getState()))) && (await flag(page)) === null);
+  await reload(page);
+  ok(n + 'reload: 2 / 0 / 0 / 0 and no note', JSON.stringify(await four(page)) === '[2,0,0,0]' && !(await shown(page)));
+  ok(n + 'no page errors', page.errors.length === 0, page.errors);
+  await context.close();
+}
+
+async function threeYears(browser) {
+  const n = '{ bondYears: 3 }: ';
+  const { context, page } = await open(browser, { bondYears: 3 });
+  ok(n + 'loads 3 / 0 / 0 / 0', JSON.stringify(await four(page)) === '[3,0,0,0]', await four(page));
+  ok(n + 'the note shows', await shown(page));
+  const t = await text(page);
+  ok(n + 'yours names 3 years', t.includes('Yours: 3 years, kept for life, no down-market rule, no cap.'), t);
+  ok(n + 'the change list does not name the years', changes(t) === 'Use the new defaults to change the move to stocks to 5 years, the down-market rule to 10% and the cap to 20%.', t);
+  await page.click('#bondDefaultsUse');
+  ok(n + 'Use: 3 / 5 / 10 / 20', JSON.stringify(await four(page)) === '[3,5,10,20]', await four(page));
+  ok(n + 'no page errors', page.errors.length === 0, page.errors);
+  await context.close();
+}
+
+async function completeSaves(browser) {
+  for (const [label, bond] of [['explicit old values', { bondYears: 2, bondGlideYears: 0, bondDrawdownPct: 0, bondCapPct: 0 }], ['the new values', { bondYears: 4, bondGlideYears: 5, bondDrawdownPct: 10, bondCapPct: 20 }]]) {
+    const n = `complete save at ${label}: `;
+    const { context, page } = await open(browser, bond);
+    ok(n + 'no note, no flag', !(await shown(page)) && (await flag(page)) === null);
+    await reload(page);
+    ok(n + 'reload: no note', !(await shown(page)));
+    ok(n + 'no page errors', page.errors.length === 0, page.errors);
+    await context.close();
+  }
+}
+
+async function reset(browser) {
+  const n = 'Reset: ';
+  const { context, page } = await open(browser, { bondYears: 2 });
+  ok(n + 'the note shows first', await shown(page));
+  await page.click('#resetBtn');
+  ok(n + '4 / 5 / 10 / 20 and no note', JSON.stringify(await four(page)) === '[4,5,10,20]' && !(await shown(page)), await four(page));
+  ok(n + 'the flag is gone', (await flag(page)) === null);
+  await reload(page);
+  ok(n + 'reload: no note', !(await shown(page)));
+  ok(n + 'no page errors', page.errors.length === 0, page.errors);
+  await context.close();
+}
+
+async function typedGlide(browser) {
+  const n = 'typed glide: ';
+  const { context, page } = await open(browser, { bondYears: 2 });
+  await page.locator('#bondGlideYears').fill('3');
+  await page.locator('#bondGlideYears').dispatchEvent('change');
+  const t = await text(page);
+  ok(n + 'the note still shows', await shown(page));
+  ok(n + 'yours reads the typed glide', t.includes('Yours: 2 years, moved to stocks over 3 years after retirement, no down-market rule, no cap.'), t);
+  ok(n + 'the glide is no longer offered', changes(t) === 'Use the new defaults to change the years in bonds to 4, the down-market rule to 10% and the cap to 20%.', t);
+  await page.click('#bondDefaultsUse');
+  ok(n + 'Use: 4 / 3 / 10 / 20', JSON.stringify(await four(page)) === '[4,3,10,20]', await four(page));
+  ok(n + 'no page errors', page.errors.length === 0, page.errors);
+  await context.close();
+}
+
+async function marketScenario(browser) {
+  const n = 'market scenario: ';
+  const { context, page } = await open(browser, { bondYears: 2 });
+  ok(n + 'the note shows first', await shown(page));
+  const on = await page.evaluate((age) => window.__test_runMarketScenario({ kind: 'crash', crashes: [{ age, drop: 40, fallYears: 2, recoverPct: 50, recoverYears: 3, inflation: 3, bondReturn: 2 }] }), HH.ageA + 8);
+  ok(n + 'the scenario runs', on === true);
+  ok(n + 'on: the note hides, the flag is kept', !(await shown(page)) && (await flag(page)) === '1');
+  await page.click('#marketScenarioRevertBtn');
+  ok(n + 'off: the note shows again', await shown(page));
+  ok(n + 'no page errors', page.errors.length === 0, page.errors);
+  await context.close();
+}
+
+async function importOld(browser) {
+  const n = 'imported old file: ';
+  const { context, page } = await open(browser, { bondYears: 4, bondGlideYears: 5, bondDrawdownPct: 10, bondCapPct: 20 });
+  await page.setInputFiles('#importScenarioInput', { name: 'old.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ name: 'Old file', state: { ...HH } })) });
+  await page.locator('#scenarioList [data-load]').first().waitFor({ state: 'attached' });
+  ok(n + 'the import shows no note', !(await shown(page)) && (await flag(page)) === null);
+  await page.locator('#scenarioList [data-load]').first().evaluate((b) => b.click());
+  ok(n + 'opened: 2 / 0 / 0 / 0 and no note', JSON.stringify(await four(page)) === '[2,0,0,0]' && !(await shown(page)) && (await flag(page)) === null, await four(page));
+  ok(n + 'no page errors', page.errors.length === 0, page.errors);
+  await context.close();
+}
+
+async function scenarioMetrics(browser) {
+  const n = '__test_scenarioMetrics: ';
+  const pending = await open(browser, { bondYears: 2 });
+  await pending.page.evaluate(() => window.__test_scenarioMetrics({ ageA: 50 }));
+  ok(n + 'a pending note stays', (await shown(pending.page)) && (await flag(pending.page)) === '1');
+  await pending.context.close();
+  const none = await open(browser, { bondYears: 4, bondGlideYears: 5, bondDrawdownPct: 10, bondCapPct: 20 });
+  await none.page.evaluate(() => window.__test_scenarioMetrics({ ageA: 50, bondYears: 2 }));
+  ok(n + 'no note appears for a bare old patch', !(await shown(none.page)) && (await flag(none.page)) === null);
+  ok(n + 'no page errors', pending.page.errors.length === 0 && none.page.errors.length === 0, [pending.page.errors, none.page.errors]);
+  await none.context.close();
+}
+
+async function phone(browser) {
+  const n = '390x844: ';
+  const { context, page } = await open(browser, { bondYears: 2 }, { width: 390, height: 844 });
+  await page.$eval('#bondDefaultsNote', (el) => { el.closest('details').open = true; });
+  ok(n + 'the note shows', await shown(page));
+  ok(n + 'no horizontal overflow', !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)));
+  ok(n + 'no page errors', page.errors.length === 0, page.errors);
+  await context.close();
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    await realShapes(browser);
+    await keepMine(browser);
+    await threeYears(browser);
+    await completeSaves(browser);
+    await reset(browser);
+    await typedGlide(browser);
+    await marketScenario(browser);
+    await importOld(browser);
+    await scenarioMetrics(browser);
+    await phone(browser);
+  } catch (e) {
+    console.error(e);
+    fail++;
+  } finally {
+    await browser.close();
+  }
+  console.log(`bond defaults note: ${pass} passed, ${fail} failed`);
+  if (fail) process.exitCode = 1;
+})();

@@ -32,6 +32,17 @@ Related: [lists.md](lists.md), [module-system.md](module-system.md), [test-inven
   into the scenario list and the scenario comparison (which also passes the live state through the migration when it compares it,
   a no-op for a normalized state, which holds all four keys); Canada's `normalizeState(raw)` ignores it. Every other call (a new plan from
   `null`, the test hooks, the current state with a patch) is on the exception list of `tests/normalize_state_sites.js`.
+- The note offering an old save the new defaults (bond reserve Step 6, US; `#bondDefaultsNote` above Retirement bonds,
+  `src/us/ui/inputs/bond-defaults-note.js`): the two plan-load sites set the offer in `normalizeState`, from `bondKeysLacking(raw)`
+  before the migration (`plan: 'load'` sets it either way; `plan: 'boot'` only sets it, since the first autosave makes the save
+  complete). The flag (`bondOfferPending`, `src/us/ui/inputs/bond-defaults-flag.js`) is persisted under `storageKey +
+  '.bondDefaultsOffer'` so a reload made before choosing keeps the offer; that module imports only the storage wrapper (null
+  storage in Node, every call in a `try`). `render()` calls `syncBondDefaultsNote(state)`: shown while the flag is set and
+  `bondOfferKeys(state)` (each key still at its `PRE_STEP6_BOND` value through its getter, and differing from `defaults`) is
+  non-empty; hidden during a market scenario or a move preview (the flag kept); a set flag with nothing left to offer (Reset, or
+  each value changed) is cleared. Use the new defaults is one `applyEdit` with the toast setting only the offered keys (an explicit
+  3 years stays); Keep mine clears the flag and writes nothing. The offer is made once: Undo after Use, a scenario Load or Reset
+  restores the values but not the note. The import and the comparison pass no `plan`, so they never set it.
 - `state.storedPlan` (US, Batch 5 4a; default `null`) is the saved cliff plan. `normalizeState` keeps the very object when
   `isValidStoredPlan` (`src/us/core/cliff-plan/plan-shape.js`) accepts it, else `null`; `monteCarloSeed` leaves it out by name.
   A v1 plan saved before `conv` (Batch 5 step 5b piece 3: its plan has exactly the nine earlier keys) is first migrated by

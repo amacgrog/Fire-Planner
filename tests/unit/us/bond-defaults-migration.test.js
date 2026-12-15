@@ -90,6 +90,26 @@ describe('the save migration of the bond reserve defaults (US)', () => {
     expect(Object.isFrozen(PRE_STEP6_BOND)).toBe(true);
   });
 
+  // Review Focus 5: the plan-load sites set the note's flag (bond-defaults-flag.js), which in plain Node has no storage and must not throw.
+  it('a plan load in plain Node sets the flag without error', async () => {
+    const w = await world();
+    const { normalizeState } = await w.load(NORM);
+    const flag = await w.load('us/ui/inputs/bond-defaults-flag.js');
+    expect(flag.bondOfferPending).toBe(false);
+    expect(four(normalizeState({ bondYears: 2 }, { save: true, plan: 'boot' }))).toStrictEqual([2, 0, 0, 0]);
+    expect(flag.bondOfferPending).toBe(true);
+    // 'boot' with nothing lacking leaves the flag; 'load' sets it from what the save lacked.
+    normalizeState({ bondYears: 2, bondGlideYears: 0, bondDrawdownPct: 0, bondCapPct: 0 }, { save: true, plan: 'boot' });
+    expect(flag.bondOfferPending).toBe(true);
+    normalizeState({ bondYears: 2, bondGlideYears: 0, bondDrawdownPct: 0, bondCapPct: 0 }, { save: true, plan: 'load' });
+    expect(flag.bondOfferPending).toBe(false);
+    // No plan site (the comparison, an import): the flag is untouched.
+    normalizeState({ bondYears: 2 }, { save: true });
+    expect(flag.bondOfferPending).toBe(false);
+    normalizeState({ bondYears: 2 }, { save: true, plan: 'load' });
+    expect(flag.bondOfferPending).toBe(true);
+  });
+
   it('the fingerprint holds the old values', async () => {
     const w = await world();
     const { normalizeState } = await w.load(NORM);

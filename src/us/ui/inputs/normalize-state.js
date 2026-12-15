@@ -6,18 +6,27 @@ import { prunePlanStartKeys, US_PLAN_START_KEYS } from '../../../shared/core/inp
 import { normalizeMarketScenario } from '../../../shared/core/inputs/market-scenario.js';
 import { isValidStoredPlan, migrateStoredPlan } from '../../core/cliff-plan/plan-shape.js';
 import { defaults } from '../../core/inputs/defaults.js';
-import { migrateSaveBondDefaults } from '../../core/inputs/bond-defaults-migration.js';
+import { bondKeysLacking, migrateSaveBondDefaults } from '../../core/inputs/bond-defaults-migration.js';
 import { normalizeUsIncomeChanges, normalizeUsLumps, normalizeUsOtherAssets, normalizeUsStreams } from '../../core/inputs/list-rules.js';
 import { clampSsBenefitCutPct, ssBenefitCutYear } from '../../core/inputs/ss-benefit-cut.js';
 import { clampFedRateChangePct, fedRateYear } from '../../core/inputs/fed-rate-change.js';
 import { clampSsStartAges } from '../../core/inputs/ss-start-age.js';
 import { FIELDS } from './fields.js';
+import { assignBondOfferPending } from './bond-defaults-flag.js';
 
   // opts.save: `raw` is a stored state (a save, a scenario, an imported file) becoming the plan or being simulated, so it first
   // reads the bond reserve keys it lacks at their pre-Step 6 values (bond-defaults-migration.js). opts.plan ('boot' or 'load')
-  // names the plan-load site.
+  // names the plan-load site: there the offer of the new defaults (bond-defaults-flag.js) is set from what `raw` lacked, before the
+  // migration. 'load' (a saved scenario opened) sets it either way; 'boot' (this browser's autosave) only sets it, since after the
+  // first autosave the save is complete and the persisted flag keeps the offer.
   export function normalizeState(raw, opts = {}) {
-    if (opts?.save === true) raw = migrateSaveBondDefaults(raw);
+    if (opts?.save === true) {
+      if (opts.plan === 'load' || opts.plan === 'boot') {
+        const lacking = bondKeysLacking(raw).length > 0;
+        if (opts.plan === 'load' || lacking) assignBondOfferPending(lacking);
+      }
+      raw = migrateSaveBondDefaults(raw);
+    }
     const s = { ...defaults, ...(raw || {}) };
     FIELDS.forEach((field) => {
       // A numeric field's finite numeric string (a hand-edited file, an old save: "24") is read as its number before the
