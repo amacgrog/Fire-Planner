@@ -42,8 +42,8 @@ Related: [lists.md](lists.md), [module-system.md](module-system.md), [test-inven
   0 years, where the engine reads neither the glide nor the cap) is non-empty; hidden during a market scenario or a move preview
   (the flag kept); a set flag with nothing left to offer (Reset, which sets the new defaults, or each value changed by hand) is
   cleared. The note adds that Use marks the applied plan as made for other inputs only when it would: the state's fingerprint with
-  and without the offered keys differs (`historyPlanFingerprint` for a history plan, `planFingerprintJson` of the normalized state
-  for an end-value one; a trigger-only offer leaves an end-value plan fresh). Use the new defaults is one `applyEdit` with the toast setting only the offered keys (an explicit
+  and without the offered keys differs (`historyPlanFingerprint` for a history plan, `storedPlanFingerprint` (`plan-optimizer.js`, the
+  status line's stale test) for an end-value one; a trigger-only offer leaves an end-value plan fresh). Use the new defaults is one `applyEdit` with the toast setting only the offered keys (an explicit
   3 years stays); Keep mine clears the flag and writes nothing. The offer is made once: Undo after Use, a scenario Load or Reset
   restores the values but not the note. Opening a complete saved scenario while the note is pending drops the offer (`plan: 'load'`
   sets the flag from what that scenario lacked). The import and the comparison pass no `plan`, so they never set it.

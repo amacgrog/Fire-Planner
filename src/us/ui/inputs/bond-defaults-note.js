@@ -11,8 +11,8 @@ import { saveInputs } from '../../../shared/ui/plans/autosave.js';
 import { render } from '../results/render.js';
 import { syncControls } from './sync-controls.js';
 import { assignBondOfferPending, bondOfferPending } from './bond-defaults-flag.js';
-import { normalizeState } from './normalize-state.js';
-import { historyPlanFingerprint, planFingerprintJson } from '../../core/cliff-plan/plan-fingerprint.js';
+import { storedPlanFingerprint } from '../results/plan-optimizer.js';
+import { historyPlanFingerprint } from '../../core/cliff-plan/plan-fingerprint.js';
 import { HISTORY_OBJECTIVE_IDS } from '../../core/cliff-plan/plan-shape.js';
 
   // The four keys in PRE_STEP6_BOND's order, each with its getter (what the engine reads) and its words in the change list.
@@ -48,8 +48,8 @@ import { HISTORY_OBJECTIVE_IDS } from '../../core/cliff-plan/plan-shape.js';
     return marksPlanStale(s, keys) ? `${text} Using it marks your applied plan as made for other inputs.` : text;
   }
   // Whether Use would change the applied plan's fingerprint, by the check that marks it stale: historyPlanFingerprint of the inputs
-  // for a history plan (run-projection.js, plan-search.js), planFingerprintJson of the normalized state for an end-value plan
-  // (plan-optimizer.js's storedPlanFingerprint, whose hash is of that JSON). The glide and the cap count only with a reserve, the
+  // for a history plan (run-projection.js, plan-search.js), plan-optimizer.js's own storedPlanFingerprint for an end-value plan
+  // (the status line's stale test). The glide and the cap count only with a reserve, the
   // down-market rule in the end-value fingerprint only under a non-standard scenario order, so a trigger-only offer can leave it fresh.
   function marksPlanStale(s, keys) {
     const sp = s.storedPlan;
@@ -58,7 +58,7 @@ import { HISTORY_OBJECTIVE_IDS } from '../../core/cliff-plan/plan-shape.js';
     for (const k of keys) patched[k] = defaults[k];
     return HISTORY_OBJECTIVE_IDS.includes(sp.objective)
       ? historyPlanFingerprint(s) !== historyPlanFingerprint(patched)
-      : planFingerprintJson(normalizeState(s)) !== planFingerprintJson(normalizeState(patched));
+      : storedPlanFingerprint(s) !== storedPlanFingerprint(patched);
   }
   // Shown while the offer is pending and a key is still offered, hidden during a market scenario or a move preview (its buttons would
   // write the preview; the flag is kept). A pending flag with nothing left to offer (Reset, or each value changed) is cleared.
