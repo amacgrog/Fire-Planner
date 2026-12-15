@@ -11,7 +11,7 @@ import { scanHouseholds } from '../helpers/scan-grid.mjs';
 import { drawHouseholds } from '../helpers/draw-households.mjs';
 import { engine } from '../helpers/engine.js';
 
-const NEW_COUNT = 145;
+const NEW_COUNT = 151;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -443,14 +443,18 @@ it('near and next: the shapes the winner does not beat materially, and the best 
     const { r } = await S.search({ ranking, bonds: true, reRank: false, fields: ['bondYears', 'bondGlideYears'], budget: 100 });
     const w = r.stats.winner,
       win = shapeKey(r.settings);
-    c.expect([r.budgetHit, r.floor]).toStrictEqual([false, 0]);
-    // the winner's own shape is near, with the winner's stats
-    c.expect(r.near.find((x) => shapeKey(x) === win).stats).toBe(w);
+    c.expect([r.winner, r.budgetHit, r.floor]).toStrictEqual(['auto', false, 0]);
+    // an automatic winner is its own reference (O3): the same stats object
+    c.expect(r.nearRef.kind).toBe('winner');
+    c.expect(r.nearRef.stats).toBe(w);
+    const ref = r.nearRef.stats;
+    // the winner's own shape is near, with the reference's stats
+    c.expect(r.near.find((x) => shapeKey(x) === win).stats).toBe(ref);
     c.expect(r.near.length >= 2).toBe(true);
     c.expect(r.near).toStrictEqual(r.shapes.filter((x) => x.near));
-    c.expect(r.near.every((x) => x.eligible && !historyBetter(ranking, w, x.stats, true))).toBe(true);
+    c.expect(r.near.every((x) => x.eligible && !historyBetter(ranking, ref, x.stats, true))).toBe(true);
     c.expect(r.next !== null && !r.near.some((x) => shapeKey(x) === shapeKey(r.next))).toBe(true);
-    c.expect(historyBetter(ranking, w, r.next.stats, true)).toBe(true);
+    c.expect(historyBetter(ranking, ref, r.next.stats, true)).toBe(true);
     c.expect(r.shapes.some((o) => o.eligible && !o.near && historyBetter(ranking, o.stats, r.next.stats, false))).toBe(false);
     // O6: no eligible shape beats the winner materially
     c.expect(r.shapes.some((o) => o.eligible && historyBetter(ranking, o.stats, w, true))).toBe(false);
@@ -462,21 +466,21 @@ it('near and next: the shapes the winner does not beat materially, and the best 
 it('no shapes: the early statuses, a conversions-only search and a budget hit', async () =>
   timed('no shapes', async () => {
     const S = await setup();
-    const none = (r) => [r.near, r.shapes, r.next];
+    const none = (r) => [r.near, r.shapes, r.next, r.nearRef];
     for (const [status, patch] of [
       ['scenario', { ...MAT, marketScenario: SPELL }],
       ['off', { ...MAT, cliffGuardEnabled: false }],
     ]) {
       await S.w.setState(patch);
       const { r } = await S.search({ ranking: 'histWorst', bonds: true });
-      c.expect([r.status, r.floor, ...none(r)], status).toStrictEqual([status, 0, [], [], null]);
+      c.expect([r.status, r.floor, ...none(r)], status).toStrictEqual([status, 0, [], [], null, null]);
     }
     await S.w.setState(MAT);
     // bonds: false (the old default): the case is about a conversions-only search, which has no shapes
     let { r } = await S.search({ ranking: 'histWorst', budget: 3, reRank: false, bonds: false });
-    c.expect([r.searched, r.budgetHit, r.floor, ...none(r)]).toStrictEqual([['rothConvEnabled'], false, 0, [], [], null]);
+    c.expect([r.searched, r.budgetHit, r.floor, ...none(r)]).toStrictEqual([['rothConvEnabled'], false, 0, [], [], null, null]);
     ({ r } = await S.search({ ranking: 'histSurvive', budget: 2, reRank: false, bonds: true }));
-    c.expect([r.budgetHit, ...none(r)]).toStrictEqual([true, [], [], null]);
+    c.expect([r.budgetHit, ...none(r)]).toStrictEqual([true, [], [], null, null]);
   }));
 
 // About 0.3 s. A held plan's shapes are its glides at its held size: the 'held glide' case's household (index 24), held at 5 years.
@@ -491,12 +495,13 @@ it('a held plan: the shapes are the glides at the held size', async () =>
     c.expect(r.near.some((x) => shapeKey(x) === shapeKey(r.settings))).toBe(true);
   }));
 
-// The shapes after the re-rank (O3, the winner itself): "4.5% renter retires now single" (draw households, index 24) at the new
-// defaults, histWorst, the pair alone, reRank on. A scratch scan of the 48 draw households at 4g5 with the re-rank on (2026-12-15)
-// found one of Optimize's trial plans winning in most searches; this is among the fastest. The shapes are classified again against
-// the trial: the winner's own shape carries its stats. The re-rank ranks trials, so the last step's estimate is the final count.
-// About 1.6 s.
-it('near after the re-rank: a trial winner, its shape carries its stats', async () =>
+// The shapes after the re-rank (O3, revised 2026-12-15: the automatic plan at the winner's settings): "4.5% renter retires now
+// single" (draw households, index 24) at the new defaults, histWorst, the pair alone, reRank on. A scratch scan of the 48 draw
+// households at 4g5 with the re-rank on (2026-12-15) found one of Optimize's trial plans winning in most searches; this is among the
+// fastest. The shapes are classified again after the re-rank against the reference, the automatic plan at the trial's settings
+// (kind 'auto'): the winner's own shape carries that point's stats, not the trial's. The re-rank ranks trials, so the last step's
+// estimate is the final count. About 1.6 s.
+it('near after the re-rank: a trial winner, the reference is the automatic plan at its settings', async () =>
   timed('near re-rank', async () => {
     const S = await setup();
     const { historyBetter } = await S.w.load('us/core/optimizer/history-rank.js');
@@ -505,11 +510,17 @@ it('near after the re-rank: a trial winner, its shape carries its stats', async 
     await S.w.setState({ ...h.patch, bondYears: 4, bondGlideYears: 5, bondDrawdownPct: 10, bondCapPct: 20 });
     const ranking = 'histWorst';
     const { r, steps } = await S.search({ ranking, bonds: true, reRank: true, fields: ['bondYears', 'bondGlideYears'], budget: 100 });
-    const w = r.stats.winner;
     c.expect([r.winner, r.budgetHit]).toStrictEqual(['trial', false]);
-    c.expect(r.near.find((x) => shapeKey(x) === shapeKey(r.settings)).stats).toBe(w);
-    c.expect(r.near.every((x) => x.eligible && !historyBetter(ranking, w, x.stats, true))).toBe(true);
-    c.expect(r.next === null || historyBetter(ranking, w, r.next.stats, true)).toBe(true);
+    const own = r.shapes.find((x) => shapeKey(x) === shapeKey(r.settings));
+    c.expect(r.nearRef.kind).toBe('auto');
+    c.expect(r.nearRef.stats).toBe(own.stats);
+    c.expect(own.stats === r.stats.winner).toBe(false);
+    const ref = r.nearRef.stats;
+    // the near list is built from the reference: the winner's own shape, and every eligible shape it does not beat materially
+    c.expect(own.near).toBe(true);
+    c.expect(r.near).toStrictEqual(r.shapes.filter((x) => x.near));
+    c.expect(r.shapes.every((x) => x.near === (x.eligible && !historyBetter(ranking, ref, x.stats, true)))).toBe(true);
+    c.expect(r.next === null || historyBetter(ranking, ref, r.next.stats, true)).toBe(true);
     c.expect(steps.every((s) => s.done <= s.estimate)).toBe(true);
     c.expect(steps[steps.length - 1].estimate).toBe(r.ranked);
   }));

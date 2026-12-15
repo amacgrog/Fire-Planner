@@ -77,7 +77,8 @@
 //              (searchPatch), because draw-households.mjs pins bondYears 5 and no glide: without it candidate 0 is 5g0 and a size such as 4 is
 //              not in the search's pair list. The plain keys do not read it.
 //     The search line also prints the owned-bonds floor, the near shapes (`near`, as <size>g<glide> keys), `next` (key and its stats) and
-//              the winner's kind (auto, current, trial ...); a base commit without those fields prints `-`.
+//              the winner's kind (auto, current, trial ...), and the near set's reference kind (`nearRef`: winner, or auto for the automatic
+//              plan at the winner's settings); a base commit without those fields prints `-`.
 //
 // It imports only modules that exist on the commit before the failed-years key (history-search.js, history-rank.js), so the same
 // file runs on that base commit: a stats object without `failedYears` prints `-`. It also runs on a base without the glide field
@@ -419,6 +420,7 @@ function scanOne(idx, atBase) {
       line.near = res.near ? res.near.map(shapeKey) : null;
       line.next = res.next ? { key: shapeKey(res.next), stats: res.next.stats } : null;
       line.winnerKind = res.winner;
+      line.nearRef = res.nearRef ? res.nearRef.kind : null;
       line.win = res.stats.winner;
       line.now = res.stats.now;
       const base = atBase && atBase.get(`${name}|${ranking}`);
@@ -559,7 +561,7 @@ const printRecord = (rec) => {
         `  ${l.ranking}: bond ${l.settings.bondYears}y trad ${l.settings.bondTradPct}% bridge ${l.settings.bridgeBondYears}y glide ${f2(l.settings.bondGlideYears)}y conv ${l.settings.rothConvEnabled ? 'on' : 'off'}` +
           ` | now ${sn(l.now)} win ${sn(l.win)} | failedYears now ${f2(l.now.failedYears)} win ${f2(l.win.failedYears)} | worst10 ${money(l.win.worst10)} median ${money(l.win.median)}` +
           ` | ranked ${l.ranked} | ${l.secs.toFixed(1)} s` +
-          ` | winner ${l.winnerKind === undefined ? '-' : l.winnerKind} floor ${l.floor === undefined ? '-' : l.floor} near [${l.near ? l.near.join(' ') : '-'}] next ${l.next ? `${l.next.key} ${sn(l.next.stats)}` : '-'}` +
+          ` | winner ${l.winnerKind === undefined ? '-' : l.winnerKind} floor ${l.floor === undefined ? '-' : l.floor} near [${l.near ? l.near.join(' ') : '-'}] next ${l.next ? `${l.next.key} ${sn(l.next.stats)}` : '-'} ref ${l.nearRef ? l.nearRef : '-'}` +
           (l.atBase ? ` | base settings on head: ${sn(l.atBase)} fy ${f2(l.atBase.failedYears)}` : ''),
       );
 };

@@ -1,4 +1,4 @@
-// The history search (optimizer plan quality, Part 3): the bond settings, the reserve's size and glide searched as one pair (HISTORY_BOND_SEARCH) never below the owned bonds (bondFloorOf), and conversions on / off searched on market history, the reserve shapes near the winner named, then Optimize's trials re-ranked
+// The history search (optimizer plan quality, Part 3): the bond settings, the reserve's size and glide searched as one pair (HISTORY_BOND_SEARCH) never below the owned bonds (bondFloorOf), and conversions on / off searched on market history, the reserve shapes near the automatic plan at the winner's settings named, then Optimize's trials re-ranked
 
 import { newRunContext } from '../../../shared/core/projection/run-context.js';
 import { runSourceFor, pricingContextFor } from '../../../shared/core/projection/run-source.js';
@@ -21,8 +21,9 @@ export const MATERIAL_MIN = 1000;
 // cap are not. The glide to stocks (bondGlideYears, Step 2) is searched with the size as one pair (bondPairsFor): a reserve that
 // glides is worth keeping only at some sizes, so one coordinate each would stop early.
 // A Build plan that owns bonds now is never searched below the size that holds them (bondFloorOf, N6), and after the
-// passes every (size, glide) shape at the winner's other settings is ranked and split into the shapes `near` the winner (not
-// materially beaten by it) and the `next` best of the rest, which the card names.
+// passes every (size, glide) shape at the winner's other settings is ranked (the automatic plan at each) and split into the shapes
+// `near` the reference, the automatic plan at the winner's settings (not materially beaten by it; owner O3, revised 2026-12-15), and
+// the `next` best of the rest, which the card names.
 export const HISTORY_BOND_SEARCH = true;
 // load-time: a frozen object of literal lists; reads nothing.
 // The values each numeric setting is tried at (spec Part 3, author's call), besides the inputs' own value.
@@ -131,11 +132,14 @@ export function bondFloorOf(ctx, inputs) {
 // After the passes, unless the budget stopped them, the near phase ranks every reserve shape at the winner's other settings (the
 // pairs at the floor and candidate 0's own shape; a held plan, the glides at its size), outside the budget. Most are memo hits: a
 // last pass with no change tried every pair at the final settings. It ranks new shapes when the passes end on a change, and
-// candidate 0's own shape below the floor once the other settings have moved (the pairs never try it). It classifies them (owner
-// O3): a shape is `near` when it is eligible and the winner does not beat it materially (the winner's own shape always, with the
-// winner's stats); a shape that materially beats the winner is adopted as the winner first (O6), as one more pass would; `next` is
-// the best eligible shape outside `near` (fine order; a tie keeps list order). When the re-rank then picks one of Optimize's trial
-// plans, the shapes are classified again against it (same settings, no new runs), so the winner's shape carries the winner's stats.
+// candidate 0's own shape below the floor once the other settings have moved (the pairs never try it). Every shape's stats are its
+// point's (the automatic plan at the winner's other settings), the winner's own shape included. It classifies them (owner O3, revised
+// 2026-12-15) against the reference `nearRef`, the point at the winner's shape: the winner itself when it is the automatic plan
+// (kind 'winner'), the automatic plan at its settings when it is an applied plan or a re-ranked trial (kind 'auto'). A shape is
+// `near` when it is eligible and the reference does not beat it materially (the winner's own shape always); a shape that materially
+// beats the winner is adopted as the winner first (O6, still compared with the winner), as one more pass would; `next` is the best
+// eligible shape outside `near` (fine order; a tie keeps list order). When the re-rank then picks one of Optimize's trial plans, the
+// classification runs again (same settings, same shapes, no new runs; the reference's kind becomes 'auto').
 // The near rankings count in `allSurvived`.
 // `fields` (tests only) replaces searchedFields(ctx.inputs), filtered to the fields that apply. `bonds` (tests only; default
 // HISTORY_BOND_SEARCH) lets the bond settings be searched. Every context is built by
@@ -148,7 +152,7 @@ export function* historySearchSteps(ctx, { ranking, budget = HISTORY_BUDGET, reR
   const early = (status) => ({
     status, ranking, winner: null, isNow: false, settings: null, changed: [], plan: null, runPlan: null, nowPlan: null, mult: null, stats: null, projection: null, gain: 0,
     measure: null, report: null, allSurvived: false, c1Plan: null, ranked: 0, plannings: 0, budgetHit: false, searched: [],
-    floor: 0, shapes: [], near: [], next: null,
+    floor: 0, shapes: [], near: [], next: null, nearRef: null,
   });
   if (orig.marketScenario) return early('scenario');
   if (!orig.cliffGuardEnabled) return early('off');
@@ -330,6 +334,7 @@ export function* historySearchSteps(ctx, { ranking, budget = HISTORY_BUDGET, reR
   let shapes = [],
     near = [],
     next = null,
+    nearRef = null,
     classify = null;
   if (bondSearched && !budgetHit) {
     phase = 'near';
@@ -340,10 +345,7 @@ export function* historySearchSteps(ctx, { ranking, budget = HISTORY_BUDGET, reR
       points.push(yield* point({ ...inc.settings, ...list[i] }));
     }
     nearPending = 0;
-    // The winner's own shape carries the winner (its stats); every other shape its point (all at the same other settings). After an
-    // adoption (O6) the old winner's shape is its point too: for an applied plan that won ('current'), the automatic plan at those
-    // settings (candidate 1).
-    const entry = (sh, i) => (same(sh, inc.settings) ? inc : points[i]);
+    // Every shape carries its point (the automatic plan at the winner's other settings), the winner's own shape included.
     const eligibleAt = (sh, i) => same(sh, inc.settings) || eligible(points[i], points[i].measure);
     // O6: a shape that materially beats the winner becomes the winner, in list order as a pass would; again until none does (no new
     // rankings: every shape is ranked at the same other settings). The cap, one round per shape, only bounds a cycle of material wins,
@@ -357,12 +359,18 @@ export function* historySearchSteps(ctx, { ranking, budget = HISTORY_BUDGET, reR
         }
       if (!moved) break;
     }
-    // The classification against the winner (O3); again after the re-rank when a trial plan wins (its settings are the same).
+    // The classification against the reference (O3): the point at the winner's shape (the winner itself when the winner is that
+    // point, as an automatic or pass winner always is: the memo returns the same entry); again after the re-rank when a trial plan
+    // wins (its settings are the same, so the reference is the same point, now kind 'auto'). The winner's shape is always in `list`
+    // (shapesFor adds it; O6 and the re-rank keep the settings within it): the fallback to the winner is defensive.
     classify = () => {
+      const k = list.findIndex((sh) => same(sh, inc.settings)),
+        ref = k < 0 ? inc : points[k];
+      nearRef = { kind: ref === inc ? 'winner' : 'auto', stats: ref.stats };
       shapes = list.map((sh, i) => {
-        const e = entry(sh, i),
+        const x = points[i],
           ok = eligibleAt(sh, i);
-        return { bondYears: sh.bondYears, bondGlideYears: sh.bondGlideYears, stats: e.stats, eligible: ok, near: ok && !historyBetter(ranking, inc.stats, e.stats, true), isYours: same(sh, cur) };
+        return { bondYears: sh.bondYears, bondGlideYears: sh.bondGlideYears, stats: x.stats, eligible: ok, near: ok && (i === k || !historyBetter(ranking, ref.stats, x.stats, true)), isYours: same(sh, cur) };
       });
       near = shapes.filter((x) => x.near);
       next = null;
@@ -439,11 +447,14 @@ export function* historySearchSteps(ctx, { ranking, budget = HISTORY_BUDGET, reR
     plannings,
     budgetHit,
     searched: searched.slice(),
-    // Step 6 PR 2: the owned-bonds floor (0: none), every shape the near phase classified, those near the winner (the winner's own
-    // shape always among them) and the best of the rest (null: none); [] / null when the near phase did not run.
+    // Step 6 PR 2: the owned-bonds floor (0: none), every shape the near phase classified (each with its automatic plan's stats),
+    // those near the reference (the winner's own shape always among them), the best of the rest (null: none) and the reference
+    // (`nearRef`: { kind, stats }, kind 'winner' when it is the winner, 'auto' when it is the automatic plan at the winner's settings
+    // and the winner is an applied or trial plan); [] / null when the near phase did not run.
     floor,
     shapes,
     near,
     next,
+    nearRef,
   };
 }
