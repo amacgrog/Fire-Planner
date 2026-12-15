@@ -313,7 +313,7 @@ historical and Monte Carlo success rates:
   - **Loose end: the bonds tile shows $0 with a fractional retirement age** (found 2026-12-15 in PR 2's tile work; also on origin/main,
     so not from PR 2): with `retireAgeA` 60.5 the bonds tile's figure reads $0 though the rows hold bonds. Not fixed in PR 2.
   - **Loose ends known from PR 2's measurement:** the owned-bonds floor ignores the cap and the bridge, and no scan household sets the
-    bond sliders (only the unit cases exercise it); `next` is often absent on `histWorst` because of the floor.
+    bond sliders (only the unit cases exercise it); `next` is often absent on `histWorst` because of its eligibility rules (the worst-10% floor against the current plan).
 - **The Canada bond reserve (later, its own series; owner, 2026-12-14).** Taken out of Step 6: Canada has the basic reserve (5 years,
   held for life, Build / held, the bucket mode) but none of Steps 2-5 (the glide, the trigger, net sizing with CPP / OAS / pensions,
   the cap, the retire-now day-one placement in the RRSP / RRIF and TFSA) and no history search. The series ports those rules, builds

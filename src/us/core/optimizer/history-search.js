@@ -141,8 +141,8 @@ export function bondFloorOf(ctx, inputs) {
 // eligible shape outside `near` (fine order; a tie keeps list order). When the re-rank then picks one of Optimize's trial plans, the
 // classification runs again (same settings, same shapes, no new runs; the reference's kind becomes 'auto').
 // The near rankings count in `allSurvived`.
-// `fields` (tests only) replaces searchedFields(ctx.inputs), filtered to the fields that apply. `bonds` (tests only; default
-// HISTORY_BOND_SEARCH) lets the bond settings be searched. Every context is built by
+// `fields` (tests only) replaces searchedFields(ctx.inputs), filtered to the fields that apply. `bonds` (tests and the scan's
+// --search-bonds-off; default HISTORY_BOND_SEARCH, on) set to false leaves the bond settings out. Every context is built by
 // newRunContext from ctx's fields (D6). The result is plain data (no runs); see the plan, Task 5, "The result". It also names the
 // fields the search tried (`searched`, in search order; [] on an early status), which the card's summary reads, and whether the
 // winner is candidate 0 (`isNow`; false on an early status).

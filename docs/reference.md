@@ -8491,7 +8491,7 @@ searches the bond settings without the floor and the near phase: the plan's and 
 the spec's 1.5 s), and **the same as main with the bond search on** (-0.04 s pooled, -0.04 to +0.20 s per cell). The cost is turning the
 bond search on, not the floor or the near phase (the near phase is memo hits, the passes converged in every household). Against the spec's
 baseline (main with bonds on, Step 4's 3.2 s at the old defaults) the acceptance criterion holds; against what the card runs today it does
-not, and the owner was told. A search ranks about 20 plans (6 with the bond search off).
+not: reported to the owner with the PR for a decision. A search ranks about 20 plans (6 with the bond search off).
 
 **What the card names** (branch, per set and ranking). Winners' shapes (0y is no reserve): draw histSurvive 0y 12, 2g0 1, 2g5 5, 3g5 3,
 4g5 8, 5g0 2, 5g5 13, 7g5 2, 8g0 1, 8g5 1; draw histWorst 0y 11, 2g0 2, 2g5 3, 3g5 4, 4g5 12, 5g0 1, 5g5 8, 7g5 4, 8g5 3; income
@@ -8516,7 +8516,7 @@ more" in 20 of 21 cases and "2 more" once.
 - **No scan household sets the bond sliders**, so `floor` is 0 in all 192 searches: the floor is exercised only by the unit cases in
   `tests/unit/us/history-search.test.js`, never by the measurement.
 - **O6 never fired in 192 searches**: the winner, its settings and the ranked count equal main's bond-on search in all 192.
-- **`next` is often absent on `histWorst`** (the floor and the eligibility rules leave few other shapes; absent in 25 of 192 searches,
+- **`next` is often absent on `histWorst`** (the eligibility rules, histWorst's worst-10% floor against the current plan and the deterministic guard, leave few other shapes, and the rest are near; absent in 25 of 192 searches,
   mostly `histWorst`).
 - At cap 20 the sizes 5, 7 and 8 can rank the same in the years the cap maintains, so a near list can name several large sizes; they
   differ only before retirement, and the card lists them as pairs.
@@ -8524,7 +8524,7 @@ more" in 20 of 21 cases and "2 more" once.
 **A pre-existing bug, found and not fixed.** With a fractional retirement age (for example `retireAgeA` 60.5) the bonds tile shows $0.
 Confirmed on `origin/main` too, so it is not from this PR; reported as a loose end in `docs/roadmap.md`.
 
-**What moved.** `ui_us.json` (the tile's text), which needs the owner's OK before `npm run snapshot:update`; the history card's text
+**What moved.** `tests/snapshots/ui_us.json`: the textHash / textLength of "std default", "std R" and "std R everything" (+128 characters, the Plan optimizer card's intro now names the bond settings the history goals try); no projection or rows hash moved, and the update waits for the owner's OK; the history card's text
 changes only where a result has shapes to name. Tests: `tests/unit/us/history-search.test.js` (the floor, the near phase, `nearRef`,
 O6, the budget hit), `test_history_bond_range.js` (new, the card), `test_bond_reserve.js` (the tile), `test_bond_net.js` (the tile's
 "N of Y years" wording), `test_plan_optimizer_history.js` (the bond settings searched by default); the scan gained `--search-bond`,

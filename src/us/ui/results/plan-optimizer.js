@@ -256,8 +256,10 @@ import { render } from './render.js';
     const pct = (a, b) => (a > 0 ? Math.max(1, Math.round((100 * (a - b)) / a)) : 0);
     let what;
     if (d.key === 'survived') what = `ran out in ${ref.survived - x.survived} more of the ${ref.n} histories`;
-    else if (d.key === 'failedYears') what = `fell short in ${x.failedYears - ref.failedYears} more years across the histories`;
-    else {
+    else if (d.key === 'failedYears') {
+      const f = x.failedYears - ref.failedYears;
+      what = `fell short in ${f} more year${f === 1 ? '' : 's'} across the histories`;
+    } else {
       const label = d.key === 'worst10' ? 'worst 10%' : 'median end value',
         p = pct(ref[d.key], x[d.key]);
       what = p > 0 ? `had a ${label} about ${p}% lower` : `had a lower ${label}`;
