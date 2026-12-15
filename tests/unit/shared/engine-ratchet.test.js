@@ -6,6 +6,8 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
+const { PRE_STEP6_BOND } = createRequire(import.meta.url)('../../helpers/pre-step6-bond.js');
+
 const require = createRequire(import.meta.url);
 const { PLAN_G58, LOAN, DEPLETING, households } = require('../../helpers/plan-households.js');
 
@@ -38,8 +40,9 @@ const PAIRS = [
   ...(isUS ? [{ label: 'tax year 2027', pa: patchOf('default'), pb: patchOf('default'), yb: 2027 }] : []),
 ];
 
+// the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
 async function setup(w, patch) {
-  return w.setState(patch);
+  return w.setState(isUS ? { ...PRE_STEP6_BOND, ...patch } : patch);
 }
 function runAll(eng, HIST) {
   return JSON.stringify([eng.simulate(), eng.simulateHistorical((y) => HIST[(y + 10) % HIST.length])]);

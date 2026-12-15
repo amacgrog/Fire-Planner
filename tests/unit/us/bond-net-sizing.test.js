@@ -17,12 +17,17 @@ it('normalizeState reads bondSizing: only "net" stays, everything else is "gross
 it('normalizeState reads bondCapPct: missing 0, rounded, clamped 0-50, bad values 0', async () => {
   const w = await world();
   const { normalizeState } = await w.load('us/ui/inputs/normalize-state.js');
-  c.expect(normalizeState({}).bondCapPct).toBe(0);
+  const { defaults } = await w.load('us/core/inputs/defaults.js');
+  // a missing or junk key reads the default; a save reads it at its value before Step 6 (0), whatever the default now is
+  c.expect(normalizeState({}).bondCapPct).toBe(defaults.bondCapPct);
+  expect(normalizeState({}, { save: true }).bondCapPct).toBe(0);
   c.expect(normalizeState({ bondCapPct: '22.6' }).bondCapPct).toBe(23);
   c.expect(normalizeState({ bondCapPct: -3 }).bondCapPct).toBe(0);
   c.expect(normalizeState({ bondCapPct: 80 }).bondCapPct).toBe(50);
-  c.expect(normalizeState({ bondCapPct: 'x' }).bondCapPct).toBe(0);
-  c.expect(normalizeState({ bondCapPct: '' }).bondCapPct).toBe(0);
+  c.expect(normalizeState({ bondCapPct: 'x' }).bondCapPct).toBe(defaults.bondCapPct);
+  expect(normalizeState({ bondCapPct: 'x' }, { save: true }).bondCapPct).toBe(0);
+  c.expect(normalizeState({ bondCapPct: '' }).bondCapPct).toBe(defaults.bondCapPct);
+  expect(normalizeState({ bondCapPct: '' }, { save: true }).bondCapPct).toBe(0);
 });
 
 it('getBondCapPct and bondSizingNet read the inputs', async () => {
@@ -38,7 +43,8 @@ it('the plan fingerprints count sizing and cap only away from their defaults and
   const w = await world();
   const { normalizeState } = await w.load('us/ui/inputs/normalize-state.js');
   const { planFingerprintJson, historyPlanFingerprint } = await w.load('us/core/cliff-plan/plan-fingerprint.js');
-  const base = normalizeState({ bondYears: 2 });
+  // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+  const base = normalizeState({ ...PRE_STEP6_BOND, bondYears: 2 });
   const { bondSizing, bondCapPct, ...noKeys } = base;
   c.expect(bondSizing).toBe('gross');
   c.expect(bondCapPct).toBe(0);
@@ -78,10 +84,12 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { legacyToAccounts } = require('../../legacy_balances.js');
+const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
 
 const stream = (amount) => ({ name: 'Surplus', amount, startAge: 40, endAge: 100, followGrowth: false, growth: 0, owner: 'B', kind: 'other' });
+// the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
 const C3 = {
-  singlePerson: false, ageA: 64, ageB: 64, retireAgeA: 64, retireAgeB: 64, lifeExpectancyA: 95, lifeExpectancyB: 95,
+  ...PRE_STEP6_BOND, singlePerson: false, ageA: 64, ageB: 64, retireAgeA: 64, retireAgeB: 64, lifeExpectancyA: 95, lifeExpectancyB: 95,
   spending: 80000, inflation: 0, medicalInflation: 0, incomeGrowth: 0, healthcare: 0, medicareYearly: 0, acaEnabled: false, ltcEnabled: false,
   tenure: 'rent', rent: 0, stateTax: 'tx', ssMonthlyA: 2000, ssStartAgeA: 67, ssMonthlyB: 1250, ssStartAgeB: 67,
   ssBenefitBasisA: 'atClaim', ssBenefitBasisB: 'atClaim', pensionCoverage: 'none', bondYears: 5, bondStart: 'held', bondSizing: 'net',
@@ -101,7 +109,8 @@ const path = (stocks) => (y) => [2000 + y, y < stocks.length ? stocks[y] : 5, 0,
 async function run(patch, rowFn) {
   const w = await world();
   w.setTaxYear(2026);
-  await w.setState(patch);
+  // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+  await w.setState({ ...PRE_STEP6_BOND, ...patch });
   const { runProjection } = await w.load('us/core/projection/run-projection.js');
   const { BUCKET_MODE } = await w.load('us/core/projection/year-modes.js');
   const { historicalYearSource } = await w.load('shared/core/projection/year-sources.js');
@@ -131,7 +140,7 @@ it('case 1, off is today: gross and a 0 cap set explicitly, or no keys at all, r
     c.expect((await run({ bondSizing: 'gross', bondCapPct: 0 }, rowFn)).rows).toStrictEqual(def);
     // an old save the engine reads directly (the keys deleted after normalization): bondSizingNet and getBondCapPct read off
     const w = await world();
-    const st = await w.setState({});
+    const st = await w.setState({ ...PRE_STEP6_BOND });
     delete st.bondSizing;
     delete st.bondCapPct;
     const { runSourceFor } = await w.load('shared/core/projection/run-source.js');

@@ -274,13 +274,15 @@ it('growBalances grows the counter with the bonds, only when held', async () => 
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { legacyToAccounts } = require('../../legacy_balances.js');
+const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
 
 async function run(patch, { scenario = false, retireNowBuild = false } = {}) {
   const w = await world();
   w.setTaxYear(2026);
   // Bond reserve Step 4: the test switch back to the pre-Step 4 retire-now ramp (the cases about that ramp)
   if (retireNowBuild) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true);
-  const st = await w.setState();
+  // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+  const st = await w.setState(PRE_STEP6_BOND);
   const { runProjection } = await w.load('us/core/projection/run-projection.js');
   const { STANDARD_MODE } = await w.load('us/core/projection/year-modes.js');
   const { standardYearSource } = await w.load('shared/core/projection/year-sources.js');
@@ -774,7 +776,8 @@ it('no cap: the standard order is unchanged (no flag, the bridge goes through th
 async function chooseYear0(over) {
   const w = await world();
   w.setTaxYear(2026);
-  const st = await w.setState();
+  // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+  const st = await w.setState(PRE_STEP6_BOND);
   const { storeContext } = await w.load('us/core/projection/store-context.js');
   const { runProjection } = await w.load('us/core/projection/run-projection.js');
   const { runSourceFor } = await w.load('shared/core/projection/run-source.js');

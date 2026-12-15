@@ -12,6 +12,8 @@ import { usPlan } from '../helpers/us-plan.js';
 import { makeCounter } from '../helpers/count.js';
 import { scanHouseholds } from '../helpers/scan-grid.mjs';
 
+const { PRE_STEP6_BOND } = createRequire(import.meta.url)('../../helpers/pre-step6-bond.js');
+
 // picked at the retire-now build (bond reserve Step 4)
 // `on` false (Task 4a): the production path (the switch off), for the identities (the replay, the symmetry).
 const pickedWorld = async (on = true) => { const w = await world(); if (on) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true); return w; };
@@ -32,9 +34,10 @@ const STATS = ['intentYears', 'applied', 'skippedSide', 'skippedIneligible', 'fa
 const delta = (s0, s1) => Object.fromEntries(STATS.map((k) => [k, s1[k] - s0[k]]));
 const nullIfEmpty = (m) => (m && Object.keys(m).length ? m : null);
 
+// the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
 async function setup(patch, on = true) {
   const w = await pickedWorld(on);
-  await w.setState(patch);
+  await w.setState({ ...PRE_STEP6_BOND, ...patch });
   const { makePlan } = await w.load('us/core/cliff-plan/plan-shape.js');
   const { planStats } = await w.load('us/core/projection/engine-state.js');
   const P = await usPlan(w);

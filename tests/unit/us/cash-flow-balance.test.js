@@ -29,6 +29,8 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
+const { PRE_STEP6_BOND } = createRequire(import.meta.url)('../../helpers/pre-step6-bond.js');
+
 // picked at the retire-now build (bond reserve Step 4)
 // `on` false (Task 4a): the production path (the switch off), for the balance identity, which must hold in any household.
 const pickedWorld = async (on = true) => { const w = await world(); if (on) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true); return w; };
@@ -70,7 +72,7 @@ const itBoth = (name, fn) => {
 
 async function setup(on, patch) {
   const w = await pickedWorld(on);
-  await w.setState({ bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b)
+  await w.setState({ ...PRE_STEP6_BOND, bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b); the other bond settings before Step 6 (bond reserve Step 6)
   const e = await engine(w);
   const { cashFlowParts } = await w.load('shared/core/format/cash-flow-parts.js');
   const { testHooks } = await w.load('us/core/test-hooks.js');

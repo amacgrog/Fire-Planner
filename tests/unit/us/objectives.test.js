@@ -4,6 +4,9 @@ import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 import { usOptimizer, usPlan } from '../helpers/us-plan.js';
+import { createRequire } from 'node:module';
+
+const { PRE_STEP6_BOND } = createRequire(import.meta.url)('../../helpers/pre-step6-bond.js');
 
 const NEW_COUNT = 102; // 97 + 5: Task 2g's superset candidate (a second `all`, and the kept index: `kept` names a family)
 const c = makeCounter();
@@ -141,8 +144,9 @@ for (const [name, patch] of Object.entries(HOUSEHOLDS)) {
 // The cliff plan's candidates are measured and ranked through the registry: replay each candidate and rank by hand.
 it('cliff plan candidates: measure and Rule A through the registry', async () => {
   const w = await world();
+  // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
   await w.setState({
-    singlePerson: true, children: [], ageA: 58, ageB: 58, retireAgeA: 58, retireAgeB: 58, lifeExpectancyA: 95, lifeExpectancyB: 95,
+    ...PRE_STEP6_BOND, singlePerson: true, children: [], ageA: 58, ageB: 58, retireAgeA: 58, retireAgeB: 58, lifeExpectancyA: 95, lifeExpectancyB: 95,
     acaEnabled: true, acaEnhanced: false, stateTax: 'tx', taxable: 300000, spending: 130000, smoothWithdrawals: false, withdrawalMixEnabled: false,
     rothConvEnabled: false, rothConvStartAge: 58, rothConvEndAge: 72, rothConvBracket: 22, ruleOf55A: false, ruleOf55B: false, sepp72tK401A: false,
     cliffGuardEnabled: true, withdrawalTiming: 'end', // timing pinned: the candidate list was recorded under 'end'

@@ -3,6 +3,9 @@
 import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
+import { createRequire } from 'node:module';
+
+const { PRE_STEP6_BOND } = createRequire(import.meta.url)('../../helpers/pre-step6-bond.js');
 
 const c = makeCounter();
 // 36 since bond reserve follow-ups PR B (the bracket search sizes the user's bracket too): the default plan with conversions on
@@ -31,7 +34,7 @@ async function variantRuns(w, state, patchOn) {
 
 it('conversion answer on the default plan', async () => {
   const w = await world();
-  const state = await w.setState({ bondYears: 5 }); // pinned at the old default of 5 reserve years: picked and recorded at it (bond reserve Step 0b)
+  const state = await w.setState({ ...PRE_STEP6_BOND, bondYears: 5 }); // pinned at the old default of 5 reserve years: picked and recorded at it (bond reserve Step 0b); the other bond settings before Step 6 (bond reserve Step 6)
   (await w.load('us/core/cliff-plan/planning.js')).refreshCliffPlan();
   const { conversionAnswer } = await w.load(CA);
   const { US_OBJECTIVES, gainInTodaysDollars } = await w.load('us/core/optimizer/objectives.js');
@@ -77,7 +80,7 @@ it('strip ACA intents', async () => {
 
 it('ACA answer on the early household', async () => {
   const w = await world();
-  const state = await w.setState({ ageA: 40, ageB: 40, retireAgeA: 50, retireAgeB: 50, acaEnabled: true, bondYears: 5 }); // pinned at the old default of 5 reserve years: picked and recorded at it (bond reserve Step 0b)
+  const state = await w.setState({ ...PRE_STEP6_BOND, ageA: 40, ageB: 40, retireAgeA: 50, retireAgeB: 50, acaEnabled: true, bondYears: 5 }); // pinned at the old default of 5 reserve years: picked and recorded at it (bond reserve Step 0b); the other bond settings before Step 6 (bond reserve Step 6)
   (await w.load('us/core/cliff-plan/planning.js')).refreshCliffPlan();
   const { acaAnswer, stripAcaIntents } = await w.load(CA);
   const { cliffPlanStore } = await w.load('us/core/cliff-plan-store.js');
