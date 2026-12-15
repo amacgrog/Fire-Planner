@@ -8398,7 +8398,7 @@ tools themselves (the `--keys`, `--mc-block`, `--hist` and `--summary-defaults` 
 [test-inventory.md](architecture/test-inventory.md); the run's driver and outputs are outside the repository.
 
 **What moved and what did not.** Moved (the tests about the default household): `ui_us.json` (209 keys in `snapshot_ui`: `mcp`'s
-schema hash, the three surfaces' text, and the `wiring` keys (209 minus those four; not a counted list here, Task 8 lists them exactly), which moved because every wiring probe starts from the default page, so its before-state (`bondYears` 2 -> 4, glide 0 -> 5, trigger 0 -> 10, cap 0 -> 20) and DOM differ; the projection and rows hashes
+schema hash, the three surfaces' text, and the `wiring` keys (all 205: 209 minus those four), which moved because every wiring probe starts from the default page, so its before-state (`bondYears` 2 -> 4, glide 0 -> 5, trigger 0 -> 10, cap 0 -> 20) and DOM differ; the projection and rows hashes
 of the surfaces did not move; the baseline is updated only with the owner's OK), `tests/unit/shared/bond-default.test.js` (US 4),
 `test_bond_reserve.js` (its method-clause check now drops hidden clause spans), and `us.json` gains one scenario, `std default bond
 reserve (Step 6)`. Did not move: `legacy_state.json` (every case loads as a saved plan, so the migration pins the old values: US 75,
