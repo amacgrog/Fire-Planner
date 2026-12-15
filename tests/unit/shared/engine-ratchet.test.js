@@ -39,9 +39,11 @@ const PAIRS = [
   ...(isUS ? [{ label: 'tax year 2027', pa: patchOf('default'), pb: patchOf('default'), yb: 2027 }] : []),
 ];
 
-// the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+// The suite makes no figure claims, so the plain households run at the new bond defaults (4 / 5 / 10 / 20: the path every new US
+// plan runs). Only a household that pins the other three bond keys at their old zeros (PLAN_G58) also pins the old length 2, as it
+// was found at it (it sets none itself; bond reserve Step 6).
 async function setup(w, patch) {
-  return w.setState(isUS ? { ...PRE_STEP6_BOND, ...patch } : patch);
+  return w.setState(isUS && patch.bondGlideYears === 0 ? { bondYears: PRE_STEP6_BOND.bondYears, ...patch } : patch);
 }
 function runAll(eng, HIST) {
   return JSON.stringify([eng.simulate(), eng.simulateHistorical((y) => HIST[(y + 10) % HIST.length])]);

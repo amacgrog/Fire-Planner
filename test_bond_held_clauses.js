@@ -30,13 +30,13 @@ const edit = async (page, patch) => {
     await page.goto('file://' + path.resolve(__dirname, 'dist', 'Planner_US.html'));
     await page.waitForFunction(() => Array.isArray(window.fireProjectionRows) && typeof window.__test_flushRender === 'function');
     await page.evaluate(() => window.__test_flushRender());
-    assert.deepStrictEqual(await shown(page, '.bond-held-glide-clause'), [false, false], 'glide clauses hidden at 0');
+    assert.deepStrictEqual(await shown(page, '.bond-held-glide-clause'), [false], 'glide clause hidden at 0');
     assert.deepStrictEqual(await shown(page, '.bond-held-cap-clause'), [false], 'cap clause hidden at 0');
     await edit(page, { bondGlideYears: 5 });
-    assert.deepStrictEqual(await shown(page, '.bond-held-glide-clause'), [true, true], 'glide clauses show with a glide');
+    assert.deepStrictEqual(await shown(page, '.bond-held-glide-clause'), [true], 'glide clause shows with a glide');
     assert.deepStrictEqual(await shown(page, '.bond-held-cap-clause'), [false], 'cap clause still hidden');
     await edit(page, { bondGlideYears: 0, bondCapPct: 20 });
-    assert.deepStrictEqual(await shown(page, '.bond-held-glide-clause'), [false, false], 'glide clauses hide again');
+    assert.deepStrictEqual(await shown(page, '.bond-held-glide-clause'), [false], 'glide clause hides again');
     assert.deepStrictEqual(await shown(page, '.bond-held-cap-clause'), [true], 'cap clause shows with a cap');
     await edit(page, { bondYears: 0 });
     assert.deepStrictEqual(await shown(page, '.bond-held-cap-clause'), [false], 'cap clause hidden with no reserve');

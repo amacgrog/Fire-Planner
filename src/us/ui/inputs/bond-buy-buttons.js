@@ -81,9 +81,8 @@ import { syncControls } from './sync-controls.js';
   // says the reserve is refilled in an up year. With the glide or the cap set those are no longer the whole story, so the US adds
   // a hidden clause to each (render.js shows .bond-held-glide-clause while the glide is on, .bond-held-cap-clause while the cap is on).
   function insertHeldStatementClauses() {
-    const sized = [...document.querySelectorAll('li')].find((el) => el.textContent.startsWith('The bond reserve is sized')),
-      noGlide = [...document.querySelectorAll('li')].find((el) => el.textContent.startsWith('No rebalancing and no glide path'));
-    if (!sized || !noGlide) throw new Error('bond-buy-buttons: the methods notes for .bond-held-glide-clause are missing');
+    const sized = [...document.querySelectorAll('li')].find((el) => el.textContent.startsWith('The bond reserve is sized'));
+    if (!sized) throw new Error('bond-buy-buttons: the methods notes for .bond-held-glide-clause are missing');
     const add = (li, cls, text) => {
       const span = document.createElement('span');
       span.className = cls;
@@ -92,8 +91,7 @@ import { syncControls } from './sync-controls.js';
       li.append(span);
     };
     add(sized, 'bond-held-glide-clause', ' With a glide set, it is not kept at that size: after retirement it moves into stocks over the years you chose, until it reaches 0.');
-    add(sized, 'bond-held-cap-clause', ' With a cap set, it is held at no more than that share of your savings.');
-    add(noGlide, 'bond-held-glide-clause', ' With a glide set, that is not so for the bond reserve: after retirement it moves into stocks over the years you chose.');
+    add(sized, 'bond-held-cap-clause', ' With a cap set, it is held at no more than that share of your savings from retirement on.');
     const tip = document.querySelector('#marketScenarioCard .ms-label .info-tip');
     if (!tip || !tip.dataset.tip.includes('the bond reserve is refilled')) throw new Error('bond-buy-buttons: the scenario Withdrawals tip is missing');
     tip.dataset.tip += ' With a glide set (Retirement bonds), the refill only goes up to the falling size of the glide, and anything above it moves into stocks, in down years too. With a cap set, the refill only goes up to the capped size.';
