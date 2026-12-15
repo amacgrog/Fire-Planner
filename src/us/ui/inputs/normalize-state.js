@@ -6,13 +6,18 @@ import { prunePlanStartKeys, US_PLAN_START_KEYS } from '../../../shared/core/inp
 import { normalizeMarketScenario } from '../../../shared/core/inputs/market-scenario.js';
 import { isValidStoredPlan, migrateStoredPlan } from '../../core/cliff-plan/plan-shape.js';
 import { defaults } from '../../core/inputs/defaults.js';
+import { migrateSaveBondDefaults } from '../../core/inputs/bond-defaults-migration.js';
 import { normalizeUsIncomeChanges, normalizeUsLumps, normalizeUsOtherAssets, normalizeUsStreams } from '../../core/inputs/list-rules.js';
 import { clampSsBenefitCutPct, ssBenefitCutYear } from '../../core/inputs/ss-benefit-cut.js';
 import { clampFedRateChangePct, fedRateYear } from '../../core/inputs/fed-rate-change.js';
 import { clampSsStartAges } from '../../core/inputs/ss-start-age.js';
 import { FIELDS } from './fields.js';
 
-  export function normalizeState(raw) {
+  // opts.save: `raw` is a stored state (a save, a scenario, an imported file) becoming the plan or being simulated, so it first
+  // reads the bond reserve keys it lacks at their pre-Step 6 values (bond-defaults-migration.js). opts.plan ('boot' or 'load')
+  // names the plan-load site.
+  export function normalizeState(raw, opts = {}) {
+    if (opts.save === true) raw = migrateSaveBondDefaults(raw);
     const s = { ...defaults, ...(raw || {}) };
     FIELDS.forEach((field) => {
       // A numeric field's finite numeric string (a hand-edited file, an old save: "24") is read as its number before the

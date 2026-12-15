@@ -48,7 +48,7 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
       storage?.removeItem(legacyStorageKey);
       const saved = JSON.parse(storage?.getItem(storageKey) || 'null');
       if (saved?.state) {
-        const loaded = normalizeState(saved.state);
+        const loaded = normalizeState(saved.state, { save: true, plan: 'boot' });
         // A hand-edited or old save never opens in a market scenario.
         delete loaded.marketScenario;
         swapState(loaded);

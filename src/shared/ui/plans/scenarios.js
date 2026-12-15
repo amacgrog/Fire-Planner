@@ -40,7 +40,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
     if (scenarioSnapshot || movePreview) return;
     const sc = scenarios.find((s) => s.id === id);
     if (!sc) return;
-    replaceState(`Loaded "${sc.name || 'scenario'}"`, withoutMarketScenario(normalizeState(sc.state)), { toast: true });
+    replaceState(`Loaded "${sc.name || 'scenario'}"`, withoutMarketScenario(normalizeState(sc.state, { save: true, plan: 'load' })), { toast: true });
     syncControls();
     syncContributionControls();
     render();
@@ -68,7 +68,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
             name: item.name || 'Imported scenario',
             savedAt: item.savedAt || new Date().toISOString(),
             schemaVersion: SCENARIO_SCHEMA_VERSION,
-            state: withoutMarketScenario(normalizeState(rawState)),
+            state: withoutMarketScenario(normalizeState(rawState, { save: true })),
           });
           added++;
         });
