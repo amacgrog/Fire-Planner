@@ -144,7 +144,7 @@ async function runner({ retireNowBuild = false } = {}) {
   const isUS = w.country === 'us';
   // Bond reserve Step 4 (US): the test switch back to the pre-Step 4 retire-now ramp
   if (isUS && retireNowBuild) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true);
-  // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+  // the other bond keys off (the bond settings before Step 6); this test's subject is the reserve, not the new defaults (bond reserve Step 6)
   const st = await w.setState(isUS ? PRE_STEP6_BOND : {});
   const e = await engine(w);
   const { scenarioMarketPath } = await w.load('shared/core/projection/scenario-source.js');

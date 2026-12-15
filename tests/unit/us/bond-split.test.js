@@ -81,7 +81,7 @@ it('a held year-0 retiree at bondTradPct 80: the buckets keep four parts traditi
   const e = await engine(w);
   const base = JSON.parse(JSON.stringify(st));
   for (const k of Object.keys(st)) delete st[k];
-  // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+  // the other bond keys off (the bond settings before Step 6); this test's subject is the reserve, not the new defaults (bond reserve Step 6)
   const patch = {
     ...PRE_STEP6_BOND, singlePerson: true, ageA: 61, retireAgeA: 61, lifeExpectancyA: 85, taxable: 2000000, traditional: 900000, roth: 900000,
     cash: 40000, spending: 70000, bondYears: 5, bondReturn: 0, inflation: 3, stateTax: 'tx', bondStart: 'held', bondTradPct: 80,
@@ -112,7 +112,7 @@ async function run(patch) {
   const result = runProjection(ctx, { mode: STANDARD_MODE, source: standardYearSource(ctx.inputs), retireAgeA: ctx.inputs.retireAgeA, retireAgeB: ctx.inputs.retireAgeB, trace });
   return { result, trace };
 }
-// the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+// the other bond keys off (the bond settings before Step 6); this test's subject is the reserve, not the new defaults (bond reserve Step 6)
 const retiree = (over = {}) => ({
   ...PRE_STEP6_BOND, singlePerson: true, ageA: 61, retireAgeA: 61, lifeExpectancyA: 80, taxable: 2000000, traditional: 900000, roth: 900000,
   cash: 40000, spending: 70000, bondYears: 5, bondReturn: 0, inflation: 3, stateTax: 'tx', bondStart: 'held', bondTradPct: 80, ...over,

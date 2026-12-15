@@ -281,7 +281,7 @@ async function run(patch, { scenario = false, retireNowBuild = false } = {}) {
   w.setTaxYear(2026);
   // Bond reserve Step 4: the test switch back to the pre-Step 4 retire-now ramp (the cases about that ramp)
   if (retireNowBuild) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true);
-  // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+  // the other bond keys off (the bond settings before Step 6); this test's subject is the reserve, not the new defaults (bond reserve Step 6)
   const st = await w.setState(PRE_STEP6_BOND);
   const { runProjection } = await w.load('us/core/projection/run-projection.js');
   const { STANDARD_MODE } = await w.load('us/core/projection/year-modes.js');
@@ -776,7 +776,7 @@ it('no cap: the standard order is unchanged (no flag, the bridge goes through th
 async function chooseYear0(over) {
   const w = await world();
   w.setTaxYear(2026);
-  // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+  // the other bond keys off (the bond settings before Step 6); this test's subject is the reserve, not the new defaults (bond reserve Step 6)
   const st = await w.setState(PRE_STEP6_BOND);
   const { storeContext } = await w.load('us/core/projection/store-context.js');
   const { runProjection } = await w.load('us/core/projection/run-projection.js');

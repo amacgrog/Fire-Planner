@@ -67,7 +67,7 @@ it('trimBondReserve leaves a reserve at or below the target alone, and target 0 
 async function runner() {
   const w = await world();
   const isUS = w.country === 'us';
-  // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+  // the other bond keys off (the bond settings before Step 6); this test's subject is the reserve, not the new defaults (bond reserve Step 6)
   const st = await w.setState(isUS ? PRE_STEP6_BOND : {});
   const e = await engine(w);
   const baseState = JSON.parse(JSON.stringify(st));
@@ -237,7 +237,7 @@ async function fullRunner() {
   const isUS = w.country === 'us';
   // picked at the retire-now build (bond reserve Step 4): the US household's ladder is built over years 0-3, as the comment above says
   if (isUS) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true);
-  // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+  // the other bond keys off (the bond settings before Step 6); this test's subject is the reserve, not the new defaults (bond reserve Step 6)
   const st = await w.setState(isUS ? PRE_STEP6_BOND : {});
   const e = await engine(w);
   const baseState = JSON.parse(JSON.stringify(st));

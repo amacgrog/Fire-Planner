@@ -24,7 +24,7 @@ export function bondRefillCases(isUS, c) {
 
   async function setup() {
     const w = await world();
-    // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+    // the other bond keys off (the bond settings before Step 6); this test's subject is the reserve, not the new defaults (bond reserve Step 6)
     const st = await w.setState(isUS ? PRE_STEP6_BOND : {});
     if (isUS) w.setTaxYear(2026);
     const bl = await w.load('shared/core/withdrawals/bond-ladder.js');

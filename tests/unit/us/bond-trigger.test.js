@@ -2,11 +2,15 @@
 import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
 
 const c = makeCounter();
 const crash = (order) => ({ kind: 'crash', order, crashes: [{ age: 62, drop: 75, fallYears: 2, recoverPct: 100, recoverYears: 2, inflation: 30, bondReturn: 20 }] });
 
-it('normalizeState reads bondDrawdownPct: missing 0, rounded, clamped 0-50, bad values 0', async () => {
+it('normalizeState reads bondDrawdownPct: missing or junk the default (a save: 0), rounded, clamped 0-50', async () => {
   const w = await world();
   const { normalizeState } = await w.load('us/ui/inputs/normalize-state.js');
   const { defaults } = await w.load('us/core/inputs/defaults.js');
@@ -65,15 +69,12 @@ it('monteCarloSeed ignores bondDrawdownPct', async () => {
 // Security, no dividends (a stock account then grows by the year's return alone), cash equal to the cash reserve. A history run
 // on a hand-made row path [year, stock%, inflation%, bond%, yield%]: bonds earn 0%, so a reserve moves only by draws, refills,
 // trims and surplus. Every drawdown is hand-computed from the path (rule 6); the engine's runs are compared to each other.
-import { createRequire } from 'node:module';
 import { engine } from '../helpers/engine.js';
 import { scanHouseholds } from '../helpers/scan-grid.mjs';
 
-const require = createRequire(import.meta.url);
 const { legacyToAccounts } = require('../../legacy_balances.js');
-const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
 
-// the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+// the other bond keys off (the bond settings before Step 6); this test's subject is the reserve, not the new defaults (bond reserve Step 6)
 const HH = {
   ...PRE_STEP6_BOND, singlePerson: true, ageA: 60, retireAgeA: 62, lifeExpectancyA: 90, taxable: 150000, traditional: 1300000, roth: 50000,
   bondYears: 2, bondStart: 'build', withdrawalTiming: 'end', stateTax: 'tx', acaEnabled: false, rothConvEnabled: false,
@@ -118,7 +119,7 @@ const kind = (run, y) => {
 const kinds = (run, n) => Array.from({ length: n }, (_, y) => kind(run, y));
 const near = (a, b, scale) => Math.abs(a - b) <= 1e-6 * scale;
 
-it('off is today: X 0 follows the year\'s own sign; X 0 set, the normalized default and a state without the key run the same rows', async () => {
+it('off is today: X 0 follows the year\'s own sign; X 0 set and a save without the key run the same rows', async () => {
   const off = await hist({ ...HH, bondDrawdownPct: 0 }, MAIN);
   // -30 in year 1 is down (cash first); +20, +15 and +10 are up.
   c.expect(kinds(off, 5)).toStrictEqual(['up', 'down', 'up', 'up', 'up']);

@@ -12,13 +12,12 @@ import { usPlan } from '../helpers/us-plan.js';
 import { makeCounter } from '../helpers/count.js';
 import { scanHouseholds } from '../helpers/scan-grid.mjs';
 
-const { PRE_STEP6_BOND } = createRequire(import.meta.url)('../../helpers/pre-step6-bond.js');
-
 // picked at the retire-now build (bond reserve Step 4)
 // `on` false (Task 4a): the production path (the switch off), for the identities (the replay, the symmetry).
 const pickedWorld = async (on = true) => { const w = await world(); if (on) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true); return w; };
 
 const require = createRequire(import.meta.url);
+const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
 const { SPLIT_H1, SPLIT_ML, SPLIT_CONV } = require('../../helpers/plan-households.js');
 
 const NEW_COUNT = 190; // 180 + 10: the lever-off and skipped-split cases with the switch off (Task 4a review)

@@ -8,9 +8,8 @@ import { makeCounter } from '../helpers/count.js';
 import { usPlan } from '../helpers/us-plan.js';
 import { createRequire } from 'node:module';
 
-const { PRE_STEP6_BOND } = createRequire(import.meta.url)('../../helpers/pre-step6-bond.js');
-
 const require = createRequire(import.meta.url);
+const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
 
 const NEW_COUNT = 170;
 const c = makeCounter();

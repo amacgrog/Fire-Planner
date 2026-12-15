@@ -2,6 +2,10 @@
 import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
 
 const c = makeCounter();
 
@@ -14,7 +18,7 @@ it('normalizeState reads bondSizing: only "net" stays, everything else is "gross
   c.expect(normalizeState({ bondSizing: 'net' }).bondSizing).toBe('net');
 });
 
-it('normalizeState reads bondCapPct: missing 0, rounded, clamped 0-50, bad values 0', async () => {
+it('normalizeState reads bondCapPct: missing or junk the default (a save: 0), rounded, clamped 0-50', async () => {
   const w = await world();
   const { normalizeState } = await w.load('us/ui/inputs/normalize-state.js');
   const { defaults } = await w.load('us/core/inputs/defaults.js');
@@ -80,14 +84,11 @@ it('monteCarloSeed ignores bondSizing and bondCapPct', async () => {
 // Security $24,000 a year from 67 and B's $15,000 from 67, both as paid at the start age (B's own above half of A's: no spousal
 // excess). A not-earned income stream of B's ($150,000 a year; G never counts the income list) leaves a surplus every year: no
 // draw mixes into the reserve, which the trim cuts to the year's target (the target falls from year to year, so the trim shows it).
-import { createRequire } from 'node:module';
 
-const require = createRequire(import.meta.url);
 const { legacyToAccounts } = require('../../legacy_balances.js');
-const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
 
 const stream = (amount) => ({ name: 'Surplus', amount, startAge: 40, endAge: 100, followGrowth: false, growth: 0, owner: 'B', kind: 'other' });
-// the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+// the other bond keys off (the bond settings before Step 6); this test's subject is the reserve, not the new defaults (bond reserve Step 6)
 const C3 = {
   ...PRE_STEP6_BOND, singlePerson: false, ageA: 64, ageB: 64, retireAgeA: 64, retireAgeB: 64, lifeExpectancyA: 95, lifeExpectancyB: 95,
   spending: 80000, inflation: 0, medicalInflation: 0, incomeGrowth: 0, healthcare: 0, medicareYearly: 0, acaEnabled: false, ltcEnabled: false,
@@ -109,7 +110,7 @@ const path = (stocks) => (y) => [2000 + y, y < stocks.length ? stocks[y] : 5, 0,
 async function run(patch, rowFn) {
   const w = await world();
   w.setTaxYear(2026);
-  // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+  // the other bond keys off (the bond settings before Step 6); this test's subject is the reserve, not the new defaults (bond reserve Step 6)
   await w.setState({ ...PRE_STEP6_BOND, ...patch });
   const { runProjection } = await w.load('us/core/projection/run-projection.js');
   const { BUCKET_MODE } = await w.load('us/core/projection/year-modes.js');
