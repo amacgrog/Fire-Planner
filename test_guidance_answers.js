@@ -8,6 +8,8 @@
 const { chromium } = require('playwright');
 const assert = require('assert');
 const { plannerPath } = require('./tests/helpers/planner-path');
+// the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+const { PRE_STEP6_BOND } = require('./tests/helpers/pre-step6-bond.js');
 
 const SHORT = { 'Planner_US.html': 78000, 'Planner_Canada.html': 76000 };
 const TIGHT = 64000;
@@ -21,8 +23,11 @@ async function open(browser, file, viewport = { width: 1280, height: 900 }) {
   page.on('pageerror', (e) => page._errors.push(e.message));
   await page.goto('file://' + plannerPath(file));
   await page.waitForFunction(() => typeof window.__test_guidanceAnswers === 'function' && window.__test_planVerdict() !== null);
-  // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b); the US default is 2 now, Canada's unchanged
-  if (file === 'Planner_US.html') await setField(page, 'bondYears', 5);
+  // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b); the other three are the pre-Step-6 settings
+  if (file === 'Planner_US.html') {
+    await page.evaluate((pre) => { window.__test_editState((s) => Object.assign(s, pre)); window.__test_syncControls(); }, PRE_STEP6_BOND);
+    await setField(page, 'bondYears', 5);
+  }
   await settle(page);
   return page;
 }

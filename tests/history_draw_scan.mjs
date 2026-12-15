@@ -30,6 +30,22 @@
 //              bondDrawdownPct (the plain keys take theirs from --sizing / --cap); with the searches on, a net --sizing or non-zero --cap needs them
 //              (or --plain-only), or the scan stops. The early set takes --sizing and --cap too (keys "<by>g<gl>b<br>[t<X>][-net][-c<X>]").
 //     With --std-mc: per key the standard end value, depletion age and seeded Monte Carlo (as for the draw set's other keys).
+//   Bond reserve Step 6 (the defaults; spec 2026-12-14-bond-reserve-step-6-defaults-design.md, "The measuring tools"):
+//     --sizes 1,2,3,4,5: the plain view's reserve sizes (default 0,2,5; the early set's default 2,5), on every set; 0 adds 0g0 (0g0b<br> on
+//              the early set). Every key pins all five reserve settings (bondYears, bondGlideYears, bondDrawdownPct, bondSizing,
+//              bondCapPct) on the household's inputs, so a key means the same whatever the defaults are; the searches pin the
+//              trigger, sizing and cap they run at.
+//     --keys 0g0,2g0,1g0t10-c25,...: exactly these plain keys instead of the sizes x glides x triggers x sizings x caps product (the early
+//              set inserts "b<br>" after "<by>g<gl>" for each --bridge). Each key must have the plain grammar.
+//     --mc-block N|random: the Monte Carlo chunk length of --std-mc and the early set (5 is the product's; random is the stationary
+//              bootstrap, lengths geometric with mean 10, wrapping 2025 to 1928). Loads a copy of src/ with the MC patch (MC_PATCHES; the
+//              value travels in SCAN_MC_BLOCK); without the option src/ is loaded as is. --mc-block 5 gives the unpatched figures.
+//     --hist FILE: every history and Monte Carlo path reads HIST from FILE (a JSON array in HIST's row shape [year, stock %, inflation %,
+//              bond %, yield %]) instead of the embedded series (HIST_PATCHES; the path travels in SCAN_HIST).
+//     --summary-defaults [--summary-out FILE]: the population figures per key the Step 6 selection rule reads
+//              (tests/step6_defaults_rule.mjs), one JSON block printed between SUMMARY-DEFAULTS-BEGIN / -END lines (and written to FILE).
+//     Per key the record also carries mcSuccess and mcP10Real (the last year's real 10th percentile) with --std-mc and on the early
+//     set, and the record's `timing` the seconds per key (history, standard + Monte Carlo).
 //   node tests/history_draw_scan.mjs --calibrate [--set early-brokerage|income] [--jobs N] [--only <substring>]   (prints the balances literals for the helper;
 //     the income set calibrates the net rate to 0.005 points, the others the gross rate)
 //   node tests/history_draw_scan.mjs --compare BASE.json HEAD.json                 (households whose winner differs)
@@ -97,7 +113,19 @@ const JSON_OUT = opt('--json', null),
   TIMING = opt('--timing', null),
   SEARCH_TRIGGER = Number(opt('--search-trigger', 0)),
   SEARCH_SIZING = opt('--search-sizing', null),
-  SEARCH_CAP = Number(opt('--search-cap', 0));
+  SEARCH_CAP = Number(opt('--search-cap', 0)),
+  SIZES = args.includes('--sizes') ? opt('--sizes').split(',').map(Number) : null,
+  KEYS = args.includes('--keys') ? [...new Set(opt('--keys').split(','))] : null,
+  MC_BLOCK = opt('--mc-block', null),
+  HIST_FILE = args.includes('--hist') ? path.resolve(opt('--hist')) : null,
+  SUMMARY = args.includes('--summary-defaults'),
+  SUMMARY_OUT = opt('--summary-out', null);
+if (SIZES && SIZES.some((b) => !Number.isInteger(b) || b < 0 || b > 15)) throw new Error('bad --sizes');
+if (MC_BLOCK !== null && MC_BLOCK !== 'random' && !(Number.isInteger(Number(MC_BLOCK)) && Number(MC_BLOCK) >= 1 && Number(MC_BLOCK) <= 50)) throw new Error('bad --mc-block');
+if (HIST_FILE !== null && !fs.existsSync(HIST_FILE)) throw new Error(`--hist: no file ${HIST_FILE}`);
+// The patched copy reads these at load time (every process: the children inherit them and parse the same options).
+if (MC_BLOCK !== null) process.env.SCAN_MC_BLOCK = MC_BLOCK;
+if (HIST_FILE !== null) process.env.SCAN_HIST = HIST_FILE;
 if (!opt('--trigger', '0').split(',').map(Number).every((x) => Number.isInteger(x) && x >= 0 && x <= 50)) throw new Error('bad --trigger');
 if (TIMING !== null && !['end', 'mid', 'start'].includes(TIMING)) throw new Error('bad --timing');
 if (!(Number.isInteger(SEARCH_TRIGGER) && SEARCH_TRIGGER >= 0 && SEARCH_TRIGGER <= 50)) throw new Error('bad --search-trigger');
@@ -131,14 +159,14 @@ const f2 = (v) => (v === undefined || v === null ? '-' : String(v));
 const money = (v) => (v === undefined || v === null ? '-' : Math.round(v).toLocaleString('en-US'));
 const sn = (s) => (s ? `${s.survived}/${s.n}` : '-');
 const winLine = (r) => `${r.name} | ${r.ranking} | bond ${r.settings.bondYears}y trad ${r.settings.bondTradPct}% bridge ${r.settings.bridgeBondYears}y glide ${f2(r.settings.bondGlideYears)}y conv ${r.settings.rothConvEnabled ? 'on' : 'off'}`;
-const PLAIN_BY = [0, 2, 5];
+const PLAIN_BY = SIZES || [0, 2, 5];
 // A plain key "<by>g<gl>", or with a Task 6 suffix "o<Y>" (owned years) / "n<X>" (buy now over X years).
 const SUFFIXES = [...OWN_YEARS.map((y) => `o${y}`), ...BUY_NOW.map((x) => `n${x}`)];
 // Step 3: each key also under every --trigger X as "<key>t<X>" (after its X 0 key, so a comparison finds that key done).
 const withTriggers = (k) => [k, ...TRIGGERS.map((x) => `${k}t${x}`)];
 // Step 5: each key also under every --sizing and --cap away from the defaults, as "<key>-net", "<key>-c<X>", "<key>-net-c<X>" (not at size 0).
 const withSizing = (k) => (k.startsWith('0g') ? [k] : SIZINGS.flatMap((z) => CAPS.map((c) => k + (z === 'net' ? '-net' : '') + (c ? `-c${c}` : ''))));
-const plainKeys = () => PLAIN_BY.flatMap((by) => (by === 0 ? [0] : GLIDES).flatMap((gl) => [`${by}g${gl}`, ...(by === 0 ? [] : SUFFIXES.map((s) => `${by}g${gl}${s}`))])).flatMap(withTriggers).flatMap(withSizing);
+const plainKeys = () => KEYS || PLAIN_BY.flatMap((by) => (by === 0 ? [0] : GLIDES).flatMap((gl) => [`${by}g${gl}`, ...(by === 0 ? [] : SUFFIXES.map((s) => `${by}g${gl}${s}`))])).flatMap(withTriggers).flatMap(withSizing);
 const parseKey = (k) => {
   const m = /^(\d+)g(\d+)(?:([on])(\d+(?:\.\d+)?))?(?:t(\d+))?(-net)?(?:-c(\d+))?$/.exec(k);
   return {
@@ -148,6 +176,9 @@ const parseKey = (k) => {
     atX0: k.replace(/t\d+(?=(-net)?(-c\d+)?$)/, ''), twin: k.replace(/(-net)?(-c\d+)?$/, ''),
   };
 };
+if (KEYS) for (const k of KEYS) if (!/^(\d+)g(\d+)(?:([on])(\d+(?:\.\d+)?))?(?:t(\d+))?(-net)?(?:-c(\d+))?$/.test(k)) throw new Error(`bad --keys entry ${k}`);
+// Every key's five reserve settings, written on the household's inputs (Step 6: a key never inherits a default).
+const pinFive = (by, gl, trig, net, cap) => ({ bondYears: by, bondGlideYears: gl, bondDrawdownPct: trig, bondSizing: net ? 'net' : 'gross', bondCapPct: cap });
 const keyOrder = (a, b) => {
   const [x, y] = [parseKey(a), parseKey(b)];
   return x.by - y.by || x.gl - y.gl || x.kind.localeCompare(y.kind) || x.v - y.v || x.trig - y.trig || Number(x.net) - Number(y.net) || x.cap - y.cap;
@@ -231,9 +262,24 @@ const BUY_PATCHES = [
     'cfLadderTax = placedNow ? 0 : LADDER_OUT.saleTax; const scanTopupBought = buyStep === buyTopUp && year > buyWindow.rotationEndYear ? bal.bondTaxable + bal.bondTraditional + bal.bondRoth - scanPre : 0;'],
   [RP, 'taxableSaleForTax: cfLadderTax + wd.saleForTax,', 'taxableSaleForTax: cfLadderTax + wd.saleForTax, topupBought: scanTopupBought,'],
 ];
+// Step 6: the Monte Carlo chunk length (--mc-block) and another return series (--hist), read from the environment at load time.
+const SIM = 'shared/core/projection/simulate.js',
+  HD = 'shared/core/projection/historical-data.js';
+const MC_PATCHES = [
+  [SIM, 'maxStart = HIST.length - MC_BLOCK_SIZE;',
+    "scanRandom = process.env.SCAN_MC_BLOCK === 'random', scanBlock = scanRandom ? 0 : Number(process.env.SCAN_MC_BLOCK), maxStart = scanRandom ? HIST.length - 1 : HIST.length - scanBlock;"],
+  [SIM, 'for (let i = 0; i < MC_BLOCK_SIZE && series.length < length; i++) series.push(HIST[s + i]);',
+    '{ const L = scanRandom ? 1 + Math.floor(Math.log(1 - rand()) / Math.log(1 - 1 / 10)) : scanBlock; for (let i = 0; i < L && series.length < length; i++) series.push(HIST[(s + i) % HIST.length]); }'],
+];
+const HIST_PATCHES = [
+  [HD, '// HIST: embedded 1928-2025 stock, inflation and bond return dataset', "import { readFileSync as scanReadFile } from 'node:fs'; // HIST: embedded 1928-2025 stock, inflation and bond return dataset"],
+  [HD, 'export const HIST = [', "export const HIST = process.env.SCAN_HIST ? JSON.parse(scanReadFile(process.env.SCAN_HIST, 'utf8')) : ["],
+];
+const STEP6_PATCHES = CAL ? [] : [...(MC_BLOCK !== null ? MC_PATCHES : []), ...(HIST_FILE !== null ? HIST_PATCHES : [])];
+const BASE_PATCHES = EARLY && !CAL ? [...COUNT_PATCHES, ...(VARIANT_PATCHES[VARIANT] || [])] : BUY_NOW.length && !CAL ? BUY_PATCHES : [];
 const eng = await loadEngine({
   retireNowBuild: RETIRE_NOW_BUILD,
-  ...(EARLY && !CAL ? { patches: [...COUNT_PATCHES, ...(VARIANT_PATCHES[VARIANT] || [])] } : BUY_NOW.length && !CAL ? { patches: BUY_PATCHES } : {}),
+  ...(BASE_PATCHES.length || STEP6_PATCHES.length ? { patches: [...BASE_PATCHES, ...STEP6_PATCHES] } : {}),
 });
 // The loaded tree's modules (a patched copy's own graph for the early set; src/ itself otherwise).
 const imp = eng.src;
@@ -291,9 +337,11 @@ function scanOne(idx, atBase) {
   const hh0 = H.drawHouseholds()[idx];
   const hh = { ...hh0, patch: { ...hh0.patch, ...(START === null ? {} : { bondStart: START }), ...(TIMING === null ? {} : { withdrawalTiming: TIMING }) } };
   // --search-trigger: the searches and the --at re-run read bondDrawdownPct X; the plain keys take theirs from --trigger.
-  const searchPatch = { ...hh.patch, ...(SEARCH_TRIGGER ? { bondDrawdownPct: SEARCH_TRIGGER } : {}), ...(SEARCH_SIZING === 'net' ? { bondSizing: 'net' } : {}), ...(SEARCH_CAP ? { bondCapPct: SEARCH_CAP } : {}) };
+  // Step 6: the three settings the searches do not search are pinned (the trigger, the sizing, the cap), never inherited.
+  const searchPatch = { ...hh.patch, bondDrawdownPct: SEARCH_TRIGGER, bondSizing: SEARCH_SIZING === 'net' ? 'net' : 'gross', bondCapPct: SEARCH_CAP };
   const inputs = eng.inputsOf(searchPatch);
-  const out = { idx, name, g: hh.g, plain: {}, lines: [] };
+  const out = { idx, name, g: hh.g, plain: {}, lines: [], timing: {} };
+  let first = true;
   // The plain historical view of the household's own automatic plan at three bond reserves and each glide (no search), and the
   // Task 6 keys (owned years, buy now) beside each reserve.
   for (const key of plainKeys()) {
@@ -301,7 +349,7 @@ function scanOne(idx, atBase) {
     let extra = {};
     if (kind === 'o') {
       // AC5: the sliders that own about v years of the reserve (traditional first, then Roth), in the readout's unit.
-      const ins0 = eng.inputsOf({ ...hh.patch, bondYears: by, bondGlideYears: gl }),
+      const ins0 = eng.inputsOf({ ...hh.patch, ...pinFive(by, gl, 0, false, 0) }),
         ryt = eng.run(eng.ctxOf(ins0)).reserveYearToday,
         o = openingAccounts(ins0),
         trad = o.trad.reduce((a, x) => a + x, 0),
@@ -310,26 +358,28 @@ function scanOne(idx, atBase) {
         rest = Math.max(0, want - trad);
       extra = { bondNowTradPct: trad > 0 ? Math.round(100 * Math.min(1, want / trad)) : 0, bondNowRothPct: roth > 0 && rest > 0 ? Math.round(100 * Math.min(1, rest / roth)) : 0 };
     } else if (kind === 'n') extra = { bondBuyStart: 'now', bondBuyYears: v };
-    if (trig) extra = { ...extra, bondDrawdownPct: trig };
-    if (net) extra = { ...extra, bondSizing: 'net' };
-    if (cap) extra = { ...extra, bondCapPct: cap };
-    const ins = eng.inputsOf({ ...hh.patch, bondYears: by, bondGlideYears: gl, ...extra }),
+    const tk = performance.now();
+    const ins = eng.inputsOf({ ...hh.patch, ...pinFive(by, gl, trig, net, cap), ...extra }),
       plan = eng.autoPlan(ins).plan;
     if (!STD_MC) {
       const r = drain(historyOutcomeSteps(eng.ctxOf(ins), ins, plan)),
         st = statsOf(r.outcomes, r.survived, r.failedYears);
       out.plain[key] = { survived: r.survived, n: r.n, failedYears: r.failedYears, worst10: st.worst10, median: st.median, ...(kind === 'o' ? { sliders: extra } : {}) };
+      out.timing[key] = { hist: (performance.now() - tk) / 1000 };
       continue;
     }
     // --std-mc: the counted history loop (checked against historyOutcomeSteps at the first key), the standard projection and Monte Carlo.
     const ctx = eng.ctxOf(ins, plan ? { planMode: 'apply', plan } : {}),
       h = earlyHistory(ctx, ins, plan),
       st = statsOf(h.outcomes, h.survived, h.failedYears);
-    if (key === '0g0') {
+    // (at the first key: 0g0 in the default key list)
+    if (first) {
+      first = false;
       const r = drain(historyOutcomeSteps(eng.ctxOf(ins), ins, plan)),
         ref = statsOf(r.outcomes, r.survived, r.failedYears);
       if (JSON.stringify(ref) !== JSON.stringify(st)) throw new Error(`${name} ${key}: the counted history ${JSON.stringify(st)} differs from historyOutcomeSteps ${JSON.stringify(ref)}`);
     }
+    const th = performance.now();
     const sim = eng.run(ctx),
       m = eng.measure(ins, sim),
       infl = 1 + pct(ins.inflation);
@@ -340,9 +390,11 @@ function scanOne(idx, atBase) {
       survived: h.survived, n: h.n, failedYears: h.failedYears, worst10: st.worst10, median: st.median, ...(kind === 'o' ? { sliders: extra } : {}),
       stdReal: m.real, stdDepletedAge: m.depletedAge, mcSurvived: mc.survived, mcN: mc.pathCount,
       stdTopupBought, histTopupBought: h.topupBought, histTopupBoughtPaths: h.topupBoughtPaths,
+      mcSuccess: mc.successRate, mcP10Real: mc.bands.real[mc.bands.real.length - 1].p10,
     };
+    out.timing[key] = { hist: (th - tk) / 1000, stdMc: (performance.now() - th) / 1000 };
     // AC2: the standard projection has no drawdown, so a trigger key's end value is its X 0 key's, to the bit.
-    if (trig && !Object.is(out.plain[key].stdReal, out.plain[atX0].stdReal)) throw new Error(`${name} ${key}: the standard end value ${out.plain[key].stdReal} differs from ${atX0}'s ${out.plain[atX0].stdReal}`);
+    if (trig && atX0 in out.plain && !Object.is(out.plain[key].stdReal, out.plain[atX0].stdReal)) throw new Error(`${name} ${key}: the standard end value ${out.plain[key].stdReal} differs from ${atX0}'s ${out.plain[atX0].stdReal}`);
   }
   for (const ranking of PLAIN_ONLY ? [] : RANKINGS) {
     const t0 = performance.now();
@@ -363,7 +415,14 @@ function scanOne(idx, atBase) {
   return out;
 }
 // --- the early set (AC6): one variant's plain figures --------------------------------------------------------------------------
-const earlyKeys = () => (VARIANT === 'V0' ? ['0g0b0'] : [2, 5].flatMap((by) => EARLY_GLIDES.flatMap((gl) => BRIDGES.flatMap((b) => withTriggers(`${by}g${gl}b${b}`).flatMap(withSizing)))));
+const EARLY_SIZES = SIZES || [2, 5];
+const earlyKeys = () =>
+  VARIANT === 'V0'
+    ? ['0g0b0']
+    : KEYS
+      ? KEYS.flatMap((k) => BRIDGES.map((b) => k.replace(/^(\d+g\d+)/, `$1b${b}`)))
+      : EARLY_SIZES.flatMap((by) => (by === 0 ? BRIDGES.map((b) => `0g0b${b}`) : EARLY_GLIDES.flatMap((gl) => BRIDGES.flatMap((b) => withTriggers(`${by}g${gl}b${b}`).flatMap(withSizing)))));
+if (EARLY && KEYS && KEYS.some((k) => /[on]\d/.test(k))) throw new Error('--keys: the early set takes no o / n keys');
 const earlyKeyOrder = (a, b) => {
   // a key is "<by>g<gl>b<br>[t<X>][-net][-c<X>]": the suffixes come off before the split (the t of "-net" would split)
   const p = (k) => {
@@ -424,11 +483,12 @@ function earlyHistory(ctx, inputs, plan) {
 }
 function scanEarly(idx) {
   const hh = H.drawHouseholds(HOPTS)[idx];
-  const out = { idx, name: hh.name, g: hh.g, variant: VARIANT, plain: {}, lines: [] };
+  const out = { idx, name: hh.name, g: hh.g, variant: VARIANT, plain: {}, lines: [], timing: {} };
   earlyKeys().forEach((key, ki) => {
     const km = /^(.*?)(-net)?(?:-c(\d+))?$/.exec(key);
     const [by, gl, br, trig = 0] = km[1].split(/[gbt]/).map(Number);
-    const ins = eng.inputsOf({ ...hh.patch, ...(TIMING === null ? {} : { withdrawalTiming: TIMING }), bondYears: by, bondGlideYears: gl, bridgeBondYears: br, ...(trig ? { bondDrawdownPct: trig } : {}), ...(km[2] ? { bondSizing: 'net' } : {}), ...(km[3] ? { bondCapPct: Number(km[3]) } : {}), ...(VARIANT === 'V2' ? { bondStart: 'held' } : {}) }),
+    const tk = performance.now();
+    const ins = eng.inputsOf({ ...hh.patch, ...(TIMING === null ? {} : { withdrawalTiming: TIMING }), ...pinFive(by, gl, trig, !!km[2], km[3] ? Number(km[3]) : 0), bridgeBondYears: br, ...(VARIANT === 'V2' ? { bondStart: 'held' } : {}) }),
       plan = eng.autoPlan(ins).plan,
       ctx = eng.ctxOf(ins, plan ? { planMode: 'apply', plan } : {});
     const h = earlyHistory(ctx, ins, plan),
@@ -439,6 +499,7 @@ function scanEarly(idx) {
         ref = statsOf(r.outcomes, r.survived, r.failedYears);
       if (JSON.stringify(ref) !== JSON.stringify(st)) throw new Error(`${hh.name} ${key}: the counted history ${JSON.stringify(st)} differs from historyOutcomeSteps ${JSON.stringify(ref)}`);
     }
+    const th = performance.now();
     const sim = eng.run(ctx),
       m = eng.measure(ins, sim);
     let stdTopupYears = 0,
@@ -453,8 +514,9 @@ function scanEarly(idx) {
       survived: h.survived, n: h.n, failedYears: h.failedYears, worst10: st.worst10, median: st.median,
       histTopupYears: h.topupYears, histTopupPaths: h.topupPaths, histTopupGain: h.topupGain,
       stdReal: m.real, stdDepletedAge: m.depletedAge, stdCost: m.cost, stdTopupYears, stdTopupGain,
-      mcSurvived: mc.survived, mcN: mc.pathCount,
+      mcSurvived: mc.survived, mcN: mc.pathCount, mcSuccess: mc.successRate, mcP10Real: mc.bands.real[mc.bands.real.length - 1].p10,
     };
+    out.timing[key] = { hist: (th - tk) / 1000, stdMc: (performance.now() - th) / 1000 };
   });
   return out;
 }
@@ -531,6 +593,12 @@ if (JOBS <= 1) {
       const earlyArgs = EARLY
         ? ['--set', SET, '--variant', VARIANT, '--bridge', BRIDGES.join(','), '--mc-paths', String(MC_PATHS), ...(BASIS !== null ? ['--basis', BASIS] : []), ...(STATE !== null ? ['--state', STATE] : [])]
         : [];
+      const step6Args = [
+        ...(SIZES ? ['--sizes', SIZES.join(',')] : []),
+        ...(KEYS ? ['--keys', KEYS.join(',')] : []),
+        ...(MC_BLOCK !== null ? ['--mc-block', MC_BLOCK] : []),
+        ...(HIST_FILE !== null ? ['--hist', HIST_FILE] : []),
+      ];
       const drawArgs = [
         ...(INCOME ? ['--set', 'income'] : []),
         ...(args.includes('--sizing') ? ['--sizing', SIZINGS.join(',')] : []),
@@ -547,7 +615,7 @@ if (JOBS <= 1) {
       ];
       const c = spawn(
         process.execPath,
-        ['--conditions=us', self, '--one', `${i},${out}`, '--rankings', RANKINGS.join(','), '--glide', (EARLY ? EARLY_GLIDES : GLIDES).join(','), ...(PLAIN_ONLY ? ['--plain-only'] : []), ...(AT ? ['--at', AT] : []), ...(RETIRE_NOW_BUILD && VARIANT !== 'V3' ? ['--retire-now-build'] : []), ...earlyArgs, ...drawArgs],
+        ['--conditions=us', self, '--one', `${i},${out}`, '--rankings', RANKINGS.join(','), '--glide', (EARLY ? EARLY_GLIDES : GLIDES).join(','), ...(PLAIN_ONLY ? ['--plain-only'] : []), ...(AT ? ['--at', AT] : []), ...(RETIRE_NOW_BUILD && VARIANT !== 'V3' ? ['--retire-now-build'] : []), ...earlyArgs, ...drawArgs, ...step6Args],
         { stdio: ['ignore', 'inherit', 'inherit'] },
       );
       c.on('exit', (code) => {
@@ -562,6 +630,57 @@ if (JOBS <= 1) {
   fs.rmSync(dir, { recursive: true, force: true });
 }
 records.sort((a, b) => a.idx - b.idx);
+
+// --- Step 6: the population figures per key (--summary-defaults) and the seconds per key -------------------------------------------
+function summaryDefaults() {
+  const ks = Object.keys(records[0].plain).sort(EARLY ? earlyKeyOrder : keyOrder);
+  const sum = (k, f) => records.reduce((t, r) => t + (r.plain[k][f] || 0), 0);
+  const withMc = EARLY || STD_MC;
+  const keys = {};
+  for (const k of ks)
+    keys[k] = {
+      failedHist: sum(k, 'n') - sum(k, 'survived'),
+      failedYears: sum(k, 'failedYears'),
+      histN: sum(k, 'n'),
+      worst10: records.map((r) => r.plain[k].worst10),
+      medianSum: sum(k, 'median'),
+      ...(withMc
+        ? {
+            stdRealSum: sum(k, 'stdReal'),
+            mcFailMean: 1 - records.reduce((t, r) => t + r.plain[k].mcSuccess, 0) / records.length,
+            mcFailedPaths: sum(k, 'mcN') - sum(k, 'mcSurvived'),
+            mcN: sum(k, 'mcN'),
+            mcP10: records.map((r) => r.plain[k].mcP10Real),
+            mcP10Sum: sum(k, 'mcP10Real'),
+          }
+        : {}),
+    };
+  return {
+    meta: {
+      set: SET, variant: VARIANT, timing: TIMING, bridges: EARLY ? BRIDGES : null, stdMc: withMc, mcPaths: withMc ? MC_PATHS : null,
+      mcBlock: withMc ? (MC_BLOCK === null ? '5' : MC_BLOCK) : null, hist: HIST_FILE === null ? null : path.basename(HIST_FILE, '.json'),
+      only: ONLY, households: records.map((r) => r.name),
+    },
+    keys,
+  };
+}
+{
+  // Seconds per key, averaged over the households (each household runs in its own process).
+  const ks = Object.keys(records[0].timing || {});
+  if (ks.length) {
+    const avg = (k, f) => records.reduce((t, r) => t + ((r.timing[k] && r.timing[k][f]) || 0), 0) / records.length;
+    console.log(`
+Seconds per key per household (mean): ${ks.map((k) => `${k} hist ${avg(k, 'hist').toFixed(2)}${STD_MC || EARLY ? ` std+MC ${avg(k, 'stdMc').toFixed(2)}` : ''}`).join('; ')}`);
+  }
+}
+if (SUMMARY) {
+  const sd = summaryDefaults(),
+    text = JSON.stringify(sd);
+  console.log(`SUMMARY-DEFAULTS-BEGIN
+${text}
+SUMMARY-DEFAULTS-END`);
+  if (SUMMARY_OUT) fs.writeFileSync(SUMMARY_OUT, JSON.stringify(sd, null, 1));
+}
 
 if (EARLY) {
   // The plain figures summed over the households, per key.

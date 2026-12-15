@@ -3,6 +3,7 @@
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');
+const { PRE_STEP6_BOND } = require('./helpers/pre-step6-bond');
 
 // The cash-flow chart's display-only row fields (task 2, 2026-11-04): the pinned row hashes below are identity claims about the
 // keys their base builds recorded, so these keys are dropped before hashing (and before the held row's field check).
@@ -106,7 +107,8 @@ const withoutCashFlow = (rows) => rows.map((r) => {
   // ---- engine: every case starts from the planner's defaults (replaceState), no balances unless given ----
   // Timing pinned to 'end' for every engine case (all start from ZERO): the subject is self-employment health, and the rows
   // hashes below pin rows from before the withdrawal timing default became 'mid' (2026-11-28).
-  const ZERO = { taxable: 0, cash: 0, tradIraA: 0, tradIraB: 0, trad401kA: 0, trad401kB: 0, rothIraA: 0, rothIraB: 0, roth401kA: 0, roth401kB: 0, hysaRate: 0, withdrawalTiming: 'end' };
+  // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+  const ZERO = { ...PRE_STEP6_BOND, taxable: 0, cash: 0, tradIraA: 0, tradIraB: 0, trad401kA: 0, trad401kB: 0, rothIraA: 0, rothIraB: 0, roth401kA: 0, roth401kB: 0, hysaRate: 0, withdrawalTiming: 'end' };
   const FP = {
     ...ZERO, singlePerson: true, ageA: 50, retireAgeA: 60, incomeA: 60000, incomeKindA: 'self', acaEnabled: true, healthcare: 18000,
     stateTax: 'tx', inflation: 0, incomeGrowth: 0, k401PctA: 0, catchupPctA: 0, profitSharingPctA: 0, iraPctA: 0, megaBackdoor: false,
@@ -471,7 +473,7 @@ const withoutCashFlow = (rows) => rows.map((r) => {
     const stream = { amount: 40000, startAge: 52, endAge: 60, followGrowth: true, growth: 3, owner: 'A', kind: 'self', contribute: true, deferralType: 'traditional', deferralPct: 100, matchPct: 0, afterTaxPct: 0, personalPct: 0, profitSharingPct: 25, healthPremium: 0 };
     // Timing pinned to 'end': the hash pins this household's rows from before the timing default became 'mid' (2026-11-28).
     // bondYears 5: picked and recorded at the old default of 5 reserve years (bond reserve Step 0b); the hash below was taken at it.
-    const x = await runS({ ...legacyToAccounts({ ...US_R, acaEnabled: true }, { singlePerson: false }), incomeSources: [stream], withdrawalTiming: 'end', bondYears: 5 });
+    const x = await runS({ ...PRE_STEP6_BOND, ...legacyToAccounts({ ...US_R, acaEnabled: true }, { singlePerson: false }), incomeSources: [stream], withdrawalTiming: 'end', bondYears: 5 });
     assert.strictEqual(held(x.s0, x.s1), 0, 'no hold at a $0 deduction: nothing counted');
     // the rows pinned at 9b47b3a (sha256 of JSON.stringify(rows)): the $0 hold changed no number. Re-pinned at V145 (the free-room
     // fix) and for Batch 5 step 5b on top of it (the maintained bond reserve moves this household's rows; owner OK on the movers,
@@ -571,7 +573,7 @@ const withoutCashFlow = (rows) => rows.map((r) => {
     // a held household: tests/irmaa_appeal.js's case 15 variant (single, 66, wages 200,000 to 68, then a self stream of 128,700;
     // no ACA, IRMAA appeal years 2 and 3 hold section 5.02's deduction): first held year 2
     const HELD = {
-      stateTax: 'tx', acaEnabled: false, inflation: 0, medicalInflation: 0, hysaRate: 0, dividendYield: 0, returnRate: 0, bondReturn: 0, bondYears: 0, ...ZERO,
+      stateTax: 'tx', acaEnabled: false, inflation: 0, medicalInflation: 0, hysaRate: 0, dividendYield: 0, returnRate: 0, bondReturn: 0, ...ZERO, bondYears: 0,
       cashReserve: 0, tenure: 'rent', rent: 0, rentGrowth: 0, maintenance: 0, incomeB: 0, spending: 120000, medicareYearly: 10000, ltcEnabled: false,
       guardrailsEnabled: false, survivorEnabled: false, rothConvEnabled: false, irmaaPriorKnown: false, children: [], loans: [], oneTimeIncome: [],
       extraExpenses: [], lumpExpenses: [], spendingTiers: [], pensionYearlyA: 0, pensionYearlyB: 0, ssMonthlyA: 0, ssMonthlyB: 0, incomeGrowth: 0,
@@ -624,7 +626,7 @@ const withoutCashFlow = (rows) => rows.map((r) => {
         const ab = window.__test_runPlanMode({ planMode: 'apply', plan: { intents: bogus } });
         const absent1 = window.__test_planStats.absent;
         return { n: Object.keys(ch.intents || {}).length, same: JSON.stringify(ap.rows) === JSON.stringify(ch.rows), absent: absent1 - absent0, absentOff: JSON.stringify(ab.rows) === JSON.stringify(off.rows) };
-      }, { ...legacyToAccounts({ ...US_R, acaEnabled: true }, { singlePerson: false }), incomeSources: [stream(amount)] });
+      }, { ...PRE_STEP6_BOND, ...legacyToAccounts({ ...US_R, acaEnabled: true }, { singlePerson: false }), incomeSources: [stream(amount)] });
     let amount = 40000, r = await replay(amount);
     for (const a of [60000, 80000, 100000, 120000]) {
       if (r.n > 0) break;

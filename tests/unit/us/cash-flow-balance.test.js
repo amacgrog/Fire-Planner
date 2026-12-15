@@ -34,6 +34,7 @@ import { makeCounter } from '../helpers/count.js';
 const pickedWorld = async (on = true) => { const w = await world(); if (on) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true); return w; };
 
 const require = createRequire(import.meta.url);
+const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
 const { ACCOUNTS0, PLAN_G58, SPLIT_H1 } = require('../../helpers/plan-households.js');
 
 const NEW_COUNT = 1617;
@@ -70,7 +71,7 @@ const itBoth = (name, fn) => {
 
 async function setup(on, patch) {
   const w = await pickedWorld(on);
-  await w.setState({ bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b)
+  await w.setState({ ...PRE_STEP6_BOND, bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b); the other bond settings before Step 6 (bond reserve Step 6)
   const e = await engine(w);
   const { cashFlowParts } = await w.load('shared/core/format/cash-flow-parts.js');
   const { testHooks } = await w.load('us/core/test-hooks.js');

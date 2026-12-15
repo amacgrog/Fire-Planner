@@ -1,17 +1,25 @@
 // The bond reserve's glide (bond reserve Step 2): the input (Task 1: normalization, the reader, the plan fingerprint, the Monte Carlo seed) and the engine (Task 3).
 import { it, expect } from 'vitest';
 import { world } from '../helpers/world.js';
+import { createRequire } from 'node:module';
 
-it('normalizeState reads bondGlideYears: missing 0, rounded, clamped 0-15, bad values 0', async () => {
+const require = createRequire(import.meta.url);
+const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
+
+it('normalizeState reads bondGlideYears: missing or junk the default (a save: 0), rounded, clamped 0-15', async () => {
   const w = await world();
   const { normalizeState } = await w.load('us/ui/inputs/normalize-state.js');
-  expect(normalizeState({}).bondGlideYears).toBe(0);
+  const { defaults } = await w.load('us/core/inputs/defaults.js');
+  // a missing or junk key reads the default; a save reads it at its value before Step 6 (0), whatever the default now is
+  expect(normalizeState({}).bondGlideYears).toBe(defaults.bondGlideYears);
+  expect(normalizeState({}, { save: true }).bondGlideYears).toBe(0);
   expect(normalizeState({ bondGlideYears: '7.6' }).bondGlideYears).toBe(8);
   expect(normalizeState({ bondGlideYears: -3 }).bondGlideYears).toBe(0);
   expect(normalizeState({ bondGlideYears: 40 }).bondGlideYears).toBe(15);
-  expect(normalizeState({ bondGlideYears: 'x' }).bondGlideYears).toBe(0);
-  expect(normalizeState({ bondGlideYears: '' }).bondGlideYears).toBe(0);
-  expect(normalizeState({ bondGlideYears: null }).bondGlideYears).toBe(0);
+  for (const junk of ['x', '', null]) {
+    expect(normalizeState({ bondGlideYears: junk }).bondGlideYears).toBe(defaults.bondGlideYears);
+    expect(normalizeState({ bondGlideYears: junk }, { save: true }).bondGlideYears).toBe(0);
+  }
 });
 
 it('getBondGlideYears: no key 0, 5 stays 5', async () => {
@@ -25,7 +33,8 @@ it('the plan fingerprint counts the glide only away from 0 and with a reserve', 
   const w = await world();
   const { normalizeState } = await w.load('us/ui/inputs/normalize-state.js');
   const { planFingerprintJson } = await w.load('us/core/cliff-plan/plan-fingerprint.js');
-  const base = normalizeState({ bondYears: 2 });
+  // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+  const base = normalizeState({ ...PRE_STEP6_BOND, bondYears: 2 });
   const { bondGlideYears, ...noKey } = base;
   expect(bondGlideYears).toBe(0);
   expect(planFingerprintJson(base)).toBe(planFingerprintJson(noKey));
@@ -48,15 +57,14 @@ it('monteCarloSeed ignores bondGlideYears', async () => {
 // Under these pins the row's `expenses` is the reserve's base (`reserveSpend`, `expensesFull - lumpExpense`), so the glided target
 // of year y is `expenses × 2 × glideF(y)`. Engine runs are compared to each other or to that formula (rule 6).
 import { afterAll } from 'vitest';
-import { createRequire } from 'node:module';
 import { makeCounter } from '../helpers/count.js';
 
-const require = createRequire(import.meta.url);
 const { legacyToAccounts } = require('../../legacy_balances.js');
 const c = makeCounter();
 
+// the other bond keys off (the bond settings before Step 6); this test's subject is the reserve, not the new defaults (bond reserve Step 6)
 const BASE = {
-  singlePerson: true, ageA: 60, retireAgeA: 62, lifeExpectancyA: 90, taxable: 150000, traditional: 1300000, roth: 50000,
+  ...PRE_STEP6_BOND, singlePerson: true, ageA: 60, retireAgeA: 62, lifeExpectancyA: 90, taxable: 150000, traditional: 1300000, roth: 50000,
   bondYears: 2, bondStart: 'build', withdrawalTiming: 'end', stateTax: 'tx', acaEnabled: false, bondReturn: 0,
   rothConvEnabled: false, cliffGuardEnabled: false, ssMonthlyA: 0,
 };

@@ -44,7 +44,7 @@ function fingerprintBody(inputs, history) {
   if (bondTradPct !== 100) out.bondTradPct = bondTradPct;
   // PR 3: the bridge size counts only away from its default (0), appended after bondTradPct.
   if (bridgeBondYears !== 0) out.bridgeBondYears = bridgeBondYears;
-  // Step 2: the glide counts only away from its default (0) and with a reserve (the engine ignores it at 0 years), appended after bridgeBondYears.
+  // Step 2: the glide counts only away from 0 and with a reserve (the engine ignores it at 0 years), appended after bridgeBondYears.
   if (bondGlideYears !== 0 && rest.bondYears > 0) out.bondGlideYears = bondGlideYears;
   // Step 4: the bonds owned now count only away from 0 and only under 'build' with a reserve or a bridge (the engine reads them only
   // then: sliders left behind under 'held' stale nothing), appended after bondGlideYears, so no saved plan goes stale.

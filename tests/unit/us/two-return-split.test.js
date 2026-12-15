@@ -17,6 +17,7 @@ import { scanHouseholds } from '../helpers/scan-grid.mjs';
 const pickedWorld = async (on = true) => { const w = await world(); if (on) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true); return w; };
 
 const require = createRequire(import.meta.url);
+const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
 const { SPLIT_H1, SPLIT_ML, SPLIT_CONV } = require('../../helpers/plan-households.js');
 
 const NEW_COUNT = 190; // 180 + 10: the lever-off and skipped-split cases with the switch off (Task 4a review)
@@ -32,9 +33,10 @@ const STATS = ['intentYears', 'applied', 'skippedSide', 'skippedIneligible', 'fa
 const delta = (s0, s1) => Object.fromEntries(STATS.map((k) => [k, s1[k] - s0[k]]));
 const nullIfEmpty = (m) => (m && Object.keys(m).length ? m : null);
 
+// the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
 async function setup(patch, on = true) {
   const w = await pickedWorld(on);
-  await w.setState(patch);
+  await w.setState({ ...PRE_STEP6_BOND, ...patch });
   const { makePlan } = await w.load('us/core/cliff-plan/plan-shape.js');
   const { planStats } = await w.load('us/core/projection/engine-state.js');
   const P = await usPlan(w);

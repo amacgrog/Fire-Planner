@@ -24,6 +24,7 @@ const { chromium } = require('playwright');
 const path = require('path');
 const { plannerPath } = require('./helpers/planner-path');
 const { households, DEPLETING } = require('./helpers/plan-households');
+const { PRE_STEP6_BOND } = require('./helpers/pre-step6-bond');
 
 const args = process.argv.slice(2);
 const opt = (name) => {
@@ -49,7 +50,9 @@ const PLAN_HOUSEHOLDS = ['PLAN_G58', 'PLAN_G62'];
 // The state whose plan is kept during pass (b): it is none of the households.
 const NEVER_REFRESHED_DUMMY = { spending: 54321, retireAgeA: 61, retireAgeB: 61 };
 const LISTS = {
-  us: [...households(true), ['depleting', DEPLETING]],
+  // US: the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6). The `default` and
+  // `depleting` households are pinned too, on purpose, so a pre-Step-6 base compares cleanly (a parity tool; the default household is not pinned in general).
+  us: [...households(true), ['depleting', DEPLETING]].map(([n, p]) => [n, { ...PRE_STEP6_BOND, ...p }]),
   canada: [...households(false), ['depleting', DEPLETING]],
 };
 if (args.includes('--households')) {

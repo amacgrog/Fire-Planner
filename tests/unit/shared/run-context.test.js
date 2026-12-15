@@ -5,6 +5,7 @@ import { world } from '../helpers/world.js';
 
 const require = createRequire(import.meta.url);
 const { PLAN_G58 } = require('../../helpers/plan-households.js');
+const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
 
 const country = inject('country');
 const isUS = country === 'us';
@@ -114,7 +115,7 @@ it.runIf(isUS)('the US plan options count only when planMode is given', async ()
 
 it.runIf(isUS)('with planMode undefined the plan is the planForState plan, whatever plan is passed', async () => {
   const w = await world();
-  await w.setState(PLAN_G58);
+  await w.setState({ ...PRE_STEP6_BOND, ...PLAN_G58 }); // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
   const ctx = await w.ctx({ withPlan: true });
   expect(ctx.planMode).toBe('apply');
   expect(Object.keys(ctx.plan.intents).length > 0).toBe(true);
@@ -142,7 +143,7 @@ it('variantContext follows the kept plan identity rule', async () => {
   const { variantContext: vc1 } = await w1.load(scPath);
   const { refreshCliffPlan, planForState: pfs1 } = await w1.load('us/core/cliff-plan/planning.js');
   const { cliffPlanStore: store1 } = await w1.load('us/core/cliff-plan-store.js');
-  const s1 = await w1.setState(PLAN_G58);
+  const s1 = await w1.setState({ ...PRE_STEP6_BOND, ...PLAN_G58 }); // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
   refreshCliffPlan();
   const kept = store1.plan;
   expect(Object.keys(kept.intents).length > 0).toBe(true);
@@ -161,7 +162,7 @@ it('variantContext follows the kept plan identity rule', async () => {
   const w2 = await world();
   const { variantContext: vc2 } = await w2.load(scPath);
   const { planForState: pfs2 } = await w2.load('us/core/cliff-plan/planning.js');
-  const s2 = await w2.setState(PLAN_G58);
+  const s2 = await w2.setState({ ...PRE_STEP6_BOND, ...PLAN_G58 }); // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
   expect(s2.cliffGuardEnabled).toBe(true);
   const v2 = { ...s2, spending: 1 };
   const c2 = vc2(s2, v2);

@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { legacyToAccounts } = require('../../legacy_balances.js');
+const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
 
 export const EARLY_RATES = [0.04, 0.05];
 // Traditional / Roth / brokerage, percent of the invested total.
@@ -24,6 +25,8 @@ export function templateOf(g, opts = {}) {
   const couple = g.type === 'couple';
   const retire = couple ? 52 : 50;
   const common = {
+    // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+    ...PRE_STEP6_BOND,
     tenure: 'rent',
     rent: 0,
     stateTax: opts.stateTax || 'tx',

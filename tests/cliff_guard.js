@@ -1,6 +1,7 @@
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');
+const { PRE_STEP6_BOND } = require('./helpers/pre-step6-bond');
 const near = (a, b, tol, msg) => assert(Math.abs(a - b) <= tol, `${msg}: expected ${b} (+/-${tol}), got ${a}`);
 
 async function openPlanner() {
@@ -55,7 +56,9 @@ const taxCall = (page, patch, fn, args) =>
     }
   }, { patch, fn, args });
 
+// the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
 const BASE = {
+  ...PRE_STEP6_BOND,
   singlePerson: true, filingStatus: 'single', marryLater: false, survivorEnabled: false, children: [],
   ageA: 60, ageB: 60, retireAgeA: 60, retireAgeB: 60, lifeExpectancyA: 64, lifeExpectancyB: 64,
   inflation: 0, medicalInflation: 0, returnRate: 0, bondReturn: 0, hysaRate: 0, incomeA: 0, incomeB: 0,
@@ -316,8 +319,9 @@ const BASE = {
   // the guard must leave alone, and it lies between the same edges.
   {
     const { legacyToAccounts } = require('./legacy_balances');
+    // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
     const H = {
-      singlePerson: true, children: [], ageA: 62, ageB: 62, retireAgeA: 62, retireAgeB: 62, lifeExpectancyA: 95, lifeExpectancyB: 95,
+      ...PRE_STEP6_BOND, singlePerson: true, children: [], ageA: 62, ageB: 62, retireAgeA: 62, retireAgeB: 62, lifeExpectancyA: 95, lifeExpectancyB: 95,
       acaEnabled: true, acaEnhanced: false, stateTax: 'tx', taxable: 2000000, spending: 60000, smoothWithdrawals: true,
       withdrawalMixEnabled: false, rothConvEnabled: false, ruleOf55A: false, ruleOf55B: false, sepp72tK401A: false,
       ...legacyToAccounts({ traditional: 500000, roth: 200000 }, { singlePerson: true }),

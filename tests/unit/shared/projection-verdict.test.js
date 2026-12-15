@@ -2,6 +2,9 @@
 import { it, expect, inject, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
+import { createRequire } from 'node:module';
+
+const { PRE_STEP6_BOND } = createRequire(import.meta.url)('../../helpers/pre-step6-bond.js');
 
 const c = makeCounter();
 const EXPECTED = 87;
@@ -98,7 +101,7 @@ const AGREE = [[{}], [{ spending: 64000 }], [{ spending: 76000 }], [{ spending: 
 it('the word check agrees with the full verdict', async () => {
   const words = [];
   for (const [patch] of AGREE) {
-    const { w, state, ctxFor } = await setup({ ...patch, bondYears: 5 }); // recorded at the old default of 5 reserve years (bond reserve Step 0b)
+    const { w, state, ctxFor } = await setup({ ...(isUS ? PRE_STEP6_BOND : {}), ...patch, bondYears: 5 }); // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6); bondYears recorded at the old default of 5 (Step 0b)
     const { projectionVerdict, projectionVerdictSteps, projectionWord, projectionWordSteps } = await w.load(PV);
     const { drainSteps } = await w.load(ROOM);
     const full = projectionVerdict(state, ctxFor);

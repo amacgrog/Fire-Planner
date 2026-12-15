@@ -10,6 +10,9 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 import { usCoreFilesContaining } from '../helpers/markup.js';
+import { createRequire } from 'node:module';
+
+const { PRE_STEP6_BOND } = createRequire(import.meta.url)('../../helpers/pre-step6-bond.js');
 
 const NEW_COUNT = 111 + 29;
 const c = makeCounter();
@@ -303,6 +306,8 @@ const RETIREE = {
   // (the default 'mid' is in the hash since 2026-11-28; withdrawal-timing.test.js checks that).
   withdrawalTiming: 'end',
   // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b)
+  // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+  ...PRE_STEP6_BOND,
   bondYears: 5,
 };
 it('the Monte Carlo seed and the stored-plan fingerprint do not move for the widowed keys at their defaults', async () => {

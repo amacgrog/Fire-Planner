@@ -5,6 +5,8 @@
 const { chromium } = require('playwright');
 const assert = require('assert');
 const { plannerPath } = require('./tests/helpers/planner-path');
+// the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+const { PRE_STEP6_BOND } = require('./tests/helpers/pre-step6-bond.js');
 
 // A monthly rent at which the default household runs out even with no household spending at all.
 const RENT = 20000;
@@ -28,8 +30,11 @@ async function run(browser, file) {
     }, { id, value });
     await flush();
   };
-  // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b); the US default is 2 now, Canada's unchanged
-  if (file === 'Planner_US.html') await setField('bondYears', 5);
+  // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b); the other three are the pre-Step-6 settings
+  if (file === 'Planner_US.html') {
+    await page.evaluate((pre) => { window.__test_editState((s) => Object.assign(s, pre)); window.__test_syncControls(); }, PRE_STEP6_BOND);
+    await setField('bondYears', 5);
+  }
   const verdict = () => page.evaluate(() => window.__test_planVerdict());
   const text = () => page.locator('#planVerdictText').textContent();
   const attr = () => page.locator('#planVerdict').getAttribute('data-verdict');

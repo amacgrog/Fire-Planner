@@ -2,20 +2,28 @@
 import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
 
 const c = makeCounter();
 const crash = (order) => ({ kind: 'crash', order, crashes: [{ age: 62, drop: 75, fallYears: 2, recoverPct: 100, recoverYears: 2, inflation: 30, bondReturn: 20 }] });
 
-it('normalizeState reads bondDrawdownPct: missing 0, rounded, clamped 0-50, bad values 0', async () => {
+it('normalizeState reads bondDrawdownPct: missing or junk the default (a save: 0), rounded, clamped 0-50', async () => {
   const w = await world();
   const { normalizeState } = await w.load('us/ui/inputs/normalize-state.js');
-  c.expect(normalizeState({}).bondDrawdownPct).toBe(0);
+  const { defaults } = await w.load('us/core/inputs/defaults.js');
+  // a missing or junk key reads the default; a save reads it at its value before Step 6 (0), whatever the default now is
+  c.expect(normalizeState({}).bondDrawdownPct).toBe(defaults.bondDrawdownPct);
+  expect(normalizeState({}, { save: true }).bondDrawdownPct).toBe(0);
   c.expect(normalizeState({ bondDrawdownPct: '12.4' }).bondDrawdownPct).toBe(12);
   c.expect(normalizeState({ bondDrawdownPct: -3 }).bondDrawdownPct).toBe(0);
   c.expect(normalizeState({ bondDrawdownPct: 80 }).bondDrawdownPct).toBe(50);
-  c.expect(normalizeState({ bondDrawdownPct: 'x' }).bondDrawdownPct).toBe(0);
-  c.expect(normalizeState({ bondDrawdownPct: '' }).bondDrawdownPct).toBe(0);
-  c.expect(normalizeState({ bondDrawdownPct: null }).bondDrawdownPct).toBe(0);
+  for (const junk of ['x', '', null]) {
+    c.expect(normalizeState({ bondDrawdownPct: junk }).bondDrawdownPct).toBe(defaults.bondDrawdownPct);
+    expect(normalizeState({ bondDrawdownPct: junk }, { save: true }).bondDrawdownPct).toBe(0);
+  }
 });
 
 it('getBondDrawdownPct: no key 0, 10 stays 10', async () => {
@@ -29,7 +37,8 @@ it('the plan fingerprints count the threshold only away from 0, the end-value pl
   const w = await world();
   const { normalizeState } = await w.load('us/ui/inputs/normalize-state.js');
   const { planFingerprintJson, historyPlanFingerprint } = await w.load('us/core/cliff-plan/plan-fingerprint.js');
-  const base = normalizeState({ bondYears: 2 });
+  // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+  const base = normalizeState({ ...PRE_STEP6_BOND, bondYears: 2 });
   const { bondDrawdownPct, ...noKey } = base;
   c.expect(bondDrawdownPct).toBe(0);
   c.expect(planFingerprintJson(base)).toBe(planFingerprintJson(noKey));
@@ -60,15 +69,14 @@ it('monteCarloSeed ignores bondDrawdownPct', async () => {
 // Security, no dividends (a stock account then grows by the year's return alone), cash equal to the cash reserve. A history run
 // on a hand-made row path [year, stock%, inflation%, bond%, yield%]: bonds earn 0%, so a reserve moves only by draws, refills,
 // trims and surplus. Every drawdown is hand-computed from the path (rule 6); the engine's runs are compared to each other.
-import { createRequire } from 'node:module';
 import { engine } from '../helpers/engine.js';
 import { scanHouseholds } from '../helpers/scan-grid.mjs';
 
-const require = createRequire(import.meta.url);
 const { legacyToAccounts } = require('../../legacy_balances.js');
 
+// the other bond keys off (the bond settings before Step 6); this test's subject is the reserve, not the new defaults (bond reserve Step 6)
 const HH = {
-  singlePerson: true, ageA: 60, retireAgeA: 62, lifeExpectancyA: 90, taxable: 150000, traditional: 1300000, roth: 50000,
+  ...PRE_STEP6_BOND, singlePerson: true, ageA: 60, retireAgeA: 62, lifeExpectancyA: 90, taxable: 150000, traditional: 1300000, roth: 50000,
   bondYears: 2, bondStart: 'build', withdrawalTiming: 'end', stateTax: 'tx', acaEnabled: false, rothConvEnabled: false,
   cliffGuardEnabled: false, ssMonthlyA: 0, cash: 30000, cashReserve: 30000, dividendYield: 0,
 };
@@ -111,7 +119,7 @@ const kind = (run, y) => {
 const kinds = (run, n) => Array.from({ length: n }, (_, y) => kind(run, y));
 const near = (a, b, scale) => Math.abs(a - b) <= 1e-6 * scale;
 
-it('off is today: X 0 follows the year\'s own sign; X 0 set, the normalized default and a state without the key run the same rows', async () => {
+it('off is today: X 0 follows the year\'s own sign; X 0 set and a save without the key run the same rows', async () => {
   const off = await hist({ ...HH, bondDrawdownPct: 0 }, MAIN);
   // -30 in year 1 is down (cash first); +20, +15 and +10 are up.
   c.expect(kinds(off, 5)).toStrictEqual(['up', 'down', 'up', 'up', 'up']);
@@ -122,14 +130,18 @@ it('off is today: X 0 follows the year\'s own sign; X 0 set, the normalized defa
   // A -5% year (year 2) and a -3% year (year 3) are down: cash, then bonds.
   const p5 = path([10, 10, -5, -3, 10]);
   c.expect(kinds(await hist({ ...HH, bondDrawdownPct: 0 }, p5), 5)).toStrictEqual(['up', 'up', 'down', 'down', 'up']);
-  // The untouched default household (setState normalizes: the key is 0), X 0 set, and a state whose key was deleted after
-  // normalization (an old save the engine reads directly: getBondDrawdownPct reads 0), on the hand path and on 1929.
+  // X 0 set, a save without the key (the save migration reads it at 0), and a state whose key was deleted after normalization
+  // (an old save the engine reads directly: getBondDrawdownPct reads 0), on the hand path and on 1929.
   const { HIST } = await (await world()).load('shared/core/projection/historical-data.js');
   const i = HIST.findIndex((h) => h[0] === 1929);
   const h1929 = (y) => HIST[i + y];
   for (const [label, rowFn] of [['hand path', MAIN], ['1929', h1929]]) {
     const set0 = (await hist({ ...HH, bondDrawdownPct: 0 }, rowFn)).rows;
-    c.expect((await hist(HH, rowFn)).rows, label).toStrictEqual(set0);
+    const wSave = await world();
+    const { normalizeState } = await wSave.load('us/ui/inputs/normalize-state.js');
+    const { bondDrawdownPct: dropped, ...lacking } = legacyToAccounts(HH, null);
+    (await wSave.load('shared/core/store.js')).assignState(normalizeState(lacking, { save: true }));
+    c.expect((await engine(wSave)).simulateHistoricalRaw(rowFn).rows, label + ', a save without the key').toStrictEqual(set0);
     const w = await world();
     const st = await w.setState(legacyToAccounts(HH, null));
     delete st.bondDrawdownPct;

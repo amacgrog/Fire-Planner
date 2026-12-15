@@ -30,6 +30,8 @@
 const { chromium } = require('playwright');
 const path = require('path');
 const { pathToFileURL } = require('url');
+// the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+const { PRE_STEP6_BOND } = require('./tests/helpers/pre-step6-bond.js');
 
 let pass = 0, fail = 0;
 function ok(desc, cond, detail) {
@@ -118,7 +120,7 @@ function readSchedule() {
   await page.evaluate(() => window.__test_setRetireNowBuild(true)); // picked at the retire-now build (bond reserve Step 4)
   // Withdrawal timing pinned to 'end' for every household here: the schedules below were recorded under it (the US default is
   // 'mid' since 2026-11-28), as tests/unit/us/conv-held-by.test.js pins its households.
-  await page.evaluate(() => { window.__startState = { ...JSON.parse(JSON.stringify(window.__test_getState())), withdrawalTiming: 'end' }; });
+  await page.evaluate((pre) => { window.__startState = { ...JSON.parse(JSON.stringify(window.__test_getState())), ...pre, withdrawalTiming: 'end' }; }, PRE_STEP6_BOND);
 
   const setup = (patch) => page.evaluate((p) => {
     window.__test_setBracketSearch(true);
@@ -127,7 +129,7 @@ function readSchedule() {
     window.__test_syncControls();
     document.getElementById('themeToggleBtn').click(); // a full render
     window.__test_flushRender();
-  }, patch);
+  }, { ...PRE_STEP6_BOND, ...patch });
   // every read: no tested household reaches the "No conversion" fallback (revision 2, R2-3 step 7)
   const read = async () => {
     const x = await page.evaluate(`(${readSchedule})()`);

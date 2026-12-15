@@ -11,7 +11,7 @@ import { scenarioSnapshot } from './market-scenario-snapshot.js';
 import { normalizeState } from '#country/ui/seam-normalizeState';
 
   export function computeScenarioMetrics(scenarioState) {
-    return withTemporaryState(normalizeState(scenarioState), () => {
+    return withTemporaryState(normalizeState(scenarioState, { save: true }), () => {
       const sim = simulate();
       const retirement = sim.rows.find((r) => r.year === sim.retirementYear) || sim.rows[0],
         end = sim.rows.at(-1);
@@ -33,7 +33,7 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
     });
   }
   function computeOverlaySeriesFor(name, scenarioState) {
-    const rows = withTemporaryState(normalizeState(scenarioState), () => {
+    const rows = withTemporaryState(normalizeState(scenarioState, { save: true }), () => {
       const sim = simulate();
       return sim.rows.map((r) => ({ age: r.age, value: displayValue(r.total, r.year, r.cumFactor) }));
     });

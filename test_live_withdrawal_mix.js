@@ -56,7 +56,12 @@ function clickIfChecked(page, id) {
 }
 
 
-const { ORDER_H1, SPLIT_H1 } = require('./tests/helpers/plan-households.js');
+const H = require('./tests/helpers/plan-households.js');
+const { PRE_STEP6_BOND } = require('./tests/helpers/pre-step6-bond.js');
+// the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+// (plan-households.js pins all but the reserve length; these runs set none, so they pin the old 2)
+const ORDER_H1 = { ...PRE_STEP6_BOND, ...H.ORDER_H1 };
+const SPLIT_H1 = { ...PRE_STEP6_BOND, ...H.SPLIT_H1 };
 // SPLIT_H1 at spending 120k no longer keeps its split in the plan since the maintained bond reserve (Batch 5 step 5b); at 110k the plan keeps
 // A first at 60 again (the same household as SPLIT_H1_PLAN of tests/unit/us/two-return-split.test.js).
 const SPLIT_H1_PLAN = { ...SPLIT_H1, spending: 110000 };

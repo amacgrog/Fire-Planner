@@ -24,6 +24,30 @@ Related: [lists.md](lists.md), [module-system.md](module-system.md), [test-inven
   dropped. Any new enum-like field needs a guard here (see the
   `filingStatus`/`tenure`/`province` pattern) or a bad value can silently
   corrupt the simulation.
+- The save migration (bond reserve Step 6, US): `normalizeState(raw, { save: true })` first runs `migrateSaveBondDefaults(raw)`
+  (`src/us/core/inputs/bond-defaults-migration.js`), a shallow copy in which each bond reserve key the save lacks reads its value
+  from before Step 6 (`PRE_STEP6_BOND`: `bondYears` 2, `bondGlideYears`, `bondDrawdownPct` and `bondCapPct` 0). A new plan, Reset and a test's `setState` patch read the new `defaults` instead: `bondYears` 4, `bondGlideYears` 5, `bondDrawdownPct` 10, `bondCapPct` 20 (`bondSizing` `'gross'`); the Retirement bonds tip opens with a sentence built from them (`insertBondDefaultsTip`, `bond-buy-buttons.js`). `bondYears` lacks
+  only when the key is absent; each other key also when junk (`undefined`, `null`, `''` or a non-number). Every load path passes
+  the option: the boot load (`saved-plan.js`, `plan: 'boot'`), a scenario's Load (`scenarios.js`, `plan: 'load'`), the file import
+  into the scenario list and the scenario comparison (which also passes the live state through the migration when it compares it,
+  a no-op for a normalized state, which holds all four keys); Canada's `normalizeState(raw)` ignores it. Every other call (a new plan from
+  `null`, the test hooks, the current state with a patch) is on the exception list of `tests/normalize_state_sites.js`.
+- The note offering an old save the new defaults (bond reserve Step 6, US; `#bondDefaultsNote` above Retirement bonds,
+  `src/us/ui/inputs/bond-defaults-note.js`): the two plan-load sites set the offer in `normalizeState`, from `bondKeysLacking(raw)`
+  before the migration, and only when the migrated save has a reserve (`getBondYears` above 0: a save at 0 years is never offered
+  anything; `plan: 'load'` sets it either way, false at 0 years; `plan: 'boot'` only sets it, since the first autosave makes the save
+  complete). The flag (`bondOfferPending`, `src/us/ui/inputs/bond-defaults-flag.js`) is persisted under `storageKey +
+  '.bondDefaultsOffer'` so a reload made before choosing keeps the offer; that module imports only the storage wrapper (null
+  storage in Node, every call in a `try`). `render()` calls `syncBondDefaultsNote(state)`: shown while the flag is set and
+  `bondOfferKeys(state)` (each key still at its `PRE_STEP6_BOND` value through its getter, and differing from `defaults`; none at
+  0 years, where the engine reads neither the glide nor the cap) is non-empty; hidden during a market scenario, a move preview or at
+  0 years (the flag kept: the years box writes 0 while it is cleared or retyped, and the note comes back with the reserve); a set
+  flag with a reserve and nothing left to offer (Reset, which sets the new defaults, or each value changed by hand) is cleared. The note adds that Use marks the applied plan as made for other inputs only when it would: the state's fingerprint with
+  and without the offered keys differs (`historyPlanFingerprint` for a history plan, `storedPlanFingerprint` (`plan-optimizer.js`, the
+  status line's stale test) for an end-value one; a trigger-only offer leaves an end-value plan fresh). Use the new defaults is one `applyEdit` with the toast setting only the offered keys (an explicit
+  3 years stays); Keep mine clears the flag and writes nothing. The offer is made once: Undo after Use, a scenario Load or Reset
+  restores the values but not the note. Opening a complete saved scenario while the note is pending drops the offer (`plan: 'load'`
+  sets the flag from what that scenario lacked). The import and the comparison pass no `plan`, so they never set it.
 - `state.storedPlan` (US, Batch 5 4a; default `null`) is the saved cliff plan. `normalizeState` keeps the very object when
   `isValidStoredPlan` (`src/us/core/cliff-plan/plan-shape.js`) accepts it, else `null`; `monteCarloSeed` leaves it out by name.
   A v1 plan saved before `conv` (Batch 5 step 5b piece 3: its plan has exactly the nine earlier keys) is first migrated by
@@ -449,7 +473,7 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   same paths with and without a cut), and `fingerprintJson` drops them while the percent is 0, so no saved plan goes stale
   until a cut is set. The group summary and the printed report show the cut while it is on.
 - **Bond reserve sizing and cap (US, bond reserve Step 5).** `bondSizing` (`'gross'` default | `'net'`; a `FIELDS` choice, `manual`,
-  `mcp`, so the choice guard in `normalizeState` covers it with no explicit line) and `bondCapPct` (whole percent 0-50, default 0; a
+  `mcp`, so the choice guard in `normalizeState` covers it with no explicit line) and `bondCapPct` (whole percent 0-50, default 20 since Step 6, 0 = no cap; a
   `FIELDS` number with `min` / `max`, rounded and clamped in `normalizeState`), both after `bondYears` and before the glide, visible at
   `bondYears` 0. The sizing is a two-button group (`#bondSizeGrossBtn` / `#bondSizeNetBtn`, `wireBondBuyButtons`, active / `aria-checked`
   in `syncControls`). The readout (`#bondLadderSub`, `render.js`) says "projected net costs" under net, "Your Social Security and

@@ -16,6 +16,7 @@ import { engine } from '../helpers/engine.js';
 
 const require = createRequire(import.meta.url);
 const { legacyToAccounts } = require('../../legacy_balances.js');
+const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
 
 const BAL = () => ({
   taxable: 1000, taxableBasis: 600, bondTaxable: 200, bondTaxableBasis: 100,
@@ -66,7 +67,8 @@ it('trimBondReserve leaves a reserve at or below the target alone, and target 0 
 async function runner() {
   const w = await world();
   const isUS = w.country === 'us';
-  const st = await w.setState();
+  // the other bond keys off (the bond settings before Step 6); this test's subject is the reserve, not the new defaults (bond reserve Step 6)
+  const st = await w.setState(isUS ? PRE_STEP6_BOND : {});
   const e = await engine(w);
   const baseState = JSON.parse(JSON.stringify(st));
   const load = (patch) => {
@@ -235,7 +237,8 @@ async function fullRunner() {
   const isUS = w.country === 'us';
   // picked at the retire-now build (bond reserve Step 4): the US household's ladder is built over years 0-3, as the comment above says
   if (isUS) (await w.load('us/core/test-hooks.js')).assignRetireNowBuild(true);
-  const st = await w.setState();
+  // the other bond keys off (the bond settings before Step 6); this test's subject is the reserve, not the new defaults (bond reserve Step 6)
+  const st = await w.setState(isUS ? PRE_STEP6_BOND : {});
   const e = await engine(w);
   const baseState = JSON.parse(JSON.stringify(st));
   return {

@@ -297,7 +297,7 @@ Related: [magi-iteration.md](magi-iteration.md), [engine.md](engine.md), [us-hea
   info tip says so. Under the defaults the window is today's (bit-identical).
 - **Net sizing and the cap (bond reserve Step 5, US).** The plan is computed on the standard run, which reads `bondSizing` and
   `bondCapPct` (the reserve's targets, so the draws and the ladder's build sales they cause), so a plan made with either set differs
-  from one made without; both plan fingerprints carry each key away from its default (with a reserve), so a stored plan goes stale
+  from one made without; both plan fingerprints carry each key away from its off value (`'gross'`, 0; with a reserve), so a stored plan goes stale
   when they change. `bridgeNeed` (the conversion bridge check) still reads the bridge's gross spending.
 
 ## The stored plan and Optimize (Batch 5 step 4a, US V140)

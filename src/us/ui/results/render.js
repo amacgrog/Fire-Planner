@@ -29,6 +29,7 @@ import { openingAccounts, retirementTotal, sumSlots } from '../../core/accounts/
 import { annotateAppealRows, annotateInheritedRows, annotateSolverRows } from './table-annotations.js';
 import { renderChartView } from '../charts/chart-view.js';
 import { bondBuyYearsText } from '../inputs/fields.js';
+import { syncBondDefaultsNote } from '../inputs/bond-defaults-note.js';
 import { renderGroupSummaries } from '../inputs/render-group-summaries.js';
 import { renderSsBasisNotes } from '../inputs/ss-basis-notes.js';
 import { renderSsSurvivorNotes } from '../inputs/ss-survivor-inputs.js';
@@ -137,6 +138,8 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
       bondNote.textContent = parts.join(' ');
       bondNote.hidden = parts.length === 0;
     }
+    // The note offering an old save the new bond reserve defaults (Step 6; hidden during a market scenario or a move preview).
+    syncBondDefaultsNote(state);
     // "Bonds you own now": shown with Build and a reserve or a bridge (with a bridge and no reserve, the brokerage slider alone: the
     // bridge is brokerage only). Each readout: the slider's dollars (the opened balances, single-aware), the years of the reserve they
     // equal (reserveYearToday: one reserve year in today's dollars, the cap's unit, so a slider at the reserve's years shows exactly
@@ -184,7 +187,9 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
       glideNote = document.getElementById('bondGlideMethodNote');
     glideNote.hidden = glideNow === 0;
     glideNote.textContent = glideNow > 0 ? `Your retirement bonds move into stocks over ${glideNow} years after the reserve is complete (an exception to the "no glide path" note above; see Retirement bonds).` : '';
-    for (const el of document.querySelectorAll('.bond-glide-clause')) el.hidden = glideNow === 0;
+    for (const el of document.querySelectorAll('.bond-glide-clause, .bond-held-glide-clause')) el.hidden = glideNow === 0;
+    // The cap's clause on the shared "kept at that size" statement (a reserve of 0 years has nothing to cap).
+    for (const el of document.querySelectorAll('.bond-held-cap-clause')) el.hidden = !(bondYearsNow > 0 && getBondCapPct(state) > 0);
     // Step 3: the method panel's down-market clause shows only while the trigger is set (read through the getter: a typed value stays raw in the state).
     for (const el of document.querySelectorAll('.bond-drawdown-clause')) el.hidden = getBondDrawdownPct(state) === 0;
     const netSized = state.bondSizing === 'net' && bondYearsNow > 0,

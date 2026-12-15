@@ -11,6 +11,7 @@ import { makeCounter } from '../helpers/count.js';
 
 const require = createRequire(import.meta.url);
 const { legacyToAccounts } = require('../../legacy_balances.js');
+const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
 
 const NEW_COUNT = 188;
 const c = makeCounter();
@@ -21,7 +22,9 @@ afterAll(({}, suite) => {
 
 // The base household (the brief's): single, 60, retiring now, traditional 900,000, Roth 200,000, brokerage 400,000 with a basis of
 // 250,000 (62.5%), cash 50,000, a 2-year reserve, life to 90, timing 'end', Texas, no ACA, no cliff plan.
+// the other bond keys off (the bond settings before Step 6); this test's subject is the reserve, not the new defaults (bond reserve Step 6)
 const BASE = {
+  ...PRE_STEP6_BOND,
   singlePerson: true, ageA: 60, retireAgeA: 60, lifeExpectancyA: 90, traditional: 900000, roth: 200000, taxable: 400000, basisRatio: 62.5,
   cash: 50000, bondYears: 2, withdrawalTiming: 'end', stateTax: 'tx', acaEnabled: false, cliffGuardEnabled: false,
 };

@@ -9,6 +9,7 @@ import { usPlan } from '../helpers/us-plan.js';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
+const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
 
 const NEW_COUNT = 170;
 const c = makeCounter();
@@ -368,6 +369,8 @@ const FP_RETIREE = {
   singlePerson: true, ageA: 65, retireAgeA: 65, lifeExpectancyA: 90, incomeA: 0, spending: 40000, taxable: 800000, cash: 30000,
   inflation: 0, ssMonthlyA: 2000, ssStartAgeA: 65, stateTax: 'tx', acaEnabled: false, healthcare: 0, rothConvEnabled: false,
   // picked and recorded at the old default of 5 reserve years (bond reserve Step 0b)
+  // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+  ...PRE_STEP6_BOND,
   bondYears: 5,
 };
 it("the Monte Carlo seed is the same at every value; the fingerprint counts the key away from 'end', so the default moved it", async () => {
@@ -432,7 +435,7 @@ it('with the cliff plan and conversions on, year 0 converges to the same tax, MA
 it("at the default 'mid', apply of choose's intents reproduces choose (PLAN_G58)", async () => {
   const { PLAN_G58 } = require('../../helpers/plan-households.js');
   const w = await world();
-  await w.setState({ ...PLAN_G58, withdrawalTiming: 'mid' });
+  await w.setState({ ...PRE_STEP6_BOND, ...PLAN_G58, withdrawalTiming: 'mid' }); // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
   const { makePlan } = await w.load('us/core/cliff-plan/plan-shape.js');
   const P = await usPlan(w);
   const chosen = P.runPlanMode({ planMode: 'choose', plan: makePlan({}) });

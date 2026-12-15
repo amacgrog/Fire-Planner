@@ -1,6 +1,9 @@
 // The plan fingerprint in core/: planFingerprintJson keeps the saved plans' values, historyPlanFingerprint reads the engine's inputs raw.
 import { it, expect } from 'vitest';
 import { world } from '../helpers/world.js';
+import { createRequire } from 'node:module';
+
+const { PRE_STEP6_BOND } = createRequire(import.meta.url)('../../helpers/pre-step6-bond.js');
 
 const PATCHES = [
   [{}, '4096101906'],
@@ -18,7 +21,7 @@ async function load() {
 
 it('planFingerprintJson hashes to the values the card stored before the move', async () => {
   const { normalizeState, fnv1a32, planFingerprintJson } = await load();
-  const base = normalizeState({ bondYears: 5 }); // recorded at the old default of 5 reserve years (bond reserve Step 0b)
+  const base = normalizeState({ ...PRE_STEP6_BOND, bondYears: 5 }); // recorded at the old default of 5 reserve years (bond reserve Step 0b); the other bond settings before Step 6 (bond reserve Step 6)
   for (const [patch, hash] of PATCHES) expect(String(fnv1a32(planFingerprintJson(normalizeState({ ...base, ...patch }))))).toBe(hash);
 });
 

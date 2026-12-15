@@ -247,11 +247,11 @@ const year0Bonds = (page) => page.evaluate(() => (window.__test_flushRender(), w
       {
         const { page, errors } = await open(browser, p, base(p, { bondYears: 2 }), { width: 390, height: 844 });
         assert.strictEqual(await page.$eval('#bondBuildBtn', (e) => e.textContent), 'Build it up', 'US: the renamed Build button');
-        // The US method clause (insertBondBuyMethodClause): one span, right after its anchor in the shared methodAssumptions line.
+        // The US method clause (insertBondBuyMethodClause): one span, right after its anchor in the shared methodAssumptions line (the hidden glide and cap clauses, Step 6, are left out of the line's text).
         const clause = await page.evaluate(() => {
           const spans = document.querySelectorAll('#bondBuyMethodClause');
           const li = spans.length === 1 ? spans[0].closest('li') : null;
-          return { n: spans.length, text: spans.length === 1 ? spans[0].textContent : null, li: li ? li.textContent : null };
+          return { n: spans.length, text: spans.length === 1 ? spans[0].textContent : null, li: li ? (() => { const c = li.cloneNode(true); c.querySelectorAll('[hidden]').forEach((e) => e.remove()); return c.textContent; })() : null };
         });
         assert.strictEqual(clause.n, 1, 'US: one method clause');
         assert.strictEqual(clause.text, ' (or from now, if you choose)', 'US: the method clause text');

@@ -5,6 +5,13 @@
 // Patches over the defaults (normalizeState fills the rest). CommonJS so both the Vitest suite (createRequire) and the Playwright scripts can load it.
 const { scenarios } = require('../snapshot_scenarios.js');
 const { legacyToAccounts } = require('../legacy_balances.js');
+// PLAN_G58, ORDER_GRID (so every ORDER_*) and SPLIT_H1 (so every SPLIT_*) spread it first, without bondYears: they never set a
+// reserve length, and the suites that run them through a `{ bondYears: 5, ...patch }` setup (Step 0b: cash-flow-balance,
+// conversion-fill-draw, order-lever, plan-search) recorded them at 5, others at the default 2. A pinned 2 here would override
+// those setups' 5, so the length stays the caller's: a caller that sets none pins PRE_STEP6_BOND.bondYears itself (bond reserve
+// Step 6, Task 3b / 3c). The other three keys were off wherever they ran.
+const { PRE_STEP6_BOND } = require('./pre-step6-bond.js');
+const { bondYears: _ownLength, ...PRE_STEP6_BOND_NO_LENGTH } = PRE_STEP6_BOND;
 
 // Withdrawal timing: the US households below that were picked for a plan property (PLAN_G58, planG62, ORDER_*, SPLIT_*) pin
 // 'end', the timing they were found under (the US default is 'mid' since 2026-11-28). households()' own entries and the constants
@@ -15,7 +22,8 @@ const ACCOUNTS0 = { tradIraA: 0, tradIraB: 0, trad401kA: 0, trad401kB: 0, rothIr
 
 // `std G single 58 aca default`, converted with legacyToAccounts. Its kept plan has three `under aca400` intents (62-64).
 const PLAN_G58 = {
-  singlePerson: true, children: [], ageA: 58, ageB: 58, retireAgeA: 58, retireAgeB: 58, lifeExpectancyA: 95, lifeExpectancyB: 95,
+  // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+  ...PRE_STEP6_BOND_NO_LENGTH, singlePerson: true, children: [], ageA: 58, ageB: 58, retireAgeA: 58, retireAgeB: 58, lifeExpectancyA: 95, lifeExpectancyB: 95,
   acaEnabled: true, acaEnhanced: false, stateTax: 'tx', rothConvEnabled: true, rothConvBracket: 22, rothConvStartAge: 58,
   rothConvEndAge: 72, withdrawalMixEnabled: false, smoothWithdrawals: false, ruleOf55A: false, ruleOf55B: false,
   sepp72tK401A: false, taxable: 300000, spending: 60000, ...ACCOUNTS0, trad401kA: 1500000, rothIraA: 200000, ...END,
@@ -37,7 +45,8 @@ const DEPLETING = { spending: 120000 };
 // conversions off, so every order year is one whose natural pass converts nothing: A15 (a)) whose `choose` with
 // `levers: { order: true, split: false }` keeps traditional-first in some year.
 const ORDER_GRID = {
-  children: [], lifeExpectancyA: 95, lifeExpectancyB: 95, acaEnabled: true, acaEnhanced: false, stateTax: 'tx', smoothWithdrawals: false,
+  // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+  ...PRE_STEP6_BOND_NO_LENGTH, children: [], lifeExpectancyA: 95, lifeExpectancyB: 95, acaEnabled: true, acaEnhanced: false, stateTax: 'tx', smoothWithdrawals: false,
   withdrawalMixEnabled: false, rothConvEnabled: false, rothConvEndAge: 72, rothConvBracket: 22, ruleOf55A: false, ruleOf55B: false,
   sepp72tK401A: false, cliffGuardEnabled: true, ...ACCOUNTS0, ...END,
 };
@@ -72,7 +81,8 @@ const ORDER_H4 = { ...ORDER_H2, taxable: 300000, acaEnabled: false };
 // conversions off; guard on; withdrawal toggle on; TX` (life 100, the default). A's own return holds no income before Social
 // Security, so drawing A's traditional accounts first moves the draw off B's pension-filled return.
 const SPLIT_H1 = {
-  ...ACCOUNTS0, children: [], singlePerson: false, filingStatus: 'single', marryLater: false, ageA: 60, ageB: 60, retireAgeA: 60,
+  // the bond settings before Step 6; a household recorded or picked at them pins them (bond reserve Step 6)
+  ...PRE_STEP6_BOND_NO_LENGTH, ...ACCOUNTS0, children: [], singlePerson: false, filingStatus: 'single', marryLater: false, ageA: 60, ageB: 60, retireAgeA: 60,
   retireAgeB: 60, pensionCoverage: 'b', pensionYearlyA: 0, pensionStartAgeA: 60, pensionYearlyB: 90000, pensionStartAgeB: 60,
   trad401kA: 1000000, trad401kB: 1000000, taxable: 0, cash: 0, spending: 120000, rothConvEnabled: false, rothConvStartAge: 60,
   rothConvEndAge: 61, cliffGuardEnabled: true, withdrawalMixEnabled: true, smoothWithdrawals: false, acaEnabled: false,
