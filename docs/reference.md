@@ -8430,3 +8430,103 @@ medians, base -> new): slider 2-3 ms on both (all cards closed and open); Monte 
 -> 239 (+28%), mo 184 -> 175 (-5%). The ma and or Monte Carlo increases were the same in all three runs (not noise within a run, the
 trees ran alternately), so the new reserve shape costs those two states' simulations +28% (or) and +44% (ma) at 100 paths; no gate can fail
 on time.
+
+## Bond reserve Step 6 (PR 2): the US search and card (2026-12-15; US V243)
+
+Spec: `docs/superpowers/specs/2026-12-14-bond-reserve-step-6-defaults-design.md`, "PR 2: the US search and card"; plan
+`docs/superpowers/plans/2026-12-15-bond-reserve-step-6-pr2-search.md` (reviewed by Opus; the owner took every recommendation on
+2026-12-15, then revised O3 the same day). The US history search (`HISTORY_BOND_SEARCH` true) searches the reserve's size and glide
+again (the size and the glide as one pair, the split and the bridge as before), never below the bonds a Build plan owns now; its card
+names the reserve shapes that held up about as well on the chosen goal; the bonds tile shows the capped reserve once retired. The
+trigger, the sizing and the cap are not searched (S1). Canada is untouched (V111).
+
+**The decisions.**
+- **O1, the bonds tile (a).** Show what the reserve holds once retired. Before: the figure was the reserve at the end of the build
+  (uncapped) and the line under it said "Capped at 20% of savings: 2.6 years of projected costs funded", so the figure and the line
+  disagreed. Now, when the cap binds, the figure is that year's capped reserve (`reserveCappedAt`, nominal at the cap's first year,
+  through `displayValue` with that year's row) and the line reads "Capped at 20% of savings: 2.6 of 4 years funded; $430.9K is built
+  before retirement and the rest moves to stocks at retirement" ("is held until retirement" for a held plan retiring later; no clause
+  for a plan retiring now). The default household (synthetic, measured 2026-12-15, today's dollars): **$277.3K capped against $430.9K
+  built** ($565K nominal at 59). A later retiree on Build still sells brokerage stock to build bonds that the first retired year moves
+  back; capping the build itself is an engine change, not in this PR (reported as a follow-up).
+- **O2, the floor's measure (N6).** The smallest size in the size list (the listed sizes and the user's own, above 0) at which one
+  standard run holds every owned bond as reserve or bridge (`ownedAbove` summing to at most $2, the slider readout's own rule); the
+  user's own size when no listed size holds them all, never forced to 8; 0 unless Build, a reserve above 0 and a `bondNow*Pct` above 0.
+  Candidate 0's own shape is exempt.
+- **O3, the near shapes' reference (revised by the owner, 2026-12-15).** First built: the shapes not materially beaten by the winner.
+  Revised after measuring: the reference is **the automatic plan at the winner's settings**, so every shape (the winner's own included) is
+  ranked as that plan at the winner's other settings, and a shape is near when the reference does not beat it materially. Why: when the
+  winner is a re-ranked trial plan or an applied plan it can beat every automatic-plan shape, which left the near list as the winner's own
+  shape alone. Measured on the 48 draw households, both rankings (96 searches, 67 trial winners): **a second shape is named in 41 searches
+  instead of 21.** The result's `nearRef` has kind `'winner'` (the winner is the automatic plan) or `'auto'`; with `'auto'` the card's
+  next line adds "(each shape checked with the automatic plan at these settings)" because its counts can differ from the table, which
+  shows the winner.
+- **O4, cost.** The near phase runs outside `HISTORY_BUDGET` (at most the pair list, 13 at the defaults) and is almost all memo hits
+  (the last pass with no change tried every pair at the final settings); skipped on a budget hit (`near: []`, `next: null`).
+- **O5, copy.** Never "optimal", "best for you" or "recommended"; "held up about as well in market history on the goal ..."; a range of
+  shapes as pairs, never a range sentence; plain counts for the next shape ("ran out in N more of the n histories", "fell short in N more
+  years across the histories", "a worst 10% / median end value about P% lower"); a held plan's shapes are the glide alone; a winner of
+  no reserve from a reserve above 0 adds "The starting reserve is a general shape; on this goal your plan did as well without one."; the
+  Apply note appears only when more than one shape is near and Apply changes the size or glide; a held plan's note reads "Apply moves your reserve to stocks over G years; ..." ("Apply keeps your reserve for life; ..." at a glide of 0) instead of the clumsy "Apply sets your 5 years moved to stocks over 5"; "Every market history lasts with these
+  plans." lost its tail about both goals ranking the same.
+- **O6, a better shape found in the near phase is adopted** (it becomes the winner, as one more pass would, and the shapes are
+  classified again). It never fired: see the measurement.
+
+**Task 5, the measurement (2026-12-15).** Branch `claude/bond-step6-pr2-search-196a70` (search at 2808f2f9, scan at e733a7ca) against
+`origin/main` fb159b0a (PR #169). Node 24.21.0, Windows, one process at a time (`--jobs 1`), the two sets of 48 synthetic households
+(draw, income), both rankings (192 searches per side), the card's defaults (re-rank on, budget 100) at `--search-bond 4g5 --search-trigger
+10 --search-cap 20 --search-sizing gross`. Three sides: the branch; main with the bond search on (the scan passes `bonds: true`, main
+searches the bond settings without the floor and the near phase: the plan's and the spec's comparison); main with it off
+(`--search-bonds-off`, main's default: what a user waits today). Every status `ok` and no `budgetHit` in all 192 searches on each side.
+
+| Set | Ranking | n | Branch median / max (s) | main bonds on median / max | Branch - main on | main bonds off median / max | Branch - main off |
+|---|---|---|---|---|---|---|---|
+| draw | histSurvive | 48 | 2.61 / 5.63 | 2.41 / 5.81 | +0.20 | 0.95 / 2.22 | +1.67 |
+| draw | histWorst | 48 | 2.21 / 4.07 | 2.19 / 4.02 | +0.01 | 0.84 / 1.59 | +1.37 |
+| income | histSurvive | 48 | 2.56 / 5.07 | 2.60 / 5.53 | -0.04 | 0.81 / 1.71 | +1.75 |
+| income | histWorst | 48 | 2.61 / 5.05 | 2.64 / 5.29 | -0.03 | 0.74 / 1.53 | +1.87 |
+| all | both | 192 | 2.58 / 5.63 | 2.62 / 5.81 | -0.04 | 0.80 / 2.22 | +1.78 |
+
+**Time, plainly.** The search is **+1.78 s median over main's bonds-off default** (2.58 s against 0.80 s pooled; 3 of the 4 cells above
+the spec's 1.5 s), and **the same as main with the bond search on** (-0.04 s pooled, -0.04 to +0.20 s per cell). The cost is turning the
+bond search on, not the floor or the near phase (the near phase is memo hits, the passes converged in every household). Against the spec's
+baseline (main with bonds on, Step 4's 3.2 s at the old defaults) the acceptance criterion holds; against what the card runs today it does
+not: reported to the owner with the PR for a decision. A search ranks about 20 plans (6 with the bond search off).
+
+**What the card names** (branch, per set and ranking). Winners' shapes (0y is no reserve): draw histSurvive 0y 12, 2g0 1, 2g5 5, 3g5 3,
+4g5 8, 5g0 2, 5g5 13, 7g5 2, 8g0 1, 8g5 1; draw histWorst 0y 11, 2g0 2, 2g5 3, 3g5 4, 4g5 12, 5g0 1, 5g5 8, 7g5 4, 8g5 3; income
+histSurvive 0y 8, 2g5 9, 3g0 1, 3g5 4, 4g5 14, 5g5 7, 7g5 4, 8g5 1; income histWorst 0y 9, 2g0 1, 2g5 8, 3g5 4, 4g5 16, 5g5 6, 7g5 3, 8g5
+1. Near-list length (median / max; length 1 / 2 / 3 / 4 / 5): draw histSurvive 1 / 5 (28, 12, 6, 1, 1); draw histWorst 1 / 3 (27, 15, 6);
+income histSurvive 1 / 4 (36, 9, 1, 2); income histWorst 1 / 3 (39, 8, 1). The reference kind: winner 76, auto 116 of 192. The default
+`4g5` is near in 55 of 192 searches (50 as the winner; 5 near without winning, all income set: 4.5% net owner retires in 3 couple
+histSurvive, 5.0% net renter retires now single both rankings, 5.0% net renter retires in 5 single both rankings). 0 years wins in 40 of
+192 (draw 12 + 11, income 8 + 9; 14 of the 40 name more than one near shape), where the card adds the general-shape line. A `next` shape
+exists in 167 of 192 (the card's next line; absent in 25, 16 of them with a near list of one and every other shape ineligible or near;
+22 of the 25 are on `histWorst`: 8 draw, 14 income). The key that decided the next shape: median / worst 10% /
+failed years / survived counts of 20 / 15 / 7 / 6 (draw histSurvive), 14 / 17 / 3 / 6 (draw histWorst), 9 / 20 / 11 / 5 (income
+histSurvive), 7 / 20 / 3 / 4 (income histWorst). Every `next` is materially beaten by the reference on its deciding key. The largest
+distances: a worst 10% 42% lower (5.0% renter retires in 5 single, `histWorst`, next 7g5) and 48% lower (5.0% net owner retires now
+single, `histSurvive`, next 8g5, decided on the worst 10% after survived and failed years tie); the survived distances are "ran out in 1
+more" in 20 of 21 cases and "2 more" once.
+
+**Known limits.**
+- **The floor ignores the cap and the bridge.** It is measured at the user's own bridge (the bridge is searched without a floor, so a
+  candidate with a smaller bridge pushes owned brokerage bonds above the reserve, counted as stocks) and the placement is uncapped (at cap
+  20 the first retired year trims back, as the tile's readout already does).
+- **No scan household sets the bond sliders**, so `floor` is 0 in all 192 searches: the floor is exercised only by the unit cases in
+  `tests/unit/us/history-search.test.js`, never by the measurement.
+- **O6 never fired in 192 searches**: the winner, its settings and the ranked count equal main's bond-on search in all 192.
+- **`next` is often absent on `histWorst`** (the eligibility rules, histWorst's worst-10% floor against the current plan and the deterministic guard, leave few other shapes, and the rest are near; absent in 25 of 192 searches,
+  mostly `histWorst`).
+- At cap 20 the sizes 5, 7 and 8 can rank the same in the years the cap maintains, so a near list can name several large sizes; they
+  differ only before retirement, and the card lists them as pairs.
+
+**A pre-existing bug, found and not fixed.** With a fractional retirement age (for example `retireAgeA` 60.5) the bonds tile shows $0.
+Confirmed on `origin/main` too, so it is not from this PR; reported as a loose end in `docs/roadmap.md`.
+
+**What moved.** `tests/snapshots/ui_us.json`: the textHash / textLength of "std default", "std R" and "std R everything" (+128 characters, the Plan optimizer card's intro now names the bond settings the history goals try); no projection or rows hash moved; updated with the owner's OK, 2026-12-15, who also accepted the search time above; the history card's text
+changes only where a result has shapes to name. Tests: `tests/unit/us/history-search.test.js` (the floor, the near phase, `nearRef`,
+O6, the budget hit), `test_history_bond_range.js` (new, the card), `test_bond_reserve.js` (the tile), `test_bond_net.js` (the tile's
+"N of Y years" wording), `test_plan_optimizer_history.js` (the bond settings searched by default); the scan gained `--search-bond`,
+`--search-bonds-off` and the per-search `floor`, `near`, `next`, `nearRef`, `budgetHit` and `nextDecide` fields (see
+[test-inventory.md](architecture/test-inventory.md)).

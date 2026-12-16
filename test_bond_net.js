@@ -64,7 +64,7 @@ const undo = async (page) => { await page.click('#undoBtn'); await page.evaluate
     const rowsCap = await rowsJson(page), subCap = await readout(page);
     assert.notStrictEqual(rowsCap, rows0, 'a binding cap changes the standard rows');
     assert(/^Capped at 10% of savings/.test(subCap), 'the readout names the cap: ' + subCap);
-    const yrs = (t) => Number(/(\d+\.\d) years/.exec(t)[1]);
+    const yrs = (t) => Number(/(\d+\.\d)(?: of \d+)? years/.exec(t)[1]);
     assert(yrs(subCap) < yrs(sub0), `the capped years (${subCap}) are below the uncapped (${sub0})`);
     const rep = await reportRows(page);
     assert.strictEqual(rep.length, 1, 'the printed report shows the cap row');

@@ -30,7 +30,7 @@ const base = (p, over) => ({
 
 async function open(browser, p, saved, viewport) {
   const page = await (await browser.newContext({ viewport })).newPage();
-  await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [p.key, JSON.stringify({ state: saved, mode: 'real' })]);
+  if (saved) await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [p.key, JSON.stringify({ state: saved, mode: 'real' })]);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('file://' + path.resolve(__dirname, 'dist', p.file));
@@ -383,6 +383,88 @@ const year0Bonds = (page) => page.evaluate(() => (window.__test_flushRender(), w
       assert.strictEqual(JSON.stringify(await rowsOf(page)), JSON.stringify(off), 'US: Undo restores the projection rows');
       assert.deepStrictEqual(errors, [], 'US: page errors (glide)');
       await page.close();
+    }
+    // US only: the bonds tile when the cap binds in the first retired year (Step 6 PR 2, O1 a). The default household (4 years, glide 5,
+    // trigger 10, cap 20; a later retiree): the figure is that year's capped reserve in the display's dollars, and the line names the
+    // cap, the years and the build before retirement. With the cap off the tile is today's: the build figure and no clause.
+    {
+      const p = PLANNERS[0];
+      const { page, errors } = await open(browser, p, null, { width: 390, height: 844 });
+      const tile = (pg) => pg.evaluate(() => {
+        window.__test_flushRender();
+        const rows = window.fireProjectionRows, infl = Number(document.getElementById('inflation').value) / 100,
+          // the build ends at the peak of the bonds (the last row before retirement); the next row is the first retired year
+          r = rows.findIndex((x, i) => x.bonds > 0 && !(rows[i + 1].bonds > x.bonds)),
+          real = (i) => rows[i].bonds / Math.pow(1 + infl, rows[i].year);
+        return {
+          fig: document.getElementById('bondLadder').textContent, sub: document.getElementById('bondLadderSub').textContent,
+          first: real(r + 1), build: real(r), r,
+        };
+      });
+      const kilo = (t) => { const m = /^\$([\d.]+)([KM])$/.exec(t); return Number(m[1]) * (m[2] === 'M' ? 1e6 : 1e3); };
+      const near = (txt, x, what) => assert(Math.abs(kilo(txt) - x) <= x * 0.002 + 50, `US: ${what}: ${txt} vs ${Math.round(x)}`);
+      const capped = await tile(page);
+      assert(capped.r >= 1, 'US: the default household is a later retiree');
+      near(capped.fig, capped.first, 'the figure is the first retired year capped reserve');
+      assert(capped.first < capped.build, 'US: the capped reserve is below the build');
+      const m = /^Capped at 20% of savings: (\d\.\d) of 4 years funded; (\$[\d.]+[KM]) is built before retirement and the rest moves to stocks at retirement$/.exec(capped.sub);
+      assert(m, 'US: the line names the cap, the years and the build: ' + capped.sub);
+      near(m[2], capped.build, 'the line build figure is the row before retirement');
+      assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, 'US: no horizontal overflow at 390px with the tile line');
+      await page.locator('#bondCapPct').fill('0');
+      await page.locator('#bondCapPct').dispatchEvent('change');
+      const open0 = await tile(page);
+      near(open0.fig, open0.build, 'with no cap the figure is the build');
+      assert(/^4\.0 years of projected costs funded$/.test(open0.sub), 'US: with no cap the line is today: ' + open0.sub);
+      assert.deepStrictEqual(errors, [], 'US: page errors (capped tile)');
+      await page.close();
+    }
+    // US only: the tile's capped figure on a held plan retiring later, a plan retiring now and the future-dollars view. The expected
+    // figures come from the rows (each row's own cumFactor, or the inflation price factor when the row has none).
+    {
+      const p = PLANNERS[0];
+      const kilo = (t) => { const m = /^\$([\d.]+)([KM])$/.exec(t); return Number(m[1]) * (m[2] === 'M' ? 1e6 : 1e3); };
+      const near = (txt, x, what) => assert(Math.abs(kilo(txt) - x) <= x * 0.002 + 50, `US: ${what}: ${txt} vs ${Math.round(x)}`);
+      const read = (pg, nominal) => pg.evaluate((nom) => {
+        window.__test_flushRender();
+        const infl = Number(document.getElementById('inflation').value) / 100,
+          rows = window.fireProjectionRows.map((r) => (nom ? r.bonds : r.bonds / (r.cumFactor ?? Math.pow(1 + infl, r.year))));
+        return { fig: document.getElementById('bondLadder').textContent, sub: document.getElementById('bondLadderSub').textContent, rows };
+      }, nominal);
+      const cap = { bondCapPct: 20 };
+      // held, retiring in 5 years: the cap trims in the retirement year (row 5); the build figure is the row before
+      {
+        const { page, errors } = await open(browser, p, base(p, { ...cap, bondStart: 'held' }), { width: 390, height: 844 });
+        const t = await read(page, false);
+        near(t.fig, t.rows[5], 'held plan: the figure is the retirement year capped reserve');
+        const m = /^Capped at 20% of savings: \d\.\d of 5 years funded; (\$[\d.]+[KM]) is held until retirement and the rest moves to stocks at retirement$/.exec(t.sub);
+        assert(m, 'US: the held line: ' + t.sub);
+        near(m[1], t.rows[4], 'held plan: the line figure is the row before retirement');
+        assert.deepStrictEqual(errors, [], 'US: page errors (held capped tile)');
+        await page.close();
+      }
+      // retiring now on Build: the day-one reserve is already capped, so the line says so, with no build clause
+      {
+        const { page, errors } = await open(browser, p, base(p, { ...cap, retireAgeA: 55, bondStart: 'build' }), { width: 390, height: 844 });
+        const t = await read(page, false);
+        assert(/^Capped at 20% of savings: \d\.\d of 5 years funded$/.test(t.sub), 'US: the retire-now line: ' + t.sub);
+        assert(t.rows.slice(0, 8).some((x) => Math.abs(kilo(t.fig) - x) <= x * 0.002 + 50), `US: the retire-now figure ${t.fig} is a row's reserve`);
+        assert.deepStrictEqual(errors, [], 'US: page errors (retire-now capped tile)');
+        await page.close();
+      }
+      // the default household in future dollars: the figure is the row's nominal bonds
+      {
+        const { page, errors } = await open(browser, p, null, { width: 1280, height: 900 });
+        await page.click('#dollarModeBtn');
+        await page.click('#nominalBtn');
+        const t = await read(page, true), peak = t.rows.findIndex((x, i) => x > 0 && !(t.rows[i + 1] > x));
+        near(t.fig, t.rows[peak + 1], 'future dollars: the figure is the first retired year nominal reserve');
+        const m = /is built before retirement/.test(t.sub) && /(\$[\d.]+[KM]) is built/.exec(t.sub);
+        assert(m, 'US: the future-dollars line: ' + t.sub);
+        near(m[1], t.rows[peak], 'future dollars: the line build figure is nominal');
+        assert.deepStrictEqual(errors, [], 'US: page errors (future dollars tile)');
+        await page.close();
+      }
     }
   } finally {
     await browser.close();

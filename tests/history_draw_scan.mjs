@@ -73,6 +73,15 @@
 //     --search-trigger X: the history searches (and the --at re-run of the base winner) run with bondDrawdownPct X (0-50, default 0),
 //              so they rank plans with the trigger set (the trigger itself is not searched). --trigger sets only the plain keys: with a
 //              non-zero --trigger and the searches on (no --plain-only), --search-trigger must be given, or the scan stops.
+//     --search-bond <size>g<glide> (e.g. 4g5): the history searches (and the --at re-run) start from bondYears <size> and bondGlideYears <glide>
+//              (searchPatch), because draw-households.mjs pins bondYears 5 and no glide: without it candidate 0 is 5g0 and a size such as 4 is
+//              not in the search's pair list. The plain keys do not read it.
+//     The search line also prints the owned-bonds floor, the near shapes (`near`, as <size>g<glide> keys), `next` (key and its stats) and
+//              the winner's kind (auto, current, trial ...), and the near set's reference kind (`nearRef`: winner, or auto for the automatic
+//              plan at the winner's settings); a base commit without those fields prints `-`. The JSON line also carries `budgetHit`,
+//              `nearRefStats` (the reference's stats) and `nextDecide` ({ key, win }: historyDecidingKey(ranking, reference, next, true),
+//              the key the card's next line reads).
+//     --search-bonds-off: the history searches run with bonds: false (the bond settings are not searched: the default before Step 6 PR 2).
 //
 // It imports only modules that exist on the commit before the failed-years key (history-search.js, history-rank.js), so the same
 // file runs on that base commit: a stats object without `failedYears` prints `-`. It also runs on a base without the glide field
@@ -114,6 +123,8 @@ const JSON_OUT = opt('--json', null),
   SEARCH_TRIGGER = Number(opt('--search-trigger', 0)),
   SEARCH_SIZING = opt('--search-sizing', null),
   SEARCH_CAP = Number(opt('--search-cap', 0)),
+  SEARCH_BOND = opt('--search-bond', null),
+  SEARCH_BONDS = !args.includes('--search-bonds-off'),
   SIZES = args.includes('--sizes') ? opt('--sizes').split(',').map(Number) : null,
   KEYS = args.includes('--keys') ? [...new Set(opt('--keys').split(','))] : null,
   MC_BLOCK = opt('--mc-block', null),
@@ -129,6 +140,7 @@ if (HIST_FILE !== null) process.env.SCAN_HIST = HIST_FILE;
 if (!opt('--trigger', '0').split(',').map(Number).every((x) => Number.isInteger(x) && x >= 0 && x <= 50)) throw new Error('bad --trigger');
 if (TIMING !== null && !['end', 'mid', 'start'].includes(TIMING)) throw new Error('bad --timing');
 if (!(Number.isInteger(SEARCH_TRIGGER) && SEARCH_TRIGGER >= 0 && SEARCH_TRIGGER <= 50)) throw new Error('bad --search-trigger');
+if (SEARCH_BOND !== null && !(/^\d{1,2}g\d{1,2}$/.test(SEARCH_BOND) && SEARCH_BOND.split('g').every((x) => Number(x) <= 15))) throw new Error('bad --search-bond (<size>g<glide>, each 0-15, e.g. 4g5)');
 if (SEARCH_SIZING !== null && !['gross', 'net'].includes(SEARCH_SIZING)) throw new Error('bad --search-sizing');
 if (!(Number.isInteger(SEARCH_CAP) && SEARCH_CAP >= 0 && SEARCH_CAP <= 50)) throw new Error('bad --search-cap');
 // --trigger reaches only the plain keys: a search run with it and no --search-trigger would rank at X 0 without saying so.
@@ -284,7 +296,7 @@ const eng = await loadEngine({
 // The loaded tree's modules (a patched copy's own graph for the early set; src/ itself otherwise).
 const imp = eng.src;
 const { historySearchSteps } = await imp('us/core/optimizer/history-search.js');
-const { historyOutcomeSteps, statsOf, projectionYearsOf } = await imp('us/core/optimizer/history-rank.js');
+const { historyOutcomeSteps, statsOf, projectionYearsOf, historyDecidingKey } = await imp('us/core/optimizer/history-rank.js');
 
 const drain = (gen) => {
   let r;
@@ -339,6 +351,11 @@ function scanOne(idx, atBase) {
   // --search-trigger: the searches and the --at re-run read bondDrawdownPct X; the plain keys take theirs from --trigger.
   // Step 6: the three settings the searches do not search are pinned (the trigger, the sizing, the cap), never inherited.
   const searchPatch = { ...hh.patch, bondDrawdownPct: SEARCH_TRIGGER, bondSizing: SEARCH_SIZING === 'net' ? 'net' : 'gross', bondCapPct: SEARCH_CAP };
+  if (SEARCH_BOND !== null) {
+    const [sz, gl] = SEARCH_BOND.split('g').map(Number);
+    searchPatch.bondYears = sz;
+    searchPatch.bondGlideYears = gl;
+  }
   const inputs = eng.inputsOf(searchPatch);
   const out = { idx, name, g: hh.g, plain: {}, lines: [], timing: {} };
   let first = true;
@@ -398,9 +415,19 @@ function scanOne(idx, atBase) {
   }
   for (const ranking of PLAIN_ONLY ? [] : RANKINGS) {
     const t0 = performance.now();
-    const res = drain(historySearchSteps(eng.ctxOf(inputs), { ranking, bonds: true }));
+    const res = drain(historySearchSteps(eng.ctxOf(inputs), { ranking, bonds: SEARCH_BONDS }));
     const line = { name, ranking, status: res.status, secs: (performance.now() - t0) / 1000, ranked: res.ranked, settings: res.settings, isNow: res.isNow };
     if (res.status === 'ok') {
+      // Step 6 PR 2: the floor, the near shapes, `next` and the winner's kind (absent on an older base commit).
+      const shapeKey = (s) => (s.bondYears === 0 ? '0g0' : `${s.bondYears}g${s.bondGlideYears}`);
+      line.floor = res.floor;
+      line.near = res.near ? res.near.map(shapeKey) : null;
+      line.next = res.next ? { key: shapeKey(res.next), stats: res.next.stats } : null;
+      line.winnerKind = res.winner;
+      line.nearRef = res.nearRef ? res.nearRef.kind : null;
+      line.budgetHit = res.budgetHit;
+      line.nearRefStats = res.nearRef ? res.nearRef.stats : null;
+      line.nextDecide = res.next && res.nearRef && historyDecidingKey ? historyDecidingKey(ranking, res.nearRef.stats, res.next.stats, true) : null;
       line.win = res.stats.winner;
       line.now = res.stats.now;
       const base = atBase && atBase.get(`${name}|${ranking}`);
@@ -541,6 +568,7 @@ const printRecord = (rec) => {
         `  ${l.ranking}: bond ${l.settings.bondYears}y trad ${l.settings.bondTradPct}% bridge ${l.settings.bridgeBondYears}y glide ${f2(l.settings.bondGlideYears)}y conv ${l.settings.rothConvEnabled ? 'on' : 'off'}` +
           ` | now ${sn(l.now)} win ${sn(l.win)} | failedYears now ${f2(l.now.failedYears)} win ${f2(l.win.failedYears)} | worst10 ${money(l.win.worst10)} median ${money(l.win.median)}` +
           ` | ranked ${l.ranked} | ${l.secs.toFixed(1)} s` +
+          ` | winner ${l.winnerKind === undefined ? '-' : l.winnerKind} floor ${l.floor === undefined ? '-' : l.floor} near [${l.near ? l.near.join(' ') : '-'}] next ${l.next ? `${l.next.key} ${sn(l.next.stats)}` : '-'} ref ${l.nearRef ? l.nearRef : '-'}` +
           (l.atBase ? ` | base settings on head: ${sn(l.atBase)} fy ${f2(l.atBase.failedYears)}` : ''),
       );
 };
@@ -610,6 +638,8 @@ if (JOBS <= 1) {
         ...(TRIGGERS.length ? ['--trigger', TRIGGERS.join(',')] : []),
         ...(TIMING !== null ? ['--timing', TIMING] : []),
         ...(args.includes('--search-trigger') ? ['--search-trigger', String(SEARCH_TRIGGER)] : []),
+        ...(SEARCH_BOND !== null ? ['--search-bond', SEARCH_BOND] : []),
+        ...(SEARCH_BONDS ? [] : ['--search-bonds-off']),
         ...(SEARCH_SIZING !== null ? ['--search-sizing', SEARCH_SIZING] : []),
         ...(args.includes('--search-cap') ? ['--search-cap', String(SEARCH_CAP)] : []),
       ];

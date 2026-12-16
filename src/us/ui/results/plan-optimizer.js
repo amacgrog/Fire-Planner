@@ -239,6 +239,63 @@ import { render } from './render.js';
     const text = parts.join('; ');
     return text[0].toUpperCase() + text.slice(1) + '.';
   }
+  // A reserve shape in words (Step 6 PR 2, O5): "4 years moved to stocks over 5", "4 years kept for life", "no reserve"; a held plan's
+  // (the glide alone is searched) "your 4 years ..."; `short` drops the repeated "moved to stocks" ("3 years over 5").
+  function shapeText(s, held, short) {
+    if (held) return `your ${years(s.bondYears)} ${s.bondGlideYears > 0 ? `moved to stocks over ${s.bondGlideYears}` : 'kept for life'}`;
+    if (s.bondYears === 0) return 'no reserve';
+    return `${years(s.bondYears)} ${s.bondGlideYears > 0 ? (short ? '' : 'moved to stocks ') + `over ${s.bondGlideYears}` : 'kept for life'}`;
+  }
+  // The "next shape" sentence: how far the first shape outside the near list fell behind the reference on the key that decides
+  // between them, in plain counts ('' when no key decides, which a near phase never produces).
+  function nextText(r, held) {
+    const ref = r.nearRef.stats,
+      x = r.next.stats,
+      d = historyDecidingKey(r.ranking, ref, x, true);
+    if (d === null || !d.win) return '';
+    const pct = (a, b) => (a > 0 ? Math.max(1, Math.round((100 * (a - b)) / a)) : 0);
+    let what;
+    if (d.key === 'survived') what = `ran out in ${ref.survived - x.survived} more of the ${ref.n} histories`;
+    else if (d.key === 'failedYears') {
+      const f = x.failedYears - ref.failedYears;
+      what = `fell short in ${f} more year${f === 1 ? '' : 's'} across the histories`;
+    } else {
+      const label = d.key === 'worst10' ? 'worst 10%' : 'median end value',
+        p = pct(ref[d.key], x[d.key]);
+      what = p > 0 ? `had a ${label} about ${p}% lower` : `had a lower ${label}`;
+    }
+    return `The next shape, ${shapeText(r.next, held)}, ${what}${r.nearRef.kind === 'auto' ? ' (each shape checked with the automatic plan at these settings).' : '.'}`;
+  }
+  // The reserve-shape lines of a history result (Step 6 PR 2): the shapes that held up about as well on the goal, whether yours is
+  // one, the next shape's distance, a winner with no reserve, and the Apply note. A range of shapes, never one "optimal" figure.
+  function shapeLines(r) {
+    const lines = [],
+      held = r.searched.includes('bondGlideYears') && !r.searched.includes('bondYears'),
+      goal = HISTORY_LABEL[r.ranking];
+    if (r.near.length > 0) {
+      // "moved to stocks" is dropped only after a shape in this sentence has said it
+      let said = false;
+      const names = r.near.map((x) => {
+        const t = shapeText(x, held, said);
+        if (!held && x.bondYears > 0 && x.bondGlideYears > 0) said = true;
+        return t;
+      });
+      if (r.near.length > 1) lines.push(`These reserve shapes held up about as well in market history on the goal '${goal}': ${names.join('; ')}.`);
+      else lines.push(`This reserve shape held up best in market history on the goal '${goal}': ${names[0]}.`);
+      if (r.near.some((x) => x.isYours)) lines.push(r.near.length > 1 ? 'Your current reserve is one of them.' : 'It is your current reserve.');
+      if (r.next !== null && r.nearRef !== null) {
+        const t = nextText(r, held);
+        if (t) lines.push(t);
+      }
+    }
+    if (r.settings.bondYears === 0 && r.from.bondYears > 0) lines.push('The starting reserve is a general shape; on this goal your plan did as well without one.');
+    if (r.near.length > 1 && offerOf(r).offer && (r.changed.includes('bondYears') || r.changed.includes('bondGlideYears'))) {
+      // a held plan searches the glide alone: its note says what Apply does to the reserve, not "sets your N years moved ... over G"
+      const what = held ? (r.settings.bondGlideYears > 0 ? `moves your reserve to stocks over ${years(r.settings.bondGlideYears)}` : 'keeps your reserve for life') : `sets ${shapeText(r.settings, held)}`;
+      lines.push(`Apply ${what}; the other shapes held up about as well on this goal, so you can set one yourself under Retirement bonds.`);
+    }
+    return lines;
+  }
   // The summary of a history result: the settings it changes (or what wins at the current settings), then the notes. Candidate 0
   // winning as the automatic plan (`isNow`, no applied plan in use): with no applied plan, what runs already ranks best; with one the
   // guard does not use (stale or beaten), Apply clears it.
@@ -250,7 +307,7 @@ import { render } from './render.js';
     else if (r.isNow) lines.push('Your applied plan is not in use on these inputs; the automatic plan ranks best. Apply clears it.');
     else if (r.winner === 'trial') lines.push('A different plan at your current settings ranks better on this goal.');
     else lines.push('The automatic plan at your current settings ranks better on this goal than your applied plan.');
-    if (r.allSurvived) lines.push('Every market history lasts with these plans, so both history goals rank the same way.');
+    if (r.allSurvived) lines.push('Every market history lasts with these plans.');
     const under = (st) => st.survived < 0.9 * st.n;
     if (r.ranking === 'histWorst' && (under(r.stats.winner) || under(r.stats.now))) lines.push('Fewer than 9 in 10 market histories last; ranked by how many do, then by the years they fall short.');
     const wf = r.stats.winner,
@@ -267,6 +324,7 @@ import { render } from './render.js';
       else if (wf.survived > nf.survived) lines.push('More histories last with this plan, though the ones that run out fall short for more years in all than with your plan now.');
     }
     if (r.budgetHit) lines.push(`The search stopped at its limit of ${r.budget} plans; this is the best it found.`);
+    lines.push(...shapeLines(r));
     return lines.join(' ');
   }
   // Draws a history search result into the card: the summary, the plan in words, the history table and Apply.
