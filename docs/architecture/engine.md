@@ -625,7 +625,9 @@ Carlo seeds and fingerprints: the keys are left out of `monteCarloSeed` by name)
   `uiWeeksAfterStart(Math.min(52, weeks), m)` weeks; a row with months follows the Row months bullet below.
 - **The records skip the stub.** A stub year 0 records no guardrail baseline (`recordOwnNeed` gets `lumpYear || stub`; the direct
   `recordGuardrailWithdrawal` calls are behind `!stub`), and `firstWithdrawal` compares against `firstYear` (1 when the plan is retired
-  in year 0 and year 0 is a stub, else `retirementYear`), a loop invariant. A reader showing a yearly amount from "the retirement
+  in year 0 and year 0 is a stub, else the first year the loop counts as not working: a retirement at 5.5 works year 5 and
+  first draws in year 6; it counts the ages up as the loop does, since `Math.ceil(retirementYear)` is a year late when a fractional
+  current age makes the subtraction land just above a whole number, 32.2 - 20.2), a loop invariant. A reader showing a yearly amount from "the retirement
   row" uses the next row when that row has `share`; balances still come from the chosen row.
 - **The row.** `row.share` is set only in a stub year and `row.preStartTaxPaid` only when > 0 (the `row.unemploymentBenefit`
   convention): readers use `row.share ?? 1` and `row.preStartTaxPaid ?? 0`. `row.ss` / `row.pension` (and Canada `row.benefits`) are

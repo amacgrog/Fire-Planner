@@ -80,7 +80,7 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
     // held is the choice for someone who already owns the bonds (held is opt-in; the buttons follow state.bondStart).
     const bondNote = document.getElementById('bondStartNote'),
       bondYearsNow = getBondYears(state);
-    bondNote.hidden = !(selected.retirementYear === 0 && state.bondStart === 'build' && bondYearsNow > 0);
+    bondNote.hidden = !(selected.retirementYear < 1 && state.bondStart === 'build' && bondYearsNow > 0);
     if (!bondNote.hidden) {
       const n = Math.ceil(bondYearsNow);
       bondNote.textContent = `You retire this year: the reserve is built over your first ${n === 1 ? 'year' : n + ' years'}. Choose held if you already own these bonds.`;
