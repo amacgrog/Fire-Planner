@@ -141,6 +141,38 @@ const year0Bonds = (page) => page.evaluate(() => (window.__test_flushRender(), w
         assert.deepStrictEqual(small.errors, [], 'US: page errors (small accounts)');
         await small.page.close();
       }
+      // A fractional retirement age (60.5, a retirement year of 5.5): the bonds tile reads the build's last whole year, row 4 (rows carry
+      // whole years, so the old lookup at 4.5 missed and the tile read year 0's $0). US: with the cap off the figure is row 4; with the
+      // cap at 20 the figure is the first retired year's (row 5) capped reserve and the line's build figure is row 4.
+      {
+        // a bare "$0" (the old miss) parses as 0, so the near check fails with its own message
+        const kilo = (t) => { const m = /^\$([\d.]+)([KM]?)$/.exec(t); return Number(m[1]) * (m[2] === 'M' ? 1e6 : m[2] === 'K' ? 1e3 : 1); };
+        const near = (txt, x, what) => assert(Math.abs(kilo(txt) - x) <= x * 0.002 + 50, `${p.name}: ${what}: ${txt} vs ${Math.round(x)}`);
+        const read = (pg) => pg.evaluate(() => {
+          window.__test_flushRender();
+          const infl = Number(document.getElementById('inflation').value) / 100,
+            rows = window.fireProjectionRows.map((r) => r.bonds / (r.cumFactor ?? Math.pow(1 + infl, r.year)));
+          return { fig: document.getElementById('bondLadder').textContent, sub: document.getElementById('bondLadderSub').textContent, rows };
+        });
+        const capOff = p.name === 'US' ? { bondCapPct: 0 } : {};
+        const { page, errors } = await open(browser, p, base(p, { retireAgeA: 60.5, ...capOff }), { width: 1280, height: 900 });
+        const t = await read(page);
+        assert(t.rows[4] > 0, `${p.name}: the half-year retiree's build holds bonds in row 4`);
+        near(t.fig, t.rows[4], 'fractional retirement age: the figure is the build\'s last year');
+        assert(/^\d\.\d years of projected costs funded$/.test(t.sub) && !/^0\.0/.test(t.sub), `${p.name}: fractional retirement age: the line (${t.sub})`);
+        assert.deepStrictEqual(errors, [], `${p.name}: page errors (fractional retirement age)`);
+        await page.close();
+        if (p.name === 'US') {
+          const c = await open(browser, p, base(p, { retireAgeA: 60.5, bondCapPct: 20 }), { width: 1280, height: 900 });
+          const tc = await read(c.page);
+          near(tc.fig, tc.rows[5], 'fractional retirement age, capped: the figure is the first retired year');
+          const m = /^Capped at 20% of savings: \d\.\d of 5 years funded; (\$[\d.]+[KM]) is built before retirement and the rest moves to stocks at retirement$/.exec(tc.sub);
+          assert(m, 'US: fractional retirement age, capped: the line: ' + tc.sub);
+          near(m[1], tc.rows[4], 'fractional retirement age, capped: the line build figure is row 4');
+          assert.deepStrictEqual(c.errors, [], 'US: page errors (fractional retirement age, capped)');
+          await c.page.close();
+        }
+      }
     }
     // US only: the traditional/Roth split slider. At 80 with Roth money the rows change vs 100 and the note is empty; with no Roth
     // money the reserve holds 100/0 and the note says Roth fell short; no horizontal overflow at 390x844 with the slider in view.

@@ -13,6 +13,7 @@ import { dynApplyVisibility } from '../../../shared/ui/inputs/dynamic-lists.js';
 import { displayValue } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
 import { getBondYears } from '../../../shared/core/projection/year-factors.js';
+import { reserveReadoutYear } from '../../../shared/core/withdrawals/bond-ladder.js';
 import { renderTable } from '../../../shared/ui/results/projection-table.js';
 import { computeCountedEstimateIds, markDefaultFields, renderEstimateBadges } from '../../../shared/ui/inputs/estimate-badges.js';
 import { renderEstimateReview } from '../../../shared/ui/inputs/estimate-review.js';
@@ -67,8 +68,9 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
     document.getElementById('lastsSub').textContent = selected.depletedAge
       ? 'Projected shortfall begins'
       : 'No projected depletion';
-    const preRetirement = selected.rows.find((r) => r.year === selected.retirementYear - 1),
-      bondRow = preRetirement || retirement,
+    // The build's last year (reserveReadoutYear: rows carry whole years, so a fractional retirementYear never matches R - 1).
+    const bondRowYear = reserveReadoutYear(selected.retirementYear),
+      bondRow = selected.rows.find((r) => r.year === bondRowYear) || retirement,
       bondAtRetirement = bondRow.bonds;
     document.getElementById('bondLadder').textContent = compact(
       displayValue(bondAtRetirement, bondRow.year, bondRow.cumFactor),
