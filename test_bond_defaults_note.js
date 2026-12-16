@@ -10,9 +10,10 @@ const { pathToFileURL } = require('url');
 
 const KEY = 'fireCouplePlanner.massachusettsOffline.v1';
 const FLAG = KEY + '.bondDefaultsOffer';
-// The test's own marker: the save is seeded once per context. It lives in localStorage, not sessionStorage, so the reload's
-// wait below covers it too (a sessionStorage marker written just before a reload can miss it on CI, and the save is re-seeded).
+// The test's own marker: the save is seeded once per context (a reload re-seeds from reload()'s carry, below, either way).
 const SEEDED = '__test_bondNoteSeeded';
+// The prefix of window.name that carries the save and the flag across reload() (window.name survives a reload in the same tab).
+const CARRY = '__test_bondNoteCarry:';
 // A synthetic single person; each case adds its own bond keys.
 const HH = {
   singlePerson: true, ageA: 50, retireAgeA: 55, lifeExpectancyA: 90, incomeA: 90000, spending: 50000, tenure: 'rent', rent: 1500,
@@ -28,18 +29,28 @@ function ok(desc, cond, detail) {
   }
 }
 
-// Seeds the save once per context (a reload keeps what the page itself saved), then opens the planner.
+// Seeds the save once per context, then opens the planner. On a reload() the carried save and flag are written back before the
+// planner reads its storage (a null flag is removed).
 async function open(browser, bond, viewport = { width: 1280, height: 900 }) {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
   page.on('dialog', (d) => d.accept());
-  await page.addInitScript(([k, v, m]) => {
-    if (localStorage.getItem(m)) return;
-    localStorage.setItem(k, v);
-    localStorage.setItem(m, '1');
-  }, [KEY, JSON.stringify({ state: { ...HH, ...bond }, mode: 'real' }), SEEDED]);
+  await page.addInitScript(([k, v, m, f, c]) => {
+    if (!localStorage.getItem(m)) {
+      localStorage.setItem(k, v);
+      localStorage.setItem(m, '1');
+    }
+    if (window.name.startsWith(c)) {
+      const [save, flag] = JSON.parse(window.name.slice(c.length));
+      window.name = '';
+      if (save === null) localStorage.removeItem(k);
+      else localStorage.setItem(k, save);
+      if (flag === null) localStorage.removeItem(f);
+      else localStorage.setItem(f, flag);
+    }
+  }, [KEY, JSON.stringify({ state: { ...HH, ...bond }, mode: 'real' }), SEEDED, FLAG, CARRY]);
   await page.goto(pathToFileURL(path.resolve(__dirname, 'dist', 'Planner_US.html')).href);
   await ready(page);
   return { context, page };
@@ -47,18 +58,16 @@ async function open(browser, bond, viewport = { width: 1280, height: 900 }) {
 async function ready(page) {
   await page.waitForFunction(() => Array.isArray(window.fireProjectionRows) && typeof window.__test_flushRender === 'function');
 }
-// Writes the pending autosave now (pagehide flushes it), then reloads. Chromium commits a page's localStorage writes to the
-// browser process asynchronously, so a reload right after the flush can read the value from before it (seen on CI): a second
-// page in the same context (the landing page, which runs no planner) waits until it sees the save and the flag as written.
+// Writes the pending autosave now (pagehide flushes it), then reloads with what the page saved. Chromium commits a page's
+// localStorage writes to the browser process asynchronously, so a reload right after the flush could read the value from before
+// it, and waiting for a second page to see the write timed out on CI: so the page's save and flag ride across the reload in
+// window.name, and open()'s init script writes them back before the planner reads them. What the test checks is unchanged: the
+// next load reads what this page saved.
 async function reload(page) {
-  const want = await page.evaluate(([k, f]) => {
+  await page.evaluate(([k, f, c]) => {
     dispatchEvent(new Event('pagehide'));
-    return [localStorage.getItem(k), localStorage.getItem(f)];
-  }, [KEY, FLAG]);
-  const probe = await page.context().newPage();
-  await probe.goto(pathToFileURL(path.resolve(__dirname, 'dist', 'index.html')).href);
-  await probe.waitForFunction(([k, f, m, w]) => localStorage.getItem(k) === w[0] && localStorage.getItem(f) === w[1] && localStorage.getItem(m) === '1', [KEY, FLAG, SEEDED, want]);
-  await probe.close();
+    window.name = c + JSON.stringify([localStorage.getItem(k), localStorage.getItem(f)]);
+  }, [KEY, FLAG, CARRY]);
   await page.reload();
   await ready(page);
 }

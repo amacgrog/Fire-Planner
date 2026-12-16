@@ -445,6 +445,24 @@ it('bridgeAtRetirement is the counter at the bond row (a late-retiring held plan
   expect(Math.abs(a.trace[row.year].bondTaxable - a.trace[row.year].bridgeBonds - offTrace.bondTaxable) <= 1e-6).toBe(true);
 });
 
+it('the build fill records at a fractional retirement age (55.5): bondSplitHeld, bridgeFilled and bridgeShortfall are recorded in the build\'s last year', async () => {
+  const build = (over = {}) => ({
+    singlePerson: true, ageA: 50, retireAgeA: 55.5, lifeExpectancyA: 80, incomeA: 120000, taxable: 100000, traditional: 600000, roth: 300000,
+    cash: 50000, cashReserve: 30000, spending: 55000, bondYears: 4, bondReturn: 3, inflation: 3, stateTax: 'tx', bondStart: 'build', bridgeBondYears: 3, ...over,
+  });
+  const a = await run(build());
+  expect(a.result.retirementYear).toBe(5.5);
+  // the split held at the fill: a whole percent (null only with no reserve)
+  expect(Number.isInteger(a.result.bondSplitHeld)).toBe(true);
+  // a 100,000 brokerage fills part of three years of a 55,000 spend: the bridge's fill and its shortfall are recorded
+  expect(a.result.bridgeFilled > 0).toBe(true);
+  expect(a.result.bridgeShortfall > 0).toBe(true);
+  // a well-funded brokerage: the ramp holds 90% of the bridge in row 4 (its window is 0.5-4.5), all it asked for by then, so no shortfall
+  const rich = await run(build({ taxable: 900000 }));
+  expect(rich.result.bridgeFilled > 0).toBe(true);
+  expect(rich.result.bridgeShortfall).toBe(0);
+});
+
 it('bridgeAtRetirement at a fractional retirement age (55.5, retirementYear 5.5): recorded at the build\'s last year, row 4', async () => {
   const late = (over = {}) => ({
     singlePerson: true, ageA: 50, retireAgeA: 55.5, lifeExpectancyA: 80, incomeA: 120000, taxable: 800000, traditional: 600000, roth: 300000,

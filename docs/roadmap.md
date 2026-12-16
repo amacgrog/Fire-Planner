@@ -315,13 +315,25 @@ historical and Monte Carlo success rates:
     `retirementYear - 1` (4.5), which no row carries, and fell back to year 0's $0. Both planners' renders now read the row at
     `reserveReadoutYear(retirementYear)` (`floor(retirementYear) - 1`), and so does the US engine's `bridgeAtRetirement`, which had
     the same strict comparison (a fractional age never recorded the bridge, so the tile would have counted it as reserve).
-  - **Loose ends found with that fix (not fixed):** the retirement-assets tiles (`#retireAssets`, `#retireNW`, "when retired at age
-    N") and the printed report's and scenario comparison's retirement row look up `r.year === retirementYear`, so at a fractional age
-    they read year 0 ("when retired at age 55"; both planners). And the build ramp reaches only part of its target by the last
-    whole year before a fractional retirement (60.5: the window is 0.5-4.5, so year 0 buys nothing and row 4 holds 90%; the tile
-    reads "4.5 years funded"); the maintained rule fills the rest in the retirement year. The US engine's fill records
-    (`run-projection.js`: `bondSplitHeld`, `bridgeFilled`, `bridgeShortfall`) test `year === ladder.rotationEndYear`, which a fractional
-    age (4.5) never meets, so `#bondSplitNote` and `#bridgeShortNote` stay silent there.
+  - **Fixed (US V245 / Canada V113): the other fractional-age lookups found with that fix.** The retirement-assets tiles
+    (`#retireAssets`, `#retireNW`, "when retired at age N"), the printed report's and the scenario comparison's retirement row looked
+    up `r.year === retirementYear` and read year 0 at a fractional age ("when retired at age 55"; both planners): they read
+    `retirementRow` (`src/shared/core/projection/retirement-row.js`, the row of `floor(retirementYear)`). The US engine's fill records
+    (`bondSplitHeld`, `bridgeFilled`, `bridgeShortfall`) tested `year === ladder.rotationEndYear` (4.5, never met), so
+    `#bondSplitNote` and `#bridgeShortNote` stayed silent: they record in `lastBuy` (its floor), and the shortfall counts against
+    the share the ramp asks for there (`lastBuyProgress`: 1 for a whole-year retirement, 0.9 at 60.5), so a well-funded bridge shows
+    none. The same PR made
+    `test_bond_defaults_note.js`'s reload carry the save in `window.name` (the probe-page wait timed out on CI).
+  - **Open, for the owner: the build ramp at a fractional retirement age.** The ramp reaches only part of its target by the last whole
+    year before a fractional retirement (60.5: the window is 0.5-4.5, so year 0 buys nothing and row 4 holds 90%; the tile reads "4.5
+    years funded"); the maintained rule fills the rest in the retirement year. A fix changes projected numbers (fractional ages only):
+    reach 100% in the last whole year, or keep the half year as is. Fractional ages are rare (the retirement-age slider moves in whole
+    years; a saved, imported or assistant-set plan can hold one). Read from the code, not run: with "Buy over" 1 year at a fractional
+    age the buy window is 4.5-4.5, so no whole year falls in it and the ramp buys nothing before retirement.
+  - **Loose ends found in that PR's review (not fixed):** `year === firstYear` (US and Canada `runProjection`; `firstYear` is the
+    retirement year) never matches at a fractional age, so `firstWithdrawal` stays 0 (no UI reads it; `tests/inherited_accounts.js`
+    and `tests/lump_income.js` do). Canada's `#bondStartNote` tests `retirementYear === 0` where the US tests `< 1`, so a Canada plan
+    retiring within the year at a fractional age shows no build note.
   - **Loose ends known from PR 2's measurement:** the owned-bonds floor ignores the cap and the bridge, and no scan household sets the
     bond sliders (only the unit cases exercise it); `next` is often absent on `histWorst` because of its eligibility rules (the worst-10% floor against the current plan).
 - **The Canada bond reserve (later, its own series; owner, 2026-12-14).** Taken out of Step 6: Canada has the basic reserve (5 years,

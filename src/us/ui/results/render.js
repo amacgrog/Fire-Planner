@@ -31,6 +31,7 @@ import { renderChartView } from '../charts/chart-view.js';
 import { bondBuyYearsText } from '../inputs/fields.js';
 import { syncBondDefaultsNote } from '../inputs/bond-defaults-note.js';
 import { reserveReadoutYear } from '../../../shared/core/withdrawals/bond-ladder.js';
+import { retirementRow } from '../../../shared/core/projection/retirement-row.js';
 import { renderGroupSummaries } from '../inputs/render-group-summaries.js';
 import { renderSsBasisNotes } from '../inputs/ss-basis-notes.js';
 import { renderSsSurvivorNotes } from '../inputs/ss-survivor-inputs.js';
@@ -76,7 +77,7 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
   function renderBody(selected, { light = false, deferredPass = false } = {}) {
     drawnPlanJson = JSON.stringify(cliffPlanStore.plan);
     const retirement =
-        selected.rows.find((r) => r.year === selected.retirementYear) || selected.rows[0],
+        retirementRow(selected.rows, selected.retirementYear),
       end = selected.rows.at(-1);
     document.getElementById('retireAssets').textContent = compact(
       displayValue(retirement.investable, retirement.year, retirement.cumFactor),
