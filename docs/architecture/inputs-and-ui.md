@@ -6,6 +6,21 @@ Related: [lists.md](lists.md), [module-system.md](module-system.md), [test-inven
 
 ## Defaults, normalization and the field registry
 
+- **Whole ages (fractional-age series PR 1, US V248 / Canada V116; owner 2026-12-16).** Every age but the retirement ages
+  (`retireAgeA/B`, which may be fractional, 60.5) is a whole number; a part-year of a job, an income, an expense, a loan or a home
+  purchase is its month picker. `wholeAge(v, how)` (`shared/core/inputs/clamps.js`; 'round', 'up' or 'down'; a finite numeric
+  string is read as its number, anything else returned as is) applies it everywhere a value lands: `normalizeState` rounds each
+  FIELDS entry with `int: true` (both planners, before the retirement and life-expectancy clamps), `normalizeLists` the list ages
+  (a range row's `startAge` up and `endAge` / `untilAge` down, the engine's own reading, so a saved plan's projection does not
+  move; `oneTimeIncome.age` and `lumpExpenses.age` to the nearest; the legacy-bridge migration's start up), the number-field
+  listener writes `wholeAge(value)` for an `int` field and rewrites its box on `change` (the `resync` fields are rewritten by
+  `syncControls`), a dyn spec's `int` rounds through `wholeAge(n, f.intHow)` (floored at 0, as before) and its box is rewritten on
+  `change`, and the MCP tool writes an `int` field whole (its schema stays `number`, so `snapshot_ui`'s hash is unchanged).
+  `int` on FIELDS means rounding only; on a dyn spec it also floors at 0. The month-precision claim factors (`ssClaimFactor`, the
+  CPP / OAS factors) no longer see a fractional start age. A saved plan with a fractional age (other than retirement) is rounded
+  on load, and an applied plan in it reads as stale (its fingerprint changes). Loans, income changes, other assets and the
+  market scenario's ages were already whole.
+
 - `defaults` — the full default state object (every input field's default
   value, including nested arrays like `loans`, `spendingTiers`,
   `incomeSources`, `oneTimeIncome`).

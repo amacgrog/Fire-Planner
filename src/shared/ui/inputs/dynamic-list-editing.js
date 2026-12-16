@@ -3,6 +3,7 @@
 import { LIST_MAX } from '../../core/inputs/lists.js';
 import { LIST_NAME_MAX } from '../../core/inputs/list-titles.js';
 import { listRowLabel } from '../../core/inputs/dyn-fields.js';
+import { wholeAge } from '../../core/inputs/clamps.js';
 import { state } from '../../core/store.js';
 import { applyEdit, closeEdit } from '../../core/edits.js';
 import { listEditLabel } from './field-edit.js';
@@ -66,7 +67,8 @@ import { render } from '#country/ui/seam-render';
           else if (f.blankTo !== undefined && String(el.value).trim() === '') it[f.key] = typeof f.blankTo === 'function' ? f.blankTo(it) : f.blankTo;
           else {
             const n = Number(el.value) || 0;
-            it[f.key] = f.int ? Math.max(0, Math.round(n)) : n;
+            // `int`: a whole number, to the nearest or, for a range row's age (`intHow`), up for a start and down for an end.
+            it[f.key] = f.int ? Math.max(0, wholeAge(n, f.intHow)) : n;
             // `clampTyped: true` (a spec option): a typed number is held to the field's min / max (the box is rewritten on `change`).
             if (spec.clampTyped && f.kind === 'num') {
               if (f.min !== undefined && it[f.key] < f.min) it[f.key] = f.min;
@@ -102,8 +104,8 @@ import { render } from '#country/ui/seam-render';
               const item = state[spec.key][Number(e.target.dataset.dynI)];
               if (item) e.target.value = item[f.key];
             }
-            // `clampTyped`: a number box shows the value held (what was typed, clamped).
-            else if (f && spec.clampTyped && f.kind === 'num') {
+            // `clampTyped` or `int`: a number box shows the value held (what was typed, clamped or made whole).
+            else if (f && (spec.clampTyped || f.int) && f.kind === 'num') {
               const item = state[spec.key][Number(e.target.dataset.dynI)];
               if (item && typeof item[f.key] === 'number' && String(e.target.value).trim() !== '' && Number(e.target.value) !== item[f.key]) e.target.value = item[f.key];
             }

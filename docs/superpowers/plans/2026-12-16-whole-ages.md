@@ -139,6 +139,16 @@ their `values`.
   by PR 1 (by content): the RMD / RRIF lookups, the one-time items, the death-year rules, the key-years table.
 - `test-inventory.md`, `npm run analyze` (new module). Badges US V248, Canada V116.
 
+## As built (2026-12-16)
+
+- The `plan-start-records` "fractional current age" case was rewritten, not deleted: it now pins that 20.2 retiring at 32.2
+  loads as 20 and first draws in year 13, as 20 retiring at 33 does.
+- `claim-search.test.js` uses 65.4 (loads as 65, a year before the old reading's 66), so the case tests the rounding.
+- From the Fable review: the US late-start switch is inferred from the whole start age (70.4 is 70); the dyn guard scans every
+  list spec; `lists.md` notes the two exceptions (tied spending-tier starts, the IRMAA appeal of a fractional stream end).
+- Known and left: `mcpAccepts` checks a field's min / max before rounding (an MCP `ssStartAgeA` of 61.6 is refused; typing it
+  stores 62).
+
 ## Out of scope (later PRs)
 
 - PR 2: the fractional retirement-year lookups: the reserve and retirement-expense sizing reading `schedule.payments` /
