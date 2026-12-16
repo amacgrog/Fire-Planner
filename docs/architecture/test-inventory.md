@@ -433,10 +433,12 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   (70% at 62, a claim now at 65, collecting since 62) and the check line, the collecting box changes nothing in the start-age
   basis, the group summary, the guided-entry panel's link, the MCP tool (an off-list basis ignored), the spousal check line (PR 5:
   unreduced, reduced, alone for no own benefit, the `atClaim` hint, none), no overflow at 390x844 with the guide open.
-- `test_fractional_retirement.js` (root Playwright, both planners, in `npm run test:ui`; US V245 / Canada V113) — with retireAgeA 60.5
+- `test_fractional_retirement.js` (root Playwright, both planners, in `npm run test:ui`; US V245 / Canada V113, the build note
+  V246 / V114) — with retireAgeA 60.5
   (a retirement year of 5.5) and 60 the "at retirement" figures read row 5 (`retirementRow`): the retirement assets and net worth
   tiles (to the tile's rounding) and "when retired at age 60", the printed report's two rows (to the dollar) and, US, the scenario
-  comparison's metrics (`__test_scenarioMetrics`, to a cent).
+  comparison's metrics (`__test_scenarioMetrics`, to a cent). At 55.5 (a retirement year of 0.5) `#bondStartNote` shows the
+  retire-now build note (Canada tested `retirementYear === 0` and hid it); at 56 it is hidden.
 - `test_fed_rate_change.js` (root Playwright, US, in `npm run test:ui`; feedback C2) — the defaults and the note; "Rates rise
   20% from 2030" sets 20% from 2030 and the 2031 row's tax rises while 2029's does not; the gains box clear lowers it, still
   above today's; the group summary; the same button removes the change (today's rows, an undo entry); a typed -20 lowers the
@@ -877,7 +879,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   collected before the start, side-income streams, payroll on both sides, single-person, survivor and marry-later plans, the
   reserve sizing and the return's mortgage interest whole-year, a year-0 home purchase's mortgage from the start month), `tests/unit/canada/plan-start.test.js` (the Canada stub year and
   income before the start: flows, CPP / OAS collected before, the benefits' cash share), `tests/unit/{us,canada}/plan-start-records.test.js`
-  (the stub year records no guardrail baseline; `firstWithdrawal` is year 1's), `tests/unit/{us,canada}/plan-start-display.test.js`
+  (the stub year records no guardrail baseline; `firstWithdrawal` is year 1's; at a fractional retirement age it is the first
+  whole retired year, and US, with a fractional current age, the year the loop first counts as retired), `tests/unit/{us,canada}/plan-start-display.test.js`
   (a stub row's Sankey columns and cash-flow parts balance to the row) and the Playwright script `test_plan_start_month.js` (both
   planners: "Not set" and January store nothing, the before-start group and withheld boxes show only with a month, an absent box shows
   its default, November gives `share` 2/12 and the tooltip's `(Nov–Dec)`, the before-start amount changes the tax and not the wages,

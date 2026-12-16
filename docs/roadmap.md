@@ -330,10 +330,12 @@ historical and Monte Carlo success rates:
     reach 100% in the last whole year, or keep the half year as is. Fractional ages are rare (the retirement-age slider moves in whole
     years; a saved, imported or assistant-set plan can hold one). Read from the code, not run: with "Buy over" 1 year at a fractional
     age the buy window is 4.5-4.5, so no whole year falls in it and the ramp buys nothing before retirement.
-  - **Loose ends found in that PR's review (not fixed):** `year === firstYear` (US and Canada `runProjection`; `firstYear` is the
-    retirement year) never matches at a fractional age, so `firstWithdrawal` stays 0 (no UI reads it; `tests/inherited_accounts.js`
-    and `tests/lump_income.js` do). Canada's `#bondStartNote` tests `retirementYear === 0` where the US tests `< 1`, so a Canada plan
-    retiring within the year at a fractional age shows no build note.
+  - **Fixed (US V246 / Canada V114): the loose ends found in that PR's review.** `year === firstYear` (US and Canada
+    `runProjection`; `firstYear` was the retirement year) never matched at a fractional age, so `firstWithdrawal` stayed 0: `firstYear`
+    is now the first year the loop counts as not working (counted up as the loop counts ages, not `Math.ceil(retirementYear)`, which
+    a fractional current age can push a year late) (`plan-start-records.test.js`, both planners). Canada's
+    `#bondStartNote` tested `retirementYear === 0` where the US tests `< 1`, so a Canada plan retiring within the year at a fractional
+    age showed no build note: it tests `< 1` now (`test_fractional_retirement.js`).
   - **Loose ends known from PR 2's measurement:** the owned-bonds floor ignores the cap and the bridge, and no scan household sets the
     bond sliders (only the unit cases exercise it); `next` is often absent on `histWorst` because of its eligibility rules (the worst-10% floor against the current plan).
 - **The Canada bond reserve (later, its own series; owner, 2026-12-14).** Taken out of Step 6: Canada has the basic reserve (5 years,

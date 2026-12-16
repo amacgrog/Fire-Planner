@@ -75,6 +75,28 @@ const fullDollars = (t) => Number(t.replace(/[^0-9]/g, ''));
         console.log(`${n}ok (row 5 investable ${Math.round(t.investable)})`);
         await context.close();
       }
+      // A retirement within the year at a fractional age (55.5, a retirement year of 0.5) is a retire-now plan: the build note shows
+      // (Canada tested retirementYear === 0 and hid it); a retirement next year (56) has no note.
+      for (const [age, shown] of [[55.5, true], [56, false]]) {
+        const n = `${p.name} at ${age}: `;
+        const context = await browser.newContext({ viewport: { width: 1280, height: 900 } }),
+          page = await context.newPage();
+        const errors = [];
+        page.on('pageerror', (e) => errors.push(e.message));
+        await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [p.key, JSON.stringify({ state: base(p, { retireAgeA: age }), mode: 'real' })]);
+        await page.goto('file://' + path.resolve(__dirname, 'dist', p.file));
+        await page.waitForFunction(() => Array.isArray(window.fireProjectionRows) && typeof window.__test_flushRender === 'function');
+        const note = await page.evaluate(() => {
+          window.__test_flushRender();
+          const el = document.getElementById('bondStartNote');
+          return { hidden: el.hidden, text: el.textContent };
+        });
+        assert.strictEqual(note.hidden, !shown, `${n}the build note is ${shown ? 'shown' : 'hidden'}`);
+        if (shown) assert(note.text.startsWith('You retire this year'), `${n}the note: ${note.text}`);
+        assert.deepStrictEqual(errors, [], n + 'page errors');
+        console.log(`${n}ok (build note ${shown ? 'shown' : 'hidden'})`);
+        await context.close();
+      }
     }
   } finally {
     await browser.close();

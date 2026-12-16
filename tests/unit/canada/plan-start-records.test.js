@@ -30,3 +30,12 @@ it('a plan retired now: firstWithdrawal is year 1 with a start month, year 0 wit
   expect(stub.firstWithdrawal).toBe(whole.firstWithdrawal);
 });
 
+
+it('a fractional retirement age: firstWithdrawal is the first whole retired year', async () => {
+  // Retiring at 52.5 from 50: years 0-2 are working (age 52 < 52.5), year 3 is the first retired year, as for a retirement at
+  // 53. Rows carry whole years, so a lookup at year 2.5 never matched and firstWithdrawal stayed 0.
+  const half = await runOf({ retireAgeA: 52.5 });
+  const whole = await runOf({ retireAgeA: 53 });
+  expect(whole.firstWithdrawal > 11000 && whole.firstWithdrawal < 12000).toBe(true);
+  expect(half.firstWithdrawal).toBe(whole.firstWithdrawal);
+});

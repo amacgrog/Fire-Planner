@@ -354,7 +354,12 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       ? Math.max(0, retireAgeA - inputs.ageA)
       : Math.max(0, retireAgeA - inputs.ageA, retireAgeB - inputs.ageB);
     // Months PR 1: a stub year 0 records no baseline (guardrail, firstWithdrawal): a plan retired now records year 1.
-    const firstYear = retirementYear === 0 && planYearShare(inputs, 0) !== 1 ? 1 : retirementYear;
+    // The first retired year is the first year the loop below counts as not working (rows carry whole years: a retirement at 5.5
+    // works year 5 and first draws in year 6). It counts the ages up as the loop does, not Math.ceil(retirementYear): with a
+    // fractional current age the subtraction can land just above a whole number (32.2 - 20.2 is 12.000000000000004).
+    let retiredFrom = 0;
+    for (let a = inputs.ageA; retiredFrom <= retirementYear + 1 && (a < retireAgeA || (!singlePerson && inputs.ageB + retiredFrom < retireAgeB)); a++) retiredFrom++;
+    const firstYear = retiredFrom === 0 && planYearShare(inputs, 0) !== 1 ? 1 : retiredFrom;
     const bondYears = getBondYears(ctx.inputs);
     // The pre-retirement ladder is sized once from the plan's assumed inflation (not the path's) and the plan-priced futureBuy
     // (the year loop re-prices a purchase to the path),
