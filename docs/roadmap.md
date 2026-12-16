@@ -333,10 +333,10 @@ historical and Monte Carlo success rates:
     are priced at `retirementYear + i` (5.5, 6.5, ...), and `makeProjectedExpense` reads the mortgage through `housingForYear`
     (`schedule.payments[year]`, `schedule.interest?.[year]`) and the loans through `l.payments[year]`, which hold whole years only,
     so a mortgage or loan counts as $0 in every tranche (US 60.5 with the defaults: a reserve of about $403K against $500K at 60).
-  - **Open (found in the V247 review, not fixed; older than it): the bridge's `prevProgress` at a fractional window start (US).** In
-    the window's first whole year (year 1 of 0.5-4.5) the bridge-over block's `prevProgress` is `(1 - 0.5) / 5` = 0.1, but the ramp
-    never ran in year 0 (before the window), so a build plan whose bridge ends in exactly that year reports a `bridgeShortfall` of 10%
-    of the bridge target even with a well-funded brokerage. Rare (a fractional retirement year and a bridge ending in year 1).
+  - **Not reachable (checked 2026-12-16): the bridge's `prevProgress` at a fractional window start (US).** On paper the bridge-over
+    block's `prevProgress` counts year 0 of a 0.5-4.5 window (0.1 in year 1) though the ramp never ran there, but the block cannot
+    run in production: a bridge over inside the window is over at retirement too, which sets the bridge target to 0. Only the
+    `retireNowBuild` test switch reaches it, with a whole window. `Math.ceil(rotationStartYear)` there would harden it.
   - **Fixed (US V246 / Canada V114): the loose ends found in that PR's review.** `year === firstYear` (US and Canada
     `runProjection`; `firstYear` was the retirement year) never matched at a fractional age, so `firstWithdrawal` stayed 0: `firstYear`
     is now the first year the loop counts as not working (counted up as the loop counts ages, not `Math.ceil(retirementYear)`, which
