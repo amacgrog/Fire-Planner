@@ -1,6 +1,8 @@
 // Input listeners for the registered sidebar fields
 
 import { isDomWired } from '../../core/inputs/dyn-fields.js';
+import { wholeAge } from '../../core/inputs/clamps.js';
+import { state } from '../../core/store.js';
 import { applyEdit, closeEdit } from '../../core/edits.js';
 import { fieldEditLabel } from './field-edit.js';
 import { saveInputs } from '../plans/autosave.js';
@@ -21,7 +23,8 @@ import { syncControls } from '#country/ui/seam-syncControls';
           e.target.classList.contains('money') ? e.target.value.replace(/[^0-9]/g, '') : e.target.value,
         ) || 0;
         applyEdit(fieldEditLabel(field), (s) => {
-          s[id] = value;
+          // A whole age field (`int`) holds the nearest whole age; the box is rewritten on `change` (or by syncControls for `resync`).
+          s[id] = field.int ? wholeAge(value) : value;
           // A real edit un-dismisses a previously-dismissed "estimated" badge,
           // regardless of what the new value is (even if it round-trips back to
           // the default) — see the "estimated field badges" note in CLAUDE.md.
@@ -36,7 +39,9 @@ import { syncControls } from '#country/ui/seam-syncControls';
         if (field.syncAfter === 'contrib') syncContributionControls();
       });
       // A released slider or a committed text field draws the pending passes now.
-      document.getElementById(id).addEventListener('change', () => {
+      document.getElementById(id).addEventListener('change', (e) => {
+        // A whole age field's box shows the value held (54.5 typed reads 55).
+        if (field.int && String(e.target.value).trim() !== '' && Number(e.target.value) !== state[id]) e.target.value = String(state[id]);
         closeEdit('field:' + id);
         flushRender();
       });

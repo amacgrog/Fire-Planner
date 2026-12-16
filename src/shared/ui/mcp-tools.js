@@ -1,7 +1,7 @@
 // Registers the MCP tools (read_fire_projection and update_fire_assumptions)
 
 import { applyEdit } from '../core/edits.js';
-import { clampRetireAgeA, clampRetireAgeB } from '../core/inputs/clamps.js';
+import { clampRetireAgeA, clampRetireAgeB, wholeAge } from '../core/inputs/clamps.js';
 import { fieldEditLabel, fieldName } from './inputs/field-edit.js';
 import { saveInputs } from './plans/autosave.js';
 import { syncContributionControls } from './inputs/sync-contribution-controls.js';
@@ -58,7 +58,8 @@ import { syncControls } from '#country/ui/seam-syncControls';
             const order = fields.map((f) => f.key);
             const keys = [...order, ...starts];
             applyEdit(mcpEditLabel(keys), (s) => {
-              for (const k of order) s[k] = input[k];
+              // A whole age field (`int`) is written as the nearest whole age, as typing writes it.
+              for (const f of fields) s[f.key] = f.int ? wholeAge(input[f.key]) : input[f.key];
               // The plan start keys go through setPlanStartKey (it stores only a set value and prunes).
               for (const k of starts) setPlanStartKey(s, k, input[k]);
               // Each written field's clamp hook, as typing runs it, after all the writes (so a call that turns a limit's switch on and

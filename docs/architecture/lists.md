@@ -65,6 +65,12 @@ existing snapshots did not move. Tests: `tests/income_streams.js`, `tests/stream
 
 ## Row months (Months PR 2, US V224 / Canada V106)
 
+The row ages are whole (fractional-age series PR 1, V248 / V116: a start rounds up, an end down, a one-time age to the
+nearest; `inputs-and-ui.md`, "Whole ages"): a part-year is the row's months. Two exceptions to "a saved plan's range rows do not
+move", both only for an old save with fractional row ages: two spending tiers whose starts round to the same age (60.5 then 61)
+now tie, and the first listed wins (the later start won before); and a US wages or self stream with a fractional end age now
+records its IRMAA work-stoppage appeal (`E = endAge + 1 - age` was fractional, a no-op on the Int8Array).
+
 An income stream (both planners) and a US income change may carry `startMonth` (an integer 2..12) and `endMonth` (1..11): the calendar
 month of the plan year in which the row's owner is the start age (Canada streams' months follow Partner A's age), and the last month of the year they are the end age. They are set-only
 like `planStartMonth`: the normalizers (`normalizeLists`, `normalizeUsIncomeChanges`) keep a valid integer (an integer-valued numeric

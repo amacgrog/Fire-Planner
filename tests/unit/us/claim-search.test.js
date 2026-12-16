@@ -422,9 +422,10 @@ it('the late partner: the death on the axes and the folded axis', async () => {
   c.expect(axes.death).toStrictEqual({ partner: 'A', age: 66, unclaimed: 66 });
   c.expect(axes.a).toStrictEqual({ ages: [62, 63, 64, 65, 66], fixed: null, current: 62 });
   c.expect(axes.b.ages).toStrictEqual(range(62, 70));
-  // A fractional death age dies in its ceiling's year (the survivor period starts at year >= D - age).
-  axes = await axesOf({ survivorDeathAge: 65.5 });
-  c.expect({ a: axes.a, unclaimed: axes.death.unclaimed }).toStrictEqual({ a: { ages: [62, 63, 64, 65, 66], fixed: null, current: 62 }, unclaimed: 66 });
+  // A fractional death age loads as the nearest whole age (65.4 is 65, a year before the old ceiling's 66; ages but the retirement
+  // ages are whole).
+  axes = await axesOf({ survivorDeathAge: 65.4 });
+  c.expect({ a: axes.a, unclaimed: axes.death.unclaimed }).toStrictEqual({ a: { ages: [62, 63, 64, 65], fixed: null, current: 62 }, unclaimed: 65 });
   // A current start at or after the death is the representative age.
   axes = await axesOf({ survivorDeathAge: 66, ssStartAgeA: 68 });
   c.expect(axes.death.unclaimed).toBe(68);

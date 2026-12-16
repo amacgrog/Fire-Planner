@@ -2,6 +2,7 @@
 
 import { normalizeGoals } from '../../../shared/core/inputs/guidance-scope.js';
 import { normalizeLists } from '../../../shared/core/inputs/lists.js';
+import { wholeAge } from '../../../shared/core/inputs/clamps.js';
 import { prunePlanStartKeys, US_PLAN_START_KEYS } from '../../../shared/core/inputs/plan-start-keys.js';
 import { normalizeMarketScenario } from '../../../shared/core/inputs/market-scenario.js';
 import { isValidStoredPlan, migrateStoredPlan } from '../../core/cliff-plan/plan-shape.js';
@@ -39,14 +40,16 @@ import { assignBondOfferPending } from './bond-defaults-flag.js';
         s[field.key] = Number(s[field.key]);
       if (field.fallback !== undefined && !field.values.includes(s[field.key])) s[field.key] = field.fallback;
       if (field.trueUnlessFalse) s[field.key] = s[field.key] !== false;
+      // A whole age field (`int`; every age but the retirement ages) is rounded to the nearest, before the clamps below read it.
+      if (field.int) s[field.key] = wholeAge(s[field.key]);
     });
     s.retireAgeA = Math.max(s.ageA, Number(s.retireAgeA ?? s.retireAge ?? s.ageA));
     s.retireAgeB = Math.max(s.ageB, Number(s.retireAgeB ?? s.retireAge ?? s.ageB));
     s.lifeExpectancyA = Math.min(110, Math.max(s.lifeExpectancyA, s.ageA + 1));
     s.lifeExpectancyB = Math.min(110, Math.max(s.lifeExpectancyB, s.ageB + 1));
-    // Feedback B1: a save from before the switch (no key) whose start age is past 70 was paid from that age as entered, so it
+    // Feedback B1: a save from before the switch (no key) whose start age (whole: 70.4 is 70) is past 70 was paid from that age as entered, so it
     // opens with the switch on and keeps its projection; then the start ages are clamped to the limit (70, or 75 with it on).
-    if (raw && raw.ssLateStartEnabled === undefined && (Number(raw.ssStartAgeA) > 70 || Number(raw.ssStartAgeB) > 70)) s.ssLateStartEnabled = true;
+    if (raw && raw.ssLateStartEnabled === undefined && (wholeAge(Number(raw.ssStartAgeA)) > 70 || wholeAge(Number(raw.ssStartAgeB)) > 70)) s.ssLateStartEnabled = true;
     s.ssLateStartEnabled = s.ssLateStartEnabled === true;
     clampSsStartAges(s);
     // Feedback B2: the benefit cut, 0-100, and its start year (a blank or non-number is the default; rounded up, in range).

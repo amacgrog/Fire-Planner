@@ -2,6 +2,7 @@
 
 import { defaults } from '#country/core/seam-defaults';
 import { LIST_NAME_MAX } from './list-titles.js';
+import { wholeAge } from './clamps.js';
 import { loanStartYear } from '../income/spending-and-loans.js';
 import { rowMonthKeys } from '../income/year-share.js';
 
@@ -102,15 +103,15 @@ import { rowMonthKeys } from '../income/year-share.js';
     s.incomeSources = streams.slice(0, LIST_MAX).map((x) => ({
       name: nameOf(x),
       amount: num(x.amount, 0, 0),
-      startAge: num(x.startAge, 65, 0, 120),
-      endAge: num(x.endAge, 75, 0, 120),
+      startAge: wholeAge(num(x.startAge, 65, 0, 120), 'up'),
+      endAge: wholeAge(num(x.endAge, 75, 0, 120), 'down'),
       ...growthOf(x, legacyIncome, legacyIncome ? legacyGrowth : defaults.incomeGrowth),
       ...rowMonthKeys(x),
     }));
     s.oneTimeIncome = lumps.slice(0, LIST_MAX).map((x) => ({
       name: nameOf(x),
       amount: num(x.amount, 0, 0),
-      age: num(x.age, 65, 0, 120),
+      age: wholeAge(num(x.age, 65, 0, 120)),
       flat: x.flat === true,
     }));
     s.extraExpenses = rows(raw?.extraExpenses)
@@ -118,8 +119,8 @@ import { rowMonthKeys } from '../income/year-share.js';
       .map((x) => ({
         name: nameOf(x),
         amount: num(x.amount, 0, 0),
-        startAge: num(x.startAge, 65, 0, 120),
-        endAge: num(x.endAge, 75, 0, 120),
+        startAge: wholeAge(num(x.startAge, 65, 0, 120), 'up'),
+        endAge: wholeAge(num(x.endAge, 75, 0, 120), 'down'),
         ...growthOf(x, false, defaults.inflation),
       }));
     // Spending changes: legacy saves held five fixed slots with an `enabled`
@@ -131,8 +132,8 @@ import { rowMonthKeys } from '../income/year-share.js';
       .map((x) => ({
         name: nameOf(x),
         amount: num(x.amount, 0, 0),
-        startAge: num(x.startAge ?? x.age, 65, 0, 120),
-        endAge: num(x.endAge, 120, 0, 120),
+        startAge: wholeAge(num(x.startAge ?? x.age, 65, 0, 120), 'up'),
+        endAge: wholeAge(num(x.endAge, 120, 0, 120), 'down'),
         ...growthOf(x, false, defaults.inflation),
       }));
     s.lumpExpenses = rows(raw?.lumpExpenses)
@@ -140,9 +141,9 @@ import { rowMonthKeys } from '../income/year-share.js';
       .map((x) => ({
         name: nameOf(x),
         amount: num(x.amount, 0, 0),
-        age: num(x.age, 65, 0, 120),
+        age: wholeAge(num(x.age, 65, 0, 120)),
         repeatEvery: Math.round(num(x.repeatEvery, 0, 0, 50)),
-        untilAge: num(x.untilAge, 85, 0, 120),
+        untilAge: wholeAge(num(x.untilAge, 85, 0, 120), 'down'),
         flat: x.flat === true,
         ...growthOf(x, false, defaults.inflation),
       }));
@@ -184,7 +185,7 @@ import { rowMonthKeys } from '../income/year-share.js';
         const amount = Number(raw['bridgeIncome' + p]) || 0,
           start = Math.max(Number(raw['bridgeStartAge' + p]) || 0, Number(s['retireAge' + p]) || 0) + off,
           end = (Number(raw['bridgeEndAge' + p]) || 0) + off;
-        if (amount > 0 && start <= end) migrated.push({ name: '', amount, startAge: num(start, 65, 0, 120), endAge: num(end, 75, 0, 120), followGrowth: true, growth: defaults.incomeGrowth });
+        if (amount > 0 && start <= end) migrated.push({ name: '', amount, startAge: wholeAge(num(start, 65, 0, 120), 'up'), endAge: wholeAge(num(end, 75, 0, 120), 'down'), followGrowth: true, growth: defaults.incomeGrowth });
       });
       s.incomeSources = s.incomeSources.concat(migrated).slice(0, LIST_MAX);
     }
