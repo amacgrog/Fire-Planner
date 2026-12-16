@@ -14,6 +14,7 @@ import { displayValue } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
 import { getBondYears } from '../../../shared/core/projection/year-factors.js';
 import { reserveReadoutYear } from '../../../shared/core/withdrawals/bond-ladder.js';
+import { retirementRow } from '../../../shared/core/projection/retirement-row.js';
 import { renderTable } from '../../../shared/ui/results/projection-table.js';
 import { computeCountedEstimateIds, markDefaultFields, renderEstimateBadges } from '../../../shared/ui/inputs/estimate-badges.js';
 import { renderEstimateReview } from '../../../shared/ui/inputs/estimate-review.js';
@@ -46,7 +47,7 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
     renderEstimateReview();
     const selected = simulate();
     const retirement =
-        selected.rows.find((r) => r.year === selected.retirementYear) || selected.rows[0],
+        retirementRow(selected.rows, selected.retirementYear),
       end = selected.rows.at(-1);
     document.getElementById('retireAssets').textContent = compact(
       displayValue(retirement.investable, retirement.year, retirement.cumFactor),

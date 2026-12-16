@@ -481,6 +481,13 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           ? { ladderTarget: ladder.ladderTarget / nowDefl, bridgeTarget: ladder.bridgeTarget / nowDefl, rotationStartYear: 0, rotationEndYear: buyLen - 1 }
           : { ladderTarget: ladder.ladderTarget, bridgeTarget: ladder.bridgeTarget, rotationStartYear: Math.max(0, retirementYear - buyYears), rotationEndYear: ladder.rotationEndYear },
       buyTopUp = buyNow ? { ladderTarget: ladder.ladderTarget, bridgeTarget: ladder.bridgeTarget, rotationStartYear: lastBuy, rotationEndYear: lastBuy } : null;
+    // The share of the targets the ramp asks for in lastBuy (rotateIntoBondLadder's progress there): exactly 1 for a whole-year
+    // retirement (lastBuy is the window's last year) and for the 'now' top-up; below 1 at a fractional one, whose window ends at R - 1
+    // (R 5.5: 0.9 in year 4; 0 when lastBuy is before the window's start). The fill's bridge shortfall counts against it, so a
+    // well-funded bridge shows none.
+    const lastBuyProgress = buyTopUp !== null ? 1
+      : lastBuy < buyWindow.rotationStartYear ? 0
+        : Math.min(1, (lastBuy - buyWindow.rotationStartYear + 1) / (buyWindow.rotationEndYear - buyWindow.rotationStartYear + 1));
     // What the bridge held at the fill (before any draw) and what it fell short of its target, in whole dollars (lets, written in the
     // year body for a build plan: in scalarSnapshot). 0 with no bridge.
     // The bridge's bonds at the end of the year the results readout reads its bond row in (reserveReadoutYear: floor(retirementYear) - 1,
@@ -1851,10 +1858,11 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         const buyStep = buyTopUp !== null && year === lastBuy ? buyTopUp : buyWindow;
         const ladderGain = placedNow ? 0 : rotateIntoBondLadder(ctx, bal, bridgeOver ? { year, ...buyStep, bridgeTarget: 0 } : { year, ...buyStep }, profile, conversionAmount, tradShare);
         cfLadderTax = placedNow ? 0 : LADDER_OUT.saleTax;
-        if (!placedNow && bondYears > 0 && year === ladder.rotationEndYear) bondSplitHeld = heldSplitPct(bal);
-        if (!placedNow && ladder.bridgeTarget > 0 && year === ladder.rotationEndYear && !bridgeOver) {
+        // The fill is recorded in the ramp's last year, lastBuy (rotationEndYear's floor: a fractional retirement age's 4.5 is no year).
+        if (!placedNow && bondYears > 0 && year === lastBuy) bondSplitHeld = heldSplitPct(bal);
+        if (!placedNow && ladder.bridgeTarget > 0 && year === lastBuy && !bridgeOver) {
           bridgeFilled = Math.round(bridgeHeld(bal));
-          bridgeShortfall = Math.round(Math.max(0, ladder.bridgeTarget - bridgeHeld(bal)));
+          bridgeShortfall = Math.round(Math.max(0, ladder.bridgeTarget * lastBuyProgress - bridgeHeld(bal)));
         }
         // The first year every living partner is 59 and a half: the bridge's bonds move to the brokerage account (a relabel, no tax,
         // endBridge). A build plan that gets there inside its ramp reports what the counter holds (possibly 0) and how far that is under

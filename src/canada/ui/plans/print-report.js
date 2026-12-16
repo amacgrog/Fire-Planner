@@ -6,6 +6,7 @@ import { escapeHtml, money } from '../../../shared/core/format/numbers.js';
 import { currentMarketScenarioText } from '../../../shared/ui/results/market-scenario-banner.js';
 import { movePreview } from '../../../shared/ui/plans/move-preview-snapshot.js';
 import { simulate } from '../../../shared/core/projection/simulate.js';
+import { retirementRow } from '../../../shared/core/projection/retirement-row.js';
 import { pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { displayValue } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
@@ -28,7 +29,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
   }
   export function buildPrintReport() {
     const sim = simulate(),
-      retirement = sim.rows.find((r) => r.year === sim.retirementYear) || sim.rows[0],
+      retirement = retirementRow(sim.rows, sim.retirementYear),
       end = sim.rows.at(-1),
       currentInvestable = state.taxable + state.traditional + state.roth + state.cash,
       fiNumber = sim.currentExpense * fiMultiple(state),
