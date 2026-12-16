@@ -445,6 +445,17 @@ it('bridgeAtRetirement is the counter at the bond row (a late-retiring held plan
   expect(Math.abs(a.trace[row.year].bondTaxable - a.trace[row.year].bridgeBonds - offTrace.bondTaxable) <= 1e-6).toBe(true);
 });
 
+it('bridgeAtRetirement at a fractional retirement age (55.5, retirementYear 5.5): recorded at the build\'s last year, row 4', async () => {
+  const late = (over = {}) => ({
+    singlePerson: true, ageA: 50, retireAgeA: 55.5, lifeExpectancyA: 80, incomeA: 120000, taxable: 800000, traditional: 600000, roth: 300000,
+    cash: 50000, cashReserve: 30000, spending: 55000, bondYears: 4, bondReturn: 3, inflation: 3, stateTax: 'tx', bondStart: 'held', bridgeBondYears: 3, ...over,
+  });
+  const a = await run(late());
+  expect(a.result.retirementYear).toBe(5.5);
+  expect(a.result.bridgeAtRetirement).toBe(a.trace[4].bridgeBonds);
+  expect(a.result.bridgeAtRetirement > 0).toBe(true);
+});
+
 it('bridgeAtRetirement for a build plan retiring now (the pre-Step 4 ramp, under the test switch): the bond row is year 0, which holds only its share of the ramp', async () => {
   const now = (over = {}) => ({
     singlePerson: true, ageA: 59, retireAgeA: 59, lifeExpectancyA: 80, taxable: 800000, traditional: 600000, roth: 300000,

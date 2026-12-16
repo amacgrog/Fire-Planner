@@ -101,6 +101,12 @@ import { drawTaxable } from './draws.js';
       rotationEndYear = retirementYear >= 1 ? retirementYear - 1 : held ? -1 : Math.max(0, windowYears - 1);
     return { ladderTranches, ladderTarget, bridgeTarget, rotationStartYear, rotationEndYear };
   }
+  // The year whose row the bonds tile reads the reserve built before retirement from (and the US engine records bridgeAtRetirement
+  // in): the build's last year, floor(retirementYear) - 1 (rotationEndYear's floor: a fractional retirementYear, 5.5, has no row 4.5),
+  // or year 0 for a plan retiring now (retirementYear < 1). Rows carry whole years: never look one up at retirementYear - 1.
+  export function reserveReadoutYear(retirementYear) {
+    return retirementYear >= 1 ? Math.floor(retirementYear) - 1 : 0;
+  }
   // Moves stocks to bonds inside the retirement accounts (a reallocation: no tax): traditional up to
   // min(amount, tradWant), then Roth, then traditional again. Returns the part of amount not placed.
   // With tradWant = amount it is the traditional-then-Roth order of the ladder and the refill.

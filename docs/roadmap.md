@@ -304,14 +304,24 @@ historical and Monte Carlo success rates:
   and Reset; a saved plan keeps its own settings (the save migration, with a note offering the new defaults); spec
   `docs/superpowers/specs/2026-12-14-bond-reserve-step-6-defaults-design.md`, measurement in `docs/reference.md` ("Bond reserve Step 6
   (PR 1): the US defaults").
-  **Step 6 PR 2 built (2026-12-15, US V243; not yet merged):** the US history search searches the reserve's size and glide again
+  **Step 6 PR 2 merged (#170, 2026-12-15, US V243):** the US history search searches the reserve's size and glide again
   (`HISTORY_BOND_SEARCH` true), never below the bonds a Build plan owns, the card names the reserve shapes that held up about as well
   on the chosen goal (the near shapes, measured against the automatic plan at the winner's settings; the next shape's distance), and
   the bonds tile shows the capped reserve once retired; plan `docs/superpowers/plans/2026-12-15-bond-reserve-step-6-pr2-search.md`,
   measurement in `docs/reference.md` ("Bond reserve Step 6 (PR 2): the US search and card"; the search is +1.78 s median over main's
   bonds-off default, the same as main with bonds on). Next: the Canada reserve series (below), and the items below.
-  - **Loose end: the bonds tile shows $0 with a fractional retirement age** (found 2026-12-15 in PR 2's tile work; also on origin/main,
-    so not from PR 2): with `retireAgeA` 60.5 the bonds tile's figure reads $0 though the rows hold bonds. Not fixed in PR 2.
+  - **Fixed: the bonds tile showed $0 with a fractional retirement age** (found 2026-12-15 in PR 2's tile work; also on origin/main,
+    so not from PR 2; fixed 2026-12-15, US V244 / Canada V112): with `retireAgeA` 60.5 the tile looked its row up at
+    `retirementYear - 1` (4.5), which no row carries, and fell back to year 0's $0. Both planners' renders now read the row at
+    `reserveReadoutYear(retirementYear)` (`floor(retirementYear) - 1`), and so does the US engine's `bridgeAtRetirement`, which had
+    the same strict comparison (a fractional age never recorded the bridge, so the tile would have counted it as reserve).
+  - **Loose ends found with that fix (not fixed):** the retirement-assets tiles (`#retireAssets`, `#retireNW`, "when retired at age
+    N") and the printed report's and scenario comparison's retirement row look up `r.year === retirementYear`, so at a fractional age
+    they read year 0 ("when retired at age 55"; both planners). And the build ramp reaches only part of its target by the last
+    whole year before a fractional retirement (60.5: the window is 0.5-4.5, so year 0 buys nothing and row 4 holds 90%; the tile
+    reads "4.5 years funded"); the maintained rule fills the rest in the retirement year. The US engine's fill records
+    (`run-projection.js`: `bondSplitHeld`, `bridgeFilled`, `bridgeShortfall`) test `year === ladder.rotationEndYear`, which a fractional
+    age (4.5) never meets, so `#bondSplitNote` and `#bridgeShortNote` stay silent there.
   - **Loose ends known from PR 2's measurement:** the owned-bonds floor ignores the cap and the bridge, and no scan household sets the
     bond sliders (only the unit cases exercise it); `next` is often absent on `histWorst` because of its eligibility rules (the worst-10% floor against the current plan).
 - **The Canada bond reserve (later, its own series; owner, 2026-12-14).** Taken out of Step 6: Canada has the basic reserve (5 years,

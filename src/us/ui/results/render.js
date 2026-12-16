@@ -30,6 +30,7 @@ import { annotateAppealRows, annotateInheritedRows, annotateSolverRows } from '.
 import { renderChartView } from '../charts/chart-view.js';
 import { bondBuyYearsText } from '../inputs/fields.js';
 import { syncBondDefaultsNote } from '../inputs/bond-defaults-note.js';
+import { reserveReadoutYear } from '../../../shared/core/withdrawals/bond-ladder.js';
 import { renderGroupSummaries } from '../inputs/render-group-summaries.js';
 import { renderSsBasisNotes } from '../inputs/ss-basis-notes.js';
 import { renderSsSurvivorNotes } from '../inputs/ss-survivor-inputs.js';
@@ -99,8 +100,9 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
     document.getElementById('lastsSub').textContent = selected.depletedAge
       ? 'Projected shortfall begins'
       : 'No projected depletion';
-    const preRetirement = selected.rows.find((r) => r.year === selected.retirementYear - 1),
-      bondRow = preRetirement || retirement,
+    // The build's last year (reserveReadoutYear: rows carry whole years, so a fractional retirementYear never matches R - 1).
+    const bondRowYear = reserveReadoutYear(selected.retirementYear),
+      bondRow = selected.rows.find((r) => r.year === bondRowYear) || retirement,
       // The bridge's bonds are not the retirement reserve: the funded-years readout counts the retirement reserve alone.
       bondAtRetirement = selected.bridgeAtRetirement > 0 ? bondRow.bonds - selected.bridgeAtRetirement : bondRow.bonds;
     document.getElementById('bondLadder').textContent = compact(

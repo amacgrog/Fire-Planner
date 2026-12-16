@@ -349,8 +349,9 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
     (`bridgeOverAt`) is not bought and does not widen the build window (the run reads `bridgeYears` as 0, result `bridgeYearsEff`, so rows equal a bridge-0 plan's); a build plan that reaches 59 and a half inside its ramp stops buying
     (the call passes `bridgeTarget: 0` from that year) and reports what the counter held (possibly 0) against the share the ramp had reached by the year before (`bridgeTarget` times the previous progress: a well-funded bridge shows no shortfall, a never-filled one its gap). Results: `bridgeFilled` and
     `bridgeShortfall` (whole dollars, what the fill held and fell short of its target: lets in `scalarSnapshot`, shown by the render's
-    `#bridgeShortNote`), `bridgeAtRetirement` (the counter at the end of the results readout's bond row, `retirementYear - 1`, or year 0
-    for a plan retiring now: the readout subtracts it so the funded-years figure counts the retirement reserve alone). The snapshot
+    `#bridgeShortNote`), `bridgeAtRetirement` (the counter at the end of the results readout's bond row, `reserveReadoutYear(retirementYear)`
+    (`bond-ladder.js`: `floor(retirementYear) - 1`, the build's last whole year, or year 0 for a plan retiring now; rows carry whole
+    years, so a fractional retirement age's `retirementYear - 1` (4.5) matches no row: never look one up there, US V244 / Canada V112): the readout subtracts it so the funded-years figure counts the retirement reserve alone). The snapshot
     baselines leave all three out.
   - **Spent first, never refilled by a sale.** `takeBondTaxable(wd, amount)` (shared `draws.js`) is `takeTaxable(wd, 'bondTaxable', ...)`
     plus the counter falling by what the draw took: the bridge's dollars go first wherever `bondTaxable` is drawn (the two

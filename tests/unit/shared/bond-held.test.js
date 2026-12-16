@@ -51,6 +51,20 @@ it('planBondLadder retiring later: the window is unchanged', async () => {
   expect(b.bridgeTarget).toBe(0);
 });
 
+it('reserveReadoutYear: the build\'s last whole year (floor(retirementYear) - 1), year 0 for a plan retiring now, whole or fractional', async () => {
+  const { reserveReadoutYear, planBondLadder } = await load();
+  expect(reserveReadoutYear(0)).toBe(0);
+  expect(reserveReadoutYear(0.5)).toBe(0);
+  expect(reserveReadoutYear(1)).toBe(0);
+  expect(reserveReadoutYear(1.5)).toBe(0);
+  expect(reserveReadoutYear(5)).toBe(4);
+  expect(reserveReadoutYear(5.5)).toBe(4);
+  expect(reserveReadoutYear(5.25)).toBe(4);
+  // the year the ramp last buys in for a later retiree: rotationEndYear 9.5, whose floor is 9
+  expect(planBondLadder({ retirementYear: 10.5, bondYears: 5, projectedExpense: expense }).rotationEndYear).toBe(9.5);
+  expect(reserveReadoutYear(10.5)).toBe(9);
+});
+
 it('planBondLadder with a bridge: the longer window and bridgeTarget as its own sum', async () => {
   const { planBondLadder } = await load();
   const p = planBondLadder({ retirementYear: 10, bondYears: 2, bridgeYears: 7, projectedExpense: expense });
