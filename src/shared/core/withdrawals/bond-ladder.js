@@ -3,7 +3,7 @@
 import { drawTaxable } from './draws.js';
 
   // Pre-retirement bond-ladder build: ramps linearly over the years available
-  // before retirement so the full ladderTarget is reached by rotationEndYear.
+  // before retirement so the full ladderTarget is reached by rotationEndYear (by its floor, the last whole year, for a fractional one).
   // Each year it moves whatever the ramp still needs into the bond reserve:
   // traditional first, then Roth (reallocations inside a retirement account:
   // no income, no tax, no early-withdrawal penalty), then taxable brokerage
@@ -18,9 +18,14 @@ import { drawTaxable } from './draws.js';
   export const LADDER_OUT = { saleTax: 0 };
   export function rotateIntoBondLadder(ctx, bal, { year, ladderTarget, bridgeTarget, rotationStartYear, rotationEndYear }, profile, conversionAmount, tradShare = 1) {
     LADDER_OUT.saleTax = 0;
-    if (year < rotationStartYear || year > rotationEndYear) return 0;
+    // The window's last whole year (rotationEndYear's floor) fills the rest of the target: a fractional retirement year (5.5, a
+    // window of 0.5-4.5) would leave the ramp at 0.9 in year 4, and a window inside one year (4.5-4.5, "Buy over" 1 year) holds no
+    // whole year at all (only that window: one that starts a whole year or more after lastYear is empty). For a whole window that
+    // year's progress is already exactly 1.
+    const lastYear = Math.floor(rotationEndYear);
+    if (year > rotationEndYear || (year < rotationStartYear && !(year === lastYear && rotationStartYear - lastYear < 1))) return 0;
     const windowLen = rotationEndYear - rotationStartYear + 1,
-      progress = windowLen > 0 ? (year - rotationStartYear + 1) / windowLen : 1;
+      progress = year === lastYear || !(windowLen > 0) ? 1 : (year - rotationStartYear + 1) / windowLen;
     let remaining = Math.max(0, ladderTarget * progress - (bal.bondTaxable - bridgeHeld(bal) + bal.bondTraditional + bal.bondRoth));
     remaining = fillSplit(bal, remaining, Math.max(0, ladderTarget * progress * tradShare - bal.bondTraditional));
     let gain = 0,

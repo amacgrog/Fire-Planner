@@ -324,12 +324,19 @@ historical and Monte Carlo success rates:
     the share the ramp asks for there (`lastBuyProgress`: 1 for a whole-year retirement, 0.9 at 60.5), so a well-funded bridge shows
     none. The same PR made
     `test_bond_defaults_note.js`'s reload carry the save in `window.name` (the probe-page wait timed out on CI).
-  - **Open, for the owner: the build ramp at a fractional retirement age.** The ramp reaches only part of its target by the last whole
-    year before a fractional retirement (60.5: the window is 0.5-4.5, so year 0 buys nothing and row 4 holds 90%; the tile reads "4.5
-    years funded"); the maintained rule fills the rest in the retirement year. A fix changes projected numbers (fractional ages only):
-    reach 100% in the last whole year, or keep the half year as is. Fractional ages are rare (the retirement-age slider moves in whole
-    years; a saved, imported or assistant-set plan can hold one). Read from the code, not run: with "Buy over" 1 year at a fractional
-    age the buy window is 4.5-4.5, so no whole year falls in it and the ramp buys nothing before retirement.
+  - **Fixed (US V247 / Canada V115; owner 2026-12-16: "fill the remainder up to 100% for that year"): the build ramp at a fractional
+    retirement age.** The ramp reached only part of its target by the last whole year before a fractional retirement (60.5: the
+    window is 0.5-4.5, so row 4 held 90% and the tile read "4.5 years funded"), and with "Buy over" 1 year (a 4.5-4.5 window) it bought
+    nothing before retirement. `rotateIntoBondLadder` now asks for the whole target in the window's last whole year
+    (`floor(rotationEndYear)`), in both planners; the US `lastBuyProgress` (the fill records' share) went with it.
+  - **Open (found 2026-12-16, not fixed): the reserve's size at a fractional retirement age leaves out loan payments.** The tranches
+    are priced at `retirementYear + i` (5.5, 6.5, ...), and `makeProjectedExpense` reads the mortgage through `housingForYear`
+    (`schedule.payments[year]`, `schedule.interest?.[year]`) and the loans through `l.payments[year]`, which hold whole years only,
+    so a mortgage or loan counts as $0 in every tranche (US 60.5 with the defaults: a reserve of about $403K against $500K at 60).
+  - **Open (found in the V247 review, not fixed; older than it): the bridge's `prevProgress` at a fractional window start (US).** In
+    the window's first whole year (year 1 of 0.5-4.5) the bridge-over block's `prevProgress` is `(1 - 0.5) / 5` = 0.1, but the ramp
+    never ran in year 0 (before the window), so a build plan whose bridge ends in exactly that year reports a `bridgeShortfall` of 10%
+    of the bridge target even with a well-funded brokerage. Rare (a fractional retirement year and a bridge ending in year 1).
   - **Fixed (US V246 / Canada V114): the loose ends found in that PR's review.** `year === firstYear` (US and Canada
     `runProjection`; `firstYear` was the retirement year) never matched at a fractional age, so `firstWithdrawal` stayed 0: `firstYear`
     is now the first year the loop counts as not working (counted up as the loop counts ages, not `Math.ceil(retirementYear)`, which

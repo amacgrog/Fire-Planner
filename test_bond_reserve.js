@@ -159,7 +159,8 @@ const year0Bonds = (page) => page.evaluate(() => (window.__test_flushRender(), w
         const t = await read(page);
         assert(t.rows[4] > 0, `${p.name}: the half-year retiree's build holds bonds in row 4`);
         near(t.fig, t.rows[4], 'fractional retirement age: the figure is the build\'s last year');
-        assert(/^\d\.\d years of projected costs funded$/.test(t.sub) && !/^0\.0/.test(t.sub), `${p.name}: fractional retirement age: the line (${t.sub})`);
+        // the window's last whole year fills the rest of the target (the ramp alone reached 0.9 of it in row 4: "4.5 years")
+        assert.strictEqual(t.sub, '5.0 years of projected costs funded', `${p.name}: fractional retirement age: the line`);
         assert.deepStrictEqual(errors, [], `${p.name}: page errors (fractional retirement age)`);
         await page.close();
         if (p.name === 'US') {

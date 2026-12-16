@@ -144,7 +144,10 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   engines) uses the same source order (traditional, Roth, taxable last); a taxable
   move is a real sale through `drawTaxable` whose gain it returns, and the engine
   adds that to `wd.taxableGainGross` (and to the row's tax/income in a surplus
-  year).
+  year). Its ramp asks for `(year - rotationStartYear + 1) / windowLen` of the targets, and the window's last whole year
+  (`floor(rotationEndYear)`, `lastBuy` in the US) asks for all of them (owner 2026-12-16, US V247 / Canada V115): a fractional
+  retirement year (5.5, a window of 0.5-4.5) reached only 0.9 in year 4, and a window inside one year (4.5-4.5, "Buy over" 1
+  year) held no whole year and bought nothing. A whole window's last year was already exactly 1, so whole ages are unchanged.
 - **The reserve held from the start (bond reserve split PR 1, 2026-11-23; opt-in, owner amendment the same day).** Both
   engines set `heldStart = inputs.bondStart === 'held'` and pass `held: heldStart` to `planBondLadder` (the US passes
   `heldStart || retireNowBuy`: a retire-now `'build'` plan buys its reserve on day one since Step 4, next bullet but one; in Canada

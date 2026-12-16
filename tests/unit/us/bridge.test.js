@@ -457,7 +457,7 @@ it('the build fill records at a fractional retirement age (55.5): bondSplitHeld,
   // a 100,000 brokerage fills part of three years of a 55,000 spend: the bridge's fill and its shortfall are recorded
   expect(a.result.bridgeFilled > 0).toBe(true);
   expect(a.result.bridgeShortfall > 0).toBe(true);
-  // a well-funded brokerage: the ramp holds 90% of the bridge in row 4 (its window is 0.5-4.5), all it asked for by then, so no shortfall
+  // a well-funded brokerage: the ramp fills the bridge in row 4, the window's last whole year (0.5-4.5), so no shortfall
   const rich = await run(build({ taxable: 900000 }));
   expect(rich.result.bridgeFilled > 0).toBe(true);
   expect(rich.result.bridgeShortfall).toBe(0);
