@@ -263,3 +263,42 @@ it("the held placement's taxable last resort is a relabel: year 0's tax, income 
   const differs = Object.keys(b).filter((k) => typeof b[k] === 'number' && !Object.is(a[k], b[k])).sort();
   expect(differs).toStrictEqual(['bonds', 'investable', 'taxable', 'total']);
 });
+
+it('rotateIntoBondLadder at a fractional retirement year: the window\'s last whole year fills the reserve to its target', async () => {
+  const w = await world();
+  const { rotateIntoBondLadder, planBondLadder } = await w.load('shared/core/withdrawals/bond-ladder.js');
+  const ctx = await w.ctx();
+  // Traditional covers every move (a reallocation: no sale, so no tax and no profile read).
+  const step = (window, year, o = {}) => {
+    const b = bal({ traditional: 100000, ...o });
+    rotateIntoBondLadder(ctx, b, { ...window, year, ladderTarget: 1000, bridgeTarget: 0 }, null, 0);
+    return b.bondTraditional;
+  };
+  // Retiring at 5.5 with 5 years: the window is 0.5-4.5. Year 0 is before it; years 1-3 ramp (0.3, 0.5, 0.7 of the target);
+  // year 4, the last whole year before retirement, fills the rest (it asked for 0.9 before).
+  const half = planBondLadder({ retirementYear: 5.5, bondYears: 5, projectedExpense: expense });
+  expect(half.rotationStartYear).toBe(0.5);
+  expect(half.rotationEndYear).toBe(4.5);
+  expect(step(half, 0)).toBe(0);
+  expect(step(half, 1)).toBe(300);
+  expect(step(half, 3, { bondTraditional: 500 })).toBe(700);
+  expect(step(half, 4, { bondTraditional: 700 })).toBe(1000);
+  // "Buy over" 1 year at 5.5: the window is 4.5-4.5, so no whole year lies inside it; year 4 still fills the whole target.
+  expect(step({ rotationStartYear: 4.5, rotationEndYear: 4.5 }, 4)).toBe(1000);
+  expect(step({ rotationStartYear: 4.5, rotationEndYear: 4.5 }, 3)).toBe(0);
+  // A retirement at 3.5 with 5 years starts at year 0 (0-2.5): year 2 fills the target.
+  expect(step({ rotationStartYear: 0, rotationEndYear: 2.5 }, 2, { bondTraditional: 571 })).toBe(1000);
+  // A whole retirement year is as before: the last year reaches the target, the one before it 0.8.
+  expect(step({ rotationStartYear: 0, rotationEndYear: 4 }, 3)).toBe(800);
+  expect(step({ rotationStartYear: 0, rotationEndYear: 4 }, 4, { bondTraditional: 800 })).toBe(1000);
+});
+
+it('rotateIntoBondLadder: a window that starts a whole year or more after its last whole year is empty', async () => {
+  const w = await world();
+  const { rotateIntoBondLadder } = await w.load('shared/core/withdrawals/bond-ladder.js');
+  const ctx = await w.ctx();
+  const b = bal({ traditional: 100000 });
+  // start 5, end 4.5: year 4 is the floor of the end but lies a whole year before the start, so nothing moves
+  rotateIntoBondLadder(ctx, b, { year: 4, ladderTarget: 1000, bridgeTarget: 0, rotationStartYear: 5, rotationEndYear: 4.5 }, null, 0);
+  expect(b.bondTraditional).toBe(0);
+});
