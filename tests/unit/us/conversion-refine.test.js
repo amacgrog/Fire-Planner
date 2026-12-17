@@ -11,6 +11,7 @@
 // plan), is checked on every planning the file makes (check). No household here keeps the sweep from a no-conversion start.
 // On RM the sweep's greedy walk gains about 0.064%, below bracketCandidateBetter's 0.1% keep margin, so test (c) asserts that the
 // sweep ran and was not kept; the kept case is R with the mix on (+0.157%), tests (c-kept) and (f).
+// Test (n) forces the lever rule's later branches through ctx.test.refineCheck.
 // "Never worse than refine false" is asserted by `via` (viaRule): unless via is 'off', against the same planning with refine
 // false; with 'off', against the levers-off planning with refine true (the plan then is toggle off's refined plan).
 import { it, expect, afterAll } from 'vitest';
@@ -243,6 +244,7 @@ it("(i-fallback) H with the toggle check's fallback: the sweep follows starts", 
   c.expect(f.plan.conv).toStrictEqual(lo.plan.conv);
   c.expect(f.k).toStrictEqual(lo.k);
   const t = await keptOf('H', H, { refine: true, test });
+  c.expect(t.sized.starts.kept !== null).toBe(true);
   c.expect(Object.keys(t.sized).slice(-2)).toStrictEqual(['starts', 'refine']);
   c.expect(t.sized.refine.kept, JSON.stringify(t.sized.refine)).toBe(JSON.stringify(t.plan.conv) !== JSON.stringify(f.plan.conv));
   await viaRule('H', H, { test }, t);
@@ -266,9 +268,30 @@ it('(k) 6 scan-grid households and H, Quick, the mix off: never worse than refin
   }
 });
 
+// ctx.test.refineCheck (a Vitest seam) on R with the mix on, where both sweeps run and toggle on's keeps a plan. 'unrefined' makes
+// the 'on' check fail, so the plan is toggle on's of refine false. 'off' makes the 'unrefined' stand check fail too, but on R
+// toggle off's sweep keeps nothing (measured 2026-12-16; its levers-off planning keeps nothing either), so the 'off' branch has no
+// refined plan to pick and the plan is again 'unrefined'. No test household reaches 'off'.
+it('(n) the refineCheck seam: unrefined, and off with no toggle-off sweep kept', async () => {
+  const off = await keptOf('R', R, { refine: false }),
+    lo = await keptOf('R', R, { refine: true, levers: LEVERS_OFF });
+  c.expect(lo.sized.refine.kept).toBe(false);
+  for (const seam of ['unrefined', 'off']) {
+    const u = await keptOf('R', R, { refine: true, test: { refineCheck: seam } });
+    const r = u.sized.refine;
+    c.expect(r.via, seam).toBe('unrefined');
+    c.expect(r.kept, seam).toBe(false);
+    c.expect(r.accepted, seam).toBe(0);
+    c.expect(r.ages, seam).toStrictEqual([]);
+    c.expect(r.runs > lo.sized.refine.runs, seam + ' two sweeps').toBe(true);
+    c.expect(u.plan, seam).toStrictEqual(off.plan);
+    c.expect(u.k, seam).toStrictEqual(off.k);
+  }
+});
+
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  // (a) 6; (b) 24; (c) 5; (d) 2; (e) 2; (h) 6; (c-kept) 6; (f) 3; (l) 5; (m) 7; (h-lever) 8; (i-fallback) 8; (j) 6; (k) 21;
-  // check (g): 2 per planning, 36 plannings = 72
-  expect(c.total).toBe(181);
+  // (a) 6; (b) 24; (c) 5; (d) 2; (e) 2; (h) 6; (c-kept) 6; (f) 3; (l) 5; (m) 7; (h-lever) 8; (i-fallback) 9; (j) 6; (k) 21;
+  // (n) 15; check (g): 2 per planning, 38 plannings = 76
+  expect(c.total).toBe(201);
 });

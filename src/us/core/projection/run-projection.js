@@ -4529,11 +4529,14 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
               offR = offEnd === onStart ? onR : refinePass(offEnd, offBracket);
             refined.runs = onR === offR ? onR.runs : onR.runs + offR.runs;
             refined.budgetHit = onR.budgetHit || offR.budgetHit;
+            // ctx.test.refineCheck (Vitest only, null from the store) reaches the two later branches once a sweep kept a plan:
+            // 'unrefined' makes the 'on' check fail, 'off' makes it and the 'unrefined' stand check fail
+            const rSeam = ctx.test.refineCheck;
             if (onR.kept || offR.kept) {
-              if (onR.kept && leverPlanStands(onR.best, offR.best)) {
+              if (onR.kept && rSeam !== 'unrefined' && rSeam !== 'off' && leverPlanStands(onR.best, offR.best)) {
                 pick = onR;
                 refined.via = 'on';
-              } else if (!offR.kept || leverPlanStands(onStart, offR.best)) refined.via = 'unrefined';
+              } else if (!offR.kept || (rSeam !== 'off' && leverPlanStands(onStart, offR.best))) refined.via = 'unrefined';
               else {
                 if (!fellBack) toOffReport();
                 keptBracket = offBracket;

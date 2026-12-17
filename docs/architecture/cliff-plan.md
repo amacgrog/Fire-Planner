@@ -624,7 +624,7 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   intents, family, orders, orderPhases, splits; `conv` empty). The shortlist's ages, ascending: each adds its target to cur's conv for
   one `apply` run (`makePlan({ bracket: kept, bracketFrom, mult, intents, family, orders, orderPhases, splits, conv: trial })`,
   measured by `measure` with that conv), at most `CONV_RUN_BUDGET` (24, a primitive engine constant: `tests/engine_purity.js` lists
-  only object-holding bindings, so it is not in `tests/engine-purity.json`) runs; the Vitest seam `ctx.test.convRunBudget` (always null from `storeRunContext`) overrides it. The last `NO_TEST` field, `startCheck` (`'drop'` | `'revert'` | null; Vitest only, null from `storeRunContext`), forces the start search's toggle check onto its two fallback branches (below); after it, `refineRunBudget` (null: `REFINE_RUN_BUDGET`; Vitest only) caps the refinement sweep (below). The
+  only object-holding bindings, so it is not in `tests/engine-purity.json`) runs; the Vitest seam `ctx.test.convRunBudget` (always null from `storeRunContext`) overrides it. The last `NO_TEST` field, `startCheck` (`'drop'` | `'revert'` | null; Vitest only, null from `storeRunContext`), forces the start search's toggle check onto its two fallback branches (below); after it, `refineRunBudget` (null: `REFINE_RUN_BUDGET`; Vitest only) caps the refinement sweep and `refineCheck` (null; Vitest only) forces its lever rule's later branches (below). The
   trial becomes `cur` only by `greedyAccepts(m, cur)` (`solver.js`): no earlier depletion and no earlier first home draw (null: never),
   and a later depletion, or a later first draw, or a score more than $1 above. The guard intents, orders and splits stay cur's: the
   pass changes only `conv`. Each acceptance is at least as good as cur on both ages, so the pass never brings either earlier.
@@ -746,7 +746,7 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   off's chain end, at `offBracket` (`from` when `offEnd` is the no-conversion measure with no kept start, `offNoConvKept && offK ===
   null`, else `sBracket`). **The identity rule:** when `offEnd === onStart` (the same object; `leverPlanStands` is `===` or a strict
   `planCandidateBetter`, so two equal measures in different objects are two ends) one sweep runs at `keptBracket` and its one result
-  serves both ends; this is the case on the 6 scan-grid households of the test and H with the mix on, and after the toggle check's fallback (which makes the plan
+  serves both ends; the ends were measured to be one object (not asserted) on the 6 scan-grid households of the test and H with the mix on, and they are one after the toggle check's fallback (which makes the plan
   `offEnd`). Otherwise `onR = refinePass(onStart, keptBracket)` and `offR = refinePass(offEnd, offBracket)`. Then: **neither kept**:
   nothing else changes (no new toggle check runs: toggle on may stand only by `leverPassStands`' walk-plan clause, where
   `leverPlanStands(on, off)` is false by construction, and a check would swap in toggle off's plan though nothing was refined);
@@ -759,7 +759,11 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   off's refined plan). Measured on household R (`tests/unit/helpers/refine-household.json`, 2026-12-16): with the mix off the sweep's
   greedy walk gains about 0.064%, under the 0.1% keep margin (not kept); with the mix on two sweeps run (toggle on's end holds the
   lever plan) and toggle on's is kept (about 0.157%, `via: 'on'`); with a crash at 50 the ends are one object and the one sweep is
-  kept (`via: 'on'`). No test household reaches `'unrefined'` or `'off'` (the 6 scan-grid households and H keep no sweep).
+  kept (`via: 'on'`). No test household reaches `'unrefined'` or `'off'` on its own (the 6 scan-grid households and H keep no sweep).
+  The Vitest seam `ctx.test.refineCheck` (`'unrefined'` | `'off'` | null, null from `storeRunContext`; it acts only once a sweep kept
+  a plan) forces them: `'unrefined'` makes the `'on'` check fail, `'off'` makes it and the `'unrefined'` stand check fail (the
+  `!offR.kept` step stays: with toggle off's sweep kept nothing there is no refined toggle-off plan to pick). On R with the mix on
+  toggle off's sweep keeps nothing, so both seams give `'unrefined'`; `'off'` is reached by no test.
 - **The keep rule.** When an age or the all-none candidate was accepted, the final `cur` replaces the automatic best only by `bracketCandidateBetter(cur,
   best)`. Not kept: the plan and report are the unsized ones byte for byte, plus `report.sized` (the CA couple: about +0.01%, under
   the 0.1% margin). Kept: the plan carries cur's `conv` (`makePlan({ ..., conv: best.conv })`; null for an unsized best), the
