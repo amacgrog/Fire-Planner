@@ -91,7 +91,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
   // `refine` option, null: these).
   const REFINE_RUN_BUDGET = 128;
   const REFINE_QUICK = false;
-  const REFINE_THOROUGH = false;
+  const REFINE_THOROUGH = true;
   // Conversion start search (plan 2026-11-08-conversion-start-search.md): Thorough tries at most this many start ages in all.
   const START_CAP = 16;
   // load-time: a frozen literal object (Object.freeze copies nothing it reads).

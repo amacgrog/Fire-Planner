@@ -1,7 +1,8 @@
 // The conversion refinement sweep (plan 2026-12-16-conversion-refine-sweep.md, Tasks 1 and 2): at the end of the start search, a
 // coordinate sweep over the sizable ages of the final plan's `conv` (refineTargets' targets per age, one `apply` run each,
-// greedyAccepts per trial), kept only by bracketCandidateBetter over the plan it started from. Off by default (REFINE_QUICK and
-// REFINE_THOROUGH false); computeCliffPlan's `refine` option turns it on. With the withdrawal-order levers (Task 2) both toggle ends
+// greedyAccepts per trial), kept only by bracketCandidateBetter over the plan it started from. By default (computeCliffPlan's
+// `refine` option null) it runs with a Thorough start search only (REFINE_THOROUGH true, REFINE_QUICK false: owner decision
+// 2026-12-17, test (p)); the option true or false overrides that. With the withdrawal-order levers (Task 2) both toggle ends
 // are swept (one sweep when they are one object) and the result is held by the toggle's rule (report.sized.refine.via: 'on', 'off',
 // 'unrefined' or 'none'). `R` is household R, a made-up household (tests/unit/helpers/refine-household.json: MFJ, IL, A 36 retiring
 // at 47, B 37 retiring at 40, renting, ACA and Medicaid on, guard and mix on, conversions at 10%, the window 43-68, Quick start
@@ -150,6 +151,21 @@ it('(d) R with refine false: the default report, and the plan of a planning with
     dflt = await keptOf('R', R, {});
   c.expect(off.sized.refine).toStrictEqual({ runs: 0, accepted: 0, kept: false, ages: [], budgetHit: false, via: 'none' });
   c.expect(off.plan).toStrictEqual(dflt.plan);
+});
+
+// (p) The default per start search mode (owner decision 2026-12-17): with `refine` left out, Thorough runs the sweep (the planning
+// of refine true) and Quick does not (the default report and, by (d), the plan of refine false). R is a Quick household.
+it('(p) the default: Thorough runs the sweep, Quick does not', async () => {
+  const T = { ...R, rothConvStartSearch: 'thorough' };
+  const tDflt = await keptOf('R/thorough', T, {}),
+    tOn = await keptOf('R/thorough', T, { refine: true });
+  c.expect(tDflt.sized.refine.runs > 0, JSON.stringify(tDflt.sized.refine)).toBe(true);
+  c.expect(tDflt.sized.refine).toStrictEqual(tOn.sized.refine);
+  c.expect(tDflt.plan).toStrictEqual(tOn.plan);
+  c.expect(tDflt.k).toStrictEqual(tOn.k);
+  const qDflt = await keptOf('R', R, {});
+  c.expect(qDflt.sized.refine.runs).toBe(0);
+  c.expect(qDflt.sized.refine.via).toBe('none');
 });
 
 it('(e) R with the start search off: no sweep run, the plan of refine false', async () => {
@@ -323,6 +339,6 @@ it("(o) household W reaches via 'off': toggle off's refined plan and report", as
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
   // (a) 6; (b) 24; (c) 5; (d) 2; (e) 2; (h) 6; (c-kept) 6; (f) 3; (l) 5; (m) 7; (h-lever) 8; (i-fallback) 9; (j) 6; (k) 21;
-  // (n) 15; (o) 14; check (g): 2 per planning, 40 plannings = 80
-  expect(c.total).toBe(219);
+  // (n) 15; (o) 14; (p) 6; check (g): 2 per planning, 42 plannings = 84
+  expect(c.total).toBe(229);
 });

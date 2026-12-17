@@ -719,11 +719,13 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   (Quick) / 1154 ms (Thorough); `bench_planning` worst NY @100 toggle on 178 -> 495 ms (Quick); the page's deferred refresh on
   household H about 200 -> 1,050 ms (Quick) / 1,800 ms (Thorough); `bench_optimize` and `bench_runs_interleaved` within noise. With Quick
   as the default, the UI snapshot "std R everything" historical success moved 77% -> 85% (the one outcome move in the baselines).
-- **The refinement sweep (off by default)** (plan `docs/superpowers/plans/2026-12-16-conversion-refine-sweep.md`, Tasks 1 and 2). Why: the
+- **The refinement sweep (on with a Thorough start search)** (plan `docs/superpowers/plans/2026-12-16-conversion-refine-sweep.md`, Tasks 1, 2 and 4). Why: the
   pass and the start search accept one age at a time from a proposal priced on another path, so a plan can keep a target a
   neighbouring one beats once the rest of `conv` is fixed. Last in the start search's block (`sMode !== 'off'`), after the toggle's
   check and its fallback, when `computeCliffPlan`'s `refine` option is set (null, the default: `REFINE_QUICK` with a Quick search,
-  `REFINE_THOROUGH` with a Thorough one, both `false` until the plan's Task 4; tests pass `true` or `false`; Optimize's sized
+  `REFINE_THOROUGH` with a Thorough one: since Task 4 (owner decision 2026-12-17, US V250) `REFINE_QUICK` is `false` and
+  `REFINE_THOROUGH` `true`, so a Thorough search runs the sweep and Quick (the default mode) stays byte-identical to before, and
+  `REFINE_RUN_BUDGET` is 128 (Task 3: 128 cuts no sweep on its grids); tests pass `true` or `false`; Optimize's sized
   re-plannings pass `startSearch: 'off'`, so it never runs there), `refinePass(start, bracket)` sweeps the sizable ages of a plan
   ascending: at each age, `refineTargets(conv[age], bracket, linesOf(conv))` (`solver.js`; the age's entry: `undefined` for the
   plain bracket conversion, a ladder string, or a line object) gives the targets in try order, drawn from the frozen ladder
