@@ -624,7 +624,7 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   intents, family, orders, orderPhases, splits; `conv` empty). The shortlist's ages, ascending: each adds its target to cur's conv for
   one `apply` run (`makePlan({ bracket: kept, bracketFrom, mult, intents, family, orders, orderPhases, splits, conv: trial })`,
   measured by `measure` with that conv), at most `CONV_RUN_BUDGET` (24, a primitive engine constant: `tests/engine_purity.js` lists
-  only object-holding bindings, so it is not in `tests/engine-purity.json`) runs; the Vitest seam `ctx.test.convRunBudget` (always null from `storeRunContext`) overrides it. The last `NO_TEST` field, `startCheck` (`'drop'` | `'revert'` | null; Vitest only, null from `storeRunContext`), forces the start search's toggle check onto its two fallback branches (below). The
+  only object-holding bindings, so it is not in `tests/engine-purity.json`) runs; the Vitest seam `ctx.test.convRunBudget` (always null from `storeRunContext`) overrides it. The last `NO_TEST` field, `startCheck` (`'drop'` | `'revert'` | null; Vitest only, null from `storeRunContext`), forces the start search's toggle check onto its two fallback branches (below); after it, `refineRunBudget` (null: `REFINE_RUN_BUDGET`; Vitest only) caps the refinement sweep (below). The
   trial becomes `cur` only by `greedyAccepts(m, cur)` (`solver.js`): no earlier depletion and no earlier first home draw (null: never),
   and a later depletion, or a later first draw, or a score more than $1 above. The guard intents, orders and splits stay cur's: the
   pass changes only `conv`. Each acceptance is at least as good as cur on both ages, so the pass never brings either earlier.
@@ -719,6 +719,29 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   (Quick) / 1154 ms (Thorough); `bench_planning` worst NY @100 toggle on 178 -> 495 ms (Quick); the page's deferred refresh on
   household H about 200 -> 1,050 ms (Quick) / 1,800 ms (Thorough); `bench_optimize` and `bench_runs_interleaved` within noise. With Quick
   as the default, the UI snapshot "std R everything" historical success moved 77% -> 85% (the one outcome move in the baselines).
+- **The refinement sweep (off by default)** (plan `docs/superpowers/plans/2026-12-16-conversion-refine-sweep.md`, Task 1). Why: the
+  pass and the start search accept one age at a time from a proposal priced on another path, so a plan can keep a target a
+  neighbouring one beats once the rest of `conv` is fixed. Last in the start search's block (`sMode !== 'off'`), after the toggle's
+  check and its fallback, when `computeCliffPlan`'s `refine` option is set (null, the default: `REFINE_QUICK` with a Quick search,
+  `REFINE_THOROUGH` with a Thorough one, both `false` until the plan's Task 4; tests pass `true` or `false`; Optimize's sized
+  re-plannings pass `startSearch: 'off'`, so it never runs there), `refinePass(final || best, keptBracket)` sweeps the sizable ages
+  ascending: at each age, `refineTargets(conv[age], keptBracket, linesOf(conv))` (`solver.js`; the age's entry: `undefined` for the
+  plain bracket conversion, a ladder string, or a line object) gives the targets in try order, drawn from the frozen ladder
+  `REFINE_LADDER` (`'none'`, `'b10'` .. `'b35'`, every one passing `convTargetOk`) and the plan's own line targets (ascending age of
+  first use; never a line the plan does not use), never the current entry, and `null` (remove the age: back to the plain bracket
+  conversion with its ceiling, which a sized `'b' + bracket` is not) whenever the age holds an entry. For the bracket conversion: its
+  ladder neighbours, then `'none'`, then the lines; for a ladder string: its neighbours, the lines, `null`; for a line: `'none'`,
+  `'b' + keptBracket`, the other lines, `null`. Each target is one `apply` run (`trialAt`: the start's guard intents, family, orders
+  and splits, only `conv` changed, measured as the pass measures), and the age's best trial by `greedyAccepts` (chained from the
+  sweep's current plan) becomes it. At most `REFINE_RUN_BUDGET` (128, a primitive constant; the Vitest seam
+  `ctx.test.refineRunBudget`, null from `storeRunContext`, overrides it) runs. The swept plan is kept only by
+  `bracketCandidateBetter` over the start, so it never ends earlier or lower; a kept sweep sets `final` (appended to the candidates
+  by the block below) and clears `noConvKept` (the plan then converts). With `final` null the start may be a `choose`-measured best
+  `trialAt` would not reproduce: harmless, every trial is its own `apply` run and the keep rule compares against the start's own
+  measure. An emptied `conv` is stored as null (`makePlan`). **Only without the levers** (`auto.off === null`) in Task 1: with the
+  levers the sweep does not run (Task 2 adds both toggle ends). Measured on household R (`tests/unit/helpers/refine-household.json`,
+  2026-12-16): with the mix off the sweep's greedy walk gains about 0.064%, under the 0.1% keep margin (not kept); with the mix on
+  (toggle on's end, Task 2) about 0.157% (kept).
 - **The keep rule.** When an age or the all-none candidate was accepted, the final `cur` replaces the automatic best only by `bracketCandidateBetter(cur,
   best)`. Not kept: the plan and report are the unsized ones byte for byte, plus `report.sized` (the CA couple: about +0.01%, under
   the 0.1% margin). Kept: the plan carries cur's `conv` (`makePlan({ ..., conv: best.conv })`; null for an unsized best), the
@@ -757,7 +780,7 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   ascending, the candidate's set when accepted, else `[]`; a kept conv holds `accepted + allNoneAges.length` ages), then
   `noConvTried` (the no-conversion candidate ran: false only when the final plan already was it) and `noConvKept` (the plan is
   the no-conversion candidate; a kept start clears it, as the plan then converts), then `starts` (the start-age search, above: `{ mode, ages, tried, runs, kept }`; with `'off'`
-  `{ mode: 'off', ages: [], tried: [], runs: 0, kept: null }`; `kept` is an age or null). Every other field is the pass's own (with a kept start, the pass's or, after the toggle check's revert, toggle off's pass's; only
+  `{ mode: 'off', ages: [], tried: [], runs: 0, kept: null }`; `kept` is an age or null), then `refine` (the refinement sweep, above: `{ runs, accepted, kept, ages, budgetHit, via }`; the default `{ runs: 0, accepted: 0, kept: false, ages: [], budgetHit: false, via: 'none' }` on every sized report, set right after `starts` and re-added after it by the toggle check's fallback; `runs` the sweep's `apply` runs, `accepted` the ages it changed and `ages` those ages ascending (both only when kept), `budgetHit` whether the budget stopped it, `via` `'none'` or `'on'` (the refined plan; Task 2 adds `'unrefined'` and `'off'`)). Every other field is the pass's own (with a kept start, the pass's or, after the toggle check's revert, toggle off's pass's; only
   `noConvKept` follows the plan, false once a start is kept): `kept` and `convIntents` describe the pass's plan, not the
   candidate, so `conversion_sizing`'s keep floor counts the pass's keeps. The summary for a kept candidate is one sentence,
   "Conversions: none (tax-aware sizing: not converting does better over the whole plan).", with no bracket clause.

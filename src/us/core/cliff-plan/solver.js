@@ -190,6 +190,40 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
     if (md < cd || mh < ch) return false;
     return md > cd || mh > ch || m.score > cur.score + 1;
   }
+  // load-time: freezes a literal array; reads nothing
+  // The refinement sweep's ladder of flat targets (plan 2026-12-16-conversion-refine-sweep.md); each passes plan-shape's convTargetOk.
+  const REFINE_LADDER = Object.freeze(['none', 'b10', 'b12', 'b22', 'b24', 'b32', 'b35']);
+  // The refinement sweep's targets for one age, in try order (no duplicates, never `current`; null: remove the age from conv).
+  export function refineTargets(current, keptBracket, lineTargets) {
+    const out = [],
+      seen = new Set([JSON.stringify(current)]);
+    const add = (t) => {
+      const key = JSON.stringify(t);
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push(t);
+    };
+    const near = (t) => {
+      const i = REFINE_LADDER.indexOf(t);
+      if (i - 1 >= 0) add(REFINE_LADDER[i - 1]);
+      if (i + 1 < REFINE_LADDER.length) add(REFINE_LADDER[i + 1]);
+    };
+    if (current === undefined) {
+      near('b' + keptBracket);
+      add('none');
+      for (const l of lineTargets) add(l);
+    } else if (typeof current === 'string') {
+      near(current);
+      for (const l of lineTargets) add(l);
+      add(null);
+    } else {
+      add('none');
+      add('b' + keptBracket);
+      for (const l of lineTargets) add(l);
+      add(null);
+    }
+    return out;
+  }
   // The even bracket rank (Batch 5 step 4a, spec 4.5, decision 6; computeCliffPlan's `rankEvenly`): an argmax over every
   // bracket's best entry, with no running best, so the kept bracket does not depend on the search order. The latest depletion
   // (null: never), then of those the latest first home draw (null: never), then the top score; among the entries within
