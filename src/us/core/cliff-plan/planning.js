@@ -125,7 +125,7 @@ let ownComputes = 0; // computeCliffPlan calls from ownPlanFor (read through own
     if (!r || !r.kept) return ' Conversion start ages searched: starting at ' + n + ' did best.';
     const added = r.ages.filter((a) => a < n && !(plan.conv && plan.conv[a] === 'none'));
     return added.length
-      ? ` Conversion start ages searched: the search started at ${n}; refining one age at a time then added conversions at ${added.join(', ')}.`
+      ? ` Conversion start ages searched: starting at ${n} did best; refining one age at a time then added conversions at ${added.join(', ')}.`
       : ` Conversion start ages searched: starting at ${n} did best; the plan was then refined one age at a time.`;
   };
   export function cliffPlanSummary(plan, report) {

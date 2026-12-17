@@ -381,7 +381,7 @@ it('(r) the start sentence after a kept sweep', async () => {
   const plan = { intents: {}, orders: null, splits: null, bracket: 10, bracketFrom: 10, conv: { 45: 'b12', 46: 'none', 50: 'b10' } };
   const at = (refine) => cliffPlanSummary(plan, { sized: { kept: true, starts: { kept: 48 }, refine } });
   const head = 'Cliff plan: no steering helps this plan. Conversions: the top of the 12% bracket at 45; none at 46; the top of the 10% bracket at 50 (tax-aware sizing).';
-  c.expect(at({ kept: true, ages: [44, 45, 46, 50] })).toBe(head + ' Conversion start ages searched: the search started at 48; refining one age at a time then added conversions at 44, 45.');
+  c.expect(at({ kept: true, ages: [44, 45, 46, 50] })).toBe(head + ' Conversion start ages searched: starting at 48 did best; refining one age at a time then added conversions at 44, 45.');
   c.expect(at({ kept: true, ages: [46, 50] })).toBe(head + ' Conversion start ages searched: starting at 48 did best; the plan was then refined one age at a time.');
   c.expect(at({ kept: false, ages: [] })).toBe(head + ' Conversion start ages searched: starting at 48 did best.');
   const p = await planned({ ...W, rothConvStartSearch: 'thorough' });
