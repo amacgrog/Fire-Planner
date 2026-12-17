@@ -155,3 +155,8 @@ Existing tests that move (fractional ages only; review 1):
 Opus review 2026-12-16: the bit-identity argument checked in every branch; applied: the moving tests listed (1), the cap row
 without a retirement-year condition (2), the gap year checked and documented (3), `defl` from `retiredFrom` always (4), every growth
 source zeroed in the tests (5), the IRMAA cases in the existing suite (6), `keyTableYears` in core (7), the comment list (10).
+
+Fable review of the change (2026-12-16): applied: `defl` keeps its 1 for a retire-now plan (the always-deflated retire-now purchase,
+review 4 above, made the reserve note claim owned bonds and the bridge report a shortfall at R in (0, 1) with inflation: both
+compare against the nominal targets), with a Vitest case at 50.5; `nowGap` reads `year < maintainFrom` (the gap year); the cap case
+asserts its hand-computed figure.

@@ -442,14 +442,13 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     // the owned bonds above the targets (counted as stocks), by kind. 0 when the placement does not run; ownedAbove null then and
     // with every slider at 0 (so a retire-now build plan without sliders reports what a held plan reports).
     // N1 (owner, Task 4a): the owned bonds are capped in today's dollars, the targets deflated from retirement to today at the plan's
-    // inflation (source.inflation, every year source's). A plan retiring in year 0 divides by exactly 1 (retirementOnly is
-    // only true for a retire-now plan, so its day-one purchase fills the nominal target; one retiring within the year, at a
-    // fractional age, buys the year-1 targets in today's dollars, which grow through the working year 0). Owned bonds at the cap then earn the bond
+    // inflation (source.inflation, every year source's). A retire-now plan divides by exactly 1 (retirementOnly is only true
+    // then, so the day-one purchase fills the nominal target, as placeHeldReserve does; the reserve note and the bridge shortfall
+    // compare against the nominal targets, so a retirement within the year, at a fractional age, must not deflate them either). Owned bonds at the cap then earn the bond
     // return until retirement, ahead of the nominal target: the ramp buys nothing while they are ahead, and the first maintained year
     // trims the excess back to stocks (bridge bonds above the bridge target stay until 59 1/2).
-    // Fractional-age PR 2: from the sizing year, retiredFrom (exactly 1 at R = 0; at a retirement within the year, 0.5, the year-1
-    // targets in today's dollars).
-    const defl = Math.pow(1 + source.inflation, retiredFrom);
+    // Fractional-age PR 2: a later retiree's from the sizing year, retiredFrom (the targets are priced from it).
+    const defl = retireNowBuy ? 1 : Math.pow(1 + source.inflation, retiredFrom);
     const ownedPlace = !heldStart && (bondYears > 0 || bridgeYears > 0) && (retireNowBuy || owned !== null)
       ? placeOwnedReserve(bal, { target: ladder.ladderTarget / defl, tradShare, bridgeTarget: ladder.bridgeTarget / defl, owned: owned ?? NO_OWNED, retirementOnly: retireNowBuy, cashFree: Math.max(0, inputs.cash - inputs.cashReserve) })
       : null;
@@ -1901,8 +1900,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // The bucket strategy only steers new surplus into the bond reserve in an up year; the standard mode does in every
         // year it holds the reserve.
         // Step 4 (H17): under 'now' the bucket mode buys no bonds before retirement (nowGap), neither from a surplus nor by the
-        // withdrawal-year refill (its target 0 moves nothing); false at the defaults.
-        const nowGap = buyNow && year <= ladder.rotationEndYear;
+        // withdrawal-year refill (its target 0 moves nothing); false at the defaults. Fractional-age PR 2: up to the first maintained
+        // year (at 10.5 the working year 10 after the build is in it; at a whole age the same years as year <= rotationEndYear).
+        const nowGap = buyNow && year < maintainFrom;
         const surplusBondTarget = mode.bucketStrategy ? (!bucketDown && !nowGap ? bondTarget : null) : stdBondTarget;
         if (flow >= 0) {
           if (basisOn || iraAdd > 0)

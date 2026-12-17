@@ -520,13 +520,14 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   cases run under the retire-now build switch, bond reserve Step 4: their households retire now and refill from the brokerage).
 - `tests/unit/shared/retirement-row.test.js` (Vitest, in `npm test`, both projects; US V245 / Canada V113) — `retirementRow`: the row of
   `floor(retirementYear)` for whole and fractional years, row 0 for a plan retiring now and past the last row.
-- `tests/unit/shared/retirement-year-lookups.test.js` (Vitest, in `npm test`, both projects, counted: 38 US / 25 Canada; fractional-age
+- `tests/unit/shared/retirement-year-lookups.test.js` (Vitest, in `npm test`, both projects, counted: 43 US / 25 Canada; fractional-age
   series PR 2, US V249 / Canada V117) — `firstRetiredYear` and `keyTableYears` (the key-years table's retirement row at 57.5 is year
   8); on synthetic households with every growth source zeroed and a 0% loan of 6,000 a year: the reserve and the FIRE number count the
   loan at 55.5 as at 55 (92,000 / 46,000, hand-computed), the 55.5 sizing with inflation equals a retirement at 56, the last working
   year (5) keeps the built 112,000 (no maintained trim), and in the US the glide (112,000 x 1, 0.75, 0.5, 0.25 from year 6) and the
-  cap (`reserveCappedAt` as at 56, year 5 uncapped; with inflation `reserveCappedToday` and `reserveYearToday` as at 56) start in the
-  first retired year, and the bridge is over there (none at 59.25 from 50; 3 x 46,000 at 59).
+  cap (`reserveCappedAt` 17,240 at 55.5 and 56 with no pay, hand-computed, year 5 uncapped; with inflation `reserveCappedToday` and `reserveYearToday` as at 56) start in the
+  first retired year, and the bridge is over there (none at 59.25 from 50; 3 x 46,000 at 59); a retirement within the year (50.5,
+  3% inflation) buys the nominal reserve on day one (`reserveBoughtNow` the target, no bridge shortfall).
 - `tests/unit/shared/whole-ages.test.js` (Vitest, in `npm test`, both projects, counted: 113 US / 97 Canada; fractional-age series
   PR 1) — `wholeAge` (nearest, up, down, a numeric string, the rest unchanged); the `int` FIELDS keys equal a literal list per
   planner, and every number field named like an age but the retirement ages is among them; the list age specs' `int` and

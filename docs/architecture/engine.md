@@ -154,7 +154,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   retirement year read `retiredFrom`: `planBondLadder`'s `sizeFrom` (the tranches and the bridge are priced at `sizeFrom + i`; the
   expense tables, `l.payments[year]` and the mortgage's `schedule.payments[year]`, hold whole years only, so at 5.5 every tranche
   read no loan), the result's `retirementExpense` (the FIRE number), the US bridge's `bridgeOverAt` at retirement, the US owned-bond
-  deflator `defl = (1 + inflation)^retiredFrom` (exactly 1 at R = 0), and the US IRMAA appeal's E (`firstRetiredYear`, `us-health.md`).
+  deflator `defl = (1 + inflation)^retiredFrom` (1 for a retire-now plan, one retiring within the year included), and the US IRMAA appeal's E (`firstRetiredYear`, `us-health.md`).
   Both engines' first maintained year is `maintainFrom = max(floor(rotationEndYear) + 1, retiredFrom)` (a const): every maintained
   rule (the trims, the standard target, the US cap and its `capFirstYear`, the US bridge's surplus top-up) tests `year >= maintainFrom`,
   and the US `glideStart` is it. At a whole retirement year `retiredFrom === retirementYear` (and `maintainFrom` is
@@ -205,8 +205,9 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   then the retirement reserve takes the owned traditional and Roth bonds (scaled by one fraction when they alone exceed `ladderTarget`)
   and then the rest of the owned brokerage bonds, up to `ladderTarget`; owned bonds above the targets stay stocks (N1). Every relabel is
   clamped to its account. **The cap is in today's dollars** (N1, owner, Task 4a): the run passes `ladderTarget / defl` and
-  `bridgeTarget / defl`, `defl = retireNowBuy ? 1 : (1 + source.inflation)^retirementYear` (the forced 1 keeps a retire-now plan
-  bit-identical with fractional ages; `retirementOnly` is true only then, so the day-one purchase fills the nominal target). What
+  `bridgeTarget / defl`, `defl = retireNowBuy ? 1 : (1 + source.inflation)^retiredFrom` (the sizing year, fractional-age PR 2; the forced 1 keeps a
+  retire-now plan, one retiring within the year included, on the nominal target: `retirementOnly` is true only then, so the day-one
+  purchase fills it, and the reserve note and the bridge shortfall compare against it). What
   follows: owned bonds at the cap earn the bond return until retirement, ahead of the nominal target (at the defaults, bonds 4% and
   inflation 2.5%, (1.04/1.025)^R of it: 1.16x at R = 10, 1.34x at R = 20); the ramp buys nothing while they are ahead (N2), and the
   excess is trimmed back to stocks at the first maintained year (standard projection: the year after the window; bucket mode: the first
@@ -250,7 +251,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   bonds' cap stays in today's dollars (`defl`, N1). The years between are outside both windows: the call buys nothing and zeroes `LADDER_OUT.saleTax` (no stale
   `cfLadderTax`). `rotationEndYear` stays the ladder's, so no maintained rule, trim or glide runs before retirement, and
   `bondSplitHeld`, `bridgeFilled` and `bridgeShortfall` are still read at R - 1 against the nominal targets. **The bucket gate (H17):**
-  `nowGap = buyNow && year <= rotationEndYear` (a per-year const): the surplus routing gets `bondTarget` null and the withdrawal-year
+  `nowGap = buyNow && year < maintainFrom` (a per-year const; `year <= rotationEndYear` at a whole age, and it covers the gap year at a fractional one): the surplus routing gets `bondTarget` null and the withdrawal-year
   refill a `bondTarget` of 0 (moves nothing), so under `'now'` the history and Monte Carlo runs buy no bonds before retirement except
   through the ramp (false at the defaults). So in those runs a working year that has to draw (a couple after the first partner
   retires, a low-income year) can spend the early bonds first (a down year draws cash and bonds first), and they are bought back only

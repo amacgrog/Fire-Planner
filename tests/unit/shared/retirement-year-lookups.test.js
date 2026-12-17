@@ -103,14 +103,15 @@ it('US: the glide starts in the first retired year at 55.5 (full in year 6, then
 });
 
 it('US: the cap starts in the first retired year at 55.5, as a retirement at 56', async () => {
-  // A 1% cap binds (about 22,000 against 112,000). The cap's first year is year 6: its size is 1% of the portfolio at year 6's
-  // start, and the working year 5 holds the uncapped build.
-  const half = await run({ retireAgeA: 55.5, healthcare: 10000, bondCapPct: 1 });
+  // No pay: the working years 0-5 draw their 46,000 (spending and the loan; no healthcare before retirement, no tax on a sale at
+  // full basis) from the 2,000,000, so year 6 opens with 1,724,000 and a 1% cap binds at 17,240 against 112,000. The cap's first
+  // year is year 6; the working year 5 holds the uncapped build.
+  const half = await run({ retireAgeA: 55.5, healthcare: 10000, bondCapPct: 1, incomeA: 0 });
   if (!half.us) return;
-  const next = await run({ retireAgeA: 56, healthcare: 10000, bondCapPct: 1 });
+  const next = await run({ retireAgeA: 56, healthcare: 10000, bondCapPct: 1, incomeA: 0 });
   c.expect(half.sim.rows[5].bonds).toBe(112000);
-  c.expect(half.sim.reserveCappedAt).toBe(next.sim.reserveCappedAt);
-  c.expect(half.sim.reserveCappedAt > 20000 && half.sim.reserveCappedAt < 25000).toBe(true);
+  c.expect(half.sim.reserveCappedAt).toBe(17240);
+  c.expect(next.sim.reserveCappedAt).toBe(17240);
   c.expect(half.sim.rows[6].bonds).toBe(next.sim.rows[6].bonds);
   // With inflation the readout's two figures in today's dollars (their ratio is the tile's years funded) are deflated from year 6,
   // as at 56: the capped size by capFirstYear, one reserve year by defl.
@@ -132,8 +133,21 @@ it('US: the bridge is over in the first retired year: none at 59.25 from 50 (fir
   c.expect(whole.sim.bridgeFilled).toBe(138000);
 });
 
+it('US: a retirement within the year (50.5 from 50) buys the nominal reserve on day one: no owned bonds claimed, no bridge short', async () => {
+  // Retire-now (retirementYear 0.5 < 1): the reserve is bought on day one inside the traditional account, toward the targets priced
+  // from year 1. Deflating them to today (a 1.03 factor) left the reserve note counting the difference as bonds already owned and the
+  // bridge reporting the difference as not bought.
+  const now = await run({ ageA: 50, retireAgeA: 50.5, inflation: 3, trad401kA: 500000, cash: 400000, bridgeBondYears: 1 });
+  if (!now.us) return;
+  c.expect(now.sim.retirementYear).toBe(0.5);
+  c.expect(now.sim.reserveBoughtNow).toBe(Math.round(now.sim.ladderTarget));
+  c.expect(now.sim.reserveShortNow).toBe(0);
+  c.expect(now.sim.bridgeShortfall).toBe(0);
+  c.expect(now.sim.bridgeFilled > 0).toBe(true);
+});
+
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  // 7 + 5 + 4 + 4 + 5, and in the US 2 + 7 + 4
-  expect(c.total).toBe(inject('country') === 'canada' ? 25 : 38);
+  // 7 + 5 + 4 + 4 + 5, and in the US 2 + 7 + 4 + 5
+  expect(c.total).toBe(inject('country') === 'canada' ? 25 : 43);
 });
