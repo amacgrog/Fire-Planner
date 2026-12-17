@@ -433,6 +433,11 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   (70% at 62, a claim now at 65, collecting since 62) and the check line, the collecting box changes nothing in the start-age
   basis, the group summary, the guided-entry panel's link, the MCP tool (an off-list basis ignored), the spousal check line (PR 5:
   unreduced, reduced, alone for no own benefit, the `atClaim` hint, none), no overflow at 390x844 with the guide open.
+- `test_whole_ages.js` (root Playwright, both planners, in `npm run test:ui`; fractional-age series PR 1, US V248 / Canada V116) —
+  typing 54.5 into `#ageA` (a resync field), 74.5 into `#survivorDeathAge` (not one) and 63.4 into `#rothConvStartAge` (US) /
+  `#cppStartAgeA` (Canada) stores 55 / 75 / 63 and the boxes read so after
+  `change`; an extra expense's start typed 56.3 stores 57 and its end 64.7 stores 64 (the boxes too); the MCP tool writes `ageB`
+  52.5 as 53 and keeps `retireAgeB` 60.5; a plan saved with `ageA` 70.5 loads as 71 (and the retirement age with it).
 - `test_fractional_retirement.js` (root Playwright, both planners, in `npm run test:ui`; US V245 / Canada V113, the build note
   V246 / V114) — with retireAgeA 60.5
   (a retirement year of 5.5) and 60 the "at retirement" figures read row 5 (`retirementRow`): the retirement assets and net worth
@@ -515,6 +520,11 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   cases run under the retire-now build switch, bond reserve Step 4: their households retire now and refill from the brokerage).
 - `tests/unit/shared/retirement-row.test.js` (Vitest, in `npm test`, both projects; US V245 / Canada V113) — `retirementRow`: the row of
   `floor(retirementYear)` for whole and fractional years, row 0 for a plan retiring now and past the last row.
+- `tests/unit/shared/whole-ages.test.js` (Vitest, in `npm test`, both projects, counted: 113 US / 97 Canada; fractional-age series
+  PR 1) — `wholeAge` (nearest, up, down, a numeric string, the rest unchanged); the `int` FIELDS keys equal a literal list per
+  planner, and every number field named like an age but the retirement ages is among them; the list age specs' `int` and
+  `intHow`, and a scan of every list spec for an age box without `int`; US, the late-start switch read from the whole start age; `normalizeState` rounds each `int` field (x.4 down, x.5 up) and keeps a 60.5 retirement age; a fractional current age
+  above the retirement age loads both whole; `normalizeLists` rounds each list age in its direction.
 - `tests/unit/shared/bond-held.test.js` (Vitest, in `npm test`, both projects; bond reserve split PR 1) — `planBondLadder`'s year-0 window (built: start 0, end 4 for 5 bond years, as before; held: `rotationEndYear` -1, start 0) and `bridgeTarget` (its own sum over `bridgeYears`, the window as long as the longer reserve), `reserveReadoutYear` (`floor(retirementYear) - 1`, year 0 below 1, whole and fractional), `rotateIntoBondLadder` at a fractional
   retirement year (the window's last whole year fills the target: 0.5-4.5 gives 0, 300, 700, then 1000 in year 4; a 4.5-4.5 window
   fills in year 4; a whole window as before; US V247 / Canada V115), `fillSplit` (traditional to the want, Roth, traditional again, the unplaced rest returned) and `placeHeldReserve` (a relabel with no tax: the retirement accounts first, the guarded bridge step from taxable then free cash, the last-resort taxable relabel with its basis share; `bridgeBonds` untouched without a bridge), hand-computed literals. The engine cases (Task 1.3; held is opt-in): a `'held'` year-0 retiree holds the reserve at its maintained target from row 0; under a crash at retirement (bucket order) year 0 keeps at least three of its four reserve years and no fall year raises the bonds; a `'held'` plan retiring in 10 years holds `ladderTarget` unchanged through its working years (bonds 0%); a `'build'` plan retiring in 3 years holds a third of `ladderTarget` in year 0, and a `'build'` plan retiring in year 0 a fifth (bondYears 5: the ramp; Canada, and the US under the retire-now build switch); US (Step 4): the same plan buys the reserve on day one, its year-0 row the held plan's. A no-tax check: a held plan with no traditional or Roth (the taxable last resort), basis 0%, no dividends, interest or cash sweep, has year 0's tax, income and draws equal to the same plan with no reserve (only the balances differ).
@@ -882,7 +892,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   reserve sizing and the return's mortgage interest whole-year, a year-0 home purchase's mortgage from the start month), `tests/unit/canada/plan-start.test.js` (the Canada stub year and
   income before the start: flows, CPP / OAS collected before, the benefits' cash share), `tests/unit/{us,canada}/plan-start-records.test.js`
   (the stub year records no guardrail baseline; `firstWithdrawal` is year 1's; at a fractional retirement age it is the first
-  whole retired year, and US, with a fractional current age, the year the loop first counts as retired), `tests/unit/{us,canada}/plan-start-display.test.js`
+  whole retired year, and US, a fractional current age loads whole, V248), `tests/unit/{us,canada}/plan-start-display.test.js`
   (a stub row's Sankey columns and cash-flow parts balance to the row) and the Playwright script `test_plan_start_month.js` (both
   planners: "Not set" and January store nothing, the before-start group and withheld boxes show only with a month, an absent box shows
   its default, November gives `share` 2/12 and the tooltip's `(Nov–Dec)`, the before-start amount changes the tax and not the wages,

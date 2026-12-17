@@ -6,12 +6,15 @@ import { normalizeGoals } from '../../../shared/core/inputs/guidance-scope.js';
 import { normalizeLists } from '../../../shared/core/inputs/lists.js';
 import { prunePlanStartKeys, CANADA_PLAN_START_KEYS } from '../../../shared/core/inputs/plan-start-keys.js';
 import { normalizeMarketScenario } from '../../../shared/core/inputs/market-scenario.js';
+import { wholeAge } from '../../../shared/core/inputs/clamps.js';
 
   export function normalizeState(raw) {
     const s = { ...defaults, ...(raw || {}) };
     FIELDS.forEach((field) => {
       if (field.fallback !== undefined && !field.values.includes(s[field.key])) s[field.key] = field.fallback;
       if (field.trueUnlessFalse) s[field.key] = s[field.key] !== false;
+      // A whole age field (`int`; every age but the retirement ages) is rounded to the nearest, before the clamps below read it.
+      if (field.int) s[field.key] = wholeAge(s[field.key]);
     });
     s.retireAgeA = Math.max(s.ageA, Number(s.retireAgeA ?? s.retireAge ?? s.ageA));
     s.retireAgeB = Math.max(s.ageB, Number(s.retireAgeB ?? s.retireAge ?? s.ageB));

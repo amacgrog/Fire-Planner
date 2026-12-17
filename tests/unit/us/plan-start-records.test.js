@@ -35,11 +35,11 @@ it('a fractional retirement age: firstWithdrawal is the first whole retired year
   expect(half.firstWithdrawal).toBe(12000);
 });
 
-it('a fractional current age: firstWithdrawal is the year the loop first sees retired', async () => {
-  // 32.2 - 20.2 is 12.000000000000004, while the loop's age (20.2 counted up by one a year) reaches 32.2 exactly in year 12:
-  // year 12 is the first retired year, as for 20 retiring at 32. Inflation makes year 13's draw differ from year 12's.
+it('a fractional current age loads whole: 20.2 retiring at 32.2 first draws in year 13, as 20 retiring at 33', async () => {
+  // The current age is whole (20.2 loads as 20; the retirement age keeps its fraction), so the retirement year is 12.2 and year 12
+  // (age 32) still works. Inflation makes year 13's draw differ from year 12's.
   const frac = await runOf({ ageA: 20.2, retireAgeA: 32.2, inflation: 2 });
-  const whole = await runOf({ ageA: 20, retireAgeA: 32, inflation: 2 });
-  expect(frac.rows[12].age).toBe(32.2);
+  const whole = await runOf({ ageA: 20, retireAgeA: 33, inflation: 2 });
+  expect(frac.rows[12].age).toBe(32);
   expect(frac.firstWithdrawal).toBe(whole.firstWithdrawal);
 });

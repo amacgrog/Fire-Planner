@@ -163,7 +163,10 @@ One line each; the topic file named holds the background.
   list normalizer (`normalizeLists`, US `normalizeUsStreams` / `normalizeUsLumps`), or a bad value silently
   corrupts the simulation. A retired field is deleted explicitly in `normalizeState` / `normalizeLists`, or it re-migrates on
   every load.
-- To add a field: the markup, the `defaults` value and one `FIELDS` entry (plus an `onInput` hook only for a side effect).
+- To add a field: the markup, the `defaults` value and one `FIELDS` entry (plus an `onInput` hook only for a side effect). An age
+  field also gets `int: true` (a list row's age `int: true`, with `intHow: 'up'` for a range start, `'down'` for an end): every age
+  but the retirement ages is whole, rounded on load, typing and the MCP tool; a part-year is a month picker
+  (`tests/unit/shared/whole-ages.test.js` holds the list).
 - A load path (a stored state becoming the plan or being simulated) calls `normalizeState(raw, { save: true })` (US: the save
   migration, `bond-defaults-migration.js`); every other call is on the exception list in `tests/normalize_state_sites.js`.
 - Loan payments come from the original principal and term (`mortgagePayment`), never the current balance; downstream code reads

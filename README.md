@@ -27,7 +27,9 @@ keep separate data; use scenario export and import to move a plan between copies
 ## Features (both planners)
 
 **Household and timeline**
-- Couple or single person, each partner with their own age, income, retirement age and planning horizon.
+- Couple or single person, each partner with their own age, income, retirement age and planning horizon. Ages are whole years
+  (a typed 54.5 is 55), except the retirement age, which may fall partway through a year (60.5); a job, an income, an expense, a
+  loan or a home purchase starts or ends partway through a year with its month picker.
 - A plan start month (optional, US V223 / Canada V105): the month your balances are as of. With one set, this calendar year
   covers only the months left (November: two months of pay, spending, benefits, loan payments and growth), one-time items and
   the RMD stay whole, and the FI number still reads a whole year. Income already paid this year before the start (US W-2 box 1,
