@@ -759,11 +759,13 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   off's refined plan). Measured on household R (`tests/unit/helpers/refine-household.json`, 2026-12-16): with the mix off the sweep's
   greedy walk gains about 0.064%, under the 0.1% keep margin (not kept); with the mix on two sweeps run (toggle on's end holds the
   lever plan) and toggle on's is kept (about 0.157%, `via: 'on'`); with a crash at 50 the ends are one object and the one sweep is
-  kept (`via: 'on'`). No test household reaches `'unrefined'` or `'off'` on its own (the 6 scan-grid households and H keep no sweep).
+  kept (`via: 'on'`). In the Vitest suite only household W reaches `'off'` on its own, and none reaches `'unrefined'` (the 6 scan-grid households and H keep no sweep);
+  `tests/conversion_refine.js` (Task 3) found both on its working-years grid: household W (R's fields with the 401(k) A at $300,000,
+  spending $40,000 and conversions from 45) reaches `'off'` (test (o)), and two others reach `'unrefined'` with toggle off's sweep kept.
   The Vitest seam `ctx.test.refineCheck` (`'unrefined'` | `'off'` | null, null from `storeRunContext`; it acts only once a sweep kept
   a plan) forces them: `'unrefined'` makes the `'on'` check fail, `'off'` makes it and the `'unrefined'` stand check fail (the
   `!offR.kept` step stays: with toggle off's sweep kept nothing there is no refined toggle-off plan to pick). On R with the mix on
-  toggle off's sweep keeps nothing, so both seams give `'unrefined'`; `'off'` is reached by no test.
+  toggle off's sweep keeps nothing, so both seams give `'unrefined'`; `'off'` is reached by household W without a seam (test (o)).
 - **The keep rule.** When an age or the all-none candidate was accepted, the final `cur` replaces the automatic best only by `bracketCandidateBetter(cur,
   best)`. Not kept: the plan and report are the unsized ones byte for byte, plus `report.sized` (the CA couple: about +0.01%, under
   the 0.1% margin). Kept: the plan carries cur's `conv` (`makePlan({ ..., conv: best.conv })`; null for an unsized best), the

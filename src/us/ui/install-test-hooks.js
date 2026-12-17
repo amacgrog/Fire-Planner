@@ -16,7 +16,8 @@ import { computeScenarioMetrics } from '../../shared/ui/plans/scenario-compariso
 import { magiStats, planStats } from '../core/projection/engine-state.js';
 import { afterTaxValue, yearPlanCandidates, planCandidateBetter, magiThresholds, lambdaEstimate, afterTaxEndValueUS } from '../core/cliff-plan/solver.js';
 import { cliffPlanStore } from '../core/cliff-plan-store.js';
-import { cliffPlanCache, cliffPlanSummary, ensureTestPlan, ownPlanCache, ownPlanComputes, planForState, refreshCliffPlan } from '../core/cliff-plan/planning.js';
+import { cliffPlanCache, cliffPlanSummary, ensureTestPlan, ownPlanCache, ownPlanComputes, planForState, refreshCliffPlan, storeRunContext } from '../core/cliff-plan/planning.js';
+import { newRunContext } from '../../shared/core/projection/run-context.js';
 import { storeContext } from '../core/projection/store-context.js';
 import { FILING, SENIOR_DEDUCTION_LAST_YEAR, itemizedDeduction, saltCap, seniorDeduction, mortgageInterestShare, standardDeduction, federalDeduction } from '../core/tax/federal-rules.js';
 import { freeTraditional, releaseMagiCap, magiCapLeft, newWithdrawal, takeTraditional, solveTraditionalForNet, fillTraditional } from '../core/withdrawals/draws.js';
@@ -30,7 +31,7 @@ import { optimizerState } from '../core/optimizer-state.js';
 import { allocatePlanRoom, retirementContributions, SOLO_IN, SOLO_PLAN, soloPlanContributions, STREAM_PLAN, streamPlanContributions } from '../core/income/contributions.js';
 import { WITHDRAWAL_MIX_CANDIDATES, withdrawalMixWeights } from '../core/withdrawals/mix.js';
 import { objectiveBreakdown, objectiveById } from '../core/optimizer/objectives.js';
-import { runProjection } from '../core/projection/run-projection.js';
+import { computeCliffPlan, runProjection } from '../core/projection/run-projection.js';
 import { SE_HEALTH, seHealthDeduction, acaHouseholdSize, acaNetCost } from '../core/healthcare/aca.js';
 import { taxableSocialSecurity, returnStatusA, irmaaSsOf } from '../core/tax/social-security-tax.js';
 import { SE_OUT, niitTax, additionalMedicareTax, filingStatusFor, childCredits, longTermGainTax, ordinaryTax, payrollTax, qbiDeduction, selfEmploymentTax, taxFor } from '../core/tax/federal-tax.js';
@@ -201,6 +202,16 @@ import { assignCountryAnalysis } from '../../shared/ui/install-test-hooks.js';
     window.__test_refreshCliffPlan = () => {
       refreshCliffPlan();
       return JSON.parse(JSON.stringify({ plan: cliffPlanStore.plan, report: cliffPlanStore.report }));
+    };
+    // The refinement sweep's measurement (tests/conversion_refine.js; plan 2026-12-16-conversion-refine-sweep.md, Task 3): a JSON
+    // copy of computeCliffPlan on the current state with storedPlan nulled (the stored-plan branch cannot replace the plan) and
+    // `refine: on`; `budget` (not null) sets ctx.test.refineRunBudget. The third argument is for the script only: `levers` (passed
+    // to computeCliffPlan when given, e.g. { order: false, split: false } for toggle off's planning) and `refineCheck` (the
+    // ctx.test seam: 'off' tells whether toggle off's sweep kept a plan). No store write.
+    window.__test_planWithRefine = (on, budget = null, { levers, refineCheck = null } = {}) => {
+      let ctx = storeRunContext({ ...state, storedPlan: null });
+      if (budget !== null || refineCheck !== null) ctx = newRunContext({ ...ctx, test: { ...ctx.test, ...(budget !== null ? { refineRunBudget: budget } : null), ...(refineCheck !== null ? { refineCheck } : null) } });
+      return JSON.parse(JSON.stringify(computeCliffPlan(ctx, levers === undefined ? { refine: on } : { refine: on, levers })));
     };
     window.__test_planCandidateBetter = planCandidateBetter;
     window.__test_cliffPlanSummary = (plan, report) => cliffPlanSummary(plan, report);

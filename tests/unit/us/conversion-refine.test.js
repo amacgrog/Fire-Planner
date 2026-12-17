@@ -11,7 +11,7 @@
 // plan), is checked on every planning the file makes (check). No household here keeps the sweep from a no-conversion start.
 // On RM the sweep's greedy walk gains about 0.064%, below bracketCandidateBetter's 0.1% keep margin, so test (c) asserts that the
 // sweep ran and was not kept; the kept case is R with the mix on (+0.157%), tests (c-kept) and (f).
-// Test (n) forces the lever rule's later branches through ctx.test.refineCheck.
+// Test (n) forces the lever rule's later branches through ctx.test.refineCheck; test (o) reaches the 'off' branch on household W.
 // "Never worse than refine false" is asserted by `via` (viaRule): unless via is 'off', against the same planning with refine
 // false; with 'off', against the levers-off planning with refine true (the plan then is toggle off's refined plan).
 import { it, expect, afterAll } from 'vitest';
@@ -271,7 +271,7 @@ it('(k) 6 scan-grid households and H, Quick, the mix off: never worse than refin
 // ctx.test.refineCheck (a Vitest seam) on R with the mix on, where both sweeps run and toggle on's keeps a plan. 'unrefined' makes
 // the 'on' check fail, so the plan is toggle on's of refine false. 'off' makes the 'unrefined' stand check fail too, but on R
 // toggle off's sweep keeps nothing (measured 2026-12-16; its levers-off planning keeps nothing either), so the 'off' branch has no
-// refined plan to pick and the plan is again 'unrefined'. No test household reaches 'off'.
+// refined plan to pick and the plan is again 'unrefined'. Household W reaches 'off' without the seam (test (o)).
 it('(n) the refineCheck seam: unrefined, and off with no toggle-off sweep kept', async () => {
   const off = await keptOf('R', R, { refine: false }),
     lo = await keptOf('R', R, { refine: true, levers: LEVERS_OFF });
@@ -289,9 +289,40 @@ it('(n) the refineCheck seam: unrefined, and off with no toggle-off sweep kept',
   }
 });
 
+// (o) The 'off' branch, reached by household W (made up; tests/conversion_refine.js's working-years grid, measured 2026-12-16): R's
+// fields with the 401(k) A at $300,000, spending $40,000 and conversions from 45 (A retires at 47, B at 40, IL, Quick). With the mix
+// on, toggle on's refined plan does not stand against toggle off's refined end and toggle on's unrefined plan does not either, so
+// the plan is toggle off's refined plan: report.sized is toggle off's (the levers-off planning's with refine true, but for the keys
+// toOffReport sets), noConvKept false, the `brackets` entry at the kept bracket is the kept candidate, and the plan's own `apply`
+// run reproduces the kept candidate.
+const W = { ...R, trad401kA: 300000, spending: 40000, rothConvStartAge: 45 };
+const OWN_KEYS = ['offPass', 'userTried', 'userKept', 'noConvTried', 'noConvKept', 'starts', 'refine'];
+it("(o) household W reaches via 'off': toggle off's refined plan and report", async () => {
+  const p = await planned(W, { refine: true });
+  check(p, 'W');
+  const sized = p.out.report.sized,
+    r = sized.refine;
+  c.expect(r.via, JSON.stringify(r)).toBe('off');
+  c.expect(r.kept).toBe(true);
+  c.expect(sized.noConvKept).toBe(false);
+  const lo = await keptOf('W', W, { refine: true, levers: LEVERS_OFF });
+  const rest = (z) => Object.fromEntries(Object.entries(z).filter(([key]) => !OWN_KEYS.includes(key)));
+  c.expect(rest(sized)).toStrictEqual(rest(lo.sized));
+  c.expect(p.out.plan.conv).toStrictEqual(lo.plan.conv);
+  const e = p.out.report.brackets.find((x) => x.bracket === p.out.plan.bracket);
+  c.expect(e.depletedAge).toBe(p.k.depletedAge);
+  c.expect(e.homeDrawAge).toBe(p.k.homeDrawAge);
+  c.expect(e.value).toBe(p.k.value);
+  const a = p.applied(p.out.plan);
+  c.expect(a.depletedAge).toBe(p.k.depletedAge);
+  c.expect(a.homeDrawAge).toBe(p.k.homeDrawAge);
+  c.expect(a.value).toBe(p.k.value);
+  await viaRule('W', W, {}, { k: p.k, sized });
+});
+
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
   // (a) 6; (b) 24; (c) 5; (d) 2; (e) 2; (h) 6; (c-kept) 6; (f) 3; (l) 5; (m) 7; (h-lever) 8; (i-fallback) 9; (j) 6; (k) 21;
-  // (n) 15; check (g): 2 per planning, 38 plannings = 76
-  expect(c.total).toBe(201);
+  // (n) 15; (o) 14; check (g): 2 per planning, 40 plannings = 80
+  expect(c.total).toBe(219);
 });

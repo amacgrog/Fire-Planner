@@ -374,7 +374,89 @@ fallback branch already does. When the fallback replaces the plan, the promise h
 
 ### Task 3 results
 
-(filled in by Task 3)
+Measured 2026-12-16 on the 8-thread Windows laptop (Node 22, Playwright Chromium), made-up households only. Script:
+`tests/conversion_refine.js` (hook `window.__test_planWithRefine`). Commands: `--sets work,rh --budgets 48,64,128 --workers 4`
+(123 s), `--sets scan --scan-budgets 128 --workers 4` (59 s, the full 384, not cut), `--optimize OFF,ON128` (217 s),
+`--callers off,on48,on64,on128` on the gap households and on R/H (`--caller-set rh`), and `node tests/bench_planning.js --base
+<off build>` with the flipped build at each budget in `dist/` (the flip, `REFINE_QUICK` / `REFINE_THOROUGH` true and
+`REFINE_RUN_BUDGET` at 48 / 64 / 128, built with `scripts/build.js --out` into scratch directories, never committed).
+
+**Never worse.** No household is worse by the `via` rule at any budget, and on every mix-on household toggle on is `noWorse`
+than the levers-off planning with the sweep on (the toggle's guarantee, both refined): the script exited 0 on every run, with no
+page error.
+
+**Kept, per set, mode and budget** (gain: the kept candidates' end value, sweep on minus off; today's dollars = nominal over the
+last row's inflation factor; medians and p90 over the kept households only):
+
+| Set | Budget | Kept | Ages later | Budget hit | `via` | Gain median | p90 | max | Sum (today) |
+|---|---|---|---|---|---|---|---|---|---|
+| scan (384, Quick) | 128 | 30 | 2 | 0 | none 354, on 30 | 0.235% / $10,783 | 2.347% / $35,779 | 2.347% / $49,299 (*) | $401,186 |
+| work (64) | 48 | 24 (12 Quick, 12 Thorough) | 0 | 52 | none 38, on 22, off 2, unrefined 2 | 0.262% / $34,465 | 0.480% / $45,890 | 0.654% / $72,629 | $760,721 |
+| work (64) | 64 | 24 (12 + 12) | 0 | 12 | none 38, on 22, off 2, unrefined 2 | 0.277% / $34,465 | 0.480% / $45,890 | 0.654% / $72,629 | $797,295 |
+| work (64) | 128 | 24 (12 + 12) | 0 | 0 | none 36, on 22, off 2, unrefined 4 | 0.277% / $34,465 | 0.480% / $45,890 | 0.654% / $72,629 | $797,295 |
+| R, H | 48 | 0 | 0 | 2 | none 2 | - | - | - | $0 |
+| R, H | 64 | 0 | 0 | 1 | none 2 | - | - | - | $0 |
+| R, H | 128 | 1 (R, via on) | 0 | 0 | on 1, none 1 | 0.157% / $7,743 | | | $7,743 |
+
+(*) The two scan households whose first home draw moves 73 -> 74 ("couple, two single returns; age 52; 401(k) 250k + 250k;
+taxable 300k; spending 60k", elections none and rule55) end near zero, so their gain is +190.5% ($23,588 today); they are left
+out of the % max above. Smallest kept gain: 0.111% (the 0.1% keep margin). On the working-years grid Quick and Thorough give the
+same plans and figures at every budget (the 32 pairs are identical), so every working-years count is 2x the 32 combinations.
+
+**How much of the gain each budget keeps.** Working-years grid: 64 keeps all of 128's gain ($797,295, the same 24 households, no
+household's gain lower); 48 keeps 95.4% ($760,721; 8 households a little lower, none lost). R: its kept sweep needs 158 runs over
+two sweeps, so at 48 and 64 the budget stops it and it keeps nothing (R is not worse, only unrefined). The scan grid ran at 128 only
+(ruling 2): its runs reach 121, so a lower budget would cut some of its 30.
+
+**Runs per planning** (`report.sized.refine.runs`, every sweep of the planning; with the levers two sweeps can run):
+
+| Set | Budget | Median | p90 | Max |
+|---|---|---|---|---|
+| scan | 128 | 33 | 63 | 121 |
+| work | 48 | 81 | 96 | 96 |
+| work | 64 | 83 | 103 | 118 |
+| work | 128 | 83 | 103 | 132 |
+| R, H | 48 / 64 / 128 | R 96 / 128 / 158; H 48 / 62 / 62 (H hits 48) | | |
+
+**The 'off' and 'unrefined' branches, and kept toggle-off sweeps** (ruling 4). The scan grid (mix off, no levers) reaches neither.
+On the working-years grid:
+- `via 'off'` (toggle off's refined plan replaces toggle on's): "A retires 47, B 7 years before; IL; 401(k) A 300k; spending 40k",
+  Quick and Thorough, at every budget (+0.111% at 48, +0.113% at 64 and 128). This is household W; the new test (o) in
+  `tests/unit/us/conversion-refine.test.js` covers it (via 'off', report.sized toggle off's but for the keys toggle on's planning
+  sets, `noConvKept` false, the plan's `conv` the levers-off refined plan's, the `brackets` entry at the kept bracket and the plan's
+  own `apply` run reproduce the kept candidate; 219 checks, run shuffled).
+- `via 'unrefined'` with toggle off's sweep kept: "A retires 55, B 7 years before; MA; 401(k) A 700k; spending 70k" (Quick and
+  Thorough, every budget) and, at 128 only, "A retires 47, B 0 years before; IL; 401(k) A 700k; spending 40k" (Quick and
+  Thorough; at 48 and 64 its sweeps hit the budget and keep nothing).
+- `via 'on'` with toggle off's sweep also kept: all 22 'on' households at every budget (the refineCheck 'off' seam tells).
+R and H: neither reaches 'off' or 'unrefined', and neither toggle-off sweep keeps a plan.
+
+**Optimize (endValue), working-years grid, flipped build at 128 against the off build:** the winner's kind changes on 2 of 64
+("A retires 55, B 7 years before; IL; 401(k) A 700k; spending 70k", Quick and Thorough: 'search' -> 'base', the refined base now
+beats the search's trials); the winner's plan changes on 24 (the refined base wins). Winners: off {base 62, search 2}, on {base 64}.
+Optimize's median time 6.4 s (off) and 6.0 s (on): within noise.
+
+**Time added per caller and budget** (medians over the households; the flipped builds; single page, nothing else running):
+
+| Caller | Households | off | 48 | 64 | 128 |
+|---|---|---|---|---|---|
+| Deferred planning (`bench_planning`, median of the row medians), toggle off | gap 6 rows | 154 / 150 / 150 ms (base of each run) | 217 ms | 256.5 ms | 280.5 ms |
+| Deferred planning, toggle on | gap 6 rows | 181 / 174 / 175.5 ms | 280.5 ms | 290.5 ms | 316 ms |
+| Deferred planning, worst row (NY @100 toggle on) | | 375-380 ms | 476 ms | 503 ms | 480 ms |
+| Guidance flush (`__test_flushGuidance()` after a flushed render) | gap 12 | 163 ms | 147 ms | 184 ms | 158 ms |
+| Scenario comparison (`__test_scenarioMetrics`, one compared state) | gap 12 | 279 ms | 384 ms | 426 ms | 413 ms |
+| Scenario comparison | R, H (4) | 661 ms | 845 ms | 893 ms | 981 ms |
+| Claiming search (`__test_flushClaimSearch()`) | R, H (4; benefits at FRA) | 2,375 ms | 2,943 ms | 3,175 ms | 3,106 ms |
+| One history search (`histSurvive`) | gap 12 | 11.1 s | 12.6 s | 13.4 s | 13.6 s |
+| One history search | R, H (4) | 24.3 s | 27.6 s | 29.5 s | 29.0 s |
+
+`bench_planning` per row at 128: +29% to +96% (TX @100 toggle off 160 -> 314 ms; CA @75 toggle on 100 -> 129 ms). The guidance
+flush does not move beyond noise (not looked into further). The gap households claim no Social
+Security, so the claiming search is timed on R and H only. The light render is unaffected (`search: !light`).
+
+**Against the recommendation's gates** (median of `bench_planning`'s row medians; toggle off <= 250 ms, toggle on <= 350 ms):
+budget 48 is inside both (217 / 280.5 ms); 64 is over on toggle off (256.5 ms); 128 is over on toggle off (280.5 ms). No household
+is worse at any budget. Per row, the NY rows are over the gates already without the sweep (318-380 ms).
 
 ### Task 4: switch on as decided, docs, badge
 
