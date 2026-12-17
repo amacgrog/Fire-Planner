@@ -4443,7 +4443,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // Without the levers (auto.off null): one sweep of final || best at keptBracket, the plan when kept (via 'on').
         // With the levers (B0.11.9 over "never earlier than refine false", as the fallback above): toggle on's end `onStart` (final ||
         // best) and toggle off's chain end `offEnd` (at offBracket: `from` when it is the no-conversion measure with no kept start, else
-        // sBracket) are both swept, as one sweep when they are one object (its one result serves both ends). When neither sweep kept a
+        // sBracket) are both swept, as one sweep when they are one object at one bracket (its one result serves both ends). When neither sweep kept a
         // plan, nothing else changes (no new toggle check: toggle on may stand only by leverPassStands' walk-plan clause). Else toggle
         // on's refined plan when kept and it stands against toggle off's refined end by leverPlanStands (via 'on'); else `onStart`
         // when toggle off's sweep kept nothing, or when onStart stands against toggle off's refined end (via 'unrefined'); else toggle
@@ -4526,7 +4526,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             const onStart = final || best,
               offBracket = offNoConvKept && offK === null ? from : sBracket,
               onR = refinePass(onStart, keptBracket),
-              offR = offEnd === onStart ? onR : refinePass(offEnd, offBracket);
+              offR = offEnd === onStart && keptBracket === offBracket ? onR : refinePass(offEnd, offBracket);
             refined.runs = onR === offR ? onR.runs : onR.runs + offR.runs;
             refined.budgetHit = onR.budgetHit || offR.budgetHit;
             // ctx.test.refineCheck (Vitest only, null from the store) reaches the two later branches once a sweep kept a plan:

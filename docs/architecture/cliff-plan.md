@@ -724,8 +724,11 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   neighbouring one beats once the rest of `conv` is fixed. Last in the start search's block (`sMode !== 'off'`), after the toggle's
   check and its fallback, when `computeCliffPlan`'s `refine` option is set (null, the default: `REFINE_QUICK` with a Quick search,
   `REFINE_THOROUGH` with a Thorough one: since Task 4 (owner decision 2026-12-17, US V250) `REFINE_QUICK` is `false` and
-  `REFINE_THOROUGH` `true`, so a Thorough search runs the sweep and Quick (the default mode) stays byte-identical to before, and
-  `REFINE_RUN_BUDGET` is 128 (Task 3: 128 cuts no sweep on its grids); tests pass `true` or `false`; Optimize's sized
+  `REFINE_THOROUGH` `true`, so a Thorough search runs the sweep; with Quick (the default mode) the plan and rows stay byte-identical to before and only
+  `report.sized` gains its `refine` key (the default `{ runs: 0, ... via: 'none' }`); and
+  `REFINE_RUN_BUDGET` is 128 (Task 3: 128 cuts no sweep on its grids). Cost under Thorough at 128 (the plan's "Task 3 results",
+  measured on the flipped build): `bench_planning`'s median of row medians about 150 -> 280 ms with the toggle off and 175 -> 316 ms
+  with it on, the claiming search about +30%, one history search +2-3 s; tests pass `true` or `false`; Optimize's sized
   re-plannings pass `startSearch: 'off'`, so it never runs there), `refinePass(start, bracket)` sweeps the sizable ages of a plan
   ascending: at each age, `refineTargets(conv[age], bracket, linesOf(conv))` (`solver.js`; the age's entry: `undefined` for the
   plain bracket conversion, a ladder string, or a line object) gives the targets in try order, drawn from the frozen ladder
@@ -747,8 +750,9 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   toggle on must stand against toggle off's *refined* end. `onStart` is the plan the block ends on (`final || best`), `offEnd` toggle
   off's chain end, at `offBracket` (`from` when `offEnd` is the no-conversion measure with no kept start, `offNoConvKept && offK ===
   null`, else `sBracket`). **The identity rule:** when `offEnd === onStart` (the same object; `leverPlanStands` is `===` or a strict
-  `planCandidateBetter`, so two equal measures in different objects are two ends) one sweep runs at `keptBracket` and its one result
-  serves both ends; the ends were measured to be one object (not asserted) on the 6 scan-grid households of the test and H with the mix on, and they are one after the toggle check's fallback (which makes the plan
+  `planCandidateBetter`, so two equal measures in different objects are two ends) and `keptBracket === offBracket`, one sweep runs at
+  `keptBracket` and its one result serves both ends (same object and same bracket: an end swept at another bracket is another
+  sweep, as when `noConvMeasure` returns `fin` itself and `offBracket` is `from` while `keptBracket` is not); the ends were measured to be one object (not asserted) on the 6 scan-grid households of the test and H with the mix on, and they are one after the toggle check's fallback (which makes the plan
   `offEnd`). Otherwise `onR = refinePass(onStart, keptBracket)` and `offR = refinePass(offEnd, offBracket)`. Then: **neither kept**:
   nothing else changes (no new toggle check runs: toggle on may stand only by `leverPassStands`' walk-plan clause, where
   `leverPlanStands(on, off)` is false by construction, and a check would swap in toggle off's plan though nothing was refined);

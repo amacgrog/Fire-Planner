@@ -217,6 +217,10 @@ it('(l) R with the mix off and a budget of 3: one sweep of 3 runs, the budget hi
 // toggle on's end is toggle off's (one object, measured 2026-12-16: the same runs on every GRID household and H with the mix on).
 // One sweep runs, the levers-off planning's. There the sweep keeps nothing, so the 'on' clause holds vacuously; the identity case
 // with a kept sweep is R with the market scenario of (j) (one object there, measured 2026-12-16: the sweep keeps a plan, via 'on').
+// The rule's other half (one object and one bracket: keptBracket === offBracket) is unreached (ruling 4): the one object at two
+// brackets needs noConvMeasure to return `fin` itself at a bracket other than `from`, and no made-up household reaches it (measured
+// 2026-12-17: the 384 conversions-on scan-grid households and the 32 working-years households with the mix on, Thorough by default
+// and Quick with refine true: 259 one-object cases each, every one at one bracket). It is covered by reading, not by a test.
 it('(m) one sweep when both toggle ends are one object', async () => {
   const [name, patch] = GRID[0],
     p = { ...patch, rothConvStartSearch: 'quick', withdrawalMixEnabled: true };
