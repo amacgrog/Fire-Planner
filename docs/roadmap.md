@@ -329,19 +329,21 @@ historical and Monte Carlo success rates:
     window is 0.5-4.5, so row 4 held 90% and the tile read "4.5 years funded"), and with "Buy over" 1 year (a 4.5-4.5 window) it bought
     nothing before retirement. `rotateIntoBondLadder` now asks for the whole target in the window's last whole year
     (`floor(rotationEndYear)`), in both planners; the US `lastBuyProgress` (the fill records' share) went with it.
-  - **Open (found 2026-12-16, not fixed): the reserve's size at a fractional retirement age leaves out loan payments.** The tranches
+  - **Fixed (US V249 / Canada V117, fractional-age PR 2): the reserve's size at a fractional retirement age left out loan payments.** The tranches
     are priced at `retirementYear + i` (5.5, 6.5, ...), and `makeProjectedExpense` reads the mortgage through `housingForYear`
     (`schedule.payments[year]`, `schedule.interest?.[year]`) and the loans through `l.payments[year]`, which hold whole years only,
-    so a mortgage or loan counts as $0 in every tranche (US 60.5 with the defaults: a reserve of about $403K against $500K at 60).
+    so a mortgage or loan counted as $0 in every tranche (US 60.5 with the defaults: a reserve of about $403K against $500K at 60). The
+    sizing and the FIRE number now read the first retired year (`retiredFrom`, 6 at 5.5), see the series item.
   - **Fractional-age series (owner 2026-12-16): only the retirement ages may be fractional; a job, an income, an expense, a loan and
     a home purchase take a part-year through their month pickers; every other age is whole.** A Fable audit (2026-12-16) found
     exact year and table lookups that a fractional age broke. PR 1 (US V248 / Canada V116, `docs/superpowers/plans/2026-12-16-whole-ages.md`)
     makes the ages whole on load, typing and the MCP tool, which fixes: the RMD divisor / RRIF minimum (`table[age]` fell to the
     fallback rate, US $2M at 72.5: 170,940 against 75,472), the one-time items that never fired at a fractional current age, the
     death-year rules (loans vanished unpaid, no joint return in the death year, no basis step-up), and the key-years table's missing
-    rows. PR 2 (open): the fractional retirement-year lookups: the reserve and retirement-expense sizing (below), the IRMAA appeal's
+    rows. PR 2 (US V249 / Canada V117, `docs/superpowers/plans/2026-12-16-retirement-year-lookups.md`): the fractional retirement-year lookups: the reserve and retirement-expense sizing (below), the IRMAA appeal's
     retirement event (`ev[E]` on an Int8Array, lost at 65.5), the maintained-reserve rules and glide starting in the last working
-    year, the key-years table's retirement row; all to the first whole retired year. PR 3 (open): buy and sell months for the US
+    year, the key-years table's retirement row; all to the first whole retired year (`retiredFrom`; `maintainFrom` for the maintained rules,
+    `firstRetiredYear` per person; the build window is unchanged, so at 5.5 the last working year holds the built reserve). PR 3 (open): buy and sell months for the US
     other assets. Optional hardening once the inputs are whole: `Math.floor` in the RMD / RRIF lookups, a whole `deathYear`.
   - **Not reachable (checked 2026-12-16): the bridge's `prevProgress` at a fractional window start (US).** On paper the bridge-over
     block's `prevProgress` counts year 0 of a 0.5-4.5 window (0.1 in year 1) though the ramp never ran there, but the block cannot

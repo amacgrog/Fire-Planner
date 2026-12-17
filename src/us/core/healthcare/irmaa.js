@@ -5,6 +5,7 @@ import { taxableSsOnRow, taxableSocialSecurity } from '../tax/social-security-ta
 import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js';
 import { basePayWhole } from '../income/income-changes.js';
 import { rowActiveAt, rowHasMonths } from '../../../shared/core/income/year-share.js';
+import { firstRetiredYear } from '../../../shared/core/projection/retirement-row.js';
 
   // E3 (spec 5.2): the IRMAA appeal events of a run, per person, by first post-event year E (the year after the last
   // working year, or the death year): 0 none, 1 the end of a W-2 or self-employed stream, 2 a main-job retirement, 3 a
@@ -29,13 +30,15 @@ import { rowActiveAt, rowHasMonths } from '../../../shared/core/income/year-shar
       put(b, E, kind);
       if (married(E)) put(!b, E, kind);
     };
-    const eA = retireAgeA - ctx.inputs.ageA;
-    // PR 5: the pay in the last working year (an income change can set it; with none, incomeA). Yearly (Months PR 2): the
-    // year's change decides, not the month-weighted pay, so an Unemployed change in that year stops work for the whole year.
-    if (basePayWhole(ctx.inputs, 'A', retireAgeA - 1) > 0 && eA >= 1 && eA <= projectionYears) cover(false, eA, 2);
+    // Fractional-age PR 2: E is the person's first retired year (firstRetiredYear: 6 at 65.5 from 60, which works year 5), a whole-year
+    // index of the table; retireAgeA - ageA (5.5) indexed no entry. At a whole age the two are equal.
+    const eA = firstRetiredYear(ctx.inputs.ageA, retireAgeA);
+    // PR 5: the pay in the last working year, at age ageA + E - 1 (an income change can set it; with none, incomeA). Yearly (Months
+    // PR 2): the year's change decides, not the month-weighted pay, so an Unemployed change in that year stops work for the whole year.
+    if (eA >= 1 && eA <= projectionYears && basePayWhole(ctx.inputs, 'A', ctx.inputs.ageA + eA - 1) > 0) cover(false, eA, 2);
     if (!singlePerson) {
-      const eB = retireAgeB - ctx.inputs.ageB;
-      if (basePayWhole(ctx.inputs, 'B', retireAgeB - 1) > 0 && eB >= 1 && eB <= projectionYears) cover(true, eB, 2);
+      const eB = firstRetiredYear(ctx.inputs.ageB, retireAgeB);
+      if (eB >= 1 && eB <= projectionYears && basePayWhole(ctx.inputs, 'B', ctx.inputs.ageB + eB - 1) > 0) cover(true, eB, 2);
     }
     for (const s of ctx.inputs.incomeSources) {
       if ((s.kind !== 'wages' && s.kind !== 'self') || !(s.amount > 0) || !(s.startAge <= s.endAge) || (rowHasMonths(s) && !rowActiveAt(s, Math.floor(s.endAge)))) continue;

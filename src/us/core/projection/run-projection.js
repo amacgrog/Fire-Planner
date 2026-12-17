@@ -357,6 +357,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     // The first retired year is the first year the loop below counts as not working (rows carry whole years: a retirement at 5.5
     // works year 5 and first draws in year 6). It counts the ages up as the loop does, not Math.ceil(retirementYear): with a
     // fractional current age the subtraction can land just above a whole number (32.2 - 20.2 is 12.000000000000004).
+    // Fractional-age PR 2: the reserve's and the FIRE number's sizing (planBondLadder's sizeFrom, retirementExpense) and the first
+    // maintained year (maintainFrom) read it too: the per-year tables hold whole years only. Equal to retirementYear at a whole age.
     let retiredFrom = 0;
     for (let a = inputs.ageA; retiredFrom <= retirementYear + 1 && (a < retireAgeA || (!singlePerson && inputs.ageB + retiredFrom < retireAgeB)); a++) retiredFrom++;
     const firstYear = retiredFrom === 0 && planYearShare(inputs, 0) !== 1 ? 1 : retiredFrom;
@@ -383,10 +385,10 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     // A bridge already over at retirement (every living partner 59 and a half or more) is not bought, and it does not widen the build
     // window either: it is as if the size were 0 (the run reads bridgeYears for every bridge decision below).
     const bridgeYearsSet = getBridgeYears(ctx.inputs),
-      bridgeYears = bridgeYearsSet > 0 && bridgeOverAt(ctx.inputs, { year: retirementYear, singlePerson, deceasedIsA, deceasedIsB, deathYear }) ? 0 : bridgeYearsSet;
+      bridgeYears = bridgeYearsSet > 0 && bridgeOverAt(ctx.inputs, { year: retiredFrom, singlePerson, deceasedIsA, deceasedIsB, deathYear }) ? 0 : bridgeYearsSet;
     // Bond reserve Step 4 (US): a 'build' plan that retires in year 0 has no build window: its reserve is bought on day one inside
     // the retirement accounts (a swap, no tax), never in brokerage, and the bonds the user owns now (the three bondNow sliders) are
-    // counted from day one. retirementYear < 1 is planBondLadder's own retire-now test (the ages are not rounded).
+    // counted from day one. retirementYear < 1 is planBondLadder's own retire-now test (a retirement age may be fractional).
     // Test-only ctx.test.retireNowBuild: the pre-Step 4 retire-now ramp (the suites picked at it).
     const retireNowBuy = !heldStart && retirementYear < 1 && ctx.test.retireNowBuild !== true,
       owned = heldStart ? null : ownedBonds(inputs, bal); // { trad, roth, taxable } dollars, or null when every slider is 0
@@ -400,7 +402,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     // A single person's inputs.ageB + y is a number the single branch never reads. Built once per run (not on the hot path).
     const survivorCut = sizeNet ? pct(inputs.survivorSpendingPct) : 1;
     const ladder = planBondLadder({
-      retirementYear, bondYears, bridgeYears, held: heldStart || retireNowBuy, projectedExpense,
+      retirementYear, sizeFrom: retiredFrom, bondYears, bridgeYears, held: heldStart || retireNowBuy, projectedExpense,
       reserveExpense: sizeNet
         ? (y) => {
             const f = Math.pow(1 + source.inflation, y),
@@ -418,12 +420,17 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       reserveF = sizeNet ? new Float64Array(16) : null;
     // The first maintained year (the cap's first year): the readout's capped size (reserveCappedAt) is that year's capped target
     // when the cap binds in it, else null. A let written in the year body: in scalarSnapshot.
-    const capFirstYear = Math.floor(ladder.rotationEndYear) + 1;
+    // Fractional-age PR 2: the first maintained year, maintainFrom, is the first retired year once the build is over (at a whole
+    // retirement year R >= 1 both are R; at 5.5 the build ends with year 4 and year 5 is still working, a gap year with no maintained
+    // rule: 6; at R = 0 it is the build's end + 1, 0 for a reserve placed on day one). Every maintained rule (the trims, the standard
+    // target, the cap, the bridge's surplus top-up) runs from it.
+    const maintainFrom = Math.max(Math.floor(ladder.rotationEndYear) + 1, retiredFrom);
+    const capFirstYear = maintainFrom;
     let reserveCappedAt = null;
     // Bond reserve Step 2: the retirement reserve's glide to stocks. From the first maintained year (G0, the year after the build,
     // or year 0 for a held plan or, Step 4, a build plan retiring now) its target falls evenly to 0 over glideYears years; 0 is off (a lifelong reserve).
     const glideYears = bondYears > 0 ? getBondGlideYears(ctx.inputs) : 0,
-      glideStart = ladder.rotationEndYear + 1;
+      glideStart = maintainFrom;
     // Bond reserve Step 3: the bucket mode's down-market threshold (0: off, a year is down when its own stock return is below 0) and
     // the real level of the run's stock series, which the year end advances after the passes (never inside them: no snapshot entry).
     const ddX = mode.bucketStrategy ? getBondDrawdownPct(ctx.inputs) / 100 : 0;
@@ -435,11 +442,14 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     // the owned bonds above the targets (counted as stocks), by kind. 0 when the placement does not run; ownedAbove null then and
     // with every slider at 0 (so a retire-now build plan without sliders reports what a held plan reports).
     // N1 (owner, Task 4a): the owned bonds are capped in today's dollars, the targets deflated from retirement to today at the plan's
-    // inflation (source.inflation, every year source's). A retire-now plan divides by exactly 1 (bit-identical with fractional ages;
-    // retirementOnly is only true then, so the day-one purchase fills the nominal target). Owned bonds at the cap then earn the bond
+    // inflation (source.inflation, every year source's). A plan retiring in year 0 divides by exactly 1 (retirementOnly is
+    // only true for a retire-now plan, so its day-one purchase fills the nominal target; one retiring within the year, at a
+    // fractional age, buys the year-1 targets in today's dollars, which grow through the working year 0). Owned bonds at the cap then earn the bond
     // return until retirement, ahead of the nominal target: the ramp buys nothing while they are ahead, and the first maintained year
     // trims the excess back to stocks (bridge bonds above the bridge target stay until 59 1/2).
-    const defl = retireNowBuy ? 1 : Math.pow(1 + source.inflation, retirementYear);
+    // Fractional-age PR 2: from the sizing year, retiredFrom (exactly 1 at R = 0; at a retirement within the year, 0.5, the year-1
+    // targets in today's dollars).
+    const defl = Math.pow(1 + source.inflation, retiredFrom);
     const ownedPlace = !heldStart && (bondYears > 0 || bridgeYears > 0) && (retireNowBuy || owned !== null)
       ? placeOwnedReserve(bal, { target: ladder.ladderTarget / defl, tradShare, bridgeTarget: ladder.bridgeTarget / defl, owned: owned ?? NO_OWNED, retirementOnly: retireNowBuy, cashFree: Math.max(0, inputs.cash - inputs.cashReserve) })
       : null;
@@ -1776,13 +1786,13 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // purchase cash of a future home in its buy year (in `housing`), or the buy year's target and refill would be years of
         // the house price.
         const reserveSpend = expensesFull - lumpExpense - (futureBuy !== null && year === futureBuy.buyYear ? futureBuy.purchaseCash : 0);
-        const stdBase = !mode.bucketStrategy && bondYears > 0 && year > ladder.rotationEndYear ? (windowG ? netReserveTarget(reserveG, reserveF, reserveSpend, reserveCutD, bondYears) : reserveSpend * bondYears) : 0;
-        let stdBondTarget = !mode.bucketStrategy && bondYears > 0 && year > ladder.rotationEndYear ? (glideYears > 0 ? stdBase * glideF : stdBase) : null;
+        const stdBase = !mode.bucketStrategy && bondYears > 0 && year >= maintainFrom ? (windowG ? netReserveTarget(reserveG, reserveF, reserveSpend, reserveCutD, bondYears) : reserveSpend * bondYears) : 0;
+        let stdBondTarget = !mode.bucketStrategy && bondYears > 0 && year >= maintainFrom ? (glideYears > 0 ? stdBase * glideF : stdBase) : null;
         // Step 5: the cap, from the first maintained year: the target is at most capF of the investable portfolio at the year's start
         // (the balances here are the year's opening ones: the passes rewind bal). Per-pass lets, recomputed every pass (no snapshot).
         // The bridge's bonds are in the portfolio (bondTaxable), not in the reserve the capped target is compared with (the refill and
         // the trim count bondTaxable - bridgeHeld), so the bridge is never trimmed by the cap. The build (the ladder target) is uncapped.
-        if (capF > 0 && year > ladder.rotationEndYear) {
+        if (capF > 0 && year >= maintainFrom) {
           const capNow = capF * (bal.taxable + bal.bondTaxable + bal.traditional + bal.bondTraditional + bal.roth + bal.bondRoth + bal.cash + (inh === null ? 0 : bal.inheritedTrad + bal.inheritedRoth));
           let capped = false;
           if (bondTarget !== null && bondTarget > capNow) { bondTarget = capNow; capped = true; }
@@ -1879,7 +1889,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // The bucket strategy trims in an up year, the mirror of its up-year refill (Batch 5 step 5b): a conversion or meltdown
         // of reserve money keeps it in bonds, so without the trim the reserve would grow past its target for good.
         // Step 2: while gliding the bucket mode trims in a down year too (the glide is a schedule, spec G3).
-        else if (mode.bucketStrategy && (!bucketDown || glideYears > 0) && bondYears > 0 && year > ladder.rotationEndYear) trimBondReserve(bal, bondTarget);
+        else if (mode.bucketStrategy && (!bucketDown || glideYears > 0) && bondYears > 0 && year >= maintainFrom) trimBondReserve(bal, bondTarget);
         const gpBase = bal.taxable + bal.bondTaxable + bal.traditional + bal.bondTraditional + bal.roth + bal.bondRoth + bal.cash;
         // E1e: the portfolio the rate is measured on includes the open inherited accounts and the year's draw (the portfolio before it).
         const guardrailPortfolioNow = inh === null ? gpBase : gpBase + bal.inheritedTrad + bal.inheritedRoth + inhDraw;
@@ -1905,7 +1915,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             reserveTarget,
             bondTarget: surplusBondTarget,
             // The bridge is topped up by a surplus from the retirement years on, while it is open (null: no top-up).
-            bridgeTarget: !bridgeOver && year > ladder.rotationEndYear && bridgeYears > 0 ? reserveSpend * bridgeYears : null,
+            bridgeTarget: !bridgeOver && year >= maintainFrom && bridgeYears > 0 ? reserveSpend * bridgeYears : null,
             traditionalContrib,
             employerMatch,
             rothContrib,
@@ -3652,7 +3662,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       firstWithdrawal,
       retirementYear,
       currentExpense: projectedExpense(0),
-      retirementExpense: projectedExpense(retirementYear),
+      retirementExpense: projectedExpense(retiredFrom),
       ladderTarget: ladder.ladderTarget,
       bondSplitHeld,
       bridgeFilled,

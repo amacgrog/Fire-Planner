@@ -148,11 +148,26 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   (`floor(rotationEndYear)`, `lastBuy` in the US) asks for all of them (owner 2026-12-16, US V247 / Canada V115): a fractional
   retirement year (5.5, a window of 0.5-4.5) reached only 0.9 in year 4, and a window inside one year (4.5-4.5, "Buy over" 1
   year) held no whole year and bought nothing. A whole window's last year was already exactly 1, so whole ages are unchanged.
+- **The first retired year (fractional-age series PR 2, US V249 / Canada V117).** Rows carry whole years and a year is working while
+  `age < retireAge`, so a fractional `retirementYear` (5.5: retiring at 60.5 from 55) works year 5 and is first retired in year 6,
+  the engines' `retiredFrom` (the loop that counts the ages up, #173). The lookups that read a per-year table or event at the
+  retirement year read `retiredFrom`: `planBondLadder`'s `sizeFrom` (the tranches and the bridge are priced at `sizeFrom + i`; the
+  expense tables, `l.payments[year]` and the mortgage's `schedule.payments[year]`, hold whole years only, so at 5.5 every tranche
+  read no loan), the result's `retirementExpense` (the FIRE number), the US bridge's `bridgeOverAt` at retirement, the US owned-bond
+  deflator `defl = (1 + inflation)^retiredFrom` (exactly 1 at R = 0), and the US IRMAA appeal's E (`firstRetiredYear`, `us-health.md`).
+  Both engines' first maintained year is `maintainFrom = max(floor(rotationEndYear) + 1, retiredFrom)` (a const): every maintained
+  rule (the trims, the standard target, the US cap and its `capFirstYear`, the US bridge's surplus top-up) tests `year >= maintainFrom`,
+  and the US `glideStart` is it. At a whole retirement year `retiredFrom === retirementYear` (and `maintainFrom` is
+  `rotationEndYear + 1`), so nothing moves. The build window is unchanged (#174: at 5.5 it fills with year 4), so year 5 is a gap year:
+  the reserve sits through the last working year with no maintained rule. It is not an over-build: a whole R's build toward year-R
+  prices grows one year before the first trim, and 5.5's toward year-6 prices grows two. The retirement tiles still read
+  `retirementRow` (`floor`, row 5 at 5.5: the balances when retiring during year 5), the FIRE number and the reserve year 6 (the first
+  year of retired spending). Tests: `tests/unit/shared/retirement-year-lookups.test.js`.
 - **The reserve held from the start (bond reserve split PR 1, 2026-11-23; opt-in, owner amendment the same day).** Both
   engines set `heldStart = inputs.bondStart === 'held'` and pass `held: heldStart` to `planBondLadder` (the US passes
   `heldStart || retireNowBuy`: a retire-now `'build'` plan buys its reserve on day one since Step 4, next bullet but one; in Canada
   the default `'build'` changes no plan, a year-0 retiree included). A held plan that retires in year 0 gets an empty window (`rotationStartYear` 0,
-  `rotationEndYear` -1), so `year > rotationEndYear` holds from year 0 and the maintained rules below run from year 0; a Canada
+  `rotationEndYear` -1), so `maintainFrom` is 0 (1 for a retirement within the year, at a fractional age) and the maintained rules below run from year 0; a Canada
   `'build'` plan that retires in year 0 (and a US one under the test-only `ctx.test.retireNowBuild`) keeps its window over the first `ceil(bondYears)` retired years
   (`rotationEndYear = max(0, ceil(window) - 1)`). When `heldStart && bondYears > 0` the engines call `placeHeldReserve(bal, { target: ladderTarget })`
   before the year loop: before year 0's investment income, `balSnapshot` and `growBalances`, so it needs no snapshot entry. It is a
@@ -260,8 +275,8 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   measurement is in `docs/reference.md`, "Bond reserve Step 6 (PR 1): the US defaults". `bondSizing` stays `'gross'`.
 - **The glide to stocks (bond reserve Step 2, US; `bondGlideYears`, 0-15, default 5 since Step 6 (a saved plan keeps its own), 0 = off; spec
   `docs/superpowers/specs/2026-12-12-bond-reserve-step-2-glide-design.md`).** `runProjection` reads `glideYears`
-  (`getBondGlideYears`, 0 without a retirement reserve) and `glideStart` = G0 = `ladder.rotationEndYear + 1`, the first maintained
-  year: the first retired year for a plan retiring in year 1 or later (build or held), 0 for a held plan retiring now and (Step 4) a US
+  (`getBondGlideYears`, 0 without a retirement reserve) and `glideStart` = G0 = `maintainFrom` (fractional-age PR 2; `ladder.rotationEndYear + 1` at a whole age), the first maintained
+  year: the first retired year (6 at 5.5) for a plan retiring in year 1 or later (build or held), 0 for a held plan retiring now and (Step 4) a US
   `'build'` plan retiring now, and the build window's end + 1 for a Canada `'build'` plan retiring now (the window is the larger of the reserve's and the bridge's, so a longer
   bridge delays the glide). Each year `glideF = max(0, 1 - (year - G0) / glideYears)` from G0 on, 1 before (a per-year const that
   depends only on `year`, so the MAGI passes need no snapshot entry). Both targets take it: the bucket mode's `bondTarget` and the
@@ -323,7 +338,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
     built once per run). So `ladderTarget` (Held, the
     ramp, the day-one purchase, the owned sliders' cap, and the readout's unit `reserveYearToday`) is net. The bridge's tranches
     stay on `projectedExpense`.
-  - **The cap.** From the first maintained year (`year > ladder.rotationEndYear`), after the glide, each pass caps `bondTarget` /
+  - **The cap.** From the first maintained year (`year >= maintainFrom`), after the glide, each pass caps `bondTarget` /
     `stdBondTarget` (now per-pass `let`s, recomputed every pass) at `capF × P`, where `P` is the investable portfolio at the year's
     start (`taxable + bondTaxable + traditional + bondTraditional + roth + bondRoth + cash`, plus the open inherited accounts: the
     balances at that site are the year's opening ones, since the passes rewind `bal` and nothing writes them earlier in the pass).
@@ -365,7 +380,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
     bucket order the existing down-year sequence already reaches `bondTaxable` before stocks, and now spends the bridge first within it.
     Under a cliff plan's MAGI cap the standard order's down-year bridge sale honours the cap: `takeBridgeBonds` (US `draws.js`, beside `takeStockTaxable`) calls `takeBridgeOnly(wd, amount, magiCapLeft(wd))`, which sells at most the bridge dollars whose gain fits the room (`room` defaults to Infinity: uncapped, bit-identical), and adds the sale's gain to `cappableGain` on every sale, capped or not, so a stay-under sees it. Held-back dollars are released last: when the pre-step leaves bridge dollars unsold with need remaining under a cap, `wd.bridgeHeldBack` (a per-pass flag, false in `newWithdrawal`, not in the MAGI snapshot) makes the reserve step's draw (`takeReserveBonds` -> `takeRetirementBonds`, both branches) take only the retirement reserve's part (`bondTaxable` less the bridge, its basis share, counter untouched), and `releaseMagiCap` sells the held-back bridge first (uncapped `takeBridgeOnly`), before the stocks and traditional money it releases, so the cap steers MAGI through Roth and cash first and nothing is stranded. When the flag is set the capped trial therefore spends the retirement reserve (its taxable part, `bondTraditional`, `bondRoth`) before the held-back bridge, the reverse of "the bridge goes first", for the capped trial only. Without the flag the code is today's. The bucket orders spend the bridge only inside that uncapped `BUCKET_STEP.bondTaxable` (the reserve's own place; capping it would strand money, since `releaseMagiCap` never releases `bondTaxable`). The build ramp fills the bridge before the retirement reserve's brokerage last resort, as the held placement does, so the two starts agree on brokerage order; only a held plan also draws free cash into the bridge. A build plan whose brokerage is small now shows its gap on the retirement reserve (the bridge took the brokerage first), a shortfall nothing reports, as without a bridge. Inside the build window a draw that spends bridge bonds is re-bought by the next year's ramp (the window is the bridge's one fill); after the window nothing buys the bridge back with a sale: the
     retirement reserve's refill and trim never move it. Only a surplus year tops it up: `routeSurplus` gets
-    `bridgeTarget = reserveSpend * bridgeYears` while `!bridgeOver && year > ladder.rotationEndYear` (the retirement years on; a held
+    `bridgeTarget = reserveSpend * bridgeYears` while `!bridgeOver && year >= maintainFrom` (the retirement years on; a held
     plan retiring now from year 0), after the retirement reserve's own deficit, counted in `SURPLUS_OUT.toBonds`.
   - **The end.** `bridgeOver` (once per year, `bridgeOverAt`: every living partner 59 and a half or more; a dead partner no longer
     counts, so with a survivor it ends when the living partner turns 59 and a half, or in the death year if the other had already) is
@@ -374,7 +389,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
     the bridge before then, so in it the bridge is only the relabel at 59 and a half. A historical or Monte Carlo run goes through the
     same year body (no historical-only fork), in the bucket mode. Tests: `tests/unit/us/bridge.test.js`, `test_bond_reserve.js`.
 - **The standard mode's maintained reserve (Batch 5 step 5b, owner ruling 4).** After the ladder build
-  (`year > ladder.rotationEndYear`, `bondYears > 0`; from year 0 for a held plan that retires in year 0) the standard mode holds the reserve at the bucket mode's target,
+  (`year >= maintainFrom`, `bondYears > 0`; from year 0 for a held plan that retires in year 0) the standard mode holds the reserve at the bucket mode's target,
   `stdBondTarget = reserveSpend * bondYears`, where `reserveSpend` is the year's expenses less `lumpExpense` and, in a future home's buy
   year, its purchase cash (US `futureBuy.purchaseCash`, Canada net of the FHSA; Opus review C1), also the refill's cap (a `const` per
   pass: nothing for the MAGI snapshot; PR 2b: the build and this kept reserve now count the same items, loan payments in and lumps and purchase cash out, the build at the plan's prices): `trimBondReserve`

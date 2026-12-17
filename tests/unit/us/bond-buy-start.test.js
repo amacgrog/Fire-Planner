@@ -165,20 +165,21 @@ for (const [name, hh] of [['bonds at 5%, no inflation', LATER], ['bonds at 0, 2%
 it("'now' with R = 10.5, X = 3, bonds at 2%, 2% inflation: full at the window's end and, the bonds earning the inflation, no top-up", async () => {
   const { result, trace } = await run({ ...LATER, retireAgeA: 55.5, bondReturn: 2, inflation: 2, bondBuyStart: 'now', bondBuyYears: 3 });
   c.expect(result.retirementYear).toBe(10.5);
-  // The nominal target 60,000 x (1.02^10.5 + 1.02^11.5) = 149,212.23; the window's, 7 years less: 60,000 x (1.02^3.5 + 1.02^4.5).
-  c.expect(near(result.ladderTarget, 149212.23)).toBe(true);
-  c.expect(near(reserve(trace[2]), 129898.23)).toBe(true);
-  // Years 3-9: x 1.02 a year, so year 9 holds the nominal target and the top-up buys nothing (R - X would leave it half a year's
-  // inflation, 60,000 x (1.02^10 + 1.02^11) x (1.02^0.5 - 1) = 1,470.11, every time).
+  // The nominal target, priced from the first retired year 11 (fractional-age PR 2; year 10 still works): 60,000 x (1.02^11 +
+  // 1.02^12) = 150,696.97; the window's, 7 years less: 60,000 x (1.02^4 + 1.02^5) = 131,190.78.
+  c.expect(near(result.ladderTarget, 150696.97)).toBe(true);
+  c.expect(near(reserve(trace[2]), 131190.78)).toBe(true);
+  // Years 3-9: x 1.02 a year, so year 9 holds the nominal target and the top-up buys nothing (an exponent counted from R rather
+  // than from lastBuy would leave the top-up half a year's inflation every time).
   for (const y of years(3, 9)) c.expect(near(reserve(trace[y]), reserve(trace[y - 1]) * 1.02), `year ${y}`).toBe(true);
-  c.expect(near(reserve(trace[9]), 149212.23)).toBe(true);
+  c.expect(near(reserve(trace[9]), 150696.97)).toBe(true);
 });
 
 it("'now' with R = 10.5, X = 12 (>= R), bonds at 0, 2% inflation: a tenth of the nominal target a year, the target at year 9", async () => {
   const { result, trace } = await run({ ...SHORT, retireAgeA: 55.5, bondBuyStart: 'now', bondBuyYears: 12 });
   c.expect(result.retirementYear).toBe(10.5);
-  c.expect(near(result.ladderTarget, 149212.23)).toBe(true);
-  for (const y of years(0, 9)) c.expect(near(reserve(trace[y]), 14921.223079 * (y + 1)), `year ${y}`).toBe(true);
+  c.expect(near(result.ladderTarget, 150696.97)).toBe(true);
+  for (const y of years(0, 9)) c.expect(near(reserve(trace[y]), 15069.696618 * (y + 1)), `year ${y}`).toBe(true);
 });
 
 it("'now' at X = 0 is the reserve's length: 2 years (years 0-1), then grown", async () => {
