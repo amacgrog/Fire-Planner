@@ -4390,9 +4390,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           onK = null;
           onEnd = onOffEnd;
         }
-        if (offEnd !== null && offK !== null && onK === null && seam !== 'drop' && (seam === 'revert' || !leverPlanStands(onOffEnd, offEnd))) {
-          // toggle off's searched plan: its candidates, `brackets` (offSel's) and pass report (offPass, userTried and userKept kept), as the pass's
-          // fallback above
+        // toggle off's searched report, candidates and `brackets` (offSel's) become the plan's (the fallback below, and the refinement
+        // sweep's 'off' pick): its pass report (offPass, userTried and userKept kept), as the pass's fallback above
+        const toOffReport = () => {
           const rep = { ...offRes.report };
           delete rep.offPass;
           delete rep.userTried;
@@ -4414,9 +4414,16 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           best = offSel.best;
           cands = offSel.cands;
           brackets = offSel.brackets;
+          starts.kept = offK;
+        };
+        // whether the fallback below ran (report.sized is then toggle off's report already)
+        let fellBack = false;
+        if (offEnd !== null && offK !== null && onK === null && seam !== 'drop' && (seam === 'revert' || !leverPlanStands(onOffEnd, offEnd))) {
+          // toggle off's searched plan
+          toOffReport();
+          fellBack = true;
           keptBracket = sBracket;
           final = offEnd;
-          starts.kept = offK;
         } else if (onK !== null) {
           final = onEnd;
           keptBracket = sBracket;
@@ -4424,20 +4431,30 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           sized.noConvKept = false;
         }
         // The refinement sweep (plan 2026-12-16-conversion-refine-sweep.md), when `refine` (null: REFINE_QUICK / REFINE_THOROUGH by
-        // the start search's mode) is set: a coordinate sweep over the sizable ages of the plan the search ends on. At each age, ascending,
-        // refineTargets' targets for its entry in conv (the kept bracket's ladder neighbours, 'none', the plan's own line targets, and
-        // null: back to the plain bracket conversion) are tried, one `apply` run each (trialAt: the plan's guard intents, family,
-        // orders and splits held, only conv changed), and the age's best trial by greedyAccepts (chained from the plan the sweep
-        // holds) becomes it; at most REFINE_RUN_BUDGET runs (ctx.test.refineRunBudget, a Vitest seam, when set). The swept plan is
-        // kept only by bracketCandidateBetter over the plan it started from, so the plan never ends earlier or lower. When `final` is
-        // null the start may be a `choose`-measured best that trialAt would not reproduce: harmless, each trial is measured by its
-        // own `apply` run and the keep rule compares against the start's own measure. A kept sweep converts, so noConvKept is
-        // cleared. report.sized.refine: { runs, accepted (the ages changed in the sweep), kept, ages (the changed ages, ascending,
-        // when kept, else []), budgetHit, via ('none', or 'on': the refined plan) }. Only without the levers (auto.off null): Task 2
-        // of the plan adds the sweep with the levers (both toggle ends); until then, with the levers, the sweep does not run.
+        // the start search's mode) is set: a coordinate sweep over the sizable ages of a plan the search ends on (refinePass(start,
+        // bracket)). At each age, ascending, refineTargets' targets for its entry in conv (the bracket's ladder neighbours, 'none', the
+        // plan's own line targets, and null: back to the plain bracket conversion) are tried, one `apply` run each (trialAt: the start's
+        // guard intents, family, orders and splits held at the sweep's bracket, only conv changed), and the age's best trial by
+        // greedyAccepts (chained from the plan the sweep holds) becomes it; at most REFINE_RUN_BUDGET runs a sweep
+        // (ctx.test.refineRunBudget, a Vitest seam, when set). The swept plan is kept only by bracketCandidateBetter over the plan it
+        // started from, so the plan never ends earlier or lower. When `final` is null the start may be a `choose`-measured best that
+        // trialAt would not reproduce: harmless, each trial is measured by its own `apply` run and the keep rule compares against the
+        // start's own measure. A kept sweep converts, so noConvKept is cleared on the report that is `sized`.
+        // Without the levers (auto.off null): one sweep of final || best at keptBracket, the plan when kept (via 'on').
+        // With the levers (B0.11.9 over "never earlier than refine false", as the fallback above): toggle on's end `onStart` (final ||
+        // best) and toggle off's chain end `offEnd` (at offBracket: `from` when it is the no-conversion measure with no kept start, else
+        // sBracket) are both swept, as one sweep when they are one object (its one result serves both ends). When neither sweep kept a
+        // plan, nothing else changes (no new toggle check: toggle on may stand only by leverPassStands' walk-plan clause). Else toggle
+        // on's refined plan when kept and it stands against toggle off's refined end by leverPlanStands (via 'on'); else `onStart`
+        // when toggle off's sweep kept nothing, or when onStart stands against toggle off's refined end (via 'unrefined'); else toggle
+        // off's refined plan with toggle off's report (toOffReport, unless the fallback already made `sized` toggle off's) and
+        // keptBracket offBracket (via 'off').
+        // report.sized.refine (written last): { runs (every sweep's `apply` runs), accepted (the ages the final plan's sweep changed;
+        // 0 unless that sweep was kept), kept, ages (those ages, ascending; [] unless kept), budgetHit (either sweep), via ('none':
+        // nothing kept, 'on', 'off' or 'unrefined') }.
         const doRefine = refine === null ? (sMode === 'quick' ? REFINE_QUICK : sMode === 'thorough' && REFINE_THOROUGH) : refine;
-        if (doRefine && auto.off === null) {
-          const trialAt = (base, conv) => measure(base.family, base.intents, run('apply', makePlan({ bracket: keptBracket, bracketFrom: from, mult: useMult, intents: base.intents, family: base.family, orders: base.orders, orderPhases: base.orderPhases, splits: base.splits, conv })), base.orders, base.splits, conv);
+        if (doRefine) {
+          const trialAt = (base, conv, bracket) => measure(base.family, base.intents, run('apply', makePlan({ bracket, bracketFrom: from, mult: useMult, intents: base.intents, family: base.family, orders: base.orders, orderPhases: base.orderPhases, splits: base.splits, conv })), base.orders, base.splits, conv);
           // the distinct line targets of a conv map, in ascending age order of first use
           const linesOf = (conv) => {
             const seen = new Set(),
@@ -4478,7 +4495,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
                 const trial = { ...conv, [a]: t };
                 // back to the plain bracket conversion
                 if (t === null) delete trial[a];
-                const m = trialAt(start, trial);
+                const m = trialAt(start, trial, bracket);
                 runs++;
                 if (greedyAccepts(m, bestAt || cur)) {
                   bestAt = m;
@@ -4495,16 +4512,42 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             const kept = cur !== start && bracketCandidateBetter(cur, start);
             return { best: kept ? cur : start, kept, runs, accepted, budgetHit, ages: kept ? changedAges(start.conv, conv) : [] };
           };
-          const r = refinePass(final || best, keptBracket);
-          refined.runs = r.runs;
-          refined.budgetHit = r.budgetHit;
-          if (r.kept) {
-            final = r.best;
+          // the sweep whose plan is final (null: none), and the runs and budget of every sweep
+          let pick = null;
+          if (auto.off === null) {
+            const r = refinePass(final || best, keptBracket);
+            refined.runs = r.runs;
+            refined.budgetHit = r.budgetHit;
+            if (r.kept) {
+              pick = r;
+              refined.via = 'on';
+            }
+          } else {
+            const onStart = final || best,
+              offBracket = offNoConvKept && offK === null ? from : sBracket,
+              onR = refinePass(onStart, keptBracket),
+              offR = offEnd === onStart ? onR : refinePass(offEnd, offBracket);
+            refined.runs = onR === offR ? onR.runs : onR.runs + offR.runs;
+            refined.budgetHit = onR.budgetHit || offR.budgetHit;
+            if (onR.kept || offR.kept) {
+              if (onR.kept && leverPlanStands(onR.best, offR.best)) {
+                pick = onR;
+                refined.via = 'on';
+              } else if (!offR.kept || leverPlanStands(onStart, offR.best)) refined.via = 'unrefined';
+              else {
+                if (!fellBack) toOffReport();
+                keptBracket = offBracket;
+                pick = offR;
+                refined.via = 'off';
+              }
+            }
+          }
+          if (pick !== null) {
+            final = pick.best;
             sized.noConvKept = false;
-            refined.accepted = r.accepted;
+            refined.accepted = pick.accepted;
             refined.kept = true;
-            refined.ages = r.ages;
-            refined.via = 'on';
+            refined.ages = pick.ages;
           }
         }
       }

@@ -1,15 +1,18 @@
-// The conversion refinement sweep (plan 2026-12-16-conversion-refine-sweep.md, Task 1): at the end of the start search, a coordinate
-// sweep over the sizable ages of the final plan's `conv` (refineTargets' targets per age, one `apply` run each, greedyAccepts per
-// trial), kept only by bracketCandidateBetter over the plan it started from. Off by default (REFINE_QUICK and REFINE_THOROUGH
-// false); computeCliffPlan's `refine` option turns it on. Task 1 runs it only without the withdrawal-order levers. `R` is household
-// R, a made-up household (tests/unit/helpers/refine-household.json: MFJ, IL, A 36 retiring at 47, B 37 retiring at 40, renting,
-// ACA and Medicaid on, guard and mix on, conversions at 10%, the window 43-68, Quick start search). `RM` is R with the mix off (no
-// levers), where the sweep runs. Engine outputs are compared between runs in one process.
+// The conversion refinement sweep (plan 2026-12-16-conversion-refine-sweep.md, Tasks 1 and 2): at the end of the start search, a
+// coordinate sweep over the sizable ages of the final plan's `conv` (refineTargets' targets per age, one `apply` run each,
+// greedyAccepts per trial), kept only by bracketCandidateBetter over the plan it started from. Off by default (REFINE_QUICK and
+// REFINE_THOROUGH false); computeCliffPlan's `refine` option turns it on. With the withdrawal-order levers (Task 2) both toggle ends
+// are swept (one sweep when they are one object) and the result is held by the toggle's rule (report.sized.refine.via: 'on', 'off',
+// 'unrefined' or 'none'). `R` is household R, a made-up household (tests/unit/helpers/refine-household.json: MFJ, IL, A 36 retiring
+// at 47, B 37 retiring at 40, renting, ACA and Medicaid on, guard and mix on, conversions at 10%, the window 43-68, Quick start
+// search). `RM` is R with the mix off (no levers). `H` is household H (tests/unit/helpers/start-search-household.json, made up).
+// Engine outputs are compared between runs in one process.
 // Test (g), the invariant (a kept sweep never leaves noConvKept set; the summary never says "Conversions: none" for a converting
 // plan), is checked on every planning the file makes (check). No household here keeps the sweep from a no-conversion start.
-// Moved by the controller's ruling (2026-12-16): on RM the sweep's greedy walk gains about 0.064%, below bracketCandidateBetter's
-// 0.1% keep margin, so test (c) asserts that the sweep ran and was not kept (the plan of refine false); the prototype's kept plan
-// (+0.15%) is R with the mix on, the lever case, so test (f) (the plan's own apply run reproduces the kept candidate) moves to Task 2.
+// On RM the sweep's greedy walk gains about 0.064%, below bracketCandidateBetter's 0.1% keep margin, so test (c) asserts that the
+// sweep ran and was not kept; the kept case is R with the mix on (+0.157%), tests (c-kept) and (f).
+// "Never worse than refine false" is asserted by `via` (viaRule): unless via is 'off', against the same planning with refine
+// false; with 'off', against the levers-off planning with refine true (the plan then is toggle off's refined plan).
 import { it, expect, afterAll } from 'vitest';
 import { readFileSync } from 'fs';
 import { world } from '../helpers/world.js';
@@ -21,6 +24,10 @@ const late = (x) => (x === null ? Infinity : x);
 // Household R (tests/unit/helpers/refine-household.json).
 const R = JSON.parse(readFileSync(new URL('../helpers/refine-household.json', import.meta.url), 'utf8'));
 const RM = { ...R, withdrawalMixEnabled: false };
+// Household H (tests/unit/helpers/start-search-household.json), with the Quick start search.
+const H = { ...JSON.parse(readFileSync(new URL('../helpers/start-search-household.json', import.meta.url), 'utf8')), rothConvStartSearch: 'quick' };
+// toggle off's planning of a mix-on household (as order-lever.test.js passes it)
+const LEVERS_OFF = { order: false, split: false };
 // 6 default-mode scan-grid households with conversions on (every 64th of 384), plus R (as conversion-start-search.test.js's GRID).
 const GRID = scanHouseholds({ conversions: true, mode: 'default' }).filter((_, i) => i % 64 === 0).map((x) => [x.name, x.patch]).concat([['R', R]]);
 // Market scenario (tests/unit/shared/run-source.test.js's crash shape): a 75% fall over two years and a full recovery over two.
@@ -65,11 +72,13 @@ const check = (p, msg) => {
 // Shuffle-safe: filled on first use.
 const memo = new Map();
 async function keptOf(name, patch, opts = {}) {
-  const key = name + '|' + JSON.stringify(opts);
+  // the options in key order, so { refine, test } and { test, refine } are one planning
+  const key = name + '|' + JSON.stringify(Object.keys(opts).sort().map((o) => [o, opts[o]]));
   if (!memo.has(key)) {
     const p = await planned(patch, opts);
     check(p, key);
-    memo.set(key, { k: { depletedAge: p.k.depletedAge, homeDrawAge: p.k.homeDrawAge, value: p.k.value }, plan: p.out.plan, sized: p.out.report.sized });
+    const a = p.applied(p.out.plan);
+    memo.set(key, { k: { depletedAge: p.k.depletedAge, homeDrawAge: p.k.homeDrawAge, value: p.k.value }, app: { depletedAge: a.depletedAge, homeDrawAge: a.homeDrawAge, value: a.value }, plan: p.out.plan, sized: p.out.report.sized });
   }
   return memo.get(key);
 }
@@ -79,6 +88,17 @@ const noWorse = (a, b, msg) => {
   c.expect(late(a.homeDrawAge) >= late(b.homeDrawAge), msg + ' home draw').toBe(true);
   const equal = late(a.depletedAge) === late(b.depletedAge) && late(a.homeDrawAge) === late(b.homeDrawAge);
   c.expect(!equal || a.value >= b.value, msg + ' value').toBe(true);
+};
+
+// The two ages of `a` no earlier than `b`'s (two checks; the toggle's guarantee, as conversion-start-search.test.js compares it).
+const agesNoEarlier = (a, b, msg) => {
+  c.expect(late(a.depletedAge) >= late(b.depletedAge), msg + ' run-out').toBe(true);
+  c.expect(late(a.homeDrawAge) >= late(b.homeDrawAge), msg + ' home draw').toBe(true);
+};
+// "Never worse than refine false", by `via` (three checks): `got` is keptOf(name, patch, { ...opts, refine: true }).
+const viaRule = async (name, patch, opts, got) => {
+  const ref = got.sized.refine.via === 'off' ? await keptOf(name, patch, { ...opts, refine: true, levers: LEVERS_OFF }) : await keptOf(name, patch, { ...opts, refine: false });
+  noWorse(got.k, ref.k, name + ' via ' + got.sized.refine.via);
 };
 
 const M = { id: 'medicaid', ret: 'H', side: 'over' },
@@ -150,8 +170,105 @@ it('(h) report.sized has the same keys with refine true, false and the start sea
   }
 });
 
+it('(c-kept) R with the mix on: the sweep keeps a plan (via on), never worse, a different conv', async () => {
+  const on = await keptOf('R', R, { refine: true }),
+    off = await keptOf('R', R, { refine: false });
+  const r = on.sized.refine;
+  c.expect(r.kept, JSON.stringify(r)).toBe(true);
+  c.expect(r.via).toBe('on');
+  await viaRule('R', R, {}, on);
+  c.expect(JSON.stringify(on.plan.conv) !== JSON.stringify(off.plan.conv), JSON.stringify([on.plan.conv, off.plan.conv])).toBe(true);
+});
+
+it("(f) R with the mix on: the kept plan's own apply run reproduces the kept candidate", async () => {
+  const on = await keptOf('R', R, { refine: true });
+  c.expect(on.app.depletedAge).toBe(on.k.depletedAge);
+  c.expect(on.app.homeDrawAge).toBe(on.k.homeDrawAge);
+  c.expect(on.app.value).toBe(on.k.value);
+});
+
+it('(l) R with the mix off and a budget of 3: one sweep of 3 runs, the budget hit, never worse', async () => {
+  const on = await keptOf('RM', RM, { refine: true, test: { refineRunBudget: 3 } }),
+    off = await keptOf('RM', RM, { refine: false });
+  c.expect(on.sized.refine.runs).toBe(3);
+  c.expect(on.sized.refine.budgetHit).toBe(true);
+  noWorse(on.k, off.k, 'RM budget 3');
+});
+
+// (m) The identity rule. On R with the mix on the two ends are two objects (two sweeps: toggle on's end holds the lever plan), so
+// the household is the first GRID one (couple, MFJ, age 52, 401(k) 250k + 250k, taxable 300k, spending 60k, no elections), where
+// toggle on's end is toggle off's (one object, measured 2026-12-16: the same runs on every GRID household and H with the mix on).
+// One sweep runs, the levers-off planning's. There the sweep keeps nothing, so the 'on' clause holds vacuously; the identity case
+// with a kept sweep is R with the market scenario of (j) (one object there, measured 2026-12-16: the sweep keeps a plan, via 'on').
+it('(m) one sweep when both toggle ends are one object', async () => {
+  const [name, patch] = GRID[0],
+    p = { ...patch, rothConvStartSearch: 'quick', withdrawalMixEnabled: true };
+  const on = await keptOf(name + '/m', p, { refine: true }),
+    lo = await keptOf(name + '/m', p, { refine: true, levers: LEVERS_OFF });
+  c.expect(on.sized.refine.runs > 0, JSON.stringify(on.sized.refine)).toBe(true);
+  c.expect(on.sized.refine.runs, JSON.stringify([on.sized.refine, lo.sized.refine])).toBe(lo.sized.refine.runs);
+  c.expect(!on.sized.refine.kept || on.sized.refine.via === 'on').toBe(true);
+  // R with the market scenario: one sweep, kept, via 'on'
+  const S = { ...R, marketScenario: crashAt(50) };
+  const x = await keptOf('R/crash', S, { refine: true }),
+    xlo = await keptOf('R/crash', S, { refine: true, levers: LEVERS_OFF });
+  c.expect(x.sized.refine.runs, JSON.stringify([x.sized.refine, xlo.sized.refine])).toBe(xlo.sized.refine.runs);
+  c.expect(x.sized.refine.kept).toBe(true);
+  c.expect(x.sized.refine.via).toBe('on');
+  // R: two sweeps (toggle on's runs and toggle off's, the levers-off planning's), more than the levers-off planning's one
+  const r = await keptOf('R', R, { refine: true }),
+    rlo = await keptOf('R', R, { refine: true, levers: LEVERS_OFF });
+  c.expect(r.sized.refine.runs > rlo.sized.refine.runs, JSON.stringify([r.sized.refine, rlo.sized.refine])).toBe(true);
+});
+
+it("(h-lever) R and H with the mix on: no earlier than toggle off, refine true and false", async () => {
+  for (const [name, h] of [['R', R], ['H', H]]) {
+    for (const refine of [true, false]) {
+      const on = await keptOf(name, h, { refine }),
+        lo = await keptOf(name, h, { refine, levers: LEVERS_OFF });
+      agesNoEarlier(on.k, lo.k, `${name} refine ${refine}`);
+    }
+  }
+});
+
+// (i-fallback) H with the mix on and ctx.test.startCheck 'revert' (conversion-start-search.test.js): the toggle check's fallback
+// makes toggle off's searched end the plan, so toggle on's end is toggle off's (one object): one sweep, after the fallback. On H
+// that sweep keeps nothing (measured 2026-12-16), so `kept` is false and the plan is the refine false planning's.
+it("(i-fallback) H with the toggle check's fallback: the sweep follows starts", async () => {
+  const test = { startCheck: 'revert' };
+  const f = await keptOf('H', H, { refine: false, test }),
+    lo = await keptOf('H', H, { refine: false, levers: LEVERS_OFF });
+  // the fallback is reached: a start kept, the plan toggle off's searched one
+  c.expect(f.sized.starts.kept !== null).toBe(true);
+  c.expect(f.plan.conv).toStrictEqual(lo.plan.conv);
+  c.expect(f.k).toStrictEqual(lo.k);
+  const t = await keptOf('H', H, { refine: true, test });
+  c.expect(Object.keys(t.sized).slice(-2)).toStrictEqual(['starts', 'refine']);
+  c.expect(t.sized.refine.kept, JSON.stringify(t.sized.refine)).toBe(JSON.stringify(t.plan.conv) !== JSON.stringify(f.plan.conv));
+  await viaRule('H', H, { test }, t);
+});
+
+it('(j) R with a market scenario: the kept candidate is the plan\'s apply run, never worse', async () => {
+  const S = { ...R, marketScenario: crashAt(50) };
+  const on = await keptOf('R/crash', S, { refine: true });
+  c.expect(on.app.depletedAge).toBe(on.k.depletedAge);
+  c.expect(on.app.homeDrawAge).toBe(on.k.homeDrawAge);
+  c.expect(on.app.value).toBe(on.k.value);
+  await viaRule('R/crash', S, {}, on);
+});
+
+it('(k) 6 scan-grid households and H, Quick, the mix off: never worse than refine false', async () => {
+  for (const [name, patch] of GRID.filter(([n]) => n !== 'R').concat([['H', H]])) {
+    const p = { ...patch, rothConvStartSearch: 'quick', withdrawalMixEnabled: false };
+    const on = await keptOf(name + '/k', p, { refine: true }),
+      off = await keptOf(name + '/k', p, { refine: false });
+    noWorse(on.k, off.k, name);
+  }
+});
+
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  // (a) 6; (b) 24; (c) 5; (d) 2; (e) 2; (h) 6; check (g): 2 per planning, 8 plannings = 16
-  expect(c.total).toBe(61);
+  // (a) 6; (b) 24; (c) 5; (d) 2; (e) 2; (h) 6; (c-kept) 6; (f) 3; (l) 5; (m) 7; (h-lever) 8; (i-fallback) 8; (j) 6; (k) 21;
+  // check (g): 2 per planning, 36 plannings = 72
+  expect(c.total).toBe(181);
 });

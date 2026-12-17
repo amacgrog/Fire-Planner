@@ -719,29 +719,47 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   (Quick) / 1154 ms (Thorough); `bench_planning` worst NY @100 toggle on 178 -> 495 ms (Quick); the page's deferred refresh on
   household H about 200 -> 1,050 ms (Quick) / 1,800 ms (Thorough); `bench_optimize` and `bench_runs_interleaved` within noise. With Quick
   as the default, the UI snapshot "std R everything" historical success moved 77% -> 85% (the one outcome move in the baselines).
-- **The refinement sweep (off by default)** (plan `docs/superpowers/plans/2026-12-16-conversion-refine-sweep.md`, Task 1). Why: the
+- **The refinement sweep (off by default)** (plan `docs/superpowers/plans/2026-12-16-conversion-refine-sweep.md`, Tasks 1 and 2). Why: the
   pass and the start search accept one age at a time from a proposal priced on another path, so a plan can keep a target a
   neighbouring one beats once the rest of `conv` is fixed. Last in the start search's block (`sMode !== 'off'`), after the toggle's
   check and its fallback, when `computeCliffPlan`'s `refine` option is set (null, the default: `REFINE_QUICK` with a Quick search,
   `REFINE_THOROUGH` with a Thorough one, both `false` until the plan's Task 4; tests pass `true` or `false`; Optimize's sized
-  re-plannings pass `startSearch: 'off'`, so it never runs there), `refinePass(final || best, keptBracket)` sweeps the sizable ages
-  ascending: at each age, `refineTargets(conv[age], keptBracket, linesOf(conv))` (`solver.js`; the age's entry: `undefined` for the
+  re-plannings pass `startSearch: 'off'`, so it never runs there), `refinePass(start, bracket)` sweeps the sizable ages of a plan
+  ascending: at each age, `refineTargets(conv[age], bracket, linesOf(conv))` (`solver.js`; the age's entry: `undefined` for the
   plain bracket conversion, a ladder string, or a line object) gives the targets in try order, drawn from the frozen ladder
   `REFINE_LADDER` (`'none'`, `'b10'` .. `'b35'`, every one passing `convTargetOk`) and the plan's own line targets (ascending age of
   first use; never a line the plan does not use), never the current entry, and `null` (remove the age: back to the plain bracket
   conversion with its ceiling, which a sized `'b' + bracket` is not) whenever the age holds an entry. For the bracket conversion: its
   ladder neighbours, then `'none'`, then the lines; for a ladder string: its neighbours, the lines, `null`; for a line: `'none'`,
-  `'b' + keptBracket`, the other lines, `null`. Each target is one `apply` run (`trialAt`: the start's guard intents, family, orders
-  and splits, only `conv` changed, measured as the pass measures), and the age's best trial by `greedyAccepts` (chained from the
-  sweep's current plan) becomes it. At most `REFINE_RUN_BUDGET` (128, a primitive constant; the Vitest seam
+  `'b' + bracket`, the other lines, `null`. Each target is one `apply` run (`trialAt`: the start's guard intents, family, orders
+  and splits at the sweep's bracket, only `conv` changed, measured as the pass measures), and the age's best trial by `greedyAccepts` (chained from the
+  sweep's current plan) becomes it. At most `REFINE_RUN_BUDGET` (128 per sweep, a primitive constant; the Vitest seam
   `ctx.test.refineRunBudget`, null from `storeRunContext`, overrides it) runs. The swept plan is kept only by
   `bracketCandidateBetter` over the start, so it never ends earlier or lower; a kept sweep sets `final` (appended to the candidates
   by the block below) and clears `noConvKept` (the plan then converts). With `final` null the start may be a `choose`-measured best
   `trialAt` would not reproduce: harmless, every trial is its own `apply` run and the keep rule compares against the start's own
-  measure. An emptied `conv` is stored as null (`makePlan`). **Only without the levers** (`auto.off === null`) in Task 1: with the
-  levers the sweep does not run (Task 2 adds both toggle ends). Measured on household R (`tests/unit/helpers/refine-household.json`,
-  2026-12-16): with the mix off the sweep's greedy walk gains about 0.064%, under the 0.1% keep margin (not kept); with the mix on
-  (toggle on's end, Task 2) about 0.157% (kept).
+  measure. An emptied `conv` is stored as null (`makePlan`). **Without the levers** (`auto.off === null`): one sweep,
+  `refinePass(final || best, keptBracket)`, whose kept plan is the plan (`via: 'on'`). **With the levers** (Task 2; B0.11.9 wins over
+  "never earlier than `refine: false`", as the toggle check's fallback already does, and when toggle off's plan replaces toggle on's
+  the promise holds against toggle off's `refine: false` plan): toggle off's own planning runs the sweep too (its levers are off), so
+  toggle on must stand against toggle off's *refined* end. `onStart` is the plan the block ends on (`final || best`), `offEnd` toggle
+  off's chain end, at `offBracket` (`from` when `offEnd` is the no-conversion measure with no kept start, `offNoConvKept && offK ===
+  null`, else `sBracket`). **The identity rule:** when `offEnd === onStart` (the same object; `leverPlanStands` is `===` or a strict
+  `planCandidateBetter`, so two equal measures in different objects are two ends) one sweep runs at `keptBracket` and its one result
+  serves both ends; this is the case on the 6 scan-grid households of the test and H with the mix on, and after the toggle check's fallback (which makes the plan
+  `offEnd`). Otherwise `onR = refinePass(onStart, keptBracket)` and `offR = refinePass(offEnd, offBracket)`. Then: **neither kept**:
+  nothing else changes (no new toggle check runs: toggle on may stand only by `leverPassStands`' walk-plan clause, where
+  `leverPlanStands(on, off)` is false by construction, and a check would swap in toggle off's plan though nothing was refined);
+  `onR.kept` and `leverPlanStands(onR.best, offR.best)`: toggle on's refined plan (`via: 'on'`); else `!offR.kept`, or
+  `leverPlanStands(onStart, offR.best)`: `onStart` (`via: 'unrefined'`, toggle on's plan of `refine: false`); else toggle off's
+  refined plan (`via: 'off'`) with `keptBracket = offBracket` and toggle off's report swapped in (`toOffReport`, the toggle check's
+  fallback's swap, skipped when that fallback already made `sized` toggle off's). Every branch whose plan is a kept sweep (`'on'`,
+  `'off'`) clears `noConvKept` on the report that is `sized`. So "never worse than `refine: false`" holds against the same planning
+  with `refine: false` unless `via` is `'off'`, and then against the levers-off planning with `refine: true` (the plan is toggle
+  off's refined plan). Measured on household R (`tests/unit/helpers/refine-household.json`, 2026-12-16): with the mix off the sweep's
+  greedy walk gains about 0.064%, under the 0.1% keep margin (not kept); with the mix on two sweeps run (toggle on's end holds the
+  lever plan) and toggle on's is kept (about 0.157%, `via: 'on'`); with a crash at 50 the ends are one object and the one sweep is
+  kept (`via: 'on'`). No test household reaches `'unrefined'` or `'off'` (the 6 scan-grid households and H keep no sweep).
 - **The keep rule.** When an age or the all-none candidate was accepted, the final `cur` replaces the automatic best only by `bracketCandidateBetter(cur,
   best)`. Not kept: the plan and report are the unsized ones byte for byte, plus `report.sized` (the CA couple: about +0.01%, under
   the 0.1% margin). Kept: the plan carries cur's `conv` (`makePlan({ ..., conv: best.conv })`; null for an unsized best), the
@@ -780,7 +798,7 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   ascending, the candidate's set when accepted, else `[]`; a kept conv holds `accepted + allNoneAges.length` ages), then
   `noConvTried` (the no-conversion candidate ran: false only when the final plan already was it) and `noConvKept` (the plan is
   the no-conversion candidate; a kept start clears it, as the plan then converts), then `starts` (the start-age search, above: `{ mode, ages, tried, runs, kept }`; with `'off'`
-  `{ mode: 'off', ages: [], tried: [], runs: 0, kept: null }`; `kept` is an age or null), then `refine` (the refinement sweep, above: `{ runs, accepted, kept, ages, budgetHit, via }`; the default `{ runs: 0, accepted: 0, kept: false, ages: [], budgetHit: false, via: 'none' }` on every sized report, set right after `starts` and re-added after it by the toggle check's fallback; `runs` the sweep's `apply` runs, `accepted` the ages it changed and `ages` those ages ascending (both only when kept), `budgetHit` whether the budget stopped it, `via` `'none'` or `'on'` (the refined plan; Task 2 adds `'unrefined'` and `'off'`)). Every other field is the pass's own (with a kept start, the pass's or, after the toggle check's revert, toggle off's pass's; only
+  `{ mode: 'off', ages: [], tried: [], runs: 0, kept: null }`; `kept` is an age or null), then `refine` (the refinement sweep, above: `{ runs, accepted, kept, ages, budgetHit, via }`; the default `{ runs: 0, accepted: 0, kept: false, ages: [], budgetHit: false, via: 'none' }` on every sized report, set right after `starts` and re-added after it by the toggle check's fallback; written last, on the report that is `sized`; `runs` every sweep's `apply` runs (both sweeps with the levers), `accepted` the ages the final plan's sweep changed and `ages` those ages ascending (0 and `[]` unless that sweep was kept, so for `'none'` and `'unrefined'`), `budgetHit` whether the budget stopped either sweep, `via` `'none'` (nothing kept), `'on'` (toggle on's refined plan, or the one sweep's), `'unrefined'` (a sweep kept a plan, but the plan is toggle on's of `refine: false`) or `'off'` (toggle off's refined plan, with its report)). Every other field is the pass's own (with a kept start, the pass's or, after the toggle check's revert, toggle off's pass's; only
   `noConvKept` follows the plan, false once a start is kept): `kept` and `convIntents` describe the pass's plan, not the
   candidate, so `conversion_sizing`'s keep floor counts the pass's keeps. The summary for a kept candidate is one sentence,
   "Conversions: none (tax-aware sizing: not converting does better over the whole plan).", with no bracket clause.
