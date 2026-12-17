@@ -113,8 +113,21 @@ let ownComputes = 0; // computeCliffPlan calls from ownPlanFor (read through own
   // string (so the no-steering return prints it too): convSizingClause. With a bracket clause the two make one "Conversions:"
   // clause (R5 I-3, owner wording): "Conversions: your 22% bracket (no other flat bracket does better), sized by year: …".
   // The applied plan's sizing clause prints only where `apply` follows it: the plan is honoured for the current setting.
-  // The conversion start search's sentence (plan 2026-11-08-conversion-start-search.md): only when a later start was kept.
-  const startText = (report) => (report && report.sized && report.sized.starts && report.sized.starts.kept != null ? ' Conversion start ages searched: starting at ' + report.sized.starts.kept + ' did best.' : '');
+  // The conversion start search's sentence (plan 2026-11-08-conversion-start-search.md): only when a later start was kept. When the
+  // refinement sweep was kept too (report.sized.refine.kept, plan 2026-12-16-conversion-refine-sweep.md) it says so, and when the sweep
+  // made ages before the start convert (an age it changed whose target is not 'none'), it names them, so the sentence does not
+  // contradict the sized list.
+  const startText = (plan, report) => {
+    const sized = report && report.sized;
+    if (!sized || !sized.starts || sized.starts.kept == null) return '';
+    const n = sized.starts.kept,
+      r = sized.refine;
+    if (!r || !r.kept) return ' Conversion start ages searched: starting at ' + n + ' did best.';
+    const added = r.ages.filter((a) => a < n && !(plan.conv && plan.conv[a] === 'none'));
+    return added.length
+      ? ` Conversion start ages searched: the search started at ${n}; refining one age at a time then added conversions at ${added.join(', ')}.`
+      : ` Conversion start ages searched: starting at ${n} did best; the plan was then refined one age at a time.`;
+  };
   export function cliffPlanSummary(plan, report) {
     if (!plan) return 'Cliff plan: off.';
     const applied = !!(report && report.stored && report.stored.used);
@@ -148,7 +161,7 @@ let ownComputes = 0; // computeCliffPlan calls from ownPlanFor (read through own
     const ages = Object.keys(plan.intents).map(Number).sort((a, b) => a - b),
       orderAges = plan.orders ? Object.keys(plan.orders).map(Number).sort((a, b) => a - b) : [],
       splitAges = plan.splits ? Object.keys(plan.splits).map(Number).sort((a, b) => a - b) : [];
-    if (!ages.length && !orderAges.length && !splitAges.length) return (applied ? 'Applied plan: no steering.' : 'Cliff plan: no steering helps this plan.') + conversions + (applied ? '' : startText(report));
+    if (!ages.length && !orderAges.length && !splitAges.length) return (applied ? 'Applied plan: no steering.' : 'Cliff plan: no steering helps this plan.') + conversions + (applied ? '' : startText(plan, report));
     const runs = [];
     for (const age of ages) {
       const i = plan.intents[age],
@@ -182,7 +195,7 @@ let ownComputes = 0; // computeCliffPlan calls from ownPlanFor (read through own
       for (const [fam, name] of [['aca', 'ACA steering'], ['irmaa', 'IRMAA stay-unders']])
         if (fams.has(fam) && report.kept !== fam && report.kept !== 'all') text += ` ${name} not used (no gain over the whole plan).`;
     }
-    return text + conversions + (applied ? '' : startText(report));
+    return text + conversions + (applied ? '' : startText(plan, report));
   }
   // The sized conversions' clause (Batch 5 step 5b piece 3, spec B8), when no bracket clause prints: `runs` (convRunsOf, the
   // plan's conversion targets as runs of consecutive ages with an equal target), "Conversions: the top of the 24% bracket at 62-65; just under IRMAA tier 2 at 66-70;

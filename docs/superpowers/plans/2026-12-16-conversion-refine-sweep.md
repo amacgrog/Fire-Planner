@@ -12,7 +12,7 @@ walks `sizable` (`sizedConvAges(ctx)`) in ascending order. At each age it tries 
 each age the best accepted trial becomes `cur`. With the levers, toggle off's end is refined too, and the toggle's guarantee
 (B0.11.9) is checked against the two refined ends, only when a sweep kept something. The sweep ships **off by default**
 (`REFINE_QUICK = REFINE_THOROUGH = false`). It is switched
-on only after the owner reads Task 3's measurement and decides.
+on only after the owner reads Task 3's measurement and decides (switched on for Thorough in Task 4).
 
 **Tech Stack:** plain ESM under `src/`, Vitest (`tests/unit/us/`), and the Playwright page pool for the measurement script.
 
@@ -364,6 +364,7 @@ fallback branch already does. When the fallback replaces the plan, the promise h
   runs and the time added per caller and per budget, the budget hits, the Optimize flips, and the toggle-guarantee check. Then
   commit the script, the hook, the inventory line and the results.
 - [ ] **Step 5: Stop for the owner's decision.**
+  - Decision (owner, 2026-12-17): on for `'thorough'` only, `REFINE_RUN_BUDGET` 128; Quick unchanged (`REFINE_QUICK` false).
   - D1: turn the sweep on for `'quick'` and `'thorough'`, for `'thorough'` only, or not at all. If not at all, the branch closes
     and its findings stay here.
   - D2: `REFINE_RUN_BUDGET`.

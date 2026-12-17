@@ -15,6 +15,12 @@
 // Test (n) forces the lever rule's later branches through ctx.test.refineCheck; test (o) reaches the 'off' branch on household W.
 // "Never worse than refine false" is asserted by `via` (viaRule): unless via is 'off', against the same planning with refine
 // false; with 'off', against the levers-off planning with refine true (the plan then is toggle off's refined plan).
+// Fixtures near the keep margin: W reaches 'off' at about +0.113% (bracketCandidateBetter keeps above 0.1%) and RM's sweep gains
+// about +0.064% (not kept), both measured 2026-12-16. A later engine or tax-table change can flip either. To re-find a
+// replacement, `npm run build` then `node tests/conversion_refine.js --sets work --budgets 128`: it lists the working-years
+// households per `via` ('off', 'unrefined', and the kept toggle-off sweeps).
+// Review 2026-12-17: (q) the sweep keeps no line target its year cannot carry (M1), (r) the start sentence after a kept sweep (M2),
+// (s) the toggle check's fallback followed by a kept sweep and (t) the lifetimeCost objective (M3).
 import { it, expect, afterAll } from 'vitest';
 import { readFileSync } from 'fs';
 import { world } from '../helpers/world.js';
@@ -39,7 +45,7 @@ const crashAt = (age) => ({ kind: 'crash', order: 'bucket', crashes: [{ age, dro
 // option out); `test`: fields over the context's test switches (through newRunContext). `out` is computeCliffPlan (search on), `k`
 // its kept candidate, `applied(p)` p's `apply` run through runSourceFor, measured as computeCliffPlan measures a candidate (the
 // endValue score is the value), with its rows; `summary` is cliffPlanSummary of the planning.
-async function planned(patch, { refine, levers, test = null } = {}) {
+async function planned(patch, { refine, levers, objective, test = null } = {}) {
   const w = await world();
   await w.setState(patch);
   const { computeCliffPlan, runProjection } = await w.load('us/core/projection/run-projection.js');
@@ -52,13 +58,16 @@ async function planned(patch, { refine, levers, test = null } = {}) {
   const opts = {};
   if (refine !== undefined) opts.refine = refine;
   if (levers !== undefined) opts.levers = levers;
+  if (objective !== undefined) opts.objective = objective;
   const out = computeCliffPlan(ctx, opts);
   const applied = (p) => {
     const at = (planMode, pl) => newRunContext({ inputs: ctx.inputs, taxYear: ctx.taxYear, taxFactors: null, plan: pl, planMode, overrides: ctx.overrides, stats: ctx.stats, test: ctx.test });
     const r = runSourceFor(at('apply', p)),
       sim = runProjection(r.ctx, { mode: r.mode, source: r.source, retireAgeA: ctx.inputs.retireAgeA, retireAgeB: ctx.inputs.retireAgeB });
-    const value = US_OBJECTIVES.endValue.value(pricingContextFor(at('off', null)), sim);
-    return { depletedAge: sim.depletedAge, homeDrawAge: sim.homeDrawAge, value, rows: sim.rows };
+    const price = pricingContextFor(at('off', null)),
+      value = US_OBJECTIVES.endValue.value(price, sim),
+      cost = US_OBJECTIVES.lifetimeCost.value(price, sim);
+    return { depletedAge: sim.depletedAge, homeDrawAge: sim.homeDrawAge, value, cost, rows: sim.rows };
   };
   return { w, out, k: out.report.candidates[out.report.keptIndex], applied, summary: cliffPlanSummary(out.plan, out.report) };
 }
@@ -80,7 +89,7 @@ async function keptOf(name, patch, opts = {}) {
     const p = await planned(patch, opts);
     check(p, key);
     const a = p.applied(p.out.plan);
-    memo.set(key, { k: { depletedAge: p.k.depletedAge, homeDrawAge: p.k.homeDrawAge, value: p.k.value }, app: { depletedAge: a.depletedAge, homeDrawAge: a.homeDrawAge, value: a.value }, plan: p.out.plan, sized: p.out.report.sized });
+    memo.set(key, { k: { depletedAge: p.k.depletedAge, homeDrawAge: p.k.homeDrawAge, value: p.k.value, cost: p.k.cost }, app: { depletedAge: a.depletedAge, homeDrawAge: a.homeDrawAge, value: a.value, cost: a.cost }, plan: p.out.plan, sized: p.out.report.sized });
   }
   return memo.get(key);
 }
@@ -340,9 +349,88 @@ it("(o) household W reaches via 'off': toggle off's refined plan and report", as
   await viaRule('W', W, {}, { k: p.k, sized });
 });
 
+// (q) M1 (review 2026-12-17): a line target the year cannot carry runs the plain bracket fill, the run of null (back to the bracket);
+// the sweep never accepts such a trial (trialAt), so no kept conv entry is a line its year falls back from. Household Q (made up):
+// R's fields with the 401(k) A at $700,000, spending $70,000, MA, conversions from 45, Thorough (the sweep on by default). Before the
+// fix its kept plan carried a Medicaid line at an age whose row read the fallback, and the summary named the line there. Table (a)
+// is unchanged: the fix drops the trial rather than reordering the targets (the order alone would not hold when the start's measure
+// is not trialAt's, or for an age with no entry, whose fallen-back line ties the start rather than null).
+const FELL = 'the bracket conversion (target not reachable this year)';
+const Q = { ...R, stateTax: 'ma', trad401kA: 700000, spending: 70000, rothConvStartAge: 45, rothConvStartSearch: 'thorough' };
+it('(q) household Q: no kept conv entry is a line target its year falls back from', async () => {
+  const p = await planned(Q);
+  check(p, 'Q');
+  c.expect(p.out.report.sized.refine.kept, JSON.stringify(p.out.report.sized.refine)).toBe(true);
+  const conv = p.out.plan.conv || {},
+    lines = Object.keys(conv).map(Number).filter((a) => typeof conv[a] === 'object');
+  c.expect(lines.length > 0, JSON.stringify(conv)).toBe(true);
+  const a = p.applied(p.out.plan);
+  c.expect(lines.filter((age) => a.rows.find((r) => r.age === age).convChoice === FELL)).toStrictEqual([]);
+  c.expect(a.depletedAge).toBe(p.k.depletedAge);
+  c.expect(a.homeDrawAge).toBe(p.k.homeDrawAge);
+  c.expect(a.value).toBe(p.k.value);
+});
+
+// (r) M2: the start sentence after a kept sweep. Constructed plan and report (cliffPlanSummary is pure): refined ages before the
+// start that convert (a target other than 'none', or removed from conv: the bracket fill) are named; otherwise the sentence says the
+// plan was refined; without a kept sweep it is the search's own. Then household W, Thorough (the sweep on by default): a kept start
+// and a kept sweep that changed no age before it.
+it('(r) the start sentence after a kept sweep', async () => {
+  const w = await world();
+  const { cliffPlanSummary } = await w.load('us/core/cliff-plan/planning.js');
+  const plan = { intents: {}, orders: null, splits: null, bracket: 10, bracketFrom: 10, conv: { 45: 'b12', 46: 'none', 50: 'b10' } };
+  const at = (refine) => cliffPlanSummary(plan, { sized: { kept: true, starts: { kept: 48 }, refine } });
+  const head = 'Cliff plan: no steering helps this plan. Conversions: the top of the 12% bracket at 45; none at 46; the top of the 10% bracket at 50 (tax-aware sizing).';
+  c.expect(at({ kept: true, ages: [44, 45, 46, 50] })).toBe(head + ' Conversion start ages searched: the search started at 48; refining one age at a time then added conversions at 44, 45.');
+  c.expect(at({ kept: true, ages: [46, 50] })).toBe(head + ' Conversion start ages searched: starting at 48 did best; the plan was then refined one age at a time.');
+  c.expect(at({ kept: false, ages: [] })).toBe(head + ' Conversion start ages searched: starting at 48 did best.');
+  const p = await planned({ ...W, rothConvStartSearch: 'thorough' });
+  check(p, 'W/thorough');
+  const sized = p.out.report.sized;
+  c.expect(sized.refine.kept, JSON.stringify(sized.refine)).toBe(true);
+  c.expect(sized.starts.kept !== null && sized.refine.ages.every((a) => a >= sized.starts.kept), JSON.stringify([sized.starts, sized.refine])).toBe(true);
+  c.expect(p.summary.endsWith(' Conversion start ages searched: starting at ' + sized.starts.kept + ' did best; the plan was then refined one age at a time.'), p.summary).toBe(true);
+});
+
+// (s) M3: the toggle check's fallback followed by a kept sweep, on household W with ctx.test.startCheck 'revert': the fallback makes
+// toggle off's searched end the plan (as the refine false planning shows), and the one sweep that follows keeps a plan (via 'on'),
+// so noConvKept is cleared on the swapped report. The 'off' pick after a fallback (`if (!fellBack) toOffReport()` skipped) is not
+// reached: after the fallback both toggle ends are one object at one bracket, so one sweep runs and `via` is 'on' or 'unrefined'.
+it("(s) household W with the toggle check's fallback: a kept sweep after it", async () => {
+  const test = { startCheck: 'revert' };
+  const f = await keptOf('W', W, { refine: false, test }),
+    lo = await keptOf('W', W, { refine: false, levers: LEVERS_OFF });
+  c.expect(f.sized.starts.kept !== null).toBe(true);
+  c.expect(f.plan.conv).toStrictEqual(lo.plan.conv);
+  const t = await keptOf('W', W, { refine: true, test });
+  c.expect(t.sized.refine.via, JSON.stringify(t.sized.refine)).toBe('on');
+  c.expect(t.sized.refine.kept).toBe(true);
+  c.expect(t.sized.noConvKept).toBe(false);
+  c.expect(t.app.depletedAge).toBe(t.k.depletedAge);
+  c.expect(t.app.homeDrawAge).toBe(t.k.homeDrawAge);
+  c.expect(t.app.value).toBe(t.k.value);
+});
+
+// (t) M3: the lifetimeCost objective, on household W (the sweep keeps a plan, via 'on'). "Never worse" by that objective's own
+// comparison (bracketCandidateBetter on score -cost): neither age earlier, and with both equal no higher cost, against refine false.
+it('(t) household W on lifetimeCost: never worse than refine false, the plan reproduces the kept candidate', async () => {
+  const opts = { objective: 'lifetimeCost' };
+  const on = await keptOf('W', W, { ...opts, refine: true }),
+    off = await keptOf('W', W, { ...opts, refine: false });
+  c.expect(on.sized.refine.kept, JSON.stringify(on.sized.refine)).toBe(true);
+  c.expect(on.sized.refine.via).toBe('on');
+  c.expect(late(on.k.depletedAge) >= late(off.k.depletedAge), 'run-out').toBe(true);
+  c.expect(late(on.k.homeDrawAge) >= late(off.k.homeDrawAge), 'home draw').toBe(true);
+  const equal = late(on.k.depletedAge) === late(off.k.depletedAge) && late(on.k.homeDrawAge) === late(off.k.homeDrawAge);
+  c.expect(!equal || on.k.cost <= off.k.cost, 'cost').toBe(true);
+  c.expect(on.app.depletedAge).toBe(on.k.depletedAge);
+  c.expect(on.app.homeDrawAge).toBe(on.k.homeDrawAge);
+  c.expect(on.app.cost).toBe(on.k.cost);
+});
+
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
   // (a) 6; (b) 24; (c) 5; (d) 2; (e) 2; (h) 6; (c-kept) 6; (f) 3; (l) 5; (m) 7; (h-lever) 8; (i-fallback) 9; (j) 6; (k) 21;
-  // (n) 15; (o) 14; (p) 6; check (g): 2 per planning, 42 plannings = 84
-  expect(c.total).toBe(229);
+  // (n) 15; (o) 14; (p) 6; (q) 6; (r) 6; (s) 8; (t) 8; check (g): 2 per planning, 49 plannings = 98
+  expect(c.total).toBe(271);
 });

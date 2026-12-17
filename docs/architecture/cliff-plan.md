@@ -710,7 +710,9 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   plan's shape, not a simulation draw), and it enters the stored plan's fingerprint (`madeFor`) like any input, so a plan applied
   before the field existed reads "computed for different inputs" until it is re-applied once (accepted, no fingerprint compatibility
   code: the owner's 2026-10-29 precedent). The summary adds " Conversion start ages searched: starting at N did best." when a start
-  was kept (never for an applied plan). Measured on household H (2026-11-08, Node v24): `'off'` 98,000,691 (the no-conversion
+  was kept (never for an applied plan). After a kept refinement sweep (below) it adds "; the plan was then refined one age at a
+  time.", or, when the sweep made ages before N convert (a changed age whose target is not `'none'`), reads "the search started
+  at N; refining one age at a time then added conversions at A, B." so it does not contradict the sized list (review 2026-12-17, M2). Measured on household H (2026-11-08, Node v24): `'off'` 98,000,691 (the no-conversion
   candidate kept), Quick and Thorough keep start 64 (99,135,221; Quick tries 55 first, its first converting age; before the
   first converting age was a start, Quick kept 62, 98,902,118, and Thorough 57, 99,152,337); measured at 2f42fc3 (before that fix): the 768-row scan grid x toggle x objective: Quick and
   Thorough 0 rows earlier, 0 lower on endValue, 15 improved (13 with the toggle on), Thorough identical to Quick on all 768; on
@@ -738,7 +740,12 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   ladder neighbours, then `'none'`, then the lines; for a ladder string: its neighbours, the lines, `null`; for a line: `'none'`,
   `'b' + bracket`, the other lines, `null`. Each target is one `apply` run (`trialAt`: the start's guard intents, family, orders
   and splits at the sweep's bracket, only `conv` changed, measured as the pass measures), and the age's best trial by `greedyAccepts` (chained from the
-  sweep's current plan) becomes it. At most `REFINE_RUN_BUDGET` (128 per sweep, a primitive constant; the Vitest seam
+  sweep's current plan) becomes it. A trial in which a line target the sweep set (an entry that is a line and differs from the
+  start's) fell back in its run (the row's `convChoice` is `CONV_FELL_CHOICE`, "the bracket conversion (target not reachable this
+  year)": the year converted the plain bracket fill) is never accepted: otherwise it ties `null` (the same run) and stays, so the
+  summary names a line the year never followed, and a historical or Monte Carlo path where the line exists would follow it instead
+  of the measured fill (review 2026-12-17, M1; test (q), household Q). Dropping the trial, not reordering the targets: an age with no
+  entry has no `null` to try first, and the start's measure need not be `trialAt`'s. At most `REFINE_RUN_BUDGET` (128 per sweep, a primitive constant; the Vitest seam
   `ctx.test.refineRunBudget`, null from `storeRunContext`, overrides it) runs. The swept plan is kept only by
   `bracketCandidateBetter` over the start, so it never ends earlier or lower; a kept sweep sets `final` (appended to the candidates
   by the block below) and clears `noConvKept` (the plan then converts). With `final` null the start may be a `choose`-measured best
