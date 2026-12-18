@@ -353,7 +353,15 @@ async function us(browser) {
   await page.evaluate(() => window.__test_flushRender());
   check(!(await shown(page, 'asset0BuyMonth')), 'I own it now hides the Buy month select');
   const ownedRows = JSON.stringify(await rows(page));
-  await page.evaluate(() => window.__test_editState((s) => { delete s.otherAssets[0].buyMonth; }));
+  // A real re-run: load the same plan without the stored buy month (replaceState re-normalizes), then render.
+  check((await st(page)).otherAssets[0].buyMonth === 4, 'the owned row still stores its buy month before the reload');
+  await page.evaluate((cur) => {
+    delete cur.otherAssets[0].buyMonth;
+    window.__test_replaceState(cur);
+    document.getElementById('realBtn').click();
+    window.__test_flushRender();
+  }, await st(page));
+  check((await st(page)).otherAssets[0].buyMonth === undefined, 'the reloaded row has no buy month');
   check(JSON.stringify(await rows(page)) === ownedRows, 'an owned row runs the same with or without a stored buy month');
   await page.uncheck('#asset0Owned');
 
