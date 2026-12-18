@@ -262,7 +262,13 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   formats the amount: compact from $1,000, whole dollars under it. The loans never read spending or the retirement ages, so
   the room search is unchanged; with survivor modeling on, the death year pays every loan off. Every displayed success percent (this line, the bar, the
   `#dashHistSuccess` tile, both chart views' rates, the US plan card's `rateText`) is `successPercent(rate)`: rounded down, never
-  100 after a failure. `__test_flushVerdictHist()` (`flushVerdictHistRate`) runs a pending backtest now: a test that changes a
+  100 after a failure. Those three figures (the tile and both chart views' rates) take their colour from `successTone(rate)`
+  (`history-text.js`, UI quick wins, US V253 / Canada V118): green only when every run lasts, amber at or over the verdict's
+  `minHistSuccess` line (80%), red under it, so a tile never disagrees with the word (the chart views used a 90% line before).
+  **Axis ticks** (same PR): the projection, Monte Carlo and cash-flow charts place their gridlines at round values
+  (`niceTicks`: steps of 1, 2, 2.5 or 5 x 10^n inside the range; `logTicks`: the decades, with 2x and 5x when fewer than four
+  fit) and the projection and Monte Carlo x axes label round ages or years in the axis's own units (`ageAxisTicks`), all in
+  `core/format/charts.js`; the y range itself is unchanged, so hover and `lastChart.y` are untouched. `__test_flushVerdictHist()` (`flushVerdictHistRate`) runs a pending backtest now: a test that changes a
   field and reads the word, the history sentence or the bar calls it after `__test_flushRender()`, since the historical line
   keeps the previous rate's text while the next is pending. **The sentence's ages** (review copy fixes, US V185 / Canada V89)
   are on one partner's scale: the partner whose life expectancy ends the run (B when `lifeExpectancyB - ageB` is larger, else A,

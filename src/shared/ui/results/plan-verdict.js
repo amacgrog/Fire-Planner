@@ -1,7 +1,7 @@
 // The plan verdict: Comfortable / Tight / Short, the spending room and the historical line
 
 import { ageScale, debtText, endAgeText, scaledAgeText } from '../../core/format/answer-text.js';
-import { failedYearsText, successPercent } from '../../core/format/history-text.js';
+import { failedYearsText, successPercent, successTone } from '../../core/format/history-text.js';
 import { compact } from '../../core/format/numbers.js';
 import { runHistoricalCycles } from '../../core/projection/simulate.js';
 import { projectionVerdict } from '../../core/analysis/projection-verdict.js';
@@ -222,7 +222,7 @@ import { stateContextFor } from './state-context.js';
       if (tileSub) tileSub.textContent = 'Plan longer than the 1928–2025 record';
     } else if (tile) {
       tile.textContent = `${successPercent(verdictHistRate)}%`;
-      tile.className = verdictHistRate === 1 ? 'positive' : verdictHistRate < 0.8 ? 'negative' : 'warning';
+      tile.className = successTone(verdictHistRate);
       if (tileSub) tileSub.textContent = 'Every 1928–2025 starting year';
     }
     if (lastVerdict !== null) {

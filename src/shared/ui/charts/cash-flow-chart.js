@@ -1,7 +1,7 @@
 // Draws the yearly cash-flow chart (three styles), its legend, and the Style row wiring
 
 import { cashFlowParts } from '../../core/format/cash-flow-parts.js';
-import { CASH_FLOW_COLORS, SPENDING_BAND_COLORS, SPENDING_BAND_LABELS, displayValue, xAxisLabel } from '../../core/format/charts.js';
+import { CASH_FLOW_COLORS, SPENDING_BAND_COLORS, SPENDING_BAND_LABELS, displayValue, niceTicks, xAxisLabel } from '../../core/format/charts.js';
 import { foldItems } from '../../core/format/sankey-fold.js';
 import { assignCashFlowStyle, cashFlowStyle } from '../../core/chart-prefs.js';
 import { compact, money } from '../../core/format/numbers.js';
@@ -415,10 +415,8 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
     }
     ctx.strokeStyle = chartGridColor();
     ctx.lineWidth = 1;
-    const steps = inout ? 4 : 5;
-    for (let i = 0; i <= steps; i++) {
-      const val = bottom + (top - bottom) * (i / steps),
-        yy = y(val);
+    for (const val of niceTicks(bottom, top, inout ? 6 : 5)) {
+      const yy = y(val);
       ctx.beginPath();
       ctx.moveTo(p.l, yy);
       ctx.lineTo(w - p.r, yy);
