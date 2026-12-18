@@ -211,7 +211,7 @@ import { basePayAt, basePayMonths, incomeChangeBoundary } from './income-changes
     if (assets !== null) {
       for (let i = 0; i < assets.length; i++) {
         const a = assets[i],
-          carry = assetCarry(a, inputs.ageA, year, factor) * share;
+          carry = assetCarry(a, inputs.ageA, year, factor, year === 0 && share !== 1 ? planStartMonthOf(inputs) : 1) * share;
         if (carry > 0) extra.push(assetItem('assetCarry:' + i, a, i, 'carrying cost', carry));
         if (!a.owned && year === assetBuyYear(a, inputs.ageA)) {
           const price = assetValue(a, inputs.ageA, year, factor, planYearShare(inputs, 0));

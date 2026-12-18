@@ -182,9 +182,12 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
   // each, single person A, after a death the living partner's), the rest tax-free less the named loan's payoff it pays. The year's
   // totals go on the run object (not a scratch: kept until the next year top): the purchases, the carrying costs, the sales,
   // their gains, the payoffs, the underwater rest and `sales` (the year's sales for the Sankey; null in a year without one).
-  function assetAmountsForYear(ctx, assets, year, factor, single, deadA, deadB, lumps) {
-    const ageA0 = ctx.inputs.ageA;
-    let buy = 0, carry = 0, sale = 0, gainSum = 0, payoffSum = 0, restSum = 0, sales = null;
+  function assetAmountsForYear(ctx, assets, year, factor, single, deadA, deadB, lumps, startMonth) {
+    const ageA0 = ctx.inputs.ageA,
+      // Months PR 3: in a stub year 0 the carry counts from the plan start month; carryFull (from month 1) only there
+      from = year === 0 && startMonth > 0 ? startMonth : 1,
+      both = from > 1;
+    let buy = 0, carry = 0, carryFull = 0, sale = 0, gainSum = 0, payoffSum = 0, restSum = 0, sales = null;
     for (let i = 0; i < assets.n; i++) {
       const a = assets.rows[i];
       if (assets.sale[i] === year) {
@@ -209,9 +212,10 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
         if (sales === null) sales = [];
         sales.push({ i, value, gain, paid, rest });
       } else if (year === assets.buy[i] && !a.owned) buy += assets.value[i];
-      carry += assetCarryOf(a, ageA0, year, factor);
+      carry += assetCarryOf(a, ageA0, year, factor, from);
+      if (both) carryFull += assetCarryOf(a, ageA0, year, factor, 1);
     }
-    assets.yearBuy = buy; assets.yearCarry = carry; assets.yearSale = sale; assets.yearGain = gainSum;
+    assets.yearBuy = buy; assets.yearCarry = carry; assets.yearCarryFull = both ? carryFull : carry; assets.yearSale = sale; assets.yearGain = gainSum;
     assets.yearPayoff = payoffSum; assets.yearRest = restSum; assets.yearSales = sales;
   }
   // `assets` (PR 7): the run's asset state, or null (every plan without assets: the old statements only). With assets, the
@@ -231,7 +235,7 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
     const streams = streamAmountsForYear(ctx.inputs.incomeSources, STREAM_CTX, STREAM_OUT),
       extraIncome = streams.total;
     const lumps = lumpAmountsForYear(ctx.inputs.oneTimeIncome, STREAM_CTX, LUMP_OUT);
-    if (assets !== null) assetAmountsForYear(ctx, assets, year, factor, single, deadA, deadB, lumps);
+    if (assets !== null) assetAmountsForYear(ctx, assets, year, factor, single, deadA, deadB, lumps, startMonth);
     const oneTimeAmount = lumps.taxFree;
     let extraExpense = ctx.inputs.extraExpenses
       .filter((e) => age >= e.startAge && age <= e.endAge)
@@ -239,12 +243,16 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
     let lumpExpense = ctx.inputs.lumpExpenses
       .filter((e) => lumpExpenseHits(e, age))
       .reduce((sum, e) => sum + e.amount * itemGrowthFactor(e, year, 'expense', factor, incomeFactor), 0);
+    // Months PR 3: the whole year's extraExpense when the asset carry differs between the period and the year (a stub year 0 with a
+    // buy month before the plan start): the sum before the carry was added, plus yearCarryFull
+    let fullOverride = -1;
     if (assets !== null) {
+      if (assets.yearCarryFull !== assets.yearCarry) fullOverride = extraExpense + assets.yearCarryFull;
       if (assets.yearCarry > 0) extraExpense += assets.yearCarry;
       if (assets.yearBuy > 0) lumpExpense += assets.yearBuy;
       if (assets.yearRest > 0) lumpExpense += assets.yearRest;
     }
-    const extraExpenseFull = extraExpense;
+    const extraExpenseFull = fullOverride >= 0 ? fullOverride : extraExpense;
     if (share !== 1) {
       extraExpense *= share;
       if (assets !== null) assets.yearCarry *= share;

@@ -82,6 +82,8 @@ import { planYearShare } from './year-share.js';
         rows, n, buy: new Array(n), sale: new Array(n), value: new Array(n).fill(0), basis: new Array(n), payoff: new Array(n).fill(0), held: 0,
         // this year's totals, written by the US listAmountsForYear (assetAmountsForYear) once a year before the passes
         yearBuy: 0, yearCarry: 0, yearSale: 0, yearGain: 0, yearPayoff: 0, yearRest: 0, yearSales: null,
+        // Months PR 3: the whole year's carry (from month 1, before a stub share): yearCarry before its share, or the same figure
+        yearCarryFull: 0,
       };
     for (let i = 0; i < n; i++) {
       const a = rows[i];
