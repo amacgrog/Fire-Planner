@@ -311,7 +311,7 @@ it("never earlier: the scan grid's first 24 converting households never deplete 
 // the user's bracket). Relations between two plannings, never engine literals (rule 6).
 const RI_HELD = { ...scanHouseholds({ conversions: true })[0].patch, stateTax: 'ri', bondStart: 'held' };
 const keptCand = (report) => report.candidates[report.keptIndex];
-const SIZED_KEYS = ['proposed', 'tried', 'accepted', 'budgetHit', 'kept', 'convIntents', 'noneProposed', 'noneTried', 'allNoneTried', 'allNoneAges', 'userTried', 'userKept', 'noConvTried', 'noConvKept', 'starts'];
+const SIZED_KEYS = ['proposed', 'tried', 'accepted', 'budgetHit', 'kept', 'convIntents', 'noneProposed', 'noneTried', 'allNoneTried', 'allNoneAges', 'userTried', 'userKept', 'noConvTried', 'noConvKept', 'starts', 'refine'];
 
 it("sized user bracket: the kept plan never runs out or first draws on the house earlier than search off's (RI, held)", async () => {
   const on = await plan(RI_HELD),

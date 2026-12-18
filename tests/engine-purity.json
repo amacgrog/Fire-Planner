@@ -119,6 +119,7 @@
     "src/us/core/cliff-plan/solver.js": {
       "NO_PLAN": "constant",
       "NO_PLANS": "constant",
+      "REFINE_LADDER": "constant",
       "LAMBDA_PROFILE": "scratch",
       "NO_THRESHOLDS": "constant"
     },

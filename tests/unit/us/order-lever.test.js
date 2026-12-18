@@ -444,7 +444,7 @@ it("PR B with the levers: the user bracket's sized plan replaces toggle off's, n
   c.expect(rev.report.keptBracket).toBe(rev.from);
   c.expect(rev.report.sized.starts.kept).toBe(null);
   c.expect(rev.report.candidates[rev.report.keptIndex]).toStrictEqual(kOn);
-  c.expect(Object.keys(rev.report.sized)).toStrictEqual(['proposed', 'tried', 'accepted', 'budgetHit', 'kept', 'convIntents', 'noneProposed', 'noneTried', 'allNoneTried', 'allNoneAges', 'userTried', 'userKept', 'noConvTried', 'noConvKept', 'starts']);
+  c.expect(Object.keys(rev.report.sized)).toStrictEqual(['proposed', 'tried', 'accepted', 'budgetHit', 'kept', 'convIntents', 'noneProposed', 'noneTried', 'allNoneTried', 'allNoneAges', 'userTried', 'userKept', 'noConvTried', 'noConvKept', 'starts', 'refine']);
 });
 
 // PR B, the swap with toggle off's own pass: the single 58 (rule of 55, TX, the bond reserve built) with the mix on, the only
@@ -470,7 +470,7 @@ it("PR B with the levers: the user bracket's sized plan replaces toggle off's ow
   c.expect(on.report.sized.userTried).toBe(true);
   c.expect(on.report.sized.userKept).toBe(true);
   c.expect(on.report.sized.offPass !== undefined).toBe(true);
-  c.expect(Object.keys(on.report.sized).slice(-6)).toStrictEqual(['offPass', 'userTried', 'userKept', 'noConvTried', 'noConvKept', 'starts']);
+  c.expect(Object.keys(on.report.sized).slice(-7)).toStrictEqual(['offPass', 'userTried', 'userKept', 'noConvTried', 'noConvKept', 'starts', 'refine']);
   c.expect([on.report.keptBracket, on.plan.bracket]).toStrictEqual([on.from, on.from]);
   c.expect([on.plan.orders, on.plan.splits]).toStrictEqual([null, null]);
 });

@@ -1,0 +1,10 @@
+{"singlePerson":false,"filingStatus":"mfj","stateTax":"il","ageA":36,"ageB":37,"lifeExpectancyA":92,"lifeExpectancyB":92,
+"retireAgeA":47,"retireAgeB":40,"incomeA":170000,"incomeB":110000,"k401TypeA":"traditional","k401TypeB":"traditional",
+"iraTypeA":"roth","iraTypeB":"roth","trad401kA":420000,"trad401kB":150000,"tradIraA":0,"tradIraB":0,"rothIraA":10000,
+"rothIraB":60000,"roth401kA":0,"roth401kB":50000,"rothIraBasisA":10000,"rothIraBasisB":40000,"taxable":250000,"cash":80000,
+"spending":46000,"tenure":"rent","rent":2200,"pensionYearlyA":20000,"pensionStartAgeA":65,"ssMonthlyA":2400,"ssMonthlyB":1900,
+"ssStartAgeA":67,"ssStartAgeB":67,"acaEnabled":true,"cliffGuardEnabled":true,"rothConvEnabled":true,"rothConvStartAge":43,
+"rothConvEndAge":68,"rothConvBracket":10,"ltcEnabled":false,"inflation":3,"rothConvStartSearch":"quick",
+"smoothWithdrawals":true,"withdrawalMixEnabled":true,"medicaidWhenEligible":true,"acaEnhanced":true,"bondYears":2,
+"bridgeBondYears":4,"bondGlideYears":5,"withdrawalTiming":"mid","bondSizing":"net","bondStart":"held",
+"bondBuyStart":"retire","bondCapPct":20,"bondTradPct":100}
