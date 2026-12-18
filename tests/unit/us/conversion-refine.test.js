@@ -10,13 +10,17 @@
 // Engine outputs are compared between runs in one process.
 // Test (g), the invariant (a kept sweep never leaves noConvKept set; the summary never says "Conversions: none" for a converting
 // plan), is checked on every planning the file makes (check). No household here keeps the sweep from a no-conversion start.
-// On RM the sweep's greedy walk gains about 0.064%, below bracketCandidateBetter's 0.1% keep margin, so test (c) asserts that the
-// sweep ran and was not kept; the kept case is R with the mix on (+0.157%), tests (c-kept) and (f).
+// Since the no-fallen-line rule (plan 2026-12-17-no-fallen-line-targets.md: a trial whose run leaves any line of its conv fallen
+// back is refused; before it R's refined plan kept a Medicaid line at 55 that fell back): RM's sweep keeps a plan (+0.133%), and R
+// with the mix on ends via 'off' (toggle off's refined plan, RM's). So test (c), a sweep that runs and keeps nothing, is the first
+// scan-grid household with the mix off (Quick; (k)'s planning), and the kept-via-'on' case with two sweeps, tests (c-kept) and (n),
+// is household R45: R with conversions from 45 (toggle on's refined plan is +0.21% over refine false, toggle off's keeps
+// nothing; measured 2026-12-17). Test (f) stays on R (kept, via 'off').
 // Test (n) forces the lever rule's later branches through ctx.test.refineCheck; test (o) reaches the 'off' branch on household W.
 // "Never worse than refine false" is asserted by `via` (viaRule): unless via is 'off', against the same planning with refine
 // false; with 'off', against the levers-off planning with refine true (the plan then is toggle off's refined plan).
-// Fixtures near the keep margin: W reaches 'off' at about +0.113% (bracketCandidateBetter keeps above 0.1%) and RM's sweep gains
-// about +0.064% (not kept), both measured 2026-12-16. A later engine or tax-table change can flip either. To re-find a
+// Fixtures near the keep margin: W reaches 'off' at about +0.113% (bracketCandidateBetter keeps above 0.1%), measured 2026-12-16.
+// A later engine or tax-table change can flip it. To re-find a
 // replacement, `npm run build` then `node tests/conversion_refine.js --sets work --budgets 128`: it lists the working-years
 // households per `via` ('off', 'unrefined', and the kept toggle-off sweeps).
 // Review 2026-12-17: (q) the sweep keeps no line target its year cannot carry (M1), (r) the start sentence after a kept sweep (M2),
@@ -144,9 +148,11 @@ it('(b) refineTargets: only the plan\'s own lines, never current, null exactly w
   }
 });
 
-it('(c) R with the mix off: the sweep runs and keeps nothing, the plan of refine false', async () => {
-  const on = await keptOf('RM', RM, { refine: true }),
-    off = await keptOf('RM', RM, { refine: false });
+it('(c) the first scan-grid household with the mix off: the sweep runs and keeps nothing, the plan of refine false', async () => {
+  const [name, patch] = GRID[0],
+    p = { ...patch, rothConvStartSearch: 'quick', withdrawalMixEnabled: false };
+  const on = await keptOf(name + '/k', p, { refine: true }),
+    off = await keptOf(name + '/k', p, { refine: false });
   const r = on.sized.refine;
   c.expect(r.runs > 0, JSON.stringify(r)).toBe(true);
   c.expect(r.kept).toBe(false);
@@ -196,13 +202,15 @@ it('(h) report.sized has the same keys with refine true, false and the start sea
   }
 });
 
-it('(c-kept) R with the mix on: the sweep keeps a plan (via on), never worse, a different conv', async () => {
-  const on = await keptOf('R', R, { refine: true }),
-    off = await keptOf('R', R, { refine: false });
+// Household R45 (made up): R with conversions from 45, the mix on (Quick).
+const R45 = { ...R, rothConvStartAge: 45 };
+it('(c-kept) R45 with the mix on: the sweep keeps a plan (via on), never worse, a different conv', async () => {
+  const on = await keptOf('R45', R45, { refine: true }),
+    off = await keptOf('R45', R45, { refine: false });
   const r = on.sized.refine;
   c.expect(r.kept, JSON.stringify(r)).toBe(true);
   c.expect(r.via).toBe('on');
-  await viaRule('R', R, {}, on);
+  await viaRule('R45', R45, {}, on);
   c.expect(JSON.stringify(on.plan.conv) !== JSON.stringify(off.plan.conv), JSON.stringify([on.plan.conv, off.plan.conv])).toBe(true);
 });
 
@@ -297,16 +305,16 @@ it('(k) 6 scan-grid households and H, Quick, the mix off: never worse than refin
   }
 });
 
-// ctx.test.refineCheck (a Vitest seam) on R with the mix on, where both sweeps run and toggle on's keeps a plan. 'unrefined' makes
-// the 'on' check fail, so the plan is toggle on's of refine false. 'off' makes the 'unrefined' stand check fail too, but on R
-// toggle off's sweep keeps nothing (measured 2026-12-16; its levers-off planning keeps nothing either), so the 'off' branch has no
+// ctx.test.refineCheck (a Vitest seam) on R45 with the mix on, where both sweeps run and toggle on's keeps a plan. 'unrefined' makes
+// the 'on' check fail, so the plan is toggle on's of refine false. 'off' makes the 'unrefined' stand check fail too, but on R45
+// toggle off's sweep keeps nothing (measured 2026-12-17; its levers-off planning keeps nothing either), so the 'off' branch has no
 // refined plan to pick and the plan is again 'unrefined'. Household W reaches 'off' without the seam (test (o)).
 it('(n) the refineCheck seam: unrefined, and off with no toggle-off sweep kept', async () => {
-  const off = await keptOf('R', R, { refine: false }),
-    lo = await keptOf('R', R, { refine: true, levers: LEVERS_OFF });
+  const off = await keptOf('R45', R45, { refine: false }),
+    lo = await keptOf('R45', R45, { refine: true, levers: LEVERS_OFF });
   c.expect(lo.sized.refine.kept).toBe(false);
   for (const seam of ['unrefined', 'off']) {
-    const u = await keptOf('R', R, { refine: true, test: { refineCheck: seam } });
+    const u = await keptOf('R45', R45, { refine: true, test: { refineCheck: seam } });
     const r = u.sized.refine;
     c.expect(r.via, seam).toBe('unrefined');
     c.expect(r.kept, seam).toBe(false);
@@ -350,7 +358,8 @@ it("(o) household W reaches via 'off': toggle off's refined plan and report", as
 });
 
 // (q) M1 (review 2026-12-17): a line target the year cannot carry runs the plain bracket fill, the run of null (back to the bracket);
-// the sweep never accepts such a trial (trialAt), so no kept conv entry is a line its year falls back from. Household Q (made up):
+// the sweep never accepts such a trial (trialAt; since 2026-12-17-no-fallen-line-targets.md any line of the trial's conv, and the
+// pass's walk refuses them too: conversion-line-fell.test.js), so no kept conv entry is a line its year falls back from. Household Q (made up):
 // R's fields with the 401(k) A at $700,000, spending $70,000, MA, conversions from 45, Thorough (the sweep on by default). Before the
 // fix its kept plan carried a Medicaid line at an age whose row read the fallback, and the summary named the line there. Table (a)
 // is unchanged: the fix drops the trial rather than reordering the targets (the order alone would not hold when the start's measure
@@ -431,6 +440,6 @@ it('(t) household W on lifetimeCost: never worse than refine false, the plan rep
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
   // (a) 6; (b) 24; (c) 5; (d) 2; (e) 2; (h) 6; (c-kept) 6; (f) 3; (l) 5; (m) 7; (h-lever) 8; (i-fallback) 9; (j) 6; (k) 21;
-  // (n) 15; (o) 14; (p) 6; (q) 6; (r) 6; (s) 8; (t) 8; check (g): 2 per planning, 49 plannings = 98
-  expect(c.total).toBe(271);
+  // (n) 15; (o) 14; (p) 6; (q) 6; (r) 6; (s) 8; (t) 8; check (g): 2 per planning, 52 plannings = 104
+  expect(c.total).toBe(277);
 });
