@@ -175,7 +175,7 @@ then; the owner is kept); "I own it now" (redraws the list, so the price label r
 as next year); buy month (not owned); price; "What you paid" (owned property only); "Price when I buy" (`priceBasis`, a bought row with growth not 0); growth, depreciation,
 yearly carrying cost; sell age; sell month (a sale age set); owner (a couple's property only); "Paid with"; a note. **Keep is a blank sell box**: it stores `'keep'` (`blankTo:
 'keep'`) and a `'keep'` row's box shows empty (placeholder "Keep"). The row header ends with `assetRowStatus(item)`: `Kept`, or `Sold at N`
-with N the sale age the run uses (`Sold at N (July)` with a sell month; the notes and the loan row's note name the months, "in April, at age 61" / "this April" and "sold in July"; the print report reads "bought in April at 61" / "bought this April") (`assetSaleYear`'s max, so a sale age at or before the buy age shows the year after; a sale past
+with N the sale age the run uses (the notes and the loan row's note name the months, "in April, at age 61" / "this April" and "sold in July"; the print report reads "bought in April at 61" / "bought this April"; `Sold at N (July)` with a sell month) (`assetSaleYear`'s max, so a sale age at or before the buy age shows the year after; a sale past
 `planLastAge` is a keep, as the engine treats it). A typed number is clamped to the field's min / max as it is stored (`clampTyped`): a
 growth of 30 holds 20 at once, and the box is rewritten to the held value on its `change`.
 
@@ -216,7 +216,7 @@ are `dynMonthField` (`dyn-fields.js`, the one `MONTH_NAMES` list, January the bl
 `assetSellMonth(a)` (`other-assets.js`) give 1..12 (1 for no month). **Carry:** `assetCarry(a, ageA, year, factor, from = 1)` scales the buy
 year by `(13 - b) / (13 - from)` (the months from the buy month over the period's months from `from`, the plan start month in a stub year 0;
 the whole period when `b <= from`) and the sale year by `(s - 1) / 12`; `yearCarryFull` is a stub year 0's whole-year carry (read into
-`extraExpenseFull`, the reserve sizing). **The linked loan** (`loanSchedule`, [lists.md](lists.md) "Loan schedules") starts at the buy month
+`extraExpenseFull`, the reserve sizing). **The linked loan** (`loanSchedule`, below, "Loan schedules") starts at the buy month
 (in year 0 of a stub, the later of the buy month and the plan start month; `fullYear0` counts from the raw buy month), pays only the months
 before the sell month in the sale year (`payments[endYear]`; `loanYearPayment` pays it after the survivor check, so a death before the sale
 year still pays nothing), and its payoff is the balance at the sale (`lastPay` is nulled only when the sale stopped the loop with a payment
