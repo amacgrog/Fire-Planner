@@ -3,6 +3,7 @@
 import { escapeHtml, money } from '../format/numbers.js';
 import { monthYear } from '../format/stub-label.js';
 import { revolvingSchedule, loanStartYear, loanStartYearOf, assetNamingLoan, loanPayoffFor, projectionLastYear } from '../income/spending-and-loans.js';
+import { assetSellMonth } from '../income/other-assets.js';
 import { planStartMonthOf, rowEndMonth, rowStartMonth } from '../income/year-share.js';
 import { state } from '../store.js';
 import { CURRENT_YEAR } from './current-year.js';
@@ -128,14 +129,19 @@ import { storeContext } from '#country/core/seam-storeContext';
     { key: 'payoffNote', kind: 'note', text: (it) => revolvingLoanNote(it), showIf: (it) => it.type === 'revolving' },
   ];
   // Months PR 3: a fixed-term loan row's payoff line, from the schedule the projection runs (loanPayoffFor): the month of its last
-  // payment, a sale that pays it off, or still owed at the end of the projection; '' with nothing to pay and for a row not in the
-  // list (a test's raw row). Partner A's age and the calendar year CURRENT_YEAR + the year index. Refreshed by every render.
+  // payment, a sale that pays it off (in the asset's sell month when it has one), or still owed at the end of the projection;
+  // '' with nothing to pay and for a row not in the list (a test's raw row). Partner A's age and the calendar year CURRENT_YEAR + the year index. Refreshed by every render.
   export function loanPayoffNote(item) {
     const i = state.loans.indexOf(item);
     if (i < 0 || item.type === 'revolving') return { text: '', warn: false };
     const p = loanPayoffFor(storeContext({ withPlan: false }), i);
     if (p === null) return { text: '', warn: false };
-    if (p.sale) return { text: `Paid off at the asset's sale in ${CURRENT_YEAR + p.year} (age ${state.ageA + p.year})`, warn: false };
+    if (p.sale) {
+      // Asset months (PR 3): the asset's sell month, when it has one
+      const sm = assetSellMonth(assetNamingLoan(state, i)),
+        when = sm > 1 ? monthYear(CURRENT_YEAR + p.year, sm) : CURRENT_YEAR + p.year;
+      return { text: `Paid off at the asset's sale in ${when} (age ${state.ageA + p.year})`, warn: false };
+    }
     if (p.year === null) return { text: 'Still owed at the end of the projection', warn: false };
     return { text: `Paid off ${monthYear(CURRENT_YEAR + p.year, p.month)} (age ${state.ageA + p.year})`, warn: false };
   }

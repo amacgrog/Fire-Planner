@@ -5,7 +5,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 58;
+const NEW_COUNT = 89;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -155,6 +155,18 @@ it('plan-time expense counts the whole year from the raw month', async () => {
   c.expect((await cur(4)) - base).toBe(9000);
 });
 
+// Task 3: the linked loan. 120,000 at rate 0 over 10 years: 1,000 a month, exact at inflation 0.
+const LOAN = { principal: 120000, balance: 0, rate: 0, term: 10, extra: 0 };
+const LOANS = 'shared/core/income/spending-and-loans.js';
+const lastPay = (s) => [s.lastPayYear, s.lastPayMonth];
+async function schedule(state) {
+  const w = await world();
+  await w.setState(state);
+  const m = await w.load(LOANS);
+  const ctx = await w.ctx();
+  return { w, m, ctx, s: m.loanSchedules(ctx)[0] };
+}
+
 it('Sankey reconciles', async () => {
   const cols = async (patch) => {
     const w = await world();
@@ -168,7 +180,94 @@ it('Sankey reconciles', async () => {
   const a = await cols({ planStartMonth: 7, otherAssets: [asset({ buyAge: 60, buyMonth: 10, carry: 12000 })] });
   c.expect(itemOf(a[0], 'assetCarry:0').value).toBe(3000);
   c.expect(a.every((k) => k.issues.length === 0)).toBe(true);
-  const b = await cols({ otherAssets: [asset({ buyAge: 61, buyMonth: 4, sell: 64, sellMonth: 7, carry: 12000, price: 100000 })] });
+  const b = await cols({ loans: [LOAN], otherAssets: [asset({ buyAge: 61, buyMonth: 4, sell: 64, sellMonth: 7, carry: 12000, price: 100000, loan: 0 })] });
   c.expect(itemOf(b[4], 'assetCarry:0').value).toBe(6000);
+  c.expect(itemOf(b[4], 'loan:0').value).toBe(6000);
   c.expect(b.every((k) => k.issues.length === 0)).toBe(true);
+});
+
+it('loan from the buy month to the month before the sale', async () => {
+  const A = asset({ buyAge: 61, buyMonth: 4, sell: 64, sellMonth: 7, price: 200000, loan: 0 });
+  const { s } = await schedule({ ...SINGLE, loans: [LOAN], otherAssets: [A] });
+  c.expect(s.payments.slice(0, 6)).toStrictEqual([0, 9000, 12000, 12000, 6000, 0]);
+  c.expect(s.payoff).toBe(81000);
+  c.expect(s.balances[4]).toBe(0);
+  c.expect(lastPay(s)).toStrictEqual([null, null]);
+  const { rows } = await run({ ...SINGLE, loans: [LOAN], otherAssets: [A] });
+  c.expect(rows[4].loanPayment).toBe(6000);
+  c.expect(rows[4].loanPayoff).toBe(81000);
+});
+
+it('no months: the schedule of today', async () => {
+  const { s } = await schedule({ ...SINGLE, loans: [LOAN], otherAssets: [asset({ buyAge: 61, sell: 64, price: 200000, loan: 0 })] });
+  c.expect(s.payments[4]).toBe(0);
+  c.expect(s.payoff).toBe(120000 - 36000);
+  c.expect(s.endYear).toBe(4);
+});
+
+it('year-0 purchase before the plan start', async () => {
+  const early = (await schedule({ ...SINGLE, planStartMonth: 7, loans: [LOAN], otherAssets: [asset({ buyAge: 60, buyMonth: 4, price: 200000, loan: 0 })] })).s;
+  c.expect(early.payments[0]).toBe(6000);
+  c.expect(early.fullYear0).toBe(9000);
+  const late = (await schedule({ ...SINGLE, planStartMonth: 7, loans: [LOAN], otherAssets: [asset({ buyAge: 60, buyMonth: 10, price: 200000, loan: 0 })] })).s;
+  c.expect(late.payments[0]).toBe(3000);
+  c.expect(late.fullYear0).toBe(3000);
+});
+
+const COUPLE = { ...SINGLE, singlePerson: false, filingStatus: 'mfj', ageB: 60, retireAgeB: 60, lifeExpectancyB: 80, tradIraA: 300000, tradIraB: 300000 };
+const DEATH = { ...COUPLE, survivorEnabled: true, survivorPartner: 'A', survivorSpendingPct: 70, loans: [LOAN] };
+const SOLD = asset({ buyAge: 61, buyMonth: 4, sell: 64, sellMonth: 7, price: 200000, loan: 0, owner: 'A' });
+
+it('death in the sale year', async () => {
+  const { rows } = await run({ ...DEATH, survivorDeathAge: 64, otherAssets: [SOLD] });
+  c.expect(rows.map((r) => r.loanPayment).slice(0, 6)).toStrictEqual([0, 9000, 12000, 12000, 6000, 0]);
+  c.expect(rows[4].loanPayoff).toBe(81000);
+  c.expect(rows.map((r, y) => ('loanPayoff' in r ? y : -1)).filter((y) => y >= 0)).toStrictEqual([4]);
+});
+
+it('death before the sale year', async () => {
+  const { rows } = await run({ ...DEATH, survivorDeathAge: 63, otherAssets: [SOLD] });
+  c.expect(rows[3].loanPayment).toBe(120000 - 9000 - 12000);
+  c.expect(rows[4].loanPayment).toBe(0);
+  c.expect(rows.every((r) => !('loanPayoff' in r))).toBe(true);
+});
+
+it('sale past the horizon', async () => {
+  const A = asset({ buyAge: 61, buyMonth: 4, sell: 64, sellMonth: 7, price: 200000, loan: 0 });
+  const { m, ctx } = await schedule({ ...SINGLE, loans: [LOAN], otherAssets: [A] });
+  const n = await schedule({ ...SINGLE, loans: [LOAN], otherAssets: [{ ...A, sellMonth: undefined }] });
+  const keys = (payments, balances, payoff, last) => ({
+    payments, balances, startYear: 1, borrowed: 120000, endYear: 4, payoff, fullYear0: 0, lastPayYear: last, lastPayMonth: 12,
+  });
+  c.expect(m.loanSchedule(ctx, 0, 3)).toStrictEqual(keys([0, 9000, 12000, 12000], [0, 111000, 99000, 87000], 87000, 3));
+  c.expect(m.loanSchedule(ctx, 0, 3)).toStrictEqual(n.m.loanSchedule(n.ctx, 0, 3));
+  c.expect(m.loanSchedule(ctx, 0, 2)).toStrictEqual(keys([0, 9000, 12000], [0, 111000, 99000], 0, 2));
+  c.expect(m.loanSchedule(ctx, 0, 2)).toStrictEqual(n.m.loanSchedule(n.ctx, 0, 2));
+});
+
+it('paid off in the sale year before the sell month', async () => {
+  const SHORT = { principal: 15000, balance: 0, rate: 0, term: 1.25, extra: 0 };
+  const A = asset({ type: 'vehicle', buyAge: 61, sell: 62, sellMonth: 7, price: 20000, loan: 0 });
+  const a = await schedule({ ...SINGLE, loans: [SHORT], otherAssets: [A] });
+  c.expect(a.s.payoff).toBe(0);
+  c.expect(lastPay(a.s)).toStrictEqual([2, 3]);
+  c.expect(a.m.loanPayoffFor(a.ctx, 0)).toStrictEqual({ sale: false, year: 2, month: 3 });
+  const b = await schedule({ ...SINGLE, loans: [SHORT], otherAssets: [{ ...A, sellMonth: undefined }] });
+  c.expect(lastPay(b.s)).toStrictEqual([null, null]);
+  c.expect(b.m.loanPayoffFor(b.ctx, 0)).toStrictEqual({ sale: true, year: 2 });
+});
+
+it('payoff note shows the sale month', async () => {
+  const note = async (A) => {
+    const { w } = await schedule({ ...SINGLE, loans: [LOAN], otherAssets: [A] });
+    const { loanPayoffNote } = await w.load('shared/core/inputs/dyn-fields.js');
+    const { state } = await w.load('shared/core/store.js');
+    const { CURRENT_YEAR } = await w.load('shared/core/inputs/current-year.js');
+    return { note: loanPayoffNote(state.loans[0]), Y: CURRENT_YEAR + 4 };
+  };
+  const A = asset({ buyAge: 61, buyMonth: 4, sell: 64, sellMonth: 7, price: 200000, loan: 0 });
+  const a = await note(A);
+  c.expect(a.note).toStrictEqual({ text: `Paid off at the asset's sale in Jul ${a.Y} (age 64)`, warn: false });
+  const b = await note({ ...A, sellMonth: undefined });
+  c.expect(b.note).toStrictEqual({ text: `Paid off at the asset's sale in ${b.Y} (age 64)`, warn: false });
 });

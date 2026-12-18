@@ -1,7 +1,7 @@
 // Spending tiers, growth factors, mortgage and loan schedules, lump expenses
 
 import { pct } from '../format/numbers.js';
-import { assetBuyYear, assetSaleYear } from './other-assets.js';
+import { assetBuyMonth, assetBuyYear, assetSaleYear, assetSellMonth } from './other-assets.js';
 import { planStartMonthOf, rowStartMonth } from './year-share.js';
 
   // Mortgage payoff and rent-then-buy fields that both engines return.
@@ -40,8 +40,8 @@ import { planStartMonthOf, rowStartMonth } from './year-share.js';
     return s.balances[s.balances.length - 1] >= 1 || s.lastPayYear > lastYear;
   }
   // Months PR 3: a loan's payoff from its schedule (loanSchedule) for a projection ending in year lastYear. A sale inside the
-  // projection that pays a balance: { sale: true, year: endYear } (sales have no month). Otherwise the last payment
-  // { sale: false, year, month }, or { sale: false, year: null, month: null } when still owed (stillOwed; a balance never paid
+  // projection that pays a balance: { sale: true, year: endYear } (the note reads the asset's sell month itself). Otherwise the
+  // last payment { sale: false, year, month }, or { sale: false, year: null, month: null } when still owed (stillOwed; a balance never paid
   // off, a sale after the projection, and a loan that borrows but starts after the horizon, so makes no payment, included);
   // null when no payment was made and nothing is paid at a sale.
   export function loanPayoffOf(schedule, lastYear) {
@@ -77,10 +77,14 @@ import { planStartMonthOf, rowStartMonth } from './year-share.js';
   // started by the death year owes nothing then (its schedule is 0 before its start year; PR 6), nor does one that borrows in
   // year 0 (PR 7: a named loan of an asset bought this year). A loan named by a sold asset owes nothing from the sale year on
   // (PR 7: the sale pays its `payoff`), the death year included.
+  // Asset months (PR 3): after the sale year 0; in the sale year (before the death year, or the death year itself) the pre-sale
+  // months' payments (payments[endYear]; 0 with no sell month), checked after the survivor rule so a death before the sale year
+  // still pays nothing then.
   // Months PR 1: `full` reads year 0's whole-year payment (fullYear0) for the reserve sizing of a stub year 0.
   export function loanYearPayment(ctx, l, i, year, deathYear, isSurvivorPeriod, full = false) {
-    if (year >= l.endYear) return 0;
+    if (year > l.endYear) return 0;
     if (isSurvivorPeriod && year > deathYear) return 0;
+    if (year === l.endYear) return l.payments[year] || 0;
     if (year === deathYear) return year > 0 ? l.balances[year - 1] : l.startYear > 0 || l.borrowed > 0 ? 0 : Number(ctx.inputs.loans[i]?.balance) || 0;
     return (full && year === 0 ? l.fullYear0 : l.payments[year]) || 0;
   }
@@ -233,8 +237,13 @@ import { planStartMonthOf, rowStartMonth } from './year-share.js';
   // borrowed 0), from its remaining balance.
   // PR 7: a row named by an other asset starts with it (loanStartYearOf). Named by a bought asset, it always borrows, in its buy
   // year (year 0 for a past buy age included; its balance is never read); named by an owned one, it runs from its balance now.
-  // Named by an asset that is sold, it ends in the sale year: `endYear` is that year and `payoff` the balance owed going into it
-  // (balances[endYear - 1]), and payments and balances are 0 from endYear on. Every other row: endYear Infinity, payoff 0.
+  // Named by an asset that is sold, it ends in the sale year: `endYear` is that year and `payoff` the balance owed at the sale,
+  // and balances are 0 from endYear on, payments after it. Every other row: endYear Infinity, payoff 0.
+  // Asset months (PR 3): a bought row pays from the asset's buy month b (assetBuyMonth) of its start year (in year 0 from the
+  // later of b and the plan start month), and its fullYear0 counts from b (the raw month, as the home's). The sale stops the
+  // month loop before the sell month s (assetSellMonth): payments[endYear] holds months 1..s-1 and payoff is the balance after
+  // them (with no sell month, none: payoff is balances[endYear - 1] as before). Only a sale inside the horizon stops the loop;
+  // a sale one year past it reads payoff from balances[last], and a later one has payoff 0.
   // Months PR 1: with a plan start month m (planStartMonthOf) a row that runs from year 0 makes its first payment in month m of
   // year 0 (its month loop starts at m - 1); the term counts Math.ceil(term) * 12 payments from that first month (with no month,
   // the same years as `year - s < term`). `fullYear0` is year 0's payment of a whole year (the schedule's payments[0] without the
@@ -242,9 +251,9 @@ import { planStartMonthOf, rowStartMonth } from './year-share.js';
   // Months PR 3: a row that borrows in a future start year s with no asset naming it starts at its start month
   // (rowStartMonth: its loop starts at month startMonth - 1 of year s, and the term's payments run from there, so its last year
   // is partial); a row running now, or one an asset names, ignores a stored month. The borrowed cash stays whole in year s.
-  // lastPayYear / lastPayMonth (1..12) are the last payment the loop makes (null with none, or when an asset's sale ends the loan
-  // in or before that year: it is paid at the sale). The revolving branch returns the same keys in the same order (its last
-  // payment from revolvingSchedule's payoffMonth, null when not paid off), so the loans array keeps one shape.
+  // lastPayYear / lastPayMonth (1..12) are the last payment the loop makes (null with none, or when an asset's sale inside the
+  // horizon stops the loop with a payment still due: it is paid at the sale). The revolving branch returns the same keys in the
+  // same order (its last payment from revolvingSchedule's payoffMonth, null when not paid off), so the loans array keeps one shape.
   export function loanSchedule(ctx, i, last, ratio = 1) {
     const loan = ctx.inputs.loans[i],
       m = planStartMonthOf(ctx.inputs);
@@ -279,15 +288,21 @@ import { planStartMonthOf, rowStartMonth } from './year-share.js';
       scheduled = mortgagePayment(originalPrincipal, pct(Number(loan.rate) || 0), term),
       payments = [],
       balances = [];
-    const off = s === 0 ? (m !== 0 ? m - 1 : 0) : asset === null ? rowStartMonth(loan) - 1 : 0,
+    // the asset's buy month (1 for an owned row or no asset), and where year 0's whole year counts from
+    const bm = asset === null ? 1 : assetBuyMonth(asset),
+      off = s === 0 ? Math.max(bm, m || 1) - 1 : asset === null ? rowStartMonth(loan) - 1 : bm - 1,
+      fullOff = s === 0 ? bm - 1 : 0,
       n = Math.ceil(term) * 12,
-      balance0 = balance;
+      balance0 = balance,
+      endYear = asset === null ? Infinity : assetSaleYear(asset, ctx.inputs.ageA),
+      saleStop = asset === null ? 12 : assetSellMonth(asset) - 1; // the months paid in the sale year
     let k = 0, // the payments made from the first month
       lastPayYear = null,
       lastPayMonth = null;
     for (let year = 0; year <= last; year++) {
       let paid = 0;
-      for (let month = year === s ? off : 0; month < 12 && balance > 0 && year >= s && k < n; month++, k++) {
+      const end = year < endYear ? 12 : year === endYear ? saleStop : 0;
+      for (let month = year === s ? off : 0; month < end && balance > 0 && year >= s && k < n; month++, k++) {
         let interest = balance * rate,
           principal = Math.min(
             balance,
@@ -299,35 +314,30 @@ import { planStartMonthOf, rowStartMonth } from './year-share.js';
         lastPayMonth = month + 1;
       }
       payments.push(paid);
-      balances.push(year < s ? 0 : Math.max(0, balance));
+      balances.push(year < s || year >= endYear ? 0 : Math.max(0, balance));
     }
-    // year 0's whole year: the payments of months 0..11 from the opening balance (the same steps as the loop above)
+    // year 0's whole year: the payments of months fullOff..11 from the opening balance (the same steps as the loop above)
     let fullYear0 = payments[0];
-    if (s === 0 && off !== 0) {
+    if (s === 0 && off !== fullOff) {
       let b = balance0;
       fullYear0 = 0;
-      for (let month = 0; month < 12 && b > 0 && month < n; month++) {
+      for (let month = fullOff; month < 12 && b > 0 && month - fullOff < n; month++) {
         let interest = b * rate,
           principal = Math.min(b, Math.max(0, scheduled - interest) + (Number(loan.extra) || 0));
         b -= principal;
         fullYear0 += interest + principal;
       }
     }
-    const endYear = asset === null ? Infinity : assetSaleYear(asset, ctx.inputs.ageA);
     let payoff = 0;
-    if (endYear - 1 <= last) {
-      payoff = balances[endYear - 1];
-      for (let year = endYear; year <= last; year++) {
-        payments[year] = 0;
-        balances[year] = 0;
-      }
+    if (endYear <= last) {
+      // the loop stopped at the sale: the balance then (no payment after it), and a payment still due is paid at the sale
+      payoff = Math.max(0, balance);
       if (endYear <= 0) fullYear0 = 0;
-      // The sale ends the loan before (or in) the year of its last payment: no payment is the last one.
-      if (lastPayYear !== null && endYear <= lastPayYear) {
+      if (balance > 0 && k < n) {
         lastPayYear = null;
         lastPayMonth = null;
       }
-    }
+    } else if (endYear - 1 <= last) payoff = balances[endYear - 1];
     return { payments, balances, startYear: s, borrowed, endYear, payoff, fullYear0, lastPayYear, lastPayMonth };
   }
   // Builds a payment/balance schedule for a mortgage that doesn't start
