@@ -56,7 +56,7 @@ Why: the owner's rule (2026-12-16) is that only the retirement ages are fraction
 - Produces:
   - `assetBuyMonth(a) -> 1..12`: `a.buyMonth` when `!a.owned` and it is an integer 2..12, else 1.
   - `assetSellMonth(a) -> 1..12`: `a.sellMonth` when `typeof a.sell === 'number'` and it is an integer 2..12, else 1.
-  - `assetCarry(a, ageA, year, factor, from = 1)`: the year's carrying cost on the basis the caller then multiplies by its year share. `from` is the first month the period counts (the plan start month in a stub year 0, else 1). Held years other than the buy and sale years, and a buy or sale month of 1: `a.carry * factor` exactly as today. Buy year with `b = assetBuyMonth(a) > 1`: `a.carry * factor * (13 - Math.max(b, from)) / (13 - from)`. Sale year with `s = assetSellMonth(a) > 1`: `a.carry * factor * (s - 1) / 12` (a sale is never in year 0, so `from` is 1 there). Sale year with `s === 1`: 0 as today.
+  - `assetCarry(a, ageA, year, factor, from = 1)`: the year's carrying cost on the basis the caller then multiplies by its year share. `from` is the first month the period counts (the plan start month in a stub year 0, else 1). Held years other than the buy and sale years, and a buy or sale month of 1: `a.carry * factor` exactly as today. Buy year with `b = assetBuyMonth(a) > 1`: `a.carry * factor` when `b <= from` (a year-0 buy month at or before the plan start: the whole period, never `x * k / k`), else `a.carry * factor * (13 - b) / (13 - from)`. Sale year with `s = assetSellMonth(a) > 1`: `a.carry * factor * (s - 1) / 12` (a sale is never in year 0, so `from` is 1 there). Sale year with `s === 1`: 0 as today.
 
 - [ ] **Step 1: Write the failing tests** in `tests/unit/us/asset-months.test.js` (header comment, `makeCounter`, `afterAll` count as in `other-assets-run.test.js`):
   - `helpers: the months a row reads` — `assetBuyMonth` gives 6 for `{owned:false,buyMonth:6}`, 1 for `{owned:true,buyMonth:6}`, 1 for buyMonth 1, 13, 6.5, absent; `assetSellMonth` gives 7 for `{sell:65,sellMonth:7}`, 1 for `{sell:'keep',sellMonth:7}`.
@@ -89,11 +89,11 @@ Why: the owner's rule (2026-12-16) is that only the retirement ages are fraction
   - `carry follows the buy and sell months` — asset `{buyAge:61, buyMonth:4, sell:64, sellMonth:7, carry:12000, price:100000}`: `rows[y].assetCarry` is `[0, 9000, 12000, 12000, 6000, 0]` for y 0..5; `rows[1].assetBuy` 100000 and `rows[4].assetSale` 100000 (the cash unchanged); `rows[y].extraExpense` equals the same plan without the asset plus that carry.
   - `no month: the same rows as today` — the same asset without the months, and with `buyMonth: 1, sellMonth: 13` in the raw state (the normalizer drops both): `rows` `toStrictEqual` each other.
   - `stub year 0, bought this year` — `planStartMonth: 7`, asset `{buyAge:60, buyMonth:10, carry:12000}`: `rows[0].assetCarry` 3000; with `buyMonth: 4`, 6000. The plan-time expense (`makeProjectedExpense`, as in `other-assets-run.test.js`'s last test) for year 0 counts 3000 for buyMonth 10 and 9000 for buyMonth 4 (whole year from the raw month).
-  - `Sankey reconciles` — in `row-months-sankey.test.js`'s style, the Sankey of years 0 (stub, buyMonth 10) and 4 (sellMonth 7) has no reconcile issue and its `assetCarry:0` item equals `rows[y].assetCarry`.
+  - `Sankey reconciles` — in `row-months-sankey.test.js`'s style, the Sankey of years 0 (stub: `planStartMonth: 7` set, or `share` is 1; buyMonth 10) and 4 (sellMonth 7) has no reconcile issue and its `assetCarry:0` item equals `rows[y].assetCarry`.
 
 - [ ] **Step 2: Run to verify they fail** — FAIL on the buy-year carry (12000, not 9000).
 
-- [ ] **Step 3: Implement.** In `assetAmountsForYear` pass `from = startMonth || 1` when `year === 0` (else 1) into the summed `assetCarry`, and also sum `carryFull` with `from` 1 (only a year-0 buy-month row can differ, so sum it in the same loop; no allocation). In `listAmountsForYear`, when `assets !== null` and `assets.yearCarryFull !== assets.yearCarry` (only that case), add `yearCarryFull - yearCarry` to `extraExpenseFull` after it is taken and before `yearCarry` is multiplied by the share; every other plan keeps the existing statements verbatim. In `sankey-columns.js` pass the same `from` (year 0 with `share !== 1`: `planStartMonthOf(inputs)`, else 1).
+- [ ] **Step 3: Implement.** `assetAmountsForYear` gains a `startMonth` argument (passed explicitly from `listAmountsForYear`; today it takes none, `streams-and-lumps.js:184`). It passes `from = startMonth || 1` when `year === 0` (else 1) into the summed `assetCarry`; only when `year === 0 && startMonth > 0` does it also sum `carryFull` with `from` 1 in the same loop (no second call per row in other years, no allocation); otherwise `yearCarryFull = yearCarry`. In `listAmountsForYear`, only when `assets.yearCarryFull !== assets.yearCarry`: `extraExpenseFull` is (the sum before the asset carry was added) + `yearCarryFull`, built from the pre-carry sum rather than as a difference; every other plan keeps the existing statements verbatim. In `sankey-columns.js` pass the same `from` (year 0 with `share !== 1`: `planStartMonthOf(inputs)`, else 1).
 
 - [ ] **Step 4: Run** `npx vitest run tests/unit/us/asset-months.test.js tests/unit/us/other-assets-run.test.js tests/unit/us/row-months-sankey.test.js` — PASS.
 
@@ -102,19 +102,19 @@ Why: the owner's rule (2026-12-16) is that only the retirement ages are fraction
 ### Task 3: The linked loan
 
 **Files:**
-- Modify: `src/shared/core/income/spending-and-loans.js` (`loanSchedule`, `loanYearPayment`, `loanPayoffOf`, and the comment blocks above them)
-- Modify: `src/shared/core/inputs/dyn-fields.js:138` (`loanPayoffNote`'s sale line)
+- Modify: `src/shared/core/income/spending-and-loans.js` (`loanSchedule`, `loanYearPayment`, and the comment blocks above them and above `loanPayoffOf` at ~:43, "sales have no month", and ~:236-246); `loanPayoffOf` itself is unchanged
+- Modify: `src/shared/core/inputs/dyn-fields.js:136-138` (`loanPayoffNote`'s sale line reads `assetSellMonth(assetNamingLoan(state, i))`)
 - Test: `tests/unit/us/asset-months.test.js`, `tests/unit/shared/loan-months.test.js` (its count, if it asserts one)
 
 **Interfaces:**
 - Consumes: `assetBuyMonth`, `assetSellMonth` (Task 1).
-- Produces: a schedule whose `payments[endYear]` holds the pre-sale months' payments and whose `payoff` is the balance at the sale; `loanPayoffOf` returns `{ sale: true, year, month }` where `month` is `assetSellMonth` (1 when none).
+- Produces: a schedule whose `payments[endYear]` holds the pre-sale months' payments and whose `payoff` is the balance at the sale. The schedule keeps its keys and their order (one shape: `revolving-loan.test.js:120`, `named-loan.test.js:30`); `loanPayoffOf` keeps returning `{ sale: true, year }` (`loan-months.test.js:94`).
 
 Rules for `loanSchedule` when an asset names the row (`asset !== null`), b = `assetBuyMonth(asset)`, s = `assetSellMonth(asset)`, m = `planStartMonthOf(inputs)`:
 - First month: a bought row starts at month `b` of its start year; in year 0 at `max(b, m || 1)`. (Today: January, or `m` in year 0.) An owned row is unchanged.
-- `fullYear0` of a bought row in year 0 with `b > 1`: the payments from month `b` to December (the raw month, as the home's `fullYear0`).
+- `fullYear0` of a bought row in year 0 with `b > 1`: the payments from month `b` to December (the raw month, as the home's `fullYear0`). The recompute starts at `fullOff = b - 1` and is bounded by `month - fullOff < n`, as `buildDeferredMortgage` does (~:389); it runs only when `off !== fullOff` (today's recompute at ~:308 starts at 0 with `month < n`, and stays that way for every other row).
 - The month loop stops at the sale: no payment in a year after `endYear`, and in `endYear` only months `0 .. s - 2`. `payoff` is the balance after those months (`balances[endYear - 1]` when `s === 1`, as today); `payments` and `balances` are 0 from the sale on (`balances[endYear]` 0; `payments[endYear]` the pre-sale months).
-- `lastPayYear` / `lastPayMonth` are the loop's last payment, set to null when `payoff > 0` (paid at the sale). For `s === 1` this matches today's `endYear <= lastPayYear` test except for a sub-cent residue left after the term's last payment; check `loan-months.test.js` and `other-assets-run.test.js` still pass unchanged and say so in the commit.
+- `lastPayYear` / `lastPayMonth` are the loop's last payment, set to null only when the sale stopped the loop with a payment still due: at the stop point `balance > 0 && k < n`. For `s === 1` this is exactly today's `endYear <= lastPayYear` rule (~:326), including a term that ends with a balance left and a sale at `last + 1`; not `payoff > 0`, which differs in both.
 
 `loanYearPayment` order: `year > endYear` -> 0; survivor period and `year > deathYear` -> 0; `year === endYear` -> `payments[year] || 0` (0 when `s === 1`, today's value); then the death-year rule and the normal payment as today.
 
@@ -122,13 +122,13 @@ Rules for `loanSchedule` when an asset names the row (`asset !== null`), b = `as
   - `loan from the buy month to the month before the sale` — asset `{buyAge:61, buyMonth:4, sell:64, sellMonth:7, price:200000, loan:0}`: `payments.slice(0,6)` `[0, 9000, 12000, 12000, 6000, 0]`, `payoff` 81000, `balances[4]` 0, `rows[4].loanPayment` 6000, `rows[4].loanPayoff` 81000, `[lastPayYear, lastPayMonth]` `[null, null]`.
   - `no months: the schedule of today` — the same asset without months: `payments[4]` 0, `payoff` 120000 - 36000 = 84000 (years 1-3), `endYear` 4.
   - `year-0 purchase before the plan start` — `planStartMonth: 7`, asset `{buyAge:60, buyMonth:4, loan:0, price:200000}` kept: `payments[0]` 6000 (July on), `fullYear0` 9000 (April on); buyMonth 10: `payments[0]` 3000, `fullYear0` 3000.
-  - `death in the sale year` — couple, A dies at 64 (`survivorDeathAge` as the existing death test sets it), asset owned by A, sale at 64 month 7: `rows[4].loanPayment` 6000 (not the death-year balance), `rows[4].loanPayoff` 81000, the death year's lump has no loan balance.
-  - `paid off before the sale month` — loan `{principal:12000, rate:0, term:1}` on an asset bought at 61 month 1 (blank), sold at 62 month 7: `payoff` 0, `[lastPayYear, lastPayMonth]` `[1, 12]`; `loanPayoffOf` gives `{ sale: false, year: 1, month: 12 }`.
+  - `death in the sale year` — the `DEATH` couple of `other-assets-run.test.js:160` (`survivorEnabled`, `survivorPartner: 'A'`) with `survivorDeathAge: 64`, asset owned by A, sale at 64 month 7: `rows[4].loanPayment` 6000 (not the death-year balance), `rows[4].loanPayoff` 81000, the death year's lump has no loan balance.
+  - `paid off in the sale year before the sell month` — loan `{principal:15000, rate:0, term:1.25}` (1,000 a month, 15 payments) on an asset bought at 61 (month blank), sold at 62 month 7: `payoff` 0, `[lastPayYear, lastPayMonth]` `[2, 3]`, `loanPayoffOf` `{ sale: false, year: 2, month: 3 }` (today's code says the sale paid it). Without the sell month the result is today's `[null, null]` and `{ sale: true, year: 2 }`.
   - `payoff note shows the sale month` — `loanPayoffNote` for the first test's loan reads `Paid off at the asset's sale in Jul <year> (age 64)`; with no sell month, today's text `in <year> (age 64)`.
 
 - [ ] **Step 2: Run to verify they fail.**
 
-- [ ] **Step 3: Implement** the rules above; move `endYear`'s computation above the loop. `loanPayoffNote`: `month > 1` uses `monthYear(CURRENT_YEAR + p.year, p.month)`, else the year alone as today.
+- [ ] **Step 3: Implement** the rules above; move `endYear`'s computation above the loop. `loanPayoffNote`: when `p.sale`, `sm = assetSellMonth(assetNamingLoan(state, i))`; `sm > 1` uses `monthYear(CURRENT_YEAR + p.year, sm)`, else the year alone as today.
 
 - [ ] **Step 4: Run** `npx vitest run tests/unit/us/asset-months.test.js tests/unit/shared/loan-months.test.js tests/unit/us/loan-months-run.test.js tests/unit/us/other-assets-run.test.js` — PASS; then `npm run test:unit` — PASS.
 
@@ -137,10 +137,10 @@ Rules for `loanSchedule` when an asset names the row (`asset !== null`), b = `as
 ### Task 4: The row's selects, notes and docs (V252)
 
 **Files:**
-- Modify: `src/us/core/inputs/dyn.js` (`otherAssets.fields`, `assetRowStatus`, `assetNote`, `fresh` unchanged: no month keys)
+- Modify: `src/us/core/inputs/dyn.js` (`otherAssets.fields`; the list's `tip` at ~:171, whose "until the year before the sale" becomes false; `assetRowStatus`; `assetNote` at ~:65, "What is still owed at the sale" names the sell month; the loan row's `assetLoanNote` at ~:82, "starts when the asset is bought (at age N) and ends when it is sold", names both months; `fresh` unchanged: no month keys)
 - Modify: `src/shared/core/inputs/dyn-fields.js` (export a month-select builder for any key, or reuse `dynRowMonthField`'s option list: one `MONTH_NAMES`)
 - Modify: `src/us/ui/plans/print-report.js:60` (the buy text names the month)
-- Modify: `src/us/index.html` (badge V252), `README.md`, `docs/architecture/lists.md`, `docs/roadmap.md`
+- Modify: `src/us/index.html` (badge V252), `README.md`, `docs/architecture/lists.md` (the other-assets section and the hashing line at ~:416), `docs/architecture/engine.md` (~:675 "Loan start months and the purchase month": the asset's buy and sell months; ~:813 `assetYearTop`'s payoff), `docs/architecture/test-inventory.md` (an entry for `tests/unit/us/asset-months.test.js` beside `other-assets-run` / `loan-months`), `docs/roadmap.md`
 - Test: `tests/unit/us/other-assets-ui.test.js`, `test_other_assets.js`
 
 **Interfaces:**
@@ -148,12 +148,12 @@ Rules for `loanSchedule` when an asset names the row (`asset !== null`), b = `as
 - Produces: fields `{ key: 'buyMonth', kind: 'select', numeric: true, blank: true, label: 'Buy month', short: 'Blank: January', showIf: (it) => !it.owned }` after `buyAge`, and `{ key: 'sellMonth', ..., label: 'Sell month', short: 'Blank: January', showIf: (it) => typeof it.sell === 'number' }` after `sell`; options January (value '') .. December ('12').
 
 - [ ] **Step 1: Write the failing tests.**
-  - `other-assets-ui.test.js`: `assetRowStatus` reads `Sold at 64 (July)` with `sellMonth: 7`, `Sold at 64` without; `assetNote` for a bought row with a loan and `buyMonth: 4` says the loan starts `in April, at age 61` (without a month: today's `at age 61`); the print-report line for a bought row with `buyMonth: 4` reads `bought in April at 61`.
+  - `other-assets-ui.test.js`: `assetRowStatus` reads `Sold at 64 (July)` with `sellMonth: 7`, `Sold at 64` without; `assetNote` for a bought row with a loan and `buyMonth: 4` says the loan starts `in April, at age 61` (without a month: today's `at age 61`); `assetLoanNote` of that loan row names April and, with `sellMonth: 7`, July; the print-report line for a bought row with `buyMonth: 4` reads `bought in April at 61`.
   - `test_other_assets.js` (extend; update its header comment): add a row bought at A + 1, carry 12,000; the "Buy month" select is visible and the "Sell month" select hidden (kept); pick April, `__test_flushRender()`, `fireProjectionRows[1].assetCarry` is 9000; type a sell age, the "Sell month" select appears; pick July, the row header reads `Sold at <age> (July)`; tick "I own it now", "Buy month" hides and the plan's rows equal those of the same row typed without a buy month; Undo restores the month. Run at 390×844: no horizontal scroll.
 
 - [ ] **Step 2: Run to verify they fail:** `npx vitest run tests/unit/us/other-assets-ui.test.js`; `npm run build && node test_other_assets.js`.
 
-- [ ] **Step 3: Implement** the fields (through the field descriptors: a select writes through `applyEdit` like every list-row select; nothing new in the listeners), the status and note texts, the print line; the field tip on "Sell month": "The month of the sale in the sale age's year. The carrying cost and a linked loan's payments run until then; the loan's balance is paid from the sale. The sale's value and tax are the year's." Bump the badge; README's other-assets line gains "a buy and a sell month"; `lists.md`'s "Other assets (US only)" section describes the keys, the helpers, the carry and loan rules and the stub clamp; `roadmap.md` marks PR 3 done (V252).
+- [ ] **Step 3: Implement** the fields (through the field descriptors: a select writes through `applyEdit` like every list-row select; nothing new in the listeners), the status and note texts, the print line; the list tip's carrying-cost sentence: "The carrying cost is spending from the purchase (its month, if set) until the sale (its month, if set; else the year before the sale age), rising with inflation."; the loan notes name a set month ("in April, at age 61", "in July"); the field tip on "Sell month": "The month of the sale in the sale age's year. The carrying cost and a linked loan's payments run until then; the loan's balance is paid from the sale. The sale's value and tax are the year's." Bump the badge; README's other-assets line gains "a buy and a sell month"; `lists.md`'s "Other assets (US only)" section describes the keys, the helpers, the carry and loan rules and the stub clamp; `roadmap.md` marks PR 3 done (V252).
 
 - [ ] **Step 4: Run** `npm test` (all groups pass; no golden or snapshot change) and `npm run test:ui` — PASS. Run `npm run analyze` first if `npm test` reports the module map stale (new exports in `other-assets.js`).
 
