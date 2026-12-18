@@ -3,25 +3,11 @@
 import { pct, money } from '../../core/format/numbers.js';
 import { displayValue } from '../../core/format/charts.js';
 import { state } from '../../core/store.js';
+import { keyTableYears } from '../../core/projection/retirement-row.js';
 
   export function renderTable(sim) {
-    const years = [
-      0,
-      state.retireAgeA - state.ageA,
-      !state.singlePerson ? state.retireAgeB - state.ageB : null,
-      55 - state.ageA,
-      62 - state.ageA,
-      67 - state.ageA,
-      75 - state.ageA,
-      82 - state.ageA,
-      90 - state.ageA,
-      state.lifeExpectancyA - state.ageA,
-    ]
-      .filter(
-        (v, i, a) =>
-          Number.isFinite(v) && v >= 0 && v <= sim.rows.at(-1).year && a.indexOf(v) === i,
-      )
-      .sort((a, b) => a - b);
+    // The year list (keyTableYears): a fractional retirement age shows its first retired row.
+    const years = keyTableYears(state, sim.rows.at(-1).year);
     // PR 8: the Other assets column, only in a run with assets (US; Canada's rows never carry the key). Its header is set on every
     // render, so removing the last asset hides it again.
     const withAssets = sim.rows.some((r) => r.otherAssets !== undefined);
