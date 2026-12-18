@@ -166,7 +166,8 @@ const year0Bonds = (page) => page.evaluate(() => (window.__test_flushRender(), w
         if (p.name === 'US') {
           const c = await open(browser, p, base(p, { retireAgeA: 60.5, bondCapPct: 20 }), { width: 1280, height: 900 });
           const tc = await read(c.page);
-          near(tc.fig, tc.rows[5], 'fractional retirement age, capped: the figure is the first retired year');
+          // the cap's first year is the first retired year: row 6 (year 5, at 60, still works; fractional-age PR 2)
+          near(tc.fig, tc.rows[6], 'fractional retirement age, capped: the figure is the first retired year');
           const m = /^Capped at 20% of savings: \d\.\d of 5 years funded; (\$[\d.]+[KM]) is built before retirement and the rest moves to stocks at retirement$/.exec(tc.sub);
           assert(m, 'US: fractional retirement age, capped: the line: ' + tc.sub);
           near(m[1], tc.rows[4], 'fractional retirement age, capped: the line build figure is row 4');

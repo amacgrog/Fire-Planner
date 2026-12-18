@@ -4,7 +4,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 415;
+const NEW_COUNT = 420;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -377,6 +377,24 @@ describe('the other readers', () => {
     c.expect(await table({ incomeChanges: [row({ amount: 0, startAge: 63, endAge: 63 })] })).toBe(null);
     c.expect(await table({ incomeA: 0 })).toBe(null);
     c.expect((await table({ incomeA: 0, incomeChanges: [row({ amount: 50000, startAge: 63, endAge: 63 })] })).eventA[4]).toBe(2);
+  });
+  it('irmaaAppealTable: a fractional retirement age keys its event at the first retired year', async () => {
+    // Fractional-age PR 2: 65.5 from 60 works years 0-5, so E is year 6; retireAgeA - ageA (5.5) indexed no entry of the table.
+    const w = await world();
+    const { irmaaAppealTable } = await w.load('us/core/healthcare/irmaa.js');
+    const at = async (ageA, retireAgeA) => {
+      await w.setState({ singlePerson: true, ageA, retireAgeA, lifeExpectancyA: 90, incomeA: 100000, incomeSources: [] });
+      return irmaaAppealTable(await w.ctx(), { singlePerson: true, retireAgeA, retireAgeB: 0, deathYear: Infinity, deceasedIsA: false, deceasedIsB: false, projectionYears: 30 });
+    };
+    const half = await at(60, 65.5);
+    c.expect(half.eventA[6]).toBe(2);
+    c.expect(half.eventA[5]).toBe(0);
+    c.expect((await at(60, 65)).eventA[5]).toBe(2);
+    // Within the year: 64.5 from 64 works year 0 (64 + 1 + 1 >= 65 by E + 1).
+    c.expect((await at(64, 64.5)).eventA[1]).toBe(2);
+    // The last working year's pay decides: an Unemployed change at 65, the year 65.5 works last, leaves no event.
+    await w.setState({ singlePerson: true, ageA: 60, retireAgeA: 65.5, lifeExpectancyA: 90, incomeA: 100000, incomeSources: [], incomeChanges: [row({ unemployed: true, startAge: 65, endAge: 65 })] });
+    c.expect(irmaaAppealTable(await w.ctx(), { singlePerson: true, retireAgeA: 65.5, retireAgeB: 0, deathYear: Infinity, deceasedIsA: false, deceasedIsB: false, projectionYears: 30 })).toBe(null);
   });
   it('ssBeforeRetirementCase: some pay between the claim and the lower of retirement and full retirement age', async () => {
     const w = await world();

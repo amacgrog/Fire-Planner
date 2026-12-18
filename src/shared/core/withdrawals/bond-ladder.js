@@ -85,21 +85,24 @@ import { drawTaxable } from './draws.js';
   // placeOwnedReserve), which gives it an empty window (rotationEndYear -1).
   // `reserveExpense` (US Step 5, net sizing: a year's spending less its Social Security and pensions, floored at 0) sizes the
   // retirement reserve's tranches only; the bridge's stay on projectedExpense. Omitted (Canada, gross sizing) it is projectedExpense.
-  export function planBondLadder({ retirementYear, bondYears, bridgeYears = 0, held = false, projectedExpense, reserveExpense = projectedExpense }) {
+  // `sizeFrom` (the engines pass the first retired year, retiredFrom: 6 at a retirementYear of 5.5, which works year 5) is the year
+  // the tranches and the bridge are priced from: the expense tables (the loans' and the mortgage's payments) hold whole years only, so
+  // a fractional year read no loan. It defaults to retirementYear (equal at a whole age). The window still reads retirementYear.
+  export function planBondLadder({ retirementYear, sizeFrom = retirementYear, bondYears, bridgeYears = 0, held = false, projectedExpense, reserveExpense = projectedExpense }) {
     const bondYearsCeil = Math.max(0, Math.ceil(bondYears)),
       bondWhole = Math.floor(bondYears),
       bondFrac = bondYears - bondWhole;
     const ladderTranches = Array.from({ length: bondWhole }, (_, i) =>
-      reserveExpense(retirementYear + i),
+      reserveExpense(sizeFrom + i),
     );
-    if (bondFrac > 0) ladderTranches.push(reserveExpense(retirementYear + bondWhole) * bondFrac);
+    if (bondFrac > 0) ladderTranches.push(reserveExpense(sizeFrom + bondWhole) * bondFrac);
     const ladderTarget = ladderTranches.reduce((a, b) => a + b, 0);
     let bridgeTarget = 0;
     if (bridgeYears > 0) {
       const bridgeWhole = Math.floor(bridgeYears),
         bridgeFrac = bridgeYears - bridgeWhole;
-      for (let i = 0; i < bridgeWhole; i++) bridgeTarget += projectedExpense(retirementYear + i);
-      if (bridgeFrac > 0) bridgeTarget += projectedExpense(retirementYear + bridgeWhole) * bridgeFrac;
+      for (let i = 0; i < bridgeWhole; i++) bridgeTarget += projectedExpense(sizeFrom + i);
+      if (bridgeFrac > 0) bridgeTarget += projectedExpense(sizeFrom + bridgeWhole) * bridgeFrac;
     }
     const windowYears = Math.max(bondYearsCeil, Math.max(0, Math.ceil(bridgeYears)));
     const rotationStartYear = Math.max(0, retirementYear - windowYears),

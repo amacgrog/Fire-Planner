@@ -224,9 +224,10 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
       // The build before retirement (a later retiree on Build); a retire-now Build plan has none, and a held reserve is held, not built.
       hasBuild = selected.retirementYear >= 1 && state.bondStart !== 'held',
       heldLater = selected.retirementYear >= 1 && state.bondStart === 'held',
-      // The cap's first year as the engine takes it (floor(rotationEndYear) + 1): the retirement year for a plan retiring later (Build or
-      // held: the held flag counts only for a plan retiring now), year 0 for a plan retiring now (the day-one reserve is already capped).
-      capRow = capBinds ? selected.rows.find((r) => r.year === (selected.retirementYear >= 1 ? Math.floor(selected.retirementYear) : 0)) : undefined;
+      // The cap's first year as the engine takes it (capFirstYear, the first maintained year): the first fully retired row (`working`
+      // is the same age < retireAge test the engine's retiredFrom counts): the retirement year for a plan retiring later at a whole
+      // age, 6 at 5.5 (year 5 still works), year 0 for a plan retiring now (the day-one reserve is already capped), 1 within the year.
+      capRow = capBinds ? selected.rows.find((r) => !r.working) ?? selected.rows[0] : undefined;
     // Owner's choice (O1 a): when the cap binds, the figure is what the reserve holds once capped (the capped target, nominal at that
     // year, shown in the display's dollars) and the line names the reserve held before retirement.
     if (capRow) document.getElementById('bondLadder').textContent = compact(displayValue(selected.reserveCappedAt, capRow.year, capRow.cumFactor));

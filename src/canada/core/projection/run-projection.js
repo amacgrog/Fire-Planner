@@ -108,6 +108,8 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
     // The first retired year is the first year the loop below counts as not working (rows carry whole years: a retirement at 5.5
     // works year 5 and first draws in year 6). It counts the ages up as the loop does, not Math.ceil(retirementYear): with a
     // fractional current age the subtraction can land just above a whole number (32.2 - 20.2 is 12.000000000000004).
+    // Fractional-age PR 2: the reserve's and the FIRE number's sizing (planBondLadder's sizeFrom, retirementExpense) and the first
+    // maintained year (maintainFrom) read it too: the per-year tables hold whole years only. Equal to retirementYear at a whole age.
     let retiredFrom = 0;
     for (let a = inputs.ageA; retiredFrom <= retirementYear + 1 && (a < retireAgeA || (!singlePerson && inputs.ageB + retiredFrom < retireAgeB)); a++) retiredFrom++;
     const firstYear = retiredFrom === 0 && planYearShare(inputs, 0) !== 1 ? 1 : retiredFrom;
@@ -126,7 +128,10 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
     // growth (no sale, no tax), and the build window never runs (rotateIntoBondLadder is skipped). 'build' (the default) builds
     // it over the window, a plan that retires in year 0 included.
     const heldStart = inputs.bondStart === 'held';
-    const ladder = planBondLadder({ retirementYear, bondYears, held: heldStart, projectedExpense });
+    const ladder = planBondLadder({ retirementYear, sizeFrom: retiredFrom, bondYears, held: heldStart, projectedExpense });
+    // Fractional-age PR 2: the first maintained year, the first retired year once the build is over (a whole R >= 1: R; at 5.5 the
+    // build ends with year 4 and year 5 is still working, a gap year with no maintained rule: 6; at R = 0 the build's end + 1).
+    const maintainFrom = Math.max(Math.floor(ladder.rotationEndYear) + 1, retiredFrom);
     if (heldStart && bondYears > 0) placeHeldReserve(bal, { target: ladder.ladderTarget });
     const projectionYears = singlePerson
       ? Math.max(0, inputs.lifeExpectancyA - inputs.ageA)
@@ -357,7 +362,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       // The year's spending it is sized on leaves out the one-off outlays: the lump expenses, as the bucket mode does, and the
       // buy year's purchase cash (homePurchase), or the buy year's target and refill would be years of the house price.
       const reserveSpend = expensesFull - lumpExpense - homePurchase;
-      const stdBondTarget = !mode.bucketStrategy && bondYears > 0 && year > ladder.rotationEndYear ? reserveSpend * bondYears : null;
+      const stdBondTarget = !mode.bucketStrategy && bondYears > 0 && year >= maintainFrom ? reserveSpend * bondYears : null;
       // Cash flow after spending, tax and contributions. The two modes sum the same terms in a
       // different order. The results differ only by rounding, but the withdrawal bisection can
       // amplify that into visibly different numbers, so each keeps its own order until the
@@ -407,7 +412,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       if (stdBondTarget !== null) trimBondReserve(bal, stdBondTarget);
       // The bucket strategy trims in an up year, the mirror of its up-year refill (Batch 5 step 5b): a conversion or meltdown
       // of reserve money keeps it in bonds, so without the trim the reserve would grow past its target for good.
-      else if (mode.bucketStrategy && stockReturn >= 0 && bondYears > 0 && year > ladder.rotationEndYear) trimBondReserve(bal, bondTarget);
+      else if (mode.bucketStrategy && stockReturn >= 0 && bondYears > 0 && year >= maintainFrom) trimBondReserve(bal, bondTarget);
       const guardrailPortfolioNow =
         bal.taxable + bal.bondTaxable + bal.traditional + bal.bondTraditional + bal.roth + bal.bondRoth + bal.cash + bal.fhsa;
       const wd = newWithdrawal(ctx, { bal, profile, meltdownAmount, rmd });
@@ -572,7 +577,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       firstWithdrawal,
       retirementYear,
       currentExpense: projectedExpense(0),
-      retirementExpense: projectedExpense(retirementYear),
+      retirementExpense: projectedExpense(retiredFrom),
       ladderTarget: ladder.ladderTarget,
       ...(isHistorical ? { startYear: source.startYear } : null),
       ...mortgageResultAges(ctx, futureBuy, schedule),
