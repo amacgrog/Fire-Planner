@@ -1,8 +1,8 @@
 // DYN: the US add-as-you-go list specs (loans, income, expenses, other assets) and the asset rows' status, loan options and notes
 
-import { assetBuyYear, assetSaleYear } from '../../../shared/core/income/other-assets.js';
+import { assetBuyMonth, assetBuyYear, assetSaleYear, assetSellMonth } from '../../../shared/core/income/other-assets.js';
 import { assetNamingLoan } from '../../../shared/core/income/spending-and-loans.js';
-import { DYN_GROWTH_FIELDS, DYN_ROW_MONTHS_NOTE, dynRowMonthField, DYN_LOAN_TYPE_FIELD, DYN_LOAN_START_FIELD, DYN_LOAN_MONTH_FIELD, DYN_LOAN_STARTED_NOTE, DYN_LOAN_PAYOFF_NOTE, DYN_REVOLVING_FIELDS, isFixedTermLoan, loanStartsLater, namedByAsset } from '../../../shared/core/inputs/dyn-fields.js';
+import { DYN_GROWTH_FIELDS, DYN_ROW_MONTHS_NOTE, dynRowMonthField, dynMonthField, monthName, DYN_LOAN_TYPE_FIELD, DYN_LOAN_START_FIELD, DYN_LOAN_MONTH_FIELD, DYN_LOAN_STARTED_NOTE, DYN_LOAN_PAYOFF_NOTE, DYN_REVOLVING_FIELDS, isFixedTermLoan, loanStartsLater, namedByAsset } from '../../../shared/core/inputs/dyn-fields.js';
 import { LIST_ROW_TITLES, itemLabel } from '../../../shared/core/inputs/list-titles.js';
 import { planLastAge } from '../../../shared/core/inputs/plan-last-age.js';
 import { state } from '../../../shared/core/store.js';
@@ -26,15 +26,25 @@ import { remapAssetLoans, unlinkAssetLoan } from './list-rules.js';
     const age = inputs.ageA + y;
     return age > planLastAge(inputs) ? null : age;
   }
-  // When a bought asset is bought, for the notes: 'this year' (a past or present buy age) or 'at age N'.
+  // When a bought asset is bought, for the notes: 'this year' (a past or present buy age) or 'at age N'; with a buy month, 'this
+  // April' or 'in April, at age N'.
   function assetBoughtWhen(item, inputs) {
-    const b = assetBuyYear(item, inputs.ageA);
+    const b = assetBuyYear(item, inputs.ageA),
+      m = assetBuyMonth(item);
+    if (m > 1) return b === 0 ? `this ${monthName(m)}` : `in ${monthName(m)}, at age ${inputs.ageA + b}`;
     return b === 0 ? 'this year' : `at age ${inputs.ageA + b}`;
+  }
+  // The sale's month for the notes: ' in July' with a sell month, else ''.
+  function assetSoldIn(item) {
+    const m = assetSellMonth(item);
+    return m > 1 ? ` in ${monthName(m)}` : '';
   }
   // PR 8: the asset row's status in its header (and the print report): 'Kept' or 'Sold at N', the run's sale age.
   export function assetRowStatus(item, inputs = state) {
     const age = assetSaleAge(item, inputs);
-    return age === null ? 'Kept' : `Sold at ${age}`;
+    if (age === null) return 'Kept';
+    const m = assetSellMonth(item);
+    return m > 1 ? `Sold at ${age} (${monthName(m)})` : `Sold at ${age}`;
   }
   // PR 8: the asset's "Paid with" options: cash, then each fixed-term loan row that no other asset names. The row's own link is
   // always listed. Values are strings (the select stores them as numbers: `numeric`).
@@ -59,7 +69,7 @@ import { remapAssetLoans, unlinkAssetLoan } from './list-rules.js';
     if (loan !== undefined) {
       if (item.owned) return { text: saleAge === null ? 'The loan runs its term.' : "The loan's balance is paid from the sale.", warn: false };
       return {
-        text: `The loan starts when it is bought (${assetBoughtWhen(item, inputs)}) and borrows its original principal (today's dollars, rising with inflation). ${saleAge === null ? 'It runs its term.' : 'What is still owed at the sale is paid from the sale.'}`,
+        text: `The loan starts when it is bought (${assetBoughtWhen(item, inputs)}) and borrows its original principal (today's dollars, rising with inflation). ${saleAge === null ? 'It runs its term.' : `What is still owed at the sale${assetSoldIn(item)} is paid from the sale.`}`,
         warn: false,
       };
     }
@@ -74,7 +84,7 @@ import { remapAssetLoans, unlinkAssetLoan } from './list-rules.js';
       a = j < 0 ? null : assetNamingLoan(inputs, j);
     if (a === null) return { text: '', warn: false };
     const label = itemLabel('otherAssets', a, inputs.otherAssets.indexOf(a)),
-      end = assetSaleAge(a, inputs) === null ? 'runs its term' : 'ends when it is sold';
+      end = assetSaleAge(a, inputs) === null ? 'runs its term' : `ends when it is sold${assetSoldIn(a)}`;
     if (a.owned && !(Number(loan.balance) > 0)) return { text: 'Enter its remaining balance: the loan runs from it.', warn: true };
     if (a.owned) return { text: `Tied to ${label}, owned now: it ${end}.`, warn: false };
     if (!(Number(loan.principal) > 0 && Number(loan.term) > 0))
@@ -165,7 +175,7 @@ import { remapAssetLoans, unlinkAssetLoan } from './list-rules.js';
       rowTitle: LIST_ROW_TITLES.otherAssets,
       addLabel: '+ Add an asset',
       note: 'A second home, land, a car or a boat: bought and sold on your schedule, or kept.',
-      tip: "Property or a vehicle you own or plan to buy, held until a sale age or kept. Its value grows with inflation plus its growth, less its depreciation, and counts in net assets apart from your investments: it never pays for spending before it is sold, and it is not in \"investments last through\" or the success rate. A kept asset counts in the end value at its value, untaxed. Buying takes the price from savings that year (a one-time expense, left out of the guardrails and the bond reserve), less what a linked loan borrows (its original principal, in today's dollars); the loan's payments come after. The carrying cost is yearly spending from the purchase until the year before the sale, rising with inflation. At a sale, a property's gain over what was paid is a long-term capital gain on the owner's return that year: it pays its own federal and state tax, the 3.8% net investment income tax, and counts toward the ACA and IRMAA income. The rest of the sale (up to what was paid) comes back as cash, after paying off a linked loan; if the loan is larger, the difference comes from savings. A vehicle's sale is not taxed. A kept asset's loan runs its term. With survivor modeling, every loan is paid off in the death year, and the basis of the dead partner's share steps up to its value then. Enter selling costs by lowering the growth or the price; rent from it goes in Additional income. Not modeled: depreciation recapture on a rental, the home-sale exclusion (this is never your main home: use Housing for it), selling early to cover a shortfall.",
+      tip: "Property or a vehicle you own or plan to buy, held until a sale age or kept. Its value grows with inflation plus its growth, less its depreciation, and counts in net assets apart from your investments: it never pays for spending before it is sold, and it is not in \"investments last through\" or the success rate. A kept asset counts in the end value at its value, untaxed. Buying takes the price from savings that year (a one-time expense, left out of the guardrails and the bond reserve), less what a linked loan borrows (its original principal, in today's dollars); the loan's payments come after. The carrying cost is spending from the purchase (its month, if set) until the sale (its month, if set; else the year before the sale age), rising with inflation. At a sale, a property's gain over what was paid is a long-term capital gain on the owner's return that year: it pays its own federal and state tax, the 3.8% net investment income tax, and counts toward the ACA and IRMAA income. The rest of the sale (up to what was paid) comes back as cash, after paying off a linked loan; if the loan is larger, the difference comes from savings. A vehicle's sale is not taxed. A kept asset's loan runs its term. With survivor modeling, every loan is paid off in the death year, and the basis of the dead partner's share steps up to its value then. Enter selling costs by lowering the growth or the price; rent from it goes in Additional income. Not modeled: depreciation recapture on a rental, the home-sale exclusion (this is never your main home: use Housing for it), selling early to cover a shortfall.",
       clampTyped: true,
       // A loan row's notes and boxes read the asset that names it.
       linked: ['loans'],
@@ -191,6 +201,11 @@ import { remapAssetLoans, unlinkAssetLoan } from './list-rules.js';
         { key: 'owned', kind: 'check', label: 'I own it now', short: 'Already owned: enter its value today', onSet: () => true },
         { key: 'buyAge', kind: 'num', int: true, label: 'Buy at Partner A age', min: 0, max: 120, step: 1, showIf: (it) => !it.owned, blankTo: () => state.ageA + 1 },
         {
+          ...dynMonthField('buyMonth', 'Buy month', "In the buy age's year"),
+          tip: "The month of the purchase in the buy age's year. The carrying cost and a linked loan's payments start then; the price is the year's.",
+          showIf: (it) => !it.owned,
+        },
+        {
           key: 'price', kind: 'money', step: 1000,
           label: (it) => (it.owned ? 'Value today' : 'Price'),
           short: (it) => (it.owned ? "In today's dollars" : "In today's dollars, including buying costs"),
@@ -206,6 +221,11 @@ import { remapAssetLoans, unlinkAssetLoan } from './list-rules.js';
         { key: 'carry', kind: 'money', label: 'Yearly carrying cost', short: "Today's dollars: taxes, insurance, upkeep", step: 100 },
         // blankTo 'keep': an empty box keeps the asset (and a kept row's box shows empty).
         { key: 'sell', kind: 'num', int: true, label: 'Sell at Partner A age', short: 'Blank: keep it', placeholder: 'Keep', blankTo: 'keep', min: 0, max: 120, step: 1 },
+        {
+          ...dynMonthField('sellMonth', 'Sell month', "In the sell age's year"),
+          tip: "The month of the sale in the sale age's year. The carrying cost and a linked loan's payments run until then; the loan's balance is paid from the sale. The sale's value and tax are the year's.",
+          showIf: (it) => typeof it.sell === 'number',
+        },
         {
           key: 'owner', kind: 'select', label: 'Owner', options: [['joint', 'Joint'], ['A', 'Partner A'], ['B', 'Partner B']],
           tip: "Whose return the gain is on (a joint one: half on each). At a death, the basis of the dead partner's share steps up to its value then, and a later gain is on the survivor's return.",

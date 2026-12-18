@@ -40,6 +40,7 @@ import { housingForYear } from '#country/core/seam-housingForYear';
       const total = baseSpendingNominal(ctx, ageA, year, factor, factor) + healthcare + ltc + shelter + extraRecurring + loans.reduce((sum, l) => sum + ((year === 0 ? l.fullYear0 : l.payments[year]) || 0), 0);
       if (assets === null) return total;
       let withCarry = total;
+      // Months PR 3: `from` stays 1, the whole year (year 0 is a whole year here), with the raw buy month
       for (let i = 0; i < assets.length; i++) withCarry += assetCarry(assets[i], ctx.inputs.ageA, year, factor);
       return withCarry;
     };

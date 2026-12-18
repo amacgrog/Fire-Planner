@@ -165,17 +165,17 @@ becomes `buyAge + 1`), `owner` `'A'`, `'B'` or `'joint'` (default), `priceBasis`
 index of an existing fixed-term (not revolving) loan row that no earlier asset already names, else -1. The normalizer reads no age but the
 row's own, because Partner A's age can change after a load: the engine clamps against today's age. The key is in `NAMED_LISTS`, in
 `monteCarloSeed` and the plan optimizer's `fingerprintJson` only when it holds a row, and `withoutInertListKeys` drops the `startAge` of a
-loan an asset names (the asset sets its start), so every save without assets hashes as before.
+loan an asset names (the asset sets its start) and drops an inert `buyMonth` / `sellMonth` (below; a kept row's `sellMonth`, an owned row's `buyMonth`), re-emitting the kept ones last (`buyMonth`, then `sellMonth`), so every save without assets or months hashes as before.
 
 **The list (PR 8, V218).** `DYN.otherAssets` (US `dyn.js`; group `#otherAssetsGroup`, `data-cat="assets"`, placed after Housing; container
 `#otherAssetsFields`, ids `asset<i>...`) draws one row per asset, opt-in options `clampTyped: true`, `linked: ['loans']` and `rowStatus`
 (see [inputs-and-ui.md](inputs-and-ui.md)). A new row (`fresh`) is the normalizer's defaults with the buy age next year. Fields: name; type
 (a switch moves `growth` and `depreciation` to the new type's defaults only while each still holds the old type's, and redraws the list only
 then; the owner is kept); "I own it now" (redraws the list, so the price label reads "Value today" or "Price"); buy age (not owned; an empty box reads
-as next year); price; "What you paid" (owned property only); "Price when I buy" (`priceBasis`, a bought row with growth not 0); growth, depreciation,
-yearly carrying cost; sell age; owner (a couple's property only); "Paid with"; a note. **Keep is a blank sell box**: it stores `'keep'` (`blankTo:
+as next year); buy month (not owned); price; "What you paid" (owned property only); "Price when I buy" (`priceBasis`, a bought row with growth not 0); growth, depreciation,
+yearly carrying cost; sell age; sell month (a sale age set); owner (a couple's property only); "Paid with"; a note. **Keep is a blank sell box**: it stores `'keep'` (`blankTo:
 'keep'`) and a `'keep'` row's box shows empty (placeholder "Keep"). The row header ends with `assetRowStatus(item)`: `Kept`, or `Sold at N`
-with N the sale age the run uses (`assetSaleYear`'s max, so a sale age at or before the buy age shows the year after; a sale past
+with N the sale age the run uses (the notes and the loan row's note name the months, "in April, at age 61" / "this April" and "sold in July"; the print report reads "bought in April at 61" / "bought this April"; `Sold at N (July)` with a sell month) (`assetSaleYear`'s max, so a sale age at or before the buy age shows the year after; a sale past
 `planLastAge` is a keep, as the engine treats it). A typed number is clamped to the field's min / max as it is stored (`clampTyped`): a
 growth of 30 holds 20 at once, and the box is rewritten to the held value on its `change`.
 
@@ -207,6 +207,23 @@ report adds an "Other assets" column to the year table and one key-assumption li
 caption (`#retireNWSub`) add "other assets" when there is a row. The Sankey and cash-flow items read `<label>: sale`, `: carrying cost`,
 `: purchase` and `: loan payoff` (`assetItem` in `sankey-columns.js`; `sub` is the row title only for a named row). The group summary reads
 `N asset(s) · $X today` (the prices).
+
+**Months (fractional-age series PR 3, US V252).** A row may carry `buyMonth` (a bought row only) and `sellMonth` (only with a sale age), each a
+whole month 2..12 (blank is January: the year's start, the whole-year behavior of before; a stored month is never 1). `normalizeUsOtherAssets`
+keeps a month only on a row it applies to (an owned row's `buyMonth` and a kept row's `sellMonth` are dropped, so a change of mind is not
+stored); the UI selects "Buy month" (after the buy age; hidden for an owned row) and "Sell month" (after the sell age; hidden while kept)
+are `dynMonthField` (`dyn-fields.js`, the one `MONTH_NAMES` list, January the blank option). The pure helpers `assetBuyMonth(a)` /
+`assetSellMonth(a)` (`other-assets.js`) give 1..12 (1 for no month). **Carry:** `assetCarry(a, ageA, year, factor, from = 1)` scales the buy
+year by `(13 - b) / (13 - from)` (the months from the buy month over the period's months from `from`, the plan start month in a stub year 0;
+the whole period when `b <= from`) and the sale year by `(s - 1) / 12`; `yearCarryFull` is a stub year 0's whole-year carry (read into
+`extraExpenseFull`, the reserve sizing). **The linked loan** (`loanSchedule`, below, "Loan schedules") starts at the buy month
+(in year 0 of a stub, the later of the buy month and the plan start month; `fullYear0` counts from the raw buy month), pays only the months
+before the sell month in the sale year (`payments[endYear]`; `loanYearPayment` pays it after the survivor check, so a death before the sale
+year still pays nothing), and its payoff is the balance at the sale (`lastPay` is nulled only when the sale stopped the loop with a payment
+due). The plan-time expense (`projectedExpense`) counts those pre-sale payments, consistent with the carry. **Kept yearly:** the price, the
+sale's value and its tax stay the year's (no month in the value curve), the loan's cash arrives whole in the buy year; and a stub year 0
+clamps a buy month before the plan start month to the plan start month for the carry and the loan. `loanPayoffNote` shows the sell month
+("Paid off at the asset's sale in Jul 2040 (age 64)"). Tests: `tests/unit/us/asset-months.test.js` (the engine).
 
 Test: `tests/unit/us/other-assets-ui.test.js`, `node test_other_assets.js`.
 
@@ -394,7 +411,7 @@ Test: `node test_dynamic_lists.js`, `node test_spending_and_fi_widgets.js`.
   that no asset names: its month loop starts at month `startMonth - 1` of the start year and runs `Math.ceil(term) × 12` payments,
   so the last year is partial (a 1-year loan from July pays 6 months in its start year and 6 the next, the last in June). A row
   running now pays from the plan start month as before and ignores a stored month; a row an asset names starts with the asset
-  (asset dates have no months). The UI shows the month select (`DYN_LOAN_MONTH_FIELD`, "Start month", after "Starts at age")
+  (at the asset's buy month, if set, since V252). The UI shows the month select (`DYN_LOAN_MONTH_FIELD`, "Start month", after "Starts at age")
   only where it is read. Each schedule (the revolving branch too, with the same keys in the same order: one shape for
   `loanYearPayment`) records its last payment, `lastPayYear` (year index) and `lastPayMonth` (1-based), `null` with no payment;
   an asset sale at or before the last payment sets both to null. `loanPayoffOf(schedule, lastYear)` reads them:
@@ -415,7 +432,7 @@ Test: `node test_dynamic_lists.js`, `node test_spending_and_fi_widgets.js`.
   fraction; `projectedExpense` reads the start year's partial payment as a loan's last partial year already did. The rent-then-buy
   purchase month (`buyMonth`) and the purchase year's split are in [engine.md](engine.md), "Loan start months and the purchase month". Hashes:
   `withoutInertListKeys` drops `startMonth` wherever it drops or lacks `startAge`. Tests: `tests/unit/shared/loan-month-keys.test.js`,
-  `tests/unit/shared/loan-months.test.js`, `tests/unit/{us,canada}/loan-months-run.test.js`, `test_loan_months.js`.
+  `tests/unit/shared/loan-months.test.js`, `tests/unit/{us,canada}/loan-months-run.test.js`, `test_loan_months.js`. A loan an asset names starts at the asset's buy month and stops at its sell month ("Other assets (US only)", "Months").
 
 ## Undo entries for list edits
 

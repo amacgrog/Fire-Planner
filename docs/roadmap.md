@@ -343,8 +343,8 @@ historical and Monte Carlo success rates:
     rows. PR 2 (US V249 / Canada V117, `docs/superpowers/plans/2026-12-16-retirement-year-lookups.md`): the fractional retirement-year lookups: the reserve and retirement-expense sizing (below), the IRMAA appeal's
     retirement event (`ev[E]` on an Int8Array, lost at 65.5), the maintained-reserve rules and glide starting in the last working
     year, the key-years table's retirement row; all to the first whole retired year (`retiredFrom`; `maintainFrom` for the maintained rules,
-    `firstRetiredYear` per person; the build window is unchanged, so at 5.5 the last working year holds the built reserve). PR 3 (open): buy and sell months for the US
-    other assets. Optional hardening once the inputs are whole: `Math.floor` in the RMD / RRIF lookups, a whole `deathYear`.
+    `firstRetiredYear` per person; the build window is unchanged, so at 5.5 the last working year holds the built reserve). PR 3 (done, US V252): buy and sell months for the US
+    other assets (the carry and a linked loan follow the months; the price, the sale and its tax stay the year's). Optional hardening once the inputs are whole: `Math.floor` in the RMD / RRIF lookups, a whole `deathYear`.
   - **Not reachable (checked 2026-12-16): the bridge's `prevProgress` at a fractional window start (US).** On paper the bridge-over
     block's `prevProgress` counts year 0 of a 0.5-4.5 window (0.1 in year 1) though the ramp never ran there, but the block cannot
     run in production: a bridge over inside the window is over at retirement too, which sets the bridge target to 0. Only the

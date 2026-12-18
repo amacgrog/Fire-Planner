@@ -106,6 +106,10 @@ import { rowMonthKeys } from '../../../shared/core/income/year-share.js';
             named.add(li);
           }
         }
+        // Months PR 3: the same reader as rowMonthKeys (a number or a non-blank numeric string); stored only where it is read.
+        const monthOf = (v) => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN),
+          bm = monthOf(x.buyMonth),
+          sm = monthOf(x.sellMonth);
         return {
           name: nameOf(x),
           type,
@@ -120,6 +124,8 @@ import { rowMonthKeys } from '../../../shared/core/income/year-share.js';
           loan,
           owner: x.owner === 'A' || x.owner === 'B' ? x.owner : 'joint',
           priceBasis: x.priceBasis === 'budget' ? 'budget' : 'market',
+          ...(!owned && Number.isInteger(bm) && bm >= 2 && bm <= 12 ? { buyMonth: bm } : {}),
+          ...(typeof sell === 'number' && Number.isInteger(sm) && sm >= 2 && sm <= 12 ? { sellMonth: sm } : {}),
         };
       });
   }
