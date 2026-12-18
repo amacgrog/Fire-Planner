@@ -233,5 +233,17 @@ import { rowMonthKeys } from '../income/year-share.js';
       });
     // Months PR 3: the buy month means something only while the tenure is rent-then-buy.
     if ('buyMonth' in out && out.tenure !== 'rentThenBuy') delete out.buyMonth;
+    // Months PR 3: an other asset's buyMonth means something only on a bought row, sellMonth only on one sold at an age; a kept
+    // month is re-emitted last, buyMonth then sellMonth (a live edit can add them in either order, and the fingerprint is unsorted).
+    if (Array.isArray(out.otherAssets))
+      out.otherAssets = out.otherAssets.map((r) => {
+        if (!r || typeof r !== 'object' || !('buyMonth' in r || 'sellMonth' in r)) return r;
+        const { buyMonth, sellMonth, ...rest } = r;
+        return {
+          ...rest,
+          ...(buyMonth !== undefined && !r.owned ? { buyMonth } : {}),
+          ...(sellMonth !== undefined && typeof r.sell === 'number' ? { sellMonth } : {}),
+        };
+      });
     return out;
   }

@@ -36,9 +36,30 @@ import { planYearShare } from './year-share.js';
   function stubYears(y, share) {
     return y === 0 ? 0 : y - 1 + share;
   }
+  // Months PR 3: the month (1..12) a bought asset is bought in its buy year: buyMonth when the row is not owned and it is an integer 2..12, else 1.
+  export function assetBuyMonth(a) {
+    return !a.owned && Number.isInteger(a.buyMonth) && a.buyMonth >= 2 && a.buyMonth <= 12 ? a.buyMonth : 1;
+  }
+  // Months PR 3: the month (1..12) an asset is sold in its sale year: sellMonth when the row sells at an age and it is an integer 2..12, else 1.
+  export function assetSellMonth(a) {
+    return typeof a.sell === 'number' && Number.isInteger(a.sellMonth) && a.sellMonth >= 2 && a.sellMonth <= 12 ? a.sellMonth : 1;
+  }
   // The yearly carrying cost in today's dollars scaled by the price level, from the buy year through the year before the sale.
-  export function assetCarry(a, ageA, year, factor) {
-    return year >= assetBuyYear(a, ageA) && year < assetSaleYear(a, ageA) ? a.carry * factor : 0;
+  // Months PR 3: the buy year carries the months from the buy month on (over the period's months from `from`, the plan start month in
+  // a stub year 0, else 1) and the sale year the months before the sale month; with no month it is a whole year as before.
+  export function assetCarry(a, ageA, year, factor, from = 1) {
+    const buy = assetBuyYear(a, ageA),
+      sale = assetSaleYear(a, ageA);
+    if (year < buy || year > sale) return 0;
+    if (year === buy) {
+      const b = assetBuyMonth(a);
+      if (b > from) return (a.carry * factor * (13 - b)) / (13 - from);
+    }
+    if (year === sale) {
+      const s = assetSellMonth(a);
+      return s > 1 ? (a.carry * factor * (s - 1)) / 12 : 0;
+    }
+    return a.carry * factor;
   }
   // The share of the row that was the dead partner's: all of it for their own, half of a joint one, none of the other's.
   export function assetDeadShare(a, deceasedIsA, deceasedIsB) {
