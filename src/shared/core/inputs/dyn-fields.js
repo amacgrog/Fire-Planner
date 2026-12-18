@@ -189,6 +189,17 @@ import { storeContext } from '#country/core/seam-storeContext';
     else options[11][0] = '';
     return { key: start ? 'startMonth' : 'endMonth', kind: 'select', numeric: true, blank: true, label: start ? 'Start month' : 'End month', short, options };
   }
+  // Asset months (PR 3): a month select for any key whose blank option is January (an asset's buy and sell months), in the same
+  // option list as the rows' month selects.
+  export function dynMonthField(key, label, short) {
+    const options = MONTH_NAMES.map((n, k) => [String(k + 1), n]);
+    options[0][0] = '';
+    return { key, kind: 'select', numeric: true, blank: true, label, short, options };
+  }
+  // The name of month m (1..12): monthName(4) is 'April'.
+  export function monthName(m) {
+    return MONTH_NAMES[m - 1];
+  }
   // load-time: calls dynRowMonthField (a function of this module), which reads only MONTH_NAMES, a literal declared above; the
   // showIf arrow reads the store only when called.
   // Months PR 3: a later fixed-term loan's start month (the calendar month of the start age's year; blank is January, the whole

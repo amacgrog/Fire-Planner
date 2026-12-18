@@ -4,7 +4,8 @@
 // balance box follow the asset, the asset's note, the principal-0 warning, the buy year's loan cash), a loan renamed (the option
 // follows, the link survives a reload), retyped to a card (the link goes), a removed loan (the link follows; Undo restores both
 // lists), the CSV (72 columns with an asset, 66 without), the print report, the chart subtitle and the net-worth caption, the
-// Sankey of the sale year, a 390x844 layout with two rows open; Canada has no group, no column and the old caption.
+// Sankey of the sale year, the buy and sell month selects (carry by month, the report line, Undo, the row header, hidden for an owned row),
+// a 390x844 layout with two rows open and both month selects shown; Canada has no group, no column and the old caption.
 //   npm run build && node test_other_assets.js
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -312,6 +313,49 @@ async function us(browser) {
   s2 = await st(page);
   check(s2.loans.length === 2 && s2.otherAssets.length === 1 && s2.otherAssets[0].loan === 1, 'Undo restores both lists and the link: loans ' + s2.loans.length + ', link ' + s2.otherAssets[0].loan);
   check((await page.$$('#loanFields .dyn-row')).length === 2 && (await page.inputValue('#asset0Loan')) === '1', 'Undo redraws both lists');
+
+  // ---- 5. Buy and sell months (V252).
+  await reset();
+  await addAsset(page);
+  await set(page, 'asset0Price', '100000');
+  await set(page, 'asset0Carry', '12000');
+  await set(page, 'asset0BuyAge', ageA + 1);
+  check(await shown(page, 'asset0BuyMonth'), 'a bought row shows the Buy month select');
+  check(!(await shown(page, 'asset0SellMonth')), 'the Sell month select is hidden while the asset is kept');
+  // The carry rises with inflation: compare the buy year with the whole-year carry of the next year, in price-level units.
+  const carry0 = (await rows(page))[1].assetCarry;
+  check(carry0 > 12000 && carry0 < 12500, 'no buy month: the buy year carries a whole year (12000 at its price level): ' + carry0);
+  await page.selectOption('#asset0BuyMonth', '4');
+  await page.evaluate(() => window.__test_flushRender());
+  check(Math.abs((await rows(page))[1].assetCarry - carry0 * 0.75) < 1e-6, 'a buy month of April carries 9/12 of the buy year: ' + (await rows(page))[1].assetCarry + ' of ' + carry0);
+  rep = await report(page);
+  check(rep.kv.some((t) => t.includes(`bought in April at ${ageA + 1}`)), 'the report names the buy month: ' + rep.kv.filter((t) => t.startsWith('Other asset')).join(' | '));
+  await page.click('#undoBtn');
+  await page.evaluate(() => window.__test_flushRender());
+  check((await page.inputValue('#asset0BuyMonth')) === '' && (await rows(page))[1].assetCarry === carry0, 'Undo puts the select back on January and the carry back to the whole year');
+  await page.selectOption('#asset0BuyMonth', '4');
+  await page.evaluate(() => window.__test_flushRender());
+  await set(page, 'asset0Sell', ageA + 5);
+  check(await shown(page, 'asset0SellMonth'), 'a sale age shows the Sell month select');
+  await page.selectOption('#asset0SellMonth', '7');
+  await page.evaluate(() => window.__test_flushRender());
+  check((await title(page, 0)) === `Asset 1 · Sold at ${ageA + 5} (July)`, 'the row header names the sell month: ' + (await title(page, 0)));
+  const r5 = await rows(page);
+  check(r5[5].assetCarry / r5[4].assetCarry > 0.45 && r5[5].assetCarry / r5[4].assetCarry < 0.56, 'a sell month of July carries about half a year in the sale year: ' + r5[5].assetCarry + ' vs ' + r5[4].assetCarry);
+  // Both selects shown at 390 px: no sideways scroll.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => window.__test_flushRender());
+  check((await shown(page, 'asset0BuyMonth')) && (await shown(page, 'asset0SellMonth')), 'both month selects are shown at 390 px');
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'no sideways scroll at 390 px with both month selects');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  // "I own it now" hides the buy month and the run equals the same row typed with no buy month.
+  await page.check('#asset0Owned');
+  await page.evaluate(() => window.__test_flushRender());
+  check(!(await shown(page, 'asset0BuyMonth')), 'I own it now hides the Buy month select');
+  const ownedRows = JSON.stringify(await rows(page));
+  await page.evaluate(() => window.__test_editState((s) => { delete s.otherAssets[0].buyMonth; }));
+  check(JSON.stringify(await rows(page)) === ownedRows, 'an owned row runs the same with or without a stored buy month');
+  await page.uncheck('#asset0Owned');
 
   // ---- Mobile: two rows open, no sideways scroll.
   await addAsset(page);

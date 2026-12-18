@@ -75,8 +75,8 @@ import { planStartMonthOf, rowStartMonth } from './year-share.js';
   // One "other loan"'s payment for the year (l: its loanSchedule). In the survivor period the remaining balance is paid off as a
   // lump sum in the year of death (approximating debts settled through probate) and nothing is owed after. A loan that has not
   // started by the death year owes nothing then (its schedule is 0 before its start year; PR 6), nor does one that borrows in
-  // year 0 (PR 7: a named loan of an asset bought this year). A loan named by a sold asset owes nothing from the sale year on
-  // (PR 7: the sale pays its `payoff`), the death year included.
+  // year 0 (PR 7: a named loan of an asset bought this year). A loan named by a sold asset owes nothing after the sale year
+  // (PR 7: the sale pays its `payoff`; the sale year's own pre-sale months are owed, see below).
   // Asset months (PR 3): after the sale year 0; in the sale year (before the death year, or the death year itself) the pre-sale
   // months' payments (payments[endYear]; 0 with no sell month), checked after the survivor rule so a death before the sale year
   // still pays nothing then.

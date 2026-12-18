@@ -3,7 +3,7 @@ import { describe, it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 69;
+const NEW_COUNT = 88;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -158,6 +158,50 @@ describe('the asset row', () => {
     s.otherAssets[1].loan = 0;
     c.expect(dyn.assetLoanOptions(s.otherAssets[1], 1)).toStrictEqual([['-1', 'Cash from savings'], ['0', 'Loan: Boat loan'], ['2', 'Loan: Loan 3']]);
     c.expect(field(dyn.DYN.otherAssets, 'loan').numeric).toBe(true);
+  });
+});
+
+describe('asset months', () => {
+  const LOAN_TXT = "borrows its original principal (today's dollars, rising with inflation).";
+  it('the month selects: Buy month after the buy age (bought rows), Sell month after sell (a sale age), January the blank option', async () => {
+    const { dyn, store } = await setup({ otherAssets: [asset({ sell: 70 })] });
+    const keys = dyn.DYN.otherAssets.fields.map((f) => f.key),
+      a = store.state.otherAssets[0],
+      bm = field(dyn.DYN.otherAssets, 'buyMonth'),
+      sm = field(dyn.DYN.otherAssets, 'sellMonth');
+    c.expect(keys.indexOf('buyMonth')).toBe(keys.indexOf('buyAge') + 1);
+    c.expect(keys.indexOf('sellMonth')).toBe(keys.indexOf('sell') + 1);
+    c.expect([bm.label, bm.short, bm.kind, bm.numeric, bm.blank]).toStrictEqual(['Buy month', "In the buy age's year", 'select', true, true]);
+    c.expect([sm.label, sm.short]).toStrictEqual(['Sell month', "In the sell age's year"]);
+    c.expect(bm.options[0]).toStrictEqual(['', 'January']);
+    c.expect(sm.options[11]).toStrictEqual(['12', 'December']);
+    c.expect([bm.showIf(a), sm.showIf(a)]).toStrictEqual([true, true]);
+    a.owned = true;
+    a.sell = 'keep';
+    c.expect([bm.showIf(a), sm.showIf(a)]).toStrictEqual([false, false]);
+    c.expect(typeof bm.tip).toBe('string');
+    c.expect(typeof sm.tip).toBe('string');
+  });
+  it('rowStatus names the sell month; the notes name the buy and sell months', async () => {
+    const { dyn, store } = await setup({ loans: [loan({})], otherAssets: [asset({ buyAge: 61, sell: 64, loan: 0, price: 300000, name: 'Lake house' })] });
+    const a = store.state.otherAssets[0],
+      [l] = store.state.loans;
+    c.expect(dyn.assetRowStatus(a)).toBe('Sold at 64');
+    a.sellMonth = 7;
+    c.expect(dyn.assetRowStatus(a)).toBe('Sold at 64 (July)');
+    a.sell = 'keep';
+    c.expect(dyn.assetRowStatus(a)).toBe('Kept');
+    a.sell = 64;
+    a.sellMonth = undefined;
+    c.expect(dyn.assetNote(a).text).toBe(`The loan starts when it is bought (at age 61) and ${LOAN_TXT} What is still owed at the sale is paid from the sale.`);
+    a.buyMonth = 4;
+    c.expect(dyn.assetNote(a).text).toBe(`The loan starts when it is bought (in April, at age 61) and ${LOAN_TXT} What is still owed at the sale is paid from the sale.`);
+    c.expect(dyn.assetLoanNote(l).text).toBe('Pays for Lake house: it starts when the asset is bought (in April, at age 61) and ends when it is sold.');
+    a.sellMonth = 7;
+    c.expect(dyn.assetNote(a).text).toBe(`The loan starts when it is bought (in April, at age 61) and ${LOAN_TXT} What is still owed at the sale in July is paid from the sale.`);
+    c.expect(dyn.assetLoanNote(l).text).toBe('Pays for Lake house: it starts when the asset is bought (in April, at age 61) and ends when it is sold in July.');
+    a.buyAge = 50;
+    c.expect(dyn.assetLoanNote(l).text).toBe('Pays for Lake house: it starts when the asset is bought (this April) and ends when it is sold in July.');
   });
 });
 

@@ -682,6 +682,9 @@ Carlo seeds and fingerprints: the keys are left out of `monteCarloSeed` by name)
   the cash is `rent × (b − from) / 12 + payments[year] + (upkeep and property costs) × (13 − b) / 12 + purchase cash` (`from`: the
   plan start month in year 0 of a stub, else 1; Canada nets the FHSA as before); the return takes rent `× (b0 − 1) / 12`, property
   tax `× (13 − b0) / 12` and (US) the year's mortgage interest; `fullYear` (projectedExpense, the reserve sizing) the same by `b0`.
+  **The asset months (US, V252):** an other asset's `buyMonth` / `sellMonth` use the same plan-start clamp (`assetBuyMonth` / `assetSellMonth`,
+  `assetCarry`'s `from`): the carry runs from the buy month to the sell month, and the linked loan starts at the buy month and pays only the months before
+  the sell month in the sale year ([lists.md](lists.md), "Other assets (US only)", "Months").
   Every other year, and every plan without a buy month, runs today's code. `mortgageResultAges` (both engines' results) adds
   `payoffYearIdx` / `payoffCalMonth` (the reading schedule's last payment, null with no payment or still owed), `buyCalMonth`
   (the purchase mortgage's first payment month) and `buyYearIdx` (the purchase's year index, so render never re-derives it), which `#payoffHint` / `#buyPayoffHint` read ("Paid off Oct 2049 (age 57)",
@@ -810,7 +813,7 @@ Carlo seeds and fingerprints: the keys are left out of `monteCarloSeed` by name)
 **Other assets (PR 7, US).** `newAssetRun(inputs)` makes the run's asset object (null with no `otherAssets` rows: every old plan runs its old
 statements only). At the year top, right after the loan re-pricing and before the MAGI passes, `assetYearTop` values each row once for the
 year, sets a bought row's basis in its buy year, resets the dead partner's share of a held row's basis in the death year and reads each named
-loan's payoff (`loans[i].payoff` in the loan's `endYear`, 0 after the death year). It writes only there, once a year, before the passes, so it
+loan's payoff (`loans[i].payoff` in the loan's `endYear`, 0 after the death year; with a sell month it is the balance after the pre-sale months' payments, V252). It writes only there, once a year, before the passes, so it
 needs no snapshot entry and is not module-level (nothing to register in `tests/engine-purity.json`). **Side channel:** `listAmountsForYear`
 keeps its six-key return; the year's asset totals (`yearBuy`, `yearCarry`, `yearSale`, `yearGain`, `yearPayoff`, `yearRest`, `yearSales`) are
 written onto the run's asset object by `assetAmountsForYear` (a fourth key on every return cost about 3.5% on the bench). So `listAmountsForYear`

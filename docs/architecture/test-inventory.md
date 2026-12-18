@@ -702,7 +702,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   guards and defaults (type, `sell` past `buyAge`, `loan` kept only for an existing fixed-term row not already named), the hashes (an empty
   list gives the same Monte Carlo seed and stored-plan fingerprint as no key, a non-empty list moves both, a row name moves neither), and the
   value curves at inflation 0 against hand figures (an owned property, a market and a budget purchase with growth not 0, a vehicle at 15%),
-  plus `assetCarry`, `assetDeadShare` and `assetGain`. `tests/unit/us/other-assets-run.test.js` (US) — the year loop:
+  plus `assetCarry`, `assetDeadShare` and `assetGain`. `tests/unit/us/asset-months.test.js` (US; fractional-age PR 3) — the buy and sell months: the carry by month, the linked loan's start and stop, the stub clamp, the survivor rules and the hashes. `tests/unit/us/other-assets-run.test.js` (US) — the year loop:
   an owned property's sale gives the same `tax` and `magi` as the same plan with a one-time gain row, a vehicle sale adds no tax, the purchase
   in `lumpExpense`, the carrying cost in `extraExpense`, `total`, `estate.otherAssets` and `afterTaxEndValueUS`, a named loan's cash, its
   payoff taken from the sale and the rest the sale's tax-free part cannot cover (an underwater sale or a low basis) in `lumpExpense`, a death before and in the sale year (the balance paid once), a purchase
