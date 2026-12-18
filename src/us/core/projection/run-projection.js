@@ -3841,6 +3841,18 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         const r = runSourceFor(ctxFor(planMode, plan, ins));
         return runProjection(r.ctx, { mode: r.mode, source: r.source, retireAgeA: ins.retireAgeA, retireAgeB: ins.retireAgeB });
       };
+    // Whether a conversion trial's own run left a line target of its `conv` unreachable (plan 2026-12-17-no-fallen-line-targets.md):
+    // some row's age holds a line (`{ id, ret, side }`) and the row's convChoice is CONV_FELL_CHOICE (its kept pass converted the
+    // plain bracket fill). Such a trial is never accepted (the pass's walk, its all-none candidate and the refinement sweep's trialAt),
+    // so no returned plan names a line its year does not follow; dropping the entry afterwards would not do: a fallen year is not the
+    // plain year (the per-pass resolution converges at another MAGI point), so the plan's measure would change. No run: reads the rows.
+    const lineFell = (conv, sim) => {
+      for (const r of sim.rows) {
+        const t = conv[r.age];
+        if (t != null && typeof t === 'object' && r.convChoice === CONV_FELL_CHOICE) return true;
+      }
+      return false;
+    };
     // The cliff plan ranks and reports through the registry's endValue and lifetimeCost (priced with runCtx, as before). It names
     // endValue explicitly; step 4 passes the saved objective here.
     // cost: lifetime tax plus healthcare in today's dollars (the sum tests/solver_scan.js takes); a settled row adds its return's
@@ -4028,7 +4040,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     // the proposal is one `choose` run at `bracket` with the levers `pLev` and `conv: {}`; its shortlist (cliffConvShortlist: each
     // priced year's best target other than the bracket and none) is walked by age ascending from `base` (`cur`: its guard intents,
     // family, orders and splits held throughout, conv empty). Each age adds its target to cur's conv for one `apply` run, at most
-    // CONV_RUN_BUDGET runs (ctx.test.convRunBudget, a Vitest seam, when set), and the trial becomes cur only by greedyAccepts. The
+    // CONV_RUN_BUDGET runs (ctx.test.convRunBudget, a Vitest seam, when set), and the trial becomes cur only by greedyAccepts, never
+    // when a line target of its conv fell back in its run (lineFell; the run still counts as tried). The
     // final cur stands, when it holds a target, only by bracketCandidateBetter over `base`, so the pass never depletes or first
     // draws on the house earlier. It returns the pass's final measure (`best`: cur when kept, else `base`) and its report: the
     // shortlist's size (`proposed`), the apply runs (`tried`), the ages accepted, whether the budget left ages untried, whether
@@ -4062,11 +4075,14 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         noneTried = 0,
         accepted = 0,
         budgetHit = false;
-      const trialMeasure = (trialConv) => measure(cur.family, cur.intents, run('apply', makePlan({ bracket, bracketFrom: from, mult: useMult, intents: cur.intents, family: cur.family, orders: cur.orders, orderPhases: cur.orderPhases, splits: cur.splits, conv: trialConv })), cur.orders, cur.splits, trialConv);
+      const trialMeasure = (trialConv) => {
+        const sim = run('apply', makePlan({ bracket, bracketFrom: from, mult: useMult, intents: cur.intents, family: cur.family, orders: cur.orders, orderPhases: cur.orderPhases, splits: cur.splits, conv: trialConv }));
+        return lineFell(trialConv, sim) ? null : measure(cur.family, cur.intents, sim, cur.orders, cur.splits, trialConv);
+      };
       const attempt = (trialConv) => {
         const m = trialMeasure(trialConv);
         tried++;
-        if (greedyAccepts(m, cur)) {
+        if (m !== null && greedyAccepts(m, cur)) {
           cur = m;
           conv = trialConv;
           accepted++;
@@ -4101,7 +4117,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         const trial = { ...conv };
         for (const a of rest) trial[a] = 'none';
         const m = trialMeasure(trial);
-        if (greedyAccepts(m, cur)) {
+        if (m !== null && greedyAccepts(m, cur)) {
           cur = m;
           conv = trial;
           allNoneAges = rest;
@@ -4447,8 +4463,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // bracket)). At each age, ascending, refineTargets' targets for its entry in conv (the bracket's ladder neighbours, 'none', the
         // plan's own line targets, and null: back to the plain bracket conversion) are tried, one `apply` run each (trialAt: the start's
         // guard intents, family, orders and splits held at the sweep's bracket, only conv changed), and the age's best trial by
-        // greedyAccepts (chained from the plan the sweep holds) becomes it (a trial in which a line target the sweep set fell back to the
-        // bracket fill is never accepted: the row's convChoice is CONV_FELL_CHOICE; review 2026-12-17, M1); at most REFINE_RUN_BUDGET runs a sweep
+        // greedyAccepts (chained from the plan the sweep holds) becomes it (a trial in which any line target of its conv fell back to the
+        // bracket fill is never accepted: lineFell; review 2026-12-17, M1, and 2026-12-17-no-fallen-line-targets.md); at most REFINE_RUN_BUDGET runs a sweep
         // (ctx.test.refineRunBudget, a Vitest seam, when set). The swept plan is kept only by bracketCandidateBetter over the plan it
         // started from, so the plan never ends earlier or lower. When `final` is null the start may be a `choose`-measured best that
         // trialAt would not reproduce: harmless, each trial is measured by its own `apply` run and the keep rule compares against the
@@ -4467,17 +4483,12 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // nothing kept, 'on', 'off' or 'unrefined') }.
         const doRefine = refine === null ? (sMode === 'quick' ? REFINE_QUICK : sMode === 'thorough' && REFINE_THOROUGH) : refine;
         if (doRefine) {
-          // One trial's measure, or null when a line target the sweep set (an entry of `conv` that is a line and differs from the
-          // start's) fell back in the run: that year converted the plain bracket fill, so the line would be kept for a run that
-          // never followed it (and a historical or Monte Carlo path where the line exists would follow the line, not the measured fill).
+          // One trial's measure, or null when a line target of `conv` (any, the start's own included: another age's change can make
+          // it unreachable) fell back in the run (lineFell): that year converted the plain bracket fill, so the line would be kept for
+          // a run that never followed it (and a historical or Monte Carlo path where the line exists would follow the line).
           const trialAt = (base, conv, bracket) => {
-            const sim = run('apply', makePlan({ bracket, bracketFrom: from, mult: useMult, intents: base.intents, family: base.family, orders: base.orders, orderPhases: base.orderPhases, splits: base.splits, conv })),
-              was = base.conv || {};
-            for (const r of sim.rows) {
-              const t = conv[r.age];
-              if (t != null && typeof t === 'object' && r.convChoice === CONV_FELL_CHOICE && JSON.stringify(t) !== JSON.stringify(was[r.age])) return null;
-            }
-            return measure(base.family, base.intents, sim, base.orders, base.splits, conv);
+            const sim = run('apply', makePlan({ bracket, bracketFrom: from, mult: useMult, intents: base.intents, family: base.family, orders: base.orders, orderPhases: base.orderPhases, splits: base.splits, conv }));
+            return lineFell(conv, sim) ? null : measure(base.family, base.intents, sim, base.orders, base.splits, conv);
           };
           // the distinct line targets of a conv map, in ascending age order of first use
           const linesOf = (conv) => {

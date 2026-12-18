@@ -551,7 +551,14 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   `" (Partner B's return)"` for a per-return line), or `'the bracket conversion (target not reachable this year)'` when the kept pass fell
   back. A per-pass resolution means a year whose early passes carried a line and whose kept pass did not is not bit-identical to
   the unsized year (the conversion is; `tests/unit/us/conversion-apply.test.js` (h)): on a fallback only the amount, the bracket
-  conversion, is reproduced, not the whole unsized year (Fable M-5).
+  conversion, is reproduced, not the whole unsized year (Fable M-5). Measured (2026-12-17, household N of
+  `tests/unit/us/conversion-line-fell.test.js`): a Medicaid line at 58 that fell back converted 0 as the plain year does, but the
+  year converged at another MAGI point and the end value differed by $100.33 from dropping the entry. So no planning step keeps a
+  fallen line and no step can drop one afterwards without re-measuring: a trial whose own run leaves any line entry of its `conv`
+  fallen back (`lineFell` in `computeCliffPlan`, a scan of the trial's rows) is never accepted, by the pass's walk, its all-none
+  candidate or the refinement sweep (plan `docs/superpowers/plans/2026-12-17-no-fallen-line-targets.md`, US V251). Before it, the
+  walk accepted such a trial whenever the fallen run beat `cur` by more than $1, in every start-search mode; the summary then named
+  a line the year never followed, and a historical or Monte Carlo path where the line exists would follow the line instead.
 
 ### `choose`: the choice at the bracket phase and the sized phase (Task 2)
 
@@ -626,7 +633,8 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   measured by `measure` with that conv), at most `CONV_RUN_BUDGET` (24, a primitive engine constant: `tests/engine_purity.js` lists
   only object-holding bindings, so it is not in `tests/engine-purity.json`) runs; the Vitest seam `ctx.test.convRunBudget` (always null from `storeRunContext`) overrides it. The last `NO_TEST` field, `startCheck` (`'drop'` | `'revert'` | null; Vitest only, null from `storeRunContext`), forces the start search's toggle check onto its two fallback branches (below); after it, `refineRunBudget` (null: `REFINE_RUN_BUDGET`; Vitest only) caps the refinement sweep and `refineCheck` (null; Vitest only) forces its lever rule's later branches (below). The
   trial becomes `cur` only by `greedyAccepts(m, cur)` (`solver.js`): no earlier depletion and no earlier first home draw (null: never),
-  and a later depletion, or a later first draw, or a score more than $1 above. The guard intents, orders and splits stay cur's: the
+  and a later depletion, or a later first draw, or a score more than $1 above; never a trial whose run leaves a line entry of its
+  `conv` fallen back (`lineFell`, above under "Counters and the row"; the run still counts as `tried`). The guard intents, orders and splits stay cur's: the
   pass changes only `conv`. Each acceptance is at least as good as cur on both ages, so the pass never brings either earlier.
   **Then the `none` ages** (S2, spec 4.2: added after today's walk, so the shortlist's proposals and their budget are untouched):
   with the budget left (one `tried` count for both walks), each age of `cliffConvNone` adds `'none'` at that age to cur's conv for
@@ -740,11 +748,12 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   ladder neighbours, then `'none'`, then the lines; for a ladder string: its neighbours, the lines, `null`; for a line: `'none'`,
   `'b' + bracket`, the other lines, `null`. Each target is one `apply` run (`trialAt`: the start's guard intents, family, orders
   and splits at the sweep's bracket, only `conv` changed, measured as the pass measures), and the age's best trial by `greedyAccepts` (chained from the
-  sweep's current plan) becomes it. A trial in which a line target the sweep set (an entry that is a line and differs from the
-  start's) fell back in its run (the row's `convChoice` is `CONV_FELL_CHOICE`, "the bracket conversion (target not reachable this
-  year)": the year converted the plain bracket fill) is never accepted: otherwise it ties `null` (the same run) and stays, so the
-  summary names a line the year never followed, and a historical or Monte Carlo path where the line exists would follow it instead
-  of the measured fill (review 2026-12-17, M1; test (q), household Q). Dropping the trial, not reordering the targets: an age with no
+  sweep's current plan) becomes it. A trial in which any line target of its `conv` fell back in its run (`lineFell`: the row's
+  `convChoice` is `CONV_FELL_CHOICE`, "the bracket conversion (target not reachable this year)": the year converted the plain bracket
+  fill) is never accepted, so the summary never names a line the year does not follow, and a historical or Monte Carlo path where the
+  line exists cannot follow it instead of the measured fill (review 2026-12-17, M1; test (q), household Q). Any line, the start's own
+  included (until 2026-12-17-no-fallen-line-targets.md, V251, only a line the sweep set: an unchanged line made unreachable by
+  another age's change could stay). Dropping the trial, not reordering the targets: an age with no
   entry has no `null` to try first, and the start's measure need not be `trialAt`'s. At most `REFINE_RUN_BUDGET` (128 per sweep, a primitive constant; the Vitest seam
   `ctx.test.refineRunBudget`, null from `storeRunContext`, overrides it) runs. The swept plan is kept only by
   `bracketCandidateBetter` over the start, so it never ends earlier or lower; a kept sweep sets `final` (appended to the candidates
@@ -770,14 +779,17 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
   `'off'`) clears `noConvKept` on the report that is `sized`. So "never worse than `refine: false`" holds against the same planning
   with `refine: false` unless `via` is `'off'`, and then against the levers-off planning with `refine: true` (the plan is toggle
   off's refined plan). Measured on household R (`tests/unit/helpers/refine-household.json`, 2026-12-16): with the mix off the sweep's
-  greedy walk gains about 0.064%, under the 0.1% keep margin (not kept); with the mix on two sweeps run (toggle on's end holds the
-  lever plan) and toggle on's is kept (about 0.157%, `via: 'on'`); with a crash at 50 the ends are one object and the one sweep is
-  kept (`via: 'on'`). In the Vitest suite only household W reaches `'off'` on its own, and none reaches `'unrefined'` (the 6 scan-grid households and H keep no sweep);
+  greedy walk gained about 0.064%, under the 0.1% keep margin (not kept); with the mix on two sweeps ran (toggle on's end holds the
+  lever plan) and toggle on's was kept (about 0.157%, `via: 'on'`), but that plan held a Medicaid line at 55 that fell back (the
+  start's own line, made unreachable by `'none'` at 53). Since the no-fallen-line rule (V251, above) the sweeps take another greedy
+  path: with the mix off it keeps about +0.133%, and with the mix on the plan is toggle off's refined one (`via: 'off'`); household
+  R45 (R with conversions from 45) now holds the two-sweep `via: 'on'` case (+0.21% over `refine: false`, toggle off's sweep keeps
+  nothing). With a crash at 50 the ends are one object and the one sweep is kept (`via: 'on'`). In the Vitest suite households W and R reach `'off'` on their own, and none reaches `'unrefined'` (the 6 scan-grid households and H keep no sweep);
   `tests/conversion_refine.js` (Task 3) found both on its working-years grid: household W (R's fields with the 401(k) A at $300,000,
   spending $40,000 and conversions from 45) reaches `'off'` (test (o)), and two others reach `'unrefined'` with toggle off's sweep kept.
   The Vitest seam `ctx.test.refineCheck` (`'unrefined'` | `'off'` | null, null from `storeRunContext`; it acts only once a sweep kept
   a plan) forces them: `'unrefined'` makes the `'on'` check fail, `'off'` makes it and the `'unrefined'` stand check fail (the
-  `!offR.kept` step stays: with toggle off's sweep kept nothing there is no refined toggle-off plan to pick). On R with the mix on
+  `!offR.kept` step stays: with toggle off's sweep kept nothing there is no refined toggle-off plan to pick). On R45 with the mix on
   toggle off's sweep keeps nothing, so both seams give `'unrefined'`; `'off'` is reached by household W without a seam (test (o)).
 - **The keep rule.** When an age or the all-none candidate was accepted, the final `cur` replaces the automatic best only by `bracketCandidateBetter(cur,
   best)`. Not kept: the plan and report are the unsized ones byte for byte, plus `report.sized` (the CA couple: about +0.01%, under
