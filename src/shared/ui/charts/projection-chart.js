@@ -2,7 +2,7 @@
 
 import { logScale } from '../../core/chart-prefs.js';
 import { compact } from '../../core/format/numbers.js';
-import { xAxisLabel, displayValue } from '../../core/format/charts.js';
+import { ageAxisTicks, displayValue, logTicks, niceTicks } from '../../core/format/charts.js';
 import { marketScenarioWindows, unionWindows } from '../../core/format/market-scenario-text.js';
 import { state } from '../../core/store.js';
 import { scenarioSnapshot } from '../plans/market-scenario-snapshot.js';
@@ -43,9 +43,8 @@ import { chartAxisColor, chartGridColor, chartZeroLineColor, isDarkTheme } from 
     ctx.strokeStyle = chartGridColor();
     ctx.lineWidth = 1;
     if (logScale) {
-      for (let i = 0; i <= 6; i++) {
-        const val = Math.pow(10, logMin + (logMax - logMin) * (i / 6)),
-          yy = y(val);
+      for (const val of logTicks(floor, Math.pow(10, logMax))) {
+        const yy = y(val);
         ctx.beginPath();
         ctx.moveTo(p.l, yy);
         ctx.lineTo(w - p.r, yy);
@@ -55,9 +54,8 @@ import { chartAxisColor, chartGridColor, chartZeroLineColor, isDarkTheme } from 
         ctx.fillText(compact(val), p.l - 9, yy);
       }
     } else {
-      for (let i = 0; i <= 5; i++) {
-        const val = min + (max - min) * (i / 5),
-          yy = y(val);
+      for (const val of niceTicks(min, max, 5)) {
+        const yy = y(val);
         ctx.beginPath();
         ctx.moveTo(p.l, yy);
         ctx.lineTo(w - p.r, yy);
@@ -67,14 +65,12 @@ import { chartAxisColor, chartGridColor, chartZeroLineColor, isDarkTheme } from 
         ctx.fillText(compact(val), p.l - 9, yy);
       }
     }
-    Array.from({ length: 7 }, (_, i) => Math.round(state.ageA + (maxAge - state.ageA) * (i / 6)))
-      .filter((v, i, a) => a.indexOf(v) === i)
-      .forEach((age) => {
-        ctx.fillStyle = chartAxisColor();
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        ctx.fillText(xAxisLabel(age), x(age), h - p.b + 10);
-      });
+    ageAxisTicks(state.ageA, maxAge).forEach(({ age, label }) => {
+      ctx.fillStyle = chartAxisColor();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(label, x(age), h - p.b + 10);
+    });
     if (!logScale) {
       const zero = y(0);
       ctx.strokeStyle = chartZeroLineColor();

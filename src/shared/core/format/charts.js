@@ -21,6 +21,37 @@ import { CURRENT_YEAR } from '../inputs/current-year.js';
     if (chartXAxisMode === 'year') return CURRENT_YEAR + Math.round(age - state.ageA);
     return Math.round(age);
   }
+  // Round tick values for a linear axis: the multiples, inside [min, max], of the smallest step of 1, 2, 2.5 or 5 x 10^n that
+  // gives at most `target` intervals over the range (integer: no 2.5, for ages and years). A gridline then reads $2M, not $2.3M.
+  export function niceTicks(min, max, target, integer = false) {
+    const span = max - min;
+    if (!(span > 0)) return [min];
+    const raw = span / target,
+      mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = (integer ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10]).map((m) => Math.max(integer ? 1 : 0, m * mag)).find((s) => s >= raw);
+    const out = [];
+    for (let k = Math.ceil(min / step - 1e-9); k * step <= max + step * 1e-9; k++) out.push(k * step === 0 ? 0 : k * step);
+    return out;
+  }
+  // Tick values for a log axis over [lo, hi]: the powers of ten inside it, with the 2x and 5x of each decade added when fewer
+  // than four powers fit.
+  export function logTicks(lo, hi) {
+    const out = [];
+    const mults = Math.floor(Math.log10(hi) + 1e-9) - Math.ceil(Math.log10(lo) - 1e-9) + 1 < 4 ? [1, 2, 5] : [1];
+    for (let e = Math.floor(Math.log10(lo)); Math.pow(10, e) <= hi; e++)
+      for (const m of mults) {
+        const v = m * Math.pow(10, e);
+        if (v >= lo * (1 - 1e-9) && v <= hi * (1 + 1e-9)) out.push(v);
+      }
+    return out;
+  }
+  // The x-axis ticks of an age-scaled chart as { age, label }: round values in the units the axis shows (Partner A's age,
+  // Partner B's age or the calendar year), mapped back to Partner A's age for the pixel position.
+  export function ageAxisTicks(startAge, endAge, target = 6) {
+    const lo = xAxisLabel(startAge),
+      shift = lo - startAge;
+    return niceTicks(lo, lo + (endAge - startAge), target, true).map((label) => ({ age: label - shift, label }));
+  }
   export const cagrColors = [
     '#b91c1c',
     '#dc2626',
