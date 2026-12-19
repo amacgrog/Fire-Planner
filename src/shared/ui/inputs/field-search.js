@@ -4,8 +4,7 @@ import { escapeHtml } from '../../core/format/numbers.js';
 // mainLabelText reads the label's own text, not its full textContent: blurbs that mention "income" made a search for "income" match ~20 fields.
 import { groupBreadcrumb, mainLabelText } from './field-edit.js';
 import { activeCategory, setActiveCategory } from './category-rail.js';
-import { fieldLandingTop } from '../layout/layout-metrics.js';
-import { setMobileView } from '../layout/mobile-view.js';
+import { revealField } from './reveal-field.js';
 
   export function wireFieldSearch() {
     // Sidebar field search: highlights every field whose label matches the
@@ -63,36 +62,6 @@ import { setMobileView } from '../layout/mobile-view.js';
         if (idx >= 0 && buttons[idx]) buttons[idx].scrollIntoView({ block: 'nearest' });
         activeIndex = idx;
       }
-      // Opens every ancestor group (not just the nearest — see groupBreadcrumb
-      // above), scrolls the field into the upper third of the viewport, and
-      // focuses its input — the same landing spot/flash-highlight idiom
-      // jumpToEstimateField() uses for the guided estimated-fields review,
-      // reused here rather than re-deriving a second version of the same
-      // "reveal and focus a sidebar field" logic.
-      function jumpToSearchField(fieldEl) {
-        // Same reset as jumpToEstimateField() — a search hit from a
-        // category other than the one currently filtered would otherwise
-        // be scrolled/focused inside a display:none group.
-        if (typeof setActiveCategory === 'function' && activeCategory !== 'all') setActiveCategory('all');
-        let g = fieldEl.parentElement ? fieldEl.parentElement.closest('details.group') : null;
-        while (g) {
-          if (!g.open) g.open = true;
-          g = g.parentElement ? g.parentElement.closest('details.group') : null;
-        }
-        setMobileView('inputs');
-        fieldEl.classList.add('flash-highlight');
-        setTimeout(() => fieldEl.classList.remove('flash-highlight'), 2600);
-        requestAnimationFrame(() => {
-          const isMobile = window.matchMedia('(max-width:820px)').matches;
-          const scrollEl = isMobile ? null : document.querySelector('.panel');
-          const rect = fieldEl.getBoundingClientRect();
-          const delta = rect.top - fieldLandingTop(scrollEl);
-          if (isMobile || !scrollEl) window.scrollBy({ top: delta, behavior: 'smooth' });
-          else scrollEl.scrollBy({ top: delta, behavior: 'smooth' });
-        });
-        const focusable = fieldEl.querySelector('input,select,textarea');
-        if (focusable) focusable.focus({ preventScroll: true });
-      }
       // Selecting a result used to clear the search box and call endSearch()
       // — restoring every hidden field and the groups' pre-search open state
       // — before jumping to the picked field. That threw away the whole point
@@ -105,7 +74,9 @@ import { setMobileView } from '../layout/mobile-view.js';
       // matching field from the same search without retyping it.
       function selectResult(fieldEl) {
         hideResults();
-        jumpToSearchField(fieldEl);
+        // While a query is typed the pills' filter is off, so the matches of every category stay listed.
+        if (activeCategory !== 'all') setActiveCategory('all');
+        revealField(fieldEl);
       }
       function endSearch() {
         panelFields().forEach((el) => el.classList.remove('field-match', 'field-hidden'));

@@ -4,7 +4,7 @@ import { escapeHtml } from '../../../shared/core/format/numbers.js';
 import { state } from '../../../shared/core/store.js';
 import { applyEdit } from '../../../shared/core/edits.js';
 import { bondSizingNet, getBondYears } from '../../../shared/core/projection/year-factors.js';
-import { revealField } from '../../../shared/ui/inputs/estimate-review.js';
+import { revealField } from '../../../shared/ui/inputs/reveal-field.js';
 import { saveInputs } from '../../../shared/ui/plans/autosave.js';
 import { scenarioSnapshot } from '../../../shared/ui/plans/market-scenario-snapshot.js';
 import { movePreview } from '../../../shared/ui/plans/move-preview-snapshot.js';

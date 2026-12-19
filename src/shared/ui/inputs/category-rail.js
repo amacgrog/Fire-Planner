@@ -47,6 +47,10 @@
       if (panel) panel.scrollTop = 0;
     }
   }
+  // The section (data-cat) of the top-level group an element is in, or null; a nested group resolves to its top-level one.
+  export function sectionOf(el) {
+    return el?.closest('#categoryFields > details.group')?.dataset.cat ?? null;
+  }
   export function wireCategoryRail() {
     document.getElementById('categoryRail')?.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-cat]');

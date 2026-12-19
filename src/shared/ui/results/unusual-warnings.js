@@ -6,7 +6,8 @@ import { mode, state } from '../../core/store.js';
 import { fieldName } from '../inputs/field-edit.js';
 import { saveInputs } from '../plans/autosave.js';
 import { dismissFirstRunBanner } from '../plans/saved-plan.js';
-import { setMobileView, switchToDashboardTab } from '../layout/mobile-view.js';
+import { switchToDashboardTab } from '../layout/mobile-view.js';
+import { revealField } from '../inputs/reveal-field.js';
 import { render } from '#country/ui/seam-render';
 
   // The warning's ✓ dismisses it and, as it always did (the button also has the estimate badge's class), confirms the estimate too:
@@ -22,36 +23,6 @@ import { render } from '#country/ui/seam-render';
     if (est) dismissFirstRunBanner();
     saveInputs();
     return true;
-  }
-  // Same landing/scroll/flash idiom as jumpToEstimateField, duplicated
-  // rather than shared: it has no reviewingFieldId-style guided-review
-  // state to track, and per this file's own "simulate()/simulateHistorical()
-  // duplication trap" note, two independently-evolving features are safer
-  // kept as separate small functions than coupled through one shared one.
-  function jumpToUnusualField(id) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    setMobileView('inputs');
-    const group = el.closest('details.group');
-    if (group && !group.open) group.open = true;
-    const fieldEl = el.closest('.field, .range-field') || el;
-    fieldEl.classList.add('flash-highlight');
-    setTimeout(() => fieldEl.classList.remove('flash-highlight'), 2600);
-    requestAnimationFrame(() => {
-      const isMobile = window.matchMedia('(max-width:820px)').matches;
-      const scrollEl = isMobile ? null : document.querySelector('.panel');
-      const rect = fieldEl.getBoundingClientRect();
-      const viewportH = isMobile
-        ? window.innerHeight
-        : scrollEl
-          ? scrollEl.clientHeight
-          : window.innerHeight;
-      const targetTop = viewportH * 0.3;
-      const delta = rect.top - targetTop;
-      if (isMobile || !scrollEl) window.scrollBy({ top: delta, behavior: 'smooth' });
-      else scrollEl.scrollBy({ top: delta, behavior: 'smooth' });
-    });
-    el.focus({ preventScroll: true });
   }
   // load-time: an empty Set; reads nothing.
   // Tracks which flagged ids were already showing as of the *previous*
@@ -127,7 +98,7 @@ import { render } from '#country/ui/seam-render';
         return;
       }
       const jumpBtn = e.target.closest('.unusual-jump');
-      if (jumpBtn) jumpToUnusualField(jumpBtn.dataset.field);
+      if (jumpBtn) revealField(jumpBtn.dataset.field);
     });
     // The one non-passive cue: a brief "Unusual value" note right under the
     // field, shown only once the person actually leaves it (focusout, not
@@ -155,7 +126,7 @@ import { render } from '#country/ui/seam-render';
       document.getElementById('unusualToast').hidden = true;
       clearTimeout(unusualToastTimer);
       const first = computeUnusualAssumptions()[0];
-      if (first) jumpToUnusualField(first.id);
+      if (first) revealField(first.id);
       else switchToDashboardTab();
     });
     document.getElementById('unusualToastClose')?.addEventListener('click', () => {

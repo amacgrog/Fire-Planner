@@ -1,7 +1,7 @@
 // Wiring for the Roth conversion bracket card (it renders when opened) and its "No conversions" suggestion's field link
 
 import { render } from './render.js';
-import { revealField } from '../../../shared/ui/inputs/estimate-review.js';
+import { revealField } from '../../../shared/ui/inputs/reveal-field.js';
 
   export function wireRothOptimizerControls() {
     document.getElementById('rothOptimizerCard').addEventListener('toggle', (e) => {

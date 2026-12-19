@@ -31,6 +31,7 @@ import { computeRothOptimizer } from '#country/ui/seam-computeRothOptimizer';
 import { storeContext } from '#country/core/seam-storeContext';
 import { FIELDS } from '#country/ui/seam-FIELDS';
 import { fieldName } from './inputs/field-edit.js';
+import { revealField } from './inputs/reveal-field.js';
 
   // The country's part of the analysis bundle, set by the country installer (assignCountryAnalysis):
   // { renderChartView, cagrSims() } and, US only, begin() and once().
@@ -132,6 +133,8 @@ import { fieldName } from './inputs/field-edit.js';
   }
 
   export function installSharedTestHooks() {
+    // Shows a field the way every jump link does (its section, its groups, the phone's inputs view, focus).
+    window.__test_revealField = (id) => revealField(id);
     // Test-only exports for the Playwright scripts (the root test_*.js and
     // tests/*.js), which drive the engine and re-score runs in ways the DOM
     // alone cannot (they were added for the per-year optimizer's brute-force
