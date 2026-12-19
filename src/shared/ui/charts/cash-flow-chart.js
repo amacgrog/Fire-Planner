@@ -415,7 +415,7 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
     }
     ctx.strokeStyle = chartGridColor();
     ctx.lineWidth = 1;
-    for (const val of niceTicks(bottom, top, inout ? 6 : 5)) {
+    for (const val of niceTicks(bottom, top, inout ? 10 : 5)) {
       const yy = y(val);
       ctx.beginPath();
       ctx.moveTo(p.l, yy);
