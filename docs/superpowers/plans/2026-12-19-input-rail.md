@@ -22,7 +22,8 @@ comments in `src/shared/ui/inputs/category-rail.js` and `src/shared/styles/style
 `docs/architecture/inputs-and-ui.md`, `lists.md`, `us-health.md`, `test-inventory.md`, `docs/reference.md`. Full plan below.
 
 **PR 2: the rail and the docked panel, desktop and phone together (US V257, Canada V122) [owner].** One PR, so that no
-release has the rail on desktop and the old tabs and pills on the phone.
+release has the rail on desktop and the old tabs and pills on the phone. **Its full plan is
+`docs/superpowers/plans/2026-12-19-input-rail-pr2.md`**; the outline below is the summary it was written from.
 
 *Desktop, above 820 px.* `#categoryRail` moves out of `.panel-body` into a new wrapper inside `.app`, after the top bar,
 whose children are the rail and `<main>` (both shells; the nav and the SVG symbols in a shared partial). The rail is flush
