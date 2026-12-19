@@ -135,6 +135,49 @@ async function runSuite(file) {
     const spendingShown = groups.filter((g) => g.cat === 'spending').every((g) => g.shown);
     ok('a filter chosen at mobile width survives resizing up to desktop', spendingShown, groups);
   });
+
+  // 8. A category of one closed group (Advanced, Other items) opens it on a
+  // rail click, so the panel is not one collapsed heading; a category of
+  // several groups keeps each group as it was; nothing is saved.
+  await withPage(file, DESKTOP, async (page) => {
+    const saved = () => page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])));
+    const before = await saved();
+    const openOf = (cat) => page.evaluate((c) =>
+      Array.from(document.querySelectorAll(`#categoryFields > details.group[data-cat="${c}"]`)).map((g) => g.open), cat);
+    const lone = { advanced: await openOf('advanced'), extra: await openOf('extra') };
+    ok('Advanced and Other items each start as one closed group', lone.advanced.length === 1 && !lone.advanced[0]
+      && lone.extra.length === 1 && !lone.extra[0], lone);
+    for (const cat of ['advanced', 'extra']) {
+      await page.click(`#categoryRail button[data-cat="${cat}"]`);
+      const open = await openOf(cat);
+      ok(`clicking "${cat}" opens its one group`, open.length === 1 && open[0] === true, open);
+    }
+    const incomeBefore = await openOf('income');
+    await page.click('#categoryRail button[data-cat="income"]');
+    const incomeAfter = await openOf('income');
+    ok('clicking a category of several groups leaves each group as it was',
+      incomeBefore.length > 1 && JSON.stringify(incomeBefore) === JSON.stringify(incomeAfter), { incomeBefore, incomeAfter });
+    await page.waitForTimeout(600);
+    ok('opening a group writes nothing to localStorage', (await saved()) === before);
+  });
+
+  // 9. US: the filing-status choice sits below its label, so "Two single
+  // filers" stays on one line at desktop width (it wrapped to three lines
+  // in the 116 px input column), and fits at 390 px.
+  if (file === 'Planner_US.html') {
+    for (const [name, vp] of [['desktop', DESKTOP], ['390 px', MOBILE]]) {
+      await withPage(file, vp, async (page) => {
+        const m = await page.evaluate(() => {
+          const b = document.getElementById('singleBtn');
+          const lh = parseFloat(getComputedStyle(b).lineHeight) || 20;
+          return { h: b.getBoundingClientRect().height, lh, text: b.textContent,
+            overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth };
+        });
+        ok(`"Two single filers" is on one line at ${name}`, m.h < 2 * m.lh + 16, m);
+        ok(`no horizontal overflow with the filing choice at ${name}`, m.overflow === false);
+      });
+    }
+  }
 }
 
 (async () => {

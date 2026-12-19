@@ -50,6 +50,18 @@
   export function wireCategoryRail() {
     document.getElementById('categoryRail')?.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-cat]');
-      if (btn) setActiveCategory(btn.dataset.cat, { scrollToRail: true });
+      if (!btn) return;
+      setActiveCategory(btn.dataset.cat, { scrollToRail: true });
+      openLoneGroup(btn.dataset.cat);
     });
+  }
+  // A category of one group (Advanced, Other items, Housing, ...) that is
+  // closed would show a single collapsed heading in an empty panel, which
+  // reads as broken: open it. Only on a rail click (a jump or search sets
+  // 'all'), and only the page: a group's open state is never saved.
+  function openLoneGroup(cat) {
+    if (cat === 'all') return;
+    const shown = [...document.querySelectorAll('#categoryFields > details.group')]
+      .filter(group => group.dataset.cat === cat);
+    if (shown.length === 1) shown[0].open = true;
   }

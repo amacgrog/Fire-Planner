@@ -135,7 +135,7 @@ keep separate data; use scenario export and import to move a plan between copies
 
 **Ease of use**
 - A guided setup wizard in three steps (the basics, your balances with the Roth basis in the US, then "What are you trying to decide?", where the goals you tick turn on the matching feature and choose what the guidance card asks about first), a field search, short field descriptions with info bubbles, and summaries on collapsed
-  sections. On desktop the search bar and the category pills fold away under a button beside the sidebar's collapse
+  sections. A category pill that holds a single section opens it. On desktop the search bar and the category pills fold away under a button beside the sidebar's collapse
   button, and each dashboard banner (the verdict, the moves, the goal answers, "Fill these in next", "Worth a second
   look") folds to its headline with the arrow in its corner; both choices are remembered in this browser.
 - Markers for fields still at their example values, and a warning for modeling assumptions outside a realistic range.
