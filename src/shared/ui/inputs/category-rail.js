@@ -55,7 +55,7 @@
       openLoneGroup(btn.dataset.cat);
     });
   }
-  // A category of one group (Advanced, Other items, Housing, ...) that is
+  // A category of one group (Strategy, Survivor, Markets, ...) that is
   // closed would show a single collapsed heading in an empty panel, which
   // reads as broken: open it. Only on a rail click (a jump or search sets
   // 'all'), and only the page: a group's open state is never saved.

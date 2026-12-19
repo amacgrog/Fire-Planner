@@ -98,7 +98,7 @@ import { openingAccounts, retirementTotal, sumSlots } from '../../core/accounts/
     }
     setGroupState('housingGroupState', housingText);
 
-    // Retirement income & healthcare: SS start age(s) + LTC clause (the ACA
+    // Benefits: SS start age(s) + LTC clause (the ACA
     // switch is summarized under Healthcare before Medicare).
     let riText =
       state.singlePerson || state.ssStartAgeA === state.ssStartAgeB

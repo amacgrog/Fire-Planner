@@ -50,7 +50,7 @@ import { FIELDS } from '#country/ui/seam-FIELDS';
     const inner = wrap && wrap.querySelector('label');
     return inner ? mainLabelText(inner) : id;
   }
-  // A group title without its trailing parenthetical ("Retirement income & healthcare (Social Security, pensions)").
+  // A group title without any trailing parenthetical (no group title has one today).
   function crumbName(crumb) {
     return crumb.replace(/\s*\([^()]*\)\s*$/, '') || crumb;
   }

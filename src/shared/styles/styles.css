@@ -64,7 +64,7 @@
     /* Category rail: a row of filter pills above the assumption groups
        that narrows .category-fields down to a single category at a time,
        so a long sidebar of groups doesn't have to be scrolled
-       top-to-bottom to reach e.g. "Advanced" — available at every width,
+       top-to-bottom to reach e.g. "Strategy" — available at every width,
        including mobile's single-column inputs list (originally desktop
        only; mobile hid the rail outright and always showed every group,
        which just meant mobile never got the feature). Implemented as
