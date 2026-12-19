@@ -23,6 +23,9 @@
 //        [--filter text]   (filter applies to wiring field ids)
 // Baselines live in tests/snapshots/ui_us.json and ui_canada.json.
 
+// Every input section is displayed (the panel shows one section otherwise), so the text snapshot (main.innerText, which
+// leaves out display:none) keeps covering the labels and state lines of every section, not the open one only.
+require('./helpers/show-all-sections');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');
 const crypto = require('crypto');

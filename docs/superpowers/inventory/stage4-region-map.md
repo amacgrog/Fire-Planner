@@ -10,7 +10,7 @@ listed, and `main.js` calls that function where the statements used to run. No r
 
 | old shared region | module |
 |---|---|
-| 02-CHART_GROUPS | src/shared/ui/layout/sidebar.js |
+| 02-CHART_GROUPS | none: its units were in layout/sidebar.js, deleted in input rail PR 2 (the saved layout choice is now src/shared/ui/layout/layout-prefs.js) |
 | 02-CHART_GROUPS | src/shared/ui/layout/theme.js |
 | 03-hadSavedState | src/shared/ui/inputs/estimate-badges.js |
 | 03-hadSavedState | src/shared/ui/plans/saved-plan.js |
@@ -48,7 +48,7 @@ listed, and `main.js` calls that function where the statements used to run. No r
 | 27-syncKeyboardInset | src/shared/ui/layout/layout-listeners.js |
 | 27-syncKeyboardInset | src/shared/ui/results/plan-status-bar.js |
 | 27-syncKeyboardInset | src/shared/ui/plans/scenarios.js |
-| 27-syncKeyboardInset | src/shared/ui/layout/sidebar.js |
+| 27-syncKeyboardInset | none: its units were in layout/sidebar.js, deleted in input rail PR 2 (the saved layout choice is now src/shared/ui/layout/layout-prefs.js) |
 | 27-syncKeyboardInset | src/shared/ui/layout/theme.js |
 | 28-wizardOverlay | tornado.js (removed in dashboard guidance PR 2) |
 | 28-wizardOverlay | src/shared/ui/wizard.js |

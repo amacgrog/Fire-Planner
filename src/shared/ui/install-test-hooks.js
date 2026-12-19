@@ -32,6 +32,8 @@ import { storeContext } from '#country/core/seam-storeContext';
 import { FIELDS } from '#country/ui/seam-FIELDS';
 import { fieldName } from './inputs/field-edit.js';
 import { revealField } from './inputs/reveal-field.js';
+import { isPanelDocked, lastSection, openSection, setOpenSection, showAll } from './inputs/category-rail.js';
+import { phoneScreen, setMobileView, showPhoneScreen } from './layout/mobile-view.js';
 
   // The country's part of the analysis bundle, set by the country installer (assignCountryAnalysis):
   // { renderChartView, cagrSims() } and, US only, begin() and once().
@@ -135,6 +137,13 @@ import { revealField } from './inputs/reveal-field.js';
   export function installSharedTestHooks() {
     // Shows a field the way every jump link does (its section, its groups, the phone's inputs view, focus).
     window.__test_revealField = (id) => revealField(id);
+    // Opens a section (null closes the panel); on the phone also shows its screen (or the dashboard for null).
+    window.__test_openSection = (key) => {
+      setOpenSection(key);
+      if (!isPanelDocked()) setMobileView(key ? 'inputs' : 'dashboard');
+    };
+    window.__test_inputSection = () => ({ open: openSection, last: lastSection, showAll, phone: phoneScreen });
+    window.__test_phoneScreen = (screen) => showPhoneScreen(screen);
     // Test-only exports for the Playwright scripts (the root test_*.js and
     // tests/*.js), which drive the engine and re-score runs in ways the DOM
     // alone cannot (they were added for the per-year optimizer's brute-force

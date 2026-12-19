@@ -5,7 +5,7 @@
   // chevron in its top-right corner. Collapsing one shrinks it to its
   // headline (CSS, `.banner-collapsed`); nothing is hidden from the
   // renderers, which keep painting the full banner. A layout preference like
-  // sidebarCollapsed: its own localStorage key, outside the gated autosave
+  // the open input section (layout-prefs.js): its own localStorage key, outside the gated autosave
   // blob, and never part of `state`. The goal answers' renderer replaces the
   // box's children on every paint, so it keeps the toggle (`paintAnswers`).
   const STORAGE_KEY = 'fireCouplePlanner.collapsedBanners.v1';

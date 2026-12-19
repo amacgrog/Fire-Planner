@@ -63,9 +63,255 @@ async function landed(page, id, label) {
   const open = sec !== null && (await sectionIsOpen(page, sec));
   const detail = await page.evaluate((fid) => {
     const el = document.getElementById(fid);
-    return { active: document.activeElement?.id, shown: el ? (el.closest('.field, .range-field') || el).checkVisibility() : null };
+    const f = el ? el.closest('.field, .range-field') || el : null, panel = document.querySelector('.panel');
+    const r = f ? f.getBoundingClientRect() : null, p = panel.getBoundingClientRect();
+    return { active: document.activeElement?.id, shown: f ? f.checkVisibility() : null, fieldTop: r && Math.round(r.top), panelTop: Math.round(p.top), panelBottom: Math.round(p.bottom), panelScroll: Math.round(panel.scrollTop) };
   }, id);
   ok(`${label}: #${id} lands (displayed, in the panel, focused) with its section (${sec}) open`, settled && open, { settled, sec, open, ...detail });
+}
+
+const KEYS = ['profile', 'timeline', 'income', 'spending', 'housing', 'assets', 'markets', 'benefits', 'strategy', 'survivor', 'scenarios'];
+const LABELS = ['Profile', 'Timeline', 'Income', 'Spending', 'Housing', 'Assets', 'Markets', 'Benefits', 'Strategy', 'Survivor', 'Scenarios'];
+const SHARED = {
+  timeline: ['Timeline'],
+  income: ['Income', 'Retirement contributions', 'Additional income'],
+  spending: ['Household spending', 'Additional expenses', 'One-time expenses', 'Other loans'],
+  housing: ['Housing'],
+  markets: ['Market assumptions'],
+  strategy: ['Withdrawal & tax strategy'],
+  survivor: ['Survivor planning'],
+  scenarios: ['Scenarios'],
+};
+const SECTIONS = {
+  'Planner_US.html': { ...SHARED,
+    profile: ['Children', 'Tax filing status', 'State income tax'],
+    assets: ['Assets', 'Retirement accounts', 'Other assets'],
+    benefits: ['Benefits', 'Healthcare before Medicare'] },
+  'Planner_Canada.html': { ...SHARED,
+    profile: ['Children', 'Province of residence'],
+    assets: ['Assets'],
+    benefits: ['Benefits', 'Pre-retirement healthcare'] },
+};
+const shownTitles = (page) => page.evaluate(() =>
+  [...document.querySelectorAll('#categoryFields > details.group')].filter((g) => getComputedStyle(g).display !== 'none')
+    .map((g) => g.querySelector(':scope > summary .group-title').textContent.trim()));
+const box = (page, sel) => page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; }, sel);
+const near = (a, b, tol = 1.5) => Math.abs(a - b) <= tol;
+const panelState = (page) => page.evaluate(() => {
+  const ws = document.getElementById('workspace'), panel = document.querySelector('.panel'), main = document.querySelector('main');
+  const cs = getComputedStyle(main);
+  return {
+    closed: ws.classList.contains('panel-closed'),
+    panelShown: getComputedStyle(panel).display !== 'none',
+    contentLeft: document.querySelector('.content').getBoundingClientRect().left,
+    contentWidth: document.querySelector('.content').getBoundingClientRect().width,
+    mainLeft: main.getBoundingClientRect().left + parseFloat(cs.paddingLeft),
+    expanded: [...document.querySelectorAll('#categoryRail button[data-cat]')].filter((b) => b.getAttribute('aria-expanded') === 'true').map((b) => b.dataset.cat),
+  };
+});
+// Waits for the docked panel's column to finish (it animates over 0.22 s): open is a width over 300 px, closed 0 px.
+const columnSettled = (page, open) => page.waitForFunction((o) => {
+  const w = parseFloat(getComputedStyle(document.getElementById('workspace')).gridTemplateColumns);
+  return o ? w >= 339.5 : w === 0;
+}, open);
+function contrast(a, b) {
+  const lum = ([r, g, bl]) => { const c = [r, g, bl].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const rgb = (s) => s.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+  const [x, y] = [lum(rgb(a)), lum(rgb(b))].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+}
+
+// 1-4. The first visit, the rail's buttons, each section's groups, the lone-group rule.
+async function checks1to4(browser, file) {
+  const { context, page } = await openPage(browser, file);
+  const first = await page.evaluate(() => ({
+    sec: window.__test_inputSection(),
+    expanded: document.querySelector('#categoryRail button[data-cat="profile"]').getAttribute('aria-expanded'),
+    title: document.getElementById('panelSectionTitle').textContent,
+    gone: ['#categoryRail button[data-cat="all"]', '#sidebarCollapseBtn', '#searchCollapseBtn', '.mobile-tabs', '#mobileHeaderToggle'].filter((q) => document.querySelector(q)),
+  }));
+  ok('1. a first visit opens the panel on Profile', first.sec.open === 'profile' && first.expanded === 'true' && first.title === 'Profile', first);
+  ok('1. only Profile\'s groups are displayed', JSON.stringify(await shownTitles(page)) === JSON.stringify(SECTIONS[file].profile), await shownTitles(page));
+  ok('1. no All button, no collapse buttons, no tabs, no header toggle', first.gone.length === 0, first.gone);
+  const rail = await page.evaluate(() => [...document.querySelectorAll('#categoryRail button[data-cat]')].map((b) => {
+    const use = b.querySelector('use'), href = use && use.getAttribute('href');
+    return { key: b.dataset.cat, label: b.getAttribute('aria-label'), sym: !!(href && document.querySelector(`symbol${href}`)), title: b.hasAttribute('title') };
+  }));
+  ok('2. the rail is the eleven sections in order, Scenarios last', JSON.stringify(rail.map((b) => b.key)) === JSON.stringify(KEYS) && JSON.stringify(rail.map((b) => b.label)) === JSON.stringify(LABELS), rail);
+  ok('2. every button\'s <use> resolves to a <symbol>', rail.every((b) => b.sym), rail);
+  for (const key of KEYS) {
+    await openSection(page, key);
+    const titles = await shownTitles(page);
+    const ps = await panelState(page), panel = await box(page, '.panel');
+    ok(`3. "${key}" shows exactly ${JSON.stringify(SECTIONS[file][key])}, docked beside the results`,
+      JSON.stringify(titles) === JSON.stringify(SECTIONS[file][key]) && ps.contentLeft >= panel.right - 0.5 && JSON.stringify(ps.expanded) === JSON.stringify([key]), { titles, ps, panelRight: panel.right });
+  }
+  // 4. The lone-group rule, and no group state in storage.
+  const page2 = await context.newPage();
+  page2._errors = [];
+  page2.on('pageerror', (e) => page2._errors.push(e.message));
+  await page2.goto('file://' + plannerPath(file));
+  await page2.waitForFunction(() => typeof window.__test_flushRender === 'function');
+  const store = () => page2.evaluate(() => JSON.stringify(Object.keys(localStorage).filter((k) => !k.endsWith('.layout')).sort().map((k) => [k, localStorage.getItem(k)])));
+  const before = await store();
+  const openOf = (cat) => page2.evaluate((c) => [...document.querySelectorAll(`#categoryFields > details.group[data-cat="${c}"]`)].map((g) => g.open), cat);
+  for (const cat of ['strategy', 'survivor', 'markets']) {
+    const was = await openOf(cat);
+    await page2.click(`#categoryRail button[data-cat="${cat}"]`);
+    const now = await openOf(cat);
+    ok(`4. a click on "${cat}" opens its one closed group`, was.length === 1 && !was[0] && now[0] === true, { was, now });
+  }
+  const incomeBefore = await openOf('income');
+  await page2.click('#categoryRail button[data-cat="income"]');
+  ok('4. a click on Income leaves each of its groups as it was', JSON.stringify(incomeBefore) === JSON.stringify(await openOf('income')));
+  ok('4. no group\'s open state is written to storage', (await store()) === before);
+  ok(`no page errors (checks 1-4, ${file})`, page._errors.length === 0 && page2._errors.length === 0, [...page._errors, ...page2._errors]);
+  await context.close();
+}
+
+// 5-7. Close and reopen, focus, the redraw (and under reduced motion).
+async function checks5to7(browser, file) {
+  const { context, page } = await openPage(browser, file);
+  await page.click('#categoryRail button[data-cat="housing"]');
+  await columnSettled(page, true);
+  await page.click('#categoryRail button[data-cat="housing"]');
+  await columnSettled(page, false);
+  let ps = await panelState(page);
+  ok('5. a second click on the open item closes the panel', ps.closed && !ps.panelShown && ps.expanded.length === 0 && near(ps.contentLeft, ps.mainLeft), ps);
+  await page.click('#categoryRail button[data-cat="housing"]');
+  await columnSettled(page, true);
+  await page.click('#panelCloseBtn');
+  await columnSettled(page, false);
+  ps = await panelState(page);
+  ok('5. the x closes it', ps.closed && !ps.panelShown, ps);
+  await page.click('#categoryRail button[data-cat="housing"]');
+  await columnSettled(page, true);
+  await page.mouse.click(900, 600);
+  await page.keyboard.press('Escape');
+  ps = await panelState(page);
+  ok('5. a click in the results and Esc do not close it', !ps.closed && ps.panelShown, ps);
+  await page.keyboard.press('Control+b');
+  ps = await panelState(page);
+  ok('5. Ctrl+B closes', ps.closed, ps);
+  await page.keyboard.press('Control+b');
+  ps = await panelState(page);
+  ok('5. Ctrl+B reopens the same section', !ps.closed && JSON.stringify(ps.expanded) === '["housing"]', ps);
+  await page.evaluate(() => document.getElementById('wizardBtn').click());
+  await page.waitForFunction(() => document.getElementById('wizardModal').getClientRects().length > 0);
+  await page.keyboard.press('Control+b');
+  ps = await panelState(page);
+  ok('5. Ctrl+B does nothing while the wizard is open', !ps.closed, ps);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.getElementById('wizardModal').getClientRects().length === 0);
+  // 6. Focus.
+  await page.focus('#categoryRail button[data-cat="income"]');
+  await page.keyboard.press('Enter');
+  ok('6. Enter on a rail button focuses the section heading', await page.evaluate(() => document.activeElement.id === 'panelSectionTitle'));
+  await page.click('#panelCloseBtn');
+  ok('6. the x returns focus to that section\'s rail button', await page.evaluate(() => document.activeElement.dataset.cat === 'income'));
+  // 7. The redraw after a close and an open, then the same under reduced motion.
+  const chartFits = () => page.evaluate(() => {
+    const c = document.getElementById('chart'), w = c.getBoundingClientRect().width;
+    return { canvas: c.width, wrap: w, ok: Math.abs(c.width - Math.max(600, w)) <= 1 };
+  });
+  const redrawn = () => page.waitForFunction(() => { const c = document.getElementById('chart'); return Math.abs(c.width - Math.max(600, c.getBoundingClientRect().width)) <= 1; }, null, { timeout: 3000 }).catch(() => {});
+  for (const motion of ['no-preference', 'reduce']) {
+    await page.emulateMedia({ reducedMotion: motion });
+    await page.click('#categoryRail button[data-cat="income"]');
+    await columnSettled(page, true);
+    await redrawn();
+    let f = await chartFits();
+    ok(`7. (${motion}) open: the main chart was redrawn at the new width`, f.ok, f);
+    await page.click('#categoryRail button[data-cat="income"]');
+    await columnSettled(page, false);
+    await redrawn();
+    f = await chartFits();
+    ok(`7. (${motion}) closed: the main chart was redrawn at the new width`, f.ok, f);
+  }
+  ok(`no page errors (checks 5-7, ${file})`, page._errors.length === 0, page._errors);
+  await context.close();
+}
+
+// 8-9. The colours in both themes; the tooltip.
+async function checks8to9(browser, file) {
+  const { context, page } = await openPage(browser, file);
+  const colours = () => page.evaluate(() => {
+    const rail = document.getElementById('categoryRail');
+    const idle = rail.querySelector('button[data-cat="timeline"]'), open = rail.querySelector('button[aria-expanded="true"]');
+    return { bg: getComputedStyle(rail).backgroundColor, idle: getComputedStyle(idle).color, idleName: getComputedStyle(idle.querySelector('.rail-name')).color,
+      open: getComputedStyle(open).color, openBg: getComputedStyle(open).backgroundColor };
+  });
+  const light = await colours();
+  ok('8. light theme: the rail\'s colours', light.bg === 'rgb(30, 41, 59)' && light.idle === 'rgb(148, 163, 184)' && light.open === 'rgb(255, 255, 255)' && light.openBg === 'rgba(255, 255, 255, 0.12)', light);
+  ok(`8. light theme: the idle name's contrast is at least 4.5:1 (${contrast(light.idleName, light.bg).toFixed(2)})`, contrast(light.idleName, light.bg) >= 4.5);
+  await page.evaluate(() => document.getElementById('themeToggleBtn').click());
+  const dark = await colours();
+  ok('8. dark theme: the rail\'s colours (idle grey lightened to #74839a)', dark.bg === 'rgb(10, 16, 24)' && dark.idle === 'rgb(116, 131, 154)' && dark.open === 'rgb(91, 141, 239)' && dark.openBg === 'rgba(91, 141, 239, 0.14)', dark);
+  ok(`8. dark theme: the idle name's contrast is at least 4.5:1 (${contrast(dark.idleName, dark.bg).toFixed(2)})`, contrast(dark.idleName, dark.bg) >= 4.5);
+  await page.evaluate(() => document.getElementById('themeToggleBtn').click());
+  // 9. The tooltip.
+  await page.hover('#categoryRail button[data-cat="housing"]');
+  const tip = await page.evaluate(() => ({
+    shown: !document.getElementById('railTooltip').hidden,
+    text: document.getElementById('railTooltip').innerText,
+    state: document.querySelector('#categoryFields > details.group[data-cat="housing"] .group-state')?.textContent.trim() || '',
+    desc: document.querySelector('#categoryRail button[data-cat="housing"]').getAttribute('aria-describedby'),
+  }));
+  ok('9. hovering Housing shows its name and its group\'s state line', tip.shown && tip.text.startsWith('Housing') && tip.state !== '' && tip.text.includes(tip.state) && tip.desc === 'railTooltip', tip);
+  await page.mouse.move(900, 600);
+  ok('9. moving away hides it', await page.evaluate(() => document.getElementById('railTooltip').hidden));
+  await page.focus('#categoryRail button[data-cat="spending"]');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  ok('9. keyboard focus shows it', await page.evaluate(() => !document.getElementById('railTooltip').hidden && document.getElementById('railTooltip').innerText.startsWith('Spending')));
+  await page.keyboard.press('Escape');
+  ok('9. Esc hides it and the panel stays open', await page.evaluate(() => document.getElementById('railTooltip').hidden && !document.getElementById('workspace').classList.contains('panel-closed')));
+  ok('9. no rail button has a title', await page.evaluate(() => ![...document.querySelectorAll('#categoryRail button')].some((b) => b.hasAttribute('title'))));
+  ok(`no page errors (checks 8-9, ${file})`, page._errors.length === 0, page._errors);
+  await context.close();
+}
+
+// 10-11. The saved layout key; the legacy key.
+async function checks10to11(browser, file) {
+  const key = STORAGE_KEY[file], layout = key + '.layout';
+  {
+    const { context, page } = await openPage(browser, file);
+    const undo0 = await page.evaluate(() => JSON.stringify(window.__test_undoHistory()));
+    await page.click('#categoryRail button[data-cat="benefits"]');
+    await page.reload();
+    await page.waitForFunction(() => typeof window.__test_inputSection === 'function');
+    ok('10. an open section survives a reload', (await page.evaluate(() => window.__test_inputSection().open)) === 'benefits');
+    await page.click('#categoryRail button[data-cat="benefits"]');
+    await page.reload();
+    await page.waitForFunction(() => typeof window.__test_inputSection === 'function');
+    ok('10. a closed panel survives a reload', await page.evaluate(() => window.__test_inputSection().open === null && document.getElementById('workspace').classList.contains('panel-closed')));
+    await page.keyboard.press('Control+b');
+    ok('10. ... and Ctrl+B opens the last section', (await page.evaluate(() => window.__test_inputSection().open)) === 'benefits');
+    const saved = await page.evaluate((k) => localStorage.getItem(k), layout);
+    let parsed = null;
+    try { parsed = JSON.parse(saved); } catch {}
+    ok('10. the layout key holds { v: 1, section, last }', parsed && parsed.v === 1 && parsed.section === 'benefits' && parsed.last === 'benefits', saved);
+    const auto = await page.evaluate((k) => localStorage.getItem(k), key);
+    ok('10. the autosave key holds no section', auto === null || !/"section"|"openSection"/.test(auto));
+    await page.click('#categoryRail button[data-cat="housing"]');
+    await page.click('#categoryRail button[data-cat="housing"]');
+    ok('10. opening and closing sections leaves the undo history as it was', (await page.evaluate(() => JSON.stringify(window.__test_undoHistory()))) === undo0);
+    await context.close();
+  }
+  {
+    const { context, page } = await openPage(browser, file, { storage: [[layout, 'not json']] });
+    ok('10. a corrupt layout value loads on Profile with no error', (await page.evaluate(() => window.__test_inputSection().open)) === 'profile' && page._errors.length === 0, page._errors);
+    await context.close();
+  }
+  {
+    const legacy = 'fireCouplePlanner.sidebarCollapsed.v1';
+    const { context, page } = await openPage(browser, file, { storage: [[legacy, '1']] });
+    ok('11. the legacy "sidebar collapsed" key starts the panel closed', (await page.evaluate(() => window.__test_inputSection().open)) === null);
+    await page.click('#categoryRail button[data-cat="income"]');
+    ok('11. the legacy key is still there after a rail click', (await page.evaluate((k) => localStorage.getItem(k), legacy)) === '1');
+    ok(`no page errors (checks 10-11, ${file})`, page._errors.length === 0, page._errors);
+    await context.close();
+  }
 }
 
 // 12. Every jump to a field lands it, whichever section was open before.
@@ -168,6 +414,19 @@ async function check12(browser, file) {
     ok('both ancestor groups of the Spending-changes field are open', await page.evaluate(() =>
       document.getElementById('spendingTiersGroup').open && document.getElementById('spendingTiersGroup').parentElement.closest('details.group').open));
   }
+  // Once more with the panel closed before the jump (a guidance-list row and the hook).
+  await openSection(page, 'scenarios');
+  await page.click('#categoryRail button[data-cat="scenarios"]');
+  ok('the panel is closed before the jump', await page.evaluate(() => window.__test_inputSection().open === null));
+  const row2 = await page.evaluate(() => document.querySelector('#guidanceList [data-field]')?.dataset.field ?? null);
+  if (row2) {
+    await page.click(`#guidanceList [data-field="${row2}"]`);
+    await landed(page, row2, 'panel closed: a guidance-list row');
+    await page.evaluate(() => document.getElementById('reviewNavClose').click());
+  }
+  await page.evaluate(() => window.__test_openSection(null));
+  await page.evaluate(() => window.__test_revealField('mortgageRate'));
+  await landed(page, 'mortgageRate', 'panel closed: __test_revealField');
   ok(`no page errors (check 12, ${file})`, page._errors.length === 0, page._errors);
   await context.close();
 }
@@ -208,13 +467,158 @@ async function check14(browser, file) {
   await context.close();
 }
 
+// 13. Search.
+async function check13(browser, file) {
+  const { context, page } = await openPage(browser, file);
+  await page.click('#categoryRail button[data-cat="housing"]');
+  const y0 = await page.evaluate(() => window.scrollY);
+  await page.fill('#fieldSearch', 'income');
+  const m = await page.evaluate(() => {
+    const matches = [...document.querySelectorAll('.panel .field-match')].filter((f) => f.checkVisibility());
+    const secs = [...new Set(matches.map((f) => f.closest('#categoryFields > details.group')?.dataset.cat))];
+    return { n: matches.length, secs, dropdown: document.querySelectorAll('.field-search-result').length };
+  });
+  ok('13. a query shows matches from other sections in the panel and the dropdown', m.n > 0 && m.secs.some((c) => c !== 'housing') && m.dropdown > 0, m);
+  await page.waitForFunction(() => {
+    const f = document.querySelector('.panel .field-match'), p = document.querySelector('.panel').getBoundingClientRect(), r = f.getBoundingClientRect();
+    return r.top >= p.top && r.bottom <= p.bottom;
+  }, null, { timeout: 3000 }).catch(() => {});
+  const inBox = await page.evaluate(() => {
+    const f = document.querySelector('.panel .field-match'), p = document.querySelector('.panel').getBoundingClientRect(), r = f.getBoundingClientRect();
+    return r.top >= p.top && r.bottom <= p.bottom;
+  });
+  ok('13. the first match is scrolled into the panel and the page did not scroll', inBox && (await page.evaluate(() => window.scrollY)) === y0);
+  await page.fill('#fieldSearch', '');
+  ok('13. clearing the query shows Housing again', JSON.stringify(await shownTitles(page)) === '["Housing"]', await shownTitles(page));
+  await page.fill('#fieldSearch', 'rate');
+  await page.click('#categoryRail button[data-cat="markets"]');
+  const mk = await page.evaluate(() => ({ q: document.getElementById('fieldSearch').value, open: window.__test_inputSection().open,
+    lone: document.querySelector('#categoryFields > details.group[data-cat="markets"]').open }));
+  ok('13. a rail click during a query clears it, shows Markets and leaves its one group open', mk.q === '' && mk.open === 'markets' && mk.lone && JSON.stringify(await shownTitles(page)) === '["Market assumptions"]', mk);
+  await page.fill('#fieldSearch', 'rate');
+  await page.click('#categoryRail button[data-cat="markets"]');
+  const mk2 = await page.evaluate(() => ({ q: document.getElementById('fieldSearch').value, open: window.__test_inputSection().open }));
+  ok('13. a click on the open item during a query clears it and the panel stays open', mk2.q === '' && mk2.open === 'markets', mk2);
+  await page.fill('#fieldSearch', 'mortgage');
+  await page.locator('.field-search-result').first().click();
+  const pick = await page.evaluate(() => ({ q: document.getElementById('fieldSearch').value, open: window.__test_inputSection().open, showAll: window.__test_inputSection().showAll }));
+  ok('13. picking a result keeps the query and opens the field\'s section', pick.q === 'mortgage' && pick.open === 'housing' && pick.showAll, pick);
+  await page.evaluate(() => window.__test_revealField('returnRate'));
+  await landed(page, 'returnRate', '13. a field the query hides');
+  ok('13. ... and the query was cleared', (await page.evaluate(() => document.getElementById('fieldSearch').value)) === '');
+  ok(`no page errors (check 13, ${file})`, page._errors.length === 0, page._errors);
+  await context.close();
+}
+
+// 16-22. Sticky by wheel, the rail's fit, the tiles' switch, the status bar, the scroll compensation, the filing choice,
+// overflow.
+async function checks16to22(browser, file) {
+  const { context, page } = await openPage(browser, file);
+  for (const closed of [false, true]) {
+    const label = closed ? 'panel closed' : 'panel open';
+    await page.evaluate((c) => window.__test_openSection(c ? null : 'spending'), closed);
+    await columnSettled(page, !closed);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(100);
+    const r0 = await box(page, '#categoryRail');
+    ok(`16. (${label}) at scroll 0 the rail's bottom is the window's bottom`, near(r0.bottom, 900), r0);
+    await page.mouse.move(900, 500);
+    for (let i = 0; i < 15; i++) await page.mouse.wheel(0, 100);
+    await page.waitForTimeout(400);
+    const tb = await box(page, '.topbar');
+    const r1 = await box(page, '#categoryRail'), p1 = closed ? null : await box(page, '.panel');
+    await page.mouse.wheel(0, 200);
+    await page.waitForTimeout(300);
+    await page.mouse.wheel(0, 200);
+    await page.waitForTimeout(300);
+    const r2 = await box(page, '#categoryRail'), p2 = closed ? null : await box(page, '.panel');
+    ok(`16. (${label}) wheeled: the rail is stuck under the top bar, its bottom at the window's bottom`, near(r1.top, tb.bottom) && near(r2.top, tb.bottom) && near(r1.bottom, 900) && near(r2.bottom, 900), { r1, r2, tb: tb.bottom });
+    if (!closed) ok(`16. (${label}) the panel's top is stable over two more wheel steps`, near(p1.top, p2.top), { p1: p1.top, p2: p2.top });
+    // 19. The status bar over the results only.
+    const bar = await box(page, '#planStatusBar'), content = await box(page, '.content');
+    const shown = await page.evaluate(() => getComputedStyle(document.getElementById('planStatusBar')).visibility === 'visible');
+    ok(`19. (${label}) the status bar shows and spans the results only`, shown && near(bar.left, content.left) && near(bar.right, content.right), { bar, content });
+    await page.evaluate(() => window.scrollTo(0, 0));
+  }
+  await page.evaluate(() => window.__test_openSection('profile'));
+  // 20. The scroll compensation in the docked panel.
+  // The first change in the panel ends example mode, which removes the example card above the panel: tick twice first.
+  await page.click('#singlePerson');
+  await page.click('#singlePerson');
+  await page.waitForTimeout(200);
+  await page.evaluate(() => { const p = document.querySelector('.panel'); p.scrollTop = 0; });
+  const y0 = await page.evaluate(() => window.scrollY);
+  const t0 = (await box(page, '#singlePerson')).top;
+  await page.click('#singlePerson');
+  await page.waitForTimeout(200);
+  const t1 = (await box(page, '#singlePerson')).top;
+  ok('20. ticking a checkbox that adds fields keeps it in place, and the page does not scroll', near(t0, t1, 1) && (await page.evaluate(() => window.scrollY)) === y0, { t0, t1 });
+  await page.click('#singlePerson');
+  // 21. US: the filing choice on one line.
+  if (file === 'Planner_US.html') {
+    const m = await page.evaluate(() => { const b = document.getElementById('singleBtn'); return { h: b.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(b).lineHeight) || 20 }; });
+    ok('21. "Two single filers" is on one line with Profile open', m.h < 2 * m.lh + 16, m);
+  }
+  // 22. No horizontal overflow.
+  for (const width of [1280, 821]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const closed of [false, true]) {
+      await page.evaluate((c) => window.__test_openSection(c ? null : 'income'), closed);
+      await columnSettled(page, !closed);
+      ok(`22. no horizontal overflow at ${width}x900, panel ${closed ? 'closed' : 'open'}`, !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)));
+    }
+  }
+  // 17. The rail's fit (every item on screen at scroll 0; names from 600 px of height).
+  const fit = [];
+  for (const height of [640, 600, 560]) {
+    await page.setViewportSize({ width: 1351, height });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(150);
+    const r = await page.evaluate(() => [...document.querySelectorAll('#categoryRail button[data-cat]')].map((b) => {
+      const x = b.getBoundingClientRect();
+      return { key: b.dataset.cat, top: Math.round(x.top), bottom: Math.round(x.bottom), name: getComputedStyle(b.querySelector('.rail-name')).display !== 'none' };
+    }));
+    fit.push({ height, items: r.map((x) => `${x.key}:${x.top}-${x.bottom}`).join(' ') });
+    if (height !== 600) {
+      const named = height === 640;
+      ok(`17. at 1351x${height} every rail item is inside the window at scroll 0, names ${named ? 'shown' : 'hidden'}`,
+        r.every((x) => x.top >= 0 && x.bottom <= height) && r.every((x) => x.name === named), r);
+    }
+  }
+  console.log('  measure rail fit:', JSON.stringify(fit));
+  // 18. The tiles' switch (layout widths: no scrollbar in a headless viewport).
+  const tiles = [];
+  for (const width of [1265, 1351, 1425]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const closed of [false, true]) {
+      await page.evaluate((c) => window.__test_openSection(c ? null : 'profile'), closed);
+      await columnSettled(page, !closed);
+      await page.waitForTimeout(100);
+      const t = await page.evaluate(() => { const row = document.querySelector('.metrics-primary'); return { w: Math.round(row.getBoundingClientRect().width * 10) / 10, twoCol: row.classList.contains('two-col') }; });
+      tiles.push({ width, closed, ...t });
+    }
+  }
+  console.log('  measure tiles:', JSON.stringify(tiles));
+  const at = (w, c) => tiles.find((t) => t.width === w && t.closed === c);
+  ok('18. panel open: 2x2 at 1351, one row at 1425', at(1351, false).twoCol && !at(1425, false).twoCol, tiles);
+  ok('18. panel closed at 1351: one row', !at(1351, true).twoCol, tiles);
+  ok(`no page errors (checks 16-22, ${file})`, page._errors.length === 0, page._errors);
+  await context.close();
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
     for (const file of ['Planner_US.html', 'Planner_Canada.html']) {
       console.log(`\n== ${file} ==`);
+      await checks1to4(browser, file);
+      await checks5to7(browser, file);
+      await checks8to9(browser, file);
+      await checks10to11(browser, file);
       await check12(browser, file);
+      await check13(browser, file);
       await check14(browser, file);
+      await checks16to22(browser, file);
     }
   } finally {
     await browser.close();

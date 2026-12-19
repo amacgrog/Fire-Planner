@@ -30,6 +30,8 @@
 // medians of `--rounds` input changes (spending +7 dollars each, a state no cache has seen), the history search once. The gap cases
 // claim no Social Security (the claiming search has nothing to search there): `--caller-set rh` times R and H (mix off and on)
 // instead, their benefits entered at full retirement age (`ssBenefitBasisA/B: 'pia'`) so the claiming search runs.
+// Every input section is displayed (the panel shows one section otherwise): this script acts on, or reads, fields of several.
+require('./helpers/show-all-sections');
 const { chromium } = require('playwright');
 const { runChunked, workerCount } = require('./helpers/page-pool');
 const { plannerPath } = require('./helpers/planner-path');

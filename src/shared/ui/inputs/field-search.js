@@ -3,7 +3,7 @@
 import { escapeHtml } from '../../core/format/numbers.js';
 // mainLabelText reads the label's own text, not its full textContent: blurbs that mention "income" made a search for "income" match ~20 fields.
 import { groupBreadcrumb, mainLabelText } from './field-edit.js';
-import { activeCategory, setActiveCategory } from './category-rail.js';
+import { openSection, setShowAll } from './category-rail.js';
 import { revealField } from './reveal-field.js';
 
   export function wireFieldSearch() {
@@ -74,8 +74,8 @@ import { revealField } from './reveal-field.js';
       // matching field from the same search without retyping it.
       function selectResult(fieldEl) {
         hideResults();
-        // While a query is typed the pills' filter is off, so the matches of every category stay listed.
-        if (activeCategory !== 'all') setActiveCategory('all');
+        // The query and the filter stay: revealField opens the field's section while showAll keeps every section displayed,
+        // so clearing the query later lands on that section.
         revealField(fieldEl);
       }
       function endSearch() {
@@ -86,6 +86,7 @@ import { revealField } from './reveal-field.js';
           });
           originalOpen.clear();
           searchActive = false;
+          setShowAll(false);
         }
         countEl.hidden = true;
         hideResults();
@@ -112,6 +113,8 @@ import { revealField } from './reveal-field.js';
             if (!originalOpen.has(d)) originalOpen.set(d, d.open);
           });
           searchActive = true;
+          // A query searches every section: the section filter is suspended until it is cleared.
+          setShowAll(true);
         }
         // Gather each field's own name and section once, up front, so both
         // matching passes below read the same data without re-querying the
@@ -217,9 +220,34 @@ import { revealField } from './reveal-field.js';
           resultsEl.hidden = false;
           input.setAttribute('aria-expanded', 'true');
         }
-        if (firstMatch) firstMatch.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        // The first match is centred in the part of the docked panel below its sticky header, by the panel's own scroll:
+        // scrollIntoView would scroll the page as well while the panel is not yet stuck. On the phone the page scrolls. The
+        // panel's scroll is instant: a smooth relative scroll per keystroke adds to the one still running, and one still running
+        // when a result is picked swallows the smooth scroll that lands the field (seen in Chrome).
+        const panel = document.querySelector('.panel');
+        if (firstMatch && (isMobileSearch() || !panel)) firstMatch.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        else if (firstMatch) {
+          const p = panel.getBoundingClientRect(),
+            head = panel.querySelector('.field-search-wrap')?.getBoundingClientRect().bottom ?? p.top,
+            r = firstMatch.getBoundingClientRect();
+          panel.scrollBy({ top: r.top + r.height / 2 - (head + p.bottom) / 2, behavior: 'instant' });
+        }
       }
       input.addEventListener('input', runSearch);
+      // A rail click while a query is typed clears it first (capture phase: endSearch() puts back the groups' pre-search open
+      // state before the rail's own listener opens a lone group). A click on the open item then only clears the query: the
+      // panel stays open.
+      document.getElementById('categoryRail')?.addEventListener(
+        'click',
+        (e) => {
+          const btn = e.target.closest('button[data-cat]');
+          if (!btn || !input.value.trim() || window.innerWidth <= 820) return;
+          input.value = '';
+          endSearch();
+          if (btn.dataset.cat === openSection) e.stopPropagation();
+        },
+        { capture: true },
+      );
       // Re-show the dropdown when the search box regains focus with a query
       // still in it (e.g. after picking a result, which no longer clears the
       // query — see selectResult() above) rather than leaving someone unable

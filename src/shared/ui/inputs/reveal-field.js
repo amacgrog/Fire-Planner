@@ -1,6 +1,6 @@
 // Shows one input field: opens its section and groups, lands it in view and focuses it
 
-import { activeCategory, sectionOf, setActiveCategory } from './category-rail.js';
+import { isPanelDocked, openSection, sectionOf, setOpenSection } from './category-rail.js';
 import { fieldLandingTop } from '../layout/layout-metrics.js';
 import { setMobileView } from '../layout/mobile-view.js';
 
@@ -22,7 +22,8 @@ import { setMobileView } from '../layout/mobile-view.js';
       }
     }
     const section = sectionOf(el);
-    if (section && activeCategory !== 'all' && activeCategory !== section) setActiveCategory(section);
+    const wasClosed = openSection === null;
+    if (section && section !== openSection) setOpenSection(section);
     let g = el.closest('details.group');
     while (g) {
       if (!g.open) g.open = true;
@@ -33,14 +34,33 @@ import { setMobileView } from '../layout/mobile-view.js';
     // Long enough to still show once the smooth scroll has settled.
     setTimeout(() => fieldEl.classList.remove('flash-highlight'), 2600);
     // The upper third, not the centre, so a field's own <small> descriptor stays on screen; computed by hand (scrollIntoView
-    // offers only start / center / end / nearest) a frame after the groups opened.
-    requestAnimationFrame(() => {
+    // offers only start / center / end / nearest) a frame after the groups opened, or, when this opened a closed docked panel,
+    // once its column has finished growing (300 ms at most).
+    const land = () => {
       const isMobile = window.matchMedia('(max-width:820px)').matches;
       const scrollEl = isMobile ? null : document.querySelector('.panel');
       const delta = fieldEl.getBoundingClientRect().top - fieldLandingTop(scrollEl);
-      if (isMobile || !scrollEl) window.scrollBy({ top: delta, behavior: 'smooth' });
-      else scrollEl.scrollBy({ top: delta, behavior: 'smooth' });
-    });
+      // An absolute target: a relative scrollBy during another smooth scroll (the search's first match) adds to that scroll's
+      // destination, not to where the view is now.
+      if (isMobile || !scrollEl) window.scrollTo({ top: window.scrollY + delta, behavior: 'smooth' });
+      else scrollEl.scrollTo({ top: scrollEl.scrollTop + delta, behavior: 'smooth' });
+    };
+    const workspace = document.getElementById('workspace');
+    const animated = workspace && getComputedStyle(workspace).transitionDuration.split(',').some((d) => parseFloat(d) > 0);
+    if (wasClosed && isPanelDocked() && section && animated) {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        workspace.removeEventListener('transitionend', onEnd);
+        land();
+      };
+      const onEnd = (e) => {
+        if (e.target === workspace && e.propertyName === 'grid-template-columns') finish();
+      };
+      workspace.addEventListener('transitionend', onEnd);
+      setTimeout(finish, 300);
+    } else requestAnimationFrame(land);
     // A control (named by its id) takes the focus itself; a .field takes it on its first control.
     const focusable = el !== fieldEl ? el : fieldEl.querySelector('input,select,textarea');
     if (focusable) focusable.focus({ preventScroll: true });

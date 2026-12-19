@@ -1,6 +1,6 @@
 // The plan status bar: paints the text it is given and wires it
 
-import { setMobileView } from '../layout/mobile-view.js';
+import { setMobileView, showPhoneScreen } from '../layout/mobile-view.js';
 import { syncPanelMaxHeight, syncPlanStatusOffsets } from '../layout/layout-metrics.js';
 
   let planStatusLastText = null,
@@ -77,8 +77,12 @@ import { syncPanelMaxHeight, syncPlanStatusOffsets } from '../layout/layout-metr
   }
   export function wirePlanStatusBar() {
     const content = document.querySelector('.content');
-    // The sidebar's collapse transition resizes .content every frame; a pure move (main's padding) is caught on resize.
+    // The panel's open and close transition resizes .content every frame; a pure move (main's padding) is caught on resize.
     if (content && window.ResizeObserver) new ResizeObserver(syncStatusBarPlace).observe(content);
+    // The bar's own height moves while its "Updated just now" line animates (and when its text wraps): the phone's sticky
+    // section header and search bar sit at that height, so re-measure on every change rather than on timers alone.
+    const barEl = document.getElementById('planStatusBar');
+    if (barEl && window.ResizeObserver) new ResizeObserver(() => syncPlanStatusOffsets()).observe(barEl);
     syncStatusBarObserver();
     document.getElementById('planStatusBar').addEventListener('click', () => {
       const bar = document.getElementById('planStatusBar');
@@ -94,16 +98,7 @@ import { syncPanelMaxHeight, syncPlanStatusOffsets } from '../layout/layout-metr
       bar.setAttribute('aria-expanded', 'true');
       setTimeout(() => bar.setAttribute('aria-expanded', 'false'), 1200);
     });
-    // Mobile-only (hidden via CSS outside the <=820px media query): a
-    // dedicated, obvious path from the plan verdict straight to the input
-    // form, rather than relying on someone noticing the Inputs tab in the
-    // switcher above. Scrolls to the top first — switching tabs on mobile
-    // just swaps which of `.panel`/`.content` is displayed in place, so
-    // without this a person scrolled deep into the Dashboard would land
-    // partway down the (now different-height) Inputs panel instead of at
-    // its top.
-    document.getElementById('changeAssumptionsBtn').addEventListener('click', () => {
-      setMobileView('inputs');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
+    // Phone only (hidden via CSS above 820px): a path from the plan verdict to the inputs, beside the fixed "Edit inputs"
+    // button. It opens the section grid, which scrolls to the top itself.
+    document.getElementById('changeAssumptionsBtn').addEventListener('click', () => showPhoneScreen('grid'));
   }

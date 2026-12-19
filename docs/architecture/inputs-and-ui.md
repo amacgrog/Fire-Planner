@@ -685,16 +685,12 @@ the Benefits group). Every top-level group's `<summary>` holds a `.group-title` 
 the pill row and each section's groups. These sections become the icon rail and docked panel of
 `docs/superpowers/specs/2026-12-19-input-rail-design.md` (PR 2 of that series).
 
-**Collapsing the search bar and pills, and the banners.** `#searchCollapseBtn` (in `.panel-title`, beside
-`#sidebarCollapseBtn`; `setSearchCollapsed()` in `src/shared/ui/layout/sidebar.js`) toggles `.search-collapsed` on
-`#workspace`, which hides `.field-search-wrap` and `.category-rail` above 820px only (mobile keeps its own header
-toggle); it resets the category to All, so no filter is left applied out of sight, and re-measures the sticky header
-(`syncPanelMaxHeight()`). `wireCollapsibleBanners()` (`src/shared/ui/layout/collapsible-banners.js`) appends a
-`.banner-toggle` to `#planVerdict`, `#movesCard`, `#goalAnswers`, `#guidanceCard` and `#unusualAssumptionsBanner`;
+**The banners.** (The search bar and pills' collapse button and the sidebar's collapse button went with input rail PR 2: the
+panel closes instead, see "The input rail" below.) `wireCollapsibleBanners()` (`src/shared/ui/layout/collapsible-banners.js`)
+appends a `.banner-toggle` to `#planVerdict`, `#movesCard`, `#goalAnswers`, `#guidanceCard` and `#unusualAssumptionsBanner`;
 `.banner-collapsed` shrinks each to its headline in CSS only, so the renderers paint as before. `#goalAnswers` is
-repainted with `replaceChildren`, so `paintAnswers` keeps the toggle. Both are layout preferences with their own
-localStorage keys (`fireCouplePlanner.searchCollapsed.v1`, `fireCouplePlanner.collapsedBanners.v1`), like
-`sidebarCollapsed`, outside `state` and the autosave.
+repainted with `replaceChildren`, so `paintAnswers` keeps the toggle. A layout preference with its own localStorage key
+(`fireCouplePlanner.collapsedBanners.v1`), like the open input section, outside `state` and the autosave.
 
 ## Unusual-assumption warnings
 

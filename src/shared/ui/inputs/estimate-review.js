@@ -2,6 +2,7 @@
 
 import { computeCountedEstimateIds, dismissEstimateField } from './estimate-badges.js';
 import { revealField } from './reveal-field.js';
+import { syncEditInputsButton } from '../layout/mobile-view.js';
 import { rankedFieldIds } from '../results/guidance.js';
 import { render } from '#country/ui/seam-render';
 
@@ -32,25 +33,21 @@ import { render } from '#country/ui/seam-render';
     const btn = document.getElementById('reviewEstimatesBtn');
     if (btn) btn.textContent = reviewingFieldId !== null && ranked.includes(reviewingFieldId) ? 'Next →' : 'Review →';
   }
-  // Floating "Next →" pill (`#reviewNav`), fixed to the viewport regardless
-  // of which mobile tab is active. The guided review's own trigger
-  // (`#reviewEstimatesBtn`) lives inside `#guidanceCard`, which is
-  // part of `.content` — the Dashboard-tab-only half of the page on mobile.
-  // jumpToEstimateField() switches to the Inputs tab to show the field,
-  // which is exactly what hides that trigger button, leaving no way to
-  // continue the review without manually flipping back to Dashboard first.
-  // This floating control mirrors the same action and stays visible on
-  // both tabs (and both viewport widths) for as long as a review is
-  // actually in progress.
+  // Floating "Next →" pill (`#reviewNav`), fixed to the viewport on every phone screen and at every width. The review's own
+  // trigger (`#reviewEstimatesBtn`) is in `#guidanceCard`, on the phone's dashboard; jumpToEstimateField() shows the field's
+  // section screen, which hides that trigger, so the pill carries the walk for as long as it is in progress. The phone's
+  // "Edit inputs" button is hidden while it shows (they would sit on the same spot).
   function syncReviewNav() {
     const nav = document.getElementById('reviewNav');
     if (!nav) return;
     const ranked = rankedFieldIds();
     if (reviewingFieldId === null || !ranked.includes(reviewingFieldId)) {
       nav.hidden = true;
+      syncEditInputsButton();
       return;
     }
     nav.hidden = false;
+    syncEditInputsButton();
     document.getElementById('reviewNavCount').textContent =
       `${ranked.length} ${ranked.length === 1 ? 'field' : 'fields'} left`;
     document.getElementById('reviewNavNext').textContent = ranked.length === 1 ? 'Done ✓' : 'Next →';
