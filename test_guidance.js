@@ -97,6 +97,13 @@ async function run(browser, file) {
   assert(!g.ranked.some((r) => r.id === startAge), file + ': ' + startAge + ' is not ranked');
   assert(g.other.includes(startAge), file + ': ' + startAge + ' is under Everything else');
 
+  // The example household (first visit) hides the guidance card until it ends: end it through the card's own button
+  // (it opens the wizard, closed again here), so the chips below are clicked as a person would.
+  assert(!(await page.locator('#guidanceCard').isVisible()), file + ': the guidance card is hidden on a first visit');
+  await page.click('#firstRunGetStartedBtn');
+  await page.click('#wizardXBtn');
+  assert(await page.locator('#guidanceCard').isVisible(), file + ': the guidance card shows once the example card is gone');
+
   // chips only filter
   const before = await page.evaluate(() => {
     const { guidanceGoals, ...rest } = window.__test_getState();
@@ -334,9 +341,11 @@ async function run(browser, file) {
   assert.deepStrictEqual(page._errors, [], file + ': page errors ' + page._errors);
   await page.close();
 
-  // first-run save: a chip on a fresh page is saved
+  // first-run save: a chip on a fresh page is saved. The guidance card is hidden while the example card shows (the wizard
+  // is the way to the goals then), so the chip is clicked in the DOM: this checks that a chip ends example mode and
+  // lifts the autosave gate.
   const fresh = await open(browser, file);
-  await fresh.locator('[data-goal="house"]').click();
+  await fresh.evaluate(() => document.querySelector('[data-goal="house"]').click());
   await settle(fresh);
   await fresh.reload();
   await ready(fresh);

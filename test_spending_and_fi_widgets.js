@@ -145,7 +145,7 @@ async function run(browser, file) {
   const cb = await page.locator('#dashRetireChip').boundingBox(),
     sb = await page.locator('.content').boundingBox();
   check(cb.x + cb.width > sb.x + sb.width - 6 && cb.y < sb.y + 60, 'chip sits in the upper-right of the results area');
-  check(/rgb\(18, 52, 77\)/.test(await page.$eval('#dashRetireChip', (e) => getComputedStyle(e).backgroundColor)), 'chip is a colored box');
+  check(await page.$eval('#dashRetireChip', (e) => getComputedStyle(e).backgroundColor === getComputedStyle(document.querySelector('.metric')).backgroundColor && getComputedStyle(e).borderTopStyle === 'solid'), 'chip is a bordered box on the tile surface');
   // Rate boxes: no spinner arrows, explained by an info bubble rather than a hover tooltip
   check((await page.$eval('.swr-input', (e) => getComputedStyle(e).appearance)) === 'textfield', 'rate box has no spinner arrows');
   check(!(await page.$('.swr-row[title]')) && !(await page.$('.swr-input[title]')), 'no hover tooltip on the rate row');
@@ -168,7 +168,8 @@ async function run(browser, file) {
     return page.$eval('.metrics-primary', (e) => getComputedStyle(e).gridTemplateColumns.split(' ').length);
   };
   check((await colsAt(1900)) === 4, 'four across at a wide window');
-  check((await colsAt(1400)) === 2, '2x2 once the tile row drops below ~1000px');
+  check((await colsAt(1440)) === 4, 'four across at 1440 px');
+  check((await colsAt(1250)) === 2, '2x2 once the tile row drops below 860 px');
   check((await colsAt(1700)) === 4, 'back to four across when widened');
   await page.setViewportSize({ width: 1280, height: 900 });
 

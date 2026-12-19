@@ -11,6 +11,8 @@ import { revertMove } from './move-preview.js';
 import { defaults } from '#country/core/seam-defaults';
 import { syncControls } from '#country/ui/seam-syncControls';
 
+  // The Reset entry's label: the first-run banner's history listener (saved-plan.js) tells a Reset from a real edit by it.
+  export const RESET_LABEL = 'Reset to example data';
   export function wireResetButton() {
     document.getElementById('resetBtn').addEventListener('click', () => {
       if (
@@ -21,7 +23,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
         return;
       revertMove();
       revertMarketScenario();
-      applyEdit('Reset to example data', () => {
+      applyEdit(RESET_LABEL, () => {
         replaceState(null, {
           ...defaults,
           loans: defaults.loans.map((l) => ({ ...l })),

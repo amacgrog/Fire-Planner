@@ -112,7 +112,9 @@ keep separate data; use scenario export and import to move a plan between copies
   still owed at age 100"); the moves card then says to raise its payment, since no move tested there clears a debt. A card
   with a 0% minimum, a $0 floor and no payment is read as a 1% minimum.
 - Headline tiles: assets at retirement, FI and FIRE numbers at an adjustable withdrawal rate (they include the Loans list's payments), and how long the
-  portfolio lasts; a plan status bar stays pinned as you scroll.
+  portfolio lasts, four in a row on a wide screen, with colour only on a figure that carries a status (green when the money
+  lasts, red when it runs out). On a wide screen the plan status bar appears, pinned over the results, once the verdict card
+  has scrolled out of view; on a phone it is always pinned.
 - A year-by-year table and chart, in today's or future dollars, with CSV export and a printable report. The CSV (in the dollar
   view on screen) has every year's income by source, withdrawals by account, conversions, spending by category, taxes,
   contributions and balances, and in the US each partner's IRA, 401(k), Roth IRA and Roth 401(k); the report adds a
@@ -134,6 +136,8 @@ keep separate data; use scenario export and import to move a plan between copies
 - Named scenarios with a comparison table and overlay chart, plus JSON export and import.
 
 **Ease of use**
+- On a first visit, one card says the plan on screen is an example household (who they are, in one line), with "Enter your
+  numbers" (the wizard) and "import a saved scenario"; the "Fill these in next" list appears after the first change.
 - A guided setup wizard in three steps (the basics, your balances with the Roth basis in the US, then "What are you trying to decide?", where the goals you tick turn on the matching feature and choose what the guidance card asks about first), a field search, short field descriptions with info bubbles, and summaries on collapsed
   sections. A category pill that holds a single section opens it. On desktop the search bar and the category pills fold away under a button beside the sidebar's collapse
   button, and each dashboard banner (the verdict, the moves, the goal answers, "Fill these in next", "Worth a second

@@ -4,7 +4,40 @@ import { setMobileView } from '../layout/mobile-view.js';
 import { syncPanelMaxHeight, syncPlanStatusOffsets } from '../layout/layout-metrics.js';
 
   let planStatusLastText = null,
-    planStatusUpdatedTimer = null;
+    planStatusUpdatedTimer = null,
+    verdictObserver = null,
+    observedMargin = null;
+  // Above 820px the bar sits over the content column only (CSS: margin-left / width from these two variables), so the
+  // sidebar never needs to clear it. `.content` has a max-width, so its width is measured, not its grid track's.
+  export function syncStatusBarPlace() {
+    const content = document.querySelector('.content'),
+      main = document.querySelector('main');
+    if (!content || !main) return;
+    const c = content.getBoundingClientRect(),
+      left = main.getBoundingClientRect().left + (parseFloat(getComputedStyle(main).paddingLeft) || 0),
+      root = document.documentElement.style;
+    root.setProperty('--status-left', Math.max(0, Math.round(c.left - left)) + 'px');
+    root.setProperty('--status-w', Math.round(c.width) + 'px');
+  }
+  // Above 820px the bar is hidden (.verdict-in-view, CSS) while any of the verdict card shows below the stuck top bar and
+  // bar. The bar takes no flow space there, so showing it moves nothing and the observer cannot flip back and forth. The
+  // root margin is the top bar's plus the bar's height: rebuilt only when that sum changed. At 820px and below the class
+  // has no effect (the phone keeps the bar).
+  export function syncStatusBarObserver() {
+    const bar = document.getElementById('planStatusBar'),
+      verdict = document.getElementById('planVerdict'),
+      topbar = document.querySelector('.topbar');
+    if (!bar || !verdict || !window.IntersectionObserver) return;
+    const margin = (topbar ? topbar.offsetHeight : 0) + bar.offsetHeight;
+    if (margin === observedMargin) return;
+    observedMargin = margin;
+    verdictObserver?.disconnect();
+    verdictObserver = new IntersectionObserver(
+      (entries) => bar.classList.toggle('verdict-in-view', entries[entries.length - 1].isIntersecting),
+      { rootMargin: `-${margin}px 0px 0px 0px` },
+    );
+    verdictObserver.observe(verdict);
+  }
   // Shows the text (built by plan-verdict.js from the verdict) and pulses "Updated just now" when it changed.
   export function paintPlanStatusBar(text) {
     const textEl = document.getElementById('planStatusText');
@@ -26,6 +59,7 @@ import { syncPanelMaxHeight, syncPlanStatusOffsets } from '../layout/layout-metr
     }
     planStatusLastText = text;
     syncPlanStatusOffsets();
+    syncStatusBarObserver();
     syncPanelMaxHeight();
     // The sync above runs synchronously right as `.show` is added (or the
     // text wraps to a new line), but on mobile `.plan-status-updated`'s
@@ -42,6 +76,10 @@ import { syncPanelMaxHeight, syncPlanStatusOffsets } from '../layout/layout-metr
     if (updatedEl && updatedEl.classList.contains('show')) setTimeout(syncPlanStatusOffsets, 320);
   }
   export function wirePlanStatusBar() {
+    const content = document.querySelector('.content');
+    // The sidebar's collapse transition resizes .content every frame; a pure move (main's padding) is caught on resize.
+    if (content && window.ResizeObserver) new ResizeObserver(syncStatusBarPlace).observe(content);
+    syncStatusBarObserver();
     document.getElementById('planStatusBar').addEventListener('click', () => {
       const bar = document.getElementById('planStatusBar');
       if (document.getElementById('workspace').dataset.mobileView === 'inputs') {
