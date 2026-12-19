@@ -190,20 +190,20 @@ async function check14(browser, file) {
   await page.evaluate(() => window.__test_flushRender());
   ok('typing in the search box, opening and closing sections and Ctrl+B leave the example card up', await banner());
   ok('... and write nothing under the autosave key', (await saved()) === null);
+  // Reset with the panel on another section.
+  await openSection(page, 'housing');
+  page.once('dialog', (d) => d.accept());
+  await page.click('#resetBtn');
+  await page.evaluate(() => window.__test_flushRender());
+  ok('Reset in example mode keeps the example card', await banner());
+  ok('Reset leaves the panel on the section that was open', await sectionIsOpen(page, 'housing'));
+  ok('Reset leaves nothing under the autosave key', (await saved()) === null, await saved());
   await openSection(page, 'spending');
   const before = await page.evaluate(() => window.__test_getState().spending);
   await page.fill('#spending', String(before + 1000));
   await page.locator('#spending').blur();
   await page.evaluate(() => window.__test_flushRender());
   ok('editing a plan field ends example mode', !(await banner()));
-  // Reset with the panel on another section.
-  await openSection(page, 'housing');
-  page.once('dialog', (d) => d.accept());
-  await page.click('#resetBtn');
-  await page.evaluate(() => window.__test_flushRender());
-  ok('Reset brings the example card back', await banner());
-  ok('Reset leaves the panel on the section that was open', await sectionIsOpen(page, 'housing'));
-  ok('Reset leaves nothing under the autosave key', (await saved()) === null, await saved());
   ok(`no page errors (check 14, ${file})`, page._errors.length === 0, page._errors);
   await context.close();
 }

@@ -77,6 +77,16 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
       retire = s.retireAgeA === s.retireAgeB ? `both retiring at ${s.retireAgeA}` : `retiring at ${s.retireAgeA} and ${s.retireAgeB}`;
     return `: a couple aged ${s.ageA} and ${s.ageB} earning ${earn}, ${spend}, ${retire}`;
   }
+  // The panel's first input or change of a plan field ends example mode; the panel's header (the search box) is not a plan
+  // field, so typing there does not (it would lift the autosave gate and save the untouched example). Not `once`: a search
+  // keystroke must not spend the listener. It removes itself on the first event that counts.
+  function endExampleOnPanelEdit(e) {
+    if (e.target?.closest?.('.panel-title, .field-search-wrap')) return;
+    const panel = document.querySelector('.panel');
+    panel.removeEventListener('input', endExampleOnPanelEdit, { capture: true });
+    panel.removeEventListener('change', endExampleOnPanelEdit, { capture: true });
+    dismissFirstRunBanner();
+  }
   export function wireFirstRunBanner() {
     if (!hasPersonalizedData) {
       document.getElementById('workspace').classList.add('example-mode');
@@ -89,16 +99,9 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
         if (ev.kind === 'record' && ev.label !== RESET_LABEL) dismissFirstRunBanner();
       });
     }
-    document.querySelector('.panel').addEventListener(
-      'input',
-      () => dismissFirstRunBanner(),
-      { once: true, capture: true },
-    );
-    document.querySelector('.panel').addEventListener(
-      'change',
-      () => dismissFirstRunBanner(),
-      { once: true, capture: true },
-    );
+    const panel = document.querySelector('.panel');
+    panel.addEventListener('input', endExampleOnPanelEdit, { capture: true });
+    panel.addEventListener('change', endExampleOnPanelEdit, { capture: true });
     document.getElementById('firstRunGetStartedBtn').addEventListener('click', () => {
       dismissFirstRunBanner();
       document.getElementById('wizardBtn').click();
