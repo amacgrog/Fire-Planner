@@ -295,15 +295,14 @@ The walk test in PR 2 opens another section first, then follows every row of the
 under Spending changes, `#spendingTierFields` inside `#spendingTiersGroup` inside Household spending), which only lands if
 every ancestor group is opened.
 
-### 5.5 Search [proposal]
+### 5.5 Search [owner: the row stays; the behaviour below is a proposal]
 
 The search box moves to the top of the open panel and keeps today's behaviour: it searches every section, filters the
 panel to the matching fields, and on desktop lists them in its dropdown. While a query is typed the panel shows matches
 from all sections (the section filter is suspended, which is today's "All" state kept as an internal mode with no button);
 picking a result calls `revealField()`, which opens that field's section; clearing the query returns to the open section.
 With the panel closed there is no search: opening any section brings it back. No keyword work, no palette. The owner is
-lukewarm on search; if it still does not earn its row after the rail ships, removing it is a small follow-up (open
-question 2).
+lukewarm on search but chose to keep the row (2026-12-19); removing it later would be a small follow-up.
 
 ### 5.6 Phone (820 px and narrower), in PR 2
 
@@ -312,7 +311,7 @@ question 2).
   arrow to the grid.
 - **[owner]** It ships in the same PR as the desktop rail. There is no release where the desktop has the rail and the
   phone still has the tabs and the pills.
-- **[call] The Inputs / Dashboard tabs go.** The phone shows the dashboard; "Edit inputs" is a fixed button at the bottom
+- **[owner] The Inputs / Dashboard tabs go.** The phone shows the dashboard; "Edit inputs" is a fixed button at the bottom
   edge, in thumb reach. The grid and the section are the old Inputs view under a new entrance: `data-mobile-view` on
   `#workspace` and `setMobileView('inputs' | 'dashboard')` stay as the internal switch, so `revealField()`, the wizard's
   finish and `#changeAssumptionsBtn` keep working, and "inputs" shows either the grid or one section. The section screen's
@@ -336,7 +335,7 @@ question 2).
   works on `file://`; `popstate` is ignored while the wizard is open.
 - **[call]** The one-line plan status bar stays stuck to the top of a section screen: on a phone it is the only trace of
   "watch the numbers change".
-- **[call]** A first visit on a phone lands on the dashboard with the example card, as a returning visit does; the card's
+- **[owner]** A first visit on a phone lands on the dashboard with the example card, as a returning visit does; the card's
   "Enter your numbers" starts the wizard as today. (Today a first visit lands on the Inputs tab.)
 - **Sticky measurements.** `syncPlanStatusOffsets()` measures three things besides the status bar: `.mobile-tabs`,
   `.panel-title` and `.field-search-wrap` (`layout-metrics.js:69-104`), which feed `--mobile-sticky-h`, `--panel-title-h`
@@ -447,8 +446,9 @@ The owner's list matches the source: every US group is in it. Groups per section
 Spending 4, Housing 1, Assets 3, Markets 1, Benefits 2, Strategy 1, Survivor 1, Scenarios 1. Notes:
 - "Healthcare cost growth above inflation" is a field of Market assumptions (`medicalInflation.html`), so it is in Markets,
   not Benefits. The long-term care fields are inside group 19 (`ltcEnabled.html`), so they are in Benefits.
-- Group 19's title says "(Social Security, pensions)"; the owner's list says "(Social Security, pensions, Medicare)". The
-  title is not changed in PR 1 **[call]**; open question 1.
+- Group 19's title "Retirement income & healthcare (Social Security, pensions)" becomes plain **"Benefits"** in PR 1
+  **[owner]** (no "Medicare" in it). Canada's group 16 "Retirement income & healthcare (CPP, OAS, pensions)" becomes
+  "Benefits" too **[call]**, so the two planners match.
 - Three groups have a plain-text `<summary>` with no `.group-title` span: Scenarios (`fieldSearch.html:22`), State income
   tax (`src/us/index.html:53`) and Canada's Province of residence (`src/canada/index.html:40`). PR 1 gives them the span
   (the plan, Part 4), so the rail's tooltip and the tests read one selector.
@@ -600,9 +600,8 @@ The plan document gives one paragraph per PR (files, tests, badges, docs) and th
 
 ## 10. What is left to the builder
 
-- The icon drawings: the mockups' symbols are the starting set; Survivor has no symbol yet (the mockup's "Other" symbol does
-  not fit), and Strategy has two candidates (`i-strategy`, `i-sliders`). The owner sees them before PR 2 merges (open
-  question 3).
+- The icon drawings: the mockups' symbols are the starting set; Survivor (two people, one faded) and Strategy (a knight) are
+  picked by the owner and drawn in section 11. The owner sees the final set before PR 2 merges.
 - The exact panel clamp and the rail's item size, by measurement at 1280, 1366 and 1440 px of window width less the 15 px
   scrollbar, and at viewport heights of 560, 600 and 640 px.
 - The rail's height rule at scroll 0 (the same live-top measurement as the panel, or a simpler one that passes the test).
@@ -613,17 +612,24 @@ The plan document gives one paragraph per PR (files, tests, badges, docs) and th
 - Which phone screen a narrowed desktop window lands on (5.6).
 - The state line of each closed card on the tool shelf (PR 3), and the registry's fields.
 
-## 11. Open questions for the owner (all for PR 2's plan)
+## 11. Open questions for the owner (none left) and the icons
 
-1. Should the US group title gain "Medicare" ("Retirement income & healthcare (Social Security, pensions, Medicare)")?
-2. After the rail ships: keep the search row in the panel, or remove it?
-3. The icons for Survivor (none yet) and Strategy (two candidates): the owner picks from drawings.
-4. On the phone, is it right that the Inputs / Dashboard tabs go and a first visit lands on the dashboard? (Still a
-   **[call]**, 5.6.)
+None left for the owner: the icons are picked (below).
 
 Resolved since the first draft: the rail item is "Scenarios"; Canada's Pre-retirement healthcare is in Benefits; groups
 may move in the markup (Children first in Profile, pre-retirement healthcare after the pensions group);
-`docs/reference.md` is updated in each PR.
+`docs/reference.md` is updated in each PR. Resolved 2026-12-19 **[owner]**: the US benefits group is titled just
+"Benefits" (no "Medicare"; done in PR 1); the search row stays in the panel (5.5); on the phone a first visit lands on
+the dashboard, and the Inputs / Dashboard tabs give way to the "Edit inputs" button (5.6); Strategy's icon is a chess
+piece, the **knight**; Survivor's icon is **two people, one faded** (dashed). Their drawings (24 x 24 viewBox,
+stroke style like the rest of the set):
+
+```html
+<symbol id="i-strategy" viewBox="0 0 24 24"><path d="M7 20h11"/><path d="M8 20c0-3 1.5-4.5 3-6l-3.5-1.5L9 9l3-5 1.5 2C17 7 18 11 17 20"/><circle cx="12.2" cy="8.6" r=".6"/></symbol>
+<symbol id="i-survivor" viewBox="0 0 24 24"><circle cx="8.5" cy="8" r="3"/><path d="M3 20a5.5 5.5 0 0 1 11 0"/><circle cx="16.5" cy="8" r="2.6" stroke-dasharray="2 2"/><path d="M14.5 14a5 5 0 0 1 6.5 6" stroke-dasharray="2 2"/></symbol>
+```
+
+The builder may refine the knight's outline at 20 px, keeping it recognisably a knight.
 
 ## 12. The decisions in one place
 
@@ -634,6 +640,9 @@ may move in the markup (Children first in Profile, pre-retirement healthcare aft
    results, no "changed" marks on the icons, the phone's "Edit inputs" grid.
 4. The phone chooser ships in PR 2 with the desktop rail; the series is four PRs.
 5. The rail keeps its names down to about 600 px of viewport height (38 px items) and drops to icons under that.
+5a. (2026-12-19) The US benefits group is titled just "Benefits", in PR 1 (Canada's follows as a call); the search row
+   stays; a phone's first visit lands on the dashboard and the Inputs / Dashboard tabs go; Strategy's icon is a chess
+   piece (the knight); Survivor's is two people, one faded.
 
 **Calls the owner approved (fixed)**
 6. The rail item is "Scenarios"; its key stays `scenarios`. The other keys are the section names (`benefits`, `strategy`,

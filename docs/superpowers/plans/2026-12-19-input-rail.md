@@ -116,8 +116,9 @@ runs with every section shown).
 
 Its own plan is written and reviewed before it is built; most of its time goes to the jump sites, the phone and the test
 scripts. It is the largest PR of the series: its plan may build it as stacked branches, as long as one PR merges. Open
-questions for that plan (the design's section 11): "Medicare" in the US group title; whether the search row stays; the
-Survivor and Strategy icons; the phone losing its tabs.
+questions for that plan: none left. Decided 2026-12-19: the search row stays; the phone's tabs go and a first visit
+lands on the dashboard; icons: a knight for Strategy, two people with one faded for Survivor (drawn in the design's
+section 11).
 
 **PR 3: result cards (US V258, Canada V123; may split into 3a and 3b) [proposal].** A card registry (stable ids, the
 timeline table's card in `src/shared/partials/sankeyCard.html` gets one; per-country lists), the card layout in the
@@ -317,12 +318,35 @@ Edit the comments only: the `openLoneGroup` comment's examples "(Advanced, Other
 Survivor, Markets, ...)", and the stylesheet's category-rail comment (`src/shared/styles/styles.css:67`, "to reach e.g.
 "Advanced"") becomes "Strategy". The module keeps its two-space indentation; nothing else in it is touched.
 
+## Part 7: the benefits group is titled "Benefits" [owner, 2026-12-19]
+
+The owner decided the US group "Retirement income & healthcare (Social Security, pensions)" is titled just "Benefits",
+with no "Medicare"; Canada's "Retirement income & healthcare (CPP, OAS, pensions)" follows **[call]**, so the planners match.
+
+- `src/us/index.html:204` and `src/canada/index.html:132`: the `.group-title` text becomes `Benefits`. Ids
+  (`retireIncomeHealthGroupState` and the rest) stay.
+- User-facing text that names the old title: the US pre-65 premium tip (`src/us/index.html:103`, "see the Medicare cost
+  under Retirement income &amp; healthcare") becomes "under Benefits". Grep both shells and the partials for
+  "Retirement income" once more after Part 3's moves (the Part 3 tip rewording at plan lines ~256-257 names the group
+  by title too: use "Benefits" there).
+- Comments that quote the title: `src/us/ui/inputs/render-group-summaries.js:101`, `src/canada/ui/inputs/render-group-summaries.js:85`,
+  `src/shared/ui/inputs/field-edit.js:53` (its example of a title with a parenthetical: pick another group's title, or
+  drop the example) and `src/shared/ui/inputs/field-search.js:178` (the exact-title pass: after the rename a query of
+  exactly "benefits" pulls the whole group in, which is wanted; reword the comment's example).
+- Behaviour to note in the commit: the undo labels and search results that show the group title now say "Benefits"; a
+  search for "healthcare" no longer matches this group's title (its fields still match by their own labels).
+- Tests: `test_spending_and_fi_widgets.js:289` (message text only) and the membership literals in Tests below use
+  "Benefits"; the snapshot baselines already move in this PR.
+- Docs: `docs/architecture/us-health.md` and `docs/architecture/canada-benefits.md` / `canada-tax.md` wherever they name
+  the group by title (grep "Retirement income &"); `docs/reference.md` gets the rename in its PR 1 entry. Older specs and
+  plans under `docs/superpowers/` are history and stay.
+
 ## What does not change
 
 - `setActiveCategory()`, its four other callers (`estimate-review.js`, `field-search.js`, `layout/sidebar.js`,
   `layout/layout-listeners.js`) and the reset to "All" on every jump.
 - The search (`field-search.js` matches a query against field names and group titles, never pill names).
-- The group titles' text, including the US "(Social Security, pensions)" suffix (an open question for PR 2's plan).
+- Every other group title's text (only the benefits group is renamed, Part 7).
 - Mobile: the same pills in the same wrapping row; the shorter names take fewer rows at 390 px.
 - No module is added, renamed or removed and no export changes (partials are not modules), so `npm run analyze` is not
   needed; `npm test`'s module-map check confirms it.
