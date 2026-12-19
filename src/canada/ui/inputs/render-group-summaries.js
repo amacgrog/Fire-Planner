@@ -82,7 +82,7 @@ import { state } from '../../../shared/core/store.js';
     }
     setGroupState('housingGroupState', housingText);
 
-    // Retirement income & healthcare: CPP/OAS start ages + LTC clause.
+    // Benefits: CPP/OAS start ages + LTC clause.
     let riText = `CPP ${state.cppStartAgeA} · OAS ${state.oasStartAgeA}`;
     if (state.ltcEnabled) riText += ' · LTC on';
     setGroupState('retireIncomeHealthGroupState', riText);

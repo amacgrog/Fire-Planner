@@ -655,8 +655,35 @@ below that header. Mobile is unchanged (the panel is in the page flow).
 
 **The category rail** (`src/shared/ui/inputs/category-rail.js`) filters `#categoryFields > details.group` by `data-cat`
 (`setActiveCategory()`); it is not saved, and every jump resets it to All. A rail click on a category of one group
-(Advanced, Other items, Housing, ...) also opens that group (`openLoneGroup()`), so the panel is never one collapsed
+(Strategy, Survivor, Markets, ...) also opens that group (`openLoneGroup()`), so the panel is never one collapsed
 heading; a category of several groups keeps each as it was. A group's open state is page-only, never saved.
+
+The pills (`src/shared/partials/fieldSearch.html`) are "All" and eleven sections, in this order (input rail PR 1, V256 / V121).
+The pills' order is independent of the groups' DOM order (under "All" the Scenarios group is still first). Each section's
+groups, in DOM order:
+
+| Key | Pill | US groups | Canada groups |
+|---|---|---|---|
+| `profile` | Profile | Children, Tax filing status, State income tax | Children, Province of residence |
+| `timeline` | Timeline | Timeline | Timeline |
+| `income` | Income | Income, Retirement contributions, Additional income | the same three |
+| `spending` | Spending | Household spending, Additional expenses, One-time expenses, Other loans | the same four |
+| `housing` | Housing | Housing | Housing |
+| `assets` | Assets | Assets, Retirement accounts, Other assets | Assets |
+| `markets` | Markets | Market assumptions | Market assumptions |
+| `benefits` | Benefits | Benefits, Healthcare before Medicare | Benefits, Pre-retirement healthcare |
+| `strategy` | Strategy | Withdrawal & tax strategy | Withdrawal & tax strategy |
+| `survivor` | Survivor | Survivor planning | Survivor planning |
+| `scenarios` | Scenarios | Scenarios | Scenarios |
+
+The lone sections (one group, opened by the click when closed) are Timeline, Housing, Scenarios, Markets, Strategy and
+Survivor in both planners, and Assets in Canada; Profile and Benefits hold several groups, so Children and Canada's
+Pre-retirement healthcare stay closed until opened. Two partials exist for the order: `childrenGroup.html` (included right
+after `fieldSearch`, so Children is the first Profile group) and `survivorGroup.html` (the opening tag and summary of
+`#survivorGroup`, included after the pre-retirement healthcare group, which follows the `ltcEnabled` include that closes
+the Benefits group). Every top-level group's `<summary>` holds a `.group-title` span. `test_mobile_category_rail.js` pins
+the pill row and each section's groups. These sections become the icon rail and docked panel of
+`docs/superpowers/specs/2026-12-19-input-rail-design.md` (PR 2 of that series).
 
 **Collapsing the search bar and pills, and the banners.** `#searchCollapseBtn` (in `.panel-title`, beside
 `#sidebarCollapseBtn`; `setSearchCollapsed()` in `src/shared/ui/layout/sidebar.js`) toggles `.search-collapsed` on

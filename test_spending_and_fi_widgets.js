@@ -113,13 +113,17 @@ async function run(browser, file) {
   check((await cat('#lumpExpensesGroup')) === 'spending', 'One-time expenses is in the spending category');
   check((await cat('#otherLoansGroup')) === 'spending', 'Other loans is in the spending category');
   check((await cat('#otherIncomeGroup')) === 'income', 'Additional income is in the income category');
-  check((await page.$eval('#preRetireHealthGroupState', (e) => e.closest('details').dataset.cat)) === 'spending', 'Pre-retirement healthcare is in the spending category');
+  check((await page.$eval('#preRetireHealthGroupState', (e) => e.closest('details').dataset.cat)) === 'benefits', 'Pre-retirement healthcare is in the benefits category');
   await page.click('button[data-cat="spending"]');
   await page.waitForTimeout(200);
   for (const id of ['#extraExpensesGroup', '#lumpExpensesGroup', '#otherLoansGroup'])
     check(await page.locator(id).isVisible(), `Spending pill shows ${id}`);
-  check(await page.locator('#preRetireHealthGroupState').isVisible(), 'Spending pill shows pre-retirement healthcare');
+  check(!(await page.locator('#preRetireHealthGroupState').isVisible()), 'Spending pill hides pre-retirement healthcare');
   check(!(await page.locator('#otherIncomeGroup').isVisible()), 'Spending pill hides additional income');
+  await page.click('button[data-cat="benefits"]');
+  await page.waitForTimeout(200);
+  check(await page.locator('#preRetireHealthGroupState').isVisible(), 'Benefits pill shows pre-retirement healthcare');
+  check(!(await page.locator('#lumpExpensesGroup').isVisible()), 'Benefits pill hides one-time expenses');
   await page.click('button[data-cat="income"]');
   await page.waitForTimeout(200);
   check(await page.locator('#otherIncomeGroup').isVisible(), 'Income pill shows additional income');
@@ -257,7 +261,7 @@ async function run(browser, file) {
   }
 }
 
-// US: "Healthcare before Medicare" is the first Spending group, open on load, and holds the pre-65 premium, the ACA and
+// US: "Healthcare before Medicare" is a Benefits group after the Benefits group (pensions) and before Survivor planning, open on load, and holds the pre-65 premium, the ACA and
 // Medicaid switches and the payroll premiums (feedback 2026-11-29, piece 3). Its own page: open() opens every group.
 async function healthGroupUS(browser) {
   console.log('Planner_US.html: Healthcare before Medicare group');
@@ -270,11 +274,12 @@ async function healthGroupUS(browser) {
     await page.waitForFunction(() => Array.isArray(window.fireProjectionRows));
     const info = await page.evaluate(() => {
       const g = document.getElementById('preRetireHealthGroup');
-      const first = document.querySelector('#categoryFields details.group[data-cat="spending"]');
+      const ri = document.getElementById('retireIncomeHealthGroupState').closest('details.group');
       const ids = ['healthcare', 'acaEnabled', 'acaEnhanced', 'medicaidWhenEligible', 'healthPremiumA', 'healthPremiumB',
         'employerCoversSpouseA', 'employerCoversSpouseB', 'payFrequency'];
       return {
-        first: first === g,
+        placed: !!g && g.dataset.cat === 'benefits' && g.previousElementSibling === ri
+          && g.nextElementSibling === document.getElementById('survivorGroup'),
         open: !!(g && g.open),
         title: g ? g.querySelector('.group-title').textContent : null,
         inside: ids.filter((id) => !g || document.getElementById(id).closest('details.group') !== g),
@@ -282,11 +287,11 @@ async function healthGroupUS(browser) {
       };
     });
     const tag = `${viewport.width}px: `;
-    check(info.first, tag + 'Healthcare before Medicare is the first Spending group');
+    check(info.placed, tag + 'Healthcare before Medicare is a Benefits group between the Benefits group and Survivor planning');
     check(info.open, tag + 'it is open on load');
     check(info.title === 'Healthcare before Medicare', tag + 'its title (got ' + info.title + ')');
     check(info.inside.length === 0, tag + 'it holds every pre-65 and payroll premium field (outside: ' + info.inside.join(', ') + ')');
-    check(!info.riHasHealthcare, tag + 'the pre-65 premium left Retirement income & healthcare');
+    check(!info.riHasHealthcare, tag + 'the pre-65 premium left the Benefits group');
     if (viewport.width === 390) {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
       check(!overflow, tag + 'no horizontal overflow with the group open');
@@ -308,7 +313,7 @@ async function healthGroupUS(browser) {
       let s = await summaries();
       check(/\/yr before 65/.test(s.h), 'summary names the pre-65 premium: ' + s.h);
       check(/ACA on/.test(s.h), 'summary says ACA on with the switch on: ' + s.h);
-      check(!/ACA/.test(s.ri), 'Retirement income summary no longer names the ACA: ' + s.ri);
+      check(!/ACA/.test(s.ri), 'Benefits summary no longer names the ACA: ' + s.ri);
       await setAca(false);
       s = await summaries();
       check(!/ACA on/.test(s.h), 'summary drops ACA on with the switch off: ' + s.h);

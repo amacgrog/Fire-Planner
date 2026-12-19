@@ -139,7 +139,8 @@ keep separate data; use scenario export and import to move a plan between copies
 - On a first visit, one card says the plan on screen is an example household (who they are, in one line), with "Enter your
   numbers" (the wizard) and "import a saved scenario"; the "Fill these in next" list appears after the first change.
 - A guided setup wizard in three steps (the basics, your balances with the Roth basis in the US, then "What are you trying to decide?", where the goals you tick turn on the matching feature and choose what the guidance card asks about first), a field search, short field descriptions with info bubbles, and summaries on collapsed
-  sections. A category pill that holds a single section opens it. On desktop the search bar and the category pills fold away under a button beside the sidebar's collapse
+  sections. The category pills above the sidebar are Profile, Timeline, Income, Spending, Housing, Assets, Markets, Benefits, Strategy, Survivor and
+  Scenarios (after "All"). A category pill that holds a single section opens it. On desktop the search bar and the category pills fold away under a button beside the sidebar's collapse
   button, and each dashboard banner (the verdict, the moves, the goal answers, "Fill these in next", "Worth a second
   look") folds to its headline with the arrow in its corner; both choices are remembered in this browser.
 - Markers for fields still at their example values, and a warning for modeling assumptions outside a realistic range.

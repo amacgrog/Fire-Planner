@@ -115,8 +115,8 @@ spending (`projectedExpense` also adds each year's `loanSchedules().payments`, t
 else `state.spending * factor`. Legacy five-slot saves (`enabled`/`age`) are
 migrated in `normalizeLists()` as open-ended (end 120) inflation-following
 changes, which reproduces the old projections exactly. Additional expenses
-(`#extraExpensesGroup`) is `data-cat="spending"`; one-time expenses, other loans and the pre-retirement healthcare group are
-also `spending`; additional income is `income`; `extra` keeps survivor planning.
+(`#extraExpensesGroup`) is `data-cat="spending"`; one-time expenses and other loans are
+also `spending`; the pre-retirement healthcare group is `benefits`; additional income is `income`; survivor planning is `survivor`.
 
 ## Income changes (US only)
 
@@ -292,7 +292,7 @@ needs no code (its totals carry them). The labels, sidebar list, table, CSV and 
 ## Children
 
 `state.children` is a seventh DYN list (ids `child<i>BirthYear` / `child<i>Student`; group `#childrenGroup`,
-`data-cat="profile"`, inside the shared `spendingTiersGroup` partial (`src/shared/partials/`); its copy lives in each
+`data-cat="profile"`, in its own shared `childrenGroup` partial (`src/shared/partials/`), the first Profile group; its copy lives in each
 planner's `DYN.children` spec, so Canada's note says it feeds the Canada Child Benefit, the Canada Groceries and Essentials Benefit and the provincial child benefits). A row is `{ birthYear, student }`;
 `normalizeLists` (shared) clamps the year to the **fixed** bounds `CHILD_BIRTH_YEAR_MIN/MAX` (1950-2100, never
 relative to the clock, so a saved year cannot drift on reload), drops rows without a usable year, and keeps

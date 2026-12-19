@@ -175,12 +175,11 @@ import { setMobileView } from '../layout/mobile-view.js';
         // *exact* title match (not a
         // substring) is what keeps this from reintroducing the over-broad
         // matching pass 1 exists to avoid: "income" doesn't exactly equal
-        // "Retirement income & healthcare" (a compound title that's mostly
-        // Social Security/pensions/healthcare, not income specifically), so
-        // that section is never pulled in wholesale just because the word
-        // "income" happens to appear inside its name — it only fires for a
-        // section actually *named* the query, like the "Income" group itself
-        // (whose few fields already match directly anyway) or "Housing".
+        // "Additional income" or "State income tax", so those sections are
+        // never pulled in wholesale just because the word "income" happens
+        // to appear inside their names — it only fires for a section
+        // actually *named* the query, like the "Income" group itself (whose
+        // few fields already match directly anyway), "Housing" or "Benefits".
         const exactSectionSet = new Set(fieldInfo.filter((info) => info.group.trim().toLowerCase() === q));
         let matchList = fieldInfo.filter((info) => directSet.has(info) || exactSectionSet.has(info));
         // Pass 2 (fallback, only when passes 1 and 1.5 together come back

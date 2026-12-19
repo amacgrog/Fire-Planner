@@ -8530,3 +8530,62 @@ O6, the budget hit), `test_history_bond_range.js` (new, the card), `test_bond_re
 "N of Y years" wording), `test_plan_optimizer_history.js` (the bond settings searched by default); the scan gained `--search-bond`,
 `--search-bonds-off` and the per-search `floor`, `near`, `next`, `nearRef`, `budgetHit` and `nextDecide` fields (see
 [test-inventory.md](architecture/test-inventory.md)).
+
+## Input rail PR 1: the sidebar sections regrouped and renamed (2026-12-19; US V256, Canada V121)
+
+First PR of the input-rail series (design `docs/superpowers/specs/2026-12-19-input-rail-design.md`, plan
+`docs/superpowers/plans/2026-12-19-input-rail.md`). Markup, copy and comments only: no JS behaviour, no engine change, no number
+on the page changes. The pill row now names the eleven sections the rail (PR 2) will have, in its order.
+
+**The sections.** "All", then Profile (`profile`), Timeline (`timeline`), Income (`income`), Spending (`spending`), Housing
+(`housing`), Assets (`assets`), Markets (`markets`), Benefits (`benefits`), Strategy (`strategy`), Survivor (`survivor`),
+Scenarios (`scenarios`). Housing now comes before Assets and Scenarios is last (it was second). What each holds is in
+[inputs-and-ui.md](architecture/inputs-and-ui.md), "The category rail".
+
+| Old key (pill) | New key (pill) | Groups |
+|---|---|---|
+| `healthcare` (Retirement & healthcare) | `benefits` (Benefits) | the pensions group, plus the pre-retirement healthcare group from `spending` |
+| `extra` (Other items) | `survivor` (Survivor) | Survivor planning |
+| `advanced` (Advanced) | `strategy` (Strategy) | Withdrawal & tax strategy |
+| `assets` (part) | `markets` (Markets), new | Market assumptions |
+| `profile` (Profile & taxes) | `profile` (Profile) | unchanged, Children now first |
+| `scenarios` | `scenarios` | unchanged |
+
+`scenarios` kept its key and label (the owner's call: the rail item will be "Scenarios", not "Plans"), so the stylesheet's
+`.group[data-cat="scenarios"] .btn-card:disabled` rule needed no edit.
+
+**The group renamed.** The US "Retirement income & healthcare (Social Security, pensions)" and Canada's "Retirement income &
+healthcare (CPP, OAS, pensions)" are both titled "Benefits" (owner, 2026-12-19); the ids (`retireIncomeHealthGroupState`) stay.
+The undo labels and search results that show the group title now say "Benefits"; a search for exactly "benefits" pulls the whole
+group in (the exact-title pass), and a search for "healthcare" no longer matches this group's title (its fields still match by
+their own labels). No group title has a trailing parenthetical any more (`crumbName()` in `field-edit.js` still strips one).
+
+**Two group moves, two new partials.** Children moved from after Other loans (the end of `spendingTiersGroup.html`) to the first
+Profile group: its four lines are now `src/shared/partials/childrenGroup.html`, included right after `fieldSearch`. The
+pre-retirement healthcare group (US "Healthcare before Medicare", Canada "Pre-retirement healthcare") moved from Spending to
+right after the Benefits group. That group is closed by `ltcEnabled.html`, which also used to open `#survivorGroup`, so the
+survivor group's opening tag and summary became `src/shared/partials/survivorGroup.html`, included after the moved group. Canada's
+Partner A premium tip pointed at "the post-retirement line below"; it now names "the post-retirement insurance line under Benefits,
+above".
+
+**Three `.group-title` spans.** Scenarios, US State income tax and Canada Province of residence had a plain-text `<summary>`; each
+title is now wrapped in `<span class="group-title">`, so every top-level group has one (the membership test reads it; no stylesheet
+rule names the class, so the headers look the same).
+
+**What was checked for DOM-order dependence.** No selector picks a sidebar group by position except `.group:last-child` (still
+Withdrawal & tax strategy); `layout-metrics.js` measures header parts only; no test picked a group by index except
+`healthGroupUS` ("the first Spending group"), now rewritten. The estimate review walk and the "Fill these in next" tie-break
+follow document order (`computeCountedEstimateIds()`, `guidance.js`), so the pre-retirement healthcare fields now come after the
+pension fields, not before spending: intended. Tab order and search-result order change the same way. All 60 root UI scripts
+passed without an order-dependent edit beyond the two scripts named below.
+
+**The wizard.** The third step's last line said the extra lists were "under “Other items”" (already wrong); it now says
+"under Spending, and additional income under Income".
+
+**Pill rows, before and after** (both planners): at 1280 px, 3 rows before and 3 after; at 390 px, 4 rows before and 3 after
+(the names are shorter). No horizontal overflow at 390x844 after tapping each of the twelve pills.
+
+**What moved.** `tests/snapshots/ui_us.json` and `ui_canada.json` (the pill labels, the group order and the new title change
+`main`'s text); the engine snapshots are unchanged. Tests: `test_mobile_category_rail.js` (the pill row, each section's groups
+in order, the Benefits / Markets / Assets split, the per-pill overflow sweep) and `test_spending_and_fi_widgets.js` (the
+pre-retirement healthcare group is `benefits`; `healthGroupUS` checks its new neighbours).
