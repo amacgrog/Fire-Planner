@@ -617,6 +617,11 @@ rail form one sticky header: the search bar sticks at `--panel-title-h` and the 
 jump to a field (field search, the estimate review) lands it at `fieldLandingTop()`, 30% of the way down the panel
 below that header. Mobile is unchanged (the panel is in the page flow).
 
+**The category rail** (`src/shared/ui/inputs/category-rail.js`) filters `#categoryFields > details.group` by `data-cat`
+(`setActiveCategory()`); it is not saved, and every jump resets it to All. A rail click on a category of one group
+(Advanced, Other items, Housing, ...) also opens that group (`openLoneGroup()`), so the panel is never one collapsed
+heading; a category of several groups keeps each as it was. A group's open state is page-only, never saved.
+
 **Collapsing the search bar and pills, and the banners.** `#searchCollapseBtn` (in `.panel-title`, beside
 `#sidebarCollapseBtn`; `setSearchCollapsed()` in `src/shared/ui/layout/sidebar.js`) toggles `.search-collapsed` on
 `#workspace`, which hides `.field-search-wrap` and `.category-rail` above 820px only (mobile keeps its own header
