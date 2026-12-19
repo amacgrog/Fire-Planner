@@ -6,6 +6,7 @@ import { expandBanner } from './layout/collapsible-banners.js';
 import { setMobileView } from './layout/mobile-view.js';
 import { hideUndoToast } from './plans/undo.js';
 import { movePreview } from './plans/move-preview-snapshot.js';
+import { dismissFirstRunBanner } from './plans/saved-plan.js';
 import { resetSetupFeatures, setGoal } from './results/guidance.js';
 import { currentMarketScenarioText } from './results/market-scenario-banner.js';
 import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
@@ -122,7 +123,9 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
       // landing on the Dashboard tab (harmless to call on desktop too, where
       // setMobileView has no visible effect; see the CSS note above).
       setMobileView('dashboard');
-      // The guidance card is where the goals just chosen take effect.
+      // The guidance card is where the goals just chosen take effect (shown now even if the wizard changed nothing: it
+      // is hidden while the example card shows).
+      dismissFirstRunBanner();
       expandBanner('guidanceCard');
       const card = document.getElementById('guidanceCard');
       card.scrollIntoView({ behavior: 'smooth', block: 'start' });

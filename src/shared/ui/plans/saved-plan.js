@@ -1,7 +1,9 @@
 // Loading a saved plan and the first-run banner
 
-import { assignMode } from '../../core/store.js';
-import { checkStateWrites, swapState } from '../../core/edits.js';
+import { assignMode, state } from '../../core/store.js';
+import { checkStateWrites, onHistoryChange, swapState } from '../../core/edits.js';
+import { compact } from '../../core/format/numbers.js';
+import { RESET_LABEL } from './reset-plan.js';
 import { scenarioSnapshot } from './market-scenario-snapshot.js';
 import { movePreview } from './move-preview-snapshot.js';
 import { legacyStorageKey, storage, storageKey } from './storage.js';
@@ -25,6 +27,8 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
   // returning visitor with "real" data, hiding the first-run banner for
   // someone who never actually entered anything.
   export let hasPersonalizedData;
+  // Unsubscribes the example-mode history listener (wireFirstRunBanner); null when none is subscribed.
+  let stopExampleListener = null;
   // First-run banner: the dashboard renders with fully-formed generic
   // default numbers from the moment the page loads, which reads to a
   // brand-new visitor as someone else's finished plan rather than an
@@ -40,6 +44,10 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
   // needing to be dismissed again on every visit.
   export function dismissFirstRunBanner() {
     document.getElementById('firstRunBanner').hidden = true;
+    // Example mode (the guidance card hidden while the example card shows) ends with the banner.
+    document.getElementById('workspace')?.classList.remove('example-mode');
+    stopExampleListener?.();
+    stopExampleListener = null;
     hasPersonalizedData = true;
     syncPanelMaxHeight();
   }
@@ -60,7 +68,27 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
     checkStateWrites();
     hasPersonalizedData = hadSavedState;
   }
+  // The example household in one line, from the inputs as typed (not dollar-mode values): ", a couple aged 48 and 43
+  // earning $100K each, spending $60K a year, both retiring at 55". The same fields exist in both countries.
+  export function exampleWho(s) {
+    const spend = `spending ${compact(s.spending)} a year`;
+    if (s.singlePerson) return `: one person aged ${s.ageA} earning ${compact(s.incomeA)}, ${spend}, retiring at ${s.retireAgeA}`;
+    const earn = s.incomeA === s.incomeB ? `${compact(s.incomeA)} each` : `${compact(s.incomeA)} and ${compact(s.incomeB)}`,
+      retire = s.retireAgeA === s.retireAgeB ? `both retiring at ${s.retireAgeA}` : `retiring at ${s.retireAgeA} and ${s.retireAgeB}`;
+    return `: a couple aged ${s.ageA} and ${s.ageB} earning ${earn}, ${spend}, ${retire}`;
+  }
   export function wireFirstRunBanner() {
+    if (!hasPersonalizedData) {
+      document.getElementById('workspace').classList.add('example-mode');
+      const who = document.getElementById('firstRunWho');
+      if (who) who.textContent = exampleWho(state);
+      // Any recorded edit ends example mode (click-only buttons, the tiles' withdrawal-rate box, the MCP tool, a plan's
+      // Apply send no input/change to the panel), except Reset: ending it there would lift the autosave gate and save the
+      // untouched example. Undo, redo and the history's clear/restore are not edits.
+      stopExampleListener = onHistoryChange((ev) => {
+        if (ev.kind === 'record' && ev.label !== RESET_LABEL) dismissFirstRunBanner();
+      });
+    }
     document.querySelector('.panel').addEventListener(
       'input',
       () => dismissFirstRunBanner(),

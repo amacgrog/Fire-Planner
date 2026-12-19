@@ -36,6 +36,7 @@ What was not checked: no real phone or touch device, no screen reader, no measur
 - **Effort**: 1-2 hours. **Risk**: snapshot; the thresholds must match the verdict's own rule (`inputs-and-ui.md`, "Dashboard tiles") or it creates a third opinion.
 
 ### Q4. Give the four headline tiles meaning instead of four arbitrary colours
+- **Status**: Done: PR 2 of the UI series (US V255, Canada V120).
 - **Now**: `.metric:nth-child(2..4)` are navy, teal and brown by position (`styles.css:135`); the brown "Investments last through" tile looks like a warning though it reports good news, and the tiles are about 170 px tall with two lines of content (`shots/us-desk-01-first.png`).
 - **Change**: one neutral tile surface for all four; colour only the figure, and only when it carries status (green "Age 100+", amber or red when the money runs out). Tighten the padding so the four fit one row at 1440 px.
 - **Why**: colour then says something, and the chart moves up roughly 180 px onto the first screen.
@@ -53,12 +54,14 @@ What was not checked: no real phone or touch device, no screen reader, no measur
 - **Effort**: 1 hour (small JS in the category-rail code). **Risk**: `test_mobile_category_rail.js`; do not write the open state to the saved plan.
 
 ### Q7. Remove the duplicated verdict on the first screen
+- **Status**: Done in part: PR 2 of the UI series (US V255, Canada V120): the status bar appears once the verdict has scrolled away (above 820 px), and the retire chip is restyled; folding the ages into the verdict heading was left out.
 - **Now**: the status bar ("Comfortable · +$8K/yr room · 87% historical") and the verdict card's first line say the same thing 100 px apart, and "Retire at A 55 / B 55" is a third dark chip (`shots/us-desk-01-first.png`).
 - **Change**: hide the status bar until the verdict card has scrolled out of view (an IntersectionObserver toggling a class; the bar keeps its sticky slot), and fold the retire ages into the verdict sentence's heading ("Comfortable · retire at 55 / 55").
 - **Why**: about 70 px back at the top, and the bar gains meaning: it appears when the verdict is no longer visible.
 - **Effort**: half a day. **Risk**: this is the sticky area. `--plan-status-h` feeds the sidebar's `top` and `max-height` (`styles.css:13`), so the bar should keep its height or the variable must be re-measured; verify with `page.mouse.wheel`, not `scrollTo` (testing checklist item 5). `test_plan_verdict.js` reads the bar.
 
 ### Q8. Shorten the first-run stack
+- **Status**: Done in part: PR 2 of the UI series (US V255, Canada V120): one example-household card, the guidance card hidden until the first change; the verdict stays.
 - **Now**: before any result a new visitor passes the disclaimer strip, the top bar with "Get started", the status bar, the "New here?" banner with a second "Get started", and the guidance card with five "Still the example value" lines (`shots/us-desk-01-first.png`). Three elements say "this is an example".
 - **Change**: while the plan is still the untouched example, replace the verdict + guidance block with one "This is an example household" card (who they are in one line, a primary "Enter your numbers" button, "Import a scenario" as a link) and show the guidance list only after the first real edit or wizard run.
 - **Why**: the first screen should answer "what is this and what do I do", not grade a household that is not theirs as "Comfortable".

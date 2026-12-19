@@ -8,11 +8,13 @@ import { flushRender, scheduleRender } from './render-scheduler.js';
   export function wireHeadlineTiles() {
     // Stack the four headline tiles 2x2 as soon as they would get cramped (a
     // width-based check on the tiles' own row, not the window, because the
-    // sidebar eats a variable share of the viewport).
+    // sidebar eats a variable share of the viewport). 860 px: measured, the
+    // narrowest row where no figure ("$10.2M", "Runs out at 61") or withdrawal-rate
+    // row overflows and the tiles stay short (about 180 px); 1440 px windows get one row.
     (() => {
       const row = document.querySelector('.metrics-primary');
       if (!row || !window.ResizeObserver) return;
-      new ResizeObserver(() => row.classList.toggle('two-col', row.getBoundingClientRect().width < 1000)).observe(row);
+      new ResizeObserver(() => row.classList.toggle('two-col', row.getBoundingClientRect().width < 860)).observe(row);
     })();
     // Safe-withdrawal-rate boxes on the FI / retirement-number tiles: two inputs,
     // one state value (state.fiWithdrawalRate), kept in sync by syncControls().

@@ -598,6 +598,42 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   `row.tax`, which can differ from the table's Taxes column in a US 162(l) carry year), and key assumptions add today's
   balances.
 
+## The first screen: tiles, the status bar above 820 px, the example card
+
+(UI brainstorm Q4, Q7, Q8; US V255, Canada V120; plan `docs/superpowers/plans/2026-12-19-first-screen.md`.)
+
+**Tiles.** Every `.metric` is the card surface (`var(--card)`, a `var(--line)` border, ink text); there are no colours by
+position. Colour is only on a figure that carries a status: `.metric .positive` / `.warning` / `.negative` are `var(--green)`,
+`var(--amber-text)` and `var(--red)` (both themes), set on `#lastsTo` (each `render.js`) and through `successTone` on the
+success-rate figures. The retire chip has the same surface. The four primary tiles go 2x2 when their row is under 860 px
+(`headline-tiles.js`, measured: the narrowest row where no figure or withdrawal-rate row overflows), so a 1440 px window
+shows one row.
+
+**The status bar above 820 px** (`plan-status-bar.js`). It takes no flow space (`margin-bottom` minus `--plan-status-h`) and
+sits over the content column only: `--status-left` / `--status-w` are `.content`'s offset and width, measured by
+`syncStatusBarPlace()` from a ResizeObserver on `.content` (the sidebar's collapse transition) and the window `resize`
+listener (a move with no resize). So the sidebar's sticky `top`, `max-height` and fallback `height` above 820 px leave out
+`--plan-status-h`, and the sidebar lines up with the content column at the top of the page. The bar carries
+`.verdict-in-view` (in the markup, so it does not flash at load) while any of `#planVerdict` shows below the stuck top bar
+and bar: an IntersectionObserver (`syncStatusBarObserver()`, root margin minus the top bar's and the bar's heights, rebuilt
+when that sum changes: on resize and after each `paintPlanStatusBar`). The class is `visibility:hidden` plus an opacity fade,
+which keeps `offsetHeight` (so `--plan-status-h` stays measured), takes the button out of the tab order and blocks clicks.
+Showing the bar moves nothing (it has no flow space), so the observer cannot flip back and forth; a layout change above the
+verdict (a banner, the example card going, the verdict folding) fires it without a scroll. At 820 px and below the class
+does nothing: the phone keeps the bar pinned with the tabs (`syncPlanStatusOffsets`, `--mobile-sticky-h`).
+
+**The example card** (`#firstRunBanner`, above `#workspace` in both shells, so the phone's Inputs tab shows it too). On a
+first visit (`hasPersonalizedData` false, `saved-plan.js`) it reads "This is an example household, not your numbers: a couple
+aged 48 and 43 earning $100K each, ..." (`exampleWho(state)`, from the inputs as typed, painted once by
+`wireFirstRunBanner()`), with **Enter your numbers** (`#firstRunGetStartedBtn`: the wizard) and "import a saved scenario".
+While it shows, `#workspace.example-mode` hides `#guidanceCard` (its jobs still run). `dismissFirstRunBanner()` ends example
+mode and lifts the autosave gate. It runs on the panel's first `input` / `change`, the wizard opened from the card and the
+wizard's Done, an import or scenario load, a goal chip, the buttons that call it themselves, and, through one
+`onHistoryChange` listener, the first recorded history entry of any kind (click-only sidebar buttons, list add and remove,
+the tiles' withdrawal-rate box, the MCP tool, a plan's Apply and Clear) **except Reset** (`RESET_LABEL`, `reset-plan.js`):
+ending it on Reset would save the untouched example data, so the next load would look like a returning visitor's.
+`__test_editState` is `record:false` and does not end it. `test_first_screen.js` covers all three parts.
+
 ## More in docs/reference.md
 
 See `docs/reference.md` for the full write-ups of the Plan Status Bar, the

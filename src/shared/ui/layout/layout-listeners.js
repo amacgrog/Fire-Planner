@@ -2,6 +2,7 @@
 
 import { activeCategory, setActiveCategory } from '../inputs/category-rail.js';
 import { syncKeyboardInset, syncPanelMaxHeight, syncTopbarHeight } from './layout-metrics.js';
+import { syncStatusBarObserver, syncStatusBarPlace } from '../results/plan-status-bar.js';
 import { render } from '#country/ui/seam-render';
 
   export function wireLayoutListeners() {
@@ -22,6 +23,8 @@ import { render } from '#country/ui/seam-render';
       render();
       syncTopbarHeight();
       syncPanelMaxHeight();
+      syncStatusBarPlace();
+      syncStatusBarObserver();
       // Re-applies the current category filter against the new width's
       // isDesktop check — on mobile this always shows every group
       // (setActiveCategory's own isDesktop guard), so a filter chosen on

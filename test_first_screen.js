@@ -1,0 +1,202 @@
+// UI check (CI: `npm run test:ui`) of the first screen, both planners (UI brainstorm Q4, Q7, Q8): the headline tiles on a
+// neutral surface with colour only on a status figure and four in a row at 1440 px; the status bar that appears, over the
+// content column only, once the verdict card has scrolled behind it (above 820 px; checked with real wheel scrolls); the
+// one "example household" card on a first visit, which hides the guidance card until the first recorded edit (but not
+// Reset); 1100 px, 390x844 and the dark theme.
+//   node test_first_screen.js
+const { chromium } = require('playwright');
+const { plannerPath } = require('./tests/helpers/planner-path');
+
+const KEYS = { 'Planner_US.html': 'fireCouplePlanner.massachusettsOffline.v1', 'Planner_Canada.html': 'fireCouplePlanner.canadaOffline.v1' };
+let pass = 0,
+  fail = 0;
+function ok(desc, cond, detail) {
+  if (cond) {
+    pass++;
+    console.log(`  ok   ${desc}`);
+  } else {
+    fail++;
+    console.log(`  FAIL ${desc}${detail === undefined ? '' : ' — ' + JSON.stringify(detail)}`);
+  }
+}
+
+async function open(browser, file, viewport, opts = {}) {
+  const ctx = await browser.newContext({ viewport, colorScheme: opts.dark ? 'dark' : 'light' });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('dialog', (d) => d.accept());
+  await page.goto('file://' + plannerPath(file));
+  await page.waitForFunction(() => typeof window.__test_flushRender === 'function' && window.__test_planVerdict() !== null);
+  await page.evaluate(() => window.__test_flushRender());
+  return { ctx, page, errors };
+}
+const box = (page, sel) => page.evaluate((s) => {
+  const r = document.querySelector(s).getBoundingClientRect();
+  return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height };
+}, sel);
+const barShown = (page) => page.evaluate(() => getComputedStyle(document.getElementById('planStatusBar')).visibility === 'visible');
+const exampleMode = (page) => page.evaluate(() => ({
+  banner: !document.getElementById('firstRunBanner').hidden,
+  guidance: getComputedStyle(document.getElementById('guidanceCard')).display !== 'none',
+}));
+const near = (a, b) => Math.abs(a - b) <= 1;
+
+async function runSuite(browser, file) {
+  console.log(`\n== ${file} ==`);
+
+  // 1. 1440x900, first visit: the example card, the guidance card hidden, the tiles.
+  {
+    const { ctx, page, errors } = await open(browser, file, { width: 1440, height: 900 });
+    const who = await page.locator('#firstRunWho').textContent();
+    ok('example card names the example household', /a couple aged 48 and 43/.test(who) && /\$100K each/.test(who), who);
+    ok('first visit: card shown, guidance card hidden', JSON.stringify(await exampleMode(page)) === '{"banner":true,"guidance":false}');
+    const tiles = await page.evaluate(() => [...document.querySelectorAll('.metrics-primary > .metric')].map((t) => {
+      const r = t.getBoundingClientRect(),
+        s = t.querySelector('strong');
+      return { top: Math.round(r.top), bg: getComputedStyle(t).backgroundColor, over: s.scrollWidth > s.clientWidth || s.getBoundingClientRect().right > r.right, color: getComputedStyle(s).color };
+    }));
+    const card = await page.evaluate(() => getComputedStyle(document.querySelector('.result-card')).backgroundColor);
+    ok('four tiles in one row at 1440 px', tiles.length === 4 && tiles.every((t) => t.top === tiles[0].top), tiles.map((t) => t.top));
+    ok('no tile figure overflows', tiles.every((t) => !t.over));
+    ok('every tile has the card surface', tiles.every((t) => t.bg === card), { card, bgs: tiles.map((t) => t.bg) });
+    const green = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--green').trim());
+    ok('"Investments last through" figure is green (a status)', tiles[3].color === 'rgb(22, 163, 74)', { color: tiles[3].color, green });
+    ok('a figure with no status is not coloured', tiles[0].color !== tiles[3].color && tiles[1].color === tiles[0].color, tiles.map((t) => t.color));
+    const chip = await page.evaluate(() => getComputedStyle(document.getElementById('dashRetireChip')).backgroundColor);
+    ok('retire chip has the card surface', chip === card, chip);
+
+    // 2. The status bar (above 820 px): hidden at the top, the sidebar lined up with the content column.
+    ok('status bar hidden while the verdict is in view', !(await barShown(page)));
+    const panel0 = await box(page, '.panel'),
+      content0 = await box(page, '.content');
+    ok('sidebar top lines up with the content column at the top', near(panel0.top, content0.top), { panel: panel0.top, content: content0.top });
+    await page.mouse.move(900, 600);
+    let panelBefore = null;
+    for (let i = 0; i < 30 && !(await barShown(page)); i++) {
+      panelBefore = await box(page, '.panel');
+      await page.mouse.wheel(0, 40);
+      await page.waitForTimeout(60);
+    }
+    await page.waitForTimeout(300);
+    ok('status bar shows once the verdict scrolled behind it (wheel)', await barShown(page));
+    const bar = await box(page, '#planStatusBar'),
+      topbar = await box(page, '.topbar'),
+      content = await box(page, '.content'),
+      panel = await box(page, '.panel'),
+      verdict = await box(page, '#planVerdict');
+    ok('bar is stuck under the top bar', near(bar.top, topbar.bottom), { bar: bar.top, topbar: topbar.bottom });
+    ok('bar covers the content column only', near(bar.left, content.left) && near(bar.right, content.right) && bar.left >= panel.right, { bar, content, panelRight: panel.right });
+    ok('verdict is behind the bar', verdict.bottom <= bar.bottom + 1, { verdict: verdict.bottom, bar: bar.bottom });
+    ok('sidebar was already stuck, so the bar appearing moved it by no more than the last wheel step', panelBefore && panel.top >= panelBefore.top - 41, { before: panelBefore && panelBefore.top, after: panel.top });
+    await page.mouse.wheel(0, 400);
+    await page.waitForTimeout(300);
+    const stuck1 = (await box(page, '.panel')).top;
+    await page.mouse.wheel(0, 400);
+    await page.waitForTimeout(300);
+    ok('sidebar stays stuck while the bar shows', near(stuck1, (await box(page, '.panel')).top));
+    await page.click('#planStatusBar');
+    await page.waitForTimeout(900);
+    const metricsTop = (await box(page, '.metrics-primary')).top;
+    ok('clicking the bar scrolls to the tiles', metricsTop > 0 && metricsTop < 400, metricsTop);
+    for (let i = 0; i < 40; i++) await page.mouse.wheel(0, -300);
+    await page.waitForTimeout(500);
+    ok('wheel back to the top: bar hidden again', !(await barShown(page)));
+
+    // Sidebar collapsed: the bar follows the content column.
+    await page.click('#sidebarCollapseBtn');
+    await page.waitForTimeout(600);
+    for (let i = 0; i < 8; i++) await page.mouse.wheel(0, 150);
+    await page.waitForTimeout(400);
+    const bar2 = await box(page, '#planStatusBar'),
+      content2 = await box(page, '.content');
+    ok('sidebar collapsed: bar follows the content column', (await barShown(page)) && near(bar2.left, content2.left) && near(bar2.right, content2.right), { bar2, content2 });
+    ok('no page errors (1440)', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // 3. A wide window: .content stops at 1400 px, the bar with it.
+  {
+    const { ctx, page } = await open(browser, file, { width: 2000, height: 900 });
+    await page.mouse.move(1200, 600);
+    for (let i = 0; i < 30 && !(await barShown(page)); i++) {
+      await page.mouse.wheel(0, 60);
+      await page.waitForTimeout(60);
+    }
+    await page.waitForTimeout(300);
+    const bar = await box(page, '#planStatusBar'),
+      content = await box(page, '.content');
+    ok('2000 px: bar matches the content column', near(bar.left, content.left) && near(bar.right, content.right), { bar, content });
+    await ctx.close();
+  }
+
+  // 4. What ends example mode: a click-only sidebar button, the withdrawal-rate box; not Reset.
+  {
+    const { ctx, page } = await open(browser, file, { width: 1440, height: 900 });
+    await page.evaluate(() => document.getElementById('rentBtn').click());
+    ok('a click-only sidebar button ends example mode', JSON.stringify(await exampleMode(page)) === '{"banner":false,"guidance":true}');
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open(browser, file, { width: 1440, height: 900 });
+    await page.locator('.swr-input').first().fill('3.5');
+    await page.locator('.swr-input').first().dispatchEvent('change');
+    ok('the withdrawal-rate box ends example mode', JSON.stringify(await exampleMode(page)) === '{"banner":false,"guidance":true}');
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open(browser, file, { width: 1440, height: 900 });
+    await page.click('#resetBtn');
+    await page.evaluate(() => window.__test_flushRender());
+    await page.waitForTimeout(400);
+    ok('Reset keeps example mode', JSON.stringify(await exampleMode(page)) === '{"banner":true,"guidance":false}');
+    ok('Reset on a first visit saves nothing', (await page.evaluate((k) => localStorage.getItem(k), KEYS[file])) === null);
+    await ctx.close();
+  }
+
+  // 5. 1100 px: tiles 2x2.
+  {
+    const { ctx, page } = await open(browser, file, { width: 1100, height: 900 });
+    const tops = await page.evaluate(() => [...document.querySelectorAll('.metrics-primary > .metric')].map((t) => Math.round(t.getBoundingClientRect().top)));
+    ok('1100 px: tiles 2x2', tops[0] === tops[1] && tops[2] === tops[3] && tops[2] > tops[0], tops);
+    await ctx.close();
+  }
+
+  // 6. 390x844: the card on the Inputs tab, the bar as before, no overflow, tiles one column.
+  {
+    const { ctx, page, errors } = await open(browser, file, { width: 390, height: 844 });
+    ok('390: example card visible on the Inputs tab', await page.locator('#firstRunBanner').isVisible());
+    ok('390: status bar visible (phone unchanged)', await barShown(page));
+    ok('390: no horizontal overflow', !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)));
+    await page.click('#mobileTabDashboard');
+    await page.evaluate(() => window.__test_flushRender());
+    const xs = await page.evaluate(() => [...document.querySelectorAll('.metrics-primary > .metric')].map((t) => Math.round(t.getBoundingClientRect().left)));
+    ok('390: tiles in one column', xs.length === 4 && xs.every((x) => x === xs[0]), xs);
+    ok('390: no horizontal overflow on the dashboard', !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)));
+    ok('no page errors (390)', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // 7. Dark theme: dark card surface, no old pastel figure colour.
+  {
+    const { ctx, page } = await open(browser, file, { width: 1440, height: 900 }, { dark: true });
+    const r = await page.evaluate(() => ({
+      theme: document.documentElement.dataset.theme,
+      card: getComputedStyle(document.querySelector('.result-card')).backgroundColor,
+      tiles: [...document.querySelectorAll('.metric')].map((t) => getComputedStyle(t).backgroundColor),
+      colors: [...document.querySelectorAll('.metric strong')].map((s) => getComputedStyle(s).color),
+    }));
+    ok('dark: tiles use the dark card surface', r.theme === 'dark' && r.tiles.every((c) => c === r.card), r);
+    ok('dark: no old pastel figure colour', !r.colors.some((c) => ['rgb(110, 231, 183)', 'rgb(252, 211, 77)', 'rgb(253, 164, 175)'].includes(c)), r.colors);
+    await ctx.close();
+  }
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  await runSuite(browser, 'Planner_US.html');
+  await runSuite(browser, 'Planner_Canada.html');
+  await browser.close();
+  console.log(`\n${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})();
