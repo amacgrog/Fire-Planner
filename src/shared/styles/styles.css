@@ -375,7 +375,7 @@
        show-all global too. */
     #layoutList{display:none}
     #inputPanel[data-open="layout"] #layoutList{display:block}
-    #inputPanel[data-open="layout"] #categoryFields,#inputPanel[data-open="layout"] .field-search-wrap,#inputPanel[data-open="layout"] .panel-title span{display:none}
+    #inputPanel[data-open="layout"] #categoryFields,#inputPanel[data-open="layout"] .field-search-wrap,#inputPanel[data-open="layout"] .panel-title>div>span{display:none}
     .layout-list{padding:12px 20px 18px}
     .layout-intro{margin:0 0 6px;font-size:.78rem;line-height:1.35;color:var(--muted)}
     .layout-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:9px 0;border-bottom:1px solid var(--group-line)}

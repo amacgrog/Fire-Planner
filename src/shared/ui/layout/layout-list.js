@@ -121,8 +121,9 @@ import { cardEntries, cardPrefs, canMoveCard, isCardHidden, moveCard, resetCardL
     if (!active || !active.closest?.('#layoutRows')) return;
     let target = active;
     if (active.disabled && (active.classList.contains('layout-up') || active.classList.contains('layout-down'))) {
+      // The other arrow of the row, or its pin when both arrows are disabled.
       const other = active.parentNode.querySelector(active.classList.contains('layout-up') ? '.layout-down' : '.layout-up');
-      if (other && !other.disabled) target = other;
+      target = other && !other.disabled ? other : active.parentNode.querySelector('.layout-pin');
     }
     if (target.isConnected && document.activeElement !== target) target.focus({ preventScroll: true });
   }
@@ -194,9 +195,12 @@ import { cardEntries, cardPrefs, canMoveCard, isCardHidden, moveCard, resetCardL
       if (ev.detail?.to === 'layout') syncRows();
     });
     // A conditional card comes or goes (its `hidden` attribute, the renderers'): its row is greyed with the reason, and the
-    // arrows of its neighbours follow (Up / Down pass over a card that is not displayed).
+    // arrows of its neighbours follow (Up / Down pass over a card that is not displayed). Every render writes `hidden` (the
+    // light one too, and a write of the same value still makes a record), so only while the list is open: opening it syncs.
     if (typeof MutationObserver === 'function') {
-      const observer = new MutationObserver(syncRows);
+      const observer = new MutationObserver(() => {
+        if (document.getElementById('inputPanel')?.dataset.open === 'layout') syncRows();
+      });
       for (const e of cardEntries()) observer.observe(e.el, { attributes: true, attributeFilter: ['hidden'] });
     }
     syncRows();

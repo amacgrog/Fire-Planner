@@ -224,7 +224,7 @@ async function checkRail(browser, file) {
     const sec = window.__test_inputSection(), shows = (q) => document.querySelector(q).getClientRects().length > 0;
     return {
       open: sec.open, last: sec.last, title: document.getElementById('panelSectionTitle').textContent,
-      list: shows('#layoutList'), fields: shows('#categoryFields'), search: shows('.field-search-wrap'), note: shows('.panel-title span'),
+      list: shows('#layoutList'), fields: shows('#categoryFields'), search: shows('.field-search-wrap'), note: shows('.panel-title>div>span'),
       expanded: document.querySelector('#categoryRail button[data-cat="layout"]').getAttribute('aria-expanded'),
     };
   });
@@ -259,7 +259,11 @@ async function checkList(browser, file) {
   console.log(`${file}: 2, 3, 6, 10, 11, 13, 14. the Layout list`);
   const { ctx, page, errors } = await open(browser, file);
   const before = await planSide(page, file);
-  const tip = () => page.evaluate(() => { const t = document.getElementById('railTooltip'); return t.hidden ? null : [...t.children].map((c) => c.textContent); });
+  // The tooltip's lines once it shows for the Layout item (waited for, not read at once).
+  const tip = async () => {
+    await page.waitForFunction(() => { const t = document.getElementById('railTooltip'); return !t.hidden && t.firstChild?.textContent === 'Layout'; }, null, { timeout: 5000 }).catch(() => {});
+    return page.evaluate(() => { const t = document.getElementById('railTooltip'); return t.hidden ? null : [...t.children].map((c) => c.textContent); });
+  };
   // 14. The tooltip, default layout.
   await page.hover('#categoryRail button[data-cat="layout"]');
   let t = await tip();
@@ -302,7 +306,7 @@ async function checkList(browser, file) {
   ok('3. checking it again shows it; cards back to null', (await shown(page, 'moreResultsCard')) && (await stored(page, file))?.cards === null);
 
   // 13. The scroll compensation in the docked panel: a row's checkbox stays in place, the page does not scroll.
-  await page.evaluate(() => { document.querySelector('.panel').scrollTop = 120; });
+  await page.evaluate(() => { window.scrollTo(0, 0); document.querySelector('.panel').scrollTop = 120; });
   const box = rowSel('sankeyCard', '.layout-show');
   await page.locator(box).scrollIntoViewIfNeeded();
   const at = () => page.evaluate((q) => ({ top: document.querySelector(q).getBoundingClientRect().top, y: window.scrollY }), box);
@@ -310,7 +314,7 @@ async function checkList(browser, file) {
   await page.click(box);
   await frames(page);
   const a1 = await at();
-  ok('13. docked: unchecking a row leaves its checkbox within 1 px, window.scrollY unchanged', Math.abs(a1.top - a0.top) <= 1 && a1.y === a0.y && !(await shown(page, 'sankeyCard')), { a0, a1 });
+  ok('13. docked: unchecking a row leaves its checkbox within 1 px, window.scrollY unchanged (at 0)', Math.abs(a1.top - a0.top) <= 1 && a0.y === 0 && a1.y === 0 && !(await shown(page, 'sankeyCard')), { a0, a1 });
   // 14. The tooltip after one hide.
   await page.hover('#categoryRail button[data-cat="layout"]');
   t = await tip();
@@ -372,6 +376,10 @@ async function checkHiddenLink(browser, file) {
   if (!(await page.evaluate((id) => document.getElementById(id).checked, LADDER[file]))) await page.evaluate((id) => document.getElementById(id).click(), LADDER[file]);
   await page.evaluate(() => { window.__test_flushRender(); window.__test_flushVerdictHist(); window.__test_flushGuidance(); });
   await railClick(page, 'layout');
+  // The edits above are saved 250 ms later (autosave.js's debounce): read the plan side once a save has landed (check 11 then
+  // compares the undo history and checks the saved plan for a `cards` member, not the autosave text, which a pending save may
+  // still rewrite).
+  await page.waitForFunction((key) => localStorage.getItem(key) !== null, KEY[file]);
   const side0 = await planSide(page, file);
   ok('9. set up: the bracket search is present, its row not absent', await page.evaluate(() => !document.getElementById('rothOptimizerCard').hidden && !document.querySelector('[data-card="rothOptimizerCard"]').classList.contains('is-absent')));
   await page.click(rowSel('rothOptimizerCard', '.layout-show'));
@@ -379,21 +387,24 @@ async function checkHiddenLink(browser, file) {
   ok('9. hidden from the list', !(await shown(page, 'rothOptimizerCard')) && same((await stored(page, file))?.cards?.hidden, ['rothOptimizerCard']));
   const linkSel = '#goalAnswers [data-answer-link="card:rothOptimizerCard"]';
   ok('9. the convert goal answer links to the bracket search', (await page.locator(linkSel).count()) === 1);
-  await page.evaluate(() => { window.__lt = undefined; });
+  await page.evaluate(() => { window.__lt = undefined; window.__lc = 0; });
   await page.evaluate((q) => document.querySelector(q).click(), linkSel);
   const landed = await page.waitForFunction(() => {
     const el = document.getElementById('rothOptimizerCard'), bar = document.getElementById('planStatusBar');
     if (!el.getClientRects().length) return false;
-    const top = el.getBoundingClientRect().top, still = window.__lt === top;
+    // Settled: the same top on three polls in a row (100 ms apart), below the status bar and inside the window.
+    const top = el.getBoundingClientRect().top;
+    window.__lc = window.__lt === top ? (window.__lc || 0) + 1 : 0;
     window.__lt = top;
-    return still && top >= bar.getBoundingClientRect().bottom - 0.5 && top < window.innerHeight;
-  }, null, { timeout: 8000, polling: 100 }).then(() => true, () => false);
+    return window.__lc >= 2 && top >= bar.getBoundingClientRect().bottom - 0.5 && top < window.innerHeight;
+  }, null, { timeout: 15000, polling: 100 }).then(() => true, () => false);
   const info = await page.evaluate(() => { const el = document.getElementById('rothOptimizerCard'); return { open: el.open, user: el.classList.contains('card-user-hidden'), top: el.getBoundingClientRect().top }; });
   ok('9. following the link: shown, open, in view below the status bar', landed && info.open && !info.user, info);
   const sv = await stored(page, file);
   ok('9. no longer in cards.hidden (shown for good), its row checked again', (sv?.cards ?? null) === null && (await page.isChecked(rowSel('rothOptimizerCard', '.layout-show'))), sv);
   const side = await planSide(page, file);
-  ok('11. the hide and the link: no undo entry; the autosave (the plan) has no cards', same(side, side0) && side.autosave !== null && !Object.hasOwn(JSON.parse(side.autosave), 'cards'), { side0, side });
+  ok('11. the hide and the link: no undo entry', same(side.undo, side0.undo), { side0: side0.undo, side: side.undo });
+  ok('11. the autosave (the plan) exists and holds no cards member', side.autosave !== null && !Object.hasOwn(JSON.parse(side.autosave), 'cards'), side.autosave?.slice(0, 200));
   ok('no page errors (check 9)', errors.length === 0, errors);
   await ctx.close();
 }
@@ -402,6 +413,8 @@ async function checkHiddenLink(browser, file) {
 async function checkPhone(browser, file) {
   console.log(`${file}: 13, 15. the phone`);
   const { ctx, page, errors } = await open(browser, file, undefined, { width: 390, height: 844 });
+  // A first visit lands on the dashboard (under the show-all preload, which this script opts out of, on a section screen).
+  await page.evaluate(() => window.__test_phoneScreen('dashboard'));
   await page.click('#editInputsBtn');
   const tiles = await page.evaluate(() => [...document.querySelectorAll('#categoryRail button[data-cat]')].filter((b) => b.getClientRects().length).map((b) => {
     const r = b.getBoundingClientRect();

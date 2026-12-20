@@ -10,11 +10,13 @@ import { syncPanelMaxHeight } from '../layout/layout-metrics.js';
   // `showAll` (the section filter is suspended: a search query is typed, or the test-only global __testShowAllSections is
   // set; never saved).
   export const SECTION_KEYS = ['profile', 'timeline', 'income', 'spending', 'housing', 'assets', 'markets', 'benefits', 'strategy', 'survivor', 'scenarios'];
-  // Every key the panel can show: the input sections, then the Layout list (layout-list.js), which is not a group of
+  // Whether the panel can show `key`: an input section, or the Layout list (layout-list.js), which is not a group of
   // #categoryFields (a search would display it) but #layoutList beside it. `lastSection` stays an input section: Ctrl+B and a
-  // reload with the panel closed reopen the last input section, never Layout; a reload with Layout open reopens it. Written
-  // out, not spread from SECTION_KEYS (a computed initializer, which the load-time guard refuses in this module).
-  export const PANEL_KEYS = ['profile', 'timeline', 'income', 'spending', 'housing', 'assets', 'markets', 'benefits', 'strategy', 'survivor', 'scenarios', 'layout'];
+  // reload with the panel closed reopen the last input section, never Layout; a reload with Layout open reopens it. A
+  // function, not a second list, so it cannot drift from SECTION_KEYS.
+  export function isPanelKey(key) {
+    return key === 'layout' || SECTION_KEYS.includes(key);
+  }
   export let openSection = null;
   export let lastSection = 'profile';
   export let showAll = false;
@@ -64,7 +66,7 @@ import { syncPanelMaxHeight } from '../layout/layout-metrics.js';
   // the start-up and the Ctrl+B reopen open a lone closed group; `save`: writes the layout preferences; `focus`: the panel's
   // heading when opening, the closed section's rail button when closing. Never touches `state`, the undo history or render().
   export function setOpenSection(key, { save = true, focus = false, openLone = false } = {}) {
-    let to = PANEL_KEYS.includes(key) ? key : null;
+    let to = isPanelKey(key) ? key : null;
     if (to && sectionEmpty(to) && !sectionEmpty('profile')) to = 'profile';
     const from = openSection;
     openSection = to;
@@ -115,7 +117,7 @@ import { syncPanelMaxHeight } from '../layout/layout-metrics.js';
     if (!SECTION_KEYS.includes(prefs.last)) prefs.last = 'profile';
     lastSection = prefs.last;
     let start = prefs.section;
-    if (start !== null && !PANEL_KEYS.includes(start)) start = 'profile';
+    if (start !== null && !isPanelKey(start)) start = 'profile';
     setOpenSection(start, { save: false, openLone: true });
     lastSection = SECTION_KEYS.includes(start) ? start : prefs.last;
     // The groups' `hidden` attribute is set after this (syncControls, and every later household change): the observer's
