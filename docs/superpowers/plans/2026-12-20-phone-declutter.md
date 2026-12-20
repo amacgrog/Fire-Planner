@@ -86,8 +86,9 @@ The target (spec): `#planVerdictWord` top ≤ 110 at 390×844 and 320×640, `#ma
   (the chip listener moves from the card onto the box). One writer (`setGoal`), one painter (`paintChips`), one set of chips.
 - **A5, A6, A7, the tap targets:** the focusable control is a part, not the whole: `#guidanceHeadText` (a new span around
   "Fill these in next (N of M estimated)"), each tile's `.kicker`, and `#chartSub`. On the phone only they get
-  `role="button"`, `tabindex="0"`, `aria-expanded` and Enter/Space (`phoneToggle`); a tap anywhere on the tile (but the rate
-  row) still toggles it. Why: an open tile holds the rate input, and a button may not contain an input.
+  `role="button"`, `tabindex="0"`, `aria-expanded` and Enter/Space (`phoneToggle`); a tap anywhere on the tile still toggles
+  it (the open detail, with the rate input, is outside the tile: below). Why: keep the focusable control the label a screen
+  reader announces, and the tile free of nested controls.
 - **A6, the short kickers:** a `data-short` attribute on each `.kicker`, shown on the phone by `::before`
   (`content: attr(data-short) / ""`, after a plain `content: attr(data-short)` fallback) while the kicker's own text is
   `font-size:0`. Why: the kicker's `textContent` and accessible name stay the full text (tests read it), and no second copy of
@@ -102,7 +103,25 @@ The target (spec): `#planVerdictWord` top ≤ 110 at 390×844 and 320×640, `#ma
 - **Docs:** the design names `docs/reference.md`'s C3 row, but C3 is `#changeAssumptionsBtn` (already closed by the clean-up
   PR). The row PR A answers is **C12** ("The phone's wrapping top bar (M1) … Not in this PR; the top bar is untouched").
 - **The disclaimer strip at 320 px:** its horizontal padding drops to 8 px at 360 px and under, so on Ubuntu's wider font it
-  stays one line (its text is unchanged; A8).
+  stays one line (its text is unchanged; A8): 304 px for a 43-character line that is about 272-297 px in DejaVu Sans at
+  .72rem. Check 7.1 asserts the strip is one line on its own, so a wrap fails with its own message, not as a verdict a few px low.
+- **The title in one line:** each h1's name is wrapped in `<span class="brand-name">` (the badge span stays its sibling, the
+  space between them kept, so the h1's `textContent` and the desktop rendering are unchanged); on the phone the h1 is a
+  one-line flex row, the name ellipsizes and the badge never does. With every row of the bar a fixed height (the 44 px ⋯ sets
+  it), the verdict word's top at 390 and at 320 is 27 + 48 + 10 + 13 = 98: the 12 px under the 110 target come from fixed
+  heights, not from text that may wrap.
+- **A6, the open detail (owner's ruling at review: the four tiles never move or reorder):** a tap opens a full-width detail row,
+  `#metricDetail` (built by the script on open, removed on close: no markup), placed directly after the
+  tapped tile's row (after the second tile for row 1, after the fourth for row 2); the open tile's detail children (its
+  `small`s and `.swr-row`, the real input with its listeners) move into it, and back into the tile (in their original order,
+  after the `strong`) on close. The tiles stay in their cells; the grid's auto placement puts the detail between the rows; the
+  tab order runs tile, tile, detail. Why: a tile spanning both columns would leave a hole or, with `dense`, reorder the tiles.
+- **Returning to the dashboard from a section:** the bar's `verdict-in-view` is stale there (the verdict was not displayed), so
+  `plan-status-bar.js` sets it at once, with transitions off for that frame, when `phone-screen-change` reports the dashboard;
+  the observer corrects it within a frame if the verdict is in fact out of view. No flash over the verdict.
+- **B1 at review (the Undo panel):** not reproduced at 520 px and under, where `styles.css:9` already makes `.undo-panel`
+  `position:fixed` 12 px from both edges (measured with Undo moved to the bar: 12 / 308 at 320, 12 / 363 at 375); between 521 and
+  820 px it is anchored to `.topbar` anyway (Task 1), and check 1.9 pins 320, 360, 375, 600 and 768.
 
 ## Global Constraints
 
@@ -113,7 +132,10 @@ The target (spec): `#planVerdictWord` top ≤ 110 at 390×844 and 320×640, `#ma
 - No `state` field is added. The open states (the ⋯ menu, the pop-up, a tile, the guidance list, the subtitle, Chart options)
   are UI state; Chart options' phone default is not saved.
 - Touch targets this PR adds: at least 44 px for ⋯, at least 38 px for the rest (the menu items 44 px).
-- Widths checked: 320, 375, 390 (844 tall; 640 for the 320 verdict check), and 1280×900; both planners everywhere.
+- Widths checked: 320, 360, 375, 390 (844 tall; 640 for the 320 verdict check), the phone's middle range 600×844 and
+  768×1024, a phone on its side 667×375, and 1280×900; both planners everywhere. `html`/`body` are `overflow-x:clip`, so
+  every width check also asserts the edges of the controls that can be pushed out (`inside(...)`), not only `scrollWidth`.
+- Docs: each task updates the docs its change affects in its own commit (CLAUDE.md: the same commit); the badges stay in Task 7.
 - Root UI scripts wait on conditions (`waitForFunction`, locator waits), never fixed times; no assertion depends on a few px
   of slack (CI is Ubuntu, whose fonts are wider). Containment is asserted as edges (`right <= innerWidth`), not exact widths.
 - Never commit real personal financial figures (public repo): the tests use the example households and edits of them.
@@ -128,15 +150,20 @@ The target (spec): `#planVerdictWord` top ≤ 110 at 390×844 and 320×640, `#ma
    root margin must be the bar's height alone (the phone's top bar is `position:relative`, not stuck). A margin that still
    counts the top bar, or a bar that still takes space, flips `.verdict-in-view` back and forth at the verdict's edge.
    Pinned in Task 2 (check 2.4: no flip over 30 frames at the edge; 2.2: the margin equals the bar's negative height).
-2. **The ⋯ menu across a phone-screen change and the back gesture.** The back gesture changes the screen with no click, so
-   no outside click closes the menu. Pinned in Task 1 (check 1.4, via `__test_phoneScreen`, which goes through
+2. **The phone's middle and short widths** (360, 600, 768, and 667×375 on its side): a tablet or a large phone still gets the
+   phone layout. The one-line chart subtitle can push the expand button off a flex row there, the Undo panel must stay inside
+   the window, and the ⋯ menu must fit above "Edit inputs" on a 375 px tall screen. Pinned in Tasks 1 and 6 (checks 1.9,
+   1.10, 6.8) and 7.2.
+3. **The ⋯ menu across a phone-screen change and the back gesture.** The back gesture changes the screen with no click, so
+   no outside tap closes the menu. Pinned in Task 1 (check 1.4, via `__test_phoneScreen`, which goes through
    `showPhoneScreen` and its new `phone-screen-change` event).
-3. **A tap inside an open tile** (the rate input, its info button) must not close it, and a typed rate must reach the tile's
+4. **A tap inside an open tile** (the rate input, its info button) must not close it, and a typed rate must reach the tile's
    figure. Pinned in Task 5 (check 5.3).
-4. **The goals pop-up while a market scenario locks the chips.** Every chip is disabled, so the focus trap has only ×; a click
+5. **The goals pop-up while a market scenario locks the chips.** Every chip is disabled, so the focus trap has only ×; a click
    changes nothing. Pinned in Task 3 (check 3.5).
-5. **Crossing 820 px with something open** (the menu with Undo moved, the pop-up with the chips moved, a tile open): the
-   desktop must get back its exact DOM order, its roles and its chips. Pinned in Tasks 1, 3, 5 (checks 1.7, 3.8, 5.7).
+
+Also pinned, lower risk: crossing 820 px with the menu, the pop-up or a tile open gives the desktop back its exact DOM order,
+roles and chips (checks 1.7, 3.8, 5.7).
 
 ---
 
@@ -179,7 +206,8 @@ after `__test_flushRender()` before reading the guidance card, the answers or th
 
 **Files:** both shells (lines 16-21: the top bar), `styles.css` (appended block; line 240's `.save-status` hide moves to the
 phone block), create `phone-only.js` and `topbar-menu.js`, `mobile-view.js` (`showPhoneScreen`, lines 36-64), both `main.js`
-(call `wireTopbarMenu()` right after `wireUndoButton()`: US line 110, Canada 86), `test_phone_first_screen.js`,
+(call `wireTopbarMenu()` right after `wireUndoButton()`: US line 110, Canada 86), `src/shared/ui/wizard.js` (the opener and
+the focus return, lines 23-29 and 77), `test_phone_first_screen.js`,
 `tests/ui_scripts.js`, `test_bond_reserve.js`, `test_phone_inputs.js`.
 
 **Interfaces:**
@@ -199,28 +227,44 @@ phone block), create `phone-only.js` and `topbar-menu.js`, `mobile-view.js` (`sh
 
 Markup (both shells): `<button type="button" class="topbar-more-btn" id="topbarMoreBtn" aria-haspopup="menu"
 aria-expanded="false" aria-controls="topbarActions" aria-label="More">⋯</button>` as the last child of `<header
-class="topbar">`, after `.topbar-actions`; `.topbar-actions` gets `id="topbarActions"`. Nothing else moves in the markup.
+class="topbar">`, after `.topbar-actions`; `.topbar-actions` gets `id="topbarActions"`; each h1's name is wrapped:
+`<h1><span class="brand-name">FIRE Planner</span> <span style="…">V260</span></h1>` (Canada `FIRE Planner · Canada`).
+Nothing else moves in the markup.
 
 Behaviour (`wireTopbarMenu`):
-- `place(isPhone())` at wiring and on every `onPhoneChange`. Phone: `topbarMoreBtn.before(undoDd)`; `.topbar-actions`
-  `role="menu"`, `aria-label="More"`; `#wizardBtn`, `#themeToggleBtn`, `#printReportBtn`, `#exportCsvBtn`, `#resetBtn`
-  `role="menuitem"`; `#realBtn` / `#nominalBtn` `role="menuitemradio"`; `#dollarModePanel` `role="group"`. Desktop:
-  `resetBtn.before(undoDd)`, the added roles removed, `#realBtn` / `#nominalBtn` back to `role="radio"` and the panel to
-  `role="radiogroup"`. Either way the menu closes.
+- `place(phone)` runs at wiring and on every `onPhoneChange`, and acts **only when the placement changes**: a module-level
+  `let placedPhone = false` (the markup is the desktop placement), so a desktop load touches no node and no attribute. Into
+  the phone: `topbarMoreBtn.before(undoDd)`; `.topbar-actions` `role="menu"`, `aria-label="More"`; `#wizardBtn`,
+  `#themeToggleBtn`, `#printReportBtn`, `#exportCsvBtn`, `#resetBtn` `role="menuitem"`; `#realBtn` / `#nominalBtn`
+  `role="menuitemradio"`; `#dollarModePanel` `role="group"`. Back to the desktop: `resetBtn.before(undoDd)`, the added roles
+  removed, `#realBtn` / `#nominalBtn` back to `role="radio"` and the panel to `role="radiogroup"`. Either way the menu closes.
 - `#topbarMoreBtn` click toggles; opening focuses the first item; `aria-expanded` follows; the open state is the class
   `more-open` on `.topbar`.
 - Inside the open menu: ArrowDown / ArrowUp move the focus among `menuItems()` (wrapping), Home / End to the ends, Escape
-  closes and focuses ⋯, Tab closes without moving the focus.
-- It closes on: a click on any item (a delegated `click` on `.topbar-actions` whose target is inside a `button` but
-  `#dollarModeBtn`; the item's own listener has already run: the dollar rows change the mode first), then the focus goes to ⋯
-  unless a modal is showing (the wizard); a document `click` outside `.topbar-actions` and ⋯; `phone-screen-change`.
+  closes and focuses ⋯. A `focusout` on `.topbar-actions` whose `relatedTarget` is outside it and is not ⋯ closes the menu
+  without moving the focus (Tab, or a tap elsewhere that takes the focus).
+- An item click closes it, **only while the menu is open and `isPhone()`** (a delegated `click` on `.topbar-actions`, target
+  inside a `button` but `#dollarModeBtn`, and `.topbar` has `more-open`; the item's own listener has already run: the dollar
+  rows change the mode first): then the focus goes to ⋯ unless a modal is showing (the wizard). A scripted `.click()` on
+  `#realBtn`, `#themeToggleBtn` or `#wizardBtn` with the menu closed (about 20 test sites, `#firstRunGetStartedBtn`) does
+  nothing here: no focus move, no blur of a typed field.
+- It also closes on a document `pointerdown` outside `.topbar-actions` and ⋯ (iOS sends no `click` for a tap on a plain
+  area), and on `phone-screen-change`.
+- The wizard opened from the menu: `wizard.js`'s `#wizardBtn` click handler keeps `document.activeElement` as the opener;
+  `closeWizard()`, while `isPhone()` and the opener is inside `.topbar-actions` (now hidden), focuses `#topbarMoreBtn`
+  (`preventScroll`). Above 820 px nothing changes (no focus return there today).
 
 CSS: base (outside any media) `.topbar-more-btn{display:none}`. Appended phone block:
 - `.topbar{flex-wrap:nowrap;align-items:center;gap:8px;padding:2px 8px 2px 12px;min-height:48px}` (beats the 520 px
   `align-items:flex-start`), `.brand{flex:1 1 auto;min-width:0;gap:8px}`, `.brand>div{min-width:0}`,
-  `.brand h1{font-size:.95rem;line-height:1.15;overflow-wrap:anywhere}` (may wrap to two lines inside the 44 px row: the
-  badge stays visible), `.mark{width:30px;height:30px}`, `.brand small,.save-status{display:none}`.
-- `.topbar>.undo-dd{flex:none}`, `.topbar>.undo-dd .btn-card{min-height:40px}`.
+  `.brand h1{display:flex;align-items:baseline;gap:.3em;min-width:0;white-space:nowrap;font-size:.95rem}`,
+  `.brand-name{min-width:0;overflow:hidden;text-overflow:ellipsis}`, `.brand h1>span:last-child{flex:none}` (one line: the
+  name ellipsizes, the badge never does), `.mark{width:30px;height:30px}`, `.brand small,.save-status{display:none}`.
+- `.topbar>.undo-dd{flex:none;position:static}`, `.topbar>.undo-dd .btn-card{min-height:40px}`,
+  `.topbar>.undo-dd .undo-panel{right:8px}` (between 521 and 820 px the panel is anchored to `.topbar`, which is
+  `position:relative` there; at 520 and under `styles.css:9` keeps it fixed 12 px from both edges).
+- `.topbar.more-open{z-index:40}` (above "Edit inputs", z 35, on a short screen) and the open menu
+  `max-height:calc(100vh - 90px);max-height:calc(100dvh - 90px);overflow-y:auto` (about 420 px of items).
 - `.topbar-more-btn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px}` styled
   like `.reset` (the dark bar's outline button) with a larger glyph.
 - `.topbar-actions{display:none}`; `.topbar.more-open .topbar-actions{display:flex;flex-direction:column;align-items:stretch;
@@ -243,28 +287,39 @@ CSS: base (outside any media) `.topbar-more-btn{display:none}`. Appended phone b
   - 1.1 (390, after `endExample`): `.topbar` height `<= 64` (it was 212); `#topbarMoreBtn` displayed, 44×44 or larger,
     `aria-haspopup="menu"`, `aria-expanded="false"`; `#undoBtn` displayed with its rect's vertical centre inside `.topbar`'s
     rect; `#undoDd.parentElement` is `.topbar`; none of `#wizardBtn, #themeToggleBtn, #printReportBtn, #exportCsvBtn,
-    #resetBtn, #dollarModeDd, #saveStatus` displayed; the h1 contains its `V\d+` badge and the badge's rect is inside the window.
+    #resetBtn, #dollarModeDd, #saveStatus` displayed; the h1 is one line (height under 1.5× its computed line height), and
+    its badge span (`V\d+`) is displayed with its rect inside the h1's and the window's (checked at 320 too, both planners).
   - 1.2 Click ⋯: `.topbar-actions` displayed with `role="menu"`; `aria-expanded="true"`; the displayed items in visual order
     are `['wizardBtn','themeToggleBtn','realBtn','nominalBtn','printReportBtn','exportCsvBtn','resetBtn']`, each 44 px or
     taller and inside the window; `document.activeElement.id === 'wizardBtn'`; ArrowDown → `themeToggleBtn`; ArrowUp twice →
     `resetBtn` (wraps); Escape → menu not displayed, focus on `topbarMoreBtn`.
   - 1.3 Each item does its button's job, the menu closed after each: Light/Dark flips `documentElement.dataset.theme`; Future
-    dollars sets `#nominalBtn` `aria-checked="true"`, `#dollarModeBtn` text `Future dollars ▾`, and
-    `JSON.stringify(fireProjectionRows)` differs from before (after `__test_flushRender()`), then Real dollars restores it;
+    dollars sets `#nominalBtn` `aria-checked="true"`, `#dollarModeBtn` text `Future dollars ▾`, and after
+    `__test_flushRender()` the text of `#viewCaption` and of `#retireAssets` differs from before (`fireProjectionRows` does
+    not change with the dollar view), then Real dollars restores both;
     Reset opens the confirm (`page.once('dialog')`: the message includes `Reset all inputs`; dismiss it); Print report with
     `window.print` stubbed leaves `#printReport` non-empty; Export CSV yields a `download` (context with `acceptDownloads`);
-    Get started opens the wizard (`#wizardModal` displayed; Escape closes it).
+    Get started opens the wizard (`#wizardModal` displayed); Escape closes it and the focus is on `#topbarMoreBtn`.
+    A scripted `document.getElementById('themeToggleBtn').click()` with the menu closed, while `#spending` has the focus,
+    leaves the focus on `#spending` (open its section with `__test_openSection('spending')` and focus it first; back to the
+    dashboard after).
   - 1.4 Open ⋯, then `__test_phoneScreen('grid')`: the menu is not displayed; back on the dashboard
-    (`__test_phoneScreen('dashboard')`), open ⋯ and click at (5, 700): closed.
+    (`__test_phoneScreen('dashboard')`), open ⋯ and tap at (5, 700) (`page.mouse.click`): closed; open ⋯ and press Tab from
+    the last item: closed, the focus where Tab took it.
   - 1.5 Example mode (a fresh page, no edit): in the open menu `#wizardBtn` is not displayed and the first focused item is
     `themeToggleBtn`; `#firstRunGetStartedBtn` still opens the wizard.
   - 1.6 Undo in the bar: after `endExample`, `#undoBtn` is enabled; a click puts spending back (`__test_getState().spending`).
   - 1.7 Crossing: a page loaded at 390, then `setViewportSize(1280×900)`: `#topbarMoreBtn` not displayed; the ids of
     `.topbar-actions`' element children in order are `['saveStatus','wizardBtn','themeToggleBtn','printReportBtn',
     'exportCsvBtn','undoDd','resetBtn','dollarModeDd']`; `.topbar-actions` has no `role`; `#realBtn` has `role="radio"`;
-    every one of the eight is displayed but `#saveStatus` only if it was before (compare with a page loaded at 1280).
-  - 1.8 Overflow at 320, 375, 390 with the menu open: `!overflow(page)` and `inside(page, '.topbar-actions')`.
-- [ ] **Step 2:** `npm run build`, `node test_phone_first_screen.js`: 1.1-1.8 fail.
+    each of the eight is displayed exactly when it is on a page loaded at 1280. And a page loaded at 1280: the same child
+    order, and no `role` on `.topbar-actions` (the desktop load touched nothing).
+  - 1.8 Overflow at 320, 360, 375, 390, 600 and 768 with the menu open: `!overflow(page)` and `inside(page, '.topbar-actions')`.
+  - 1.9 The Undo panel (`#undoMenuBtn` after an edit) is inside the window at 320, 360, 375, 600 and 768.
+  - 1.10 667×375: the open menu's bottom is at or above `innerHeight`, its last item can be scrolled into view inside it, and
+    `document.elementFromPoint` at that item's centre is the item (not "Edit inputs").
+- [ ] **Step 2:** `npm run build`, `node test_phone_first_screen.js`. Must fail: 1.1-1.5, 1.8, 1.10. Pass before and after
+  (guards): 1.6, 1.7, 1.9.
 - [ ] **Step 3:** Implement as above; `npm run analyze` (two new modules).
 - [ ] **Step 4: Retarget** the two scripts that click a moved control at phone width with Playwright: `test_bond_reserve.js:392`
   (inside `reportText`, a 390 px page: `await page.click('#topbarMoreBtn')` before `page.click('#printReportBtn')`) and
@@ -274,7 +329,14 @@ CSS: base (outside any media) `.topbar-more-btn{display:none}`. Appended phone b
 - [ ] **Step 5:** Build; `node test_phone_first_screen.js`, `node test_phone_inputs.js`,
   `node -r ./tests/helpers/show-all-sections.js test_bond_reserve.js`, `node -r ./tests/helpers/show-all-sections.js
   test_undo_history.js` (its 390 px block opens the undo menu from the bar), `node test_input_rail.js`: pass.
-- [ ] **Step 6:** Commit ("Phone first screen A1: the top bar in one row, the ⋯ menu").
+- [ ] **Step 6: Docs (this commit).** `inputs-and-ui.md`, "The phone's screens" (around line 990): the one-row top bar and ⋯
+  (`topbar-menu.js`: Undo moved only when the placement changes, the roles on the phone only, what opens and closes it, the
+  wizard's focus return), `phone-screen-change`, `phone-only.js`. `test-inventory.md`: the new script (both planners, the
+  widths, `SHOW_ALL_OFF`, checks 1.x so far), the `SHOW_ALL_OFF` list (line 873), the retargeted lines in
+  `test_bond_reserve.js` and `test_phone_inputs.js`. `README.md` (the phone line, around 149): the one-row top bar and its ⋯
+  menu (Get started, Light/Dark, the dollar view, Print, Export, Reset). `docs/reference.md`, the input-rail table's row
+  **C12** (around line 8706): append "Done in the phone first-screen PR A: one row, the ⋯ menu." (Task 7 adds the badge numbers.)
+- [ ] **Step 7:** Commit ("Phone first screen A1: the top bar in one row, the ⋯ menu").
 
 ### Task 2: The verdict first: the status bar hides, the retire ages join the verdict (A2, A3)
 
@@ -284,16 +346,26 @@ CSS: base (outside any media) `.topbar-more-btn{display:none}`. Appended phone b
 **Interfaces:**
 - `syncStatusBarObserver()`: `margin = (topbar && getComputedStyle(topbar).position === 'sticky' ? topbar.offsetHeight : 0) +
   bar.offsetHeight` (above 820 px the top bar is sticky, so the desktop value is unchanged; on the phone it is
-  `position:relative` and only the bar is stuck). The rest unchanged.
+  `position:relative` and only the bar is stuck). The rest unchanged. `wirePlanStatusBar` adds
+  `onPhoneChange(() => { observedMargin = null; syncStatusBarObserver(); })` (the cache key is the margin alone, and crossing
+  820 px changes what the margin means).
+- `wirePlanStatusBar` also listens for `phone-screen-change`: when `detail.screen === 'dashboard'` and `isPhone()`, it sets
+  `bar.style.transition = 'none'`, adds `verdict-in-view`, reads `bar.offsetHeight` (one reflow) and clears the inline style in
+  the next animation frame. The class was stale (false) while the verdict was not displayed, which made the bar show over the
+  verdict and then fade; the observer corrects the class within a frame when the verdict is in fact out of view (a card
+  revealed further down).
 - Markup: `<div class="verdict-retire" id="planVerdictRetire"></div>` right after `#planVerdictWord` inside `#planVerdict`.
 - Each `render.js` writes `#planVerdictRetire`'s `textContent`: `state.singlePerson ? 'Retire at ' + state.retireAgeA :
   'Retire at ' + state.retireAgeA + ' · ' + state.retireAgeB`.
 
-CSS: base `.verdict-retire{display:none}`. Phone block:
-- `.app-body[data-phone-screen="dashboard"] main{padding-top:10px}`
-- `.app-body[data-phone-screen="dashboard"] .plan-status-bar{margin-bottom:calc(-1 * var(--plan-status-h,0px));transition:opacity .2s}`
-- `.app-body[data-phone-screen="dashboard"] .plan-status-bar.verdict-in-view{visibility:hidden;opacity:0;transition:opacity .2s,visibility 0s linear .2s}`
-  (scoped to the dashboard, so a stale class never hides the bar on a section screen, where it keeps its 8 px margin and flow).
+CSS: base `.verdict-retire{display:none}`. Phone block, every rule scoped with
+`D = .app-body[data-phone-screen="dashboard"]:has(.workspace[data-mobile-view="dashboard"])` (about a dozen scripts set
+`data-mobile-view="inputs"` by hand while `phoneScreen` stays `dashboard`; the verdict is then not displayed and the bar must
+stay in flow):
+- `D main{padding-top:10px}`
+- `D .plan-status-bar{margin-bottom:calc(-1 * var(--plan-status-h,0px));transition:opacity .2s}`
+- `D .plan-status-bar.verdict-in-view{visibility:hidden;opacity:0;transition:opacity .2s,visibility 0s linear .2s}`
+  (so a stale class never hides the bar on a section screen, where it keeps its 8 px margin and flow).
 - `#dashRetireChip{display:none}`, `.verdict-retire{display:block;font-weight:700;color:var(--ink2);margin-top:2px}`.
 
 - [ ] **Step 1: Checks 2.x** (390 after `endExample` unless said):
@@ -308,20 +380,31 @@ CSS: base `.verdict-retire{display:none}`. Phone block:
   - 2.6 Section screen (`#editInputsBtn`, then the Income tile): the bar is visible, its bottom margin is `8px`, and
     `.panel-title`'s top is at or below the bar's bottom − 1 once scrolled (`stackBoxes` as in `test_phone_inputs.js`).
   - 2.7 `#planVerdictRetire` reads `Retire at ${retireAgeA} · ${retireAgeB}` from `__test_getState()`; `#dashRetireChip`
-    not displayed. Made single through `#singlePerson`'s own events and `__test_flushRender()`: `Retire at ${retireAgeA}`.
+    not displayed. Made single by setting `#singlePerson` and dispatching its `input` and `change` in `evaluate` (the field
+    is not displayed in a `SHOW_ALL_OFF` script), then `__test_flushRender()`: `Retire at ${retireAgeA}`.
     Collapsed (the verdict's `.banner-toggle`): the line still displayed; expand it again.
   - 2.8 320×640: `#planVerdictWord` top `<= 110`.
   - 2.9 1280×900: `#dashRetireChip` displayed, `#planVerdictRetire` not; the bar's bottom margin is
     `-offsetHeight` as before (desktop rule) and its root margin includes the top bar (a verdict scrolled to 1 px under the
     top bar's bottom still hides the bar).
-- [ ] **Step 2:** Build, run: 2.1-2.8 fail.
+  - 2.10 No flash coming back: on a section screen, scroll to 0, click `#sectionResultsBtn`; in the first animation frame after
+    the click, with the verdict in the window, the bar's computed `opacity` is `0`.
+  - 2.11 Hand-set inputs view: with `phoneScreen` on the dashboard, set `#workspace`'s `data-mobile-view="inputs"` by hand: the
+    bar's bottom margin is `8px` (in flow) and it is visible.
+- [ ] **Step 2:** Build, run. Must fail: 2.1, 2.2, 2.3, 2.7, 2.8, 2.10. Pass before and after (guards): 2.4, 2.5, 2.6, 2.9, 2.11.
 - [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Build; `node test_phone_first_screen.js`, `node test_phone_inputs.js` (its checks 5 and 6 read the
-  sticky stack and the status bar's tap), `node test_first_screen.js` (its 390 px check 6 runs on a section screen, where the
-  bar still shows), `node -r ./tests/helpers/show-all-sections.js test_result_cards.js` and `node test_card_layout.js`
+- [ ] **Step 4:** `test_first_screen.js` check 6's label "390: status bar visible (phone unchanged)" becomes "390: status bar
+  visible on the section screen (the show-all start)" (the check is unchanged: under the preload a first visit starts on a
+  section screen). Build; `node test_phone_first_screen.js`, `node test_phone_inputs.js` (its checks 5 and 6 read the
+  sticky stack and the status bar's tap), `node -r ./tests/helpers/show-all-sections.js test_first_screen.js` (as CI runs it),
+  `node -r ./tests/helpers/show-all-sections.js test_result_cards.js` and `node test_card_layout.js`
   (in `SHOW_ALL_OFF`; in both a card revealed on the phone lands under the bar), `node -r ./tests/helpers/show-all-sections.js test_spending_and_fi_widgets.js`
-  (the chip at 1280): pass.
-- [ ] **Step 5:** Commit ("Phone first screen A2-A3: the status bar hides while the verdict shows; the retire ages in the verdict").
+  (the chip at 1280), `node -r ./tests/helpers/show-all-sections.js test_info_tips.js` (it sets the inputs view by hand): pass.
+- [ ] **Step 5: Docs (this commit).** `inputs-and-ui.md`: "The first screen" (around 601: the status bar on the phone's
+  dashboard takes no space and hides while the verdict shows, the root margin's stuck top bar, the return without a flash;
+  the retire line in the verdict and the chip above 820 px only). `test-inventory.md`: checks 2.x, the relabelled
+  `test_first_screen.js` check. `README.md` (the phone line): the verdict first, with the retirement ages in it.
+- [ ] **Step 6:** Commit ("Phone first screen A2-A3: the status bar hides while the verdict shows; the retire ages in the verdict").
 
 ### Task 3: Goals leave the dashboard: "Goals ✎" and the pop-up (A4)
 
@@ -343,6 +426,9 @@ both `main.js` (`wireGoalsDialog()` right after `wireGuidance()`: US 79, Canada 
 - `guidance.js`: the chip `click` listener moves from `#guidanceCard` onto `#guidanceGoals` (same body: `setGoal(key,
   !pressed)` for an enabled chip), so a chip works in the card and in the pop-up. `paintChips()` also writes
   `#goalsEditBtn`'s text: `'Goals ✎'` when `on.size > 0`, else `'Pick your goals ✎'`.
+- `card-layout.js` exports its private `quietContent()` (line 161: `.content`'s `aria-live` off for a frame), and
+  `openGoalsDialog` / `closeGoalsDialog` call it before moving `#guidanceGoals` out of or back into `.content`, so a screen
+  reader does not announce the chips as new content. (`npm run analyze` for the new export.)
 
 Markup:
 - `goalsDialog.html`: `<div id="goalsOverlay"><div id="goalsDialog" role="dialog" aria-modal="true"
@@ -372,20 +458,26 @@ changes no screen while it is open, as with the wizard.
   - 3.4 Escape: the pop-up is not displayed, `document.activeElement.id === 'goalsEditBtn'`,
     `#guidanceGoals.parentElement.id === 'guidanceCard'`. Reopen, click the overlay at (5, 5): closed. Reopen, click `#goalsCloseBtn`: closed.
   - 3.5 Under a market scenario (`__test_runMarketScenario({ kind: 'crash', crashes: [{ age: ageA + 3, drop: 40,
-    fallYears: 2, recoverPct: 50, recoverYears: 3, inflation: 9, bondReturn: 2 }] })`, `ageA` from the state): open the
+    fallYears: 2, recoverPct: 50, recoverYears: 3, inflation: 9, bondReturn: 2 }] })`, `ageA` from the state), then
+    `__test_flushRender()` and `__test_flushGuidance()` (the chips' lock is painted by the render): open the
     pop-up: every chip is disabled, the focus is on `#goalsCloseBtn`, a Tab keeps it there; a DOM click on a chip leaves
     `guidanceGoals` unchanged. `__test_revertMarketScenario()` after.
-  - 3.6 Single (through `#singlePerson`'s events): no couples-only chip displayed in the pop-up (`[data-goal="survivor"]` hidden in the US).
+  - 3.6 Single (`#singlePerson` set and its `input` and `change` dispatched in `evaluate`, then `__test_flushRender()`):
+    no couples-only chip displayed in the pop-up (`[data-goal="survivor"]` hidden in the US).
   - 3.7 Example mode (fresh page, no edit): `#goalsEditRow` not displayed.
   - 3.8 Crossing with the pop-up open (390 → 1280): it closes and `#guidanceGoals` is back in `#guidanceCard` and displayed;
     at 1280 from the start `#goalsEditRow` is not displayed and the chips are.
-- [ ] **Step 2:** Build, run: 3.x fail.
+- [ ] **Step 2:** Build, run. Must fail: 3.1-3.6 and 3.8's crossing half (nothing opens). Pass before and after (guards): 3.7,
+  3.8's 1280 half.
 - [ ] **Step 3:** Implement; `npm run analyze`.
 - [ ] **Step 4:** Build; `node test_phone_first_screen.js`, `node test_guidance.js` and `node test_guidance_answers.js`
   (both in `HOLD_OFF`; their chip clicks at 390 px are DOM `.click()`s, which reach the box's listener while it is hidden in
   the card), `node -r ./tests/helpers/show-all-sections.js test_collapsible_banners.js`, `node test_phone_inputs.js`
   (check 4's DOM click on `[data-goal="legacy"]`), `node test_input_rail.js` (its goal chip at 1400 px): pass.
-- [ ] **Step 5:** Commit ("Phone first screen A4: the goal chips in a pop-up, Goals ✎ on the dashboard").
+- [ ] **Step 5: Docs (this commit).** `inputs-and-ui.md`, "Goal answers and moves" (around 1186): "Goals ✎", the pop-up, the
+  chip box moving (and `quietContent`), the listener on the box, `openGoalsDialog` for PR B. `test-inventory.md`: checks 3.x.
+  `README.md` (the phone line): goals are picked in a pop-up from "Goals ✎".
+- [ ] **Step 6:** Commit ("Phone first screen A4: the goal chips in a pop-up, Goals ✎ on the dashboard").
 
 ### Task 4: "Fill these in next" in one line (A5)
 
@@ -412,9 +504,12 @@ id="guidanceCount"></span></span><span id="guidanceReviewWrap"> · <button type=
 
 CSS (phone block): `#guidanceCard:not([data-open])>:not(.guidance-head):not(.banner-toggle){display:none}`;
 `#guidanceHeadText{cursor:pointer}` with a small `▾` / `▴` after it from `[aria-expanded]`; nothing ranked (`[data-none]`):
-`#guidanceCard[data-none]>.guidance-head{display:none}`, `#guidanceCard[data-none]>.guidance-list{display:block}` (the one
-line "All your numbers are filled in." or "Nothing in scope is still estimated."). The banner collapse (`.banner-collapsed`,
-`styles.css:56`) still wins over `data-open`.
+`#guidanceCard[data-none]>.guidance-head{display:none}`,
+`#guidanceCard[data-none]:not([data-open]):not(.banner-collapsed)>.guidance-list.guidance-list{display:block}` (the one line
+"All your numbers are filled in." or "Nothing in scope is still estimated."). Specificity: the fold rule is (1,3,0); this one
+is (1,5,0) (`#id`, two attribute/`:not` pseudo-classes, the `.banner-collapsed` `:not`, the doubled class), so it wins, and it
+still yields to the banner collapse because it excludes `.banner-collapsed`. The banner collapse (`styles.css:56`) still wins
+over `data-open`.
 
 - [ ] **Step 1: Checks 4.x** (390 after `endExample`):
   - 4.1 `#guidanceList`, `#guidanceMoreBtn`, `#guidanceOther` not displayed; `.guidance-head` and `#reviewEstimatesBtn`
@@ -425,13 +520,22 @@ line "All your numbers are filled in." or "Nothing in scope is still estimated."
     `#reviewNavClose` after.
   - 4.5 Collapsed by its `.banner-toggle` with the list open: the list is not displayed; expand again.
   - 4.6 1280: the list displayed with no click, and `#guidanceHeadText` has no `role` and no `tabindex`.
-- [ ] **Step 2:** Build, run: 4.x fail.
+  - 4.7 Nothing ranked: a field counts while it equals its default and is not in `dismissedEstimates`
+    (`computeCountedEstimateIds`, `estimate-badges.js:49`), so `__test_editState((s) => { s.dismissedEstimates = [...ids] })`
+    with the ids of `__test_guidance()`'s `ranked` and `other` added, then `__test_flushRender()` + `__test_flushGuidance()`,
+    repeated until the card has `data-none` (at most 3 rounds): `#guidanceCard` has `data-none`, `.guidance-head` is not displayed,
+    `#guidanceList` is displayed with a non-empty text and a height over 0; collapsed by its `.banner-toggle`, the list is not
+    displayed.
+- [ ] **Step 2:** Build, run. Must fail: 4.1-4.4, 4.7. Pass before and after (guards): 4.5, 4.6.
 - [ ] **Step 3:** Implement; `npm run analyze` (new exports).
 - [ ] **Step 4: Retarget** `test_guidance.js:356-360` (390 px, on the dashboard): before `more.click()`, `await
   fresh.click('#guidanceHeadText')` (the "Show N more" button is inside the folded list now). Build; `node
   test_phone_first_screen.js`, `node test_guidance.js`, `node test_phone_inputs.js` (its Review clicks at 390 px, lines 283
   and 604), `node test_input_rail.js` (it clicks `#guidanceList` rows at 1400 px): pass.
-- [ ] **Step 5:** Commit ("Phone first screen A5: Fill these in next folds to one line").
+- [ ] **Step 5: Docs (this commit).** `inputs-and-ui.md`, the guidance list (around 1186): one line on the phone,
+  `setGuidanceListOpen` for PR B, `data-none`, `phone-only.js`'s `phoneToggle`. `test-inventory.md`: checks 4.x and the
+  `test_guidance.js` retarget. `README.md` (the phone line): "Fill these in next" in one line, tap to open.
+- [ ] **Step 6:** Commit ("Phone first screen A5: Fill these in next folds to one line").
 
 ### Task 5: The metric tiles, 2×2 and compact (A6)
 
@@ -446,42 +550,62 @@ line "All your numbers are filled in." or "Nothing in scope is still estimated."
 - Each `render.js` writes `#fiNumberFunded` / `#fireNumberFunded` `textContent` to `${pct}% funded` (the same expression as
   today) instead of the whole sub line.
 - `headline-tiles.js`: in `wireHeadlineTiles`, `phoneToggle(kicker)` for each `.metrics-primary > .metric > .kicker`; a
-  delegated `click` on `.metrics-primary`: while `isPhone()`, a click on a `.metric` whose target is not inside `.swr-row`
-  toggles that tile (one open at a time: opening one closes another) by `setTileOpen(tile, open)` — the class `metric-open`
-  and `setToggleExpanded(kicker, open)`; `onPhoneChange` closes any open tile. A render does not touch the class (the painters
-  write by id).
+  delegated `click` on `.metrics-primary`: while `isPhone()`, a click on a `.metric` (never inside the detail row) toggles that
+  tile (one open at a time: opening one closes another) by `setTileOpen(tile, open)`; `onPhoneChange` closes any open tile.
+- **The open detail is its own full-width row; the tiles never move.** `setTileOpen(tile, true)` creates (once per open, in
+  script; no markup, so the 1280 DOM and the snapshot's hidden-id map are unchanged) `<div class="metric-detail"
+  id="metricDetail" role="region" aria-label="<the tile's full kicker> details">`, inserts it directly after the tapped tile's
+  row (after the second tile for tiles 1-2, after the fourth for tiles 3-4), and moves into it, in order, the tile's children
+  after its `strong` but `#fiNumberSub` / `#fireNumberSub` (the `.metric-basis` small, the `#retireAssetsSub` / `#lastsSub`
+  small, the `.swr-row` with its input, whose listeners are on the input and move with it). The tile gets `metric-open` and
+  its kicker `aria-expanded="true"`, `aria-controls="metricDetail"`. Closing moves the children back after the tile's
+  `#…Sub` (or `strong`) in their original order, removes the detail and the class, and sets `aria-expanded="false"`. The
+  painters write by id, so a render repaints the moved smalls in place and the class and the row survive it. Grid auto
+  placement puts the detail between the two rows with no hole and no reorder; the tab order is tile, tile, detail, tile, tile.
 
 CSS (phone block, after the 520 px rules by source order):
 - `.metrics.metrics-primary,.metrics.metrics-primary.two-col{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}`
 - `.metrics-primary>.metric{padding:10px 12px;cursor:pointer}`, `.metrics-primary>.metric strong{margin:4px 0 2px}`
-- closed tile: `.metrics-primary>.metric:not(.metric-open)>small:not(#fiNumberSub):not(#fireNumberSub),
-  .metrics-primary>.metric:not(.metric-open) .swr-row,.metrics-primary>.metric:not(.metric-open) .metric-rest{display:none}`
+- closed tile: `.metrics-primary>.metric>small:not(#fiNumberSub):not(#fireNumberSub),.metrics-primary>.metric>.swr-row,
+  .metrics-primary>.metric:not(.metric-open) .metric-rest{display:none}` (while a tile is open its smalls and `.swr-row` are in
+  the detail, so inside a tile they are always hidden; the open tile shows its `.metric-rest`)
 - short kicker: `.metrics-primary>.metric:not(.metric-open)>.kicker[data-short]{font-size:0;letter-spacing:0}` and its
   `::before{content:attr(data-short);content:attr(data-short) / "";font-size:.72rem;letter-spacing:.08em}`
-- open tile: `.metrics-primary>.metric.metric-open{grid-column:1/-1}`.
+- open tile: `.metrics-primary>.metric.metric-open{outline:2px solid var(--accent);outline-offset:-2px}`; the detail:
+  `.metrics-primary>.metric-detail{grid-column:1/-1;padding:10px 12px;border-radius:12px;background:var(--card);
+  border:1px solid var(--surface-border)}`, its `small`s `display:block`.
 
 - [ ] **Step 1: Checks 5.x** (390 after `endExample` unless said):
   - 5.1 The four tiles have two distinct lefts and two per row; `.metrics-primary` height `<= 260`; in each closed tile
     `.swr-row`, `.metric-basis`, `#retireAssetsSub`, `#lastsSub` and `.metric-rest` are not displayed, `#fiNumberFunded` and
     `#fireNumberFunded` are and match `/^\d+% funded$/`; each kicker's computed `font-size` is `0px`, its `::before`
     `font-size` is not, its `textContent` is the full kicker and its `data-short` the short one.
-  - 5.2 Click `#fiNumber`: the tile has `metric-open`, its kicker `aria-expanded="true"`, its width is more than 1.5× a closed
-    tile's, and its `.swr-row` and `#fiNumberBasis` are displayed; `__test_flushRender()` keeps it open.
-  - 5.3 Click its `.swr-input`, its `.swr-row .info-tip` (then Escape): still open. `fill('5')` the input and dispatch
+  - 5.2 Record the four tiles' rects; click `#fiNumber` (tile 2, the right column): the tile has `metric-open`, its kicker
+    `aria-expanded="true"`; the four tiles' DOM order and each one's left and width are unchanged, tiles 1-2 keep their top;
+    `#metricDetail` is the element right after tile 2, its top is below tiles 1-2's bottom and above tiles 3-4's top, it spans
+    the grid's width, it is inside the window, and it holds `.swr-row` and `#fiNumberBasis` (displayed);
+    `__test_flushRender()` keeps all of it.
+  - 5.3 Click the detail's `.swr-input`, its `.info-tip` (then Escape): still open. `fill('5')` the input and dispatch
     `change`, `__test_flushRender()`: `__test_getState().fiWithdrawalRate === 5`, `#fiNumber`'s compact figure is smaller
     than before, the tile still open.
-  - 5.4 Click `#fireNumber`: it opens and the fi tile closes; click it again: closed.
+  - 5.4 Click `#fireNumber` (tile 3): it opens, the fi tile closes and its `.swr-row` and `#fiNumberBasis` are back inside
+    it, after `#fiNumberSub`; `#metricDetail` is now right after tile 4, below tiles 3-4; the tiles' order and lefts
+    unchanged. Click it again: closed, no `#metricDetail`.
   - 5.5 Keyboard: focus `#retireAssets`'s kicker, Enter opens, Space closes.
-  - 5.6 No page overflow and the open tile inside the window at 320, 375 and 390.
-  - 5.7 Crossing with a tile open (390 → 1280): no `metric-open` left; at 1280 a click on `#fiNumber` opens nothing, the
-    kickers have no `role`, their `font-size` is not `0px`, every `.swr-row` is displayed.
-- [ ] **Step 2:** Build, run: 5.x fail.
+  - 5.6 No page overflow and the open detail inside the window at 320, 360, 375 and 390.
+  - 5.7 Crossing with a tile open (390 → 1280): no `metric-open` and no `#metricDetail` left, each tile's children in the
+    markup's order; at 1280 a click on `#fiNumber` opens nothing, the kickers have no `role`, their `font-size` is not
+    `0px`, every `.swr-row` is displayed. A page loaded at 1280 has no `#metricDetail`.
+- [ ] **Step 2:** Build, run. Must fail: 5.1-5.6, and 5.7's crossing half. Pass before and after (guards): 5.7's 1280 half.
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4: Retarget** `test_first_screen.js` check 6 (lines 192-194, "390: tiles in one column"): the tiles are two to
   a row (two distinct lefts, and the first two share a top); label `390: tiles two to a row`. Build; `node -r
   ./tests/helpers/show-all-sections.js test_first_screen.js`, `... test_spending_and_fi_widgets.js` (kickers, sub lines and
   the rate boxes at 1280), `... test_undo_history.js` (the rate box at 1280), `node test_phone_first_screen.js`: pass.
-- [ ] **Step 5:** Commit ("Phone first screen A6: the metric tiles 2×2, the detail behind a tap").
+- [ ] **Step 5: Docs (this commit).** `inputs-and-ui.md`, the dashboard tiles (around 640): the phone's 2×2, the short
+  kickers, the detail row (built in script, the tiles never move). `test-inventory.md`: checks 5.x and the
+  `test_first_screen.js` relabel. `README.md` (the phone line): the four tiles two to a row, a tap shows the detail.
+- [ ] **Step 6:** Commit ("Phone first screen A6: the metric tiles 2×2, the detail behind a tap").
 
 ### Task 6: The chart card: "Chart options" and a one-line subtitle (A7)
 
@@ -514,7 +638,10 @@ CSS:
   #mainChartCard.chart-toolbar-collapsed:not(.chart-expanded) #chartXAxisRow{display:none!important}` (beats the rows'
   inline `display:flex`); `#chartGroupToggle{flex-wrap:nowrap;overflow-x:auto}`, `#chartGroupToggle button{flex:1 0 auto}`
   (one row, sideways scroll inside the toggle if it must); `#chartSub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}`,
-  `#chartSub.chart-sub-open{white-space:normal}`.
+  `#chartSub.chart-sub-open{white-space:normal}`; `#mainChartCard .result-head>div:first-child{min-width:0}` (between 521
+  and 820 px `.result-head` is still a flex row, and without it the one-line subtitle's min-content width pushes
+  `#chartExpandBtn` out: measured with the nowrap applied, its right edge is at 772 in a 600 px window, 775 at 768 and 773
+  at 667×375; with the rule 521, 686 and 587).
 - The expanded-view rule (line 213) is unchanged at every width.
 
 - [ ] **Step 1: Checks 6.x** (390, fresh page then `endExample`):
@@ -531,7 +658,10 @@ CSS:
   - 6.6 A reload after expanding the options starts collapsed.
   - 6.7 1280: `#chartOptionsBtn` and `#chartToolbarToggleBtn` not displayed; `#projectionSubToggle`, `#chartLogScaleRow`,
     `#chartXAxisRow` displayed; `#chartSub`'s `white-space` is `normal` and it has no `role`.
-- [ ] **Step 2:** Build, run: 6.x fail.
+  - 6.8 At 600×844, 768×1024 and 667×375 (fresh page, `endExample`): `#chartSub` is one line, `inside(page,
+    '#chartExpandBtn')`, `inside(page, '#chartOptionsBtn')`, and no page overflow.
+- [ ] **Step 2:** Build, run. Must fail: 6.1, 6.2, 6.4, 6.5, 6.6, 6.8's one line. Pass before and after (guards): 6.3, 6.7,
+  6.8's `inside` (the subtitle wraps today).
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4: Retarget** `test_cash_flow_chart.js`, whose three phone pages click a style button that is now folded:
   `tp` at 390 (before line 215, `#cashFlowStyleSimpleBtn`), `mp` at 390 (before line 379, `#cashFlowStyleInOutBtn`) and
@@ -539,37 +669,33 @@ CSS:
   1280 px clicks and the 390 px click at line 56 (the view toggle, still shown) stay. Build; `node
   -r ./tests/helpers/show-all-sections.js test_cash_flow_chart.js`, `... test_plan_start_month.js`,
   `... test_market_scenario_mode.js`, `... test_bond_trigger.js`, `node test_phone_first_screen.js`: pass.
-- [ ] **Step 5:** Commit ("Phone first screen A7: Chart options folds the chart's secondary controls; the subtitle in one line").
+- [ ] **Step 5: Docs (this commit).** `inputs-and-ui.md`, the chart section: `#chartOptionsBtn`, the phone default (never
+  saved), the one-line subtitle and its tap, the `min-width:0` for 521-820 px. `test-inventory.md`: checks 6.x and the
+  `test_cash_flow_chart.js` retargets. `README.md` (the phone line): the chart's options fold behind "Chart options".
+- [ ] **Step 6:** Commit ("Phone first screen A7: Chart options folds the chart's secondary controls; the subtitle in one line").
 
 ### Task 7: The target, the sweep, docs, badges, snapshots, the full runs
 
-**Files:** the test, both shells (badges), `docs/architecture/inputs-and-ui.md`, `docs/architecture/test-inventory.md`,
-`README.md`, `docs/reference.md`, `tests/snapshots/ui_*.json` only if they change.
+**Files:** the test, both shells (badges), `docs/architecture/test-inventory.md`, `docs/reference.md`, `tests/snapshots/ui_*.json` only if they change.
 
 - [ ] **Step 1: Checks 7.x**, both planners:
   - 7.1 The target at 390×844 after `endExample`, scroll 0: `#planVerdictWord` top `<= 110` and `#mainChartCard` top
-    `< innerHeight`. At 320×640: the word's top `<= 110`.
-  - 7.2 No page overflow on the dashboard at 320, 375 and 390, after `endExample` and in example mode.
-  - 7.3 At 1280×900 (fresh page, `endExample`): the eight top bar controls displayed in one row (shared top), no `#topbarMoreBtn`,
+    `< innerHeight`. At 320×640: the word's top `<= 110`, the h1 one line, and `.top-disclaimer` one line (its height under
+    1.5× its line height), each asserted on its own so a wrap fails by name (the 12 px margin is the fixed-height budget in
+    Decisions, not slack).
+  - 7.2 No page overflow on the dashboard at 320, 360, 375, 390, 600×844, 768×1024 and 667×375, after `endExample` and in
+    example mode; at each, `inside()` holds for `#topbarMoreBtn`, `#undoBtn`, `#chartExpandBtn`, `#goalsEditBtn` and the
+    four tiles.
+  - 7.3 At 1280×900 (fresh page, `endExample`): the displayed top bar controls (the eight, `#saveStatus` as at load) in one
+    row: every pair's vertical ranges overlap (`a.top < b.bottom && b.top < a.bottom`; their tops differ by up to 10 px, 59 /
+    49 / 50 measured, so a shared top is not the test), no `#topbarMoreBtn`,
     the chips in the card, four full tiles (kickers not `0px`), the chip `#dashRetireChip` displayed, `#chartOptionsBtn` not.
-- [ ] **Step 2:** Build, run the whole script: pass (7.1's numbers are recorded in the PR: the word's top and the card's top at
+- [ ] **Step 2:** Build, run the whole script. Must fail first: none (7.x pin the sum of Tasks 1-6); run it once on the
+  Task 6 tree before adding 7.x to confirm 7.1-7.3 pass. Then pass (7.1's numbers are recorded in the PR: the word's top and the card's top at
   390, both planners, local and from the CI log).
-- [ ] **Step 3: Docs.**
-  - `inputs-and-ui.md`: "The phone's screens" (around line 990): the one-row top bar and ⋯ (`topbar-menu.js`, Undo moved,
-    roles on the phone only, what closes it, `phone-screen-change`); the status bar on the dashboard (no flow space, hidden
-    while the verdict shows, the root margin's stuck top bar); `phone-only.js`. "The first screen" (601): the retire line in
-    the verdict on the phone. "Goal answers and moves" (1186): "Goals ✎", the pop-up, the chip box moving, `openGoalsDialog`
-    for PR B, `setGuidanceListOpen`. "Dashboard tiles and the safe withdrawal rate" (1133): the 2×2 compact tiles, the tap,
-    the short kickers, `#fiNumberFunded`. The chart section: `#chartOptionsBtn`, the phone default, the one-line subtitle.
-  - `test-inventory.md`: `test_phone_first_screen.js` (root, both planners, 320 / 375 / 390 and 1280, `SHOW_ALL_OFF`,
-    checks 1-7); the `SHOW_ALL_OFF` list (line 873); the retargeted lines in `test_bond_reserve.js`, `test_phone_inputs.js`,
-    `test_guidance.js`, `test_first_screen.js` (check 6 now two to a row), `test_cash_flow_chart.js`.
-  - `README.md` (the phone line, around line 149): on a phone the top bar is one row with a ⋯ menu (Get started, Light/Dark,
-    the dollar view, Print, Export, Reset), the goals are picked in a pop-up from "Goals ✎", "Fill these in next" opens
-    with a tap, the four headline figures are compact tiles whose detail and withdrawal rate open with a tap, and the chart's
-    options fold behind "Chart options".
-  - `docs/reference.md`, the input-rail table's row **C12** (line about 8704): append "Done in the phone first-screen PR A
-    (US V…, Canada V…): one row, the ⋯ menu." (C3 is the Change assumptions button, closed by the clean-up PR.)
+- [ ] **Step 3: Docs.** Tasks 1-6 each updated their docs in their own commit. Here: `test-inventory.md` (checks 7.x and the
+  full width list); `docs/reference.md` row **C12**: add the badge numbers (US V…, Canada V…) to the line Task 1 appended
+  (C3 is the Change assumptions button, closed by the clean-up PR); read `README.md`'s phone line once whole.
 - [ ] **Step 4: Badges:** the next free numbers on `main` at build time, both shells (`V260` → `V261`, `V125` → `V126`
   unless taken).
 - [ ] **Step 5: Snapshots.** `node tests/snapshot_ui.js`. Expected: no change (its wiring and surface passes run at
