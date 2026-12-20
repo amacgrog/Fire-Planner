@@ -1039,6 +1039,11 @@ saved: every load starts on the dashboard, a first visit included.
   unusual toast and the dashboard's bottom padding rise by it, so nothing sits under the bar. Every render calls it (`syncReviewNav()`), and so does every viewport
   resize and scroll: above 820 px it returns before any layout read, and the property is written only when its value
   changes (as `syncPanelMaxHeight()` does).
+- **Touch sizes** (the phone clean-up's O1 and O2): under `pointer:coarse` the info buttons (`.info-tip`, 16 px) and the
+  estimate ticks (`.estimate-dismiss`, 20 px) get a transparent `::after` hit area 38 px wide and 30 px tall, centred
+  horizontally and reaching up from the button's bottom, never down (a centred square reached into the field under the
+  label and took taps meant for it; the old `inset:-12px` stays for a mouse); at 820 px and under the nested group headings
+  (`details.group details > summary`: Spending changes, the claiming guide, ...) are at least 38 px tall.
 - **The sticky stack** on a section screen: the status bar at 0 (the top bar scrolls away), the section header at
   `--mobile-sticky-h` (the bar's height) and the search bar at that plus `--panel-title-h`, all measured
   (`syncPlanStatusOffsets()`).

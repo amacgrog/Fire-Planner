@@ -772,7 +772,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   scroll position, `history.scrollRestoration` `auto` (25); a render, a resize and a viewport scroll above 820 px do not
   write `--phone-bar-h` (26).
 - `test_phone_inputs.js` (root Playwright, both planners at 390x844, checks 13-15 also at 320 and 375 px, in `npm run test:ui`; input rail PR 2, phone clean-up; in `SHOW_ALL_OFF`)
-  — numbered checks 1-15: a first visit lands on the dashboard; "Edit inputs" opens the grid (twelve tiles, rows of 4, 4 and 4, the last the Layout tile,
+  — numbered checks 1-17: a first visit lands on the dashboard; "Edit inputs" opens the grid (twelve tiles, rows of 4, 4 and 4, the last the Layout tile,
   no `<main>`); a tile shows its section; the back path by the buttons and by the system back gesture (`page.goBack()`), a
   reload on a section screen (detected by a marker, so `history.go(0)` would fail it), the sticky stack by wheel on a long
   section (the status bar, the section header, the search bar); a jump from the dashboard and the review walk crossing
@@ -790,7 +790,9 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   dashboard; c) hidden under the keyboard (the panel's bottom space unchanged) and the review pill and at 667x375, the toasts
   above it; d) the order follows the household (no Survivor for a single person, the labels repainted without a screen
   change); e) Next clears a typed query; f) the last field of Spending clears the bar; g) Results goes to the dashboard,
-  trims the history and clears a query; h) at 320 px the header, the bar and every field stay inside the panel.
+  trims the history and clears a query; h) at 320 px the header, the bar and every field stay inside the panel; in a touch context (`hasTouch`, `pointer:coarse`)
+  every info button and estimate tick on the Income screen has a 38x30 hit area reaching above and to both sides, not below,
+  and a tap at the top edge of a field's input focuses it (16); every nested group heading is 38 px or taller (17).
 - `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —
   numbered checks: the registry ids in order (eleven in the US, nine in Canada) and `#timelineTableCard` (1); the default page at
   1400x900, `placed` equal to the ids, every closed tool in one `.tool-shelf`, the bracket search shown by its real checkbox (2);

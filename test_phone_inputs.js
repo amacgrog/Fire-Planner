@@ -370,6 +370,55 @@ async function sectionNavChecks(browser, file) {
   await context.close();
 }
 
+// 16. On a touch screen (pointer:coarse) the info buttons and the estimate ticks have a hit area about 38 px wide and 30 px
+// tall that reaches up and sideways only, never down into the field under them; a tap at the top edge of a field's input
+// still focuses it. 17. The nested group headings (Spending changes, Additional expenses, ...) are 38 px or taller.
+async function touchChecks(browser, file) {
+  const context = await browser.newContext({ viewport: PHONE, hasTouch: true });
+  const page = await context.newPage();
+  await page.goto('file://' + plannerPath(file));
+  await page.waitForFunction(() => typeof window.__test_flushRender === 'function');
+  await page.evaluate(() => window.__test_flushRender());
+  ok('16. the touch context matches (pointer:coarse)', await page.evaluate(() => matchMedia('(pointer:coarse)').matches));
+  await page.click('#editInputsBtn');
+  await page.click('#categoryRail button[data-cat="income"]');
+  for (const sel of ['.info-tip', '.estimate-dismiss']) {
+    const r = await page.evaluate((q) => {
+      const els = [...document.querySelectorAll(`#categoryFields ${q}`)].filter((el) => el.checkVisibility());
+      const small = els.filter((el) => { const a = getComputedStyle(el, '::after'); return !(parseFloat(a.width) >= 38 && parseFloat(a.height) >= 30); }).length;
+      const el = els[0];
+      if (!el) return { count: 0 };
+      el.scrollIntoView({ block: 'center' });
+      const b = el.getBoundingClientRect(), cx = b.left + b.width / 2;
+      const hit = (x, y) => { const t = document.elementFromPoint(x, y); return !!t && (t === el || el.contains(t)); };
+      return { count: els.length, small, above: hit(cx, b.top - 8), left: hit(b.left - 8, b.top + b.height / 2), right: hit(b.right + 8, b.top + b.height / 2), below: hit(cx, b.bottom + 3) };
+    }, sel);
+    ok(`16. every ${sel} on the Income screen has a hit area 38 px wide and 30 px tall`, r.count > 0 && r.small === 0, r);
+    ok(`16. ... reaching above and to both sides of it, not below`, r.above && r.left && r.right && !r.below, r);
+  }
+  const target = await page.evaluate(() => {
+    const pick = (el) => el.closest('.field')?.querySelector('input:not([type=checkbox]):not([type=radio]), select');
+    const tip = [...document.querySelectorAll('#categoryFields .info-tip')].find((el) => el.checkVisibility() && pick(el)?.checkVisibility());
+    const input = pick(tip);
+    input.scrollIntoView({ block: 'center' });
+    const r = input.getBoundingClientRect();
+    return { id: input.id, x: r.left + r.width / 2, y: r.top + 1 };
+  });
+  await page.touchscreen.tap(target.x, target.y);
+  ok('16. a tap at the top edge of the field\'s input focuses it', await until(page, (id) => document.activeElement && document.activeElement.id === id, target.id), target);
+  // 17. Every section, every details opened: the nested headings.
+  const keys = await page.evaluate(() => [...document.querySelectorAll('#categoryRail button[data-cat]')].filter((b) => !b.hidden).map((b) => b.dataset.cat));
+  const short = [];
+  for (const key of keys) {
+    await openTile(page, key);
+    await openAllDetails(page);
+    short.push(...(await page.evaluate(() => [...document.querySelectorAll('#categoryFields > details.group details > summary')]
+      .filter((el) => el.checkVisibility() && el.getBoundingClientRect().height < 38).map((el) => el.textContent.trim().slice(0, 30) + ' ' + el.getBoundingClientRect().height))));
+  }
+  ok('17. every nested group heading is 38 px or taller at 390 px', short.length === 0, short);
+  await context.close();
+}
+
 async function suite(browser, file) {
   console.log(`\n== ${file} ==`);
   const { context, page } = await openPage(browser, file);
@@ -692,7 +741,7 @@ async function suite(browser, file) {
 (async () => {
   const browser = await chromium.launch();
   try {
-    for (const file of ['Planner_US.html', 'Planner_Canada.html']) { await suite(browser, file); await exampleCardChecks(browser, file); await headerChecks(browser, file); await sectionNavChecks(browser, file); }
+    for (const file of ['Planner_US.html', 'Planner_Canada.html']) { await suite(browser, file); await exampleCardChecks(browser, file); await headerChecks(browser, file); await sectionNavChecks(browser, file); await touchChecks(browser, file); }
   } finally {
     await browser.close();
   }
