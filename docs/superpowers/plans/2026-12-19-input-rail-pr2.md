@@ -17,6 +17,9 @@ confirmed), and **[call]**: a choice the design leaves open, made here, with the
 
 ## Questions only the owner can answer
 
+Answered after the build (2026-12-19): the icon set is approved as built; `#changeAssumptionsBtn` goes, but in a separate
+mobile clean-up series, not in this PR (the owner feels this PR does not cover the phone enough).
+
 None blocks the build. Two things the owner sees before the PR merges, both already agreed in the design:
 
 1. **The icon set**, drawn at 20 px on the real rail in both themes (the design's section 10: "the owner sees the final set

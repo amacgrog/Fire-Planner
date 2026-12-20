@@ -8680,6 +8680,8 @@ of height the first ten items span 113-493 and Scenarios 596-634; at 600 px Scen
 `max-height:599px` rule drops the names (items 32 px high) and Scenarios is at 522-554. Every item is on screen without a
 scroll at all three (`test_input_rail.js` check 17).
 
+*Icon set*: approved by the owner as built (2026-12-19).
+
 *Contrast* (an idle rail icon and name on the rail's background; WCAG 1.4.3 asks 4.5:1 for the name): light `#94a3b8` on
 `#1e293b` is 5.71:1. Dark was planned as `#6b7a8f` on `#0a1018`, which is 4.37:1, so it was lightened to `#74839a`, 4.96:1
 (`test_input_rail.js` check 8 computes both).
@@ -8690,7 +8692,7 @@ scroll at all three (`test_input_rail.js` check 17).
 |---|---|---|
 | C1 | One rail element or two | One: `#categoryRail` is the desktop rail and, at 820 px and under, the same `<nav>` as a four-column grid. |
 | C2 | Module names | `category-rail.js` kept; new `inputs/reveal-field.js`, `inputs/rail-tooltip.js`, `layout/layout-prefs.js`; `layout/sidebar.js` deleted. |
-| C3 | `#changeAssumptionsBtn` (phone, in the dashboard) | Kept; it opens the grid. Removing it is still the owner's open question. |
+| C3 | `#changeAssumptionsBtn` (phone, in the dashboard) | Kept; it opens the grid. The owner decided (2026-12-19) to remove it in a separate mobile clean-up series, not in this PR. |
 | C4 | The grid screen | Replaces `<main>` (no status bar, no example card), with its own header: a back arrow and "Edit inputs". |
 | C5 | What "Edit inputs" opens | Always the grid, never the last section. |
 | C6 | A desktop window narrowed to 820 px or under | Lands on the dashboard; the open section is kept and is the panel's again when the window widens. |
