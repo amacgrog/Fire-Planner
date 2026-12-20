@@ -16,6 +16,8 @@ function ok(desc, cond, detail) {
 
 const PHONE = { width: 390, height: 844 };
 const KEYS = ['profile', 'timeline', 'income', 'spending', 'housing', 'assets', 'markets', 'benefits', 'strategy', 'survivor', 'scenarios'];
+// The grid's tiles: the eleven input sections (KEYS), then the Layout item (input rail PR 3b).
+const RAIL_KEYS = [...KEYS, 'layout'];
 
 async function openPage(browser, file) {
   const context = await browser.newContext({ viewport: PHONE });
@@ -107,7 +109,7 @@ async function suite(browser, file) {
   });
   const lefts = [...new Set(grid.tiles.map((t) => t.left))], tops = [...new Set(grid.tiles.map((t) => t.top))];
   const rows = tops.map((t) => grid.tiles.filter((x) => x.top === t).length);
-  ok('2. "Edit inputs" shows eleven tiles in four columns (rows of 4, 4 and 3)', grid.tiles.length === 11 && lefts.length === 4 && JSON.stringify(rows) === '[4,4,3]', { lefts, rows });
+  ok('2. "Edit inputs" shows twelve tiles in four columns (rows of 4, 4 and 4), the eleven sections then Layout', grid.tiles.length === 12 && lefts.length === 4 && JSON.stringify(rows) === '[4,4,4]' && JSON.stringify(grid.tiles.map((t) => t.key)) === JSON.stringify(RAIL_KEYS), { lefts, rows });
   ok('2. every tile\'s name is visible, <main> is not displayed, the header is focused', grid.tiles.every((t) => t.name) && grid.main === 'none' && grid.focus === 'gridTitle', grid);
   ok('10. no horizontal overflow on the grid', !(await overflow(page)));
   ok('2. "Edit inputs" is not shown on the grid', !(await shown(page, '#editInputsBtn')));
@@ -308,12 +310,12 @@ async function suite(browser, file) {
 
   // 10. No overflow on any section screen.
   const bad = [];
-  for (const key of KEYS) {
+  for (const key of RAIL_KEYS) {
     await page.evaluate(() => window.__test_phoneScreen('grid'));
     await page.click(`#categoryRail button[data-cat="${key}"]`);
     if (await overflow(page)) bad.push(key);
   }
-  ok('10. no horizontal overflow on each of the eleven section screens', bad.length === 0, bad);
+  ok('10. no horizontal overflow on each of the eleven section screens and the Layout screen', bad.length === 0, bad);
 
   // 11. A section with nothing to show: Survivor for a single person.
   const setSingle = async (single) => {
@@ -327,8 +329,8 @@ async function suite(browser, file) {
   await setSingle(true);
   s = await screen(page);
   ok('11. made single on the Survivor screen: back on the grid, Profile the open section', s.phone === 'grid' && s.open === 'profile', s);
-  ok('11. a single person: no Survivor tile, the other ten show', !(await tileShows('survivor')) && (await Promise.all(KEYS.filter((k) => k !== 'survivor').map(tileShows))).every(Boolean));
-  ok('10. no horizontal overflow on the grid of ten tiles', !(await overflow(page)));
+  ok('11. a single person: no Survivor tile, the other ten sections and Layout show', !(await tileShows('survivor')) && (await Promise.all(RAIL_KEYS.filter((k) => k !== 'survivor').map(tileShows))).every(Boolean));
+  ok('10. no horizontal overflow on the grid of eleven tiles', !(await overflow(page)));
   await setSingle(false);
   await page.evaluate(() => window.__test_phoneScreen('grid'));
   ok('11. a couple again: the Survivor tile is back', await tileShows('survivor'));

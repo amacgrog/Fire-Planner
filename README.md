@@ -147,7 +147,7 @@ keep separate data; use scenario export and import to move a plan between copies
   closed, is remembered in this browser. The search box in the panel finds a field in any section, and a link to a field
   (the review walk, a goal answer, a warning) opens its section. When a change that shows the Undo toast (Keep or a claiming Apply, for example; the plan optimizer's plain Apply writes only the stored plan, so it names none) touched
   a field in a section that is not on screen, the toast names the section ("Changed in Strategy."). On a phone the results are the first screen: a fixed "Edit inputs"
-  button opens a grid of the eleven sections, a tile opens that section's screen, and the back arrow, "Results" or the
+  button opens a grid of twelve tiles (the eleven sections and Layout), a tile opens that section's screen, and the back arrow, "Results" or the
   phone's back gesture returns. Each dashboard banner (the verdict, the moves, the goal answers, "Fill these in next",
   "Worth a second look") folds to its headline with the arrow in its corner, remembered in this browser.
 - The results below the tiles: the analysis cards (the bracket search, Market scenario, the Cash flow diagram and Methodology, plus, in the US, When to claim Social
@@ -156,6 +156,14 @@ keep separate data; use scenario export and import to move a plan between copies
   view is scrolled into view. A link to a card (a goal answer, the disclaimer link, "see the bad ones") takes you to what it names, landing
   below the bars that stay at the top of the page: a goal answer's link opens and flashes the card, the disclaimer link flashes the
   limitations note, and "see the bad ones" switches to the historical view.
+- A Layout item, last on the rail (the twelfth), lists every result card. Each can be shown or hidden (the main chart and Methodology always
+  show), pinned to the top, and moved up or down. The main chart, Scenario overlay, More results, Market scenario and the Cash flow diagram can
+  also be set to Half width, and the main chart has three heights (Compact, Standard, Tall; above 820 px). Two Half cards sit side by side while
+  the results are at least 1,100 px wide (close the inputs panel to make room); a Half row says so while the results are narrower. Clicking Up or
+  Down again at the same spot keeps moving the same card. In the US, the plan optimizer's row says so when it is hidden while a plan is applied
+  (the card holds the Clear button). An open card carries a pin in its header too. "Reset layout" puts everything back. Ctrl+B reopens the
+  Layout list when it was the last thing open. The layout is remembered in this browser and is not part of the plan: Ctrl+Z undoes plan edits, never a layout change,
+  and a layout change does not end the example plan.
 - Markers for fields still at their example values, and a warning for modeling assumptions outside a realistic range.
 - Plain statements of what the projection takes on trust: a "Before you rely on this" note on the wizard's first step and
   in the methodology card (you spend and save what you entered and owe nothing you left out), an "Assumptions: what stays

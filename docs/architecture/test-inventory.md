@@ -756,7 +756,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `tests/unit/shared/market-scenario-card.test.js` (Vitest, in `npm test`, runs in both projects) — the card's DOM-free helpers, hand-computed: `CRASH_PRESETS` rates, `presetCrashShape` literals at a plan return, `normalizeCardSettings` (defaults, garbage, the age clamps into `[ageA, L]`, a chip turning Custom, a stale return), `cardSettingsToScenario`, `previewSummaryText`, `planLastAge`, `marketScenarioWindows` and `scenarioMarketPath`; PR 4 adds the crash list (`crashLegs`, `cardCrashCount`, the cap, `nextCrashAge` / `newCrashRow`, the two-leg Depression entry and its `cardSettingsToScenario` order) and `unionWindows` (in the text suite); `market-scenario-card-text.test.js` covers `crashRowSummary` and `secondLegNote`; Task 1 also added cases to the normalize, text, scenario-source and run-source suites (the kind `'plan'`) and to `tests/unit/us/roth-optimizer-ages.test.js` (`scheduleRows` carries `factor` with `cumFactor`); C3 adds `SPELL_PRESETS` (pinned to the cited `HIST` rows' compound means), the spell's settings (clamps, the chip and a blank stock box) and its `cardSettingsToScenario`.
 - `test_input_rail.js` (root Playwright, both planners, above 820 px, in `npm run test:ui`; input rail PR 2; in `SHOW_ALL_OFF`,
   so it runs against the real section filter; it replaced `test_mobile_category_rail.js` with `test_phone_inputs.js`) — numbered
-  checks 1-26: the rail's eleven buttons in order with their ARIA and no leftover of the pills, tabs or collapse buttons; each
+  checks 1-26: the rail's twelve buttons in order (the eleven sections, then Layout) with their ARIA and no leftover of the pills, tabs or collapse buttons; each
   section's groups and their order (literal tables per planner) and that opening a section displays exactly those; the
   lone-group rule with nothing saved for it; close (the ×, the open item) and reopen changing `.content`'s width; focus; the
   chart redraw after a close and an open, also under reduced motion; the rail's colours and contrast in both themes; the
@@ -772,13 +772,13 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   scroll position, `history.scrollRestoration` `auto` (25); a render, a resize and a viewport scroll above 820 px do not
   write `--edit-inputs-h` (26).
 - `test_phone_inputs.js` (root Playwright, both planners at 390x844, in `npm run test:ui`; input rail PR 2; in `SHOW_ALL_OFF`)
-  — numbered checks 1-12: a first visit lands on the dashboard; "Edit inputs" opens the grid (eleven tiles, four columns,
+  — numbered checks 1-12: a first visit lands on the dashboard; "Edit inputs" opens the grid (twelve tiles, rows of 4, 4 and 4, the last the Layout tile,
   no `<main>`); a tile shows its section; the back path by the buttons and by the system back gesture (`page.goBack()`), a
   reload on a section screen (detected by a marker, so `history.go(0)` would fail it), the sticky stack by wheel on a long
   section (the status bar, the section header, the search bar); a jump from the dashboard and the review walk crossing
   sections; the bottom edge (the toasts above the button, the button hidden under the review pill and the keyboard); the
   scroll compensation; crossing 820 px in both directions (`history.scrollRestoration` `manual` under, `auto` above; no
-  tile `aria-expanded` on the grid); no overflow on the dashboard, the grid and each of the eleven section screens; a
+  tile `aria-expanded` on the grid); no overflow on the dashboard, the grid and each of the twelve screens (the eleven sections and Layout); a
   single person has no Survivor tile, and becoming single on the Survivor screen goes back to the grid (11); a search
   query left typed is cleared by the back arrow to the grid and by a tile tap (12).
 - `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —
@@ -792,6 +792,19 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   the disclaimer link flashing the limitations callout, and on a phone `__test_revealCard` from a section screen (7); focus kept
   on a tile's summary through the move (8); every tool open: no shelf displayed and only the grid's 12 px gap (9); 390x844: two
   tiles to a row and no horizontal overflow (10); no page errors.
+- `test_card_layout.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3b; in `SHOW_ALL_OFF`, since it tests the real
+  sections) — numbered checks as the plan's: the Layout item (twelve buttons, the list shown in place of the fields, a reload reopening it,
+  Ctrl+B reopening the last input section, never Layout) (1); the rows in page order, the cards that cannot hide, the absent ones greyed (2);
+  hide by the hook and the list, saved under `<storageKey>.layout`, kept by a reload (3); a hidden card stops drawing (the Cash flow
+  diagram's SVG, the claiming card's search count in the US, the overlay's draw count) while `hidden` stays right (4); pins from the list and
+  a header in step, overlapping no other button, a closed tile carrying none (the closed-tile list is asserted not empty), the header pin
+  scrolling its card below the status bar (5); Up and Down with the focus kept (6); sizes: Half side by side only while `.content` is at
+  least 1,100 px, the main chart's canvas redrawn at its wrap's width after each width change, three heights with the canvas following
+  (7); the expanded chart and the Sankey full screen covering the window with a pinned Half card (8); a hidden card a goal answer links to
+  shown for good (9); Reset layout (10); not the plan: no undo entry, nothing under the autosave key, the example banner kept (11; the
+  plan side is read once the autosave's 250 ms debounce has landed, or a late save would rewrite the text after the first read); bad
+  saved values (12); the scroll compensation docked and on the phone (13); the tooltip line (14); 390x844: twelve tiles, the Layout screen,
+  no overflow (15).
 - `tests/helpers/show-all-sections.js` (a preload, not a test) — wraps Playwright's `launch` so every context a script opens
   sets `globalThis.__testShowAllSections = true` before the page runs: every input section is displayed while the panel is
   open, the undo toast names no section, and at 820 px and under a first visit starts on the inputs view and a resize does
@@ -844,7 +857,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   `tests/helpers/hold-guidance.js` (`node -r`) into every script but its `HOLD_OFF` ones (`test_guidance.js`,
   `test_guidance_answers.js`, whose checks are about the jobs themselves): it wraps Playwright's `launch` so every context the
   script opens sets `globalThis.__testHoldGuidance = true` before the page runs, and the two guidance jobs wait for the script's
-  `__test_flushGuidance()` instead of running on their timers. In the same way it preloads `tests/helpers/show-all-sections.js` into every script but its `SHOW_ALL_OFF` ones (`test_input_rail.js`, `test_phone_inputs.js`, which test the real section filter and the phone's real start): every input section is displayed, so a fill or click on a field outside the open section does not wait its 30 s timeout; a single-script run of any other root script needs `node -r ./tests/helpers/show-all-sections.js test_foo.js`. A script that fails with a 30 s timeout on a sidebar field is fixed in the script, not by adding it to `SHOW_ALL_OFF`. The runner also preloads `tests/helpers/check-state-writes.js` into every
+  `__test_flushGuidance()` instead of running on their timers. In the same way it preloads `tests/helpers/show-all-sections.js` into every script but its `SHOW_ALL_OFF` ones (`test_input_rail.js`, `test_phone_inputs.js`, `test_card_layout.js`, which test the real section filter and the phone's real start): every input section is displayed, so a fill or click on a field outside the open section does not wait its 30 s timeout; a single-script run of any other root script needs `node -r ./tests/helpers/show-all-sections.js test_foo.js`. A script that fails with a 30 s timeout on a sidebar field is fixed in the script, not by adding it to `SHOW_ALL_OFF`. The runner also preloads `tests/helpers/check-state-writes.js` into every
   script (the `HOLD_OFF` ones too): it sets `globalThis.__testCheckStateWrites = true` in each context, so the edit module's
   `absorbOutsideWrites` logs and throws `state written outside applyEdit: <keys>` (after absorbing it), counts the keys, and writes
   `$STATE_WRITES_DIR/<script>.json`; after the run the runner prints `state writes outside applyEdit:` with one line

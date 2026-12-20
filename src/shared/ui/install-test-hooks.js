@@ -34,7 +34,8 @@ import { fieldName } from './inputs/field-edit.js';
 import { revealField } from './inputs/reveal-field.js';
 import { isPanelDocked, lastSection, openSection, setOpenSection, showAll } from './inputs/category-rail.js';
 import { phoneScreen, setMobileView, showPhoneScreen } from './layout/mobile-view.js';
-import { cardEntries, revealCard } from './layout/card-layout.js';
+import { cardEntries, cardPrefs, moveCard, resetCardLayout, revealCard, setCardHidden, setCardPinned, setCardSize } from './layout/card-layout.js';
+import { overlayDraws } from './plans/scenario-comparison.js';
 
   // The country's part of the analysis bundle, set by the country installer (assignCountryAnalysis):
   // { renderChartView, cagrSims() } and, US only, begin() and once().
@@ -154,7 +155,24 @@ import { cardEntries, revealCard } from './layout/card-layout.js';
         ids,
         placed: [...document.querySelectorAll('.content .result-card')].map((el) => el.id).filter((id) => known.has(id)),
         shelves: [...document.querySelectorAll('.content > .tool-shelf')].map((s) => [...s.children].map((el) => el.id)),
+        // A copy of the card preferences (`hidden` as a sorted array), and how many times the scenario overlay was drawn.
+        prefs: cardPrefs && {
+          order: [...cardPrefs.order],
+          pinned: [...cardPrefs.pinned],
+          hidden: [...cardPrefs.hidden].sort(),
+          size: JSON.parse(JSON.stringify(cardPrefs.size)),
+        },
+        overlayDraws,
+        // Whether `.content.cards-wide` is set (a Half card takes one of two columns only then).
+        wide: !!document.querySelector('.content')?.classList.contains('cards-wide'),
       };
+    };
+    // Calls a card preference setter by name, as the Layout list does (also the list's tests' set-up): setCardHidden,
+    // setCardPinned, moveCard, setCardSize or resetCardLayout. Returns the setter's result.
+    const CARD_SETTERS = { setCardHidden, setCardPinned, moveCard, setCardSize, resetCardLayout };
+    window.__test_cardLayoutSet = (name, ...args) => {
+      if (!Object.hasOwn(CARD_SETTERS, name)) throw new Error('__test_cardLayoutSet: unknown setter ' + name);
+      return CARD_SETTERS[name](...args);
     };
     // Shows a card as a link does (revealCard); whether there was one to show.
     window.__test_revealCard = (id) => !!revealCard(id);

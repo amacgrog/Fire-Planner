@@ -73,6 +73,9 @@ async function landed(page, id, label) {
 
 const KEYS = ['profile', 'timeline', 'income', 'spending', 'housing', 'assets', 'markets', 'benefits', 'strategy', 'survivor', 'scenarios'];
 const LABELS = ['Profile', 'Timeline', 'Income', 'Spending', 'Housing', 'Assets', 'Markets', 'Benefits', 'Strategy', 'Survivor', 'Scenarios'];
+// The rail: the eleven input sections (KEYS, which checks 3 and 24 use), then the Layout item (input rail PR 3b).
+const RAIL_KEYS = [...KEYS, 'layout'];
+const RAIL_LABELS = [...LABELS, 'Layout'];
 const SHARED = {
   timeline: ['Timeline'],
   income: ['Income', 'Retirement contributions', 'Additional income'],
@@ -138,7 +141,7 @@ async function checks1to4(browser, file) {
     const use = b.querySelector('use'), href = use && use.getAttribute('href');
     return { key: b.dataset.cat, label: b.getAttribute('aria-label'), sym: !!(href && document.querySelector(`symbol${href}`)), title: b.hasAttribute('title') };
   }));
-  ok('2. the rail is the eleven sections in order, Scenarios last', JSON.stringify(rail.map((b) => b.key)) === JSON.stringify(KEYS) && JSON.stringify(rail.map((b) => b.label)) === JSON.stringify(LABELS), rail);
+  ok('2. the rail is the eleven sections in order, then Layout last', JSON.stringify(rail.map((b) => b.key)) === JSON.stringify(RAIL_KEYS) && JSON.stringify(rail.map((b) => b.label)) === JSON.stringify(RAIL_LABELS), rail);
   ok('2. every button\'s <use> resolves to a <symbol>', rail.every((b) => b.sym), rail);
   for (const key of KEYS) {
     await openSection(page, key);
@@ -197,6 +200,15 @@ async function checks5to7(browser, file) {
   await page.keyboard.press('Control+b');
   ps = await panelState(page);
   ok('5. Ctrl+B reopens the same section', !ps.closed && JSON.stringify(ps.expanded) === '["housing"]', ps);
+  // Layout opened and closed: Ctrl+B reopens Layout, the last thing open (owner, 2026-12-20, D19); a section opened after it
+  // is the one Ctrl+B reopens again.
+  await page.click('#categoryRail button[data-cat="layout"]');
+  await page.click('#categoryRail button[data-cat="layout"]');
+  await columnSettled(page, false);
+  await page.keyboard.press('Control+b');
+  ps = await panelState(page);
+  ok('5. after Layout was opened and closed, Ctrl+B reopens Layout', !ps.closed && JSON.stringify(ps.expanded) === '["layout"]', ps);
+  await page.click('#categoryRail button[data-cat="housing"]');
   await page.evaluate(() => document.getElementById('wizardBtn').click());
   await page.waitForFunction(() => document.getElementById('wizardModal').getClientRects().length > 0);
   await page.keyboard.press('Control+b');

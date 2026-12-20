@@ -88,14 +88,14 @@ size controls and scroll compensation, the storage's `v` and `Set`, the ResizeOb
 | D9 | The Layout item | A twelfth panel key, `layout`, with a `button[data-cat="layout"]` after Scenarios at the bottom of the rail and a twelfth phone tile. The list is not a group in `#categoryFields` (a search would display it); it is `#layoutList`, a sibling in `.panel-body`. |
 | D10 | Hide | The class `card-user-hidden` (never the `hidden` attribute, which the renderers own). Hiding an open `<details>` card closes it, so every existing `open` check (the renderers, the claiming search, the stale marks) stops drawing it with no new check. Of the three div cards that can hide, the timeline table is cheap and is still drawn while hidden; the scenario comparison and overlay run one projection per compared scenario (`scenario-comparison.js:52-55`), so their work is skipped while user-hidden, but not their `hidden` writes: in `renderScenarioComparison()` the `compareCard.hidden = …` line (`:133`) and the `renderOverlayChart(active)` call (`:134`) always run, and only `computeScenarioMetrics` and the rows are skipped while `#scenarioCompareCard` is user-hidden; in `renderOverlayChart()` the `card.hidden` writes (`:48-51`) always run, and only the series and the canvas are skipped while `#overlayCard` is user-hidden. (The `hidden` attribute must stay current: the list's absent rows and `revealCard` read it.) Un-hiding renders once. |
 | D11 | Where pin lives | A pin button in the header of every card that is showing its body (a div card, an open `<details>`), and in the Layout list. Hide is in the list only, so a hide is undone where it was done. No control on a shelf tile or a closed bar. |
-| D12 | Pin and order | Two lists: `order` (every card, the slot of a pinned one kept) and `pinned` (pin order). The page shows the pinned cards first, then the rest of `order`; Up and Down move a card within its group (among the pinned, or among the rest); unpinning returns it to its kept slot. |
-| D13 | Sizes | Width Full or Half for the main chart, Scenario overlay, More results, Market scenario and Cash flow diagram (the tables stay full); Half takes effect only while `.content` is at least 1,100 px wide, and it applies to an open tool too (an open tool is a direct child of `.content`; "full width below the shelf" in D4 means its default). The main chart's height Compact (300 px), Standard (390 px, today's) or Tall (560 px), above 820 px only and never while the chart is expanded. Two attributes, `data-width` and `data-height`, in place of the design's one `data-size` (the two steps are independent). Known limit: the canvases are drawn at least 600 px wide (`projection-chart.js:16`, `scenario-comparison.js:63`), so at a device pixel ratio of 1 a Half chart about 520-540 px wide is squeezed 10-15% horizontally, as on a phone today; checked by eye, not fixed here. |
+| D12 | Pin and order | Two lists: `order` (every card, the slot of a pinned one kept) and `pinned` (pin order). The page shows the pinned cards first, then the rest of `order`; Up and Down move a card within its group (among the pinned, or among the rest) past the next card of the group that is displayed now (`isCardDisplayed`: no `hidden` attribute, not user-hidden), by remove-and-insert, so the cards passed over keep their places (`[more, compare (absent), main]` and Down give `[compare, main, more]`); with no displayed neighbour nothing changes (as built in step 4, after review); unpinning returns it to its kept slot. |
+| D13 | Sizes | Width Full or Half for the main chart, Scenario overlay, More results, Market scenario and Cash flow diagram (the tables stay full); Half takes effect only while `.content` is at least 1,100 px wide, and it applies to an open tool too (an open tool is a direct child of `.content`; "full width below the shelf" in D4 means its default). The main chart's height Compact (300 px), Standard (390 px, today's) or Tall (560 px), above 820 px only and never while the chart is expanded. Two attributes, `data-width` and `data-height`, in place of the design's one `data-size` (the two steps are independent). Known limit: the canvases are drawn at least 600 px wide (`projection-chart.js:16`, `scenario-comparison.js:63`), so at a device pixel ratio of 1 a Half chart is squeezed horizontally, as on a phone today: about 18% at the narrowest wide layout (the wrap 509 px for the 600 px canvas at a `.content` of 1,114 px; first estimated at 10-15%); checked by eye, not fixed here. The printed report copies the on-screen canvas, so a Half or Compact chart prints at that size. |
 | D14 | Width detection | A ResizeObserver on `.content` toggles `.content.cards-wide`, not a container query (container queries imply layout containment, which would make `.content` the containing block of the expanded chart and the Sankey overlay, both `position:fixed`). |
 | D15 | Conditional cards in the list | Listed with their controls working, greyed, with the reason while absent ("Shown while you compare scenarios"). |
 | D16 | Reset layout | Clears the `cards` member only; the open section is kept. Not an edit (no undo entry, no toast). Like every layout change, it is not undone by Ctrl+Z, which undoes the last plan edit even while the Layout list has focus (documented in the README and `inputs-and-ui.md`). |
 | D17 | The tooltip of the Layout item | "Layout", then one line: "2 hidden, 1 pinned" (or "Default layout"). |
 | D18 | The test of the list | `test_card_layout.js`, in `SHOW_ALL_OFF`; `test_result_cards.js` (3a) runs under the preload. |
-| D19 | Ctrl+B and Layout | `lastSection` stays an input section: `setOpenSection` updates it only for a key of `SECTION_KEYS`. So Ctrl+B and a reload with the panel closed reopen the last input section, never Layout; a reload with Layout open reopens Layout (`section` is saved as is). |
+| D19 | Ctrl+B and Layout | **Changed by the owner, 2026-12-20 (Fable review):** `lastSection` is the last panel key opened, Layout included (`setOpenSection` sets it for any key; the start-up validates `last` with `isPanelKey`). So Ctrl+B and a reload with the panel closed reopen Layout when Layout was the last thing open; a reload with Layout open reopens Layout (`section` is saved as is). A jump to a field still opens the field's own section. (First build: `lastSection` stayed an input section.) |
 | D20 | A card is moved while expanded | Never: `placeCards()` returns at once while `#mainChartCard` has `chart-expanded`, while `document.fullscreenElement` is inside a card, or while `#sankeyOverlay` is not `hidden` (moving an element that holds the fullscreen element exits fullscreen). The next placement catches up. |
 
 ## Global constraints
@@ -385,7 +385,7 @@ commit; `tests/snapshots/us.json` and `canada.json` byte-identical.
 |---|---|
 | `src/shared/ui/layout/card-layout.js` | The card preferences: load, validate, save; hide, pin, move, size, reset; the header pins; `.content.cards-wide`. |
 | `src/shared/ui/layout/layout-list.js` | **New.** The list in the panel. |
-| `src/shared/ui/inputs/category-rail.js` | `PANEL_KEYS`; the Layout key in `applySections()`. |
+| `src/shared/ui/inputs/category-rail.js` | `isPanelKey()` (the Layout key); the Layout key in `applySections()`. |
 | `src/shared/ui/inputs/rail-tooltip.js` | The Layout item's summary line. |
 | `src/shared/partials/inputRail.html` | `i-layout` symbol and the Layout button. |
 | `src/us/index.html`, `src/canada/index.html` | `<div class="layout-list" id="layoutList"></div>` between the closing tag of `#categoryFields` and that of `.panel-body` (US `:273-274`, Canada `:168-169`: `fieldSearch.html` only opens the two, the shells close them); the badge. |
@@ -404,8 +404,9 @@ commit; `tests/snapshots/us.json` and `canada.json` byte-identical.
   `<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>`),
   and after the Scenarios button
   `<button type="button" data-cat="layout" aria-label="Layout" aria-expanded="false" aria-controls="inputPanel">…<use href="#i-layout"/>…<span class="rail-name" aria-hidden="true">Layout</span></button>`.
-- `category-rail.js`: `export const PANEL_KEYS = [...SECTION_KEYS, 'layout'];` (`SECTION_KEYS` stays the eleven input
-  sections). `setOpenSection` (`:58`) and `wireInputRail` (`:106`, `:109`) validate against `PANEL_KEYS`. `sectionEmpty('layout')`
+- `category-rail.js`: `export function isPanelKey(key) { return key === 'layout' || SECTION_KEYS.includes(key); }` (`SECTION_KEYS` stays
+  the eleven input sections; a function, not a spread `[...SECTION_KEYS, 'layout']`, which is a computed module-level initializer the
+  load-time guard refuses). `setOpenSection` (`:58`) and `wireInputRail` (`:106`, `:109`) validate with `isPanelKey`. `sectionEmpty('layout')`
   is false (no groups), unchanged code.
 - `applySections()` (`:38-53`) also sets `#inputPanel.dataset.open = openSection ?? ''`. One mechanism, CSS only:
   `#layoutList{display:none}`, `#inputPanel[data-open="layout"] #layoutList{display:block}`, and
@@ -415,7 +416,8 @@ commit; `tests/snapshots/us.json` and `canada.json` byte-identical.
 - **[call D19]** `setOpenSection` sets `lastSection` only when the key is in `SECTION_KEYS` (today `:62`, `if (to)`), and
   so does the start-up: `wireInputRail()`'s `lastSection = start ?? prefs.last` (`:111`) becomes
   `lastSection = SECTION_KEYS.includes(start) ? start : prefs.last`, and `prefs.last` is validated against `SECTION_KEYS`
-  (`:106`), not `PANEL_KEYS`.
+  (`:106`), not `isPanelKey`. **Changed in the Fable review (owner, 2026-12-20):** `setOpenSection` sets `lastSection` for any
+  key (`if (to)`), the start-up line is `lastSection = start ?? prefs.last` and `prefs.last` is validated with `isPanelKey`.
 - Everything else of PR 2 works on the new key with no change: a rail click and Ctrl+B open and close it, it is saved as
   `section: 'layout'`, the phone shows a twelfth tile and its section screen, `revealField()` from it opens the field's own
   section (`sectionOf(field)` differs), and the search's capture listener clears a query on a click of any `button[data-cat]`.
@@ -437,10 +439,12 @@ export function loadCardPrefs() {}                 // from layoutPrefs().cards, 
 export function isCardHidden(id) {}
 export function setCardHidden(id, hidden) {}       // ignores a card whose entry has hide: false
 export function setCardPinned(id, pinned) {}
-export function moveCard(id, dir) {}               // dir -1 | 1, within its group (D12); returns whether it moved
+export function isCardDisplayed(id) {}             // in the page, no `hidden` attribute, not user-hidden
+export function canMoveCard(id, dir) {}            // a displayed neighbour in its group exists (the list's Up / Down use it)
+export function moveCard(id, dir) {}               // dir -1 | 1, past the next displayed card of its group (D12); returns whether it moved
 export function setCardSize(id, { w, h }) {}       // values outside the entry's widths / heights are ignored
 export function resetCardLayout() {}
-export function cardLayoutSummary() {}             // "2 hidden, 1 pinned" | "Default layout"
+export function cardLayoutSummary() {}             // "2 hidden, 1 pinned" | "Custom layout" (moved or sized only) | "Default layout"
 ```
 
 - **Validation** (in `loadCardPrefs`, called from `wireCardLayout()` before the first `placeCards()`; it builds new arrays and
@@ -458,6 +462,10 @@ export function cardLayoutSummary() {}             // "2 hidden, 1 pinned" | "De
   Hiding an open `<details>` sets `open = false` first.
 - **Pin**: `pinnedIds()` (A2) returns `cardPrefs.pinned`; the page order follows at once. `orderIds()` returns
   `cardPrefs.order`. Unpinning removes the id from `pinned` only (its slot in `order` was kept).
+- **Order [call D12]**: `moveCard(id, dir)` finds the next card of the id's group (the pinned, or the rest of `order`, pinned
+  slots passed over) that `isCardDisplayed`, removes the id and puts it in again right after (Down) or before (Up) that card;
+  the cards passed over (absent, user-hidden) keep their places. No displayed neighbour: `false`, no save, no event. A setter
+  that changes nothing does nothing.
 - **Sizes [call D13]**: `data-width="half"` on a card whose saved `w` is `half` (no attribute for full);
   `data-height="compact"|"tall"` on `#mainChartCard` (none for standard). CSS:
   `.content.cards-wide{grid-template-columns:repeat(2,minmax(0,1fr))}`, `.content.cards-wide>*{grid-column:1/-1}`,
@@ -476,8 +484,8 @@ export function cardLayoutSummary() {}             // "2 hidden, 1 pinned" | "De
 ## Part B3: the header pin (`card-layout.js`) [call D11]
 
 `wireCardLayout()` adds to each registered card a `<button type="button" class="card-pin" aria-pressed="false"
-aria-label="Pin to the top">` (an inline pin icon, `stroke="currentColor"`), kept in step with `cardPrefs.pinned`
-(`aria-pressed`, label "Unpin"):
+aria-label="Pin <card title> to the top">` (an inline pin icon, `stroke="currentColor"`), kept in step with `cardPrefs.pinned`
+(`aria-pressed`; the label is constant, only the `title` tooltip says "Unpin <title>" while pinned):
 
 - A div card (the main chart, the comparison, the overlay, the timeline table): appended to its `.result-head`'s right-hand
   part (the main chart's is the flex `div` holding the legend and the toolbar buttons, `src/us/index.html:287`; give the
@@ -516,7 +524,8 @@ One row per entry of `cardEntries()`, in page order (pinned first, then the rest
 - `<label><input type="checkbox" class="layout-show"> Title</label>`: checked while shown. For an entry with `hide: false`,
   `disabled`, and a `<small>` reason: Methodology "Always shown: it holds the limitations"; the main chart "Always shown".
 - A pin button (`aria-pressed`, `aria-label="Pin <title> to the top"`).
-- Up and Down buttons (`aria-label="Move <title> up"` / `down`), disabled at the ends of the row's group (D12).
+- Up and Down buttons (`aria-label="Move <title> up"` / `down`), disabled when the row's card has no displayed neighbour in its group
+  that way (`canMoveCard`, D12).
 - Size: a `<select class="layout-width" aria-label="<title> width">` with Full and Half when the entry has both widths; for
   the main chart also `<select class="layout-height" aria-label="Main chart height">` with Compact, Standard, Tall. A note
   under the list: "Half width applies while the results are at least 1,100 px wide (close the inputs panel to make room)."
@@ -551,8 +560,8 @@ One row per entry of `cardEntries()`, in page order (pinned first, then the rest
 
 1. The rail: twelve buttons, Layout last after Scenarios, its `<use>` resolves; clicking it shows "Layout" in the header,
    `#layoutList` displayed, `#categoryFields` and `.field-search-wrap` not displayed; a reload reopens Layout (`section:
-   'layout'` saved); a second click closes the panel, and Ctrl+B then reopens the last input section, not Layout (D19), also
-   after that reload.
+   'layout'` saved); a second click closes the panel, and Ctrl+B then reopens Layout, the last open (D19 as changed by the
+   owner, 2026-12-20; first build: the last input section), also after that reload.
 2. The rows equal `cardEntries()` in page order with their titles; Methodology's and the main chart's checkboxes are
    disabled with their reasons; with no scenario compared, the comparison and overlay rows are `is-absent` with the reason.
 3. Hide: unchecking More results hides `#moreResultsCard` (not displayed, `hidden` attribute untouched), the value under
@@ -569,7 +578,7 @@ One row per entry of `cardEntries()`, in page order (pinned first, then the rest
    it second; the header pin of the open main chart pins it third; unpinning the Cash flow diagram returns it to its slot;
    `aria-pressed` in the header and the list agree. With the Cash flow diagram open, its pin's rect and `#sankeyExpandBtn`'s
    do not intersect, nor the main chart's pin and any other button in its `.result-head`.
-6. Order: Down on More results swaps it with the next unpinned card on the page and in the list; focus is on the same row's
+6. Order: Down on More results moves it past the next displayed unpinned card on the page and in the list; focus is on the same row's
    Down button; Up at the top of its group is disabled.
 7. Sizes: with the panel closed (`.content` at least 1,100 px), Half on the main chart and on the overlay (with two scenarios
    compared) puts them side by side (same `top`, different `left`); with the panel open (narrower than 1,100 px) both are full
@@ -586,8 +595,10 @@ One row per entry of `cardEntries()`, in page order (pinned first, then the rest
     under the autosave key.
 12. Bad saved values: `cards` set to `"x"`, to `{ order: ['nope', 'sankeyCard'], hidden: ['methodologyCard', 'mainChartCard'],
     size: { sankeyCard: { w: 'huge' } } }` and to a value missing half the ids: each loads with no page error, the bad parts
-    at their defaults (`methodologyCard` and `mainChartCard` shown, no size) and the valid parts kept (`sankeyCard` first among
-    the unpinned).
+    at their defaults (`methodologyCard` and `mainChartCard` shown, no size) and the valid parts kept. The second value gives
+    the registry order again (by the insertion rule More results, with no present entry before it, goes first and the rest
+    follow it); `sankeyCard` first among the unpinned is checked on the third value, whose order starts with `sankeyCard` and
+    has More results present (as built in step 4).
 13. The scroll compensation: in the docked panel, unchecking a row's checkbox leaves it within 1 px of its place and
     `window.scrollY` unchanged; at 390x844 on the Layout section screen (the page scrolls there, `input-gestures.js:35-36`),
     the same within 1 px.
@@ -599,7 +610,7 @@ One row per entry of `cardEntries()`, in page order (pinned first, then the rest
 
 | Script | Change |
 |---|---|
-| `test_input_rail.js` check 2 (`:141`) | The rail is the eleven sections then Layout (twelve buttons): compare against a separate `RAIL_KEYS` / `RAIL_LABELS` (`[...KEYS, 'layout']`). `KEYS` itself is **not** changed: it drives check 3 (`:143`, against `SECTIONS[file][key]`) and check 24 (`:756`), which are about input sections. Check 17 covers twelve items at 640 and 560 px. Check 5 (Ctrl+B) gains: open Layout, close, Ctrl+B reopens the last input section (D19). |
+| `test_input_rail.js` check 2 (`:141`) | The rail is the eleven sections then Layout (twelve buttons): compare against a separate `RAIL_KEYS` / `RAIL_LABELS` (`[...KEYS, 'layout']`). `KEYS` itself is **not** changed: it drives check 3 (`:143`, against `SECTIONS[file][key]`) and check 24 (`:756`), which are about input sections. Check 17 covers twelve items at 640 and 560 px. Check 5 (Ctrl+B) gains: open Layout, close, Ctrl+B reopens Layout (D19 as changed by the owner, 2026-12-20; first build: the last input section). |
 | `test_phone_inputs.js` check 2 | Twelve tiles in rows of 4, 4 and 4, with the same separate list; `KEYS` (used at `:205`, `:295`, `:314`) unchanged. Check 10's overflow loop adds the Layout screen. |
 | `tests/ui_scripts.js:25` | `SHOW_ALL_OFF` gains `test_card_layout.js`. |
 
@@ -611,7 +622,7 @@ container and the header pins are inside it), said in the commit; the engine sna
 - `README.md`: the dashboard and "Ease of use" lists gain the Layout item (show or hide, pin, order, sizes, Reset layout;
   saved in the browser, not in the plan).
 - `inputs-and-ui.md`, "The result cards": the preferences and their validation, hide (the class, and closing), the pins, the
-  list, the sizes and the `cards-wide` class (and why not a container query), `PANEL_KEYS` and the Layout panel state in "The
+  list, the sizes and the `cards-wide` class (and why not a container query), `isPanelKey` and the Layout panel state in "The
   input rail and the docked panel", the example-mode selector.
 - `module-system.md`: `layout/layout-list.js` (and whether it joins the render cycle; recount).
 - `test-inventory.md`: `test_card_layout.js`, the `SHOW_ALL_OFF` list.

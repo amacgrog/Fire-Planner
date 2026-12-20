@@ -40,6 +40,11 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
     });
     return { name, rows };
   }
+  // How many times the overlay chart was drawn (a test reads it: a card the person hid is not drawn).
+  export let overlayDraws = 0;
+  // The `hidden` writes always run (a conditional card's presence must stay current while it is user-hidden: the layout list
+  // and revealCard read it); the series and the canvas are skipped while the person hid the card (card-user-hidden): one
+  // projection per compared scenario. Un-hiding renders once.
   function renderOverlayChart(active) {
     const card = document.getElementById('overlayCard'),
       canvas = document.getElementById('overlayChart'),
@@ -49,6 +54,8 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
       return;
     }
     card.hidden = false;
+    if (card.classList.contains('card-user-hidden')) return;
+    overlayDraws++;
     const series = [
       computeOverlaySeriesFor(scenarioSnapshot ? 'Current (market scenario)' : 'Current (live inputs)', state),
       ...active.map((sc) => computeOverlaySeriesFor(sc.name, sc.state)),
@@ -136,6 +143,9 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
       compareRows.innerHTML = '';
       return;
     }
+    // The metrics and the rows are skipped while the person hid the card (one projection per compared scenario); the `hidden`
+    // write above always runs.
+    if (compareCard.classList.contains('card-user-hidden')) return;
     const current = computeScenarioMetrics(state);
     const rows = [
       { name: scenarioSnapshot ? 'Current (market scenario)' : 'Current (live inputs)', ...current, isCurrent: true },

@@ -11,7 +11,7 @@
 // (`node test_foo.js`) is not held.
 // Every script also runs with every input section shown (tests/helpers/show-all-sections.js, preloaded the same way), so a
 // fill or click on a field in a section that is not open does not wait 30 s. A script in SHOW_ALL_OFF tests the real section
-// filter: the input rail's two scripts. A single-script run of any other script needs
+// filter: the input rail's two scripts and test_card_layout.js. A single-script run of any other script needs
 // `node -r ./tests/helpers/show-all-sections.js test_foo.js`.
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -22,7 +22,7 @@ const ROOT = path.resolve(__dirname, '..');
 const SERIAL = new Set();
 const HOLD_OFF = new Set(['test_guidance.js', 'test_guidance_answers.js']);
 const HOLD = path.join(__dirname, 'helpers', 'hold-guidance.js');
-const SHOW_ALL_OFF = new Set(['test_input_rail.js', 'test_phone_inputs.js']);
+const SHOW_ALL_OFF = new Set(['test_input_rail.js', 'test_phone_inputs.js', 'test_card_layout.js']);
 const SHOW_ALL = path.join(__dirname, 'helpers', 'show-all-sections.js');
 // Check mode of the undo history's state-writes check: every script is preloaded with tests/helpers/check-state-writes.js (HOLD_OFF
 // ones too), which writes the keys the page wrote outside applyEdit to <STATE_WRITES_DIR>/<script>.json; a script whose file lists any key fails.
