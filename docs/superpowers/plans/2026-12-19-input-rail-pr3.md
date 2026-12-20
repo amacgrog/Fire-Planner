@@ -66,6 +66,13 @@ markup in the shells, the Sankey expand button under the pin, `snapshot:update` 
 scroll compensation, real field changes in the tests, the guidance hold, `scroll-margin-top` and a card flash, the
 `cards-wide` render, the test `KEYS` lists, the overlay skipped while hidden, the canvas floor), and the minor ones as notes.
 
+Second review (2026-12-19, Fable, at the owner's request): one blocking finding (D19 also needs the start-up line
+`category-rail.js:111`, and check 1 contradicted it) and six important ones (the overlay's `hidden` writes kept while its
+work is skipped, the shelf as a grid so a lone tile does not stretch, `aria-live` off around the moves and a
+longest-increasing-subsequence move set, a real overlay draw counter, `wireLayoutList()`'s place in `main.js`, a header pin
+scrolls its card into view), all applied, and the minor ones (stale question branches, D20's catch-up triggers, the phone's
+size controls and scroll compensation, the storage's `v` and `Set`, the ResizeObserver guard, Ctrl+Z in the list).
+
 ## The calls made in this plan
 
 | # | Choice | Recommendation |
@@ -79,13 +86,13 @@ scroll compensation, real field changes in the tests, the guidance hold, `scroll
 | D7 | Moving a focused element | `placeCards()` restores the focus it took away (a DOM move blurs), with `preventScroll`. |
 | D8 | A link to a card | One helper, `revealCard(id)`, for every link (goal answers' `card:` targets, the disclaimer link, the verdict's "see the bad ones"): shows the dashboard on a phone, un-hides a hidden card for good (saved), opens it, places it, scrolls to it and flashes it. |
 | D9 | The Layout item | A twelfth panel key, `layout`, with a `button[data-cat="layout"]` after Scenarios at the bottom of the rail and a twelfth phone tile. The list is not a group in `#categoryFields` (a search would display it); it is `#layoutList`, a sibling in `.panel-body`. |
-| D10 | Hide | The class `card-user-hidden` (never the `hidden` attribute, which the renderers own). Hiding an open `<details>` card closes it, so every existing `open` check (the renderers, the claiming search, the stale marks) stops drawing it with no new check. Of the three div cards that can hide, the timeline table is cheap and is still drawn while hidden; the scenario comparison and overlay run one projection per compared scenario (`scenario-comparison.js:52-55`), so `renderScenarioComparison()` returns before its work while `#scenarioCompareCard` is user-hidden, and `renderOverlayChart()` likewise for `#overlayCard`. Un-hiding renders once. |
+| D10 | Hide | The class `card-user-hidden` (never the `hidden` attribute, which the renderers own). Hiding an open `<details>` card closes it, so every existing `open` check (the renderers, the claiming search, the stale marks) stops drawing it with no new check. Of the three div cards that can hide, the timeline table is cheap and is still drawn while hidden; the scenario comparison and overlay run one projection per compared scenario (`scenario-comparison.js:52-55`), so their work is skipped while user-hidden, but not their `hidden` writes: in `renderScenarioComparison()` the `compareCard.hidden = …` line (`:133`) and the `renderOverlayChart(active)` call (`:134`) always run, and only `computeScenarioMetrics` and the rows are skipped while `#scenarioCompareCard` is user-hidden; in `renderOverlayChart()` the `card.hidden` writes (`:48-51`) always run, and only the series and the canvas are skipped while `#overlayCard` is user-hidden. (The `hidden` attribute must stay current: the list's absent rows and `revealCard` read it.) Un-hiding renders once. |
 | D11 | Where pin lives | A pin button in the header of every card that is showing its body (a div card, an open `<details>`), and in the Layout list. Hide is in the list only, so a hide is undone where it was done. No control on a shelf tile or a closed bar. |
 | D12 | Pin and order | Two lists: `order` (every card, the slot of a pinned one kept) and `pinned` (pin order). The page shows the pinned cards first, then the rest of `order`; Up and Down move a card within its group (among the pinned, or among the rest); unpinning returns it to its kept slot. |
 | D13 | Sizes | Width Full or Half for the main chart, Scenario overlay, More results, Market scenario and Cash flow diagram (the tables stay full); Half takes effect only while `.content` is at least 1,100 px wide, and it applies to an open tool too (an open tool is a direct child of `.content`; "full width below the shelf" in D4 means its default). The main chart's height Compact (300 px), Standard (390 px, today's) or Tall (560 px), above 820 px only and never while the chart is expanded. Two attributes, `data-width` and `data-height`, in place of the design's one `data-size` (the two steps are independent). Known limit: the canvases are drawn at least 600 px wide (`projection-chart.js:16`, `scenario-comparison.js:63`), so at a device pixel ratio of 1 a Half chart about 520-540 px wide is squeezed 10-15% horizontally, as on a phone today; checked by eye, not fixed here. |
 | D14 | Width detection | A ResizeObserver on `.content` toggles `.content.cards-wide`, not a container query (container queries imply layout containment, which would make `.content` the containing block of the expanded chart and the Sankey overlay, both `position:fixed`). |
 | D15 | Conditional cards in the list | Listed with their controls working, greyed, with the reason while absent ("Shown while you compare scenarios"). |
-| D16 | Reset layout | Clears the `cards` member only; the open section is kept. Not an edit (no undo entry, no toast). |
+| D16 | Reset layout | Clears the `cards` member only; the open section is kept. Not an edit (no undo entry, no toast). Like every layout change, it is not undone by Ctrl+Z, which undoes the last plan edit even while the Layout list has focus (documented in the README and `inputs-and-ui.md`). |
 | D17 | The tooltip of the Layout item | "Layout", then one line: "2 hidden, 1 pinned" (or "Default layout"). |
 | D18 | The test of the list | `test_card_layout.js`, in `SHOW_ALL_OFF`; `test_result_cards.js` (3a) runs under the preload. |
 | D19 | Ctrl+B and Layout | `lastSection` stays an input section: `setOpenSection` updates it only for a key of `SECTION_KEYS`. So Ctrl+B and a reload with the panel closed reopen the last input section, never Layout; a reload with Layout open reopens Layout (`section` is saved as is). |
@@ -158,7 +165,7 @@ export const CARD_REGISTRY = [
   { id: 'scenarioCompareCard', title: 'Scenario comparison', shelf: false, hide: true,  widths: ['full'] },
   { id: 'mainChartCard',      title: 'Main chart',           shelf: false, hide: false, widths: ['full', 'half'], heights: ['compact', 'standard', 'tall'] },
   { id: 'overlayCard',        title: 'Scenario overlay',     shelf: false, hide: true,  widths: ['full', 'half'] },
-  { id: 'timelineTableCard',  title: 'Retirement timeline table', shelf: false, hide: true, widths: ['full'] },   // here if question 3 is yes
+  { id: 'timelineTableCard',  title: 'Retirement timeline table', shelf: false, hide: true, widths: ['full'] },   // moved up: one shelf (owner)
   { id: 'rothOptimizerCard',  title: null,                   shelf: true,  hide: true,  widths: ['full'] },
   { id: 'claimingCard',       title: 'When to claim Social Security', shelf: true, hide: true, widths: ['full'] },
   { id: 'planOptimizerCard',  title: 'Plan optimizer',       shelf: true,  hide: true,  widths: ['full'] },
@@ -169,8 +176,8 @@ export const CARD_REGISTRY = [
 export function cardEntries() {}   // the entries whose element is in this planner's page, in registry order, each with `el` and `title`
 ```
 
-- The array order is the default order. If the owner says no to question 3, `timelineTableCard` goes between `sankeyCard`
-  and `methodologyCard` (today's place) and the page has two shelves.
+- The array order is the default order. The timeline table's place in it is new (owner, question 3): `placeCards()` moves
+  it above the tools on the first load, so the six tools share one shelf.
 - `title: null` reads the text of the card's `<summary>` (the bracket search is "Roth conversion bracket search" in the US,
   "RRSP meltdown bracket search" in Canada). `cardEntries()` resolves it once, on its first call, and caches the list in a
   module `let` (a computed initializer is not allowed in a cycle member). `wireCardLayout()` calls it **before** it appends
@@ -209,31 +216,41 @@ else after the cards untouched.
   by index (`data-shelf="0"`, `"1"`); one left over by a layout with fewer runs is removed. A shelf whose every member is
   absent (`hidden`) or (3b) user-hidden must take no room: `.tool-shelf:not(:has(> details:not([hidden]):not(.card-user-hidden))){display:none}`.
   (`:has` is in every current engine; in an older one an empty shelf only adds the grid's 18 px gap.)
-- **Minimal moves.** Walk the desired list with a cursor starting at `.metrics-primary`: when `cursor.nextElementSibling` is
-  not the element, `cursor.after(element)`; then the cursor is the element. Inside a shelf, the same walk from its start. An
-  unchanged layout moves nothing (so the `aria-live="polite"` region `.content` announces nothing; a moved card may be
-  announced, accepted and noted in the docs).
+- **Minimal moves.** Read the current order of the elements to place (their index among `.content`'s children; inside a
+  shelf, among its children). Keep in place the longest subsequence of the desired list that is already in increasing
+  current order (a longest increasing subsequence, n is at most 12), and move only the others, each with `prev.after(el)`
+  (or `anchor.after(el)` for the first), walking the desired list. So unpinning the first card or moving one down moves that
+  one card, not every card ahead of it: a moved `.table-wrap` (`overflow:auto`) loses its inner scroll, and every move is a
+  change in a live region. An unchanged layout moves nothing.
+- **The live region.** `.content` is `aria-live="polite"` (`src/us/index.html:277`, Canada `:172`), and a removed and
+  re-inserted card counts as an addition: a screen reader could read all of Methodology on every tile opened. `placeCards()`
+  sets `aria-live="off"` on `.content` before its moves and restores `polite` in the next animation frame (after the
+  mutation records are delivered). One screen-reader check by hand (Verification 7).
 - **Focus [call D7].** Before moving, keep `document.activeElement`; after, if it is still connected and is no longer
   `document.activeElement`, call `.focus({ preventScroll: true })` on it. A focused input inside a moved card (Market
   scenario's number boxes) is blurred by the move and may fire `change` and `focusout` before focus is restored; that is the
   same as a click elsewhere and is accepted (say so in the function's comment).
-- **Never while expanded** (D20): the guard is the first statement.
+- **Never while expanded** (D20): the guard is the first statement. Two triggers catch up after it: the chart's collapse
+  (`chart-toolbar.js:83-96`, where `chart-expanded` is removed) and the Sankey overlay's close (`sankey-fullscreen.js:103`)
+  each call `placeCards()` once.
 - **When it runs**: once in `wireCardLayout()`, on every shelf card's `toggle` event, and from `revealCard()`. The `toggle`
   listener is the card's own (a listener on each shelf card, added in `wireCardLayout()`; listeners from other modules are
   unaffected, a moved element keeps them).
 - **Before the `toggle` event arrives** (it is queued; a script can set `open = true` and read the card in the same task) the
-  opened card is still in the shelf: `.tool-shelf > details[open]{flex-basis:100%}` draws it full width there for that frame,
+  opened card is still in the shelf: `.tool-shelf>details[open]{grid-column:1/-1}` (A3) draws it full width there for that frame,
   never as a small tile with its body inside.
 
 ## Part A3: the tiles and their state lines
 
 **CSS** (shared stylesheet; edit inside the long lines, do not reflow):
 
-- `.tool-shelf{display:flex;flex-wrap:wrap;gap:12px}` (it is a child of the `.content` grid, so the grid's 18 px gap is
-  around it).
-- `.tool-shelf>details.result-card:not([open]){flex:1 1 200px;padding:12px 14px;border-radius:14px}`, and its summary
-  `font-size:.92rem!important` (the summaries carry inline styles). At 520 px and under the tile's `flex-basis` is 150 px, two
-  to a row at 390 px **[call D6]**.
+- `.tool-shelf` is a grid, not a wrapping flex row, so a tile alone on the last row (five US tools at about 910 px of
+  results, or one left after a hide) keeps its column width instead of stretching to the full row:
+  `.tool-shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}` (a child of the `.content`
+  grid, so the grid's 18 px gap is around it), and `.tool-shelf>details[open]{grid-column:1/-1}`.
+  `.tool-shelf>details.result-card:not([open]){padding:12px 14px;border-radius:14px}`, and its summary
+  `font-size:.92rem!important` (the summaries carry inline styles). At 520 px and under the column minimum is 150 px, two to
+  a row at 390 px **[call D6]**.
 - `.shelf-line{display:none}`; `.tool-shelf>details:not([open]) .shelf-line{display:block;font-weight:500;font-size:.78rem;color:var(--muted);margin-top:4px}`.
 - **Landing below the sticky bars.** Today only `#mainChartCard` has a `scroll-margin-top` (`styles.css:13`), so a card
   scrolled to with `block:'start'` lands under the top bar and the status bar. Give `.result-card` and `.tool-shelf` the same
@@ -290,7 +307,11 @@ export function wireCardLayout() {}   // cardEntries(), the shelf-line spans, th
 ```
 
 `main.js` (both): import and call `wireCardLayout()` right after `wireMarketScenarioCard()` (US `:111`, Canada `:87`), before
-`wireInputRail()`; the cards are all in the markup by then and nothing reads their places earlier.
+`wireInputRail()`; the cards are all in the markup by then and nothing reads their places earlier. The other cards' own
+`toggle` listeners are added later (US `wireRothOptimizerControls`, `wirePlanOptimizer`, `wireClaimingCard`, `wireSankeyCard`,
+`:126-129`), so on a toggle the move runs before their `render()` for those four and after it for Market scenario. Both orders
+are safe only because an opened card is already full width inside the shelf before it moves (the `grid-column:1/-1` rule
+above): that rule is load-bearing, not cosmetic; say so in the CSS comment.
 
 Hooks (`install-test-hooks.js`):
 
@@ -308,7 +329,7 @@ window.__test_revealCard = (id) => !!revealCard(id);
 2. The default page at 1400x900: `placed` equals `ids`; every closed shelf card that is not `hidden` is inside a `.tool-shelf`;
    with the bracket search shown, its tile is in the shelf. To show it, change the real field: check `#rothConvEnabled` (US) /
    `#meltdownEnabled` (Canada) with a click (it dispatches `change`, which renders; `__test_editState` alone does not render,
-   and `__test_flushRender()` only flushes pending timers). With question 3 as recommended, one shelf.
+   and `__test_flushRender()` only flushes pending timers). One shelf (owner, question 3).
 3. The tiles: each displayed tile is under 100 px tall and narrower than half of `.content`; its `.shelf-line` is displayed
    and not empty; tiles of one shelf have at most two distinct `top` values at 1400x900 with the panel open.
 4. Open a tile by clicking its summary: after the `toggle` (wait on `__test_cardLayout`, no fixed wait) the card is outside
@@ -319,8 +340,8 @@ window.__test_revealCard = (id) => !!revealCard(id);
    tile's line equals `#claimingStatusLine`'s text. Canada: every line equals its `data-shelf-line`.
 7. Links land: a goal answer's `card:rothOptimizerCard` link (US and Canada). Its setup: end example mode with one edit,
    choose the "convert" goal (the `convert` chip in `#guidanceGoals`), turn the ladder / meltdown on (as in check 2), then
-   `__test_flushRender()` and `__test_flushGuidance()` (this script is under the guidance hold, `tests/ui_scripts.js`
-   `HOLD_OFF`); the link is in `#goalAnswers` (`country-answers.js`, US `:31`, Canada `:18`). With the card closed on the
+   `__test_flushRender()` and `__test_flushGuidance()` (the script is held: it is not in `tests/ui_scripts.js`'s `HOLD_OFF`,
+   so the goal answers are measured only by the flush); the link is in `#goalAnswers` (`country-answers.js`, US `:31`, Canada `:18`). With the card closed on the
    shelf, following the link leaves it open, out of the shelf, and once the smooth scroll settles (wait on its rect) its top
    is at or below the bottom of the status bar (`#planStatusBar`'s rect) and inside the window: not under the sticky bars.
    The disclaimer link (`#disclaimerLinkBtn`) does the same for Methodology and flashes `#limitationsCallout`. At 390x844, from
@@ -369,11 +390,10 @@ commit; `tests/snapshots/us.json` and `canada.json` byte-identical.
 | `src/shared/partials/inputRail.html` | `i-layout` symbol and the Layout button. |
 | `src/us/index.html`, `src/canada/index.html` | `<div class="layout-list" id="layoutList"></div>` between the closing tag of `#categoryFields` and that of `.panel-body` (US `:273-274`, Canada `:168-169`: `fieldSearch.html` only opens the two, the shells close them); the badge. |
 | `src/shared/ui/plans/scenario-comparison.js` | `renderScenarioComparison()` and `renderOverlayChart()` skip their work while their card is user-hidden (D10). |
-| `src/shared/ui/results/render-scheduler.js` | Nothing; the stale rule in `styles.css` excludes the pin (B3). |
 | `src/shared/ui/plans/saved-plan.js` | The example-mode listener ignores `#layoutList`. |
 | `src/shared/styles/styles.css` | The list, the header pin, hidden cards, the sizes, the Layout panel state. |
 | `src/shared/ui/install-test-hooks.js` | `__test_cardLayout` gains the preferences. |
-| `src/us/main.js`, `src/canada/main.js` | `wireLayoutList()`. |
+| `src/us/main.js`, `src/canada/main.js` | `wireLayoutList()`, right after `wireCardLayout()` (the preferences are loaded there) and before `wireInputRail()` (US `:119`, Canada `:95`): that call fires `input-section-change` at start-up, and a reload with `section: 'layout'` must find the rows built. `wireLayoutList()` also syncs the rows once itself. |
 | `test_card_layout.js` | **New** root script, in `SHOW_ALL_OFF`. |
 | `test_input_rail.js`, `test_phone_inputs.js`, `tests/ui_scripts.js` | Twelve rail items and tiles; the opt-out. |
 | Docs, badges | As 3a. |
@@ -392,7 +412,10 @@ commit; `tests/snapshots/us.json` and `canada.json` byte-identical.
   `#inputPanel[data-open="layout"] #categoryFields, #inputPanel[data-open="layout"] .field-search-wrap, #inputPanel[data-open="layout"] .panel-title span{display:none}`
   (the fields, the search box and "2026 starting dollars" are not shown with the Layout list, under the test global too,
   whose `showAll` would otherwise display every group).
-- **[call D19]** `setOpenSection` sets `lastSection` only when the key is in `SECTION_KEYS` (today `:62`, `if (to)`).
+- **[call D19]** `setOpenSection` sets `lastSection` only when the key is in `SECTION_KEYS` (today `:62`, `if (to)`), and
+  so does the start-up: `wireInputRail()`'s `lastSection = start ?? prefs.last` (`:111`) becomes
+  `lastSection = SECTION_KEYS.includes(start) ? start : prefs.last`, and `prefs.last` is validated against `SECTION_KEYS`
+  (`:106`), not `PANEL_KEYS`.
 - Everything else of PR 2 works on the new key with no change: a rail click and Ctrl+B open and close it, it is saved as
   `section: 'layout'`, the phone shows a twelfth tile and its section screen, `revealField()` from it opens the field's own
   section (`sectionOf(field)` differs), and the search's capture listener clears a query on a click of any `button[data-cat]`.
@@ -404,12 +427,12 @@ commit; `tests/snapshots/us.json` and `canada.json` byte-identical.
 **Stored** under the `cards` member of the `.layout` value (`layout-prefs.js` merges it; `{ v: 1, section, last, cards }`):
 
 ```json
-{ "v": 1, "order": ["moreResultsCard", "…"], "pinned": ["sankeyCard"], "hidden": ["overlayCard"],
+{ "order": ["moreResultsCard", "…"], "pinned": ["sankeyCard"], "hidden": ["overlayCard"],
   "size": { "mainChartCard": { "w": "full", "h": "tall" }, "sankeyCard": { "w": "half" } } }
 ```
 
 ```js
-export let cardPrefs = null;                       // { order, pinned, hidden: Set, size } after loadCardPrefs()
+export let cardPrefs = null;                       // { order, pinned, hidden: Set, size } after loadCardPrefs(); saved with hidden as an array (JSON.stringify of a Set is {})
 export function loadCardPrefs() {}                 // from layoutPrefs().cards, validated
 export function isCardHidden(id) {}
 export function setCardHidden(id, hidden) {}       // ignores a card whose entry has hide: false
@@ -440,7 +463,9 @@ export function cardLayoutSummary() {}             // "2 hidden, 1 pinned" | "De
   `.content.cards-wide{grid-template-columns:repeat(2,minmax(0,1fr))}`, `.content.cards-wide>*{grid-column:1/-1}`,
   `.content.cards-wide>.result-card[data-width="half"]{grid-column:auto}`; inside `@media(min-width:821px)`:
   `#mainChartCard[data-height="compact"]:not(.chart-expanded) .chart-wrap{height:300px}` and `…[data-height="tall"]…{height:560px}`.
-- **`.content.cards-wide` [call D14]**: a ResizeObserver on `.content` (in `wireCardLayout()`) toggles the class at a width of
+- **`.content.cards-wide` [call D14]**: a ResizeObserver on `.content` (in `wireCardLayout()`, guarded on
+  `window.ResizeObserver` like `plan-status-bar.js:81`; during the panel's column transition it may flip once mid-animation
+  and render before the `transitionend` render, harmless, say so in a comment) toggles the class at a width of
   1,100 px or more. When the class flips **and** a displayed card has `data-width="half"`, it asks for one `render()` in the
   next frame (coalesced), since the charts measure their wrap; with no Half card the flip changes no width and renders
   nothing (so a load with the panel closed costs no extra render). Two halves in a row sit side by side; a half followed by
@@ -465,10 +490,17 @@ aria-label="Pin to the top">` (an inline pin icon, `stroke="currentColor"`), kep
   corner and the in-card expand button moves left of it (`right:58px` in that one selector; the overlay's own rules, which
   apply once `sankey-fullscreen.js` has moved `.sankey-year` into `#sankeyOverlay`, are untouched), and `#sankeyCard[open]>summary`
   gets `padding-right:92px`. Test: the two buttons' rects do not intersect (check 5).
+- Stacking: `.result-card{position:relative}` keeps `z-index:auto`, under the status bar (14), the rail (13) and the top bar
+  (20); the builder confirms that the verdict's gauge and `#chartTooltip` still paint above the next card.
+- With Layout open the panel keeps its name ("Projection assumptions") and the × its label ("Close the inputs panel"):
+  accepted, noted in `inputs-and-ui.md`.
 - Under other states: `#mainChartCard.chart-expanded .card-pin{display:none}`; the stale dimming rule
   `details.result-card.stale>:not(summary)` (`styles.css:217`) becomes `…>:not(summary):not(.card-pin)`, so the pin is not
   dimmed while a card waits for the deferred pass.
-- Click: `setCardPinned(id, !pinned)`; focus stays on the button (it moves with its card; A2's focus rule).
+- Click: `setCardPinned(id, !pinned)`; focus stays on the button (it moves with its card; A2's focus rule). Because the card
+  jumps to the top (or back to its slot) and the focus is restored with `preventScroll`, a header pin then scrolls the card
+  into view with `scrollIntoView({ block: 'nearest' })` (the scroll margin of A3 keeps it below the sticky bars); a pin from
+  the Layout list does not scroll the page. Test: `test_card_layout.js` check 5.
 
 ## Part B4: the Layout list (`layout-list.js`, new)
 
@@ -488,6 +520,7 @@ One row per entry of `cardEntries()`, in page order (pinned first, then the rest
 - Size: a `<select class="layout-width" aria-label="<title> width">` with Full and Half when the entry has both widths; for
   the main chart also `<select class="layout-height" aria-label="Main chart height">` with Compact, Standard, Tall. A note
   under the list: "Half width applies while the results are at least 1,100 px wide (close the inputs panel to make room)."
+  At 820 px and under the size selects and this note are not displayed (no size step applies on a phone, D13).
 - While the card's `hidden` attribute is set (a conditional card absent now): the row has the class `is-absent` (greyed) and
   a `<small>` with its `data-card-when` **[call D15]**; its controls keep working. A MutationObserver on the registered cards'
   `hidden` attribute re-marks the rows.
@@ -517,8 +550,9 @@ One row per entry of `cardEntries()`, in page order (pinned first, then the rest
 **New: `test_card_layout.js`** (root, both planners, 1400x900 unless said; in `tests/ui_scripts.js`'s `SHOW_ALL_OFF`):
 
 1. The rail: twelve buttons, Layout last after Scenarios, its `<use>` resolves; clicking it shows "Layout" in the header,
-   `#layoutList` displayed, `#categoryFields` and `.field-search-wrap` not displayed; a second click closes the panel; Ctrl+B
-   reopens Layout; a reload reopens Layout (`section: 'layout'` saved).
+   `#layoutList` displayed, `#categoryFields` and `.field-search-wrap` not displayed; a reload reopens Layout (`section:
+   'layout'` saved); a second click closes the panel, and Ctrl+B then reopens the last input section, not Layout (D19), also
+   after that reload.
 2. The rows equal `cardEntries()` in page order with their titles; Methodology's and the main chart's checkboxes are
    disabled with their reasons; with no scenario compared, the comparison and overlay rows are `is-absent` with the reason.
 3. Hide: unchecking More results hides `#moreResultsCard` (not displayed, `hidden` attribute untouched), the value under
@@ -528,8 +562,9 @@ One row per entry of `cardEntries()`, in page order (pinned first, then the rest
    its `#sankeySvg` markup is unchanged. US: the claiming card, opened and then hidden: after the same edit,
    `__test_claimingCard().searches` is unchanged (a hidden or closed card parks its job, `claiming-card.js:155-166`, so
    `pending` may stay true; the count of searches run is what must not move). The overlay, hidden with two scenarios
-   compared: `renderOverlayChart` did not run (a counter the builder exposes in `__test_cardLayout()`, or the canvas's
-   `width` unchanged after the edit).
+   compared: a draw counter the builder exposes in `__test_cardLayout()` (`overlayDraws`) does not move after the edit, and
+   `#overlayCard` and `#scenarioCompareCard` keep their `hidden` attribute right (un-compare one scenario, then the other:
+   `hidden` follows while the cards are user-hidden).
 5. Pin: pinning the Cash flow diagram from the list puts it right after `.metrics-primary`; pinning Market scenario next puts
    it second; the header pin of the open main chart pins it third; unpinning the Cash flow diagram returns it to its slot;
    `aria-pressed` in the header and the list agree. With the Cash flow diagram open, its pin's rect and `#sankeyExpandBtn`'s
@@ -554,7 +589,8 @@ One row per entry of `cardEntries()`, in page order (pinned first, then the rest
     at their defaults (`methodologyCard` and `mainChartCard` shown, no size) and the valid parts kept (`sankeyCard` first among
     the unpinned).
 13. The scroll compensation: in the docked panel, unchecking a row's checkbox leaves it within 1 px of its place and
-    `window.scrollY` unchanged.
+    `window.scrollY` unchanged; at 390x844 on the Layout section screen (the page scrolls there, `input-gestures.js:35-36`),
+    the same within 1 px.
 14. The tooltip: hovering the Layout item shows "Layout" and "Default layout"; after one hide, "1 hidden".
 15. Phone, 390x844: the grid has twelve tiles (rows of 4, 4 and 4); the Layout tile shows the list on a section screen with
     the back arrow and "Results"; no horizontal overflow there or on the dashboard with a pinned Half card. No page errors.
@@ -607,7 +643,7 @@ and says so in its message; the engine snapshots never move.
 6. **Pins and sizes**: B3, the size CSS and `cards-wide`, with checks 4, 5, 7, 8; `snapshot:update` (the pins).
 7. **The sweep**: as step 3, badges V259 / V124.
 
-If the owner answers "one PR" to question 1, steps 1 to 7 are one branch and the badges are V258 / V123 once.
+3a and 3b are two PRs (owner, question 1).
 
 ## Verification
 
@@ -623,7 +659,8 @@ If the owner answers "one PR" to question 1, steps 1 to 7 are one branch and the
 6. Toggles change the output (CLAUDE.md checklist item 4): every list control is asserted on the cards' DOM (display, place,
    width, height), not on the control's own state.
 7. By eye, both planners, light and dark, 1280x900, 1440x900, 390x844: the shelf, a tile opening below it, the header pins,
-   the list, Half side by side (and how much the 600 px canvas floor squeezes a Half chart, D13), the three chart heights.
+   the list, Half side by side (and how much the 600 px canvas floor squeezes a Half chart, D13, and how the main chart's
+   toolbar wraps at about 540 px, its rule being keyed to the viewport, `styles.css:169`), the three chart heights.
    A screen reader pass is not planned; moves inside the `aria-live` region `.content` may be announced (noted in the
    docs). Screenshots for the owner with each PR, not committed.
 8. Print preview and a CSV export: unchanged (print hides `.app`; neither reads the layout).
