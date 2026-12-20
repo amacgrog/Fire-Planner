@@ -124,12 +124,13 @@ nothing needs converting by hand.
   Adding a name means a country module exporting it and a facade in both planners; `tests/country_contract.js` checks that both countries
   export the same names. The alias is resolved by the build condition (`us`/`canada`).
 - **UI import cycles and the load-time guard.** Import cycles are allowed only among `ui/` modules (seam facades included; a facade's
-  re-export is a pass-through edge). Today there is one per country, the render cycle: one strongly connected group of 28 modules (Canada) or 32 (US; recounted
+  re-export is a pass-through edge). Today there is one per country, the render cycle: one strongly connected group of 29 modules (Canada) or 33 (US; recounted
   2026-12-19 from `scripts/lib/module-graph.js`, which `tests/ui_cycles.js` uses),
-  the twenty-four shared `src/shared/ui/` modules `charts/cash-flow-chart.js`, `charts/chart-toolbar.js`, `charts/chart-view-mode.js`,
+  the twenty-five shared `src/shared/ui/` modules `charts/cash-flow-chart.js`, `charts/chart-toolbar.js`, `charts/chart-view-mode.js`,
   `charts/sankey-fullscreen.js`, `charts/sankey.js`, `inputs/estimate-badges.js`, `inputs/estimate-review.js`,
   `inputs/plan-start-inputs.js` (Months PR 1), `inputs/reveal-field.js` (input rail PR 2: it imports `layout/mobile-view.js`),
-  `layout/mobile-view.js`, `plans/autosave.js`, `plans/market-scenario-card.js`,
+  `layout/card-layout.js` (input rail PR 3a: it imports `layout/mobile-view.js`; the chart toolbar and the Sankey overlay import it for
+  `placeCards()`), `layout/mobile-view.js`, `plans/autosave.js`, `plans/market-scenario-card.js`,
   `plans/market-scenario-mode.js`, `plans/move-preview.js`, `plans/reset-plan.js`, `plans/saved-plan.js`, `plans/scenarios.js`,
   `results/guidance-answers.js`,
   `results/guidance.js`, `results/market-scenario-banner.js`, `results/plan-status-bar.js`, `results/plan-verdict.js`,
@@ -225,7 +226,7 @@ it has code for it):
   warnings and the Roth optimizer card and controls.
 - `plans/` — saving and comparing: storage, autosave, the saved plan, undo, reset, scenarios and their comparison and export, export
   and print; per country the print report.
-- `layout/` — shared only, the app shell: theme, the layout preferences (the open input section), the phone's screens (`mobile-view.js`), layout listeners and metrics, the disclaimer link.
+- `layout/` — shared only, the app shell: theme, the layout preferences (the open input section), the phone's screens (`mobile-view.js`), the result cards' places (`card-layout.js`), layout listeners and metrics, the disclaimer link.
 
 ## Older plans and notes
 

@@ -8808,3 +8808,53 @@ equals its `offsetHeight`, read in a task just after a frame, and then reads the
 variable still fails: with the app changed to set the variable 5 px short, all six wheel checks failed. Before the change the script failed 1 run in 14 here; after it, 30 runs in a row passed. The app is
 unchanged, so there is no badge bump. Rule for a new check of a stack that follows a measured height: wait for the
 measured element to be at rest and read every box it compares in one evaluate.
+
+## Input rail PR 3a: the result cards, the tool shelf and `revealCard()` (2026-12-19; US V258, Canada V123)
+
+Third PR of the input-rail series (plan `docs/superpowers/plans/2026-12-19-input-rail-pr3.md`, part 3a). The owner chose two PRs:
+3a (this one) has no preferences; 3b adds hide, pin, order, sizes and the Layout list. No engine change and no number on the page
+changes. The current description is in [inputs-and-ui.md](architecture/inputs-and-ui.md), "The result cards"; this section is
+the record of what was decided and found.
+
+**What it does.** The analysis cards are small tiles on one tool shelf (the bracket search, Market scenario, the Cash flow
+diagram and Methodology, plus, in the US, When to claim Social Security and the plan optimizer), each with a short state line.
+The timeline table moved above the tools (it is `#timelineTableCard` now) so the tools share one shelf. Opening a tile moves
+that card out of the shelf, full width, right after it. A link to a card goes through `revealCard()`.
+
+**A tile that opens or closes out of view is scrolled into view.** Open members follow the shelf in run order (D4), so with
+Market scenario open (long) the Cash flow diagram opens below its body, often below the fold, and closing the second open tool
+puts its tile back above the first one's body. The toggle listener (the card's own toggle only, not a nested `<details>`)
+calls `keepInView()` after `placeCards()`: an opened card whose top is above the bars or below the window is scrolled to
+`block:'start'`, a closed one's tile out of the window to `block:'nearest'`; nothing moves when it is in view. Check 11 of
+`test_result_cards.js` covers both.
+
+**The toggle listener is a capture listener.** A shelf card's own `toggle` handler (the bracket search's, the Cash flow
+diagram's, Market scenario's) renders the card. If the move ran after it, a canvas sized from its box would be drawn at the
+shelf's width and again at the final one, and the two can differ by a subpixel track. At the target, capture listeners run
+before the others, so `placeCards()` runs first whichever module added its handler earlier. The same reason makes
+`.tool-shelf>details[open]{grid-column:1/-1}` load-bearing: the `toggle` event is queued, so for a frame the opened card is still
+in the shelf, and it must not be a tile with its body inside.
+
+**The gap is 12 px, not 18.** The plan said the first open tool sits 18 px below the card before it. `.content{gap:12px}` later
+in the stylesheet overrides the grid's first rule, so the gap is 12 px, and `.tool-shelf` takes no room when every tool is open
+(a `:not(:has(...))` rule hides it). Check 9 asserts the 12 px.
+
+**The tile's height bound is computed from its own styles.** A fixed bound held on the Windows fonts and failed on CI (Ubuntu),
+which renders the same text wider, so it wraps to more lines. The check now builds the bound from the tile's padding and borders,
+a title of at most two lines (counted from the distinct tops of its text's line boxes), the line's margin and its two clamped
+lines, plus 2 px, and fails a title that wraps to three.
+
+**The catch-up after the fullscreen exit.** `placeCards()` does nothing while the chart is expanded, a card holds the browser's
+fullscreen element, or the Sankey overlay is up. The chart's collapse calls it after `tryExitLandscapeFullscreen()` settles (a
+promise), and the overlay's close calls it from the refocus that runs after `exitFullscreen()` settles, so the move never
+happens while the element is still fullscreen.
+
+**Links land below the bars.** Only `#mainChartCard` had a `scroll-margin-top`, so a card scrolled to with `block:'start'` landed
+under the top bar and the status bar. `.result-card` and `.tool-shelf` have it now. The card flash had no rule (`flash-highlight`
+drew only on fields, ranges, callouts and the tile row), so the old card flash drew nothing; `.result-card.flash-highlight` has the
+tile row's look. The test waits for the page to move, and then for the card's top to be equal on two polls, before it asks where
+the card is: an equal top before the smooth scroll starts would have passed too early. The disclaimer link's flash (2600 ms) is
+looked for right after the click, not after the landing wait.
+
+**Snapshots.** `snapshot:update` changed only `ui_us.json` and `ui_canada.json` (the text hash: the first-load placement and the
+shelf lines change the page's text order); `us.json` and `canada.json` are byte-identical.

@@ -150,6 +150,12 @@ keep separate data; use scenario export and import to move a plan between copies
   button opens a grid of the eleven sections, a tile opens that section's screen, and the back arrow, "Results" or the
   phone's back gesture returns. Each dashboard banner (the verdict, the moves, the goal answers, "Fill these in next",
   "Worth a second look") folds to its headline with the arrow in its corner, remembered in this browser.
+- The results below the tiles: the analysis cards (the bracket search, Market scenario, the Cash flow diagram and Methodology, plus, in the US, When to claim Social
+  Security and the plan optimizer) sit as small tiles on one tools shelf, each with a short state line, under the retirement timeline table.
+  Opening a tile draws that tool full width right below the shelf, and closing it puts the tile back; a tile that opens or closes out of
+  view is scrolled into view. A link to a card (a goal answer, the disclaimer link, "see the bad ones") takes you to what it names, landing
+  below the bars that stay at the top of the page: a goal answer's link opens and flashes the card, the disclaimer link flashes the
+  limitations note, and "see the bad ones" switches to the historical view.
 - Markers for fields still at their example values, and a warning for modeling assumptions outside a realistic range.
 - Plain statements of what the projection takes on trust: a "Before you rely on this" note on the wizard's first step and
   in the methodology card (you spend and save what you entered and owe nothing you left out), an "Assumptions: what stays

@@ -1,7 +1,7 @@
         </details>
 
         <details class="result-card" id="sankeyCard">
-          <summary style="cursor:pointer;font-weight:800;font-size:1.05rem;color:var(--ink2)">Cash flow diagram</summary>
+          <summary data-shelf-line="One year&#x27;s money in and where it goes" style="cursor:pointer;font-weight:800;font-size:1.05rem;color:var(--ink2)">Cash flow diagram</summary>
           <p style="color:var(--muted);font-size:.85rem;margin:8px 0 14px">Where one year's money comes from and where it goes: each source, grouped, into the year's total, then out to taxes, spending and savings. Only computed while expanded.</p>
           <div class="sankey-year">
             <div class="sankey-year-head"><label for="sankeyAge">Year to show</label><output id="sankeyAgeOut" for="sankeyAge"></output><button type="button" id="sankeyExpandBtn" class="sankey-expand-btn" aria-label="Full screen" title="Full screen">⤢</button></div>
@@ -25,10 +25,10 @@
           <div class="chart-note sankey-note"><span>Amounts shown in the mode currently selected above (real or nominal dollars). Withdrawals are what this projection draws to cover the year, in the order your settings give. They are not a recommendation.</span></div>
         </details>
 
-        <div class="result-card">
+        <div class="result-card" id="timelineTableCard">
           <div class="result-head"><div><h2>Selected retirement timeline</h2><p>Account balances and housing position at milestone ages.</p></div></div>
           <div class="table-wrap"><table><thead><tr><th id="ageAHead">Partner A age</th><th id="ageBHead">Partner B age</th><th>Status</th><th>Taxable</th><th>Bonds</th><th>Traditional</th><th>Roth</th><th>Cash</th><th>Home equity</th><th data-col="otherAssets" hidden>Other assets</th><th>Loan balances</th><th>Net assets</th></tr></thead><tbody id="projectionRows"></tbody></table></div>
         </div>
 
         <details class="result-card" id="methodologyCard">
-          <summary style="cursor:pointer;font-weight:800;font-size:1.05rem;color:var(--ink2)">Methodology &amp; assumptions</summary>
+          <summary data-shelf-line="What the projection calculates and leaves out" style="cursor:pointer;font-weight:800;font-size:1.05rem;color:var(--ink2)">Methodology &amp; assumptions</summary>

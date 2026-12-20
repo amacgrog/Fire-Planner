@@ -14,7 +14,7 @@
 <div class="app">
   <div class="top-disclaimer quiet">Planning estimate <button type="button" class="link-btn" id="disclaimerLinkBtn">· Learn about limitations</button></div>
   <header class="topbar">
-    <div class="brand"><div class="mark">F</div><div><h1>FIRE Planner <span style="opacity:.55;font-weight:700;font-size:.58em;vertical-align:middle">V257</span></h1><small>Runs entirely offline — nothing leaves this device.</small></div></div>
+    <div class="brand"><div class="mark">F</div><div><h1>FIRE Planner <span style="opacity:.55;font-weight:700;font-size:.58em;vertical-align:middle">V258</span></h1><small>Runs entirely offline — nothing leaves this device.</small></div></div>
     <div class="topbar-actions"><span class="save-status" id="saveStatus">Plan autosaved in this browser</span><button class="cta-btn" id="wizardBtn">✨ Get started</button><button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="Toggle dark mode">🌙 Dark</button><button class="reset" id="printReportBtn">Print report</button><button class="reset" id="exportCsvBtn">Export CSV</button>
       <!-- @@include undoMenu -->
       <button class="reset" id="resetBtn">Reset</button><div class="dollar-mode-dd" id="dollarModeDd"><button type="button" class="btn-card" id="dollarModeBtn" aria-haspopup="true" aria-expanded="false">2026 dollars ▾</button><div class="dollar-mode-panel" id="dollarModePanel" hidden role="radiogroup" aria-label="Dollar view"><button type="button" id="realBtn" class="active" role="radio" aria-checked="true"><span class="dot"></span>Real dollars<small>Adjusted for inflation — shown in today's buying power.</small></button><button type="button" id="nominalBtn" role="radio" aria-checked="false"><span class="dot"></span>Future dollars<small>Actual amounts in the year they occur, unadjusted.</small></button></div></div></div>
@@ -289,7 +289,7 @@
         </div>
 
     <!-- @@include overlayCard -->
-          <summary style="cursor:pointer;font-weight:800;font-size:1.05rem;color:var(--ink2)">Roth conversion bracket search</summary>
+          <summary data-shelf-line="Which bracket to fill with Roth conversions" data-card-when="Shown while Roth conversions are on (Strategy)" style="cursor:pointer;font-weight:800;font-size:1.05rem;color:var(--ink2)">Roth conversion bracket search</summary>
           <p style="color:var(--muted);font-size:.85rem;margin:8px 0 14px">Re-runs your plan at each available federal-bracket fill target, and with no conversions at all, and shows which one gave the highest estimated after-tax end value (what is left at the end, less the tax still owed on the traditional balance), while checking it doesn't shorten how long the portfolio lasts; the lifetime tax (income + payroll tax, summed across the projection) is shown alongside. This compares the targets tried under this model's assumptions; it is not a guarantee. Only computed while expanded.</p>
           <div id="rothOptimizerSummary" style="font-size:.85rem;color:var(--ink2);margin-bottom:12px"></div>
           <div class="table-wrap"><table><thead><tr><th>Fill to bracket</th><th>Lifetime tax (est.)</th><th>End assets</th><th>After-tax end value (est.)</th><th>Investments last through</th></tr></thead><tbody id="rothOptimizerRows"></tbody></table></div>
@@ -303,7 +303,7 @@
         </details>
 
         <details class="result-card" id="claimingCard" hidden>
-          <summary style="cursor:pointer;font-weight:800;font-size:1.05rem;color:var(--ink2)">When to claim Social Security</summary>
+          <summary data-shelf-line="Which claiming ages suit your plan best" data-card-when="Shown while someone has Social Security still to claim" style="cursor:pointer;font-weight:800;font-size:1.05rem;color:var(--ink2)">When to claim Social Security</summary>
           <p style="color:var(--muted);font-size:.85rem;margin:8px 0 14px">Runs your plan once for each age you could claim at (for a couple, every pair of start ages; when you are widowed, each age the survivor benefit could start) and ranks them: a choice whose money never runs out first, then the higher after-tax end value (what is left at the end, less the tax still owed on traditional balances), then the later run-out age. Only computed while expanded.</p>
           <div id="claimingStatus" hidden><p id="claimingStatusLine" class="claiming-line"></p><button type="button" id="claimingGoToFieldBtn" class="btn-card" hidden>Go to the field →</button></div>
           <p id="claimingMeasuring" class="claiming-line claiming-muted" hidden>Comparing claiming ages…</p>
@@ -322,7 +322,7 @@
         </details>
 
         <details class="result-card" id="planOptimizerCard">
-          <summary style="cursor:pointer;font-weight:800;font-size:1.05rem;color:var(--ink2)">Plan optimizer</summary>
+          <summary data-shelf-line="Search for the plan that best fits your goal" style="cursor:pointer;font-weight:800;font-size:1.05rem;color:var(--ink2)">Plan optimizer</summary>
           <p style="color:var(--muted);font-size:.85rem;margin:8px 0 14px">Find the plan that best fits your goal. "After-tax end value" searches for the most after-tax end value on your own assumptions; it takes a few seconds. The two history goals rank plans over every historical start year (1928–2025): "Survive the most market histories" first counts the start years that never run out, then the years the others fall short, then the worst 10% of end values; "Best worst case" ranks the worst 10% first. They also try the bond reserve's size and how fast it moves to stocks (never below the bonds you own now), the bond split, the bridge bonds and, if your conversions are on, turning them off; Apply sets those with the plan. A history search can take up to a minute. No plan runs out of money or draws on home equity earlier than the plan you have now.</p>
           <div id="planOptimizerStatus" style="font-size:.8rem;margin:0 0 14px" hidden><div class="callout method" style="padding:10px 12px"><span id="planOptimizerStatusText"></span> <button type="button" class="link-btn" id="planOptimizerClearBtn">Clear applied plan</button></div></div>
           <div role="radiogroup" aria-label="Optimize for" style="display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.85rem;color:var(--ink2)">

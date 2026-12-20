@@ -27,9 +27,11 @@
       if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: 'hide' });
     } catch (err) {}
   }
+  // Settles once the fullscreen exit has (or at once when there was none).
   export function tryExitLandscapeFullscreen() {
     try {
       if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
     } catch (err) {}
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (document.fullscreenElement) return document.exitFullscreen().catch(() => {});
+    return Promise.resolve();
   }

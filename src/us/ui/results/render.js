@@ -43,6 +43,7 @@ import { updateChartXAxisButtons } from '../charts/chart-controls.js';
 import { fiMultiple } from '../../../shared/core/analysis/decisions.js';
 import { checkStateWrites } from '../../../shared/core/edits.js';
 import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStale } from '../../../shared/ui/results/render-scheduler.js';
+import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
 
   // The JSON of the cliff plan the rows on screen were drawn with (renderBody), so the deferred pass redraws them when the
   // kept plan differs from it, also when a full refresh ran in between (a test hook's ensureTestPlan).
@@ -322,6 +323,7 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
       if (!deferredPass) markDeferredStale();
     } else {
       renderOpenCards(selected);
+      refreshShelfLines();
       clearStale();
     }
     window.fireProjection = {
@@ -376,6 +378,7 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
     }
     if (isDeferredChartView()) renderChartView(selected);
     renderOpenCards(selected);
+    refreshShelfLines();
     renderPlanVerdict(selected);
     clearStale();
     scheduleFieldImpacts();

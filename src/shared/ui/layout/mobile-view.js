@@ -81,7 +81,7 @@ import { render } from '#country/ui/seam-render';
     }
     showPhoneScreen(openSection ? 'section' : 'grid', { focus: false });
   }
-  // Leaves the grid or a section for the dashboard (the disclaimer link, the unusual toast with nothing to review).
+  // Leaves the grid or a section for the dashboard (the unusual toast with nothing to review; the disclaimer link goes through revealCard).
   export function switchToDashboardTab() {
     if (phoneScreen !== 'dashboard') setMobileView('dashboard');
   }
