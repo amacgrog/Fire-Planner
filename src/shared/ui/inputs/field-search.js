@@ -256,6 +256,17 @@ import { revealField } from './reveal-field.js';
         input.value = '';
         endSearch();
       });
+      // The phone's bottom bar (Previous, Results, Next): the same, and in the capture phase for the same reason as the
+      // rail's (the step opens a lone group of the next section after the pre-search open state is back).
+      document.getElementById('sectionNav')?.addEventListener(
+        'click',
+        (e) => {
+          if (!e.target.closest('button') || !input.value.trim()) return;
+          input.value = '';
+          endSearch();
+        },
+        { capture: true },
+      );
       // Re-show the dropdown when the search box regains focus with a query
       // still in it (e.g. after picking a result, which no longer clears the
       // query — see selectResult() above) rather than leaving someone unable

@@ -8692,7 +8692,7 @@ scroll at all three (`test_input_rail.js` check 17).
 |---|---|---|
 | C1 | One rail element or two | One: `#categoryRail` is the desktop rail and, at 820 px and under, the same `<nav>` as a four-column grid. |
 | C2 | Module names | `category-rail.js` kept; new `inputs/reveal-field.js`, `inputs/rail-tooltip.js`, `layout/layout-prefs.js`; `layout/sidebar.js` deleted. |
-| C3 | `#changeAssumptionsBtn` (phone, in the dashboard) | Kept; it opens the grid. The owner decided (2026-12-19) to remove it in a separate mobile clean-up series, not in this PR. |
+| C3 | `#changeAssumptionsBtn` (phone, in the dashboard) | Kept; it opens the grid. The owner decided (2026-12-19) to remove it in a separate mobile clean-up series, not in this PR. Removed in the phone clean-up PR (US V260, Canada V125). |
 | C4 | The grid screen | Replaces `<main>` (no status bar, no example card), with its own header: a back arrow and "Edit inputs". |
 | C5 | What "Edit inputs" opens | Always the grid, never the last section. |
 | C6 | A desktop window narrowed to 820 px or under | Lands on the dashboard; the open section is kept and is the panel's again when the window widens. |

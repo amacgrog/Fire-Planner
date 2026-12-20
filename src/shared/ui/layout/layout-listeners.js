@@ -1,7 +1,7 @@
 // Layout listeners: the panel's open / close redraw, resize and viewport handlers
 
 import { applySections, isPanelDocked } from '../inputs/category-rail.js';
-import { showPhoneScreen, syncEditInputsButton } from './mobile-view.js';
+import { showPhoneScreen, syncPhoneBar } from './mobile-view.js';
 import { syncKeyboardInset, syncPanelMaxHeight, syncTopbarHeight } from './layout-metrics.js';
 import { syncStatusBarObserver, syncStatusBarPlace } from '../results/plan-status-bar.js';
 import { render } from '#country/ui/seam-render';
@@ -48,7 +48,7 @@ import { render } from '#country/ui/seam-render';
       const docked = isPanelDocked();
       if (wasDocked && !docked && globalThis.__testShowAllSections !== true) showPhoneScreen('dashboard', { push: false, focus: false });
       wasDocked = docked;
-      syncEditInputsButton();
+      syncPhoneBar();
     });
     // The sidebar's top edge moves until it sticks, so its height follows the
     // page's scroll (once a frame at most).
@@ -67,7 +67,7 @@ import { render } from '#country/ui/seam-render';
     if (window.visualViewport) {
       const onViewport = () => {
         syncKeyboardInset();
-        syncEditInputsButton();
+        syncPhoneBar();
       };
       window.visualViewport.addEventListener('resize', onViewport);
       window.visualViewport.addEventListener('scroll', onViewport);

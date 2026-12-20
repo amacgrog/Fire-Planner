@@ -1,6 +1,6 @@
 // The plan status bar: paints the text it is given and wires it
 
-import { setMobileView, showPhoneScreen } from '../layout/mobile-view.js';
+import { setMobileView } from '../layout/mobile-view.js';
 import { syncPanelMaxHeight, syncPlanStatusOffsets, syncTopbarHeight } from '../layout/layout-metrics.js';
 
   let planStatusLastText = null,
@@ -112,7 +112,4 @@ import { syncPanelMaxHeight, syncPlanStatusOffsets, syncTopbarHeight } from '../
       bar.setAttribute('aria-expanded', 'true');
       setTimeout(() => bar.setAttribute('aria-expanded', 'false'), 1200);
     });
-    // Phone only (hidden via CSS above 820px): a path from the plan verdict to the inputs, beside the fixed "Edit inputs"
-    // button. It opens the section grid, which scrolls to the top itself.
-    document.getElementById('changeAssumptionsBtn').addEventListener('click', () => showPhoneScreen('grid'));
   }

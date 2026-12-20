@@ -82,7 +82,400 @@ async function endExample(page) {
     window.__test_flushRender();
     window.__test_flushGuidance();
   });
-  await page.click('#panelResultsBtn');
+  await page.click('#sectionResultsBtn');
+}
+
+// 13. The example card's actions ("Enter your numbers" or "import a saved scenario") stay inside the card at 320, 375 and
+// 390 px, on the dashboard and on a section screen (the card is in <main>, outside .content), and are 38 px or taller;
+// above 820 px they stay on one line. Containment, not page overflow: html, body and the phone's .panel are
+// overflow-x:clip, so scrollWidth never sees it.
+const cardActions = (page) => page.evaluate(() => {
+  const card = document.getElementById('firstRunBanner'), cs = getComputedStyle(card), r = card.getBoundingClientRect();
+  const left = r.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft), right = r.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
+  const btn = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return { left: b.left, right: b.right, h: b.height, cy: b.top + b.height / 2 }; };
+  return { shown: card.checkVisibility(), left, right, a: btn('firstRunGetStartedBtn'), b: btn('firstRunImportBtn') };
+});
+async function exampleCardChecks(browser, file) {
+  for (const width of [320, 375, 390]) {
+    const context = await browser.newContext({ viewport: { width, height: 844 } });
+    const page = await context.newPage();
+    await page.goto('file://' + plannerPath(file));
+    await page.waitForFunction(() => typeof window.__test_flushRender === 'function');
+    await page.evaluate(() => window.__test_flushRender());
+    for (const where of ['dashboard', 'section']) {
+      if (where === 'section') {
+        await page.click('#editInputsBtn');
+        await page.click('#categoryRail button[data-cat="income"]');
+      }
+      const c = await cardActions(page);
+      const inside = (x) => x.left >= c.left - 0.5 && x.right <= c.right + 0.5;
+      ok(`13. the example card's actions stay inside the card at ${width} px (${where})`, c.shown && inside(c.a) && inside(c.b), c);
+      ok(`13. ... are 38 px or taller (${width} px, ${where})`, c.a.h >= 38 && c.b.h >= 38, c);
+    }
+    await context.close();
+  }
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  await page.goto('file://' + plannerPath(file));
+  await page.waitForFunction(() => typeof window.__test_flushRender === 'function');
+  const c = await cardActions(page);
+  ok('13. above 820 px the actions stay on one line', c.shown && Math.abs(c.a.cy - c.b.cy) < Math.min(c.a.h, c.b.h) / 2, c);
+  await context.close();
+}
+
+// 14. A clear way out: the section header's "‹ All sections" and the grid's "‹ Results", 38 px or taller, inside the
+// header at 320 and 390 px, and every section's name fits beside the back button (scrollWidth, since the title block's
+// min-width:0 lets its box shrink while the text spills). There is no Results button in the header.
+async function headerChecks(browser, file) {
+  for (const width of [320, 390]) {
+    const context = await browser.newContext({ viewport: { width, height: 844 } });
+    const page = await context.newPage();
+    await page.goto('file://' + plannerPath(file));
+    await page.waitForFunction(() => typeof window.__test_flushRender === 'function');
+    await page.click('#editInputsBtn');
+    const grid = await page.evaluate(() => { const b = document.getElementById('gridBackBtn'); return { text: b.textContent.replace(/\s+/g, ' ').trim(), h: b.getBoundingClientRect().height }; });
+    ok(`14. the grid's back button reads "‹ Results", 38 px or taller (${width} px)`, grid.text === '‹ Results' && grid.h >= 38, grid);
+    const keys = await page.evaluate(() => [...document.querySelectorAll('#categoryRail button[data-cat]')].filter((b) => b.checkVisibility()).map((b) => b.dataset.cat));
+    const bad = [];
+    let first = null;
+    for (const key of keys) {
+      await page.evaluate(() => window.__test_phoneScreen('grid'));
+      await page.click(`#categoryRail button[data-cat="${key}"]`);
+      const h = await page.evaluate(() => {
+        const head = document.querySelector('.panel-title'), cs = getComputedStyle(head), r = head.getBoundingClientRect();
+        const left = r.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft), right = r.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
+        const back = document.getElementById('panelBackBtn'), b = back.getBoundingClientRect(), h2 = document.getElementById('panelSectionTitle'), t = h2.parentElement.getBoundingClientRect();
+        return { shown: back.checkVisibility(), text: back.textContent.replace(/\s+/g, ' ').trim(), h: b.height,
+          inside: b.left >= left - 0.5 && b.right <= right + 0.5 && t.left >= left - 0.5 && t.right <= right + 0.5,
+          fits: h2.scrollWidth <= h2.clientWidth, name: h2.textContent };
+      });
+      if (!first) first = h;
+      if (!(h.shown && h.inside && h.fits)) bad.push({ key, ...h });
+    }
+    ok(`14. the section header's back button reads "‹ All sections", 38 px or taller (${width} px)`, first.shown && first.text === '‹ All sections' && first.h >= 38, first);
+    ok(`14. on every section screen the back button and the name sit inside the header and the name fits (${width} px)`, bad.length === 0, bad);
+    ok(`14. there is no Results button in the header (${width} px)`, (await page.locator('#panelResultsBtn').count()) === 0);
+    await context.close();
+  }
+}
+
+// 15. The section screen's bottom bar: ‹ Previous · Results · Next ›, in the grid's order of the displayed tiles.
+const navState = (page) => page.evaluate(() => {
+  const vis = (id) => { const el = document.getElementById(id); return !!el && el.checkVisibility(); };
+  const name = (id) => (vis(id) ? document.querySelector(`#${id} .section-nav-name`).textContent : null);
+  const sec = window.__test_inputSection();
+  return { shown: vis('sectionNav'), prev: name('sectionPrevBtn'), next: name('sectionNextBtn'), h: document.documentElement.style.getPropertyValue('--phone-bar-h'), open: sec.open, phone: sec.phone };
+});
+async function freshPhone(browser, file, viewport = PHONE) {
+  const context = await browser.newContext({ viewport });
+  const page = await context.newPage();
+  page._errors = [];
+  page.on('pageerror', (e) => page._errors.push(e.message));
+  await page.goto('file://' + plannerPath(file));
+  await page.waitForFunction(() => typeof window.__test_flushRender === 'function');
+  await page.evaluate(() => window.__test_flushRender());
+  return { context, page };
+}
+// From a section screen or the grid, through the real back button (a bare __test_phoneScreen leaves history entries that a
+// later Results would step into), then the tile.
+async function openTile(page, key) {
+  if ((await page.evaluate(() => window.__test_inputSection().phone)) === 'section') {
+    await page.click('#panelBackBtn');
+    await page.waitForFunction(() => window.__test_inputSection().phone === 'grid' && history.state && history.state.fp === 'grid');
+  }
+  await page.click(`#categoryRail button[data-cat="${key}"]`);
+}
+// Opens every details of the open section (top-level groups and the ones nested in them).
+const openAllDetails = (page) => page.evaluate(() => {
+  const open = window.__test_inputSection().open;
+  document.querySelectorAll('#categoryFields > details.group').forEach((g) => {
+    if (g.dataset.cat !== open || g.hidden) return;
+    g.open = true;
+    g.querySelectorAll('details').forEach((d) => (d.open = true));
+  });
+});
+async function sectionNavChecks(browser, file) {
+  // 15a. The bar on the Income screen, its ends, and where it is not displayed.
+  let { context, page } = await freshPhone(browser, file);
+  await page.click('#editInputsBtn');
+  await page.click('#categoryRail button[data-cat="income"]');
+  let n = await navState(page);
+  ok('15a. on Income the bar shows: ‹ Timeline · Results · Spending ›', n.shown && n.prev === 'Timeline' && n.next === 'Spending', n);
+  const geo = await page.evaluate(() => {
+    const bar = document.getElementById('sectionNav').getBoundingClientRect();
+    const btns = ['sectionPrevBtn', 'sectionResultsBtn', 'sectionNextBtn'].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return { id, h: r.height, in: r.left >= 0 && r.right <= window.innerWidth && r.top >= 0 && r.bottom <= window.innerHeight }; });
+    return { bottom: bar.bottom, inner: window.innerHeight, want: Math.ceil(window.innerHeight - bar.top) + 'px', got: document.documentElement.style.getPropertyValue('--phone-bar-h'), btns };
+  });
+  ok('15a. the bar sits at the bottom edge, its buttons 44 px or taller and inside the window', geo.bottom <= geo.inner && geo.bottom >= geo.inner - 30 && geo.btns.every((b) => b.h >= 44 && b.in), geo);
+  ok('15a. --phone-bar-h is the bar\'s distance from the window\'s bottom to its top', geo.got === geo.want, geo);
+  await openTile(page, 'profile');
+  n = await navState(page);
+  ok('15a. on Profile there is no Previous', n.shown && n.prev === null && n.next === 'Timeline', n);
+  const lastKey = await page.evaluate(() => [...document.querySelectorAll('#categoryRail button[data-cat]')].filter((b) => !b.hidden).pop().dataset.cat);
+  await openTile(page, lastKey);
+  n = await navState(page);
+  ok(`15a. on the last tile (${lastKey}) there is no Next`, n.shown && n.next === null && n.prev !== null, n);
+  await page.click('#panelBackBtn');
+  await page.waitForFunction(() => history.state && history.state.fp === 'grid');
+  ok('15a. the bar is not displayed on the grid', !(await navState(page)).shown);
+  await page.click('#categoryRail button[data-cat="housing"]');
+  await page.click('#sectionResultsBtn');
+  n = await navState(page);
+  ok('15g. Results goes to the dashboard; the bar is not displayed there', n.phone === 'dashboard' && !n.shown && (await shown(page, '#editInputsBtn')), n);
+  ok('15g. ... and the history is on the dashboard entry', await until(page, () => history.state && history.state.fp === 'dashboard' && history.state.depth === 0));
+  await page.click('#editInputsBtn');
+  await page.click('#categoryRail button[data-cat="housing"]');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await until(page, () => window.innerWidth === 1280);
+  await settle(page);
+  n = await navState(page);
+  ok('15a. at 1280 px with a section open the bar is not displayed and --phone-bar-h is 0px', !n.shown && n.h === '0px', n);
+  await context.close();
+
+  // 15b. Next three times from Profile: Spending, the window at the top, the title focused, no history entry; one back
+  // lands on the grid, another on the dashboard.
+  ({ context, page } = await freshPhone(browser, file));
+  await page.click('#editInputsBtn');
+  await page.click('#categoryRail button[data-cat="profile"]');
+  const len0 = await page.evaluate(() => history.length);
+  const steps = [];
+  for (let i = 0; i < 3; i++) {
+    await openAllDetails(page);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const scrolled = await until(page, () => window.scrollY > 0);
+    await page.click('#sectionNextBtn');
+    const top = await until(page, () => window.scrollY === 0);
+    steps.push(await page.evaluate(() => ({ open: window.__test_inputSection().open, focus: document.activeElement.id, len: history.length })));
+    steps[i].scrolled = scrolled;
+    steps[i].top = top;
+  }
+  ok('15b. three Nexts from Profile: Timeline, Income, Spending', JSON.stringify(steps.map((x) => x.open)) === '["timeline","income","spending"]', steps);
+  ok('15b. ... each from the section\'s end to the window\'s top, the new title focused, no history entry', steps.every((x) => x.scrolled && x.top && x.focus === 'panelSectionTitle' && x.len === len0), { len0, steps });
+  await page.goBack();
+  ok('15b. one back after the Nexts: the grid', await until(page, () => window.__test_inputSection().phone === 'grid'));
+  await page.goBack();
+  ok('15b. ... another: the dashboard', await until(page, () => window.__test_inputSection().phone === 'dashboard'));
+  await context.close();
+
+  // 15c. The keyboard, the review pill, the toasts and a short screen hide the bar or clear it.
+  ({ context, page } = await freshPhone(browser, file));
+  await page.click('#editInputsBtn');
+  await page.click('#categoryRail button[data-cat="income"]');
+  const mb0 = await page.evaluate(() => getComputedStyle(document.querySelector('.panel')).marginBottom);
+  await page.evaluate(() => {
+    Object.defineProperty(window.visualViewport, 'height', { configurable: true, get: () => window.innerHeight - 300 });
+    window.visualViewport.dispatchEvent(new Event('resize'));
+  });
+  n = await navState(page);
+  const mb1 = await page.evaluate(() => getComputedStyle(document.querySelector('.panel')).marginBottom);
+  ok('15c. with the on-screen keyboard up the bar is hidden, --phone-bar-h 0px, the panel\'s bottom space unchanged', !n.shown && n.h === '0px' && mb1 === mb0 && parseFloat(mb0) > 0, { n, mb0, mb1 });
+  await page.evaluate(() => { delete window.visualViewport.height; window.visualViewport.dispatchEvent(new Event('resize')); });
+  ok('15c. ... and it shows again when the keyboard goes down', (await navState(page)).shown);
+  const barTop = (await box(page, '#sectionNav')).top;
+  for (const id of ['undoToast', 'unusualToast']) {
+    await page.evaluate((x) => { document.getElementById(x).hidden = false; }, id);
+    const t = await box(page, '#' + id);
+    ok(`15c. the ${id} does not overlap the bar`, t.bottom <= barTop, { t, barTop });
+    await page.evaluate((x) => { document.getElementById(x).hidden = true; }, id);
+  }
+  await endExample(page);
+  await page.evaluate(() => { window.scrollTo(0, 0); window.__test_flushGuidance(); });
+  await page.click('#reviewEstimatesBtn');
+  n = await navState(page);
+  ok('15c. while the review pill shows the bar is hidden', n.phone === 'section' && (await shown(page, '#reviewNav')) && !n.shown, n);
+  await page.click('#reviewNavClose');
+  ok('15c. the walk closed: the bar is back', await until(page, () => document.getElementById('sectionNav').checkVisibility()));
+  // A browser that resizes the layout viewport for the keyboard (Firefox Android, Samsung Internet): the window drops under
+  // 500 px tall while a field is typed in. The panel's bottom space stays (the page would jump under the field).
+  await page.setViewportSize({ width: 390, height: 480 });
+  await until(page, () => window.innerHeight === 480);
+  const mb2 = await page.evaluate(() => getComputedStyle(document.querySelector('.panel')).marginBottom);
+  ok('15c. with the layout viewport shrunk to 480 px tall the bottom space of the panel is unchanged', mb2 === mb0, { mb0, mb2 });
+  await page.setViewportSize({ width: 667, height: 375 });
+  await until(page, () => window.innerWidth === 667);
+  n = await navState(page);
+  ok('15c. on a phone on its side (667x375) the bar is not displayed', n.phone === 'section' && !n.shown, n);
+  ok(`no page errors (${file}, 15a-c)`, page._errors.length === 0, page._errors);
+  await context.close();
+
+  // 15d. The order follows the household: a single person has no Survivor; a label never names a hidden tile.
+  ({ context, page } = await freshPhone(browser, file));
+  const setSingle = async (single) => {
+    await page.evaluate((want) => { const b = document.getElementById('singlePerson'); if (b.checked !== want) b.click(); window.__test_flushRender(); }, single);
+    await page.waitForFunction((want) => document.getElementById('survivorGroup').hidden === want, single);
+  };
+  const label = (which, want) => until(page, ([w, v]) => { const el = document.getElementById(w); return el.checkVisibility() && el.querySelector('.section-nav-name').textContent === v; }, [which, want]);
+  await page.click('#editInputsBtn');
+  await page.click('#categoryRail button[data-cat="strategy"]');
+  ok('15d. a couple: Strategy\'s Next names Survivor', await label('sectionNextBtn', 'Survivor'));
+  await setSingle(true);
+  ok('15d. made single: Strategy\'s Next names Scenarios', await label('sectionNextBtn', 'Scenarios'), await navState(page));
+  await page.click('#sectionNextBtn');
+  n = await navState(page);
+  ok('15d. ... and goes there; its Previous names Strategy', n.open === 'scenarios' && n.prev === 'Strategy', n);
+  await setSingle(false);
+  ok('15d. a couple again: on Scenarios, Previous names Survivor', await label('sectionPrevBtn', 'Survivor'), await navState(page));
+  await setSingle(true);
+  const stale = await label('sectionPrevBtn', 'Strategy');
+  n = await navState(page);
+  ok('15d. made single while on Scenarios: Previous names Strategy, the screen unchanged', stale && n.phone === 'section' && n.open === 'scenarios', n);
+  await page.click('#sectionPrevBtn');
+  ok('15d. ... and it opens Strategy', (await navState(page)).open === 'strategy');
+  await context.close();
+
+  // 15e / 15g. A query typed, then Next or Results: the query is cleared and the filter is back.
+  ({ context, page } = await freshPhone(browser, file));
+  await page.click('#editInputsBtn');
+  await page.click('#categoryRail button[data-cat="income"]');
+  await page.fill('#fieldSearch', 'rate');
+  ok('15e. a query on Income shows every section\'s matches', await until(page, () => window.__test_inputSection().showAll === true));
+  await page.click('#sectionNextBtn');
+  let q = await page.evaluate(() => ({ q: document.getElementById('fieldSearch').value, ...window.__test_inputSection(),
+    cats: [...new Set([...document.querySelectorAll('#categoryFields > details.group')].filter((g) => g.checkVisibility()).map((g) => g.dataset.cat))] }));
+  ok('15e. ... Next clears it and shows only Spending', q.open === 'spending' && q.showAll === false && q.q === '' && JSON.stringify(q.cats) === '["spending"]', q);
+  await page.fill('#fieldSearch', 'rate');
+  await until(page, () => window.__test_inputSection().showAll === true);
+  await page.click('#sectionResultsBtn');
+  q = await page.evaluate(() => ({ q: document.getElementById('fieldSearch').value, ...window.__test_inputSection() }));
+  ok('15g. with a query typed, Results clears it', q.phone === 'dashboard' && q.q === '' && q.showAll === false, q);
+
+  // 15f. The last field of a long section clears the bar at the page's end.
+  await page.click('#editInputsBtn');
+  await page.click('#categoryRail button[data-cat="spending"]');
+  await openAllDetails(page);
+  await page.mouse.move(200, 400);
+  for (let i = 0; i < 80; i++) await page.mouse.wheel(0, 400);
+  await until(page, () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1);
+  await settle(page);
+  const end = await page.evaluate(() => {
+    const bottoms = [...document.querySelectorAll('#categoryFields .field, #categoryFields .range-field')].filter((f) => f.checkVisibility()).map((f) => f.getBoundingClientRect().bottom);
+    return { last: Math.max(...bottoms), barTop: document.getElementById('sectionNav').getBoundingClientRect().top };
+  });
+  ok('15f. at the end of Spending the last field clears the bar', end.last <= end.barTop, end);
+  await context.close();
+
+  // 15h. At 320 px nothing on any section screen runs past the panel's content edge.
+  ({ context, page } = await freshPhone(browser, file, { width: 320, height: 844 }));
+  await page.click('#editInputsBtn');
+  const keys = await page.evaluate(() => [...document.querySelectorAll('#categoryRail button[data-cat]')].filter((b) => b.checkVisibility()).map((b) => b.dataset.cat));
+  const spill = [];
+  for (const key of keys) {
+    await openTile(page, key);
+    await openAllDetails(page);
+    const r = await page.evaluate(() => {
+      const panel = document.querySelector('.panel'), cs = getComputedStyle(panel), pr = panel.getBoundingClientRect();
+      const right = pr.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
+      const els = [...document.querySelector('.panel-title').children, ...document.querySelectorAll('#sectionNav button'), ...document.querySelectorAll('#categoryFields .field, #layoutList .field')];
+      const out = els.filter((el) => el.checkVisibility() && el.getBoundingClientRect().right > right + 0.5).map((el) => el.id || el.className);
+      return { right, out, nav: document.getElementById('sectionNav').checkVisibility() };
+    });
+    if (r.out.length || !r.nav) spill.push({ key, ...r });
+  }
+  ok('15h. at 320 px on every section screen the header, the bar and every field stay inside the panel', spill.length === 0 && keys.length > 0, spill);
+  ok(`no page errors (${file}, 15d-h)`, page._errors.length === 0, page._errors);
+  await context.close();
+}
+
+// 16. On a touch screen (pointer:coarse) the info buttons and the estimate ticks have a hit area about 38 px wide and 30 px
+// tall that reaches up and sideways only, never down into the field under them; a tap at the top edge of a field's input
+// still focuses it. 17. The nested group headings (Spending changes, Additional expenses, ...) are 38 px or taller.
+async function touchChecks(browser, file) {
+  const context = await browser.newContext({ viewport: PHONE, hasTouch: true });
+  const page = await context.newPage();
+  await page.goto('file://' + plannerPath(file));
+  await page.waitForFunction(() => typeof window.__test_flushRender === 'function');
+  await page.evaluate(() => window.__test_flushRender());
+  ok('16. the touch context matches (pointer:coarse)', await page.evaluate(() => matchMedia('(pointer:coarse)').matches));
+  await page.click('#editInputsBtn');
+  await page.click('#categoryRail button[data-cat="income"]');
+  for (const sel of ['.info-tip', '.estimate-dismiss']) {
+    const r = await page.evaluate((q) => {
+      const els = [...document.querySelectorAll(`#categoryFields ${q}`)].filter((el) => el.checkVisibility());
+      const small = els.filter((el) => { const a = getComputedStyle(el, '::after'); return !(parseFloat(a.width) >= 32 && parseFloat(a.height) >= 26); }).length;
+      const el = els[0];
+      if (!el) return { count: 0 };
+      el.scrollIntoView({ block: 'center' });
+      const b = el.getBoundingClientRect(), cx = b.left + b.width / 2;
+      const hit = (x, y) => { const t = document.elementFromPoint(x, y); return !!t && (t === el || el.contains(t)); };
+      return { count: els.length, small, above: hit(cx, b.top - 6), left: hit(b.left - 6, b.top + b.height / 2), right: hit(b.right + 6, b.top + b.height / 2), below: hit(cx, b.bottom + 3) };
+    }, sel);
+    ok(`16. every ${sel} on the Income screen has a hit area at least 32 px wide and 26 px tall`, r.count > 0 && r.small === 0, r);
+    ok(`16. ... reaching above and to both sides of it, not below`, r.above && r.left && r.right && !r.below, r);
+  }
+  const target = await page.evaluate(() => {
+    const pick = (el) => el.closest('.field')?.querySelector('input:not([type=checkbox]):not([type=radio]), select');
+    const tip = [...document.querySelectorAll('#categoryFields .info-tip')].find((el) => el.checkVisibility() && pick(el)?.checkVisibility());
+    const input = pick(tip);
+    input.scrollIntoView({ block: 'center' });
+    const r = input.getBoundingClientRect();
+    return { id: input.id, x: r.left + r.width / 2, y: r.top + 1 };
+  });
+  await page.touchscreen.tap(target.x, target.y);
+  ok('16. a tap at the top edge of the field\'s input focuses it', await until(page, (id) => document.activeElement && document.activeElement.id === id, target.id), target);
+  // 17. Every section, every details opened: the nested headings.
+  const keys = await page.evaluate(() => [...document.querySelectorAll('#categoryRail button[data-cat]')].filter((b) => !b.hidden).map((b) => b.dataset.cat));
+  const short = [];
+  for (const key of keys) {
+    await openTile(page, key);
+    await openAllDetails(page);
+    short.push(...(await page.evaluate(() => [...document.querySelectorAll('#categoryFields > details.group details > summary')]
+      .filter((el) => el.checkVisibility() && el.getBoundingClientRect().height < 38).map((el) => el.textContent.trim().slice(0, 30) + ' ' + el.getBoundingClientRect().height))));
+  }
+  ok('17. every nested group heading is 38 px or taller at 390 px', short.length === 0, short);
+  // 16. No hit area covers another control's own box (a heading, a neighbouring info button or tick): sampled every 2 px
+  // over the area outside the button's own box, where the button is topmost, no control's box is under it.
+  const covers = [];
+  for (const key of keys) {
+    await openTile(page, key);
+    await openAllDetails(page);
+    covers.push(...(await page.evaluate((k) => {
+      const out = [];
+      for (const el of [...document.querySelectorAll('#categoryFields .info-tip, #categoryFields .estimate-dismiss')].filter((e) => e.checkVisibility())) {
+        el.scrollIntoView({ block: 'center' });
+        const a = getComputedStyle(el, '::after'), b = el.getBoundingClientRect(), w = parseFloat(a.width), h = parseFloat(a.height);
+        const left = b.left + b.width / 2 - w / 2, top = b.bottom - h;
+        let hit = null;
+        for (let x = left + 0.5; x < left + w && !hit; x += 2) for (let y = top + 0.5; y < b.bottom && !hit; y += 2) {
+          if (x >= b.left && x <= b.right && y >= b.top) continue;
+          const stack = document.elementsFromPoint(x, y);
+          if (!(stack[0] === el || el.contains(stack[0]))) continue;
+          const under = stack.find((u) => u !== el && !el.contains(u));
+          const ctl = under && under.closest('button, summary, a, input, select, textarea');
+          // Its own box, not a neighbour's hit area (elementsFromPoint reports a pseudo-element as its owner).
+          const cr = ctl && ctl.getBoundingClientRect();
+          if (ctl && x >= cr.left && x <= cr.right && y >= cr.top && y <= cr.bottom) hit = `${k}: ${el.className} over ${ctl.tagName.toLowerCase()}${ctl.id ? '#' + ctl.id : ''} "${ctl.textContent.trim().slice(0, 24)}"`;
+        }
+        if (hit) out.push(hit);
+      }
+      return out;
+    }, key)));
+  }
+  ok('16. no hit area of an info button or tick covers another control on any section screen', covers.length === 0, covers);
+  // CI's wider Linux fonts wrap "Partner A Rule of 55 ⓘ" so the tip starts the second line, right under the checkbox:
+  // forced here with letter-spacing (US only). No point of the checkbox's box may go to the tip.
+  if (keys.includes('strategy') && (await page.locator('#ruleOf55A').count())) {
+    await openTile(page, 'strategy');
+    const wrapped = await page.evaluate(() => {
+      const out = [];
+      for (const ls of [1.5, 2, 2.5]) {
+        document.querySelectorAll('label[for^="ruleOf55"]').forEach((l) => (l.style.letterSpacing = ls + 'px'));
+        for (const id of ['ruleOf55A', 'ruleOf55B']) {
+          const box = document.getElementById(id);
+          if (!box.checkVisibility()) continue;
+          box.scrollIntoView({ block: 'center' });
+          const tip = box.closest('label').querySelector('.info-tip'), r = box.getBoundingClientRect();
+          for (let x = r.left + 0.5; x < r.right; x += 1) for (let y = r.top + 0.5; y < r.bottom; y += 1) {
+            const t = document.elementFromPoint(x, y);
+            if (t === tip || tip.contains(t)) { out.push({ ls, id }); x = r.right; break; }
+          }
+        }
+      }
+      document.querySelectorAll('label[for^="ruleOf55"]').forEach((l) => (l.style.letterSpacing = ''));
+      return out;
+    });
+    ok('16. with the label wrapped as on CI, no point of a checkbox goes to the info button beside it', wrapped.length === 0, wrapped);
+  }
+  await context.close();
 }
 
 async function suite(browser, file) {
@@ -95,6 +488,7 @@ async function suite(browser, file) {
   ok('1. a first visit lands on the dashboard', s.phone === 'dashboard' && s.view === 'dashboard' && s.attr === 'dashboard', s);
   ok('1. the example card and the tiles show', (await shown(page, '#firstRunBanner')) && (await shown(page, '.metrics-primary')));
   ok('1. "Edit inputs" shows at the bottom edge', (await shown(page, '#editInputsBtn')) && btn.bottom > 844 - 40 && btn.bottom <= 844, btn);
+  ok('1. there is no "Change assumptions" button', (await page.locator('#changeAssumptionsBtn, .change-assumptions-btn').count()) === 0);
   ok('1. no rail on screen', !(await shown(page, '#categoryRail button[data-cat="profile"]')));
   ok('10. no horizontal overflow on the dashboard', !(await overflow(page)));
 
@@ -122,8 +516,9 @@ async function suite(browser, file) {
     title: document.getElementById('panelSectionTitle').textContent,
   }));
   ok('3. a tile shows only its section', s.phone === 'section' && s.view === 'inputs' && JSON.stringify(sec.cats) === '["spending"]' && sec.title === 'Spending', { s, sec });
-  ok('3. the header has the back arrow, the name and Results, the search box under it',
-    (await shown(page, '#panelBackBtn')) && (await shown(page, '#panelResultsBtn')) && (await shown(page, '#panelSectionTitle')) && !(await shown(page, '#panelCloseBtn')) && (await shown(page, '#fieldSearch')));
+  const headKids = await page.evaluate(() => [...document.querySelector('.panel-title').children].filter((c) => c.checkVisibility()).map((c) => c.id || c.tagName));
+  ok('3. the header holds "‹ All sections" and the name only, the search box under it',
+    JSON.stringify(headKids) === '["panelBackBtn","DIV"]' && (await shown(page, '#panelSectionTitle')) && (await shown(page, '#fieldSearch')), headKids);
   ok('3. "Edit inputs" is not displayed and the status bar is', !(await shown(page, '#editInputsBtn')) && (await shown(page, '#planStatusBar')));
 
   // 5. Sticky, by wheel, on a long section (Spending): the status bar, the header, the search bar.
@@ -153,10 +548,6 @@ async function suite(browser, file) {
   s = await screen(page);
   ok('4. the grid\'s back arrow goes to the dashboard', s.phone === 'dashboard' && (await page.evaluate(() => document.activeElement.id === 'editInputsBtn')), s);
   ok('4. ... and the history is back on the dashboard entry', await page.evaluate(() => history.state && history.state.fp === 'dashboard' && history.state.depth === 0));
-  // #changeAssumptionsBtn opens the grid too.
-  await page.evaluate(() => document.getElementById('changeAssumptionsBtn').click());
-  ok('2. "Change assumptions" opens the grid', (await screen(page)).phone === 'grid');
-  await page.click('#gridBackBtn');
 
   // 4. The system back gesture.
   await page.click('#editInputsBtn');
@@ -169,7 +560,7 @@ async function suite(browser, file) {
   ok('4. back from the grid: the dashboard', (await screen(page)).phone === 'dashboard');
   await page.click('#editInputsBtn');
   await page.click('#categoryRail button[data-cat="housing"]');
-  await page.click('#panelResultsBtn');
+  await page.click('#sectionResultsBtn');
   ok('4. Results goes from a section to the dashboard', (await screen(page)).phone === 'dashboard');
   await page.waitForFunction(() => history.state && history.state.fp === 'dashboard', null, { timeout: 3000 }).catch(() => {});
   ok('4. ... and the history is on the dashboard entry, so one more back does not return to the section', await page.evaluate(() => history.state && history.state.fp === 'dashboard' && history.state.depth === 0));
@@ -299,7 +690,7 @@ async function suite(browser, file) {
   await settle(page);
   ok('8. ticking a checkbox that hides fields keeps it in place', near((await box(page, '#singlePerson')).top, t0, 1), { t0, t1: (await box(page, '#singlePerson')).top });
   await page.click('#singlePerson');
-  await page.click('#panelResultsBtn');
+  await page.click('#sectionResultsBtn');
   await page.mouse.move(200, 400);
   for (let i = 0; i < 80; i++) await page.mouse.wheel(0, 400);
   await until(page, () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1);
@@ -409,7 +800,7 @@ async function suite(browser, file) {
 (async () => {
   const browser = await chromium.launch();
   try {
-    for (const file of ['Planner_US.html', 'Planner_Canada.html']) await suite(browser, file);
+    for (const file of ['Planner_US.html', 'Planner_Canada.html']) { await suite(browser, file); await exampleCardChecks(browser, file); await headerChecks(browser, file); await sectionNavChecks(browser, file); await touchChecks(browser, file); }
   } finally {
     await browser.close();
   }

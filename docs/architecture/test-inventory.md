@@ -770,9 +770,9 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   and the Ctrl+B reopen open the lone group (23); a section with nothing to show, Survivor for a single person: no rail
   button, Profile in its place on a change, a reload and Ctrl+B, the button back for a couple (24); a reload keeps the
   scroll position, `history.scrollRestoration` `auto` (25); a render, a resize and a viewport scroll above 820 px do not
-  write `--edit-inputs-h` (26).
-- `test_phone_inputs.js` (root Playwright, both planners at 390x844, in `npm run test:ui`; input rail PR 2; in `SHOW_ALL_OFF`)
-  — numbered checks 1-12: a first visit lands on the dashboard; "Edit inputs" opens the grid (twelve tiles, rows of 4, 4 and 4, the last the Layout tile,
+  write `--phone-bar-h` (26).
+- `test_phone_inputs.js` (root Playwright, both planners at 390x844, checks 13-15 also at 320 and 375 px, in `npm run test:ui`; input rail PR 2, phone clean-up; in `SHOW_ALL_OFF`)
+  — numbered checks 1-17: a first visit lands on the dashboard; "Edit inputs" opens the grid (twelve tiles, rows of 4, 4 and 4, the last the Layout tile,
   no `<main>`); a tile shows its section; the back path by the buttons and by the system back gesture (`page.goBack()`), a
   reload on a section screen (detected by a marker, so `history.go(0)` would fail it), the sticky stack by wheel on a long
   section (the status bar, the section header, the search bar); a jump from the dashboard and the review walk crossing
@@ -780,7 +780,20 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   scroll compensation; crossing 820 px in both directions (`history.scrollRestoration` `manual` under, `auto` above; no
   tile `aria-expanded` on the grid); no overflow on the dashboard, the grid and each of the twelve screens (the eleven sections and Layout); a
   single person has no Survivor tile, and becoming single on the Survivor screen goes back to the grid (11); a search
-  query left typed is cleared by the back arrow to the grid and by a tile tap (12).
+  query left typed is cleared by the back arrow to the grid and by a tile tap (12); there is no "Change assumptions" button
+  (1); the example card's two actions stay inside the card's content box at 320, 375 and 390 px on the dashboard and a
+  section screen and are 38 px or taller, and stay on one line at 1280 px (13); "‹ All sections" and the grid's
+  "‹ Results" are labelled, 38 px or taller, inside the header at 320 and 390 px, every section's name fits, and the header
+  has no Results button (14); the section bar (15): a) its place, 44 px buttons and labels, no Previous on Profile, no Next on
+  the last tile, not on the dashboard, the grid or at 1280 px, `--phone-bar-h` its measured height; b) three Nexts from
+  Profile reach Spending with the window at the top, the name focused and no history entry, one back the grid, another the
+  dashboard; c) hidden under the keyboard (the panel's bottom space unchanged, also at 390x480, a keyboard-resized layout viewport) and the review pill and at 667x375, the toasts
+  above it; d) the order follows the household (no Survivor for a single person, the labels repainted without a screen
+  change); e) Next clears a typed query; f) the last field of Spending clears the bar; g) Results goes to the dashboard,
+  trims the history and clears a query; h) at 320 px the header, the bar and every field stay inside the panel; in a touch context (`hasTouch`, `pointer:coarse`)
+  every info button and estimate tick on the Income screen has a hit area of at least 32x26 reaching above and to both
+  sides, not below, a tap at the top edge of a field's input focuses it, and on no section screen does a hit area cover
+  another control's own box, also with the US Rule-of-55 labels forced to wrap as on CI (16); every nested group heading is 38 px or taller (17).
 - `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —
   numbered checks: the registry ids in order (eleven in the US, nine in Canada) and `#timelineTableCard` (1); the default page at
   1400x900, `placed` equal to the ids, every closed tool in one `.tool-shelf`, the bracket search shown by its real checkbox (2);
