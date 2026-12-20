@@ -87,7 +87,11 @@ async function runSuite(browser, file) {
       verdict = await box(page, '#planVerdict');
     ok('bar is stuck under the top bar', near(bar.top, topbar.bottom), { bar: bar.top, topbar: topbar.bottom });
     ok('bar covers the content column only', near(bar.left, content.left) && near(bar.right, content.right) && bar.left >= panel.right, { bar, content, panelRight: panel.right });
-    ok('verdict is behind the bar', verdict.bottom <= bar.bottom + 1, { verdict: verdict.bottom, bar: bar.bottom });
+    const layout = await page.evaluate(() => {
+      const cs = getComputedStyle(document.documentElement);
+      return { y: scrollY, topbarH: cs.getPropertyValue('--topbar-h'), statusH: cs.getPropertyValue('--plan-status-h'), topbarOffset: document.querySelector('.topbar').offsetHeight, barOffset: document.getElementById('planStatusBar').offsetHeight, banner: !document.getElementById('firstRunBanner').hidden };
+    });
+    ok('verdict is behind the bar', verdict.bottom <= bar.bottom + 1, { verdict: verdict.bottom, bar: bar.bottom, verdictTop: verdict.top, topbar: topbar.bottom, ...layout });
     ok('sidebar was already stuck, so the bar appearing moved it by no more than the last wheel step', panelBefore && panel.top >= panelBefore.top - 41, { before: panelBefore && panelBefore.top, after: panel.top });
     await page.mouse.wheel(0, 400);
     await page.waitForTimeout(300);

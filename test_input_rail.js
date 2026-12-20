@@ -637,6 +637,17 @@ async function scrollSettled(page) {
   }));
 }
 
+// The figures a sticky check depends on, for its failure detail: the scroll, the top bar, the offsets the CSS reads, and the
+// chain of elements under the wheel's pointer (a scroller there takes the wheel before the page).
+const layoutAt = (page) => page.evaluate(() => {
+  const cs = getComputedStyle(document.documentElement), chain = [];
+  for (let e = document.elementFromPoint(900, 500); e && chain.length < 5; e = e.parentElement) {
+    const st = getComputedStyle(e);
+    chain.push(String(e.id || e.className || e.tagName).slice(0, 24) + (/(auto|scroll)/.test(st.overflowY) && e.scrollHeight > e.clientHeight ? '[scroller]' : ''));
+  }
+  return { y: scrollY, docH: document.documentElement.scrollHeight, topbar: document.querySelector('.topbar').offsetHeight, topbarH: cs.getPropertyValue('--topbar-h'), statusH: cs.getPropertyValue('--plan-status-h'), panelTopCss: getComputedStyle(document.querySelector('.panel')).top, under: chain.join(' < ') };
+});
+
 // 16-22. Sticky by wheel, the rail's fit, the tiles' switch, the status bar, the scroll compensation, the filing choice,
 // overflow.
 async function checks16to22(browser, file) {
@@ -654,13 +665,14 @@ async function checks16to22(browser, file) {
     await scrollSettled(page);
     const tb = await box(page, '.topbar');
     const r1 = await box(page, '#categoryRail'), p1 = closed ? null : await box(page, '.panel');
+    const at1 = await layoutAt(page);
     await page.mouse.wheel(0, 200);
     await scrollSettled(page);
     await page.mouse.wheel(0, 200);
     await scrollSettled(page);
     const r2 = await box(page, '#categoryRail'), p2 = closed ? null : await box(page, '.panel');
     ok(`16. (${label}) wheeled: the rail is stuck under the top bar, its bottom at the window's bottom`, near(r1.top, tb.bottom) && near(r2.top, tb.bottom) && near(r1.bottom, 900) && near(r2.bottom, 900), { r1, r2, tb: tb.bottom });
-    if (!closed) ok(`16. (${label}) the panel's top is stable over two more wheel steps`, near(p1.top, p2.top), { p1: p1.top, p2: p2.top });
+    if (!closed) ok(`16. (${label}) the panel's top is stable over two more wheel steps`, near(p1.top, p2.top), { p1: p1.top, p2: p2.top, at1, at2: await layoutAt(page) });
     // 19. The status bar over the results only.
     const bar = await box(page, '#planStatusBar'), content = await box(page, '.content');
     const shown = await page.evaluate(() => getComputedStyle(document.getElementById('planStatusBar')).visibility === 'visible');
