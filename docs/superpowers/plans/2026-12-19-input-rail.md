@@ -139,6 +139,8 @@ linked; the shelf at 1280 and 390 px; the twelve rail items on screen at 1351x64
 `npm run snapshot:update`. Docs: README, `inputs-and-ui.md`, `test-inventory.md`, `docs/reference.md`, `module-system.md` if
 a folder gains a topic.
 
+PR 3's full plan (split as 3a without preferences and 3b with them, pending the owner's answer): `docs/superpowers/plans/2026-12-19-input-rail-pr3.md`.
+
 **PR 4, later: drag and resize on the page.** A grip on a card's header to drag it, and edge resizing, on top of PR 3's
 registry and store; also brainstorm-v2 C5 (expand a card into the results column). Not planned further here.
 
