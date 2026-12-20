@@ -632,6 +632,9 @@ both show it; the grid replaces `<main>` and does not). On a
 first visit (`hasPersonalizedData` false, `saved-plan.js`) it reads "This is an example household, not your numbers: a couple
 aged 48 and 43 earning $100K each, ..." (`exampleWho(state)`, from the inputs as typed, painted once by
 `wireFirstRunBanner()`), with **Enter your numbers** (`#firstRunGetStartedBtn`: the wizard) and "import a saved scenario".
+The two actions (`.first-run-actions`) stay on one line above 820 px; at 820 px and under they are a wrapping flex row on
+their own line under the sentence, each at least 38 px tall (the phone clean-up: the `nowrap` span ran 64 px past a 320 px
+window, which `overflow-x:clip` hid, so `scrollWidth` never saw it; `test_phone_inputs.js` check 13 asserts containment).
 While it shows, `#workspace.example-mode` hides `#guidanceCard` (its jobs still run). `dismissFirstRunBanner()` ends example
 mode and lifts the autosave gate. It runs on the panel's first `input` / `change` of a plan field (`endExampleOnPanelEdit`,
 `saved-plan.js`: one capture listener for both events that ignores a target inside `.panel-title` or `.field-search-wrap`
@@ -960,8 +963,10 @@ calls `revealField`. The first match is scrolled into view by moving `.panel` by
 capture-phase listener on `#categoryRail`, so the groups' pre-search open state is back before the rail's own listener
 opens a lone group) and opens that section; a click on the open item only clears the query (`stopPropagation`), the panel
 stays open. At 820 px and under the same listener clears the query on a tile tap (never `stopPropagation`: the tap always
-shows its section), and the section screen's back arrow (`#panelBackBtn`) clears it too: the grid has no search box, and a
-query left typed kept `showAll` on, so the next section's screen showed every section's matches under its own name.
+shows its section), and the section screen's "‹ All sections" (`#panelBackBtn`) clears it too: the grid has no search box,
+and a query left typed kept `showAll` on, so the next section's screen showed every section's matches under its own name.
+The bottom bar's three buttons (`#sectionNav`: Previous, Results, Next) clear it the same way, from a capture-phase
+listener on the bar, so the pre-search open state is back before a step opens the next section's lone group.
 
 *A change you cannot see.* The undo toast names the section: see "Undo history" below.
 
@@ -984,9 +989,11 @@ section or closes the panel; on the phone also shows the section's screen, or th
 
 **The phone's screens** (`src/shared/ui/layout/mobile-view.js`, 820 px and under). The page is one of three screens,
 `phoneScreen`, written to `#appBody[data-phone-screen]`: the **dashboard** (the results, with a fixed "Edit inputs" button,
-`#editInputsBtn`), the **grid** (the rail as twelve tiles under a header with a back arrow and "Edit inputs"; it replaces
-`<main>`, so no status bar and no example card) and one **section** (the panel: a back arrow to the grid, the section's
-name, a Results button, the search bar). `#workspace[data-mobile-view]` stays the switch the CSS reads (`dashboard`, or
+`#editInputsBtn`), the **grid** (the rail as twelve tiles under a header with "‹ Results" (`#gridBackBtn`, back to the
+dashboard) and "Edit inputs"; it replaces `<main>`, so no status bar and no example card) and one **section** (the panel:
+"‹ All sections" (`#panelBackBtn`, back to the grid), the section's name, the search bar, and a fixed bottom bar,
+`#sectionNav`: the previous section, Results, the next section). Both back buttons are labelled and 40 px tall (the phone
+clean-up, 2026-12-20; before it they were a bare 34 px "‹", and the header held a Results button). `#workspace[data-mobile-view]` stays the switch the CSS reads (`dashboard`, or
 `inputs` for the grid and a section), so code or a test that sets it by hand still shows the panel. `phoneScreen` is not
 saved: every load starts on the dashboard, a first visit included.
 
@@ -996,8 +1003,26 @@ saved: every load starts on the dashboard, a first visit included.
   scrolls the window to the top. `'section'` with no open section shows the grid.
 - `setMobileView('dashboard' | 'inputs')` is the internal switch the other modules call (`'inputs'`: the open section's
   screen, else the grid). `switchToDashboardTab()` leaves the grid or a section for the dashboard.
-- "Edit inputs" and the dashboard's `#changeAssumptionsBtn` always open the grid, never the last section. A tile tap opens
-  its section's screen and never closes a section. The section's back arrow goes to the grid and keeps `openSection`.
+- "Edit inputs" always opens the grid, never the last section (the dashboard's "Change assumptions →" button, which did the
+  same, went in the phone clean-up). A tile tap opens its section's screen and never closes a section. "‹ All sections"
+  goes to the grid and keeps `openSection`.
+- **The section bar** (`#sectionNav`, the partial `sectionNav.html`, inside `.panel` after the fields, so it is in the
+  panel's tab order and is never displayed when the panel is not): `‹ <previous>` · **Results** · `<next> ›`. The order
+  is the grid's tiles as shown (`sectionOrder()`: the rail's buttons in DOM order, Layout last, less the sections that
+  `sectionEmpty()` finds empty: it reads the groups' own `hidden`, which is current, not the buttons' `hidden`, which
+  `category-rail.js` updates later from its MutationObserver callback). The first section has no Previous, the last no
+  Next (their grid slots stay empty). `paintSectionNav()` names the neighbours (and the `aria-label`s "Previous section:
+  ..." / "Next section: ..."), writing only what changed; it runs on the phone's section screen only, from
+  `syncPhoneBar()` (every render, so a household change repaints it), on `input-section-change` (a jump, the review walk)
+  and on `input-section-shown-change` (`category-rail.js`'s `onGroupHidden()` dispatches it when a tile appears or goes
+  without emptying the open section). Previous / Next (`stepSection(±1)`) open the neighbour with
+  `setOpenSection(key, { openLone: true })`, scroll the window to the top and focus the section's name; they **add no
+  history entry**, so one back still lands on the grid. Results goes to the dashboard (`back('dashboard')`, trimming the
+  history). The bar is not displayed under `max-height:500px` (a phone on its side: the sticky stack leaves little room;
+  "‹ All sections" and the grid's "‹ Results" still lead back) nor under the test-only show-all global (its root scripts
+  load at 390 px on a section screen). The panel keeps a **constant** 84 px bottom margin on a section screen (and
+  `scroll-padding-bottom` on `html`), not the live `--phone-bar-h`, so the last field scrolls clear of the bar and the
+  page does not jump while the keyboard is up (when the bar is hidden).
 - **The back gesture.** A forward step pushes a history entry `{ fp: screen, depth, load }` (`depth`: this module's entries
   under and including it, the dashboard 0; `load`: a token made once per page load, because `history.state` survives a
   reload and `phoneScreen` does not; no URL argument, so it works on `file://`). A step back by a button or by code shows
@@ -1007,10 +1032,11 @@ saved: every load starts on the dashboard, a first visit included.
   `history.scrollRestoration` is `manual` at 820 px and under, or a step back would put back a scroll position after the
   caller scrolled to a card; above 820 px, where this module pushes no entry, it is `auto` (a desktop reload keeps the
   page's scroll position, as before the rail). `syncScrollRestoration()` sets it at start-up and on every `resize`.
-- **The bottom edge.** `syncEditInputsButton()` hides "Edit inputs" while the review pill (`#reviewNav`) shows, while the
-  on-screen keyboard is up (`--keyboard-inset` above 0) and above 820 px (the CSS shows it on the dashboard only), and sets
-  `--edit-inputs-h` (its height plus 14 px, or 0): the undo toast, the unusual toast and the dashboard's bottom padding
-  rise by it, so nothing sits under the button. Every render calls it (`syncReviewNav()`), and so does every viewport
+- **The bottom edge.** `syncPhoneBar()` hides "Edit inputs" and the section bar (both carry the class `phone-bar`; the CSS
+  shows each on its own screen) while the review pill (`#reviewNav`) shows, while the on-screen keyboard is up
+  (`--keyboard-inset` above 0) and above 820 px, and sets `--phone-bar-h` from whichever `.phone-bar` is displayed
+  (`Math.ceil(innerHeight - top)`, or 0), so a later second bar or button needs no change here: the undo toast, the
+  unusual toast and the dashboard's bottom padding rise by it, so nothing sits under the bar. Every render calls it (`syncReviewNav()`), and so does every viewport
   resize and scroll: above 820 px it returns before any layout read, and the property is written only when its value
   changes (as `syncPanelMaxHeight()` does).
 - **The sticky stack** on a section screen: the status bar at 0 (the top bar scrolls away), the section header at

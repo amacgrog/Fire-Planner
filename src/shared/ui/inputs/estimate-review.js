@@ -2,7 +2,7 @@
 
 import { computeCountedEstimateIds, dismissEstimateField } from './estimate-badges.js';
 import { revealField } from './reveal-field.js';
-import { syncEditInputsButton } from '../layout/mobile-view.js';
+import { syncPhoneBar } from '../layout/mobile-view.js';
 import { rankedFieldIds } from '../results/guidance.js';
 import { render } from '#country/ui/seam-render';
 
@@ -43,11 +43,11 @@ import { render } from '#country/ui/seam-render';
     const ranked = rankedFieldIds();
     if (reviewingFieldId === null || !ranked.includes(reviewingFieldId)) {
       nav.hidden = true;
-      syncEditInputsButton();
+      syncPhoneBar();
       return;
     }
     nav.hidden = false;
-    syncEditInputsButton();
+    syncPhoneBar();
     document.getElementById('reviewNavCount').textContent =
       `${ranked.length} ${ranked.length === 1 ? 'field' : 'fields'} left`;
     document.getElementById('reviewNavNext').textContent = ranked.length === 1 ? 'Done ✓' : 'Next →';

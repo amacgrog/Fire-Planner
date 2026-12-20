@@ -35,8 +35,8 @@ import { syncPanelMaxHeight } from '../layout/layout-metrics.js';
   }
   // A section with nothing to show: every one of its top-level groups carries the `hidden` attribute (Survivor for a single
   // person: sync-contribution-controls.js hides its one group). Its rail button (the phone's tile) is hidden and it cannot
-  // be the open section.
-  function sectionEmpty(key) {
+  // be the open section. The Layout item has no groups, so it is never empty.
+  export function sectionEmpty(key) {
     const groups = [...document.querySelectorAll('#categoryFields > details.group')].filter((group) => group.dataset.cat === key);
     return groups.length > 0 && groups.every((group) => group.hidden);
   }
@@ -99,13 +99,17 @@ import { syncPanelMaxHeight } from '../layout/layout-metrics.js';
   }
   // A top-level group's `hidden` attribute changed (the household type: the renderers own it). The rail's buttons follow,
   // and when the open section is left with nothing to show Profile opens in its place; the phone's section screen then
-  // goes back to the grid (mobile-view.js listens for `input-section-empty`).
+  // goes back to the grid (mobile-view.js listens for `input-section-empty`). Otherwise a tile appeared or went:
+  // `input-section-shown-change` tells the phone's bottom bar, whose neighbours may have changed.
   function onGroupHidden() {
     if (openSection && sectionEmpty(openSection) && !sectionEmpty('profile')) {
       const from = openSection;
       setOpenSection('profile', { openLone: true });
       document.dispatchEvent(new CustomEvent('input-section-empty', { detail: { from } }));
-    } else applySections();
+    } else {
+      applySections();
+      document.dispatchEvent(new CustomEvent('input-section-shown-change'));
+    }
   }
   // A modal dialog is showing (the wizard): the same test as undo.js's.
   function modalShowing() {

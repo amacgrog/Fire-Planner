@@ -82,7 +82,7 @@ async function endExample(page) {
     window.__test_flushRender();
     window.__test_flushGuidance();
   });
-  await page.click('#planStatusBar');
+  await page.click('#sectionResultsBtn');
 }
 
 // 13. The example card's actions ("Enter your numbers" or "import a saved scenario") stay inside the card at 320, 375 and
@@ -157,6 +157,217 @@ async function headerChecks(browser, file) {
     ok(`14. there is no Results button in the header (${width} px)`, (await page.locator('#panelResultsBtn').count()) === 0);
     await context.close();
   }
+}
+
+// 15. The section screen's bottom bar: ‹ Previous · Results · Next ›, in the grid's order of the displayed tiles.
+const navState = (page) => page.evaluate(() => {
+  const vis = (id) => { const el = document.getElementById(id); return !!el && el.checkVisibility(); };
+  const name = (id) => (vis(id) ? document.querySelector(`#${id} .section-nav-name`).textContent : null);
+  const sec = window.__test_inputSection();
+  return { shown: vis('sectionNav'), prev: name('sectionPrevBtn'), next: name('sectionNextBtn'), h: document.documentElement.style.getPropertyValue('--phone-bar-h'), open: sec.open, phone: sec.phone };
+});
+async function freshPhone(browser, file, viewport = PHONE) {
+  const context = await browser.newContext({ viewport });
+  const page = await context.newPage();
+  page._errors = [];
+  page.on('pageerror', (e) => page._errors.push(e.message));
+  await page.goto('file://' + plannerPath(file));
+  await page.waitForFunction(() => typeof window.__test_flushRender === 'function');
+  await page.evaluate(() => window.__test_flushRender());
+  return { context, page };
+}
+// From a section screen or the grid, through the real back button (a bare __test_phoneScreen leaves history entries that a
+// later Results would step into), then the tile.
+async function openTile(page, key) {
+  if ((await page.evaluate(() => window.__test_inputSection().phone)) === 'section') {
+    await page.click('#panelBackBtn');
+    await page.waitForFunction(() => window.__test_inputSection().phone === 'grid' && history.state && history.state.fp === 'grid');
+  }
+  await page.click(`#categoryRail button[data-cat="${key}"]`);
+}
+// Opens every details of the open section (top-level groups and the ones nested in them).
+const openAllDetails = (page) => page.evaluate(() => {
+  const open = window.__test_inputSection().open;
+  document.querySelectorAll('#categoryFields > details.group').forEach((g) => {
+    if (g.dataset.cat !== open || g.hidden) return;
+    g.open = true;
+    g.querySelectorAll('details').forEach((d) => (d.open = true));
+  });
+});
+async function sectionNavChecks(browser, file) {
+  // 15a. The bar on the Income screen, its ends, and where it is not displayed.
+  let { context, page } = await freshPhone(browser, file);
+  await page.click('#editInputsBtn');
+  await page.click('#categoryRail button[data-cat="income"]');
+  let n = await navState(page);
+  ok('15a. on Income the bar shows: ‹ Timeline · Results · Spending ›', n.shown && n.prev === 'Timeline' && n.next === 'Spending', n);
+  const geo = await page.evaluate(() => {
+    const bar = document.getElementById('sectionNav').getBoundingClientRect();
+    const btns = ['sectionPrevBtn', 'sectionResultsBtn', 'sectionNextBtn'].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return { id, h: r.height, in: r.left >= 0 && r.right <= window.innerWidth && r.top >= 0 && r.bottom <= window.innerHeight }; });
+    return { bottom: bar.bottom, inner: window.innerHeight, want: Math.ceil(window.innerHeight - bar.top) + 'px', got: document.documentElement.style.getPropertyValue('--phone-bar-h'), btns };
+  });
+  ok('15a. the bar sits at the bottom edge, its buttons 44 px or taller and inside the window', geo.bottom <= geo.inner && geo.bottom >= geo.inner - 30 && geo.btns.every((b) => b.h >= 44 && b.in), geo);
+  ok('15a. --phone-bar-h is the bar\'s distance from the window\'s bottom to its top', geo.got === geo.want, geo);
+  await openTile(page, 'profile');
+  n = await navState(page);
+  ok('15a. on Profile there is no Previous', n.shown && n.prev === null && n.next === 'Timeline', n);
+  const lastKey = await page.evaluate(() => [...document.querySelectorAll('#categoryRail button[data-cat]')].filter((b) => !b.hidden).pop().dataset.cat);
+  await openTile(page, lastKey);
+  n = await navState(page);
+  ok(`15a. on the last tile (${lastKey}) there is no Next`, n.shown && n.next === null && n.prev !== null, n);
+  await page.click('#panelBackBtn');
+  await page.waitForFunction(() => history.state && history.state.fp === 'grid');
+  ok('15a. the bar is not displayed on the grid', !(await navState(page)).shown);
+  await page.click('#categoryRail button[data-cat="housing"]');
+  await page.click('#sectionResultsBtn');
+  n = await navState(page);
+  ok('15g. Results goes to the dashboard; the bar is not displayed there', n.phone === 'dashboard' && !n.shown && (await shown(page, '#editInputsBtn')), n);
+  ok('15g. ... and the history is on the dashboard entry', await until(page, () => history.state && history.state.fp === 'dashboard' && history.state.depth === 0));
+  await page.click('#editInputsBtn');
+  await page.click('#categoryRail button[data-cat="housing"]');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await until(page, () => window.innerWidth === 1280);
+  await settle(page);
+  n = await navState(page);
+  ok('15a. at 1280 px with a section open the bar is not displayed and --phone-bar-h is 0px', !n.shown && n.h === '0px', n);
+  await context.close();
+
+  // 15b. Next three times from Profile: Spending, the window at the top, the title focused, no history entry; one back
+  // lands on the grid, another on the dashboard.
+  ({ context, page } = await freshPhone(browser, file));
+  await page.click('#editInputsBtn');
+  await page.click('#categoryRail button[data-cat="profile"]');
+  const len0 = await page.evaluate(() => history.length);
+  const steps = [];
+  for (let i = 0; i < 3; i++) {
+    await openAllDetails(page);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const scrolled = await until(page, () => window.scrollY > 0);
+    await page.click('#sectionNextBtn');
+    const top = await until(page, () => window.scrollY === 0);
+    steps.push(await page.evaluate(() => ({ open: window.__test_inputSection().open, focus: document.activeElement.id, len: history.length })));
+    steps[i].scrolled = scrolled;
+    steps[i].top = top;
+  }
+  ok('15b. three Nexts from Profile: Timeline, Income, Spending', JSON.stringify(steps.map((x) => x.open)) === '["timeline","income","spending"]', steps);
+  ok('15b. ... each from the section\'s end to the window\'s top, the new title focused, no history entry', steps.every((x) => x.scrolled && x.top && x.focus === 'panelSectionTitle' && x.len === len0), { len0, steps });
+  await page.goBack();
+  ok('15b. one back after the Nexts: the grid', await until(page, () => window.__test_inputSection().phone === 'grid'));
+  await page.goBack();
+  ok('15b. ... another: the dashboard', await until(page, () => window.__test_inputSection().phone === 'dashboard'));
+  await context.close();
+
+  // 15c. The keyboard, the review pill, the toasts and a short screen hide the bar or clear it.
+  ({ context, page } = await freshPhone(browser, file));
+  await page.click('#editInputsBtn');
+  await page.click('#categoryRail button[data-cat="income"]');
+  const mb0 = await page.evaluate(() => getComputedStyle(document.querySelector('.panel')).marginBottom);
+  await page.evaluate(() => {
+    Object.defineProperty(window.visualViewport, 'height', { configurable: true, get: () => window.innerHeight - 300 });
+    window.visualViewport.dispatchEvent(new Event('resize'));
+  });
+  n = await navState(page);
+  const mb1 = await page.evaluate(() => getComputedStyle(document.querySelector('.panel')).marginBottom);
+  ok('15c. with the on-screen keyboard up the bar is hidden, --phone-bar-h 0px, the panel\'s bottom space unchanged', !n.shown && n.h === '0px' && mb1 === mb0 && parseFloat(mb0) > 0, { n, mb0, mb1 });
+  await page.evaluate(() => { delete window.visualViewport.height; window.visualViewport.dispatchEvent(new Event('resize')); });
+  ok('15c. ... and it shows again when the keyboard goes down', (await navState(page)).shown);
+  const barTop = (await box(page, '#sectionNav')).top;
+  for (const id of ['undoToast', 'unusualToast']) {
+    await page.evaluate((x) => { document.getElementById(x).hidden = false; }, id);
+    const t = await box(page, '#' + id);
+    ok(`15c. the ${id} does not overlap the bar`, t.bottom <= barTop, { t, barTop });
+    await page.evaluate((x) => { document.getElementById(x).hidden = true; }, id);
+  }
+  await endExample(page);
+  await page.evaluate(() => { window.scrollTo(0, 0); window.__test_flushGuidance(); });
+  await page.click('#reviewEstimatesBtn');
+  n = await navState(page);
+  ok('15c. while the review pill shows the bar is hidden', n.phone === 'section' && (await shown(page, '#reviewNav')) && !n.shown, n);
+  await page.click('#reviewNavClose');
+  ok('15c. the walk closed: the bar is back', await until(page, () => document.getElementById('sectionNav').checkVisibility()));
+  await page.setViewportSize({ width: 667, height: 375 });
+  await until(page, () => window.innerWidth === 667);
+  n = await navState(page);
+  ok('15c. on a phone on its side (667x375) the bar is not displayed', n.phone === 'section' && !n.shown, n);
+  ok(`no page errors (${file}, 15a-c)`, page._errors.length === 0, page._errors);
+  await context.close();
+
+  // 15d. The order follows the household: a single person has no Survivor; a label never names a hidden tile.
+  ({ context, page } = await freshPhone(browser, file));
+  const setSingle = async (single) => {
+    await page.evaluate((want) => { const b = document.getElementById('singlePerson'); if (b.checked !== want) b.click(); window.__test_flushRender(); }, single);
+    await page.waitForFunction((want) => document.getElementById('survivorGroup').hidden === want, single);
+  };
+  const label = (which, want) => until(page, ([w, v]) => { const el = document.getElementById(w); return el.checkVisibility() && el.querySelector('.section-nav-name').textContent === v; }, [which, want]);
+  await page.click('#editInputsBtn');
+  await page.click('#categoryRail button[data-cat="strategy"]');
+  ok('15d. a couple: Strategy\'s Next names Survivor', await label('sectionNextBtn', 'Survivor'));
+  await setSingle(true);
+  ok('15d. made single: Strategy\'s Next names Scenarios', await label('sectionNextBtn', 'Scenarios'), await navState(page));
+  await page.click('#sectionNextBtn');
+  n = await navState(page);
+  ok('15d. ... and goes there; its Previous names Strategy', n.open === 'scenarios' && n.prev === 'Strategy', n);
+  await setSingle(false);
+  ok('15d. a couple again: on Scenarios, Previous names Survivor', await label('sectionPrevBtn', 'Survivor'), await navState(page));
+  await setSingle(true);
+  const stale = await label('sectionPrevBtn', 'Strategy');
+  n = await navState(page);
+  ok('15d. made single while on Scenarios: Previous names Strategy, the screen unchanged', stale && n.phone === 'section' && n.open === 'scenarios', n);
+  await page.click('#sectionPrevBtn');
+  ok('15d. ... and it opens Strategy', (await navState(page)).open === 'strategy');
+  await context.close();
+
+  // 15e / 15g. A query typed, then Next or Results: the query is cleared and the filter is back.
+  ({ context, page } = await freshPhone(browser, file));
+  await page.click('#editInputsBtn');
+  await page.click('#categoryRail button[data-cat="income"]');
+  await page.fill('#fieldSearch', 'rate');
+  ok('15e. a query on Income shows every section\'s matches', await until(page, () => window.__test_inputSection().showAll === true));
+  await page.click('#sectionNextBtn');
+  let q = await page.evaluate(() => ({ q: document.getElementById('fieldSearch').value, ...window.__test_inputSection(),
+    cats: [...new Set([...document.querySelectorAll('#categoryFields > details.group')].filter((g) => g.checkVisibility()).map((g) => g.dataset.cat))] }));
+  ok('15e. ... Next clears it and shows only Spending', q.open === 'spending' && q.showAll === false && q.q === '' && JSON.stringify(q.cats) === '["spending"]', q);
+  await page.fill('#fieldSearch', 'rate');
+  await until(page, () => window.__test_inputSection().showAll === true);
+  await page.click('#sectionResultsBtn');
+  q = await page.evaluate(() => ({ q: document.getElementById('fieldSearch').value, ...window.__test_inputSection() }));
+  ok('15g. with a query typed, Results clears it', q.phone === 'dashboard' && q.q === '' && q.showAll === false, q);
+
+  // 15f. The last field of a long section clears the bar at the page's end.
+  await page.click('#editInputsBtn');
+  await page.click('#categoryRail button[data-cat="spending"]');
+  await openAllDetails(page);
+  await page.mouse.move(200, 400);
+  for (let i = 0; i < 80; i++) await page.mouse.wheel(0, 400);
+  await until(page, () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1);
+  await settle(page);
+  const end = await page.evaluate(() => {
+    const bottoms = [...document.querySelectorAll('#categoryFields .field, #categoryFields .range-field')].filter((f) => f.checkVisibility()).map((f) => f.getBoundingClientRect().bottom);
+    return { last: Math.max(...bottoms), barTop: document.getElementById('sectionNav').getBoundingClientRect().top };
+  });
+  ok('15f. at the end of Spending the last field clears the bar', end.last <= end.barTop, end);
+  await context.close();
+
+  // 15h. At 320 px nothing on any section screen runs past the panel's content edge.
+  ({ context, page } = await freshPhone(browser, file, { width: 320, height: 844 }));
+  await page.click('#editInputsBtn');
+  const keys = await page.evaluate(() => [...document.querySelectorAll('#categoryRail button[data-cat]')].filter((b) => b.checkVisibility()).map((b) => b.dataset.cat));
+  const spill = [];
+  for (const key of keys) {
+    await openTile(page, key);
+    await openAllDetails(page);
+    const r = await page.evaluate(() => {
+      const panel = document.querySelector('.panel'), cs = getComputedStyle(panel), pr = panel.getBoundingClientRect();
+      const right = pr.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
+      const els = [...document.querySelector('.panel-title').children, ...document.querySelectorAll('#sectionNav button'), ...document.querySelectorAll('#categoryFields .field, #layoutList .field')];
+      const out = els.filter((el) => el.checkVisibility() && el.getBoundingClientRect().right > right + 0.5).map((el) => el.id || el.className);
+      return { right, out, nav: document.getElementById('sectionNav').checkVisibility() };
+    });
+    if (r.out.length || !r.nav) spill.push({ key, ...r });
+  }
+  ok('15h. at 320 px on every section screen the header, the bar and every field stay inside the panel', spill.length === 0 && keys.length > 0, spill);
+  ok(`no page errors (${file}, 15d-h)`, page._errors.length === 0, page._errors);
+  await context.close();
 }
 
 async function suite(browser, file) {
@@ -241,7 +452,7 @@ async function suite(browser, file) {
   ok('4. back from the grid: the dashboard', (await screen(page)).phone === 'dashboard');
   await page.click('#editInputsBtn');
   await page.click('#categoryRail button[data-cat="housing"]');
-  await page.click('#planStatusBar');
+  await page.click('#sectionResultsBtn');
   ok('4. Results goes from a section to the dashboard', (await screen(page)).phone === 'dashboard');
   await page.waitForFunction(() => history.state && history.state.fp === 'dashboard', null, { timeout: 3000 }).catch(() => {});
   ok('4. ... and the history is on the dashboard entry, so one more back does not return to the section', await page.evaluate(() => history.state && history.state.fp === 'dashboard' && history.state.depth === 0));
@@ -371,7 +582,7 @@ async function suite(browser, file) {
   await settle(page);
   ok('8. ticking a checkbox that hides fields keeps it in place', near((await box(page, '#singlePerson')).top, t0, 1), { t0, t1: (await box(page, '#singlePerson')).top });
   await page.click('#singlePerson');
-  await page.click('#planStatusBar');
+  await page.click('#sectionResultsBtn');
   await page.mouse.move(200, 400);
   for (let i = 0; i < 80; i++) await page.mouse.wheel(0, 400);
   await until(page, () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1);
@@ -481,7 +692,7 @@ async function suite(browser, file) {
 (async () => {
   const browser = await chromium.launch();
   try {
-    for (const file of ['Planner_US.html', 'Planner_Canada.html']) { await suite(browser, file); await exampleCardChecks(browser, file); await headerChecks(browser, file); }
+    for (const file of ['Planner_US.html', 'Planner_Canada.html']) { await suite(browser, file); await exampleCardChecks(browser, file); await headerChecks(browser, file); await sectionNavChecks(browser, file); }
   } finally {
     await browser.close();
   }

@@ -147,8 +147,9 @@ keep separate data; use scenario export and import to move a plan between copies
   closed, is remembered in this browser. The search box in the panel finds a field in any section, and a link to a field
   (the review walk, a goal answer, a warning) opens its section. When a change that shows the Undo toast (Keep or a claiming Apply, for example; the plan optimizer's plain Apply writes only the stored plan, so it names none) touched
   a field in a section that is not on screen, the toast names the section ("Changed in Strategy."). On a phone the results are the first screen: a fixed "Edit inputs"
-  button opens a grid of twelve tiles (the eleven sections and Layout), a tile opens that section's screen, and the back arrow, "Results" or the
-  phone's back gesture returns. Each dashboard banner (the verdict, the moves, the goal answers, "Fill these in next",
+  button opens a grid of twelve tiles (the eleven sections and Layout), a tile opens that section's screen, "‹ All sections" or the phone's back gesture
+  returns to the grid, and a bar at the bottom of each section has Previous and Next (the neighbouring sections) with Results between
+  them. Each dashboard banner (the verdict, the moves, the goal answers, "Fill these in next",
   "Worth a second look") folds to its headline with the arrow in its corner, remembered in this browser.
 - The results below the tiles: the analysis cards (the bracket search, Market scenario, the Cash flow diagram and Methodology, plus, in the US, When to claim Social
   Security and the plan optimizer) sit as small tiles on one tools shelf, each with a short state line, under the retirement timeline table.

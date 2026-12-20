@@ -466,11 +466,11 @@ async function checkPhone(browser, file) {
     const shows = (q) => { const el = document.querySelector(q); return !!el && el.getClientRects().length > 0; };
     return {
       sec: window.__test_inputSection(), list: shows('#layoutList'), fields: shows('#categoryFields'), back: shows('#panelBackBtn'),
-      results: shows('#panelResultsBtn') && document.getElementById('panelResultsBtn').textContent.trim(), title: document.getElementById('panelSectionTitle').textContent,
+      results: shows('#sectionResultsBtn') && document.getElementById('sectionResultsBtn').textContent.trim(), next: shows('#sectionNextBtn'), title: document.getElementById('panelSectionTitle').textContent,
       sizes: [...document.querySelectorAll('#layoutList .layout-size, #layoutList .layout-note')].some((el) => el.getClientRects().length > 0),
     };
   });
-  ok('15. the Layout tile: the list on a section screen with the back arrow and "Results"', scr.sec.phone === 'section' && scr.sec.open === 'layout' && scr.list && !scr.fields && scr.back && scr.results === 'Results' && scr.title === 'Layout', scr);
+  ok('15. the Layout tile: the list on a section screen with "‹ All sections" and Results on the bottom bar (no Next: Layout is last)', scr.sec.phone === 'section' && scr.sec.open === 'layout' && scr.list && !scr.fields && scr.back && scr.results === 'Results' && !scr.next && scr.title === 'Layout', scr);
   ok('15. no size selects and no size note on the phone', !scr.sizes, scr);
   const phoneIntro = await page.evaluate(() => document.querySelector('#layoutList .layout-intro').innerText);
   ok('15. the phone intro does not promise sizes', !/size/i.test(phoneIntro) && phoneIntro.includes('change their order.'), phoneIntro);

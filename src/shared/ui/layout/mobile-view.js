@@ -1,13 +1,13 @@
-// The phone's screens: the dashboard, the section grid and one section, and the "Edit inputs" button
+// The phone's screens: the dashboard, the section grid and one section, and their fixed bottom bars ("Edit inputs", Previous · Results · Next)
 
 import { hadSavedState } from '../plans/saved-plan.js';
-import { openSection, setOpenSection } from '../inputs/category-rail.js';
+import { openSection, sectionEmpty, sectionLabel, setOpenSection } from '../inputs/category-rail.js';
 import { syncPlanStatusOffsets } from './layout-metrics.js';
 import { render } from '#country/ui/seam-render';
 
   // At 820 px and under the page is one of three screens: the dashboard (the results and a fixed "Edit inputs" button), the
-  // grid of the eleven sections (the rail, laid out as tiles; it replaces <main>) and one section (the panel, with a back
-  // arrow to the grid and a Results button). `phoneScreen` is not saved: a load starts on the dashboard. It is written to
+  // grid of the sections (the rail, laid out as tiles; it replaces <main>) and one section (the panel, with "‹ All sections"
+  // back to the grid at the top and a fixed bar at the bottom: the previous section, Results, the next section). `phoneScreen` is not saved: a load starts on the dashboard. It is written to
   // #appBody's data-phone-screen; #workspace's data-mobile-view stays the internal switch the CSS reads ('dashboard', or
   // 'inputs' for the grid and a section), so a test or a caller that sets it by hand still shows the panel. Above 820 px
   // no CSS reads either attribute.
@@ -43,13 +43,13 @@ import { render } from '#country/ui/seam-render';
     if (body) body.dataset.phoneScreen = screen;
     if (workspace) workspace.dataset.mobileView = screen === 'dashboard' ? 'dashboard' : 'inputs';
     if (!phone()) {
-      syncEditInputsButton();
+      syncPhoneBar();
       return;
     }
     // The charts measure 0 while .content is hidden: redraw once it shows again.
     if (screen === 'dashboard') render();
     syncPlanStatusOffsets();
-    syncEditInputsButton();
+    syncPhoneBar();
     if (screen !== 'dashboard') window.scrollTo(0, 0);
     if (push && screen !== 'dashboard') {
       const depth = screen === 'grid' || from === 'dashboard' ? 1 : 2;
@@ -85,25 +85,73 @@ import { render } from '#country/ui/seam-render';
   export function switchToDashboardTab() {
     if (phoneScreen !== 'dashboard') setMobileView('dashboard');
   }
-  // "Edit inputs" shows on the dashboard only (CSS), and is hidden while the review pill shows, while the on-screen keyboard
-  // is up (a dashboard field is being typed in) and above 820 px. The toasts and the dashboard's bottom padding rise by its
-  // height (--edit-inputs-h), 0 when it is not shown.
-  export function syncEditInputsButton() {
-    const btn = document.getElementById('editInputsBtn');
-    if (!btn) return;
-    const nav = document.getElementById('reviewNav'),
+  // The two fixed bottom bars (class phone-bar): "Edit inputs" on the dashboard and #sectionNav on a section screen (CSS
+  // displays each on its screen only). Both are hidden while the review pill shows (it sits there too) and while the
+  // on-screen keyboard is up (a field is being typed in), and above 820 px; #sectionNav also under the test-only show-all
+  // global, whose root scripts load at 390 px on a section screen and must not find a bar over the window's bottom. The
+  // toasts and the dashboard's bottom padding rise by the displayed bar's distance from the window's bottom to its top
+  // (--phone-bar-h), 0 when none is displayed. On a section screen it also repaints the bar's labels.
+  export function syncPhoneBar() {
+    const btn = document.getElementById('editInputsBtn'),
+      nav = document.getElementById('sectionNav');
+    if (!btn && !nav) return;
+    const review = document.getElementById('reviewNav'),
       inset = parseFloat(document.documentElement.style.getPropertyValue('--keyboard-inset')) || 0;
     const root = document.documentElement.style;
-    // Above 820 px (every render calls this): no layout read, and the property is written once.
+    // Above 820 px (every render calls this): no layout read, nothing painted, and the property is written once.
     if (!phone()) {
-      if (!btn.hidden) btn.hidden = true;
-      if (root.getPropertyValue('--edit-inputs-h') !== '0px') root.setProperty('--edit-inputs-h', '0px');
+      if (btn && !btn.hidden) btn.hidden = true;
+      if (nav && !nav.hidden) nav.hidden = true;
+      if (root.getPropertyValue('--phone-bar-h') !== '0px') root.setProperty('--phone-bar-h', '0px');
       return;
     }
-    btn.hidden = (nav && !nav.hidden) || inset > 0;
+    const covered = (review && !review.hidden) || inset > 0;
+    if (btn && btn.hidden !== covered) btn.hidden = covered;
+    const navHidden = covered || globalThis.__testShowAllSections === true;
+    if (nav && nav.hidden !== navHidden) nav.hidden = navHidden;
+    paintSectionNav();
     // A fixed element has no offsetParent: whether it is displayed is whether it has a box.
-    const h = (btn.getClientRects().length > 0 ? btn.offsetHeight + 14 : 0) + 'px';
-    if (root.getPropertyValue('--edit-inputs-h') !== h) root.setProperty('--edit-inputs-h', h);
+    const bar = [...document.querySelectorAll('.phone-bar')].find((el) => el.getClientRects().length > 0);
+    const h = bar ? Math.ceil(window.innerHeight - bar.getBoundingClientRect().top) + 'px' : '0px';
+    if (root.getPropertyValue('--phone-bar-h') !== h) root.setProperty('--phone-bar-h', h);
+  }
+  // The bar's order: the grid's tiles as shown (the rail's buttons in DOM order, Layout last), less the sections with
+  // nothing to show. It reads the groups' own `hidden` (sectionEmpty), which is current, not the buttons' `hidden`, which
+  // category-rail.js only updates later, from its MutationObserver callback.
+  function sectionOrder() {
+    return [...document.querySelectorAll('#categoryRail button[data-cat]')].map((b) => b.dataset.cat).filter((key) => !sectionEmpty(key));
+  }
+  function paintStep(id, key, prefix) {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    const hide = key === undefined;
+    if (btn.hidden !== hide) btn.hidden = hide;
+    if (hide) return;
+    const name = sectionLabel(key),
+      nameEl = btn.querySelector('.section-nav-name');
+    if (nameEl && nameEl.textContent !== name) nameEl.textContent = name;
+    if (btn.getAttribute('aria-label') !== prefix + name) btn.setAttribute('aria-label', prefix + name);
+  }
+  // Names the open section's neighbours on the bar (a step with none is hidden). Only on the phone's section screen.
+  function paintSectionNav() {
+    if (!phone() || phoneScreen !== 'section') return;
+    const order = sectionOrder(),
+      i = openSection ? order.indexOf(openSection) : -1;
+    paintStep('sectionPrevBtn', i > 0 ? order[i - 1] : undefined, 'Previous section: ');
+    paintStep('sectionNextBtn', i >= 0 ? order[i + 1] : undefined, 'Next section: ');
+  }
+  // Previous (-1) or Next (1): opens the neighbour on the same screen, at the top, its name focused (a screen reader hears
+  // it). No history entry: the back gesture still goes to the grid. A typed query was cleared first (field-search.js).
+  function stepSection(dir) {
+    const order = sectionOrder(),
+      i = openSection ? order.indexOf(openSection) : -1;
+    const key = i < 0 ? undefined : order[i + dir];
+    if (key === undefined) return;
+    setOpenSection(key, { openLone: true });
+    window.scrollTo(0, 0);
+    syncPlanStatusOffsets();
+    paintSectionNav();
+    focusQuiet(document.getElementById('panelSectionTitle'));
   }
   // At 820 px and under a step back through the history would otherwise put back the scroll position saved with the entry,
   // after the caller (the status bar, a goal answer's card link) has already scrolled to what it shows. Above 820 px this
@@ -129,6 +177,13 @@ import { render } from '#country/ui/seam-render';
     document.getElementById('editInputsBtn')?.addEventListener('click', () => showPhoneScreen('grid'));
     document.getElementById('gridBackBtn')?.addEventListener('click', () => back('dashboard'));
     document.getElementById('panelBackBtn')?.addEventListener('click', () => back('grid'));
+    document.getElementById('sectionResultsBtn')?.addEventListener('click', () => back('dashboard'));
+    document.getElementById('sectionPrevBtn')?.addEventListener('click', () => stepSection(-1));
+    document.getElementById('sectionNextBtn')?.addEventListener('click', () => stepSection(1));
+    // The bar's labels follow a section change from elsewhere (a jump to a field, the review walk) and a tile that
+    // appeared or went (the household type).
+    document.addEventListener('input-section-change', paintSectionNav);
+    document.addEventListener('input-section-shown-change', paintSectionNav);
     // A tile tap opens its section's screen; it never closes a section (only the desktop has a closed panel).
     document.getElementById('categoryRail')?.addEventListener('click', (e) => {
       if (!phone()) return;
@@ -148,5 +203,5 @@ import { render } from '#country/ui/seam-render';
       if (target === 'section' && !openSection) target = 'grid';
       showPhoneScreen(target, { push: false });
     });
-    syncEditInputsButton();
+    syncPhoneBar();
   }
