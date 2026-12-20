@@ -391,7 +391,8 @@
        block of the position:fixed expanded chart and Sankey overlay). The main chart's height above 820 px, never expanded. */
     .content.cards-wide{grid-template-columns:repeat(2,minmax(0,1fr))}
     .content.cards-wide>*{grid-column:1/-1}
-    .content.cards-wide>.result-card[data-width="half"]{grid-column:auto}
+    .content.cards-wide>.result-card[data-width="half"]{grid-column:auto;align-self:start}
+    .content.cards-wide>.result-card[data-width="half"] .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
     @media(min-width:821px){#mainChartCard[data-height="compact"]:not(.chart-expanded) .chart-wrap{height:300px}#mainChartCard[data-height="tall"]:not(.chart-expanded) .chart-wrap{height:560px}}
     /* The Layout list (layout-list.js) in the docked panel, shown while Layout is the open panel key (category-rail.js sets the
        panel's data-open): the fields, the search box and the header's dollars note are not shown with it, under the tests'
@@ -414,7 +415,10 @@
     .layout-controls button:disabled{opacity:.35;cursor:default}
     .layout-controls .layout-pin[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
     .layout-size{height:30px;border:1px solid var(--field-border);background:var(--field-bg);border-radius:8px;padding:0 4px;color:var(--ink);font-size:.78rem;font-weight:700}
-    .layout-note{margin:10px 0 12px;font-size:.74rem;line-height:1.35;color:var(--hint)}
+    .layout-note{margin:0 0 8px;font-size:.74rem;line-height:1.35;color:var(--hint)}
+    .layout-text .layout-hint{color:var(--amber-text)}
+    .layout-foot{margin-top:12px}
     .layout-status{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-    /* No size step applies at 820 px and under (D13): the size selects and their note are not displayed there. */
-    @media(max-width:820px){.layout-size,.layout-note{display:none}.layout-list{padding:12px 14px 18px}}
+    /* No size step applies at 820 px and under (D13): the size selects, their notes and the intro's "and size" are not
+       displayed there. */
+    @media(max-width:820px){.layout-size,.layout-note,.layout-intro-sizes,.layout-text .layout-half-note{display:none}.layout-list{padding:12px 14px 18px}}

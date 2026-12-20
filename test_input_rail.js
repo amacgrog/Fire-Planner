@@ -200,13 +200,15 @@ async function checks5to7(browser, file) {
   await page.keyboard.press('Control+b');
   ps = await panelState(page);
   ok('5. Ctrl+B reopens the same section', !ps.closed && JSON.stringify(ps.expanded) === '["housing"]', ps);
-  // Layout is not an input section: opened and closed, Ctrl+B reopens the last input section (Housing), not Layout.
+  // Layout opened and closed: Ctrl+B reopens Layout, the last thing open (owner, 2026-12-20, D19); a section opened after it
+  // is the one Ctrl+B reopens again.
   await page.click('#categoryRail button[data-cat="layout"]');
   await page.click('#categoryRail button[data-cat="layout"]');
   await columnSettled(page, false);
   await page.keyboard.press('Control+b');
   ps = await panelState(page);
-  ok('5. after Layout was opened and closed, Ctrl+B reopens the last input section, not Layout', !ps.closed && JSON.stringify(ps.expanded) === '["housing"]', ps);
+  ok('5. after Layout was opened and closed, Ctrl+B reopens Layout', !ps.closed && JSON.stringify(ps.expanded) === '["layout"]', ps);
+  await page.click('#categoryRail button[data-cat="housing"]');
   await page.evaluate(() => document.getElementById('wizardBtn').click());
   await page.waitForFunction(() => document.getElementById('wizardModal').getClientRects().length > 0);
   await page.keyboard.press('Control+b');

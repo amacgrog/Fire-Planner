@@ -155,6 +155,20 @@ import { render } from '#country/ui/seam-render';
       }
     }
   }
+  // Turns .content's aria-live off until the next animation frame (after the mutation records of the change are delivered): a
+  // card that is moved, or shown again, counts as an addition, so a screen reader could read a whole card. placeCards() calls
+  // it before its first move, setCardHidden(id, false) and resetCardLayout() before they show a card.
+  function quietContent() {
+    const content = document.querySelector('.content');
+    if (!content) return;
+    content.setAttribute('aria-live', 'off');
+    if (livePending) return;
+    livePending = true;
+    requestAnimationFrame(() => {
+      livePending = false;
+      content.setAttribute('aria-live', 'polite');
+    });
+  }
   // After every setter: saved (an all-default layout as null, which keeps the value small), applied, placed, announced.
   function commitCardPrefs() {
     saveLayoutPrefs({
@@ -173,14 +187,18 @@ import { render } from '#country/ui/seam-render';
     return !!cardPrefs?.hidden.has(id);
   }
   // Hides or shows a card (a card whose entry has hide: false is ignored). Hiding an open <details> closes it first, so every
-  // existing `open` check stops drawing it. Showing renders once (the card is drawn for the first time since it was hidden).
+  // existing `open` check stops drawing it. Showing renders once (the card is drawn for the first time since it was hidden),
+  // with .content's aria-live off for that frame.
   export function setCardHidden(id, hidden) {
     const e = entryOf(id);
     if (!e || !e.hide || !cardPrefs || cardPrefs.hidden.has(id) === !!hidden) return;
     if (hidden) {
       if (e.el.tagName === 'DETAILS' && e.el.open) e.el.open = false;
       cardPrefs.hidden.add(id);
-    } else cardPrefs.hidden.delete(id);
+    } else {
+      quietContent();
+      cardPrefs.hidden.delete(id);
+    }
     commitCardPrefs();
     if (!hidden) render();
   }
@@ -246,11 +264,13 @@ import { render } from '#country/ui/seam-render';
     render();
   }
   // Back to the default layout (the `cards` member only; the open section is kept). Not an edit: no undo entry, no toast.
-  // Renders once when a card was hidden or sized (it is drawn again, at its default size).
+  // Renders once when a card was hidden or sized (it is drawn again, at its default size), with .content's aria-live off for
+  // that frame.
   export function resetCardLayout() {
     if (!cardPrefs) return;
     if (isDefaultLayout()) return;
     const redraw = cardPrefs.hidden.size > 0 || Object.keys(cardPrefs.size).length > 0;
+    if (redraw) quietContent();
     cardPrefs = defaultCardPrefs();
     commitCardPrefs();
     if (redraw) render();
@@ -367,16 +387,7 @@ import { render } from '#country/ui/seam-render';
     if (run !== null) top.push(...run.open);
 
     const active = document.activeElement;
-    const beforeMove = () => {
-      content.setAttribute('aria-live', 'off');
-      if (livePending) return;
-      livePending = true;
-      // After the mutation records of the moves are delivered.
-      requestAnimationFrame(() => {
-        livePending = false;
-        content.setAttribute('aria-live', 'polite');
-      });
-    };
+    const beforeMove = quietContent;
     let moved = arrange(content, anchor, top, beforeMove);
     for (const r of runs) if (arrange(r.shelf, null, r.closed, beforeMove)) moved = true;
     const used = new Set(runs.map((r) => r.shelf));
@@ -405,14 +416,14 @@ import { render } from '#country/ui/seam-render';
 
   // Shows a card a link points at: the dashboard on a phone, the card opened and placed (synchronously, so the `toggle` event's
   // own placement later finds nothing to move), scrolled to below the sticky bars and flashed. Returns the element, or null for
-  // a card that is not in this page or whose `hidden` attribute is set (a conditional card that is absent: nothing to scroll to).
+  // a card that is not in this page or whose `hidden` attribute is set (a conditional card that is absent: nothing to scroll to),
+  // checked first, so such a link changes nothing (the phone stays on its screen).
   // A card the person hid (and that is present) is shown again for good (saved); its render() and the card's own `toggle` render (Market scenario,
   // Cash flow diagram, ...) then both run: a harmless double render.
   export function revealCard(id, { flash = true } = {}) {
     const el = document.getElementById(id);
-    if (!el) return null;
+    if (!el || el.hidden) return null;
     setMobileView('dashboard');
-    if (el.hidden) return null;
     if (isCardHidden(id)) setCardHidden(id, false);
     if (el.tagName === 'DETAILS' && !el.open) el.open = true;
     placeCards();

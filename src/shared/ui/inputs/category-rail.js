@@ -6,14 +6,15 @@ import { syncPanelMaxHeight } from '../layout/layout-metrics.js';
   // The open section is saved (layout-prefs.js), unlike the old pill filter: the rail is always on screen above 820 px and
   // the phone's section screen has a way back to the grid, so a saved section cannot strand anyone with groups hidden.
   // Three values, assigned only here: `openSection` (a key, or null when the panel is closed; one value for both widths),
-  // `lastSection` (the last input section opened, never Layout: Ctrl+B and a reload with the panel closed reopen it) and
+  // `lastSection` (the last panel key opened, Layout included: Ctrl+B and a reload with the panel closed reopen it) and
   // `showAll` (the section filter is suspended: a search query is typed, or the test-only global __testShowAllSections is
   // set; never saved).
   export const SECTION_KEYS = ['profile', 'timeline', 'income', 'spending', 'housing', 'assets', 'markets', 'benefits', 'strategy', 'survivor', 'scenarios'];
   // Whether the panel can show `key`: an input section, or the Layout list (layout-list.js), which is not a group of
-  // #categoryFields (a search would display it) but #layoutList beside it. `lastSection` stays an input section: Ctrl+B and a
-  // reload with the panel closed reopen the last input section, never Layout; a reload with Layout open reopens it. A
-  // function, not a second list, so it cannot drift from SECTION_KEYS.
+  // #categoryFields (a search would display it) but #layoutList beside it. `lastSection` may be Layout too (owner, 2026-12-20,
+  // D19): Ctrl+B and a reload with the panel closed reopen Layout when it was the last open. A jump to a field (field search,
+  // revealField) still opens the field's own section, which it names. A function, not a second list, so it cannot drift
+  // from SECTION_KEYS.
   export function isPanelKey(key) {
     return key === 'layout' || SECTION_KEYS.includes(key);
   }
@@ -70,7 +71,7 @@ import { syncPanelMaxHeight } from '../layout/layout-metrics.js';
     if (to && sectionEmpty(to) && !sectionEmpty('profile')) to = 'profile';
     const from = openSection;
     openSection = to;
-    if (SECTION_KEYS.includes(to)) lastSection = to;
+    if (to) lastSection = to;
     applySections();
     if (to !== from && isPanelDocked()) {
       const panel = document.querySelector('.panel');
@@ -114,12 +115,12 @@ import { syncPanelMaxHeight } from '../layout/layout-metrics.js';
     testShowAll = globalThis.__testShowAllSections === true;
     showAll = testShowAll;
     const prefs = layoutPrefs();
-    if (!SECTION_KEYS.includes(prefs.last)) prefs.last = 'profile';
+    if (!isPanelKey(prefs.last)) prefs.last = 'profile';
     lastSection = prefs.last;
     let start = prefs.section;
     if (start !== null && !isPanelKey(start)) start = 'profile';
     setOpenSection(start, { save: false, openLone: true });
-    lastSection = SECTION_KEYS.includes(start) ? start : prefs.last;
+    lastSection = start ?? prefs.last;
     // The groups' `hidden` attribute is set after this (syncControls, and every later household change): the observer's
     // callback runs once the task that changed it has ended.
     if (typeof MutationObserver === 'function') {

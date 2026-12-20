@@ -1,7 +1,7 @@
 // UI check (CI: `npm run test:ui`) of the card preferences and the Layout list (input rail PR 3b), both planners. The numbers
 // are the plan's (docs/superpowers/plans/2026-12-19-input-rail-pr3.md, "Tests (3b)"): 1 the Layout item on the rail (twelve
-// buttons, the list shown in place of the fields, saved and reopened by a reload, Ctrl+B reopening the last input section,
-// never Layout); 2 the rows (page order, titles, the cards that cannot hide, the absent ones greyed with their reason); 3 hide
+// buttons, the list shown in place of the fields, saved and reopened by a reload, Ctrl+B reopening Layout when it was the last
+// open, a jump to a field opening the field's section); 2 the rows (page order, titles, the cards that cannot hide, the absent ones greyed with their reason); 3 hide
 // (by the hook and by the list: a class, the `hidden` attribute untouched, saved under `<storageKey>.layout`, kept by a
 // reload); 4 a hidden card stops drawing (the Cash flow diagram, the claiming card, the overlay); 5 the pins (the list's and
 // the header's, in step; no overlap with the other header buttons); 6 order (Down and Up in the list, focus kept on the row, an arrow that becomes disabled handing focus to the
@@ -86,9 +86,11 @@ async function checkStorage(browser, file) {
   await page.reload();
   await ready(page);
   ok('reload: More results still hidden', !(await shown(page, 'moreResultsCard')) && same((await layout(page)).prefs.hidden, ['moreResultsCard']));
-  await set(page, 'setCardHidden', 'moreResultsCard', false);
+  const liveNow = await page.evaluate(() => { window.__test_cardLayoutSet('setCardHidden', 'moreResultsCard', false); return document.querySelector('.content').getAttribute('aria-live'); });
   await page.evaluate(() => window.__test_flushRender());
   ok('shown again: More results displayed', await shown(page, 'moreResultsCard'));
+  const liveLater = await page.waitForFunction(() => document.querySelector('.content').getAttribute('aria-live') === 'polite', null, { timeout: 5000 }).then(() => true, () => false);
+  ok("shown again: .content's aria-live off for the show, polite again a frame later", liveNow === 'off' && liveLater, liveNow);
   const after = await stored(page, file);
   ok('shown again: an all-default layout is saved as cards: null', after?.cards === null, after);
   const side = await planSide(page, file);
@@ -130,7 +132,9 @@ async function checkReset(browser, file) {
   ok('set up: the sizes are on the cards', same(await page.evaluate(() => [document.getElementById('mainChartCard').dataset.width, document.getElementById('mainChartCard').dataset.height, document.getElementById('sankeyCard').dataset.width]), ['half', 'tall', 'half']));
   const savedMid = await stored(page, file);
   ok('set up: saved', same(savedMid?.cards?.pinned, ['sankeyCard', 'timelineTableCard']) && same(savedMid?.cards?.hidden, ['marketScenarioCard', 'overlayCard']) && same(savedMid?.cards?.size, { mainChartCard: { w: 'half', h: 'tall' }, sankeyCard: { w: 'half' } }), savedMid?.cards);
-  await set(page, 'resetCardLayout');
+  const resetLive = await page.evaluate(() => { window.__test_cardLayoutSet('resetCardLayout'); return document.querySelector('.content').getAttribute('aria-live'); });
+  ok("reset: .content's aria-live off for the reset, polite again a frame later", resetLive === 'off' &&
+    (await page.waitForFunction(() => document.querySelector('.content').getAttribute('aria-live') === 'polite', null, { timeout: 5000 }).then(() => true, () => false)), resetLive);
   await page.evaluate(() => window.__test_flushRender());
   const reset = await layout(page);
   ok('reset: every card back in registry order', same(reset.placed, IDS[file]) && same(reset.prefs.order, IDS[file]), reset.placed);
@@ -234,24 +238,44 @@ async function checkRail(browser, file) {
   await railClick(page, 'layout');
   let st = await showing();
   ok('1. a click on Layout: "Layout" in the header, the list shown; the fields, the search box and the dollars note not', st.open === 'layout' && st.title === 'Layout' && st.list && !st.fields && !st.search && !st.note && st.expanded === 'true', st);
-  ok('1. the last input section stays Housing', st.last === 'housing', st);
+  ok('1. the last panel key is Layout (D19, owner 2026-12-20)', st.last === 'layout', st);
   const saved = await stored(page, file);
-  ok('1. saved as section "layout", last "housing"', saved?.section === 'layout' && saved?.last === 'housing', saved);
+  ok('1. saved as section "layout", last "layout"', saved?.section === 'layout' && saved?.last === 'layout', saved);
+  // Closed with the second click, Ctrl+B reopens Layout (the last thing open); closed again, a click on Housing and a close,
+  // Ctrl+B reopens Housing.
   const closeThenCtrlB = async (what) => {
     await railClick(page, 'layout');
     const closed = await showing();
     ok(`1. ${what}: a second click on Layout closes the panel`, closed.open === null && !closed.list, closed);
     await page.keyboard.press('Control+b');
-    const re = await showing();
-    ok(`1. ${what}: Ctrl+B reopens the last input section (Housing), not Layout`, re.open === 'housing' && re.fields && !re.list && re.title === 'Housing', re);
+    let re = await showing();
+    ok(`1. ${what}: Ctrl+B reopens Layout, the last open`, re.open === 'layout' && re.list && !re.fields && re.title === 'Layout', re);
+    await railClick(page, 'housing');
+    await railClick(page, 'housing');
+    await page.keyboard.press('Control+b');
+    re = await showing();
+    ok(`1. ${what}: Housing opened and closed after it, Ctrl+B reopens Housing`, re.open === 'housing' && re.fields && !re.list && re.title === 'Housing', re);
   };
   await closeThenCtrlB('first visit');
+  await railClick(page, 'layout');
   await railClick(page, 'layout');
   await page.reload();
   await ready(page);
   st = await showing();
-  ok('1. a reload reopens Layout (the last input section still Housing)', st.open === 'layout' && st.title === 'Layout' && st.list && !st.fields && st.last === 'housing', st);
+  ok('1. a reload with the panel closed after Layout: closed, the last panel key still Layout', st.open === null && st.last === 'layout' && !st.list, st);
+  await page.keyboard.press('Control+b');
+  st = await showing();
+  ok('1. ... and Ctrl+B reopens Layout', st.open === 'layout' && st.list && st.title === 'Layout', st);
+  await page.reload();
+  await ready(page);
+  st = await showing();
+  ok('1. a reload reopens Layout', st.open === 'layout' && st.title === 'Layout' && st.list && !st.fields && st.last === 'layout', st);
   await closeThenCtrlB('after the reload');
+  // A jump to a field from the Layout list opens the field's own section (it names it), never Layout.
+  await railClick(page, 'layout');
+  await page.evaluate(() => window.__test_revealField('spending'));
+  st = await showing();
+  ok("1. a jump to a field from Layout opens the field's section (Spending)", st.open === 'spending' && st.fields && !st.list && st.last === 'spending', st);
   ok('no page errors (check 1)', errors.length === 0, errors);
   await ctx.close();
 }
@@ -294,6 +318,12 @@ async function checkList(browser, file) {
   ok('2. no scenario compared: the comparison and overlay rows are absent with the reason',
     ['scenarioCompareCard', 'overlayCard'].every((id) => byId[id].absent && byId[id].when === COMPARE_WHEN), [byId.scenarioCompareCard, byId.overlayCard]);
   ok('2. a row is absent exactly while its card\'s `hidden` attribute is set', rows.every((r) => r.absent === r.cardHidden && (r.when !== null) === r.absent), rows);
+  const described = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#layoutRows > .layout-row')].map((r) => [r.dataset.card, r.querySelector('.layout-show').getAttribute('aria-describedby')])));
+  ok("2. a checkbox is described by its reason or its absent card's line while shown, by nothing otherwise",
+    described.methodologyCard === 'layoutReason-methodologyCard' && described.mainChartCard === 'layoutReason-mainChartCard' &&
+    described.scenarioCompareCard === 'layoutWhen-scenarioCompareCard' && described.overlayCard === 'layoutWhen-overlayCard' && described.sankeyCard === null, described);
+  const intro = await page.evaluate(() => ({ text: document.querySelector('#layoutList .layout-intro').innerText, noteAbove: !!(document.querySelector('#layoutList .layout-note').compareDocumentPosition(document.getElementById('layoutRows')) & Node.DOCUMENT_POSITION_FOLLOWING) }));
+  ok('2. docked: the intro names the sizes, and the Half note sits above the rows', intro.text.includes('order and size.') && intro.noteAbove, intro);
 
   // 3. Hide from the list.
   await page.click(rowSel('moreResultsCard', '.layout-show'));
@@ -332,12 +362,15 @@ async function checkList(browser, file) {
   ok('6. Down on More results: right after the main chart on the page (the next displayed card of its group)', L.placed.indexOf('moreResultsCard') === L.placed.indexOf('mainChartCard') + 1, L.placed);
   ok('6. ... and in the list', same(await rowsNow(page), L.placed), await rowsNow(page));
   ok("6. focus is on the same row's Down button", await active(rowSel('moreResultsCard', '.layout-down')));
+  const nRows = IDS[file].length;
+  ok('6. the status says where it went ("moved down, 3 of N")', (await page.textContent('#layoutStatus')) === `More results moved down, 3 of ${nRows}`, await page.textContent('#layoutStatus'));
   ok('6. Up at the top of its group is disabled (the main chart; the comparison above it is absent)', await page.isDisabled(rowSel('mainChartCard', '.layout-up')));
   await page.focus(rowSel('moreResultsCard', '.layout-up'));
   await page.keyboard.press('Enter');
   L = await layout(page);
   ok('6. Up: More results back above the main chart', L.placed.indexOf('moreResultsCard') < L.placed.indexOf('mainChartCard') && same(await rowsNow(page), L.placed), L.placed);
   ok('6. its Up, now disabled at the top of the group, handed the focus to its Down', (await page.isDisabled(rowSel('moreResultsCard', '.layout-up'))) && (await active(rowSel('moreResultsCard', '.layout-down'))));
+  ok('6. the status after Up: "moved up, 2 of N" (before the main chart; the absent comparison stays first)', (await page.textContent('#layoutStatus')) === `More results moved up, 2 of ${nRows}`, await page.textContent('#layoutStatus'));
 
   // Pin and size from the list (11 below: none of it is the plan).
   await page.click(rowSel('marketScenarioCard', '.layout-pin'));
@@ -358,6 +391,10 @@ async function checkList(browser, file) {
   ok('10. Reset: none hidden or pinned, no size attributes', same(L.prefs, { order: IDS[file], pinned: [], hidden: [], size: {} }) && same(await attrs(page), []), { prefs: L.prefs, attrs: await attrs(page) });
   const resetRows = await page.evaluate(() => [...document.querySelectorAll('#layoutRows > .layout-row')].map((r) => [r.querySelector('.layout-show').checked, r.querySelector('.layout-pin').getAttribute('aria-pressed'), r.querySelector('.layout-width')?.value ?? 'full', r.querySelector('.layout-height')?.value ?? 'standard']));
   ok('10. Reset: every row checked, unpinned, Full and Standard', resetRows.every((r) => same(r, [true, 'false', 'full', 'standard'])), resetRows);
+  // A second Reset (the same text again) clears the status and sets it again a frame later, so it is announced again.
+  const again = await page.evaluate(() => { document.getElementById('layoutResetBtn').click(); return document.getElementById('layoutStatus').textContent; });
+  await page.waitForFunction(() => document.getElementById('layoutStatus').textContent === 'Layout reset', null, { timeout: 5000 }).catch(() => {});
+  ok('10. a second Reset: the status cleared, then "Layout reset" again', again === '' && (await page.textContent('#layoutStatus')) === 'Layout reset', again);
   const sv = await stored(page, file);
   ok('10. Reset: cards null in the stored value, the open section still Layout', sv?.cards === null && sv?.section === 'layout' && (await section(page)).open === 'layout', sv);
 
@@ -435,6 +472,10 @@ async function checkPhone(browser, file) {
   });
   ok('15. the Layout tile: the list on a section screen with the back arrow and "Results"', scr.sec.phone === 'section' && scr.sec.open === 'layout' && scr.list && !scr.fields && scr.back && scr.results === 'Results' && scr.title === 'Layout', scr);
   ok('15. no size selects and no size note on the phone', !scr.sizes, scr);
+  const phoneIntro = await page.evaluate(() => document.querySelector('#layoutList .layout-intro').innerText);
+  ok('15. the phone intro does not promise sizes', !/size/i.test(phoneIntro) && phoneIntro.includes('change their order.'), phoneIntro);
+  const linkAbsent = await page.evaluate(() => ({ shown: window.__test_revealCard('scenarioCompareCard'), sec: window.__test_inputSection() }));
+  ok('15. a link to an absent card changes nothing (still the Layout screen)', linkAbsent.shown === false && linkAbsent.sec.phone === 'section' && linkAbsent.sec.open === 'layout', linkAbsent);
   ok('15. no horizontal overflow on the Layout screen', !(await overflow(page)));
   // 13. The page scrolls here: the checkbox stays within 1 px.
   const box = rowSel('timelineTableCard', '.layout-show');
@@ -593,6 +634,18 @@ async function checkSizes(browser, file) {
   await compareTwo(page);
   await set(page, 'setCardSize', 'mainChartCard', { w: 'half' });
   await set(page, 'setCardSize', 'overlayCard', { w: 'half' });
+  await set(page, 'setCardSize', 'moreResultsCard', { w: 'half' });
+  await page.evaluate(() => { document.getElementById('moreResultsCard').open = true; });
+  // The Half notes: with the panel open (.content under 1,100 px) a Half row says it cannot take effect, its width select
+  // described by the note; a Full row says nothing.
+  await railClick(page, 'layout');
+  const halfNotes = () => page.evaluate(() => Object.fromEntries(['mainChartCard', 'overlayCard', 'moreResultsCard', 'sankeyCard'].map((id) => {
+    const row = document.querySelector(`#layoutRows > .layout-row[data-card="${id}"]`), note = row.querySelector('.layout-half-note');
+    return [id, { shown: note.getClientRects().length > 0, hidden: note.hidden, by: row.querySelector('.layout-width').getAttribute('aria-describedby') }];
+  })));
+  let notes = await halfNotes();
+  ok('7. panel open: the Half rows show their note, described by it; a Full row has none',
+    ['mainChartCard', 'overlayCard', 'moreResultsCard'].every((id) => notes[id].shown && notes[id].by === `layoutHalf-${id}`) && !notes.sankeyCard.shown && notes.sankeyCard.by === null, notes);
   const wideIs = (want) => page.waitForFunction((w) => window.__test_cardLayout().wide === w && document.querySelector('.content').getBoundingClientRect().width >= 1100 === w, want, { timeout: 10000 }).then(() => true, () => false);
   // The panel closed (a click on its open rail item) and its column transition finished.
   await railClick(page, (await section(page)).open);
@@ -614,6 +667,13 @@ async function checkSizes(browser, file) {
   let p = await pair();
   ok('7. the main chart canvas was redrawn at its new (Half) width', await drawnAtWidth());
   ok('7. Half on the main chart and the overlay: side by side (same top, different left)', Math.abs(p.m.top - p.o.top) <= 1 && p.o.left > p.m.left + 100 && p.m.width < p.c * 0.6 && p.o.width < p.c * 0.6, p);
+  const halfStyle = await page.evaluate(() => ({
+    cols: getComputedStyle(document.querySelector('#moreResultsCard .metrics')).gridTemplateColumns.split(' ').length,
+    align: ['mainChartCard', 'overlayCard', 'moreResultsCard'].map((id) => getComputedStyle(document.getElementById(id)).alignSelf),
+  }));
+  ok('7. a Half More results: its figures in two columns; the Half cards align to the top of their row', halfStyle.cols === 2 && halfStyle.align.every((a) => a === 'start'), halfStyle);
+  notes = await halfNotes();
+  ok('7. cards-wide: the Half notes are hidden', ['mainChartCard', 'overlayCard', 'moreResultsCard'].every((id) => notes[id].hidden && notes[id].by === null), notes);
   await railClick(page, 'profile');
   ok('7. the panel open: .content under 1,100 px, no cards-wide', await wideIs(false));
   await page.waitForFunction(() => { const t = document.getElementById('mainChartCard').getBoundingClientRect().width; const same = window.__pw === t; window.__pw = t; return same; }, null, { polling: 100, timeout: 10000 }).catch(() => {});
@@ -699,12 +759,85 @@ async function checkWideAtStart(browser, file) {
   await ctx.close();
 }
 
+// 6 (mouse). Two mouse clicks at one point on a row's Down move its card two places: after a move from a click the panel scrolls
+// by the button's change in top, so the button stays under the pointer (a viewport where the list overflows the panel). Enter
+// on a button scrolls nothing.
+async function checkMouseMoves(browser, file) {
+  console.log(`${file}: 6 (mouse). Up / Down from the mouse`);
+  const { ctx, page, errors } = await open(browser, file, undefined, { width: 1400, height: 520 });
+  await railClick(page, 'layout');
+  const range = await page.evaluate(() => { const p = document.querySelector('.panel'); return p.scrollHeight - p.clientHeight; });
+  ok('6m. set up: the list overflows the panel by more than four rows', range > 4 * 50, range);
+  const down = rowSel('moreResultsCard', '.layout-down');
+  const r0 = await rectOf(page, down);
+  const x = r0.left + r0.width / 2, y = r0.top + r0.height / 2;
+  const under = () => page.evaluate(([px, py, q]) => document.elementFromPoint(px, py)?.closest('button') === document.querySelector(q), [x, y, down]);
+  await page.mouse.click(x, y);
+  ok('6m. after the first click its Down is still under the pointer', await under());
+  await page.mouse.click(x, y);
+  ok('6m. ... and after the second', await under());
+  const order = (await layout(page)).prefs.order;
+  ok('6m. two clicks at one point: More results moved two places (past the main chart, then past the table)',
+    same(order.slice(0, 5), ['scenarioCompareCard', 'mainChartCard', 'overlayCard', 'timelineTableCard', 'moreResultsCard']), order);
+  ok('6m. the panel scrolled, the window did not', (await page.evaluate(() => document.querySelector('.panel').scrollTop)) > 0 && (await page.evaluate(() => window.scrollY)) === 0);
+  const top0 = await page.evaluate(() => document.querySelector('.panel').scrollTop);
+  await page.focus(rowSel('moreResultsCard', '.layout-up'));
+  await page.keyboard.press('Enter');
+  const afterEnter = { at: (await layout(page)).prefs.order.indexOf('moreResultsCard'), top: await page.evaluate(() => document.querySelector('.panel').scrollTop) };
+  ok('6m. Enter on Up: moved back before the table, the panel not scrolled', afterEnter.at === 3 && afterEnter.top === top0, { afterEnter, top0 });
+  ok('no page errors (check 6m)', errors.length === 0, errors);
+  await ctx.close();
+}
+
+// 16 (US). The plan optimizer hidden while a plan is applied: its row says so, its checkbox described by the hint; the hint
+// follows the plan being applied and cleared, and goes when the card is shown again.
+async function checkAppliedHint(browser, file) {
+  console.log(`${file}: 16. the applied-plan hint`);
+  const { ctx, page, errors } = await open(browser, file);
+  await railClick(page, 'layout');
+  const hint = () => page.evaluate(() => {
+    const row = document.querySelector('#layoutRows > .layout-row[data-card="planOptimizerCard"]'), h = row.querySelector('.layout-hint');
+    return { shown: h.getClientRects().length > 0, text: h.textContent, by: row.querySelector('.layout-show').getAttribute('aria-describedby') };
+  });
+  // A real render (the spending box's input and change, as typing does; the box is in another section, not displayed).
+  const renderNow = (v) => page.evaluate((val) => {
+    const el = document.getElementById('spending');
+    el.value = String(val);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    window.__test_flushRender();
+  }, v);
+  const hintIs = (want) => page.waitForFunction((w) => document.querySelector('#layoutRows > .layout-row[data-card="planOptimizerCard"] .layout-hint').hidden === !w, want, { timeout: 5000 }).then(() => true, () => false);
+  await page.click(rowSel('planOptimizerCard', '.layout-show'));
+  ok('16. hidden with no plan applied: no hint', (await hintIs(false)) && !(await hint()).shown);
+  await page.evaluate(() => window.__test_editState((s) => {
+    s.storedPlan = { v: 1, plan: window.__test_planForState(), objective: 'endValue', mult: null, madeFor: 'x', taxYear: 2026, summary: { gain: 100, success: { hist: [0.9, null], mc: [0.8, 0.85] } } };
+  }));
+  await renderNow(71000);
+  ok('16. a plan applied: the status line is shown', await page.evaluate(() => !document.getElementById('planOptimizerStatus').hidden));
+  let h = (await hintIs(true)) && (await hint());
+  ok('16. ... the row shows the hint, its checkbox described by it', h && h.shown && h.text === 'A plan is applied — show this card to clear it' && h.by === 'layoutHint-planOptimizerCard', h);
+  await page.evaluate(() => window.__test_clearStoredPlan());
+  ok('16. the plan cleared: the hint goes, the description with it', (await hintIs(false)) && (await hint()).by === null, await hint());
+  await page.evaluate(() => window.__test_editState((s) => {
+    s.storedPlan = { v: 1, plan: window.__test_planForState(), objective: 'endValue', mult: null, madeFor: 'x', taxYear: 2026, summary: { gain: 100, success: { hist: [0.9, null], mc: [0.8, 0.85] } } };
+  }));
+  await renderNow(72000);
+  ok('16. applied again: the hint is back', await hintIs(true));
+  await page.click(rowSel('planOptimizerCard', '.layout-show'));
+  ok('16. the card shown again: no hint', (await hintIs(false)) && (await hint()).by === null, await hint());
+  ok('no page errors (check 16)', errors.length === 0, errors);
+  await ctx.close();
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
     for (const file of Object.keys(IDS)) {
       await checkRail(browser, file);
       await checkList(browser, file);
+      await checkMouseMoves(browser, file);
+      if (file === 'Planner_US.html') await checkAppliedHint(browser, file);
       await checkHiddenLink(browser, file);
       await checkPhone(browser, file);
       await checkStorage(browser, file);
