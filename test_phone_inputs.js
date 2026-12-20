@@ -85,6 +85,44 @@ async function endExample(page) {
   await page.click('#panelResultsBtn');
 }
 
+// 13. The example card's actions ("Enter your numbers" or "import a saved scenario") stay inside the card at 320, 375 and
+// 390 px, on the dashboard and on a section screen (the card is in <main>, outside .content), and are 38 px or taller;
+// above 820 px they stay on one line. Containment, not page overflow: html, body and the phone's .panel are
+// overflow-x:clip, so scrollWidth never sees it.
+const cardActions = (page) => page.evaluate(() => {
+  const card = document.getElementById('firstRunBanner'), cs = getComputedStyle(card), r = card.getBoundingClientRect();
+  const left = r.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft), right = r.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
+  const btn = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return { left: b.left, right: b.right, h: b.height, cy: b.top + b.height / 2 }; };
+  return { shown: card.checkVisibility(), left, right, a: btn('firstRunGetStartedBtn'), b: btn('firstRunImportBtn') };
+});
+async function exampleCardChecks(browser, file) {
+  for (const width of [320, 375, 390]) {
+    const context = await browser.newContext({ viewport: { width, height: 844 } });
+    const page = await context.newPage();
+    await page.goto('file://' + plannerPath(file));
+    await page.waitForFunction(() => typeof window.__test_flushRender === 'function');
+    await page.evaluate(() => window.__test_flushRender());
+    for (const where of ['dashboard', 'section']) {
+      if (where === 'section') {
+        await page.click('#editInputsBtn');
+        await page.click('#categoryRail button[data-cat="income"]');
+      }
+      const c = await cardActions(page);
+      const inside = (x) => x.left >= c.left - 0.5 && x.right <= c.right + 0.5;
+      ok(`13. the example card's actions stay inside the card at ${width} px (${where})`, c.shown && inside(c.a) && inside(c.b), c);
+      ok(`13. ... are 38 px or taller (${width} px, ${where})`, c.a.h >= 38 && c.b.h >= 38, c);
+    }
+    await context.close();
+  }
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  await page.goto('file://' + plannerPath(file));
+  await page.waitForFunction(() => typeof window.__test_flushRender === 'function');
+  const c = await cardActions(page);
+  ok('13. above 820 px the actions stay on one line', c.shown && Math.abs(c.a.cy - c.b.cy) < Math.min(c.a.h, c.b.h) / 2, c);
+  await context.close();
+}
+
 async function suite(browser, file) {
   console.log(`\n== ${file} ==`);
   const { context, page } = await openPage(browser, file);
@@ -406,7 +444,7 @@ async function suite(browser, file) {
 (async () => {
   const browser = await chromium.launch();
   try {
-    for (const file of ['Planner_US.html', 'Planner_Canada.html']) await suite(browser, file);
+    for (const file of ['Planner_US.html', 'Planner_Canada.html']) { await suite(browser, file); await exampleCardChecks(browser, file); }
   } finally {
     await browser.close();
   }
