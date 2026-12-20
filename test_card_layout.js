@@ -769,6 +769,8 @@ async function checkMouseMoves(browser, file) {
   const range = await page.evaluate(() => { const p = document.querySelector('.panel'); return p.scrollHeight - p.clientHeight; });
   ok('6m. set up: the list overflows the panel by more than four rows', range > 4 * 50, range);
   const down = rowSel('moreResultsCard', '.layout-down');
+  // Late text (the verdict's history line, ~500 ms after a render) changes heights: let it land before measuring.
+  await page.evaluate(() => { window.__test_flushRender?.(); window.__test_flushVerdictHist?.(); });
   // The panel may still be sliding in (a slow runner): measure the button once it holds still over a few frames, or the click
   // lands where it used to be.
   await page.waitForFunction((q) => {
@@ -787,9 +789,14 @@ async function checkMouseMoves(browser, file) {
     return e ? `${e.tagName}#${e.id}.${e.className} "${(e.textContent || '').trim().slice(0, 40)}" at ${px},${py}` : `nothing at ${px},${py}`;
   }, [x, y]));
   await page.mouse.click(x, y);
-  ok('6m. after the first click its Down is still under the pointer', await under());
+  const where = () => page.evaluate(([px, py, q]) => {
+    const e = document.elementFromPoint(px, py), b = document.querySelector(q).getBoundingClientRect();
+    return { at: e ? `${e.tagName}.${e.className} "${(e.textContent || '').trim().slice(0, 30)}"` : null, down: [b.left, b.top, b.width, b.height],
+      panelTop: document.querySelector('.panel').scrollTop, order: window.__test_cardLayout().prefs.order.slice(0, 5) };
+  }, [x, y, down]);
+  ok('6m. after the first click its Down is still under the pointer', await under(), await where());
   await page.mouse.click(x, y);
-  ok('6m. ... and after the second', await under());
+  ok('6m. ... and after the second', await under(), await where());
   const order = (await layout(page)).prefs.order;
   ok('6m. two clicks at one point: More results moved two places (past the main chart, then past the table)',
     same(order.slice(0, 5), ['scenarioCompareCard', 'mainChartCard', 'overlayCard', 'timelineTableCard', 'moreResultsCard']), order);
