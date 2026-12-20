@@ -559,7 +559,7 @@ async function checkPins(browser, file) {
   ok('5. focus stays on the header pin', await page.evaluate(() => document.activeElement === document.querySelector('#mainChartCard .card-pin')));
   const r = await rectOf(page, '#mainChartCard .card-pin');
   const barBottom = await page.evaluate(() => { const b = document.getElementById('planStatusBar'); return b.getClientRects().length ? b.getBoundingClientRect().bottom : 0; });
-  ok('5. the header pin scrolled its card into view', r.top >= 0 && r.bottom <= 900 && r.height > 0, { r, barBottom });
+  ok('5. the header pin scrolled its card into view', r.top >= barBottom - 1 && r.bottom <= 900 && r.height > 0, { r, barBottom });
   ok('5. header and list agree: pinned (aria-pressed true), label "Unpin"', same(await pressed('mainChartCard'), ['true', 'true']) && same(await pressed('sankeyCard'), ['true', 'true']) &&
     (await page.getAttribute('#mainChartCard .card-pin', 'aria-label')) === 'Unpin');
   const others = await page.evaluate(() => {
@@ -580,7 +580,8 @@ async function checkPins(browser, file) {
     sum = await rectOf(page, '#sankeyCard > summary');
   ok("5. the open Cash flow diagram: its pin and its ⤢ do not intersect", pin.width > 0 && exp.width > 0 && !meet(pin, exp), { pin, exp });
   ok("5. ... and the summary's text stops before the ⤢ (its padding)", sum.right - 92 <= exp.left + 0.5, { sum, exp });
-  ok('5. a closed tile carries no pin', await page.evaluate(() => [...document.querySelectorAll('.tool-shelf > details:not([open]) > .card-pin')].every((b) => b.getClientRects().length === 0)));
+  const closedTiles = await page.evaluate(() => { const tiles = [...document.querySelectorAll('.tool-shelf > details:not([open])')]; return { n: tiles.length, shown: tiles.filter((t) => [...t.querySelectorAll(':scope > .card-pin')].some((b) => b.getClientRects().length > 0)).length }; });
+  ok('5. a closed tile carries no pin (and there are closed tiles to check)', closedTiles.n > 0 && closedTiles.shown === 0, closedTiles);
   ok('no page errors (check 5)', errors.length === 0, errors);
   await ctx.close();
 }
@@ -603,12 +604,21 @@ async function checkSizes(browser, file) {
   };
   // The column transition can still move the cards: wait until two reads agree.
   await page.waitForFunction(() => { const t = document.getElementById('mainChartCard').getBoundingClientRect().width; const same = window.__pw === t; window.__pw = t; return same; }, null, { polling: 100, timeout: 10000 }).catch(() => {});
+  // The chart's canvas is redrawn at its wrap's width (projection-chart.js: canvas.width = max(600, rect.width * dpr), dpr capped
+  // at 2; the plan's "canvas.width / dpr equals max(600, wrap width)" is that with dpr 1). Polled: the redraw is a frame after the flip.
+  const drawnAtWidth = () =>
+    page.waitForFunction(() => {
+      const canvas = document.getElementById('chart'), dpr = Math.min(2, window.devicePixelRatio || 1);
+      return Math.abs(canvas.width - Math.max(600, canvas.getBoundingClientRect().width * dpr)) <= 1;
+    }, null, { timeout: 5000 }).then(() => true, () => false);
   let p = await pair();
+  ok('7. the main chart canvas was redrawn at its new (Half) width', await drawnAtWidth());
   ok('7. Half on the main chart and the overlay: side by side (same top, different left)', Math.abs(p.m.top - p.o.top) <= 1 && p.o.left > p.m.left + 100 && p.m.width < p.c * 0.6 && p.o.width < p.c * 0.6, p);
   await railClick(page, 'profile');
   ok('7. the panel open: .content under 1,100 px, no cards-wide', await wideIs(false));
   await page.waitForFunction(() => { const t = document.getElementById('mainChartCard').getBoundingClientRect().width; const same = window.__pw === t; window.__pw = t; return same; }, null, { polling: 100, timeout: 10000 }).catch(() => {});
   p = await pair();
+  ok('7. ... the main chart canvas was redrawn at its full width', await drawnAtWidth());
   ok('7. ... both full width, one above the other', Math.abs(p.m.width - p.c) <= 1 && Math.abs(p.o.width - p.c) <= 1 && p.o.top > p.m.bottom, p);
   const heightIs = async (h, px) => {
     await set(page, 'setCardSize', 'mainChartCard', { h });

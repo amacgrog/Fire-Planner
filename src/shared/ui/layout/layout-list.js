@@ -78,7 +78,8 @@ import { cardEntries, cardPrefs, canMoveCard, isCardHidden, moveCard, pinIcon, r
     return [...pinned, ...cardPrefs.order.filter((id) => have.has(id) && !pinnedSet.has(id))];
   }
   // Sets every row's values and puts the rows in page order (moving only a row whose previous sibling is wrong). The focus a
-  // row move takes away comes back (preventScroll); an arrow that became disabled hands it to the other arrow of its row.
+  // row move takes away comes back (preventScroll); an arrow that became disabled hands it to the other arrow of its row, or
+  // to its pin when both are disabled.
   function syncRows() {
     if (!rows) return;
     const active = document.activeElement;
