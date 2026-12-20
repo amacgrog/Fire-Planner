@@ -2,11 +2,10 @@
 
 **Status:** design, from the owner's ten decisions of 2026-12-20 (recorded below), written after the phone clean-up PR
 (#189, US V260 / Canada V125) merged. Two PRs: **A, the declutter**, then **B, Explore**. Each PR gets its own plan
-(`docs/superpowers/plans/`), reviewed on Opus before it is built. Open questions for the owner are at the end; each has a
-recommendation the plans follow unless the owner says otherwise.
+(`docs/superpowers/plans/`), reviewed on Opus before it is built. The owner answered the last five questions on 2026-12-20 (all
+as recommended; see the end).
 
-**Scope: the phone only** (the 820 px breakpoint and below, where `phoneScreen` exists). Above 820 px nothing changes,
-unless Q1 says otherwise.
+**Scope: the phone only** (the 820 px breakpoint and below, where `phoneScreen` exists). Above 820 px nothing changes (Q1).
 
 ## What the owner asked (2026-12-20, from two screenshots of the live US V258 build on a phone)
 
@@ -167,7 +166,7 @@ control is reached through its new place.
   - it becomes a labelled button ("Chart options ▾" / "▴"), not a bare chevron, and sits under the view toggle row;
   - `#chartGroupRow` moves out of what it hides.
 - The chart's title and subtitle (`#chartTitle`, `#chartSub`) keep their text; on the phone `#chartSub` is one line,
-  cut with an ellipsis, its full text on tap (or in the title's info tip: the plan picks one).
+  cut with an ellipsis, its full text on a tap of it (Q3).
 - The expand button (`#chartExpandBtn`) stays.
 
 ### A8. Not changed by PR A
@@ -251,7 +250,7 @@ The inputs grid (but the Layout tile), section screens and their bottom bar, the
 phone line, `docs/reference.md`'s C3 row; each PR bumps both badges (PR A: US V261 / Canada V126 unless taken; PR B the
 next pair).
 
-## Questions for the owner (with the plans' default)
+## Questions for the owner (answered 2026-12-20: every default taken)
 
 1. **Phone only?** The ⋯ menu, the goals pop-up, the compact tiles and Chart options apply at 820 px and below; the
    desktop keeps its top bar, its chips and its full tiles. *Default: phone only.*
