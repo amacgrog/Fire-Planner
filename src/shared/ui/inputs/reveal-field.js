@@ -37,6 +37,9 @@ import { setMobileView } from '../layout/mobile-view.js';
     // offers only start / center / end / nearest) a frame after the groups opened, or, when this opened a closed docked panel,
     // once its column has finished growing (300 ms at most).
     const land = () => {
+      // The field is no longer displayed: something left its screen in the frame since (a goal answer's card link, the
+      // status bar). Its rectangle is then all zeros, and scrolling by it would cancel the scroll to what is shown instead.
+      if (fieldEl.getClientRects().length === 0) return;
       const isMobile = window.matchMedia('(max-width:820px)').matches;
       const scrollEl = isMobile ? null : document.querySelector('.panel');
       const delta = fieldEl.getBoundingClientRect().top - fieldLandingTop(scrollEl);
