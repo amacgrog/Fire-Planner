@@ -1,7 +1,7 @@
 // The plan status bar: paints the text it is given and wires it
 
 import { setMobileView, showPhoneScreen } from '../layout/mobile-view.js';
-import { syncPanelMaxHeight, syncPlanStatusOffsets } from '../layout/layout-metrics.js';
+import { syncPanelMaxHeight, syncPlanStatusOffsets, syncTopbarHeight } from '../layout/layout-metrics.js';
 
   let planStatusLastText = null,
     planStatusUpdatedTimer = null,
@@ -80,14 +80,22 @@ import { syncPanelMaxHeight, syncPlanStatusOffsets } from '../layout/layout-metr
     // The panel's open and close transition resizes .content every frame; a pure move (main's padding) is caught on resize.
     if (content && window.ResizeObserver) new ResizeObserver(syncStatusBarPlace).observe(content);
     // The bar's own height moves while its "Updated just now" line animates and when its text rewraps (the content column
-    // changes width as the panel opens or closes): the phone's sticky section header and search bar sit at that height, and
-    // the verdict observer's root margin includes it, so re-measure both on every change rather than on repaints alone.
-    const barEl = document.getElementById('planStatusBar');
+    // changes width as the panel opens or closes), and the top bar's height moves when its buttons wrap or unwrap (a window
+    // near a wrap width, or a label that changes after start-up). Everything stuck under them reads those heights: the
+    // panel's top and height (--topbar-h), the phone's sticky section header and search bar, the verdict observer's root
+    // margin. So re-measure on every change of either, not on repaints alone.
+    const barEl = document.getElementById('planStatusBar'),
+      topbarEl = document.querySelector('.topbar');
     if (barEl && window.ResizeObserver) {
-      new ResizeObserver(() => {
+      const ro = new ResizeObserver(() => {
+        syncTopbarHeight();
         syncPlanStatusOffsets();
         syncStatusBarObserver();
-      }).observe(barEl);
+        syncPanelMaxHeight();
+      });
+      // The border box: what the offsets read (offsetHeight), padding included.
+      ro.observe(barEl, { box: 'border-box' });
+      if (topbarEl) ro.observe(topbarEl, { box: 'border-box' });
     }
     syncStatusBarObserver();
     document.getElementById('planStatusBar').addEventListener('click', () => {

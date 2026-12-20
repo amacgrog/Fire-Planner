@@ -663,16 +663,20 @@ async function checks16to22(browser, file) {
     await page.mouse.move(900, 500);
     for (let i = 0; i < 15; i++) await page.mouse.wheel(0, 100);
     await scrollSettled(page);
+    // These steps can reach the end of the page (how far depends on the fonts), where a sticky element is pushed up by the
+    // end of its container, as it should be: step back up 500 px first, so both readings are taken mid-page, stuck.
+    await page.mouse.wheel(0, -500);
+    await scrollSettled(page);
     const tb = await box(page, '.topbar');
     const r1 = await box(page, '#categoryRail'), p1 = closed ? null : await box(page, '.panel');
     const at1 = await layoutAt(page);
-    await page.mouse.wheel(0, 200);
+    await page.mouse.wheel(0, -150);
     await scrollSettled(page);
-    await page.mouse.wheel(0, 200);
+    await page.mouse.wheel(0, -150);
     await scrollSettled(page);
     const r2 = await box(page, '#categoryRail'), p2 = closed ? null : await box(page, '.panel');
     ok(`16. (${label}) wheeled: the rail is stuck under the top bar, its bottom at the window's bottom`, near(r1.top, tb.bottom) && near(r2.top, tb.bottom) && near(r1.bottom, 900) && near(r2.bottom, 900), { r1, r2, tb: tb.bottom });
-    if (!closed) ok(`16. (${label}) the panel's top is stable over two more wheel steps`, near(p1.top, p2.top), { p1: p1.top, p2: p2.top, at1, at2: await layoutAt(page) });
+    if (!closed) ok(`16. (${label}) the panel's top is stable over two more wheel steps, mid-page`, near(p1.top, p2.top), { p1: p1.top, p2: p2.top, at1, at2: await layoutAt(page) });
     // 19. The status bar over the results only.
     const bar = await box(page, '#planStatusBar'), content = await box(page, '.content');
     const shown = await page.evaluate(() => getComputedStyle(document.getElementById('planStatusBar')).visibility === 'visible');
