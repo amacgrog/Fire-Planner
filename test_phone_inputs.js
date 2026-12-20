@@ -35,6 +35,22 @@ const screen = (page) => page.evaluate(() => ({
 }));
 const shown = (page, sel) => page.evaluate((q) => { const el = document.querySelector(q); return !!el && el.checkVisibility(); }, sel);
 const box = (page, sel) => page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; }, sel);
+// The status bar, the section header and the search bar, read in one evaluate once the bar is at rest. Its "Updated just now"
+// line animates max-height for 0.3 s when the text changes (the historical backtest lands after the settle) and when it goes
+// 3 s later, and --mobile-sticky-h follows through the bar's ResizeObserver, which runs after layout and before paint: a read
+// mid-transition, or after a height change before the next frame's observers, can see the bar a few px off the header,
+// though no painted frame does. So this waits (3 s at most) for no running transition in the bar and the variable equal to
+// the bar's offsetHeight, read just after a frame; a variable that stays stale still fails the check after the wait.
+const stackBoxes = (page) => page.evaluate(() => new Promise((resolve) => {
+  const t0 = performance.now(), root = document.documentElement.style, bar = document.getElementById('planStatusBar');
+  const box = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
+  const read = () => {
+    const rest = bar.getAnimations({ subtree: true }).length === 0 && root.getPropertyValue('--mobile-sticky-h') === bar.offsetHeight + 'px';
+    if (rest || performance.now() - t0 > 3000) resolve({ bar: box('#planStatusBar'), head: box('.panel-title'), search: box('.field-search-wrap') });
+    else requestAnimationFrame(() => setTimeout(read, 0));
+  };
+  requestAnimationFrame(() => setTimeout(read, 0));
+}));
 const near = (a, b, tol = 1.5) => Math.abs(a - b) <= tol;
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
 // Waits until the page has stopped scrolling and laying out (scrollY and the page's height unchanged over 8 frames; 3 s at most).
@@ -114,7 +130,7 @@ async function suite(browser, file) {
   for (let i = 0; i < 8; i++) await page.mouse.wheel(0, 150);
   await settle(page);
   for (let step = 0; step < 3; step++) {
-    const bar = await box(page, '#planStatusBar'), head = await box(page, '.panel-title'), search = await box(page, '.field-search-wrap');
+    const { bar, head, search } = await stackBoxes(page);
     ok(`5. wheel step ${step}: status bar at 0, header under it, search bar under the header`, near(bar.top, 0) && near(head.top, bar.bottom) && near(search.top, head.bottom), { bar, head, search });
     await page.mouse.wheel(0, 200);
     await settle(page);
