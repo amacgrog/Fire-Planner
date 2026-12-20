@@ -88,7 +88,7 @@ size controls and scroll compensation, the storage's `v` and `Set`, the ResizeOb
 | D9 | The Layout item | A twelfth panel key, `layout`, with a `button[data-cat="layout"]` after Scenarios at the bottom of the rail and a twelfth phone tile. The list is not a group in `#categoryFields` (a search would display it); it is `#layoutList`, a sibling in `.panel-body`. |
 | D10 | Hide | The class `card-user-hidden` (never the `hidden` attribute, which the renderers own). Hiding an open `<details>` card closes it, so every existing `open` check (the renderers, the claiming search, the stale marks) stops drawing it with no new check. Of the three div cards that can hide, the timeline table is cheap and is still drawn while hidden; the scenario comparison and overlay run one projection per compared scenario (`scenario-comparison.js:52-55`), so their work is skipped while user-hidden, but not their `hidden` writes: in `renderScenarioComparison()` the `compareCard.hidden = …` line (`:133`) and the `renderOverlayChart(active)` call (`:134`) always run, and only `computeScenarioMetrics` and the rows are skipped while `#scenarioCompareCard` is user-hidden; in `renderOverlayChart()` the `card.hidden` writes (`:48-51`) always run, and only the series and the canvas are skipped while `#overlayCard` is user-hidden. (The `hidden` attribute must stay current: the list's absent rows and `revealCard` read it.) Un-hiding renders once. |
 | D11 | Where pin lives | A pin button in the header of every card that is showing its body (a div card, an open `<details>`), and in the Layout list. Hide is in the list only, so a hide is undone where it was done. No control on a shelf tile or a closed bar. |
-| D12 | Pin and order | Two lists: `order` (every card, the slot of a pinned one kept) and `pinned` (pin order). The page shows the pinned cards first, then the rest of `order`; Up and Down move a card within its group (among the pinned, or among the rest); unpinning returns it to its kept slot. |
+| D12 | Pin and order | Two lists: `order` (every card, the slot of a pinned one kept) and `pinned` (pin order). The page shows the pinned cards first, then the rest of `order`; Up and Down move a card within its group (among the pinned, or among the rest) past the next card of the group that is displayed now (`isCardDisplayed`: no `hidden` attribute, not user-hidden), by remove-and-insert, so the cards passed over keep their places (`[more, compare (absent), main]` and Down give `[compare, main, more]`); with no displayed neighbour nothing changes (as built in step 4, after review); unpinning returns it to its kept slot. |
 | D13 | Sizes | Width Full or Half for the main chart, Scenario overlay, More results, Market scenario and Cash flow diagram (the tables stay full); Half takes effect only while `.content` is at least 1,100 px wide, and it applies to an open tool too (an open tool is a direct child of `.content`; "full width below the shelf" in D4 means its default). The main chart's height Compact (300 px), Standard (390 px, today's) or Tall (560 px), above 820 px only and never while the chart is expanded. Two attributes, `data-width` and `data-height`, in place of the design's one `data-size` (the two steps are independent). Known limit: the canvases are drawn at least 600 px wide (`projection-chart.js:16`, `scenario-comparison.js:63`), so at a device pixel ratio of 1 a Half chart about 520-540 px wide is squeezed 10-15% horizontally, as on a phone today; checked by eye, not fixed here. |
 | D14 | Width detection | A ResizeObserver on `.content` toggles `.content.cards-wide`, not a container query (container queries imply layout containment, which would make `.content` the containing block of the expanded chart and the Sankey overlay, both `position:fixed`). |
 | D15 | Conditional cards in the list | Listed with their controls working, greyed, with the reason while absent ("Shown while you compare scenarios"). |
@@ -437,10 +437,12 @@ export function loadCardPrefs() {}                 // from layoutPrefs().cards, 
 export function isCardHidden(id) {}
 export function setCardHidden(id, hidden) {}       // ignores a card whose entry has hide: false
 export function setCardPinned(id, pinned) {}
-export function moveCard(id, dir) {}               // dir -1 | 1, within its group (D12); returns whether it moved
+export function isCardDisplayed(id) {}             // in the page, no `hidden` attribute, not user-hidden
+export function canMoveCard(id, dir) {}            // a displayed neighbour in its group exists (the list's Up / Down use it)
+export function moveCard(id, dir) {}               // dir -1 | 1, past the next displayed card of its group (D12); returns whether it moved
 export function setCardSize(id, { w, h }) {}       // values outside the entry's widths / heights are ignored
 export function resetCardLayout() {}
-export function cardLayoutSummary() {}             // "2 hidden, 1 pinned" | "Default layout"
+export function cardLayoutSummary() {}             // "2 hidden, 1 pinned" | "Custom layout" (moved or sized only) | "Default layout"
 ```
 
 - **Validation** (in `loadCardPrefs`, called from `wireCardLayout()` before the first `placeCards()`; it builds new arrays and
@@ -458,6 +460,10 @@ export function cardLayoutSummary() {}             // "2 hidden, 1 pinned" | "De
   Hiding an open `<details>` sets `open = false` first.
 - **Pin**: `pinnedIds()` (A2) returns `cardPrefs.pinned`; the page order follows at once. `orderIds()` returns
   `cardPrefs.order`. Unpinning removes the id from `pinned` only (its slot in `order` was kept).
+- **Order [call D12]**: `moveCard(id, dir)` finds the next card of the id's group (the pinned, or the rest of `order`, pinned
+  slots passed over) that `isCardDisplayed`, removes the id and puts it in again right after (Down) or before (Up) that card;
+  the cards passed over (absent, user-hidden) keep their places. No displayed neighbour: `false`, no save, no event. A setter
+  that changes nothing does nothing.
 - **Sizes [call D13]**: `data-width="half"` on a card whose saved `w` is `half` (no attribute for full);
   `data-height="compact"|"tall"` on `#mainChartCard` (none for standard). CSS:
   `.content.cards-wide{grid-template-columns:repeat(2,minmax(0,1fr))}`, `.content.cards-wide>*{grid-column:1/-1}`,
@@ -516,7 +522,8 @@ One row per entry of `cardEntries()`, in page order (pinned first, then the rest
 - `<label><input type="checkbox" class="layout-show"> Title</label>`: checked while shown. For an entry with `hide: false`,
   `disabled`, and a `<small>` reason: Methodology "Always shown: it holds the limitations"; the main chart "Always shown".
 - A pin button (`aria-pressed`, `aria-label="Pin <title> to the top"`).
-- Up and Down buttons (`aria-label="Move <title> up"` / `down`), disabled at the ends of the row's group (D12).
+- Up and Down buttons (`aria-label="Move <title> up"` / `down`), disabled when the row's card has no displayed neighbour in its group
+  that way (`canMoveCard`, D12).
 - Size: a `<select class="layout-width" aria-label="<title> width">` with Full and Half when the entry has both widths; for
   the main chart also `<select class="layout-height" aria-label="Main chart height">` with Compact, Standard, Tall. A note
   under the list: "Half width applies while the results are at least 1,100 px wide (close the inputs panel to make room)."
@@ -586,8 +593,10 @@ One row per entry of `cardEntries()`, in page order (pinned first, then the rest
     under the autosave key.
 12. Bad saved values: `cards` set to `"x"`, to `{ order: ['nope', 'sankeyCard'], hidden: ['methodologyCard', 'mainChartCard'],
     size: { sankeyCard: { w: 'huge' } } }` and to a value missing half the ids: each loads with no page error, the bad parts
-    at their defaults (`methodologyCard` and `mainChartCard` shown, no size) and the valid parts kept (`sankeyCard` first among
-    the unpinned).
+    at their defaults (`methodologyCard` and `mainChartCard` shown, no size) and the valid parts kept. The second value gives
+    the registry order again (by the insertion rule More results, with no present entry before it, goes first and the rest
+    follow it); `sankeyCard` first among the unpinned is checked on the third value, whose order starts with `sankeyCard` and
+    has More results present (as built in step 4).
 13. The scroll compensation: in the docked panel, unchecking a row's checkbox leaves it within 1 px of its place and
     `window.scrollY` unchanged; at 390x844 on the Layout section screen (the page scrolls there, `input-gestures.js:35-36`),
     the same within 1 px.

@@ -148,7 +148,7 @@ import { render } from '#country/ui/seam-render';
     saveLayoutPrefs({
       cards: isDefaultLayout()
         ? null
-        : { order: [...cardPrefs.order], pinned: [...cardPrefs.pinned], hidden: [...cardPrefs.hidden].sort(), size: cardPrefs.size },
+        : { order: [...cardPrefs.order], pinned: [...cardPrefs.pinned], hidden: [...cardPrefs.hidden].sort(), size: JSON.parse(JSON.stringify(cardPrefs.size)) },
     });
     applyCardPrefs();
     placeCards();
@@ -178,27 +178,40 @@ import { render } from '#country/ui/seam-render';
     cardPrefs.pinned = pinned ? [...cardPrefs.pinned, id] : cardPrefs.pinned.filter((p) => p !== id);
     commitCardPrefs();
   }
-  // Moves a card one step (dir -1 up, 1 down) within its group: among the pinned, or among the rest of `order` (a pinned
-  // card's kept slot is passed over). Returns whether it moved (not at the end of its group).
-  export function moveCard(id, dir) {
-    if (!entryOf(id) || !cardPrefs || (dir !== -1 && dir !== 1)) return false;
-    if (cardPrefs.pinned.includes(id)) {
-      const list = [...cardPrefs.pinned],
-        i = list.indexOf(id),
-        j = i + dir;
-      if (j < 0 || j >= list.length) return false;
-      [list[i], list[j]] = [list[j], list[i]];
-      cardPrefs.pinned = list;
-    } else {
-      const order = [...cardPrefs.order],
-        pinned = new Set(cardPrefs.pinned),
-        i = order.indexOf(id);
-      let j = i + dir;
-      while (j >= 0 && j < order.length && pinned.has(order[j])) j += dir;
-      if (j < 0 || j >= order.length) return false;
-      [order[i], order[j]] = [order[j], order[i]];
-      cardPrefs.order = order;
+  // Whether a card is displayed now: in this page, its `hidden` attribute not set (a conditional card that is present) and not
+  // hidden by the person. moveCard passes over a card that is not, and the Layout list disables Up / Down by the same rule.
+  export function isCardDisplayed(id) {
+    const e = entryOf(id);
+    return !!e && !e.el.hidden && !isCardHidden(id);
+  }
+  // The displayed card next to `id` (dir -1 up, 1 down) within its group, the pinned or the rest of `order` (a pinned card's
+  // kept slot is passed over), or null at the end of the group.
+  function displayedNeighbour(id, dir) {
+    const pinned = cardPrefs.pinned.includes(id),
+      list = pinned ? cardPrefs.pinned : cardPrefs.order,
+      pinnedSet = new Set(cardPrefs.pinned);
+    for (let j = list.indexOf(id) + dir; j >= 0 && j < list.length; j += dir) {
+      if (!pinned && pinnedSet.has(list[j])) continue;
+      if (isCardDisplayed(list[j])) return list[j];
     }
+    return null;
+  }
+  // Whether moveCard(id, dir) would move the card (a displayed neighbour in its group exists).
+  export function canMoveCard(id, dir) {
+    return !!entryOf(id) && !!cardPrefs && (dir === -1 || dir === 1) && displayedNeighbour(id, dir) !== null;
+  }
+  // Moves a card one step (dir -1 up, 1 down) within its group, past the next displayed card of the group: removed and put
+  // in again right after (down) or before (up) that card, so the cards it passes over (absent or hidden) keep their places
+  // relative to the others ([more, compare (absent), main] and Down give [compare, main, more]). Returns whether it moved;
+  // with no displayed neighbour nothing changes (no save, no event).
+  export function moveCard(id, dir) {
+    if (!canMoveCard(id, dir)) return false;
+    const next = displayedNeighbour(id, dir),
+      pinned = cardPrefs.pinned.includes(id);
+    const list = (pinned ? cardPrefs.pinned : cardPrefs.order).filter((x) => x !== id);
+    list.splice(list.indexOf(next) + (dir === 1 ? 1 : 0), 0, id);
+    if (pinned) cardPrefs.pinned = list;
+    else cardPrefs.order = list;
     commitCardPrefs();
     return true;
   }
@@ -380,14 +393,14 @@ import { render } from '#country/ui/seam-render';
   // Shows a card a link points at: the dashboard on a phone, the card opened and placed (synchronously, so the `toggle` event's
   // own placement later finds nothing to move), scrolled to below the sticky bars and flashed. Returns the element, or null for
   // a card that is not in this page or whose `hidden` attribute is set (a conditional card that is absent: nothing to scroll to).
-  // A card the person hid is shown again for good (saved); its render() and the card's own `toggle` render (Market scenario,
+  // A card the person hid (and that is present) is shown again for good (saved); its render() and the card's own `toggle` render (Market scenario,
   // Cash flow diagram, ...) then both run: a harmless double render.
   export function revealCard(id, { flash = true } = {}) {
     const el = document.getElementById(id);
     if (!el) return null;
-    if (isCardHidden(id)) setCardHidden(id, false);
     setMobileView('dashboard');
     if (el.hidden) return null;
+    if (isCardHidden(id)) setCardHidden(id, false);
     if (el.tagName === 'DETAILS' && !el.open) el.open = true;
     placeCards();
     el.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -400,9 +413,10 @@ import { render } from '#country/ui/seam-render';
 
   // After a card's own toggle has placed the cards: an opened card whose top is above the sticky bars or below the window is
   // scrolled to the top (the scroll margin leaves the bars clear); a closed card, now a tile again, that is out of the window is
-  // scrolled to the nearest edge. Nothing moves when it is already in view, or while a card is expanded (placeCards did nothing).
+  // scrolled to the nearest edge. Nothing moves when it is already in view, while a card is expanded (placeCards did nothing),
+  // or for a card the person just hid (closed by the hide, not displayed).
   function keepInView(el) {
-    if (expandedNow() || !el.getClientRects().length) return;
+    if (expandedNow() || el.classList.contains('card-user-hidden') || !el.getClientRects().length) return;
     const bar = document.getElementById('planStatusBar'),
       barBottom = bar && bar.getClientRects().length ? bar.getBoundingClientRect().bottom : 0,
       r = el.getBoundingClientRect();
