@@ -70,21 +70,31 @@ const openPlace = (page, id) =>
 const closedRun = (page, ids) => page.evaluate((list) => list.filter((id) => !document.getElementById(id).open), ids.filter((id) => SHELF.includes(id)));
 
 // A card a link showed: open, a child of .content (out of the shelf), and, once the smooth scroll has settled (its top equal on
-// two polls), at or below the bottom of #planStatusBar and inside the window.
-async function expectLanded(page, id, what) {
+// two polls, after the page has moved at all: scrollY or the card's top changed from before the click), at or below the bottom of
+// #planStatusBar and inside the window. `trigger` runs the click inside this call so the "before" position and the poll state
+// are taken here and nothing carries over from an earlier call; `during` (optional) is a promise started right after the click.
+async function expectLanded(page, id, what, trigger, during) {
+  await page.evaluate((cid) => {
+    window.__landedTop = undefined;
+    window.__landedBefore = { y: window.scrollY, top: document.getElementById(cid).getBoundingClientRect().top };
+  }, id);
+  await trigger();
+  const side = during ? during() : null;
   let settled = true;
   try {
     await page.waitForFunction((cid) => {
       const el = document.getElementById(cid),
         bar = document.getElementById('planStatusBar');
       const top = el.getBoundingClientRect().top;
+      const moved = window.scrollY !== window.__landedBefore.y || top !== window.__landedBefore.top;
       const same = window.__landedTop === top;
       window.__landedTop = top;
-      return same && top >= bar.getBoundingClientRect().bottom - 0.5 && top < window.innerHeight;
+      return moved && same && top >= bar.getBoundingClientRect().bottom - 0.5 && top < window.innerHeight;
     }, id, { timeout: 8000 });
   } catch {
     settled = false;
   }
+  if (side) await side;
   const info = await page.evaluate((cid) => {
     const el = document.getElementById(cid);
     return { open: el.open, parent: el.parentElement.className, top: Math.round(el.getBoundingClientRect().top), bar: Math.round(document.getElementById('planStatusBar').getBoundingClientRect().bottom), h: window.innerHeight };
@@ -274,13 +284,15 @@ async function desktopChecks(browser, file) {
   const linkSel = '#goalAnswers [data-answer-link="card:rothOptimizerCard"]';
   ok('7. the convert goal answer has a link to the bracket search card', (await page.locator(linkSel).count()) === 1);
   ok('7. the bracket search is closed on the shelf before the link', await page.evaluate(() => { const el = document.getElementById('rothOptimizerCard'); return !el.open && el.parentElement.classList.contains('tool-shelf'); }));
-  await page.evaluate((sel) => document.querySelector(sel).click(), linkSel);
-  await expectLanded(page, 'rothOptimizerCard', '7. goal answer link');
+  await expectLanded(page, 'rothOptimizerCard', '7. goal answer link', () => page.evaluate((sel) => document.querySelector(sel).click(), linkSel));
   await page.evaluate(() => { document.getElementById('rothOptimizerCard').open = false; });
   await waitShelf(page, 'rothOptimizerCard', true);
-  await page.evaluate(() => document.getElementById('disclaimerLinkBtn').click());
-  await expectLanded(page, 'methodologyCard', '7. disclaimer link');
-  ok('7. the disclaimer link flashes the limitations callout', await page.evaluate(() => document.getElementById('limitationsCallout').classList.contains('flash-highlight')));
+  let flashed = false;
+  await expectLanded(page, 'methodologyCard', '7. disclaimer link', () => page.evaluate(() => document.getElementById('disclaimerLinkBtn').click()), async () => {
+    // The flash lasts 2600 ms: look for it now, not after the landing wait.
+    flashed = await page.waitForFunction(() => document.getElementById('limitationsCallout').classList.contains('flash-highlight'), null, { timeout: 2000 }).then(() => true, () => false);
+  });
+  ok('7. the disclaimer link flashes the limitations callout', flashed);
   await page.evaluate(() => { document.getElementById('methodologyCard').open = false; });
   await waitShelf(page, 'methodologyCard', true);
 
@@ -304,8 +316,9 @@ async function phoneChecks(browser, file) {
   ok('10. 390x844: no horizontal overflow', !over);
   // 7 (phone). From a section screen, a link to a card shows the dashboard with the card in view below the status bar.
   await page.evaluate(() => window.__test_openSection('income'));
-  ok('7. phone: the revealed card exists', await page.evaluate(() => window.__test_revealCard('sankeyCard')));
-  await expectLanded(page, 'sankeyCard', '7. phone, from a section screen');
+  let revealed = false;
+  await expectLanded(page, 'sankeyCard', '7. phone, from a section screen', async () => { revealed = await page.evaluate(() => window.__test_revealCard('sankeyCard')); });
+  ok('7. phone: the revealed card exists', revealed);
   ok('7. phone: the dashboard is showing', await page.evaluate(() => document.getElementById('sankeyCard').getClientRects().length > 0));
   ok(`no page errors (${file}, 390x844)`, errors.length === 0, errors);
   await ctx.close();
