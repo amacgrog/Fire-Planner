@@ -2,9 +2,9 @@
 
 import { storage, storageKey } from '../plans/storage.js';
 
-  // One small JSON value per planner under `<storageKey>.layout` ({ v: 1, section, last }; PR 3 adds `cards`): which input
-  // section is open (null: the panel is closed) and the last one that was open (Ctrl+B and a reload with the panel closed
-  // reopen it). A layout choice, not the plan: outside `state`, the undo history, the autosave gate and a scenario export,
+  // One small JSON value per planner under `<storageKey>.layout` ({ v: 1, section, last, cards }; `cards`, the result cards'
+  // preferences, is read and written by card-layout.js): which input section is open (null: the panel is closed) and the
+  // last one that was open (Ctrl+B and a reload with the panel closed reopen it). A layout choice, not the plan: outside `state`, the undo history, the autosave gate and a scenario export,
   // so it is written in example mode too. The keys are not checked here (category-rail.js, which imports this module,
   // knows them and validates what it reads).
   const LEGACY_COLLAPSED_KEY = 'fireCouplePlanner.sidebarCollapsed.v1';

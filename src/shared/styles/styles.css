@@ -367,3 +367,6 @@
     .shelf-line{display:none}
     .tool-shelf>details:not([open]) .shelf-line{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:500;font-size:.78rem;line-height:1.2;color:var(--muted);margin-top:4px}
     @media(max-width:520px){.tool-shelf{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+    /* A card the person hid (the card preferences, card-layout.js): a class, never the `hidden` attribute, which the renderers
+       own. !important so it also beats #mainChartCard's own display rules. */
+    .card-user-hidden{display:none!important}

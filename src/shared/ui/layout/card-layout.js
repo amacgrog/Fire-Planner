@@ -1,6 +1,8 @@
-// The result cards: the registry, their places on the page, the tool shelf and showing a card a link points at
+// The result cards: the registry, their places on the page, the tool shelf, the card preferences and showing a card a link points at
 
 import { setMobileView } from './mobile-view.js';
+import { layoutPrefs, saveLayoutPrefs } from './layout-prefs.js';
+import { render } from '#country/ui/seam-render';
 
   // Every result card below the headline tiles, in the default order (one shared list; an entry whose element is not in this
   // planner's page, the US-only claiming and plan optimizer cards in Canada, is skipped). `shelf`: a closed one is a small tile
@@ -32,6 +34,11 @@ import { setMobileView } from './mobile-view.js';
   let entries = null;
   // A restore of .content's aria-live is waiting for its animation frame.
   let livePending = false;
+  // The card preferences after loadCardPrefs(): { order, pinned, hidden: Set, size: { id: { w?, h? } } }. `order` holds every
+  // entry of this page (a pinned card's slot kept), `pinned` the pinned ones in pin order, `size` only what differs from the
+  // defaults (Full width, Standard height). Saved under the `cards` member of the layout value, `hidden` as a sorted array.
+  // Never in `state`, the undo history, the autosave or a scenario export.
+  export let cardPrefs = null;
 
   // The text of a summary without its tile line.
   function summaryTitle(summary) {
@@ -55,13 +62,180 @@ import { setMobileView } from './mobile-view.js';
     }
     return entries;
   }
-  // The pinned cards, in pin order (none until the preferences of PR 3b).
+  // The pinned cards, in pin order.
   function pinnedIds() {
-    return [];
+    return cardPrefs ? cardPrefs.pinned : [];
   }
-  // Every card in its order, the slot of a pinned one kept (the registry order until the preferences of PR 3b).
+  // Every card in its order, the slot of a pinned one kept.
   function orderIds() {
-    return cardEntries().map((e) => e.id);
+    return cardPrefs ? cardPrefs.order : cardEntries().map((e) => e.id);
+  }
+
+  // The preferences of a default layout: the registry order, nothing pinned, hidden or sized.
+  function defaultCardPrefs() {
+    return { order: cardEntries().map((e) => e.id), pinned: [], hidden: new Set(), size: {} };
+  }
+  // A size value kept: `w` in the entry's widths and `h` in its heights, each only when it is not the default (Full, Standard).
+  // Null for nothing kept.
+  function cleanSize(entry, raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const out = {};
+    if (raw.w !== 'full' && (entry.widths ?? []).includes(raw.w)) out.w = raw.w;
+    if (raw.h !== 'standard' && (entry.heights ?? []).includes(raw.h)) out.h = raw.h;
+    return out.w || out.h ? out : null;
+  }
+  // Reads the `cards` member of the layout value, validated: what is bad (an unknown id, a repeat, a card that cannot hide, a
+  // size outside the entry's options, a value that is not an object) takes its default and the rest is kept, with no error.
+  // Builds new arrays and objects: layoutPrefs().cards is the stored object behind a shallow copy and is never written.
+  export function loadCardPrefs() {
+    const raw = layoutPrefs().cards,
+      prefs = defaultCardPrefs();
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      const byId = new Map(cardEntries().map((e) => [e.id, e]));
+      const ids = (list) => (Array.isArray(list) ? [...new Set(list.filter((id) => typeof id === 'string' && byId.has(id)))] : []);
+      // The saved order, then every entry missing from it right after the nearest entry before it in registry order that is
+      // present (an inserted one counts, so a run of missing entries keeps its registry order), or first.
+      const order = ids(raw.order);
+      if (order.length) {
+        const present = new Set(order);
+        let prev = null;
+        for (const e of cardEntries()) {
+          if (!present.has(e.id)) {
+            order.splice(prev === null ? 0 : order.indexOf(prev) + 1, 0, e.id);
+            present.add(e.id);
+          }
+          prev = e.id;
+        }
+        prefs.order = order;
+      }
+      prefs.pinned = ids(raw.pinned);
+      prefs.hidden = new Set(ids(raw.hidden).filter((id) => byId.get(id).hide));
+      if (raw.size && typeof raw.size === 'object' && !Array.isArray(raw.size)) {
+        for (const [id, value] of Object.entries(raw.size)) {
+          const kept = byId.has(id) ? cleanSize(byId.get(id), value) : null;
+          if (kept) prefs.size[id] = kept;
+        }
+      }
+    }
+    cardPrefs = prefs;
+    applyCardPrefs();
+  }
+  // Whether the layout is the default one (it is saved as `cards: null`).
+  function isDefaultLayout() {
+    const reg = cardEntries();
+    return (
+      cardPrefs.pinned.length === 0 &&
+      cardPrefs.hidden.size === 0 &&
+      Object.keys(cardPrefs.size).length === 0 &&
+      cardPrefs.order.length === reg.length &&
+      cardPrefs.order.every((id, i) => id === reg[i].id)
+    );
+  }
+  // The class and attributes of every card from the preferences: `card-user-hidden` (never the `hidden` attribute, which the
+  // renderers own), `data-width="half"` and, on the main chart, `data-height="compact" | "tall"` (none for the defaults).
+  function applyCardPrefs() {
+    for (const e of cardEntries()) {
+      e.el.classList.toggle('card-user-hidden', cardPrefs.hidden.has(e.id));
+      const size = cardPrefs.size[e.id];
+      if (size?.w) e.el.dataset.width = size.w;
+      else delete e.el.dataset.width;
+      if (size?.h) e.el.dataset.height = size.h;
+      else delete e.el.dataset.height;
+    }
+  }
+  // After every setter: saved (an all-default layout as null, which keeps the value small), applied, placed, announced.
+  function commitCardPrefs() {
+    saveLayoutPrefs({
+      cards: isDefaultLayout()
+        ? null
+        : { order: [...cardPrefs.order], pinned: [...cardPrefs.pinned], hidden: [...cardPrefs.hidden].sort(), size: cardPrefs.size },
+    });
+    applyCardPrefs();
+    placeCards();
+    document.dispatchEvent(new CustomEvent('card-layout-change'));
+  }
+  function entryOf(id) {
+    return cardEntries().find((e) => e.id === id) ?? null;
+  }
+  export function isCardHidden(id) {
+    return !!cardPrefs?.hidden.has(id);
+  }
+  // Hides or shows a card (a card whose entry has hide: false is ignored). Hiding an open <details> closes it first, so every
+  // existing `open` check stops drawing it. Showing renders once (the card is drawn for the first time since it was hidden).
+  export function setCardHidden(id, hidden) {
+    const e = entryOf(id);
+    if (!e || !e.hide || !cardPrefs || cardPrefs.hidden.has(id) === !!hidden) return;
+    if (hidden) {
+      if (e.el.tagName === 'DETAILS' && e.el.open) e.el.open = false;
+      cardPrefs.hidden.add(id);
+    } else cardPrefs.hidden.delete(id);
+    commitCardPrefs();
+    if (!hidden) render();
+  }
+  // Pins a card (to the end of the pinned ones) or unpins it (it goes back to its kept slot in `order`).
+  export function setCardPinned(id, pinned) {
+    if (!entryOf(id) || !cardPrefs || cardPrefs.pinned.includes(id) === !!pinned) return;
+    cardPrefs.pinned = pinned ? [...cardPrefs.pinned, id] : cardPrefs.pinned.filter((p) => p !== id);
+    commitCardPrefs();
+  }
+  // Moves a card one step (dir -1 up, 1 down) within its group: among the pinned, or among the rest of `order` (a pinned
+  // card's kept slot is passed over). Returns whether it moved (not at the end of its group).
+  export function moveCard(id, dir) {
+    if (!entryOf(id) || !cardPrefs || (dir !== -1 && dir !== 1)) return false;
+    if (cardPrefs.pinned.includes(id)) {
+      const list = [...cardPrefs.pinned],
+        i = list.indexOf(id),
+        j = i + dir;
+      if (j < 0 || j >= list.length) return false;
+      [list[i], list[j]] = [list[j], list[i]];
+      cardPrefs.pinned = list;
+    } else {
+      const order = [...cardPrefs.order],
+        pinned = new Set(cardPrefs.pinned),
+        i = order.indexOf(id);
+      let j = i + dir;
+      while (j >= 0 && j < order.length && pinned.has(order[j])) j += dir;
+      if (j < 0 || j >= order.length) return false;
+      [order[i], order[j]] = [order[j], order[i]];
+      cardPrefs.order = order;
+    }
+    commitCardPrefs();
+    return true;
+  }
+  // Sets a card's width (`w`: 'full' | 'half') and, for the main chart, height (`h`: 'compact' | 'standard' | 'tall'); a
+  // value outside the entry's widths / heights is ignored. Renders once (the charts measure their wrap).
+  export function setCardSize(id, { w, h } = {}) {
+    const e = entryOf(id);
+    if (!e || !cardPrefs) return;
+    const cur = cardPrefs.size[id] ?? {},
+      next = { ...cur };
+    if (w !== undefined && (e.widths ?? []).includes(w)) next.w = w;
+    if (h !== undefined && (e.heights ?? []).includes(h)) next.h = h;
+    const kept = cleanSize(e, next);
+    if ((kept?.w ?? null) === (cur.w ?? null) && (kept?.h ?? null) === (cur.h ?? null)) return;
+    const size = { ...cardPrefs.size };
+    if (kept) size[id] = kept;
+    else delete size[id];
+    cardPrefs.size = size;
+    commitCardPrefs();
+    render();
+  }
+  // Back to the default layout (the `cards` member only; the open section is kept). Not an edit: no undo entry, no toast.
+  // Renders once when a card was hidden or sized (it is drawn again, at its default size).
+  export function resetCardLayout() {
+    if (!cardPrefs) return;
+    const redraw = cardPrefs.hidden.size > 0 || Object.keys(cardPrefs.size).length > 0;
+    cardPrefs = defaultCardPrefs();
+    commitCardPrefs();
+    if (redraw) render();
+  }
+  // The Layout item's tooltip line: "2 hidden, 1 pinned", "Custom layout" (moved or sized only) or "Default layout".
+  export function cardLayoutSummary() {
+    if (!cardPrefs || isDefaultLayout()) return 'Default layout';
+    const parts = [];
+    if (cardPrefs.hidden.size) parts.push(`${cardPrefs.hidden.size} hidden`);
+    if (cardPrefs.pinned.length) parts.push(`${cardPrefs.pinned.length} pinned`);
+    return parts.length ? parts.join(', ') : 'Custom layout';
   }
 
   // A card must not move while the chart is expanded, while the browser's fullscreen element is inside a card, or while the
@@ -206,9 +380,12 @@ import { setMobileView } from './mobile-view.js';
   // Shows a card a link points at: the dashboard on a phone, the card opened and placed (synchronously, so the `toggle` event's
   // own placement later finds nothing to move), scrolled to below the sticky bars and flashed. Returns the element, or null for
   // a card that is not in this page or whose `hidden` attribute is set (a conditional card that is absent: nothing to scroll to).
+  // A card the person hid is shown again for good (saved); its render() and the card's own `toggle` render (Market scenario,
+  // Cash flow diagram, ...) then both run: a harmless double render.
   export function revealCard(id, { flash = true } = {}) {
     const el = document.getElementById(id);
     if (!el) return null;
+    if (isCardHidden(id)) setCardHidden(id, false);
     setMobileView('dashboard');
     if (el.hidden) return null;
     if (el.tagName === 'DETAILS' && !el.open) el.open = true;
@@ -236,7 +413,8 @@ import { setMobileView } from './mobile-view.js';
     }
   }
 
-  // Start-up: resolves the entries (before the lines exist, so a summary's title never includes one), gives each shelf card's
+  // Start-up: resolves the entries (before the lines exist, so a summary's title never includes one), loads the card
+  // preferences (the layout value is read by loadLayoutPrefs() earlier in start-up), gives each shelf card's
   // summary its line and a `toggle` listener that places the cards, then places them and writes the lines. The listener is a
   // capture one, so it runs before the card's own `toggle` listeners (at the target, capture listeners come first) whichever
   // module added them earlier: an opened card is moved before it renders, and a canvas it sizes from its box (Market
@@ -257,6 +435,7 @@ import { setMobileView } from './mobile-view.js';
         keepInView(e.el);
       }, { capture: true });
     }
+    loadCardPrefs();
     placeCards();
     refreshShelfLines();
   }
