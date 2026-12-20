@@ -49,7 +49,8 @@ const settle = (page) => page.evaluate(() => new Promise((resolve) => {
   };
   requestAnimationFrame(tick);
 }));
-const until = (page, fn, arg) => page.waitForFunction(fn, arg, { timeout: 3000 }).catch(() => {});
+// Waits for a condition (3 s at most); true when it came.
+const until = (page, fn, arg) => page.waitForFunction(fn, arg, { timeout: 3000 }).then(() => true, () => false);
 const overlaps = (a, b) => !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top);
 // Ends example mode with one real edit (a field's input and change), then goes back to the dashboard.
 async function endExample(page) {
@@ -158,8 +159,8 @@ async function suite(browser, file) {
   await page.waitForFunction(() => document.getElementById('wizardModal').getClientRects().length > 0);
   await page.goBack();
   // The history did step back (to the dashboard's entry); the screen did not follow.
-  await until(page, () => history.state && history.state.fp === 'dashboard');
-  ok('4. with the wizard open, back changes no screen', (await screen(page)).phone === 'grid');
+  const stepped = await until(page, () => history.state && history.state.fp === 'dashboard');
+  ok('4. with the wizard open, back changes no screen', stepped && (await screen(page)).phone === 'grid', { stepped });
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.getElementById('wizardModal').getClientRects().length === 0);
   await page.click('#gridBackBtn');
@@ -191,14 +192,16 @@ async function suite(browser, file) {
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.click('#reviewEstimatesBtn');
   ok('7. the review pill shows and "Edit inputs" is hidden', (await shown(page, '#reviewNav')) && !(await shown(page, '#editInputsBtn')) && (await screen(page)).phone === 'section');
-  const walked = [];
-  for (let i = 0; i < 3; i++) {
+  const walked = [(await screen(page)).open];
+  // At least three Next steps, and on until the walk has left its first section (the first estimates share one).
+  for (let i = 0; i < 40 && (i < 3 || new Set(walked).size < 2); i++) {
     await page.click('#reviewNavNext');
     walked.push((await screen(page)).open);
   }
   await page.goBack();
   await page.waitForFunction(() => window.__test_inputSection().phone === 'dashboard', null, { timeout: 3000 }).catch(() => {});
-  ok('4. after a walk of three Next steps, one back lands on the dashboard', (await screen(page)).phone === 'dashboard', walked);
+  ok('4. the walk of three or more Next steps crossed sections', new Set(walked).size > 1 && walked.every((k) => KEYS.includes(k)), walked);
+  ok('4. ... and after it one back lands on the dashboard', (await screen(page)).phone === 'dashboard', walked);
   await page.click('#reviewNavClose');
   ok('7. the walk closed: "Edit inputs" is back', await shown(page, '#editInputsBtn'));
 
@@ -250,11 +253,14 @@ async function suite(browser, file) {
   await page.reload();
   await page.waitForFunction(() => typeof window.__test_inputSection === 'function');
   ok('4. a reload lands on the dashboard', (await screen(page)).phone === 'dashboard');
+  // A marker on window: a second reload (history.go(0)) would lose it.
+  await page.evaluate(() => { window.__sameLoad = 1; });
   await page.click('#editInputsBtn');
   await page.click('#gridBackBtn');
   // The button's own history step (back to this load's dashboard entry) has run, and the page is still this one.
-  await until(page, () => history.state && history.state.fp === 'dashboard' && history.state.depth === 0);
-  ok('4. ... "Edit inputs" then back: the dashboard, and it stays', (await screen(page)).phone === 'dashboard' && (await page.evaluate(() => typeof window.__test_inputSection === 'function')));
+  const onEntry = await until(page, () => history.state && history.state.fp === 'dashboard' && history.state.depth === 0 && typeof window.__test_inputSection === 'function');
+  const stay = await page.evaluate(() => ({ marker: window.__sameLoad === 1, phone: window.__test_inputSection().phone }));
+  ok('4. ... "Edit inputs" then back: the dashboard, and it stays (no reload)', onEntry && stay.marker && stay.phone === 'dashboard', { onEntry, ...stay });
   // The wizard's Done on the dashboard does not reload the page.
   await page.evaluate(() => { window.__noReload = 1; document.getElementById('wizardBtn').click(); });
   await page.waitForFunction(() => document.getElementById('wizardModal').getClientRects().length > 0);
