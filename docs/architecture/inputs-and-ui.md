@@ -719,7 +719,7 @@ error is thrown or logged (`test_card_layout.js` check 12).
 **The setters** (`setCardHidden`, `setCardPinned`, `moveCard`, `setCardSize`, `resetCardLayout`) update `cardPrefs`, save, apply
 (`applyCardPrefs()`: the class and attributes), call `placeCards()` and dispatch `card-layout-change` on `document`. Showing a hidden
 card, a size change and a Reset that un-hid or un-sized something then call `render()` once. A setter that changes nothing saves
-nothing and fires no event.
+nothing and fires no event (`resetCardLayout()` on an already default layout included: no save, no event, no render).
 
 - **Hide** is the class `card-user-hidden` (`display:none!important`, so it also beats `#mainChartCard`'s rules), never the `hidden`
   attribute, which the renderers own. Hiding an open `<details>` closes it first, so every existing `open` check (the renderers, the
@@ -735,8 +735,8 @@ nothing and fires no event.
 
 **The rail key.** The Layout item is a twelfth panel key (`button[data-cat="layout"]` after Scenarios, a twelfth phone tile).
 `category-rail.js` has `SECTION_KEYS` (the eleven input sections) and `isPanelKey(key)`, a function (`key === 'layout' ||
-SECTION_KEYS.includes(key)`). It is a function and not a second list, `[...SECTION_KEYS, 'layout']`, because a computed
-module-level initializer in a module of the render cycle fails the load-time guard (and a second list could drift).
+SECTION_KEYS.includes(key)`). It is a function and not a second list, `[...SECTION_KEYS, 'layout']`, because `category-rail.js` is outside the render cycle but the load-time guard
+(`tests/ui_cycles.js`) refuses any unmarked computed initializer in a `ui/` module (and a second list could drift).
 `setOpenSection` and the start-up validate against `isPanelKey`. **`lastSection` stays an input section** (D19): it is set only for a
 key of `SECTION_KEYS`, so Ctrl+B and a reload with the panel closed reopen the last input section, never Layout; a reload with
 Layout open reopens Layout (`section` is saved as is). `applySections()` also writes `#inputPanel.dataset.open` (the open key, or
@@ -772,13 +772,13 @@ visually hidden `aria-live="polite"` line saying what the last action did.
 - Under 820 px the size selects and the note under the list ("Half width applies while the results are at least 1,100 px wide") are
   not displayed: no size step applies on a phone.
 
-**Header pins.** `wireCardLayout()` adds a `button.card-pin` (`aria-pressed`, `aria-label` "Pin to the top" / "Unpin", an inline
+**Header pins.** `wireCardLayout()` adds a `button.card-pin` (`aria-pressed`, constant `aria-label` "Pin <card title> to the top", the `title` tooltip says "Unpin <title>" while pinned, an inline
 icon) to every registered card, kept in step with `cardPrefs.pinned` by `applyCardPrefs()`. In a div card it is last in the
 `.result-head`'s right-hand box (the main chart's, with its toolbar buttons); in a `<details>` card it is the first child after the
 `<summary>`, absolutely placed at the top right (`details.result-card[open]>summary` has `padding-right`). A closed `<details>` does
 not render it, so a tile and a closed bar carry no control, and `#mainChartCard.chart-expanded .card-pin` is not displayed. The Cash
 flow diagram's expand button moved left (`right:58px`, summary padding 92 px) to leave the corner. At 520 px and under the pin is
-38 x 38 px, as the chart's own phone buttons are, and the title padding grows to clear it. `details.result-card.stale>:not(summary)`
+38 x 38 px, as the chart's own phone buttons are, and the title padding grows to clear it (the main chart's pin sits inline with its 38 px buttons, so its head needs no padding). `details.result-card.stale>:not(summary)`
 excludes the pin, so it is not dimmed while a card waits for the deferred pass. A click pins or unpins, keeps the focus on the
 button (`placeCards()` gives it back after the move) and scrolls the card into view with `block:'nearest'` (the scroll margin keeps
 it below the sticky bars); a pin from the Layout list does not scroll the page.
@@ -799,7 +799,7 @@ so at a device pixel ratio of 1 a Half chart about 520-540 px wide is squeezed 1
 eye, not fixed).
 
 **`.content.cards-wide`** (D14). A `ResizeObserver` on `.content` (in `wireCardLayout()`, guarded on `window.ResizeObserver`) toggles
-the class at a width of 1,100 px or more; the class is set once at start-up so the first render has it. It is **not a container
+the class at a width of 1,100 px or more; the class is first set by `syncCardsWideNow()` (measure and set, no render), which `main.js` calls right after `wireInputRail()`, so a saved closed panel is in effect and the first render has the class (the workspace's column transition is switched off for the read). It is **not a container
 query**: container queries imply layout containment, which would make `.content` the containing block of the expanded chart and the
 Sankey overlay, both `position:fixed`. When the class flips and a displayed Half card is a child of `.content`, one `render()` is
 asked for in the next frame (coalesced), since the charts measure their wrap; with no Half card the flip changes no width and
@@ -895,7 +895,7 @@ top bar's height: at scroll 0 the disclaimer strip is above the top bar, so the 
 before any scroll. The docked panel (`.panel`) is sticky at `--topbar-h + 22px` and `--panel-max-h` tall (the window below
 its live top, clamped to its sticky offset, less a 22 px gap); the panel's part is skipped while the panel is closed, the
 rail's is not. Inside the panel the title sticks at 0 and the search bar at `--panel-title-h` (`--field-search-h` is gone
-with the pills). Under `max-height:599px` the rail's items lose their names and are 32 px high, so all eleven fit a 560 px
+with the pills). Under `max-height:599px` the rail's items lose their names and are 32 px high, so all twelve fit a 560 px
 window. The panel's open and close animate `#workspace`'s `grid-template-columns` (0.22 s); the `transitionend` listener
 (`layout-listeners.js`) redraws the charts at the new width, and under `prefers-reduced-motion` (no transition, so no
 `transitionend`) the `input-section-change` listener does the same redraw when the panel went between closed and open.
@@ -954,7 +954,7 @@ section or closes the panel; on the phone also shows the section's screen, or th
 
 **The phone's screens** (`src/shared/ui/layout/mobile-view.js`, 820 px and under). The page is one of three screens,
 `phoneScreen`, written to `#appBody[data-phone-screen]`: the **dashboard** (the results, with a fixed "Edit inputs" button,
-`#editInputsBtn`), the **grid** (the rail as eleven tiles under a header with a back arrow and "Edit inputs"; it replaces
+`#editInputsBtn`), the **grid** (the rail as twelve tiles under a header with a back arrow and "Edit inputs"; it replaces
 `<main>`, so no status bar and no example card) and one **section** (the panel: a back arrow to the grid, the section's
 name, a Results button, the search bar). `#workspace[data-mobile-view]` stays the switch the CSS reads (`dashboard`, or
 `inputs` for the grid and a section), so code or a test that sets it by hand still shows the panel. `phoneScreen` is not

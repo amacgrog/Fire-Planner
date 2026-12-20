@@ -8915,5 +8915,9 @@ diagram's own phone layout.
 the top bar still paint above the cards, and the chart tooltip (z-index 6) above the next card. When `.content` is within a
 scrollbar's width of 1,100 px, a scrollbar appearing could flip `cards-wide` and the layout and flip it back; not seen, not guarded.
 
+**Start-up measurement (final review).** `cards-wide` was measured in `wireCardLayout()`, before `wireInputRail()` applied a saved closed panel, so a saved closed panel with a Half card rendered once without the class and a second time when the observer fired. `syncCardsWideNow()` measures and sets the class with no render and is called from both `main.js` right after `wireInputRail()`; it switches the workspace's column transition off for the read, since a transition started by the panel state would give a mid-way width. Check 7b covers it.
+
+**Constant pin label (final review).** The header pin's `aria-label` is constant, "Pin <card title> to the top", and `aria-pressed` carries the state (the `title` tooltip says "Unpin <title>" while pinned), so a screen reader does not hear the name change as well as the state.
+
 **Review fixes in this step.** The pin's check now asserts the card landed below the status bar (`r.top >= barBottom - 1`), the
 "closed tile carries no pin" check asserts there are closed tiles, and the layout-prefs comment was rewrapped to the file's width.

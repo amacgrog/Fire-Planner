@@ -483,8 +483,8 @@ export function cardLayoutSummary() {}             // "2 hidden, 1 pinned" | "Cu
 ## Part B3: the header pin (`card-layout.js`) [call D11]
 
 `wireCardLayout()` adds to each registered card a `<button type="button" class="card-pin" aria-pressed="false"
-aria-label="Pin to the top">` (an inline pin icon, `stroke="currentColor"`), kept in step with `cardPrefs.pinned`
-(`aria-pressed`, label "Unpin"):
+aria-label="Pin <card title> to the top">` (an inline pin icon, `stroke="currentColor"`), kept in step with `cardPrefs.pinned`
+(`aria-pressed`; the label is constant, only the `title` tooltip says "Unpin <title>" while pinned):
 
 - A div card (the main chart, the comparison, the overlay, the timeline table): appended to its `.result-head`'s right-hand
   part (the main chart's is the flex `div` holding the legend and the toolbar buttons, `src/us/index.html:287`; give the
