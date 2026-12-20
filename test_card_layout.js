@@ -769,9 +769,23 @@ async function checkMouseMoves(browser, file) {
   const range = await page.evaluate(() => { const p = document.querySelector('.panel'); return p.scrollHeight - p.clientHeight; });
   ok('6m. set up: the list overflows the panel by more than four rows', range > 4 * 50, range);
   const down = rowSel('moreResultsCard', '.layout-down');
+  // The panel may still be sliding in (a slow runner): measure the button once it holds still over a few frames, or the click
+  // lands where it used to be.
+  await page.waitForFunction((q) => {
+    const r = document.querySelector(q)?.getBoundingClientRect();
+    if (!r) return false;
+    const key = `${r.left},${r.top}`;
+    if (window.__downAt === key) window.__downStill = (window.__downStill || 0) + 1;
+    else { window.__downAt = key; window.__downStill = 0; }
+    return window.__downStill >= 3;
+  }, down, { polling: 'raf', timeout: 10000 });
   const r0 = await rectOf(page, down);
   const x = r0.left + r0.width / 2, y = r0.top + r0.height / 2;
   const under = () => page.evaluate(([px, py, q]) => document.elementFromPoint(px, py)?.closest('button') === document.querySelector(q), [x, y, down]);
+  ok('6m. set up: the pointer is on More results\' Down', await under(), await page.evaluate(([px, py]) => {
+    const e = document.elementFromPoint(px, py);
+    return e ? `${e.tagName}#${e.id}.${e.className} "${(e.textContent || '').trim().slice(0, 40)}" at ${px},${py}` : `nothing at ${px},${py}`;
+  }, [x, y]));
   await page.mouse.click(x, y);
   ok('6m. after the first click its Down is still under the pointer', await under());
   await page.mouse.click(x, y);
