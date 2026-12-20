@@ -678,7 +678,7 @@ sized from its box (Market scenario's) is drawn at its final width. An opened ca
 rule is load-bearing.
 
 **The tiles.** A closed shelf card is a small tile (`.tool-shelf>details.result-card:not([open])`); a `<span class="shelf-line">`
-appended to its summary holds one line of state. `refreshShelfLines()` writes it (only when the text changed): the claiming
+appended to its summary holds a short state line (up to two lines). `refreshShelfLines()` writes it (only when the text changed): the claiming
 card's `#claimingStatusLine` text while `#claimingStatus` is shown and the plan optimizer's `#planOptimizerStatusText` while an
 applied plan shows; every other tile, and these two otherwise, show the summary's `data-shelf-line`. It is called from the full
 render and `renderDeferred()` of both planners, never from the light render. Markup attributes: `data-shelf-line` on a shelf

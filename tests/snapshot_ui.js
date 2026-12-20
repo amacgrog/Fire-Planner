@@ -266,6 +266,14 @@ async function surfaceChecks(browser, planner) {
       document.getElementById('spending').dispatchEvent(new Event('input', { bubbles: true }));
     });
     await page.clock.runFor(600);
+    // Opening a shelf card scrolls it into view (card-layout.js keepInView), smoothly, and the status bar's text joins
+    // main's text once the verdict leaves the window. Jump to the bottom at once and wait for the bar, so the read
+    // never lands mid-scroll.
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    await page.waitForFunction(() => {
+      const bar = document.getElementById('planStatusBar');
+      return !bar || !bar.classList.contains('verdict-in-view');
+    });
     const r = await page.evaluate(() => {
       // The claiming card's search (US) runs in timer slices: run it to its end, as domMap() does.
       if (window.__test_flushClaimSearch) window.__test_flushClaimSearch();
