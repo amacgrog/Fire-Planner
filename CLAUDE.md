@@ -198,6 +198,9 @@ One line each; the topic file named holds the background.
   writes the state, the row header and the autosave without rendering, and its `change` renders only while `#sankeyCard` is open,
   because a name changes no number, seed or fingerprint (`withoutListNames`).
 - **One input section is displayed at a time** (the input rail; [inputs-and-ui.md](docs/architecture/inputs-and-ui.md), "The input rail and the docked panel"): a field outside the open section is not displayed, so a Playwright action on it waits its full 30 s timeout. The root scripts run with every section shown (`tests/helpers/show-all-sections.js`, preloaded by `tests/ui_scripts.js` except into its `SHOW_ALL_OFF` scripts; a single-script run needs `node -r ./tests/helpers/show-all-sections.js test_foo.js`), and a `tests/` Playwright script that acts on a sidebar field requires the helper at its top. A jump to a field goes through `revealField()` (`src/shared/ui/inputs/reveal-field.js`), never its own copy: it opens the field's section and every ancestor group and shows the phone's section screen. A link that shows a result card goes through `revealCard()` (`src/shared/ui/layout/card-layout.js`), never its own `open = true` and scroll.
+- **A user's hide of a result card is the class `card-user-hidden`**, never the `hidden` attribute, which the renderers own (a conditional
+  card's `hidden` follows its data). The card preferences (hide, pin, order, size) live under the `cards` member of the layout value
+  (`card-layout.js`), never in `state`, the undo history, the autosave or an export ([inputs-and-ui.md](docs/architecture/inputs-and-ui.md), "The card preferences").
 
 ## State and the sanctioned writes
 

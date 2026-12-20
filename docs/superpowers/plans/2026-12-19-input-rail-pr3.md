@@ -385,7 +385,7 @@ commit; `tests/snapshots/us.json` and `canada.json` byte-identical.
 |---|---|
 | `src/shared/ui/layout/card-layout.js` | The card preferences: load, validate, save; hide, pin, move, size, reset; the header pins; `.content.cards-wide`. |
 | `src/shared/ui/layout/layout-list.js` | **New.** The list in the panel. |
-| `src/shared/ui/inputs/category-rail.js` | `PANEL_KEYS`; the Layout key in `applySections()`. |
+| `src/shared/ui/inputs/category-rail.js` | `isPanelKey()` (the Layout key); the Layout key in `applySections()`. |
 | `src/shared/ui/inputs/rail-tooltip.js` | The Layout item's summary line. |
 | `src/shared/partials/inputRail.html` | `i-layout` symbol and the Layout button. |
 | `src/us/index.html`, `src/canada/index.html` | `<div class="layout-list" id="layoutList"></div>` between the closing tag of `#categoryFields` and that of `.panel-body` (US `:273-274`, Canada `:168-169`: `fieldSearch.html` only opens the two, the shells close them); the badge. |
@@ -404,8 +404,9 @@ commit; `tests/snapshots/us.json` and `canada.json` byte-identical.
   `<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>`),
   and after the Scenarios button
   `<button type="button" data-cat="layout" aria-label="Layout" aria-expanded="false" aria-controls="inputPanel">…<use href="#i-layout"/>…<span class="rail-name" aria-hidden="true">Layout</span></button>`.
-- `category-rail.js`: `export const PANEL_KEYS = [...SECTION_KEYS, 'layout'];` (`SECTION_KEYS` stays the eleven input
-  sections). `setOpenSection` (`:58`) and `wireInputRail` (`:106`, `:109`) validate against `PANEL_KEYS`. `sectionEmpty('layout')`
+- `category-rail.js`: `export function isPanelKey(key) { return key === 'layout' || SECTION_KEYS.includes(key); }` (`SECTION_KEYS` stays
+  the eleven input sections; a function, not a spread `[...SECTION_KEYS, 'layout']`, which is a computed module-level initializer the
+  load-time guard refuses). `setOpenSection` (`:58`) and `wireInputRail` (`:106`, `:109`) validate with `isPanelKey`. `sectionEmpty('layout')`
   is false (no groups), unchanged code.
 - `applySections()` (`:38-53`) also sets `#inputPanel.dataset.open = openSection ?? ''`. One mechanism, CSS only:
   `#layoutList{display:none}`, `#inputPanel[data-open="layout"] #layoutList{display:block}`, and
@@ -415,7 +416,7 @@ commit; `tests/snapshots/us.json` and `canada.json` byte-identical.
 - **[call D19]** `setOpenSection` sets `lastSection` only when the key is in `SECTION_KEYS` (today `:62`, `if (to)`), and
   so does the start-up: `wireInputRail()`'s `lastSection = start ?? prefs.last` (`:111`) becomes
   `lastSection = SECTION_KEYS.includes(start) ? start : prefs.last`, and `prefs.last` is validated against `SECTION_KEYS`
-  (`:106`), not `PANEL_KEYS`.
+  (`:106`), not `isPanelKey`.
 - Everything else of PR 2 works on the new key with no change: a rail click and Ctrl+B open and close it, it is saved as
   `section: 'layout'`, the phone shows a twelfth tile and its section screen, `revealField()` from it opens the field's own
   section (`sectionOf(field)` differs), and the search's capture listener clears a query on a click of any `button[data-cat]`.
@@ -620,7 +621,7 @@ container and the header pins are inside it), said in the commit; the engine sna
 - `README.md`: the dashboard and "Ease of use" lists gain the Layout item (show or hide, pin, order, sizes, Reset layout;
   saved in the browser, not in the plan).
 - `inputs-and-ui.md`, "The result cards": the preferences and their validation, hide (the class, and closing), the pins, the
-  list, the sizes and the `cards-wide` class (and why not a container query), `PANEL_KEYS` and the Layout panel state in "The
+  list, the sizes and the `cards-wide` class (and why not a container query), `isPanelKey` and the Layout panel state in "The
   input rail and the docked panel", the example-mode selector.
 - `module-system.md`: `layout/layout-list.js` (and whether it joins the render cycle; recount).
 - `test-inventory.md`: `test_card_layout.js`, the `SHOW_ALL_OFF` list.

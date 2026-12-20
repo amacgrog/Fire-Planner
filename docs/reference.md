@@ -8858,3 +8858,62 @@ looked for right after the click, not after the landing wait.
 
 **Snapshots.** `snapshot:update` changed only `ui_us.json` and `ui_canada.json` (the text hash: the first-load placement and the
 shelf lines change the page's text order); `us.json` and `canada.json` are byte-identical.
+
+## Input rail PR 3b: the card preferences, the Layout list, pins and sizes (2026-12-20; US V259, Canada V124)
+
+Fourth PR of the input-rail series (plan `docs/superpowers/plans/2026-12-19-input-rail-pr3.md`, part 3b, on 3a's branch). It adds
+hide, pin, order and sizes for the result cards, the Layout item on the rail and its list. No engine change and no number on the
+page changes. The current description is in [inputs-and-ui.md](architecture/inputs-and-ui.md), "The card preferences, the Layout
+list, pins and sizes"; this section is the record of what was decided and found. The plan text said `PANEL_KEYS`; the build
+changed that to `isPanelKey()` (below), and the plan was corrected.
+
+**Where the preferences live.** Under the `cards` member of the `<storageKey>.layout` value, never in `state`, the undo history, the
+autosave or an export. `saveLayoutPrefs` merges, so `section`, `last` and `cards` do not overwrite each other. A default layout is
+saved as `cards: null`. Ctrl+Z undoes plan edits only, even while the Layout list has focus; the README and the topic file say so.
+
+**`isPanelKey()`, not a spread.** The plan had `export const PANEL_KEYS = [...SECTION_KEYS, 'layout']`. A spread is a
+computed module-level initializer, which the load-time guard (`tests/ui_cycles.js`) refuses in a `ui/` module without a
+`// load-time:` comment. A function (`key === 'layout' || SECTION_KEYS.includes(key)`) has
+no initializer and cannot drift from the section list. `lastSection` stays an input section (D19): `setOpenSection` and the
+start-up set it only for a key of `SECTION_KEYS`.
+
+**`moveCard` passes over cards that are not displayed (D12).** A swap with the neighbour in the order
+list would make one Down press do nothing visible when the neighbour was an absent conditional card (the scenario comparison with
+nothing compared) or a hidden one. A card now moves past the next *displayed* card of its group (in the page, `hidden` attribute not
+set, not user-hidden) and the cards it passes keep their places relative to the others. `canMoveCard()` is the same test, so the
+Layout list's arrows are disabled by the rule the move uses; with no displayed neighbour nothing is saved and no event fires.
+
+**The list's observer returns early.** The MutationObserver on the cards' `hidden` attribute is how an absent conditional card's
+row is greyed. Every render writes `hidden` on the conditional cards, the light render too, and a write of the same value still
+makes a mutation record, so an observer that synced the rows on every record did work on every keystroke. It now returns unless
+`#inputPanel`'s `data-open` is `layout`; opening the list syncs anyway.
+
+**The rows are updated in place.** See the topic file: the scroll compensation reads the changed control's rect twice, and a
+rebuilt row is a detached element with an all-zero rect. A focus rule goes with it: an arrow that became disabled by its own press
+hands the focus to the other arrow, or to the pin when both are disabled.
+
+**The autosave race in check 11.** Check 9's set-up edits (the goal click, the ladder checkbox) are saved 250 ms later by
+`autosave.js`'s debounce. Check 11 compares the plan side (the undo history and the autosave text) before and after the layout
+actions, so a save landing between the two reads changed the text and failed it now and then. The set-up now waits until the first
+save has landed before it reads the plan side, and the check looks for a `cards` member in the saved plan rather than at text a
+pending save may still rewrite.
+
+**The sizes.** Two attributes, `data-width` and `data-height`, not one `data-size`. `.content.cards-wide` is a `ResizeObserver`'s
+class, not a container query: container queries imply layout containment, which would make `.content` the containing block of the
+position:fixed expanded chart and Sankey overlay. A flip renders once in the next frame only when a displayed Half card is a child
+of `.content`. The canvases are at least 600 px wide, so a Half chart about 520-540 px wide at a device pixel ratio of 1 is squeezed
+10-15% horizontally, as on a phone today (checked by eye, not fixed). Check 7 asserts the main chart's canvas was redrawn at its
+wrap's width (`canvas.width` equals `max(600, rect.width * dpr)`, dpr capped at 2 as in `projection-chart.js`) after the panel
+closes and after it opens, polled because the redraw is a frame after the flip.
+
+**What is not shown on a phone.** At 820 px and under the size selects and their note are not displayed (no size step applies
+there). The header pin is 38 x 38 px at 520 px and under, as the chart's own phone buttons are, with the title padding widened to
+58 px so a title never runs under it. The Cash flow diagram's expand button sits left of the pin (`right:58px`) and is hidden by the
+diagram's own phone layout.
+
+**Stacking.** `.result-card{position:relative}` has `z-index:auto`, so no card is a stacking context. The status bar, the rail and
+the top bar still paint above the cards, and the chart tooltip (z-index 6) above the next card. When `.content` is within a
+scrollbar's width of 1,100 px, a scrollbar appearing could flip `cards-wide` and the layout and flip it back; not seen, not guarded.
+
+**Review fixes in this step.** The pin's check now asserts the card landed below the status bar (`r.top >= barBottom - 1`), the
+"closed tile carries no pin" check asserts there are closed tiles, and the layout-prefs comment was rewrapped to the file's width.

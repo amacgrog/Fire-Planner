@@ -156,6 +156,12 @@ keep separate data; use scenario export and import to move a plan between copies
   view is scrolled into view. A link to a card (a goal answer, the disclaimer link, "see the bad ones") takes you to what it names, landing
   below the bars that stay at the top of the page: a goal answer's link opens and flashes the card, the disclaimer link flashes the
   limitations note, and "see the bad ones" switches to the historical view.
+- A Layout item, last on the rail (the twelfth), lists every result card. Each can be shown or hidden (the main chart and Methodology always
+  show), pinned to the top, and moved up or down. The main chart, Scenario overlay, More results, Market scenario and the Cash flow diagram can
+  also be set to Half width, and the main chart has three heights (Compact, Standard, Tall; above 820 px). Two Half cards sit side by side while
+  the results are at least 1,100 px wide (close the inputs panel to make room). An open card carries a pin in its header too. "Reset layout"
+  puts everything back. The layout is remembered in this browser and is not part of the plan: Ctrl+Z undoes plan edits, never a layout change,
+  and a layout change does not end the example plan.
 - Markers for fields still at their example values, and a warning for modeling assumptions outside a realistic range.
 - Plain statements of what the projection takes on trust: a "Before you rely on this" note on the wizard's first step and
   in the methodology card (you spend and save what you entered and owe nothing you left out), an "Assumptions: what stays

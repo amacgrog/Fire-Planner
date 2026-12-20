@@ -121,7 +121,7 @@ questions for that plan: none left. Decided 2026-12-19: the search row stays; th
 lands on the dashboard; icons: a knight for Strategy, two people with one faded for Survivor (drawn in the design's
 section 11).
 
-**PR 3: result cards (US V258, Canada V123; may split into 3a and 3b) [proposal].** A card registry (stable ids, the
+**PR 3: result cards (split into 3a, US V258 / Canada V123, and 3b, US V259 / Canada V124; both built 2026-12-20) [proposal].** A card registry (stable ids, the
 timeline table's card in `src/shared/partials/sankeyCard.html` gets one; per-country lists), the card layout in the
 layout-preferences store of PR 2; the tool shelf (closed analysis `<details>` cards as compact tiles in a wrapping row, CSS
 on the closed state plus a state line per card); hide (its own class, never the `hidden` attribute; a link to a hidden card
@@ -139,7 +139,7 @@ linked; the shelf at 1280 and 390 px; the twelve rail items on screen at 1351x64
 `npm run snapshot:update`. Docs: README, `inputs-and-ui.md`, `test-inventory.md`, `docs/reference.md`, `module-system.md` if
 a folder gains a topic.
 
-PR 3's full plan (the owner chose the two-PR split, 2026-12-19: 3a without preferences, 3b with them): `docs/superpowers/plans/2026-12-19-input-rail-pr3.md`.
+PR 3's full plan (the owner chose the two-PR split, 2026-12-19: 3a without preferences, 3b with them; both built, and the plan was corrected during the build, so it wins where it differs from the paragraph above): `docs/superpowers/plans/2026-12-19-input-rail-pr3.md`.
 
 **PR 4, later: drag and resize on the page.** A grip on a card's header to drag it, and edge resizing, on top of PR 3's
 registry and store; also brainstorm-v2 C5 (expand a card into the results column). Not planned further here.
