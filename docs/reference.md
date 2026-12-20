@@ -8790,3 +8790,21 @@ clicked `#mobileTabDashboard` / `#mobileTabInputs` now call `__test_phoneScreen(
 search-and-pills block, `test_first_screen.js` its sidebar-collapse click (now check 19 of `test_input_rail.js`) and
 `test_spending_and_fi_widgets.js` its pill clicks (check 3); `test_guidance_answers.js` also asserts that the spend link's
 field is in the open section.
+
+## The phone sticky-stack flake in `test_phone_inputs.js` check 5 (2026-12-20; test only, no badge)
+
+Check 5 ("wheel step N: status bar at 0, header under it, search bar under the header") failed about 1 run in 7 on both
+planners (seen on `Planner_Canada.html`: bar bottom 49.23 px, header top 47 px). **Cause: the test read the stack while the
+bar was changing height, not a stale variable.** The status bar's "Updated just now" line animates its `max-height` over
+0.3 s when the historical backtest changes the bar's text (after `settle()` has returned) and again when it goes 3 s later.
+`--mobile-sticky-h` follows the bar through its ResizeObserver, which runs after layout and before paint, so every painted
+frame lines up (a probe sampling between frames during a forced pulse: the gap between the bar's bottom and the header's top
+stayed within ±0.5 px, the `offsetHeight` rounding). But a script that reads layout after the bar has changed and before
+that frame's observers have run sees the old variable: a `requestAnimationFrame` callback saw up to −9.4 px, and the test's
+`page.evaluate` reads fell in such windows. The first try, reading the three boxes in one evaluate instead of three, still
+failed 1 run in 20 (bar 51.86 px, header 49 px, in one layout), which is what showed the window is not only between calls.
+The check now waits, in one evaluate and for 3 s at most, until the bar has no running animation and `--mobile-sticky-h`
+equals its `offsetHeight`, read in a task just after a frame, and then reads the three boxes (`stackBoxes()`). A stale
+variable still fails: with the app changed to set the variable 5 px short, all six wheel checks failed. Before the change the script failed 1 run in 14 here; after it, 30 runs in a row passed. The app is
+unchanged, so there is no badge bump. Rule for a new check of a stack that follows a measured height: wait for the
+measured element to be at rest and read every box it compares in one evaluate.

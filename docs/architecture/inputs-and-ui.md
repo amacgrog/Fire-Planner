@@ -622,7 +622,10 @@ Showing the bar moves nothing (it has no flow space), so the observer cannot fli
 verdict (a banner, the example card going, the verdict folding) fires it without a scroll. At 820 px and below the class
 does nothing: the phone keeps the bar pinned at the top, with a section screen's header and search bar stuck under it
 (`syncPlanStatusOffsets`, `--mobile-sticky-h`; the bar has a ResizeObserver that re-runs it, because its "Updated just now"
-line changes its height).
+line changes its height). The observer runs after layout and before paint, so every painted frame of that line's 0.3 s
+transition lines up, but a script that reads layout between a height change and that frame's observers sees the old
+variable: a test that compares the boxes waits for the bar to be at rest and reads them in one evaluate (`test_phone_inputs.js`
+check 5, `stackBoxes()`).
 
 **The example card** (`#firstRunBanner`, above `#workspace` in both shells, so the phone's dashboard and section screens
 both show it; the grid replaces `<main>` and does not). On a
