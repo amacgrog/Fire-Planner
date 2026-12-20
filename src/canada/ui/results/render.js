@@ -32,6 +32,7 @@ import { renderUnusualAssumptions } from '../../../shared/ui/results/unusual-war
 import { fiMultiple } from '../../../shared/core/analysis/decisions.js';
 import { checkStateWrites } from '../../../shared/core/edits.js';
 import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStale } from '../../../shared/ui/results/render-scheduler.js';
+import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
 
   // `light` (a field input, through scheduleRender): skips the deferred panels and marks them stale.
   export function render(opts) {
@@ -165,6 +166,7 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
     if (light) markDeferredStale();
     else {
       renderOpenCards(selected);
+      refreshShelfLines();
       clearStale();
     }
     window.fireProjection = {
@@ -200,6 +202,7 @@ import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStal
     const selected = simulate();
     if (isDeferredChartView()) renderChartView(selected);
     renderOpenCards(selected);
+    refreshShelfLines();
     renderPlanVerdict(selected);
     clearStale();
     scheduleFieldImpacts();

@@ -353,3 +353,17 @@
     .move-preview-banner button{border:1px solid var(--surface-border);background:var(--surface);color:var(--ink2);border-radius:9px;padding:7px 10px;font-size:.78rem;font-weight:700;font-family:inherit;cursor:pointer}
     .move-preview-banner button:hover{background:var(--surface-hover)}
     #movePreviewKeepBtn{margin-left:auto}
+    /* The tool shelf (card-layout.js): a run of closed analysis cards as small tiles. A grid, not a wrapping flex row, so a tile
+       alone on the last row keeps its column's width. A shelf whose every member is absent takes no room (no empty grid row). */
+    .tool-shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+    .tool-shelf:not(:has(> details:not([hidden]):not(.card-user-hidden))){display:none}
+    /* Load-bearing, not cosmetic: the `toggle` event that moves an opened card out of the shelf is queued, and the other cards'
+       own toggle listeners may render before or after the move, so an opened card must already be full width inside the shelf. */
+    .tool-shelf>details[open]{grid-column:1/-1}
+    .tool-shelf>details.result-card:not([open]){padding:12px 14px;border-radius:14px}
+    /* A tile stays under 100 px: a title of at most two lines and a state line clamped to two (the claiming card's status can be
+       long; the whole line is in the card once it is open). */
+    .tool-shelf>details.result-card:not([open])>summary{font-size:.92rem!important;line-height:1.2}
+    .shelf-line{display:none}
+    .tool-shelf>details:not([open]) .shelf-line{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:500;font-size:.78rem;line-height:1.2;color:var(--muted);margin-top:4px}
+    @media(max-width:520px){.tool-shelf{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}

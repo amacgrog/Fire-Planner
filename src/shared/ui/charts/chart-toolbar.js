@@ -2,6 +2,7 @@
 
 import { assignChartExpanded, assignChartToolbarCollapsed, assignLogScale, assignMcPathCount, chartExpanded, chartToolbarCollapsed } from '../../core/chart-prefs.js';
 import { tryEnterLandscapeFullscreen, tryExitLandscapeFullscreen } from './landscape-fullscreen.js';
+import { placeCards } from '../layout/card-layout.js';
 import { render } from '#country/ui/seam-render';
 
   export function setMcPathCount(n) {
@@ -22,7 +23,8 @@ import { render } from '#country/ui/seam-render';
     document.getElementById('mainChartCard').classList.toggle('chart-expanded', next);
     document.body.classList.toggle('chart-scroll-locked', next);
     if (next) tryEnterLandscapeFullscreen();
-    else tryExitLandscapeFullscreen();
+    // placeCards() does nothing while the chart is expanded or is the fullscreen element: it catches up once both are gone.
+    else tryExitLandscapeFullscreen().then(placeCards);
     // See chartToolbarCollapsed's declaration: never leave the toolbar
     // stuck collapsed with no visible button to bring it back once we're
     // off a context (expanded, or narrow/mobile) where that button shows.

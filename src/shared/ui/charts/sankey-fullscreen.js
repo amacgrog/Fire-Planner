@@ -2,6 +2,7 @@
 
 import { CURRENT_YEAR } from '../../core/inputs/current-year.js';
 import { tryEnterFullscreen } from './landscape-fullscreen.js';
+import { placeCards } from '../layout/card-layout.js';
 import { clearSankey, currentSankeySelection, drawSankey, renderSankey } from './sankey.js';
 import { computeSankeyFlow } from '#country/ui/seam-computeSankeyFlow';
 import { render } from '#country/ui/seam-render';
@@ -116,7 +117,9 @@ import { render } from '#country/ui/seam-render';
     // and focus() there does nothing, so it waits for the fullscreen exit.
     const back = opener;
     opener = null;
+    // Runs once the overlay is no longer the fullscreen element: placeCards() does nothing until then, and catches up here.
     const refocus = () => {
+      if (!open) placeCards();
       if (!open && back && back.getClientRects().length) back.focus();
     };
     if (document.fullscreenElement === overlay) document.exitFullscreen().then(refocus, refocus);
