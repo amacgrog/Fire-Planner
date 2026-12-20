@@ -17,7 +17,7 @@ series design `docs/superpowers/specs/2026-12-19-input-rail-design.md` (5.6, the
 `docs/superpowers/plans/2026-12-19-input-rail.md`. The phone's current behaviour is in
 `docs/architecture/inputs-and-ui.md`, "The phone's screens".
 
-**Status:** plan only, reviewed on Opus (2026-12-20, applied). Not to be built until the owner answers the questions below and says go.
+**Status:** plan only, reviewed on Opus and then on Fable at the owner's request (2026-12-20, both applied). Not to be built until the owner answers the questions below and says go.
 
 ---
 
@@ -169,7 +169,8 @@ in the 820 px block), `test_phone_inputs.js` (the "#changeAssumptionsBtn opens t
 
 Design: at 820 px and under, `.first-run-actions` becomes `display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px;
 white-space:normal; margin-top:8px` (it starts on its own line under the sentence), "Enter your numbers"
-(`.first-run-start`) is at least 38 px tall with no left margin, and "import a saved scenario" (`#firstRunImportBtn`) is
+is at least 38 px tall with no left margin (the selector inside the media block is
+`.first-run-banner button.first-run-start`, to beat the existing `margin-left:6px` rule of the same weight), and "import a saved scenario" (`#firstRunImportBtn`) is
 `display:inline-flex; align-items:center; min-height:38px` and may wrap its own words (`white-space:normal`). The bare
 " or " text between them stays (an anonymous flex item). Above 820 px nothing changes (`nowrap` stays).
 
@@ -189,8 +190,8 @@ white-space:normal; margin-top:8px` (it starts on its own line under the sentenc
 
 ### Task 3: A clear way out of a section and the grid
 
-**Files:** `panelHeader.html`, `inputRail.html`, `styles.css`, `mobile-view.js` (no logic change; the `#panelResultsBtn`
-listener goes in Task 4), `test_phone_inputs.js`.
+**Files:** `panelHeader.html`, `inputRail.html`, `styles.css`, `mobile-view.js` (only the `#panelResultsBtn` listener goes),
+`test_phone_inputs.js`.
 
 Design:
 - `#panelBackBtn` becomes a labelled button: `<button type="button" id="panelBackBtn" class="panel-back"><span
@@ -219,8 +220,10 @@ Design:
 - [ ] **Step 2:** Build, run: check 14 fails.
 - [ ] **Step 3:** Markup and CSS; remove `#panelResultsBtn` and its listener in `mobile-view.js`. Retarget its uses in
   `test_phone_inputs.js`: the `endExample()` helper (about line 83, used by everything after it) and the checks at about
-  lines 170 and 300 go back to the dashboard through `__test_phoneScreen('dashboard')` or the status bar for now (Task 4
-  moves them to `#sectionResultsBtn`); check 3 (about line 124, "the header has Results") is rewritten to assert the
+  lines 170 and 300 go back to the dashboard with `page.click('#planStatusBar')` for now, which goes through `back()` and
+  trims the history (not `__test_phoneScreen('dashboard')`, a bare `showPhoneScreen` that leaves the section's history
+  entry, so check 4's `fp === 'dashboard' && depth === 0` and "one back lands on the dashboard" would fail); Task 4
+  moves them to `#sectionResultsBtn`; check 3 (about line 124, "the header has Results") is rewritten to assert the
   header holds "‹ All sections" and the name only.
 - [ ] **Step 4:** Build, run `node test_phone_inputs.js` and `node test_input_rail.js` (desktop: the header's back
   button stays hidden above 820 px): pass.
@@ -239,13 +242,15 @@ displayed whenever the panel is not; not "after `#categoryFields`", where PR 3b 
   dashboard it does what that function does now; on a section screen it shows or hides `#sectionNav` by the same rules
   (hidden while `#reviewNav` shows or `--keyboard-inset > 0`; above 820 px hides both and writes `0px` once, and paints
   nothing) and, on a section screen only, repaints its labels (`paintSectionNav()`, below). It writes `--phone-bar-h`
-  (renamed from `--edit-inputs-h`): the shown bar's height plus its bottom gap (`window.innerHeight - rect.top`, measured,
-  not `offsetHeight` plus a constant), or `0px`; written only when the value changes. Every caller of the old name calls
+  (renamed from `--edit-inputs-h`): `Math.ceil(window.innerHeight - rect.top) + 'px'` of whichever bar is displayed (both
+  `#editInputsBtn` and `#sectionNav` carry the class `phone-bar`, and the function measures the displayed `.phone-bar`,
+  so a later second dashboard button changes neither this nor the CSS that reads it), or `0px`; written only when the
+  value changes. Every caller of the old name calls
   the new one (mobile-view.js, `layout-listeners.js` about lines 51 and 70, `estimate-review.js` about 46 and 50). Line 1 of
   `mobile-view.js` (the purpose comment the module map reads) names the bar too.
 - `category-rail.js` exports `sectionEmpty(key)` (today module-private), and its `onGroupHidden()` dispatches the document
   event `input-section-shown-change` in the branch that only repaints (today it only calls `applySections()` there, so
-  nothing else hears that a tile appeared or went).
+  nothing else hears that a tile appeared or went); `mobile-view.js` listens for it and calls `paintSectionNav()`.
 - Internal: `function sectionOrder()` — the `data-cat` of each `#categoryRail button[data-cat]` in DOM order (the grid's
   order; Layout last when PR 3b is in), **less those whose section is empty by `sectionEmpty(key)`** (the groups' own
   `hidden`, which is current; the buttons' `hidden` is only updated later by the observer callback). Layout, not a
@@ -273,17 +278,24 @@ Markup (`sectionNav.html`): `<nav class="section-nav" id="sectionNav" aria-label
 CSS: `.section-nav{display:none}` outside the phone. At 820 px and under:
 `.app-body[data-phone-screen="section"] .section-nav{display:grid}` with `grid-template-columns:minmax(0,1fr) auto
 minmax(0,1fr)`, the three buttons pinned to columns 1, 2, 3 (so a hidden Previous leaves its slot empty), `position:fixed;
-left:12px; right:12px; bottom:calc(env(safe-area-inset-bottom,0px) + 10px); z-index:35` (the "Edit inputs" layer), gap
+left:12px; right:12px; bottom:calc(env(safe-area-inset-bottom,0px) + 14px); z-index:35` (the "Edit inputs" layer and gap), gap
 8px, a card background, border and shadow. Buttons `min-height:44px`; the steps' names `overflow:hidden;
 text-overflow:ellipsis; white-space:nowrap` (a fallback: at 320 px each step has about 100 px for a name of at most nine
-letters); Results blue like "Edit inputs". `bottom:calc(env(safe-area-inset-bottom,0px) + 14px)`, the same gap as "Edit
-inputs". `.section-nav[hidden],.section-nav-step[hidden]{display:none!important}` (the steps have their own `display`,
+letters); Results blue like "Edit inputs". `.section-nav[hidden],.section-nav-step[hidden]{display:none!important}` (the steps have their own `display`,
 which beats the browser's `[hidden]` rule, as `.edit-inputs-btn[hidden]` already needed). The panel's bottom clears the
 bar with a **constant** space, not the live variable (which drops to 0 while the keyboard is up, and the page would jump
 under the field being typed): `.app-body[data-phone-screen="section"] .panel{margin-bottom:84px}` (the bar's nominal
-44 px buttons, its padding and gap; adjust to what check 15f needs), and `html{scroll-padding-bottom:84px}` on the
-section screen, so a field focused by Tab or a jump does not land under the bar. Only the toasts' `bottom` rules read the
-live `--phone-bar-h`. Under `max-height:500px` the bar is not displayed (Q6).
+44 px buttons, its padding and gap; adjust to what check 15f needs), and `html:has(.app-body[data-phone-screen="section"]){scroll-padding-bottom:84px}`
+(inside the 820 px block), so a field focused by Tab or a jump does not land under the bar. The live `--phone-bar-h` is
+read by the toasts and the dashboard's `.content` padding only: rename all four sites (`styles.css` about lines 232, 233
+twice, and the `.content{padding-bottom:…}` at the end of the 820 px block). Under `max-height:500px` the bar is not
+displayed (Q6).
+
+**Under the test-only show-all global** (`globalThis.__testShowAllSections === true`) the bar is not displayed. That
+global already makes a 390 px first visit start on a section screen, so without this every one of the about 55 root
+scripts that load at 390 px, and `snapshot_ui.js`'s mobile pass, would have a fixed bar over the bottom of the window.
+The bar is tested where the global is off: `test_phone_inputs.js` (a `SHOW_ALL_OFF` script). `syncPhoneBar()` reads the
+global at call time.
 
 The CSS must not depend on `.panel` creating a containing block for `position:fixed` (it has no `transform` or
 `filter`; `overflow-x:clip` does not make one). Check 15a's position assertion catches it if that changes.
@@ -291,24 +303,27 @@ The CSS must not depend on `.panel` creating a containing block for `position:fi
 - [ ] **Step 1: Tests (check 15), 390×844 unless said, both planners.** Every wait is a `waitForFunction` on the
   condition, never a fixed time.
   - 15a. On the Income screen: `#sectionNav` displayed, its bottom within 30 px of the window's bottom, every button
-    `>= 44` px tall and inside the window; Previous names "Timeline", Next "Spending"; `--phone-bar-h` equals the bar's
-    `offsetHeight + 14` + `'px'`. On Profile, Previous is not displayed; on the last displayed tile (Scenarios, or Layout
+    `>= 44` px tall and inside the window; Previous names "Timeline", Next "Spending"; `--phone-bar-h` equals
+    `Math.ceil(innerHeight - bar.getBoundingClientRect().top) + 'px'` (the same expression as the code). On Profile, Previous is not displayed; on the last displayed tile (Scenarios, or Layout
     once PR 3b is in), Next is not displayed. On the dashboard and the grid the bar is not displayed. At 1280×900 with a section open: not displayed,
     `--phone-bar-h` is `0px`.
-  - 15b. From the grid, open Profile, then three times: scroll to 400 (`window.scrollTo(0, 400)`, wait for it), tap
-    Next. The open section is Spending (`__test_inputSection().open`; profile → timeline → income → spending), the
-    window's `scrollY` is 0 after each tap (wait for it), `document.activeElement.id === 'panelSectionTitle'`, `history.length`
+  - 15b. From the grid, open Profile, then three times: open every `details` of the section, scroll to the document's
+    end, wait for `scrollY > 0` (a fixed 400 is out of reach: Canada's Profile cannot scroll at all today), tap Next. The
+    open section is Spending (`__test_inputSection().open`; profile → timeline → income → spending), the window's
+    `scrollY` is 0 after each tap (wait for it), `document.activeElement.id === 'panelSectionTitle'`, `history.length`
     unchanged from right after the tile tap; then `page.goBack()`: the screen is the grid; another `goBack()`: the
     dashboard.
   - 15c. Fake the keyboard as check 7 does (override `visualViewport.height` and dispatch `resize`): the bar is not
     displayed, `--phone-bar-h` is `0px`, and the panel's bottom margin is unchanged; delete the override and dispatch
-    `resize` again: the bar is back. While the review pill shows (start the review walk as check 7 does), the bar is not
-    displayed. An undo toast raised on a section screen (an edit there) does not overlap the bar (toast bottom <= bar
-    top). At 667×375 the bar is not displayed (Q6).
+    `resize` again: the bar is back. While the review pill shows (start the review walk as check 7 does: on the dashboard,
+    `__test_flushGuidance()`, the Review link; close it with `#reviewNavClose` after), the bar is not displayed. The undo
+    toast on a section screen does not overlap the bar (toast bottom <= bar top): raise it as check 7 does (`#resetBtn`
+    and its dialog) or unhide `#undoToast` by hand as check 7 does for `#unusualToast`; a field edit raises no toast. At 667×375 the bar is not displayed (Q6).
   - 15d. Made single (check 11's `setSingle(true)`), on Strategy: Next names "Scenarios" (wait for the label with
     `waitForFunction`) and goes there; on Scenarios, Previous names "Strategy". A couple again: Strategy's Next names
-    "Survivor". And the stale-label case: on the Scenarios screen, make the household single by `__test_editState`
-    (no screen change): Previous names "Strategy" without any other action (wait for it), and tapping it opens Strategy.
+    "Survivor". And the stale-label case: on the Scenarios screen, make the household single with `setSingle(true)` (the
+    checkbox path, which resyncs the groups and renders; `__test_editState` neither renders nor resyncs, so Survivor
+    would never hide): Previous names "Strategy" with no screen change (wait for it), and tapping it opens Strategy.
   - 15e. On Income, type a query in `#fieldSearch` that matches a field outside Income (wait for `showAll`), tap Next:
     `__test_inputSection()`'s `open` is `'spending'` and its `showAll` false, `#fieldSearch` is empty, and every displayed
     top-level group has `data-cat="spending"`.
@@ -316,12 +331,14 @@ The CSS must not depend on `.panel` creating a containing block for `position:fi
     scrolled to the end (wheel, then wait for `scrollY` to stop changing), the last displayed field's bottom is above the
     bar's top.
   - 15g. `#sectionResultsBtn` goes to the dashboard and trims the history: the `endExample()` helper and the checks
-    Task 3 pointed at `__test_phoneScreen('dashboard')` / the status bar now click `#sectionResultsBtn`, keeping their
+    Task 3 pointed at the status bar now click `#sectionResultsBtn`, keeping their
     assertions. With a query typed, Results clears it.
-  - 15h. At 320 px on every displayed tile's screen: containment, not page overflow (`html`, `body` and the phone's
+  - 15h. At 320 px on every displayed tile's screen, with every `details` of the section opened first (otherwise most sections
+    display no `.field` and the check is vacuous): containment, not page overflow (`html`, `body` and the phone's
     `.panel` are `overflow-x:clip`): the header's children, the bar's buttons and each displayed `.field`'s right edge
     are at or left of the panel's content right.
-  - Rename in `test_input_rail.js` check 26 and `test_phone_inputs.js` check 7: `--edit-inputs-h` → `--phone-bar-h`.
+  - Rename in `test_input_rail.js` check 26 (about lines 834-846, the only test that reads it): `--edit-inputs-h` →
+    `--phone-bar-h`.
 - [ ] **Step 2:** Build, run `node test_phone_inputs.js`: check 15 fails.
 - [ ] **Step 3:** Implement as above. Wire the three buttons in `wirePhoneInputs()`. Call `paintSectionNav()` from
   `showPhoneScreen` when it shows `'section'` and from an `input-section-change` listener (a revealField jump or a
@@ -329,10 +346,8 @@ The CSS must not depend on `.panel` creating a containing block for `position:fi
   labels after a household change (Survivor shown or hidden); on the dashboard and above 820 px it reads nothing new.
   Remove `#panelResultsBtn` from `panelHeader.html` and its listener.
 - [ ] **Step 4:** `npm run analyze` (the renamed and new exports); build; `node test_phone_inputs.js`,
-  `node test_input_rail.js`, then the **full** `npm run test:ui`: under the show-all preload a 390 px first visit starts on
-  a section screen (`mobile-view.js`, `start`), so every 390 px root script now has the bar over the bottom of the window;
-  a script that clicks by coordinate or asserts "in view" near the bottom may need a scroll. Fix those scripts, not the
-  bar. Pass.
+  `node test_input_rail.js`, then the **full** `npm run test:ui` (the bar is off under the show-all global, so the other
+  root scripts should be unaffected; a failure there is a bug in that rule). Pass.
 - [ ] **Step 5:** Commit.
 
 ### Task 5: Docs, badges, snapshots, the full run
@@ -355,6 +370,9 @@ The CSS must not depend on `.panel` creating a containing block for `position:fi
   Above 820 px the bar must add no change: `paintSectionNav` does nothing there.
 - [ ] `npm test` and `npm run test:ui` green; the 390×844 overflow check of the testing checklist holds on the dashboard,
   the grid and every section screen.
+- [ ] On a real Android phone (Chrome; Firefox if available): typing in a field on a section screen hides the bar.
+  Where a browser resizes the layout viewport for the keyboard instead (`--keyboard-inset` stays 0), the bar rides above
+  the keyboard; "Edit inputs" has the same limit today. Note what was seen in the PR.
 - [ ] Commit; open the PR against `main` with 320 / 375 / 390 px screenshots of the dashboard card and a section screen.
 
 **Merge order with PR 3b.** Whichever merges second rebases: `test_phone_inputs.js` (3b's `RAIL_KEYS`; this PR's
@@ -376,13 +394,14 @@ taller at 390 px").
   Most-used small targets on a section screen.
 - **O2. Nested group headings** (`details.group details > summary`, 21 px tall: Spending changes, Additional expenses,
   One-time expenses, Other loans): `min-height:38px; display:flex; align-items:center` at 820 px and under.
-- **O3. The top bar's buttons** (Get started, Dark, Print report, Export CSV, Undo, the undo menu 28 px wide, Reset, the
+- **O3. (Superseded by the phone first-screen spec's one-row top bar; leave out.) The top bar's buttons** (Get started, Dark, Print report, Export CSV, Undo, the undo menu 28 px wide, Reset, the
   dollar-mode menu: 34-35 px): 38 px on the phone; or, larger, put Print report and Export CSV in a "More" menu. The top
   bar scrolls away on every screen, so this is lower value.
 - **O4. Chart controls** (the chart group and view toggles 30 px, the x-axis toggle 22 px at 375-390 px): 38 px on the
   phone.
 - **O5. Dashboard banner toggles** (30×30) and the `.link-btn` links (20 px): 38 px hit areas.
-- **O6. The example card on section screens.** It sits above every section screen's header (about 110 px), because it
+- **O6. The example card on section screens.** (Task 2 makes it about 30 px taller on a phone, which makes this more
+  worth doing.) It sits above every section screen's header (about 110 px), because it
   is in `<main>` outside `.content`. It is useful as a reminder in example mode; hiding it on section screens would give
   the fields that space. Owner's call.
 - **O8. Other small targets:** the guidance and goal chips (`.guidance-chip`, about 26 px tall), the list rows'
