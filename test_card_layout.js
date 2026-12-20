@@ -769,6 +769,12 @@ async function checkMouseMoves(browser, file) {
   const range = await page.evaluate(() => { const p = document.querySelector('.panel'); return p.scrollHeight - p.clientHeight; });
   ok('6m. set up: the list overflows the panel by more than four rows', range > 4 * 50, range);
   const down = rowSel('moreResultsCard', '.layout-down');
+  // Bring the button to the middle of the panel first: with wider fonts (CI) the first row can sit below the panel's visible
+  // part at this height, and a click there lands on the panel itself.
+  await page.evaluate((q) => {
+    const p = document.querySelector('.panel'), b = document.querySelector(q).getBoundingClientRect(), pr = p.getBoundingClientRect();
+    p.scrollTop += (b.top + b.height / 2) - (pr.top + p.clientHeight / 2);
+  }, down);
   // Late text (the verdict's history line, ~500 ms after a render) changes heights: let it land before measuring.
   await page.evaluate(() => { window.__test_flushRender?.(); window.__test_flushVerdictHist?.(); });
   // The panel may still be sliding in (a slow runner): measure the button once it holds still over a few frames, or the click
@@ -781,6 +787,7 @@ async function checkMouseMoves(browser, file) {
     else { window.__downAt = key; window.__downStill = 0; }
     return window.__downStill >= 3;
   }, down, { polling: 'raf', timeout: 10000 });
+  const panelTop0 = await page.evaluate(() => document.querySelector('.panel').scrollTop);
   const r0 = await rectOf(page, down);
   const x = r0.left + r0.width / 2, y = r0.top + r0.height / 2;
   const under = () => page.evaluate(([px, py, q]) => document.elementFromPoint(px, py)?.closest('button') === document.querySelector(q), [x, y, down]);
@@ -800,7 +807,7 @@ async function checkMouseMoves(browser, file) {
   const order = (await layout(page)).prefs.order;
   ok('6m. two clicks at one point: More results moved two places (past the main chart, then past the table)',
     same(order.slice(0, 5), ['scenarioCompareCard', 'mainChartCard', 'overlayCard', 'timelineTableCard', 'moreResultsCard']), order);
-  ok('6m. the panel scrolled, the window did not', (await page.evaluate(() => document.querySelector('.panel').scrollTop)) > 0 && (await page.evaluate(() => window.scrollY)) === 0);
+  ok('6m. the panel scrolled, the window did not', (await page.evaluate(() => document.querySelector('.panel').scrollTop)) > panelTop0 && (await page.evaluate(() => window.scrollY)) === 0);
   const top0 = await page.evaluate(() => document.querySelector('.panel').scrollTop);
   await page.focus(rowSel('moreResultsCard', '.layout-up'));
   await page.keyboard.press('Enter');
