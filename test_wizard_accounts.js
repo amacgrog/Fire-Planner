@@ -149,8 +149,8 @@ async function doneCheck(page, name, country) {
     await doneCheck(page, name, 'US');
     await alreadyOnCheck(page, name, 'US', 'rothConvEnabled');
     await doneCheck(page, name, 'US');
-    // Done lands on the Dashboard tab on a phone; the sidebar lives on the Inputs tab.
-    if (name === 'mobile') await page.click('#mobileTabInputs');
+    // Done lands on the dashboard on a phone; the sidebar fields are on a section's screen.
+    if (name === 'mobile') await page.evaluate(() => window.__test_phoneScreen('section'));
 
     // ---- sidebar group -------------------------------------------------------------
     check(await page.evaluate(() => !!document.getElementById('retirementAccountsGroup')), `[${name}] the Retirement accounts group exists`);

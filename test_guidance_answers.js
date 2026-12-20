@@ -359,13 +359,16 @@ async function run(browser, file) {
 
   // mobile
   const m = await open(browser, file, { width: 390, height: 844 });
-  await m.locator('#mobileTabDashboard').click();
+  await m.evaluate(() => window.__test_phoneScreen('dashboard'));
   await setField(m, 'spending', SHORT[file]);
   await tickAll(m);
   assert.strictEqual(await m.locator('#movesCard').isHidden(), false, file + ': mobile: the moves card shows');
   assert.strictEqual(await m.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, file + ': no horizontal scroll at 390');
   await m.locator('[data-goal-answer="spend"] .goal-answer-link').click();
   assert.strictEqual(await m.evaluate(() => document.getElementById('workspace').dataset.mobileView), 'inputs', file + ': mobile: the spend link opens the inputs view');
+  assert.strictEqual(
+    await m.evaluate(() => window.__test_inputSection().open === document.getElementById('spending').closest('details.group[data-cat]').dataset.cat),
+    true, file + ": mobile: the spend field's section is the open one");
   assert.strictEqual(await m.evaluate(() => document.activeElement.id), 'spending', file + ': mobile: the spend link focuses the field');
   await untickAll(m);
   assert.deepStrictEqual(m._errors, [], file + ': page errors ' + m._errors);

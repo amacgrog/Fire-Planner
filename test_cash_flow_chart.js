@@ -52,7 +52,7 @@ async function run(browser, file) {
   assert(await page.locator('#projectionSubToggle').isVisible(), 'sub toggle back');
   assert(await page.locator('#cashFlowStyleRow').isHidden(), 'style row hidden');
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.click('#mobileTabDashboard');
+  await page.evaluate(() => window.__test_phoneScreen('dashboard'));
   await page.click('#chartGroupCashFlowBtn');
   const over = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   assert(!over, file + ': no sideways scroll at 390');
@@ -201,7 +201,7 @@ async function tooltipRun(browser, file) {
   await tp.goto('file://' + path.resolve(__dirname, 'dist', file));
   await tp.waitForFunction(() => typeof window.__test_cashFlowParts === 'function');
   await setPlan(tp, plan.conv);
-  await tp.click('#mobileTabDashboard');
+  await tp.evaluate(() => window.__test_phoneScreen('dashboard'));
   await tp.click('#chartGroupCashFlowBtn');
   const tpt = await barPoint(tp, convIdx);
   await tp.touchscreen.tap(tpt.x, tpt.y);
@@ -374,7 +374,7 @@ async function bandsRun(browser, file) {
   await mp.goto('file://' + path.resolve(__dirname, 'dist', file));
   await mp.waitForFunction(() => typeof window.__test_cashFlowParts === 'function');
   await setPlan(mp, BAND_PLANS[file]);
-  await mp.click('#mobileTabDashboard');
+  await mp.evaluate(() => window.__test_phoneScreen('dashboard'));
   await mp.click('#chartGroupCashFlowBtn');
   await mp.click('#' + STYLE_IDS.inout);
   const mpt = await barPoint(mp, idx);
@@ -395,7 +395,7 @@ async function bandsRun(browser, file) {
   await tp.goto('file://' + path.resolve(__dirname, 'dist', file));
   await tp.waitForFunction(() => typeof window.__test_cashFlowParts === 'function');
   await setPlan(tp, BAND_PLANS[file]);
-  if (await tp.locator('#mobileTabDashboard').isVisible()) await tp.click('#mobileTabDashboard');
+  if (tp.viewportSize().width <= 820) await tp.evaluate(() => window.__test_phoneScreen('dashboard'));
   await tp.click('#chartGroupCashFlowBtn');
   await tp.click('#' + STYLE_IDS.inout);
   const tpt = await barPoint(tp, idx);

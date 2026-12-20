@@ -344,7 +344,7 @@ function readSchedule() {
 
   // 9. Phone width with the line and the schedule shown (the dashboard tab, where the card is).
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.click('#mobileTabDashboard');
+  await page.evaluate(() => window.__test_phoneScreen('dashboard'));
   const fxNarrow = await lines(), fxsNarrow = await read();
   ok('9: 390x844: the line and the schedule shown', fxNarrow.over !== null && same(fxsNarrow.drawn, fxs.drawn), [fxNarrow, fxsNarrow.drawn]);
   ok('9: 390x844: no horizontal scroll', await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));

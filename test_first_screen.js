@@ -103,14 +103,7 @@ async function runSuite(browser, file) {
     await page.waitForTimeout(500);
     ok('wheel back to the top: bar hidden again', !(await barShown(page)));
 
-    // Sidebar collapsed: the bar follows the content column.
-    await page.click('#sidebarCollapseBtn');
-    await page.waitForTimeout(600);
-    for (let i = 0; i < 8; i++) await page.mouse.wheel(0, 150);
-    await page.waitForTimeout(400);
-    const bar2 = await box(page, '#planStatusBar'),
-      content2 = await box(page, '.content');
-    ok('sidebar collapsed: bar follows the content column', (await barShown(page)) && near(bar2.left, content2.left) && near(bar2.right, content2.right), { bar2, content2 });
+    // The panel closed, the bar following the content column: test_input_rail.js check 19.
     ok('no page errors (1440)', errors.length === 0, errors);
     await ctx.close();
   }
@@ -162,13 +155,13 @@ async function runSuite(browser, file) {
     await ctx.close();
   }
 
-  // 6. 390x844: the card on the Inputs tab, the bar as before, no overflow, tiles one column.
+  // 6. 390x844: the card, the bar as before, no overflow, tiles one column.
   {
     const { ctx, page, errors } = await open(browser, file, { width: 390, height: 844 });
-    ok('390: example card visible on the Inputs tab', await page.locator('#firstRunBanner').isVisible());
+    ok('390: example card visible', await page.locator('#firstRunBanner').isVisible());
     ok('390: status bar visible (phone unchanged)', await barShown(page));
     ok('390: no horizontal overflow', !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)));
-    await page.click('#mobileTabDashboard');
+    await page.evaluate(() => window.__test_phoneScreen('dashboard'));
     await page.evaluate(() => window.__test_flushRender());
     const xs = await page.evaluate(() => [...document.querySelectorAll('.metrics-primary > .metric')].map((t) => Math.round(t.getBoundingClientRect().left)));
     ok('390: tiles in one column', xs.length === 4 && xs.every((x) => x === xs[0]), xs);
