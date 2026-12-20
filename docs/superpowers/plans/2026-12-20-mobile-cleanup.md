@@ -23,6 +23,10 @@ series design `docs/superpowers/specs/2026-12-19-input-rail-design.md` (5.6, the
 
 ## Questions for the owner
 
+**Answered 2026-12-20:** Q1 (a) the bottom bar; Q2 Results in the bottom bar only; Q3 back goes to the grid; Q8 O1 and
+O2 go in this PR (as a Task 4b after Task 4, with their checks in `test_phone_inputs.js`), the rest not. Q4-Q7 not yet
+answered: the plan follows their recommendations unless the owner says otherwise.
+
 Each has a recommendation; the plan is written for the recommended answer, and the "if not" line says what changes.
 
 **Q1. How do you move between sections? (item 4)**
