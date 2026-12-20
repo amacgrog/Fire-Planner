@@ -3,11 +3,13 @@
 // buttons, the list shown in place of the fields, saved and reopened by a reload, Ctrl+B reopening the last input section,
 // never Layout); 2 the rows (page order, titles, the cards that cannot hide, the absent ones greyed with their reason); 3 hide
 // (by the hook and by the list: a class, the `hidden` attribute untouched, saved under `<storageKey>.layout`, kept by a
-// reload); 6 order (Down and Up in the list, focus kept on the row, an arrow that becomes disabled handing focus to the
+// reload); 4 a hidden card stops drawing (the Cash flow diagram, the claiming card, the overlay); 5 the pins (the list's and
+// the header's, in step; no overlap with the other header buttons); 6 order (Down and Up in the list, focus kept on the row, an arrow that becomes disabled handing focus to the
 // other); 9 a hidden card a goal answer's link points at (shown again for good); 10 Reset layout (by the hook and the list's
 // button); 11 not the plan (no undo entry, nothing in the autosave, example mode kept); 12 bad saved values; 13 the scroll
 // compensation on the list's checkboxes (docked and on the phone); 14 the Layout item's tooltip; 15 the phone's twelfth tile
-// and its section screen. In tests/ui_scripts.js's SHOW_ALL_OFF (it tests the real sections); a single run is
+// and its section screen; 7 the sizes (Half side by side only while .content is at least 1,100 px wide; the main chart's
+// heights and its canvas); 8 the expanded chart and the Sankey full screen with a pinned Half card. In tests/ui_scripts.js's SHOW_ALL_OFF (it tests the real sections); a single run is
 //   npm run build && node test_card_layout.js
 const { chromium } = require('playwright');
 const { plannerPath } = require('./tests/helpers/planner-path');
@@ -452,6 +454,215 @@ async function checkPhone(browser, file) {
   await ctx.close();
 }
 
+// Two saved scenarios, both checked for comparison (the Scenarios section opened for the name box; the overlay and the
+// comparison are shown then).
+async function compareTwo(page) {
+  await railClick(page, 'scenarios');
+  for (const name of ['Compare A', 'Compare B']) {
+    await page.fill('#scenarioName', name);
+    await page.click('#saveScenarioBtn');
+  }
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll('[data-compare]')) {
+      el.checked = true;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  });
+  await page.evaluate(() => window.__test_flushRender());
+}
+// Un-compares the scenario with index `i` (its checkbox in the Scenarios list).
+async function uncompare(page, i) {
+  await page.evaluate((k) => {
+    const el = document.querySelectorAll('[data-compare]')[k];
+    el.checked = false;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }, i);
+  await page.evaluate(() => window.__test_flushRender());
+}
+// A real field change: the spending box filled, then `change` (the Spending section opened for it).
+async function editSpending(page, value) {
+  await railClick(page, 'spending');
+  await page.fill('#spending', String(value));
+  await page.dispatchEvent('#spending', 'change');
+  await page.evaluate(() => window.__test_flushRender());
+}
+const rectOf = (page, sel) => page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; }, sel);
+const meet = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+// 4. A hidden card stops drawing: the Cash flow diagram, (US) the claiming card, the overlay.
+async function checkHideStops(browser, file) {
+  console.log(`${file}: 4. a hidden card stops drawing`);
+  const us = file === 'Planner_US.html';
+  const { ctx, page, errors } = await open(browser, file);
+  await page.click('#sankeyCard > summary');
+  // The card draws in its own `toggle` render (a queued event): wait for the drawing.
+  await page.waitForFunction(() => document.getElementById('sankeySvg').innerHTML.length > 0, null, { timeout: 10000 }).catch(() => {});
+  await page.evaluate(() => window.__test_flushRender());
+  const svg0 = await page.evaluate(() => document.getElementById('sankeySvg').innerHTML);
+  ok('4. set up: the open Cash flow diagram is drawn', svg0.length > 0);
+  await set(page, 'setCardHidden', 'sankeyCard', true);
+  ok('4. hiding the Cash flow diagram closes it', (await page.evaluate(() => document.getElementById('sankeyCard').open)) === false && !(await shown(page, 'sankeyCard')));
+  let claim0 = null;
+  if (us) {
+    // The example household has no benefit amounts (the card asks for them and runs no search): synthetic ones.
+    await page.evaluate(() => window.__test_editState((s) => { s.ssMonthlyA = 2000; s.ssMonthlyB = 1500; s.ssBenefitBasisA = 'pia'; s.ssBenefitBasisB = 'pia'; }));
+    await page.click('#claimingCard > summary');
+    await page.waitForFunction(() => document.getElementById('claimingCard').open);
+    await page.evaluate(() => { window.__test_flushRender(); window.__test_flushClaimSearch(); });
+    await page.waitForFunction(() => window.__test_claimingCard().searches > 0, null, { timeout: 10000 }).catch(() => {});
+    claim0 = await page.evaluate(() => window.__test_claimingCard().searches);
+    ok('4. set up (US): the open claiming card ran its search', claim0 > 0, claim0);
+    await set(page, 'setCardHidden', 'claimingCard', true);
+    ok('4. hiding the claiming card closes it', (await page.evaluate(() => document.getElementById('claimingCard').open)) === false);
+  }
+  await compareTwo(page);
+  ok('4. set up: two scenarios compared, the overlay and the comparison shown', (await page.evaluate(() => !document.getElementById('overlayCard').hidden && !document.getElementById('scenarioCompareCard').hidden)) && (await layout(page)).overlayDraws > 0);
+  await set(page, 'setCardHidden', 'overlayCard', true);
+  await set(page, 'setCardHidden', 'scenarioCompareCard', true);
+  const draws0 = (await layout(page)).overlayDraws;
+  await editSpending(page, 70000);
+  if (us) await page.evaluate(() => window.__test_flushClaimSearch());
+  ok('4. after a field change: the hidden Cash flow diagram is not redrawn', (await page.evaluate(() => document.getElementById('sankeySvg').innerHTML)) === svg0);
+  if (us) ok('4. after a field change (US): the hidden claiming card ran no search', (await page.evaluate(() => window.__test_claimingCard().searches)) === claim0);
+  ok('4. after a field change: the hidden overlay is not drawn', (await layout(page)).overlayDraws === draws0, { draws0, now: (await layout(page)).overlayDraws });
+  await railClick(page, 'scenarios');
+  await uncompare(page, 0);
+  ok('4. one scenario un-compared: the overlay and the comparison keep their `hidden` attribute off (one still compared)', (await page.evaluate(() => [document.getElementById('overlayCard').hidden, document.getElementById('scenarioCompareCard').hidden])).every((h) => h === false));
+  await uncompare(page, 1);
+  ok('4. both un-compared: their `hidden` attribute follows while they are user-hidden', (await page.evaluate(() => [document.getElementById('overlayCard').hidden, document.getElementById('scenarioCompareCard').hidden])).every((h) => h === true));
+  ok('4. ... and the overlay was never drawn', (await layout(page)).overlayDraws === draws0);
+  ok('no page errors (check 4)', errors.length === 0, errors);
+  await ctx.close();
+}
+
+// 5. Pins: from the list and from a card's header, in step; the header pins overlap no other button.
+async function checkPins(browser, file) {
+  console.log(`${file}: 5. pins`);
+  const { ctx, page, errors } = await open(browser, file);
+  await railClick(page, 'layout');
+  const pressed = (id) => page.evaluate((cid) => {
+    const head = document.getElementById(cid).querySelector('.card-pin'), row = document.querySelector(`#layoutRows > .layout-row[data-card="${cid}"] .layout-pin`);
+    return [head.getAttribute('aria-pressed'), row.getAttribute('aria-pressed')];
+  }, id);
+  const afterTiles = () => page.evaluate(() => {
+    const ids = [];
+    for (let el = document.querySelector('.content > .metrics-primary').nextElementSibling; el && ids.length < 3; el = el.nextElementSibling) ids.push(el.id);
+    return ids;
+  });
+  await page.click(rowSel('sankeyCard', '.layout-pin'));
+  ok('5. pinning the Cash flow diagram from the list: right after the headline tiles', (await afterTiles())[0] === 'sankeyCard', await afterTiles());
+  await page.click(rowSel('marketScenarioCard', '.layout-pin'));
+  ok('5. pinning Market scenario next: second', same((await afterTiles()).slice(0, 2), ['sankeyCard', 'marketScenarioCard']), await afterTiles());
+  await page.locator('#mainChartCard .result-head .card-pin').scrollIntoViewIfNeeded();
+  await page.click('#mainChartCard .result-head .card-pin');
+  ok('5. the header pin of the main chart: third', same(await afterTiles(), ['sankeyCard', 'marketScenarioCard', 'mainChartCard']), await afterTiles());
+  ok('5. focus stays on the header pin', await page.evaluate(() => document.activeElement === document.querySelector('#mainChartCard .card-pin')));
+  const r = await rectOf(page, '#mainChartCard .card-pin');
+  const barBottom = await page.evaluate(() => { const b = document.getElementById('planStatusBar'); return b.getClientRects().length ? b.getBoundingClientRect().bottom : 0; });
+  ok('5. the header pin scrolled its card into view', r.top >= 0 && r.bottom <= 900 && r.height > 0, { r, barBottom });
+  ok('5. header and list agree: pinned (aria-pressed true), label "Unpin"', same(await pressed('mainChartCard'), ['true', 'true']) && same(await pressed('sankeyCard'), ['true', 'true']) &&
+    (await page.getAttribute('#mainChartCard .card-pin', 'aria-label')) === 'Unpin');
+  const others = await page.evaluate(() => {
+    const pin = document.querySelector('#mainChartCard .card-pin').getBoundingClientRect();
+    return [...document.querySelectorAll('#mainChartCard .result-head button:not(.card-pin)')].map((b) => b.getBoundingClientRect()).filter((x) => x.width > 0)
+      .map((x) => x.left < pin.right && pin.left < x.right && x.top < pin.bottom && pin.top < x.bottom);
+  });
+  ok("5. the main chart's pin overlaps no other button of its head", others.length > 0 && others.every((x) => !x), others);
+  await page.click(rowSel('sankeyCard', '.layout-pin'));
+  const placed = (await layout(page)).placed;
+  ok('5. unpinning the Cash flow diagram returns it to its slot (after Market scenario\'s, before Methodology)', placed.indexOf('sankeyCard') === placed.indexOf('methodologyCard') - 1 && placed[0] === 'marketScenarioCard' && placed[1] === 'mainChartCard', placed);
+  ok('5. header and list agree: unpinned', same(await pressed('sankeyCard'), ['false', 'false']));
+  await page.evaluate(() => { document.getElementById('sankeyCard').open = true; });
+  await page.evaluate(() => window.__test_flushRender());
+  await page.locator('#sankeyCard > .card-pin').scrollIntoViewIfNeeded();
+  const pin = await rectOf(page, '#sankeyCard > .card-pin'),
+    exp = await rectOf(page, '#sankeyExpandBtn'),
+    sum = await rectOf(page, '#sankeyCard > summary');
+  ok("5. the open Cash flow diagram: its pin and its ⤢ do not intersect", pin.width > 0 && exp.width > 0 && !meet(pin, exp), { pin, exp });
+  ok("5. ... and the summary's text stops before the ⤢ (its padding)", sum.right - 92 <= exp.left + 0.5, { sum, exp });
+  ok('5. a closed tile carries no pin', await page.evaluate(() => [...document.querySelectorAll('.tool-shelf > details:not([open]) > .card-pin')].every((b) => b.getClientRects().length === 0)));
+  ok('no page errors (check 5)', errors.length === 0, errors);
+  await ctx.close();
+}
+
+// 7. Sizes: Half side by side while .content is at least 1,100 px wide, full width while it is not; the main chart's heights.
+async function checkSizes(browser, file) {
+  console.log(`${file}: 7. sizes`);
+  const { ctx, page, errors } = await open(browser, file);
+  await compareTwo(page);
+  await set(page, 'setCardSize', 'mainChartCard', { w: 'half' });
+  await set(page, 'setCardSize', 'overlayCard', { w: 'half' });
+  const wideIs = (want) => page.waitForFunction((w) => window.__test_cardLayout().wide === w && document.querySelector('.content').getBoundingClientRect().width >= 1100 === w, want, { timeout: 10000 }).then(() => true, () => false);
+  // The panel closed (a click on its open rail item) and its column transition finished.
+  await railClick(page, (await section(page)).open);
+  ok('7. the panel closed: .content at least 1,100 px, cards-wide', await wideIs(true));
+  await page.evaluate(() => window.__test_flushRender());
+  const pair = async () => {
+    const m = await rectOf(page, '#mainChartCard'), o = await rectOf(page, '#overlayCard'), c = await page.evaluate(() => document.querySelector('.content').getBoundingClientRect().width);
+    return { m, o, c };
+  };
+  // The column transition can still move the cards: wait until two reads agree.
+  await page.waitForFunction(() => { const t = document.getElementById('mainChartCard').getBoundingClientRect().width; const same = window.__pw === t; window.__pw = t; return same; }, null, { polling: 100, timeout: 10000 }).catch(() => {});
+  let p = await pair();
+  ok('7. Half on the main chart and the overlay: side by side (same top, different left)', Math.abs(p.m.top - p.o.top) <= 1 && p.o.left > p.m.left + 100 && p.m.width < p.c * 0.6 && p.o.width < p.c * 0.6, p);
+  await railClick(page, 'profile');
+  ok('7. the panel open: .content under 1,100 px, no cards-wide', await wideIs(false));
+  await page.waitForFunction(() => { const t = document.getElementById('mainChartCard').getBoundingClientRect().width; const same = window.__pw === t; window.__pw = t; return same; }, null, { polling: 100, timeout: 10000 }).catch(() => {});
+  p = await pair();
+  ok('7. ... both full width, one above the other', Math.abs(p.m.width - p.c) <= 1 && Math.abs(p.o.width - p.c) <= 1 && p.o.top > p.m.bottom, p);
+  const heightIs = async (h, px) => {
+    await set(page, 'setCardSize', 'mainChartCard', { h });
+    await page.evaluate(() => window.__test_flushRender());
+    const got = await page.evaluate(() => {
+      const wrap = document.querySelector('#mainChartCard .chart-wrap'), canvas = document.getElementById('chart'), dpr = Math.min(2, window.devicePixelRatio || 1);
+      return { wrap: wrap.getBoundingClientRect().height, drawn: canvas.height / dpr, attr: document.getElementById('mainChartCard').dataset.height ?? null };
+    });
+    ok(`7. ${h}: the chart's wrap ${px} px high, the canvas drawn at its height`, Math.abs(got.wrap - px) <= 0.5 && Math.abs(got.drawn - got.wrap) <= 1, got);
+  };
+  await heightIs('tall', 560);
+  await heightIs('compact', 300);
+  await heightIs('standard', 390);
+  ok('no page errors (check 7)', errors.length === 0, errors);
+  await ctx.close();
+}
+
+// 8. Expanded: the main chart pinned, Half and Tall still covers the window; the Cash flow diagram, Half and pinned, opens its
+// full screen overlay over the whole window.
+async function checkExpanded(browser, file) {
+  console.log(`${file}: 8. expanded`);
+  const { ctx, page, errors } = await open(browser, file);
+  await railClick(page, (await section(page)).open);
+  await page.waitForFunction(() => window.__test_cardLayout().wide === true, null, { timeout: 10000 });
+  await set(page, 'setCardPinned', 'mainChartCard', true);
+  await set(page, 'setCardSize', 'mainChartCard', { w: 'half', h: 'tall' });
+  await set(page, 'setCardPinned', 'sankeyCard', true);
+  await set(page, 'setCardSize', 'sankeyCard', { w: 'half' });
+  await page.evaluate(() => window.__test_flushRender());
+  const vp = page.viewportSize();
+  const covers = (r) => Math.abs(r.left) <= 0.5 && Math.abs(r.top) <= 0.5 && Math.abs(r.width - vp.width) <= 0.5 && Math.abs(r.height - vp.height) <= 0.5;
+  await page.locator('#chartExpandBtn').scrollIntoViewIfNeeded();
+  await page.click('#chartExpandBtn');
+  await page.waitForFunction(() => document.getElementById('mainChartCard').classList.contains('chart-expanded'));
+  const m = await rectOf(page, '#mainChartCard');
+  ok('8. the main chart, pinned, Half and Tall: expanded, it covers the window', covers(m), { m, vp });
+  ok('8. ... with no pin showing', (await page.evaluate(() => document.querySelector('#mainChartCard .card-pin').getClientRects().length)) === 0);
+  await page.click('#chartCollapseBtn');
+  await page.waitForFunction(() => !document.getElementById('mainChartCard').classList.contains('chart-expanded'));
+  await page.evaluate(() => { document.getElementById('sankeyCard').open = true; });
+  await page.evaluate(() => window.__test_flushRender());
+  await page.locator('#sankeyExpandBtn').scrollIntoViewIfNeeded();
+  await page.click('#sankeyExpandBtn');
+  await page.waitForFunction(() => !document.getElementById('sankeyOverlay').hidden);
+  const o = await rectOf(page, '#sankeyOverlay');
+  ok('8. the Cash flow diagram, Half and pinned: its full screen overlay covers the window', covers(o), { o, vp });
+  await page.click('#sankeyCloseBtn');
+  await page.waitForFunction(() => document.getElementById('sankeyOverlay').hidden);
+  const L = await layout(page);
+  ok('8. after both: the pinned cards still first', same(L.placed.slice(0, 2), ['mainChartCard', 'sankeyCard']), L.placed);
+  ok('no page errors (check 8)', errors.length === 0, errors);
+  await ctx.close();
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -463,6 +674,10 @@ async function checkPhone(browser, file) {
       await checkStorage(browser, file);
       await checkReset(browser, file);
       await checkBad(browser, file);
+      await checkHideStops(browser, file);
+      await checkPins(browser, file);
+      await checkSizes(browser, file);
+      await checkExpanded(browser, file);
     }
   } finally {
     await browser.close();

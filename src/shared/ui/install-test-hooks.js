@@ -163,6 +163,8 @@ import { overlayDraws } from './plans/scenario-comparison.js';
           size: JSON.parse(JSON.stringify(cardPrefs.size)),
         },
         overlayDraws,
+        // Whether `.content.cards-wide` is set (a Half card takes one of two columns only then).
+        wide: !!document.querySelector('.content')?.classList.contains('cards-wide'),
       };
     };
     // Calls a card preference setter by name, as the Layout list does (also the list's tests' set-up): setCardHidden,

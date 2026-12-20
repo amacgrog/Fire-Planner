@@ -1,6 +1,6 @@
 // The Layout list: every result card as a row to show or hide, pin, move up or down and size
 
-import { cardEntries, cardPrefs, canMoveCard, isCardHidden, moveCard, resetCardLayout, setCardHidden, setCardPinned, setCardSize } from './card-layout.js';
+import { cardEntries, cardPrefs, canMoveCard, isCardHidden, moveCard, pinIcon, resetCardLayout, setCardHidden, setCardPinned, setCardSize } from './card-layout.js';
 
   // The list in the docked panel (#layoutList, shown while the Layout item is the open panel key: category-rail.js sets the
   // panel's data-open and the stylesheet does the rest). One row per entry of cardEntries(), in page order (the pinned cards,
@@ -29,18 +29,6 @@ import { cardEntries, cardPrefs, canMoveCard, isCardHidden, moveCard, resetCardL
     }
     node.append(...children);
     return node;
-  }
-  // A pin drawn in the rail's stroke style.
-  function pinIcon() {
-    const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg');
-    for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: '16', height: '16', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' })) svg.setAttribute(k, v);
-    for (const d of ['M9 3h6l-1 6 3.5 3.5h-11L10 9z', 'M12 12.5V21']) {
-      const path = document.createElementNS(ns, 'path');
-      path.setAttribute('d', d);
-      svg.append(path);
-    }
-    return svg;
   }
   function selectOf(cls, label, values, names) {
     const select = el('select', { class: cls, 'aria-label': label });

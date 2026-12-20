@@ -39,6 +39,12 @@ import { render } from '#country/ui/seam-render';
   // defaults (Full width, Standard height). Saved under the `cards` member of the layout value, `hidden` as a sorted array.
   // Never in `state`, the undo history, the autosave or a scenario export.
   export let cardPrefs = null;
+  // The header pins, id -> button, filled by wireCardLayout().
+  let headerPins = null;
+  // A render asked for by the `.content.cards-wide` observer is waiting for its animation frame.
+  let wideFrame = 0;
+  // `.content` is at least this wide (px) while a Half card sits beside another (the `cards-wide` class).
+  const WIDE_MIN = 1100;
 
   // The text of a summary without its tile line.
   function summaryTitle(summary) {
@@ -141,6 +147,14 @@ import { render } from '#country/ui/seam-render';
       else delete e.el.dataset.width;
       if (size?.h) e.el.dataset.height = size.h;
       else delete e.el.dataset.height;
+      const pin = headerPins?.get(e.id);
+      if (pin) {
+        const on = cardPrefs.pinned.includes(e.id),
+          label = on ? 'Unpin' : 'Pin to the top';
+        pin.setAttribute('aria-pressed', String(on));
+        pin.setAttribute('aria-label', label);
+        pin.title = label;
+      }
     }
   }
   // After every setter: saved (an all-default layout as null, which keeps the value small), applied, placed, announced.
@@ -427,14 +441,74 @@ import { render } from '#country/ui/seam-render';
     }
   }
 
+  // A pin drawn in the rail's stroke style (the header pins and the Layout list's).
+  export function pinIcon() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: '16', height: '16', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' })) svg.setAttribute(k, v);
+    for (const d of ['M9 3h6l-1 6 3.5 3.5h-11L10 9z', 'M12 12.5V21']) {
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', d);
+      svg.append(path);
+    }
+    return svg;
+  }
+  // The pin in a card's header: a div card's in its .result-head (the main chart's beside its toolbar buttons), a <details>
+  // card's right after its <summary>, absolutely placed at the card's top right (a closed <details> does not render it, so a
+  // tile or a closed bar carries no control). A click pins or unpins the card; the focus stays on the button (placeCards gives
+  // it back with preventScroll after the move), and the card, which jumped to the top or back to its slot, is scrolled into
+  // view (the scroll margin keeps it below the sticky bars). A pin from the Layout list does not scroll the page.
+  function addHeaderPin(e) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'card-pin';
+    btn.setAttribute('aria-pressed', 'false');
+    btn.setAttribute('aria-label', 'Pin to the top');
+    btn.title = 'Pin to the top';
+    btn.append(pinIcon());
+    btn.addEventListener('click', () => {
+      setCardPinned(e.id, !cardPrefs?.pinned.includes(e.id));
+      e.el.scrollIntoView({ block: 'nearest' });
+    });
+    const summary = e.el.tagName === 'DETAILS' ? e.el.querySelector(':scope > summary') : null;
+    if (summary) summary.after(btn);
+    else {
+      const head = e.el.querySelector(':scope > .result-head');
+      if (!head) return;
+      // The main chart's head holds its legend and toolbar buttons in a flex box on the right: the pin goes last in it.
+      (head.querySelector('#chartExpandBtn')?.parentElement ?? head).append(btn);
+    }
+    headerPins.set(e.id, btn);
+  }
+  // `.content.cards-wide` while .content is at least WIDE_MIN px wide: a Half card takes one of two columns only then. When the
+  // class flips and a Half card is displayed among .content's children, one render() in the next frame (coalesced): the charts
+  // measure their wrap. With no Half card the flip changes no width and renders nothing (a load with the panel closed costs no
+  // extra render). During the panel's column transition the class may flip once mid-animation and render before the
+  // transitionend render: harmless.
+  function syncCardsWide(content, width) {
+    const wide = width >= WIDE_MIN;
+    if (content.classList.contains('cards-wide') === wide) return;
+    content.classList.toggle('cards-wide', wide);
+    if (wideFrame || !cardEntries().some((e) => e.el.dataset.width === 'half' && e.el.parentElement === content && isCardDisplayed(e.id))) return;
+    wideFrame = requestAnimationFrame(() => {
+      wideFrame = 0;
+      render();
+    });
+  }
+
   // Start-up: resolves the entries (before the lines exist, so a summary's title never includes one), loads the card
   // preferences (the layout value is read by loadLayoutPrefs() earlier in start-up), gives each shelf card's
   // summary its line and a `toggle` listener that places the cards, then places them and writes the lines. The listener is a
   // capture one, so it runs before the card's own `toggle` listeners (at the target, capture listeners come first) whichever
   // module added them earlier: an opened card is moved before it renders, and a canvas it sizes from its box (Market
-  // scenario's) is drawn at its final width, not at the shelf's, which can differ by a subpixel track.
+  // scenario's) is drawn at its final width, not at the shelf's, which can differ by a subpixel track. Every card gets its header
+  // pin, and a ResizeObserver on .content (where there is one) keeps `.content.cards-wide`, set here first so the first render
+  // already has it (not a container query: that implies layout containment, which would make .content the containing block of
+  // the expanded chart and the Sankey overlay, both position:fixed).
   export function wireCardLayout() {
+    headerPins = new Map();
     for (const e of cardEntries()) {
+      addHeaderPin(e);
       if (!e.shelf) continue;
       const summary = e.el.querySelector(':scope > summary');
       if (summary && !summary.querySelector(':scope > .shelf-line')) {
@@ -452,4 +526,9 @@ import { render } from '#country/ui/seam-render';
     loadCardPrefs();
     placeCards();
     refreshShelfLines();
+    const content = document.querySelector('.content');
+    if (content) {
+      content.classList.toggle('cards-wide', content.getBoundingClientRect().width >= WIDE_MIN);
+      if (window.ResizeObserver) new ResizeObserver((list) => syncCardsWide(content, list[list.length - 1].contentRect.width)).observe(content);
+    }
   }
