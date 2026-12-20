@@ -781,6 +781,17 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   tile `aria-expanded` on the grid); no overflow on the dashboard, the grid and each of the eleven section screens; a
   single person has no Survivor tile, and becoming single on the Survivor screen goes back to the grid (11); a search
   query left typed is cleared by the back arrow to the grid and by a tile tap (12).
+- `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —
+  numbered checks: the registry ids in order (eleven in the US, nine in Canada) and `#timelineTableCard` (1); the default page at
+  1400x900, `placed` equal to the ids, every closed tool in one `.tool-shelf`, the bracket search shown by its real checkbox (2);
+  the tiles, each no taller than a bound computed from its own padding, a two-line title and a two-line state line (so a wider
+  font does not fail it), narrower than half of `.content`, with its line shown, at most two rows (3); a tile opened by a click
+  leaves the shelf for the place right after it, full width, with the Cash flow diagram's paths drawn, and returns when closed
+  (4); the same when opened by a script (5); the claiming tile's dynamic line (US) and every static line (6); a goal answer's
+  link and the disclaimer link land open, out of the shelf, below the status bar once the smooth scroll has moved and settled,
+  the disclaimer link flashing the limitations callout, and on a phone `__test_revealCard` from a section screen (7); focus kept
+  on a tile's summary through the move (8); every tool open: no shelf displayed and only the grid's 12 px gap (9); 390x844: two
+  tiles to a row and no horizontal overflow (10); no page errors.
 - `tests/helpers/show-all-sections.js` (a preload, not a test) — wraps Playwright's `launch` so every context a script opens
   sets `globalThis.__testShowAllSections = true` before the page runs: every input section is displayed while the panel is
   open, the undo toast names no section, and at 820 px and under a first visit starts on the inputs view and a resize does

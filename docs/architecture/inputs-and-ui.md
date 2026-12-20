@@ -644,6 +644,52 @@ ending it on Reset would save the untouched example data, so the next load would
 `__test_editState` is `record:false` and does not end it. `test_first_screen.js` covers all three parts; `test_input_rail.js`
 (check 14) the search box.
 
+## The result cards: the registry, the tool shelf and `revealCard()`
+
+Input rail PR 3a. `src/shared/ui/layout/card-layout.js` holds every result card below the headline tiles in one list,
+`CARD_REGISTRY` (id, title, whether it is a shelf card, and, for the later layout list, whether it can hide and its width and
+height options). The array order is the page order: More results, Scenario comparison, the main chart, Scenario overlay, the
+timeline table (`#timelineTableCard`, new), then the six tools (the bracket search `#rothOptimizerCard`, `#claimingCard`,
+`#planOptimizerCard`, `#marketScenarioCard`, `#sankeyCard`, `#methodologyCard`). `cardEntries()` keeps the entries whose element is
+in the page (Canada has no claiming or plan optimizer card) and resolves `title: null` from the card's `<summary>` once. The
+verdict row, the moves card, the goal answers, the guidance card, the banners and the tiles are not cards and never move.
+
+**`placeCards()`** puts every card in its place by real DOM moves, so reading and tab order follow the page. A **run** is a
+maximal sequence of consecutive shelf cards. Each run becomes one `.tool-shelf` element (a grid, `role="group"`,
+`aria-label="Tools"`) holding the run's closed members as tiles in run order, followed by the run's open members, each full width.
+It moves only what is out of place (a longest increasing subsequence of the current order stays put), so an unchanged layout
+moves nothing and a moved `.table-wrap` loses its inner scroll only when it really moved. It sets `aria-live="off"` on `.content`
+before the first move and gives `polite` back in the next animation frame, because a re-inserted card counts as an addition and
+a screen reader could read a whole card. It gives back the focus a move took away (`preventScroll`). It returns at once while the
+main chart is expanded, while the browser's fullscreen element is inside a card, or while the Sankey overlay is up (moving the
+fullscreen element exits fullscreen); the chart's collapse (after `tryExitLandscapeFullscreen()` settles) and the overlay's close
+each call it once to catch up.
+
+It runs once from `wireCardLayout()` (called from both `main.js`, after `wireMarketScenarioCard()`), on every shelf card's `toggle`,
+and from `revealCard()`. The `toggle` listener is a **capture** listener: at the target, capture listeners run before the others,
+so the card is moved before the card's own `toggle` handler renders it, whichever module added its handler first, and a canvas
+sized from its box (Market scenario's) is drawn at its final width. An opened card is full width inside the shelf already
+(`.tool-shelf>details[open]{grid-column:1/-1}`), so the frame before the `toggle` event never shows a tile with a body in it; that
+rule is load-bearing.
+
+**The tiles.** A closed shelf card is a small tile (`.tool-shelf>details.result-card:not([open])`); a `<span class="shelf-line">`
+appended to its summary holds one line of state. `refreshShelfLines()` writes it (only when the text changed): the claiming
+card's `#claimingStatusLine` text while `#claimingStatus` is shown and the plan optimizer's `#planOptimizerStatusText` while an
+applied plan shows; every other tile, and these two otherwise, show the summary's `data-shelf-line`. It is called from the full
+render and `renderDeferred()` of both planners, never from the light render. Markup attributes: `data-shelf-line` on a shelf
+card's summary, `data-card-when` (why a conditional card is absent) on the summary or the element of a conditional card.
+
+**`revealCard(id, { flash })`** is the one way a link shows a card: it shows the dashboard on a phone (`setMobileView`), opens a
+closed `<details>`, calls `placeCards()` (synchronously) and scrolls to the card with `block:'start'`, then flashes it for
+2600 ms. It returns the element, or `null` for a card that is not in the page or has `hidden` set (an absent conditional card).
+`.result-card` and `.tool-shelf` have the main chart's `scroll-margin-top`, so the card lands below the top bar and the status
+bar. Its three callers are the goal answers' `card:` links (`guidance-answers.js`), the disclaimer link (`disclaimer-link.js`,
+`flash: false`, then the limitations callout flashes) and the verdict's "see the bad ones" (`plan-verdict.js`, after
+`setChartView('hist')`). A new link to a card calls it, never its own `open = true` and scroll.
+
+Nothing here touches `state`, the undo history, the autosave or an export. Test hooks: `__test_cardLayout()` (`ids`, `placed`
+in DOM order, `shelves` as the ids in each shelf) and `__test_revealCard(id)`. `test_result_cards.js` covers it.
+
 ## More in docs/reference.md
 
 See `docs/reference.md` for the full write-ups of the Plan Status Bar, the
