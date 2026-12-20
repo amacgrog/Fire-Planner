@@ -95,6 +95,7 @@ async function suite(browser, file) {
   ok('1. a first visit lands on the dashboard', s.phone === 'dashboard' && s.view === 'dashboard' && s.attr === 'dashboard', s);
   ok('1. the example card and the tiles show', (await shown(page, '#firstRunBanner')) && (await shown(page, '.metrics-primary')));
   ok('1. "Edit inputs" shows at the bottom edge', (await shown(page, '#editInputsBtn')) && btn.bottom > 844 - 40 && btn.bottom <= 844, btn);
+  ok('1. there is no "Change assumptions" button', (await page.locator('#changeAssumptionsBtn, .change-assumptions-btn').count()) === 0);
   ok('1. no rail on screen', !(await shown(page, '#categoryRail button[data-cat="profile"]')));
   ok('10. no horizontal overflow on the dashboard', !(await overflow(page)));
 
@@ -153,10 +154,6 @@ async function suite(browser, file) {
   s = await screen(page);
   ok('4. the grid\'s back arrow goes to the dashboard', s.phone === 'dashboard' && (await page.evaluate(() => document.activeElement.id === 'editInputsBtn')), s);
   ok('4. ... and the history is back on the dashboard entry', await page.evaluate(() => history.state && history.state.fp === 'dashboard' && history.state.depth === 0));
-  // #changeAssumptionsBtn opens the grid too.
-  await page.evaluate(() => document.getElementById('changeAssumptionsBtn').click());
-  ok('2. "Change assumptions" opens the grid', (await screen(page)).phone === 'grid');
-  await page.click('#gridBackBtn');
 
   // 4. The system back gesture.
   await page.click('#editInputsBtn');
