@@ -4,6 +4,7 @@ import { beginGroup, endGroup } from '../core/edits.js';
 import { state } from '../core/store.js';
 import { expandBanner } from './layout/collapsible-banners.js';
 import { setMobileView } from './layout/mobile-view.js';
+import { isPhone } from './layout/phone-only.js';
 import { hideUndoToast } from './plans/undo.js';
 import { movePreview } from './plans/move-preview-snapshot.js';
 import { dismissFirstRunBanner } from './plans/saved-plan.js';
@@ -18,6 +19,8 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
   // data-title and data-note (the "Step i of N" prefix is added here).
   const wizardSteps = Array.from(document.querySelectorAll('#wizardModal [data-wizard-step]'));
   let wizardStep = 1;
+  // The element focused when #wizardBtn opened the wizard (on the phone, an item of the ⋯ menu).
+  let wizardOpener = null;
   // One wizard run is one undo entry: the group opens with the overlay and ends here. A typed box still holding a
   // pending `change` is blurred first, so that change drives the real field inside the group.
   function closeWizard() {
@@ -26,6 +29,11 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     if (active && active.closest && active.closest('#wizardModal')) active.blur();
     wizardOverlay.classList.remove('open');
     endGroup();
+    // Opened from the phone's ⋯ menu (now closed, so the opener is hidden): the focus goes back to ⋯.
+    if (isPhone() && wizardOpener && wizardOpener.closest && wizardOpener.closest('.topbar-actions')) {
+      document.getElementById('topbarMoreBtn').focus({ preventScroll: true });
+    }
+    wizardOpener = null;
   }
   function renderWizardStep() {
     wizardSteps.forEach((el, i) => (el.hidden = wizardStep !== i + 1));
@@ -75,6 +83,7 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
       goalList.append(field);
     }
     document.getElementById('wizardBtn').addEventListener('click', () => {
+      wizardOpener = document.activeElement;
       resetSetupFeatures();
       const locked = currentMarketScenarioText() !== null || movePreview !== null;
       goalList.querySelectorAll('[data-wizard-goal]').forEach((box) => {

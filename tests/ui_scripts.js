@@ -22,7 +22,7 @@ const ROOT = path.resolve(__dirname, '..');
 const SERIAL = new Set();
 const HOLD_OFF = new Set(['test_guidance.js', 'test_guidance_answers.js']);
 const HOLD = path.join(__dirname, 'helpers', 'hold-guidance.js');
-const SHOW_ALL_OFF = new Set(['test_input_rail.js', 'test_phone_inputs.js', 'test_card_layout.js']);
+const SHOW_ALL_OFF = new Set(['test_input_rail.js', 'test_phone_inputs.js', 'test_card_layout.js', 'test_phone_first_screen.js']);
 const SHOW_ALL = path.join(__dirname, 'helpers', 'show-all-sections.js');
 // Check mode of the undo history's state-writes check: every script is preloaded with tests/helpers/check-state-writes.js (HOLD_OFF
 // ones too), which writes the keys the page wrote outside applyEdit to <STATE_WRITES_DIR>/<script>.json; a script whose file lists any key fails.

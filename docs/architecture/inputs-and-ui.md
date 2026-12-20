@@ -1000,7 +1000,35 @@ saved: every load starts on the dashboard, a first visit included.
 - `showPhoneScreen(screen, { push, focus })` shows a screen **synchronously** (the callers that go to the dashboard scroll
   to a card in the same tick) and returns at once when it is already showing. Showing the dashboard calls `render()` (the
   charts measure 0 while `.content` is hidden); every switch re-measures the sticky offsets; entering the grid or a section
-  scrolls the window to the top. `'section'` with no open section shows the grid.
+  scrolls the window to the top. `'section'` with no open section shows the grid. Once the screen changed (after
+  `data-phone-screen` is written, above 820 px too) it dispatches `phone-screen-change` on `document`, `detail: { screen,
+  from }` (the ⋯ menu closes on it; the back gesture changes the screen with no click).
+- **The phone-only helpers** (`src/shared/ui/layout/phone-only.js`): `PHONE_QUERY` (`'(max-width:820px)'`), `isPhone()` and
+  `onPhoneChange(fn)` (one `change` listener on a query list made in the call, so nothing runs at load).
+- **The one-row top bar and the ⋯ menu** (`src/shared/ui/layout/topbar-menu.js`, `wireTopbarMenu()`, wired right after
+  `wireUndoButton()`; phone first screen A1). At 820 px and under `.topbar` is one row, 48 px or so: the mark, the title (its
+  name in `.brand-name` ellipsizes, the version badge never does; the "Runs entirely offline" line and the save status are not
+  displayed), Undo and **⋯** (`#topbarMoreBtn`, 44×44, `aria-haspopup="menu"`, `aria-controls="topbarActions"`; `display:none`
+  above 820 px). `.topbar-actions` (`#topbarActions`) itself is the menu, displayed while `.topbar` has `more-open`, a column
+  in the visual order Get started, Light/Dark, the dollar view (its two rows always shown under a "Dollar view" heading, labels
+  only; `#dollarModeBtn` not displayed), Print report, Export CSV, Reset (CSS `order`, so the tab order stays the DOM's).
+  Get started is not displayed in example mode (`.app:has(#workspace.example-mode) #wizardBtn`: "Enter your numbers" is the
+  way in). The only node that moves is `#undoDd`: `place(phone)` puts it before ⋯ on the phone and back before `#resetBtn`
+  above 820 px, and sets the roles on the phone only (`role="menu"` and `aria-label` on `.topbar-actions`, `menuitem` on the
+  five buttons, `menuitemradio` on `#realBtn` / `#nominalBtn`, `group` on `#dollarModePanel`; back to `radio` /
+  `radiogroup` above). It acts **only when the placement changes** (`placedPhone` starts `false`: the markup is the desktop
+  placement), so a desktop load touches no node and no attribute; it runs at wiring and on `onPhoneChange`, and closes the
+  menu either way. ⋯ toggles the menu (opening focuses the first displayed item; `aria-expanded` follows); inside it
+  ArrowDown / ArrowUp move among the displayed items in visual order (wrapping), Home / End go to the ends, Escape closes and
+  focuses ⋯, Tab / Shift+Tab close it with no `preventDefault()`. An item's click closes it (a delegated listener on
+  `.topbar-actions`, so the item's own listener has run first) **only while it is open and `isPhone()`**, then focuses ⋯
+  unless a modal shows: a scripted `.click()` on `#themeToggleBtn` or `#wizardBtn` with the menu closed moves no focus. It
+  also closes on a document `pointerdown` outside the menu and ⋯ (iOS sends no `click` for a tap on a plain area) and on
+  `phone-screen-change`; there is no `focusout` close (Safari focuses no button on a tap, so the menu would close before the
+  item's click landed). The wizard keeps the element focused when `#wizardBtn` opened it; closing the wizard on the phone with
+  that opener inside `.topbar-actions` (now hidden) focuses ⋯. Between 521 and 820 px the Undo panel hangs from `.topbar`
+  (8 px from its right); at 520 px and under it stays fixed 12 px from both edges. On a short screen (667×375) the open menu
+  is `max-height:calc(100dvh - 90px)` and scrolls, above "Edit inputs" (`.topbar.more-open` z-index 40).
 - `setMobileView('dashboard' | 'inputs')` is the internal switch the other modules call (`'inputs'`: the open section's
   screen, else the grid). `switchToDashboardTab()` leaves the grid or a section for the dashboard.
 - "Edit inputs" always opens the grid, never the last section (the dashboard's "Change assumptions →" button, which did the
