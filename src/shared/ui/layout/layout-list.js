@@ -45,7 +45,8 @@ import { cardEntries, cardPrefs, canMoveCard, isCardHidden, moveCard, pinIcon, r
     const text = el('div', { class: 'layout-text' }, label);
     if (!e.hide) {
       show.disabled = true;
-      text.append(el('small', { class: 'layout-reason', text: ALWAYS_SHOWN[e.id] ?? 'Always shown' }));
+      text.append(el('small', { class: 'layout-reason', id: `layoutReason-${e.id}`, text: ALWAYS_SHOWN[e.id] ?? 'Always shown' }));
+      show.setAttribute('aria-describedby', `layoutReason-${e.id}`);
     }
     const when = el('small', { class: 'layout-when', text: whenOf(e) });
     when.hidden = true;

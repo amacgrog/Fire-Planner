@@ -292,7 +292,7 @@
     /* The card's pin (card-layout.js) takes the corner, so the in-card ⤢ sits left of it; the overlay's own rules (the year block
        moved into #sankeyOverlay) are untouched. */
     #sankeyCard>.sankey-year .sankey-expand-btn{position:absolute;top:16px;right:58px}
-    #sankeyCard[open]>summary{padding-right:92px}
+    #sankeyCard:not(.sankey-phone)[open]>summary{padding-right:92px}
     #sankeySvg{display:block;width:100%;min-width:660px;height:300px}
     /* A tap focuses a band (they are focusable for the keyboard): no focus ring for a tap, the keyboard's stays. */
     #sankeyCard svg [tabindex]:focus:not(:focus-visible){outline:none}
@@ -385,7 +385,7 @@
     details.result-card:not([open])>.card-pin,#mainChartCard.chart-expanded .card-pin{display:none}
     details.result-card[open]>summary{padding-right:44px}
     .result-head>.legend{margin-left:auto}
-    @media(max-width:520px){.card-pin{width:38px;height:38px}details.result-card>.card-pin{top:11px;right:12px}details.result-card[open]>summary{padding-right:58px}.result-head>.card-pin{position:absolute;top:15px;right:15px}.result-head:has(>.card-pin)>div:first-child{padding-right:58px}}
+    @media(max-width:520px){.card-pin,.layout-controls button{width:38px;height:38px}details.result-card>.card-pin{top:11px;right:12px}details.result-card[open]>summary{padding-right:58px}.result-head>.card-pin{position:absolute;top:15px;right:15px}.result-head:has(>.card-pin)>div:first-child{padding-right:58px}}
     /* Card sizes (card-layout.js, the Layout list): Half sits in one of two columns only while .content is at least 1,100 px
        wide (.content.cards-wide, a ResizeObserver's class, not a container query: that would make .content the containing
        block of the position:fixed expanded chart and Sankey overlay). The main chart's height above 820 px, never expanded. */

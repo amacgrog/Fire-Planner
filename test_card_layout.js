@@ -560,8 +560,8 @@ async function checkPins(browser, file) {
   const r = await rectOf(page, '#mainChartCard .card-pin');
   const barBottom = await page.evaluate(() => { const b = document.getElementById('planStatusBar'); return b.getClientRects().length ? b.getBoundingClientRect().bottom : 0; });
   ok('5. the header pin scrolled its card into view', r.top >= barBottom - 1 && r.bottom <= 900 && r.height > 0, { r, barBottom });
-  ok('5. header and list agree: pinned (aria-pressed true), label "Unpin"', same(await pressed('mainChartCard'), ['true', 'true']) && same(await pressed('sankeyCard'), ['true', 'true']) &&
-    (await page.getAttribute('#mainChartCard .card-pin', 'aria-label')) === 'Unpin');
+  ok('5. header and list agree: pinned (aria-pressed true), label stays "Pin Main chart to the top"', same(await pressed('mainChartCard'), ['true', 'true']) && same(await pressed('sankeyCard'), ['true', 'true']) &&
+    (await page.getAttribute('#mainChartCard .card-pin', 'aria-label')) === 'Pin Main chart to the top');
   const others = await page.evaluate(() => {
     const pin = document.querySelector('#mainChartCard .card-pin').getBoundingClientRect();
     return [...document.querySelectorAll('#mainChartCard .result-head button:not(.card-pin)')].map((b) => b.getBoundingClientRect()).filter((x) => x.width > 0)
@@ -673,6 +673,32 @@ async function checkExpanded(browser, file) {
   await ctx.close();
 }
 
+// 7b. A saved closed panel with a Half card: .content is wide already when start-up ends (the measurement follows the panel
+// state), so the first render needs no second one a frame later.
+async function checkWideAtStart(browser, file) {
+  console.log(`${file}: 7b. wide at start-up`);
+  const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+  await ctx.addInitScript(([key, value]) => {
+    if (!sessionStorage.getItem('__seeded')) {
+      sessionStorage.setItem('__seeded', '1');
+      localStorage.setItem(key, value);
+    }
+    // The inline start-up script has run to its end when DOMContentLoaded fires.
+    document.addEventListener('DOMContentLoaded', () => {
+      window.__wideAtStart = document.querySelector('.content')?.classList.contains('cards-wide') ?? null;
+    });
+  }, [KEY[file] + '.layout', JSON.stringify({ v: 1, section: null, last: 'profile', cards: { order: IDS[file], pinned: [], hidden: [], size: { mainChartCard: { w: 'half' } } } })]);
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('file://' + plannerPath(file));
+  await ready(page);
+  ok('7b. a saved closed panel and a Half chart: cards-wide when start-up ends', (await page.evaluate(() => window.__wideAtStart)) === true);
+  ok('7b. .content is at least 1,100 px wide', await page.evaluate(() => document.querySelector('.content').getBoundingClientRect().width >= 1100));
+  ok('no page errors (check 7b)', errors.length === 0, errors);
+  await ctx.close();
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -687,6 +713,7 @@ async function checkExpanded(browser, file) {
       await checkHideStops(browser, file);
       await checkPins(browser, file);
       await checkSizes(browser, file);
+      await checkWideAtStart(browser, file);
       await checkExpanded(browser, file);
     }
   } finally {

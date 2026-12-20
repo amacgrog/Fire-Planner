@@ -149,11 +149,9 @@ import { render } from '#country/ui/seam-render';
       else delete e.el.dataset.height;
       const pin = headerPins?.get(e.id);
       if (pin) {
-        const on = cardPrefs.pinned.includes(e.id),
-          label = on ? 'Unpin' : 'Pin to the top';
+        const on = cardPrefs.pinned.includes(e.id);
         pin.setAttribute('aria-pressed', String(on));
-        pin.setAttribute('aria-label', label);
-        pin.title = label;
+        pin.title = on ? `Unpin ${e.title}` : `Pin ${e.title} to the top`;
       }
     }
   }
@@ -251,6 +249,7 @@ import { render } from '#country/ui/seam-render';
   // Renders once when a card was hidden or sized (it is drawn again, at its default size).
   export function resetCardLayout() {
     if (!cardPrefs) return;
+    if (isDefaultLayout()) return;
     const redraw = cardPrefs.hidden.size > 0 || Object.keys(cardPrefs.size).length > 0;
     cardPrefs = defaultCardPrefs();
     commitCardPrefs();
@@ -463,8 +462,8 @@ import { render } from '#country/ui/seam-render';
     btn.type = 'button';
     btn.className = 'card-pin';
     btn.setAttribute('aria-pressed', 'false');
-    btn.setAttribute('aria-label', 'Pin to the top');
-    btn.title = 'Pin to the top';
+    btn.setAttribute('aria-label', `Pin ${e.title} to the top`);
+    btn.title = `Pin ${e.title} to the top`;
     btn.append(pinIcon());
     btn.addEventListener('click', () => {
       setCardPinned(e.id, !cardPrefs?.pinned.includes(e.id));
@@ -502,8 +501,9 @@ import { render } from '#country/ui/seam-render';
   // capture one, so it runs before the card's own `toggle` listeners (at the target, capture listeners come first) whichever
   // module added them earlier: an opened card is moved before it renders, and a canvas it sizes from its box (Market
   // scenario's) is drawn at its final width, not at the shelf's, which can differ by a subpixel track. Every card gets its header
-  // pin, and a ResizeObserver on .content (where there is one) keeps `.content.cards-wide`, set here first so the first render
-  // already has it (not a container query: that implies layout containment, which would make .content the containing block of
+  // pin, and a ResizeObserver on .content (where there is one) keeps `.content.cards-wide`. The class is first set by
+  // syncCardsWideNow(), which main.js calls right after wireInputRail() (a saved closed panel widens .content, so the
+  // measurement waits for the panel state) (not a container query: that implies layout containment, which would make .content the containing block of
   // the expanded chart and the Sankey overlay, both position:fixed).
   export function wireCardLayout() {
     headerPins = new Map();
@@ -528,7 +528,19 @@ import { render } from '#country/ui/seam-render';
     refreshShelfLines();
     const content = document.querySelector('.content');
     if (content) {
-      content.classList.toggle('cards-wide', content.getBoundingClientRect().width >= WIDE_MIN);
       if (window.ResizeObserver) new ResizeObserver((list) => syncCardsWide(content, list[list.length - 1].contentRect.width)).observe(content);
     }
+  }
+  // Measures .content and sets `.content.cards-wide`, with no render: called once from main.js after wireInputRail() has applied
+  // a saved panel state, so the first render already has the class (the observer keeps it after that).
+  // The workspace's column transition is switched off for the read (a transition just started by the panel state would give a
+  // width part-way to its end) and the style put back at once: with no change of computed style after the read, none starts.
+  export function syncCardsWideNow() {
+    const content = document.querySelector('.content');
+    if (!content) return;
+    const workspace = content.closest('.workspace');
+    if (workspace) workspace.style.transition = 'none';
+    const width = content.getBoundingClientRect().width;
+    if (workspace) workspace.style.transition = '';
+    content.classList.toggle('cards-wide', width >= WIDE_MIN);
   }
