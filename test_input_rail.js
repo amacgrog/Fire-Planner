@@ -621,6 +621,22 @@ async function check15(browser, file) {
   }
 }
 
+// Waits until the page's scroll position has not moved for five frames in a row (a wheel's smooth scroll has finished),
+// at most 3 s: a fixed wait is too short on a slow CI machine.
+async function scrollSettled(page) {
+  await page.evaluate(() => new Promise((resolve) => {
+    let last = window.scrollY, still = 0;
+    const t0 = performance.now();
+    const tick = () => {
+      if (window.scrollY === last) still++;
+      else { still = 0; last = window.scrollY; }
+      if (still >= 5 || performance.now() - t0 > 3000) resolve();
+      else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }));
+}
+
 // 16-22. Sticky by wheel, the rail's fit, the tiles' switch, the status bar, the scroll compensation, the filing choice,
 // overflow.
 async function checks16to22(browser, file) {
@@ -635,13 +651,13 @@ async function checks16to22(browser, file) {
     ok(`16. (${label}) at scroll 0 the rail's bottom is the window's bottom`, near(r0.bottom, 900), r0);
     await page.mouse.move(900, 500);
     for (let i = 0; i < 15; i++) await page.mouse.wheel(0, 100);
-    await page.waitForTimeout(400);
+    await scrollSettled(page);
     const tb = await box(page, '.topbar');
     const r1 = await box(page, '#categoryRail'), p1 = closed ? null : await box(page, '.panel');
     await page.mouse.wheel(0, 200);
-    await page.waitForTimeout(300);
+    await scrollSettled(page);
     await page.mouse.wheel(0, 200);
-    await page.waitForTimeout(300);
+    await scrollSettled(page);
     const r2 = await box(page, '#categoryRail'), p2 = closed ? null : await box(page, '.panel');
     ok(`16. (${label}) wheeled: the rail is stuck under the top bar, its bottom at the window's bottom`, near(r1.top, tb.bottom) && near(r2.top, tb.bottom) && near(r1.bottom, 900) && near(r2.bottom, 900), { r1, r2, tb: tb.bottom });
     if (!closed) ok(`16. (${label}) the panel's top is stable over two more wheel steps`, near(p1.top, p2.top), { p1: p1.top, p2: p2.top });

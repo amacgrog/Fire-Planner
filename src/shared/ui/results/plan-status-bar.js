@@ -79,10 +79,16 @@ import { syncPanelMaxHeight, syncPlanStatusOffsets } from '../layout/layout-metr
     const content = document.querySelector('.content');
     // The panel's open and close transition resizes .content every frame; a pure move (main's padding) is caught on resize.
     if (content && window.ResizeObserver) new ResizeObserver(syncStatusBarPlace).observe(content);
-    // The bar's own height moves while its "Updated just now" line animates (and when its text wraps): the phone's sticky
-    // section header and search bar sit at that height, so re-measure on every change rather than on timers alone.
+    // The bar's own height moves while its "Updated just now" line animates and when its text rewraps (the content column
+    // changes width as the panel opens or closes): the phone's sticky section header and search bar sit at that height, and
+    // the verdict observer's root margin includes it, so re-measure both on every change rather than on repaints alone.
     const barEl = document.getElementById('planStatusBar');
-    if (barEl && window.ResizeObserver) new ResizeObserver(() => syncPlanStatusOffsets()).observe(barEl);
+    if (barEl && window.ResizeObserver) {
+      new ResizeObserver(() => {
+        syncPlanStatusOffsets();
+        syncStatusBarObserver();
+      }).observe(barEl);
+    }
     syncStatusBarObserver();
     document.getElementById('planStatusBar').addEventListener('click', () => {
       const bar = document.getElementById('planStatusBar');
