@@ -34,7 +34,7 @@ import { fieldName } from './inputs/field-edit.js';
 import { revealField } from './inputs/reveal-field.js';
 import { isPanelDocked, lastSection, openSection, setOpenSection, showAll } from './inputs/category-rail.js';
 import { phoneScreen, setMobileView, showPhoneScreen } from './layout/mobile-view.js';
-import { cardEntries } from './layout/card-layout.js';
+import { cardEntries, revealCard } from './layout/card-layout.js';
 
   // The country's part of the analysis bundle, set by the country installer (assignCountryAnalysis):
   // { renderChartView, cagrSims() } and, US only, begin() and once().
@@ -156,6 +156,8 @@ import { cardEntries } from './layout/card-layout.js';
         shelves: [...document.querySelectorAll('.content > .tool-shelf')].map((s) => [...s.children].map((el) => el.id)),
       };
     };
+    // Shows a card as a link does (revealCard); whether there was one to show.
+    window.__test_revealCard = (id) => !!revealCard(id);
     // Test-only exports for the Playwright scripts (the root test_*.js and
     // tests/*.js), which drive the engine and re-score runs in ways the DOM
     // alone cannot (they were added for the per-year optimizer's brute-force

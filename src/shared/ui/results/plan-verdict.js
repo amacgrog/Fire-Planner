@@ -8,6 +8,7 @@ import { projectionVerdict } from '../../core/analysis/projection-verdict.js';
 import { historySetsWord, planVerdict } from '../../core/analysis/spending-room.js';
 import { state } from '../../core/store.js';
 import { setChartView } from '../charts/chart-view-mode.js';
+import { revealCard } from '../layout/card-layout.js';
 import { impactKey } from './guidance.js';
 import { currentMarketScenarioText } from './market-scenario-banner.js';
 import { paintPlanStatusBar } from './plan-status-bar.js';
@@ -267,6 +268,6 @@ import { stateContextFor } from './state-context.js';
       const el = e.target.closest('[data-verdict-action="bad-years"]');
       if (!el) return;
       setChartView('hist');
-      document.getElementById('mainChartCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      revealCard('mainChartCard', { flash: false });
     });
   }

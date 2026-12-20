@@ -12,7 +12,7 @@ import { chosenGoals } from '../../core/inputs/guidance-scope.js';
 import { simulateWith } from '../../core/projection/runs.js';
 import { state } from '../../core/store.js';
 import { revealField } from '../inputs/reveal-field.js';
-import { setMobileView } from '../layout/mobile-view.js';
+import { revealCard } from '../layout/card-layout.js';
 import { movePreview } from '../plans/move-preview-snapshot.js';
 import { tryMove } from '../plans/move-preview.js';
 import { guidanceHeld, impactKey, keptMemo } from './guidance.js';
@@ -366,13 +366,7 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
       revealField(id);
       return;
     }
-    const el = document.getElementById(id);
-    if (!el) return;
-    setMobileView('dashboard');
-    if (el.tagName === 'DETAILS' && !el.open) el.open = true;
-    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
-    el.classList.add('flash-highlight');
-    setTimeout(() => el.classList.remove('flash-highlight'), 2600);
+    revealCard(id);
   }
 
   // The hook's view, from the display memo: whether a job runs, who measured the base ('verdict', 'job', null), the unit steps

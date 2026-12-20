@@ -1,5 +1,7 @@
 // The result cards: the registry, their places on the page, the tool shelf and showing a card a link points at
 
+import { setMobileView } from './mobile-view.js';
+
   // Every result card below the headline tiles, in the default order (one shared list; an entry whose element is not in this
   // planner's page, the US-only claiming and plan optimizer cards in Canada, is skipped). `shelf`: a closed one is a small tile
   // on a tool shelf. `title: null` reads the card's <summary> (the bracket search's title is per country). `hide`, `widths` and
@@ -199,6 +201,24 @@
       }
       if (line.textContent !== text) line.textContent = text;
     }
+  }
+
+  // Shows a card a link points at: the dashboard on a phone, the card opened and placed (synchronously, so the `toggle` event's
+  // own placement later finds nothing to move), scrolled to below the sticky bars and flashed. Returns the element, or null for
+  // a card that is not in this page or whose `hidden` attribute is set (a conditional card that is absent: nothing to scroll to).
+  export function revealCard(id, { flash = true } = {}) {
+    const el = document.getElementById(id);
+    if (!el) return null;
+    setMobileView('dashboard');
+    if (el.hidden) return null;
+    if (el.tagName === 'DETAILS' && !el.open) el.open = true;
+    placeCards();
+    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (flash) {
+      el.classList.add('flash-highlight');
+      setTimeout(() => el.classList.remove('flash-highlight'), 2600);
+    }
+    return el;
   }
 
   // Start-up: resolves the entries (before the lines exist, so a summary's title never includes one), gives each shelf card's

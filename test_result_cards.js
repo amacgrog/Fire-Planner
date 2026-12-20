@@ -2,7 +2,8 @@
 // (the timeline table above the tools, one tool shelf), the tiles and their state lines (the claiming card's dynamic line in
 // the US), a tile opened by a click or by a script leaving the shelf for a full-width place right after it and going back
 // when closed, the focus kept on a tile's summary when it moves, every tool open (no shelf, no empty grid row) and the phone's
-// two tiles to a row. Runs under the show-all-sections preload in CI; it acts on no sidebar field (the Strategy checkbox it
+// two tiles to a row, and the links that show a card (a goal answer's link, the disclaimer link, a phone section screen)
+// landing on it below the sticky bars. Runs under the show-all-sections preload in CI; it acts on no sidebar field (the Strategy checkbox it
 // turns on is clicked by script), so a single run is
 //   npm run build && node test_result_cards.js
 const { chromium } = require('playwright');
@@ -68,6 +69,30 @@ const openPlace = (page, id) =>
 // The ids of the closed shelf cards, in registry order: a shelf's tiles in run order.
 const closedRun = (page, ids) => page.evaluate((list) => list.filter((id) => !document.getElementById(id).open), ids.filter((id) => SHELF.includes(id)));
 
+// A card a link showed: open, a child of .content (out of the shelf), and, once the smooth scroll has settled (its top equal on
+// two polls), at or below the bottom of #planStatusBar and inside the window.
+async function expectLanded(page, id, what) {
+  let settled = true;
+  try {
+    await page.waitForFunction((cid) => {
+      const el = document.getElementById(cid),
+        bar = document.getElementById('planStatusBar');
+      const top = el.getBoundingClientRect().top;
+      const same = window.__landedTop === top;
+      window.__landedTop = top;
+      return same && top >= bar.getBoundingClientRect().bottom - 0.5 && top < window.innerHeight;
+    }, id, { timeout: 8000 });
+  } catch {
+    settled = false;
+  }
+  const info = await page.evaluate((cid) => {
+    const el = document.getElementById(cid);
+    return { open: el.open, parent: el.parentElement.className, top: Math.round(el.getBoundingClientRect().top), bar: Math.round(document.getElementById('planStatusBar').getBoundingClientRect().bottom), h: window.innerHeight };
+  }, id);
+  ok(`${what}: #${id} is open and out of the shelf`, info.open && !info.parent.includes('tool-shelf'), info);
+  ok(`${what}: #${id} lands below the status bar and inside the window`, settled, info);
+}
+
 async function desktopChecks(browser, file) {
   const { ctx, page, errors } = await open(browser, file, { width: 1400, height: 900 });
   const ids = IDS[file];
@@ -94,18 +119,42 @@ async function desktopChecks(browser, file) {
   });
   ok('2. the bracket search is shown and its tile is in the shelf', !bracket.hidden && bracket.inShelf, bracket);
 
-  // 3. The tiles.
+  // 3. The tiles. Open the docked panel first: the "two rows" rule is about the page with the panel taking its width.
+  await page.evaluate(() => window.__test_openSection('income'));
+  ok('3. the panel is open for the tile measures', (await page.evaluate(() => window.__test_inputSection().open)) !== null);
+  // A tile's height bound is computed from its own styles (text is wider on CI's Linux fonts than here): its padding and
+  // borders, a title of at most two lines, the line's margin and its two clamped lines, and 2 px.
   const tiles = await page.evaluate(() => {
     const content = document.querySelector('.content').getBoundingClientRect();
+    const px = (v) => parseFloat(v) || 0;
+    const lineHeight = (cs) => (px(cs.lineHeight) > 0 ? px(cs.lineHeight) : 1.2 * px(cs.fontSize));
     return [...document.querySelectorAll('.tool-shelf > details')].filter((d) => d.getClientRects().length).map((d) => {
       const r = d.getBoundingClientRect(),
-        line = d.querySelector(':scope > summary > .shelf-line');
-      return { id: d.id, h: r.height, w: r.width, half: content.width / 2, top: Math.round(r.top), line: line ? line.textContent : null, lineShown: !!line && line.checkVisibility() };
+        cs = getComputedStyle(d),
+        summary = d.querySelector(':scope > summary'),
+        scs = getComputedStyle(summary),
+        line = summary.querySelector(':scope > .shelf-line'),
+        lcs = getComputedStyle(line);
+      const range = document.createRange();
+      // The title's lines: the distinct tops of its text's line boxes (a range's rects use the font's box, a little taller than
+      // the line-height, so a height compare would be off by the difference).
+      const lineTops = new Set();
+      for (const node of summary.childNodes) {
+        if (node.nodeType === 1 && node.classList.contains('shelf-line')) continue;
+        range.selectNodeContents(node);
+        for (const q of range.getClientRects()) if (q.height > 0) lineTops.add(Math.round(q.top));
+      }
+      const sl = lineHeight(scs);
+      const bound = px(cs.paddingTop) + px(cs.paddingBottom) + px(cs.borderTopWidth) + px(cs.borderBottomWidth) + px(scs.paddingTop) + px(scs.paddingBottom) + 2 * sl + px(lcs.marginTop) + 2 * lineHeight(lcs) + 2;
+      return { id: d.id, h: r.height, bound, titleLines: lineTops.size, w: r.width, half: content.width / 2, top: Math.round(r.top), line: line.textContent, lineShown: line.checkVisibility() };
     });
   });
   ok(`3. ${tiles.length} tiles displayed`, tiles.length >= 4, tiles);
-  const badTiles = tiles.filter((t) => !(t.h < 100 && t.w < t.half && t.lineShown && t.line && t.line.trim()));
-  ok('3. each tile is under 100 px tall, narrower than half of .content, with its line displayed and not empty', badTiles.length === 0, badTiles);
+  const badTiles = tiles.filter((t) => !(t.h <= t.bound && t.w < t.half && t.lineShown && t.line && t.line.trim()));
+  ok('3. each tile is no taller than its two-line title plus two-line state line, narrower than half of .content, with its line displayed and not empty', badTiles.length === 0, badTiles);
+  console.log(`       tile heights ${tiles.map((t) => `${t.id} ${Math.round(t.h)}/${Math.round(t.bound)}`).join(', ')}`);
+  const longTitles = tiles.filter((t) => t.titleLines > 2);
+  ok('3. each tile\'s title wraps to at most two lines', longTitles.length === 0, longTitles);
   const tops = new Set(tiles.map((t) => t.top));
   ok('3. the tiles of the shelf are on at most two rows (panel open)', tops.size <= 2, [...tops]);
 
@@ -122,7 +171,7 @@ async function desktopChecks(browser, file) {
       // A benefit entered at the claim age: the card shows its status line ('atClaim').
       await page.evaluate(() => {
         window.__test_editState((s) => { s.ssBenefitBasisA = 'atClaim'; });
-        document.getElementById('realBtn').click();
+        document.getElementById('realBtn').click(); // __test_editState alone does not render: a click forces a full render
       });
       await page.evaluate(() => window.__test_flushRender());
       shown = await page.evaluate(() => !document.getElementById('claimingStatus').hidden && !document.getElementById('claimingCard').hidden);
@@ -135,11 +184,11 @@ async function desktopChecks(browser, file) {
     // With both benefits at full retirement age the status line goes; the tile falls back to its static line.
     await page.evaluate(() => {
       window.__test_editState((s) => { s.ssBenefitBasisA = 'pia'; s.ssBenefitBasisB = 'pia'; });
-      document.getElementById('realBtn').click();
+      document.getElementById('realBtn').click(); // as above: a click forces a full render
     });
     await page.evaluate(() => window.__test_flushRender());
     const after = (await lines()).find((x) => x.id === 'claimingCard');
-    ok('6. US: the claiming line follows the full render (now ' + (after.dynamic ? 'the status line' : 'the static line') + ')', after.line === after.want, after);
+    ok('6. US: with the status line gone, the claiming tile falls back to its data-shelf-line', !after.dynamic && after.line === after.want && after.line.length > 0, after);
   } else {
     const l = await lines();
     const off = l.filter((x) => x.line !== x.want || !x.line);
@@ -215,6 +264,26 @@ async function desktopChecks(browser, file) {
   await page.evaluate((shelf) => { for (const id of shelf) { const el = document.getElementById(id); if (el) el.open = false; } }, SHELF);
   await page.waitForFunction((n) => window.__test_cardLayout().shelves[0].length === n, ids.filter((id) => SHELF.includes(id)).length);
 
+  // 7. Links land: a goal answer's card link and the disclaimer link, with the card closed on the shelf. Landed: open, out of
+  // the shelf, and once the smooth scroll settles (its rect stops moving) its top is at or below the status bar and in the window.
+  await page.evaluate(() => window.__test_editState((s) => { s.spending = s.spending + 1000; })); // ends example mode (the goal chips need a plan of one's own)
+  await page.evaluate(() => window.__test_flushRender());
+  await page.evaluate(() => document.querySelector('[data-goal="convert"]').click());
+  if (!(await page.evaluate((id) => document.getElementById(id).checked, LADDER[file]))) await page.evaluate((id) => document.getElementById(id).click(), LADDER[file]);
+  await page.evaluate(() => { window.__test_flushRender(); window.__test_flushGuidance(); });
+  const linkSel = '#goalAnswers [data-answer-link="card:rothOptimizerCard"]';
+  ok('7. the convert goal answer has a link to the bracket search card', (await page.locator(linkSel).count()) === 1);
+  ok('7. the bracket search is closed on the shelf before the link', await page.evaluate(() => { const el = document.getElementById('rothOptimizerCard'); return !el.open && el.parentElement.classList.contains('tool-shelf'); }));
+  await page.evaluate((sel) => document.querySelector(sel).click(), linkSel);
+  await expectLanded(page, 'rothOptimizerCard', '7. goal answer link');
+  await page.evaluate(() => { document.getElementById('rothOptimizerCard').open = false; });
+  await waitShelf(page, 'rothOptimizerCard', true);
+  await page.evaluate(() => document.getElementById('disclaimerLinkBtn').click());
+  await expectLanded(page, 'methodologyCard', '7. disclaimer link');
+  ok('7. the disclaimer link flashes the limitations callout', await page.evaluate(() => document.getElementById('limitationsCallout').classList.contains('flash-highlight')));
+  await page.evaluate(() => { document.getElementById('methodologyCard').open = false; });
+  await waitShelf(page, 'methodologyCard', true);
+
   ok(`no page errors (${file}, 1400x900)`, errors.length === 0, errors);
   await ctx.close();
 }
@@ -233,6 +302,11 @@ async function phoneChecks(browser, file) {
   ok('10. 390x844: the tiles are two to a row', tiles.length >= 3 && lefts.size === 2 && Object.values(rows).every((n) => n <= 2) && tiles[0].top === tiles[1].top, tiles);
   const over = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   ok('10. 390x844: no horizontal overflow', !over);
+  // 7 (phone). From a section screen, a link to a card shows the dashboard with the card in view below the status bar.
+  await page.evaluate(() => window.__test_openSection('income'));
+  ok('7. phone: the revealed card exists', await page.evaluate(() => window.__test_revealCard('sankeyCard')));
+  await expectLanded(page, 'sankeyCard', '7. phone, from a section screen');
+  ok('7. phone: the dashboard is showing', await page.evaluate(() => document.getElementById('sankeyCard').getClientRects().length > 0));
   ok(`no page errors (${file}, 390x844)`, errors.length === 0, errors);
   await ctx.close();
 }
