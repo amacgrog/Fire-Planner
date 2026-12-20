@@ -82,7 +82,7 @@ async function endExample(page) {
     window.__test_flushRender();
     window.__test_flushGuidance();
   });
-  await page.click('#panelResultsBtn');
+  await page.click('#planStatusBar');
 }
 
 // 13. The example card's actions ("Enter your numbers" or "import a saved scenario") stay inside the card at 320, 375 and
@@ -123,6 +123,42 @@ async function exampleCardChecks(browser, file) {
   await context.close();
 }
 
+// 14. A clear way out: the section header's "‹ All sections" and the grid's "‹ Results", 38 px or taller, inside the
+// header at 320 and 390 px, and every section's name fits beside the back button (scrollWidth, since the title block's
+// min-width:0 lets its box shrink while the text spills). There is no Results button in the header.
+async function headerChecks(browser, file) {
+  for (const width of [320, 390]) {
+    const context = await browser.newContext({ viewport: { width, height: 844 } });
+    const page = await context.newPage();
+    await page.goto('file://' + plannerPath(file));
+    await page.waitForFunction(() => typeof window.__test_flushRender === 'function');
+    await page.click('#editInputsBtn');
+    const grid = await page.evaluate(() => { const b = document.getElementById('gridBackBtn'); return { text: b.textContent.replace(/\s+/g, ' ').trim(), h: b.getBoundingClientRect().height }; });
+    ok(`14. the grid's back button reads "‹ Results", 38 px or taller (${width} px)`, grid.text === '‹ Results' && grid.h >= 38, grid);
+    const keys = await page.evaluate(() => [...document.querySelectorAll('#categoryRail button[data-cat]')].filter((b) => b.checkVisibility()).map((b) => b.dataset.cat));
+    const bad = [];
+    let first = null;
+    for (const key of keys) {
+      await page.evaluate(() => window.__test_phoneScreen('grid'));
+      await page.click(`#categoryRail button[data-cat="${key}"]`);
+      const h = await page.evaluate(() => {
+        const head = document.querySelector('.panel-title'), cs = getComputedStyle(head), r = head.getBoundingClientRect();
+        const left = r.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft), right = r.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
+        const back = document.getElementById('panelBackBtn'), b = back.getBoundingClientRect(), h2 = document.getElementById('panelSectionTitle'), t = h2.parentElement.getBoundingClientRect();
+        return { shown: back.checkVisibility(), text: back.textContent.replace(/\s+/g, ' ').trim(), h: b.height,
+          inside: b.left >= left - 0.5 && b.right <= right + 0.5 && t.left >= left - 0.5 && t.right <= right + 0.5,
+          fits: h2.scrollWidth <= h2.clientWidth, name: h2.textContent };
+      });
+      if (!first) first = h;
+      if (!(h.shown && h.inside && h.fits)) bad.push({ key, ...h });
+    }
+    ok(`14. the section header's back button reads "‹ All sections", 38 px or taller (${width} px)`, first.shown && first.text === '‹ All sections' && first.h >= 38, first);
+    ok(`14. on every section screen the back button and the name sit inside the header and the name fits (${width} px)`, bad.length === 0, bad);
+    ok(`14. there is no Results button in the header (${width} px)`, (await page.locator('#panelResultsBtn').count()) === 0);
+    await context.close();
+  }
+}
+
 async function suite(browser, file) {
   console.log(`\n== ${file} ==`);
   const { context, page } = await openPage(browser, file);
@@ -161,8 +197,9 @@ async function suite(browser, file) {
     title: document.getElementById('panelSectionTitle').textContent,
   }));
   ok('3. a tile shows only its section', s.phone === 'section' && s.view === 'inputs' && JSON.stringify(sec.cats) === '["spending"]' && sec.title === 'Spending', { s, sec });
-  ok('3. the header has the back arrow, the name and Results, the search box under it',
-    (await shown(page, '#panelBackBtn')) && (await shown(page, '#panelResultsBtn')) && (await shown(page, '#panelSectionTitle')) && !(await shown(page, '#panelCloseBtn')) && (await shown(page, '#fieldSearch')));
+  const headKids = await page.evaluate(() => [...document.querySelector('.panel-title').children].filter((c) => c.checkVisibility()).map((c) => c.id || c.tagName));
+  ok('3. the header holds "‹ All sections" and the name only, the search box under it',
+    JSON.stringify(headKids) === '["panelBackBtn","DIV"]' && (await shown(page, '#panelSectionTitle')) && (await shown(page, '#fieldSearch')), headKids);
   ok('3. "Edit inputs" is not displayed and the status bar is', !(await shown(page, '#editInputsBtn')) && (await shown(page, '#planStatusBar')));
 
   // 5. Sticky, by wheel, on a long section (Spending): the status bar, the header, the search bar.
@@ -204,7 +241,7 @@ async function suite(browser, file) {
   ok('4. back from the grid: the dashboard', (await screen(page)).phone === 'dashboard');
   await page.click('#editInputsBtn');
   await page.click('#categoryRail button[data-cat="housing"]');
-  await page.click('#panelResultsBtn');
+  await page.click('#planStatusBar');
   ok('4. Results goes from a section to the dashboard', (await screen(page)).phone === 'dashboard');
   await page.waitForFunction(() => history.state && history.state.fp === 'dashboard', null, { timeout: 3000 }).catch(() => {});
   ok('4. ... and the history is on the dashboard entry, so one more back does not return to the section', await page.evaluate(() => history.state && history.state.fp === 'dashboard' && history.state.depth === 0));
@@ -334,7 +371,7 @@ async function suite(browser, file) {
   await settle(page);
   ok('8. ticking a checkbox that hides fields keeps it in place', near((await box(page, '#singlePerson')).top, t0, 1), { t0, t1: (await box(page, '#singlePerson')).top });
   await page.click('#singlePerson');
-  await page.click('#panelResultsBtn');
+  await page.click('#planStatusBar');
   await page.mouse.move(200, 400);
   for (let i = 0; i < 80; i++) await page.mouse.wheel(0, 400);
   await until(page, () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1);
@@ -444,7 +481,7 @@ async function suite(browser, file) {
 (async () => {
   const browser = await chromium.launch();
   try {
-    for (const file of ['Planner_US.html', 'Planner_Canada.html']) { await suite(browser, file); await exampleCardChecks(browser, file); }
+    for (const file of ['Planner_US.html', 'Planner_Canada.html']) { await suite(browser, file); await exampleCardChecks(browser, file); await headerChecks(browser, file); }
   } finally {
     await browser.close();
   }

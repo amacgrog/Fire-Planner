@@ -129,7 +129,6 @@ import { render } from '#country/ui/seam-render';
     document.getElementById('editInputsBtn')?.addEventListener('click', () => showPhoneScreen('grid'));
     document.getElementById('gridBackBtn')?.addEventListener('click', () => back('dashboard'));
     document.getElementById('panelBackBtn')?.addEventListener('click', () => back('grid'));
-    document.getElementById('panelResultsBtn')?.addEventListener('click', () => back('dashboard'));
     // A tile tap opens its section's screen; it never closes a section (only the desktop has a closed panel).
     document.getElementById('categoryRail')?.addEventListener('click', (e) => {
       if (!phone()) return;
