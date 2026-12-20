@@ -476,6 +476,20 @@ describe('edits', () => {
     E.applyEdit('B', (s) => { s.retireAgeA = 59; });
     expect(seen.length).toBe(5);
   });
+
+  it('entryBefore(id) is the state before the entry; an unknown id gives null', async () => {
+    const { E, store } = await setup();
+    const was = JSON.parse(JSON.stringify(store.state));
+    E.applyEdit('A', (s) => { s.retireAgeA = 58; });
+    const id = E.history()[0].id;
+    expect(was.retireAgeA).toBe(55);
+    expect(E.entryBefore(id)).toStrictEqual(was);
+    expect(E.entryBefore(id).retireAgeA).toBe(55);
+    expect(store.state.retireAgeA).toBe(58);
+    expect(E.entryBefore(id + 1000)).toBe(null);
+    E.undoTo(0);
+    expect(E.entryBefore(id)).toBe(null);
+  });
 });
 
 // The sequences the preview modes (move preview's Try / Keep / Revert, market scenario's Run / Revert) and the render-time

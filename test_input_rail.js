@@ -510,6 +510,116 @@ async function check13(browser, file) {
   await context.close();
 }
 
+// 15. The undo toast names the section of a change that is not on screen (one or two sections; none for three or more, and
+// none while the changed field's section is the one showing). US: the claiming card's Apply. Both: a kept move, a Reset,
+// and the phone's rule (the section counts as on screen only on the section screen).
+// A widowed person of 60 with no tax: the claiming card's best cell is not the current one, so the card offers an Apply.
+const CLAIM_SEED = {
+  singlePerson: true, ageA: 60, retireAgeA: 60, lifeExpectancyA: 90, incomeA: 0, tenure: 'rent', rent: 0, homeValue: 0,
+  mortgage: 0, mortgagePrincipal: 0, maintenance: 0, cash: 400000, cashReserve: 1000000, taxable: 0, tradIraA: 0, trad401kA: 0,
+  rothIraA: 0, roth401kA: 0, returnRate: 0, hysaRate: 0, bondReturn: 0, bondYears: 0, dividendYield: 0, inflation: 0,
+  spending: 10000, healthcare: 0, medicareYearly: 0, acaEnabled: false, cliffGuardEnabled: false, rothConvEnabled: false,
+  guardrailsEnabled: false, stateTax: 'tx', ssMonthlyA: 2000, ssStartAgeA: 70, ssBenefitBasisA: 'pia', ssWidowed: true,
+  ssSurvivorMonthlyFra: 3000, ssSurvivorStartAge: 60,
+};
+const toastText = (page) => page.evaluate(() => (document.getElementById('undoToast').hidden ? null : document.getElementById('undoToastText').textContent));
+const flushAll = (page) => page.evaluate(() => { window.__test_flushRender(); window.__test_flushClaimSearch?.(); });
+// Tries and keeps a move that changes `spending`; returns the toast's text.
+async function keepSpendingMove(page, label) {
+  await page.evaluate((l) => window.__test_tryMove({ label: l, patch: { spending: window.__test_getState().spending - 1000 } }), label);
+  await flushAll(page);
+  const kept = await page.evaluate(() => window.__test_keepMove());
+  await flushAll(page);
+  return { kept, text: await toastText(page) };
+}
+async function check15(browser, file) {
+  const us = file === 'Planner_US.html';
+  if (us) {
+    const { context, page } = await openPage(browser, file, { seed: CLAIM_SEED });
+    const apply = async () => {
+      await page.evaluate(() => { document.getElementById('claimingCard').open = true; });
+      await flushAll(page);
+      const shown = await page.evaluate(() => window.__test_claimingCard().applyShown);
+      const done = await page.evaluate(() => window.__test_applyClaim());
+      return { shown, done, text: await toastText(page) };
+    };
+    await openSection(page, 'profile');
+    const out = await apply();
+    ok('15. the claiming card\'s Apply with Profile open: the toast ends "Changed in Benefits."', out.shown && out.done && out.text === 'Applied claiming ages. Changed in Benefits. ', out);
+    ok('15. ... and the fields it wrote are in Benefits', (await page.evaluate(() => ['ssStartAgeA', 'ssSurvivorStartAge'].map((id) => document.getElementById(id).closest('#categoryFields > details.group').dataset.cat).join())) === 'benefits,benefits');
+    await page.click('#undoToastBtn');
+    await flushAll(page);
+    await openSection(page, 'benefits');
+    const seen = await apply();
+    ok('15. the same Apply with Benefits open: the label alone', seen.shown && seen.done && seen.text === 'Applied claiming ages. ', seen);
+    await page.click('#undoToastBtn');
+    await flushAll(page);
+    await page.click('#panelCloseBtn');
+    const closed = await apply();
+    ok('15. the same Apply with the panel closed: the sentence again', closed.shown && closed.done && closed.text === 'Applied claiming ages. Changed in Benefits. ', closed);
+    ok(`no page errors (check 15, the claiming card, ${file})`, page._errors.length === 0, page._errors);
+    await context.close();
+  }
+  {
+    // A kept move, and a Reset. The seed changes fields of three sections, so the Reset's entry spans three.
+    const { context, page } = await openPage(browser, file, { seed: { spending: 61000, returnRate: 5.5, lifeExpectancyA: 93 } });
+    const where = await page.evaluate(() => {
+      const cat = (id) => document.getElementById(id).closest('#categoryFields > details.group').dataset.cat;
+      const sec = cat('spending');
+      return { sec, name: document.querySelector(`#categoryRail button[data-cat="${sec}"]`).getAttribute('aria-label'), seeded: [...new Set(['spending', 'returnRate', 'lifeExpectancyA'].map(cat))] };
+    });
+    const other = where.sec === 'profile' ? 'markets' : 'profile';
+    await openSection(page, other);
+    const away = await keepSpendingMove(page, 'spend less');
+    ok(`15. a kept move with ${other} open: the toast names the changed field's section (${where.name})`, away.kept === true && away.text === `Kept: spend less. Changed in ${where.name}. `, away);
+    await openSection(page, where.sec);
+    const here = await keepSpendingMove(page, 'spend less again');
+    ok('15. a kept move with that section open: the label alone', here.kept === true && here.text === 'Kept: spend less again. ', here);
+    // Two sections out of sight are both named; the query's show-all state adds nothing.
+    await openSection(page, other);
+    await page.evaluate(() => {
+      window.__test_tryMove({ label: 'two things', patch: { spending: window.__test_getState().spending - 1000, returnRate: 6 } });
+    });
+    await flushAll(page);
+    await page.evaluate(() => window.__test_keepMove());
+    const two = await toastText(page);
+    const names = await page.evaluate(() => ['spending', 'returnRate'].map((id) => {
+      const sec = document.getElementById(id).closest('#categoryFields > details.group').dataset.cat;
+      return document.querySelector(`#categoryRail button[data-cat="${sec}"]`).getAttribute('aria-label');
+    }));
+    ok('15. a change in two sections out of sight names both, joined by "and"', names[0] !== names[1] && (two === `Kept: two things. Changed in ${names[0]} and ${names[1]}. ` || two === `Kept: two things. Changed in ${names[1]} and ${names[0]}. `), { two, names });
+    await flushAll(page);
+    await page.fill('#fieldSearch', 'zzzz');
+    const typed = await keepSpendingMove(page, 'while searching');
+    ok('15. while a search query shows every section: the label alone', typed.kept === true && typed.text === 'Kept: while searching. ', typed);
+    await page.fill('#fieldSearch', '');
+    await openSection(page, other);
+    page.once('dialog', (d) => d.accept());
+    await page.click('#resetBtn');
+    await page.evaluate(() => window.__test_flushRender());
+    const reset = await toastText(page);
+    ok('15. a Reset that changes three sections: the label alone', where.seeded.length === 3 && reset === 'Reset to example data. ', { reset, seeded: where.seeded });
+    ok(`no page errors (check 15, ${file})`, page._errors.length === 0, page._errors);
+    await context.close();
+  }
+  {
+    // 820 px and under: the open section is on screen only on the section screen.
+    const { context, page } = await openPage(browser, file, { viewport: { width: 390, height: 844 }, seed: { spending: 61000 } });
+    const sec = await page.evaluate(() => document.getElementById('spending').closest('#categoryFields > details.group').dataset.cat);
+    const name = await page.evaluate((k) => document.querySelector(`#categoryRail button[data-cat="${k}"]`).getAttribute('aria-label'), sec);
+    await page.evaluate((k) => { window.__test_openSection(k); window.__test_phoneScreen('dashboard'); }, sec);
+    const dash = await keepSpendingMove(page, 'spend less');
+    const at = await page.evaluate(() => window.__test_inputSection());
+    ok('15. phone, on the dashboard with that section the open one: the toast names it', at.phone === 'dashboard' && at.open === sec && dash.text === `Kept: spend less. Changed in ${name}. `, { at, dash });
+    await page.evaluate(() => window.__test_phoneScreen('section'));
+    const onSec = await keepSpendingMove(page, 'spend less again');
+    const at2 = await page.evaluate(() => window.__test_inputSection());
+    ok('15. phone, on that section\'s screen: the label alone', at2.phone === 'section' && at2.open === sec && onSec.text === 'Kept: spend less again. ', { at2, onSec });
+    ok(`no page errors (check 15, phone, ${file})`, page._errors.length === 0, page._errors);
+    await context.close();
+  }
+}
+
 // 16-22. Sticky by wheel, the rail's fit, the tiles' switch, the status bar, the scroll compensation, the filing choice,
 // overflow.
 async function checks16to22(browser, file) {
@@ -618,6 +728,7 @@ async function checks16to22(browser, file) {
       await check12(browser, file);
       await check13(browser, file);
       await check14(browser, file);
+      await check15(browser, file);
       await checks16to22(browser, file);
     }
   } finally {
