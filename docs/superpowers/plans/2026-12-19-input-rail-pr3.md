@@ -28,7 +28,11 @@ PR 2's rail state model, so opening, closing, Ctrl+B, the phone tile and the sav
 
 ## Questions only the owner can answer
 
-Each has a recommendation, built as written unless the owner says otherwise.
+Answered by the owner (2026-12-19), each as recommended: **two PRs**, 3a then 3b (question 1); the main chart **cannot be
+hidden** (2); the timeline table **moves up**, so the six tools share **one shelf** (3); **no pin on closed tiles** (5).
+Question 4 (the tiles' copy) is built as written in Part A3 and shown to the owner with 3a.
+
+Each had a recommendation:
 
 1. **Two PRs or one? Recommended: two (3a, then 3b), and not the split the design sketches.** The design (5.9, last bullet)
    proposes 3a = the registry, the shelf, hide and pin; 3b = the Layout list, reorder and sizes. But a card hidden in 3a could
