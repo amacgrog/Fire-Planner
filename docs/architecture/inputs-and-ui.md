@@ -659,8 +659,9 @@ maximal sequence of consecutive shelf cards. Each run becomes one `.tool-shelf` 
 `aria-label="Tools"`) holding the run's closed members as tiles in run order, followed by the run's open members, each full width.
 It moves only what is out of place (a longest increasing subsequence of the current order stays put), so an unchanged layout
 moves nothing and a moved `.table-wrap` loses its inner scroll only when it really moved. It sets `aria-live="off"` on `.content`
-before the first move and gives `polite` back in the next animation frame, because a re-inserted card counts as an addition and
-a screen reader could read a whole card. It gives back the focus a move took away (`preventScroll`). It returns at once while the
+before the first move and gives `polite` back in the next animation frame (`quietContent()`), because a re-inserted card counts as
+an addition and a screen reader could read a whole card. `setCardHidden(id, false)` and a `resetCardLayout()` that shows or resizes
+a card call the same helper before they show it (PR 3 Fable review). It gives back the focus a move took away (`preventScroll`). It returns at once while the
 main chart is expanded, while the browser's fullscreen element is inside a card, or while the Sankey overlay is up (moving the
 fullscreen element exits fullscreen); the chart's collapse (after `tryExitLandscapeFullscreen()` settles) and the overlay's close
 each call it once to catch up.
@@ -671,7 +672,7 @@ now a tile again, that is out of the window is scrolled to `block:'nearest'`, so
 closes above one) never vanishes off-screen. The D4 order is kept; nothing moves when the card is in view or the chart is expanded.
 
 It runs once from `wireCardLayout()` (called from both `main.js`, after `wireMarketScenarioCard()`), on every shelf card's `toggle`,
-and from `revealCard()`. The `toggle` listener is a **capture** listener: at the target, capture listeners run before the others,
+from `revealCard()` and (PR 3b) from every card preference setter (`commitCardPrefs()`). The `toggle` listener is a **capture** listener: at the target, capture listeners run before the others,
 so the card is moved before the card's own `toggle` handler renders it, whichever module added its handler first, and a canvas
 sized from its box (Market scenario's) is drawn at its final width. An opened card is full width inside the shelf already
 (`.tool-shelf>details[open]{grid-column:1/-1}`), so the frame before the `toggle` event never shows a tile with a body in it; that
@@ -686,7 +687,8 @@ card's summary, `data-card-when` (why a conditional card is absent) on the summa
 
 **`revealCard(id, { flash })`** is the one way a link shows a card: it shows the dashboard on a phone (`setMobileView`), opens a
 closed `<details>`, calls `placeCards()` (synchronously) and scrolls to the card with `block:'start'`, then flashes it for
-2600 ms. It returns the element, or `null` for a card that is not in the page or has `hidden` set (an absent conditional card).
+2600 ms. It returns the element, or `null` for a card that is not in the page or has `hidden` set (an absent conditional card);
+that check comes first, so such a link changes nothing, the phone's screen included.
 `.result-card` and `.tool-shelf` have the main chart's `scroll-margin-top`, so the card lands below the top bar and the status
 bar. Its three callers are the goal answers' `card:` links (`guidance-answers.js`), the disclaimer link (`disclaimer-link.js`,
 `flash: false`, then the limitations callout flashes) and the verdict's "see the bad ones" (`plan-verdict.js`, after
@@ -737,12 +739,15 @@ nothing and fires no event (`resetCardLayout()` on an already default layout inc
 `category-rail.js` has `SECTION_KEYS` (the eleven input sections) and `isPanelKey(key)`, a function (`key === 'layout' ||
 SECTION_KEYS.includes(key)`). It is a function and not a second list, `[...SECTION_KEYS, 'layout']`, because `category-rail.js` is outside the render cycle but the load-time guard
 (`tests/ui_cycles.js`) refuses any unmarked computed initializer in a `ui/` module (and a second list could drift).
-`setOpenSection` and the start-up validate against `isPanelKey`. **`lastSection` stays an input section** (D19): it is set only for a
-key of `SECTION_KEYS`, so Ctrl+B and a reload with the panel closed reopen the last input section, never Layout; a reload with
-Layout open reopens Layout (`section` is saved as is). `applySections()` also writes `#inputPanel.dataset.open` (the open key, or
+`setOpenSection` and the start-up validate against `isPanelKey` (`last` too). **`lastSection` may be Layout** (D19 as changed by the
+owner, 2026-12-20, in the Fable review): it is the last panel key opened, so Ctrl+B and a reload with the panel closed reopen Layout
+when Layout was the last thing open; a reload with Layout open reopens Layout (`section` is saved as is). A jump to a field (the
+field search, `revealField()`) still opens the field's own section, which it names. Nothing else reads `lastSection` (the phone's
+screens read `openSection`). `applySections()` also writes `#inputPanel.dataset.open` (the open key, or
 empty), and the stylesheet does the rest: `#layoutList` is `display:none` except under `[data-open="layout"]`, where the groups,
-the search box and "2026 starting dollars" are not displayed (also under the test global). With Layout open the panel keeps its
-name ("Projection assumptions") and the × its label ("Close the inputs panel"). The tooltip adds one line from
+the search box and "2026 starting dollars" are not displayed (also under the test global). With Layout open the panel's
+`aria-label` keeps its name ("Projection assumptions") and the × its label ("Close the inputs panel"); the visible heading reads
+"Layout". The tooltip adds one line from
 `cardLayoutSummary()` ("2 hidden, 1 pinned", "Custom layout" for a moved or sized layout, or "Default layout").
 
 **The Layout list** (`src/shared/ui/layout/layout-list.js`, `wireLayoutList()`; markup `#layoutList`, a sibling of
@@ -751,12 +756,33 @@ name ("Projection assumptions") and the × its label ("Close the inputs panel").
 selects where the entry has more than one option. A card that cannot hide has its checkbox disabled with its reason
 ("Always shown", Methodology's "Always shown: it holds the limitations"). An absent conditional card (its `hidden` attribute is set)
 has the row class `is-absent` (greyed) and its `data-card-when` text; its controls keep working. The foot has `#layoutResetBtn` and a
-visually hidden `aria-live="polite"` line saying what the last action did.
+visually hidden `aria-live="polite"` line saying what the last action did. A move says where the card went ("More results moved
+down, 3 of 11"), so a second move the same way is a new text; the same text twice in a row (a second Reset) is cleared and set
+again in the next frame, so it is announced again.
+
+- **The list's order** is the stored order (the pinned cards, then the rest of `order`; `listOrder()`), not always the page's:
+  an open tool sits after the closed tiles of its shelf on the page and keeps its stored place in the list.
+- **The rows' notes**, each a `<small>` in the row's text, and the descriptions: the checkbox's `aria-describedby` names the
+  shown ones among its reason (a card that cannot hide), its absent line (`layoutWhen-<id>`, while the card's `hidden` attribute
+  is set) and its hint; the width select's names its Half note while shown. `syncNotes(r)` sets them.
+- **The Half note** (`layoutHalf-<id>`): a row whose size is Half while `.content` is not `cards-wide` (the card is full width
+  then) says "Half width shows when the results are wider — close the panel or widen the window". A MutationObserver on
+  `.content`'s `class` updates the notes when the class flips, open or not (no render writes that class). The general note
+  ("Half width applies while the results are at least 1,100 px wide ...") sits above the rows, under the intro.
+- **The applied-plan hint** (US, owner 2026-12-20): while the plan optimizer is hidden by the person and a plan is applied
+  (`#planOptimizerStatus` shown: `renderPlanOptimizerStatus()` writes its `hidden` on every render), its row says "A plan is
+  applied — show this card to clear it" (`layoutHint-planOptimizerCard`; the card holds the only Clear button). `HIDDEN_HINTS` in
+  `layout-list.js` maps the card to the status box; the box's `hidden` attribute is observed like the cards' (only while Layout is
+  open).
+- **A mouse click on Up or Down** (`detail > 0`) keeps the pressed button under the pointer: after the move the list's scroll
+  container (the docked `.panel`; the window at 820 px and under) scrolls by the button's change in top, where the scroll range
+  allows, so repeated clicks at one point keep moving the same card (owner, 2026-12-20; no drag in PR 3). Enter and Space scroll
+  nothing.
 
 - **The rows are built once and updated in place**, never rebuilt. The scroll compensation (`input-gestures.js`) reads the changed
   checkbox's or select's rect in the capture phase and again two frames later: a rebuilt row would leave it a detached element with an
   all-zero rect, and the panel would scroll by minus its old top. `syncRows()` sets each row's checked, pressed, disabled and
-  selected values and moves the existing row elements into page order, moving only a row whose previous sibling is wrong. The arrows
+  selected values and moves the existing row elements into the list's order, moving only a row whose previous sibling is wrong. The arrows
   and the pin are buttons, which the compensation ignores.
 - It runs on `card-layout-change`, when the Layout section opens (`input-section-change` with `to: 'layout'`) and after every action
   in the list. A MutationObserver on each card's `hidden` attribute also runs it, but **only while Layout is open**: every render
@@ -769,8 +795,8 @@ visually hidden `aria-live="polite"` line saying what the last action did.
   undoes the last plan edit, never a layout change**, even while the Layout list has focus (the README says so).
 - Example mode: `saved-plan.js`'s listener that ends it on a panel edit ignores `#layoutList` (`'.panel-title, .field-search-wrap,
   #layoutList'`), so a click in the list leaves the example banner up.
-- Under 820 px the size selects and the note under the list ("Half width applies while the results are at least 1,100 px wide") are
-  not displayed: no size step applies on a phone.
+- At 820 px and under the size selects, the Half notes, the general note ("Half width applies while the results are at least
+  1,100 px wide") and the intro's "and size" are not displayed: no size step applies on a phone, and the intro promises none.
 
 **Header pins.** `wireCardLayout()` adds a `button.card-pin` (`aria-pressed`, constant `aria-label` "Pin <card title> to the top", the `title` tooltip says "Unpin <title>" while pinned, an inline
 icon) to every registered card, kept in step with `cardPrefs.pinned` by `applyCardPrefs()`. In a div card it is last in the
@@ -792,11 +818,15 @@ next card, which is now positioned too (a positioned `z-index:auto` card paints 
 Half for the main chart, Scenario overlay, More results, Market scenario and Cash flow diagram (the tables stay full). Half takes
 effect only while `.content` is at least 1,100 px wide: `.content.cards-wide` makes `.content` a two-column grid, every child
 spans both, and a `.result-card[data-width="half"]` spans one (an open tool is a direct child of `.content`, so Half applies to it
-too). Two Half cards in a row sit side by side; a Half card followed by a full one leaves the right cell empty (accepted). Heights
+too). Two Half cards in a row sit side by side, each aligned to the top of its row (`align-self:start`, so the shorter one is not
+stretched); a Half card followed by a full one leaves the right cell empty (accepted). A Half More results shows its figures in two
+columns (`.content.cards-wide>.result-card[data-width="half"] .metrics`); the main chart's `.metrics` holds only full-row success
+lines, so the rule changes nothing there. Heights
 are 300 px (Compact), 390 px (Standard, as before) and 560 px (Tall) on `.chart-wrap`, inside `@media(min-width:821px)` and never
 while the chart is expanded. The charts' canvases are drawn at least 600 px wide (`projection-chart.js`, `scenario-comparison.js`),
-so at a device pixel ratio of 1 a Half chart about 520-540 px wide is squeezed 10-15% horizontally, as on a phone today (checked by
-eye, not fixed).
+so at a device pixel ratio of 1 a Half chart is squeezed horizontally, as on a phone today: about 18% at the narrowest wide layout
+(the chart's wrap 509 px for the 600 px canvas at a `.content` of 1,114 px; checked by eye, not fixed). The printed report copies the
+on-screen canvas (`toDataURL`), so a Half or Compact chart prints at that size (no code change).
 
 **`.content.cards-wide`** (D14). A `ResizeObserver` on `.content` (in `wireCardLayout()`, guarded on `window.ResizeObserver`) toggles
 the class at a width of 1,100 px or more; the class is first set by `syncCardsWideNow()` (measure and set, no render), which `main.js` calls right after `wireInputRail()`, so a saved closed panel is in effect and the first render has the class (the workspace's column transition is switched off for the read). It is **not a container
@@ -843,7 +873,7 @@ button), with the search bar (`fieldSearch.html`) under it.
 *The state model* (`src/shared/ui/inputs/category-rail.js`). Three module-level values, assigned only there:
 
 - `openSection`: a section key, or `null` when the panel is closed. One value for both widths.
-- `lastSection`: the last non-null `openSection` (Ctrl+B and a reload with the panel closed reopen it).
+- `lastSection`: the last non-null `openSection`, Layout included (Ctrl+B and a reload with the panel closed reopen it).
 - `showAll`: the section filter is suspended, so every group is displayed: while a search query is typed
   (`setShowAll()`, called by `field-search.js`), or always under the test-only global (below). Never saved.
 
@@ -881,8 +911,8 @@ the tile tap is `mobile-view.js`'s own listener on the same element. There is no
 `showAll`.
 
 *What is saved* (`src/shared/ui/layout/layout-prefs.js`). One JSON value per planner under `<storageKey>.layout`:
-`{ v: 1, section, last, cards }` (`section` is `openSection` (an input section or `'layout'`), `last` is `lastSection` (an input section
-only), `cards` the result cards' preferences (see "The card preferences" above); `saveLayoutPrefs(patch)` merges, so a member
+`{ v: 1, section, last, cards }` (`section` is `openSection` (an input section or `'layout'`), `last` is `lastSection` (an input section or
+`'layout'`), `cards` the result cards' preferences (see "The card preferences" above); `saveLayoutPrefs(patch)` merges, so a member
 a later PR adds is kept). It is a layout choice, not the plan: outside `state`, the undo history, the autosave gate and a
 scenario export, and written in example mode too. `loadLayoutPrefs()` runs once at start-up (`main.js`, before the wiring);
 a missing or unparseable value gives Profile open. With **no** `.layout` value, the old shared key
