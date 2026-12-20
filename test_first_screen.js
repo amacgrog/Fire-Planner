@@ -22,6 +22,21 @@ function ok(desc, cond, detail) {
 
 async function open(browser, file, viewport, opts = {}) {
   const ctx = await browser.newContext({ viewport, colorScheme: opts.dark ? 'dark' : 'light' });
+  // For the "verdict is behind the bar" detail: each flip of the status bar's hidden class since load, with the scroll and
+  // the heights the verdict observer's margin is built from at that moment.
+  await ctx.addInitScript(() => {
+    window.__barFlips = [];
+    const watch = () => {
+      const bar = document.getElementById('planStatusBar');
+      if (!bar) return false;
+      new MutationObserver(() => {
+        const tb = document.querySelector('.topbar'), v = document.getElementById('planVerdict');
+        window.__barFlips.push({ t: Math.round(performance.now()), hidden: bar.classList.contains('verdict-in-view'), y: scrollY, tb: tb && tb.offsetHeight, bar: bar.offsetHeight, vBottom: v && Math.round(v.getBoundingClientRect().bottom * 10) / 10 });
+      }).observe(bar, { attributes: true, attributeFilter: ['class'] });
+      return true;
+    };
+    if (!watch()) document.addEventListener('DOMContentLoaded', watch);
+  });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -87,9 +102,14 @@ async function runSuite(browser, file) {
       verdict = await box(page, '#planVerdict');
     ok('bar is stuck under the top bar', near(bar.top, topbar.bottom), { bar: bar.top, topbar: topbar.bottom });
     ok('bar covers the content column only', near(bar.left, content.left) && near(bar.right, content.right) && bar.left >= panel.right, { bar, content, panelRight: panel.right });
-    const layout = await page.evaluate(() => {
+    const layout = await page.evaluate(async () => {
       const cs = getComputedStyle(document.documentElement);
-      return { y: scrollY, topbarH: cs.getPropertyValue('--topbar-h'), statusH: cs.getPropertyValue('--plan-status-h'), topbarOffset: document.querySelector('.topbar').offsetHeight, barOffset: document.getElementById('planStatusBar').offsetHeight, banner: !document.getElementById('firstRunBanner').hidden };
+      const margin = document.querySelector('.topbar').offsetHeight + document.getElementById('planStatusBar').offsetHeight;
+      const fresh = await new Promise((resolve) => {
+        const io = new IntersectionObserver((es) => { io.disconnect(); resolve(es[es.length - 1].isIntersecting); }, { rootMargin: `-${margin}px 0px 0px 0px` });
+        io.observe(document.getElementById('planVerdict'));
+      });
+      return { margin, freshObserverSaysInView: fresh, flips: window.__barFlips.slice(-6), y: scrollY, topbarH: cs.getPropertyValue('--topbar-h'), statusH: cs.getPropertyValue('--plan-status-h'), topbarOffset: document.querySelector('.topbar').offsetHeight, barOffset: document.getElementById('planStatusBar').offsetHeight, banner: !document.getElementById('firstRunBanner').hidden };
     });
     ok('verdict is behind the bar', verdict.bottom <= bar.bottom + 1, { verdict: verdict.bottom, bar: bar.bottom, verdictTop: verdict.top, topbar: topbar.bottom, ...layout });
     ok('sidebar was already stuck, so the bar appearing moved it by no more than the last wheel step', panelBefore && panel.top >= panelBefore.top - 41, { before: panelBefore && panelBefore.top, after: panel.top });
