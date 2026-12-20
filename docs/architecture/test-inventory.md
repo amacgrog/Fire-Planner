@@ -430,8 +430,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   unmarried, no amount, past), the rows moving with the choice, the choice kept through a reload.
 - `test_collapsible_banners.js` (root Playwright, both planners, in `npm run test:ui`, held) — each banner has one toggle,
   collapses to its headline (the verdict word, the guidance heading, the unusual title, goal answers one line each), the goal
-  answers keep their toggle across a repaint, both choices survive a reload, the search and pills hide and the filter resets to
-  All, mobile keeps its search, no overflow at 390x844.
+  answers keep their toggle across a repaint, the choice survives a reload, no overflow at 390x844 on the dashboard (the search
+  and pills' collapse button went with input rail PR 2).
 - `test_ss_basis.js` (root Playwright, US, in `npm run test:ui`; SS claiming optimizer PR 1) — the basis choice moves the rows
   (70% at 62, a claim now at 65, collecting since 62) and the check line, the collecting box changes nothing in the start-age
   basis, the group summary, the guided-entry panel's link, the MCP tool (an off-list basis ignored), the spousal check line (PR 5:
@@ -754,11 +754,33 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   (flushed with `pagehide`); undo toast hidden; the Historical and Monte Carlo notes; the CSV's first line; a reload drops the scenario; Revert restores the rows exactly; Reset then Undo ends on the
   real state; 390 px; US: the plan card's "made for the normal market" line and Revert restoring `storedPlan`.
 - `tests/unit/shared/market-scenario-card.test.js` (Vitest, in `npm test`, runs in both projects) — the card's DOM-free helpers, hand-computed: `CRASH_PRESETS` rates, `presetCrashShape` literals at a plan return, `normalizeCardSettings` (defaults, garbage, the age clamps into `[ageA, L]`, a chip turning Custom, a stale return), `cardSettingsToScenario`, `previewSummaryText`, `planLastAge`, `marketScenarioWindows` and `scenarioMarketPath`; PR 4 adds the crash list (`crashLegs`, `cardCrashCount`, the cap, `nextCrashAge` / `newCrashRow`, the two-leg Depression entry and its `cardSettingsToScenario` order) and `unionWindows` (in the text suite); `market-scenario-card-text.test.js` covers `crashRowSummary` and `secondLegNote`; Task 1 also added cases to the normalize, text, scenario-source and run-source suites (the kind `'plan'`) and to `tests/unit/us/roth-optimizer-ages.test.js` (`scheduleRows` carries `factor` with `cumFactor`); C3 adds `SPELL_PRESETS` (pinned to the cited `HIST` rows' compound means), the spell's settings (clamps, the chip and a blank stock box) and its `cardSettingsToScenario`.
-- `test_mobile_category_rail.js` (root Playwright, both planners, in `npm run test:ui`) — the category pills: the row and its order
-  (All, then the eleven sections), each group's section and the groups' order inside it (literal tables per planner), filtering at
-  390 px and 1400 px (Benefits shows its two groups, Markets only Market assumptions, Assets without it), no overflow at 390 px
-  after each pill, the lone-group rule (Strategy, Survivor, Markets open on the click; nothing saved), a mobile filter surviving
-  a resize, and the US filing choice on one line.
+- `test_input_rail.js` (root Playwright, both planners, above 820 px, in `npm run test:ui`; input rail PR 2; in `SHOW_ALL_OFF`,
+  so it runs against the real section filter; it replaced `test_mobile_category_rail.js` with `test_phone_inputs.js`) — numbered
+  checks 1-22: the rail's eleven buttons in order with their ARIA and no leftover of the pills, tabs or collapse buttons; each
+  section's groups and their order (literal tables per planner) and that opening a section displays exactly those; the
+  lone-group rule with nothing saved for it; close (the ×, the open item) and reopen changing `.content`'s width; focus; the
+  chart redraw after a close and an open, also under reduced motion; the rail's colours and contrast in both themes; the
+  tooltip; the saved `.layout` key, the legacy collapsed key and bad values; Ctrl+B; every jump to a field through
+  `revealField` from every other section (the review walk, a nested Spending-change field, the goal answers, the unusual
+  links, the US claiming and Roth links, with the panel closed too); search (matches from every section, the first-match
+  scroll moving the panel and not the page, a rail click clearing the query); example mode (the search box, sections and
+  Ctrl+B do not end it, a plan field does); the undo toast's "Changed in …" sentence; sticky by `page.mouse.wheel` (the rail,
+  the panel, the status bar over the results only, panel open and closed); the rail's fit at 640, 600 and 560 px of height;
+  the tiles' one-row switch; the scroll compensation in the docked panel; the US filing choice on one line; no overflow.
+- `test_phone_inputs.js` (root Playwright, both planners at 390x844, in `npm run test:ui`; input rail PR 2; in `SHOW_ALL_OFF`)
+  — numbered checks 1-10: a first visit lands on the dashboard; "Edit inputs" opens the grid (eleven tiles, four columns,
+  no `<main>`); a tile shows its section; the back path by the buttons and by the system back gesture (`page.goBack()`), a
+  reload on a section screen (detected by a marker, so `history.go(0)` would fail it), the sticky stack by wheel on a long
+  section (the status bar, the section header, the search bar); a jump from the dashboard and the review walk crossing
+  sections; the bottom edge (the toasts above the button, the button hidden under the review pill and the keyboard); the
+  scroll compensation; crossing 820 px in both directions; no overflow on the dashboard, the grid and each of the eleven
+  section screens.
+- `tests/helpers/show-all-sections.js` (a preload, not a test) — wraps Playwright's `launch` so every context a script opens
+  sets `globalThis.__testShowAllSections = true` before the page runs: every input section is displayed while the panel is
+  open, the undo toast names no section, and at 820 px and under a first visit starts on the inputs view and a resize does
+  not switch to the dashboard (inputs-and-ui.md, "The test global"). Preloaded by `tests/ui_scripts.js` into every root
+  script but its `SHOW_ALL_OFF` ones; required at the top of `tests/snapshot_ui.js`, `conversion_refine.js`, `deductions.js`,
+  `oas_recovery.js` and `survivor_symmetry.js`.
 - `test_market_scenario.js` (root Playwright, both planners, in `npm run test:ui`) — the card: defaults over garbage storage (not rewritten), the presets with and without the stock shape, the preview (the summary line, both canvases, the debounced refresh after an edit, a 90% permanent drop running the money out under the scenario only, the running note), edits leaving the rows, the saved plan, the other planner's key and the render sentinel alone, recovery at 0%, reload, a plan change after the card was set, Run / disabled state, reload / Revert / Reset while on, real history, the banner copy, the main chart's scenario band (pixel count), the crash list (Add, Remove, the open row, the cap and its note, the Depression entry's second leg, a PR 3 save), no clamping while typing through a render, the preview's portfolio tip (the US clause, Canada's plain text), the inflation spell (C3: the default chip, a preset, a blank stock box, the description, the preview's price chart, Run's banner and rows from the second spell year on, the verdict's scenario line, reload), 390 / 768 px.
 - `tests/unit/shared/scenario-source.test.js` (Vitest, in `npm test`, runs in both projects) — `scenarioYearSource`, hand-computed: the crash level
   through fall and recovery, stacked crashes (order-independent), the inflation and bond override, the off-plan inflation factor and tax factors, history windows and `endAge`, the yield rule;
@@ -799,13 +821,13 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   `node tests/snapshot.js --root <worktree of good ref> --dump A --update-nothing` (run `npm ci && npm run build` in the worktree first),
   `node tests/snapshot.js --dump B`, `node tests/snapshot.js --compare A B`.
 - `test_*.js` (repo root, committed) — Playwright scripts covering UI/feature behavior (20: the wizard, children, the
-  add-as-you-go lists, income streams, one-time income, inherited accounts, self-employment, the plan optimizer card, the category rail, info bubbles, ...). `tests/ui_scripts.js` runs every root `test_*.js` (found by name, two
+  add-as-you-go lists, income streams, one-time income, inherited accounts, self-employment, the plan optimizer card, the input rail and the phone's screens, info bubbles, ...). `tests/ui_scripts.js` runs every root `test_*.js` (found by name, two
   at a time; a script that asserts a wall-clock limit would go in the `SERIAL` set and run alone afterwards, none does now) and fails if any fails: `npm run
   test:ui` (builds first, about 2½ minutes), its own CI step after `npm test`. Run one with `node test_foo.js`. The runner preloads
   `tests/helpers/hold-guidance.js` (`node -r`) into every script but its `HOLD_OFF` ones (`test_guidance.js`,
   `test_guidance_answers.js`, whose checks are about the jobs themselves): it wraps Playwright's `launch` so every context the
   script opens sets `globalThis.__testHoldGuidance = true` before the page runs, and the two guidance jobs wait for the script's
-  `__test_flushGuidance()` instead of running on their timers. The runner also preloads `tests/helpers/check-state-writes.js` into every
+  `__test_flushGuidance()` instead of running on their timers. In the same way it preloads `tests/helpers/show-all-sections.js` into every script but its `SHOW_ALL_OFF` ones (`test_input_rail.js`, `test_phone_inputs.js`, which test the real section filter and the phone's real start): every input section is displayed, so a fill or click on a field outside the open section does not wait its 30 s timeout; a single-script run of any other root script needs `node -r ./tests/helpers/show-all-sections.js test_foo.js`. A script that fails with a 30 s timeout on a sidebar field is fixed in the script, not by adding it to `SHOW_ALL_OFF`. The runner also preloads `tests/helpers/check-state-writes.js` into every
   script (the `HOLD_OFF` ones too): it sets `globalThis.__testCheckStateWrites = true` in each context, so the edit module's
   `absorbOutsideWrites` logs and throws `state written outside applyEdit: <keys>` (after absorbing it), counts the keys, and writes
   `$STATE_WRITES_DIR/<script>.json`; after the run the runner prints `state writes outside applyEdit:` with one line
@@ -816,8 +838,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   household line, the guidance card hidden until the first recorded edit (a click-only sidebar button and the withdrawal-rate
   box end it; Reset does not, and saves nothing), the four tiles in one row at 1440 px on the card surface with colour only
   on a status figure (light and dark), the status bar hidden while the verdict shows and shown over the content column only
-  once it scrolls behind the bar (real `page.mouse.wheel` scrolls; the sidebar lined up at the top and not moved; at 2000 px
-  and with the sidebar collapsed), 2x2 at 1100 px, and at 390x844 the card on the Inputs tab, the bar pinned and no overflow.
+  once it scrolls behind the bar (real `page.mouse.wheel` scrolls; the docked panel lined up at the top and not moved; at 2000 px;
+  the panel closed is `test_input_rail.js` check 19), 2x2 at 1100 px, and at 390x844 the card, the bar pinned and no overflow.
   `test_plan_verdict.js` (both planners) checks the plan verdict card: the word and its colour attribute, that the spending
   room is the edge of what lasts (base + room lasts, base + room + 1000 does not), the Short sentence, the unfixable case
   (US, no gauge), the retirement ages wording, the guardrails sentence (and the bar's guardrail text), the historical line and

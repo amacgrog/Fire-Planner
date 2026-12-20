@@ -184,7 +184,7 @@ Related: [magi-iteration.md](magi-iteration.md), [engine.md](engine.md), [us-hea
   current row can tie the "No conversions" row while converting nothing; owner, 2026-12-10). That tie's summary names no gain:
   "... — at your current N% bracket the plan converts nothing in any year, so it ends the same as not converting." When it is the pick
   the summary reads "Suggested: turn off the Roth conversion ladder (in the sidebar) rather than fill to ...
-  N% bracket — ..." (the link's words a `guidance-field` button that calls `revealField('rothConvEnabled')`, wired in
+  N% bracket — ..." (the link's words a `guidance-field` button that calls `revealField('rothConvEnabled')` (`src/shared/ui/inputs/reveal-field.js`), wired in
   `roth-optimizer-controls.js`; the card has no Apply, as for a bracket, so the user changes the setting). Two caveats: the row's
   plan is searched for its own inputs, while the bracket rows other than the dashboard's own run with the converting plan's
   intents, so against those rows it is slightly favoured (against the dashboard's row the comparison is exact); and each edit

@@ -75,6 +75,9 @@ read the topic file before touching its area.
   on a failure, and it should earn its run time (no fixed waits a locator wait could replace; a hidden element makes a Playwright
   action wait its full 30 s timeout). Single-script runs (`node tests/x.js`, `node test_foo.js`) read whatever
   `dist/` currently holds, so run `npm run build` first (or keep `npm run dev` running); only `npm test` rebuilds for you.
+  The runner shows every input section to every root script but `test_input_rail.js` and `test_phone_inputs.js`; a
+  single-script run of another one that touches a sidebar field is `node -r ./tests/helpers/show-all-sections.js test_foo.js`
+  (the Inputs invariant below).
 - Syntax-check without a browser: `node --check src/us/ui/results/render.js` (any module; `src/` is plain
   ESM), or `npm run build` (esbuild fails on a syntax error in any module), or load the built file
   in Playwright and watch `page.on('pageerror')`.
@@ -194,6 +197,7 @@ One line each; the topic file named holds the background.
   reads rows calls `__test_flushRender()` first. The one exception is a list row's `name` box (a `text` field): its `input` listener
   writes the state, the row header and the autosave without rendering, and its `change` renders only while `#sankeyCard` is open,
   because a name changes no number, seed or fingerprint (`withoutListNames`).
+- **One input section is displayed at a time** (the input rail; [inputs-and-ui.md](docs/architecture/inputs-and-ui.md), "The input rail and the docked panel"): a field outside the open section is not displayed, so a Playwright action on it waits its full 30 s timeout. The root scripts run with every section shown (`tests/helpers/show-all-sections.js`, preloaded by `tests/ui_scripts.js` except into its `SHOW_ALL_OFF` scripts; a single-script run needs `node -r ./tests/helpers/show-all-sections.js test_foo.js`), and a `tests/` Playwright script that acts on a sidebar field requires the helper at its top. A jump to a field goes through `revealField()` (`src/shared/ui/inputs/reveal-field.js`), never its own copy: it opens the field's section and every ancestor group and shows the phone's section screen.
 
 ## State and the sanctioned writes
 
@@ -364,7 +368,9 @@ Writing a Vitest test (`tests/unit/shared/guard-imports.test.js` and `guard-exac
    `dist/` currently holds, so run `npm run build` first (or keep `npm run dev` running); only `npm test` rebuilds for you.
 3. Mobile-width check for any new sidebar field or result card (390×844
    viewport): `document.documentElement.scrollWidth >
-   document.documentElement.clientWidth` should stay `false`.
+   document.documentElement.clientWidth` should stay `false`. A check of a sidebar field needs that field's section
+   screen showing (under the show-all preload a first visit shows the inputs view; without it, call
+   `__test_openSection(key)` first), or it measures the dashboard only.
 4. If the feature has a UI toggle, verify with Playwright that toggling it
    actually changes `window.fireProjectionRows`/the relevant DOM output — not
    just that the checkbox's own `.checked` state is correct.
@@ -410,7 +416,7 @@ Read the one for the area you are touching. Each lists its related topics.
 - [lists.md](docs/architecture/lists.md) — the add-as-you-go lists, income streams, one-time income, spending tiers, children, loan schedules.
 - [canada-tax.md](docs/architecture/canada-tax.md) — Canada federal and provincial tax, credits, OAS recovery, payroll items, the after-tax estate.
 - [canada-benefits.md](docs/architecture/canada-benefits.md) — `BENEFIT_RULES`, `benefitsFor`, GIS and the provincial programs.
-- [inputs-and-ui.md](docs/architecture/inputs-and-ui.md) — `defaults`, `normalizeState`, `FIELDS`, the sync functions, `render()`, charts, MCP, the wizard, the dashboard tiles.
+- [inputs-and-ui.md](docs/architecture/inputs-and-ui.md) — `defaults`, `normalizeState`, `FIELDS`, the sync functions, `render()`, charts, MCP, the wizard, the dashboard tiles, the input rail, the docked panel and the phone's screens.
 - [module-system.md](docs/architecture/module-system.md) — the `core/` and `ui/` topic folders, modules, seams, state modules, `main.js` and wiring functions, the load-time guard, the extraction, regroup and comparison tools.
 - [us-social-security.md](docs/architecture/us-social-security.md) — the US Social Security inputs, the benefit basis and the claim-age factors, the one benefit formula (`social-security.js`), claims now and collecting.
 - [market-scenarios.md](docs/architecture/market-scenarios.md) — the marketScenario input, the scenario year source, runSourceFor (the run choke point), pricing under a scenario, scenario mode (snapshot, banner, autosave, undo, reset).
