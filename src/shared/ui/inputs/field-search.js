@@ -3,9 +3,8 @@
 import { escapeHtml } from '../../core/format/numbers.js';
 // mainLabelText reads the label's own text, not its full textContent: blurbs that mention "income" made a search for "income" match ~20 fields.
 import { groupBreadcrumb, mainLabelText } from './field-edit.js';
-import { activeCategory, setActiveCategory } from './category-rail.js';
-import { fieldLandingTop } from '../layout/layout-metrics.js';
-import { setMobileView } from '../layout/mobile-view.js';
+import { openSection, setShowAll } from './category-rail.js';
+import { revealField } from './reveal-field.js';
 
   export function wireFieldSearch() {
     // Sidebar field search: highlights every field whose label matches the
@@ -63,36 +62,6 @@ import { setMobileView } from '../layout/mobile-view.js';
         if (idx >= 0 && buttons[idx]) buttons[idx].scrollIntoView({ block: 'nearest' });
         activeIndex = idx;
       }
-      // Opens every ancestor group (not just the nearest — see groupBreadcrumb
-      // above), scrolls the field into the upper third of the viewport, and
-      // focuses its input — the same landing spot/flash-highlight idiom
-      // jumpToEstimateField() uses for the guided estimated-fields review,
-      // reused here rather than re-deriving a second version of the same
-      // "reveal and focus a sidebar field" logic.
-      function jumpToSearchField(fieldEl) {
-        // Same reset as jumpToEstimateField() — a search hit from a
-        // category other than the one currently filtered would otherwise
-        // be scrolled/focused inside a display:none group.
-        if (typeof setActiveCategory === 'function' && activeCategory !== 'all') setActiveCategory('all');
-        let g = fieldEl.parentElement ? fieldEl.parentElement.closest('details.group') : null;
-        while (g) {
-          if (!g.open) g.open = true;
-          g = g.parentElement ? g.parentElement.closest('details.group') : null;
-        }
-        setMobileView('inputs');
-        fieldEl.classList.add('flash-highlight');
-        setTimeout(() => fieldEl.classList.remove('flash-highlight'), 2600);
-        requestAnimationFrame(() => {
-          const isMobile = window.matchMedia('(max-width:820px)').matches;
-          const scrollEl = isMobile ? null : document.querySelector('.panel');
-          const rect = fieldEl.getBoundingClientRect();
-          const delta = rect.top - fieldLandingTop(scrollEl);
-          if (isMobile || !scrollEl) window.scrollBy({ top: delta, behavior: 'smooth' });
-          else scrollEl.scrollBy({ top: delta, behavior: 'smooth' });
-        });
-        const focusable = fieldEl.querySelector('input,select,textarea');
-        if (focusable) focusable.focus({ preventScroll: true });
-      }
       // Selecting a result used to clear the search box and call endSearch()
       // — restoring every hidden field and the groups' pre-search open state
       // — before jumping to the picked field. That threw away the whole point
@@ -105,7 +74,9 @@ import { setMobileView } from '../layout/mobile-view.js';
       // matching field from the same search without retyping it.
       function selectResult(fieldEl) {
         hideResults();
-        jumpToSearchField(fieldEl);
+        // The query and the filter stay: revealField opens the field's section while showAll keeps every section displayed,
+        // so clearing the query later lands on that section.
+        revealField(fieldEl);
       }
       function endSearch() {
         panelFields().forEach((el) => el.classList.remove('field-match', 'field-hidden'));
@@ -115,6 +86,7 @@ import { setMobileView } from '../layout/mobile-view.js';
           });
           originalOpen.clear();
           searchActive = false;
+          setShowAll(false);
         }
         countEl.hidden = true;
         hideResults();
@@ -141,6 +113,8 @@ import { setMobileView } from '../layout/mobile-view.js';
             if (!originalOpen.has(d)) originalOpen.set(d, d.open);
           });
           searchActive = true;
+          // A query searches every section: the section filter is suspended until it is cleared.
+          setShowAll(true);
         }
         // Gather each field's own name and section once, up front, so both
         // matching passes below read the same data without re-querying the
@@ -246,9 +220,42 @@ import { setMobileView } from '../layout/mobile-view.js';
           resultsEl.hidden = false;
           input.setAttribute('aria-expanded', 'true');
         }
-        if (firstMatch) firstMatch.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        // The first match is centred in the part of the docked panel below its sticky header, by the panel's own scroll:
+        // scrollIntoView would scroll the page as well while the panel is not yet stuck. On the phone the page scrolls. The
+        // panel's scroll is instant: a smooth relative scroll per keystroke adds to the one still running, and one still running
+        // when a result is picked swallows the smooth scroll that lands the field (seen in Chrome).
+        const panel = document.querySelector('.panel');
+        if (firstMatch && (isMobileSearch() || !panel)) firstMatch.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        else if (firstMatch) {
+          const p = panel.getBoundingClientRect(),
+            head = panel.querySelector('.field-search-wrap')?.getBoundingClientRect().bottom ?? p.top,
+            r = firstMatch.getBoundingClientRect();
+          panel.scrollBy({ top: r.top + r.height / 2 - (head + p.bottom) / 2, behavior: 'instant' });
+        }
       }
       input.addEventListener('input', runSearch);
+      // A rail click while a query is typed clears it first (capture phase: endSearch() puts back the groups' pre-search open
+      // state before the rail's own listener opens a lone group). A click on the open item then only clears the query: the
+      // panel stays open. At 820 px and under a tile tap clears it too (the query was typed on another section's screen), and
+      // the tap always shows its section.
+      document.getElementById('categoryRail')?.addEventListener(
+        'click',
+        (e) => {
+          const btn = e.target.closest('button[data-cat]');
+          if (!btn || !input.value.trim()) return;
+          input.value = '';
+          endSearch();
+          if (btn.dataset.cat === openSection && window.innerWidth > 820) e.stopPropagation();
+        },
+        { capture: true },
+      );
+      // The phone's back arrow from a section to the grid: the grid has no search box, so a query left typed would keep the
+      // section filter suspended with no way to see or clear it.
+      document.getElementById('panelBackBtn')?.addEventListener('click', () => {
+        if (!input.value.trim()) return;
+        input.value = '';
+        endSearch();
+      });
       // Re-show the dropdown when the search box regains focus with a query
       // still in it (e.g. after picking a result, which no longer clears the
       // query — see selectResult() above) rather than leaving someone unable

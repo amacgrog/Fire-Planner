@@ -1,6 +1,6 @@
-// UI check (CI: `npm run test:ui`) of the collapsible dashboard banners and the collapsible search bar and category pills, both
-// planners: each banner folds to its headline and back, the goal answers keep their button across a repaint, both choices
-// survive a reload, collapsing the search resets the category filter to All, mobile keeps its search and does not overflow.
+// UI check (CI: `npm run test:ui`) of the collapsible dashboard banners, both planners: each banner folds to its headline and
+// back, the goal answers keep their button across a repaint, the choice survives a reload, and the banners do not overflow at
+// 390 px on the dashboard.
 //   node test_collapsible_banners.js
 const { chromium } = require('playwright');
 const assert = require('assert');
@@ -76,30 +76,13 @@ async function run(browser, file) {
   await toggle('planVerdict').click();
   assert(await visible('#planVerdictText'), file + ': expanding the verdict shows its text');
 
-  // search bar and category pills
-  await page.locator('#categoryRail button[data-cat="housing"]').click();
-  await page.locator('#searchCollapseBtn').click();
-  assert(!(await visible('#fieldSearch')), file + ': the search is hidden');
-  assert(!(await visible('#categoryRail')), file + ': the pills are hidden');
-  assert.strictEqual(
-    await page.evaluate(() => [...document.querySelectorAll('#categoryFields > details.group')].every((g) => g.style.display === '')),
-    true, file + ': collapsing resets the filter to All');
-  assert.strictEqual(await page.locator('#searchCollapseBtn').getAttribute('aria-expanded'), 'false', file + ': search aria-expanded');
-  await open();
-  assert(!(await visible('#fieldSearch')), file + ': the search stays hidden after a reload');
-
-  // mobile: the desktop choice does not hide the mobile search, and the banners fit
+  // mobile: the banners fit on the dashboard
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.evaluate(() => document.getElementById('mobileTabInputs').click());
-  assert(await visible('#fieldSearch'), file + ': mobile keeps its search');
-  await page.evaluate(() => document.getElementById('mobileTabDashboard').click());
+  await page.evaluate(() => window.__test_phoneScreen('dashboard'));
+  assert(await visible('#planVerdict'), file + ': the dashboard shows at 390px');
   assert.strictEqual(
     await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth),
     false, file + ': no horizontal overflow at 390px');
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.locator('#searchCollapseBtn').click();
-  assert(await visible('#fieldSearch'), file + ': expanding shows the search');
-  assert(await visible('#categoryRail'), file + ': and the pills');
 
   assert.deepStrictEqual(errors, [], file + ': no page errors');
   await context.close();

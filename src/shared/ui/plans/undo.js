@@ -1,24 +1,48 @@
 // The undo toast, the topbar Undo control with its history menu and redo, and the undo / redo shortcuts
 
 import { logScale } from '../../core/chart-prefs.js';
-import { mode } from '../../core/store.js';
-import { history, onHistoryChange, redo, redoList, undoThrough, undoTo } from '../../core/edits.js';
+import { mode, state } from '../../core/store.js';
+import { entryBefore, history, onHistoryChange, redo, redoList, undoThrough, undoTo } from '../../core/edits.js';
 import { saveInputs } from './autosave.js';
 import { setMode } from '../charts/chart-view-mode.js';
 import { syncContributionControls } from '../inputs/sync-contribution-controls.js';
 import { renderDynList } from '../inputs/dynamic-lists.js';
+import { isPanelDocked, openSection, sectionLabel, sectionOf, showAll } from '../inputs/category-rail.js';
+import { phoneScreen } from '../layout/mobile-view.js';
 import { DYN } from '#country/core/seam-DYN';
 import { render } from '#country/ui/seam-render';
 import { syncControls } from '#country/ui/seam-syncControls';
 
   let undoToastId = null; // the id of the entry the toast announced
   let undoToastTimer = null;
+  // The toast's second sentence, "Changed in Strategy. " (or "" for none): the sections of the fields the entry changed, when
+  // there are one or two of them and none is on screen. A changed field is a top-level state key whose JSON differs from the
+  // entry's `before`; its element is the one with the key as its id, or a list's container. A key with no such element is
+  // skipped (storedPlan, which is all the plan optimizer's plain Apply writes, and a field drawn as a button group), so
+  // those changes add no sentence: an accepted limit. Nothing while every section is displayed (a search query; the tests'
+  // show-all global).
+  function changedSectionsText(id) {
+    if (showAll) return '';
+    const before = entryBefore(id);
+    if (!before) return '';
+    const sections = [];
+    for (const key of new Set([...Object.keys(before), ...Object.keys(state)])) {
+      if (JSON.stringify(before[key]) === JSON.stringify(state[key])) continue;
+      const section = sectionOf(document.getElementById(Object.hasOwn(DYN, key) ? DYN[key].container : key));
+      if (section && !sections.includes(section)) sections.push(section);
+    }
+    if (sections.length === 0 || sections.length > 2) return '';
+    // On screen: the open section, in the docked panel above 820 px or on the phone's section screen.
+    const showing = isPanelDocked() || phoneScreen === 'section' ? openSection : null;
+    if (sections.includes(showing)) return '';
+    return `Changed in ${sections.map(sectionLabel).join(' and ')}. `;
+  }
   function showUndoToast(id, label) {
     const toast = document.getElementById('undoToast');
     const text = document.getElementById('undoToastText');
     if (!toast || !text) return;
     undoToastId = id;
-    text.textContent = `${label}. `;
+    text.textContent = `${label}. ${changedSectionsText(id)}`;
     toast.hidden = false;
     clearTimeout(undoToastTimer);
     undoToastTimer = setTimeout(() => hideUndoToast(), 10000);

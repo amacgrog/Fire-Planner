@@ -321,6 +321,13 @@ export function redoList() {
   return future.slice().reverse().map(summary);
 }
 
+// The state before the undo entry with this id (the stored object: the caller must not write to it), or null when no entry
+// of the history has that id. For the toast's section sentence (undo.js); history() and the record event keep their shapes.
+export function entryBefore(id) {
+  const e = past.find((entry) => entry.id === id);
+  return e ? e.before : null;
+}
+
 export function clearHistory() {
   notInTemp('clearHistory');
   past = [];

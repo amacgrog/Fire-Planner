@@ -91,7 +91,7 @@ nothing needs converting by hand.
   calls a DOM method on an element, or imports a `ui/` module, and under `ui/` otherwise. `tests/core_purity.js` checks only that
   `core/` files reference no DOM (browser globals, DOM method calls) and import nothing from `ui/`; it does not check that a
   module under `ui/` needs to be there. `ui/`
-  modules are named by topic (`theme.js`, `sidebar.js`, `wizard.js`, `info-bubble.js`, `undo.js`, `mobile-view.js`,
+  modules are named by topic (`theme.js`, `layout-prefs.js`, `wizard.js`, `info-bubble.js`, `undo.js`, `mobile-view.js`,
   `scenarios.js`, `chart-controls.js`, `mcp-tools.js`, `src/us/ui/inputs/fields.js` for `FIELDS`, ...). `core/` is split into topic folders
   (the core regroup, 2026-10; see "Where new code goes" in CLAUDE.md) and a file is named by what it holds, not after its first unit;
   `scripts/plan-regroup.js` (maps in `scripts/extractions/core-regroup-*.json`) and the regroup tool are how modules move. No module name ends in `-<digits>` (`tests/module_names.js`). Module files keep the two-space
@@ -124,15 +124,19 @@ nothing needs converting by hand.
   Adding a name means a country module exporting it and a facade in both planners; `tests/country_contract.js` checks that both countries
   export the same names. The alias is resolved by the build condition (`us`/`canada`).
 - **UI import cycles and the load-time guard.** Import cycles are allowed only among `ui/` modules (seam facades included; a facade's
-  re-export is a pass-through edge). Today there is one per country, the render cycle: one strongly connected group of 24 modules (Canada) or 27 (US),
-  the twenty shared `src/shared/ui/` modules `charts/cash-flow-chart.js`, `charts/chart-view-mode.js`, `charts/sankey-fullscreen.js`,
-  `charts/sankey.js`, `inputs/estimate-badges.js`, `inputs/estimate-review.js`, `inputs/plan-start-inputs.js` (Months PR 1),
-  `layout/mobile-view.js`, `plans/market-scenario-card.js`,
-  `plans/market-scenario-mode.js`, `plans/move-preview.js`, `plans/scenarios.js`, `plans/undo.js`, `results/guidance-answers.js`,
+  re-export is a pass-through edge). Today there is one per country, the render cycle: one strongly connected group of 28 modules (Canada) or 32 (US; recounted
+  2026-12-19 from `scripts/lib/module-graph.js`, which `tests/ui_cycles.js` uses),
+  the twenty-four shared `src/shared/ui/` modules `charts/cash-flow-chart.js`, `charts/chart-toolbar.js`, `charts/chart-view-mode.js`,
+  `charts/sankey-fullscreen.js`, `charts/sankey.js`, `inputs/estimate-badges.js`, `inputs/estimate-review.js`,
+  `inputs/plan-start-inputs.js` (Months PR 1), `inputs/reveal-field.js` (input rail PR 2: it imports `layout/mobile-view.js`),
+  `layout/mobile-view.js`, `plans/autosave.js`, `plans/market-scenario-card.js`,
+  `plans/market-scenario-mode.js`, `plans/move-preview.js`, `plans/reset-plan.js`, `plans/saved-plan.js`, `plans/scenarios.js`,
+  `results/guidance-answers.js`,
   `results/guidance.js`, `results/market-scenario-banner.js`, `results/plan-status-bar.js`, `results/plan-verdict.js`,
   `results/render-scheduler.js` and `results/unusual-warnings.js`, plus that country's `ui/charts/chart-controls.js`,
-  `ui/charts/chart-view.js`, `ui/inputs/sync-controls.js` and `ui/results/render.js` (the US also `ui/inputs/ss-survivor-inputs.js`,
-  `ui/results/claiming-card.js` and `ui/results/plan-optimizer.js`), allowed because every one passes the load-time guard below. It
+  `ui/charts/chart-view.js`, `ui/inputs/sync-controls.js` and `ui/results/render.js` (the US also `ui/inputs/bond-defaults-note.js`,
+  `ui/inputs/ss-survivor-inputs.js`, `ui/results/claiming-card.js` and `ui/results/plan-optimizer.js`); `inputs/category-rail.js`,
+  `layout/layout-prefs.js` and `plans/undo.js` are outside it. Allowed because every one passes the load-time guard below. It
   started with the chain country `render` -> (the removed decision questions) -> `setChartView` -> `render` (an example, not the whole cycle).
   `core/` stays acyclic: `tests/ui_cycles.js` refuses any import cycle with a member outside `ui/` (`tests/core_import.js`
   imports each `core/` module alone in a fresh process, which catches a load-order failure across a cycle, but does not
@@ -147,7 +151,7 @@ nothing needs converting by hand.
   cycle, a marked initializer may use only global names (browser globals and ES built-ins such as `Set`) and literals. `core/` modules are held to the same guard; they are never in a cycle, so a marked
   initializer there may also read earlier constants of its own file and its imports. A `let x = <init>` that read start-up state was split by the tool into `let x;` plus `x = <init>;` inside
   the module's wiring function (`hasPersonalizedData` in `src/shared/ui/plans/saved-plan.js`, set by `loadSavedState()`).
-- **State.** Cross-module state goes through the `assign…` functions described above. A UI binding (`theme`, `sidebarCollapsed`,
+- **State.** Cross-module state goes through the `assign…` functions described above. A UI binding (`theme`, `openSection`,
   `wizardStep`, ...) is a module-level `let` in the one `ui/` module that holds all its writers, exported for reading only; a module that
   exports a `let` is read by others as a live binding, and they must not assign it (esbuild: `Cannot assign to import`). A `let` written by
   one function lives in that function's module (for example `taxFactorInflation`, the memo of `taxIndexFactor`).
@@ -221,7 +225,7 @@ it has code for it):
   warnings and the Roth optimizer card and controls.
 - `plans/` — saving and comparing: storage, autosave, the saved plan, undo, reset, scenarios and their comparison and export, export
   and print; per country the print report.
-- `layout/` — shared only, the app shell: theme, sidebar, mobile view, layout listeners and metrics, the disclaimer link.
+- `layout/` — shared only, the app shell: theme, the layout preferences (the open input section), the phone's screens (`mobile-view.js`), layout listeners and metrics, the disclaimer link.
 
 ## Older plans and notes
 

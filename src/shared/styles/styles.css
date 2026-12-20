@@ -9,35 +9,37 @@
     @media(max-width:520px){.undo-dd{position:static}.undo-panel{position:fixed;left:12px;right:12px;width:auto;top:var(--undo-panel-top,120px)}}
     .theme-toggle{background:#1b2939;border:1px solid #33445a;color:#aeb9c8;border-radius:999px;padding:7px 13px;font-weight:700;font-size:.82rem}.theme-toggle:hover{background:#223247}
     .cta-btn{background:#2563eb;border:0;color:#fff;border-radius:9px;padding:8px 16px;font-weight:800;font-size:.84rem;box-shadow:0 1px 3px rgba(0,0,0,.3)}.cta-btn:hover{background:#3b74f0}
-    main{width:100%;padding:24px clamp(16px,2.5vw,38px) 54px}.workspace{display:grid;grid-template-columns:minmax(330px,410px) minmax(0,1fr);gap:22px;align-items:start}.workspace>*{min-width:0}.mobile-tabs{display:none}.mobile-header-toggle{display:none}
+    main{flex:1 1 0;min-width:0;padding:24px clamp(16px,2.5vw,38px) 54px}.workspace{display:grid;grid-template-columns:clamp(340px,25vw,400px) minmax(0,1fr);gap:22px;align-items:start}.workspace>*{min-width:0}.edit-inputs-btn{display:none}
     #mainChartCard{scroll-margin-top:calc(var(--topbar-h, 82px) + var(--plan-status-h,0px) + 20px)}
-    .panel,.result-card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}.panel{overflow-x:hidden;overflow-y:auto;position:sticky;top:calc(var(--topbar-h, 82px) + var(--plan-status-h,0px) + 22px);max-height:var(--panel-max-h, calc(100vh - var(--topbar-h, 82px) - var(--plan-status-h,0px) - 44px))}.panel-title{padding:19px 20px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:end;position:sticky;top:0;background:var(--card);z-index:3}.panel-title h2,.result-head h2{margin:0;font-size:1rem;letter-spacing:-.01em}.panel-title span{font-size:.75rem;color:var(--muted)}
-    /* Collapsible inputs panel (desktop only — mobile already hides
-       .panel-title entirely in favor of the Inputs/Dashboard tabs, so
-       #sidebarCollapseBtn is naturally unreachable there too, and the
-       820px-scoped mobile grid-template-columns:1fr rule is left alone).
-       #sidebarCollapseBtn always stays visible (it lives in .panel-title,
-       which is position:sticky within .panel's own scroll container) so
-       there's always a way back out of the collapsed rail. Collapsing
-       hides everything in .panel except .panel-title via display:none —
-       instant, not animated — while .workspace's grid-template-columns
-       transitions smoothly, so the rail visually slides in even though
-       its contents vanish at the start of that motion rather than fading
-       with it; good enough for a first pass. setSidebarCollapsed() (JS)
-       toggles the .sidebar-collapsed class, swaps the button's «/» icon,
-       and persists the choice to its own localStorage key — deliberately
-       not folded into the gated autosave blob (writeStorageNow() no-ops
-       until real data has been entered), since a layout preference should
-       stick even on a browser that's never had a real plan saved. */
-    #sidebarCollapseBtn{border:0;background:var(--surface);color:var(--hint);border-radius:9px;width:30px;height:30px;font-size:1rem;line-height:1;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:0;margin-left:10px}
-    #sidebarCollapseBtn:hover{background:var(--surface-hover);color:var(--ink2)}
-    /* #searchCollapseBtn folds the search bar and the category pills away
-       (desktop only; mobile hides .panel-title and has its own header
-       toggle). setSearchCollapsed() in sidebar.js toggles .search-collapsed. */
-    #searchCollapseBtn{border:0;background:var(--surface);color:var(--hint);border-radius:9px;width:30px;height:30px;font-size:1rem;line-height:1;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:0;margin-left:auto}
-    #searchCollapseBtn:hover{background:var(--surface-hover);color:var(--ink2)}
-    .workspace.sidebar-collapsed #searchCollapseBtn{display:none}
-    @media(min-width:821px){.workspace.search-collapsed .field-search-wrap,.workspace.search-collapsed .category-rail{display:none}}
+    .panel,.result-card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}.panel{overflow-x:hidden;overflow-y:auto;position:sticky;top:calc(var(--topbar-h, 82px) + var(--plan-status-h,0px) + 22px);max-height:var(--panel-max-h, calc(100vh - var(--topbar-h, 82px) - var(--plan-status-h,0px) - 44px))}.panel-title{gap:10px;padding:19px 20px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--card);z-index:3}.panel-title h2,.result-head h2{margin:0;font-size:1rem;letter-spacing:-.01em}.panel-title span{font-size:.75rem;color:var(--muted)}
+    /* The input rail (input rail PR 2): a dark column of section icons at the window's left, beside <main> inside
+       .app-body, sticky under the top bar and as tall as the window below its live top (--rail-h, syncPanelMaxHeight()).
+       Dark in both themes. A click opens that one section in the docked panel (.panel, the first column of .workspace);
+       the open item is aria-expanded="true" with a tint behind it. .app-body has no overflow of any kind: it is the ancestor
+       of three sticky things (the rail, the status bar, the panel). At 820 px and under the same <nav> is the phone's grid
+       of tiles (below). */
+    .app-body{display:flex;align-items:flex-start}
+    .input-rail{--rail-bg:#1e293b;--rail-idle:#94a3b8;--rail-hover:#cbd5e1;--rail-open:#ffffff;--rail-open-bg:rgba(255,255,255,.12);position:sticky;top:var(--topbar-h,82px);height:var(--rail-h,calc(100vh - var(--topbar-h,82px)));width:64px;flex:0 0 64px;display:flex;flex-direction:column;padding:6px 0;overflow-y:auto;overflow-x:hidden;z-index:13;background:var(--rail-bg);scrollbar-width:thin}
+    [data-theme="dark"] .input-rail{--rail-bg:#0a1018;--rail-idle:#74839a;--rail-hover:#9aa8bb;--rail-open:#5b8def;--rail-open-bg:rgba(91,141,239,.14)}
+    .input-rail button[data-cat]{width:64px;height:38px;flex:0 0 auto;padding:3px 0;display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:transparent;color:var(--rail-idle);font-family:inherit;cursor:pointer}
+    .input-rail button[data-cat][hidden]{display:none}
+    .input-rail button[data-cat]:hover{color:var(--rail-hover)}
+    .input-rail button[data-cat]:focus-visible{outline:2px solid var(--rail-open);outline-offset:-3px}
+    .rail-icon{width:20px;height:20px;flex:0 0 auto}
+    .rail-name{font-size:10px;line-height:11px;font-weight:600;white-space:nowrap}
+    .rail-gap{flex:1 0 8px}
+    .rail-grid-head{display:none}
+    @media(min-width:821px){.input-rail button[data-cat][aria-expanded="true"]{color:var(--rail-open);background:var(--rail-open-bg)}}
+    @media(max-height:599px) and (min-width:821px){.rail-name{display:none}.input-rail button[data-cat]{height:32px;padding:6px 0}}
+    .rail-tooltip{position:fixed;z-index:30;max-width:260px;display:flex;flex-direction:column;gap:3px;padding:9px 12px;background:var(--card);color:var(--ink);border:1px solid var(--field-border);border-radius:11px;box-shadow:var(--shadow);font-size:.78rem;line-height:1.35;pointer-events:none}
+    .rail-tooltip[hidden]{display:none}
+    .rail-tooltip b{color:var(--ink2)}
+    /* The panel's header: the section's name, and the x (above 820 px; Ctrl+B also toggles), or the back arrow and Results
+       (the phone's section screen). */
+    .panel-close{border:0;background:var(--surface);color:var(--hint);border-radius:9px;width:30px;height:30px;font-size:1.1rem;line-height:1;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:0;margin-left:auto}
+    .panel-close:hover{background:var(--surface-hover);color:var(--ink2)}
+    .panel-back,.panel-results{display:none}
+    .panel-title>div{min-width:0}
     /* Collapsible dashboard banners (collapsible-banners.js): a chevron in
        each banner's top-right corner; .banner-collapsed shrinks the banner
        to its headline. */
@@ -54,43 +56,22 @@
     #guidanceCard.banner-collapsed>:not(.guidance-head):not(.banner-toggle){display:none}
     #unusualAssumptionsBanner.banner-collapsed ul{display:none}
     @media(min-width:821px){
-      .workspace{transition:grid-template-columns .22s ease}
-      .workspace.sidebar-collapsed{grid-template-columns:52px minmax(0,1fr)}
-      .workspace.sidebar-collapsed .panel-title{padding:14px 8px;justify-content:center}
-      .workspace.sidebar-collapsed .panel-title>div:first-child{display:none}
-      .workspace.sidebar-collapsed .panel>*:not(.panel-title){display:none}
+      .workspace{transition:grid-template-columns .22s ease,column-gap .22s ease}
+      .content{grid-column:2}
+      .workspace.panel-closed{grid-template-columns:0px minmax(0,1fr);column-gap:0}
+      .workspace.panel-closed .panel{display:none}
     }
     @media(prefers-reduced-motion:reduce){.workspace{transition:none}}
-    /* Category rail: a row of filter pills above the assumption groups
-       that narrows .category-fields down to a single category at a time,
-       so a long sidebar of groups doesn't have to be scrolled
-       top-to-bottom to reach e.g. "Strategy" — available at every width,
-       including mobile's single-column inputs list (originally desktop
-       only; mobile hid the rail outright and always showed every group,
-       which just meant mobile never got the feature). Implemented as
-       JS-driven display:none toggling per .group (setActiveCategory()),
-       not a CSS attribute selector, since CSS can't match one element's
-       data-cat against the currently-active rail button's data-cat.
-       The resize listener calls setActiveCategory(activeCategory) on
-       every resize so the same filter stays correctly applied across a
-       width change rather than only ever being set once per click. */
     .panel-body{display:flex;flex-direction:column;min-height:0}
-    .category-rail{display:flex;flex-wrap:wrap;gap:6px;padding:12px 20px 2px;border-bottom:1px solid var(--line)}
-    .category-rail button{border:1px solid var(--surface-border);background:var(--surface);color:var(--hint);border-radius:999px;padding:5px 11px;font-weight:700;font-size:.72rem;cursor:pointer;white-space:nowrap;font-family:inherit}
-    .category-rail button:hover{background:var(--surface-hover);color:var(--ink2)}
-    .category-rail button.active{background:var(--blue);color:#fff;border-color:var(--blue)}
     .category-fields{padding-top:2px}
     .field-search-wrap{padding:12px 20px;border-bottom:1px solid var(--line);position:sticky;top:var(--panel-title-h,53px);background:var(--card);z-index:2;display:flex;align-items:center;gap:8px}
-    /* Desktop: the sidebar fills the viewport down to its bottom gap at every
-       scroll position (--panel-max-h is re-measured on scroll, see
-       syncPanelMaxHeight()), and the title, search bar and category pills
-       stack as one sticky header, each at the measured height of the ones
-       above it, so scrolling the fields never slides under them. */
+    /* Desktop: the docked panel fills the viewport down to its bottom gap at every scroll position (--panel-max-h is
+       re-measured on scroll, see syncPanelMaxHeight()), and the title and the search bar stack as one sticky header,
+       the search bar at the title's measured height, so scrolling the fields never slides under them. */
     @media(min-width:821px){
       /* The status bar covers the content column only above 820px (see .plan-status-bar below), so the sidebar sticks
          under the top bar alone. */
       .panel{top:calc(var(--topbar-h, 82px) + 22px);max-height:var(--panel-max-h, calc(100vh - var(--topbar-h, 82px) - 44px));height:var(--panel-max-h, calc(100vh - var(--topbar-h, 82px) - 44px))}
-      .category-rail{position:sticky;top:calc(var(--panel-title-h,53px) + var(--field-search-h,0px));background:var(--card);z-index:1;padding-bottom:10px}
     }
     .field-search-input-wrap{position:relative;flex:1}
     #fieldSearch{width:100%;border:1px solid var(--field-border);background:var(--field-bg);border-radius:9px;padding:8px 10px;font-size:.82rem;color:var(--ink)}
@@ -248,11 +229,11 @@
     }
     #moreResultsCard .caret{font-size:.85rem;color:var(--hint);transition:transform .15s ease}#moreResultsCard[open] .caret{transform:rotate(180deg)}
     #wizardOverlay{display:none;position:fixed;inset:0;background:rgba(11,19,32,.55);z-index:60;align-items:center;justify-content:center;padding:20px}#wizardOverlay.open{display:flex}#wizardModal{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);max-width:640px;width:100%;max-height:85vh;overflow:auto;padding:22px;position:relative}#wizardModal h2{margin:0 0 8px;font-size:1.1rem;color:var(--ink)}#wizardModal .wizard-actions{display:flex;align-items:center;margin-top:10px}#wizardModal .field{margin-bottom:12px}#wizardXBtn{position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:50%;border:1px solid var(--surface-border);background:var(--surface);color:var(--hint);font-size:.85rem;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}#wizardXBtn:hover{background:var(--surface-hover);color:var(--ink2)}
-    .undo-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:#1c2734;color:#f3f6fa;border-radius:12px;padding:12px 12px 12px 18px;box-shadow:0 12px 32px rgba(0,0,0,.35);z-index:70;font-size:.85rem}.undo-toast[hidden]{display:none}.undo-toast #undoToastBtn{background:#3b6fe0;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:800;font-size:.82rem;cursor:pointer}.undo-toast #undoToastBtn:hover{background:#4c7ceb}
-    @media(max-width:520px){.undo-toast{left:16px;right:16px;bottom:16px;transform:none}#unusualToast{bottom:86px}}
+    .undo-toast{position:fixed;left:50%;bottom:calc(26px + var(--edit-inputs-h,0px));transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:#1c2734;color:#f3f6fa;border-radius:12px;padding:12px 12px 12px 18px;box-shadow:0 12px 32px rgba(0,0,0,.35);z-index:70;font-size:.85rem}.undo-toast[hidden]{display:none}.undo-toast #undoToastBtn{background:#3b6fe0;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:800;font-size:.82rem;cursor:pointer}.undo-toast #undoToastBtn:hover{background:#4c7ceb}
+    @media(max-width:520px){.undo-toast{left:16px;right:16px;bottom:calc(16px + var(--edit-inputs-h,0px));transform:none}#unusualToast{bottom:calc(86px + var(--edit-inputs-h,0px))}}
     .range-note{display:block;color:var(--hint);font-size:.72rem;margin-top:5px}.range-note.range-ends{display:flex;justify-content:space-between}.footer-note{color:var(--hint);font-size:.8rem;margin:16px 2px 0}.footer-note a{color:var(--blue);text-underline-offset:2px}.reset{border:1px solid #405169;background:transparent;color:#dce5ef;border-radius:9px;padding:7px 10px;font-size:.78rem;font-weight:700}.reset:hover{background:#223247}.btn-card{border:1px solid var(--surface-border);background:var(--surface);color:var(--ink2);border-radius:9px;padding:7px 10px;font-size:.78rem;font-weight:700}.btn-card:hover{background:var(--surface-hover)}.group[data-cat="scenarios"] .btn-card:disabled{opacity:.5;cursor:not-allowed}.ms-note{display:block;margin-top:4px}.ms-note[hidden]{display:none}.save-status{color:#aeb9c8;font-size:.72rem;white-space:nowrap}.top-disclaimer{background:#3a2a0f;border-bottom:1px solid #6b4e1a;color:#f3d38a;font-size:.78rem;padding:8px 16px;text-align:center;line-height:1.4}.top-disclaimer.quiet{padding:5px 16px;font-size:.72rem;opacity:.85}.top-disclaimer .link-btn{background:transparent;border:0;padding:0;margin:0;color:#f3d38a;font-size:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px;cursor:pointer}.link-btn{background:transparent;border:0;padding:0;margin:0;color:var(--blue);font-size:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
-    @media(max-width:1100px){.workspace{grid-template-columns:360px minmax(0,1fr)}.metrics{grid-template-columns:1fr 1fr}}
-    @media(max-width:820px){.topbar{position:relative}.workspace{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.chart-wrap{height:330px}.panel-title{display:none}.field-search-wrap{position:sticky;top:var(--mobile-sticky-h,0px);background:var(--card);z-index:4}.assumptions{grid-template-columns:1fr}.panel{position:static;max-height:none;overflow-y:visible;overflow-x:clip}.plan-status-bar{top:0;position:sticky;padding:8px 30px 18px 14px;margin:0 0 8px;display:block}.plan-status-text{white-space:normal;overflow:visible;text-overflow:clip;width:100%;display:block;font-size:.8rem;line-height:1.3}.plan-status-right{display:contents}.plan-status-updated{display:block;width:100%;text-align:right;max-height:0;overflow:hidden;margin-top:0;transition:opacity .4s,max-height .3s,margin-top .3s}.plan-status-updated.show{max-height:18px;margin-top:3px}.plan-status-chevron{position:absolute;top:10px;right:10px}.review-nav{bottom:calc(env(safe-area-inset-bottom,0px) + 14px + var(--keyboard-inset,0px))}.mobile-tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--surface-border);border-radius:999px;padding:4px;margin:0 0 14px;position:sticky;top:var(--plan-status-h,0px);z-index:15}.mobile-tabs button{flex:1;border:0;background:transparent;color:var(--hint);border-radius:999px;padding:10px 10px;font-weight:800;font-size:.85rem}.mobile-tabs button.active{background:var(--card);color:var(--ink2);box-shadow:0 2px 7px rgba(15,23,42,.11)}.mobile-header-toggle{display:flex;position:fixed;top:calc(var(--plan-status-h,0px) - 4px);right:10px;z-index:20;width:30px;height:30px;border-radius:50%;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);color:var(--ink2);font-size:.9rem;line-height:1;padding:0}body.mobile-header-collapsed .mobile-tabs,body.mobile-header-collapsed .field-search-wrap{display:none}.workspace[data-mobile-view="dashboard"] .panel{display:none}.workspace[data-mobile-view="inputs"] .content{display:none}#mainChartCard{scroll-margin-top:calc(var(--mobile-sticky-h,0px) + 40px)}.metrics{scroll-margin-top:calc(var(--mobile-sticky-h,0px) + 20px)}.change-assumptions-btn{display:inline-flex}.range-field{margin:22px 0 28px}.field-search-results{max-height:50vh}.category-rail{padding:10px 20px 2px;scroll-margin-top:calc(var(--mobile-sticky-h,0px) + var(--field-search-h,0px))}}
+    @media(max-width:1100px){.metrics{grid-template-columns:1fr 1fr}}
+    @media(max-width:820px){.topbar{position:relative}.workspace{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.chart-wrap{height:330px}.panel-title{position:sticky;top:var(--mobile-sticky-h,0px);z-index:5;padding:12px 14px}.panel-back,.panel-results{display:inline-flex}.panel-close{display:none}.field-search-wrap{position:sticky;top:calc(var(--mobile-sticky-h,0px) + var(--panel-title-h,0px));background:var(--card);z-index:4}.assumptions{grid-template-columns:1fr}.panel{position:static;max-height:none;overflow-y:visible;overflow-x:clip}.plan-status-bar{top:0;position:sticky;padding:8px 30px 18px 14px;margin:0 0 8px;display:block}.plan-status-text{white-space:normal;overflow:visible;text-overflow:clip;width:100%;display:block;font-size:.8rem;line-height:1.3}.plan-status-right{display:contents}.plan-status-updated{display:block;width:100%;text-align:right;max-height:0;overflow:hidden;margin-top:0;transition:opacity .4s,max-height .3s,margin-top .3s}.plan-status-updated.show{max-height:18px;margin-top:3px}.plan-status-chevron{position:absolute;top:10px;right:10px}.review-nav{bottom:calc(env(safe-area-inset-bottom,0px) + 14px + var(--keyboard-inset,0px))}.workspace[data-mobile-view="dashboard"] .panel{display:none}.workspace[data-mobile-view="inputs"] .content{display:none}#mainChartCard{scroll-margin-top:calc(var(--mobile-sticky-h,0px) + 40px)}.metrics{scroll-margin-top:calc(var(--mobile-sticky-h,0px) + 20px)}.change-assumptions-btn{display:inline-flex}.range-field{margin:22px 0 28px}.field-search-results{max-height:50vh}.app-body{display:block}.input-rail{position:static;width:auto;height:auto;display:none;background:transparent;overflow:visible;padding:0}.app-body[data-phone-screen="grid"] .input-rail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 8px;padding:16px}.app-body[data-phone-screen="grid"] main{display:none}.rail-grid-head{display:flex;grid-column:1/-1;align-items:center;gap:10px;margin-bottom:4px}.rail-grid-head h2{margin:0;font-size:1.05rem;color:var(--ink2)}.rail-grid-head h2:focus{outline:none}.rail-back,.panel-back{border:1px solid var(--surface-border);background:var(--surface);color:var(--ink2);border-radius:9px;width:34px;height:34px;font-size:1.3rem;line-height:1;align-items:center;justify-content:center;padding:0;flex-shrink:0}.rail-back{display:inline-flex}.panel-results{border:1px solid var(--surface-border);background:var(--surface);color:var(--ink2);border-radius:9px;padding:7px 11px;font-weight:800;font-size:.8rem;margin-left:auto;flex-shrink:0}.rail-gap{display:none}.input-rail button[data-cat]{width:auto;height:auto;padding:0;gap:6px;color:var(--ink2)}.input-rail button[data-cat] .rail-icon{box-sizing:content-box;width:24px;height:24px;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;color:var(--ink2)}.input-rail .rail-name{font-size:12px;line-height:14px;color:var(--hint);white-space:normal;text-align:center}.edit-inputs-btn{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:35;align-items:center;justify-content:center;gap:8px;background:var(--blue);color:#fff;border:0;border-radius:12px;padding:13px 16px;font-weight:800;font-size:.95rem;box-shadow:0 10px 26px rgba(0,0,0,.25)}.workspace[data-mobile-view="dashboard"] .edit-inputs-btn{display:flex}.edit-inputs-btn[hidden]{display:none!important}.content{padding-bottom:var(--edit-inputs-h,0px)}}
     @media(max-width:520px){.topbar{align-items:flex-start}.brand small,.save-status{display:none}.view-toggle button{padding:7px 10px}.metrics{grid-template-columns:1fr}.result-card{padding:15px}.result-head{display:block}.legend{justify-content:flex-start;margin-top:10px}.chart-wrap{height:290px}.field{grid-template-columns:minmax(0,1fr) 108px}.chart-view-toggle{flex-wrap:wrap;width:100%}.chart-view-toggle button{flex:1 1 30%}#wizardModal{max-width:100%;width:calc(100% - 24px);max-height:90vh}}
     #printReport{display:none}
     #printReport h1{font-size:1.3rem;margin:0 0 4px}

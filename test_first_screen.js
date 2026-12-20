@@ -22,6 +22,21 @@ function ok(desc, cond, detail) {
 
 async function open(browser, file, viewport, opts = {}) {
   const ctx = await browser.newContext({ viewport, colorScheme: opts.dark ? 'dark' : 'light' });
+  // For the "verdict is behind the bar" detail: each flip of the status bar's hidden class since load, with the scroll and
+  // the heights the verdict observer's margin is built from at that moment.
+  await ctx.addInitScript(() => {
+    window.__barFlips = [];
+    const watch = () => {
+      const bar = document.getElementById('planStatusBar');
+      if (!bar) return false;
+      new MutationObserver(() => {
+        const tb = document.querySelector('.topbar'), v = document.getElementById('planVerdict');
+        window.__barFlips.push({ t: Math.round(performance.now()), hidden: bar.classList.contains('verdict-in-view'), y: scrollY, tb: tb && tb.offsetHeight, bar: bar.offsetHeight, vBottom: v && Math.round(v.getBoundingClientRect().bottom * 10) / 10 });
+      }).observe(bar, { attributes: true, attributeFilter: ['class'] });
+      return true;
+    };
+    if (!watch()) document.addEventListener('DOMContentLoaded', watch);
+  });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -71,6 +86,9 @@ async function runSuite(browser, file) {
     const panel0 = await box(page, '.panel'),
       content0 = await box(page, '.content');
     ok('sidebar top lines up with the content column at the top', near(panel0.top, content0.top), { panel: panel0.top, content: content0.top });
+    // The verdict's history sentence arrives after the backtest (500 ms) and can add a line to the card (it does with CI's
+    // fonts), moving the verdict's bottom down past the bar after the bar showed: let it land before scrolling.
+    await page.evaluate(() => { window.__test_flushRender(); window.__test_flushVerdictHist(); });
     await page.mouse.move(900, 600);
     let panelBefore = null;
     for (let i = 0; i < 30 && !(await barShown(page)); i++) {
@@ -87,7 +105,16 @@ async function runSuite(browser, file) {
       verdict = await box(page, '#planVerdict');
     ok('bar is stuck under the top bar', near(bar.top, topbar.bottom), { bar: bar.top, topbar: topbar.bottom });
     ok('bar covers the content column only', near(bar.left, content.left) && near(bar.right, content.right) && bar.left >= panel.right, { bar, content, panelRight: panel.right });
-    ok('verdict is behind the bar', verdict.bottom <= bar.bottom + 1, { verdict: verdict.bottom, bar: bar.bottom });
+    const layout = await page.evaluate(async () => {
+      const cs = getComputedStyle(document.documentElement);
+      const margin = document.querySelector('.topbar').offsetHeight + document.getElementById('planStatusBar').offsetHeight;
+      const fresh = await new Promise((resolve) => {
+        const io = new IntersectionObserver((es) => { io.disconnect(); resolve(es[es.length - 1].isIntersecting); }, { rootMargin: `-${margin}px 0px 0px 0px` });
+        io.observe(document.getElementById('planVerdict'));
+      });
+      return { margin, freshObserverSaysInView: fresh, flips: window.__barFlips.slice(-6), y: scrollY, topbarH: cs.getPropertyValue('--topbar-h'), statusH: cs.getPropertyValue('--plan-status-h'), topbarOffset: document.querySelector('.topbar').offsetHeight, barOffset: document.getElementById('planStatusBar').offsetHeight, banner: !document.getElementById('firstRunBanner').hidden };
+    });
+    ok('verdict is behind the bar', verdict.bottom <= bar.bottom + 1, { verdict: verdict.bottom, bar: bar.bottom, verdictTop: verdict.top, topbar: topbar.bottom, ...layout });
     ok('sidebar was already stuck, so the bar appearing moved it by no more than the last wheel step', panelBefore && panel.top >= panelBefore.top - 41, { before: panelBefore && panelBefore.top, after: panel.top });
     await page.mouse.wheel(0, 400);
     await page.waitForTimeout(300);
@@ -103,14 +130,7 @@ async function runSuite(browser, file) {
     await page.waitForTimeout(500);
     ok('wheel back to the top: bar hidden again', !(await barShown(page)));
 
-    // Sidebar collapsed: the bar follows the content column.
-    await page.click('#sidebarCollapseBtn');
-    await page.waitForTimeout(600);
-    for (let i = 0; i < 8; i++) await page.mouse.wheel(0, 150);
-    await page.waitForTimeout(400);
-    const bar2 = await box(page, '#planStatusBar'),
-      content2 = await box(page, '.content');
-    ok('sidebar collapsed: bar follows the content column', (await barShown(page)) && near(bar2.left, content2.left) && near(bar2.right, content2.right), { bar2, content2 });
+    // The panel closed, the bar following the content column: test_input_rail.js check 19.
     ok('no page errors (1440)', errors.length === 0, errors);
     await ctx.close();
   }
@@ -162,13 +182,13 @@ async function runSuite(browser, file) {
     await ctx.close();
   }
 
-  // 6. 390x844: the card on the Inputs tab, the bar as before, no overflow, tiles one column.
+  // 6. 390x844: the card, the bar as before, no overflow, tiles one column.
   {
     const { ctx, page, errors } = await open(browser, file, { width: 390, height: 844 });
-    ok('390: example card visible on the Inputs tab', await page.locator('#firstRunBanner').isVisible());
+    ok('390: example card visible', await page.locator('#firstRunBanner').isVisible());
     ok('390: status bar visible (phone unchanged)', await barShown(page));
     ok('390: no horizontal overflow', !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)));
-    await page.click('#mobileTabDashboard');
+    await page.evaluate(() => window.__test_phoneScreen('dashboard'));
     await page.evaluate(() => window.__test_flushRender());
     const xs = await page.evaluate(() => [...document.querySelectorAll('.metrics-primary > .metric')].map((t) => Math.round(t.getBoundingClientRect().left)));
     ok('390: tiles in one column', xs.length === 4 && xs.every((x) => x === xs[0]), xs);

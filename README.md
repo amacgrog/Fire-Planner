@@ -139,10 +139,17 @@ keep separate data; use scenario export and import to move a plan between copies
 - On a first visit, one card says the plan on screen is an example household (who they are, in one line), with "Enter your
   numbers" (the wizard) and "import a saved scenario"; the "Fill these in next" list appears after the first change.
 - A guided setup wizard in three steps (the basics, your balances with the Roth basis in the US, then "What are you trying to decide?", where the goals you tick turn on the matching feature and choose what the guidance card asks about first), a field search, short field descriptions with info bubbles, and summaries on collapsed
-  sections. The category pills above the sidebar are Profile, Timeline, Income, Spending, Housing, Assets, Markets, Benefits, Strategy, Survivor and
-  Scenarios (after "All"). A category pill that holds a single section opens it. On desktop the search bar and the category pills fold away under a button beside the sidebar's collapse
-  button, and each dashboard banner (the verdict, the moves, the goal answers, "Fill these in next", "Worth a second
-  look") folds to its headline with the arrow in its corner; both choices are remembered in this browser.
+  sections. The inputs are in eleven sections, each an icon on a rail down the left edge: Profile, Timeline, Income, Spending,
+  Housing, Assets, Markets, Benefits, Strategy, Survivor and Scenarios (hover or focus an icon for its name and a line on
+  what each of its groups is set to). A click opens that section in a panel docked beside the results, one section at a
+  time; a rail item that holds a single group opens it, and one with nothing to show is left out (Survivor, for a single person). The × in the panel's header, a second click on the open icon or
+  Ctrl+B (Cmd+B on a Mac) closes the panel, so the results take the full width; the open section, or that the panel is
+  closed, is remembered in this browser. The search box in the panel finds a field in any section, and a link to a field
+  (the review walk, a goal answer, a warning) opens its section. When a change that shows the Undo toast (Keep or a claiming Apply, for example; the plan optimizer's plain Apply writes only the stored plan, so it names none) touched
+  a field in a section that is not on screen, the toast names the section ("Changed in Strategy."). On a phone the results are the first screen: a fixed "Edit inputs"
+  button opens a grid of the eleven sections, a tile opens that section's screen, and the back arrow, "Results" or the
+  phone's back gesture returns. Each dashboard banner (the verdict, the moves, the goal answers, "Fill these in next",
+  "Worth a second look") folds to its headline with the arrow in its corner, remembered in this browser.
 - Markers for fields still at their example values, and a warning for modeling assumptions outside a realistic range.
 - Plain statements of what the projection takes on trust: a "Before you rely on this" note on the wizard's first step and
   in the methodology card (you spend and save what you entered and owe nothing you left out), an "Assumptions: what stays
@@ -163,7 +170,7 @@ keep separate data; use scenario export and import to move a plan between copies
   list one field at a time; "Next →" confirms the field and moves on.
 - Results wait for a pause in the input: a dragged slider redraws once it is still for 150 ms, a typed number 400 ms
   after the last keystroke (at once on Enter, Tab or releasing the slider), so typing 120000 does not redraw per digit.
-- Light and dark mode, a mobile layout with Inputs and Dashboard tabs, and keyboard and screen-reader support.
+- Light and dark mode, a mobile layout (the dashboard, with an "Edit inputs" button that opens the section grid), and keyboard and screen-reader support.
 - In-page MCP tools (`read_fire_projection`, `update_fire_assumptions`) for reading and changing the projection
   programmatically.
 

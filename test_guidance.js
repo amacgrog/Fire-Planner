@@ -354,7 +354,7 @@ async function run(browser, file) {
 
   // mobile
   await fresh.setViewportSize({ width: 390, height: 844 });
-  await fresh.locator('#mobileTabDashboard').click();
+  await fresh.evaluate(() => window.__test_phoneScreen('dashboard'));
   const more = fresh.locator('#guidanceMoreBtn');
   assert(/^Show \d+ more$/.test(await more.textContent()), file + ': the more button: ' + (await more.textContent()));
   await more.click();

@@ -206,7 +206,7 @@ async function phone(browser, file) {
   await page.goto('file://' + path.resolve(__dirname, 'dist', file));
   await page.waitForFunction(() => typeof window.__test_flushRender === 'function');
   await page.evaluate(() => {
-    document.getElementById('mobileTabDashboard').click();
+    window.__test_phoneScreen('dashboard');
     const d = document.getElementById('sankeyCard');
     d.open = true;
     d.dispatchEvent(new Event('toggle'));

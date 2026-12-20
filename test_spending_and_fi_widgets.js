@@ -107,28 +107,14 @@ async function run(browser, file) {
   }
   check((await page.$$('#spendingTierFields .dyn-row')).length === 10, 'spending changes cap at 10');
 
-  // --- Pill membership
+  // --- Section membership
   const cat = (sel) => page.getAttribute(sel, 'data-cat');
   check((await cat('#extraExpensesGroup')) === 'spending', 'Additional expenses is in the spending category');
   check((await cat('#lumpExpensesGroup')) === 'spending', 'One-time expenses is in the spending category');
   check((await cat('#otherLoansGroup')) === 'spending', 'Other loans is in the spending category');
   check((await cat('#otherIncomeGroup')) === 'income', 'Additional income is in the income category');
   check((await page.$eval('#preRetireHealthGroupState', (e) => e.closest('details').dataset.cat)) === 'benefits', 'Pre-retirement healthcare is in the benefits category');
-  await page.click('button[data-cat="spending"]');
-  await page.waitForTimeout(200);
-  for (const id of ['#extraExpensesGroup', '#lumpExpensesGroup', '#otherLoansGroup'])
-    check(await page.locator(id).isVisible(), `Spending pill shows ${id}`);
-  check(!(await page.locator('#preRetireHealthGroupState').isVisible()), 'Spending pill hides pre-retirement healthcare');
-  check(!(await page.locator('#otherIncomeGroup').isVisible()), 'Spending pill hides additional income');
-  await page.click('button[data-cat="benefits"]');
-  await page.waitForTimeout(200);
-  check(await page.locator('#preRetireHealthGroupState').isVisible(), 'Benefits pill shows pre-retirement healthcare');
-  check(!(await page.locator('#lumpExpensesGroup').isVisible()), 'Benefits pill hides one-time expenses');
-  await page.click('button[data-cat="income"]');
-  await page.waitForTimeout(200);
-  check(await page.locator('#otherIncomeGroup').isVisible(), 'Income pill shows additional income');
-  check(!(await page.locator('#lumpExpensesGroup').isVisible()), 'Income pill hides one-time expenses');
-  await page.click('button[data-cat="all"]').catch(() => {});
+  // Which groups a rail section shows (the real filter, without the show-all preload): test_input_rail.js check 3.
 
   // --- Dashboard tiles
   const tiles = await page.$$eval('.metrics-primary .metric .kicker', (n) => n.map((x) => x.textContent.trim()));

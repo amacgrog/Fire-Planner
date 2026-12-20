@@ -562,11 +562,11 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   field plus each `mcp: true` entry), so a new field needs no MCP edit. A number entry's `min` / `max` are its MCP limits
   (`mcpAccepts`). After its writes the tool runs the `onInput` / `onChange` hook of each field it wrote (a rejected value
   runs none), after all the writes, so MCP goes through the same clamps as typing.
-- Mobile layout is a pure CSS toggle (`#workspace[data-mobile-view]`), not app
-  routing state — it isn't part of `state`/scenario export. Canvas-based
-  charts measure their container via `getBoundingClientRect()`, which is
-  zero/stale while hidden, so switching to the Dashboard tab always calls
-  `render()` again to get a correctly-sized redraw.
+- The phone layout (820 px and under) is three screens, the dashboard, the section grid and one section
+  (`#appBody[data-phone-screen]`, with `#workspace[data-mobile-view]` as the switch the CSS reads; "The phone's screens"
+  below): not part of `state` or a scenario export, and not saved. Canvas-based charts measure their container via
+  `getBoundingClientRect()`, which is zero/stale while hidden, so showing the dashboard always calls `render()` again to
+  get a correctly-sized redraw.
 
 ## CSV export and the printed report
 
@@ -611,28 +611,35 @@ shows one row.
 
 **The status bar above 820 px** (`plan-status-bar.js`). It takes no flow space (`margin-bottom` minus `--plan-status-h`) and
 sits over the content column only: `--status-left` / `--status-w` are `.content`'s offset and width, measured by
-`syncStatusBarPlace()` from a ResizeObserver on `.content` (the sidebar's collapse transition) and the window `resize`
-listener (a move with no resize). So the sidebar's sticky `top`, `max-height` and fallback `height` above 820 px leave out
-`--plan-status-h`, and the sidebar lines up with the content column at the top of the page. The bar carries
+`syncStatusBarPlace()` from a ResizeObserver on `.content` (the docked panel opening and closing) and the window `resize`
+listener (a move with no resize). So the docked panel's sticky `top`, `max-height` and fallback `height` above 820 px leave out
+`--plan-status-h`, and the docked panel lines up with the content column at the top of the page. The bar carries
 `.verdict-in-view` (in the markup, so it does not flash at load) while any of `#planVerdict` shows below the stuck top bar
 and bar: an IntersectionObserver (`syncStatusBarObserver()`, root margin minus the top bar's and the bar's heights, rebuilt
 when that sum changes: on resize and after each `paintPlanStatusBar`). The class is `visibility:hidden` plus an opacity fade,
 which keeps `offsetHeight` (so `--plan-status-h` stays measured), takes the button out of the tab order and blocks clicks.
 Showing the bar moves nothing (it has no flow space), so the observer cannot flip back and forth; a layout change above the
 verdict (a banner, the example card going, the verdict folding) fires it without a scroll. At 820 px and below the class
-does nothing: the phone keeps the bar pinned with the tabs (`syncPlanStatusOffsets`, `--mobile-sticky-h`).
+does nothing: the phone keeps the bar pinned at the top, with a section screen's header and search bar stuck under it
+(`syncPlanStatusOffsets`, `--mobile-sticky-h`; the bar has a ResizeObserver that re-runs it, because its "Updated just now"
+line changes its height).
 
-**The example card** (`#firstRunBanner`, above `#workspace` in both shells, so the phone's Inputs tab shows it too). On a
+**The example card** (`#firstRunBanner`, above `#workspace` in both shells, so the phone's dashboard and section screens
+both show it; the grid replaces `<main>` and does not). On a
 first visit (`hasPersonalizedData` false, `saved-plan.js`) it reads "This is an example household, not your numbers: a couple
 aged 48 and 43 earning $100K each, ..." (`exampleWho(state)`, from the inputs as typed, painted once by
 `wireFirstRunBanner()`), with **Enter your numbers** (`#firstRunGetStartedBtn`: the wizard) and "import a saved scenario".
 While it shows, `#workspace.example-mode` hides `#guidanceCard` (its jobs still run). `dismissFirstRunBanner()` ends example
-mode and lifts the autosave gate. It runs on the panel's first `input` / `change`, the wizard opened from the card and the
+mode and lifts the autosave gate. It runs on the panel's first `input` / `change` of a plan field (`endExampleOnPanelEdit`,
+`saved-plan.js`: one capture listener for both events that ignores a target inside `.panel-title` or `.field-search-wrap`
+and removes itself on the first event that counts, so typing in the search box neither ends example mode nor spends the
+listener; opening and closing sections fires neither event), the wizard opened from the card and the
 wizard's Done, an import or scenario load, a goal chip, the buttons that call it themselves, and, through one
 `onHistoryChange` listener, the first recorded history entry of any kind (click-only sidebar buttons, list add and remove,
 the tiles' withdrawal-rate box, the MCP tool, a plan's Apply and Clear) **except Reset** (`RESET_LABEL`, `reset-plan.js`):
 ending it on Reset would save the untouched example data, so the next load would look like a returning visitor's.
-`__test_editState` is `record:false` and does not end it. `test_first_screen.js` covers all three parts.
+`__test_editState` is `record:false` and does not end it. `test_first_screen.js` covers all three parts; `test_input_rail.js`
+(check 14) the search box.
 
 ## More in docs/reference.md
 
@@ -644,25 +651,169 @@ on an ancestor silently breaks `position:sticky` everywhere on the page — use
 `overflow-x:clip` instead, and verify sticky behavior with a real scroll
 gesture, not `window.scrollTo()` + an overflow-width check).
 
-**The desktop sidebar** (`.panel`, wider than 820px) is sticky and exactly as tall as the viewport below its current
-top edge: `syncPanelMaxHeight()` (`src/shared/ui/layout/layout-metrics.js`) sets `--panel-max-h` from the panel's
-live top, clamped to its sticky offset, on load, resize and every scroll frame (`wireLayoutListeners()`), so it
-reaches the bottom of the screen before and after the disclaimer scrolls away. Its title, search bar and category
-rail form one sticky header: the search bar sticks at `--panel-title-h` and the rail at that plus
-`--field-search-h`, both measured by the same function (a hard-coded offset let the title cover the search bar). A
-jump to a field (field search, the estimate review) lands it at `fieldLandingTop()`, 30% of the way down the panel
-below that header. Mobile is unchanged (the panel is in the page flow).
+**The input rail and the docked panel** (input rail PR 2, US V257 / Canada V122; design:
+`docs/superpowers/specs/2026-12-19-input-rail-design.md`). `.app-body` (`#appBody`, inside `.app` after the top bar) is a flex
+row of the rail and `<main>`; it has **no `overflow` of any kind**, because it is an ancestor of every sticky element below
+the top bar (the rail, the status bar, the panel). The rail (`<nav id="categoryRail" class="input-rail">`, the partial
+`inputRail.html`: eleven `button[data-cat]`, each an icon from the partial's SVG sprite with its name under it and
+`aria-label`, `aria-expanded` and `aria-controls="inputPanel"`; Scenarios sits at the bottom after `.rail-gap`) is one
+element at every width: above 820 px a 64 px column, sticky under the top bar and `--rail-h` tall; at 820 px and under the
+same `<nav>` laid out as the phone's four-column grid. The panel's header is the partial `panelHeader.html` (the open
+section's name in `#panelSectionTitle`, the close button `#panelCloseBtn`, and on the phone a back arrow and a Results
+button), with the search bar (`fieldSearch.html`) under it.
 
-**The category rail** (`src/shared/ui/inputs/category-rail.js`) filters `#categoryFields > details.group` by `data-cat`
-(`setActiveCategory()`); it is not saved, and every jump resets it to All. A rail click on a category of one group
-(Strategy, Survivor, Markets, ...) also opens that group (`openLoneGroup()`), so the panel is never one collapsed
-heading; a category of several groups keeps each as it was. A group's open state is page-only, never saved.
+*The state model* (`src/shared/ui/inputs/category-rail.js`). Three module-level values, assigned only there:
 
-The pills (`src/shared/partials/fieldSearch.html`) are "All" and eleven sections, in this order (input rail PR 1, V256 / V121).
-The pills' order is independent of the groups' DOM order (under "All" the Scenarios group is still first). Each section's
-groups, in DOM order:
+- `openSection`: a section key, or `null` when the panel is closed. One value for both widths.
+- `lastSection`: the last non-null `openSection` (Ctrl+B and a reload with the panel closed reopen it).
+- `showAll`: the section filter is suspended, so every group is displayed: while a search query is typed
+  (`setShowAll()`, called by `field-search.js`), or always under the test-only global (below). Never saved.
 
-| Key | Pill | US groups | Canada groups |
+`applySections()` is the one function that paints them: it sets `style.display` on each `#categoryFields > details.group`
+(shown when `showAll` or its `data-cat` is `openSection`; never the `hidden` attribute, which the renderers own), marks the
+open rail button (`.active`; `aria-expanded="true"` only while the panel is docked, above 820 px: the phone's grid shows
+nothing expanded, and the resize listener re-applies it across 820 px), hides the button of an empty section (below),
+writes the section's name into the panel's header and toggles
+`#workspace.panel-closed` (the panel's column goes to 0 and `.panel` is `display:none`). `setOpenSection(key, { save, focus,
+openLone })` is the one writer: it validates the key (`SECTION_KEYS`; an empty section becomes Profile), scrolls the docked
+panel to its top on a change, opens a lone closed group when `openLone` is passed (`openLoneGroup()`: a section of exactly
+one group, so the panel is never one collapsed heading; a group's open state is page-only, never saved): a rail click, a
+tile tap, **the start-up** (a saved Strategy, Markets or Survivor section, whose group has no `open` in the markup) and
+the Ctrl+B reopen pass it, and `revealField` opens the field's groups itself. It then saves, dispatches the document event
+`input-section-change` (`detail: { from, to }`) and calls `syncPanelMaxHeight()`. It never touches `state`, the undo history
+or `render()`, so opening a section writes no autosave and ends no example mode. `sectionOf(el)` gives the section of the
+top-level group an element is in, `sectionLabel(key)` its name (the rail button's `aria-label`).
+
+*A section with nothing to show.* A section is empty while every one of its top-level groups carries the `hidden`
+attribute (`sectionEmpty(key)`; today only Survivor, whose one group `syncContributionControls()` hides for a single
+person, but the rule reads the groups, not the key). `applySections()` hides its rail button, which is also the phone's
+tile (`.input-rail button[data-cat][hidden]{display:none}`: the button's own `display:flex` would otherwise win), and
+`setOpenSection` opens Profile in its place (a saved `section` or `last`, `__test_openSection`, Ctrl+B). The renderers set
+`hidden` after `wireInputRail()` ran and on every later household change, so `wireInputRail()` puts one
+`MutationObserver` on each top-level group's `hidden` attribute; its callback (`onGroupHidden()`, after the task that
+changed the attribute) repaints the buttons and, when the open section was left empty, opens Profile, saves that, and
+dispatches `input-section-empty` (`detail: { from }`), on which `mobile-view.js` takes the phone's section screen back to
+the grid. The button comes back when a group is shown again; the open section stays where it is.
+
+`wireInputRail()` (start-up): above 820 px a click on the open item closes the panel and any other
+item opens its section (a click from Enter or Space, `detail === 0`, also moves the focus: to the panel's heading on open,
+to the rail button on close); `#panelCloseBtn` closes; **Ctrl+B / Cmd+B** toggles the panel (reopening `lastSection`; ignored
+at 820 px and under and while a modal dialog shows; `preventDefault`, for Firefox's bookmarks sidebar). At 820 px and under
+the tile tap is `mobile-view.js`'s own listener on the same element. There is no "All" item: the state it stood for is
+`showAll`.
+
+*What is saved* (`src/shared/ui/layout/layout-prefs.js`). One JSON value per planner under `<storageKey>.layout`:
+`{ v: 1, section, last }` (`section` is `openSection`, `last` is `lastSection`; `saveLayoutPrefs(patch)` merges, so a member
+a later PR adds is kept). It is a layout choice, not the plan: outside `state`, the undo history, the autosave gate and a
+scenario export, and written in example mode too. `loadLayoutPrefs()` runs once at start-up (`main.js`, before the wiring);
+a missing or unparseable value gives Profile open. With **no** `.layout` value, the old shared key
+`fireCouplePlanner.sidebarCollapsed.v1` is read: `'1'` starts with the panel closed. That key has no country in its name, so
+both planners read it and neither writes or deletes it. A saved key that is no longer a section falls back to Profile.
+
+*Sizes and sticky offsets* (`syncPanelMaxHeight()`, `src/shared/ui/layout/layout-metrics.js`, on load, resize, every scroll
+frame and after the status bar repaints). `--rail-h` is the window's height less the larger of the rail's live top and the
+top bar's height: at scroll 0 the disclaimer strip is above the top bar, so the rail is shorter and Scenarios is on screen
+before any scroll. The docked panel (`.panel`) is sticky at `--topbar-h + 22px` and `--panel-max-h` tall (the window below
+its live top, clamped to its sticky offset, less a 22 px gap); the panel's part is skipped while the panel is closed, the
+rail's is not. Inside the panel the title sticks at 0 and the search bar at `--panel-title-h` (`--field-search-h` is gone
+with the pills). Under `max-height:599px` the rail's items lose their names and are 32 px high, so all eleven fit a 560 px
+window. The panel's open and close animate `#workspace`'s `grid-template-columns` (0.22 s); the `transitionend` listener
+(`layout-listeners.js`) redraws the charts at the new width, and under `prefers-reduced-motion` (no transition, so no
+`transitionend`) the `input-section-change` listener does the same redraw when the panel went between closed and open.
+A switch between two sections changes no width and redraws nothing.
+
+*The tooltip* (`src/shared/ui/inputs/rail-tooltip.js`, `#railTooltip`, `role="tooltip"`): the section's name and one line
+per group, "title: state" from the group summary's `.group-state`, built when it shows. Shown for a mouse or pen pointer
+and on keyboard focus (`:focus-visible`), named by the item's `aria-describedby` while it shows; hidden on leave, blur, a
+rail click, a window scroll and Esc (which does nothing else). Not on touch and not at 820 px and under. Never the native
+`title`.
+
+*Showing a field* (`revealField(target)`, `src/shared/ui/inputs/reveal-field.js`): **the one way to jump to a sidebar
+field**; never write a second copy. `target` is an element id or an element. In order: a search query that hides the field
+is cleared (an `input` event on `#fieldSearch`); the field's section becomes `openSection` (saved); **every** ancestor
+`details.group` is opened (a field under Spending changes needs two); `setMobileView('inputs')` (the phone's section
+screen); the field flashes (`flash-highlight`, 2.6 s), lands at `fieldLandingTop()` (30% of the way down the panel below
+the search bar; 30% of the viewport on the phone) and takes the focus (`preventScroll`). The landing waits one frame, or,
+when the jump opened a closed docked panel, for the column's `transitionend` (300 ms at most); it is an absolute
+`scrollTo`, not `scrollBy` (a relative scroll during another smooth scroll adds to that scroll's destination), and it is
+skipped when the field is no longer displayed a frame later (a card link left its screen). Callers: the review walk
+(`jumpToEstimateField()` in `estimate-review.js`), a search result (`field-search.js`), the goal answers' field links
+(`guidance-answers.js`), the unusual-assumption links (`unusual-warnings.js`; before PR 2 its own copy never changed the
+filter, so a link to a field outside the chosen pill focused a hidden field), the US claiming card and Roth card links
+(`claiming-card.js`, `roth-optimizer-controls.js`) and the hook `__test_revealField(id)`. The module is a member of the
+render cycle (no computed initializer).
+
+*Search* (`field-search.js`). The box is in the panel, so there is no search with the panel closed. A query sets
+`showAll` (matches from every section show); clearing it puts back the open section. Picking a result keeps the query and
+calls `revealField`. The first match is scrolled into view by moving `.panel` by hand above 820 px (`scrollBy`, instant:
+`scrollIntoView` also scrolled the page while the panel was not yet stuck, and a smooth scroll still running swallowed
+`revealField`'s landing); on the phone the page scrolls. A rail click while a query is typed clears the query first (a
+capture-phase listener on `#categoryRail`, so the groups' pre-search open state is back before the rail's own listener
+opens a lone group) and opens that section; a click on the open item only clears the query (`stopPropagation`), the panel
+stays open. At 820 px and under the same listener clears the query on a tile tap (never `stopPropagation`: the tap always
+shows its section), and the section screen's back arrow (`#panelBackBtn`) clears it too: the grid has no search box, and a
+query left typed kept `showAll` on, so the next section's screen showed every section's matches under its own name.
+
+*A change you cannot see.* The undo toast names the section: see "Undo history" below.
+
+*The test global.* `globalThis.__testShowAllSections === true` (set by `tests/helpers/show-all-sections.js` in every browser
+context a script opens, before the page's script runs; production never sets it) keeps `showAll` true, so every group is
+displayed while the panel is open and a fill or click on any sidebar field works without opening its section. Under it the
+toast names no section, a first visit at 820 px and under starts on the inputs view (as before the rail) and a resize
+across 820 px does not switch to the dashboard. Everything else (the rail, the close button, Ctrl+B, the saved key, "Edit
+inputs" and the grid) works as in production. `tests/ui_scripts.js` preloads the helper into every root script but its
+`SHOW_ALL_OFF` ones (`test_input_rail.js`, `test_phone_inputs.js`, which test the real filter and start); `tests/snapshot_ui.js`
+and the `tests/*.js` Playwright checks that act on a sidebar field `require` it at the top (`snapshot_ui` so its text hash
+keeps covering every section). A single-script run of another root script needs
+`node -r ./tests/helpers/show-all-sections.js test_foo.js`. Without the global, a Playwright action on a field outside the
+open section waits its full 30 s timeout: open the section first (`__test_openSection(key)`) or go through
+`__test_revealField(id)`.
+
+*Hooks* (`src/shared/ui/install-test-hooks.js`): `__test_revealField(id)`; `__test_openSection(key | null)` (opens a
+section or closes the panel; on the phone also shows the section's screen, or the dashboard for `null`);
+`__test_inputSection()` (`{ open, last, showAll, phone }`); `__test_phoneScreen('dashboard' | 'grid' | 'section')`.
+
+**The phone's screens** (`src/shared/ui/layout/mobile-view.js`, 820 px and under). The page is one of three screens,
+`phoneScreen`, written to `#appBody[data-phone-screen]`: the **dashboard** (the results, with a fixed "Edit inputs" button,
+`#editInputsBtn`), the **grid** (the rail as eleven tiles under a header with a back arrow and "Edit inputs"; it replaces
+`<main>`, so no status bar and no example card) and one **section** (the panel: a back arrow to the grid, the section's
+name, a Results button, the search bar). `#workspace[data-mobile-view]` stays the switch the CSS reads (`dashboard`, or
+`inputs` for the grid and a section), so code or a test that sets it by hand still shows the panel. `phoneScreen` is not
+saved: every load starts on the dashboard, a first visit included.
+
+- `showPhoneScreen(screen, { push, focus })` shows a screen **synchronously** (the callers that go to the dashboard scroll
+  to a card in the same tick) and returns at once when it is already showing. Showing the dashboard calls `render()` (the
+  charts measure 0 while `.content` is hidden); every switch re-measures the sticky offsets; entering the grid or a section
+  scrolls the window to the top. `'section'` with no open section shows the grid.
+- `setMobileView('dashboard' | 'inputs')` is the internal switch the other modules call (`'inputs'`: the open section's
+  screen, else the grid). `switchToDashboardTab()` leaves the grid or a section for the dashboard.
+- "Edit inputs" and the dashboard's `#changeAssumptionsBtn` always open the grid, never the last section. A tile tap opens
+  its section's screen and never closes a section. The section's back arrow goes to the grid and keeps `openSection`.
+- **The back gesture.** A forward step pushes a history entry `{ fp: screen, depth, load }` (`depth`: this module's entries
+  under and including it, the dashboard 0; `load`: a token made once per page load, because `history.state` survives a
+  reload and `phoneScreen` does not; no URL argument, so it works on `file://`). A step back by a button or by code shows
+  the target first and then trims the history (`history.go(-n)`, or `replaceState` when there is no grid entry under a
+  section reached by a jump). **`history.go(0)` is never called** (it reloads the page). `popstate` shows the entry's
+  screen (an entry of another load means the dashboard) and does nothing above 820 px or while a modal dialog shows.
+  `history.scrollRestoration` is `manual` at 820 px and under, or a step back would put back a scroll position after the
+  caller scrolled to a card; above 820 px, where this module pushes no entry, it is `auto` (a desktop reload keeps the
+  page's scroll position, as before the rail). `syncScrollRestoration()` sets it at start-up and on every `resize`.
+- **The bottom edge.** `syncEditInputsButton()` hides "Edit inputs" while the review pill (`#reviewNav`) shows, while the
+  on-screen keyboard is up (`--keyboard-inset` above 0) and above 820 px (the CSS shows it on the dashboard only), and sets
+  `--edit-inputs-h` (its height plus 14 px, or 0): the undo toast, the unusual toast and the dashboard's bottom padding
+  rise by it, so nothing sits under the button. Every render calls it (`syncReviewNav()`), and so does every viewport
+  resize and scroll: above 820 px it returns before any layout read, and the property is written only when its value
+  changes (as `syncPanelMaxHeight()` does).
+- **The sticky stack** on a section screen: the status bar at 0 (the top bar scrolls away), the section header at
+  `--mobile-sticky-h` (the bar's height) and the search bar at that plus `--panel-title-h`, all measured
+  (`syncPlanStatusOffsets()`).
+- **Crossing 820 px** (the `resize` listener in `layout-listeners.js`): `openSection` is one value for both widths. A window
+  narrowed across 820 px lands on the dashboard; the open section is kept and is the panel's again when it widens.
+
+The eleven sections (the rail's order; input rail PR 1 set the keys and names). The rail's order is independent of the
+groups' DOM order. Each section's groups, in DOM order:
+
+| Key | Rail item | US groups | Canada groups |
 |---|---|---|---|
 | `profile` | Profile | Children, Tax filing status, State income tax | Children, Province of residence |
 | `timeline` | Timeline | Timeline | Timeline |
@@ -676,25 +827,20 @@ groups, in DOM order:
 | `survivor` | Survivor | Survivor planning | Survivor planning |
 | `scenarios` | Scenarios | Scenarios | Scenarios |
 
-The lone sections (one group, opened by the click when closed) are Timeline, Housing, Scenarios, Markets, Strategy and
+The lone sections (one group, opened when closed by the click, the tile tap, the start-up or Ctrl+B) are Timeline, Housing, Scenarios, Markets, Strategy and
 Survivor in both planners, and Assets in Canada; Profile and Benefits hold several groups, so Children and Canada's
 Pre-retirement healthcare stay closed until opened. Two partials exist for the order: `childrenGroup.html` (included right
 after `fieldSearch`, so Children is the first Profile group) and `survivorGroup.html` (the opening tag and summary of
 `#survivorGroup`, included after the pre-retirement healthcare group, which follows the `ltcEnabled` include that closes
-the Benefits group). Every top-level group's `<summary>` holds a `.group-title` span. `test_mobile_category_rail.js` pins
-the pill row and each section's groups. These sections become the icon rail and docked panel of
-`docs/superpowers/specs/2026-12-19-input-rail-design.md` (PR 2 of that series).
+the Benefits group). Every top-level group's `<summary>` holds a `.group-title` span. `test_input_rail.js` (above 820 px)
+and `test_phone_inputs.js` (390x844) pin the rail, each section's groups and everything above.
 
-**Collapsing the search bar and pills, and the banners.** `#searchCollapseBtn` (in `.panel-title`, beside
-`#sidebarCollapseBtn`; `setSearchCollapsed()` in `src/shared/ui/layout/sidebar.js`) toggles `.search-collapsed` on
-`#workspace`, which hides `.field-search-wrap` and `.category-rail` above 820px only (mobile keeps its own header
-toggle); it resets the category to All, so no filter is left applied out of sight, and re-measures the sticky header
-(`syncPanelMaxHeight()`). `wireCollapsibleBanners()` (`src/shared/ui/layout/collapsible-banners.js`) appends a
-`.banner-toggle` to `#planVerdict`, `#movesCard`, `#goalAnswers`, `#guidanceCard` and `#unusualAssumptionsBanner`;
+**The banners.** (The search bar and pills' collapse button and the sidebar's collapse button went with input rail PR 2: the
+panel closes instead, see "The input rail" above.) `wireCollapsibleBanners()` (`src/shared/ui/layout/collapsible-banners.js`)
+appends a `.banner-toggle` to `#planVerdict`, `#movesCard`, `#goalAnswers`, `#guidanceCard` and `#unusualAssumptionsBanner`;
 `.banner-collapsed` shrinks each to its headline in CSS only, so the renderers paint as before. `#goalAnswers` is
-repainted with `replaceChildren`, so `paintAnswers` keeps the toggle. Both are layout preferences with their own
-localStorage keys (`fireCouplePlanner.searchCollapsed.v1`, `fireCouplePlanner.collapsedBanners.v1`), like
-`sidebarCollapsed`, outside `state` and the autosave.
+repainted with `replaceChildren`, so `paintAnswers` keeps the toggle. A layout preference with its own localStorage key
+(`fireCouplePlanner.collapsedBanners.v1`), like the open input section, outside `state` and the autosave.
 
 ## Unusual-assumption warnings
 
@@ -734,7 +880,7 @@ Step grids use `.wizard-grid`. The goals step is an empty `#wizardGoalList` that
 labels exist only in the tables. Opening the wizard calls `resetSetupFeatures()` and ticks the boxes from `state.guidanceGoals`; a box's
 `change` is `setGoal(key, checked, { fromSetup: true })` (`results/guidance.js`), which also turns the goal's feature on (`rothConvEnabled`,
 `meltdownEnabled`, `acaEnabled`) and, on an untick in the same opening, back off only if the wizard turned it on. While a market scenario is
-on the boxes are disabled, as the chips are. Done (`wireWizardClose`) closes the overlay, calls `setMobileView('dashboard')` and scrolls to
+on the boxes are disabled, as the chips are. Done (`wireWizardClose`) closes the overlay, calls `setMobileView('dashboard')` (on the phone: the dashboard screen, from the grid or a section) and scrolls to
 `#guidanceCard` with a `flash-highlight`. The only checkbox still proxied is `wizardSinglePerson` (`wireWizardCheckboxes`). The wizard
 is in the `snapshot_ui` captures. `test_wizard_accounts.js` covers both planners.
 
@@ -788,13 +934,14 @@ chip never calls `render()`: it writes the goals, calls `dismissFirstRunBanner()
 and then the card. The chips are disabled under a market scenario (autosave writes the revert snapshot then). The review walk
 (`estimate-review.js`) follows `rankedFieldIds()`: a row click starts it at that field, `render()` auto-advances when the reviewed
 field was edited or dismissed, and the `guidance-change` listener only refreshes the label and pill (ending the review if the field
-left the list), never jumping or switching the mobile view.
+left the list), never jumping or switching the phone's screen. Each step is `jumpToEstimateField()`, which calls `revealField()`
+(`inputs/reveal-field.js`), so the walk moves the panel (or the phone's section screen) from section to section.
 
 ### Goal answers and moves
 
 `src/shared/ui/results/guidance-answers.js` (dashboard guidance PR 3) answers "What should I change?" under the verdict:
 `#goalAnswers` holds one answer per chosen goal (`chosenGoals`, in `GOALS` order, the goal's label as the question, `Working it
-out…` until measured, and a link: `field:<id>` calls `revealField(id)` from `estimate-review.js`, `card:<id>` switches to the
+out…` until measured, and a link: `field:<id>` calls `revealField(id)` from `inputs/reveal-field.js`, `card:<id>` switches to the
 dashboard view, opens the card, scrolls to it and flashes it), and `#movesCard` (it replaced the old `#shortfallBanner`) lists up
 to four tested moves with Try, only when the base projection word is Tight or Short (no move is tested against history, so a plan
 Tight only by its historical line gets none). A background job measures them in units, each a generator of steps: the base
@@ -843,7 +990,7 @@ card's verdict starts from `simulate()`, the job's from its own `simulateWith(ct
 - **Outside writes.** `checkStateWrites` (the first statement of `render` and `renderDeferred` in both `render.js`) compares the state against its fingerprint; a direct write found there becomes an "Other changes" entry (`OTHER_CHANGES_LABEL`) so it can still be undone. After PR 4 only `edits.js` and the two `main.js` start-up lines write `state` (`tests/state_writes.js`, `tests/state-writes.json` holds just those two). In check mode (`CHECK_WRITES`, the test-only global `__testCheckStateWrites`, set by the `tests/ui_scripts.js` preload `tests/helpers/check-state-writes.js`, a script run outside the runner has no check) an outside write is absorbed, then `console.error` and a throw; the runner (`verdict` in `tests/ui_scripts.js`) fails a script that wrote outside `applyEdit` even at exit 0, or that has no writes report (the runner fails closed). The root UI scripts write through `window.__test_editState(fn)` (`applyEdit('Test edit', fn, { record: false })`); `test_undo_history.js`'s `writeOutside` pages opt out with `open(..., { outsideWrites: true })`. The `tests/*.js` Playwright checks are not under the runtime check. Known gap: a direct write while a merge entry or a group (the wizard) is open joins it and is not flagged; a write is caught only at the next render or edit-module call (a write just before exit goes undetected). `loadSavedState` uses `swapState` then `checkStateWrites()`, which sets the baseline at load: start-up code after `loadSavedState` must not write `state` (the write would show as "Other changes" at page open and throws in the UI scripts).
 - **The MCP tool and clamps (undo PR 4).** The clamps take the state (`clampRetireAgeA(s)` / `B(s)`, the US `clampLifeExpectancyA(s)` / `B(s)`, Canada's local ones; the start-year `onChange(s)`s; the loans list's `onRemove(i, s)` / `onSet(it, prev, s)`). `update_fire_assumptions` is one `applyEdit` per call, labelled `Assistant changed: <name>: <old> → <new>` for one key or the names joined by `, ` (` and <n> more` past three), `Assistant changed settings` when only a clamp moved; the plan start keys are named by `planStartEditLabel` / `planStartEditName`; writes run in `MCP_FIELDS` order; a call that accepts nothing makes no edit and does not run the retire-age clamps. Inside the wizard's group the call joins the group; during a preview it records into the preview's history. `__test_withState` swaps in `{ ...cloneState(state), ...patch }` (the function sees a copy, so a nested write cannot reach the live rows; it must not make a recorded edit).
 - **The control** `src/shared/ui/plans/undo.js` `wireUndoButton()` wires the topbar Undo control (partial `src/shared/partials/undoMenu.html`: the Undo button, a menu button and the panel with the undo list and a redo section). Clicking a listed entry calls `undoThrough(id)`. Ctrl/Cmd+Z undoes; Ctrl+Y, Ctrl+Shift+Z and Cmd+Shift+Z redo; the shortcuts have guards (see "Shortcut guards" below). `afterRestore()` re-syncs the controls and renders after every undo or redo.
-- **The toast** (`#undoToast`, ten seconds) is driven by `onHistoryChange` for an entry made with `toast: true` and undoes by entry id. `snapshotForUndo` and `clearUndo` no longer exist; the nine actions call `applyEdit` / `replaceState` / `recordEntry` with `toast: true`. Reset's confirm text says it can be undone from the Undo menu until the page reloads.
+- **The toast** (`#undoToast`, ten seconds) is driven by `onHistoryChange` for an entry made with `toast: true` and undoes by entry id. `snapshotForUndo` and `clearUndo` no longer exist; the nine actions call `applyEdit` / `replaceState` / `recordEntry` with `toast: true`. Reset's confirm text says it can be undone from the Undo menu until the page reloads. **A change in a section that is not on screen** (input rail PR 2): the toast's text gains a second sentence, "Changed in Strategy. " (`changedSectionsText(id)` in `undo.js`). The changed fields are the top-level state keys whose JSON differs between the entry's `before` and `state`; `entryBefore(id)` (`src/shared/core/edits.js`) returns that `before` (the stored object: never write to it; `null` for an unknown id), added as its own export so `history()` and the record event keep their shapes. A key maps to the element with that id, or a list's `DYN[key].container`, and `sectionOf()` gives its section; a key with no such element is skipped (`storedPlan`, which is all the plan optimizer's plain Apply writes, and a field drawn as a button group): an accepted limit. The sentence is added when one or two sections changed (three or more, as after a load or a reset, name none), `showAll` is false (so never under the tests' show-all global, and the five scripts that read `#undoToastText` are unchanged) and none of them is on screen (the open section in the docked panel, or on the phone's section screen). A topbar undo or redo shows no toast and never switches the panel. `test_input_rail.js` (check 15) covers it.
 - **Field edits (undo PR 2).** A number field's `input` listener writes through `applyEdit(fieldEditLabel(field), fn, { merge: 'field:<key>' })`, so typing is one entry: `input` opens it, `change` closes it (`closeEdit`) and then calls `flushRender()` (the render the typing scheduled on a pause runs while the entry is open, so its `record: false` estimate prune joins the entry and is undone with it; a prune made by the flush at `change` comes after the close), and `blur` closes it too (a box typed back to its old value fires no `change`). DOM-wired choice fields write one `applyEdit` per change (labelled by `fieldEditLabel`), and so do the seven button-group modules (labelled by `choiceEditLabel`). Registry hooks get the state: `onInput(s)` / `onChange(s)`. `src/shared/ui/inputs/field-edit.js` names fields (`fieldName`: the label text, made unique by a comma suffix: the group breadcrumb without its trailing parenthetical, then the partner, then a `.tenure-fields` suffix, e.g. "Loan term (years), home you own" / "home to buy") and labels edits `name: old → new` (`fieldValueText`); equal formatted values give the bare name. `window.__test_fieldNames()` lists every name (a test asserts they are unique). Gotcha: a test that dispatches only `input` leaves the entry open, and while it is open no "Other changes" entry is recorded (later direct writes join it): dispatch `change` or blur the field.
 - **List rows, plan start inputs and clicks (undo PR 3).** A list-row box writes through `applyEdit(listEditLabel(spec, i, f, el), fn, { merge: 'list:<listKey>:<i>:<fieldKey>' })` (the name box too; selects and checks one entry each, no merge); the item writes and the field's `onSet` / `onRemove` run inside `fn` (so the US asset-loan unlink joins the entry), every DOM step and render stay after it. `input` opens the entry (the row name box without rendering), `change` closes it (`closeEdit`) before `flushRender()` for a number or money box, while the row name box's `change` runs `apply` then `closeEdit` with no flush and renders only while `#sankeyCard` is open, and the list container's `focusout` closes the entry of a non-checkbox row input; `focusout` also fires when the browser window loses focus, so typing more in the same box after coming back starts a second entry. Add is `Added <row title>` and remove `Removed <row title>`, lower-cased (`Added expense 3`). `listEditLabel` gives `<row title> · <row name>, <field name>: old → new` (the field name from the box's label, the row as it was before the edit; no ` · name` for the name box). `afterRestore` in `undo.js` force-redraws every list (`renderDynList(n, true)`) after an undo or redo, so a focused row never keeps stale boxes; the focused element's id is remembered when it is inside a list and focused again after the redraw. The plan start controls write through `applyEdit` (`planStartEditLabel`: the withheld boxes (the `'false'` / `'true'` kinds) are named `<label>, <small>`, plus `, Partner A/B` from the key when the small text names no partner, the two `preStartWithheldA/B` boxes sharing their label and small; the month, money and `other` keys use `fieldName(key)`); the money box is a `field:<key>` merge entry closed by `change` and `blur`. The survivor selects, the headline withdrawal-rate boxes and the start-year `change` rules (`settleStartYear`, merge `field:<key>`) use the field labels. Goal chips: `Goal on: <goal>` / `Goal off: <goal>`. A confirmed estimate is `Confirmed estimate: <field>`; a dismissed unusual-assumption warning is one entry `Dismissed warning: <the card's label>` and also confirms that field's estimate (a double dismissal through a shared class that predates the undo history, kept; an open question for the owner).
 - **The wizard** is one `Setup wizard` group: `beginGroup` when it opens, and every way out calls `closeWizard()` (blur a focused wizard control so its `change` closes its entry inside the group, remove `open`, `endGroup`).

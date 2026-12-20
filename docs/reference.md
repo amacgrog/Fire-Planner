@@ -8589,3 +8589,204 @@ passed without an order-dependent edit beyond the two scripts named below.
 `main`'s text); the engine snapshots are unchanged. Tests: `test_mobile_category_rail.js` (the pill row, each section's groups
 in order, the Benefits / Markets / Assets split, the per-pill overflow sweep) and `test_spending_and_fi_widgets.js` (the
 pre-retirement healthcare group is `benefits`; `healthGroupUS` checks its new neighbours).
+
+## Input rail PR 2: the icon rail, the docked panel and the phone's screens (2026-12-19; US V257, Canada V122)
+
+Second PR of the input-rail series (design `docs/superpowers/specs/2026-12-19-input-rail-design.md`, plan
+`docs/superpowers/plans/2026-12-19-input-rail-pr2.md`). The sidebar's pill row, its collapse button, the search bar's fold-away
+button and the phone's Inputs / Dashboard tabs are gone. Above 820 px the eleven sections are an icon rail down the left edge
+and one section at a time shows in a panel docked beside the results; at 820 px and under the results are the first screen and
+a fixed "Edit inputs" button opens a grid of the sections. No engine change: the engine snapshots (`tests/snapshots/us.json`,
+`canada.json`) are byte-identical, and in the UI baselines only the text and DOM hashes moved. The current description is in
+[inputs-and-ui.md](architecture/inputs-and-ui.md), "The input rail and the docked panel" and "The phone's screens"; this section
+is the record of what was decided and measured.
+
+**The wrapper.** `.app-body` (`#appBody`) is new: a flex row of the rail and `<main>`, inside `.app` after the top bar. It is an
+ancestor of every sticky element below the top bar, so it has no `overflow` at all (the trap at the top of CLAUDE.md's "UI
+traps"); `.panel` keeps `overflow-x:clip` at 820 px and under. Print hides `.app`, so the printed report is unchanged, and the
+CSV export reads no layout.
+
+**The state model** (`src/shared/ui/inputs/category-rail.js`, which keeps its file name). `openSection` (a key or `null`, one
+value for both widths), `lastSection` and `showAll` (a search query, or the tests' global), painted by `applySections()` and
+written by `setOpenSection()`, which never touches `state`, the undo history or `render()`. "All" is not an item any more; the
+state it stood for is `showAll`.
+
+**What is saved.** `{ v: 1, section, last }` under `<storageKey>.layout` (`src/shared/ui/layout/layout-prefs.js`), outside the
+plan, the undo history, the autosave gate and a scenario export; `saveLayoutPrefs` merges, so PR 3 can add a member. The old
+`fireCouplePlanner.sidebarCollapsed.v1` key has no country in its name: it is read only when there is no `.layout` value (`'1'`
+starts the panel closed), and neither planner writes or deletes it, because the other planner may not have loaded yet.
+`src/shared/ui/layout/sidebar.js` is deleted. A plan saved on V256 loads on Profile with the panel open; a browser whose
+sidebar was collapsed loads with the panel closed (`test_input_rail.js` checks 10 and 11).
+
+**The reveal helper and the fault it fixed.** Before this PR four modules each had their own way to show a field, and the
+unusual-assumption link's copy (`jumpToUnusualField`, `unusual-warnings.js`) never changed the pill filter: with a pill other
+than All chosen, a "Worth a second look" link to a field of another section focused a field that was `display:none`, and
+nothing appeared to happen. `revealField()` (`src/shared/ui/inputs/reveal-field.js`, step 1 of the build, red on the old code
+with 4 failures) is now the only path: it clears a search query that hides the field, opens the field's section and every
+ancestor group (the old copies opened one, so a field under Spending changes did not land), shows the phone's section screen,
+lands the field in the upper third and focuses it. Its callers are the review walk, a search result, the goal answers' links,
+the unusual links, the US claiming and Roth links and `__test_revealField`.
+
+**The phone.** Three screens (`phoneScreen` in `src/shared/ui/layout/mobile-view.js`: dashboard, grid, section), not saved, so
+every load starts on the dashboard. `#workspace[data-mobile-view]` stays the switch the CSS reads, which is why the twelve root
+scripts that set it by hand keep working. Every screen change is synchronous, because the callers that go to the dashboard
+scroll to a card in the same tick; the history is brought into line afterwards. History entries are `{ fp, depth, load }`:
+`load` is a token per page load (`history.state` survives a reload, `phoneScreen` does not), and a step back by a button trims
+with `history.go(-depth)` or a `replaceState`, **never `history.go(0)`**, which reloads the page (`test_phone_inputs.js`
+detects a reload with a marker). `history.scrollRestoration` is `manual`.
+
+**The bottom edge.** "Edit inputs" is fixed at the bottom of the dashboard. `syncEditInputsButton()` hides it under the review
+pill, while the keyboard is up and above 820 px, and publishes `--edit-inputs-h` (its height plus 14 px, or 0), by which the
+undo toast, the unusual toast and the dashboard's bottom padding rise (`test_phone_inputs.js` checks 7 and 8).
+
+**The redraw under reduced motion.** The charts are redrawn at the new width on the workspace's `transitionend`. Under
+`prefers-reduced-motion` there is no transition and so no event: that gap existed for the old sidebar collapse and is closed
+here (closing the panel is now an everyday action) by an `input-section-change` listener in `layout-listeners.js` that redraws
+when the panel went between closed and open and the computed transition duration is 0 (`test_input_rail.js` check 7, both
+motions).
+
+**Example mode.** The panel's first `input` or `change` ended example mode, and the search box is in the panel: typing a query
+lifted the autosave gate and saved the untouched example, so the next load looked like a returning visitor's. The listener
+(`endExampleOnPanelEdit`, `saved-plan.js`) now ignores a target inside `.panel-title` or `.field-search-wrap` and is no longer
+`once` (a search keystroke would have spent it). Step 2 of the build, red on the old code.
+
+**The show-all test global.** `globalThis.__testShowAllSections === true` (`tests/helpers/show-all-sections.js`) keeps every
+section displayed. It exists because 39 root scripts load at a phone width or fill fields in several sections, and each would
+otherwise wait 30 s on a field that is not displayed, or silently measure the dashboard's overflow instead of a sidebar
+field's. `tests/ui_scripts.js` preloads it into every root script except `test_input_rail.js` and `test_phone_inputs.js`
+(`SHOW_ALL_OFF`). `tests/snapshot_ui.js` sets it so its hash of `main`'s text keeps covering every section's fields rather than
+Profile's alone; `tests/conversion_refine.js`, `deductions.js`, `oas_recovery.js` and `survivor_symmetry.js` require it too.
+
+**Measured figures** (headless Chromium, so the layout width is the viewport width: a real 1280 / 1366 / 1440 px Windows window
+with its 15 px scrollbar lays out at 1265 / 1351 / 1425 px).
+
+*The tile row* (`.metrics-primary`; it is one row from 860 px, `headline-tiles.js`), US and Canada the same:
+
+| Layout width | `main` (V256), sidebar shown | PR 2, panel open | `main`, sidebar collapsed | PR 2, panel closed |
+|---|---|---|---|---|
+| 1265 px | 769.8 px (2x2) | 775.8 px (2x2) | 1127.8 px (one row) | 1137.8 px (one row) |
+| 1351 px | 851.5 px (2x2) | 857.5 px (2x2) | 1209.5 px (one row) | 1219.5 px (one row) |
+| 1425 px | 921.8 px (one row) | 911.5 px (one row) | 1279.8 px (one row) | 1289.8 px (one row) |
+
+`main` was measured on the tree at step 2 of this PR (commit 2b3d92b9: the reveal helper and the example-mode fix only, so
+`main`'s layout), built in a scratch worktree, the branch on the final tree. The design's table (5.3) predicted about 775 /
+855 / 907 px open and 1137 / 1219 / 1289 px closed. With the panel open the row is one row from a layout width of 1354 px;
+on `main` it was 1360 px, so the switch moved 6 px earlier and no common window changes side: a 1366 px window (1351 px) is
+2x2 before and after, a 1440 px window (1425 px) one row before and after. With the panel closed the row is one row at all
+three widths, as it was with the sidebar collapsed.
+
+*The rail's fit* (a 1351 px wide window, at scroll 0, where the disclaimer strip is still above the top bar; y in px): at 640 px
+of height the first ten items span 113-493 and Scenarios 596-634; at 600 px Scenarios is at 556-594; at 560 px the
+`max-height:599px` rule drops the names (items 32 px high) and Scenarios is at 522-554. Every item is on screen without a
+scroll at all three (`test_input_rail.js` check 17).
+
+*Icon set*: approved by the owner as built (2026-12-19).
+
+*Contrast* (an idle rail icon and name on the rail's background; WCAG 1.4.3 asks 4.5:1 for the name): light `#94a3b8` on
+`#1e293b` is 5.71:1. Dark was planned as `#6b7a8f` on `#0a1018`, which is 4.37:1, so it was lightened to `#74839a`, 4.96:1
+(`test_input_rail.js` check 8 computes both).
+
+**The plan's calls, as built.**
+
+| # | Call | As built |
+|---|---|---|
+| C1 | One rail element or two | One: `#categoryRail` is the desktop rail and, at 820 px and under, the same `<nav>` as a four-column grid. |
+| C2 | Module names | `category-rail.js` kept; new `inputs/reveal-field.js`, `inputs/rail-tooltip.js`, `layout/layout-prefs.js`; `layout/sidebar.js` deleted. |
+| C3 | `#changeAssumptionsBtn` (phone, in the dashboard) | Kept; it opens the grid. The owner decided (2026-12-19) to remove it in a separate mobile clean-up series, not in this PR. |
+| C4 | The grid screen | Replaces `<main>` (no status bar, no example card), with its own header: a back arrow and "Edit inputs". |
+| C5 | What "Edit inputs" opens | Always the grid, never the last section. |
+| C6 | A desktop window narrowed to 820 px or under | Lands on the dashboard; the open section is kept and is the panel's again when the window widens. |
+| C7 | Leaving a section screen for the grid | Does not clear the open section. On desktop only the ×, a second click and Ctrl+B close the panel. |
+| C8 | What is saved | `{ v: 1, section, last }` under `storageKey + '.layout'`. |
+| C9 | The toast for a change out of sight | A second sentence, "Changed in Strategy." for one or two sections; none for three or more. |
+| C10 | A rail click while a query is typed | Clears the query and opens that section (a capture-phase listener in `field-search.js`). |
+| C11 | Charts under `prefers-reduced-motion` | The open and close ask for the redraw directly. |
+| C12 | The phone's wrapping top bar (M1) | Not in this PR; the top bar is untouched. |
+| C13 | Tests that fill fields in closed sections | The preload global, with two scripts opted out. |
+| C14 | Under the test global, what the toast says | Nothing extra, so the five scripts that read `#undoToastText` are unchanged. |
+| C15 | Cmd+B on a Mac | The same as Ctrl+B. |
+| C16 | The rail tooltip on touch | Not shown for a touch pointer, and not at 820 px and under. |
+| C17 | `test_mobile_category_rail.js` | Deleted; its checks are in `test_input_rail.js` and `test_phone_inputs.js`. |
+| C18 | A jump to a field a search query hides | `revealField` clears the query first. |
+| C19 | A tile tap on the phone | Always opens; it never closes a section. |
+| C20 | A fourth test hook | `__test_phoneScreen(screen)`, beside `__test_revealField`, `__test_openSection` and `__test_inputSection`. |
+| C21 | Phone-width tests under the show-all global | A first visit starts on the inputs view and a resize does not switch to the dashboard, as before the rail. |
+| C22 | The open item clicked while a query is typed | Clears the query; the panel stays open. |
+
+**Decisions taken during the build** (beyond the plan):
+
+- *The first-match scroll of a search* moves `.panel` by hand above 820 px (`scrollBy`), not `scrollIntoView`, which also
+  scrolled the page in Canada while the panel was not yet stuck. It is instant, not smooth: a smooth one still running when a
+  result was picked swallowed `revealField`'s landing in Chrome (Canada, reproducible: `scrollTop` stuck at 10), and smooth
+  relative scrolls stack per keystroke. Cost: the match list jumps rather than glides while typing.
+- *`revealField` lands with an absolute `scrollTo`* (`scrollTop + delta`), not `scrollBy`, for the same overlap reason.
+- *`revealField`'s landing is skipped when the field is no longer displayed* a frame later (its rectangle is all zeros): on
+  the phone a goal answer's card link or the status bar can leave the section screen in that frame, and scrolling by a zero
+  rectangle cancelled the scroll to the card (found by `test_phone_inputs.js` check 4, fixed in step 4).
+- *The dark idle icon colour* is `#74839a`, not the planned `#6b7a8f` (contrast, above).
+- *The status bar has a ResizeObserver* that re-runs `syncPlanStatusOffsets()`: its "Updated just now" line animates the bar's
+  height, and the phone's sticky section header read a stale `--mobile-sticky-h` (`test_phone_inputs.js` check 5, Canada).
+- *Example mode and Reset.* The plan's check 14 said the card "is back" after Reset; Reset after example mode ended does not
+  bring the card back (and `test_first_screen.js` pins that Reset keeps example mode), so the check runs Reset while example
+  mode is on and asserts the card stays.
+- *The phone's back at depth 0* is asserted as a `history.state` read, not a real `goBack` (which leaves the page).
+- *The phone code landed with the desktop rail* (one commit): the tabs it replaces left in the same markup change.
+- *`docs/superpowers/inventory/stage4-region-map.md`*: its rows naming `layout/sidebar.js` were edited to say the module was
+  deleted in PR 2, because `tests/doc_paths.js` fails on a path to a deleted file.
+- *The plan's "nothing left" grep for `category-rail`* matches the kept module's file name (`category-rail.js`; the plan
+  keeps the module). It was read as: no pill markup or CSS remains.
+- *Process.* Steps 1-3 were built inline, without a per-step review (the owner switched to implementer subagents with a
+  review each from step 4); the final whole-branch review covered steps 1-3 too, and its findings are the fix wave below.
+
+**The final review's fixes** (one wave, same badges; each has a check that failed on the build before it):
+
+- *A saved one-group section reopened as one collapsed heading.* The start-up and the Ctrl+B reopen did not pass
+  `openLone`, and the Strategy, Markets and Survivor groups have no `open` in the markup. Both pass it now
+  (`test_input_rail.js` check 23).
+- *The Survivor section was empty for a single person* (its group is hidden; the button and the tile stayed, and a saved
+  `section: 'survivor'` kept the empty panel across reloads). A section whose top-level groups are all `hidden` now has no
+  rail button or tile and cannot be the open section: Profile opens in its place, and the phone's section screen goes back
+  to the grid. General (it reads the groups' `hidden` attribute through a MutationObserver), not Survivor-specific
+  (`test_input_rail.js` check 24, `test_phone_inputs.js` check 11).
+- *A desktop reload started at the top*: `history.scrollRestoration = 'manual'` was set at every width. It is `manual`
+  only at 820 px and under now, `auto` above, re-set on a resize (check 25; phone check 9).
+- *`syncEditInputsButton()`* read the layout and wrote `--edit-inputs-h` on every render and viewport scroll at every
+  width. Above 820 px it returns early, and the property is written only when it changes (check 26).
+- *`aria-expanded="true"` stayed on the phone grid's tile* of the last open section. It is set only while the panel is
+  docked (phone checks 2 and 9).
+- *A query typed on one phone section screen followed to the next* (the rail's capture listener skipped at 820 px and
+  under). A tile tap and the section's back arrow clear it (phone check 12).
+
+**Known small things left** (none changes a number or a saved value):
+
+- `changedSectionsText` (`undo.js`) compares keys with `JSON.stringify`, not `edits.js`'s order-stable `stableJson`, so a nested
+  object rewritten with its keys in another order counts as changed; and it assumes every `DYN` entry has a `container` (true
+  in both countries today).
+- The toast sentence skips a key with no element of the same id (`storedPlan`, a field drawn as a button group), so the plan
+  optimizer's plain Apply adds no sentence.
+- In `test_phone_inputs.js` the unusual toast is shown by unhiding it in the DOM rather than through the app's trigger, the
+  walk loop can click `#reviewNavNext` after the review ended (a 30 s timeout instead of a clean failure), and four
+  `waitForFunction(...).catch(() => {})` calls rely on the assertion after them.
+- The `reveal-field.js` fix of step 4 (the landing skipped for a field no longer displayed) shares a commit with the test
+  that found it. CLAUDE.md's rule 7 (report a bug, do not fix it in the test's commit) is a Vitest rule; noted, not redone.
+- `test_input_rail.js` check 15 reads the toast after `__test_keepMove` without a `flushAll` first (it passes: the toast is
+  shown by the edit itself, not by a render).
+- *Phone history desync* (deferred from the final review; self-recovering): narrowing a window across 820 px shows the
+  dashboard without trimming the entries this load pushed; a back press while a modal dialog shows pops an entry without
+  changing the screen; after a reload on a section screen the old load's entries are dead back presses.
+- `rail-tooltip.js`: a tooltip that is showing survives a resize to 820 px or under (deferred from the final review).
+- A section left empty while it is the open one opens Profile and saves that, so switching back to a couple does not
+  return to Survivor by itself; and with the panel closed, `lastSection` may still name the empty section (Ctrl+B then
+  opens Profile).
+- A headless wheel does not show a visual glitch: the sticky stack, the open and close while scrolled and the icons at 20 px
+  in both themes are for the owner to look at once in a real window (screenshots go with the PR, not in the repository).
+
+**What moved.** `tests/snapshots/ui_us.json` and `ui_canada.json`: the text and DOM hashes (the pills, the tabs and the
+collapse buttons left `main`; the panel's title is the section's name), in step 3 only (the version badge is in the top bar,
+outside `main`, so step 6 moved no baseline); every projection, rows, historical and reload field is unchanged. Tests: `test_input_rail.js` (checks 1-26; 23-26 from the final review's fixes) and
+`test_phone_inputs.js` (checks 1-12; 11-12 likewise) are new and `test_mobile_category_rail.js` is deleted, so `npm run test:ui` runs 61
+scripts; `tests/unit/shared/edits.test.js` gained the `entryBefore` case. Nine root scripts changed in step 6: the eight that
+clicked `#mobileTabDashboard` / `#mobileTabInputs` now call `__test_phoneScreen(...)`, `test_collapsible_banners.js` lost its
+search-and-pills block, `test_first_screen.js` its sidebar-collapse click (now check 19 of `test_input_rail.js`) and
+`test_spending_and_fi_widgets.js` its pill clicks (check 3); `test_guidance_answers.js` also asserts that the spend link's
+field is in the open section.

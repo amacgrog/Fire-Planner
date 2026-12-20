@@ -13,6 +13,8 @@
 // MAGI over $505,000 (+1% a year) to a $10,000 floor; mortgage debt limit
 // $750,000. See "Batch 2 notes" in docs/next-batches-plan.md for sources.
 
+// Every input section is displayed (the panel shows one section otherwise): this script acts on, or reads, fields of several.
+require('./helpers/show-all-sections');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');
