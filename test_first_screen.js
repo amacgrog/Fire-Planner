@@ -86,6 +86,9 @@ async function runSuite(browser, file) {
     const panel0 = await box(page, '.panel'),
       content0 = await box(page, '.content');
     ok('sidebar top lines up with the content column at the top', near(panel0.top, content0.top), { panel: panel0.top, content: content0.top });
+    // The verdict's history sentence arrives after the backtest (500 ms) and can add a line to the card (it does with CI's
+    // fonts), moving the verdict's bottom down past the bar after the bar showed: let it land before scrolling.
+    await page.evaluate(() => { window.__test_flushRender(); window.__test_flushVerdictHist(); });
     await page.mouse.move(900, 600);
     let panelBefore = null;
     for (let i = 0; i < 30 && !(await barShown(page)); i++) {
