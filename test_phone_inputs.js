@@ -451,6 +451,30 @@ async function touchChecks(browser, file) {
     }, key)));
   }
   ok('16. no hit area of an info button or tick covers another control on any section screen', covers.length === 0, covers);
+  // CI's wider Linux fonts wrap "Partner A Rule of 55 ⓘ" so the tip starts the second line, right under the checkbox:
+  // forced here with letter-spacing (US only). No point of the checkbox's box may go to the tip.
+  if (keys.includes('strategy') && (await page.locator('#ruleOf55A').count())) {
+    await openTile(page, 'strategy');
+    const wrapped = await page.evaluate(() => {
+      const out = [];
+      for (const ls of [1.5, 2, 2.5]) {
+        document.querySelectorAll('label[for^="ruleOf55"]').forEach((l) => (l.style.letterSpacing = ls + 'px'));
+        for (const id of ['ruleOf55A', 'ruleOf55B']) {
+          const box = document.getElementById(id);
+          if (!box.checkVisibility()) continue;
+          box.scrollIntoView({ block: 'center' });
+          const tip = box.closest('label').querySelector('.info-tip'), r = box.getBoundingClientRect();
+          for (let x = r.left + 0.5; x < r.right; x += 1) for (let y = r.top + 0.5; y < r.bottom; y += 1) {
+            const t = document.elementFromPoint(x, y);
+            if (t === tip || tip.contains(t)) { out.push({ ls, id }); x = r.right; break; }
+          }
+        }
+      }
+      document.querySelectorAll('label[for^="ruleOf55"]').forEach((l) => (l.style.letterSpacing = ''));
+      return out;
+    });
+    ok('16. with the label wrapped as on CI, no point of a checkbox goes to the info button beside it', wrapped.length === 0, wrapped);
+  }
   await context.close();
 }
 

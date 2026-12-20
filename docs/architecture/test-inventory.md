@@ -793,7 +793,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   trims the history and clears a query; h) at 320 px the header, the bar and every field stay inside the panel; in a touch context (`hasTouch`, `pointer:coarse`)
   every info button and estimate tick on the Income screen has a hit area of at least 32x26 reaching above and to both
   sides, not below, a tap at the top edge of a field's input focuses it, and on no section screen does a hit area cover
-  another control's own box (16); every nested group heading is 38 px or taller (17).
+  another control's own box, also with the US Rule-of-55 labels forced to wrap as on CI (16); every nested group heading is 38 px or taller (17).
 - `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —
   numbered checks: the registry ids in order (eleven in the US, nine in Canada) and `#timelineTableCard` (1); the default page at
   1400x900, `placed` equal to the ids, every closed tool in one `.tool-shelf`, the bracket search shown by its real checkbox (2);

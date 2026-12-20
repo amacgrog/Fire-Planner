@@ -1046,7 +1046,9 @@ saved: every load starts on the dashboard, a first visit included.
   into the field under the label and took taps meant for it; the old `inset:-12px` stays for a mouse). The sizes are what
   fits: a group heading's 12 px bottom margin is the room above a tip in an intro line (a 38x30 area took taps at the
   bottom of "Spending changes"), and `.info-tip` is lifted (`z-index:1`) over a tick's area beside it (Canada's RRSP
-  balance, US Medicare), so a tap on the visible tip never dismisses the estimate; at 820 px and under the nested group headings
+  balance, US Medicare), so a tap on the visible tip never dismisses the estimate; a checkbox or radio inside a label is lifted above both
+  (`z-index:2`): where a label wraps ("Partner A Rule of 55 ⓘ" on CI's wider Linux fonts) the tip starts the next line right
+  under the checkbox; at 820 px and under the nested group headings
   (`details.group details > summary`: Spending changes, the claiming guide, ...) are at least 38 px tall.
 - **The sticky stack** on a section screen: the status bar at 0 (the top bar scrolls away), the section header at
   `--mobile-sticky-h` (the bar's height) and the search bar at that plus `--panel-title-h`, all measured
