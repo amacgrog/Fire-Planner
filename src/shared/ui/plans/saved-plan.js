@@ -77,11 +77,12 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
       retire = s.retireAgeA === s.retireAgeB ? `both retiring at ${s.retireAgeA}` : `retiring at ${s.retireAgeA} and ${s.retireAgeB}`;
     return `: a couple aged ${s.ageA} and ${s.ageB} earning ${earn}, ${spend}, ${retire}`;
   }
-  // The panel's first input or change of a plan field ends example mode; the panel's header (the search box) is not a plan
-  // field, so typing there does not (it would lift the autosave gate and save the untouched example). Not `once`: a search
-  // keystroke must not spend the listener. It removes itself on the first event that counts.
+  // The panel's first input or change of a plan field ends example mode; the panel's header (the search box) and the Layout
+  // list (a layout choice, not the plan) are not plan fields, so typing or choosing there does not (it would lift the autosave
+  // gate and save the untouched example). Not `once`: a search keystroke must not spend the listener. It removes itself on the
+  // first event that counts.
   function endExampleOnPanelEdit(e) {
-    if (e.target?.closest?.('.panel-title, .field-search-wrap')) return;
+    if (e.target?.closest?.('.panel-title, .field-search-wrap, #layoutList')) return;
     const panel = document.querySelector('.panel');
     panel.removeEventListener('input', endExampleOnPanelEdit, { capture: true });
     panel.removeEventListener('change', endExampleOnPanelEdit, { capture: true });

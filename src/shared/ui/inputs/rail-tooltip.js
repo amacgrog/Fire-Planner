@@ -1,5 +1,7 @@
 // The input rail's tooltip: a section's name and the state line of each of its groups
 
+import { cardLayoutSummary } from '../layout/card-layout.js';
+
   // One shared element (#railTooltip, role="tooltip"), built when it shows (never in a render), placed to the right of the
   // item and named by the item's aria-describedby while it shows. Shown on a mouse or pen pointer entering an item and on
   // keyboard focus (:focus-visible); hidden on leave, blur, a click on the rail, a window scroll and Esc (which does nothing
@@ -22,6 +24,12 @@
     const head = document.createElement('b');
     head.textContent = btn.getAttribute('aria-label') || key;
     const lines = [head];
+    // The Layout item: one line, "2 hidden, 1 pinned", "Custom layout" or "Default layout".
+    if (key === 'layout') {
+      const line = document.createElement('span');
+      line.textContent = cardLayoutSummary();
+      lines.push(line);
+    }
     document.querySelectorAll(`#categoryFields > details.group[data-cat="${key}"]`).forEach((g) => {
       const title = g.querySelector(':scope > summary .group-title')?.textContent.trim() || '';
       const st = g.querySelector(':scope > summary .group-state')?.textContent.trim() || '';
