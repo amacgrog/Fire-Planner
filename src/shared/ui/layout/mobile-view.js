@@ -93,16 +93,30 @@ import { render } from '#country/ui/seam-render';
     if (!btn) return;
     const nav = document.getElementById('reviewNav'),
       inset = parseFloat(document.documentElement.style.getPropertyValue('--keyboard-inset')) || 0;
-    btn.hidden = (nav && !nav.hidden) || inset > 0 || !phone();
+    const root = document.documentElement.style;
+    // Above 820 px (every render calls this): no layout read, and the property is written once.
+    if (!phone()) {
+      if (!btn.hidden) btn.hidden = true;
+      if (root.getPropertyValue('--edit-inputs-h') !== '0px') root.setProperty('--edit-inputs-h', '0px');
+      return;
+    }
+    btn.hidden = (nav && !nav.hidden) || inset > 0;
     // A fixed element has no offsetParent: whether it is displayed is whether it has a box.
-    const h = btn.getClientRects().length > 0 ? btn.offsetHeight + 14 : 0;
-    document.documentElement.style.setProperty('--edit-inputs-h', h + 'px');
+    const h = (btn.getClientRects().length > 0 ? btn.offsetHeight + 14 : 0) + 'px';
+    if (root.getPropertyValue('--edit-inputs-h') !== h) root.setProperty('--edit-inputs-h', h);
+  }
+  // At 820 px and under a step back through the history would otherwise put back the scroll position saved with the entry,
+  // after the caller (the status bar, a goal answer's card link) has already scrolled to what it shows. Above 820 px this
+  // module pushes no entry, and the browser's own restoration (a reload keeps the page's scroll position) stays on.
+  function syncScrollRestoration() {
+    if (!('scrollRestoration' in history)) return;
+    const want = phone() ? 'manual' : 'auto';
+    if (history.scrollRestoration !== want) history.scrollRestoration = want;
   }
   export function wirePhoneInputs() {
     loadToken = Math.random().toString(36).slice(2);
-    // A step back through the history would otherwise put back the scroll position saved with the entry, after the caller
-    // (the status bar, a goal answer's card link) has already scrolled to what it shows.
-    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    syncScrollRestoration();
+    window.addEventListener('resize', syncScrollRestoration);
     history.replaceState({ fp: 'dashboard', depth: 0, load: loadToken }, '');
     const body = document.getElementById('appBody'),
       workspace = document.getElementById('workspace');
@@ -123,6 +137,11 @@ import { render } from '#country/ui/seam-render';
       if (!btn) return;
       setOpenSection(btn.dataset.cat, { openLone: true });
       showPhoneScreen('section');
+    });
+    // The open section was left with nothing to show (category-rail.js opened Profile in its place): its screen goes back
+    // to the grid.
+    document.addEventListener('input-section-empty', () => {
+      if (phone() && phoneScreen === 'section') back('grid');
     });
     window.addEventListener('popstate', (e) => {
       if (!phone() || modalShowing()) return;

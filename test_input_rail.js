@@ -1,7 +1,8 @@
 // UI check of the input rail (input rail PR 2), both planners, above 820 px: the rail's buttons, the docked one-section
 // panel, close and reopen, Ctrl+B, focus, the redraw, the colours, the tooltip, the saved layout key and the legacy one, every
 // jump to a field (revealField), search, example mode, the toast's section sentence, sticky by wheel, the rail's fit, the
-// tiles' switch, the status bar, the scroll compensation and overflow. Not preloaded with the show-all-sections global
+// tiles' switch, the status bar, the scroll compensation and overflow, a saved one-group section, a section with nothing to
+// show (Survivor for a single person), the reload's scroll position and the idle "Edit inputs" sync. Not preloaded with the show-all-sections global
 // (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real section filter.
 // In CI through `npm run test:ui`; run alone with `node test_input_rail.js` after `npm run build`.
 const { chromium } = require('playwright');
@@ -716,6 +717,106 @@ async function checks16to22(browser, file) {
   await context.close();
 }
 
+// 23-26. A one-group section opened by a reload or Ctrl+B; a section with nothing to show; a reload keeps the scroll
+// position; a render above 820 px does not touch the phone button's height.
+async function checks23to26(browser, file) {
+  const key = STORAGE_KEY[file], layout = key + '.layout';
+  const groupsOpen = (page, cat) => page.evaluate((c) => [...document.querySelectorAll(`#categoryFields > details.group[data-cat="${c}"]`)].map((g) => g.open), cat);
+  const railShows = (page, cat) => page.evaluate((c) => document.querySelector(`#categoryRail button[data-cat="${c}"]`).checkVisibility(), cat);
+  const shownCats = (page) => page.evaluate(() => [...new Set([...document.querySelectorAll('#categoryFields > details.group')].filter((g) => g.checkVisibility()).map((g) => g.dataset.cat))]);
+  const setSingle = async (page, single) => {
+    await page.evaluate((want) => { const box = document.getElementById('singlePerson'); if (box.checked !== want) box.click(); window.__test_flushRender(); }, single);
+    await page.waitForFunction((want) => document.getElementById('survivorGroup').hidden === want, single);
+  };
+  {
+    // 23. Strategy is one group, closed in the markup.
+    const { context, page } = await openPage(browser, file, { storage: [[layout, JSON.stringify({ v: 1, section: 'strategy', last: 'strategy' })]] });
+    const at = await page.evaluate(() => window.__test_inputSection().open), groups = await groupsOpen(page, 'strategy');
+    ok('23. a saved one-group section (Strategy) loads with its group open', at === 'strategy' && groups.length === 1 && groups[0] === true, { at, groups });
+    ok(`no page errors (check 23, reload, ${file})`, page._errors.length === 0, page._errors);
+    await context.close();
+  }
+  {
+    const { context, page } = await openPage(browser, file, { storage: [[layout, JSON.stringify({ v: 1, section: null, last: 'markets' })]] });
+    const before = await groupsOpen(page, 'markets');
+    await page.keyboard.press('Control+b');
+    const at = await page.evaluate(() => window.__test_inputSection().open), groups = await groupsOpen(page, 'markets');
+    ok('23. Ctrl+B reopening a one-group section (Markets) opens its group', at === 'markets' && before.length === 1 && before[0] === false && groups[0] === true, { at, before, groups });
+    ok(`no page errors (check 23, Ctrl+B, ${file})`, page._errors.length === 0, page._errors);
+    await context.close();
+  }
+  {
+    // 24. Survivor's one group is hidden for a single person.
+    const { context, page } = await openPage(browser, file);
+    ok('24. a couple: the Survivor rail button shows', await railShows(page, 'survivor'));
+    await page.click('#categoryRail button[data-cat="survivor"]');
+    await setSingle(page, true);
+    let at = await page.evaluate(() => window.__test_inputSection().open), cats = await shownCats(page);
+    ok('24. made single with Survivor open: Profile opens in its place', at === 'profile' && JSON.stringify(cats) === '["profile"]', { at, cats });
+    ok('24. a single person: no Survivor rail button, the other ten show', !(await railShows(page, 'survivor')) && (await Promise.all(KEYS.filter((k) => k !== 'survivor').map((k) => railShows(page, k)))).every(Boolean));
+    await page.evaluate(() => window.__test_openSection('survivor'));
+    at = await page.evaluate(() => window.__test_inputSection().open);
+    ok('24. ... and opening Survivor by code opens Profile', at === 'profile', at);
+    // A saved Survivor section on a single household (written by hand: the page itself no longer saves one).
+    await page.waitForFunction((k) => { try { return JSON.parse(localStorage.getItem(k)).singlePerson === true; } catch { return false; } }, key).catch(() => {});
+    await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ v: 1, section: 'survivor', last: 'survivor' })), layout);
+    await page.reload();
+    await page.waitForFunction(() => typeof window.__test_flushRender === 'function');
+    await page.evaluate(() => window.__test_flushRender());
+    const loaded = await page.evaluate(() => ({ single: window.__test_getState().singlePerson, at: window.__test_inputSection().open, closed: document.getElementById('workspace').classList.contains('panel-closed') }));
+    cats = await shownCats(page);
+    ok('24. a saved Survivor section on a single household loads on Profile', loaded.single === true && loaded.at === 'profile' && !loaded.closed && JSON.stringify(cats) === '["profile"]' && !(await railShows(page, 'survivor')), { loaded, cats });
+    // The panel closed with Survivor the last section: Ctrl+B opens Profile.
+    await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ v: 1, section: null, last: 'survivor' })), layout);
+    await page.reload();
+    await page.waitForFunction(() => typeof window.__test_flushRender === 'function');
+    await page.evaluate(() => window.__test_flushRender());
+    await page.keyboard.press('Control+b');
+    at = await page.evaluate(() => window.__test_inputSection().open);
+    ok('24. the panel closed with Survivor the last section, single: Ctrl+B opens Profile', at === 'profile', at);
+    await setSingle(page, false);
+    at = await page.evaluate(() => window.__test_inputSection().open);
+    ok('24. a couple again: the Survivor button is back, the open section stays', (await railShows(page, 'survivor')) && at === 'profile', at);
+    await page.click('#categoryRail button[data-cat="survivor"]');
+    cats = await shownCats(page);
+    ok('24. ... and it opens the Survivor section', JSON.stringify(cats) === '["survivor"]', cats);
+    ok(`no page errors (check 24, ${file})`, page._errors.length === 0, page._errors);
+    await context.close();
+  }
+  {
+    // 25. Above 820 px the browser's own scroll restoration stays on.
+    const { context, page } = await openPage(browser, file);
+    ok('25. above 820 px history.scrollRestoration is "auto"', (await page.evaluate(() => history.scrollRestoration)) === 'auto');
+    await page.evaluate(() => window.scrollTo(0, 600));
+    await page.waitForFunction(() => window.scrollY === 600);
+    await page.reload();
+    await page.waitForFunction(() => typeof window.__test_flushRender === 'function');
+    const kept = await page.waitForFunction(() => window.scrollY > 0, null, { timeout: 3000 }).then(() => true, () => false);
+    ok('25. a reload keeps the page\'s scroll position', kept, await page.evaluate(() => window.scrollY));
+    await page.evaluate(() => window.scrollTo(0, 0));
+    // 26. A render above 820 px: the phone button's height property is 0 and is not written again.
+    await page.evaluate(() => {
+      window.__editInputsWrites = 0;
+      const set = CSSStyleDeclaration.prototype.setProperty;
+      CSSStyleDeclaration.prototype.setProperty = function (name, ...rest) {
+        if (name === '--edit-inputs-h') window.__editInputsWrites++;
+        return set.call(this, name, ...rest);
+      };
+      const el = document.getElementById('spending');
+      el.value = String(window.__test_getState().spending + 1000);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      window.__test_flushRender();
+      window.dispatchEvent(new Event('resize'));
+      window.visualViewport?.dispatchEvent(new Event('scroll'));
+    });
+    const idle = await page.evaluate(() => ({ writes: window.__editInputsWrites, h: document.documentElement.style.getPropertyValue('--edit-inputs-h'), hidden: document.getElementById('editInputsBtn').hidden }));
+    ok('26. above 820 px a render, a resize and a viewport scroll do not write --edit-inputs-h (0px, the button hidden)', idle.writes === 0 && idle.h === '0px' && idle.hidden === true, idle);
+    ok(`no page errors (checks 25-26, ${file})`, page._errors.length === 0, page._errors);
+    await context.close();
+  }
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -730,6 +831,7 @@ async function checks16to22(browser, file) {
       await check14(browser, file);
       await check15(browser, file);
       await checks16to22(browser, file);
+      await checks23to26(browser, file);
     }
   } finally {
     await browser.close();

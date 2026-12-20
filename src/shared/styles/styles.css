@@ -22,6 +22,7 @@
     .input-rail{--rail-bg:#1e293b;--rail-idle:#94a3b8;--rail-hover:#cbd5e1;--rail-open:#ffffff;--rail-open-bg:rgba(255,255,255,.12);position:sticky;top:var(--topbar-h,82px);height:var(--rail-h,calc(100vh - var(--topbar-h,82px)));width:64px;flex:0 0 64px;display:flex;flex-direction:column;padding:6px 0;overflow-y:auto;overflow-x:hidden;z-index:13;background:var(--rail-bg);scrollbar-width:thin}
     [data-theme="dark"] .input-rail{--rail-bg:#0a1018;--rail-idle:#74839a;--rail-hover:#9aa8bb;--rail-open:#5b8def;--rail-open-bg:rgba(91,141,239,.14)}
     .input-rail button[data-cat]{width:64px;height:38px;flex:0 0 auto;padding:3px 0;display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:transparent;color:var(--rail-idle);font-family:inherit;cursor:pointer}
+    .input-rail button[data-cat][hidden]{display:none}
     .input-rail button[data-cat]:hover{color:var(--rail-hover)}
     .input-rail button[data-cat]:focus-visible{outline:2px solid var(--rail-open);outline-offset:-3px}
     .rail-icon{width:20px;height:20px;flex:0 0 auto}

@@ -756,7 +756,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `tests/unit/shared/market-scenario-card.test.js` (Vitest, in `npm test`, runs in both projects) — the card's DOM-free helpers, hand-computed: `CRASH_PRESETS` rates, `presetCrashShape` literals at a plan return, `normalizeCardSettings` (defaults, garbage, the age clamps into `[ageA, L]`, a chip turning Custom, a stale return), `cardSettingsToScenario`, `previewSummaryText`, `planLastAge`, `marketScenarioWindows` and `scenarioMarketPath`; PR 4 adds the crash list (`crashLegs`, `cardCrashCount`, the cap, `nextCrashAge` / `newCrashRow`, the two-leg Depression entry and its `cardSettingsToScenario` order) and `unionWindows` (in the text suite); `market-scenario-card-text.test.js` covers `crashRowSummary` and `secondLegNote`; Task 1 also added cases to the normalize, text, scenario-source and run-source suites (the kind `'plan'`) and to `tests/unit/us/roth-optimizer-ages.test.js` (`scheduleRows` carries `factor` with `cumFactor`); C3 adds `SPELL_PRESETS` (pinned to the cited `HIST` rows' compound means), the spell's settings (clamps, the chip and a blank stock box) and its `cardSettingsToScenario`.
 - `test_input_rail.js` (root Playwright, both planners, above 820 px, in `npm run test:ui`; input rail PR 2; in `SHOW_ALL_OFF`,
   so it runs against the real section filter; it replaced `test_mobile_category_rail.js` with `test_phone_inputs.js`) — numbered
-  checks 1-22: the rail's eleven buttons in order with their ARIA and no leftover of the pills, tabs or collapse buttons; each
+  checks 1-26: the rail's eleven buttons in order with their ARIA and no leftover of the pills, tabs or collapse buttons; each
   section's groups and their order (literal tables per planner) and that opening a section displays exactly those; the
   lone-group rule with nothing saved for it; close (the ×, the open item) and reopen changing `.content`'s width; focus; the
   chart redraw after a close and an open, also under reduced motion; the rail's colours and contrast in both themes; the
@@ -766,15 +766,21 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   scroll moving the panel and not the page, a rail click clearing the query); example mode (the search box, sections and
   Ctrl+B do not end it, a plan field does); the undo toast's "Changed in …" sentence; sticky by `page.mouse.wheel` (the rail,
   the panel, the status bar over the results only, panel open and closed); the rail's fit at 640, 600 and 560 px of height;
-  the tiles' one-row switch; the scroll compensation in the docked panel; the US filing choice on one line; no overflow.
+  the tiles' one-row switch; the scroll compensation in the docked panel; the US filing choice on one line; no overflow; a saved one-group section
+  and the Ctrl+B reopen open the lone group (23); a section with nothing to show, Survivor for a single person: no rail
+  button, Profile in its place on a change, a reload and Ctrl+B, the button back for a couple (24); a reload keeps the
+  scroll position, `history.scrollRestoration` `auto` (25); a render, a resize and a viewport scroll above 820 px do not
+  write `--edit-inputs-h` (26).
 - `test_phone_inputs.js` (root Playwright, both planners at 390x844, in `npm run test:ui`; input rail PR 2; in `SHOW_ALL_OFF`)
-  — numbered checks 1-10: a first visit lands on the dashboard; "Edit inputs" opens the grid (eleven tiles, four columns,
+  — numbered checks 1-12: a first visit lands on the dashboard; "Edit inputs" opens the grid (eleven tiles, four columns,
   no `<main>`); a tile shows its section; the back path by the buttons and by the system back gesture (`page.goBack()`), a
   reload on a section screen (detected by a marker, so `history.go(0)` would fail it), the sticky stack by wheel on a long
   section (the status bar, the section header, the search bar); a jump from the dashboard and the review walk crossing
   sections; the bottom edge (the toasts above the button, the button hidden under the review pill and the keyboard); the
-  scroll compensation; crossing 820 px in both directions; no overflow on the dashboard, the grid and each of the eleven
-  section screens.
+  scroll compensation; crossing 820 px in both directions (`history.scrollRestoration` `manual` under, `auto` above; no
+  tile `aria-expanded` on the grid); no overflow on the dashboard, the grid and each of the eleven section screens; a
+  single person has no Survivor tile, and becoming single on the Survivor screen goes back to the grid (11); a search
+  query left typed is cleared by the back arrow to the grid and by a tile tap (12).
 - `tests/helpers/show-all-sections.js` (a preload, not a test) — wraps Playwright's `launch` so every context a script opens
   sets `globalThis.__testShowAllSections = true` before the page runs: every input section is displayed while the panel is
   open, the undo toast names no section, and at 820 px and under a first visit starts on the inputs view and a resize does

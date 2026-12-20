@@ -24,27 +24,39 @@ import { syncPanelMaxHeight } from '../layout/layout-metrics.js';
   export function sectionLabel(key) {
     return document.querySelector(`#categoryRail button[data-cat="${key}"]`)?.getAttribute('aria-label') ?? key;
   }
-  // Displays the groups of the open section (all of them while showAll), marks the open rail button, names the section in the
-  // panel's header and closes the docked panel when no section is open. A hidden group is `style.display = 'none'`, never the
-  // `hidden` attribute, which the renderers own.
+  // A section with nothing to show: every one of its top-level groups carries the `hidden` attribute (Survivor for a single
+  // person: sync-contribution-controls.js hides its one group). Its rail button (the phone's tile) is hidden and it cannot
+  // be the open section.
+  function sectionEmpty(key) {
+    const groups = [...document.querySelectorAll('#categoryFields > details.group')].filter((group) => group.dataset.cat === key);
+    return groups.length > 0 && groups.every((group) => group.hidden);
+  }
+  // Displays the groups of the open section (all of them while showAll), marks the open rail button (aria-expanded only while
+  // the panel is docked: the phone's grid shows nothing expanded), hides the button of an empty section, names the section
+  // in the panel's header and closes the docked panel when no section is open. A hidden group is `style.display = 'none'`,
+  // never the `hidden` attribute, which the renderers own.
   export function applySections() {
     document.querySelectorAll('#categoryFields > details.group').forEach((group) => {
       group.style.display = showAll || group.dataset.cat === openSection ? '' : 'none';
     });
+    const docked = isPanelDocked();
     document.querySelectorAll('#categoryRail button[data-cat]').forEach((btn) => {
       const on = btn.dataset.cat === openSection;
       btn.classList.toggle('active', on);
-      btn.setAttribute('aria-expanded', String(on));
+      btn.setAttribute('aria-expanded', String(on && docked));
+      const empty = sectionEmpty(btn.dataset.cat);
+      if (btn.hidden !== empty) btn.hidden = empty;
     });
     const title = document.getElementById('panelSectionTitle');
     if (title && openSection) title.textContent = sectionLabel(openSection);
     document.getElementById('workspace')?.classList.toggle('panel-closed', openSection === null);
   }
-  // Opens a section (null closes the panel). `openLone`: a rail click or a tile tap opens a lone closed group; `save`: writes
-  // the layout preferences; `focus`: the panel's heading when opening, the closed section's rail button when closing. Never
-  // touches `state`, the undo history or render().
+  // Opens a section (null closes the panel; an empty section opens Profile instead). `openLone`: a rail click, a tile tap,
+  // the start-up and the Ctrl+B reopen open a lone closed group; `save`: writes the layout preferences; `focus`: the panel's
+  // heading when opening, the closed section's rail button when closing. Never touches `state`, the undo history or render().
   export function setOpenSection(key, { save = true, focus = false, openLone = false } = {}) {
-    const to = SECTION_KEYS.includes(key) ? key : null;
+    let to = SECTION_KEYS.includes(key) ? key : null;
+    if (to && sectionEmpty(to) && !sectionEmpty('profile')) to = 'profile';
     const from = openSection;
     openSection = to;
     if (to) lastSection = to;
@@ -73,6 +85,16 @@ import { syncPanelMaxHeight } from '../layout/layout-metrics.js';
     const shown = [...document.querySelectorAll('#categoryFields > details.group')].filter((group) => group.dataset.cat === cat);
     if (shown.length === 1) shown[0].open = true;
   }
+  // A top-level group's `hidden` attribute changed (the household type: the renderers own it). The rail's buttons follow,
+  // and when the open section is left with nothing to show Profile opens in its place; the phone's section screen then
+  // goes back to the grid (mobile-view.js listens for `input-section-empty`).
+  function onGroupHidden() {
+    if (openSection && sectionEmpty(openSection) && !sectionEmpty('profile')) {
+      const from = openSection;
+      setOpenSection('profile', { openLone: true });
+      document.dispatchEvent(new CustomEvent('input-section-empty', { detail: { from } }));
+    } else applySections();
+  }
   // A modal dialog is showing (the wizard): the same test as undo.js's.
   function modalShowing() {
     return [...document.querySelectorAll('[aria-modal="true"]')].some((el) => el.getClientRects().length > 0);
@@ -85,8 +107,14 @@ import { syncPanelMaxHeight } from '../layout/layout-metrics.js';
     lastSection = prefs.last;
     let start = prefs.section;
     if (start !== null && !SECTION_KEYS.includes(start)) start = 'profile';
-    setOpenSection(start, { save: false });
+    setOpenSection(start, { save: false, openLone: true });
     lastSection = start ?? prefs.last;
+    // The groups' `hidden` attribute is set after this (syncControls, and every later household change): the observer's
+    // callback runs once the task that changed it has ended.
+    if (typeof MutationObserver === 'function') {
+      const observer = new MutationObserver(onGroupHidden);
+      document.querySelectorAll('#categoryFields > details.group').forEach((group) => observer.observe(group, { attributes: true, attributeFilter: ['hidden'] }));
+    }
     // Above 820 px: a click on the open item closes the panel, any other opens its section. At 820 px and under the phone's
     // tile tap is mobile-view.js's own listener. A click fired by Enter or Space (detail 0) moves the focus too.
     document.getElementById('categoryRail')?.addEventListener('click', (e) => {
@@ -104,7 +132,7 @@ import { syncPanelMaxHeight } from '../layout/layout-metrics.js';
       if (!isPanelDocked() || modalShowing()) return;
       e.preventDefault();
       if (openSection === null) {
-        setOpenSection(lastSection, { focus: true });
+        setOpenSection(lastSection, { focus: true, openLone: true });
         return;
       }
       const wasInside = !!document.activeElement?.closest('.panel');

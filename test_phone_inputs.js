@@ -1,7 +1,8 @@
 // UI check of the phone's inputs (input rail PR 2), both planners at 390x844: a first visit lands on the dashboard, the fixed
 // "Edit inputs" button opens the grid of the eleven sections, a tile shows one section, the back path (buttons and the
 // system back gesture through history.pushState), the sticky stack by wheel, a jump to a field, the bottom edge (the button,
-// the toasts, the review pill, the keyboard), the scroll compensation, crossing 820 px and overflow on every screen. Not
+// the toasts, the review pill, the keyboard), the scroll compensation, crossing 820 px and overflow on every screen, a
+// section with nothing to show (Survivor for a single person) and a search query left typed on a section screen. Not
 // preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real start and filter.
 // In CI through `npm run test:ui`; run alone with `node test_phone_inputs.js` after `npm run build`.
 const { chromium } = require('playwright');
@@ -126,6 +127,7 @@ async function suite(browser, file) {
     return { spending: look('spending'), income: look('income') };
   });
   ok('2. back on the grid, the Spending tile looks like the others', marks.spending === marks.income, marks);
+  ok('2. ... and no tile is aria-expanded (the grid shows nothing expanded)', await page.evaluate(() => window.__test_inputSection().open === 'spending' && [...document.querySelectorAll('#categoryRail button[data-cat]')].every((b) => b.getAttribute('aria-expanded') === 'false')));
   s = await screen(page);
   ok('4. the back arrow goes from a section to the grid', s.phone === 'grid', s);
   ok('4. ... and focuses the tile of the open section', await page.evaluate(() => document.activeElement.dataset.cat === 'spending'));
@@ -297,7 +299,54 @@ async function suite(browser, file) {
   }
   ok('10. no horizontal overflow on each of the eleven section screens', bad.length === 0, bad);
 
+  // 11. A section with nothing to show: Survivor for a single person.
+  const setSingle = async (single) => {
+    await page.evaluate((want) => { const b = document.getElementById('singlePerson'); if (b.checked !== want) b.click(); window.__test_flushRender(); }, single);
+    await page.waitForFunction((want) => document.getElementById('survivorGroup').hidden === want, single);
+  };
+  const tileShows = (key) => shown(page, `#categoryRail button[data-cat="${key}"]`);
+  await page.evaluate(() => window.__test_phoneScreen('grid'));
+  ok('11. a couple: the grid has the Survivor tile', await tileShows('survivor'));
+  await page.click('#categoryRail button[data-cat="survivor"]');
+  await setSingle(true);
+  s = await screen(page);
+  ok('11. made single on the Survivor screen: back on the grid, Profile the open section', s.phone === 'grid' && s.open === 'profile', s);
+  ok('11. a single person: no Survivor tile, the other ten show', !(await tileShows('survivor')) && (await Promise.all(KEYS.filter((k) => k !== 'survivor').map(tileShows))).every(Boolean));
+  ok('10. no horizontal overflow on the grid of ten tiles', !(await overflow(page)));
+  await setSingle(false);
+  await page.evaluate(() => window.__test_phoneScreen('grid'));
+  ok('11. a couple again: the Survivor tile is back', await tileShows('survivor'));
+  await page.click('#categoryRail button[data-cat="survivor"]');
+  s = await screen(page);
+  ok('11. ... and it shows the Survivor screen', s.phone === 'section' && s.open === 'survivor' && (await shown(page, '#survivorGroup')), s);
+
+  // 12. A search query typed on one section screen does not follow to another.
+  const searchState = () => page.evaluate(() => ({ q: document.getElementById('fieldSearch').value, showAll: window.__test_inputSection().showAll,
+    cats: [...new Set([...document.querySelectorAll('#categoryFields > details.group')].filter((g) => g.checkVisibility()).map((g) => g.dataset.cat))] }));
+  await page.fill('#fieldSearch', 'rate');
+  let q = await searchState();
+  ok('12. a query on a section screen shows every section\'s matches', q.showAll === true && q.cats.length > 1, q);
+  await page.click('#panelBackBtn');
+  q = await searchState();
+  ok('12. the back arrow to the grid clears the query', (await screen(page)).phone === 'grid' && q.q === '' && q.showAll === false, q);
+  await page.click('#categoryRail button[data-cat="spending"]');
+  await page.fill('#fieldSearch', 'rate');
+  await page.goBack();
+  await until(page, () => window.__test_inputSection().phone === 'grid');
+  await page.click('#categoryRail button[data-cat="housing"]');
+  q = await searchState();
+  s = await screen(page);
+  ok('12. after the system back with a query typed, a tile tap clears it and shows only its section', s.phone === 'section' && s.open === 'housing' && q.q === '' && q.showAll === false && JSON.stringify(q.cats) === '["housing"]', { s, q });
+  await page.fill('#fieldSearch', 'rate');
+  await page.goBack();
+  await until(page, () => window.__test_inputSection().phone === 'grid');
+  await page.click('#categoryRail button[data-cat="housing"]');
+  q = await searchState();
+  s = await screen(page);
+  ok('12. ... and so does a tap on the tile of the section that was open', s.phone === 'section' && s.open === 'housing' && q.q === '' && JSON.stringify(q.cats) === '["housing"]', { s, q });
+
   // 9. Crossing 820 px.
+  ok('9. at 390 px history.scrollRestoration is "manual"', (await page.evaluate(() => history.scrollRestoration)) === 'manual');
   await page.evaluate(() => window.__test_phoneScreen('grid'));
   await page.click('#categoryRail button[data-cat="spending"]');
   await page.setViewportSize({ width: 1400, height: 900 });
@@ -306,10 +355,12 @@ async function suite(browser, file) {
   const wide = await page.evaluate(() => ({ open: window.__test_inputSection().open, exp: document.querySelector('#categoryRail button[data-cat="spending"]').getAttribute('aria-expanded'),
     panel: getComputedStyle(document.querySelector('.panel')).display, groups: [...document.querySelectorAll('#categoryFields > details.group')].filter((g) => g.checkVisibility()).map((g) => g.dataset.cat) }));
   ok('9. widened: the panel is docked on Spending and the rail shows it open', wide.open === 'spending' && wide.exp === 'true' && wide.panel !== 'none' && wide.groups.every((c) => c === 'spending') && wide.groups.length > 0, wide);
+  ok('9. widened: history.scrollRestoration is "auto"', (await page.evaluate(() => history.scrollRestoration)) === 'auto');
   await page.setViewportSize(PHONE);
   await until(page, () => window.innerWidth === 390 && window.__test_inputSection().phone === 'dashboard');
   s = await screen(page);
   ok('9. narrowed back: the dashboard, with "Edit inputs"', s.phone === 'dashboard' && (await shown(page, '#editInputsBtn')), s);
+  ok('9. narrowed back: "manual" again, and the Spending tile is not aria-expanded', await page.evaluate(() => history.scrollRestoration === 'manual' && document.querySelector('#categoryRail button[data-cat="spending"]').getAttribute('aria-expanded') === 'false'));
   await page.click('#editInputsBtn');
   await page.click('#categoryRail button[data-cat="spending"]');
   ok('9. "Edit inputs" then Spending shows it again', (await screen(page)).phone === 'section');

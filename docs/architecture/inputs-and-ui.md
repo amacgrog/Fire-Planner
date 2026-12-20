@@ -612,8 +612,8 @@ shows one row.
 **The status bar above 820 px** (`plan-status-bar.js`). It takes no flow space (`margin-bottom` minus `--plan-status-h`) and
 sits over the content column only: `--status-left` / `--status-w` are `.content`'s offset and width, measured by
 `syncStatusBarPlace()` from a ResizeObserver on `.content` (the docked panel opening and closing) and the window `resize`
-listener (a move with no resize). So the sidebar's sticky `top`, `max-height` and fallback `height` above 820 px leave out
-`--plan-status-h`, and the sidebar lines up with the content column at the top of the page. The bar carries
+listener (a move with no resize). So the docked panel's sticky `top`, `max-height` and fallback `height` above 820 px leave out
+`--plan-status-h`, and the docked panel lines up with the content column at the top of the page. The bar carries
 `.verdict-in-view` (in the markup, so it does not flash at load) while any of `#planVerdict` shows below the stuck top bar
 and bar: an IntersectionObserver (`syncStatusBarObserver()`, root margin minus the top bar's and the bar's heights, rebuilt
 when that sum changes: on resize and after each `paintPlanStatusBar`). The class is `visibility:hidden` plus an opacity fade,
@@ -671,14 +671,29 @@ button), with the search bar (`fieldSearch.html`) under it.
 
 `applySections()` is the one function that paints them: it sets `style.display` on each `#categoryFields > details.group`
 (shown when `showAll` or its `data-cat` is `openSection`; never the `hidden` attribute, which the renderers own), marks the
-open rail button (`.active`, `aria-expanded`), writes the section's name into the panel's header and toggles
+open rail button (`.active`; `aria-expanded="true"` only while the panel is docked, above 820 px: the phone's grid shows
+nothing expanded, and the resize listener re-applies it across 820 px), hides the button of an empty section (below),
+writes the section's name into the panel's header and toggles
 `#workspace.panel-closed` (the panel's column goes to 0 and `.panel` is `display:none`). `setOpenSection(key, { save, focus,
-openLone })` is the one writer: it validates the key (`SECTION_KEYS`), scrolls the docked panel to its top on a change,
-opens a lone closed group for a rail click or a tile tap (`openLoneGroup()`: a section of exactly one group, so the panel is
-never one collapsed heading; a group's open state is page-only, never saved), saves, dispatches the document event
+openLone })` is the one writer: it validates the key (`SECTION_KEYS`; an empty section becomes Profile), scrolls the docked
+panel to its top on a change, opens a lone closed group when `openLone` is passed (`openLoneGroup()`: a section of exactly
+one group, so the panel is never one collapsed heading; a group's open state is page-only, never saved): a rail click, a
+tile tap, **the start-up** (a saved Strategy, Markets or Survivor section, whose group has no `open` in the markup) and
+the Ctrl+B reopen pass it, and `revealField` opens the field's groups itself. It then saves, dispatches the document event
 `input-section-change` (`detail: { from, to }`) and calls `syncPanelMaxHeight()`. It never touches `state`, the undo history
 or `render()`, so opening a section writes no autosave and ends no example mode. `sectionOf(el)` gives the section of the
 top-level group an element is in, `sectionLabel(key)` its name (the rail button's `aria-label`).
+
+*A section with nothing to show.* A section is empty while every one of its top-level groups carries the `hidden`
+attribute (`sectionEmpty(key)`; today only Survivor, whose one group `syncContributionControls()` hides for a single
+person, but the rule reads the groups, not the key). `applySections()` hides its rail button, which is also the phone's
+tile (`.input-rail button[data-cat][hidden]{display:none}`: the button's own `display:flex` would otherwise win), and
+`setOpenSection` opens Profile in its place (a saved `section` or `last`, `__test_openSection`, Ctrl+B). The renderers set
+`hidden` after `wireInputRail()` ran and on every later household change, so `wireInputRail()` puts one
+`MutationObserver` on each top-level group's `hidden` attribute; its callback (`onGroupHidden()`, after the task that
+changed the attribute) repaints the buttons and, when the open section was left empty, opens Profile, saves that, and
+dispatches `input-section-empty` (`detail: { from }`), on which `mobile-view.js` takes the phone's section screen back to
+the grid. The button comes back when a group is shown again; the open section stays where it is.
 
 `wireInputRail()` (start-up): above 820 px a click on the open item closes the panel and any other
 item opens its section (a click from Enter or Space, `detail === 0`, also moves the focus: to the panel's heading on open,
@@ -735,7 +750,9 @@ calls `revealField`. The first match is scrolled into view by moving `.panel` by
 `revealField`'s landing); on the phone the page scrolls. A rail click while a query is typed clears the query first (a
 capture-phase listener on `#categoryRail`, so the groups' pre-search open state is back before the rail's own listener
 opens a lone group) and opens that section; a click on the open item only clears the query (`stopPropagation`), the panel
-stays open.
+stays open. At 820 px and under the same listener clears the query on a tile tap (never `stopPropagation`: the tap always
+shows its section), and the section screen's back arrow (`#panelBackBtn`) clears it too: the grid has no search box, and a
+query left typed kept `showAll` on, so the next section's screen showed every section's matches under its own name.
 
 *A change you cannot see.* The undo toast names the section: see "Undo history" below.
 
@@ -778,12 +795,15 @@ saved: every load starts on the dashboard, a first visit included.
   the target first and then trims the history (`history.go(-n)`, or `replaceState` when there is no grid entry under a
   section reached by a jump). **`history.go(0)` is never called** (it reloads the page). `popstate` shows the entry's
   screen (an entry of another load means the dashboard) and does nothing above 820 px or while a modal dialog shows.
-  `history.scrollRestoration` is `manual`, or a step back would put back a scroll position after the caller scrolled to a
-  card.
+  `history.scrollRestoration` is `manual` at 820 px and under, or a step back would put back a scroll position after the
+  caller scrolled to a card; above 820 px, where this module pushes no entry, it is `auto` (a desktop reload keeps the
+  page's scroll position, as before the rail). `syncScrollRestoration()` sets it at start-up and on every `resize`.
 - **The bottom edge.** `syncEditInputsButton()` hides "Edit inputs" while the review pill (`#reviewNav`) shows, while the
   on-screen keyboard is up (`--keyboard-inset` above 0) and above 820 px (the CSS shows it on the dashboard only), and sets
   `--edit-inputs-h` (its height plus 14 px, or 0): the undo toast, the unusual toast and the dashboard's bottom padding
-  rise by it, so nothing sits under the button.
+  rise by it, so nothing sits under the button. Every render calls it (`syncReviewNav()`), and so does every viewport
+  resize and scroll: above 820 px it returns before any layout read, and the property is written only when its value
+  changes (as `syncPanelMaxHeight()` does).
 - **The sticky stack** on a section screen: the status bar at 0 (the top bar scrolls away), the section header at
   `--mobile-sticky-h` (the bar's height) and the search bar at that plus `--panel-title-h`, all measured
   (`syncPlanStatusOffsets()`).
@@ -807,7 +827,7 @@ groups' DOM order. Each section's groups, in DOM order:
 | `survivor` | Survivor | Survivor planning | Survivor planning |
 | `scenarios` | Scenarios | Scenarios | Scenarios |
 
-The lone sections (one group, opened by the click when closed) are Timeline, Housing, Scenarios, Markets, Strategy and
+The lone sections (one group, opened when closed by the click, the tile tap, the start-up or Ctrl+B) are Timeline, Housing, Scenarios, Markets, Strategy and
 Survivor in both planners, and Assets in Canada; Profile and Benefits hold several groups, so Children and Canada's
 Pre-retirement healthcare stay closed until opened. Two partials exist for the order: `childrenGroup.html` (included right
 after `fieldSearch`, so Children is the first Profile group) and `survivorGroup.html` (the opening tag and summary of

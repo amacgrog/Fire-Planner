@@ -236,18 +236,26 @@ import { revealField } from './reveal-field.js';
       input.addEventListener('input', runSearch);
       // A rail click while a query is typed clears it first (capture phase: endSearch() puts back the groups' pre-search open
       // state before the rail's own listener opens a lone group). A click on the open item then only clears the query: the
-      // panel stays open.
+      // panel stays open. At 820 px and under a tile tap clears it too (the query was typed on another section's screen), and
+      // the tap always shows its section.
       document.getElementById('categoryRail')?.addEventListener(
         'click',
         (e) => {
           const btn = e.target.closest('button[data-cat]');
-          if (!btn || !input.value.trim() || window.innerWidth <= 820) return;
+          if (!btn || !input.value.trim()) return;
           input.value = '';
           endSearch();
-          if (btn.dataset.cat === openSection) e.stopPropagation();
+          if (btn.dataset.cat === openSection && window.innerWidth > 820) e.stopPropagation();
         },
         { capture: true },
       );
+      // The phone's back arrow from a section to the grid: the grid has no search box, so a query left typed would keep the
+      // section filter suspended with no way to see or clear it.
+      document.getElementById('panelBackBtn')?.addEventListener('click', () => {
+        if (!input.value.trim()) return;
+        input.value = '';
+        endSearch();
+      });
       // Re-show the dropdown when the search box regains focus with a query
       // still in it (e.g. after picking a result, which no longer clears the
       // query — see selectResult() above) rather than leaving someone unable

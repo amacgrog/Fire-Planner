@@ -142,10 +142,10 @@ keep separate data; use scenario export and import to move a plan between copies
   sections. The inputs are in eleven sections, each an icon on a rail down the left edge: Profile, Timeline, Income, Spending,
   Housing, Assets, Markets, Benefits, Strategy, Survivor and Scenarios (hover or focus an icon for its name and a line on
   what each of its groups is set to). A click opens that section in a panel docked beside the results, one section at a
-  time; a rail item that holds a single group opens it. The × in the panel's header, a second click on the open icon or
+  time; a rail item that holds a single group opens it, and one with nothing to show is left out (Survivor, for a single person). The × in the panel's header, a second click on the open icon or
   Ctrl+B (Cmd+B on a Mac) closes the panel, so the results take the full width; the open section, or that the panel is
   closed, is remembered in this browser. The search box in the panel finds a field in any section, and a link to a field
-  (the review walk, a goal answer, a warning) opens its section. When a change that shows the Undo toast (a card's Apply or Keep, for example) touched
+  (the review walk, a goal answer, a warning) opens its section. When a change that shows the Undo toast (Keep or a claiming Apply, for example; the plan optimizer's plain Apply writes only the stored plan, so it names none) touched
   a field in a section that is not on screen, the toast names the section ("Changed in Strategy."). On a phone the results are the first screen: a fixed "Edit inputs"
   button opens a grid of the eleven sections, a tile opens that section's screen, and the back arrow, "Results" or the
   phone's back gesture returns. Each dashboard banner (the verdict, the moves, the goal answers, "Fill these in next",
