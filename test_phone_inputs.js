@@ -285,6 +285,12 @@ async function sectionNavChecks(browser, file) {
   ok('15c. while the review pill shows the bar is hidden', n.phone === 'section' && (await shown(page, '#reviewNav')) && !n.shown, n);
   await page.click('#reviewNavClose');
   ok('15c. the walk closed: the bar is back', await until(page, () => document.getElementById('sectionNav').checkVisibility()));
+  // A browser that resizes the layout viewport for the keyboard (Firefox Android, Samsung Internet): the window drops under
+  // 500 px tall while a field is typed in. The panel's bottom space stays (the page would jump under the field).
+  await page.setViewportSize({ width: 390, height: 480 });
+  await until(page, () => window.innerHeight === 480);
+  const mb2 = await page.evaluate(() => getComputedStyle(document.querySelector('.panel')).marginBottom);
+  ok('15c. with the layout viewport shrunk to 480 px tall the bottom space of the panel is unchanged', mb2 === mb0, { mb0, mb2 });
   await page.setViewportSize({ width: 667, height: 375 });
   await until(page, () => window.innerWidth === 667);
   n = await navState(page);
@@ -385,15 +391,15 @@ async function touchChecks(browser, file) {
   for (const sel of ['.info-tip', '.estimate-dismiss']) {
     const r = await page.evaluate((q) => {
       const els = [...document.querySelectorAll(`#categoryFields ${q}`)].filter((el) => el.checkVisibility());
-      const small = els.filter((el) => { const a = getComputedStyle(el, '::after'); return !(parseFloat(a.width) >= 38 && parseFloat(a.height) >= 30); }).length;
+      const small = els.filter((el) => { const a = getComputedStyle(el, '::after'); return !(parseFloat(a.width) >= 32 && parseFloat(a.height) >= 26); }).length;
       const el = els[0];
       if (!el) return { count: 0 };
       el.scrollIntoView({ block: 'center' });
       const b = el.getBoundingClientRect(), cx = b.left + b.width / 2;
       const hit = (x, y) => { const t = document.elementFromPoint(x, y); return !!t && (t === el || el.contains(t)); };
-      return { count: els.length, small, above: hit(cx, b.top - 8), left: hit(b.left - 8, b.top + b.height / 2), right: hit(b.right + 8, b.top + b.height / 2), below: hit(cx, b.bottom + 3) };
+      return { count: els.length, small, above: hit(cx, b.top - 6), left: hit(b.left - 6, b.top + b.height / 2), right: hit(b.right + 6, b.top + b.height / 2), below: hit(cx, b.bottom + 3) };
     }, sel);
-    ok(`16. every ${sel} on the Income screen has a hit area 38 px wide and 30 px tall`, r.count > 0 && r.small === 0, r);
+    ok(`16. every ${sel} on the Income screen has a hit area at least 32 px wide and 26 px tall`, r.count > 0 && r.small === 0, r);
     ok(`16. ... reaching above and to both sides of it, not below`, r.above && r.left && r.right && !r.below, r);
   }
   const target = await page.evaluate(() => {
@@ -416,6 +422,35 @@ async function touchChecks(browser, file) {
       .filter((el) => el.checkVisibility() && el.getBoundingClientRect().height < 38).map((el) => el.textContent.trim().slice(0, 30) + ' ' + el.getBoundingClientRect().height))));
   }
   ok('17. every nested group heading is 38 px or taller at 390 px', short.length === 0, short);
+  // 16. No hit area covers another control's own box (a heading, a neighbouring info button or tick): sampled every 2 px
+  // over the area outside the button's own box, where the button is topmost, no control's box is under it.
+  const covers = [];
+  for (const key of keys) {
+    await openTile(page, key);
+    await openAllDetails(page);
+    covers.push(...(await page.evaluate((k) => {
+      const out = [];
+      for (const el of [...document.querySelectorAll('#categoryFields .info-tip, #categoryFields .estimate-dismiss')].filter((e) => e.checkVisibility())) {
+        el.scrollIntoView({ block: 'center' });
+        const a = getComputedStyle(el, '::after'), b = el.getBoundingClientRect(), w = parseFloat(a.width), h = parseFloat(a.height);
+        const left = b.left + b.width / 2 - w / 2, top = b.bottom - h;
+        let hit = null;
+        for (let x = left + 0.5; x < left + w && !hit; x += 2) for (let y = top + 0.5; y < b.bottom && !hit; y += 2) {
+          if (x >= b.left && x <= b.right && y >= b.top) continue;
+          const stack = document.elementsFromPoint(x, y);
+          if (!(stack[0] === el || el.contains(stack[0]))) continue;
+          const under = stack.find((u) => u !== el && !el.contains(u));
+          const ctl = under && under.closest('button, summary, a, input, select, textarea');
+          // Its own box, not a neighbour's hit area (elementsFromPoint reports a pseudo-element as its owner).
+          const cr = ctl && ctl.getBoundingClientRect();
+          if (ctl && x >= cr.left && x <= cr.right && y >= cr.top && y <= cr.bottom) hit = `${k}: ${el.className} over ${ctl.tagName.toLowerCase()}${ctl.id ? '#' + ctl.id : ''} "${ctl.textContent.trim().slice(0, 24)}"`;
+        }
+        if (hit) out.push(hit);
+      }
+      return out;
+    }, key)));
+  }
+  ok('16. no hit area of an info button or tick covers another control on any section screen', covers.length === 0, covers);
   await context.close();
 }
 

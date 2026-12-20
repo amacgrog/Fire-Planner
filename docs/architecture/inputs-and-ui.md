@@ -1019,7 +1019,8 @@ saved: every load starts on the dashboard, a first visit included.
   `setOpenSection(key, { openLone: true })`, scroll the window to the top and focus the section's name; they **add no
   history entry**, so one back still lands on the grid. Results goes to the dashboard (`back('dashboard')`, trimming the
   history). The bar is not displayed under `max-height:500px` (a phone on its side: the sticky stack leaves little room;
-  "‹ All sections" and the grid's "‹ Results" still lead back) nor under the test-only show-all global (its root scripts
+  "‹ All sections" and the grid's "‹ Results" still lead back; that query hides the bar only and keeps the bottom space
+  below, because a browser that resizes the layout viewport for the keyboard drops under 500 px while a field is typed in) nor under the test-only show-all global (its root scripts
   load at 390 px on a section screen). The panel keeps a **constant** 84 px bottom margin on a section screen (and
   `scroll-padding-bottom` on `html`), not the live `--phone-bar-h`, so the last field scrolls clear of the bar and the
   page does not jump while the keyboard is up (when the bar is hidden).
@@ -1040,9 +1041,12 @@ saved: every load starts on the dashboard, a first visit included.
   resize and scroll: above 820 px it returns before any layout read, and the property is written only when its value
   changes (as `syncPanelMaxHeight()` does).
 - **Touch sizes** (the phone clean-up's O1 and O2): under `pointer:coarse` the info buttons (`.info-tip`, 16 px) and the
-  estimate ticks (`.estimate-dismiss`, 20 px) get a transparent `::after` hit area 38 px wide and 30 px tall, centred
-  horizontally and reaching up from the button's bottom, never down (a centred square reached into the field under the
-  label and took taps meant for it; the old `inset:-12px` stays for a mouse); at 820 px and under the nested group headings
+  estimate ticks (`.estimate-dismiss`, 20 px) get a transparent `::after` hit area (32x26 and 36x28: 8 px to each side,
+  10 and 8 px up), centred horizontally and reaching up from the button's bottom, never down (a centred square reached
+  into the field under the label and took taps meant for it; the old `inset:-12px` stays for a mouse). The sizes are what
+  fits: a group heading's 12 px bottom margin is the room above a tip in an intro line (a 38x30 area took taps at the
+  bottom of "Spending changes"), and `.info-tip` is lifted (`z-index:1`) over a tick's area beside it (Canada's RRSP
+  balance, US Medicare), so a tap on the visible tip never dismisses the estimate; at 820 px and under the nested group headings
   (`details.group details > summary`: Spending changes, the claiming guide, ...) are at least 38 px tall.
 - **The sticky stack** on a section screen: the status bar at 0 (the top bar scrolls away), the section header at
   `--mobile-sticky-h` (the bar's height) and the search bar at that plus `--panel-title-h`, all measured
