@@ -665,6 +665,11 @@ main chart is expanded, while the browser's fullscreen element is inside a card,
 fullscreen element exits fullscreen); the chart's collapse (after `tryExitLandscapeFullscreen()` settles) and the overlay's close
 each call it once to catch up.
 
+After `placeCards()` the card's own `toggle` (a nested `<details>`'s is ignored) calls `keepInView()`: an opened card whose top is
+above the sticky bars or below the window is scrolled to (`block:'start'`; the scroll margin clears the bars), and a closed card,
+now a tile again, that is out of the window is scrolled to `block:'nearest'`, so a tile that opens below a long open card (or
+closes above one) never vanishes off-screen. The D4 order is kept; nothing moves when the card is in view or the chart is expanded.
+
 It runs once from `wireCardLayout()` (called from both `main.js`, after `wireMarketScenarioCard()`), on every shelf card's `toggle`,
 and from `revealCard()`. The `toggle` listener is a **capture** listener: at the target, capture listeners run before the others,
 so the card is moved before the card's own `toggle` handler renders it, whichever module added its handler first, and a canvas

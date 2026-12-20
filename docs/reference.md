@@ -8816,10 +8816,17 @@ Third PR of the input-rail series (plan `docs/superpowers/plans/2026-12-19-input
 changes. The current description is in [inputs-and-ui.md](architecture/inputs-and-ui.md), "The result cards"; this section is
 the record of what was decided and found.
 
-**What it does.** The six analysis cards are small tiles on one tool shelf (the bracket search, When to claim and the plan
-optimizer in the US, Market scenario, the Cash flow diagram, Methodology), each with a one-line state. The timeline table moved
-above the tools (it is `#timelineTableCard` now) so the tools share one shelf. Opening a tile moves that card out of the shelf,
-full width, right after it. A link to a card goes through `revealCard()`.
+**What it does.** The analysis cards are small tiles on one tool shelf (the bracket search, Market scenario, the Cash flow
+diagram and Methodology, plus, in the US, When to claim Social Security and the plan optimizer), each with a short state line.
+The timeline table moved above the tools (it is `#timelineTableCard` now) so the tools share one shelf. Opening a tile moves
+that card out of the shelf, full width, right after it. A link to a card goes through `revealCard()`.
+
+**A tile that opens or closes out of view is scrolled into view.** Open members follow the shelf in run order (D4), so with
+Market scenario open (long) the Cash flow diagram opens below its body, often below the fold, and closing the second open tool
+puts its tile back above the first one's body. The toggle listener (the card's own toggle only, not a nested `<details>`)
+calls `keepInView()` after `placeCards()`: an opened card whose top is above the bars or below the window is scrolled to
+`block:'start'`, a closed one's tile out of the window to `block:'nearest'`; nothing moves when it is in view. Check 11 of
+`test_result_cards.js` covers both.
 
 **The toggle listener is a capture listener.** A shelf card's own `toggle` handler (the bracket search's, the Cash flow
 diagram's, Market scenario's) renders the card. If the move ran after it, a canvas sized from its box would be drawn at the
