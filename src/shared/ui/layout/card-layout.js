@@ -221,6 +221,21 @@ import { setMobileView } from './mobile-view.js';
     return el;
   }
 
+  // After a card's own toggle has placed the cards: an opened card whose top is above the sticky bars or below the window is
+  // scrolled to the top (the scroll margin leaves the bars clear); a closed card, now a tile again, that is out of the window is
+  // scrolled to the nearest edge. Nothing moves when it is already in view, or while a card is expanded (placeCards did nothing).
+  function keepInView(el) {
+    if (expandedNow() || !el.getClientRects().length) return;
+    const bar = document.getElementById('planStatusBar'),
+      barBottom = bar && bar.getClientRects().length ? bar.getBoundingClientRect().bottom : 0,
+      r = el.getBoundingClientRect();
+    if (el.open) {
+      if (r.top < barBottom - 0.5 || r.top >= window.innerHeight) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    } else if (r.bottom <= barBottom || r.top >= window.innerHeight) {
+      el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+
   // Start-up: resolves the entries (before the lines exist, so a summary's title never includes one), gives each shelf card's
   // summary its line and a `toggle` listener that places the cards, then places them and writes the lines. The listener is a
   // capture one, so it runs before the card's own `toggle` listeners (at the target, capture listeners come first) whichever
@@ -235,7 +250,12 @@ import { setMobileView } from './mobile-view.js';
         line.className = 'shelf-line';
         summary.append(line);
       }
-      e.el.addEventListener('toggle', () => placeCards(), { capture: true });
+      e.el.addEventListener('toggle', (ev) => {
+        // A nested <details> inside the card toggles too (the event does not bubble, but a capture listener sees it).
+        if (ev.target !== e.el) return;
+        placeCards();
+        keepInView(e.el);
+      }, { capture: true });
     }
     placeCards();
     refreshShelfLines();

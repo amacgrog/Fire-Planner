@@ -244,6 +244,28 @@ async function desktopChecks(browser, file) {
   await waitShelf(page, 'sankeyCard', true);
   await waitShelf(page, 'marketScenarioCard', true);
 
+  // 11. A tile that opens or closes out of view is scrolled into view. Market scenario (long) open and scrolled to its top: the
+  // Cash flow diagram opens below its body, and must be scrolled to; closing it puts its tile back above Market's body.
+  await page.evaluate(() => { document.getElementById('marketScenarioCard').open = true; });
+  await waitShelf(page, 'marketScenarioCard', false);
+  await page.evaluate(() => document.getElementById('marketScenarioCard').scrollIntoView({ block: 'start', behavior: 'instant' }));
+  await expectLanded(page, 'sankeyCard', '11. a tile opened below a long open card', () => page.evaluate(() => document.querySelector('#sankeyCard > summary').click()));
+  await page.evaluate(() => document.querySelector('#sankeyCard > summary').click());
+  let tileSeen = true;
+  try {
+    await page.waitForFunction(() => {
+      const el = document.getElementById('sankeyCard');
+      if (!el.parentElement.classList.contains('tool-shelf')) return false;
+      const r = el.getBoundingClientRect();
+      return r.bottom > document.getElementById('planStatusBar').getBoundingClientRect().bottom && r.top < window.innerHeight;
+    }, null, { timeout: 8000 });
+  } catch {
+    tileSeen = false;
+  }
+  ok('11. a tile closed above a long open card is scrolled into the window', tileSeen, await page.evaluate(() => ({ top: document.getElementById('sankeyCard').getBoundingClientRect().top, h: window.innerHeight })));
+  await page.evaluate(() => { document.getElementById('marketScenarioCard').open = false; });
+  await waitShelf(page, 'marketScenarioCard', true);
+
   // 8. Focus: Tab to a tile's summary and press Enter; the focus stays on it through the move, and back.
   const pair = await page.evaluate(() => [...document.querySelectorAll('.tool-shelf > details')].filter((d) => d.getClientRects().length).slice(0, 2).map((d) => d.id));
   await page.evaluate((id) => document.querySelector(`#${id} > summary`).focus(), pair[0]);
@@ -276,11 +298,11 @@ async function desktopChecks(browser, file) {
 
   // 7. Links land: a goal answer's card link and the disclaimer link, with the card closed on the shelf. Landed: open, out of
   // the shelf, and once the smooth scroll settles (its rect stops moving) its top is at or below the status bar and in the window.
-  await page.evaluate(() => window.__test_editState((s) => { s.spending = s.spending + 1000; })); // ends example mode (the goal chips need a plan of one's own)
+  await page.evaluate(() => window.__test_editState((s) => { s.spending = s.spending + 1000; })); // an edit without a render; the convert chip's click below is what ends example mode
   await page.evaluate(() => window.__test_flushRender());
   await page.evaluate(() => document.querySelector('[data-goal="convert"]').click());
   if (!(await page.evaluate((id) => document.getElementById(id).checked, LADDER[file]))) await page.evaluate((id) => document.getElementById(id).click(), LADDER[file]);
-  await page.evaluate(() => { window.__test_flushRender(); window.__test_flushGuidance(); });
+  await page.evaluate(() => { window.__test_flushRender(); window.__test_flushVerdictHist(); window.__test_flushGuidance(); });
   const linkSel = '#goalAnswers [data-answer-link="card:rothOptimizerCard"]';
   ok('7. the convert goal answer has a link to the bracket search card', (await page.locator(linkSel).count()) === 1);
   ok('7. the bracket search is closed on the shelf before the link', await page.evaluate(() => { const el = document.getElementById('rothOptimizerCard'); return !el.open && el.parentElement.classList.contains('tool-shelf'); }));
@@ -317,6 +339,7 @@ async function phoneChecks(browser, file) {
   // 7 (phone). From a section screen, a link to a card shows the dashboard with the card in view below the status bar.
   await page.evaluate(() => window.__test_openSection('income'));
   let revealed = false;
+  await page.evaluate(() => { window.__test_flushRender(); window.__test_flushVerdictHist(); });
   await expectLanded(page, 'sankeyCard', '7. phone, from a section screen', async () => { revealed = await page.evaluate(() => window.__test_revealCard('sankeyCard')); });
   ok('7. phone: the revealed card exists', revealed);
   ok('7. phone: the dashboard is showing', await page.evaluate(() => document.getElementById('sankeyCard').getClientRects().length > 0));
