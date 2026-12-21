@@ -489,3 +489,25 @@
       #guidanceCard[data-none]:not([data-open])>.guidance-list.guidance-list{display:block}
       #guidanceCard[data-none]:not([data-open])>.guidance-other.guidance-other:not([hidden]){display:block}
     }
+    /* The phone's headline tiles (A6): two to a row and compact (the kicker's short name by ::before, the figure, at most the
+       "N% funded" line); a ▾ says a tile opens. A tap opens #metricDetail (headline-tiles.js), a full-width row of its own
+       between the grid's rows holding the tile's sub lines and rate box: the tiles never move. The open tile and the row share
+       the --blue border and a notch on the row's top edge points at the tile (--notch-x, set by the script). After the 520 px
+       rules by source order. */
+    @media(max-width:820px){
+      .metrics.metrics-primary,.metrics.metrics-primary.two-col{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      .metrics-primary>.metric{padding:10px 12px;cursor:pointer}
+      .metrics-primary>.metric strong{margin:4px 0 2px}
+      .metrics-primary>.metric>small:not(#fiNumberSub):not(#fireNumberSub),.metrics-primary>.metric>.swr-row,.metrics-primary>.metric .metric-rest{display:none}
+      .metrics-primary #fiNumberSub,.metrics-primary #fireNumberSub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .metrics-primary>.metric{position:relative;padding-right:24px}
+      .metrics-primary>.metric::after{content:"▾";content:"▾" / "";position:absolute;top:9px;right:10px;font-size:.8rem;color:var(--hint)}
+      .metrics-primary>.metric.metric-open::after{content:"▴";content:"▴" / "";color:var(--blue)}
+      .metrics-primary>.metric:not(.metric-open)>.kicker[data-short]{font-size:0;letter-spacing:0}
+      .metrics-primary>.metric:not(.metric-open)>.kicker[data-short]::before{content:attr(data-short);content:attr(data-short) / "";font-size:.72rem;letter-spacing:.08em}
+      .metrics-primary>.metric.metric-open{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+      .metrics-primary>.metric-detail{grid-column:1/-1;position:relative;padding:10px 12px;border-radius:12px;background:var(--card);color:var(--ink);border:1px solid var(--blue);box-shadow:0 0 0 1px var(--blue)}
+      .metrics-primary>.metric-detail small{display:block;color:var(--muted);font-size:.74rem}
+      .metrics-primary>.metric-detail::before{content:"";position:absolute;top:-8px;left:calc(var(--notch-x,50%) - 7px);width:14px;height:14px;background:var(--card);border-left:2px solid var(--blue);border-top:2px solid var(--blue);transform:rotate(45deg)}
+      .metric-detail-title{margin:0 0 4px;font-size:.82rem;font-weight:800;color:var(--ink2)}
+    }

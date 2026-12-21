@@ -609,6 +609,25 @@ success-rate figures. The retire chip has the same surface. The four primary til
 (`headline-tiles.js`, measured: the narrowest row where no figure or withdrawal-rate row overflows), so a 1440 px window
 shows one row.
 
+**The tiles on the phone** (820 px and under; phone first-screen A6). The four tiles are always two to a row (the phone block
+in `styles.css` overrides the 520 px one-column rule) and compact: the kicker shows its short name (`data-short`: "At
+retirement", "Today's lifestyle", "Your retirement", "Lasts to") through `::before` while its own text is `font-size:0`, so its
+`textContent` and accessible name stay the full name; under the figure only "N% funded" (`#fiNumberFunded` /
+`#fireNumberFunded`, the first span of `#fiNumberSub` / `#fireNumberSub`; the rest, " · liquid assets only", is
+`.metric-rest`; each `render.js` writes the span, so the sub line's `textContent` is unchanged); the other smalls and the
+rate box are not displayed, and a small "▾" (`::after`) says a tile opens. Each kicker is a `phoneToggle` (Enter / Space). A tap
+anywhere on a tile (a delegated click on `.metrics-primary`, phone only) runs `setTileOpen`: it builds `#metricDetail` (no
+markup, so the desktop DOM and the snapshot's hidden-id map are unchanged), a full-width `role="region"` row placed right after
+the tapped tile's row of the grid (after the second tile for row 1, the fourth for row 2), and moves into it, under a
+`.metric-detail-title` with the full kicker, the tile's children after its `strong` (the whole sub line, the basis line, the
+`.swr-row` with the real input and its listeners). **The tiles never move**: grid auto placement puts the row between the two
+rows (a tile spanning both columns would leave a hole, or with `dense` reorder the tiles), and the tab order is tile, tile,
+detail, tile, tile. The open tile (`metric-open`, its kicker `aria-expanded="true"`, `aria-controls="metricDetail"`, "▴") and
+the row share a `var(--blue)` border, and a notch on the row's top edge points at the tile's centre (`--notch-x`, set at open
+and on `resize`). One tile is open at a time; closing (a second tap, another tile, or crossing 820 px) moves the children back
+after the `strong` in their order and removes the row. The painters write by id, so a render repaints the moved smalls in
+place; a click inside the row is not on a tile and never closes it.
+
 **The status bar above 820 px** (`plan-status-bar.js`). It takes no flow space (`margin-bottom` minus `--plan-status-h`) and
 sits over the content column only: `--status-left` / `--status-w` are `.content`'s offset and width, measured by
 `syncStatusBarPlace()` from a ResizeObserver on `.content` (the docked panel opening and closing) and the window `resize`

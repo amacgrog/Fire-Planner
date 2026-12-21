@@ -135,13 +135,13 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
       fiNumber = selected.currentExpense * multiple,
       fireNumber = selected.retirementExpense * multiple;
     document.getElementById('fiNumber').textContent = compact(fiNumber);
-    document.getElementById('fiNumberSub').textContent =
-      `${fiNumber > 0 ? Math.min(999, (currentInvestable / fiNumber) * 100).toFixed(0) : 0}% funded · liquid assets only`;
+    document.getElementById('fiNumberFunded').textContent =
+      `${fiNumber > 0 ? Math.min(999, (currentInvestable / fiNumber) * 100).toFixed(0) : 0}% funded`;
     document.getElementById('fiNumberBasis').textContent =
       `FI number · ${compact(selected.currentExpense)}/yr × ${multipleText.slice(0, -1)}`;
     document.getElementById('fireNumber').textContent = compact(fireNumber);
-    document.getElementById('fireNumberSub').textContent =
-      `${fireNumber > 0 ? Math.min(999, (currentInvestable / fireNumber) * 100).toFixed(0) : 0}% funded · liquid assets only`;
+    document.getElementById('fireNumberFunded').textContent =
+      `${fireNumber > 0 ? Math.min(999, (currentInvestable / fireNumber) * 100).toFixed(0) : 0}% funded`;
     document.getElementById('fireNumberBasis').textContent =
       `FIRE number · ${compact(selected.retirementExpense)}/yr × ${multipleText.slice(0, -1)}`;
     const workForever = simulate(110, 110),

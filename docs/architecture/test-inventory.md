@@ -842,6 +842,20 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   Review → inside the window at 390, 360 and 320, no chevron, and a collapse saved at 1280 does not lock the phone (4.5); at 1280
   the list shows with no click and the head text has no role or tabindex (4.6); with nothing ranked the head is hidden and the list's
   line shows (`data-none`, 4.7). `test_guidance.js` taps `#guidanceHeadText` before its phone "Show N more" click.
+  Checks 5.x (A6, the metric tiles; at 390 after `endExample` unless said): two lefts, two tiles a row, `.metrics-primary` 200 px or
+  less, the four tiles the same height; a closed tile hides `.swr-row`, `.metric-basis`, `#retireAssetsSub`, `#lastsSub` and
+  `.metric-rest`, and shows `#fiNumberFunded` / `#fireNumberFunded` reading "N% funded" on one line (at 320, 360, 375 and 390); each
+  kicker `font-size:0` with its `::before` (the `data-short` name) not, its `textContent` the full name; each tile's `::after` "▾" (5.1);
+  a tap on `#fiNumber` (tile 2): `metric-open`, `aria-expanded="true"`, `aria-controls="metricDetail"`, the tiles' order, lefts and
+  widths unchanged and tiles 1-2 at the same place in the grid; `#metricDetail` (one, a labelled `role="region"`) right after tile 2,
+  between the rows, the grid's width, inside the window, holding the title (the full kicker), `#fiNumberSub` ("N% funded · liquid
+  assets only"), `#fiNumberBasis` and `.swr-row`, all displayed; both borders the computed `--blue`; the notch (`--notch-x`) inside
+  the tile; the tile's "▴"; all of it again after `__test_flushRender()` (5.2); a click on the rate box and on its info button
+  (Escape) keeps it open, a typed 5 % reaches the state and shrinks `#fiNumber` with the tile still open (5.3); tile 3 opens and tile
+  2 closes with its parts back after its `strong` in order, the detail right after tile 4; a second tap closes it (5.4); Enter on
+  tile 1's focused kicker opens, Space closes (5.5); no overflow and the open detail inside the window at 320, 360, 375 and 390
+  (5.6); a 1280 load has no detail and a click opens nothing, the kickers no role or tabindex and not `0px`, every `.swr-row`
+  displayed; crossing to 1280 with a tile open closes it and gives each tile its children in the markup's order (5.7).
 - `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —
   numbered checks: the registry ids in order (eleven in the US, nine in Canada) and `#timelineTableCard` (1); the default page at
   1400x900, `placed` equal to the ids, every closed tool in one `.tool-shelf`, the bracket search shown by its real checkbox (2);
@@ -930,7 +944,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   box end it; Reset does not, and saves nothing), the four tiles in one row at 1440 px on the card surface with colour only
   on a status figure (light and dark), the status bar hidden while the verdict shows and shown over the content column only
   once it scrolls behind the bar (real `page.mouse.wheel` scrolls; the docked panel lined up at the top and not moved; at 2000 px;
-  the panel closed is `test_input_rail.js` check 19), 2x2 at 1100 px, and at 390x844 the card, the bar visible on the section
+  the panel closed is `test_input_rail.js` check 19), 2x2 at 1100 px, and at 390x844 the card, the tiles two to a row (phone first-screen A6), the bar visible on the section
   screen (the show-all start; the phone's dashboard hides it while the verdict shows: `test_phone_first_screen.js` check 2) and
   no overflow.
   `test_plan_verdict.js` (both planners) checks the plan verdict card: the word and its colour attribute, that the spending

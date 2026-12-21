@@ -182,7 +182,7 @@ async function runSuite(browser, file) {
     await ctx.close();
   }
 
-  // 6. 390x844: the card, the bar as before, no overflow, tiles one column.
+  // 6. 390x844: the card, the bar as before, no overflow, tiles two to a row.
   {
     const { ctx, page, errors } = await open(browser, file, { width: 390, height: 844 });
     ok('390: example card visible', await page.locator('#firstRunBanner').isVisible());
@@ -190,8 +190,8 @@ async function runSuite(browser, file) {
     ok('390: no horizontal overflow', !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)));
     await page.evaluate(() => window.__test_phoneScreen('dashboard'));
     await page.evaluate(() => window.__test_flushRender());
-    const xs = await page.evaluate(() => [...document.querySelectorAll('.metrics-primary > .metric')].map((t) => Math.round(t.getBoundingClientRect().left)));
-    ok('390: tiles in one column', xs.length === 4 && xs.every((x) => x === xs[0]), xs);
+    const tl = await page.evaluate(() => [...document.querySelectorAll('.metrics-primary > .metric')].map((t) => ({ left: Math.round(t.getBoundingClientRect().left), top: Math.round(t.getBoundingClientRect().top) })));
+    ok('390: tiles two to a row', tl.length === 4 && new Set(tl.map((t) => t.left)).size === 2 && tl[0].top === tl[1].top, tl);
     ok('390: no horizontal overflow on the dashboard', !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)));
     ok('no page errors (390)', errors.length === 0, errors);
     await ctx.close();

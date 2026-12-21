@@ -1,6 +1,6 @@
 // UI check of the phone's first screen (the phone first-screen declutter, PR A), both planners at phone widths: the top bar in
 // one row with its ⋯ menu (checks 1.x); the status bar hidden while the verdict shows, the retire ages in the verdict
-// (checks 2.x); the goal chips in a pop-up opened by "Goals ✎", the goal answers one line each (checks 3.x); "Fill these in next" in one line (checks 4.x). Not preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real first visit, which starts on the dashboard. Not in HOLD_OFF: a check that reads the guidance card, the
+// (checks 2.x); the goal chips in a pop-up opened by "Goals ✎", the goal answers one line each (checks 3.x); "Fill these in next" in one line (checks 4.x); the metric tiles two to a row, compact, each tile's detail in a row of its own behind a tap (checks 5.x). Not preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real first visit, which starts on the dashboard. Not in HOLD_OFF: a check that reads the guidance card, the
 // goal answers or the chips calls __test_flushGuidance() after __test_flushRender().
 // In CI through `npm run test:ui`; run alone with `npm run build && node test_phone_first_screen.js`.
 const { chromium } = require('playwright');
@@ -971,6 +971,190 @@ async function check4(browser, file) {
   await closePage(context, errors, `${file}, 4.7`);
 }
 
+// --- Check 5: the metric tiles 2×2 and compact, the detail behind a tap (A6) ---
+const KICKERS = [
+  ['Investable at retirement', 'At retirement'],
+  ["Nest egg for today's lifestyle", "Today's lifestyle"],
+  ['Nest egg for your retirement', 'Your retirement'],
+  ['Investments last through', 'Lasts to'],
+];
+// The four tiles (by their figure's id, in DOM order), their boxes and states, the grid's box and the open detail.
+const tilesView = (page) => page.evaluate(() => {
+  const grid = document.querySelector('.metrics-primary'), gr = grid.getBoundingClientRect();
+  const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; };
+  const tiles = [...grid.querySelectorAll(':scope > .metric')].map((t) => {
+    const k = t.querySelector(':scope > .kicker');
+    return { fig: t.querySelector('strong').id, ...box(t), open: t.classList.contains('metric-open'),
+      exp: k.getAttribute('aria-expanded'), controls: k.getAttribute('aria-controls'), role: k.getAttribute('role'),
+      after: getComputedStyle(t, '::after').content, border: getComputedStyle(t).borderTopColor,
+      children: [...t.children].map((c) => c.id || c.className) };
+  });
+  const d = document.getElementById('metricDetail');
+  const detail = d ? { ...box(d), prev: d.previousElementSibling && d.previousElementSibling.querySelector('strong')?.id,
+    parentIsGrid: d.parentElement === grid, count: document.querySelectorAll('#metricDetail').length,
+    children: [...d.children].map((c) => ({ key: c.id || c.className, shown: c.checkVisibility(), text: c.textContent })),
+    border: getComputedStyle(d).borderTopColor, notchX: parseFloat(getComputedStyle(d).getPropertyValue('--notch-x')),
+    role: d.getAttribute('role'), label: d.getAttribute('aria-label') } : null;
+  const probe = document.createElement('span');
+  probe.style.color = 'var(--blue)';
+  document.body.appendChild(probe);
+  const blue = getComputedStyle(probe).color;
+  probe.remove();
+  return { grid: box(grid), gridH: gr.height, tiles, detail, blue, win: window.innerWidth };
+});
+// The closed tiles' compact look: what each hides, the funded lines one line, the short kickers, the ▾.
+const compactView = (page) => page.evaluate(() => {
+  const shownAll = (q) => [...document.querySelectorAll(q)].filter((el) => el.closest('.metrics-primary > .metric')).map((el) => el.checkVisibility());
+  const funded = ['fiNumberFunded', 'fireNumberFunded'].map((id) => {
+    const el = document.getElementById(id);
+    if (!el) return { id, missing: true };
+    const sub = el.parentElement, cs = getComputedStyle(sub);
+    const lh = cs.lineHeight === 'normal' ? parseFloat(cs.fontSize) * 1.2 : parseFloat(cs.lineHeight);
+    return { id, text: el.textContent, shown: el.checkVisibility(), lines: el.getClientRects().length, h: sub.getBoundingClientRect().height, lh };
+  });
+  const kickers = [...document.querySelectorAll('.metrics-primary > .metric > .kicker')].map((k) => ({
+    text: k.textContent, short: k.dataset.short, size: getComputedStyle(k).fontSize, before: getComputedStyle(k, '::before').fontSize }));
+  return { hidden: { swr: shownAll('.swr-row'), basis: shownAll('.metric-basis'), sub: shownAll('#retireAssetsSub, #lastsSub'), rest: shownAll('.metric-rest') }, funded, kickers };
+});
+const sameNums = (a, b) => Math.abs(a - b) < 0.5;
+// "$1.2M" → 1200000; "$850K" → 850000.
+const compactNum = (s) => { const m = String(s).replace(/[$,\s]/g, '').match(/^(-?[\d.]+)([KMB]?)$/i); if (!m) return NaN; return parseFloat(m[1]) * ({ '': 1, K: 1e3, M: 1e6, B: 1e9 }[m[2].toUpperCase()]); };
+const fundedOneLine = (c) => c.funded.every((f) => !f.missing && f.shown && /^\d+% funded$/.test(f.text) && f.lines === 1 && f.h < 1.5 * f.lh);
+const tileByFig = (v, fig) => v.tiles.find((t) => t.fig === fig);
+const TILE_ORDER = ['retireAssets', 'fiNumber', 'fireNumber', 'lastsTo'];
+
+async function check5(browser, file) {
+  console.log(`\n${file}: check 5 (the metric tiles 2×2, the detail behind a tap)`);
+  let { context, page, errors } = await openPhone(browser, file);
+  await endExample(page);
+
+  // 5.1 Two to a row, compact, equal heights; the closed tiles hide the detail; the short kickers and the ▾.
+  let v = await tilesView(page);
+  const lefts = [...new Set(v.tiles.map((t) => Math.round(t.left)))];
+  ok('5.1 two distinct lefts, two tiles a row', v.tiles.length === 4 && lefts.length === 2 && sameNums(v.tiles[0].top, v.tiles[1].top) && sameNums(v.tiles[2].top, v.tiles[3].top) && v.tiles[2].top > v.tiles[0].bottom, v.tiles);
+  ok('5.1 .metrics-primary is 200 px tall or less', v.gridH <= 200, v.gridH);
+  ok('5.1 the four tiles are the same height', v.tiles.every((t) => sameNums(t.height, v.tiles[0].height)), v.tiles.map((t) => t.height));
+  let c = await compactView(page);
+  ok('5.1 closed tiles: .swr-row, .metric-basis, #retireAssetsSub, #lastsSub and .metric-rest are not displayed',
+    [...c.hidden.swr, ...c.hidden.basis, ...c.hidden.sub, ...c.hidden.rest].every((s) => s === false) && c.hidden.rest.length === 2 && c.hidden.swr.length === 2, c.hidden);
+  ok('5.1 #fiNumberFunded and #fireNumberFunded displayed, "N% funded", one line (390)', fundedOneLine(c), c.funded);
+  ok('5.1 each kicker: font-size 0px, its ::before not, the full text, data-short the short one',
+    c.kickers.length === 4 && c.kickers.every((k, i) => k.size === '0px' && k.before !== '0px' && k.text === KICKERS[i][0] && k.short === KICKERS[i][1]), c.kickers);
+  ok('5.1 each tile\'s ::after starts with "▾"', v.tiles.every((t) => t.after.startsWith('"▾"')), v.tiles.map((t) => t.after));
+
+  // 5.2 A tap on tile 2 (the right column): the detail row under row 1; the tiles never move.
+  const before = v;
+  await page.click('#fiNumber');
+  const checkOpen2 = async (tag) => {
+    v = await tilesView(page);
+    const t2 = tileByFig(v, 'fiNumber'), d = v.detail;
+    ok(`5.2${tag} tile 2 has metric-open, its kicker aria-expanded="true" aria-controls="metricDetail"`, t2.open && t2.exp === 'true' && t2.controls === 'metricDetail', t2);
+    ok(`5.2${tag} the tiles' order, lefts and widths unchanged; tiles 1-2 keep their top (in the grid: a render can move the grid)`,
+      JSON.stringify(v.tiles.map((t) => t.fig)) === JSON.stringify(TILE_ORDER) && v.tiles.every((t, i) => sameNums(t.left, before.tiles[i].left) && sameNums(t.width, before.tiles[i].width)) &&
+      sameNums(v.tiles[0].top - v.grid.top, before.tiles[0].top - before.grid.top) && sameNums(v.tiles[1].top - v.grid.top, before.tiles[1].top - before.grid.top), { now: v.tiles, grid: v.grid, before: before.tiles, gridBefore: before.grid });
+    ok(`5.2${tag} #metricDetail is the element right after tile 2, one of it, in the grid`, !!d && d.prev === 'fiNumber' && d.parentIsGrid && d.count === 1, d);
+    ok(`5.2${tag} the detail sits between the rows, spans the grid, inside the window`,
+      !!d && d.top >= Math.max(v.tiles[0].bottom, v.tiles[1].bottom) && d.bottom <= Math.min(v.tiles[2].top, v.tiles[3].top) && sameNums(d.left, v.grid.left) && sameNums(d.right, v.grid.right) && d.left >= 0 && d.right <= v.win, { d, tiles: v.tiles, grid: v.grid });
+    const keys = d ? d.children.map((ch) => ch.key) : [];
+    ok(`5.2${tag} the detail: the title (the full kicker), #fiNumberSub, #fiNumberBasis, .swr-row, all displayed`,
+      !!d && JSON.stringify(keys) === JSON.stringify(['metric-detail-title', 'fiNumberSub', 'fiNumberBasis', 'swr-row']) && d.children.every((ch) => ch.shown) &&
+      d.children[0].text === KICKERS[1][0] && /^\d+% funded · liquid assets only$/.test(d.children[1].text), d && d.children);
+    ok(`5.2${tag} the detail is a labelled region`, !!d && d.role === 'region' && d.label === `${KICKERS[1][0]} details`, d && { role: d.role, label: d.label });
+    ok(`5.2${tag} the tile's and the detail's border are --blue`, !!d && t2.border === v.blue && d.border === v.blue, { tile: t2.border, detail: d && d.border, blue: v.blue });
+    ok(`5.2${tag} the notch points inside tile 2`, !!d && Number.isFinite(d.notchX) && d.left + d.notchX >= t2.left && d.left + d.notchX <= t2.right, { notchX: d && d.notchX, dLeft: d && d.left, t2 });
+    ok(`5.2${tag} tile 2's ::after starts with "▴"`, t2.after.startsWith('"▴"'), t2.after);
+  };
+  await checkOpen2('');
+  await page.evaluate(() => window.__test_flushRender());
+  await checkOpen2(' (after __test_flushRender)');
+
+  // 5.3 A tap inside the detail keeps it open; a typed rate reaches the figure.
+  const fig0 = compactNum(await page.textContent('#fiNumber'));
+  if (await shown(page, '#metricDetail .swr-input')) await page.click('#metricDetail .swr-input');
+  ok('5.3 a click on the rate box keeps the tile open', (await tilesView(page)).tiles[1].open && (await page.$('#metricDetail')) !== null);
+  if (await shown(page, '#metricDetail .info-tip')) {
+    await page.click('#metricDetail .info-tip');
+    await page.keyboard.press('Escape');
+  }
+  ok('5.3 a click on its info button (then Escape) keeps it open', (await tilesView(page)).tiles[1].open && (await page.$('#metricDetail')) !== null);
+  if (await shown(page, '#metricDetail .swr-input')) {
+    await page.fill('#metricDetail .swr-input', '5');
+    await page.evaluate(() => { document.querySelector('#metricDetail .swr-input').dispatchEvent(new Event('change', { bubbles: true })); window.__test_flushRender(); });
+  }
+  const rate = await page.evaluate(() => window.__test_getState().fiWithdrawalRate);
+  const fig1 = compactNum(await page.textContent('#fiNumber'));
+  v = await tilesView(page);
+  ok('5.3 the typed rate is 5, the figure smaller, the tile still open', rate === 5 && fig1 < fig0 && v.tiles[1].open && !!v.detail, { rate, fig0, fig1, open: v.tiles[1].open });
+
+  // 5.4 Tile 3 opens, tile 2 closes with its parts back in order; the detail under row 2; a second tap closes it.
+  await page.click('#fireNumber');
+  v = await tilesView(page);
+  let t2 = tileByFig(v, 'fiNumber'), t3 = tileByFig(v, 'fireNumber');
+  ok('5.4 tile 3 open, tile 2 closed with #fiNumberSub, #fiNumberBasis, .swr-row back after its strong',
+    t3.open && !t2.open && t2.exp === 'false' && JSON.stringify(t2.children) === JSON.stringify(['kicker', 'fiNumber', 'fiNumberSub', 'fiNumberBasis', 'swr-row']), { t2, t3 });
+  ok('5.4 #metricDetail is right after tile 4, below row 2', !!v.detail && v.detail.prev === 'lastsTo' && v.detail.top >= Math.max(v.tiles[2].bottom, v.tiles[3].bottom) && v.detail.count === 1, v.detail);
+  ok('5.4 the tiles\' order and lefts unchanged', JSON.stringify(v.tiles.map((t) => t.fig)) === JSON.stringify(TILE_ORDER) && v.tiles.every((t, i) => sameNums(t.left, before.tiles[i].left)), v.tiles);
+  await page.click('#fireNumber');
+  v = await tilesView(page);
+  ok('5.4 a second tap closes it: no #metricDetail, no open tile', !v.detail && v.tiles.every((t) => !t.open), v);
+
+  // 5.5 The keyboard: Enter opens, Space closes.
+  await page.evaluate(() => document.getElementById('retireAssets').parentElement.querySelector('.kicker').focus());
+  await page.keyboard.press('Enter');
+  v = await tilesView(page);
+  ok('5.5 Enter on the focused kicker opens tile 1', v.tiles[0].open && v.tiles[0].exp === 'true' && !!v.detail && v.detail.prev === 'fiNumber', { t1: v.tiles[0], detail: v.detail });
+  await page.keyboard.press('Space');
+  v = await tilesView(page);
+  ok('5.5 Space closes it', !v.tiles[0].open && v.tiles[0].exp === 'false' && !v.detail, v.tiles[0]);
+  await closePage(context, errors, `${file}, check 5, 390 px`);
+
+  // 5.6 (and 5.1 at the narrow widths): one-line funded lines; no overflow and the open detail inside the window.
+  for (const width of [320, 360, 375, 390]) {
+    ({ context, page, errors } = await openPhone(browser, file, { width, height: 844 }));
+    await endExample(page);
+    c = await compactView(page);
+    ok(`5.1 the funded lines are one line (${width} px)`, fundedOneLine(c), c.funded);
+    await page.click('#fiNumber');
+    const open = !!(await page.$('#metricDetail'));
+    ok(`5.6 ${width} px: a tile open, no page overflow, the detail inside the window`, open && !(await overflow(page)) && (await inside(page, '#metricDetail')),
+      { open, detail: open ? await rect(page, '#metricDetail') : null });
+    await closePage(context, errors, `${file}, 5.6 at ${width} px`);
+  }
+
+  // 5.7 A page loaded at 1280: no detail, a click opens nothing; the reference order of each tile's children.
+  ({ context, page, errors } = await openPhone(browser, file, { width: 1280, height: 900 }));
+  await endExample(page);
+  const desk = await tilesView(page);
+  const deskCheck = async (tag) => {
+    await page.click('#fiNumber');
+    const d = await tilesView(page);
+    const k = await page.evaluate(() => [...document.querySelectorAll('.metrics-primary > .metric > .kicker')].map((el) => ({ role: el.getAttribute('role'), tab: el.getAttribute('tabindex'), size: getComputedStyle(el).fontSize })));
+    const swr = await page.evaluate(() => [...document.querySelectorAll('.swr-row')].map((r) => r.checkVisibility()));
+    ok(`5.7 ${tag}: a click on #fiNumber opens nothing (no metric-open, no #metricDetail)`, !d.detail && d.tiles.every((t) => !t.open), d);
+    ok(`5.7 ${tag}: the kickers have no role and no tabindex, their font-size is not 0px`, k.every((x) => x.role === null && x.tab === null && x.size !== '0px'), k);
+    ok(`5.7 ${tag}: every .swr-row is displayed`, swr.length === 2 && swr.every(Boolean), swr);
+    return d;
+  };
+  ok('5.7 loaded at 1280: no #metricDetail', !desk.detail);
+  await deskCheck('loaded at 1280');
+  await closePage(context, errors, `${file}, 5.7 loaded at 1280`);
+
+  ({ context, page, errors } = await openPhone(browser, file));
+  await endExample(page);
+  await page.click('#fiNumber');
+  ok('5.7 a tile is open before the crossing', !!(await page.$('#metricDetail')));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await until(page, () => !window.matchMedia('(max-width:820px)').matches);
+  await settle(page);
+  v = await tilesView(page);
+  ok('5.7 crossed to 1280: no metric-open and no #metricDetail', !v.detail && v.tiles.every((t) => !t.open), v);
+  ok('5.7 crossed to 1280: each tile\'s children in the markup\'s order', JSON.stringify(v.tiles.map((t) => t.children)) === JSON.stringify(desk.tiles.map((t) => t.children)),
+    { crossed: v.tiles.map((t) => t.children), loaded: desk.tiles.map((t) => t.children) });
+  ok('5.7 crossed to 1280: no aria-expanded on the kickers', v.tiles.every((t) => t.exp === null && t.role === null), v.tiles.map((t) => [t.exp, t.role]));
+  await deskCheck('crossed to 1280');
+  await closePage(context, errors, `${file}, 5.7 crossing`);
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -979,6 +1163,7 @@ async function check4(browser, file) {
       await check2(browser, file);
       await check3(browser, file);
       await check4(browser, file);
+      await check5(browser, file);
     }
   } finally {
     await browser.close();
