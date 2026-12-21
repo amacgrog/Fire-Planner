@@ -142,7 +142,7 @@ overrule any of them at review.
   `aria-describedby="exploreLine-<key>"` (the line span; a child's text would otherwise join the name), so a screen reader hears
   "Market scenario, button, Try a crash…" and a dimmed tile is announced unavailable via `aria-disabled`.
 - **Owner one-liners** (not blocking; the defaults are built unless the owner says otherwise at review): D6, the scenario
-  comparison is a tile though the spec's list omits it; D11, closing a tool card on the phone takes it off the page (Explore
+  comparison is a tile though the spec's list omits it (**owner, 2026-12-21: keep it**); D11, closing a tool card on the phone takes it off the page (Explore
   opens it again).
 
 ## Global Constraints
