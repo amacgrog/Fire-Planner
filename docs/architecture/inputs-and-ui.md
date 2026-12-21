@@ -764,9 +764,10 @@ in an appended phone block; it beats `.tool-shelf{display:grid}` and the 520 px 
 `explore.js`) lists the shelf cards as tiles, and a tile, a link or `__test_revealCard(id)` opens one, which leaves the shelf and
 shows full width as above. Closing it puts it back on the hidden shelf, so it leaves the page. The shelf card's capture `toggle`
 listener then moves the focus (`closedOffPage`): when `isPhone()`, `phoneScreen === 'dashboard'`, the card is closed and has no
-client rects, and the focus was inside it (`document.activeElement`, read before `placeCards()`), it focuses `#exploreBtn`
-(where the card is found again) when `#dashBar` is displayed, else `#planVerdict .banner-toggle` (the review pill or the
-keyboard hides the bar), with `preventScroll`. No other close moves the focus (one closed by script with the focus elsewhere
+client rects, and the focus was inside it (`document.activeElement`, read before `placeCards()`), it focuses the first
+displayed of `#exploreBtn` (where the card is found again), `#planVerdict .banner-toggle` (the review pill or the keyboard
+hides the bar) and `#planVerdict` itself (given `tabindex="-1"` when it has none), with `preventScroll`, so the focus never
+falls to `<body>`; `keepInView` is skipped for a card with no client rects. No other close moves the focus (one closed by script with the focus elsewhere
 keeps it). A pinned card is never on a shelf and is unchanged; above 820 px the shelf shows and the card has rects, so nothing
 changes. `test_phone_first_screen.js` checks 11.x cover it.
 

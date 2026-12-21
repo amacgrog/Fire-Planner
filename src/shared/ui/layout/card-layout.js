@@ -466,15 +466,18 @@ import { render } from '#country/ui/seam-render';
 
   // On the phone the tool shelf is not displayed (Explore lists its cards): a shelf card closed there goes back to the hidden
   // shelf and leaves the page. If the focus was inside it (`active`, read before placeCards()) and the dashboard shows, it moves
-  // to #exploreBtn, where the card is found again, or to the verdict's toggle while the bar is hidden (the review pill, the
-  // keyboard), with preventScroll. Above 820 px, for an open card, or a card still displayed (pinned), nothing changes.
+  // (preventScroll) to the first displayed of #exploreBtn (where the card is found again), the verdict's toggle (the bar is
+  // hidden by the review pill or the keyboard) and #planVerdict itself (given tabindex="-1" when it has none), so the focus
+  // never falls to <body>. Above 820 px, for an open card, or a card still displayed (pinned), nothing changes.
   function closedOffPage(el, active) {
     if (el.open || !isPhone() || phoneScreen !== 'dashboard' || el.getClientRects().length) return;
     if (!active || !el.contains(active)) return;
-    const btn = document.getElementById('exploreBtn'),
-      bar = document.getElementById('dashBar');
-    const target = bar && btn && bar.getClientRects().length ? btn : document.querySelector('#planVerdict .banner-toggle');
-    if (target) target.focus({ preventScroll: true });
+    const shown = (t) => !!t && t.getClientRects().length > 0;
+    const verdict = document.getElementById('planVerdict');
+    const target = [document.getElementById('exploreBtn'), document.querySelector('#planVerdict .banner-toggle'), verdict].find(shown);
+    if (!target) return;
+    if (target === verdict && !verdict.hasAttribute('tabindex')) verdict.setAttribute('tabindex', '-1');
+    target.focus({ preventScroll: true });
   }
 
   // A pin drawn in the rail's stroke style (the header pins and the Layout list's).
@@ -558,7 +561,8 @@ import { render } from '#country/ui/seam-render';
         if (ev.target !== e.el) return;
         const active = document.activeElement;
         placeCards();
-        keepInView(e.el);
+        // A card closed on the phone went back to the hidden shelf (no rects): nothing to keep in view.
+        if (e.el.getClientRects().length) keepInView(e.el);
         closedOffPage(e.el, active);
       }, { capture: true });
     }

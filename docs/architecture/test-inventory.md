@@ -918,7 +918,9 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   and More results displayed (11.1); `__test_revealCard('marketScenarioCard')` opens it, displayed, off the shelf (11.2); closed
   by a click on its summary it is not displayed and the focus goes to `#exploreBtn`; closed by script with the focus on the
   verdict's toggle, the focus stays; Explore still lists it and its tile opens it again (11.3); a pinned shelf card, closed, is
-  displayed on the dashboard (11.4); at 1280 the shelf and its closed tiles are displayed (11.5).
+  displayed on the dashboard (11.4); at 1280 the shelf and its closed tiles are displayed (11.5); with `#dashBar` hidden by the
+  on-screen keyboard (a mocked `visualViewport` height, as `test_phone_inputs.js` check 7), a card closed by its summary gives
+  the focus to `#planVerdict .banner-toggle` (11.6).
   `test_cash_flow_chart.js` opens Chart options (`openChartOptions`, which waits out the redraw it schedules) after its phone
   pages' Cash flow click, and its `barPoint` reads the chart's pads from `__test_chartPads()`.
 - `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —

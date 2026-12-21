@@ -2116,7 +2116,9 @@ async function check11(browser, file) {
   ok('11.2 __test_revealCard(marketScenarioCard): open, displayed, outside any .tool-shelf', revealed && c.open && c.shown && !c.onShelf, c);
 
   // 11.3 Closed by a click on its summary: it leaves the page and the focus goes to #exploreBtn.
-  if (await shown(page, '#marketScenarioCard > summary')) await page.click('#marketScenarioCard > summary', { timeout: 3000 });
+  const sumShown = await shown(page, '#marketScenarioCard > summary');
+  ok("11.3 the open card's summary is displayed", sumShown);
+  if (sumShown) await page.click('#marketScenarioCard > summary', { timeout: 3000 });
   const gone = await until(page, () => !document.getElementById('marketScenarioCard').checkVisibility());
   const toExplore = await until(page, () => document.activeElement && document.activeElement.id === 'exploreBtn');
   ok('11.3 closed by its summary: not displayed', gone);
@@ -2137,6 +2139,24 @@ async function check11(browser, file) {
   ok('11.3 Explore lists it, and its tile opens it again: displayed on the dashboard', !!tile && back, { dashEntry, onIt, tile, tapped, back });
   await page.evaluate(() => { document.getElementById('marketScenarioCard').open = false; });
   await until(page, () => document.getElementById('marketScenarioCard').getClientRects().length === 0);
+
+  // 11.6 With #dashBar hidden by the on-screen keyboard (test_phone_inputs.js check 7's path), a card closed by its summary
+  // gives the focus to the verdict's toggle.
+  await page.evaluate(() => window.__test_revealCard('marketScenarioCard'));
+  await settle(page);
+  await page.evaluate(() => {
+    Object.defineProperty(window.visualViewport, 'height', { configurable: true, get: () => window.innerHeight - 300 });
+    window.visualViewport.dispatchEvent(new Event('resize'));
+  });
+  const barGone = await until(page, () => document.getElementById('dashBar').getClientRects().length === 0);
+  const sum6 = await shown(page, '#marketScenarioCard > summary');
+  ok("11.6 the keyboard up: #dashBar not displayed, the open card's summary displayed", barGone && sum6, { barGone, sum6 });
+  if (sum6) await page.click('#marketScenarioCard > summary', { timeout: 3000 });
+  const gone6 = await until(page, () => document.getElementById('marketScenarioCard').getClientRects().length === 0);
+  const toToggle = await until(page, () => document.activeElement === document.querySelector('#planVerdict .banner-toggle'));
+  ok("11.6 closed by its summary with the bar hidden: not displayed, the focus on the verdict's toggle", gone6 && toToggle, { gone6, active: await page.evaluate(() => document.activeElement && (document.activeElement.id || document.activeElement.className)) });
+  await page.evaluate(() => { delete window.visualViewport.height; window.visualViewport.dispatchEvent(new Event('resize')); });
+  await until(page, () => document.getElementById('dashBar').getClientRects().length > 0);
 
   // 11.4 A pinned shelf card, closed, is on the dashboard (a pinned card is never on a shelf).
   await page.evaluate(() => { window.__test_cardLayoutSet('setCardPinned', 'sankeyCard', true); document.getElementById('sankeyCard').open = false; });
