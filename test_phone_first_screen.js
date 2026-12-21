@@ -1902,7 +1902,8 @@ async function check9(browser, file) {
   ok('9.7 its tap: the card screen, #sankeyCard displayed', onIt && (await shown(page, '#sankeyCard')));
   onIt = onIt && (await tapShown(page, '#cardBackBtn')) && (await screenIs(page, 'explore'));
   const hv = await page.evaluate(() => window.__test_cardLayout().prefs.hidden);
-  ok('9.7 ‹ Explore: the preference unchanged (cards.hidden still holds it)', onIt && hv.includes('sankeyCard'), hv);
+  const sOpen = await page.evaluate(() => document.getElementById('sankeyCard').open);
+  ok('9.7 ‹ Explore: the preference unchanged (cards.hidden still holds it), #sankeyCard closed', onIt && hv.includes('sankeyCard') && sOpen === false, { hv, sOpen });
   if (onIt) await tapShown(page, '#exploreBackBtn');
   onIt = onIt && (await screenIs(page, 'dashboard'));
   ok('9.7 on the dashboard: #sankeyCard not displayed', onIt && !(await shown(page, '#sankeyCard')));
@@ -1931,6 +1932,28 @@ async function check9(browser, file) {
     !ov0.hidden && onIt && ov1.shown && ov1.draws > ov0.draws, { ov0, onIt, ov1 });
   if (onIt) await tapShown(page, '#cardBackBtn');
   await screenIs(page, 'explore');
+  await page.evaluate(() => window.__test_cardLayoutSet('resetCardLayout'));
+  // The comparison un-checked again, so nothing after this depends on it (the saved scenarios stay, uncompared).
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll('[data-compare]')) {
+      el.checked = false;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    window.__test_flushRender();
+  });
+  const unc = await page.evaluate(() => document.getElementById('overlayCard').hidden && document.getElementById('scenarioCompareCard').hidden);
+  ok('9.7b un-compared after: the overlay and the comparison absent again', unc);
+
+  // 9.7c A shelf card both pinned and hidden by the preference: shown from Explore, then left, it is closed (a hidden card
+  // must not stay open and keep drawing).
+  await page.evaluate(() => { window.__test_cardLayoutSet('setCardPinned', 'marketScenarioCard', true); window.__test_cardLayoutSet('setCardHidden', 'marketScenarioCard', true); });
+  await page.evaluate(() => window.__test_flushRender());
+  onIt = await screenIs(page, 'explore');
+  if (onIt) await clickTile(page, 'marketScenarioCard');
+  onIt = onIt && (await screenIs(page, 'card')) && (await shown(page, '#marketScenarioCard'));
+  onIt = onIt && (await tapShown(page, '#cardBackBtn')) && (await screenIs(page, 'explore'));
+  const msOpen = await page.evaluate(() => document.getElementById('marketScenarioCard').open);
+  ok('9.7c Market scenario pinned and hidden: shown from Explore, then ‹ Explore: closed', onIt && msOpen === false, { onIt, msOpen });
   await page.evaluate(() => window.__test_cardLayoutSet('resetCardLayout'));
 
   // 9.8 The pop-up across 820 px.
@@ -2056,6 +2079,7 @@ async function check10(browser, file) {
   onIt = onIt && (await screenIs(page, 'section')) && (await until(page, () => window.__test_inputSection().open === 'spending'));
   let sv = await sectionView(page);
   ok('10.8 a jump to a Spending field from Explore: the Spending screen, its entry (depth 2), "‹ Explore"', onIt && !!sv.state && sv.state.fp === 'section' && sv.state.depth === 2 && sv.back === '‹ Explore', sv);
+  ok("10.8 .panel-back-name keeps #panelBackBtn's font size", !!sv.nameSize && sv.nameSize === sv.backSize, sv);
   tapped = onIt && (await tapShown(page, '#panelBackBtn'));
   onIt = tapped && (await screenIs(page, 'explore')) && (await entryIs(page, 'explore'));
   const st = await page.evaluate(() => history.state && history.state.depth);
@@ -2344,7 +2368,8 @@ async function check13(browser, file) {
   if (onIt) await page.evaluate(() => window.__test_revealField('spending'));
   onIt = onIt && (await screenIs(page, 'section')) && (await tapShown(page, '#sectionResultsBtn')) && (await screenIs(page, 'dashboard')) && (await entryIs(page, 'dashboard'));
   const d0 = await page.evaluate(() => history.state && history.state.depth);
-  ok('13.9 again, then Results: the dashboard and its entry (depth 0)', onIt && d0 === 0, { onIt, d0 });
+  const f0 = await activeId(page);
+  ok('13.9 again, then Results: the dashboard and its entry (depth 0), the focus on #exploreBtn', onIt && d0 === 0 && f0 === 'exploreBtn', { onIt, d0, f0 });
 
   // 13.7 A card closed by its own summary on its screen: Explore.
   onIt = await openCardTile(page, 'sankeyCard');

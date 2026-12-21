@@ -575,12 +575,13 @@ import { render } from '#country/ui/seam-render';
         closedOffPage(e.el, active);
       }, { capture: true });
     }
-    // Leaving the phone's card screen: a shelf card it showed that is not pinned is closed, which puts it back on the hidden
-    // shelf (its `toggle`, above, places it; phoneScreen is no longer 'card' by then); any other card is left as it is.
+    // Leaving the phone's card screen: a shelf card it showed that is not pinned, or that the person hid (pinned too: a hidden
+    // card must not stay open and keep drawing), is closed, which puts it back on the hidden shelf (its `toggle`, above, places
+    // it; phoneScreen is no longer 'card' by then); any other card is left as it is.
     document.addEventListener('phone-screen-change', (ev) => {
       if (ev.detail?.from !== 'card') return;
       const e = entryOf(ev.detail.card);
-      if (e && e.shelf && e.el.tagName === 'DETAILS' && e.el.open && !pinnedIds().includes(e.id)) {
+      if (e && e.shelf && e.el.tagName === 'DETAILS' && e.el.open && (!pinnedIds().includes(e.id) || isCardHidden(e.id))) {
         closedByCardScreen.add(e.el);
         e.el.open = false;
       }

@@ -900,9 +900,10 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   retargeted by the addendum: before it a tile went to the dashboard, scrolled and flashed); Fill these in next: the card screen,
   `data-open`, the list displayed, `#cardScreenTitle` ("Fill these in next") focused, back on Explore the focus on the `fill`
   tile (9.6, retargeted the same way); a card the person hid by the preference (the cash flow diagram) is still a tile, its tap shows it on the card screen,
-  back on Explore `cards.hidden` still holds it and on the dashboard it is not displayed (9.7, E6); two scenarios compared
+  back on Explore `cards.hidden` still holds it and the card is closed, and on the dashboard it is not displayed (9.7, E6); two scenarios compared
   (saved and checked through the DOM) and the overlay hidden by the preference: its tile opens its card screen, displayed, and
-  the overlay draw count goes up (9.7b); the pop-up
+  the overlay draw count goes up, then un-compared the overlay and the comparison are absent again (9.7b); Market scenario
+  pinned and hidden by the hooks, shown from Explore and left: closed (9.7c); the pop-up
   crossing to 1280 closes, back at 390 the dashboard (9.8); in example mode Goals and Fill these in next are dimmed ("Once you
   enter your numbers") and a tap opens nothing; a goal then Reset from the ⋯ menu while Explore shows: still Explore, the Goals
   line back to "Pick what you want answered" (9.9).
@@ -911,7 +912,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   has no `layout` tile (10.2'); Income from the grid reads "‹ All sections" and goes back to the grid, and Scenarios, the last
   tile, has no Next (10.6); at 1280 the rail's Layout item is displayed and opens `#layoutList` in the docked panel (10.7); on a
   fresh page a jump to a Spending field (`__test_revealField`) while Explore shows: the Spending screen (depth 2, "‹ Explore"),
-  whose back returns to Explore (depth 1) with the focus on `#exploreTitle` (10.8). Check 11 (B2, D11, the tool shelf leaves the
+  whose back returns to Explore (depth 1) with the focus on `#exploreTitle`, `.panel-back-name` at `#panelBackBtn`'s font size (10.8). Check 11 (B2, D11, the tool shelf leaves the
   phone; one page at 390): no `.content > .tool-shelf` and no closed shelf card displayed, the main chart, the timeline table
   and More results displayed (11.1); `__test_revealCard('marketScenarioCard')` opens it, displayed, off the shelf (11.2); closed
   by a click on its summary it is not displayed and the focus goes to `#exploreBtn`; closed by script with the focus on the
@@ -945,7 +946,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   taller than the title) and the title not cut or ellipsised, and on the Methodology screen (taller than the window: the US
   plan optimizer's card is not) a `page.mouse.wheel(0, 1500)` leaves the head at its sticky offset (13.8); a jump to a field
   from the Fill screen: the section screen (depth 2, the card's entry replaced), "‹ Explore" back to Explore and its entry,
-  and again with Results: the dashboard, depth 0 (13.9); the ladder switched off by a scripted click on the bracket search's
+  and again with Results: the dashboard, depth 0, the focus on `#exploreBtn` (13.9); the ladder switched off by a scripted click on the bracket search's
   screen: Explore (13.10); widening to 1280 on the card screen: the card closed and `scrollY` unchanged from right after the
   crossing to after it settles (no `keepInView` scroll), `#cardScreenHead` not displayed, no `.phone-card-shown`, the shelf
   displayed, and back at 390 the dashboard (13.11); in example mode `#firstRunBanner` is displayed on the dashboard and not on

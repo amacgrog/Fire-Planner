@@ -1079,7 +1079,7 @@ section or closes the panel; on the phone also shows the section's screen, or th
 card colour with a blue border and text; PR B, D1), the **grid** (the rail as eleven tiles, one per section, under a header with "‹ Results" (`#gridBackBtn`, back to the
 dashboard) and "Edit inputs"; it replaces `<main>`, so no status bar and no example card) and one **section** (the panel:
 a back button (`#panelBackBtn`: "‹ All sections", back to the grid, or "‹ Explore", back to Explore, for a section screen
-shown from Explore; PR B, D10), the section's name, the search bar, and a fixed bottom bar,
+shown from Explore (a `revealField()` from Explore or the card screen; E1)), the section's name, the search bar, and a fixed bottom bar,
 `#sectionNav`: the previous section, Results, the next section) and **Explore** (`#exploreScreen`, the partial
 `exploreScreen.html`, a `<nav>` after the rail inside `.app-body`: "‹ Results" (`#exploreBackBtn`, back to the dashboard), the
 title `#exploreTitle` and a two-column grid of tiles, `#exploreTiles`, filled by `src/shared/ui/layout/explore.js`
@@ -1176,7 +1176,7 @@ saved: every load starts on the dashboard, a first visit included.
   load's own `card` entry with no card shown (the entry left behind by a step back) calls `history.back()`, so the stale entry
   is skipped and the history stays on Explore's.
   **Leaving** (`from === 'card'`, above 820 px too): the class goes, `cardShown` becomes null, and the `phone-screen-change`
-  detail names the card; `card-layout.js` then closes a `<details>` shelf card that is not pinned (`el.open = false`), which
+  detail names the card; `card-layout.js` then closes a `<details>` shelf card that is not pinned, or that the person hid (pinned or not; `el.open = false`), which
   puts it back on the hidden shelf (its `toggle` places it; by then `phoneScreen` is no longer `'card'`; the card is marked in
   a `WeakSet`, `closedByCardScreen`, so that `toggle` skips `keepInView` once and a window widened past 820 px keeps its scroll
   position); the timeline table
@@ -1220,7 +1220,7 @@ saved: every load starts on the dashboard, a first visit included.
 - **The section bar** (`#sectionNav`, the partial `sectionNav.html`, inside `.panel` after the fields, so it is in the
   panel's tab order and is never displayed when the panel is not): `‹ <previous>` · **Results** · `<next> ›`. The order
   is the grid's tiles as shown (`sectionOrder()`: the rail's buttons in DOM order, less Layout, which is not a step on the
-  phone (it opens from Explore; on its screen its index is -1 and both steps hide), and less the sections that
+  phone (it is not on the phone; on its screen, reached only by the test hooks, both steps hide), and less the sections that
   `sectionEmpty()` finds empty: it reads the groups' own `hidden`, which is current, not the buttons' `hidden`, which
   `category-rail.js` updates later from its MutationObserver callback). The first section has no Previous, the last no
   Next (their grid slots stay empty). `paintSectionNav()` names the neighbours (and the `aria-label`s "Previous section:
