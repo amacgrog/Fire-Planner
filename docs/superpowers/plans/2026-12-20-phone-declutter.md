@@ -153,6 +153,8 @@ starts on the first screen at 390×844 (804 < 844), not at 360×780 or 320×640 
 - **The verdict word (owner):** on the phone `#planVerdictWord` is 1.4rem (22.4 px; 13.8 px today, the size of the line under
   it), in the verdict's colour (`--green` / `--amber` / `--red`, the colours of the card's left border). Bold 22.4 px is large
   text, so its contrast floor is 3:1, checked in both themes (check 2.12).
+- **Tight's verdict word uses `--amber-text`, not `--amber`** (Task 2 review): `--amber` is 2.93:1 on the verdict's light
+  background (`#f5f8fb`), under the 3:1 floor; `--amber-text` is `#9a5209` in light and the same as `--amber` in dark.
 - **Goal answers one line each (owner):** on the phone each chosen goal's answer is one line (the existing collapsed style,
   `styles.css:55`, per answer); a tap on an answer opens that one in full, a second tap folds it. The banner chevrons of the
   goal answers and of "Fill these in next" are hidden on the phone and their collapse rules (`styles.css:55-56`) move into a

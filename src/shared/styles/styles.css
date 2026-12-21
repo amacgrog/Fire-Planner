@@ -438,7 +438,8 @@
        verdict shows (.verdict-in-view, plan-status-bar.js), as above 820 px. Each rule is scoped to the dashboard screen with
        the dashboard view (a script or a test that sets data-mobile-view="inputs" by hand shows the panel, the verdict is not
        displayed, and the bar stays in flow and shown); on a section screen the bar keeps its 8 px margin. The retire ages are a
-       line in the verdict (#planVerdictRetire) in place of the chip; the verdict word is larger and in the verdict's colour.
+       line in the verdict (#planVerdictRetire) in place of the chip; the verdict word is larger and in the verdict's colour
+       (Tight in --amber-text: --amber is 2.93:1 on the verdict's light background, under the 3:1 large-text floor).
        Each :has() rule has a selector of its own (a browser without :has drops a whole list). */
     .verdict-retire{display:none}
     @media(max-width:820px){
@@ -449,6 +450,6 @@
       .verdict-retire{display:block;font-weight:700;color:var(--ink2);margin-top:2px}
       .verdict-word{font-size:1.4rem;line-height:1.2}
       .plan-verdict[data-verdict="comfortable"] .verdict-word{color:var(--green)}
-      .plan-verdict[data-verdict="tight"] .verdict-word{color:var(--amber)}
+      .plan-verdict[data-verdict="tight"] .verdict-word{color:var(--amber-text)}
       .plan-verdict[data-verdict="short"] .verdict-word{color:var(--red)}
     }

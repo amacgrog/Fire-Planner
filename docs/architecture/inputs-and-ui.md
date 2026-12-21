@@ -639,8 +639,9 @@ reports the real state and catches a caller that scrolls to a card next. The ret
 `#planVerdictRetire` ("Retire at 55 · 53", A then B; "Retire at 55" single; written by each `render.js` beside
 `#dashRetireAge`), displayed at 820 px and under only and kept when the verdict is collapsed; `#dashRetireChip` is not
 displayed there (above 820 px the chip shows and the line does not). The verdict word is 1.4rem on the phone, in the
-verdict's colour (`--green` / `--amber` / `--red` from `data-verdict`; bold 22.4 px is large text, 3:1 contrast, checked in
-both themes); above 820 px it is unchanged (13.8 px, `--ink2`). On a section screen the phone keeps the bar pinned at the
+verdict's colour from `data-verdict`: `--green` (Comfortable), `--amber-text` (Tight: `--amber` is 2.93:1 on the light
+verdict background, under the floor) and `--red` (Short); bold 22.4 px is large text, 3:1 contrast, checked for all three in
+both themes; above 820 px it is unchanged (13.8 px, `--ink2`). On a section screen the phone keeps the bar pinned at the
 top, with the section's header and search bar stuck under it
 (`syncPlanStatusOffsets`, `--mobile-sticky-h`; the bar has a ResizeObserver that re-runs it, because its "Updated just now"
 line changes its height). The observer runs after layout and before paint, so every painted frame of that line's 0.3 s
@@ -1022,7 +1023,8 @@ saved: every load starts on the dashboard, a first visit included.
   to a card in the same tick) and returns at once when it is already showing. Showing the dashboard calls `render()` (the
   charts measure 0 while `.content` is hidden); every switch re-measures the sticky offsets and scrolls the window to the
   top, the dashboard included (phone first screen, owner: Results, the back gesture and the status bar tap land on the
-  verdict; the status bar tap's `scrollIntoView` and `revealCard`'s scroll run after it). On the way back to the dashboard
+  verdict; the status bar tap's `scrollIntoView` and `revealCard`'s scroll run after it). So a window narrowed across 820 px
+  from a section (`layout-listeners.js` shows the dashboard) also lands at scroll 0. On the way back to the dashboard
   `plan-status-bar.js` corrects the bar's stale `.verdict-in-view` and rebuilds its observer (the first screen, above). `'section'` with no open section shows the grid. Once the screen changed (after
   `data-phone-screen` is written, above 820 px too) it dispatches `phone-screen-change` on `document`, `detail: { screen,
   from }` (the ⋯ menu closes on it; the back gesture changes the screen with no click).

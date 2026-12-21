@@ -813,14 +813,16 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   visibility waited for, since it switches at the end of a 0.2 s fade): at scroll 0 the bar has `verdict-in-view` and is
   hidden, the verdict word's top 110 px or less (2.1); the bar's bottom margin is minus its `offsetHeight` (2.2); wheeled past
   the verdict the bar shows at the top, wheeled back it hides (2.3); with the verdict's bottom 1 px below the bar's height the
-  bar's class changes at most once over 30 frames (2.4); a tap on the shown bar lands the tiles in the window (2.5); on a
+  bar's class changes at most once over 30 frames, and the phone's root margin is the bar alone (`verdict-in-view` set at the
+  bar's height + 1, absent at − 1) (2.4); a tap on the shown bar lands the tiles in the window (2.5); on a
   section screen the bar is shown with its 8 px margin and the sticky header under it (2.6); `#planVerdictRetire` reads
   "Retire at A · B", single "Retire at A", kept when the verdict is collapsed, and the chip is not displayed (2.7); at 320×640
   the verdict word's top 110 px or less (2.8); at 1280 the chip and not the line, the desktop margin, and the root margin
   counts the stuck top bar (the verdict 1 px under the top bar and the bar hides it, 1 px under the top bar only shows it)
   (2.9); back from a section the bar's opacity is 0 in the first frame (2.10); the inputs view set by hand keeps the bar in
-  flow and shown (2.11); the verdict word 22.4 px in `--green` with a contrast of 3:1 or more in both themes, 13.8 px in
-  `--ink2` at 1280 (2.12); Results and the back gesture from the longest section scrolled 900 land at scroll 0 with the
+  flow and shown (2.11); the verdict word 22.4 px in `--green`, and with `data-verdict` set by hand each verdict's word in its
+  variable (`--green`, `--amber-text`, `--red`) with a contrast of 3:1 or more, in both themes (the two passes asserted to be
+  different themes), 13.8 px in `--ink2` at 1280 (2.12); Results and the back gesture from the longest section scrolled 900 land at scroll 0 with the
   verdict first and the bar hidden, then shown once scrolled past (2.13); the status bar tap from a scrolled section lands on
   the tiles (2.14).
 - `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —

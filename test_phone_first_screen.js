@@ -378,6 +378,37 @@ const wordLook = (page) => page.evaluate(() => {
     ratio: (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05), theme: document.documentElement.dataset.theme || '' };
 });
 
+// Puts the verdict's bottom at the bar's height + d (phone), settles, and reads the class once the observer has delivered.
+async function phoneVerdictAt(page, d) {
+  await flushVerdict(page);
+  await page.evaluate((dd) => {
+    const bar = document.getElementById('planStatusBar'), v = document.getElementById('planVerdict');
+    window.scrollTo(0, v.getBoundingClientRect().bottom + window.scrollY - (bar.offsetHeight + dd));
+  }, d);
+  await settle(page);
+  await flushVerdict(page);
+  return page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve({
+    inView: document.getElementById('planStatusBar').classList.contains('verdict-in-view'),
+    verdictBottom: document.getElementById('planVerdict').getBoundingClientRect().bottom,
+    barH: document.getElementById('planStatusBar').offsetHeight, topbarH: document.querySelector('.topbar').offsetHeight, scrollY: window.scrollY })))));
+}
+// The verdict word's colour for each verdict (data-verdict set by hand: a CSS check), against the variable meant for it.
+const VERDICT_VARS = { comfortable: '--green', tight: '--amber-text', short: '--red' };
+const verdictColours = (page) => page.evaluate((vars) => {
+  const box = document.getElementById('planVerdict'), word = document.getElementById('planVerdictWord'), was = box.dataset.verdict;
+  const probe = (v) => { const el = document.createElement('span'); el.style.color = `var(${v})`; document.body.appendChild(el); const c = getComputedStyle(el).color; el.remove(); return c; };
+  const rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number);
+  const lum = (c) => { const [r, g, b] = rgb(c).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const out = {};
+  for (const [verdict, v] of Object.entries(vars)) {
+    box.dataset.verdict = verdict;
+    const color = getComputedStyle(word).color, bg = getComputedStyle(box).backgroundColor, l1 = lum(color), l2 = lum(bg);
+    out[verdict] = { color, want: probe(v), bg, size: getComputedStyle(word).fontSize, ratio: (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05) };
+  }
+  box.dataset.verdict = was;
+  return { theme: document.documentElement.dataset.theme || '', out };
+}, VERDICT_VARS);
+
 async function check2(browser, file) {
   console.log(`\n${file}: check 2 (the status bar hides while the verdict shows, the retire ages in the verdict)`);
   let { context, page, errors } = await openPhone(browser, file);
@@ -406,12 +437,12 @@ async function check2(browser, file) {
   ok('2.3 wheeled back to 0 the bar is hidden again', hiddenAgain, await barState(page));
 
   // 2.4 No flip at the observer's line: the verdict's bottom 1 px below the bar's height.
-  const flips = await page.evaluate(() => new Promise((resolve) => {
+  const scrollTarget = await page.evaluate(() => {
     const bar = document.getElementById('planStatusBar'), v = document.getElementById('planVerdict');
     const target = v.getBoundingClientRect().bottom + window.scrollY - (bar.offsetHeight + 1);
     window.scrollTo(0, target);
-    resolve(target);
-  }));
+    return target;
+  });
   await settle(page);
   const flip = await page.evaluate(() => new Promise((resolve) => {
     const bar = document.getElementById('planStatusBar');
@@ -421,7 +452,13 @@ async function check2(browser, file) {
     const tick = () => { if (++frames < 30) requestAnimationFrame(tick); else { mo.disconnect(); resolve({ n, verdictBottom: document.getElementById('planVerdict').getBoundingClientRect().bottom, barH: bar.offsetHeight }); } };
     requestAnimationFrame(tick);
   }));
-  ok('2.4 at the verdict\'s edge the bar\'s class changes at most once over 30 frames', flip.n <= 1, { ...flip, scrolledTo: flips });
+  ok('2.4 at the verdict\'s edge the bar\'s class changes at most once over 30 frames', flip.n <= 1, { ...flip, scrolledTo: scrollTarget });
+  // The phone's root margin is the bar's height alone (the top bar scrolls away): the verdict's bottom 1 px below it is in
+  // view, 1 px above it is not.
+  for (const [d, want] of [[1, true], [-1, false]]) {
+    const st = await phoneVerdictAt(page, d);
+    ok(`2.4 the verdict's bottom at the bar's height ${d > 0 ? '+' : '−'} 1: verdict-in-view ${want ? 'set' : 'absent'} (the root margin is the bar alone)`, st.inView === want, st);
+  }
 
   // 2.5 A tap on the shown bar lands the tiles in the window.
   await wheelPastVerdict(page);
@@ -497,15 +534,23 @@ async function check2(browser, file) {
   // 2.12 The verdict word: larger and in its colour, contrast 3:1 or more, light and dark.
   ({ context, page, errors } = await openPhone(browser, file));
   await endExample(page);
+  const themes = [];
   for (const theme of ['first', 'second']) {
     if (theme === 'second') {
       const opened = await openMenu(page);
       if (opened) await page.click('#themeToggleBtn');
     }
     const w = await wordLook(page);
+    themes.push(w.theme);
     ok(`2.12 the verdict word is 22.4px in --green, contrast 3:1 or more (${theme} theme: ${w.theme || 'light'})`,
       w.verdict === 'comfortable' && w.size === '22.4px' && w.color === w.green && w.ratio >= 3, w);
+    const all = await verdictColours(page);
+    for (const [verdict, c] of Object.entries(all.out)) {
+      ok(`2.12 ${verdict}: the word in ${VERDICT_VARS[verdict]}, 22.4px, contrast 3:1 or more (${theme} theme: ${all.theme || 'light'})`,
+        c.color === c.want && c.size === '22.4px' && c.ratio >= 3, c);
+    }
   }
+  ok('2.12 the second pass is in the other theme', themes[0] !== themes[1], themes);
   await closePage(context, errors, `${file}, 2.12`);
 
   // 2.13 Results and the back gesture go back to the top, the verdict first.
