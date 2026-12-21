@@ -1,6 +1,6 @@
 // UI check of the phone's first screen (the phone first-screen declutter, PR A), both planners at phone widths: the top bar in
 // one row with its ⋯ menu (checks 1.x); the status bar hidden while the verdict shows, the retire ages in the verdict
-// (checks 2.x); the goal chips in a pop-up opened by "Goals ✎", the goal answers one line each (checks 3.x); "Fill these in next" in one line (checks 4.x); the metric tiles two to a row, compact, each tile's detail in a row of its own behind a tap (checks 5.x); the chart card's secondary controls behind "Chart options", its subtitle one line, the view toggle in one row and the plot's pads (checks 6.x); the first screen's target, the widths and the unchanged desktop (checks 7.x). Not preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real first visit, which starts on the dashboard. Not in HOLD_OFF: a check that reads the guidance card, the
+// (checks 2.x); the goal chips in a pop-up opened by "Goals ✎", the goal answers one line each (checks 3.x); "Fill these in next" in one line (checks 4.x); the metric tiles two to a row, compact, each tile's detail in a row of its own behind a tap (checks 5.x); the chart card's secondary controls behind "Chart options", its subtitle one line, the view toggle in one row and the plot's pads (checks 6.x); the first screen's target, the widths and the unchanged desktop (checks 7.x). PR B (Explore): the dashboard's two-button bar (Edit inputs and Explore) and the Explore screen, its history, focus, cover and crossing (checks 8.x). Not preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real first visit, which starts on the dashboard. Not in HOLD_OFF: a check that reads the guidance card, the
 // goal answers or the chips calls __test_flushGuidance() after __test_flushRender().
 // In CI through `npm run test:ui`; run alone with `npm run build && node test_phone_first_screen.js`.
 const { chromium } = require('playwright');
@@ -1590,6 +1590,158 @@ async function check7(browser, file) {
   await closePage(context, errors, `${file}, 7.3`);
 }
 
+// --- Check 8: the dashboard's two-button bar and the Explore screen (B1) ---
+
+// Waits until the phone shows a screen (the test hook's phoneScreen), or until the history's own entry names it (the back
+// steps are asynchronous). entryIs is asserted only on a path made by the screens' own buttons and the back gesture.
+const screenIs = (page, s) => until(page, (x) => window.__test_inputSection().phone === x, s);
+const entryIs = (page, s) => until(page, (x) => history.state && history.state.fp === x, s);
+// The tiles of #exploreTiles (Task 2 builds them): key, dimmed, name, line and box.
+const tiles = (page) => page.evaluate(() => [...document.querySelectorAll('#exploreTiles .explore-tile')].map((t) => {
+  const r = t.getBoundingClientRect(), name = t.querySelector('[id^="exploreName-"]'), line = t.querySelector('[id^="exploreLine-"]');
+  return { key: t.dataset.explore, off: t.getAttribute('aria-disabled') === 'true', name: name ? name.textContent.trim() : '', line: line ? line.textContent.trim() : '', left: r.left, top: r.top, height: r.height };
+}));
+
+// 8.1 at one width: the bar and its two buttons, side by side, equal, 44 px, inside the window, each label on one line.
+async function dashBarAt(page, width) {
+  const b = await page.evaluate(() => {
+    const bar = document.getElementById('dashBar');
+    const one = (id) => {
+      const el = document.getElementById(id);
+      if (!el) return null;
+      const r = el.getBoundingClientRect(), cs = getComputedStyle(el), icon = el.querySelector('.rail-icon');
+      const text = [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+      let label = 0, labelH = 0;
+      if (text) { const rg = document.createRange(); rg.selectNodeContents(text); const lr = rg.getBoundingClientRect(); label = lr.width; labelH = lr.height; }
+      const lh = cs.lineHeight === 'normal' ? parseFloat(cs.fontSize) * 1.2 : parseFloat(cs.lineHeight);
+      const room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (icon ? icon.getBoundingClientRect().width : 0) - parseFloat(cs.columnGap || cs.gap || 0);
+      return { shown: el.checkVisibility(), top: r.top, left: r.left, right: r.right, width: r.width, height: r.height, sw: el.scrollWidth, cw: el.clientWidth, label, labelH, lh, room };
+    };
+    const br = bar ? bar.getBoundingClientRect() : null;
+    return {
+      bar: bar ? bar.checkVisibility() : null, barTop: br && br.top, win: window.innerWidth, winH: window.innerHeight,
+      edit: one('editInputsBtn'), explore: one('exploreBtn'),
+      barH: document.documentElement.style.getPropertyValue('--phone-bar-h'),
+    };
+  });
+  const e = b.edit, x = b.explore;
+  ok(`8.1 #dashBar is displayed (${width} px)`, b.bar === true, b.bar);
+  ok(`8.1 #editInputsBtn and #exploreBtn are displayed (${width} px)`, !!e && !!x && e.shown && x.shown, { e, x });
+  if (!e || !x) return;
+  ok(`8.1 the two buttons share a top, widths within 1 px (${width} px)`, Math.abs(e.top - x.top) < 0.5 && Math.abs(e.width - x.width) <= 1, { e, x });
+  ok(`8.1 each button is 44 px or taller (${width} px)`, e.height >= 44 && x.height >= 44, { e: e.height, x: x.height });
+  ok(`8.1 each button is inside the window (${width} px)`, e.left >= 0 && e.right <= b.win && x.left >= 0 && x.right <= b.win, { e, x, win: b.win });
+  for (const [name, s] of [['Edit inputs', e], ['Explore', x]]) {
+    console.log(`  info 8.1 ${width} px "${name}": label ${s.label.toFixed(1)} px, room ${s.room.toFixed(1)} px`);
+    ok(`8.1 "${name}" is one line and not cut (${width} px)`, s.labelH < 1.5 * s.lh && s.sw <= s.cw, s);
+  }
+  const want = Math.ceil(b.winH - b.barTop) + 'px';
+  ok(`8.1 --phone-bar-h is measured from #dashBar (${width} px)`, b.barH === want, { barH: b.barH, want });
+}
+const screenView = (page) => page.evaluate(() => ({
+  phone: window.__test_inputSection().phone,
+  attr: document.getElementById('appBody').dataset.phoneScreen,
+  state: history.state && { fp: history.state.fp, depth: history.state.depth },
+  explore: !!document.getElementById('exploreScreen') && document.getElementById('exploreScreen').checkVisibility(),
+  main: document.querySelector('main').checkVisibility(),
+  dashBar: !!document.getElementById('dashBar') && document.getElementById('dashBar').checkVisibility(),
+  rail: document.getElementById('categoryRail').checkVisibility(),
+  active: document.activeElement && document.activeElement.id,
+  activeText: document.activeElement && document.activeElement.textContent.trim(),
+  back: document.getElementById('exploreBackBtn') && { text: document.getElementById('exploreBackBtn').textContent.replace(/\s+/g, ' ').trim(), h: document.getElementById('exploreBackBtn').getBoundingClientRect().height },
+  scrollY: window.scrollY,
+}));
+// Taps a button when it is displayed; false (no click, so no 30 s wait) when it is not.
+async function tapShown(page, sel) {
+  if (!(await shown(page, sel))) return false;
+  await page.click(sel, { timeout: 3000 });
+  return true;
+}
+
+async function check8(browser, file) {
+  console.log(`\n${file}: check 8 (the two-button bar and the Explore screen)`);
+  let { context, page, errors } = await openPhone(browser, file);
+  await endExample(page);
+  await dashBarAt(page, 390);
+  await page.setViewportSize({ width: 320, height: 844 });
+  await until(page, () => window.innerWidth === 320);
+  await settle(page);
+  await dashBarAt(page, 320);
+  await page.setViewportSize(PHONE);
+  await until(page, () => window.innerWidth === 390);
+  await settle(page);
+
+  // 8.2 Explore opens its screen, a depth-1 entry, the title focused.
+  let tapped = await tapShown(page, '#exploreBtn');
+  let onIt = tapped && (await screenIs(page, 'explore')) && (await entryIs(page, 'explore'));
+  await settle(page);
+  let v = await screenView(page);
+  ok('8.2 Explore shows the Explore screen: phoneScreen, data-phone-screen and the history entry { fp: explore, depth: 1 }',
+    onIt && v.attr === 'explore' && !!v.state && v.state.fp === 'explore' && v.state.depth === 1, v);
+  ok('8.2 #exploreScreen displayed; main, #dashBar and #categoryRail not', v.explore && !v.main && !v.dashBar && !v.rail, v);
+  ok('8.2 the focus is on #exploreTitle, "Explore"', v.active === 'exploreTitle' && v.activeText === 'Explore', v);
+  ok('8.2 #exploreBackBtn reads "‹ Results" and is 38 px or taller', !!v.back && v.back.text === '‹ Results' && v.back.h >= 38, v.back);
+  ok('8.2 scrolled to the top, no page overflow', v.scrollY === 0 && !(await overflow(page)), v.scrollY);
+
+  // 8.3 ‹ Results goes back to the dashboard, the focus on Explore.
+  tapped = await tapShown(page, '#exploreBackBtn');
+  onIt = tapped && (await screenIs(page, 'dashboard')) && (await entryIs(page, 'dashboard'));
+  v = await screenView(page);
+  ok('8.3 ‹ Results: the dashboard, its entry, the focus on #exploreBtn, #dashBar displayed', onIt && v.active === 'exploreBtn' && v.dashBar, v);
+
+  // 8.6 Crossing 820 px on Explore: the desktop unchanged; narrowing again lands on the dashboard.
+  tapped = await tapShown(page, '#exploreBtn');
+  onIt = tapped && (await screenIs(page, 'explore'));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const hid = await until(page, () => document.getElementById('dashBar') && document.getElementById('dashBar').hidden === true);
+  await settle(page);
+  v = await screenView(page);
+  ok('8.6 Explore, then 1280: #exploreScreen and #dashBar not displayed, main displayed, #dashBar.hidden', onIt && hid && !v.explore && !v.dashBar && v.main, { onIt, hid, v });
+  await page.setViewportSize(PHONE);
+  const dash = await screenIs(page, 'dashboard');
+  const barBack = await until(page, () => !!document.getElementById('dashBar') && document.getElementById('dashBar').checkVisibility());
+  ok('8.6 back at 390: the dashboard, #dashBar displayed', dash && barBack, await screenView(page));
+  await closePage(context, errors, `${file}, 8.1-8.3, 8.6`);
+
+  // 8.4 The back gesture, on a fresh page: no stale entry piles up.
+  ({ context, page, errors } = await openPhone(browser, file));
+  await endExample(page);
+  tapped = await tapShown(page, '#exploreBtn');
+  onIt = tapped && (await screenIs(page, 'explore')) && (await entryIs(page, 'explore'));
+  // No step back without an Explore entry: it would leave the page.
+  if (onIt) await page.goBack();
+  const backDash = onIt && (await screenIs(page, 'dashboard'));
+  v = await screenView(page);
+  ok('8.4 the back gesture from Explore: the dashboard, the focus on #exploreBtn', onIt && backDash && v.active === 'exploreBtn', v);
+  const len1 = await page.evaluate(() => history.length);
+  tapped = await tapShown(page, '#exploreBtn');
+  onIt = tapped && (await screenIs(page, 'explore'));
+  tapped = tapped && (await tapShown(page, '#exploreBackBtn'));
+  const entry = tapped && (await screenIs(page, 'dashboard')) && (await entryIs(page, 'dashboard'));
+  const len2 = await page.evaluate(() => history.length);
+  ok('8.4 a second Explore and ‹ Results: the dashboard entry, history.length unchanged', onIt && entry && len1 === len2, { onIt, entry, len1, len2 });
+
+  // 8.5 The review walk's pill covers the bar: both buttons hide, and come back when it closes.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  tapped = await tapShown(page, '#reviewEstimatesBtn');
+  const walking = tapped && (await screenIs(page, 'section')) && (await shown(page, '#reviewNav'));
+  if (walking) await page.goBack();
+  const walkDash = walking && (await screenIs(page, 'dashboard'));
+  const cov = await page.evaluate(() => ({ hidden: document.getElementById('dashBar') && document.getElementById('dashBar').hidden, edit: document.getElementById('editInputsBtn').checkVisibility(), explore: !!document.getElementById('exploreBtn') && document.getElementById('exploreBtn').checkVisibility() }));
+  ok('8.5 the walk open on the dashboard: #dashBar.hidden, neither button displayed', walking && walkDash && cov.hidden === true && !cov.edit && !cov.explore, { walking, walkDash, cov });
+  tapped = await tapShown(page, '#reviewNavClose');
+  const both = tapped && (await until(page, () => document.getElementById('editInputsBtn').checkVisibility() && !!document.getElementById('exploreBtn') && document.getElementById('exploreBtn').checkVisibility()));
+  ok('8.5 the walk closed: both buttons displayed again', both, { tapped });
+  await closePage(context, errors, `${file}, 8.4-8.5`);
+
+  // 8.6 A page loaded at 1280: no tiles, no bar.
+  ({ context, page, errors } = await openPhone(browser, file, { width: 1280, height: 900 }));
+  const desk = await page.evaluate(() => ({ tiles: document.getElementById('exploreTiles') ? document.getElementById('exploreTiles').children.length : null, bar: !!document.getElementById('dashBar') && document.getElementById('dashBar').checkVisibility() }));
+  ok('8.6 loaded at 1280: #exploreTiles is empty, #dashBar not displayed', desk.tiles === 0 && !desk.bar, desk);
+  ok('8.6 loaded at 1280: no tiles', (await tiles(page)).length === 0);
+  await closePage(context, errors, `${file}, 8.6 1280`);
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -1601,6 +1753,7 @@ async function check7(browser, file) {
       await check5(browser, file);
       await check6(browser, file);
       await check7(browser, file);
+      await check8(browser, file);
     }
   } finally {
     await browser.close();

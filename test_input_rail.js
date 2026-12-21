@@ -854,8 +854,8 @@ async function checks23to26(browser, file) {
       window.dispatchEvent(new Event('resize'));
       window.visualViewport?.dispatchEvent(new Event('scroll'));
     });
-    const idle = await page.evaluate(() => ({ writes: window.__editInputsWrites, h: document.documentElement.style.getPropertyValue('--phone-bar-h'), hidden: document.getElementById('editInputsBtn').hidden }));
-    ok('26. above 820 px a render, a resize and a viewport scroll do not write --phone-bar-h (0px, the button hidden)', idle.writes === 0 && idle.h === '0px' && idle.hidden === true, idle);
+    const idle = await page.evaluate(() => ({ writes: window.__editInputsWrites, h: document.documentElement.style.getPropertyValue('--phone-bar-h'), hidden: document.getElementById('dashBar').hidden }));
+    ok('26. above 820 px a render, a resize and a viewport scroll do not write --phone-bar-h (0px, the bar hidden)', idle.writes === 0 && idle.h === '0px' && idle.hidden === true, idle);
     ok(`no page errors (checks 25-26, ${file})`, page._errors.length === 0, page._errors);
     await context.close();
   }

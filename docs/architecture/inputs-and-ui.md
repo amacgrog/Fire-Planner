@@ -585,7 +585,7 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   field plus each `mcp: true` entry), so a new field needs no MCP edit. A number entry's `min` / `max` are its MCP limits
   (`mcpAccepts`). After its writes the tool runs the `onInput` / `onChange` hook of each field it wrote (a rejected value
   runs none), after all the writes, so MCP goes through the same clamps as typing.
-- The phone layout (820 px and under) is three screens, the dashboard, the section grid and one section
+- The phone layout (820 px and under) is four screens, the dashboard, the section grid, one section and Explore
   (`#appBody[data-phone-screen]`, with `#workspace[data-mobile-view]` as the switch the CSS reads; "The phone's screens"
   below): not part of `state` or a scenario export, and not saved. Canvas-based charts measure their container via
   `getBoundingClientRect()`, which is zero/stale while hidden, so showing the dashboard always calls `render()` again to
@@ -1053,16 +1053,21 @@ open section waits its full 30 s timeout: open the section first (`__test_openSe
 
 *Hooks* (`src/shared/ui/install-test-hooks.js`): `__test_revealField(id)`; `__test_openSection(key | null)` (opens a
 section or closes the panel; on the phone also shows the section's screen, or the dashboard for `null`);
-`__test_inputSection()` (`{ open, last, showAll, phone }`); `__test_phoneScreen('dashboard' | 'grid' | 'section')`.
+`__test_inputSection()` (`{ open, last, showAll, phone }`); `__test_phoneScreen('dashboard' | 'grid' | 'section' | 'explore')`.
 
-**The phone's screens** (`src/shared/ui/layout/mobile-view.js`, 820 px and under). The page is one of three screens,
-`phoneScreen`, written to `#appBody[data-phone-screen]`: the **dashboard** (the results, with a fixed "Edit inputs" button,
-`#editInputsBtn`), the **grid** (the rail as twelve tiles under a header with "‹ Results" (`#gridBackBtn`, back to the
+**The phone's screens** (`src/shared/ui/layout/mobile-view.js`, 820 px and under). The page is one of four screens,
+`phoneScreen`, written to `#appBody[data-phone-screen]`: the **dashboard** (the results, with a fixed bottom bar, `#dashBar`
+(`class="dash-bar phone-bar"`), of two equal buttons: "Edit inputs", `#editInputsBtn`, blue, and "Explore", `#exploreBtn`, the
+card colour with a blue border and text; PR B, D1), the **grid** (the rail as twelve tiles under a header with "‹ Results" (`#gridBackBtn`, back to the
 dashboard) and "Edit inputs"; it replaces `<main>`, so no status bar and no example card) and one **section** (the panel:
 "‹ All sections" (`#panelBackBtn`, back to the grid), the section's name, the search bar, and a fixed bottom bar,
-`#sectionNav`: the previous section, Results, the next section). Both back buttons are labelled and 40 px tall (the phone
+`#sectionNav`: the previous section, Results, the next section) and **Explore** (`#exploreScreen`, the partial
+`exploreScreen.html`, a `<nav>` after the rail inside `.app-body`: "‹ Results" (`#exploreBackBtn`, back to the dashboard), the
+title `#exploreTitle` and a two-column grid of tiles, `#exploreTiles`, filled by `src/shared/ui/layout/explore.js`
+(`wireExplore()`, wired right after `wirePhoneInputs()`); it replaces `<main>` as the grid does; the partial's sprite holds
+`i-explore` and the tiles' icons; `#dashBar` and `#exploreScreen` are `display:none` above 820 px). Both back buttons are labelled and 40 px tall (the phone
 clean-up, 2026-12-20; before it they were a bare 34 px "‹", and the header held a Results button). `#workspace[data-mobile-view]` stays the switch the CSS reads (`dashboard`, or
-`inputs` for the grid and a section), so code or a test that sets it by hand still shows the panel. `phoneScreen` is not
+`inputs` for the grid, a section and Explore: PR B, D2), so code or a test that sets it by hand still shows the panel. `phoneScreen` is not
 saved: every load starts on the dashboard, a first visit included.
 
 - `showPhoneScreen(screen, { push, focus })` shows a screen **synchronously** (the callers that go to the dashboard scroll
@@ -1102,6 +1107,13 @@ saved: every load starts on the dashboard, a first visit included.
   is `max-height:calc(100dvh - 90px)` and scrolls, above "Edit inputs" (`.topbar.more-open` z-index 40).
 - `setMobileView('dashboard' | 'inputs')` is the internal switch the other modules call (`'inputs'`: the open section's
   screen, else the grid). `switchToDashboardTab()` leaves the grid or a section for the dashboard.
+- **Explore** is a depth-1 history entry, `{ fp: 'explore', depth: 1 }`, like the grid (PR B, D3): `#exploreBtn` shows it and
+  focuses `#exploreTitle`; `#exploreBackBtn` and the back gesture return to the dashboard and focus `#exploreBtn` (D4: a
+  return to the dashboard from Explore focuses `#exploreBtn`, every other return `#editInputsBtn`). `back(target)` serves both
+  depth-1 screens alike: from a depth-2 screen it steps the history back one entry, else it rewrites the entry in place. Every
+  listener in `explore.js` acts only while `isPhone()`: `showPhoneScreen` dispatches `phone-screen-change` above 820 px too
+  (`__test_phoneScreen('explore')` at 1280). A window widened across 820 px on Explore gives the desktop back unchanged;
+  narrowed again it lands on the dashboard (`layout-listeners.js`, `push: false`, so the history entry stays `explore`: known).
 - "Edit inputs" always opens the grid, never the last section (the dashboard's "Change assumptions →" button, which did the
   same, went in the phone clean-up). A tile tap opens its section's screen and never closes a section. "‹ All sections"
   goes to the grid and keeps `openSection`.
@@ -1132,10 +1144,11 @@ saved: every load starts on the dashboard, a first visit included.
   `history.scrollRestoration` is `manual` at 820 px and under, or a step back would put back a scroll position after the
   caller scrolled to a card; above 820 px, where this module pushes no entry, it is `auto` (a desktop reload keeps the
   page's scroll position, as before the rail). `syncScrollRestoration()` sets it at start-up and on every `resize`.
-- **The bottom edge.** `syncPhoneBar()` hides "Edit inputs" and the section bar (both carry the class `phone-bar`; the CSS
+- **The bottom edge.** `syncPhoneBar()` hides the dashboard's bar `#dashBar` (the container, so Edit inputs and Explore always
+  hide together; before PR B it was `#editInputsBtn` itself) and the section bar (both carry the class `phone-bar`; the CSS
   shows each on its own screen) while the review pill (`#reviewNav`) shows, while the on-screen keyboard is up
   (`--keyboard-inset` above 0) and above 820 px, and sets `--phone-bar-h` from whichever `.phone-bar` is displayed
-  (`Math.ceil(innerHeight - top)`, or 0), so a later second bar or button needs no change here: the undo toast, the
+  (`Math.ceil(innerHeight - top)`, or 0; for the dashboard the container's top), so a later second bar or button needs no change here: the undo toast, the
   unusual toast and the dashboard's bottom padding rise by it, so nothing sits under the bar. Every render calls it (`syncReviewNav()`), and so does every viewport
   resize and scroll: above 820 px it returns before any layout read, and the property is written only when its value
   changes (as `syncPanelMaxHeight()` does).

@@ -21,6 +21,7 @@ import { installTestHooks } from './ui/install-test-hooks.js';
 import { wireExportButtons } from '../shared/ui/plans/export-and-print.js';
 import { wireAutosave } from '../shared/ui/plans/autosave.js';
 import { wirePhoneInputs } from '../shared/ui/layout/mobile-view.js';
+import { wireExplore } from '../shared/ui/layout/explore.js';
 import { setMode } from '../shared/ui/charts/chart-view-mode.js';
 import { wireEstimateBadges } from '../shared/ui/inputs/estimate-badges.js';
 import { wireEstimateReview } from '../shared/ui/inputs/estimate-review.js';
@@ -114,6 +115,7 @@ import { wireResetButton } from '../shared/ui/plans/reset-plan.js';
   wireSankeyFullscreen();
   wireFirstRunBanner();
   wirePhoneInputs();
+  wireExplore();
 
   if (hadSavedState) dismissFirstRunBanner();
   syncControls();

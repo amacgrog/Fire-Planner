@@ -1,15 +1,16 @@
-// The phone's screens: the dashboard, the section grid and one section, and their fixed bottom bars ("Edit inputs", Previous · Results · Next)
+// The phone's screens: the dashboard, the section grid, one section and Explore, and their fixed bottom bars ("Edit inputs" and "Explore", Previous · Results · Next)
 
 import { hadSavedState } from '../plans/saved-plan.js';
 import { openSection, sectionEmpty, sectionLabel, setOpenSection } from '../inputs/category-rail.js';
 import { syncPlanStatusOffsets } from './layout-metrics.js';
 import { render } from '#country/ui/seam-render';
 
-  // At 820 px and under the page is one of three screens: the dashboard (the results and a fixed "Edit inputs" button), the
-  // grid of the sections (the rail, laid out as tiles; it replaces <main>) and one section (the panel, with "‹ All sections"
-  // back to the grid at the top and a fixed bar at the bottom: the previous section, Results, the next section). `phoneScreen` is not saved: a load starts on the dashboard. It is written to
+  // At 820 px and under the page is one of four screens: the dashboard (the results and a fixed bar, #dashBar, with "Edit
+  // inputs" and "Explore"), the grid of the sections (the rail, laid out as tiles; it replaces <main>), one section (the
+  // panel, with "‹ All sections" back to the grid at the top and a fixed bar at the bottom: the previous section, Results,
+  // the next section) and Explore (the results menu, #exploreScreen, a grid of tiles; it replaces <main> too). `phoneScreen` is not saved: a load starts on the dashboard. It is written to
   // #appBody's data-phone-screen; #workspace's data-mobile-view stays the internal switch the CSS reads ('dashboard', or
-  // 'inputs' for the grid and a section), so a test or a caller that sets it by hand still shows the panel. Above 820 px
+  // 'inputs' for the grid, a section and Explore), so a test or a caller that sets it by hand still shows the panel. Above 820 px
   // no CSS reads either attribute.
   export let phoneScreen = 'dashboard';
   // The history entries this module pushes are { fp: screen, depth, load }: depth counts this module's entries under and
@@ -59,7 +60,7 @@ import { render } from '#country/ui/seam-render';
     // verdict; a caller that shows a card scrolls there after this).
     window.scrollTo(0, 0);
     if (push && screen !== 'dashboard') {
-      const depth = screen === 'grid' || from === 'dashboard' ? 1 : 2;
+      const depth = screen === 'grid' || screen === 'explore' || from === 'dashboard' ? 1 : 2;
       history.pushState({ fp: screen, depth, load: loadToken }, '');
     }
     screenChanged(screen, from);
@@ -67,7 +68,9 @@ import { render } from '#country/ui/seam-render';
     if (screen === 'grid') {
       focusQuiet(from === 'section' && openSection ? document.querySelector(`#categoryRail button[data-cat="${openSection}"]`) : document.getElementById('gridTitle'));
     } else if (screen === 'section') focusQuiet(document.getElementById('panelSectionTitle'));
-    else focusQuiet(document.getElementById('editInputsBtn'));
+    else if (screen === 'explore') focusQuiet(document.getElementById('exploreTitle'));
+    // Back on the dashboard: the button that left it (Explore), else Edit inputs.
+    else focusQuiet(document.getElementById(from === 'explore' ? 'exploreBtn' : 'editInputsBtn'));
   }
   // A step back by a button or by code: show the target now, then bring the history into line. history.go(0) reloads the
   // page, so it is never called.
@@ -76,9 +79,11 @@ import { render } from '#country/ui/seam-render';
     const st = ownState(leaving);
     showPhoneScreen(target, { push: false });
     if (!st) return;
-    if (target === 'grid') {
+    // Both depth-1 screens (the grid and Explore): one step back from a depth-2 screen shown from them, else the entry is
+    // rewritten in place.
+    if (target === 'grid' || target === 'explore') {
       if (st.depth === 2) history.go(-1);
-      else history.replaceState({ fp: 'grid', depth: 1, load: loadToken }, '');
+      else history.replaceState({ fp: target, depth: 1, load: loadToken }, '');
     } else if (target === 'dashboard' && st.depth > 0) history.go(-st.depth);
   }
   // The internal switch every caller uses: 'dashboard', or 'inputs' (a section's screen when one is open, else the grid).
@@ -93,34 +98,34 @@ import { render } from '#country/ui/seam-render';
   export function switchToDashboardTab() {
     if (phoneScreen !== 'dashboard') setMobileView('dashboard');
   }
-  // The two fixed bottom bars (class phone-bar): "Edit inputs" on the dashboard and #sectionNav on a section screen (CSS
-  // displays each on its screen only). Both are hidden while the review pill shows (it sits there too) and while the
+  // The two fixed bottom bars (class phone-bar): #dashBar ("Edit inputs" and "Explore", hidden together) on the dashboard
+  // and #sectionNav on a section screen (CSS displays each on its screen only). Both are hidden while the review pill shows (it sits there too) and while the
   // on-screen keyboard is up (a field is being typed in), and above 820 px; #sectionNav also under the test-only show-all
   // global, whose root scripts load at 390 px on a section screen and must not find a bar over the window's bottom. The
   // toasts and the dashboard's bottom padding rise by the displayed bar's distance from the window's bottom to its top
   // (--phone-bar-h), 0 when none is displayed. On a section screen it also repaints the bar's labels.
   export function syncPhoneBar() {
-    const btn = document.getElementById('editInputsBtn'),
+    const bar = document.getElementById('dashBar'),
       nav = document.getElementById('sectionNav');
-    if (!btn && !nav) return;
+    if (!bar && !nav) return;
     const review = document.getElementById('reviewNav'),
       inset = parseFloat(document.documentElement.style.getPropertyValue('--keyboard-inset')) || 0;
     const root = document.documentElement.style;
     // Above 820 px (every render calls this): no layout read, nothing painted, and the property is written once.
     if (!phone()) {
-      if (btn && !btn.hidden) btn.hidden = true;
+      if (bar && !bar.hidden) bar.hidden = true;
       if (nav && !nav.hidden) nav.hidden = true;
       if (root.getPropertyValue('--phone-bar-h') !== '0px') root.setProperty('--phone-bar-h', '0px');
       return;
     }
     const covered = (review && !review.hidden) || inset > 0;
-    if (btn && btn.hidden !== covered) btn.hidden = covered;
+    if (bar && bar.hidden !== covered) bar.hidden = covered;
     const navHidden = covered || globalThis.__testShowAllSections === true;
     if (nav && nav.hidden !== navHidden) nav.hidden = navHidden;
     paintSectionNav();
     // A fixed element has no offsetParent: whether it is displayed is whether it has a box.
-    const bar = [...document.querySelectorAll('.phone-bar')].find((el) => el.getClientRects().length > 0);
-    const h = bar ? Math.ceil(window.innerHeight - bar.getBoundingClientRect().top) + 'px' : '0px';
+    const shownBar = [...document.querySelectorAll('.phone-bar')].find((el) => el.getClientRects().length > 0);
+    const h = shownBar ? Math.ceil(window.innerHeight - shownBar.getBoundingClientRect().top) + 'px' : '0px';
     if (root.getPropertyValue('--phone-bar-h') !== h) root.setProperty('--phone-bar-h', h);
   }
   // The bar's order: the grid's tiles as shown (the rail's buttons in DOM order, Layout last), less the sections with
@@ -183,6 +188,8 @@ import { render } from '#country/ui/seam-render';
     if (body) body.dataset.phoneScreen = start;
     if (workspace) workspace.dataset.mobileView = start === 'dashboard' ? 'dashboard' : 'inputs';
     document.getElementById('editInputsBtn')?.addEventListener('click', () => showPhoneScreen('grid'));
+    document.getElementById('exploreBtn')?.addEventListener('click', () => showPhoneScreen('explore'));
+    document.getElementById('exploreBackBtn')?.addEventListener('click', () => back('dashboard'));
     document.getElementById('gridBackBtn')?.addEventListener('click', () => back('dashboard'));
     document.getElementById('panelBackBtn')?.addEventListener('click', () => back('grid'));
     document.getElementById('sectionResultsBtn')?.addEventListener('click', () => back('dashboard'));

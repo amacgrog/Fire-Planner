@@ -577,33 +577,33 @@ async function suite(browser, file) {
   await page.click('#gridBackBtn');
   ok('4. (the grid\'s back arrow after that still lands on the dashboard)', (await screen(page)).phone === 'dashboard');
 
-  // 7. The bottom edge: the toasts above the button.
-  const btnBox = await box(page, '#editInputsBtn');
+  // 7. The bottom edge: the toasts above the bar (#dashBar: Edit inputs and Explore).
+  const btnBox = await box(page, '#dashBar');
   page.once('dialog', (d) => d.accept());
   await page.click('#topbarMoreBtn'); // Reset is in the ⋯ menu
   await page.click('#resetBtn');
   await page.waitForFunction(() => !document.getElementById('undoToast').hidden);
-  ok('7. the undo toast does not overlap "Edit inputs"', !overlaps(await box(page, '#undoToast'), btnBox), { toast: await box(page, '#undoToast'), btnBox });
+  ok('7. the undo toast does not overlap the bar', !overlaps(await box(page, '#undoToast'), btnBox), { toast: await box(page, '#undoToast'), btnBox });
   await page.evaluate(() => { document.getElementById('undoToast').hidden = true; document.getElementById('unusualToast').hidden = false; });
-  ok('7. the unusual toast does not overlap "Edit inputs"', !overlaps(await box(page, '#unusualToast'), btnBox), { toast: await box(page, '#unusualToast'), btnBox });
+  ok('7. the unusual toast does not overlap the bar', !overlaps(await box(page, '#unusualToast'), btnBox), { toast: await box(page, '#unusualToast'), btnBox });
   await page.evaluate(() => { document.getElementById('unusualToast').hidden = true; });
-  // The keyboard (a dashboard field typed in) hides it.
+  // The keyboard (a dashboard field typed in) hides the bar.
   await page.evaluate(() => {
     Object.defineProperty(window.visualViewport, 'height', { configurable: true, get: () => window.innerHeight - 300 });
     window.visualViewport.dispatchEvent(new Event('resize'));
   });
-  ok('7. with the on-screen keyboard up, "Edit inputs" is hidden', !(await shown(page, '#editInputsBtn')));
+  ok('7. with the on-screen keyboard up, "Edit inputs" and "Explore" are hidden', !(await shown(page, '#editInputsBtn')) && !(await shown(page, '#exploreBtn')));
   await page.evaluate(() => {
     delete window.visualViewport.height;
     window.visualViewport.dispatchEvent(new Event('resize'));
   });
-  ok('7. ... and shows again when it goes down', await shown(page, '#editInputsBtn'));
+  ok('7. ... and both show again when it goes down', (await shown(page, '#editInputsBtn')) && (await shown(page, '#exploreBtn')));
 
   // The review walk: the button is hidden while the pill shows; three Next steps add one history entry.
   await endExample(page);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.click('#reviewEstimatesBtn');
-  ok('7. the review pill shows and "Edit inputs" is hidden', (await shown(page, '#reviewNav')) && !(await shown(page, '#editInputsBtn')) && (await screen(page)).phone === 'section');
+  ok('7. the review pill shows and "Edit inputs" and "Explore" are hidden', (await shown(page, '#reviewNav')) && !(await shown(page, '#editInputsBtn')) && !(await shown(page, '#exploreBtn')) && (await screen(page)).phone === 'section');
   const walked = [(await screen(page)).open];
   // At least three Next steps, and on until the walk has left its first section (the first estimates share one).
   for (let i = 0; i < 40 && (i < 3 || new Set(walked).size < 2); i++) {
@@ -615,7 +615,7 @@ async function suite(browser, file) {
   ok('4. the walk of three or more Next steps crossed sections', new Set(walked).size > 1 && walked.every((k) => KEYS.includes(k)), walked);
   ok('4. ... and after it one back lands on the dashboard', (await screen(page)).phone === 'dashboard', walked);
   await page.click('#reviewNavClose');
-  ok('7. the walk closed: "Edit inputs" is back', await shown(page, '#editInputsBtn'));
+  ok('7. the walk closed: "Edit inputs" and "Explore" are back', (await shown(page, '#editInputsBtn')) && (await shown(page, '#exploreBtn')));
 
   // 6. A jump from the dashboard, then the status bar back.
   await page.evaluate(() => window.__test_revealField('returnRate'));

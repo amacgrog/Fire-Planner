@@ -773,7 +773,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   and the Ctrl+B reopen open the lone group (23); a section with nothing to show, Survivor for a single person: no rail
   button, Profile in its place on a change, a reload and Ctrl+B, the button back for a couple (24); a reload keeps the
   scroll position, `history.scrollRestoration` `auto` (25); a render, a resize and a viewport scroll above 820 px do not
-  write `--phone-bar-h` (26).
+  write `--phone-bar-h` (26; it reads the bar's container, `#dashBar.hidden`, since PR B).
 - `test_phone_inputs.js` (root Playwright, both planners at 390x844, checks 13-15 also at 320 and 375 px, in `npm run test:ui`; input rail PR 2, phone clean-up; in `SHOW_ALL_OFF`)
   — numbered checks 1-17: a first visit lands on the dashboard; "Edit inputs" opens the grid (twelve tiles, rows of 4, 4 and 4, the last the Layout tile,
   no `<main>`); a tile shows its section; the back path by the buttons and by the system back gesture (`page.goBack()`), a
@@ -797,7 +797,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   every info button and estimate tick on the Income screen has a hit area of at least 32x26 reaching above and to both
   sides, not below, a tap at the top edge of a field's input focuses it, and on no section screen does a hit area cover
   another control's own box, also with the US Rule-of-55 labels forced to wrap as on CI (16); every nested group heading is 38 px or taller (17).
-  Check 7 opens the ⋯ menu (`#topbarMoreBtn`) before Reset (phone first screen A1).
+  Check 7 opens the ⋯ menu (`#topbarMoreBtn`) before Reset (phone first screen A1); since PR B it measures the toasts against
+  the bar's container `#dashBar` and asserts `#exploreBtn` displayed exactly when `#editInputsBtn` is (the keyboard, the review pill).
 - `test_phone_first_screen.js` (root Playwright, both planners, in `npm run test:ui`; phone first-screen declutter, PR A; in
   `SHOW_ALL_OFF`, since it tests the real first visit; not in `HOLD_OFF`) — `checkN(browser, file)` functions on shared helpers
   (`openPhone`, `endExample`, `settle`, `until`, `shown`, `rect`, `overflow`, `inside`, `openMenu`). Check 1 (A1, the top bar):
@@ -872,6 +873,18 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   so it redrew), Monte Carlo and cash flow views `l` is the widest drawn label + 13 measured in the page, under 66, and `r` 10
   (`l` prints as info), `.chart-wrap` 8 px into the card's padding each side; at 1280 every
   pad `{ l: 66, r: 18, t: 16, b: 40 }` and the wrap's margins 0 (6.10); crossing to 1280 unfolds, back at 390 folds (6.11). Check 7 (the sum of Tasks 1-6): at 390×844 after `endExample`, with no goal and with three, the verdict word's top is 110 px or less and `#mainChartCard`'s top is inside the window; at 320×640 the word's top, the title and the disclaimer strip (one line, height under 1.5 line heights) each asserted on its own, the measured tops printed as `info` lines (7.1); no page overflow and the ⋯, Undo, the expand button, Goals and the four tiles inside the window at 320×640, 320, 360, 375, 390, 600×844, 768×1024 and 667×375, in example mode and after `endExample` (7.2); at 1280×900 the top bar children in the desktop order and the same controls displayed as at load, no ⋯, the chips in the card, four full tiles (kickers not 0px), `#dashRetireChip` displayed, `#chartOptionsBtn` not (7.3; the desktop bar is not asserted to be one row, it wraps on some fonts, its rects are printed).
+  Checks 8.x (PR B's B1, the two-button bar and the Explore screen; two helpers, `screenIs(page, s)` waits on
+  `__test_inputSection().phone` and `entryIs(page, s)` on `history.state.fp`, asserted only on a path made by the screens' own
+  buttons and the back gesture; `tiles(page)` reads `#exploreTiles .explore-tile`): at 390 and 320×844 after `endExample`,
+  `#dashBar` displayed, `#editInputsBtn` and `#exploreBtn` on one top, widths within 1 px, 44 px or taller, inside the window,
+  each label on one line and not cut (the label's width and the room left print as info), `--phone-bar-h` measured from
+  `#dashBar` (8.1); Explore shows its screen, `data-phone-screen="explore"`, the entry `{ fp: 'explore', depth: 1 }`,
+  `#exploreScreen` displayed and not `main`, `#dashBar` or the rail, the focus on `#exploreTitle`, "‹ Results" 38 px or taller,
+  scroll 0, no overflow (8.2); "‹ Results" back to the dashboard and its entry, the focus on `#exploreBtn` (8.3); on a fresh page
+  the back gesture from Explore (the focus on `#exploreBtn`), then a second round by the buttons leaves `history.length`
+  unchanged (8.4); the review walk's pill, back on the dashboard, hides `#dashBar` (`hidden`) and both buttons, its close shows
+  them (8.5); on Explore a crossing to 1280 shows `main` and not the screen or the bar (`#dashBar.hidden`), back at 390 the
+  dashboard with the bar; a 1280 load has an empty `#exploreTiles` and no bar (8.6).
   `test_cash_flow_chart.js` opens Chart options (`openChartOptions`, which waits out the redraw it schedules) after its phone
   pages' Cash flow click, and its `barPoint` reads the chart's pads from `__test_chartPads()`.
 - `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —
