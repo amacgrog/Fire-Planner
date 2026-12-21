@@ -1122,12 +1122,12 @@ saved: every load starts on the dashboard, a first visit included.
   item's click landed). The wizard keeps the element focused when `#wizardBtn` opened it; closing the wizard on the phone with
   that opener inside `.topbar-actions` (now hidden) focuses ⋯. Between 521 and 820 px the Undo panel hangs from `.topbar`
   (8 px from its right); at 520 px and under it stays fixed 12 px from both edges. On a short screen (667×375) the open menu
-  is `max-height:calc(100dvh - 90px)` and scrolls, above "Edit inputs" (`.topbar.more-open` z-index 40).
+  is `max-height:calc(100dvh - 90px)` and scrolls, above the dashboard's bar (`#dashBar`) (`.topbar.more-open` z-index 40).
 - `setMobileView('dashboard' | 'inputs')` is the internal switch the other modules call (`'inputs'`: the open section's
   screen, else the grid). `switchToDashboardTab()` leaves the grid or a section for the dashboard.
 - **Explore** is a depth-1 history entry, `{ fp: 'explore', depth: 1 }`, like the grid (PR B, D3): `#exploreBtn` shows it and
   focuses `#exploreTitle`; `#exploreBackBtn` and the back gesture return to the dashboard and focus `#exploreBtn` (D4: a
-  return to the dashboard from Explore focuses `#exploreBtn`, every other return `#editInputsBtn`). `back(target)` serves both
+  return to the dashboard from Explore, or from a section screen opened from Explore, focuses `#exploreBtn`; every other return `#editInputsBtn`). `back(target)` serves both
   depth-1 screens alike: from a depth-2 screen it steps the history back one entry, else it rewrites the entry in place. Every
   listener in `explore.js` acts only while `isPhone()`: `showPhoneScreen` dispatches `phone-screen-change` above 820 px too
   (`__test_phoneScreen('explore')` at 1280). A window widened across 820 px on Explore gives the desktop back unchanged;
