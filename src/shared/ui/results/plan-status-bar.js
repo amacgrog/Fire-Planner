@@ -2,6 +2,7 @@
 
 import { setMobileView } from '../layout/mobile-view.js';
 import { syncPanelMaxHeight, syncPlanStatusOffsets, syncTopbarHeight } from '../layout/layout-metrics.js';
+import { isPhone, onPhoneChange } from '../layout/phone-only.js';
 
   let planStatusLastText = null,
     planStatusUpdatedTimer = null,
@@ -19,16 +20,17 @@ import { syncPanelMaxHeight, syncPlanStatusOffsets, syncTopbarHeight } from '../
     root.setProperty('--status-left', Math.max(0, Math.round(c.left - left)) + 'px');
     root.setProperty('--status-w', Math.round(c.width) + 'px');
   }
-  // Above 820px the bar is hidden (.verdict-in-view, CSS) while any of the verdict card shows below the stuck top bar and
-  // bar. The bar takes no flow space there, so showing it moves nothing and the observer cannot flip back and forth. The
-  // root margin is the top bar's plus the bar's height: rebuilt only when that sum changed. At 820px and below the class
-  // has no effect (the phone keeps the bar).
+  // The bar is hidden (.verdict-in-view, CSS) while any of the verdict card shows below what is stuck at the window's top:
+  // above 820px the top bar and the bar, on the phone (the top bar is position:relative there and scrolls away) the bar
+  // alone. Where the class hides it (above 820px, and the phone's dashboard screen) the bar takes no flow space, so showing
+  // it moves nothing and the observer cannot flip back and forth; on a phone section screen the verdict is not displayed and
+  // the class has no effect. The root margin is rebuilt only when it changed (and on a crossing of 820px, below).
   export function syncStatusBarObserver() {
     const bar = document.getElementById('planStatusBar'),
       verdict = document.getElementById('planVerdict'),
       topbar = document.querySelector('.topbar');
     if (!bar || !verdict || !window.IntersectionObserver) return;
-    const margin = (topbar ? topbar.offsetHeight : 0) + bar.offsetHeight;
+    const margin = (topbar && getComputedStyle(topbar).position === 'sticky' ? topbar.offsetHeight : 0) + bar.offsetHeight;
     if (margin === observedMargin) return;
     observedMargin = margin;
     verdictObserver?.disconnect();
@@ -98,6 +100,30 @@ import { syncPanelMaxHeight, syncPlanStatusOffsets, syncTopbarHeight } from '../
       if (topbarEl) ro.observe(topbarEl, { box: 'border-box' });
     }
     syncStatusBarObserver();
+    // The cache key is the margin alone, and crossing 820px changes what it counts (the stuck top bar or not).
+    onPhoneChange(() => {
+      observedMargin = null;
+      syncStatusBarObserver();
+    });
+    // Back on the phone's dashboard (showPhoneScreen has scrolled to the top) the class is stale: the verdict was not
+    // displayed, and an observer reports changes only (not displayed → displayed but out of view is no change). So set it
+    // from the verdict's geometry with the transitions off for this frame (no flash of the bar over the verdict), then
+    // rebuild the observer, whose first callback reports the real state (and catches a caller that scrolls to a card next).
+    document.addEventListener('phone-screen-change', (e) => {
+      if (e.detail.screen !== 'dashboard' || !isPhone()) return;
+      const bar = document.getElementById('planStatusBar'),
+        verdict = document.getElementById('planVerdict');
+      if (!bar || !verdict) return;
+      bar.style.transition = 'none';
+      const r = verdict.getBoundingClientRect();
+      bar.classList.toggle('verdict-in-view', r.bottom > bar.offsetHeight && r.top < window.innerHeight);
+      void bar.offsetHeight; // one reflow: the class applies with the transitions off
+      requestAnimationFrame(() => {
+        bar.style.transition = '';
+      });
+      observedMargin = null;
+      syncStatusBarObserver();
+    });
     document.getElementById('planStatusBar').addEventListener('click', () => {
       const bar = document.getElementById('planStatusBar');
       if (document.getElementById('workspace').dataset.mobileView === 'inputs') {

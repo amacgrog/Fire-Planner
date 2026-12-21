@@ -434,3 +434,21 @@
     /* Get started only for a returning visitor: in example mode "Enter your numbers" in the first-run card is the way in. */
     @media(max-width:820px){.app:has(#workspace.example-mode) #wizardBtn{display:none}}
     @media(max-width:360px){.top-disclaimer.quiet{padding-left:8px;padding-right:8px}}
+    /* The phone's dashboard (A2, A3): the verdict comes first. The status bar takes no flow space there and hides while the
+       verdict shows (.verdict-in-view, plan-status-bar.js), as above 820 px. Each rule is scoped to the dashboard screen with
+       the dashboard view (a script or a test that sets data-mobile-view="inputs" by hand shows the panel, the verdict is not
+       displayed, and the bar stays in flow and shown); on a section screen the bar keeps its 8 px margin. The retire ages are a
+       line in the verdict (#planVerdictRetire) in place of the chip; the verdict word is larger and in the verdict's colour.
+       Each :has() rule has a selector of its own (a browser without :has drops a whole list). */
+    .verdict-retire{display:none}
+    @media(max-width:820px){
+      .app-body[data-phone-screen="dashboard"]:has(.workspace[data-mobile-view="dashboard"]) main{padding-top:10px}
+      .app-body[data-phone-screen="dashboard"]:has(.workspace[data-mobile-view="dashboard"]) .plan-status-bar{margin-bottom:calc(-1 * var(--plan-status-h,0px));transition:opacity .2s}
+      .app-body[data-phone-screen="dashboard"]:has(.workspace[data-mobile-view="dashboard"]) .plan-status-bar.verdict-in-view{visibility:hidden;opacity:0;transition:opacity .2s,visibility 0s linear .2s}
+      #dashRetireChip{display:none}
+      .verdict-retire{display:block;font-weight:700;color:var(--ink2);margin-top:2px}
+      .verdict-word{font-size:1.4rem;line-height:1.2}
+      .plan-verdict[data-verdict="comfortable"] .verdict-word{color:var(--green)}
+      .plan-verdict[data-verdict="tight"] .verdict-word{color:var(--amber)}
+      .plan-verdict[data-verdict="short"] .verdict-word{color:var(--red)}
+    }

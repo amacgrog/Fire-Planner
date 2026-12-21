@@ -186,7 +186,7 @@ async function runSuite(browser, file) {
   {
     const { ctx, page, errors } = await open(browser, file, { width: 390, height: 844 });
     ok('390: example card visible', await page.locator('#firstRunBanner').isVisible());
-    ok('390: status bar visible (phone unchanged)', await barShown(page));
+    ok('390: status bar visible on the section screen (the show-all start)', await barShown(page));
     ok('390: no horizontal overflow', !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)));
     await page.evaluate(() => window.__test_phoneScreen('dashboard'));
     await page.evaluate(() => window.__test_flushRender());

@@ -807,7 +807,22 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   real tap on Print report still lands (1.4); in example mode no Get started (1.5); Undo in the bar undoes (1.6); crossing to
   1280 px gives back the desktop's children order, roles and displayed set, and a 1280 px load has them untouched (1.7); no
   overflow and the menu inside at 320, 360, 375, 390, 600 and 768 px (1.8); the Undo panel inside the window at 320, 360, 375,
-  600 and 768 px (1.9); at 667×375 the menu fits and its last item scrolls into view and takes a tap (1.10).
+  600 and 768 px (1.9); at 667×375 the menu fits and its last item scrolls into view and takes a tap (1.10). Every page the
+  script opens asserts it had no page errors before it closes (`closePage`). Check 2 (A2, A3, the verdict first; every read of
+  the verdict or the bar's visibility after `__test_flushRender()` and `__test_flushVerdictHist()`, the bar's computed
+  visibility waited for, since it switches at the end of a 0.2 s fade): at scroll 0 the bar has `verdict-in-view` and is
+  hidden, the verdict word's top 110 px or less (2.1); the bar's bottom margin is minus its `offsetHeight` (2.2); wheeled past
+  the verdict the bar shows at the top, wheeled back it hides (2.3); with the verdict's bottom 1 px below the bar's height the
+  bar's class changes at most once over 30 frames (2.4); a tap on the shown bar lands the tiles in the window (2.5); on a
+  section screen the bar is shown with its 8 px margin and the sticky header under it (2.6); `#planVerdictRetire` reads
+  "Retire at A · B", single "Retire at A", kept when the verdict is collapsed, and the chip is not displayed (2.7); at 320×640
+  the verdict word's top 110 px or less (2.8); at 1280 the chip and not the line, the desktop margin, and the root margin
+  counts the stuck top bar (the verdict 1 px under the top bar and the bar hides it, 1 px under the top bar only shows it)
+  (2.9); back from a section the bar's opacity is 0 in the first frame (2.10); the inputs view set by hand keeps the bar in
+  flow and shown (2.11); the verdict word 22.4 px in `--green` with a contrast of 3:1 or more in both themes, 13.8 px in
+  `--ink2` at 1280 (2.12); Results and the back gesture from the longest section scrolled 900 land at scroll 0 with the
+  verdict first and the bar hidden, then shown once scrolled past (2.13); the status bar tap from a scrolled section lands on
+  the tiles (2.14).
 - `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —
   numbered checks: the registry ids in order (eleven in the US, nine in Canada) and `#timelineTableCard` (1); the default page at
   1400x900, `placed` equal to the ids, every closed tool in one `.tool-shelf`, the bracket search shown by its real checkbox (2);
@@ -896,7 +911,9 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   box end it; Reset does not, and saves nothing), the four tiles in one row at 1440 px on the card surface with colour only
   on a status figure (light and dark), the status bar hidden while the verdict shows and shown over the content column only
   once it scrolls behind the bar (real `page.mouse.wheel` scrolls; the docked panel lined up at the top and not moved; at 2000 px;
-  the panel closed is `test_input_rail.js` check 19), 2x2 at 1100 px, and at 390x844 the card, the bar pinned and no overflow.
+  the panel closed is `test_input_rail.js` check 19), 2x2 at 1100 px, and at 390x844 the card, the bar visible on the section
+  screen (the show-all start; the phone's dashboard hides it while the verdict shows: `test_phone_first_screen.js` check 2) and
+  no overflow.
   `test_plan_verdict.js` (both planners) checks the plan verdict card: the word and its colour attribute, that the spending
   room is the edge of what lasts (base + room lasts, base + room + 1000 does not), the Short sentence, the unfixable case
   (US, no gauge), the retirement ages wording, the guardrails sentence (and the bar's guardrail text), the historical line and

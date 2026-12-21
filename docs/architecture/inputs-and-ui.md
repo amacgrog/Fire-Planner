@@ -616,11 +616,32 @@ listener (a move with no resize). So the docked panel's sticky `top`, `max-heigh
 `--plan-status-h`, and the docked panel lines up with the content column at the top of the page. The bar carries
 `.verdict-in-view` (in the markup, so it does not flash at load) while any of `#planVerdict` shows below the stuck top bar
 and bar: an IntersectionObserver (`syncStatusBarObserver()`, root margin minus the top bar's and the bar's heights, rebuilt
-when that sum changes: on resize and after each `paintPlanStatusBar`). The class is `visibility:hidden` plus an opacity fade,
+when that sum changes: on resize, after each `paintPlanStatusBar`, and on a crossing of 820 px (`onPhoneChange`), since the
+cache key is the margin alone). The top bar counts only while its computed `position` is `sticky` (above 820 px); on the
+phone it is `position:relative` and scrolls away, so the margin is the bar's height alone. The class is `visibility:hidden` plus an opacity fade,
 which keeps `offsetHeight` (so `--plan-status-h` stays measured), takes the button out of the tab order and blocks clicks.
 Showing the bar moves nothing (it has no flow space), so the observer cannot flip back and forth; a layout change above the
-verdict (a banner, the example card going, the verdict folding) fires it without a scroll. At 820 px and below the class
-does nothing: the phone keeps the bar pinned at the top, with a section screen's header and search bar stuck under it
+verdict (a banner, the example card going, the verdict folding) fires it without a scroll.
+
+**The phone's dashboard: the verdict first** (phone first screen A2, A3). On the dashboard screen (every rule scoped to
+`.app-body[data-phone-screen="dashboard"]:has(.workspace[data-mobile-view="dashboard"])`, each in a selector of its own) the
+bar behaves as above 820 px: it takes no flow space (`margin-bottom` minus `--plan-status-h`), `main`'s top padding is 10 px,
+and `.verdict-in-view` hides it, so the verdict word sits about 98 px from the top at 390 and 320 px. Scrolled past the
+verdict the bar shows at the top. A page that sets `data-mobile-view="inputs"` by hand (about a dozen scripts do, with
+`phoneScreen` on the dashboard) shows the panel, the verdict is not displayed, and the bar keeps its 8 px margin and stays
+shown; so does a section screen, where the class has no effect. Coming back to the dashboard (Results, the back gesture, the
+status bar tap), `showPhoneScreen` has scrolled to the top and the class is stale (the verdict was not displayed, and an
+observer reports changes only: not displayed → displayed but out of view is no change). So on `phone-screen-change` to the
+dashboard `wirePlanStatusBar`'s listener sets the class from the verdict's geometry (`bottom > bar.offsetHeight && top <
+innerHeight`) with the bar's transition off for that frame (one reflow, the inline style cleared in the next animation
+frame: no flash of the bar over the verdict), then rebuilds the observer (`observedMargin = null`), whose first callback
+reports the real state and catches a caller that scrolls to a card next. The retire ages are a line in the verdict,
+`#planVerdictRetire` ("Retire at 55 · 53", A then B; "Retire at 55" single; written by each `render.js` beside
+`#dashRetireAge`), displayed at 820 px and under only and kept when the verdict is collapsed; `#dashRetireChip` is not
+displayed there (above 820 px the chip shows and the line does not). The verdict word is 1.4rem on the phone, in the
+verdict's colour (`--green` / `--amber` / `--red` from `data-verdict`; bold 22.4 px is large text, 3:1 contrast, checked in
+both themes); above 820 px it is unchanged (13.8 px, `--ink2`). On a section screen the phone keeps the bar pinned at the
+top, with the section's header and search bar stuck under it
 (`syncPlanStatusOffsets`, `--mobile-sticky-h`; the bar has a ResizeObserver that re-runs it, because its "Updated just now"
 line changes its height). The observer runs after layout and before paint, so every painted frame of that line's 0.3 s
 transition lines up, but a script that reads layout between a height change and that frame's observers sees the old
@@ -999,8 +1020,10 @@ saved: every load starts on the dashboard, a first visit included.
 
 - `showPhoneScreen(screen, { push, focus })` shows a screen **synchronously** (the callers that go to the dashboard scroll
   to a card in the same tick) and returns at once when it is already showing. Showing the dashboard calls `render()` (the
-  charts measure 0 while `.content` is hidden); every switch re-measures the sticky offsets; entering the grid or a section
-  scrolls the window to the top. `'section'` with no open section shows the grid. Once the screen changed (after
+  charts measure 0 while `.content` is hidden); every switch re-measures the sticky offsets and scrolls the window to the
+  top, the dashboard included (phone first screen, owner: Results, the back gesture and the status bar tap land on the
+  verdict; the status bar tap's `scrollIntoView` and `revealCard`'s scroll run after it). On the way back to the dashboard
+  `plan-status-bar.js` corrects the bar's stale `.verdict-in-view` and rebuilds its observer (the first screen, above). `'section'` with no open section shows the grid. Once the screen changed (after
   `data-phone-screen` is written, above 820 px too) it dispatches `phone-screen-change` on `document`, `detail: { screen,
   from }` (the ⋯ menu closes on it; the back gesture changes the screen with no click).
 - **The phone-only helpers** (`src/shared/ui/layout/phone-only.js`): `PHONE_QUERY` (`'(max-width:820px)'`), `isPhone()` and

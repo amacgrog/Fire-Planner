@@ -55,7 +55,9 @@ import { render } from '#country/ui/seam-render';
     if (screen === 'dashboard') render();
     syncPlanStatusOffsets();
     syncPhoneBar();
-    if (screen !== 'dashboard') window.scrollTo(0, 0);
+    // Every screen starts at the top, the dashboard too (Results, the back gesture and the status bar tap land on the
+    // verdict; a caller that shows a card scrolls there after this).
+    window.scrollTo(0, 0);
     if (push && screen !== 'dashboard') {
       const depth = screen === 'grid' || from === 'dashboard' ? 1 : 2;
       history.pushState({ fp: screen, depth, load: loadToken }, '');
