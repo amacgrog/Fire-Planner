@@ -22,7 +22,7 @@ uses ("What PR B builds on" at its end) and its Decisions bind here. Background:
 phone's screens" (around line 1058), "The result cards: the registry, the tool shelf and `revealCard()`" (around 718) and
 "The card preferences, the Layout list, pins and sizes" (around 771).
 
-**Status:** plan only, reviewed on Opus twice (History, at the end); to be approved by the owner, then built.
+**Status:** plan only, reviewed on Opus twice and on Fable once (History, at the end); to be approved by the owner, then built.
 
 ---
 
@@ -62,8 +62,9 @@ overrule any of them at review.
 - **D2, `data-mobile-view` on Explore:** `inputs`, as for the grid (`showPhoneScreen` writes `'dashboard'` for the dashboard and
   `'inputs'` for every other screen, unchanged). Explore hides `<main>` the way the grid does, so the value has no visible
   effect; keeping the one rule leaves the two JS readers (`plan-status-bar.js`, `wizard.js`) as they are.
-- **D3, history:** Explore is a depth-1 entry, `{ fp: 'explore', depth: 1 }`, like the grid. A section opened from Explore (only
-  Layout) is depth 2. `back('explore')` from it steps the history back one entry (`history.go(-1)`), the grid's rule, now shared
+- **D3, history:** Explore is a depth-1 entry, `{ fp: 'explore', depth: 1 }`, like the grid. Any section screen shown from Explore
+  (in practice Layout; also a `revealField()` while Explore shows, such as the unusual-value toast's button) is depth 2 and goes
+  back to Explore; never narrow this to `openSection === 'layout'`. `back('explore')` from it steps the history back one entry (`history.go(-1)`), the grid's rule, now shared
   by both depth-1 screens.
 - **D4, focus:** arriving on Explore focuses `#exploreTitle`, or the Layout tile when coming back from the Layout screen (as the
   grid focuses the section's tile). Leaving Explore, or the Layout screen opened from it, for the dashboard focuses `#exploreBtn`
@@ -75,7 +76,9 @@ overrule any of them at review.
   pop-up opens over Explore; and the renders and the guidance job rewrite the shelf lines and the guidance count.
   So, while `phoneScreen === 'explore'` and `isPhone()`, Explore **updates the existing tiles in place** (each line and dimmed
   state; no rebuild, so the focused tile, and the pop-up's opener, stay connected) on three events: `card-lines-change`
-  (dispatched by `refreshShelfLines()` at its end: the full render, the deferred pass, and once at start-up), `guidance-change`
+  (dispatched by `refreshShelfLines()` at its end: the full render, the deferred pass, and once at start-up; and by
+  `renderScenarioComparison()` at its end, which writes the overlay and comparison cards' `hidden` after `refreshShelfLines()` in
+  `render()` (US render.js 330 / 344, Canada 173 / 187) and is called alone from `scenarios.js` 32, 53, 77, 118), `guidance-change`
   (dispatched by `guidance.js` after `renderGuidance` writes the count, lines 254, 286, 333: the guidance job's slices and
   `setGoal`, so the Goals line follows a chip picked in the pop-up and the Fill count follows an Undo) and
   `goals-dialog-close` (dispatched by `closeGoalsDialog`). It **rebuilds** only on `card-layout-change` (a hide changes the list of
@@ -131,8 +134,8 @@ overrule any of them at review.
   never on a shelf and is unchanged.
 - **D12, Fill these in next:** the tile calls `setGuidanceListOpen(true)` then `revealCard('guidanceCard')` (the shared "show a
   thing on the dashboard" path: it switches to the dashboard, scrolls and flashes); `#guidanceCard` joins the phone's
-  scroll-margin rule beside `.metrics`, and the flash rule at styles.css:122 (`.metrics.flash-highlight`,
-  `.result-card.flash-highlight`) gains `#guidanceCard.flash-highlight` (a `.callout`, so today's rule does not show on it). The
+  scroll-margin rule beside `.metrics` (its flash already shows: it is a `.callout`, and styles.css:91 has
+  `.callout.flash-highlight`). The
   focus then goes to `#guidanceHeadText`, or, with `data-none` (the head is hidden), to `#guidanceList` given `tabindex="-1"`
   by script on the phone only.
 - **D13, the focus after a card tile:** `revealCard(id)` leaves the focus where `showPhoneScreen('dashboard')` put it
@@ -192,7 +195,9 @@ again lands on the dashboard (check 8.6); the Explore screen has no horizontal o
   (the back button's name span), `src/shared/partials/overlayCard.html`, `src/shared/partials/retireAssets.html` (the
   comparison card), `src/shared/partials/sankeyCard.html` (the timeline table) (`data-shelf-line` on each)
 - Modify: `src/shared/styles/styles.css` (line 230's `.edit-inputs-btn` rules; the appended phone block)
-- Modify: `src/shared/ui/layout/mobile-view.js`, `src/shared/ui/layout/card-layout.js` (D11's focus move),
+- Modify: `src/shared/ui/layout/mobile-view.js`, `src/shared/ui/layout/card-layout.js` (`cardWhen`, `cardLine`, the
+  `card-lines-change` dispatch, D11's focus move), `src/shared/ui/layout/layout-list.js` (`whenOf` → `cardWhen`),
+  `src/shared/ui/plans/scenario-comparison.js` (the `card-lines-change` dispatch),
   `src/shared/ui/results/goals-dialog.js` (the close event), `src/us/main.js`, `src/canada/main.js`
 - Modify (tests): `test_phone_first_screen.js`, `test_phone_inputs.js`, `test_card_layout.js`, `test_input_rail.js`,
   `test_result_cards.js`, and any script the Task 4 audit finds
@@ -291,7 +296,7 @@ CSS:
 - [ ] **Step 3:** Implement as above; `npm run analyze` (the new module).
 - [ ] **Step 4: Retarget:** `test_input_rail.js:857` reads `document.getElementById('dashBar').hidden` (check 26's label says
   "the bar hidden"); `test_phone_inputs.js` check 7 (lines 595, 600, 606, 618) also asserts `#exploreBtn` is displayed exactly
-  when `#editInputsBtn` is. Build; `node test_phone_first_screen.js`, `node test_phone_inputs.js`, `node test_input_rail.js`,
+  when `#editInputsBtn` is; check 7's toast check (line 581) measures `btnBox` from `#dashBar`, not `#editInputsBtn`. Build; `node test_phone_first_screen.js`, `node test_phone_inputs.js`, `node test_input_rail.js`,
   `node test_card_layout.js`: pass.
 - [ ] **Step 5: Docs (this commit).** `inputs-and-ui.md`, "The phone's screens": four screens; the dashboard's bar `#dashBar`
   with Edit inputs and Explore (D1); the Explore screen (`#exploreScreen`, `#exploreBackBtn`, `#exploreTitle`, depth 1, D3, D4);
@@ -300,8 +305,9 @@ CSS:
 
 ### Task 2: Explore's tiles (B2)
 
-**Files:** `explore.js`, `goals-dialog.js` (`closeGoalsDialog`), the three partials with a div card (`data-shelf-line`),
-`styles.css`, the test.
+**Files:** `explore.js`, `card-layout.js` (`cardWhen`, `cardLine`, the dispatch), `layout-list.js` (`whenOf` replaced),
+`scenario-comparison.js` (the dispatch), `goals-dialog.js` (`closeGoalsDialog`), the three partials with a div card
+(`data-shelf-line`), `styles.css`, the test.
 
 **Interfaces:**
 - Consumes: `cardEntries()`, `isCardHidden(id)`, `revealCard(id)`, `cardLayoutSummary()` (`card-layout.js`);
@@ -312,7 +318,7 @@ CSS:
 - `card-layout.js` produces `export function cardWhen(entry): string` and `export function cardLine(entry): string` (D8);
   `layout-list.js`'s `whenOf` is replaced by `cardWhen`; `refreshShelfLines()` writes `cardLine(e)` and ends with
   `document.dispatchEvent(new CustomEvent('card-lines-change'))` (every call: the full render, the deferred pass, and once from
-  `wireCardLayout` at start-up).
+  `wireCardLayout` at start-up). `renderScenarioComparison()` (`scenario-comparison.js`) ends with the same dispatch (D5).
 - `explore.js` produces:
   - `export function paintExplore(): void` — rebuilds `#exploreTiles`' children (`replaceChildren`) from the D6 list in this
     order: `goals`, `fill`, the cards, `layout`. Each tile: `<button type="button" class="explore-tile" data-explore="<key>"><svg
@@ -358,11 +364,13 @@ the phone's `.metrics,.goal-answers,.goals-edit-row{scroll-margin-top:…}` rule
     still `hidden`, focus on the tile. The computed name is the name alone:
     `page.getByRole('button', { name: 'Market scenario', exact: true })` has count 1 (on Explore), and the tile's
     `aria-describedby` element's text is its line.
-  - 9.3b A change while Explore shows: the tiles' state comes from the attribute, so `__test_editState((s) => { s.rothConvEnabled =
-    !s.rothConvEnabled })` (US; Canada `meltdownEnabled`: the flags `render.js` reads for `#rothOptimizerCard.hidden`, US 323 /
-    Canada 169), then `__test_flushRender()`: the bracket search's tile `off` equals `#rothOptimizerCard.hidden` again (it
-    flipped) without leaving Explore, the focus (put on that tile first) still on the tile with its key; put the flag back the
-    same way.
+  - 9.3b A change while Explore shows: the tiles' state comes from the attribute, so flip the real control inside
+    `page.evaluate`: `document.getElementById('rothConvEnabled').click()` (US; Canada `meltdownEnabled`: the flags `render.js`
+    reads for `#rothOptimizerCard.hidden`, US 323 / Canada 169; its `change` runs the full `render()`, as
+    `test_card_layout.js:415` does; never `__test_editState`, which does not render, `test_result_cards.js:184`), then
+    `__test_flushRender()`: the bracket search's tile `off` equals `#rothOptimizerCard.hidden` again (it
+    flipped) without leaving Explore, the focus (put on that tile first, and back on it after the click) on the tile with its
+    key; put the flag back by a second click.
   - 9.4 Goals: click the tile: `#goalsDialog` displayed, the screen still `explore`, `#exploreScreen` displayed behind it; click
     the first enabled chip, press Escape: the pop-up closed, `screenIs('explore')`, `document.activeElement.dataset.explore ===
     'goals'`, the Goals line `1 chosen`, and `__test_getState().guidanceGoals.length === 1`. Undo it through the pop-up again (the
@@ -432,7 +440,9 @@ the phone's `.metrics,.goal-answers,.goals-edit-row{scroll-margin-top:…}` rule
     no `layout`; no overflow; then `#gridBackBtn` (never `__test_phoneScreen`, which leaves a stale entry), `entryIs('dashboard')`.
   - 10.2 Explore → the Layout tile: `screenIs('section')`, `__test_inputSection().open === 'layout'`, `history.state` `{ fp:
     'section', depth: 2 }`; the `.panel-back-name`'s computed `font-size` equals `#panelBackBtn`'s; `#layoutList` displayed; `#panelBackBtn` text `‹ Explore`; `#sectionResultsBtn` displayed,
-    `#sectionPrevBtn` and `#sectionNextBtn` not; focus on `#panelSectionTitle`; no overflow.
+    `#sectionPrevBtn` and `#sectionNextBtn` not; focus on `#panelSectionTitle`; no overflow. Then the same screen at 320×844 (it
+    lost the 320 px coverage of `test_phone_inputs.js` checks 14 and 15h, which walk the grid's tiles): no overflow,
+    `#panelBackBtn` and `#panelSectionTitle` inside `.panel-title`, no `#layoutList .field` past the panel's content edge.
   - 10.3 `#panelBackBtn`: `screenIs('explore')`, `entryIs('explore')`, focus on the Layout tile; then `#exploreBackBtn`:
     `screenIs('dashboard')`, `entryIs('dashboard')`, focus on `#exploreBtn`.
   - 10.4 The back gesture twice from the Layout screen (Explore → Layout, `goBack()`, `goBack()`): Explore, then the dashboard;
@@ -457,8 +467,8 @@ the phone's `.metrics,.goal-answers,.goals-edit-row{scroll-margin-top:…}` rule
     eleven tiles, rows `[4,4,3]`, keys `KEYS`; check 10 (line 705) loops over `KEYS` and its label
     says "the eleven section screens" (the Layout screen's overflow is check 10.2 of the new script); check 11 (line 725)
     reads `KEYS` ("the other ten sections show"); check 15a (line 214) and check 17 (line 416) pick the tiles by
-    `b.getClientRects().length > 0` on the grid (`__test_phoneScreen('grid')` first) instead of `!b.hidden`, so the last tile is
-    Scenarios and Layout is not opened from the grid.
+    `!b.hidden && b.dataset.cat !== 'layout'` (as `test_phone_first_screen.js:569` does; no screen change, so no stale
+    history entry), so the last tile is Scenarios and Layout is not opened from the grid.
   Build; `node test_phone_first_screen.js`, `node test_card_layout.js`, `node test_phone_inputs.js`, `node test_input_rail.js`:
   pass.
 - [ ] **Step 5: Docs (this commit).** `inputs-and-ui.md`, "The phone's screens" (the grid of eleven tiles; Layout from Explore,
@@ -476,7 +486,7 @@ the scripts the audit finds.
 - CSS (appended phone block): `.content>.tool-shelf{display:none}` (beats `.tool-shelf{display:grid}` and the 520 px rule by
   specificity).
 - `card-layout.js`, the shelf card's capture `toggle` listener: after `placeCards()` and `keepInView(e.el)`, when
-  `phoneScreen === 'dashboard'` (imported from `mobile-view.js`, which `card-layout.js` already imports), the card is closed, it
+  `isPhone()` (`phone-only.js`) and `phoneScreen === 'dashboard'` (imported from `mobile-view.js`, which `card-layout.js` already imports), the card is closed, it
   has no client rects (it went back to the hidden shelf), and the focus was inside it (`e.el.contains(active)`, `active` read
   **before** `placeCards()`), focus `#exploreBtn` when `#dashBar` is displayed, else `#planVerdict .banner-toggle`
   (`preventScroll`, D11). Above 820 px the shelf shows, the card has rects, and nothing changes.
@@ -486,9 +496,9 @@ the scripts the audit finds.
     `#moreResultsCard` displayed.
   - 11.2 `__test_revealCard('marketScenarioCard')`: the card open, displayed, outside any `.tool-shelf`.
   - 11.3 Close it by a click on its summary (`page.click('#marketScenarioCard > summary')`; it is displayed): it is not displayed,
-    `document.activeElement.id === 'exploreBtn'`, no page error. A card closed by script with the focus elsewhere
-    (`#marketScenarioCard.open = false` after reopening it, the focus on `#planVerdict > .banner-toggle`) does not move the
-    focus. Explore still lists it (open again from its tile, after `entryIs('dashboard')`: displayed).
+    then (wait: the `toggle` event is asynchronous) `document.activeElement.id === 'exploreBtn'`, no page error. A card closed
+    by script with the focus elsewhere (`#marketScenarioCard.open = false` after reopening it, the focus on
+    `#planVerdict > .banner-toggle`): wait until the card has no client rects, then the focus is still on that toggle. Explore still lists it (open again from its tile, after `entryIs('dashboard')`: displayed).
   - 11.4 A pinned shelf card (`__test_cardLayoutSet('setCardPinned', 'sankeyCard', true)`, closed): it is displayed on the
     dashboard (pinned cards are never on a shelf); reset after.
   - 11.5 1280 (`setViewportSize`): the shelf displayed with its closed tiles, as today.
@@ -510,7 +520,8 @@ the scripts the audit finds.
     grep to `.open = ` and to visibility waits (`waitForSelector`, `toBeVisible`, `checkVisibility`) on a shelf card: the 390 px
     `test_sankey.js` (isMobile) and `test_claiming_card.js` open their cards with `.open = true` (they leave the shelf, so they
     pass), but a wait on a closed card's visibility at 390 would now time out.
-  Build; `npm run test:ui` (the whole runner, since the audit spans it): pass.
+  Build; `npm run test:ui` (the whole runner, since the audit spans it) and every audited `tests/*.js` script
+  (`node tests/conversion_refine.js`, and any other the audit names; they run under `npm test`, not `test:ui`): pass.
 - [ ] **Step 5: Docs (this commit).** `inputs-and-ui.md`, "The result cards": on the phone no shelf is displayed (D11), Explore
   lists its cards, a closed card leaves the page and the focus goes to `#exploreBtn`. `CLAUDE.md`, the Inputs invariant's phone
   sentence ("At 820 px and under, Get started, …"): add "the tool shelf is not displayed (a closed shelf card is reached through
@@ -562,3 +573,8 @@ the scripts the audit finds.
   "approve with fixes", all applied: the history checks split from the screen checks, D5 rewritten as in-place updates, the
   shared `cardWhen` / `cardLine`, the 320 px bar, D13 / D14); re-reviewed on Opus (10 findings, all applied: `guidance-change`,
   `aria-labelledby`, the waits after a tile's history step, Reset never returns to example mode, the guidance card's flash).
+- 2026-12-21: reviewed on Fable at the owner's request (11 findings, verdict "approve with fixes", all applied: 9.3b clicks the
+  real control (`__test_editState` does not render); 11.3 waits for the `toggle`; `renderScenarioComparison()` also dispatches
+  `card-lines-change`; Task 2's files; the Layout screen at 320 px in 10.2; the focus move guarded by `isPhone()`; the guidance
+  card's flash already shows; 15a / 17 filter by `data-cat`; any section from Explore returns to it; the audited `tests/*.js`
+  run in Task 4; check 7's toast measured from `#dashBar`).
