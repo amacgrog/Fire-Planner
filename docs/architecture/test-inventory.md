@@ -836,6 +836,12 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   `aria-expanded="false"`, no chevron; a tap on the second answer's text opens it, a render keeps it open, a second tap folds it;
   the chart's top at scroll 0 is printed, not asserted (it reaches the window only with Tasks 4-5) (3.10); a collapse made at 1280
   does not lock the phone (one line each, a tap opens one) and is still on back at 1280, with no phone toggle left (3.11).
+  Checks 4.x (A5, "Fill these in next" in one line): at 390 the list, "Show more" and "Everything else" are not displayed, the card is
+  90 px or less and the head text is a collapsed button (4.1); a tap opens and closes the list (4.2); Enter opens, Space closes (4.3);
+  Review → starts the walk with the list shut (4.4); the head is one line reading "Fill in next (N of M)" before " · Review →" with
+  Review → inside the window at 390, 360 and 320, no chevron, and a collapse saved at 1280 does not lock the phone (4.5); at 1280
+  the list shows with no click and the head text has no role or tabindex (4.6); with nothing ranked the head is hidden and the list's
+  line shows (`data-none`, 4.7). `test_guidance.js` taps `#guidanceHeadText` before its phone "Show N more" click.
 - `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —
   numbered checks: the registry ids in order (eleven in the US, nine in Canada) and `#timelineTableCard` (1); the default page at
   1400x900, `placed` equal to the ids, every closed tool in one `.tool-shelf`, the bracket search shown by its real checkbox (2);

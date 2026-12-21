@@ -10,6 +10,7 @@ import { computeCountedEstimateIds, renderEstimateBadges } from '../inputs/estim
 import { saveInputs } from '../plans/autosave.js';
 import { movePreview } from '../plans/move-preview-snapshot.js';
 import { dismissFirstRunBanner } from '../plans/saved-plan.js';
+import { isPhone, onPhoneChange, phoneToggle, setToggleExpanded } from '../layout/phone-only.js';
 import { currentMarketScenarioText } from './market-scenario-banner.js';
 import { stateContextFor } from './state-context.js';
 import { BASIC_IDS, GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
@@ -139,7 +140,12 @@ import { storeContext } from '#country/core/seam-storeContext';
     const active = document.activeElement;
     const focusId = active && list.contains(active) ? active.dataset?.field : undefined;
     list.replaceChildren();
-    document.getElementById('guidanceCount').textContent = `(${lastRanked.length} of ${shownIds.length} estimated)`;
+    // "(23 of 47" + a span " estimated" + ")": the phone drops the span; textContent reads "(23 of 47 estimated)" as before.
+    const rest = document.createElement('span');
+    rest.className = 'guidance-count-rest';
+    rest.textContent = ' estimated';
+    document.getElementById('guidanceCount').replaceChildren(`(${lastRanked.length} of ${shownIds.length}`, rest, ')');
+    card.toggleAttribute('data-none', lastRanked.length === 0);
     document.getElementById('guidanceReviewWrap').hidden = lastRanked.length === 0;
     if (lastRanked.length === 0) {
       const li = document.createElement('li');
@@ -351,13 +357,25 @@ import { storeContext } from '#country/core/seam-storeContext';
     };
   }
 
+  // Opens or closes the phone's folded list in place (the card's data-open; a hook for the Explore tile). No effect above 820 px,
+  // where the list always shows.
+  export function setGuidanceListOpen(open) {
+    document.getElementById('guidanceCard').toggleAttribute('data-open', open);
+    setToggleExpanded(document.getElementById('guidanceHeadText'), open);
+  }
+
   export function wireGuidance() {
+    phoneToggle(document.getElementById('guidanceHeadText'), { controls: 'guidanceList' });
+    onPhoneChange(() => setGuidanceListOpen(false));
     // On the chip box, not the card: the box moves into the goals pop-up on the phone (goals-dialog.js) and keeps it.
     document.getElementById('guidanceGoals').addEventListener('click', (e) => {
       const chip = e.target.closest('.guidance-chip');
       if (chip && !chip.disabled) setGoal(chip.dataset.goal, chip.getAttribute('aria-pressed') !== 'true');
     });
     document.getElementById('guidanceCard').addEventListener('click', (e) => {
+      if (isPhone() && e.target.closest('#guidanceHeadText') && !e.target.closest('#guidanceReviewWrap')) {
+        setGuidanceListOpen(!document.getElementById('guidanceCard').hasAttribute('data-open'));
+      }
       if (e.target.closest('#guidanceMoreBtn')) {
         showAll = !showAll;
         renderGuidance(computeCountedEstimateIds());

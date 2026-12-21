@@ -355,6 +355,8 @@ async function run(browser, file) {
   // mobile
   await fresh.setViewportSize({ width: 390, height: 844 });
   await fresh.evaluate(() => window.__test_phoneScreen('dashboard'));
+  // On the phone the list (and its "Show N more" button) is folded until the head text is tapped.
+  await fresh.click('#guidanceHeadText');
   const more = fresh.locator('#guidanceMoreBtn');
   assert(/^Show \d+ more$/.test(await more.textContent()), file + ': the more button: ' + (await more.textContent()));
   await more.click();

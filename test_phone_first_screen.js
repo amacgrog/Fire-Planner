@@ -1,6 +1,6 @@
 // UI check of the phone's first screen (the phone first-screen declutter, PR A), both planners at phone widths: the top bar in
 // one row with its ⋯ menu (checks 1.x); the status bar hidden while the verdict shows, the retire ages in the verdict
-// (checks 2.x); the goal chips in a pop-up opened by "Goals ✎", the goal answers one line each (checks 3.x). Not preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real first visit, which starts on the dashboard. Not in HOLD_OFF: a check that reads the guidance card, the
+// (checks 2.x); the goal chips in a pop-up opened by "Goals ✎", the goal answers one line each (checks 3.x); "Fill these in next" in one line (checks 4.x). Not preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real first visit, which starts on the dashboard. Not in HOLD_OFF: a check that reads the guidance card, the
 // goal answers or the chips calls __test_flushGuidance() after __test_flushRender().
 // In CI through `npm run test:ui`; run alone with `npm run build && node test_phone_first_screen.js`.
 const { chromium } = require('playwright');
@@ -857,6 +857,117 @@ async function check3(browser, file) {
   await closePage(context, errors, `${file}, 3.11`);
 }
 
+// --- Check 4: "Fill these in next" in one line (A5) ---
+const guidanceView = (page) => page.evaluate(() => {
+  const card = document.getElementById('guidanceCard');
+  const head = document.getElementById('guidanceHeadText');
+  const vis = (id) => { const el = document.getElementById(id); return !!el && el.checkVisibility(); };
+  return {
+    list: vis('guidanceList'), more: vis('guidanceMoreBtn'), other: vis('guidanceOther'),
+    head: !!card.querySelector('.guidance-head') && card.querySelector('.guidance-head').checkVisibility(),
+    review: vis('reviewEstimatesBtn'), cardH: card.getBoundingClientRect().height,
+    open: card.hasAttribute('data-open'), none: card.hasAttribute('data-none'),
+    role: head ? head.getAttribute('role') : 'no-element', exp: head ? head.getAttribute('aria-expanded') : 'no-element', tab: head ? head.getAttribute('tabindex') : 'no-element',
+  };
+});
+const headLine = (page) => page.evaluate(() => {
+  const h = document.querySelector('#guidanceCard > .guidance-head');
+  const lh = parseFloat(getComputedStyle(h).lineHeight) || parseFloat(getComputedStyle(h).fontSize) * 1.2;
+  const r = document.getElementById('reviewEstimatesBtn').getBoundingClientRect();
+  return { h: h.getBoundingClientRect().height, lh, text: h.innerText.replace(/\s+/g, ' ').trim(), revLeft: r.left, revRight: r.right, win: window.innerWidth, revShown: r.width > 0 };
+});
+
+async function check4(browser, file) {
+  console.log(`\n[${file}] check 4: Fill these in next in one line`);
+  let { context, page, errors } = await openPhone(browser, file);
+  await endExample(page);
+  let g = await guidanceView(page);
+  ok('4.1 390: the list, "Show more" and "Everything else" are not displayed; the head and Review → are',
+    !g.list && !g.more && !g.other && g.head && g.review, g);
+  ok('4.1 390: the card is at most 90 px tall; the head text is a collapsed button', g.cardH <= 90 && g.role === 'button' && g.exp === 'false', g);
+  await page.click('#guidanceHeadText', { timeout: 3000 });
+  g = await guidanceView(page);
+  ok('4.2 a tap on the head opens the list (data-open, aria-expanded="true")', g.list && g.open && g.exp === 'true', g);
+  await page.click('#guidanceHeadText', { timeout: 3000 });
+  g = await guidanceView(page);
+  ok('4.2 a second tap closes it', !g.list && !g.open && g.exp === 'false', g);
+  await page.focus('#guidanceHeadText', { timeout: 3000 });
+  await page.keyboard.press('Enter');
+  g = await guidanceView(page);
+  ok('4.3 Enter on the focused head opens the list', g.list && g.open && g.exp === 'true', g);
+  await page.keyboard.press('Space');
+  g = await guidanceView(page);
+  ok('4.3 Space closes it', !g.list && !g.open && g.exp === 'false', g);
+  // 4.5 (first part): one line, text, the chevron
+  const chev = await shown(page, '#guidanceCard > .banner-toggle');
+  ok('4.5 the card\'s banner chevron is not displayed on the phone', !chev);
+  await page.click('#reviewEstimatesBtn');
+  const walk = await until(page, () => !document.getElementById('reviewNav').hidden && document.getElementById('reviewNav').checkVisibility());
+  const scr = await page.evaluate(() => document.querySelector('.app-body').dataset.phoneScreen);
+  g = await guidanceView(page);
+  ok('4.4 Review → starts the walk (#reviewNav displayed, screen section) and does not open the list', walk && scr === 'section' && !g.open, { walk, scr, g });
+  if (await shown(page, '#reviewNavClose')) await page.click('#reviewNavClose');
+  await closePage(context, errors, `${file}, 4.1-4.4`);
+
+  for (const w of [390, 360, 320]) {
+    ({ context, page, errors } = await openPhone(browser, file, { width: w, height: 844 }));
+    await endExample(page);
+    const l = await headLine(page);
+    ok(`4.5 ${w}: the head is one line, "Fill in next (N of M)" then " · Review →", Review → inside the window`,
+      l.h < l.lh * 1.5 && /^Fill in next \(\d+ of \d+\)[^·]* · Review →$/.test(l.text) && l.revShown && l.revLeft >= 0 && l.revRight <= l.win, l);
+    ok(`4.5 ${w}: no horizontal overflow`, !(await overflow(page)));
+    await closePage(context, errors, `${file}, 4.5 at ${w}`);
+  }
+  // A collapse saved at 1280 does not lock the phone; the desktop still shows it collapsed.
+  ({ context, page, errors } = await openPhone(browser, file, { width: 1280, height: 900 }));
+  await endExample(page);
+  await page.click('#guidanceCard > .banner-toggle');
+  await page.setViewportSize(PHONE);
+  await until(page, () => window.matchMedia('(max-width:820px)').matches);
+  await settle(page);
+  await page.click('#guidanceHeadText', { timeout: 3000 });
+  g = await guidanceView(page);
+  ok('4.5 a collapse saved at 1280, then 390: a tap on the head still opens the list', g.list && g.open, g);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await until(page, () => !window.matchMedia('(max-width:820px)').matches);
+  await settle(page);
+  const collapsedBack = await page.evaluate(() => document.getElementById('guidanceCard').classList.contains('banner-collapsed'));
+  g = await guidanceView(page);
+  ok('4.5 back at 1280 the card is collapsed (list not displayed)', collapsedBack && !g.list, { collapsedBack, g });
+  await closePage(context, errors, `${file}, 4.5 saved collapse`);
+
+  // 4.6 Desktop: the list shows with no click; the head text is no button.
+  ({ context, page, errors } = await openPhone(browser, file, { width: 1280, height: 900 }));
+  await endExample(page);
+  g = await guidanceView(page);
+  ok('4.6 1280: the list is displayed with no click; the head text has no role and no tabindex', g.list && g.role === null && g.tab === null && g.exp === null, g);
+  await closePage(context, errors, `${file}, 4.6`);
+
+  // 4.7 Nothing ranked: the one line of the list shows, the head does not.
+  ({ context, page, errors } = await openPhone(browser, file));
+  await endExample(page);
+  for (let round = 0; round < 3; round++) {
+    if (await page.evaluate(() => document.getElementById('guidanceCard').hasAttribute('data-none'))) break;
+    await page.evaluate(() => {
+      const snap = window.__test_guidance();
+      const ids = [...snap.ranked.map((r) => r.id), ...snap.other];
+      window.__test_editState((s) => { s.dismissedEstimates = [...new Set([...(s.dismissedEstimates || []), ...ids])]; });
+      // A state edit alone repaints nothing: a one-dollar edit of spending (no longer an estimate) makes the full render.
+      const el = document.getElementById('spending');
+      el.value = String(window.__test_getState().spending + 1);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      window.__test_flushRender();
+      window.__test_flushGuidance();
+    });
+  }
+  g = await guidanceView(page);
+  const txt = await page.evaluate(() => { const l = document.getElementById('guidanceList'); return { text: l.innerText.trim(), h: l.getBoundingClientRect().height }; });
+  ok('4.7 nothing ranked: data-none, the head not displayed, the list displayed with text and a height',
+    g.none && !g.head && g.list && txt.text.length > 0 && txt.h > 0, { g, txt });
+  await closePage(context, errors, `${file}, 4.7`);
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -864,6 +975,7 @@ async function check3(browser, file) {
       await check1(browser, file);
       await check2(browser, file);
       await check3(browser, file);
+      await check4(browser, file);
     }
   } finally {
     await browser.close();

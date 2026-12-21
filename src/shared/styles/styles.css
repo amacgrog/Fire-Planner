@@ -52,11 +52,11 @@
     #planVerdict.banner-collapsed .verdict-text,#planVerdict.banner-collapsed .verdict-hist,#planVerdict.banner-collapsed .verdict-gauge{display:none}
     #movesCard.banner-collapsed .moves-list{display:none}
     #movesCard.banner-collapsed .moves-head,#guidanceCard.banner-collapsed .guidance-head{margin:0}
-    #guidanceCard.banner-collapsed>:not(.guidance-head):not(.banner-toggle){display:none}
     #unusualAssumptionsBanner.banner-collapsed ul{display:none}
     /* Above 820 px only: on the phone each goal answer is one line until tapped (goal-answer-open), and a collapse saved on the
        desktop never locks it. */
     @media(min-width:821px){
+      #guidanceCard.banner-collapsed>:not(.guidance-head):not(.banner-toggle){display:none}
       #goalAnswers.banner-collapsed .goal-answer{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
     }
     @media(min-width:821px){
@@ -472,4 +472,19 @@
       #goalAnswers .goal-answer-open{cursor:pointer}
       #goalAnswers>.banner-toggle{display:none}
       #goalAnswers .goal-answer:first-of-type{padding-right:12px}
+    }
+    /* "Fill these in next" in one line (A5): the list is folded until the head text is tapped (data-open); the card's own chevron
+       is hidden (its collapse rule is desktop only, above). Nothing ranked: the head goes and the one-line list shows. */
+    @media(max-width:820px){
+      #guidanceCard:not([data-open])>:not(.guidance-head):not(.banner-toggle){display:none}
+      #guidanceCard>.banner-toggle{display:none}
+      #guidanceCard{padding-right:14px}
+      .guidance-head-these,.guidance-count-rest{display:none}
+      #guidanceCard>.guidance-head{display:flex;align-items:baseline;white-space:nowrap;min-width:0}
+      #guidanceHeadText{min-width:0;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+      #guidanceHeadText::after{content:" BE";font-size:.8em;color:var(--muted)}
+      #guidanceHeadText[aria-expanded="true"]::after{content:" B4"}
+      #guidanceReviewWrap{flex:none}
+      #guidanceCard[data-none]>.guidance-head{display:none}
+      #guidanceCard[data-none]:not([data-open])>.guidance-list.guidance-list{display:block}
     }
