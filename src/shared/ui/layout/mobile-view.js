@@ -6,13 +6,23 @@ import { syncPlanStatusOffsets } from './layout-metrics.js';
 import { render } from '#country/ui/seam-render';
 
   // At 820 px and under the page is one of four screens: the dashboard (the results and a fixed bar, #dashBar, with "Edit
-  // inputs" and "Explore"), the grid of the sections (the rail, laid out as tiles; it replaces <main>), one section (the
-  // panel, with "‹ All sections" back to the grid at the top and a fixed bar at the bottom: the previous section, Results,
-  // the next section) and Explore (the results menu, #exploreScreen, a grid of tiles; it replaces <main> too). `phoneScreen` is not saved: a load starts on the dashboard. It is written to
+  // inputs" and "Explore"), the grid of the eleven sections (the rail, laid out as tiles; it replaces <main>; the rail's
+  // Layout item is hidden there by CSS), one section (the panel, with a back button at the top, "‹ All sections" back to the
+  // grid or "‹ Explore" back to Explore, whichever it was opened from (sectionFrom), and a fixed bar at the bottom: the
+  // previous section, Results, the next section) and Explore (the results menu, #exploreScreen, a grid of tiles; it replaces
+  // <main> too; its Layout tile opens the Layout section's screen). `phoneScreen` is not saved: a load starts on the dashboard. It is written to
   // #appBody's data-phone-screen; #workspace's data-mobile-view stays the internal switch the CSS reads ('dashboard', or
   // 'inputs' for the grid, a section and Explore), so a test or a caller that sets it by hand still shows the panel. Above 820 px
   // no CSS reads either attribute.
   export let phoneScreen = 'dashboard';
+  // The screen the section screen was opened from: 'explore' (the Layout tile, or a jump to a field while Explore showed),
+  // else 'grid'. Its back button returns there and names it.
+  let sectionFrom = 'grid';
+  function paintBackName() {
+    const el = document.querySelector('#panelBackBtn .panel-back-name');
+    const name = sectionFrom === 'explore' ? 'Explore' : 'All sections';
+    if (el && el.textContent !== name) el.textContent = name;
+  }
   // The history entries this module pushes are { fp: screen, depth, load }: depth counts this module's entries under and
   // including it (the dashboard is 0), load is a token made once per page load (history.state survives a reload,
   // phoneScreen does not).
@@ -43,6 +53,10 @@ import { render } from '#country/ui/seam-render';
     if (screen === phoneScreen) return;
     const from = phoneScreen;
     phoneScreen = screen;
+    if (screen === 'section') {
+      sectionFrom = from === 'explore' ? 'explore' : 'grid';
+      paintBackName();
+    }
     const body = document.getElementById('appBody'),
       workspace = document.getElementById('workspace');
     if (body) body.dataset.phoneScreen = screen;
@@ -68,9 +82,10 @@ import { render } from '#country/ui/seam-render';
     if (screen === 'grid') {
       focusQuiet(from === 'section' && openSection ? document.querySelector(`#categoryRail button[data-cat="${openSection}"]`) : document.getElementById('gridTitle'));
     } else if (screen === 'section') focusQuiet(document.getElementById('panelSectionTitle'));
-    else if (screen === 'explore') focusQuiet(document.getElementById('exploreTitle'));
-    // Back on the dashboard: the button that left it (Explore), else Edit inputs.
-    else focusQuiet(document.getElementById(from === 'explore' ? 'exploreBtn' : 'editInputsBtn'));
+    // Explore: back from the Layout screen, the Layout tile (paintExplore built the tiles in screenChanged, above).
+    else if (screen === 'explore') focusQuiet(from === 'section' ? document.querySelector('#exploreTiles [data-explore="layout"]') : document.getElementById('exploreTitle'));
+    // Back on the dashboard: the button that left it (Explore, also from a section screen opened from Explore), else Edit inputs.
+    else focusQuiet(document.getElementById(from === 'explore' || (from === 'section' && sectionFrom === 'explore') ? 'exploreBtn' : 'editInputsBtn'));
   }
   // A step back by a button or by code: show the target now, then bring the history into line. history.go(0) reloads the
   // page, so it is never called.
@@ -128,11 +143,11 @@ import { render } from '#country/ui/seam-render';
     const h = shownBar ? Math.ceil(window.innerHeight - shownBar.getBoundingClientRect().top) + 'px' : '0px';
     if (root.getPropertyValue('--phone-bar-h') !== h) root.setProperty('--phone-bar-h', h);
   }
-  // The bar's order: the grid's tiles as shown (the rail's buttons in DOM order, Layout last), less the sections with
-  // nothing to show. It reads the groups' own `hidden` (sectionEmpty), which is current, not the buttons' `hidden`, which
+  // The bar's order: the grid's tiles as shown (the rail's buttons in DOM order), less Layout (not a step on the phone: it
+  // opens from Explore, and on its screen both steps hide) and the sections with nothing to show. It reads the groups' own `hidden` (sectionEmpty), which is current, not the buttons' `hidden`, which
   // category-rail.js only updates later, from its MutationObserver callback.
   function sectionOrder() {
-    return [...document.querySelectorAll('#categoryRail button[data-cat]')].map((b) => b.dataset.cat).filter((key) => !sectionEmpty(key));
+    return [...document.querySelectorAll('#categoryRail button[data-cat]')].map((b) => b.dataset.cat).filter((key) => key !== 'layout' && !sectionEmpty(key));
   }
   function paintStep(id, key, prefix) {
     const btn = document.getElementById(id);
@@ -191,7 +206,7 @@ import { render } from '#country/ui/seam-render';
     document.getElementById('exploreBtn')?.addEventListener('click', () => showPhoneScreen('explore'));
     document.getElementById('exploreBackBtn')?.addEventListener('click', () => back('dashboard'));
     document.getElementById('gridBackBtn')?.addEventListener('click', () => back('dashboard'));
-    document.getElementById('panelBackBtn')?.addEventListener('click', () => back('grid'));
+    document.getElementById('panelBackBtn')?.addEventListener('click', () => back(sectionFrom));
     document.getElementById('sectionResultsBtn')?.addEventListener('click', () => back('dashboard'));
     document.getElementById('sectionPrevBtn')?.addEventListener('click', () => stepSection(-1));
     document.getElementById('sectionNextBtn')?.addEventListener('click', () => stepSection(1));
@@ -208,9 +223,9 @@ import { render } from '#country/ui/seam-render';
       showPhoneScreen('section');
     });
     // The open section was left with nothing to show (category-rail.js opened Profile in its place): its screen goes back
-    // to the grid.
+    // to the screen it was opened from.
     document.addEventListener('input-section-empty', () => {
-      if (phone() && phoneScreen === 'section') back('grid');
+      if (phone() && phoneScreen === 'section') back(sectionFrom);
     });
     window.addEventListener('popstate', (e) => {
       if (!phone() || modalShowing()) return;

@@ -775,20 +775,21 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   scroll position, `history.scrollRestoration` `auto` (25); a render, a resize and a viewport scroll above 820 px do not
   write `--phone-bar-h` (26; it reads the bar's container, `#dashBar.hidden`, since PR B).
 - `test_phone_inputs.js` (root Playwright, both planners at 390x844, checks 13-15 also at 320 and 375 px, in `npm run test:ui`; input rail PR 2, phone clean-up; in `SHOW_ALL_OFF`)
-  — numbered checks 1-17: a first visit lands on the dashboard; "Edit inputs" opens the grid (twelve tiles, rows of 4, 4 and 4, the last the Layout tile,
-  no `<main>`); a tile shows its section; the back path by the buttons and by the system back gesture (`page.goBack()`), a
+  — numbered checks 1-17: a first visit lands on the dashboard; "Edit inputs" opens the grid (eleven tiles, rows of 4, 4 and 3, the displayed ones by `getClientRects()`: the
+  CSS-hidden Layout button is still in the query; no `<main>`); a tile shows its section; the back path by the buttons and by the system back gesture (`page.goBack()`), a
   reload on a section screen (detected by a marker, so `history.go(0)` would fail it), the sticky stack by wheel on a long
   section (the status bar, the section header, the search bar); a jump from the dashboard and the review walk crossing
   sections; the bottom edge (the toasts above the button, the button hidden under the review pill and the keyboard); the
   scroll compensation; crossing 820 px in both directions (`history.scrollRestoration` `manual` under, `auto` above; no
-  tile `aria-expanded` on the grid); no overflow on the dashboard, the grid and each of the twelve screens (the eleven sections and Layout); a
+  tile `aria-expanded` on the grid); no overflow on the dashboard, the grid and each of the eleven section screens (the Layout screen: `test_phone_first_screen.js`
+  10.2); a
   single person has no Survivor tile, and becoming single on the Survivor screen goes back to the grid (11); a search
   query left typed is cleared by the back arrow to the grid and by a tile tap (12); there is no "Change assumptions" button
   (1); the example card's two actions stay inside the card's content box at 320, 375 and 390 px on the dashboard and a
   section screen and are 38 px or taller, and stay on one line at 1280 px (13); "‹ All sections" and the grid's
   "‹ Results" are labelled, 38 px or taller, inside the header at 320 and 390 px, every section's name fits, and the header
   has no Results button (14); the section bar (15): a) its place, 44 px buttons and labels, no Previous on Profile, no Next on
-  the last tile, not on the dashboard, the grid or at 1280 px, `--phone-bar-h` its measured height; b) three Nexts from
+  the last tile (Scenarios: checks 15a and 17 pick the tiles by `!b.hidden && b.dataset.cat !== 'layout'`), not on the dashboard, the grid or at 1280 px, `--phone-bar-h` its measured height; b) three Nexts from
   Profile reach Spending with the window at the top, the name focused and no history entry, one back the grid, another the
   dashboard; c) hidden under the keyboard (the panel's bottom space unchanged, also at 390x480, a keyboard-resized layout viewport) and the review pill and at 667x375, the toasts
   above it; d) the order follows the household (no Survivor for a single person, the labels repainted without a screen
@@ -881,7 +882,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   `#dashBar` (8.1); Explore shows its screen, `data-phone-screen="explore"`, the entry `{ fp: 'explore', depth: 1 }`,
   `#exploreScreen` displayed and not `main`, `#dashBar` or the rail, the focus on `#exploreTitle`, "‹ Results" 38 px or taller,
   scroll 0, no overflow (8.2); "‹ Results" back to the dashboard and its entry, the focus on `#exploreBtn` (8.3); on a fresh page
-  the back gesture from Explore (the focus on `#exploreBtn`), then a second round by the buttons leaves `history.length`
+  the back gesture from Explore (the dashboard entry, `depth` 0, the focus on `#exploreBtn`), then a second round by the buttons leaves `history.length`
   unchanged (8.4); the review walk's pill, back on the dashboard, hides `#dashBar` (`hidden`) and both buttons, its close shows
   them (8.5); on Explore a crossing to 1280 shows `main` and not the screen or the bar (`#dashBar.hidden`), back at 390 the
   dashboard with the bar; a 1280 load has an empty `#exploreTiles` and no bar (8.6).
@@ -900,6 +901,17 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   crossing to 1280 closes, back at 390 the dashboard (9.8); in example mode Goals and Fill these in next are dimmed ("Once you
   enter your numbers") and a tap opens nothing; a goal then Reset from the ⋯ menu while Explore shows: still Explore, the Goals
   line back to "Pick what you want answered" (9.9).
+  Checks 10.x (PR B's B2.4, Layout moves from the inputs grid to Explore): the grid's displayed tiles are the eleven sections in
+  rows of 4, 4 and 3, no Layout, no overflow, and `#gridBackBtn` back to the dashboard entry (10.1); Explore's Layout tile shows the
+  Layout section screen, the entry `{ fp: 'section', depth: 2 }`, `.panel-back-name` at `#panelBackBtn`'s font size, `#layoutList`
+  displayed, "‹ Explore", Results displayed and Previous / Next not, the focus on `#panelSectionTitle`, no overflow; at 320×844 no
+  overflow, the back button and the title inside `.panel-title`, no Layout row (`.layout-row`; the list has no `.field`) past the
+  panel's content edge (10.2); "‹ Explore" back to Explore and its entry (depth 1), the focus on the Layout tile, then "‹ Results"
+  to the dashboard (depth 0), the focus on `#exploreBtn` (10.3); Income from the grid reads "‹ All sections" and goes back to the
+  grid, and Scenarios, the last tile, has no Next (10.6); at 1280 the rail's Layout item is displayed and opens `#layoutList` in the
+  docked panel (10.7); on a fresh page the back gesture twice from the Layout screen gives Explore (depth 1) then the dashboard
+  (depth 0), `history.length` the load's plus 2, the same after a second round (10.4); Results from the Layout screen: the
+  dashboard (depth 0, two entries back in one step), the focus on `#exploreBtn` (10.5).
   `test_cash_flow_chart.js` opens Chart options (`openChartOptions`, which waits out the redraw it schedules) after its phone
   pages' Cash flow click, and its `barPoint` reads the chart's pads from `__test_chartPads()`.
 - `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —
@@ -914,7 +926,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   on a tile's summary through the move (8); every tool open: no shelf displayed and only the grid's 12 px gap (9); 390x844: two
   tiles to a row and no horizontal overflow (10); no page errors.
 - `test_card_layout.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3b; in `SHOW_ALL_OFF`, since it tests the real
-  sections) — numbered checks as the plan's: the Layout item (twelve buttons, the list shown in place of the fields, a reload reopening it,
+  sections) — numbered checks as the plan's: the Layout item (twelve rail buttons at 1400 px, the list shown in place of the fields, a reload reopening it,
   Ctrl+B reopening the last input section, never Layout) (1); the rows in page order, the cards that cannot hide, the absent ones greyed (2);
   hide by the hook and the list, saved under `<storageKey>.layout`, kept by a reload (3); a hidden card stops drawing (the Cash flow
   diagram's SVG, the claiming card's search count in the US, the overlay's draw count) while `hidden` stays right (4); pins from the list and
@@ -924,8 +936,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   (7); the expanded chart and the Sankey full screen covering the window with a pinned Half card (8); a hidden card a goal answer links to
   shown for good (9); Reset layout (10); not the plan: no undo entry, nothing under the autosave key, the example banner kept (11; the
   plan side is read once the autosave's 250 ms debounce has landed, or a late save would rewrite the text after the first read); bad
-  saved values (12); the scroll compensation docked and on the phone (13); the tooltip line (14); 390x844: twelve tiles, the Layout screen,
-  no overflow (15).
+  saved values (12); the scroll compensation docked and on the phone (13); the tooltip line (14); 390x844: eleven grid tiles (rows of 4, 4 and 3, no Layout), the Layout
+  screen from Explore's Layout tile ("‹ Explore", Results, no Previous or Next), no overflow (15).
 - `tests/helpers/show-all-sections.js` (a preload, not a test) — wraps Playwright's `launch` so every context a script opens
   sets `globalThis.__testShowAllSections = true` before the page runs: every input section is displayed while the panel is
   open, the undo toast names no section, and at 820 px and under a first visit starts on the inputs view and a resize does

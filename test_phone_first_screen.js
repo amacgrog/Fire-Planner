@@ -1,6 +1,6 @@
 // UI check of the phone's first screen (the phone first-screen declutter, PR A), both planners at phone widths: the top bar in
 // one row with its ⋯ menu (checks 1.x); the status bar hidden while the verdict shows, the retire ages in the verdict
-// (checks 2.x); the goal chips in a pop-up opened by "Goals ✎", the goal answers one line each (checks 3.x); "Fill these in next" in one line (checks 4.x); the metric tiles two to a row, compact, each tile's detail in a row of its own behind a tap (checks 5.x); the chart card's secondary controls behind "Chart options", its subtitle one line, the view toggle in one row and the plot's pads (checks 6.x); the first screen's target, the widths and the unchanged desktop (checks 7.x). PR B (Explore): the dashboard's two-button bar (Edit inputs and Explore) and the Explore screen, its history, focus, cover and crossing (checks 8.x). Explore's tiles: Goals, Fill these in next, the result cards (dimmed while absent) and Layout, their lines, taps and focus (checks 9.x). Not preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real first visit, which starts on the dashboard. Not in HOLD_OFF: a check that reads the guidance card, the
+// (checks 2.x); the goal chips in a pop-up opened by "Goals ✎", the goal answers one line each (checks 3.x); "Fill these in next" in one line (checks 4.x); the metric tiles two to a row, compact, each tile's detail in a row of its own behind a tap (checks 5.x); the chart card's secondary controls behind "Chart options", its subtitle one line, the view toggle in one row and the plot's pads (checks 6.x); the first screen's target, the widths and the unchanged desktop (checks 7.x). PR B (Explore): the dashboard's two-button bar (Edit inputs and Explore) and the Explore screen, its history, focus, cover and crossing (checks 8.x). Explore's tiles: Goals, Fill these in next, the result cards (dimmed while absent) and Layout, their lines, taps and focus (checks 9.x). Layout moves from the inputs grid to Explore: the grid of eleven tiles, the Layout screen with "‹ Explore", its history and focus (checks 10.x). Not preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real first visit, which starts on the dashboard. Not in HOLD_OFF: a check that reads the guidance card, the
 // goal answers or the chips calls __test_flushGuidance() after __test_flushRender().
 // In CI through `npm run test:ui`; run alone with `npm run build && node test_phone_first_screen.js`.
 const { chromium } = require('playwright');
@@ -1712,7 +1712,7 @@ async function check8(browser, file) {
   if (onIt) await page.goBack();
   const backDash = onIt && (await screenIs(page, 'dashboard'));
   v = await screenView(page);
-  ok('8.4 the back gesture from Explore: the dashboard, the focus on #exploreBtn', onIt && backDash && v.active === 'exploreBtn', v);
+  ok('8.4 the back gesture from Explore: the dashboard (depth 0), the focus on #exploreBtn', onIt && backDash && !!v.state && v.state.depth === 0 && v.active === 'exploreBtn', v);
   const len1 = await page.evaluate(() => history.length);
   tapped = await tapShown(page, '#exploreBtn');
   onIt = tapped && (await screenIs(page, 'explore'));
@@ -1938,6 +1938,143 @@ async function check9(browser, file) {
   await closePage(context, errors, `${file}, 9.9`);
 }
 
+// --- Check 10: Layout moves from the inputs grid to Explore (B2.4) ---
+
+const GRID_KEYS = ['profile', 'timeline', 'income', 'spending', 'housing', 'assets', 'markets', 'benefits', 'strategy', 'survivor', 'scenarios'];
+// The grid's displayed tiles (the CSS-hidden Layout button is still in the query), with their rows.
+const gridView = (page) => page.evaluate(() => {
+  const t = [...document.querySelectorAll('#categoryRail button[data-cat]')].filter((b) => b.getClientRects().length > 0).map((b) => ({ key: b.dataset.cat, top: Math.round(b.getBoundingClientRect().top) }));
+  const tops = [...new Set(t.map((x) => x.top))];
+  return { keys: t.map((x) => x.key), rows: tops.map((tp) => t.filter((x) => x.top === tp).length) };
+});
+// The section screen's head and bar.
+const layoutView = (page) => page.evaluate(() => {
+  const showsQ = (q) => { const el = document.querySelector(q); return !!el && el.getClientRects().length > 0; };
+  const back = document.getElementById('panelBackBtn'), name = back.querySelector('.panel-back-name');
+  return {
+    phone: window.__test_inputSection().phone, open: window.__test_inputSection().open,
+    state: history.state && { fp: history.state.fp, depth: history.state.depth },
+    back: back.textContent.replace(/\s+/g, ' ').trim(),
+    nameSize: name ? getComputedStyle(name).fontSize : null, backSize: getComputedStyle(back).fontSize,
+    list: showsQ('#layoutList'), results: showsQ('#sectionResultsBtn'), prev: showsQ('#sectionPrevBtn'), next: showsQ('#sectionNextBtn'),
+    active: document.activeElement && document.activeElement.id,
+  };
+});
+const activeTile = (page) => page.evaluate(() => document.activeElement && document.activeElement.dataset && document.activeElement.dataset.explore);
+// Explore, then its Layout tile; true once the Layout section screen shows.
+async function openLayoutTile(page) {
+  if (!(await openExplore(page))) return false;
+  if (!(await clickTile(page, 'layout'))) return false;
+  return (await screenIs(page, 'section')) && (await until(page, () => window.__test_inputSection().open === 'layout'));
+}
+
+async function check10(browser, file) {
+  console.log(`\n${file}: check 10 (Layout on Explore)`);
+  let { context, page, errors } = await openPhone(browser, file);
+  await endExample(page);
+
+  // 10.1 The grid: eleven tiles, no Layout.
+  let tapped = await tapShown(page, '#editInputsBtn');
+  let onIt = tapped && (await screenIs(page, 'grid'));
+  await settle(page);
+  const g = await gridView(page);
+  ok('10.1 the grid: eleven tiles in rows of 4, 4 and 3, no Layout', onIt && JSON.stringify(g.keys) === JSON.stringify(GRID_KEYS) && JSON.stringify(g.rows) === '[4,4,3]', g);
+  ok('10.1 no page overflow on the grid', !(await overflow(page)));
+  tapped = await tapShown(page, '#gridBackBtn');
+  ok('10.1 ‹ back from the grid: the dashboard entry', tapped && (await screenIs(page, 'dashboard')) && (await entryIs(page, 'dashboard')));
+
+  // 10.2 Explore → Layout: the section screen, "‹ Explore", Results only.
+  onIt = await openLayoutTile(page);
+  await settle(page);
+  let v = await layoutView(page);
+  ok('10.2 the Layout tile: the Layout section screen, its entry { fp: section, depth: 2 }', onIt && v.phone === 'section' && v.open === 'layout' && !!v.state && v.state.fp === 'section' && v.state.depth === 2, v);
+  ok('10.2 .panel-back-name keeps #panelBackBtn\'s font size', !!v.nameSize && v.nameSize === v.backSize, v);
+  ok('10.2 #layoutList displayed, #panelBackBtn reads "‹ Explore"', v.list && v.back === '‹ Explore', v);
+  ok('10.2 the bar: Results displayed, Previous and Next not', v.results && !v.prev && !v.next, v);
+  ok('10.2 the focus on #panelSectionTitle, no page overflow', v.active === 'panelSectionTitle' && !(await overflow(page)), v);
+  await page.setViewportSize({ width: 320, height: 844 });
+  await until(page, () => window.innerWidth === 320);
+  await settle(page);
+  const n = await page.evaluate(() => {
+    const head = document.querySelector('.panel-title').getBoundingClientRect();
+    const inHead = (id) => { const r = document.getElementById(id).getBoundingClientRect(); return r.left >= head.left - 0.5 && r.right <= head.right + 0.5 && r.top >= head.top - 0.5 && r.bottom <= head.bottom + 0.5; };
+    const panel = document.querySelector('.panel'), cs = getComputedStyle(panel), pr = panel.getBoundingClientRect();
+    const right = pr.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
+    // The Layout list's rows are .layout-row (no .field in it; the selector of test_phone_inputs.js check 15h kept beside).
+    const rows = [...document.querySelectorAll('#layoutList .field, #layoutList .layout-row')];
+    const out = rows.filter((el) => el.getClientRects().length > 0 && el.getBoundingClientRect().right > right + 0.5).map((el) => el.className);
+    return { back: inHead('panelBackBtn'), title: inHead('panelSectionTitle'), out, fields: rows.filter((el) => el.getClientRects().length > 0).length };
+  });
+  ok('10.2 at 320: no page overflow', !(await overflow(page)));
+  ok('10.2 at 320: #panelBackBtn and #panelSectionTitle inside .panel-title, no Layout row past the panel\'s content edge', n.back && n.title && n.out.length === 0 && n.fields > 0, n);
+  await page.setViewportSize(PHONE);
+  await until(page, () => window.innerWidth === 390);
+  await settle(page);
+
+  // 10.3 ‹ Explore: Explore, the focus on the Layout tile; ‹ Results: the dashboard, the focus on Explore.
+  tapped = await tapShown(page, '#panelBackBtn');
+  onIt = tapped && (await screenIs(page, 'explore')) && (await entryIs(page, 'explore'));
+  let st = await page.evaluate(() => history.state && history.state.depth);
+  ok('10.3 ‹ Explore: the Explore screen and its entry (depth 1), the focus on the Layout tile', onIt && st === 1 && (await activeTile(page)) === 'layout', { onIt, st, active: await activeTile(page) });
+  tapped = await tapShown(page, '#exploreBackBtn');
+  onIt = tapped && (await screenIs(page, 'dashboard')) && (await entryIs(page, 'dashboard'));
+  st = await page.evaluate(() => history.state && history.state.depth);
+  ok('10.3 then ‹ Results: the dashboard and its entry (depth 0), the focus on #exploreBtn', onIt && st === 0 && (await activeId(page)) === 'exploreBtn', { onIt, st, active: await activeId(page) });
+
+  // 10.6 A section from the grid after Layout from Explore: "‹ All sections" and back to the grid; Scenarios has no Next.
+  tapped = await tapShown(page, '#editInputsBtn');
+  onIt = tapped && (await screenIs(page, 'grid'));
+  if (onIt) await page.click('#categoryRail button[data-cat="income"]', { timeout: 3000 });
+  onIt = onIt && (await screenIs(page, 'section'));
+  v = await layoutView(page);
+  ok('10.6 Income from the grid: #panelBackBtn reads "‹ All sections"', onIt && v.open === 'income' && v.back === '‹ All sections', v);
+  tapped = await tapShown(page, '#panelBackBtn');
+  ok('10.6 its click: the grid', tapped && (await screenIs(page, 'grid')));
+  if (await shown(page, '#categoryRail button[data-cat="scenarios"]')) await page.click('#categoryRail button[data-cat="scenarios"]', { timeout: 3000 });
+  onIt = (await screenIs(page, 'section')) && (await until(page, () => window.__test_inputSection().open === 'scenarios'));
+  v = await layoutView(page);
+  ok('10.6 Scenarios (the last tile): Previous displayed, Next not', onIt && v.prev && !v.next, v);
+
+  // 10.7 1280: the rail's Layout item as today.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await until(page, () => window.innerWidth === 1280);
+  await settle(page);
+  const railItem = await shown(page, '#categoryRail button[data-cat="layout"]');
+  ok('10.7 1280: the rail\'s Layout item displayed', railItem);
+  if (railItem) await page.click('#categoryRail button[data-cat="layout"]', { timeout: 3000 });
+  const docked = await until(page, () => window.__test_inputSection().open === 'layout' && document.getElementById('layoutList').checkVisibility());
+  ok('10.7 1280: a click on it opens #layoutList in the docked panel', docked, await page.evaluate(() => window.__test_inputSection()));
+  await closePage(context, errors, `${file}, 10.1-10.3, 10.6-10.7`);
+
+  // 10.4 The back gesture twice from the Layout screen, on a fresh page: Explore, then the dashboard; no stale entry.
+  ({ context, page, errors } = await openPhone(browser, file));
+  const len0 = await page.evaluate(() => history.length);
+  const round = async () => {
+    const on = await openLayoutTile(page);
+    if (!on) return { on };
+    await page.goBack();
+    const ex = (await screenIs(page, 'explore')) && (await entryIs(page, 'explore'));
+    const exDepth = await page.evaluate(() => history.state && history.state.depth);
+    if (!ex) return { on, ex, exDepth };
+    await page.goBack();
+    const dash = (await screenIs(page, 'dashboard')) && (await entryIs(page, 'dashboard'));
+    const dashDepth = await page.evaluate(() => history.state && history.state.depth);
+    return { on, ex, exDepth, dash, dashDepth, len: await page.evaluate(() => history.length) };
+  };
+  const r1 = await round();
+  ok('10.4 the back gesture twice from Layout: Explore (depth 1), then the dashboard (depth 0); history.length +2', r1.on && r1.ex && r1.exDepth === 1 && r1.dash && r1.dashDepth === 0 && r1.len === len0 + 2, { len0, r1 });
+  const r2 = await round();
+  ok('10.4 a second round: the same, history.length still +2', r2.on && r2.ex && r2.exDepth === 1 && r2.dash && r2.dashDepth === 0 && r2.len === len0 + 2, { len0, r2 });
+
+  // 10.5 Results from the Layout screen: two entries back in one step.
+  onIt = await openLayoutTile(page);
+  tapped = onIt && (await tapShown(page, '#sectionResultsBtn'));
+  onIt = tapped && (await screenIs(page, 'dashboard')) && (await entryIs(page, 'dashboard'));
+  st = await page.evaluate(() => history.state && history.state.depth);
+  ok('10.5 Results from Layout: the dashboard, its entry (depth 0), the focus on #exploreBtn', onIt && st === 0 && (await activeId(page)) === 'exploreBtn', { onIt, st, active: await activeId(page) });
+  await closePage(context, errors, `${file}, 10.4-10.5`);
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -1951,6 +2088,7 @@ async function check9(browser, file) {
       await check7(browser, file);
       await check8(browser, file);
       await check9(browser, file);
+      await check10(browser, file);
     }
   } finally {
     await browser.close();

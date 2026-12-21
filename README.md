@@ -147,7 +147,7 @@ keep separate data; use scenario export and import to move a plan between copies
   closed, is remembered in this browser. The search box in the panel finds a field in any section, and a link to a field
   (the review walk, a goal answer, a warning) opens its section. When a change that shows the Undo toast (Keep or a claiming Apply, for example; the plan optimizer's plain Apply writes only the stored plan, so it names none) touched
   a field in a section that is not on screen, the toast names the section ("Changed in Strategy."). On a phone the results are the first screen: a fixed "Edit inputs"
-  button opens a grid of twelve tiles (the eleven sections and Layout), a tile opens that section's screen, "‹ All sections" or the phone's back gesture
+  button opens a grid of eleven tiles, one per section, a tile opens that section's screen, "‹ All sections" or the phone's back gesture
   returns to the grid, and a bar at the bottom of each section has Previous and Next (the neighbouring sections) with Results between
   them; Results and the back gesture return to the top of the results. On a phone the verdict comes first: its word is larger and
   in its colour, the retirement ages are in it ("Retire at 55 · 53"), and the status bar shows only once the verdict has
@@ -156,7 +156,7 @@ keep separate data; use scenario export and import to move a plan between copies
   their answers, and each answer is one line until tapped. Beside "Edit inputs" an "Explore" button opens a grid of tiles:
   Goals (the goals pop-up), Fill these in next (opens the list on the dashboard), and each result card (the tool cards, the
   scenario comparison and overlay, the timeline table), which opens that card on the dashboard; a dimmed tile says when its
-  card shows. "Fill these in next" is one line ("Fill in next (23 of 47) ▾ · Review →"); a tap on it opens the list. The four
+  card shows. Its last tile, Layout, opens the Layout list on a screen of its own, whose "‹ Explore" returns to Explore. "Fill these in next" is one line ("Fill in next (23 of 47) ▾ · Review →"); a tap on it opens the list. The four
   headline tiles sit two to a row, each a short name, its figure and at most "16% funded"; a tap on a tile shows its detail
   (the full name, the sub lines and the withdrawal-rate box) in a row right under it. The chart's view buttons stay one row; its other
   options (the comparison, log scale, the style, the x-axis) fold behind "Chart options", its subtitle is one line until tapped,
@@ -169,7 +169,7 @@ keep separate data; use scenario export and import to move a plan between copies
   view is scrolled into view. A link to a card (a goal answer, the disclaimer link, "see the bad ones") takes you to what it names, landing
   below the bars that stay at the top of the page: a goal answer's link opens and flashes the card, the disclaimer link flashes the
   limitations note, and "see the bad ones" switches to the historical view.
-- A Layout item, last on the rail (the twelfth), lists every result card. Each can be shown or hidden (the main chart and Methodology always
+- A Layout item, last on the rail (the twelfth; on a phone a tile of Explore), lists every result card. Each can be shown or hidden (the main chart and Methodology always
   show), pinned to the top, and moved up or down. The main chart, Scenario overlay, More results, Market scenario and the Cash flow diagram can
   also be set to Half width, and the main chart has three heights (Compact, Standard, Tall; above 820 px). Two Half cards sit side by side while
   the results are at least 1,100 px wide (close the inputs panel to make room); a Half row says so while the results are narrower. Clicking Up or

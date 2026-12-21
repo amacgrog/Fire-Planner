@@ -809,7 +809,9 @@ nothing and fires no event (`resetCardLayout()` on an already default layout inc
   over and keeps its place relative to the others. `canMoveCard()` is the same test without the move, and the Layout list disables
   Up and Down by it. Unpinning returns a card to its kept slot.
 
-**The rail key.** The Layout item is a twelfth panel key (`button[data-cat="layout"]` after Scenarios, a twelfth phone tile).
+**The rail key.** The Layout item is a twelfth panel key (`button[data-cat="layout"]` after Scenarios). On the phone it is not
+a grid tile (hidden there by CSS): the Layout list opens from Explore's Layout tile, on a section screen whose back button reads
+"‹ Explore" (PR B; "The phone's screens").
 `category-rail.js` has `SECTION_KEYS` (the eleven input sections) and `isPanelKey(key)`, a function (`key === 'layout' ||
 SECTION_KEYS.includes(key)`). It is a function and not a second list, `[...SECTION_KEYS, 'layout']`, because `category-rail.js` is outside the render cycle but the load-time guard
 (`tests/ui_cycles.js`) refuses any unmarked computed initializer in a `ui/` module (and a second list could drift).
@@ -1061,9 +1063,10 @@ section or closes the panel; on the phone also shows the section's screen, or th
 **The phone's screens** (`src/shared/ui/layout/mobile-view.js`, 820 px and under). The page is one of four screens,
 `phoneScreen`, written to `#appBody[data-phone-screen]`: the **dashboard** (the results, with a fixed bottom bar, `#dashBar`
 (`class="dash-bar phone-bar"`), of two equal buttons: "Edit inputs", `#editInputsBtn`, blue, and "Explore", `#exploreBtn`, the
-card colour with a blue border and text; PR B, D1), the **grid** (the rail as twelve tiles under a header with "‹ Results" (`#gridBackBtn`, back to the
+card colour with a blue border and text; PR B, D1), the **grid** (the rail as eleven tiles, one per section, under a header with "‹ Results" (`#gridBackBtn`, back to the
 dashboard) and "Edit inputs"; it replaces `<main>`, so no status bar and no example card) and one **section** (the panel:
-"‹ All sections" (`#panelBackBtn`, back to the grid), the section's name, the search bar, and a fixed bottom bar,
+a back button (`#panelBackBtn`: "‹ All sections", back to the grid, or "‹ Explore", back to Explore, for a section screen
+shown from Explore; PR B, D10), the section's name, the search bar, and a fixed bottom bar,
 `#sectionNav`: the previous section, Results, the next section) and **Explore** (`#exploreScreen`, the partial
 `exploreScreen.html`, a `<nav>` after the rail inside `.app-body`: "‹ Results" (`#exploreBackBtn`, back to the dashboard), the
 title `#exploreTitle` and a two-column grid of tiles, `#exploreTiles`, filled by `src/shared/ui/layout/explore.js`
@@ -1138,14 +1141,28 @@ saved: every load starts on the dashboard, a first visit included.
   `setGuidanceListOpen(true)` then `revealCard('guidanceCard')` (`#guidanceCard` has the phone's scroll margin beside `.metrics`)
   and focuses `#guidanceHeadText`, or `#guidanceList` under `data-none` (D12); a card tile calls `revealCard(id)` and focuses the
   card's `<summary>`, or a div card's `.result-head h2` (D13). The list and the heading get `tabindex="-1"` by script only then,
-  removed again on `blur`, and every focus is `preventScroll` (the smooth scroll is `revealCard's`). The Layout tile's action is
-  Task 3's (PR B; until then a tap does nothing).
+  removed again on `blur`, and every focus is `preventScroll` (the smooth scroll is `revealCard's`). The **Layout** tile calls
+  `setOpenSection('layout', { openLone: true })` then `showPhoneScreen('section')`: the Layout section's screen, a depth-2 entry
+  above Explore's (D10).
+- **Layout lives on Explore on the phone** (PR B, D10). The grid's Layout tile (the rail's `button[data-cat="layout"]`) is
+  `display:none` at 820 px and under by CSS (`.input-rail button[data-cat="layout"]`, appended after the 820 px block: the same
+  specificity as `.input-rail button[data-cat]{display:flex}`, so it wins by its later place; its `hidden` attribute stays
+  `category-rail.js`'s), so the grid shows eleven tiles in rows of 4, 4 and 3. Above 820 px the rail's Layout item is unchanged.
+  `mobile-view.js` keeps `sectionFrom` (`'grid'` or `'explore'`), written by `showPhoneScreen` when a section screen is shown
+  (`'explore'` when it came from Explore: the Layout tile, or a `revealField()` while Explore shows; else `'grid'`). The back
+  button's name (`#panelBackBtn .panel-back-name`, a span beside the `aria-hidden` arrow, the arrow's size rule narrowed to
+  `span[aria-hidden]` and `.panel-title .panel-back-name` taking the button's size and colour over `.panel-title span`) reads
+  "Explore" or "All sections" accordingly, and the button and the `input-section-empty` handler call `back(sectionFrom)`.
+  Back on Explore from a section screen the focus goes to the Layout tile (the arrival's `paintExplore` built it in the
+  `phone-screen-change` dispatch, which `showPhoneScreen` sends before it focuses); back on the dashboard from a section screen
+  opened from Explore (Results) it goes to `#exploreBtn`.
 - "Edit inputs" always opens the grid, never the last section (the dashboard's "Change assumptions →" button, which did the
   same, went in the phone clean-up). A tile tap opens its section's screen and never closes a section. "‹ All sections"
-  goes to the grid and keeps `openSection`.
+  goes to the grid and keeps `openSection` ("‹ Explore", for a section screen shown from Explore, goes to Explore).
 - **The section bar** (`#sectionNav`, the partial `sectionNav.html`, inside `.panel` after the fields, so it is in the
   panel's tab order and is never displayed when the panel is not): `‹ <previous>` · **Results** · `<next> ›`. The order
-  is the grid's tiles as shown (`sectionOrder()`: the rail's buttons in DOM order, Layout last, less the sections that
+  is the grid's tiles as shown (`sectionOrder()`: the rail's buttons in DOM order, less Layout, which is not a step on the
+  phone (it opens from Explore; on its screen its index is -1 and both steps hide), and less the sections that
   `sectionEmpty()` finds empty: it reads the groups' own `hidden`, which is current, not the buttons' `hidden`, which
   `category-rail.js` updates later from its MutationObserver callback). The first section has no Previous, the last no
   Next (their grid slots stay empty). `paintSectionNav()` names the neighbours (and the `aria-label`s "Previous section:

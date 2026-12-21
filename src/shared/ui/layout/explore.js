@@ -4,8 +4,9 @@ import { chosenGoals } from '../../core/inputs/guidance-scope.js';
 import { state } from '../../core/store.js';
 import { openGoalsDialog } from '../results/goals-dialog.js';
 import { setGuidanceListOpen } from '../results/guidance.js';
+import { setOpenSection } from '../inputs/category-rail.js';
 import { cardEntries, cardLayoutSummary, cardLine, cardWhen, isCardHidden, revealCard } from './card-layout.js';
-import { phoneScreen } from './mobile-view.js';
+import { phoneScreen, showPhoneScreen } from './mobile-view.js';
 import { isPhone } from './phone-only.js';
 
   // The screen itself (#exploreScreen, phoneScreen 'explore', its history entry, its back button and its focus) is
@@ -155,7 +156,12 @@ import { isPhone } from './phone-only.js';
       else document.getElementById('guidanceHeadText')?.focus({ preventScroll: true });
       return;
     }
-    if (key === 'layout') return;
+    // Layout: the Layout section's screen, its back button "‹ Explore" (mobile-view.js's sectionFrom).
+    if (key === 'layout') {
+      setOpenSection('layout', { openLone: true });
+      showPhoneScreen('section');
+      return;
+    }
     const el = revealCard(key);
     if (!el) return;
     if (el.tagName === 'DETAILS') el.querySelector(':scope > summary')?.focus({ preventScroll: true });
