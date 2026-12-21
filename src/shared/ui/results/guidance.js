@@ -357,10 +357,10 @@ import { storeContext } from '#country/core/seam-storeContext';
     };
   }
 
-  // Opens or closes the phone's folded list in place (the card's data-open; a hook for the Explore tile). No effect above 820 px,
-  // where the list always shows.
+  // Opens or closes the phone's folded list in place (the card's data-open; a hook for the Explore tile). Above 820 px the list
+  // always shows, so nothing is written there (data-open stays off).
   export function setGuidanceListOpen(open) {
-    document.getElementById('guidanceCard').toggleAttribute('data-open', open);
+    if (isPhone()) document.getElementById('guidanceCard').toggleAttribute('data-open', open);
     setToggleExpanded(document.getElementById('guidanceHeadText'), open);
   }
 

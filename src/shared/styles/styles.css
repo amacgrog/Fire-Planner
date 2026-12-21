@@ -482,9 +482,10 @@
       .guidance-head-these,.guidance-count-rest{display:none}
       #guidanceCard>.guidance-head{display:flex;align-items:baseline;white-space:nowrap;min-width:0}
       #guidanceHeadText{min-width:0;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
-      #guidanceHeadText::after{content:" BE";font-size:.8em;color:var(--muted)}
-      #guidanceHeadText[aria-expanded="true"]::after{content:" B4"}
+      #guidanceHeadText::after{content:" ▾";font-size:.8em;color:var(--muted)}
+      #guidanceHeadText[aria-expanded="true"]::after{content:" ▴"}
       #guidanceReviewWrap{flex:none}
       #guidanceCard[data-none]>.guidance-head{display:none}
       #guidanceCard[data-none]:not([data-open])>.guidance-list.guidance-list{display:block}
+      #guidanceCard[data-none]:not([data-open])>.guidance-other.guidance-other:not([hidden]){display:block}
     }

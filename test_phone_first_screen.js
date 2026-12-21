@@ -867,6 +867,7 @@ const guidanceView = (page) => page.evaluate(() => {
     head: !!card.querySelector('.guidance-head') && card.querySelector('.guidance-head').checkVisibility(),
     review: vis('reviewEstimatesBtn'), cardH: card.getBoundingClientRect().height,
     open: card.hasAttribute('data-open'), none: card.hasAttribute('data-none'),
+    chev: head ? getComputedStyle(head, '::after').content : null,
     role: head ? head.getAttribute('role') : 'no-element', exp: head ? head.getAttribute('aria-expanded') : 'no-element', tab: head ? head.getAttribute('tabindex') : 'no-element',
   };
 });
@@ -884,10 +885,10 @@ async function check4(browser, file) {
   let g = await guidanceView(page);
   ok('4.1 390: the list, "Show more" and "Everything else" are not displayed; the head and Review → are',
     !g.list && !g.more && !g.other && g.head && g.review, g);
-  ok('4.1 390: the card is at most 90 px tall; the head text is a collapsed button', g.cardH <= 90 && g.role === 'button' && g.exp === 'false', g);
+  ok('4.1 390: the card is at most 90 px tall; the head text is a collapsed button', g.cardH <= 90 && g.role === 'button' && g.exp === 'false' && g.chev === '" ▾"', g);
   await page.click('#guidanceHeadText', { timeout: 3000 });
   g = await guidanceView(page);
-  ok('4.2 a tap on the head opens the list (data-open, aria-expanded="true")', g.list && g.open && g.exp === 'true', g);
+  ok('4.2 a tap on the head opens the list (data-open, aria-expanded="true")', g.list && g.open && g.exp === 'true' && g.chev === '" ▴"', g);
   await page.click('#guidanceHeadText', { timeout: 3000 });
   g = await guidanceView(page);
   ok('4.2 a second tap closes it', !g.list && !g.open && g.exp === 'false', g);
@@ -914,7 +915,7 @@ async function check4(browser, file) {
     await endExample(page);
     const l = await headLine(page);
     ok(`4.5 ${w}: the head is one line, "Fill in next (N of M)" then " · Review →", Review → inside the window`,
-      l.h < l.lh * 1.5 && /^Fill in next \(\d+ of \d+\)[^·]* · Review →$/.test(l.text) && l.revShown && l.revLeft >= 0 && l.revRight <= l.win, l);
+      l.h < l.lh * 1.5 && /^Fill in next \(\d+ of \d+\)\s* · Review →$/.test(l.text) && l.revShown && l.revLeft >= 0 && l.revRight <= l.win, l);
     ok(`4.5 ${w}: no horizontal overflow`, !(await overflow(page)));
     await closePage(context, errors, `${file}, 4.5 at ${w}`);
   }
@@ -965,6 +966,8 @@ async function check4(browser, file) {
   const txt = await page.evaluate(() => { const l = document.getElementById('guidanceList'); return { text: l.innerText.trim(), h: l.getBoundingClientRect().height }; });
   ok('4.7 nothing ranked: data-none, the head not displayed, the list displayed with text and a height',
     g.none && !g.head && g.list && txt.text.length > 0 && txt.h > 0, { g, txt });
+  const otherOk = await page.evaluate(() => { const o = document.getElementById('guidanceOther'); return o.hidden || o.checkVisibility(); });
+  ok('4.7 nothing ranked: a shown "Everything else" is displayed (not folded away)', otherOk);
   await closePage(context, errors, `${file}, 4.7`);
 }
 
