@@ -1478,10 +1478,14 @@ async function check6(browser, file) {
   await endExample(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await until(page, () => !window.matchMedia('(max-width:820px)').matches);
+  // The query's `matches` flips before its `change` listeners run (they run at the next rendering step), so wait for the
+  // state the listener writes, not the query.
+  await until(page, () => !document.getElementById('mainChartCard').classList.contains('chart-toolbar-collapsed'));
   o = await optsView(page);
   ok('6.11 crossed to 1280: no chart-toolbar-collapsed', !o.collapsed, o);
   await page.setViewportSize(PHONE);
   await until(page, () => window.matchMedia('(max-width:820px)').matches);
+  await until(page, () => document.getElementById('mainChartCard').classList.contains('chart-toolbar-collapsed'));
   o = await optsView(page);
   ok('6.11 back at 390: chart-toolbar-collapsed, "Chart options ▾"', o.collapsed && !!o.btn && o.btn.text === 'Chart options ▾', o);
   await closePage(context, errors, `${file}, 6.11 crossing`);
