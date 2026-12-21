@@ -856,6 +856,19 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   tile 1's focused kicker opens, Space closes (5.5); no overflow and the open detail inside the window at 320, 360, 375 and 390
   (5.6); a 1280 load has no detail and a click opens nothing, the kickers no role or tabindex and not `0px`, every `.swr-row`
   displayed; crossing to 1280 with a tile open closes it and gives each tile its children in the markup's order (5.7).
+  Checks 6.x (A7, the chart card; at 390 after `endExample` unless said): `#chartOptionsBtn` displayed, 38 px or taller, "Chart
+  options ▾", `aria-expanded="false"`, the chevron not displayed, the four view buttons on one top, `#projectionSubToggle`,
+  `#chartLogScaleRow` and `#chartXAxisRow` not displayed (6.1); a click shows them ("▴"), a second hides them (6.2); Historical
+  works folded (6.3); `#chartSub` one line, a tap opens it (`chart-sub-open`, `aria-expanded`, taller), a second folds it (6.4);
+  the expanded view shows the chevron and the options open, closing it folds them (6.5); a reload after opening starts folded
+  (6.6); at 1280 neither button, every row shown, the subtitle `white-space:normal` with no role (6.7); at 600×844, 768×1024 and
+  667×375 the subtitle one line, `#chartExpandBtn` and `#chartOptionsBtn` inside the window, no overflow (6.8); at 390 the view
+  toggle fits with no `more-right`, at 320 it scrolls with `more-right`, and Cash flow scrolled into view is inside it with the
+  class gone (6.9); with 2× pixels, at 390 `__test_chartPads()`: the projection's left pad 50 or less and right 10, `.chart-wrap`
+  8 px into the card's padding each side, the historical, Monte Carlo and cash flow views' left pads 50 or less; at 1280 every
+  pad `{ l: 66, r: 18, t: 16, b: 40 }` and the wrap's margins 0 (6.10); crossing to 1280 unfolds, back at 390 folds (6.11).
+  `test_cash_flow_chart.js` opens Chart options (`openChartOptions`, which waits out the redraw it schedules) after its phone
+  pages' Cash flow click, and its `barPoint` reads the chart's pads from `__test_chartPads()`.
 - `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —
   numbered checks: the registry ids in order (eleven in the US, nine in Canada) and `#timelineTableCard` (1); the default page at
   1400x900, `placed` equal to the ids, every closed tool in one `.tool-shelf`, the bracket search shown by its real checkbox (2);

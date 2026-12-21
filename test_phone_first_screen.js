@@ -1,6 +1,6 @@
 // UI check of the phone's first screen (the phone first-screen declutter, PR A), both planners at phone widths: the top bar in
 // one row with its ⋯ menu (checks 1.x); the status bar hidden while the verdict shows, the retire ages in the verdict
-// (checks 2.x); the goal chips in a pop-up opened by "Goals ✎", the goal answers one line each (checks 3.x); "Fill these in next" in one line (checks 4.x); the metric tiles two to a row, compact, each tile's detail in a row of its own behind a tap (checks 5.x). Not preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real first visit, which starts on the dashboard. Not in HOLD_OFF: a check that reads the guidance card, the
+// (checks 2.x); the goal chips in a pop-up opened by "Goals ✎", the goal answers one line each (checks 3.x); "Fill these in next" in one line (checks 4.x); the metric tiles two to a row, compact, each tile's detail in a row of its own behind a tap (checks 5.x); the chart card's secondary controls behind "Chart options", its subtitle one line, the view toggle in one row and the plot's pads (checks 6.x). Not preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real first visit, which starts on the dashboard. Not in HOLD_OFF: a check that reads the guidance card, the
 // goal answers or the chips calls __test_flushGuidance() after __test_flushRender().
 // In CI through `npm run test:ui`; run alone with `npm run build && node test_phone_first_screen.js`.
 const { chromium } = require('playwright');
@@ -16,8 +16,8 @@ const PHONE = { width: 390, height: 844 };
 const FILES = ['Planner_US.html', 'Planner_Canada.html'];
 
 // A fresh context (empty localStorage) at a phone size, page errors collected, the planner loaded and rendered.
-async function openPhone(browser, file, viewport = PHONE, { acceptDownloads } = {}) {
-  const context = await browser.newContext({ viewport, acceptDownloads: !!acceptDownloads });
+async function openPhone(browser, file, viewport = PHONE, { acceptDownloads, deviceScaleFactor } = {}) {
+  const context = await browser.newContext({ viewport, acceptDownloads: !!acceptDownloads, ...(deviceScaleFactor ? { deviceScaleFactor } : {}) });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -1157,6 +1157,207 @@ async function check5(browser, file) {
   await closePage(context, errors, `${file}, 5.7 crossing`);
 }
 
+// --- Check 6: the chart card: "Chart options", the one-line subtitle, the view toggle, the plot's pads (A7) ---
+
+// The subtitle's lines: one line is cut (scrollWidth > clientWidth) and under 1.6 line heights tall.
+const subView = (page) => page.evaluate(() => {
+  const el = document.getElementById('chartSub'), cs = getComputedStyle(el);
+  const lh = cs.lineHeight === 'normal' ? parseFloat(cs.fontSize) * 1.2 : parseFloat(cs.lineHeight);
+  return { sw: el.scrollWidth, cw: el.clientWidth, h: el.getBoundingClientRect().height, lh, open: el.classList.contains('chart-sub-open'),
+    exp: el.getAttribute('aria-expanded'), role: el.getAttribute('role'), ws: cs.whiteSpace };
+});
+const subOneLine = (s) => s.sw > s.cw && s.h < 1.6 * s.lh;
+// "Chart options", the chevron and the rows it folds.
+const optsView = (page) => page.evaluate(() => {
+  const vis = (id) => { const el = document.getElementById(id); return !!el && el.checkVisibility(); };
+  const b = document.getElementById('chartOptionsBtn'), r = b && b.getBoundingClientRect();
+  return {
+    btn: b ? { shown: b.checkVisibility(), h: r.height, text: b.textContent, exp: b.getAttribute('aria-expanded') } : null,
+    chevron: vis('chartToolbarToggleBtn'), group: vis('chartGroupRow'), sub: vis('projectionSubToggle'), log: vis('chartLogScaleRow'), xaxis: vis('chartXAxisRow'),
+    collapsed: document.getElementById('mainChartCard').classList.contains('chart-toolbar-collapsed'),
+    tops: [...document.querySelectorAll('#chartGroupToggle button')].map((x) => Math.round(x.getBoundingClientRect().top)),
+  };
+});
+const foldedRows = (o) => !o.sub && !o.log && !o.xaxis;
+const openRows = (o) => o.sub && o.log && o.xaxis;
+// A click with a 3 s timeout: a control that cannot be clicked fails its check quickly, not after 30 s.
+const tap = (page, sel) => page.click(sel, { timeout: 3000 }).then(() => true, (e) => e.message.split('\n')[0]);
+// The view toggle: its box, its scroll, the fade class and its buttons' boxes.
+const groupView = (page) => page.evaluate(() => {
+  const t = document.getElementById('chartGroupToggle'), r = t.getBoundingClientRect();
+  return { left: r.left, right: r.right, sw: t.scrollWidth, cw: t.clientWidth, more: t.classList.contains('more-right'),
+    btns: [...t.querySelectorAll('button')].map((b) => { const br = b.getBoundingClientRect(); return { id: b.id, left: br.left, right: br.right }; }) };
+});
+const btnInGroup = (g, b) => b.left >= g.left - 0.5 && b.right <= g.right + 0.5;
+// The canvas charts' pads (__test_chartPads) and the chart wrap against the card's content box.
+const pads = (page) => page.evaluate(() => window.__test_chartPads ? window.__test_chartPads() : null);
+const wrapView = (page) => page.evaluate(() => {
+  const card = document.getElementById('mainChartCard'), wrap = card.querySelector('.chart-wrap');
+  const cr = card.getBoundingClientRect(), wr = wrap.getBoundingClientRect(), cs = getComputedStyle(card), ws = getComputedStyle(wrap);
+  return { cardL: cr.left, cardR: cr.right, bl: parseFloat(cs.borderLeftWidth), br: parseFloat(cs.borderRightWidth), pl: parseFloat(cs.paddingLeft),
+    pr: parseFloat(cs.paddingRight), wrapL: wr.left, wrapR: wr.right, ml: ws.marginLeft, mr: ws.marginRight };
+});
+const DESK_PAD = { l: 66, r: 18, t: 16, b: 40 };
+const samePad = (p) => !!p && p.l === DESK_PAD.l && p.r === DESK_PAD.r && p.t === DESK_PAD.t && p.b === DESK_PAD.b;
+// Switches the chart's view and runs the render (the deferred pass draws the historical and Monte Carlo views).
+async function chartViewTo(page, id) {
+  const clicked = await tap(page, '#' + id);
+  await page.evaluate(() => window.__test_flushRender());
+  return clicked;
+}
+
+async function check6(browser, file) {
+  console.log(`\n${file}: check 6 (the chart card: Chart options, the one-line subtitle)`);
+  let { context, page, errors } = await openPhone(browser, file);
+  await endExample(page);
+
+  // 6.1 Folded by default on the phone: the view toggle shows, in one row; the rest does not.
+  let o = await optsView(page);
+  ok('6.1 #chartOptionsBtn displayed, 38 px or taller, "Chart options ▾", aria-expanded="false"',
+    !!o.btn && o.btn.shown && o.btn.h >= 38 && o.btn.text === 'Chart options ▾' && o.btn.exp === 'false', o.btn);
+  ok('6.1 #chartToolbarToggleBtn not displayed', !o.chevron, o);
+  ok('6.1 #chartGroupRow displayed, the four view buttons on one top', o.group && o.tops.length === 4 && o.tops.every((t) => t === o.tops[0]), o.tops);
+  ok('6.1 #projectionSubToggle, #chartLogScaleRow and #chartXAxisRow not displayed', foldedRows(o), o);
+
+  // 6.2 Chart options opens and folds them.
+  let clicked = o.btn && o.btn.shown ? await tap(page, '#chartOptionsBtn') : 'no button';
+  o = await optsView(page);
+  ok('6.2 a click shows the three, "Chart options ▴", aria-expanded="true"', clicked === true && openRows(o) && o.btn.text === 'Chart options ▴' && o.btn.exp === 'true', { clicked, o });
+  clicked = o.btn && o.btn.shown ? await tap(page, '#chartOptionsBtn') : 'no button';
+  o = await optsView(page);
+  ok('6.2 a second click hides them', clicked === true && foldedRows(o) && o.btn.text === 'Chart options ▾', { clicked, o });
+
+  // 6.3 The view toggle works folded.
+  clicked = await chartViewTo(page, 'chartGroupHistBtn');
+  const hist = await page.evaluate(() => ({ checked: document.getElementById('chartGroupHistBtn').getAttribute('aria-checked'), hidden: document.getElementById('histSuccessCard').hidden }));
+  ok('6.3 Historical: aria-checked="true" and #histSuccessCard shown', clicked === true && hist.checked === 'true' && !hist.hidden, { clicked, hist });
+  await chartViewTo(page, 'chartGroupProjectionBtn');
+
+  // 6.4 The subtitle: one line, a tap opens it in full, a second folds it.
+  let s = await subView(page);
+  ok('6.4 #chartSub is one line', subOneLine(s), s);
+  const h0 = s.h;
+  clicked = await tap(page, '#chartSub');
+  s = await subView(page);
+  ok('6.4 a click opens it: chart-sub-open, aria-expanded="true", taller', clicked === true && s.open && s.exp === 'true' && s.h > h0, { clicked, s, h0 });
+  await tap(page, '#chartSub');
+  s = await subView(page);
+  ok('6.4 a second click folds it to one line', !s.open && s.exp === 'false' && subOneLine(s), s);
+
+  // 6.5 The expanded view shows the chevron and the options open; closing it folds them again.
+  clicked = await tap(page, '#chartExpandBtn');
+  await until(page, () => document.getElementById('mainChartCard').classList.contains('chart-expanded'));
+  o = await optsView(page);
+  ok('6.5 expanded: the chevron displayed, Chart options not, the options open',
+    clicked === true && o.chevron && !(o.btn && o.btn.shown) && o.sub && o.log && !o.collapsed, { clicked, o });
+  clicked = await tap(page, '#chartCollapseBtn');
+  await until(page, () => !document.getElementById('mainChartCard').classList.contains('chart-expanded'));
+  o = await optsView(page);
+  ok('6.5 closed: the options folded again ("Chart options ▾", the three hidden)', clicked === true && !!o.btn && o.btn.shown && o.btn.text === 'Chart options ▾' && foldedRows(o), { clicked, o });
+
+  // 6.6 Opened, then a reload: folded (the phone default is never saved).
+  if (o.btn && o.btn.shown) await tap(page, '#chartOptionsBtn');
+  await page.reload();
+  await page.waitForFunction(() => typeof window.__test_flushRender === 'function');
+  await page.evaluate(() => window.__test_flushRender());
+  o = await optsView(page);
+  ok('6.6 a reload after opening the options starts folded', !!o.btn && o.btn.shown && o.btn.text === 'Chart options ▾' && o.collapsed && foldedRows(o), o);
+  await closePage(context, errors, `${file}, check 6, 390 px`);
+
+  // 6.7 1280: no Chart options, no chevron, every row shown, the subtitle wraps and is no button.
+  ({ context, page, errors } = await openPhone(browser, file, { width: 1280, height: 900 }));
+  await endExample(page);
+  o = await optsView(page);
+  s = await subView(page);
+  ok('6.7 1280: #chartOptionsBtn and #chartToolbarToggleBtn not displayed', !(o.btn && o.btn.shown) && !o.chevron, o);
+  ok('6.7 1280: #projectionSubToggle, #chartLogScaleRow, #chartXAxisRow displayed', openRows(o), o);
+  ok('6.7 1280: #chartSub wraps (white-space normal) and has no role', s.ws === 'normal' && s.role === null, s);
+  await closePage(context, errors, `${file}, 6.7 at 1280`);
+
+  // 6.8 The phone's middle and short widths: the subtitle one line, the head's buttons inside the window.
+  for (const vp of [{ width: 600, height: 844 }, { width: 768, height: 1024 }, { width: 667, height: 375 }]) {
+    const tag = `${vp.width}×${vp.height}`;
+    ({ context, page, errors } = await openPhone(browser, file, vp));
+    await endExample(page);
+    s = await subView(page);
+    ok(`6.8 ${tag}: #chartSub is one line`, subOneLine(s), s);
+    const ins = { expand: await inside(page, '#chartExpandBtn'), options: await inside(page, '#chartOptionsBtn') };
+    ok(`6.8 ${tag}: #chartExpandBtn and #chartOptionsBtn inside the window`, ins.expand && ins.options,
+      { ins, expand: await rect(page, '#chartExpandBtn'), options: (await page.$('#chartOptionsBtn')) ? await rect(page, '#chartOptionsBtn') : null });
+    ok(`6.8 ${tag}: no page overflow`, !(await overflow(page)));
+    await closePage(context, errors, `${file}, 6.8 at ${tag}`);
+  }
+
+  // 6.9 The view toggle: one row that fits at 390; at 320 it scrolls, with the fade while there is more to the right.
+  ({ context, page, errors } = await openPhone(browser, file));
+  await endExample(page);
+  let g = await groupView(page);
+  ok('6.9 390: the four view buttons inside the toggle, which does not scroll and has no more-right',
+    g.btns.length === 4 && g.btns.every((b) => btnInGroup(g, b)) && g.sw === g.cw && !g.more, g);
+  await closePage(context, errors, `${file}, 6.9 at 390`);
+  ({ context, page, errors } = await openPhone(browser, file, { width: 320, height: 844 }));
+  await endExample(page);
+  g = await groupView(page);
+  ok('6.9 320: the toggle scrolls (scrollWidth > clientWidth) and has more-right', g.sw > g.cw && g.more, g);
+  await page.evaluate(() => document.getElementById('chartGroupCashFlowBtn').scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+  const gone = await until(page, () => !document.getElementById('chartGroupToggle').classList.contains('more-right'));
+  g = await groupView(page);
+  const cf = g.btns.find((b) => b.id === 'chartGroupCashFlowBtn');
+  ok('6.9 320: Cash flow scrolled into view is inside the toggle, and more-right is gone', gone && !!cf && btnInGroup(g, cf) && !g.more, g);
+  ok('6.9 320: no page overflow', !(await overflow(page)));
+  await closePage(context, errors, `${file}, 6.9 at 320`);
+
+  // 6.10 The plot fills the card (2× pixels, so the canvas's logical width is its CSS width).
+  ({ context, page, errors } = await openPhone(browser, file, PHONE, { deviceScaleFactor: 2 }));
+  await endExample(page);
+  let pd = await pads(page);
+  ok('6.10 390: the projection\'s left pad 50 or less and its right pad 10', !!pd && !!pd.projection && pd.projection.l <= 50 && pd.projection.r === 10, pd);
+  let wv = await wrapView(page);
+  ok('6.10 390: .chart-wrap bleeds 8 px into the card\'s padding on each side',
+    sameNums(wv.wrapL, wv.cardL + wv.bl + wv.pl - 8) && sameNums(wv.wrapR, wv.cardR - wv.br - wv.pr + 8), wv);
+  await chartViewTo(page, 'chartGroupHistBtn');
+  pd = await pads(page);
+  ok('6.10 390: the historical view\'s left pad 50 or less', !!pd && !!pd.projection && pd.projection.l <= 50, pd);
+  await chartViewTo(page, 'chartGroupMcBtn');
+  await until(page, () => window.__test_chartPads && window.__test_chartPads().mc);
+  pd = await pads(page);
+  ok('6.10 390: the Monte Carlo view\'s left pad 50 or less', !!pd && !!pd.mc && pd.mc.l <= 50, pd);
+  await chartViewTo(page, 'chartGroupCashFlowBtn');
+  pd = await pads(page);
+  ok('6.10 390: the cash flow view\'s left pad 50 or less', !!pd && !!pd.cashFlow && pd.cashFlow.l <= 50, pd);
+  await closePage(context, errors, `${file}, 6.10 at 390`);
+  ({ context, page, errors } = await openPhone(browser, file, { width: 1280, height: 900 }, { deviceScaleFactor: 2 }));
+  await endExample(page);
+  pd = await pads(page);
+  ok('6.10 1280: the projection pad is { l: 66, r: 18, t: 16, b: 40 }', !!pd && samePad(pd.projection), pd);
+  wv = await wrapView(page);
+  ok('6.10 1280: the wrap\'s margins are 0', wv.ml === '0px' && wv.mr === '0px', wv);
+  await chartViewTo(page, 'chartGroupHistBtn');
+  pd = await pads(page);
+  ok('6.10 1280: the historical pad is the same', !!pd && samePad(pd.projection), pd);
+  await chartViewTo(page, 'chartGroupMcBtn');
+  await until(page, () => window.__test_chartPads && window.__test_chartPads().mc);
+  pd = await pads(page);
+  ok('6.10 1280: the Monte Carlo pad is the same', !!pd && samePad(pd.mc), pd);
+  await chartViewTo(page, 'chartGroupCashFlowBtn');
+  pd = await pads(page);
+  ok('6.10 1280: the cash flow pad is the same', !!pd && samePad(pd.cashFlow), pd);
+  await closePage(context, errors, `${file}, 6.10 at 1280`);
+
+  // 6.11 Crossing 820 px gives each side its default.
+  ({ context, page, errors } = await openPhone(browser, file));
+  await endExample(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await until(page, () => !window.matchMedia('(max-width:820px)').matches);
+  o = await optsView(page);
+  ok('6.11 crossed to 1280: no chart-toolbar-collapsed', !o.collapsed, o);
+  await page.setViewportSize(PHONE);
+  await until(page, () => window.matchMedia('(max-width:820px)').matches);
+  o = await optsView(page);
+  ok('6.11 back at 390: chart-toolbar-collapsed, "Chart options ▾"', o.collapsed && !!o.btn && o.btn.text === 'Chart options ▾', o);
+  await closePage(context, errors, `${file}, 6.11 crossing`);
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -1166,6 +1367,7 @@ async function check5(browser, file) {
       await check3(browser, file);
       await check4(browser, file);
       await check5(browser, file);
+      await check6(browser, file);
     }
   } finally {
     await browser.close();

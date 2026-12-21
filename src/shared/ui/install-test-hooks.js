@@ -36,6 +36,9 @@ import { isPanelDocked, lastSection, openSection, setOpenSection, showAll } from
 import { phoneScreen, setMobileView, showPhoneScreen } from './layout/mobile-view.js';
 import { cardEntries, cardPrefs, moveCard, resetCardLayout, revealCard, setCardHidden, setCardPinned, setCardSize } from './layout/card-layout.js';
 import { overlayDraws } from './plans/scenario-comparison.js';
+import { lastChart } from './charts/projection-chart.js';
+import { lastMcPad } from './charts/monte-carlo-chart.js';
+import { lastCashFlow } from './charts/cash-flow-chart.js';
 
   // The country's part of the analysis bundle, set by the country installer (assignCountryAnalysis):
   // { renderChartView, cagrSims() } and, US only, begin() and once().
@@ -260,6 +263,9 @@ import { overlayDraws } from './plans/scenario-comparison.js';
     window.__test_revertMove = () => revertMove();
     window.__test_movePreview = () => (movePreview ? JSON.parse(JSON.stringify(movePreview)) : null);
     window.__test_analysisBundle = () => analysisBundle();
+    // The canvas charts' last plot pads (plot-pad.js): the projection's (the historical view draws through it too) with its
+    // logical width, the Monte Carlo view's, the cash flow view's; null for a chart not drawn yet.
+    window.__test_chartPads = () => ({ projection: lastChart && { ...lastChart.p, w: lastChart.w }, mc: lastMcPad, cashFlow: lastCashFlow && lastCashFlow.pad });
     // The cash-flow chart's parts for row i of the dashboard's run: raw, and in display dollars (the in / out and spendingBands values, conversion,
     // excessRmd, bondReserve, saleForTax and sepp72 through displayValue; rate is a ratio and stays as is).
     window.__test_cashFlowParts = (i) => {

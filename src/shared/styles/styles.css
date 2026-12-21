@@ -190,32 +190,19 @@
     #chartRotateHint{display:none;flex-shrink:0;background:var(--surface);color:var(--hint);border-radius:9px;padding:6px 10px;font-size:.72rem;font-weight:700;text-align:center;margin-bottom:6px}
     @media(max-width:768px) and (orientation:portrait){#mainChartCard.chart-expanded #chartRotateHint{display:block}}
     @media(max-width:520px){#chartExpandBtn,#chartToolbarToggleBtn{width:38px;height:38px;font-size:1.35rem}}
-    /* #chartToolbarToggleBtn collapses #chartToolbar (the view/shift/
-       path rows) *and* #chartXAxisRow (below the canvas) out of the way —
-       "clear the way for expanding the chart more vertically once the
-       right settings are picked." #chartXAxisRow is included because on
-       mobile in expanded/fullscreen view it's one of the few rows left
-       eating vertical space at the bottom of the screen once the rest of
-       the toolbar is already gone. Hidden by default: on an ordinary
-       desktop-width, non-expanded view neither row competes with the
-       chart for space at all (chart-wrap is a fixed height there, not
-       flex:1), so there's nothing to gain by collapsing them. The button
-       only earns a place in the layout — shown via these two conditions —
-       when collapsing actually helps: while expanded (any viewport,
-       chart-wrap is flex:1 there so a shorter toolbar directly grows the
-       canvas), or on a narrow/mobile-width screen even without expanding
-       (less to scroll past to reach the chart card). The hiding effect
-       below is scoped to those exact same two conditions, not just the
-       collapsed class alone, so a stale collapsed state can never leave
-       either row stuck hidden with no visible button to bring it back —
-       e.g. after leaving expanded mode back onto a wide desktop window.
-       setChartToolbarCollapsed() (JS) swaps the icon between ⌄ (options
-       showing, tap to hide) and ⌃ (hidden, tap to show) to match. */
+    /* Folding the chart's options (chartToolbarCollapsed, setChartToolbarCollapsed() in chart-toolbar.js) hides #chartToolbar's
+       rows and #chartXAxisRow (under the canvas), to give the chart the room. Two buttons drive it. The chevron
+       (#chartToolbarToggleBtn, its icon swapped between the down and up chevrons) shows in the expanded view at every width:
+       there chart-wrap is flex:1, so a shorter toolbar directly grows the canvas. On the phone (820 px and under), outside the
+       expanded view, the labelled #chartOptionsBtn ("Chart options", after the view toggle) folds everything in the toolbar but
+       the view toggle (#chartGroupRow), and #chartXAxisRow; the phone starts folded (never saved) and the expanded view opens
+       with its options showing. Above 820 px, outside the expanded view, neither button shows and nothing folds: each hiding
+       rule is scoped to a context where its button shows, so a stale folded state never leaves a row stuck hidden with no
+       button to bring it back. The phone's rules are in the chart card block at the end of the file. */
     #chartToolbarToggleBtn{display:none}
+    #chartOptionsBtn{display:none}
     #mainChartCard.chart-expanded #chartToolbarToggleBtn{display:flex}
-    @media(max-width:520px){#chartToolbarToggleBtn{display:flex}}
     #mainChartCard.chart-expanded.chart-toolbar-collapsed #chartToolbar,#mainChartCard.chart-expanded.chart-toolbar-collapsed #chartXAxisRow{display:none!important}
-    @media(max-width:520px){#mainChartCard.chart-toolbar-collapsed #chartToolbar,#mainChartCard.chart-toolbar-collapsed #chartXAxisRow{display:none!important}}
     .chart-wrap{height:390px;position:relative}.chart-wrap canvas{width:100%;height:100%;display:block}.chart-note{display:flex;justify-content:space-between;color:var(--hint);font-size:.72rem;margin-top:5px;gap:10px}
     /* A panel waiting for its deferred redraw after a field input (render-scheduler.js): dimmed until it catches up. */
     .chart-wrap.stale,.metric.stale,details.result-card.stale>:not(summary):not(.card-pin){opacity:.5;transition:opacity .15s}
@@ -511,3 +498,22 @@
       .metrics-primary>.metric-detail::before{content:"";position:absolute;top:-8px;left:calc(var(--notch-x,50%) - 7px);width:14px;height:14px;background:var(--card);border-left:2px solid var(--blue);border-top:2px solid var(--blue);transform:rotate(45deg)}
       .metric-detail-title{margin:0 0 4px;font-size:.82rem;font-weight:800;color:var(--ink2)}
     }
+    /* The phone's chart card (A7): Chart options folds the toolbar but the view toggle, and the x-axis row (the comment above
+       #chartToolbarToggleBtn); the expanded view keeps the chevron. The view toggle stays one row: it scrolls sideways when it
+       does not fit, with a fade at the right edge while more buttons lie there (more-right, chart-toolbar.js). The chart bleeds
+       into the card's padding (the y labels are measured on the phone: plotPad). The subtitle is one line until tapped
+       (chart-sub-open); between 521 and 820 px the head is a flex row, so its text column may shrink (min-width:0), or the one
+       line's width pushes the expand button out of the window. */
+    @media(max-width:820px){
+      #mainChartCard:not(.chart-expanded) #chartToolbarToggleBtn{display:none}
+      #mainChartCard:not(.chart-expanded) #chartOptionsBtn{display:inline-flex;align-items:center;min-height:38px;margin:0 0 10px}
+      #mainChartCard.chart-toolbar-collapsed:not(.chart-expanded) #chartToolbar>:not(#chartGroupRow):not(#chartOptionsBtn),#mainChartCard.chart-toolbar-collapsed:not(.chart-expanded) #chartXAxisRow{display:none!important}
+      #chartGroupToggle{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;scroll-padding-inline:4px}
+      #chartGroupToggle button{flex:1 0 auto;padding:6px 8px;font-size:.72rem}
+      #chartGroupToggle.more-right{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+      #mainChartCard:not(.chart-expanded) .chart-wrap{margin-left:-10px;margin-right:-10px}
+      #chartSub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+      #chartSub.chart-sub-open{white-space:normal}
+      #mainChartCard .result-head>div:first-child{min-width:0}
+    }
+    @media(max-width:520px){#mainChartCard:not(.chart-expanded) .chart-wrap{margin-left:-8px;margin-right:-8px}}

@@ -9,6 +9,7 @@ import { chartView } from '../../core/chart-prefs.js';
 import { CURRENT_YEAR } from '../../core/inputs/current-year.js';
 import { yearLabel } from '../../core/format/stub-label.js';
 import { state } from '../../core/store.js';
+import { plotPad } from './plot-pad.js';
 import { chartAxisColor, chartGridColor, chartHaloColor, chartInkColor, isDarkTheme } from './chart-colors.js';
 import { CASH_FLOW_LABELS } from '#country/ui/seam-CASH_FLOW_LABELS';
 import { render } from '#country/ui/seam-render';
@@ -386,8 +387,7 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
     const ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
     const w = canvas.width / dpr,
-      h = canvas.height / dpr,
-      p = { l: 66, r: 18, t: 16, b: 40 };
+      h = canvas.height / dpr;
     const style = cashFlowStyle;
     const drows = rows.map((r, i) => displayRow(r, i > 0 ? rows[i - 1].investable : null));
     const inout = style === 'inout';
@@ -399,6 +399,11 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
     });
     const top = (inout ? Math.max(upMax, downMax) : upMax) * 1.08;
     const bottom = inout ? -top : 0;
+    // The y ticks and their labels come first: on the phone the left pad is sized to the widest label (plotPad).
+    ctx.font = '12px Inter,system-ui';
+    const ticks = niceTicks(bottom, top, inout ? 10 : 5),
+      labels = ticks.map((val) => compact(Math.abs(val))),
+      p = plotPad(ctx, labels);
     const plotH = h - p.t - p.b;
     const y = (v) => p.t + ((top - v) / (top - bottom)) * plotH;
     const slot = (w - p.l - p.r) / Math.max(1, rows.length);
@@ -407,7 +412,6 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
     const cx = (i) => p.l + i * slot + slot / 2;
     const bx = (i) => p.l + i * slot + gap / 2;
     ctx.clearRect(0, 0, w, h);
-    ctx.font = '12px Inter,system-ui';
     const axis = chartAxisColor();
     if (inout) {
       ctx.fillStyle = isDarkTheme() ? 'rgba(57,135,229,0.08)' : 'rgba(42,120,214,0.06)';
@@ -415,7 +419,7 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
     }
     ctx.strokeStyle = chartGridColor();
     ctx.lineWidth = 1;
-    for (const val of niceTicks(bottom, top, inout ? 10 : 5)) {
+    ticks.forEach((val, i) => {
       const yy = y(val);
       ctx.beginPath();
       ctx.moveTo(p.l, yy);
@@ -424,8 +428,8 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
       ctx.fillStyle = axis;
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
-      ctx.fillText(compact(Math.abs(val)), p.l - 9, yy);
-    }
+      ctx.fillText(labels[i], p.l - 9, yy);
+    });
     rows.forEach((r, i) => {
       if (Math.round(r.age) % 5 !== 0) return;
       ctx.fillStyle = axis;

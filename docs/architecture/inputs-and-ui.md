@@ -334,6 +334,29 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   `#chartGapPartnerRow`, button active/disabled states) is recomputed on
   every `renderChartView()` call, not just on a button click, so it stays
   correct as retirement-age sliders or single-person mode change live.
+- **The chart card on the phone** (820 px and under; phone first-screen A7; `src/shared/ui/charts/chart-toolbar.js`, the phone
+  block at the end of `styles.css`). `chartToolbarCollapsed` (folds `#chartToolbar`'s rows and `#chartXAxisRow`) has two buttons:
+  the chevron `#chartToolbarToggleBtn`, shown in the expanded view at every width (no longer at 520 px and under outside it), and
+  `#chartOptionsBtn` ("Chart options ▾" / "▴", `aria-expanded`, `aria-controls="chartToolbar"`), right after `#chartGroupRow`
+  inside `#chartToolbar`, shown on the phone outside the expanded view; there it folds everything in the toolbar but the view
+  toggle, and the x-axis row. Both call `setChartToolbarCollapsed(next, { redraw })`. The phone starts folded:
+  `wireChartToolbar()` applies it at start-up (`redraw: false`), and it is **never saved** (`chart-prefs.js`'s default stays
+  `false`). Expanding on the phone unfolds (the expanded view shows its options, as before); closing the expanded view gives back
+  `isPhone()` (folded on the phone, unfolded above 820 px), and crossing 820 px sets `phone && !chartExpanded`. The subtitle
+  `#chartSub` is one line (ellipsis) on the phone, a phone toggle (`phoneToggle`) whose tap flips `chart-sub-open` (the full text);
+  crossing 820 px drops the class. Between 521 and 820 px `.result-head` is still a flex row, so its text column gets
+  `min-width:0`, or the one line's min-content width pushes `#chartExpandBtn` out of the window. The view toggle
+  `#chartGroupToggle` stays one row (`nowrap`, `overflow-x:auto`, tighter buttons): it fits at 390 px; narrower it scrolls, and
+  `syncGroupFade()` sets `more-right` (a mask fading the right edge) while more buttons lie to the right (on its `scroll`, on
+  `resize`, at wiring); a clicked view button scrolls itself into view (phone only). `scroll-padding-inline:4px` makes the last
+  button's `scrollIntoView` reach the scroll end (without it the toggle's 4 px padding keeps `more-right` on). **The plot's pads**
+  (`plotPad(ctx, labels)`, `src/shared/ui/charts/plot-pad.js`): above 820 px the fixed `{ l: 66, r: 18, t: 16, b: 40 }` (the
+  desktop draws the same pixels); on the phone the left pad is the widest y label's width + 13 (the labels are drawn
+  right-aligned at `p.l - 9`) and the right pad 10. The projection (and the historical view, through `renderChart`), Monte Carlo
+  and cash-flow charts set the font and compute their y ticks and labels before the pads; the market scenario's mini chart and the
+  Sankey are unchanged. On the phone `.chart-wrap` also bleeds into the card's padding (−10 px each side, −8 px at 520 px and
+  under). `__test_chartPads()` returns `{ projection, mc, cashFlow }` (`lastChart.p` with its `w`, `lastMcPad` from
+  `monte-carlo-chart.js`, `lastCashFlow.pad`).
 - **The Cash flow view** (`chartView === 'cashflow'`): a yearly stacked-bar chart of money in and money out, drawn by
   `renderCashFlowChart(rows)` in `src/shared/ui/charts/cash-flow-chart.js` (`wireCashFlowControls()` wires the Style row and
   `initCashFlowHover()` the tooltip, both called from start-up). The bars come from `cashFlowParts(row, prevInvestable)`
