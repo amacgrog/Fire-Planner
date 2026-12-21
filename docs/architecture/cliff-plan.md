@@ -888,3 +888,10 @@ Spec `docs/superpowers/specs/2026-10-24-b5-conversion-sizing-design.md` (B0 auth
 - **Optimize's final result** with sizing on is a sized re-planning (Task 4), so the after-sizing toggle check (B0.11.9, inside
   each planning) covers it; the Batch 5 notes' follow-up (an unsized trial winner) is closed by it. With sizing off nothing is
   sized, as before.
+
+## Validation
+
+- **Validated 2026-12-20** ([report](../validation/2026-12-20-cliff-plan-validation.md)): the plan against no conversions, FP's
+  bracket fills and a naive fill that ignores the ACA line, on four households; one stay-under year by hand; the premium credit
+  against Rev. Proc. 2025-25 and Form 8962; stability under input nudges; no early-withdrawal penalty. Rerun with
+  `node tests/cliff_plan_validation.mjs` after a change to the planning.
