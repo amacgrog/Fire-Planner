@@ -24,8 +24,8 @@ partners to 90. The households are made up (public repo).
 
 ## Summary
 
-1. **The plan beats every fixed strategy in every household** on FP's after-tax end value, and on a flat-rate discount of the
-   traditional balance at 15%, 22% and 27%. Its lead over the best fixed bracket fill is +6.5% (household 1), +7.3% (2), 0 (3: the
+1. **The plan beats every fixed strategy in every household** on FP's after-tax end value. In the three ACA households it also wins
+   on a flat-rate discount of the traditional balance at 15%, 22% and 27%; in the IRMAA-only household (3) it does not (below). Its lead over the best fixed bracket fill is +6.5% (household 1), +7.3% (2), 0 (3: the
    plan *is* the 24% fill) and +22% (4), in real end value. Over a naive 12% fill that ignores the 400% line, the lead is +6.3% (2)
    and +49% (4).
 2. **The hand check holds.** In household 4 at 61, staying $1 under the line keeps an $11,375 premium credit and saves $12,688
@@ -33,10 +33,11 @@ partners to 90. The households are made up (public repo).
    Without the credit the break-even would be 19.4%, below the household's later 27%: the subsidy is what makes the choice right.
 3. **FP's premium credit matches the IRS 2026 table to the cent** at nine income levels. Form 8962 truncates the income ratio
    and FP does not, so FP charges up to $20.79 a year more premium than the form would (mean $5): small, and on the safe side.
-4. **Stability is mixed.** Households 2 and 4 hold their shape under ±5% spending, ±0.5 point returns and inflation, and ±10%
-   taxable. Household 1 flips between a 10% and a 22% ladder that score within 0.1-0.6% of each other on the nudged inputs, and
-   the search sometimes misses a better plan by up to 0.63%. No plan run pays an early-withdrawal penalty, so no conversion is
-   spent inside its five years before 59½.
+4. **Stability is mixed.** Household 4 holds its shape under ±5% spending, ±0.5 point returns and inflation, and ±10% taxable;
+   household 2 keeps its bracket and start, and only which years stay under shifts by a year or two. Household 1 flips between a
+   10% and a 22% ladder that score within 0.003-0.63% of each other on the nudged inputs, and in 4 nudged plannings the search
+   missed a better plan by 0.11-0.63%. No base plan run pays an early-withdrawal penalty, so no conversion is spent inside its five
+   years before 59½.
 
 Findings and follow-ups are at the end.
 
@@ -63,9 +64,15 @@ M2 discounts the traditional balance at a flat r instead. M1 in real figures (to
 | naive22 | 1,226 | 1,564 | 4,866 | 785 |
 | **plan** | **1,992** | **2,297** | **5,176** | **1,598** |
 
-Nominal M2 at 27% (the strictest discount) ranks the same way: plan 4.66M against the best fixed 4.37M (household 1), 4.98M against
-4.79M (2), 10.26M against 10.40M for `fill12` in household 3 (the only case where a fill leads on M2, by 1.4%: the plan there is the 24%
-fill, which a flat 27% discount on the traditional balance rewards less than FP's own end tax does), 3.52M against 2.95M (4). Full tables, with M3
+On M2 at 27% (nominal) the ACA households rank the same way: plan 4.66M against the best fixed 4.37M (household 1), 4.98M against
+4.79M (2), 3.52M against 2.95M (4), and likewise at 15% and 22%.
+
+**Household 3 is the exception, and it shows what carries the plan there.** Its plan is the 24% fill. On M2 it loses: at 15% and
+22% to `none`, `fill10`, `fill12` and `fill22` (at 15%, `none` 10.90M against the plan's 10.41M); at 27% to `fill12` (10.40M, +1.4%)
+and `fill22` (10.36M, +0.9%). FP's own end tax is much heavier than those rates: comparing `none`'s M1 with its M2 at the three rates,
+FP prices `none`'s end traditional balance (about 6.1M nominal, taken out over ten years on top of the last year's income in CA) at
+about 39%. So converting a lot at 24% wins only because FP expects the balance left at 90 to be taxed near 39%; if it would really
+come out at 27% or less (heirs in a lower bracket, a longer spread), a 12% or 22% fill would do better. Full tables, with M3
 (lifetime tax plus healthcare) and every check, are in the script's output.
 
 The check the code promises (later depletion, or a later first draw on the home, or equal on both and M1 within
@@ -74,8 +81,9 @@ the home.
 
 **Why fixed fills do so badly in the ACA households.** Household 1's 12% fill ends $326k (real) below converting nothing, though
 its lifetime tax plus healthcare is about the same. Traced year by year: without conversions the person lives on taxable money to
-63 with MAGI near zero (premium about $6k, tax about $0). The fill converts each year: 12% tax plus about 19% more premium (each
-dollar of MAGI shrinks the credit: $13k more premium on a $68k conversion at 57). About 31% now, against about 20% later. It also
+63 with MAGI of 58-66k (mostly gains, just under the 400% line: premium about $6k, tax about $0). At 57 the fill converts 67,942:
+MAGI rises 82.5k, the tax goes from 0 to 15,126 (22% of the conversion, since the gains stacked on top leave the 0% bracket) and the
+premium rises 13,294 (each dollar of MAGI shrinks the credit). About 42% now, against about 20% later. It also
 empties the traditional account by 72, so the 10% and 12% brackets go unused for the 18 years after. And what it pays early would
 have compounded for 20 to 35 years. This is the cost the cliff plan avoids; it is not a modeling error.
 
@@ -121,7 +129,7 @@ plan is ahead if 65,488 x (1 - t) > 41,425, where t is the tax rate when the tra
   premium credit is what makes staying under right.
 
 The naive 12% fill looks like FP's fill this year; its damage came earlier: at 60 its traditional balance was already 467k against
-868k, after converting over the line at 58-59 and losing the credit there.
+868k, after converting over the line at 57, 58 and 59 (MAGI 213,962 at 57) and losing the credit there; FP's fill had 868k, the plan 1,059k.
 
 ## Test 3: the premium credit against the IRS figures
 
@@ -162,7 +170,7 @@ on the other's inputs.
 |---|---:|---|
 | 1 (TX single) | 3 of 10 | spending x0.95 and taxable x0.9 / x1.1 move the bracket from 10% to 22% |
 | 2 (NY couple) | 4 of 10 | which years stay under shifts by a year or two; bracket and start hold |
-| 3 (CA couple) | 8 of 10 | the plan has 0-3 intents, so one changed age is a flip; every alternative is within 0.1-0.8% |
+| 3 (CA couple) | 8 of 10 | the plan has 0-3 intents, so one changed age is a flip; every alternative is within 0.1-1.0% |
 | 4 (MA couple) | 0 of 10 | |
 
 Household 1 is the fragile one. At spending x0.95 the planner picks the 22% ladder, which on those inputs scores 0.1% below the
@@ -170,11 +178,12 @@ Household 1 is the fragile one. At spending x0.95 the planner picks the 22% ladd
 this household the best ladder sits on a knife edge between two very different shapes, and the wrong one costs a lot if the
 inputs move back.
 
-Four flips have a negative gap: the base plan, run on the nudged inputs, beats the plan made for them. These are search misses:
-household 1 taxable x1.1 by 0.63%, household 2 return +0.5 by 0.44% and spending x1.05 by 0.45%, household 1 spending x0.95 by
-0.11% (inside the 0.1% bracket tolerance, nearly).
+Four flips have a negative gap: the base plan, run on the nudged inputs, beats the plan made for them, each by more than the 0.1%
+tolerance. These are search misses: household 1 taxable x1.1 by 0.63%, household 2 spending x1.05 by 0.45% and return +0.5 by
+0.44%, household 1 spending x0.95 by 0.11%. Only flips were run across, so 4 is a lower bound.
 
-**Rules.** The summed early-withdrawal penalty is 0 in every plan run and every shipped strategy, in every household. The Roth
+**Rules.** The summed early-withdrawal penalty is 0 in every base plan run and every shipped strategy, in every household (the
+nudged plans were not summed). The Roth
 ledger charges that penalty on a conversion dollar spent inside its own five years before 59½, so no conversion was spent that way.
 Only the naive fills pay penalties (households 2 and 4: 3,650 to 15,157), from early traditional draws once the conversions and
 the lost credit drain the taxable and Roth money. The Vitest file pins the plan's penalty at 0 for households 2 and 4 (a
@@ -183,12 +192,12 @@ regression pin: the plan may legitimately accept a penalty that pays).
 ## Findings
 
 1. **No defect in the plan's choice or the credit math.** Tests 1-3 pass with wide margins.
-2. **Household 1's knife edge (test 4).** Two ladders of very different shape tie within 0.1-0.6% under small nudges, and one of
+2. **Household 1's knife edge (test 4).** Two ladders of very different shape tie within 0.003-0.63% under small nudges, and one of
    them is 19% worse at the base inputs. The plan is optimal for the inputs as given but not robust for this kind of household (a
    single person with a large traditional balance near the ACA line). Follow-up: say so in the plan card when the runner-up ladder
    is within a small margin but very different, or rank candidates on a few nudged inputs as well.
-3. **The search misses by up to 0.63% (test 4).** In 3 of 40 nudged plannings the base plan beats the new plan on the new inputs
-   by more than the 0.1% tolerance. Small, but a sign the local search can stop early. Follow-up: seed each planning with the
+3. **The search misses by up to 0.63% (test 4).** In 4 nudged plannings (a lower bound: only the 15 flips were checked) the base
+   plan beats the new plan on the new inputs by more than the 0.1% tolerance. Small, but a sign the local search can stop early. Follow-up: seed each planning with the
    previous plan as a candidate (the stored plan already exists).
 4. **A listed stay-under that did not happen (household 2, age 63).** The plan lists `aca400` at 63, but the apply run falls back
    (`fallback: 1`): the row converts 65,102 over the line and pays the full premium of 21,404. Follow-up: find why the trial that
@@ -200,6 +209,9 @@ regression pin: the plan may legitimately accept a penalty that pays).
 7. **Household 4 relies on one year of MassHealth (57).** The plan keeps MAGI under 138% at 57 (premium $0, since
    `medicaidWhenEligible` is on). That is the real MA rule (no asset test for MAGI Medicaid), but a user who would not enroll should
    switch that setting off.
+8. **In the IRMAA-only household the plan rests on FP's end tax (test 1).** FP prices the large balance left at 90 near 39%, so it
+   converts heavily at 24%; at a flat 15-27% a smaller fill wins. Follow-up: say in the methodology card how the end balance is taxed
+   (ten years on top of the last year's income), and consider letting the user set the heirs' rate.
 
 Limits: four made-up households, one tax year's law carried forward, deterministic returns only. The plan's objective prices the
 end traditional balance with FP's own tax model; the flat-rate measure (M2) agrees with it except where noted.

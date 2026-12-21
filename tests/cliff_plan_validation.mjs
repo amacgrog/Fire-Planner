@@ -6,7 +6,7 @@
 // IRMAA ceilings on), and the naive fill at 12 / 22% (the same on a patched copy of src/ whose conversionMagiCeiling never caps a
 // conversion at the ACA 400% line or an IRMAA tier: NAIVE_PATCHES, below). Measures: M1 (the after-tax end value, afterTaxEndValueUS
 // through the helper's `measure`), M2 (the estate with the traditional balance at a flat discount r), M3 (real lifetime tax +
-// healthcare), depletedAge, homeDrawAge, the summed earlyPenalty. The check (planCandidateBetter's order): no fixed strategy beats
+// healthcare), depletedAge, homeDrawAge, the summed earlyPenalty. The check (bracketCandidateBetter's order): no fixed strategy beats
 // planNoStart (later depletion, later first home draw, or both equal and M1 higher by more than max($1, 0.1% of the plan's M1));
 // a miss exits 1. The same check for `plan` is reported only; the naive fills are never checked.
 // Test 2: the first aca400 stay-under age of household 4's plan (else household 2's), three rows at that age.

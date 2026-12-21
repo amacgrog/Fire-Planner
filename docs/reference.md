@@ -8958,7 +8958,8 @@ fills and a naive 12% / 22% fill that ignores the ACA line (+6% to +22% real end
 IRMAA-only household, where the plan is the 24% fill). A stay-under year checked by hand (MA, 61) keeps an $11,375 credit and is
 right unless the money left in traditional accounts is later taxed above 36.7%; without the credit the break-even would be 19.4%.
 FP's 2026 premium credit equals Rev. Proc. 2025-25 to the cent; Form 8962's truncation makes the form's figure up to $20.79 a year
-lower. Gotchas found: FP's plain fill already stops at the 400% line (a naive fill needs a patched `src/`); a stay-under year is
-over the line before any conversion, so it trades draws (Roth for traditional), not a conversion; a single household near the line
+lower. Gotchas found: FP's plain fill already stops at the 400% line (a naive fill needs a patched `src/`); the year checked by hand is
+over the line before any conversion, so it trades draws (Roth for traditional), not a conversion; in the IRMAA-only household the
+plan (the 24% fill) wins only on FP's end tax (about 39% on the balance left at 90) and loses to smaller fills at a flat 15-27%; a single household near the line
 flips between a 10% and a 22% ladder under small nudges (near tie on the nudged inputs, 19% apart on the base); the search missed by
-up to 0.63% in 3 of 40 nudged plannings; household 2's 63 lists a stay-under the apply run falls back from.
+0.11-0.63% in at least 4 nudged plannings; household 2's 63 lists a stay-under the apply run falls back from.
