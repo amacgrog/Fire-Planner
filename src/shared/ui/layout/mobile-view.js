@@ -82,8 +82,9 @@ import { render } from '#country/ui/seam-render';
     if (screen === 'grid') {
       focusQuiet(from === 'section' && openSection ? document.querySelector(`#categoryRail button[data-cat="${openSection}"]`) : document.getElementById('gridTitle'));
     } else if (screen === 'section') focusQuiet(document.getElementById('panelSectionTitle'));
-    // Explore: back from the Layout screen, the Layout tile (paintExplore built the tiles in screenChanged, above).
-    else if (screen === 'explore') focusQuiet(from === 'section' ? document.querySelector('#exploreTiles [data-explore="layout"]') : document.getElementById('exploreTitle'));
+    // Explore: back from the Layout screen, the Layout tile (paintExplore built the tiles in screenChanged, above); back from
+    // another section shown from Explore (a revealField() while Explore showed), and every other arrival, the title.
+    else if (screen === 'explore') focusQuiet(from === 'section' && openSection === 'layout' ? document.querySelector('#exploreTiles [data-explore="layout"]') : document.getElementById('exploreTitle'));
     // Back on the dashboard: the button that left it (Explore, also from a section screen opened from Explore), else Edit inputs.
     else focusQuiet(document.getElementById(from === 'explore' || (from === 'section' && sectionFrom === 'explore') ? 'exploreBtn' : 'editInputsBtn'));
   }

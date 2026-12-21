@@ -905,13 +905,15 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   rows of 4, 4 and 3, no Layout, no overflow, and `#gridBackBtn` back to the dashboard entry (10.1); Explore's Layout tile shows the
   Layout section screen, the entry `{ fp: 'section', depth: 2 }`, `.panel-back-name` at `#panelBackBtn`'s font size, `#layoutList`
   displayed, "‹ Explore", Results displayed and Previous / Next not, the focus on `#panelSectionTitle`, no overflow; at 320×844 no
-  overflow, the back button and the title inside `.panel-title`, no Layout row (`.layout-row`; the list has no `.field`) past the
+  overflow, the back button and the title inside `.panel-title`, no Layout row (`.layout-row`) past the
   panel's content edge (10.2); "‹ Explore" back to Explore and its entry (depth 1), the focus on the Layout tile, then "‹ Results"
   to the dashboard (depth 0), the focus on `#exploreBtn` (10.3); Income from the grid reads "‹ All sections" and goes back to the
   grid, and Scenarios, the last tile, has no Next (10.6); at 1280 the rail's Layout item is displayed and opens `#layoutList` in the
   docked panel (10.7); on a fresh page the back gesture twice from the Layout screen gives Explore (depth 1) then the dashboard
   (depth 0), `history.length` the load's plus 2, the same after a second round (10.4); Results from the Layout screen: the
-  dashboard (depth 0, two entries back in one step), the focus on `#exploreBtn` (10.5).
+  dashboard (depth 0, two entries back in one step), the focus on `#exploreBtn` (10.5); a jump to a Spending field
+  (`__test_revealField`) while Explore shows: the Spending screen (depth 2, "‹ Explore"), whose back returns to Explore
+  (depth 1) with the focus on `#exploreTitle`, not the Layout tile (10.8).
   `test_cash_flow_chart.js` opens Chart options (`openChartOptions`, which waits out the redraw it schedules) after its phone
   pages' Cash flow click, and its `barPoint` reads the chart's pads from `__test_chartPads()`.
 - `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —

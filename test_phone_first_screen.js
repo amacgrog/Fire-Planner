@@ -1948,7 +1948,7 @@ const gridView = (page) => page.evaluate(() => {
   return { keys: t.map((x) => x.key), rows: tops.map((tp) => t.filter((x) => x.top === tp).length) };
 });
 // The section screen's head and bar.
-const layoutView = (page) => page.evaluate(() => {
+const sectionView = (page) => page.evaluate(() => {
   const showsQ = (q) => { const el = document.querySelector(q); return !!el && el.getClientRects().length > 0; };
   const back = document.getElementById('panelBackBtn'), name = back.querySelector('.panel-back-name');
   return {
@@ -1986,7 +1986,7 @@ async function check10(browser, file) {
   // 10.2 Explore → Layout: the section screen, "‹ Explore", Results only.
   onIt = await openLayoutTile(page);
   await settle(page);
-  let v = await layoutView(page);
+  let v = await sectionView(page);
   ok('10.2 the Layout tile: the Layout section screen, its entry { fp: section, depth: 2 }', onIt && v.phone === 'section' && v.open === 'layout' && !!v.state && v.state.fp === 'section' && v.state.depth === 2, v);
   ok('10.2 .panel-back-name keeps #panelBackBtn\'s font size', !!v.nameSize && v.nameSize === v.backSize, v);
   ok('10.2 #layoutList displayed, #panelBackBtn reads "‹ Explore"', v.list && v.back === '‹ Explore', v);
@@ -2000,8 +2000,8 @@ async function check10(browser, file) {
     const inHead = (id) => { const r = document.getElementById(id).getBoundingClientRect(); return r.left >= head.left - 0.5 && r.right <= head.right + 0.5 && r.top >= head.top - 0.5 && r.bottom <= head.bottom + 0.5; };
     const panel = document.querySelector('.panel'), cs = getComputedStyle(panel), pr = panel.getBoundingClientRect();
     const right = pr.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
-    // The Layout list's rows are .layout-row (no .field in it; the selector of test_phone_inputs.js check 15h kept beside).
-    const rows = [...document.querySelectorAll('#layoutList .field, #layoutList .layout-row')];
+    // The Layout list's rows are .layout-row (it has no .field).
+    const rows = [...document.querySelectorAll('#layoutList .layout-row')];
     const out = rows.filter((el) => el.getClientRects().length > 0 && el.getBoundingClientRect().right > right + 0.5).map((el) => el.className);
     return { back: inHead('panelBackBtn'), title: inHead('panelSectionTitle'), out, fields: rows.filter((el) => el.getClientRects().length > 0).length };
   });
@@ -2026,13 +2026,13 @@ async function check10(browser, file) {
   onIt = tapped && (await screenIs(page, 'grid'));
   if (onIt) await page.click('#categoryRail button[data-cat="income"]', { timeout: 3000 });
   onIt = onIt && (await screenIs(page, 'section'));
-  v = await layoutView(page);
+  v = await sectionView(page);
   ok('10.6 Income from the grid: #panelBackBtn reads "‹ All sections"', onIt && v.open === 'income' && v.back === '‹ All sections', v);
   tapped = await tapShown(page, '#panelBackBtn');
   ok('10.6 its click: the grid', tapped && (await screenIs(page, 'grid')));
   if (await shown(page, '#categoryRail button[data-cat="scenarios"]')) await page.click('#categoryRail button[data-cat="scenarios"]', { timeout: 3000 });
   onIt = (await screenIs(page, 'section')) && (await until(page, () => window.__test_inputSection().open === 'scenarios'));
-  v = await layoutView(page);
+  v = await sectionView(page);
   ok('10.6 Scenarios (the last tile): Previous displayed, Next not', onIt && v.prev && !v.next, v);
 
   // 10.7 1280: the rail's Layout item as today.
@@ -2072,6 +2072,18 @@ async function check10(browser, file) {
   onIt = tapped && (await screenIs(page, 'dashboard')) && (await entryIs(page, 'dashboard'));
   st = await page.evaluate(() => history.state && history.state.depth);
   ok('10.5 Results from Layout: the dashboard, its entry (depth 0), the focus on #exploreBtn', onIt && st === 0 && (await activeId(page)) === 'exploreBtn', { onIt, st, active: await activeId(page) });
+
+  // 10.8 Another section shown while Explore shows (a jump to a field, revealField: a depth-2 entry above Explore's): "‹ Explore"
+  // back to Explore, the focus on the title (the Layout tile only after the Layout screen).
+  onIt = await openExplore(page);
+  if (onIt) await page.evaluate(() => window.__test_revealField('spending'));
+  onIt = onIt && (await screenIs(page, 'section')) && (await until(page, () => window.__test_inputSection().open === 'spending'));
+  let sv = await sectionView(page);
+  ok('10.8 a jump to a Spending field from Explore: the Spending screen, its entry (depth 2), "‹ Explore"', onIt && !!sv.state && sv.state.fp === 'section' && sv.state.depth === 2 && sv.back === '‹ Explore', sv);
+  tapped = onIt && (await tapShown(page, '#panelBackBtn'));
+  onIt = tapped && (await screenIs(page, 'explore')) && (await entryIs(page, 'explore'));
+  st = await page.evaluate(() => history.state && history.state.depth);
+  ok('10.8 ‹ Explore: Explore and its entry (depth 1), the focus on #exploreTitle', onIt && st === 1 && (await activeId(page)) === 'exploreTitle', { onIt, st, active: await activeId(page) });
   await closePage(context, errors, `${file}, 10.4-10.5`);
 }
 

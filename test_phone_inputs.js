@@ -364,7 +364,7 @@ async function sectionNavChecks(browser, file) {
     const r = await page.evaluate(() => {
       const panel = document.querySelector('.panel'), cs = getComputedStyle(panel), pr = panel.getBoundingClientRect();
       const right = pr.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
-      const els = [...document.querySelector('.panel-title').children, ...document.querySelectorAll('#sectionNav button'), ...document.querySelectorAll('#categoryFields .field, #layoutList .field')];
+      const els = [...document.querySelector('.panel-title').children, ...document.querySelectorAll('#sectionNav button'), ...document.querySelectorAll('#categoryFields .field')];
       const out = els.filter((el) => el.checkVisibility() && el.getBoundingClientRect().right > right + 0.5).map((el) => el.id || el.className);
       return { right, out, nav: document.getElementById('sectionNav').checkVisibility() };
     });

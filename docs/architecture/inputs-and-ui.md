@@ -1153,9 +1153,13 @@ saved: every load starts on the dashboard, a first visit included.
   button's name (`#panelBackBtn .panel-back-name`, a span beside the `aria-hidden` arrow, the arrow's size rule narrowed to
   `span[aria-hidden]` and `.panel-title .panel-back-name` taking the button's size and colour over `.panel-title span`) reads
   "Explore" or "All sections" accordingly, and the button and the `input-section-empty` handler call `back(sectionFrom)`.
-  Back on Explore from a section screen the focus goes to the Layout tile (the arrival's `paintExplore` built it in the
-  `phone-screen-change` dispatch, which `showPhoneScreen` sends before it focuses); back on the dashboard from a section screen
-  opened from Explore (Results) it goes to `#exploreBtn`.
+  Back on Explore from the Layout screen (`from === 'section' && openSection === 'layout'`) the focus goes to the Layout tile
+  (the arrival's `paintExplore` built it in the `phone-screen-change` dispatch, which `showPhoneScreen` sends before it
+  focuses); back from any other section screen shown from Explore (a `revealField()` while Explore showed) it goes to
+  `#exploreTitle`, as on every other arrival; back on the dashboard from a section screen opened from Explore (Results) it goes
+  to `#exploreBtn`. Known, not handled: after the known stale-entry holes (a crossing of 820 px, `__test_phoneScreen`), a
+  forward `popstate` onto a depth-2 section entry takes `sectionFrom` from the screen being left, so its back button may name
+  the wrong screen.
 - "Edit inputs" always opens the grid, never the last section (the dashboard's "Change assumptions →" button, which did the
   same, went in the phone clean-up). A tile tap opens its section's screen and never closes a section. "‹ All sections"
   goes to the grid and keeps `openSection` ("‹ Explore", for a section screen shown from Explore, goes to Explore).
