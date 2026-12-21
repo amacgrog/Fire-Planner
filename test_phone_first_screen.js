@@ -1,6 +1,6 @@
 // UI check of the phone's first screen (the phone first-screen declutter, PR A), both planners at phone widths: the top bar in
 // one row with its ⋯ menu (checks 1.x); the status bar hidden while the verdict shows, the retire ages in the verdict
-// (checks 2.x); the goal chips in a pop-up opened by "Goals ✎", the goal answers one line each (checks 3.x); "Fill these in next" in one line (checks 4.x); the metric tiles two to a row, compact, each tile's detail in a row of its own behind a tap (checks 5.x); the chart card's secondary controls behind "Chart options", its subtitle one line, the view toggle in one row and the plot's pads (checks 6.x); the first screen's target, the widths and the unchanged desktop (checks 7.x). PR B (Explore): the dashboard's two-button bar (Edit inputs and Explore) and the Explore screen, its history, focus, cover and crossing (checks 8.x). Not preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real first visit, which starts on the dashboard. Not in HOLD_OFF: a check that reads the guidance card, the
+// (checks 2.x); the goal chips in a pop-up opened by "Goals ✎", the goal answers one line each (checks 3.x); "Fill these in next" in one line (checks 4.x); the metric tiles two to a row, compact, each tile's detail in a row of its own behind a tap (checks 5.x); the chart card's secondary controls behind "Chart options", its subtitle one line, the view toggle in one row and the plot's pads (checks 6.x); the first screen's target, the widths and the unchanged desktop (checks 7.x). PR B (Explore): the dashboard's two-button bar (Edit inputs and Explore) and the Explore screen, its history, focus, cover and crossing (checks 8.x). Explore's tiles: Goals, Fill these in next, the result cards (dimmed while absent) and Layout, their lines, taps and focus (checks 9.x). Not preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real first visit, which starts on the dashboard. Not in HOLD_OFF: a check that reads the guidance card, the
 // goal answers or the chips calls __test_flushGuidance() after __test_flushRender().
 // In CI through `npm run test:ui`; run alone with `npm run build && node test_phone_first_screen.js`.
 const { chromium } = require('playwright');
@@ -1742,6 +1742,202 @@ async function check8(browser, file) {
   await closePage(context, errors, `${file}, 8.6 1280`);
 }
 
+// --- Check 9: Explore's tiles (B2) ---
+
+const KEYS = {
+  'Planner_US.html': ['goals', 'fill', 'scenarioCompareCard', 'overlayCard', 'timelineTableCard', 'rothOptimizerCard', 'claimingCard', 'planOptimizerCard', 'marketScenarioCard', 'sankeyCard', 'methodologyCard', 'layout'],
+  'Planner_Canada.html': ['goals', 'fill', 'scenarioCompareCard', 'overlayCard', 'timelineTableCard', 'rothOptimizerCard', 'marketScenarioCard', 'sankeyCard', 'methodologyCard', 'layout'],
+};
+const BRACKET = { 'Planner_US.html': 'Roth conversion bracket search', 'Planner_Canada.html': 'RRSP meltdown bracket search' };
+const LADDER = { 'Planner_US.html': 'rothConvEnabled', 'Planner_Canada.html': 'meltdownEnabled' };
+// Opens Explore with its own button; true once the screen shows.
+async function openExplore(page) {
+  const tapped = await tapShown(page, '#exploreBtn');
+  return tapped && (await screenIs(page, 'explore'));
+}
+// Each card tile's state against its card: dimmed exactly when the card's `hidden` is set, a dimmed tile's line its data-card-when.
+const cardTruth = (page, keys) => page.evaluate((ks) => ks.map((k) => {
+  const el = document.getElementById(k);
+  const when = el ? el.dataset.cardWhen || (el.querySelector(':scope > summary') && el.querySelector(':scope > summary').dataset.cardWhen) || '' : null;
+  return { key: k, hidden: el ? el.hidden : null, when };
+}), keys);
+async function cardTilesMatch(page, label, list) {
+  const cards = list.filter((t) => !['goals', 'fill', 'layout'].includes(t.key));
+  const truth = await cardTruth(page, cards.map((t) => t.key));
+  const bad = cards.filter((t, i) => t.off !== truth[i].hidden || (t.off && t.line !== truth[i].when));
+  ok(`${label}: each card tile is dimmed exactly when its card is hidden, a dimmed tile's line its data-card-when`, cards.length > 0 && bad.length === 0, { bad, truth });
+}
+// 9.1 at one width: two columns, at most two a row, 44 px or taller, inside the window, no overflow.
+async function tileGrid(page, width) {
+  const list = await tiles(page);
+  const rights = await page.evaluate(() => [...document.querySelectorAll('#exploreTiles .explore-tile')].map((t) => t.getBoundingClientRect().right));
+  const lefts = new Set(list.map((t) => Math.round(t.left)));
+  const rows = new Map();
+  for (const t of list) rows.set(Math.round(t.top), (rows.get(Math.round(t.top)) || 0) + 1);
+  const win = await page.evaluate(() => window.innerWidth);
+  ok(`9.1 two columns, at most two tiles a row (${width} px)`, lefts.size === 2 && [...rows.values()].every((n) => n <= 2), { lefts: [...lefts], rows: [...rows] });
+  ok(`9.1 every tile 44 px or taller and inside the window (${width} px)`, list.length > 0 && list.every((t, i) => t.height >= 44 && t.left >= 0 && rights[i] <= win), { list, rights, win });
+  ok(`9.1 no page overflow (${width} px)`, !(await overflow(page)));
+}
+// Clicks a tile when there is one (a real mouse click, a dimmed one too); false (no click, so no 30 s wait) when there is none.
+async function clickTile(page, key) {
+  const off = await page.evaluate((k) => { const t = document.querySelector(`#exploreTiles [data-explore="${k}"]`); return t ? t.getAttribute('aria-disabled') === 'true' : null; }, key);
+  if (off === null) return false;
+  // Playwright counts aria-disabled as not enabled: a dimmed tile is clicked without the actionability wait.
+  await page.click(`#exploreTiles [data-explore="${key}"]`, { timeout: 3000, force: off });
+  return true;
+}
+const tileOf = async (page, key) => (await tiles(page)).find((t) => t.key === key);
+
+async function check9(browser, file) {
+  console.log(`\n${file}: check 9 (Explore's tiles)`);
+  let { context, page, errors } = await openPhone(browser, file);
+  await endExample(page);
+  let onIt = await openExplore(page);
+  ok('9.1 Explore shows', onIt);
+  let list = await tiles(page);
+  ok('9.1 the tiles in order', JSON.stringify(list.map((t) => t.key)) === JSON.stringify(KEYS[file]), list.map((t) => t.key));
+  await cardTilesMatch(page, '9.1', list);
+  const name = (k) => (list.find((t) => t.key === k) || {}).name;
+  ok('9.1 the names: Goals, Fill these in next, the bracket search, Layout last',
+    name('goals') === 'Goals' && name('fill') === 'Fill these in next' && name('rothOptimizerCard') === BRACKET[file] && list.length > 0 && list[list.length - 1].name === 'Layout',
+    list.map((t) => t.name));
+  await tileGrid(page, 390);
+  await page.setViewportSize({ width: 320, height: 844 });
+  await until(page, () => window.innerWidth === 320);
+  await settle(page);
+  await tileGrid(page, 320);
+  await page.setViewportSize(PHONE);
+  await until(page, () => window.innerWidth === 390);
+  await settle(page);
+
+  // 9.2 The lines.
+  await flushGuidance(page);
+  list = await tiles(page);
+  const line = (k) => (list.find((t) => t.key === k) || {}).line;
+  ok('9.2 the lines: the cash flow diagram, the timeline table, Goals, Fill these in next, Layout',
+    line('sankeyCard') === "One year's money in and where it goes" && line('timelineTableCard') === 'Account balances at milestone ages' &&
+    line('goals') === 'Pick what you want answered' && /^\d+ of \d+ estimated$/.test(line('fill') || '') && line('layout') === 'Default layout',
+    list.map((t) => [t.key, t.line]));
+
+  // 9.3 A dimmed tile does nothing; its accessible name is its name alone.
+  const over = list.find((t) => t.key === 'overlayCard');
+  const overAttr = await page.evaluate(() => { const t = document.querySelector('[data-explore="overlayCard"]'); return t && t.getAttribute('aria-disabled'); });
+  ok('9.3 the overlay tile is dimmed, aria-disabled="true"', !!over && over.off && overAttr === 'true', { over, overAttr });
+  if (over) await clickTile(page, 'overlayCard');
+  await settle(page);
+  const after = await page.evaluate(() => ({ phone: window.__test_inputSection().phone, hidden: document.getElementById('overlayCard').hidden, active: document.activeElement && document.activeElement.dataset.explore }));
+  ok('9.3 a tap on it: still Explore, #overlayCard still hidden, the focus on the tile', after.phone === 'explore' && after.hidden && after.active === 'overlayCard', after);
+  const named = await page.getByRole('button', { name: 'Market scenario', exact: true }).count();
+  const desc = await page.evaluate(() => { const t = document.querySelector('[data-explore="marketScenarioCard"]'); const d = t && document.getElementById(t.getAttribute('aria-describedby')); return { desc: d && d.textContent, line: t && t.querySelector('.explore-line').textContent }; });
+  ok('9.3 the Market scenario tile is named "Market scenario" alone; its description is its line', named === 1 && !!desc.desc && desc.desc === desc.line, { named, desc });
+
+  // 9.3b The ladder's switch flipped while Explore shows: the bracket search's tile follows, the focus kept.
+  await page.evaluate(() => { const t = document.querySelector('[data-explore="rothOptimizerCard"]'); if (t) t.focus(); });
+  const before = await tileOf(page, 'rothOptimizerCard');
+  await page.evaluate((id) => { document.getElementById(id).click(); window.__test_flushRender(); }, LADDER[file]);
+  const flipped = await page.evaluate(() => {
+    const t = document.querySelector('[data-explore="rothOptimizerCard"]');
+    return { off: !!t && t.getAttribute('aria-disabled') === 'true', hidden: document.getElementById('rothOptimizerCard').hidden, phone: window.__test_inputSection().phone, active: document.activeElement && document.activeElement.dataset.explore };
+  });
+  ok('9.3b the switch flipped on Explore: the tile follows #rothOptimizerCard.hidden, still Explore, the focus on the tile',
+    !!before && flipped.off === flipped.hidden && flipped.off !== before.off && flipped.phone === 'explore' && flipped.active === 'rothOptimizerCard', { before, flipped });
+  await page.evaluate((id) => { document.getElementById(id).click(); window.__test_flushRender(); }, LADDER[file]);
+  const back = await tileOf(page, 'rothOptimizerCard');
+  ok('9.3b flipped back: the tile as before', !!back && !!before && back.off === before.off, { before, back });
+
+  // 9.4 Goals: the pop-up over Explore; the line follows the chip.
+  const goalsCycle = async () => {
+    await clickTile(page, 'goals');
+    const open = await until(page, () => { const d = document.getElementById('goalsDialog'); return !!d && d.checkVisibility(); });
+    const v = await page.evaluate(() => ({ phone: window.__test_inputSection().phone, screen: document.getElementById('exploreScreen').checkVisibility() }));
+    const chip = open ? (await dialogChips(page)).find((c) => !c.disabled) : null;
+    if (chip) await page.click(`#goalsDialog [data-goal="${chip.key}"]`, { timeout: 3000 });
+    if (open) await page.keyboard.press('Escape');
+    const closed = await until(page, () => !document.getElementById('goalsDialog').checkVisibility());
+    return { open, v, chip, closed };
+  };
+  let g = await goalsCycle();
+  ok('9.4 the Goals tile opens the pop-up over Explore', g.open && g.v.phone === 'explore' && g.v.screen, g);
+  let lineOk = await until(page, () => { const l = document.getElementById('exploreLine-goals'); return !!l && l.textContent === '1 chosen'; });
+  let gv = await page.evaluate(() => ({ phone: window.__test_inputSection().phone, active: document.activeElement && document.activeElement.dataset.explore, goals: window.__test_getState().guidanceGoals.length, line: document.getElementById('exploreLine-goals') && document.getElementById('exploreLine-goals').textContent }));
+  ok('9.4 a chip and Escape: closed, still Explore, the focus on the Goals tile, its line "1 chosen", one goal', g.closed && !!g.chip && gv.phone === 'explore' && gv.active === 'goals' && lineOk && gv.goals === 1, { g, gv });
+  g = await goalsCycle();
+  lineOk = await until(page, () => { const l = document.getElementById('exploreLine-goals'); return !!l && l.textContent === 'Pick what you want answered'; });
+  ok('9.4 the chip again: the Goals line back to "Pick what you want answered"', g.open && g.closed && lineOk, g);
+
+  // 9.5 A card tile: the dashboard, the card open off the shelf, in view, focused and flashed.
+  await clickTile(page, 'sankeyCard');
+  const flash = await page.waitForFunction(() => document.getElementById('sankeyCard').classList.contains('flash-highlight'), null, { timeout: 3000 }).then(() => true, () => false);
+  onIt = (await screenIs(page, 'dashboard')) && (await entryIs(page, 'dashboard'));
+  const inView = await until(page, () => { const r = document.getElementById('sankeyCard').getBoundingClientRect(); return r.top >= 0 && r.top < window.innerHeight; });
+  let cv = await page.evaluate(() => { const c = document.getElementById('sankeyCard'); return { open: c.open, shelf: c.parentElement.classList.contains('tool-shelf'), focus: document.activeElement === c.querySelector(':scope > summary') }; });
+  ok('9.5 the Cash flow diagram tile: the dashboard and its entry, the card open, not on a shelf, in view, its summary focused, flashed', onIt && inView && flash && cv.open && !cv.shelf && cv.focus, { onIt, inView, flash, cv });
+  onIt = await openExplore(page);
+  if (onIt) await clickTile(page, 'timelineTableCard');
+  onIt = onIt && (await screenIs(page, 'dashboard')) && (await entryIs(page, 'dashboard'));
+  const tInView = await until(page, () => { const r = document.getElementById('timelineTableCard').getBoundingClientRect(); return r.top >= 0 && r.top < window.innerHeight; });
+  const tFocus = await page.evaluate(() => document.activeElement === document.querySelector('#timelineTableCard > .result-head h2'));
+  ok('9.5 the timeline table tile: the dashboard, the card in view, its heading focused', onIt && tInView && tFocus, { onIt, tInView, tFocus });
+
+  // 9.6 Fill these in next: the dashboard, the list open, the card in view, its head focused.
+  onIt = await openExplore(page);
+  if (onIt) await clickTile(page, 'fill');
+  onIt = onIt && (await screenIs(page, 'dashboard')) && (await entryIs(page, 'dashboard'));
+  const fInView = await until(page, () => { const r = document.getElementById('guidanceCard').getBoundingClientRect(); return r.top >= 0 && r.top < window.innerHeight; });
+  const fv = await page.evaluate(() => ({ open: document.getElementById('guidanceCard').hasAttribute('data-open'), list: document.getElementById('guidanceList').checkVisibility(), focus: document.activeElement && document.activeElement.id }));
+  ok('9.6 Fill these in next: the dashboard and its entry, data-open, the list displayed, in view, #guidanceHeadText focused', onIt && fInView && fv.open && fv.list && fv.focus === 'guidanceHeadText', { onIt, fInView, fv });
+
+  // 9.7 A card the person hid has no tile; the Layout line counts it.
+  await page.evaluate(() => window.__test_cardLayoutSet('setCardHidden', 'sankeyCard', true));
+  onIt = await openExplore(page);
+  list = await tiles(page);
+  ok('9.7 the hidden Cash flow diagram has no tile, the Layout line "1 hidden"', onIt && !list.some((t) => t.key === 'sankeyCard') && (list.find((t) => t.key === 'layout') || {}).line === '1 hidden', list.map((t) => [t.key, t.line]));
+  await page.evaluate(() => window.__test_cardLayoutSet('resetCardLayout'));
+
+  // 9.8 The pop-up across 820 px.
+  await clickTile(page, 'goals');
+  const opened = await until(page, () => document.getElementById('goalsDialog').checkVisibility());
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const shut = await until(page, () => !document.getElementById('goalsDialog').checkVisibility() && document.getElementById('guidanceGoals').parentElement.id === 'guidanceCard');
+  ok('9.8 the pop-up from the Goals tile, then 1280: closed, the chips back in #guidanceCard', opened && shut, { opened, shut });
+  await page.setViewportSize(PHONE);
+  ok('9.8 back at 390: the dashboard', await screenIs(page, 'dashboard'));
+  await closePage(context, errors, `${file}, 9.1-9.8`);
+
+  // 9.9 Example mode: Goals and Fill these in next dimmed; then Reset while Explore shows.
+  ({ context, page, errors } = await openPhone(browser, file));
+  const example = await page.evaluate(() => document.getElementById('workspace').classList.contains('example-mode'));
+  onIt = await openExplore(page);
+  list = await tiles(page);
+  const ex = (k) => list.find((t) => t.key === k) || {};
+  ok('9.9 example mode: Goals and Fill these in next dimmed, "Once you enter your numbers"',
+    example && onIt && ex('goals').off && ex('fill').off && ex('goals').line === 'Once you enter your numbers' && ex('fill').line === 'Once you enter your numbers', { example, list });
+  await clickTile(page, 'goals');
+  await settle(page);
+  ok('9.9 a tap on the dimmed Goals tile opens nothing', !(await goalsShown(page)) && (await page.evaluate(() => window.__test_inputSection().phone)) === 'explore');
+  ok('9.9 example mode: the card tiles in order', JSON.stringify(list.map((t) => t.key)) === JSON.stringify(KEYS[file]), list.map((t) => t.key));
+  await cardTilesMatch(page, '9.9 example mode', list);
+  await tapShown(page, '#exploreBackBtn');
+  await screenIs(page, 'dashboard');
+  await endExample(page);
+  onIt = await openExplore(page);
+  await clickTile(page, 'goals');
+  const gOpen = await until(page, () => document.getElementById('goalsDialog').checkVisibility());
+  const chip = gOpen ? (await dialogChips(page)).find((c) => !c.disabled) : null;
+  if (chip) await page.click(`#goalsDialog [data-goal="${chip.key}"]`, { timeout: 3000 });
+  if (gOpen) await page.keyboard.press('Escape');
+  const chosen = await until(page, () => document.getElementById('exploreLine-goals').textContent === '1 chosen');
+  const menu = await openMenu(page);
+  page.once('dialog', (d) => d.accept());
+  if (menu) await page.click('#resetBtn', { timeout: 3000 });
+  await flushGuidance(page);
+  const reset = await until(page, () => document.getElementById('exploreLine-goals').textContent === 'Pick what you want answered');
+  const rs = await page.evaluate(() => ({ phone: window.__test_inputSection().phone, line: document.getElementById('exploreLine-goals') && document.getElementById('exploreLine-goals').textContent }));
+  ok('9.9 a goal chosen, then Reset from the ⋯ menu on Explore: still Explore, the Goals line "Pick what you want answered"', onIt && chosen && menu && reset && rs.phone === 'explore', { onIt, chosen, menu, rs });
+  await closePage(context, errors, `${file}, 9.9`);
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -1754,6 +1950,7 @@ async function check8(browser, file) {
       await check6(browser, file);
       await check7(browser, file);
       await check8(browser, file);
+      await check9(browser, file);
     }
   } finally {
     await browser.close();

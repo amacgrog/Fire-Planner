@@ -153,7 +153,10 @@ keep separate data; use scenario export and import to move a plan between copies
   in its colour, the retirement ages are in it ("Retire at 55 · 53"), and the status bar shows only once the verdict has
   scrolled away. The phone's top bar is one row: the title, Undo and a ⋯ menu that holds Get started, Light/Dark, the dollar view
   (real or future dollars), Print report, Export CSV and Reset. On a phone the goals are picked in a pop-up from "Goals ✎" above
-  their answers, and each answer is one line until tapped. "Fill these in next" is one line ("Fill in next (23 of 47) ▾ · Review →"); a tap on it opens the list. The four
+  their answers, and each answer is one line until tapped. Beside "Edit inputs" an "Explore" button opens a grid of tiles:
+  Goals (the goals pop-up), Fill these in next (opens the list on the dashboard), and each result card (the tool cards, the
+  scenario comparison and overlay, the timeline table), which opens that card on the dashboard; a dimmed tile says when its
+  card shows. "Fill these in next" is one line ("Fill in next (23 of 47) ▾ · Review →"); a tap on it opens the list. The four
   headline tiles sit two to a row, each a short name, its figure and at most "16% funded"; a tap on a tile shows its detail
   (the full name, the sub lines and the withdrawal-rate box) in a row right under it. The chart's view buttons stay one row; its other
   options (the comparison, log scale, the style, the x-axis) fold behind "Chart options", its subtitle is one line until tapped,

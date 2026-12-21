@@ -1,6 +1,6 @@
 // The Layout list: every result card as a row to show or hide, pin, move up or down and size
 
-import { cardEntries, cardPrefs, canMoveCard, isCardHidden, moveCard, pinIcon, resetCardLayout, setCardHidden, setCardPinned, setCardSize } from './card-layout.js';
+import { cardEntries, cardPrefs, cardWhen, canMoveCard, isCardHidden, moveCard, pinIcon, resetCardLayout, setCardHidden, setCardPinned, setCardSize } from './card-layout.js';
 
   // The list in the docked panel (#layoutList, shown while the Layout item is the open panel key: category-rail.js sets the
   // panel's data-open and the stylesheet does the rest). One row per entry of cardEntries(), in the stored order (the pinned
@@ -43,10 +43,6 @@ import { cardEntries, cardPrefs, canMoveCard, isCardHidden, moveCard, pinIcon, r
     for (const v of values) select.append(el('option', { value: v, text: names[v] }));
     return select;
   }
-  // The reason a conditional card is absent: its data-card-when, on the element (a div card) or its <summary>.
-  function whenOf(e) {
-    return e.el.dataset.cardWhen || e.el.querySelector(':scope > summary')?.dataset.cardWhen || '';
-  }
   function buildRow(e) {
     const show = el('input', { type: 'checkbox', class: 'layout-show' });
     const label = el('label', { class: 'layout-name' }, show, ` ${e.title}`);
@@ -56,7 +52,7 @@ import { cardEntries, cardPrefs, canMoveCard, isCardHidden, moveCard, pinIcon, r
       text.append(el('small', { class: 'layout-reason', id: `layoutReason-${e.id}`, text: ALWAYS_SHOWN[e.id] ?? 'Always shown' }));
       show.setAttribute('aria-describedby', `layoutReason-${e.id}`);
     }
-    const when = el('small', { class: 'layout-when', id: `layoutWhen-${e.id}`, text: whenOf(e) });
+    const when = el('small', { class: 'layout-when', id: `layoutWhen-${e.id}`, text: cardWhen(e) });
     when.hidden = true;
     text.append(when);
     let hint = null,

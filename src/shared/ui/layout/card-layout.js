@@ -22,8 +22,8 @@ import { render } from '#country/ui/seam-render';
     { id: 'sankeyCard', title: 'Cash flow diagram', shelf: true, hide: true, widths: ['full', 'half'] },
     { id: 'methodologyCard', title: 'Methodology & assumptions', shelf: true, hide: false, widths: ['full'] },
   ];
-  // A tile's dynamic line: [the box that is shown while there is one, the element holding its text]. Every other tile shows
-  // its summary's data-shelf-line.
+  // A tile's dynamic line: [the box that is shown while there is one, the element holding its text]. Every other card shows
+  // its data-shelf-line (cardLine).
   const DYNAMIC_LINES = {
     claimingCard: ['claimingStatus', 'claimingStatusLine'],
     planOptimizerCard: ['planOptimizerStatus', 'planOptimizerStatusText'],
@@ -395,23 +395,35 @@ import { render } from '#country/ui/seam-render';
     if (moved && active && active.isConnected && document.activeElement !== active) active.focus({ preventScroll: true });
   }
 
-  // Writes each tile's line: the card's dynamic line while it has one, else its summary's data-shelf-line. A write only when
-  // the text changed. Called from the full render and the deferred pass (never the light render).
+  // The reason a conditional card is absent: its data-card-when, on the element (a div card) or its <summary>; '' for none. The
+  // Layout list's when-line and Explore's dimmed tile (explore.js) both read it.
+  export function cardWhen(e) {
+    return e.el.dataset.cardWhen || e.el.querySelector(':scope > summary')?.dataset.cardWhen || '';
+  }
+  // A card's one-line description: the dynamic line while the card has one (DYNAMIC_LINES), else its summary's
+  // data-shelf-line (a <details> card) or its own (a div card); '' for none. The shelf tiles and Explore's tiles show it.
+  export function cardLine(e) {
+    const dyn = DYNAMIC_LINES[e.id];
+    if (dyn) {
+      const box = document.getElementById(dyn[0]),
+        src = document.getElementById(dyn[1]);
+      if (box && src && !box.hidden && src.textContent.trim()) return src.textContent.trim();
+    }
+    const summary = e.el.tagName === 'DETAILS' ? e.el.querySelector(':scope > summary') : null;
+    return (summary ? summary.dataset.shelfLine : e.el.dataset.shelfLine) || '';
+  }
+  // Writes each shelf tile's line (cardLine), a write only when the text changed, then tells Explore (explore.js) that the
+  // lines may have changed: `card-lines-change` on document, on every call. Called from the full render, the deferred pass and
+  // once at start-up (never the light render).
   export function refreshShelfLines() {
     for (const e of cardEntries()) {
       if (!e.shelf) continue;
-      const summary = e.el.querySelector(':scope > summary'),
-        line = summary?.querySelector(':scope > .shelf-line');
+      const line = e.el.querySelector(':scope > summary > .shelf-line');
       if (!line) continue;
-      let text = summary.dataset.shelfLine || '';
-      const dyn = DYNAMIC_LINES[e.id];
-      if (dyn) {
-        const box = document.getElementById(dyn[0]),
-          src = document.getElementById(dyn[1]);
-        if (box && src && !box.hidden && src.textContent.trim()) text = src.textContent.trim();
-      }
+      const text = cardLine(e);
       if (line.textContent !== text) line.textContent = text;
     }
+    document.dispatchEvent(new CustomEvent('card-lines-change'));
   }
 
   // Shows a card a link points at: the dashboard on a phone, the card opened and placed (synchronously, so the `toggle` event's

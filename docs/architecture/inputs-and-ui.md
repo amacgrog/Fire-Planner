@@ -752,9 +752,12 @@ rule is load-bearing.
 **The tiles.** A closed shelf card is a small tile (`.tool-shelf>details.result-card:not([open])`); a `<span class="shelf-line">`
 appended to its summary holds a short state line (up to two lines). `refreshShelfLines()` writes it (only when the text changed): the claiming
 card's `#claimingStatusLine` text while `#claimingStatus` is shown and the plan optimizer's `#planOptimizerStatusText` while an
-applied plan shows; every other tile, and these two otherwise, show the summary's `data-shelf-line`. It is called from the full
-render and `renderDeferred()` of both planners, never from the light render. Markup attributes: `data-shelf-line` on a shelf
-card's summary, `data-card-when` (why a conditional card is absent) on the summary or the element of a conditional card.
+applied plan shows; every other tile, and these two otherwise, show the summary's `data-shelf-line`. The line is one reader,
+`cardLine(e)` (exported; a div card's line is its own `data-shelf-line`), and `cardWhen(e)` reads `data-card-when` (the Layout
+list's when-line and Explore's dimmed tiles). It is called from the full
+render and `renderDeferred()` of both planners, never from the light render, and ends every call with `card-lines-change` on
+`document` (Explore rewrites its tiles' lines from it, as from the same event at the end of `renderScenarioComparison()`). Markup attributes: `data-shelf-line` on a shelf
+card's summary and on the three div cards Explore shows (the overlay, the scenario comparison, the timeline table), `data-card-when` (why a conditional card is absent) on the summary or the element of a conditional card.
 
 **`revealCard(id, { flash })`** is the one way a link shows a card: it shows the dashboard on a phone (`setMobileView`), opens a
 closed `<details>`, calls `placeCards()` (synchronously) and scrolls to the card with `block:'start'`, then flashes it for
@@ -1114,6 +1117,29 @@ saved: every load starts on the dashboard, a first visit included.
   listener in `explore.js` acts only while `isPhone()`: `showPhoneScreen` dispatches `phone-screen-change` above 820 px too
   (`__test_phoneScreen('explore')` at 1280). A window widened across 820 px on Explore gives the desktop back unchanged;
   narrowed again it lands on the dashboard (`layout-listeners.js`, `push: false`, so the history entry stays `explore`: known).
+- **Explore's tiles** (`explore.js`, PR B, D5-D9, D12-D14). `paintExplore()` rebuilds `#exploreTiles` on every arrival (a
+  `phone-screen-change` to `explore` while `isPhone()`; never above 820 px, so the desktop DOM holds only the empty grid), in this
+  order: **Goals**, **Fill these in next**, every `cardEntries()` card in registry order but the main chart, More results and a card
+  the person hid (`isCardHidden`; the Layout tile's line counts it), then **Layout**. Each tile is a `<button class="explore-tile"
+  data-explore="<key>">` (the key: `goals`, `fill`, `layout` or the card id) holding a sprite icon (D9; a card with no icon gets
+  `i-layout`), `#exploreName-<key>` and `#exploreLine-<key>`; its accessible name is the name alone (`aria-labelledby`), the line
+  its description (`aria-describedby`). The lines (D8): a card's `cardLine(e)`; Goals "Pick what you want answered" or "N chosen"
+  (`chosenGoals(state)`); Fill these in next `#guidanceCount` without its brackets ("23 of 47 estimated"), the list's one line
+  under `data-none`, or "Fields still on an estimate" before the guidance job wrote the count; Layout `cardLayoutSummary()`. A
+  **dimmed** tile (D7: a card whose `hidden` attribute is set, read from the attribute, never from client rects, since `main` is not
+  displayed on Explore) has `aria-disabled="true"` and `.explore-tile-off`, its card's `cardWhen(e)` as its line ("Not shown
+  with your current inputs" with none), stays focusable and does nothing on a tap; in example mode (`#workspace.example-mode`)
+  Goals and Fill these in next are dimmed with "Once you enter your numbers". While Explore shows, `refreshExploreLines()`
+  rewrites each tile's line and dimmed state **in place** (no rebuild: the focused tile and the pop-up's opener stay connected)
+  on `card-lines-change` (the end of `refreshShelfLines()` and of `renderScenarioComparison()`), `guidance-change` and
+  `goals-dialog-close` (`closeGoalsDialog()` dispatches it after the focus is back on the opener); `card-layout-change` rebuilds
+  and puts the focus back on the tile with the focused key. A tap (one delegated `click` on `#exploreTiles`, phone only): Goals
+  calls `openGoalsDialog(tile)` (the pop-up over Explore; Escape returns to the tile); Fill these in next calls
+  `setGuidanceListOpen(true)` then `revealCard('guidanceCard')` (`#guidanceCard` has the phone's scroll margin beside `.metrics`)
+  and focuses `#guidanceHeadText`, or `#guidanceList` under `data-none` (D12); a card tile calls `revealCard(id)` and focuses the
+  card's `<summary>`, or a div card's `.result-head h2` (D13). The list and the heading get `tabindex="-1"` by script only then,
+  removed again on `blur`, and every focus is `preventScroll` (the smooth scroll is `revealCard's`). The Layout tile's action is
+  Task 3's (PR B; until then a tap does nothing).
 - "Edit inputs" always opens the grid, never the last section (the dashboard's "Change assumptions →" button, which did the
   same, went in the phone clean-up). A tile tap opens its section's screen and never closes a section. "‹ All sections"
   goes to the grid and keeps `openSection`.

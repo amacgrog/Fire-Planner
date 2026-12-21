@@ -133,7 +133,13 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
       ctx.stroke();
     });
   }
+  // Writes the comparison and overlay cards' `hidden` (after refreshShelfLines() in render(), and alone from scenarios.js), then
+  // `card-lines-change` on document, so Explore (explore.js) dims or lights their tiles.
   export function renderScenarioComparison() {
+    paintScenarioComparison();
+    document.dispatchEvent(new CustomEvent('card-lines-change'));
+  }
+  function paintScenarioComparison() {
     const compareCard = document.getElementById('scenarioCompareCard'),
       compareRows = document.getElementById('scenarioCompareRows');
     const active = scenarios.filter((sc) => compareIds.has(sc.id));

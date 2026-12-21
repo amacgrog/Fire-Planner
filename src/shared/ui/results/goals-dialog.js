@@ -28,7 +28,8 @@ import { onPhoneChange } from '../layout/phone-only.js';
     (chip || document.getElementById('goalsCloseBtn')).focus();
   }
 
-  // Closes the pop-up (nothing when it is closed): the chip box goes back as the card's first child, the focus to the opener.
+  // Closes the pop-up (nothing when it is closed): the chip box goes back as the card's first child, the focus to the opener,
+  // then `goals-dialog-close` on document.
   export function closeGoalsDialog() {
     if (!isOpen()) return;
     quietContent();
@@ -37,6 +38,8 @@ import { onPhoneChange } from '../layout/phone-only.js';
     const back = opener;
     opener = null;
     back?.focus({ preventScroll: true });
+    // Explore (explore.js) repaints its tiles' lines: the Goals tile's count follows the chips picked in the pop-up.
+    document.dispatchEvent(new CustomEvent('goals-dialog-close'));
   }
 
   export function wireGoalsDialog() {

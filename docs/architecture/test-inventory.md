@@ -885,6 +885,21 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   unchanged (8.4); the review walk's pill, back on the dashboard, hides `#dashBar` (`hidden`) and both buttons, its close shows
   them (8.5); on Explore a crossing to 1280 shows `main` and not the screen or the bar (`#dashBar.hidden`), back at 390 the
   dashboard with the bar; a 1280 load has an empty `#exploreTiles` and no bar (8.6).
+  Checks 9.x (PR B's B2, Explore's tiles; `clickTile` clicks a dimmed tile with `force`, since Playwright counts `aria-disabled` as
+  not enabled): after `endExample`, the tile keys in order (US twelve, Canada ten: no claiming card or plan optimizer), each card
+  tile dimmed exactly when its card's `hidden` is set and a dimmed tile's line its `data-card-when`, the names (Goals, Fill these in
+  next, the bracket search per country, Layout last), two columns, at most two a row, 44 px or taller, inside the window, no
+  overflow at 390 and 320 (9.1); the lines (the cash flow diagram, the timeline table, "Pick what you want answered", "N of M
+  estimated", "Default layout") (9.2); the dimmed overlay tile (`aria-disabled`) changes nothing on a tap and keeps the focus, and
+  the Market scenario tile's accessible name is its name alone, its description its line (9.3); the ladder's real checkbox
+  clicked while Explore shows: the bracket search's tile follows `#rothOptimizerCard.hidden`, still Explore, the focus kept (9.3b);
+  the Goals tile's pop-up over Explore, a chip and Escape: still Explore, the focus on the tile, its line "1 chosen", and back (9.4);
+  a card tile (the cash flow diagram: the dashboard and its entry, the card open off the shelf, in view, its summary focused,
+  flashed; the timeline table: its heading focused) (9.5); Fill these in next: the dashboard, `data-open`, the list displayed,
+  `#guidanceHeadText` focused (9.6); a card the person hid has no tile and the Layout line reads "1 hidden" (9.7); the pop-up
+  crossing to 1280 closes, back at 390 the dashboard (9.8); in example mode Goals and Fill these in next are dimmed ("Once you
+  enter your numbers") and a tap opens nothing; a goal then Reset from the ⋯ menu while Explore shows: still Explore, the Goals
+  line back to "Pick what you want answered" (9.9).
   `test_cash_flow_chart.js` opens Chart options (`openChartOptions`, which waits out the redraw it schedules) after its phone
   pages' Cash flow click, and its `barPoint` reads the chart's pads from `__test_chartPads()`.
 - `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —
