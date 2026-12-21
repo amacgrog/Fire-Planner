@@ -28,7 +28,8 @@ phone's screens" (around line 1058), "The result cards: the registry, the tool s
 
 ## Owner questions
 
-None block the plan. The choices the design left open are under "Decisions" with a one-line reason each; the owner may
+Answered 2026-12-21: keep the scenario comparison tile (D6); Explore replaces the shelf, and a closed tool card leaves the
+page on the phone (D11). None block the plan. The choices the design left open are under "Decisions" with a one-line reason each; the owner may
 overrule any of them at review.
 
 ## Rulings from PR A that bind this PR
@@ -143,7 +144,7 @@ overrule any of them at review.
   "Market scenario, button, Try a crash…" and a dimmed tile is announced unavailable via `aria-disabled`.
 - **Owner one-liners** (not blocking; the defaults are built unless the owner says otherwise at review): D6, the scenario
   comparison is a tile though the spec's list omits it (**owner, 2026-12-21: keep it**); D11, closing a tool card on the phone takes it off the page (Explore
-  opens it again).
+  opens it again) (**owner, 2026-12-21: Explore replaces the shelf; keep it**).
 
 ## Global Constraints
 
