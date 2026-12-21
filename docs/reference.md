@@ -8693,7 +8693,7 @@ scroll at all three (`test_input_rail.js` check 17).
 | C1 | One rail element or two | One: `#categoryRail` is the desktop rail and, at 820 px and under, the same `<nav>` as a four-column grid. |
 | C2 | Module names | `category-rail.js` kept; new `inputs/reveal-field.js`, `inputs/rail-tooltip.js`, `layout/layout-prefs.js`; `layout/sidebar.js` deleted. |
 | C3 | `#changeAssumptionsBtn` (phone, in the dashboard) | Kept; it opens the grid. The owner decided (2026-12-19) to remove it in a separate mobile clean-up series, not in this PR. Removed in the phone clean-up PR (US V260, Canada V125). |
-| C4 | The grid screen | Replaces `<main>` (no status bar, no example card), with its own header: a back arrow and "Edit inputs". |
+| C4 | The grid screen | Replaces `<main>` (no status bar, no example card), with its own header: a back arrow and "Edit inputs". Since the phone first-screen PR B (US V262, Canada V127) the grid has eleven tiles; Layout is on Explore. |
 | C5 | What "Edit inputs" opens | Always the grid, never the last section. |
 | C6 | A desktop window narrowed to 820 px or under | Lands on the dashboard; the open section is kept and is the panel's again when the window widens. |
 | C7 | Leaving a section screen for the grid | Does not clear the open section. On desktop only the ×, a second click and Ctrl+B close the panel. |
@@ -8855,6 +8855,8 @@ drew only on fields, ranges, callouts and the tile row), so the old card flash d
 tile row's look. The test waits for the page to move, and then for the card's top to be equal on two polls, before it asks where
 the card is: an equal top before the smooth scroll starts would have passed too early. The disclaimer link's flash (2600 ms) is
 looked for right after the click, not after the landing wait.
+
+On the phone the shelf is not shown since the phone first-screen PR B; Explore lists its cards.
 
 **Snapshots.** `snapshot:update` changed only `ui_us.json` and `ui_canada.json` (the text hash: the first-load placement and the
 shelf lines change the page's text order); `us.json` and `canada.json` are byte-identical.

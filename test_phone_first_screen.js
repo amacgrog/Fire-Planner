@@ -2177,6 +2177,75 @@ async function check11(browser, file) {
   await closePage(context, errors, `${file}, 11.x`);
 }
 
+// --- Check 12: the sweep (PR B, Task 5): the target with the new bar, no overflow on Explore, the desktop untouched ---
+const WIDTHS_12 = [[320, 640], [360, 844], [375, 844], [390, 844], [600, 844], [768, 1024], [667, 375]];
+
+async function check12(browser, file) {
+  console.log(`\n${file}: check 12 (the sweep)`);
+  let { context, page, errors } = await openPhone(browser, file);
+  await endExample(page);
+
+  // 12.1 The PR A target holds with the new bar; at the page's end the last displayed child of .content clears #dashBar.
+  const t = await page.evaluate(() => ({ word: document.getElementById('planVerdictWord').getBoundingClientRect().top, card: document.getElementById('mainChartCard').getBoundingClientRect().top, win: window.innerHeight, y: window.scrollY }));
+  ok('12.1 390×844 after endExample, scroll 0: the verdict word top is 110 or less', t.y === 0 && t.word <= 110, t);
+  ok('12.1 390×844: #mainChartCard top is inside the window', t.card < t.win, t);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await settle(page);
+  const end = await page.evaluate(() => {
+    const kids = [...document.querySelector('.content').children].filter((c) => c.getClientRects().length > 0);
+    const last = kids[kids.length - 1];
+    return { last: last && (last.id || last.className), bottom: last && last.getBoundingClientRect().bottom, bar: document.getElementById('dashBar').getBoundingClientRect().top, y: window.scrollY };
+  });
+  ok("12.1 at the page's end the last displayed child of .content clears #dashBar's top", !!end.last && end.bottom <= end.bar + 0.5, end);
+  await page.evaluate(() => window.scrollTo(0, 0));
+
+  // 12.2 No overflow on the dashboard and on Explore at each width; on Explore every tile inside the window, the back button displayed.
+  for (const [w, h] of WIDTHS_12) {
+    await page.setViewportSize({ width: w, height: h });
+    await until(page, (x) => window.innerWidth === x, w);
+    await settle(page);
+    const dashOver = await overflow(page);
+    ok(`12.2 no overflow on the dashboard (${w}×${h})`, !dashOver);
+    const onIt = await openExplore(page);
+    await settle(page);
+    const list = await tiles(page);
+    const win = await page.evaluate(() => window.innerWidth);
+    const rights = await page.evaluate(() => [...document.querySelectorAll('#exploreTiles .explore-tile')].map((x) => x.getBoundingClientRect().right));
+    const backShown = await shown(page, '#exploreBackBtn');
+    ok(`12.2 Explore: no overflow, every tile inside the window, #exploreBackBtn displayed (${w}×${h})`,
+      onIt && !(await overflow(page)) && list.length > 0 && list.every((x, i) => x.left >= 0 && rights[i] <= win) && backShown,
+      { onIt, tiles: list.length, win, backShown });
+    if (h === 375 && list.length > 0) {
+      const lastKey = list[list.length - 1].key;
+      const hit = await page.evaluate((k) => {
+        const el = document.querySelector(`#exploreTiles [data-explore="${k}"]`);
+        el.scrollIntoView({ block: 'center' });
+        const r = el.getBoundingClientRect();
+        const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { inView: r.top >= 0 && r.bottom <= window.innerHeight, hit: !!at && (at === el || el.contains(at)) };
+      }, lastKey);
+      ok('12.2 667×375: the last tile scrolls into view and elementFromPoint at its centre is the tile', hit.inView && hit.hit, hit);
+    }
+    await page.evaluate(() => window.__test_phoneScreen && window.__test_phoneScreen('dashboard'));
+    await screenIs(page, 'dashboard');
+  }
+  await closePage(context, errors, `${file}, 12.1-12.2`);
+
+  // 12.3 1280×900, a fresh page: no bar, no Explore, the shelf, the rail's Layout item; #exploreTiles empty.
+  ({ context, page, errors } = await openPhone(browser, file, { width: 1280, height: 900 }));
+  await endExample(page);
+  const d = await page.evaluate(() => {
+    const vis = (q) => { const el = document.querySelector(q); return !!el && el.checkVisibility(); };
+    return {
+      bar: vis('#dashBar'), btn: vis('#exploreBtn'), screen: vis('#exploreScreen'), shelf: vis('.content > .tool-shelf'),
+      layout: vis('.input-rail button[data-cat="layout"]'), tiles: document.getElementById('exploreTiles').children.length,
+    };
+  });
+  ok('12.3 1280: #dashBar, #exploreBtn and #exploreScreen not displayed', !d.bar && !d.btn && !d.screen, d);
+  ok("12.3 1280: the shelf and the rail's Layout item displayed, #exploreTiles empty", d.shelf && d.layout && d.tiles === 0, d);
+  await closePage(context, errors, `${file}, 12.3`);
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -2192,6 +2261,7 @@ async function check11(browser, file) {
       await check9(browser, file);
       await check10(browser, file);
       await check11(browser, file);
+      await check12(browser, file);
     }
   } finally {
     await browser.close();

@@ -920,7 +920,12 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   verdict's toggle, the focus stays; Explore still lists it and its tile opens it again (11.3); a pinned shelf card, closed, is
   displayed on the dashboard (11.4); at 1280 the shelf and its closed tiles are displayed (11.5); with `#dashBar` hidden by the
   on-screen keyboard (a mocked `visualViewport` height, as `test_phone_inputs.js` check 7), a card closed by its summary gives
-  the focus to `#planVerdict .banner-toggle` (11.6).
+  the focus to `#planVerdict .banner-toggle` (11.6). Check 12 (B2, the sweep; 12.1 and 12.2 on one page, widths 320×640, 360, 375,
+  390, 600×844, 768×1024 and 667×375): at 390×844 after `endExample` the verdict word's top is 110 or less and `#mainChartCard`'s
+  top is inside the window, and at the page's end the last displayed child of `.content` clears `#dashBar`'s top (12.1); no
+  overflow on the dashboard and on Explore at each width, every tile inside the window and `#exploreBackBtn` displayed, and at
+  667×375 the last tile scrolls into view and `elementFromPoint` at its centre is the tile (12.2); at 1280×900 `#dashBar`,
+  `#exploreBtn` and `#exploreScreen` are not displayed, the shelf and the rail's Layout item are, and `#exploreTiles` is empty (12.3).
   `test_cash_flow_chart.js` opens Chart options (`openChartOptions`, which waits out the redraw it schedules) after its phone
   pages' Cash flow click, and its `barPoint` reads the chart's pads from `__test_chartPads()`.
 - `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —

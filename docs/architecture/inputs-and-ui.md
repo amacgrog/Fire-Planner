@@ -1083,7 +1083,7 @@ shown from Explore; PR B, D10), the section's name, the search bar, and a fixed 
 `exploreScreen.html`, a `<nav>` after the rail inside `.app-body`: "‹ Results" (`#exploreBackBtn`, back to the dashboard), the
 title `#exploreTitle` and a two-column grid of tiles, `#exploreTiles`, filled by `src/shared/ui/layout/explore.js`
 (`wireExplore()`, wired right after `wirePhoneInputs()`); it replaces `<main>` as the grid does; the partial's sprite holds
-`i-explore` and the tiles' icons; `#dashBar` and `#exploreScreen` are `display:none` above 820 px). Both back buttons are labelled and 40 px tall (the phone
+`i-explore` and the tiles' icons; `#dashBar` and `#exploreScreen` are `display:none` above 820 px). The three back buttons (`#gridBackBtn`, `#panelBackBtn`, `#exploreBackBtn`) are labelled and 40 px tall (the phone
 clean-up, 2026-12-20; before it they were a bare 34 px "‹", and the header held a Results button). `#workspace[data-mobile-view]` stays the switch the CSS reads (`dashboard`, or
 `inputs` for the grid, a section and Explore: PR B, D2), so code or a test that sets it by hand still shows the panel. `phoneScreen` is not
 saved: every load starts on the dashboard, a first visit included.
