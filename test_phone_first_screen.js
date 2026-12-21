@@ -1,6 +1,6 @@
 // UI check of the phone's first screen (the phone first-screen declutter, PR A), both planners at phone widths: the top bar in
 // one row with its ⋯ menu (checks 1.x); the status bar hidden while the verdict shows, the retire ages in the verdict
-// (checks 2.x); the goal chips in a pop-up opened by "Goals ✎", the goal answers one line each (checks 3.x); "Fill these in next" in one line (checks 4.x); the metric tiles two to a row, compact, each tile's detail in a row of its own behind a tap (checks 5.x); the chart card's secondary controls behind "Chart options", its subtitle one line, the view toggle in one row and the plot's pads (checks 6.x). Not preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real first visit, which starts on the dashboard. Not in HOLD_OFF: a check that reads the guidance card, the
+// (checks 2.x); the goal chips in a pop-up opened by "Goals ✎", the goal answers one line each (checks 3.x); "Fill these in next" in one line (checks 4.x); the metric tiles two to a row, compact, each tile's detail in a row of its own behind a tap (checks 5.x); the chart card's secondary controls behind "Chart options", its subtitle one line, the view toggle in one row and the plot's pads (checks 6.x); the first screen's target, the widths and the unchanged desktop (checks 7.x). Not preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real first visit, which starts on the dashboard. Not in HOLD_OFF: a check that reads the guidance card, the
 // goal answers or the chips calls __test_flushGuidance() after __test_flushRender().
 // In CI through `npm run test:ui`; run alone with `npm run build && node test_phone_first_screen.js`.
 const { chromium } = require('playwright');
@@ -1380,6 +1380,107 @@ async function check6(browser, file) {
   await closePage(context, errors, `${file}, 6.11 crossing`);
 }
 
+// --- Check 7: the target, the widths, the desktop (the sum of Tasks 1-6) ---
+
+// The verdict word's and the chart card's tops at scroll 0 on the dashboard.
+const targetView = (page) => page.evaluate(() => ({
+  word: document.getElementById('planVerdictWord').getBoundingClientRect().top,
+  card: document.getElementById('mainChartCard').getBoundingClientRect().top,
+  win: window.innerHeight,
+}));
+// One line: the element's content height (less its padding and border) against its line height.
+const oneLine = (page, sel) => page.evaluate((q) => {
+  const el = document.querySelector(q), cs = getComputedStyle(el);
+  const lh = cs.lineHeight === 'normal' ? parseFloat(cs.fontSize) * 1.2 : parseFloat(cs.lineHeight);
+  const h = el.getBoundingClientRect().height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - parseFloat(cs.borderTopWidth) - parseFloat(cs.borderBottomWidth);
+  return { h, lh, one: h < 1.5 * lh };
+}, sel);
+const WIDTHS_72 = [[320, 640], [320, 844], [360, 844], [375, 844], [390, 844], [600, 844], [768, 1024], [667, 375]];
+
+async function check7(browser, file) {
+  console.log(`\n${file}: check 7 (the target, the widths, the desktop)`);
+  // 7.1 The target at 390×844, no goal and three goals.
+  let { context, page, errors } = await openPhone(browser, file);
+  await endExample(page);
+  let t = await targetView(page);
+  console.log(`  info 7.1 390×844 no goal: verdict word top ${t.word}, #mainChartCard top ${t.card}`);
+  ok('7.1 390×844, no goal: the verdict word top is 110 or less', t.word <= 110, t);
+  ok('7.1 390×844, no goal: #mainChartCard top is inside the window', t.card < t.win, t);
+  const opened = await openGoals(page);
+  const three = opened ? (await dialogChips(page)).filter((c) => !c.disabled).slice(0, 3).map((c) => c.key) : [];
+  for (const k of three) await page.click(`#goalsDialog [data-goal="${k}"]`);
+  if (await goalsShown(page)) await page.keyboard.press('Escape');
+  await page.evaluate(() => { window.__test_flushRender(); window.__test_flushGuidance(); window.__test_flushVerdictHist(); window.scrollTo(0, 0); });
+  await settle(page);
+  t = await targetView(page);
+  console.log(`  info 7.1 390×844 three goals (${three.join(', ')}): verdict word top ${t.word}, #mainChartCard top ${t.card}`);
+  ok('7.1 390×844, three goals chosen', three.length === 3, three);
+  ok('7.1 390×844, three goals: the verdict word top is 110 or less', t.word <= 110, t);
+  ok('7.1 390×844, three goals: #mainChartCard top is inside the window', t.card < t.win, t);
+  await closePage(context, errors, `${file}, 7.1 390`);
+
+  // 7.1 At 320×640: the word, the title and the disclaimer each on their own.
+  ({ context, page, errors } = await openPhone(browser, file, { width: 320, height: 640 }));
+  await endExample(page);
+  t = await targetView(page);
+  console.log(`  info 7.1 320×640 no goal: verdict word top ${t.word}, #mainChartCard top ${t.card}`);
+  ok('7.1 320×640: the verdict word top is 110 or less', t.word <= 110, t);
+  const h1 = await oneLine(page, '.brand h1');
+  ok('7.1 320×640: the title is one line', h1.one, h1);
+  const disc = await oneLine(page, '.top-disclaimer');
+  ok('7.1 320×640: the disclaimer strip is one line', disc.one, disc);
+  const opened3 = await openGoals(page);
+  const three3 = opened3 ? (await dialogChips(page)).filter((c) => !c.disabled).slice(0, 3).map((c) => c.key) : [];
+  for (const k of three3) await page.click(`#goalsDialog [data-goal="${k}"]`);
+  if (await goalsShown(page)) await page.keyboard.press('Escape');
+  await page.evaluate(() => { window.__test_flushRender(); window.__test_flushGuidance(); window.__test_flushVerdictHist(); window.scrollTo(0, 0); });
+  await settle(page);
+  t = await targetView(page);
+  console.log(`  info 7.1 320×640 three goals: verdict word top ${t.word}, #mainChartCard top ${t.card}`);
+  await closePage(context, errors, `${file}, 7.1 320`);
+
+  // 7.2 No page overflow, the controls inside, after endExample and in example mode.
+  for (const mode of ['example', 'ended']) {
+    for (const [w, h] of WIDTHS_72) {
+      ({ context, page, errors } = await openPhone(browser, file, { width: w, height: h }));
+      if (mode === 'ended') await endExample(page);
+      const ov = await overflow(page);
+      ok(`7.2 ${mode}, ${w}×${h}: no page overflow`, !ov);
+      const bad = await page.evaluate((sels) => sels.map((s) => {
+        const el = document.querySelector(s);
+        if (!el || !el.checkVisibility()) return null;
+        const r = el.getBoundingClientRect();
+        return r.left >= 0 && r.right <= window.innerWidth ? null : { s, left: r.left, right: r.right };
+      }).filter(Boolean), ['#topbarMoreBtn', '#undoBtn', '#chartExpandBtn', '#goalsEditBtn', '.metrics-primary > .metric:nth-child(1)', '.metrics-primary > .metric:nth-child(2)', '.metrics-primary > .metric:nth-child(3)', '.metrics-primary > .metric:nth-child(4)']);
+      ok(`7.2 ${mode}, ${w}×${h}: the ⋯, Undo, the expand button, Goals and the four tiles are inside the window`, bad.length === 0, bad);
+      await closePage(context, errors, `${file}, 7.2 ${mode} ${w}`);
+    }
+  }
+
+  // 7.3 The desktop at 1280×900: unchanged. (Not "one row": the desktop bar is untouched and wraps on some fonts.)
+  const load = await openPhone(browser, file, { width: 1280, height: 900 });
+  const topState = (pg) => pg.evaluate((ids) => ({
+    children: [...document.querySelector('.topbar-actions').children].map((c) => c.id),
+    shown: ids.map((id) => document.getElementById(id).checkVisibility()),
+  }), DESKTOP_CHILDREN);
+  const loaded = await topState(load.page);
+  await closePage(load.context, load.errors, `${file}, 7.3 load`);
+  ({ context, page, errors } = await openPhone(browser, file, { width: 1280, height: 900 }));
+  await endExample(page);
+  const d = await topState(page);
+  ok('7.3 1280: the top bar children in the desktop order', JSON.stringify(d.children) === JSON.stringify(DESKTOP_CHILDREN), d.children);
+  ok('7.3 1280: the controls displayed as at load', JSON.stringify(d.shown) === JSON.stringify(loaded.shown), { d: d.shown, loaded: loaded.shown });
+  ok('7.3 1280: no ⋯', !(await shown(page, '#topbarMoreBtn')));
+  const rects = await page.evaluate((ids) => Object.fromEntries(ids.map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return [id, { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right) }]; })), DESKTOP_CHILDREN);
+  console.log(`  info 7.3 1280 control rects: ${JSON.stringify(rects)}`);
+  ok('7.3 1280: the goal chips are in the card', (await shown(page, '#guidanceGoals')) && (await page.evaluate(() => document.getElementById('guidanceGoals').parentElement.id)) === 'guidanceCard');
+  const kick = await page.evaluate(() => [...document.querySelectorAll('.metrics-primary > .metric > .kicker')].map((k) => ({ fs: getComputedStyle(k).fontSize, shown: k.checkVisibility() })));
+  ok('7.3 1280: four full tiles, kickers not 0px', kick.length === 4 && kick.every((k) => k.shown && k.fs !== '0px'), kick);
+  ok('7.3 1280: #dashRetireChip is displayed', await shown(page, '#dashRetireChip'));
+  ok('7.3 1280: #chartOptionsBtn is not displayed', !(await shown(page, '#chartOptionsBtn')));
+  await closePage(context, errors, `${file}, 7.3`);
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -1390,6 +1491,7 @@ async function check6(browser, file) {
       await check4(browser, file);
       await check5(browser, file);
       await check6(browser, file);
+      await check7(browser, file);
     }
   } finally {
     await browser.close();

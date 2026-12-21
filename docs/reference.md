@@ -8701,7 +8701,7 @@ scroll at all three (`test_input_rail.js` check 17).
 | C9 | The toast for a change out of sight | A second sentence, "Changed in Strategy." for one or two sections; none for three or more. |
 | C10 | A rail click while a query is typed | Clears the query and opens that section (a capture-phase listener in `field-search.js`). |
 | C11 | Charts under `prefers-reduced-motion` | The open and close ask for the redraw directly. |
-| C12 | The phone's wrapping top bar (M1) | Not in this PR; the top bar is untouched. Done in the phone first-screen PR A: one row, the ⋯ menu. |
+| C12 | The phone's wrapping top bar (M1) | Not in this PR; the top bar is untouched. Done in the phone first-screen PR A: one row, the ⋯ menu (US V261, Canada V126). |
 | C13 | Tests that fill fields in closed sections | The preload global, with two scripts opted out. |
 | C14 | Under the test global, what the toast says | Nothing extra, so the five scripts that read `#undoToastText` are unchanged. |
 | C15 | Cmd+B on a Mac | The same as Ctrl+B. |
