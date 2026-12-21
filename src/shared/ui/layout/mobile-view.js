@@ -285,6 +285,12 @@ import { render } from '#country/ui/seam-render';
       if (!phone() || modalShowing()) return;
       let target = e.state && e.state.load === loadToken ? e.state.fp : 'dashboard';
       if (target === 'section' && !openSection) target = 'grid';
+      // A forward step onto a card entry this module left (no card is shown any more): skipped, back to the entry under it
+      // (Explore's), which shows the screen.
+      if (target === 'card' && cardShown === null) {
+        history.back();
+        return;
+      }
       showPhoneScreen(target, { push: false });
     });
     syncPhoneBar();

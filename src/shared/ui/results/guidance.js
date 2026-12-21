@@ -367,6 +367,20 @@ import { storeContext } from '#country/core/seam-storeContext';
 
   export function wireGuidance() {
     phoneToggle(document.getElementById('guidanceHeadText'), { controls: 'guidanceList' });
+    // On the phone's card screen ("Fill these in next" from Explore) the list stays open and the head is not a toggle: its
+    // role, tab stop, aria-expanded and aria-controls go while the card screen shows the guidance card, and come back when it
+    // is left (phoneToggle re-applies them for the width it lands on; on the phone aria-expanded follows data-open, kept).
+    document.addEventListener('phone-screen-change', (e) => {
+      const { screen, from, card } = e.detail || {};
+      if (card !== 'guidanceCard') return;
+      const head = document.getElementById('guidanceHeadText');
+      if (screen === 'card') {
+        for (const a of ['role', 'tabindex', 'aria-expanded', 'aria-controls']) head.removeAttribute(a);
+      } else if (from === 'card') {
+        phoneToggle(head, { controls: 'guidanceList' });
+        setToggleExpanded(head, document.getElementById('guidanceCard').hasAttribute('data-open'));
+      }
+    });
     // Removed outright: crossing to the desktop, isPhone() is already false, so setGuidanceListOpen would leave data-open on.
     onPhoneChange(() => {
       document.getElementById('guidanceCard').removeAttribute('data-open');

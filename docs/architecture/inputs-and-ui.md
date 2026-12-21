@@ -1166,14 +1166,19 @@ saved: every load starts on the dashboard, a first visit included.
   title `#cardScreenTitle` (`tabindex="-1"`). It is `display:none` everywhere (a base rule) but the card screen. The card is
   **not moved**: `showCardScreen(id, name)` (`mobile-view.js`) sets `cardShown`, writes the title, adds the class
   `phone-card-shown` to the card and shows the screen; the CSS (the appended 820 px block) shows the dashboard view and hides
-  every other child of `.content`, the status bar, `#dashBar` and Explore; the head is a sticky flex row (`top:
+  every other child of `.content`, the status bar, the example card (`#firstRunBanner`, a child of `<main>`; review ruling),
+  `#dashBar` and Explore; the head is a sticky flex row (`top:
   var(--mobile-sticky-h)`, which is 0 there: the status bar is hidden) whose title ellipsizes. Arriving renders (a card hidden
   until now draws at its width), scrolls to the top and focuses `#cardScreenTitle`; entering and leaving call `quietContent()`
   (`.content` is `aria-live`). `cardScreenId()` reads `cardShown`; `closeCardScreen()` is `back('explore')` while the card
-  screen shows. `'card'` with no card shown becomes `'explore'` (a forward `popstate`, `__test_phoneScreen('card')`).
+  screen shows. `'card'` with no card shown becomes `'explore'` (`__test_phoneScreen('card')`); a forward `popstate` onto this
+  load's own `card` entry with no card shown (the entry left behind by a step back) calls `history.back()`, so the stale entry
+  is skipped and the history stays on Explore's.
   **Leaving** (`from === 'card'`, above 820 px too): the class goes, `cardShown` becomes null, and the `phone-screen-change`
   detail names the card; `card-layout.js` then closes a `<details>` shelf card that is not pinned (`el.open = false`), which
-  puts it back on the hidden shelf (its `toggle` places it; by then `phoneScreen` is no longer `'card'`); the timeline table
+  puts it back on the hidden shelf (its `toggle` places it; by then `phoneScreen` is no longer `'card'`; the card is marked in
+  a `WeakSet`, `closedByCardScreen`, so that `toggle` skips `keepInView` once and a window widened past 820 px keeps its scroll
+  position); the timeline table
   and a pinned card are left as they are. Back on Explore the focus goes to the tile that opened it (`showCardScreen`'s third argument, the card's id or `fill`); back on the dashboard (a status
   bar tap, a toast, a `revealCard` link: `back('dashboard')`, `history.go(-2)`) to `#exploreBtn`. **History:** `#cardBackBtn`
   and the back gesture go to Explore (one step), a second back gesture to the dashboard. **A section opened from the card
@@ -1183,8 +1188,10 @@ saved: every load starts on the dashboard, a first visit included.
   by its own summary** on the card screen (`card-layout.js`'s `toggle` listener) calls `closeCardScreen()`. **The card going
   away** (Undo or Reset flip its `hidden`, or example mode hides the guidance card): `explore.js`'s `card-lines-change` /
   `guidance-change` listener calls `closeCardScreen()`. **Fill these in next** on its screen shows the list (`data-open`); the
-  head's toggle does nothing there (`guidance.js`'s click listener skips it while `phoneScreen === 'card'`; CSS hides its ▾),
-  and leaving keeps `data-open`. **Hidden cards** (E6): `.app-body[data-phone-screen="card"] .phone-card-shown.card-user-hidden`
+  head is not a toggle there (`guidance.js`'s click listener skips it while `phoneScreen === 'card'`; CSS hides its ▾; its
+  `phone-screen-change` listener removes the head's `role`, `tabindex`, `aria-expanded` and `aria-controls` on entering with
+  the guidance card and re-applies them on leaving, `phoneToggle` then `setToggleExpanded` from `data-open`), and leaving keeps
+  `data-open`. **Hidden cards** (E6): `.app-body[data-phone-screen="card"] .phone-card-shown.card-user-hidden`
   is `display:block!important` (it beats `.card-user-hidden`), so a card the person hid is shown without a change of the
   preference, and the scenario comparison's two renderers draw a hidden card while it is `phone-card-shown` (set before the
   render). **The crossing:** a window widened past 820 px on the card screen shows the dashboard (`layout-listeners.js`,

@@ -44,6 +44,10 @@ import { render } from '#country/ui/seam-render';
   let headerPins = null;
   // A render asked for by the `.content.cards-wide` observer is waiting for its animation frame.
   let wideFrame = 0;
+  // load-time: an empty WeakSet from the global constructor; it reads nothing a statement or another function writes.
+  // The shelf cards the phone's card screen closed as it was left (the `phone-screen-change` listener in wireCardLayout): their
+  // next `toggle` skips keepInView once, so a window widened past 820 px on the card screen is not scrolled to the shelf.
+  const closedByCardScreen = new WeakSet();
   // `.content` is at least this wide (px) while a Half card sits beside another (the `cards-wide` class).
   const WIDE_MIN = 1100;
 
@@ -563,9 +567,11 @@ import { render } from '#country/ui/seam-render';
         // the placement below puts the card back on the hidden shelf).
         if (isPhone() && phoneScreen === 'card' && ev.target.id === cardScreenId() && !e.el.open) closeCardScreen();
         const active = document.activeElement;
+        const leftCardScreen = closedByCardScreen.delete(e.el);
         placeCards();
-        // A card closed on the phone went back to the hidden shelf (no rects): nothing to keep in view.
-        if (e.el.getClientRects().length) keepInView(e.el);
+        // A card closed on the phone went back to the hidden shelf (no rects): nothing to keep in view. Nor for a card the card
+        // screen closed as it was left (on a crossing of 820 px the desktop keeps its scroll position).
+        if (!leftCardScreen && e.el.getClientRects().length) keepInView(e.el);
         closedOffPage(e.el, active);
       }, { capture: true });
     }
@@ -574,7 +580,10 @@ import { render } from '#country/ui/seam-render';
     document.addEventListener('phone-screen-change', (ev) => {
       if (ev.detail?.from !== 'card') return;
       const e = entryOf(ev.detail.card);
-      if (e && e.shelf && e.el.tagName === 'DETAILS' && e.el.open && !pinnedIds().includes(e.id)) e.el.open = false;
+      if (e && e.shelf && e.el.tagName === 'DETAILS' && e.el.open && !pinnedIds().includes(e.id)) {
+        closedByCardScreen.add(e.el);
+        e.el.open = false;
+      }
     });
     loadCardPrefs();
     placeCards();

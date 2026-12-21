@@ -1,6 +1,6 @@
 // UI check of the phone's first screen (the phone first-screen declutter, PR A), both planners at phone widths: the top bar in
 // one row with its ⋯ menu (checks 1.x); the status bar hidden while the verdict shows, the retire ages in the verdict
-// (checks 2.x); the goal chips in a pop-up opened by "Goals ✎", the goal answers one line each (checks 3.x); "Fill these in next" in one line (checks 4.x); the metric tiles two to a row, compact, each tile's detail in a row of its own behind a tap (checks 5.x); the chart card's secondary controls behind "Chart options", its subtitle one line, the view toggle in one row and the plot's pads (checks 6.x); the first screen's target, the widths and the unchanged desktop (checks 7.x). PR B (Explore): the dashboard's two-button bar (Edit inputs and Explore) and the Explore screen, its history, focus, cover and crossing (checks 8.x). Explore's tiles: Goals, Fill these in next, the result cards (dimmed while absent) and Layout, their lines, taps (a card on its own screen) and focus (checks 9.x). Layout moves from the inputs grid to Explore: the grid of eleven tiles, the Layout screen with "‹ Explore", its history and focus (checks 10.x). The tool shelf is not shown on the phone, a closed card leaves the page and the focus goes to Explore (checks 11.x). A card opens on its own screen from Explore: alone under a sticky "‹ Explore" head, its history, focus, a section from it, the card going away and the crossing (checks 13.x). Not preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real first visit, which starts on the dashboard. Not in HOLD_OFF: a check that reads the guidance card, the
+// (checks 2.x); the goal chips in a pop-up opened by "Goals ✎", the goal answers one line each (checks 3.x); "Fill these in next" in one line (checks 4.x); the metric tiles two to a row, compact, each tile's detail in a row of its own behind a tap (checks 5.x); the chart card's secondary controls behind "Chart options", its subtitle one line, the view toggle in one row and the plot's pads (checks 6.x); the first screen's target, the widths and the unchanged desktop (checks 7.x). PR B (Explore): the dashboard's two-button bar (Edit inputs and Explore) and the Explore screen, its history, focus, cover and crossing (checks 8.x). Explore's tiles: Goals, Fill these in next, the result cards (dimmed while absent) and Layout, their lines, taps (a card on its own screen) and focus (checks 9.x). Layout moves from the inputs grid to Explore: the grid of eleven tiles, the Layout screen with "‹ Explore", its history and focus (checks 10.x). The tool shelf is not shown on the phone, a closed card leaves the page and the focus goes to Explore (checks 11.x). A card opens on its own screen from Explore: alone under a sticky "‹ Explore" head, its history, focus, a section from it, the card going away, the crossing and the stale forward entry (checks 13.x). Not preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real first visit, which starts on the dashboard. Not in HOLD_OFF: a check that reads the guidance card, the
 // goal answers or the chips calls __test_flushGuidance() after __test_flushRender().
 // In CI through `npm run test:ui`; run alone with `npm run build && node test_phone_first_screen.js`.
 const { chromium } = require('playwright');
@@ -2342,13 +2342,22 @@ async function check13(browser, file) {
   onIt = await openCardTile(page, 'fill');
   v = await cardView(page, 'guidanceCard');
   ok('13.6 Fill these in next: the card screen, #guidanceCard and #guidanceList displayed', onIt && v.card && (await shown(page, '#guidanceList')), v);
-  if (await shown(page, '#guidanceHeadText')) {
+  const headShown = await shown(page, '#guidanceHeadText');
+  ok('13.6 #guidanceHeadText displayed', headShown);
+  const headAttrs = () => page.evaluate(() => { const h = document.getElementById('guidanceHeadText'); return { role: h.getAttribute('role'), tabindex: h.getAttribute('tabindex'), exp: h.getAttribute('aria-expanded'), controls: h.getAttribute('aria-controls') }; });
+  const ha = await headAttrs();
+  ok('13.6 on the card screen #guidanceHeadText is not a button: no role, tabindex, aria-expanded or aria-controls', ha.role === null && ha.tabindex === null && ha.exp === null && ha.controls === null, ha);
+  if (headShown) {
     await page.click('#guidanceHeadText', { timeout: 3000 });
-    await page.focus('#guidanceHeadText');
-    await page.keyboard.press('Enter');
+    await page.evaluate(() => document.getElementById('guidanceHeadText').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
   }
-  const fl = await page.evaluate(() => ({ open: document.getElementById('guidanceCard').hasAttribute('data-open'), exp: document.getElementById('guidanceHeadText').getAttribute('aria-expanded'), list: document.getElementById('guidanceList').checkVisibility() }));
-  ok('13.6 a click and an Enter on #guidanceHeadText: data-open kept, aria-expanded="true", the list displayed', fl.open && fl.exp === 'true' && fl.list, fl);
+  const fl = await page.evaluate(() => ({ open: document.getElementById('guidanceCard').hasAttribute('data-open'), list: document.getElementById('guidanceList').checkVisibility() }));
+  ok('13.6 a click and an Enter on #guidanceHeadText: data-open kept, the list displayed', fl.open && fl.list, fl);
+  // Back on Explore, then the dashboard: the head is a toggle again, open (data-open kept).
+  onIt = onIt && (await cardBack(page)) && (await tapShown(page, '#exploreBackBtn')) && (await screenIs(page, 'dashboard'));
+  const hb = await headAttrs();
+  ok('13.6 back on the dashboard: #guidanceHeadText role="button", tabindex="0", aria-expanded="true", aria-controls="guidanceList"', onIt && hb.role === 'button' && hb.tabindex === '0' && hb.exp === 'true' && hb.controls === 'guidanceList', { onIt, hb });
+  onIt = await openCardTile(page, 'fill');
 
   // 13.9 A section from the card screen: "‹ Explore" goes back one step; Results two.
   if (onIt) await page.evaluate(() => window.__test_revealField('spending'));
@@ -2381,8 +2390,11 @@ async function check13(browser, file) {
   // 13.11 Widening to 1280 on the card screen: the desktop unchanged; back at 390, the dashboard.
   onIt = (await clickTile(page, 'sankeyCard')) && (await screenIs(page, 'card'));
   await page.setViewportSize({ width: 1280, height: 900 });
-  await until(page, () => window.innerWidth === 1280);
+  const closed = await until(page, () => window.innerWidth === 1280 && !document.getElementById('sankeyCard').open);
+  const y0 = await page.evaluate(() => window.scrollY);
   await settle(page);
+  const y1 = await page.evaluate(() => window.scrollY);
+  ok('13.11 the widening closes the card and leaves the scroll position alone (no keepInView scroll)', closed && y0 === y1, { closed, y0, y1 });
   const wide = await page.evaluate(() => ({ head: document.getElementById('cardScreenHead').checkVisibility(), shownClass: document.querySelectorAll('.phone-card-shown').length, shelf: [...document.querySelectorAll('.content > .tool-shelf')].some((s) => s.checkVisibility()) }));
   ok('13.11 the card screen, then 1280: #cardScreenHead not displayed, no .phone-card-shown, the shelf displayed', onIt && !wide.head && wide.shownClass === 0 && wide.shelf, wide);
   await page.setViewportSize(PHONE);
@@ -2391,6 +2403,13 @@ async function check13(browser, file) {
 
   // 13.3 The back gesture, on a fresh page: card → Explore → dashboard, twice; history.length the same after both rounds.
   ({ context, page, errors } = await openPhone(browser, file));
+  // 13.12 Example mode (this page is fresh): the first-run banner is not displayed on the card screen.
+  const bannerDash = await shown(page, '#firstRunBanner');
+  onIt = await openCardTile(page, 'sankeyCard');
+  const bannerCard = await shown(page, '#firstRunBanner');
+  ok('13.12 example mode: #firstRunBanner displayed on the dashboard, not on the card screen', bannerDash && onIt && !bannerCard, { bannerDash, onIt, bannerCard });
+  onIt = onIt && (await cardBack(page)) && (await tapShown(page, '#exploreBackBtn')) && (await screenIs(page, 'dashboard'));
+  ok('13.12 back to the dashboard', onIt);
   const round = async () => {
     const on = await openCardTile(page, 'marketScenarioCard');
     if (!on) return { on };
@@ -2406,7 +2425,17 @@ async function check13(browser, file) {
   ok('13.3 the back gesture from Market scenario\'s screen: Explore (focus on its tile), then the dashboard', r1.on && r1.ex && r1.focus === 'marketScenarioCard' && r1.dash, r1);
   const r2 = await round();
   ok('13.3 a second round: the same, history.length unchanged', r2.on && r2.ex && r2.focus === 'marketScenarioCard' && r2.dash && r2.len === r1.len, { r1, r2 });
-  await closePage(context, errors, `${file}, 13.3`);
+  // 13.3b The forward gesture twice: Explore, then the stale card entry is skipped back to Explore's (no card to show).
+  await page.goForward();
+  const fwdEx = (await screenIs(page, 'explore')) && (await entryIs(page, 'explore'));
+  await page.goForward();
+  const skipped = await until(page, () => window.__test_inputSection().phone === 'explore' && history.state && history.state.fp === 'explore');
+  await settle(page);
+  const fs = await page.evaluate(() => ({ phone: window.__test_inputSection().phone, fp: history.state && history.state.fp }));
+  ok('13.3b forward onto the stale card entry: Explore, and the history back on the Explore entry', fwdEx && skipped && fs.phone === 'explore' && fs.fp === 'explore', { fwdEx, skipped, fs });
+  await page.goBack();
+  ok('13.3b then back: the dashboard', (await screenIs(page, 'dashboard')) && (await entryIs(page, 'dashboard')));
+  await closePage(context, errors, `${file}, 13.3, 13.12`);
 
   // 13.8 At 320×844: the head on one line, no overflow, sticky under a real wheel.
   ({ context, page, errors } = await openPhone(browser, file, { width: 320, height: 844 }));

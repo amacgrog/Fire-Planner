@@ -930,24 +930,30 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   667×375 the last tile scrolls into view and `elementFromPoint` at its centre is the tile (12.2); at 1280×900 `#dashBar`,
   `#exploreBtn` and `#exploreScreen` are not displayed, the shelf and the rail's Layout item are, and `#exploreTiles` is empty (12.3).
   Checks 13.x (the addendum, E1-E4: a card opens on its own screen from Explore; one page at 390 after `endExample`, a fresh
-  page for 13.3 and one at 320×844 for 13.8): the Cash flow diagram tile shows the card screen, its entry `{ fp: 'card', depth:
+  page in example mode for 13.12 and 13.3, one at 320×844 for 13.8): the Cash flow diagram tile shows the card screen, its entry `{ fp: 'card', depth:
   2 }`, the card open and displayed with `#sankeyPhoneBtn`, `#cardScreenHead` displayed and `#cardScreenTitle` the tile's name,
   no other child of `.content` displayed (not the verdict, the headline tiles or the main chart), nor `#dashBar` or
   `#planStatusBar`, at scroll 0, the focus on `#cardScreenTitle`, no overflow (13.1); `#cardBackBtn`: Explore and its entry, the
   focus on the tile, the card closed and not displayed, no `.phone-card-shown` (13.2); the back gesture twice from Market
   scenario's screen: Explore (the focus on its tile), then the dashboard, `history.length` the same after a second round (13.3);
+  the forward gesture twice: Explore, then the stale card entry is skipped (`history.back()`) and Explore and its entry stay,
+  and back gives the dashboard (13.3b);
   Market scenario's two canvases drawn at their displayed width (wider than 200 px; `canvas.width` the rounded or truncated
   `max(200, width) * min(2, dpr)`) (13.4); the timeline table alone on its screen and still displayed on the dashboard after
   "‹ Explore" and "‹ Results", and a pinned Methodology the same (13.5); Fill these in next: `#guidanceCard` and its list
-  displayed, a click and an Enter on `#guidanceHeadText` leave `data-open` and `aria-expanded="true"` (13.6); a card closed by
+  displayed, `#guidanceHeadText` displayed with no `role`, `tabindex`, `aria-expanded` or `aria-controls` there, a click and an
+  Enter (a dispatched `keydown`) leave `data-open` and the list displayed, and back on the dashboard the head is a toggle again
+  (`role="button"`, `tabindex="0"`, `aria-expanded="true"`, `aria-controls="guidanceList"`) (13.6); a card closed by
   its own summary on its screen goes to Explore and its entry (13.7); at 320×844 the plan optimizer's (US) / Market scenario's
   (Canada) screen has no overflow, `#cardBackBtn` and `#cardScreenTitle` on one line (vertical centres within 2 px; the button is
   taller than the title) and the title not cut or ellipsised, and on the Methodology screen (taller than the window: the US
   plan optimizer's card is not) a `page.mouse.wheel(0, 1500)` leaves the head at its sticky offset (13.8); a jump to a field
   from the Fill screen: the section screen (depth 2, the card's entry replaced), "‹ Explore" back to Explore and its entry,
   and again with Results: the dashboard, depth 0 (13.9); the ladder switched off by a scripted click on the bracket search's
-  screen: Explore (13.10); widening to 1280 on the card screen: `#cardScreenHead` not displayed, no `.phone-card-shown`, the
-  shelf displayed, and back at 390 the dashboard (13.11).
+  screen: Explore (13.10); widening to 1280 on the card screen: the card closed and `scrollY` unchanged from right after the
+  crossing to after it settles (no `keepInView` scroll), `#cardScreenHead` not displayed, no `.phone-card-shown`, the shelf
+  displayed, and back at 390 the dashboard (13.11); in example mode `#firstRunBanner` is displayed on the dashboard and not on
+  the card screen (13.12).
   `test_cash_flow_chart.js` opens Chart options (`openChartOptions`, which waits out the redraw it schedules) after its phone
   pages' Cash flow click, and its `barPoint` reads the chart's pads from `__test_chartPads()`.
 - `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —
