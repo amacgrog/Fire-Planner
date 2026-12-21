@@ -824,7 +824,18 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   variable (`--green`, `--amber-text`, `--red`) with a contrast of 3:1 or more, in both themes (the two passes asserted to be
   different themes), 13.8 px in `--ink2` at 1280 (2.12); Results and the back gesture from the longest section scrolled 900 land at scroll 0 with the
   verdict first and the bar hidden, then shown once scrolled past (2.13); the status bar tap from a scrolled section lands on
-  the tiles (2.14).
+  the tiles (2.14). Check 3 (A4, the goals pop-up; at 390 after `endExample` unless said): the chips not displayed on the
+  dashboard, `#goalsEditRow` displayed, "Pick your goals ✎" 38 px or taller (3.1); "Goals ✎" opens `#goalsDialog`
+  (`role="dialog"`, `aria-modal="true"`), inside the window at 320, 375 and 390 with no overflow, the chip box in
+  `#goalsDialogBody`, the focus in it and kept there after (chips + 2) Tabs (3.2); a chip in it adds `spend`, its answer shows,
+  the button reads "Goals ✎" (3.3); Escape (the focus back on the button, the box back in the card), the overlay and × close it
+  (3.4); under a market scenario every chip disabled, the focus on × and kept there by Tab, a DOM click changes nothing (3.5);
+  single: no survivor chip (3.6); example mode: no row (3.7); crossing to 1280 with it open closes it and the card has its chips,
+  and a 1280 load shows the chips and no row (3.8); the button 13.12 px, smaller than the verdict word, ending in ✎ U+FE0E (3.9);
+  three goals chosen in it: three one-line answers (content height under 1.5 line heights), each question `role="button"`
+  `aria-expanded="false"`, no chevron; a tap on the second answer's text opens it, a render keeps it open, a second tap folds it;
+  the chart's top at scroll 0 is printed, not asserted (it reaches the window only with Tasks 4-5) (3.10); a collapse made at 1280
+  does not lock the phone (one line each, a tap opens one) and is still on back at 1280, with no phone toggle left (3.11).
 - `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —
   numbered checks: the registry ids in order (eleven in the US, nine in Canada) and `#timelineTableCard` (1); the default page at
   1400x900, `placed` equal to the ids, every closed tool in one `.tool-shelf`, the bracket search shown by its real checkbox (2);

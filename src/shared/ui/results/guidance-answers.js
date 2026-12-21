@@ -13,6 +13,7 @@ import { simulateWith } from '../../core/projection/runs.js';
 import { state } from '../../core/store.js';
 import { revealField } from '../inputs/reveal-field.js';
 import { revealCard } from '../layout/card-layout.js';
+import { isPhone, onPhoneChange, phoneToggle, setToggleExpanded } from '../layout/phone-only.js';
 import { movePreview } from '../plans/move-preview-snapshot.js';
 import { tryMove } from '../plans/move-preview.js';
 import { guidanceHeld, impactKey, keptMemo } from './guidance.js';
@@ -60,6 +61,10 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
   // unit being stepped ({ it, commit }) or null; planNext is set when the unit yielded 'plan-next' (its next step plans).
   let job = null;
   let gen = 0;
+  // load-time: an empty Set (a global name only); reads nothing.
+  // The goal answers open in full on the phone (goal keys; tapped open, folded by a second tap; cleared when the page crosses
+  // 820 px). It survives a repaint, which replaces the answers. Assigned only in this module.
+  const openAnswers = new Set();
 
   // The room with guardrails off (the spending answer's and the housing answer's base under guardrails), measured once per key.
   function* roomOffSteps(s, ctxFor) {
@@ -352,9 +357,17 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
           link.textContent = l.label;
         }
         div.append(q, ' ', text, ' ', link);
+        div.classList.toggle('goal-answer-open', openAnswers.has(g.key));
         return div;
       }),
     );
+    // On the phone each answer is one line until tapped (its question the toggle); after the children are in the page, so the
+    // toggles' list keeps them.
+    for (const div of box.querySelectorAll(':scope > .goal-answer')) {
+      const q = div.querySelector('.goal-answer-q');
+      phoneToggle(q);
+      setToggleExpanded(q, openAnswers.has(div.dataset.goalAnswer));
+    }
   }
 
   // A link's target: `field:<id>` shows the sidebar field; `card:<id>` shows the dashboard card (opened, scrolled to, flashed).
@@ -400,9 +413,27 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
       const m = shown.moves && shown.moves[Number(btn.dataset.move)];
       if (m) tryMove({ label: m.what.charAt(0).toLowerCase() + m.what.slice(1), patch: cloneState(m.patch) });
     });
-    document.getElementById('goalAnswers').addEventListener('click', (e) => {
+    const answers = document.getElementById('goalAnswers');
+    answers.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-answer-link]');
-      if (btn) followLink(btn.dataset.answerLink);
+      if (btn) {
+        followLink(btn.dataset.answerLink);
+        return;
+      }
+      // The phone: a tap on an answer opens it in full, a second folds it to one line.
+      const div = isPhone() ? e.target.closest('.goal-answer') : null;
+      if (!div) return;
+      const key = div.dataset.goalAnswer;
+      const open = !openAnswers.has(key);
+      if (open) openAnswers.add(key);
+      else openAnswers.delete(key);
+      div.classList.toggle('goal-answer-open', open);
+      setToggleExpanded(div.querySelector('.goal-answer-q'), open);
+    });
+    // Crossing 820 px folds every answer (above it no answer is open; the banner's own collapse applies there).
+    onPhoneChange(() => {
+      openAnswers.clear();
+      for (const div of answers.querySelectorAll('.goal-answer-open')) div.classList.remove('goal-answer-open');
     });
     // A chip renders no projection: a newly chosen goal is measured from here (guidance.js does not import this module).
     document.addEventListener('guidance-change', () => {

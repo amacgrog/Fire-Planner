@@ -213,6 +213,9 @@ import { storeContext } from '#country/core/seam-storeContext';
       chip.disabled = locked;
       chip.title = locked ? (movePreview !== null ? PREVIEW_LOCKED_TITLE : LOCKED_TITLE) : '';
     }
+    // The phone's opener of the goals pop-up (U+FE0E asks for the text pencil, not the emoji).
+    const edit = document.getElementById('goalsEditBtn');
+    if (edit) edit.textContent = on.size > 0 ? 'Goals ✎︎' : 'Pick your goals ✎︎';
   }
 
   // The walk order: every ranked row's id, as last painted (from the display memo).
@@ -349,13 +352,12 @@ import { storeContext } from '#country/core/seam-storeContext';
   }
 
   export function wireGuidance() {
-    const card = document.getElementById('guidanceCard');
-    card.addEventListener('click', (e) => {
+    // On the chip box, not the card: the box moves into the goals pop-up on the phone (goals-dialog.js) and keeps it.
+    document.getElementById('guidanceGoals').addEventListener('click', (e) => {
       const chip = e.target.closest('.guidance-chip');
-      if (chip && !chip.disabled) {
-        setGoal(chip.dataset.goal, chip.getAttribute('aria-pressed') !== 'true');
-        return;
-      }
+      if (chip && !chip.disabled) setGoal(chip.dataset.goal, chip.getAttribute('aria-pressed') !== 'true');
+    });
+    document.getElementById('guidanceCard').addEventListener('click', (e) => {
       if (e.target.closest('#guidanceMoreBtn')) {
         showAll = !showAll;
         renderGuidance(computeCountedEstimateIds());

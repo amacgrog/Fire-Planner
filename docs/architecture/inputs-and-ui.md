@@ -1283,6 +1283,27 @@ state object, the same key and (US) the same kept plan as the job's `stateContex
 card's verdict starts from `simulate()`, the job's from its own `simulateWith(ctxFor(state))`: equal runs, and
 `test_guidance_answers.js` checks the reused base equals `__test_jobBaseVerdict()` (the job's own path) exactly.
 
+**The phone's goals (phone first-screen declutter A4).** At 820 px and under the goal chips are not on the dashboard: a one-line row
+`#goalsEditRow` between `#movesCard` and `#goalAnswers` holds "Goals ✎" (`#goalsEditBtn`, `aria-haspopup="dialog"`; "Pick your
+goals ✎" with no goal chosen; `paintChips` writes the label, with U+FE0E for the text pencil), hidden above 820 px and in example
+mode. It opens the pop-up (`src/shared/partials/goalsDialog.html`, `src/shared/ui/results/goals-dialog.js`: `#goalsOverlay` /
+`#goalsDialog`, `role="dialog"` `aria-modal="true"`, styled like the wizard, 480 px wide at most). There is one chip box:
+`openGoalsDialog(opener?)` moves `#guidanceGoals` into `#goalsDialogBody` and `closeGoalsDialog()` moves it back as
+`#guidanceCard`'s first child, each after `quietContent()` (exported by `card-layout.js`) so the move is not announced as new
+content. The chip click listener is on `#guidanceGoals` itself (no longer on the card), so the chips work in both places through
+the one `setGoal`. The pop-up focuses the first enabled chip, or × when every chip is locked (a market scenario or a move
+preview); Tab and Shift+Tab cycle among its displayed, enabled buttons; Escape, × and a click on the overlay close it and the focus
+returns to the opener; crossing above 820 px closes it. `mobile-view.js`'s `modalShowing()` sees it (`aria-modal="true"`), so the
+back gesture changes no screen while it is open. `openGoalsDialog` is the hook for PR B's Explore Goals tile.
+
+**One line each (phone).** On the phone each goal answer is one line (`white-space:nowrap`, ellipsis) until tapped: the answers'
+click listener flips the answer's key in `openAnswers` (module-level, so an open answer survives the repaint) and its
+`goal-answer-open` class; each `.goal-answer-q` is a phone toggle (`phoneToggle` / `setToggleExpanded` in
+`src/shared/ui/layout/phone-only.js`: `role="button"`, `tabindex="0"`, `aria-expanded`, Enter/Space, at 820 px and under only,
+re-applied when the page crosses 820 px). A link in an answer still follows the link. Crossing 820 px clears the open set. The
+answers' banner chevron is hidden on the phone, and the box's `.banner-collapsed` rule applies above 820 px only (a
+`min-width:821px` block), so a collapse saved on the desktop never locks the phone's answers and still applies on the desktop.
+
 ### Undo history (undo PR 1 of 4)
 
 - **The edit module** `src/shared/core/edits.js` (a state module, DOM-free) keeps up to 50 labelled whole-state snapshots (`HISTORY_LIMIT`) plus a redo list, in memory only (no history across a reload). `applyEdit(label, fn, { merge, record, toast })` snapshots the state before `fn` writes it in place; `merge` joins later writes with the same key into one entry until `closeEdit(mergeKey)`; `beginGroup` / `endGroup` make one entry of several; `record: false` writes without an entry (the estimate prune in `estimates.js`). `replaceState`, `recordEntry` and `swapState` assign a new state object (Reset, load, Keep, undo); `withTemporaryState` swaps and restores the same object and records nothing: inside it an `applyEdit` with `record: false` writes the temporary state without moving the baseline, and a recorded edit or any history call (`replaceState`, `recordEntry`, `swapState`, `undoTo`, `undoThrough`, `redo`, `clearHistory`, `stashHistory` / `restoreHistory`, `closeEdit`, `beginGroup` / `endGroup`) throws, so the temporary state never becomes the baseline or an entry's `before`. `undoTo`, `undoThrough(id)`, `redo(count)`, `history`, `redoList`, `indexOfEntry`, `clearHistory`, `stashHistory` / `restoreHistory` and `onHistoryChange` are the rest of the surface. A new edit empties the redo list. `undoTo` and `redo` compare an entry's `view` with its `viewAfter`, so view preferences are restored only when the entry's own action changed them.

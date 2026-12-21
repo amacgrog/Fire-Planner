@@ -152,7 +152,8 @@ keep separate data; use scenario export and import to move a plan between copies
   them; Results and the back gesture return to the top of the results. On a phone the verdict comes first: its word is larger and
   in its colour, the retirement ages are in it ("Retire at 55 · 53"), and the status bar shows only once the verdict has
   scrolled away. The phone's top bar is one row: the title, Undo and a ⋯ menu that holds Get started, Light/Dark, the dollar view
-  (real or future dollars), Print report, Export CSV and Reset. Each dashboard banner (the verdict, the moves, the goal answers, "Fill these in next",
+  (real or future dollars), Print report, Export CSV and Reset. On a phone the goals are picked in a pop-up from "Goals ✎" above
+  their answers, and each answer is one line until tapped. Each dashboard banner (the verdict, the moves, the goal answers, "Fill these in next",
   "Worth a second look") folds to its headline with the arrow in its corner, remembered in this browser.
 - The results below the tiles: the analysis cards (the bracket search, Market scenario, the Cash flow diagram and Methodology, plus, in the US, When to claim Social
   Security and the plan optimizer) sit as small tiles on one tools shelf, each with a short state line, under the retirement timeline table.

@@ -1,6 +1,6 @@
 // UI check of the phone's first screen (the phone first-screen declutter, PR A), both planners at phone widths: the top bar in
 // one row with its ⋯ menu (checks 1.x); the status bar hidden while the verdict shows, the retire ages in the verdict
-// (checks 2.x). Not preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real first visit, which starts on the dashboard. Not in HOLD_OFF: a check that reads the guidance card, the
+// (checks 2.x); the goal chips in a pop-up opened by "Goals ✎", the goal answers one line each (checks 3.x). Not preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real first visit, which starts on the dashboard. Not in HOLD_OFF: a check that reads the guidance card, the
 // goal answers or the chips calls __test_flushGuidance() after __test_flushRender().
 // In CI through `npm run test:ui`; run alone with `npm run build && node test_phone_first_screen.js`.
 const { chromium } = require('playwright');
@@ -643,12 +643,227 @@ async function check2(browser, file) {
   await closePage(context, errors, `${file}, 2.9 1280`);
 }
 
+// --- Check 3: the goal chips in a pop-up, "Goals ✎" on the dashboard (A4) ---
+
+const noVs = (s) => (s || '').replace(/︎/g, '');
+const goalsShown = (page) => page.evaluate(() => { const d = document.getElementById('goalsDialog'); return !!d && d.checkVisibility(); });
+// Opens the pop-up with "Goals ✎"; false (no click, so no 30 s wait) when the button is not displayed.
+async function openGoals(page) {
+  if (!(await shown(page, '#goalsEditBtn'))) return false;
+  await page.click('#goalsEditBtn');
+  return until(page, () => { const d = document.getElementById('goalsDialog'); return !!d && d.checkVisibility(); });
+}
+const goalsView = (page) => page.evaluate(() => {
+  const d = document.getElementById('goalsDialog');
+  const a = document.activeElement;
+  return {
+    goals: [...window.__test_getState().guidanceGoals],
+    parent: document.getElementById('guidanceGoals').parentElement.id,
+    active: a && (a.id || (a.dataset && a.dataset.goal) || a.tagName),
+    inDialog: !!(a && d && d.contains(a)),
+    dialogShown: !!d && d.checkVisibility(),
+    chipsShown: document.getElementById('guidanceGoals').checkVisibility(),
+  };
+});
+// The displayed chips in the pop-up.
+const dialogChips = (page) => page.evaluate(() => [...document.querySelectorAll('#goalsDialog .guidance-chip')]
+  .filter((c) => c.checkVisibility()).map((c) => ({ key: c.dataset.goal, disabled: c.disabled, pressed: c.getAttribute('aria-pressed') })));
+// Each answer: its content height (the box less its padding) against its computed line height, and its toggle's attributes.
+const answerLines = (page) => page.evaluate(() => [...document.querySelectorAll('#goalAnswers .goal-answer')].map((a) => {
+  const cs = getComputedStyle(a);
+  const lh = parseFloat(cs.lineHeight);
+  const h = a.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const q = a.querySelector('.goal-answer-q');
+  return { key: a.dataset.goalAnswer, h, lh, one: h < 1.5 * lh, open: a.classList.contains('goal-answer-open'),
+    role: q.getAttribute('role'), exp: q.getAttribute('aria-expanded'), tab: q.getAttribute('tabindex') };
+}));
+// Taps the i-th answer's text with the mouse at its first line's start (an open answer's text wraps, so its box's corner can be
+// the question's line); false when there is no such answer.
+async function tapAnswerText(page, i) {
+  const p = await page.evaluate((n) => {
+    const t = document.querySelectorAll('#goalAnswers .goal-answer .goal-answer-text')[n];
+    const r = t && t.getClientRects()[0];
+    return r ? { x: r.left + 4, y: r.top + r.height / 2 } : null;
+  }, i);
+  if (p) await page.mouse.click(p.x, p.y);
+  return !!p;
+}
+const flushGuidance = (page) => page.evaluate(() => { window.__test_flushRender(); window.__test_flushGuidance(); });
+
+async function check3(browser, file) {
+  console.log(`\n${file}: check 3 (the goal chips in a pop-up, Goals ✎)`);
+  let { context, page, errors } = await openPhone(browser, file);
+  await endExample(page);
+
+  // 3.1 The chips leave the dashboard; "Pick your goals ✎" in their place.
+  const btn = await page.evaluate(() => { const b = document.getElementById('goalsEditBtn'); return b ? { text: b.textContent, h: b.getBoundingClientRect().height } : null; });
+  ok('3.1 #guidanceGoals is not displayed on the phone dashboard', !(await shown(page, '#guidanceGoals')));
+  ok('3.1 #goalsEditRow is displayed', await shown(page, '#goalsEditRow'));
+  ok('3.1 #goalsEditBtn reads "Pick your goals ✎", 38 px or taller', !!btn && noVs(btn.text) === 'Pick your goals ✎' && btn.h >= 38, btn);
+  // 3.9 Its size and its pencil.
+  const sizes = await page.evaluate(() => { const b = document.getElementById('goalsEditBtn'); return b ? { btn: getComputedStyle(b).fontSize, word: getComputedStyle(document.getElementById('planVerdictWord')).fontSize, text: b.textContent } : null; });
+  ok('3.9 #goalsEditBtn is 13.12px (.82rem), smaller than the verdict word', !!sizes && sizes.btn === '13.12px' && parseFloat(sizes.btn) < parseFloat(sizes.word), sizes);
+  ok('3.9 its text ends in the text pencil (✎ U+FE0E)', !!sizes && sizes.text.endsWith('✎︎'), sizes && [...sizes.text].map((c) => c.codePointAt(0).toString(16)));
+
+  // 3.2 The pop-up: a modal dialog inside the window, the chip box moved in, the focus trapped.
+  let opened = await openGoals(page);
+  const dlg = await page.evaluate(() => { const d = document.getElementById('goalsDialog'); return d ? { role: d.getAttribute('role'), modal: d.getAttribute('aria-modal') } : null; });
+  ok('3.2 "Goals ✎" opens #goalsDialog, role="dialog", aria-modal="true"', opened && !!dlg && dlg.role === 'dialog' && dlg.modal === 'true', { opened, dlg });
+  let g = await goalsView(page);
+  ok('3.2 #guidanceGoals is in #goalsDialogBody and the focus is in the pop-up', g.parent === 'goalsDialogBody' && g.inDialog, g);
+  for (const w of [320, 375, 390]) {
+    await page.setViewportSize({ width: w, height: 844 });
+    await settle(page);
+    const r = opened ? await rect(page, '#goalsDialog') : null;
+    const ov = await overflow(page);
+    ok(`3.2 the pop-up is inside the window at ${w} px, no page overflow`, !!r && r.left >= 0 && r.right <= w && r.top >= 0 && r.bottom <= 844 && !ov, { r, ov });
+  }
+  const chips = await dialogChips(page);
+  for (let i = 0; i < chips.length + 2; i++) await page.keyboard.press('Tab');
+  g = await goalsView(page);
+  ok(`3.2 after Tab pressed ${chips.length + 2} times the focus is still in the pop-up`, opened && g.inDialog, g);
+
+  // 3.3 A chip in the pop-up chooses a goal; its answer shows on the dashboard; the button reads "Goals ✎".
+  if (opened) await page.click('#goalsDialog [data-goal="spend"]');
+  await flushGuidance(page);
+  g = await goalsView(page);
+  const ans = await page.evaluate(() => { const b = document.getElementById('goalAnswers'); return { hidden: b.hidden, spend: !!b.querySelector('[data-goal-answer="spend"]') }; });
+  const label = await page.evaluate(() => document.getElementById('goalsEditBtn')?.textContent);
+  ok('3.3 a chip in the pop-up adds spend to guidanceGoals', g.goals.includes('spend'), g.goals);
+  ok('3.3 #goalAnswers is shown with the spend answer', !ans.hidden && ans.spend, ans);
+  ok('3.3 #goalsEditBtn reads "Goals ✎"', noVs(label) === 'Goals ✎', label);
+
+  // 3.4 Escape, the overlay and × close it; the focus returns to the button; the chip box goes back to the card.
+  if (await goalsShown(page)) await page.keyboard.press('Escape');
+  await until(page, () => !document.getElementById('goalsDialog')?.checkVisibility());
+  g = await goalsView(page);
+  ok('3.4 Escape closes the pop-up, the focus on #goalsEditBtn, the chip box back in #guidanceCard', !g.dialogShown && g.active === 'goalsEditBtn' && g.parent === 'guidanceCard', g);
+  opened = await openGoals(page);
+  if (opened) await page.mouse.click(5, 5);
+  const byOverlay = opened && await until(page, () => !document.getElementById('goalsDialog')?.checkVisibility());
+  ok('3.4 a click on the overlay at (5, 5) closes it', byOverlay, await goalsView(page));
+  opened = await openGoals(page);
+  if (opened) await page.click('#goalsCloseBtn');
+  const byX = opened && await until(page, () => !document.getElementById('goalsDialog')?.checkVisibility());
+  ok('3.4 × closes it', byX, await goalsView(page));
+
+  // 3.5 Under a market scenario every chip is locked: the focus has only × to go to, and a click changes nothing.
+  await page.evaluate(() => {
+    const ageA = window.__test_getState().ageA;
+    window.__test_runMarketScenario({ kind: 'crash', crashes: [{ age: ageA + 3, drop: 40, fallYears: 2, recoverPct: 50, recoverYears: 3, inflation: 9, bondReturn: 2 }] });
+    window.__test_flushRender();
+    window.__test_flushGuidance();
+  });
+  opened = await openGoals(page);
+  const locked = await dialogChips(page);
+  ok('3.5 under a market scenario every chip in the pop-up is disabled', opened && locked.length > 0 && locked.every((c) => c.disabled), locked);
+  ok('3.5 the focus is on #goalsCloseBtn', opened && (await activeId(page)) === 'goalsCloseBtn', await activeId(page));
+  if (opened) await page.keyboard.press('Tab');
+  ok('3.5 a Tab keeps it there', opened && (await activeId(page)) === 'goalsCloseBtn', await activeId(page));
+  const before = (await goalsView(page)).goals;
+  await page.evaluate(() => document.querySelector('#goalsDialog [data-goal]')?.click());
+  const after = (await goalsView(page)).goals;
+  ok('3.5 a DOM click on a locked chip leaves guidanceGoals unchanged', JSON.stringify(before) === JSON.stringify(after), { before, after });
+  if (await goalsShown(page)) await page.keyboard.press('Escape');
+  await page.evaluate(() => { window.__test_revertMarketScenario(); window.__test_flushRender(); window.__test_flushGuidance(); });
+
+  // 3.6 Single: no couples-only chip in the pop-up.
+  await page.evaluate(() => {
+    const el = document.getElementById('singlePerson');
+    el.checked = true;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    window.__test_flushRender();
+    window.__test_flushGuidance();
+  });
+  opened = await openGoals(page);
+  const single = await dialogChips(page);
+  ok('3.6 single: the pop-up shows chips and no couples-only one (survivor)', opened && single.length > 0 && !single.some((c) => c.key === 'survivor'), single);
+  if (await goalsShown(page)) await page.keyboard.press('Escape');
+  await closePage(context, errors, `${file}, 3.1-3.6`);
+
+  // 3.7 Example mode: no "Goals ✎".
+  ({ context, page, errors } = await openPhone(browser, file));
+  ok('3.7 example mode: #goalsEditRow is not displayed', !(await shown(page, '#goalsEditRow')));
+  await closePage(context, errors, `${file}, 3.7`);
+
+  // 3.8 Crossing 820 px with the pop-up open closes it and gives the card its chips back.
+  ({ context, page, errors } = await openPhone(browser, file));
+  await endExample(page);
+  opened = await openGoals(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const crossed = await until(page, () => !document.getElementById('goalsDialog')?.checkVisibility() && document.getElementById('guidanceGoals').parentElement.id === 'guidanceCard');
+  g = await goalsView(page);
+  ok('3.8 390 → 1280 with the pop-up open: it closes, the chip box is back in #guidanceCard and displayed', opened && crossed && !g.dialogShown && g.parent === 'guidanceCard' && g.chipsShown, { opened, g });
+  await closePage(context, errors, `${file}, 3.8 crossing`);
+  ({ context, page, errors } = await openPhone(browser, file, { width: 1280, height: 900 }));
+  await endExample(page);
+  ok('3.8 1280: #goalsEditRow is not displayed', !(await shown(page, '#goalsEditRow')));
+  ok('3.8 1280: the chips are displayed in the card', (await shown(page, '#guidanceGoals')) && (await page.evaluate(() => document.getElementById('guidanceGoals').parentElement.id)) === 'guidanceCard');
+  await closePage(context, errors, `${file}, 3.8 1280`);
+
+  // 3.10 The answers one line each; a tap opens one, a second folds it; the chart still starts in the first screen.
+  ({ context, page, errors } = await openPhone(browser, file));
+  await endExample(page);
+  opened = await openGoals(page);
+  const three = opened ? (await dialogChips(page)).filter((c) => !c.disabled).slice(0, 3).map((c) => c.key) : [];
+  for (const k of three) await page.click(`#goalsDialog [data-goal="${k}"]`);
+  if (await goalsShown(page)) await page.keyboard.press('Escape');
+  await flushGuidance(page);
+  let lines = await answerLines(page);
+  ok('3.10 three goals: three answers, each one line, its question role="button" aria-expanded="false"',
+    lines.length === 3 && lines.every((l) => l.one && l.role === 'button' && l.exp === 'false' && l.tab === '0'), lines);
+  ok('3.10 the answers\' chevron is not displayed', !(await shown(page, '#goalAnswers > .banner-toggle')));
+  if (lines.length >= 2) await tapAnswerText(page, 1);
+  lines = await answerLines(page);
+  ok('3.10 a tap on the second answer opens it (past one line, aria-expanded="true")', lines.length >= 2 && !lines[1].one && lines[1].open && lines[1].exp === 'true', lines[1]);
+  await flushGuidance(page);
+  lines = await answerLines(page);
+  ok('3.10 a render keeps it open', lines.length >= 2 && !lines[1].one && lines[1].exp === 'true', lines[1]);
+  if (lines.length >= 2) await tapAnswerText(page, 1);
+  lines = await answerLines(page);
+  ok('3.10 a second tap folds it to one line', lines.length >= 2 && lines[1].one && lines[1].exp === 'false', lines[1]);
+  // The chart's top with three goals at scroll 0 is printed, not asserted, here: it reaches the first screen (804 of 844 in the
+  // prototype) only once "Fill these in next" and the tiles fold too (Tasks 4 and 5), whose checks assert it.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await settle(page);
+  console.log(`  info 3.10 three goals at 390×844, scroll 0: #mainChartCard top ${(await rect(page, '#mainChartCard')).top} (window ${await page.evaluate(() => window.innerHeight)})`);
+  await closePage(context, errors, `${file}, 3.10`);
+
+  // 3.11 A collapse saved on the desktop does not lock the phone.
+  ({ context, page, errors } = await openPhone(browser, file, { width: 1280, height: 900 }));
+  await endExample(page);
+  const two = await page.evaluate(() => [...document.querySelectorAll('#guidanceCard .guidance-chip')].filter((c) => c.checkVisibility() && !c.disabled).slice(0, 2).map((c) => c.dataset.goal));
+  for (const k of two) await page.click(`#guidanceCard [data-goal="${k}"]`);
+  await flushGuidance(page);
+  if (await shown(page, '#goalAnswers > .banner-toggle')) await page.click('#goalAnswers > .banner-toggle');
+  const collapsed = await page.evaluate(() => document.getElementById('goalAnswers').classList.contains('banner-collapsed'));
+  ok('3.11 1280: the goal answers collapse with their chevron', collapsed);
+  await page.setViewportSize(PHONE);
+  await until(page, () => window.matchMedia('(max-width:820px)').matches);
+  await settle(page);
+  lines = await answerLines(page);
+  ok('3.11 at 390 each answer is one line with a phone toggle', lines.length === 2 && lines.every((l) => l.one && l.role === 'button'), lines);
+  if (lines.length) await tapAnswerText(page, 0);
+  lines = await answerLines(page);
+  ok('3.11 at 390 a tap opens one in full', lines.length > 0 && !lines[0].one && lines[0].exp === 'true', lines[0]);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await until(page, () => !window.matchMedia('(max-width:820px)').matches);
+  await settle(page);
+  lines = await answerLines(page);
+  const still = await page.evaluate(() => document.getElementById('goalAnswers').classList.contains('banner-collapsed'));
+  ok('3.11 back at 1280 the box is still collapsed, every answer one line, no phone toggle or open class',
+    still && lines.length === 2 && lines.every((l) => l.one && !l.open && l.role === null && l.exp === null && l.tab === null), { still, lines });
+  await closePage(context, errors, `${file}, 3.11`);
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
     for (const file of FILES) {
       await check1(browser, file);
       await check2(browser, file);
+      await check3(browser, file);
     }
   } finally {
     await browser.close();

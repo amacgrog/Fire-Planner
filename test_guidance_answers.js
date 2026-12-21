@@ -364,6 +364,9 @@ async function run(browser, file) {
   await tickAll(m);
   assert.strictEqual(await m.locator('#movesCard').isHidden(), false, file + ': mobile: the moves card shows');
   assert.strictEqual(await m.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, file + ': no horizontal scroll at 390');
+  // On the phone each answer is one line until tapped (its link is past the ellipsis): open it, then follow its link.
+  await m.locator('[data-goal-answer="spend"] .goal-answer-q').click();
+  assert.strictEqual(await m.locator('[data-goal-answer="spend"]').getAttribute('class'), 'goal-answer goal-answer-open', file + ': mobile: a tap opens the answer');
   await m.locator('[data-goal-answer="spend"] .goal-answer-link').click();
   assert.strictEqual(await m.evaluate(() => document.getElementById('workspace').dataset.mobileView), 'inputs', file + ': mobile: the spend link opens the inputs view');
   assert.strictEqual(
