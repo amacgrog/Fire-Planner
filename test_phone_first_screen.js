@@ -724,19 +724,22 @@ async function wizardDone(page, want, tag) {
     await page.click('#wizardNextBtn', { timeout: 3000 });
     await page.click('#wizardCloseBtn', { timeout: 3000 });
   }
-  const flashed = wiz && (await until(page, () => document.querySelector('.flash-highlight') !== null));
+  // The flashed ids, read in the frame the flash first shows (before its 2.6 s timer can end it).
+  const flashed = wiz ? await page.waitForFunction(() => {
+    const ids = [...document.querySelectorAll('.flash-highlight')].map((el) => el.id);
+    return ids.length ? ids : null;
+  }, null, { timeout: 3000 }).then((h) => h.jsonValue(), () => []) : [];
   await settle(page);
   const r = await page.evaluate((q) => {
-    const fl = [...document.querySelectorAll('.flash-highlight')].map((el) => el.id);
     const b = document.querySelector(q).getBoundingClientRect();
     const bar = document.getElementById('planStatusBar'), barR = bar.getBoundingClientRect();
     const barShown = getComputedStyle(bar).visibility === 'visible' && barR.height > 0;
-    return { flashed: fl, rect: { top: b.top, bottom: b.bottom, height: b.height }, win: window.innerHeight, scrollY: window.scrollY,
+    return { rect: { top: b.top, bottom: b.bottom, height: b.height }, win: window.innerHeight, scrollY: window.scrollY,
       barBottom: barShown ? barR.bottom : 0,
       closed: !document.getElementById('wizardModal').checkVisibility(), goals: document.getElementById('goalsOverlay').classList.contains('open') };
   }, want);
   ok(`3.13 ${tag}: the wizard's Done flashes ${want} only, scrolls it inside the window below the status bar, opens no goals pop-up`,
-    wiz && flashed && r.closed && !r.goals && r.flashed.length === 1 && r.flashed[0] === want.slice(1) && r.rect.height > 0 && r.rect.top >= r.barBottom - 0.5 && r.rect.bottom <= r.win, { wiz, ...r });
+    wiz && r.closed && !r.goals && flashed.length === 1 && flashed[0] === want.slice(1) && r.rect.height > 0 && r.rect.top >= r.barBottom - 0.5 && r.rect.bottom <= r.win, { wiz, flashed, ...r });
 }
 
 async function check3(browser, file) {

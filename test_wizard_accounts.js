@@ -72,13 +72,17 @@ async function alreadyOnCheck(page, name, country, featureId) {
 // Done closes the overlay, lands on the dashboard on a phone and brings the guidance card into view.
 async function doneCheck(page, name, country) {
   await page.click('#wizardCloseBtn');
+  // The flashed ids, read as soon as the flash shows (before its 2.6 s timer can end it).
+  const flashed = await page.waitForFunction(() => {
+    const ids = [...document.querySelectorAll('.flash-highlight')].map((el) => el.id);
+    return ids.length ? ids : null;
+  }, null, { timeout: 5000 }).then((h) => h.jsonValue(), () => []);
   check(!(await page.evaluate(() => document.getElementById('wizardOverlay').classList.contains('open'))), `[${name}] ${country} Done closes the wizard`);
   if (name === 'mobile') check((await page.getAttribute('#workspace', 'data-mobile-view')) === 'dashboard', `[${name}] ${country} Done lands on the dashboard`);
   const inView = await page.waitForFunction(() => { const r = document.getElementById('guidanceCard').getBoundingClientRect(); return r.top >= -2 && r.top < innerHeight; }, null, { timeout: 5000 }).then(() => true, () => false);
   check(inView, `[${name}] ${country} the guidance card is in the viewport after Done`);
   // On a phone the folded guidance card is not flashed: the goal answers (or "Goals ✎" with none) are.
   if (name === 'mobile') {
-    const flashed = await page.evaluate(() => [...document.querySelectorAll('.flash-highlight')].map((el) => el.id));
     check(flashed.length === 1 && ['goalAnswers', 'goalsEditRow'].includes(flashed[0]), `[${name}] ${country} Done flashes the goal answers or "Goals ✎", not the guidance card (${flashed})`);
   }
 }

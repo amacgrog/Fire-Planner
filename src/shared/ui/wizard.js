@@ -141,14 +141,27 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
         const answers = document.getElementById('goalAnswers');
         const target = !answers.hidden && answers.getClientRects().length > 0 ? answers : document.getElementById('goalsEditRow');
         target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        target.classList.add('flash-highlight');
-        setTimeout(() => target.classList.remove('flash-highlight'), 2600);
+        flashDone(target);
         return;
       }
       expandBanner('guidanceCard');
       const card = document.getElementById('guidanceCard');
       card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      card.classList.add('flash-highlight');
-      setTimeout(() => card.classList.remove('flash-highlight'), 2600);
+      flashDone(card);
     });
+  }
+  // Done's flash (2.6 s). A second Done within it ends the first one's flash and timer first, so the old timer never takes the
+  // class off the new flash.
+  let doneFlash = null;
+  function flashDone(el) {
+    if (doneFlash) {
+      clearTimeout(doneFlash.timer);
+      doneFlash.el.classList.remove('flash-highlight');
+    }
+    el.classList.add('flash-highlight');
+    const timer = setTimeout(() => {
+      el.classList.remove('flash-highlight');
+      doneFlash = null;
+    }, 2600);
+    doneFlash = { el, timer };
   }
