@@ -149,8 +149,17 @@ keep separate data; use scenario export and import to move a plan between copies
   a field in a section that is not on screen, the toast names the section ("Changed in Strategy."). On a phone the results are the first screen: a fixed "Edit inputs"
   button opens a grid of twelve tiles (the eleven sections and Layout), a tile opens that section's screen, "‹ All sections" or the phone's back gesture
   returns to the grid, and a bar at the bottom of each section has Previous and Next (the neighbouring sections) with Results between
-  them. Each dashboard banner (the verdict, the moves, the goal answers, "Fill these in next",
-  "Worth a second look") folds to its headline with the arrow in its corner, remembered in this browser.
+  them; Results and the back gesture return to the top of the results. On a phone the verdict comes first: its word is larger and
+  in its colour, the retirement ages are in it ("Retire at 55 · 53"), and the status bar shows only once the verdict has
+  scrolled away. The phone's top bar is one row: the title, Undo and a ⋯ menu that holds Get started, Light/Dark, the dollar view
+  (real or future dollars), Print report, Export CSV and Reset. On a phone the goals are picked in a pop-up from "Goals ✎" above
+  their answers, and each answer is one line until tapped. "Fill these in next" is one line ("Fill in next (23 of 47) ▾ · Review →"); a tap on it opens the list. The four
+  headline tiles sit two to a row, each a short name, its figure and at most "16% funded"; a tap on a tile shows its detail
+  (the full name, the sub lines and the withdrawal-rate box) in a row right under it. The chart's view buttons stay one row; its other
+  options (the comparison, log scale, the style, the x-axis) fold behind "Chart options", its subtitle is one line until tapped,
+  and the plot uses the card's width. Each dashboard banner (the verdict, the moves, the goal answers, "Fill these in next",
+  "Worth a second look") folds to its headline with the arrow in its corner, remembered in this browser; on a phone the goal
+  answers and "Fill these in next" have no corner arrow (each answer is one line, and the "Fill in next" line opens on a tap).
 - The results below the tiles: the analysis cards (the bracket search, Market scenario, the Cash flow diagram and Methodology, plus, in the US, When to claim Social
   Security and the plan optimizer) sit as small tiles on one tools shelf, each with a short state line, under the retirement timeline table.
   Opening a tile draws that tool full width right below the shelf, and closing it puts the tile back; a tile that opens or closes out of

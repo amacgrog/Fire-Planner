@@ -389,6 +389,7 @@ const year0Bonds = (page) => page.evaluate(() => (window.__test_flushRender(), w
       }, v);
       const reportText = async () => {
         await page.evaluate(() => { window.print = () => {}; });
+        await page.click('#topbarMoreBtn'); // a 390 px page: Print report is in the ⋯ menu
         await page.click('#printReportBtn');
         return page.$eval('#printReport', (e) => e.textContent);
       };

@@ -29,6 +29,10 @@ import { render } from '#country/ui/seam-render';
   function focusQuiet(el) {
     el?.focus({ preventScroll: true });
   }
+  // Tells the listeners (the ⋯ menu closes) that the screen changed: detail { screen, from }.
+  function screenChanged(screen, from) {
+    document.dispatchEvent(new CustomEvent('phone-screen-change', { detail: { screen, from } }));
+  }
   // Shows a screen at once (synchronously: the callers that go to the dashboard scroll to a card in the same tick). Nothing
   // happens when it is already showing (the review walk calls setMobileView('inputs') on every Next, and a section-to-section
   // change on the section screen adds no history entry). `push`: a forward step adds a history entry; a back step (by a
@@ -44,17 +48,21 @@ import { render } from '#country/ui/seam-render';
     if (workspace) workspace.dataset.mobileView = screen === 'dashboard' ? 'dashboard' : 'inputs';
     if (!phone()) {
       syncPhoneBar();
+      screenChanged(screen, from);
       return;
     }
     // The charts measure 0 while .content is hidden: redraw once it shows again.
     if (screen === 'dashboard') render();
     syncPlanStatusOffsets();
     syncPhoneBar();
-    if (screen !== 'dashboard') window.scrollTo(0, 0);
+    // Every screen starts at the top, the dashboard too (Results, the back gesture and the status bar tap land on the
+    // verdict; a caller that shows a card scrolls there after this).
+    window.scrollTo(0, 0);
     if (push && screen !== 'dashboard') {
       const depth = screen === 'grid' || from === 'dashboard' ? 1 : 2;
       history.pushState({ fp: screen, depth, load: loadToken }, '');
     }
+    screenChanged(screen, from);
     if (!focus) return;
     if (screen === 'grid') {
       focusQuiet(from === 'section' && openSection ? document.querySelector(`#categoryRail button[data-cat="${openSection}"]`) : document.getElementById('gridTitle'));

@@ -4,6 +4,7 @@ import { logScale } from '../../core/chart-prefs.js';
 import { compact } from '../../core/format/numbers.js';
 import { ageAxisTicks, logTicks, niceTicks } from '../../core/format/charts.js';
 import { mode, state } from '../../core/store.js';
+import { plotPad } from './plot-pad.js';
 import { chartAxisColor, chartGridColor, chartZeroLineColor } from './chart-colors.js';
 
   // Renders a Monte Carlo run as a percentile "fan" (10-90 and 25-75 bands
@@ -11,6 +12,8 @@ import { chartAxisColor, chartGridColor, chartZeroLineColor } from './chart-colo
   // drawing every path individually would be unreadable and slow. Shares the
   // axis/gridline/log-scale logic with renderChart by design, kept as a
   // parallel implementation to avoid destabilizing that function.
+  // The last Monte Carlo draw's plot pads and y labels (__test_chartPads).
+  export let lastMcDraw = null;
   export function renderMonteCarloChart(summary) {
     const canvas = document.getElementById('chart'),
       rect = canvas.getBoundingClientRect(),
@@ -20,8 +23,7 @@ import { chartAxisColor, chartGridColor, chartZeroLineColor } from './chart-colo
     const ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
     const w = canvas.width / dpr,
-      h = canvas.height / dpr,
-      p = { l: 66, r: 18, t: 16, b: 40 };
+      h = canvas.height / dpr;
     const maxAge = state.ageA + summary.projectionYears;
     const bands = summary.bands[mode === 'real' ? 'real' : 'nominal'];
     const all = bands.flatMap((b) => [b.p10, b.p90]);
@@ -29,45 +31,38 @@ import { chartAxisColor, chartGridColor, chartZeroLineColor } from './chart-colo
       max = Math.max(1, ...all);
     if (min < 0) min *= 1.1;
     max *= 1.08;
-    const x = (age) => p.l + ((age - state.ageA) / (maxAge - state.ageA)) * (w - p.l - p.r);
     let y, floor, logMin, logMax;
     if (logScale) {
       floor = Math.max(1, max * 0.0005);
       logMax = Math.log10(Math.max(max, floor * 10));
       logMin = Math.log10(floor);
+    }
+    // The y ticks and their labels come first: on the phone the left pad is sized to the widest label (plotPad).
+    ctx.font = '12px Inter,system-ui';
+    const ticks = logScale ? logTicks(floor, Math.pow(10, logMax)) : niceTicks(min, max, 5),
+      labels = ticks.map((val) => compact(val)),
+      p = plotPad(ctx, labels);
+    const x = (age) => p.l + ((age - state.ageA) / (maxAge - state.ageA)) * (w - p.l - p.r);
+    if (logScale) {
       y = (v) =>
         p.t + ((logMax - Math.log10(Math.max(v, floor))) / (logMax - logMin)) * (h - p.t - p.b);
     } else {
       y = (v) => p.t + ((max - v) / (max - min)) * (h - p.t - p.b);
     }
     ctx.clearRect(0, 0, w, h);
-    ctx.font = '12px Inter,system-ui';
     ctx.fillStyle = chartAxisColor();
     ctx.strokeStyle = chartGridColor();
     ctx.lineWidth = 1;
-    if (logScale) {
-      for (const val of logTicks(floor, Math.pow(10, logMax))) {
-        const yy = y(val);
-        ctx.beginPath();
-        ctx.moveTo(p.l, yy);
-        ctx.lineTo(w - p.r, yy);
-        ctx.stroke();
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(compact(val), p.l - 9, yy);
-      }
-    } else {
-      for (const val of niceTicks(min, max, 5)) {
-        const yy = y(val);
-        ctx.beginPath();
-        ctx.moveTo(p.l, yy);
-        ctx.lineTo(w - p.r, yy);
-        ctx.stroke();
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(compact(val), p.l - 9, yy);
-      }
-    }
+    ticks.forEach((val, i) => {
+      const yy = y(val);
+      ctx.beginPath();
+      ctx.moveTo(p.l, yy);
+      ctx.lineTo(w - p.r, yy);
+      ctx.stroke();
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(labels[i], p.l - 9, yy);
+    });
     ageAxisTicks(state.ageA, maxAge).forEach(({ age, label }) => {
       ctx.fillStyle = chartAxisColor();
       ctx.textAlign = 'center';
@@ -98,6 +93,7 @@ import { chartAxisColor, chartGridColor, chartZeroLineColor } from './chart-colo
       ctx.fillStyle = fill;
       ctx.fill();
     };
+    lastMcDraw = { p, labels };
     drawBand('p90', 'p10', 'rgba(37,99,235,0.12)');
     drawBand('p75', 'p25', 'rgba(37,99,235,0.26)');
     ctx.beginPath();

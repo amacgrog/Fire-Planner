@@ -580,6 +580,7 @@ async function suite(browser, file) {
   // 7. The bottom edge: the toasts above the button.
   const btnBox = await box(page, '#editInputsBtn');
   page.once('dialog', (d) => d.accept());
+  await page.click('#topbarMoreBtn'); // Reset is in the ⋯ menu
   await page.click('#resetBtn');
   await page.waitForFunction(() => !document.getElementById('undoToast').hidden);
   ok('7. the undo toast does not overlap "Edit inputs"', !overlaps(await box(page, '#undoToast'), btnBox), { toast: await box(page, '#undoToast'), btnBox });

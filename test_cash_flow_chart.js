@@ -105,6 +105,11 @@ function expectedItems(parts, style) {
   if (big(parts.conversion)) out.conversion = parts.conversion;
   return out;
 }
+// Opens the phone's Chart options and waits out the redraw it schedules (two frames), which would hide a tooltip shown before it.
+async function openChartOptions(page) {
+  await page.click('#chartOptionsBtn');
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
+}
 async function barPoint(page, i) {
   return page.evaluate((idx) => {
     const c = document.getElementById('chart');
@@ -112,8 +117,10 @@ async function barPoint(page, i) {
     const r = c.getBoundingClientRect(),
       n = window.fireProjectionRows.length,
       w = c.width / Math.min(2, window.devicePixelRatio || 1),
-      sx = r.width / w;
-    return { x: r.left + (66 + (idx + 0.5) * ((w - 84) / n)) * sx, y: r.top + 60 * sx };
+      sx = r.width / w,
+      // The chart's own pads (on the phone the left pad is sized to the y labels: plot-pad.js).
+      p = window.__test_chartPads().cashFlow;
+    return { x: r.left + (p.l + (idx + 0.5) * ((w - p.l - p.r) / n)) * sx, y: r.top + 60 * sx };
   }, i);
 }
 async function readTooltip(page) {
@@ -203,6 +210,8 @@ async function tooltipRun(browser, file) {
   await setPlan(tp, plan.conv);
   await tp.evaluate(() => window.__test_phoneScreen('dashboard'));
   await tp.click('#chartGroupCashFlowBtn');
+  // On the phone the cash flow style buttons are folded behind Chart options (the phone's default).
+  await openChartOptions(tp);
   const tpt = await barPoint(tp, convIdx);
   await tp.touchscreen.tap(tpt.x, tpt.y);
   await tp.locator('#cashFlowTooltip').waitFor({ state: 'visible' });
@@ -376,6 +385,8 @@ async function bandsRun(browser, file) {
   await setPlan(mp, BAND_PLANS[file]);
   await mp.evaluate(() => window.__test_phoneScreen('dashboard'));
   await mp.click('#chartGroupCashFlowBtn');
+  // On the phone the cash flow style buttons are folded behind Chart options (the phone's default).
+  await openChartOptions(mp);
   await mp.click('#' + STYLE_IDS.inout);
   const mpt = await barPoint(mp, idx);
   await mp.mouse.move(mpt.x, mpt.y);
@@ -397,6 +408,8 @@ async function bandsRun(browser, file) {
   await setPlan(tp, BAND_PLANS[file]);
   if (tp.viewportSize().width <= 820) await tp.evaluate(() => window.__test_phoneScreen('dashboard'));
   await tp.click('#chartGroupCashFlowBtn');
+  // On the phone the cash flow style buttons are folded behind Chart options (the phone's default).
+  await openChartOptions(tp);
   await tp.click('#' + STYLE_IDS.inout);
   const tpt = await barPoint(tp, idx);
   await tp.mouse.move(tpt.x, tpt.y);

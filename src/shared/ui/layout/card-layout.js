@@ -157,8 +157,8 @@ import { render } from '#country/ui/seam-render';
   }
   // Turns .content's aria-live off until the next animation frame (after the mutation records of the change are delivered): a
   // card that is moved, or shown again, counts as an addition, so a screen reader could read a whole card. placeCards() calls
-  // it before its first move, setCardHidden(id, false) and resetCardLayout() before they show a card.
-  function quietContent() {
+  // it before its first move, setCardHidden(id, false) and resetCardLayout() before they show a card; the goals pop-up (goals-dialog.js) before it moves the chip box out of the card or back.
+  export function quietContent() {
     const content = document.querySelector('.content');
     if (!content) return;
     content.setAttribute('aria-live', 'off');

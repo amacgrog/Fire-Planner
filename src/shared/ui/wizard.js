@@ -4,6 +4,7 @@ import { beginGroup, endGroup } from '../core/edits.js';
 import { state } from '../core/store.js';
 import { expandBanner } from './layout/collapsible-banners.js';
 import { setMobileView } from './layout/mobile-view.js';
+import { isPhone } from './layout/phone-only.js';
 import { hideUndoToast } from './plans/undo.js';
 import { movePreview } from './plans/move-preview-snapshot.js';
 import { dismissFirstRunBanner } from './plans/saved-plan.js';
@@ -18,6 +19,8 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
   // data-title and data-note (the "Step i of N" prefix is added here).
   const wizardSteps = Array.from(document.querySelectorAll('#wizardModal [data-wizard-step]'));
   let wizardStep = 1;
+  // The element focused when #wizardBtn opened the wizard (on the phone, an item of the ⋯ menu).
+  let wizardOpener = null;
   // One wizard run is one undo entry: the group opens with the overlay and ends here. A typed box still holding a
   // pending `change` is blurred first, so that change drives the real field inside the group.
   function closeWizard() {
@@ -26,6 +29,11 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     if (active && active.closest && active.closest('#wizardModal')) active.blur();
     wizardOverlay.classList.remove('open');
     endGroup();
+    // Opened from the phone's ⋯ menu (now closed, so the opener is hidden): the focus goes back to ⋯.
+    if (isPhone() && wizardOpener && wizardOpener.closest && wizardOpener.closest('.topbar-actions')) {
+      document.getElementById('topbarMoreBtn').focus({ preventScroll: true });
+    }
+    wizardOpener = null;
   }
   function renderWizardStep() {
     wizardSteps.forEach((el, i) => (el.hidden = wizardStep !== i + 1));
@@ -75,6 +83,7 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
       goalList.append(field);
     }
     document.getElementById('wizardBtn').addEventListener('click', () => {
+      wizardOpener = document.activeElement;
       resetSetupFeatures();
       const locked = currentMarketScenarioText() !== null || movePreview !== null;
       goalList.querySelectorAll('[data-wizard-goal]').forEach((box) => {
@@ -126,10 +135,33 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
       // The guidance card is where the goals just chosen take effect (shown now even if the wizard changed nothing: it
       // is hidden while the example card shows).
       dismissFirstRunBanner();
+      // On the phone the card is one folded line without the chips (they are in the goals pop-up): the goal answers show
+      // the goals' effect, or, with none chosen, the "Goals ✎" row that opens them.
+      if (isPhone()) {
+        const answers = document.getElementById('goalAnswers');
+        const target = !answers.hidden && answers.getClientRects().length > 0 ? answers : document.getElementById('goalsEditRow');
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        flashDone(target);
+        return;
+      }
       expandBanner('guidanceCard');
       const card = document.getElementById('guidanceCard');
       card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      card.classList.add('flash-highlight');
-      setTimeout(() => card.classList.remove('flash-highlight'), 2600);
+      flashDone(card);
     });
+  }
+  // Done's flash (2.6 s). A second Done within it ends the first one's flash and timer first, so the old timer never takes the
+  // class off the new flash.
+  let doneFlash = null;
+  function flashDone(el) {
+    if (doneFlash) {
+      clearTimeout(doneFlash.timer);
+      doneFlash.el.classList.remove('flash-highlight');
+    }
+    el.classList.add('flash-highlight');
+    const timer = setTimeout(() => {
+      el.classList.remove('flash-highlight');
+      doneFlash = null;
+    }, 2600);
+    doneFlash = { el, timer };
   }

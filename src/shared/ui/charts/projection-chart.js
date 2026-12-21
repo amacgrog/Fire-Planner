@@ -1,11 +1,12 @@
 // Draws the main projection chart
 
-import { logScale } from '../../core/chart-prefs.js';
+import { chartView, logScale } from '../../core/chart-prefs.js';
 import { compact } from '../../core/format/numbers.js';
 import { ageAxisTicks, displayValue, logTicks, niceTicks } from '../../core/format/charts.js';
 import { marketScenarioWindows, unionWindows } from '../../core/format/market-scenario-text.js';
 import { state } from '../../core/store.js';
 import { scenarioSnapshot } from '../plans/market-scenario-snapshot.js';
+import { plotPad } from './plot-pad.js';
 import { chartAxisColor, chartGridColor, chartZeroLineColor, isDarkTheme } from './chart-colors.js';
 
   // opts.marketBand: shade the ages a running market scenario changes (the projection views pass it, the historical view does not).
@@ -18,53 +19,45 @@ import { chartAxisColor, chartGridColor, chartZeroLineColor, isDarkTheme } from 
     const ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
     const w = canvas.width / dpr,
-      h = canvas.height / dpr,
-      p = { l: 66, r: 18, t: 16, b: 40 };
+      h = canvas.height / dpr;
     const all = series.flatMap((s) => s.sim.rows.map(valueFn)),
       maxAge = series[0].sim.rows.at(-1).age;
     let min = Math.min(0, ...all),
       max = Math.max(1, ...all);
     if (min < 0) min *= 1.1;
     max *= 1.08;
-    const x = (age) => p.l + ((age - state.ageA) / (maxAge - state.ageA)) * (w - p.l - p.r);
     let y, floor, logMin, logMax;
     if (logScale) {
       floor = Math.max(1, max * 0.0005);
       logMax = Math.log10(Math.max(max, floor * 10));
       logMin = Math.log10(floor);
+    }
+    // The y ticks and their labels come first: on the phone the left pad is sized to the widest label (plotPad).
+    ctx.font = '12px Inter,system-ui';
+    const ticks = logScale ? logTicks(floor, Math.pow(10, logMax)) : niceTicks(min, max, 5),
+      labels = ticks.map((val) => compact(val)),
+      p = plotPad(ctx, labels);
+    const x = (age) => p.l + ((age - state.ageA) / (maxAge - state.ageA)) * (w - p.l - p.r);
+    if (logScale) {
       y = (v) =>
         p.t + ((logMax - Math.log10(Math.max(v, floor))) / (logMax - logMin)) * (h - p.t - p.b);
     } else {
       y = (v) => p.t + ((max - v) / (max - min)) * (h - p.t - p.b);
     }
     ctx.clearRect(0, 0, w, h);
-    ctx.font = '12px Inter,system-ui';
     ctx.fillStyle = chartAxisColor();
     ctx.strokeStyle = chartGridColor();
     ctx.lineWidth = 1;
-    if (logScale) {
-      for (const val of logTicks(floor, Math.pow(10, logMax))) {
-        const yy = y(val);
-        ctx.beginPath();
-        ctx.moveTo(p.l, yy);
-        ctx.lineTo(w - p.r, yy);
-        ctx.stroke();
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(compact(val), p.l - 9, yy);
-      }
-    } else {
-      for (const val of niceTicks(min, max, 5)) {
-        const yy = y(val);
-        ctx.beginPath();
-        ctx.moveTo(p.l, yy);
-        ctx.lineTo(w - p.r, yy);
-        ctx.stroke();
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(compact(val), p.l - 9, yy);
-      }
-    }
+    ticks.forEach((val, i) => {
+      const yy = y(val);
+      ctx.beginPath();
+      ctx.moveTo(p.l, yy);
+      ctx.lineTo(w - p.r, yy);
+      ctx.stroke();
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(labels[i], p.l - 9, yy);
+    });
     ageAxisTicks(state.ageA, maxAge).forEach(({ age, label }) => {
       ctx.fillStyle = chartAxisColor();
       ctx.textAlign = 'center';
@@ -128,6 +121,7 @@ import { chartAxisColor, chartGridColor, chartZeroLineColor, isDarkTheme } from 
         '#0e7490',
         14,
       );
-    lastChart = { series, valueFn, opts, x, y, p, w, h, maxAge };
+    // labels and view: the y labels drawn and the chart view it was drawn for (__test_chartPads).
+    lastChart = { series, valueFn, opts, x, y, p, w, h, maxAge, labels, view: chartView };
   }
   export let lastChart = null;

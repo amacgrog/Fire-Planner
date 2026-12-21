@@ -26,6 +26,7 @@ import { wireEstimateBadges } from '../shared/ui/inputs/estimate-badges.js';
 import { wireEstimateReview } from '../shared/ui/inputs/estimate-review.js';
 import { wireGuidance } from '../shared/ui/results/guidance.js';
 import { wireGuidanceAnswers } from '../shared/ui/results/guidance-answers.js';
+import { wireGoalsDialog } from '../shared/ui/results/goals-dialog.js';
 import { wirePlanStatusBar } from '../shared/ui/results/plan-status-bar.js';
 import { wirePlanVerdict } from '../shared/ui/results/plan-verdict.js';
 import { wireSankeyAge, wireSankeyCard } from '../shared/ui/charts/sankey.js';
@@ -53,6 +54,7 @@ import { wireLayoutList } from '../shared/ui/layout/layout-list.js';
 import { wireMarketScenarioBanner } from '../shared/ui/results/market-scenario-banner.js';
 import { wireMovePreviewBanner } from '../shared/ui/plans/move-preview.js';
 import { wireUndoButton } from '../shared/ui/plans/undo.js';
+import { wireTopbarMenu } from '../shared/ui/layout/topbar-menu.js';
 import { wireResetButton } from '../shared/ui/plans/reset-plan.js';
 (() => {
   assignState(normalizeState(null));
@@ -63,6 +65,7 @@ import { wireResetButton } from '../shared/ui/plans/reset-plan.js';
 
   wireEstimateReview();
   wireGuidance();
+  wireGoalsDialog();
   wireGuidanceAnswers();
   wireUnusualWarnings();
 
@@ -84,6 +87,7 @@ import { wireResetButton } from '../shared/ui/plans/reset-plan.js';
   wireDisclaimerLink();
   wireChartToolbar();
   wireUndoButton();
+  wireTopbarMenu();
   wireMarketScenarioBanner();
   wireMovePreviewBanner();
   wireMarketScenarioCard();
