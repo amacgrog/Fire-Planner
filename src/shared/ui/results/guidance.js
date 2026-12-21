@@ -366,7 +366,11 @@ import { storeContext } from '#country/core/seam-storeContext';
 
   export function wireGuidance() {
     phoneToggle(document.getElementById('guidanceHeadText'), { controls: 'guidanceList' });
-    onPhoneChange(() => setGuidanceListOpen(false));
+    // Removed outright: crossing to the desktop, isPhone() is already false, so setGuidanceListOpen would leave data-open on.
+    onPhoneChange(() => {
+      document.getElementById('guidanceCard').removeAttribute('data-open');
+      setGuidanceListOpen(false);
+    });
     // On the chip box, not the card: the box moves into the goals pop-up on the phone (goals-dialog.js) and keeps it.
     document.getElementById('guidanceGoals').addEventListener('click', (e) => {
       const chip = e.target.closest('.guidance-chip');

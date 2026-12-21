@@ -403,6 +403,15 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
     };
   }
 
+  // Opens or folds one phone answer: the open set, its class and its question's aria-expanded.
+  function setAnswerOpen(div, open) {
+    const key = div.dataset.goalAnswer;
+    if (open) openAnswers.add(key);
+    else openAnswers.delete(key);
+    div.classList.toggle('goal-answer-open', open);
+    setToggleExpanded(div.querySelector('.goal-answer-q'), open);
+  }
+
   export function wireGuidanceAnswers() {
     document.getElementById('movesCard').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-move]');
@@ -423,12 +432,14 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
       // The phone: a tap on an answer opens it in full, a second folds it to one line.
       const div = isPhone() ? e.target.closest('.goal-answer') : null;
       if (!div) return;
-      const key = div.dataset.goalAnswer;
-      const open = !openAnswers.has(key);
-      if (open) openAnswers.add(key);
-      else openAnswers.delete(key);
-      div.classList.toggle('goal-answer-open', open);
-      setToggleExpanded(div.querySelector('.goal-answer-q'), open);
+      setAnswerOpen(div, !openAnswers.has(div.dataset.goalAnswer));
+    });
+    // The phone: a link in a folded (one-line) answer is still a tab stop, cut off behind the ellipsis; focusing it opens its
+    // answer so it shows. Not the question itself (its first line shows, and Enter on it toggles).
+    answers.addEventListener('focusin', (e) => {
+      if (!isPhone() || e.target.closest('.goal-answer-q')) return;
+      const div = e.target.closest('.goal-answer');
+      if (div && !openAnswers.has(div.dataset.goalAnswer)) setAnswerOpen(div, true);
     });
     // Crossing 820 px folds every answer (above it no answer is open; the banner's own collapse applies there).
     onPhoneChange(() => {

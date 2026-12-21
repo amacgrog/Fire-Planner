@@ -45,10 +45,23 @@ async function goalChecks(page, name, country, featureId, extraGoal, extraFeatur
   check(removed.length === 0, `[${name}] ${country} the old feature checkboxes are gone ${removed}`);
 }
 
+// Opens the wizard: #wizardBtn where it is displayed (the desktop); on a phone it is an item of the ⋯ menu (not there in
+// example mode, where the example card's "Enter your numbers" opens it).
+async function openWizard(page) {
+  const displayed = (sel) => page.evaluate((s) => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0; }, sel);
+  if (await displayed('#wizardBtn')) return page.click('#wizardBtn');
+  if (await displayed('#topbarMoreBtn')) {
+    await page.click('#topbarMoreBtn');
+    if (await displayed('#wizardBtn')) return page.click('#wizardBtn');
+    await page.keyboard.press('Escape');
+  }
+  return page.click('#firstRunGetStartedBtn');
+}
+
 // A feature already on before the wizard opens stays on after a tick and an untick.
 async function alreadyOnCheck(page, name, country, featureId) {
   await page.evaluate((id) => { const b = document.getElementById(id); if (!b.checked) b.click(); }, featureId);
-  await page.click('#wizardBtn');
+  await openWizard(page);
   await page.click('#wizardNextBtn');
   await page.click('#wizardNextBtn');
   await page.click('[data-wizard-goal="convert"]');
@@ -63,6 +76,11 @@ async function doneCheck(page, name, country) {
   if (name === 'mobile') check((await page.getAttribute('#workspace', 'data-mobile-view')) === 'dashboard', `[${name}] ${country} Done lands on the dashboard`);
   const inView = await page.waitForFunction(() => { const r = document.getElementById('guidanceCard').getBoundingClientRect(); return r.top >= -2 && r.top < innerHeight; }, null, { timeout: 5000 }).then(() => true, () => false);
   check(inView, `[${name}] ${country} the guidance card is in the viewport after Done`);
+  // On a phone the folded guidance card is not flashed: the goal answers (or "Goals ✎" with none) are.
+  if (name === 'mobile') {
+    const flashed = await page.evaluate(() => [...document.querySelectorAll('.flash-highlight')].map((el) => el.id));
+    check(flashed.length === 1 && ['goalAnswers', 'goalsEditRow'].includes(flashed[0]), `[${name}] ${country} Done flashes the goal answers or "Goals ✎", not the guidance card (${flashed})`);
+  }
 }
 
 (async () => {
@@ -77,7 +95,7 @@ async function doneCheck(page, name, country) {
     const visible = (sel) => page.evaluate((s) => { const e = document.querySelector(s); return !!e && e.offsetParent !== null; }, sel);
 
     // ---- wizard: three steps ------------------------------------------------------
-    await page.click('#wizardBtn');
+    await openWizard(page);
     await page.waitForTimeout(100);
     const step = () =>
       page.evaluate(() => ({
@@ -189,7 +207,7 @@ async function doneCheck(page, name, country) {
     const vis = (sel) => ca.evaluate((s) => { const e = document.querySelector(s); return !!e && e.offsetParent !== null; }, sel);
     const ovf = () => ca.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     const cs = () => ca.evaluate(() => ({ title: document.getElementById('wizardTitle').textContent, note: document.getElementById('wizardStepNote').textContent.slice(0, 12), n: document.querySelectorAll('#wizardModal [data-wizard-step]').length, back: !document.getElementById('wizardBackBtn').hidden, next: !document.getElementById('wizardNextBtn').hidden, done: !document.getElementById('wizardCloseBtn').hidden }));
-    await ca.click('#wizardBtn');
+    await openWizard(ca);
     let c = await cs();
     check(c.n === 3 && c.title === 'Get started: the basics' && c.note === 'Step 1 of 3 ' && !c.back && c.next && !c.done, `[${name}] Canada step 1: basics, Next only`);
     for (const id of ['wizardTaxable', 'wizardTraditional', 'wizardRoth', 'wizardCash']) check(!(await vis('#' + id)), `[${name}] Canada ${id} is not on step 1`);

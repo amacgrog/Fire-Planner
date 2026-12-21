@@ -135,6 +135,16 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
       // The guidance card is where the goals just chosen take effect (shown now even if the wizard changed nothing: it
       // is hidden while the example card shows).
       dismissFirstRunBanner();
+      // On the phone the card is one folded line without the chips (they are in the goals pop-up): the goal answers show
+      // the goals' effect, or, with none chosen, the "Goals ✎" row that opens them.
+      if (isPhone()) {
+        const answers = document.getElementById('goalAnswers');
+        const target = !answers.hidden && answers.getClientRects().length > 0 ? answers : document.getElementById('goalsEditRow');
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        target.classList.add('flash-highlight');
+        setTimeout(() => target.classList.remove('flash-highlight'), 2600);
+        return;
+      }
       expandBanner('guidanceCard');
       const card = document.getElementById('guidanceCard');
       card.scrollIntoView({ behavior: 'smooth', block: 'start' });

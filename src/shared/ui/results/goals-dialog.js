@@ -13,7 +13,7 @@ import { onPhoneChange } from '../layout/phone-only.js';
   }
   // The pop-up's displayed, enabled buttons (the chips and ×), in DOM order: the focus trap's stops.
   function stops() {
-    return [...document.getElementById('goalsDialog').querySelectorAll('button')].filter((b) => !b.disabled && b.checkVisibility());
+    return [...document.getElementById('goalsDialog').querySelectorAll('button')].filter((b) => !b.disabled && b.getClientRects().length > 0);
   }
 
   // Opens the pop-up (nothing when it is open): the chip box moves in, the focus goes to the first enabled chip, or to × when

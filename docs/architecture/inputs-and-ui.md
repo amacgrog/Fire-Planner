@@ -634,7 +634,8 @@ shows one row.
 
 **The tiles on the phone** (820 px and under; phone first-screen A6). The four tiles are always two to a row (the phone block
 in `styles.css` overrides the 520 px one-column rule) and compact: the kicker shows its short name (`data-short`: "At
-retirement", "Today's lifestyle", "Your retirement", "Lasts to") through `::before` while its own text is `font-size:0`, so its
+retirement", "Today's lifestyle", "Your retirement", "Lasts to") through `::before` (a block, one line: `nowrap` with an ellipsis, so "Today's lifestyle" is cut at 320 px rather than
+wrapping) while its own text is `font-size:0`, so its
 `textContent` and accessible name stay the full name (an open tile keeps the short name: the full one is the detail's heading,
 and a full kicker would wrap and grow the row; it also keeps its closed height as an inline `min-height`, set at open and
 removed at close, since its funded line moves out); under the figure only "N% funded" (`#fiNumberFunded` /
@@ -650,7 +651,8 @@ rows (a tile spanning both columns would leave a hole, or with `dense` reorder t
 detail, tile, tile. The open tile (`metric-open`, its kicker `aria-expanded="true"`, `aria-controls="metricDetail"`, "▴") and
 the row share a `var(--blue)` border, and a notch on the row's top edge points at the tile's centre (`--notch-x`, set at open
 and on `resize`). One tile is open at a time; closing (a second tap, another tile, or crossing 820 px) moves the children back
-after the `strong` in their order and removes the row. The painters write by id, so a render repaints the moved smalls in
+after the `strong` in their order and removes the row (a focus inside the row is blurred first, so the rate box's `change` and
+`blur` fire and close its undo entry). The painters write by id, so a render repaints the moved smalls in
 place; a click inside the row is not on a tile and never closes it.
 
 **The status bar above 820 px** (`plan-status-bar.js`). It takes no flow space (`margin-bottom` minus `--plan-status-h`) and
@@ -1042,7 +1044,7 @@ displayed while the panel is open and a fill or click on any sidebar field works
 toast names no section, a first visit at 820 px and under starts on the inputs view (as before the rail) and a resize
 across 820 px does not switch to the dashboard. Everything else (the rail, the close button, Ctrl+B, the saved key, "Edit
 inputs" and the grid) works as in production. `tests/ui_scripts.js` preloads the helper into every root script but its
-`SHOW_ALL_OFF` ones (`test_input_rail.js`, `test_phone_inputs.js`, `test_card_layout.js`, which test the real filter and start); `tests/snapshot_ui.js`
+`SHOW_ALL_OFF` ones (`test_input_rail.js`, `test_phone_inputs.js`, `test_card_layout.js`, `test_phone_first_screen.js`, which test the real filter and start); `tests/snapshot_ui.js`
 and the `tests/*.js` Playwright checks that act on a sidebar field `require` it at the top (`snapshot_ui` so its text hash
 keeps covering every section). A single-script run of another root script needs
 `node -r ./tests/helpers/show-all-sections.js test_foo.js`. Without the global, a Playwright action on a field outside the
@@ -1224,7 +1226,9 @@ labels exist only in the tables. Opening the wizard calls `resetSetupFeatures()`
 `change` is `setGoal(key, checked, { fromSetup: true })` (`results/guidance.js`), which also turns the goal's feature on (`rothConvEnabled`,
 `meltdownEnabled`, `acaEnabled`) and, on an untick in the same opening, back off only if the wizard turned it on. While a market scenario is
 on the boxes are disabled, as the chips are. Done (`wireWizardClose`) closes the overlay, calls `setMobileView('dashboard')` (on the phone: the dashboard screen, from the grid or a section) and scrolls to
-`#guidanceCard` with a `flash-highlight`. The only checkbox still proxied is `wizardSinglePerson` (`wireWizardCheckboxes`). The wizard
+`#guidanceCard` with a `flash-highlight`; on the phone, where that card is one folded line without the chips, it scrolls to and
+flashes `#goalAnswers` when shown, else `#goalsEditRow` (both have the phone's `scroll-margin-top` under the sticky status bar),
+and opens no goals pop-up. The only checkbox still proxied is `wizardSinglePerson` (`wireWizardCheckboxes`). The wizard
 is in the `snapshot_ui` captures. `test_wizard_accounts.js` covers both planners.
 
 ## Dashboard tiles and the safe withdrawal rate
@@ -1267,7 +1271,7 @@ commits, or when `scheduleFieldImpacts` finds nothing left to measure (a job sta
 the setup when needed). A change therefore keeps the last committed figures and their order, dimmed, until the next job commits, and
 `rankedFieldIds()` follows the same rows; the working memo the job fills is never painted mid-job. `#guidanceList` carries `.measuring`
 (its own class, not the scheduler's `.stale`) while a job runs or the inputs changed since the display memo. A repaint gives a focused
-row button its focus back. The heading's " · Review →" is one `#guidanceReviewWrap`, hidden with no ranked row. **On the phone** (820 px and under; phone first-screen A5) the card is one line, "Fill in next (23 of 47) ▾ · Review →": the head's text is `#guidanceHeadText` (its "these" and " estimated" are `display:none` spans), a phone toggle (`phoneToggle` in `layout/phone-only.js`: `role="button"`, `tabindex`, `aria-expanded`, Enter/Space) whose tap flips the card's `data-open`; the list, "Show N more" and "Everything else" show only while `data-open` is set. `setGuidanceListOpen(open)` (exported; the hook for PR B's Explore tile) sets `data-open` and `aria-expanded`, and crossing 820 px closes it. The card's own banner chevron is hidden on the phone and its collapse rule sits in a `min-width:821px` block, so a collapse saved on the desktop never locks the phone. `renderGuidance` sets `data-none` when nothing is ranked: the head is then hidden and the list's one line ("All your numbers are filled in.") shows without a tap. `renderGuidance` writes the count as two text nodes and the `.guidance-count-rest` span, so `textContent` still reads "(23 of 47 estimated)". `__test_flushGuidance()` runs the job to its end with no timer. The
+row button its focus back. The heading's " · Review →" is one `#guidanceReviewWrap`, hidden with no ranked row. **On the phone** (820 px and under; phone first-screen A5) the card is one line, "Fill in next (23 of 47) ▾ · Review →": the head's text is `#guidanceHeadText` (its "these" and " estimated" are `display:none` spans), a phone toggle (`phoneToggle` in `layout/phone-only.js`: `role="button"`, `tabindex`, `aria-expanded`, Enter/Space) whose tap flips the card's `data-open`; the list, "Show N more" and "Everything else" show only while `data-open` is set. `setGuidanceListOpen(open)` (exported; the hook for PR B's Explore tile) sets `data-open` and `aria-expanded` (on the phone only), and crossing 820 px either way removes `data-open` outright and closes it (going up, `isPhone()` is already false when the query's listener runs). The card's own banner chevron is hidden on the phone and its collapse rule sits in a `min-width:821px` block, so a collapse saved on the desktop never locks the phone. `renderGuidance` sets `data-none` when nothing is ranked: the head is then hidden and the list's one line ("All your numbers are filled in.") shows without a tap. `renderGuidance` writes the count as two text nodes and the `.guidance-count-rest` span, so `textContent` still reads "(23 of 47 estimated)". `__test_flushGuidance()` runs the job to its end with no timer. The
 job keeps the memos of the last four keys (`keptMemo`, the most recently used last), so a Try and its Revert each find their own
 figures: after Revert nothing is re-measured. The test hold: while `globalThis.__testHoldGuidance === true` (a test-only global,
 read when a job is scheduled and when a slice would schedule the next; production never sets it) both guidance jobs, this one and
@@ -1344,7 +1348,8 @@ back gesture changes no screen while it is open. `openGoalsDialog` is the hook f
 click listener flips the answer's key in `openAnswers` (module-level, so an open answer survives the repaint) and its
 `goal-answer-open` class; each `.goal-answer-q` is a phone toggle (`phoneToggle` / `setToggleExpanded` in
 `src/shared/ui/layout/phone-only.js`: `role="button"`, `tabindex="0"`, `aria-expanded`, Enter/Space, at 820 px and under only,
-re-applied when the page crosses 820 px). A link in an answer still follows the link. Crossing 820 px clears the open set. The
+re-applied when the page crosses 820 px). A link in an answer still follows the link; focusing a link in a folded answer
+(a tab stop cut off behind the ellipsis) opens that answer (`focusin`, phone only, not on the question). Crossing 820 px clears the open set. The
 answers' banner chevron is hidden on the phone, and the box's `.banner-collapsed` rule applies above 820 px only (a
 `min-width:821px` block), so a collapse saved on the desktop never locks the phone's answers and still applies on the desktop.
 

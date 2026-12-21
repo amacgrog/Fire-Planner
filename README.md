@@ -158,7 +158,8 @@ keep separate data; use scenario export and import to move a plan between copies
   (the full name, the sub lines and the withdrawal-rate box) in a row right under it. The chart's view buttons stay one row; its other
   options (the comparison, log scale, the style, the x-axis) fold behind "Chart options", its subtitle is one line until tapped,
   and the plot uses the card's width. Each dashboard banner (the verdict, the moves, the goal answers, "Fill these in next",
-  "Worth a second look") folds to its headline with the arrow in its corner, remembered in this browser.
+  "Worth a second look") folds to its headline with the arrow in its corner, remembered in this browser; on a phone the goal
+  answers and "Fill these in next" have no corner arrow (each answer is one line, and the "Fill in next" line opens on a tap).
 - The results below the tiles: the analysis cards (the bracket search, Market scenario, the Cash flow diagram and Methodology, plus, in the US, When to claim Social
   Security and the plan optimizer) sit as small tiles on one tools shelf, each with a short state line, under the retirement timeline table.
   Opening a tile draws that tool full width right below the shelf, and closing it puts the tile back; a tile that opens or closes out of

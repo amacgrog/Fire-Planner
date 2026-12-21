@@ -278,24 +278,33 @@ async function check1(browser, file) {
   ok('1.7 crossed to 1280: each of the eight displayed as on a page loaded at 1280', JSON.stringify(c.shown) === JSON.stringify(d.shown), { crossed: c.shown, loaded: d.shown });
   await closePage(context, errors, `${file}, 1.7 crossing`);
 
-  // 1.8 No overflow, the open menu inside the window.
+  // 1.8 No overflow, the open menu inside the window; 1.9 the Undo panel inside the window. One page, resized through the
+  // widths (all phone widths: no 820 px crossing); each menu or panel is closed again before the next width.
+  const resizeTo = async (pg, width, height) => {
+    await pg.setViewportSize({ width, height });
+    await until(pg, (w) => window.innerWidth === w, width);
+    await settle(pg);
+  };
+  ({ context, page, errors } = await openPhone(browser, file, { width: 320, height: 844 }));
   for (const width of [320, 360, 375, 390, 600, 768]) {
-    ({ context, page, errors } = await openPhone(browser, file, { width, height: width === 768 ? 1024 : 844 }));
+    await resizeTo(page, width, width === 768 ? 1024 : 844);
     opened = await openMenu(page);
-    ok(`1.8 the open menu at ${width} px: no overflow, inside the window`, opened && !(await overflow(page)) && (await inside(page, '.topbar-actions')));
-    await closePage(context, errors, `${file}, 1.8 at ${width} px`);
+    ok(`1.8 the open menu at ${width} px: no overflow, inside the window`, opened && !(await overflow(page)) && (await inside(page, '.topbar-actions')),
+      { opened, menu: opened ? await rect(page, '.topbar-actions') : null });
+    if (opened) await page.keyboard.press('Escape');
+    await until(page, () => !document.querySelector('.topbar').classList.contains('more-open'));
   }
-
-  // 1.9 The Undo panel inside the window.
+  await endExample(page);
   for (const width of [320, 360, 375, 600, 768]) {
-    ({ context, page, errors } = await openPhone(browser, file, { width, height: width === 768 ? 1024 : 844 }));
-    await endExample(page);
-    await page.click('#undoMenuBtn');
+    await resizeTo(page, width, width === 768 ? 1024 : 844);
+    await page.click('#undoMenuBtn', { timeout: 3000 });
     const open = await until(page, () => !document.getElementById('undoPanel').hidden);
     const r = await rect(page, '#undoPanel');
     ok(`1.9 the Undo panel is inside the window at ${width} px`, open && r.left >= 0 && r.right <= width && r.top >= 0, r);
-    await closePage(context, errors, `${file}, 1.9 at ${width} px`);
+    await page.keyboard.press('Escape');
+    if (!(await until(page, () => document.getElementById('undoPanel').hidden))) await page.click('#undoMenuBtn', { timeout: 3000 });
   }
+  await closePage(context, errors, `${file}, 1.8-1.9`);
 
   // 1.10 On its side (667×375): the open menu fits above "Edit inputs" and scrolls to its last item.
   ({ context, page, errors } = await openPhone(browser, file, { width: 667, height: 375 }));
@@ -689,6 +698,46 @@ async function tapAnswerText(page, i) {
   return !!p;
 }
 const flushGuidance = (page) => page.evaluate(() => { window.__test_flushRender(); window.__test_flushGuidance(); });
+// Chooses the first three enabled goals in the pop-up ("Goals ✎"), closes it and flushes the guidance; returns their keys and
+// the number of answers then shown (the caller asserts both are 3).
+async function pickThreeGoals(page) {
+  const opened = await openGoals(page);
+  const keys = opened ? (await dialogChips(page)).filter((c) => !c.disabled).slice(0, 3).map((c) => c.key) : [];
+  for (const k of keys) await page.click(`#goalsDialog [data-goal="${k}"]`, { timeout: 3000 });
+  if (await goalsShown(page)) await page.keyboard.press('Escape');
+  await page.evaluate(() => { window.__test_flushRender(); window.__test_flushGuidance(); window.__test_flushVerdictHist(); window.scrollTo(0, 0); });
+  await settle(page);
+  const answers = await page.evaluate(() => document.querySelectorAll('#goalAnswers > .goal-answer').length);
+  return { opened, keys, answers };
+}
+const threeOk = (p) => p.opened && p.keys.length === 3 && p.answers === 3;
+
+// 3.13: scrolls to the page's foot, opens the wizard from the ⋯ menu, steps to Done and clicks it; the element flashed must be
+// want (scrolled into the window once the smooth scroll ends), never #guidanceCard.
+async function wizardDone(page, want, tag) {
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await settle(page);
+  const opened = await openMenu(page);
+  if (opened) await page.click('#wizardBtn', { timeout: 3000 });
+  const wiz = opened && (await until(page, () => document.getElementById('wizardModal').checkVisibility()));
+  if (wiz) {
+    await page.click('#wizardNextBtn', { timeout: 3000 });
+    await page.click('#wizardCloseBtn', { timeout: 3000 });
+  }
+  const flashed = wiz && (await until(page, () => document.querySelector('.flash-highlight') !== null));
+  await settle(page);
+  const r = await page.evaluate((q) => {
+    const fl = [...document.querySelectorAll('.flash-highlight')].map((el) => el.id);
+    const b = document.querySelector(q).getBoundingClientRect();
+    const bar = document.getElementById('planStatusBar'), barR = bar.getBoundingClientRect();
+    const barShown = getComputedStyle(bar).visibility === 'visible' && barR.height > 0;
+    return { flashed: fl, rect: { top: b.top, bottom: b.bottom, height: b.height }, win: window.innerHeight, scrollY: window.scrollY,
+      barBottom: barShown ? barR.bottom : 0,
+      closed: !document.getElementById('wizardModal').checkVisibility(), goals: document.getElementById('goalsOverlay').classList.contains('open') };
+  }, want);
+  ok(`3.13 ${tag}: the wizard's Done flashes ${want} only, scrolls it inside the window below the status bar, opens no goals pop-up`,
+    wiz && flashed && r.closed && !r.goals && r.flashed.length === 1 && r.flashed[0] === want.slice(1) && r.rect.height > 0 && r.rect.top >= r.barBottom - 0.5 && r.rect.bottom <= r.win, { wiz, ...r });
+}
 
 async function check3(browser, file) {
   console.log(`\n${file}: check 3 (the goal chips in a pop-up, Goals ✎)`);
@@ -805,11 +854,8 @@ async function check3(browser, file) {
   // 3.10 The answers one line each; a tap opens one, a second folds it; the chart still starts in the first screen.
   ({ context, page, errors } = await openPhone(browser, file));
   await endExample(page);
-  opened = await openGoals(page);
-  const three = opened ? (await dialogChips(page)).filter((c) => !c.disabled).slice(0, 3).map((c) => c.key) : [];
-  for (const k of three) await page.click(`#goalsDialog [data-goal="${k}"]`);
-  if (await goalsShown(page)) await page.keyboard.press('Escape');
-  await flushGuidance(page);
+  const picked = await pickThreeGoals(page);
+  ok('3.10 three goals chosen, three answers', threeOk(picked), picked);
   let lines = await answerLines(page);
   ok('3.10 three goals: three answers, each one line, its question role="button" aria-expanded="false"',
     lines.length === 3 && lines.every((l) => l.one && l.role === 'button' && l.exp === 'false' && l.tab === '0'), lines);
@@ -828,7 +874,29 @@ async function check3(browser, file) {
   await page.evaluate(() => window.scrollTo(0, 0));
   await settle(page);
   console.log(`  info 3.10 three goals at 390×844, scroll 0: #mainChartCard top ${(await rect(page, '#mainChartCard')).top} (window ${await page.evaluate(() => window.innerHeight)})`);
+  // 3.12 Focusing a folded answer's link (a tab stop cut off behind the ellipsis) opens its answer, so the link shows.
+  const li = await page.evaluate(() => [...document.querySelectorAll('#goalAnswers > .goal-answer')].findIndex((a) => {
+    const l = a.querySelector('.goal-answer-link');
+    return !a.classList.contains('goal-answer-open') && l && !l.hidden;
+  }));
+  if (li >= 0) await page.evaluate((n) => document.querySelectorAll('#goalAnswers > .goal-answer')[n].querySelector('.goal-answer-link').focus(), li);
+  const focused = li >= 0 ? await page.evaluate((n) => {
+    const a = document.querySelectorAll('#goalAnswers > .goal-answer')[n], l = a.querySelector('.goal-answer-link');
+    const ar = a.getBoundingClientRect(), lr = l.getBoundingClientRect();
+    return { focused: document.activeElement === l, open: a.classList.contains('goal-answer-open'), exp: a.querySelector('.goal-answer-q').getAttribute('aria-expanded'),
+      link: { top: lr.top, bottom: lr.bottom, left: lr.left, right: lr.right }, answer: { top: ar.top, bottom: ar.bottom, left: ar.left, right: ar.right },
+      inside: lr.top >= ar.top - 0.5 && lr.bottom <= ar.bottom + 0.5 && lr.left >= ar.left - 0.5 && lr.right <= ar.right + 0.5 };
+  }, li) : null;
+  lines = await answerLines(page);
+  ok('3.12 focusing a folded answer\'s link opens that answer (aria-expanded="true"), the link inside its box',
+    li >= 0 && !!focused && focused.focused && focused.open && focused.exp === 'true' && focused.inside && !lines[li].one, { li, focused, line: li >= 0 ? lines[li] : null });
+  // 3.13 The wizard's Done with goals chosen: the goal answers are scrolled to and flashed (not the folded guidance card).
+  await wizardDone(page, '#goalAnswers', 'three goals');
   await closePage(context, errors, `${file}, 3.10`);
+  ({ context, page, errors } = await openPhone(browser, file));
+  await endExample(page);
+  await wizardDone(page, '#goalsEditRow', 'no goal');
+  await closePage(context, errors, `${file}, 3.13 no goal`);
 
   // 3.11 A collapse saved on the desktop does not lock the phone.
   ({ context, page, errors } = await openPhone(browser, file, { width: 1280, height: 900 }));
@@ -910,15 +978,19 @@ async function check4(browser, file) {
   if (await shown(page, '#reviewNavClose')) await page.click('#reviewNavClose');
   await closePage(context, errors, `${file}, 4.1-4.4`);
 
+  // One page, resized through the widths (no 820 px crossing).
+  ({ context, page, errors } = await openPhone(browser, file));
+  await endExample(page);
   for (const w of [390, 360, 320]) {
-    ({ context, page, errors } = await openPhone(browser, file, { width: w, height: 844 }));
-    await endExample(page);
+    await page.setViewportSize({ width: w, height: 844 });
+    await until(page, (ww) => window.innerWidth === ww, w);
+    await settle(page);
     const l = await headLine(page);
     ok(`4.5 ${w}: the head is one line, "Fill in next (N of M)" then " · Review →", Review → inside the window`,
       l.h < l.lh * 1.5 && /^Fill in next \(\d+ of \d+\)\s* · Review →$/.test(l.text) && l.revShown && l.revLeft >= 0 && l.revRight <= l.win, l);
     ok(`4.5 ${w}: no horizontal overflow`, !(await overflow(page)));
-    await closePage(context, errors, `${file}, 4.5 at ${w}`);
   }
+  await closePage(context, errors, `${file}, 4.5 widths`);
   // A collapse saved at 1280 does not lock the phone; the desktop still shows it collapsed.
   ({ context, page, errors } = await openPhone(browser, file, { width: 1280, height: 900 }));
   await endExample(page);
@@ -932,6 +1004,8 @@ async function check4(browser, file) {
   await page.setViewportSize({ width: 1280, height: 900 });
   await until(page, () => !window.matchMedia('(max-width:820px)').matches);
   await settle(page);
+  const openAttr = await page.evaluate(() => document.getElementById('guidanceCard').hasAttribute('data-open'));
+  ok('4.8 the list open at 390, then crossed to 1280: no data-open on #guidanceCard', !openAttr, { openAttr });
   const collapsedBack = await page.evaluate(() => document.getElementById('guidanceCard').classList.contains('banner-collapsed'));
   g = await guidanceView(page);
   ok('4.5 back at 1280 the card is collapsed (list not displayed)', collapsedBack && !g.list, { collapsedBack, g });
@@ -947,11 +1021,13 @@ async function check4(browser, file) {
   // 4.7 Nothing ranked: the one line of the list shows, the head does not.
   ({ context, page, errors } = await openPhone(browser, file));
   await endExample(page);
-  for (let round = 0; round < 3; round++) {
+  // Only the ranked rows are dismissed (the rows ranked next take their place, so a few rounds), leaving "Everything else"
+  // non-empty under data-none.
+  for (let round = 0; round < 8; round++) {
     if (await page.evaluate(() => document.getElementById('guidanceCard').hasAttribute('data-none'))) break;
     await page.evaluate(() => {
       const snap = window.__test_guidance();
-      const ids = [...snap.ranked.map((r) => r.id), ...snap.other];
+      const ids = snap.ranked.map((r) => r.id);
       window.__test_editState((s) => { s.dismissedEstimates = [...new Set([...(s.dismissedEstimates || []), ...ids])]; });
       // A state edit alone repaints nothing: a one-dollar edit of spending (no longer an estimate) makes the full render.
       const el = document.getElementById('spending');
@@ -966,8 +1042,8 @@ async function check4(browser, file) {
   const txt = await page.evaluate(() => { const l = document.getElementById('guidanceList'); return { text: l.innerText.trim(), h: l.getBoundingClientRect().height }; });
   ok('4.7 nothing ranked: data-none, the head not displayed, the list displayed with text and a height',
     g.none && !g.head && g.list && txt.text.length > 0 && txt.h > 0, { g, txt });
-  const otherOk = await page.evaluate(() => { const o = document.getElementById('guidanceOther'); return o.hidden || o.checkVisibility(); });
-  ok('4.7 nothing ranked: a shown "Everything else" is displayed (not folded away)', otherOk);
+  const other = await page.evaluate(() => { const o = document.getElementById('guidanceOther'); return { hidden: o.hidden, shown: o.checkVisibility(), other: window.__test_guidance().other.length, h: o.getBoundingClientRect().height }; });
+  ok('4.7 nothing ranked, other rows left: "Everything else" is shown and displayed (not folded away)', !other.hidden && other.shown && other.other > 0, other);
   await closePage(context, errors, `${file}, 4.7`);
 }
 
@@ -984,7 +1060,7 @@ const tilesView = (page) => page.evaluate(() => {
   const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; };
   const tiles = [...grid.querySelectorAll(':scope > .metric')].map((t) => {
     const k = t.querySelector(':scope > .kicker');
-    return { fig: t.querySelector('strong').id, ...box(t), open: t.classList.contains('metric-open'),
+    return { fig: t.querySelector('strong').id, ...box(t), open: t.classList.contains('metric-open'), minH: t.style.minHeight,
       exp: k.getAttribute('aria-expanded'), controls: k.getAttribute('aria-controls'), role: k.getAttribute('role'),
       after: getComputedStyle(t, '::after').content, border: getComputedStyle(t).borderTopColor,
       children: [...t.children].map((c) => c.id || c.className) };
@@ -1012,8 +1088,19 @@ const compactView = (page) => page.evaluate(() => {
     const lh = cs.lineHeight === 'normal' ? parseFloat(cs.fontSize) * 1.2 : parseFloat(cs.lineHeight);
     return { id, text: el.textContent, shown: el.checkVisibility(), lines: el.getClientRects().length, h: sub.getBoundingClientRect().height, lh };
   });
-  const kickers = [...document.querySelectorAll('.metrics-primary > .metric > .kicker')].map((k) => ({
-    text: k.textContent, short: k.dataset.short, size: getComputedStyle(k).fontSize, before: getComputedStyle(k, '::before').fontSize }));
+  // Each short kicker's ::before (a block): one line when the kicker's height is under 1.5 of its line height; the text's own
+  // width (measured in its font) against the kicker's prints as info.
+  const ctx = document.createElement('canvas').getContext('2d');
+  const kickers = [...document.querySelectorAll('.metrics-primary > .metric > .kicker')].map((k) => {
+    const b = getComputedStyle(k, '::before');
+    const lh = b.lineHeight === 'normal' ? parseFloat(b.fontSize) * 1.2 : parseFloat(b.lineHeight);
+    ctx.font = `${b.fontWeight} ${b.fontSize} ${b.fontFamily}`;
+    const text = b.textTransform === 'uppercase' ? (k.dataset.short || '').toUpperCase() : (k.dataset.short || '');
+    const textW = ctx.measureText(text).width + (parseFloat(b.letterSpacing) || 0) * text.length;
+    return { text: k.textContent, short: k.dataset.short, size: getComputedStyle(k).fontSize, before: b.fontSize,
+      h: k.getBoundingClientRect().height, lh, one: k.getBoundingClientRect().height < 1.5 * lh, ws: b.whiteSpace,
+      textW: Math.round(textW * 10) / 10, boxW: Math.round(k.getBoundingClientRect().width * 10) / 10 };
+  });
   return { hidden: { swr: shownAll('.swr-row'), basis: shownAll('.metric-basis'), sub: shownAll('#retireAssetsSub, #lastsSub'), rest: shownAll('.metric-rest') }, funded, kickers };
 });
 const sameNums = (a, b) => Math.abs(a - b) < 0.5;
@@ -1022,6 +1109,11 @@ const compactNum = (s) => { const m = String(s).replace(/[$,\s]/g, '').match(/^(
 const fundedOneLine = (c) => c.funded.every((f) => !f.missing && f.shown && /^\d+% funded$/.test(f.text) && f.lines === 1 && f.h < 1.5 * f.lh);
 const tileByFig = (v, fig) => v.tiles.find((t) => t.fig === fig);
 const TILE_ORDER = ['retireAssets', 'fiNumber', 'fireNumber', 'lastsTo'];
+// 5.1: each short kicker is one line (nowrap, cut with an ellipsis when it does not fit); the widths print as info.
+function kickerLines(c, width) {
+  console.log(`  info 5.1 ${width} px kickers (text width / box width): ${c.kickers.map((k) => `${k.short} ${k.textW}/${k.boxW}`).join(', ')}`);
+  ok(`5.1 each short kicker is one line, nowrap (${width} px)`, c.kickers.length === 4 && c.kickers.every((k) => k.one && k.ws === 'nowrap'), c.kickers);
+}
 
 async function check5(browser, file) {
   console.log(`\n${file}: check 5 (the metric tiles 2×2, the detail behind a tap)`);
@@ -1041,6 +1133,7 @@ async function check5(browser, file) {
   ok('5.1 each kicker: font-size 0px, its ::before not, the full text, data-short the short one',
     c.kickers.length === 4 && c.kickers.every((k, i) => k.size === '0px' && k.before !== '0px' && k.text === KICKERS[i][0] && k.short === KICKERS[i][1]), c.kickers);
   ok('5.1 each tile\'s ::after starts with "▾"', v.tiles.every((t) => t.after.startsWith('"▾"')), v.tiles.map((t) => t.after));
+  kickerLines(c, 390);
 
   // 5.2 A tap on tile 2 (the right column): the detail row under row 1; the tiles never move.
   const before = v;
@@ -1094,6 +1187,7 @@ async function check5(browser, file) {
   let t2 = tileByFig(v, 'fiNumber'), t3 = tileByFig(v, 'fireNumber');
   ok('5.4 tile 3 open, tile 2 closed with #fiNumberSub, #fiNumberBasis, .swr-row back after its strong',
     t3.open && !t2.open && t2.exp === 'false' && JSON.stringify(t2.children) === JSON.stringify(['kicker', 'fiNumber', 'fiNumberSub', 'fiNumberBasis', 'swr-row']), { t2, t3 });
+  ok('5.4 the closed tile 2 has no inline min-height left', t2.minH === '', t2.minH);
   ok('5.4 #metricDetail is right after tile 4, below row 2', !!v.detail && v.detail.prev === 'lastsTo' && v.detail.top >= Math.max(v.tiles[2].bottom, v.tiles[3].bottom) && v.detail.count === 1, v.detail);
   ok('5.4 the tiles\' order and lefts unchanged', JSON.stringify(v.tiles.map((t) => t.fig)) === JSON.stringify(TILE_ORDER) && v.tiles.every((t, i) => sameNums(t.left, before.tiles[i].left)), v.tiles);
   await page.click('#fireNumber');
@@ -1110,18 +1204,27 @@ async function check5(browser, file) {
   ok('5.5 Space closes it', !v.tiles[0].open && v.tiles[0].exp === 'false' && !v.detail, v.tiles[0]);
   await closePage(context, errors, `${file}, check 5, 390 px`);
 
-  // 5.6 (and 5.1 at the narrow widths): one-line funded lines; no overflow and the open detail inside the window.
+  // 5.6 (and 5.1 at the narrow widths): one-line funded lines and kickers, equal heights; no overflow and the open detail inside
+  // the window. One page, resized through the widths (no 820 px crossing); the tile is closed again before the next width.
+  ({ context, page, errors } = await openPhone(browser, file, { width: 320, height: 844 }));
+  await endExample(page);
   for (const width of [320, 360, 375, 390]) {
-    ({ context, page, errors } = await openPhone(browser, file, { width, height: 844 }));
-    await endExample(page);
+    await page.setViewportSize({ width, height: 844 });
+    await until(page, (w) => window.innerWidth === w, width);
+    await settle(page);
     c = await compactView(page);
     ok(`5.1 the funded lines are one line (${width} px)`, fundedOneLine(c), c.funded);
-    await page.click('#fiNumber');
+    kickerLines(c, width);
+    v = await tilesView(page);
+    ok(`5.1 the four tiles are the same height (${width} px)`, v.tiles.length === 4 && v.tiles.every((t) => sameNums(t.height, v.tiles[0].height)), v.tiles.map((t) => t.height));
+    await page.click('#fiNumber', { timeout: 3000 });
     const open = !!(await page.$('#metricDetail'));
     ok(`5.6 ${width} px: a tile open, no page overflow, the detail inside the window`, open && !(await overflow(page)) && (await inside(page, '#metricDetail')),
       { open, detail: open ? await rect(page, '#metricDetail') : null });
-    await closePage(context, errors, `${file}, 5.6 at ${width} px`);
+    if (open) await page.click('#fiNumber', { timeout: 3000 });
+    ok(`5.6 ${width} px: a second tap closes it`, !(await page.$('#metricDetail')));
   }
+  await closePage(context, errors, `${file}, 5.6`);
 
   // 5.7 A page loaded at 1280: no detail, a click opens nothing; the reference order of each tile's children.
   ({ context, page, errors } = await openPhone(browser, file, { width: 1280, height: 900 }));
@@ -1150,6 +1253,7 @@ async function check5(browser, file) {
   await settle(page);
   v = await tilesView(page);
   ok('5.7 crossed to 1280: no metric-open and no #metricDetail', !v.detail && v.tiles.every((t) => !t.open), v);
+  ok('5.7 crossed to 1280: no tile has an inline min-height', v.tiles.every((t) => t.minH === ''), v.tiles.map((t) => t.minH));
   ok('5.7 crossed to 1280: each tile\'s children in the markup\'s order', JSON.stringify(v.tiles.map((t) => t.children)) === JSON.stringify(desk.tiles.map((t) => t.children)),
     { crossed: v.tiles.map((t) => t.children), loaded: desk.tiles.map((t) => t.children) });
   ok('5.7 crossed to 1280: no aria-expanded on the kickers', v.tiles.every((t) => t.exp === null && t.role === null), v.tiles.map((t) => [t.exp, t.role]));
@@ -1406,15 +1510,10 @@ async function check7(browser, file) {
   console.log(`  info 7.1 390×844 no goal: verdict word top ${t.word}, #mainChartCard top ${t.card}`);
   ok('7.1 390×844, no goal: the verdict word top is 110 or less', t.word <= 110, t);
   ok('7.1 390×844, no goal: #mainChartCard top is inside the window', t.card < t.win, t);
-  const opened = await openGoals(page);
-  const three = opened ? (await dialogChips(page)).filter((c) => !c.disabled).slice(0, 3).map((c) => c.key) : [];
-  for (const k of three) await page.click(`#goalsDialog [data-goal="${k}"]`);
-  if (await goalsShown(page)) await page.keyboard.press('Escape');
-  await page.evaluate(() => { window.__test_flushRender(); window.__test_flushGuidance(); window.__test_flushVerdictHist(); window.scrollTo(0, 0); });
-  await settle(page);
+  const three = await pickThreeGoals(page);
   t = await targetView(page);
-  console.log(`  info 7.1 390×844 three goals (${three.join(', ')}): verdict word top ${t.word}, #mainChartCard top ${t.card}`);
-  ok('7.1 390×844, three goals chosen', three.length === 3, three);
+  console.log(`  info 7.1 390×844 three goals (${three.keys.join(', ')}): verdict word top ${t.word}, #mainChartCard top ${t.card}`);
+  ok('7.1 390×844, three goals chosen, three answers', threeOk(three), three);
   ok('7.1 390×844, three goals: the verdict word top is 110 or less', t.word <= 110, t);
   ok('7.1 390×844, three goals: #mainChartCard top is inside the window', t.card < t.win, t);
   await closePage(context, errors, `${file}, 7.1 390`);
@@ -1429,32 +1528,35 @@ async function check7(browser, file) {
   ok('7.1 320×640: the title is one line', h1.one, h1);
   const disc = await oneLine(page, '.top-disclaimer');
   ok('7.1 320×640: the disclaimer strip is one line', disc.one, disc);
-  const opened3 = await openGoals(page);
-  const three3 = opened3 ? (await dialogChips(page)).filter((c) => !c.disabled).slice(0, 3).map((c) => c.key) : [];
-  for (const k of three3) await page.click(`#goalsDialog [data-goal="${k}"]`);
-  if (await goalsShown(page)) await page.keyboard.press('Escape');
-  await page.evaluate(() => { window.__test_flushRender(); window.__test_flushGuidance(); window.__test_flushVerdictHist(); window.scrollTo(0, 0); });
-  await settle(page);
+  const three3 = await pickThreeGoals(page);
+  ok('7.1 320×640, three goals chosen, three answers', threeOk(three3), three3);
   t = await targetView(page);
   console.log(`  info 7.1 320×640 three goals: verdict word top ${t.word}, #mainChartCard top ${t.card}`);
   await closePage(context, errors, `${file}, 7.1 320`);
 
-  // 7.2 No page overflow, the controls inside, after endExample and in example mode.
+  // 7.2 No page overflow, the controls inside, after endExample and in example mode: one page per mode, resized through the
+  // widths (all phone widths: no 820 px crossing). Every control is displayed but "Goals ✎" in example mode.
+  const CONTROLS_72 = ['#topbarMoreBtn', '#undoBtn', '#chartExpandBtn', '#goalsEditBtn', '.metrics-primary > .metric:nth-child(1)', '.metrics-primary > .metric:nth-child(2)', '.metrics-primary > .metric:nth-child(3)', '.metrics-primary > .metric:nth-child(4)'];
   for (const mode of ['example', 'ended']) {
+    ({ context, page, errors } = await openPhone(browser, file, { width: WIDTHS_72[0][0], height: WIDTHS_72[0][1] }));
+    if (mode === 'ended') await endExample(page);
+    const skip = mode === 'example' ? ['#goalsEditBtn'] : [];
     for (const [w, h] of WIDTHS_72) {
-      ({ context, page, errors } = await openPhone(browser, file, { width: w, height: h }));
-      if (mode === 'ended') await endExample(page);
+      await page.setViewportSize({ width: w, height: h });
+      await until(page, (ww) => window.innerWidth === ww, w);
+      await settle(page);
       const ov = await overflow(page);
-      ok(`7.2 ${mode}, ${w}×${h}: no page overflow`, !ov);
-      const bad = await page.evaluate((sels) => sels.map((s) => {
+      ok(`7.2 ${mode}, ${w}×${h}: no page overflow`, !ov, await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth })));
+      const bad = await page.evaluate(({ sels, skip }) => sels.filter((s) => !skip.includes(s)).map((s) => {
         const el = document.querySelector(s);
-        if (!el || !el.checkVisibility()) return null;
+        if (!el) return { s, missing: true };
+        if (!el.checkVisibility()) return { s, notDisplayed: true };
         const r = el.getBoundingClientRect();
-        return r.left >= 0 && r.right <= window.innerWidth ? null : { s, left: r.left, right: r.right };
-      }).filter(Boolean), ['#topbarMoreBtn', '#undoBtn', '#chartExpandBtn', '#goalsEditBtn', '.metrics-primary > .metric:nth-child(1)', '.metrics-primary > .metric:nth-child(2)', '.metrics-primary > .metric:nth-child(3)', '.metrics-primary > .metric:nth-child(4)']);
-      ok(`7.2 ${mode}, ${w}×${h}: the ⋯, Undo, the expand button, Goals and the four tiles are inside the window`, bad.length === 0, bad);
-      await closePage(context, errors, `${file}, 7.2 ${mode} ${w}`);
+        return r.left >= 0 && r.right <= window.innerWidth ? null : { s, left: r.left, right: r.right, win: window.innerWidth };
+      }).filter(Boolean), { sels: CONTROLS_72, skip });
+      ok(`7.2 ${mode}, ${w}×${h}: the ⋯, Undo, the expand button,${mode === 'ended' ? ' Goals' : ''} and the four tiles are displayed and inside the window`, bad.length === 0, bad);
     }
+    await closePage(context, errors, `${file}, 7.2 ${mode}`);
   }
 
   // 7.3 The desktop at 1280×900: unchanged. (Not "one row": the desktop bar is untouched and wraps on some fonts.)

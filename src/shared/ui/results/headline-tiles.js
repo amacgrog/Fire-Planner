@@ -25,6 +25,9 @@ import { isPhone, onPhoneChange, phoneToggle, setToggleExpanded } from '../layou
     if (openTile) {
       const was = openTile, detail = document.getElementById('metricDetail'), kicker = was.querySelector(':scope > .kicker');
       if (detail) {
+        // A focused rate box loses its focus here, before it moves, so its change and blur fire (closing its undo entry).
+        const active = document.activeElement;
+        if (active && detail.contains(active)) active.blur();
         was.querySelector(':scope > strong').after(...[...detail.children].slice(1));
         detail.remove();
       }

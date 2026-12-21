@@ -153,7 +153,8 @@ starts on the first screen at 390×844 (804 < 844), not at 360×780 or 320×640 
   sets the class from the verdict's geometry, with transitions off for that frame (no flash), and rebuilds the observer
   (`observedMargin = null; syncStatusBarObserver()`): a new observer always delivers one first callback with the real state.
 - **The verdict word (owner):** on the phone `#planVerdictWord` is 1.4rem (22.4 px; 13.8 px today, the size of the line under
-  it), in the verdict's colour (`--green` / `--amber` / `--red`, the colours of the card's left border). Bold 22.4 px is large
+  it), in the verdict's colour (`--green` / `--amber` / `--red`, the colours of the card's left border; tight in fact uses
+  `--amber-text`, below). Bold 22.4 px is large
   text, so its contrast floor is 3:1, checked in both themes (check 2.12).
 - **Tight's verdict word uses `--amber-text`, not `--amber`** (Task 2 review): `--amber` is 2.93:1 on the verdict's light
   background (`#f5f8fb`), under the 3:1 floor; `--amber-text` is `#9a5209` in light and the same as `--amber` in dark.
@@ -768,8 +769,8 @@ CSS (phone block, after the 520 px rules by source order):
   each, `Math.abs` for the cash flow) before `p`, then `p = plotPad(ctx, labels)`; the tick loops reuse the list. The
   historical view draws through `renderChart` (`projection-chart.js`), so it follows. `mini-line-chart.js` (the market
   scenario preview, not `#chart`) and the Sankey are left alone. Display code only: no engine, no snapshot (snapshot_ui
-  records no chart pixels). `monte-carlo-chart.js` keeps its last pad in `export let lastMcPad` (UI state, its own module) for
-  the hook: `window.__test_chartPads = () => ({ projection: lastChart && { ...lastChart.p, w: lastChart.w }, mc: lastMcPad,
+  records no chart pixels). `monte-carlo-chart.js` keeps its last pad and labels in `export let lastMcDraw = { p, labels }` (UI state, its own module) for
+  the hook: `window.__test_chartPads = () => ({ projection: lastChart && { ...lastChart.p, w: lastChart.w }, mc: lastMcDraw && { ...lastMcDraw.p, labels: lastMcDraw.labels },
   cashFlow: lastCashFlow && lastCashFlow.pad })`.
 - The design's `#chartGroupRow` staying visible needs no script: the phone rule below hides the rest of the toolbar only.
 
