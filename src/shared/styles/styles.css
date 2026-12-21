@@ -499,12 +499,12 @@
       .metrics-primary>.metric{padding:10px 12px;cursor:pointer}
       .metrics-primary>.metric strong{margin:4px 0 2px}
       .metrics-primary>.metric>small:not(#fiNumberSub):not(#fireNumberSub),.metrics-primary>.metric>.swr-row,.metrics-primary>.metric .metric-rest{display:none}
-      .metrics-primary #fiNumberSub,.metrics-primary #fireNumberSub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .metrics-primary>.metric>#fiNumberSub,.metrics-primary>.metric>#fireNumberSub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .metrics-primary>.metric{position:relative;padding-right:24px}
       .metrics-primary>.metric::after{content:"▾";content:"▾" / "";position:absolute;top:9px;right:10px;font-size:.8rem;color:var(--hint)}
       .metrics-primary>.metric.metric-open::after{content:"▴";content:"▴" / "";color:var(--blue)}
-      .metrics-primary>.metric:not(.metric-open)>.kicker[data-short]{font-size:0;letter-spacing:0}
-      .metrics-primary>.metric:not(.metric-open)>.kicker[data-short]::before{content:attr(data-short);content:attr(data-short) / "";font-size:.72rem;letter-spacing:.08em}
+      .metrics-primary>.metric>.kicker[data-short]{font-size:0;letter-spacing:0}
+      .metrics-primary>.metric>.kicker[data-short]::before{content:attr(data-short);content:attr(data-short) / "";font-size:.72rem;letter-spacing:.08em}
       .metrics-primary>.metric.metric-open{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
       .metrics-primary>.metric-detail{grid-column:1/-1;position:relative;padding:10px 12px;border-radius:12px;background:var(--card);color:var(--ink);border:1px solid var(--blue);box-shadow:0 0 0 1px var(--blue)}
       .metrics-primary>.metric-detail small{display:block;color:var(--muted);font-size:.74rem}

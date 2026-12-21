@@ -612,7 +612,9 @@ shows one row.
 **The tiles on the phone** (820 px and under; phone first-screen A6). The four tiles are always two to a row (the phone block
 in `styles.css` overrides the 520 px one-column rule) and compact: the kicker shows its short name (`data-short`: "At
 retirement", "Today's lifestyle", "Your retirement", "Lasts to") through `::before` while its own text is `font-size:0`, so its
-`textContent` and accessible name stay the full name; under the figure only "N% funded" (`#fiNumberFunded` /
+`textContent` and accessible name stay the full name (an open tile keeps the short name: the full one is the detail's heading,
+and a full kicker would wrap and grow the row; it also keeps its closed height as an inline `min-height`, set at open and
+removed at close, since its funded line moves out); under the figure only "N% funded" (`#fiNumberFunded` /
 `#fireNumberFunded`, the first span of `#fiNumberSub` / `#fireNumberSub`; the rest, " · liquid assets only", is
 `.metric-rest`; each `render.js` writes the span, so the sub line's `textContent` is unchanged); the other smalls and the
 rate box are not displayed, and a small "▾" (`::after`) says a tile opens. Each kicker is a `phoneToggle` (Enter / Space). A tap

@@ -847,10 +847,10 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   `.metric-rest`, and shows `#fiNumberFunded` / `#fireNumberFunded` reading "N% funded" on one line (at 320, 360, 375 and 390); each
   kicker `font-size:0` with its `::before` (the `data-short` name) not, its `textContent` the full name; each tile's `::after` "▾" (5.1);
   a tap on `#fiNumber` (tile 2): `metric-open`, `aria-expanded="true"`, `aria-controls="metricDetail"`, the tiles' order, lefts and
-  widths unchanged and tiles 1-2 at the same place in the grid; `#metricDetail` (one, a labelled `role="region"`) right after tile 2,
+  widths unchanged, each tile's height unchanged (the open tile keeps its short kicker and its height), tiles 1-2 at the same place in the grid; `#metricDetail` (one, a labelled `role="region"`) right after tile 2,
   between the rows, the grid's width, inside the window, holding the title (the full kicker), `#fiNumberSub` ("N% funded · liquid
   assets only"), `#fiNumberBasis` and `.swr-row`, all displayed; both borders the computed `--blue`; the notch (`--notch-x`) inside
-  the tile; the tile's "▴"; all of it again after `__test_flushRender()` (5.2); a click on the rate box and on its info button
+  the tile; the tile's "▴"; all of it again after `__test_flushRender()` (5.2); a click (unconditional, 3 s timeout) on the rate box and on its info button
   (Escape) keeps it open, a typed 5 % reaches the state and shrinks `#fiNumber` with the tile still open (5.3); tile 3 opens and tile
   2 closes with its parts back after its `strong` in order, the detail right after tile 4; a second tap closes it (5.4); Enter on
   tile 1's focused kicker opens, Space closes (5.5); no overflow and the open detail inside the window at 320, 360, 375 and 390

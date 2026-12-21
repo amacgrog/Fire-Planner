@@ -1052,6 +1052,8 @@ async function check5(browser, file) {
     ok(`5.2${tag} the tiles' order, lefts and widths unchanged; tiles 1-2 keep their top (in the grid: a render can move the grid)`,
       JSON.stringify(v.tiles.map((t) => t.fig)) === JSON.stringify(TILE_ORDER) && v.tiles.every((t, i) => sameNums(t.left, before.tiles[i].left) && sameNums(t.width, before.tiles[i].width)) &&
       sameNums(v.tiles[0].top - v.grid.top, before.tiles[0].top - before.grid.top) && sameNums(v.tiles[1].top - v.grid.top, before.tiles[1].top - before.grid.top), { now: v.tiles, grid: v.grid, before: before.tiles, gridBefore: before.grid });
+    ok(`5.2${tag} each tile's height unchanged on open (the open tile keeps its short kicker)`,
+      v.tiles.every((t, i) => Math.abs(t.height - before.tiles[i].height) <= 0.5), { now: v.tiles.map((t) => t.height), before: before.tiles.map((t) => t.height) });
     ok(`5.2${tag} #metricDetail is the element right after tile 2, one of it, in the grid`, !!d && d.prev === 'fiNumber' && d.parentIsGrid && d.count === 1, d);
     ok(`5.2${tag} the detail sits between the rows, spans the grid, inside the window`,
       !!d && d.top >= Math.max(v.tiles[0].bottom, v.tiles[1].bottom) && d.bottom <= Math.min(v.tiles[2].top, v.tiles[3].top) && sameNums(d.left, v.grid.left) && sameNums(d.right, v.grid.right) && d.left >= 0 && d.right <= v.win, { d, tiles: v.tiles, grid: v.grid });
@@ -1070,13 +1072,13 @@ async function check5(browser, file) {
 
   // 5.3 A tap inside the detail keeps it open; a typed rate reaches the figure.
   const fig0 = compactNum(await page.textContent('#fiNumber'));
-  if (await shown(page, '#metricDetail .swr-input')) await page.click('#metricDetail .swr-input');
-  ok('5.3 a click on the rate box keeps the tile open', (await tilesView(page)).tiles[1].open && (await page.$('#metricDetail')) !== null);
-  if (await shown(page, '#metricDetail .info-tip')) {
-    await page.click('#metricDetail .info-tip');
-    await page.keyboard.press('Escape');
-  }
-  ok('5.3 a click on its info button (then Escape) keeps it open', (await tilesView(page)).tiles[1].open && (await page.$('#metricDetail')) !== null);
+  // Clicked unconditionally (3 s timeout): a box or button that cannot be clicked fails the check, quickly.
+  const clickIn = (sel) => page.click(sel, { timeout: 3000 }).then(() => true, (e) => e.message.split('\n')[0]);
+  let clicked = await clickIn('#metricDetail .swr-input');
+  ok('5.3 a click on the rate box keeps the tile open', clicked === true && (await tilesView(page)).tiles[1].open && (await page.$('#metricDetail')) !== null, clicked);
+  clicked = await clickIn('#metricDetail .info-tip');
+  if (clicked === true) await page.keyboard.press('Escape');
+  ok('5.3 a click on its info button (then Escape) keeps it open', clicked === true && (await tilesView(page)).tiles[1].open && (await page.$('#metricDetail')) !== null, clicked);
   if (await shown(page, '#metricDetail .swr-input')) {
     await page.fill('#metricDetail .swr-input', '5');
     await page.evaluate(() => { document.querySelector('#metricDetail .swr-input').dispatchEvent(new Event('change', { bubbles: true })); window.__test_flushRender(); });

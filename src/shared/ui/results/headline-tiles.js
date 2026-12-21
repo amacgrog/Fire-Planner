@@ -17,7 +17,8 @@ import { isPhone, onPhoneChange, phoneToggle, setToggleExpanded } from '../layou
   }
   // Opens or closes a headline tile on the phone. Open: a full-width row #metricDetail (no markup: made here) goes right after
   // the tile's row of the 2x2 grid, and the tile's children after its strong (the sub lines, the basis line, the rate box with
-  // its listeners) move into it under a title with the full kicker; the tiles never move. Close: those children go back after
+  // its listeners) move into it under a title with the full kicker; the tiles never move (the open tile keeps its short kicker
+  // and its closed height as a min-height, so its row neither grows nor shrinks). Close: those children go back after
   // the strong in their order and the row is removed. One tile is open at a time.
   function setTileOpen(tile, open) {
     if (open === (openTile === tile)) return;
@@ -28,6 +29,7 @@ import { isPhone, onPhoneChange, phoneToggle, setToggleExpanded } from '../layou
         detail.remove();
       }
       was.classList.remove('metric-open');
+      was.style.removeProperty('min-height');
       setToggleExpanded(kicker, false);
       kicker.removeAttribute('aria-controls');
       openTile = null;
@@ -44,6 +46,8 @@ import { isPhone, onPhoneChange, phoneToggle, setToggleExpanded } from '../layou
     const title = document.createElement('div');
     title.className = 'metric-detail-title';
     title.textContent = kicker.textContent;
+    // The tile keeps its closed height (border-box) once its funded line has moved out, so its row never shrinks.
+    tile.style.minHeight = `${tile.getBoundingClientRect().height}px`;
     const parts = [];
     for (let n = strong.nextElementSibling; n; n = n.nextElementSibling) parts.push(n);
     detail.append(title, ...parts);

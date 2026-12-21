@@ -85,6 +85,7 @@ starts on the first screen at 390×844 (804 < 844), not at 360×780 or 320×640 
 
 ## Decisions (the design left these to the plan, or the plan departs from its letter)
 
+- **A6, the open tile's kicker:** the open tile keeps its short kicker (the full name is the detail's heading; a full kicker wrapped to two lines and grew the row, and the tiles never move); it also keeps its closed height (an inline `min-height` set at open, removed at close: its funded line moves into the detail, which shrank the row by one line).
 - **A5, `data-none`:** `renderGuidance` sets `data-none` on `#guidanceCard` at every width (no visual effect above 820 px), an exception to "every new attribute is set by script only while the query matches".
 - **A1, how the buttons move into the menu:** `.topbar-actions` itself is the menu on the phone, and the only element that
   moves is `#undoDd`: `topbar-menu.js` moves it out to the bar (before `#topbarMoreBtn`) when the 820 px query matches and
