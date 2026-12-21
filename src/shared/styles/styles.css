@@ -538,7 +538,7 @@
       .explore-tile-off{opacity:.55;cursor:default}
     }
     @media(max-width:360px){.edit-inputs-btn,.explore-btn{padding:12px 6px;gap:5px;font-size:.88rem}.dash-bar .rail-icon{width:18px;height:18px}}
-    /* Layout opens from Explore on the phone (PR B): the grid's Layout tile is hidden. The same specificity as
+    /* Layout is not on the phone (PR B, E5): the grid's Layout tile is hidden. The same specificity as
        .input-rail button[data-cat]{display:flex} in the 820 px block above; it wins by its later place. */
     @media(max-width:820px){.input-rail button[data-cat="layout"]{display:none}}
     /* The tool shelf is not displayed on the phone (PR B, D11): Explore lists its cards. An opened card leaves the shelf and

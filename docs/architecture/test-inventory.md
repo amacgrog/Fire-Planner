@@ -781,8 +781,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   section (the status bar, the section header, the search bar); a jump from the dashboard and the review walk crossing
   sections; the bottom edge (the toasts above the button, the button hidden under the review pill and the keyboard); the
   scroll compensation; crossing 820 px in both directions (`history.scrollRestoration` `manual` under, `auto` above; no
-  tile `aria-expanded` on the grid); no overflow on the dashboard, the grid and each of the eleven section screens (the Layout screen: `test_phone_first_screen.js`
-  10.2); a
+  tile `aria-expanded` on the grid); no overflow on the dashboard, the grid and each of the eleven section screens (the Layout screen: `test_card_layout.js`
+  15); a
   single person has no Survivor tile, and becoming single on the Survivor screen goes back to the grid (11); a search
   query left typed is cleared by the back arrow to the grid and by a tile tap (12); there is no "Change assumptions" button
   (1); the example card's two actions stay inside the card's content box at 320, 375 and 390 px on the dashboard and a
@@ -887,11 +887,11 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   them (8.5); on Explore a crossing to 1280 shows `main` and not the screen or the bar (`#dashBar.hidden`), back at 390 the
   dashboard with the bar; a 1280 load has an empty `#exploreTiles` and no bar (8.6).
   Checks 9.x (PR B's B2, Explore's tiles; `clickTile` clicks a dimmed tile with `force`, since Playwright counts `aria-disabled` as
-  not enabled): after `endExample`, the tile keys in order (US twelve, Canada ten: no claiming card or plan optimizer), each card
+  not enabled): after `endExample`, the tile keys in order (US eleven, Canada nine: no claiming card or plan optimizer; no Layout tile, the addendum's E5), each card
   tile dimmed exactly when its card's `hidden` is set and a dimmed tile's line its `data-card-when`, the names (Goals, Fill these in
-  next, the bracket search per country, Layout last), two columns, at most two a row, 44 px or taller, inside the window, no
+  next, the bracket search per country, Methodology & assumptions last), two columns, at most two a row, 44 px or taller, inside the window, no
   overflow at 390 and 320 (9.1); the lines (the cash flow diagram, the timeline table, "Pick what you want answered", "N of M
-  estimated", "Default layout") (9.2); the dimmed overlay tile (`aria-disabled`) changes nothing on a tap and keeps the focus, and
+  estimated") (9.2); the dimmed overlay tile (`aria-disabled`) changes nothing on a tap and keeps the focus, and
   the Market scenario tile's accessible name is its name alone, its description its line (9.3); the ladder's real checkbox
   clicked while Explore shows: the bracket search's tile follows `#rothOptimizerCard.hidden`, still Explore, the focus kept (9.3b);
   the Goals tile's pop-up over Explore, a chip and Escape: still Explore, the focus on the tile, its line "1 chosen", and back (9.4);
@@ -899,23 +899,19 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   `#cardScreenTitle` focused, and `#cardBackBtn` back to Explore with the focus on the tile; the timeline table the same) (9.5,
   retargeted by the addendum: before it a tile went to the dashboard, scrolled and flashed); Fill these in next: the card screen,
   `data-open`, the list displayed, `#cardScreenTitle` ("Fill these in next") focused, back on Explore the focus on the `fill`
-  tile (9.6, retargeted the same way); a card the person hid has no tile and the Layout line reads "1 hidden" (9.7); the pop-up
+  tile (9.6, retargeted the same way); a card the person hid by the preference (the cash flow diagram) is still a tile, its tap shows it on the card screen,
+  back on Explore `cards.hidden` still holds it and on the dashboard it is not displayed (9.7, E6); two scenarios compared
+  (saved and checked through the DOM) and the overlay hidden by the preference: its tile opens its card screen, displayed, and
+  the overlay draw count goes up (9.7b); the pop-up
   crossing to 1280 closes, back at 390 the dashboard (9.8); in example mode Goals and Fill these in next are dimmed ("Once you
   enter your numbers") and a tap opens nothing; a goal then Reset from the ⋯ menu while Explore shows: still Explore, the Goals
   line back to "Pick what you want answered" (9.9).
-  Checks 10.x (PR B's B2.4, Layout moves from the inputs grid to Explore): the grid's displayed tiles are the eleven sections in
-  rows of 4, 4 and 3, no Layout, no overflow, and `#gridBackBtn` back to the dashboard entry (10.1); Explore's Layout tile shows the
-  Layout section screen, the entry `{ fp: 'section', depth: 2 }`, `.panel-back-name` at `#panelBackBtn`'s font size, `#layoutList`
-  displayed, "‹ Explore", Results displayed and Previous / Next not, the focus on `#panelSectionTitle`, no overflow; at 320×844 no
-  overflow, the back button and the title inside `.panel-title`, no Layout row (`.layout-row`) past the
-  panel's content edge (10.2); "‹ Explore" back to Explore and its entry (depth 1), the focus on the Layout tile, then "‹ Results"
-  to the dashboard (depth 0), the focus on `#exploreBtn` (10.3); Income from the grid reads "‹ All sections" and goes back to the
-  grid, and Scenarios, the last tile, has no Next (10.6); at 1280 the rail's Layout item is displayed and opens `#layoutList` in the
-  docked panel (10.7); on a fresh page the back gesture twice from the Layout screen gives Explore (depth 1) then the dashboard
-  (depth 0), `history.length` the load's plus 2, the same after a second round (10.4); Results from the Layout screen: the
-  dashboard (depth 0, two entries back in one step), the focus on `#exploreBtn` (10.5); a jump to a Spending field
-  (`__test_revealField`) while Explore shows: the Spending screen (depth 2, "‹ Explore"), whose back returns to Explore
-  (depth 1) with the focus on `#exploreTitle`, not the Layout tile (10.8). Check 11 (B2, D11, the tool shelf leaves the
+  Checks 10.x (PR B's B2.4 as narrowed by the addendum's E5: Layout is not on the phone): the grid's displayed tiles are the
+  eleven sections in rows of 4, 4 and 3, no Layout, no overflow, and `#gridBackBtn` back to the dashboard entry (10.1); Explore
+  has no `layout` tile (10.2'); Income from the grid reads "‹ All sections" and goes back to the grid, and Scenarios, the last
+  tile, has no Next (10.6); at 1280 the rail's Layout item is displayed and opens `#layoutList` in the docked panel (10.7); on a
+  fresh page a jump to a Spending field (`__test_revealField`) while Explore shows: the Spending screen (depth 2, "‹ Explore"),
+  whose back returns to Explore (depth 1) with the focus on `#exploreTitle` (10.8). Check 11 (B2, D11, the tool shelf leaves the
   phone; one page at 390): no `.content > .tool-shelf` and no closed shelf card displayed, the main chart, the timeline table
   and More results displayed (11.1); `__test_revealCard('marketScenarioCard')` opens it, displayed, off the shelf (11.2); closed
   by a click on its summary it is not displayed and the focus goes to `#exploreBtn`; closed by script with the focus on the
@@ -926,8 +922,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   the focus to `#planVerdict .banner-toggle` (11.6). Check 12 (B2, the sweep; 12.1 and 12.2 on one page, widths 320×640, 360, 375,
   390, 600×844, 768×1024 and 667×375): at 390×844 after `endExample` the verdict word's top is 110 or less and `#mainChartCard`'s
   top is inside the window, and at the page's end the last displayed child of `.content` clears `#dashBar`'s top (12.1); no
-  overflow on the dashboard and on Explore at each width, every tile inside the window and `#exploreBackBtn` displayed, and at
-  667×375 the last tile scrolls into view and `elementFromPoint` at its centre is the tile (12.2); at 1280×900 `#dashBar`,
+  overflow on the dashboard and on Explore at each width, every tile inside the window and `#exploreBackBtn` displayed, the last
+  tile Methodology & assumptions, and at 667×375 the last tile scrolls into view and `elementFromPoint` at its centre is the tile (12.2); at 1280×900 `#dashBar`,
   `#exploreBtn` and `#exploreScreen` are not displayed, the shelf and the rail's Layout item are, and `#exploreTiles` is empty (12.3).
   Checks 13.x (the addendum, E1-E4: a card opens on its own screen from Explore; one page at 390 after `endExample`, a fresh
   page in example mode for 13.12 and 13.3, one at 320×844 for 13.8): the Cash flow diagram tile shows the card screen, its entry `{ fp: 'card', depth:
@@ -978,8 +974,9 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   (7); the expanded chart and the Sankey full screen covering the window with a pinned Half card (8); a hidden card a goal answer links to
   shown for good (9); Reset layout (10); not the plan: no undo entry, nothing under the autosave key, the example banner kept (11; the
   plan side is read once the autosave's 250 ms debounce has landed, or a late save would rewrite the text after the first read); bad
-  saved values (12); the scroll compensation docked and on the phone (13); the tooltip line (14); 390x844: eleven grid tiles (rows of 4, 4 and 3, no Layout), the Layout
-  screen from Explore's Layout tile ("‹ Explore", Results, no Previous or Next), no overflow (15).
+  saved values (12); the scroll compensation docked and on the phone (13); the tooltip line (14); 390x844: eleven grid tiles (rows of 4, 4 and 3, no Layout) and no Layout
+  tile on Explore, the Layout screen reached by `__test_openSection('layout')` and `__test_phoneScreen('section')` (Layout is not
+  on the phone; its phone-only code is still checked: Results, no Previous or Next, no size selects, the phone intro), no overflow (15).
 - `tests/helpers/show-all-sections.js` (a preload, not a test) — wraps Playwright's `launch` so every context a script opens
   sets `globalThis.__testShowAllSections = true` before the page runs: every input section is displayed while the panel is
   open, the undo toast names no section, and at 820 px and under a first visit starts on the inputs view and a resize does

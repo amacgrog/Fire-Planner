@@ -1,5 +1,5 @@
 // UI check of the phone's inputs (input rail PR 2), both planners at 390x844: a first visit lands on the dashboard, the fixed
-// "Edit inputs" button opens the grid of the eleven sections (Layout is on Explore), a tile shows one section, the back path (buttons and the
+// "Edit inputs" button opens the grid of the eleven sections (no Layout: not on the phone), a tile shows one section, the back path (buttons and the
 // system back gesture through history.pushState), the sticky stack by wheel, a jump to a field, the bottom edge (the button,
 // the toasts, the review pill, the keyboard), the scroll compensation, crossing 820 px and overflow on every screen, a
 // section with nothing to show (Survivor for a single person) and a search query left typed on a section screen. Not
@@ -15,7 +15,7 @@ function ok(desc, cond, detail) {
 }
 
 const PHONE = { width: 390, height: 844 };
-// The grid's tiles: the eleven input sections (the rail's Layout item is hidden on the phone by CSS: Layout opens from Explore).
+// The grid's tiles: the eleven input sections (the rail's Layout item is hidden on the phone by CSS: Layout is not on the phone).
 const KEYS = ['profile', 'timeline', 'income', 'spending', 'housing', 'assets', 'markets', 'benefits', 'strategy', 'survivor', 'scenarios'];
 
 async function openPage(browser, file) {
@@ -502,7 +502,7 @@ async function suite(browser, file) {
   });
   const lefts = [...new Set(grid.tiles.map((t) => t.left))], tops = [...new Set(grid.tiles.map((t) => t.top))];
   const rows = tops.map((t) => grid.tiles.filter((x) => x.top === t).length);
-  ok('2. "Edit inputs" shows eleven tiles in four columns (rows of 4, 4 and 3), the eleven sections (no Layout: it is on Explore)', grid.tiles.length === 11 && lefts.length === 4 && JSON.stringify(rows) === '[4,4,3]' && JSON.stringify(grid.tiles.map((t) => t.key)) === JSON.stringify(KEYS), { lefts, rows });
+  ok('2. "Edit inputs" shows eleven tiles in four columns (rows of 4, 4 and 3), the eleven sections (no Layout: not on the phone)', grid.tiles.length === 11 && lefts.length === 4 && JSON.stringify(rows) === '[4,4,3]' && JSON.stringify(grid.tiles.map((t) => t.key)) === JSON.stringify(KEYS), { lefts, rows });
   ok('2. every tile\'s name is visible, <main> is not displayed, the header is focused', grid.tiles.every((t) => t.name) && grid.main === 'none' && grid.focus === 'gridTitle', grid);
   ok('10. no horizontal overflow on the grid', !(await overflow(page)));
   ok('2. "Edit inputs" is not shown on the grid', !(await shown(page, '#editInputsBtn')));

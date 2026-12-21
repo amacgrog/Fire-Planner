@@ -156,7 +156,7 @@ keep separate data; use scenario export and import to move a plan between copies
   their answers, and each answer is one line until tapped. Beside "Edit inputs" an "Explore" button opens a grid of tiles:
   Goals (the goals pop-up), Fill these in next, and each result card (the tool cards, the scenario comparison and overlay,
   the timeline table), each of which opens that card alone on a screen of its own, scrollable, with "‹ Explore" at the top
-  (the back gesture works too); a dimmed tile says when its card shows. Its last tile, Layout, opens the Layout list on a screen of its own, whose "‹ Explore" returns to Explore. "Fill these in next" is one line ("Fill in next (23 of 47) ▾ · Review →"); a tap on it opens the list. The four
+  (the back gesture works too); a dimmed tile says when its card shows, and a card hidden on the Layout list still has its tile (opening it there does not show it again on the dashboard). "Fill these in next" is one line ("Fill in next (23 of 47) ▾ · Review →"); a tap on it opens the list. The four
   headline tiles sit two to a row, each a short name, its figure and at most "16% funded"; a tap on a tile shows its detail
   (the full name, the sub lines and the withdrawal-rate box) in a row right under it. The chart's view buttons stay one row; its other
   options (the comparison, log scale, the style, the x-axis) fold behind "Chart options", its subtitle is one line until tapped,
@@ -170,7 +170,7 @@ keep separate data; use scenario export and import to move a plan between copies
   screen of its own, and going back (or closing it) returns to Explore. A link to a card (a goal answer, the disclaimer link, "see the bad ones") takes you to what it names, landing
   below the bars that stay at the top of the page: a goal answer's link opens and flashes the card, the disclaimer link flashes the
   limitations note, and "see the bad ones" switches to the historical view.
-- A Layout item, last on the rail (the twelfth; on a phone a tile of Explore), lists every result card. Each can be shown or hidden (the main chart and Methodology always
+- A Layout item, last on the rail (the twelfth; not on a phone), lists every result card. Each can be shown or hidden (the main chart and Methodology always
   show), pinned to the top, and moved up or down. The main chart, Scenario overlay, More results, Market scenario and the Cash flow diagram can
   also be set to Half width, and the main chart has three heights (Compact, Standard, Tall; above 820 px). Two Half cards sit side by side while
   the results are at least 1,100 px wide (close the inputs panel to make room); a Half row says so while the results are narrower. Clicking Up or

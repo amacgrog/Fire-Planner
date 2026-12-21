@@ -822,8 +822,9 @@ nothing and fires no event (`resetCardLayout()` on an already default layout inc
   Up and Down by it. Unpinning returns a card to its kept slot.
 
 **The rail key.** The Layout item is a twelfth panel key (`button[data-cat="layout"]` after Scenarios). On the phone it is not
-a grid tile (hidden there by CSS): the Layout list opens from Explore's Layout tile, on a section screen whose back button reads
-"‹ Explore" (PR B; "The phone's screens").
+a grid tile (hidden there by CSS) and Explore has no Layout tile: Layout is desktop-only (the addendum to PR B, E5; "The phone's
+screens"). Its phone-only code in `layout-list.js` (the phone intro, the hidden size selects) stays, reachable only by
+`__test_openSection('layout')` (`test_card_layout.js`).
 `category-rail.js` has `SECTION_KEYS` (the eleven input sections) and `isPanelKey(key)`, a function (`key === 'layout' ||
 SECTION_KEYS.includes(key)`). It is a function and not a second list, `[...SECTION_KEYS, 'layout']`, because `category-rail.js` is outside the render cycle but the load-time guard
 (`tests/ui_cycles.js`) refuses any unmarked computed initializer in a `ui/` module (and a second list could drift).
@@ -1134,31 +1135,31 @@ saved: every load starts on the dashboard, a first visit included.
   listener in `explore.js` acts only while `isPhone()`: `showPhoneScreen` dispatches `phone-screen-change` above 820 px too
   (`__test_phoneScreen('explore')` at 1280). A window widened across 820 px on Explore gives the desktop back unchanged;
   narrowed again it lands on the dashboard (`layout-listeners.js`, `push: false`, so the history entry stays `explore`: known).
-- **Explore's tiles** (`explore.js`, PR B, D5-D9, D12-D14). `paintExplore()` rebuilds `#exploreTiles` on every arrival (a
+- **Explore's tiles** (`explore.js`, PR B, D5-D9, D12-D14, and the addendum's E5 and E6). `paintExplore()` rebuilds `#exploreTiles` on every arrival (a
   `phone-screen-change` to `explore` while `isPhone()`; never above 820 px, so the desktop DOM holds only the empty grid), in this
-  order: **Goals**, **Fill these in next**, every `cardEntries()` card in registry order but the main chart, More results and a card
-  the person hid (`isCardHidden`; the Layout tile's line counts it), then **Layout**. Each tile is a `<button class="explore-tile"
-  data-explore="<key>">` (the key: `goals`, `fill`, `layout` or the card id) holding a sprite icon (D9; a card with no icon gets
+  order: **Goals**, **Fill these in next**, then every `cardEntries()` card in registry order but the main chart and More results,
+  a card the person hid by the card preferences included (E6: its tap shows it on the card screen without changing the
+  preference). There is no Layout tile (E5). Each tile is a `<button class="explore-tile"
+  data-explore="<key>">` (the key: `goals`, `fill` or the card id) holding a sprite icon (D9; a card with no icon gets
   `i-layout`), `#exploreName-<key>` and `#exploreLine-<key>`; its accessible name is the name alone (`aria-labelledby`), the line
   its description (`aria-describedby`). The lines (D8): a card's `cardLine(e)`; Goals "Pick what you want answered" or "N chosen"
   (`chosenGoals(state)`); Fill these in next `#guidanceCount` without its brackets ("23 of 47 estimated"), the list's one line
-  under `data-none`, or "Fields still on an estimate" before the guidance job wrote the count; Layout `cardLayoutSummary()`. A
+  under `data-none`, or "Fields still on an estimate" before the guidance job wrote the count. A
   **dimmed** tile (D7: a card whose `hidden` attribute is set, read from the attribute, never from client rects, since `main` is not
   displayed on Explore) has `aria-disabled="true"` and `.explore-tile-off`, its card's `cardWhen(e)` as its line ("Not shown
   with your current inputs" with none), stays focusable and does nothing on a tap; in example mode (`#workspace.example-mode`)
   Goals and Fill these in next are dimmed with "Once you enter your numbers". While Explore shows, `refreshExploreLines()`
   rewrites each tile's line and dimmed state **in place** (no rebuild: the focused tile and the pop-up's opener stay connected)
   on `card-lines-change` (the end of `refreshShelfLines()` and of `renderScenarioComparison()`), `guidance-change` and
-  `goals-dialog-close` (`closeGoalsDialog()` dispatches it after the focus is back on the opener); `card-layout-change` rebuilds
-  and puts the focus back on the tile with the focused key. A tap (one delegated `click` on `#exploreTiles`, phone only): Goals
+  `goals-dialog-close` (`closeGoalsDialog()` dispatches it after the focus is back on the opener); the card preferences change
+  no tile, so `card-layout-change` is not listened to. A tap (one delegated `click` on `#exploreTiles`, phone only): Goals
   calls `openGoalsDialog(tile)` (the pop-up over Explore; Escape returns to the tile; E4); Fill these in next calls
   `setGuidanceListOpen(true)` then `showCardScreen('guidanceCard', 'Fill these in next', 'fill')` (E3); a card tile opens a `<details>`
   card (`el.open = true`) and calls `placeCards()` at once, as `revealCard` does, so the card is a direct child of `.content`
   before `showCardScreen(id, title)` (E2: no `revealCard`, no scroll, no flash, no change of the card preferences; while the
   chart is expanded `placeCards()` does nothing, but Explore cannot be reached then). The addendum replaced PR B's D12 and D13
-  (a tile went to the dashboard, scrolled to its card and flashed it). The **Layout** tile calls
-  `setOpenSection('layout', { openLone: true })` then `showPhoneScreen('section')`: the Layout section's screen, a depth-2 entry
-  above Explore's (D10).
+  (a tile went to the dashboard, scrolled to its card and flashed it), and E5 replaced D10 (a Layout tile opened the Layout
+  section's screen).
 - **The card screen** (the addendum, E1-E3; owner, 2026-12-21: a card opens as a scrollable pop-up, not by scrolling the
   dashboard). `phoneScreen` `'card'`, a depth-2 history entry above Explore's. The markup is `#cardScreenHead` (both shells, the
   first child of `<section class="content">`, before the banners: `placeCards` touches only what follows `.metrics-primary`;
@@ -1198,19 +1199,18 @@ saved: every load starts on the dashboard, a first visit included.
   `push: false, focus: false`; the leaving clean-up runs, so the desktop is unchanged; the stale history entry is the known
   crossing hole). Above 820 px nothing of it is displayed or called (E7). The top disclaimer link stays visible: with
   Methodology shown, its tap leaves the card screen (the card closes) and `revealCard` reopens it on the dashboard (accepted).
-- **Layout lives on Explore on the phone** (PR B, D10). The grid's Layout tile (the rail's `button[data-cat="layout"]`) is
+- **Layout is not on the phone** (the addendum's E5, replacing PR B's D10: Layout from Explore). The grid's Layout tile (the rail's `button[data-cat="layout"]`) is
   `display:none` at 820 px and under by CSS (`.input-rail button[data-cat="layout"]`, appended after the 820 px block: the same
   specificity as `.input-rail button[data-cat]{display:flex}`, so it wins by its later place; its `hidden` attribute stays
-  `category-rail.js`'s), so the grid shows eleven tiles in rows of 4, 4 and 3. Above 820 px the rail's Layout item is unchanged.
+  `category-rail.js`'s), so the grid shows eleven tiles in rows of 4, 4 and 3, and Explore has no Layout tile. Above 820 px the
+  rail's Layout item is unchanged.
   `mobile-view.js` keeps `sectionFrom` (`'grid'` or `'explore'`), written by `showPhoneScreen` when a section screen is shown
-  (`'explore'` when it came from Explore or the card screen: the Layout tile, or a `revealField()` while either shows; else `'grid'`). The back
+  (`'explore'` when it came from Explore or the card screen: a `revealField()` while either shows; else `'grid'`). The back
   button's name (`#panelBackBtn .panel-back-name`, a span beside the `aria-hidden` arrow, the arrow's size rule narrowed to
   `span[aria-hidden]` and `.panel-title .panel-back-name` taking the button's size and colour over `.panel-title span`) reads
   "Explore" or "All sections" accordingly, and the button and the `input-section-empty` handler call `back(sectionFrom)`.
-  Back on Explore from the Layout screen (`from === 'section' && openSection === 'layout'`) the focus goes to the Layout tile
-  (the arrival's `paintExplore` built it in the `phone-screen-change` dispatch, which `showPhoneScreen` sends before it
-  focuses); back from any other section screen shown from Explore (a `revealField()` while Explore showed) it goes to
-  `#exploreTitle`, as on every other arrival; back on the dashboard from a section screen opened from Explore (Results) it goes
+  Back on Explore from a section screen shown from Explore (a `revealField()` while Explore showed) the focus goes to
+  `#exploreTitle`, as on every other arrival but the one from the card screen; back on the dashboard from a section screen opened from Explore (Results) it goes
   to `#exploreBtn`. Known, not handled: after the known stale-entry holes (a crossing of 820 px, `__test_phoneScreen`), a
   forward `popstate` onto a depth-2 section entry takes `sectionFrom` from the screen being left, so its back button may name
   the wrong screen.

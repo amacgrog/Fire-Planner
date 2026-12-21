@@ -1,24 +1,25 @@
-// Explore, the phone's results menu: a full-screen grid of tiles for the goals, "Fill these in next", the result cards and Layout
+// Explore, the phone's results menu: a full-screen grid of tiles for the goals, "Fill these in next" and the result cards
 
 import { chosenGoals } from '../../core/inputs/guidance-scope.js';
 import { state } from '../../core/store.js';
 import { openGoalsDialog } from '../results/goals-dialog.js';
 import { setGuidanceListOpen } from '../results/guidance.js';
-import { setOpenSection } from '../inputs/category-rail.js';
-import { cardEntries, cardLayoutSummary, cardLine, cardWhen, isCardHidden, placeCards } from './card-layout.js';
-import { cardScreenId, closeCardScreen, phoneScreen, showCardScreen, showPhoneScreen } from './mobile-view.js';
+import { cardEntries, cardLine, cardWhen, placeCards } from './card-layout.js';
+import { cardScreenId, closeCardScreen, phoneScreen, showCardScreen } from './mobile-view.js';
 import { isPhone } from './phone-only.js';
 
   // The screen itself (#exploreScreen, phoneScreen 'explore', its history entry, its back button and its focus) is
   // mobile-view.js's; this module fills #exploreTiles and acts on a tile. Every listener here acts only while isPhone()
   // (phone-only.js): showPhoneScreen dispatches phone-screen-change above 820 px too, and nothing is built above 820 px.
   //
-  // The tiles, in this order: Goals, Fill these in next, every registry card (cardEntries(), registry order) but the main chart
-  // and More results and but a card the person hid, then Layout. A card whose `hidden` attribute is set (a conditional card
-  // that is absent: the overlay and the comparison with nothing compared, the bracket search with the ladder off, ...) gives a
-  // dimmed tile (aria-disabled, the card's data-card-when as its line; a tap does nothing). In example mode
-  // (#workspace.example-mode, where the guidance card is hidden by CSS) Goals and Fill these in next are dimmed the same way.
-  // The tiles are built on every arrival (paintExplore) and rebuilt on card-layout-change; every other change while Explore
+  // The tiles, in this order: Goals, Fill these in next, then every registry card (cardEntries(), registry order) but the main
+  // chart and More results, a card the person hid (the card preferences) too: its tap shows it on the card screen without
+  // changing the preference (the CSS of .phone-card-shown). Layout is not on the phone (no tile; the inputs grid hides it).
+  // A card whose `hidden` attribute is set (a conditional card that is absent: the overlay and the comparison with nothing
+  // compared, the bracket search with the ladder off, ...) gives a dimmed tile (aria-disabled, the card's data-card-when as
+  // its line; a tap does nothing). In example mode (#workspace.example-mode, where the guidance card is hidden by CSS) Goals
+  // and Fill these in next are dimmed the same way.
+  // The tiles are built on every arrival (paintExplore; the card preferences change none of them); every change while Explore
   // shows (a render, the guidance job, a goal, the pop-up's close, a Reset from the top bar) rewrites the lines and the dimmed
   // state in place (refreshExploreLines), so the focused tile and the pop-up's opener stay connected.
   // A card tile and Fill these in next open their card on the card screen (mobile-view.js showCardScreen), over Explore; Goals
@@ -29,7 +30,6 @@ import { isPhone } from './phone-only.js';
   const ICONS = {
     goals: 'i-goals',
     fill: 'i-fill',
-    layout: 'i-layout',
     scenarioCompareCard: 'i-compare',
     overlayCard: 'i-overlay',
     timelineTableCard: 'i-table',
@@ -48,9 +48,9 @@ import { isPhone } from './phone-only.js';
   function exampleMode() {
     return !!document.getElementById('workspace')?.classList.contains('example-mode');
   }
-  // The cards that get a tile, in registry order.
+  // The cards that get a tile, in registry order (a card the person hid too).
   function tileCards() {
-    return cardEntries().filter((e) => !NOT_TILES.includes(e.id) && !isCardHidden(e.id));
+    return cardEntries().filter((e) => !NOT_TILES.includes(e.id));
   }
   // "Fill these in next"'s line: the card's count without its brackets, or its list's one line while nothing is estimated
   // (data-none), or a placeholder until the guidance job has written the count.
@@ -73,7 +73,6 @@ import { isPhone } from './phone-only.js';
       const off = exampleMode();
       return { name: key === 'goals' ? 'Goals' : 'Fill these in next', off, line: off ? EXAMPLE_LINE : key === 'goals' ? goalsLine() : fillLine() };
     }
-    if (key === 'layout') return { name: 'Layout', off: false, line: cardLayoutSummary() };
     const e = cardEntries().find((x) => x.id === key);
     if (!e) return null;
     const off = e.el.hidden;
@@ -115,7 +114,7 @@ import { isPhone } from './phone-only.js';
   export function paintExplore() {
     const grid = document.getElementById('exploreTiles');
     if (!grid) return;
-    const keys = ['goals', 'fill', ...tileCards().map((e) => e.id), 'layout'];
+    const keys = ['goals', 'fill', ...tileCards().map((e) => e.id)];
     grid.replaceChildren(...keys.map((key) => buildTile(key, tileInfo(key))));
   }
   // Rewrites each existing tile's line and dimmed state in place, a write only when it changed.
@@ -145,15 +144,9 @@ import { isPhone } from './phone-only.js';
       showCardScreen('guidanceCard', 'Fill these in next', 'fill');
       return;
     }
-    // Layout: the Layout section's screen, its back button "‹ Explore" (mobile-view.js's sectionFrom).
-    if (key === 'layout') {
-      setOpenSection('layout', { openLone: true });
-      showPhoneScreen('section');
-      return;
-    }
     // A card: opened (a <details> card) and placed at once, so it is a direct child of .content (not on the hidden shelf), then
-    // shown alone on the card screen. No scroll, no flash, no change of the card preferences. (While the chart is expanded
-    // placeCards() does nothing, but Explore cannot be reached then.)
+    // shown alone on the card screen (a card the person hid too). No scroll, no flash, no change of the card preferences.
+    // (While the chart is expanded placeCards() does nothing, but Explore cannot be reached then.)
     const e = cardEntries().find((x) => x.id === key);
     if (!e || e.el.hidden) return;
     if (e.el.tagName === 'DETAILS' && !e.el.open) e.el.open = true;
@@ -181,13 +174,6 @@ import { isPhone } from './phone-only.js';
         if (!el || el.hidden || (el.id === 'guidanceCard' && exampleMode())) closeCardScreen();
       });
     }
-    // A hide or a reset of the layout changes the list of tiles: rebuilt, the focus kept on the same key while it is there.
-    document.addEventListener('card-layout-change', () => {
-      if (!showing()) return;
-      const focused = document.activeElement?.closest?.('#exploreTiles .explore-tile')?.dataset.explore;
-      paintExplore();
-      if (focused) document.querySelector(`#exploreTiles [data-explore="${focused}"]`)?.focus({ preventScroll: true });
-    });
     document.getElementById('exploreTiles')?.addEventListener('click', (e) => {
       if (!isPhone()) return;
       const tile = e.target.closest('.explore-tile');
