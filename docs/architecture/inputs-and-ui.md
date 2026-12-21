@@ -348,15 +348,15 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   `min-width:0`, or the one line's min-content width pushes `#chartExpandBtn` out of the window. The view toggle
   `#chartGroupToggle` stays one row (`nowrap`, `overflow-x:auto`, tighter buttons): it fits at 390 px; narrower it scrolls, and
   `syncGroupFade()` sets `more-right` (a mask fading the right edge) while more buttons lie to the right (on its `scroll`, on
-  `resize`, at wiring); a clicked view button scrolls itself into view (phone only). `scroll-padding-inline:4px` makes the last
+  `resize`, from a `ResizeObserver` on the toggle so it follows a card shown later, at wiring); a clicked view button scrolls itself into view (phone only). `scroll-padding-inline:4px` makes the last
   button's `scrollIntoView` reach the scroll end (without it the toggle's 4 px padding keeps `more-right` on). **The plot's pads**
   (`plotPad(ctx, labels)`, `src/shared/ui/charts/plot-pad.js`): above 820 px the fixed `{ l: 66, r: 18, t: 16, b: 40 }` (the
   desktop draws the same pixels); on the phone the left pad is the widest y label's width + 13 (the labels are drawn
   right-aligned at `p.l - 9`) and the right pad 10. The projection (and the historical view, through `renderChart`), Monte Carlo
   and cash-flow charts set the font and compute their y ticks and labels before the pads; the market scenario's mini chart and the
   Sankey are unchanged. On the phone `.chart-wrap` also bleeds into the card's padding (−10 px each side, −8 px at 520 px and
-  under). `__test_chartPads()` returns `{ projection, mc, cashFlow }` (`lastChart.p` with its `w`, `lastMcPad` from
-  `monte-carlo-chart.js`, `lastCashFlow.pad`).
+  under). `__test_chartPads()` returns `{ projection, mc, cashFlow }`, each pad with the y `labels` drawn (`lastChart.p` with its
+  `w` and `view`, the `chartView` it was drawn for; `lastMcDraw` from `monte-carlo-chart.js`; `lastCashFlow.pad`).
 - **The Cash flow view** (`chartView === 'cashflow'`): a yearly stacked-bar chart of money in and money out, drawn by
   `renderCashFlowChart(rows)` in `src/shared/ui/charts/cash-flow-chart.js` (`wireCashFlowControls()` wires the Style row and
   `initCashFlowHover()` the tooltip, both called from start-up). The bars come from `cashFlowParts(row, prevInvestable)`

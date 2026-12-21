@@ -37,7 +37,7 @@ import { phoneScreen, setMobileView, showPhoneScreen } from './layout/mobile-vie
 import { cardEntries, cardPrefs, moveCard, resetCardLayout, revealCard, setCardHidden, setCardPinned, setCardSize } from './layout/card-layout.js';
 import { overlayDraws } from './plans/scenario-comparison.js';
 import { lastChart } from './charts/projection-chart.js';
-import { lastMcPad } from './charts/monte-carlo-chart.js';
+import { lastMcDraw } from './charts/monte-carlo-chart.js';
 import { lastCashFlow } from './charts/cash-flow-chart.js';
 
   // The country's part of the analysis bundle, set by the country installer (assignCountryAnalysis):
@@ -263,9 +263,14 @@ import { lastCashFlow } from './charts/cash-flow-chart.js';
     window.__test_revertMove = () => revertMove();
     window.__test_movePreview = () => (movePreview ? JSON.parse(JSON.stringify(movePreview)) : null);
     window.__test_analysisBundle = () => analysisBundle();
-    // The canvas charts' last plot pads (plot-pad.js): the projection's (the historical view draws through it too) with its
-    // logical width, the Monte Carlo view's, the cash flow view's; null for a chart not drawn yet.
-    window.__test_chartPads = () => ({ projection: lastChart && { ...lastChart.p, w: lastChart.w }, mc: lastMcPad, cashFlow: lastCashFlow && lastCashFlow.pad });
+    // The canvas charts' last plot pads (plot-pad.js) with the y labels drawn: the projection's (the historical view draws through
+    // it too) with its logical width and the chart view it was drawn for, the Monte Carlo view's, the cash flow view's; null for a
+    // chart not drawn yet.
+    window.__test_chartPads = () => ({
+      projection: lastChart && { ...lastChart.p, w: lastChart.w, labels: lastChart.labels, view: lastChart.view },
+      mc: lastMcDraw && { ...lastMcDraw.p, labels: lastMcDraw.labels },
+      cashFlow: lastCashFlow && { ...lastCashFlow.pad, labels: lastCashFlow.labels },
+    });
     // The cash-flow chart's parts for row i of the dashboard's run: raw, and in display dollars (the in / out and spendingBands values, conversion,
     // excessRmd, bondReserve, saleForTax and sepp72 through displayValue; rate is a ratio and stays as is).
     window.__test_cashFlowParts = (i) => {

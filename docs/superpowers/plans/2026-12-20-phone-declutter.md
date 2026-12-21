@@ -164,6 +164,9 @@ starts on the first screen at 390×844 (804 < 844), not at 360×780 or 320×640 
   with different meanings. The saved choice is untouched and still applies above 820 px.
 - **`:has()`:** each rule that uses it has a selector of its own, never inside a selector list (a browser without `:has`
   drops the whole list).
+- **Checks 6.9 and 6.10 assert the behaviour, not the fit or a pad bound** (Task 6 review): CI's Ubuntu fonts are wider, so
+  6.9 asserts one row and `more-right` exactly when the toggle overflows, and 6.10 asserts `l` = the widest drawn label + 13
+  (measured in the page), under 66, with `r` 10; whether the toggle fits at 390 and the value of `l` print as info.
 
 ## Global Constraints
 

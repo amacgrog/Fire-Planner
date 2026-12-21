@@ -530,5 +530,5 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
     ctx.restore();
     ctx.font = '12px Inter,system-ui';
     buildLegend(style, drows, rows);
-    lastCashFlow = { rows, parts: drows.map((d) => d.parts), slot, pad: p, w, h, y };
+    lastCashFlow = { rows, parts: drows.map((d) => d.parts), slot, pad: p, labels, w, h, y };
   }

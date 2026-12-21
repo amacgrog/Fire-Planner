@@ -119,6 +119,8 @@ import { render } from '#country/ui/seam-render';
     const group = document.getElementById('chartGroupToggle');
     group.addEventListener('scroll', syncGroupFade, { passive: true });
     window.addEventListener('resize', syncGroupFade);
+    // The toggle's own size too: it has none while its card is hidden, and the fade follows once it is shown.
+    if (window.ResizeObserver) new ResizeObserver(syncGroupFade).observe(group);
     group.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (b && isPhone()) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });

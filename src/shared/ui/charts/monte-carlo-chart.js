@@ -12,8 +12,8 @@ import { chartAxisColor, chartGridColor, chartZeroLineColor } from './chart-colo
   // drawing every path individually would be unreadable and slow. Shares the
   // axis/gridline/log-scale logic with renderChart by design, kept as a
   // parallel implementation to avoid destabilizing that function.
-  // The last Monte Carlo draw's plot pads (__test_chartPads).
-  export let lastMcPad = null;
+  // The last Monte Carlo draw's plot pads and y labels (__test_chartPads).
+  export let lastMcDraw = null;
   export function renderMonteCarloChart(summary) {
     const canvas = document.getElementById('chart'),
       rect = canvas.getBoundingClientRect(),
@@ -93,7 +93,7 @@ import { chartAxisColor, chartGridColor, chartZeroLineColor } from './chart-colo
       ctx.fillStyle = fill;
       ctx.fill();
     };
-    lastMcPad = p;
+    lastMcDraw = { p, labels };
     drawBand('p90', 'p10', 'rgba(37,99,235,0.12)');
     drawBand('p75', 'p25', 'rgba(37,99,235,0.26)');
     ctx.beginPath();

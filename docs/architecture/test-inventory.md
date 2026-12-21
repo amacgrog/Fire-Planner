@@ -859,13 +859,15 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   Checks 6.x (A7, the chart card; at 390 after `endExample` unless said): `#chartOptionsBtn` displayed, 38 px or taller, "Chart
   options ▾", `aria-expanded="false"`, the chevron not displayed, the four view buttons on one top, `#projectionSubToggle`,
   `#chartLogScaleRow` and `#chartXAxisRow` not displayed (6.1); a click shows them ("▴"), a second hides them (6.2); Historical
-  works folded (6.3); `#chartSub` one line, a tap opens it (`chart-sub-open`, `aria-expanded`, taller), a second folds it (6.4);
+  works folded (6.3); `#chartSub` one line (under 1.6 line heights; whether it is cut prints as info), a tap opens it (`chart-sub-open`, `aria-expanded`, taller), a second folds it (6.4);
   the expanded view shows the chevron and the options open, closing it folds them (6.5); a reload after opening starts folded
   (6.6); at 1280 neither button, every row shown, the subtitle `white-space:normal` with no role (6.7); at 600×844, 768×1024 and
-  667×375 the subtitle one line, `#chartExpandBtn` and `#chartOptionsBtn` inside the window, no overflow (6.8); at 390 the view
-  toggle fits with no `more-right`, at 320 it scrolls with `more-right`, and Cash flow scrolled into view is inside it with the
-  class gone (6.9); with 2× pixels, at 390 `__test_chartPads()`: the projection's left pad 50 or less and right 10, `.chart-wrap`
-  8 px into the card's padding each side, the historical, Monte Carlo and cash flow views' left pads 50 or less; at 1280 every
+  667×375 the subtitle one line, `#chartExpandBtn` and `#chartOptionsBtn` inside the window, no overflow (6.8); at 390 the four view
+  buttons share one top, `more-right` is set exactly when the toggle overflows, its right edge is inside the window with no
+  overflow (whether it fits prints as info: CI's fonts are wider), at 320 it scrolls with `more-right`, and Cash flow scrolled into view is inside it with the
+  class gone (6.9); with 2× pixels, at 390 `__test_chartPads()`: for the projection, historical (its record tagged `view: 'hist'`,
+  so it redrew), Monte Carlo and cash flow views `l` is the widest drawn label + 13 measured in the page, under 66, and `r` 10
+  (`l` prints as info), `.chart-wrap` 8 px into the card's padding each side; at 1280 every
   pad `{ l: 66, r: 18, t: 16, b: 40 }` and the wrap's margins 0 (6.10); crossing to 1280 unfolds, back at 390 folds (6.11).
   `test_cash_flow_chart.js` opens Chart options (`openChartOptions`, which waits out the redraw it schedules) after its phone
   pages' Cash flow click, and its `barPoint` reads the chart's pads from `__test_chartPads()`.

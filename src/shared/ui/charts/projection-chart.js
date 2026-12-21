@@ -1,6 +1,6 @@
 // Draws the main projection chart
 
-import { logScale } from '../../core/chart-prefs.js';
+import { chartView, logScale } from '../../core/chart-prefs.js';
 import { compact } from '../../core/format/numbers.js';
 import { ageAxisTicks, displayValue, logTicks, niceTicks } from '../../core/format/charts.js';
 import { marketScenarioWindows, unionWindows } from '../../core/format/market-scenario-text.js';
@@ -121,6 +121,7 @@ import { chartAxisColor, chartGridColor, chartZeroLineColor, isDarkTheme } from 
         '#0e7490',
         14,
       );
-    lastChart = { series, valueFn, opts, x, y, p, w, h, maxAge };
+    // labels and view: the y labels drawn and the chart view it was drawn for (__test_chartPads).
+    lastChart = { series, valueFn, opts, x, y, p, w, h, maxAge, labels, view: chartView };
   }
   export let lastChart = null;

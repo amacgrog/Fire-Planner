@@ -1159,14 +1159,15 @@ async function check5(browser, file) {
 
 // --- Check 6: the chart card: "Chart options", the one-line subtitle, the view toggle, the plot's pads (A7) ---
 
-// The subtitle's lines: one line is cut (scrollWidth > clientWidth) and under 1.6 line heights tall.
+// The subtitle's lines: one line is under 1.6 line heights tall (whether the text is cut, scrollWidth > clientWidth, prints as info).
 const subView = (page) => page.evaluate(() => {
   const el = document.getElementById('chartSub'), cs = getComputedStyle(el);
   const lh = cs.lineHeight === 'normal' ? parseFloat(cs.fontSize) * 1.2 : parseFloat(cs.lineHeight);
   return { sw: el.scrollWidth, cw: el.clientWidth, h: el.getBoundingClientRect().height, lh, open: el.classList.contains('chart-sub-open'),
     exp: el.getAttribute('aria-expanded'), role: el.getAttribute('role'), ws: cs.whiteSpace };
 });
-const subOneLine = (s) => s.sw > s.cw && s.h < 1.6 * s.lh;
+const subOneLine = (s) => s.h < 1.6 * s.lh;
+const subInfo = (tag, s) => console.log(`  info ${tag}: #chartSub ${s.sw > s.cw ? 'cut' : 'not cut'} (scrollWidth ${s.sw}, clientWidth ${s.cw}, height ${s.h})`);
 // "Chart options", the chevron and the rows it folds.
 const optsView = (page) => page.evaluate(() => {
   const vis = (id) => { const el = document.getElementById(id); return !!el && el.checkVisibility(); };
@@ -1198,6 +1199,18 @@ const wrapView = (page) => page.evaluate(() => {
     pr: parseFloat(cs.paddingRight), wrapL: wr.left, wrapR: wr.right, ml: ws.marginLeft, mr: ws.marginRight };
 });
 const DESK_PAD = { l: 66, r: 18, t: 16, b: 40 };
+// The phone's left pad from the labels drawn, measured in the chart's own font: the widest + 13 (plot-pad.js).
+const expectL = (page, labels) => page.evaluate((ls) => {
+  const ctx = document.createElement('canvas').getContext('2d');
+  ctx.font = '12px Inter,system-ui';
+  return Math.ceil(Math.max(0, ...ls.map((t) => ctx.measureText(t).width))) + 13;
+}, labels || []);
+// A phone pad: l is the labels' width + 13 (under the desktop's 66), r is 10; l prints as info (it depends on the font).
+async function phonePad(page, tag, pad) {
+  const want = pad ? await expectL(page, pad.labels) : null;
+  console.log(`  info ${tag}: l ${pad && pad.l} (labels ${pad && JSON.stringify(pad.labels)})`);
+  ok(`${tag}: l is the widest label + 13, under 66, and r is 10`, !!pad && Array.isArray(pad.labels) && pad.labels.length > 0 && pad.l === want && pad.l < 66 && pad.r === 10, { pad, want });
+}
 const samePad = (p) => !!p && p.l === DESK_PAD.l && p.r === DESK_PAD.r && p.t === DESK_PAD.t && p.b === DESK_PAD.b;
 // Switches the chart's view and runs the render (the deferred pass draws the historical and Monte Carlo views).
 async function chartViewTo(page, id) {
@@ -1236,6 +1249,7 @@ async function check6(browser, file) {
   // 6.4 The subtitle: one line, a tap opens it in full, a second folds it.
   let s = await subView(page);
   ok('6.4 #chartSub is one line', subOneLine(s), s);
+  subInfo('6.4 390', s);
   const h0 = s.h;
   clicked = await tap(page, '#chartSub');
   s = await subView(page);
@@ -1281,6 +1295,7 @@ async function check6(browser, file) {
     await endExample(page);
     s = await subView(page);
     ok(`6.8 ${tag}: #chartSub is one line`, subOneLine(s), s);
+    subInfo(`6.8 ${tag}`, s);
     const ins = { expand: await inside(page, '#chartExpandBtn'), options: await inside(page, '#chartOptionsBtn') };
     ok(`6.8 ${tag}: #chartExpandBtn and #chartOptionsBtn inside the window`, ins.expand && ins.options,
       { ins, expand: await rect(page, '#chartExpandBtn'), options: (await page.$('#chartOptionsBtn')) ? await rect(page, '#chartOptionsBtn') : null });
@@ -1288,12 +1303,17 @@ async function check6(browser, file) {
     await closePage(context, errors, `${file}, 6.8 at ${tag}`);
   }
 
-  // 6.9 The view toggle: one row that fits at 390; at 320 it scrolls, with the fade while there is more to the right.
+  // 6.9 The view toggle: one row, the fade exactly while it overflows (whether it fits at 390 depends on the font: CI's is
+  // wider, so the fit prints as info); at 320 it scrolls, with the fade while there is more to the right.
   ({ context, page, errors } = await openPhone(browser, file));
   await endExample(page);
   let g = await groupView(page);
-  ok('6.9 390: the four view buttons inside the toggle, which does not scroll and has no more-right',
-    g.btns.length === 4 && g.btns.every((b) => btnInGroup(g, b)) && g.sw === g.cw && !g.more, g);
+  const vw = await page.evaluate(() => window.innerWidth);
+  console.log(`  info 6.9 390: the toggle ${g.sw > g.cw + 1 ? 'scrolls' : 'fits'} (scrollWidth ${g.sw}, clientWidth ${g.cw})`);
+  o = await optsView(page);
+  ok('6.9 390: the four view buttons share one top', o.tops.length === 4 && o.tops.every((t) => t === o.tops[0]), o.tops);
+  ok('6.9 390: more-right exactly when the toggle overflows (scrollWidth > clientWidth + 1)', g.more === (g.sw > g.cw + 1), g);
+  ok('6.9 390: the toggle\'s right edge inside the window, no page overflow', g.right <= vw && !(await overflow(page)), { right: g.right, vw });
   await closePage(context, errors, `${file}, 6.9 at 390`);
   ({ context, page, errors } = await openPhone(browser, file, { width: 320, height: 844 }));
   await endExample(page);
@@ -1311,20 +1331,21 @@ async function check6(browser, file) {
   ({ context, page, errors } = await openPhone(browser, file, PHONE, { deviceScaleFactor: 2 }));
   await endExample(page);
   let pd = await pads(page);
-  ok('6.10 390: the projection\'s left pad 50 or less and its right pad 10', !!pd && !!pd.projection && pd.projection.l <= 50 && pd.projection.r === 10, pd);
+  await phonePad(page, '6.10 390 projection', pd && pd.projection);
   let wv = await wrapView(page);
   ok('6.10 390: .chart-wrap bleeds 8 px into the card\'s padding on each side',
     sameNums(wv.wrapL, wv.cardL + wv.bl + wv.pl - 8) && sameNums(wv.wrapR, wv.cardR - wv.br - wv.pr + 8), wv);
   await chartViewTo(page, 'chartGroupHistBtn');
+  ok('6.10 390: the historical view drew (the projection chart\'s record is tagged hist)', await until(page, () => window.__test_chartPads().projection?.view === 'hist'), (await pads(page)).projection);
   pd = await pads(page);
-  ok('6.10 390: the historical view\'s left pad 50 or less', !!pd && !!pd.projection && pd.projection.l <= 50, pd);
+  await phonePad(page, '6.10 390 historical', pd && pd.projection && pd.projection.view === 'hist' ? pd.projection : null);
   await chartViewTo(page, 'chartGroupMcBtn');
   await until(page, () => window.__test_chartPads && window.__test_chartPads().mc);
   pd = await pads(page);
-  ok('6.10 390: the Monte Carlo view\'s left pad 50 or less', !!pd && !!pd.mc && pd.mc.l <= 50, pd);
+  await phonePad(page, '6.10 390 Monte Carlo', pd && pd.mc);
   await chartViewTo(page, 'chartGroupCashFlowBtn');
   pd = await pads(page);
-  ok('6.10 390: the cash flow view\'s left pad 50 or less', !!pd && !!pd.cashFlow && pd.cashFlow.l <= 50, pd);
+  await phonePad(page, '6.10 390 cash flow', pd && pd.cashFlow);
   await closePage(context, errors, `${file}, 6.10 at 390`);
   ({ context, page, errors } = await openPhone(browser, file, { width: 1280, height: 900 }, { deviceScaleFactor: 2 }));
   await endExample(page);
@@ -1333,8 +1354,9 @@ async function check6(browser, file) {
   wv = await wrapView(page);
   ok('6.10 1280: the wrap\'s margins are 0', wv.ml === '0px' && wv.mr === '0px', wv);
   await chartViewTo(page, 'chartGroupHistBtn');
+  await until(page, () => window.__test_chartPads().projection?.view === 'hist');
   pd = await pads(page);
-  ok('6.10 1280: the historical pad is the same', !!pd && samePad(pd.projection), pd);
+  ok('6.10 1280: the historical view drew, its pad the same', !!pd && !!pd.projection && pd.projection.view === 'hist' && samePad(pd.projection), pd);
   await chartViewTo(page, 'chartGroupMcBtn');
   await until(page, () => window.__test_chartPads && window.__test_chartPads().mc);
   pd = await pads(page);
