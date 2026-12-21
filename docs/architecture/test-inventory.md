@@ -913,7 +913,12 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   (depth 0), `history.length` the load's plus 2, the same after a second round (10.4); Results from the Layout screen: the
   dashboard (depth 0, two entries back in one step), the focus on `#exploreBtn` (10.5); a jump to a Spending field
   (`__test_revealField`) while Explore shows: the Spending screen (depth 2, "‹ Explore"), whose back returns to Explore
-  (depth 1) with the focus on `#exploreTitle`, not the Layout tile (10.8).
+  (depth 1) with the focus on `#exploreTitle`, not the Layout tile (10.8). Check 11 (B2, D11, the tool shelf leaves the
+  phone; one page at 390): no `.content > .tool-shelf` and no closed shelf card displayed, the main chart, the timeline table
+  and More results displayed (11.1); `__test_revealCard('marketScenarioCard')` opens it, displayed, off the shelf (11.2); closed
+  by a click on its summary it is not displayed and the focus goes to `#exploreBtn`; closed by script with the focus on the
+  verdict's toggle, the focus stays; Explore still lists it and its tile opens it again (11.3); a pinned shelf card, closed, is
+  displayed on the dashboard (11.4); at 1280 the shelf and its closed tiles are displayed (11.5).
   `test_cash_flow_chart.js` opens Chart options (`openChartOptions`, which waits out the redraw it schedules) after its phone
   pages' Cash flow click, and its `barPoint` reads the chart's pads from `__test_chartPads()`.
 - `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —
@@ -925,8 +930,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   (4); the same when opened by a script (5); the claiming tile's dynamic line (US) and every static line (6); a goal answer's
   link and the disclaimer link land open, out of the shelf, below the status bar once the smooth scroll has moved and settled,
   the disclaimer link flashing the limitations callout, and on a phone `__test_revealCard` from a section screen (7); focus kept
-  on a tile's summary through the move (8); every tool open: no shelf displayed and only the grid's 12 px gap (9); 390x844: two
-  tiles to a row and no horizontal overflow (10); no page errors.
+  on a tile's summary through the move (8); every tool open: no shelf displayed and only the grid's 12 px gap (9); 390x844: no
+  `.content > .tool-shelf` and no closed shelf card displayed (its cards are on Explore) and no horizontal overflow (10); no page errors.
 - `test_card_layout.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3b; in `SHOW_ALL_OFF`, since it tests the real
   sections) — numbered checks as the plan's: the Layout item (twelve rail buttons at 1400 px, the list shown in place of the fields, a reload reopening it,
   Ctrl+B reopening the last input section, never Layout) (1); the rows in page order, the cards that cannot hide, the absent ones greyed (2);

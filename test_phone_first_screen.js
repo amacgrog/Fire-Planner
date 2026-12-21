@@ -1,6 +1,6 @@
 // UI check of the phone's first screen (the phone first-screen declutter, PR A), both planners at phone widths: the top bar in
 // one row with its ⋯ menu (checks 1.x); the status bar hidden while the verdict shows, the retire ages in the verdict
-// (checks 2.x); the goal chips in a pop-up opened by "Goals ✎", the goal answers one line each (checks 3.x); "Fill these in next" in one line (checks 4.x); the metric tiles two to a row, compact, each tile's detail in a row of its own behind a tap (checks 5.x); the chart card's secondary controls behind "Chart options", its subtitle one line, the view toggle in one row and the plot's pads (checks 6.x); the first screen's target, the widths and the unchanged desktop (checks 7.x). PR B (Explore): the dashboard's two-button bar (Edit inputs and Explore) and the Explore screen, its history, focus, cover and crossing (checks 8.x). Explore's tiles: Goals, Fill these in next, the result cards (dimmed while absent) and Layout, their lines, taps and focus (checks 9.x). Layout moves from the inputs grid to Explore: the grid of eleven tiles, the Layout screen with "‹ Explore", its history and focus (checks 10.x). Not preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real first visit, which starts on the dashboard. Not in HOLD_OFF: a check that reads the guidance card, the
+// (checks 2.x); the goal chips in a pop-up opened by "Goals ✎", the goal answers one line each (checks 3.x); "Fill these in next" in one line (checks 4.x); the metric tiles two to a row, compact, each tile's detail in a row of its own behind a tap (checks 5.x); the chart card's secondary controls behind "Chart options", its subtitle one line, the view toggle in one row and the plot's pads (checks 6.x); the first screen's target, the widths and the unchanged desktop (checks 7.x). PR B (Explore): the dashboard's two-button bar (Edit inputs and Explore) and the Explore screen, its history, focus, cover and crossing (checks 8.x). Explore's tiles: Goals, Fill these in next, the result cards (dimmed while absent) and Layout, their lines, taps and focus (checks 9.x). Layout moves from the inputs grid to Explore: the grid of eleven tiles, the Layout screen with "‹ Explore", its history and focus (checks 10.x). The tool shelf is not shown on the phone, a closed card leaves the page and the focus goes to Explore (checks 11.x). Not preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real first visit, which starts on the dashboard. Not in HOLD_OFF: a check that reads the guidance card, the
 // goal answers or the chips calls __test_flushGuidance() after __test_flushRender().
 // In CI through `npm run test:ui`; run alone with `npm run build && node test_phone_first_screen.js`.
 const { chromium } = require('playwright');
@@ -2087,6 +2087,76 @@ async function check10(browser, file) {
   await closePage(context, errors, `${file}, 10.4-10.5`);
 }
 
+// --- Check 11: the tool shelf is not shown on the phone; its cards are on Explore (B2, D11) ---
+
+const SHELF_IDS = ['rothOptimizerCard', 'claimingCard', 'planOptimizerCard', 'marketScenarioCard', 'sankeyCard', 'methodologyCard'];
+// The shelves and the shelf cards: which are displayed, which are inside a shelf, which are open.
+const shelfView = (page) => page.evaluate((ids) => ({
+  shelves: [...document.querySelectorAll('.content > .tool-shelf')].map((s) => s.checkVisibility()),
+  cards: ids.map((id) => document.getElementById(id)).filter(Boolean).map((el) => ({ id: el.id, open: el.open, shown: el.checkVisibility(), onShelf: !!el.closest('.tool-shelf'), hidden: el.hidden })),
+}), SHELF_IDS);
+
+async function check11(browser, file) {
+  console.log(`\n${file}: check 11 (no tool shelf on the phone)`);
+  const { context, page, errors } = await openPhone(browser, file);
+  await endExample(page);
+
+  // 11.1 No shelf displayed, no closed shelf card displayed; the main chart, the timeline table and More results are.
+  let s = await shelfView(page);
+  ok('11.1 390: no .content > .tool-shelf displayed', s.shelves.length > 0 && s.shelves.every((x) => !x), s.shelves);
+  const closedShown = s.cards.filter((c) => !c.open && c.shown);
+  ok('11.1 390: no closed shelf card displayed', s.cards.length > 0 && closedShown.length === 0, closedShown);
+  const main3 = await page.evaluate(() => ['mainChartCard', 'timelineTableCard', 'moreResultsCard'].map((id) => document.getElementById(id).checkVisibility()));
+  ok('11.1 390: #mainChartCard, #timelineTableCard and #moreResultsCard displayed', main3.every(Boolean), main3);
+
+  // 11.2 A link to a shelf card: open, displayed, off the shelf.
+  const revealed = await page.evaluate(() => window.__test_revealCard('marketScenarioCard'));
+  await settle(page);
+  let c = await page.evaluate(() => { const el = document.getElementById('marketScenarioCard'); return { open: el.open, shown: el.checkVisibility(), onShelf: !!el.closest('.tool-shelf') }; });
+  ok('11.2 __test_revealCard(marketScenarioCard): open, displayed, outside any .tool-shelf', revealed && c.open && c.shown && !c.onShelf, c);
+
+  // 11.3 Closed by a click on its summary: it leaves the page and the focus goes to #exploreBtn.
+  if (await shown(page, '#marketScenarioCard > summary')) await page.click('#marketScenarioCard > summary', { timeout: 3000 });
+  const gone = await until(page, () => !document.getElementById('marketScenarioCard').checkVisibility());
+  const toExplore = await until(page, () => document.activeElement && document.activeElement.id === 'exploreBtn');
+  ok('11.3 closed by its summary: not displayed', gone);
+  ok('11.3 the focus then on #exploreBtn', toExplore, await activeId(page));
+  // Closed by script with the focus elsewhere: the focus stays.
+  await page.evaluate(() => window.__test_revealCard('marketScenarioCard'));
+  await settle(page);
+  await page.evaluate(() => { document.querySelector('#planVerdict > .banner-toggle').focus({ preventScroll: true }); document.getElementById('marketScenarioCard').open = false; });
+  const noRects = await until(page, () => document.getElementById('marketScenarioCard').getClientRects().length === 0);
+  const kept = await page.evaluate(() => document.activeElement === document.querySelector('#planVerdict > .banner-toggle'));
+  ok('11.3 closed by script with the focus on the verdict\'s toggle: not displayed, the focus kept', noRects && kept, { noRects, active: await activeId(page) });
+  // Explore still lists it, and its tile opens it again.
+  const dashEntry = await entryIs(page, 'dashboard');
+  let onIt = dashEntry && (await openExplore(page));
+  const tile = onIt && (await tileOf(page, 'marketScenarioCard'));
+  const tapped = !!tile && (await clickTile(page, 'marketScenarioCard'));
+  const back = tapped && (await screenIs(page, 'dashboard')) && (await until(page, () => document.getElementById('marketScenarioCard').checkVisibility()));
+  ok('11.3 Explore lists it, and its tile opens it again: displayed on the dashboard', !!tile && back, { dashEntry, onIt, tile, tapped, back });
+  await page.evaluate(() => { document.getElementById('marketScenarioCard').open = false; });
+  await until(page, () => document.getElementById('marketScenarioCard').getClientRects().length === 0);
+
+  // 11.4 A pinned shelf card, closed, is on the dashboard (a pinned card is never on a shelf).
+  await page.evaluate(() => { window.__test_cardLayoutSet('setCardPinned', 'sankeyCard', true); document.getElementById('sankeyCard').open = false; });
+  await until(page, () => !document.getElementById('sankeyCard').closest('.tool-shelf'));
+  c = await page.evaluate(() => { const el = document.getElementById('sankeyCard'); return { open: el.open, shown: el.checkVisibility(), onShelf: !!el.closest('.tool-shelf') }; });
+  ok('11.4 a pinned shelf card (Cash flow diagram), closed: displayed on the dashboard, off the shelf', !c.open && c.shown && !c.onShelf, c);
+  await page.evaluate(() => window.__test_cardLayoutSet('setCardPinned', 'sankeyCard', false));
+  await until(page, () => !!document.getElementById('sankeyCard').closest('.tool-shelf'));
+
+  // 11.5 1280: the shelf with its closed tiles, as today.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await until(page, () => window.innerWidth === 1280);
+  await settle(page);
+  s = await shelfView(page);
+  const closedOnShelf = s.cards.filter((c2) => !c2.open && !c2.hidden);
+  ok('11.5 1280: the shelf displayed', s.shelves.some(Boolean), s.shelves);
+  ok('11.5 1280: every closed shelf card displayed on the shelf', closedOnShelf.length > 0 && closedOnShelf.every((c2) => c2.shown && c2.onShelf), closedOnShelf);
+  await closePage(context, errors, `${file}, 11.x`);
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -2101,6 +2171,7 @@ async function check10(browser, file) {
       await check8(browser, file);
       await check9(browser, file);
       await check10(browser, file);
+      await check11(browser, file);
     }
   } finally {
     await browser.close();

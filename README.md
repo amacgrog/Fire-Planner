@@ -166,7 +166,8 @@ keep separate data; use scenario export and import to move a plan between copies
 - The results below the tiles: the analysis cards (the bracket search, Market scenario, the Cash flow diagram and Methodology, plus, in the US, When to claim Social
   Security and the plan optimizer) sit as small tiles on one tools shelf, each with a short state line, under the retirement timeline table.
   Opening a tile draws that tool full width right below the shelf, and closing it puts the tile back; a tile that opens or closes out of
-  view is scrolled into view. A link to a card (a goal answer, the disclaimer link, "see the bad ones") takes you to what it names, landing
+  view is scrolled into view. On a phone there is no shelf: the tools are on Explore, a tool opened from its tile shows full width on
+  the dashboard, and closing it takes it off the page (Explore opens it again). A link to a card (a goal answer, the disclaimer link, "see the bad ones") takes you to what it names, landing
   below the bars that stay at the top of the page: a goal answer's link opens and flashes the card, the disclaimer link flashes the
   limitations note, and "see the bad ones" switches to the historical view.
 - A Layout item, last on the rail (the twelfth; on a phone a tile of Explore), lists every result card. Each can be shown or hidden (the main chart and Methodology always
@@ -197,7 +198,7 @@ keep separate data; use scenario export and import to move a plan between copies
   list one field at a time; "Next →" confirms the field and moves on.
 - Results wait for a pause in the input: a dragged slider redraws once it is still for 150 ms, a typed number 400 ms
   after the last keystroke (at once on Enter, Tab or releasing the slider), so typing 120000 does not redraw per digit.
-- Light and dark mode, a mobile layout (the dashboard, with an "Edit inputs" button that opens the section grid), and keyboard and screen-reader support.
+- Light and dark mode, a mobile layout (the dashboard, with an "Edit inputs" button that opens the section grid and an "Explore" button beside it that opens the goals, the tools and the other result cards), and keyboard and screen-reader support.
 - In-page MCP tools (`read_fire_projection`, `update_fire_assumptions`) for reading and changing the projection
   programmatically.
 

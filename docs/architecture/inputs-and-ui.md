@@ -759,6 +759,17 @@ render and `renderDeferred()` of both planners, never from the light render, and
 `document` (Explore rewrites its tiles' lines from it, as from the same event at the end of `renderScenarioComparison()`). Markup attributes: `data-shelf-line` on a shelf
 card's summary and on the three div cards Explore shows (the overlay, the scenario comparison, the timeline table), `data-card-when` (why a conditional card is absent) on the summary or the element of a conditional card.
 
+**No shelf on the phone (PR B, D11).** At 820 px and under no tool shelf is displayed (`.content>.tool-shelf{display:none}`,
+in an appended phone block; it beats `.tool-shelf{display:grid}` and the 520 px rule by specificity): Explore (`#exploreBtn`,
+`explore.js`) lists the shelf cards as tiles, and a tile, a link or `__test_revealCard(id)` opens one, which leaves the shelf and
+shows full width as above. Closing it puts it back on the hidden shelf, so it leaves the page. The shelf card's capture `toggle`
+listener then moves the focus (`closedOffPage`): when `isPhone()`, `phoneScreen === 'dashboard'`, the card is closed and has no
+client rects, and the focus was inside it (`document.activeElement`, read before `placeCards()`), it focuses `#exploreBtn`
+(where the card is found again) when `#dashBar` is displayed, else `#planVerdict .banner-toggle` (the review pill or the
+keyboard hides the bar), with `preventScroll`. No other close moves the focus (one closed by script with the focus elsewhere
+keeps it). A pinned card is never on a shelf and is unchanged; above 820 px the shelf shows and the card has rects, so nothing
+changes. `test_phone_first_screen.js` checks 11.x cover it.
+
 **`revealCard(id, { flash })`** is the one way a link shows a card: it shows the dashboard on a phone (`setMobileView`), opens a
 closed `<details>`, calls `placeCards()` (synchronously) and scrolls to the card with `block:'start'`, then flashes it for
 2600 ms. It returns the element, or `null` for a card that is not in the page or has `hidden` set (an absent conditional card);

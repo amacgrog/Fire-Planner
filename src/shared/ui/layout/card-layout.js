@@ -1,6 +1,7 @@
 // The result cards: the registry, their places on the page, the tool shelf, the card preferences and showing a card a link points at
 
-import { setMobileView } from './mobile-view.js';
+import { phoneScreen, setMobileView } from './mobile-view.js';
+import { isPhone } from './phone-only.js';
 import { layoutPrefs, saveLayoutPrefs } from './layout-prefs.js';
 import { render } from '#country/ui/seam-render';
 
@@ -463,6 +464,19 @@ import { render } from '#country/ui/seam-render';
     }
   }
 
+  // On the phone the tool shelf is not displayed (Explore lists its cards): a shelf card closed there goes back to the hidden
+  // shelf and leaves the page. If the focus was inside it (`active`, read before placeCards()) and the dashboard shows, it moves
+  // to #exploreBtn, where the card is found again, or to the verdict's toggle while the bar is hidden (the review pill, the
+  // keyboard), with preventScroll. Above 820 px, for an open card, or a card still displayed (pinned), nothing changes.
+  function closedOffPage(el, active) {
+    if (el.open || !isPhone() || phoneScreen !== 'dashboard' || el.getClientRects().length) return;
+    if (!active || !el.contains(active)) return;
+    const btn = document.getElementById('exploreBtn'),
+      bar = document.getElementById('dashBar');
+    const target = bar && btn && bar.getClientRects().length ? btn : document.querySelector('#planVerdict .banner-toggle');
+    if (target) target.focus({ preventScroll: true });
+  }
+
   // A pin drawn in the rail's stroke style (the header pins and the Layout list's).
   export function pinIcon() {
     const ns = 'http://www.w3.org/2000/svg';
@@ -542,8 +556,10 @@ import { render } from '#country/ui/seam-render';
       e.el.addEventListener('toggle', (ev) => {
         // A nested <details> inside the card toggles too (the event does not bubble, but a capture listener sees it).
         if (ev.target !== e.el) return;
+        const active = document.activeElement;
         placeCards();
         keepInView(e.el);
+        closedOffPage(e.el, active);
       }, { capture: true });
     }
     loadCardPrefs();

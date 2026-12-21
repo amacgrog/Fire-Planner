@@ -1,8 +1,8 @@
 // UI check (CI: `npm run test:ui`) of the result cards (input rail PR 3a), both planners: the registry, the default places
 // (the timeline table above the tools, one tool shelf), the tiles and their state lines (the claiming card's dynamic line in
 // the US), a tile opened by a click or by a script leaving the shelf for a full-width place right after it and going back
-// when closed, the focus kept on a tile's summary when it moves, every tool open (no shelf, no empty grid row) and the phone's
-// two tiles to a row, and the links that show a card (a goal answer's link, the disclaimer link, a phone section screen)
+// when closed, the focus kept on a tile's summary when it moves, every tool open (no shelf, no empty grid row), no tool shelf on the
+// phone (its cards are on Explore), and the links that show a card (a goal answer's link, the disclaimer link, a phone section screen)
 // landing on it below the sticky bars. Runs under the show-all-sections preload in CI; it acts on no sidebar field (the Strategy checkbox it
 // turns on is clicked by script), so a single run is
 //   npm run build && node test_result_cards.js
@@ -326,14 +326,13 @@ async function phoneChecks(browser, file) {
   const { ctx, page, errors } = await open(browser, file, { width: 390, height: 844 });
   // Under the show-all preload a first visit at 390 px starts on the inputs view.
   await page.evaluate(() => window.__test_phoneScreen('dashboard'));
-  const tiles = await page.evaluate(() => [...document.querySelectorAll('.tool-shelf > details')].filter((d) => d.getClientRects().length).map((d) => {
-    const r = d.getBoundingClientRect();
-    return { id: d.id, left: Math.round(r.left), top: Math.round(r.top) };
+  // The tool shelf is not displayed on the phone (Explore lists its cards; test_phone_first_screen.js check 11).
+  const shelf = await page.evaluate(() => ({
+    shelves: [...document.querySelectorAll('.content > .tool-shelf')].filter((s) => s.getClientRects().length).length,
+    closed: [...document.querySelectorAll('.tool-shelf > details:not([open])')].length,
+    closedShown: [...document.querySelectorAll('.tool-shelf > details:not([open])')].filter((d) => d.getClientRects().length).map((d) => d.id),
   }));
-  const lefts = new Set(tiles.map((t) => t.left));
-  const rows = {};
-  for (const t of tiles) rows[t.top] = (rows[t.top] || 0) + 1;
-  ok('10. 390x844: the tiles are two to a row', tiles.length >= 3 && lefts.size === 2 && Object.values(rows).every((n) => n <= 2) && tiles[0].top === tiles[1].top, tiles);
+  ok('10. 390x844: no tool shelf (its cards are on Explore)', shelf.shelves === 0 && shelf.closed > 0 && shelf.closedShown.length === 0, shelf);
   const over = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   ok('10. 390x844: no horizontal overflow', !over);
   // 7 (phone). From a section screen, a link to a card shows the dashboard with the card in view below the status bar.
