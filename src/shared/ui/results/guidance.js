@@ -11,6 +11,7 @@ import { saveInputs } from '../plans/autosave.js';
 import { movePreview } from '../plans/move-preview-snapshot.js';
 import { dismissFirstRunBanner } from '../plans/saved-plan.js';
 import { isPhone, onPhoneChange, phoneToggle, setToggleExpanded } from '../layout/phone-only.js';
+import { phoneScreen } from '../layout/mobile-view.js';
 import { currentMarketScenarioText } from './market-scenario-banner.js';
 import { stateContextFor } from './state-context.js';
 import { BASIC_IDS, GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
@@ -376,8 +377,10 @@ import { storeContext } from '#country/core/seam-storeContext';
       const chip = e.target.closest('.guidance-chip');
       if (chip && !chip.disabled) setGoal(chip.dataset.goal, chip.getAttribute('aria-pressed') !== 'true');
     });
+    // The head's toggle folds the list on the dashboard; on the phone's card screen ("Fill these in next" from Explore) the
+    // list stays open and the head does nothing (its chevron is hidden there by CSS).
     document.getElementById('guidanceCard').addEventListener('click', (e) => {
-      if (isPhone() && e.target.closest('#guidanceHeadText') && !e.target.closest('#guidanceReviewWrap')) {
+      if (isPhone() && phoneScreen !== 'card' && e.target.closest('#guidanceHeadText') && !e.target.closest('#guidanceReviewWrap')) {
         setGuidanceListOpen(!document.getElementById('guidanceCard').hasAttribute('data-open'));
       }
       if (e.target.closest('#guidanceMoreBtn')) {

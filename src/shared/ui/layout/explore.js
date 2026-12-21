@@ -5,8 +5,8 @@ import { state } from '../../core/store.js';
 import { openGoalsDialog } from '../results/goals-dialog.js';
 import { setGuidanceListOpen } from '../results/guidance.js';
 import { setOpenSection } from '../inputs/category-rail.js';
-import { cardEntries, cardLayoutSummary, cardLine, cardWhen, isCardHidden, revealCard } from './card-layout.js';
-import { phoneScreen, showPhoneScreen } from './mobile-view.js';
+import { cardEntries, cardLayoutSummary, cardLine, cardWhen, isCardHidden, placeCards } from './card-layout.js';
+import { cardScreenId, closeCardScreen, phoneScreen, showCardScreen, showPhoneScreen } from './mobile-view.js';
 import { isPhone } from './phone-only.js';
 
   // The screen itself (#exploreScreen, phoneScreen 'explore', its history entry, its back button and its focus) is
@@ -21,6 +21,8 @@ import { isPhone } from './phone-only.js';
   // The tiles are built on every arrival (paintExplore) and rebuilt on card-layout-change; every other change while Explore
   // shows (a render, the guidance job, a goal, the pop-up's close, a Reset from the top bar) rewrites the lines and the dimmed
   // state in place (refreshExploreLines), so the focused tile and the pop-up's opener stay connected.
+  // A card tile and Fill these in next open their card on the card screen (mobile-view.js showCardScreen), over Explore; Goals
+  // opens its pop-up over Explore.
 
   // The icons (the sprite in exploreScreen.html, plus the rail's i-markets and i-layout), by key or card id; a card with none
   // gets i-layout.
@@ -129,16 +131,6 @@ import { isPhone } from './phone-only.js';
     }
   }
 
-  // Focuses an element that is not a tab stop on its own (a div card's heading, the guidance list): tabindex="-1" on the phone
-  // only, removed again when it loses the focus.
-  function focusHeld(el) {
-    if (!el) return;
-    if (!el.hasAttribute('tabindex')) {
-      el.setAttribute('tabindex', '-1');
-      el.addEventListener('blur', () => el.removeAttribute('tabindex'), { once: true });
-    }
-    el.focus({ preventScroll: true });
-  }
   // A tap on a tile (a dimmed one does nothing).
   function act(tile) {
     if (tile.getAttribute('aria-disabled') === 'true') return;
@@ -147,13 +139,10 @@ import { isPhone } from './phone-only.js';
       openGoalsDialog(tile);
       return;
     }
+    // Fill these in next: the guidance card on the card screen, its list open (data-open, kept when the screen is left).
     if (key === 'fill') {
       setGuidanceListOpen(true);
-      const card = revealCard('guidanceCard');
-      if (!card) return;
-      // The head is hidden while nothing is estimated: the list (its one line) takes the focus.
-      if (card.hasAttribute('data-none')) focusHeld(document.getElementById('guidanceList'));
-      else document.getElementById('guidanceHeadText')?.focus({ preventScroll: true });
+      showCardScreen('guidanceCard', 'Fill these in next', 'fill');
       return;
     }
     // Layout: the Layout section's screen, its back button "‹ Explore" (mobile-view.js's sectionFrom).
@@ -162,10 +151,14 @@ import { isPhone } from './phone-only.js';
       showPhoneScreen('section');
       return;
     }
-    const el = revealCard(key);
-    if (!el) return;
-    if (el.tagName === 'DETAILS') el.querySelector(':scope > summary')?.focus({ preventScroll: true });
-    else focusHeld(el.querySelector(':scope > .result-head h2'));
+    // A card: opened (a <details> card) and placed at once, so it is a direct child of .content (not on the hidden shelf), then
+    // shown alone on the card screen. No scroll, no flash, no change of the card preferences. (While the chart is expanded
+    // placeCards() does nothing, but Explore cannot be reached then.)
+    const e = cardEntries().find((x) => x.id === key);
+    if (!e || e.el.hidden) return;
+    if (e.el.tagName === 'DETAILS' && !e.el.open) e.el.open = true;
+    placeCards();
+    showCardScreen(key, e.title);
   }
 
   // Called once from main.js, right after wirePhoneInputs().
@@ -177,6 +170,15 @@ import { isPhone } from './phone-only.js';
     for (const type of ['card-lines-change', 'guidance-change', 'goals-dialog-close']) {
       document.addEventListener(type, () => {
         if (showing()) refreshExploreLines();
+      });
+    }
+    // The card the card screen shows went away (Undo or Reset flipped its `hidden`, or the page went back to example mode,
+    // where the guidance card is hidden): back to Explore.
+    for (const type of ['card-lines-change', 'guidance-change']) {
+      document.addEventListener(type, () => {
+        if (!isPhone() || phoneScreen !== 'card') return;
+        const el = document.getElementById(cardScreenId());
+        if (!el || el.hidden || (el.id === 'guidanceCard' && exampleMode())) closeCardScreen();
       });
     }
     // A hide or a reset of the layout changes the list of tiles: rebuilt, the focus kept on the same key while it is there.

@@ -1,6 +1,6 @@
 // The result cards: the registry, their places on the page, the tool shelf, the card preferences and showing a card a link points at
 
-import { phoneScreen, setMobileView } from './mobile-view.js';
+import { cardScreenId, closeCardScreen, phoneScreen, setMobileView } from './mobile-view.js';
 import { isPhone } from './phone-only.js';
 import { layoutPrefs, saveLayoutPrefs } from './layout-prefs.js';
 import { render } from '#country/ui/seam-render';
@@ -559,6 +559,9 @@ import { render } from '#country/ui/seam-render';
       e.el.addEventListener('toggle', (ev) => {
         // A nested <details> inside the card toggles too (the event does not bubble, but a capture listener sees it).
         if (ev.target !== e.el) return;
+        // Closed by its own summary on the phone's card screen: back to Explore (the screen change closes nothing more, and
+        // the placement below puts the card back on the hidden shelf).
+        if (isPhone() && phoneScreen === 'card' && ev.target.id === cardScreenId() && !e.el.open) closeCardScreen();
         const active = document.activeElement;
         placeCards();
         // A card closed on the phone went back to the hidden shelf (no rects): nothing to keep in view.
@@ -566,6 +569,13 @@ import { render } from '#country/ui/seam-render';
         closedOffPage(e.el, active);
       }, { capture: true });
     }
+    // Leaving the phone's card screen: a shelf card it showed that is not pinned is closed, which puts it back on the hidden
+    // shelf (its `toggle`, above, places it; phoneScreen is no longer 'card' by then); any other card is left as it is.
+    document.addEventListener('phone-screen-change', (ev) => {
+      if (ev.detail?.from !== 'card') return;
+      const e = entryOf(ev.detail.card);
+      if (e && e.shelf && e.el.tagName === 'DETAILS' && e.el.open && !pinnedIds().includes(e.id)) e.el.open = false;
+    });
     loadCardPrefs();
     placeCards();
     refreshShelfLines();

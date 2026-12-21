@@ -154,9 +154,9 @@ keep separate data; use scenario export and import to move a plan between copies
   scrolled away. The phone's top bar is one row: the title, Undo and a ⋯ menu that holds Get started, Light/Dark, the dollar view
   (real or future dollars), Print report, Export CSV and Reset. On a phone the goals are picked in a pop-up from "Goals ✎" above
   their answers, and each answer is one line until tapped. Beside "Edit inputs" an "Explore" button opens a grid of tiles:
-  Goals (the goals pop-up), Fill these in next (opens the list on the dashboard), and each result card (the tool cards, the
-  scenario comparison and overlay, the timeline table), which opens that card on the dashboard; a dimmed tile says when its
-  card shows. Its last tile, Layout, opens the Layout list on a screen of its own, whose "‹ Explore" returns to Explore. "Fill these in next" is one line ("Fill in next (23 of 47) ▾ · Review →"); a tap on it opens the list. The four
+  Goals (the goals pop-up), Fill these in next, and each result card (the tool cards, the scenario comparison and overlay,
+  the timeline table), each of which opens that card alone on a screen of its own, scrollable, with "‹ Explore" at the top
+  (the back gesture works too); a dimmed tile says when its card shows. Its last tile, Layout, opens the Layout list on a screen of its own, whose "‹ Explore" returns to Explore. "Fill these in next" is one line ("Fill in next (23 of 47) ▾ · Review →"); a tap on it opens the list. The four
   headline tiles sit two to a row, each a short name, its figure and at most "16% funded"; a tap on a tile shows its detail
   (the full name, the sub lines and the withdrawal-rate box) in a row right under it. The chart's view buttons stay one row; its other
   options (the comparison, log scale, the style, the x-axis) fold behind "Chart options", its subtitle is one line until tapped,
@@ -166,8 +166,8 @@ keep separate data; use scenario export and import to move a plan between copies
 - The results below the tiles: the analysis cards (the bracket search, Market scenario, the Cash flow diagram and Methodology, plus, in the US, When to claim Social
   Security and the plan optimizer) sit as small tiles on one tools shelf, each with a short state line, under the retirement timeline table.
   Opening a tile draws that tool full width right below the shelf, and closing it puts the tile back; a tile that opens or closes out of
-  view is scrolled into view. On a phone there is no shelf: the tools are on Explore, a tool opened from its tile shows full width on
-  the dashboard, and closing it takes it off the page (Explore opens it again). A link to a card (a goal answer, the disclaimer link, "see the bad ones") takes you to what it names, landing
+  view is scrolled into view. On a phone there is no shelf: the tools are on Explore, a tool opened from its tile shows alone on a
+  screen of its own, and going back (or closing it) returns to Explore. A link to a card (a goal answer, the disclaimer link, "see the bad ones") takes you to what it names, landing
   below the bars that stay at the top of the page: a goal answer's link opens and flashes the card, the disclaimer link flashes the
   limitations note, and "see the bad ones" switches to the historical view.
 - A Layout item, last on the rail (the twelfth; on a phone a tile of Explore), lists every result card. Each can be shown or hidden (the main chart and Methodology always

@@ -585,8 +585,8 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   field plus each `mcp: true` entry), so a new field needs no MCP edit. A number entry's `min` / `max` are its MCP limits
   (`mcpAccepts`). After its writes the tool runs the `onInput` / `onChange` hook of each field it wrote (a rejected value
   runs none), after all the writes, so MCP goes through the same clamps as typing.
-- The phone layout (820 px and under) is four screens, the dashboard, the section grid, one section and Explore
-  (`#appBody[data-phone-screen]`, with `#workspace[data-mobile-view]` as the switch the CSS reads; "The phone's screens"
+- The phone layout (820 px and under) is five screens, the dashboard, the section grid, one section, Explore and one result
+  card (`#appBody[data-phone-screen]`, with `#workspace[data-mobile-view]` as the switch the CSS reads; "The phone's screens"
   below): not part of `state` or a scenario export, and not saved. Canvas-based charts measure their container via
   `getBoundingClientRect()`, which is zero/stale while hidden, so showing the dashboard always calls `render()` again to
   get a correctly-sized redraw.
@@ -761,8 +761,8 @@ card's summary and on the three div cards Explore shows (the overlay, the scenar
 
 **No shelf on the phone (PR B, D11).** At 820 px and under no tool shelf is displayed (`.content>.tool-shelf{display:none}`,
 in an appended phone block; it beats `.tool-shelf{display:grid}` and the 520 px rule by specificity): Explore (`#exploreBtn`,
-`explore.js`) lists the shelf cards as tiles, and a tile, a link or `__test_revealCard(id)` opens one, which leaves the shelf and
-shows full width as above. Closing it puts it back on the hidden shelf, so it leaves the page. The shelf card's capture `toggle`
+`explore.js`) lists the shelf cards as tiles, and a tile (on its own card screen, "The card screen" below), a link or
+`__test_revealCard(id)` opens one, which leaves the shelf and shows full width as above. Closing it puts it back on the hidden shelf, so it leaves the page. The shelf card's capture `toggle`
 listener then moves the focus (`closedOffPage`): when `isPhone()`, `phoneScreen === 'dashboard'`, the card is closed and has no
 client rects, and the focus was inside it (`document.activeElement`, read before `placeCards()`), it focuses the first
 displayed of `#exploreBtn` (where the card is found again), `#planVerdict .banner-toggle` (the review pill or the keyboard
@@ -1070,9 +1070,9 @@ open section waits its full 30 s timeout: open the section first (`__test_openSe
 
 *Hooks* (`src/shared/ui/install-test-hooks.js`): `__test_revealField(id)`; `__test_openSection(key | null)` (opens a
 section or closes the panel; on the phone also shows the section's screen, or the dashboard for `null`);
-`__test_inputSection()` (`{ open, last, showAll, phone }`); `__test_phoneScreen('dashboard' | 'grid' | 'section' | 'explore')`.
+`__test_inputSection()` (`{ open, last, showAll, phone }`); `__test_phoneScreen('dashboard' | 'grid' | 'section' | 'explore' | 'card')` (`'card'` with no card shown is Explore).
 
-**The phone's screens** (`src/shared/ui/layout/mobile-view.js`, 820 px and under). The page is one of four screens,
+**The phone's screens** (`src/shared/ui/layout/mobile-view.js`, 820 px and under). The page is one of five screens,
 `phoneScreen`, written to `#appBody[data-phone-screen]`: the **dashboard** (the results, with a fixed bottom bar, `#dashBar`
 (`class="dash-bar phone-bar"`), of two equal buttons: "Edit inputs", `#editInputsBtn`, blue, and "Explore", `#exploreBtn`, the
 card colour with a blue border and text; PR B, D1), the **grid** (the rail as eleven tiles, one per section, under a header with "‹ Results" (`#gridBackBtn`, back to the
@@ -1083,20 +1083,22 @@ shown from Explore; PR B, D10), the section's name, the search bar, and a fixed 
 `exploreScreen.html`, a `<nav>` after the rail inside `.app-body`: "‹ Results" (`#exploreBackBtn`, back to the dashboard), the
 title `#exploreTitle` and a two-column grid of tiles, `#exploreTiles`, filled by `src/shared/ui/layout/explore.js`
 (`wireExplore()`, wired right after `wirePhoneInputs()`); it replaces `<main>` as the grid does; the partial's sprite holds
-`i-explore` and the tiles' icons; `#dashBar` and `#exploreScreen` are `display:none` above 820 px). The three back buttons (`#gridBackBtn`, `#panelBackBtn`, `#exploreBackBtn`) are labelled and 40 px tall (the phone
-clean-up, 2026-12-20; before it they were a bare 34 px "‹", and the header held a Results button). `#workspace[data-mobile-view]` stays the switch the CSS reads (`dashboard`, or
+`i-explore` and the tiles' icons; `#dashBar` and `#exploreScreen` are `display:none` above 820 px) and one **card** (a card
+tile's screen over Explore: one result card alone under a sticky "‹ Explore" head, `#cardScreenHead`; the addendum, E1, below). The three back buttons (`#gridBackBtn`, `#panelBackBtn`, `#exploreBackBtn`) are labelled and 40 px tall (the phone
+clean-up, 2026-12-20; before it they were a bare 34 px "‹", and the header held a Results button); the card screen's `#cardBackBtn` is a fourth. `#workspace[data-mobile-view]` stays the switch the CSS reads (`dashboard` for the dashboard and the card screen, or
 `inputs` for the grid, a section and Explore: PR B, D2), so code or a test that sets it by hand still shows the panel. `phoneScreen` is not
 saved: every load starts on the dashboard, a first visit included.
 
 - `showPhoneScreen(screen, { push, focus })` shows a screen **synchronously** (the callers that go to the dashboard scroll
-  to a card in the same tick) and returns at once when it is already showing. Showing the dashboard calls `render()` (the
-  charts measure 0 while `.content` is hidden); every switch re-measures the sticky offsets and scrolls the window to the
+  to a card in the same tick) and returns at once when it is already showing. Showing the dashboard or the card screen calls
+  `render()` (the charts measure 0 while `.content` is hidden); every switch re-measures the sticky offsets and scrolls the window to the
   top, the dashboard included (phone first screen, owner: Results, the back gesture and the status bar tap land on the
   verdict; the status bar tap's `scrollIntoView` and `revealCard`'s scroll run after it). So a window narrowed across 820 px
   from a section (`layout-listeners.js` shows the dashboard) also lands at scroll 0. On the way back to the dashboard
   `plan-status-bar.js` corrects the bar's stale `.verdict-in-view` and rebuilds its observer (the first screen, above). `'section'` with no open section shows the grid. Once the screen changed (after
   `data-phone-screen` is written, above 820 px too) it dispatches `phone-screen-change` on `document`, `detail: { screen,
-  from }` (the ⋯ menu closes on it; the back gesture changes the screen with no click).
+  from, card }` (`card`: the id of the card shown on the card screen being entered or left, else null; the ⋯ menu closes on
+  it, `card-layout.js` closes a shelf card the card screen showed; the back gesture changes the screen with no click).
 - **The phone-only helpers** (`src/shared/ui/layout/phone-only.js`): `PHONE_QUERY` (`'(max-width:820px)'`), `isPhone()` and
   `onPhoneChange(fn)` (one `change` listener on a query list made in the call, so nothing runs at load).
 - **The one-row top bar and the ⋯ menu** (`src/shared/ui/layout/topbar-menu.js`, `wireTopbarMenu()`, wired right after
@@ -1127,7 +1129,7 @@ saved: every load starts on the dashboard, a first visit included.
   screen, else the grid). `switchToDashboardTab()` leaves the grid or a section for the dashboard.
 - **Explore** is a depth-1 history entry, `{ fp: 'explore', depth: 1 }`, like the grid (PR B, D3): `#exploreBtn` shows it and
   focuses `#exploreTitle`; `#exploreBackBtn` and the back gesture return to the dashboard and focus `#exploreBtn` (D4: a
-  return to the dashboard from Explore, or from a section screen opened from Explore, focuses `#exploreBtn`; every other return `#editInputsBtn`). `back(target)` serves both
+  return to the dashboard from Explore, from the card screen, or from a section screen opened from Explore, focuses `#exploreBtn`; every other return `#editInputsBtn`). `back(target)` serves both
   depth-1 screens alike: from a depth-2 screen it steps the history back one entry, else it rewrites the entry in place. Every
   listener in `explore.js` acts only while `isPhone()`: `showPhoneScreen` dispatches `phone-screen-change` above 820 px too
   (`__test_phoneScreen('explore')` at 1280). A window widened across 820 px on Explore gives the desktop back unchanged;
@@ -1149,19 +1151,52 @@ saved: every load starts on the dashboard, a first visit included.
   on `card-lines-change` (the end of `refreshShelfLines()` and of `renderScenarioComparison()`), `guidance-change` and
   `goals-dialog-close` (`closeGoalsDialog()` dispatches it after the focus is back on the opener); `card-layout-change` rebuilds
   and puts the focus back on the tile with the focused key. A tap (one delegated `click` on `#exploreTiles`, phone only): Goals
-  calls `openGoalsDialog(tile)` (the pop-up over Explore; Escape returns to the tile); Fill these in next calls
-  `setGuidanceListOpen(true)` then `revealCard('guidanceCard')` (`#guidanceCard` has the phone's scroll margin beside `.metrics`)
-  and focuses `#guidanceHeadText`, or `#guidanceList` under `data-none` (D12); a card tile calls `revealCard(id)` and focuses the
-  card's `<summary>`, or a div card's `.result-head h2` (D13). The list and the heading get `tabindex="-1"` by script only then,
-  removed again on `blur`, and every focus is `preventScroll` (the smooth scroll is `revealCard's`). The **Layout** tile calls
+  calls `openGoalsDialog(tile)` (the pop-up over Explore; Escape returns to the tile; E4); Fill these in next calls
+  `setGuidanceListOpen(true)` then `showCardScreen('guidanceCard', 'Fill these in next', 'fill')` (E3); a card tile opens a `<details>`
+  card (`el.open = true`) and calls `placeCards()` at once, as `revealCard` does, so the card is a direct child of `.content`
+  before `showCardScreen(id, title)` (E2: no `revealCard`, no scroll, no flash, no change of the card preferences; while the
+  chart is expanded `placeCards()` does nothing, but Explore cannot be reached then). The addendum replaced PR B's D12 and D13
+  (a tile went to the dashboard, scrolled to its card and flashed it). The **Layout** tile calls
   `setOpenSection('layout', { openLone: true })` then `showPhoneScreen('section')`: the Layout section's screen, a depth-2 entry
   above Explore's (D10).
+- **The card screen** (the addendum, E1-E3; owner, 2026-12-21: a card opens as a scrollable pop-up, not by scrolling the
+  dashboard). `phoneScreen` `'card'`, a depth-2 history entry above Explore's. The markup is `#cardScreenHead` (both shells, the
+  first child of `<section class="content">`, before the banners: `placeCards` touches only what follows `.metrics-primary`;
+  a sticky grid item of `.workspace` would not stick): `#cardBackBtn` ("‹ Explore", `aria-label="Back to Explore"`) and the
+  title `#cardScreenTitle` (`tabindex="-1"`). It is `display:none` everywhere (a base rule) but the card screen. The card is
+  **not moved**: `showCardScreen(id, name)` (`mobile-view.js`) sets `cardShown`, writes the title, adds the class
+  `phone-card-shown` to the card and shows the screen; the CSS (the appended 820 px block) shows the dashboard view and hides
+  every other child of `.content`, the status bar, `#dashBar` and Explore; the head is a sticky flex row (`top:
+  var(--mobile-sticky-h)`, which is 0 there: the status bar is hidden) whose title ellipsizes. Arriving renders (a card hidden
+  until now draws at its width), scrolls to the top and focuses `#cardScreenTitle`; entering and leaving call `quietContent()`
+  (`.content` is `aria-live`). `cardScreenId()` reads `cardShown`; `closeCardScreen()` is `back('explore')` while the card
+  screen shows. `'card'` with no card shown becomes `'explore'` (a forward `popstate`, `__test_phoneScreen('card')`).
+  **Leaving** (`from === 'card'`, above 820 px too): the class goes, `cardShown` becomes null, and the `phone-screen-change`
+  detail names the card; `card-layout.js` then closes a `<details>` shelf card that is not pinned (`el.open = false`), which
+  puts it back on the hidden shelf (its `toggle` places it; by then `phoneScreen` is no longer `'card'`); the timeline table
+  and a pinned card are left as they are. Back on Explore the focus goes to the tile that opened it (`showCardScreen`'s third argument, the card's id or `fill`); back on the dashboard (a status
+  bar tap, a toast, a `revealCard` link: `back('dashboard')`, `history.go(-2)`) to `#exploreBtn`. **History:** `#cardBackBtn`
+  and the back gesture go to Explore (one step), a second back gesture to the dashboard. **A section opened from the card
+  screen** (a guidance row, Review, the claiming card's "Go to the field →", the bracket search's reveal buttons:
+  `revealField()` → `setMobileView('inputs')`) **replaces** the card's entry (`replaceState`, no push), so the stack is
+  dashboard, Explore, section: `sectionFrom` is `'explore'`, "‹ Explore" goes back one step and Results two. **The card closed
+  by its own summary** on the card screen (`card-layout.js`'s `toggle` listener) calls `closeCardScreen()`. **The card going
+  away** (Undo or Reset flip its `hidden`, or example mode hides the guidance card): `explore.js`'s `card-lines-change` /
+  `guidance-change` listener calls `closeCardScreen()`. **Fill these in next** on its screen shows the list (`data-open`); the
+  head's toggle does nothing there (`guidance.js`'s click listener skips it while `phoneScreen === 'card'`; CSS hides its ▾),
+  and leaving keeps `data-open`. **Hidden cards** (E6): `.app-body[data-phone-screen="card"] .phone-card-shown.card-user-hidden`
+  is `display:block!important` (it beats `.card-user-hidden`), so a card the person hid is shown without a change of the
+  preference, and the scenario comparison's two renderers draw a hidden card while it is `phone-card-shown` (set before the
+  render). **The crossing:** a window widened past 820 px on the card screen shows the dashboard (`layout-listeners.js`,
+  `push: false, focus: false`; the leaving clean-up runs, so the desktop is unchanged; the stale history entry is the known
+  crossing hole). Above 820 px nothing of it is displayed or called (E7). The top disclaimer link stays visible: with
+  Methodology shown, its tap leaves the card screen (the card closes) and `revealCard` reopens it on the dashboard (accepted).
 - **Layout lives on Explore on the phone** (PR B, D10). The grid's Layout tile (the rail's `button[data-cat="layout"]`) is
   `display:none` at 820 px and under by CSS (`.input-rail button[data-cat="layout"]`, appended after the 820 px block: the same
   specificity as `.input-rail button[data-cat]{display:flex}`, so it wins by its later place; its `hidden` attribute stays
   `category-rail.js`'s), so the grid shows eleven tiles in rows of 4, 4 and 3. Above 820 px the rail's Layout item is unchanged.
   `mobile-view.js` keeps `sectionFrom` (`'grid'` or `'explore'`), written by `showPhoneScreen` when a section screen is shown
-  (`'explore'` when it came from Explore: the Layout tile, or a `revealField()` while Explore shows; else `'grid'`). The back
+  (`'explore'` when it came from Explore or the card screen: the Layout tile, or a `revealField()` while either shows; else `'grid'`). The back
   button's name (`#panelBackBtn .panel-back-name`, a span beside the `aria-hidden` arrow, the arrow's size rule narrowed to
   `span[aria-hidden]` and `.panel-title .panel-back-name` taking the button's size and colour over `.panel-title span`) reads
   "Explore" or "All sections" accordingly, and the button and the `input-section-empty` handler call `back(sectionFrom)`.

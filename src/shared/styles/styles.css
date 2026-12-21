@@ -370,6 +370,8 @@
     /* A card the person hid (the card preferences, card-layout.js): a class, never the `hidden` attribute, which the renderers
        own. !important so it also beats #mainChartCard's own display rules. */
     .card-user-hidden{display:none!important}
+    /* The phone's card screen head (the addendum, E1): displayed on the card screen only (the 820 px block at the end). */
+    .card-screen-head{display:none}
     /* The header pin (card-layout.js): in a div card's .result-head (the main chart's beside its toolbar buttons), in an open
        <details> card at its top right (a closed one does not render it: no control on a tile or a closed bar). The cards are
        positioned for it with z-index auto (no stacking context: the status bar, the rail, the top bar and the chart's tooltip
@@ -543,3 +545,17 @@
        shows full width; a closed one goes back to the hidden shelf. Beats .tool-shelf{display:grid} and the 520 px rule by
        specificity. */
     @media(max-width:820px){.content>.tool-shelf{display:none}}
+    /* The phone's card screen (the addendum, E1-E3; mobile-view.js showCardScreen): one result card alone, over Explore, with a
+       sticky "‹ Explore" head (#cardScreenHead, the first child of .content). The card stays where it is in .content (no DOM
+       move): the dashboard view shows and every other child of .content, the status bar, #dashBar and Explore are hidden. A card
+       the person hid on the desktop is shown here without changing the preference (it beats .card-user-hidden's !important).
+       On "Fill these in next" the head's toggle does nothing (guidance.js): its chevron goes. */
+    @media(max-width:820px){
+      .app-body[data-phone-screen="card"] .content>:not(.phone-card-shown):not(#cardScreenHead),.app-body[data-phone-screen="card"] .plan-status-bar,.app-body[data-phone-screen="card"] #dashBar,.app-body[data-phone-screen="card"] .explore-screen{display:none}
+      .app-body[data-phone-screen="card"] .phone-card-shown.card-user-hidden{display:block!important}
+      .app-body[data-phone-screen="card"] #cardScreenHead{display:flex;flex-wrap:nowrap;align-items:center;gap:10px;position:sticky;top:var(--mobile-sticky-h,0px);z-index:5;background:var(--paper);padding:12px 14px;margin:0 0 8px}
+      #cardScreenTitle{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0;font-size:1rem;letter-spacing:-.01em;color:var(--ink2)}
+      #cardScreenTitle:focus{outline:none}
+      .app-body[data-phone-screen="card"] #guidanceHeadText{cursor:default}
+      .app-body[data-phone-screen="card"] #guidanceHeadText::after{content:none}
+    }

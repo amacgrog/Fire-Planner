@@ -1,7 +1,7 @@
 // Layout listeners: the panel's open / close redraw, resize and viewport handlers
 
 import { applySections, isPanelDocked } from '../inputs/category-rail.js';
-import { showPhoneScreen, syncPhoneBar } from './mobile-view.js';
+import { phoneScreen, showPhoneScreen, syncPhoneBar } from './mobile-view.js';
 import { syncKeyboardInset, syncPanelMaxHeight, syncTopbarHeight } from './layout-metrics.js';
 import { syncStatusBarObserver, syncStatusBarPlace } from '../results/plan-status-bar.js';
 import { render } from '#country/ui/seam-render';
@@ -43,10 +43,12 @@ import { render } from '#country/ui/seam-render';
       // The open section is one value for both widths. Above 820 px the rail is always on screen; at 820 px and under groups
       // are hidden only on a section screen, whose header leads back to the grid. A window narrowed across 820 px lands on
       // the dashboard (the open section is kept, and is the panel's again when it widens), except under the test-only
-      // show-all global, whose scripts narrow a desktop page to act on a field.
+      // show-all global, whose scripts narrow a desktop page to act on a field. A window widened across 820 px on the phone's
+      // card screen leaves it (the card's class goes and a shelf card closes), so the desktop shows as it was.
       applySections();
       const docked = isPanelDocked();
       if (wasDocked && !docked && globalThis.__testShowAllSections !== true) showPhoneScreen('dashboard', { push: false, focus: false });
+      if (!wasDocked && docked && phoneScreen === 'card') showPhoneScreen('dashboard', { push: false, focus: false });
       wasDocked = docked;
       syncPhoneBar();
     });
