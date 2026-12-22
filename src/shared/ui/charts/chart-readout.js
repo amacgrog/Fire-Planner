@@ -4,6 +4,8 @@
   const AFTER_TOUCH_MS = 1000;
   // How far down or up a finger has to go before a page scroll is its doing.
   const SCROLL_MOVE = 6;
+  // The readout's own padding (both readouts are made with it).
+  const PADDING = '8px 10px';
 
   // Calls show(point, touch) for a mouse move or one finger down or sliding (point: clientX, clientY), and hide() when the mouse
   // leaves, the finger lifts, the page scrolls under it or a second finger lands.
@@ -66,12 +68,20 @@
     st.whiteSpace = 'nowrap';
     st.fontSize = '.72rem';
     st.lineHeight = '1.55';
+    st.padding = PADDING;
     st.left = '0px';
     if (tip.offsetWidth > room) {
       st.whiteSpace = 'normal';
       st.maxWidth = room + 'px';
       st.fontSize = '.66rem';
       st.lineHeight = '1.3';
+      st.padding = '6px 7px';
+      // A wide font wraps more lines: smaller steps until it ends inside the chart, down to a size still readable.
+      for (const size of ['.63rem', '.6rem', '.57rem']) {
+        if (tip.offsetHeight <= height) break;
+        st.fontSize = size;
+        st.lineHeight = '1.2';
+      }
     }
     st.left = (onLeft ? width - 4 - tip.offsetWidth : 4) + 'px';
     st.top = Math.max(0, Math.min(y - 12, height - tip.offsetHeight - 2)) + 'px';
@@ -81,6 +91,7 @@
     tip.style.whiteSpace = 'nowrap';
     tip.style.fontSize = '.72rem';
     tip.style.lineHeight = '1.55';
+    tip.style.padding = PADDING;
     tip.style.boxSizing = '';
     tip.style.width = '';
     tip.style.maxWidth = maxWidth;

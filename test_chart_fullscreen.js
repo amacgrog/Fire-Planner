@@ -96,6 +96,10 @@ async function run(browser, file) {
   await t.page.evaluate(() => document.querySelector('.chart-wrap').scrollIntoView({ block: 'center' }));
   await settle(t.page);
   await checkTouch(t, us + ' normal cash flow', 'cashFlowTooltip');
+  // The same with a wide font (a phone's own font, or CI's): the readout wraps more and still ends inside the chart.
+  const wide = await t.page.addStyleTag({ content: '#cashFlowTooltip{font-family:Verdana,"DejaVu Sans",sans-serif}' });
+  await checkTouch(t, us + ' normal cash flow, wide font', 'cashFlowTooltip');
+  await wide.evaluate((e) => e.remove());
   // A double-tap outside full screen changes nothing.
   await doubleTap(t.page, await plotPoint(t.page, 0.5));
   o = await parts(t.page);
