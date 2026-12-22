@@ -11,6 +11,7 @@ import { saveInputs } from '../plans/autosave.js';
 import { movePreview } from '../plans/move-preview-snapshot.js';
 import { dismissFirstRunBanner } from '../plans/saved-plan.js';
 import { isPhone, onPhoneChange, phoneToggle, setToggleExpanded } from '../layout/phone-only.js';
+import { phoneScreen } from '../layout/mobile-view.js';
 import { currentMarketScenarioText } from './market-scenario-banner.js';
 import { stateContextFor } from './state-context.js';
 import { BASIC_IDS, GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
@@ -366,6 +367,20 @@ import { storeContext } from '#country/core/seam-storeContext';
 
   export function wireGuidance() {
     phoneToggle(document.getElementById('guidanceHeadText'), { controls: 'guidanceList' });
+    // On the phone's card screen ("Fill these in next" from Explore) the list stays open and the head is not a toggle: its
+    // role, tab stop, aria-expanded and aria-controls go while the card screen shows the guidance card, and come back when it
+    // is left (phoneToggle re-applies them for the width it lands on; on the phone aria-expanded follows data-open, kept).
+    document.addEventListener('phone-screen-change', (e) => {
+      const { screen, from, card } = e.detail || {};
+      if (card !== 'guidanceCard') return;
+      const head = document.getElementById('guidanceHeadText');
+      if (screen === 'card') {
+        for (const a of ['role', 'tabindex', 'aria-expanded', 'aria-controls']) head.removeAttribute(a);
+      } else if (from === 'card') {
+        phoneToggle(head, { controls: 'guidanceList' });
+        setToggleExpanded(head, document.getElementById('guidanceCard').hasAttribute('data-open'));
+      }
+    });
     // Removed outright: crossing to the desktop, isPhone() is already false, so setGuidanceListOpen would leave data-open on.
     onPhoneChange(() => {
       document.getElementById('guidanceCard').removeAttribute('data-open');
@@ -376,8 +391,10 @@ import { storeContext } from '#country/core/seam-storeContext';
       const chip = e.target.closest('.guidance-chip');
       if (chip && !chip.disabled) setGoal(chip.dataset.goal, chip.getAttribute('aria-pressed') !== 'true');
     });
+    // The head's toggle folds the list on the dashboard; on the phone's card screen ("Fill these in next" from Explore) the
+    // list stays open and the head does nothing (its chevron is hidden there by CSS).
     document.getElementById('guidanceCard').addEventListener('click', (e) => {
-      if (isPhone() && e.target.closest('#guidanceHeadText') && !e.target.closest('#guidanceReviewWrap')) {
+      if (isPhone() && phoneScreen !== 'card' && e.target.closest('#guidanceHeadText') && !e.target.closest('#guidanceReviewWrap')) {
         setGuidanceListOpen(!document.getElementById('guidanceCard').hasAttribute('data-open'));
       }
       if (e.target.closest('#guidanceMoreBtn')) {

@@ -1,6 +1,6 @@
 // UI check of the phone's first screen (the phone first-screen declutter, PR A), both planners at phone widths: the top bar in
 // one row with its ⋯ menu (checks 1.x); the status bar hidden while the verdict shows, the retire ages in the verdict
-// (checks 2.x); the goal chips in a pop-up opened by "Goals ✎", the goal answers one line each (checks 3.x); "Fill these in next" in one line (checks 4.x); the metric tiles two to a row, compact, each tile's detail in a row of its own behind a tap (checks 5.x); the chart card's secondary controls behind "Chart options", its subtitle one line, the view toggle in one row and the plot's pads (checks 6.x); the first screen's target, the widths and the unchanged desktop (checks 7.x). Not preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real first visit, which starts on the dashboard. Not in HOLD_OFF: a check that reads the guidance card, the
+// (checks 2.x); the goal chips in a pop-up opened by "Goals ✎", the goal answers one line each (checks 3.x); "Fill these in next" in one line (checks 4.x); the metric tiles two to a row, compact, each tile's detail in a row of its own behind a tap (checks 5.x); the chart card's secondary controls behind "Chart options", its subtitle one line, the view toggle in one row and the plot's pads (checks 6.x); the first screen's target, the widths and the unchanged desktop (checks 7.x). PR B (Explore): the dashboard's two-button bar (Edit inputs and Explore) and the Explore screen, its history, focus, cover and crossing (checks 8.x). Explore's tiles: Goals, Fill these in next and the result cards (dimmed while absent, listed when the person hid them), their lines, taps (a card on its own screen) and focus (checks 9.x). Layout is not on the phone: the grid of eleven tiles, no Layout tile on Explore, a section from Explore and its history and focus (checks 10.x). The tool shelf is not shown on the phone, a closed card leaves the page and the focus goes to Explore (checks 11.x). A card opens on its own screen from Explore: alone under a sticky "‹ Explore" head, its history, focus, a section from it, the card going away, the crossing and the stale forward entry (checks 13.x). The dashboard's bar on the card screen (its Explore and Edit inputs and their history) and an unpin on the phone taking an open card off the dashboard and leaving one open on its card screen, and a jump after a crossing (checks 14.x). ↑ ↓ beside each pin on the dashboard while two or more cards are pinned (checks 15.x). Not preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real first visit, which starts on the dashboard. Not in HOLD_OFF: a check that reads the guidance card, the
 // goal answers or the chips calls __test_flushGuidance() after __test_flushRender().
 // In CI through `npm run test:ui`; run alone with `npm run build && node test_phone_first_screen.js`.
 const { chromium } = require('playwright');
@@ -1590,6 +1590,1076 @@ async function check7(browser, file) {
   await closePage(context, errors, `${file}, 7.3`);
 }
 
+// --- Check 8: the dashboard's two-button bar and the Explore screen (B1) ---
+
+// Waits until the phone shows a screen (the test hook's phoneScreen), or until the history's own entry names it (the back
+// steps are asynchronous). entryIs is asserted only on a path made by the screens' own buttons and the back gesture.
+const screenIs = (page, s) => until(page, (x) => window.__test_inputSection().phone === x, s);
+const entryIs = (page, s) => until(page, (x) => history.state && history.state.fp === x, s);
+// The tiles of #exploreTiles (Task 2 builds them): key, dimmed, name, line and box.
+const tiles = (page) => page.evaluate(() => [...document.querySelectorAll('#exploreTiles .explore-tile')].map((t) => {
+  const r = t.getBoundingClientRect(), name = t.querySelector('[id^="exploreName-"]'), line = t.querySelector('[id^="exploreLine-"]');
+  return { key: t.dataset.explore, off: t.getAttribute('aria-disabled') === 'true', name: name ? name.textContent.trim() : '', line: line ? line.textContent.trim() : '', left: r.left, top: r.top, height: r.height };
+}));
+
+// 8.1 at one width: the bar and its two buttons, side by side, equal, 44 px, inside the window, each label on one line.
+async function dashBarAt(page, width) {
+  const b = await page.evaluate(() => {
+    const bar = document.getElementById('dashBar');
+    const one = (id) => {
+      const el = document.getElementById(id);
+      if (!el) return null;
+      const r = el.getBoundingClientRect(), cs = getComputedStyle(el), icon = el.querySelector('.rail-icon');
+      const text = [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+      let label = 0, labelH = 0;
+      if (text) { const rg = document.createRange(); rg.selectNodeContents(text); const lr = rg.getBoundingClientRect(); label = lr.width; labelH = lr.height; }
+      const lh = cs.lineHeight === 'normal' ? parseFloat(cs.fontSize) * 1.2 : parseFloat(cs.lineHeight);
+      const room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (icon ? icon.getBoundingClientRect().width : 0) - parseFloat(cs.columnGap || cs.gap || 0);
+      return { shown: el.checkVisibility(), top: r.top, left: r.left, right: r.right, width: r.width, height: r.height, sw: el.scrollWidth, cw: el.clientWidth, label, labelH, lh, room };
+    };
+    const br = bar ? bar.getBoundingClientRect() : null;
+    return {
+      bar: bar ? bar.checkVisibility() : null, barTop: br && br.top, win: window.innerWidth, winH: window.innerHeight,
+      edit: one('editInputsBtn'), explore: one('exploreBtn'),
+      barH: document.documentElement.style.getPropertyValue('--phone-bar-h'),
+    };
+  });
+  const e = b.edit, x = b.explore;
+  ok(`8.1 #dashBar is displayed (${width} px)`, b.bar === true, b.bar);
+  ok(`8.1 #editInputsBtn and #exploreBtn are displayed (${width} px)`, !!e && !!x && e.shown && x.shown, { e, x });
+  if (!e || !x) return;
+  ok(`8.1 the two buttons share a top, widths within 1 px (${width} px)`, Math.abs(e.top - x.top) < 0.5 && Math.abs(e.width - x.width) <= 1, { e, x });
+  ok(`8.1 each button is 44 px or taller (${width} px)`, e.height >= 44 && x.height >= 44, { e: e.height, x: x.height });
+  ok(`8.1 each button is inside the window (${width} px)`, e.left >= 0 && e.right <= b.win && x.left >= 0 && x.right <= b.win, { e, x, win: b.win });
+  for (const [name, s] of [['Edit inputs', e], ['Explore', x]]) {
+    console.log(`  info 8.1 ${width} px "${name}": label ${s.label.toFixed(1)} px, room ${s.room.toFixed(1)} px`);
+    ok(`8.1 "${name}" is one line and not cut (${width} px)`, s.labelH < 1.5 * s.lh && s.sw <= s.cw, s);
+  }
+  const want = Math.ceil(b.winH - b.barTop) + 'px';
+  ok(`8.1 --phone-bar-h is measured from #dashBar (${width} px)`, b.barH === want, { barH: b.barH, want });
+}
+const screenView = (page) => page.evaluate(() => ({
+  phone: window.__test_inputSection().phone,
+  attr: document.getElementById('appBody').dataset.phoneScreen,
+  state: history.state && { fp: history.state.fp, depth: history.state.depth },
+  explore: !!document.getElementById('exploreScreen') && document.getElementById('exploreScreen').checkVisibility(),
+  main: document.querySelector('main').checkVisibility(),
+  dashBar: !!document.getElementById('dashBar') && document.getElementById('dashBar').checkVisibility(),
+  rail: document.getElementById('categoryRail').checkVisibility(),
+  active: document.activeElement && document.activeElement.id,
+  activeText: document.activeElement && document.activeElement.textContent.trim(),
+  back: document.getElementById('exploreBackBtn') && { text: document.getElementById('exploreBackBtn').textContent.replace(/\s+/g, ' ').trim(), h: document.getElementById('exploreBackBtn').getBoundingClientRect().height },
+  scrollY: window.scrollY,
+}));
+// Taps a button when it is displayed; false (no click, so no 30 s wait) when it is not.
+async function tapShown(page, sel) {
+  if (!(await shown(page, sel))) return false;
+  await page.click(sel, { timeout: 3000 });
+  return true;
+}
+
+async function check8(browser, file) {
+  console.log(`\n${file}: check 8 (the two-button bar and the Explore screen)`);
+  let { context, page, errors } = await openPhone(browser, file);
+  await endExample(page);
+  await dashBarAt(page, 390);
+  await page.setViewportSize({ width: 320, height: 844 });
+  await until(page, () => window.innerWidth === 320);
+  await settle(page);
+  await dashBarAt(page, 320);
+  await page.setViewportSize(PHONE);
+  await until(page, () => window.innerWidth === 390);
+  await settle(page);
+
+  // 8.2 Explore opens its screen, a depth-1 entry, the title focused.
+  let tapped = await tapShown(page, '#exploreBtn');
+  let onIt = tapped && (await screenIs(page, 'explore')) && (await entryIs(page, 'explore'));
+  await settle(page);
+  let v = await screenView(page);
+  ok('8.2 Explore shows the Explore screen: phoneScreen, data-phone-screen and the history entry { fp: explore, depth: 1 }',
+    onIt && v.attr === 'explore' && !!v.state && v.state.fp === 'explore' && v.state.depth === 1, v);
+  ok('8.2 #exploreScreen displayed; main, #dashBar and #categoryRail not', v.explore && !v.main && !v.dashBar && !v.rail, v);
+  ok('8.2 the focus is on #exploreTitle, "Explore"', v.active === 'exploreTitle' && v.activeText === 'Explore', v);
+  ok('8.2 #exploreBackBtn reads "‹ Results" and is 38 px or taller', !!v.back && v.back.text === '‹ Results' && v.back.h >= 38, v.back);
+  ok('8.2 scrolled to the top, no page overflow', v.scrollY === 0 && !(await overflow(page)), v.scrollY);
+
+  // 8.3 ‹ Results goes back to the dashboard, the focus on Explore.
+  tapped = await tapShown(page, '#exploreBackBtn');
+  onIt = tapped && (await screenIs(page, 'dashboard')) && (await entryIs(page, 'dashboard'));
+  v = await screenView(page);
+  ok('8.3 ‹ Results: the dashboard, its entry, the focus on #exploreBtn, #dashBar displayed', onIt && v.active === 'exploreBtn' && v.dashBar, v);
+
+  // 8.6 Crossing 820 px on Explore: the desktop unchanged; narrowing again lands on the dashboard.
+  tapped = await tapShown(page, '#exploreBtn');
+  onIt = tapped && (await screenIs(page, 'explore'));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const hid = await until(page, () => document.getElementById('dashBar') && document.getElementById('dashBar').hidden === true);
+  await settle(page);
+  v = await screenView(page);
+  ok('8.6 Explore, then 1280: #exploreScreen and #dashBar not displayed, main displayed, #dashBar.hidden', onIt && hid && !v.explore && !v.dashBar && v.main, { onIt, hid, v });
+  await page.setViewportSize(PHONE);
+  const dash = await screenIs(page, 'dashboard');
+  const barBack = await until(page, () => !!document.getElementById('dashBar') && document.getElementById('dashBar').checkVisibility());
+  ok('8.6 back at 390: the dashboard, #dashBar displayed', dash && barBack, await screenView(page));
+  await closePage(context, errors, `${file}, 8.1-8.3, 8.6`);
+
+  // 8.4 The back gesture, on a fresh page: no stale entry piles up.
+  ({ context, page, errors } = await openPhone(browser, file));
+  await endExample(page);
+  tapped = await tapShown(page, '#exploreBtn');
+  onIt = tapped && (await screenIs(page, 'explore')) && (await entryIs(page, 'explore'));
+  // No step back without an Explore entry: it would leave the page.
+  if (onIt) await page.goBack();
+  const backDash = onIt && (await screenIs(page, 'dashboard'));
+  v = await screenView(page);
+  ok('8.4 the back gesture from Explore: the dashboard (depth 0), the focus on #exploreBtn', onIt && backDash && !!v.state && v.state.depth === 0 && v.active === 'exploreBtn', v);
+  const len1 = await page.evaluate(() => history.length);
+  tapped = await tapShown(page, '#exploreBtn');
+  onIt = tapped && (await screenIs(page, 'explore'));
+  tapped = tapped && (await tapShown(page, '#exploreBackBtn'));
+  const entry = tapped && (await screenIs(page, 'dashboard')) && (await entryIs(page, 'dashboard'));
+  const len2 = await page.evaluate(() => history.length);
+  ok('8.4 a second Explore and ‹ Results: the dashboard entry, history.length unchanged', onIt && entry && len1 === len2, { onIt, entry, len1, len2 });
+
+  // 8.5 The review walk's pill covers the bar: both buttons hide, and come back when it closes.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  tapped = await tapShown(page, '#reviewEstimatesBtn');
+  const walking = tapped && (await screenIs(page, 'section')) && (await shown(page, '#reviewNav'));
+  if (walking) await page.goBack();
+  const walkDash = walking && (await screenIs(page, 'dashboard'));
+  const cov = await page.evaluate(() => ({ hidden: document.getElementById('dashBar') && document.getElementById('dashBar').hidden, edit: document.getElementById('editInputsBtn').checkVisibility(), explore: !!document.getElementById('exploreBtn') && document.getElementById('exploreBtn').checkVisibility() }));
+  ok('8.5 the walk open on the dashboard: #dashBar.hidden, neither button displayed', walking && walkDash && cov.hidden === true && !cov.edit && !cov.explore, { walking, walkDash, cov });
+  tapped = await tapShown(page, '#reviewNavClose');
+  const both = tapped && (await until(page, () => document.getElementById('editInputsBtn').checkVisibility() && !!document.getElementById('exploreBtn') && document.getElementById('exploreBtn').checkVisibility()));
+  ok('8.5 the walk closed: both buttons displayed again', both, { tapped });
+  await closePage(context, errors, `${file}, 8.4-8.5`);
+
+  // 8.6 A page loaded at 1280: no tiles, no bar.
+  ({ context, page, errors } = await openPhone(browser, file, { width: 1280, height: 900 }));
+  const desk = await page.evaluate(() => ({ tiles: document.getElementById('exploreTiles') ? document.getElementById('exploreTiles').children.length : null, bar: !!document.getElementById('dashBar') && document.getElementById('dashBar').checkVisibility() }));
+  ok('8.6 loaded at 1280: #exploreTiles is empty, #dashBar not displayed', desk.tiles === 0 && !desk.bar, desk);
+  ok('8.6 loaded at 1280: no tiles', (await tiles(page)).length === 0);
+  await closePage(context, errors, `${file}, 8.6 1280`);
+}
+
+// --- Check 9: Explore's tiles (B2) ---
+
+const KEYS = {
+  'Planner_US.html': ['goals', 'fill', 'scenarioCompareCard', 'overlayCard', 'timelineTableCard', 'rothOptimizerCard', 'claimingCard', 'planOptimizerCard', 'marketScenarioCard', 'sankeyCard', 'methodologyCard'],
+  'Planner_Canada.html': ['goals', 'fill', 'scenarioCompareCard', 'overlayCard', 'timelineTableCard', 'rothOptimizerCard', 'marketScenarioCard', 'sankeyCard', 'methodologyCard'],
+};
+const BRACKET = { 'Planner_US.html': 'Roth conversion bracket search', 'Planner_Canada.html': 'RRSP meltdown bracket search' };
+const LADDER = { 'Planner_US.html': 'rothConvEnabled', 'Planner_Canada.html': 'meltdownEnabled' };
+// Opens Explore with its own button; true once the screen shows.
+async function openExplore(page) {
+  const tapped = await tapShown(page, '#exploreBtn');
+  return tapped && (await screenIs(page, 'explore'));
+}
+// Each card tile's state against its card: dimmed exactly when the card's `hidden` is set, a dimmed tile's line its data-card-when.
+const cardTruth = (page, keys) => page.evaluate((ks) => ks.map((k) => {
+  const el = document.getElementById(k);
+  const when = el ? el.dataset.cardWhen || (el.querySelector(':scope > summary') && el.querySelector(':scope > summary').dataset.cardWhen) || '' : null;
+  return { key: k, hidden: el ? el.hidden : null, when };
+}), keys);
+async function cardTilesMatch(page, label, list) {
+  const cards = list.filter((t) => !['goals', 'fill'].includes(t.key));
+  const truth = await cardTruth(page, cards.map((t) => t.key));
+  const bad = cards.filter((t, i) => t.off !== truth[i].hidden || (t.off && t.line !== truth[i].when));
+  ok(`${label}: each card tile is dimmed exactly when its card is hidden, a dimmed tile's line its data-card-when`, cards.length > 0 && bad.length === 0, { bad, truth });
+}
+// 9.1 at one width: two columns, at most two a row, 44 px or taller, inside the window, no overflow.
+async function tileGrid(page, width) {
+  const list = await tiles(page);
+  const rights = await page.evaluate(() => [...document.querySelectorAll('#exploreTiles .explore-tile')].map((t) => t.getBoundingClientRect().right));
+  const lefts = new Set(list.map((t) => Math.round(t.left)));
+  const rows = new Map();
+  for (const t of list) rows.set(Math.round(t.top), (rows.get(Math.round(t.top)) || 0) + 1);
+  const win = await page.evaluate(() => window.innerWidth);
+  ok(`9.1 two columns, at most two tiles a row (${width} px)`, lefts.size === 2 && [...rows.values()].every((n) => n <= 2), { lefts: [...lefts], rows: [...rows] });
+  ok(`9.1 every tile 44 px or taller and inside the window (${width} px)`, list.length > 0 && list.every((t, i) => t.height >= 44 && t.left >= 0 && rights[i] <= win), { list, rights, win });
+  ok(`9.1 no page overflow (${width} px)`, !(await overflow(page)));
+}
+// Clicks a tile when there is one (a real mouse click, a dimmed one too); false (no click, so no 30 s wait) when there is none.
+async function clickTile(page, key) {
+  const off = await page.evaluate((k) => { const t = document.querySelector(`#exploreTiles [data-explore="${k}"]`); return t ? t.getAttribute('aria-disabled') === 'true' : null; }, key);
+  if (off === null) return false;
+  // Playwright counts aria-disabled as not enabled: a dimmed tile is clicked without the actionability wait.
+  await page.click(`#exploreTiles [data-explore="${key}"]`, { timeout: 3000, force: off });
+  return true;
+}
+const tileOf = async (page, key) => (await tiles(page)).find((t) => t.key === key);
+
+async function check9(browser, file) {
+  console.log(`\n${file}: check 9 (Explore's tiles)`);
+  let { context, page, errors } = await openPhone(browser, file);
+  await endExample(page);
+  let onIt = await openExplore(page);
+  ok('9.1 Explore shows', onIt);
+  let list = await tiles(page);
+  ok('9.1 the tiles in order', JSON.stringify(list.map((t) => t.key)) === JSON.stringify(KEYS[file]), list.map((t) => t.key));
+  await cardTilesMatch(page, '9.1', list);
+  const name = (k) => (list.find((t) => t.key === k) || {}).name;
+  ok('9.1 the names: Goals, Fill these in next, the bracket search, Methodology & assumptions last',
+    name('goals') === 'Goals' && name('fill') === 'Fill these in next' && name('rothOptimizerCard') === BRACKET[file] && list.length > 0 && list[list.length - 1].name === 'Methodology & assumptions',
+    list.map((t) => t.name));
+  await tileGrid(page, 390);
+  await page.setViewportSize({ width: 320, height: 844 });
+  await until(page, () => window.innerWidth === 320);
+  await settle(page);
+  await tileGrid(page, 320);
+  await page.setViewportSize(PHONE);
+  await until(page, () => window.innerWidth === 390);
+  await settle(page);
+
+  // 9.2 The lines.
+  await flushGuidance(page);
+  list = await tiles(page);
+  const line = (k) => (list.find((t) => t.key === k) || {}).line;
+  ok('9.2 the lines: the cash flow diagram, the timeline table, Goals, Fill these in next',
+    line('sankeyCard') === "One year's money in and where it goes" && line('timelineTableCard') === 'Account balances at milestone ages' &&
+    line('goals') === 'Pick what you want answered' && /^\d+ of \d+ estimated$/.test(line('fill') || ''),
+    list.map((t) => [t.key, t.line]));
+
+  // 9.3 A dimmed tile does nothing; its accessible name is its name alone.
+  const over = list.find((t) => t.key === 'overlayCard');
+  const overAttr = await page.evaluate(() => { const t = document.querySelector('[data-explore="overlayCard"]'); return t && t.getAttribute('aria-disabled'); });
+  ok('9.3 the overlay tile is dimmed, aria-disabled="true"', !!over && over.off && overAttr === 'true', { over, overAttr });
+  if (over) await clickTile(page, 'overlayCard');
+  await settle(page);
+  const after = await page.evaluate(() => ({ phone: window.__test_inputSection().phone, hidden: document.getElementById('overlayCard').hidden, active: document.activeElement && document.activeElement.dataset.explore }));
+  ok('9.3 a tap on it: still Explore, #overlayCard still hidden, the focus on the tile', after.phone === 'explore' && after.hidden && after.active === 'overlayCard', after);
+  const named = await page.getByRole('button', { name: 'Market scenario', exact: true }).count();
+  const desc = await page.evaluate(() => { const t = document.querySelector('[data-explore="marketScenarioCard"]'); const d = t && document.getElementById(t.getAttribute('aria-describedby')); return { desc: d && d.textContent, line: t && t.querySelector('.explore-line').textContent }; });
+  ok('9.3 the Market scenario tile is named "Market scenario" alone; its description is its line', named === 1 && !!desc.desc && desc.desc === desc.line, { named, desc });
+
+  // 9.3b The ladder's switch flipped while Explore shows: the bracket search's tile follows, the focus kept.
+  await page.evaluate(() => { const t = document.querySelector('[data-explore="rothOptimizerCard"]'); if (t) t.focus(); });
+  const before = await tileOf(page, 'rothOptimizerCard');
+  await page.evaluate((id) => { document.getElementById(id).click(); window.__test_flushRender(); }, LADDER[file]);
+  const flipped = await page.evaluate(() => {
+    const t = document.querySelector('[data-explore="rothOptimizerCard"]');
+    return { off: !!t && t.getAttribute('aria-disabled') === 'true', hidden: document.getElementById('rothOptimizerCard').hidden, phone: window.__test_inputSection().phone, active: document.activeElement && document.activeElement.dataset.explore };
+  });
+  ok('9.3b the switch flipped on Explore: the tile follows #rothOptimizerCard.hidden, still Explore, the focus on the tile',
+    !!before && flipped.off === flipped.hidden && flipped.off !== before.off && flipped.phone === 'explore' && flipped.active === 'rothOptimizerCard', { before, flipped });
+  await page.evaluate((id) => { document.getElementById(id).click(); window.__test_flushRender(); }, LADDER[file]);
+  const back = await tileOf(page, 'rothOptimizerCard');
+  ok('9.3b flipped back: the tile as before', !!back && !!before && back.off === before.off, { before, back });
+
+  // 9.4 Goals: the pop-up over Explore; the line follows the chip.
+  const goalsCycle = async () => {
+    await clickTile(page, 'goals');
+    const open = await until(page, () => { const d = document.getElementById('goalsDialog'); return !!d && d.checkVisibility(); });
+    const v = await page.evaluate(() => ({ phone: window.__test_inputSection().phone, screen: document.getElementById('exploreScreen').checkVisibility() }));
+    const chip = open ? (await dialogChips(page)).find((c) => !c.disabled) : null;
+    if (chip) await page.click(`#goalsDialog [data-goal="${chip.key}"]`, { timeout: 3000 });
+    if (open) await page.keyboard.press('Escape');
+    const closed = await until(page, () => !document.getElementById('goalsDialog').checkVisibility());
+    return { open, v, chip, closed };
+  };
+  let g = await goalsCycle();
+  ok('9.4 the Goals tile opens the pop-up over Explore', g.open && g.v.phone === 'explore' && g.v.screen, g);
+  let lineOk = await until(page, () => { const l = document.getElementById('exploreLine-goals'); return !!l && l.textContent === '1 chosen'; });
+  let gv = await page.evaluate(() => ({ phone: window.__test_inputSection().phone, active: document.activeElement && document.activeElement.dataset.explore, goals: window.__test_getState().guidanceGoals.length, line: document.getElementById('exploreLine-goals') && document.getElementById('exploreLine-goals').textContent }));
+  ok('9.4 a chip and Escape: closed, still Explore, the focus on the Goals tile, its line "1 chosen", one goal', g.closed && !!g.chip && gv.phone === 'explore' && gv.active === 'goals' && lineOk && gv.goals === 1, { g, gv });
+  g = await goalsCycle();
+  lineOk = await until(page, () => { const l = document.getElementById('exploreLine-goals'); return !!l && l.textContent === 'Pick what you want answered'; });
+  ok('9.4 the chip again: the Goals line back to "Pick what you want answered"', g.open && g.closed && lineOk, g);
+
+  // 9.5 A card tile: the card screen and its entry, the card open off the shelf, displayed, the head's title focused; ‹ Explore
+  // gives the focus back to the tile. No flash.
+  await clickTile(page, 'sankeyCard');
+  onIt = (await screenIs(page, 'card')) && (await entryIs(page, 'card'));
+  let cv = await page.evaluate(() => { const c = document.getElementById('sankeyCard'); return { open: c.open, shelf: c.parentElement.classList.contains('tool-shelf'), shown: c.checkVisibility(), flash: c.classList.contains('flash-highlight'), focus: document.activeElement && document.activeElement.id }; });
+  ok('9.5 the Cash flow diagram tile: the card screen and its entry, the card open, not on a shelf, displayed, not flashed, #cardScreenTitle focused', onIt && cv.open && !cv.shelf && cv.shown && !cv.flash && cv.focus === 'cardScreenTitle', { onIt, cv });
+  onIt = (await tapShown(page, '#cardBackBtn')) && (await screenIs(page, 'explore')) && (await entryIs(page, 'explore'));
+  ok('9.5 ‹ Explore: Explore and its entry, the focus on the tile', onIt && (await activeTile(page)) === 'sankeyCard', await activeTile(page));
+  if (onIt) await clickTile(page, 'timelineTableCard');
+  onIt = onIt && (await screenIs(page, 'card')) && (await entryIs(page, 'card'));
+  const tv = await page.evaluate(() => ({ shown: document.getElementById('timelineTableCard').checkVisibility(), focus: document.activeElement && document.activeElement.id }));
+  ok('9.5 the timeline table tile: the card screen, the card displayed, #cardScreenTitle focused', onIt && tv.shown && tv.focus === 'cardScreenTitle', { onIt, tv });
+  onIt = (await tapShown(page, '#cardBackBtn')) && (await screenIs(page, 'explore'));
+  ok('9.5 ‹ Explore: the focus on the timeline table tile', onIt && (await activeTile(page)) === 'timelineTableCard', await activeTile(page));
+
+  // 9.6 Fill these in next: the card screen, the list open, the head's title focused; back, the focus on the tile.
+  if (onIt) await clickTile(page, 'fill');
+  onIt = onIt && (await screenIs(page, 'card')) && (await entryIs(page, 'card'));
+  const fv = await page.evaluate(() => ({ open: document.getElementById('guidanceCard').hasAttribute('data-open'), list: document.getElementById('guidanceList').checkVisibility(), focus: document.activeElement && document.activeElement.id, title: document.getElementById('cardScreenTitle').textContent }));
+  ok('9.6 Fill these in next: the card screen and its entry, data-open, the list displayed, #cardScreenTitle "Fill these in next" focused', onIt && fv.open && fv.list && fv.focus === 'cardScreenTitle' && fv.title === 'Fill these in next', { onIt, fv });
+  onIt = (await tapShown(page, '#cardBackBtn')) && (await screenIs(page, 'explore'));
+  ok('9.6 ‹ Explore: the focus on the Fill these in next tile', onIt && (await activeTile(page)) === 'fill', await activeTile(page));
+  if (onIt) await tapShown(page, '#exploreBackBtn');
+  await screenIs(page, 'dashboard');
+
+  // 9.7 A card the person hid is still a tile; its card screen shows it without changing the preference, and back on the
+  // dashboard it is still not displayed.
+  await page.evaluate(() => window.__test_cardLayoutSet('setCardHidden', 'sankeyCard', true));
+  onIt = await openExplore(page);
+  list = await tiles(page);
+  ok('9.7 the hidden Cash flow diagram is still a tile, not dimmed', onIt && list.some((t) => t.key === 'sankeyCard' && !t.off), list.map((t) => [t.key, t.off]));
+  if (onIt) await clickTile(page, 'sankeyCard');
+  onIt = onIt && (await screenIs(page, 'card'));
+  ok('9.7 its tap: the card screen, #sankeyCard displayed', onIt && (await shown(page, '#sankeyCard')));
+  onIt = onIt && (await tapShown(page, '#cardBackBtn')) && (await screenIs(page, 'explore'));
+  const hv = await page.evaluate(() => window.__test_cardLayout().prefs.hidden);
+  const sOpen = await page.evaluate(() => document.getElementById('sankeyCard').open);
+  ok('9.7 ‹ Explore: the preference unchanged (cards.hidden still holds it), #sankeyCard closed', onIt && hv.includes('sankeyCard') && sOpen === false, { hv, sOpen });
+  if (onIt) await tapShown(page, '#exploreBackBtn');
+  onIt = onIt && (await screenIs(page, 'dashboard'));
+  ok('9.7 on the dashboard: #sankeyCard not displayed', onIt && !(await shown(page, '#sankeyCard')));
+  await page.evaluate(() => window.__test_cardLayoutSet('resetCardLayout'));
+
+  // 9.7b The overlay hidden by the preference while two scenarios are compared: its card screen draws it.
+  await page.evaluate(() => {
+    for (const name of ['Compare A', 'Compare B']) {
+      document.getElementById('scenarioName').value = name;
+      document.getElementById('saveScenarioBtn').click();
+    }
+    for (const el of document.querySelectorAll('[data-compare]')) {
+      el.checked = true;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    window.__test_flushRender();
+  });
+  await page.evaluate(() => window.__test_cardLayoutSet('setCardHidden', 'overlayCard', true));
+  const ov0 = await page.evaluate(() => ({ hidden: document.getElementById('overlayCard').hidden, draws: window.__test_cardLayout().overlayDraws }));
+  onIt = await openExplore(page);
+  if (onIt) await clickTile(page, 'overlayCard');
+  onIt = onIt && (await screenIs(page, 'card'));
+  await page.evaluate(() => window.__test_flushRender());
+  const ov1 = await page.evaluate(() => ({ shown: document.getElementById('overlayCard').checkVisibility(), draws: window.__test_cardLayout().overlayDraws }));
+  ok('9.7b two scenarios compared, the overlay hidden by the preference: its tile opens its card screen, displayed and drawn (the draw count up)',
+    !ov0.hidden && onIt && ov1.shown && ov1.draws > ov0.draws, { ov0, onIt, ov1 });
+  if (onIt) await tapShown(page, '#cardBackBtn');
+  await screenIs(page, 'explore');
+  await page.evaluate(() => window.__test_cardLayoutSet('resetCardLayout'));
+  // The comparison un-checked again, so nothing after this depends on it (the saved scenarios stay, uncompared).
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll('[data-compare]')) {
+      el.checked = false;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    window.__test_flushRender();
+  });
+  const unc = await page.evaluate(() => document.getElementById('overlayCard').hidden && document.getElementById('scenarioCompareCard').hidden);
+  ok('9.7b un-compared after: the overlay and the comparison absent again', unc);
+
+  // 9.7c A shelf card both pinned and hidden by the preference: shown from Explore, then left, it is closed (a hidden card
+  // must not stay open and keep drawing).
+  await page.evaluate(() => { window.__test_cardLayoutSet('setCardPinned', 'marketScenarioCard', true); window.__test_cardLayoutSet('setCardHidden', 'marketScenarioCard', true); });
+  await page.evaluate(() => window.__test_flushRender());
+  onIt = await screenIs(page, 'explore');
+  if (onIt) await clickTile(page, 'marketScenarioCard');
+  onIt = onIt && (await screenIs(page, 'card')) && (await shown(page, '#marketScenarioCard'));
+  onIt = onIt && (await tapShown(page, '#cardBackBtn')) && (await screenIs(page, 'explore'));
+  const msOpen = await page.evaluate(() => document.getElementById('marketScenarioCard').open);
+  ok('9.7c Market scenario pinned and hidden: shown from Explore, then ‹ Explore: closed', onIt && msOpen === false, { onIt, msOpen });
+  await page.evaluate(() => window.__test_cardLayoutSet('resetCardLayout'));
+
+  // 9.8 The pop-up across 820 px.
+  await clickTile(page, 'goals');
+  const opened = await until(page, () => document.getElementById('goalsDialog').checkVisibility());
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const shut = await until(page, () => !document.getElementById('goalsDialog').checkVisibility() && document.getElementById('guidanceGoals').parentElement.id === 'guidanceCard');
+  ok('9.8 the pop-up from the Goals tile, then 1280: closed, the chips back in #guidanceCard', opened && shut, { opened, shut });
+  await page.setViewportSize(PHONE);
+  ok('9.8 back at 390: the dashboard', await screenIs(page, 'dashboard'));
+  await closePage(context, errors, `${file}, 9.1-9.8`);
+
+  // 9.9 Example mode: Goals and Fill these in next dimmed; then Reset while Explore shows.
+  ({ context, page, errors } = await openPhone(browser, file));
+  const example = await page.evaluate(() => document.getElementById('workspace').classList.contains('example-mode'));
+  onIt = await openExplore(page);
+  list = await tiles(page);
+  const ex = (k) => list.find((t) => t.key === k) || {};
+  ok('9.9 example mode: Goals and Fill these in next dimmed, "Once you enter your numbers"',
+    example && onIt && ex('goals').off && ex('fill').off && ex('goals').line === 'Once you enter your numbers' && ex('fill').line === 'Once you enter your numbers', { example, list });
+  await clickTile(page, 'goals');
+  await settle(page);
+  ok('9.9 a tap on the dimmed Goals tile opens nothing', !(await goalsShown(page)) && (await page.evaluate(() => window.__test_inputSection().phone)) === 'explore');
+  ok('9.9 example mode: the card tiles in order', JSON.stringify(list.map((t) => t.key)) === JSON.stringify(KEYS[file]), list.map((t) => t.key));
+  await cardTilesMatch(page, '9.9 example mode', list);
+  await tapShown(page, '#exploreBackBtn');
+  await screenIs(page, 'dashboard');
+  await endExample(page);
+  onIt = await openExplore(page);
+  await clickTile(page, 'goals');
+  const gOpen = await until(page, () => document.getElementById('goalsDialog').checkVisibility());
+  const chip = gOpen ? (await dialogChips(page)).find((c) => !c.disabled) : null;
+  if (chip) await page.click(`#goalsDialog [data-goal="${chip.key}"]`, { timeout: 3000 });
+  if (gOpen) await page.keyboard.press('Escape');
+  const chosen = await until(page, () => document.getElementById('exploreLine-goals').textContent === '1 chosen');
+  const menu = await openMenu(page);
+  page.once('dialog', (d) => d.accept());
+  if (menu) await page.click('#resetBtn', { timeout: 3000 });
+  await flushGuidance(page);
+  const reset = await until(page, () => document.getElementById('exploreLine-goals').textContent === 'Pick what you want answered');
+  const rs = await page.evaluate(() => ({ phone: window.__test_inputSection().phone, line: document.getElementById('exploreLine-goals') && document.getElementById('exploreLine-goals').textContent }));
+  ok('9.9 a goal chosen, then Reset from the ⋯ menu on Explore: still Explore, the Goals line "Pick what you want answered"', onIt && chosen && menu && reset && rs.phone === 'explore', { onIt, chosen, menu, rs });
+  await closePage(context, errors, `${file}, 9.9`);
+}
+
+// --- Check 10: no Layout on the phone (B2.4, E5) ---
+
+const GRID_KEYS = ['profile', 'timeline', 'income', 'spending', 'housing', 'assets', 'markets', 'benefits', 'strategy', 'survivor', 'scenarios'];
+// The grid's displayed tiles (the CSS-hidden Layout button is still in the query), with their rows.
+const gridView = (page) => page.evaluate(() => {
+  const t = [...document.querySelectorAll('#categoryRail button[data-cat]')].filter((b) => b.getClientRects().length > 0).map((b) => ({ key: b.dataset.cat, top: Math.round(b.getBoundingClientRect().top) }));
+  const tops = [...new Set(t.map((x) => x.top))];
+  return { keys: t.map((x) => x.key), rows: tops.map((tp) => t.filter((x) => x.top === tp).length) };
+});
+// The section screen's head and bar.
+const sectionView = (page) => page.evaluate(() => {
+  const showsQ = (q) => { const el = document.querySelector(q); return !!el && el.getClientRects().length > 0; };
+  const back = document.getElementById('panelBackBtn'), name = back.querySelector('.panel-back-name');
+  return {
+    phone: window.__test_inputSection().phone, open: window.__test_inputSection().open,
+    state: history.state && { fp: history.state.fp, depth: history.state.depth },
+    back: back.textContent.replace(/\s+/g, ' ').trim(),
+    nameSize: name ? getComputedStyle(name).fontSize : null, backSize: getComputedStyle(back).fontSize,
+    results: showsQ('#sectionResultsBtn'), prev: showsQ('#sectionPrevBtn'), next: showsQ('#sectionNextBtn'),
+    active: document.activeElement && document.activeElement.id,
+  };
+});
+const activeTile = (page) => page.evaluate(() => document.activeElement && document.activeElement.dataset && document.activeElement.dataset.explore);
+async function check10(browser, file) {
+  console.log(`\n${file}: check 10 (no Layout on the phone)`);
+  let { context, page, errors } = await openPhone(browser, file);
+  await endExample(page);
+
+  // 10.1 The grid: eleven tiles, no Layout.
+  let tapped = await tapShown(page, '#editInputsBtn');
+  let onIt = tapped && (await screenIs(page, 'grid'));
+  await settle(page);
+  const g = await gridView(page);
+  ok('10.1 the grid: eleven tiles in rows of 4, 4 and 3, no Layout', onIt && JSON.stringify(g.keys) === JSON.stringify(GRID_KEYS) && JSON.stringify(g.rows) === '[4,4,3]', g);
+  ok('10.1 no page overflow on the grid', !(await overflow(page)));
+  tapped = await tapShown(page, '#gridBackBtn');
+  ok('10.1 ‹ back from the grid: the dashboard entry', tapped && (await screenIs(page, 'dashboard')) && (await entryIs(page, 'dashboard')));
+
+  // 10.2' Explore has no Layout tile.
+  onIt = await openExplore(page);
+  const keys = (await tiles(page)).map((t) => t.key);
+  ok("10.2' Explore has no layout tile", onIt && keys.length > 0 && !keys.includes('layout'), keys);
+  tapped = onIt && (await tapShown(page, '#exploreBackBtn'));
+  onIt = tapped && (await screenIs(page, 'dashboard'));
+
+  // 10.6 A section from the grid: "‹ All sections" and back to the grid; Scenarios has no Next.
+  tapped = await tapShown(page, '#editInputsBtn');
+  onIt = tapped && (await screenIs(page, 'grid'));
+  if (onIt) await page.click('#categoryRail button[data-cat="income"]', { timeout: 3000 });
+  onIt = onIt && (await screenIs(page, 'section'));
+  let v = await sectionView(page);
+  ok('10.6 Income from the grid: #panelBackBtn reads "‹ All sections"', onIt && v.open === 'income' && v.back === '‹ All sections', v);
+  tapped = await tapShown(page, '#panelBackBtn');
+  ok('10.6 its click: the grid', tapped && (await screenIs(page, 'grid')));
+  if (await shown(page, '#categoryRail button[data-cat="scenarios"]')) await page.click('#categoryRail button[data-cat="scenarios"]', { timeout: 3000 });
+  onIt = (await screenIs(page, 'section')) && (await until(page, () => window.__test_inputSection().open === 'scenarios'));
+  v = await sectionView(page);
+  ok('10.6 Scenarios (the last tile): Previous displayed, Next not', onIt && v.prev && !v.next, v);
+
+  // 10.7 1280: the rail's Layout item as today.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await until(page, () => window.innerWidth === 1280);
+  await settle(page);
+  const railItem = await shown(page, '#categoryRail button[data-cat="layout"]');
+  ok('10.7 1280: the rail\'s Layout item displayed', railItem);
+  if (railItem) await page.click('#categoryRail button[data-cat="layout"]', { timeout: 3000 });
+  const docked = await until(page, () => window.__test_inputSection().open === 'layout' && document.getElementById('layoutList').checkVisibility());
+  ok('10.7 1280: a click on it opens #layoutList in the docked panel', docked, await page.evaluate(() => window.__test_inputSection()));
+  await closePage(context, errors, `${file}, 10.1, 10.2', 10.6-10.7`);
+
+  // 10.8 on a fresh page.
+  ({ context, page, errors } = await openPhone(browser, file));
+
+  // 10.8 Another section shown while Explore shows (a jump to a field, revealField: a depth-2 entry above Explore's): "‹ Explore"
+  // back to Explore, the focus on the title.
+  onIt = await openExplore(page);
+  if (onIt) await page.evaluate(() => window.__test_revealField('spending'));
+  onIt = onIt && (await screenIs(page, 'section')) && (await until(page, () => window.__test_inputSection().open === 'spending'));
+  let sv = await sectionView(page);
+  ok('10.8 a jump to a Spending field from Explore: the Spending screen, its entry (depth 2), "‹ Explore"', onIt && !!sv.state && sv.state.fp === 'section' && sv.state.depth === 2 && sv.back === '‹ Explore', sv);
+  ok("10.8 .panel-back-name keeps #panelBackBtn's font size", !!sv.nameSize && sv.nameSize === sv.backSize, sv);
+  tapped = onIt && (await tapShown(page, '#panelBackBtn'));
+  onIt = tapped && (await screenIs(page, 'explore')) && (await entryIs(page, 'explore'));
+  const st = await page.evaluate(() => history.state && history.state.depth);
+  ok('10.8 ‹ Explore: Explore and its entry (depth 1), the focus on #exploreTitle', onIt && st === 1 && (await activeId(page)) === 'exploreTitle', { onIt, st, active: await activeId(page) });
+  await closePage(context, errors, `${file}, 10.8`);
+}
+
+// --- Check 11: the tool shelf is not shown on the phone; its cards are on Explore (B2, D11) ---
+
+const SHELF_IDS = ['rothOptimizerCard', 'claimingCard', 'planOptimizerCard', 'marketScenarioCard', 'sankeyCard', 'methodologyCard'];
+// The shelves and the shelf cards: which are displayed, which are inside a shelf, which are open.
+const shelfView = (page) => page.evaluate((ids) => ({
+  shelves: [...document.querySelectorAll('.content > .tool-shelf')].map((s) => s.checkVisibility()),
+  cards: ids.map((id) => document.getElementById(id)).filter(Boolean).map((el) => ({ id: el.id, open: el.open, shown: el.checkVisibility(), onShelf: !!el.closest('.tool-shelf'), hidden: el.hidden })),
+}), SHELF_IDS);
+
+async function check11(browser, file) {
+  console.log(`\n${file}: check 11 (no tool shelf on the phone)`);
+  const { context, page, errors } = await openPhone(browser, file);
+  await endExample(page);
+
+  // 11.1 No shelf displayed, no closed shelf card displayed; the main chart, the timeline table and More results are.
+  let s = await shelfView(page);
+  ok('11.1 390: no .content > .tool-shelf displayed', s.shelves.length > 0 && s.shelves.every((x) => !x), s.shelves);
+  const closedShown = s.cards.filter((c) => !c.open && c.shown);
+  ok('11.1 390: no closed shelf card displayed', s.cards.length > 0 && closedShown.length === 0, closedShown);
+  const main3 = await page.evaluate(() => ['mainChartCard', 'timelineTableCard', 'moreResultsCard'].map((id) => document.getElementById(id).checkVisibility()));
+  ok('11.1 390: #mainChartCard, #timelineTableCard and #moreResultsCard displayed', main3.every(Boolean), main3);
+
+  // 11.2 A link to a shelf card: open, displayed, off the shelf.
+  const revealed = await page.evaluate(() => window.__test_revealCard('marketScenarioCard'));
+  await settle(page);
+  let c = await page.evaluate(() => { const el = document.getElementById('marketScenarioCard'); return { open: el.open, shown: el.checkVisibility(), onShelf: !!el.closest('.tool-shelf') }; });
+  ok('11.2 __test_revealCard(marketScenarioCard): open, displayed, outside any .tool-shelf', revealed && c.open && c.shown && !c.onShelf, c);
+
+  // 11.3 Closed by a click on its summary: it leaves the page and the focus goes to #exploreBtn.
+  const sumShown = await shown(page, '#marketScenarioCard > summary');
+  ok("11.3 the open card's summary is displayed", sumShown);
+  if (sumShown) await page.click('#marketScenarioCard > summary', { timeout: 3000 });
+  const gone = await until(page, () => !document.getElementById('marketScenarioCard').checkVisibility());
+  const toExplore = await until(page, () => document.activeElement && document.activeElement.id === 'exploreBtn');
+  ok('11.3 closed by its summary: not displayed', gone);
+  ok('11.3 the focus then on #exploreBtn', toExplore, await activeId(page));
+  // Closed by script with the focus elsewhere: the focus stays.
+  await page.evaluate(() => window.__test_revealCard('marketScenarioCard'));
+  await settle(page);
+  await page.evaluate(() => { document.querySelector('#planVerdict > .banner-toggle').focus({ preventScroll: true }); document.getElementById('marketScenarioCard').open = false; });
+  const noRects = await until(page, () => document.getElementById('marketScenarioCard').getClientRects().length === 0);
+  const kept = await page.evaluate(() => document.activeElement === document.querySelector('#planVerdict > .banner-toggle'));
+  ok('11.3 closed by script with the focus on the verdict\'s toggle: not displayed, the focus kept', noRects && kept, { noRects, active: await activeId(page) });
+  // Explore still lists it, and its tile opens it again.
+  const dashEntry = await entryIs(page, 'dashboard');
+  let onIt = dashEntry && (await openExplore(page));
+  const tile = onIt && (await tileOf(page, 'marketScenarioCard'));
+  const tapped = !!tile && (await clickTile(page, 'marketScenarioCard'));
+  const back = tapped && (await screenIs(page, 'card')) && (await until(page, () => document.getElementById('marketScenarioCard').checkVisibility()));
+  ok('11.3 Explore lists it, and its tile opens it again: displayed on its card screen', !!tile && back, { dashEntry, onIt, tile, tapped, back });
+  // Back to Explore, then Results: the dashboard, where the rest of the check runs.
+  const home = back && (await tapShown(page, '#cardBackBtn')) && (await screenIs(page, 'explore')) && (await tapShown(page, '#exploreBackBtn')) && (await screenIs(page, 'dashboard'));
+  ok('11.3 ‹ Explore, then ‹ Results: the dashboard', home);
+  await page.evaluate(() => { document.getElementById('marketScenarioCard').open = false; });
+  await until(page, () => document.getElementById('marketScenarioCard').getClientRects().length === 0);
+
+  // 11.6 With #dashBar hidden by the on-screen keyboard (test_phone_inputs.js check 7's path), a card closed by its summary
+  // gives the focus to the verdict's toggle.
+  await page.evaluate(() => window.__test_revealCard('marketScenarioCard'));
+  await settle(page);
+  await page.evaluate(() => {
+    Object.defineProperty(window.visualViewport, 'height', { configurable: true, get: () => window.innerHeight - 300 });
+    window.visualViewport.dispatchEvent(new Event('resize'));
+  });
+  const barGone = await until(page, () => document.getElementById('dashBar').getClientRects().length === 0);
+  const sum6 = await shown(page, '#marketScenarioCard > summary');
+  ok("11.6 the keyboard up: #dashBar not displayed, the open card's summary displayed", barGone && sum6, { barGone, sum6 });
+  if (sum6) await page.click('#marketScenarioCard > summary', { timeout: 3000 });
+  const gone6 = await until(page, () => document.getElementById('marketScenarioCard').getClientRects().length === 0);
+  const toToggle = await until(page, () => document.activeElement === document.querySelector('#planVerdict .banner-toggle'));
+  ok("11.6 closed by its summary with the bar hidden: not displayed, the focus on the verdict's toggle", gone6 && toToggle, { gone6, active: await page.evaluate(() => document.activeElement && (document.activeElement.id || document.activeElement.className)) });
+  await page.evaluate(() => { delete window.visualViewport.height; window.visualViewport.dispatchEvent(new Event('resize')); });
+  await until(page, () => document.getElementById('dashBar').getClientRects().length > 0);
+
+  // 11.4 A pinned shelf card, closed, is on the dashboard (a pinned card is never on a shelf).
+  await page.evaluate(() => { window.__test_cardLayoutSet('setCardPinned', 'sankeyCard', true); document.getElementById('sankeyCard').open = false; });
+  await until(page, () => !document.getElementById('sankeyCard').closest('.tool-shelf'));
+  c = await page.evaluate(() => { const el = document.getElementById('sankeyCard'); return { open: el.open, shown: el.checkVisibility(), onShelf: !!el.closest('.tool-shelf') }; });
+  ok('11.4 a pinned shelf card (Cash flow diagram), closed: displayed on the dashboard, off the shelf', !c.open && c.shown && !c.onShelf, c);
+  await page.evaluate(() => window.__test_cardLayoutSet('setCardPinned', 'sankeyCard', false));
+  await until(page, () => !!document.getElementById('sankeyCard').closest('.tool-shelf'));
+
+  // 11.5 1280: the shelf with its closed tiles, as today.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await until(page, () => window.innerWidth === 1280);
+  await settle(page);
+  s = await shelfView(page);
+  const closedOnShelf = s.cards.filter((c2) => !c2.open && !c2.hidden);
+  ok('11.5 1280: the shelf displayed', s.shelves.some(Boolean), s.shelves);
+  ok('11.5 1280: every closed shelf card displayed on the shelf', closedOnShelf.length > 0 && closedOnShelf.every((c2) => c2.shown && c2.onShelf), closedOnShelf);
+  await closePage(context, errors, `${file}, 11.x`);
+}
+
+// --- Check 12: the sweep (PR B, Task 5): the target with the new bar, no overflow on Explore, the desktop untouched ---
+const WIDTHS_12 = [[320, 640], [360, 844], [375, 844], [390, 844], [600, 844], [768, 1024], [667, 375]];
+
+async function check12(browser, file) {
+  console.log(`\n${file}: check 12 (the sweep)`);
+  let { context, page, errors } = await openPhone(browser, file);
+  await endExample(page);
+
+  // 12.1 The PR A target holds with the new bar; at the page's end the last displayed child of .content clears #dashBar.
+  const t = await page.evaluate(() => ({ word: document.getElementById('planVerdictWord').getBoundingClientRect().top, card: document.getElementById('mainChartCard').getBoundingClientRect().top, win: window.innerHeight, y: window.scrollY }));
+  ok('12.1 390×844 after endExample, scroll 0: the verdict word top is 110 or less', t.y === 0 && t.word <= 110, t);
+  ok('12.1 390×844: #mainChartCard top is inside the window', t.card < t.win, t);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await settle(page);
+  const end = await page.evaluate(() => {
+    const kids = [...document.querySelector('.content').children].filter((c) => c.getClientRects().length > 0);
+    const last = kids[kids.length - 1];
+    return { last: last && (last.id || last.className), bottom: last && last.getBoundingClientRect().bottom, bar: document.getElementById('dashBar').getBoundingClientRect().top, y: window.scrollY };
+  });
+  ok("12.1 at the page's end the last displayed child of .content clears #dashBar's top", !!end.last && end.bottom <= end.bar + 0.5, end);
+  await page.evaluate(() => window.scrollTo(0, 0));
+
+  // 12.2 No overflow on the dashboard and on Explore at each width; on Explore every tile inside the window, the back button displayed.
+  for (const [w, h] of WIDTHS_12) {
+    await page.setViewportSize({ width: w, height: h });
+    await until(page, (x) => window.innerWidth === x, w);
+    await settle(page);
+    const dashOver = await overflow(page);
+    ok(`12.2 no overflow on the dashboard (${w}×${h})`, !dashOver);
+    const onIt = await openExplore(page);
+    await settle(page);
+    const list = await tiles(page);
+    const win = await page.evaluate(() => window.innerWidth);
+    const rights = await page.evaluate(() => [...document.querySelectorAll('#exploreTiles .explore-tile')].map((x) => x.getBoundingClientRect().right));
+    const backShown = await shown(page, '#exploreBackBtn');
+    ok(`12.2 Explore: no overflow, every tile inside the window, #exploreBackBtn displayed (${w}×${h})`,
+      onIt && !(await overflow(page)) && list.length > 0 && list.every((x, i) => x.left >= 0 && rights[i] <= win) && backShown,
+      { onIt, tiles: list.length, win, backShown });
+    ok(`12.2 the last tile is Methodology & assumptions (${w}×${h})`, list.length > 0 && list[list.length - 1].key === 'methodologyCard', list.map((x) => x.key));
+    if (h === 375 && list.length > 0) {
+      const lastKey = list[list.length - 1].key;
+      const hit = await page.evaluate((k) => {
+        const el = document.querySelector(`#exploreTiles [data-explore="${k}"]`);
+        el.scrollIntoView({ block: 'center' });
+        const r = el.getBoundingClientRect();
+        const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { inView: r.top >= 0 && r.bottom <= window.innerHeight, hit: !!at && (at === el || el.contains(at)) };
+      }, lastKey);
+      ok('12.2 667×375: the last tile scrolls into view and elementFromPoint at its centre is the tile', hit.inView && hit.hit, hit);
+    }
+    await page.evaluate(() => window.__test_phoneScreen && window.__test_phoneScreen('dashboard'));
+    await screenIs(page, 'dashboard');
+  }
+  await closePage(context, errors, `${file}, 12.1-12.2`);
+
+  // 12.3 1280×900, a fresh page: no bar, no Explore, the shelf, the rail's Layout item; #exploreTiles empty.
+  ({ context, page, errors } = await openPhone(browser, file, { width: 1280, height: 900 }));
+  await endExample(page);
+  const d = await page.evaluate(() => {
+    const vis = (q) => { const el = document.querySelector(q); return !!el && el.checkVisibility(); };
+    return {
+      bar: vis('#dashBar'), btn: vis('#exploreBtn'), screen: vis('#exploreScreen'), shelf: vis('.content > .tool-shelf'),
+      layout: vis('.input-rail button[data-cat="layout"]'), tiles: document.getElementById('exploreTiles').children.length,
+    };
+  });
+  ok('12.3 1280: #dashBar, #exploreBtn and #exploreScreen not displayed', !d.bar && !d.btn && !d.screen, d);
+  ok("12.3 1280: the shelf and the rail's Layout item displayed, #exploreTiles empty", d.shelf && d.layout && d.tiles === 0, d);
+  await closePage(context, errors, `${file}, 12.3`);
+}
+
+// --- Check 13: a card opens on its own screen from Explore (the addendum, E1-E4) ---
+
+const PLAN_CARD = { 'Planner_US.html': 'planOptimizerCard', 'Planner_Canada.html': 'marketScenarioCard' };
+// The card screen: the screen, its entry, the head and title, which of .content's children are displayed, the focus.
+const cardView = (page, id) => page.evaluate((cid) => {
+  const vis = (q) => { const el = document.querySelector(q); return !!el && el.checkVisibility(); };
+  const card = document.getElementById(cid);
+  return {
+    phone: window.__test_inputSection().phone,
+    state: history.state && { fp: history.state.fp, depth: history.state.depth },
+    open: card ? card.open : null, card: !!card && card.checkVisibility(),
+    head: vis('#cardScreenHead'), title: (document.getElementById('cardScreenTitle') || {}).textContent,
+    others: [...document.querySelector('.content').children].filter((c) => c.id !== cid && c.id !== 'cardScreenHead' && c.getClientRects().length > 0).map((c) => c.id || c.className),
+    verdict: vis('#planVerdict'), metrics: vis('.metrics-primary'), main: vis('#mainChartCard'), dashBar: vis('#dashBar'), statusBar: vis('#planStatusBar'),
+    shownClass: document.querySelectorAll('.phone-card-shown').length,
+    active: document.activeElement && (document.activeElement.id || (document.activeElement.dataset && document.activeElement.dataset.explore)),
+    scrollY: window.scrollY,
+  };
+}, id);
+// Explore, then a card's tile; true once the card screen shows.
+async function openCardTile(page, key) {
+  if (!(await openExplore(page))) return false;
+  if (!(await clickTile(page, key))) return false;
+  return screenIs(page, 'card');
+}
+// ‹ Explore on the card screen; true once Explore and its entry show.
+async function cardBack(page) {
+  const tapped = await tapShown(page, '#cardBackBtn');
+  return tapped && (await screenIs(page, 'explore')) && (await entryIs(page, 'explore'));
+}
+
+async function check13(browser, file) {
+  console.log(`\n${file}: check 13 (a card on its own screen)`);
+  let { context, page, errors } = await openPhone(browser, file);
+  await endExample(page);
+
+  // 13.1 The Cash flow diagram tile: the card alone on its screen.
+  let onIt = await openExplore(page);
+  const sName = onIt ? ((await tileOf(page, 'sankeyCard')) || {}).name : null;
+  onIt = onIt && (await clickTile(page, 'sankeyCard')) && (await screenIs(page, 'card')) && (await entryIs(page, 'card'));
+  await settle(page);
+  let v = await cardView(page, 'sankeyCard');
+  ok('13.1 the Cash flow diagram tile: the card screen, its entry { fp: card, depth: 2 }', onIt && !!v.state && v.state.depth === 2, v);
+  ok('13.1 #sankeyCard open and displayed, #sankeyPhoneBtn displayed', v.open && v.card && (await shown(page, '#sankeyPhoneBtn')), v);
+  ok('13.1 #cardScreenHead displayed, #cardScreenTitle the tile\'s name', v.head && !!sName && v.title === sName, { v, sName });
+  ok('13.1 not displayed: #planVerdict, .metrics-primary, #mainChartCard, #planStatusBar; no other child of .content; #dashBar displayed',
+    !v.verdict && !v.metrics && !v.main && v.dashBar && !v.statusBar && v.others.length === 0, v);
+  ok('13.1 scrolled to the top, the focus on #cardScreenTitle, no overflow', v.scrollY === 0 && v.active === 'cardScreenTitle' && !(await overflow(page)), v);
+
+  // 13.2 ‹ Explore: Explore, the focus on the tile; the card closed and gone.
+  onIt = await cardBack(page);
+  v = await cardView(page, 'sankeyCard');
+  ok('13.2 #cardBackBtn: Explore and its entry, the focus on the sankeyCard tile', onIt && v.active === 'sankeyCard', v);
+  ok('13.2 #sankeyCard closed and not displayed, no .phone-card-shown', !v.open && !v.card && v.shownClass === 0, v);
+
+  // 13.4 Market scenario's charts are drawn at their displayed width.
+  onIt = (await clickTile(page, 'marketScenarioCard')) && (await screenIs(page, 'card'));
+  await page.evaluate(() => window.__test_flushRender());
+  await settle(page);
+  const cv = await page.evaluate(() => ({
+    preview: !document.getElementById('msPreview').hidden,
+    canvases: ['msMarketChart', 'msPortfolioChart'].map((id) => {
+      const c = document.getElementById(id), w = Math.max(200, c.getBoundingClientRect().width) * Math.min(2, window.devicePixelRatio);
+      return { id, width: c.width, rect: c.getBoundingClientRect().width, want: [Math.round(w), Math.floor(w)] };
+    }),
+  }));
+  ok('13.4 Market scenario\'s card screen: #msPreview shown, each canvas drawn at its displayed width (wider than 200 px)',
+    onIt && cv.preview && cv.canvases.every((c) => c.rect > 200 && c.want.includes(c.width)), cv);
+  onIt = await cardBack(page);
+
+  // 13.5 The timeline table (a div card): alone on its screen; back on the dashboard it is still displayed.
+  onIt = onIt && (await clickTile(page, 'timelineTableCard')) && (await screenIs(page, 'card'));
+  v = await cardView(page, 'timelineTableCard');
+  ok('13.5 the timeline table: alone on its screen', onIt && v.card && v.head && v.others.length === 0 && !v.main, v);
+  onIt = (await cardBack(page)) && (await tapShown(page, '#exploreBackBtn')) && (await screenIs(page, 'dashboard'));
+  ok('13.5 back to Explore, then ‹ Results: the dashboard displays #timelineTableCard', onIt && (await shown(page, '#timelineTableCard')));
+  await page.evaluate(() => window.__test_cardLayoutSet('setCardPinned', 'methodologyCard', true));
+  onIt = await openCardTile(page, 'methodologyCard');
+  v = await cardView(page, 'methodologyCard');
+  ok('13.5 a pinned shelf card (Methodology): alone on its screen', onIt && v.card && v.others.length === 0, v);
+  onIt = (await cardBack(page)) && (await tapShown(page, '#exploreBackBtn')) && (await screenIs(page, 'dashboard'));
+  ok('13.5 back: the pinned card still displayed on the dashboard', onIt && (await shown(page, '#methodologyCard')));
+  await page.evaluate(() => { window.__test_cardLayoutSet('resetCardLayout'); document.getElementById('methodologyCard').open = false; });
+  await until(page, () => !!document.getElementById('methodologyCard').closest('.tool-shelf'));
+
+  // 13.6 Fill these in next on its screen: the list shown; the head's toggle does nothing there.
+  await flushGuidance(page);
+  onIt = await openCardTile(page, 'fill');
+  v = await cardView(page, 'guidanceCard');
+  ok('13.6 Fill these in next: the card screen, #guidanceCard and #guidanceList displayed', onIt && v.card && (await shown(page, '#guidanceList')), v);
+  const headShown = await shown(page, '#guidanceHeadText');
+  ok('13.6 #guidanceHeadText displayed', headShown);
+  const headAttrs = () => page.evaluate(() => { const h = document.getElementById('guidanceHeadText'); return { role: h.getAttribute('role'), tabindex: h.getAttribute('tabindex'), exp: h.getAttribute('aria-expanded'), controls: h.getAttribute('aria-controls') }; });
+  const ha = await headAttrs();
+  ok('13.6 on the card screen #guidanceHeadText is not a button: no role, tabindex, aria-expanded or aria-controls', ha.role === null && ha.tabindex === null && ha.exp === null && ha.controls === null, ha);
+  if (headShown) {
+    await page.click('#guidanceHeadText', { timeout: 3000 });
+    await page.evaluate(() => document.getElementById('guidanceHeadText').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+  }
+  const fl = await page.evaluate(() => ({ open: document.getElementById('guidanceCard').hasAttribute('data-open'), list: document.getElementById('guidanceList').checkVisibility() }));
+  ok('13.6 a click and an Enter on #guidanceHeadText: data-open kept, the list displayed', fl.open && fl.list, fl);
+  // Back on Explore, then the dashboard: the head is a toggle again, open (data-open kept).
+  onIt = onIt && (await cardBack(page)) && (await tapShown(page, '#exploreBackBtn')) && (await screenIs(page, 'dashboard'));
+  const hb = await headAttrs();
+  ok('13.6 back on the dashboard: #guidanceHeadText role="button", tabindex="0", aria-expanded="true", aria-controls="guidanceList"', onIt && hb.role === 'button' && hb.tabindex === '0' && hb.exp === 'true' && hb.controls === 'guidanceList', { onIt, hb });
+  onIt = await openCardTile(page, 'fill');
+
+  // 13.9 A section from the card screen: "‹ Explore" goes back one step; Results two.
+  if (onIt) await page.evaluate(() => window.__test_revealField('spending'));
+  onIt = onIt && (await screenIs(page, 'section'));
+  let sv = await sectionView(page);
+  ok('13.9 a jump to a field from the Fill screen: the section screen (depth 2), "‹ Explore"', onIt && !!sv.state && sv.state.fp === 'section' && sv.state.depth === 2 && sv.back === '‹ Explore', sv);
+  onIt = onIt && (await tapShown(page, '#panelBackBtn')) && (await screenIs(page, 'explore')) && (await entryIs(page, 'explore'));
+  ok('13.9 its ‹ Explore: Explore and its entry', onIt);
+  onIt = onIt && (await clickTile(page, 'fill')) && (await screenIs(page, 'card'));
+  if (onIt) await page.evaluate(() => window.__test_revealField('spending'));
+  onIt = onIt && (await screenIs(page, 'section')) && (await tapShown(page, '#sectionResultsBtn')) && (await screenIs(page, 'dashboard')) && (await entryIs(page, 'dashboard'));
+  const d0 = await page.evaluate(() => history.state && history.state.depth);
+  const f0 = await activeId(page);
+  ok('13.9 again, then Results: the dashboard and its entry (depth 0), the focus on #exploreBtn', onIt && d0 === 0 && f0 === 'exploreBtn', { onIt, d0, f0 });
+
+  // 13.7 A card closed by its own summary on its screen: Explore.
+  onIt = await openCardTile(page, 'sankeyCard');
+  if (onIt) await page.click('#sankeyCard > summary', { timeout: 3000 });
+  ok('13.7 closed by its summary on the card screen: Explore and its entry', onIt && (await screenIs(page, 'explore')) && (await entryIs(page, 'explore')));
+
+  // 13.10 The shown card goes away (the ladder switched off): Explore.
+  const ladderOff = await page.evaluate(() => document.getElementById('rothOptimizerCard').hidden);
+  if (ladderOff) await page.evaluate((id) => { document.getElementById(id).click(); window.__test_flushRender(); }, LADDER[file]);
+  onIt = (await clickTile(page, 'rothOptimizerCard')) && (await screenIs(page, 'card'));
+  await page.evaluate((id) => document.getElementById(id).click(), LADDER[file]);
+  await page.evaluate(() => window.__test_flushRender());
+  ok('13.10 the bracket search\'s card screen, the ladder switched off: Explore', onIt && (await screenIs(page, 'explore')), await cardView(page, 'rothOptimizerCard'));
+  await page.evaluate((id) => { document.getElementById(id).click(); window.__test_flushRender(); }, LADDER[file]);
+  if (ladderOff) await page.evaluate((id) => { document.getElementById(id).click(); window.__test_flushRender(); }, LADDER[file]);
+
+  // 13.11 Widening to 1280 on the card screen: the desktop unchanged; back at 390, the dashboard.
+  onIt = (await clickTile(page, 'sankeyCard')) && (await screenIs(page, 'card'));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const closed = await until(page, () => window.innerWidth === 1280 && !document.getElementById('sankeyCard').open);
+  const y0 = await page.evaluate(() => window.scrollY);
+  await settle(page);
+  const y1 = await page.evaluate(() => window.scrollY);
+  ok('13.11 the widening closes the card and leaves the scroll position alone (no keepInView scroll)', closed && y0 === y1, { closed, y0, y1 });
+  const wide = await page.evaluate(() => ({ head: document.getElementById('cardScreenHead').checkVisibility(), shownClass: document.querySelectorAll('.phone-card-shown').length, shelf: [...document.querySelectorAll('.content > .tool-shelf')].some((s) => s.checkVisibility()) }));
+  ok('13.11 the card screen, then 1280: #cardScreenHead not displayed, no .phone-card-shown, the shelf displayed', onIt && !wide.head && wide.shownClass === 0 && wide.shelf, wide);
+  await page.setViewportSize(PHONE);
+  ok('13.11 back at 390: the dashboard', await screenIs(page, 'dashboard'));
+  await closePage(context, errors, `${file}, 13.1-13.2, 13.4-13.7, 13.9-13.11`);
+
+  // 13.3 The back gesture, on a fresh page: card → Explore → dashboard, twice; history.length the same after both rounds.
+  ({ context, page, errors } = await openPhone(browser, file));
+  // 13.12 Example mode (this page is fresh): the first-run banner is not displayed on the card screen.
+  const bannerDash = await shown(page, '#firstRunBanner');
+  onIt = await openCardTile(page, 'sankeyCard');
+  const bannerCard = await shown(page, '#firstRunBanner');
+  ok('13.12 example mode: #firstRunBanner displayed on the dashboard, not on the card screen', bannerDash && onIt && !bannerCard, { bannerDash, onIt, bannerCard });
+  onIt = onIt && (await cardBack(page)) && (await tapShown(page, '#exploreBackBtn')) && (await screenIs(page, 'dashboard'));
+  ok('13.12 back to the dashboard', onIt);
+  const round = async () => {
+    const on = await openCardTile(page, 'marketScenarioCard');
+    if (!on) return { on };
+    await page.goBack();
+    const ex = (await screenIs(page, 'explore')) && (await entryIs(page, 'explore'));
+    const focus = await activeTile(page);
+    if (!ex) return { on, ex };
+    await page.goBack();
+    const dash = (await screenIs(page, 'dashboard')) && (await entryIs(page, 'dashboard'));
+    return { on, ex, focus, dash, len: await page.evaluate(() => history.length) };
+  };
+  const r1 = await round();
+  ok('13.3 the back gesture from Market scenario\'s screen: Explore (focus on its tile), then the dashboard', r1.on && r1.ex && r1.focus === 'marketScenarioCard' && r1.dash, r1);
+  const r2 = await round();
+  ok('13.3 a second round: the same, history.length unchanged', r2.on && r2.ex && r2.focus === 'marketScenarioCard' && r2.dash && r2.len === r1.len, { r1, r2 });
+  // 13.3b The forward gesture twice: Explore, then the stale card entry is skipped back to Explore's (no card to show).
+  await page.goForward();
+  const fwdEx = (await screenIs(page, 'explore')) && (await entryIs(page, 'explore'));
+  await page.goForward();
+  const skipped = await until(page, () => window.__test_inputSection().phone === 'explore' && history.state && history.state.fp === 'explore');
+  await settle(page);
+  const fs = await page.evaluate(() => ({ phone: window.__test_inputSection().phone, fp: history.state && history.state.fp }));
+  ok('13.3b forward onto the stale card entry: Explore, and the history back on the Explore entry', fwdEx && skipped && fs.phone === 'explore' && fs.fp === 'explore', { fwdEx, skipped, fs });
+  await page.goBack();
+  ok('13.3b then back: the dashboard', (await screenIs(page, 'dashboard')) && (await entryIs(page, 'dashboard')));
+  await closePage(context, errors, `${file}, 13.3, 13.12`);
+
+  // 13.8 At 320×844: the head on one line, no overflow, sticky under a real wheel.
+  ({ context, page, errors } = await openPhone(browser, file, { width: 320, height: 844 }));
+  await endExample(page);
+  onIt = await openCardTile(page, PLAN_CARD[file]);
+  await settle(page);
+  const h = await page.evaluate(() => {
+    const b = document.getElementById('cardBackBtn').getBoundingClientRect(), t = document.getElementById('cardScreenTitle'), tr = t.getBoundingClientRect();
+    return { bMid: (b.top + b.bottom) / 2, tMid: (tr.top + tr.bottom) / 2, sw: t.scrollWidth, cw: t.clientWidth, ellipsis: getComputedStyle(t).textOverflow === 'ellipsis' && getComputedStyle(t).whiteSpace === 'nowrap', headTop: document.getElementById('cardScreenHead').getBoundingClientRect().top, stickTop: parseFloat(getComputedStyle(document.getElementById('cardScreenHead')).top) };
+  });
+  ok('13.8 320: the card screen, no overflow', onIt && !(await overflow(page)));
+  ok('13.8 320: #cardBackBtn and #cardScreenTitle on one line (centres within 2 px), the title not cut or ellipsised', Math.abs(h.bMid - h.tMid) <= 2 && (h.sw <= h.cw || h.ellipsis), h);
+  // The sticky head under a real wheel, on a card taller than the window (Methodology: the US plan optimizer's card is
+  // shorter than 844 px before a search, so its page does not scroll).
+  onIt = onIt && (await cardBack(page)) && (await clickTile(page, 'methodologyCard')) && (await screenIs(page, 'card'));
+  await settle(page);
+  h.headTop = (await rect(page, '#cardScreenHead')).top;
+  await page.mouse.move(160, 400);
+  await page.mouse.wheel(0, 1500);
+  await settle(page);
+  const after = await page.evaluate(() => ({ top: document.getElementById('cardScreenHead').getBoundingClientRect().top, y: window.scrollY }));
+  ok('13.8 320: on the Methodology card screen, after a wheel of 1500 the head sticks (its top at its sticky offset, the page scrolled past its place)', onIt && after.y > h.headTop && Math.abs(after.top - h.stickTop) <= 1, { h, after });
+  await closePage(context, errors, `${file}, 13.8`);
+}
+
+async function check14(browser, file) {
+  console.log(`\n${file}: check 14 (the bar on the card screen; a pin on the phone)`);
+  let { context, page, errors } = await openPhone(browser, file);
+  await endExample(page);
+  const st = () => page.evaluate(() => ({ phone: window.__test_inputSection().phone, state: history.state && { fp: history.state.fp, depth: history.state.depth }, active: document.activeElement && (document.activeElement.id || (document.activeElement.dataset && document.activeElement.dataset.explore)) }));
+
+  // 14.1 The card screen keeps the dashboard's bar: both buttons displayed, --phone-bar-h measured from it, and at the page's
+  // end the card clears the bar's top.
+  let onIt = await openCardTile(page, 'methodologyCard');
+  await settle(page);
+  const b = await page.evaluate(() => {
+    const bar = document.getElementById('dashBar');
+    return { bar: bar.checkVisibility(), edit: document.getElementById('editInputsBtn').checkVisibility(), explore: document.getElementById('exploreBtn').checkVisibility(), barH: document.documentElement.style.getPropertyValue('--phone-bar-h'), want: Math.ceil(window.innerHeight - bar.getBoundingClientRect().top) + 'px' };
+  });
+  ok('14.1 the card screen: #dashBar, #editInputsBtn and #exploreBtn displayed, --phone-bar-h measured from the bar', onIt && b.bar && b.edit && b.explore && b.barH === b.want, b);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await settle(page);
+  const end = await page.evaluate(() => ({ card: document.getElementById('methodologyCard').getBoundingClientRect().bottom, bar: document.getElementById('dashBar').getBoundingClientRect().top }));
+  ok("14.1 at the page's end the card's bottom clears #dashBar's top", end.card <= end.bar + 0.5, end);
+
+  // 14.2 Explore on the card screen: back to Explore (the entry under the card's), the focus on the card's tile, the card closed.
+  let tapped = await tapShown(page, '#exploreBtn');
+  let v = await st();
+  const closed = await page.evaluate(() => !document.getElementById('methodologyCard').open && document.querySelectorAll('.phone-card-shown').length === 0);
+  ok('14.2 #exploreBtn on the card screen: Explore, its entry { fp: explore, depth: 1 }, the focus on the card\'s tile, the card closed', tapped && (await screenIs(page, 'explore')) && v.state && v.state.fp === 'explore' && v.state.depth === 1 && v.active === 'methodologyCard' && closed, { tapped, v, closed });
+  ok('14.2 then the back gesture: the dashboard', (await page.goBack().then(() => true, () => true)) && (await screenIs(page, 'dashboard')) && (await entryIs(page, 'dashboard')));
+
+  // 14.3 Edit inputs on the card screen: the grid takes the card's entry (depth 2, over Explore's); a section from it is
+  // depth 3; Results goes back to the dashboard and its entry; the back gesture from the grid goes to Explore.
+  onIt = await openCardTile(page, 'methodologyCard');
+  tapped = await tapShown(page, '#editInputsBtn');
+  v = await st();
+  ok('14.3 #editInputsBtn on the card screen: the grid, its entry { fp: grid, depth: 2 }, the card closed', onIt && tapped && (await screenIs(page, 'grid')) && v.state && v.state.fp === 'grid' && v.state.depth === 2 && (await page.evaluate(() => !document.getElementById('methodologyCard').open)), { onIt, tapped, v });
+  await page.click('#categoryRail button[data-cat="profile"]', { timeout: 3000 });
+  v = await st();
+  ok('14.3 a section from it: its entry { fp: section, depth: 3 }', (await screenIs(page, 'section')) && v.state && v.state.fp === 'section' && v.state.depth === 3, v);
+  tapped = await tapShown(page, '#panelBackBtn');
+  v = await st();
+  ok('14.3 ‹ All sections: the grid and its entry (depth 2)', tapped && (await screenIs(page, 'grid')) && (await entryIs(page, 'grid')) && v.state.depth === 2, v);
+  await page.click('#categoryRail button[data-cat="profile"]', { timeout: 3000 });
+  tapped = (await screenIs(page, 'section')) && (await tapShown(page, '#sectionResultsBtn'));
+  ok('14.3 Results: the dashboard and its entry', tapped && (await screenIs(page, 'dashboard')) && (await entryIs(page, 'dashboard')));
+  onIt = (await openCardTile(page, 'methodologyCard')) && (await tapShown(page, '#editInputsBtn')) && (await screenIs(page, 'grid'));
+  await page.goBack();
+  ok('14.3 the back gesture from that grid: Explore and its entry', onIt && (await screenIs(page, 'explore')) && (await entryIs(page, 'explore')));
+  tapped = await tapShown(page, '#exploreBackBtn');
+  ok('14.3 then ‹ Results: the dashboard and its entry', tapped && (await screenIs(page, 'dashboard')) && (await entryIs(page, 'dashboard')));
+  onIt = (await openCardTile(page, 'methodologyCard')) && (await tapShown(page, '#editInputsBtn')) && (await screenIs(page, 'grid'));
+  tapped = await tapShown(page, '#gridBackBtn');
+  v = await st();
+  ok('14.3 ‹ Results on that grid: the dashboard and its entry (depth 0), the focus on #editInputsBtn', onIt && tapped && (await screenIs(page, 'dashboard')) && (await entryIs(page, 'dashboard')) && v.state.depth === 0 && v.active === 'editInputsBtn', { onIt, tapped, v });
+
+  // 14.4 A card pinned on its card screen is on the dashboard; unpinned there it leaves the dashboard (closed, back on the
+  // hidden shelf), the focus on #exploreBtn, and Explore still lists it.
+  onIt = await openCardTile(page, 'methodologyCard');
+  tapped = await tapShown(page, '#methodologyCard .card-pin');
+  const pinned = await page.evaluate(() => document.querySelector('#methodologyCard .card-pin').getAttribute('aria-pressed') === 'true');
+  const back = (await cardBack(page)) && (await tapShown(page, '#exploreBackBtn')) && (await screenIs(page, 'dashboard'));
+  ok('14.4 pinned on its card screen: on the dashboard, open and displayed', onIt && tapped && pinned && back && (await shown(page, '#methodologyCard')), { onIt, tapped, pinned, back });
+  tapped = await tapShown(page, '#methodologyCard .card-pin');
+  const gone = await until(page, () => !document.getElementById('methodologyCard').open && document.getElementById('methodologyCard').getClientRects().length === 0);
+  v = await st();
+  ok('14.4 unpinned on the dashboard: closed and not displayed, the focus on #exploreBtn', tapped && gone && v.active === 'exploreBtn', { tapped, gone, v });
+  ok('14.4 Explore still lists it', (await openExplore(page)) && (await shown(page, '#exploreTiles [data-explore="methodologyCard"]')));
+
+  // 14.5 Unpinned on its card screen the card stays open there; leaving the screen closes it.
+  onIt = (await clickTile(page, 'methodologyCard')) && (await screenIs(page, 'card'));
+  const pin = (await tapShown(page, '#methodologyCard .card-pin')) && (await tapShown(page, '#methodologyCard .card-pin'));
+  const stays = await page.evaluate(() => document.querySelector('#methodologyCard .card-pin').getAttribute('aria-pressed') === 'false' && document.getElementById('methodologyCard').open && document.getElementById('methodologyCard').checkVisibility() && window.__test_inputSection().phone === 'card');
+  ok('14.5 pinned then unpinned on its card screen: still open and displayed there', onIt && pin && stays, { onIt, pin, stays });
+  const left = (await cardBack(page)) && (await page.evaluate(() => !document.getElementById('methodologyCard').open));
+  ok('14.5 ‹ Explore: the card closed', left);
+  tapped = await tapShown(page, '#exploreBackBtn');
+  ok('14.5 back to the dashboard', tapped && (await screenIs(page, 'dashboard')));
+
+  // 14.6 A crossing of 820 px from the card screen leaves its entries behind; a section reached by a jump from the dashboard
+  // after it goes back to the grid ("‹ All sections"), and Results to the dashboard.
+  onIt = await openCardTile(page, 'methodologyCard');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await until(page, () => window.innerWidth === 1280);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await until(page, () => window.innerWidth === 390);
+  onIt = onIt && (await screenIs(page, 'dashboard'));
+  await page.evaluate(() => window.__test_revealField('spending'));
+  onIt = onIt && (await screenIs(page, 'section'));
+  tapped = await tapShown(page, '#panelBackBtn');
+  v = await st();
+  ok('14.6 after a crossing from the card screen, a jump to a field, then ‹ All sections: the grid and its entry', onIt && tapped && (await screenIs(page, 'grid')) && (await entryIs(page, 'grid')) && v.phone === 'grid', { onIt, tapped, v });
+  tapped = await tapShown(page, '#gridBackBtn');
+  ok('14.6 then ‹ Results: the dashboard and its entry', tapped && (await screenIs(page, 'dashboard')) && (await entryIs(page, 'dashboard')));
+  await closePage(context, errors, `${file}, 14`);
+}
+
+// The ↑ ↓ beside a pinned card's pin on the phone's dashboard: each card's pair, displayed, and its aria-disabled.
+const moveView = (page) => page.evaluate(() => {
+  const out = {};
+  for (const card of document.querySelectorAll('.content > [id]')) {
+    const up = card.querySelector('.card-move-up'), down = card.querySelector('.card-move-down');
+    if (!up || !down) continue;
+    out[card.id] = { up: up.checkVisibility(), down: down.checkVisibility(), upOff: up.getAttribute('aria-disabled') === 'true', downOff: down.getAttribute('aria-disabled') === 'true', label: up.getAttribute('aria-label') };
+  }
+  return out;
+});
+const pinnedOrder = (page) => page.evaluate(() => [...document.querySelectorAll('.content > [id]')].filter((c) => c.querySelector('.card-pin[aria-pressed="true"]')).map((c) => c.id));
+// Opens a card's screen from Explore, pins it there, and goes back to the dashboard.
+async function pinFromCardScreen(page, id) {
+  const onIt = await openCardTile(page, id);
+  const tapped = onIt && (await tapShown(page, `#${id} .card-pin`));
+  return tapped && (await cardBack(page)) && (await tapShown(page, '#exploreBackBtn')) && (await screenIs(page, 'dashboard'));
+}
+
+async function check15(browser, file) {
+  console.log(`\n${file}: check 15 (↑ ↓ beside the pin on the phone)`);
+  let { context, page, errors } = await openPhone(browser, file);
+  await endExample(page);
+
+  // 15.1 One card pinned: no ↑ ↓ displayed.
+  let onIt = await pinFromCardScreen(page, 'methodologyCard');
+  let mv = await moveView(page);
+  ok('15.1 one card pinned: no ↑ ↓ displayed anywhere', onIt && Object.values(mv).every((x) => !x.up && !x.down) && !!mv.methodologyCard, { onIt, mv });
+
+  // 15.2 Two pinned: each shows ↑ ↓; the first's ↑ and the last's ↓ are aria-disabled; the labels name the card.
+  onIt = await pinFromCardScreen(page, 'sankeyCard');
+  mv = await moveView(page);
+  let order = await pinnedOrder(page);
+  ok('15.2 two pinned: both show ↑ ↓, in pin order', onIt && JSON.stringify(order) === '["methodologyCard","sankeyCard"]' && mv.methodologyCard.up && mv.methodologyCard.down && mv.sankeyCard.up && mv.sankeyCard.down, { onIt, order, mv });
+  ok('15.2 the first\'s ↑ and the last\'s ↓ aria-disabled, the others not', mv.methodologyCard.upOff && !mv.methodologyCard.downOff && !mv.sankeyCard.upOff && mv.sankeyCard.downOff, mv);
+  ok('15.2 the ↑ is labelled "Move <title> up"', /^Move .+ up$/.test(mv.methodologyCard.label || ''), mv.methodologyCard.label);
+  const lay = await page.evaluate(() => {
+    const c = document.getElementById('methodologyCard'), r = (q) => c.querySelector(q).getBoundingClientRect(), s = c.querySelector(':scope > summary');
+    const up = r('.card-move-up'), down = r('.card-move-down'), pin = r('.card-pin'), cr = c.getBoundingClientRect();
+    const sRight = s.getBoundingClientRect().right - parseFloat(getComputedStyle(s).paddingRight);
+    return { up, down, pin, card: { left: cr.left, right: cr.right }, sRight };
+  });
+  ok('15.2 ↑, ↓ and the pin in one row, left to right, not overlapping, 38 px, inside the card; the summary\'s text ends before ↑',
+    Math.abs(lay.up.top - lay.pin.top) < 1 && Math.abs(lay.down.top - lay.pin.top) < 1 && lay.up.right <= lay.down.left && lay.down.right <= lay.pin.left &&
+    lay.up.width === 38 && lay.up.height === 38 && lay.up.left >= lay.card.left && lay.pin.right <= lay.card.right && lay.sRight <= lay.up.left, lay);
+  ok('15.2 no overflow', !(await overflow(page)));
+  // A renderer's write of a pinned card's `hidden` (no render): the pair follows it.
+  await page.evaluate(() => { document.getElementById('sankeyCard').hidden = true; });
+  const gone2 = await until(page, () => !document.querySelector('#methodologyCard .card-move-up').checkVisibility());
+  await page.evaluate(() => { document.getElementById('sankeyCard').hidden = false; });
+  const back2 = await until(page, () => document.querySelector('#methodologyCard .card-move-up').checkVisibility() && document.querySelector('#methodologyCard .card-move-down').getAttribute('aria-disabled') === 'false');
+  ok('15.2 the other pinned card hidden by its renderer (no render): the pair on Methodology goes, and comes back when it shows', gone2 && back2, { gone2, back2 });
+
+  // 15.3 ↓ on the first moves it below the second; the focus stays on that ↓, now aria-disabled; a tap on a disabled one
+  // changes nothing.
+  await page.click('#methodologyCard .card-move-down', { timeout: 3000 });
+  order = await pinnedOrder(page);
+  mv = await moveView(page);
+  const focus = await page.evaluate(() => document.activeElement && document.activeElement.classList.contains('card-move-down') && document.activeElement.closest('#methodologyCard') !== null);
+  ok('15.3 ↓ on Methodology: the order sankey, methodology; the focus still on its ↓, now aria-disabled', JSON.stringify(order) === '["sankeyCard","methodologyCard"]' && focus && mv.methodologyCard.downOff && mv.sankeyCard.upOff, { order, focus, mv });
+  await page.click('#methodologyCard .card-move-down', { timeout: 3000, force: true });
+  ok('15.3 a disabled ↓ changes nothing', JSON.stringify(await pinnedOrder(page)) === '["sankeyCard","methodologyCard"]');
+  await page.click('#methodologyCard .card-move-up', { timeout: 3000 });
+  ok('15.3 ↑ moves it back', JSON.stringify(await pinnedOrder(page)) === '["methodologyCard","sankeyCard"]');
+
+  // 15.4 The order is saved: after a reload it holds.
+  await page.click('#methodologyCard .card-move-down', { timeout: 3000 });
+  await page.reload();
+  await page.waitForFunction(() => window.__test_inputSection, null, { timeout: 10000 });
+  await settle(page);
+  ok('15.4 after a reload: the pinned order sankey, methodology', JSON.stringify(await pinnedOrder(page)) === '["sankeyCard","methodologyCard"]');
+
+  // 15.5 Not on the card screen, nor at 1280.
+  onIt = await openCardTile(page, 'sankeyCard');
+  mv = await moveView(page);
+  ok('15.5 the card screen: no ↑ ↓ displayed', onIt && !mv.sankeyCard.up && !mv.sankeyCard.down, { onIt, mv });
+  await cardBack(page);
+  await tapShown(page, '#exploreBackBtn');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await until(page, () => window.innerWidth === 1280);
+  mv = await moveView(page);
+  ok('15.5 1280: no ↑ ↓ displayed', Object.values(mv).every((x) => !x.up && !x.down), mv);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await until(page, () => window.innerWidth === 390);
+
+  // 15.6 The main chart pinned too (its pin in the chart's toolbar), at 320: its ↑ ↓ displayed, every head control inside the
+  // window, no overflow.
+  await page.setViewportSize({ width: 320, height: 844 });
+  await until(page, () => window.innerWidth === 320);
+  await screenIs(page, 'dashboard');
+  const pinned = await tapShown(page, '#mainChartCard .card-pin');
+  mv = await moveView(page);
+  const inWin = await page.evaluate(() => [...document.querySelectorAll('#mainChartCard .result-head button')].filter((b) => b.checkVisibility()).every((b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }));
+  ok('15.6 320: the main chart pinned, its ↑ ↓ displayed, its head\'s buttons inside the window, no overflow', pinned && mv.mainChartCard && mv.mainChartCard.up && mv.mainChartCard.down && inWin && !(await overflow(page)), { pinned, mv, inWin });
+  const exp = (await tapShown(page, '#chartExpandBtn')) && (await until(page, () => document.getElementById('mainChartCard').classList.contains('chart-expanded')));
+  mv = await moveView(page);
+  ok('15.6 the main chart expanded: its pair not displayed', exp && !mv.mainChartCard.up && !mv.mainChartCard.down, { exp, mv });
+  await tapShown(page, '#chartCollapseBtn');
+  await until(page, () => !document.getElementById('mainChartCard').classList.contains('chart-expanded'));
+
+  // 15.7 Unpinned down to one: no ↑ ↓.
+  await tapShown(page, '#mainChartCard .card-pin');
+  await tapShown(page, '#sankeyCard .card-pin');
+  mv = await moveView(page);
+  ok('15.7 back to one pinned: no ↑ ↓ displayed', Object.values(mv).every((x) => !x.up && !x.down), mv);
+  await closePage(context, errors, `${file}, 15`);
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -1601,6 +2671,14 @@ async function check7(browser, file) {
       await check5(browser, file);
       await check6(browser, file);
       await check7(browser, file);
+      await check8(browser, file);
+      await check9(browser, file);
+      await check10(browser, file);
+      await check11(browser, file);
+      await check12(browser, file);
+      await check13(browser, file);
+      await check14(browser, file);
+      await check15(browser, file);
     }
   } finally {
     await browser.close();

@@ -1,5 +1,5 @@
 // UI check of the phone's inputs (input rail PR 2), both planners at 390x844: a first visit lands on the dashboard, the fixed
-// "Edit inputs" button opens the grid of the eleven sections, a tile shows one section, the back path (buttons and the
+// "Edit inputs" button opens the grid of the eleven sections (no Layout: not on the phone), a tile shows one section, the back path (buttons and the
 // system back gesture through history.pushState), the sticky stack by wheel, a jump to a field, the bottom edge (the button,
 // the toasts, the review pill, the keyboard), the scroll compensation, crossing 820 px and overflow on every screen, a
 // section with nothing to show (Survivor for a single person) and a search query left typed on a section screen. Not
@@ -15,9 +15,8 @@ function ok(desc, cond, detail) {
 }
 
 const PHONE = { width: 390, height: 844 };
+// The grid's tiles: the eleven input sections (the rail's Layout item is hidden on the phone by CSS: Layout is not on the phone).
 const KEYS = ['profile', 'timeline', 'income', 'spending', 'housing', 'assets', 'markets', 'benefits', 'strategy', 'survivor', 'scenarios'];
-// The grid's tiles: the eleven input sections (KEYS), then the Layout item (input rail PR 3b).
-const RAIL_KEYS = [...KEYS, 'layout'];
 
 async function openPage(browser, file) {
   const context = await browser.newContext({ viewport: PHONE });
@@ -211,7 +210,7 @@ async function sectionNavChecks(browser, file) {
   await openTile(page, 'profile');
   n = await navState(page);
   ok('15a. on Profile there is no Previous', n.shown && n.prev === null && n.next === 'Timeline', n);
-  const lastKey = await page.evaluate(() => [...document.querySelectorAll('#categoryRail button[data-cat]')].filter((b) => !b.hidden).pop().dataset.cat);
+  const lastKey = await page.evaluate(() => [...document.querySelectorAll('#categoryRail button[data-cat]')].filter((b) => !b.hidden && b.dataset.cat !== 'layout').pop().dataset.cat);
   await openTile(page, lastKey);
   n = await navState(page);
   ok(`15a. on the last tile (${lastKey}) there is no Next`, n.shown && n.next === null && n.prev !== null, n);
@@ -365,7 +364,7 @@ async function sectionNavChecks(browser, file) {
     const r = await page.evaluate(() => {
       const panel = document.querySelector('.panel'), cs = getComputedStyle(panel), pr = panel.getBoundingClientRect();
       const right = pr.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
-      const els = [...document.querySelector('.panel-title').children, ...document.querySelectorAll('#sectionNav button'), ...document.querySelectorAll('#categoryFields .field, #layoutList .field')];
+      const els = [...document.querySelector('.panel-title').children, ...document.querySelectorAll('#sectionNav button'), ...document.querySelectorAll('#categoryFields .field')];
       const out = els.filter((el) => el.checkVisibility() && el.getBoundingClientRect().right > right + 0.5).map((el) => el.id || el.className);
       return { right, out, nav: document.getElementById('sectionNav').checkVisibility() };
     });
@@ -413,7 +412,7 @@ async function touchChecks(browser, file) {
   await page.touchscreen.tap(target.x, target.y);
   ok('16. a tap at the top edge of the field\'s input focuses it', await until(page, (id) => document.activeElement && document.activeElement.id === id, target.id), target);
   // 17. Every section, every details opened: the nested headings.
-  const keys = await page.evaluate(() => [...document.querySelectorAll('#categoryRail button[data-cat]')].filter((b) => !b.hidden).map((b) => b.dataset.cat));
+  const keys = await page.evaluate(() => [...document.querySelectorAll('#categoryRail button[data-cat]')].filter((b) => !b.hidden && b.dataset.cat !== 'layout').map((b) => b.dataset.cat));
   const short = [];
   for (const key of keys) {
     await openTile(page, key);
@@ -495,7 +494,7 @@ async function suite(browser, file) {
   // 2. The grid.
   await page.click('#editInputsBtn');
   const grid = await page.evaluate(() => {
-    const tiles = [...document.querySelectorAll('#categoryRail button[data-cat]')].map((b) => {
+    const tiles = [...document.querySelectorAll('#categoryRail button[data-cat]')].filter((b) => b.getClientRects().length > 0).map((b) => {
       const r = b.getBoundingClientRect();
       return { key: b.dataset.cat, left: Math.round(r.left), top: Math.round(r.top), name: b.querySelector('.rail-name').checkVisibility() };
     });
@@ -503,7 +502,7 @@ async function suite(browser, file) {
   });
   const lefts = [...new Set(grid.tiles.map((t) => t.left))], tops = [...new Set(grid.tiles.map((t) => t.top))];
   const rows = tops.map((t) => grid.tiles.filter((x) => x.top === t).length);
-  ok('2. "Edit inputs" shows twelve tiles in four columns (rows of 4, 4 and 4), the eleven sections then Layout', grid.tiles.length === 12 && lefts.length === 4 && JSON.stringify(rows) === '[4,4,4]' && JSON.stringify(grid.tiles.map((t) => t.key)) === JSON.stringify(RAIL_KEYS), { lefts, rows });
+  ok('2. "Edit inputs" shows eleven tiles in four columns (rows of 4, 4 and 3), the eleven sections (no Layout: not on the phone)', grid.tiles.length === 11 && lefts.length === 4 && JSON.stringify(rows) === '[4,4,3]' && JSON.stringify(grid.tiles.map((t) => t.key)) === JSON.stringify(KEYS), { lefts, rows });
   ok('2. every tile\'s name is visible, <main> is not displayed, the header is focused', grid.tiles.every((t) => t.name) && grid.main === 'none' && grid.focus === 'gridTitle', grid);
   ok('10. no horizontal overflow on the grid', !(await overflow(page)));
   ok('2. "Edit inputs" is not shown on the grid', !(await shown(page, '#editInputsBtn')));
@@ -577,33 +576,33 @@ async function suite(browser, file) {
   await page.click('#gridBackBtn');
   ok('4. (the grid\'s back arrow after that still lands on the dashboard)', (await screen(page)).phone === 'dashboard');
 
-  // 7. The bottom edge: the toasts above the button.
-  const btnBox = await box(page, '#editInputsBtn');
+  // 7. The bottom edge: the toasts above the bar (#dashBar: Edit inputs and Explore).
+  const btnBox = await box(page, '#dashBar');
   page.once('dialog', (d) => d.accept());
   await page.click('#topbarMoreBtn'); // Reset is in the ⋯ menu
   await page.click('#resetBtn');
   await page.waitForFunction(() => !document.getElementById('undoToast').hidden);
-  ok('7. the undo toast does not overlap "Edit inputs"', !overlaps(await box(page, '#undoToast'), btnBox), { toast: await box(page, '#undoToast'), btnBox });
+  ok('7. the undo toast does not overlap the bar', !overlaps(await box(page, '#undoToast'), btnBox), { toast: await box(page, '#undoToast'), btnBox });
   await page.evaluate(() => { document.getElementById('undoToast').hidden = true; document.getElementById('unusualToast').hidden = false; });
-  ok('7. the unusual toast does not overlap "Edit inputs"', !overlaps(await box(page, '#unusualToast'), btnBox), { toast: await box(page, '#unusualToast'), btnBox });
+  ok('7. the unusual toast does not overlap the bar', !overlaps(await box(page, '#unusualToast'), btnBox), { toast: await box(page, '#unusualToast'), btnBox });
   await page.evaluate(() => { document.getElementById('unusualToast').hidden = true; });
-  // The keyboard (a dashboard field typed in) hides it.
+  // The keyboard (a dashboard field typed in) hides the bar.
   await page.evaluate(() => {
     Object.defineProperty(window.visualViewport, 'height', { configurable: true, get: () => window.innerHeight - 300 });
     window.visualViewport.dispatchEvent(new Event('resize'));
   });
-  ok('7. with the on-screen keyboard up, "Edit inputs" is hidden', !(await shown(page, '#editInputsBtn')));
+  ok('7. with the on-screen keyboard up, "Edit inputs" and "Explore" are hidden', !(await shown(page, '#editInputsBtn')) && !(await shown(page, '#exploreBtn')));
   await page.evaluate(() => {
     delete window.visualViewport.height;
     window.visualViewport.dispatchEvent(new Event('resize'));
   });
-  ok('7. ... and shows again when it goes down', await shown(page, '#editInputsBtn'));
+  ok('7. ... and both show again when it goes down', (await shown(page, '#editInputsBtn')) && (await shown(page, '#exploreBtn')));
 
   // The review walk: the button is hidden while the pill shows; three Next steps add one history entry.
   await endExample(page);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.click('#reviewEstimatesBtn');
-  ok('7. the review pill shows and "Edit inputs" is hidden', (await shown(page, '#reviewNav')) && !(await shown(page, '#editInputsBtn')) && (await screen(page)).phone === 'section');
+  ok('7. the review pill shows and "Edit inputs" and "Explore" are hidden', (await shown(page, '#reviewNav')) && !(await shown(page, '#editInputsBtn')) && !(await shown(page, '#exploreBtn')) && (await screen(page)).phone === 'section');
   const walked = [(await screen(page)).open];
   // At least three Next steps, and on until the walk has left its first section (the first estimates share one).
   for (let i = 0; i < 40 && (i < 3 || new Set(walked).size < 2); i++) {
@@ -615,7 +614,7 @@ async function suite(browser, file) {
   ok('4. the walk of three or more Next steps crossed sections', new Set(walked).size > 1 && walked.every((k) => KEYS.includes(k)), walked);
   ok('4. ... and after it one back lands on the dashboard', (await screen(page)).phone === 'dashboard', walked);
   await page.click('#reviewNavClose');
-  ok('7. the walk closed: "Edit inputs" is back', await shown(page, '#editInputsBtn'));
+  ok('7. the walk closed: "Edit inputs" and "Explore" are back', (await shown(page, '#editInputsBtn')) && (await shown(page, '#exploreBtn')));
 
   // 6. A jump from the dashboard, then the status bar back.
   await page.evaluate(() => window.__test_revealField('returnRate'));
@@ -702,12 +701,12 @@ async function suite(browser, file) {
 
   // 10. No overflow on any section screen.
   const bad = [];
-  for (const key of RAIL_KEYS) {
+  for (const key of KEYS) {
     await page.evaluate(() => window.__test_phoneScreen('grid'));
     await page.click(`#categoryRail button[data-cat="${key}"]`);
     if (await overflow(page)) bad.push(key);
   }
-  ok('10. no horizontal overflow on each of the eleven section screens and the Layout screen', bad.length === 0, bad);
+  ok('10. no horizontal overflow on each of the eleven section screens (the Layout screen: test_phone_first_screen.js check 10.2)', bad.length === 0, bad);
 
   // 11. A section with nothing to show: Survivor for a single person.
   const setSingle = async (single) => {
@@ -721,8 +720,8 @@ async function suite(browser, file) {
   await setSingle(true);
   s = await screen(page);
   ok('11. made single on the Survivor screen: back on the grid, Profile the open section', s.phone === 'grid' && s.open === 'profile', s);
-  ok('11. a single person: no Survivor tile, the other ten sections and Layout show', !(await tileShows('survivor')) && (await Promise.all(RAIL_KEYS.filter((k) => k !== 'survivor').map(tileShows))).every(Boolean));
-  ok('10. no horizontal overflow on the grid of eleven tiles', !(await overflow(page)));
+  ok('11. a single person: no Survivor tile, the other ten sections show', !(await tileShows('survivor')) && (await Promise.all(KEYS.filter((k) => k !== 'survivor').map(tileShows))).every(Boolean));
+  ok('10. no horizontal overflow on the grid of ten tiles', !(await overflow(page)));
   await setSingle(false);
   await page.evaluate(() => window.__test_phoneScreen('grid'));
   ok('11. a couple again: the Survivor tile is back', await tileShows('survivor'));

@@ -1,19 +1,37 @@
-// The phone's screens: the dashboard, the section grid and one section, and their fixed bottom bars ("Edit inputs", Previous · Results · Next)
+// The phone's screens: the dashboard, the section grid, one section, Explore and one result card, and their fixed bottom bars ("Edit inputs" and "Explore", Previous · Results · Next)
 
 import { hadSavedState } from '../plans/saved-plan.js';
 import { openSection, sectionEmpty, sectionLabel, setOpenSection } from '../inputs/category-rail.js';
 import { syncPlanStatusOffsets } from './layout-metrics.js';
+import { quietContent } from './card-layout.js';
 import { render } from '#country/ui/seam-render';
 
-  // At 820 px and under the page is one of three screens: the dashboard (the results and a fixed "Edit inputs" button), the
-  // grid of the sections (the rail, laid out as tiles; it replaces <main>) and one section (the panel, with "‹ All sections"
-  // back to the grid at the top and a fixed bar at the bottom: the previous section, Results, the next section). `phoneScreen` is not saved: a load starts on the dashboard. It is written to
-  // #appBody's data-phone-screen; #workspace's data-mobile-view stays the internal switch the CSS reads ('dashboard', or
-  // 'inputs' for the grid and a section), so a test or a caller that sets it by hand still shows the panel. Above 820 px
-  // no CSS reads either attribute.
+  // At 820 px and under the page is one of five screens: the dashboard (the results and a fixed bar, #dashBar, with "Edit
+  // inputs" and "Explore"), the grid of the eleven sections (the rail, laid out as tiles; it replaces <main>; the rail's
+  // Layout item is hidden there by CSS), one section (the panel, with a back button at the top, "‹ All sections" back to the
+  // grid or "‹ Explore" back to Explore, whichever it was opened from (sectionFrom), and a fixed bar at the bottom: the
+  // previous section, Results, the next section), Explore (the results menu, #exploreScreen, a grid of tiles; it replaces
+  // <main> too; Layout is not on the phone) and one result card (a card tile's screen, over Explore:
+  // the dashboard view with only that card of .content displayed, under a sticky "‹ Explore" head, #cardScreenHead; the card
+  // is not moved, it carries the class phone-card-shown; showCardScreen). `phoneScreen` is not saved: a load starts on the dashboard. It is written to
+  // #appBody's data-phone-screen; #workspace's data-mobile-view stays the internal switch the CSS reads ('dashboard' for the
+  // dashboard and the card screen, or 'inputs' for the grid, a section and Explore), so a test or a caller that sets it by hand
+  // still shows the panel. Above 820 px no CSS reads either attribute.
   export let phoneScreen = 'dashboard';
-  // The history entries this module pushes are { fp: screen, depth, load }: depth counts this module's entries under and
-  // including it (the dashboard is 0), load is a token made once per page load (history.state survives a reload,
+  // The screen the section screen was opened from: 'explore' (a jump to a field while Explore or a card screen showed), else
+  // 'grid'. Its back button returns there and names it.
+  let sectionFrom = 'grid';
+  // The id of the card the card screen shows (showCardScreen), null on every other screen, and the key of the Explore tile
+  // that opened it (the focus goes back there).
+  let cardShown = null;
+  let cardTile = null;
+  function paintBackName() {
+    const el = document.querySelector('#panelBackBtn .panel-back-name');
+    const name = sectionFrom === 'explore' ? 'Explore' : 'All sections';
+    if (el && el.textContent !== name) el.textContent = name;
+  }
+  // The history entries this module pushes are { fp: screen, depth, over, load }: depth counts this module's entries under and
+  // including it (the dashboard is 0), over is the screen it was shown over (the step back that goes to it is one entry), load is a token made once per page load (history.state survives a reload,
   // phoneScreen does not).
   let loadToken = '';
   function ownState(screen) {
@@ -29,9 +47,10 @@ import { render } from '#country/ui/seam-render';
   function focusQuiet(el) {
     el?.focus({ preventScroll: true });
   }
-  // Tells the listeners (the ⋯ menu closes) that the screen changed: detail { screen, from }.
-  function screenChanged(screen, from) {
-    document.dispatchEvent(new CustomEvent('phone-screen-change', { detail: { screen, from } }));
+  // Tells the listeners (the ⋯ menu closes; card-layout.js closes a shelf card the card screen showed) that the screen changed:
+  // detail { screen, from, card }, `card` the id of the card shown on the card screen being entered or left (else null).
+  function screenChanged(screen, from, card) {
+    document.dispatchEvent(new CustomEvent('phone-screen-change', { detail: { screen, from, card } }));
   }
   // Shows a screen at once (synchronously: the callers that go to the dashboard scroll to a card in the same tick). Nothing
   // happens when it is already showing (the review walk calls setMobileView('inputs') on every Next, and a section-to-section
@@ -39,35 +58,89 @@ import { render } from '#country/ui/seam-render';
   // button or by code) is shown with push false and then trims the history (back(), below).
   export function showPhoneScreen(screen, { push = true, focus = true } = {}) {
     if (screen === 'section' && !openSection) screen = 'grid'; // no section to show
+    if (screen === 'card' && cardShown === null) screen = 'explore'; // no card to show (a forward step, a test hook)
     if (screen === phoneScreen) return;
     const from = phoneScreen;
     phoneScreen = screen;
+    if (screen === 'section') {
+      sectionFrom = from === 'explore' || from === 'card' ? 'explore' : 'grid';
+      paintBackName();
+    }
+    // Leaving the card screen (above 820 px too: a crossing): the card loses its class, with .content's aria-live off (the
+    // dashboard's children show again).
+    let left = null,
+      leftTile = null;
+    if (from === 'card') {
+      left = cardShown;
+      leftTile = cardTile;
+      document.getElementById(left)?.classList.remove('phone-card-shown');
+      cardShown = null;
+      cardTile = null;
+      quietContent();
+    } else if (screen === 'card') quietContent();
+    const card = screen === 'card' ? cardShown : left;
     const body = document.getElementById('appBody'),
       workspace = document.getElementById('workspace');
     if (body) body.dataset.phoneScreen = screen;
-    if (workspace) workspace.dataset.mobileView = screen === 'dashboard' ? 'dashboard' : 'inputs';
+    if (workspace) workspace.dataset.mobileView = screen === 'dashboard' || screen === 'card' ? 'dashboard' : 'inputs';
     if (!phone()) {
       syncPhoneBar();
-      screenChanged(screen, from);
+      screenChanged(screen, from, card);
       return;
     }
-    // The charts measure 0 while .content is hidden: redraw once it shows again.
-    if (screen === 'dashboard') render();
+    // The charts measure 0 while .content is hidden: redraw once it shows again (the card screen shows a card that was hidden).
+    if (screen === 'dashboard' || screen === 'card') render();
     syncPlanStatusOffsets();
     syncPhoneBar();
     // Every screen starts at the top, the dashboard too (Results, the back gesture and the status bar tap land on the
     // verdict; a caller that shows a card scrolls there after this).
     window.scrollTo(0, 0);
     if (push && screen !== 'dashboard') {
-      const depth = screen === 'grid' || from === 'dashboard' ? 1 : 2;
-      history.pushState({ fp: screen, depth, load: loadToken }, '');
+      // An entry's depth is its place on the stack: one more than the entry it is pushed over (the dashboard's is 0).
+      const under = ownState()?.depth ?? 0;
+      // A screen opened from the card screen (a section by a guidance row or a "Go to the field" link, the grid by the bar's
+      // Edit inputs) takes the card's entry and its depth: the stack stays dashboard, Explore, that screen, so its back
+      // button goes back one step to Explore's entry (a section) and Results the whole depth.
+      const st = ownState();
+      if (from === 'card') history.replaceState({ fp: screen, depth: under || 2, over: st?.over ?? 'explore', load: loadToken }, '');
+      else history.pushState({ fp: screen, depth: under + 1, over: from, load: loadToken }, '');
     }
-    screenChanged(screen, from);
+    screenChanged(screen, from, card);
     if (!focus) return;
     if (screen === 'grid') {
       focusQuiet(from === 'section' && openSection ? document.querySelector(`#categoryRail button[data-cat="${openSection}"]`) : document.getElementById('gridTitle'));
     } else if (screen === 'section') focusQuiet(document.getElementById('panelSectionTitle'));
-    else focusQuiet(document.getElementById('editInputsBtn'));
+    else if (screen === 'card') focusQuiet(document.getElementById('cardScreenTitle'));
+    // Explore: back from a card screen, that card's tile (paintExplore built the tiles in screenChanged, above); back from a
+    // section shown from Explore (a revealField() while Explore showed), and every other arrival, the title.
+    else if (screen === 'explore') {
+      const tile = from === 'card' ? leftTile : null;
+      focusQuiet((tile && document.querySelector(`#exploreTiles [data-explore="${tile}"]`)) || document.getElementById('exploreTitle'));
+    }
+    // Back on the dashboard: the button that left it (Explore, also from a card screen or a section screen opened from
+    // Explore), else Edit inputs.
+    else focusQuiet(document.getElementById(from === 'explore' || from === 'card' || (from === 'section' && sectionFrom === 'explore') ? 'exploreBtn' : 'editInputsBtn'));
+  }
+  // Shows a result card on the card screen, over Explore (a card tile, explore.js; the phone only): `id` is the card's element,
+  // already a direct child of .content (a <details> card opened and placed by the caller), `name` the head's title, `tile` the
+  // key of the Explore tile that opened it (the card's id, or 'fill' for the guidance card), focused again on the way back.
+  export function showCardScreen(id, name, tile = id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    cardShown = id;
+    cardTile = tile;
+    const title = document.getElementById('cardScreenTitle');
+    if (title) title.textContent = name;
+    el.classList.add('phone-card-shown');
+    showPhoneScreen('card');
+  }
+  // The id of the card the card screen shows, or null.
+  export function cardScreenId() {
+    return cardShown;
+  }
+  // Leaves the card screen for Explore (the card closed by its own summary, or gone: card-layout.js, explore.js).
+  export function closeCardScreen() {
+    if (phoneScreen === 'card') back('explore');
   }
   // A step back by a button or by code: show the target now, then bring the history into line. history.go(0) reloads the
   // page, so it is never called.
@@ -76,9 +149,11 @@ import { render } from '#country/ui/seam-render';
     const st = ownState(leaving);
     showPhoneScreen(target, { push: false });
     if (!st) return;
-    if (target === 'grid') {
-      if (st.depth === 2) history.go(-1);
-      else history.replaceState({ fp: 'grid', depth: 1, load: loadToken }, '');
+    // The grid and Explore: one step back from a screen shown over them (`over`), else the entry is rewritten in place,
+    // keeping its depth (a section reached by a jump from the dashboard, perhaps over entries a crossing of 820 px left).
+    if (target === 'grid' || target === 'explore') {
+      if (st.over === target) history.go(-1);
+      else history.replaceState({ fp: target, depth: st.depth, over: st.over, load: loadToken }, '');
     } else if (target === 'dashboard' && st.depth > 0) history.go(-st.depth);
   }
   // The internal switch every caller uses: 'dashboard', or 'inputs' (a section's screen when one is open, else the grid).
@@ -93,41 +168,41 @@ import { render } from '#country/ui/seam-render';
   export function switchToDashboardTab() {
     if (phoneScreen !== 'dashboard') setMobileView('dashboard');
   }
-  // The two fixed bottom bars (class phone-bar): "Edit inputs" on the dashboard and #sectionNav on a section screen (CSS
-  // displays each on its screen only). Both are hidden while the review pill shows (it sits there too) and while the
+  // The two fixed bottom bars (class phone-bar): #dashBar ("Edit inputs" and "Explore", hidden together) on the dashboard
+  // and the card screen, and #sectionNav on a section screen (CSS displays each on its screen only). Both are hidden while the review pill shows (it sits there too) and while the
   // on-screen keyboard is up (a field is being typed in), and above 820 px; #sectionNav also under the test-only show-all
   // global, whose root scripts load at 390 px on a section screen and must not find a bar over the window's bottom. The
   // toasts and the dashboard's bottom padding rise by the displayed bar's distance from the window's bottom to its top
   // (--phone-bar-h), 0 when none is displayed. On a section screen it also repaints the bar's labels.
   export function syncPhoneBar() {
-    const btn = document.getElementById('editInputsBtn'),
+    const bar = document.getElementById('dashBar'),
       nav = document.getElementById('sectionNav');
-    if (!btn && !nav) return;
+    if (!bar && !nav) return;
     const review = document.getElementById('reviewNav'),
       inset = parseFloat(document.documentElement.style.getPropertyValue('--keyboard-inset')) || 0;
     const root = document.documentElement.style;
     // Above 820 px (every render calls this): no layout read, nothing painted, and the property is written once.
     if (!phone()) {
-      if (btn && !btn.hidden) btn.hidden = true;
+      if (bar && !bar.hidden) bar.hidden = true;
       if (nav && !nav.hidden) nav.hidden = true;
       if (root.getPropertyValue('--phone-bar-h') !== '0px') root.setProperty('--phone-bar-h', '0px');
       return;
     }
     const covered = (review && !review.hidden) || inset > 0;
-    if (btn && btn.hidden !== covered) btn.hidden = covered;
+    if (bar && bar.hidden !== covered) bar.hidden = covered;
     const navHidden = covered || globalThis.__testShowAllSections === true;
     if (nav && nav.hidden !== navHidden) nav.hidden = navHidden;
     paintSectionNav();
     // A fixed element has no offsetParent: whether it is displayed is whether it has a box.
-    const bar = [...document.querySelectorAll('.phone-bar')].find((el) => el.getClientRects().length > 0);
-    const h = bar ? Math.ceil(window.innerHeight - bar.getBoundingClientRect().top) + 'px' : '0px';
+    const shownBar = [...document.querySelectorAll('.phone-bar')].find((el) => el.getClientRects().length > 0);
+    const h = shownBar ? Math.ceil(window.innerHeight - shownBar.getBoundingClientRect().top) + 'px' : '0px';
     if (root.getPropertyValue('--phone-bar-h') !== h) root.setProperty('--phone-bar-h', h);
   }
-  // The bar's order: the grid's tiles as shown (the rail's buttons in DOM order, Layout last), less the sections with
-  // nothing to show. It reads the groups' own `hidden` (sectionEmpty), which is current, not the buttons' `hidden`, which
+  // The bar's order: the grid's tiles as shown (the rail's buttons in DOM order), less Layout (not a step on the phone: it
+  // is not on the phone, and on its screen, reached only by the test hooks, both steps hide) and the sections with nothing to show. It reads the groups' own `hidden` (sectionEmpty), which is current, not the buttons' `hidden`, which
   // category-rail.js only updates later, from its MutationObserver callback.
   function sectionOrder() {
-    return [...document.querySelectorAll('#categoryRail button[data-cat]')].map((b) => b.dataset.cat).filter((key) => !sectionEmpty(key));
+    return [...document.querySelectorAll('#categoryRail button[data-cat]')].map((b) => b.dataset.cat).filter((key) => key !== 'layout' && !sectionEmpty(key));
   }
   function paintStep(id, key, prefix) {
     const btn = document.getElementById(id);
@@ -183,8 +258,12 @@ import { render } from '#country/ui/seam-render';
     if (body) body.dataset.phoneScreen = start;
     if (workspace) workspace.dataset.mobileView = start === 'dashboard' ? 'dashboard' : 'inputs';
     document.getElementById('editInputsBtn')?.addEventListener('click', () => showPhoneScreen('grid'));
+    // On the card screen (the bar shows there too) Explore is a step back to the screen under the card, as "‹ Explore" is.
+    document.getElementById('exploreBtn')?.addEventListener('click', () => (phoneScreen === 'card' ? back('explore') : showPhoneScreen('explore')));
+    document.getElementById('exploreBackBtn')?.addEventListener('click', () => back('dashboard'));
+    document.getElementById('cardBackBtn')?.addEventListener('click', () => back('explore'));
     document.getElementById('gridBackBtn')?.addEventListener('click', () => back('dashboard'));
-    document.getElementById('panelBackBtn')?.addEventListener('click', () => back('grid'));
+    document.getElementById('panelBackBtn')?.addEventListener('click', () => back(sectionFrom));
     document.getElementById('sectionResultsBtn')?.addEventListener('click', () => back('dashboard'));
     document.getElementById('sectionPrevBtn')?.addEventListener('click', () => stepSection(-1));
     document.getElementById('sectionNextBtn')?.addEventListener('click', () => stepSection(1));
@@ -201,14 +280,20 @@ import { render } from '#country/ui/seam-render';
       showPhoneScreen('section');
     });
     // The open section was left with nothing to show (category-rail.js opened Profile in its place): its screen goes back
-    // to the grid.
+    // to the screen it was opened from.
     document.addEventListener('input-section-empty', () => {
-      if (phone() && phoneScreen === 'section') back('grid');
+      if (phone() && phoneScreen === 'section') back(sectionFrom);
     });
     window.addEventListener('popstate', (e) => {
       if (!phone() || modalShowing()) return;
       let target = e.state && e.state.load === loadToken ? e.state.fp : 'dashboard';
       if (target === 'section' && !openSection) target = 'grid';
+      // A forward step onto a card entry this module left (no card is shown any more): skipped, back to the entry under it
+      // (Explore's), which shows the screen.
+      if (target === 'card' && cardShown === null) {
+        history.back();
+        return;
+      }
       showPhoneScreen(target, { push: false });
     });
     syncPhoneBar();

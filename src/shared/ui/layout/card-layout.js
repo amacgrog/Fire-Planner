@@ -1,6 +1,7 @@
 // The result cards: the registry, their places on the page, the tool shelf, the card preferences and showing a card a link points at
 
-import { setMobileView } from './mobile-view.js';
+import { cardScreenId, closeCardScreen, phoneScreen, setMobileView } from './mobile-view.js';
+import { isPhone } from './phone-only.js';
 import { layoutPrefs, saveLayoutPrefs } from './layout-prefs.js';
 import { render } from '#country/ui/seam-render';
 
@@ -22,8 +23,8 @@ import { render } from '#country/ui/seam-render';
     { id: 'sankeyCard', title: 'Cash flow diagram', shelf: true, hide: true, widths: ['full', 'half'] },
     { id: 'methodologyCard', title: 'Methodology & assumptions', shelf: true, hide: false, widths: ['full'] },
   ];
-  // A tile's dynamic line: [the box that is shown while there is one, the element holding its text]. Every other tile shows
-  // its summary's data-shelf-line.
+  // A tile's dynamic line: [the box that is shown while there is one, the element holding its text]. Every other card shows
+  // its data-shelf-line (cardLine).
   const DYNAMIC_LINES = {
     claimingCard: ['claimingStatus', 'claimingStatusLine'],
     planOptimizerCard: ['planOptimizerStatus', 'planOptimizerStatusText'],
@@ -41,8 +42,14 @@ import { render } from '#country/ui/seam-render';
   export let cardPrefs = null;
   // The header pins, id -> button, filled by wireCardLayout().
   let headerPins = null;
+  // The ↑ ↓ beside each header pin, id -> [up, down], filled by wireCardLayout() (displayed on the phone's dashboard only).
+  let headerMoves = null;
   // A render asked for by the `.content.cards-wide` observer is waiting for its animation frame.
   let wideFrame = 0;
+  // load-time: an empty WeakSet from the global constructor; it reads nothing a statement or another function writes.
+  // The shelf cards the phone's card screen closed as it was left (the `phone-screen-change` listener in wireCardLayout): their
+  // next `toggle` skips keepInView once, so a window widened past 820 px on the card screen is not scrolled to the shelf.
+  const closedByCardScreen = new WeakSet();
   // `.content` is at least this wide (px) while a Half card sits beside another (the `cards-wide` class).
   const WIDE_MIN = 1100;
 
@@ -154,6 +161,26 @@ import { render } from '#country/ui/seam-render';
         pin.title = on ? `Unpin ${e.title}` : `Pin ${e.title} to the top`;
       }
     }
+    syncMoveButtons();
+  }
+  // The ↑ ↓ beside the pins: a pinned card carries the class `card-movable` while two or more pinned cards are displayed (the
+  // CSS shows the pair on the phone's dashboard only), and each button is aria-disabled when moveCard would not move the card
+  // (not `disabled`: a button that reaches an end keeps the focus). Writes only what changed. Called from applyCardPrefs(),
+  // placeCards(), refreshShelfLines() and, for a renderer's write of a registered card's `hidden` outside a render (the scenario
+  // comparison's checkboxes, the claim search's timer job), wireCardLayout()'s MutationObserver.
+  function syncMoveButtons() {
+    if (!headerMoves || !cardPrefs) return;
+    const shownPinned = cardPrefs.pinned.filter(isCardDisplayed).length;
+    for (const e of cardEntries()) {
+      const pair = headerMoves.get(e.id);
+      if (!pair) continue;
+      const movable = shownPinned >= 2 && cardPrefs.pinned.includes(e.id);
+      if (e.el.classList.contains('card-movable') !== movable) e.el.classList.toggle('card-movable', movable);
+      pair.forEach((btn, i) => {
+        const off = String(!movable || !canMoveCard(e.id, i === 0 ? -1 : 1));
+        if (btn.getAttribute('aria-disabled') !== off) btn.setAttribute('aria-disabled', off);
+      });
+    }
   }
   // Turns .content's aria-live off until the next animation frame (after the mutation records of the change are delivered): a
   // card that is moved, or shown again, counts as an addition, so a screen reader could read a whole card. placeCards() calls
@@ -202,11 +229,16 @@ import { render } from '#country/ui/seam-render';
     commitCardPrefs();
     if (!hidden) render();
   }
-  // Pins a card (to the end of the pinned ones) or unpins it (it goes back to its kept slot in `order`).
+  // Pins a card (to the end of the pinned ones) or unpins it (it goes back to its kept slot in `order`). On the phone, outside
+  // the card screen, an unpinned shelf card that is open is closed: the phone shows no shelf, so it leaves the dashboard
+  // (its `toggle` places it on the hidden shelf and moves the focus to Explore). On the card screen it stays open; leaving
+  // that screen closes it.
   export function setCardPinned(id, pinned) {
-    if (!entryOf(id) || !cardPrefs || cardPrefs.pinned.includes(id) === !!pinned) return;
+    const e = entryOf(id);
+    if (!e || !cardPrefs || cardPrefs.pinned.includes(id) === !!pinned) return;
     cardPrefs.pinned = pinned ? [...cardPrefs.pinned, id] : cardPrefs.pinned.filter((p) => p !== id);
     commitCardPrefs();
+    if (!pinned && e.shelf && e.el.tagName === 'DETAILS' && e.el.open && isPhone() && phoneScreen !== 'card') e.el.open = false;
   }
   // Whether a card is displayed now: in this page, its `hidden` attribute not set (a conditional card that is present) and not
   // hidden by the person. moveCard passes over a card that is not, and the Layout list disables Up / Down by the same rule.
@@ -393,25 +425,39 @@ import { render } from '#country/ui/seam-render';
     const used = new Set(runs.map((r) => r.shelf));
     for (const shelf of content.querySelectorAll(':scope > .tool-shelf')) if (!used.has(shelf)) shelf.remove();
     if (moved && active && active.isConnected && document.activeElement !== active) active.focus({ preventScroll: true });
+    syncMoveButtons();
   }
 
-  // Writes each tile's line: the card's dynamic line while it has one, else its summary's data-shelf-line. A write only when
-  // the text changed. Called from the full render and the deferred pass (never the light render).
+  // The reason a conditional card is absent: its data-card-when, on the element (a div card) or its <summary>; '' for none. The
+  // Layout list's when-line and Explore's dimmed tile (explore.js) both read it.
+  export function cardWhen(e) {
+    return e.el.dataset.cardWhen || e.el.querySelector(':scope > summary')?.dataset.cardWhen || '';
+  }
+  // A card's one-line description: the dynamic line while the card has one (DYNAMIC_LINES), else its summary's
+  // data-shelf-line (a <details> card) or its own (a div card); '' for none. The shelf tiles and Explore's tiles show it.
+  export function cardLine(e) {
+    const dyn = DYNAMIC_LINES[e.id];
+    if (dyn) {
+      const box = document.getElementById(dyn[0]),
+        src = document.getElementById(dyn[1]);
+      if (box && src && !box.hidden && src.textContent.trim()) return src.textContent.trim();
+    }
+    const summary = e.el.tagName === 'DETAILS' ? e.el.querySelector(':scope > summary') : null;
+    return (summary ? summary.dataset.shelfLine : e.el.dataset.shelfLine) || '';
+  }
+  // Writes each shelf tile's line (cardLine), a write only when the text changed, then tells Explore (explore.js) that the
+  // lines may have changed: `card-lines-change` on document, on every call. Called from the full render, the deferred pass and
+  // once at start-up (never the light render).
   export function refreshShelfLines() {
     for (const e of cardEntries()) {
       if (!e.shelf) continue;
-      const summary = e.el.querySelector(':scope > summary'),
-        line = summary?.querySelector(':scope > .shelf-line');
+      const line = e.el.querySelector(':scope > summary > .shelf-line');
       if (!line) continue;
-      let text = summary.dataset.shelfLine || '';
-      const dyn = DYNAMIC_LINES[e.id];
-      if (dyn) {
-        const box = document.getElementById(dyn[0]),
-          src = document.getElementById(dyn[1]);
-        if (box && src && !box.hidden && src.textContent.trim()) text = src.textContent.trim();
-      }
+      const text = cardLine(e);
       if (line.textContent !== text) line.textContent = text;
     }
+    syncMoveButtons();
+    document.dispatchEvent(new CustomEvent('card-lines-change'));
   }
 
   // Shows a card a link points at: the dashboard on a phone, the card opened and placed (synchronously, so the `toggle` event's
@@ -451,6 +497,34 @@ import { render } from '#country/ui/seam-render';
     }
   }
 
+  // On the phone the tool shelf is not displayed (Explore lists its cards): a shelf card closed there goes back to the hidden
+  // shelf and leaves the page. If the focus was inside it (`active`, read before placeCards()) and the dashboard shows, it moves
+  // (preventScroll) to the first displayed of #exploreBtn (where the card is found again), the verdict's toggle (the bar is
+  // hidden by the review pill or the keyboard) and #planVerdict itself (given tabindex="-1" when it has none), so the focus
+  // never falls to <body>. Above 820 px, for an open card, or a card still displayed (pinned), nothing changes.
+  function closedOffPage(el, active) {
+    if (el.open || !isPhone() || phoneScreen !== 'dashboard' || el.getClientRects().length) return;
+    if (!active || !el.contains(active)) return;
+    const shown = (t) => !!t && t.getClientRects().length > 0;
+    const verdict = document.getElementById('planVerdict');
+    const target = [document.getElementById('exploreBtn'), document.querySelector('#planVerdict .banner-toggle'), verdict].find(shown);
+    if (!target) return;
+    if (target === verdict && !verdict.hasAttribute('tabindex')) verdict.setAttribute('tabindex', '-1');
+    target.focus({ preventScroll: true });
+  }
+
+  // An arrow (dir -1 up, 1 down) in the same stroke style, for the ↑ ↓ beside the pins.
+  function arrowIcon(dir) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: '16', height: '16', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' })) svg.setAttribute(k, v);
+    for (const d of dir < 0 ? ['M12 19V5', 'M6 11l6-6 6 6'] : ['M12 5v14', 'M6 13l6 6 6-6']) {
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', d);
+      svg.append(path);
+    }
+    return svg;
+  }
   // A pin drawn in the rail's stroke style (the header pins and the Layout list's).
   export function pinIcon() {
     const ns = 'http://www.w3.org/2000/svg';
@@ -478,7 +552,8 @@ import { render } from '#country/ui/seam-render';
     btn.append(pinIcon());
     btn.addEventListener('click', () => {
       setCardPinned(e.id, !cardPrefs?.pinned.includes(e.id));
-      e.el.scrollIntoView({ block: 'nearest' });
+      // An open shelf card that the unpin closed (the phone) is leaving the page: nothing to scroll to.
+      if (e.el.tagName !== 'DETAILS' || e.el.open) e.el.scrollIntoView({ block: 'nearest' });
     });
     const summary = e.el.tagName === 'DETAILS' ? e.el.querySelector(':scope > summary') : null;
     if (summary) summary.after(btn);
@@ -489,6 +564,26 @@ import { render } from '#country/ui/seam-render';
       (head.querySelector('#chartExpandBtn')?.parentElement ?? head).append(btn);
     }
     headerPins.set(e.id, btn);
+    // ↑ ↓ just before the pin (the phone's reorder of the pinned cards; displayed only on the phone's dashboard while the card
+    // is `card-movable`). A tap moves the card one step among the pinned ones (moveCard): the focus stays on the button
+    // (placeCards gives it back) and the card is scrolled into view; an aria-disabled one does nothing.
+    const pair = [-1, 1].map((dir) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `card-move ${dir < 0 ? 'card-move-up' : 'card-move-down'}`;
+      const label = `Move ${e.title} ${dir < 0 ? 'up' : 'down'}`;
+      b.setAttribute('aria-label', label);
+      b.title = label;
+      b.setAttribute('aria-disabled', 'true');
+      b.append(arrowIcon(dir));
+      b.addEventListener('click', () => {
+        if (b.getAttribute('aria-disabled') === 'true') return;
+        if (moveCard(e.id, dir)) e.el.scrollIntoView({ block: 'nearest' });
+      });
+      return b;
+    });
+    btn.before(...pair);
+    headerMoves.set(e.id, pair);
   }
   // `.content.cards-wide` while .content is at least WIDE_MIN px wide: a Half card takes one of two columns only then. When the
   // class flips and a Half card is displayed among .content's children, one render() in the next frame (coalesced): the charts
@@ -518,6 +613,7 @@ import { render } from '#country/ui/seam-render';
   // the expanded chart and the Sankey overlay, both position:fixed).
   export function wireCardLayout() {
     headerPins = new Map();
+    headerMoves = new Map();
     for (const e of cardEntries()) {
       addHeaderPin(e);
       if (!e.shelf) continue;
@@ -530,9 +626,33 @@ import { render } from '#country/ui/seam-render';
       e.el.addEventListener('toggle', (ev) => {
         // A nested <details> inside the card toggles too (the event does not bubble, but a capture listener sees it).
         if (ev.target !== e.el) return;
+        // Closed by its own summary on the phone's card screen: back to Explore (the screen change closes nothing more, and
+        // the placement below puts the card back on the hidden shelf).
+        if (isPhone() && phoneScreen === 'card' && ev.target.id === cardScreenId() && !e.el.open) closeCardScreen();
+        const active = document.activeElement;
+        const leftCardScreen = closedByCardScreen.delete(e.el);
         placeCards();
-        keepInView(e.el);
+        // A card closed on the phone went back to the hidden shelf (no rects): nothing to keep in view. Nor for a card the card
+        // screen closed as it was left (on a crossing of 820 px the desktop keeps its scroll position).
+        if (!leftCardScreen && e.el.getClientRects().length) keepInView(e.el);
+        closedOffPage(e.el, active);
       }, { capture: true });
+    }
+    // Leaving the phone's card screen: a shelf card it showed that is not pinned, or that the person hid (pinned too: a hidden
+    // card must not stay open and keep drawing), is closed, which puts it back on the hidden shelf (its `toggle`, above, places
+    // it; phoneScreen is no longer 'card' by then); any other card is left as it is.
+    document.addEventListener('phone-screen-change', (ev) => {
+      if (ev.detail?.from !== 'card') return;
+      const e = entryOf(ev.detail.card);
+      if (e && e.shelf && e.el.tagName === 'DETAILS' && e.el.open && (!pinnedIds().includes(e.id) || isCardHidden(e.id))) {
+        closedByCardScreen.add(e.el);
+        e.el.open = false;
+      }
+    });
+    // A registered card's `hidden` written by its renderer (a conditional card that appeared or went) re-syncs the pairs.
+    if (window.MutationObserver) {
+      const watch = new MutationObserver(() => syncMoveButtons());
+      for (const e of cardEntries()) watch.observe(e.el, { attributes: true, attributeFilter: ['hidden'] });
     }
     loadCardPrefs();
     placeCards();

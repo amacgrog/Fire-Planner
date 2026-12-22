@@ -7,8 +7,8 @@
 // the header's, in step; no overlap with the other header buttons); 6 order (Down and Up in the list, focus kept on the row, an arrow that becomes disabled handing focus to the
 // other); 9 a hidden card a goal answer's link points at (shown again for good); 10 Reset layout (by the hook and the list's
 // button); 11 not the plan (no undo entry, nothing in the autosave, example mode kept); 12 bad saved values; 13 the scroll
-// compensation on the list's checkboxes (docked and on the phone); 14 the Layout item's tooltip; 15 the phone's twelfth tile
-// and its section screen; 7 the sizes (Half side by side only while .content is at least 1,100 px wide; the main chart's
+// compensation on the list's checkboxes (docked and on the phone); 14 the Layout item's tooltip; 15 the phone's grid (eleven tiles, no Layout), no Layout tile on Explore
+// and the Layout section screen by the test hooks; 7 the sizes (Half side by side only while .content is at least 1,100 px wide; the main chart's
 // heights and its canvas); 8 the expanded chart and the Sankey full screen with a pinned Half card. In tests/ui_scripts.js's SHOW_ALL_OFF (it tests the real sections); a single run is
 //   npm run build && node test_card_layout.js
 const { chromium } = require('playwright');
@@ -448,7 +448,8 @@ async function checkHiddenLink(browser, file) {
   await ctx.close();
 }
 
-// 13 (phone), 15. The phone: twelve tiles, the Layout section screen, no overflow.
+// 13 (phone), 15. The phone: eleven tiles and no Layout tile on Explore (Layout is not on the phone); the Layout section screen,
+// reached by the test hooks only, no overflow.
 async function checkPhone(browser, file) {
   console.log(`${file}: 13, 15. the phone`);
   const { ctx, page, errors } = await open(browser, file, undefined, { width: 390, height: 844 });
@@ -460,17 +461,27 @@ async function checkPhone(browser, file) {
     return { key: b.dataset.cat, left: Math.round(r.left), top: Math.round(r.top) };
   }));
   const tops = [...new Set(tiles.map((x) => x.top))];
-  ok('15. the grid: twelve tiles in rows of 4, 4 and 4, Layout last', tiles.length === 12 && same(tops.map((tp) => tiles.filter((x) => x.top === tp).length), [4, 4, 4]) && tiles[11].key === 'layout', tiles);
-  await railClick(page, 'layout');
+  ok('15. the grid: eleven tiles in rows of 4, 4 and 3, no Layout', tiles.length === 11 && same(tops.map((tp) => tiles.filter((x) => x.top === tp).length), [4, 4, 3]) && !tiles.some((x) => x.key === 'layout'), tiles);
+  // Explore has no Layout tile either: back to the dashboard first, then Explore.
+  await page.click('#gridBackBtn');
+  await page.waitForFunction(() => history.state && history.state.fp === 'dashboard');
+  await page.click('#exploreBtn');
+  await page.waitForFunction(() => window.__test_inputSection().phone === 'explore' && document.querySelectorAll('#exploreTiles .explore-tile').length > 0);
+  const exploreKeys = await page.evaluate(() => [...document.querySelectorAll('#exploreTiles .explore-tile')].map((t) => t.dataset.explore));
+  ok('15. the Layout section is not on the grid or on Explore', !exploreKeys.includes('layout'), exploreKeys);
+  // The Layout section screen (not reachable by a person on the phone; its phone-only code still checked): by the test hooks.
+  await page.evaluate(() => { window.__test_openSection('layout'); window.__test_phoneScreen('section'); });
+  await page.waitForFunction(() => window.__test_inputSection().phone === 'section' && window.__test_inputSection().open === 'layout');
   const scr = await page.evaluate(() => {
     const shows = (q) => { const el = document.querySelector(q); return !!el && el.getClientRects().length > 0; };
     return {
       sec: window.__test_inputSection(), list: shows('#layoutList'), fields: shows('#categoryFields'), back: shows('#panelBackBtn'),
-      results: shows('#sectionResultsBtn') && document.getElementById('sectionResultsBtn').textContent.trim(), next: shows('#sectionNextBtn'), title: document.getElementById('panelSectionTitle').textContent,
+      backText: document.getElementById('panelBackBtn').textContent.replace(/\s+/g, ' ').trim(),
+      results: shows('#sectionResultsBtn') && document.getElementById('sectionResultsBtn').textContent.trim(), prev: shows('#sectionPrevBtn'), next: shows('#sectionNextBtn'), title: document.getElementById('panelSectionTitle').textContent,
       sizes: [...document.querySelectorAll('#layoutList .layout-size, #layoutList .layout-note')].some((el) => el.getClientRects().length > 0),
     };
   });
-  ok('15. the Layout tile: the list on a section screen with "‹ All sections" and Results on the bottom bar (no Next: Layout is last)', scr.sec.phone === 'section' && scr.sec.open === 'layout' && scr.list && !scr.fields && scr.back && scr.results === 'Results' && !scr.next && scr.title === 'Layout', scr);
+  ok('15. the Layout section screen: the list, the back button and Results on the bottom bar (no Previous or Next)', scr.sec.phone === 'section' && scr.sec.open === 'layout' && scr.list && !scr.fields && scr.back && scr.results === 'Results' && !scr.prev && !scr.next && scr.title === 'Layout', scr);
   ok('15. no size selects and no size note on the phone', !scr.sizes, scr);
   const phoneIntro = await page.evaluate(() => document.querySelector('#layoutList .layout-intro').innerText);
   ok('15. the phone intro does not promise sizes', !/size/i.test(phoneIntro) && phoneIntro.includes('change their order.'), phoneIntro);

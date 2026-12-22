@@ -14,13 +14,14 @@
 <div class="app">
   <div class="top-disclaimer quiet">Planning estimate <button type="button" class="link-btn" id="disclaimerLinkBtn">· Learn about limitations</button></div>
   <header class="topbar">
-    <div class="brand"><div class="mark">F</div><div><h1><span class="brand-name">FIRE Planner · Canada</span> <span style="opacity:.55;font-weight:700;font-size:.58em;vertical-align:middle">V126</span></h1><small>Runs entirely offline — nothing leaves this device.</small></div></div>
+    <div class="brand"><div class="mark">F</div><div><h1><span class="brand-name">FIRE Planner · Canada</span> <span style="opacity:.55;font-weight:700;font-size:.58em;vertical-align:middle">V127</span></h1><small>Runs entirely offline — nothing leaves this device.</small></div></div>
     <div class="topbar-actions" id="topbarActions"><span class="save-status" id="saveStatus">Plan autosaved in this browser</span><button class="cta-btn" id="wizardBtn">✨ Get started</button><button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="Toggle dark mode">🌙 Dark</button><button class="reset" id="printReportBtn">Print report</button><button class="reset" id="exportCsvBtn">Export CSV</button>
       <!-- @@include undoMenu -->
       <button class="reset" id="resetBtn">Reset</button><div class="dollar-mode-dd" id="dollarModeDd"><button type="button" class="btn-card" id="dollarModeBtn" aria-haspopup="true" aria-expanded="false">2026 dollars ▾</button><div class="dollar-mode-panel" id="dollarModePanel" hidden role="radiogroup" aria-label="Dollar view"><button type="button" id="realBtn" class="active" role="radio" aria-checked="true"><span class="dot"></span>Real dollars<small>Adjusted for inflation — shown in today's buying power.</small></button><button type="button" id="nominalBtn" role="radio" aria-checked="false"><span class="dot"></span>Future dollars<small>Actual amounts in the year they occur, unadjusted.</small></button></div></div></div><button type="button" class="topbar-more-btn" id="topbarMoreBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="topbarActions" aria-label="More">⋯</button>
   </header>
   <div class="app-body" id="appBody" data-phone-screen="dashboard">
     <!-- @@include inputRail -->
+    <!-- @@include exploreScreen -->
   <main>
     <button type="button" class="plan-status-bar verdict-in-view" id="planStatusBar" aria-expanded="false">
       <span class="plan-status-text" id="planStatusText">—</span>
@@ -172,6 +173,7 @@
       </aside>
 
       <section class="content" aria-live="polite">
+        <div class="card-screen-head" id="cardScreenHead"><button type="button" class="rail-back" id="cardBackBtn" aria-label="Back to Explore">‹ Explore</button><h2 id="cardScreenTitle" tabindex="-1"></h2></div>
         <!-- @@include marketScenarioBanner -->
         <!-- @@include movePreviewBanner -->
         <div class="headline-row"><div class="callout plan-verdict" id="planVerdict" data-verdict=""><div class="verdict-word" id="planVerdictWord"></div><div class="verdict-retire" id="planVerdictRetire"></div><div class="verdict-text" id="planVerdictText"></div><div class="verdict-hist" id="planVerdictHist"></div></div><div class="retire-chip" id="dashRetireChip"><span class="kicker">Retire at</span><strong id="dashRetireAge">—</strong></div></div>
@@ -266,7 +268,7 @@
         </details>
         <p class="footer-note">Planning estimate only, not tax, investment or legal advice. Tax parameters and contribution limits rise with inflation in nominal projections, except amounts the law leaves fixed (Manitoba's schedule, the $2,000 pension amount, the FHSA lifetime limit). The low-income provincial reductions of Ontario, British Columbia, New Brunswick, Newfoundland and Labrador, Nova Scotia and Prince Edward Island and Ontario's Seniors Care at Home credit are modeled. Sources: CRA (T4127 brackets, CPP/OAS amounts, the OAS recovery tax, RRSP/TFSA/FHSA limits, RRIF factors, pension splitting), each province's tax authority and Revenu Québec, ESDC benefit tables, and the Damodaran/NYU Stern historical S&amp;P 500 &amp; inflation dataset.</p>
       </section>
-      <button type="button" class="edit-inputs-btn phone-bar" id="editInputsBtn"><svg class="rail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg>Edit inputs</button>
+      <div class="dash-bar phone-bar" id="dashBar"><button type="button" class="edit-inputs-btn" id="editInputsBtn"><svg class="rail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#i-edit"/></svg>Edit inputs</button><button type="button" class="explore-btn" id="exploreBtn"><svg class="rail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#i-explore"/></svg>Explore</button></div>
     </div>
   </main>
   </div>

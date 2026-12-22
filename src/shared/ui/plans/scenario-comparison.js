@@ -44,7 +44,8 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
   export let overlayDraws = 0;
   // The `hidden` writes always run (a conditional card's presence must stay current while it is user-hidden: the layout list
   // and revealCard read it); the series and the canvas are skipped while the person hid the card (card-user-hidden): one
-  // projection per compared scenario. Un-hiding renders once.
+  // projection per compared scenario. Un-hiding renders once. The phone's card screen shows a hidden card (phone-card-shown,
+  // set before its render): it is drawn then.
   function renderOverlayChart(active) {
     const card = document.getElementById('overlayCard'),
       canvas = document.getElementById('overlayChart'),
@@ -54,7 +55,7 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
       return;
     }
     card.hidden = false;
-    if (card.classList.contains('card-user-hidden')) return;
+    if (card.classList.contains('card-user-hidden') && !card.classList.contains('phone-card-shown')) return;
     overlayDraws++;
     const series = [
       computeOverlaySeriesFor(scenarioSnapshot ? 'Current (market scenario)' : 'Current (live inputs)', state),
@@ -133,7 +134,13 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
       ctx.stroke();
     });
   }
+  // Writes the comparison and overlay cards' `hidden` (after refreshShelfLines() in render(), and alone from scenarios.js), then
+  // `card-lines-change` on document, so Explore (explore.js) dims or lights their tiles.
   export function renderScenarioComparison() {
+    paintScenarioComparison();
+    document.dispatchEvent(new CustomEvent('card-lines-change'));
+  }
+  function paintScenarioComparison() {
     const compareCard = document.getElementById('scenarioCompareCard'),
       compareRows = document.getElementById('scenarioCompareRows');
     const active = scenarios.filter((sc) => compareIds.has(sc.id));
@@ -143,9 +150,9 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
       compareRows.innerHTML = '';
       return;
     }
-    // The metrics and the rows are skipped while the person hid the card (one projection per compared scenario); the `hidden`
-    // write above always runs.
-    if (compareCard.classList.contains('card-user-hidden')) return;
+    // The metrics and the rows are skipped while the person hid the card (one projection per compared scenario), unless the
+    // phone's card screen shows it; the `hidden` write above always runs.
+    if (compareCard.classList.contains('card-user-hidden') && !compareCard.classList.contains('phone-card-shown')) return;
     const current = computeScenarioMetrics(state);
     const rows = [
       { name: scenarioSnapshot ? 'Current (market scenario)' : 'Current (live inputs)', ...current, isCurrent: true },
