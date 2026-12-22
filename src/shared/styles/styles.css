@@ -200,7 +200,7 @@
        rule is scoped to a context where its button shows, so a stale folded state never leaves a row stuck hidden with no
        button to bring it back. The phone's rules are in the chart card block at the end of the file. */
     #chartToolbarToggleBtn{display:none}
-    #chartOptionsBtn{display:none}
+    #chartOptionsBtn,#chartLegendBtn{display:none}
     #mainChartCard.chart-expanded #chartToolbarToggleBtn{display:flex}
     #mainChartCard.chart-expanded.chart-toolbar-collapsed #chartToolbar,#mainChartCard.chart-expanded.chart-toolbar-collapsed #chartXAxisRow{display:none!important}
     /* The expanded view's header: the title and the buttons on one row (clear of the absolute close button), the key on a row of
@@ -556,6 +556,13 @@
       #mainChartCard:not(.chart-expanded) #chartToolbarToggleBtn{display:none}
       #mainChartCard:not(.chart-expanded) #chartOptionsBtn{display:inline-flex;align-items:center;min-height:38px;margin:0 0 10px}
       #mainChartCard.chart-toolbar-collapsed:not(.chart-expanded) #chartToolbar>:not(#chartGroupRow):not(#chartOptionsBtn),#mainChartCard.chart-toolbar-collapsed:not(.chart-expanded) #chartXAxisRow{display:none!important}
+      /* The head's tools: one row, Key at the left and the chart's buttons at the right; the key on its own rows under it, folded
+         by Key (chart-legend-folded, chart-toolbar.js). */
+      #mainChartCard:not(.chart-expanded) .result-head{display:block}
+      #mainChartCard:not(.chart-expanded) .chart-head-tools{flex-wrap:wrap;margin-top:10px;gap:10px 8px!important}
+      #mainChartCard:not(.chart-expanded) #chartLegendBtn{display:inline-flex;align-items:center;min-height:38px;margin-right:auto}
+      #mainChartCard:not(.chart-expanded) .legend{order:1;flex:0 0 100%;margin:0;justify-content:flex-start;gap:6px 14px}
+      #mainChartCard.chart-legend-folded:not(.chart-expanded) .legend{display:none}
       #chartGroupToggle{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;scroll-padding-inline:4px}
       #chartGroupToggle button{flex:1 0 auto;padding:6px 8px;font-size:.72rem}
       #chartGroupToggle.more-right{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}

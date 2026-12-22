@@ -44,7 +44,7 @@ const readout = (page, id) =>
   page.evaluate((i) => {
     const t = document.getElementById(i), r = t.getBoundingClientRect(), c = document.getElementById('chart').getBoundingClientRect(),
       m = document.getElementById('cashFlowMark').getBoundingClientRect();
-    return { shown: r.width > 0, l: r.left, r: r.right, top: r.top, bottom: r.bottom, cl: c.left, cr: c.right, ctop: c.top, cbottom: c.bottom, mark: m.width > 0 ? { l: m.left, r: m.right } : null };
+    return { shown: r.width > 0, l: r.left, r: r.right, top: r.top, bottom: r.bottom, cl: c.left, cr: c.right, ctop: c.top, cbottom: c.bottom, mark: m.width > 0 ? { l: m.left, r: m.right, t: m.top, b: m.bottom } : null };
   }, id);
 async function doubleTap(page, p) {
   await page.touchscreen.tap(p.x, p.y);
@@ -82,6 +82,50 @@ async function checkTouch(t, tag, id) {
   await t.touch('touchEnd', []);
 }
 
+// The touched bar's mark ends at the bar (within its 2 px border and a pixel of rounding): the canvas is read just inside and just
+// outside each end, in the middle of the bar. The style's lines are off (In / out), so what is outside is the plot's background (from 0.35 on, clear of the MONEY IN and MONEY OUT labels).
+async function checkMark(t, tag) {
+  for (const share of [0.35, 0.6, 0.95]) {
+    await t.touch('touchStart', [await plotPoint(t.page, share)]);
+    const o = await t.page.evaluate(() => {
+      const c = document.getElementById('chart'), r = c.getBoundingClientRect(), m = document.getElementById('cashFlowMark').getBoundingClientRect(), pads = window.__test_chartPads().cashFlow;
+      const kx = c.width / r.width, ky = c.height / r.height, x = Math.round((m.left + m.width / 2 - r.left) * kx);
+      const at = (y) => { const d = c.getContext('2d').getImageData(x, Math.round((y - r.top) * ky), 1, 1).data; return [0, 1, 2].map((k) => Math.round((d[k] * d[3]) / 255)); };
+      // A bar's color (weighted by its opacity, a pale hatch included) differs from the plot's background just past its end, which is dark.
+      const lit = (d) => Math.max(...d) > 90, differs = (d, e) => d.reduce((n, v, k) => n + Math.abs(v - e[k]), 0) > 15;
+      const [ti, to, bi, bo] = [m.top + 5, m.top - 2, m.bottom - 5, m.bottom + 2].map(at);
+      return { h: m.height, plot: r.height - pads.t - pads.b, topIn: differs(ti, to), topOut: lit(to), botIn: differs(bi, bo), botOut: lit(bo), px: [ti, to, bi, bo] };
+    });
+    ok(`${tag} ${share}: the mark is as tall as its bar`, o.topIn && !o.topOut && o.botIn && !o.botOut && o.h < o.plot, o);
+    await t.touch('touchEnd', []);
+  }
+}
+// The phone's normal view: the head's buttons at the right, and Key folds the key, which stays folded after a reload.
+async function checkKeyFold(t, us) {
+  const read = () => t.page.evaluate(() => {
+    const box = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width }; };
+    const btn = document.getElementById('chartLegendBtn');
+    return { legend: box('#chartLegend'), key: box('#chartLegendBtn'), expand: box('#chartExpandBtn'), pin: box('#mainChartCard .card-pin'), head: box('#mainChartCard .result-head'), text: btn.textContent, open: btn.getAttribute('aria-expanded'), wrap: box('.chart-wrap').t - box('#mainChartCard').t };
+  });
+  const a = await read();
+  ok(us + ' key: open, under the buttons', a.legend.w > 0 && a.legend.t >= a.key.b && a.open === 'true' && a.text === 'Key ▴', a);
+  ok(us + ' key: the buttons sit at the right edge', Math.abs(a.pin.r - a.head.r) <= 1 && a.expand.r <= a.pin.l && a.pin.l - a.expand.r <= 14 && Math.abs(a.key.l - a.head.l) <= 1, a);
+  await t.page.click('#chartLegendBtn');
+  const b = await read();
+  ok(us + ' key: folded, the chart moves up', b.legend.w === 0 && b.open === 'false' && b.text === 'Key ▾' && b.wrap < a.wrap && Math.abs(b.pin.r - b.head.r) <= 1, b);
+  await t.page.click('#chartExpandBtn');
+  await settle(t.page);
+  ok(us + ' key: the full screen shows its key all the same', (await parts(t.page)).key);
+  await t.page.click('#chartCollapseBtn');
+  await settle(t.page);
+  await t.page.reload();
+  await t.page.waitForFunction(() => typeof window.__test_phoneScreen === 'function');
+  await t.page.evaluate(() => window.__test_phoneScreen('dashboard'));
+  ok(us + ' key: folded after a reload', (await read()).legend.w === 0);
+  await t.page.click('#chartLegendBtn');
+  ok(us + ' key: open again', (await read()).legend.w > 0);
+}
+
 async function run(browser, file) {
   const us = file.includes('US') ? 'US' : 'CA';
   // 1. The normal view, upright.
@@ -89,6 +133,7 @@ async function run(browser, file) {
   await t.page.locator('#chart').scrollIntoViewIfNeeded();
   let o = await parts(t.page);
   ok(us + ' normal: key and notes shown, no Key button', o.key && o.notes && !o.keyBtn && o.expand, o);
+  await checkKeyFold(t, us);
   await t.page.evaluate(() => document.querySelector('.chart-wrap').scrollIntoView({ block: 'center' }));
   await checkTouch(t, us + ' normal projection', 'chartTooltip');
   await t.page.click('#chartGroupCashFlowBtn');
@@ -96,6 +141,7 @@ async function run(browser, file) {
   await t.page.evaluate(() => document.querySelector('.chart-wrap').scrollIntoView({ block: 'center' }));
   await settle(t.page);
   await checkTouch(t, us + ' normal cash flow', 'cashFlowTooltip');
+  await checkMark(t, us + ' normal cash flow');
   // The same with a wide font (a phone's own font, or CI's): the readout wraps more and still ends inside the chart.
   const wide = await t.page.addStyleTag({ content: '#cashFlowTooltip{font-family:Verdana,"DejaVu Sans",sans-serif}' });
   await checkTouch(t, us + ' normal cash flow, wide font', 'cashFlowTooltip');

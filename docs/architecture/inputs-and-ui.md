@@ -342,7 +342,10 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   toggle, and the x-axis row. Both call `setChartToolbarCollapsed(next, { redraw })`. The phone starts folded:
   `wireChartToolbar()` applies it at start-up (`redraw: false`), and it is **never saved** (`chart-prefs.js`'s default stays
   `false`). Expanding on the phone unfolds (the expanded view shows its options, as before); closing the expanded view gives back
-  `isPhone()` (folded on the phone, unfolded above 820 px), and crossing 820 px sets `phone && !chartExpanded`. The subtitle
+  `isPhone()` (folded on the phone, unfolded above 820 px), and crossing 820 px sets `phone && !chartExpanded`. The head's tools are one row,
+  `#chartLegendBtn` ("Key ▾" / "▴") at the left and the move, expand and pin buttons at the right, with the key under it; the button
+  folds the key (`chart-legend-folded`, `wireLegendFold()`; kept in `localStorage`, `fireCouplePlanner.chartKeyFolded.v1`), apart
+  from the expanded view's own Key state. The subtitle
   `#chartSub` is one line (ellipsis) on the phone, a phone toggle (`phoneToggle`) whose tap flips `chart-sub-open` (the full text);
   crossing 820 px drops the class. Between 521 and 820 px `.result-head` is still a flex row, so its text column gets
   `min-width:0`, or the one line's min-content width pushes `#chartExpandBtn` out of the window. The view toggle
@@ -369,7 +372,7 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   release, a second finger or a page scroll (the document's `scroll` event once the finger has moved up or down, as the page also shifts by itself: Chrome sends no `touchcancel` for a passive touch that
   turns into a scroll). Mouse events within a second of a touch are a tap's leftovers and are dropped.
   `placeTouchReadout(tip, box)` puts it at the chart's edge away from the finger, wrapped to the room beside the touched bar, never
-  over it. `#cashFlowMark` outlines the touched bar without a redraw. The Sankey keeps its own tap behavior.
+  over it. `#cashFlowMark` outlines the touched bar, no taller than it (`lastCashFlow.barSpan(i)`), without a redraw. The Sankey keeps its own tap behavior.
 - **The Cash flow view** (`chartView === 'cashflow'`): a yearly stacked-bar chart of money in and money out, drawn by
   `renderCashFlowChart(rows)` in `src/shared/ui/charts/cash-flow-chart.js` (`wireCashFlowControls()` wires the Style row and
   `initCashFlowHover()` the tooltip, both called from start-up). The bars come from `cashFlowParts(row, prevInvestable)`
@@ -1281,7 +1284,8 @@ saved: every load starts on the dashboard, a first visit included.
 - **The bottom edge.** `syncPhoneBar()` hides the dashboard's bar `#dashBar` (the container, so Edit inputs and Explore always
   hide together; before PR B it was `#editInputsBtn` itself) and the section bar (both carry the class `phone-bar`; the CSS
   shows each on its own screen) while the review pill (`#reviewNav`) shows, while the on-screen keyboard is up
-  (`--keyboard-inset` above 0) and above 820 px, and sets `--phone-bar-h` from whichever `.phone-bar` is displayed
+  (`--keyboard-inset` above 0, or `keyboardUp()` in `layout-metrics.js`: scrolling with the keyboard up pans the visual viewport to
+  the layout viewport's bottom, where the inset is 0, so it compares the two heights alone) and above 820 px, and sets `--phone-bar-h` from whichever `.phone-bar` is displayed
   (`Math.ceil(innerHeight - top)`, or 0; for the dashboard the container's top), so a later second bar or button needs no change here: the undo toast, the
   unusual toast and the dashboard's bottom padding rise by it, so nothing sits under the bar. Every render calls it (`syncReviewNav()`), and so does every viewport
   resize and scroll: above 820 px it returns before any layout read, and the property is written only when its value
