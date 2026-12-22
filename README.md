@@ -127,7 +127,7 @@ keep separate data; use scenario export and import to move a plan between copies
   everyday spending and other expenses; the tooltip lists them (and each loan and expense) in In / out and Bars + lines. Both planners.
 - The main chart opens full screen. There, Key and Notes buttons show or hide the color key and the notes (on a phone the notes start
   hidden), and a double-tap on the chart hides everything but the title row; another brings it back. On a touch screen a
-  chart's values show while your finger is on it, at the side away from your finger, with the touched Cash flow year outlined.
+  chart's values show while your finger is on it, at the side away from your finger, with the touched Cash flow bar outlined.
 - A cash-flow diagram for any single year, in five columns: each source (named list rows by their name), its group (earned income, other inflows, retirement income, from savings, any shortfall), the year's total, then the groups out (taxes, essentials, everyday spending, extra & one-time, savings) and each use. Hover or tap a band for its amount and share of the year. A full-screen button opens the diagram over the whole window; on a phone the card shows a "View full screen" button, and full screen shows money in above money out when the phone is upright and all five columns (scrolling sideways) when it is turned.
 - Goal answers under the verdict: one short answer per goal you pick (the retirement ages the plan lasts from and is
   Comfortable from, how much you can spend, whether Roth conversions or the RRSP meltdown pay, the ACA years the cliff plan
@@ -161,7 +161,8 @@ keep separate data; use scenario export and import to move a plan between copies
   the timeline table), each of which opens that card alone on a screen of its own, scrollable, with "‹ Explore" at the top
   (the back gesture works too); a dimmed tile says when its card shows, and a card hidden on the Layout list still has its tile (opening it there does not show it again on the dashboard). "Fill these in next" is one line ("Fill in next (23 of 47) ▾ · Review →"); a tap on it opens the list. The four
   headline tiles sit two to a row, each a short name, its figure and at most "16% funded"; a tap on a tile shows its detail
-  (the full name, the sub lines and the withdrawal-rate box) in a row right under it. The chart's view buttons stay one row; its other
+  (the full name, the sub lines and the withdrawal-rate box) in a row right under it. The chart's color key folds behind "Key"
+  (remembered in this browser), with the full-screen and pin buttons at the right. The chart's view buttons stay one row; its other
   options (the comparison, log scale, the style, the x-axis) fold behind "Chart options", its subtitle is one line until tapped,
   and the plot uses the card's width. Each dashboard banner (the verdict, the moves, the goal answers, "Fill these in next",
   "Worth a second look") folds to its headline with the arrow in its corner, remembered in this browser; on a phone the goal

@@ -18,6 +18,13 @@
     const inset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
     document.documentElement.style.setProperty('--keyboard-inset', inset + 'px');
   }
+  // Whether the on-screen keyboard is up, wherever the page is scrolled. --keyboard-inset cannot say: scrolling with the keyboard
+  // up pans the visual viewport down the layout viewport (offsetTop grows), and at its bottom the inset is 0. So this compares
+  // the heights alone, with a pinch zoom (scale) taken out; 120 px is more than a browser's own bars and less than any keyboard.
+  export function keyboardUp() {
+    const vv = window.visualViewport;
+    return !!vv && window.innerHeight - vv.height * vv.scale > 120;
+  }
   // Above 820 px the rail is sticky under the top bar and as tall as the window below its live top edge: at scroll 0 the
   // disclaimer strip is above the top bar, so the rail is shorter and its bottom items are on screen before any scroll; once
   // stuck it is the window less the top bar. The docked panel (`.panel`, when a section is open) is position:sticky and

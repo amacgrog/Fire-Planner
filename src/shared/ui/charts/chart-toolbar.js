@@ -1,4 +1,4 @@
-// The chart toolbar: dollar mode dropdown, Monte Carlo path count, the expanded view with its Key, Notes and double-tap; on the phone, Chart options, the subtitle's tap and the view toggle's fade
+// The chart toolbar: dollar mode dropdown, Monte Carlo path count, the expanded view with its Key, Notes and double-tap; on the phone, the folding key, Chart options, the subtitle's tap and the view toggle's fade
 
 import { assignChartExpanded, assignChartToolbarCollapsed, assignLogScale, assignMcPathCount, chartExpanded, chartToolbarCollapsed } from '../../core/chart-prefs.js';
 import { tryEnterLandscapeFullscreen, tryExitLandscapeFullscreen } from './landscape-fullscreen.js';
@@ -34,6 +34,29 @@ import { render } from '#country/ui/seam-render';
     document.getElementById('chartNotesBtn').setAttribute('aria-pressed', String(notesShown && !plain));
     syncChevron();
     if (redraw) requestAnimationFrame(() => requestAnimationFrame(render));
+  }
+  // The phone's normal view: the button Key ▾ / ▴ folds the key (chart-legend-folded; the CSS applies it at 820 px and under,
+  // outside the expanded view, whose Key button and state are its own). The choice is kept in this browser.
+  const LEGEND_KEY = 'fireCouplePlanner.chartKeyFolded.v1';
+  function setLegendFolded(folded) {
+    document.getElementById('mainChartCard').classList.toggle('chart-legend-folded', folded);
+    const btn = document.getElementById('chartLegendBtn');
+    btn.textContent = folded ? 'Key ▾' : 'Key ▴';
+    btn.setAttribute('aria-expanded', String(!folded));
+  }
+  function wireLegendFold() {
+    let folded = false;
+    try {
+      folded = localStorage.getItem(LEGEND_KEY) === '1';
+    } catch {}
+    setLegendFolded(folded);
+    document.getElementById('chartLegendBtn').addEventListener('click', () => {
+      folded = !folded;
+      setLegendFolded(folded);
+      try {
+        localStorage.setItem(LEGEND_KEY, folded ? '1' : '0');
+      } catch {}
+    });
   }
   // Leaves plain with every part hidden, so a header button then brings back its own part only. False when not plain.
   function leavePlain() {
@@ -182,6 +205,7 @@ import { render } from '#country/ui/seam-render';
     });
     document.getElementById('chartKeyBtn').addEventListener('click', () => toggleChartPart('key'));
     document.getElementById('chartNotesBtn').addEventListener('click', () => toggleChartPart('notes'));
+    wireLegendFold();
     wireDoubleTap(document.getElementById('chart'));
     document.getElementById('chartOptionsBtn').addEventListener('click', () => setChartToolbarCollapsed(!chartToolbarCollapsed));
     // The phone's default: folded behind Chart options (never saved; chart-prefs.js's default stays false). Crossing 820 px gives

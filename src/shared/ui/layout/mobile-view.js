@@ -2,7 +2,7 @@
 
 import { hadSavedState } from '../plans/saved-plan.js';
 import { openSection, sectionEmpty, sectionLabel, setOpenSection } from '../inputs/category-rail.js';
-import { syncPlanStatusOffsets } from './layout-metrics.js';
+import { keyboardUp, syncPlanStatusOffsets } from './layout-metrics.js';
 import { quietContent } from './card-layout.js';
 import { render } from '#country/ui/seam-render';
 
@@ -170,7 +170,7 @@ import { render } from '#country/ui/seam-render';
   }
   // The two fixed bottom bars (class phone-bar): #dashBar ("Edit inputs" and "Explore", hidden together) on the dashboard
   // and the card screen, and #sectionNav on a section screen (CSS displays each on its screen only). Both are hidden while the review pill shows (it sits there too) and while the
-  // on-screen keyboard is up (a field is being typed in), and above 820 px; #sectionNav also under the test-only show-all
+  // on-screen keyboard is up (keyboardUp: also while the page is scrolled under it), and above 820 px; #sectionNav also under the test-only show-all
   // global, whose root scripts load at 390 px on a section screen and must not find a bar over the window's bottom. The
   // toasts and the dashboard's bottom padding rise by the displayed bar's distance from the window's bottom to its top
   // (--phone-bar-h), 0 when none is displayed. On a section screen it also repaints the bar's labels.
@@ -188,7 +188,7 @@ import { render } from '#country/ui/seam-render';
       if (root.getPropertyValue('--phone-bar-h') !== '0px') root.setProperty('--phone-bar-h', '0px');
       return;
     }
-    const covered = (review && !review.hidden) || inset > 0;
+    const covered = (review && !review.hidden) || inset > 0 || keyboardUp();
     if (bar && bar.hidden !== covered) bar.hidden = covered;
     const navHidden = covered || globalThis.__testShowAllSections === true;
     if (nav && nav.hidden !== navHidden) nav.hidden = navHidden;

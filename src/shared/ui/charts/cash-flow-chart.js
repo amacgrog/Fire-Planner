@@ -112,7 +112,8 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
   }
 
   // The tooltip: its own element in .chart-wrap (never the projection hover's). A mouse move or a finger shows it for the
-  // bar under it, until the mouse leaves or the finger lifts (chart-readout.js). markEl outlines the bar a finger is on.
+  // bar under it, until the mouse leaves or the finger lifts (chart-readout.js). markEl outlines the bar a finger is on,
+  // no taller than the bar itself (barSpan).
   let tooltipEl = null;
   let markEl = null;
   let bandItemsCache = null;
@@ -278,8 +279,9 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
           barR = barL + slot / sx;
         markEl.style.left = barL - 1 + 'px';
         markEl.style.width = barR - barL + 2 + 'px';
-        markEl.style.top = p.t / sy + 'px';
-        markEl.style.height = (h - p.t - p.b) / sy + 'px';
+        const span = lastCashFlow.barSpan(i);
+        markEl.style.top = span.top / sy - 2 + 'px';
+        markEl.style.height = (span.bottom - span.top) / sy + 4 + 'px';
         placeTouchReadout(tooltipEl, { width: rect.width, height: rect.height, plotL: p.l / sx, plotR: (w - p.r) / sx, y: my, barL, barR });
         return;
       }
@@ -527,5 +529,11 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
     ctx.restore();
     ctx.font = '12px Inter,system-ui';
     buildLegend(style, drows, rows);
-    lastCashFlow = { rows, parts: drows.map((d) => d.parts), slot, pad: p, labels, w, h, y };
+    // A bar's drawn top and bottom (canvas pixels): the In / out style's bar runs below zero too.
+    const barSpan = (i) => {
+      const d = drows[i],
+        up = style === 'simple' ? d.simple.reduce((a, s) => a + s.value, 0) : d.inTotal;
+      return { top: y(up), bottom: y(inout ? -d.drawnOut : 0) };
+    };
+    lastCashFlow = { rows, parts: drows.map((d) => d.parts), slot, pad: p, labels, w, h, y, barSpan };
   }

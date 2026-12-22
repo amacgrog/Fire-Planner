@@ -268,7 +268,14 @@ async function sectionNavChecks(browser, file) {
   n = await navState(page);
   const mb1 = await page.evaluate(() => getComputedStyle(document.querySelector('.panel')).marginBottom);
   ok('15c. with the on-screen keyboard up the bar is hidden, --phone-bar-h 0px, the panel\'s bottom space unchanged', !n.shown && n.h === '0px' && mb1 === mb0 && parseFloat(mb0) > 0, { n, mb0, mb1 });
-  await page.evaluate(() => { delete window.visualViewport.height; window.visualViewport.dispatchEvent(new Event('resize')); });
+  // Scrolled with the keyboard up: the visual viewport pans to the layout viewport's bottom, so nothing is left below it.
+  await page.evaluate(() => {
+    Object.defineProperty(window.visualViewport, 'offsetTop', { configurable: true, get: () => 300 });
+    window.visualViewport.dispatchEvent(new Event('scroll'));
+  });
+  n = await navState(page);
+  ok('15c. ... still hidden once the page is scrolled under the keyboard', !n.shown && n.h === '0px', n);
+  await page.evaluate(() => { delete window.visualViewport.height; delete window.visualViewport.offsetTop; window.visualViewport.dispatchEvent(new Event('resize')); });
   ok('15c. ... and it shows again when the keyboard goes down', (await navState(page)).shown);
   const barTop = (await box(page, '#sectionNav')).top;
   for (const id of ['undoToast', 'unusualToast']) {
@@ -593,7 +600,13 @@ async function suite(browser, file) {
   });
   ok('7. with the on-screen keyboard up, "Edit inputs" and "Explore" are hidden', !(await shown(page, '#editInputsBtn')) && !(await shown(page, '#exploreBtn')));
   await page.evaluate(() => {
+    Object.defineProperty(window.visualViewport, 'offsetTop', { configurable: true, get: () => 300 });
+    window.visualViewport.dispatchEvent(new Event('scroll'));
+  });
+  ok('7. ... still hidden once the page is scrolled under the keyboard', !(await shown(page, '#editInputsBtn')) && !(await shown(page, '#exploreBtn')));
+  await page.evaluate(() => {
     delete window.visualViewport.height;
+    delete window.visualViewport.offsetTop;
     window.visualViewport.dispatchEvent(new Event('resize'));
   });
   ok('7. ... and both show again when it goes down', (await shown(page, '#editInputsBtn')) && (await shown(page, '#exploreBtn')));
