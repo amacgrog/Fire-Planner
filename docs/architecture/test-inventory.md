@@ -929,8 +929,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   Checks 13.x (the addendum, E1-E4: a card opens on its own screen from Explore; one page at 390 after `endExample`, a fresh
   page in example mode for 13.12 and 13.3, one at 320×844 for 13.8): the Cash flow diagram tile shows the card screen, its entry `{ fp: 'card', depth:
   2 }`, the card open and displayed with `#sankeyPhoneBtn`, `#cardScreenHead` displayed and `#cardScreenTitle` the tile's name,
-  no other child of `.content` displayed (not the verdict, the headline tiles or the main chart), nor `#dashBar` or
-  `#planStatusBar`, at scroll 0, the focus on `#cardScreenTitle`, no overflow (13.1); `#cardBackBtn`: Explore and its entry, the
+  no other child of `.content` displayed (not the verdict, the headline tiles or the main chart), nor
+  `#planStatusBar`, `#dashBar` displayed, at scroll 0, the focus on `#cardScreenTitle`, no overflow (13.1); `#cardBackBtn`: Explore and its entry, the
   focus on the tile, the card closed and not displayed, no `.phone-card-shown` (13.2); the back gesture twice from Market
   scenario's screen: Explore (the focus on its tile), then the dashboard, `history.length` the same after a second round (13.3);
   the forward gesture twice: Explore, then the stale card entry is skipped (`history.back()`) and Explore and its entry stay,
@@ -951,6 +951,17 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   crossing to after it settles (no `keepInView` scroll), `#cardScreenHead` not displayed, no `.phone-card-shown`, the shelf
   displayed, and back at 390 the dashboard (13.11); in example mode `#firstRunBanner` is displayed on the dashboard and not on
   the card screen (13.12).
+  Checks 14.x (owner's phone feedback, 2026-12-21; one page at 390 after `endExample`): on Methodology's card screen `#dashBar`
+  and both its buttons are displayed, `--phone-bar-h` is measured from it, and at the page's end the card clears the bar's top
+  (14.1); its Explore goes back to Explore (`{ fp: 'explore', depth: 1 }`), the focus on the card's tile, the card closed, and
+  the back gesture to the dashboard (14.2); its Edit inputs shows the grid on `{ fp: 'grid', depth: 2 }` with the card closed,
+  a section from it is depth 3, "‹ All sections" back to the grid (depth 2), Results the dashboard and its entry, and the back
+  gesture from such a grid Explore, then "‹ Results" the dashboard, and that grid's own "‹ Results" the dashboard (depth 0,
+  the focus on `#editInputsBtn`) (14.3); Methodology pinned on its card screen is open and
+  displayed on the dashboard, and its pin there unpins it: closed, not displayed, the focus on `#exploreBtn`, and Explore
+  still lists it (14.4); pinned then unpinned on its card screen it stays open and displayed there, and "‹ Explore" closes it
+  (14.5); after a crossing to 1280 and back from the card screen, a `revealField('spending')` from the dashboard, then
+  "‹ All sections" gives the grid and its entry (not Explore: the `over` field) and "‹ Results" the dashboard (14.6).
   `test_cash_flow_chart.js` opens Chart options (`openChartOptions`, which waits out the redraw it schedules) after its phone
   pages' Cash flow click, and its `barPoint` reads the chart's pads from `__test_chartPads()`.
 - `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —

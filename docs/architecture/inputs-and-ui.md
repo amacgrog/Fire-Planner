@@ -1128,10 +1128,11 @@ saved: every load starts on the dashboard, a first visit included.
   is `max-height:calc(100dvh - 90px)` and scrolls, above the dashboard's bar (`#dashBar`) (`.topbar.more-open` z-index 40).
 - `setMobileView('dashboard' | 'inputs')` is the internal switch the other modules call (`'inputs'`: the open section's
   screen, else the grid). `switchToDashboardTab()` leaves the grid or a section for the dashboard.
-- **Explore** is a depth-1 history entry, `{ fp: 'explore', depth: 1 }`, like the grid (PR B, D3): `#exploreBtn` shows it and
+- **Explore** is a history entry one above the dashboard's, `{ fp: 'explore', depth: 1, over: 'dashboard' }` (deeper only over
+  entries a crossing left), like the grid (PR B, D3): `#exploreBtn` shows it and
   focuses `#exploreTitle`; `#exploreBackBtn` and the back gesture return to the dashboard and focus `#exploreBtn` (D4: a
   return to the dashboard from Explore, from the card screen, or from a section screen opened from Explore, focuses `#exploreBtn`; every other return `#editInputsBtn`). `back(target)` serves both
-  depth-1 screens alike: from a depth-2 screen it steps the history back one entry, else it rewrites the entry in place. Every
+  screens alike: from a screen shown over the target (`over`) it steps the history back one entry, else it rewrites the entry in place. Every
   listener in `explore.js` acts only while `isPhone()`: `showPhoneScreen` dispatches `phone-screen-change` above 820 px too
   (`__test_phoneScreen('explore')` at 1280). A window widened across 820 px on Explore gives the desktop back unchanged;
   narrowed again it lands on the dashboard (`layout-listeners.js`, `push: false`, so the history entry stays `explore`: known).
@@ -1161,14 +1162,15 @@ saved: every load starts on the dashboard, a first visit included.
   (a tile went to the dashboard, scrolled to its card and flashed it), and E5 replaced D10 (a Layout tile opened the Layout
   section's screen).
 - **The card screen** (the addendum, E1-E3; owner, 2026-12-21: a card opens as a scrollable pop-up, not by scrolling the
-  dashboard). `phoneScreen` `'card'`, a depth-2 history entry above Explore's. The markup is `#cardScreenHead` (both shells, the
+  dashboard). `phoneScreen` `'card'`, a history entry above Explore's (depth 2, `over: 'explore'`). The markup is `#cardScreenHead` (both shells, the
   first child of `<section class="content">`, before the banners: `placeCards` touches only what follows `.metrics-primary`;
   a sticky grid item of `.workspace` would not stick): `#cardBackBtn` ("‹ Explore", `aria-label="Back to Explore"`) and the
   title `#cardScreenTitle` (`tabindex="-1"`). It is `display:none` everywhere (a base rule) but the card screen. The card is
   **not moved**: `showCardScreen(id, name)` (`mobile-view.js`) sets `cardShown`, writes the title, adds the class
   `phone-card-shown` to the card and shows the screen; the CSS (the appended 820 px block) shows the dashboard view and hides
-  every other child of `.content`, the status bar, the example card (`#firstRunBanner`, a child of `<main>`; review ruling),
-  `#dashBar` and Explore; the head is a sticky flex row (`top:
+  every other child of `.content`, the status bar, the example card (`#firstRunBanner`, a child of `<main>`; review ruling)
+  and Explore; `#dashBar` stays displayed (owner, 2026-12-21: Edit inputs and Explore are there with a card open; `.content`'s
+  bottom padding clears it); the head is a sticky flex row (`top:
   var(--mobile-sticky-h)`, which is 0 there: the status bar is hidden) whose title ellipsizes. Arriving renders (a card hidden
   until now draws at its width), scrolls to the top and focuses `#cardScreenTitle`; entering and leaving call `quietContent()`
   (`.content` is `aria-live`). `cardScreenId()` reads `cardShown`; `closeCardScreen()` is `back('explore')` while the card
@@ -1185,7 +1187,14 @@ saved: every load starts on the dashboard, a first visit included.
   and the back gesture go to Explore (one step), a second back gesture to the dashboard. **A section opened from the card
   screen** (a guidance row, Review, the claiming card's "Go to the field →", the bracket search's reveal buttons:
   `revealField()` → `setMobileView('inputs')`) **replaces** the card's entry (`replaceState`, no push), so the stack is
-  dashboard, Explore, section: `sectionFrom` is `'explore'`, "‹ Explore" goes back one step and Results two. **The card closed
+  dashboard, Explore, section: `sectionFrom` is `'explore'`, "‹ Explore" goes back one step and Results two. **The bar on the
+  card screen:** Explore is `back('explore')`, as "‹ Explore" is; **Edit inputs** shows the grid, which replaces the card's
+  entry the same way and keeps its depth and `over` (`{ fp: 'grid', depth: 2, over: 'explore' }`): its "‹ Results" goes back two
+  steps, the back gesture to Explore, and a section opened from it is depth 3 over the grid. **A pin on the phone:**
+  `setCardPinned(id, false)` outside the card screen closes an open `<details>` shelf card (the phone shows no shelf, so an
+  unpinned card left open stayed on the dashboard with no way off: owner, 2026-12-21); its `toggle` puts it on the hidden
+  shelf and `closedOffPage` moves the focus to `#exploreBtn`, and the header pin's click skips its `scrollIntoView` for a
+  card that closed. On the card screen an unpin leaves the card open; leaving the screen closes it. **The card closed
   by its own summary** on the card screen (`card-layout.js`'s `toggle` listener) calls `closeCardScreen()`. **The card going
   away** (Undo or Reset flip its `hidden`, or example mode hides the guidance card): `explore.js`'s `card-lines-change` /
   `guidance-change` listener calls `closeCardScreen()`. **Fill these in next** on its screen shows the list (`data-open`); the
@@ -1236,11 +1245,12 @@ saved: every load starts on the dashboard, a first visit included.
   load at 390 px on a section screen). The panel keeps a **constant** 84 px bottom margin on a section screen (and
   `scroll-padding-bottom` on `html`), not the live `--phone-bar-h`, so the last field scrolls clear of the bar and the
   page does not jump while the keyboard is up (when the bar is hidden).
-- **The back gesture.** A forward step pushes a history entry `{ fp: screen, depth, load }` (`depth`: this module's entries
-  under and including it, the dashboard 0; `load`: a token made once per page load, because `history.state` survives a
+- **The back gesture.** A forward step pushes a history entry `{ fp: screen, depth, over, load }` (`depth`: this module's entries
+  under and including it, the dashboard 0, one more than the entry it is pushed over; `over`: the screen it was shown over; `load`: a token made once per page load, because `history.state` survives a
   reload and `phoneScreen` does not; no URL argument, so it works on `file://`). A step back by a button or by code shows
-  the target first and then trims the history (`history.go(-n)`, or `replaceState` when there is no grid entry under a
-  section reached by a jump). **`history.go(0)` is never called** (it reloads the page). `popstate` shows the entry's
+  the target first and then trims the history (`history.go(-depth)` to the dashboard; to the grid or Explore `history.go(-1)`
+  when the entry's `over` is that screen, else `replaceState` keeping the depth, as for a section reached by a jump from the
+  dashboard, perhaps over entries a crossing of 820 px left behind). **`history.go(0)` is never called** (it reloads the page). `popstate` shows the entry's
   screen (an entry of another load means the dashboard) and does nothing above 820 px or while a modal dialog shows.
   `history.scrollRestoration` is `manual` at 820 px and under, or a step back would put back a scroll position after the
   caller scrolled to a card; above 820 px, where this module pushes no entry, it is `auto` (a desktop reload keeps the

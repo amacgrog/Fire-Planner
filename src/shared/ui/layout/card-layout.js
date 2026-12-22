@@ -207,11 +207,16 @@ import { render } from '#country/ui/seam-render';
     commitCardPrefs();
     if (!hidden) render();
   }
-  // Pins a card (to the end of the pinned ones) or unpins it (it goes back to its kept slot in `order`).
+  // Pins a card (to the end of the pinned ones) or unpins it (it goes back to its kept slot in `order`). On the phone, outside
+  // the card screen, an unpinned shelf card that is open is closed: the phone shows no shelf, so it leaves the dashboard
+  // (its `toggle` places it on the hidden shelf and moves the focus to Explore). On the card screen it stays open; leaving
+  // that screen closes it.
   export function setCardPinned(id, pinned) {
-    if (!entryOf(id) || !cardPrefs || cardPrefs.pinned.includes(id) === !!pinned) return;
+    const e = entryOf(id);
+    if (!e || !cardPrefs || cardPrefs.pinned.includes(id) === !!pinned) return;
     cardPrefs.pinned = pinned ? [...cardPrefs.pinned, id] : cardPrefs.pinned.filter((p) => p !== id);
     commitCardPrefs();
+    if (!pinned && e.shelf && e.el.tagName === 'DETAILS' && e.el.open && isPhone() && phoneScreen !== 'card') e.el.open = false;
   }
   // Whether a card is displayed now: in this page, its `hidden` attribute not set (a conditional card that is present) and not
   // hidden by the person. moveCard passes over a card that is not, and the Layout list disables Up / Down by the same rule.
@@ -511,7 +516,8 @@ import { render } from '#country/ui/seam-render';
     btn.append(pinIcon());
     btn.addEventListener('click', () => {
       setCardPinned(e.id, !cardPrefs?.pinned.includes(e.id));
-      e.el.scrollIntoView({ block: 'nearest' });
+      // An open shelf card that the unpin closed (the phone) is leaving the page: nothing to scroll to.
+      if (e.el.tagName !== 'DETAILS' || e.el.open) e.el.scrollIntoView({ block: 'nearest' });
     });
     const summary = e.el.tagName === 'DETAILS' ? e.el.querySelector(':scope > summary') : null;
     if (summary) summary.after(btn);

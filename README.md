@@ -167,7 +167,8 @@ keep separate data; use scenario export and import to move a plan between copies
   Security and the plan optimizer) sit as small tiles on one tools shelf, each with a short state line, under the retirement timeline table.
   Opening a tile draws that tool full width right below the shelf, and closing it puts the tile back; a tile that opens or closes out of
   view is scrolled into view. On a phone there is no shelf: the tools are on Explore, a tool opened from its tile shows alone on a
-  screen of its own, and going back (or closing it) returns to Explore. A link to a card (a goal answer, the disclaimer link, "see the bad ones") takes you to what it names, landing
+  screen of its own (the "Edit inputs" and "Explore" buttons stay at the bottom), and going back (or closing it) returns to Explore. A tool pinned there
+  stays on the dashboard; unpinning it takes it off. A link to a card (a goal answer, the disclaimer link, "see the bad ones") takes you to what it names, landing
   below the bars that stay at the top of the page: a goal answer's link opens and flashes the card, the disclaimer link flashes the
   limitations note, and "see the bad ones" switches to the historical view.
 - A Layout item, last on the rail (the twelfth; not on a phone), lists every result card. Each can be shown or hidden (the main chart and Methodology always

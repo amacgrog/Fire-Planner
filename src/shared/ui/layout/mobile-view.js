@@ -30,8 +30,8 @@ import { render } from '#country/ui/seam-render';
     const name = sectionFrom === 'explore' ? 'Explore' : 'All sections';
     if (el && el.textContent !== name) el.textContent = name;
   }
-  // The history entries this module pushes are { fp: screen, depth, load }: depth counts this module's entries under and
-  // including it (the dashboard is 0), load is a token made once per page load (history.state survives a reload,
+  // The history entries this module pushes are { fp: screen, depth, over, load }: depth counts this module's entries under and
+  // including it (the dashboard is 0), over is the screen it was shown over (the step back that goes to it is one entry), load is a token made once per page load (history.state survives a reload,
   // phoneScreen does not).
   let loadToken = '';
   function ownState(screen) {
@@ -96,11 +96,14 @@ import { render } from '#country/ui/seam-render';
     // verdict; a caller that shows a card scrolls there after this).
     window.scrollTo(0, 0);
     if (push && screen !== 'dashboard') {
-      const depth = screen === 'grid' || screen === 'explore' || from === 'dashboard' ? 1 : 2;
-      // A section opened from the card screen (a guidance row, a "Go to the field" link) takes the card's entry: the stack
-      // stays dashboard, Explore, section, so "‹ Explore" goes back one step and Results two.
-      if (from === 'card') history.replaceState({ fp: screen, depth, load: loadToken }, '');
-      else history.pushState({ fp: screen, depth, load: loadToken }, '');
+      // An entry's depth is its place on the stack: one more than the entry it is pushed over (the dashboard's is 0).
+      const under = ownState()?.depth ?? 0;
+      // A screen opened from the card screen (a section by a guidance row or a "Go to the field" link, the grid by the bar's
+      // Edit inputs) takes the card's entry and its depth: the stack stays dashboard, Explore, that screen, so its back
+      // button goes back one step to Explore's entry (a section) and Results the whole depth.
+      const st = ownState();
+      if (from === 'card') history.replaceState({ fp: screen, depth: under || 2, over: st?.over ?? 'explore', load: loadToken }, '');
+      else history.pushState({ fp: screen, depth: under + 1, over: from, load: loadToken }, '');
     }
     screenChanged(screen, from, card);
     if (!focus) return;
@@ -146,11 +149,11 @@ import { render } from '#country/ui/seam-render';
     const st = ownState(leaving);
     showPhoneScreen(target, { push: false });
     if (!st) return;
-    // Both depth-1 screens (the grid and Explore): one step back from a depth-2 screen shown from them, else the entry is
-    // rewritten in place.
+    // The grid and Explore: one step back from a screen shown over them (`over`), else the entry is rewritten in place,
+    // keeping its depth (a section reached by a jump from the dashboard, perhaps over entries a crossing of 820 px left).
     if (target === 'grid' || target === 'explore') {
-      if (st.depth === 2) history.go(-1);
-      else history.replaceState({ fp: target, depth: 1, load: loadToken }, '');
+      if (st.over === target) history.go(-1);
+      else history.replaceState({ fp: target, depth: st.depth, over: st.over, load: loadToken }, '');
     } else if (target === 'dashboard' && st.depth > 0) history.go(-st.depth);
   }
   // The internal switch every caller uses: 'dashboard', or 'inputs' (a section's screen when one is open, else the grid).
@@ -166,7 +169,7 @@ import { render } from '#country/ui/seam-render';
     if (phoneScreen !== 'dashboard') setMobileView('dashboard');
   }
   // The two fixed bottom bars (class phone-bar): #dashBar ("Edit inputs" and "Explore", hidden together) on the dashboard
-  // and #sectionNav on a section screen (CSS displays each on its screen only). Both are hidden while the review pill shows (it sits there too) and while the
+  // and the card screen, and #sectionNav on a section screen (CSS displays each on its screen only). Both are hidden while the review pill shows (it sits there too) and while the
   // on-screen keyboard is up (a field is being typed in), and above 820 px; #sectionNav also under the test-only show-all
   // global, whose root scripts load at 390 px on a section screen and must not find a bar over the window's bottom. The
   // toasts and the dashboard's bottom padding rise by the displayed bar's distance from the window's bottom to its top
@@ -255,7 +258,8 @@ import { render } from '#country/ui/seam-render';
     if (body) body.dataset.phoneScreen = start;
     if (workspace) workspace.dataset.mobileView = start === 'dashboard' ? 'dashboard' : 'inputs';
     document.getElementById('editInputsBtn')?.addEventListener('click', () => showPhoneScreen('grid'));
-    document.getElementById('exploreBtn')?.addEventListener('click', () => showPhoneScreen('explore'));
+    // On the card screen (the bar shows there too) Explore is a step back to the screen under the card, as "‹ Explore" is.
+    document.getElementById('exploreBtn')?.addEventListener('click', () => (phoneScreen === 'card' ? back('explore') : showPhoneScreen('explore')));
     document.getElementById('exploreBackBtn')?.addEventListener('click', () => back('dashboard'));
     document.getElementById('cardBackBtn')?.addEventListener('click', () => back('explore'));
     document.getElementById('gridBackBtn')?.addEventListener('click', () => back('dashboard'));
