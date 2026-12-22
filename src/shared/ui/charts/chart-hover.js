@@ -6,6 +6,7 @@ import { money } from '../../core/format/numbers.js';
 import { yearLabel } from '../../core/format/stub-label.js';
 import { CURRENT_YEAR } from '../../core/inputs/current-year.js';
 import { state } from '../../core/store.js';
+import { placeTouchReadout, resetReadoutBox, wireReadout } from './chart-readout.js';
 import { lastChart, renderChart } from './projection-chart.js';
 
   function clearChartHover() {
@@ -22,13 +23,11 @@ import { lastChart, renderChart } from './projection-chart.js';
     chartTooltipEl.style.cssText =
       'position:absolute;pointer-events:none;background:rgba(15,23,42,.94);color:#fff;font-size:.72rem;padding:8px 10px;border-radius:8px;line-height:1.55;white-space:nowrap;display:none;z-index:6;box-shadow:0 6px 18px rgba(15,23,42,.25)';
     wrap.appendChild(chartTooltipEl);
-    const handleMove = (e) => {
+    const show = (pt, touch) => {
       if (!chartHoverEnabled() || !lastChart) return;
       const rect = canvas.getBoundingClientRect(),
-        clientX = e.touches ? e.touches[0].clientX : e.clientX,
-        clientY = e.touches ? e.touches[0].clientY : e.clientY,
-        mx = clientX - rect.left,
-        my = clientY - rect.top;
+        mx = pt.clientX - rect.left,
+        my = pt.clientY - rect.top;
       const { series, valueFn, opts, x, y, p, w, h, maxAge } = lastChart;
       if (mx < p.l || mx > w - p.r || my < p.t || my > h - p.b) {
         clearChartHover();
@@ -129,16 +128,18 @@ import { lastChart, renderChart } from './projection-chart.js';
         tooltipHTML = `<b>${header}</b><br>${lines.join('<br>')}`;
       }
       chartTooltipEl.innerHTML = tooltipHTML;
+      chartTooltipEl.style.display = 'block';
+      if (touch) {
+        placeTouchReadout(chartTooltipEl, { width: rect.width, height: rect.height, plotL: p.l, plotR: w - p.r, y: my, barL: rx - 4, barR: rx + 4 });
+        return;
+      }
+      resetReadoutBox(chartTooltipEl);
       let left = mx + 14,
         top = my - 12;
       if (left + 170 > w) left = mx - 184;
       if (left < 0) left = 4;
       chartTooltipEl.style.left = left + 'px';
       chartTooltipEl.style.top = Math.max(0, top) + 'px';
-      chartTooltipEl.style.display = 'block';
     };
-    canvas.addEventListener('mousemove', handleMove);
-    canvas.addEventListener('touchmove', handleMove, { passive: true });
-    canvas.addEventListener('mouseleave', clearChartHover);
-    canvas.addEventListener('touchend', clearChartHover);
+    wireReadout(canvas, { show, hide: clearChartHover });
   }

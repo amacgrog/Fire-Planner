@@ -135,7 +135,7 @@ import { render } from '#country/ui/seam-render';
     svg.querySelectorAll('path[data-link][opacity]').forEach((p) => p.removeAttribute('opacity'));
     svg.querySelectorAll('rect[data-node][stroke]').forEach((r) => r.removeAttribute('stroke'));
   }
-  // The cash-flow chart's pattern (initCashFlowHover): the mouse shows the tooltip for what is under it; a tap shows it and
+  // Not the charts' readout (chart-readout.js), as a band is too thin to hold a finger on: the mouse shows the tooltip for what is under it; a tap shows it and
   // it stays (no touchend handler) until a tap or click outside the diagram; keyboard focus shows it for the focused band.
   function wireHover(svg) {
     if (wired.has(svg)) return;

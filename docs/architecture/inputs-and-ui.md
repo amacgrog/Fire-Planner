@@ -357,6 +357,19 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   Sankey are unchanged. On the phone `.chart-wrap` also bleeds into the card's padding (−10 px each side, −8 px at 520 px and
   under). `__test_chartPads()` returns `{ projection, mc, cashFlow }`, each pad with the y `labels` drawn (`lastChart.p` with its
   `w` and `view`, the `chartView` it was drawn for; `lastMcDraw` from `monte-carlo-chart.js`; `lastCashFlow.pad`).
+- **The expanded chart's parts** (`chart-toolbar.js`; every rule is scoped to `#mainChartCard.chart-expanded`, so a choice made there
+  never hides anything in the normal view). `#chartKeyBtn` and `#chartNotesBtn` (`aria-pressed`) set `chart-key-hidden` and
+  `chart-notes-hidden` for `#chartLegend` and `#chartNotes`; the notes start hidden when `isPhoneViewport()` (sideways a phone is
+  wider than 820 px, so `isPhone()` would miss it). A double-tap (`wireDoubleTap`, touch only) toggles `chart-plain`, which hides
+  both, the toolbar, the x-axis row and the rotate hint; it is its own class, so a second double-tap restores what was showing. A
+  header button used while plain leaves it with only its own part showing. Choices last until reload; `plain` ends with the
+  expanded view. The expand, chevron and close icons are inline SVGs (`.chart-icon`), not font glyphs, which sit off center.
+- **The charts' readout** (`src/shared/ui/charts/chart-readout.js`, used by `chart-hover.js` and `cash-flow-chart.js`):
+  `wireReadout(canvas, { show(point, touch), hide })` shows it for a mouse move or while one finger is down, and hides it on
+  release, a second finger or a page scroll (the document's `scroll` event once the finger has moved up or down, as the page also shifts by itself: Chrome sends no `touchcancel` for a passive touch that
+  turns into a scroll). Mouse events within a second of a touch are a tap's leftovers and are dropped.
+  `placeTouchReadout(tip, box)` puts it at the chart's edge away from the finger, wrapped to the room beside the touched bar, never
+  over it. `#cashFlowMark` outlines the touched bar without a redraw. The Sankey keeps its own tap behavior.
 - **The Cash flow view** (`chartView === 'cashflow'`): a yearly stacked-bar chart of money in and money out, drawn by
   `renderCashFlowChart(rows)` in `src/shared/ui/charts/cash-flow-chart.js` (`wireCashFlowControls()` wires the Style row and
   `initCashFlowHover()` the tooltip, both called from start-up). The bars come from `cashFlowParts(row, prevInvestable)`
@@ -368,7 +381,7 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   to localStorage key `fireCouplePlanner.cashFlowStyle.v1` (read and written in try/catch; the chart renders without storage) and
   reads it back at start-up. It is still not in `state` and never in a scenario export. The hover is its own
   (`#cashFlowTooltip`, positioned by `cash-flow-chart.js`), not `chart-hover.js`: a bar's tooltip lists the year's parts, with an
-  asterisk on a Roth conversion (Canada: RRSP meltdown) year, and a touch shows it the same way. The spending lines and the
+  asterisk on a Roth conversion (Canada: RRSP meltdown) year. The spending lines and the
   asterisks are drawn in the page's ink (`chartInkColor`, `--ink`) over a wider outline in the card color (`chartHaloColor`,
   `--card`), all outlines before any ink, so they read on the bars and the card in both themes; account draws are labelled
   "From ..." and money into an account "Into ...". **Spending bands:** `cashFlowParts(...).spendingBands` is

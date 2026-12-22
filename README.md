@@ -125,6 +125,9 @@ keep separate data; use scenario export and import to move a plan between copies
 - A Cash flow chart view (money in by source, stacked, against spending and taxes each year) in three styles: Bars + lines,
   In / out and Simple; the chosen style is remembered between visits. In / out splits spending into housing, healthcare, loans,
   everyday spending and other expenses; the tooltip lists them (and each loan and expense) in In / out and Bars + lines. Both planners.
+- The main chart opens full screen. There, Key and Notes buttons show or hide the color key and the notes (on a phone the notes start
+  hidden), and a double-tap on the chart hides everything but the title row; another brings it back. On a touch screen a
+  chart's values show while your finger is on it, at the side away from your finger, with the touched Cash flow year outlined.
 - A cash-flow diagram for any single year, in five columns: each source (named list rows by their name), its group (earned income, other inflows, retirement income, from savings, any shortfall), the year's total, then the groups out (taxes, essentials, everyday spending, extra & one-time, savings) and each use. Hover or tap a band for its amount and share of the year. A full-screen button opens the diagram over the whole window; on a phone the card shows a "View full screen" button, and full screen shows money in above money out when the phone is upright and all five columns (scrolling sideways) when it is turned.
 - Goal answers under the verdict: one short answer per goal you pick (the retirement ages the plan lasts from and is
   Comfortable from, how much you can spend, whether Roth conversions or the RRSP meltdown pay, the ACA years the cliff plan

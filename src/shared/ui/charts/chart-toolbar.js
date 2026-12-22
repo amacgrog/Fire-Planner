@@ -1,7 +1,8 @@
-// The chart toolbar: dollar mode dropdown and Monte Carlo path count; on the phone, Chart options, the subtitle's tap and the view toggle's fade
+// The chart toolbar: dollar mode dropdown, Monte Carlo path count, the expanded view with its Key, Notes and double-tap; on the phone, Chart options, the subtitle's tap and the view toggle's fade
 
 import { assignChartExpanded, assignChartToolbarCollapsed, assignLogScale, assignMcPathCount, chartExpanded, chartToolbarCollapsed } from '../../core/chart-prefs.js';
 import { tryEnterLandscapeFullscreen, tryExitLandscapeFullscreen } from './landscape-fullscreen.js';
+import { isPhoneViewport } from './sankey-fullscreen.js';
 import { placeCards } from '../layout/card-layout.js';
 import { isPhone, onPhoneChange, phoneToggle, setToggleExpanded } from '../layout/phone-only.js';
 import { render } from '#country/ui/seam-render';
@@ -19,8 +20,81 @@ import { render } from '#country/ui/seam-render';
     });
     render();
   }
+  // What the expanded view shows beside the chart: the key and the notes, each behind its button, and plain, which hides both and
+  // the options (a double-tap). null: never opened, so the first opening decides the notes (hidden on a phone). Kept until reload, but for plain.
+  let keyShown = true;
+  let notesShown = null;
+  let plain = false;
+  function syncChartParts({ redraw = true } = {}) {
+    const card = document.getElementById('mainChartCard');
+    card.classList.toggle('chart-key-hidden', !keyShown);
+    card.classList.toggle('chart-notes-hidden', !notesShown);
+    card.classList.toggle('chart-plain', plain);
+    document.getElementById('chartKeyBtn').setAttribute('aria-pressed', String(keyShown && !plain));
+    document.getElementById('chartNotesBtn').setAttribute('aria-pressed', String(notesShown && !plain));
+    syncChevron();
+    if (redraw) requestAnimationFrame(() => requestAnimationFrame(render));
+  }
+  // Leaves plain with every part hidden, so a header button then brings back its own part only. False when not plain.
+  function leavePlain() {
+    if (!plain) return false;
+    plain = false;
+    keyShown = false;
+    notesShown = false;
+    setChartToolbarCollapsed(true, { redraw: false });
+    return true;
+  }
+  function toggleChartPart(part) {
+    leavePlain();
+    if (part === 'key') keyShown = !keyShown;
+    else notesShown = !notesShown;
+    syncChartParts();
+  }
+  // Two quick taps in the same place on the chart, in the expanded view only, turn plain on or off.
+  const TAP_MS = 250;
+  const DOUBLE_TAP_MS = 350;
+  const TAP_MOVE = 12;
+  const DOUBLE_TAP_MOVE = 40;
+  function wireDoubleTap(canvas) {
+    let start = null;
+    let last = null;
+    const far = (a, b, d) => Math.hypot(a.x - b.x, a.y - b.y) > d;
+    canvas.addEventListener(
+      'touchstart',
+      (e) => {
+        const p = e.touches[0];
+        start = e.touches.length === 1 ? { x: p.clientX, y: p.clientY, t: performance.now() } : null;
+        if (!start) last = null;
+      },
+      { passive: true },
+    );
+    canvas.addEventListener('touchcancel', () => {
+      start = last = null;
+    });
+    canvas.addEventListener('touchend', (e) => {
+      const p = e.changedTouches[0],
+        tap = { x: p.clientX, y: p.clientY, t: performance.now() };
+      const isTap = chartExpanded && start && tap.t - start.t <= TAP_MS && !far(start, tap, TAP_MOVE);
+      start = null;
+      if (!isTap) {
+        last = null;
+        return;
+      }
+      if (last && tap.t - last.t <= DOUBLE_TAP_MS && !far(last, tap, DOUBLE_TAP_MOVE)) {
+        last = null;
+        // No click from this tap: the options may come back under the finger, and it would press one of them.
+        if (e.cancelable) e.preventDefault();
+        plain = !plain;
+        syncChartParts();
+      } else last = tap;
+    });
+  }
   function setChartExpanded(next) {
     assignChartExpanded(next);
+    plain = false;
+    // Decided once: a tablet can count as a phone upright and not sideways.
+    if (next) notesShown ??= !isPhoneViewport();
+    syncChartParts({ redraw: false });
     document.getElementById('mainChartCard').classList.toggle('chart-expanded', next);
     document.body.classList.toggle('chart-scroll-locked', next);
     if (next) tryEnterLandscapeFullscreen();
@@ -43,15 +117,18 @@ import { render } from '#country/ui/seam-render';
     // been painted yet at this point in the same call stack.
     requestAnimationFrame(() => requestAnimationFrame(render));
   }
+  // The expanded view's chevron says what a press does: the options are hidden when folded or when plain hides everything.
+  function syncChevron() {
+    const btn = document.getElementById('chartToolbarToggleBtn');
+    btn.title = chartToolbarCollapsed || plain ? 'Show chart options' : 'Hide chart options';
+    btn.setAttribute('aria-label', btn.title);
+  }
   // Folds or unfolds the toolbar: the expanded view's chevron and, on the phone, Chart options (#chartOptionsBtn) show its state.
   // redraw false: the caller draws (setChartExpanded) or nothing moved the canvas (the phone's default at start-up).
   function setChartToolbarCollapsed(next, { redraw = true } = {}) {
     assignChartToolbarCollapsed(next);
-    const btn = document.getElementById('chartToolbarToggleBtn');
     document.getElementById('mainChartCard').classList.toggle('chart-toolbar-collapsed', next);
-    btn.textContent = next ? '⌄' : '⌃';
-    btn.setAttribute('aria-label', next ? 'Show chart options' : 'Hide chart options');
-    btn.title = next ? 'Show chart options' : 'Hide chart options';
+    syncChevron();
     const opts = document.getElementById('chartOptionsBtn');
     opts.textContent = next ? 'Chart options ▾' : 'Chart options ▴';
     opts.setAttribute('aria-expanded', String(!next));
@@ -98,7 +175,14 @@ import { render } from '#country/ui/seam-render';
     });
     document.getElementById('chartExpandBtn').addEventListener('click', () => setChartExpanded(true));
     document.getElementById('chartCollapseBtn').addEventListener('click', () => setChartExpanded(false));
-    document.getElementById('chartToolbarToggleBtn').addEventListener('click', () => setChartToolbarCollapsed(!chartToolbarCollapsed));
+    document.getElementById('chartToolbarToggleBtn').addEventListener('click', () => {
+      const wasPlain = leavePlain();
+      if (wasPlain) syncChartParts({ redraw: false });
+      setChartToolbarCollapsed(wasPlain ? false : !chartToolbarCollapsed);
+    });
+    document.getElementById('chartKeyBtn').addEventListener('click', () => toggleChartPart('key'));
+    document.getElementById('chartNotesBtn').addEventListener('click', () => toggleChartPart('notes'));
+    wireDoubleTap(document.getElementById('chart'));
     document.getElementById('chartOptionsBtn').addEventListener('click', () => setChartToolbarCollapsed(!chartToolbarCollapsed));
     // The phone's default: folded behind Chart options (never saved; chart-prefs.js's default stays false). Crossing 820 px gives
     // each side its default; the expanded view keeps its options showing.
