@@ -200,7 +200,7 @@ async function tooltipRun(browser, file) {
   assert.deepStrictEqual(errors, [], file + ': page errors');
   await ctx.close();
 
-  // Touch at 390 x 844: a tap on a bar shows the tooltip (it stays), a tap outside hides it.
+  // Touch at 390 x 844: a finger on a bar shows the tooltip while it is down (more: test_chart_fullscreen.js).
   const tctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
   const tp = await tctx.newPage();
   const terrors = [];
@@ -212,14 +212,19 @@ async function tooltipRun(browser, file) {
   await tp.click('#chartGroupCashFlowBtn');
   // On the phone the cash flow style buttons are folded behind Chart options (the phone's default).
   await openChartOptions(tp);
+  const cdp = await tctx.newCDPSession(tp);
+  const press = (p) => cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y }] });
+  const release = () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   const tpt = await barPoint(tp, convIdx);
-  await tp.touchscreen.tap(tpt.x, tpt.y);
+  await press(tpt);
   await tp.locator('#cashFlowTooltip').waitFor({ state: 'visible' });
   await tp.waitForTimeout(300);
-  assert(await tp.locator('#cashFlowTooltip').isVisible(), file + ": the tap's tooltip stays");
-  assert((await readTooltip(tp)).items.length > 0, file + ': tap tooltip has items');
+  assert(await tp.locator('#cashFlowTooltip').isVisible(), file + ': the tooltip stays while the finger is down');
+  assert((await readTooltip(tp)).items.length > 0, file + ': touch tooltip has items');
   const over = await tp.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   assert(!over, file + ': no sideways scroll with the tooltip open');
+  await release();
+  await tp.locator('#cashFlowTooltip').waitFor({ state: 'hidden' });
   // Simple: a bar with two or more "other" accounts has a long sub-line; the tooltip must stay inside the chart and the page.
   await tp.click('#' + STYLE_IDS.simple);
   const multi = await tp.evaluate(() => {
@@ -232,7 +237,7 @@ async function tooltipRun(browser, file) {
   });
   assert(multi >= 0, file + ': a bar with two or more other accounts exists');
   const mpt = await barPoint(tp, multi);
-  await tp.touchscreen.tap(mpt.x, mpt.y);
+  await press(mpt);
   await tp.locator('#cashFlowTooltip').waitFor({ state: 'visible' });
   const fit = await tp.evaluate(() => {
     const t = document.getElementById('cashFlowTooltip').getBoundingClientRect(),
@@ -242,8 +247,7 @@ async function tooltipRun(browser, file) {
   assert(fit.sub && fit.l >= -0.5 && fit.r <= 0.5, file + ': Simple tooltip inside the chart ' + JSON.stringify(fit));
   assert(!fit.over, file + ': no sideways scroll with the Simple tooltip');
   await tp.screenshot({ path: path.resolve(__dirname, '.superpowers/sdd/2026-11-04-cash-flow-chart/final-fix-mobile.png') });
-  const tb = await tp.locator('#chartTitle').boundingBox();
-  await tp.touchscreen.tap(tb.x + 4, tb.y + tb.height / 2);
+  await release();
   await tp.locator('#cashFlowTooltip').waitFor({ state: 'hidden' });
   assert.deepStrictEqual(terrors, [], file + ': touch page errors');
   await tctx.close();

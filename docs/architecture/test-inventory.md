@@ -972,6 +972,10 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   every head button inside the window and no overflow, and none of its pair displayed while it is expanded (15.6); unpinned back to one: none (15.7).
   `test_cash_flow_chart.js` opens Chart options (`openChartOptions`, which waits out the redraw it schedules) after its phone
   pages' Cash flow click, and its `barPoint` reads the chart's pads from `__test_chartPads()`.
+- `test_chart_fullscreen.js` (root Playwright, both planners, touch at 390x844 and 915x412): the expanded view's Key and Notes, their
+  phone defaults, the double-tap and its restore, closing from the bare chart, the drawn icons; the touch readout at six places
+  across the plot (inside the chart, clear of the finger and the marked bar, gone on release), after a tap, a second finger and a
+  page scroll. `SHOTS_DIR=<dir>` saves screenshots.
 - `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —
   numbered checks: the registry ids in order (eleven in the US, nine in Canada) and `#timelineTableCard` (1); the default page at
   1400x900, `placed` equal to the ids, every closed tool in one `.tool-shelf`, the bracket search shown by its real checkbox (2);

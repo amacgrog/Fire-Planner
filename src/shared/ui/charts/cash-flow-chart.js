@@ -9,6 +9,7 @@ import { chartView } from '../../core/chart-prefs.js';
 import { CURRENT_YEAR } from '../../core/inputs/current-year.js';
 import { yearLabel } from '../../core/format/stub-label.js';
 import { state } from '../../core/store.js';
+import { placeTouchReadout, resetReadoutBox, wireReadout } from './chart-readout.js';
 import { plotPad } from './plot-pad.js';
 import { chartAxisColor, chartGridColor, chartHaloColor, chartInkColor, isDarkTheme } from './chart-colors.js';
 import { CASH_FLOW_LABELS } from '#country/ui/seam-CASH_FLOW_LABELS';
@@ -110,12 +111,14 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
     };
   }
 
-  // The tooltip: its own element in .chart-wrap (never the projection hover's). Mouse moves and touches show it for the bar
-  // under the pointer; there is no touchend handler, so a tap's tooltip stays until a tap outside the chart.
+  // The tooltip: its own element in .chart-wrap (never the projection hover's). A mouse move or a finger shows it for the
+  // bar under it, until the mouse leaves or the finger lifts (chart-readout.js). markEl outlines the bar a finger is on.
   let tooltipEl = null;
+  let markEl = null;
   let bandItemsCache = null;
   function hideCashFlowTooltip() {
     if (tooltipEl) tooltipEl.style.display = 'none';
+    if (markEl) markEl.style.display = 'none';
     // A list row's name box does not render, so a rename leaves the cached item names stale; leaving the chart to edit it hides the tooltip.
     bandItemsCache = null;
   }
@@ -127,7 +130,7 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
       bandItemsCache = { rows, i, items: spendingBandItems(rows[i]) };
     return bandItemsCache.items;
   }
-  function tooltipHtml(row, i, style, rows, narrow) {
+  function tooltipHtml(row, i, style, rows, narrow, touch) {
     const d = displayRow(row, i > 0 ? rows[i - 1].investable : null);
     const dv = (n) => displayValue(n, row.year, row.cumFactor);
     const sw = (bg) =>
@@ -202,7 +205,7 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
     }
     if (inHtml) html += head('MONEY IN') + inHtml;
     if (rate !== null)
-      html += `<div class="cf-rate" style="margin-top:5px;opacity:.85">Withdrawal rate: ${(rate * 100).toFixed(1)}% of savings at the start of the year</div>`;
+      html += `<div class="cf-rate" style="margin-top:5px;opacity:.85">Withdrawal rate: ${(rate * 100).toFixed(1)}% of savings${narrow && touch ? '' : ' at the start of the year'}</div>`;
     let outHtml = '';
     const bondSub = counts(bond) ? sub(`(incl. ${money(bond)} to the bond reserve)`) : '';
     if (style === 'inout') {
@@ -247,10 +250,12 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
     tooltipEl.style.cssText =
       'position:absolute;pointer-events:none;background:rgba(15,23,42,.94);color:#fff;font-size:.72rem;padding:8px 10px;border-radius:8px;line-height:1.55;white-space:nowrap;max-width:calc(100% - 8px);display:none;z-index:6;box-shadow:0 6px 18px rgba(15,23,42,.25)';
     wrap.appendChild(tooltipEl);
-    const handleMove = (e) => {
+    markEl = document.createElement('div');
+    markEl.id = 'cashFlowMark';
+    wrap.appendChild(markEl);
+    const show = (pt, touch) => {
       if (chartView !== 'cashflow' || !lastCashFlow) return;
       const rect = canvas.getBoundingClientRect(),
-        pt = e.touches ? e.touches[0] : e,
         mx = pt.clientX - rect.left,
         my = pt.clientY - rect.top;
       const { rows, slot, pad: p, w, h } = lastCashFlow;
@@ -265,8 +270,20 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
       }
       const i = Math.max(0, Math.min(rows.length - 1, Math.floor((gx - p.l) / slot)));
       // A narrow chart (the phone layout) is too short for the band items' lines.
-      tooltipEl.innerHTML = tooltipHtml(rows[i], i, cashFlowStyle, rows, rect.width < 520 || rect.height < 360);
+      tooltipEl.innerHTML = tooltipHtml(rows[i], i, cashFlowStyle, rows, rect.width < 520 || rect.height < 360, touch);
       tooltipEl.style.display = 'block';
+      markEl.style.display = touch ? 'block' : 'none';
+      if (touch) {
+        const barL = (p.l + i * slot) / sx,
+          barR = barL + slot / sx;
+        markEl.style.left = barL - 1 + 'px';
+        markEl.style.width = barR - barL + 2 + 'px';
+        markEl.style.top = p.t / sy + 'px';
+        markEl.style.height = (h - p.t - p.b) / sy + 'px';
+        placeTouchReadout(tooltipEl, { width: rect.width, height: rect.height, plotL: p.l / sx, plotR: (w - p.r) / sx, y: my, barL, barR });
+        return;
+      }
+      resetReadoutBox(tooltipEl, 'calc(100% - 8px)');
       const tw = tooltipEl.offsetWidth,
         th = tooltipEl.offsetHeight;
       let left = mx + 14;
@@ -277,27 +294,7 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
       tooltipEl.style.left = left + 'px';
       tooltipEl.style.top = Math.max(0, top) + 'px';
     };
-    canvas.addEventListener('mousemove', handleMove);
-    let lastTouch = -Infinity;
-    canvas.addEventListener(
-      'touchstart',
-      (e) => {
-        lastTouch = performance.now();
-        handleMove(e);
-      },
-      { passive: true },
-    );
-    canvas.addEventListener('touchmove', handleMove, { passive: true });
-    // A touch device sends compatibility mouse events after a tap, mouseleave among them: a leave soon after a touch is not one.
-    canvas.addEventListener('mouseleave', () => {
-      if (performance.now() - lastTouch > 1000) hideCashFlowTooltip();
-    });
-    // A tap or click anywhere but the chart hides it (no touchend handler: a tap's tooltip would vanish at once).
-    const outside = (e) => {
-      if (e.target !== canvas) hideCashFlowTooltip();
-    };
-    document.addEventListener('touchstart', outside, { passive: true });
-    document.addEventListener('click', outside);
+    wireReadout(canvas, { show, hide: hideCashFlowTooltip });
   }
 
   function hatchPattern(ctx, color) {
