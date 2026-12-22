@@ -42,6 +42,8 @@ import { render } from '#country/ui/seam-render';
   export let cardPrefs = null;
   // The header pins, id -> button, filled by wireCardLayout().
   let headerPins = null;
+  // The ↑ ↓ beside each header pin, id -> [up, down], filled by wireCardLayout() (displayed on the phone's dashboard only).
+  let headerMoves = null;
   // A render asked for by the `.content.cards-wide` observer is waiting for its animation frame.
   let wideFrame = 0;
   // load-time: an empty WeakSet from the global constructor; it reads nothing a statement or another function writes.
@@ -158,6 +160,26 @@ import { render } from '#country/ui/seam-render';
         pin.setAttribute('aria-pressed', String(on));
         pin.title = on ? `Unpin ${e.title}` : `Pin ${e.title} to the top`;
       }
+    }
+    syncMoveButtons();
+  }
+  // The ↑ ↓ beside the pins: a pinned card carries the class `card-movable` while two or more pinned cards are displayed (the
+  // CSS shows the pair on the phone's dashboard only), and each button is aria-disabled when moveCard would not move the card
+  // (not `disabled`: a button that reaches an end keeps the focus). Writes only what changed. Called from applyCardPrefs(),
+  // placeCards(), refreshShelfLines() and, for a renderer's write of a registered card's `hidden` outside a render (the scenario
+  // comparison's checkboxes, the claim search's timer job), wireCardLayout()'s MutationObserver.
+  function syncMoveButtons() {
+    if (!headerMoves || !cardPrefs) return;
+    const shownPinned = cardPrefs.pinned.filter(isCardDisplayed).length;
+    for (const e of cardEntries()) {
+      const pair = headerMoves.get(e.id);
+      if (!pair) continue;
+      const movable = shownPinned >= 2 && cardPrefs.pinned.includes(e.id);
+      if (e.el.classList.contains('card-movable') !== movable) e.el.classList.toggle('card-movable', movable);
+      pair.forEach((btn, i) => {
+        const off = String(!movable || !canMoveCard(e.id, i === 0 ? -1 : 1));
+        if (btn.getAttribute('aria-disabled') !== off) btn.setAttribute('aria-disabled', off);
+      });
     }
   }
   // Turns .content's aria-live off until the next animation frame (after the mutation records of the change are delivered): a
@@ -403,6 +425,7 @@ import { render } from '#country/ui/seam-render';
     const used = new Set(runs.map((r) => r.shelf));
     for (const shelf of content.querySelectorAll(':scope > .tool-shelf')) if (!used.has(shelf)) shelf.remove();
     if (moved && active && active.isConnected && document.activeElement !== active) active.focus({ preventScroll: true });
+    syncMoveButtons();
   }
 
   // The reason a conditional card is absent: its data-card-when, on the element (a div card) or its <summary>; '' for none. The
@@ -433,6 +456,7 @@ import { render } from '#country/ui/seam-render';
       const text = cardLine(e);
       if (line.textContent !== text) line.textContent = text;
     }
+    syncMoveButtons();
     document.dispatchEvent(new CustomEvent('card-lines-change'));
   }
 
@@ -489,6 +513,18 @@ import { render } from '#country/ui/seam-render';
     target.focus({ preventScroll: true });
   }
 
+  // An arrow (dir -1 up, 1 down) in the same stroke style, for the ↑ ↓ beside the pins.
+  function arrowIcon(dir) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: '16', height: '16', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' })) svg.setAttribute(k, v);
+    for (const d of dir < 0 ? ['M12 19V5', 'M6 11l6-6 6 6'] : ['M12 5v14', 'M6 13l6 6 6-6']) {
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', d);
+      svg.append(path);
+    }
+    return svg;
+  }
   // A pin drawn in the rail's stroke style (the header pins and the Layout list's).
   export function pinIcon() {
     const ns = 'http://www.w3.org/2000/svg';
@@ -528,6 +564,26 @@ import { render } from '#country/ui/seam-render';
       (head.querySelector('#chartExpandBtn')?.parentElement ?? head).append(btn);
     }
     headerPins.set(e.id, btn);
+    // ↑ ↓ just before the pin (the phone's reorder of the pinned cards; displayed only on the phone's dashboard while the card
+    // is `card-movable`). A tap moves the card one step among the pinned ones (moveCard): the focus stays on the button
+    // (placeCards gives it back) and the card is scrolled into view; an aria-disabled one does nothing.
+    const pair = [-1, 1].map((dir) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `card-move ${dir < 0 ? 'card-move-up' : 'card-move-down'}`;
+      const label = `Move ${e.title} ${dir < 0 ? 'up' : 'down'}`;
+      b.setAttribute('aria-label', label);
+      b.title = label;
+      b.setAttribute('aria-disabled', 'true');
+      b.append(arrowIcon(dir));
+      b.addEventListener('click', () => {
+        if (b.getAttribute('aria-disabled') === 'true') return;
+        if (moveCard(e.id, dir)) e.el.scrollIntoView({ block: 'nearest' });
+      });
+      return b;
+    });
+    btn.before(...pair);
+    headerMoves.set(e.id, pair);
   }
   // `.content.cards-wide` while .content is at least WIDE_MIN px wide: a Half card takes one of two columns only then. When the
   // class flips and a Half card is displayed among .content's children, one render() in the next frame (coalesced): the charts
@@ -557,6 +613,7 @@ import { render } from '#country/ui/seam-render';
   // the expanded chart and the Sankey overlay, both position:fixed).
   export function wireCardLayout() {
     headerPins = new Map();
+    headerMoves = new Map();
     for (const e of cardEntries()) {
       addHeaderPin(e);
       if (!e.shelf) continue;
@@ -592,6 +649,11 @@ import { render } from '#country/ui/seam-render';
         e.el.open = false;
       }
     });
+    // A registered card's `hidden` written by its renderer (a conditional card that appeared or went) re-syncs the pairs.
+    if (window.MutationObserver) {
+      const watch = new MutationObserver(() => syncMoveButtons());
+      for (const e of cardEntries()) watch.observe(e.el, { attributes: true, attributeFilter: ['hidden'] });
+    }
     loadCardPrefs();
     placeCards();
     refreshShelfLines();

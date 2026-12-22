@@ -962,6 +962,14 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   still lists it (14.4); pinned then unpinned on its card screen it stays open and displayed there, and "‹ Explore" closes it
   (14.5); after a crossing to 1280 and back from the card screen, a `revealField('spending')` from the dashboard, then
   "‹ All sections" gives the grid and its entry (not Explore: the `over` field) and "‹ Results" the dashboard (14.6).
+  Checks 15.x (owner's pick, 2026-12-21: ↑ ↓ beside each pin; one page at 390 after `endExample`, pins made on the card
+  screens): one card pinned shows no ↑ ↓ (15.1); two pinned (Methodology, then the cash flow diagram) both show them in pin
+  order, the first's ↑ and the last's ↓ `aria-disabled`, the ↑ labelled "Move … up", ↑, ↓ and the pin one row left to right,
+  38 px, inside the card, the summary's text clear of ↑, no overflow, and the other card's `hidden` set and cleared by a
+  script (a renderer's write, no render) takes Methodology's pair away and back (15.2); ↓ moves Methodology below with the focus kept on
+  it (now `aria-disabled`), a forced tap on a disabled one changes nothing, ↑ moves it back (15.3); the order survives a
+  reload (15.4); none displayed on the card screen or at 1280 (15.5); at 320 the main chart pinned too shows its pair with
+  every head button inside the window and no overflow, and none of its pair displayed while it is expanded (15.6); unpinned back to one: none (15.7).
   `test_cash_flow_chart.js` opens Chart options (`openChartOptions`, which waits out the redraw it schedules) after its phone
   pages' Cash flow click, and its `barPoint` reads the chart's pads from `__test_chartPads()`.
 - `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —

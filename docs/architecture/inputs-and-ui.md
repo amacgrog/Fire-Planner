@@ -1194,7 +1194,17 @@ saved: every load starts on the dashboard, a first visit included.
   `setCardPinned(id, false)` outside the card screen closes an open `<details>` shelf card (the phone shows no shelf, so an
   unpinned card left open stayed on the dashboard with no way off: owner, 2026-12-21); its `toggle` puts it on the hidden
   shelf and `closedOffPage` moves the focus to `#exploreBtn`, and the header pin's click skips its `scrollIntoView` for a
-  card that closed. On the card screen an unpin leaves the card open; leaving the screen closes it. **The card closed
+  card that closed. On the card screen an unpin leaves the card open; leaving the screen closes it. **The pinned order on the
+  phone** (owner, 2026-12-21, after Layout left the phone): `addHeaderPin` puts **↑ ↓** (`.card-move-up`, `.card-move-down`,
+  labelled "Move <title> up / down") just before every header pin. `syncMoveButtons()` (from `applyCardPrefs()`,
+  `placeCards()`, `refreshShelfLines()` and a `MutationObserver` on every registered card's `hidden`, for a renderer's write
+  outside a render such as the scenario comparison's checkboxes) gives a pinned card the class `card-movable` while two or more pinned cards are
+  displayed, and sets each button's `aria-disabled` from `canMoveCard` (not `disabled`, so a button that reaches an end keeps
+  the focus); the CSS displays the pair only on the phone's dashboard (`[data-phone-screen="dashboard"] .card-movable`), never
+  on the card screen, in the expanded chart (as the pin) or above 820 px; a stale card does not dim them. A tap is `moveCard(id, ±1)` (saved like any card preference; the focus stays, the card
+  scrolled into view); an aria-disabled one does nothing. On a `<details>` card, and on a div card's head at 520 px and
+  under, they sit absolutely to the pin's left, 6 px apart, and the title's right padding grows to clear all three; elsewhere
+  (the main chart's toolbar, a div card's head between 521 and 820 px) they are flex items before the pin. **The card closed
   by its own summary** on the card screen (`card-layout.js`'s `toggle` listener) calls `closeCardScreen()`. **The card going
   away** (Undo or Reset flip its `hidden`, or example mode hides the guidance card): `explore.js`'s `card-lines-change` /
   `guidance-change` listener calls `closeCardScreen()`. **Fill these in next** on its screen shows the list (`data-open`); the

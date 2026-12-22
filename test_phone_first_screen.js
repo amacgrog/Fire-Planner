@@ -1,6 +1,6 @@
 // UI check of the phone's first screen (the phone first-screen declutter, PR A), both planners at phone widths: the top bar in
 // one row with its ⋯ menu (checks 1.x); the status bar hidden while the verdict shows, the retire ages in the verdict
-// (checks 2.x); the goal chips in a pop-up opened by "Goals ✎", the goal answers one line each (checks 3.x); "Fill these in next" in one line (checks 4.x); the metric tiles two to a row, compact, each tile's detail in a row of its own behind a tap (checks 5.x); the chart card's secondary controls behind "Chart options", its subtitle one line, the view toggle in one row and the plot's pads (checks 6.x); the first screen's target, the widths and the unchanged desktop (checks 7.x). PR B (Explore): the dashboard's two-button bar (Edit inputs and Explore) and the Explore screen, its history, focus, cover and crossing (checks 8.x). Explore's tiles: Goals, Fill these in next and the result cards (dimmed while absent, listed when the person hid them), their lines, taps (a card on its own screen) and focus (checks 9.x). Layout is not on the phone: the grid of eleven tiles, no Layout tile on Explore, a section from Explore and its history and focus (checks 10.x). The tool shelf is not shown on the phone, a closed card leaves the page and the focus goes to Explore (checks 11.x). A card opens on its own screen from Explore: alone under a sticky "‹ Explore" head, its history, focus, a section from it, the card going away, the crossing and the stale forward entry (checks 13.x). The dashboard's bar on the card screen (its Explore and Edit inputs and their history) and an unpin on the phone taking an open card off the dashboard and leaving one open on its card screen, and a jump after a crossing (checks 14.x). Not preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real first visit, which starts on the dashboard. Not in HOLD_OFF: a check that reads the guidance card, the
+// (checks 2.x); the goal chips in a pop-up opened by "Goals ✎", the goal answers one line each (checks 3.x); "Fill these in next" in one line (checks 4.x); the metric tiles two to a row, compact, each tile's detail in a row of its own behind a tap (checks 5.x); the chart card's secondary controls behind "Chart options", its subtitle one line, the view toggle in one row and the plot's pads (checks 6.x); the first screen's target, the widths and the unchanged desktop (checks 7.x). PR B (Explore): the dashboard's two-button bar (Edit inputs and Explore) and the Explore screen, its history, focus, cover and crossing (checks 8.x). Explore's tiles: Goals, Fill these in next and the result cards (dimmed while absent, listed when the person hid them), their lines, taps (a card on its own screen) and focus (checks 9.x). Layout is not on the phone: the grid of eleven tiles, no Layout tile on Explore, a section from Explore and its history and focus (checks 10.x). The tool shelf is not shown on the phone, a closed card leaves the page and the focus goes to Explore (checks 11.x). A card opens on its own screen from Explore: alone under a sticky "‹ Explore" head, its history, focus, a section from it, the card going away, the crossing and the stale forward entry (checks 13.x). The dashboard's bar on the card screen (its Explore and Edit inputs and their history) and an unpin on the phone taking an open card off the dashboard and leaving one open on its card screen, and a jump after a crossing (checks 14.x). ↑ ↓ beside each pin on the dashboard while two or more cards are pinned (checks 15.x). Not preloaded with the show-all-sections global (tests/ui_scripts.js SHOW_ALL_OFF): it tests the real first visit, which starts on the dashboard. Not in HOLD_OFF: a check that reads the guidance card, the
 // goal answers or the chips calls __test_flushGuidance() after __test_flushRender().
 // In CI through `npm run test:ui`; run alone with `npm run build && node test_phone_first_screen.js`.
 const { chromium } = require('playwright');
@@ -2553,6 +2553,113 @@ async function check14(browser, file) {
   await closePage(context, errors, `${file}, 14`);
 }
 
+// The ↑ ↓ beside a pinned card's pin on the phone's dashboard: each card's pair, displayed, and its aria-disabled.
+const moveView = (page) => page.evaluate(() => {
+  const out = {};
+  for (const card of document.querySelectorAll('.content > [id]')) {
+    const up = card.querySelector('.card-move-up'), down = card.querySelector('.card-move-down');
+    if (!up || !down) continue;
+    out[card.id] = { up: up.checkVisibility(), down: down.checkVisibility(), upOff: up.getAttribute('aria-disabled') === 'true', downOff: down.getAttribute('aria-disabled') === 'true', label: up.getAttribute('aria-label') };
+  }
+  return out;
+});
+const pinnedOrder = (page) => page.evaluate(() => [...document.querySelectorAll('.content > [id]')].filter((c) => c.querySelector('.card-pin[aria-pressed="true"]')).map((c) => c.id));
+// Opens a card's screen from Explore, pins it there, and goes back to the dashboard.
+async function pinFromCardScreen(page, id) {
+  const onIt = await openCardTile(page, id);
+  const tapped = onIt && (await tapShown(page, `#${id} .card-pin`));
+  return tapped && (await cardBack(page)) && (await tapShown(page, '#exploreBackBtn')) && (await screenIs(page, 'dashboard'));
+}
+
+async function check15(browser, file) {
+  console.log(`\n${file}: check 15 (↑ ↓ beside the pin on the phone)`);
+  let { context, page, errors } = await openPhone(browser, file);
+  await endExample(page);
+
+  // 15.1 One card pinned: no ↑ ↓ displayed.
+  let onIt = await pinFromCardScreen(page, 'methodologyCard');
+  let mv = await moveView(page);
+  ok('15.1 one card pinned: no ↑ ↓ displayed anywhere', onIt && Object.values(mv).every((x) => !x.up && !x.down) && !!mv.methodologyCard, { onIt, mv });
+
+  // 15.2 Two pinned: each shows ↑ ↓; the first's ↑ and the last's ↓ are aria-disabled; the labels name the card.
+  onIt = await pinFromCardScreen(page, 'sankeyCard');
+  mv = await moveView(page);
+  let order = await pinnedOrder(page);
+  ok('15.2 two pinned: both show ↑ ↓, in pin order', onIt && JSON.stringify(order) === '["methodologyCard","sankeyCard"]' && mv.methodologyCard.up && mv.methodologyCard.down && mv.sankeyCard.up && mv.sankeyCard.down, { onIt, order, mv });
+  ok('15.2 the first\'s ↑ and the last\'s ↓ aria-disabled, the others not', mv.methodologyCard.upOff && !mv.methodologyCard.downOff && !mv.sankeyCard.upOff && mv.sankeyCard.downOff, mv);
+  ok('15.2 the ↑ is labelled "Move <title> up"', /^Move .+ up$/.test(mv.methodologyCard.label || ''), mv.methodologyCard.label);
+  const lay = await page.evaluate(() => {
+    const c = document.getElementById('methodologyCard'), r = (q) => c.querySelector(q).getBoundingClientRect(), s = c.querySelector(':scope > summary');
+    const up = r('.card-move-up'), down = r('.card-move-down'), pin = r('.card-pin'), cr = c.getBoundingClientRect();
+    const sRight = s.getBoundingClientRect().right - parseFloat(getComputedStyle(s).paddingRight);
+    return { up, down, pin, card: { left: cr.left, right: cr.right }, sRight };
+  });
+  ok('15.2 ↑, ↓ and the pin in one row, left to right, not overlapping, 38 px, inside the card; the summary\'s text ends before ↑',
+    Math.abs(lay.up.top - lay.pin.top) < 1 && Math.abs(lay.down.top - lay.pin.top) < 1 && lay.up.right <= lay.down.left && lay.down.right <= lay.pin.left &&
+    lay.up.width === 38 && lay.up.height === 38 && lay.up.left >= lay.card.left && lay.pin.right <= lay.card.right && lay.sRight <= lay.up.left, lay);
+  ok('15.2 no overflow', !(await overflow(page)));
+  // A renderer's write of a pinned card's `hidden` (no render): the pair follows it.
+  await page.evaluate(() => { document.getElementById('sankeyCard').hidden = true; });
+  const gone2 = await until(page, () => !document.querySelector('#methodologyCard .card-move-up').checkVisibility());
+  await page.evaluate(() => { document.getElementById('sankeyCard').hidden = false; });
+  const back2 = await until(page, () => document.querySelector('#methodologyCard .card-move-up').checkVisibility() && document.querySelector('#methodologyCard .card-move-down').getAttribute('aria-disabled') === 'false');
+  ok('15.2 the other pinned card hidden by its renderer (no render): the pair on Methodology goes, and comes back when it shows', gone2 && back2, { gone2, back2 });
+
+  // 15.3 ↓ on the first moves it below the second; the focus stays on that ↓, now aria-disabled; a tap on a disabled one
+  // changes nothing.
+  await page.click('#methodologyCard .card-move-down', { timeout: 3000 });
+  order = await pinnedOrder(page);
+  mv = await moveView(page);
+  const focus = await page.evaluate(() => document.activeElement && document.activeElement.classList.contains('card-move-down') && document.activeElement.closest('#methodologyCard') !== null);
+  ok('15.3 ↓ on Methodology: the order sankey, methodology; the focus still on its ↓, now aria-disabled', JSON.stringify(order) === '["sankeyCard","methodologyCard"]' && focus && mv.methodologyCard.downOff && mv.sankeyCard.upOff, { order, focus, mv });
+  await page.click('#methodologyCard .card-move-down', { timeout: 3000, force: true });
+  ok('15.3 a disabled ↓ changes nothing', JSON.stringify(await pinnedOrder(page)) === '["sankeyCard","methodologyCard"]');
+  await page.click('#methodologyCard .card-move-up', { timeout: 3000 });
+  ok('15.3 ↑ moves it back', JSON.stringify(await pinnedOrder(page)) === '["methodologyCard","sankeyCard"]');
+
+  // 15.4 The order is saved: after a reload it holds.
+  await page.click('#methodologyCard .card-move-down', { timeout: 3000 });
+  await page.reload();
+  await page.waitForFunction(() => window.__test_inputSection, null, { timeout: 10000 });
+  await settle(page);
+  ok('15.4 after a reload: the pinned order sankey, methodology', JSON.stringify(await pinnedOrder(page)) === '["sankeyCard","methodologyCard"]');
+
+  // 15.5 Not on the card screen, nor at 1280.
+  onIt = await openCardTile(page, 'sankeyCard');
+  mv = await moveView(page);
+  ok('15.5 the card screen: no ↑ ↓ displayed', onIt && !mv.sankeyCard.up && !mv.sankeyCard.down, { onIt, mv });
+  await cardBack(page);
+  await tapShown(page, '#exploreBackBtn');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await until(page, () => window.innerWidth === 1280);
+  mv = await moveView(page);
+  ok('15.5 1280: no ↑ ↓ displayed', Object.values(mv).every((x) => !x.up && !x.down), mv);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await until(page, () => window.innerWidth === 390);
+
+  // 15.6 The main chart pinned too (its pin in the chart's toolbar), at 320: its ↑ ↓ displayed, every head control inside the
+  // window, no overflow.
+  await page.setViewportSize({ width: 320, height: 844 });
+  await until(page, () => window.innerWidth === 320);
+  await screenIs(page, 'dashboard');
+  const pinned = await tapShown(page, '#mainChartCard .card-pin');
+  mv = await moveView(page);
+  const inWin = await page.evaluate(() => [...document.querySelectorAll('#mainChartCard .result-head button')].filter((b) => b.checkVisibility()).every((b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }));
+  ok('15.6 320: the main chart pinned, its ↑ ↓ displayed, its head\'s buttons inside the window, no overflow', pinned && mv.mainChartCard && mv.mainChartCard.up && mv.mainChartCard.down && inWin && !(await overflow(page)), { pinned, mv, inWin });
+  const exp = (await tapShown(page, '#chartExpandBtn')) && (await until(page, () => document.getElementById('mainChartCard').classList.contains('chart-expanded')));
+  mv = await moveView(page);
+  ok('15.6 the main chart expanded: its pair not displayed', exp && !mv.mainChartCard.up && !mv.mainChartCard.down, { exp, mv });
+  await tapShown(page, '#chartCollapseBtn');
+  await until(page, () => !document.getElementById('mainChartCard').classList.contains('chart-expanded'));
+
+  // 15.7 Unpinned down to one: no ↑ ↓.
+  await tapShown(page, '#mainChartCard .card-pin');
+  await tapShown(page, '#sankeyCard .card-pin');
+  mv = await moveView(page);
+  ok('15.7 back to one pinned: no ↑ ↓ displayed', Object.values(mv).every((x) => !x.up && !x.down), mv);
+  await closePage(context, errors, `${file}, 15`);
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -2571,6 +2678,7 @@ async function check14(browser, file) {
       await check12(browser, file);
       await check13(browser, file);
       await check14(browser, file);
+      await check15(browser, file);
     }
   } finally {
     await browser.close();
