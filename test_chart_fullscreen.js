@@ -83,15 +83,18 @@ async function checkTouch(t, tag, id) {
 }
 
 // The touched bar's mark ends at the bar (within its 2 px border and a pixel of rounding): the canvas is read just inside and just
-// outside each end, in the middle of the bar. The style's lines are off (In / out), so what is outside is the plot's background.
+// outside each end, in the middle of the bar. The style's lines are off (In / out), so what is outside is the plot's background (from 0.35 on, clear of the MONEY IN and MONEY OUT labels).
 async function checkMark(t, tag) {
-  for (const share of [0.05, 0.6, 0.95]) {
+  for (const share of [0.35, 0.6, 0.95]) {
     await t.touch('touchStart', [await plotPoint(t.page, share)]);
     const o = await t.page.evaluate(() => {
       const c = document.getElementById('chart'), r = c.getBoundingClientRect(), m = document.getElementById('cashFlowMark').getBoundingClientRect(), pads = window.__test_chartPads().cashFlow;
       const kx = c.width / r.width, ky = c.height / r.height, x = Math.round((m.left + m.width / 2 - r.left) * kx);
-      const at = (y) => { const d = c.getContext('2d').getImageData(x, Math.round((y - r.top) * ky), 1, 1).data; return d[3] === 255 && Math.max(d[0], d[1], d[2]) > 90; };
-      return { h: m.height, plot: r.height - pads.t - pads.b, topIn: at(m.top + 5), topOut: at(m.top - 2), botIn: at(m.bottom - 5), botOut: at(m.bottom + 2) };
+      const at = (y) => { const d = c.getContext('2d').getImageData(x, Math.round((y - r.top) * ky), 1, 1).data; return [0, 1, 2].map((k) => Math.round((d[k] * d[3]) / 255)); };
+      // A bar's color (weighted by its opacity, a pale hatch included) differs from the plot's background just past its end, which is dark.
+      const lit = (d) => Math.max(...d) > 90, differs = (d, e) => d.reduce((n, v, k) => n + Math.abs(v - e[k]), 0) > 15;
+      const [ti, to, bi, bo] = [m.top + 5, m.top - 2, m.bottom - 5, m.bottom + 2].map(at);
+      return { h: m.height, plot: r.height - pads.t - pads.b, topIn: differs(ti, to), topOut: lit(to), botIn: differs(bi, bo), botOut: lit(bo), px: [ti, to, bi, bo] };
     });
     ok(`${tag} ${share}: the mark is as tall as its bar`, o.topIn && !o.topOut && o.botIn && !o.botOut && o.h < o.plot, o);
     await t.touch('touchEnd', []);
