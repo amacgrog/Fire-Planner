@@ -16,7 +16,7 @@ import { isPhone, onPhoneChange, phoneToggle, setToggleExpanded } from '../layou
     detail.style.setProperty('--notch-x', `${t.left + t.width / 2 - d.left}px`);
   }
   // Opens or closes a headline tile on the phone. Open: a full-width row #metricDetail (no markup: made here) goes right after
-  // the tile's row of the 2x2 grid, and the tile's children after its strong (the sub lines, the basis line, the rate box with
+  // the tile's row of the two-column grid, and the tile's children after its strong (the sub lines, the basis line, the rate box with
   // its listeners) move into it under a title with the full kicker; the tiles never move (the open tile keeps its short kicker
   // and its closed height as a min-height, so its row neither grows nor shrinks). Close: those children go back after
   // the strong in their order and the row is removed. One tile is open at a time.
@@ -76,17 +76,17 @@ import { isPhone, onPhoneChange, phoneToggle, setToggleExpanded } from '../layou
       if (openTile) setTileOpen(openTile, false);
     });
     window.addEventListener('resize', placeNotch);
-    // Stack the four headline tiles 2x2 as soon as they would get cramped (a
+    // Put the three headline tiles two to a row (the last one full width) as soon as they would get cramped (a
     // width-based check on the tiles' own row, not the window, because the
-    // sidebar eats a variable share of the viewport). 860 px: measured, the
+    // sidebar eats a variable share of the viewport). 645 px (215 px a tile): measured, the
     // narrowest row where no figure ("$10.2M", "Runs out at 61") or withdrawal-rate
-    // row overflows and the tiles stay short (about 180 px); 1440 px windows get one row.
+    // row overflows and the tiles stay short (about 180 px).
     (() => {
       const row = document.querySelector('.metrics-primary');
       if (!row || !window.ResizeObserver) return;
-      new ResizeObserver(() => row.classList.toggle('two-col', row.getBoundingClientRect().width < 860)).observe(row);
+      new ResizeObserver(() => row.classList.toggle('two-col', row.getBoundingClientRect().width < 645)).observe(row);
     })();
-    // Safe-withdrawal-rate boxes on the FI / retirement-number tiles: two inputs,
+    // Safe-withdrawal-rate boxes on the FI (More results) / retirement-number tiles: two inputs,
     // one state value (state.fiWithdrawalRate), kept in sync by syncControls().
     const swrLabel = (b, a) =>
       b.fiWithdrawalRate === a.fiWithdrawalRate ? 'Withdrawal rate' : `Withdrawal rate: ${b.fiWithdrawalRate}% → ${a.fiWithdrawalRate}%`;

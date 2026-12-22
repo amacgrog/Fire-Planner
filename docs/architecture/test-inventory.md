@@ -489,6 +489,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   0.25)`; "survivor keeps basis" (A dies with B's IRA half basis, the mirror gives the same rows, the survivor's taxable RMD is the
   trace profile's `rmdA` with `rmdB` 0, and the tax is below the 0%-basis run's). `tests/survivor_symmetry.js` also runs identical
   US partners with 50% IRA basis each (A-dies == B-dies, the survivor's RMDs partly tax-free).
+- `tests/unit/shared/nest-egg.test.js` (Vitest, in `npm test`, both projects, 24 checks each; V265 / V130) — `nestEggs`: hand-computed totals with no debt, a
+  0% mortgage, a Loans-list loan, both, a home bought in, before and after the retirement year, a plan retired now, a couple, and today's dollars at 10% inflation.
 - `tests/unit/us/retirement-expense.test.js` and `tests/unit/canada/retirement-expense.test.js` (Vitest, in `npm test`; V210 / V98) — `result.retirementExpense` (the nest egg tile's yearly retirement spending) is a full year at `bondYears` 0, 0.5 and 3, against the `bondYears` 1 run's single tranche. `test_spending_and_fi_widgets.js` checks the tile is not $0 at `bondYears` 0.
 - `test_spending_and_fi_widgets.js`, `healthGroupUS` (V214; feedback 2026-11-29 piece 3) — on a fresh US page at 1280 and 390 px:
   "Healthcare before Medicare" is a Benefits group between the "Benefits" group and Survivor planning, open on load, and holds the pre-65 premium, the ACA / Medicaid switches
@@ -847,17 +849,17 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   Review → inside the window at 390, 360 and 320, no chevron, and a collapse saved at 1280 does not lock the phone (4.5); at 1280
   the list shows with no click and the head text has no role or tabindex (4.6); with nothing ranked the head is hidden and the list's
   line shows (`data-none`, 4.7). `test_guidance.js` taps `#guidanceHeadText` before its phone "Show N more" click.
-  Checks 5.x (A6, the metric tiles; at 390 after `endExample` unless said): two lefts, two tiles a row, `.metrics-primary` 200 px or
-  less, the four tiles the same height; a closed tile hides `.swr-row`, `.metric-basis`, `#retireAssetsSub`, `#lastsSub` and
-  `.metric-rest`, and shows `#fiNumberFunded` / `#fireNumberFunded` reading "N% funded" on one line (at 320, 360, 375 and 390); each
+  Checks 5.x (A6, the metric tiles; at 390 after `endExample` unless said): two tiles in row 1 and the third full width, `.metrics-primary` 200 px or
+  less, row 1's tiles the same height and the third no taller; a closed tile hides `.swr-row`, `.metric-basis`, `#retireAssetsSub`, `#lastsSub` and
+  `.metric-rest`, and shows `#fireNumberFunded` reading "N% funded" on one line (at 320, 360, 375 and 390); each
   kicker `font-size:0` with its `::before` (the `data-short` name) not, its `textContent` the full name; each tile's `::after` "▾" (5.1);
-  a tap on `#fiNumber` (tile 2): `metric-open`, `aria-expanded="true"`, `aria-controls="metricDetail"`, the tiles' order, lefts and
+  a tap on `#fireNumber` (tile 2): `metric-open`, `aria-expanded="true"`, `aria-controls="metricDetail"`, the tiles' order, lefts and
   widths unchanged, each tile's height unchanged (the open tile keeps its short kicker and its height), tiles 1-2 at the same place in the grid; `#metricDetail` (one, a labelled `role="region"`) right after tile 2,
-  between the rows, the grid's width, inside the window, holding the title (the full kicker), `#fiNumberSub` ("N% funded · liquid
-  assets only"), `#fiNumberBasis` and `.swr-row`, all displayed; both borders the computed `--blue`; the notch (`--notch-x`) inside
+  between the rows, the grid's width, inside the window, holding the title (the full kicker), `#fireNumberSub` ("N% funded · liquid
+  assets only"), `#fireNumberBasis` and `.swr-row`, all displayed; both borders the computed `--blue`; the notch (`--notch-x`) inside
   the tile; the tile's "▴"; all of it again after `__test_flushRender()` (5.2); a click (unconditional, 3 s timeout) on the rate box and on its info button
-  (Escape) keeps it open, a typed 5 % reaches the state and shrinks `#fiNumber` with the tile still open (5.3); tile 3 opens and tile
-  2 closes with its parts back after its `strong` in order, the detail right after tile 4; a second tap closes it (5.4); Enter on
+  (Escape) keeps it open, a typed 5 % reaches the state and shrinks `#fireNumber` with the tile still open (5.3); tile 3 opens and tile
+  2 closes with its parts back after its `strong` in order, the detail right after tile 3; a second tap closes it (5.4); Enter on
   tile 1's focused kicker opens, Space closes (5.5); no overflow and the open detail inside the window at 320, 360, 375 and 390
   (5.6); a 1280 load has no detail and a click opens nothing, the kickers no role or tabindex and not `0px`, every `.swr-row`
   displayed; crossing to 1280 with a tile open closes it and gives each tile its children in the markup's order (5.7).
@@ -1062,10 +1064,10 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   `test_result_cache.js` (both planners) freezes every cached simulation result (`window.__test_freezeSimResults`), visits every view, dollar display, path count and card, and asserts no page error (no caller writes to a cached result) and a stable Monte Carlo success figure across view, card and slider round trips (flushing the deferred render after the slider).
   `test_first_screen.js` (both planners; UI series PR 2, US V255, Canada V120) checks the first screen: the example card's
   household line, the guidance card hidden until the first recorded edit (a click-only sidebar button and the withdrawal-rate
-  box end it; Reset does not, and saves nothing), the four tiles in one row at 1440 px on the card surface with colour only
+  box end it; Reset does not, and saves nothing), the three tiles in one row at 1440 px on the card surface with colour only
   on a status figure (light and dark), the status bar hidden while the verdict shows and shown over the content column only
   once it scrolls behind the bar (real `page.mouse.wheel` scrolls; the docked panel lined up at the top and not moved; at 2000 px;
-  the panel closed is `test_input_rail.js` check 19), 2x2 at 1100 px, and at 390x844 the card, the tiles two to a row (phone first-screen A6), the bar visible on the section
+  the panel closed is `test_input_rail.js` check 19), two to a row at 1000 px, and at 390x844 the card, the tiles two to a row (phone first-screen A6), the bar visible on the section
   screen (the show-all start; the phone's dashboard hides it while the verdict shows: `test_phone_first_screen.js` check 2) and
   no overflow.
   `test_plan_verdict.js` (both planners) checks the plan verdict card: the word and its colour attribute, that the spending

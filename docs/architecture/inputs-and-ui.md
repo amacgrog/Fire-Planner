@@ -644,27 +644,26 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
 **Tiles.** Every `.metric` is the card surface (`var(--card)`, a `var(--line)` border, ink text); there are no colours by
 position. Colour is only on a figure that carries a status: `.metric .positive` / `.warning` / `.negative` are `var(--green)`,
 `var(--amber-text)` and `var(--red)` (both themes), set on `#lastsTo` (each `render.js`) and through `successTone` on the
-success-rate figures. The retire chip has the same surface. The four primary tiles go 2x2 when their row is under 860 px
-(`headline-tiles.js`, measured: the narrowest row where no figure or withdrawal-rate row overflows), so a 1440 px window
-shows one row.
+success-rate figures. The retire chip has the same surface. The three primary tiles go two to a row, the last (`.metric-last`) full width, when their row is under 645 px
+(`headline-tiles.js`, measured: the narrowest row where no figure or withdrawal-rate row overflows), so a window of 1265 px
+or more shows one row.
 
-**The tiles on the phone** (820 px and under; phone first-screen A6). The four tiles are always two to a row (the phone block
+**The tiles on the phone** (820 px and under; phone first-screen A6). The three tiles are always two to a row, the last full width (the phone block
 in `styles.css` overrides the 520 px one-column rule) and compact: the kicker shows its short name (`data-short`: "At
-retirement", "Today's lifestyle", "Your retirement", "Lasts to") through `::before` (a block, one line: `nowrap` with an ellipsis, so "Today's lifestyle" is cut at 320 px rather than
+retirement", "Your retirement", "Lasts to") through `::before` (a block, one line: `nowrap` with an ellipsis, so a long name is cut rather than
 wrapping) while its own text is `font-size:0`, so its
 `textContent` and accessible name stay the full name (an open tile keeps the short name: the full one is the detail's heading,
 and a full kicker would wrap and grow the row; it also keeps its closed height as an inline `min-height`, set at open and
-removed at close, since its funded line moves out); under the figure only "N% funded" (`#fiNumberFunded` /
-`#fireNumberFunded`, the first span of `#fiNumberSub` / `#fireNumberSub`; the rest, " · liquid assets only", is
-`.metric-rest`; each `render.js` writes the span, so the sub line's `textContent` is unchanged); the other smalls and the
+removed at close, since its funded line moves out); under the figure only "N% funded" (`#fireNumberFunded`, the first span of `#fireNumberSub`; the rest, " · liquid assets only", is
+`.metric-rest`; `nest-egg-tiles.js` writes the span, so the sub line's `textContent` is unchanged); the other smalls and the
 rate box are not displayed, and a small "▾" (`::after`) says a tile opens. Each kicker is a `phoneToggle` (Enter / Space). A tap
 anywhere on a tile (a delegated click on `.metrics-primary`, phone only) runs `setTileOpen`: it builds `#metricDetail` (no
 markup, so the desktop DOM and the snapshot's hidden-id map are unchanged), a full-width `role="region"` row placed right after
-the tapped tile's row of the grid (after the second tile for row 1, the fourth for row 2), and moves into it, under a
+the tapped tile's row of the grid (after the second tile for row 1, the third for row 2), and moves into it, under a
 `.metric-detail-title` with the full kicker, the tile's children after its `strong` (the whole sub line, the basis line, the
 `.swr-row` with the real input and its listeners). **The tiles never move**: grid auto placement puts the row between the two
 rows (a tile spanning both columns would leave a hole, or with `dense` reorder the tiles), and the tab order is tile, tile,
-detail, tile, tile. The open tile (`metric-open`, its kicker `aria-expanded="true"`, `aria-controls="metricDetail"`, "▴") and
+detail, tile. The open tile (`metric-open`, its kicker `aria-expanded="true"`, `aria-controls="metricDetail"`, "▴") and
 the row share a `var(--blue)` border, and a notch on the row's top edge points at the tile's centre (`--notch-x`, set at open
 and on `resize`). One tile is open at a time; closing (a second tap, another tile, or crossing 820 px) moves the children back
 after the `strong` in their order and removes the row (a focus inside the row is blurred first, so the rate box's `change` and
@@ -1384,14 +1383,20 @@ is in the `snapshot_ui` captures. `test_wizard_accounts.js` covers both planners
 
 ## Dashboard tiles and the safe withdrawal rate
 
-The four `.metrics-primary` tiles are Investable at retirement, `#fiNumber`,
-`#fireNumber`, and Investments last through; `#dashRetireAge` is a small
+The three `.metrics-primary` tiles are Investable at retirement,
+`#fireNumber`, and Investments last through; `#fiNumber` (today's lifestyle) is in More results; `#dashRetireAge` is a small
 `.retire-chip` box at the top-right of `.content` showing `state.retireAgeA/B` (each partner's own retirement age, not the sim's both-retired year), and `#dashHistSuccess` lives in More results.
 `state.fiWithdrawalRate` (default 4, clamped 0.5–15 in `normalizeState`) feeds
 `fiMultiple()` (= 100 / rate). It is edited via two `.swr-input` boxes (one
 per tile) that are synced by hand in `syncControls()` — it is deliberately not
-in `ids`, since there is no sidebar element with that id. Funded % compares
-`currentInvestable` (liquid accounts only, no home equity) to the number.
+in `ids`, since there is no sidebar element with that id. **The nest eggs** (`nestEggs(ctx, sim)`, `src/shared/core/analysis/nest-egg.js`; painted by
+`src/shared/ui/results/nest-egg-tiles.js`, both planners; read by both printed reports) are the year's `currentExpense` /
+`retirementExpense` less its mortgage and Loans-list payments, times `fiMultiple`, plus the balances owed as that year opens: a
+payment that ends is never multiplied. A home or a loan that starts after the year is in neither part. `nestEggs` returns
+today's dollars (the engine's two figures are nominal: showing `retirementExpense` undeflated beside real figures was the bug);
+`nestEggShown` converts to the display mode. Funded % compares
+`currentInvestable` (liquid accounts only, no home equity) to the number, today's dollars on both sides, so it does not change
+with the display mode; `#fiRetireAge` deflates each year's balance before comparing it with the nest egg.
 
 **The guidance card** (`src/shared/ui/results/guidance.js`, `#guidanceCard`, dashboard guidance PR 2) replaced the "N of your numbers
 are still estimated" rollup banner. Goal chips (`setGoal`, the only writer of `state.guidanceGoals`) sit over a ranked "Fill these in

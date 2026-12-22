@@ -111,10 +111,13 @@ keep separate data; use scenario export and import to move a plan between copies
   owed at the end of the plan makes the word Tight at best, and the sentence names it ("But $2.4K (today's dollars) of debt is
   still owed at age 100"); the moves card then says to raise its payment, since no move tested there clears a debt. A card
   with a 0% minimum, a $0 floor and no payment is read as a 1% minimum.
-- Headline tiles: assets at retirement, FI and FIRE numbers at an adjustable withdrawal rate (they include the Loans list's payments), and how long the
-  portfolio lasts, four in a row on a wide screen, with colour only on a figure that carries a status (green when the money
+- Headline tiles: assets at retirement, the FIRE number (the nest egg for your retirement) at an adjustable withdrawal rate, and how long the
+  portfolio lasts, three in a row on a wide screen, with colour only on a figure that carries a status (green when the money
   lasts, red when it runs out). On a wide screen the plan status bar appears, pinned over the results, once the verdict card
   has scrolled out of view; on a phone it is always pinned.
+- The FIRE number, and the FI number for today's lifestyle under More results, are the year's ongoing costs over the withdrawal rate
+  plus the mortgage and loans still owed (a payment that ends is not multiplied by 25), in the dollar view you choose. Income
+  taxes, Social Security and pensions are not in them: the plan verdict is the full test.
 - A year-by-year table and chart, in today's or future dollars, with CSV export and a printable report. The CSV (in the dollar
   view on screen) has every year's income by source, withdrawals by account, conversions, spending by category, taxes,
   contributions and balances, and in the US each partner's IRA, 401(k), Roth IRA and Roth 401(k); the report adds a

@@ -743,7 +743,7 @@ async function checks16to22(browser, file) {
   console.log('  measure rail fit:', JSON.stringify(fit));
   // 18. The tiles' switch (layout widths: no scrollbar in a headless viewport).
   const tiles = [];
-  for (const width of [1265, 1351, 1425]) {
+  for (const width of [1080, 1265, 1425]) {
     await page.setViewportSize({ width, height: 900 });
     for (const closed of [false, true]) {
       await page.evaluate((c) => window.__test_openSection(c ? null : 'profile'), closed);
@@ -755,8 +755,8 @@ async function checks16to22(browser, file) {
   }
   console.log('  measure tiles:', JSON.stringify(tiles));
   const at = (w, c) => tiles.find((t) => t.width === w && t.closed === c);
-  ok('18. panel open: 2x2 at 1351, one row at 1425', at(1351, false).twoCol && !at(1425, false).twoCol, tiles);
-  ok('18. panel closed at 1351: one row', !at(1351, true).twoCol, tiles);
+  ok('18. panel open: two to a row at 1080, one row at 1265 and 1425', at(1080, false).twoCol && !at(1265, false).twoCol && !at(1425, false).twoCol, tiles);
+  ok('18. panel closed at 1080: one row', !at(1080, true).twoCol, tiles);
   ok(`no page errors (checks 16-22, ${file})`, page._errors.length === 0, page._errors);
   await context.close();
 }
