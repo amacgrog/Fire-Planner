@@ -1394,11 +1394,12 @@ flashes `#goalAnswers` when shown, else `#goalsEditRow` (both have the phone's `
 and opens no goals pop-up. The only checkbox still proxied is `wizardSinglePerson` (`wireWizardCheckboxes`). The wizard
 is in the `snapshot_ui` captures. `test_wizard_accounts.js` covers both planners.
 
-The footer `.wizard-actions` is `position:sticky;bottom:0` inside `#wizardModal`, the scroller, which therefore has no bottom padding
-(a sticky child stops at the padding's edge) and a `scroll-padding-bottom` that keeps a tabbed-to field above it. While the on-screen
+The header `.wizard-head` (the step bar and `#wizardXBtn`; US V267, Canada V132) and the footer `.wizard-actions` are
+`position:sticky` at the top and bottom of `#wizardModal`, the scroller, which therefore has no top or bottom padding (a sticky child
+stops at the padding's edge) and a `scroll-padding` that keeps a tabbed-to field clear of both. While the on-screen
 keyboard is up, `syncWizardToKeyboard()` gives the open overlay the visual viewport's top and height (class `wizard-keyboard`), on the
 viewport's `resize` and `scroll`: `--keyboard-inset` is no use here, since it falls to 0 when the page pans under the keyboard. On
-`resize` it also scrolls the focused box clear of the footer. An Escape that closes an info bubble is `preventDefault()`ed
+`resize` it also scrolls the focused box clear of both. An Escape that closes an info bubble is `preventDefault()`ed
 (`info-bubble.js`), and the wizard ignores a prevented one, so the bubble closes alone; this relies on `wireInfoBubble()` running
 before `wireWizardDismiss()` in both `main.js` files.
 

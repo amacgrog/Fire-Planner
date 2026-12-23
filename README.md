@@ -145,7 +145,7 @@ keep separate data; use scenario export and import to move a plan between copies
 **Ease of use**
 - On a first visit, one card says the plan on screen is an example household (who they are, in one line), with "Enter your
   numbers" (the wizard) and "import a saved scenario"; the "Fill these in next" list appears after the first change.
-- A guided setup wizard in three steps (the basics, your balances with the Roth basis in the US, then "What are you trying to decide?", where the goals you tick turn on the matching feature and choose what the guidance card asks about first), with the steps named at the top and Back / Next always in view, a field search, short field descriptions with info bubbles, and summaries on collapsed
+- A guided setup wizard in three steps (the basics, your balances with the Roth basis in the US, then "What are you trying to decide?", where the goals you tick turn on the matching feature and choose what the guidance card asks about first), with the named steps, the close button and Back / Next always in view, a field search, short field descriptions with info bubbles, and summaries on collapsed
   sections. The inputs are in eleven sections, each an icon on a rail down the left edge: Profile, Timeline, Income, Spending,
   Housing, Assets, Markets, Benefits, Strategy, Survivor and Scenarios (hover or focus an icon for its name and a line on
   what each of its groups is set to). A click opens that section in a panel docked beside the results, one section at a

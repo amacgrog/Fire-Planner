@@ -58,12 +58,17 @@ async function openWizard(page) {
   return page.click('#firstRunGetStartedBtn');
 }
 
-// The step bar and the pinned footer on the step showing (n: 1-3): the bar names and marks the steps, and Back / Next lie at the
+// The pinned header (step bar, close button) and footer on the step showing (n: 1-3): the bar names and marks the steps, and Back / Next lie at the
 // modal's bottom edge inside the window wherever the step is scrolled.
 async function frameCheck(page, name, country, n) {
   const r = await page.evaluate(() => {
-    const modal = document.getElementById('wizardModal'), foot = modal.querySelector('.wizard-actions');
-    const gap = () => modal.getBoundingClientRect().bottom - foot.getBoundingClientRect().bottom;
+    const modal = document.getElementById('wizardModal'), foot = modal.querySelector('.wizard-actions'), head = modal.querySelector('.wizard-head');
+    // How far the footer and the header are from the modal's edges, the larger; and the close button is what a click on it hits.
+    const gap = () => {
+      const m = modal.getBoundingClientRect(), x = document.getElementById('wizardXBtn'), b = x.getBoundingClientRect();
+      if (document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2) !== x) return 999;
+      return Math.max(Math.abs(m.bottom - foot.getBoundingClientRect().bottom), Math.abs(head.getBoundingClientRect().top - m.top));
+    };
     modal.scrollTop = 0;
     const top = gap();
     modal.scrollTop = modal.scrollHeight;
@@ -76,7 +81,7 @@ async function frameCheck(page, name, country, n) {
   });
   const want = ['Basics', 'Balances', 'Goals'].map((s, i) => s + (i + 1 < n ? ' done' : i + 1 === n ? ' now' : ''));
   check(r.steps.join() === want.join(), `[${name}] ${country} step bar on step ${n} (${r.steps})`);
-  check(Math.abs(r.top) <= 1.5 && Math.abs(r.end) <= 1.5 && r.bottom <= r.vh && r.solid, `[${name}] ${country} step ${n}: the footer is pinned (${JSON.stringify(r)})`);
+  check(Math.abs(r.top) <= 1.5 && Math.abs(r.end) <= 1.5 && r.bottom <= r.vh && r.solid, `[${name}] ${country} step ${n}: the header and the footer are pinned (${JSON.stringify(r)})`);
 }
 
 // Step 1: the spending help is one line and a bubble, whose Escape closes it alone; and, on the phone, the on-screen keyboard
@@ -95,7 +100,7 @@ async function stepOneCheck(page, name, country) {
     const vv = window.visualViewport, modal = document.getElementById('wizardModal'), box = document.getElementById('wizardSpending');
     const read = () => {
       const f = modal.querySelector('.wizard-actions').getBoundingClientRect(), b = box.getBoundingClientRect();
-      return { foot: f.bottom <= vv.offsetTop + vv.height && f.top >= vv.offsetTop, box: b.bottom <= f.top && b.top >= modal.getBoundingClientRect().top };
+      return { foot: f.bottom <= vv.offsetTop + vv.height && f.top >= vv.offsetTop, box: b.bottom <= f.top && b.top >= modal.querySelector('.wizard-head').getBoundingClientRect().bottom };
     };
     box.focus();
     modal.scrollTop = 0;

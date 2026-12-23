@@ -68,7 +68,7 @@ What was not checked: no real phone or touch device, no screen reader, no measur
 - **Effort**: half a day (mostly markup and copy; the "untouched example" test already exists for the autosave gate). **Risk**: `test_guidance.js`, `test_plan_verdict.js`, snapshot. The Tier A trust copy must stay reachable.
 
 ### Q9. Wizard: a step indicator and a pinned footer
-- **Status**: Done (US V266, Canada V131).
+- **Status**: Done (US V266, Canada V131; the step bar and the close button pinned too in US V267, Canada V132).
 - **Now**: "Step 1 of 3" is small grey text, and Back / Next sit at the end of a scrolling modal, off screen on step 1 at 1440x900 and on every step on a phone (`shots/us-desk-10-wizard-1.png`, `shots/us-phone-11-wizard-2.png`).
 - **Change**: three labelled dots or a segmented bar at the top (Basics · Balances · Goals), and `position:sticky; bottom:0` on `.wizard-actions` with the card background.
 - **Why**: people abandon forms whose length and exit they cannot see.

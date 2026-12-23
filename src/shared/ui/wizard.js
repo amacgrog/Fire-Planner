@@ -39,7 +39,7 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
   }
   // The on-screen keyboard covers the layout viewport's bottom, so a centered overlay would leave the pinned Back / Next behind it.
   // While it is up the open overlay takes the visual viewport's box (it moves: the page pans under the keyboard), and the box
-  // being typed in is scrolled clear of the footer when the keyboard opens (reveal), not while the person scrolls.
+  // being typed in is scrolled clear of the pinned header and footer when the keyboard opens (reveal), not while the person scrolls.
   function syncWizardToKeyboard({ reveal = false } = {}) {
     const on = wizardOverlay.classList.contains('open') && keyboardUp(),
       vv = window.visualViewport;
@@ -52,7 +52,7 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     if (!modal.contains(active) || active.closest('.wizard-actions')) return;
     const box = active.getBoundingClientRect(),
       over = box.bottom + 12 - modal.querySelector('.wizard-actions').getBoundingClientRect().top,
-      under = modal.getBoundingClientRect().top + 12 - box.top;
+      under = modal.querySelector('.wizard-head').getBoundingClientRect().bottom + 12 - box.top;
     if (over > 0) modal.scrollTop += over;
     else if (under > 0) modal.scrollTop -= under;
   }
