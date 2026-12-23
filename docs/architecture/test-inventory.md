@@ -521,7 +521,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   pooled vocabulary (`traditional`, `roth`, `traditionalSharePctA`, `rothBasisPct`) into the
   per-partner account fields (`legacyToAccounts` for state patches, `translateFieldList` and
   `setBalance` for DOM-driven tests); the snapshot grid and many older tests still speak the old
-  vocabulary through it. `test_wizard_accounts.js` — the three-step US wizard and the
+  vocabulary through it. `test_wizard_accounts.js` — both planners' three-step wizard (the step bar,
+  the pinned footer on every step, the spending bubble and its Escape, a faked on-screen keyboard at 390 px) and the
   Retirement accounts group.
 - `tests/unit/{us,canada}/bond-refill.test.js` (Vitest, in `npm test`, one file per planner) — the cases are in `tests/unit/helpers/bond-refill.js`: hand-computed unit tests of `refillBondReserve` (cap, order,
   realized gain, never home/cash) and of `rotateIntoBondLadder`, plus engine checks of the cap and the surplus path (the US engine
@@ -978,6 +979,9 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   phone defaults, the double-tap and its restore, closing from the bare chart, the drawn icons; the touch readout at six places
   across the plot (inside the chart, clear of the finger and the marked bar, gone on release), after a tap, a second finger and a
   page scroll; the mark no taller than its bar; the phone's folding Key and the head's buttons at the right. `SHOTS_DIR=<dir>` saves screenshots.
+- `test_chart_lines.js` (root Playwright, both planners at 390 and 1280 px): the retirement markers in the projection, historical and
+  Monte Carlo views (58 and 60: labels off both lines and each other; the same date: one "Both retire"; next to the axis: two rows), the
+  key's words, order and swatches, the dashes, the line-end labels (desktop only), the readout's order, a shift cut short by a limit.
 - `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —
   numbered checks: the registry ids in order (eleven in the US, nine in Canada) and `#timelineTableCard` (1); the default page at
   1400x900, `placed` equal to the ids, every closed tool in one `.tool-shelf`, the bracket search shown by its real checkbox (2);
@@ -1147,6 +1151,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   goal answers' job plans nothing (`__test_ownPlanComputes()` unchanged) and evicts nothing from the plan cache
   (`__test_cliffPlanCacheKeys()`; dashboard guidance PR 3).
 - `tests/unit/shared/spending-room.test.js` (both projects; the six hand-computed room cases are US only: room to spare, cut needed, tiers shifted with base spending, a tier above base spending, the cap, unfixable, each within 20 runs; the room is the edge on the default household (the next step depletes); `deepestGuardrailCut`, `displayRoom`, `planVerdict` and `historySetsWord` tables: which measure set the word at 0.79 / 0.80 historical and 10% room, scenario, null rate, depleted, guardrail cut 10 / 11).
+- `tests/unit/shared/chart-labels.test.js` (both projects): `planLineLabel`, `shiftLineLabel`, `placeMarkerLabels` (sides, rows, edges) and `spreadLabels`.
 - `tests/unit/shared/axis-ticks.test.js` (both projects): the round chart ticks (`niceTicks` steps and the integer axis, `logTicks` decades and 1-2-5, `ageAxisTicks` in Partner B's units) and `successTone` on the 80% verdict line.
 - `tests/unit/shared/history-text.test.js` (both projects): `successPercent` rounds down (0.796 is 79, 0.995 is 99, 0.29 is 29) and `failedYearsText` gives the exact count ("every one of the 70" when all ran out).
 - `tests/unit/shared/projection-verdict.test.js` (both projects; `comfortableThreshold` table and its edge, US only: the room steps drain to `findSpendingRoom` with one `'run'` per run, `projectionVerdict` on the draw household incl. the Comfortable edge at 330,000 vs 329,000; the word-only check agrees with the full verdict in at most 2 runs).

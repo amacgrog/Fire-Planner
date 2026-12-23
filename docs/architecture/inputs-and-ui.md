@@ -334,6 +334,18 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   `#chartGapPartnerRow`, button active/disabled states) is recomputed on
   every `renderChartView()` call, not just on a button click, so it stays
   correct as retirement-age sliders or single-person mode change live.
+- **The projection's lines** (UI ideas Q11, Q12). The ±1 / ±3 yr views pass `renderChart` the series `{ sim, color, label, highlight,
+  dash, endLabel }` in the key's order: the plan (`planLineLabel`, "Your plan (55 / 55)"; the readout says "Your plan"), then the later
+  and the earlier dates (`shiftLineLabel`, which counts the years the ages really moved: "Up to 3 years earlier" when a limit cuts the
+  partners' moves short, "No later date possible"); "farther" and "closer" with one partner fixed. The plan is solid, heavier and drawn
+  last (on top, in the CAGR view too); the others have their own dash patterns, which `.swatch.late` / `.swatch.early` repeat: change
+  both together. Above 820 px, with the chart at least 640 px wide, each `endLabel` is drawn at its line's end in a right pad widened
+  to fit (`lastChart.p.r`, no longer 18 in these two views), kept 16 px apart by `spreadLabels`.
+- **The retirement markers** (`drawRetirementMarkers`, `src/shared/ui/charts/retirement-markers.js`): the one drawing both
+  `renderChart` (projection, historical) and `renderMonteCarloChart` call. `placeMarkerLabels` (`core/format/chart-labels.js`) puts
+  each label beside its own line, off the other line and label where there is room (the earlier partner's to the left when the
+  lines are close), on a second row where there is not, over a card-colored box; partners who retire at the same moment get one
+  "Both retire". `__test_chartMarks()` returns the markers, line-end labels and dashes last drawn.
 - **The chart card on the phone** (820 px and under; phone first-screen A7; `src/shared/ui/charts/chart-toolbar.js`, the phone
   block at the end of `styles.css`). `chartToolbarCollapsed` (folds `#chartToolbar`'s rows and `#chartXAxisRow`) has two buttons:
   the chevron `#chartToolbarToggleBtn`, shown in the expanded view at every width (no longer at 520 px and under outside it), and
@@ -354,7 +366,7 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   `resize`, from a `ResizeObserver` on the toggle so it follows a card shown later, at wiring); a clicked view button scrolls itself into view (phone only). `scroll-padding-inline:4px` makes the last
   button's `scrollIntoView` reach the scroll end (without it the toggle's 4 px padding keeps `more-right` on). **The plot's pads**
   (`plotPad(ctx, labels)`, `src/shared/ui/charts/plot-pad.js`): above 820 px the fixed `{ l: 66, r: 18, t: 16, b: 40 }` (the
-  desktop draws the same pixels); on the phone the left pad is the widest y label's width + 13 (the labels are drawn
+  right one is widened for the line-end labels of the ±1 / ±3 yr views); on the phone the left pad is the widest y label's width + 13 (the labels are drawn
   right-aligned at `p.l - 9`) and the right pad 10. The projection (and the historical view, through `renderChart`), Monte Carlo
   and cash-flow charts set the font and compute their y ticks and labels before the pads; the market scenario's mini chart and the
   Sankey are unchanged. On the phone `.chart-wrap` also bleeds into the card's padding (−10 px each side, −8 px at 520 px and
@@ -1352,7 +1364,7 @@ guidance card's spending row adds a `.guidance-tip` line from `ROW_TIPS` in `src
 describes today's engine: a change to what it states updates it in the same PR. B3 (revolving debt) updated the callout's card
 sentence, the method cards' "Not modeled" item and "Spending and housing" line, both spending bubbles and the guidance spending
 tip (US V182, Canada V86). The review copy fixes (US V185, Canada V89) added the 12-months advice to both wizards'
-`wizardSpending` descriptors and, in the US `#ssBenefitCutPct` bubble, the Trustees' payable share falling to about 62% by 2100
+`wizardSpending` help (since US V266, Canada V131 a one-line descriptor and an info bubble with the rest) and, in the US `#ssBenefitCutPct` bubble, the Trustees' payable share falling to about 62% by 2100
 (so a flat 22% cut is optimistic late in a long plan). C2 (the federal rate what-if, US V200) added the method card's
 "Not modeled" item for other tax law changes and the Taxes bullet's what-if clause; the shared partials needed nothing. C3 (the inflation spell, US V191, Canada V93) added the spell to the
 `#inflation`, `#returnRate` and `#bondReturn` bubbles of both shells (the inflation bubble's "It is the same every year unless
@@ -1366,7 +1378,8 @@ spot-check") and the plan's validation track; each V2 PR updates the hand-check 
 jurisdictions. `test_info_tips.js` 6d checks its place and its limits.
 
 `#wizardModal` is a list of `[data-wizard-step]` panels in document order, each carrying its own
-`data-title` and `data-note` (`renderWizardStep` in `src/shared/ui/wizard.js` adds "Step i of N"). Both planners have three steps: the
+`data-title`, `data-note` (`renderWizardStep` in `src/shared/ui/wizard.js` adds "Step i of N") and `data-label`, its name in the step bar
+`#wizardSteps` (filled by `wireWizard()`; the current step has `aria-current="step"`, the ones before it `done`; not clickable). Both planners have three steps: the
 basics, the balances (US: taxable, cash, the eight retirement accounts and the Roth basis fields `wizardRothIraBasisA/B` and
 `wizardRoth401kBasisPctA/B`; Canada: taxable, RRSP, TFSA, cash) and "What are you trying to decide?". Every input names the sidebar control
 it proxies in `data-wizard-mirror`, so the mirrors, the value sync in `syncControls` and the step count are all markup, not lists in code.
@@ -1380,6 +1393,14 @@ on the boxes are disabled, as the chips are. Done (`wireWizardClose`) closes the
 flashes `#goalAnswers` when shown, else `#goalsEditRow` (both have the phone's `scroll-margin-top` under the sticky status bar),
 and opens no goals pop-up. The only checkbox still proxied is `wizardSinglePerson` (`wireWizardCheckboxes`). The wizard
 is in the `snapshot_ui` captures. `test_wizard_accounts.js` covers both planners.
+
+The footer `.wizard-actions` is `position:sticky;bottom:0` inside `#wizardModal`, the scroller, which therefore has no bottom padding
+(a sticky child stops at the padding's edge) and a `scroll-padding-bottom` that keeps a tabbed-to field above it. While the on-screen
+keyboard is up, `syncWizardToKeyboard()` gives the open overlay the visual viewport's top and height (class `wizard-keyboard`), on the
+viewport's `resize` and `scroll`: `--keyboard-inset` is no use here, since it falls to 0 when the page pans under the keyboard. On
+`resize` it also scrolls the focused box clear of the footer. An Escape that closes an info bubble is `preventDefault()`ed
+(`info-bubble.js`), and the wizard ignores a prevented one, so the bubble closes alone; this relies on `wireInfoBubble()` running
+before `wireWizardDismiss()` in both `main.js` files.
 
 ## Dashboard tiles and the safe withdrawal rate
 

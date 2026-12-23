@@ -68,22 +68,26 @@ What was not checked: no real phone or touch device, no screen reader, no measur
 - **Effort**: half a day (mostly markup and copy; the "untouched example" test already exists for the autosave gate). **Risk**: `test_guidance.js`, `test_plan_verdict.js`, snapshot. The Tier A trust copy must stay reachable.
 
 ### Q9. Wizard: a step indicator and a pinned footer
+- **Status**: Done (US V266, Canada V131).
 - **Now**: "Step 1 of 3" is small grey text, and Back / Next sit at the end of a scrolling modal, off screen on step 1 at 1440x900 and on every step on a phone (`shots/us-desk-10-wizard-1.png`, `shots/us-phone-11-wizard-2.png`).
 - **Change**: three labelled dots or a segmented bar at the top (Basics · Balances · Goals), and `position:sticky; bottom:0` on `.wizard-actions` with the card background.
 - **Why**: people abandon forms whose length and exit they cannot see.
 - **Effort**: 2 hours. **Risk**: sticky inside `#wizardModal` works because the modal itself is the scroller (`styles.css:241`, `overflow:auto`); check the on-screen keyboard on a phone (`--keyboard-inset` is already tracked for the review nav).
 
 ### Q10. Move the wizard's long spending help into an info bubble
+- **Status**: Done (US V266, Canada V131).
 - **Now**: "Annual household spending" carries a seven-line paragraph beside its input (`shots/us-desk-10-wizard-1.png`), against CLAUDE.md's own rule that a `<small>` is one line under about 70 characters.
 - **Change**: one-line descriptor ("Everyday costs from your last 12 months; not rent, mortgage or premiums") plus an `.info-tip` with the rest.
 - **Effort**: 30 minutes. **Risk**: follow the info-bubble rules exactly (`info-nw` span, `preventDefault` on the click); `test_info_tips.js`; field search reads `mainLabelText()`.
 
 ### Q11. Label the retirement markers so they do not sit on their own lines
+- **Status**: Done (US V266, Canada V131).
 - **Now**: "A retires" and "B retires" are drawn across the dashed lines and collide when the dates are close (`shots/us-desk-05-chart-0.png`); on a phone they overlap completely (`shots/us-phone-04-dashboard-full.png`).
 - **Change**: draw each label to one side of its line with a card-coloured backing, stack them when within about 60 px, and merge to "Both retire" when equal.
 - **Effort**: 2 hours. **Risk**: snapshot; three charts share `drawRetirementMarker`.
 
 ### Q12. Projection legend: say what the lines are, in order
+- **Status**: Done (US V266, Canada V131).
 - **Now**: the legend reads "Both +3 yrs", "Selected dates", "Both -3 yrs" in teal, blue and amber (`shots/us-desk-05-chart-0.png`); the selected plan is the middle item and the amber line that hits zero is not called out.
 - **Change**: order as "Your plan (55 / 55)", "3 years later", "3 years earlier"; make the plan line heavier (it already is) and the other two dashed, so the three differ by more than hue. Label the line ends directly on wide screens.
 - **Why**: colour-blind readers cannot tell teal from amber reliably at 2 px, and "Selected dates" is not the user's word for their plan.

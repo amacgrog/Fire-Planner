@@ -1456,7 +1456,7 @@ async function check6(browser, file) {
   ({ context, page, errors } = await openPhone(browser, file, { width: 1280, height: 900 }, { deviceScaleFactor: 2 }));
   await endExample(page);
   pd = await pads(page);
-  ok('6.10 1280: the projection pad is { l: 66, r: 18, t: 16, b: 40 }', !!pd && samePad(pd.projection), pd);
+  ok('6.10 1280: the projection pad is { l: 66, t: 16, b: 40 }, its right one widened for the line-end labels', !!pd && samePad({ ...pd.projection, r: 18 }) && pd.projection.r > 60 && pd.projection.r < 120, pd);
   wv = await wrapView(page);
   ok('6.10 1280: the wrap\'s margins are 0', wv.ml === '0px' && wv.mr === '0px', wv);
   await chartViewTo(page, 'chartGroupHistBtn');
