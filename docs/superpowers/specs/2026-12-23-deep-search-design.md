@@ -154,7 +154,7 @@ The 2027 tax-year branches touch `index.html`, `plan-optimizer.js` (status lines
 
 ## Decisions for the owner
 
-1. **Where:** in the Plan optimizer card as "Search deeper" (recommended), or as a third level beside Thorough that makes each edit wait?
+1. **Where:** settled 2026-12-23 by the owner: in the Plan optimizer card, not the automatic plan.
 2. **History check:** offer the deeper plan only when it does no worse than Optimize's in market history (recommended), or always offer it and show
    the comparison?
 3. **Order of work:** "Plan for heirs" first, then this (recommended).
