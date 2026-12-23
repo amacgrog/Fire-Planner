@@ -285,7 +285,8 @@ keep separate data; use scenario export and import to move a plan between copies
 
 **Healthcare**
 - ACA premium tax credit (the 2026 rules, or the enhanced-subsidy bands as an option), Medicaid eligibility, and
-  employer coverage of a retired spouse.
+  employer coverage of a retired spouse. With the cliff guard on, a year that can settle on either side of the 400% line, because the
+  full premium itself takes a larger withdrawal, settles under it with the credit (single and joint returns).
 - The healthcare before Medicare (the premium after leaving work, the ACA and Medicaid switches, and the payroll premiums
   while working) is the first group under Spending, open from the start.
 - Medicare premiums and IRMAA surcharges, with the two-year income lookback.

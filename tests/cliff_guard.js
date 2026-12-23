@@ -105,6 +105,9 @@ const BASE = {
     }, patch);
   const kinds = (tr, year) => ((tr.find((t) => t.year === year) || {}).candidates || []).map((c) => c.kind);
 
+  // Cases 1 and 2 need a year whose natural pass is over the line; the ACA settlement's under-the-line try (2026-12-23) keeps those
+  // spendings under it without a plan, so they are pinned without it.
+  await page.evaluate(() => window.__test_setAcaRetryMode('off'));
   // 1. Just over the 400% line (62,600): staying under saves most of a 12,000 premium for a small Roth draw.
   const s1 = await findSpending(G, 62600, 64000);
   const off1 = await first({ ...G, spending: s1, cliffGuardEnabled: false });
@@ -149,6 +152,8 @@ const BASE = {
   assert.strictEqual(intentAt(await planOf(page, { ...H, spending: s2, cliffGuardEnabled: true }), 60), null, '2: no intent at 60');
   assert(on2.magiProxy > 62600, 'crossing wins far over the line');
   assert.strictEqual(on2.cliffChoice, undefined);
+
+  await page.evaluate(() => window.__test_setAcaRetryMode(null)); // as shipped from here on
 
   // 3. Fill to the Medicaid line: California, Medicaid declined, MAGI under 138% pays the full premium;
   //    just over it pays about 3.1% of income.
