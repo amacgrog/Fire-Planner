@@ -2112,9 +2112,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // settle over it at the full premium and under it at the credited one. Where the engine would accept "over" (the probe about to
         // set the bit, or the phase about to end), the phase is run again once, seeded $2 under the line. canTryUnder: this pass
         // converted nothing, estimated and realized a MAGI over the household's line (the realized one by less than the healthcare
-        // charged on a converged pass, past which no premium difference brings it back; by less than twice it on an unconverged one, whose
-        // draws still follow a far estimate; never bounded by the estimate, which a year after a large conversion starts far too high), and the gains and the traditional draw can carry the whole step down. tryOver: a try's pass converting nothing
-        // realized a MAGI over the line at a credited price, so no lower income fits either: the try has failed.
+        // charged on a converged pass, by less than twice it on an unconverged one, whose draws still follow a far estimate: a bound that
+        // saves time, found by measurement (a wider one changed no result); never bounded by the estimate, which a year after a large conversion starts far too high), and the gains and the traditional draw can carry the whole step down. tryOver: a try's pass converting nothing
+        // realized a MAGI over the line: the try has failed (its first pass is priced just under the line, with the credit).
         const canTryUnder = acaRetryOn && acaRetry === 0 && usesMagiEstimate && conversionAmount === 0 && !released && !forcedPass && !capPass && !replaying && !seHeld && !twoReturns
             && preConvMagi > ceilAcaLine && realizedPre > ceilAcaLine && realizedPre - ceilAcaLine < (unconverged ? 2 : 1) * healthcare && estGain + estTrad >= preConvMagi - (ceilAcaLine - 2),
           tryOver = acaRetry === 1 && conversionAmount === 0 && realizedPre > ceilAcaLine;

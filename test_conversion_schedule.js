@@ -216,11 +216,14 @@ function readSchedule() {
   } else ok('4: the searched plan could be applied (a better plan exists for this household)', false);
 
   // 5. A sized plan: the why cells carry the sized years' own targets.
+  // Pinned without the ACA settlement's under-the-line try (2026-12-23), with which this household's plan holds no sized years.
+  await page.evaluate(() => window.__test_setAcaRetryMode('off'));
   await setup({ ...tx.patch(100, 100), spending: 60000, bondYears: 5 });
   await openCard();
   const sized = await read();
   ok('5: sized: some year says its own target', sized.kinds.includes('conv'), sized.kinds);
   ok('5: sized: the table is rulings 1-3 on the rows', asExpected(sized), [sized.drawn, sized.expected]);
+  await page.evaluate(() => window.__test_setAcaRetryMode(null));
 
   // 6. Converts nothing: the CA couple with no traditional balance. Every window year shows (R2-1): the cliff plan still stays under
   // the ACA line at 62-64, and 65-74 have nothing to convert (convZeroBy 'empty'; measured 2026-11-03), so the line shows and, under it

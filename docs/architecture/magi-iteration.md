@@ -213,7 +213,7 @@ Related: [engine.md](engine.md), [self-employment.md](self-employment.md), [us-h
       estimates, holds, `acaShown`, secant pair, log and pass index go back, so the year gives the doubles it gives without the try. A
       try that started at the probe goes back to the state after the probe; one that started at a phase's end repeats that pass.
       The bound on starting (realized MAGI over the line by less than the healthcare charged, twice it on an unconverged pass) only
-      saves time: a kept try needs the premium difference to bring the year back. `acaRetry` (0 / 1 / 2) is reset at every phase start but
+      saves time: found by measurement (a wider one changed no result). `acaRetry` (0 / 1 / 2) is reset at every phase start but
       the `seHeld` switch and is not carried by the records: a record holds the kept pass's estimates and `acaShown`, and a replay never
       tries. Not tried: two returns, the guard off (the brake), the probe off, a held 162(l) deduction. `ctx.test.acaRetryMode` `'off'`
       never tries, `'dry'` fails every try (its rows are the off run's); the trace counts `acaTries`, `acaTryFails`, `acaTryPasses`.

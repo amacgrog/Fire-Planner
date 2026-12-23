@@ -123,18 +123,27 @@ it('a year that finds its own way under the line is not tried', async () => {
 });
 
 it('Medicaid expansion and self-employment: every kept year is under the line at its own premium', async () => {
-  let kept = 0;
-  for (const [patch, size] of [[{ ...HH1, stateTax: 'ny' }, 1], [HH2, 2], [SELF, 1]]) {
+  // each household has a kept year (found by a scan of the spending, the business and the taxable account)
+  const cases = [
+    ['single, NY', { ...HH1, stateTax: 'ny' }, 1],
+    ['couple, NY', { ...HH2, taxable: 400000, spending: 90000 }, 2],
+    ['self-employed', { ...SELF, spending: 70000 }, 1],
+    ['self-employed, no conversions', { ...SELF, spending: 70000, rothConvEnabled: false }, 1],
+  ];
+  for (const [name, patch, size] of cases) {
     const on = await runOf(patch), off = await runOf(patch, 'off');
+    let kept = 0;
     on.trace.forEach((t, i) => {
       if (!(t.acaTries > t.acaTryFails)) return;
       kept++;
-      c.expect(on.rows[i].magiProxy <= on.line(size, i), `at ${on.rows[i].age}`).toBe(true);
-      c.expect(on.rows[i].healthcare < 18000 * size * Math.pow(1.1, i), `at ${on.rows[i].age}`).toBe(true);
+      const row = on.rows[i];
+      c.expect(row.magiProxy <= on.line(size, i), `${name} at ${row.age}`).toBe(true);
+      // the credited premium of the row's own MAGI (no gross premium in reach), within the iteration's $1
+      c.expect(Math.abs(row.healthcare - on.net(row.magiProxy, size, 1e9, i)) <= 1, `${name} at ${row.age}`).toBe(true);
     });
-    c.expect(on.stats.unresolved <= off.stats.unresolved).toBe(true);
+    c.expect(kept > 0, name).toBe(true);
+    c.expect(on.stats.unresolved <= off.stats.unresolved, name).toBe(true);
   }
-  c.expect(kept > 0).toBe(true);
 });
 
 it('the plan phases replay a tried year exactly', async () => {
@@ -192,5 +201,5 @@ it('historical paths: dry is off, and no more years end unresolved', async () =>
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(100);
+  expect(c.total).toBe(110);
 });

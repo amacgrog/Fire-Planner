@@ -341,6 +341,8 @@ function ok(desc, cond, detail) {
   const tx = GAP_CASES.find((c) => /\(TX\)/.test(c.name));
   const sized = await page.evaluate((patch) => {
     window.__test_setBracketSearch(true);
+    // Pinned without the ACA settlement's under-the-line try (2026-12-23), with which this household's plan holds no sized years.
+    window.__test_setAcaRetryMode('off');
     const base = JSON.parse(JSON.stringify(window.__test_getState()));
     window.__test_replaceState({ ...base, ...patch, withdrawalMixEnabled: false, cliffGuardEnabled: true });
     window.__test_syncControls();
@@ -356,6 +358,7 @@ function ok(desc, cond, detail) {
       current: r.currentBracket,
     };
   }, { ...tx.patch(100, 100), bondYears: 0 });
+  await page.evaluate(() => window.__test_setAcaRetryMode(null));
   ok('sized plan: keeps another bracket than the setting, with sized years', sized.bracket !== sized.from && sized.sizedAges > 0, sized);
   ok("sized plan: the card's baseline is the plan's bracket", sized.current === sized.bracket, sized);
   ok("sized plan: the cliff-plan row's end assets are the dashboard's", sized.rowEnd === sized.dashEnd, sized);

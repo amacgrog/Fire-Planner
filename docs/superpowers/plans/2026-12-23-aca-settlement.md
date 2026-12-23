@@ -172,3 +172,28 @@ Not settled there, so covered by the tests or the scan: 162(l), inherited draws,
 - *Planning time in the browser* (`bench_planning.js`; two of four runs were too noisy to use): TX +10% to +17% (10-14 ms), NY +5% to +7%
   before the tighter bound and level in plain Node after it, CA level. In Node the TX plannings take 34-40% longer: the start search
   runs 122 and 91 trials where it ran 76 and 42, since early conversions are now worth trying.
+
+### The review of the build (a fresh agent, 2026-12-23)
+
+No correctness bug in the try or its restore: dry equals off on about 27,000 plan-free runs, 7,163 historical cycles and 83 plannings of
+random households (12 states, inherited accounts, self-employment, survivors, children, mixed ages, guardrails); 0 replay mismatches over
+120 plannings. Fixed from it: the self-employment test kept no year (now four households, each with kept years at their own premium), and two
+comments that claimed a proof for a measured bound.
+
+**The "none earlier" result of Checkpoint A does not hold on the wider sample (a stop condition, for the owner).** Plan-free, some
+households run out or draw on the home earlier: the review found 9 of 8,975 with guardrails on and 1 of about 11,000 with them off.
+Two causes, neither an engine error: guardrails spend more because the portfolio is larger; and a fill now capped at the line converts
+less, so later years draw more traditional money or cost more. Checked again with the automatic plan applied, on 26 households (the
+review's 4 and every one of 15,601 new plan-free runs that came earlier or fell by over 1%):
+
+| | plan-free | automatic plan |
+|---|---:|---:|
+| runs out or draws on the home earlier | 8 of 26 | 1 of 26 (home at 87, was 88; guardrails, lifetime spending +0.27%) |
+| end value down by more than 1% | 21 of 26 | 5 of 26 (all with guardrails) |
+
+The sample was picked on the plan-free runs, so it does not bound how often a plan itself moves the wrong way (the review's 83 plannings without
+guardrails: one down by over 0.1%, -0.158%, none reported earlier).
+
+One new unresolved year in 7,163 historical cycles (2 -> 3; a Pennsylvania couple at 64, no try in that year): the existing slow
+convergence, reached from a different start. It misses R5 by the letter.
+
