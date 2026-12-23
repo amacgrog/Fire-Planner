@@ -215,3 +215,27 @@ regression pin: the plan may legitimately accept a penalty that pays).
 
 Limits: four made-up households, one tax year's law carried forward, deterministic returns only. The plan's objective prices the
 end traditional balance with FP's own tax model; the flat-rate measure (M2) agrees with it except where noted.
+
+## After the ACA fix (2026-12-23)
+
+Everything above is as measured on 2026-12-20. The engine now tries a no-conversion year under the 400% line before accepting it over
+([spec](../superpowers/specs/2026-12-23-aca-settlement-design.md), [plan and full scan](../superpowers/plans/2026-12-23-aca-settlement.md)).
+Rerun with `node tests/cliff_plan_validation.mjs`: test 1's check still passes, and households 2, 3 and 4 keep their base plans' values.
+
+| | before | after |
+|---|---:|---:|
+| Household 1, the plan | 4,728,163 | 4,728,430 |
+| Household 1, plain 22% fill | 3,342,004 | 4,426,766 |
+| Household 1, no conversions | 4,260,299 | 4,390,843 |
+| Household 1, the plan's lead over the best plain strategy | 288,061 | 288,328 |
+| Household 1, the spending x0.95 plan run on the base inputs | 19.4% worse | 0.14% worse |
+| Flips, all households | 15 of 40 | 14 of 40 |
+| Search misses over 0.1% among the flips | 4 | 2 |
+
+- **Finding 2 (the knife edge) was the settlement.** The 22% ladder scored 19% worse because its first years settled over the line at the
+  full premium although they also settle under it. With the fix the two ladders are within 0.2% on either set of inputs, and the planner now
+  keeps the 22% one, by $267. On historical paths that choice is weaker: the worst-10% end value falls from 601,054 to 557,832
+  (today's dollars), while the old plan on the new engine keeps 601,054.
+- **Finding 3 (search misses) is smaller, not gone:** household 1 at spending x0.95 (0.12%) and household 2 at return +0.5 (0.44%). A Thorough
+  search does not find the better plan in the four grid cases tried. Next: a deeper search level, specified separately.
+- **Findings 4 to 8** are unchanged.

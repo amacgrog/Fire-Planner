@@ -549,9 +549,12 @@ const withoutCashFlow = (rows) => rows.map((r) => {
     {
       // bondYears 5: picked and recorded at the old default of 5 reserve years (bond reserve Step 0b); the hash below was taken at it.
       const PH = { ...IGB, cliffGuardEnabled: true, tradIraA: 900000, basisRatio: 100, spending: 50000, incomeSources: [selfStream(10000, 55, 75)], bondYears: 5 };
+      // Pinned without the ACA settlement's under-the-line try (2026-12-23): with it years 0-4 settle under the line and have no candidates.
       const r = await idPage.evaluate((p) => {
         window.__test_replaceState(p);
+        const was = window.__test_setAcaRetryMode ? window.__test_setAcaRetryMode('off') : null;
         const x = window.__test_runPlanMode({ planMode: 'choose', planTrace: true });
+        if (window.__test_setAcaRetryMode) window.__test_setAcaRetryMode(was);
         return JSON.parse(JSON.stringify({ rows: x.rows, trace: x.trace }));
       }, PH);
       // 4a added the trace-only key `lambda` (planTr.lambda), 4b `natTrad` / `natGain`, 4c `tauGain`; the identity claim is about the keys

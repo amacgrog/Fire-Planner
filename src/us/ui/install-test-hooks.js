@@ -37,7 +37,7 @@ import { taxableSocialSecurity, returnStatusA, irmaaSsOf } from '../core/tax/soc
 import { SE_OUT, niitTax, additionalMedicareTax, filingStatusFor, childCredits, longTermGainTax, ordinaryTax, payrollTax, qbiDeduction, selfEmploymentTax, taxFor } from '../core/tax/federal-tax.js';
 import { STATE_RULES } from '../core/tax/state-rules.js';
 import { assignCurrentYear, currentYear } from '../core/tax-year.js';
-import { assignAcaBrakeOff, assignReplayCheck, assignRetireNowBuild, testHooks } from '../core/test-hooks.js';
+import { assignAcaBrakeOff, assignAcaRetryMode, assignReplayCheck, assignRetireNowBuild, testHooks } from '../core/test-hooks.js';
 import { withdrawStandard } from '../core/withdrawals/strategies.js';
 import { accountBalances, accountsClone, accountsContribute, accountsConvert, accountsDraw, accountsNew, accountsRestore, accountStatuses } from '../core/accounts/account-ledger.js';
 import { BUCKET_MODE } from '../core/projection/year-modes.js';
@@ -134,6 +134,17 @@ import { assignCountryAnalysis } from '../../shared/ui/install-test-hooks.js';
     window.__test_setAcaBrakeOff = (off) => {
       const was = testHooks.testAcaBrakeOff;
       assignAcaBrakeOff(off === true);
+      return was;
+    };
+    // The ACA settlement's under-the-line try (ctx.test.acaRetryMode, assignAcaRetryMode): null as shipped, 'off', 'dry'. It changes
+    // planned runs and no plan key holds it, so the plan caches are dropped as below. Returns the mode before.
+    window.__test_setAcaRetryMode = (mode) => {
+      const was = testHooks.testAcaRetryMode;
+      assignAcaRetryMode(mode);
+      cliffPlanStore.key = null;
+      cliffPlanStore.forState = null;
+      cliffPlanCache.clear();
+      ownPlanCache.clear();
       return was;
     };
     // Bond reserve Step 4: the pre-Step 4 retire-now build on or off (ctx.test.retireNowBuild, assignRetireNowBuild; default false:

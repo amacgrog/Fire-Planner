@@ -216,7 +216,8 @@ function readSchedule() {
   } else ok('4: the searched plan could be applied (a better plan exists for this household)', false);
 
   // 5. A sized plan: the why cells carry the sized years' own targets.
-  await setup({ ...tx.patch(100, 100), spending: 60000, bondYears: 5 });
+  // life 90 since the ACA settlement (2026-12-23): at 100 the plan holds no sized years
+  await setup({ ...tx.patch(90, 90), spending: 60000, bondYears: 5 });
   await openCard();
   const sized = await read();
   ok('5: sized: some year says its own target', sized.kinds.includes('conv'), sized.kinds);

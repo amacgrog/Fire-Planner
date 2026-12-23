@@ -93,9 +93,10 @@ export async function shippedSizing() {
 }
 let pinned = false;
 // retireNowBuild: ctx.test.retireNowBuild (bond reserve Step 4's test-only switch: the pre-Step 4 retire-now build).
+// acaRetryMode: ctx.test.acaRetryMode (null as shipped, 'off', 'dry': the ACA under-the-line try, run-projection.js).
 // patches: [[rel, from, to], ...] loads a patched copy of src/ (patchedCopy; not with fillUnder); the returned `src(rel)` imports a
 // module of the loaded tree (the copy's own module graph), so a script's other engine imports share it.
-export async function loadEngine({ fillUnder = false, sizing, sizedTrials = null, retireNowBuild = false, patches = null } = {}) {
+export async function loadEngine({ fillUnder = false, sizing, sizedTrials = null, retireNowBuild = false, acaRetryMode = null, patches = null } = {}) {
   if (!pinned) pinClock();
   pinned = true;
   if (fillUnder && patches) throw new Error('loadEngine: fillUnder and patches together');
@@ -119,7 +120,7 @@ export async function loadEngine({ fillUnder = false, sizing, sizedTrials = null
   const sizingOn = sizing === undefined ? !testHooks.testConvSizingOff : sizing;
   if (currentYear !== 2026) throw new Error(`tax year ${currentYear}, expected 2026 (clock not pinned)`);
   const NO_MAPS = Object.freeze({ rothBracketByAge: null, withdrawalMixByAge: null, rothAmountByAge: null });
-  const TEST = Object.freeze({ ...NO_TEST, convSizingOff: !sizingOn, sizedTrials, retireNowBuild: retireNowBuild === true });
+  const TEST = Object.freeze({ ...NO_TEST, convSizingOff: !sizingOn, sizedTrials, retireNowBuild: retireNowBuild === true, acaRetryMode });
   const ctxOf = (inputs, { planMode = 'off', plan = null, overrides = NO_MAPS } = {}) =>
     newRunContext({ inputs, taxYear: currentYear, taxFactors: null, plan, planMode, overrides, stats: US_STATS, test: TEST });
   const run = (ctx) =>
