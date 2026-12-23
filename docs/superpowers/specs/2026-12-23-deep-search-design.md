@@ -111,10 +111,28 @@ kept. Each makes at most 4 passes, 2,500 runs, and ends at a pass that changes n
 
 ## Not in this change
 
-- **Turning "Tax-aware withdrawal order" on by default for households that don't convert.** With the start search on Thorough, the
-  setting alone gave a better plan in 21 of 48 of them (19 by over 0.5%, up to 16.7%), at tens of milliseconds, with nothing to press. It may be worth more than Deep, but it changes
-  default plans, so it needs its own measurement, history check and decision.
+- **Turning "Tax-aware withdrawal order" on by default.** A review measured it (2026-12-23; 600 random and 768 grid households) and
+  advises against it: much of the gain depends on the heirs' tax rate (next section), it raises lifetime tax and healthcare in a third
+  of the changed plans that don't convert and in over half of those that do, and it doesn't improve survival in market history.
 - A history check on Optimize itself: 11 of the 87 plans it improves have a lower typical market result.
+
+## The heirs' tax rate decides much of this
+
+The end value taxes the traditional money left at death as heirs' income, in ten yearly slices on top of the last year's income, and passes
+brokerage money untaxed. So a plan can score higher by paying more tax in life to leave less traditional money. One household gains
+13.4% from the withdrawal order that way: $112,728 more lifetime tax and healthcare, and $359,107 less heirs' tax (36.0% down to 28.5%).
+
+The same plans at a flat heirs' rate (65 random households; plans worth more / less than the one they replace, today's dollars):
+
+| Heirs' rate | Optimize against Thorough, 37 | Polish against Optimize, 33 |
+|---|---|---|
+| 0% | 13 / 24 | 20 / 13 |
+| 12% | 20 / 17 | 21 / 12 |
+| 22% | 32 / 5 | 27 / 6 |
+| 32% | 37 / 0 | 31 / 2 |
+
+Below about 22%, a good part of what Deep, and Optimize today, finds is not a gain for this family. A heirs' tax rate the user can set would
+make every search, the automatic plan included, aim at the right target. It is already listed as a possible follow-up of the validation.
 
 ## Limits of the measurements
 
@@ -126,5 +144,4 @@ households. The history check is on the same history it would be judged by, so i
 1. **Where:** in the Plan optimizer card (recommended), or as a third level beside Thorough that makes each edit wait?
 2. **History check:** offer the deeper plan only when it does no worse in market history (recommended), or always offer it and show the
    comparison?
-3. **Order of work:** measure the withdrawal-order default first (recommended: possibly a larger gain, for everyone, with no wait), or
-   build Deep first?
+3. **Order of work:** add the heirs' tax rate as an input first (recommended: Deep then searches for the right thing), or build Deep first?
