@@ -197,3 +197,15 @@ guardrails: one down by over 0.1%, -0.158%, none reported earlier).
 One new unresolved year in 7,163 historical cycles (2 -> 3; a Pennsylvania couple at 64, no try in that year): the existing slow
 convergence, reached from a different start. It misses R5 by the letter.
 
+
+### Checkpoint B: final results (2026-12-23)
+
+| Check | Result |
+|---|---|
+| `npm test` on the final code | all passed: build 1, guards 32, Vitest 1, checks 57, UI snapshots 1 |
+| `npm run test:ui` | 64 of 66; `test_chart_fullscreen.js` and `test_sankey.js` fail the same way on the code before this change (the test browser refuses to resize a full-screen window) |
+| New suite | 12 tests, 110 checks: alone, shuffled, and on Node 24 as well as 22 |
+| Snapshots | 19 of 587 US scenarios and one US UI surface updated; no run-out age moved; Canada exact |
+| Owner's decisions | slower planning accepted; the wider sample's rare earlier cases accepted |
+
+The pull request opens when the owner says so; the owner merges.
