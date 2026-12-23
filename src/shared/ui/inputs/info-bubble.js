@@ -57,7 +57,9 @@
       if (infoBubbleBtn && !infoBubble.contains(e.target)) closeInfoBubble(false);
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && infoBubbleBtn) closeInfoBubble(true);
+      if (e.key !== 'Escape' || !infoBubbleBtn) return;
+      closeInfoBubble(true);
+      e.preventDefault(); // this Escape is used up: a bubble open in the wizard closes alone (wireWizardDismiss)
     });
     // Close on scroll only once the button has actually moved — a browser can
     // fire a stray scroll event right after a tap (focus/scroll-into-view) that

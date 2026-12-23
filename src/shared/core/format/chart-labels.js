@@ -1,0 +1,56 @@
+// The projection chart's words and label places: the three retirement-date lines, the retirement markers and the line ends
+
+  // The plan's own line, with its retirement ages: "Your plan (55 / 58)", or "Your plan (55)" for one person.
+  export function planLineLabel(s) {
+    return s.singlePerson ? `Your plan (${s.retireAgeA})` : `Your plan (${s.retireAgeA} / ${s.retireAgeB})`;
+  }
+
+  // A comparison line that asks for retirement `years` later or earlier (`word`); `moved` holds the years each partner's age
+  // really moved, which the limits (today's age, 70) can cut short.
+  export function shiftLineLabel(years, word, moved) {
+    const text = (n) => `${n} year${n === 1 ? '' : 's'} ${word}`;
+    if (moved.every((m) => m === 0)) return `No ${word} date possible`;
+    if (moved.every((m) => m === moved[0]) && Number.isInteger(moved[0])) return text(moved[0]);
+    return `Up to ${text(years)}`;
+  }
+
+  // Where the retirement markers' labels go. marks: one or two { x, width } (the line's x and the label's text width);
+  // left / right: the plot's edges. Returns { side: 'right' | 'left', row, left } for each: beside its own line (GAP px off it),
+  // off the other line and the other label where there is room, on a second row where there is not.
+  const GAP = 5;
+  export function placeMarkerLabels(marks, { left, right }) {
+    const spots = (m) =>
+      [0, 1].flatMap((row) => [
+        { side: 'right', row, left: m.x + GAP },
+        { side: 'left', row, left: m.x - GAP - m.width },
+      ]);
+    const own = (s, m) => (s.left < left || s.left + m.width > right ? 1000 : 0) + s.row * 3 + (s.side === 'left' ? 1 : 0);
+    const crosses = (s, m, x) => (x > s.left - GAP && x < s.left + m.width + GAP ? 10 : 0);
+    const [a, b] = marks;
+    let best = null,
+      bestCost = Infinity;
+    for (const sa of spots(a)) {
+      for (const sb of b ? spots(b) : [null]) {
+        let cost = own(sa, a);
+        if (sb) {
+          const overlap = sa.row === sb.row && sa.left < sb.left + b.width + GAP && sb.left < sa.left + a.width + GAP;
+          cost += own(sb, b) + crosses(sa, a, b.x) + crosses(sb, b, a.x) + (overlap ? 1000 : 0);
+        }
+        if (cost < bestCost) {
+          bestCost = cost;
+          best = sb ? [sa, sb] : [sa];
+        }
+      }
+    }
+    return best;
+  }
+
+  // The y of each line-end label: at its line's end, moved the least that keeps the labels `gap` apart and inside top..bottom.
+  export function spreadLabels(ys, gap, top, bottom) {
+    const order = ys.map((y, i) => i).sort((i, j) => ys[i] - ys[j]),
+      out = ys.slice();
+    order.forEach((i, k) => (out[i] = Math.max(out[i], k ? out[order[k - 1]] + gap : top)));
+    for (let k = order.length - 1; k >= 0; k--)
+      out[order[k]] = Math.min(out[order[k]], k === order.length - 1 ? bottom : out[order[k + 1]] - gap);
+    return out;
+  }

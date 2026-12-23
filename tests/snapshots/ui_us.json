@@ -273,24 +273,24 @@
  },
  "surfaces": {
   "std default": {
-   "textHash": "938c2a8712d0c888",
-   "textLength": 35609,
+   "textHash": "79b080f9a7ea96c2",
+   "textLength": 35620,
    "projectionHash": "defeb90f1e3d76f3",
    "rowsHash": "a9a4984d741bf6ca",
    "histSuccess": "87%",
    "errors": []
   },
   "std R": {
-   "textHash": "d87f182e7ca82355",
-   "textLength": 34742,
+   "textHash": "11396e2591134147",
+   "textLength": 34762,
    "projectionHash": "828a9323fff66524",
    "rowsHash": "04803cff6aac1273",
    "histSuccess": "98%",
    "errors": []
   },
   "std R everything": {
-   "textHash": "b71f6952606879ba",
-   "textLength": 36637,
+   "textHash": "8e981bcbf33b850a",
+   "textLength": 36657,
    "projectionHash": "b0c50ff1da52cecb",
    "rowsHash": "97143f4eb7bcc748",
    "histSuccess": "92%",

@@ -6,13 +6,14 @@ import { ageAxisTicks, logTicks, niceTicks } from '../../core/format/charts.js';
 import { mode, state } from '../../core/store.js';
 import { plotPad } from './plot-pad.js';
 import { chartAxisColor, chartGridColor, chartZeroLineColor } from './chart-colors.js';
+import { drawRetirementMarkers } from './retirement-markers.js';
 
   // Renders a Monte Carlo run as a percentile "fan" (10-90 and 25-75 bands
   // plus a median line) rather than one line per path — with 500-2000 paths,
   // drawing every path individually would be unreadable and slow. Shares the
   // axis/gridline/log-scale logic with renderChart by design, kept as a
   // parallel implementation to avoid destabilizing that function.
-  // The last Monte Carlo draw's plot pads and y labels (__test_chartPads).
+  // The last Monte Carlo draw's plot pads and y labels (__test_chartPads) and its retirement markers (__test_chartMarks).
   export let lastMcDraw = null;
   export function renderMonteCarloChart(summary) {
     const canvas = document.getElementById('chart'),
@@ -93,7 +94,6 @@ import { chartAxisColor, chartGridColor, chartZeroLineColor } from './chart-colo
       ctx.fillStyle = fill;
       ctx.fill();
     };
-    lastMcDraw = { p, labels };
     drawBand('p90', 'p10', 'rgba(37,99,235,0.12)');
     drawBand('p75', 'p25', 'rgba(37,99,235,0.26)');
     ctx.beginPath();
@@ -105,28 +105,5 @@ import { chartAxisColor, chartGridColor, chartZeroLineColor } from './chart-colo
     ctx.strokeStyle = '#2563eb';
     ctx.lineWidth = 2.5;
     ctx.stroke();
-    const drawRetirementMarker = (chartAge, label, color, offset = 0) => {
-      if (chartAge < state.ageA || chartAge > maxAge) return;
-      const rx = x(chartAge);
-      ctx.save();
-      ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(rx, p.t);
-      ctx.lineTo(rx, h - p.b);
-      ctx.stroke();
-      ctx.restore();
-      ctx.fillStyle = color;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.fillText(label, rx + 2, p.t + 2 + offset);
-    };
-    drawRetirementMarker(state.retireAgeA, state.singlePerson ? 'Retire' : 'A retires', '#475569');
-    if (!state.singlePerson)
-      drawRetirementMarker(
-        state.ageA + (state.retireAgeB - state.ageB),
-        'B retires',
-        '#0e7490',
-        14,
-      );
+    lastMcDraw = { p, w, labels, markers: drawRetirementMarkers(ctx, { x, maxAge, p, w, h }) };
   }

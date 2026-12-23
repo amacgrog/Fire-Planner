@@ -3,6 +3,7 @@
 import { beginGroup, endGroup } from '../core/edits.js';
 import { state } from '../core/store.js';
 import { expandBanner } from './layout/collapsible-banners.js';
+import { keyboardUp } from './layout/layout-metrics.js';
 import { setMobileView } from './layout/mobile-view.js';
 import { isPhone } from './layout/phone-only.js';
 import { hideUndoToast } from './plans/undo.js';
@@ -16,7 +17,7 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
   const wizardOverlay = document.getElementById('wizardOverlay');
   // load-time: looks up a static element; reads nothing a statement writes.
   // Steps are the [data-wizard-step] panels in document order; each carries its own
-  // data-title and data-note (the "Step i of N" prefix is added here).
+  // data-title, data-note (the "Step i of N" prefix is added here) and data-label (its name in the step bar).
   const wizardSteps = Array.from(document.querySelectorAll('#wizardModal [data-wizard-step]'));
   let wizardStep = 1;
   // The element focused when #wizardBtn opened the wizard (on the phone, an item of the ⋯ menu).
@@ -28,6 +29,7 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     const active = document.activeElement;
     if (active && active.closest && active.closest('#wizardModal')) active.blur();
     wizardOverlay.classList.remove('open');
+    syncWizardToKeyboard();
     endGroup();
     // Opened from the phone's ⋯ menu (now closed, so the opener is hidden): the focus goes back to ⋯.
     if (isPhone() && wizardOpener && wizardOpener.closest && wizardOpener.closest('.topbar-actions')) {
@@ -35,9 +37,33 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     }
     wizardOpener = null;
   }
+  // The on-screen keyboard covers the layout viewport's bottom, so a centered overlay would leave the pinned Back / Next behind it.
+  // While it is up the open overlay takes the visual viewport's box (it moves: the page pans under the keyboard), and the box
+  // being typed in is scrolled clear of the pinned header and footer when the keyboard opens (reveal), not while the person scrolls.
+  function syncWizardToKeyboard({ reveal = false } = {}) {
+    const on = wizardOverlay.classList.contains('open') && keyboardUp(),
+      vv = window.visualViewport;
+    wizardOverlay.classList.toggle('wizard-keyboard', on);
+    wizardOverlay.style.top = on ? vv.offsetTop + 'px' : '';
+    wizardOverlay.style.height = on ? vv.height + 'px' : '';
+    if (!on || !reveal) return;
+    const modal = document.getElementById('wizardModal'),
+      active = document.activeElement;
+    if (!modal.contains(active) || active.closest('.wizard-actions')) return;
+    const box = active.getBoundingClientRect(),
+      over = box.bottom + 12 - modal.querySelector('.wizard-actions').getBoundingClientRect().top,
+      under = modal.querySelector('.wizard-head').getBoundingClientRect().bottom + 12 - box.top;
+    if (over > 0) modal.scrollTop += over;
+    else if (under > 0) modal.scrollTop -= under;
+  }
   function renderWizardStep() {
     wizardSteps.forEach((el, i) => (el.hidden = wizardStep !== i + 1));
     const current = wizardSteps[wizardStep - 1];
+    [...document.getElementById('wizardSteps').children].forEach((li, i) => {
+      li.classList.toggle('done', i + 1 < wizardStep);
+      if (i + 1 === wizardStep) li.setAttribute('aria-current', 'step');
+      else li.removeAttribute('aria-current');
+    });
     document.getElementById('wizardTitle').textContent = current.dataset.title;
     document.getElementById('wizardStepNote').textContent =
       `Step ${wizardStep} of ${wizardSteps.length} — ${current.dataset.note}`;
@@ -49,12 +75,22 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     // scrollTop carries over from whatever step was showing before. Without
     // this, clicking "Next" from partway (or all the way) down a long step
     // left the next step rendered already scrolled to that same position —
-    // often right at the bottom, since the Next button itself sits at the
-    // very end of the step. Reset on every step change (including the initial
+    // often right at the bottom. Reset on every step change (including the initial
     // open) so each step always starts at its own top.
     document.getElementById('wizardModal').scrollTop = 0;
   }
   export function wireWizard() {
+    document.getElementById('wizardSteps').append(
+      ...wizardSteps.map((step) => {
+        const li = document.createElement('li');
+        li.textContent = step.dataset.label;
+        return li;
+      }),
+    );
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => syncWizardToKeyboard({ reveal: true }));
+      window.visualViewport.addEventListener('scroll', () => syncWizardToKeyboard());
+    }
     // Every wizard input that proxies a sidebar control names it in data-wizard-mirror: a
     // change drives the real control with real input/change events, so all the existing
     // state, visibility and render logic runs once, from one source of truth.
@@ -115,7 +151,7 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
       if (e.target === wizardOverlay) closeWizard();
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeWizard();
+      if (e.key === 'Escape' && !e.defaultPrevented) closeWizard();
     });
     // Visible on every wizard step (unlike wizardBackBtn/wizardNextBtn/
     // wizardCloseBtn, which the wizardStep hidden-toggling logic above

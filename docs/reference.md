@@ -8979,3 +8979,13 @@ The today's-lifestyle nest egg moved to More results (three headline tiles). The
 "Currently funded" now reads the FIRE number, and Canada's counts the FHSA as the tile does. Still left out: income taxes,
 Social Security, pensions, and a home or loan that starts after the year. Detail: `docs/architecture/inputs-and-ui.md`,
 "Dashboard tiles and the safe withdrawal rate".
+
+## Wizard frame and chart labels: UI ideas Q9 to Q12 (2026-12-23; US V266, Canada V131)
+
+The wizard has a step bar and a pinned footer, its spending help is an info bubble, the retirement markers' labels sit beside their
+lines, and the ±1 / ±3 yr key reads "Your plan (55 / 55)", "3 years later", "3 years earlier" with a dash pattern per line.
+- *The keyboard*: a fixed overlay is laid out against the layout viewport, so a pinned footer lands behind the on-screen keyboard. The
+  open wizard takes the visual viewport's box while the keyboard is up. Checked with a faked viewport, not on a real phone.
+- *Escape*: the first info bubble inside the wizard showed that one Escape closed both the bubble and the wizard.
+- *"3 years later" can be untrue*: ages are held between today's age and 70, so the label counts the years really moved.
+Detail: `docs/architecture/inputs-and-ui.md`, "The projection's lines", "The retirement markers" and "First-run wizard".

@@ -3,12 +3,40 @@
 import { chartView, logScale } from '../../core/chart-prefs.js';
 import { compact } from '../../core/format/numbers.js';
 import { ageAxisTicks, displayValue, logTicks, niceTicks } from '../../core/format/charts.js';
+import { spreadLabels } from '../../core/format/chart-labels.js';
 import { marketScenarioWindows, unionWindows } from '../../core/format/market-scenario-text.js';
 import { state } from '../../core/store.js';
 import { scenarioSnapshot } from '../plans/market-scenario-snapshot.js';
+import { isPhone } from '../layout/phone-only.js';
 import { plotPad } from './plot-pad.js';
-import { chartAxisColor, chartGridColor, chartZeroLineColor, isDarkTheme } from './chart-colors.js';
+import { chartAxisColor, chartGridColor, chartInkColor, chartZeroLineColor, isDarkTheme } from './chart-colors.js';
+import { drawRetirementMarkers } from './retirement-markers.js';
 
+  // The space between the plot and the line-end labels, crossed by a short line from each line's end to its label.
+  const END_GAP = 12;
+  // Names each line at its right end (its series' endLabel), in the widened right pad; the labels are kept apart.
+  function drawEndLabels(ctx, series, valueFn, { y, p, w, h }) {
+    const ys = series.map((s) => y(valueFn(s.sim.rows.at(-1)))),
+      at = spreadLabels(ys, 16, p.t + 6, h - p.b - 6),
+      x0 = w - p.r;
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    series.forEach((s, i) => {
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x0, ys[i]);
+      ctx.lineTo(x0 + END_GAP - 3, at[i]);
+      ctx.stroke();
+      ctx.fillStyle = chartInkColor();
+      ctx.fillText(s.endLabel, x0 + END_GAP, at[i]);
+    });
+    ctx.restore();
+    return series.map((s, i) => ({ label: s.endLabel, y: at[i] }));
+  }
+  // series: { sim, color, label (the readout's), highlight (heavier, drawn on top), dash (a canvas dash pattern), endLabel (drawn
+  // at the line's end where the chart is wide: above 820 px and at least 640 px across) }.
   // opts.marketBand: shade the ages a running market scenario changes (the projection views pass it, the historical view does not).
   export function renderChart(series, valueFn = (r) => displayValue(r.total, r.year, r.cumFactor), opts = {}) {
     const canvas = document.getElementById('chart'),
@@ -36,7 +64,9 @@ import { chartAxisColor, chartGridColor, chartZeroLineColor, isDarkTheme } from 
     ctx.font = '12px Inter,system-ui';
     const ticks = logScale ? logTicks(floor, Math.pow(10, logMax)) : niceTicks(min, max, 5),
       labels = ticks.map((val) => compact(val)),
+      endLabels = !isPhone() && w >= 640 && series.every((s) => s.endLabel),
       p = plotPad(ctx, labels);
+    if (endLabels) p.r = END_GAP + Math.ceil(Math.max(...series.map((s) => ctx.measureText(s.endLabel).width))) + 2;
     const x = (age) => p.l + ((age - state.ageA) / (maxAge - state.ageA)) * (w - p.l - p.r);
     if (logScale) {
       y = (v) =>
@@ -84,7 +114,7 @@ import { chartAxisColor, chartGridColor, chartZeroLineColor, isDarkTheme } from 
       }
       ctx.restore();
     }
-    series.forEach(({ sim, color, highlight }) => {
+    const drawLine = ({ sim, color, highlight, dash }) => {
       ctx.beginPath();
       sim.rows.forEach((r, i) => {
         const px = x(r.age),
@@ -94,34 +124,18 @@ import { chartAxisColor, chartGridColor, chartZeroLineColor, isDarkTheme } from 
       ctx.strokeStyle = color;
       ctx.lineWidth = highlight ? 3 : 2;
       ctx.globalAlpha = highlight ? 1 : 0.8;
+      if (dash) ctx.setLineDash(dash);
       ctx.stroke();
+      ctx.setLineDash([]);
       ctx.globalAlpha = 1;
-    });
-    const drawRetirementMarker = (chartAge, label, color, offset = 0) => {
-      if (chartAge < state.ageA || chartAge > maxAge) return;
-      const rx = x(chartAge);
-      ctx.save();
-      ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(rx, p.t);
-      ctx.lineTo(rx, h - p.b);
-      ctx.stroke();
-      ctx.restore();
-      ctx.fillStyle = color;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.fillText(label, rx + 2, p.t + 2 + offset);
     };
-    drawRetirementMarker(state.retireAgeA, state.singlePerson ? 'Retire' : 'A retires', '#475569');
-    if (!state.singlePerson)
-      drawRetirementMarker(
-        state.ageA + (state.retireAgeB - state.ageB),
-        'B retires',
-        '#0e7490',
-        14,
-      );
-    // labels and view: the y labels drawn and the chart view it was drawn for (__test_chartPads).
-    lastChart = { series, valueFn, opts, x, y, p, w, h, maxAge, labels, view: chartView };
+    // The highlighted line last, so no other line covers it.
+    series.forEach((s) => !s.highlight && drawLine(s));
+    series.forEach((s) => s.highlight && drawLine(s));
+    const ends = endLabels ? drawEndLabels(ctx, series, valueFn, { y, p, w, h }) : [];
+    const markers = drawRetirementMarkers(ctx, { x, maxAge, p, w, h });
+    // labels and view: the y labels drawn and the chart view it was drawn for (__test_chartPads); markers and ends: the
+    // retirement markers and the line-end labels drawn (__test_chartMarks).
+    lastChart = { series, valueFn, opts, x, y, p, w, h, maxAge, labels, markers, ends, view: chartView };
   }
   export let lastChart = null;

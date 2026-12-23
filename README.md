@@ -122,7 +122,8 @@ keep separate data; use scenario export and import to move a plan between copies
   view on screen) has every year's income by source, withdrawals by account, conversions, spending by category, taxes,
   contributions and balances, and in the US each partner's IRA, 401(k), Roth IRA and Roth 401(k); the report adds a
   year-by-year cash-flow table, lifetime taxes and today's balances.
-- Chart views: retirement date ±1 or ±3 years, a 0–7% real return sweep, a historical backtest over 1928–2025 S&P
+- Chart views: your plan beside retiring 1 or 3 years later and earlier (named in the key and, on a wide screen, at the lines' ends;
+  solid, dashed and dotted, so they differ without color; the dashed upright lines mark each partner's retirement, or "Both retire"), a 0–7% real return sweep, a historical backtest over 1928–2025 S&P
   500, Treasury and CPI data, and a Monte Carlo view built from 5-year blocks of the same history; the home's value
   follows each run's inflation.
 - A Cash flow chart view (money in by source, stacked, against spending and taxes each year) in three styles: Bars + lines,
@@ -144,7 +145,7 @@ keep separate data; use scenario export and import to move a plan between copies
 **Ease of use**
 - On a first visit, one card says the plan on screen is an example household (who they are, in one line), with "Enter your
   numbers" (the wizard) and "import a saved scenario"; the "Fill these in next" list appears after the first change.
-- A guided setup wizard in three steps (the basics, your balances with the Roth basis in the US, then "What are you trying to decide?", where the goals you tick turn on the matching feature and choose what the guidance card asks about first), a field search, short field descriptions with info bubbles, and summaries on collapsed
+- A guided setup wizard in three steps (the basics, your balances with the Roth basis in the US, then "What are you trying to decide?", where the goals you tick turn on the matching feature and choose what the guidance card asks about first), with the named steps, the close button and Back / Next always in view, a field search, short field descriptions with info bubbles, and summaries on collapsed
   sections. The inputs are in eleven sections, each an icon on a rail down the left edge: Profile, Timeline, Income, Spending,
   Housing, Assets, Markets, Benefits, Strategy, Survivor and Scenarios (hover or focus an icon for its name and a line on
   what each of its groups is set to). A click opens that section in a panel docked beside the results, one section at a

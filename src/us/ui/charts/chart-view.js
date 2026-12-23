@@ -5,6 +5,7 @@ import { pct } from '../../../shared/core/format/numbers.js';
 import { assignChartShiftMode, chartGapPartner, chartShiftMode, chartView, mcPathCount } from '../../../shared/core/chart-prefs.js';
 import { runHistoricalCycles, monteCarloSummary, simulate, simulateAtRealCagr } from '../../../shared/core/projection/simulate.js';
 import { stateContextFor } from '../../../shared/ui/results/state-context.js';
+import { planLineLabel, shiftLineLabel } from '../../../shared/core/format/chart-labels.js';
 import { cagrColors } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
 import { scenarioSnapshot } from '../../../shared/ui/plans/market-scenario-snapshot.js';
@@ -193,7 +194,7 @@ import { updateChartGapPartnerButtons, updateChartShiftModeButtons } from './cha
       // are toggled/edited after 'gap' was already selected.
       const gapMode =
         chartShiftMode === 'gap' && !state.singlePerson && state.retireAgeA !== state.retireAgeB;
-      let early, late, earlyLabel, lateLabel, ariaSuffix, note;
+      let early, late, earlyLabel, lateLabel, earlyEnd, lateEnd, ariaSuffix, note;
       if (gapMode) {
         // Which partner moves: an explicit pick (chartGapPartner) sticks
         // regardless of who's actually earlier; with no explicit pick yet,
@@ -241,18 +242,22 @@ import { updateChartGapPartnerButtons, updateChartShiftModeButtons } from './cha
           autoNote = chartGapPartner ? '' : ' (currently the earlier of the two)';
         earlyLabel = `${movingLabel} → ${closerAge} (closer)`;
         lateLabel = `${movingLabel} → ${fartherAge} (farther)`;
+        earlyEnd = 'Closer';
+        lateEnd = 'Farther';
         ariaSuffix = `for ${movingLabel} retiring up to ${label} earlier or later, while ${fixedLabel} stays fixed at retirement age ${fixedAge}`;
         note = `Only ${movingLabel}'s date moves${autoNote}; ${fixedLabel}'s stays fixed at retirement age ${fixedAge}.`;
         if (closerYrs < yrs)
           note += ` "Closer" stops at ${closerYrs} yr${closerYrs === 1 ? '' : 's'} here since that's as far as it can move before reaching ${fixedLabel}'s date.`;
       } else {
-        early = simulate(
-          Math.max(state.ageA, state.retireAgeA - yrs),
-          Math.max(state.ageB, state.retireAgeB - yrs),
-        );
-        late = simulate(Math.min(70, state.retireAgeA + yrs), Math.min(70, state.retireAgeB + yrs));
-        earlyLabel = `Both −${label}`;
-        lateLabel = `Both +${label}`;
+        const earlyA = Math.max(state.ageA, state.retireAgeA - yrs),
+          earlyB = Math.max(state.ageB, state.retireAgeB - yrs),
+          lateA = Math.min(70, state.retireAgeA + yrs),
+          lateB = Math.min(70, state.retireAgeB + yrs),
+          moved = (a, b) => (state.singlePerson ? [a] : [a, b]);
+        early = simulate(earlyA, earlyB);
+        late = simulate(lateA, lateB);
+        earlyEnd = earlyLabel = shiftLineLabel(yrs, 'earlier', moved(state.retireAgeA - earlyA, state.retireAgeB - earlyB));
+        lateEnd = lateLabel = shiftLineLabel(yrs, 'later', moved(lateA - state.retireAgeA, lateB - state.retireAgeB));
         ariaSuffix = `${label} apart`;
         note = state.singlePerson
           ? ''
@@ -263,24 +268,19 @@ import { updateChartGapPartnerButtons, updateChartShiftModeButtons } from './cha
       titleEl.textContent = 'Total assets across retirement dates';
       subEl.textContent =
         `Investments + cash + home equity${state.otherAssets.length > 0 ? ' + other assets' : ''}, after projected spending and estimated federal and state income tax.`;
-      // Legend, hover-tooltip line order, and canvas draw order all follow
-      // the same top-to-bottom convention as the CAGR sweep: the "+N"/
-      // "Farther" line (later retirement — generally the higher line, more
-      // compounding time before withdrawals start) listed first, "Selected"
-      // in the middle, and the "-N"/"Closer" line (earlier retirement,
-      // generally the lower line) listed last — so the order on screen
-      // reads top-to-bottom the same way the lines themselves typically
-      // stack, rather than the reverse.
-      legend.innerHTML = `<span><i class="swatch late"></i><span>${lateLabel}</span></span><span><i class="swatch"></i><span>Selected dates</span></span><span><i class="swatch early"></i><span>${earlyLabel}</span></span>`;
+      // The legend and the readout list the plan first, then the later and the earlier dates ("farther" and "closer" when one
+      // partner is fixed); the lines differ by dash and weight as well as color, and the swatches repeat the dashes.
+      const planLabel = planLineLabel(state);
+      legend.innerHTML = `<span><i class="swatch plan"></i><span>${planLabel}</span></span><span><i class="swatch late"></i><span>${lateLabel}</span></span><span><i class="swatch early"></i><span>${earlyLabel}</span></span>`;
       noteEl.textContent = note;
       canvas.setAttribute(
         'aria-label',
         `Projected total assets by age for three retirement dates, ${ariaSuffix}`,
       );
       renderChart([
-        { sim: late, color: '#0e9f9a', label: lateLabel },
-        { sim: selected, color: '#2563eb', highlight: true, label: 'Selected' },
-        { sim: early, color: '#d97706', label: earlyLabel },
+        { sim: selected, color: '#2563eb', highlight: true, label: 'Your plan', endLabel: 'Your plan' },
+        { sim: late, color: '#0e9f9a', dash: [10, 5], label: lateLabel, endLabel: lateEnd },
+        { sim: early, color: '#d97706', dash: [3, 4], label: earlyLabel, endLabel: earlyEnd },
       ], undefined, { marketBand: true });
     }
   }

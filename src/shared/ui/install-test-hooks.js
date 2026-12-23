@@ -271,6 +271,16 @@ import { lastCashFlow } from './charts/cash-flow-chart.js';
       mc: lastMcDraw && { ...lastMcDraw.p, labels: lastMcDraw.labels },
       cashFlow: lastCashFlow && { ...lastCashFlow.pad, labels: lastCashFlow.labels },
     });
+    // What the last projection (or historical) and Monte Carlo draws put on the canvas besides the lines: the retirement markers
+    // { label, x, left, top, width }, the plot's edges, and the projection's line-end labels and dash patterns.
+    window.__test_chartMarks = () => {
+      const edges = (d) => ({ markers: d.markers, left: d.p.l, right: d.w - d.p.r });
+      return {
+        projection: lastChart && { ...edges(lastChart), view: lastChart.view, ends: lastChart.ends,
+          lines: lastChart.series.map((s) => ({ label: s.label, dash: s.dash || null, highlight: !!s.highlight })) },
+        mc: lastMcDraw && edges(lastMcDraw),
+      };
+    };
     // The cash-flow chart's parts for row i of the dashboard's run: raw, and in display dollars (the in / out and spendingBands values, conversion,
     // excessRmd, bondReserve, saleForTax and sepp72 through displayValue; rate is a ratio and stays as is).
     window.__test_cashFlowParts = (i) => {
