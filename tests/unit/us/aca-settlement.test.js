@@ -33,7 +33,7 @@ async function runOf(patch, mode = null) {
 }
 const sum = (trace, k) => trace.reduce((s, t) => s + t[k], 0);
 
-it.fails('the first year with no conversions settles under the line, at the credited premium', async () => {
+it('the first year with no conversions settles under the line, at the credited premium', async () => {
   const off = await runOf({ ...HH1, rothConvEnabled: false }, 'off'), on = await runOf({ ...HH1, rothConvEnabled: false });
   const line = on.line(1, 0);
   c.expect(off.rows[0].magiProxy > line).toBe(true); // the premise: over the line without the try
@@ -42,14 +42,14 @@ it.fails('the first year with no conversions settles under the line, at the cred
   c.expect(Math.abs(on.rows[0].healthcare - on.net(on.rows[0].magiProxy, 1, off.rows[0].healthcare, 0)) <= 1).toBe(true);
 });
 
-it.fails('no premium jump between spending x0.95 and x1.05', async () => {
+it('no premium jump between spending x0.95 and x1.05', async () => {
   for (let k = -10; k <= 10; k++) {
     const r = await runOf({ ...HH1, rothConvEnabled: false, spending: 60000 * (1 + k * 0.005) });
     c.expect(r.rows[0].magiProxy <= r.line(1, 0), `spending ${k * 0.5}%`).toBe(true);
   }
 });
 
-it.fails('the 22% fill of the first year stops at the line', async () => {
+it('the 22% fill of the first year stops at the line', async () => {
   const off = await runOf(HH1, 'off'), on = await runOf(HH1);
   c.expect(off.rows[0].magiProxy > off.line(1, 0)).toBe(true); // the premise
   c.expect(on.rows[0].magiProxy <= on.line(1, 0)).toBe(true);
@@ -57,7 +57,7 @@ it.fails('the 22% fill of the first year stops at the line', async () => {
   c.expect(on.rows[0].healthcare < off.rows[0].healthcare).toBe(true);
 });
 
-it.fails('a try that runs out of passes under the line is kept', async () => {
+it('a try that runs out of passes under the line is kept', async () => {
   // the damped steps end $1.09 apart at 57 (the Fable review, 2026-12-23): the forced pick re-runs the try's best pass
   const patch = gridOf('mfj', 52, 1500000, 300000, 60000, false);
   const off = await runOf(patch, 'off'), on = await runOf(patch);
@@ -69,7 +69,7 @@ it.fails('a try that runs out of passes under the line is kept', async () => {
   c.expect(on.rows[i].healthcare < off.rows[i].healthcare).toBe(true);
 });
 
-it.fails('a year after a large conversion is tried although its estimate is far over the line', async () => {
+it('a year after a large conversion is tried although its estimate is far over the line', async () => {
   const patch = gridOf('mfj', 52, 1500000, 2000000, 60000, true);
   const off = await runOf(patch, 'off'), on = await runOf(patch);
   // a year whose estimate starts more than twice its premium over the line (last year's draw), kept under it by the try
@@ -87,7 +87,7 @@ const DRY = [
   ['a couple of 52', gridOf('mfj', 52, 1500000, 300000, 60000, false)], ['a rich couple of 52', gridOf('mfj', 52, 500000, 2000000, 60000, true)],
   ['a parent', gridOf('hoh', 52, 500000, 300000, 60000, true)], ['self-employed', SELF],
 ];
-it.fails('a failed try leaves the year as it was: the dry run is the off run, row for row', async () => {
+it('a failed try leaves the year as it was: the dry run is the off run, row for row', async () => {
   let tries = 0;
   for (const [name, patch] of DRY) {
     const off = await runOf(patch, 'off'), dry = await runOf(patch, 'dry');
@@ -122,7 +122,7 @@ it('a year that finds its own way under the line is not tried', async () => {
   c.expect(seen > 0).toBe(true);
 });
 
-it.fails('Medicaid expansion and self-employment: every kept year is under the line at its own premium', async () => {
+it('Medicaid expansion and self-employment: every kept year is under the line at its own premium', async () => {
   let kept = 0;
   for (const [patch, size] of [[{ ...HH1, stateTax: 'ny' }, 1], [HH2, 2], [SELF, 1]]) {
     const on = await runOf(patch), off = await runOf(patch, 'off');
@@ -154,7 +154,7 @@ it('the plan phases replay a tried year exactly', async () => {
     c.expect(hooks.testHooks.replayMismatch).toBe(0);
     c.expect(hooks.testHooks.replayCheckedForced + hooks.testHooks.replayCheckedR6 + hooks.testHooks.replayCheckedSeedP5 > 0).toBe(true);
   }
-  c.expect(tries >= 0).toBe(true);
+  c.expect(tries > 0).toBe(true); // the premise: applied years tried
 });
 
 it('choose and apply agree in the order phase, tries on, and dry is off there too', async () => {
@@ -188,4 +188,9 @@ it('historical paths: dry is off, and no more years end unresolved', async () =>
   }
   c.expect(res.dry.out).toStrictEqual(res.off.out);
   c.expect(res.null.unresolved <= res.off.unresolved).toBe(true);
+});
+
+afterAll(({}, suite) => {
+  if (suite.tasks.some((t) => t.mode === 'skip')) return;
+  expect(c.total).toBe(100);
 });

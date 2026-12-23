@@ -687,6 +687,8 @@ it('the probe keeps a year under the line when its no-conversion MAGI is under i
     const w = await pickedWorld();
     // the brake off (S3 Task 8f): this case tests S3's planless run, the run the planning makes at the user's bracket
     (await w.load('us/core/test-hooks.js')).assignAcaBrakeOff(true);
+    // ACA settlement (2026-12-23): the household was picked for its over-the-line year, which the under-the-line try now settles under, so it is pinned without the try (ctx.test.acaRetryMode 'off')
+    (await w.load('us/core/test-hooks.js')).assignAcaRetryMode('off');
     if (probeOff) (await w.load('us/core/test-hooks.js')).assignAcaProbeOff(true);
     await w.setState({ ...base, lumpExpenses });
     const { fplForHousehold } = await w.load('us/core/healthcare/aca.js');
@@ -754,7 +756,7 @@ it.each([true, false])('a year truly over the line computes the S3 row after one
   if (sw) expect(on.trace.some((t) => t.acaProbes > 0)).toBe(true); // the premise: the probe fired
   expect(off.trace.every((t) => t.acaProbes === 0)).toBe(true);
   expect(on.rows).toStrictEqual(off.rows);
-  expect(on.trace.map((t) => t.passes)).toStrictEqual(off.trace.map((t, i) => t.passes + on.trace[i].acaProbes));
+  expect(on.trace.map((t) => t.passes)).toStrictEqual(off.trace.map((t, i) => t.passes + on.trace[i].acaProbes + on.trace[i].acaTryPasses)); // (acaTryPasses: the failed under-the-line tries)
 });
 
 // S3 Task 8d, two returns (ruling 19 per return, ruling 2): a return over its own line only because the conversion lifts it keeps its

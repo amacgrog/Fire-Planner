@@ -202,8 +202,21 @@ Related: [engine.md](engine.md), [self-employment.md](self-employment.md), [us-h
       twins). Counted, not fixed, and accepted by the owner (2026-11-02, PR 3 ruling 29): guard on, 9 scan-grid years (4 in
       `conversion_sizing`'s grid), each losing $9,884-$9,983 of credit (a lower bound: smooth `single 58; 500k; 300k; 60k` is the
       same class outside that list), every one with a stay-under or a `'none'` elsewhere in its plan; guard off 0 (the brake, below).
-      Follow-up: an ambiguity band (keep the cap while the probe's no-conversion MAGI is over the line by less than the premium
-      difference's draw), measured before adoption.
+      Since the ACA settlement (2026-12-23) such a year is tried under the line first, below; what is left is a year the try cannot
+      reach (two returns, the guard off).
+    - *The under-the-line try (ACA settlement, owner 2026-12-23; `docs/superpowers/specs/2026-12-23-aca-settlement-design.md`).* A year
+      converting nothing can settle both over the household's line at the full premium and under it at the credited one. Where the
+      engine would accept "over" (the probe about to set the bit, or a phase about to end: `canTryUnder`), the phase runs again once
+      from estimates $2 under the line (gains down first, then the traditional draw), `acaShown` 0 and 8 passes of its own. Kept: it
+      converges with a realized MAGI at or under the line, or runs out of passes there with no 162(l) search due (the forced pick then
+      takes the best pass of the try's own log). Failed: a pass converting nothing realizes over the line, or any other end; the saved
+      estimates, holds, `acaShown`, secant pair, log and pass index go back, so the year gives the doubles it gives without the try. A
+      try that started at the probe goes back to the state after the probe; one that started at a phase's end repeats that pass.
+      The bound on starting (realized MAGI over the line by less than the healthcare charged, twice it on an unconverged pass) only
+      saves time: a kept try needs the premium difference to bring the year back. `acaRetry` (0 / 1 / 2) is reset at every phase start but
+      the `seHeld` switch and is not carried by the records: a record holds the kept pass's estimates and `acaShown`, and a replay never
+      tries. Not tried: two returns, the guard off (the brake), the probe off, a held 162(l) deduction. `ctx.test.acaRetryMode` `'off'`
+      never tries, `'dry'` fails every try (its rows are the off run's); the trace counts `acaTries`, `acaTryFails`, `acaTryPasses`.
     - *Guard off: the brake (S3 Task 8f, rulings 25-27).* With the cliff guard off (`acaBrake = !ctx.inputs.cliffGuardEnabled &&
       ctx.test.acaBrakeOff !== true`, a `const` of the run beside `probeOff`) the ceiling gets `acaShown: 0` on every pass, before
       the holds' gate and `acaProbeOff`, and the three probe flags are read as false (`ceilAcaProbe = !acaBrake && CEIL_OUT.acaProbe`,
@@ -267,12 +280,13 @@ Related: [engine.md](engine.md), [self-employment.md](self-employment.md), [us-h
     start: `naturalRec`); the sized phase (P1, a fresh start from the year's seeds) resets them to Infinity (choose/apply parity:
     apply's first phase of a sized year has no hold); the `seHeld` switch (S1) and the order phase start (P4) keep them (`// hold:
     kept`: the switch continues the phase from realized values that include the conversion's tax; in apply the order start builds no
-    `naturalRec`, so a record's holds would be stale). The year start (Y0) declares them; the update (U1) releases them; the probe
+    `naturalRec`, so a record's holds would be stale). The under-the-line try adds the record `underSaved` (W5), its
+    seed (T1: the holds kept, `// hold: kept`, `acaShown` 0) and its restore (T2, from `underSaved`). The year start (Y0) declares them; the update (U1) releases them; the probe
     sets `acaShown`'s bits (it is not a site: it changes no estimate and continues before the update).
   - *The guard and the replay check.* `tests/estimate_sites.js` (in `npm test`) parses `run-projection.js`: every `estTrad = ...`
     site assigns the three holds and `acaShown` (its `HOLDS`) or says `// hold: kept`, every object literal keyed `estTrad` lists
     them, every replay block sets
-    `replayRec` (the forced block `forcedPick`, the cap block `capPick`), and the counts are the table's (13 sites, 4 literals, 7
+    `replayRec` (the forced block `forcedPick`, the cap block `capPick`), and the counts are the table's (15 sites, 5 literals, 7
     replay blocks): a new site
     fails until the table and the guard change together. `ctx.test.replayCheck` (test-only, `window.__test_replayCheck`,
     `tests/replay_check.js`, not in `npm test`) compares, with `Object.is`, the holds and `acaShown` (against `seedShown` for a seed,

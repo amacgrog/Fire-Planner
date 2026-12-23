@@ -197,7 +197,11 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       // false, so the ACA line caps every marketplace year's conversion as before S3 (a year over the line converts 0). Not
       // `ctx.plan === null`: the planning's own runs at the user's bracket are planless with the guard on. Test-only
       // ctx.test.acaBrakeOff: the guard-off run as S3 left it (the planning's planless run).
-      acaBrake = !ctx.inputs.cliffGuardEnabled && testCtl.acaBrakeOff !== true;
+      acaBrake = !ctx.inputs.cliffGuardEnabled && testCtl.acaBrakeOff !== true,
+      // The ACA retry (the under-the-line try, at the pass's end below): off with the guard off (the brake) and, test-only, with the
+      // probe off (S3's doubles) or ctx.test.acaRetryMode 'off'; 'dry' runs every try and then fails it (the restore's test).
+      acaRetryOn = !acaBrake && !probeOff && testCtl.acaRetryMode !== 'off',
+      acaRetryDry = testCtl.acaRetryMode === 'dry';
     const phased = planMode === 'choose' || planMode === 'apply',
       intents = planMode === 'choose' ? {} : null,
       // Task 2g: per year the intent `choose` would hold if every met trial counted (the winner, else the `ok` trial with the
@@ -1060,6 +1064,11 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           irmaaHoldA = Infinity,
           irmaaHoldB = Infinity,
           acaShown = 0,
+          // The ACA retry: this phase's try (0 none yet, 1 running, 2 done: kept or failed) and the state it restores when it fails.
+          // Not carried by the records: a record holds the kept pass's estimates and acaShown, a replay never tries, and every phase
+          // starts at 0.
+          acaRetry = 0,
+          underSaved = null,
           secHold = NaN,
           secHoldA = NaN,
           secHoldB = NaN,
@@ -2099,7 +2108,19 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // runs at the same index inside the budget, and each probe sets a clear bit, so a phase probes at most twice. Where an IRMAA
         // hold sits under the ACA cap (a household of four or more at 63-64) the release has priority and the next pass probes.
         // With the guard off (the brake, Task 8f) the probe flags read false, so it never runs: the ACA line keeps its cap all year.
-        if (ceilRead && conversionAmount === 0 && !released && !forcedPass && !capPass && !replaying && (ceilAcaProbe || ceilAcaProbeA || ceilAcaProbeB)) {
+        // The ACA retry (docs/architecture/magi-iteration.md, "The under-the-line try"): near the line a year that converts nothing can
+        // settle over it at the full premium and under it at the credited one. Where the engine would accept "over" (the probe about to
+        // set the bit, or the phase about to end), the phase is run again once, seeded $2 under the line. canTryUnder: this pass
+        // converted nothing, estimated and realized a MAGI over the household's line (the realized one by less than the healthcare
+        // charged on a converged pass, past which no premium difference brings it back; by less than twice it on an unconverged one, whose
+        // draws still follow a far estimate; never bounded by the estimate, which a year after a large conversion starts far too high), and the gains and the traditional draw can carry the whole step down. tryOver: a try's pass converting nothing
+        // realized a MAGI over the line at a credited price, so no lower income fits either: the try has failed.
+        const canTryUnder = acaRetryOn && acaRetry === 0 && usesMagiEstimate && conversionAmount === 0 && !released && !forcedPass && !capPass && !replaying && !seHeld && !twoReturns
+            && preConvMagi > ceilAcaLine && realizedPre > ceilAcaLine && realizedPre - ceilAcaLine < (unconverged ? 2 : 1) * healthcare && estGain + estTrad >= preConvMagi - (ceilAcaLine - 2),
+          tryOver = acaRetry === 1 && conversionAmount === 0 && realizedPre > ceilAcaLine;
+        let tryUnder = false,
+          probed = false;
+        if (!tryOver && ceilRead && conversionAmount === 0 && !released && !forcedPass && !capPass && !replaying && (ceilAcaProbe || ceilAcaProbeA || ceilAcaProbeB)) {
           let shown = 0;
           if (ceilAcaProbe && realizedPre > ceilAcaLine) shown = 1;
           if (ceilAcaProbeA || ceilAcaProbeB) {
@@ -2112,10 +2133,11 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             if (logged) passLog.pop();
             phasePass--;
             acaProbes++;
-            continue;
+            if (!canTryUnder) continue;
+            tryUnder = probed = true;
           }
         }
-        if ((unconverged || released) && !forcedPass && !capPass && !replaying && phasePass < MAGI_ITER_MAX - 1) {
+        if ((unconverged || released) && !tryUnder && !tryOver && !forcedPass && !capPass && !replaying && phasePass < MAGI_ITER_MAX - 1) {
           // Damp after a few passes so a step in the subsidy schedule near the
           // 400%-FPL cliff can't make the estimate flip-flop between two values; S3 Task 8c (ruling 17): not on a pass of a year whose
           // premium is priced off the estimate charged the same premium (within PREMIUM_SAME_TOL) as the pass before it (below).
@@ -2240,6 +2262,56 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             estInhB += w * (inhRealB - estInhB);
           }
           if (yearSplit !== null) estShareA += w * (profile.ownerShareA - estShareA);
+          continue;
+        }
+        if (acaRetry === 1) {
+          // The try's end, before the 162(l) search and the forced pick can see its passes. Kept: it converged with a realized MAGI at or
+          // under the line, or ran out of passes with the estimate there too (the forced pick below then takes the best pass of the
+          // try's own log), unless that would start a 162(l) search. Failed: the state before the try, exactly; after a probe that is
+          // the state the probe left, at a phase's end it is the last pass's inputs, and that pass repeats.
+          if (!tryOver && !acaRetryDry && realizedPre <= ceilAcaLine && (!unconverged || (preConvMagi <= ceilAcaLine && !profile.seAllowA && !profile.seAllowB))) acaRetry = 2;
+          else {
+            const was = underSaved;
+            estTrad = was.estTrad;
+            estGain = was.estGain;
+            estSeA = was.estSeA;
+            estSeB = was.estSeB;
+            estInhA = was.estInhA;
+            estInhB = was.estInhB;
+            estShareA = was.estShareA;
+            irmaaHold = was.irmaaHold;
+            irmaaHoldA = was.irmaaHoldA;
+            irmaaHoldB = was.irmaaHoldB;
+            acaShown = was.acaShown;
+            ({ secEst, secReal, secHc, secHold, secHoldA, secHoldB, secKept, phasePass, holdReleases, holdReleasesConverged, acaProbes, secKeptDrops } = was);
+            passLog.length = 0;
+            for (const p of was.log) passLog.push(p);
+            acaRetry = 2;
+            acaTryFails++;
+            acaTryPasses += iter - was.iter + was.repeat;
+            continue;
+          }
+        } else if (canTryUnder && !tryUnder) {
+          // the phase would end on this pass: a failed try repeats it, so it gives back its log entry and its index
+          if (logged) passLog.pop();
+          phasePass--;
+          tryUnder = true;
+        }
+        if (tryUnder) {
+          underSaved = { estTrad, estGain, estSeA, estSeB, estInhA, estInhB, estShareA, irmaaHold, irmaaHoldA, irmaaHoldB, acaShown, secEst, secReal, secHc, secHold, secHoldA, secHoldB,
+            secKept, phasePass, holdReleases, holdReleasesConverged, acaProbes, secKeptDrops, log: passLog.slice(), iter, repeat: probed ? 0 : 1 };
+          acaRetry = 1;
+          acaTries++;
+          // hold: kept (the IRMAA line a pass of this phase read still caps); the ACA bit is cleared: the try runs under the line
+          const cut = preConvMagi - (ceilAcaLine - 2),
+            gainCut = Math.min(estGain, cut);
+          estGain -= gainCut;
+          estTrad = Math.max(0, estTrad - (cut - gainCut));
+          acaShown = 0;
+          passLog.length = 0;
+          secEst = secReal = secHold = secHoldA = secHoldB = NaN;
+          secKept = false;
+          phasePass = -1;
           continue;
         }
         // E1c decisions 9, 10 and 12: the 162(l) search is needed by an unconverged year that has not switched (a held year is not
@@ -2787,6 +2859,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
                 capPick = null;
                 phaseUnresolved = false;
                 passLog.length = 0;
+                acaRetry = 0;
                 secEst = secReal = secHold = secHoldA = secHoldB = NaN;
                 secKept = false;
                 phasePass = -1;
@@ -3070,6 +3143,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
                 capPick = null;
                 phaseUnresolved = false;
                 passLog.length = 0;
+                acaRetry = 0;
                 secEst = secReal = secHold = secHoldA = secHoldB = NaN;
                 secKept = false;
                 phasePass = -1;
@@ -3151,6 +3225,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
               capPick = null;
               phaseUnresolved = false;
               passLog.length = 0;
+              acaRetry = 0;
               secEst = secReal = secHold = secHoldA = secHoldB = NaN;
               secKept = false;
               phasePass = -1;
@@ -3189,6 +3264,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
               capPick = null;
               phaseUnresolved = false;
               passLog.length = 0;
+              acaRetry = 0;
               secEst = secReal = secHold = secHoldA = secHoldB = NaN;
               secKept = false;
               phasePass = -1;
@@ -3323,6 +3399,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             capPick = null;
             phaseUnresolved = false;
             passLog.length = 0;
+            acaRetry = 0;
             secEst = secReal = secHold = secHoldA = secHoldB = NaN;
             secKept = false;
             phasePass = -1;

@@ -9,7 +9,7 @@
 //  (d) every block with `replaying = true;` restores estTrad and sets replayRec, the block with `forcedPass = true;` restores
 //      estTrad and sets forcedPick, and the block with `capPass = true;` (the cap pick, S2 Task 4b) restores estTrad and sets
 //      capPick (so a replay that restores through a helper fails);
-//  (e) the counts are the site table's (docs/architecture/magi-iteration.md, "The IRMAA tier holds"): 13 sites, 4 literals,
+//  (e) the counts are the site table's (docs/architecture/magi-iteration.md, "The IRMAA tier holds"): 15 sites, 5 literals,
 //      7 replay blocks, 1 declaration, 2 updates. A site added later fails here until the table and this guard change together.
 //
 //   node tests/estimate_sites.js [file]   (the file defaults to run-projection.js; the mutation self-test passes a scratch copy)
@@ -18,7 +18,7 @@ const path = require('path');
 const espree = require('espree');
 
 const FILE = path.resolve(process.argv[2] || path.join(__dirname, '../src/us/core/projection/run-projection.js'));
-const EXPECT = { sites: 13, literals: 4, replayBlocks: 7, declarations: 1, updates: 2 };
+const EXPECT = { sites: 15, literals: 5, replayBlocks: 7, declarations: 1, updates: 2 };
 const HOLDS = ['irmaaHold', 'irmaaHoldA', 'irmaaHoldB', 'acaShown'];
 
 const code = fs.readFileSync(FILE, 'utf8');

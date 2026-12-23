@@ -18,7 +18,7 @@ One small state per phase, `acaRetry`: 0 not tried, 1 running, 2 tried and faile
 - a phase would end (converged, or out of passes) on a pass that converted nothing.
 
 So a year that finds its own way under the line is never touched. Both need: guard on, household line (not two returns), a premium
-priced off the estimate, estimate and realized MAGI over the line, the *realized* MAGI by less than 2x the premium (not the estimate:
+priced off the estimate, estimate and realized MAGI over the line, the *realized* MAGI by less than the premium on a converged pass, 2x it on an unconverged one (not the estimate:
 after a year with a large conversion it is inflated by that conversion's tax), no 162(l) deduction held, not a forced pass, cap pick,
 replay or hold release.
 
@@ -136,3 +136,14 @@ Not taken: failing one pass sooner, on a pass whose realized MAGI *before its co
 can lift that figure, which is the case ruling 19 protects.
 
 Not settled there, so covered by the tests or the scan: 162(l), inherited draws, order phases, Medicaid-expansion states, history, Monte Carlo.
+
+## Build notes
+
+- *The bound (Task 2).* At a flat 2x, output-identical planning cost 14% (TX at 75) and 8% (TX at 100). Every kept try of the gap households
+  and the grid started within 0.85 of the premium difference; a flat 1x lost 2 kept years in 2,844 plain runs (an unconverged pass at 64 in CA
+  and NY). 1x converged / 2x unconverged gives the flat 2x's results on 2,844 plain runs and 153 plannings.
+- *Overhead (Task 2).* Runs: +0 to 2.4% (`bench_runs_interleaved.js`, tx, ca, ny and the split household). Planning, passes spent on failed
+  tries: TX 6.3% at 75 and 3.9% at 100, NY 1.4% and 0.9%, CA 0. TX at 75 is over the 5% gate: for the owner at Checkpoint A.
+- *Suites.* Nine cases had a premise that the try removes (their household was picked for an over-the-line year). They are pinned with
+  `acaRetryMode` `'off'`, as `retireNowBuild` pins older households; `conversion-plan`'s count moves because TX at 100's unsized plan is
+  now the better one.
