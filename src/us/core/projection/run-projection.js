@@ -1069,7 +1069,11 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           holdReleasesConverged = 0,
           // test-only (the trace, S3 Task 8d): the year's probe passes (every phase), and the secant pairs secKept dropped
           acaProbes = 0,
-          secKeptDrops = 0;
+          secKeptDrops = 0,
+          // test-only (the trace): the year's under-the-line tries, those that failed, and the passes the failed ones added
+          acaTries = 0,
+          acaTryFails = 0,
+          acaTryPasses = 0;
         let forcedPass = false;
         let forcedPick = null; // the passLog entry the forced pick re-ran (test-only: the trace's `picked` index)
         // Batch 5 follow-ups S2, Task 4b (the cap pick): a pass re-run at the cap of a year whose fill read the draw and that priced no
@@ -3638,6 +3642,10 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             acaShown,
             acaProbes,
             secKeptDrops,
+            // the ACA retry's counters (the under-the-line try)
+            acaTries,
+            acaTryFails,
+            acaTryPasses,
             convertible: convertibleTr,
             // S4 Task 10: the kept pass's pre-conversion MAGI, its room under the conversion ceiling and its 162(l) estimates (the
             // fill's seHealthA / seHealthB in the conversion block; `profile` holds the settled ones): the held kind's inputs
