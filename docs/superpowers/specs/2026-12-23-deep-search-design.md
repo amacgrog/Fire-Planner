@@ -1,7 +1,7 @@
 # Deep search in the Plan optimizer (US): design
 
-Date: 2026-12-23. Status: **draft, for the owner's decisions** (last section). No code yet. Depends on the ACA settlement change
-(branch `claude/aca-settlement-spec`): every figure here was measured with it.
+Date: 2026-12-23. Status: **draft, for the owner's decisions** (1 and 2 below). No code yet. Every figure here was measured with the
+ACA settlement change (PR #198, merged).
 
 ## What the owner asked for
 
@@ -144,4 +144,14 @@ households. The history check is on the same history it would be judged by, so i
 1. **Where:** in the Plan optimizer card (recommended), or as a third level beside Thorough that makes each edit wait?
 2. **History check:** offer the deeper plan only when it does no worse in market history (recommended), or always offer it and show the
    comparison?
-3. **Order of work:** add the heirs' tax rate as an input first (recommended: Deep then searches for the right thing), or build Deep first?
+3. **Order of work:** settled 2026-12-23: the owner saved the heirs' tax rate input for later (below).
+
+## Saved for later: a heirs' tax rate input (owner, 2026-12-23)
+
+Not specified yet. What a spec would start from:
+
+- Today `endTaxUS` (`src/us/core/cliff-plan/solver.js`) prices the traditional money left as ten yearly slices on top of the last year's own
+  return; heirs' own rates are not modeled. Its rate was 26% (grid) to 36% (random) at the median on the money the withdrawal order moves.
+- The input would be an optional flat rate; left empty, today's pricing. It would reach every plan choice (the automatic plan, Optimize, Deep), so
+  setting it re-plans, and saved plans made under another rate go stale.
+- To decide then: federal only or with state tax, and whether the withdrawal-order default is worth another look.
