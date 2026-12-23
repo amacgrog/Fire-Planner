@@ -9,7 +9,7 @@ valid too. A year where it is not valid gives today's doubles exactly.
 
 ## How it works (settled by reading the pass loop)
 
-One small state per phase, `acaRetry`: 0 not tried, 1 running, 2 tried and failed. All of it in the pass loop of
+One small state per phase, `acaRetry`: 0 not tried, 1 running, 2 done (kept, or failed and restored). All of it in the pass loop of
 `src/us/core/projection/run-projection.js`.
 
 **When it fires.** The prototype fired on any pass over the line. The build fires only where today's engine would accept "over":
@@ -204,8 +204,24 @@ convergence, reached from a different start. It misses R5 by the letter.
 |---|---|
 | `npm test` on the final code | all passed: build 1, guards 32, Vitest 1, checks 57, UI snapshots 1 |
 | `npm run test:ui` | 64 of 66; `test_chart_fullscreen.js` and `test_sankey.js` fail the same way on the code before this change (the test browser refuses to resize a full-screen window) |
-| New suite | 12 tests, 110 checks: alone, shuffled, and on Node 24 as well as 22 |
+| New suite | 12 tests, 110 checks (13 and 118 after the second review): alone, shuffled, and on Node 24 as well as 22 |
 | Snapshots | 19 of 587 US scenarios and one US UI surface updated; no run-out age moved; Canada exact |
 | Owner's decisions | slower planning accepted; the wider sample's rare earlier cases accepted |
 
 The pull request opens when the owner says so; the owner merges.
+
+### The second review (a fresh agent, 2026-12-23): ready to merge
+
+No correctness bug; the logs and the pinned tests judged sound. It measured what Checkpoint A could not bound: the try off against on **with the
+automatic plan applied**, 1,949 random households (spot-checked: four named households reproduced):
+
+| Households | n | plan's result moved | runs out or draws on the home earlier | later | end value down by over 1% |
+|---|---:|---:|---:|---:|---:|
+| no guardrails | 1,103 | 86 | 1 (73 -> 72; a search miss: the old plan still reaches 73) | 7 | 0 |
+| guardrails | 846 | 101 | 8 (about 1%) | 2 | 22 |
+
+With guardrails the premium saved trips a spending raise, so more is spent for some years and less is left; two of the 8 run out (at 85 and 102)
+where they ended with $14,166 and $45,301 before. Planning time over the whole sample: x1.009; the larger rises are specific to the gap households.
+
+Fixed from it: the two UI cases pinned without the try now use households that show the same thing as shipped; a new test holds a shipped plan's
+ACA stay-unders and sized years; the check count in `test-inventory.md`. `cliff-plan.md` needed no change (the solver and its rules are the same).

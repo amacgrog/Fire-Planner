@@ -338,11 +338,11 @@ function ok(desc, cond, detail) {
   // (sized at 8 ages); the same search (the three gap cases, life 75 / 90 / 100, own spending or $60k, bondYears 5 or 0) finds the
   // TX single keeping 10% with sizing at 75 and 90 (bondYears 5) and at 100 with bondYears 0: at 100, its own spending and no
   // reserve it keeps 10%, sized at 8 ages (irmaa1 / irmaa2 at 65-72), so only the reserve changes here.
+  // Since the ACA settlement (2026-12-23) that household keeps its 22% setting; the same search finds the TX single at 90 with its own
+  // spending and no reserve: it keeps 32%, sized at 9 ages.
   const tx = GAP_CASES.find((c) => /\(TX\)/.test(c.name));
   const sized = await page.evaluate((patch) => {
     window.__test_setBracketSearch(true);
-    // Pinned without the ACA settlement's under-the-line try (2026-12-23), with which this household's plan holds no sized years.
-    window.__test_setAcaRetryMode('off');
     const base = JSON.parse(JSON.stringify(window.__test_getState()));
     window.__test_replaceState({ ...base, ...patch, withdrawalMixEnabled: false, cliffGuardEnabled: true });
     window.__test_syncControls();
@@ -357,8 +357,7 @@ function ok(desc, cond, detail) {
       rowScore: row.score, kept: window.__test_runPlanMode({ planMode: 'apply', plan, endValue: true }).value,
       current: r.currentBracket,
     };
-  }, { ...tx.patch(100, 100), bondYears: 0 });
-  await page.evaluate(() => window.__test_setAcaRetryMode(null));
+  }, { ...tx.patch(90, 90), bondYears: 0 });
   ok('sized plan: keeps another bracket than the setting, with sized years', sized.bracket !== sized.from && sized.sizedAges > 0, sized);
   ok("sized plan: the card's baseline is the plan's bracket", sized.current === sized.bracket, sized);
   ok("sized plan: the cliff-plan row's end assets are the dashboard's", sized.rowEnd === sized.dashEnd, sized);

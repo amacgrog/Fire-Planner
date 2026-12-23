@@ -4,6 +4,7 @@
 // try that runs out of passes, the year after a large conversion, the identities (a failed try, the dry mode, a year that needs no
 // try), Medicaid expansion and self-employment, the plan phases with the replay check, and a historical path.
 // `ctx.test.acaRetryMode`: null (shipped), 'off' (never tries), 'dry' (every try runs, then is failed).
+import { createRequire } from 'node:module';
 import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
@@ -11,6 +12,7 @@ import { usPlan } from '../helpers/us-plan.js';
 import { makeCounter } from '../helpers/count.js';
 import { GAP_CASES, scanHouseholds } from '../helpers/scan-grid.mjs';
 
+const { PRE_STEP6_BOND } = createRequire(import.meta.url)('../../helpers/pre-step6-bond.js');
 const c = makeCounter();
 const HH1 = { ...GAP_CASES[0].patch(90, 90), acaEnhanced: false }; // 55, single, Texas, on the marketplace
 const HH2 = { ...GAP_CASES[2].patch(90, 90), acaEnhanced: false }; // a couple of 58, New York (Medicaid expansion)
@@ -184,6 +186,30 @@ it('choose and apply agree in the order phase, tries on, and dry is off there to
   c.expect(out.null.applied.map((r) => r.total)).toStrictEqual(out.null.chosen.map((r) => r.total));
 });
 
+it('as shipped, a plan still keeps ACA stay-unders and sized years', async () => {
+  const w = await world();
+  await w.setState({ ...PRE_STEP6_BOND, ...GAP_CASES[0].patch(90, 90), acaEnhanced: false, bondYears: 0 });
+  const { computeCliffPlan, runProjection } = await w.load('us/core/projection/run-projection.js');
+  const { STANDARD_MODE } = await w.load('us/core/projection/year-modes.js');
+  const { standardYearSource } = await w.load('shared/core/projection/year-sources.js');
+  const { fplForHousehold, acaNetCost } = await w.load('us/core/healthcare/aca.js');
+  const { state } = await w.load('shared/core/store.js');
+  const ctx = await w.ctx(),
+    { plan } = computeCliffPlan(ctx);
+  const ap = await w.ctx({ planMode: 'apply', plan });
+  const { rows } = runProjection(ap, { mode: STANDARD_MODE, source: standardYearSource(state), retireAgeA: state.retireAgeA, retireAgeB: state.retireAgeB });
+  const kept = Object.keys(plan.intents).filter((a) => plan.intents[a].kind === 'under' && plan.intents[a].line === 'aca400');
+  c.expect(kept.length > 0).toBe(true);
+  c.expect(plan.conv !== null && Object.values(plan.conv).some((t) => t !== 'none')).toBe(true);
+  for (const a of kept) {
+    const i = rows.findIndex((r) => r.age === Number(a)),
+      row = rows[i];
+    c.expect(/^stayed under ACA 400% line/.test(row.cliffChoice), `at ${a}`).toBe(true);
+    c.expect(row.magiProxy <= fplForHousehold(ctx, 1, i) * 4, `at ${a}`).toBe(true);
+    c.expect(Math.abs(row.healthcare - acaNetCost(ctx, row.magiProxy, 1, 1e9, i)) <= 1, `at ${a}`).toBe(true);
+  }
+});
+
 it('historical paths: dry is off, and no more years end unresolved', async () => {
   const res = {};
   for (const mode of [null, 'off', 'dry']) {
@@ -201,5 +227,5 @@ it('historical paths: dry is off, and no more years end unresolved', async () =>
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(110);
+  expect(c.total).toBe(118);
 });
