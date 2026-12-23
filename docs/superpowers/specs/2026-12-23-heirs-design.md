@@ -33,7 +33,7 @@ child in the 12% or 22% bracket pays much less, so today's planner converts more
 160 random households (99 converting, guardrails off, main at `4d4b3fc7`, a throwaway patch of the one line described below). Each plan is
 valued at the heirs' rate in its row, today's dollars. "Better" is by more than 0.1%.
 
-| Heirs' rate | Automatic plan made at that rate against today's: better / worse | Better by over 1% | Typical (median) gain where it moved | Best | Converted, all households |
+| Heirs' rate | Automatic plan made at that rate against today's: better / worse | Better by over 1% | Typical (median) gain where it moved | Best | Converted, the 99 households (future dollars) |
 |---|---:|---:|---:|---:|---:|
 | today's pricing | - | - | - | - | $50.9M |
 | 0% | 65 / 0 | 52 | $120,000 (2.2%) | 35% | $19.3M |
@@ -43,9 +43,14 @@ valued at the heirs' rate in its row, today's dollars. "Better" is by more than 
 | 32% | 26 / 4 | 5 | $14,000 (0.3%) | 3% | $49.8M |
 
 - **It matters most for heirs with low rates.** They are better off when less is converted. At 32% the plan is close to today's.
-- It is mostly a question for households that convert: 34 of the 37 plans that moved at 24%.
+- It is mostly a question for households that convert: 34 of the 37 plans that moved at 24%. The denominator is 116, not 160: 35 run out and the
+  rest leave little traditional money. The planner's own default household does not move, and on 192 households around the defaults 8 moved
+  at 24%, by 1.0% at most. With conversions off, the box mostly changes the after-tax figures shown.
 - No plan ran out or drew on the home earlier at any rate. The 4 worse at 32% are by 0.9% at most: the search is not exhaustive, so another target can
   lead it to a slightly lower end.
+- **With guardrails on it can backfire.** The same 160 with guardrails and the shipped bond settings: better / worse 44 / 6 at 0%, 39 / 5 at 12%, 23 / 5 at 22%,
+  19 / 3 at 24%, 18 / 7 at 32%. The worst ended 20% lower at its own rate (household 300023 at 22%: $2.38M against $2.99M). The search
+  took a path where guardrails raise spending and never tried today's plan. The check below closes this.
 - **Optimize moves more:** made at the heirs' rate it is better for 97 households at 0%, 84 at 12% and 46 at 24% (3 worse, by up to 1.5%). Used as it is today, at a 12% heirs'
   rate it is as often worse than the automatic plan (41) as better (41).
 - **Being a little off is cheap, being far off is not.** A plan made for 24% when the truth is 22% loses over 0.1% in 8 households, 0.6% at most. Made for
@@ -60,6 +65,7 @@ In the "Withdrawal & tax strategy" group, after "Cliff plan":
 - **Plan for heirs** (`heirsEnabled`, default `false`). Under it: "Values what you leave at your heirs' tax rate, not yours".
 - **Heirs' tax rate, %** (`heirsTaxPct`, default 24, 0 to 50), shown only while the box is checked. Under it: "Federal plus state, on inherited
   401(k)s and IRAs".
+- A whole number, as the brackets are. It joins the "Should I do Roth conversions?" and "What I leave behind" goal fields while the box is on.
 - The rate's info bubble: "Most heirs other than a spouse must empty an inherited 401(k) or IRA within 10 years, and pay income tax on it on top of their own
   income. Use the bracket they would be in with that added, plus their state's rate. 12% suits a lower earner, 22-24% most professionals, 32%
   or more a high earner; 0% if it goes to charity. Roth money is not taxed, and brokerage money and the home are counted without tax. Estate and
@@ -80,8 +86,13 @@ code below it is untouched. That one change reaches every user of the end value:
 | When to claim Social Security | `claim-search.js` |
 | Roth conversion bracket search | `computeRothOptimizer` |
 
+**Never worse than today's plan (new, decision 7).** While the box is on, the full planning also makes the plan at today's pricing, values it at the
+heirs' rate with one run, and keeps the better by `planCandidateBetter`. So checking the box never leaves heirs less, on the plan's own assumptions,
+than leaving it off. It roughly doubles the planning time while on: about 0.25 s more typical and 1.3 s at the 90th percentile (60 households, plain Node), in
+the deferred pass, not on each slider step. Optimize gets it through its starting plan.
+
 **The year-by-year estimate stays as it is.** `lambdaEstimate` guesses the future tax on a traditional dollar when the plan proposes each year's
-choices; the whole-plan ranking then decides. Feeding it the heirs' rate too (as its last-year sample) was measured and is left out: at 24%
+choices; the whole-plan ranking then decides. Feeding it the heirs' rate too (as its last sample) was measured and is left out: at 24%
 it moved 22 of the 160, 14 up and 8 down, typically by 0.2%. At 0% it found one household 27% more, which Optimize finds anyway.
 
 ### What changes on screen (box checked)
@@ -106,7 +117,9 @@ The three cards add one line while the box is checked: "After tax at your heirs'
 ### Other wiring
 
 `FIELDS` entries (both in the MCP tool), `defaults`, `normalizeState` (a clamp to 0-50, the default when junk), `monteCarloSeed` leaves both keys out by name (the
-rate never changes a market path). The field is a dollar-free percent. US only: Canada taxes the final return itself, so there is no heirs' rate to set.
+rate never changes a market path). The printed report's Key assumptions gain a row while on; README,
+the methodology card and the version badge are updated. While on, the state, the filing status and the federal rate what-if no longer move the tax on
+what is left. US only: Canada taxes the final return itself, so there is no heirs' rate to set.
 
 ## Tests and gates
 
@@ -115,14 +128,15 @@ rate never changes a market path). The field is a dollar-free percent. US only: 
 - Playwright: the box shows the field, changes the plan and `window.fireProjectionRows` on a household known to move, and undoes in one step; the
   three card lines; phone width.
 - **Gate:** every US and Canada snapshot of numbers is unchanged. Only the UI and saved-state baselines gain the two keys.
-- **Gate:** a committed scan script repeats the table above on the shipped code. At each rate the automatic plan never runs out or draws on
-  the home earlier than today's, and any household that ends lower at its own rate is listed; more than 5 of 160, stop and ask.
-- Planning time does not rise: a flat rate replaces two tax calculations.
+- **Gate:** a committed scan script repeats the table on the shipped code, with guardrails off and on, and reports lifetime spending beside the
+  end value. At each rate no automatic plan runs out or draws on the home earlier than today's, or ends lower at its own rate: 0 of 160, by the check above.
+- Planning time with the box off does not change; with it on, at most about double.
 
 ## Limits
 
 One flat rate: no brackets for a large inheritance, no split between heirs, no spouse or trust rules, no state or federal estate tax. The
-heirs' money is not grown after the plan ends. Default assumptions, random households without guardrails.
+heirs' money is not grown after the plan ends. The first table is random households without guardrails, on the bond settings from before Step 6 (2 reserve
+years, no glide or cap); the guardrails run uses the shipped ones.
 
 ## Overlap with other work
 
@@ -136,4 +150,6 @@ The 2027 tax-year branches (`claude/tax-year-2027`, `-states`, `-canada`) touch 
 3. **Default 24%** (recommended). It is close to right for heirs in the 22% and 24% brackets, and the user can change it.
 4. **Which figures change:** the table above (recommended).
 5. **Saved plans:** unchanged while off; re-judged when the box or the rate changes (recommended).
-6. **Spending more, or least lifetime tax, as a goal:** a separate later choice, not part of this (recommended).
+6. **Spending more, or least lifetime tax, as a goal:** a separate later choice, not part of this (recommended). The least-tax goal was on the card
+   before and was removed (V234); plans applied under it still load.
+7. **The never-worse check:** add it, for a slower re-plan while the box is on (recommended), or accept that a few plans end lower.

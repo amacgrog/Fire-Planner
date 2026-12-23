@@ -30,7 +30,7 @@ or an after-tax end value higher by more than 0.1%.
 | Idea | Better | By over 0.5% | Verdict |
 |---|---:|---:|---|
 | Optimize as it is, against Thorough | 59 | 44 | already shipped |
-| Polish Optimize's plan (below), against Optimize | about 45% (88 of 160 in the next table) | 54 of 160 | **build** |
+| Polish Optimize's plan (below), against Optimize | 55% (88 of 160 in the next table) | 54 of 160 | **build** |
 | A full plan from every bracket, the two best polished, against the polished plan | 9 of 69 converting | 1 | leave out: 5-7 s typical, up to 15 s and more |
 | Stay-under years alone, from Thorough's plan (32 households) | 1 | 0 | only as part of the polish |
 | Break near-ties by market history | not measured | - | already in the card as its two history goals |
@@ -50,18 +50,28 @@ always: the worst typical result fell 5.4%. With the check below, 57 of the 88 p
 
 ### Time
 
-The polish alone, three processes on four cores: converting households 3.0 s typical, 10.5 s at the 90th percentile, 23 s at most;
-others 1.2 / 4.3 / 6.1 s. Optimize adds about 1.5 s. Browsers and phones will be slower; the build measures them.
+An earlier run gave 3 s typical for converting households; it did not reproduce. On an unloaded machine (plain Node, 32 households, 24% rate):
+
+| | Typical | 90th percentile | Most |
+|---|---:|---:|---:|
+| The three polishes as prototyped | 4.6 s | 25 s | 53 s |
+| The one polish kept below | 2.6 s | 15 s | 32 s |
+| The whole wait with it: Optimize, polish, history check | 5 s | 25 s | 44 s |
+
+Browsers and phones will be slower; the build measures them.
 
 ## Design
 
 ### The card
 
-- A checkbox under the goals, off by default: **"Search deeper"**, with "Takes longer. Improves the plan a few years at a time, and checks it
-  against market history."
+- A checkbox under the goals, off by default: **"Search deeper"**, with "Takes longer. Improves the plan a few years at a time, and checks
+  the change against market history."
 - Shown for the "After-tax end value" goal only. The history goals keep their own search.
-- With it on, the search runs in slices like the history search, with "Improving the plan: N tried" and Stop. Stop drops the job with no
-  result, as today.
+- Not remembered: off on each load, and never in `state`. Optimize inside it uses the plan's own start-age level (Quick by default; the measurements used
+  Thorough, so the build measures Quick).
+- With it on, the search runs in slices like the history search (today the end-value search is one synchronous call), with "Improving the plan: N tried" and Stop. Stop during the
+  polish offers Optimize's plan, already found; earlier it drops the job. The result is stale when either `searchKey` or `historyKey` changes, since the history
+  check reads inputs the first leaves out. The test hooks can flush and step it, as for a history search.
 - The result shows the usual rates and gain. When the polish is refused by the history check, the card offers Optimize's plan and says
   "A deeper search found a plan worth more on your assumptions, but it did worse in market history."
 - Apply, Clear, staleness and the guard against the automatic plan stay as they are. The stored plan's shape does not change: every move
@@ -80,15 +90,19 @@ Moves, in ascending age:
 3. **Conversion targets, a run of 2, 3, 5 or 8 years** set together to none, 10, 12, 22 or 24%, or back to the plan's bracket.
 4. **Withdrawal order:** traditional first, or not, for one year or a run of 3 or 6; for couples filing two returns, whose money first.
 
-Three polishes run from the same start, as in the prototype: moves 1-3, move 4, and all four; the best by `bracketCandidateBetter` is
-kept. Each makes at most 4 passes, 2,500 runs, and ends at a pass that changes nothing. A household that doesn't convert skips 2 and 3.
+One polish runs, with all four moves. The prototype ran three from the same start (moves 1-3, move 4, all four): the last alone found all 88 of the
+better plans, 80 of them at full gain, in about half the time. It makes at most 4 passes, 2,500 runs, and ends at a pass that changes nothing. A
+household that doesn't convert skips 2 and 3. Trials that can't take effect are not run: orders only in years the engine can reorder, splits only in
+two-return years with no conversion, stay-unders only in years with that line.
 
 ### Rules it must keep
 
 - **Never worse than Optimize:** the polished plan replaces it only by `bracketCandidateBetter`, so it never runs out or draws on
   the home earlier than it, and Optimize's own rule holds that against the automatic plan.
 - **No plan names a year it doesn't follow.** A trial is refused when a line target falls back (as `lineFell`) or an added stay-under
-  is not met in its own row. The prototype checked only the first; the build re-measures with both.
+  is not met in its own row. Both apply
+  to what the polish adds or changes, not to what it inherits from Optimize. Orders and splits a year skipped are dropped from the plan it
+  returns if the run stays identical, else the trial is refused. With both refusals 60 of 160 still pass the history check at 24%, against 61.
 - **The history check:** the polished plan is offered only when, against Optimize's plan over every start year, it survives at least as many, and
   neither its median nor its worst-10% result is lower by more than 0.1%. With a market scenario on, or no full run of start years, the
   check can't run, so Search deeper is disabled with a reason.
@@ -107,15 +121,17 @@ kept. Each makes at most 4 passes, 2,500 runs, and ends at a pass that changes n
   budgets; the same result when sliced and when run to its end; stored-plan validity of every result.
 - Playwright: the checkbox, progress, Stop, Apply and the phone width.
 - A committed scan script repeats the tables above. **Build gate:** with both refusal rules on, at least a quarter of the 160
-  random households still get a better plan that passes the history check (57 of 160, 36%, in the prototype). Below that, stop and ask.
-- **Time gate:** 30 s at the 90th percentile in a desktop browser. Above it, cut the budget and report what gain is lost.
+  random households still get a better plan that passes the history check, judged at today's pricing and at a 24% heirs' rate (36% and 38% in the prototype;
+  23% at 12%, reported but not a gate). Below that, stop and ask.
+- **Time gate:** the whole wait (Optimize, polish, history check, rates), 45 s at the 90th percentile in a desktop browser. Above it, cut the budget and report what gain is lost.
 
 ## Not in this change
 
 - **Turning "Tax-aware withdrawal order" on by default.** A review measured it (2026-12-23; 600 random and 768 grid households) and
   advises against it: much of the gain depends on the heirs' tax rate (next section), it raises lifetime tax and healthcare in a third
   of the changed plans that don't convert and in over half of those that do, and it doesn't improve survival in market history.
-- A history check on Optimize itself: 11 of the 87 plans it improves have a lower typical market result.
+- A history check on Optimize itself: its own plan fails the same check against the automatic plan in 27 of the 88 it improves. So the card's text
+  says only that the deeper change is checked. Worth its own decision later.
 
 ## Builds on "Plan for heirs"
 
@@ -135,17 +151,15 @@ Plans found under today's pricing, then valued at a flat heirs' rate (65 random 
 So "Plan for heirs" ([2026-12-23-heirs-design.md](2026-12-23-heirs-design.md)) goes first. With it, every search aims at the rate the family set, and
 Search deeper needs no rate of its own: it, Optimize and the history check all read the same end value.
 
-The same search with the heirs' rate set from the start (24%, 147 of the 160 random households of the history table; the run's
-time cap dropped the other 13):
+The same search with the heirs' rate set from the start (24%, all 160):
 
-- The polish is better in 71 (35 by over 0.5%), typically by 0.5%. So the gains don't disappear when the heirs' rate is realistic.
-- 56 of the 71 pass the history check: 38% of households, against 36% under today's pricing.
-- The three polishes took 6.6 s typical, 28 s at the 90th percentile and 80 s at most, on a fully loaded four-core machine: slower than the
-  figures under "Time" and close to the time gate, so the budget will likely need cutting.
+- The polish is better in 80 (41 by over 0.5%), typically by 0.5%.
+- 61 of the 80 pass the history check: 38% of households, against 36% under today's pricing.
+- At 12% it pays less: better in 59 of 160, and 37 (23%) pass the history check; the typical market result is then no better on average.
 
 ## Limits of the measurements
 
-One prototype, random households without guardrails, one set of default assumptions; the 48 validation variants come from four
+One prototype, random households without guardrails, the bond settings from before Step 6, Thorough start ages; the 48 validation variants come from four
 households. The history check is on the same history it would be judged by, so it filters plans rather than proving them.
 
 ## Overlap with other work
