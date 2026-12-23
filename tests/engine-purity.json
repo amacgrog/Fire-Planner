@@ -23,7 +23,9 @@
       "MOVE_LEVERS": "constant"
     },
     "src/canada/core/benefits/benefit-rules.js": {
-      "BENEFIT_RULES": "constant"
+      "BENEFIT_RULES": "constant",
+      "BENEFIT_CHANGES_2027": "constant",
+      "BENEFIT_RULES_2027": "constant"
     },
     "src/canada/core/benefits/benefits.js": {
       "BEN_NO_EXIT": "constant",
@@ -42,15 +44,19 @@
     },
     "src/canada/core/tax/province-rules.js": {
       "PROVINCE_RULES": "constant",
+      "PROVINCE_CHANGES_2027": "constant",
       "PROVINCE_COMPILED": "memo"
     },
     "src/canada/core/tax/rules.js": {
       "PAY": "scratch",
-      "FED_CAPS": "constant",
       "FED_RATES": "constant",
       "OAS_RECOVERY": "scratch",
       "PROV_TAX": "scratch",
       "RAMQ_CAP": "memo"
+    },
+    "src/canada/core/tax/year-tables.js": {
+      "CA_2026": "constant",
+      "CA_2027": "constant"
     },
     "src/canada/core/withdrawals/strategies.js": {
       "BUCKET_STEP": "constant"

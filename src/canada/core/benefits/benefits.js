@@ -1,6 +1,6 @@
 // Evaluates Canada income-tested benefits (GIS, CCB, provincial) for a tax profile
 
-import { BENEFIT_RULES } from './benefit-rules.js';
+import { BENEFIT_RULES, benefitRules } from './benefit-rules.js';
 import { NO_DEPENDENTS } from '../../../shared/core/inputs/lists.js';
 import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js';
 
@@ -67,7 +67,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   }
   export function benefitsFor(ctx, profile, gains, traditionalExtra) {
     BEN.gis = BEN.allowance = BEN.ccb = BEN.cgeb = BEN.provChild = BEN.provSenior = BEN.provCredit = BEN.total = 0;
-    const couple = !profile.singlePerson,
+    const rules = benefitRules(ctx),
+      couple = !profile.singlePerson,
       f = taxIndexFactor(ctx, profile.year),
       trad = traditionalExtra || 0,
       g = gains || 0;
@@ -109,7 +110,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     // Canada Groceries and Essentials Benefit (ITA 122.5(3.005)): amounts and cutoffs scale with f from 2027.
     const kids = profile.dependents || NO_DEPENDENTS;
     {
-      const R = BENEFIT_RULES.cgeb;
+      const R = rules.cgeb;
       let n = 0;
       for (let i = 0; i < kids.length; i++) if (kids[i].age <= R.childMaxAge) n++;
       let a = R.adult * f;
@@ -120,7 +121,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     }
     // Canada Child Benefit: per child by age band, reduced by the number of children on family net income.
     if (kids.length) {
-      const R = BENEFIT_RULES.ccb;
+      const R = rules.ccb;
       let n = 0,
         sum = 0;
       for (let i = 0; i < kids.length; i++) {
@@ -142,22 +143,22 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     switch (ctx.inputs.province) {
       case 'on': {
         // Ontario Sales Tax Credit: like the CGEB, per adult and child under 19, reduced over a threshold.
-        const R = BENEFIT_RULES.ostc;
+        const R = rules.ostc;
         let n = 0;
         for (let i = 0; i < kids.length; i++) if (kids[i].age <= R.childMaxAge) n++;
         const people = (couple ? 2 : 1) + n,
           from = (couple || n > 0 ? R.reduction.from : R.reduction.fromSingle) * f;
         BEN.provCredit = Math.max(0, R.adult * f * people - R.reduction.rate * Math.max(0, fam - from));
         // Ontario Child Benefit: per child under 18, family total reduced over a threshold.
-        const O = BENEFIT_RULES.ocb;
+        const O = rules.ocb;
         let m = 0;
         for (let i = 0; i < kids.length; i++) if (kids[i].age <= O.maxAge) m++;
         if (m > 0) BEN.provChild = Math.max(0, O.amountPerChild * f * m - O.reduction.rate * Math.max(0, fam - O.reduction.from * f));
         // Ontario senior homeowners property tax grant, then the Energy and Property Tax Credit (which reads it).
         // Occupancy cost is 20 percent of rent plus property tax (CRA 2026 calculation sheets, step 1).
         {
-          const H = BENEFIT_RULES.oshptg,
-            E = BENEFIT_RULES.oeptc,
+          const H = rules.oshptg,
+            E = rules.oeptc,
             ptPaid = profile.propertyTaxPaid || 0,
             occ = E.rentRate * (profile.rentPaid || 0) + ptPaid,
             senior = ageA >= E.seniorAge || (couple && ageB >= E.seniorAge);
@@ -181,7 +182,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       }
       case 'bc': {
         // BC Family Benefit: per child by order, a floor between the two thresholds, a second reduction above.
-        const R = BENEFIT_RULES.bcfb;
+        const R = rules.bcfb;
         let m = 0;
         for (let i = 0; i < kids.length; i++) if (kids[i].age <= R.maxAge) m++;
         if (m > 0) {
@@ -205,7 +206,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       }
       case 'ab': {
         // Alberta Child and Family Benefit: base reduced by child count over a threshold, plus a working component.
-        const R = BENEFIT_RULES.acfb;
+        const R = rules.acfb;
         let m = 0;
         for (let i = 0; i < kids.length; i++) if (kids[i].age <= R.maxAge) m++;
         if (m > 0) {
@@ -218,7 +219,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         }
         // Alberta Seniors Benefit: needs a partner (or the person) receiving OAS; income is net income less OAS,
         // GIS and up to 3,600 of employment income; a couple is one benefit on combined income.
-        const S = BENEFIT_RULES.absb;
+        const S = rules.absb;
         if (pA || pB) {
           const used = Math.max(0, fam - oasA - oasB - Math.min(S.employmentDeduction * f, (profile.earnedA || 0) + (couple ? profile.earnedB || 0 : 0)));
           const row = couple ? S.couple : S.single;
@@ -229,7 +230,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       case 'qc': {
         // Quebec Family Allowance: per child (plus a single-parent supplement once), linear between the reduction
         // threshold and the income where the minimum is reached.
-        const R = BENEFIT_RULES.qcfa;
+        const R = rules.qcfa;
         let m = 0;
         for (let i = 0; i < kids.length; i++) if (kids[i].age <= R.maxAge) m++;
         if (m > 0) {
@@ -242,8 +243,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         }
         // Quebec Solidarity Tax Credit (QST and housing components), Finance Quebec Table 4.
         {
-          const S = BENEFIT_RULES.qcsol,
-            W = BENEFIT_RULES.qcwp;
+          const S = rules.qcsol,
+            W = rules.qcwp;
           let m = 0;
           for (let i = 0; i < kids.length; i++) if (kids[i].age <= S.childMaxAge) m++;
           const amount = (S.qst.basic + (couple ? S.qst.spouse + S.housing.couple : S.qst.livingAlone + S.housing.singleOrParent) + S.housing.child * m) * f;
@@ -262,7 +263,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       }
       case 'nb': {
         // Residential Property Tax Allowance: a stepped rebate by household income, never more than the property tax paid.
-        const R = BENEFIT_RULES.nbpta,
+        const R = rules.nbpta,
           pt = profile.propertyTaxPaid || 0;
         if (pt > 0) {
           let a = 0;
@@ -275,33 +276,33 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         }
         {
           // Child Tax Benefit, Working Income Supplement and School Supplement (gnb.ca, CRA New Brunswick page).
-          const K = BENEFIT_RULES.nbctb,
+          const K = rules.nbctb,
             n = countKids(kids, 0, K.maxAge);
           if (n > 0) {
             BEN.provChild += Math.max(0, K.perChild * n - (n === 1 ? K.rateOne : K.rateMore) * Math.max(0, fam - K.from));
-            const W = BENEFIT_RULES.nbwis,
+            const W = rules.nbwis,
               earned = (profile.earnedA || 0) + (couple ? profile.earnedB || 0 : 0);
             BEN.provChild += Math.max(0, Math.min(W.max, W.earnedRate * Math.max(0, earned - W.earnedFrom)) - W.incomeRate * Math.max(0, fam - W.incomeFrom));
-            const Z = BENEFIT_RULES.nbss;
+            const Z = rules.nbss;
             if (fam <= Z.incomeMax) BEN.provChild += Z.perChild * countKids(kids, Z.minAge, Z.maxAge);
           }
-          const H = BENEFIT_RULES.nbhst;
+          const H = rules.nbhst;
           BEN.provCredit += familyCreditCA(H, f, fam, couple, countKids(kids, 0, H.childMaxAge));
-          if (BEN.gis + BEN.allowance > 0) BEN.provSenior += BENEFIT_RULES.nblisb.amount;
+          if (BEN.gis + BEN.allowance > 0) BEN.provSenior += rules.nblisb.amount;
         }
         break;
       }
       case 'ns': {
         // Property Tax Rebate for Seniors: half of the property tax (15 to 800) for a household that receives GIS or an Allowance.
-        const R = BENEFIT_RULES.nsptr,
+        const R = rules.nsptr,
           pt = profile.propertyTaxPaid || 0;
         if (pt > 0 && BEN.gis + BEN.allowance > 0) BEN.provSenior += Math.max(R.min, Math.min(R.max, R.share * pt));
         {
           // Child Benefit (the first child in full, later children half in the partial band) and Affordable Living Tax Credit.
-          const C = BENEFIT_RULES.nsncb,
+          const C = rules.nsncb,
             n = countKids(kids, 0, C.maxAge);
           if (n > 0 && fam < C.zeroFrom) BEN.provChild += C.perChild * (fam < C.halfFrom ? n : 1 + (n - 1) * 0.5);
-          const A = BENEFIT_RULES.nsaltc;
+          const A = rules.nsaltc;
           BEN.provCredit += familyCreditCA(A, f, fam, couple, countKids(kids, 0, A.childMaxAge));
         }
         break;
@@ -310,8 +311,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         // Homeowners Affordability Tax Credit (school-tax proxy: the property tax) and the Seniors School Tax Rebate.
         const pt = profile.propertyTaxPaid || 0;
         if (pt > 0) {
-          const H = BENEFIT_RULES.mbhatc,
-            S = BENEFIT_RULES.mbsstr;
+          const H = rules.mbhatc,
+            S = rules.mbsstr;
           const credit = Math.min(H.max * f, pt);
           BEN.provCredit += credit;
           // The rebate is based on school taxes less the credit received: with the whole property tax as the proxy it is limited to what is left.
@@ -320,21 +321,21 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         if ((profile.rentPaid || 0) > 0) {
           // Renters Affordability Tax Credit (Form MB479 lines 29 to 40): one credit per household, plus the seniors top-up
           // reduced by family income, never more than the rent paid.
-          const T = BENEFIT_RULES.mbratc;
+          const T = rules.mbratc;
           let c = T.max * f;
           if (ageA >= T.seniorAge || (couple && ageB >= T.seniorAge)) c += Math.max(0, T.topUp * f - T.topUpRate * fam);
           BEN.provCredit += Math.min(profile.rentPaid, c);
         }
         {
           // Child Benefit: a straight line from the full amount to nil, steeper for up to three children.
-          const M = BENEFIT_RULES.mbmcb,
+          const M = rules.mbmcb,
             n = countKids(kids, 0, M.maxAge);
           if (n > 0 && fam < M.zero[n > M.zero.length ? M.zero.length - 1 : n - 1]) {
             const zero = M.zero[n > M.zero.length ? M.zero.length - 1 : n - 1];
             BEN.provChild += fam <= M.fullTo ? M.perChild * n : M.perChild * n * (1 - (fam - M.fullTo) / (zero - M.fullTo));
           }
           // 55 PLUS junior component (Regulation 64/90): each eligible person aged 55 to 64 gets the table amount at family income.
-          const J = BENEFIT_RULES.mb55j,
+          const J = rules.mb55j,
             eA = ageA >= J.minAge && ageA <= J.maxAge,
             eB = couple && ageB >= J.minAge && ageB <= J.maxAge;
           // Regulation 64/90 s. 2(3)(a): not paid to a person eligible for OAS Act benefits, and the Allowance is one (the only
@@ -351,7 +352,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
           }
           // 55 PLUS senior component (Regulation 65/90): a pensioner (OAS recipient) gets the quarterly table amount for the household
           // type at income excluding OAS; a survivor 60 to 64 on the Allowance for the Survivor gets the survivor table.
-          const Q = BENEFIT_RULES.mb55s;
+          const Q = rules.mb55s;
           if (pA || pB) {
             const used = Math.max(0, fam - oasA - oasB);
             let T = Q.single,
@@ -372,10 +373,10 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       }
       case 'sk': {
         // Low-Income Tax Credit and the Saskatchewan Income Plan (needs GIS; a straight line from the maximum to the nil point).
-        const L = BENEFIT_RULES.sklitc;
+        const L = rules.sklitc;
         BEN.provCredit += familyCreditCA(L, f, fam, couple, countKids(kids, 0, L.childMaxAge));
         if (BEN.gis > 0 && (pA || pB)) {
-          const S = BENEFIT_RULES.sksip,
+          const S = rules.sksip,
             used = Math.max(0, fam - oasA - oasB);
           let row = S.single;
           if (couple) {
@@ -391,9 +392,9 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       }
       case 'nl': {
         // Child Benefit (a straight line to nil), Income Supplement (basic, phase-in, spouse, children, phase-out) and Seniors Benefit.
-        const C = BENEFIT_RULES.nlcb,
-          I = BENEFIT_RULES.nlis,
-          S = BENEFIT_RULES.nlsb,
+        const C = rules.nlcb,
+          I = rules.nlis,
+          S = rules.nlsb,
           n = countKids(kids, 0, C.maxAge);
         if (n > 0 && fam < C.zero * f) {
           let total = 0;
@@ -411,8 +412,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       }
       case 'pe': {
         // Child Benefit (two income steps) and the Island Essentials Benefit (flat, prorated down to a minimum, never nil).
-        const C = BENEFIT_RULES.peicb,
-          E = BENEFIT_RULES.peieb,
+        const C = rules.peicb,
+          E = rules.peieb,
           n = countKids(kids, 0, C.maxAge);
         if (n > 0) {
           if (fam < C.lowTo) BEN.provChild += C.monthlyLow * 12 * n;

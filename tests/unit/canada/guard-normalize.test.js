@@ -14,7 +14,7 @@ describe('normalizeState without a DOM (Canada)', () => {
     const state = await w.setState({ meltdownBracket: 29.29 });
     expect(state.meltdownBracket).toBe(29);
     const { federalBracketCeilingCA } = await w.load('canada/core/tax/tax.js');
-    expect(federalBracketCeilingCA(29)).toBe(258482);
+    expect(federalBracketCeilingCA({ taxYear: 2026 }, 29)).toBe(258482);
   });
 });
 

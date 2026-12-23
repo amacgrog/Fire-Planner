@@ -1,4 +1,6 @@
-// PROVINCE_RULES: one data row per province, and the current province lookup
+// PROVINCE_RULES: one data row per province, the 2027 changes, and the current province lookup
+
+import { tableYearFor } from './year-tables.js';
 
   // load-time: a literal data table (uses the global Infinity); reads nothing else
   // 2026 provincial rules for all 10 provinces (no territories), one data row each
@@ -301,26 +303,123 @@
     },
   };
   // PROVINCE_RULES:end
-  // Each row is resolved once per province code: its brackets are split into flat cap and
-  // rate arrays so the evaluator allocates nothing.
-  const PROVINCE_COMPILED = {};
-  function compileProvince(code) {
-    let c = PROVINCE_COMPILED[code];
+
+  // load-time: a literal data table (uses the global Infinity); reads nothing else
+  // The fields that change for tax year 2027, per province; every other field keeps its 2026 value. CRA T4127, 124th edition (January
+  // 2027), Tables 8.1 and 8.2, and the 2027 TD1 forms, read 2026-12-23, except where a row names its own source; a figure its note
+  // calls derived is the 2026 one raised by the province's published index rate. Dividend credit rates, probate fees and the home
+  // buyers amounts were not re-read for 2027. Pure literals (scripts/gen-province-rules.js reads this block too).
+  // T4127: https://www.canada.ca/en/revenue-agency/services/forms-publications/payroll/payroll-deductions-t4127-payroll-deductions-formulas/t4127-jan-124th-edition-effective-january-1-2027/t4127-jan-payroll-deductions-formulas-computer-programs.html
+  // PROVINCE_CHANGES_2027:begin
+  export const PROVINCE_CHANGES_2027 = {
+    on: {
+      brackets: [[55023, 0.0505], [110049, 0.0915], [150000, 0.1116], [220000, 0.1216], [Infinity, 0.1316]],
+      bpa: { amount: 13261, phase: null },
+      age: { amount: 6475, threshold: 48202, rate: 0.15, supplement: 0 },
+      pension: { amount: 1834 },
+      spouse: { amount: 11261, threshold: 1126 },
+      medical: { threshold: 3002, familyIncome: false },
+      lowIncomeReduction: { kind: "perReturn", basic: 306, spouse: 0, dependant: 0, child: 566, age: 0, multiplier: 2, rate: 0, base: 0, baseWithDependants: null, eligibility: null, ageTaxCredit: null },
+      surtax: { first: 5940, firstRate: 0.2, second: 7603, secondRate: 0.36 },
+      payroll: { pensionRate: 0.0575, eiRate: 0.0164, premium: null },
+      notes: 'The medical floor is derived: 2,940 x 1.021 (the T4127 index rate).',
+    },
+    bc: {
+      lowIncomeReduction: { kind: "income", basic: 690, spouse: 0, dependant: 0, child: 0, age: 0, multiplier: 1, rate: 0.0356, base: 25570, baseWithDependants: null, eligibility: null, ageTaxCredit: null },
+      payroll: { pensionRate: 0.0575, eiRate: 0.0164, premium: null },
+      notes: 'British Columbia does not index its brackets and amounts from 2027 to 2030; the planner still raises them with plan inflation after the first year (a long-run planning assumption). The tax reduction is $690 less 3.56% of net income over $25,570.',
+    },
+    ab: {
+      brackets: [[62424, 0.08], [157344, 0.1], [188813, 0.12], [251750, 0.13], [377625, 0.14], [Infinity, 0.15]],
+      bpa: { amount: 23225, phase: null },
+      age: { amount: 6472, threshold: 48179, rate: 0.15, supplement: 0 },
+      pension: { amount: 1788 },
+      spouse: { amount: 23225, threshold: 0 },
+      medical: { threshold: 3001, familyIncome: false },
+      payroll: { pensionRate: 0.0575, eiRate: 0.0164, premium: null },
+      notes: 'The medical floor is derived: 2,942 x 1.020.',
+    },
+    sk: {
+      brackets: [[55950, 0.105], [159856, 0.125], [Infinity, 0.145]],
+      bpa: { amount: 21411, phase: null },
+      age: { amount: 6054, threshold: 45069, rate: 0.15, supplement: 3136 },
+      spouse: { amount: 21411, threshold: 2141 },
+      childAmount: { amount: 9075, maxAge: 17 },
+      medical: { threshold: 2806, familyIncome: false },
+      payroll: { pensionRate: 0.0575, eiRate: 0.0164, premium: null },
+      notes: 'The basic, spouse, child and senior supplement amounts are the 2026 ones indexed by 2.6% plus the statutory $500. The medical floor is derived: 2,735 x 1.026.',
+    },
+    mb: {
+      payroll: { pensionRate: 0.0575, eiRate: 0.0164, premium: null },
+      notes: 'Brackets and amounts stay frozen.',
+    },
+    qc: {
+      source: 'https://cdn-contenu.quebec.ca/cdn-contenu/adm/min/finances/publications-adm/parametres/AUTEN_IncomeTax2027.pdf',
+      amountsSource: 'https://cdn-contenu.quebec.ca/cdn-contenu/adm/min/finances/publications-adm/parametres/AUTEN_IncomeTax2027.pdf',
+      brackets: [[56055, 0.14], [112105, 0.19], [136410, 0.24], [Infinity, 0.2575]],
+      bpa: { amount: 19549, phase: null },
+      pooled: { ageAmount: 4112, retirementAmount: 3653, retirementMultiplier: 1.25, livingAlone: 2240, reductionThreshold: 44310, reductionRate: 0.1875 },
+      payroll: { pensionRate: 0.063, eiRate: 0.0129, premium: { rate: 0.0043, max: 106000 } },
+      healthContributions: { hsf: { t1: 19085, t2: 66380, rate: 0.01, cap1: 150, cap2: 1000 }, ramq: { max: 777.48, max2025: 755, step: 5000, couple: { exempt: 32240, childOne: 4220, childMore: 8120, low: 0.0393, high: 0.0589 }, single: { exempt: 19890, childOne: 12350, childMore: 16570, low: 0.0784, high: 0.1176 } } },
+      notes: 'Finance Quebec 2027 parameters (index 3.15%); payroll from CRA T4127. The drug insurance premium (RAMQ) is still the 2026 one: the 2027 maximum was not found.',
+    },
+    nb: {
+      brackets: [[53693, 0.094], [107388, 0.14], [198902, 0.16], [Infinity, 0.195]],
+      bpa: { amount: 14019, phase: null },
+      age: { amount: 6318, threshold: 47035, rate: 0.15, supplement: 0 },
+      spouse: { amount: 10988, threshold: 1099 },
+      medical: { threshold: 2928, familyIncome: false },
+      lowIncomeReduction: { kind: "family", basic: 823, spouse: 823, dependant: 823, child: 0, age: 0, multiplier: 1, rate: 0.03, base: 22490, baseWithDependants: null, eligibility: { singleBelow: 49923, familyBelow: 77357 }, ageTaxCredit: null },
+      payroll: { pensionRate: 0.0575, eiRate: 0.0164, premium: null },
+      notes: 'The medical floor and the low-income reduction are derived: the 2026 figures x 1.026.',
+    },
+    ns: {
+      brackets: [[32080, 0.0879], [64160, 0.1495], [100827, 0.1667], [162624, 0.175], [Infinity, 0.21]],
+      bpa: { amount: 12350, phase: null },
+      age: { amount: 6030, threshold: 30828, rate: 0.15, supplement: 0 },
+      spouse: { amount: 12350, threshold: 919 },
+      payroll: { pensionRate: 0.0575, eiRate: 0.0164, premium: null },
+      notes: 'The pension amount, the age threshold, the medical floor and the low-income reduction do not change.',
+    },
+    pe: {
+      payroll: { pensionRate: 0.0575, eiRate: 0.0164, premium: null },
+      notes: 'Prince Edward Island does not index: the T4127 lists the 2026 brackets and amounts for 2027.',
+    },
+    nl: {
+      brackets: [[46152, 0.087], [92303, 0.145], [164792, 0.158], [230710, 0.178], [294734, 0.198], [589469, 0.208], [1178938, 0.213], [Infinity, 0.218]],
+      bpa: { amount: 15495, phase: null },
+      age: { amount: 7378, threshold: 40429, rate: 0.15, supplement: 0 },
+      spouse: { amount: 9444, threshold: 945 },
+      medical: { threshold: 2517, familyIncome: false },
+      lowIncomeReduction: { kind: "family", basic: 1030, spouse: 575, dependant: 575, child: 0, age: 0, multiplier: 1, rate: 0.16, base: 24718, baseWithDependants: 41795, eligibility: null, ageTaxCredit: null },
+      payroll: { pensionRate: 0.0575, eiRate: 0.0164, premium: null },
+      notes: 'The basic personal amount is the first full year at $15,000, indexed. The medical floor and the low-income reduction are derived: the 2026 figures x 1.033.',
+    },
+  };
+  // PROVINCE_CHANGES_2027:end
+  // Each row is resolved once per province code and table year: the 2027 row is the 2026 one with the changed fields over it (the
+  // notes joined), and the brackets are split into flat cap and rate arrays so the evaluator allocates nothing.
+  const PROVINCE_COMPILED = { 2026: {}, 2027: {} };
+  function compileProvince(code, year) {
+    let c = PROVINCE_COMPILED[year][code];
     if (c) return c;
-    const rule = PROVINCE_RULES[code];
-    c = PROVINCE_COMPILED[code] = {
+    const base = PROVINCE_RULES[code],
+      changes = year === 2027 ? PROVINCE_CHANGES_2027[code] : undefined,
+      rule = changes ? { ...base, ...changes, notes: base.notes + ' 2027: ' + changes.notes } : base;
+    c = PROVINCE_COMPILED[year][code] = {
       rule,
       caps: rule.brackets.map((b) => b[0]),
       rates: rule.brackets.map((b) => b[1]),
     };
     return c;
   }
+  // The rules of the plan's province in the table year the plan's first year reads.
   export function currentProvince(ctx) {
     const code = ctx.inputs.province;
-    return compileProvince(PROVINCE_RULES[code] ? code : 'on');
+    return compileProvince(PROVINCE_RULES[code] ? code : 'on', tableYearFor(ctx.taxYear));
   }
-  export function provinceTaxTreatmentNote(code) {
-    const name = compileProvince(PROVINCE_RULES[code] ? code : 'on').rule.name;
+  export function provinceTaxTreatmentNote(code, year) {
+    const name = compileProvince(PROVINCE_RULES[code] ? code : 'on', year).rule.name;
     const capGainsText =
       "Capital gains use the standard 50% inclusion rate and are taxed at each person's marginal federal + provincial rate, alongside CPP, OAS, RRIF/RRSP withdrawals, and pension income.";
     let special = '';
@@ -336,5 +435,5 @@
     else if (code === 'pe')
       special =
         ' PEI eliminated its provincial surtax for 2024 and later years, so none is modeled.';
-    return `<b>${name} provincial tax.</b> The model applies ${name}'s 2026 provincial brackets and basic personal amount on top of federal tax${code === 'on' ? special : ''}. ${capGainsText}${code !== 'on' ? special : ''} ${code === 'qc' ? "The basic personal amount is a credit at Quebec's lowest rate, not a deduction; the age, retirement-income and living-alone amounts are pooled and reduced by 18.75% of family income above the threshold. Quebec has no spouse amount, and its single-parent amount is not modeled." : "The basic personal amount, the spouse amount (claimed by the higher-income partner) and the eligible-dependant amount (a single parent or survivor with a child under 18) are credits at the province's lowest rate, not deductions."}`;
+    return `<b>${name} provincial tax.</b> The model applies ${name}'s ${year} provincial brackets and basic personal amount on top of federal tax${code === 'on' ? special : ''}. ${capGainsText}${code !== 'on' ? special : ''} ${code === 'qc' ? "The basic personal amount is a credit at Quebec's lowest rate, not a deduction; the age, retirement-income and living-alone amounts are pooled and reduced by 18.75% of family income above the threshold. Quebec has no spouse amount, and its single-parent amount is not modeled." : "The basic personal amount, the spouse amount (claimed by the higher-income partner) and the eligible-dependant amount (a single parent or survivor with a child under 18) are credits at the province's lowest rate, not deductions."}`;
   }

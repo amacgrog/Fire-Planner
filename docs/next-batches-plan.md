@@ -10995,6 +10995,16 @@ Sources, all read 2026-12-23:
   and head of household bracket limits.
 - Already scheduled before this refresh: Georgia (exclusion), Hawaii, Indiana, Mississippi, Montana, Nebraska, New York.
 
+**Canada (V134).** Picked by the plan's first year, like the US federal set; a 2026 plan is unchanged. Read 2026-12-23.
+
+- Primary: the CRA indexation page (federal amounts, CGEB, CCB, OAS recovery), CRA T4127 124th edition and the 2027 TD1 forms (provinces, CPP 5.75%,
+  EI), the CRA limits page (RRSP 35,390, TFSA 7,500), Finance Quebec's 2027 parameters.
+- Derived by the province's index: the medical floors (ON, AB, SK, NB, NL) and the low-income reductions of New Brunswick and Newfoundland and Labrador.
+- Not published or not found, so the latest figure stays: OAS and GIS for January to March 2027 (canada.ca gives +0.4%; the maximum is still 762.50),
+  the provincial benefits from July 2027 outside Quebec, the 2027 RAMQ maximum, the end of the Quebec family allowance range, Manitoba's homeowners
+  credit (a bulletin gives 1,700; the owner's rule is the latest form). Dividend credit rates and probate fees were not re-read.
+- British Columbia does not index from 2027 to 2030; the planner still indexes it after the first year.
+
 **Owner decision (2026-12-23): no pull request for the 2027 work until the secondary figures are checked on the official pages** in the owner's own
 browser: ssa.gov (earnings test), revenue.ky.gov, tax.colorado.gov, tax.ri.gov, maine.gov, michigan.gov and revenuquebec.ca.
 

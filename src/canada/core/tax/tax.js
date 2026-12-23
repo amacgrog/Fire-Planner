@@ -1,7 +1,8 @@
 // Canada federal, provincial and payroll tax, pension splitting and taxFor
 
 import { countKids, benefitsFor } from '../benefits/benefits.js';
-import { AGE_AMOUNT, AGE_AMOUNT_REDUCTION, AGE_AMOUNT_THRESHOLD, FEDERAL_ELIGIBLE_DTC, PENSION_INCOME_AMOUNT, CPP_ENHANCED_RATE, EI_MIE, EMPLOYMENT_AMOUNT, PAY, QC_WORKERS_DEDUCTION_MAX, QC_WORKERS_DEDUCTION_RATE, FED_MEDICAL_THRESHOLD, FED_BPA_ENHANCED, FED_BPA_MIN, FED_BPA_PHASE_END, FED_BPA_PHASE_START, FED_CAPS, FED_CREDIT_RATE, FED_RATES, RRIF_PENSION_AGE, OAS_RECOVERY_THRESHOLD, OAS_RECOVERY, PROV_TAX, RAMQ_CAP } from './rules.js';
+import { AGE_AMOUNT_REDUCTION, FEDERAL_ELIGIBLE_DTC, PENSION_INCOME_AMOUNT, CPP_ENHANCED_RATE, PAY, QC_WORKERS_DEDUCTION_RATE, FED_CREDIT_RATE, FED_RATES, RRIF_PENSION_AGE, OAS_RECOVERY, PROV_TAX, RAMQ_CAP } from './rules.js';
+import { figures } from './year-tables.js';
 import { currentProvince } from './province-rules.js';
 import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js';
 
@@ -39,29 +40,24 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   // Unlike a US Roth conversion, no bisection is needed: CPP/OAS are fully
   // taxable with no nonlinear provisional-income step, so income is linear
   // in the withdrawal amount.
-  export function federalBracketCeilingCA(pctTarget) {
-    const brackets = [
-      [14, 58523],
-      [20.5, 117045],
-      [26, 181440],
-      [29, 258482],
-      [33, 258482],
-    ];
-    const found = brackets.find(([p]) => p === pctTarget);
-    return found ? found[1] : brackets[brackets.length - 1][1];
+  export function federalBracketCeilingCA(ctx, pctTarget) {
+    const caps = figures(ctx).fedCaps,
+      i = pctTarget === 14 ? 0 : pctTarget === 20.5 ? 1 : pctTarget === 26 ? 2 : 3; // 29, and 33 (no top: the 29% one)
+    return caps[i];
   }
   export function federalTaxCA(ctx, income, yearIndex, extraCreditBase = 0, claimMinus = -1) {
     const factor = taxIndexFactor(ctx, yearIndex);
-    const phaseStart = FED_BPA_PHASE_START * factor,
-      phaseEnd = FED_BPA_PHASE_END * factor,
+    const T = figures(ctx),
+      phaseStart = T.bpaPhaseStart * factor,
+      phaseEnd = T.bpaPhaseEnd * factor,
       bpa =
-        FED_BPA_MIN * factor +
-        FED_BPA_ENHANCED *
+        T.bpaMin * factor +
+        T.bpaEnhanced *
           factor *
           (income <= phaseStart ? 1 : income >= phaseEnd ? 0 : (phaseEnd - income) / (phaseEnd - phaseStart));
     return Math.max(
       0,
-      scaledProgressiveTax(Math.max(0, income), FED_CAPS, FED_RATES, factor) -
+      scaledProgressiveTax(Math.max(0, income), T.fedCaps, FED_RATES, factor) -
         FED_CREDIT_RATE * (bpa + extraCreditBase + (claimMinus >= 0 ? Math.max(0, bpa - claimMinus) : 0)),
     );
   }
@@ -171,16 +167,17 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   export function oasClawback(ctx, netIncomeInclOas, oasReceived, yearIndex) {
     if (oasReceived <= 0) return 0;
     const factor = taxIndexFactor(ctx, yearIndex),
-      threshold = OAS_RECOVERY_THRESHOLD * factor;
+      threshold = figures(ctx).oasRecoveryThreshold * factor;
     return Math.min(oasReceived, Math.max(0, (netIncomeInclOas - threshold) * 0.15));
   }
   function ageAndPensionCreditBase(ctx, netIncome, age, pensionIncome, yearIndex) {
     let base = Math.min(PENSION_INCOME_AMOUNT, Math.max(0, pensionIncome));
     if (age >= 65) {
-      const factor = taxIndexFactor(ctx, yearIndex);
+      const factor = taxIndexFactor(ctx, yearIndex),
+        T = figures(ctx);
       base += Math.max(
         0,
-        AGE_AMOUNT * factor - AGE_AMOUNT_REDUCTION * Math.max(0, netIncome - AGE_AMOUNT_THRESHOLD * factor),
+        T.ageAmount * factor - AGE_AMOUNT_REDUCTION * Math.max(0, netIncome - T.ageThreshold * factor),
       );
     }
     return base;
@@ -190,7 +187,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       recovery = 0;
     if (oas > 0) {
       // oasClawback, inlined (hot path): 15% over the indexed threshold, up to the OAS received.
-      const over = taxableIncome - OAS_RECOVERY_THRESHOLD * taxIndexFactor(ctx, yearIndex);
+      const over = taxableIncome - figures(ctx).oasRecoveryThreshold * taxIndexFactor(ctx, yearIndex);
       if (over > 0) {
         recovery = over * 0.15 < oas ? over * 0.15 : oas;
         taxableIncome -= recovery;
@@ -203,7 +200,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       yearIndex,
       (age >= 65 || pensionIncome > 0 ? ageAndPensionCreditBase(ctx, taxableIncome, age, pensionIncome, yearIndex) : 0) +
         fedCredit +
-        (medical > 0 ? Math.max(0, medical - Math.min(0.03 * taxableIncome, FED_MEDICAL_THRESHOLD * taxIndexFactor(ctx, yearIndex))) : 0),
+        (medical > 0 ? Math.max(0, medical - Math.min(0.03 * taxableIncome, figures(ctx).medicalThreshold * taxIndexFactor(ctx, yearIndex))) : 0),
       spouseNet >= 0 ? spouseNet : depKids > 0 ? 0 : -1,
     );
     if (dtcBase > 0) fedTax = Math.max(0, fedTax - dtcBase * FEDERAL_ELIGIBLE_DTC);
@@ -429,24 +426,25 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     const equal = Math.min(hiAll, Math.max(loAll, (otherA - otherB) / 2));
     return combinedTax(equal) < combinedTax(found) ? equal : found;
   }
-  // CPP contributions (employee side): 5.95% on earnings between the basic
+  // CPP contributions (employee side): 5.95% (5.75% from 2027) on earnings between the basic
   // exemption and the YMPE, plus 4% (CPP2) between the YMPE and YAMPE. Quebec
   // residents pay QPP instead (6.30% on the same band, same 4% second tier) plus
-  // the QPIP premium (0.430% up to $103,000), from the province row. This is the
+  // the QPIP premium (0.430% up to its own ceiling), from the province row. This is the
   // contribution alone (kept for the tests); the engine's payroll cost, the EI
   // premium and the credits and deductions they give are in payrollItems below.
   export function cppContribution(ctx, wages, yearIndex) {
     const f = taxIndexFactor(ctx, yearIndex),
-      ympe = 74600 * f,
-      yampe = 85000 * f,
-      exemption = 3500 * f;
+      T = figures(ctx),
+      ympe = T.ympe * f,
+      yampe = T.yampe * f,
+      exemption = T.pensionExemption * f;
     const payroll = currentProvince(ctx).rule.payroll,
       cpp1 = Math.max(0, Math.min(wages, ympe) - exemption) * payroll.pensionRate,
       cpp2 = Math.max(0, Math.min(wages, yampe) - ympe) * 0.04;
     return payroll.premium ? cpp1 + cpp2 + Math.min(wages, payroll.premium.max * f) * payroll.premium.rate : cpp1 + cpp2;
   }
   export function medicalClaimToB(ctx, netA, netB, yearIndex) {
-    const bpa = FED_BPA_MIN * taxIndexFactor(ctx, yearIndex);
+    const bpa = figures(ctx).bpaMin * taxIndexFactor(ctx, yearIndex);
     return netA <= netB ? netA < bpa : netB >= bpa;
   }
   // Ontario Seniors Care at Home Tax Credit (refundable): a household with someone 70 or older gets 25 percent of up to 6,000 of
@@ -500,18 +498,19 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     PAY.cash = PAY.fedCredit = PAY.provCredit = PAY.deduction = PAY.provDeduction = 0;
     if (!(wages > 0)) return PAY;
     const f = taxIndexFactor(ctx, yearIndex),
+      T = figures(ctx),
       rule = currentProvince(ctx).rule,
       payroll = rule.payroll,
-      band = Math.max(0, Math.min(wages, 74600 * f) - 3500 * f),
+      band = Math.max(0, Math.min(wages, T.ympe * f) - T.pensionExemption * f),
       base = band * (payroll.pensionRate - CPP_ENHANCED_RATE),
-      enhanced = band * CPP_ENHANCED_RATE + Math.max(0, Math.min(wages, 85000 * f) - 74600 * f) * 0.04,
-      ei = Math.min(wages, EI_MIE * f) * payroll.eiRate,
+      enhanced = band * CPP_ENHANCED_RATE + Math.max(0, Math.min(wages, T.yampe * f) - T.ympe * f) * 0.04,
+      ei = Math.min(wages, T.eiMaximum * f) * payroll.eiRate,
       qpip = payroll.premium ? Math.min(wages, payroll.premium.max * f) * payroll.premium.rate : 0,
       credit = base + ei + qpip;
     PAY.cash = base + enhanced + ei + qpip;
     PAY.deduction = enhanced;
-    PAY.fedCredit = credit + Math.min(EMPLOYMENT_AMOUNT * f, wages);
-    if (rule.pooled) PAY.provDeduction = Math.min(QC_WORKERS_DEDUCTION_RATE * wages, QC_WORKERS_DEDUCTION_MAX * f);
+    PAY.fedCredit = credit + Math.min(T.employmentAmount * f, wages);
+    if (rule.pooled) PAY.provDeduction = Math.min(QC_WORKERS_DEDUCTION_RATE * wages, T.qcWorkersDeduction * f);
     else PAY.provCredit = credit;
     return PAY;
   }

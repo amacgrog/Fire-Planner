@@ -6,6 +6,7 @@ import { countKids } from '../benefits/benefits.js';
 import { dependentsInYear } from '../../../shared/core/inputs/lists.js';
 import { medicalGrowth } from '../../../shared/core/projection/year-factors.js';
 import { solvePensionSplit, payrollItems } from '../tax/tax.js';
+import { figures } from '../tax/year-tables.js';
 import { BENEFIT_RULES } from '../benefits/benefit-rules.js';
 import { pct } from '../../../shared/core/format/numbers.js';
 import { rowHasMonths, rowActiveAt, rowMonthShare, planStartMonthOf } from '../../../shared/core/income/year-share.js';
@@ -276,16 +277,17 @@ import { rowHasMonths, rowActiveAt, rowMonthShare, planStartMonthOf } from '../.
   // Returns RRSP amounts as traditionalContrib and TFSA amounts as rothContrib.
   // Months PR 1: a stub year 0 passes the whole year's wages and multiplies the outputs by its share (the caller).
   export function retirementContributions(ctx, { wageA, wageB, year, limitFactor, futureBuy, fhsaUsedA, fhsaUsedB }) {
-    const rrspRoomA = Math.min(wageA * 0.18, 33810 * limitFactor),
-      rrspRoomB = Math.min(wageB * 0.18, 33810 * limitFactor);
+    const T = figures(ctx);
+    const rrspRoomA = Math.min(wageA * 0.18, T.rrsp * limitFactor),
+      rrspRoomB = Math.min(wageB * 0.18, T.rrsp * limitFactor);
     const rrspContribA = Math.min(wageA, rrspRoomA) * pct(ctx.inputs.rrspPctA),
       rrspContribB = Math.min(wageB, rrspRoomB) * pct(ctx.inputs.rrspPctB);
-    const tfsaLimit = 7000 * limitFactor,
+    const tfsaLimit = T.tfsa * limitFactor,
       tfsaContribA = Math.min(wageA * pct(ctx.inputs.tfsaPctA), tfsaLimit),
       tfsaContribB = Math.min(wageB * pct(ctx.inputs.tfsaPctB), tfsaLimit);
     const traditionalContrib = rrspContribA + rrspContribB,
       rothContrib = tfsaContribA + tfsaContribB;
-    const fhsaAnnualCap = 8000 * limitFactor,
+    const fhsaAnnualCap = T.fhsa * limitFactor,
       fhsaLifetimeCap = 40000;
     const fhsaEligible = ctx.inputs.tenure === 'rentThenBuy' && year < futureBuy.buyYear;
     const fhsaContribA = fhsaEligible

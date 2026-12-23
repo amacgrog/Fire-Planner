@@ -119,6 +119,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   `tests/unit/canada/tax-brackets.test.js` (Vitest, in `npm test`) cover every tax
   schedule (federal, each state/province, NIIT, OAS clawback) against hand-computed
   literals and per-bracket reference sums; run them whenever a bracket or tax function changes.
+- `tests/unit/canada/year-tables.test.js` (Vitest, in `npm test`) — the Canadian 2027 figures: the pick, the shapes of the change blocks, federal tax, all ten provinces at 100,000, payroll, limits, CCB, CGEB, Quebec family allowance, by hand.
 - `tests/unit/us/state-2027.test.js` (Vitest, in `npm test`) — the state rows that change in 2027 (MN, MO, NC, KY, CO, RI, ME), by hand, and a 2026 plan reading the 2027 dollars in its second year.
 - `tests/unit/us/year-tables.test.js` (Vitest, in `npm test`) — the 2027 figures: which set a first year reads, the sets' shapes, the brackets against the cumulative tax column of Rev. Proc. 2026-35, deductions, gains, QBI, child credits, payroll, the premium credit, IRMAA and the contribution limits (hand-computed).
 - `tests/unit/shared/year-text.test.js` (Vitest, in `npm test`) — the `[[token]]` text and the chart caption's year.
