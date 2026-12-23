@@ -228,7 +228,7 @@ keep separate data; use scenario export and import to move a plan between copies
 - Four retirement accounts per partner (traditional and Roth 401(k) and IRA), with employer match, profit sharing,
   catch-up contributions, the mega backdoor Roth and the IRS contribution limits. Each partner picks Traditional or
   Roth separately for their own 401(k) and their own IRA contributions.
-- The traditional IRA deduction phases out for a partner covered by a workplace plan (IRC 219(g), the 2026 ranges); the
+- The traditional IRA deduction phases out for a partner covered by a workplace plan (IRC 219(g), the first plan year's ranges); the
   nondeductible part is still contributed and becomes after-tax basis.
 - Traditional IRA after-tax basis per partner (a slider for the share of today's balance, plus the nondeductible
   contributions): draws, RMDs, 72(t) payments and Roth conversions come out pro rata, partly tax-free (Form 8606).
@@ -284,7 +284,7 @@ keep separate data; use scenario export and import to move a plan between copies
   undo). A higher full retirement age is modeled as a cut.
 
 **Healthcare**
-- ACA premium tax credit (the 2026 rules, or the enhanced-subsidy bands as an option), Medicaid eligibility, and
+- ACA premium tax credit (the current rules, or the enhanced-subsidy bands as an option), Medicaid eligibility, and
   employer coverage of a retired spouse.
 - The healthcare before Medicare (the premium after leaving work, the ACA and Medicaid switches, and the payroll premiums
   while working) is the first group under Spending, open from the start.

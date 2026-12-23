@@ -1,5 +1,6 @@
 // US federal tax tables, filing-status rows and deduction functions
 
+import { figures } from './year-tables.js';
 import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js';
 
   // ---- Federal deductions --------------------------------------------------
@@ -11,7 +12,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   // reconciliation act, P.L. 119-21 section 70103): $6,000 per filer aged 65+,
   // tax years 2025 through 2028 ONLY, reduced by 6% of MAGI over $75,000
   // (single) / $150,000 (joint), allowed whether or not the filer itemizes.
-  // REVISIT if Congress extends it, when tax details are next updated for 2027:
+  // REVISIT if Congress extends it:
   // change SENIOR_DEDUCTION_LAST_YEAR (and tests/deductions.js, which pins the
   // 2028/2029 cutoff).
   export const SENIOR_DEDUCTION_LAST_YEAR = 2028;
@@ -43,9 +44,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   export function fedGainRateScale(ctx, yearIndex) {
     return ctx.inputs.fedRateChangePct && ctx.inputs.fedRateChangeGains !== false ? fedRateScale(ctx, yearIndex) : 1;
   }
-  // Standard deduction: the 2026 base (Rev. Proc. 2025-32) plus the additional
-  // amount for each filer on the return aged 65+ ($1,650 married / $2,050
-  // unmarried in 2026), all indexed by the tax-parameter factor. `ages` lists
+  // Standard deduction: the base of the plan's first year (year-tables.js) plus the additional
+  // amount for each filer on the return aged 65+, all indexed by the tax-parameter factor. `ages` lists
   // the filers on this return (one for a single return, two for MFJ).
   // Filing-status table. Each status names, per parameter family, which data row it
   // reads, so a status that mixes families (a qualifying surviving spouse uses the
@@ -72,44 +72,10 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   };
   export const filingRow = (filing) => FILING[filing] || FILING.single;
   export const filingKey = (filing, family) => filingRow(filing)[family];
-  // Base 2026 amounts per data row (Rev. Proc. 2025-32), before the tax-index factor.
-  const STD_DEDUCTION = { mfj: 32200, single: 16100, hoh: 24150 };
-  const STD_EXTRA_65 = { mfj: 1650, single: 2050, hoh: 2050 };
   export const SENIOR_PHASE_START = { mfj: 150000, single: 75000 };
   export const NIIT_THRESHOLD = { mfj: 250000, single: 200000 };
-  export const GAIN_BANDS = { mfj: [98900, 613700], single: [49450, 545500], hoh: [66200, 579600] };
   // Social Security taxation: [lower base, upper base, cap on the 50% tier].
   export const SS_BASE = { mfj: [32000, 44000, 6000], single: [25000, 34000, 4500] };
-  // load-time: a literal data table (uses the global Infinity); reads nothing else
-  export const ORDINARY_BRACKETS = {
-    mfj: [
-      [24800, 0.1],
-      [100800, 0.12],
-      [211400, 0.22],
-      [403550, 0.24],
-      [512450, 0.32],
-      [768700, 0.35],
-      [Infinity, 0.37],
-    ],
-    single: [
-      [12400, 0.1],
-      [50400, 0.12],
-      [105700, 0.22],
-      [201775, 0.24],
-      [256225, 0.32],
-      [640600, 0.35],
-      [Infinity, 0.37],
-    ],
-    hoh: [
-      [17700, 0.1],
-      [67450, 0.12],
-      [105700, 0.22],
-      [201750, 0.24],
-      [256200, 0.32],
-      [640600, 0.35],
-      [Infinity, 0.37],
-    ],
-  };
   // The senior deduction for the return, given its MAGI (zero after the last
   // eligible tax year). It is a deduction from taxable income (not from AGI), so
   // `magi` is the return's income before it. The 6% phase-out reduces EACH eligible
@@ -128,6 +94,11 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         SENIOR_DEDUCTION_AMOUNT - SENIOR_DEDUCTION_PHASE_RATE * Math.max(0, magi - start),
       )
     );
+  }
+  // One tax year's cap and phase-down start, for the page's text (saltCap keeps its own reads: the hot path).
+  export function saltFigures(year) {
+    if (year > SALT_CAP_LAST_YEAR) return { cap: SALT_CAP_FLOOR, start: Infinity };
+    return { cap: SALT_CAP_BY_YEAR[Math.max(2025, year)], start: SALT_PHASE_START_2025 * Math.pow(1.01, Math.max(0, year - 2025)) };
   }
   export function saltCap(ctx, yearIndex, magi) {
     const year = taxYearOf(ctx, yearIndex);
@@ -152,12 +123,12 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   export function ageAdditionalDeduction(ctx, filing, yearIndex, ages) {
     let seniors = 0;
     for (let i = 0; i < ages.length; i++) if (ages[i] >= 65) seniors++;
-    return seniors ? seniors * STD_EXTRA_65[filingKey(filing, 'extraAge')] * taxIndexFactor(ctx, yearIndex) : 0;
+    return seniors ? seniors * figures(ctx).stdExtra65[filingKey(filing, 'extraAge')] * taxIndexFactor(ctx, yearIndex) : 0;
   }
   export function standardDeduction(ctx, filing, yearIndex, ages = []) {
     const factor = taxIndexFactor(ctx, yearIndex);
-    let deduction = STD_DEDUCTION[filingKey(filing, 'deduction')] * factor;
-    const extra = STD_EXTRA_65[filingKey(filing, 'extraAge')] * factor;
+    let deduction = figures(ctx).stdDeduction[filingKey(filing, 'deduction')] * factor;
+    const extra = figures(ctx).stdExtra65[filingKey(filing, 'extraAge')] * factor;
     for (const a of ages) if (a >= 65) deduction += extra;
     return deduction;
   }
@@ -165,9 +136,9 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   // in the chosen window, solving for the gross conversion that fills
   // ordinary taxable income up to the top of the selected federal bracket
   // (recomputing taxable Social Security as the conversion is added).
-  export function bracketCeilingReal(pctTarget, filing) {
+  export function bracketCeilingReal(ctx, pctTarget, filing) {
     // Every bracket but the open-ended top one, as [percent, ceiling].
-    const brackets = ORDINARY_BRACKETS[filingKey(filing, 'brackets')]
+    const brackets = figures(ctx).brackets[filingKey(filing, 'brackets')]
       .filter(([cap]) => cap !== Infinity)
       .map(([cap, rate]) => [Math.round(rate * 100), cap]);
     const found = brackets.find(([p]) => p === pctTarget);
@@ -189,4 +160,3 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   export function mortgageInterestShare(originalPrincipal) {
     return originalPrincipal > MORTGAGE_DEBT_LIMIT ? MORTGAGE_DEBT_LIMIT / originalPrincipal : 1;
   }
-  export const SS_WAGE_BASE = 184500; // 2026 Social Security wage base (SSA), indexed with taxIndexFactor

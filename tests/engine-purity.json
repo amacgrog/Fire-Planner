@@ -126,11 +126,9 @@
     "src/us/core/healthcare/aca.js": {
       "SE_HEALTH": "scratch",
       "ACA_KIND": "scratch",
-      "ENHANCED_PTS": "constant",
-      "REGULAR_PTS": "constant"
+      "ENHANCED_PTS": "constant"
     },
     "src/us/core/healthcare/irmaa.js": {
-      "IRMAA_TIERS": "constant",
       "APPEAL_EVENT": "constant"
     },
     "src/us/core/healthcare/medicaid-rules.js": {
@@ -138,7 +136,6 @@
       "medicaidLimitCache": "memo"
     },
     "src/us/core/income/contributions.js": {
-      "PLAN_LIMITS": "constant",
       "STREAM_PLAN": "scratch",
       "STREAM_REQ": "scratch",
       "STREAM_GOT": "scratch",
@@ -162,14 +159,8 @@
       "INH_OUT": "scratch",
       "INH_CTX": "scratch"
     },
-    "src/us/core/income/ira-deduction.js": {
-      "IRA_PHASEOUT": "constant"
-    },
     "src/us/core/income/pre-start.js": {
       "NO_INV": "constant"
-    },
-    "src/us/core/income/social-security.js": {
-      "SS_EARNINGS_TEST_2026": "constant"
     },
     "src/us/core/income/streams-and-lumps.js": {
       "STREAM_OUT": "scratch",
@@ -227,19 +218,19 @@
     "src/us/core/tax/federal-rules.js": {
       "SALT_CAP_BY_YEAR": "constant",
       "FILING": "constant",
-      "STD_DEDUCTION": "constant",
-      "STD_EXTRA_65": "constant",
       "SENIOR_PHASE_START": "constant",
       "NIIT_THRESHOLD": "constant",
-      "GAIN_BANDS": "constant",
-      "SS_BASE": "constant",
-      "ORDINARY_BRACKETS": "constant"
+      "SS_BASE": "constant"
     },
     "src/us/core/tax/federal-tax.js": {
-      "QBI_LIMITS": "constant",
+      "QBI_WIDTH": "constant",
       "SE_OUT": "scratch",
       "CTC_PHASE_START": "constant",
       "NO_CHILD_CREDIT": "constant"
+    },
+    "src/us/core/tax/year-tables.js": {
+      "US_2026": "constant",
+      "US_2027": "constant"
     },
     "src/us/core/tax/state-rules.js": {
       "STATE_RULES": "constant",

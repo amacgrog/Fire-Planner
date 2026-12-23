@@ -411,7 +411,7 @@ import { basePayAt } from './income-changes.js';
   // $24,480 in 2026 ($1 for every $3 over $65,160 in the year full retirement age is reached) until that age,
   // and a permanently higher benefit from then on returns the months withheld. A condition-based item of the
   // "Worth a second look" list (see `check` and `message` in computeUnusualAssumptions).
-  export const SS_EARNINGS_TEST_2026 = { lower: 24480, higher: 65160 };
+  // The amounts are `earningsTest` in year-tables.js.
   // Partner p (now `age`) has some pay (basePayAt: incomeX, or an income change) at an age a with max(floor(start), age) <= a < end,
   // the years still ahead in which the earnings test withholds from the claim (PR 5). When none is left (the partner is already at
   // or past the end), the pay now decides, so with no income changes this is always the old incomeX > 0.

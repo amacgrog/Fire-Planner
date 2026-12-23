@@ -5,6 +5,7 @@ import { wireInputRail } from '../shared/ui/inputs/category-rail.js';
 import { wireRailTooltip } from '../shared/ui/inputs/rail-tooltip.js';
 import { addChildrenList } from './ui/inputs/dynamic-lists.js';
 import { wireWizardCheckboxes } from './ui/wizard.js';
+import { wireYearText } from './ui/inputs/year-text.js';
 import { wireInfoBubble } from '../shared/ui/inputs/info-bubble.js';
 import { wireInputGestures } from '../shared/ui/inputs/input-gestures.js';
 import { installSharedTestHooks } from '../shared/ui/install-test-hooks.js';
@@ -63,6 +64,7 @@ import { wireResetButton } from '../shared/ui/plans/reset-plan.js';
   loadSavedState();
   wireEstimateBadges();
   wireInfoBubble();
+  wireYearText();
 
   wireEstimateReview();
   wireGuidance();

@@ -362,7 +362,7 @@ it('7D mechanisms (commit A): schedules, deduction phases, per-person exclusions
   near(run(conform({ ageAdditional: true, seniorDeduction: true }), { wages: 80000, ages: [66, 66] }, 'mfj'), 3250, 'conformity: a senior couple, 32,200 + 2 x 1,650 + 2 x 6,000');
   near(run(conform(), { wages: 50000, ages: [40] }, 'hoh'), 2585, 'conformity: head of household reads 24,150');
   setYear(2029);
-  near(run(conform({ ageAdditional: true, seniorDeduction: true }), { wages: 50000, ages: [66] }), 3185, 'conformity: the senior deduction ends after 2028');
+  near(run(conform({ ageAdditional: true, seniorDeduction: true }), { wages: 50000, ages: [66] }), 3130, 'conformity: the senior deduction ends after 2028 (a plan from 2029 reads the 2027 figures: 50,000 - 16,600 - 2,100)');
   setYear(2026);
 
   // --- Mechanism 10: senior exemption and an AGI-tiered dependent exemption ---------------------------------------------------------

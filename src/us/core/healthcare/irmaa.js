@@ -1,6 +1,7 @@
 // US IRMAA tiers, lookback, appeal window and the MAGI conversions for them
 
 import { filingKey, SS_BASE } from '../tax/federal-rules.js';
+import { figures } from '../tax/year-tables.js';
 import { taxableSsOnRow, taxableSocialSecurity } from '../tax/social-security-tax.js';
 import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js';
 import { basePayWhole } from '../income/income-changes.js';
@@ -107,29 +108,6 @@ import { firstRetiredYear } from '../../../shared/core/projection/retirement-row
     if (L < 0 && ctx.inputs.irmaaPriorKnown && marriedAtDeath && L <= deathYear) return 'mfj';
     return filingHistory ? filingHistory[Math.max(0, L)] : filing;
   }
-  // load-time: a literal data table (uses the global Infinity); reads nothing else
-  // Medicare IRMAA — 2026 Part B + Part D surcharge tiers (CMS, Nov 2025),
-  // applied per Medicare-enrolled partner against MAGI from two simulated
-  // years prior (the household's own entries for the first two plan years, if
-  // given — see irmaaLookbackMagi), as required by the actual two-year lookback rule.
-  export const IRMAA_TIERS = {
-    mfj: [
-      [218000, 0, true],
-      [274000, 95.7, true],
-      [342000, 240.4, true],
-      [410000, 385.0, true],
-      [750000, 529.6, false],
-      [Infinity, 578.0, true],
-    ],
-    single: [
-      [109000, 0, true],
-      [137000, 95.7, true],
-      [171000, 240.4, true],
-      [205000, 385.0, true],
-      [500000, 529.6, false],
-      [Infinity, 578.0, true],
-    ],
-  };
   // The engine MAGI whose IRMAA MAGI is `line`. With x = magi - ss, f(x) = x + taxable(ss, x) is continuous, piecewise
   // linear and strictly increasing (slopes 1, 1.5, 1.85, 1); its kinks are where provisional income (x + ss / 2) reaches
   // the lower base, where the 50% part reaches half the benefit (lower base + ss), the upper base, and where the 85% cap
@@ -165,13 +143,16 @@ import { firstRetiredYear } from '../../../shared/core/projection/retirement-row
   // E3: the status cell also names an IRMAA appeal (form SSA-44) where one lowered a partner's charge (appended to the title;
   // US only, renderTable is shared).
   export const APPEAL_EVENT = ['', 'end of a job', 'retirement', "spouse's death"];
+  // Medicare IRMAA: the Part B + Part D surcharge tiers of the plan's first year (year-tables.js, CMS), applied per
+  // Medicare-enrolled partner against MAGI from two simulated years prior (the household's own entries for the first two plan
+  // years, if given: irmaaLookbackMagi), the two-year lookback rule.
   export function irmaaTiers(ctx, filing, yearIndex) {
     const factor = taxIndexFactor(ctx, yearIndex);
     // [upper bound, monthly surcharge per enrolled partner, bound inclusive?].
     // CMS: the lower tiers read "greater than X, up to and including Y", but the
     // top tier starts AT $500,000 / $750,000 ("$500,000 or above"), so the
     // second-highest tier's bound is exclusive.
-    return IRMAA_TIERS[filingKey(filing, 'irmaa')].map(([cap, amt, inclusive]) => [cap === Infinity ? Infinity : cap * factor, amt, inclusive]);
+    return figures(ctx).irmaa[filingKey(filing, 'irmaa')].map(([cap, amt, inclusive]) => [cap === Infinity ? Infinity : cap * factor, amt, inclusive]);
   }
   export function irmaaSurcharge(ctx, magi2yr, filing, yearIndex) {
     const tiers = irmaaTiers(ctx, filing, yearIndex);

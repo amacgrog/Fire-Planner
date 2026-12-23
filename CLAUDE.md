@@ -144,6 +144,10 @@ One line each; the topic file named holds the background.
   household without self-employment ([self-employment.md](docs/architecture/self-employment.md)). Every E1e term in the year loop sits
   behind `inh === null` (or `inh !== null`) ([inherited-accounts.md](docs/architecture/inherited-accounts.md)).
 
+**Yearly figures** ([us-federal-tax.md](docs/architecture/us-federal-tax.md), "The year tables"): a US federal, contribution-limit, premium-credit or
+Medicare amount is read through `figures(ctx)` (`src/us/core/tax/year-tables.js`, one set per tax year, picked by the plan's first year), never a
+constant in the function; page text writes it as `[[name]]` (`wireYearText`), never as a typed figure.
+
 **Tax code** ([us-state-tax.md](docs/architecture/us-state-tax.md), [us-federal-tax.md](docs/architecture/us-federal-tax.md)):
 
 - **`needsPerPerson`:** a state mechanism that reads a per-person `sources` field (`pensionA/B`, `retirementA/B`,

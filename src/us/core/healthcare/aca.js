@@ -2,6 +2,7 @@
 
 import { qualifyingChildCount } from '../../../shared/core/inputs/lists.js';
 import { taxYearOf } from '../tax/federal-rules.js';
+import { figures } from '../tax/year-tables.js';
 import { taxIndexFactor, medicalGrowth } from '../../../shared/core/projection/year-factors.js';
 import { hasChildAtMost, MEDICAID_RULES, medicaidLimit } from './medicaid-rules.js';
 import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbackSplit, irmaaSurcharge, irmaaMagiOf } from './irmaa.js';
@@ -15,22 +16,15 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
     [3.0, 6],
     [4.0, 8.5],
   ];
-  const REGULAR_PTS = [
-    [1.33, 3.14],
-    [1.5, 4.19],
-    [2.0, 6.6],
-    [2.5, 8.44],
-    [3.0, 9.96],
-    [4.0, 9.96],
-  ];
-  export function acaExpectedPct(ratioFpl, enhanced) {
+  export function acaExpectedPct(ctx, ratioFpl, enhanced) {
     let pts;
     if (enhanced) {
       if (ratioFpl <= 1.5) return 0;
       pts = ENHANCED_PTS;
     } else {
-      if (ratioFpl < 1.33) return 2.1;
-      pts = REGULAR_PTS;
+      const T = figures(ctx);
+      if (ratioFpl < 1.33) return T.acaUnder133;
+      pts = T.acaPct;
     }
     for (let i = 1; i < pts.length; i++) {
       if (ratioFpl <= pts[i][0]) {
@@ -74,8 +68,9 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
     return (singlePerson || isSurvivorPeriod ? 1 : 2) + qualifyingChildCount(ctx.inputs, taxYearOf(ctx, yearIndex));
   }
   export function fplForHousehold(ctx, size, yearIndex) {
-    const factor = taxIndexFactor(ctx, yearIndex);
-    return (15650 + (Math.max(1, size) - 1) * 5500) * factor;
+    const factor = taxIndexFactor(ctx, yearIndex),
+      fpl = figures(ctx).fpl;
+    return (fpl.first + (Math.max(1, size) - 1) * fpl.more) * factor;
   }
   // The reconciliation kind of a year's premium (the settlement, 162(l)): which of acaNetCost's branches this MAGI takes.
   // 0 no premium; 1 marketplace with an advance credit; 2 marketplace without one (the full premium: under the 100% floor,
@@ -94,7 +89,7 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
     if (!ctx.inputs.acaEnhanced && ratio > 4 + 1e-9) return 2;
     // In the band an advance credit was paid only when the expected contribution is below the premium (1.36B-2(b)(6)(C)):
     // otherwise acaNetCost's min(grossPremium, expected) is the premium itself, no credit, so kind 2.
-    return (magi * acaExpectedPct(ratio, ctx.inputs.acaEnhanced)) / 100 < grossPremium ? 1 : 2;
+    return (magi * acaExpectedPct(ctx, ratio, ctx.inputs.acaEnhanced)) / 100 < grossPremium ? 1 : 2;
   }
   // `recon` is a kind from acaCoverageKind: the price on the filed return against the coverage the year was lived in
   // (Treas. Reg. 1.36B-2(b)(6): eligibility for the credit at the final MAGI; (c)(2)(v): a person the Exchange assessed as
@@ -124,7 +119,7 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
     // A conversion is sized to land exactly on the 400% line, so the comparison needs a tolerance
     // or a last-bit rounding difference between the two engines would decide the whole premium.
     if (!ctx.inputs.acaEnhanced && ratio > 4 + 1e-9) return grossPremium;
-    const expected = (magi * acaExpectedPct(ratio, ctx.inputs.acaEnhanced)) / 100;
+    const expected = (magi * acaExpectedPct(ctx, ratio, ctx.inputs.acaEnhanced)) / 100;
     return Math.min(grossPremium, Math.max(0, expected));
   }
   // Scratch: the coverage kinds healthcareCost fills when called with recon -1 (slot 0 the household or A's return, slot 1 B's).

@@ -10973,6 +10973,21 @@ _(to be added by the Batch 8 PR)_
 
 ---
 
+### 2027 tax-year refresh notes
+
+**US federal, contributions and health (US V268).** The 2027 figures are a second set beside 2026's, picked by the plan's first year, so the
+change takes effect by the device clock on 1 January 2027 and nothing changes before (`docs/architecture/us-federal-tax.md`, "The year tables").
+Sources, all read 2026-12-23:
+
+- Primary: Rev. Proc. 2026-35 (brackets, deductions, gain bands, QBI, child credit), Notice 2026-66 (plan and IRA limits, IRA deduction ranges),
+  Rev. Proc. 2026-26 (premium-credit percentages), Publication 15 for 2027 (wage base 192,300), the CMS fact sheet of November 2026 (IRMAA, Parts B and D).
+- Secondary: the Social Security earnings test (25,560 and 67,920; ssa.gov refuses automated reads) and the 2026 poverty guidelines that 2027
+  coverage uses (15,960 plus 5,680 a person; aspe.hhs.gov and federalregister.gov are not on the environment's allowed hosts).
+- Corrected leads: the joint QBI threshold is 416,600 (a search summary said 528,000).
+
+**Not refreshed yet:** the 51 state rows (still 2026 amounts, some 2025, except the ones with a 2027 `schedule`), and the state follow-ups in
+`docs/superpowers/specs/2026-11-15-first-user-feedback-plan.md` (NY, OH, LA, MI, DC).
+
 ## Verification backlog (primary sources, to do at the end)
 
 Owner decision (2026-10-04): carry on without primary sources and verify everything in one pass at the

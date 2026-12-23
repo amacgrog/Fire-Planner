@@ -958,8 +958,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       const iraOn = iraTradA + iraTradB > 0 && (coveredA || coveredB) && testCtl.iraPhaseoutOff !== true;
       let iraRangeA = null, iraRangeB = null;
       if (iraOn) {
-        if (iraTradA > 0) iraRangeA = iraRange(filing, coveredA, coveredB, twoReturns, limitFactor);
-        if (iraTradB > 0) iraRangeB = iraRange(filing, coveredB, coveredA, twoReturns, limitFactor);
+        if (iraTradA > 0) iraRangeA = iraRange(ctx, filing, coveredA, coveredB, twoReturns, limitFactor);
+        if (iraTradB > 0) iraRangeB = iraRange(ctx, filing, coveredB, coveredA, twoReturns, limitFactor);
       }
       const iraLimited = iraRangeA !== null || iraRangeB !== null;
       let iraNdA = 0, iraNdB = 0, iraAdd = 0, iraMagi = 0;

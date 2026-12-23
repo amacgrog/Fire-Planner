@@ -5,6 +5,7 @@ import { FIELDS } from './ui/inputs/fields.js';
 import { normalizeState } from './ui/inputs/normalize-state.js';
 import { wireInputRail } from '../shared/ui/inputs/category-rail.js';
 import { wireRailTooltip } from '../shared/ui/inputs/rail-tooltip.js';
+import { wireYearText } from './ui/inputs/year-text.js';
 import { wireInfoBubble } from '../shared/ui/inputs/info-bubble.js';
 import { wireInputGestures } from '../shared/ui/inputs/input-gestures.js';
 import { installSharedTestHooks } from '../shared/ui/install-test-hooks.js';
@@ -77,6 +78,7 @@ import { installTestHooks } from './ui/install-test-hooks.js';
   loadSavedState();
   wireEstimateBadges();
   wireInfoBubble();
+  wireYearText();
 
   wireEstimateReview();
   wireGuidance();

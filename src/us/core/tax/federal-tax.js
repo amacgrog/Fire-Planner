@@ -1,20 +1,21 @@
 // US federal tax: brackets, gains, NIIT, payroll, child credits, taxFor
 
-import { filingKey, NIIT_THRESHOLD, taxYearOf, FILING, filingRow, GAIN_BANDS, ORDINARY_BRACKETS, SS_WAGE_BASE, standardDeduction, federalDeduction, fedRateScale, fedGainRateScale } from './federal-rules.js';
+import { filingKey, NIIT_THRESHOLD, taxYearOf, FILING, filingRow, standardDeduction, federalDeduction, fedRateScale, fedGainRateScale } from './federal-rules.js';
+import { figures } from './year-tables.js';
 import { clamp, pct } from '../../../shared/core/format/numbers.js';
 import { dependentsInYear, NO_DEPENDENTS } from '../../../shared/core/inputs/lists.js';
 import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js';
 import { SOURCES_A, SOURCES_B, SOURCES_JOINT, SOURCES_SINGLE, stateRuleFor, stateIncomeTax } from './state-tax.js';
 import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
 
-  // E1c: the qualified business income deduction (IRC 199A), federal only, below AGI. 2026 limits from Rev. Proc. 2025-32
-  // section 4.26 (threshold indexed; the phase-in width is a fixed statutory amount since OBBBA section 70105). Every
+  // E1c: the qualified business income deduction (IRC 199A), federal only, below AGI. the limits are `qbi` in
+  // year-tables.js (threshold indexed; the phase-in width is a fixed statutory amount since OBBBA section 70105). Every
   // business is treated as a specified service business with no W-2 wages and no property (owner decision): full 20%
   // up to the threshold, 20% x ap^2 inside the range, nothing above; capped at 20% of taxable income less net capital
-  // gain (which includes qualified dividends). The $400 minimum (IRC 199A(i)) applies after the cap, to a taxpayer with
-  // $1,000 of QBI from qualified businesses: an SSTB counts only at the applicable percentage, and not at all above the
+  // gain (which includes qualified dividends). The minimum ($400 in 2026, IRC 199A(i)) applies after the cap, to a taxpayer with
+  // `minimumQbi` ($1,000) of QBI from qualified businesses: an SSTB counts only at the applicable percentage, and not at all above the
   // range (199A(d)(1)(A), (d)(3)).
-  const QBI_LIMITS = { threshold: { joint: 403500, other: 201750 }, width: { joint: 150000, other: 75000 }, minimum: 400, minimumQbi: 1000 };
+  const QBI_WIDTH = { joint: 150000, other: 75000 };
   export function niitTax(magi, netInvestmentIncome, filing = 'mfj') {
     return (
       0.038 *
@@ -84,10 +85,10 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
   // W-2 Social Security wages; Medicare is 2.9% of all net earnings. half (IRC 164(f)) is deducted from income; the 0.9%
   // Additional Medicare Tax is figured in payrollTax on wages plus ne. Pure; fills out.
   export const SE_OUT = { tax: 0, half: 0, ne: 0 };
-  // Federal child credits for one return (IRC 24). 2026 amounts (Rev. Proc. 2025-32, via
-  // secondary sources): the Child Tax Credit is $2,200 per child aged 16 or under at year end,
+  // Federal child credits for one return (IRC 24). The amounts are in year-tables.js
+  // (2026: Rev. Proc. 2025-32, via secondary sources): the Child Tax Credit is $2,200 in 2026 per child aged 16 or under at year end,
   // of which at most $1,700 is refundable (the ACTC, 15% of earned income over $2,500), both
-  // indexed with the tax parameters from 2026. The Credit for Other Dependents is $500 (not
+  // indexed with the tax parameters from the plan's first year. The Credit for Other Dependents is $500 (not
   // indexed, nonrefundable) for a qualifying child who is not CTC-eligible (17 and over: 17-18,
   // and students to 23). The two share one phase-out: $50 per $1,000 (or part) of MAGI over
   // $200,000 ($400,000 joint), thresholds that are NOT indexed. Both are limited to the federal
@@ -98,9 +99,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
   // Ordering inside the combined credit (it only matters below the phase-out, where the tax limit
   // binds): the phase-out reduction comes off the CTC part first, the tax absorbs the nonrefundable
   // ODC first, and only the unused CTC can be refunded.
-  export const CTC_PER_CHILD = 2200,
-    CTC_REFUNDABLE_CAP = 1700,
-    CTC_MAX_AGE = 16,
+  export const CTC_MAX_AGE = 16,
     ODC_PER_DEPENDENT = 500,
     CTC_PHASE_START = { mfj: 400000, single: 200000 },
     CTC_PHASE_STEP = 1000,
@@ -111,7 +110,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
   // `scale` is the year's federal rate what-if (feedback C2, fedRateScale): taxFor reads it once per call and passes it.
   export function ordinaryTax(ctx, income, yearIndex, filing = 'mfj', deduction = standardDeduction(ctx, filing, yearIndex), scale = fedRateScale(ctx, yearIndex)) {
     const factor = taxIndexFactor(ctx, yearIndex);
-    const baseBrackets = ORDINARY_BRACKETS[filingKey(filing, 'brackets')];
+    const baseBrackets = figures(ctx).brackets[filingKey(filing, 'brackets')];
     let taxable = Math.max(0, income - deduction),
       tax = 0,
       prev = 0;
@@ -127,7 +126,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
   export function longTermGainTax(ctx, gain, ordinary, yearIndex, filing = 'mfj', deduction = standardDeduction(ctx, filing, yearIndex), scale = fedGainRateScale(ctx, yearIndex)) {
     if (gain <= 0) return 0;
     const factor = taxIndexFactor(ctx, yearIndex),
-      [zeroBase, fifteenBase] = GAIN_BANDS[filingKey(filing, 'gains')],
+      [zeroBase, fifteenBase] = figures(ctx).gainBands[filingKey(filing, 'gains')],
       zeroLimit = zeroBase * factor,
       fifteenLimit = fifteenBase * factor;
     // Any standard deduction left over after ordinary income also shelters
@@ -159,13 +158,13 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
     const factor = taxIndexFactor(ctx, yearIndex),
       excess = Math.max(0, magi - CTC_PHASE_START[filingKey(filing, 'ctc')]),
       reduction = Math.ceil(excess / CTC_PHASE_STEP - 1e-9) * CTC_PHASE_PER_STEP,
-      ctcFull = CTC_PER_CHILD * factor * ctcChildren,
+      ctcFull = figures(ctx).ctcPerChild * factor * ctcChildren,
       ctcPart = Math.max(0, ctcFull - reduction),
       odcPart = Math.max(0, ODC_PER_DEPENDENT * otherDependents - Math.max(0, reduction - ctcFull)),
       nonrefundable = Math.min(ctcPart + odcPart, Math.max(0, federalTax)),
       refundable = Math.min(
         Math.max(0, ctcPart - Math.max(0, nonrefundable - odcPart)),
-        CTC_REFUNDABLE_CAP * factor * ctcChildren,
+        figures(ctx).ctcRefundableCap * factor * ctcChildren,
         ACTC_RATE * Math.max(0, earnedIncome - ACTC_EARNED_FLOOR),
       );
     return { nonrefundable, refundable };
@@ -184,11 +183,12 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
   export function qbiDeduction(ctx, qbi, taxable, netGain, joint, yearIndex) {
     if (!(qbi > 0)) return 0;
     const f = taxIndexFactor(ctx, yearIndex),
-      threshold = (joint ? QBI_LIMITS.threshold.joint : QBI_LIMITS.threshold.other) * f,
-      width = joint ? QBI_LIMITS.width.joint : QBI_LIMITS.width.other,
+      Q = figures(ctx).qbi,
+      threshold = (joint ? Q.joint : Q.other) * f,
+      width = joint ? QBI_WIDTH.joint : QBI_WIDTH.other,
       ap = Math.min(1, Math.max(0, 1 - (taxable - threshold) / width)),
       d = Math.min(0.2 * qbi * ap * ap, 0.2 * Math.max(0, taxable - netGain));
-    return ap * qbi >= QBI_LIMITS.minimumQbi * f ? Math.max(d, QBI_LIMITS.minimum * f) : d;
+    return ap * qbi >= Q.minimumQbi * f ? Math.max(d, Q.minimum * f) : d;
   }
   // The 401(k) part of one filer's traditional income: the RMD at the start-of-year share `frac`, the discretionary draw
   // `draw` at `drawFrac` (the share after the year's conversion; a profile without one uses `frac`) and the conversion's
@@ -599,14 +599,14 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       out.tax = 0; out.half = 0; out.ne = 0;
       return out;
     }
-    out.tax = 0.124 * Math.min(ne, Math.max(0, SS_WAGE_BASE * taxIndexFactor(ctx, yearIndex) - ssWages)) + 0.029 * ne;
+    out.tax = 0.124 * Math.min(ne, Math.max(0, figures(ctx).wageBase * taxIndexFactor(ctx, yearIndex) - ssWages)) + 0.029 * ne;
     out.half = out.tax / 2;
     out.ne = ne;
     return out;
   }
   function wageFica(ctx, wages, yearIndex) {
     const f = taxIndexFactor(ctx, yearIndex);
-    return Math.min(wages, SS_WAGE_BASE * f) * 0.062 + wages * 0.0145;
+    return Math.min(wages, figures(ctx).wageBase * f) * 0.062 + wages * 0.0145;
   }
   // Employee-side payroll tax on this year's wages (Social Security + Medicare
   // per partner, wages net of pre-tax health premiums) plus the 0.9% Additional

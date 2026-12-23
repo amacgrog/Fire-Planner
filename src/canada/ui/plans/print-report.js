@@ -9,6 +9,9 @@ import { simulate } from '../../../shared/core/projection/simulate.js';
 import { retirementRow } from '../../../shared/core/projection/retirement-row.js';
 import { pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { displayValue } from '../../../shared/core/format/charts.js';
+import { CURRENT_YEAR } from '../../../shared/core/inputs/current-year.js';
+import { tableYearNote } from '../../../shared/core/format/year-text.js';
+import { TABLE_YEAR } from '../../core/tax/rules.js';
 import { mode, state } from '../../../shared/core/store.js';
 import { getBondYears } from '../../../shared/core/projection/year-factors.js';
 import { fundedPercent, nestEggs } from '../../../shared/core/analysis/nest-egg.js';
@@ -116,7 +119,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
     const msText = currentMarketScenarioText();
     document.getElementById('printReport').innerHTML = `
       <h1>FIRE Planner — Report</h1>
-      <p class="pr-meta">Generated ${genDate} · Values shown in ${mode === 'real' ? "inflation-adjusted 2026 dollars" : "future nominal dollars"} · Planning estimate only — not tax, investment, or legal advice.</p>
+      <p class="pr-meta">Generated ${genDate} · Values shown in ${mode === 'real' ? `inflation-adjusted ${CURRENT_YEAR} dollars` : "future nominal dollars"} ·${tableYearNote(TABLE_YEAR) && tableYearNote(TABLE_YEAR) + ' ·'} Planning estimate only — not tax, investment, or legal advice.</p>
       ${msText === null ? '' : `<p class="pr-meta">Market scenario on: ${escapeHtml(msText)}. Every number below assumes it, in today's dollars on the scenario's own inflation.</p>`}
       ${movePreview === null ? '' : `<p class="pr-meta">Previewing a change: ${escapeHtml(movePreview.label)}. Not saved.</p>`}
       <h2>Key results</h2>

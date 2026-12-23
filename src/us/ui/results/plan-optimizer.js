@@ -528,7 +528,10 @@ import { render } from './render.js';
         : "The scenario's own plan is in use; your applied plan was made for the normal market.";
       return;
     }
-    const stale = liveFingerprint(raw) !== sp.madeFor || sp.taxYear !== currentYear;
+    const otherInputs = liveFingerprint(raw) !== sp.madeFor,
+      stale = otherInputs || sp.taxYear !== currentYear,
+      // Only the calendar year moved (each 1 January): the inputs are the same, the first year and its tax figures are not.
+      madeFor = otherInputs ? 'different inputs' : `a plan starting in ${sp.taxYear}`;
     if (stored.used) {
       // The lifetime-cost goal left the card (V234); a plan applied under it keeps its guard, and its line says it is no longer offered.
       const legacy = 'Applied for lowest lifetime tax + healthcare (no longer offered); Clear to use the automatic plan.';
@@ -536,13 +539,13 @@ import { render } from './render.js';
         ? (!stale
           ? legacy
           : stored.reason === 'tie'
-            ? legacy + ' It was computed for different inputs; it still does at least as well as the automatic plan on these inputs.'
-            : legacy + ' It was computed for different inputs; it still beats the automatic plan on these inputs.')
+            ? legacy + ` It was computed for ${madeFor}; it still does at least as well as the automatic plan on these inputs.`
+            : legacy + ` It was computed for ${madeFor}; it still beats the automatic plan on these inputs.`)
         : !stale
         ? 'Applied plan in use.'
         : stored.reason === 'tie'
-          ? 'Applied plan in use. It was computed for different inputs; it still does at least as well as the automatic plan on these inputs. Re-run Optimize to refine it.'
-          : 'Applied plan in use. It was computed for different inputs; it still beats the automatic plan on these inputs. Re-run Optimize to refine it.';
+          ? `Applied plan in use. It was computed for ${madeFor}; it still does at least as well as the automatic plan on these inputs. Re-run Optimize to refine it.`
+          : `Applied plan in use. It was computed for ${madeFor}; it still beats the automatic plan on these inputs. Re-run Optimize to refine it.`;
       if (stored.bracketHonoured === false && stored.converts)
         text += ` Your conversion bracket changed since this plan was applied; it now converts at your ${state.rothConvBracket}%.`;
       textEl.textContent = text;
@@ -550,7 +553,7 @@ import { render } from './render.js';
     }
     const reason = stored.reason === 'depletes' ? ' (it runs out earlier)' : stored.reason === 'home' ? ' (it draws on home equity earlier)' : stored.reason === 'score' ? ' (it scores lower)' : '';
     textEl.textContent = stale
-      ? `Your applied plan was computed for different inputs and no longer beats the automatic plan, which is in use. Re-run Optimize.${reason}`
+      ? `Your applied plan was computed for ${madeFor} and no longer beats the automatic plan, which is in use. Re-run Optimize.${reason}`
       : `Your applied plan does not beat the automatic plan on these inputs, which is in use. Re-run Optimize.${reason}`;
   }
 

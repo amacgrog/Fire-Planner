@@ -4,6 +4,26 @@ Read before touching the federal deductions, QBI, the filing-status table, the I
 
 Related: [us-state-tax.md](us-state-tax.md), [self-employment.md](self-employment.md), [magi-iteration.md](magi-iteration.md), [lists.md](lists.md), [us-health.md](us-health.md).
 
+## The year tables (`year-tables.js`)
+
+`src/us/core/tax/year-tables.js` holds one object per tax year (`US_2026`, `US_2027`) with every yearly federal, benefit and health
+figure: standard deduction, brackets, gain bands, QBI, child credit, wage base, earnings test, contribution limits, IRA deduction ranges,
+poverty line, premium-credit percentages and IRMAA tiers. The rules:
+
+- **A plan reads the set of its first year**, `figures(ctx)` (`ctx.taxYear`), for its whole life; later years index it. So the change
+  of year needs no release: on 1 January the clock moves `ctx.taxYear` and the next set is read. A 2026 plan's second year is 2027 with
+  the 2026 amounts indexed, not the 2027 set (as before the tables).
+- A clock year outside the sets reads the nearest one, and the page says so (`tableYearNote`, `src/shared/core/format/year-text.js`, in the
+  chart caption and the report). It is not indexed: the size of the missing year's change is not known.
+- **The yearly refresh:** add a set (same keys, same order: `tests/unit/us/year-tables.test.js` compares the shapes), one line in `figuresFor`,
+  its hand-computed cases, and the constant in `tests/engine-purity.json`. Keep the old sets: the tests are pinned to 2026
+  (`tests/unit/helpers/world.js`) and their literals stay valid. Then look at law that names its own years (`SENIOR_DEDUCTION_LAST_YEAR`,
+  `SALT_CAP_BY_YEAR`, `MEDICAID_RULES`) and at the state rows (`schedule` in `state-rules.js`), which are not in these sets.
+- **Page text** never types a yearly figure: the markup and the list-field tips write `[[taxYear]]`, `[[annualAdditions]]` and so on, filled at
+  start-up by `wireYearText()` (`src/us/ui/inputs/year-text.js`; Canada has its own). `[[dollarYear]]` is the clock's year.
+- An applied plan stores its tax year. After 1 January it is still compared with the automatic plan and used if it is better; the card
+  says "computed for a plan starting in 2026" when only the year moved, and "for different inputs" otherwise.
+
 ## Federal deductions, QBI and 162(l)
 
 - **US federal deductions** (just above `ordinaryTax`): `standardDeduction(ctx, filing,
@@ -21,7 +41,7 @@ Related: [us-state-tax.md](us-state-tax.md), [self-employment.md](self-employmen
   **QBI and 162(l) (US, E1c).** Both are deductions the engine supplies through the profile, not new filing-status families. The
   self-employed health insurance deduction reaches each return as `profile.seHealthA/B` (it lowers `sources.wages` and the other
   income that `returnMagis` and the Roth fill read, but is not part of the itemized/standard choice). `qbiDeduction(qbi, taxable,
-  netGain, joint, yearIndex)` (just above `taxFor`; `QBI_LIMITS`, 2026 Rev. Proc. 2025-32) is subtracted below AGI beside the
+  netGain, joint, yearIndex)` (just above `taxFor`; `qbi` in the year tables, `QBI_WIDTH`) is subtracted below AGI beside the
   standard/itemized deduction in `ordinaryTax`/`longTermGainTax` calls and in `federalLiabilityForState`, on `sePlanNet - seHealth`
   per return (a joint return adds both; the two-filer branch gives each partner their own). Every business is a specified service
   business with no employees and no property, capped at 20% of taxable income less net gain, with the $400 minimum applied after the cap.
@@ -47,8 +67,8 @@ Related: [us-state-tax.md](us-state-tax.md), [self-employment.md](self-employmen
 
 - **Filing-status table (US, `FILING`, in `src/us/core/tax/federal-rules.js`).** Each status row names, per
   parameter family (brackets, deduction, extraAge, gains, ss, niit, medicare, irmaa, senior, ctc, ira), which
-  data row it reads (`ORDINARY_BRACKETS`, `STD_DEDUCTION`, `STD_EXTRA_65`, `GAIN_BANDS`, `SS_BASE`,
-  `NIIT_THRESHOLD`, `IRMAA_TIERS`, `SENIOR_PHASE_START`, `IRA_PHASEOUT`), plus a `joint` flag for the structural branch in
+  data row it reads (the year tables' `brackets`, `stdDeduction`, `stdExtra65`, `gainBands` and `irmaa`; `SS_BASE`,
+  `NIIT_THRESHOLD`, `SENIOR_PHASE_START`), plus a `joint` flag for the structural branch in
   `taxFor`/`solveRothConversion`. Read through `filingKey(filing, family)` / `filingRow(filing)`; an unknown
   status reads as single. Never write `filing === 'mfj'` in new code; add a row or a family instead.
   Statuses: `mfj`, `single`, `hoh` and `qss`. `filingStatusFor` (US) picks the year's status: unmarried with a
@@ -68,8 +88,8 @@ Related: [us-state-tax.md](us-state-tax.md), [self-employment.md](self-employmen
   reduction is rounded **down** to a multiple of $10 (219(g)(2)(C), the statute's form; for a limit that is a multiple of $10
   this is the reduced limit rounded up, as Pub 590-A's worksheet puts it), never below $200 while MAGI is under the top
   (219(g)(2)(B)), and never above the limit. The $10 rounding and the $200 floor are not indexed.
-- **The ranges** (`IRA_PHASEOUT`, 2026, IR-2025-111; Pub 590-A Tables 1-2 and 1-3), read through the filing table's `ira`
-  family (`filingKey(filing, 'ira')`) and `iraRange(filing, covered, spouseCovered, twoReturns, f)`:
+- **The ranges** (`iraCovered`, `iraSpouseCovered` in the year tables; Pub 590-A Tables 1-2 and 1-3), read through the filing table's `ira`
+  family (`filingKey(filing, 'ira')`) and `iraRange(ctx, filing, covered, spouseCovered, twoReturns, f)`:
 
   | Return | Range | Row |
   |---|---|---|
@@ -94,7 +114,7 @@ Related: [us-state-tax.md](us-state-tax.md), [self-employment.md](self-employmen
   2. State classification: the add-back is added to the partner's wages; PA's and RI's conversion-specific rules (`profile.conv`)
      do not see the backdoor's taxable part (PR 3), which is taxed like that partner's RMD. PA and RI may also read part of the
      backdoor's taxable part as 401(k) money (`k401Part` reads `rmdA`).
-  3. The ranges are indexed by `limitFactor` without the statute's rounding down to $1,000, as every other `PLAN_LIMITS` entry.
+  3. The ranges are indexed by `limitFactor` without the statute's rounding down to $1,000, as every other contribution limit.
      `convK401FracA/B` stays the 401(k) share of the gross conversion, so PA and RI may misclassify a conversion's 401(k) part in
      a basis year.
   4. The pro-rata basis ratio is fixed per partner per year at the start-of-year basis over the grown IRA; the year's

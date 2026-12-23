@@ -2,6 +2,8 @@
 
 import { clamp, pct } from '../../../shared/core/format/numbers.js';
 
+  // The tax year of every Canadian table (this file, province-rules.js, benefit-rules.js, year-stages.js).
+  export const TABLE_YEAR = 2026;
   // The planner converts the RRSP to a RRIF at 71 (see rrifMinPct). CRA counts RRIF payments as
   // pension income from 65, but a withdrawal from an RRSP that is not an annuity or RRIF payment
   // is not pension income at any age, so the discretionary draw earns the pension income amount

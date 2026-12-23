@@ -1,21 +1,10 @@
 // US retirement contributions: plan limits, employer match, Solo 401(k) and stream plans
 
 import { pct } from '../../../shared/core/format/numbers.js';
+import { figures } from '../tax/year-tables.js';
 import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
 
   // ---- Per-year helpers shared by simulate() and simulateHistoricalCore() ----
-  // IRS limits for employer plans and IRAs, 2026 values (IRS Notice 2025-67 and News Release IR-2025-111); every one is
-  // indexed by limitFactor. Pure literals.
-  const PLAN_LIMITS = {
-    deferral: 24500, // IRC 402(g): elective deferrals
-    catchUp50: 8000, // IRC 414(v): catch-up from age 50 (also 64 and over)
-    catchUp60to63: 11250, // SECURE 2.0 section 109: the larger catch-up at ages 60 to 63
-    annualAdditions: 72000, // IRC 415(c)(1)(A): all annual additions, also at most 100% of pay; catch-ups are outside it
-    compensation: 360000, // IRC 401(a)(17): the most pay a percentage-of-pay contribution can count
-    rothCatchUpWages: 150000, // SECURE 2.0 section 603: catch-ups must be Roth over this prior-year FICA wage
-    ira: 7500, // IRC 219(b)(5)(A)
-    iraCatchUp: 1100, // IRC 219(b)(5)(B), indexed since 2024
-  };
   // Fills `room` with amounts[0], amounts[1], ... in that order: out[i] is what amounts[i] gets (a negative amount gets
   // 0). Returns the room left. Pure and country-neutral (no state, no US names): Canada's port moves it into a shared
   // fragment (E1-CA). The caller passes reusable arrays; this runs every projection year.
@@ -76,7 +65,7 @@ import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
   // load-time: allocates scratch arrays sized by LIST_MAX, imported from a module outside any cycle
   // 401(k) / IRA / mega-backdoor and employer (match, profit sharing) contributions for one year. Wages are already
   // zero for a partner who has retired, and for B in single-person mode, which zeroes every pay-based amount. The
-  // limits come from PLAN_LIMITS (2026 values scaled by limitFactor). Each partner's annual-additions room (the lesser
+  // limits come from `limits` in year-tables.js (the first year's values scaled by limitFactor). Each partner's annual-additions room (the lesser
   // of the limit and 100% of pay, less the deferrals; catch-ups are outside it) is filled in plan order: the match,
   // profit sharing, then the mega backdoor. Returns the dollars that go to traditional vs Roth accounts and the
   // limited employer money.
@@ -176,21 +165,22 @@ import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
   const PLAN_REQ = [0, 0],
     PLAN_GOT = [0, 0]; // allocatePlanRoom scratch: [match, profit sharing]
   export function retirementContributions(ctx, { wageA, wageB, age, ageB, singlePerson, limitFactor, streamList = NO_STREAM_LIST, streamWagesA = 0, streamWagesB = 0, seA = 0, seB = 0, seMainA = 0, seMainB = 0, halfA = 0, halfB = 0 }) {
-    const catchupBaseA =
+    const L = figures(ctx).limits,
+      catchupBaseA =
         age >= 60 && age <= 63
-          ? PLAN_LIMITS.catchUp60to63 * limitFactor
+          ? L.catchUp60to63 * limitFactor
           : age >= 50
-            ? PLAN_LIMITS.catchUp50 * limitFactor
+            ? L.catchUp50 * limitFactor
             : 0,
       catchupBaseB = singlePerson
         ? 0
         : ageB >= 60 && ageB <= 63
-          ? PLAN_LIMITS.catchUp60to63 * limitFactor
+          ? L.catchUp60to63 * limitFactor
           : ageB >= 50
-            ? PLAN_LIMITS.catchUp50 * limitFactor
+            ? L.catchUp50 * limitFactor
             : 0;
-    const baseLimitA = PLAN_LIMITS.deferral * limitFactor,
-      baseLimitB = PLAN_LIMITS.deferral * limitFactor;
+    const baseLimitA = L.deferral * limitFactor,
+      baseLimitB = L.deferral * limitFactor;
     const kBaseA = Math.min(wageA, baseLimitA) * pct(ctx.inputs.k401PctA),
       kBaseB = Math.min(wageB, baseLimitB) * pct(ctx.inputs.k401PctB);
     const catchupRoomA = Math.max(0, Math.min(wageA - kBaseA, catchupBaseA)),
@@ -202,11 +192,11 @@ import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
     // SECURE 2.0: catch-up contributions must be Roth once prior-year FICA
     // wages exceed ~$150k (2026-indexed); approximated here using the
     // current-year modeled wage.
-    const rothCatchupThreshold = PLAN_LIMITS.rothCatchUpWages * limitFactor,
+    const rothCatchupThreshold = L.rothCatchUpWages * limitFactor,
       catchupTypeA = wageA > rothCatchupThreshold ? 'roth' : ctx.inputs.k401TypeA,
       catchupTypeB = wageB > rothCatchupThreshold ? 'roth' : ctx.inputs.k401TypeB;
-    const iraLimitA = (PLAN_LIMITS.ira + (age >= 50 ? PLAN_LIMITS.iraCatchUp : 0)) * limitFactor,
-      iraLimitB = singlePerson ? 0 : (PLAN_LIMITS.ira + (ageB >= 50 ? PLAN_LIMITS.iraCatchUp : 0)) * limitFactor;
+    const iraLimitA = (L.ira + (age >= 50 ? L.iraCatchUp : 0)) * limitFactor,
+      iraLimitB = singlePerson ? 0 : (L.ira + (ageB >= 50 ? L.iraCatchUp : 0)) * limitFactor;
     const iraA = Math.min(wageA, iraLimitA) * pct(ctx.inputs.iraPctA),
       iraB = Math.min(wageB, iraLimitB) * pct(ctx.inputs.iraPctB);
     const traditionalContribA =
@@ -221,8 +211,8 @@ import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
     // The annual-additions room (IRC 415(c)): the lesser of the limit and 100% of pay, less the deferrals; catch-ups are
     // outside it. A plan in operation fills it in this order: deferrals as elected, the match, profit sharing, then
     // after-tax (mega backdoor) money. A percentage-of-pay contribution counts pay only up to the compensation limit.
-    const annualAdditionLimit = PLAN_LIMITS.annualAdditions * limitFactor,
-      compLimit = PLAN_LIMITS.compensation * limitFactor;
+    const annualAdditionLimit = L.annualAdditions * limitFactor,
+      compLimit = L.compensation * limitFactor;
     const compA = Math.min(wageA, compLimit),
       compB = Math.min(wageB, compLimit);
     PLAN_REQ[0] = compA * pct(ctx.inputs.matchA);

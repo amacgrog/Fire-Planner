@@ -6,6 +6,8 @@ import { monthYear } from '../../../shared/core/format/stub-label.js';
 import { CURRENT_YEAR } from '../../../shared/core/inputs/current-year.js';
 import { dynApplyVisibility } from '../../../shared/ui/inputs/dynamic-lists.js';
 import { displayValue } from '../../../shared/core/format/charts.js';
+import { dollarCaption } from '../../../shared/core/format/year-text.js';
+import { tableYearFor } from '../../core/tax/year-tables.js';
 import { mode, state } from '../../../shared/core/store.js';
 import { getBondCapPct, getBondDrawdownPct, getBondGlideYears, getBondYears, getBridgeYears } from '../../../shared/core/projection/year-factors.js';
 import { renderTable } from '../../../shared/ui/results/projection-table.js';
@@ -279,10 +281,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     if (stateTip) stateTip.dataset.tip = stateTaxTipText(state.stateTax);
     document.getElementById('stateTaxNote').innerHTML =
       stateTaxTreatmentNote() + ' ' + STATE_TAX_NOT_MODELED_NOTE;
-    document.getElementById('viewCaption').textContent =
-      mode === 'real'
-        ? 'Values shown in inflation-adjusted 2026 dollars.'
-        : 'Future nominal dollars; expenses rise with inflation each year.';
+    document.getElementById('viewCaption').textContent = dollarCaption(mode, tableYearFor(CURRENT_YEAR));
     updateChartXAxisButtons();
     if (!light || !isDeferredChartView()) renderChartView(selected);
     renderTable(selected);

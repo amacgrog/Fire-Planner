@@ -1,6 +1,7 @@
 // Field-spec HTML builders and growth fields for the add-as-you-go lists
 
 import { escapeHtml, money } from '../format/numbers.js';
+import { yearText } from '../format/year-text.js';
 import { monthYear } from '../format/stub-label.js';
 import { revolvingSchedule, loanStartYear, loanStartYearOf, assetNamingLoan, loanPayoffFor, projectionLastYear } from '../income/spending-and-loans.js';
 import { assetSellMonth } from '../income/other-assets.js';
@@ -18,7 +19,7 @@ import { storeContext } from '#country/core/seam-storeContext';
   // handling is delegated on each list's container (attached once, below), so
   // rebuilding a list's innerHTML never needs to re-wire listeners.
   export function dynTipBtn(tip) {
-    return `<button type="button" class="info-tip" aria-label="More info" aria-expanded="false" data-tip="${escapeHtml(tip)}">i</button>`;
+    return `<button type="button" class="info-tip" aria-label="More info" aria-expanded="false" data-tip="${escapeHtml(yearText(tip))}">i</button>`;
   }
   // Last word + the ⓘ button share a no-wrap span so the button can never wrap
   // onto a line of its own (see "Field descriptors and info bubbles" in CLAUDE.md).

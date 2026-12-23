@@ -18,7 +18,7 @@ async function setup() {
   await w.setState({ stateTax: 'tx', acaEnabled: true, acaEnhanced: false, singlePerson: false, children: [] });
   w.setTaxYear(2026);
   const ctx = await w.ctx();
-  return { acaNetCost, acaExpectedPct, ctx };
+  return { acaNetCost, acaExpectedPct: (...a) => acaExpectedPct(ctx, ...a), ctx };
 }
 
 // Hand work, poverty line 21,150 (two people). contribution = MAGI x pct / 100, to the cent.

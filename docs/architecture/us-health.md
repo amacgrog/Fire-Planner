@@ -18,8 +18,8 @@ Related: [magi-iteration.md](magi-iteration.md), [cliff-plan.md](cliff-plan.md),
 
 ## The applicable percentage
 
-- **`acaExpectedPct(ratio, enhanced)`** (`src/us/core/healthcare/aca.js`) interpolates linearly between the points of a table. Regular
-  (`REGULAR_PTS`, Rev. Proc. 2025-25): 2.10% under 133% of FPL, 3.14% to 9.96% by 300%, 9.96% to 400%; above 400% `acaNetCost` charges
+- **`acaExpectedPct(ctx, ratio, enhanced)`** (`src/us/core/healthcare/aca.js`) interpolates linearly between the points of a table. Regular
+  (`acaPct` in `src/us/core/tax/year-tables.js`; 2026, Rev. Proc. 2025-25): 2.10% under 133% of FPL, 3.14% to 9.96% by 300%, 9.96% to 400%; above 400% `acaNetCost` charges
   the full premium (the cliff). Enhanced (`ENHANCED_PTS`, the "Assume enhanced ACA subsidies return" option, the 2021-2025 table of IRC
   36B(b)(3)(A)(iii)): 0% to 150%, then 0-2% (150-200%), 2-4% (200-250%), 4-6% (250-300%), 6-8.5% (300-400%), 8.5% above 400% with no
   cliff. Until 2026-10 the enhanced branch was one straight line from 0% at 150% to 8.5% at 400%, which understated the premium inside

@@ -280,7 +280,7 @@ import { remapAssetLoans, unlinkAssetLoan } from './list-rules.js';
         },
         {
           key: 'matchPct', kind: 'num', label: 'Employer match', short: "% of this job's pay", min: 0, max: 100, step: 0.1, showIf: (it) => it.kind === 'wages' && it.contribute,
-          tip: "Added to the owner's traditional 401(k). It uses this employer's own annual limit ($72,000 in 2026, never more than this job's pay, less the deferral); only pay up to the compensation limit ($360,000 in 2026) counts.",
+          tip: "Added to the owner's traditional 401(k). It uses this employer's own annual limit ([[annualAdditions]] in [[taxYear]], never more than this job's pay, less the deferral); only pay up to the compensation limit ([[compensationLimit]] in [[taxYear]]) counts.",
         },
         {
           key: 'profitSharingPct', kind: 'num', label: 'Profit sharing', short: 'Plan rate, %', min: 0, max: 25, step: 0.5, showIf: (it) => it.kind === 'self' && it.contribute,

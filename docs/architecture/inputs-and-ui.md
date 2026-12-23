@@ -861,7 +861,7 @@ when Layout was the last thing open; a reload with Layout open reopens Layout (`
 field search, `revealField()`) still opens the field's own section, which it names. Nothing else reads `lastSection` (the phone's
 screens read `openSection`). `applySections()` also writes `#inputPanel.dataset.open` (the open key, or
 empty), and the stylesheet does the rest: `#layoutList` is `display:none` except under `[data-open="layout"]`, where the groups,
-the search box and "2026 starting dollars" are not displayed (also under the test global). With Layout open the panel's
+the search box and "2026 starting dollars" (the clock's year) are not displayed (also under the test global). With Layout open the panel's
 `aria-label` keeps its name ("Projection assumptions") and the × its label ("Close the inputs panel"); the visible heading reads
 "Layout". The tooltip adds one line from
 `cardLayoutSummary()` ("2 hidden, 1 pinned", "Custom layout" for a moved or sized layout, or "Default layout").
