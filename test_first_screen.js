@@ -72,12 +72,12 @@ async function runSuite(browser, file) {
       return { top: Math.round(r.top), bg: getComputedStyle(t).backgroundColor, over: s.scrollWidth > s.clientWidth || s.getBoundingClientRect().right > r.right, color: getComputedStyle(s).color };
     }));
     const card = await page.evaluate(() => getComputedStyle(document.querySelector('.result-card')).backgroundColor);
-    ok('four tiles in one row at 1440 px', tiles.length === 4 && tiles.every((t) => t.top === tiles[0].top), tiles.map((t) => t.top));
+    ok('three tiles in one row at 1440 px', tiles.length === 3 && tiles.every((t) => t.top === tiles[0].top), tiles.map((t) => t.top));
     ok('no tile figure overflows', tiles.every((t) => !t.over));
     ok('every tile has the card surface', tiles.every((t) => t.bg === card), { card, bgs: tiles.map((t) => t.bg) });
     const green = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--green').trim());
-    ok('"Investments last through" figure is green (a status)', tiles[3].color === 'rgb(22, 163, 74)', { color: tiles[3].color, green });
-    ok('a figure with no status is not coloured', tiles[0].color !== tiles[3].color && tiles[1].color === tiles[0].color, tiles.map((t) => t.color));
+    ok('"Investments last through" figure is green (a status)', tiles[2].color === 'rgb(22, 163, 74)', { color: tiles[2].color, green });
+    ok('a figure with no status is not coloured', tiles[0].color !== tiles[2].color && tiles[1].color === tiles[0].color, tiles.map((t) => t.color));
     const chip = await page.evaluate(() => getComputedStyle(document.getElementById('dashRetireChip')).backgroundColor);
     ok('retire chip has the card surface', chip === card, chip);
 
@@ -174,11 +174,11 @@ async function runSuite(browser, file) {
     await ctx.close();
   }
 
-  // 5. 1100 px: tiles 2x2.
+  // 5. 1000 px: two tiles in row 1, the last full width under them.
   {
-    const { ctx, page } = await open(browser, file, { width: 1100, height: 900 });
+    const { ctx, page } = await open(browser, file, { width: 1000, height: 900 });
     const tops = await page.evaluate(() => [...document.querySelectorAll('.metrics-primary > .metric')].map((t) => Math.round(t.getBoundingClientRect().top)));
-    ok('1100 px: tiles 2x2', tops[0] === tops[1] && tops[2] === tops[3] && tops[2] > tops[0], tops);
+    ok('1000 px: tiles two to a row', tops.length === 3 && tops[0] === tops[1] && tops[2] > tops[0], tops);
     await ctx.close();
   }
 
@@ -191,7 +191,7 @@ async function runSuite(browser, file) {
     await page.evaluate(() => window.__test_phoneScreen('dashboard'));
     await page.evaluate(() => window.__test_flushRender());
     const tl = await page.evaluate(() => [...document.querySelectorAll('.metrics-primary > .metric')].map((t) => ({ left: Math.round(t.getBoundingClientRect().left), top: Math.round(t.getBoundingClientRect().top) })));
-    ok('390: tiles two to a row', tl.length === 4 && new Set(tl.map((t) => t.left)).size === 2 && tl[0].top === tl[1].top, tl);
+    ok('390: tiles two to a row', tl.length === 3 && new Set(tl.map((t) => t.left)).size === 2 && tl[0].top === tl[1].top, tl);
     ok('390: no horizontal overflow on the dashboard', !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)));
     ok('no page errors (390)', errors.length === 0, errors);
     await ctx.close();

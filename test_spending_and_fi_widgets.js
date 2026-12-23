@@ -118,15 +118,15 @@ async function run(browser, file) {
 
   // --- Dashboard tiles
   const tiles = await page.$$eval('.metrics-primary .metric .kicker', (n) => n.map((x) => x.textContent.trim()));
-  check(tiles.length === 4, 'four primary tiles (got ' + tiles.length + ')');
-  check(/Investable at retirement/.test(tiles[0]) && /lifestyle/i.test(tiles[1]) && /retirement/i.test(tiles[2]) && /last through/i.test(tiles[3]), 'primary tile order: ' + tiles.join(' | '));
-  check(!(await page.$('#moreResultsCard #fiNumber')) && !(await page.$('#moreResultsCard #fireNumber')), 'nest-egg tiles are out of More results');
+  check(tiles.length === 3, 'three primary tiles (got ' + tiles.length + ')');
+  check(/Investable at retirement/.test(tiles[0]) && /Nest egg for your retirement/i.test(tiles[1]) && /last through/i.test(tiles[2]), 'primary tile order: ' + tiles.join(' | '));
+  check(!!(await page.$('#moreResultsCard #fiNumber')) && !(await page.$('#moreResultsCard #fireNumber')), "today's nest egg is in More results, the retirement one is not");
   check(!!(await page.$('#moreResultsCard #dashHistSuccess')), 'Historical success moved into More results');
-  check(await page.locator('#fiNumber').isVisible() && await page.locator('#fireNumber').isVisible(), 'nest-egg tiles visible without opening More results');
+  check(await page.locator('#fireNumber').isVisible(), 'the retirement nest egg is visible without opening More results');
   const chipBox = await page.locator('#dashRetireChip').boundingBox(),
     tileBox = await page.locator('.metrics-primary .metric').first().boundingBox();
   check(chipBox && tileBox && chipBox.height < tileBox.height / 2, 'retirement age is a small chip, not a tile');
-  check(!(await page.$('.metrics-primary #dashRetireAge')), 'retirement age no longer one of the four tiles');
+  check(!(await page.$('.metrics-primary #dashRetireAge')), 'retirement age no longer one of the headline tiles');
   const ra = await num(page, '#retireAgeA'),
     rb = await num(page, '#retireAgeB');
   const chipText = await page.$eval('#dashRetireAge', (e) => e.textContent);
@@ -151,16 +151,16 @@ async function run(browser, file) {
     cc = await page.locator('#dashRetireChip').boundingBox();
   check(Math.abs(cc.y - bb.y) < 20 && cc.x > bb.x + bb.width - 5, 'retirement box sits beside the verdict block');
   check((await page.$eval('#dashRetireChip .kicker', (e) => e.getBoundingClientRect().bottom)) <= (await page.$eval('#dashRetireAge', (e) => e.getBoundingClientRect().top)) + 1, 'ages are on their own line');
-  // Headline tiles: 4-across when roomy, 2x2 once they would get cramped
+  // Headline tiles: 3-across when roomy, two to a row once they would get cramped
   const colsAt = async (w) => {
     await page.setViewportSize({ width: w, height: 900 });
     await page.waitForTimeout(250);
     return page.$eval('.metrics-primary', (e) => getComputedStyle(e).gridTemplateColumns.split(' ').length);
   };
-  check((await colsAt(1900)) === 4, 'four across at a wide window');
-  check((await colsAt(1440)) === 4, 'four across at 1440 px');
-  check((await colsAt(1250)) === 2, '2x2 once the tile row drops below 860 px');
-  check((await colsAt(1700)) === 4, 'back to four across when widened');
+  check((await colsAt(1900)) === 3, 'three across at a wide window');
+  check((await colsAt(1440)) === 3, 'three across at 1440 px');
+  check((await colsAt(1000)) === 2, 'two across once the tile row drops below 645 px');
+  check((await colsAt(1700)) === 3, 'back to three across when widened');
   await page.setViewportSize({ width: 1280, height: 900 });
 
   // Safe withdrawal rate
@@ -168,6 +168,11 @@ async function run(browser, file) {
   check(swr.length === 2 && (await swr[0].inputValue()) === '4' && (await swr[1].inputValue()) === '4', 'both tiles default to a 4% rate');
   const fi4 = parseCompact(await page.$eval('#fiNumber', (e) => e.textContent)),
     fire4 = parseCompact(await page.$eval('#fireNumber', (e) => e.textContent));
+  // The retirement nest egg follows the dollar view; its funded percent compares today's dollars in both.
+  const dollarView = (id) => page.evaluate((b) => { document.getElementById(b).click(); window.__test_flushRender(); return [document.getElementById('fireNumber').textContent, document.getElementById('fireNumberFunded').textContent, document.getElementById('fiNumber').textContent]; }, id);
+  const future = await dollarView('nominalBtn'),
+    today = await dollarView('realBtn');
+  check(parseCompact(future[0]) > parseCompact(today[0]) && future[1] === today[1] && future[2] === today[2], `the retirement nest egg follows the dollar view, the funded percent does not (${today} / ${future})`);
   await swr[0].fill('5');
   await page.evaluate(() => window.__test_flushRender());
   await page.waitForTimeout(150);

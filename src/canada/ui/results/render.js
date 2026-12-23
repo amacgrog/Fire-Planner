@@ -29,7 +29,8 @@ import { renderMarketScenarioBanner } from '../../../shared/ui/results/market-sc
 import { renderMovePreviewBanner } from '../../../shared/ui/plans/move-preview.js';
 import { renderGuidanceAnswers, scheduleGuidanceAnswers } from '../../../shared/ui/results/guidance-answers.js';
 import { renderUnusualAssumptions } from '../../../shared/ui/results/unusual-warnings.js';
-import { fiMultiple } from '../../../shared/core/analysis/decisions.js';
+import { renderNestEggTiles } from '../../../shared/ui/results/nest-egg-tiles.js';
+import { storeContext } from '../../core/projection/store-context.js';
 import { checkStateWrites } from '../../../shared/core/edits.js';
 import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStale } from '../../../shared/ui/results/render-scheduler.js';
 import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
@@ -126,32 +127,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     dynApplyVisibility('loans');
     const currentInvestable =
       state.taxable + state.traditional + state.roth + state.cash + state.fhsa;
-    // Both "nest egg" numbers compare liquid assets only (taxable, retirement
-    // accounts, cash — never home equity) against yearly spending divided by
-    // the chosen safe withdrawal rate.
-    const swrPct = state.fiWithdrawalRate,
-      multiple = fiMultiple(state),
-      multipleText = `${Number.isInteger(multiple) ? multiple : multiple.toFixed(1)}×`,
-      fiNumber = selected.currentExpense * multiple,
-      fireNumber = selected.retirementExpense * multiple;
-    document.getElementById('fiNumber').textContent = compact(fiNumber);
-    document.getElementById('fiNumberFunded').textContent =
-      `${fiNumber > 0 ? Math.min(999, (currentInvestable / fiNumber) * 100).toFixed(0) : 0}% funded`;
-    document.getElementById('fiNumberBasis').textContent =
-      `FI number · ${compact(selected.currentExpense)}/yr × ${multipleText.slice(0, -1)}`;
-    document.getElementById('fireNumber').textContent = compact(fireNumber);
-    document.getElementById('fireNumberFunded').textContent =
-      `${fireNumber > 0 ? Math.min(999, (currentInvestable / fireNumber) * 100).toFixed(0) : 0}% funded`;
-    document.getElementById('fireNumberBasis').textContent =
-      `FIRE number · ${compact(selected.retirementExpense)}/yr × ${multipleText.slice(0, -1)}`;
-    const workForever = simulate(110, 110),
-      crossing = workForever.rows.find((r) => r.investable >= fireNumber);
-    document.getElementById('fiRetireAge').textContent = crossing
-      ? `Age ${crossing.age}`
-      : 'Beyond plan horizon';
-    document.getElementById('fiRetireAgeSub').textContent = crossing
-      ? 'first age liquid assets reach your retirement nest egg, at current savings rate'
-      : 'Retirement nest egg not reached by your plan’s life expectancy at this savings rate';
+    renderNestEggTiles(storeContext(), selected, currentInvestable);
     document.getElementById('stateTaxNote').innerHTML = provinceTaxTreatmentNote(state.province);
     document.getElementById('viewCaption').textContent =
       mode === 'real'

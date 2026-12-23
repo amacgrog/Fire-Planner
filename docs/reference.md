@@ -8965,3 +8965,17 @@ over the line before any conversion, so it trades draws (Roth for traditional), 
 plan (the 24% fill) wins only on FP's end tax (about 39% on the balance left at 90) and loses to smaller fills at a flat 15-27%; a single household near the line
 flips between a 10% and a 22% ladder under small nudges (near tie on the nudged inputs, 19% apart on the base); the search missed by
 0.11-0.63% in at least 4 nudged plannings; household 2's 63 lists a stay-under the apply run falls back from.
+
+## The nest eggs: debt counted once, one dollar basis, three headline tiles (2026-12-22; US V265, Canada V130)
+
+An owner's scenario (retiring at 41 with a mortgage paid off about four years later) showed "Investable at retirement $2.2M" beside
+a FIRE number of $4.1M while the verdict said Comfortable. Three causes, all in the tile and none in the engine:
+- *Mixed dollars*: `retirementExpense` is nominal (2034 dollars there) and was shown as is in both dollar views, beside figures in
+  today's dollars, and today's savings were divided by it. The same plan in today's dollars: $3.2M.
+- *The mortgage times 25*: the year's expense holds the mortgage and Loans-list payments, which end. Now the ongoing cost is
+  multiplied and the balance owed as the year opens is added: $73.2K x 25 + $237.3K = $2.1M.
+- *`#fiRetireAge`* compared nominal balances of any year with that one figure (44 there; 40 now).
+The today's-lifestyle nest egg moved to More results (three headline tiles). The printed reports use the same function; their
+"Currently funded" now reads the FIRE number, and Canada's counts the FHSA as the tile does. Still left out: income taxes,
+Social Security, pensions, and a home or loan that starts after the year. Detail: `docs/architecture/inputs-and-ui.md`,
+"Dashboard tiles and the safe withdrawal rate".

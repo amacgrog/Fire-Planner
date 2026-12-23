@@ -11,7 +11,8 @@ import { pricingContextFor } from '../../../shared/core/projection/run-source.js
 import { displayValue } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
 import { getBondYears } from '../../../shared/core/projection/year-factors.js';
-import { fiMultiple } from '../../../shared/core/analysis/decisions.js';
+import { fundedPercent, nestEggs } from '../../../shared/core/analysis/nest-egg.js';
+import { nestEggBasis, nestEggShown } from '../../../shared/ui/results/nest-egg-tiles.js';
 import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-flow-table.js';
 
   // Today's balances, as entered, one key-value row each: each account that holds money (household totals; the engine pools
@@ -31,9 +32,8 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
     const sim = simulate(),
       retirement = retirementRow(sim.rows, sim.retirementYear),
       end = sim.rows.at(-1),
-      currentInvestable = state.taxable + state.traditional + state.roth + state.cash,
-      fiNumber = sim.currentExpense * fiMultiple(state),
-      fireNumber = sim.retirementExpense * fiMultiple(state),
+      currentInvestable = state.taxable + state.traditional + state.roth + state.cash + state.fhsa,
+      eggs = nestEggs(storeContext(), sim),
       tenureLabels = { own: 'Own', rent: 'Rent', rentThenBuy: 'Rent, then buy' },
       provinceSelect = document.getElementById('province'),
       provinceLabel = provinceSelect?.selectedOptions[0]?.textContent || state.province,
@@ -67,11 +67,11 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       ['End assets', money(displayValue(end.total, end.year, end.cumFactor))],
       ['Lifetime taxes (est.)', money(lifetimeTaxes(sim.rows))],
       ['After-tax estate (est.)', money(displayValue(afterTaxEstate(pricingContextFor(storeContext()), sim), end.year, end.cumFactor))],
-      [`FI number (${Number(fiMultiple(state).toFixed(1))}× today's spending, ${state.fiWithdrawalRate}% withdrawal rate)`, money(fiNumber)],
-      [`FIRE number (${Number(fiMultiple(state).toFixed(1))}× retirement spending)`, money(fireNumber)],
+      [`FI number, today's lifestyle (${nestEggBasis(eggs.now, money)}, ${state.fiWithdrawalRate}% withdrawal rate)`, money(nestEggShown(eggs.now.total, eggs.now))],
+      [`FIRE number, your retirement (${nestEggBasis(eggs.retirement, money)})`, money(nestEggShown(eggs.retirement.total, eggs.retirement))],
       [
         'Currently funded',
-        `${fiNumber > 0 ? Math.min(999, (currentInvestable / fiNumber) * 100).toFixed(0) : 0}% of FI number`,
+        `${fundedPercent(currentInvestable, eggs.retirement)}% of FIRE number`,
       ],
     ]);
     const assumptionsTable = kv([
