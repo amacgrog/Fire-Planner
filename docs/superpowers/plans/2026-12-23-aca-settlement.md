@@ -180,7 +180,7 @@ random households (12 states, inherited accounts, self-employment, survivors, ch
 120 plannings. Fixed from it: the self-employment test kept no year (now four households, each with kept years at their own premium), and two
 comments that claimed a proof for a measured bound.
 
-**The "none earlier" result of Checkpoint A does not hold on the wider sample (a stop condition, for the owner).** Plan-free, some
+**The "none earlier" result of Checkpoint A does not hold on the wider sample (a stop condition; the owner accepted these cases, 2026-12-23).** Plan-free, some
 households run out or draw on the home earlier: the review found 9 of 8,975 with guardrails on and 1 of about 11,000 with them off.
 Two causes, neither an engine error: guardrails spend more because the portfolio is larger; and a fill now capped at the line converts
 less, so later years draw more traditional money or cost more. Checked again with the automatic plan applied, on 26 households (the
