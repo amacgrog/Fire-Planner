@@ -152,6 +152,7 @@ Not specified yet. What a spec would start from:
 
 - Today `endTaxUS` (`src/us/core/cliff-plan/solver.js`) prices the traditional money left as ten yearly slices on top of the last year's own
   return; heirs' own rates are not modeled. Its rate was 26% (grid) to 36% (random) at the median on the money the withdrawal order moves.
-- The input would be an optional flat rate; left empty, today's pricing. It would reach every plan choice (the automatic plan, Optimize, Deep), so
+- The owner asked for it as a checkbox, since some people don't plan for heirs. Proposed: off by default and today's pricing (the money left
+  taxed at the household's own rate, as if they might still need it); on shows a flat heirs' rate field. It would reach every plan choice (the automatic plan, Optimize, Deep), so
   setting it re-plans, and saved plans made under another rate go stale.
 - To decide then: federal only or with state tax, and whether the withdrawal-order default is worth another look.
