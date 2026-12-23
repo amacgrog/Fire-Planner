@@ -147,3 +147,28 @@ Not settled there, so covered by the tests or the scan: 162(l), inherited draws,
 - *Suites.* Nine cases had a premise that the try removes (their household was picked for an over-the-line year). They are pinned with
   `acaRetryMode` `'off'`, as `retireNowBuild` pins older households; `conversion-plan`'s count moves because TX at 100's unsized plan is
   now the better one.
+
+### Checkpoint A: before / after (`tests/aca_settlement_scan.mjs`, 2026-12-23)
+
+| Check | Result |
+|---|---|
+| Dry equals off | 774 plain runs, 0 different |
+| R1 plain runs, 774 | 25 moved: 19 up, 2 down (-0.064%, two twins; the rule's cost), 5 run out or draw on the home later (one of them also up), none earlier |
+| R1 plans, 770 | 45 moved: 20 up (best +37%), 10 down (worst -1.275%), 17 later (two of them also up), none earlier. All 7 down by over 0.1% are search misses: the old plan keeps its value on the new engine |
+| R1 four households x 11 input sets | 14 of 44 moved: 12 up (best +2.5%), 2 down (-0.007%, -0.021%), none earlier |
+| R2 history, 22 households | success: 1 up by one cycle, 0 down. Worst-10% end value: 1 up, 3 down (below) |
+| R3 Monte Carlo, 500 paths | largest fall 0.4 points |
+| R5 unresolved years | grid in TX and NY 1 -> 1; three gap households' history 0 -> 0 |
+| R6 runs | +0 to 2.4% |
+
+- *The worst-10% falls* (TX single 601,054 -> 557,832, the same household with the order lever, and the self-employed one 1,152,456 -> 1,140,345).
+  For the TX single the old plan on the new engine keeps 601,054: the engine change costs nothing there. The search now keeps a 22% plan
+  over the 10% one for $112 on the standard projection, and that plan is about 4% lower on the mean historical path. The other
+  two were not split that way.
+- *Guard off (the try forced on, 576 plain runs):* 20 moved, 16 up (+0.5% to +5.8%), 4 later, none down.
+- *Two returns:* an upper bound of 32 of 1,104 marketplace years, 15 of 192 households. Not measured further: it needs a per-return try.
+- *The first-year conversion* moved in 3 of 44 input sets: household 1 (0 -> 4,081) and the New York couple (0 -> 18,469) at taxable +10%,
+  the Massachusetts couple (21,358 -> 0) at taxable -10%. The New York couple still swings between 0 and 130,700.
+- *Planning time in the browser* (`bench_planning.js`; two of four runs were too noisy to use): TX +10% to +17% (10-14 ms), NY +5% to +7%
+  before the tighter bound and level in plain Node after it, CA level. In Node the TX plannings take 34-40% longer: the start search
+  runs 122 and 91 trials where it ran 76 and 42, since early conversions are now worth trying.

@@ -181,6 +181,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   raise taxable Social Security only (hand literals, 10% MFJ), no income gives the same doubles, the fill lands on `taxFor`'s
   bracket top (the marginal rate over $1,000 on each side), the engine wiring (the row's conversion is the fill at the kept pass's
   `estTrad` and `estGain`), and a Social Security phase-in year whose fill moves with the gain converges unforced.
+- `tests/aca_settlement_scan.mjs` (not in `npm test`): the under-the-line try off against on over the scan grid, the validation
+  households under 11 input sets, history and Monte Carlo, and the years it does not reach (`--part plain|plans|inputs|paths|reach`).
 - `tests/unit/us/aca-settlement.test.js` (Vitest, in `npm test`): the under-the-line try ([magi-iteration.md](magi-iteration.md)): the
   cases it was built for, a try that runs out of passes, the year after a large conversion, the dry mode against the off mode (rows,
   counters, passes) on seven households, the order phase and the historical path, a year that needs no try, and the replay check. The test-only
