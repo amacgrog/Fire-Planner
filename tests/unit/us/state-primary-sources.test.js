@@ -33,15 +33,13 @@ it('Arizona: a child gets the dependent tax credit, not a $2,300 exemption', asy
   near(tax, 1495, 'AZ joint, two children');
 });
 
-it('California: the renter\'s credit reaches a California AGI of $53,994 single', async () => {
-  // 2025 Form 540 booklet, Nonrefundable Renter's Credit Qualification Record, question 2: California AGI (line 17) of
-  // $53,994 or less single ($107,988 joint or head of household); $60 single (line 46).
-  // Single, 40, wages 53,990, rent paid. Line 18: the standard deduction $5,706; line 19: 53,990 - 5,706 = 48,284.
-  // Schedule X (2025): 1% of 11,079 = 110.79; 2% of 15,185 (to 26,264) = 303.70; 4% of 15,188 (to 41,452) = 607.52;
-  // 6% of 6,832 = 409.92; tax 1,431.93. Line 32: one personal exemption credit, $153. Line 46: $60. 1,431.93 - 153 - 60
-  // = 1,218.93.
-  const tax = await stateTax('ca', { wages: 53990, rent: 12000 }, 'single');
-  near(tax, 1218.93, 'CA single at 53,990 with rent');
+it('California: the renter\'s credit reaches a California AGI of $55,830 single', async () => {
+  // FTB Tax News, October 2026 (read 2026-12-23): the renter's credit for a California AGI of $55,830 or less single ($111,660
+  // joint); $60 single. Standard deduction $5,900; personal exemption credit $158. 2026 Schedule X.
+  // Single, 40, wages 55,826, rent paid: 55,826 - 5,900 = 49,926. 1,056.74 + 6% of 7,065 (over 42,861: 423.90) = 1,480.64;
+  // less 158 and 60 = 1,262.64.
+  const tax = await stateTax('ca', { wages: 55826, rent: 12000 }, 'single');
+  near(tax, 1262.64, 'CA single at 55,826 with rent');
 });
 
 it('Delaware: the 2026 brackets are the statute\'s, 2.2% to 6.6% (HB 13 never passed)', async () => {
@@ -169,14 +167,14 @@ it('Ohio: the senior citizen credit is $50 per return', async () => {
 });
 
 it('California: the personal and dependent exemption credits are phased out and floored separately', async () => {
-  // 2025 Form 540 booklet, AGI Limitation Worksheet (read 2026-11-16): over $252,203 of federal AGI (single) each exemption
-  // loses $6 per $2,500 or part (line e); the personal, blind and senior credits (lines g to i) and the dependent credits
-  // (lines k to m) are each floored at zero, then added (line n). $153 per personal exemption, $475 per dependent.
-  // Single, wages 351,203 (99,000 over: 40 steps, $240 per exemption), one child of 5. Personal: 153 - 240, floored to 0;
-  // dependent: 475 - 240 = 235. The child is worth 235.00 of credit, so the tax with the child is 235.00 lower.
-  const base = await stateTax('ca', { wages: 351203 }, 'single');
-  const withKid = await stateTax('ca', { wages: 351203, dependents: [kid(5)] }, 'single');
-  near(withKid - base, -235, 'CA single at 351,203, one child');
+  // Form 540 booklet, AGI Limitation Worksheet: over $260,778 of federal AGI (single: the 2025 $252,203 raised by the FTB's 3.4%)
+  // each exemption loses $6 per $2,500 or part; the personal, blind and senior credits and the dependent credits are each
+  // floored at zero, then added. 2026: $158 per personal exemption, $491 per dependent (FTB Tax News, October 2026).
+  // Single, wages 359,778 (99,000 over: 40 steps, $240 per exemption), one child of 5. Personal: 158 - 240, floored to 0;
+  // dependent: 491 - 240 = 251. The child is worth 251.00 of credit, so the tax with the child is 251.00 lower.
+  const base = await stateTax('ca', { wages: 359778 }, 'single');
+  const withKid = await stateTax('ca', { wages: 359778, dependents: [kid(5)] }, 'single');
+  near(withKid - base, -251, 'CA single at 359,778, one child');
 });
 
 it('DC: for 2026 to 2029 the standard deduction is the District basic amount plus the federal 65+ add-on and senior deduction', async () => {

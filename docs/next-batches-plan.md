@@ -10985,8 +10985,24 @@ Sources, all read 2026-12-23:
   coverage uses (15,960 plus 5,680 a person; aspe.hhs.gov and federalregister.gov are not on the environment's allowed hosts).
 - Corrected leads: the joint QBI threshold is 416,600 (a search summary said 528,000).
 
-**Not refreshed yet:** the 51 state rows (still 2026 amounts, some 2025, except the ones with a 2027 `schedule`), and the state follow-ups in
-`docs/superpowers/specs/2026-11-15-first-user-feedback-plan.md` (NY, OH, LA, MI, DC).
+**States (US V269).** Read 2026-12-23. These change plans that start in 2026 as well: California from the first year, the others from 2027.
+
+- Primary: California's final 2026 schedules, deduction and credits (FTB; they replace the 2025 figures), Minnesota (Department of Revenue 2027
+  inflation-adjusted amounts), Missouri (2027 withholding formula), North Carolina 3.49% (2027 withholding tables).
+- Secondary, because the state's site refuses automated reads: Kentucky (deduction 3,470), Colorado (Amendment 87: six brackets, 3.7% to 8.4%),
+  Rhode Island (brackets, deduction, the surtax over $1 million, no age test for Social Security), Maine (brackets, federal standard deduction).
+- Derived by index, not published: California's exemption-credit phase-out starts; Rhode Island's head of household deduction; Maine's lower joint
+  and head of household bracket limits.
+- Already scheduled before this refresh: Georgia (exclusion), Hawaii, Indiana, Mississippi, Montana, Nebraska, New York.
+
+**Owner decision (2026-12-23): no pull request for the 2027 work until the secondary figures are checked on the official pages** in the owner's own
+browser: ssa.gov (earnings test), revenue.ky.gov, tax.colorado.gov, tax.ri.gov, maine.gov, michigan.gov and revenuquebec.ca.
+
+**Not refreshed:** every other state keeps its 2026 row (some 2025). Rates that wait on a state decision or were not found: Georgia, South Carolina,
+Idaho, Iowa, Oregon, Vermont, Wisconsin, Arkansas, Arizona, North Dakota, New Mexico. Still open from
+`docs/superpowers/specs/2026-11-15-first-user-feedback-plan.md`: New York (the child credit changes form in 2028), Ohio (exemption tiers, retirement
+income credit), Louisiana (final 2026 deduction), Michigan (2026 retirement limit derived; the joint limit is applied to each spouse), DC (2026
+basic deduction). The senior deduction and the SALT cap table were not re-checked against a 2027 primary source.
 
 ## Verification backlog (primary sources, to do at the end)
 

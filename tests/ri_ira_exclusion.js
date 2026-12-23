@@ -119,11 +119,11 @@ const near = (a, b, tol, msg) => assert(Math.abs(a - b) <= tol, `${msg}: expecte
   // Survivor period, year 1 (A died at 68 in year 0, which is still a joint return; year 1 is the first single return): the
   // survivor's one-person return owns the whole pool, half 401(k) and half IRA
   // by balance, so half the draw is excluded. Spending 80,000 (the survivor spends its survivor share of it). RI single:
-  // 16,450. RI = 3.75% x (t - t / 2 - 16,450).
+  // 16,950 in 2027 (year 1): 11,550 + 5,400. RI = 3.75% x (t - t / 2 - 16,950).
   y = await year0({ singlePerson: false, survivorEnabled: true, survivorPartner: 'A', survivorDeathAge: 68, spending: 80000, trad401kA: 500000, tradIraB: 500000 }, 1);
-  assert(y.t / 2 > 16450 && y.t / 2 < 50000 && y.t < 107000, 'survivor: half the draw above the deduction, under the cap and the AGI limit (' + y.t + ')');
+  assert(y.t / 2 > 16950 && y.t / 2 < 50000 && y.t < 107000, 'survivor: half the draw above the deduction, under the cap and the AGI limit (' + y.t + ')');
   near(y.fracA, 0.5, 1e-12, 'survivor: the pool\'s 401(k) share');
-  near(y.ri, 0.0375 * (y.t / 2 - 16450), 0.01, 'survivor: half the draw (the 401(k) half) excluded');
+  near(y.ri, 0.0375 * (y.t / 2 - 16950), 0.01, 'survivor: half the draw (the 401(k) half) excluded');
 
   assert.deepStrictEqual(errors, [], 'page errors: ' + errors.join('; '));
   await browser.close();
