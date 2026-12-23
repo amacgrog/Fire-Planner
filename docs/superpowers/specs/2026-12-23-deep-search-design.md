@@ -135,9 +135,13 @@ Plans found under today's pricing, then valued at a flat heirs' rate (65 random 
 So "Plan for heirs" ([2026-12-23-heirs-design.md](2026-12-23-heirs-design.md)) goes first. With it, every search aims at the rate the family set, and
 Search deeper needs no rate of its own: it, Optimize and the history check all read the same end value.
 
-The same search with the heirs' rate set from the start (the 160 random households of the history table, one polish run each):
+The same search with the heirs' rate set from the start (24%, 147 of the 160 random households of the history table; the run's
+time cap dropped the other 13):
 
-@@DEEP@@
+- The polish is better in 71 (35 by over 0.5%), typically by 0.5%. So the gains don't disappear when the heirs' rate is realistic.
+- 56 of the 71 pass the history check: 38% of households, against 36% under today's pricing.
+- The three polishes took 6.6 s typical, 28 s at the 90th percentile and 80 s at most, on a fully loaded four-core machine: slower than the
+  figures under "Time" and close to the time gate, so the budget will likely need cutting.
 
 ## Limits of the measurements
 
