@@ -58,9 +58,8 @@ phase about to end), a pass that converted nothing, whose estimate and realized 
 less than a bound, starts a fresh phase seeded $2 under the line. The bound only says whether a retry is worth its cost; the
 retry's own result decides. The prototype used 2x the premium charged.
 
-- *Under:* the phase converges at or under the line. Keep it.
-- *Not under:* restore the estimates, `passLog`, the secant pair and the probe state from before the retry, and go on as today.
-  The year must then give **today's doubles exactly**. The prototype did not restore them; this is new and untested.
+- *Under:* the phase converges at or under the line, or runs out of passes there and goes through the ordinary forced pick. Keep it.
+- *Not under:* restore the state from before the retry and go on as today. The year must then give **today's doubles exactly**.
 
 **What the build must get right.**
 
@@ -124,12 +123,12 @@ Record the "before" figures on the commit the branch starts from, then compare. 
 
 | # | What is compared | Gate |
 |---|---|---|
-| R1 | Four households x 11 input sets, and the **whole** scan grid: plans and plain runs | No run depletes or first draws on the home earlier. Every plan that falls by more than 0.1% is explained: run the old plan on the new engine; if it also falls, that is a defect |
+| R1 | Four households x 11 input sets, and the **whole** scan grid: plans and plain runs | No run depletes or first draws on the home earlier. Every plan that falls by more than 0.1% is explained: run the old plan on the new engine; if it holds, a search miss; if it also falls, the rule's own cost, reported to the owner |
 | R2 | Historical success and worst-10% end value, four households and a grid sample | No success rate falls, or the paths that fail are explained to the owner |
 | R3 | Monte Carlo success, same households, same seed | Reported; a fall of more than 1 point is explained |
 | R4 | US snapshots and golden tests | Every mover is listed with its cause before `npm run snapshot:update`; Canada does not move |
 | R5 | MAGI iteration: unresolved years, forced picks, passes per year | No new unresolved year |
-| R6 | Speed: `tests/bench_runs_interleaved.js --warm-analysis` and `tests/bench_planning.js` | Within 5% |
+| R6 | Speed: `tests/bench_runs_interleaved.js --warm-analysis` and `tests/bench_planning.js` | Engine overhead, on output-identical runs, within 5%; planning time reported |
 | R7 | `node tests/cliff_plan_validation.mjs` | Test 1's check passes; the report gets a dated "after the ACA fix" section |
 
 R7 matters because the report's comparison strategies were hurt by this problem too: household 1's +6.5% lead over the best fixed

@@ -1,6 +1,7 @@
 # ACA settlement: implementation plan (US)
 
-Spec: [2026-12-23-aca-settlement-design.md](../specs/2026-12-23-aca-settlement-design.md). Status: for the owner's approval; no code yet.
+Spec: [2026-12-23-aca-settlement-design.md](../specs/2026-12-23-aca-settlement-design.md). Status: approved by the owner,
+2026-12-23, with the changes of a Fable review ("The review", at the end).
 Branch `claude/aca-settlement-spec`, one PR. It goes before `claude/tax-year-2027`, which rebases onto it (owner, 2026-12-23).
 
 **Goal:** a year that converts nothing and settles over the household's ACA 400% line keeps the under-the-line answer when that is
@@ -17,25 +18,33 @@ One small state per phase, `acaRetry`: 0 not tried, 1 running, 2 tried and faile
 - a phase would end (converged, or out of passes) on a pass that converted nothing.
 
 So a year that finds its own way under the line is never touched. Both need: guard on, household line (not two returns), a premium
-priced off the estimate, estimate and realized MAGI over the line by less than 2x the premium, no 162(l) deduction held, not a
-forced pass, cap pick, replay or hold release.
+priced off the estimate, estimate and realized MAGI over the line, the *realized* MAGI by less than 2x the premium (not the estimate:
+after a year with a large conversion it is inflated by that conversion's tax), no 162(l) deduction held, not a forced pass, cap pick,
+replay or hold release.
 
-**The try.** Save the pass's inputs, `passLog`, secant pair and pass index. Seed the estimates $2 under the line (gains down first,
-then the traditional draw), clear `acaShown`, start a fresh 8-pass phase. If gains and traditional cannot reach the seed because
-self-employment or inherited draws hold it up, do not try.
+**The try.** Save the estimates (`estTrad`, `estGain`, `estSeA/B`, `estInhA/B`, `estShareA`), the three IRMAA holds, `acaShown`, the
+secant fields (`secEst`, `secReal`, `secHc`, `secHold/A/B`, `secKept`), `passLog` without this pass's entry, and the pass index less one.
+Seed the estimates $2 under the line (gains down first, then the traditional draw), clear `acaShown`, start a fresh 8-pass phase. If
+gains and traditional cannot reach the seed, do not try.
 
 **The result.**
 
-- *Kept:* the phase converges with realized MAGI at or under the line. A conversion year is then capped at the line, as today.
-- *Failed:* a pass converting nothing realizes over the line, or the phase ends any other way. Restore everything saved and repeat
-  the saved pass; the year goes on as today. This check runs before the 162(l) search and the forced pick, so neither sees a try's pass.
+- *Kept:* the phase converges with realized MAGI at or under the line; or it runs out of passes with estimate and realized MAGI both
+  at or under the line. The second kind goes through the ordinary forced pick, over the try's own log. A conversion year is then
+  capped at the line, as today.
+- *Failed:* a pass converting nothing realizes over the line; or the phase ends any other way; or it is unconverged where a 162(l)
+  search would start. Restore what was saved. Where the probe was about to act, restore the state it would have left (`acaShown`
+  set), so no pass is repeated; at a phase's end, repeat the saved pass. The year goes on as today.
 
 **Why failing fast is safe.** At $2 under the line the premium is the highest credited one. If the year is over the line even then,
 no lower income fits either, as long as each extra premium dollar adds less than a dollar of income (true in the sloped bands).
 
-**What the spec got wrong.** It says the flag must be carried like `acaShown`. It need not be: a record already holds the kept pass's
-estimates and `acaShown`, a replay runs one pass and never fires, and each new phase starts at 0. The estimate sites still grow:
-2 sites (seed, restore) and 1 literal (the saved record), so `estimate_sites.js` goes from 13 / 4 to 15 / 5 with the site table.
+**What is not carried.** The flag: a record holds the kept pass's estimates and `acaShown`, a replay runs one pass and never fires, and
+each phase starts at 0. The estimate sites grow by 2 sites (seed, restore) and 1 literal (the saved record): `estimate_sites.js` goes from
+13 / 4 to 15 / 5 with the site table.
+
+**The test switch.** `ctx.test.acaRetryMode`: null (shipped), `'off'` (never fires), `'dry'` (every try runs, then is failed). Dry must give
+the off run's rows exactly; it checks the restore on thousands of years.
 
 ## Tasks
 
@@ -43,25 +52,31 @@ Each task is one commit, and each ends green on its own tests.
 
 ### Task 0. Record "before"
 - Keep a worktree of the start commit (`4d4b3fc7`'s `src/`) for the comparisons.
-- Save the outputs of `npm test`, `cliff_plan_validation.mjs`, and `bench_runs_interleaved.js` run base against base (the noise level).
+- Save the outputs of `npm test`, `cliff_plan_validation.mjs`, and `bench_runs_interleaved.js` and `bench_planning.js` run base against base
+  (the noise level).
 
 ### Task 1. Tests first
 - `tests/unit/us/aca-settlement.test.js`: the spec's tests 1-8, plus one for a year that already finds its way under (the try never fires).
-- Expect tests 1-3 to fail on today's engine. Watch them fail before Task 2.
+- The switch, inert: `NO_TEST`, `storeRunContext`, `test-hooks.js` with its assign function, and the two suites that list the keys
+  (`run-context.test.js`, `state_modules.js`).
+- Tests 1-3 fail on today's engine: watched failing, committed as `it.fails`, turned into plain tests in Task 2.
+- Added by the review: a try that runs out of passes under the line is kept; a year after a large conversion is tried; dry equals off,
+  row for row; a self-employed household; an order-lever household. Test 7's split phase needs two returns, so it asserts no try fires there.
 
 ### Task 2. The retry
 - The engine change above, in `run-projection.js`; `acaRetry = 0` at the five phase starts (sized, split B, split start, order, trial).
-- A test-only switch `ctx.test.acaRetryOff`: `NO_TEST`, `storeRunContext`, `test-hooks.js` with its assign function, and the two
-  suites that list the keys (`run-context.test.js`, `state_modules.js`).
-- Trace counters: tries and tries kept, per year.
+- Trace counters per year: tries, failed tries, and the passes they added (a failed year's `passes` is the off run's plus these).
+- Speed, at the end of this task: dry against off (same output, so pure engine overhead) and on against off, reported separately.
 - `estimate_sites.js`, the site table and the residual paragraph in `magi-iteration.md`.
 - Existing suites that move: a changed premise is explained in the commit; an expected figure is never edited just to pass.
 
 ### Task 3. The scan script
-- `tests/aca_settlement_scan.mjs` (not in `npm test`): retry off against on, same process. Four households x 11 input sets and the whole
+- `tests/aca_settlement_scan.mjs` (not in `npm test`): retry off, dry and on, same process; dry must equal off. Four households x 11 input sets and the whole
   768-household grid, plans and plain runs; history and Monte Carlo for the four households and a grid sample. Sharded, each shard
   about a minute.
-- For every plan that falls by over 0.1%: the old plan on the new engine, printed beside it.
+- For every plan that falls by over 0.1%: the old plan on the new engine, printed beside it. If the old plan does not fall, it is a
+  search miss. If it falls too, it is the rule's own cost (a cap on a conversion that would have paid), reported to the owner.
+- Medicaid-expansion states, a self-employed and an order-lever household are in the sample: the grid has none.
 - For every household: the first year's conversion across the 11 input sets.
 - It also counts the years the fix would reach with two returns and with the guard off.
 
@@ -71,7 +86,8 @@ re-recorded before this.
 ### Task 4. Snapshots and speed
 - List every US snapshot and golden mover with its cause, then `npm run snapshot:update`, in a commit of its own (the 2027 rebase will
   re-record it). Canada must not move.
-- Speed, against the Task 0 worktree: within 5%.
+- Speed against the Task 0 worktree: engine overhead (output-identical runs) within 5%; planning time reported beside it, since
+  changed plans do different work.
 - `npm test`, `npm run test:ui`, and the new suite alone, shuffled, and on Node 22 and 24.
 
 ### Task 5. Docs and the re-check of the December findings
@@ -92,15 +108,31 @@ re-recorded before this.
 | A year ends unresolved or bounces between answers | R5; the try has its own 8 passes and never reaches the forced pick |
 | A plan gets worse | R1's explanation rule; Checkpoint A |
 | A trial or split phase treats the try differently from the natural year | Test 7 with the replay check on |
-| Slower planning | R6. A try costs a few passes, a failed one also repeats a pass; no allocation unless it fires |
+| Slower planning | Measured at the end of Task 2. About 95% of plain-run tries fail (review), so the failure path is the cost |
 | The 2027 rebase conflicts | The change sits in one block of `run-projection.js`; the 2027 edits there are 4 lines about IRA ranges |
 
 ## Stop and ask
 
-Stop and bring it to the owner if any run depletes or draws on the home earlier, if a history success rate falls, if speed misses
-the 5% gate, or if the change needs `conversionMagiCeiling` or the forced pick to change.
+Stop and bring it to the owner if any run depletes or draws on the home earlier, if a history success rate falls, if engine
+overhead misses the 5% gate, or if the change needs `conversionMagiCeiling` or the forced pick to change.
 
 ## Not in this plan
 
 The summary fix, the methodology text, the heirs' rate field, the search refinement in Quick, and (unless the owner adds them at
 Checkpoint A) two returns and guard off.
+
+## The review (Fable, 2026-12-23)
+
+Verdict: ready with changes. It built the plan's algorithm on a patched copy. All of its changes are in the text above:
+
+1. A try that ran out of passes under the line was thrown away. Now kept, through the forced pick (4 of 768 plain runs, up to +3.6%).
+2. The bound read the estimate too, which missed years after a large conversion. Now the realized MAGI only (2 runs, +1.2%).
+3. Speed was measured too late and mixed two effects: planning +11 to 13% with the fix on, +3.5% in dry mode, on a noisy machine.
+4. Some tests could not be met as written (the split phase, the order of Tasks 1 and 2, the pass counts).
+5. The dry mode: 0 differences over 768 plain runs and 44 plannings.
+6. "Under" is not always better: 2 of 19 moved plain runs fell, by 0.064%. The rule's cost, not a defect.
+
+Not taken: failing one pass sooner, on a pass whose realized MAGI *before its conversion* is over the line. The conversion's own tax
+can lift that figure, which is the case ruling 19 protects.
+
+Not settled there, so covered by the tests or the scan: 162(l), inherited draws, order phases, Medicaid-expansion states, history, Monte Carlo.
