@@ -1,0 +1,14 @@
+import { loadEngine } from '/home/user/Fire-Planner/tests/helpers/engine-node.mjs';
+import { patchOf } from './wo_gen.mjs';
+const E = await loadEngine();
+const { normalizeState } = await E.src('us/ui/inputs/normalize-state.js');
+const S = await E.src('us/core/cliff-plan/solver.js');
+const seed = +process.argv[2], every = +(process.argv[3] || 1);
+const h = patchOf(seed); const r = {};
+for (const m of ['off', 'on']) { const I = normalizeState({ ...h.p, withdrawalMixEnabled: m === 'on' }); const { plan } = E.autoPlan(I); const sim = E.run(E.ctxOf(I, plan ? { planMode: 'apply', plan } : {})); r[m] = { I, plan, sim, ms: E.measure(I, sim), endTax: S.endTaxUS(E.ctxOf(I), sim) }; }
+const I = r.off.I; console.log(seed, h.tags.join(), JSON.stringify({ single: I.singlePerson, st: I.stateTax, ageA: I.ageA, ageB: I.ageB, ret: [I.retireAgeA, I.retireAgeB], life: [I.lifeExpectancyA, I.lifeExpectancyB], spend: I.spending, taxable: I.taxable, basis: I.basisRatio, t401: [I.trad401kA, I.trad401kB], ira: I.tradIraA, roth: I.rothIraA, ss: [I.ssMonthlyA, I.ssStartAgeA, I.ssMonthlyB, I.ssStartAgeB], conv: I.rothConvEnabled, guard: I.guardrailsEnabled, aca: I.acaEnabled, r55: I.ruleOf55A, sepp: I.sepp72tIraA }));
+console.log('orders on:', JSON.stringify(r.on.plan.orders), 'intents off/on', JSON.stringify(r.off.plan.intents).slice(0, 300), '|', JSON.stringify(r.on.plan.intents).slice(0, 300));
+const k = (x) => String(Math.round((x || 0) / 1000)).padStart(5);
+console.log('age |  off: tradW taxW rothW  magi   tax    hc  pen | trad  taxbl roth ||  on: tradW taxW rothW  magi   tax    hc  pen | trad  taxbl roth');
+r.off.sim.rows.forEach((a, i) => { const b = r.on.sim.rows[i]; if (i % every && i !== r.off.sim.rows.length - 1) return; const f = (q) => `${k(q.traditionalWithdrawn)}${k(q.taxableWithdrawn)}${k(q.rothWithdrawn)}${k(q.magiProxy)}${k(q.tax)}${k(q.healthcare)}${k(q.earlyPenalty)} |${k(q.traditional)}${k(q.taxable)}${k(q.roth)}`; console.log(String(a.age).padStart(3), '|', f(a), '||', f(b), r.on.plan.orders && r.on.plan.orders[a.age] ? 'T' : ''); });
+for (const m of ['off', 'on']) { const x = r[m], e = x.sim.estate, d = x.ms.real / x.ms.value; console.log(m, 'end (today $): after-tax', Math.round(x.ms.real), 'trad', Math.round(e.traditional * d), 'heirs tax', Math.round(x.endTax * d), 'rate', (x.endTax / Math.max(1, e.traditional) * 100).toFixed(1) + '%', 'taxable', Math.round(e.taxable * d), 'roth', Math.round(e.roth * d), 'cash', Math.round(e.cash * d), 'lifetime tax+hc', Math.round(x.ms.cost), 'sum tax', Math.round(x.sim.rows.reduce((s, q, i) => s + q.tax / Math.pow(1 + I.inflation / 100, i), 0)), 'sum hc', Math.round(x.sim.rows.reduce((s, q, i) => s + q.healthcare / Math.pow(1 + I.inflation / 100, i), 0)), 'sum penalty', Math.round(x.sim.rows.reduce((s, q, i) => s + (q.earlyPenalty || 0) / Math.pow(1 + I.inflation / 100, i), 0))); }
