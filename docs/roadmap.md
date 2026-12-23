@@ -4,11 +4,75 @@ Planned work, in priority order. Sources: the earlier modeling-refinement list
 (what is done / not done is folded in below) and an external review of the US
 engine's ACA / IRMAA / payroll-tax handling.
 
-**Status (as of 2026-10-22):** on `main`: Phases 1 and 2, Batches 1, 2, 3, 7 and
-E1-E3, the cliff plan, the IRMAA MAGI fix, the modular-build refactor (stages
-0-4), the core regroup, Vitest and the stateless engine; US V130 / Canada V60.
-Every PR goes to `main`. This page holds the live order; the batch details, the
-owner's decisions and the per-batch notes stay in `docs/next-batches-plan.md`.
+**Status (as of 2026-12-23):** on `main`: US V267 / Canada V132. What is still open, with a proposed order, is in
+"Open work" just below; the sections after it are the record of the earlier plan. Every PR goes to `main`. The batch
+details, the owner's decisions and the per-batch notes stay in `docs/next-batches-plan.md`.
+
+## Open work (2026-12-23)
+
+Collected from the UI brainstorm, the first-user feedback plan, the cliff-plan validation and the batch plan, each checked
+against `main` at US V267 / Canada V132. The order under "Proposed next" is a proposal, not yet an owner decision.
+
+### Proposed next
+1. **The 2027 tax-year refresh** (both planners; section below). It has a date: the planners read the year from the device
+   clock, so from 2027-01-01 plan year 0 is 2027 while the tables hold 2026 figures.
+2. **The year table, M5** (about a day): freeze the age column and show that the table scrolls. Small, both planners.
+3. **The cash rate over time, C1, then flexible guardrails, C5** (2-4 days each): the next two in the owner's own feedback
+   order (2026-11-16) that are not built.
+4. **The historical view, M8** (about 2 days): a band and a median, with the failed runs labelled by starting year.
+5. **State relocation, E4 / D1** (a batch): the next large US feature in the current plan.
+
+### The 2027 tax-year refresh
+Checked 2026-12-23 with the browser clock set to 2027-01-02: both planners load without an error and give the same figures as
+in 2026 for the default plan. So nothing breaks, but the 2026 amounts are used as 2027's, unindexed, and the labels still say "2026 dollars".
+- **US:** federal brackets, standard deduction, gain bands, the Social Security wage base, contribution limits, the ACA
+  poverty line and applicable percentages, Medicare premiums and IRMAA lines, and the 51 state rows.
+- **Canada:** federal and provincial brackets and credits, CPP / EI, RRSP / TFSA limits, OAS and the income-tested benefits
+  (`benefit-rules.js` marks the OAS amount "UPDATE FOR 2027").
+- **Year-bound law:** the rules that name their own years (the senior deduction, the SALT cap, state rate schedules) already
+  follow the calendar year; check them against the 2027 law. Then the "2026 dollars" labels (both `render.js` and
+  `print-report.js`, `chart-view-mode.js`, `chartRotateHint.html`).
+- **Decide first:** what the page says between 1 January and the refresh (the tables' year is not shown as such today), and
+  whether the tables get a named year, so that a table older than the clock's year is indexed or flagged.
+- An applied US plan stores the tax year it was made for and counts as stale once the year differs (`plan-optimizer.js`), so
+  every applied plan goes stale on 1 January: check the card's wording for that case.
+- Some states and provinces publish late: ship what is final, and list the rest in `docs/next-batches-plan.md`.
+
+### UI ideas still open (`docs/superpowers/specs/2026-12-18-ui-brainstorm.md` has each write-up)
+Q1 to Q12, M1, M2 and M6 are done, or done apart from a part left out on purpose (see each idea's Status line). M4 was
+replaced by the input rail.
+- **Small:** Q13 inline card styles into classes (US 63, Canada 9 inline styles; makes later restyles cheaper);
+  Q14 a type and radius scale (41 font sizes, 19 radii).
+- **Medium:** M3's remaining part, the two partners side by side in the input groups; M5 the year table's frozen age column and
+  scroll hint; M7 the desktop chart toolbar (the phone's folds since V261 / V126); M8 the historical view as a band with
+  labelled failures; M9 the cash-flow palette in three families; M10 chart colors from the CSS tokens; M11 quieter
+  example-value markers; M12 the market scenario card's result beside its controls.
+- **Bigger:** B1 a plan-at-a-glance age strip; B2 balances by account as a chart view; B3 a tax and bracket view by year; B4
+  side-by-side scenario comparison; B5 results-first onboarding; B6's remaining part, named dashboard sections (the tool
+  shelf and Explore cover some of it); B7 "what changed" after an edit; B8's remaining part, a table behind every chart (the
+  touch readout is done).
+- **Input rail PR 4** (`docs/superpowers/plans/2026-12-19-input-rail.md`): drag cards on the page, resize by dragging,
+  expand a card in place.
+
+### First-user feedback still open (`docs/superpowers/specs/2026-11-15-first-user-feedback-plan.md`)
+- **C1** the cash rate over time, **C5** flexible guardrails, **C4** the Social Security means test, in the owner's order.
+- **D1** is E4 (above). **D2** asset allocation by age, **D3** Monte Carlo shocks beyond returns and **D4** responses to
+  markets wait for the owner to pick them.
+- **V1 follow-ups:** the state figures not final or not modeled when read (New York, Ohio, Louisiana, Michigan, DC); do them
+  with the 2027 refresh. **V2** a worked household for each remaining state and province (MA, CA, MN and ON are done).
+
+### Cliff-plan validation follow-ups (`docs/validation/2026-12-20-cliff-plan-validation.md`, "Findings")
+- Say so on the plan card when a very different conversion ladder scores almost the same (finding 2).
+- Offer the previous plan as a candidate in each planning; the search missed by up to 0.63% (finding 3).
+- Find why a listed stay-under fell back when the plan ran, and do not name it in the summary (finding 4; finding 5, a year
+  that needed no action, is the cosmetic twin).
+- Say in the methodology card how the balance left at the end is taxed, and consider a rate for the heirs (finding 8).
+
+### Batches still open (`docs/next-batches-plan.md`)
+- **E4** state relocation (US); **4A / 4B** Canada mixed withdrawals and the optimizer port; from **Batch 6**, the HSA account and
+  the CPP / OAS claim-age basis. Batch 6's Social Security items are built, and **Batch 8** was replaced by the claiming card.
+- **Canada ports:** the bond reserve series ("Loose ends" below) and withdrawal timing (planned, on hold).
+- The bond reserve follow-ups and the backlog items under "Loose ends" below are still open.
 
 ## Current plan (revised 2026-10-22; supersedes the Phase 3 and "After Phase 2" lists where they differ)
 
@@ -122,13 +186,15 @@ cost is about two weeks before learning how they use the tool, and guessing whic
   30-year cap (`ROTH_PER_YEAR_MAX_WINDOW`) were deleted in Batch 5 step 5, so the cap is moot; the follow-ups are listed in the Batch 5 status line of
   `docs/next-batches-plan.md`. First because the optimizer is the US planner's headline value and where the Roth-conversion question lives.
 - **E4. State relocation (US)** (`docs/next-batches-plan.md`, "Batch E: life events", E4).
-- **6. Social Security and others** (`docs/next-batches-plan.md`, "Batch 6"): guided PIA estimate, claim-age
+- **6. Social Security and others** (**the US Social Security items are built, V181-V197; the HSA and the CPP/OAS basis are
+  open**; `docs/next-batches-plan.md`, "Batch 6"): guided PIA estimate, claim-age
   rules, spousal and survivor benefits, trust-fund benefit-cut what-if; HSA; CPP/OAS claim-age basis; loose
   ends. Its first task is unit tests for the Social Security module (about 42% covered today). E4 and 6 may
   swap if the users' questions are about Social Security first.
 - **4. Canada** (`docs/next-batches-plan.md`, "Batch 4"): 4A mixed withdrawals, 4B the optimizer port. The
   engine merge is decided here (below). After the US work because the US planner has the real users.
-- **8. Social Security survivor-claim optimizer** (`docs/next-batches-plan.md`, "Batch 8"): when a surviving
+- **8. Social Security survivor-claim optimizer** (**replaced by the claiming card**,
+  `docs/superpowers/specs/2026-11-21-ss-claiming-optimizer-design.md` section 3; `docs/next-batches-plan.md`, "Batch 8"): when a surviving
   spouse should start the survivor benefit and their own benefit, and when to switch, in both orders.
 
 Withdrawal timing follow-ups (US shipped opt-in 2026-11-28, `docs/superpowers/specs/2026-11-28-withdrawal-timing-design.md`):
@@ -238,7 +304,7 @@ PR #24. The follow-ups are in "Current plan".
   simplified (no local taxes, some credits, state itemizing, pension exclusions,
   after-tax IRA basis (federal: done in the IRA deduction PR 2, 2026-11-04, the Form 8606 pro-rata recovery; the state
   treatment stays open), some capital-gain rules, phase-outs).
-- **Open: Batch 6.** **Social Security:** ssa.gov estimate assumes earnings continue to claiming
+- **Done (US V181-V197).** **Social Security:** ssa.gov estimate assumes earnings continue to claiming
   (too high for an early retiree); no trust-fund benefit-cut scenario; spousal
   and survivor rules simplified.
 - **Open: Batch 6.** **HSA** account type.
