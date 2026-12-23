@@ -1,6 +1,7 @@
 # ACA settlement: take the under-the-line answer when it is valid (US, design)
 
-Status: draft, 2026-12-23, for the owner's review. No code yet. It comes from the follow-ups in
+Status: direction approved by the owner, 2026-12-23; plan:
+[2026-12-23-aca-settlement.md](../plans/2026-12-23-aca-settlement.md). It comes from the follow-ups in
 [2026-12-20-cliff-plan-validation.md](../../validation/2026-12-20-cliff-plan-validation.md). Findings: a scratch measurement on `4d4b3fc7`
 and an independent assessment by a Fable agent, which also built a prototype on a patched copy of `src/`.
 
@@ -52,7 +53,8 @@ Medicaid and 100% lines; enhanced-credit mode (no cliff there).
 **Where.** The pass loop in `src/us/core/projection/run-projection.js`, just before the ACA probe's `acaShown` test. No change to
 `conversionMagiCeiling` is expected.
 
-**The retry.** Once per phase, a pass that converted nothing, whose estimate and realized MAGI are both over the household line, by
+**The retry.** Once per phase, where the engine would accept the over-the-line answer (the probe about to set `acaShown`, or the
+phase about to end), a pass that converted nothing, whose estimate and realized MAGI are both over the household line, by
 less than a bound, starts a fresh phase seeded $2 under the line. The bound only says whether a retry is worth its cost; the
 retry's own result decides. The prototype used 2x the premium charged.
 
@@ -64,8 +66,9 @@ retry's own result decides. The prototype used 2x the premium charged.
 
 1. *Its own pass budget.* A first prototype shared the phase's budget: it hit the 8-pass cap under damping, and the forced pick
    chose the over pass. The retry needs a phase of its own, and the forced pick must not choose across the two.
-2. *Carried state.* The flag ("tried", and its result) goes wherever `acaShown` goes: records, picks, replays and phase seeds. Every new
-   `estTrad =` site or literal goes into the site table in `magi-iteration.md` and into `tests/estimate_sites.js`, and the replay check covers it.
+2. *Carried state.* The new estimate sites (the seed, the restore, the saved record) go into the site table in `magi-iteration.md`
+   and `tests/estimate_sites.js`. The "tried" flag itself is not carried: a record holds the kept pass's estimates and `acaShown`, a
+   replay never retries, and every phase starts with the flag clear (the plan, "How it works").
 3. *Every phase.* Natural, order, split and trial phases each start with the flag clear.
 4. *All the estimates.* The prototype lowered only the gains and traditional estimates. Self-employment and inherited draws need a
    rule: either lower them as well, or skip the retry when those two cannot reach the seed.
@@ -142,8 +145,9 @@ The owner gets one before / after table and decides on the merge.
 
 ## Order and overlap
 
-1. `claude/tax-year-2027` merges first. It edits `run-projection.js` (4 lines), `solver.js`, `roth-conversion.js`, `aca.js` and
-   `src/us/index.html`, and it can move every figure here. The "before" figures are recorded after it.
+1. **This goes first (owner, 2026-12-23);** `claude/tax-year-2027` rebases onto it. That branch edits 4 lines of
+   `run-projection.js`, plus `solver.js`, `roth-conversion.js`, `aca.js`, `src/us/index.html` and the US snapshots. So the figures here are
+   2026 law's, and after the rebase its session re-records the snapshots and reruns the scan (R1) once.
 2. The tests, then the retry, then the re-check, in one PR.
 3. The PR also updates `magi-iteration.md` (the residual paragraph and the site table), `docs/next-batches-plan.md` (the ambiguity band item),
    `test-inventory.md`, the README if its text changes, and the US version badge.
@@ -155,7 +159,7 @@ Recommended on 2026-12-23, not yet approved by the owner:
 - **Summary (findings 4 and 5):** leave out the years the run did not follow. Do not delete them from the plan: 47 of household 2's
   66 historical runs do follow the stay-under at 63. Cause: each stay-under is tested on its own, then the plan combines them;
   using Roth at 60 leaves too little at 63. Small; no spec needed; does not depend on this fix.
-- **Methodology text (finding 8):** how the balance left at the end is taxed. After the 2027 merge (`src/us/index.html`).
+- **Methodology text (finding 8):** how the balance left at the end is taxed. It edits `src/us/index.html`, as the 2027 branch does.
 - **Heirs' tax rate:** an optional field, blank for today's method. It must reach `lambdaEstimate`, the objectives and
   `history-rank.js`, not only `endTaxUS`, so it needs its own spec.
 - **Seeding a planning with the previous plan:** rejected in both assessments. The same inputs would give different plans
