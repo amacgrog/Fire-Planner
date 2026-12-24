@@ -67,7 +67,7 @@ Each task is one commit and ends green on its own tests.
 **Checkpoint A, with the owner:** the table against the quarter gate. Below it, stop: the feature may not be worth its place on the card.
 
 ### Task 4. The card
-- `src/us/index.html`: the checkbox under the goals with the spec's text; shown for "After-tax end value" only; disabled with a reason under a market scenario or when the plan is too
+- `src/us/index.html`: the checkbox under "After-tax end value" with the spec's text; shown for "After-tax end value" only; disabled with a reason under a market scenario or when the plan is too
   long for one full run of start years.
 - `src/us/ui/results/plan-optimizer.js`: the history job becomes one job driver with two kinds. First a commit that only reshapes it, with `test_plan_optimizer_history.js` untouched
   and green; then the deep kind: "Improving the plan: N tried", then "Checking market history…".
