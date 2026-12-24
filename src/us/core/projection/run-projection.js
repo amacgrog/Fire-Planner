@@ -4696,7 +4696,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         keptIndex: cands.indexOf(best),
         brackets,
         keptBracket,
-        searched: search || (!applies && !sizes),
+        // Plan for heirs: the never-worse check (below) runs in the searched pass only, so a light plan is never final while the box is on.
+        searched: search || (!applies && !sizes && !inputs.heirsEnabled),
       },
     };
     if (sized !== null) out.report.sized = sized;
@@ -4704,6 +4705,33 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       out.report.keptOrderPhases = best.orderPhases;
       out.report.keptSplits = best.splits ? Object.keys(best.splits).length : 0;
       if (track !== null) out.report.leverTrack = track;
+    }
+    // Plan for heirs, the never-worse check (plan 2026-12-24-heirs.md): the search is not exhaustive, so ranking at the heirs' rate can end
+    // lower at that rate than the plan made with the box off. The automatic planning (never the light pass, Optimize's trials, which pass a
+    // `mult`, [1, 1, 1] included, or the nested conversions-off planning, sizing false) also plans with the box off, measures that plan
+    // here with one `apply` run, and takes it when this one runs out or first draws on the house earlier, or when that one does neither and
+    // ends more than $1 higher. The report is then that planning's, copied, with its kept entries at this measure (keptMeasure reads
+    // them) and `heirsCheck`. The other planning gets no memo of the caller's (they are per inputs) and no stored plan, so both guards
+    // below judge against the final automatic plan.
+    if (inputs.heirsEnabled && search && sizing && mult === null && objective === 'endValue') {
+      ctx.stats.plan.heirsChecks++;
+      const alt = computeCliffPlan(newRunContext({ inputs: { ...inputs, storedPlan: null, heirsEnabled: false }, taxYear: ctx.taxYear, taxFactors: null, plan: null, planMode: 'off', overrides: ctx.overrides, stats: ctx.stats, test: ctx.test }), { levers, startSearch, refine }),
+        p = alt.plan,
+        m = measure(p.family, p.intents, run('apply', p), p.orders, p.splits, p.conv),
+        never = (age) => (age === null ? Infinity : age),
+        earlier = (a, b) => never(a.depletedAge) < never(b.depletedAge) || never(a.homeDrawAge) < never(b.homeDrawAge);
+      if (earlier(best, m) || (!earlier(m, best) && m.score > best.score + 1)) {
+        const reprice = (e) => ({ ...e, depletedAge: m.depletedAge, homeDrawAge: m.homeDrawAge, value: m.value, cost: m.cost }),
+          r = alt.report;
+        best = m;
+        out.plan = p;
+        out.report = {
+          ...r,
+          candidates: r.candidates.map((e, i) => (i === r.keptIndex ? reprice(e) : e)),
+          brackets: r.brackets.map((e) => (e.bracket === r.keptBracket ? reprice(e) : e)),
+          heirsCheck: { used: true },
+        };
+      }
     }
     // The stored plan as a guarded candidate (Batch 5 step 4a, spec 4.3): one `apply` run of it, measured as every candidate,
     // against the automatic best, both scored on the stored plan's own objective (the automatic best's score derived from its

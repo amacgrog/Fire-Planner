@@ -131,6 +131,14 @@ let ownComputes = 0; // computeCliffPlan calls from ownPlanFor (read through own
   export function cliffPlanSummary(plan, report) {
     if (!plan) return 'Cliff plan: off.';
     const applied = !!(report && report.stored && report.stored.used);
+    // Plan for heirs, the never-worse check stepped in (report.heirsCheck): the plan is the one made with the box off, whose search
+    // clauses ("no other flat bracket does better", ...) were judged at another price, so only the plan itself is described.
+    if (!applied && report && report.heirsCheck)
+      return (
+        cliffPlanSummary(plan, null) +
+        (plan.bracket != null && plan.bracket !== plan.bracketFrom ? ` Conversion bracket: ${plan.bracket}%, not your ${plan.bracketFrom}%.` : '') +
+        ' Planned as without Plan for heirs: that plan does better for your heirs here.'
+      );
     const bracketClause = applied
       ? report.stored.converts && report.stored.bracketHonoured && plan.bracket != null && plan.bracket !== plan.bracketFrom
         ? ` Conversions: the applied plan uses the ${plan.bracket}% bracket.`

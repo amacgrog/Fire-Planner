@@ -6,6 +6,7 @@ import { clampLifeExpectancyA, clampLifeExpectancyB } from '../../core/inputs/li
 import { defaults } from '../../core/inputs/defaults.js';
 import { clampSsBenefitCutPct, ssBenefitCutYear } from '../../core/inputs/ss-benefit-cut.js';
 import { clampFedRateChangePct, fedRateYear } from '../../core/inputs/fed-rate-change.js';
+import { clampHeirsTaxPct } from '../../core/inputs/heirs.js';
 import { clampSsStartAges } from '../../core/inputs/ss-start-age.js';
 import { state } from '../../../shared/core/store.js';
 import { getBondYears, getBridgeYears } from '../../../shared/core/projection/year-factors.js';
@@ -135,6 +136,9 @@ import { getBondYears, getBridgeYears } from '../../../shared/core/projection/ye
     // FED_RATE_YEAR_MIN/MAX, settled as B2's (the box's `change` is wired in fed-rate-change-button.js; `onChange` runs after MCP).
     { key: 'fedRateChangePct', type: 'number', min: -50, max: 50, resync: true, onInput: (s) => clampFedRateChangePct(s) },
     { key: 'fedRateChangeYear', type: 'number', min: 2000, max: 2200, onChange: (s) => { s.fedRateChangeYear = fedRateYear(s.fedRateChangeYear, defaults.fedRateChangeYear); } },
+    // Plan for heirs: the heirs' all-in tax rate, HEIRS_TAX_PCT_MIN/MAX, a whole percent (rounded and clamped on typing; not `int`, which
+    // tags the ages).
+    { key: 'heirsTaxPct', type: 'number', min: 0, max: 50, resync: true, onInput: (s) => clampHeirsTaxPct(s) },
     // SS claiming optimizer PR 2: a widowed single person's survivor benefit (the quote age's limits are SSA's 60 to the survivor
     // full retirement age, 67 at most; the engine clamps what it reads, and normalizeState on load).
     { key: 'ssSurvivorMonthlyFra', type: 'number' },
@@ -184,6 +188,7 @@ import { getBondYears, getBridgeYears } from '../../../shared/core/projection/ye
     { key: 'rothConvEnabled', type: 'bool', sync: 'contrib', resync: ['contrib'], mcp: true },
     { key: 'withdrawalMixEnabled', type: 'bool', sync: 'controls', resync: [], mcp: true },
     { key: 'cliffGuardEnabled', type: 'bool', sync: 'controls', resync: [], trueUnlessFalse: true, mcp: true },
+    { key: 'heirsEnabled', type: 'bool', sync: 'controls', resync: ['controls'], reveals: [{ id: 'heirsTaxField', hidden: (s) => !s.heirsEnabled }], mcp: true },
     // Feedback C2: whether the federal rate change also scales the gain rates (ticked by default); 'controls' redraws the summary.
     { key: 'fedRateChangeGains', type: 'bool', sync: 'controls', resync: ['controls'], trueUnlessFalse: true, mcp: true },
     { key: 'ruleOf55A', type: 'bool', sync: 'controls', resync: ['controls'], reveals: [{ id: 'sepp72tK401ARule55Note', hidden: (s) => !(s.ruleOf55A && s.sepp72tK401A && s.retireAgeA >= 55 && s.retireAgeA < 60) }], mcp: true },

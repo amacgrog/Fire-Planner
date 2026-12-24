@@ -1,7 +1,7 @@
 # Search deeper: implementation plan (US)
 
-Spec: [2026-12-23-deep-search-design.md](../specs/2026-12-23-deep-search-design.md), approved 2026-12-24. Status: **waiting for the owner's go-ahead to build.**
-One branch, one PR, from `main` after "Plan for heirs" ([2026-12-24-heirs.md](2026-12-24-heirs.md)) merges.
+Spec: [2026-12-23-deep-search-design.md](../specs/2026-12-23-deep-search-design.md), approved 2026-12-24. Status: **reviewed 2026-12-24 (at the end); the owner gave the
+go-ahead to build, but one question is open first: guardrails (below).** One branch, one PR, from `main` after "Plan for heirs" ([2026-12-24-heirs.md](2026-12-24-heirs.md)) merges.
 
 **Goal:** a "Search deeper" checkbox on the Plan optimizer card. It improves Optimize's plan a few years at a time and offers the result only if it does no worse in market
 history. With the box off, the search finds today's plans exactly.
@@ -17,17 +17,27 @@ history. With the box off, the search finds today's plans exactly.
 
 It returns `optimizePlan`'s result, with the plan, measure and gain replaced when the polish is offered, plus `deep`: runs, passes, whether the budget
 ran out, and `outcome` (`'better'`, `'none'` or `'history'`, refused by the check). So the card's summary, rates, Apply and guard work as they do now.
+When the polish stands, the result also gets `winner: 'search'`, `report: null` and the plan's own `mult`. Otherwise the card would offer nothing whenever Optimize alone found nothing, or an
+applied plan was in use (8 of 22 improved households in the review's sample).
+
+**Open question: guardrails.** With Guyton-Klinger guardrails on, a plan that pays more tax in one year can trigger a lasting 10% spending cut, and the end value rises because the household
+spends less. In the review's 40 households, 23 of 36 improved plans spent less (typically 2.5%, at most 15%), and only 6 of 40 were better, passed the check and kept spending. Optimize does
+this today (20 of the 25 it improves). With guardrails off it never happened. Recommended: refuse a trial whose lifetime spending is lower than Optimize's plan's.
 
 **Details that would go wrong silently:**
 
-- **The gain** is against what runs today (the applied plan when in use, else the automatic plan), as `optimizePlan` computes it, not against Optimize's plan.
+- **The gain** is against what runs today (the applied plan when in use, else the automatic plan), not against Optimize's plan. `optimizePlan` doesn't return that run, so it costs one
+  more `apply` run, priced through `pricingContextFor`.
 - **Refused trials.** A line target that fell back (`lineFell`, moved to where both can import it), or a stay-under the polish added or changed whose row doesn't show it met.
-  What Optimize's plan already carried is not judged.
-- **Unused orders and splits.** The engine counts the skipped ones but doesn't name them. So at the end each order or split the polish added is taken out in
-  turn, and stays out when every row is identical.
+  What Optimize's plan already missed is not judged, but a stay-under it met may not become unmet (3 of 22 improved plans did this in the review's sample).
+- **Unused orders and splits.** A row's `drawOrder` and `drawSplit` show the years that followed theirs. The others are dropped in one go, confirmed by one run with identical rows. This happens
+  before the comparison with Optimize's plan and before the history check, as a market path could follow what the projection skipped.
+- **Plan shape.** `orderPhases` is recomputed with `orderPhasesOf` whenever orders change, and an empty `orders`, `splits` or `conv` is null; otherwise Apply refuses the plan silently.
+- **Guards in the generator itself,** not only on the card: under a market scenario, or with no full run of start years, it returns Optimize's result (an empty history check would pass).
 - **The plan's sentence.** The report belongs to the automatic plan ("no other flat bracket does better", "Conversions: none"). A polished plan's summary is drawn
-  without it, as those clauses would be untrue.
+  without it, as those clauses would be untrue, but keeps the bracket when it isn't the user's. The line about multipliers is hidden.
 - **Staleness.** The result is made for both `searchKey` and `historyKey`; a change in either makes it stale, for the job and for Apply.
+- **Slices.** A planning runs alone (0.2 to 7 s), so Stop waits for it; "Finishing…" is painted before the rates. The box and the goals are disabled during a job.
 - The engine rules: context first, no store import, `newRunContext` for every context, no write to `ctx.inputs`.
 
 ## Tasks
@@ -35,21 +45,23 @@ ran out, and `outcome` (`'better'`, `'none'` or `'history'`, refused by the chec
 Each task is one commit and ends green on its own tests.
 
 ### Task 0. Record "before"
+- Commit the prototype's exact moves as a table in this plan (from the measuring script): which lines, the pairs, the run lengths and steps, and which filters are new.
 - A worktree of the start commit; `npm test` output; Optimize's plan, gain and time on the 160 households of `tests/helpers/random-households.mjs`.
 
 ### Task 1. The polish
-- Tests first, `tests/unit/us/deep-search.test.js`: one constructed household per kind of move, where that move alone finds a gain; the result is never worse than Optimize's
+- Tests first, `tests/unit/us/deep-search.test.js`: one household per kind of move (picked from the prototype's output, with a test-only `moves` option), where that move alone finds a gain; the
+  polish standing when Optimize's winner is the automatic plan, and when it is an applied plan in use; the result is never worse than Optimize's
   on a small set; a fallen line target and an unmet stay-under are refused; an unused order is dropped; the pass and run budgets hold; a household with no conversions
   runs no conversion trial; every result passes `isValidStoredPlan`; with the cliff plan off it returns Optimize's empty result.
 - `deep-search.js`, phases 1 and 2. `greedyAccepts`, `bracketCandidateBetter` and `refineTargets` are used as they are.
 
 ### Task 2. The history check
-- Tests: a plan that does worse is refused and Optimize's returned with `outcome: 'history'`; the three limits (survived, median, worst 10%) each refuse on their
-  own; the same result in slices and run to the end.
+- The comparison is a pure function of two sets of stats. Tests: each of the three limits (survived, median, worst 10%) refuses on its own; a household refused by a wide margin gets
+  Optimize's plan with `outcome: 'history'`; no full start year, and a market scenario; the same result in slices and run to the end.
 
 ### Task 3. The scan script, before any screen work
 - `tests/deep_search_scan.mjs` (not in `npm test`), sharded, about a minute a shard: the 160 households at today's pricing, 24% and 12%, box-default Quick start ages, guardrails
-  off and on. Better, passed the check, typical gain, runs, time by phase, and lifetime tax plus healthcare.
+  off and on. Better, passed the check, typical gain, runs, time by phase, lifetime tax plus healthcare, and lifetime spending against Optimize's plan.
 - The prototype had Thorough start ages, no guardrails and older bond settings, so these numbers can differ.
 
 **Checkpoint A, with the owner:** the table against the quarter gate. Below it, stop: the feature may not be worth its place on the card.
@@ -63,7 +75,7 @@ Each task is one commit and ends green on its own tests.
   is never offered.
 - Refused by the check: Optimize's plan, with the spec's sentence. Nothing better: "The deeper search found nothing better."
 - The test hooks flush and step it as they do a history search.
-- `test_plan_optimizer.js` grows: the box shows and hides with the goal, and is off after a reload; progress; Stop in each phase; an edit during the search drops it; an edit after makes Apply
+- `test_plan_optimizer.js` grows: the box shows and hides with the goal, and is off after a reload; progress; Stop in each phase; an edit during the search drops it; Apply shows where Optimize alone finds nothing; an edit after makes Apply
   ask for a new search; Apply, reload and Clear; the scenario reason; no sideways scroll at 390 x 844.
 
 ### Task 5. Time in a browser
@@ -87,6 +99,7 @@ Each task is one commit and ends green on its own tests.
 | Offered plans that run out or draw on the home earlier than Optimize's | 0 |
 | Whole wait in a desktop browser, 90th percentile | 45 s |
 | Search with the box off: plan, gain, time | same plan and gain; time within noise |
+| Offered plans that spend less over life than Optimize's | 0 (if the owner agrees) |
 | Number snapshots | no change |
 
 ## Stop and ask
@@ -105,3 +118,16 @@ If any gate fails, if the polish needs a change to the engine's year loop, or if
 ## Not in this plan
 
 A third start-age level, a full plan from every bracket, a history check on Optimize itself, "Tax-aware withdrawal order" on by default, Canada.
+
+## The review (2026-12-24)
+
+Verdict: ready with changes; its changes are in the text above. It measured 40 of the 160 households at 24% with Quick start ages:
+
+| | Polish better | Also passes the history check |
+|---|---:|---:|
+| Quick, guardrails off | 22 | 17 (42.5%) |
+| Thorough, guardrails off, the same 40 | 22 | 15 (37.5%) |
+| Quick, guardrails on | 36 | 24, but 18 of them by spending less |
+
+So Quick start ages are not a risk to the quarter gate. The whole wait without the rates was 7.9 s typical, 28.7 s at the 90th percentile and 51.8 s at most (plain Node, shared machine).
+Not measured: the shipped bond settings, a browser, today's pricing at Quick.
