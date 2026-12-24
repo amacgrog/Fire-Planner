@@ -188,3 +188,14 @@ together, plain Node with other work on the machine: 2.6 to 6.9 typical, 9.5 to 
 
 **Optimize with the box off:** the same result, to the last digit, in all 320 runs of Task 0's table (today's pricing and 24%). Time, both trees side by side on 80 of them: 210.6 s
 before, 204.3 s after; the median run took 1.1% longer.
+
+## Task 5: the wait in a browser (2026-12-24)
+
+The built page in desktop Chromium, guardrails off, today's pricing, from the click on Search to the drawn rates.
+
+| | Households | Typical | 90th percentile | Most |
+|---|---:|---:|---:|---:|
+| Desktop | 32 | 2.9 s | **8.1 s** (limit 45 s) | 13.3 s |
+| Processor slowed 4x, 390 px | 16 | 19.7 s | 54.6 s | 70.6 s |
+
+The run budget stays at 2,500. The longest single pause of the page was 0.6 s on desktop and 2.7 s slowed.
