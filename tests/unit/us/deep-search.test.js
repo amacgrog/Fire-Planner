@@ -7,7 +7,7 @@ import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 import { household } from '../../helpers/random-households.mjs';
 
-const NEW_COUNT = 134;
+const NEW_COUNT = 143;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -152,6 +152,12 @@ it('an applied plan in use: polished from it, the gain against it; made for anot
 // Seed 300028 with guardrails: without the rule the search offers a plan that spends about $37,000 less over life.
 it('guardrails: a plan that wins by spending less is refused', async () => {
   const { deep, optimize, checkOffered } = await setup(seed(300028, { guardrailsEnabled: true }));
+  await checkOffered(await deep(), await optimize());
+});
+
+// Seed 300021 at a 24% heirs' rate: without the rule the search offers a plan that names a stay-under its year misses.
+it('a plan that names a stay-under its year misses is refused', async () => {
+  const { deep, optimize, checkOffered } = await setup(seed(300021, { heirsEnabled: true, heirsTaxPct: 24 }));
   await checkOffered(await deep(), await optimize());
 });
 
