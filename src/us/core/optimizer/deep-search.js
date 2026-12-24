@@ -40,6 +40,11 @@ export function lifetimeSpending(inputs, sim) {
   return sim.rows.reduce((s, r) => s + r.baseSpend / Math.pow(1 + infl, r.year), 0);
 }
 
+// How many start years of the market data hold the whole plan (0: the history check cannot run, so nor can the deeper search).
+export function fullStartsOf(inputs) {
+  return Math.max(0, HIST.length - projectionYearsOf(inputs));
+}
+
 export function deepSearch(ctx, opts) {
   return drainSteps(deepSearchSteps(ctx, opts));
 }
@@ -62,7 +67,7 @@ export function* deepSearchSteps(ctx, { levers, moves = MOVES, passes = DEEP_PAS
     result = yield* optimizePlanSteps(ctx, { objective: 'endValue', levers });
   yield { kind: 'optimized', result };
   const deep = { runs: 0, passes: 0, budgetHit: false, outcome: 'none', history: null },
-    starts = HIST.length - projectionYearsOf(inputs);
+    starts = fullStartsOf(inputs);
   if (result.plan === null || inputs.marketScenario || starts < 1) return { ...result, deep };
 
   const ctxOver = (planMode, plan) => newRunContext({ inputs, taxYear: ctx.taxYear, taxFactors: null, plan, planMode, overrides: ctx.overrides, stats: ctx.stats, test: ctx.test }),
