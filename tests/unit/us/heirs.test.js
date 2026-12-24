@@ -11,7 +11,7 @@ const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
 // guardrails on, 22%), measured on the bond settings before Step 6.
 const MOVER = { ...PRE_STEP6_BOND, ...require('../helpers/heirs-household.json') };
 
-const NEW_COUNT = 78;
+const NEW_COUNT = 85;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -212,4 +212,33 @@ it('a stored end-value plan and a history plan across on, a new rate, and off', 
   // At 22% the automatic plan is this very plan (the check), at 0% another one beats it.
   c.expect((await verdict(end, { heirsEnabled: true, heirsTaxPct: 22 })).reason).toBe('tie');
   c.expect((await verdict(end, { heirsEnabled: true, heirsTaxPct: 0 })).used).toBe(false);
+});
+
+it('the "What I leave behind" clause: the run total less the rate times the traditional money left, in today\'s dollars', async () => {
+  const w = await world();
+  const { legacyExtra } = await w.load('us/core/analysis/legacy-value.js');
+  // The estate and the last row of a run, by hand: $1,000,000 in all, $400,000 of it traditional (no basis), prices doubled.
+  const sim = {
+    rows: [{ total: 1000000, year: 30, cumFactor: 2 }],
+    estate: { profile: {}, traditional: 400000, traditionalBasis: 0, roth: 0, taxable: 600000, cash: 0, homeEquity: 0, loans: 0 },
+  };
+  const clause = async (patch) => {
+    await w.setState(patch);
+    return legacyExtra(await w.ctx(), sim);
+  };
+  c.expect(await clause({ heirsEnabled: false, heirsTaxPct: 25 })).toBe('');
+  // 1,000,000 - 100,000 = 900,000, halved.
+  c.expect(await clause({ heirsEnabled: true, heirsTaxPct: 25 })).toBe(", about $450K after your heirs' income tax at 25%");
+  c.expect(await clause({ heirsEnabled: true, heirsTaxPct: 0 })).toBe(", about $500K after your heirs' income tax at 0%");
+});
+
+it('the guidance goals ask for the rate only while the box is on', async () => {
+  const w = await world();
+  const { goalBroughtIds } = await w.load('shared/core/inputs/guidance-scope.js');
+  const { defaults } = await w.load('us/core/inputs/defaults.js');
+  for (const goal of ['convert', 'legacy']) {
+    const s = { ...defaults, guidanceGoals: [goal] };
+    c.expect(goalBroughtIds(s).has('heirsTaxPct')).toBe(false);
+    c.expect(goalBroughtIds({ ...s, heirsEnabled: true }).has('heirsTaxPct')).toBe(true);
+  }
 });

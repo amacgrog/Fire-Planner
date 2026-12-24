@@ -139,6 +139,15 @@ Related: [magi-iteration.md](magi-iteration.md), [engine.md](engine.md), [us-hea
   for Roth, taxable (stepped-up basis), cash and home equity, traditional net of ten slices of tax on the last year's
   return, less `estate.loans` (the Loans list's balances still owed in the last year, the row's `loanBalance`; 0 in survivor
   years; since V210: before, a loan outliving the plan raised the end value); a `choose` run that records no intent is the `off` run row for row, so it is reused as the `none` candidate.
+  **Plan for heirs** (`heirsEnabled`, `heirsTaxPct`): while the box is on, `endTaxUS` returns the traditional money left (less
+  basis) times that one rate in place of the ten slices, so every reader of the end value (the automatic plan, Optimize, the
+  history goals, the claiming search, the bracket card) prices the heirs' tax at once. A plan search walks a different path under
+  a different price and can end lower at the heirs' rate than the plan made with the box off, so `computeCliffPlan` ends with
+  **the never-worse check**: on the dashboard's end-value search (`search` on, conversions sized; before the stored-plan guard, so both guards judge against the final automatic plan) it also plans
+  with the box off, prices that plan at the heirs' rate, and uses it when the searched plan runs out or first draws on the house earlier than it, or
+  when it does neither and leaves over $1 more; `report.heirsCheck` marks it and `cliffPlanSummary` says so. The check is made on the plan's own
+  assumptions, not over market histories, and costs one more plan (about twice the planning time while the box is on).
+  `planStats.heirsChecks` counts it. Box off: no code path changes. Suite `tests/unit/us/heirs.test.js`, scan `tests/heirs_scan.mjs`.
   **The superset candidate** (S1 Task 2g, `task-2g-trace-report.md` in the follow-ups' sdd folder): `choose` also records, per
   year, the intent it would hold if every met trial counted: the winner when a trial won, else the `ok` trial with the lowest
   cliff cost (the one that cuts premium plus IRMAA the most), as the non-enumerable `cliffAltIntents` beside `cliffIntents` (a
