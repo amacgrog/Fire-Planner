@@ -1146,6 +1146,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // magiStats count the kept phase only. With no phases (off) phasePass is the pass index. lambda (yearLambda) is
         // computed once, on first use (choose only), and held.
         let yearPlan = NO_PLAN,
+          intentMiss = '', // card-only (row.cliffMissed): why the plan's intent was not carried out; written after convergence, read only on the row
           yearLambda = null,
           yearLambdaNeed = null, // test-only: the need passed to lambdaEstimate (planTr.lambdaNeed)
           phasePass = -1,
@@ -3080,14 +3081,21 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
                 }
                 const nat = t ? natOf() : null;
                 let trial = null;
-                if (!t) planStats.absent++;
-                else if (intent.kind === 'under') {
-                  if (t.magi > realizedMagi) planStats.skippedSide++;
-                  else if (!underEligible(t, nat)) planStats.skippedIneligible++;
+                intentMiss = 'missed';
+                if (!t) {
+                  planStats.absent++;
+                  intentMiss = 'absent';
+                } else if (intent.kind === 'under') {
+                  if (t.magi > realizedMagi) {
+                    planStats.skippedSide++;
+                    intentMiss = 'side';
+                  } else if (!underEligible(t, nat)) planStats.skippedIneligible++;
                   else trial = underPlanOf(t);
                 } else {
-                  if (t.magi <= realizedMagi) planStats.skippedSide++;
-                  else if (!fillEligible(t, nat)) planStats.skippedIneligible++;
+                  if (t.magi <= realizedMagi) {
+                    planStats.skippedSide++;
+                    intentMiss = 'side';
+                  } else if (!fillEligible(t, nat)) planStats.skippedIneligible++;
                   else trial = fillPlanOf(t);
                 }
                 if (trial) {
@@ -3660,6 +3668,10 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             row.cliffChoice = (yearPlan.kind === 'under' ? 'stayed under ' : 'filled to ') + yearPlan.label;
           else magiStats.planMissed++;
         }
+        // Card-only, as cliffChoice: a year the plan names and the run did not carry out: 'side' (already on the plan's side of the line, so
+        // nothing to do), 'missed' (the line was there and the year could not be put on its side) or 'absent'
+        // (no such line that year, or a year that draws nothing, which has nothing to steer).
+        if (planMode === 'apply' && plan && row.cliffChoice === undefined && plan.intents && plan.intents[age]) row.cliffMissed = intentMiss || 'absent';
         // Batch 5 step 5b piece 3 (review I-5): a sized year's target as the kept pass carried it (a stay-under trial that won
         // converts nothing and shows the target; cliffChoice says why), or the fallback.
         if (convTarget !== null) row.convChoice = convFell ? CONV_FELL_CHOICE : convChoiceOf(convTarget);

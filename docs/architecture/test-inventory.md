@@ -354,6 +354,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   check have no household where they decide), `historyHolds` by hand, the result's shape, the run budget, Optimize's own result unchanged.
 - `tests/deep_search_scan.mjs` (not in `npm test`): Search deeper on 160 random households (`--shard K/N`, `--guardrails`, `--rates now,24,12`;
   `--sum <files>` adds shards up): how many plans are offered, the gains, the wait, and every offered plan measured again by its own runs.
+- `test_guardrail_note.js` (US, root UI script): the guardrails note under the cliff plan summary and in the Plan optimizer's result: on, off, the
+  light render, 390 px. Its text and threshold: `tests/unit/us/guardrail-note.test.js` (which also covers the summary's Medicaid sentence).
 - `test_plan_optimizer_deeper.js` (US, root UI script): the "Search deeper" box: shown for the end-value goal only, the phases, Stop, each
   outcome's sentence, Apply and Undo, a stale result, and the box off giving the plain search.
 - `tests/unit/us/ss-benefit-cut.test.js` (Vitest, US, in `npm test`; feedback B2, 58 checks) — the Social Security benefit

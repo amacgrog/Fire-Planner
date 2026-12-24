@@ -1,5 +1,6 @@
 // Cliff plan planning above the engine: the plan cache, planForState, refreshCliffPlan, the summary line and test-plan hook
 
+import { ageRanges } from '../../../shared/core/format/answer-text.js';
 import { state } from '../../../shared/core/store.js';
 import { cliffPlanStore } from '../cliff-plan-store.js';
 import { optimizerState } from '../optimizer-state.js';
@@ -128,14 +129,17 @@ let ownComputes = 0; // computeCliffPlan calls from ownPlanFor (read through own
       ? ` Conversion start ages searched: starting at ${n} did best; refining one age at a time then added conversions at ${added.join(', ')}.`
       : ` Conversion start ages searched: starting at ${n} did best; the plan was then refined one age at a time.`;
   };
-  export function cliffPlanSummary(plan, report) {
+  // `rows` (the plan's own projection, or null): the years the plan names and that run did not carry out are marked ("not followed at 63 in
+  // this projection"). They stay in the plan, since a market path can follow them. A year already on the plan's side is not marked: what
+  // the line says of it is true.
+  export function cliffPlanSummary(plan, report, rows = null) {
     if (!plan) return 'Cliff plan: off.';
     const applied = !!(report && report.stored && report.stored.used);
     // Plan for heirs, the never-worse check stepped in (report.heirsCheck): the plan is the one made with the box off, whose search
     // clauses ("no other flat bracket does better", ...) were judged at another price, so only the plan itself is described.
     if (!applied && report && report.heirsCheck)
       return (
-        cliffPlanSummary(plan, null) +
+        cliffPlanSummary(plan, null, rows) +
         (plan.bracket != null && plan.bracket !== plan.bracketFrom ? ` Conversion bracket: ${plan.bracket}%, not your ${plan.bracketFrom}%.` : '') +
         ' Planned as without Plan for heirs: that plan does better for your heirs here.'
       );
@@ -177,8 +181,13 @@ let ownComputes = 0; // computeCliffPlan calls from ownPlanFor (read through own
       if (last && last.kind === i.kind && last.line === i.line && last.ret === i.ret && last.to === age - 1) last.to = age;
       else runs.push({ kind: i.kind, line: i.line, ret: i.ret, from: age, to: age });
     }
+    const missed = rows ? new Set(rows.filter((r) => r.cliffMissed === 'missed' || r.cliffMissed === 'absent').map((r) => r.age)) : null;
+    const missedText = (r) => {
+      const list = missed ? ages.filter((a) => a >= r.from && a <= r.to && missed.has(a)) : [];
+      return list.length ? ` (not followed at ${ageRanges(list)} in this projection)` : '';
+    };
     const clause = (r) =>
-      `${r.kind === 'under' ? 'stay under' : 'fill to'} ${lineNameOf(r.line)}${r.ret === 'A' || r.ret === 'B' ? ` (Partner ${r.ret}'s return)` : ''} at ${r.from === r.to ? r.from : r.from + '-' + r.to}`;
+      `${r.kind === 'under' ? 'stay under' : 'fill to'} ${lineNameOf(r.line)}${r.ret === 'A' || r.ret === 'B' ? ` (Partner ${r.ret}'s return)` : ''} at ${r.from === r.to ? r.from : r.from + '-' + r.to}${missedText(r)}`;
     const ordered = runs.filter((r) => r.kind === 'under').concat(runs.filter((r) => r.kind !== 'under'));
     const clauses = ordered.map(clause);
     // runs of consecutive ages, e.g. "60-63, 66"
@@ -203,7 +212,12 @@ let ownComputes = 0; // computeCliffPlan calls from ownPlanFor (read through own
       for (const [fam, name] of [['aca', 'ACA steering'], ['irmaa', 'IRMAA stay-unders']])
         if (fams.has(fam) && report.kept !== fam && report.kept !== 'all') text += ` ${name} not used (no gain over the whole plan).`;
     }
-    return text + conversions + (applied ? '' : startText(plan, report));
+    // The years a run was on the Medicaid side as planned: the plan counts on enrolling then.
+    const enrolled = rows
+      ? ages.filter((a) => plan.intents[a].kind === 'under' && plan.intents[a].line === 'medicaid' && rows.some((r) => r.age === a && (r.cliffChoice !== undefined || r.cliffMissed === 'side')))
+      : [];
+    const medicaid = enrolled.length ? ` At ${ageRanges(enrolled)} income stays low enough for Medicaid; if you wouldn't enroll, turn off “Enroll in Medicaid when eligible”.` : '';
+    return text + conversions + (applied ? '' : startText(plan, report)) + medicaid;
   }
   // The sized conversions' clause (Batch 5 step 5b piece 3, spec B8), when no bracket clause prints: `runs` (convRunsOf, the
   // plan's conversion targets as runs of consecutive ages with an equal target), "Conversions: the top of the 24% bracket at 62-65; just under IRMAA tier 2 at 66-70;

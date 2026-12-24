@@ -36,6 +36,7 @@ import { renderGroupSummaries } from '../inputs/render-group-summaries.js';
 import { renderSsBasisNotes } from '../inputs/ss-basis-notes.js';
 import { renderSsSurvivorNotes } from '../inputs/ss-survivor-inputs.js';
 import { annotateRothOptimizer, renderConversionSchedule } from './roth-optimizer.js';
+import { guardrailNoteText } from './guardrail-note.js';
 import { renderPlanOptimizerStatus } from './plan-optimizer.js';
 import { claimingCardVisibility, renderClaimingCard, scheduleClaimSearch } from './claiming-card.js';
 import { stateTaxTreatmentNote } from '../inputs/state-tax-treatment-note.js';
@@ -289,7 +290,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     annotateSolverRows(selected);
     annotateInheritedRows(selected);
     annotateAppealRows(selected);
-    renderPlanSummary();
+    renderPlanSummary(selected, light && !deferredPass);
     if (!light) renderPlanVerdict(selected);
     renderMarketScenarioBanner();
     renderMovePreviewBanner();
@@ -321,8 +322,9 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     refreshPlanStatusBar();
   }
   // The cliff plan's summary line. The "More results" card is inside a shared markup region, so the line is added here, not in
-  // the markup.
-  function renderPlanSummary() {
+  // the markup, with the guardrails note under it. The note runs a projection, so the light render (`noteLater`) leaves its text to the
+  // deferred pass.
+  function renderPlanSummary(selected, noteLater = false) {
     let planLine = document.getElementById('cliffPlanSummary');
     if (!planLine) {
       planLine = document.createElement('p');
@@ -331,7 +333,17 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
       planLine.style.margin = '12px 0 0';
       document.querySelector('#moreResultsCard > summary').after(planLine);
     }
-    planLine.textContent = cliffPlanSummary(cliffPlanStore.plan, cliffPlanStore.report);
+    planLine.textContent = cliffPlanSummary(cliffPlanStore.plan, cliffPlanStore.report, selected.rows);
+    let note = document.getElementById('cliffPlanGuardrailNote');
+    if (!note) {
+      note = document.createElement('p');
+      note.id = 'cliffPlanGuardrailNote';
+      note.className = 'hint';
+      note.style.margin = '6px 0 0';
+      planLine.after(note);
+    }
+    if (!noteLater) note.textContent = guardrailNoteText(state, cliffPlanStore.plan, selected);
+    note.hidden = !state.guardrailsEnabled || !cliffPlanStore.plan || !note.textContent;
   }
   // The analysis cards, each only while open (a matching `toggle` listener renders on open).
   function renderOpenCards(selected) {
@@ -353,7 +365,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     const selected = simulate();
     if (JSON.stringify(cliffPlanStore.plan) !== drawnPlanJson) renderBody(selected, { light: true, deferredPass: true });
     else {
-      renderPlanSummary();
+      renderPlanSummary(selected);
       renderPlanOptimizerStatus();
     }
     if (isDeferredChartView()) renderChartView(selected);

@@ -3,6 +3,7 @@
 import { successPercent } from '../../../shared/core/format/history-text.js';
 import { money } from '../../../shared/core/format/numbers.js';
 import { monteCarloSeed, monteCarloSummaryWith, runHistoricalCyclesWith } from '../../../shared/core/projection/simulate.js';
+import { simulateWith } from '../../../shared/core/projection/runs.js';
 import { fnv1a32 } from '../../../shared/core/format/hash.js';
 import { mcPathCount } from '../../../shared/core/chart-prefs.js';
 import { state } from '../../../shared/core/store.js';
@@ -14,6 +15,7 @@ import { syncContributionControls } from '../../../shared/ui/inputs/sync-contrib
 import { guidanceHeld } from '../../../shared/ui/results/guidance.js';
 import { cliffPlanStore } from '../../core/cliff-plan-store.js';
 import { cliffPlanSummary, storeRunContext } from '../../core/cliff-plan/planning.js';
+import { contextWithPlan } from '../../core/projection/store-context.js';
 import { HISTORY_OBJECTIVE_IDS, isValidStoredPlan } from '../../core/cliff-plan/plan-shape.js';
 import { historyPlanFingerprint, planFingerprintJson } from '../../core/cliff-plan/plan-fingerprint.js';
 import { optimizePlan } from '../../core/optimizer/plan-search.js';
@@ -24,6 +26,7 @@ import { applyGateOpen, DEFAULT_OBJECTIVE_ID } from '../../core/optimizer/object
 import { currentYear } from '../../core/tax-year.js';
 import { normalizeState } from '../inputs/normalize-state.js';
 import { syncControls } from '../inputs/sync-controls.js';
+import { guardrailNoteText } from './guardrail-note.js';
 import { render } from './render.js';
 
   // The last search the card shows (Apply stores its plan), the time it took (search and the four rates, ms) and the
@@ -179,9 +182,16 @@ import { render } from './render.js';
   };
   // A polished plan in words: its report would be the automatic plan's, whose search clauses are untrue of it, so only the plan is
   // described, with the bracket when it isn't the user's; with conversions off, neither its targets nor its bracket (a plan can keep both).
-  function polishedSummary(plan) {
+  function polishedSummary(plan, rows) {
     const converts = state.rothConvEnabled;
-    return cliffPlanSummary(converts ? plan : { ...plan, conv: null }, null).replace('no steering helps this plan.', 'no steering.') + (converts && plan.bracket !== plan.bracketFrom ? ` Conversion bracket: ${plan.bracket}%, not your ${plan.bracketFrom}%.` : '');
+    return cliffPlanSummary(converts ? plan : { ...plan, conv: null }, null, rows).replace('no steering helps this plan.', 'no steering.') + (converts && plan.bracket !== plan.bracketFrom ? ` Conversion bracket: ${plan.bracket}%, not your ${plan.bracketFrom}%.` : '');
+  }
+
+  // The guardrails note under a found plan; hidden with guardrails off or without a plan.
+  function renderGuardrailNote(inputs, plan, sim) {
+    const el = document.getElementById('planOptimizerGuardrailNote');
+    el.textContent = guardrailNoteText(inputs, plan, sim);
+    el.hidden = el.textContent === '';
   }
 
   // Draws a search result into the card.
@@ -202,6 +212,7 @@ import { render } from './render.js';
     if (!r.plan) {
       summaryEl.textContent = 'The cliff plan is off, so there is no plan to search.';
       for (const el of [planEl, multEl]) el.textContent = '';
+      renderGuardrailNote(state, null, null);
       ratesEl.innerHTML = '';
       applyBtn.hidden = true;
       return;
@@ -233,12 +244,15 @@ import { render } from './render.js';
     }
     if (r.deep) summaryEl.append(' ' + DEEP_TEXT[r.deep.outcome]);
     const polished = !!r.deep && r.deep.outcome === 'better';
+    // The found plan's own projection, for the years it does not carry out and the guardrails note.
+    const sim = simulateWith(contextWithPlan(state, r.plan));
     // The stored plan's own summary when it wins (a report shaped for it: no candidates or brackets, its bracket honoured and
     // whether conversions apply, so no clause of the automatic plan's planning shows); else the winner's planning report.
     const summaryReport = r.winner === 'current'
       ? { stored: { used: true, bracketHonoured: r.current.bracketHonoured, converts: r.current.converts } }
       : r.report;
-    planEl.textContent = (polished ? polishedSummary(r.plan) : cliffPlanSummary(r.plan, summaryReport)).replace(/^(Cliff|Applied) plan: /, 'The plan found: ');
+    planEl.textContent = (polished ? polishedSummary(r.plan, sim.rows) : cliffPlanSummary(r.plan, summaryReport, sim.rows)).replace(/^(Cliff|Applied) plan: /, 'The plan found: ');
+    renderGuardrailNote(state, r.plan, sim);
     const m = r.mult || [1, 1, 1];
     multEl.textContent = `How strongly the plan weighs future tax when choosing the years to stay under or fill a line: before 65 ${multText(m[0])}, 65 to RMDs ${multText(m[1])}, RMD years ${multText(m[2])}.`;
     multEl.hidden = polished; // the weights chose the plan the polish started from, not this one
@@ -374,6 +388,7 @@ import { render } from './render.js';
     if (r.status !== 'ok') {
       summaryEl.textContent = HISTORY_STATUS_TEXT[r.status];
       for (const el of [planEl, multEl]) el.textContent = '';
+      renderGuardrailNote(state, null, null);
       histWrap.hidden = true;
       document.getElementById('planOptimizerHistoryRows').innerHTML = '';
       applyBtn.hidden = true;
@@ -382,7 +397,10 @@ import { render } from './render.js';
     summaryEl.textContent = historySummary(r);
     // No plan was found when what runs today wins: the applied plan, or the automatic plan with no applied plan.
     const same = r.winner === 'current' || (r.isNow && !r.hadStored);
-    planEl.textContent = same ? '' : cliffPlanSummary(r.runPlan, r.report).replace(/^(Cliff|Applied) plan: /, 'The plan found: ');
+    const inputs = { ...state, ...r.settings },
+      sim = same || !r.runPlan ? null : simulateWith(contextWithPlan(inputs, r.runPlan));
+    renderGuardrailNote(inputs, sim ? r.runPlan : null, sim);
+    planEl.textContent = same ? '' : cliffPlanSummary(r.runPlan, r.report, sim && sim.rows).replace(/^(Cliff|Applied) plan: /, 'The plan found: ');
     const m = r.mult || [1, 1, 1];
     multEl.textContent = same ? '' : `How strongly the plan weighs future tax when choosing the years to stay under or fill a line: before 65 ${multText(m[0])}, 65 to RMDs ${multText(m[1])}, RMD years ${multText(m[2])}.`;
     const w = r.stats.winner,

@@ -172,6 +172,14 @@ Related: [magi-iteration.md](magi-iteration.md), [engine.md](engine.md), [us-hea
   built by `makePlan` (below) and starts `{ intents, family, bracket, bracketFrom }`; the report keeps `candidates` / `kept` for the kept bracket and adds
   `brackets` (`[{ bracket, family, intents (a count), depletedAge, homeDrawAge, value, cost, score }]`, in search order; `score` since step 4a),
   `keptBracket` and `searched` (true after `search: true`, or when the search does not apply: the plan is final).
+  **Planned years the run did not carry out (V271).** The plan keeps them (a market path can follow one), and the default run marks them for
+  display: `row.cliffMissed`, card-only like `cliffChoice` and never beside it: `'side'` (already on the plan's side, nothing to do), `'missed'` (the
+  line was there and the year could not be put on its side) or `'absent'` (no such line, or a year that draws nothing). `cliffPlanSummary(plan,
+  report, rows)` marks the last two ("not followed at 63 in this projection") when given the plan's own run; the ACA goal answer names only the
+  `cliffChoice` years and tells of the `'missed'` ones apart. With Guyton-Klinger guardrails on, `guardrailNoteText` (`src/us/ui/results/guardrail-note.js`)
+  adds a caveat under the summary (`#cliffPlanGuardrailNote`) and in the Plan optimizer (`#planOptimizerGuardrailNote`), with the lifetime spending given up
+  against no cliff plan from 1% of it (one extra run, never in the light render). Known gap: the automatic plan and Optimize can still win by triggering
+  a spending cut; Search deeper refuses that.
   Where the kept bracket shows: `cliffPlanSummary` adds a conversion clause once the search has run with other brackets to try
   (`report.searched && report.brackets.length > 1`; none while it is pending, and it follows "no steering helps this plan" too):
   "Conversions: the cliff plan uses the 24% bracket, not your 22%, within your conversion ages." or "Conversions: your 22%
