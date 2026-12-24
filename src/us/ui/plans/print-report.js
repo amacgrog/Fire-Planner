@@ -10,6 +10,7 @@ import { mode, state } from '../../../shared/core/store.js';
 import { getBondCapPct, getBondDrawdownPct, getBondGlideYears, getBondYears, getBridgeYears } from '../../../shared/core/projection/year-factors.js';
 import { retirementTotal } from '../../core/accounts/account-ledger.js';
 import { fedRateChangeText } from '../../core/inputs/fed-rate-change.js';
+import { heirsText } from '../../core/inputs/heirs.js';
 import { assetRowStatus } from '../../core/inputs/dyn.js';
 import { itemLabel } from '../../../shared/core/inputs/list-titles.js';
 import { assetBuyMonth, assetBuyYear } from '../../../shared/core/income/other-assets.js';
@@ -156,6 +157,8 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       ...(state.ssBenefitCutPct > 0 ? [['Social Security benefit cut', `${state.ssBenefitCutPct}% from ${state.ssBenefitCutStartYear}`]] : []),
       // Feedback C2: the federal rate what-if, only while it is on.
       ...[fedRateChangeText(state)].filter((t) => t !== null).map((t) => ['Federal rate change', t]),
+      // Plan for heirs, only while it is on.
+      ...[heirsText(state)].filter((t) => t !== null).map(() => ["Heirs' tax rate", `${state.heirsTaxPct}% on inherited traditional money`]),
     ]);
     const chartCanvas = document.getElementById('chart');
     let chartImg = '';

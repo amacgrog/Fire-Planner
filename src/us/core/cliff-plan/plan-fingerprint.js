@@ -16,7 +16,7 @@ import { fnv1a32 } from '../../../shared/core/format/hash.js';
 // 'mid' (2026-11-28), so the default is in the hash: a deliberate break from spec 9's rule, because the numbers moved. A plan
 // applied before the flip reads "computed for different inputs" (the guard still compares it), and fresh again at 'end'.
 function fingerprintBody(inputs, history) {
-  const { storedPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, ssSurvivorCoupleStartAge, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, buyPriceBasis, bondTradPct, bridgeBondYears, bondGlideYears, bondNowTradPct, bondNowRothPct, bondNowTaxablePct, bondBuyStart, bondBuyYears, bondDrawdownPct, bondSizing, bondCapPct, withdrawalTiming, incomeChanges, otherAssets, ...rest } = withoutInertListKeys(inputs);
+  const { storedPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, ssSurvivorCoupleStartAge, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, buyPriceBasis, bondTradPct, bridgeBondYears, bondGlideYears, bondNowTradPct, bondNowRothPct, bondNowTaxablePct, bondBuyStart, bondBuyYears, bondDrawdownPct, bondSizing, bondCapPct, withdrawalTiming, incomeChanges, otherAssets, heirsEnabled, heirsTaxPct, ...rest } = withoutInertListKeys(inputs);
   const out = ssBenefitCutPct > 0 ? { ...rest, ssBenefitCutPct, ssBenefitCutStartYear } : rest;
   if (ssBenefitBasisA !== 'atClaim') out.ssBenefitBasisA = ssBenefitBasisA;
   if (ssBenefitBasisB !== 'atClaim') out.ssBenefitBasisB = ssBenefitBasisB;
@@ -73,6 +73,12 @@ function fingerprintBody(inputs, history) {
   // (every run mode reads them). Appended after bondDrawdownPct, so no saved plan goes stale.
   if (bondSizing === 'net' && rest.bondYears > 0) out.bondSizing = bondSizing;
   if (bondCapPct !== 0 && rest.bondYears > 0) out.bondCapPct = bondCapPct;
+  // Plan for heirs: the two keys count only while the box is on (the engine reads the rate only then), in both fingerprints, so no saved
+  // plan goes stale. Appended after the reserve's.
+  if (heirsEnabled) {
+    out.heirsEnabled = true;
+    out.heirsTaxPct = heirsTaxPct;
+  }
   // historyPlanFingerprint only: the start-age switch counts (D27), appended last.
   if (history && ssLateStartEnabled !== undefined) out.ssLateStartEnabled = ssLateStartEnabled;
   return out;

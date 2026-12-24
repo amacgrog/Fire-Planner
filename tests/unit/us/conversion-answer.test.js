@@ -3,6 +3,7 @@
 import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
+import { GAP_CASES } from '../helpers/scan-grid.mjs';
 import { createRequire } from 'node:module';
 
 const { PRE_STEP6_BOND } = createRequire(import.meta.url)('../../helpers/pre-step6-bond.js');
@@ -14,7 +15,8 @@ const c = makeCounter();
 // converts in one year more.
 // 36 since V232 (the bracket fill counts the year's interest and dividends): the default plan's sizing moved from {60: 12%,
 // 63: 12%} (converting at 60-63) to {60: 12%, 62: none} (converting at 60, 61, 63), one converting year fewer (37 before).
-const EXPECTED = 36;
+// 45 since V271: the ACA answer names only the years the run carried out (4 more sentences, 5 checks on validation household 2).
+const EXPECTED = 45;
 
 const CA = 'us/core/analysis/conversion-answer.js';
 const NORMALIZE = 'us/ui/inputs/normalize-state.js';
@@ -99,7 +101,8 @@ it('ACA answer on the early household', async () => {
     .filter((k) => ['medicaid', 'acaFloor', 'aca400'].includes(plan.intents[k].line))
     .map(Number)
     .sort((x, y) => x - y);
-  c.expect(a.ages).toStrictEqual(aca);
+  const at = new Map(sim.rows.map((r) => [r.age, r]));
+  c.expect(a.ages).toStrictEqual(aca.filter((k) => at.get(k).cliffChoice !== undefined));
   if (aca.length) {
     c.expect(a.kept).toBe(objectiveBreakdown(ctx, strippedSim).healthcare - objectiveBreakdown(ctx, sim).healthcare);
   } else {
@@ -151,10 +154,41 @@ it('conversion and ACA sentences', async () => {
   c.expect(conversionAnswerText({ ...a, depletedOn: 90, depletedOff: 85 }, base, 'the cliff plan')).toBe(
     "Yes: converting to the top of the 22% bracket, ages 60-62, 65, leaves about $12.3K more after tax at the end (today's dollars).",
   );
-  c.expect(acaAnswerText({ ages: [55, 56, 57, 60], kept: 8400 })).toBe(
+  c.expect(acaAnswerText({ ages: [55, 56, 57, 60], missed: [], kept: 8400 })).toBe(
     "The cliff plan stays under the ACA line at 55-57, 60, keeping about $8.4K of premium credit (today's dollars).",
   );
-  c.expect(acaAnswerText({ ages: [], kept: 0 })).toBe('No year needs steering under an ACA line.');
+  c.expect(acaAnswerText({ ages: [60, 61, 62, 64], missed: [63], kept: 8400 })).toBe(
+    "The cliff plan stays under the ACA line at 60-62, 64, keeping about $8.4K of premium credit (today's dollars). It also aimed for 63, but income goes over the line that year.",
+  );
+  c.expect(acaAnswerText({ ages: [60], missed: [62, 63], kept: 8400 })).toBe(
+    "The cliff plan stays under the ACA line at 60, keeping about $8.4K of premium credit (today's dollars). It also aimed for 62-63, but income goes over the line in those years.",
+  );
+  c.expect(acaAnswerText({ ages: [], missed: [63], kept: 0 })).toBe('The cliff plan aims to stay under the ACA line at 63, but income goes over it that year in this projection.');
+  c.expect(acaAnswerText({ ages: [60], missed: [], kept: -4700 })).toBe('The cliff plan stays under the ACA line at 60.');
+  c.expect(acaAnswerText({ ages: [], missed: [], kept: 0 })).toBe('No year needs steering under an ACA line.');
+});
+
+// Validation household 2 (docs/validation/2026-12-20-cliff-plan-validation.md, finding 4). The plan is written out, so the case does
+// not hang on what the search picks: five stay-unders at 60-64 that are not jointly feasible (the Roth account runs short).
+it('a planned year the run misses is marked, not claimed', async () => {
+  const w = await world();
+  const patch = GAP_CASES.find((g) => g.name === 'couple 58, trad-heavy, ACA (NY)').patch;
+  const state = await w.setState({ ...patch(90, 90), acaEnhanced: false });
+  const { acaAnswer, stripAcaIntents } = await w.load(CA);
+  const { makePlan } = await w.load('us/core/cliff-plan/plan-shape.js');
+  const { storeRunContext, cliffPlanSummary } = await w.load('us/core/cliff-plan/planning.js');
+  const { simulateWith } = await w.load('shared/core/projection/runs.js');
+  const under = { kind: 'under', line: 'aca400', ret: 'H' };
+  const plan = makePlan({ intents: { 60: under, 61: under, 62: under, 63: under, 64: under }, family: 'all', bracket: 22, bracketFrom: 22, conv: { 58: 'b10', 66: 'none', 67: 'none' } });
+  const run = (p) => simulateWith(storeRunContext(state, { plan: p, planMode: 'apply' }));
+  const sim = run(plan);
+  const a = acaAnswer(storeRunContext(state, { plan, planMode: 'apply' }), sim, run(stripAcaIntents(plan)));
+  c.expect(a.missed).toStrictEqual([63]);
+  c.expect(a.ages).toStrictEqual([60, 61, 62, 64]);
+  c.expect(sim.cliffMissed).toStrictEqual({ 63: 'missed' });
+  c.expect(cliffPlanSummary(plan, null, sim).startsWith('Cliff plan: stay under the ACA 400% line at 60-64 (not followed at 63 in this projection).')).toBe(true);
+  // without the run the line describes the plan alone
+  c.expect(cliffPlanSummary(plan, null).startsWith('Cliff plan: stay under the ACA 400% line at 60-64.')).toBe(true);
 });
 
 afterAll(({}, suite) => {

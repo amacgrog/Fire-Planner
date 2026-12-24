@@ -1,1 +1,1 @@
-export { legacyValue, LEGACY_PHRASE } from './analysis/legacy-value.js';
+export { legacyValue, legacyExtra, LEGACY_PHRASE } from './analysis/legacy-value.js';

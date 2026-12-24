@@ -187,14 +187,8 @@ it('the pass on the gap households and the two-return couple at 75 and 100: its 
       const rest = { ...on.plan.conv };
       delete rest[age];
       const mr = await applied({ ...on.plan, conv: Object.keys(rest).length ? rest : null });
-      // S1 plan changed (the fill counts the draw: TX at 100 keeps 22% where it kept 10%, 8 ages where it kept 5): the pass walks
-      // the ages ascending and only adds, so its first age (65, irmaa2) is accepted before the later ones make it worth less;
-      // without it the plan scores $7,564 more. The one known exception; every other kept age still fails greedyAccepts. S3 (PR 3:
-      // the rule, then Task 8d's probe) moved it: TX at 100 without 65 now fails greedyAccepts, and without 70 passes. V232 (the fill
-      // counts the year's interest and dividends; the IRMAA cap's $1 margin) moved it back: without 65 (irmaa2) the plan scores
-      // $6,665 more, and without 70 it fails
-      const known = name === 'early ACA single (TX) 100' && age === '65';
-      c.expect(greedyAccepts(mr, mk), `${name} without ${age}`).toBe(known);
+      // (From S1 to the ACA settlement TX at 100 had one exception, 65; it is no longer kept, below, so there is none.)
+      c.expect(greedyAccepts(mr, mk), `${name} without ${age}`).toBe(false);
     }
   }
   console.log(`conversion-plan: kept on ${keeps.length} of ${GAPS.length}: ${keeps.join('; ')}`);
@@ -398,5 +392,7 @@ afterAll(({}, suite) => {
   // 232 with the New York 2027-2032 rate cut (V1: lower New York rates from 2027 let its gap households keep three more ages);
   // 233 in V232 (the fill counts the year's interest and dividends, the IRMAA cap's $1 margin: kept ages TX 75 10, NY 75 5,
   // TX 100 8, NY 100 5, one more in all)
-  expect(c.total).toBe(233);
+  // 222 with the ACA settlement (2026-12-23): TX at 100's unsized plan, its early years now under the 400% line, is worth more than
+  // the sized one was, and its sized pass is not kept (8 ages and 3 checks fewer)
+  expect(c.total).toBe(222);
 });

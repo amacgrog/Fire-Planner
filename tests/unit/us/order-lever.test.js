@@ -26,8 +26,9 @@ const DROP_NO_TAXABLE_AGE = 75;
 
 // `sizingOn`: conversion sizing on (spec B0.11.9's checks); left out, the shipped switch (off until R4).
 // `mix`: a per-age withdrawal-mix map (optimizerState.withdrawalMixByAge, written before any context is built).
-async function setup(patch, { sizingOn, mix, on = true } = {}) {
+async function setup(patch, { sizingOn, mix, on = true, retryOff = false } = {}) {
   const w = await pickedWorld(on);
+  if (retryOff) (await w.load('us/core/test-hooks.js')).assignAcaRetryMode('off');
   if (sizingOn !== undefined) (await w.load('us/core/test-hooks.js')).testHooks.testConvSizingOff = !sizingOn;
   await w.setState({ bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b)
   if (mix) (await w.load('us/core/optimizer-state.js')).optimizerState.withdrawalMixByAge = mix;
@@ -354,12 +355,13 @@ it('A2 with conversion sizing on (B0.11.9): the same sample, the same contract o
 // check, toggle on's plan is toggle off's sized plan (no orders), at toggle off's value; both passes were reported until S1, where
 // toggle on's unsized best is already toggle off's and one pass runs. Two runs in one process (rule 6).
 it('B0.11.9: TX at 100 with sizing on, toggle on keeps the toggle-off sized plan, no orders (one pass since S1)', async () => {
+  // ACA settlement (2026-12-23): the household was picked for its over-the-line year, which the under-the-line try now settles under, so it is pinned without the try (ctx.test.acaRetryMode 'off')
   const patch = GAP_CASES[0].patch(100, 100);
   c.expect(GAP_CASES[0].name.includes('TX')).toBe(true);
-  const off = await planned({ ...patch, withdrawalMixEnabled: false }, { sizingOn: true });
+  const off = await planned({ ...patch, withdrawalMixEnabled: false }, { sizingOn: true, retryOff: true });
   // read before the next world (a world is stale once a newer one exists)
   const vOff = off.P.runPlanMode({ planMode: 'apply', plan: off.plan, endValue: true }).value;
-  const on = await planned({ ...patch, withdrawalMixEnabled: true }, { sizingOn: true });
+  const on = await planned({ ...patch, withdrawalMixEnabled: true }, { sizingOn: true, retryOff: true });
   // not vacuous: toggle off keeps a sized plan
   c.expect(off.report.sized.kept).toBe(true);
   c.expect(off.plan.conv !== null).toBe(true);
@@ -394,17 +396,18 @@ it('B0.11.9: TX at 100 with sizing on, toggle on keeps the toggle-off sized plan
 // timing mid then end, the bond reserve held then built), the first that does is this single person at 58 (default withdrawals,
 // SEPP, RI, timing end, the bond reserve held).
 it('B0.11.9: a kept toggle-on plan with no orders but its own guard intents is checked after sizing (single 58, RI, held)', async () => {
+  // ACA settlement (2026-12-23): the household was picked for its over-the-line year, which the under-the-line try now settles under, so it is pinned without the try (ctx.test.acaRetryMode 'off')
   const NAME = 'single person; age 58; 401(k) 500k A; taxable 2000k; spending 60k; elections sepp; conversions on';
   const h = scanHouseholds().find((x) => x.name === NAME);
   const H = { ...h.patch, stateTax: 'ri', bondStart: 'held' };
-  const off = await planned({ ...H, withdrawalMixEnabled: false }, { sizingOn: true });
+  const off = await planned({ ...H, withdrawalMixEnabled: false }, { sizingOn: true, retryOff: true });
   const vOff = off.P.runPlanMode({ planMode: 'apply', plan: off.plan, endValue: true }).value;
-  const unsizedOn = await planned({ ...H, withdrawalMixEnabled: true }, { sizingOn: false });
+  const unsizedOn = await planned({ ...H, withdrawalMixEnabled: true }, { sizingOn: false, retryOff: true });
   // the case: toggle on's unsized plan has no orders and no splits, and other intents than toggle off's
   c.expect(unsizedOn.plan.orders).toBe(null);
   c.expect(unsizedOn.plan.splits).toBe(null);
   c.expect(unsizedOn.plan.intents).not.toStrictEqual(off.plan.intents);
-  const on = await planned({ ...H, withdrawalMixEnabled: true }, { sizingOn: true });
+  const on = await planned({ ...H, withdrawalMixEnabled: true }, { sizingOn: true, retryOff: true });
   c.expect(off.report.sized.kept).toBe(true);
   c.expect(on.plan.orders).toBe(null);
   c.expect(on.P.runPlanMode({ planMode: 'apply', plan: on.plan, endValue: true }).value > vOff).toBe(true);

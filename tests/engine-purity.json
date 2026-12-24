@@ -189,6 +189,11 @@
     "src/us/core/optimizer/claim-search.js": {
       "CLAIM_END_AGES": "constant"
     },
+    "src/us/core/optimizer/deep-search.js": {
+      "RUN_TARGETS": "constant",
+      "CONV_RUNS": "constant",
+      "ORDER_RUNS": "constant"
+    },
     "src/us/core/optimizer/history-rank.js": {
       "HISTORY_RANKINGS": "constant"
     },

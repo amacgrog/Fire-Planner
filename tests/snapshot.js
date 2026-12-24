@@ -97,6 +97,11 @@
 // (dump and --compare), 963 scenario files compared, 0 differ with --ignore loanCash,loanRatios (no scenario has a start age).
 // ui_us.json and ui_canada.json moved only in their rowsHash; text and projection hashes did not.
 //
+// The guardrails rule (US V272, spec 2026-12-24-guardrails-plan-spending-design.md): 10 of 587 US scenarios moved, the 10 paths of
+// 'hist R everything rich', the one household here (guardrails on) whose plan won by spending less: lifetime spending 3,837,399 against
+// 4,352,259 with no cliff plan, now 4,360,857 (today's dollars, the standard projection). No Canada scenario moved. ui_us.json moved
+// only in 'std R everything's <main> text (the guardrails note).
+//
 // Finding out WHAT changed after a failure: dump the baseline tree and the
 // current tree and compare them, e.g.
 //   git worktree add /tmp/base <good-ref>

@@ -228,8 +228,9 @@ const depOf = (d) => (d === null || d === undefined ? Infinity : d);
 const STAY = { kind: 'under', line: 'aca400', ret: 'H' };
 
 // A fresh world on `patch` with the bracket search on (it ships off in tests), as bracket-search.test.js sets it.
-async function searched(patch, on = true) {
+async function searched(patch, on = true, retryOff = false) {
   const w = await pickedWorld(on);
+  if (retryOff) (await w.load('us/core/test-hooks.js')).assignAcaRetryMode('off');
   (await w.load('us/core/test-hooks.js')).testHooks.testBracketSearchOff = false;
   await w.setState(patch);
   const { computeCliffPlan } = await w.load('us/core/projection/run-projection.js');
@@ -272,8 +273,9 @@ it('TX: ages 62 and 63 become kept aca400 stay-unders on the kept bracket, cheap
 });
 
 it('TX year 0 at 22%: the choose trace offers a gains-driven aca400 stay-under that meets the line (also with no cash)', async () => {
+  // ACA settlement (2026-12-23): the household was picked for its over-the-line year, which the under-the-line try now settles under, so it is pinned without the try (ctx.test.acaRetryMode 'off')
   for (const patch of [TX, { ...TX, cash: 0 }]) {
-    const { P, magiStats } = await searched(patch);
+    const { P, magiStats } = await searched(patch, true, true);
     const missed0 = magiStats.planMissed;
     const tr = traceAt(P.runPlanMode({ planMode: 'choose', planTrace: true }).trace, 0);
     c.expect(tr.natTrad).toBe(0);

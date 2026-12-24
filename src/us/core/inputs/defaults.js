@@ -88,6 +88,10 @@
     // Cliff plan (the checkbox keeps its 3C key): steer withdrawal years' MAGI around the federal cost lines, planned once on
     // the plan's own assumptions (on by default).
     cliffGuardEnabled: true,
+    // Plan for heirs (src/us/core/inputs/heirs.js): off, the traditional money left is priced as the household's own last year (endTaxUS);
+    // on, at this flat all-in percent.
+    heirsEnabled: false,
+    heirsTaxPct: 24,
     storedPlan: null,
     guardrailsEnabled: false,
     survivorEnabled: false,

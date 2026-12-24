@@ -25,6 +25,7 @@ import { US_PLAN_START_KEYS } from '../../../shared/core/inputs/plan-start-keys.
     // SS claiming optimizer PR 2: the survivor benefit counts as an estimate only for a widowed single person.
     { ids: ['ssSurvivorMonthlyFra'], gate: (s = state) => !!s.singlePerson && s.ssWidowed === true },
     { ids: ['rothConvStartAge', 'rothConvEndAge'], gate: (s = state) => !!s.rothConvEnabled },
+    { ids: ['heirsTaxPct'], gate: (s = state) => !!s.heirsEnabled },
     { ids: ['ltcYearlyA', 'ltcAgeA', 'ltcYearlyB', 'ltcAgeB'], gate: (s = state) => !!s.ltcEnabled },
     {
       ids: ['buyAge', 'buyDownPct', 'buyClosingPct', 'buyTerm', 'buyExtraPrincipal'],

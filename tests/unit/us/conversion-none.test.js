@@ -31,11 +31,12 @@ const gridOf = (filing, age, trad, taxable, spending, elections) => scanHousehol
 // fields over the context's test switches, through newRunContext); `choose(p, trace)` and `apply(p)` are single runs in that plan
 // mode (usPlan's runPlanMode); `applied(p)` is p's `apply` run measured as computeCliffPlan measures a candidate (the endValue score
 // is the value), with its rows.
-async function setup(patch = null, { sizingOn = true } = {}) {
+async function setup(patch = null, { sizingOn = true, retryOff = false } = {}) {
   const sc = scenarios(true).find((s) => s.name === NAME);
   const w = await pickedWorld();
-  const { testHooks } = await w.load('us/core/test-hooks.js');
+  const { testHooks, assignAcaRetryMode } = await w.load('us/core/test-hooks.js');
   testHooks.testConvSizingOff = !sizingOn;
+  if (retryOff) assignAcaRetryMode('off');
   // Timing pinned to 'end': this test's subject is the no-conversion candidate on households found under it, not the withdrawal timing (the US default is 'mid' since 2026-11-28).
   await w.setState({ ...(patch ?? legacyToAccounts(sc.patch, null)), withdrawalTiming: 'end' });
   const { computeCliffPlan, runProjection } = await w.load('us/core/projection/run-projection.js');
@@ -64,10 +65,10 @@ async function setup(patch = null, { sizingOn = true } = {}) {
 // The sized planning (`on`, its pass report `s`, kept candidate `k`, kept plan applied `mk`), the unsized one's kept candidate (`u`,
 // its plan `off`), and the pass's proposal run's `none` list (`none`: the kept bracket, no levers, conv {}; as 'cliffConvNone lists
 // the ages whose winner is none' builds it).
-async function planned(patch) {
-  const O = await setup(patch, { sizingOn: false });
+async function planned(patch, retryOff = false) {
+  const O = await setup(patch, { sizingOn: false, retryOff });
   const offOut = await O.plan();
-  const S = await setup(patch);
+  const S = await setup(patch, { retryOff });
   const on = await S.plan();
   const none = S.choose(S.makePlan({ bracket: on.plan.bracket, bracketFrom: on.plan.bracketFrom, conv: {} })).sim.cliffConvNone;
   return { ...S, on, s: on.report.sized, k: on.report.candidates[on.report.keptIndex], mk: await S.applied(on.plan), u: offOut.report.candidates[offOut.report.keptIndex], off: offOut.plan, none };
@@ -138,8 +139,9 @@ it("the all-none candidate turns a depleting household's over-the-line block off
   // the block is no longer the walks' first change there; the sepp household is the one grid household whose walks accept nothing,
   // budget spent, and whose all-none block alone is kept: unsized run-out 93 / home 87, kept 95 / 89). The old household (elections
   // none) at 9fb1163: proposed 21, noneProposed 19, tried 24, accepted 0, the budget hit, plan.conv null, run-out 93 / home 87;
-  // 2fc43c7 94 / 88; planning's prototype 95 / 89
-  const { on, s, k, mk, u, off, none, applied, greedyAccepts } = await planned(gridOf('mfj', 52, 500000, 2000000, 130000, 'sepp'));
+  // 2fc43c7 94 / 88; planning's prototype 95 / 89. ACA settlement (2026-12-23): pinned without the under-the-line try
+  // (ctx.test.acaRetryMode 'off'), with which the walks accept one age
+  const { on, s, k, mk, u, off, none, applied, greedyAccepts } = await planned(gridOf('mfj', 52, 500000, 2000000, 130000, 'sepp'), true);
   // premise: the walks accept nothing on a depleting household with the budget spent, and one 'none' age alone cannot move it
   expect(s.accepted).toBe(0);
   expect(s.budgetHit).toBe(true);

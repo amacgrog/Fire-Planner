@@ -139,7 +139,8 @@ Related: [us-state-tax.md](us-state-tax.md), [self-employment.md](self-employmen
   computes the scale for its own year (the default parameter). At 0, `x * 1 === x`, so no figure moves. No memo, no module state.
 - **Every reader sees the run's rates**, since all of them reach these two functions: the three `taxFor` branches, the lagged
   federal liability (so a state that deducts federal tax shows a lower state tax under a rise: correct, not a bug), the two-filer
-  child-credit pass, the withdrawal and conversion solvers, `endTaxUS` (the heirs' tax, priced under the last year's law),
+  child-credit pass, the withdrawal and conversion solvers, `endTaxUS` (the tax owed on the traditional money left, priced under the last year's law; at the flat
+  heirs' rate with Plan for heirs on, which the what-if does not move),
   the optimizers and the cards (whole runs from `ctx.inputs`), and the historical and Monte Carlo runs. `lambdaEstimate` prices
   each sample at its own year's rates (`LAMBDA_PROFILE.rateYear = ys`) under this year's brackets and indexing, so a rise that
   starts later is priced in ([cliff-plan.md](cliff-plan.md)).

@@ -26,6 +26,9 @@ export const testHooks = {
   // S3 Task 8f: the planless brake off (ctx.test.acaBrakeOff): with the cliff guard off the ceiling is S3's planless run (the run the
   // planning makes at the user's bracket), not the brake (the guard-off cases that test S3's over-the-line behaviour)
   testAcaBrakeOff: false,
+  // The ACA retry (ctx.test.acaRetryMode; the under-the-line try of run-projection.js): null as shipped, 'off' (never tries), 'dry'
+  // (every try runs, then is failed: the rows must be the off run's, which checks the restore)
+  testAcaRetryMode: null,
   // PR 2 (IRC 219(g)): the IRA deduction phase-out off (ctx.test.iraPhaseoutOff): the deduction is never limited (the comparison run)
   testIraPhaseoutOff: false,
   // Bond reserve Step 4: the pre-Step 4 retire-now build (ctx.test.retireNowBuild): a 'build' plan retiring in year 0 ramps its
@@ -64,6 +67,10 @@ export function assignAcaProbeOff(on) {
 // The planless brake off (testHooks.testAcaBrakeOff; S3 Task 8f): with the guard off, S3's planless run instead of the brake.
 export function assignAcaBrakeOff(on) {
   testHooks.testAcaBrakeOff = on === true;
+}
+// The ACA retry's mode (testHooks.testAcaRetryMode): null, 'off' or 'dry'.
+export function assignAcaRetryMode(mode) {
+  testHooks.testAcaRetryMode = mode === 'off' || mode === 'dry' ? mode : null;
 }
 // The IRA deduction phase-out off (testHooks.testIraPhaseoutOff; PR 2): every traditional IRA dollar deducted, as before IRC 219(g).
 export function assignIraPhaseoutOff(on) {

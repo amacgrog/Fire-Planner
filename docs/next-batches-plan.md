@@ -2977,7 +2977,8 @@ dropped, kept as notes; G settled. Each item below carries its group.
   1. **The step-free secant** (C, later; PR 3 ruling 29, Q2): `hist R rothConv+aca | crashFirst` at 59 ends unresolved (drift $277.10):
      after a unit-slope kink to conversion 0 its premium moves by dollars a pass, so the passes are never "the same premium" and stay
      damped. Proposal: no damping while the paired passes' MAGI estimates sit in one band of the ACA schedule. Accepted as is.
-  2. **The ambiguity band** (C, later; ruling 29, Q3): ruling 11's credit-price residual (a year whose no-conversion year is itself
+  2. **The ambiguity band** (**done 2026-12-23 as the under-the-line try**, `docs/superpowers/specs/2026-12-23-aca-settlement-design.md`;
+     not for two returns or the guard off) (C, later; ruling 29, Q3): ruling 11's credit-price residual (a year whose no-conversion year is itself
      over at the full premium and under at the credit price; the probe shows it over): guard on 9 scan-grid years, $9,884-$9,983 of
      credit each, a lower bound. Proposal (Fable): keep the cap while the probe's no-conversion MAGI is over the line by less than the
      premium difference's draw; measured before adoption. Accepted as is.

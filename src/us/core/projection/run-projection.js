@@ -13,7 +13,8 @@ import { getBondYears, getBondGlideYears, getBondDrawdownPct, getBondCapPct, bon
 import { guaranteedIncomeAt, fillReserveWindow, netReserveTarget } from '../withdrawals/reserve-size.js';
 import { runSourceFor, pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { MAGI_ITER_MAX, MAGI_ITER_TOL, PREMIUM_SAME_TOL } from './engine-state.js';
-import { afterTaxValue, fillEligible, fillPlanOf, lineFamily, nextIrmaaTier, NO_PLAN, NO_PLANS, planMet, underEligible, underPlanOf, yearPlanCandidates, planCandidateBetter, bracketCandidateBetter, greedyAccepts, refineTargets, keptBracketOf, leverPlanStands, leverPassStands, userBracketStands, samePlanShape, storedPlanVerdict, historyPlanVerdict, NO_THRESHOLDS, REACH_GROSS_UP, magiThresholds, lambdaEstimate, bridgeNeed } from '../cliff-plan/solver.js';
+import { afterTaxValue, fillEligible, fillPlanOf, lineFamily, nextIrmaaTier, NO_PLAN, NO_PLANS, planMet, underEligible, underPlanOf, yearPlanCandidates, planCandidateBetter, heirsCheckTakes, bracketCandidateBetter, greedyAccepts, refineTargets, keptBracketOf, leverPlanStands, leverPassStands, userBracketStands, samePlanShape, storedPlanVerdict, historyPlanVerdict, NO_THRESHOLDS, REACH_GROSS_UP, magiThresholds, lambdaEstimate, bridgeNeed } from '../cliff-plan/solver.js';
+import { spendFloorOf, spendsUnder } from '../cliff-plan/spend-floor.js';
 import { historyPlanFingerprint } from '../cliff-plan/plan-fingerprint.js';
 import { BRACKET_CANDIDATES, HISTORY_OBJECTIVE_IDS, PLAN_LEVERS, PLAN_LINE_IDS, lineNameOf, makePlan, orderPhasesOf, phaseOf } from '../cliff-plan/plan-shape.js';
 import { filingRow, taxYearOf } from '../tax/federal-rules.js';
@@ -107,6 +108,19 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
   }
   // A sized year's row label when the year could not carry its target and converted the bracket fill (the refinement sweep reads it).
   const CONV_FELL_CHOICE = 'the bracket conversion (target not reachable this year)';
+  // Whether a conversion trial's own run left a line target of its `conv` unreachable (plan 2026-12-17-no-fallen-line-targets.md):
+  // some row's age holds a line (`{ id, ret, side }`) and the row's convChoice is CONV_FELL_CHOICE (its kept pass converted the
+  // plain bracket fill). Such a trial is never accepted (the pass's walk, its all-none candidate and the refinement sweep's trialAt),
+  // so no returned plan names a line its year does not follow; dropping the entry afterwards would not do: a fallen year is not the
+  // plain year (the per-pass resolution converges at another MAGI point), so the plan's measure would change. No run: reads the rows.
+  // `skip(age, target)` (Search deeper; null: none) exempts a year.
+  export function lineFell(conv, sim, skip = null) {
+    for (const r of sim.rows) {
+      const t = conv[r.age];
+      if (t != null && typeof t === 'object' && r.convChoice === CONV_FELL_CHOICE && (skip === null || !skip(r.age, t))) return true;
+    }
+    return false;
+  }
   // Batch 5 step 5b piece 3: a sized year's row label for its conversion target ('none', 'b10'..'b35' or a line { id, ret, side }).
   function convChoiceOf(target) {
     if (target === 'none') return 'no conversion (tax-aware)';
@@ -197,7 +211,11 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       // false, so the ACA line caps every marketplace year's conversion as before S3 (a year over the line converts 0). Not
       // `ctx.plan === null`: the planning's own runs at the user's bracket are planless with the guard on. Test-only
       // ctx.test.acaBrakeOff: the guard-off run as S3 left it (the planning's planless run).
-      acaBrake = !ctx.inputs.cliffGuardEnabled && testCtl.acaBrakeOff !== true;
+      acaBrake = !ctx.inputs.cliffGuardEnabled && testCtl.acaBrakeOff !== true,
+      // The ACA retry (the under-the-line try, at the pass's end below): off with the guard off (the brake) and, test-only, with the
+      // probe off (S3's doubles) or ctx.test.acaRetryMode 'off'; 'dry' runs every try and then fails it (the restore's test).
+      acaRetryOn = !acaBrake && !probeOff && testCtl.acaRetryMode !== 'off',
+      acaRetryDry = testCtl.acaRetryMode === 'dry';
     const phased = planMode === 'choose' || planMode === 'apply',
       intents = planMode === 'choose' ? {} : null,
       // Task 2g: per year the intent `choose` would hold if every met trial counted (the winner, else the `ok` trial with the
@@ -212,6 +230,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       // records the kept split (`splitIntents`, by Partner A's age, 'A' | 'B'); apply follows `plan.splits`.
       splitLever = planMode === 'choose' && plan !== null && plan.levers != null && plan.levers.split === true,
       splitIntents = splitLever ? {} : null,
+      cliffMissed = planMode === 'apply' && plan && plan.intents ? {} : null, // the planned years not carried out (display only)
       planSplits = planMode === 'apply' && plan !== null && plan.splits != null ? plan.splits : null,
       // Batch 5 step 5b piece 3 (spec B6): apply follows `plan.conv` (the conversion targets by Partner A's age) unless the test
       // switch turns sizing off (C6: the run is then today's). Like `plan.bracket` (solveRothConversion), the targets are honoured
@@ -1060,6 +1079,11 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           irmaaHoldA = Infinity,
           irmaaHoldB = Infinity,
           acaShown = 0,
+          // The ACA retry: this phase's try (0 none yet, 1 running, 2 done: kept or failed) and the state it restores when it fails.
+          // Not carried by the records: a record holds the kept pass's estimates and acaShown, a replay never tries, and every phase
+          // starts at 0.
+          acaRetry = 0,
+          underSaved = null,
           secHold = NaN,
           secHoldA = NaN,
           secHoldB = NaN,
@@ -1069,7 +1093,11 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           holdReleasesConverged = 0,
           // test-only (the trace, S3 Task 8d): the year's probe passes (every phase), and the secant pairs secKept dropped
           acaProbes = 0,
-          secKeptDrops = 0;
+          secKeptDrops = 0,
+          // test-only (the trace): the year's under-the-line tries, those that failed, and the passes the failed ones added
+          acaTries = 0,
+          acaTryFails = 0,
+          acaTryPasses = 0;
         let forcedPass = false;
         let forcedPick = null; // the passLog entry the forced pick re-ran (test-only: the trace's `picked` index)
         // Batch 5 follow-ups S2, Task 4b (the cap pick): a pass re-run at the cap of a year whose fill read the draw and that priced no
@@ -1120,6 +1148,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // magiStats count the kept phase only. With no phases (off) phasePass is the pass index. lambda (yearLambda) is
         // computed once, on first use (choose only), and held.
         let yearPlan = NO_PLAN,
+          intentMiss = '', // display only (sim.cliffMissed): why the plan's intent was not carried out; written after convergence, read only when the row is made
           yearLambda = null,
           yearLambdaNeed = null, // test-only: the need passed to lambdaEstimate (planTr.lambdaNeed)
           phasePass = -1,
@@ -2095,7 +2124,19 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // runs at the same index inside the budget, and each probe sets a clear bit, so a phase probes at most twice. Where an IRMAA
         // hold sits under the ACA cap (a household of four or more at 63-64) the release has priority and the next pass probes.
         // With the guard off (the brake, Task 8f) the probe flags read false, so it never runs: the ACA line keeps its cap all year.
-        if (ceilRead && conversionAmount === 0 && !released && !forcedPass && !capPass && !replaying && (ceilAcaProbe || ceilAcaProbeA || ceilAcaProbeB)) {
+        // The ACA retry (docs/architecture/magi-iteration.md, "The under-the-line try"): near the line a year that converts nothing can
+        // settle over it at the full premium and under it at the credited one. Where the engine would accept "over" (the probe about to
+        // set the bit, or the phase about to end), the phase is run again once, seeded $2 under the line. canTryUnder: this pass
+        // converted nothing, estimated and realized a MAGI over the household's line (the realized one by less than the healthcare
+        // charged on a converged pass, by less than twice it on an unconverged one, whose draws still follow a far estimate: a bound that
+        // saves time, found by measurement (a wider one changed no result); never bounded by the estimate, which a year after a large conversion starts far too high), and the gains and the traditional draw can carry the whole step down. tryOver: a try's pass converting nothing
+        // realized a MAGI over the line: the try has failed (its first pass is priced just under the line, with the credit).
+        const canTryUnder = acaRetryOn && acaRetry === 0 && usesMagiEstimate && conversionAmount === 0 && !released && !forcedPass && !capPass && !replaying && !seHeld && !twoReturns
+            && preConvMagi > ceilAcaLine && realizedPre > ceilAcaLine && realizedPre - ceilAcaLine < (unconverged ? 2 : 1) * healthcare && estGain + estTrad >= preConvMagi - (ceilAcaLine - 2),
+          tryOver = acaRetry === 1 && conversionAmount === 0 && realizedPre > ceilAcaLine;
+        let tryUnder = false,
+          probed = false;
+        if (!tryOver && ceilRead && conversionAmount === 0 && !released && !forcedPass && !capPass && !replaying && (ceilAcaProbe || ceilAcaProbeA || ceilAcaProbeB)) {
           let shown = 0;
           if (ceilAcaProbe && realizedPre > ceilAcaLine) shown = 1;
           if (ceilAcaProbeA || ceilAcaProbeB) {
@@ -2108,10 +2149,11 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             if (logged) passLog.pop();
             phasePass--;
             acaProbes++;
-            continue;
+            if (!canTryUnder) continue;
+            tryUnder = probed = true;
           }
         }
-        if ((unconverged || released) && !forcedPass && !capPass && !replaying && phasePass < MAGI_ITER_MAX - 1) {
+        if ((unconverged || released) && !tryUnder && !tryOver && !forcedPass && !capPass && !replaying && phasePass < MAGI_ITER_MAX - 1) {
           // Damp after a few passes so a step in the subsidy schedule near the
           // 400%-FPL cliff can't make the estimate flip-flop between two values; S3 Task 8c (ruling 17): not on a pass of a year whose
           // premium is priced off the estimate charged the same premium (within PREMIUM_SAME_TOL) as the pass before it (below).
@@ -2236,6 +2278,56 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             estInhB += w * (inhRealB - estInhB);
           }
           if (yearSplit !== null) estShareA += w * (profile.ownerShareA - estShareA);
+          continue;
+        }
+        if (acaRetry === 1) {
+          // The try's end, before the 162(l) search and the forced pick can see its passes. Kept: it converged with a realized MAGI at or
+          // under the line, or ran out of passes with the estimate there too (the forced pick below then takes the best pass of the
+          // try's own log), unless that would start a 162(l) search. Failed: the state before the try, exactly; after a probe that is
+          // the state the probe left, at a phase's end it is the last pass's inputs, and that pass repeats.
+          if (!tryOver && !acaRetryDry && realizedPre <= ceilAcaLine && (!unconverged || (preConvMagi <= ceilAcaLine && !profile.seAllowA && !profile.seAllowB))) acaRetry = 2;
+          else {
+            const was = underSaved;
+            estTrad = was.estTrad;
+            estGain = was.estGain;
+            estSeA = was.estSeA;
+            estSeB = was.estSeB;
+            estInhA = was.estInhA;
+            estInhB = was.estInhB;
+            estShareA = was.estShareA;
+            irmaaHold = was.irmaaHold;
+            irmaaHoldA = was.irmaaHoldA;
+            irmaaHoldB = was.irmaaHoldB;
+            acaShown = was.acaShown;
+            ({ secEst, secReal, secHc, secHold, secHoldA, secHoldB, secKept, phasePass, holdReleases, holdReleasesConverged, acaProbes, secKeptDrops } = was);
+            passLog.length = 0;
+            for (const p of was.log) passLog.push(p);
+            acaRetry = 2;
+            acaTryFails++;
+            acaTryPasses += iter - was.iter + was.repeat;
+            continue;
+          }
+        } else if (canTryUnder && !tryUnder) {
+          // the phase would end on this pass: a failed try repeats it, so it gives back its log entry and its index
+          if (logged) passLog.pop();
+          phasePass--;
+          tryUnder = true;
+        }
+        if (tryUnder) {
+          underSaved = { estTrad, estGain, estSeA, estSeB, estInhA, estInhB, estShareA, irmaaHold, irmaaHoldA, irmaaHoldB, acaShown, secEst, secReal, secHc, secHold, secHoldA, secHoldB,
+            secKept, phasePass, holdReleases, holdReleasesConverged, acaProbes, secKeptDrops, log: passLog.slice(), iter, repeat: probed ? 0 : 1 };
+          acaRetry = 1;
+          acaTries++;
+          // hold: kept (the IRMAA line a pass of this phase read still caps); the ACA bit is cleared: the try runs under the line
+          const cut = preConvMagi - (ceilAcaLine - 2),
+            gainCut = Math.min(estGain, cut);
+          estGain -= gainCut;
+          estTrad = Math.max(0, estTrad - (cut - gainCut));
+          acaShown = 0;
+          passLog.length = 0;
+          secEst = secReal = secHold = secHoldA = secHoldB = NaN;
+          secKept = false;
+          phasePass = -1;
           continue;
         }
         // E1c decisions 9, 10 and 12: the 162(l) search is needed by an unconverged year that has not switched (a held year is not
@@ -2783,6 +2875,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
                 capPick = null;
                 phaseUnresolved = false;
                 passLog.length = 0;
+                acaRetry = 0;
                 secEst = secReal = secHold = secHoldA = secHoldB = NaN;
                 secKept = false;
                 phasePass = -1;
@@ -2990,14 +3083,21 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
                 }
                 const nat = t ? natOf() : null;
                 let trial = null;
-                if (!t) planStats.absent++;
-                else if (intent.kind === 'under') {
-                  if (t.magi > realizedMagi) planStats.skippedSide++;
-                  else if (!underEligible(t, nat)) planStats.skippedIneligible++;
+                intentMiss = 'missed';
+                if (!t) {
+                  planStats.absent++;
+                  intentMiss = 'absent';
+                } else if (intent.kind === 'under') {
+                  if (t.magi > realizedMagi) {
+                    planStats.skippedSide++;
+                    intentMiss = 'side';
+                  } else if (!underEligible(t, nat)) planStats.skippedIneligible++;
                   else trial = underPlanOf(t);
                 } else {
-                  if (t.magi <= realizedMagi) planStats.skippedSide++;
-                  else if (!fillEligible(t, nat)) planStats.skippedIneligible++;
+                  if (t.magi <= realizedMagi) {
+                    planStats.skippedSide++;
+                    intentMiss = 'side';
+                  } else if (!fillEligible(t, nat)) planStats.skippedIneligible++;
                   else trial = fillPlanOf(t);
                 }
                 if (trial) {
@@ -3066,6 +3166,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
                 capPick = null;
                 phaseUnresolved = false;
                 passLog.length = 0;
+                acaRetry = 0;
                 secEst = secReal = secHold = secHoldA = secHoldB = NaN;
                 secKept = false;
                 phasePass = -1;
@@ -3147,6 +3248,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
               capPick = null;
               phaseUnresolved = false;
               passLog.length = 0;
+              acaRetry = 0;
               secEst = secReal = secHold = secHoldA = secHoldB = NaN;
               secKept = false;
               phasePass = -1;
@@ -3185,6 +3287,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
               capPick = null;
               phaseUnresolved = false;
               passLog.length = 0;
+              acaRetry = 0;
               secEst = secReal = secHold = secHoldA = secHoldB = NaN;
               secKept = false;
               phasePass = -1;
@@ -3319,6 +3422,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             capPick = null;
             phaseUnresolved = false;
             passLog.length = 0;
+            acaRetry = 0;
             secEst = secReal = secHold = secHoldA = secHoldB = NaN;
             secKept = false;
             phasePass = -1;
@@ -3566,6 +3670,10 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             row.cliffChoice = (yearPlan.kind === 'under' ? 'stayed under ' : 'filled to ') + yearPlan.label;
           else magiStats.planMissed++;
         }
+        // Display only (sim.cliffMissed): a year the plan names and the run did not carry out, by Partner A's age: 'side' (already on the plan's
+        // side of the line, so nothing to do), 'missed' (the line was there and the year could not be put on its side) or 'absent' (no such
+        // line that year, or a year that draws nothing, which has nothing to steer).
+        if (cliffMissed !== null && row.cliffChoice === undefined && plan.intents[age]) cliffMissed[age] = intentMiss || 'absent';
         // Batch 5 step 5b piece 3 (review I-5): a sized year's target as the kept pass carried it (a stay-under trial that won
         // converts nothing and shows the target; cliffChoice says why), or the fallback.
         if (convTarget !== null) row.convChoice = convFell ? CONV_FELL_CHOICE : convChoiceOf(convTarget);
@@ -3638,6 +3746,10 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             acaShown,
             acaProbes,
             secKeptDrops,
+            // the ACA retry's counters (the under-the-line try)
+            acaTries,
+            acaTryFails,
+            acaTryPasses,
             convertible: convertibleTr,
             // S4 Task 10: the kept pass's pre-conversion MAGI, its room under the conversion ceiling and its 162(l) estimates (the
             // fill's seHealthA / seHealthB in the conversion block; `profile` holds the settled ones): the held kind's inputs
@@ -3714,6 +3826,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     if (convShortlist) Object.defineProperty(result, 'cliffConvShortlist', { value: convShortlist });
     // S2 (spec 4.2): the same run's `none` winners, Partner A's ages ascending (integer keys enumerate ascending); not enumerable.
     if (convNone) Object.defineProperty(result, 'cliffConvNone', { value: Object.keys(convNone).map(Number) });
+    // The planned years apply did not carry out (above); apply only; not enumerable, so no row and no snapshot changes.
+    if (cliffMissed) Object.defineProperty(result, 'cliffMissed', { value: cliffMissed });
     // The first home-equity draw age (Batch 5 step 3a, spec A4): not enumerable, so no row and no snapshot field changes.
     Object.defineProperty(result, 'homeDrawAge', { value: homeDrawAge });
     // The final balances and the last year's tax inputs, for afterTaxEndValueUS (cliff plan, spec section 5): not
@@ -3826,7 +3940,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
   // '0' for no levers, else 'o' and / or 's'), each value computeCliffPlan's return.
   // The refinement sweep (plan 2026-12-16-conversion-refine-sweep.md): `refine` (default null: REFINE_QUICK with a Quick start
   // search, REFINE_THOROUGH with a Thorough one; tests pass true or false) runs the sweep at the end of the start search (below).
-  export function computeCliffPlan(ctx, { search = true, mult = null, objective = 'endValue', rankEvenly = false, tieBracket = null, offMemo = null, levers = null, sizing = true, startSearch = null, noConvMemo = null, refine = null } = {}) {
+  // `spendFloor` (default: found here with one plan-off run at the user's settings; null with guardrails off): the lifetime spending a plan
+  // must reach not to be marked `spendsLess` (spend-floor.js). Optimize and the nested plannings pass theirs, so all are held to one floor.
+  export function computeCliffPlan(ctx, { search = true, mult = null, objective = 'endValue', rankEvenly = false, tieBracket = null, offMemo = null, levers = null, sizing = true, startSearch = null, noConvMemo = null, refine = null, spendFloor = undefined } = {}) {
     const inputs = ctx.inputs;
     if (!inputs.cliffGuardEnabled) return { plan: null, report: null };
     const lev = levers && (levers.order || levers.split) ? levers : levers === null && inputs.withdrawalMixEnabled ? PLAN_LEVERS : null;
@@ -3841,18 +3957,10 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         const r = runSourceFor(ctxFor(planMode, plan, ins));
         return runProjection(r.ctx, { mode: r.mode, source: r.source, retireAgeA: ins.retireAgeA, retireAgeB: ins.retireAgeB });
       };
-    // Whether a conversion trial's own run left a line target of its `conv` unreachable (plan 2026-12-17-no-fallen-line-targets.md):
-    // some row's age holds a line (`{ id, ret, side }`) and the row's convChoice is CONV_FELL_CHOICE (its kept pass converted the
-    // plain bracket fill). Such a trial is never accepted (the pass's walk, its all-none candidate and the refinement sweep's trialAt),
-    // so no returned plan names a line its year does not follow; dropping the entry afterwards would not do: a fallen year is not the
-    // plain year (the per-pass resolution converges at another MAGI point), so the plan's measure would change. No run: reads the rows.
-    const lineFell = (conv, sim) => {
-      for (const r of sim.rows) {
-        const t = conv[r.age];
-        if (t != null && typeof t === 'object' && r.convChoice === CONV_FELL_CHOICE) return true;
-      }
-      return false;
-    };
+    // The guardrails rule (spec 2026-12-24-guardrails-plan-spending-design.md); the floor's run serves the user bracket's `off` measure too.
+    let offSim = null;
+    const offRun = () => offSim || (offSim = run('off', null)),
+      floor = spendFloor === undefined ? spendFloorOf(inputs, offRun) : spendFloor;
     // The cliff plan ranks and reports through the registry's endValue and lifetimeCost (priced with runCtx, as before). It names
     // endValue explicitly; step 4 passes the saved objective here.
     // cost: lifetime tax plus healthcare in today's dollars (the sum tests/solver_scan.js takes); a settled row adds its return's
@@ -3868,7 +3976,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         no = orders ? Object.keys(orders).length : 0,
         ns = splits ? Object.keys(splits).length : 0,
         nc = conv ? Object.keys(conv).length : 0;
-      return { family, intents, orders: no ? orders : null, orderPhases: no ? orderPhasesOf(ctx, orders) : null, splits: ns ? splits : null, conv: nc ? conv : null, ni, n: ni + no + ns + nc, depletedAge: sim.depletedAge, homeDrawAge: sim.homeDrawAge, value, cost, score: byCost ? (cost === 0 ? 0 : -cost) : value };
+      const m = { family, intents, orders: no ? orders : null, orderPhases: no ? orderPhasesOf(ctx, orders) : null, splits: ns ? splits : null, conv: nc ? conv : null, ni, n: ni + no + ns + nc, depletedAge: sim.depletedAge, homeDrawAge: sim.homeDrawAge, value, cost, score: byCost ? (cost === 0 ? 0 : -cost) : value };
+      if (spendsUnder(inputs, sim, floor)) m.spendsLess = true; // absent otherwise, so nothing changes with guardrails off
+      return m;
     };
     // Today's selection for one bracket: `held` is null for the user's bracket (today's runs: `choose` and `off` with no plan,
     // the family subsets through `apply` on a plan carrying the user's own bracket, which resolves to the setting, so every
@@ -3882,6 +3992,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     // `offMemo` (null: none) and the stage-0 memo `stage0Memo` (null: none): the kept bracket and its selection, the kept best,
     // the reported candidates and bracket entries, and whether some bracket's lever `choose` recorded a split (`split`: the
     // order-only track runs only then, Task 8).
+    // A report entry or a verdict's side copied from measure `m`, with its guardrails mark when it has one.
+    const withMark = (m, e) => (m.spendsLess ? { ...e, spendsLess: true } : e);
     const automatic = (lev, offMemo, stage0Memo) => {
       let split = false;
       const select = (bracket, held) => {
@@ -3899,7 +4011,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           // offMemo, a bracket's off measure is computed once and reused.
           let off = offMemo ? offMemo.get(bracket) : undefined;
           if (off === undefined) {
-            off = measure('none', {}, fams.size ? run('off', held) : chosen);
+            off = measure('none', {}, fams.size ? (held === null ? offRun() : run('off', held)) : chosen);
             if (offMemo) offMemo.set(bracket, off);
           }
           const c0 = [off];
@@ -3969,7 +4081,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           if (planCandidateBetter(c, sel.best)) sel.best = c;
         }
       };
-      const entry = (bracket, s) => ({ bracket, family: s.best.family, intents: s.best.ni, depletedAge: s.best.depletedAge, homeDrawAge: s.best.homeDrawAge, value: s.best.value, cost: s.best.cost, score: s.best.score });
+      const entry = (bracket, s) => withMark(s.best, { bracket, family: s.best.family, intents: s.best.ni, depletedAge: s.best.depletedAge, homeDrawAge: s.best.homeDrawAge, value: s.best.value, cost: s.best.cost, score: s.best.score });
       // Candidate 0, the user's bracket, is today's plan; keptBracketOf keeps a bracket over every bracket's best (each other
       // bracket replacing the running best only on a strict win; with rankEvenly, bracketEvenBest once all are in).
       const sels = new Map([[from, select(from, null)]]);
@@ -4246,7 +4358,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         let res = noConvMemo ? noConvMemo.get(key) : undefined;
         if (res === undefined) {
           const offCtx = newRunContext({ inputs: { ...inputs, storedPlan: null, rothConvEnabled: false }, taxYear: ctx.taxYear, taxFactors: null, plan: null, planMode: 'off', overrides: ctx.overrides, stats: ctx.stats, test: ctx.test });
-          res = computeCliffPlan(offCtx, { search: false, objective, levers: levOpt, sizing: false, startSearch: 'off' });
+          res = computeCliffPlan(offCtx, { search: false, objective, levers: levOpt, sizing: false, startSearch: 'off', spendFloor: floor });
           if (noConvMemo) noConvMemo.set(key, res);
         }
         return res;
@@ -4611,7 +4723,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         keptIndex: cands.indexOf(best),
         brackets,
         keptBracket,
-        searched: search || (!applies && !sizes),
+        // Plan for heirs: the never-worse check (below) runs in the searched pass only, so a light plan is never final while the box is on.
+        searched: search || (!applies && !sizes && !inputs.heirsEnabled),
       },
     };
     if (sized !== null) out.report.sized = sized;
@@ -4619,6 +4732,31 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       out.report.keptOrderPhases = best.orderPhases;
       out.report.keptSplits = best.splits ? Object.keys(best.splits).length : 0;
       if (track !== null) out.report.leverTrack = track;
+    }
+    // Plan for heirs, the never-worse check (plan 2026-12-24-heirs.md): the search is not exhaustive, so ranking at the heirs' rate can end
+    // lower at that rate than the plan made with the box off. The automatic planning (never the light pass, Optimize's trials, which pass a
+    // `mult`, [1, 1, 1] included, or the nested conversions-off planning, sizing false) also plans with the box off, measures that plan
+    // here with one `apply` run, and takes it when this one runs out or first draws on the house earlier, or when that one does neither and
+    // ends more than $1 higher. The report is then that planning's, copied, with its kept entries at this measure (keptMeasure reads
+    // them) and `heirsCheck`. The other planning gets no memo of the caller's (they are per inputs) and no stored plan, so both guards
+    // below judge against the final automatic plan.
+    if (inputs.heirsEnabled && search && sizing && mult === null && objective === 'endValue') {
+      ctx.stats.plan.heirsChecks++;
+      const alt = computeCliffPlan(newRunContext({ inputs: { ...inputs, storedPlan: null, heirsEnabled: false }, taxYear: ctx.taxYear, taxFactors: null, plan: null, planMode: 'off', overrides: ctx.overrides, stats: ctx.stats, test: ctx.test }), { levers, startSearch, refine, spendFloor: floor }),
+        p = alt.plan,
+        m = measure(p.family, p.intents, run('apply', p), p.orders, p.splits, p.conv);
+      if (heirsCheckTakes(m, best)) {
+        const reprice = ({ spendsLess, ...e }) => withMark(m, { ...e, depletedAge: m.depletedAge, homeDrawAge: m.homeDrawAge, value: m.value, cost: m.cost }),
+          r = alt.report;
+        best = m;
+        out.plan = p;
+        out.report = {
+          ...r,
+          candidates: r.candidates.map((e, i) => (i === r.keptIndex ? reprice(e) : e)),
+          brackets: r.brackets.map((e) => (e.bracket === r.keptBracket ? reprice(e) : e)),
+          heirsCheck: { used: true },
+        };
+      }
     }
     // The stored plan as a guarded candidate (Batch 5 step 4a, spec 4.3): one `apply` run of it, measured as every candidate,
     // against the automatic best, both scored on the stored plan's own objective (the automatic best's score derived from its
@@ -4645,7 +4783,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       const spByCost = objectiveById(sp.objective) === US_OBJECTIVES.lifetimeCost,
         scoreOf = (m) => (spByCost ? (m.cost === 0 ? 0 : -m.cost) : m.value),
         mine = measure(sp.plan.family, sp.plan.intents, run('apply', sp.plan)),
-        reason = storedPlanVerdict({ depletedAge: mine.depletedAge, homeDrawAge: mine.homeDrawAge, score: scoreOf(mine) }, { depletedAge: best.depletedAge, homeDrawAge: best.homeDrawAge, score: scoreOf(best) }),
+        reason = storedPlanVerdict({ depletedAge: mine.depletedAge, homeDrawAge: mine.homeDrawAge, score: scoreOf(mine), spendsLess: mine.spendsLess }, { depletedAge: best.depletedAge, homeDrawAge: best.homeDrawAge, score: scoreOf(best), spendsLess: best.spendsLess }),
         used = reason === 'better' || reason === 'tie';
       out.report.stored = { used, reason, depletedAge: mine.depletedAge, homeDrawAge: mine.homeDrawAge, value: mine.value, cost: mine.cost, bracketHonoured: sp.plan.bracketFrom === from, converts: conversionsInPlan(inputs) };
       if (used) out.plan = sp.plan;

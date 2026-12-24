@@ -35,8 +35,9 @@ const FELL = 'the bracket conversion (target not reachable this year)';
 
 // A fresh world with sizing on (unless `sizingOn` is false) and the state set; `run(conv, opts)` is one `apply` run of the 22%
 // plan with that `conv`; `stats()` reads the sizing counters.
-async function setup(patch, { sizingOn = true, before = null, on = true } = {}) {
+async function setup(patch, { sizingOn = true, before = null, on = true, retryOff = false } = {}) {
   const w = await pickedWorld(on);
+  if (retryOff) (await w.load('us/core/test-hooks.js')).assignAcaRetryMode('off');
   (await w.load('us/core/test-hooks.js')).testHooks.testConvSizingOff = !sizingOn;
   if (before) await before(w);
   await w.setState({ bondYears: 5, ...patch }); // pinned at the old default of 5 reserve years: these households were picked and recorded at it (bond reserve Step 0b)
@@ -108,7 +109,8 @@ it('(d) under the ACA 400% line at 59 (year 4): carried, the MAGI below the line
 
 // With the switch on and off (Task 4a): the fallen-back year is the unsized run (an identity); its counters and the premise are the picked household's (on only).
 it.each([true, false])('(e) the same target at 55, whose MAGI without a conversion is over the line: the unsized conversion, counted fallen back (switch on: %s)', async (on) => {
-  const { run, stats } = await setup(TX, { on });
+  // ACA settlement (2026-12-23): the household was picked for its over-the-line year, which the under-the-line try now settles under, so it is pinned without the try (ctx.test.acaRetryMode 'off')
+  const { run, stats } = await setup(TX, { on, retryOff: true });
   const unsized = run(null);
   const s0 = stats();
   const rows = run({ 55: UNDER_400 });
