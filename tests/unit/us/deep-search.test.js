@@ -23,6 +23,7 @@ async function setup(patch) {
   await w.setState(patch);
   const store = await w.load('shared/core/store.js');
   const ds = await w.load('us/core/optimizer/deep-search.js');
+  const { lifetimeSpending } = await w.load('us/core/cliff-plan/spend-floor.js');
   const { optimizePlan } = await w.load('us/core/optimizer/plan-search.js');
   const { isValidStoredPlan, orderPhasesOf } = await w.load('us/core/cliff-plan/plan-shape.js');
   const { bracketCandidateBetter } = await w.load('us/core/cliff-plan/solver.js');
@@ -40,7 +41,7 @@ async function setup(patch) {
       sim = runProjection(await w.ctx({ plan, planMode: 'apply', withPlan: true }), { mode: STANDARD_MODE, source: standardYearSource(s), retireAgeA: s.retireAgeA, retireAgeB: s.retireAgeB }),
       value = US_OBJECTIVES.endValue.value(await w.ctx(), sim),
       last = sim.rows[sim.rows.length - 1];
-    const out = { sim, value, score: value, depletedAge: sim.depletedAge, homeDrawAge: sim.homeDrawAge, spend: ds.lifetimeSpending(s, sim), deflator: Math.pow(1 + pct(s.inflation), last.year) };
+    const out = { sim, value, score: value, depletedAge: sim.depletedAge, homeDrawAge: sim.homeDrawAge, spend: lifetimeSpending(s, sim), deflator: Math.pow(1 + pct(s.inflation), last.year) };
     store.assignState(was);
     return out;
   };

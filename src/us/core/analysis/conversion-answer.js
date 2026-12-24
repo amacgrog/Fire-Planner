@@ -34,11 +34,16 @@ import { US_OBJECTIVES, gainInTodaysDollars, objectiveBreakdown } from '../optim
   // The ages the plan steers under an ACA line, and the premium credit that keeps (today's dollars): `sim` is the plan's run,
   // `strippedSim` the run of stripAcaIntents(plan), both priced with `ctx`.
   export function acaAnswer(ctx, sim, strippedSim) {
-    const ages = Object.keys(ctx.plan.intents)
+    // Only the years the run carried out (row.cliffChoice). A year already on the plan's side needed no steering, so it is not named;
+    // a year the run missed is named apart.
+    const planned = Object.keys(ctx.plan.intents)
       .filter((age) => isAcaLine(ctx.plan.intents[age].line))
       .map(Number)
       .sort((a, b) => a - b);
-    return { ages, kept: objectiveBreakdown(ctx, strippedSim).healthcare - objectiveBreakdown(ctx, sim).healthcare };
+    const rows = new Map(sim.rows.map((r) => [r.age, r])),
+      ages = planned.filter((age) => rows.get(age)?.cliffChoice !== undefined),
+      missed = planned.filter((age) => ctx.plan.intents[age].kind === 'under' && sim.cliffMissed?.[age] === 'missed');
+    return { ages, missed, kept: objectiveBreakdown(ctx, strippedSim).healthcare - objectiveBreakdown(ctx, sim).healthcare };
   }
 
   // The conversion answer as one sentence; `planLabel` is "the cliff plan" or "the applied plan".
@@ -58,6 +63,13 @@ import { US_OBJECTIVES, gainInTodaysDollars, objectiveBreakdown } from '../optim
 
   // The ACA answer as one sentence.
   export function acaAnswerText(a) {
-    if (!a.ages.length) return 'No year needs steering under an ACA line.';
-    return `The cliff plan stays under the ACA line at ${ageRanges(a.ages)}, keeping about ${compact(a.kept)} of premium credit (today's dollars).`;
+    const years = a.missed.length === 1 ? 'that year' : 'in those years';
+    if (!a.ages.length)
+      return a.missed.length
+        ? `The cliff plan aims to stay under the ACA line at ${ageRanges(a.missed)}, but income goes over it ${years} in this projection.`
+        : 'No year needs steering under an ACA line.';
+    const miss = a.missed.length ? ` It also aimed for ${ageRanges(a.missed)}, but income goes over the line ${years}.` : '';
+    // The plan's healthcare can cost more than the stripped run's (a later IRMAA tier): then no credit is claimed.
+    const kept = a.kept >= 1 ? `, keeping about ${compact(a.kept)} of premium credit (today's dollars)` : '';
+    return `The cliff plan stays under the ACA line at ${ageRanges(a.ages)}${kept}.${miss}`;
   }
