@@ -4,7 +4,7 @@ Planned work, in priority order. Sources: the earlier modeling-refinement list
 (what is done / not done is folded in below) and an external review of the US
 engine's ACA / IRMAA / payroll-tax handling.
 
-**Status (as of 2026-12-24):** on `main`: US V272 / Canada V132. What is still open, with a proposed order, is in
+**Status (as of 2026-12-24):** US V274 / Canada V134. What is still open, with a proposed order, is in
 "Open work" just below; the sections after it are the record of the earlier plan. Every PR goes to `main`. The batch
 details, the owner's decisions and the per-batch notes stay in `docs/next-batches-plan.md`.
 
@@ -16,7 +16,7 @@ against `main` at US V267 / Canada V132 and brought up to US V272 on 2026-12-24.
 ### Proposed next
 1. **The 2027 tax-year refresh** (both planners; section below): built and tested on branches, not merged. The owner put it off on 2026-12-24
    ("won't happen until later"). Until it merges, the planners go on using 2026 figures after 2027-01-01.
-2. **The year table, M5** (about a day): freeze the age column and show that the table scrolls. Small, both planners.
+2. **The year table, M5**: done (2026-12-24, US V273 / Canada V133): the age columns are narrower ("A age" / "B age"), the first is frozen, and a fade shows that the table scrolls.
 3. **The cash rate over time, C1, then flexible guardrails, C5** (2-4 days each): the next two in the owner's own feedback
    order (2026-11-16) that are not built.
 4. **The historical view, M8** (about 2 days): a band and a median, with the failed runs labelled by starting year.
@@ -38,12 +38,11 @@ plan's first year, so a US federal or Canada plan starting in 2026 does not chan
 - Some states and provinces publish late; the notes above list what was not found.
 
 ### UI ideas still open (`docs/superpowers/specs/2026-12-18-ui-brainstorm.md` has each write-up)
-Q1 to Q12, M1, M2 and M6 are done, or done apart from a part left out on purpose (see each idea's Status line). M4 was
+Q1 to Q12, M1, M2, M5 and M6 are done, or done apart from a part left out on purpose (see each idea's Status line). M4 was
 replaced by the input rail.
 - **Small:** Q13 inline card styles into classes (US 63, Canada 9 inline styles; makes later restyles cheaper);
   Q14 a type and radius scale (41 font sizes, 19 radii).
-- **Medium:** M3's remaining part, the two partners side by side in the input groups; M5 the year table's frozen age column and
-  scroll hint; M7 the desktop chart toolbar (the phone's folds since V261 / V126); M8 the historical view as a band with
+- **Medium:** M3's remaining part, the two partners side by side in the input groups; M7 the desktop chart toolbar (the phone's folds since V261 / V126); M8 the historical view as a band with
   labelled failures; M9 the cash-flow palette in three families; M10 chart colors from the CSS tokens; M11 quieter
   example-value markers; M12 the market scenario card's result beside its controls.
 - **Bigger:** B1 a plan-at-a-glance age strip; B2 balances by account as a chart view; B3 a tax and bracket view by year; B4

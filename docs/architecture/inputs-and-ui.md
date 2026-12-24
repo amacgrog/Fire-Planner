@@ -761,6 +761,12 @@ timeline table (`#timelineTableCard`, new), then the six tools (the bracket sear
 in the page (Canada has no claiming or plan optimizer card) and resolves `title: null` from the card's `<summary>` once. The
 verdict row, the moves card, the goal answers, the guidance card, the banners and the tiles are not cards and never move.
 
+**The year table's sideways scroll** (roadmap M5): the first column of `.year-table` (the age; partner A's for a couple) is
+`position:sticky` inside `.table-wrap`, which is the scroller. Its cells need an opaque background in both themes and separate
+borders (a collapsed border does not travel with a sticky cell). `src/shared/ui/results/table-scroll-hint.js` sets `.more-right` (the
+edge fade, while columns are cut off) and `.scrolled` (the frozen column's shadow) on the wrapper `#timelineTableScroll`, from the
+scroll event and a `ResizeObserver` on the scroller and the table. The fade is an overlay, not a mask, which would clip the focus ring.
+
 **`placeCards()`** puts every card in its place by real DOM moves, so reading and tab order follow the page. A **run** is a
 maximal sequence of consecutive shelf cards. Each run becomes one `.tool-shelf` element (a grid, `role="group"`,
 `aria-label="Tools"`) holding the run's closed members as tiles in run order, followed by the run's open members, each full width.

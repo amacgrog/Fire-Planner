@@ -11,6 +11,7 @@ import { installSharedTestHooks } from '../shared/ui/install-test-hooks.js';
 import { loadLayoutPrefs } from '../shared/ui/layout/layout-prefs.js';
 import { wireCollapsibleBanners } from '../shared/ui/layout/collapsible-banners.js';
 import { wireTableFocus } from '../shared/ui/results/table-focus.js';
+import { wireTableScrollHint } from '../shared/ui/results/table-scroll-hint.js';
 import { wireWizard, wireWizardDismiss, wireWizardClose } from '../shared/ui/wizard.js';
 import { syncContributionControls } from '../shared/ui/inputs/sync-contribution-controls.js';
 import { syncControls } from './ui/inputs/sync-controls.js';
@@ -128,6 +129,7 @@ import { wireResetButton } from '../shared/ui/plans/reset-plan.js';
   initCashFlowHover();
 
   wireTableFocus();
+  wireTableScrollHint();
 
   registerMcpTools();
   installSharedTestHooks();

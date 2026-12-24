@@ -79,7 +79,8 @@ import { syncSsSurvivorStart } from './ss-survivor-inputs.js';
       el.hidden = heirsNote === '';
     }
     document.getElementById('filingStatusFields').hidden = !!state.singlePerson;
-    document.getElementById('ageAHead').textContent = state.singlePerson ? 'Age' : 'Partner A age';
+    document.getElementById('ageAHead').textContent = state.singlePerson ? 'Age' : 'A age';
+    document.getElementById('ageAHead').title = state.singlePerson ? '' : "Partner A's age";
     document.getElementById('ageBHead').hidden = !!state.singlePerson;
     document.getElementById('ltcLabelSuffix').textContent = state.singlePerson ? '' : ' (couple)';
     dynApplyVisibility('incomeSources');

@@ -142,7 +142,7 @@ What was not checked: no real phone or touch device, no screen reader, no measur
 - **Effort**: 1 day. **Risk**: many root UI scripts type into fields in groups that are open today; a hidden element makes a Playwright action wait 30 s (CLAUDE.md, Commands), so the scripts need an "open all groups" helper first. Remember the open state per browser, not in the plan.
 
 ### M5. Year table: freeze the age columns and show the right-hand cut
-- **Status**: Open; on the roadmap (`docs/roadmap.md`, "Open work").
+- **Status**: Done in part: the frozen age column (partner A's for a couple) and the edge fade (US V273, Canada V133). Not built: the phone's compact columns with an "All columns" toggle.
 - **Now**: "Selected retirement timeline" is wider than its card at 1440 px (the last header is cut at "LOA", `shots/us-desk-02-full.png`) and on a phone only three columns show with no hint that it scrolls (`shots/us-phone-04-dashboard-full.png`).
 - **Change**: sticky first column(s) inside `.table-wrap`, a fade on the scrolling edge, and on phones a compact default (Age, Status, Total, Spending) with "All columns" as a toggle.
 - **Why**: the table is where people check a specific year ("what do we have at 62?"); losing the age while scrolling sideways defeats it.
