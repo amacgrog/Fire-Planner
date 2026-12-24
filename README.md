@@ -329,7 +329,8 @@ keep separate data; use scenario export and import to move a plan between copies
   can be stopped. An applied history plan is used only while your inputs are unchanged; it is not used under a market scenario.
   On the after-tax end value goal, a "Search deeper" box (off by default) then improves the plan found a few years at a time: which
   years stay under a line, how much each year converts, and which accounts are drawn first. It offers the improved plan only when it
-  survives as many market histories with no worse a middle or bad result, never one that spends less over the plan, and Stop keeps the plan found before it.
+  survives at least as many market histories, with a middle and a worst-10% result about as good or better, and never one that spends less
+  over the plan on your own assumptions. Stop keeps the plan found before it.
 
 ## Canada planner
 

@@ -23,8 +23,8 @@ const URL = pathToFileURL(path.resolve(__dirname, 'dist', 'Planner_US.html')).hr
 const NOTE = 'Takes longer. Improves the plan a few years at a time, and checks the change against market history.';
 const SCENARIO = 'Turn off the market scenario to search deeper: it checks the change against market history.';
 const TOO_LONG = 'No market history is long enough for this plan, so a deeper search could not be checked.';
-const BETTER = 'The deeper search improved it a few years at a time, and it did no worse in market history than the plan it started from.';
-const REFUSED = 'A deeper search found a plan worth more on your assumptions, but it did worse in market history.';
+const BETTER = 'The deeper search improved it a few years at a time. At least as many market histories last as with the plan it started from, and the middle and worst-10% results are about as good or better.';
+const REFUSED = "A deeper search found a plan worth more on your assumptions, but it did worse in market history, so it isn't offered.";
 const NOTHING = 'The deeper search found nothing better.';
 const STOPPED = 'Search stopped; this is the plan found before the deeper search.';
 const STALE = 'Your inputs changed since this search; search again.';
@@ -213,6 +213,24 @@ const edit = (page, spending) => page.evaluate((v) => {
     const c = await card(page);
     ok(`${outcome}: Optimize's own result and the line`, c.deep === outcome && c.summary === before.summary + ' ' + line && c.planText === before.planText && c.applyShown === before.applyShown && c.multShown, { c, before });
     ok(`${outcome}: Optimize's plan`, plain.winner === c.winner, [plain.winner, c.winner]);
+    await context.close();
+  }
+
+  // Seed 300026: an applied plan made with another bracket stays in use with conversions turned off; the plan found names neither.
+  {
+    const { context, page } = await openHousehold(browser, seed(300026));
+    await page.evaluate(() => (window.__test_optimizePlan('endValue'), window.__test_applyStoredPlan()));
+    const sp = await stored(page);
+    ok('the applied plan has another bracket', !!sp && sp.plan.bracket !== sp.plan.bracketFrom, sp);
+    await page.evaluate(() => {
+      const el = document.getElementById('rothConvEnabled');
+      el.checked = false;
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await start(page);
+    await flush(page);
+    const c = await card(page);
+    ok('conversions off: no conversion or bracket in the plan found', c.deep === 'better' && c.planText.startsWith('The plan found: ') && !/onversion|racket/.test(c.planText), c);
     await context.close();
   }
 

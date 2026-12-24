@@ -7,7 +7,7 @@ import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 import { household } from '../../helpers/random-households.mjs';
 
-const NEW_COUNT = 143;
+const NEW_COUNT = 165;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -64,6 +64,8 @@ async function setup(patch) {
     for (const k in r.plan.orders) if (rows.get(+k)?.drawOrder !== r.plan.orders[k]) missed.push('order ' + k);
     for (const k in r.plan.splits) if (rows.get(+k)?.drawSplit !== r.plan.splits[k]) missed.push('split ' + k);
     c.expect(missed).toStrictEqual([]);
+    // no line target fell back, but one Optimize's plan names and misses too
+    c.expect(r.plan.conv !== null && lineFell(r.plan.conv, a.sim, (k, t) => o.plan.conv !== null && eq(o.plan.conv[k], t) && lineFell({ [k]: t }, b.sim))).toBe(false);
     return { a, b };
   };
   return { w, store, ds, deep, apply, checkOffered, orderPhasesOf, lineFell, optimize: async () => optimizePlan(await w.ctx()) };
@@ -159,6 +161,21 @@ it('guardrails: a plan that wins by spending less is refused', async () => {
 it('a plan that names a stay-under its year misses is refused', async () => {
   const { deep, optimize, checkOffered } = await setup(seed(300021, { heirsEnabled: true, heirsTaxPct: 24 }));
   await checkOffered(await deep(), await optimize());
+});
+
+// Seed 300020: without the rule one pass keeps a line target that fell back in its year.
+it('a plan whose line target falls back is refused', async () => {
+  const { deep, optimize, checkOffered } = await setup(seed(300020));
+  await checkOffered(await deep({ moves: 'cbo', passes: 1 }), await optimize());
+});
+
+// Seed 300028: the orders alone find a gain under 0.1% of the end value; it is not offered, and the history check does not run.
+it('a gain too small to matter is not offered', async () => {
+  const { deep, optimize } = await setup(seed(300028));
+  const r = await deep({ moves: 'o', passes: 1 }),
+    { deep: d, ...rest } = r;
+  c.expect(rest).toStrictEqual(await optimize());
+  c.expect([d.outcome, d.history, d.runs > 0]).toStrictEqual(['none', null, true]);
 });
 
 it('a line target that fell back is refused, unless the year is exempt', async () => {

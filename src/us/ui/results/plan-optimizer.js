@@ -172,15 +172,16 @@ import { render } from './render.js';
 
   // What the deeper search did, after the result's own summary ('stopped' is the card's: Stop pressed after Optimize had finished).
   const DEEP_TEXT = {
-    better: 'The deeper search improved it a few years at a time, and it did no worse in market history than the plan it started from.',
-    history: 'A deeper search found a plan worth more on your assumptions, but it did worse in market history.',
+    better: 'The deeper search improved it a few years at a time. At least as many market histories last as with the plan it started from, and the middle and worst-10% results are about as good or better.',
+    history: "A deeper search found a plan worth more on your assumptions, but it did worse in market history, so it isn't offered.",
     none: 'The deeper search found nothing better.',
     stopped: 'Search stopped; this is the plan found before the deeper search.',
   };
   // A polished plan in words: its report would be the automatic plan's, whose search clauses are untrue of it, so only the plan is
-  // described, with the bracket when it isn't the user's.
+  // described, with the bracket when it isn't the user's; with conversions off, neither its targets nor its bracket (a plan can keep both).
   function polishedSummary(plan) {
-    return cliffPlanSummary(plan, null).replace('no steering helps this plan.', 'no steering.') + (plan.bracket !== plan.bracketFrom ? ` Conversion bracket: ${plan.bracket}%, not your ${plan.bracketFrom}%.` : '');
+    const converts = state.rothConvEnabled;
+    return cliffPlanSummary(converts ? plan : { ...plan, conv: null }, null).replace('no steering helps this plan.', 'no steering.') + (converts && plan.bracket !== plan.bracketFrom ? ` Conversion bracket: ${plan.bracket}%, not your ${plan.bracketFrom}%.` : '');
   }
 
   // Draws a search result into the card.

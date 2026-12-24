@@ -199,3 +199,18 @@ The built page in desktop Chromium, guardrails off, today's pricing, from the cl
 | Processor slowed 4x, 390 px | 16 | 19.7 s | 54.6 s | 70.6 s |
 
 The run budget stays at 2,500. The longest single pause of the page was 0.6 s on desktop and 2.7 s slowed.
+
+## Task 7: the independent review of the build (2026-12-24)
+
+Verdict: nothing serious. Fixed after it:
+- With conversions off, the card could name a conversion bracket for the plan found (seed 300026, after applying a plan made with another bracket).
+- "Did no worse in market history" claimed more than the check looks at. The card, the methodology text and the README now name the three figures it compares.
+- Two of the four untested guards now have a household each (a fallen line target, a gain under 0.1%). The other two, the exemption for a target Optimize's own plan
+  misses and the check after unused orders are dropped, decided nothing in the households scanned; they stay as safeguards.
+
+Left as they are:
+- **Years short** can rise in an offered plan: 6 of the 55 at today's pricing, 5 of the 66 at 24%. As many histories last or more, but those that run out may run
+  out a little earlier (seed 300148: 46 to 51 years over all histories). Refusing those is the owner's choice.
+- "Never spends less" is judged on the plan's own assumptions. In 3 of 11 offered plans measured with guardrails on, average spending over market history was 0.05% to 0.75% lower,
+  and single start years can differ a lot.
+- The box unticks itself if a typed age briefly makes the plan longer than the market data.

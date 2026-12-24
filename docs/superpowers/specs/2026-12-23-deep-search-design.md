@@ -74,7 +74,7 @@ Browsers and phones will be slower; the build measures them.
   polish offers Optimize's plan, already found; earlier it drops the job. The result is stale when either `searchKey` or `historyKey` changes, since the history
   check reads inputs the first leaves out. The test hooks can flush and step it, as for a history search.
 - The result shows the usual rates and gain. When the polish is refused by the history check, the card offers Optimize's plan and says
-  "A deeper search found a plan worth more on your assumptions, but it did worse in market history."
+  "A deeper search found a plan worth more on your assumptions, but it did worse in market history, so it isn't offered."
 - Apply, Clear, staleness and the guard against the automatic plan stay as they are. The stored plan's shape does not change: every move
   below is already expressible in it.
 
