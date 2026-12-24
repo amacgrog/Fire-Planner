@@ -131,3 +131,34 @@ Verdict: ready with changes; its changes are in the text above. It measured 40 o
 
 So Quick start ages are not a risk to the quarter gate. The whole wait without the rates was 7.9 s typical, 28.7 s at the 90th percentile and 51.8 s at most (plain Node, shared machine).
 Not measured: the shipped bond settings, a browser, today's pricing at Quick.
+
+## Task 0: the prototype's moves, and "before" (2026-12-24)
+
+The moves as `deep/proto4.mjs` on `claude/deep-search-prototype` ran them (the all-moves polish, `icpbo`), in this order within a pass. "Years" is
+every age of Partner A from today to the plan's end.
+
+| Move | Years and steps | What it tries | Filter |
+|---|---|---|---|
+| `i` one stay-under | every year, ascending | remove the year's intent; then each line below that isn't already its stay-under | ACA 400% while either person is under 65 and ACA is on; IRMAA tiers 1 and 2 when either is 63 or older; always the household's line (`ret: 'H'`) |
+| `p` two stay-unders | every neighbouring pair, step 1 | both named: remove both; neither named: add the first line above to both | as `i`, by the first year |
+| `c` one conversion target | every conversion year, ascending | `refineTargets` of the year's target, the plan's bracket and the line targets the plan holds | conversions on |
+| `b` a run of targets | runs of 2, 3, 5, then 8 years, step 1 | none, 10, 12, 22, 24%, then back to the plan's bracket | conversions on |
+| `o` order and split | single years (step 1), then runs of 3 and 6 (step 2) | `traditional`, then none; for a couple, single years only: A first, B first, neither | only a value that differs |
+
+At most 4 passes and 2,500 runs; a pass that changes nothing ends it; a trial replaces the plan at once by `greedyAccepts`. The prototype refused a trial with
+any fallen line target and nothing else.
+
+New in the build:
+- **Filters:** orders only when some year of the run sells stock or draws Roth and converts nothing (or is reordered already); splits only in a two-return year
+  that draws traditional money beyond the required part and converts nothing; conversion targets only where no override sets the year; a pair needs its second
+  year inside the plan.
+- **Refusals:** an unmet stay-under, lower lifetime spending, both judged against Optimize's plan (above).
+- **No trial twice.** The current plan only gets better, so a refused trial stays refused; running it again changes nothing but the time.
+
+**Before**, at the start commit (`c878252`), 160 households, guardrails off, shipped bond settings, Quick, two processes on a 4-core machine. A copy of each result's
+hash is compared after the build:
+
+| | Optimize finds a better plan | Typical gain when it does | Seconds: typical / 90th percentile / most |
+|---|---:|---:|---:|
+| Today's pricing | 96 | $85,641 | 1.3 / 4.3 / 12.1 |
+| Heirs' rate 24% | 86 | $52,472 | 1.4 / 4.5 / 13.1 |
