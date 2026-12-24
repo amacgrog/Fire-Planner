@@ -305,7 +305,7 @@ keep separate data; use scenario export and import to move a plan between copies
   A year whose income before any withdrawal is already over the planned IRMAA tier stays under the next tier instead.
   The Thorough search then also refines the conversion plan one age at a time, keeping a change only when it never ends worse.
 - An optional "Plan for heirs" box (off by default), with the income-tax rate your heirs would pay on inherited 401(k)s and IRAs: every
-  plan choice (the cliff plan, conversions, the Plan optimizer, claiming ages) then aims at what they keep, and the plan is never one that
+  plan choice (the cliff plan, conversions, the Plan optimizer, claiming ages) then aims at what they keep, and the automatic plan never
   leaves them less, on its own assumptions, than with the box off.
 - An optional tax-aware withdrawal order: the cliff plan also picks years to draw traditional money before taxable,
   and, on separate returns, whose accounts to draw first.

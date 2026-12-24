@@ -11,11 +11,13 @@ import { endTaxUS } from '../cliff-plan/solver.js';
     return displayValueOf('real', ctx.inputs.inflation, last.total, last.year, last.cumFactor);
   }
 
-  // Plan for heirs: the same figure less the heirs' income tax on the traditional money left, as a clause; '' while the box is off.
+  // Plan for heirs: the same figure less the heirs' income tax on the traditional money left, as a clause; '' while the box is off or no tax is due.
   export function legacyExtra(ctx, sim) {
     if (!ctx.inputs.heirsEnabled) return '';
+    const tax = endTaxUS(pricingContextFor(ctx), sim);
+    if (tax === 0) return '';
     const last = sim.rows[sim.rows.length - 1],
-      left = displayValueOf('real', ctx.inputs.inflation, last.total - endTaxUS(pricingContextFor(ctx), sim), last.year, last.cumFactor);
+      left = displayValueOf('real', ctx.inputs.inflation, last.total - tax, last.year, last.cumFactor);
     return `, about ${compact(left)} after your heirs' income tax at ${ctx.inputs.heirsTaxPct}%`;
   }
 

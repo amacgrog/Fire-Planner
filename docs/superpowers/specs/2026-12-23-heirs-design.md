@@ -68,7 +68,7 @@ In the "Withdrawal & tax strategy" group, after "Cliff plan":
   401(k)s and IRAs".
 - A whole number, as the brackets are. It joins the "Should I do Roth conversions?" and "What I leave behind" goal fields while the box is on.
 - The rate's info bubble: "Most heirs other than a spouse must empty an inherited 401(k) or IRA within 10 years, and pay income tax on it on top of their own
-  income. A large account pushes an heir into higher brackets: 22-25% is typical, about 30% for a high earner, and 12% only when it is split
+  income. A large account pushes an heir into higher brackets: 22-25% federal tax is typical, about 30% for a high earner, and 12% only when it is split
   among several modest earners. Add their state's rate. Use 0% if it goes to charity. Roth money is not taxed, and brokerage money and the home are counted without tax. Estate and
   inheritance taxes are not included."
 

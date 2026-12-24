@@ -11,7 +11,7 @@ const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
 // guardrails on, 22%), measured on the bond settings before Step 6.
 const MOVER = { ...PRE_STEP6_BOND, ...require('../helpers/heirs-household.json') };
 
-const NEW_COUNT = 85;
+const NEW_COUNT = 99;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -229,7 +229,7 @@ it('the "What I leave behind" clause: the run total less the rate times the trad
   c.expect(await clause({ heirsEnabled: false, heirsTaxPct: 25 })).toBe('');
   // 1,000,000 - 100,000 = 900,000, halved.
   c.expect(await clause({ heirsEnabled: true, heirsTaxPct: 25 })).toBe(", about $450K after your heirs' income tax at 25%");
-  c.expect(await clause({ heirsEnabled: true, heirsTaxPct: 0 })).toBe(", about $500K after your heirs' income tax at 0%");
+  c.expect(await clause({ heirsEnabled: true, heirsTaxPct: 0 })).toBe(''); // no tax: nothing to add
 });
 
 it('the guidance goals ask for the rate only while the box is on', async () => {
@@ -240,5 +240,41 @@ it('the guidance goals ask for the rate only while the box is on', async () => {
     const s = { ...defaults, guidanceGoals: [goal] };
     c.expect(goalBroughtIds(s).has('heirsTaxPct')).toBe(false);
     c.expect(goalBroughtIds({ ...s, heirsEnabled: true }).has('heirsTaxPct')).toBe(true);
+  }
+});
+
+it('the check\'s rule, by hand: earlier depletion or home draw first, then more than $1', async () => {
+  const w = await world();
+  const { heirsCheckTakes } = await w.load('us/core/cliff-plan/solver.js');
+  const m = (depletedAge, homeDrawAge, score) => ({ depletedAge, homeDrawAge, score });
+  // [the plan made with the box off, the searched one, taken]
+  for (const [alt, best, taken] of [
+    [m(null, null, 100), m(90, null, 900), true], // the searched one runs out, the other never
+    [m(92, null, 100), m(90, null, 900), true],
+    [m(null, null, 100), m(null, 85, 900), true], // it draws on the house, the other never
+    [m(90, null, 900), m(null, null, 100), false], // the other way round: more money does not buy an earlier end
+    [m(null, 85, 900), m(null, null, 100), false],
+    [m(90, null, 101), m(90, null, 100), false], // equal ages: more than $1
+    [m(90, null, 101.5), m(90, null, 100), true],
+    [m(null, null, 100), m(null, null, 900), false],
+  ])
+    c.expect(heirsCheckTakes(alt, best)).toBe(taken);
+});
+
+it('the check plans with the caller\'s own options, and the summary says it stepped in', async () => {
+  const { cliffPlanSummary } = await (await world()).load('us/core/cliff-plan/planning.js');
+  const SAID = ' Planned as without Plan for heirs: that plan does better for your heirs here.';
+  for (const [patch, pct, opts] of [
+    [{ withdrawalMixEnabled: true }, 32, { levers: false }],
+    [{ withdrawalMixEnabled: true }, 22, { levers: false }],
+  ]) {
+    const off = await setup({ ...MOVER, ...patch }),
+      offOut = off.computeCliffPlan(await off.w.ctx(), opts),
+      offDefault = off.computeCliffPlan(await off.w.ctx());
+    c.expect(offOut.plan).not.toEqual(offDefault.plan);
+    const on = await setup({ ...MOVER, ...patch, heirsEnabled: true, heirsTaxPct: pct }),
+      out = on.computeCliffPlan(await on.w.ctx(), opts);
+    c.expect(out.plan).toStrictEqual(offOut.plan);
+    c.expect(cliffPlanSummary(out.plan, out.report).endsWith(SAID)).toBe(true);
   }
 });

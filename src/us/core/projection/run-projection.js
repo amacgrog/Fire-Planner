@@ -13,7 +13,7 @@ import { getBondYears, getBondGlideYears, getBondDrawdownPct, getBondCapPct, bon
 import { guaranteedIncomeAt, fillReserveWindow, netReserveTarget } from '../withdrawals/reserve-size.js';
 import { runSourceFor, pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { MAGI_ITER_MAX, MAGI_ITER_TOL, PREMIUM_SAME_TOL } from './engine-state.js';
-import { afterTaxValue, fillEligible, fillPlanOf, lineFamily, nextIrmaaTier, NO_PLAN, NO_PLANS, planMet, underEligible, underPlanOf, yearPlanCandidates, planCandidateBetter, bracketCandidateBetter, greedyAccepts, refineTargets, keptBracketOf, leverPlanStands, leverPassStands, userBracketStands, samePlanShape, storedPlanVerdict, historyPlanVerdict, NO_THRESHOLDS, REACH_GROSS_UP, magiThresholds, lambdaEstimate, bridgeNeed } from '../cliff-plan/solver.js';
+import { afterTaxValue, fillEligible, fillPlanOf, lineFamily, nextIrmaaTier, NO_PLAN, NO_PLANS, planMet, underEligible, underPlanOf, yearPlanCandidates, planCandidateBetter, heirsCheckTakes, bracketCandidateBetter, greedyAccepts, refineTargets, keptBracketOf, leverPlanStands, leverPassStands, userBracketStands, samePlanShape, storedPlanVerdict, historyPlanVerdict, NO_THRESHOLDS, REACH_GROSS_UP, magiThresholds, lambdaEstimate, bridgeNeed } from '../cliff-plan/solver.js';
 import { historyPlanFingerprint } from '../cliff-plan/plan-fingerprint.js';
 import { BRACKET_CANDIDATES, HISTORY_OBJECTIVE_IDS, PLAN_LEVERS, PLAN_LINE_IDS, lineNameOf, makePlan, orderPhasesOf, phaseOf } from '../cliff-plan/plan-shape.js';
 import { filingRow, taxYearOf } from '../tax/federal-rules.js';
@@ -4717,10 +4717,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       ctx.stats.plan.heirsChecks++;
       const alt = computeCliffPlan(newRunContext({ inputs: { ...inputs, storedPlan: null, heirsEnabled: false }, taxYear: ctx.taxYear, taxFactors: null, plan: null, planMode: 'off', overrides: ctx.overrides, stats: ctx.stats, test: ctx.test }), { levers, startSearch, refine }),
         p = alt.plan,
-        m = measure(p.family, p.intents, run('apply', p), p.orders, p.splits, p.conv),
-        never = (age) => (age === null ? Infinity : age),
-        earlier = (a, b) => never(a.depletedAge) < never(b.depletedAge) || never(a.homeDrawAge) < never(b.homeDrawAge);
-      if (earlier(best, m) || (!earlier(m, best) && m.score > best.score + 1)) {
+        m = measure(p.family, p.intents, run('apply', p), p.orders, p.splits, p.conv);
+      if (heirsCheckTakes(m, best)) {
         const reprice = (e) => ({ ...e, depletedAge: m.depletedAge, homeDrawAge: m.homeDrawAge, value: m.value, cost: m.cost }),
           r = alt.report;
         best = m;

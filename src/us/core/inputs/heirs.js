@@ -13,6 +13,10 @@
   export function heirsText(s) {
     return s.heirsEnabled ? `Heirs at ${s.heirsTaxPct}%` : null;
   }
+  // The optimizer card's line: the same, and that the history searches run longer (each plans twice, the never-worse check).
+  export function heirsOptimizerNote(s) {
+    return s.heirsEnabled ? heirsValueNote(s) + ' History searches take about twice as long.' : '';
+  }
   // The line the bracket, claiming and optimizer cards add while the box is on, else ''.
   export function heirsValueNote(s) {
     return s.heirsEnabled ? `After tax at your heirs' rate, ${s.heirsTaxPct}%.` : '';

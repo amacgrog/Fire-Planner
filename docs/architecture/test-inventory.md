@@ -344,8 +344,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   conversion are unchanged while its tax rises; a rise from 2030 leaves 2026-2029 alone; `lambdaEstimate` from 2026 sees a 2030
   rise and is the same double for a change past every sample; `endTaxUS` prices at the scaled rates; the Monte Carlo seed and
   (at 0) the stored-plan fingerprint do not move.
-- `tests/unit/us/heirs.test.js` (Vitest, US, in `npm test`; 85 checks) — Plan for heirs: the clamp, the flat price in `endTaxUS`,
-  the plan moving on a household chosen for it (`helpers/heirs-household.json`), the never-worse check and its summary, the box off
+- `tests/unit/us/heirs.test.js` (Vitest, US, in `npm test`; 99 checks) — Plan for heirs: the flat price in `endTaxUS`,
+  the plan moving on a household chosen for it (`helpers/heirs-household.json`), the never-worse check (its rule by hand, the caller's options passed on) and its summary, the box off
   leaving plans, fingerprints and the Monte Carlo seed alone, a stored plan across on / a new rate / off, the answer's clause, the goals' gate.
 - `tests/heirs_scan.mjs` (not in `npm test`): random households (`tests/helpers/random-households.mjs`) with the box on against off at
   five rates: worse, earlier and better counts, and the planning time.
@@ -463,7 +463,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   comparison's metrics (`__test_scenarioMetrics`, to a cent). At 55.5 (a retirement year of 0.5) `#bondStartNote` shows the
   retire-now build note (Canada tested `retirementYear === 0` and hid it); at 56 it is hidden.
 - `test_heirs.js` (root Playwright, US, in `npm run test:ui`) — Plan for heirs: the box reveals the rate and moves the rows, the group
-  status, the three card lines, the answer's clause and the printed row come and go, 72.4 reads 50, an applied plan's status line across
+  status, the three card lines, the bracket table's end value rising at a lower rate, the answer's clause and the printed row come and go, 72.4 reads 50, an applied plan's status line across
   another rate and back, one undo, no overflow at 390x844.
 - `test_fed_rate_change.js` (root Playwright, US, in `npm run test:ui`; feedback C2) — the defaults and the note; "Rates rise
   20% from 2030" sets 20% from 2030 and the 2031 row's tax rises while 2029's does not; the gains box clear lowers it, still

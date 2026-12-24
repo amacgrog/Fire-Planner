@@ -166,6 +166,13 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
     if (b.score > a.score + 1) return false;
     return a.n < b.n;
   }
+  // Plan for heirs, the never-worse check: true when `alt` (the plan made with the box off, measured at the heirs' rate) replaces `best`
+  // (the searched one): `best` runs out or first draws on the house earlier than it, or it does neither and scores over $1 more.
+  export function heirsCheckTakes(alt, best) {
+    const late = (x) => (x === null ? Infinity : x),
+      earlier = (a, b) => late(a.depletedAge) < late(b.depletedAge) || late(a.homeDrawAge) < late(b.homeDrawAge);
+    return earlier(best, alt) || (!earlier(alt, best) && alt.score > best.score + 1);
+  }
   // The bracket search's rank (Batch 5 step 3a, spec A3, owner decisions 9 and 14): `c` replaces the running best only when it
   // depletes no earlier and first draws on home equity no earlier (null: never, the latest for both); then it wins when it
   // depletes later or first draws on the house later, or, both equal, when its score (the after-tax end value by default) is

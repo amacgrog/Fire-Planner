@@ -22,6 +22,7 @@ async function open(browser, viewport) {
     window.__test_replaceState({ ...JSON.parse(JSON.stringify(window.__test_getState())), ...patch, guidanceGoals: ['legacy'] });
     window.__test_syncControls();
     document.getElementById('heirsEnabled').closest('details').open = true;
+    document.getElementById('rothOptimizerCard').open = true;
     document.getElementById('themeToggleBtn').click(); // a full render
   }, HOUSEHOLD);
   return { page, errors };
@@ -37,6 +38,7 @@ const read = (page) =>
       notes: notes.map((id) => (document.getElementById(id).hidden ? null : document.getElementById(id).textContent)),
       rows: JSON.stringify(window.fireProjectionRows.map((r) => [r.age, Math.round(r.total)])),
       legacy: document.querySelector('[data-goal-answer="legacy"]').textContent,
+      endValues: [...document.querySelectorAll('#rothOptimizerRows tr')].map((tr) => Number(tr.children[3].textContent.replace(/[^0-9]/g, ''))),
       optimizer: window.__test_planOptimizerCard().status,
     };
   }, NOTES);
@@ -60,9 +62,13 @@ const type = async (page, v) => {
     assert.strictEqual(r.fieldHidden, false, 'on: the rate field shows');
     assert.strictEqual(r.rate, '24', 'on: 24% to start with');
     assert(/Heirs at 24%/.test(r.status), 'on: the group status: ' + r.status);
+    // The bracket card's "No conversions" row is one same plan-less run at any rate: its after-tax value rises as the rate falls.
+    const at24 = r.endValues.at(-1);
     await type(page, '12');
     r = await read(page);
-    assert.deepStrictEqual(r.notes, Array(3).fill("After tax at your heirs' rate, 12%."), 'the three cards name the rate');
+    assert(at24 > 0 && r.endValues.at(-1) > at24, `the bracket table is priced at the rate: ${at24} at 24%, ${r.endValues.at(-1)} at 12%`);
+    const note = "After tax at your heirs' rate, 12%.";
+    assert.deepStrictEqual(r.notes, [note, note, note + ' History searches take about twice as long.'], 'the three cards name the rate');
     assert(/, about \$[\d.]+[KM]? after your heirs' income tax at 12%\./.test(r.legacy), 'the answer adds the after-tax figure: ' + r.legacy);
     assert.notStrictEqual(r.rows, off.rows, 'the projection rows move');
     const at12 = r.rows;

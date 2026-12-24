@@ -145,7 +145,7 @@ Related: [magi-iteration.md](magi-iteration.md), [engine.md](engine.md), [us-hea
   a different price and can end lower at the heirs' rate than the plan made with the box off, so `computeCliffPlan` ends with
   **the never-worse check**: on the dashboard's end-value search (`search` on, conversions sized; before the stored-plan guard, so both guards judge against the final automatic plan) it also plans
   with the box off, prices that plan at the heirs' rate, and uses it when the searched plan runs out or first draws on the house earlier than it, or
-  when it does neither and leaves over $1 more; `report.heirsCheck` marks it and `cliffPlanSummary` says so. The check is made on the plan's own
+  when it does neither and leaves over $1 more (`heirsCheckTakes`); `report.heirsCheck` marks it and `cliffPlanSummary` says so. The check is made on the plan's own
   assumptions, not over market histories, and costs one more plan (about twice the planning time while the box is on).
   `planStats.heirsChecks` counts it. Box off: no code path changes. Suite `tests/unit/us/heirs.test.js`, scan `tests/heirs_scan.mjs`.
   **The superset candidate** (S1 Task 2g, `task-2g-trace-report.md` in the follow-ups' sdd folder): `choose` also records, per

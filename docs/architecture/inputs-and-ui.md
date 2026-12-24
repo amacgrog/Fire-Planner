@@ -530,9 +530,9 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   changes). Tier A's shared partials say nothing about tax law and are unchanged.
 - **Plan for heirs (US).** `heirsEnabled` (default false) reveals `heirsTaxPct` (default 24, whole, 0 to 50; `clampHeirsTaxPct`
   on typing and on load), after the Cliff plan box in the strategy group. The clamp and the wording (`heirsText`: the group status,
-  "Heirs at 24%"; `heirsValueNote`: the line on the bracket, claiming and optimizer cards, drawn by `syncControls`) are in
+  "Heirs at 24%"; `heirsValueNote` and `heirsOptimizerNote`: the line on the bracket, claiming and optimizer cards, drawn by `syncControls`) are in
   `src/us/core/inputs/heirs.js`. The "What I leave behind" answer adds the figure after the heirs' tax (`legacyExtra`, through
-  `seam-legacyValue`; '' in Canada and while the box is off, and dropped when the money runs out). The print report adds a line
+  `seam-legacyValue`; '' in Canada and while the box is off, and dropped when the money runs out or no tax is due). The print report adds a line
   while it is on. The rate counts as an estimate for the conversion and legacy goals only while the box is on (a gated group). Both
   keys are left out of `monteCarloSeed` and are in the two plan fingerprints only while the box is on. The engine side is in
   [cliff-plan.md](cliff-plan.md), "Plan for heirs".
