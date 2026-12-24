@@ -229,6 +229,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       // records the kept split (`splitIntents`, by Partner A's age, 'A' | 'B'); apply follows `plan.splits`.
       splitLever = planMode === 'choose' && plan !== null && plan.levers != null && plan.levers.split === true,
       splitIntents = splitLever ? {} : null,
+      cliffMissed = planMode === 'apply' && plan && plan.intents ? {} : null, // the planned years not carried out (display only)
       planSplits = planMode === 'apply' && plan !== null && plan.splits != null ? plan.splits : null,
       // Batch 5 step 5b piece 3 (spec B6): apply follows `plan.conv` (the conversion targets by Partner A's age) unless the test
       // switch turns sizing off (C6: the run is then today's). Like `plan.bracket` (solveRothConversion), the targets are honoured
@@ -1146,7 +1147,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // magiStats count the kept phase only. With no phases (off) phasePass is the pass index. lambda (yearLambda) is
         // computed once, on first use (choose only), and held.
         let yearPlan = NO_PLAN,
-          intentMiss = '', // card-only (row.cliffMissed): why the plan's intent was not carried out; written after convergence, read only on the row
+          intentMiss = '', // display only (sim.cliffMissed): why the plan's intent was not carried out; written after convergence, read only when the row is made
           yearLambda = null,
           yearLambdaNeed = null, // test-only: the need passed to lambdaEstimate (planTr.lambdaNeed)
           phasePass = -1,
@@ -3668,10 +3669,10 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             row.cliffChoice = (yearPlan.kind === 'under' ? 'stayed under ' : 'filled to ') + yearPlan.label;
           else magiStats.planMissed++;
         }
-        // Card-only, as cliffChoice: a year the plan names and the run did not carry out: 'side' (already on the plan's side of the line, so
-        // nothing to do), 'missed' (the line was there and the year could not be put on its side) or 'absent'
-        // (no such line that year, or a year that draws nothing, which has nothing to steer).
-        if (planMode === 'apply' && plan && row.cliffChoice === undefined && plan.intents && plan.intents[age]) row.cliffMissed = intentMiss || 'absent';
+        // Display only (sim.cliffMissed): a year the plan names and the run did not carry out, by Partner A's age: 'side' (already on the plan's
+        // side of the line, so nothing to do), 'missed' (the line was there and the year could not be put on its side) or 'absent' (no such
+        // line that year, or a year that draws nothing, which has nothing to steer).
+        if (cliffMissed !== null && row.cliffChoice === undefined && plan.intents[age]) cliffMissed[age] = intentMiss || 'absent';
         // Batch 5 step 5b piece 3 (review I-5): a sized year's target as the kept pass carried it (a stay-under trial that won
         // converts nothing and shows the target; cliffChoice says why), or the fallback.
         if (convTarget !== null) row.convChoice = convFell ? CONV_FELL_CHOICE : convChoiceOf(convTarget);
@@ -3824,6 +3825,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     if (convShortlist) Object.defineProperty(result, 'cliffConvShortlist', { value: convShortlist });
     // S2 (spec 4.2): the same run's `none` winners, Partner A's ages ascending (integer keys enumerate ascending); not enumerable.
     if (convNone) Object.defineProperty(result, 'cliffConvNone', { value: Object.keys(convNone).map(Number) });
+    // The planned years apply did not carry out (above); apply only; not enumerable, so no row and no snapshot changes.
+    if (cliffMissed) Object.defineProperty(result, 'cliffMissed', { value: cliffMissed });
     // The first home-equity draw age (Batch 5 step 3a, spec A4): not enumerable, so no row and no snapshot field changes.
     Object.defineProperty(result, 'homeDrawAge', { value: homeDrawAge });
     // The final balances and the last year's tax inputs, for afterTaxEndValueUS (cliff plan, spec section 5): not

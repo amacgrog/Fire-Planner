@@ -42,7 +42,7 @@ import { US_OBJECTIVES, gainInTodaysDollars, objectiveBreakdown } from '../optim
       .sort((a, b) => a - b);
     const rows = new Map(sim.rows.map((r) => [r.age, r])),
       ages = planned.filter((age) => rows.get(age)?.cliffChoice !== undefined),
-      missed = planned.filter((age) => ctx.plan.intents[age].kind === 'under' && rows.get(age)?.cliffMissed === 'missed');
+      missed = planned.filter((age) => ctx.plan.intents[age].kind === 'under' && sim.cliffMissed?.[age] === 'missed');
     return { ages, missed, kept: objectiveBreakdown(ctx, strippedSim).healthcare - objectiveBreakdown(ctx, sim).healthcare };
   }
 

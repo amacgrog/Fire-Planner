@@ -182,9 +182,9 @@ import { render } from './render.js';
   };
   // A polished plan in words: its report would be the automatic plan's, whose search clauses are untrue of it, so only the plan is
   // described, with the bracket when it isn't the user's; with conversions off, neither its targets nor its bracket (a plan can keep both).
-  function polishedSummary(plan, rows) {
+  function polishedSummary(plan, sim) {
     const converts = state.rothConvEnabled;
-    return cliffPlanSummary(converts ? plan : { ...plan, conv: null }, null, rows).replace('no steering helps this plan.', 'no steering.') + (converts && plan.bracket !== plan.bracketFrom ? ` Conversion bracket: ${plan.bracket}%, not your ${plan.bracketFrom}%.` : '');
+    return cliffPlanSummary(converts ? plan : { ...plan, conv: null }, null, sim).replace('no steering helps this plan.', 'no steering.') + (converts && plan.bracket !== plan.bracketFrom ? ` Conversion bracket: ${plan.bracket}%, not your ${plan.bracketFrom}%.` : '');
   }
 
   // The guardrails note under a found plan; hidden with guardrails off or without a plan.
@@ -251,7 +251,7 @@ import { render } from './render.js';
     const summaryReport = r.winner === 'current'
       ? { stored: { used: true, bracketHonoured: r.current.bracketHonoured, converts: r.current.converts } }
       : r.report;
-    planEl.textContent = (polished ? polishedSummary(r.plan, sim.rows) : cliffPlanSummary(r.plan, summaryReport, sim.rows)).replace(/^(Cliff|Applied) plan: /, 'The plan found: ');
+    planEl.textContent = (polished ? polishedSummary(r.plan, sim) : cliffPlanSummary(r.plan, summaryReport, sim)).replace(/^(Cliff|Applied) plan: /, 'The plan found: ');
     renderGuardrailNote(state, r.plan, sim);
     const m = r.mult || [1, 1, 1];
     multEl.textContent = `How strongly the plan weighs future tax when choosing the years to stay under or fill a line: before 65 ${multText(m[0])}, 65 to RMDs ${multText(m[1])}, RMD years ${multText(m[2])}.`;
@@ -400,7 +400,7 @@ import { render } from './render.js';
     const inputs = { ...state, ...r.settings },
       sim = same || !r.runPlan ? null : simulateWith(contextWithPlan(inputs, r.runPlan));
     renderGuardrailNote(inputs, sim ? r.runPlan : null, sim);
-    planEl.textContent = same ? '' : cliffPlanSummary(r.runPlan, r.report, sim && sim.rows).replace(/^(Cliff|Applied) plan: /, 'The plan found: ');
+    planEl.textContent = same ? '' : cliffPlanSummary(r.runPlan, r.report, sim).replace(/^(Cliff|Applied) plan: /, 'The plan found: ');
     const m = r.mult || [1, 1, 1];
     multEl.textContent = same ? '' : `How strongly the plan weighs future tax when choosing the years to stay under or fill a line: before 65 ${multText(m[0])}, 65 to RMDs ${multText(m[1])}, RMD years ${multText(m[2])}.`;
     const w = r.stats.winner,

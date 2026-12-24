@@ -173,9 +173,9 @@ Related: [magi-iteration.md](magi-iteration.md), [engine.md](engine.md), [us-hea
   `brackets` (`[{ bracket, family, intents (a count), depletedAge, homeDrawAge, value, cost, score }]`, in search order; `score` since step 4a),
   `keptBracket` and `searched` (true after `search: true`, or when the search does not apply: the plan is final).
   **Planned years the run did not carry out (V271).** The plan keeps them (a market path can follow one), and the default run marks them for
-  display: `row.cliffMissed`, card-only like `cliffChoice` and never beside it: `'side'` (already on the plan's side, nothing to do), `'missed'` (the
+  display: `sim.cliffMissed`, by Partner A's age (display only, not enumerable, `apply` runs only; never an age with a `cliffChoice`): `'side'` (already on the plan's side, nothing to do), `'missed'` (the
   line was there and the year could not be put on its side) or `'absent'` (no such line, or a year that draws nothing). `cliffPlanSummary(plan,
-  report, rows)` marks the last two ("not followed at 63 in this projection") when given the plan's own run; the ACA goal answer names only the
+  report, sim)` marks the last two ("not followed at 63 in this projection") when given the plan's own run; the ACA goal answer names only the
   `cliffChoice` years and tells of the `'missed'` ones apart. With Guyton-Klinger guardrails on, `guardrailNoteText` (`src/us/ui/results/guardrail-note.js`)
   adds a caveat under the summary (`#cliffPlanGuardrailNote`) and in the Plan optimizer (`#planOptimizerGuardrailNote`), with the lifetime spending given up
   against no cliff plan from 1% of it (one extra run, never in the light render). Known gap: the automatic plan and Optimize can still win by triggering

@@ -185,9 +185,9 @@ it('a planned year the run misses is marked, not claimed', async () => {
   const a = acaAnswer(storeRunContext(state, { plan, planMode: 'apply' }), sim, run(stripAcaIntents(plan)));
   c.expect(a.missed).toStrictEqual([63]);
   c.expect(a.ages).toStrictEqual([60, 61, 62, 64]);
-  c.expect(sim.rows.filter((r) => r.cliffMissed !== undefined).map((r) => [r.age, r.cliffMissed])).toStrictEqual([[63, 'missed']]);
-  c.expect(cliffPlanSummary(plan, null, sim.rows).startsWith('Cliff plan: stay under the ACA 400% line at 60-64 (not followed at 63 in this projection).')).toBe(true);
-  // without the rows the line describes the plan alone
+  c.expect(sim.cliffMissed).toStrictEqual({ 63: 'missed' });
+  c.expect(cliffPlanSummary(plan, null, sim).startsWith('Cliff plan: stay under the ACA 400% line at 60-64 (not followed at 63 in this projection).')).toBe(true);
+  // without the run the line describes the plan alone
   c.expect(cliffPlanSummary(plan, null).startsWith('Cliff plan: stay under the ACA 400% line at 60-64.')).toBe(true);
 });
 

@@ -35,12 +35,12 @@ it("the summary's Medicaid sentence", async () => {
   const under = { kind: 'under', line: 'medicaid', ret: 'H' };
   const plan = makePlan({ intents: { 55: under, 56: under, 57: under } });
   const HEAD = 'Cliff plan: stay under the Medicaid line at 55-57';
-  const row = (age, x) => ({ age, ...x });
+  const sim = (cliffMissed) => ({ rows: [{ age: 55 }, { age: 56 }, { age: 57 }], cliffMissed });
   c.expect(cliffPlanSummary(plan, null)).toBe(HEAD + '.');
-  c.expect(cliffPlanSummary(plan, null, [row(55, { cliffChoice: 'stayed under Medicaid line' }), row(56, { cliffMissed: 'side' }), row(57, { cliffMissed: 'missed' })])).toBe(
+  c.expect(cliffPlanSummary(plan, null, sim({ 56: 'side', 57: 'missed' }))).toBe(
     HEAD + " (not followed at 57 in this projection). At 55-56 income stays low enough for Medicaid; if you wouldn't enroll, turn off “Enroll in Medicaid when eligible”.",
   );
-  c.expect(cliffPlanSummary(plan, null, [55, 56, 57].map((a) => row(a, { cliffMissed: 'absent' })))).toBe(HEAD + ' (not followed at 55-57 in this projection).');
+  c.expect(cliffPlanSummary(plan, null, sim({ 55: 'absent', 56: 'absent', 57: 'absent' }))).toBe(HEAD + ' (not followed at 55-57 in this projection).');
 });
 
 afterAll(({}, suite) => {

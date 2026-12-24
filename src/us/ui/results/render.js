@@ -333,7 +333,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
       planLine.style.margin = '12px 0 0';
       document.querySelector('#moreResultsCard > summary').after(planLine);
     }
-    planLine.textContent = cliffPlanSummary(cliffPlanStore.plan, cliffPlanStore.report, selected.rows);
+    planLine.textContent = cliffPlanSummary(cliffPlanStore.plan, cliffPlanStore.report, selected);
     let note = document.getElementById('cliffPlanGuardrailNote');
     if (!note) {
       note = document.createElement('p');

@@ -60,9 +60,7 @@ it('a planned tier above the reach (no higher tier in reach) still counts absent
     five = run('apply', under('irmaa5'));
   expect(five.d.absent).toBe(1);
   expect(five.d.nextTier).toBe(undefined);
-  // the natural year to the cent, with only the display marker of a planned year not carried out (row.cliffMissed)
-  expect(five.rows.filter((r) => r.cliffMissed !== undefined).map((r) => r.cliffMissed)).toStrictEqual(['absent']);
-  expect(five.rows.map(({ cliffMissed, ...r }) => r)).toStrictEqual(off.rows);
+  expect(five.rows).toStrictEqual(off.rows);
 });
 
 it('an absent ACA intent keeps the natural year', async () => {
@@ -71,7 +69,5 @@ it('an absent ACA intent keeps the natural year', async () => {
     aca = run('apply', under('aca400'));
   expect(aca.d.absent).toBe(1);
   expect(aca.d.nextTier).toBe(undefined);
-  // the natural year to the cent, with only the display marker of a planned year not carried out (row.cliffMissed)
-  expect(aca.rows.filter((r) => r.cliffMissed !== undefined).map((r) => r.cliffMissed)).toStrictEqual(['absent']);
-  expect(aca.rows.map(({ cliffMissed, ...r }) => r)).toStrictEqual(off.rows);
+  expect(aca.rows).toStrictEqual(off.rows);
 });

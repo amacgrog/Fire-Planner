@@ -69,7 +69,8 @@ import { searchPending } from '#country/core/seam-searchPending';
   export const isDeferredChartView = () => chartView === 'hist' || chartView === 'mc';
   export function markDeferredStale() {
     markStale(document.getElementById('planVerdict'));
-    markStale(document.getElementById('cliffPlanGuardrailNote')); // US only
+    const note = document.getElementById('cliffPlanGuardrailNote'); // US only, drawn with guardrails on
+    if (note && !note.hidden) markStale(note);
     if (isDeferredChartView()) {
       markStale(document.getElementById('chart').closest('.chart-wrap'));
       markStale(document.getElementById(chartView === 'hist' ? 'histSuccessCard' : 'mcSuccessCard'));

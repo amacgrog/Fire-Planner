@@ -308,8 +308,7 @@ it('the per-return met guard at the trial and apply call sites (R1 (a), integrat
   const withIntent = P.runPlanMode({ planMode: 'apply', plan: { ...plan, intents: { ...plan.intents, 65: { kind: 'under', line: 'irmaa1', ret: 'A' } } } });
   const d = delta(s0, planStats);
   c.expect([d.intentYears, d.applied, d.fallback]).toStrictEqual([2, 1, 1]);
-  // only the display marker of the missed year (row.cliffMissed) differs
-  c.expect(withIntent.rows).toStrictEqual(chosen.rows.map((r) => (r.age === 65 ? { ...r, cliffMissed: 'missed' } : r)));
+  c.expect(withIntent.rows).toStrictEqual(chosen.rows);
   c.expect('cliffChoice' in withIntent.rows.find((r) => r.age === 65)).toBe(false);
 });
 
