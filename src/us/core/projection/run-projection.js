@@ -107,6 +107,19 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
   }
   // A sized year's row label when the year could not carry its target and converted the bracket fill (the refinement sweep reads it).
   const CONV_FELL_CHOICE = 'the bracket conversion (target not reachable this year)';
+  // Whether a conversion trial's own run left a line target of its `conv` unreachable (plan 2026-12-17-no-fallen-line-targets.md):
+  // some row's age holds a line (`{ id, ret, side }`) and the row's convChoice is CONV_FELL_CHOICE (its kept pass converted the
+  // plain bracket fill). Such a trial is never accepted (the pass's walk, its all-none candidate and the refinement sweep's trialAt),
+  // so no returned plan names a line its year does not follow; dropping the entry afterwards would not do: a fallen year is not the
+  // plain year (the per-pass resolution converges at another MAGI point), so the plan's measure would change. No run: reads the rows.
+  // `skip(age, target)` (Search deeper; null: none) exempts a year.
+  export function lineFell(conv, sim, skip = null) {
+    for (const r of sim.rows) {
+      const t = conv[r.age];
+      if (t != null && typeof t === 'object' && r.convChoice === CONV_FELL_CHOICE && (skip === null || !skip(r.age, t))) return true;
+    }
+    return false;
+  }
   // Batch 5 step 5b piece 3: a sized year's row label for its conversion target ('none', 'b10'..'b35' or a line { id, ret, side }).
   function convChoiceOf(target) {
     if (target === 'none') return 'no conversion (tax-aware)';
@@ -3926,18 +3939,6 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         const r = runSourceFor(ctxFor(planMode, plan, ins));
         return runProjection(r.ctx, { mode: r.mode, source: r.source, retireAgeA: ins.retireAgeA, retireAgeB: ins.retireAgeB });
       };
-    // Whether a conversion trial's own run left a line target of its `conv` unreachable (plan 2026-12-17-no-fallen-line-targets.md):
-    // some row's age holds a line (`{ id, ret, side }`) and the row's convChoice is CONV_FELL_CHOICE (its kept pass converted the
-    // plain bracket fill). Such a trial is never accepted (the pass's walk, its all-none candidate and the refinement sweep's trialAt),
-    // so no returned plan names a line its year does not follow; dropping the entry afterwards would not do: a fallen year is not the
-    // plain year (the per-pass resolution converges at another MAGI point), so the plan's measure would change. No run: reads the rows.
-    const lineFell = (conv, sim) => {
-      for (const r of sim.rows) {
-        const t = conv[r.age];
-        if (t != null && typeof t === 'object' && r.convChoice === CONV_FELL_CHOICE) return true;
-      }
-      return false;
-    };
     // The cliff plan ranks and reports through the registry's endValue and lifetimeCost (priced with runCtx, as before). It names
     // endValue explicitly; step 4 passes the saved objective here.
     // cost: lifetime tax plus healthcare in today's dollars (the sum tests/solver_scan.js takes); a settled row adds its return's
