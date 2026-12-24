@@ -166,6 +166,13 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
     if (b.score > a.score + 1) return false;
     return a.n < b.n;
   }
+  // Plan for heirs, the never-worse check: true when `alt` (the plan made with the box off, measured at the heirs' rate) replaces `best`
+  // (the searched one): `best` runs out or first draws on the house earlier than it, or it does neither and scores over $1 more.
+  export function heirsCheckTakes(alt, best) {
+    const late = (x) => (x === null ? Infinity : x),
+      earlier = (a, b) => late(a.depletedAge) < late(b.depletedAge) || late(a.homeDrawAge) < late(b.homeDrawAge);
+    return earlier(best, alt) || (!earlier(alt, best) && alt.score > best.score + 1);
+  }
   // The bracket search's rank (Batch 5 step 3a, spec A3, owner decisions 9 and 14): `c` replaces the running best only when it
   // depletes no earlier and first draws on home equity no earlier (null: never, the latest for both); then it wins when it
   // depletes later or first draws on the house later, or, both equal, when its score (the after-tax end value by default) is
@@ -593,8 +600,8 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
   }
   // The plan's ending value (cliff plan, spec section 5): Roth, taxable (US heirs get a stepped-up basis: no gains tax),
   // cash and home equity at face value; traditional money net of the income tax it carries, priced as ten slices of the
-  // balance, each added to the last year's own return (its law, its filing status: single after a death). Not modeled:
-  // heirs' own rates, the federal estate tax, state estate and inheritance taxes. `ctx` is the context of the run that made
+  // balance, each added to the last year's own return (its law, its filing status: single after a death). With
+  // Plan for heirs on, the flat rate the user set prices the traditional money instead. Not modeled: the federal estate tax, state estate and inheritance taxes. `ctx` is the context of the run that made
   // `sim` (its tax year and, for a historical path, that path's tax factors), so the last year is priced under that run's law.
   // The ten-slice tax on the traditional balance at the end (`max(0, tax)`), split out of afterTaxEndValueUS so the
   // objective breakdown can show it. 0 when there is no estate profile or no traditional money. The traditional IRA basis left
@@ -603,6 +610,8 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
     const e = sim.estate;
     if (!e || !e.profile) return 0;
     const T = e.traditionalBasis > 0 ? e.traditional - e.traditionalBasis : e.traditional;
+    // Plan for heirs: the household set a flat all-in rate for what its heirs would pay (percent), in place of its own last year's.
+    if (T > 0 && ctx.inputs.heirsEnabled) return (T * ctx.inputs.heirsTaxPct) / 100;
     let tax = 0;
     if (T > 0) tax = 10 * (taxFor(ctx, e.profile, e.lastGain, e.lastTrad + T / 10) - taxFor(ctx, e.profile, e.lastGain, e.lastTrad));
     return Math.max(0, tax);

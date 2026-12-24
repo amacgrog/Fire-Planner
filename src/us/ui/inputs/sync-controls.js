@@ -9,6 +9,7 @@ import { syncPlanStartInputs } from '../../../shared/ui/inputs/plan-start-inputs
 import { revealHidden } from '../../core/inputs/list-rules.js';
 import { SS_TRUSTEES_CUT_PCT, SS_TRUSTEES_CUT_START_YEAR, SS_TRUSTEES_REPORT_YEAR } from '../../core/inputs/ss-benefit-cut.js';
 import { FED_RATE_PRESET_PCT, FED_RATE_PRESET_YEAR } from '../../core/inputs/fed-rate-change.js';
+import { heirsOptimizerNote, heirsValueNote } from '../../core/inputs/heirs.js';
 import { ssStartAgeMax } from '../../core/inputs/ss-start-age.js';
 import { FIELDS } from './fields.js';
 import { syncSsSurvivorStart } from './ss-survivor-inputs.js';
@@ -70,6 +71,13 @@ import { syncSsSurvivorStart } from './ss-survivor-inputs.js';
     document.getElementById('fedRateChangeNote').textContent = rateOn
       ? "Sets the change back to 0: today's federal rates"
       : `Every federal rate ${FED_RATE_PRESET_PCT}% higher from ${FED_RATE_PRESET_YEAR}: a stress test, not a forecast`;
+    // Plan for heirs: the line on the three cards that show an after-tax end value.
+    for (const [id, note] of [['rothOptimizerHeirsNote', heirsValueNote], ['claimingHeirsNote', heirsValueNote], ['planOptimizerHeirsNote', heirsOptimizerNote]]) {
+      const el = document.getElementById(id),
+        heirsNote = note(state);
+      el.textContent = heirsNote;
+      el.hidden = heirsNote === '';
+    }
     document.getElementById('filingStatusFields').hidden = !!state.singlePerson;
     document.getElementById('ageAHead').textContent = state.singlePerson ? 'Age' : 'Partner A age';
     document.getElementById('ageBHead').hidden = !!state.singlePerson;

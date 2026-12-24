@@ -21,7 +21,7 @@ import { currentMarketScenarioText } from './market-scenario-banner.js';
 import { verdictRun } from './plan-verdict.js';
 import { stateContextFor } from './state-context.js';
 import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
-import { LEGACY_PHRASE, legacyValue } from '#country/core/seam-legacyValue';
+import { LEGACY_PHRASE, legacyExtra, legacyValue } from '#country/core/seam-legacyValue';
 import { MOVE_LEVERS } from '#country/core/seam-MOVE_LEVERS';
 import { ownPlanContextFor } from '#country/core/seam-ownPlanContextFor';
 import { searchPending } from '#country/core/seam-searchPending';
@@ -103,7 +103,8 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
     },
     // From the base unit's dashboard run: no run.
     legacy: function* (s, ctxFor, base) {
-      return { text: legacyAnswerText(LEGACY_PHRASE, legacyValue(ctxFor(s), base.selected), ageScale(s), base.depletedAge), link: LINKS.legacy };
+      const ctx = ctxFor(s);
+      return { text: legacyAnswerText(LEGACY_PHRASE, legacyValue(ctx, base.selected), ageScale(s), base.depletedAge, legacyExtra(ctx, base.selected)), link: LINKS.legacy };
     },
   };
 

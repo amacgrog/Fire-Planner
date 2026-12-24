@@ -6,7 +6,7 @@ import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
 const c = makeCounter();
-const EXPECTED = 113;
+const EXPECTED = 116;
 
 const GA = 'shared/core/analysis/goal-answers.js';
 const AT = 'shared/core/format/answer-text.js';
@@ -161,6 +161,7 @@ it('legacy value and phrase', async () => {
   const last = sim.rows[sim.rows.length - 1];
   const v = seam.legacyValue(ctx, sim);
   c.expect(Number.isFinite(v)).toBe(true);
+  c.expect(seam.legacyExtra(ctx, sim)).toBe('');
   if (isUS) {
     // no inflation: today's dollars are the nominal total
     c.expect(v).toBe(last.total);
@@ -323,6 +324,9 @@ it('legacyAnswerText', async () => {
   const alone = { who: '', end: 95, shift: 0 };
   c.expect(legacyAnswerText(phrase, 1234567, alone, null)).toBe('At age 95, it ends with $1.2M.');
   c.expect(legacyAnswerText(phrase, 40000, alone, 90)).toBe('At age 95, it ends with $40K. The investments run out at age 90.');
+  // the country's further clause (US, Plan for heirs), left out when the money runs out
+  c.expect(legacyAnswerText(phrase, 1234567, alone, null, ', about $1M after tax')).toBe('At age 95, it ends with $1.2M, about $1M after tax.');
+  c.expect(legacyAnswerText(phrase, 40000, alone, 90, ', about $1 after tax')).toBe('At age 95, it ends with $40K. The investments run out at age 90.');
   // B ends the run, five years younger: A's 103 is B's 98
   c.expect(legacyAnswerText(phrase, 40000, { who: "B's ", end: 100, shift: -5 }, 103)).toBe(
     "At B's age 100, it ends with $40K. The investments run out at B's age 98.",

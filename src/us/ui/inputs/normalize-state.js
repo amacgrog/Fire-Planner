@@ -11,6 +11,7 @@ import { bondKeysLacking, migrateSaveBondDefaults } from '../../core/inputs/bond
 import { normalizeUsIncomeChanges, normalizeUsLumps, normalizeUsOtherAssets, normalizeUsStreams } from '../../core/inputs/list-rules.js';
 import { clampSsBenefitCutPct, ssBenefitCutYear } from '../../core/inputs/ss-benefit-cut.js';
 import { clampFedRateChangePct, fedRateYear } from '../../core/inputs/fed-rate-change.js';
+import { clampHeirsTaxPct } from '../../core/inputs/heirs.js';
 import { clampSsStartAges } from '../../core/inputs/ss-start-age.js';
 import { getBondYears } from '../../../shared/core/projection/year-factors.js';
 import { FIELDS } from './fields.js';
@@ -58,6 +59,9 @@ import { assignBondOfferPending } from './bond-defaults-flag.js';
     // Feedback C2: the federal rate change, -50 to 50, and its start year (B2's rule); the gains box is a FIELDS trueUnlessFalse.
     clampFedRateChangePct(s);
     s.fedRateChangeYear = fedRateYear(s.fedRateChangeYear, defaults.fedRateChangeYear);
+    // Plan for heirs: on only when true; the rate a whole percent 0-50 (a blank or non-number is the default).
+    s.heirsEnabled = s.heirsEnabled === true;
+    clampHeirsTaxPct(s, defaults.heirsTaxPct);
     // SS claiming optimizer PR 1: the "already collecting" boxes are true only when true (the bases are FIELDS choices).
     s.ssCollectingA = s.ssCollectingA === true;
     s.ssCollectingB = s.ssCollectingB === true;

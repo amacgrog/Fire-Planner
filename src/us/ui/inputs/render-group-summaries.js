@@ -5,6 +5,7 @@ import { mortgagePayment, revolvingSchedule } from '../../../shared/core/income/
 import { state } from '../../../shared/core/store.js';
 import { seppElections } from '../../core/income/distributions.js';
 import { fedRateChangeText } from '../../core/inputs/fed-rate-change.js';
+import { heirsText } from '../../core/inputs/heirs.js';
 import { ssCoupleSurvivorStart } from '../../core/income/social-security.js';
 import { storeContext } from '../../core/projection/store-context.js';
 import { openingAccounts, retirementTotal, sumSlots } from '../../core/accounts/account-ledger.js';
@@ -209,12 +210,14 @@ import { openingAccounts, retirementTotal, sumSlots } from '../../core/accounts/
     // Withdrawal & tax strategy: no single master flag — off means every
     // one of these is false.
     if (
+      state.heirsEnabled ||
       state.guardrailsEnabled ||
       state.rothConvEnabled ||
       (state.ruleOf55A || state.ruleOf55B) ||
       seppElections(storeContext({ withPlan: false })).length
     ) {
       const parts = [];
+      if (state.heirsEnabled) parts.push(heirsText(state));
       if (state.guardrailsEnabled) parts.push('Guyton-Klinger');
       if (state.rothConvEnabled) parts.push('Roth ladder on');
       if (state.ruleOf55A || state.ruleOf55B) parts.push('Rule of 55');

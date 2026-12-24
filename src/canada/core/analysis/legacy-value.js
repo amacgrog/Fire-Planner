@@ -10,5 +10,10 @@ import { afterTaxEstate } from './estate.js';
     return displayValueOf('real', ctx.inputs.inflation, afterTaxEstate(pricingContextFor(ctx), sim), last.year, last.cumFactor);
   }
 
+  // The further clause of the answer: none in Canada (the final return already taxes what is left).
+  export function legacyExtra() {
+    return '';
+  }
+
   export const LEGACY_PHRASE = (x) =>
     `the after-tax estate is about ${x} in today's dollars, after tax on the RRSP/RRIF and gains at the last death, and probate`;

@@ -22,7 +22,7 @@
     {
       key: 'convert',
       label: 'Should I do Roth conversions?',
-      fields: ['trad401kA', 'trad401kB', 'tradIraA', 'tradIraB', 'ssMonthlyA', 'ssMonthlyB', 'ssSurvivorMonthlyFra'],
+      fields: ['trad401kA', 'trad401kB', 'tradIraA', 'tradIraB', 'ssMonthlyA', 'ssMonthlyB', 'ssSurvivorMonthlyFra', 'heirsTaxPct'],
       critical: ['stateTax', 'rothIraBasisA', 'rothIraBasisB'],
       feature: 'rothConvEnabled',
       couples: false,
@@ -60,7 +60,7 @@
     {
       key: 'legacy',
       label: 'What I leave behind',
-      fields: ['lifeExpectancyA', 'lifeExpectancyB', 'homeValue', 'trad401kA', 'trad401kB', 'tradIraA', 'tradIraB'],
+      fields: ['lifeExpectancyA', 'lifeExpectancyB', 'homeValue', 'trad401kA', 'trad401kB', 'tradIraA', 'tradIraB', 'heirsTaxPct'],
       critical: ['stateTax'],
       feature: null,
       couples: false,
@@ -89,7 +89,7 @@
     rate: ['mortgageRate', 'matchA', 'matchB', 'buyClosingPct', 'profitSharingPctA', 'profitSharingPctB'],
     share: [
       'basisRatio', 'survivorSpendingPct', 'buyDownPct', 'roth401kBasisPctA', 'roth401kBasisPctB',
-      'k401PctA', 'k401PctB', 'iraPctA', 'iraPctB', 'megaPctA', 'megaPctB',
+      'k401PctA', 'k401PctB', 'iraPctA', 'iraPctB', 'megaPctA', 'megaPctB', 'heirsTaxPct',
     ],
   };
   export const IMPACT_BOUNDS = {
@@ -97,6 +97,7 @@
     buyTerm: [1, 40],
     profitSharingPctA: [0, 25],
     profitSharingPctB: [0, 25],
+    heirsTaxPct: [0, 50],
   };
   export const NO_FIGURE = ['ssStartAgeA', 'ssStartAgeB'];
   export const CHOICE_ESTIMATE_IDS = ['stateTax'];

@@ -141,10 +141,10 @@ import { compact, money } from './numbers.js';
   }
 
   // The estate / end-value answer; `phrase` is the country's LEGACY_PHRASE (it takes the compact figure), `scale` the plan's
-  // ageScale.
-  export function legacyAnswerText(phrase, value, scale, depletedAge) {
+  // ageScale, `extra` the country's further clause (legacyExtra; '' for none), left out when the money runs out.
+  export function legacyAnswerText(phrase, value, scale, depletedAge, extra = '') {
     const runOut = depletedAge ? ` The investments run out at ${scaledAgeText(scale, depletedAge)}.` : '';
-    return `At ${endAgeText(scale)}, ${phrase(compact(value))}.${runOut}`;
+    return `At ${endAgeText(scale)}, ${phrase(compact(value))}${depletedAge ? '' : extra}.${runOut}`;
   }
 
   // One tested change as { what, result }. `move` is { key, label, patch, verdict, fixes, gain }; `baseVerdict` is the plan's

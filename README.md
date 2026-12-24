@@ -304,6 +304,9 @@ keep separate data; use scenario export and import to move a plan between copies
   inside the window and keeps a later start only when the plan lasts at least as long and leaves more after-tax money at the end.
   A year whose income before any withdrawal is already over the planned IRMAA tier stays under the next tier instead.
   The Thorough search then also refines the conversion plan one age at a time, keeping a change only when it never ends worse.
+- An optional "Plan for heirs" box (off by default), with the income-tax rate your heirs would pay on inherited 401(k)s and IRAs: every
+  plan choice (the cliff plan, conversions, the Plan optimizer, claiming ages) then aims at what they keep, and the automatic plan never
+  leaves them less, on its own assumptions, than with the box off.
 - An optional tax-aware withdrawal order: the cliff plan also picks years to draw traditional money before taxable,
   and, on separate returns, whose accounts to draw first.
 - A Roth conversion bracket search card that shows the after-tax end value at each bracket, and with no conversions
@@ -324,6 +327,10 @@ keep separate data; use scenario export and import to move a plan between copies
   shapes, not one best reserve. They show the result against your current plan in today's dollars, and one Apply sets
   that setting and stores the plan together (one Undo step). A history search can take up to a minute, shows its progress and
   can be stopped. An applied history plan is used only while your inputs are unchanged; it is not used under a market scenario.
+  On the after-tax end value goal, a "Search deeper" box (off by default) then improves the plan found a few years at a time: which
+  years stay under a line, how much each year converts, and which accounts are drawn first. It offers the improved plan only when it
+  survives at least as many market histories, with a middle and a worst-10% result about as good or better, and never one that spends less
+  over the plan on your own assumptions. Stop keeps the plan found before it.
 
 ## Canada planner
 

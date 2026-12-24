@@ -68,6 +68,7 @@ Related: [lists.md](lists.md), [module-system.md](module-system.md), [test-inven
   A v1 plan saved before `conv` (Batch 5 step 5b piece 3: its plan has exactly the nine earlier keys) is first migrated by
   `migrateStoredPlan` to a copy (envelope and plan) ending with `conv: null`; the raw input is never written, and a plan that
   already has `conv` keeps its identity.
+  "Search deeper" (`#planSearchDeeper`, V270) is a choice for the next search, not an input: it is never stored and is off after a reload.
   Only the plan card writes it (`src/us/ui/results/plan-optimizer.js`, which replaced the multi-lever card in V140): Apply stores a
   JSON copy of the found plan (one undo snapshot), Clear sets `null`. `madeFor` is
   `storedPlanFingerprint(state)` (`fnv1a32` of `normalizeState(state)`'s JSON without `storedPlan`, the two dismissal lists and `guidanceGoals`),
@@ -528,6 +529,14 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   scaled; brackets named by today's rate), the filing-status bubble's closing sentence and the `#rothConvBracket` bubble's
   sentence on bracket names; the method card's Taxes bullet, the footer note and a new first "Not modeled" item (other tax law
   changes). Tier A's shared partials say nothing about tax law and are unchanged.
+- **Plan for heirs (US).** `heirsEnabled` (default false) reveals `heirsTaxPct` (default 24, whole, 0 to 50; `clampHeirsTaxPct`
+  on typing and on load), after the Cliff plan box in the strategy group. The clamp and the wording (`heirsText`: the group status,
+  "Heirs at 24%"; `heirsValueNote` and `heirsOptimizerNote`: the line on the bracket, claiming and optimizer cards, drawn by `syncControls`) are in
+  `src/us/core/inputs/heirs.js`. The "What I leave behind" answer adds the figure after the heirs' tax (`legacyExtra`, through
+  `seam-legacyValue`; '' in Canada and while the box is off, and dropped when the money runs out or no tax is due). The print report adds a line
+  while it is on. The rate counts as an estimate for the conversion and legacy goals only while the box is on (a gated group). Both
+  keys are left out of `monteCarloSeed` and are in the two plan fingerprints only while the box is on. The engine side is in
+  [cliff-plan.md](cliff-plan.md), "Plan for heirs".
 - **Social Security benefit cut (US, feedback B2).** `ssBenefitCutPct` (default 0) and `ssBenefitCutStartYear` (default
   2033): a what-if cut of every Social Security benefit from January of a calendar year on, applied by the engine's
   `ssPaidShare` (engine.md). The input rules and the Trustees' preset constants (`SS_TRUSTEES_CUT_PCT`,

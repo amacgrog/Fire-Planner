@@ -13,7 +13,7 @@ import { getBondYears, getBondGlideYears, getBondDrawdownPct, getBondCapPct, bon
 import { guaranteedIncomeAt, fillReserveWindow, netReserveTarget } from '../withdrawals/reserve-size.js';
 import { runSourceFor, pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { MAGI_ITER_MAX, MAGI_ITER_TOL, PREMIUM_SAME_TOL } from './engine-state.js';
-import { afterTaxValue, fillEligible, fillPlanOf, lineFamily, nextIrmaaTier, NO_PLAN, NO_PLANS, planMet, underEligible, underPlanOf, yearPlanCandidates, planCandidateBetter, bracketCandidateBetter, greedyAccepts, refineTargets, keptBracketOf, leverPlanStands, leverPassStands, userBracketStands, samePlanShape, storedPlanVerdict, historyPlanVerdict, NO_THRESHOLDS, REACH_GROSS_UP, magiThresholds, lambdaEstimate, bridgeNeed } from '../cliff-plan/solver.js';
+import { afterTaxValue, fillEligible, fillPlanOf, lineFamily, nextIrmaaTier, NO_PLAN, NO_PLANS, planMet, underEligible, underPlanOf, yearPlanCandidates, planCandidateBetter, heirsCheckTakes, bracketCandidateBetter, greedyAccepts, refineTargets, keptBracketOf, leverPlanStands, leverPassStands, userBracketStands, samePlanShape, storedPlanVerdict, historyPlanVerdict, NO_THRESHOLDS, REACH_GROSS_UP, magiThresholds, lambdaEstimate, bridgeNeed } from '../cliff-plan/solver.js';
 import { historyPlanFingerprint } from '../cliff-plan/plan-fingerprint.js';
 import { BRACKET_CANDIDATES, HISTORY_OBJECTIVE_IDS, PLAN_LEVERS, PLAN_LINE_IDS, lineNameOf, makePlan, orderPhasesOf, phaseOf } from '../cliff-plan/plan-shape.js';
 import { filingRow, taxYearOf } from '../tax/federal-rules.js';
@@ -107,6 +107,19 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
   }
   // A sized year's row label when the year could not carry its target and converted the bracket fill (the refinement sweep reads it).
   const CONV_FELL_CHOICE = 'the bracket conversion (target not reachable this year)';
+  // Whether a conversion trial's own run left a line target of its `conv` unreachable (plan 2026-12-17-no-fallen-line-targets.md):
+  // some row's age holds a line (`{ id, ret, side }`) and the row's convChoice is CONV_FELL_CHOICE (its kept pass converted the
+  // plain bracket fill). Such a trial is never accepted (the pass's walk, its all-none candidate and the refinement sweep's trialAt),
+  // so no returned plan names a line its year does not follow; dropping the entry afterwards would not do: a fallen year is not the
+  // plain year (the per-pass resolution converges at another MAGI point), so the plan's measure would change. No run: reads the rows.
+  // `skip(age, target)` (Search deeper; null: none) exempts a year.
+  export function lineFell(conv, sim, skip = null) {
+    for (const r of sim.rows) {
+      const t = conv[r.age];
+      if (t != null && typeof t === 'object' && r.convChoice === CONV_FELL_CHOICE && (skip === null || !skip(r.age, t))) return true;
+    }
+    return false;
+  }
   // Batch 5 step 5b piece 3: a sized year's row label for its conversion target ('none', 'b10'..'b35' or a line { id, ret, side }).
   function convChoiceOf(target) {
     if (target === 'none') return 'no conversion (tax-aware)';
@@ -3926,18 +3939,6 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         const r = runSourceFor(ctxFor(planMode, plan, ins));
         return runProjection(r.ctx, { mode: r.mode, source: r.source, retireAgeA: ins.retireAgeA, retireAgeB: ins.retireAgeB });
       };
-    // Whether a conversion trial's own run left a line target of its `conv` unreachable (plan 2026-12-17-no-fallen-line-targets.md):
-    // some row's age holds a line (`{ id, ret, side }`) and the row's convChoice is CONV_FELL_CHOICE (its kept pass converted the
-    // plain bracket fill). Such a trial is never accepted (the pass's walk, its all-none candidate and the refinement sweep's trialAt),
-    // so no returned plan names a line its year does not follow; dropping the entry afterwards would not do: a fallen year is not the
-    // plain year (the per-pass resolution converges at another MAGI point), so the plan's measure would change. No run: reads the rows.
-    const lineFell = (conv, sim) => {
-      for (const r of sim.rows) {
-        const t = conv[r.age];
-        if (t != null && typeof t === 'object' && r.convChoice === CONV_FELL_CHOICE) return true;
-      }
-      return false;
-    };
     // The cliff plan ranks and reports through the registry's endValue and lifetimeCost (priced with runCtx, as before). It names
     // endValue explicitly; step 4 passes the saved objective here.
     // cost: lifetime tax plus healthcare in today's dollars (the sum tests/solver_scan.js takes); a settled row adds its return's
@@ -4696,7 +4697,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         keptIndex: cands.indexOf(best),
         brackets,
         keptBracket,
-        searched: search || (!applies && !sizes),
+        // Plan for heirs: the never-worse check (below) runs in the searched pass only, so a light plan is never final while the box is on.
+        searched: search || (!applies && !sizes && !inputs.heirsEnabled),
       },
     };
     if (sized !== null) out.report.sized = sized;
@@ -4704,6 +4706,31 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       out.report.keptOrderPhases = best.orderPhases;
       out.report.keptSplits = best.splits ? Object.keys(best.splits).length : 0;
       if (track !== null) out.report.leverTrack = track;
+    }
+    // Plan for heirs, the never-worse check (plan 2026-12-24-heirs.md): the search is not exhaustive, so ranking at the heirs' rate can end
+    // lower at that rate than the plan made with the box off. The automatic planning (never the light pass, Optimize's trials, which pass a
+    // `mult`, [1, 1, 1] included, or the nested conversions-off planning, sizing false) also plans with the box off, measures that plan
+    // here with one `apply` run, and takes it when this one runs out or first draws on the house earlier, or when that one does neither and
+    // ends more than $1 higher. The report is then that planning's, copied, with its kept entries at this measure (keptMeasure reads
+    // them) and `heirsCheck`. The other planning gets no memo of the caller's (they are per inputs) and no stored plan, so both guards
+    // below judge against the final automatic plan.
+    if (inputs.heirsEnabled && search && sizing && mult === null && objective === 'endValue') {
+      ctx.stats.plan.heirsChecks++;
+      const alt = computeCliffPlan(newRunContext({ inputs: { ...inputs, storedPlan: null, heirsEnabled: false }, taxYear: ctx.taxYear, taxFactors: null, plan: null, planMode: 'off', overrides: ctx.overrides, stats: ctx.stats, test: ctx.test }), { levers, startSearch, refine }),
+        p = alt.plan,
+        m = measure(p.family, p.intents, run('apply', p), p.orders, p.splits, p.conv);
+      if (heirsCheckTakes(m, best)) {
+        const reprice = (e) => ({ ...e, depletedAge: m.depletedAge, homeDrawAge: m.homeDrawAge, value: m.value, cost: m.cost }),
+          r = alt.report;
+        best = m;
+        out.plan = p;
+        out.report = {
+          ...r,
+          candidates: r.candidates.map((e, i) => (i === r.keptIndex ? reprice(e) : e)),
+          brackets: r.brackets.map((e) => (e.bracket === r.keptBracket ? reprice(e) : e)),
+          heirsCheck: { used: true },
+        };
+      }
     }
     // The stored plan as a guarded candidate (Batch 5 step 4a, spec 4.3): one `apply` run of it, measured as every candidate,
     // against the automatic best, both scored on the stored plan's own objective (the automatic best's score derived from its
