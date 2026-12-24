@@ -1,7 +1,10 @@
 # The cliff plan with guardrails on (US): design
 
-Date: 2026-12-24. Status: **draft, waiting for the owner's decisions below. No code.** V271's note under the plan summary already tells the
-user about the problem; this is the fix.
+Date: 2026-12-24. Status: **built in US V272.** The owner chose the rule (decision 1) on 2026-12-24; decisions 2 and 3 were built as recommended,
+without an explicit answer. V271's note under the plan summary told the user about the problem; this is the fix.
+
+Checked on fresh households (`src/` against the commit before): guardrails on, 273 plans, 9 spend less and each lasts longer or draws on the house
+later, none runs out earlier or leaves less; guardrails off, 277 plans and reports identical; planning time no slower.
 
 ## The problem
 

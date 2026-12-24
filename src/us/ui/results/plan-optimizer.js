@@ -594,7 +594,7 @@ import { render } from './render.js';
       textEl.textContent = text;
       return;
     }
-    const reason = stored.reason === 'depletes' ? ' (it runs out earlier)' : stored.reason === 'home' ? ' (it draws on home equity earlier)' : stored.reason === 'score' ? ' (it scores lower)' : '';
+    const reason = stored.reason === 'depletes' ? ' (it runs out earlier)' : stored.reason === 'home' ? ' (it draws on home equity earlier)' : stored.reason === 'score' ? ' (it scores lower)' : stored.reason === 'spending' ? ' (it spends less over your lifetime than having no cliff plan)' : '';
     textEl.textContent = stale
       ? `Your applied plan was computed for different inputs and no longer beats the automatic plan, which is in use. Re-run Optimize.${reason}`
       : `Your applied plan does not beat the automatic plan on these inputs, which is in use. Re-run Optimize.${reason}`;

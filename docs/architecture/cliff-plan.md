@@ -178,8 +178,14 @@ Related: [magi-iteration.md](magi-iteration.md), [engine.md](engine.md), [us-hea
   report, sim)` marks the last two ("not followed at 63 in this projection") when given the plan's own run; the ACA goal answer names only the
   `cliffChoice` years and tells of the `'missed'` ones apart. With Guyton-Klinger guardrails on, `guardrailNoteText` (`src/us/ui/results/guardrail-note.js`)
   adds a caveat under the summary (`#cliffPlanGuardrailNote`) and in the Plan optimizer (`#planOptimizerGuardrailNote`), with the lifetime spending given up
-  against no cliff plan from 1% of it (one extra run, never in the light render). Known gap: the automatic plan and Optimize can still win by triggering
-  a spending cut; Search deeper refuses that.
+  against no cliff plan from 1% of it and why the plan was picked all the same (one extra run, never in the light render).
+  **The guardrails rule (V272; `src/us/core/cliff-plan/spend-floor.js`; spec `docs/superpowers/specs/2026-12-24-guardrails-plan-spending-design.md`).** A plan
+  could win by triggering guardrail spending cuts. So with guardrails on, `computeCliffPlan` finds a floor, the plan-off run's `lifetimeSpending` at the user's
+  settings, and `measure` marks a run more than $1 under it `spendsLess: true` (absent otherwise; report entries and `keptMeasure` carry it). Every
+  rank reads it through `spendRank` after the two ages and before the score: `planCandidateBetter`, `bracketCandidateBetter`, `greedyAccepts`,
+  `bracketEvenBest`, `heirsCheckTakes`, `storedPlanVerdict` (reason `'spending'`) and Optimize's `rankBetter`. A new rank must too. A marked plan therefore wins only
+  by lasting longer or drawing on the house later. The nested plannings and Optimize's trials get the floor through the `spendFloor` option (null: no
+  rule). `historyPlanVerdict` and the history goals' own ranks do not use it. Guardrails off: the floor is null and nothing changes.
   Where the kept bracket shows: `cliffPlanSummary` adds a conversion clause once the search has run with other brackets to try
   (`report.searched && report.brackets.length > 1`; none while it is pending, and it follows "no steering helps this plan" too):
   "Conversions: the cliff plan uses the 24% bracket, not your 22%, within your conversion ages." or "Conversions: your 22%

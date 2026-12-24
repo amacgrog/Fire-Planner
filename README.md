@@ -301,7 +301,8 @@ keep separate data; use scenario export and import to move a plan between copies
   turning a run of over-the-cliff conversions off at once, or not converting at all (judged as the planner would plan the household with conversions off, its stay-unders and withdrawal order included); it keeps a choice only when the
   projection does not run out sooner. The plan search can also turn a year's conversion off when that helps over the whole run.
   The plan's line in "More results" marks a planned year the projection does not carry out, and says so when it counts on Medicaid. With
-  guardrails on, a note there and on the Plan optimizer says the plan can differ from the one with them off, and how much less it spends over life.
+  guardrails on, a note there and on the Plan optimizer says the plan can differ from the one with them off. A plan that spends less over life than having no cliff plan
+  is not picked, unless it makes the money last longer (or puts off drawing on the house); the note then says how much less.
   A conversion start-age search (Off / Quick / Thorough, Quick by default) also tries starting the conversions at later ages
   inside the window and keeps a later start only when the plan lasts at least as long and leaves more after-tax money at the end.
   A year whose income before any withdrawal is already over the planned IRMAA tier stays under the next tier instead.

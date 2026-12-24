@@ -1,5 +1,6 @@
 // Per-year cliff solver: MAGI thresholds, lambda estimate, candidates, after-tax value
 
+import { spendRank } from './spend-floor.js';
 import { NO_DEPENDENTS, dependentsInYear, qualifyingChildCount } from '../../../shared/core/inputs/lists.js';
 import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js';
 import { acaHouseholdSize, fplForHousehold } from '../healthcare/aca.js';
@@ -154,6 +155,8 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
   // which is the value for endValue) by more than $1 decides both ways, then fewer intents. The running best starts at no
   // steering, so the kept family never depletes or first draws on the house earlier than it, by construction (the automatic
   // plan's strict chaining; Optimize's bracketEvenBest ranks depletion before the home draw, unchanged).
+  // With guardrails on, a measure marked `spendsLess` (spend-floor.js: less lifetime spending than with no cliff plan) loses to an unmarked
+  // one with the same two ages, before the score; every rank below does the same (spendRank).
   export function planCandidateBetter(a, b) {
     const late = (x) => (x == null ? Infinity : x);
     const ad = late(a.depletedAge),
@@ -162,6 +165,8 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
       bh = late(b.homeDrawAge);
     if (ad < bd || ah < bh) return false;
     if (ad > bd || ah > bh) return true;
+    const sr = spendRank(a, b);
+    if (sr !== 0) return sr > 0;
     if (a.score > b.score + 1) return true;
     if (b.score > a.score + 1) return false;
     return a.n < b.n;
@@ -171,7 +176,10 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
   export function heirsCheckTakes(alt, best) {
     const late = (x) => (x === null ? Infinity : x),
       earlier = (a, b) => late(a.depletedAge) < late(b.depletedAge) || late(a.homeDrawAge) < late(b.homeDrawAge);
-    return earlier(best, alt) || (!earlier(alt, best) && alt.score > best.score + 1);
+    if (earlier(best, alt)) return true;
+    if (earlier(alt, best)) return false;
+    const sr = spendRank(alt, best);
+    return sr !== 0 ? sr > 0 : alt.score > best.score + 1;
   }
   // The bracket search's rank (Batch 5 step 3a, spec A3, owner decisions 9 and 14): `c` replaces the running best only when it
   // depletes no earlier and first draws on home equity no earlier (null: never, the latest for both); then it wins when it
@@ -184,6 +192,8 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
       bh = best.homeDrawAge === null ? Infinity : best.homeDrawAge;
     if (cd < bd || ch < bh) return false;
     if (cd > bd || ch > bh) return true;
+    const sr = spendRank(c, best);
+    if (sr !== 0) return sr > 0;
     return c.score > best.score + Math.max(1, 0.001 * Math.abs(best.score));
   }
   // The whole-run pass's acceptance (Batch 5 step 5b piece 3, revision 2, spec B0.11.3 step 3): a trial `m` (the pass's current plan
@@ -195,7 +205,9 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
       mh = m.homeDrawAge === null ? Infinity : m.homeDrawAge,
       ch = cur.homeDrawAge === null ? Infinity : cur.homeDrawAge;
     if (md < cd || mh < ch) return false;
-    return md > cd || mh > ch || m.score > cur.score + 1;
+    if (md > cd || mh > ch) return true;
+    const sr = spendRank(m, cur);
+    return sr !== 0 ? sr > 0 : m.score > cur.score + 1;
   }
   // load-time: freezes a literal array; reads nothing
   // The refinement sweep's ladder of flat targets (plan 2026-12-16-conversion-refine-sweep.md); each passes plan-shape's convTargetOk.
@@ -243,7 +255,9 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
       top = -Infinity;
     for (const e of entries) if (late(e.depletedAge) > dep) dep = late(e.depletedAge);
     for (const e of entries) if (late(e.depletedAge) === dep && late(e.homeDrawAge) > home) home = late(e.homeDrawAge);
-    const group = entries.filter((e) => late(e.depletedAge) === dep && late(e.homeDrawAge) === home);
+    const atAges = entries.filter((e) => late(e.depletedAge) === dep && late(e.homeDrawAge) === home),
+      full = atAges.filter((e) => !e.spendsLess),
+      group = full.length ? full : atAges;
     for (const e of group) if (e.score > top) top = e.score;
     const tol = Math.max(1, 0.001 * Math.abs(top)),
       tied = group.filter((e) => !(top - e.score > tol));
@@ -310,7 +324,8 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
   // `{ depletedAge, homeDrawAge, score }`, both scored on the stored plan's objective. 'depletes' / 'home' when the stored plan
   // runs out / first draws on home equity earlier (null: never, the latest), checked in that order; 'better' when it is later
   // on either, or scores higher by more than max($1, 0.1% of its own |score|); 'score' when the automatic plan scores higher by
-  // more than that; else 'tie' (which keeps the stored plan, the user's applied choice).
+  // more than that; else 'tie' (which keeps the stored plan, the user's applied choice). On equal ages the guardrails rule comes before the
+  // score: 'spending' when only the stored plan is marked `spendsLess`, 'better' when only the automatic one is.
   export function storedPlanVerdict(stored, auto) {
     const sd = stored.depletedAge === null ? Infinity : stored.depletedAge,
       ad = auto.depletedAge === null ? Infinity : auto.depletedAge,
@@ -319,6 +334,8 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
     if (sd < ad) return 'depletes';
     if (sh < ah) return 'home';
     if (sd > ad || sh > ah) return 'better';
+    const sr = spendRank(stored, auto);
+    if (sr !== 0) return sr > 0 ? 'better' : 'spending';
     const tol = Math.max(1, 0.001 * Math.abs(stored.score));
     if (stored.score > auto.score + tol) return 'better';
     if (auto.score > stored.score + tol) return 'score';

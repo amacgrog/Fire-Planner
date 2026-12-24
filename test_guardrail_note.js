@@ -1,6 +1,6 @@
 // UI check (CI: `npm run test:ui`, not `npm test`) of the guardrails note (V271; src/us/ui/results/guardrail-note.js): shown under the
 // cliff plan's summary and in the Plan optimizer's result with Guyton-Klinger guardrails on, gone with them off; dimmed, not redrawn, by the
-// light render; the spending figure; 390 px. The household is tests/unit/helpers/scan-grid.mjs's early ACA single (TX) at life 100.
+// light render; no spending figure (the plan may not spend less, spend-floor.js); 390 px. The household is tests/unit/helpers/scan-grid.mjs's early ACA single (TX) at life 100.
 //   node test_guardrail_note.js
 const { chromium } = require('playwright');
 const path = require('path');
@@ -22,7 +22,12 @@ const HOUSEHOLD = {
   trad401kA: 1200000, trad401kB: 0, rothIraA: 100000, rothIraB: 0, roth401kA: 0, roth401kB: 0, rothIraBasisA: 0, rothIraBasisB: 0,
   cliffGuardEnabled: true, withdrawalMixEnabled: false, guardrailsEnabled: true,
 };
-const NOTE = /^Guardrails are on\. They change your spending as the plan runs, so the best plan here can differ from the one you'd get with them off\. A higher end value can partly come from spending less along the way\.( This plan spends about \$[\d,]+,000 less over your lifetime than having no cliff plan \(today's dollars\)\.)?$/;
+const NOTE = /^Guardrails are on\. They change your spending as the plan runs, so the best plan here can differ from the one you'd get with them off\. A plan isn't picked if it spends less over your lifetime than having no cliff plan, unless it makes the money last longer\.$/;
+// This household's plan before the rule (V271): it leaves more at the end by spending about $430,000 less over life.
+const OLD_PLAN = {
+  intents: {}, family: 'none', bracket: 22, bracketFrom: 22, orders: null, splits: null, levers: null, mult: null, orderPhases: null,
+  conv: { 56: 'b24', 57: 'b24', 58: 'b22', 59: 'b24', 60: 'b24', 62: 'b24' },
+};
 const note = (page, id) => page.evaluate((i) => { const el = document.getElementById(i); return el && !el.hidden ? el.textContent : ''; }, id);
 
 (async () => {
@@ -41,8 +46,19 @@ const note = (page, id) => page.evaluate((i) => { const el = document.getElement
 
   const first = await note(page, 'cliffPlanGuardrailNote');
   ok('on: the note sits under the plan summary', NOTE.test(first), first);
-  ok('on: the plan under test spends less, so the figure shows', / spends about \$/.test(first), first);
   ok('on: directly after the summary line', await page.evaluate(() => document.getElementById('cliffPlanSummary').nextElementSibling.id === 'cliffPlanGuardrailNote'));
+
+  // That plan, applied earlier: not used, and the card says why.
+  const applied = (plan) => page.evaluate((p) => {
+    window.__test_editState((s) => { s.storedPlan = p; });
+    const f = document.getElementById('spending'); // the same amount again: a render over the new plan
+    for (const t of ['input', 'change']) f.dispatchEvent(new Event(t, { bubbles: true }));
+    window.__test_flushRender();
+    return document.getElementById('planOptimizerStatusText').textContent;
+  }, plan);
+  const status = await applied({ v: 1, plan: OLD_PLAN, objective: 'endValue', mult: null, madeFor: 'x', taxYear: 2026, summary: { gain: 100, success: { hist: [0.9, null], mc: [0.8, 0.85] } } });
+  ok('an applied plan that spends less is not used, with the reason', status.endsWith(' (it spends less over your lifetime than having no cliff plan)'), status);
+  await applied(null);
 
   // The light render leaves the text and dims it; the deferred pass redraws it.
   const light = await page.evaluate(() => {

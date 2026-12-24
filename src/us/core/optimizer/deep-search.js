@@ -1,11 +1,11 @@
 // Search deeper (spec 2026-12-23-deep-search-design.md): Optimize's plan improved a few years at a time, offered only when market history does not object
 
-import { pct } from '../../../shared/core/format/numbers.js';
 import { drainSteps } from '../../../shared/core/analysis/spending-room.js';
 import { HIST } from '../../../shared/core/projection/historical-data.js';
 import { newRunContext } from '../../../shared/core/projection/run-context.js';
 import { runSourceFor, pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { makePlan, orderPhasesOf } from '../cliff-plan/plan-shape.js';
+import { lifetimeSpending } from '../cliff-plan/spend-floor.js';
 import { bracketCandidateBetter, greedyAccepts, refineTargets } from '../cliff-plan/solver.js';
 import { conversionsInPlan, convExempt, lineFell, runProjection } from '../projection/run-projection.js';
 import { projectionYearsOf, historyOutcomeSteps, statsOf } from './history-rank.js';
@@ -32,12 +32,6 @@ const HISTORY_SLACK = 0.001;
 export function historyHolds(deep, opt) {
   const holds = (k) => deep[k] >= opt[k] - HISTORY_SLACK * Math.abs(opt[k]);
   return deep.n > 0 && deep.survived >= opt.survived && holds('median') && holds('worst10');
-}
-
-// The spending a run pays for over life, in today's dollars (the guardrails' cuts are in it; tax, healthcare and housing are not).
-export function lifetimeSpending(inputs, sim) {
-  const infl = pct(inputs.inflation);
-  return sim.rows.reduce((s, r) => s + r.baseSpend / Math.pow(1 + infl, r.year), 0);
 }
 
 // How many start years of the market data hold the whole plan (0: the history check cannot run, so nor can the deeper search).

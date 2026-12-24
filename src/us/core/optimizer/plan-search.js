@@ -4,6 +4,7 @@ import { newRunContext } from '../../../shared/core/projection/run-context.js';
 import { runSourceFor, pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { computeCliffPlan, conversionsInPlan, runProjection } from '../projection/run-projection.js';
 import { MULT_GRID, HISTORY_OBJECTIVE_IDS, PLAN_LEVERS, isValidStoredPlan, phaseOf } from '../cliff-plan/plan-shape.js';
+import { spendFloorOf, spendRank, spendsUnder } from '../cliff-plan/spend-floor.js';
 import { historyPlanFingerprint } from '../cliff-plan/plan-fingerprint.js';
 import { storedPlanVerdict, historyPlanVerdict } from '../cliff-plan/solver.js';
 import { US_OBJECTIVES, gainInTodaysDollars, objectiveById } from './objectives.js';
@@ -13,7 +14,12 @@ import { drainSteps } from '../../../shared/core/analysis/spending-room.js';
 const MAX_PASSES = 3;
 
 const late = (x) => (x === null ? Infinity : x);
-const pick = (m) => ({ depletedAge: m.depletedAge, homeDrawAge: m.homeDrawAge, score: m.score, value: m.value, cost: m.cost });
+// A measure with the guardrails mark (spend-floor.js) when it has one; the field is absent otherwise.
+function marked(m, spendsLess) {
+  if (spendsLess) m.spendsLess = true;
+  return m;
+}
+const pick = (m) => marked({ depletedAge: m.depletedAge, homeDrawAge: m.homeDrawAge, score: m.score, value: m.value, cost: m.cost }, m.spendsLess);
 
 // Batch 5 step 5 (spec section 4): how many of the best distinct unsized trials Optimize re-plans with the sizing pass on (k: the
 // largest of 1, 2, 3 within Optimize's +40% gate against cf22985 on the gap households, B0.11.5; the notes have the timings).
@@ -29,11 +35,12 @@ function scored(byCost, depletedAge, homeDrawAge, value, cost) {
 // with byCost false).
 export function keptMeasure(byCost, report) {
   const k = report.brackets.find((b) => b.bracket === report.keptBracket);
-  return scored(byCost, k.depletedAge, k.homeDrawAge, k.value, k.cost);
+  return marked(scored(byCost, k.depletedAge, k.homeDrawAge, k.value, k.cost), k.spendsLess);
 }
 
 // The candidates' rank (spec 4.5): a candidate that depletes or first draws on the house earlier than the automatic plan
-// (`ref`, candidate 0) never wins; then the later depletion, then the later first home draw (null: never, the latest), then
+// (`ref`, candidate 0) never wins; then the later depletion, then the later first home draw (null: never, the latest), then, with
+// guardrails on, one that does not spend less over life than no cliff plan (spend-floor.js), then
 // the score higher by more than max($1, 0.1% of the best's |score|). Only a strict win replaces the best.
 function rankBetter(c, best, ref) {
   const cd = late(c.depletedAge),
@@ -44,6 +51,8 @@ function rankBetter(c, best, ref) {
   if (bd < late(ref.depletedAge) || bh < late(ref.homeDrawAge)) return true;
   if (cd !== bd) return cd > bd;
   if (ch !== bh) return ch > bh;
+  const sr = spendRank(c, best);
+  if (sr !== 0) return sr > 0;
   return c.score > best.score + Math.max(1, 0.001 * Math.abs(best.score));
 }
 
@@ -89,15 +98,20 @@ export function* optimizePlanSteps(ctx, { objective = 'endValue', levers = PLAN_
     },
     measureOn = (ins, sim) => {
       const priceCtx = ins === inputs ? copyCtx : pricingContextFor(ctxOver(ins, 'off', null));
-      return scored(byCost, sim.depletedAge, sim.homeDrawAge, US_OBJECTIVES.endValue.value(priceCtx, sim), US_OBJECTIVES.lifetimeCost.value(priceCtx, sim));
+      return marked(scored(byCost, sim.depletedAge, sim.homeDrawAge, US_OBJECTIVES.endValue.value(priceCtx, sim), US_OBJECTIVES.lifetimeCost.value(priceCtx, sim)), spendsUnder(ins, sim, floor));
     };
   // one memo of the nested conversions-off plannings per working copy (computeCliffPlan's noConvMemo); the seam switches it off
   const noConvMemo = ctx.test.noConvMemoOff ? null : new Map();
+  // one spending floor for every planning and run (null with guardrails off, or with the cliff plan off: nothing is planned)
+  const floor = !inputs.cliffGuardEnabled ? null : spendFloorOf(inputs, () => {
+    const run = runSourceFor(ctxOver(inputs, 'off', null));
+    return runProjection(run.ctx, { mode: run.mode, source: run.source, retireAgeA: inputs.retireAgeA, retireAgeB: inputs.retireAgeB });
+  });
   let plannings = 0;
   const plan = function* (ins, opts) {
     plannings++;
     yield { kind: 'plan-next' };
-    const out = computeCliffPlan(ctxOver(ins, 'off', null), { ...opts, noConvMemo });
+    const out = computeCliffPlan(ctxOver(ins, 'off', null), { ...opts, noConvMemo, spendFloor: floor });
     yield { kind: 'step' };
     return out;
   };
@@ -123,7 +137,7 @@ export function* optimizePlanSteps(ctx, { objective = 'endValue', levers = PLAN_
     } else {
       const spByCost = objectiveById(sp.objective) === US_OBJECTIVES.lifetimeCost,
         own = (x) => (spByCost ? (x.cost === 0 ? 0 : -x.cost) : x.value);
-      reason = storedPlanVerdict({ depletedAge: m.depletedAge, homeDrawAge: m.homeDrawAge, score: own(m) }, { depletedAge: base.depletedAge, homeDrawAge: base.homeDrawAge, score: own(base) });
+      reason = storedPlanVerdict({ depletedAge: m.depletedAge, homeDrawAge: m.homeDrawAge, score: own(m), spendsLess: m.spendsLess }, { depletedAge: base.depletedAge, homeDrawAge: base.homeDrawAge, score: own(base), spendsLess: base.spendsLess });
     }
     current = { plan: sp.plan, inUse: reason === 'better' || reason === 'tie' || reason === 'kept', reason, ...m, sim };
   }
@@ -193,6 +207,8 @@ export function* optimizePlanSteps(ctx, { objective = 'endValue', levers = PLAN_
       const ah = late(a.homeDrawAge),
         bh = late(b.homeDrawAge);
       if (ah !== bh) return ah > bh ? -1 : 1;
+      const sr = spendRank(a, b);
+      if (sr !== 0) return sr > 0 ? -1 : 1;
       if (a.score !== b.score) return a.score > b.score ? -1 : 1;
       return 0;
     });

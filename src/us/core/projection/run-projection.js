@@ -14,6 +14,7 @@ import { guaranteedIncomeAt, fillReserveWindow, netReserveTarget } from '../with
 import { runSourceFor, pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { MAGI_ITER_MAX, MAGI_ITER_TOL, PREMIUM_SAME_TOL } from './engine-state.js';
 import { afterTaxValue, fillEligible, fillPlanOf, lineFamily, nextIrmaaTier, NO_PLAN, NO_PLANS, planMet, underEligible, underPlanOf, yearPlanCandidates, planCandidateBetter, heirsCheckTakes, bracketCandidateBetter, greedyAccepts, refineTargets, keptBracketOf, leverPlanStands, leverPassStands, userBracketStands, samePlanShape, storedPlanVerdict, historyPlanVerdict, NO_THRESHOLDS, REACH_GROSS_UP, magiThresholds, lambdaEstimate, bridgeNeed } from '../cliff-plan/solver.js';
+import { spendFloorOf, spendsUnder } from '../cliff-plan/spend-floor.js';
 import { historyPlanFingerprint } from '../cliff-plan/plan-fingerprint.js';
 import { BRACKET_CANDIDATES, HISTORY_OBJECTIVE_IDS, PLAN_LEVERS, PLAN_LINE_IDS, lineNameOf, makePlan, orderPhasesOf, phaseOf } from '../cliff-plan/plan-shape.js';
 import { filingRow, taxYearOf } from '../tax/federal-rules.js';
@@ -3939,7 +3940,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
   // '0' for no levers, else 'o' and / or 's'), each value computeCliffPlan's return.
   // The refinement sweep (plan 2026-12-16-conversion-refine-sweep.md): `refine` (default null: REFINE_QUICK with a Quick start
   // search, REFINE_THOROUGH with a Thorough one; tests pass true or false) runs the sweep at the end of the start search (below).
-  export function computeCliffPlan(ctx, { search = true, mult = null, objective = 'endValue', rankEvenly = false, tieBracket = null, offMemo = null, levers = null, sizing = true, startSearch = null, noConvMemo = null, refine = null } = {}) {
+  // `spendFloor` (default: found here with one plan-off run at the user's settings; null with guardrails off): the lifetime spending a plan
+  // must reach not to be marked `spendsLess` (spend-floor.js). Optimize and the nested plannings pass theirs, so all are held to one floor.
+  export function computeCliffPlan(ctx, { search = true, mult = null, objective = 'endValue', rankEvenly = false, tieBracket = null, offMemo = null, levers = null, sizing = true, startSearch = null, noConvMemo = null, refine = null, spendFloor = undefined } = {}) {
     const inputs = ctx.inputs;
     if (!inputs.cliffGuardEnabled) return { plan: null, report: null };
     const lev = levers && (levers.order || levers.split) ? levers : levers === null && inputs.withdrawalMixEnabled ? PLAN_LEVERS : null;
@@ -3954,6 +3957,10 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         const r = runSourceFor(ctxFor(planMode, plan, ins));
         return runProjection(r.ctx, { mode: r.mode, source: r.source, retireAgeA: ins.retireAgeA, retireAgeB: ins.retireAgeB });
       };
+    // The guardrails rule (spec 2026-12-24-guardrails-plan-spending-design.md); the floor's run serves the user bracket's `off` measure too.
+    let offSim = null;
+    const offRun = () => offSim || (offSim = run('off', null)),
+      floor = spendFloor === undefined ? spendFloorOf(inputs, offRun) : spendFloor;
     // The cliff plan ranks and reports through the registry's endValue and lifetimeCost (priced with runCtx, as before). It names
     // endValue explicitly; step 4 passes the saved objective here.
     // cost: lifetime tax plus healthcare in today's dollars (the sum tests/solver_scan.js takes); a settled row adds its return's
@@ -3969,7 +3976,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         no = orders ? Object.keys(orders).length : 0,
         ns = splits ? Object.keys(splits).length : 0,
         nc = conv ? Object.keys(conv).length : 0;
-      return { family, intents, orders: no ? orders : null, orderPhases: no ? orderPhasesOf(ctx, orders) : null, splits: ns ? splits : null, conv: nc ? conv : null, ni, n: ni + no + ns + nc, depletedAge: sim.depletedAge, homeDrawAge: sim.homeDrawAge, value, cost, score: byCost ? (cost === 0 ? 0 : -cost) : value };
+      const m = { family, intents, orders: no ? orders : null, orderPhases: no ? orderPhasesOf(ctx, orders) : null, splits: ns ? splits : null, conv: nc ? conv : null, ni, n: ni + no + ns + nc, depletedAge: sim.depletedAge, homeDrawAge: sim.homeDrawAge, value, cost, score: byCost ? (cost === 0 ? 0 : -cost) : value };
+      if (spendsUnder(inputs, sim, floor)) m.spendsLess = true; // absent otherwise, so nothing changes with guardrails off
+      return m;
     };
     // Today's selection for one bracket: `held` is null for the user's bracket (today's runs: `choose` and `off` with no plan,
     // the family subsets through `apply` on a plan carrying the user's own bracket, which resolves to the setting, so every
@@ -3983,6 +3992,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     // `offMemo` (null: none) and the stage-0 memo `stage0Memo` (null: none): the kept bracket and its selection, the kept best,
     // the reported candidates and bracket entries, and whether some bracket's lever `choose` recorded a split (`split`: the
     // order-only track runs only then, Task 8).
+    // A report entry or a verdict's side copied from measure `m`, with its guardrails mark when it has one.
+    const withMark = (m, e) => (m.spendsLess ? { ...e, spendsLess: true } : e);
     const automatic = (lev, offMemo, stage0Memo) => {
       let split = false;
       const select = (bracket, held) => {
@@ -4000,7 +4011,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           // offMemo, a bracket's off measure is computed once and reused.
           let off = offMemo ? offMemo.get(bracket) : undefined;
           if (off === undefined) {
-            off = measure('none', {}, fams.size ? run('off', held) : chosen);
+            off = measure('none', {}, fams.size ? (held === null ? offRun() : run('off', held)) : chosen);
             if (offMemo) offMemo.set(bracket, off);
           }
           const c0 = [off];
@@ -4070,7 +4081,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           if (planCandidateBetter(c, sel.best)) sel.best = c;
         }
       };
-      const entry = (bracket, s) => ({ bracket, family: s.best.family, intents: s.best.ni, depletedAge: s.best.depletedAge, homeDrawAge: s.best.homeDrawAge, value: s.best.value, cost: s.best.cost, score: s.best.score });
+      const entry = (bracket, s) => withMark(s.best, { bracket, family: s.best.family, intents: s.best.ni, depletedAge: s.best.depletedAge, homeDrawAge: s.best.homeDrawAge, value: s.best.value, cost: s.best.cost, score: s.best.score });
       // Candidate 0, the user's bracket, is today's plan; keptBracketOf keeps a bracket over every bracket's best (each other
       // bracket replacing the running best only on a strict win; with rankEvenly, bracketEvenBest once all are in).
       const sels = new Map([[from, select(from, null)]]);
@@ -4347,7 +4358,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         let res = noConvMemo ? noConvMemo.get(key) : undefined;
         if (res === undefined) {
           const offCtx = newRunContext({ inputs: { ...inputs, storedPlan: null, rothConvEnabled: false }, taxYear: ctx.taxYear, taxFactors: null, plan: null, planMode: 'off', overrides: ctx.overrides, stats: ctx.stats, test: ctx.test });
-          res = computeCliffPlan(offCtx, { search: false, objective, levers: levOpt, sizing: false, startSearch: 'off' });
+          res = computeCliffPlan(offCtx, { search: false, objective, levers: levOpt, sizing: false, startSearch: 'off', spendFloor: floor });
           if (noConvMemo) noConvMemo.set(key, res);
         }
         return res;
@@ -4731,11 +4742,11 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     // below judge against the final automatic plan.
     if (inputs.heirsEnabled && search && sizing && mult === null && objective === 'endValue') {
       ctx.stats.plan.heirsChecks++;
-      const alt = computeCliffPlan(newRunContext({ inputs: { ...inputs, storedPlan: null, heirsEnabled: false }, taxYear: ctx.taxYear, taxFactors: null, plan: null, planMode: 'off', overrides: ctx.overrides, stats: ctx.stats, test: ctx.test }), { levers, startSearch, refine }),
+      const alt = computeCliffPlan(newRunContext({ inputs: { ...inputs, storedPlan: null, heirsEnabled: false }, taxYear: ctx.taxYear, taxFactors: null, plan: null, planMode: 'off', overrides: ctx.overrides, stats: ctx.stats, test: ctx.test }), { levers, startSearch, refine, spendFloor: floor }),
         p = alt.plan,
         m = measure(p.family, p.intents, run('apply', p), p.orders, p.splits, p.conv);
       if (heirsCheckTakes(m, best)) {
-        const reprice = (e) => ({ ...e, depletedAge: m.depletedAge, homeDrawAge: m.homeDrawAge, value: m.value, cost: m.cost }),
+        const reprice = ({ spendsLess, ...e }) => withMark(m, { ...e, depletedAge: m.depletedAge, homeDrawAge: m.homeDrawAge, value: m.value, cost: m.cost }),
           r = alt.report;
         best = m;
         out.plan = p;
@@ -4772,7 +4783,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       const spByCost = objectiveById(sp.objective) === US_OBJECTIVES.lifetimeCost,
         scoreOf = (m) => (spByCost ? (m.cost === 0 ? 0 : -m.cost) : m.value),
         mine = measure(sp.plan.family, sp.plan.intents, run('apply', sp.plan)),
-        reason = storedPlanVerdict({ depletedAge: mine.depletedAge, homeDrawAge: mine.homeDrawAge, score: scoreOf(mine) }, { depletedAge: best.depletedAge, homeDrawAge: best.homeDrawAge, score: scoreOf(best) }),
+        reason = storedPlanVerdict({ depletedAge: mine.depletedAge, homeDrawAge: mine.homeDrawAge, score: scoreOf(mine), spendsLess: mine.spendsLess }, { depletedAge: best.depletedAge, homeDrawAge: best.homeDrawAge, score: scoreOf(best), spendsLess: best.spendsLess }),
         used = reason === 'better' || reason === 'tie';
       out.report.stored = { used, reason, depletedAge: mine.depletedAge, homeDrawAge: mine.homeDrawAge, value: mine.value, cost: mine.cost, bracketHonoured: sp.plan.bracketFrom === from, converts: conversionsInPlan(inputs) };
       if (used) out.plan = sp.plan;
