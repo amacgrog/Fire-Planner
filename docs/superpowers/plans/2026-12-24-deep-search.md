@@ -1,7 +1,7 @@
 # Search deeper: implementation plan (US)
 
 Spec: [2026-12-23-deep-search-design.md](../specs/2026-12-23-deep-search-design.md), approved 2026-12-24. Status: **reviewed 2026-12-24 (at the end); the owner gave the
-go-ahead to build, but one question is open first: guardrails (below).** One branch, one PR, from `main` after "Plan for heirs" ([2026-12-24-heirs.md](2026-12-24-heirs.md)) merges.
+go-ahead to build, and settled guardrails (below).** One branch, one PR, started on top of `claude/plan-for-heirs` ([2026-12-24-heirs.md](2026-12-24-heirs.md)); its PR opens against `main` once that one merges.
 
 **Goal:** a "Search deeper" checkbox on the Plan optimizer card. It improves Optimize's plan a few years at a time and offers the result only if it does no worse in market
 history. With the box off, the search finds today's plans exactly.
@@ -20,9 +20,9 @@ ran out, and `outcome` (`'better'`, `'none'` or `'history'`, refused by the chec
 When the polish stands, the result also gets `winner: 'search'`, `report: null` and the plan's own `mult`. Otherwise the card would offer nothing whenever Optimize alone found nothing, or an
 applied plan was in use (8 of 22 improved households in the review's sample).
 
-**Open question: guardrails.** With Guyton-Klinger guardrails on, a plan that pays more tax in one year can trigger a lasting 10% spending cut, and the end value rises because the household
+**Guardrails (settled by the owner, 2026-12-24: "Yes reject. The deep search shouldn't account for guardrails.").** A trial that wins by triggering spending cuts is refused. With Guyton-Klinger guardrails on, a plan that pays more tax in one year can trigger a lasting 10% spending cut, and the end value rises because the household
 spends less. In the review's 40 households, 23 of 36 improved plans spent less (typically 2.5%, at most 15%), and only 6 of 40 were better, passed the check and kept spending. Optimize does
-this today (20 of the 25 it improves). With guardrails off it never happened. Recommended: refuse a trial whose lifetime spending is lower than Optimize's plan's.
+this today (20 of the 25 it improves). With guardrails off it never happened. So a trial whose lifetime spending is lower than Optimize's plan's is refused.
 
 **Details that would go wrong silently:**
 
@@ -99,7 +99,7 @@ Each task is one commit and ends green on its own tests.
 | Offered plans that run out or draw on the home earlier than Optimize's | 0 |
 | Whole wait in a desktop browser, 90th percentile | 45 s |
 | Search with the box off: plan, gain, time | same plan and gain; time within noise |
-| Offered plans that spend less over life than Optimize's | 0 (if the owner agrees) |
+| Offered plans that spend less over life than Optimize's | 0 |
 | Number snapshots | no change |
 
 ## Stop and ask
