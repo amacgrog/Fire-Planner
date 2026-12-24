@@ -37,8 +37,9 @@ import { render } from './render.js';
   // snapshot's JSON), as liveMemo and keyMemo: an in-place edit changes the JSON, so neither goes stale.
   const historyKeyMemo = { raw: null, year: null, key: null };
   const snapshotMemo = { raw: null, hash: null };
-  // The running history search ({ gen, key, state, copy, ranking, budget, it, planNext, parked, result, t0 }) or null; `gen` tells
-  // a live timer from a stale one. Assigned only in this module.
+  // The running sliced search or null: { gen, keyOf, key, state, copy, it, line, finish, planNext, parked, result, t0 } and its kind's own
+  // fields (a history search's: ranking, budget). `gen` tells a live timer from a stale one; `keyOf(raw)` is what the search is made for (`key`
+  // at its start), `line(step)` the progress text and `finish(job)` draws the result. Assigned only in this module.
   let job = null;
   let jobGen = 0;
   // What the card's own history Search passes besides the ranking (tests only: __test_setHistorySearchOpts). Assigned only here.
@@ -593,24 +594,24 @@ import { render } from './render.js';
   }
   // A changed state object or key drops the job and clears the progress line (every render, and each slice). `raw`: as historyKey's.
   function dropStaleJob(raw) {
-    if (job !== null && (state !== job.state || historyKey(raw) !== job.key)) endJob('');
+    if (job !== null && (state !== job.state || job.keyOf(raw) !== job.key)) endJob('');
   }
 
-  // Starts a history search on `ranking` for the live inputs (D21: on a JSON copy taken now, so an in-place write between slices
-  // is never read; the key check drops the job when the live inputs change). `opts`: historySearchSteps' budget, reRank, fields and bonds.
+  // Starts a sliced search for the live inputs (D21: on a JSON copy taken now, so an in-place write between slices is never read; the
+  // key check drops the job when the live inputs change). `it(copy)` makes its generator; `rest`: the job's other fields.
   // Under the test hold the job starts no timer and waits for __test_flushHistorySearch.
-  function startHistorySearch(ranking, opts = {}) {
+  function startJob({ keyOf, it, text, ...rest }) {
     if (job !== null) endJob('');
     const copy = JSON.parse(JSON.stringify(state));
     jobGen++;
     job = {
+      ...rest,
       gen: jobGen,
-      key: historyKey(),
+      keyOf,
+      key: keyOf(),
       state,
       copy,
-      ranking,
-      budget: opts.budget === undefined ? HISTORY_BUDGET : opts.budget,
-      it: historySearchSteps(storeRunContext(copy), { ranking, ...opts }),
+      it: it(copy),
       planNext: false,
       parked: false,
       result: null,
@@ -619,8 +620,20 @@ import { render } from './render.js';
     document.getElementById('planOptimizerResult').hidden = true;
     document.getElementById('planOptimizerSearchBtn').disabled = true;
     renderGoalControls();
-    paintProgress('Checking plans…', true);
+    paintProgress(text, true);
     arm(job.gen);
+  }
+  // A history search on `ranking`. `opts`: historySearchSteps' budget, reRank, fields and bonds.
+  function startHistorySearch(ranking, opts = {}) {
+    startJob({
+      keyOf: historyKey,
+      it: (copy) => historySearchSteps(storeRunContext(copy), { ranking, ...opts }),
+      text: 'Checking plans…',
+      line: (x) => `Checking ${x.done} of about ${x.estimate} plans…`,
+      finish: finishHistorySearch,
+      ranking,
+      budget: opts.budget === undefined ? HISTORY_BUDGET : opts.budget,
+    });
   }
   function arm(g) {
     if (!guidanceHeld()) setTimeout(() => step(g), 0);
@@ -638,7 +651,7 @@ import { render } from './render.js';
       return;
     }
     if (job.result !== null) {
-      finishHistorySearch();
+      job.finish(job);
       return;
     }
     const t0 = performance.now();
@@ -652,7 +665,7 @@ import { render } from './render.js';
       if (r.done) {
         job.result = r.value;
         paintProgress('Finishing…', false);
-        if (sync) finishHistorySearch();
+        if (sync) job.finish(job);
         else arm(g);
         return;
       }
@@ -664,14 +677,13 @@ import { render } from './render.js';
       last = r.value;
       if (!sync && (planning || performance.now() - t0 >= SLICE_MS)) break;
     }
-    if (last !== null) paintProgress(`Checking ${last.done} of about ${last.estimate} plans…`, true);
+    if (last !== null) paintProgress(job.line(last), true);
     arm(g);
   }
   // The finished search: the Monte Carlo rates of the winner and of what runs now, both on candidate 0's seed, then the result
   // stored (lastPlanSearch, made for the job's key) and drawn.
-  function finishHistorySearch() {
-    const j = job,
-      r = j.result;
+  function finishHistorySearch(j) {
+    const r = j.result;
     let rates = null;
     if (r.status === 'ok') {
       const base = { ...j.copy, storedPlan: null },
