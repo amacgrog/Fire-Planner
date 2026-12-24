@@ -162,3 +162,26 @@ hash is compared after the build:
 |---|---:|---:|---:|
 | Today's pricing | 96 | $85,641 | 1.3 / 4.3 / 12.1 |
 | Heirs' rate 24% | 86 | $52,472 | 1.4 / 4.5 / 13.1 |
+
+## Task 3: the scan (2026-12-24)
+
+`node tests/deep_search_scan.mjs`, 160 households, Quick start ages, the shipped bond settings. "Offered" passes the history check. Every offered plan was measured again by its
+own runs.
+
+| | Polish better | **Offered** | Typical gain over Optimize | 90th percentile | Offered, by over 0.5% |
+|---|---:|---:|---:|---:|---:|
+| Today's pricing, guardrails off | 88 | **55** | 0.57% | 3.8% | 29 |
+| 24%, guardrails off | 84 | **66** | 0.53% | 3.3% | 35 |
+| 12%, guardrails off | 63 | 37 | 0.32% | 2.3% | 8 |
+| Today's pricing, guardrails on | 113 | 73 | 0.83% | 7.7% | 53 |
+| 24%, guardrails on | 111 | 66 | 0.88% | 6.5% | 45 |
+| 12%, guardrails on | 94 | 47 | 0.91% | 12.1% | 28 |
+
+In all six: 0 offered plans run out or draw on the home earlier, 0 spend less, 0 name a year they don't follow, 0 can't be saved, 0 gain figures are off. With guardrails
+11 to 14 of the offered plans spend more than Optimize's.
+
+Offered plans' lifetime tax plus healthcare rises about as often as it falls (today's pricing, guardrails off: up in 24, down in 31, typically $6,073 lower; at 24% up in 36,
+down in 30, typically $1,749 higher).
+
+Runs: about 400 typical, 1,000 to 1,200 at the 90th percentile. The 2,500 limit stopped 1 of 160 at each rate with guardrails off, none with them on. Seconds for Optimize, polish and check
+together, plain Node with other work on the machine: 2.6 to 6.9 typical, 9.5 to 19.9 at the 90th percentile, 52 at most. The browser wait is Task 5's.
