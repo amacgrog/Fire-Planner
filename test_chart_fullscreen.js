@@ -53,8 +53,10 @@ async function doubleTap(page, p) {
 }
 
 // A finger at each share: the readout is inside the chart, clear of the finger, and gone on release.
+// Neighbours in the list are over 40 px apart: two quick touches closer than that are a double-tap in full screen (chart-toolbar.js,
+// DOUBLE_TAP_MOVE), which hides the key and redraws the chart under the next touch. 0.47 then 0.53 failed that way on a fast machine.
 async function checkTouch(t, tag, id) {
-  for (const share of [0.03, 0.3, 0.47, 0.53, 0.7, 0.97]) {
+  for (const share of [0.03, 0.53, 0.3, 0.7, 0.47, 0.97]) {
     const p = await plotPoint(t.page, share);
     await t.touch('touchStart', [p]);
     const o = await readout(t.page, id);
