@@ -327,6 +327,9 @@ keep separate data; use scenario export and import to move a plan between copies
   shapes, not one best reserve. They show the result against your current plan in today's dollars, and one Apply sets
   that setting and stores the plan together (one Undo step). A history search can take up to a minute, shows its progress and
   can be stopped. An applied history plan is used only while your inputs are unchanged; it is not used under a market scenario.
+  On the after-tax end value goal, a "Search deeper" box (off by default) then improves the plan found a few years at a time: which
+  years stay under a line, how much each year converts, and which accounts are drawn first. It offers the improved plan only when it
+  survives as many market histories with no worse a middle or bad result, never one that spends less over the plan, and Stop keeps the plan found before it.
 
 ## Canada planner
 

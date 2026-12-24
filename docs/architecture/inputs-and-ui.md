@@ -68,6 +68,7 @@ Related: [lists.md](lists.md), [module-system.md](module-system.md), [test-inven
   A v1 plan saved before `conv` (Batch 5 step 5b piece 3: its plan has exactly the nine earlier keys) is first migrated by
   `migrateStoredPlan` to a copy (envelope and plan) ending with `conv: null`; the raw input is never written, and a plan that
   already has `conv` keeps its identity.
+  "Search deeper" (`#planSearchDeeper`, V270) is a choice for the next search, not an input: it is never stored and is off after a reload.
   Only the plan card writes it (`src/us/ui/results/plan-optimizer.js`, which replaced the multi-lever card in V140): Apply stores a
   JSON copy of the found plan (one undo snapshot), Clear sets `null`. `madeFor` is
   `storedPlanFingerprint(state)` (`fnv1a32` of `normalizeState(state)`'s JSON without `storedPlan`, the two dismissal lists and `guidanceGoals`),

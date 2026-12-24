@@ -349,6 +349,12 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   leaving plans, fingerprints and the Monte Carlo seed alone, a stored plan across on / a new rate / off, the answer's clause, the goals' gate.
 - `tests/heirs_scan.mjs` (not in `npm test`): random households (`tests/helpers/random-households.mjs`) with the box on against off at
   five rates: worse, earlier and better counts, and the planning time.
+- `tests/unit/us/deep-search.test.js` (Vitest, US, in `npm test`; 143 checks): Search deeper's engine: the refusals (spending, unmet
+  stay-unders, `lineFell`), `historyHolds` by hand, the result's shape, the run budget, Optimize's own result unchanged.
+- `tests/deep_search_scan.mjs` (not in `npm test`): Search deeper on 160 random households (`--shard K/N`, `--guardrails`, `--rates now,24,12`;
+  `--sum <files>` adds shards up): how many plans are offered, the gains, the wait, and every offered plan measured again by its own runs.
+- `test_plan_optimizer_deeper.js` (US, root UI script): the "Search deeper" box: shown for the end-value goal only, the phases, Stop, each
+  outcome's sentence, Apply and Undo, a stale result, and the box off giving the plain search.
 - `tests/unit/us/ss-benefit-cut.test.js` (Vitest, US, in `npm test`; feedback B2, 58 checks) — the Social Security benefit
   cut: 22% from 2030 pays 24,000 before and 18,720 (24,000 x 78%, no inflation) from 2030; the rows before the cut equal the
   uncut run's; a cut from year 0 is row for row the run of a benefit entered at 1,560 a month (so taxable Social Security,
