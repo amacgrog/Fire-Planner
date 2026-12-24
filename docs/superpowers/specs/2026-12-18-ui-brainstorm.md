@@ -18,18 +18,21 @@ What was not checked: no real phone or touch device, no screen reader, no measur
 ## Quick wins (CSS or copy only, under a day each)
 
 ### Q1. Fix the landing page's stale Canada copy
+- **Status**: Done: UI quick wins (US V253, Canada V118).
 - **Now**: `index.html:45-46` says "Federal + Ontario/BC taxes" and tags "Ontario & BC"; the Canada planner's province select lists ten provinces. Line 50 says "bond-ladder bucket strategy", which the planner itself calls a bond reserve. (`shots/landing-desk.png`)
 - **Change**: "Federal + provincial tax (10 provinces)", tag "10 provinces", "bond reserve".
 - **Why**: a Canadian outside Ontario or BC reads the landing page and leaves. This is the first trust signal on the hosted site.
 - **Effort**: 10 minutes. **Risk**: none (the landing page has no badge; README unaffected).
 
 ### Q2. Round the chart axis ticks
+- **Status**: Done: UI quick wins (US V253, Canada V118).
 - **Now**: the y axis divides the range into equal parts (`src/shared/ui/charts/projection-chart.js:46`, `:58`), so labels read $1.2M / $2.3M / $3.5M / $4.6M / $5.8M, $44.5K / $89K / $133.4K / $177.9K / $222.4K on cash flow, and $869.9K / $245.1K / $69K on the log scale (`shots/us-desk-05-chart-0.png`, `-1.png`, `-3.png`). The x axis shows ages 48, 58, 67, 77, 86, 96, 105.
 - **Change**: a "nice number" tick step (1 / 2 / 2.5 / 5 x 10^n) on linear axes, decade ticks ($10K, $100K, $1M, $10M) on log, and age ticks on multiples of 5 or 10.
 - **Why**: people read a chart by its gridlines ("when do we cross $2M?"). Odd labels make every reading an interpolation.
 - **Effort**: half a day (JS in the chart modules, not CSS; listed here because it is small and self-contained). **Risk**: snapshot baselines for every chart view change; the print report embeds the chart image. The same helper should serve the cash-flow and market-scenario mini charts so they do not drift.
 
 ### Q3. One colour rule for the historical success figure
+- **Status**: Done: UI quick wins (US V253, Canada V118).
 - **Now**: the same 87% is pink-red on the Historical view's tile (`shots/us-desk-05-chart-1.png`), amber on the "More results" tile (`shots/us-desk-09-card-moreResultsCard.png`), and the verdict card beside it says "Comfortable" with a green border.
 - **Change**: one threshold function shared by both tiles and the verdict border (for example green at or above the Comfortable line, amber between, red below), with the thresholds stated in the tile's info bubble.
 - **Why**: a red 87% next to a green "Comfortable" makes the person doubt both.
@@ -43,11 +46,13 @@ What was not checked: no real phone or touch device, no screen reader, no measur
 - **Effort**: 2-3 hours. **Risk**: snapshot; check the 1100 px and 520 px breakpoints (`styles.css:245-247`) and the withdrawal-rate input inside two tiles, which is a typed field with its own render path.
 
 ### Q5. Stop the "Current filing status" buttons wrapping to three lines
+- **Status**: Done: PR 1 of the UI series (2026-12-19).
 - **Now**: the MFJ / "Two single filers" choice sits in the 116 px input column, so the second button wraps to three lines (`shots/us-desk-06-dark-first.png`, lower left; `src/us/index.html:43`).
 - **Change**: put this field in the block layout the income-type choice already uses (`style="display:block"` at `src/us/index.html:57`), preferably as a `.field-block` class.
 - **Effort**: 15 minutes. **Risk**: snapshot only. Check 390 px width.
 
 ### Q6. Do not land on an empty sidebar when a category has only closed groups
+- **Status**: Done: PR 1 of the UI series (2026-12-19); the input rail then replaced the category pills.
 - **Now**: clicking "Advanced" shows one collapsed heading and a blank panel (`shots/us-desk-03-sidebar-advanced.png`).
 - **Change**: when the active category filter leaves a single group, open it (or open every group in a category of three or fewer).
 - **Why**: the pill reads as a navigation target; an empty result reads as broken.
@@ -94,12 +99,14 @@ What was not checked: no real phone or touch device, no screen reader, no measur
 - **Effort**: 2-3 hours. **Risk**: snapshot; legend text is also used in the expanded and print views.
 
 ### Q13. Replace the inline styles on result cards with classes
+- **Status**: Open; on the roadmap (`docs/roadmap.md`, "Open work").
 - **Now**: 53 inline styles in the US shell, 9 in Canada; the plan-optimizer and claiming cards are styled almost entirely inline (`src/us/index.html:291-335`), which is why the stylesheet needs `!important` overrides (`styles.css:186-190`).
 - **Change**: `.card-summary`, `.card-lede`, `.card-actions`, `.card-note` classes; no visual change intended.
 - **Why**: not user-visible by itself, but every later restyle (Q4, M3, M6) is cheaper and the two planners stop drifting.
 - **Effort**: half a day. **Risk**: must be pixel-identical: leave the snapshot baselines untouched and treat any diff as a bug (checklist item 6). No badge bump if truly invisible.
 
 ### Q14. A small type and radius scale
+- **Status**: Open; on the roadmap (`docs/roadmap.md`, "Open work").
 - **Now**: 33 font sizes and 13 radii (see "design system" above). Sidebar descriptors are .72-.76 rem (about 11.5-12 px) in the hint grey.
 - **Change**: define `--fs-1..6` and `--r-1..4` tokens and map the existing values onto the nearest step; raise the smallest step to .78 rem.
 - **Why**: the audience skews 40-60 and reads long descriptors; 11.5 px grey text is the most common thing on the page.
@@ -108,68 +115,80 @@ What was not checked: no real phone or touch device, no screen reader, no measur
 ## Medium (layout or component changes)
 
 ### M1. Phone: collapse the top bar to one row
+- **Status**: Done (US V261, Canada V126): one row and the ⋯ menu.
 - **Now**: at 390 px the top bar wraps to four rows and takes about 215 px; with the status bar, banner and tabs the first input starts near y=530 of 844, and on the Dashboard tab the verdict starts at y=500 (`shots/us-phone-01-first.png`, `shots/us-phone-03-dashboard-first.png`). A collapse button exists but starts expanded.
 - **Change**: one row: mark, title, Undo, and a "⋯" menu holding Dark, Print report, Export CSV, Reset and the dollar mode. "Get started" lives in the first-run banner only.
 - **Why**: on a phone the planner's first screen is all controls and no plan.
 - **Effort**: 1-2 days. **Risk**: `.topbar` is `position:relative` under 820 px (`styles.css:246`) and `--topbar-h` / `--mobile-sticky-h` feed sticky offsets: measure after the change and scroll-test with a real wheel or touch gesture. The undo panel has its own phone positioning (`styles.css:9`). Many root UI scripts click these buttons by id; keep the ids.
 
 ### M2. Phone: open on the Dashboard once the plan is the user's own
+- **Status**: Done with the input rail (US V257, Canada V122): the phone always opens on the dashboard.
 - **Now**: the phone always opens on Inputs (`src/us/index.html:30-31`), so a returning user sees the Scenarios group, not their verdict.
 - **Change**: if the autosave holds a real plan, open on Dashboard; first-run stays on Inputs (or on the example card of Q8).
 - **Effort**: 2 hours. **Risk**: tests that assume the Inputs tab at load on a phone viewport (`test_mobile_category_rail.js`).
 
 ### M3. Sidebar order and density: put the plan's core first
+- **Status**: Done in part: the input rail's sections replaced the sidebar order. Open: the two partners side by side.
 - **Now**: the sidebar opens with Scenarios (empty for a new user), then Tax filing status with a federal-rate what-if, before age, income or spending (`shots/us-desk-01-first.png`; `src/us/index.html:36-50`). A partner's block in Retirement contributions is eight controls, repeated for B (`src/us/index.html:79-94`).
 - **Change**: (a) order the groups Timeline, Income, Spending, Assets, Housing, then tax and the rest; move Scenarios to the bottom or to the top bar next to Undo. (b) In two-partner groups, show A and B as two columns of one row at desktop width (label once, two inputs), which halves the height of Income, Contributions, Social Security and the pre-start block. (c) Move the federal-rate what-if into the Advanced category.
 - **Why**: the fields that move the answer most (the guidance card's own ranking says ages, income, spending, balances) are currently below a what-if most people never touch.
 - **Effort**: (a) and (c) half a day; (b) 2-3 days. **Risk**: (b) touches `.field`'s 116 px grid and `[data-partner-b]` hiding for single plans; the money fields keep `class="money"` and their parsing; field search, the review walk and "Go to the field" scroll to fields by id, so ids must not change. Group order is part of the print report and snapshot.
 
 ### M4. Show collapsed-group summaries as the navigation
+- **Status**: Replaced by the input rail (one section shown at a time, US V257, Canada V122).
 - **Now**: closed groups already carry a one-line state ("$100K each · 3%/yr growth", `shots/us-desk-03-sidebar-income.png`), but most groups start open, so the sidebar is one long scroll and the summaries are rarely seen.
 - **Change**: start with only Timeline, Income, Spending and Assets open; everything else closed with its summary, and an "is-on" green dot for features that are active. Add "Expand all / Collapse all".
 - **Why**: a closed sidebar that reads as a one-screen summary of the plan is both an overview and an index.
 - **Effort**: 1 day. **Risk**: many root UI scripts type into fields in groups that are open today; a hidden element makes a Playwright action wait 30 s (CLAUDE.md, Commands), so the scripts need an "open all groups" helper first. Remember the open state per browser, not in the plan.
 
 ### M5. Year table: freeze the age columns and show the right-hand cut
+- **Status**: Open; on the roadmap (`docs/roadmap.md`, "Open work").
 - **Now**: "Selected retirement timeline" is wider than its card at 1440 px (the last header is cut at "LOA", `shots/us-desk-02-full.png`) and on a phone only three columns show with no hint that it scrolls (`shots/us-phone-04-dashboard-full.png`).
 - **Change**: sticky first column(s) inside `.table-wrap`, a fade on the scrolling edge, and on phones a compact default (Age, Status, Total, Spending) with "All columns" as a toggle.
 - **Why**: the table is where people check a specific year ("what do we have at 62?"); losing the age while scrolling sideways defeats it.
 - **Effort**: 1 day. **Risk**: sticky columns need the scroller to be `.table-wrap` itself (it is: `overflow:auto`, `styles.css:236`) and an opaque cell background in both themes; the claiming grid already does this (`styles.css:235`). Verify with a real horizontal scroll gesture.
 
 ### M6. One card header pattern, with a status line when closed
+- **Status**: Done: the tool shelf's state lines (US V258, Canada V123).
 - **Now**: the analysis cards are bare `<details>` with a native triangle (`shots/us-desk-02-full.png`): "When to claim Social Security", "Plan optimizer", "Market scenario", "Cash flow diagram" give no hint of what is inside or whether anything is applied, while "More results" uses a different caret on the right.
 - **Change**: a shared summary row: title, a one-line state on the right ("Claiming at 67 / 67 · best found: 70 / 67", "No plan applied", "Scenario off", "4 more figures"), and the same chevron as the sidebar groups.
 - **Why**: the cards hold the planner's most valuable answers and currently look like footnotes.
 - **Effort**: 1-2 days (the state strings exist for the sidebar groups; the cards need their own). **Risk**: some states come from deferred jobs (claiming search, optimizer): show them only once measured, and tests reading them need `__test_flushClaimSearch()` / `__test_flushRender()`.
 
 ### M7. Chart toolbar: fewer rows, clearer grouping
+- **Status**: Done in part: Chart options folds the controls on the phone (US V261, Canada V126). Open: the desktop toolbar.
 - **Now**: the chart card has a view toggle, a sub-toggle (±1 yr / ±3 yrs / CAGR), a log-scale box, an x-axis toggle under the chart, a two-column note, and on Monte Carlo a four-line explanation above the chart (`shots/us-desk-05-chart-2.png`). On a phone the controls take more height than the chart (`shots/us-phone-04-dashboard-full.png`).
 - **Change**: keep the four views as tabs; move x-axis and log scale into a single "Options" popover; cut each view's lede to one sentence with the rest in an info bubble; drop the "Values shown in inflation-adjusted 2026 dollars" note in favour of a unit in the axis title ("2026 dollars").
 - **Effort**: 1-2 days. **Risk**: the toolbar has expanded-mode and phone-collapsed rules with `!important` (`styles.css:186-229`); chart preferences are persisted; `test_cash_flow_chart.js` and others click these buttons.
 
 ### M8. Historical view: show the distribution, not the spaghetti
+- **Status**: Open; on the roadmap (`docs/roadmap.md`, "Open work").
 - **Now**: roughly 40 overlapping teal lines and a handful of red ones (`shots/us-desk-05-chart-1.png`); the eye cannot tell where most outcomes sit, and red against teal is the only failure cue.
 - **Change**: draw survivors as a light band (10th-90th percentile) with the median, keep the failed paths as individual lines labelled by start year at their end ("1966", "1929"), dashed as well as red.
 - **Why**: the question is "which years broke the plan and when did the money run out". The labels answer it without hovering, which matters on touch.
 - **Effort**: 2 days. **Risk**: snapshot; the hover code (`chart-hover.js`) picks lines by start year.
 
 ### M9. Cash-flow chart palette and gap
+- **Status**: Open; on the roadmap (`docs/roadmap.md`, "Open work").
 - **Now**: eight series with blue wages, pink "from brokerage", purple "from traditional", green RMD, orange Social Security and a blue hatch (`shots/us-desk-05-chart-3.png`). Hue alone separates them, bars touch, and green/orange are a common confusion pair.
 - **Change**: group by kind: earned income in one blue, guaranteed income (Social Security, pension) in a second hue, and all portfolio draws as tints of a third; 1-2 px gaps between bars; legend ordered as the stack is drawn. Validate the set for the common colour-vision deficiencies and in dark mode.
 - **Why**: the story is "work, then the bridge from savings, then guaranteed income". Three families make that visible at a glance.
 - **Effort**: 1 day. **Risk**: the Sankey uses its own related colours; change both or they disagree. Snapshot and the printed report.
 
 ### M10. Chart colours from the CSS tokens
+- **Status**: Open; on the roadmap (`docs/roadmap.md`, "Open work").
 - **Now**: chart hex literals live in JS (`chart-colors.js:7-20`, `projection-chart.js:127-132`, `monte-carlo-chart.js:113`) apart from the stylesheet tokens; the marker greys `#475569` / `#0e7490` are the same in both themes and are low-contrast in dark (`shots/us-desk-06-dark-first.png`).
 - **Change**: read the series and marker colours from CSS custom properties once per theme change (`getComputedStyle`), with dark-mode values tuned separately.
 - **Effort**: 1 day. **Risk**: a `ui/` module-level initializer that computes needs the `// load-time:` comment or must run in a wiring function (CLAUDE.md, "Initializers"); read the properties in the draw path or on theme change instead.
 
 ### M11. Make the "example value" markers quieter and more useful
+- **Status**: Open; on the roadmap (`docs/roadmap.md`, "Open work").
 - **Now**: each untouched field gets an amber dot, and some an "Estimated ✓" chip beside the label (`shots/us-desk-03-sidebar-income.png`); with 25 of 48 fields flagged the sidebar is dotted amber throughout, and amber is also the warning colour.
 - **Change**: a per-group count in the summary ("3 example values"), a neutral outline on the input rather than a dot on the label, and a single "Confirm all in this group" action.
 - **Effort**: 1 day. **Risk**: confirming an estimate is an undoable edit (`applyEdit`), so a group confirm must be one entry; `test_guidance.js` and the review walk depend on `.is-default`.
 
 ### M12. Market scenario card: lay the result beside the controls
+- **Status**: Open; on the roadmap (`docs/roadmap.md`, "Open work").
 - **Now**: the card is one tall column: controls, then "The market" chart, then "Your portfolio" chart, then the outcome sentence, then "Run this scenario" at the very bottom (`shots/us-desk-09-card-marketScenarioCard.png`); the market chart's y axis reads "47.3×" and "0.0×".
 - **Change**: at desktop width, controls left and the two previews right, with the outcome sentence and the Run button pinned under the previews; nice ticks (Q2) and an index base of 1.0.
 - **Effort**: 1-2 days. **Risk**: `.ms-fields` is an auto-fit grid that must still collapse to one column at 390 px; `test_market_scenario.js`.
@@ -177,47 +196,55 @@ What was not checked: no real phone or touch device, no screen reader, no measur
 ## Bigger ideas (new visual features, onboarding, information architecture)
 
 ### B1. A "plan at a glance" timeline strip
+- **Status**: Open; on the roadmap (`docs/roadmap.md`, "Open work").
 - **Now**: the life events that define the plan (each retirement, the bridge years before 59½, Medicare at 65, Social Security or CPP/OAS start, mortgage payoff, RMD / RRIF start, a home purchase, the survivor year) are spread over sidebar fields and hint lines; the only visual trace is two dashed lines on the chart.
 - **Change**: a horizontal age strip under the verdict with labelled markers and shaded phases (working, bridge, guaranteed income), sharing the chart's x scale; clicking a marker scrolls to its field.
 - **Why**: early retirees plan in phases. Seeing "7 bridge years funded from the brokerage account, then Medicare, then Social Security at 67" is the mental model the rest of the page assumes.
 - **Effort**: 3-5 days. **Risk**: a new shared `ui/charts/` module with country names through the seam (`#country/ui/seam-*`); must fit 390 px without horizontal overflow; it is a light-render panel, so it must not run anything expensive.
 
 ### B2. Account balances as a stacked area view
+- **Status**: Open; on the roadmap (`docs/roadmap.md`, "Open work").
 - **Now**: the projection chart shows total assets only; the split by account (taxable, traditional, Roth, bonds, cash, home equity) is in the milestone table.
 - **Change**: a fifth chart view, "By account", stacked areas from the rows already computed.
 - **Why**: it shows the Roth conversion ladder, the bond reserve build and spend-down, and the traditional balance shrinking before RMDs, which are the planner's distinctive features and today are numbers in a table.
 - **Effort**: 3-4 days. **Risk**: palette shared with the cash-flow chart and Sankey (M9); the stale-dimming and deferred-render rules for a new view.
 
 ### B3. A tax and bracket view by year
+- **Status**: Open; on the roadmap (`docs/roadmap.md`, "Open work").
 - **Now**: taxes appear as one band in the cash-flow chart and columns in the CSV; the bracket the plan fills, the ACA line and the IRMAA tiers (US) or the OAS recovery threshold (Canada) are described in text.
 - **Change**: per-year taxable income or MAGI as bars against horizontal threshold lines for the brackets and cliffs, with conversions as a distinct segment.
 - **Why**: "am I under the ACA line in the bridge years, and how much room is left in the 12% bracket" is the core of early-retirement tax planning.
 - **Effort**: about a week; US and Canada differ and must not be ported blindly (CLAUDE.md, "US vs. Canada"). **Risk**: it needs per-year figures the rows may not expose; read rows only, and any new engine output follows the run-context rules.
 
 ### B4. Side-by-side scenario comparison as a first-class view
+- **Status**: Open; on the roadmap (`docs/roadmap.md`, "Open work").
 - **Now**: saved scenarios produce a comparison table and overlay chart, reached from a sidebar group that shows "No saved scenarios yet" (`shots/us-desk-01-first.png`).
 - **Change**: a "Compare" mode in the top bar: pick two or three scenarios, see their verdicts, headline tiles and lines side by side with differences highlighted, and a "Save this as…" prompt after a Try / Keep.
 - **Why**: the real decision is rarely one plan; it is "55 against 57" or "rent against buy".
 - **Effort**: 1-2 weeks. **Risk**: the comparison uses `withTemporaryState`; it must stay off the single write path for `state`.
 
 ### B5. A results-first onboarding flow
+- **Status**: Open; on the roadmap (`docs/roadmap.md`, "Open work").
 - **Now**: the wizard is a modal over a fully populated example dashboard (`shots/us-desk-10-wizard-1.png`); its result appears only after closing it.
 - **Change**: a full-page first-run flow of the same three steps with a live mini verdict and a small chart on the right that update as each number is typed, ending on "Here is your plan" with the top three guidance items.
 - **Why**: the moment a number the person typed moves the answer is the moment they trust the tool.
 - **Effort**: 1-2 weeks. **Risk**: the wizard is one undo group (`beginGroup` / `endGroup`); a live preview must render through the scheduler, not write state on its own; `test_wizard_accounts.js`.
 
 ### B6. Dashboard sections with a small sticky nav
+- **Status**: Done in part: the tool shelf (US V258, Canada V123) and the phone's Explore screen (US V262, Canada V127). Open: named sections.
 - **Now**: the dashboard is a single column of twelve or so blocks; the analysis cards sit between the chart and the table (`shots/us-desk-02-full.png`).
 - **Change**: three labelled sections, "Your plan" (verdict, tiles, chart, table), "Improve it" (moves, claiming, optimizer, conversions), "Stress it" (historical, Monte Carlo, market scenario), with anchor links in the status bar.
 - **Effort**: 3-5 days. **Risk**: the status bar is sticky and its height feeds other offsets; anchors need `scroll-margin-top` as `#mainChartCard` has (`styles.css:12`).
 
 ### B7. A "what changed" delta after each edit
+- **Status**: Open; on the roadmap (`docs/roadmap.md`, "Open work").
 - **Now**: after an edit the status bar flashes "Updated just now" in green and panels dim briefly; the person has to remember the previous figure.
 - **Change**: for a few seconds show the change on the verdict and tiles ("+$3K/yr room", "lasts 2 years longer"), using the undo history's before/after.
 - **Why**: sensitivity is what people are exploring; showing it removes the need to remember.
 - **Effort**: 3-4 days. **Risk**: the verdict and history figures arrive in the deferred pass and the 500 ms backtest; the delta must wait for them and tests need the flush hooks.
 
 ### B8. An accessible data table behind every chart
+- **Status**: Done in part: the touch readout (US V263, Canada V128). Open: the table.
 - **Now**: the charts are canvas with hover tooltips; there is no text alternative, and hover does not exist on touch.
 - **Change**: a "Show as table" toggle per chart view, and a tap-to-pin tooltip on touch.
 - **Effort**: 3-4 days. **Risk**: table width on phones (use M5's pattern).
