@@ -185,3 +185,6 @@ down in 30, typically $1,749 higher).
 
 Runs: about 400 typical, 1,000 to 1,200 at the 90th percentile. The 2,500 limit stopped 1 of 160 at each rate with guardrails off, none with them on. Seconds for Optimize, polish and check
 together, plain Node with other work on the machine: 2.6 to 6.9 typical, 9.5 to 19.9 at the 90th percentile, 52 at most. The browser wait is Task 5's.
+
+**Optimize with the box off:** the same result, to the last digit, in all 320 runs of Task 0's table (today's pricing and 24%). Time, both trees side by side on 80 of them: 210.6 s
+before, 204.3 s after; the median run took 1.1% longer.
