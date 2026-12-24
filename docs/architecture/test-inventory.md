@@ -1206,7 +1206,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   `FIELDS` and listed after the fields in the MCP schema.
 - `test_year_table.js` (root Playwright script, both planners at 1440 and 390 px; roadmap M5): the year table's age column stays at the
   left edge, on top and opaque in both themes under a real sideways wheel gesture, the right-edge fade shows only while columns are cut
-  off (at the start, not at the end, not when the card fits every column), and the page does not scroll sideways.
+  off (at the start, not at the end, not when the card fits every column), amounts over $10 million are in full, and the page does not scroll sideways. `tests/unit/shared/money-format.test.js` pins the format.
 - Row months (Months PR 2, US V224 / Canada V106; [lists.md](lists.md), "Row months"): `tests/unit/shared/row-months.test.js` (the
   `year-share.js` helpers and the normalizer keys), `tests/unit/shared/deposit-timing.test.js` (`windowDepositFraction`),
   `tests/unit/us/income-change-months.test.js` and `income-change-month-keys.test.js` (`basePayAt` / `basePayWhole` / `basePayMonths`, the

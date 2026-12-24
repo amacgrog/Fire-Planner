@@ -74,6 +74,11 @@ const frozen = (c) => Math.abs(c.left) < 1 && c.onTop && opaque(c.bg);
         await page.evaluate(() => { document.getElementById('timelineTableScroll').style.width = ''; });
         ok('6 the fade returns when they no longer do', await hasClass(page, 'more-right', true));
 
+        // Amounts of $10 million and more are written in full. The plan starts with a $12 million brokerage balance.
+        await page.evaluate(() => { const el = document.getElementById('taxable'); el.value = '12,345,678'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); window.__test_flushRender(); });
+        const cells = await page.evaluate(() => [...document.querySelectorAll('#projectionRows td')].map((c) => c.textContent).filter((t) => t.startsWith('$')));
+        ok('8 amounts over $10 million show in full', cells.some((t) => /^\$\d{2,3},\d{3},\d{3}$/.test(t)) && !cells.some((t) => /[KMB]$/.test(t)), cells.slice(0, 10));
+
         r = await read(page);
         ok('7 the page does not scroll sideways', !r.pageOverflow);
         ok('7 no page errors', errors.length === 0, errors);
