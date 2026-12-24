@@ -1,6 +1,7 @@
 # Deep search in the Plan optimizer (US): design
 
-Date: 2026-12-23. Status: **draft, for the owner's decisions** (at the end). No code yet. Builds on
+Date: 2026-12-23. Status: **approved by the owner, 2026-12-24, all decisions as recommended.** Plan:
+[2026-12-24-deep-search.md](../plans/2026-12-24-deep-search.md). No code yet. Builds on
 [2026-12-23-heirs-design.md](2026-12-23-heirs-design.md). Every figure here was measured with the
 ACA settlement change (PR #198, merged).
 
@@ -166,7 +167,7 @@ households. The history check is on the same history it would be judged by, so i
 
 The 2027 tax-year branches touch `index.html`, `plan-optimizer.js` (status lines) and the UI baseline. Build after they and "Plan for heirs" merge.
 
-## Decisions for the owner
+## Decisions (all approved as recommended, 2026-12-24)
 
 1. **Where:** settled 2026-12-23 by the owner: in the Plan optimizer card, not the automatic plan.
 2. **History check:** offer the deeper plan only when it does no worse than Optimize's in market history (recommended), or always offer it and show

@@ -1,6 +1,7 @@
 # Plan for heirs (US): design
 
-Date: 2026-12-23. Status: **draft, for the owner's decisions** (at the end). No code yet. Deep search
+Date: 2026-12-23. Status: **approved by the owner, 2026-12-24, all decisions as recommended.** Plan:
+[2026-12-24-heirs.md](../plans/2026-12-24-heirs.md). No code yet. Deep search
 ([2026-12-23-deep-search-design.md](2026-12-23-deep-search-design.md)) builds on this one, so this goes first.
 
 ## What the owner asked for
@@ -89,7 +90,8 @@ code below it is untouched. That one change reaches every user of the end value:
 **Never worse than today's plan (new, decision 7).** While the box is on, the full planning also makes the plan at today's pricing, values it at the
 heirs' rate with one run, and keeps the better by `planCandidateBetter`. So checking the box never leaves heirs less, on the plan's own assumptions,
 than leaving it off. It roughly doubles the planning time while on: about 0.25 s more typical and 1.3 s at the 90th percentile (60 households, plain Node), in
-the deferred pass, not on each slider step. Optimize gets it through its starting plan.
+the deferred pass, not on each slider step. Optimize gets it through its starting plan. Tried on a patched copy (2026-12-24; the 160 households, guardrails
+on): without the check 7 end lower at their own rate by over 0.1%, at 0% and again at 22%; with it none does, by even $1, and the better ones stay better (42 and 17).
 
 **The year-by-year estimate stays as it is.** `lambdaEstimate` guesses the future tax on a traditional dollar when the plan proposes each year's
 choices; the whole-plan ranking then decides. Feeding it the heirs' rate too (as its last sample) was measured and is left out: at 24%
@@ -143,7 +145,7 @@ years, no glide or cap); the guardrails run uses the shipped ones.
 The 2027 tax-year branches (`claude/tax-year-2027`, `-states`, `-canada`) touch `solver.js` (imports and IRMAA lines, not `endTaxUS`), `index.html`,
 `plan-optimizer.js` and the UI baseline. Build this after they merge.
 
-## Decisions for the owner
+## Decisions (all approved as recommended, 2026-12-24)
 
 1. **Checkbox off by default, today's numbers when off** (recommended).
 2. **One all-in rate, federal plus state** (recommended), or federal only.

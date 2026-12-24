@@ -1,0 +1,107 @@
+# Search deeper: implementation plan (US)
+
+Spec: [2026-12-23-deep-search-design.md](../specs/2026-12-23-deep-search-design.md), approved 2026-12-24. Status: **waiting for the owner's go-ahead to build.**
+One branch, one PR, from `main` after "Plan for heirs" ([2026-12-24-heirs.md](2026-12-24-heirs.md)) merges.
+
+**Goal:** a "Search deeper" checkbox on the Plan optimizer card. It improves Optimize's plan a few years at a time and offers the result only if it does no worse in market
+history. With the box off, the search finds today's plans exactly.
+
+## How it works
+
+`deepSearchSteps(ctx, opts)` in `src/us/core/optimizer/deep-search.js` is a generator the card drives in slices, in three phases:
+
+1. **Optimize:** `optimizePlanSteps`, unchanged. Its result is handed out once (`{ kind: 'optimized', result }`), so Stop has something to offer.
+2. **Polish:** the spec's four moves over one current plan, one `apply` run a trial, accepted by `greedyAccepts`. At most 4 passes and 2,500 runs. The final plan stands
+   only by `bracketCandidateBetter` over Optimize's.
+3. **History check:** `historyOutcomeSteps` for both plans, run only when the polish found something.
+
+It returns `optimizePlan`'s result, with the plan, measure and gain replaced when the polish is offered, plus `deep`: runs, passes, whether the budget
+ran out, and `outcome` (`'better'`, `'none'` or `'history'`, refused by the check). So the card's summary, rates, Apply and guard work as they do now.
+
+**Details that would go wrong silently:**
+
+- **The gain** is against what runs today (the applied plan when in use, else the automatic plan), as `optimizePlan` computes it, not against Optimize's plan.
+- **Refused trials.** A line target that fell back (`lineFell`, moved to where both can import it), or a stay-under the polish added or changed whose row doesn't show it met.
+  What Optimize's plan already carried is not judged.
+- **Unused orders and splits.** The engine counts the skipped ones but doesn't name them. So at the end each order or split the polish added is taken out in
+  turn, and stays out when every row is identical.
+- **The plan's sentence.** The report belongs to the automatic plan ("no other flat bracket does better", "Conversions: none"). A polished plan's summary is drawn
+  without it, as those clauses would be untrue.
+- **Staleness.** The result is made for both `searchKey` and `historyKey`; a change in either makes it stale, for the job and for Apply.
+- The engine rules: context first, no store import, `newRunContext` for every context, no write to `ctx.inputs`.
+
+## Tasks
+
+Each task is one commit and ends green on its own tests.
+
+### Task 0. Record "before"
+- A worktree of the start commit; `npm test` output; Optimize's plan, gain and time on the 160 households of `tests/helpers/random-households.mjs`.
+
+### Task 1. The polish
+- Tests first, `tests/unit/us/deep-search.test.js`: one constructed household per kind of move, where that move alone finds a gain; the result is never worse than Optimize's
+  on a small set; a fallen line target and an unmet stay-under are refused; an unused order is dropped; the pass and run budgets hold; a household with no conversions
+  runs no conversion trial; every result passes `isValidStoredPlan`; with the cliff plan off it returns Optimize's empty result.
+- `deep-search.js`, phases 1 and 2. `greedyAccepts`, `bracketCandidateBetter` and `refineTargets` are used as they are.
+
+### Task 2. The history check
+- Tests: a plan that does worse is refused and Optimize's returned with `outcome: 'history'`; the three limits (survived, median, worst 10%) each refuse on their
+  own; the same result in slices and run to the end.
+
+### Task 3. The scan script, before any screen work
+- `tests/deep_search_scan.mjs` (not in `npm test`), sharded, about a minute a shard: the 160 households at today's pricing, 24% and 12%, box-default Quick start ages, guardrails
+  off and on. Better, passed the check, typical gain, runs, time by phase, and lifetime tax plus healthcare.
+- The prototype had Thorough start ages, no guardrails and older bond settings, so these numbers can differ.
+
+**Checkpoint A, with the owner:** the table against the quarter gate. Below it, stop: the feature may not be worth its place on the card.
+
+### Task 4. The card
+- `src/us/index.html`: the checkbox under the goals with the spec's text; shown for "After-tax end value" only; disabled with a reason under a market scenario or when the plan is too
+  long for one full run of start years.
+- `src/us/ui/results/plan-optimizer.js`: the history job becomes one job driver with two kinds. First a commit that only reshapes it, with `test_plan_optimizer_history.js` untouched
+  and green; then the deep kind: "Improving the plan: N tried", then "Checking market history…".
+- Stop: before Optimize has finished it drops the job; after, it shows Optimize's plan with "Search stopped; this is the plan found before the deeper search." An unfinished polish
+  is never offered.
+- Refused by the check: Optimize's plan, with the spec's sentence. Nothing better: "The deeper search found nothing better."
+- The test hooks flush and step it as they do a history search.
+- `test_plan_optimizer.js` grows: the box shows and hides with the goal, and is off after a reload; progress; Stop in each phase; an edit during the search drops it; an edit after makes Apply
+  ask for a new search; Apply, reload and Clear; the scenario reason; no sideways scroll at 390 x 844.
+
+### Task 5. Time in a browser
+- The built file in desktop Chromium on 32 households, and a sample with the processor slowed 4x as a stand-in for a phone. Whole wait: Optimize, polish, check, rates.
+- Over 45 s at the 90th percentile: cut the run budget, and report the gain that is lost.
+
+### Task 6. Docs and the full run
+- README, the methodology card, `cliff-plan.md`, `inputs-and-ui.md`, `test-inventory.md`, the module map, the US version badge. `docs/reference.md` is not edited.
+- `npm test`, `npm run test:ui`, and the new suite alone, shuffled, on Node 22 and 24. Only the UI baseline may move.
+
+### Task 7. Review
+- An independent review by a fresh agent, given the diff and spec without conclusions, then fixes.
+
+**Checkpoint B, with the owner:** the final table, the browser times, the review's result, and a built file to try. The PR opens when the owner says so; the owner merges.
+
+## Gates
+
+| Gate | Limit |
+|---|---|
+| Better plan that passes the history check, at today's pricing and at 24%, guardrails off | at least 40 of 160 each (12% and guardrails on are reported) |
+| Offered plans that run out or draw on the home earlier than Optimize's | 0 |
+| Whole wait in a desktop browser, 90th percentile | 45 s |
+| Search with the box off: plan, gain, time | same plan and gain; time within noise |
+| Number snapshots | no change |
+
+## Stop and ask
+
+If any gate fails, if the polish needs a change to the engine's year loop, or if the stored plan's shape has to change.
+
+## Risks
+
+| Risk | What catches it |
+|---|---|
+| Quick start ages or guardrails find less than the prototype | Task 3, before any screen work |
+| The job reshaping breaks the history search | a commit of its own, its tests untouched |
+| A plan names years it doesn't follow | the refusal tests; the scan counts them |
+| Phones wait much longer | Task 5's slowed sample; Stop keeps Optimize's plan |
+
+## Not in this plan
+
+A third start-age level, a full plan from every bracket, a history check on Optimize itself, "Tax-aware withdrawal order" on by default, Canada.
