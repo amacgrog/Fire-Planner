@@ -4,18 +4,18 @@ Planned work, in priority order. Sources: the earlier modeling-refinement list
 (what is done / not done is folded in below) and an external review of the US
 engine's ACA / IRMAA / payroll-tax handling.
 
-**Status (as of 2026-12-23):** on `main`: US V267 / Canada V132. What is still open, with a proposed order, is in
+**Status (as of 2026-12-24):** on `main`: US V272 / Canada V132. What is still open, with a proposed order, is in
 "Open work" just below; the sections after it are the record of the earlier plan. Every PR goes to `main`. The batch
 details, the owner's decisions and the per-batch notes stay in `docs/next-batches-plan.md`.
 
-## Open work (2026-12-23)
+## Open work (2026-12-24)
 
 Collected from the UI brainstorm, the first-user feedback plan, the cliff-plan validation and the batch plan, each checked
-against `main` at US V267 / Canada V132. The order under "Proposed next" is a proposal, not yet an owner decision.
+against `main` at US V267 / Canada V132 and brought up to US V272 on 2026-12-24. The order under "Proposed next" is a proposal, not yet an owner decision.
 
 ### Proposed next
-1. **The 2027 tax-year refresh** (both planners; section below). It has a date: the planners read the year from the device
-   clock, so from 2027-01-01 plan year 0 is 2027 while the tables hold 2026 figures.
+1. **The 2027 tax-year refresh** (both planners; section below): built and tested on branches, not merged. The owner put it off on 2026-12-24
+   ("won't happen until later"). Until it merges, the planners go on using 2026 figures after 2027-01-01.
 2. **The year table, M5** (about a day): freeze the age column and show that the table scrolls. Small, both planners.
 3. **The cash rate over time, C1, then flexible guardrails, C5** (2-4 days each): the next two in the owner's own feedback
    order (2026-11-16) that are not built.
@@ -23,20 +23,19 @@ against `main` at US V267 / Canada V132. The order under "Proposed next" is a pr
 5. **State relocation, E4 / D1** (a batch): the next large US feature in the current plan.
 
 ### The 2027 tax-year refresh
-Checked 2026-12-23 with the browser clock set to 2027-01-02: both planners load without an error and give the same figures as
-in 2026 for the default plan. So nothing breaks, but the 2026 amounts are used as 2027's, unindexed, and the labels still say "2026 dollars".
-- **US:** federal brackets, standard deduction, gain bands, the Social Security wage base, contribution limits, the ACA
-  poverty line and applicable percentages, Medicare premiums and IRMAA lines, and the 51 state rows.
-- **Canada:** federal and provincial brackets and credits, CPP / EI, RRSP / TFSA limits, OAS and the income-tested benefits
-  (`benefit-rules.js` marks the OAS amount "UPDATE FOR 2027").
-- **Year-bound law:** the rules that name their own years (the senior deduction, the SALT cap, state rate schedules) already
-  follow the calendar year; check them against the 2027 law. Then the "2026 dollars" labels (both `render.js` and
-  `print-report.js`, `chart-view-mode.js`, `chartRotateHint.html`).
-- **Decide first:** what the page says between 1 January and the refresh (the tables' year is not shown as such today), and
-  whether the tables get a named year, so that a table older than the clock's year is indexed or flagged.
-- An applied US plan stores the tax year it was made for and counts as stale once the year differs (`plan-optimizer.js`), so
-  every applied plan goes stale on 1 January: check the card's wording for that case.
-- Some states and provinces publish late: ship what is final, and list the rest in `docs/next-batches-plan.md`.
+**Built, waiting for figures to be checked.** Three branches, each on the one before: `claude/tax-year-2027` (US federal, limits, health),
+`claude/tax-year-2027-states` (US states) and `claude/tax-year-2027-canada` (Canada). The 2027 figures are a second set beside 2026's, picked by the
+plan's first year, so a US federal or Canada plan starting in 2026 does not change; some state rows (California's final 2026 figures) do.
+- **Before a pull request** (owner decision, 2026-12-23): check the secondary figures on seven official sites in the owner's own browser: ssa.gov,
+  revenue.ky.gov, tax.colorado.gov, tax.ri.gov, maine.gov, michigan.gov and revenuquebec.ca. The table of what to check is in
+  `docs/next-batches-plan.md` on the last branch, "2027 tax-year refresh notes". From a cloud session only Colorado's site loads.
+- **Then merge `main` in.** Checked 2026-12-24: conflicts in `README.md`, `src/us/index.html` and the US UI snapshot. The branches use badges
+  that `main` has since used (US V268 and V269), so they need new numbers, and the full tests again.
+- **If it is not merged by 1 January:** checked 2026-12-23 with the browser clock at 2027-01-02, both planners load and give the 2026 results for the
+  default plan. Nothing breaks, but 2026 amounts stand in for 2027's and the labels still say "2026 dollars".
+- An applied US plan stores the tax year it was made for, so every applied plan reads as made for different inputs from 1 January, and one
+  made for a market-history goal stops being used until it is searched again.
+- Some states and provinces publish late; the notes above list what was not found.
 
 ### UI ideas still open (`docs/superpowers/specs/2026-12-18-ui-brainstorm.md` has each write-up)
 Q1 to Q12, M1, M2 and M6 are done, or done apart from a part left out on purpose (see each idea's Status line). M4 was
@@ -61,12 +60,22 @@ replaced by the input rail.
 - **V1 follow-ups:** the state figures not final or not modeled when read (New York, Ohio, Louisiana, Michigan, DC); do them
   with the 2027 refresh. **V2** a worked household for each remaining state and province (MA, CA, MN and ON are done).
 
-### Cliff-plan validation follow-ups (`docs/validation/2026-12-20-cliff-plan-validation.md`, "Findings")
-- Say so on the plan card when a very different conversion ladder scores almost the same (finding 2).
-- Offer the previous plan as a candidate in each planning; the search missed by up to 0.63% (finding 3).
-- Find why a listed stay-under fell back when the plan ran, and do not name it in the summary (finding 4; finding 5, a year
-  that needed no action, is the cosmetic twin).
-- Say in the methodology card how the balance left at the end is taxed, and consider a rate for the heirs (finding 8).
+### Cliff plan (`docs/validation/2026-12-20-cliff-plan-validation.md`, "Findings", and the work after it)
+Done since the validation:
+- **V268** a year that fits under the ACA 400% line keeps its credit. **V269** Plan for heirs, with the heirs' own tax rate (finding 8).
+  **V270** Search deeper on the Plan optimizer.
+- **V271** the summary marks a planned year the projection did not follow, and says when it counts on Medicaid; the ACA help mentions Form
+  8962's rounding (findings 4 to 7).
+- **V272** with guardrails on, a plan cannot win by spending less than having no cliff plan
+  (`docs/superpowers/specs/2026-12-24-guardrails-plan-spending-design.md`).
+
+Decided, not to build:
+- Offering the previous plan as a candidate in each planning (finding 3): dropped 2026-12-24.
+- The conversion fine-tuning step in the Quick search: it stays in Thorough only (owner, 2026-12-17 and again 2026-12-24).
+
+Open, neither one planned:
+- A "close call" line when a very different conversion ladder scores almost the same (finding 2). Recommendation: skip it unless asked for.
+- The two market-history goals do not use V272's spending rule, so with guardrails on a plan picked under them can still spend less (the note says so).
 
 ### Batches still open (`docs/next-batches-plan.md`)
 - **E4** state relocation (US); **4A / 4B** Canada mixed withdrawals and the optimizer port; from **Batch 6**, the HSA account and
