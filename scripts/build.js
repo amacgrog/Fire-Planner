@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Builds dist/Planner_US.html and dist/Planner_Canada.html from src/.
+// Builds dist/Planner_US.html and dist/Planner_Canada.html from src/, and dist/Help.html from docs/help/ (docs/architecture/help.md).
 //   node scripts/build.js              build once into dist/
-//   node scripts/build.js --watch      rebuild whenever anything under src/ changes
+//   node scripts/build.js --watch      rebuild the planners whenever anything under src/ changes, the help whenever docs/help/ does
+//   node scripts/build.js --no-help    the planners only (the help runs its example plans, about 5 seconds)
 //   node scripts/build.js --sourcemap  inline a source map (development; `npm run dev` uses it)
 //   node scripts/build.js --minify     minify the script (not the default)
 //   node scripts/build.js --out DIR    write into DIR instead of dist/
@@ -77,16 +78,30 @@ async function buildAll() {
   console.log(`built ${PLANNERS.length} planners into ${path.relative(root, outDir) || '.'}`);
 }
 
+// The help is written even when its text has a problem (a dead link, an example that no longer matches): the message says which, and
+// tests/help_content.js fails on it.
+async function buildHelpFile() {
+  if (flag('--no-help')) return;
+  const { buildHelp } = require('./lib/help');
+  const { model, html } = await buildHelp();
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, 'Help.html'), html);
+  console.log(`built Help.html${model.problems.length ? `, with ${model.problems.length} problems:\n  ${model.problems.join('\n  ')}` : ''}`);
+}
+
 if (flag('--watch')) {
-  let timer = null;
-  const rebuild = () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => buildAll().catch((err) => console.error(err.message)), 50);
+  const watch = (dir, job) => {
+    let timer = null;
+    const run = () => job().catch((err) => console.error(err.message));
+    fs.watch(path.join(root, dir), { recursive: true }, () => {
+      clearTimeout(timer);
+      timer = setTimeout(run, 50);
+    });
+    return run();
   };
-  fs.watch(path.join(root, 'src'), { recursive: true }, rebuild);
-  buildAll().catch((err) => console.error(err.message));
+  watch('src', buildAll).then(() => watch(path.join('docs', 'help'), buildHelpFile));
 } else {
-  buildAll().catch((err) => {
+  buildAll().then(buildHelpFile).catch((err) => {
     console.error(err.message);
     process.exit(1);
   });

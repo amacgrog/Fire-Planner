@@ -35,7 +35,10 @@ read the topic file before touching its area.
   makes `src/` ES modules and defines the `#country/*` alias. Details: [module-system.md](docs/architecture/module-system.md).
 - `src/shared/styles/styles.css`, `src/shared/styles/fonts/` and `src/shared/partials/*.html` — the stylesheet, the two typefaces (inlined by the build) and the shared HTML partials. Edit them there:
   `scripts/build.js` reads them, and `assembleHtml` splices each partial in at the `<!-- @@include name -->` line of a shell.
-- `index.html` — a small landing page linking to both tools. It is the landing page *template*: the build copies it
+- `docs/help/` + `scripts/lib/help/` — the help's text (Markdown, worked examples, glossary, sources) and its generator; the build
+  writes `dist/Help.html`. A new input, control or result card needs a line on a help page (`tests/help_content.js` fails without
+  one). Details: [help.md](docs/architecture/help.md).
+- `index.html` — a small landing page linking to both tools and the help. It is the landing page *template*: the build copies it
   into `dist/`, where its relative links to the two planners resolve; at the repo root those links point at files that do not exist.
 - `tests/` — the Vitest unit tests (`tests/unit/`), the Playwright and plain-Node checks (`tests/*.js`), and the Playwright UI
   scripts at the repo root (`test_*.js`, CI: `npm run test:ui`); what each covers is in [test-inventory.md](docs/architecture/test-inventory.md).
@@ -426,6 +429,7 @@ Read the one for the area you are touching. Each lists its related topics.
 - [inputs-and-ui.md](docs/architecture/inputs-and-ui.md) — `defaults`, `normalizeState`, `FIELDS`, the sync functions, `render()`, charts, MCP, the wizard, the dashboard tiles, the input rail, the docked panel and the phone's screens.
 - [module-system.md](docs/architecture/module-system.md) — the `core/` and `ui/` topic folders, modules, seams, state modules, `main.js` and wiring functions, the load-time guard, the extraction, regroup and comparison tools.
 - [us-social-security.md](docs/architecture/us-social-security.md) — the US Social Security inputs, the benefit basis and the claim-age factors, the one benefit formula (`social-security.js`), claims now and collecting.
+- [help.md](docs/architecture/help.md) — the help file: its pages, blocks, figures, worked examples, the register of checks, coverage, the links from the planners.
 - [market-scenarios.md](docs/architecture/market-scenarios.md) — the marketScenario input, the scenario year source, runSourceFor (the run choke point), pricing under a scenario, scenario mode (snapshot, banner, autosave, undo, reset).
 - [test-inventory.md](docs/architecture/test-inventory.md) — every test, bench and scan script and what it covers.
 - [overview-diagrams.md](docs/architecture/overview-diagrams.md) — Mermaid diagrams of the whole project: build and delivery, the source tree and seams, start-up, one input change, the engine's year, the analyses above the engine.

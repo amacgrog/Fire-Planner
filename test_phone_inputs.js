@@ -523,8 +523,8 @@ async function suite(browser, file) {
   }));
   ok('3. a tile shows only its section', s.phone === 'section' && s.view === 'inputs' && JSON.stringify(sec.cats) === '["spending"]' && sec.title === 'Spending', { s, sec });
   const headKids = await page.evaluate(() => [...document.querySelector('.panel-title').children].filter((c) => c.checkVisibility()).map((c) => c.id || c.tagName));
-  ok('3. the header holds "‹ All sections" and the name only, the search box under it',
-    JSON.stringify(headKids) === '["panelBackBtn","DIV"]' && (await shown(page, '#panelSectionTitle')) && (await shown(page, '#fieldSearch')), headKids);
+  ok('3. the header holds "‹ All sections", the name and Help, the search box under it',
+    JSON.stringify(headKids) === '["panelBackBtn","DIV","panelHelpLink"]' && (await shown(page, '#panelSectionTitle')) && (await shown(page, '#fieldSearch')), headKids);
   ok('3. "Edit inputs" is not displayed and the status bar is', !(await shown(page, '#editInputsBtn')) && (await shown(page, '#planStatusBar')));
 
   // 5. Sticky, by wheel, on a long section (Spending): the status bar, the header, the search bar.

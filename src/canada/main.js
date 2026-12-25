@@ -59,6 +59,7 @@ import { wireMarketScenarioBanner } from '../shared/ui/results/market-scenario-b
 import { wireMovePreviewBanner } from '../shared/ui/plans/move-preview.js';
 import { wireUndoButton } from '../shared/ui/plans/undo.js';
 import { wireTopbarMenu } from '../shared/ui/layout/topbar-menu.js';
+import { wireHelpLinks } from '../shared/ui/layout/help-links.js';
 import { wireResetButton } from '../shared/ui/plans/reset-plan.js';
 (() => {
   assignState(normalizeState(null));
@@ -92,6 +93,7 @@ import { wireResetButton } from '../shared/ui/plans/reset-plan.js';
   wireChartToolbar();
   wireUndoButton();
   wireTopbarMenu();
+  wireHelpLinks();
   wireMarketScenarioBanner();
   wireMovePreviewBanner();
   wireMarketScenarioCard();

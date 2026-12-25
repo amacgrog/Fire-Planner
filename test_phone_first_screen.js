@@ -62,8 +62,8 @@ async function endExample(page) {
 
 // --- Check 1: the top bar in one row, and the ⋯ menu (A1) ---
 
-const MENU_IDS = ['wizardBtn', 'themeToggleBtn', 'realBtn', 'nominalBtn', 'printReportBtn', 'exportCsvBtn', 'resetBtn'];
-const DESKTOP_CHILDREN = ['saveStatus', 'wizardBtn', 'themeToggleBtn', 'printReportBtn', 'exportCsvBtn', 'undoDd', 'resetBtn', 'dollarModeDd'];
+const MENU_IDS = ['wizardBtn', 'helpBtn', 'themeToggleBtn', 'realBtn', 'nominalBtn', 'printReportBtn', 'exportCsvBtn', 'resetBtn'];
+const DESKTOP_CHILDREN = ['saveStatus', 'wizardBtn', 'helpBtn', 'themeToggleBtn', 'printReportBtn', 'exportCsvBtn', 'undoDd', 'resetBtn', 'dollarModeDd'];
 const menuOpen = (page) => page.evaluate(() => document.querySelector('.topbar').classList.contains('more-open') && document.querySelector('.topbar-actions').checkVisibility());
 // Opens the ⋯ menu; false (no click, so no 30 s wait) when there is no displayed ⋯.
 async function openMenu(page) {
@@ -72,7 +72,7 @@ async function openMenu(page) {
   return until(page, () => document.querySelector('.topbar').classList.contains('more-open'));
 }
 // The displayed menu items in their visual order (by their rect's top), with their boxes.
-const menuItems = (page) => page.evaluate(() => [...document.querySelectorAll('.topbar-actions button')]
+const menuItems = (page) => page.evaluate(() => [...document.querySelectorAll('.topbar-actions button, #helpBtn')]
   .filter((b) => b.id !== 'dollarModeBtn' && b.checkVisibility())
   .map((b) => { const r = b.getBoundingClientRect(); return { id: b.id, top: r.top, bottom: r.bottom, left: r.left, right: r.right, h: r.height }; })
   .sort((a, b) => a.top - b.top));
@@ -100,7 +100,7 @@ async function topBarRow(page, width) {
       undoShown: document.getElementById('undoBtn').checkVisibility(),
       undoInBar: undo.top + undo.height / 2 >= br.top && undo.top + undo.height / 2 <= br.bottom,
       undoParentIsBar: document.getElementById('undoDd').parentElement === bar,
-      hiddenShown: ['wizardBtn', 'themeToggleBtn', 'printReportBtn', 'exportCsvBtn', 'resetBtn', 'dollarModeDd', 'saveStatus'].filter((id) => document.getElementById(id).checkVisibility()),
+      hiddenShown: ['wizardBtn', 'helpBtn', 'themeToggleBtn', 'printReportBtn', 'exportCsvBtn', 'resetBtn', 'dollarModeDd', 'saveStatus'].filter((id) => document.getElementById(id).checkVisibility()),
       h1H: hr.height, lh,
       badge: badge ? { shown: badge.checkVisibility(), inH1: bdr.left >= hr.left - 0.5 && bdr.right <= hr.right + 0.5 && bdr.top >= hr.top - 0.5 && bdr.bottom <= hr.bottom + 0.5, inWin: bdr.left >= 0 && bdr.right <= window.innerWidth } : null,
     };
@@ -134,7 +134,7 @@ async function check1(browser, file) {
   ok('1.2 the dollar rows\' descriptions are not displayed in the menu', opened && m.smalls === 0, m.smalls);
   ok('1.2 opening focuses the first item (Get started)', opened && (await activeId(page)) === 'wizardBtn', await activeId(page));
   if (opened) await page.keyboard.press('ArrowDown');
-  ok('1.2 ArrowDown → Light/Dark', opened && (await activeId(page)) === 'themeToggleBtn', await activeId(page));
+  ok('1.2 ArrowDown → Help', opened && (await activeId(page)) === 'helpBtn', await activeId(page));
   if (opened) { await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowUp'); }
   ok('1.2 ArrowUp twice → Reset (wraps)', opened && (await activeId(page)) === 'resetBtn', await activeId(page));
   if (opened) await page.keyboard.press('Escape');
@@ -234,8 +234,8 @@ async function check1(browser, file) {
   // 1.5 Example mode: no Get started in the menu; the example card's button still opens the wizard.
   ({ context, page, errors } = await openPhone(browser, file));
   opened = await openMenu(page);
-  ok('1.5 example mode: Get started is not in the menu, the first item focused is Light/Dark',
-    opened && !(await shown(page, '#wizardBtn')) && (await activeId(page)) === 'themeToggleBtn', await activeId(page));
+  ok('1.5 example mode: Get started is not in the menu, the first item focused is Help',
+    opened && !(await shown(page, '#wizardBtn')) && (await activeId(page)) === 'helpBtn', await activeId(page));
   if (opened) await page.keyboard.press('Escape');
   await page.click('#firstRunGetStartedBtn');
   ok('1.5 "Enter your numbers" still opens the wizard', await until(page, () => document.getElementById('wizardModal').checkVisibility()));
@@ -312,7 +312,7 @@ async function check1(browser, file) {
   opened = await openMenu(page);
   const side = opened ? await page.evaluate(() => {
     const menu = document.querySelector('.topbar-actions'), mr = menu.getBoundingClientRect();
-    const items = [...menu.querySelectorAll('button')].filter((b) => b.id !== 'dollarModeBtn' && b.checkVisibility()).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+    const items = [...menu.querySelectorAll('button, #helpBtn')].filter((b) => b.id !== 'dollarModeBtn' && b.checkVisibility()).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
     const last = items[items.length - 1];
     last.scrollIntoView({ block: 'nearest' });
     const lr = last.getBoundingClientRect(), mr2 = menu.getBoundingClientRect();

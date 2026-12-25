@@ -34,9 +34,9 @@ An AI session did this work. It is not an independent audit, and no person with 
   interest, dividends, gains after losses, and net rental income. Under 60 it is $2,000, of pensions only. Spouses each have their own limit and
   one cannot use the other's; income held jointly counts half to each.
 - **How it was seen.** Search excerpts of the state's own pages (the 2025 PIT-RES instructions for this line, the Division of Revenue's questions
-  and answers, and section 1106(b)(3) itself), and PolicyEngine's code, which has the same rule. All of them agree. The pages could not be opened here
-  (every delaware.gov site is blocked), so a person should still read the
-  [2025 instructions](https://revenuefiles.delaware.gov/2025/PITForms_Instructions/Instructions/PIT-RES_Instructions_2025-01.pdf), page 6.
+  and answers, and section 1106(b)(3) itself), and PolicyEngine's code, which has the same rule. All of them agree. The owner then opened page 6 of the
+  [2025 instructions](https://revenuefiles.delaware.gov/2025/PITForms_Instructions/Instructions/PIT-RES_Instructions_2025-01.pdf) on
+  2026-12-25 (the state's sites are blocked for a session): it confirms the rule, and its worked example is one of the tests.
 - **Result.** All 12 couples match PolicyEngine to the dollar (7 before; the other five paid $611 to $1,255 too much). In the 960-household run only five
   Delaware couples moved. That run gives the outside program all investments on one spouse, so a gap stays there that is not an error of the planner.
 - **Left out:** rental income inside the limit (the planner has no such input), the larger limits for military pensions, and a new test of years
@@ -212,5 +212,5 @@ memory. State law: not read here; Delaware's code site refused access. New Jerse
 1. The default setting, money leaving through the year, against another planner: both others use 1 January.
 2. Roth conversions, the cliff plan, bonds and changing markets against another planner. They were checked on our own engine or on replicas.
 3. State tax beyond PolicyEngine, and yearly state tax outside the seven states above.
-4. Everything only a person can do: a tax professional reading sample years; Delaware Code title 30, section 1106(b)(3); the blocked state
+4. Everything only a person can do: a tax professional reading sample years; the blocked state
    sites; NYU Stern's returns; the household sheet in paid planners; first-time users on their own phones.

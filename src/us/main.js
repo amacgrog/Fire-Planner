@@ -63,6 +63,7 @@ import { wireMarketScenarioBanner } from '../shared/ui/results/market-scenario-b
 import { wireMovePreviewBanner } from '../shared/ui/plans/move-preview.js';
 import { wireUndoButton } from '../shared/ui/plans/undo.js';
 import { wireTopbarMenu } from '../shared/ui/layout/topbar-menu.js';
+import { wireHelpLinks } from '../shared/ui/layout/help-links.js';
 import { wireChartShiftButtons, wireChartViewButtons } from './ui/charts/chart-controls.js';
 import { wireContributionButtons } from './ui/inputs/contribution-buttons.js';
 import { wireFilingStatusButtons } from './ui/inputs/filing-status-buttons.js';
@@ -116,6 +117,7 @@ import { installTestHooks } from './ui/install-test-hooks.js';
   wireCashFlowControls();
   wireUndoButton();
   wireTopbarMenu();
+  wireHelpLinks();
   wireMarketScenarioBanner();
   wireMovePreviewBanner();
   wireMarketScenarioCard();

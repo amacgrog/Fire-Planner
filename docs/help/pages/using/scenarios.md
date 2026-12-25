@@ -1,0 +1,37 @@
+---
+title: Save and compare plans
+summary: Keep several versions of your plan, compare them side by side, and move them between devices.
+related: save-print-undo choosing market-scenario
+covers: saveScenarioBtn scenarioName importScenarioBtn exportAllScenariosBtn importScenarioInput scenarioCompareCard overlayCard
+---
+Open [[Scenarios]].
+
+## Save one
+
+1. Set up your plan.
+2. Type a name that says what is different, such as “Retire at 60”.
+3. Press [[Save current]].
+
+Then change your plan and save it under another name.
+
+## Compare
+
+Tick [[Compare]] on the plans you want to see. Two cards appear in the results: [[Scenario comparison]], a table of the main figures beside your current plan, and [[Scenario overlay]], a chart with a line for each.
+
+**Change one thing between two plans.** If you change three, you won't know which one mattered.
+
+## Keep them safe
+
+Saved scenarios live **in this browser tab only**, until you export them. Closing the tab can lose them.
+
+- [[Export]] saves one as a file. [[Export all as one file]] saves them all.
+- [[Import scenario file…]] brings a file back, on this device or another one.
+
+The file holds your financial details in plain text. Keep it as you would keep a bank statement.
+
+An older file still works. Anything it didn't know about gets the planner's starting value, so check the new boxes after you import one.
+
+## Common mistakes
+
+- **Relying on the browser to keep your scenarios.** Export them.
+- **Opening a US file in the Canadian planner**, or the other way round. The planner refuses it and says why.
