@@ -1,7 +1,7 @@
-# FIRE Planner
+# Outlast
 
-Offline, single-file retirement projection tools (FIRE: Financial Independence, Retire Early) for a couple or a
-single person, one for the US and one for Canada. Each runs entirely in the browser: no server, no account, no
+Offline, single-file retirement projection tools for a couple or a single person, whether you are retiring early
+(FIRE: Financial Independence, Retire Early) or at the usual age, one for the US and one for Canada. Each runs entirely in the browser: no server, no account, no
 network, and nothing leaves your device.
 
 The planners show projections from the assumptions you enter. They are planning estimates, not financial, tax or

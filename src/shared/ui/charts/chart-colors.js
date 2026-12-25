@@ -19,3 +19,17 @@
   export function chartZeroLineColor() {
     return isDarkTheme() ? '#5a5c4f' : '#a9ad9d';
   }
+  // The plan's line (ballpoint blue), the later or surviving line, the earlier line and the failed line, the same as --blue,
+  // --cyan, --amber and --red in the stylesheet, for a canvas; an HTML swatch uses the variable.
+  export function chartPlanColor() {
+    return isDarkTheme() ? '#9dbbf0' : '#2450a4';
+  }
+  export function chartGoodColor() {
+    return isDarkTheme() ? '#6fc596' : '#2b7a50';
+  }
+  export function chartEarlyColor() {
+    return isDarkTheme() ? '#ea9a63' : '#c2622b';
+  }
+  export function chartBadColor() {
+    return isDarkTheme() ? '#f08a86' : '#bf2f36';
+  }

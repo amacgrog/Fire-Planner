@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Interactive FIRE projections for a couple in Canada (Ontario or BC), including RRSP/TFSA, taxes, housing, CPP/OAS, pension, healthcare, and long-term care.">
-  <title>Quitting Time — Canada</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='27' fill='%23f9d949' stroke='%231e201b' stroke-width='6'/%3E%3Cpath d='M32 11v5M53 32h-5M32 53v-5M11 32h5' stroke='%231e201b' stroke-width='3'/%3E%3Cpath d='M32 15v17l8.5 14.7' fill='none' stroke='%231e201b' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <meta name="description" content="Retirement projections for a couple or one person, retiring early or at the usual age in Canada (Ontario or BC), including RRSP/TFSA, taxes, housing, CPP/OAS, pension, healthcare, and long-term care.">
+  <title>Outlast — Canada</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='28' cy='32' r='24' fill='%23f9d949' stroke='%231e201b' stroke-width='6'/%3E%3Cpath d='M15 25h16M15 39h47' fill='none' stroke='%231e201b' stroke-width='7'/%3E%3C/svg%3E">
   <style>
 {{css}}
   </style>
@@ -14,7 +14,7 @@
 <div class="app">
   <div class="top-disclaimer quiet">Planning estimate <button type="button" class="link-btn" id="disclaimerLinkBtn">· Learn about limitations</button></div>
   <header class="topbar">
-    <div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="currentColor" stroke-width="6"/><path d="M32 11v5M53 32h-5M32 53v-5M11 32h5" stroke="currentColor" stroke-width="3"/><path d="M32 15v17l8.5 14.7" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/></svg></div><div><h1><span class="brand-name">Quitting Time · Canada</span> <span class="brand-ver">V135</span></h1><small>Works offline. Your numbers stay on this device.</small></div></div>
+    <div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="28" cy="32" r="24" fill="none" stroke="currentColor" stroke-width="6"/><path d="M15 25h16M15 39h47" fill="none" stroke="currentColor" stroke-width="7"/></svg></div><div><h1><span class="brand-name">Outlast · Canada</span> <span class="brand-ver">V135</span></h1><small>Works offline. Your numbers stay on this device.</small></div></div>
     <div class="topbar-actions" id="topbarActions"><span class="save-status" id="saveStatus">Plan autosaved in this browser</span><button class="cta-btn" id="wizardBtn">Get started</button><button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="Toggle dark mode">Dark</button><button class="reset" id="printReportBtn">Print report</button><button class="reset" id="exportCsvBtn">Export CSV</button>
       <!-- @@include undoMenu -->
       <button class="reset" id="resetBtn">Reset</button><div class="dollar-mode-dd" id="dollarModeDd"><button type="button" class="btn-card" id="dollarModeBtn" aria-haspopup="true" aria-expanded="false">2026 dollars ▾</button><div class="dollar-mode-panel" id="dollarModePanel" hidden role="radiogroup" aria-label="Dollar view"><button type="button" id="realBtn" class="active" role="radio" aria-checked="true"><span class="dot"></span>Real dollars<small>Adjusted for inflation — shown in today's buying power.</small></button><button type="button" id="nominalBtn" role="radio" aria-checked="false"><span class="dot"></span>Future dollars<small>Actual amounts in the year they occur, unadjusted.</small></button></div></div></div><button type="button" class="topbar-more-btn" id="topbarMoreBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="topbarActions" aria-label="More">⋯</button>

@@ -101,5 +101,5 @@ import { storeContext } from '../../core/projection/store-context.js';
       f('Inherited Roth', 'inheritedRoth'),
       f('IRA basis (after-tax dollars)', 'iraBasis'),
     ];
-    return { rows: sim.rows, columns, fileStem: 'quitting-time-annual-projection' };
+    return { rows: sim.rows, columns, fileStem: 'outlast-annual-projection' };
   }
