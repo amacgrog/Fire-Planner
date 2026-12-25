@@ -4,6 +4,7 @@ import fs from 'node:fs';
 ensureUsConditions();
 const E=await loadEngine();
 const {taxFor}=await E.src('us/core/tax/federal-tax.js');
+const {stateIncomeTax,SOURCES_JOINT,SOURCES_SINGLE}=await E.src('us/core/tax/state-tax.js');
 const {taxableSocialSecurity}=await E.src('us/core/tax/social-security-tax.js');
 let s=20261225;const R=()=>{s=(s*1664525+1013904223)%4294967296;return s/4294967296};const U=(a,b)=>Math.round(a+(b-a)*R());
 const states='al,ak,az,ar,ca,co,ct,de,fl,ga,hi,id,il,in,ia,ks,ky,la,me,md,ma,mi,mn,ms,mo,mt,ne,nv,nh,nj,nm,ny,nc,nd,oh,ok,or,pa,ri,sc,sd,tn,tx,ut,vt,va,wa,wv,wi,wy,dc'.split(',');
@@ -17,7 +18,8 @@ for(const st of states) for(let k=0;k<24;k++){
  const inp=E.inputsOf({stateTax:st,singlePerson:!joint}), ctx=E.ctxOf(inp), c0=E.ctxOf(E.inputsOf({stateTax:'tx',singlePerson:!joint}));
  const p={singlePerson:!joint,filing:joint?'mfj':'single',otherA:h.wageA+h.pensionA,otherB:h.wageB,wageA:h.wageA,wageB:h.wageB,pensionA:h.pensionA,pensionB:0,rmdA:0,rmdB:0,ssA:h.ssA,ssB:h.ssB,ageA,ageB,year:0,invOrd:h.int,invQual:h.qdiv,ownerShareA:1,age:ageA};
  // extraA/extraB: not-earned streams, none
- const tot=taxFor(ctx,{...p},h.gain,h.trad), fed=taxFor(c0,{...p},h.gain,h.trad);
- h.fp_total=tot;h.fp_fed=fed; h.fp_ss=taxableSocialSecurity(h.ssA+h.ssB,p.otherA+p.otherB+h.gain+h.qdiv+h.int+h.trad,p.filing);
+ // taxFor fills the state sources, so the state tax is read right after it
+ const tot=taxFor(ctx,{...p},h.gain,h.trad), stt='ak,fl,nv,nh,sd,tn,tx,wy'.includes(st)?0:stateIncomeTax(ctx,joint?SOURCES_JOINT:SOURCES_SINGLE,p.filing,0), fed=taxFor(c0,{...p},h.gain,h.trad);
+ h.fp_total=tot;h.fp_state=stt;h.fp_fed=fed; h.fp_ss=taxableSocialSecurity(h.ssA+h.ssB,p.otherA+p.otherB+h.gain+h.qdiv+h.int+h.trad,p.filing);
  out.push(h);}
 fs.writeFileSync('hh.json',JSON.stringify(out));console.log(out.length,out[2]);

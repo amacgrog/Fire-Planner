@@ -7,7 +7,7 @@ for i,h in enumerate(hh):
     d1=h['fp_fed']-f['income_tax'][i];d2=h['fp_fed']-t['iitax'][i];h['d1']=d1;h['d2']=d2
     ss+=abs(h['fp_ss']-f['tax_unit_taxable_social_security'][i])<2
     k=(i//24)%2;h['pst']=a[k]['state_income_tax'][idx[k]];idx[k]+=1
-    h['fpst']=h['fp_total']-h['fp_fed']
+    h['fpst']=h['fp_state']
     h['ds']=h['fpst']-h['pst']
 W=lambda k,x:sum(abs(h[k])<=x for h in hh)
 print('FED n',n,'PE <=1',W('d1',1),'<=5',W('d1',5),'<=100',W('d1',100),'| TC <=1',W('d2',1),'<=5',W('d2',5),'<=100',W('d2',100),'| SS ok',ss)

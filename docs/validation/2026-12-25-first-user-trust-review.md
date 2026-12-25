@@ -20,7 +20,7 @@ changed. The scripts are in [outside-check/](outside-check/).
 | Whole projection: 3 retired households in Texas, 25 to 33 years | A replica written from the method card's text | Two within 0.2% in total savings in every year printed; the third runs short at 94 in both |
 | Historical backtest: all stocks, 30 years, six spending levels, 66 start years | Shiller's monthly data, not the planner's dataset | 61 vs 62 of 66 succeed at a 4% start; 0 to 2 start years differ at each level |
 | "You could spend about $12K more" (example plan) | Reruns at higher spending | +$12K lasts; +$13K runs out |
-| State income tax: 960 of those households (40 taxing states and DC, less MD and IN) | PolicyEngine US | 52% within $5, 68% within $100, 88% within $500 |
+| State income tax: 960 of those households (40 taxing states and DC, less MD and IN) | PolicyEngine US | 53% within $5, 69% within $100, 89% within $500 |
 
 Not covered: inputs the random households lack (children, self-employment, itemized deductions beyond state tax, ACA credits,
 IRMAA), working years in the whole-projection check, the cliff plan and the optimizer, Monte Carlo, and all Canadian tax. Maryland and
@@ -66,7 +66,11 @@ written by an AI assistant that had also seen parts of the planner's source, so 
    - West Virginia: $367 per person of 65 and over too low.
    - Oklahoma: $450 too high before 59½.
    - Virginia: about $257 too high for two-earner couples.
-   - High earners in Oregon, Colorado, Rhode Island, Maine and Minnesota: $1,000 to $4,600 too low in some cases (deduction phase-outs).
+   - High earners in Colorado, Rhode Island and Maine: about $660 to $4,900 too low in some cases (deduction phase-outs). Oregon is at most
+     $520 too low and Minnesota $405.
+
+   Correction, 2026-12-25: the first version took state tax as total tax less a Texas household's, which mixed in the federal deduction for
+   state tax and overstated the high-earner gaps (Oregon, Minnesota, Connecticut). These figures use the planner's state tax directly.
 
 ## Why a first-time visitor would doubt it
 
