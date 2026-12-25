@@ -478,12 +478,11 @@ async function check2(browser, file) {
   ok('2.5 a tap on the shown bar lands .metrics-primary in the window', landed, await rect(page, '.metrics-primary'));
   await settle(page);
 
-  // 2.7 The retire ages in the verdict; the chip not displayed; single; collapsed.
+  // 2.7 The retire ages: in the verdict's text, and on a line of their own only while it is collapsed; single; collapsed.
   const st = await page.evaluate(() => window.__test_getState());
   const retireText = () => page.evaluate(() => { const el = document.getElementById('planVerdictRetire'); return el ? { text: el.textContent, shown: el.checkVisibility() } : null; });
   let rt = await retireText();
-  ok('2.7 #planVerdictRetire reads "Retire at A · B" (a couple)', !!rt && rt.shown && rt.text === `Retire at ${st.retireAgeA} · ${st.retireAgeB}`, { rt, a: st.retireAgeA, b: st.retireAgeB });
-  ok('2.7 #dashRetireChip is not displayed', !(await shown(page, '#dashRetireChip')));
+  ok('2.7 #planVerdictRetire reads "Retire at A · B" (a couple), not displayed while the verdict is open', !!rt && !rt.shown && rt.text === `Retire at ${st.retireAgeA} · ${st.retireAgeB}`, { rt, a: st.retireAgeA, b: st.retireAgeB });
   const toggle = await page.evaluate(() => !!document.querySelector('#planVerdict > .banner-toggle'));
   if (toggle) {
     await page.evaluate(() => document.querySelector('#planVerdict > .banner-toggle').click());
@@ -625,7 +624,7 @@ async function check2(browser, file) {
   await endExample(page);
   await flushVerdict(page);
   await settle(page);
-  ok('2.9 1280: #dashRetireChip displayed, #planVerdictRetire not', (await shown(page, '#dashRetireChip')) && !(await shown(page, '#planVerdictRetire')));
+  ok('2.9 1280: #planVerdictRetire not displayed', !(await shown(page, '#planVerdictRetire')));
   b = await barState(page);
   ok('2.9 1280: the bar\'s bottom margin is −offsetHeight', parseFloat(b.mb) === -b.h, b);
   // The verdict's bottom at a given distance from the window's top; then whether the bar is hidden (the class, once it settles).
@@ -1053,7 +1052,7 @@ async function check4(browser, file) {
 // --- Check 5: the metric tiles two to a row and compact, the detail behind a tap (A6) ---
 const KICKERS = [
   ['Investable at retirement', 'At retirement'],
-  ['Nest egg for your retirement', 'Your retirement'],
+  ['Nest egg for your retirement', 'Nest egg target'],
   ['Investments last through', 'Lasts to'],
 ];
 // The three tiles (by their figure's id, in DOM order), their boxes and states, the grid's box and the open detail.
@@ -1118,16 +1117,16 @@ function kickerLines(c, width) {
 }
 
 async function check5(browser, file) {
-  console.log(`\n${file}: check 5 (the metric tiles two to a row, the detail behind a tap)`);
+  console.log(`\n${file}: check 5 (the metric tiles three to a row, two under 360 px, the detail behind a tap)`);
   let { context, page, errors } = await openPhone(browser, file);
   await endExample(page);
 
-  // 5.1 Two to a row, compact, equal heights; the closed tiles hide the detail; the short kickers and the ▾.
+  // 5.1 Three to a row, compact, equal heights; the closed tiles hide the detail; the short kickers and the ▾.
   let v = await tilesView(page);
   const lefts = [...new Set(v.tiles.map((t) => Math.round(t.left)))];
-  ok('5.1 two tiles in row 1, the third full width in row 2', v.tiles.length === 3 && lefts.length === 2 && sameNums(v.tiles[0].top, v.tiles[1].top) && sameNums(v.tiles[2].width, v.grid.width) && v.tiles[2].top > v.tiles[0].bottom, v.tiles);
+  ok('5.1 the three tiles in one row', v.tiles.length === 3 && lefts.length === 3 && v.tiles.every((t) => sameNums(t.top, v.tiles[0].top)), v.tiles);
   ok('5.1 .metrics-primary is 200 px tall or less', v.gridH <= 200, v.gridH);
-  ok('5.1 the tiles of row 1 are the same height, the full-width one no taller', sameNums(v.tiles[1].height, v.tiles[0].height) && v.tiles[2].height <= v.tiles[0].height, v.tiles.map((t) => t.height));
+  ok('5.1 the tiles are the same height', v.tiles.every((t) => sameNums(t.height, v.tiles[0].height)), v.tiles.map((t) => t.height));
   let c = await compactView(page);
   ok('5.1 closed tiles: .swr-row, .metric-basis, #retireAssetsSub, #lastsSub and .metric-rest are not displayed',
     [...c.hidden.swr, ...c.hidden.basis, ...c.hidden.sub, ...c.hidden.rest].every((s) => s === false) && c.hidden.rest.length === 1 && c.hidden.swr.length === 1, c.hidden);
@@ -1149,9 +1148,9 @@ async function check5(browser, file) {
       sameNums(v.tiles[0].top - v.grid.top, before.tiles[0].top - before.grid.top) && sameNums(v.tiles[1].top - v.grid.top, before.tiles[1].top - before.grid.top), { now: v.tiles, grid: v.grid, before: before.tiles, gridBefore: before.grid });
     ok(`5.2${tag} each tile's height unchanged on open (the open tile keeps its short kicker)`,
       v.tiles.every((t, i) => Math.abs(t.height - before.tiles[i].height) <= 0.5), { now: v.tiles.map((t) => t.height), before: before.tiles.map((t) => t.height) });
-    ok(`5.2${tag} #metricDetail is the element right after tile 2, one of it, in the grid`, !!d && d.prev === 'fireNumber' && d.parentIsGrid && d.count === 1, d);
-    ok(`5.2${tag} the detail sits between the rows, spans the grid, inside the window`,
-      !!d && d.top >= Math.max(v.tiles[0].bottom, v.tiles[1].bottom) && d.bottom <= v.tiles[2].top && sameNums(d.left, v.grid.left) && sameNums(d.right, v.grid.right) && d.left >= 0 && d.right <= v.win, { d, tiles: v.tiles, grid: v.grid });
+    ok(`5.2${tag} #metricDetail is right after the row (its last tile), one of it, in the grid`, !!d && d.prev === 'lastsTo' && d.parentIsGrid && d.count === 1, d);
+    ok(`5.2${tag} the detail sits under the row, spans the sheet inside its padding, inside the window`,
+      !!d && d.top >= Math.max(...v.tiles.map((t) => t.bottom)) && sameNums(d.left, v.tiles[0].left) && sameNums(d.right, v.tiles[2].right) && d.left >= 0 && d.right <= v.win, { d, tiles: v.tiles, grid: v.grid });
     const keys = d ? d.children.map((ch) => ch.key) : [];
     ok(`5.2${tag} the detail: the title (the full kicker), #fireNumberSub, #fireNumberBasis, .swr-row, all displayed`,
       !!d && JSON.stringify(keys) === JSON.stringify(['metric-detail-title', 'fireNumberSub', 'fireNumberBasis', 'swr-row']) && d.children.every((ch) => ch.shown) &&
@@ -1183,14 +1182,14 @@ async function check5(browser, file) {
   v = await tilesView(page);
   ok('5.3 the typed rate is 5, the figure smaller, the tile still open', rate === 5 && fig1 < fig0 && v.tiles[1].open && !!v.detail, { rate, fig0, fig1, open: v.tiles[1].open });
 
-  // 5.4 Tile 3 opens, tile 2 closes with its parts back in order; the detail under row 2; a second tap closes it.
+  // 5.4 Tile 3 opens, tile 2 closes with its parts back in order; the detail stays under the row; a second tap closes it.
   await page.click('#lastsTo');
   v = await tilesView(page);
   let t2 = tileByFig(v, 'fireNumber'), t3 = tileByFig(v, 'lastsTo');
   ok('5.4 tile 3 open, tile 2 closed with #fireNumberSub, #fireNumberBasis, .swr-row back after its strong',
     t3.open && !t2.open && t2.exp === 'false' && JSON.stringify(t2.children) === JSON.stringify(['kicker', 'fireNumber', 'fireNumberSub', 'fireNumberBasis', 'swr-row']), { t2, t3 });
   ok('5.4 the closed tile 2 has no inline min-height left', t2.minH === '', t2.minH);
-  ok('5.4 #metricDetail is right after tile 3, below row 2', !!v.detail && v.detail.prev === 'lastsTo' && v.detail.top >= v.tiles[2].bottom && v.detail.count === 1, v.detail);
+  ok('5.4 #metricDetail is right after tile 3, below the row', !!v.detail && v.detail.prev === 'lastsTo' && v.detail.top >= v.tiles[2].bottom && v.detail.count === 1, v.detail);
   ok('5.4 the tiles\' order and lefts unchanged', JSON.stringify(v.tiles.map((t) => t.fig)) === JSON.stringify(TILE_ORDER) && v.tiles.every((t, i) => sameNums(t.left, before.tiles[i].left)), v.tiles);
   await page.click('#lastsTo');
   v = await tilesView(page);
@@ -1200,7 +1199,7 @@ async function check5(browser, file) {
   await page.evaluate(() => document.getElementById('retireAssets').parentElement.querySelector('.kicker').focus());
   await page.keyboard.press('Enter');
   v = await tilesView(page);
-  ok('5.5 Enter on the focused kicker opens tile 1', v.tiles[0].open && v.tiles[0].exp === 'true' && !!v.detail && v.detail.prev === 'fireNumber', { t1: v.tiles[0], detail: v.detail });
+  ok('5.5 Enter on the focused kicker opens tile 1', v.tiles[0].open && v.tiles[0].exp === 'true' && !!v.detail && v.detail.prev === 'lastsTo', { t1: v.tiles[0], detail: v.detail });
   await page.keyboard.press('Space');
   v = await tilesView(page);
   ok('5.5 Space closes it', !v.tiles[0].open && v.tiles[0].exp === 'false' && !v.detail, v.tiles[0]);
@@ -1218,7 +1217,7 @@ async function check5(browser, file) {
     ok(`5.1 the funded lines are one line (${width} px)`, fundedOneLine(c), c.funded);
     kickerLines(c, width);
     v = await tilesView(page);
-    ok(`5.1 row 1's tiles are the same height, the full-width one no taller (${width} px)`, v.tiles.length === 3 && sameNums(v.tiles[1].height, v.tiles[0].height) && v.tiles[2].height <= v.tiles[0].height, v.tiles.map((t) => t.height));
+    ok(`5.1 the tiles of a row are the same height; three to a row from 360 px (${width} px)`, v.tiles.length === 3 && sameNums(v.tiles[1].height, v.tiles[0].height) && sameNums(v.tiles[1].top, v.tiles[0].top) && (width < 360 ? v.tiles[2].top >= v.tiles[0].bottom : sameNums(v.tiles[2].top, v.tiles[0].top)), v.tiles.map((t) => t.height));
     await page.click('#fireNumber', { timeout: 3000 });
     const open = !!(await page.$('#metricDetail'));
     ok(`5.6 ${width} px: a tile open, no page overflow, the detail inside the window`, open && !(await overflow(page)) && (await inside(page, '#metricDetail')),
@@ -1389,8 +1388,10 @@ async function check6(browser, file) {
   await endExample(page);
   o = await optsView(page);
   s = await subView(page);
-  ok('6.7 1280: #chartOptionsBtn and #chartToolbarToggleBtn not displayed', !(o.btn && o.btn.shown) && !o.chevron, o);
-  ok('6.7 1280: #projectionSubToggle, #chartLogScaleRow, #chartXAxisRow displayed', openRows(o), o);
+  ok('6.7 1280: #chartOptionsBtn displayed, #chartToolbarToggleBtn not, the options folded', !!o.btn && o.btn.shown && !o.chevron && foldedRows(o), o);
+  await page.click('#chartOptionsBtn');
+  o = await optsView(page);
+  ok('6.7 1280: a press shows #projectionSubToggle, #chartLogScaleRow, #chartXAxisRow', openRows(o), o);
   ok('6.7 1280: #chartSub wraps (white-space normal) and has no role', s.ws === 'normal' && s.role === null, s);
   await closePage(context, errors, `${file}, 6.7 at 1280`);
 
@@ -1472,16 +1473,14 @@ async function check6(browser, file) {
   ok('6.10 1280: the cash flow pad is the same', !!pd && samePad(pd.cashFlow), pd);
   await closePage(context, errors, `${file}, 6.10 at 1280`);
 
-  // 6.11 Crossing 820 px gives each side its default.
+  // 6.11 Crossing 820 px leaves the options folded (the default at every width).
   ({ context, page, errors } = await openPhone(browser, file));
   await endExample(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await until(page, () => !window.matchMedia('(max-width:820px)').matches);
-  // The query's `matches` flips before its `change` listeners run (they run at the next rendering step), so wait for the
-  // state the listener writes, not the query.
-  await until(page, () => !document.getElementById('mainChartCard').classList.contains('chart-toolbar-collapsed'));
+  await settle(page);
   o = await optsView(page);
-  ok('6.11 crossed to 1280: no chart-toolbar-collapsed', !o.collapsed, o);
+  ok('6.11 crossed to 1280: still folded, "Chart options ▾" displayed', o.collapsed && !!o.btn && o.btn.shown && o.btn.text === 'Chart options ▾', o);
   await page.setViewportSize(PHONE);
   await until(page, () => window.matchMedia('(max-width:820px)').matches);
   await until(page, () => document.getElementById('mainChartCard').classList.contains('chart-toolbar-collapsed'));
@@ -1584,8 +1583,7 @@ async function check7(browser, file) {
   ok('7.3 1280: the goal chips are in the card', (await shown(page, '#guidanceGoals')) && (await page.evaluate(() => document.getElementById('guidanceGoals').parentElement.id)) === 'guidanceCard');
   const kick = await page.evaluate(() => [...document.querySelectorAll('.metrics-primary > .metric > .kicker')].map((k) => ({ fs: getComputedStyle(k).fontSize, shown: k.checkVisibility() })));
   ok('7.3 1280: three full tiles, kickers not 0px', kick.length === 3 && kick.every((k) => k.shown && k.fs !== '0px'), kick);
-  ok('7.3 1280: #dashRetireChip is displayed', await shown(page, '#dashRetireChip'));
-  ok('7.3 1280: #chartOptionsBtn is not displayed', !(await shown(page, '#chartOptionsBtn')));
+  ok('7.3 1280: #chartOptionsBtn is displayed', await shown(page, '#chartOptionsBtn'));
   await closePage(context, errors, `${file}, 7.3`);
 }
 

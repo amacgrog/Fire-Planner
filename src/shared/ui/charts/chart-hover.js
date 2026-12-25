@@ -21,7 +21,7 @@ import { lastChart, renderChart } from './projection-chart.js';
     chartTooltipEl = document.createElement('div');
     chartTooltipEl.id = 'chartTooltip';
     chartTooltipEl.style.cssText =
-      'position:absolute;pointer-events:none;background:#1e201b;color:#fff;font-size:.72rem;padding:8px 10px;border-radius:3px;line-height:1.55;white-space:nowrap;display:none;z-index:6;box-shadow:0 6px 18px rgba(30,32,27,.25)';
+      'position:absolute;pointer-events:none;background:#16263d;color:#fff;font-size:.72rem;padding:8px 10px;border-radius:3px;line-height:1.55;white-space:nowrap;display:none;z-index:6;box-shadow:0 6px 18px rgba(22,38,61,.25)';
     wrap.appendChild(chartTooltipEl);
     const show = (pt, touch) => {
       if (!chartHoverEnabled() || !lastChart) return;
@@ -39,7 +39,7 @@ import { lastChart, renderChart } from './projection-chart.js';
         rx = x(age);
       ctx.save();
       ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = '#565b50';
+      ctx.strokeStyle = '#4c5a6b';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(rx, p.t);

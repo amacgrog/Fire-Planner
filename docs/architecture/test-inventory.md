@@ -872,8 +872,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   bar's class changes at most once over 30 frames, and the phone's root margin is the bar alone (`verdict-in-view` set at the
   bar's height + 1, absent at − 1) (2.4); a tap on the shown bar lands the tiles in the window (2.5); on a
   section screen the bar is shown with its 8 px margin and the sticky header under it (2.6); `#planVerdictRetire` reads
-  "Retire at A · B", single "Retire at A", kept when the verdict is collapsed, and the chip is not displayed (2.7); at 320×640
-  the verdict word's top 110 px or less (2.8); at 1280 the chip and not the line, the desktop margin, and the root margin
+  "Retire at A · B", single "Retire at A", displayed only while the verdict is collapsed (2.7); at 320×640
+  the verdict word's top 110 px or less (2.8); at 1280 no such line, the desktop margin, and the root margin
   counts the stuck top bar (the verdict 1 px under the top bar and the bar hides it, 1 px under the top bar only shows it)
   (2.9); back from a section the bar's opacity is 0 in the first frame (2.10); the inputs view set by hand keeps the bar in
   flow and shown (2.11); the verdict word 22.4 px in `--green`, and with `data-verdict` set by hand each verdict's word in its
@@ -898,13 +898,12 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   Review → inside the window at 390, 360 and 320, no chevron, and a collapse saved at 1280 does not lock the phone (4.5); at 1280
   the list shows with no click and the head text has no role or tabindex (4.6); with nothing ranked the head is hidden and the list's
   line shows (`data-none`, 4.7). `test_guidance.js` taps `#guidanceHeadText` before its phone "Show N more" click.
-  Checks 5.x (A6, the metric tiles; at 390 after `endExample` unless said): two tiles in row 1 and the third full width, `.metrics-primary` 200 px or
-  less, row 1's tiles the same height and the third no taller; a closed tile hides `.swr-row`, `.metric-basis`, `#retireAssetsSub`, `#lastsSub` and
+  Checks 5.x (A6, the metric tiles; at 390 after `endExample` unless said): three tiles in one row (two to a row at 320), `.metrics-primary` 200 px or
+  less, a row's tiles the same height; a closed tile hides `.swr-row`, `.metric-basis`, `#retireAssetsSub`, `#lastsSub` and
   `.metric-rest`, and shows `#fireNumberFunded` reading "N% funded" on one line (at 320, 360, 375 and 390); each
   kicker `font-size:0` with its `::before` (the `data-short` name) not, its `textContent` the full name; each tile's `::after` "▾" (5.1);
   a tap on `#fireNumber` (tile 2): `metric-open`, `aria-expanded="true"`, `aria-controls="metricDetail"`, the tiles' order, lefts and
-  widths unchanged, each tile's height unchanged (the open tile keeps its short kicker and its height), tiles 1-2 at the same place in the grid; `#metricDetail` (one, a labelled `role="region"`) right after tile 2,
-  between the rows, the grid's width, inside the window, holding the title (the full kicker), `#fireNumberSub` ("N% funded · liquid
+  widths unchanged, each tile's height unchanged (the open tile keeps its short kicker and its height), tiles 1-2 at the same place in the grid; `#metricDetail` (one, a labelled `role="region"`) right after the row, the tiles' width, inside the window, holding the title (the full kicker), `#fireNumberSub` ("N% funded · liquid
   assets only"), `#fireNumberBasis` and `.swr-row`, all displayed; both borders the computed `--blue`; the notch (`--notch-x`) inside
   the tile; the tile's "▴"; all of it again after `__test_flushRender()` (5.2); a click (unconditional, 3 s timeout) on the rate box and on its info button
   (Escape) keeps it open, a typed 5 % reaches the state and shrinks `#fireNumber` with the tile still open (5.3); tile 3 opens and tile
@@ -924,7 +923,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   class gone (6.9); with 2× pixels, at 390 `__test_chartPads()`: for the projection, historical (its record tagged `view: 'hist'`,
   so it redrew), Monte Carlo and cash flow views `l` is the widest drawn label + 13 measured in the page, under 66, and `r` 10
   (`l` prints as info), `.chart-wrap` 8 px into the card's padding each side; at 1280 every
-  pad `{ l: 66, r: 18, t: 16, b: 40 }` and the wrap's margins 0 (6.10); crossing to 1280 unfolds, back at 390 folds (6.11). Check 7 (the sum of Tasks 1-6): at 390×844 after `endExample`, with no goal and with three, the verdict word's top is 110 px or less and `#mainChartCard`'s top is inside the window; at 320×640 the word's top, the title and the disclaimer strip (one line, height under 1.5 line heights) each asserted on its own, the measured tops printed as `info` lines (7.1); no page overflow and the ⋯, Undo, the expand button, Goals and the four tiles inside the window at 320×640, 320, 360, 375, 390, 600×844, 768×1024 and 667×375, in example mode and after `endExample` (7.2); at 1280×900 the top bar children in the desktop order and the same controls displayed as at load, no ⋯, the chips in the card, four full tiles (kickers not 0px), `#dashRetireChip` displayed, `#chartOptionsBtn` not (7.3; the desktop bar is not asserted to be one row, it wraps on some fonts, its rects are printed).
+  pad `{ l: 66, r: 18, t: 16, b: 40 }` and the wrap's margins 0 (6.10); at 1280 the options start folded and a press shows them (6.7, 6.11). Check 7 (the sum of Tasks 1-6): at 390×844 after `endExample`, with no goal and with three, the verdict word's top is 110 px or less and `#mainChartCard`'s top is inside the window; at 320×640 the word's top, the title and the disclaimer strip (one line, height under 1.5 line heights) each asserted on its own, the measured tops printed as `info` lines (7.1); no page overflow and the ⋯, Undo, the expand button, Goals and the four tiles inside the window at 320×640, 320, 360, 375, 390, 600×844, 768×1024 and 667×375, in example mode and after `endExample` (7.2); at 1280×900 the top bar children in the desktop order and the same controls displayed as at load, no ⋯, the chips in the card, three full tiles (kickers not 0px), `#chartOptionsBtn` displayed (7.3; the desktop bar is not asserted to be one row, it wraps on some fonts, its rects are printed).
   Checks 8.x (PR B's B1, the two-button bar and the Explore screen; two helpers, `screenIs(page, s)` waits on
   `__test_inputSection().phone` and `entryIs(page, s)` on `history.state.fp`, asserted only on a path made by the screens' own
   buttons and the back gesture; `tiles(page)` reads `#exploreTiles .explore-tile`): at 390 and 320×844 after `endExample`,
@@ -1119,7 +1118,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   box end it; Reset does not, and saves nothing), the three tiles in one row at 1440 px on the card surface with colour only
   on a status figure (light and dark), the status bar hidden while the verdict shows and shown over the content column only
   once it scrolls behind the bar (real `page.mouse.wheel` scrolls; the docked panel lined up at the top and not moved; at 2000 px;
-  the panel closed is `test_input_rail.js` check 19), two to a row at 1000 px, and at 390x844 the card, the tiles two to a row (phone first-screen A6), the bar visible on the section
+  the panel closed is `test_input_rail.js` check 19), two to a row at 1000 px, and at 390x844 the card, the tiles three to a row (phone first-screen A6), the bar visible on the section
   screen (the show-all start; the phone's dashboard hides it while the verdict shows: `test_phone_first_screen.js` check 2) and
   no overflow.
   `test_plan_verdict.js` (both planners) checks the plan verdict card: the word and its colour attribute, that the spending

@@ -6,7 +6,7 @@ import { pct } from '../../../shared/core/format/numbers.js';
 import { assignChartShiftMode, chartGapPartner, chartShiftMode, chartView, mcPathCount } from '../../../shared/core/chart-prefs.js';
 import { runHistoricalCycles, monteCarloSummary, simulate, simulateAtRealCagr } from '../../../shared/core/projection/simulate.js';
 import { stateContextFor } from '../../../shared/ui/results/state-context.js';
-import { planLineLabel, shiftLineLabel } from '../../../shared/core/format/chart-labels.js';
+import { planLineLabel, shiftLineLabel, shiftTitle } from '../../../shared/core/format/chart-labels.js';
 import { cagrColors } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
 import { scenarioSnapshot } from '../../../shared/ui/plans/market-scenario-snapshot.js';
@@ -31,6 +31,8 @@ import { updateChartGapPartnerButtons, updateChartShiftModeButtons } from './cha
       mcCard = document.getElementById('mcSuccessCard');
     histCard.hidden = chartView !== 'hist';
     mcCard.hidden = chartView !== 'mc';
+    // renderChart() sets it again when it names the lines at their ends.
+    document.getElementById('mainChartCard').classList.remove('chart-lines-named');
     for (const note of document.querySelectorAll('.ms-note')) note.hidden = !scenarioSnapshot;
     document.getElementById('mcPathCountRow').hidden = chartView !== 'mc';
     document.getElementById('cashFlowStyleRow').hidden = chartView !== 'cashflow';
@@ -195,7 +197,7 @@ import { updateChartGapPartnerButtons, updateChartShiftModeButtons } from './cha
       // are toggled/edited after 'gap' was already selected.
       const gapMode =
         chartShiftMode === 'gap' && !state.singlePerson && state.retireAgeA !== state.retireAgeB;
-      let early, late, earlyLabel, lateLabel, earlyEnd, lateEnd, ariaSuffix, note;
+      let early, late, earlyLabel, lateLabel, earlyEnd, lateEnd, ariaSuffix, note, title;
       if (gapMode) {
         // Which partner moves: an explicit pick (chartGapPartner) sticks
         // regardless of who's actually earlier; with no explicit pick yet,
@@ -245,6 +247,7 @@ import { updateChartGapPartnerButtons, updateChartShiftModeButtons } from './cha
         lateLabel = `${movingLabel} → ${fartherAge} (farther)`;
         earlyEnd = 'Closer';
         lateEnd = 'Farther';
+        title = `If only ${movingLabel}'s date moved`;
         ariaSuffix = `for ${movingLabel} retiring up to ${label} earlier or later, while ${fixedLabel} stays fixed at retirement age ${fixedAge}`;
         note = `Only ${movingLabel}'s date moves${autoNote}; ${fixedLabel}'s stays fixed at retirement age ${fixedAge}.`;
         if (closerYrs < yrs)
@@ -257,16 +260,19 @@ import { updateChartGapPartnerButtons, updateChartShiftModeButtons } from './cha
           moved = (a, b) => (state.singlePerson ? [a] : [a, b]);
         early = simulate(earlyA, earlyB);
         late = simulate(lateA, lateB);
-        earlyEnd = earlyLabel = shiftLineLabel(yrs, 'earlier', moved(state.retireAgeA - earlyA, state.retireAgeB - earlyB));
-        lateEnd = lateLabel = shiftLineLabel(yrs, 'later', moved(lateA - state.retireAgeA, lateB - state.retireAgeB));
+        const movedEarlier = moved(state.retireAgeA - earlyA, state.retireAgeB - earlyB),
+          movedLater = moved(lateA - state.retireAgeA, lateB - state.retireAgeB);
+        earlyEnd = earlyLabel = shiftLineLabel(yrs, 'earlier', movedEarlier);
+        lateEnd = lateLabel = shiftLineLabel(yrs, 'later', movedLater);
+        title = shiftTitle(yrs, movedEarlier, movedLater);
         ariaSuffix = `${label} apart`;
         note = state.singlePerson
           ? ''
           : `Both partners' dates move together, by the same amount.${
-              gapDisabled ? '' : ' Switch to "Fix one partner" above to instead hold one partner\'s date and vary only the other\'s.'
+              gapDisabled ? '' : ' Switch to "Fix one partner" in Chart options to instead hold one partner\'s date and vary only the other\'s.'
             }`;
       }
-      titleEl.textContent = 'Total assets across retirement dates';
+      titleEl.textContent = title;
       subEl.textContent =
         `Investments + cash + home equity${state.otherAssets.length > 0 ? ' + other assets' : ''}, after projected spending and estimated federal and state income tax.`;
       // The legend and the readout list the plan first, then the later and the earlier dates ("farther" and "closer" when one

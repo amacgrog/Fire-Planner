@@ -16,7 +16,7 @@ import { isPhone, onPhoneChange, phoneToggle, setToggleExpanded } from '../layou
     detail.style.setProperty('--notch-x', `${t.left + t.width / 2 - d.left}px`);
   }
   // Opens or closes a headline tile on the phone. Open: a full-width row #metricDetail (no markup: made here) goes right after
-  // the tile's row of the two-column grid, and the tile's children after its strong (the sub lines, the basis line, the rate box with
+  // the tile's row of the grid, and the tile's children after its strong (the sub lines, the basis line, the rate box with
   // its listeners) move into it under a title with the full kicker; the tiles never move (the open tile keeps its short kicker
   // and its closed height as a min-height, so its row neither grows nor shrinks). Close: those children go back after
   // the strong in their order and the row is removed. One tile is open at a time.
@@ -39,8 +39,7 @@ import { isPhone, onPhoneChange, phoneToggle, setToggleExpanded } from '../layou
     }
     if (!open) return;
     const kicker = tile.querySelector(':scope > .kicker'), strong = tile.querySelector(':scope > strong');
-    const tiles = [...tile.parentElement.querySelectorAll(':scope > .metric')], i = tiles.indexOf(tile);
-    const rowEnd = tiles[Math.min(tiles.length - 1, i - (i % 2) + 1)];
+    const rowEnd = [...tile.parentElement.querySelectorAll(':scope > .metric')].filter((t) => t.offsetTop === tile.offsetTop).at(-1);
     const detail = document.createElement('div');
     detail.className = 'metric-detail';
     detail.id = 'metricDetail';
@@ -63,7 +62,7 @@ import { isPhone, onPhoneChange, phoneToggle, setToggleExpanded } from '../layou
   }
 
   export function wireHeadlineTiles() {
-    // The phone's tiles (820 px and under): two to a row, compact; a tap on a tile (or Enter / Space on its kicker) shows its
+    // The phone's tiles (820 px and under): three to a row (two under 360 px), compact; a tap on a tile (or Enter / Space on its kicker) shows its
     // detail in a row of its own (setTileOpen). A click inside the detail is not on a tile, so it never closes it.
     const primary = document.querySelector('.metrics-primary');
     primary.querySelectorAll(':scope > .metric > .kicker').forEach((k) => phoneToggle(k));

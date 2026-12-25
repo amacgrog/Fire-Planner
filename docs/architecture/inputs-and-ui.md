@@ -375,11 +375,10 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   block at the end of `styles.css`). `chartToolbarCollapsed` (folds `#chartToolbar`'s rows and `#chartXAxisRow`) has two buttons:
   the chevron `#chartToolbarToggleBtn`, shown in the expanded view at every width (no longer at 520 px and under outside it), and
   `#chartOptionsBtn` ("Chart options ▾" / "▴", `aria-expanded`, `aria-controls="chartToolbar"`), right after `#chartGroupRow`
-  inside `#chartToolbar`, shown on the phone outside the expanded view; there it folds everything in the toolbar but the view
-  toggle, and the x-axis row. Both call `setChartToolbarCollapsed(next, { redraw })`. The phone starts folded:
-  `wireChartToolbar()` applies it at start-up (`redraw: false`), and it is **never saved** (`chart-prefs.js`'s default stays
-  `false`). Expanding on the phone unfolds (the expanded view shows its options, as before); closing the expanded view gives back
-  `isPhone()` (folded on the phone, unfolded above 820 px), and crossing 820 px sets `phone && !chartExpanded`. The head's tools are one row,
+  inside `#chartToolbar`, shown at every width outside the expanded view (since US V303, Canada V147); there it folds everything in the toolbar but the view
+  toggle, and the x-axis row. Both call `setChartToolbarCollapsed(next, { redraw })`. The card starts folded: `wireChartToolbar()` applies it at start-up (`redraw: false`), and it is **never saved** (`chart-prefs.js`'s default stays
+  `false`). Expanding unfolds (the expanded view shows its options); closing the expanded view folds again, and crossing
+  820 px changes nothing. The head's tools are one row,
   `#chartLegendBtn` ("Key ▾" / "▴") at the left and the move, expand and pin buttons at the right, with the key under it; the button
   folds the key (`chart-legend-folded`, `wireLegendFold()`; kept in `localStorage`, `fireCouplePlanner.chartKeyFolded.v1`), apart
   from the expanded view's own Key state. The subtitle
@@ -686,16 +685,15 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
 
 (UI brainstorm Q4, Q7, Q8; US V255, Canada V120; plan `docs/superpowers/plans/2026-12-19-first-screen.md`.)
 
-**Tiles.** Every `.metric` is the card surface (`var(--card)`, a `var(--line)` border, ink text); there are no colours by
+**Tiles.** Every `.metric` is the card surface (`var(--card)`, no visible border, ink text); there are no colours by
 position. Colour is only on a figure that carries a status: `.metric .positive` / `.warning` / `.negative` are `var(--green)`,
 `var(--amber-text)` and `var(--red)` (both themes), set on `#lastsTo` (each `render.js`) and through `successTone` on the
-success-rate figures. The retire chip has the same surface. The three primary tiles go two to a row, the last (`.metric-last`) full width, when their row is under 645 px
+success-rate figures. The three primary tiles go two to a row, the last (`.metric-last`) under them, when their row is under 645 px
 (`headline-tiles.js`, measured: the narrowest row where no figure or withdrawal-rate row overflows), so a window of 1265 px
 or more shows one row.
 
-**The tiles on the phone** (820 px and under; phone first-screen A6). The three tiles are always two to a row, the last full width (the phone block
-in `styles.css` overrides the 520 px one-column rule) and compact: the kicker shows its short name (`data-short`: "At
-retirement", "Your retirement", "Lasts to") through `::before` (a block, one line: `nowrap` with an ellipsis, so a long name is cut rather than
+**The tiles on the phone** (820 px and under; phone first-screen A6). The three tiles are in one row of fixed shares (two to a row under
+360 px; the end of `styles.css`), so opening one never moves another, and compact: the kicker shows its short name (`data-short`: "At retirement", "Nest egg target", "Lasts to") through `::before` (a block, one line: `nowrap` with an ellipsis, so a long name is cut rather than
 wrapping) while its own text is `font-size:0`, so its
 `textContent` and accessible name stay the full name (an open tile keeps the short name: the full one is the detail's heading,
 and a full kicker would wrap and grow the row; it also keeps its closed height as an inline `min-height`, set at open and
@@ -741,13 +739,12 @@ observer reports changes only: not displayed → displayed but out of view is no
 dashboard `wirePlanStatusBar`'s listener sets the class from the verdict's geometry (`bottom > bar.offsetHeight && top <
 innerHeight`) with the bar's transition off for that frame (one reflow, the inline style cleared in the next animation
 frame: no flash of the bar over the verdict), then rebuilds the observer (`observedMargin = null`), whose first callback
-reports the real state and catches a caller that scrolls to a card next. The retire ages are a line in the verdict,
-`#planVerdictRetire` ("Retire at 55 · 53", A then B; "Retire at 55" single; written by each `render.js` beside
-`#dashRetireAge`), displayed at 820 px and under only and kept when the verdict is collapsed; `#dashRetireChip` is not
-displayed there (above 820 px the chip shows and the line does not). The verdict word is 1.4rem on the phone, in the
-verdict's colour from `data-verdict`: `--green` (Comfortable), `--amber-text` (Tight: `--amber` is 2.93:1 on the light
-verdict background, under the floor) and `--red` (Short); bold 22.4 px is large text, 3:1 contrast, checked for all three in
-both themes; above 820 px it is unchanged (13.8 px, `--ink2`). On a section screen the phone keeps the bar pinned at the
+reports the real state and catches a caller that scrolls to a card next. The retire ages are in the verdict's text ("Retiring at A 55 / B 53"); the line
+`#planVerdictRetire` ("Retire at 55 · 53", A then B; "Retire at 55" single; written by each `render.js`) shows only while the verdict is
+collapsed, when that text is hidden. The verdict word is 2rem in the slab (1.7rem on the phone), at every width in the verdict's
+colour from `data-verdict`: `--green` (Comfortable), `--amber-text` (Tight: `--amber` is 2.93:1 on the light
+verdict background, under the floor) and `--red` (Short); bold text that size is large text, 3:1 contrast, checked for all three in
+both themes. On a section screen the phone keeps the bar pinned at the
 top, with the section's header and search bar stuck under it
 (`syncPlanStatusOffsets`, `--mobile-sticky-h`; the bar has a ResizeObserver that re-runs it, because its "Updated just now"
 line changes its height). The observer runs after layout and before paint, so every painted frame of that line's 0.3 s
@@ -1018,7 +1015,7 @@ gesture, not `window.scrollTo()` + an overflow-width check).
 `docs/superpowers/specs/2026-12-19-input-rail-design.md`). `.app-body` (`#appBody`, inside `.app` after the top bar) is a flex
 row of the rail and `<main>`; it has **no `overflow` of any kind**, because it is an ancestor of every sticky element below
 the top bar (the rail, the status bar, the panel). The rail (`<nav id="categoryRail" class="input-rail">`, the partial
-`inputRail.html`: eleven section `button[data-cat]` and, last, the Layout item (input rail PR 3b, below), each an icon from the partial's SVG sprite with its name under it and
+`inputRail.html`: eleven section `button[data-cat]` and, last, the Layout item (input rail PR 3b, below), each its name (above 820 px the words alone; on the phone's grid with an icon from the partial's SVG sprite) and
 `aria-label`, `aria-expanded` and `aria-controls="inputPanel"`; Scenarios sits at the bottom after `.rail-gap`) is one
 element at every width: above 820 px a 64 px column, sticky under the top bar and `--rail-h` tall; at 820 px and under the
 same `<nav>` laid out as the phone's four-column grid. The panel's header is the partial `panelHeader.html` (the open
@@ -1080,7 +1077,7 @@ top bar's height: at scroll 0 the disclaimer strip is above the top bar, so the 
 before any scroll. The docked panel (`.panel`) is sticky at `--topbar-h + 22px` and `--panel-max-h` tall (the window below
 its live top, clamped to its sticky offset, less a 22 px gap); the panel's part is skipped while the panel is closed, the
 rail's is not. Inside the panel the title sticks at 0 and the search bar at `--panel-title-h` (`--field-search-h` is gone
-with the pills). Under `max-height:599px` the rail's items lose their names and are 32 px high, so all twelve fit a 560 px
+with the pills). Under `max-height:599px` the rail's items keep their names and are 26 px high, so all twelve fit a 560 px
 window. The panel's open and close animate `#workspace`'s `grid-template-columns` (0.22 s); the `transitionend` listener
 (`layout-listeners.js`) redraws the charts at the new width, and under `prefers-reduced-motion` (no transition, so no
 `transitionend`) the `input-section-change` listener does the same redraw when the panel went between closed and open.
@@ -1170,8 +1167,7 @@ saved: every load starts on the dashboard, a first visit included.
   `onPhoneChange(fn)` (one `change` listener on a query list made in the call, so nothing runs at load).
 - **The one-row top bar and the ⋯ menu** (`src/shared/ui/layout/topbar-menu.js`, `wireTopbarMenu()`, wired right after
   `wireUndoButton()`; phone first screen A1). At 820 px and under `.topbar` is one row, 48 px or so: the mark, the title (its
-  name in `.brand-name` ellipsizes, the version badge never does; the "Runs entirely offline" line and the save status are not
-  displayed), Undo and **⋯** (`#topbarMoreBtn`, 44×44, `aria-haspopup="menu"`, `aria-controls="topbarActions"`; `display:none`
+  name in `.brand-name` ellipsizes, the version badge never does; the save status is not displayed), Undo and **⋯** (`#topbarMoreBtn`, 44×44, `aria-haspopup="menu"`, `aria-controls="topbarActions"`; `display:none`
   above 820 px). `.topbar-actions` (`#topbarActions`) itself is the menu, displayed while `.topbar` has `more-open`, a column
   in the visual order Get started, Light/Dark, the dollar view (its two rows always shown under a "Dollar view" heading, labels
   only; `#dollarModeBtn` not displayed), Print report, Export CSV, Reset (CSS `order`, so the tab order stays the DOM's).
@@ -1453,8 +1449,7 @@ before `wireWizardDismiss()` in both `main.js` files.
 ## Dashboard tiles and the safe withdrawal rate
 
 The three `.metrics-primary` tiles are Investable at retirement,
-`#fireNumber`, and Investments last through; `#fiNumber` (today's lifestyle) is in More results; `#dashRetireAge` is a small
-`.retire-chip` box at the top-right of `.content` showing `state.retireAgeA/B` (each partner's own retirement age, not the sim's both-retired year), and `#dashHistSuccess` lives in More results.
+`#fireNumber`, and Investments last through; `#fiNumber` (today's lifestyle) is in More results; `#dashHistSuccess` lives in More results too.
 `state.fiWithdrawalRate` (default 4, clamped 0.5–15 in `normalizeState`) feeds
 `fiMultiple()` (= 100 / rate). It is edited via two `.swr-input` boxes (one
 per tile) that are synced by hand in `syncControls()` — it is deliberately not
@@ -1603,7 +1598,19 @@ answers' banner chevron is hidden on the phone, and the box's `.banner-collapsed
 ## The look (the Outlast brand)
 
 The product is called Outlast (the built file names, the repository, the Pages URL and the local-storage keys keep their old names,
-so saved plans and links still work). The look is a yellow legal pad: a pad-yellow top bar, black ink, ballpoint blue, flat ruled boxes.
+so saved plans and links still work). The look is light blue and navy: a light blue top bar, navy ink and buttons, a deeper blue for links
+and the plan's line, and flat white sheets on a pale blue page, with no borders, shadows, gradients, pills or decorative icons.
+
+- **The results sheet** (the end of `styles.css`): the verdict, the three figures and, while it is the first card and not Half, More
+  results read as one white sheet. CSS `order` on `.content`'s children puts `.metrics-primary` (and that More results) straight after
+  `.headline-row`, with the moves, goals and notes under them, and a negative margin closes the grid's `--gap`. The DOM order is
+  unchanged: `placeCards()` still places the cards after `.metrics-primary`, so the card preferences (pin, move, hide, size) know
+  nothing of it. A new block between the verdict and the cards needs an `order` too (`-1`).
+- View toggles (`.chart-view-toggle`) are words with the chosen one underlined; statuses in tables are plain words, coloured only for a
+  warning. The date comparison's heading comes from `shiftTitle()` (`chart-labels.js`); its key is hidden above 820 px only while
+  `renderChart()` drew the lines' names at their ends (`chart-lines-named`).
+- The top bar has one solid button and underlined words. `#saveStatus` shows there only with `data-notice` (`autosave.js`: a preview, a
+  market scenario, storage unavailable); the everyday "works offline" and "saves in this browser" are in the footer note.
 
 - Colours are the variables at the top of `styles.css`, light and dark. `--btn` / `--btn-fg` are for solid buttons and chosen options,
   `--blue` for links and the plan's line, `--green` / `--amber` / `--red` only for a result's status. A canvas reads the matching

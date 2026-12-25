@@ -22,6 +22,8 @@ async function run(browser, file) {
   };
   await load();
   await page.click('#chartGroupCashFlowBtn');
+  assert(await page.locator('#cashFlowStyleRow').isHidden(), file + ': the options start folded');
+  await openChartOptions(page);
   assert(await page.locator('#cashFlowStyleRow').isVisible(), file + ': style row visible');
   assert(await page.locator('#projectionSubToggle').isHidden(), file + ': sub toggle hidden');
   assert(await page.locator('#chartLogScaleRow').isHidden(), file + ': log row hidden');
@@ -47,6 +49,7 @@ async function run(browser, file) {
   await load();
   await page.click('#chartGroupCashFlowBtn');
   assert.strictEqual(await page.locator('#cashFlowStyleInOutBtn').getAttribute('aria-checked'), 'true', 'style remembered');
+  await openChartOptions(page);
   await page.click('#chartGroupProjectionBtn');
   assert(await page.locator('#chartLogScaleRow').isVisible(), 'log row back');
   assert(await page.locator('#projectionSubToggle').isVisible(), 'sub toggle back');
@@ -105,7 +108,7 @@ function expectedItems(parts, style) {
   if (big(parts.conversion)) out.conversion = parts.conversion;
   return out;
 }
-// Opens the phone's Chart options and waits out the redraw it schedules (two frames), which would hide a tooltip shown before it.
+// Opens Chart options and waits out the redraw it schedules (two frames), which would hide a tooltip shown before it.
 async function openChartOptions(page) {
   await page.click('#chartOptionsBtn');
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
@@ -145,6 +148,7 @@ async function tooltipRun(browser, file) {
   await page.waitForFunction(() => typeof window.__test_cashFlowParts === 'function');
   await setPlan(page, plan.conv);
   await page.click('#chartGroupCashFlowBtn');
+  await openChartOptions(page);
   const n = await page.evaluate(() => window.fireProjectionRows.length);
   const convIdx = await page.evaluate(() => window.fireProjectionRows.findIndex((r) => (r.conversionGross ?? r.conversionAmount ?? r.meltdown ?? 0) >= 1));
   assert(convIdx >= 0, file + ': the plan converts somewhere');
@@ -290,6 +294,7 @@ async function bandsRun(browser, file) {
   await page.waitForFunction(() => typeof window.__test_cashFlowParts === 'function');
   await setPlan(page, BAND_PLANS[file]);
   await page.click('#chartGroupCashFlowBtn');
+  await openChartOptions(page);
   // A bar where every band counts (one display dollar or more).
   const idx = await page.evaluate(() => {
     for (let i = 0; i < window.fireProjectionRows.length; i++) {

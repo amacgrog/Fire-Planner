@@ -78,8 +78,6 @@ async function runSuite(browser, file) {
     const green = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--green').trim());
     ok('"Investments last through" figure is green (a status)', tiles[2].color === 'rgb(35, 117, 74)', { color: tiles[2].color, green });
     ok('a figure with no status is not coloured', tiles[0].color !== tiles[2].color && tiles[1].color === tiles[0].color, tiles.map((t) => t.color));
-    const chip = await page.evaluate(() => getComputedStyle(document.getElementById('dashRetireChip')).backgroundColor);
-    ok('retire chip has the card surface', chip === card, chip);
 
     // 2. The status bar (above 820 px): hidden at the top, the sidebar lined up with the content column.
     ok('status bar hidden while the verdict is in view', !(await barShown(page)));
@@ -174,7 +172,7 @@ async function runSuite(browser, file) {
     await ctx.close();
   }
 
-  // 5. 1000 px: two tiles in row 1, the last full width under them.
+  // 5. 1000 px: two tiles in row 1, the last under them.
   {
     const { ctx, page } = await open(browser, file, { width: 1000, height: 900 });
     const tops = await page.evaluate(() => [...document.querySelectorAll('.metrics-primary > .metric')].map((t) => Math.round(t.getBoundingClientRect().top)));
@@ -182,7 +180,7 @@ async function runSuite(browser, file) {
     await ctx.close();
   }
 
-  // 6. 390x844: the card, the bar as before, no overflow, tiles two to a row.
+  // 6. 390x844: the card, the bar as before, no overflow, tiles three to a row.
   {
     const { ctx, page, errors } = await open(browser, file, { width: 390, height: 844 });
     ok('390: example card visible', await page.locator('#firstRunBanner').isVisible());
@@ -191,7 +189,7 @@ async function runSuite(browser, file) {
     await page.evaluate(() => window.__test_phoneScreen('dashboard'));
     await page.evaluate(() => window.__test_flushRender());
     const tl = await page.evaluate(() => [...document.querySelectorAll('.metrics-primary > .metric')].map((t) => ({ left: Math.round(t.getBoundingClientRect().left), top: Math.round(t.getBoundingClientRect().top) })));
-    ok('390: tiles two to a row', tl.length === 3 && new Set(tl.map((t) => t.left)).size === 2 && tl[0].top === tl[1].top, tl);
+    ok('390: tiles three to a row', tl.length === 3 && new Set(tl.map((t) => t.left)).size === 3 && tl.every((t) => t.top === tl[0].top), tl);
     ok('390: no horizontal overflow on the dashboard', !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)));
     ok('no page errors (390)', errors.length === 0, errors);
     await ctx.close();

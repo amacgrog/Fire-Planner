@@ -255,11 +255,11 @@ async function checks8to9(browser, file) {
       open: getComputedStyle(open).color, openBg: getComputedStyle(open).backgroundColor };
   });
   const light = await colours();
-  ok('8. light theme: the rail\'s colours', light.bg === 'rgb(255, 255, 255)' && light.idle === 'rgb(86, 91, 80)' && light.open === 'rgb(30, 32, 27)' && light.openBg === 'rgb(249, 217, 73)', light);
+  ok('8. light theme: the rail\'s colours', light.bg === 'rgb(255, 255, 255)' && light.idle === 'rgb(76, 90, 107)' && light.open === 'rgb(22, 38, 61)' && light.openBg === 'rgb(181, 208, 230)', light);
   ok(`8. light theme: the idle name's contrast is at least 4.5:1 (${contrast(light.idleName, light.bg).toFixed(2)})`, contrast(light.idleName, light.bg) >= 4.5);
   await page.evaluate(() => document.getElementById('themeToggleBtn').click());
   const dark = await colours();
-  ok('8. dark theme: the rail\'s colours', dark.bg === 'rgb(32, 33, 28)' && dark.idle === 'rgb(163, 165, 150)' && dark.open === 'rgb(30, 32, 27)' && dark.openBg === 'rgb(232, 197, 58)', dark);
+  ok('8. dark theme: the rail\'s colours', dark.bg === 'rgb(24, 36, 53)' && dark.idle === 'rgb(154, 168, 184)' && dark.open === 'rgb(22, 38, 61)' && dark.openBg === 'rgb(181, 208, 230)', dark);
   ok(`8. dark theme: the idle name's contrast is at least 4.5:1 (${contrast(dark.idleName, dark.bg).toFixed(2)})`, contrast(dark.idleName, dark.bg) >= 4.5);
   await page.evaluate(() => document.getElementById('themeToggleBtn').click());
   // 9. The tooltip.
@@ -723,7 +723,7 @@ async function checks16to22(browser, file) {
       ok(`22. no horizontal overflow at ${width}x900, panel ${closed ? 'closed' : 'open'}`, !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)));
     }
   }
-  // 17. The rail's fit (every item on screen at scroll 0; names from 600 px of height).
+  // 17. The rail's fit (every item on screen at scroll 0, with its name at every height).
   const fit = [];
   for (const height of [640, 600, 560]) {
     await page.setViewportSize({ width: 1351, height });
@@ -735,9 +735,8 @@ async function checks16to22(browser, file) {
     }));
     fit.push({ height, items: r.map((x) => `${x.key}:${x.top}-${x.bottom}`).join(' ') });
     if (height !== 600) {
-      const named = height === 640;
-      ok(`17. at 1351x${height} every rail item is inside the window at scroll 0, names ${named ? 'shown' : 'hidden'}`,
-        r.every((x) => x.top >= 0 && x.bottom <= height) && r.every((x) => x.name === named), r);
+      ok(`17. at 1351x${height} every rail item is inside the window at scroll 0, names shown`,
+        r.every((x) => x.top >= 0 && x.bottom <= height) && r.every((x) => x.name), r);
     }
   }
   console.log('  measure rail fit:', JSON.stringify(fit));

@@ -9,7 +9,7 @@ import { money } from '../format/numbers.js';
   // loads correctly — missing fields fall back to today's defaults, and
   // unrecognized old fields are simply dropped.
   export const cloneState = (s) => JSON.parse(JSON.stringify(s));
-  export const overlayColors = ['#2450a4', '#bf2f36', '#2b7a50', '#c2622b', '#6d4696', '#1c7f8c', '#db2777'];
+  export const overlayColors = ['#1f56a0', '#bf2f36', '#2b7a50', '#c2622b', '#6d4696', '#1c7f8c', '#db2777'];
   // Higher is better for every metric in this table (more money, longer-lasting
   // portfolio), so a single up=green/down=red convention works for all of them.
   export function deltaMoney(diff) {

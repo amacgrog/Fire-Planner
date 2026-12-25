@@ -4,25 +4,25 @@
     return document.documentElement.getAttribute('data-theme') === 'dark';
   }
   export function chartAxisColor() {
-    return isDarkTheme() ? '#b0b1a2' : '#565b50';
+    return isDarkTheme() ? '#a7b4c2' : '#4c5a6b';
   }
   export function chartGridColor() {
-    return isDarkTheme() ? '#33352c' : '#d5e0ea';
+    return isDarkTheme() ? '#2a3a4f' : '#d5e0ea';
   }
   // A line or mark drawn over bars: the page's ink, outlined in the card color so it reads on both the bars and the card.
   export function chartInkColor() {
-    return isDarkTheme() ? '#edebdf' : '#1e201b';
+    return isDarkTheme() ? '#e4ebf2' : '#16263d';
   }
   export function chartHaloColor() {
-    return isDarkTheme() ? '#20211c' : '#ffffff';
+    return isDarkTheme() ? '#182435' : '#ffffff';
   }
   export function chartZeroLineColor() {
-    return isDarkTheme() ? '#5a5c4f' : '#a9ad9d';
+    return isDarkTheme() ? '#52657c' : '#9dabba';
   }
   // The plan's line (ballpoint blue), the later or surviving line, the earlier line and the failed line, the same as --blue,
   // --cyan, --amber and --red in the stylesheet, for a canvas; an HTML swatch uses the variable.
   export function chartPlanColor() {
-    return isDarkTheme() ? '#9dbbf0' : '#2450a4';
+    return isDarkTheme() ? '#9dbbf0' : '#1f56a0';
   }
   export function chartGoodColor() {
     return isDarkTheme() ? '#6fc596' : '#2b7a50';

@@ -14,6 +14,16 @@
     return `Up to ${text(years)}`;
   }
 
+  // The date comparison's heading, from the years each partner's date really moves (shiftLineLabel's `moved`): it promises only a
+  // date the chart draws. A move cut short for one partner still counts as the view's own number of years.
+  export function shiftTitle(years, movedEarlier, movedLater) {
+    const can = (moved) => moved.some((m) => m !== 0);
+    const words = [can(movedEarlier) && 'sooner', can(movedLater) && 'later'].filter(Boolean);
+    if (!words.length) return 'Total assets by age';
+    const whole = [...movedEarlier, ...movedLater].every((m) => m === years || m === 0);
+    return `If you retired ${whole ? '' : 'up to '}${years} year${years === 1 ? '' : 's'} ${words.join(' or ')}`;
+  }
+
   // Where the retirement markers' labels go. marks: one or two { x, width } (the line's x and the label's text width);
   // left / right: the plot's edges. Returns { side: 'right' | 'left', row, left } for each: beside its own line (GAP px off it),
   // off the other line and the other label where there is room, on a second row where there is not.

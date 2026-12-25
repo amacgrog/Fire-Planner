@@ -123,19 +123,21 @@ async function run(browser, file) {
   check(!!(await page.$('#moreResultsCard #fiNumber')) && !(await page.$('#moreResultsCard #fireNumber')), "today's nest egg is in More results, the retirement one is not");
   check(!!(await page.$('#moreResultsCard #dashHistSuccess')), 'Historical success moved into More results');
   check(await page.locator('#fireNumber').isVisible(), 'the retirement nest egg is visible without opening More results');
-  const chipBox = await page.locator('#dashRetireChip').boundingBox(),
-    tileBox = await page.locator('.metrics-primary .metric').first().boundingBox();
-  check(chipBox && tileBox && chipBox.height < tileBox.height / 2, 'retirement age is a small chip, not a tile');
-  check(!(await page.$('.metrics-primary #dashRetireAge')), 'retirement age no longer one of the headline tiles');
+  // The retire ages: in the verdict's text, and on their own line once it is collapsed.
   const ra = await num(page, '#retireAgeA'),
     rb = await num(page, '#retireAgeB');
-  const chipText = await page.$eval('#dashRetireAge', (e) => e.textContent);
-  check(chipText === `A ${ra} / B ${rb}`, `chip shows each partner's own retirement age: "${chipText}" vs A ${ra} / B ${rb}`);
-  check(!/both retire/i.test(await page.$eval('#dashRetireChip', (e) => e.textContent)), 'no "when both retire" text');
-  const cb = await page.locator('#dashRetireChip').boundingBox(),
-    sb = await page.locator('.content').boundingBox();
-  check(cb.x + cb.width > sb.x + sb.width - 6 && cb.y < sb.y + 60, 'chip sits in the upper-right of the results area');
-  check(await page.$eval('#dashRetireChip', (e) => getComputedStyle(e).backgroundColor === getComputedStyle(document.querySelector('.metric')).backgroundColor && getComputedStyle(e).borderTopStyle === 'solid'), 'chip is a bordered box on the tile surface');
+  const verdict = await page.$eval('#planVerdictText', (e) => e.textContent);
+  check(verdict.includes(ra === rb ? `Retiring at ${ra}` : `Retiring at A ${ra} / B ${rb}`), `the verdict names the retirement ages: "${verdict}" vs A ${ra} / B ${rb}`);
+  check((await page.$eval('#planVerdictRetire', (e) => e.textContent)) === `Retire at ${ra} · ${rb}` && !(await page.locator('#planVerdictRetire').isVisible()), 'the ages line is hidden while the verdict is open');
+  await page.click('#planVerdict > .banner-toggle');
+  check(await page.locator('#planVerdictRetire').isVisible(), 'and shown once it is collapsed');
+  await page.click('#planVerdict > .banner-toggle');
+  // The figures join the verdict into one sheet: no gap between them, one surface.
+  const joined = await page.evaluate(() => {
+    const v = document.getElementById('planVerdict'), m = document.querySelector('.metrics-primary');
+    return { gap: m.getBoundingClientRect().top - v.getBoundingClientRect().bottom, same: getComputedStyle(v).backgroundColor === getComputedStyle(m).backgroundColor };
+  });
+  check(Math.abs(joined.gap) <= 1.5 && joined.same, `the figures sit on the verdict's sheet: ${JSON.stringify(joined)}`);
   // Rate boxes: no spinner arrows, explained by an info bubble rather than a hover tooltip
   check((await page.$eval('.swr-input', (e) => getComputedStyle(e).appearance)) === 'textfield', 'rate box has no spinner arrows');
   check(!(await page.$('.swr-row[title]')) && !(await page.$('.swr-input[title]')), 'no hover tooltip on the rate row');
@@ -145,12 +147,6 @@ async function run(browser, file) {
   check((await page.locator('#infoBubble').isVisible()) && /first year of retirement/.test(await page.locator('#infoBubble').textContent()), 'info bubble explains the withdrawal rate');
   await page.keyboard.press('Escape');
   check((await tips[0].getAttribute('data-tip')).split(/[.!?]\s/).length === 1, 'withdrawal-rate explanation is a single sentence');
-  // Chip sits beside the verdict block (always visible) and is roughly square-ish (two lines)
-  const banner = page.locator('#planVerdict');
-  const bb = await banner.boundingBox(),
-    cc = await page.locator('#dashRetireChip').boundingBox();
-  check(Math.abs(cc.y - bb.y) < 20 && cc.x > bb.x + bb.width - 5, 'retirement box sits beside the verdict block');
-  check((await page.$eval('#dashRetireChip .kicker', (e) => e.getBoundingClientRect().bottom)) <= (await page.$eval('#dashRetireAge', (e) => e.getBoundingClientRect().top)) + 1, 'ages are on their own line');
   // Headline tiles: 3-across when roomy, two to a row once they would get cramped
   const colsAt = async (w) => {
     await page.setViewportSize({ width: w, height: 900 });

@@ -88,10 +88,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     document.getElementById('retireAssets').textContent = compact(
       balanceValue(retirement.investable, retirement),
     );
-    document.getElementById('dashRetireAge').textContent = state.singlePerson
-      ? `Age ${state.retireAgeA}`
-      : `A ${state.retireAgeA} / B ${state.retireAgeB}`;
-    // The phone shows the retire ages in the verdict (the chip is hidden there; CSS).
+    // Shown while the verdict is collapsed (CSS): its text, which names the ages, is hidden then.
     document.getElementById('planVerdictRetire').textContent = state.singlePerson
       ? 'Retire at ' + state.retireAgeA
       : 'Retire at ' + state.retireAgeA + ' · ' + state.retireAgeB;
