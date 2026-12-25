@@ -203,8 +203,8 @@ const edit = (page, spending) => page.evaluate((v) => {
     await context.close();
   }
 
-  // Seed 300124: the polish finds a plan and market history refuses it. Seed 300154: nothing better.
-  for (const [n, outcome, line] of [[300124, 'history', REFUSED], [300154, 'none', NOTHING]]) {
+  // Seed 300106 (300124 until V298): the polish finds a plan and market history refuses it. Seed 300154: nothing better.
+  for (const [n, outcome, line] of [[300106, 'history', REFUSED], [300154, 'none', NOTHING]]) {
     const { context, page } = await openHousehold(browser, seed(n));
     const plain = await page.evaluate(() => window.__test_optimizePlan('endValue')),
       before = await card(page);
