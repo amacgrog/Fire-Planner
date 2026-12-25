@@ -73,9 +73,15 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
   export function acaHouseholdSize(ctx, singlePerson, isSurvivorPeriod, yearIndex) {
     return (singlePerson || isSurvivorPeriod ? 1 : 2) + qualifyingChildCount(ctx.inputs, taxYearOf(ctx, yearIndex));
   }
+  // The poverty guidelines the 2026 premium credit reads (HHS, January 2025, 90 FR 5917): the 48 states and DC, and the higher
+  // ones of Alaska and Hawaii (26 U.S.C. 36B(d)(3) through 42 U.S.C. 9902(2)). [one person, each person more].
+  const FPL = [15650, 5500],
+    FPL_AK = [19550, 6880],
+    FPL_HI = [17990, 6330];
   export function fplForHousehold(ctx, size, yearIndex) {
-    const factor = taxIndexFactor(ctx, yearIndex);
-    return (15650 + (Math.max(1, size) - 1) * 5500) * factor;
+    const st = ctx.inputs.stateTax,
+      row = st === 'ak' ? FPL_AK : st === 'hi' ? FPL_HI : FPL;
+    return (row[0] + (Math.max(1, size) - 1) * row[1]) * taxIndexFactor(ctx, yearIndex);
   }
   // The reconciliation kind of a year's premium (the settlement, 162(l)): which of acaNetCost's branches this MAGI takes.
   // 0 no premium; 1 marketplace with an advance credit; 2 marketplace without one (the full premium: under the 100% floor,

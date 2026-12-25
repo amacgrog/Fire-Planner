@@ -15,6 +15,8 @@ Related: [magi-iteration.md](magi-iteration.md), [cliff-plan.md](cliff-plan.md),
   A MAGI of 0 is no longer a free pass. `medicaidLimit(code)` is cached per code and `hasChildAtMost` loops the children list in place (a child counts from its join year, E2), so the
   path allocates nothing. `conversionMagiCeiling` was not changed by 7O: the new cliffs (the floor, the 138% line, the 2027 start) are priced by the cost
   and listed in the plan's cliffs register; 3C decides the policy. At the step-down cliffs the MAGI iteration has no fixed point: after the cap the pass that overpaid the least is re-run once (`forcedPass`), the cost at the realized MAGI is charged and the refund goes to cash (`magiStats`, 7O follow-up F5; filling to the line is 3C); the guardrail record and `firstWithdrawal` are re-recorded net of the refund so the guardrails do not cut spending for a premium that was never paid. Tests: `tests/aca_medicaid.js`.
+- **Poverty lines by state** (V281). `fplForHousehold` reads the guidelines of Alaska and Hawaii for those two states (HHS, January 2025,
+  the ones a 2026 credit uses) and the 48-state ones elsewhere. Hawaii's one-person figure ($17,990) is secondary.
 
 ## The applicable percentage
 
