@@ -770,8 +770,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   hidden start box, started note and balance box, the type switch's `onSet`, `fresh`, `rowStatus` (kept, sold, a sale at the buy age, an
   owned row sold at today's age, a sale past the plan's end), `assetLoanOptions`, `assetNote` and `assetLoanNote`.
 - `test_other_assets.js` (root Playwright, US, in `npm run test:ui`; PR 8) — the sidebar list in the built file: no asset changes nothing
-  (66 CSV columns, no table column, the old subtitle and caption); a fresh row reads Kept, a blank sell box stores `keep`, a sale age reads
-  Sold at N; the table column, the 72 CSV columns with the six asset headers, the print report's column and line, the chart subtitle, the
+  (67 CSV columns, no table column, the old subtitle and caption); a fresh row reads Kept, a blank sell box stores `keep`, a sale age reads
+  Sold at N; the table column, the 73 CSV columns with the six asset headers, the print report's column and line, the chart subtitle, the
   net-worth caption and the Sankey label with an asset; removing the last asset restores all of it; the type switch and a typed growth
   clamped; owned and bought fields; the loan link (options, the loan's boxes and notes, removing and retyping a loan, reload); the
   balance-box rule; no overflow at 390x844. `test_dynamic_lists.js`'s US empty-list count is now 9 (the new list).
