@@ -112,7 +112,7 @@ async function run(browser, file) {
   // The home takes over (trust review A2): a plan that lasts only by spending the home says when the savings run out, on the
   // verdict, the bar and the tile, and what keeps the home; the default one shows its room with and without the home.
   if (!v0.atCap && !v0.guardrails && v0.shown > 0) {
-    assert(/more a year \(today's dollars\) and still make it, or about \$[\d.]+K? more without spending your home\./.test(await text()), file + ': room with and without the home: ' + (await text()));
+    assert(/more a year \(today's dollars\), or about \$[\d.]+K? and keep your home\./.test(await text()), file + ': room with and without the home: ' + (await text()));
     assert.strictEqual(await page.locator('#lastsLabel').textContent(), 'Investments last through', file + ': tile label');
     await setField('spending', v0.spending + v0.room);
     const run = await page.evaluate(() => { const s = window.__test_planVerdict(); return { home: s.homeDrawAge, gone: s.depletedAge, end: window.fireProjectionRows.at(-1).investable, age: window.__test_getState().ageA, ageB: window.__test_getState().ageB }; });

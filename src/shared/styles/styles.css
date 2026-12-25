@@ -51,6 +51,7 @@
     #goalAnswers>.banner-toggle{top:4px;right:16px}
     #planVerdict.banner-collapsed .verdict-text,#planVerdict.banner-collapsed .verdict-hist,#planVerdict.banner-collapsed .verdict-gauge,#planVerdict.banner-collapsed .verdict-examples,.example-mode .verdict-examples{display:none}
     .verdict-examples{margin-top:6px}
+    @media(max-width:820px){.verdict-examples .example-list{display:none}}
     #movesCard.banner-collapsed .moves-list{display:none}
     #movesCard.banner-collapsed .moves-head,#guidanceCard.banner-collapsed .guidance-head{margin:0}
     #unusualAssumptionsBanner.banner-collapsed ul{display:none}

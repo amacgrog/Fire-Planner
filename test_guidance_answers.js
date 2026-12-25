@@ -74,7 +74,11 @@ const pick = (v) => ({ word: v.word, room: v.room, cutPct: v.cutPct, guardrails:
 async function seededBase(page, file, label) {
   const got = await page.evaluate(() => ({ a: window.__test_guidanceAnswers(), own: window.__test_jobBaseVerdict() }));
   assert.strictEqual(got.a.baseFrom, 'verdict', file + ': ' + label + ': the base is the verdict card\'s');
-  assert.deepStrictEqual(got.a.base, got.own, file + ': ' + label + ': the reused base equals the job\'s own');
+  // The card also measures the room that leaves the home alone (V276 / V136); the job does not need it.
+  const { roomWithoutHome, ...base } = got.a.base;
+  void roomWithoutHome;
+  delete got.own.roomWithoutHome;
+  assert.deepStrictEqual(base, got.own, file + ': ' + label + ': the reused base equals the job\'s own');
 }
 
 // Try a move, compare the verdict with what the move measured, then revert.

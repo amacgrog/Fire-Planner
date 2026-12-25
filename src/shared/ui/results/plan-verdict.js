@@ -85,7 +85,7 @@ import { stateContextFor } from './state-context.js';
     const n = v.withoutHome;
     if (n === undefined || n === v.shown) return '';
     if (n === null) return onHome ? '; no spending cut alone keeps your home out of it' : '';
-    if (n > 0) return `, or about ${compact(n)} more without spending your home`;
+    if (n > 0) return `, or about ${compact(n)} and keep your home`;
     if (n === 0) return ', but nothing more without spending your home';
     return v.shown < 0 ? `, or about ${compact(-n)} less to keep your home` : `; to keep your home, spend about ${compact(-n)} less`;
   }
@@ -118,7 +118,7 @@ import { stateContextFor } from './state-context.js';
         ? `${retiring}, ${spent}. Cutting household spending alone can't fix this.`
         : `${retiring}, ${spent}. You would need to spend about ${room(`${compact(-v.shown)} less a year`)} (today's dollars) to make it through ${end}${homeCut(v, onHome)}.`;
     } else if (v.shown > 0) {
-      text = `${retiring}, your money lasts through ${end}${market}${byHome}. You could spend ${room(`${v.atCap ? 'more than' : 'about'} ${compact(v.shown)} more a year`)} (today's dollars) and still make it${homeCut(v, onHome)}.`;
+      text = `${retiring}, your money lasts through ${end}${market}${byHome}. You could spend ${room(`${v.atCap ? 'more than' : 'about'} ${compact(v.shown)} more a year`)} (today's dollars)${v.withoutHome > 0 && v.withoutHome !== v.shown ? '' : ' and still make it'}${homeCut(v, onHome)}.`;
     } else {
       text = `${retiring}, your money lasts through ${end}${market}${byHome}${onHome ? '. There is' : ', with'} no room to spend more${homeCut(v, onHome)}.`;
     }

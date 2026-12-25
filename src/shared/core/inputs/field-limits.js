@@ -18,7 +18,8 @@ import { parseMoney } from '../format/money-text.js';
     ageA: AGE, ageB: AGE, marriageAgeA: AGE, buyAge: AGE, survivorDeathAge: AGE,
     pensionStartAgeA: AGE, pensionStartAgeB: AGE, ltcAgeA: AGE, ltcAgeB: AGE,
     rothConvStartAge: AGE, rothConvEndAge: AGE, meltdownStartAge: AGE, meltdownEndAge: AGE,
-    ssStartAgeA: { min: 62, max: 75 }, ssStartAgeB: { min: 62, max: 75 },
+    // Above the limit in force (70, or 75 under the switch) the field's own clamp lowers it, in the box as it is typed.
+    ssStartAgeA: { min: 62, max: Infinity }, ssStartAgeB: { min: 62, max: Infinity },
     cppStartAgeA: { min: 60, max: 70 }, cppStartAgeB: { min: 60, max: 70 }, oasStartAgeA: { min: 65, max: 70 }, oasStartAgeB: { min: 65, max: 70 },
     mortgageYears: TERM, buyTerm: TERM,
     returnRate: RATE, bondReturn: RATE, hysaRate: RATE, inflation: RATE, incomeGrowth: RATE, homeGrowth: RATE, rentGrowth: RATE,
@@ -46,7 +47,7 @@ import { parseMoney } from '../format/money-text.js';
     if (!limit) return '';
     if (blank) return "can't be empty";
     const v = Number(text);
-    return Number.isFinite(v) && v >= limit.min && v <= limit.max ? '' : `goes from ${limit.min} to ${limit.max}${limit.unit === undefined ? '' : limit.unit === '%' ? '%' : ` ${limit.unit}`}`;
+    return Number.isFinite(v) && v >= limit.min && v <= limit.max ? '' : limit.max === Infinity ? `starts at ${limit.min}` : `goes from ${limit.min} to ${limit.max}${limit.unit === undefined ? '' : limit.unit === '%' ? '%' : ` ${limit.unit}`}`;
   }
 
   // Repairs the numbers of `s` (a raw plan already merged over `defaults`), in place: every key whose default is a number. Text

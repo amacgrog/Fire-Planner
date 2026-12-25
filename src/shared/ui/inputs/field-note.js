@@ -40,13 +40,14 @@ import { typedProblem } from '../../core/inputs/field-limits.js';
     }
     const edit = edits.get(el);
     edit.problem = typedProblem(limit, el.value, { money: el.classList.contains('money') });
+    edit.typed = String(el.value).trim(); // the box can be rewritten before it is left
     return edit.problem ? { before: edit.before } : null;
   }
   export function settle(el, show) {
     const edit = edits.get(el);
     edits.delete(el);
     if (!edit || !edit.problem) return;
-    const typed = String(el.value).trim();
+    const typed = edit.typed;
     el.value = show();
     const problem = typed && !el.classList.contains('money') ? `${edit.problem} (you typed ${typed})` : edit.problem;
     noteFor(el, problem, el.value);
