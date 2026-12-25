@@ -148,5 +148,23 @@ exclusion and senior credit, Nebraska's cap, or the other items named in the fir
   whatever the simplification policy: for example Michigan and Maine (early withdrawals exempt at any age), Pennsylvania (401(k) deferrals),
   Idaho (0% band), Arkansas (top rate), Utah (credit indexed) and North Carolina (enacted cuts).
 
+### Which simplifications to fix
+
+Owner's rule (2026-12-25): $500 or more a year counts, because it adds up; a special credit that needs its own type of calculation stays out.
+Applied to the 44 (dollar figures are the auditors' highest, not typical):
+
+- **Fix: $500 or more, and an existing calculation nearly covers it.** Dividends counted as capital gains (Washington $5,940, Missouri $940,
+  South Carolina $688, Arkansas $585; the same fix covers the smaller Wisconsin, New Mexico, Montana and Arizona cases); Maryland 401(k)
+  withdrawals from 65 ($3,200 a person; `employerPlanOnly` exists), senior credit ($1,757) and exemption phase-out ($540); Georgia
+  investment income in the retirement exclusion ($2,900); the 65+ deductions of Montana ($656 a couple) and Alabama ($600 a couple).
+- **Leave out, and say so in the state's note: needs its own calculation.** Nebraska's cap at the federal tax ($2,840), New Jersey's other
+  retirement income exclusion ($1,700), Minnesota's marriage credit ($1,894 maximum), Colorado's add-back above $300,000 ($1,474, already
+  noted), Montana's unused deduction against gains ($966), Wisconsin's married-couple and property tax credits ($780), and the health
+  premium subtractions (Wisconsin $670, Idaho $516). Vermont's private pensions ($760) fall under the recorded decision not to tell public
+  pensions from private ones.
+- **Open, owner's call:** each spouse taxed separately on one return (District of Columbia $2,725, Delaware $1,016). It needs a new
+  calculation, but one calculation would serve both and the smaller Arkansas, Mississippi, Missouri and Kentucky cases.
+- **Leave out: under $500** and not covered above.
+
 Most state sites refuse automated reading, so many of these rest on search excerpts or another program's code; read the official form before
 changing a rule.
