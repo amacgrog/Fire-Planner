@@ -35,7 +35,7 @@ const frozen = (c) => Math.abs(c.left) < 1 && c.onTop && opaque(c.bg);
   const browser = await chromium.launch();
   try {
     for (const file of ['Planner_US.html', 'Planner_Canada.html'])
-      for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
+      for (const [name, viewport] of [['desktop', { width: 1100, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
         console.log(`${file}, ${name}`);
         const page = await browser.newPage({ viewport });
         const errors = [];

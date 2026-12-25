@@ -550,12 +550,12 @@ async function check2(browser, file) {
     }
     const w = await wordLook(page);
     themes.push(w.theme);
-    ok(`2.12 the verdict word is 22.4px in --green, contrast 3:1 or more (${theme} theme: ${w.theme || 'light'})`,
-      w.verdict === 'comfortable' && w.size === '22.4px' && w.color === w.green && w.ratio >= 3, w);
+    ok(`2.12 the verdict word is 27.2px in --green, contrast 3:1 or more (${theme} theme: ${w.theme || 'light'})`,
+      w.verdict === 'comfortable' && w.size === '27.2px' && w.color === w.green && w.ratio >= 3, w);
     const all = await verdictColours(page);
     for (const [verdict, c] of Object.entries(all.out)) {
-      ok(`2.12 ${verdict}: the word in ${VERDICT_VARS[verdict]}, 22.4px, contrast 3:1 or more (${theme} theme: ${all.theme || 'light'})`,
-        c.color === c.want && c.size === '22.4px' && c.ratio >= 3, c);
+      ok(`2.12 ${verdict}: the word in ${VERDICT_VARS[verdict]}, 27.2px, contrast 3:1 or more (${theme} theme: ${all.theme || 'light'})`,
+        c.color === c.want && c.size === '27.2px' && c.ratio >= 3, c);
     }
   }
   ok('2.12 the second pass is in the other theme', themes[0] !== themes[1], themes);
@@ -647,7 +647,7 @@ async function check2(browser, file) {
   await page.evaluate(() => window.scrollTo(0, 0));
   await settle(page);
   const wd = await wordLook(page);
-  ok('2.12 1280: the verdict word is 13.8px in --ink2 as before', Math.round(parseFloat(wd.size) * 10) / 10 === 13.8 && wd.color === wd.ink2, wd);
+  ok('2.12 1280: the verdict word is 32px in its status colour too', wd.size === '32px' && wd.color === wd.green, wd);
   await closePage(context, errors, `${file}, 2.9 1280`);
 }
 

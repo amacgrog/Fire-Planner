@@ -876,9 +876,9 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   the verdict word's top 110 px or less (2.8); at 1280 no such line, the desktop margin, and the root margin
   counts the stuck top bar (the verdict 1 px under the top bar and the bar hides it, 1 px under the top bar only shows it)
   (2.9); back from a section the bar's opacity is 0 in the first frame (2.10); the inputs view set by hand keeps the bar in
-  flow and shown (2.11); the verdict word 22.4 px in `--green`, and with `data-verdict` set by hand each verdict's word in its
+  flow and shown (2.11); the verdict word 27.2 px in `--green`, and with `data-verdict` set by hand each verdict's word in its
   variable (`--green`, `--amber-text`, `--red`) with a contrast of 3:1 or more, in both themes (the two passes asserted to be
-  different themes), 13.8 px in `--ink2` at 1280 (2.12); Results and the back gesture from the longest section scrolled 900 land at scroll 0 with the
+  different themes), 32 px in the status colour at 1280 (2.12); Results and the back gesture from the longest section scrolled 900 land at scroll 0 with the
   verdict first and the bar hidden, then shown once scrolled past (2.13); the status bar tap from a scrolled section lands on
   the tiles (2.14). Check 3 (A4, the goals pop-up; at 390 after `endExample` unless said): the chips not displayed on the
   dashboard, `#goalsEditRow` displayed, "Pick your goals ✎" 38 px or taller (3.1); "Goals ✎" opens `#goalsDialog`
@@ -1225,7 +1225,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   its default, November gives `share` 2/12 and the tooltip's `(Nov–Dec)`, the before-start amount changes the tax and not the wages,
   export and import keep the keys, no sideways scroll at 390 x 844). `tests/field_registry.js` checks that the keys are outside
   `FIELDS` and listed after the fields in the MCP schema.
-- `test_year_table.js` (root Playwright script, both planners at 1440 and 390 px; roadmap M5): the year table's age column stays at the
+- `test_year_table.js` (root Playwright script, both planners at 1100 and 390 px; roadmap M5): the year table's age column stays at the
   left edge, on top and opaque in both themes under a real sideways wheel gesture, the right-edge fade shows only while columns are cut
   off (at the start, not at the end, not when the card fits every column), amounts over $10 million are in full, and the page does not scroll sideways. `tests/unit/shared/money-format.test.js` pins the format.
 - Row months (Months PR 2, US V224 / Canada V106; [lists.md](lists.md), "Row months"): `tests/unit/shared/row-months.test.js` (the
