@@ -11021,6 +11021,16 @@ note and its hand-computed test if a page differs, then mark the item primary wi
 | michigan.gov | 2026 retirement limit 67,610 / 135,220 (derived), and whether the joint limit is one per couple (the row applies it to each spouse) | `mi` |
 | revenuquebec.ca | 2027 drug insurance premium maximum (still 2026's 777.48) and its exemptions | `qc` in `PROVINCE_CHANGES_2027`, `src/canada/core/tax/province-rules.js` |
 
+**29 more pages for the same browser session** (added 2026-12-25): the table "Pages for the owner to open" in
+`docs/validation/2026-12-25-audit-fixes.md`, on the branch `claude/audit-fixes`. Those are 2026 rules in 24 states and DC, not 2027 figures; Kentucky,
+Maine and Michigan are in both lists, with different pages.
+
+**Merging with `claude/audit-fixes`** (US V296 / Canada V142 there): the two branches conflict in the US tax and health modules, `state-rules.js`, both
+badges, several tests and the generated files. Join the Maine, Missouri and Rhode Island rows by hand (Rhode Island's 2027 variants too), and regenerate
+the generated docs, the inventory and the snapshots. That branch adds keys to `base` for some states and indexes the Medicare surcharges and the
+poverty lines from a 2026 base: every 2027 `base` override must carry the new keys, and a plan that starts in 2027 must index from the 2027 tables, not
+index the 2026 step a second time.
+
 The other secondary, derived and unpublished figures (the 2026 poverty guidelines, California's phase-out starts, the provincial medical floors, OAS
 and GIS for 2027) are in the sections above; they wait on a publication or an allowed host, not on the browser.
 
