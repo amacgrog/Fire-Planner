@@ -1520,6 +1520,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         const convLinesAt = convTarget === null && !convChoose ? null : (preMagi, preA, preB, hi) => magiThresholds(ctx, { year, filing, twoReturns, profile, preMagi, preMagiA: preA, preMagiB: preB, acaEligibleA, acaEligibleB, singlePerson, isSurvivorPeriod, deceasedIsA, deceasedIsB, workingA: employerA, workingB: employerB, age, ageB, irmaa: { filing, a: medA, b: medB }, irmaaGrowth: irmaaGrowth2, irmaaGrowthA: irmaaGrowth2, irmaaGrowthB: irmaaGrowth2, lo: preMagi, hi });
         // B5 (spec 6.7): sa / sb, a 162(l) deduction pair (the pass's estimate unless given, as costAt): the phase-end block
         // prices a settled phase at its settled pair. At the estimate the expressions are the in-year ones, the same doubles.
+        // The surcharge in this year's money (irmaaSurcharge is at 2026 prices).
+        const irmaaPrice = medA || medB ? factor * medicalGrowth(ctx, year) : 0;
         const irmaaAt = (trad, gain, ia = estInhA, ib = estInhB, sa = estSeA, sb = estSeB) => {
           if (!medA && !medB) return 0;
           if (twoReturns) {
@@ -1531,8 +1533,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             profile.seHealthA = ra;
             profile.seHealthB = rb;
             return (
-              (medA ? irmaaSurcharge(ctx, irmaaMagiOf(ma, profile.ssA || 0, irmaaStA) / irmaaGrowth2, 'single', year) : 0) +
-              (medB ? irmaaSurcharge(ctx, irmaaMagiOf(mb, profile.ssB || 0, 'single') / irmaaGrowth2, 'single', year) : 0)
+              ((medA ? irmaaSurcharge(ctx, irmaaMagiOf(ma, profile.ssA || 0, irmaaStA) / irmaaGrowth2, 'single', year) : 0) +
+                (medB ? irmaaSurcharge(ctx, irmaaMagiOf(mb, profile.ssB || 0, 'single') / irmaaGrowth2, 'single', year) : 0)) *
+              irmaaPrice
             );
           }
           let m;
@@ -1542,7 +1545,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             m = magiBase0 + iraAdd - sa - sb + trad + gain;
             if (inh !== null) m += ia + ib;
           }
-          const s = irmaaSurcharge(ctx, irmaaMagiOf(m, irmaaSsH, filing) / irmaaGrowth2, filing, year);
+          const s = irmaaSurcharge(ctx, irmaaMagiOf(m, irmaaSsH, filing) / irmaaGrowth2, filing, year) * irmaaPrice;
           return (medA ? s : 0) + (medB ? s : 0);
         };
         // lambda for the year, from the start-of-year traditional pool; computed once (on first use) and held. Its pool

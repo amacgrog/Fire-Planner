@@ -274,6 +274,7 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
         if (now < best) (best = now), (appealA = year);
         ia = best;
       }
+      ia = inflate(ia);
       healthcare += ia;
       if (twoReturns) premA += ia;
     }
@@ -294,6 +295,7 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
         if (now < best) (best = now), (appealB = year);
         ib = best;
       }
+      ib = inflate(ib);
       healthcare += ib;
       if (twoReturns) premB += ib;
     }

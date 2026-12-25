@@ -421,7 +421,9 @@ it('IRMAA two years on and the appeal read the settled MAGI (tests/irmaa_appeal.
     const settled = irmaaSurcharge(ctx, irmaaMagiOf(rows[y - 2].magiProxy, 0, 'single'), 'single', y),
       paid = irmaaSurcharge(ctx, irmaaMagiOf(off.rows[y - 2].magiProxy, 0, 'single'), 'single', y);
     expect([settled, paid]).toStrictEqual([0, 1148.4]);
-    expect(Math.abs(rows[y].healthcare - off.rows[y].healthcare - (settled - paid)) <= 1e-9).toBe(true);
+    // the surcharge is charged at the year's prices, as the premium is: four years of inflation (and of medical growth)
+    const price = Math.pow(1 + ctx.inputs.inflation / 100, 4) * Math.pow(1 + ctx.inputs.medicalInflation / 100, 4);
+    expect(Math.abs(rows[y].healthcare - off.rows[y].healthcare - (settled - paid) * price) <= 1e-9).toBe(true);
   }
 });
 

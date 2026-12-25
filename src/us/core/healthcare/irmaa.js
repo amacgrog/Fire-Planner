@@ -165,14 +165,24 @@ import { firstRetiredYear } from '../../../shared/core/projection/retirement-row
   // E3: the status cell also names an IRMAA appeal (form SSA-44) where one lowered a partner's charge (appended to the title;
   // US only, renderTable is shared).
   export const APPEAL_EVENT = ['', 'end of a job', 'retirement', "spouse's death"];
+  // The index of the top tier's line ($500,000 / $750,000). The law holds it through 2027 and raises it from 2028 on prices since
+  // August 2026 (42 U.S.C. 1395r(i)(5)(C)), so it stays one year of indexing behind the other lines.
+  const TOP_LINE_FIXED_THROUGH = 2027;
+  export function irmaaTopLineFactor(ctx, yearIndex) {
+    const held = Math.max(0, TOP_LINE_FIXED_THROUGH - ctx.taxYear);
+    return yearIndex <= held ? 1 : taxIndexFactor(ctx, yearIndex) / taxIndexFactor(ctx, held);
+  }
   export function irmaaTiers(ctx, filing, yearIndex) {
     const factor = taxIndexFactor(ctx, yearIndex);
+    // The top tier's line is the one whose bound is exclusive: it has its own index (irmaaTopLineFactor).
     // [upper bound, monthly surcharge per enrolled partner, bound inclusive?].
     // CMS: the lower tiers read "greater than X, up to and including Y", but the
     // top tier starts AT $500,000 / $750,000 ("$500,000 or above"), so the
     // second-highest tier's bound is exclusive.
-    return IRMAA_TIERS[filingKey(filing, 'irmaa')].map(([cap, amt, inclusive]) => [cap === Infinity ? Infinity : cap * factor, amt, inclusive]);
+    return IRMAA_TIERS[filingKey(filing, 'irmaa')].map(([cap, amt, inclusive]) => [cap === Infinity ? Infinity : cap * (inclusive ? factor : irmaaTopLineFactor(ctx, yearIndex)), amt, inclusive]);
   }
+  // The yearly surcharge per enrolled partner at 2026 prices. The surcharge is a share of what Part B and Part D cost (42 U.S.C.
+  // 1395r(i)(3)), so whoever charges it grows it as the Medicare premium: inflation plus the medical growth input.
   export function irmaaSurcharge(ctx, magi2yr, filing, yearIndex) {
     const tiers = irmaaTiers(ctx, filing, yearIndex);
     for (const [cap, amt, inclusive] of tiers)

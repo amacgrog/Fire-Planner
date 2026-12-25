@@ -297,7 +297,7 @@ keep separate data; use scenario export and import to move a plan between copies
   full premium itself takes a larger withdrawal, settles under it with the credit (single and joint returns).
 - The healthcare before Medicare (the premium after leaving work, the ACA and Medicaid switches, and the payroll premiums
   while working) is the first group under Spending, open from the start.
-- Medicare premiums and IRMAA surcharges, with the two-year income lookback.
+- Medicare premiums and IRMAA surcharges, both rising with prices and medical costs, with the two-year income lookback.
 
 **Conversions and planning**
 - A Roth conversion ladder that fills ordinary income, the year's own traditional withdrawals and taxable interest and dividends
