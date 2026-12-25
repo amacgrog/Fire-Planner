@@ -416,7 +416,11 @@ Related: [engine.md](engine.md), [self-employment.md](self-employment.md), [us-h
   **The Roth IRA income limit (US, V304, IRC 408A(c)(3)).** A year with Roth IRA dollars (`rothOn`: `rothAskA/B`, the contributions'
   Roth IRA slots) runs the same pass-start block (`iraPass = iraOn || rothOn`) and reads the same MAGI less 15% of Social Security.
   `rothOverA/B`, the part over the limit, is a pure function of the pass's estimates like `iraNdA/B`, so nothing new is converged, recorded or
-  replayed. Unlike the deduction it changes the year's contributions: each pass start rebuilds `rothContrib`, `traditionalContrib` and
+  replayed. **The step:** with the box off, over-limit money stays in the flow and pays part of the draw, so for a couple a dollar more of
+  estimated MAGI lowers the realized one by over $2 and the plain and half-damped steps overshoot (found in review: up to $8,700 of
+  contributions off). A `rothOn` year whose fill does not read the draw moves both estimates by the secant weight `1 / (1 - slope)` of the last two passes
+  when the slope is under -0.5 (`rothSecEst/Real/Pass`, valid only for the phase's next pass, so no phase start resets them). The $10 rounding
+  is a small jump, so the last pass can sit a few steps off (about $60 for a couple; up to about $700 in the range's last $1,000, where the contribution itself would push the income over the top). Unlike the deduction it changes the year's contributions: each pass start rebuilds `rothContrib`, `traditionalContrib` and
   the IRA slots of `acctContrib` from the year's constants (`rothContribFull`, `traditionalContribFull`, `rothAskA/B`, `iraTradA/B`)
   before the flow reads them, so a repeated pass never subtracts twice. A `rothOn` year sets `estUsed`. `iraAdd` gets only
   the backdoor's taxable part from it (Roth dollars were never deducted). A clean backdoor has `iraAdd` 0, so the basis year end

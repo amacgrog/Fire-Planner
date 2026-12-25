@@ -134,7 +134,7 @@ Related: [engine.md](engine.md), [magi-iteration.md](magi-iteration.md), [self-e
   IRA contribution over the income limit (`bd_p = iraNd_p + rothOver_p`, per pass; one of the two is always 0, since a partner's IRA
   money is all one type), to that partner's Roth IRA. Below, read `bd_p` for `iraNd_p` in the Roth case, whose dollars were never
   deducted and so are not added back to wages. A year constant gates it:
-  `bdOn_p = iraBackdoor_p && !seppActive[2p] && ((iraOn && iraTrad_p > 0) || rothAsk_p > 0)` (a 72(t) IRA never converts: it would break the plan,
+  `bdOn_p = iraBackdoor_p && !seppActive[2p] && ((iraOn && iraTrad_p > 0) || (rothOn && rothAsk_p > 0))` (a 72(t) IRA never converts: it would break the plan,
   so its nondeductible dollars stay as basis). Its taxable part is Form 8606 lines 6-9 with the year's contribution (the
   exception to deviation 4): `bdTax_p = bd_p * (1 - min(1, (iraBasis_p + iraNd_p) / D_p))`, where `D_p` is the partner's grown
   IRA dollars (`accts.trad[2p]` times the grown pool, as `iraDollars`, computed even without basis) plus the whole contribution,

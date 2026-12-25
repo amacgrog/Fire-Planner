@@ -1018,6 +1018,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         traditionalContribFull = traditionalContrib, rothContribFull = rothContrib,
         iraPass = iraOn || rothOn;
       let rothOverA = 0, rothOverB = 0, rothMagi = 0;
+      // The update's secant pair for a year whose over-limit money stays in the flow (below): the last updating pass's estimated and
+      // realized draw plus gains and its phasePass. Read only by the phase's next pass, so a phase start needs no reset.
+      let rothSecEst = 0, rothSecReal = 0, rothSecPass = -1;
       let iraNdA = 0, iraNdB = 0, iraAdd = 0, iraMagi = 0;
       // PR 3 (backdoor Roth): a partner whose box is ticked converts the year's nondeductible contribution (bdA/B, per pass) to
       // the Roth IRA at the year end, taxed pro rata (bdTaxA/B, per pass) by Form 8606 lines 6-9: the basis at the year's start
@@ -2279,6 +2282,20 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             // the ACA schedule between their estimates, so the cliff the damping guards against is not in play: the plain step.
             const samePremium = usesMagiEstimate && passLog.length >= 2 && Math.abs(healthcare - passLog[passLog.length - 2].charged) <= PREMIUM_SAME_TOL;
             w = phasePass >= 3 && !samePremium ? 0.5 : 1;
+            // The Roth IRA limit with the box off: over-limit money stays in the flow and pays part of the draw, so a dollar more of
+            // estimated MAGI can lower the realized one by over $2 (two partners inside the $10,000 joint range) and neither step above
+            // settles. Both estimates move by the weight that reaches the fixed point of the line through the last two passes.
+            if (rothOn && !convReadEst) {
+              const est = estTrad + estGain,
+                real = realizedTrad + taxableGainGross;
+              if (rothSecPass === phasePass - 1 && Math.abs(est - rothSecEst) > 1e-9) {
+                const slope = (real - rothSecReal) / (est - rothSecEst);
+                if (slope < -0.5) w = 1 / (1 - slope);
+              }
+              rothSecEst = est;
+              rothSecReal = real;
+              rothSecPass = phasePass;
+            }
             let next = estTrad + w * (realizedTrad - estTrad),
               kink = false;
             if (convReadEst) {

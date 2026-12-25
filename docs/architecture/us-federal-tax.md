@@ -136,7 +136,9 @@ credit carryforward. The Roth conversion's bracket fill does not look at it, nor
   publication's running text says $6,530; the worksheet and the statute agree on $6,540).
 - **Deviation.** The reduction is taken on the dollar limit also when a single person's pay is below it (the statute starts from
   the lower of the two), so someone with little pay and a high other income can put in slightly more than allowed. The 6% excise
-  tax and recharacterizing are not modeled: the planner never contributes too much.
+  tax and recharacterizing are not modeled: the contribution is held to the year's own MAGI, to within the limit's rounding steps
+  (magi-iteration.md). A plan that starts part-way through a year reads that year's MAGI as the 219(g) deduction does: pay earned before the start
+  counts only as far as it is entered, so the first year can allow more than the whole year's income would.
 - Test: `tests/unit/us/roth-ira-limit.test.js`.
 
 ## Child credits

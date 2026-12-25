@@ -141,8 +141,8 @@ it('an unmarried couple: each partner\'s own MAGI against the single range', asy
   c.expect(r.contribRoth).toBe(7500);
 });
 
-it('conversions do not count; Social Security counts at 85%', async () => {
-  // 64, working, on Social Security: 24,000 a year adds 20,400. 140,100 + 20,400 = 160,500
+it('Social Security counts at 85%', async () => {
+  // 68, working, on Social Security: 24,000 a year adds 20,400. 140,100 + 20,400 = 160,500
   const r = await first({ ...SINGLE, ageA: 68, retireAgeA: 70, incomeA: 140100, ssMonthlyA: 2000, ssStartAgeA: 67, ssCollectingA: true, ssBenefitBasisA: 'atClaim' });
   c.expect(r.ss).toBe(24000);
   c.expect(Math.abs(r.rothIraMagi - 160500) < 1e-6).toBe(true);
@@ -167,6 +167,25 @@ it('a working year that draws from traditional money holds the limit at the MAGI
     }
 });
 
+it('a couple with both Roth IRAs over the limit and the boxes off settles too', async () => {
+  // Inside the $10,000 joint range a dollar of MAGI removes $1.72 of the two contributions, which then pay part of the draw. The $10
+  // rounding leaves no exact answer: within three steps for each partner (and clear of the top of the range, where the
+  // last few hundred dollars would themselves push the income over it).
+  let inside = 0;
+  const pretax = { trad401kA: 1500000, trad401kB: 1500000 },
+    brokerage = { taxable: 3000000, basisRatio: 10, dividendYield: 0 };
+  for (const [name, P, from] of [['tx', { ...pretax, stateTax: 'tx' }, 157000], ['ca', { ...pretax, stateTax: 'ca' }, 142000], ['gains', brokerage, 170000]])
+    for (let spending = from; spending <= from + 15000; spending += 2500) {
+      const r = await first({ ...COUPLE, ageA: 61, ageB: 61, retireAgeA: 67, retireAgeB: 67, incomeA: 100000, incomeB: 100000, spending, ...P }),
+        m = r.magiProxy - (r.conversionAmount ?? 0);
+      if (m <= 242000 || m >= 251000) continue;
+      inside++;
+      const left = 2 * (8600 - Math.floor((8600 * (m - 242000)) / 10000 / 10) * 10);
+      expect.soft(Math.abs(r.contribRoth - left), `${name} ${spending}: ${r.contribRoth} against ${left} at ${m}`).toBeLessThanOrEqual(60);
+    }
+  c.expect(inside >= 12, `${inside} years inside the range`).toBe(true);
+});
+
 it('a 72(t) IRA never converts: the money stays in the cash flow', async () => {
   // A is retired and paid under 72(t), with a part-time W-2 stream that funds a Roth IRA; B's pay puts the couple over the limit
   const job = { name: 'Job', owner: 'a', kind: 'wages', type: 'income', contribute: true, amount: 40000, startAge: 56, endAge: 60, personalPct: 100, deferralPct: 0 };
@@ -180,5 +199,5 @@ it('a 72(t) IRA never converts: the money stays in the cash flow', async () => {
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(89);
+  expect(c.total).toBe(90);
 });
