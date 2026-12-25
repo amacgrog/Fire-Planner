@@ -131,6 +131,11 @@ it('planVerdict', async () => {
     [{ debtAtEnd: true, guardrails: true, cutPct: 0 }, 'tight'],
     [{ debtAtEnd: true, depleted: true }, 'short'],
     [{ debtAtEnd: false }, 'comfortable'],
+    // The plan lasts only by spending the home's value (owner, 2026-12-25): Tight at best.
+    [{ onHome: true }, 'tight'],
+    [{ onHome: true, guardrails: true, cutPct: 0 }, 'tight'],
+    [{ onHome: true, scenario: true }, 'tight'],
+    [{ onHome: true, depleted: true }, 'short'],
   ];
   for (const [p, o] of T) expect(planVerdict({ ...base, ...p })).toBe(o);
 });
@@ -168,6 +173,7 @@ it('historySetsWord: only when the margin passes and history alone fails', async
     [{ guardrails: true, roomShare: 0, cutPct: 10 }, true],
     [{ guardrails: true, roomShare: 0, cutPct: 11 }, false],
     [{ debtAtEnd: true }, false],
+    [{ onHome: true }, false],
   ];
   for (const [p, o] of T) {
     const args = { ...base, ...p };

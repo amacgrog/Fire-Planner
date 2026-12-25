@@ -156,7 +156,7 @@ import { compact, money } from './numbers.js';
           return `${head} Short, the money runs out at ${age}.`;
         }
         if (v.guardrails) return `${head} ${capital(v.word)}, guardrails cut spending by up to ${v.cutPct}%.`;
-        return `${head} ${capital(v.word)}, about ${compact(v.shown)} a year of room.`;
+        return `${head} ${capital(v.word)}, about ${compact(v.shown)} a year of room${(v.homeDrawAge ?? null) !== null ? ", but only by spending your home's value" : ''}.`;
       })
       .join(' ');
   }
@@ -197,6 +197,8 @@ import { compact, money } from './numbers.js';
     // Feedback B5: Tight with debt left at the end; the moves (a spending cut, a later retirement) cannot clear it, so none run.
     if (baseVerdict.debtLeft > 0)
       return `Tight: ${debtText(baseVerdict.debtLeft)} (today's dollars) of debt is still owed at ${endAgeText(scale)}. Raise its payment to clear it inside the plan.`;
+    if ((baseVerdict.homeDrawAge ?? null) !== null)
+      return `Tight in the projection: your savings run out at ${scaledAgeText(scale, baseVerdict.homeDrawAge)} and your home pays the rest. What helps most:`;
     return 'Tight in the projection. What helps most:';
   }
 

@@ -319,7 +319,7 @@ async function run(browser, file) {
   a = await answers(page);
   assert.strictEqual(a.base.word, 'tight', file + ': tight spending is Tight in the projection');
   await seededBase(page, file, 'tight');
-  assert((await page.locator('#movesHead').textContent()).startsWith('Tight in the projection.'), file + ': tight head');
+  assert((await page.locator('#movesHead').textContent()).startsWith(a.base.homeDrawAge === null ? 'Tight in the projection.' : 'Tight in the projection: your savings run out at '), file + ': tight head');
   r = await rows(page);
   const fixing = a.moves.map((m, i) => ({ m, row: r[i] })).filter((x) => x.m.fixes && x.m.key !== 'guardrails');
   assert(fixing.length > 0, file + ': tight: some move fixes it: ' + JSON.stringify(r));

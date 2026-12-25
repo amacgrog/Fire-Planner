@@ -117,7 +117,11 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
     const candidates = [];
     const later = yield* retireLaterSteps(s, ctxFor, base.word);
     if (later) candidates.push({ key: 'retire', label: null, patch: retireShift(s, later.k) });
-    const delta = cutSpendingDelta(base);
+    // A plan that spends the home needs the cut that keeps it; the verdict card's seed carries it, the job's own base does not.
+    let judged = base;
+    if (base.word === 'tight' && base.homeDrawAge !== null && !base.guardrails && base.roomWithoutHome === undefined)
+      judged = { ...base, roomWithoutHome: (yield* spendingRoomSteps(base.selected, s, ctxFor, { withoutHome: true })).roomWithoutHome };
+    const delta = cutSpendingDelta(judged);
     if (delta !== null) {
       const cut = spendingVariant(s, delta);
       candidates.push({ key: 'spend', label: null, patch: { spending: cut.spending, spendingTiers: cut.spendingTiers } });

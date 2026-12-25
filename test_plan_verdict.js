@@ -118,6 +118,9 @@ async function run(browser, file) {
     const run = await page.evaluate(() => { const s = window.__test_planVerdict(); return { home: s.homeDrawAge, gone: s.depletedAge, end: window.fireProjectionRows.at(-1).investable, age: window.__test_getState().ageA, ageB: window.__test_getState().ageB }; });
     assert(run.gone === null && run.home !== null && run.end < 1, file + ': the edge plan ends on the home: ' + JSON.stringify(run));
     const at = `B's age ${run.home - run.age + run.ageB}`;
+    assert.strictEqual(await attr(), 'tight', file + ': a plan that spends the home is Tight');
+    await page.evaluate(() => window.__test_flushGuidance());
+    assert((await page.locator('#movesHead').textContent()).startsWith(`Tight in the projection: your savings run out at ${at} and your home pays the rest.`), file + ': the moves head: ' + (await page.locator('#movesHead').textContent()));
     assert((await text()).includes(`but only by spending your home's value: your savings run out at ${at}.`), file + ': the home takes over: ' + (await text()));
     assert(/; to keep your home, spend about \$[\d.]+K? less/.test(await text()), file + ': the cut that keeps the home: ' + (await text()));
     assert.deepStrictEqual(await page.locator('#lastsLabel, #lastsTo, #lastsSub').allTextContents(), ['Investments run out at', at, 'Then your home pays the rest'], file + ': the tile');

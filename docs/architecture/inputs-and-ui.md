@@ -259,7 +259,11 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   savings ran out. `investmentsEnd(sim, s)` (`answer-text.js`) turns `homeDrawAge` / `depletedAge` into the tile's label, age and note, the report's
   row and the scenario comparison's cell. The verdict passes `{ withoutHome: true }` to `projectionVerdict`: `spendingRoomSteps` then also returns
   `roomWithoutHome` (the most spending that never draws on the home; null when no cut avoids it), searched between levels the first search ran, about
-  ten more runs. Only the verdict asks for it; the guidance searches do not. The word still counts the home (owner's recorded last resort).
+  ten more runs. Only the verdict asks for it; the guidance searches do not. The home still counts as money that
+  lasts (owner's recorded last resort: never Short for it), but a plan that lasts only by spending it is **Tight at best** (owner, 2026-12-25; US V297 /
+  Canada V143): `onHome` in `planVerdict` and `historySetsWord`, a one-run Tight in `projectionWordSteps`. The moves' spending cut is then at least
+  `-roomWithoutHome` (`cutSpendingDelta`; `movesSteps` measures it when the card's seed does not carry it), and the moves head and the survivor
+  answer say the home pays.
   The status bar (`plan-status-bar.js`, `paintPlanStatusBar(text)`) shows the verdict: `Comfortable · +$12.3K/yr room · 94% historical` (`runs out at <age>`, `no room to spare` or the guardrail cut instead of the room; the historical clause is left out under a market scenario). Every render calls `refreshPlanStatusBar()`, which queues the backtest and repaints the bar from `lastVerdict`. `verdictHistRate` is never reset after its first arrival, so the word does not flicker; `#planVerdictHist` carries `.stale` until the next one lands, and on arrival the word is re-decided (the only way history makes it Tight). **When history alone sets the word**
   (feedback B4, US V184 / Canada V88; `historySetsWord` in `spending-room.js`: the plan lasts, the margin reads Comfortable, no
   scenario, the rate landed and under 80%), `lastVerdict.byHistory` is true: the sentence adds "in an average market" after the

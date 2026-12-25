@@ -52,6 +52,7 @@ import { stateContextFor } from './state-context.js';
       cutPct,
       scenario: scenarioText !== null,
       debtAtEnd: v.debtLeft > 0,
+      onHome: v.homeDrawAge !== null,
     };
     lastVerdict = {
       word: planVerdict(rules),
@@ -257,6 +258,7 @@ import { stateContextFor } from './state-context.js';
         cutPct: lastVerdict.cutPct,
         scenario: lastVerdict.scenarioText !== null,
         debtAtEnd: lastVerdict.debtLeft > 0,
+        onHome: lastVerdict.homeDrawAge !== null,
       };
       lastVerdict = { ...lastVerdict, word: planVerdict(rules), byHistory: historySetsWord(rules) };
       paintPlanVerdict();

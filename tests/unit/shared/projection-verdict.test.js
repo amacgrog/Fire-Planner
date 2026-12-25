@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 const { PRE_STEP6_BOND } = createRequire(import.meta.url)('../../helpers/pre-step6-bond.js');
 
 const c = makeCounter();
-const EXPECTED = 87;
+const EXPECTED = 96;
 
 const ROOM = 'shared/core/analysis/spending-room.js';
 const PV = 'shared/core/analysis/projection-verdict.js';
@@ -95,6 +95,29 @@ usIt('a loan that outlives the plan: Tight, with the balance, in the full verdic
   const paid = await verdict({ spending: 30000, loans: [{ ...LOAN, term: 10 }] });
   c.expect(paid.debtLeft).toBe(0);
   c.expect(paid.word).toBe('comfortable');
+});
+
+// The owner's word of 2026-12-25: a plan that lasts only by spending the home is Tight at best. DRAW's ten years at 45,000 need
+// 450,000; the Roth holds 400,000 and the paid-off home the rest, so the savings end in the ninth year (at 73).
+const HOME = { ...DRAW, spending: 45000, tenure: 'own', homeValue: 1000000, homeGrowth: 0, mortgage: 0, mortgagePrincipal: 0,
+  maintenance: 0, propertyTax: 0, homeInsurance: 0 };
+usIt('a plan that lasts only by spending the home: Tight, and the cut that keeps the home', async () => {
+  const { w, state, ctxFor } = await setup(HOME);
+  const { projectionVerdict, projectionWord } = await w.load(PV);
+  const { cutSpendingDelta } = await w.load('shared/core/analysis/moves.js');
+  const v = projectionVerdict(state, ctxFor, null, { withoutHome: true });
+  c.expect(v.depletedAge).toBe(null);
+  c.expect(v.homeDrawAge).toBe(73);
+  // The margin alone would read Comfortable.
+  c.expect(v.shown / v.shareBase >= 0.1).toBe(true);
+  c.expect(v.word).toBe('tight');
+  const word = projectionWord(state, ctxFor);
+  c.expect(word.word).toBe('tight');
+  c.expect(word.runs).toBe(1);
+  // 400,000 over ten years is 40,000 a year: 5,000 less, and that plan is Comfortable.
+  c.expect(cutSpendingDelta(v)).toBe(-5000);
+  c.expect(cutSpendingDelta({ ...v, roomWithoutHome: null })).toBe(null);
+  c.expect(projectionVerdict({ ...state, spending: 40000 }, ctxFor).word).toBe('comfortable');
 });
 
 const WORDS = ['comfortable', 'tight', 'short', 'short', 'tight'];

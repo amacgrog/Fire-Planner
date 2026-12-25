@@ -1,7 +1,7 @@
 # What was fixed after the first-user audit (2026-12-25)
 
 Branch `claude/audit-fixes`, from main at 163f4c4. The findings are in `2026-12-25-audit-findings.md`, the order and the $500 rule in
-`2026-12-25-first-user-trust-review.md`. Versions: US V287 to V296, Canada V141 and V142 for the last batches; the git log has one commit per topic.
+`2026-12-25-first-user-trust-review.md`. Versions: US V287 to V297, Canada V141 to V143 for the last batches; the git log has one commit per topic.
 
 ## Tax pages still to check
 
@@ -17,7 +17,7 @@ matters: New Jersey's other-retirement-income exclusion, Minnesota's marriage cr
 Decided by the owner on 2026-12-25 and done: separate filing by spouses on one state return (DC, DE, AR, MS, MO, KY) and Nebraska's cap at the
 federal tax (V296); end-of-year prices for balances in today's dollars (V295 / Canada V142; the Canadian planner shares that code).
 
-Open for the owner: the word of the verdict when only the home makes a plan last.
+Decided by the owner on 2026-12-25 and done: a plan that lasts only by spending the home's value reads Tight at best (US V297 / Canada V143).
 
 One earlier decision was replaced, as the brief asked: rent, property tax, insurance and wages now follow the path's inflation in
 historical, Monte Carlo and inflation-scenario runs of the US planner (`docs/architecture/market-scenarios.md`, the choice of 2026-11-20).

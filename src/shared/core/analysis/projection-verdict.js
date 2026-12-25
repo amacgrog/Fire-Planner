@@ -41,6 +41,7 @@ import {
       cutPct,
       scenario: false,
       debtAtEnd: debtLeft > 0,
+      onHome: (selected.homeDrawAge ?? null) !== null,
     });
     return { word, room: found.room, shown, atCap: found.atCap, unfixable: found.unfixable, guardrails, cutPct, depletedAge,
       shareBase, debtLeft, debtExceedsAssets, homeDrawAge: selected.homeDrawAge ?? null, roomWithoutHome: found.roomWithoutHome, selected, runs };
@@ -60,7 +61,8 @@ import {
     const shareBase = retiredSpending(selected, base);
     if (depletedAge) return { word: 'short', depletedAge, shareBase, runs };
     // Feedback B5: a debt left at the end makes it Tight whatever the margin, so no second run.
-    if (debtAtEndOf(selected, base).debtLeft > 0) return { word: 'tight', depletedAge, shareBase, runs };
+    // So does a plan that lasts only by spending the home's value.
+    if (debtAtEndOf(selected, base).debtLeft > 0 || (selected.homeDrawAge ?? null) !== null) return { word: 'tight', depletedAge, shareBase, runs };
     if (base.guardrailsEnabled) {
       const off = simulateWith(contextFor({ ...base, guardrailsEnabled: false }));
       runs++;

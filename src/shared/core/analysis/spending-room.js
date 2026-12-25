@@ -141,18 +141,18 @@ import { simulateWith } from '../projection/runs.js';
   }
 
   // `debtAtEnd` (feedback B5): a loan balance outlives the plan, which caps the word at Tight (never Short: the money lasts,
-  // and no spending cut clears a debt).
-  export function planVerdict({ depleted, roomShare, histRate, guardrails, cutPct, scenario, debtAtEnd }) {
+  // and no spending cut clears a debt). `onHome` (owner, 2026-12-25): the plan lasts only by spending the home's value, which caps it too.
+  export function planVerdict({ depleted, roomShare, histRate, guardrails, cutPct, scenario, debtAtEnd, onHome }) {
     if (depleted) return 'short';
-    if (debtAtEnd) return 'tight';
+    if (debtAtEnd || onHome) return 'tight';
     const histOk = scenario || histRate == null || histRate >= VERDICT_RULES.minHistSuccess;
     return histOk && marginOk({ roomShare, guardrails, cutPct }) ? 'comfortable' : 'tight';
   }
 
   // Whether the historical success rate alone set the word (feedback B4): the plan lasts, its margin reads Comfortable, and the
-  // backtest (landed, and not ignored for a market scenario) is under the line, and no debt outlives the plan. Only then does the verdict say history made it Tight.
-  export function historySetsWord({ depleted, roomShare, histRate, guardrails, cutPct, scenario, debtAtEnd }) {
-    return !depleted && !debtAtEnd && !scenario && histRate != null && histRate < VERDICT_RULES.minHistSuccess &&
+  // backtest (landed, and not ignored for a market scenario) is under the line, no debt outlives the plan and the home is not spent. Only then does the verdict say history made it Tight.
+  export function historySetsWord({ depleted, roomShare, histRate, guardrails, cutPct, scenario, debtAtEnd, onHome }) {
+    return !depleted && !debtAtEnd && !onHome && !scenario && histRate != null && histRate < VERDICT_RULES.minHistSuccess &&
       marginOk({ roomShare, guardrails, cutPct });
   }
 
