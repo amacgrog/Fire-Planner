@@ -126,10 +126,8 @@
     for (let v = step; v < top; v += step) rules += `<path d="M0 ${y(v)}H${W}" stroke="#c9d8ea" stroke-width="1.5"/><text x="${W - 8}" y="${y(v) - 6}" text-anchor="end">${v >= 1e6 ? '$' + v / 1e6 + 'M' : '$' + v / 1e3 + 'K'}</text>`;
     const color = lasts ? '#2450a4' : '#bf2f36', first = !svg.firstChild;
     const pts = line.map((p) => `${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`);
-    // Money that lasts runs off the edge of the sheet, as in the logo.
-    if (lasts) pts.push(`${W + 14} ${(y(stop[1]) + ((y(stop[1]) - y(line[line.length - 2][1])) / (x(a1) - x(a1 - 1))) * (W + 14 - x(a1))).toFixed(1)}`);
-    svg.innerHTML = rules + `<path id="line" class="${first ? 'draw' : ''}" pathLength="1" d="M${pts.join('L')}" fill="none" stroke="${color}" stroke-width="6" stroke-linejoin="round"/>` +
-      events.map(([a]) => `<circle cx="${x(spot(a))}" cy="${y(at.get(spot(a)))}" r="6" fill="#fff" stroke="#1e201b" stroke-width="3"/>`).join('') +
+    svg.innerHTML = rules + `<path id="line" class="${first ? 'draw' : ''}" pathLength="1" d="M${pts.join('L')}" fill="none" stroke="${color}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>` +
+      events.map(([a]) => `<circle cx="${x(spot(a))}" cy="${y(at.get(spot(a)))}" r="4" fill="#fff" stroke="#1e201b" stroke-width="2"/>`).join('') +
       [a0, ...events.map((e) => e[0])].filter((a, i, all) => i === 0 || x(spot(a)) - x(all[i - 1]) > 19).map((a) => `<text class="age" x="${x(spot(a))}" y="${H - 11}" text-anchor="middle">${a}</text>`).join('');
   };
   draw();
