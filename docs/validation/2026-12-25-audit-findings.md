@@ -2,11 +2,13 @@
 
 Every finding of the eight audit parts, as reported. The ranked list and what was rechecked are in
 `docs/validation/2026-12-25-first-user-trust-review.md`. `Read` says how the source was seen: read, a search excerpt, another program's code,
-or memory. Read the primary source before changing a rule. State findings marked *simplified* are sorted there under the owner's rule.
+or memory. Read the primary source before changing a rule. *Second check* is an
+independent attempt to disprove each finding (three reviewers, same day). State findings marked *simplified* are sorted there under the owner's rule.
 
 ## States AL to IL
 
 - **states1-ga-inv** (simplified): Retirement exclusion at 62+ leaves out interest, dividends, capital gains, rent and some earned income
+  - **Second check: CONFIRMED.** Row excludes only pension/traditional; GA counts interest, dividends, gains, rent in retirement income. Earned-income piece is $4,000 in the sources found, not $5,000. Corrected effect: as stated (max 2,900); run: couple 65/65, 60k gains + 10k interest: planner 1,996, law 0
   - Effect: 200-2,900 in test households; ceiling 4.99% of unused $35,000/$65,000 cap per person
   - Who: Georgia residents 62+ with a brokerage account
   - Where: src/us/core/tax/state-rules.js:621
@@ -15,6 +17,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states1-dc-sep** (simplified): Couples cannot file separately on the same return (Schedule S Calculation J)
+  - **Second check: CODE ONLY.** Row has one joint computation; hand-computed from the row brackets. DC combined-separate filing not read here. Corrected effect: 1,750 for 150k/150k with the current row (21,500 joint vs 2 x 9,875)
   - Effect: 94-2,725; 2,000 for a 150k/150k couple
   - Who: DC couples who both have income
   - Where: src/us/core/tax/state-rules.js:3076
@@ -23,6 +26,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states1-co-addback** (simplified): Standard-deduction add-back above $300,000 income uses no cap (2026 cap $1,000/$2,000)
+  - **Second check: CODE ONLY.** Run: 350k wages gives (350,000-16,100) x 4.4%, no add-back. Proposition MM cap not read here. Corrected effect: 664 / 1,329 as stated; already disclosed
   - Effect: 664 single; 1,329 joint; 1,474 joint both 65+
   - Who: Federal AGI over $300,000
   - Where: src/us/core/tax/state-rules.js:330
@@ -31,6 +35,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states1-co-a87** (planner wrong): Amendment 87 graduated rates from 2027 are missing; planner keeps 4.4% flat forever
+  - **Second check: CONFIRMED.** Passed Nov 2026 (about 51.7%); 3.7% to 25k, 4.2% to 100k, effective 2027; brackets not indexed. A TABOR lawsuit was filed 2026-11-19; upper bracket edges differ between sources. Corrected effect: 175 at 25k, 325 at 100k+ (arithmetic checked); from 2027
   - Effect: 175 at 25,000 taxable; 325 at 100,000 and above
   - Who: Every Colorado plan from 2027
   - Where: src/us/core/tax/state-rules.js:330
@@ -39,6 +44,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states1-de-sep** (simplified): Couples cannot use filing status 4 (combined separate)
+  - **Second check: CODE ONLY.** Row has one joint table. Filing status 4 not read here. Corrected effect: max 1,016.50 (hand-checked from row brackets)
   - Effect: 16-1,016
   - Who: Delaware couples who both have income
   - Where: src/us/core/tax/state-rules.js:529
@@ -47,6 +53,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states1-id-band** (planner wrong): 0% band ($4,811 single, $9,622 joint) missing
+  - **Second check: CONFIRMED.** 2025 instructions worksheet: subtract 4,811 or 9,622, multiply by 5.3%. Run: planner taxes from dollar 1. 2026 amounts not yet published. Corrected effect: 255 single / 510 joint at 2025 amounts
   - Effect: 255 single, 510 joint and head of household
   - Who: Every Idaho resident with taxable income above the band
   - Where: src/us/core/tax/state-rules.js:872
@@ -55,6 +62,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: high
 - **states1-ar-sep** (simplified): Couples cannot file separately on the same return (status 4)
+  - **Second check: CODE ONLY.** Row has one table and no per-spouse computation; the law was not read. Corrected effect: not recomputed
   - Effect: 189-420
   - Who: Arkansas couples who both have income or withdrawals
   - Where: src/us/core/tax/state-rules.js:203
@@ -63,6 +71,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: high
 - **states1-al-fed** (planner wrong): Federal tax deduction replaces the standard deduction; the state allows both
+  - **Second check: CODE ONLY.** Code: federal tax deduction replaces the standard deduction only when larger (placement itemized). Form 40 lines seen only on an old (2011) form excerpt. Corrected effect: 20-250 plausible, not recomputed
   - Effect: 20-250
   - Who: 34 of 45 Alabama test households
   - Where: src/us/core/tax/state-rules.js:67
@@ -71,6 +80,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states1-al-65** (simplified): $6,000 per person exemption of taxable retirement income at 65+ missing
+  - **Second check: CONFIRMED.** Run: 68-year-old with 40k IRA taxed as at 60. Act 2022-294 exempts first 6,000 of taxable retirement income at 65+. Disclosed. Corrected effect: 300 per person 65+ (6,000 x 5%)
   - Effect: up to 300 per person, 600 couple
   - Who: Alabama 65+ with IRA/401(k) withdrawals
   - Where: src/us/core/tax/state-rules.js:67
@@ -79,6 +89,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states1-ar-qdiv** (simplified): 50% capital-gain exclusion is also applied to qualified dividends
+  - **Second check: CODE ONLY.** Same single cause as the other dividend findings (federal-tax.js:206). Corrected effect: 585 on 30k dividends (run)
   - Effect: 20-585
   - Who: Arkansas residents with qualified dividends
   - Where: src/us/core/tax/state-rules.js:203
@@ -87,6 +98,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: med
 - **states1-az-qdiv** (simplified): 25% long-term-gain subtraction is also applied to qualified dividends
+  - **Second check: CODE ONLY.** Same single cause as the other dividend findings. Corrected effect: 187.50 on 30k dividends (run)
   - Effect: 0.625% of dividends (19-188)
   - Who: Arizona residents with qualified dividends
   - Where: src/us/core/tax/state-rules.js:162
@@ -95,6 +107,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: memory
   - Confidence: high
 - **states1-ar-rate** (planner wrong): 2026 top rate is 3.7% (Act 1 of May 2026); planner uses 3.9%
+  - **Second check: CONFIRMED.** Signed May 2026; top rate 3.7% retroactive to 2026-01-01. Row has 3.9%. Corrected effect: 0.2% of taxable income over 26,400
   - Effect: 0.2% of taxable income over 26,400: 13-837
   - Who: Most Arkansas households above 26,400 taxable
   - Where: src/us/core/tax/state-rules.js:203
@@ -103,6 +116,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states1-ar-recap** (simplified): High-income table above about $94,700 net income missing (partly offsets ar-rate)
+  - **Second check: not reviewed.**
   - Effect: up to 290
   - Who: Arkansas net income over 94,700
   - Where: src/us/core/tax/state-rules.js:203
@@ -111,6 +125,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: med
 - **states1-ar-60** (simplified): $60 per person credit for net income up to about $26,500-27,600, and low-income tables, missing
+  - **Second check: not reviewed.**
   - Effect: up to 60 single, 120 couple; low-income tables more for some
   - Who: Lower-income Arkansas retirees
   - Where: src/us/core/tax/state-rules.js:203
@@ -119,6 +134,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states1-ca-2026** (planner wrong): Uses 2025 brackets, deduction and credits; FTB has published 2026
+  - **Second check: not reviewed.**
   - Effect: 13-320; 144 single / 288 joint in the 9.3% bracket
   - Who: Nearly every California household with tax
   - Where: src/us/core/tax/state-rules.js:261
@@ -127,6 +143,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: high
 - **states1-az-senior** (planner wrong): Arizona allows the $6,000 federal senior deduction from 2026 (HB 4168); planner says it does not
+  - **Second check: CONFIRMED.** HB 4168 signed June 2026 creates a subtraction for the federal senior deduction. Row note says the opposite. Corrected effect: up to 150 per person 65+; less above federal MAGI 75k/150k; only while the federal deduction exists (2025-2028)
   - Effect: 150 per person 65+, 300 couple
   - Who: Arizona 65+ under the federal phase-out
   - Where: src/us/core/tax/state-rules.js:162
@@ -135,6 +152,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states1-az-dep** (planner wrong): Dependent credit under 17 is $125 from 2026 (planner $100); phase-out over 200k/400k not modeled
+  - **Second check: CONFIRMED.** HB 4168: credit 100 -> 125 from 2026-01-01. The row note says the increase was vetoed; that was the earlier bill (HB 4152). Corrected effect: 25 per child under 17
   - Effect: 25-200
   - Who: Arizona families
   - Where: src/us/core/tax/state-rules.js:162
@@ -143,6 +161,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states1-id-hip** (simplified): Health insurance premium subtraction (Form 39R line 18, including Medicare Part B and D) missing
+  - **Second check: CONFIRMED.** Form 39R line 18 and its instructions read; no such subtraction in the row. Corrected effect: about 129 per person on the standard Part B premium
   - Effect: 129 per person 65+ on the standard Part B premium; 516 at higher premiums for a couple
   - Who: Idaho residents paying their own premiums, before and after 65
   - Where: src/us/core/tax/state-rules.js:872
@@ -151,6 +170,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: high
 - **states1-ga-kids** (planner wrong): 2026 dependent exemption is $5,000 (planner $4,000) and a $250 credit per child under 6 is missing
+  - **Second check: CONFIRMED.** HB 463 (2026): dependent exemption 5,000 for 2026; HB 136: $250 credit under 6 from 2026. Row has 4,000 and no credit. Corrected effect: 50 per child; 250 per child under 6
   - Effect: 50 per child; 250 per child under 6
   - Who: Georgia families
   - Where: src/us/core/tax/state-rules.js:621
@@ -159,6 +179,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states1-hi-65** (simplified): Extra $1,144 exemption for each filer 65+ missing
+  - **Second check: CODE ONLY.** Run: age 68 and 60 give the same tax. Law not read. Corrected effect: 32-90 per person
   - Effect: 32-90 per person
   - Who: Hawaii 65+
   - Where: src/us/core/tax/state-rules.js:675
@@ -167,6 +188,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states1-dc-ctc** (undecided): Planner gives $420 per child under 6 in 2026; PolicyEngine says the credit lapsed
+  - **Second check: UNSURE.** Search excerpts say the $420 credit was repealed and a temporary 2026 credit (reported as $1,000 per child under 18) replaced it; needs the OTR notice. The row ($420, under 6) is probably not the 2026 law either way. Corrected effect: unknown
   - Effect: 420 per child under 6
   - Who: DC families
   - Where: src/us/core/tax/state-rules.js:3076
@@ -175,6 +197,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: low
 - **states1-hi-cap** (intentional simplification): 7.25% ceiling on capital gains not modeled
+  - **Second check: not reviewed.**
   - Effect: 29-3,409; 3,409 on 150,000 of gains and dividends with 270,000 other income
   - Who: High-income Hawaii years with large gains
   - Where: src/us/core/tax/state-rules.js:675
@@ -183,6 +206,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: med
 - **states1-il-exempt** (intentional simplification): Exemption lost above $250,000/$500,000 federal AGI not modeled
+  - **Second check: not reviewed.**
   - Effect: 145-194
   - Who: Illinois high-income years
   - Where: src/us/core/tax/state-rules.js:916
@@ -191,6 +215,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: high
 - **states1-il-ptc** (simplified): Property-tax credit income limit is tested on state income after the retirement subtraction, not federal AGI
+  - **Second check: not reviewed.**
   - Effect: 5% of property tax, only above 250k/500k federal AGI
   - Who: Illinois retirees with very large withdrawals
   - Where: src/us/core/tax/state-rules.js:916
@@ -199,6 +224,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: memory
   - Confidence: med
 - **states1-de-inv** (intentional simplification): $12,500 exclusion at 60+ leaves out interest, dividends, gains and rent
+  - **Second check: not reviewed.**
   - Effect: up to 825
   - Who: Delaware 60+ living on a brokerage account
   - Where: src/us/core/tax/state-rules.js:529
@@ -207,6 +233,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states1-credits** (intentional simplification): Refundable low-income and child credits not modeled (EITC, CO child credit, DC property tax/rent credit, HI food credit)
+  - **Second check: not reviewed.**
   - Effect: 110-4,941
   - Who: Low-income years, common for early retirees living on capital gains (DC credit up to 1,475, HI 110-440), and low-wage families
   - Where: src/us/core/tax/state-rules.js:0
@@ -215,6 +242,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: high
 - **states1-itemized** (intentional simplification): State itemized deductions not modeled (AL also: workers payroll tax, median 77, max 427)
+  - **Second check: not reviewed.**
   - Effect: 26-510
   - Who: Owners with property tax over the state standard deduction
   - Where: src/us/core/tax/state-rules.js:0
@@ -223,6 +251,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: med
 - **states1-dc-std** (undecided): 2026 standard deduction: PolicyEngine 15,300/30,650, planner 15,000/30,000 (2025)
+  - **Second check: not reviewed.**
   - Effect: 12-56
   - Who: All DC
   - Where: src/us/core/tax/state-rules.js:3076
@@ -231,6 +260,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: med
 - **states1-dc-senior** (outside wrong): PolicyEngine omits the DC senior deduction; the OTR notice allows it from 2026
+  - **Second check: not reviewed.**
   - Effect: 320-740
   - Who: DC 65+
   - Where: src/us/core/tax/state-rules.js:3076
@@ -239,6 +269,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states1-ar-401k** (undecided): Whether a 401(k) withdrawal before 59.5 gets the $6,000 exclusion
+  - **Second check: not reviewed.**
   - Effect: 205-234 per person
   - Who: Arkansas early retirees
   - Where: src/us/core/tax/state-rules.js:203
@@ -247,6 +278,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: low
 - **states1-ct-2027** (planner wrong): Property tax credit maximum rises to $400 from 2027 (PA 26-68)
+  - **Second check: CONFIRMED.** PA 26-68: property tax credit maximum 300 -> 400 from tax year 2027. Corrected effect: up to 100 from 2027
   - Effect: up to 100
   - Who: Connecticut owners within the credit income limits, from 2027
   - Where: src/us/core/tax/state-rules.js:383
@@ -258,6 +290,7 @@ or memory. Read the primary source before changing a rule. State findings marked
 ## States IN to NV
 
 - **states2-01** (planner wrong): Pension deduction given to retirement withdrawals at any age (traditionalMinAge 0)
+  - **Second check: CONFIRMED.** Run: 401(k) at 45 taxed 0, same wages 2,372. Schedule 1S excludes distributions subject to the 10% federal early tax; a legislative summary also excludes plan distributions before 55 that are not a series of payments. Corrected effect: 2,372 for a single 45-year-old drawing 60k (planner 0); range as stated
   - Effect: 1,570-4,690
   - Who: Early retirees under 59 1/2 whose withdrawals bear the 10% federal penalty
   - Where: src/us/core/tax/state-rules.js:1183
@@ -266,6 +299,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states2-02** (planner wrong): Retirement deduction given at any age (traditionalMinAge 0)
+  - **Second check: CONFIRMED.** Run: 0 at 45. Treasury: IRA needs 59 1/2, disability or death; 1099-R code 1 not eligible; 401(k) money from employee-only contributions never qualifies. Corrected effect: 2,299 for a single 45-year-old drawing 60k (planner 0)
   - Effect: 680-3,870
   - Who: Early retirees under 59 1/2
   - Where: src/us/core/tax/state-rules.js:1373
@@ -274,6 +308,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read (by the coordinator, not by me)
   - Confidence: high
 - **states2-03** (simplified): 401(k)/403(b)/457(b) withdrawals at 65+ get no pension exclusion
+  - **Second check: CONFIRMED.** Run: 401(k) 2,527 vs pension 1,208. Exclusion is for employee retirement systems; IRAs excluded; 2026 maximum 40,600 less Social Security. Corrected effect: 1,320 for a single 67 with 24k Social Security (run); maximum 3,228 only with no Social Security
   - Effect: 0-3,200 per person incl. county
   - Who: 65+ with a 401(k) not rolled to an IRA and Social Security below $40,600
   - Where: src/us/core/tax/state-rules.js:1246
@@ -282,6 +317,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: med
 - **states2-04** (simplified): Tax not limited to federal tax liability
+  - **Second check: CONFIRMED.** Booklet line 35 and Federal Tax Liability Worksheet read; applies when net Nebraska adjustments are under 5,000. Corrected effect: up to 2,790 (run: couple, 100k gains only: planner 2,791, federal tax 0)
   - Effect: 0-2,840
   - Who: Early retirees living on gains in the 0% federal bracket
   - Where: src/us/core/tax/state-rules.js:1764
@@ -290,6 +326,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: high
 - **states2-05** (simplified): Senior Tax Credit missing ($1,000; $1,750 when both spouses are 65+)
+  - **Second check: CONFIRMED.** Nonrefundable senior credit, Form 502CR Part M. No credit in the row. Corrected effect: 1,000 / 1,750; none above federal AGI 100k single / 150k joint
   - Effect: 1,000-1,757
   - Who: 65+, federal AGI up to $100,000 single / $150,000 joint
   - Where: src/us/core/tax/state-rules.js:1246
@@ -298,6 +335,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt (exists); amounts from outside software code
   - Confidence: high
 - **states2-06** (planner wrong): Born after 1952, age 67+: $20,000/$40,000 deduction against all income (2026-2028) missing; note says the standard deduction is never larger
+  - **Second check: CONFIRMED.** PA 24 of 2025: born after 1952 and 67+, 20k/40k against all income, 2026-2028, in place of the personal exemption. Row note says it is never larger. Corrected effect: up to 599 single / 1,199 joint (run: couple 68/68, 100k gains: 3,748.50 vs 2,550)
   - Effect: 0-599 single, 0-1,199 joint
   - Who: 67+ with gains, wages or interest and little IRA income
   - Where: src/us/core/tax/state-rules.js:1373
@@ -306,6 +344,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: med
 - **states2-07** (simplified): Federal deduction left over after ordinary income is not used against gains
+  - **Second check: CODE ONLY.** Code taxes gains with no deduction offset (separateGains). Law not read. Corrected effect: 966 (run: couple, 32,200 gains only)
   - Effect: 0-966 joint
   - Who: Anyone living mostly on capital gains
   - Where: src/us/core/tax/state-rules.js:1712; state-tax.js:150 (separateGains)
@@ -314,6 +353,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states2-08** (intentional simplification): Deduction, exemption and pension-deduction phase-outs at higher income omitted
+  - **Second check: CODE ONLY.** Only the existence of the pension-deduction phase-out above 125k federal AGI was seen. Disclosed. Corrected effect: not recomputed
   - Effect: 150-4,940
   - Who: State income over about $100,000 single / $150,000-200,000 joint
   - Where: src/us/core/tax/state-rules.js:1183
@@ -322,6 +362,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: med
 - **states2-09** (intentional simplification): Extra 2% tax on net capital gains over $350,000 income omitted
+  - **Second check: not reviewed.**
   - Effect: 1,340-14,000
   - Who: Income over $350,000 with gains
   - Where: src/us/core/tax/state-rules.js:1246
@@ -330,6 +371,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states2-10** (simplified): Qualified dividends treated as exempt capital gains
+  - **Second check: CONFIRMED.** DOR FAQ: subtraction is 100% of federally reported capital gains; dividends are not capital gains. One cause with the other dividend findings. Corrected effect: 4.7% of dividends (run: +20k dividends adds 0)
   - Effect: 4.7% of dividends: 376 on $8,000, 940 on $20,000
   - Who: Investors with dividends
   - Where: src/us/core/tax/state-rules.js:1605
@@ -338,6 +380,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: high
 - **states2-11** (planner wrong): Traditional IRA contributions are deducted from Massachusetts wages
+  - **Second check: CODE ONLY.** State wages are federal wages net of every traditional contribution (year-stages.js); same mechanism measured for PA and NJ. MA rule not read. Corrected effect: about 375 per 7,500 IRA contribution at 5%
   - Effect: 365 single, 764 couple
   - Who: Default state: workers whose IRA contribution is federally deductible. NOT the default plan itself (income over the federal limit)
   - Where: src/us/core/tax/state-rules.js:1332; src/us/core/income/year-stages.js:176; contributions.js:212
@@ -346,6 +389,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states2-12** (simplified): 65+ subtraction ($5,660 in 2025, $5,810 in 2026) missing
+  - **Second check: CONFIRMED.** 65+ subtraction 5,500 (2024), 5,660 (2025), indexed. 2026 amount not verified. Corrected effect: about 266-328 per person
   - Effect: 239-328 per person, 546-656 couple
   - Who: Everyone 65+
   - Where: src/us/core/tax/state-rules.js:1712
@@ -354,6 +398,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states2-13** (simplified): Exemption phase-out uses state AGI (after Social Security) instead of federal AGI, never applies to children, and starts HoH at $100,000 instead of $150,000
+  - **Second check: CODE ONLY.** Code tests the exemption phase-out on state AGI. Statute not read. Corrected effect: not recomputed
   - Effect: 75-540 incl. county
   - Who: Retirees with SS near the limits; families over $150,000
   - Where: src/us/core/tax/state-rules.js:1246
@@ -362,6 +407,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt of statute text; quoted in outside software
   - Confidence: high
 - **states2-14** (simplified): Working couples: second $10,000 zero bracket missing
+  - **Second check: CODE ONLY.** One zero bracket in the row. Law not read. Corrected effect: 400 in 2026 (run: 60k/55k couple 3,536)
   - Effect: up to 400 in 2026, less as the rate falls
   - Who: Couples where both spouses have over $10,000 taxable
   - Where: src/us/core/tax/state-rules.js:1512
@@ -370,6 +416,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: med
 - **states2-15** (simplified): Marriage Credit (Schedule M1MA) missing
+  - **Second check: CONFIRMED.** Marriage credit exists for 2026. Corrected effect: maximum 1,894; needs the lower earner to have about 31,000 of earned, pension or Social Security income
   - Effect: 135-260 seen; maximum 1,894
   - Who: Couples where the lower earner has $31,000+ of earned, pension, IRA or taxable SS income
   - Where: src/us/core/tax/state-rules.js:1414
@@ -378,6 +425,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: high
 - **states2-16** (intentional simplification): Standard deduction reduction over $244,400 omitted
+  - **Second check: not reviewed.**
   - Effect: 54-2,411
   - Who: High income
   - Where: src/us/core/tax/state-rules.js:1414
@@ -386,6 +434,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: high
 - **states2-17** (simplified): Combined return: each spouse gets own brackets
+  - **Second check: CODE ONLY.** Combined-return income split per spouse seen in the instructions; the amount was not recomputed. Corrected effect: up to 181
   - Effect: up to 181
   - Who: Couples where both have income
   - Where: src/us/core/tax/state-rules.js:1605
@@ -394,6 +443,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: high
 - **states2-18** (simplified): Health insurance premium subtraction (Form 5695) missing
+  - **Second check: not reviewed.**
   - Effect: 75-264 per person; more for ACA buyers
   - Who: Everyone paying own premiums, all Medicare members
   - Where: src/us/core/tax/state-rules.js:1605
@@ -402,6 +452,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: high
 - **states2-19** (planner wrong): Federal tax subtraction share taken from AGI after Social Security and exclusions; law uses Missouri AGI including taxable SS
+  - **Second check: not reviewed.**
   - Effect: 20-520
   - Who: Retirees with Social Security and other income
   - Where: src/us/core/tax/state-rules.js:1605
@@ -410,6 +461,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: med
 - **states2-20** (simplified): Second standard deduction when both spouses have income missing
+  - **Second check: CODE ONLY.** Row has one 3,360 deduction for a couple. Law not read. Corrected effect: 118
   - Effect: up to 118
   - Who: Two-income couples
   - Where: src/us/core/tax/state-rules.js:1090
@@ -418,6 +470,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: med
 - **states2-21** (simplified): Additional standard deduction at 65+ ($850 single, $700 per spouse) and extra $2,320 HoH exemption missing
+  - **Second check: CODE ONLY.** Row has no 65+ addition. Law not read. Corrected effect: 36-78; 129 head of household
   - Effect: 36-78 at 65+; 129 HoH
   - Who: Everyone 65+; single parents
   - Where: src/us/core/tax/state-rules.js:1050
@@ -426,6 +479,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states2-22** (simplified): Deduction for Social Security and Medicare tax paid (up to $2,000 each) missing
+  - **Second check: CODE ONLY.** Law not read. Corrected effect: 100 per worker (run: 70k wage taxed on 65,600)
   - Effect: 100 per worker, 200 per working couple
   - Who: Every worker in the DEFAULT state (default plan: $200/yr while both work)
   - Where: src/us/core/tax/state-rules.js:1332
@@ -434,6 +488,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states2-23** (simplified): No Tax Status and Limited Income Credit missing
+  - **Second check: CODE ONLY.** Law not read. Corrected effect: 180 single on 8,000 (run)
   - Effect: 90-380
   - Who: Low-income years (MA AGI up to about $8,000 single, $16,400 joint, then a credit to 1.75 times that)
   - Where: src/us/core/tax/state-rules.js:1332
@@ -442,6 +497,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states2-24** (intentional simplification): 50% rent deduction, senior circuit breaker, EITC omitted
+  - **Second check: not reviewed.**
   - Effect: up to 200 rent; up to 2,890 circuit breaker
   - Who: Renters; 65+ low income
   - Where: src/us/core/tax/state-rules.js:1332
@@ -450,6 +506,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: high
 - **states2-25** (simplified): Qualified dividends taxed at the lower long-term gain rates
+  - **Second check: CODE ONLY.** One cause with the other dividend findings. Law not read. Corrected effect: 160 on 10k dividends (run)
   - Effect: 1.55-1.7% of dividends: 31-170
   - Who: Dividend investors
   - Where: src/us/core/tax/state-rules.js:1712
@@ -458,6 +515,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states2-26** (undecided): 2027 law change missing: standard deduction equals the federal amount
+  - **Second check: CONFIRMED.** Statute: from 2027 the standard deduction equals the federal one. Row schedule is empty. Corrected effect: 46-57 joint from 2027
   - Effect: small to about 100
   - Who: All filers from 2027
   - Where: src/us/core/tax/state-rules.js:1183
@@ -466,6 +524,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states2-27** (intentional simplification): Homeowner property tax deduction ($2,500) missing
+  - **Second check: not reviewed.**
   - Effect: 74 state + 44 county
   - Who: Homeowners
   - Where: src/us/core/tax/state-rules.js:965
@@ -474,6 +533,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: med
 - **states2-28** (undecided): Couple with one spouse under 55: is only the qualifying spouse's income excluded?
+  - **Second check: not reviewed.**
   - Effect: unknown
   - Who: Couples straddling 55
   - Where: src/us/core/tax/state-rules.js:998
@@ -482,6 +542,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: low
 - **states2-29** (undecided): IRA extension of the pension exclusion (HB 707 of 2026)
+  - **Second check: not reviewed.**
   - Effect: unknown
   - Who: 65+ with IRAs
   - Where: src/us/core/tax/state-rules.js:1246
@@ -490,6 +551,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: low
 - **states2-30** (outside wrong): PolicyEngine exempts retirement withdrawals at any age; planner taxes early ones
+  - **Second check: CONFIRMED.** Regulation: early distributions do not qualify. Corrected effect: none (planner right)
   - Effect: 0
   - Who: Early retirees
   - Where: src/us/core/tax/state-rules.js:1512
@@ -498,6 +560,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: high
 - **states2-31** (outside wrong): Method: tax(state) - tax(TX) in the first review hides the federal SALT saving
+  - **Second check: CONFIRMED.** All my runs call stateIncomeTax directly.
   - Effect: up to about 3,150 in one case
   - Who: High earners
   - Where: src/us/core/tax/state-rules.js:n/a
@@ -509,6 +572,7 @@ or memory. Read the primary source before changing a rule. State findings marked
 ## States NH to WY and the rest
 
 - **states3-01** (simplified): Qualified dividends are taxed by the Washington capital gains excise
+  - **Second check: CONFIRMED.** Run: 278k gains + 60k dividends: 4,200. WA taxes long-term capital gains only. Corrected effect: 7% of dividends, only when gains plus dividends exceed 278,000; 0 for nearly every household; 5,940 needs over 1.278M
   - Effect: 0-5,940 in the cases run
   - Who: WA households whose gains plus dividends exceed about $278,000
   - Where: src/us/core/tax/federal-tax.js:206; src/us/core/tax/state-rules.js:2921
@@ -517,6 +581,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states3-02** (planner wrong): 401(k) deferrals escape PA tax while working
+  - **Second check: CONFIRMED.** 61 Pa. Code 101.6(c)(8)(ii)(B): employee contributions are not excludable. Corrected effect: 752 at a maxed 401(k) (rerun: 3,107 vs 3,859)
   - Effect: 752-1,000 per worker, up to about 2,000 per couple (IRA contributions: 230 per $7,500)
   - Who: Every PA worker with traditional contributions
   - Where: src/us/core/income/year-stages.js:176
@@ -525,6 +590,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: high
 - **states3-03** (simplified): Other retirement income exclusion (N.J.S.A. 54A:6-15, NJ-1040 line 28b) missing
+  - **Second check: CONFIRMED.** Run: couple 70/69 on gains, dividends and interest: 1,700. Unused pension exclusion applies to other income at 62+ under the income limit. Corrected effect: 1,700 in the case run
   - Effect: 56-1,700
   - Who: NJ filers 62+, wages $3,000 or less, total income $150,000 or less, unused pension exclusion, with dividends, gains or interest
   - Where: src/us/core/tax/state-rules.js:1893
@@ -533,6 +599,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states3-04** (planner wrong): $24,000 retirement subtraction is capped per spouse; a couple both 67+ shares $48,000
+  - **Second check: CONFIRMED.** Statute: total claimed by both spouses up to 48,000 regardless of what each received. Both must be 67+. Corrected effect: 1,258 (run: 90k from one spouse 2,089; split evenly 831)
   - Effect: 1,265-1,524
   - Who: WI couples both 67+ where one owns most of the IRA/401(k)
   - Where: src/us/core/tax/state-rules.js:2993
@@ -541,6 +608,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: medium
 - **states3-05** (simplified): 401(k) withdrawals before 59 1/2 are exempt as soon as work stops
+  - **Second check: OVERSTATED.** The regulation uses cost recovery, so the audit's 1,382 a year is not owed in the first years. It also contradicts the recorded O3 decision, and offsets states3-02 (planner never taxed the contributions). Corrected effect: 0 until withdrawals exceed the person's own contributions (already taxed by PA), then 3.07% of the draw
   - Effect: 1,382-1,535 in the cases run (3.07% of the draw)
   - Who: PA early retirees living on a 401(k) before 59 1/2, unless their plan has a years-of-service retirement they meet; basis recovery would reduce it
   - Where: src/us/core/tax/state-tax.js:319; src/us/core/tax/state-rules.js:2496
@@ -549,6 +617,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: medium
 - **states3-06** (planner wrong): Income adjusted deduction is phased out on SC income, not federal AGI
+  - **Second check: CONFIRMED.** DOR table reduces the deduction on AGI and the return starts from federal AGI; code tests state AGI after Social Security and exclusions. Corrected effect: not recomputed; about 1.4% of the income left out of the test for a joint filer in the 80k-190k band
   - Effect: 16-829
   - Who: SC filers with Social Security or gains and federal AGI of about 40-95k single, 80-190k joint
   - Where: src/us/core/tax/state-rules.js:2603
@@ -557,6 +626,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: medium-high
 - **states3-07** (simplified): 44% gain deduction also taken on qualified dividends
+  - **Second check: CODE ONLY.** One cause with the other dividend findings. Corrected effect: about 321 on 11k dividends (run)
   - Effect: 23-688 (0.44 x dividends x 5.21%)
   - Who: SC households with qualified dividends
   - Where: src/us/core/tax/federal-tax.js:206; src/us/core/tax/state-rules.js:2603
@@ -565,6 +635,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: high
 - **states3-08** (simplified): Two-wage-earner credit missing
+  - **Second check: UNSURE.** Not checked whether the credit survived H.4216 (2026), which removed other deductions. Corrected effect: unknown
   - Effect: up to 350
   - Who: SC couples with two wages
   - Where: src/us/core/tax/state-rules.js:2603
@@ -573,6 +644,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: medium
 - **states3-09** (planner wrong): $10,000 retirement exclusion wrongly needs age 59 1/2 for IRA/401(k)
+  - **Second check: CONFIRMED.** Regulation (d)-(e): 10,000 of IRA/401 income with no age condition. Corrected effect: 450 per person (run: 1,479.50 at 50 vs 1,029.50 at 60)
   - Effect: 434-900
   - Who: OK early retirees
   - Where: src/us/core/tax/state-rules.js:2377
@@ -581,6 +653,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: high
 - **states3-10** (planner wrong): $8,000 senior exclusion is not reduced by the Social Security already subtracted
+  - **Second check: UNSURE.** The regulation reduces the 8,000 only by four listed modifications; Social Security is not one. The current Schedule M could not be reached. Corrected effect: unknown
   - Effect: 253-733
   - Who: WV residents 65+ with Social Security
   - Where: src/us/core/tax/state-rules.js:2954
@@ -589,6 +662,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: medium-high
 - **states3-11** (planner wrong): Age deduction phase-out applied once per spouse instead of once per couple
+  - **Second check: CODE ONLY.** Code phases 12,000 per spouse. Worksheet not read. Corrected effect: 575 (hand: couple 67/66, 85k)
   - Effect: 58-575
   - Who: VA couples both 65+ with income over $75,000
   - Where: src/us/core/tax/state-rules.js:2882
@@ -597,6 +671,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: medium
 - **states3-12** (simplified): Spouse tax adjustment missing
+  - **Second check: CODE ONLY.** Spouse Tax Adjustment worksheet exists; not modeled. Corrected effect: up to 259
   - Effect: 130-258
   - Who: VA couples where both have income
   - Where: src/us/core/tax/state-rules.js:2882
@@ -605,6 +680,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: medium-high
 - **states3-13** (planner wrong): Standard deduction reverts to $3,000/$6,000 from 2030; planner keeps $8,750/$17,500 for life
+  - **Second check: CONFIRMED.** 2026 budget: 9,200 / 18,400 for 2027-2029, then 3,000 / 6,000. The sunset has been extended before. Corrected effect: 661 joint from 2030
   - Effect: up to 661 (joint) from 2030; slightly too high 2027-2029
   - Who: Every VA plan
   - Where: src/us/core/tax/state-rules.js:2882
@@ -613,6 +689,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: medium
 - **states3-14** (planner wrong): Social Security credit amount is multiplied by the inflation index
+  - **Second check: CONFIRMED.** state-tax.js multiplies the credit by the index factor; statute: rate times benefits. Thresholds not verified. Corrected effect: 255 in year 20 (rerun); the 1,005 figure is hypothetical
   - Effect: about 255-1,000 nominal by year 20, growing
   - Who: Every UT retiree with taxable Social Security, later years only; no 2026 effect
   - Where: src/us/core/tax/state-tax.js:582; src/us/core/tax/state-rules.js:2767
@@ -621,6 +698,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high for the rate; medium for fixed thresholds
 - **states3-15** (simplified): $5,000 flat capital gain exclusion missing
+  - **Second check: CONFIRMED.** Flat 5,000 exclusion; qualified dividends not eligible. Corrected effect: 168-438
   - Effect: 34-438
   - Who: VT households selling stock at a gain
   - Where: src/us/core/tax/state-rules.js:2816
@@ -629,6 +707,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: high
 - **states3-16** (simplified): $10,000 pension exemption given to every pension at any income
+  - **Second check: CONFIRMED.** Exemption is for CSRS and other contributory systems, under an income limit. The private/public part falls under a recorded decision; the income limit does not. Corrected effect: 335-760
   - Effect: 335-760
   - Who: VT residents with a private pension (law covers systems outside Social Security, with income limits)
   - Where: src/us/core/tax/state-rules.js:2816
@@ -637,6 +716,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: medium-high
 - **states3-17** (planner wrong): Fixed Social Security income limits ($55,000/$70,000) are indexed
+  - **Second check: CODE ONLY.** Row indexes the limits. Statute not read. Corrected effect: not measured
   - Effect: not measured separately
   - Who: VT retirees with AGI near the limits, later years
   - Where: src/us/core/tax/state-rules.js:2816
@@ -645,6 +725,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: medium
 - **states3-18** (planner wrong): Federal tax deduction phase-out uses Oregon income without Social Security; the law uses federal AGI
+  - **Second check: UNSURE (reported wrong; the cited court ruling was not found on a second search).** Oregon Tax Court (Deras, April 2026) held Social Security may not be counted in this phase-out. The planner already leaves it out. Appeal status not checked. Corrected effect: 0
   - Effect: 173-520
   - Who: OR retirees with federal AGI over $125,000 single, $250,000 joint
   - Where: src/us/core/tax/state-tax.js:110,392; src/us/core/tax/state-rules.js:2425
@@ -653,6 +734,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: medium-high
 - **states3-19** (planner wrong): 9.9% bracket limit is indexed though the row note says it is not
+  - **Second check: CONFIRMED.** Only the lower brackets are indexed. Corrected effect: 1.15% of income between 125k/250k and the indexed limit (rerun: 35,313 -> 32,833)
   - Effect: up to 1.15% of the income between $125,000/$250,000 and the indexed limit (about 1,700 nominal at year 20 on $400,000)
   - Who: High-income OR plans, later years
   - Where: src/us/core/tax/state-rules.js:2425
@@ -661,6 +743,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: memory
   - Confidence: high
 - **states3-20** (simplified): Married couple credit and school property tax/rent credit missing
+  - **Second check: not reviewed.**
   - Effect: 47-780
   - Who: WI two-earner couples (up to 480), owners and renters (up to 300); not available with the $24,000 subtraction
   - Where: src/us/core/tax/state-rules.js:2993
@@ -669,6 +752,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states3-21** (simplified): Medical insurance premium subtraction missing (Medicare Parts B and D count)
+  - **Second check: not reviewed.**
   - Effect: about 130 single, 255 couple, up to 670 with IRMAA
   - Who: WI residents 65+
   - Where: src/us/core/tax/state-rules.js:2993
@@ -677,6 +761,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: medium-high
 - **states3-22** (simplified): 30% gain exclusion also taken on qualified dividends
+  - **Second check: CODE ONLY.** One cause with the other dividend findings. Corrected effect: 525 on 30k dividends (run)
   - Effect: 18-477
   - Who: WI households with qualified dividends
   - Where: src/us/core/tax/federal-tax.js:206; src/us/core/tax/state-rules.js:2993
@@ -685,6 +770,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: high
 - **states3-23** (simplified): $2,500 gain deduction also taken on dividends
+  - **Second check: CODE ONLY.** One cause with the other dividend findings. Corrected effect: 118 (run)
   - Effect: 74-118
   - Who: NM households with dividends and gains under $2,500
   - Where: src/us/core/tax/federal-tax.js:206; src/us/core/tax/state-rules.js:1987
@@ -693,6 +779,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: medium-high
 - **states3-24** (simplified): Income tax filing threshold ($10,000 single, $20,000 joint) missing
+  - **Second check: CODE ONLY.** Law not read. Corrected effect: 238 joint (run)
   - Effect: up to about 126 single, 240 joint
   - Who: Low-income NJ years, e.g. early retirees on Roth or cash
   - Where: src/us/core/tax/state-rules.js:1893
@@ -701,6 +788,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states3-25** (planner wrong): IRA contributions deducted, NJ allows none
+  - **Second check: CODE ONLY.** Law not read. Corrected effect: 478 per 7,500 (rerun: 5,339 vs 5,817)
   - Effect: 478 on $7,500 at 6.37%
   - Who: NJ workers with a deductible IRA
   - Where: src/us/core/income/year-stages.js:176
@@ -709,6 +797,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: memory
   - Confidence: medium-high
 - **states3-26** (planner wrong): Child credit is 25% higher for 2026-2028 (S-4531)
+  - **Second check: CONFIRMED.** P.L. 2026 c.26 raises each tier 25%. Corrected effect: 50-250 per child under 6, 2026-2028
   - Effect: 50-250 per child 5 or younger
   - Who: NJ families, taxable income up to $80,000
   - Where: src/us/core/tax/state-rules.js:1893
@@ -717,6 +806,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states3-27** (simplified): Medical expense deduction (over 2% of income) missing
+  - **Second check: not reviewed.**
   - Effect: 30-310 from Medicare premiums alone
   - Who: NJ retirees
   - Where: src/us/core/tax/state-rules.js:1893
@@ -725,6 +815,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: medium
 - **states3-28** (simplified): Head of household uses single brackets; marriage penalty credit missing
+  - **Second check: not reviewed.**
   - Effect: 220; 98-319
   - Who: ND heads of household; ND couples with two incomes
   - Where: src/us/core/tax/state-rules.js:2277
@@ -733,6 +824,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: medium
 - **states3-29** (undecided): 2026 excise deduction: $290,000 against the planner $278,000
+  - **Second check: UNSURE.** Only a third-party site gives 290,000. Corrected effect: 840 if right
   - Effect: 840-1,188
   - Who: WA gains over $278,000
   - Where: src/us/core/tax/state-rules.js:2921
@@ -741,6 +833,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: medium
 - **states3-30** (planner wrong): 9.9% tax on income over $1 million from 2028 (ESSB 6346) not modeled or mentioned
+  - **Second check: CONFIRMED.** Signed 2026-03-30; lawsuit filed 2026-04-09, no ruling found. Corrected effect: 9.9% of income over $1 million from 2028
   - Effect: 9.9% of income over $1 million
   - Who: WA plans over $1 million a year from 2028
   - Where: src/us/core/tax/state-rules.js:2921
@@ -749,6 +842,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: medium
 - **states3-31** (planner wrong): Rates already enacted for 2027-2033 (3.49%, 3.24%, 2.99%) missing
+  - **Second check: CONFIRMED.** S.L. 2026-41 replaced the triggers with set rates. Corrected effect: 0.5% of taxable income 2027-2029, 0.75% 2030-2032, 1.0% from 2033
   - Effect: 0.5% of taxable income from 2027, 1.0% from 2033 ($500-1,000 per $100,000)
   - Who: Every NC plan
   - Where: src/us/core/tax/state-rules.js:2213
@@ -757,6 +851,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states3-32** (planner wrong): 2026 retirement income limits are $110,500/$138,100; planner has $107,000/$133,750
+  - **Second check: UNSURE.** 2026 limits not found. Corrected effect: unknown; a cliff only for income between the old and new limits
   - Effect: up to 1,647 (cliff)
   - Who: RI retirees 67+ with federal AGI between the two sets of limits
   - Where: src/us/core/tax/state-rules.js:2539
@@ -765,6 +860,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: medium
 - **states3-33** (planner wrong): 2027 law (H7127): no age test for Social Security, surtax over $1 million, $330 child credit
+  - **Second check: CONFIRMED.** Enacted FY2027 budget: age test removed from 2027, surtax over $1 million, $330 child credit. Details differ between sources. Corrected effect: not measured
   - Effect: not measured
   - Who: RI filers claiming Social Security at 62-66 from 2027
   - Where: src/us/core/tax/state-rules.js:2539
@@ -773,6 +869,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: medium
 - **states3-34** (intentional simplification): Deduction and exemption phase-out over $261,000 missing
+  - **Second check: not reviewed.**
   - Effect: 788-1,971
   - Who: High-income RI
   - Where: src/us/core/tax/state-rules.js:2539
@@ -781,6 +878,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: high
 - **states3-35** (intentional simplification): Retirement income credit missing
+  - **Second check: not reviewed.**
   - Effect: 180-200
   - Who: OH retirees with income under $100,000
   - Where: src/us/core/tax/state-rules.js:2316
@@ -789,6 +887,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: high
 - **states3-36** (intentional simplification): Joint filing credit given when one spouse lacks $500 of qualifying income
+  - **Second check: not reviewed.**
   - Effect: 85-512
   - Who: One-earner OH couples
   - Where: src/us/core/tax/state-rules.js:2316
@@ -797,6 +896,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: high
 - **states3-37** (intentional simplification): $800 exemption at 65 missing
+  - **Second check: not reviewed.**
   - Effect: 40-92
   - Who: VA 65+
   - Where: src/us/core/tax/state-rules.js:2882
@@ -805,6 +905,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **states3-38** (intentional simplification): Second $5,040 deduction for a child under six; 2025 exemption amount
+  - **Second check: not reviewed.**
   - Effect: 48-263
   - Who: SC families
   - Where: src/us/core/tax/state-rules.js:2603
@@ -813,6 +914,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: high
 - **states3-39** (intentional simplification): 2025 brackets or credit limits used for 2026
+  - **Second check: not reviewed.**
   - Effect: VT 10-278, WI -48 to 124, UT 6-19
   - Who: All
   - Where: src/us/core/tax/state-rules.js:2816,2993,2757
@@ -821,6 +923,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: medium
 - **states3-40** (intentional simplification): 3% minimum tax above $150,000 of AGI missing
+  - **Second check: not reviewed.**
   - Effect: none in the cases run (the regular tax was higher)
   - Who: High-income VT
   - Where: src/us/core/tax/state-rules.js:2816
@@ -829,6 +932,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: medium
 - **states3-41** (intentional simplification): Earned income, renter and low-income credits missing
+  - **Second check: not reviewed.**
   - Effect: 30-2,900
   - Who: Low-income families and renters
   - Where: src/us/core/tax/state-rules.js:3170
@@ -837,6 +941,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: high
 - **states3-42** (outside agrees): Matches 67 of 67 households for 2026
+  - **Second check: not reviewed.**
   - Effect: 0
   - Who: -
   - Where: src/us/core/tax/state-rules.js:2213
@@ -845,6 +950,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: high
 - **states3-43** (undecided): Federal tax deduction: whether the full premium tax credit comes off
+  - **Second check: not reviewed.**
   - Effect: 190-460
   - Who: OR households under 65 with an ACA subsidy
   - Where: src/us/core/tax/state-rules.js:2425
@@ -853,6 +959,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: medium
 - **states3-44** (outside wrong): Age test for a person turning 66 in 2026
+  - **Second check: not reviewed.**
   - Effect: 638
   - Who: RI filers born 1960
   - Where: src/us/core/tax/state-rules.js:2539
@@ -864,6 +971,7 @@ or memory. Read the primary source before changing a rule. State findings marked
 ## Federal tax and health
 
 - **fed-1** (planner wrong): IRMAA surcharge dollars stay at 2026 levels for the whole projection while the income lines rise
+  - **Second check: CONFIRMED.** irmaaSurcharge returns amt*12 with no factor (irmaa.js:174-180); aca.js adds it unscaled. Statute: adjustment = (applicable % - 25 points) x 200% of the actuarial rate, so it moves with program cost. No record that this is deliberate (searched reference.md, next-batches-plan.md, us-health.md). The growth rate itself (CPI or CPI+1%) is an assumption. Corrected effect: As stated. Own run: couple, joint pensions 230,000 rising 2.5%: IRMAA charged 2,296.80 nominal in every one of 30 years while the tier-1 line rose 218,000 -> 446,117. Hand: shortfall 643 (yr 10) / 1,467 (yr 20) at 2.5%; 943 / 2,273 at 3.5%; 30-year sum in toda
   - Effect: 0 in year 1, growing. Couple in tier 1: about 640 low in year 10, 1,470 in year 20 at 2.5% CPI (more at the default +1% healthcare growth: 943 and 2,273). About 20,000-31,000 in today's dollars over 30 years. Higher tiers 2.5x to 6x
   - Who: Every plan with IRMAA after year 1; also makes the cliff plan and Roth conversion undervalue IRMAA
   - Where: src/us/core/healthcare/irmaa.js:174-180 and src/us/core/healthcare/aca.js (healthcare += ia / ib)
@@ -872,6 +980,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read (statute (i)(3): the adjustment is a percentage of program cost); CMS 2026 fact sheet read for the 2026 amounts, which match
   - Confidence: high
 - **fed-2** (planner wrong): Alaska and Hawaii use the 48-state poverty line
+  - **Second check: CONFIRMED.** fplForHousehold is 15650 + 5500 per person for every state (aca.js:76-79); returns 15,650 for ak and hi. Corrected effect: Own run: AK or HI single 61, MAGI 70,000, premium 15,000: planner charges 15,000 (447% of 15,650). AK 358% / HI 389% of the real line: 9.96% x 70,000 = 6,972, so 8,028 too high. Auditor's example difference is 16,765, not 16,665 (trivial).
   - Effect: Above 400% of the 48-state line but under the real one: the whole premium credit, e.g. 16,665. Below it: about 200-1,300 mostly too high (a few cases slightly low); also the Medicaid line is too low (about 745-1,330)
   - Who: Alaska and Hawaii residents under 65 with the ACA option on
   - Where: src/us/core/healthcare/aca.js fplForHousehold (15650 + 5500 per person)
@@ -880,6 +989,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read (separate Alaska and Hawaii tables 1-2, 1-3; that edition has the prior year's amounts); 2025 guideline amounts AK 19,550+6,880, HI 17,990+6,330 from outside software code (aspe.hhs.gov blocked)
   - Confidence: high
 - **fed-3** (planner wrong): Alternative minimum tax is not computed
+  - **Second check: CONFIRMED.** No AMT anywhere in src/us; not in the page's Not-modeled list; the only recorded AMT decision is Canada's (next-batches-plan.md:3699). Corrected effect: Example recomputed by hand: 12,760. AMTI 1,560,000; exemption 140,200 - 50% x 560,000 = 0; 26% x 60,000 = 15,600; regular ordinary tax on 27,800 = 2,840; gains taxed alike in both (Form 6251 Part III takes the 0% room from the regular worksheet). Range plausib
   - Effect: 53-34,034; typical one-time gain of 1M+: 3,220-23,660
   - Who: Large one-year gains (business, property or stock sale) with AGI above about 500,000 single / 1,000,000 joint; the planner has inputs for these
   - Where: src/us/core/tax/federal-tax.js taxFor (no AMT)
@@ -888,6 +998,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read; 2026 exemption 140,200 / 90,100 read in Rev. Proc. 2025-32
   - Confidence: high
 - **fed-4** (planner wrong): The 2/37 cut in itemized deductions for the 37% bracket (IRC 68, from 2026) is missing
+  - **Second check: CONFIRMED.** itemizedDeduction (federal-rules.js:144-150) has no section 68 reduction. Corrected effect: As stated (not rerun; code has no such term). E.g. 60,000 itemized: 2/37 = 3,243 less deduction, 1,200 of tax.
   - Effect: 0-1,750 in tests
   - Who: Itemizers with taxable income over 640,600 single / 768,700 joint
   - Where: src/us/core/tax/federal-rules.js itemizedDeduction
@@ -896,6 +1007,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: high
 - **fed-5** (intentional simplification): Basic Health Programs (New York, Minnesota, Oregon, DC) are not modeled: 138%-200% of poverty is priced as a marketplace plan
+  - **Second check: CONFIRMED.** MEDICAID_RULES has one 138% line for every expansion state and no BHP. Corrected effect: Amounts not verified. DC is not a Basic Health Program (it covers adults through Medicaid to about 215% of poverty, from memory); the planner uses 138% there too, so the effect is similar.
   - Effect: about 900-4,000 per household
   - Who: Early retirees in those states with income 138%-200% of poverty (NY 250% to mid-2026)
   - Where: src/us/core/healthcare/aca.js acaNetCost
@@ -904,6 +1016,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: outside software code
   - Confidence: med
 - **fed-6** (planner wrong): Mortgage interest is limited by the ORIGINAL loan, not the average balance, and pre-Dec-16-2017 loans keep the $750,000 limit instead of $1,000,000
+  - **Second check: DELIBERATE.** Recorded: next-batches-plan.md:4030-4032 ('a proration rather than the exact balance-based rule'), :3983-3985 and :4054 (pre-12/16/2017 $1,000,000 limit 'not modeled'), :360-361. Corrected effect: Arithmetic right: 45,000 x 750/1000 = 33,750; 11,250 x 24% = 2,700.
   - Effect: 0-3,000
   - Who: Itemizers whose original loan was over 750,000
   - Where: src/us/core/tax/federal-rules.js mortgageInterestShare
@@ -912,6 +1025,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read (Table 1 lines 7-13) and IRC 163(h)(3)(F)(i)(IV) read
   - Confidence: high
 - **fed-7** (planner wrong): The gains computation never compares with ordinary-rate tax, so gains just above the 0% band are taxed 15% where 12% applies
+  - **Second check: CONFIRMED.** longTermGainTax (federal-tax.js:127-148) stacks 0/15/20 with no comparison with ordinary rates. Corrected effect: At most 57 joint / 28.50 single / 37.50 head of household (3% of 1,900 / 950 / 1,250).
   - Effect: 0-57 (joint), 0-38 head of household, 0-29 single
   - Who: Ordinary taxable income within the 1,900 / 950 / 1,250 dollars between the 0% gain line and the top of the 12% bracket
   - Where: src/us/core/tax/federal-tax.js longTermGainTax
@@ -920,6 +1034,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read (worksheet line 25: smaller of line 23 or 24) and IRC 1(h)(1) read
   - Confidence: high
 - **fed-8** (intentional simplification): Federal earned income credit and saver's credit are not modeled
+  - **Second check: DELIBERATE.** Recorded: next-batches-plan.md decision 21 (lines 86-91): 'EITC, Saver's Credit and Match ... left out with reasons (O6)'; also :3735. Corrected effect: Amounts as stated (8,231; 2,000; 80,500).
   - Effect: EITC up to 8,231 (3+ children); saver's credit up to 2,000 joint
   - Who: Low earned income with children (part-time early retirees), investment income under the limit; saver's credit: joint AGI up to 80,500
   - Where: src/us/core/tax/federal-tax.js childCredits
@@ -928,6 +1043,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: saver's limits read; EITC amount outside software code
   - Confidence: high
 - **fed-9** (planner wrong): Refundable credit for 3+ children omits the payroll-tax alternative; and in the phase-out range leaves the $500 other-dependent credit out of the refund
+  - **Second check: OVERSTATED.** childCredits (federal-tax.js:166-170) has only the 15% rule. Corrected effect: Payroll-tax alternative: at most 191 (wages 2,500), and 0 whenever the earned income credit is at least the payroll tax, since the statute takes payroll tax MINUS that credit; it bites only when the EITC is lost (investment income over the limit). The $500 par
   - Effect: 20-500
   - Who: 3+ children with wages under about 5,000; the second only with near-zero tax above 200,000 income
   - Where: src/us/core/tax/federal-tax.js childCredits
@@ -936,6 +1052,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read for the credit; the Schedule 8812 ordering from memory
   - Confidence: med
 - **fed-10** (planner wrong): The top IRMAA line ($500,000/$750,000) is indexed from 2027; the law starts in 2028 from an August 2026 base
+  - **Second check: CONFIRMED.** Own run: irmaaTiers top line 768,750 at year 1. Corrected effect: As stated: 580.80 per person (578.00 - 529.60 a month) for MAGI 750,000-768,750 in 2027. Also from 2028 the planner's line stays one year of indexing ahead of the law's.
   - Effect: 0-581 per person
   - Who: MAGI 500,000-512,500 single / 750,000-768,750 joint
   - Where: src/us/core/healthcare/irmaa.js irmaaTiers
@@ -944,6 +1061,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read ((i)(5)(C))
   - Confidence: high
 - **fed-11** (planner wrong): Uniform Lifetime divisors above age 100 are a made-up straight line
+  - **Second check: CONFIRMED.** rmdDivisor falls back to 6.4 - 0.2 x (age - 100). Corrected effect: Same finding as projection-3. 3.2% low at 101, 14.8% at 105. An RMD not spent is reinvested, so the cost is tax timing only.
   - Effect: RMD 3% low at 101, 15% at 105
   - Who: Plans running past age 100 (older partner of a couple)
   - Where: src/us/core/income/distributions.js rmdDivisor
@@ -952,6 +1070,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: high
 - **fed-12** (undecided): From 1 January 2027 year 1 is tax year 2027 but uses 2026 amounts until the 2027 refresh is merged
+  - **Second check: DELIBERATE.** Known to the owner; the 2027 refresh is in progress in another session. Corrected effect: Not examined.
   - Effect: about one year's indexing
   - Who: Everyone after New Year
   - Where: src/us/core/tax-year.js
@@ -960,6 +1079,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: high
 - **fed-13** (intentional simplification): No sales-tax choice in states without income tax
+  - **Second check: DELIBERATE.** Recorded: next-batches-plan.md:353-355 ('Itemizing is deliberately simple (decided)': SALT of state income tax + property tax, mortgage interest, nothing else). Corrected effect: Amount not verified.
   - Effect: about 200-600
   - Who: Itemizers in TX, FL, WA etc.
   - Where: src/us/core/tax/federal-rules.js itemizedDeduction
@@ -971,6 +1091,7 @@ or memory. Read the primary source before changing a rule. State findings marked
 ## Year-by-year projection
 
 - **projection-1** (planner wrong): Spousal top-up is not reduced by the spouse's own delayed credits
+  - **Second check: CONFIRMED.** spousalExcessMonthly = 0.5 x worker PIA - own PIA with no offset for own delayed credits (social-security.js:129-137). The statute reduces the spouse's benefit by the old-age benefit, which 402(w) increases. Not a recorded decision: the docs' 'no delayed credits' is about the worker's record (404.313(e)(2)). The PR 5 plan (line 218) and tests pin the wrong f Corrected effect: Own run (A PIA 3,600 at 67, B PIA 1,200 at 69, FRA 67, no inflation): planner household 67,104 at 69; law 64,800; 2,304 a year too high (B's delayed credits, 192 a month). B claiming at 67 gives 64,800. Hand maximum about 4,820 a year (own PIA = worker PIA / 2
   - Effect: 0 to about 4,800 in today's dollars, every year for life (2,880 in the repro)
   - Who: Couples, both amounts entered at full retirement age, where the lower earner has an own benefit below half the other's and claims it after full retirement age. Also biases the claiming search toward delaying the lower earner.
   - Where: src/us/core/income/social-security.js (spousalExcessMonthly, spousalExcessYearly)
@@ -979,6 +1100,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read (statute, 20 CFR 404.407(a)); excerpt (POMS RS 00615.694, whose example is 700 - 410 = 290)
   - Confidence: high
 - **projection-2** (planner wrong): A conversion in a down year can exceed the balance: the missing dollars are created in the Roth bond bucket, and the full amount is taxed
+  - **Second check: CONFIRMED.** applyRothConversion: fromBondConv = conversionAmount - min(bal.traditional, conversionAmount), added to bal.bondRoth unbounded (roth-conversion.js:25-30). Corrected effect: Own run: single 63, IRA 60,000, return -25%: converts and taxes 60,000; year-end Roth 45,000 plus 15,000 of Roth bonds that never existed. At 0% and +7% nothing is created. Taxing the pre-return amount is a timing convention; the created bond money is the erro
   - Effect: one-off, up to 25,269 seen; 8,000 on a 40,000 IRA in a -20% year
   - Who: Conversion plans in a year with a negative stock return that converts (almost) all of the traditional balance: Historical and Monte Carlo views, market scenarios, or a negative Investment return. Random households: 19 of 93,489 historical years, 11 of 400 households; 55 of 8,000 in the Projection view, all with a negative return.
   - Where: src/us/core/withdrawals/roth-conversion.js:22-30 (fromBondConv is not limited to bal.bondTraditional); the cap `convertible` in projection/run-projection.js uses the balance before the year's return
@@ -987,6 +1109,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: no legal source needed
   - Confidence: high
 - **projection-3** (planner wrong): RMD divisors above age 100 are not the Uniform Lifetime Table
+  - **Second check: CONFIRMED.** Same as fed-11. Corrected effect: As stated: 5,376 (101) to 58,442 (110) per 1,000,000. Own run shows implied divisors 6.2, 6.0 ... 4.8 for 101-108.
   - Effect: 3% (age 101) to 20% (age 110) of the RMD: 5,400 to 58,000 per $1,000,000 of balance, taxed at the owner's rate
   - Who: Life expectancy above 100 with traditional money left
   - Where: src/us/core/income/distributions.js rmdDivisor
@@ -995,6 +1118,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: high
 - **projection-4** (planner wrong): IRA contribution is not limited to pay left after pre-tax 401(k) deferrals
+  - **Second check: CONFIRMED.** contributions.js:210 uses min(wage, limit); the Solo path (line 157) does subtract the traditional deferral, so this is an inconsistency, not a decision. Corrected effect: Own run: wages 30,000, 100% traditional 401(k), 100% Roth IRA: 24,500 + 7,500 = 32,000 contributed. Limit should be 5,500. Rare.
   - Effect: up to 7,500 (8,600 at 50+) contributed above the limit
   - Who: A single earner who defers nearly all of a small pay into a traditional 401(k) and also funds an IRA; rare
   - Where: src/us/core/income/contributions.js
@@ -1003,6 +1127,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: medium (deferral-reduces-compensation reading rests on the "includible in gross income" words)
 - **projection-5** (planner wrong): The "Not modeled" list says the spousal benefit is not modeled; it is
+  - **Second check: CONFIRMED.** src/us/index.html:431 lists 'the spousal benefit' under Not modeled; the engine pays it. Corrected effect: Wording only.
   - Effect: 0
   - Who: Every reader; contradicts the Social Security field help on the same page
   - Where: src/us/index.html:431
@@ -1011,6 +1136,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: high
 - **projection-6** (intentional simplification): RMD taken from a current employer's 401(k) while still working past 73
+  - **Second check: CONFIRMED.** requiredDistributions has no still-working test. Corrected effect: Own run: 72, working to 76, 401(k) 1,200,000: RMD 45,585 at 73 while working. Applies only to the current employer's plan, which the planner cannot tell apart. No record found that it was decided.
   - Effect: 72,000 of extra income (tax perhaps 15,000-17,000, not computed) in the repro
   - Who: People working past 73 (or 75), not 5% owners, with money in that employer's plan
   - Where: src/us/core/income/distributions.js requiredDistributions
@@ -1019,6 +1145,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: high on the law; medium on intent
 - **projection-7** (intentional simplification): No basis step-up on the brokerage account when a partner dies (other assets do get one)
+  - **Second check: CONFIRMED.** No step-up in run-projection.js (grep); recorded only for the end value (heirs), cliff-plan.md:139. Corrected effect: Size is illustrative, not checked. Half step-up outside community property states.
   - Effect: not computed; e.g. a 1.4m gain, half stepped up = 700,000 less gain, about 105,000 at 15% over the survivor's life
   - Who: Couples using Model one partner's death with a large unrealized gain
   - Where: src/us/core/projection/run-projection.js (no step-up of taxableBasis; compare shared/core/income/other-assets.js assetYearTop)
@@ -1027,6 +1154,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: high
 - **projection-8** (intentional simplification): Joint-life table for a spouse more than 10 years younger is not used
+  - **Second check: CONFIRMED.** Only the Uniform table is in distributions.js; the regulation has the Joint and Last Survivor table (d). Corrected effect: Not sized.
   - Effect: not computed
   - Who: Owners whose sole beneficiary spouse is more than 10 years younger
   - Where: src/us/core/income/distributions.js
@@ -1035,6 +1163,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: read
   - Confidence: high
 - **projection-9** (undecided): Birth year is taken as 2026 minus the age entered
+  - **Second check: CONFIRMED.** rmdStartAge = taxYear - age >= 1960 ? 75 : 73. Corrected effect: Own run: age 66 now -> first RMD at 75; age 67 -> 73. 1/26.5 = 3.8%.
   - Effect: first two RMDs missed (about 3.8% of the balance each)
   - Who: Someone who is 66 today but born in 1959 (birthday still to come): planner starts at 75, law says 73. Also moves the Social Security full retirement age by up to 2 months.
   - Where: src/us/core/income/distributions.js rmdStartAge
@@ -1046,6 +1175,7 @@ or memory. Read the primary source before changing a rule. State findings marked
 ## Headline results and simulations
 
 - **H1** (planner wrong (tile label) / intentional simplification not disclosed at the headline (room, verdict, success rate)): "Money lasts", "Investments last through", spending room and historical success all spend the home while the household still lives in it
+  - **Second check: CONFIRMED.** takeHomeEquity is the last resort (draws.js:69); lastsTo reads only depletedAge. Recorded: next-batches-plan.md:7826 ('home equity is still a free, cost-free last resort'), index.html:386 and :436. Corrected effect: Own runs, cliff plan off: default at 70,000 has investments at 0 from 95, home drawn 95-105, depletedAge null; without the home it runs out at 95. Room: default 11,700 with the home, 8,100 without; my owner couple 10,700 against 3,400. The engine's use of the 
   - Effect: room $2,300-18,100 a year too high (median $5,600) for 34 of 39 owners whose plan lasts; default example $12,400 room, $9,100 without the home
   - Who: homeowners; the room figure is by definition the point where the home has been spent
   - Where: src/shared/core/withdrawals/draws.js:69 (takeHomeEquity); src/shared/core/analysis/spending-room.js:29; src/us/ui/results/render.js (lastsTo); src/shared/ui/results/plan-verdict.js:95
@@ -1053,6 +1183,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: own reruns (home.mjs, ui.js)
   - Confidence: high
 - **H2** (planner wrong): Today's-dollar balances are year-end balances deflated to the start of the year
+  - **Second check: OVERSTATED.** Confirmed arithmetic (Roth 1M, return = inflation, spend 40,000 at the start: row 0 shows 984,000, true 960,000). Deflating a year-end balance by the same year's factor is a common planner convention, not recorded here as a decision. Corrected effect: A level shift of half a year to one year of inflation (1.2% to 2.5%; 17,000-33,000 on 1.36M), once, not compounding. A full year against the date balances are entered or with start-of-year withdrawals; half a year against the mid-year prices the default 'mid' 
   - Effect: not a yearly amount: every real balance is high by one year of inflation (2.5% default: $33,000 on the default $1.36M at retirement, $71,000 on $2.92M end assets); in historical and Monte Carlo real balances by that path year's inflation (18% in 1946)
   - Who: everyone, in the default "2026 dollars" view: tiles, chart, table, CSV, print, scenario comparison, after-tax end value, optimizer and claiming gains (same 2.5%)
   - Where: src/shared/core/format/display-value.js:5; src/shared/core/projection/year-sources.js:22; src/shared/core/format/monte-carlo-bands.js (r.total / r.cumFactor)
@@ -1060,6 +1191,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: arithmetic
   - Confidence: high
 - **H3** (planner wrong (label)): "Investable at retirement" is the balance a year after retiring
+  - **Second check: CONFIRMED.** retirementRow returns the row of the first retired year, a year-end balance (row working=false, with a year of withdrawals). Corrected effect: Label only. Default, plan off: shown 1,382,004, on the day 1,403,445. My two other households: shown 1.8% and 4.2% lower. The auditor's median of +4% is from their own data (tiles.json median 4.4), not reproduced.
   - Effect: 41 households: shown minus day-of-retirement real savings runs from -36% to +6%, median +4%; default $1,357,670 shown, $1,386,709 on the day
   - Who: everyone retiring later
   - Where: src/shared/core/projection/retirement-row.js:10; src/us/ui/results/render.js (retireAssets)
@@ -1067,6 +1199,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: arithmetic
   - Confidence: high
 - **H4** (planner wrong): "Estimated early retirement age" is one to two years too early
+  - **Second check: CONFIRMED.** nest-egg-tiles.js:29 tests a year-end balance and prints the start-of-year age. Corrected effect: Default 62 shown, 63 by a year-end test; tiles.json: 24 of 35 differ, by 1 or 2 years.
   - Effect: 0-2 years: 24 of 35 households that reach the number (default 62, should be 63)
   - Who: anyone reading the tile under More results
   - Where: src/shared/ui/results/nest-egg-tiles.js:29
@@ -1074,6 +1207,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: arithmetic
   - Confidence: high
 - **H5** (planner wrong): Rent, property tax, home insurance and wages ignore the path's inflation in the historical and Monte Carlo views (and an inflation scenario)
+  - **Second check: CONFIRMED.** year-stages.js:23-27 and run-projection.js:594 use Math.pow(1 + plan rate, year). No record of a decision; year-factors.js notes that healthcare and the home do follow the path. Corrected effect: Rent only, own patched copy: single renter retired at 55 (rent 2,200): 53 of 58 starts shown, 48 of 58 with rent following the path. 1966 start, year 15: rent 41,130 against 77,083. Property tax, insurance and wages confirmed by code read, not rerun. The norma
   - Effect: success rate: retired-at-55 renter 56/58 shown, 53/58 with rent following prices; couple renting MC 94.2% shown, 92.6%; default 97.6% shown, 100% and MC 93.6% shown, 97.6%; two other retired renters moved from 1 failure to 0
   - Who: renters, owners with large property tax, everyone with working years ahead
   - Where: src/us/core/income/year-stages.js:23-27; src/us/core/projection/run-projection.js:594 (Math.pow of the plan rate; compare homeGrowthForYear, year-factors.js:18, which does follow the path)
@@ -1081,6 +1215,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: own reruns with a patched temp copy (rent.mjs)
   - Confidence: high
 - **H6** (planner wrong (label)): "Investments last through" names Partner A's age even when the plan runs on Partner B's
+  - **Second check: CONFIRMED.** render.js:103-110. Corrected effect: Label only. Own run (A 62 to 84, B 52 to 96): depletedAge 69 is A's age (B is 59); when it lasts the tile shows 96+, B's.
   - Effect: 0
   - Who: couples with different ages or horizons
   - Where: src/us/ui/results/render.js (lastsTo); src/us/ui/plans/print-report.js; src/shared/ui/plans/scenario-comparison.js:33
@@ -1088,6 +1223,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: built page
   - Confidence: high
 - **H7** (planner wrong (text)): Historical success tile says "Every 1928-2025 starting year"
+  - **Second check: CONFIRMED.** plan-verdict.js:227. Corrected effect: Default: 41 starts, 1928-1968.
   - Effect: 0
   - Who: everyone; worst for long plans
   - Where: src/shared/ui/results/plan-verdict.js:227; src/shared/partials/retireAssets.html
@@ -1095,6 +1231,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: built page
   - Confidence: high
 - **H8** (planner wrong (text)): Historical chart note says bond returns stay at the entered value
+  - **Second check: CONFIRMED.** chart-view.js:115 against historicalYearSource (bondReturn from the dataset row). Corrected effect: Wording only.
   - Effect: 0
   - Who: readers of the historical view
   - Where: src/us/ui/charts/chart-view.js:115
@@ -1102,6 +1239,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: code read; engine compared in bk.py
   - Confidence: high
 - **H9** (intentional simplification): The nest egg / FIRE number leaves out income tax and all future Social Security
+  - **Second check: DELIBERATE.** Recorded: docs/reference.md:8979-8980 ('Still left out: income taxes, Social Security, pensions ...'). Corrected effect: Default: tax 13,527 on 101,314 in the second retired year (x25 = 338,000).
   - Effect: default: $13,500 of tax on $101,300 of spending in the second retired year; at 25x about $337,000 of nest egg. Median tax 11% of spending over 41 households
   - Who: everyone
   - Where: src/shared/core/analysis/nest-egg.js:45; src/shared/core/income/projected-expense.js:16
@@ -1109,6 +1247,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: own reruns (tiles.mjs)
   - Confidence: high
 - **H10** (planner wrong (trivial)): 2024 start-of-year Treasury yield uses January 2024 (4.06) instead of December 2023 (4.02)
+  - **Second check: DELIBERATE.** Recorded: docs/reference.md:6524 ('2024 uses January 2024 (4.06) since no December 2023 value was supplied'). Corrected effect: Trivial.
   - Effect: under $1 per $2,000 of taxable bonds, one year
   - Who: 2024 row only
   - Where: src/shared/core/projection/historical-data.js (2024 row)
@@ -1120,6 +1259,7 @@ or memory. Read the primary source before changing a rule. State findings marked
 ## Wording, example values, saved plans
 
 - **W1** (planner wrong): "Investments last through Age 100+ / No projected depletion" and "your money lasts" while every investment is spent and the plan is living on home equity
+  - **Second check: CONFIRMED.** Reproduced by typing; rows read from the page. No on-screen note that the home is being spent. Corrected effect: Label only. Typed SS $1,400 each: investments and cash are $0 from A's age 96, $82K-$204K a year (future dollars) comes from the home, tile still reads 'Investments last through Age 100+ / No projected depletion', verdict Tight.
   - Effect: label, not a calculation
   - Who: owners whose savings run out before the end age
   - Where: src/shared/partials/retireAssets.html:3; src/us/ui/results/render.js:104-112; src/shared/ui/results/plan-verdict.js:102
@@ -1127,6 +1267,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: running the page / reading code
   - Confidence: high
 - **W2** (planner wrong): "every 1928-2025 starting year" and "historical markets since 1928" when a long plan replays far fewer
+  - **Second check: CONFIRMED.** Cycle count read from the page. Corrected effect: Label only. Example plan: 41 start years, 1928-1968. 'Every 1928-2025 starting year' is wrong; 'since 1928' is literally true. That it is 'too optimistic' is not shown.
   - Effect: label
   - Who: every plan; the example uses 41 start years, 1928-1968
   - Where: src/shared/partials/chartRotateHint.html:17; retireAssets.html:12; src/us/index.html:333; plan-verdict.js:123; engine simulate.js:180-184
@@ -1134,6 +1275,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: running the page / reading code
   - Confidence: high
 - **W3** (planner wrong): Not-modeled list says the spousal benefit is not modeled; it is
+  - **Second check: CONFIRMED.** Text read; not rerun numerically. Corrected effect: Text only: the Not-modeled list names the spousal benefit, which the start-age tip and us-social-security.md (PR 5) describe as modeled.
   - Effect: none (text only)
   - Who: couples reading the method card
   - Where: src/us/index.html:431 vs :191/:196 tip and src/us/core/income/social-security.js:125-155
@@ -1141,6 +1283,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: running the page / reading code
   - Confidence: high
 - **W4** (planner wrong): Status reads "Plan autosaved in this browser" on a first visit when nothing is saved
+  - **Second check: CONFIRMED.** Fresh profile, storage keys listed. Corrected effect: Desktop: the text shows on a fresh profile with no plan key in storage. On the phone it is not on screen (inside the menu). No wrong number.
   - Effect: none
   - Who: every first visitor
   - Where: src/us/index.html:18; autosave.js:21
@@ -1148,6 +1291,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: running the page / reading code
   - Confidence: high
 - **W5** (planner wrong): Wizard spending tip names sidebar sections that do not exist ("Pre-retirement/Retirement healthcare") and says rent/mortgage and premiums have "reasonable placeholder numbers"; property tax, home insurance and paycheck health premium are 0
+  - **Second check: CONFIRMED.** Section names read from the page; defaults read from state. Corrected effect: Text: sections are 'Healthcare before Medicare' and 'Benefits'; property tax and home insurance are 0.
   - Effect: see D3
   - Who: everyone using Get started
   - Where: src/us/index.html:465; defaults.js propertyTax/homeInsurance/healthPremiumA
@@ -1155,6 +1299,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: running the page / reading code
   - Confidence: high
 - **W6** (planner wrong): Wizard Roth basis boxes do not say that 0 is read as half the balance
+  - **Second check: CONFIRMED.** Text read. Corrected effect: Text: the sidebar tip says 0 means half the balance is basis; the wizard box says only 'What you contributed'.
   - Effect: up to 10% penalty plus tax on earnings drawn early
   - Who: early retirees with little basis who enter 0
   - Where: src/us/index.html:481-482 vs :137 tip and defaults.js
@@ -1162,6 +1307,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: running the page / reading code
   - Confidence: high
 - **W7** (planner wrong): Old saves: the scenario tip promises "older exports keep working", but pooled traditional/roth balances are dropped and replaced by the example's balances
+  - **Second check: DELIBERATE.** Import through the Scenarios button, then Load. Corrected effect: Dropping the pooled balances is a recorded owner decision ('not migrated'). Reproduced: an old file loads with the example's $100K+$100K / $25K+$25K and the toast says only 'Changed in Spending and Assets'. What is still wrong is the tip's 'older exports keep 
   - Effect: any
   - Who: anyone importing a pre-Batch-3A file
   - Where: src/shared/partials/fieldSearch.html:10; normalize-state.js retired-key delete (its comment says accounts open empty)
@@ -1169,6 +1315,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: running the page / reading code
   - Confidence: high
 - **W8** (planner wrong): "no outside tool projects a retirement the same way" and "Every household checked was retired": stale after the 2026-12-25 outside check
+  - **Second check: OVERSTATED.** Text read against the trust review table. Corrected effect: The sentences describe the earlier state-by-state checks and are still literally true (the new review used a replica and tax calculators, not an outside projection tool). They are out of date only if the page is meant to cite the 2026-12-25 review.
   - Effect: none
   - Who: readers judging trust
   - Where: src/us/index.html:424; docs/validation/2026-12-25-first-user-trust-review.md
@@ -1176,6 +1323,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: running the page / reading code
   - Confidence: med
 - **W9** (intentional simplification): Not-modeled list omits things a user could expect: HSAs, AMT, 457(b) plans, IRA contributions for a spouse without pay
+  - **Second check: CONFIRMED.** grep. Corrected effect: No HSA, AMT or 457(b) text in the page or README. Effect not measured.
   - Effect: not measured
   - Who: households using them
   - Where: src/us/index.html:426-436
@@ -1183,12 +1331,14 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: text and code search
   - Confidence: med
 - **W10** (planner wrong): Social Security amount box points to ssa.gov/myaccount without saying that figure assumes work until claiming; the warning is in a closed guide
+  - **Second check: CONFIRMED.** Markup read from the page. Corrected effect: Text: the box links to ssa.gov with no note that the SSA figure assumes work until claiming.
   - Effect: not measured
   - Who: early retirees
   - Where: src/us/index.html:190,195,200
   - Read: running the page / reading code
   - Confidence: med
 - **W11** (undecided): "Runs entirely offline - nothing leaves this device": the page registers tools that let a browser assistant read results and change inputs, where the browser supports it
+  - **Second check: UNSURE.** Code read only. Corrected effect: Tools are registered only when the browser exposes document.modelContext. No ordinary browser does today.
   - Effect: privacy, no dollars
   - Who: users of such browsers
   - Where: src/us/index.html:17; src/shared/ui/mcp-tools.js
@@ -1196,6 +1346,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: running the page / reading code
   - Confidence: med
 - **W12** (undecided): Payable share "about 62% by 2100" in the benefit-cut tip
+  - **Second check: UNSURE.** Not checked. Corrected effect: Not checked against the Trustees Report.
   - Effect: none
   - Where: src/us/index.html:211
   - How seen: Late 2032 and 78% confirmed. Excerpt gives 65% by 2100 for the combined funds; no retirement-fund-only figure found.
@@ -1203,6 +1354,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: low
 - **D1** (planner wrong): Social Security $2,500/month at 62 for each partner does not follow the pay entered, and Get started never asks
+  - **Second check: CONFIRMED.** Typed; outside figures searched. Corrected effect: SS $2,000 each: Comfortable, room $12K -> $7K. $2,270 (my estimate for $100K pay to age 55: AIME $7,857, PIA $3,242, 70% at 62): room $10K. $50K pay: about $1,400. 2026 bend points $1,286/$7,749 confirmed at ssa.gov; the $2,969 maximum at 62 is a third-party f
   - Effect: example: $2,000 -> -$5K/yr room; $1,400 -> -$11.5K; $0 -> -$26K (Short, runs out at 85)
   - Who: anyone with less than about $100K steady pay, a partner with no pay, early retirees
   - Where: defaults.js ssMonthlyA/B; wizard steps 1-3
@@ -1211,6 +1363,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **D2** (planner wrong): Contributions at 100% of 401(k), catch-up and IRA limits continue even when the household cannot afford them; the plan withdraws from the same accounts with tax and the 10% penalty every year
+  - **Second check: CONFIRMED.** Typed fields; rows read. Corrected effect: Mechanism reproduced by typing a single 35-year-old on $75K with the example house: at 38 the plan contributes $34,460 and draws $54,740 from traditional accounts with a $5,224 penalty; no warning. The audit's exact household was not rebuilt (retirement age is
   - Effect: example single: tax $30K/yr on $75K pay; $122,850 lifetime penalties (nominal)
   - Who: households whose limits exceed cash flow
   - Where: defaults.js k401Pct*, iraPct*; not asked in wizard
@@ -1219,6 +1372,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **D3** (planner wrong): Property tax 0 and home insurance 0 on a $450,000 house
+  - **Second check: CONFIRMED.** Typed. Corrected effect: Tax $4,500: room $12K -> $7K. With $2,400 insurance: Tight, $5K. ACS 2024 median bill $3,211, mean $4,271; $4,500 is 1% of the example home. Insurance figure not checked.
   - Effect: $4,500 tax: -$5K/yr room, -$1.0M end; with $2,400 insurance: -$7K, -$1.6M, verdict Tight
   - Who: owners who do not open Housing
   - Where: defaults.js propertyTax, homeInsurance
@@ -1227,6 +1381,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **D4** (planner wrong): Healthcare before 65: $18,000 is low for a full-price couple near 60
+  - **Second check: CONFIRMED.** Typed; KFF figure searched; age factors from memory. Corrected effect: $29,000: room $12K -> $10K. KFF 2026 benchmark $625/month is for a 40-year-old (lowest bronze $456); the federal age curve gives about $30K for a couple aged 55-64 on the benchmark plan, about $22K on bronze.
   - Effect: $29,000: -$2K/yr room, -$0.6M end
   - Who: couples retiring before 65 without a subsidy
   - Where: defaults.js healthcare
@@ -1235,6 +1390,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: med
 - **D5** (planner wrong): Household healthcare figures are not halved for a single person: $18,000 and $10,000 are all charged to one person
+  - **Second check: CONFIRMED.** Checkbox clicked; fields read. Corrected effect: Ticking Single-person plan leaves $18,000 and $10,000; the Medicare label says 'whole household', the pre-65 label does not.
   - Effect: Medicare: about $5,000/yr too high; pre-65 depends on age
   - Who: single-person plans that keep the examples
   - Where: defaults.js; aca.js sharedCost (singlePerson: total)
@@ -1242,6 +1398,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: running the page / reading code
   - Confidence: high
 - **D6** (intentional simplification): 7% nominal stocks with 2.5% inflation (4.39% real) is cautious against the planner's own data, near or above current forecasts
+  - **Second check: CONFIRMED.** Typed; forecasts searched. Corrected effect: 6%: room $12K -> $8K, still Comfortable. Forecasts found: Vanguard 3.5-5.5%, Schwab 5.9%, BlackRock about 5%, one at 6.7%: all under 7%. The planner's own history is about 10%. A judgement call, not an error.
   - Effect: 6%: -$4K room; 5%: -$7K, Tight; 9.5%: +$11K
   - Who: all
   - Where: defaults.js returnRate; historical-data.js
@@ -1250,6 +1407,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: excerpt
   - Confidence: high
 - **S1** (planner wrong): A file with formatted money ("$90,000") or objects loads and shows NaN totals as "Comfortable"
+  - **Second check: CONFIRMED.** File chosen through the real file picker, then Load.
   - Effect: whole result
   - Who: hand-edited or converted files
   - Where: normalize-state.js (incomes, spending, taxable, cash, rates, home not checked); fields.js
@@ -1257,6 +1415,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: running the page / reading code
   - Confidence: high
 - **S2** (planner wrong): Import does not open the plan, yet hides the example banner; a rejected file does too, and the example is then saved as the visitor's plan
+  - **Second check: CONFIRMED.** See those.
   - Effect: whole result
   - Who: first visitors using "import a saved scenario"
   - Where: src/shared/ui/plans/scenarios.js:145-150; saved-plan.js
@@ -1264,6 +1423,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: running the page / reading code
   - Confidence: high
 - **S3** (planner wrong): Any JSON object is accepted as a scenario (a package.json, {}, a Canadian plan) and becomes the example plan under that name
+  - **Second check: CONFIRMED.** Real file picker.
   - Effect: whole result
   - Who: wrong file chosen
   - Where: scenarios.js importScenarioFile
@@ -1271,6 +1431,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: running the page / reading code
   - Confidence: high
 - **S4** (planner wrong): Text in an age field of a file breaks the page; the broken plan is autosaved and breaks each reload until Reset
+  - **Second check: CONFIRMED.** Real file picker, Load, reload.
   - Effect: page unusable
   - Who: damaged files
   - Where: normalize-state.js; clamps.js wholeAge returns text unchanged
@@ -1278,6 +1439,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: running the page / reading code
   - Confidence: high
 - **S5** (intentional simplification): Saved scenarios vanish on reload while the top bar says the plan is autosaved
+  - **Second check: DELIBERATE.** Save current, reload: list empty.
   - Effect: lost work
   - Who: users who save scenarios
   - Where: fieldSearch.html:10; scenarios.js
@@ -1285,6 +1447,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: running the page / reading code
   - Confidence: high
 - **S6** (planner wrong): Mortgage "Loan term" blank or 0: no payment is ever made and no interest is charged
+  - **Second check: CONFIRMED.** Click, Ctrl+A, Backspace, click away; phone: tap, backspace, Next.
   - Effect: example: room $12K -> $24K/yr
   - Who: anyone clearing the box
   - Where: fields.js mortgageYears
@@ -1292,6 +1455,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: running the page / reading code
   - Confidence: high
 - **S7** (planner wrong): Social Security start age blank is read as 0 and pays from today
+  - **Second check: CONFIRMED.** Real keys.
   - Effect: $30,000/yr from age 48; room $12K -> $24K
   - Who: anyone clearing the box
   - Where: ss-start-age.js:8-11 (only the top is clamped)
@@ -1302,66 +1466,77 @@ or memory. Read the primary source before changing a rule. State findings marked
 ## Imported files and accessibility
 
 - **S1** (confirmed): "import a saved scenario" on the example banner does not open the plan, and removes the "This is an example household" banner
+  - **Second check: CONFIRMED.** Real export file, real file picker.
   - Who: every first visitor or new browser that restores a plan through the banner
   - Where: src/shared/ui/plans/scenarios.js:154-161 (change listener), :49-79 (importScenarioFile); saved-plan.js:127-130
   - How seen: Fresh profile, banner import of a valid file with spending 90000: banner hidden, verdict unchanged, scenarioList not displayed, toast null
   - Source: none needed
   - Confidence: high
 - **S2** (confirmed): A failed import also removes the example banner and lets the example be autosaved as the person's plan
+  - **Second check: CONFIRMED.** Real file picker with a text file, reload.
   - Who: anyone who picks a wrong file first
   - Where: src/shared/ui/plans/scenarios.js:154-161 (dismissFirstRunBanner runs before the file is read)
   - How seen: Fresh profile, import "not json": banner hidden; reload: banner hidden, localStorage holds the example state
   - Source: none needed
   - Confidence: high
 - **S3** (confirmed): A plan file with a non-numeric age breaks the planner and stays broken after reload
+  - **Second check: CONFIRMED.** t2.js
   - Who: hand-edited, script- or AI-written files; ageA, ageB, lifeExpectancyA/B as text, or a hugely negative age
   - Where: src/us/ui/inputs/normalize-state.js:43-53; src/shared/core/inputs/clamps.js:8-12 (returns v as is); src/shared/ui/plans/autosave.js wireAutosave (pagehide writes the bad state)
   - How seen: state {ageA:"abc"} and {ageA:-1e9}; TypeError reading investable / Invalid array length
   - Source: none needed
   - Confidence: high
 - **S4** (confirmed): An absurdly large typed number freezes the page and the freeze returns after restarting the browser
+  - **Second check: CONFIRMED.** Real keystrokes; second tab in the same profile.
   - Who: rare: needs about 18 digits in spending or 8+ in mortgage years (key held down, bad paste)
   - Where: src/shared/core/analysis/spending-room.js:33-40 (bisect never ends once spending / 100 passes 2^53; the hung page was paused three times and was inside this call each time); mortgage term has no upper limit; src/shared/ui/plans/autosave.js
   - How seen: Type 1000000000000000000 in spending, or 100000000 in mortgage years: page unresponsive >14 s; browser restarted: same
   - Source: none needed
   - Confidence: high
 - **S5** (confirmed): A plan file with extreme numbers freezes or crashes the tab on Load
+  - **Second check: CONFIRMED.** Real file picker.
   - Who: someone given a hostile or corrupt file
   - Where: same as S4; src/us/ui/inputs/normalize-state.js
   - How seen: ages -1e6, mortgageYears 1e8, spending 1e18: hang / crash / hang; restart fine
   - Source: none needed
   - Confidence: high
 - **S6** (confirmed): Any JSON object is accepted as a scenario
+  - **Second check: CONFIRMED.** t2b.js
   - Who: people who pick the wrong file
   - Where: src/shared/ui/plans/scenarios.js:55-69
   - How seen: import {}: 1 scenario; Load shows the example answer
   - Source: none needed
   - Confidence: high
 - **S7** (confirmed): Saved scenarios are lost on reload
+  - **Second check: DELIBERATE.** t2.js
   - Who: people who use saved scenarios
   - Where: src/shared/core/store.js scenarios; src/shared/ui/plans/autosave.js
   - How seen: save/import, reload: "No saved scenarios yet."
   - Source: none needed
   - Confidence: high
 - **S8** (confirmed): Export fails silently for an imported scenario whose name is a number
+  - **Second check: CONFIRMED.** Real file picker, Export clicked. Corrected effect: Export does nothing; page error 'replace is not a function'. Needs a numeric name, which the planner never writes.
   - Who: hand-made files
   - Where: src/shared/ui/plans/scenario-export.js:21
   - How seen: import name:5, Export: TypeError replace is not a function
   - Source: none needed
   - Confidence: high
 - **S9** (confirmed): No content security policy in the built page
+  - **Second check: CONFIRMED.** grep. Corrected effect: No policy in the built file. No effect today.
   - Who: nobody today
   - Where: src/us/index.html head; scripts/lib/assemble-html.js
   - How seen: grep Content-Security-Policy dist/*.html: 0
   - Source: none needed
   - Confidence: high
 - **S10** (confirmed): "Plan autosaved in this browser" is shown before anything is saved
+  - **Second check: CONFIRMED.** t1.js Corrected effect: As wording W4; not visible on the phone.
   - Who: first visitors
   - Where: src/us/index.html:21; autosave.js writeStorageNow returns early
   - How seen: fresh profile: text shown, no plan in localStorage
   - Source: none needed
   - Confidence: high
 - **A1** (confirmed): Get started does not take keyboard or screen reader focus
+  - **Second check: CONFIRMED.** Mouse open, Tab count, then mouse use. Corrected effect: After opening Get started, 65 Tab presses to reach the dialog. With a mouse or finger the wizard works normally (clicked a box and typed).
   - Who: keyboard and screen reader users, at the first step
   - Where: src/shared/ui/wizard.js:112-131 (open), :28-42 (closeWizard); goals-dialog.js already does it right
   - How seen: Enter on Get started, then Tab; counts from kb.js
@@ -1369,6 +1544,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: memory
   - Confidence: high
 - **A2** (confirmed): One edit queues about 4,800 characters of announcements, with the answer buried in them
+  - **Second check: CONFIRMED.** DOM read; no screen reader run. Corrected effect: Structure confirmed: the whole results section is one polite live region (3,322 characters on the example). What a screen reader actually says was not measured.
   - Who: screen reader users, every edit
   - Where: src/us/index.html:282 (section.content aria-live=polite)
   - How seen: Spending 60000 to 120000: visible text changed inside live regions = 4,829 characters (DOM measurement; no screen reader was run)
@@ -1376,6 +1552,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: memory
   - Confidence: high
 - **A3** (confirmed): On the phone, a verdict change while editing is not announced
+  - **Second check: CONFIRMED.** DOM read. Corrected effect: Structure confirmed: the phone status bar has no live region.
   - Who: phone screen reader users
   - Where: src/us/index.html:26-29 (planStatusBar)
   - How seen: 390x844, section open: content not visible, planStatusText has no live ancestor
@@ -1383,6 +1560,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: memory
   - Confidence: high
 - **A4** (confirmed): Chart values can be read only with a mouse or finger
+  - **Second check: CONFIRMED.** DOM read. Corrected effect: Canvas is role=img, tabindex -1, title-only label.
   - Who: blind and keyboard-only users
   - Where: src/shared/ui/charts/chart-readout.js:16-60; canvas #chart in src/us/index.html
   - How seen: tabIndex -1, label "Projected total assets by age for three retirement dates, 3 yrs apart"
@@ -1390,6 +1568,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: memory
   - Confidence: high
 - **A5** (confirmed): Social Security link is almost unreadable in dark mode
+  - **Second check: CONFIRMED.** Dark by real click; colours computed. Corrected effect: 1.75 to 1 at 11 px on desktop and phone. Dark mode follows the device setting on first load, so it is not only people who press Dark.
   - Who: dark mode users needing their SSA figure
   - Where: links in label[for=ssMonthlyA/B] small, src/us/index.html; styles.css
   - How seen: axe, dark, Benefits section
@@ -1397,6 +1576,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: memory
   - Confidence: high
 - **A6** (confirmed): Other contrast shortfalls
+  - **Second check: CONFIRMED.** Colours computed on the first screen. Corrected effect: 'Enter your numbers' in dark mode 3.23 to 1 confirmed (13 px bold). The green 3.29 text I found is the large 'Age 100+' figure, which passes the large-text limit; small green section lines not located.
   - Who: low vision users
   - Where: src/shared/styles/styles.css
   - How seen: axe runs
@@ -1404,6 +1584,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: memory
   - Confidence: high
 - **A7** (confirmed): Every info button is named "More info"
+  - **Second check: CONFIRMED.** DOM read. Corrected effect: 127 buttons all named 'More info'.
   - Who: screen reader users
   - Where: src/shared/core/inputs/dyn-fields.js:20-22 and the static markup
   - How seen: kb.js bubble check
@@ -1411,6 +1592,7 @@ or memory. Read the primary source before changing a rule. State findings marked
   - Read: memory
   - Confidence: high
 - **A8** (confirmed): Small issues
+  - **Second check: OVERSTATED.** Sizes measured at 390x844 with touch; CSS read. Corrected effect: On a touch device the estimate check and the info buttons have enlarged tap areas (36x28 and 32x26, styles.css:270), so the 20 px tap-size point does not apply to phones. Undo arrow is 23x40 (0.7 px short). Focus, naming and reduced-motion points not rechecked
   - Who: keyboard, touch and speech users
   - Where: styles.css; src/shared/ui/layout/theme.js; src/shared/ui/plans/undo.js; plan-verdict.js:85; wizard.js
   - How seen: axe, kb.js, a2.js

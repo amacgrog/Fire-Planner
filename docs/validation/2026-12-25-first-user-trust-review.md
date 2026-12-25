@@ -94,16 +94,23 @@ written by an AI assistant that had also seen parts of the planner's source, so 
 From the full US audit (eight parts, finished 2026-12-25; every finding: `docs/validation/2026-12-25-audit-findings.md`). (R) means rechecked in
 the page, the code or a primary source by the reviewer; the rest are the auditors' results.
 
+A second, independent review then tried to disprove the findings (2026-12-25). Federal, projection and headline: 24 confirmed, 6
+deliberate, 2 overstated. State: 37 confirmed, 27 where the behavior was confirmed but not the law, 1 overstated, 6 unsure, 35 not reached.
+Page: 37 confirmed, 3 overstated, 3 deliberate, 2 unsure. The list below includes its corrections. It is ordered for an ordinary visitor
+with a mouse or a phone.
+
 **1. A first-time user gets a wrong or misleading answer**
 1. Dollar boxes misread cents, "k" and click-then-type (R). Handled in a separate session.
-2. The example values flatter the plan and "Get started" never asks for them: Social Security, home costs, health costs, state. With realistic
-   values the example goes from Comfortable to Short. Ask, and mark what is left as an example value.
+2. The example values flatter the plan and "Get started" never asks for them: Social Security, home costs, health costs, state. With home
+   costs of $6,900 and health costs of $29,000 a year the example goes from Comfortable to Tight with about $3,000 of room; it becomes Short only with
+   lower Social Security or returns as well. Ask, and mark what is left as an example value.
 3. "Investments last / no projected depletion" while investments are at $0 and the house is being spent (R). Say when the home takes over;
    show spending room with and without it.
 4. Importing a plan does not open it and removes the "example" banner, so the example reads as the person's own answer (R).
-5. Blank boxes: an empty mortgage term means no payments (R), an empty Social Security start age pays from today (R).
-6. Bad values in a file: a text age blanks the page on every reload (R), "$90,000" as text gives a broken total that says Comfortable. Old pooled
-   balances are replaced by the example's. An absurdly large typed number freezes the page.
+5. Blank boxes: an empty mortgage term means no payments (R), an empty Social Security start age pays from today (R). Limits not
+   enforced: a loan term of 360 (months typed as years) and a Social Security start age of 55 are accepted (R).
+6. Rare, needs a hand-made or damaged file:  a text age blanks the page on every reload (R), "$90,000" as text gives a broken total that says Comfortable. Old pooled
+   balances are dropped on purpose, but the tip says older exports keep working. An absurdly large typed number freezes the page.
 
 **2. Wrong calculations**
 1. Medicare high-income surcharges never grow (R): about $20,000 to $31,000 over 30 years for the lowest-tier couple.
@@ -111,19 +118,21 @@ the page, the code or a primary source by the reviewer; the rest are the auditor
 3. Early retirement withdrawals untaxed in Michigan (R) and Maine: to about $4,700 a year.
 4. Alaska and Hawaii use the mainland poverty line (R): can cost the whole health insurance credit.
 5. Rent (R), property tax, insurance and wages ignore each historical path's inflation.
-6. Dividends treated as capital gains by state tax (R): eight states, to $5,940 a year in Washington.
+6. Dividends treated as capital gains by state tax (R): eight states, one line of code. Most
+   cases are tens to hundreds of dollars; Washington matters only above $278,000 of gains and dividends a year.
 7. No alternative minimum tax (R): $3,220 or more on gains of about $1 million.
 8. The other out-of-date or wrong state rules, then the simplifications the $500 rule selects (below).
-9. Smaller: mortgage interest limit, the itemized deduction limit (R), Roth conversions after a down year, withdrawals required past 100.
+9. Michigan gives each spouse the full joint limit (R, in the code): about $2,250 too low for a couple drawing $100,000 each. Its note admits it.
+10. Smaller: the itemized deduction limit (R), Roth conversions after a down year, withdrawals required past 100.
 
 **3. Labels and wording**
-1. "Today's dollars" balances about 2.5% high; "Investable at retirement" is a year late; "Estimated early retirement age" a year or two early;
+1. "Today's dollars" balances 1.2% to 2.5% high, depending on the price date meant (a convention to settle, not a clear error); "Investable at retirement" is a year late; "Estimated early retirement age" a year or two early;
    "last through" gives Partner A's age unnamed; "every 1928-2025 starting year" is 41 of them in the example (R).
-2. The nest egg leaves out Social Security and income tax without saying so.
+2. The nest egg leaves out Social Security and income tax (a recorded choice) without saying so.
 3. Stale text: spousal benefits "not modeled" (R), "autosaved" on a first visit, the "Get started" spending tip.
 4. A "Can I trust this?" link beside the verdict, with the copy below; "Show the math" for a year; the outside tax comparison in CI.
 
-**4. Accessibility**
+**4. Accessibility** (last: items 1 and 2 affect keyboard and screen-reader users only; the dark-mode link affects everyone)
 1. "Get started" does not take keyboard focus: 65 Tab presses to reach it (R).
 2. The whole results area is one live region, so the verdict is buried (R); on the phone a verdict change is not announced.
 3. Chart values need a pointer; the dark-mode Social Security link has too little contrast.
@@ -189,9 +198,9 @@ exclusion and senior credit, Nebraska's cap, or the other items named in the fir
 Owner's rule (2026-12-25): $500 or more a year counts, because it adds up; a special credit that needs its own type of calculation stays out.
 Applied to the 44 (dollar figures are the auditors' highest, not typical):
 
-- **Fix: $500 or more, and an existing calculation nearly covers it.** Dividends counted as capital gains (Washington $5,940, Missouri $940,
+- **Fix: $500 or more, and an existing calculation nearly covers it.** Dividends counted as capital gains (Washington $5,940 but only with gains above $1.28 million, Missouri $940,
   South Carolina $688, Arkansas $585; the same fix covers the smaller Wisconsin, New Mexico, Montana and Arizona cases); Maryland 401(k)
-  withdrawals from 65 ($3,200 a person; `employerPlanOnly` exists), senior credit ($1,757) and exemption phase-out ($540); Georgia
+  withdrawals from 65 ($3,200 a person without Social Security, $1,320 with $24,000 of it; `employerPlanOnly` exists), senior credit ($1,757) and exemption phase-out ($540); Georgia
   investment income in the retirement exclusion ($2,900); the 65+ deductions of Montana ($656 a couple) and Alabama ($600 a couple).
 - **Leave out, and say so in the state's note: needs its own calculation.** Nebraska's cap at the federal tax ($2,840), New Jersey's other
   retirement income exclusion ($1,700), Minnesota's marriage credit ($1,894 maximum), Colorado's add-back above $300,000 ($1,474, already
