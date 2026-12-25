@@ -143,15 +143,16 @@ function checks() {
     near(t.stateIncomeTax({ ...base, dependents: kids }, 'single', 0) - t.stateIncomeTax({ ...base, dependents: [] }, 'single', 0), -610, 'ME real row: a child changes the tax only by the 610 credit, no 5,300 exemption');
   }
 
-  // --- New Jersey: 1,000 per child five or younger by NJ taxable income steps (30,000 / 40,000 / 50,000 / 60,000 / 80,000) ---
+  // --- New Jersey: 1,250 per child five or younger by NJ taxable income steps (30,000 / 40,000 / 50,000 / 60,000 / 80,000): the 2025 amounts
+  // (1,000 / 800 / 600 / 400 / 200) and a quarter more for 2026 to 2028 ---
   const nj = (w, kids, f = 'single') => run('nj', w, kids, f, 0);
-  near(nj(25000, [kid(4), kid(5), kid(6)]), mnTax(25000) - 2000, 'NJ 25,000: two children five or younger at 1,000');
-  near(nj(30000, [kid(4)]), mnTax(30000) - 1000, 'NJ exactly 30,000: still 1,000');
-  near(nj(30001, [kid(4)]), mnTax(30001) - 800, 'NJ 30,001: 800');
-  near(nj(45000, [kid(4)], 'mfj'), mnTax(45000) - 600, 'NJ 45,000: 600');
-  near(nj(60000, [kid(4)]), mnTax(60000) - 400, 'NJ 60,000: 400');
-  near(nj(70000, [kid(4)]), mnTax(70000) - 200, 'NJ 70,000: 200');
-  near(nj(80000, [kid(4)]), mnTax(80000) - 200, 'NJ exactly 80,000: 200');
+  near(nj(25000, [kid(4), kid(5), kid(6)]), mnTax(25000) - 2500, 'NJ 25,000: two children five or younger at 1,250');
+  near(nj(30000, [kid(4)]), mnTax(30000) - 1250, 'NJ exactly 30,000: still 1,250');
+  near(nj(30001, [kid(4)]), mnTax(30001) - 1000, 'NJ 30,001: 1,000');
+  near(nj(45000, [kid(4)], 'mfj'), mnTax(45000) - 750, 'NJ 45,000: 750');
+  near(nj(60000, [kid(4)]), mnTax(60000) - 500, 'NJ 60,000: 500');
+  near(nj(70000, [kid(4)]), mnTax(70000) - 250, 'NJ 70,000: 250');
+  near(nj(80000, [kid(4)]), mnTax(80000) - 250, 'NJ exactly 80,000: 250');
   near(nj(80001, [kid(4)]), mnTax(80001), 'NJ 80,001: nothing');
   near(nj(0, [kid(6)]), 0, 'NJ: a child of six does not count');
 
