@@ -3,8 +3,8 @@
 The register of every check of the planners' results: what was checked, against what, the result, and what is still open. Update it in the
 same commit as a new check, and mark a row stale when the code or the tax year behind it changes.
 
-**In one line (2026-12-25):** ordinary US federal tax and the year-by-year arithmetic are well checked; state tax is an estimate; whole plans
-have been compared with an outside model only for three simple households; Canadian taxes have not been checked with outside software.
+**In one line (2026-12-25, US V298):** ordinary US federal tax and the year-by-year arithmetic are well checked; eleven simple whole plans agree
+with two planners written by other people, apart from named causes; state tax is an estimate; Canadian taxes have not been checked with outside software.
 
 ## How strong is a check
 
@@ -19,21 +19,32 @@ A level C check finds slips, not a misunderstanding both sides share. No check s
 
 ## What has been checked (US)
 
-Version is the one the check ran on. V296 is branch `claude/audit-fixes`, not merged when this was written.
+Version is the one the check ran on. V298 is `main` at 98129a5. The date is 2026-12-25 unless a row says otherwise. Details, causes and what
+each mismatch means: `2026-12-25-veracity-checks.md` ("the report" below).
 
 | Area | Against | Level | Version | Result | Weak point |
 |---|---|---|---|---|---|
-| Federal income tax, 2026 | PolicyEngine and Tax-Calculator, 1,224 households | B | V274; same tax on V296 | all within $1 | adults only, no itemizing |
-| Federal tax, wider (children, self-employment, all filing setups, to $2M) | the same two, 3,480 households | B | V274 | 3,452 within $1 of one of them, minimum tax set aside | minimum tax added in V284, not yet rerun |
-| Federal tax in later years | a calculator written from the statute, 20,712 cases | C | V274 | 20,711 match | |
-| State income tax | PolicyEngine, 960 households in 39 states and DC (Maryland, Indiana and the nine states without a tax on this income left out) | B | V296 | 61% within $5, 77% within $100, 92% within $500 (V274: 53%, 69%, 89%) | rests on one outside program; most state sites cannot be read by a program |
-| Health insurance credit | PolicyEngine, 1,632 households | B | V274 | 1,438 within $25, the rest explained | |
-| Money conservation | 8,000 random households, 343,899 years | C | V274 | one cause of leaks (fixed in V283) | not yet rerun |
-| Housing, loans, pay, Social Security, withdrawals, inherited accounts | formulas written for the check | C | V274 | match, apart from the findings | see `evidence-2026-12-25/projection-coverage.md` |
-| Whole projection | a separate model, 3 retired Texas households | C | V274 | two within 0.2%; the third runs short at the same age | very few households, no state tax, one kind of account mix |
-| Market history | Shiller's data, 66 start years | B | V274 | 0 to 2 start years differ at each spending level | stocks only; the planner's named source not read |
-| Spending room, retirement age, optimizer, claiming age | brute force on the same engine | C | V274 | match | an engine error would not show |
-| Wording, example values, saved plans, files, accessibility | real clicks and typing in the page | C | V274; main fixes again on V296 | findings listed | no real phone, Safari, Firefox or screen reader |
+| Federal income tax, 2026 | PolicyEngine 2.273.0 and Tax-Calculator 6.9.1, 1,224 households | B | V298 | all within $1 | adults only, no itemizing |
+| Federal tax, wider (children, self-employment, all filing setups, to $2M), minimum tax included | the same two, 3,480 households | B | V298 | 3,466 within $1 of one of them; 2 of the rest are $1,686 to $2,380 too high | where the two disagree, one of them may be right by chance |
+| Federal tax in later years | a calculator written from the statute, 20,712 cases | C | V298 | 20,711 match | the law as read by an AI, partly from memory |
+| Medicare surcharges, contribution limits, IRA deduction, self-employment tax, required withdrawals, penalties | hand figures and formulas | C | V298 | 0 wrong | same |
+| State income tax | PolicyEngine, 960 households in 39 states and DC (Maryland, Indiana and the nine states without a tax on this income left out) | B | V298 | 61% within $5, 77% within $100, 92% within $500 | rests on one outside program; most state sites cannot be read by a program |
+| Spouses taxed separately on one state return (AR, DC, DE, KY, MS, MO) | PolicyEngine, 72 couples, investments half each | B | V298 | 36 of the 48 in KY, MS, DE and MO within $5, 18 of the 24 in DC and AR within $100; Delaware $611 to $1,255 too high from 65 | the law was read in excerpts for five of the six |
+| State tax in single years of whole plans | PolicyEngine, 294 household-years in CA, GA, IL, MN, NC, NY, PA | B | V298 | 267 within $5, worst $264 (California's 2025 amounts); federal 294 of 294 | seven states |
+| Health insurance credit | PolicyEngine, 1,632 households | B | V298 | 1,460 within $25, the rest explained | |
+| Money conservation | 8,100 random households, about 348,000 years, and 93,489 years of past markets | C | V298 | no leak; one household gives "not a number" after its money is gone | an error that keeps the total does not show |
+| Housing, loans, pay, Social Security, withdrawals, inherited accounts | formulas written for the check | C | V298 | match | see `evidence-2026-12-25/projection-coverage.md` |
+| The fixes of V275 to V298 | hand figures, 22 checks, and the rows above | C | V298 | no fix found wrong | Nebraska's cap and separate filing rest on the audit's reading of the law |
+| Pay, rent and housing costs on a path's inflation | the same plan typed in at that inflation | C | V298 | equal in every year | two households |
+| Balances in today's dollars | 1,668 figures read in the page (tiles, table, export, report) | C | V298 | none wrong | chart, tooltips and comparison by reading the code |
+| **Whole plans** | Owl 2026.11.19 and RetireGolden 0.6.0, eleven households, year by year, Texas | B | V298 | Owl: ten within 0.7% at the end, one running out a year apart; RetireGolden: eight within 2.2%, two apart by its own rules (10% to 19%), one the same; causes named | money leaving on 1 January, not our default; no conversions, no bonds, steady returns |
+| Whole plans with state tax | Owl, six households each in New York and California | B | V298 | within 0.24% | two states |
+| Whole projection | a separate model, 3 retired Texas households | C | V298 | two within 0.2%; the third runs short at the same age | very few households |
+| Market history | Shiller's data, 66 start years, six spending levels | B | V298 | 0 to 2 start years differ at each level | stocks only; the planner's named source not read |
+| Bucket strategy and Monte Carlo | a separate copy of the method; 20,000 separate paths | C | V298 | start years that last: 0 to 2 apart; Monte Carlo within 2.2 points | balances with bonds differ, the copy does not trim the reserve as the planner does |
+| Spending room, retirement age, optimizer, claiming age | brute force on the same engine | C | V298 | match | an engine error would not show |
+| Main page flows | real clicks and typing, computer and phone width | C | V298 | no page error, nothing hangs | no real phone, Safari, Firefox or screen reader |
+| Wording, example values, saved plans, files, accessibility | the first-user audit | C | V274; main fixes again on V296 | findings listed | stale: read again after the next change of texts |
 | Every audit finding | three reviewers trying to disprove it | C | V274 | 98 of 183 confirmed, 27 on behavior only, 9 deliberate, 6 overstated, 8 unsure, 35 not reached | |
 | Cliff plan | see `2026-12-20-cliff-plan-validation.md` | C | that file | that file | |
 
@@ -41,18 +52,19 @@ Version is the one the check ran on. V296 is branch `claude/audit-fixes`, not me
 
 | # | Check | Why | Who |
 |---|---|---|---|
-| 1 | Review the fixes (V275 to V296) with fresh eyes | 38 commits touch most of the tax code; a fix can be wrong too | another session |
-| 2 | Rerun every check above on the fixed version | most results describe V274, which has since changed | a session |
-| 3 | Open the official state pages in `2026-12-25-audit-fixes.md` (branch `claude/audit-fixes`) | those rules rest on excerpts or secondary sources | a person with a browser |
-| 4 | Compare whole plans with other retirement planners, about ten standard households | the biggest untested claim: three simple households so far | a session for open-source planners, a person for paid ones |
-| 5 | Official worked examples (IRS publications 915, 590-B and 974, Form 8962 instructions, Social Security's examples) as permanent tests | the only level A evidence a session can add | a session |
-| 6 | The planner in areas no one checked: partner B's and self-employed contributions, bond building, survivors in the retirement answers, Monte Carlo bands, state tax in later years, conversion sizing | gaps named by the auditors | a session |
-| 7 | The stock and bond returns against their named source (NYU Stern) | the site is blocked here | a person, or allow the host |
-| 8 | Keep a frozen set of outside answers in the automatic tests | so a later change cannot silently break a published claim | a session |
-| 9 | A tax professional reads five to ten sample years | the only way past "AI checked AI" | a person |
+| 1 | Decide on the findings of the report, first Delaware's investment income and the growth of an emptied account | the two that matter most: one is over the $500 line, the other touches many plans | the owner, then a session |
+| 2 | Open the official state pages listed in `2026-12-25-audit-fixes.md`, and Delaware Code title 30, section 1106(b)(3) | those rules rest on excerpts or secondary sources | a person with a browser |
+| 3 | Enter the eleven households of `2026-12-25-household-sheet.md` in one or two paid planners | the outside planners so far are free ones, whose own checking we do not know | a person |
+| 4 | A tax professional reads five to ten sample years | the only way past "AI checked AI" | a person |
+| 5 | Whole plans at the default withdrawal timing, with conversions, bonds and changing markets, against another planner | the outside comparison covers simple plans only | a session, if a planner that can do it is found |
+| 6 | Official worked examples (IRS publications 915, 590-B and 974, Form 8962 instructions, Social Security's examples) as permanent tests | the only level A evidence a session can add | a session |
+| 7 | Areas no one checked: self-employed contributions in whole plans, bond building, survivors in the retirement answers, state tax in later years beyond seven states, conversion sizing | gaps named by the auditors | a session |
+| 8 | The stock and bond returns against their named source (NYU Stern) | the site is blocked here | a person, or allow the host |
+| 9 | Keep a frozen set of outside answers in the automatic tests | so a later change cannot silently break a published claim | a session |
 | 10 | Five first-time users on their own phones | tests whether the answer is understood, not only right | people |
 | 11 | Bring the page's "How this was checked" text up to date from this register, with its limits | it still describes the older, narrower checks | a session |
-| 12 | Canada: tax, benefits, credits | not audited | later, by the owner's choice |
+| 12 | Rerun the level B rows after the 2027 tax-year refresh | every row above is for 2026 | a session |
+| 13 | Canada: tax, benefits, credits | not audited | later, by the owner's choice |
 
 ## Rules for a new check
 
@@ -65,9 +77,11 @@ Version is the one the check ran on. V296 is branch `claude/audit-fixes`, not me
 
 ## Files
 
+- `2026-12-25-veracity-checks.md`: the checks of V298, the findings ranked, and what looked wrong but was not.
+- `2026-12-25-household-sheet.md`: eleven households with our results, to enter by hand in another planner.
 - `2026-12-25-first-user-trust-review.md`: the review, the ranked list, the owner's decisions and the draft text for users.
 - `2026-12-25-audit-findings.md`: every finding, with source, confidence and the second check.
-- `outside-check/`: the scripts of the outside comparisons, kept runnable.
+- `outside-check/`: the scripts of the outside comparisons, kept runnable; its `README.md` says how.
 - `evidence-2026-12-25/`: each auditor's coverage note (what was and was not checked), and `scripts-and-raw-results.tar.gz` with their scripts
   and raw results as they were, a record rather than a kit: paths in them point to a machine that no longer exists.
 - `2026-12-20-cliff-plan-validation.md`: the cliff plan's own validation.
