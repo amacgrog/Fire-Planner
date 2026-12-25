@@ -1,6 +1,6 @@
 # Eleven households to enter in another planner (2026-12-25)
 
-For paid or web-only planners (ProjectionLab, Boldin, Pralana and others), which need a person at the screen. Our figures are from US V300.
+For paid or web-only planners (ProjectionLab, Boldin, Pralana and others), which need a person at the screen. Our figures are from US V301.
 Made by `outside-check/whole-plans/sheet.py`; the same households are in `households.json` there.
 
 ## Settings for every household

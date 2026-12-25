@@ -6,7 +6,7 @@ import { ensureUsConditions, loadEngine } from '../../../../tests/helpers/engine
 ensureUsConditions();
 // ALIGN=1: a temporary copy of the engine in which the part of a required withdrawal that is not spent also leaves at the start of the year
 // (the planner treats it as December money; the outside tools do not). It proves what is left of a gap comes from that rule. src/ is not touched.
-// (Up to V299 there was a rule 2, the growth missed by money that emptied an account; since V300 the engine charges it itself.)
+// (Up to V300 there was a rule 2, the growth missed by money that emptied an account; since V301 the engine charges it itself.)
 const ALIGN = process.env.ALIGN ? { patches: [
   ['us/core/projection/run-projection.js', 'const surplusScale = flow > 0 ? Math.max(0, flow - rmd - inhDraw) / flow : 0;', 'const surplusScale = flow > 0 ? 1 : 0;'],
   ['us/core/projection/run-projection.js', 'spentShare = decMoney > 0 ? (decMoney - Math.min(decMoney, Math.max(0, flow))) / decMoney : 0;', 'spentShare = decMoney > 0 ? 1 : 0;'],

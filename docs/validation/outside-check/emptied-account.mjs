@@ -1,5 +1,5 @@
 // What the growth missed by money that emptied an account is worth at the default setting (money leaves through the year): the planner
-// as it was up to V299 (a temporary copy that drops it) against the planner as it is, which charges it to the next account.
+// as it was up to V300 (a temporary copy that drops it) against the planner as it is, which charges it to the next account.
 // node docs/validation/outside-check/emptied-account.mjs
 import { ensureUsConditions, loadEngine } from '../../../tests/helpers/engine-node.mjs';
 ensureUsConditions();

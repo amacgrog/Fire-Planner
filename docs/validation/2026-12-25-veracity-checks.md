@@ -1,6 +1,6 @@
 # Veracity checks on US V298 (2026-12-25)
 
-**Since then:** findings 1, 3 and 7 are fixed (US V299 and V300); see "Fixed since". The tables below are V298 unless they say otherwise.
+**Since then:** findings 1, 3 and 7 are fixed (US V300 and V301); see "Fixed since". The tables below are V298 unless they say otherwise.
 
 Tested: `main` at 98129a5 (US V298), the version after the first-user audit's fixes. "Before" is V274 (163f4c4). Canada was not tested.
 An AI session did this work. It is not an independent audit, and no person with tax training has read it.
@@ -10,7 +10,7 @@ An AI session did this work. It is not an independent audit, and no person with 
 - **Holds up.** Two retirement planners written by other people give nearly the same whole plans. Without state tax, ten of the eleven
   households end within 0.7% of Owl; the gaps have named causes, mostly the date on which money is assumed to move.
 - **The audit's fixes hold up.** No fix was found to be wrong, and nothing needs a quick correction after the merge.
-- **One gap was large enough to consider fixing, and is fixed in V299:** Delaware couples of 65 and over with investment income paid $611 to $1,255 a year too much in the planner.
+- **One gap was large enough to consider fixing, and is fixed in V300:** Delaware couples of 65 and over with investment income paid $611 to $1,255 a year too much in the planner.
 - **Still unproven:** see the end of this file. The main ones: the default timing of withdrawals, conversions and bonds against another
   planner, state tax beyond one outside program, and any reading by a tax professional.
 - **One new small error on the hopeful side** (finding 3), found only because two other planners were set beside ours year by year.
@@ -19,16 +19,16 @@ An AI session did this work. It is not an independent audit, and no person with 
 
 | # | Finding | Who | Size | Kind |
 |---|---|---|---|---|
-| 1 (fixed in V299) | Delaware's $12,500 exclusion at 60 and over leaves out interest, dividends and gains | couples 65+ in Delaware with investments | $611 to $1,255 a year too much tax in the cases run | known simplification (states1-de-inv), above the owner's $500 line; the statute's text was not readable here |
+| 1 (fixed in V300) | Delaware's $12,500 exclusion at 60 and over leaves out interest, dividends and gains | couples 65+ in Delaware with investments | $611 to $1,255 a year too much tax in the cases run | known simplification (states1-de-inv), above the owner's $500 line; the statute's text was not readable here |
 | 2 | California starts from 2025 amounts, as its note says | California | $13 to $264 a year too much | waits for the 2027 tax-year refresh |
-| 3 (fixed in V300) | In the year an account is emptied, the growth lost by taking that money out before the year's end is not charged. Known in the code ("floored at 0"), its size not | anyone whose brokerage, traditional or Roth account runs out, at the default setting too | flatters the plan: sustainable spending $36 to $71 a year too high in five plans, end balance 0.1% to 2% too high (more when almost nothing is left), 1 of 65 past start years in one plan | small error |
+| 3 (fixed in V301) | In the year an account is emptied, the growth lost by taking that money out before the year's end is not charged. Known in the code ("floored at 0"), its size not | anyone whose brokerage, traditional or Roth account runs out, at the default setting too | flatters the plan: sustainable spending $36 to $71 a year too high in five plans, end balance 0.1% to 2% too high (more when almost nothing is left), 1 of 65 past start years in one plan | small error |
 | 4 | The taxable share of a brokerage sale is measured after the year's growth, though the money leaves earlier | large brokerage accounts | $230 to $630 a year too much for $3.5 million with money leaving on 1 January; about half that growth at the default setting | small simplification, on the careful side |
 | 5 | With minimum tax and a mortgage, the planner takes the standard deduction where itemizing would lower the total | gains above $1.2 million in one year | $1,686 to $2,380 too much, 2 of 3,480 households | rare error |
 | 6 | Interaction of the lowest gains rate with the worksheet's floor | 8 of 3,480 households | $5 to $45 too much | rare error |
-| 7 (fixed in V300) | One odd random household gives "not a number" from age 92, after its money has run out | 1 of 8,100 random households | the late years of that plan are unusable | old error (also in V274): a balance of −0.0000000000055 is not treated as zero |
+| 7 (fixed in V301) | One odd random household gives "not a number" from age 92, after its money has run out | 1 of 8,100 random households | the late years of that plan are unusable | old error (also in V274): a balance of −0.0000000000055 is not treated as zero |
 | 8 | Tax credit for three or more children, unusual incomes | 4 of 3,480 households | −$344 to +$172 | the two outside programs disagree with each other too |
 
-## Fixed since: finding 1, Delaware (US V299)
+## Fixed since: finding 1, Delaware (US V300)
 
 - **The rule.** From 60, each person excludes up to $12,500 of pensions and "eligible retirement income": withdrawals from IRAs and 401(k)s,
   interest, dividends, gains after losses, and net rental income. Under 60 it is $2,000, of pensions only. Spouses each have their own limit and
@@ -42,7 +42,7 @@ An AI session did this work. It is not an independent audit, and no person with 
 - **Left out:** rental income inside the limit (the planner has no such input), the larger limits for military pensions, and a new test of years
   lived in Delaware (three; five for people who move there from 2027), which the planner assumes is met.
 
-## Fixed since: findings 3 and 7 (US V300)
+## Fixed since: findings 3 and 7 (US V301)
 
 **Finding 3, the emptied account.**
 
@@ -52,7 +52,7 @@ An AI session did this work. It is not an independent audit, and no person with 
   Monte Carlo runs use the same code. With money leaving at the end of the year nothing changes: all 587 US snapshot scenarios are identical.
 - **Canada does not have this error.** Its planner has no withdrawal timing: all money leaves on 31 December, after a full year of growth.
 
-| `emptied-account.mjs`, default setting | Before | V300 |
+| `emptied-account.mjs`, default setting | Before | V301 |
 |---|---|---|
 | The example plan, balance at the end | $10,694,646 | $10,666,560 |
 | Single 62, $1M, spending $50,000 | $1,799,688 | $1,793,922 |
@@ -67,7 +67,7 @@ conversions, and it falls by $800 and $1,400. The $800 turns a plan with $100 to
 
 **The eleven whole plans.** Six had no such year and did not move, and the plan that runs out still does so at 79. The other four, Texas, end balance:
 
-| Household | Owl before | Owl V300 | RetireGolden before | RetireGolden V300 |
+| Household | Owl before | Owl V301 | RetireGolden before | RetireGolden V301 |
 |---|---|---|---|---|
 | Traditional 62 | +0.18% | −0.30% | +0.44% | −0.05% |
 | Roth 63 | +0.22% | −0.01% | −0.20% | −0.43% |
@@ -76,7 +76,7 @@ conversions, and it falls by $800 and $1,400. The $800 turns a plan with $100 to
 
 Not every gap got smaller, because this error had been hiding part of others that go the other way: an unspent required withdrawal is reinvested in
 December here and in January there, and RetireGolden pays dividends on money already withdrawn. The test of that: with the December rule lined up
-too, the V300 engine gives the same balance to the cent as the lined-up copy of V298 did, so the "lined up" columns of check 3 stand as they are
+too, the V301 engine gives the same balance to the cent as the lined-up copy of V298 did, so the "lined up" columns of check 3 stand as they are
 (0.00% for the traditional plan against RetireGolden).
 
 **Finding 7, "not a number".** The total of the inherited accounts was kept by subtracting each withdrawal and ended a hair below zero. The bond limit, a
@@ -84,7 +84,7 @@ percent of the portfolio, then went below zero, and trimming the empty bond rese
 accounts after each withdrawal, and an empty reserve is not trimmed. A search through 8,100 households found no other account balance below zero.
 What was paid for the brokerage stocks can end a hair below zero, but every place that reads it already treats that as zero.
 
-**Run again on V300:** money conservation, 8,100 households and 2,434 runs through past markets (95,474 years): no leak, largest difference $0.11, no
+**Run again on V301:** money conservation, 8,100 households and 2,434 runs through past markets (95,474 years): no leak, largest difference $0.11, no
 "not a number". Spending room, 44 households: brute force agrees. Owl with state tax, all eleven households: see check 3.
 
 ## Check 1: review of the fixes
@@ -110,7 +110,7 @@ Couples who file separately on one state return (72 couples, PolicyEngine with t
 | Kentucky | 12 of 12 within $5 | |
 | Mississippi | 9 of 12 within $5 | $720 to $5,120 on withdrawals before 59½; the audit's reading of the law backs the planner |
 | Missouri | 8 of 12 within $5 | $136 to $334, a health premium subtraction (the audit's reading, not rechecked) |
-| Delaware | 7 of 12 within $5; all 12 since V299 | finding 1, fixed |
+| Delaware | 7 of 12 within $5; all 12 since V300 | finding 1, fixed |
 | DC | 10 of 12 within $100 | $55: the 2026 deduction is not published; two others where PolicyEngine leaves out the deduction for older people |
 | Arkansas | 8 of 12 within $100 | about $100, not explained |
 
@@ -176,7 +176,7 @@ Causes found:
 - **Which partner's IRA is drawn first** differs, so later required withdrawals differ (couples, from 75). Seen in the yearly figures, not
   split further; it is at most 0.2%.
 
-With state tax (V300, all eleven households; V298 had six): against Owl, the plans that last are within 0.6% in New York and 0.7% in California, but for
+With state tax (V301, all eleven households; V298 had six): against Owl, the plans that last are within 0.6% in New York and 0.7% in California, but for
 the large brokerage plan in New York, which ends 1.2% lower than Owl's. That gap was the same in V298 and is not explained. RetireGolden's state tax is further away, and it
 appears not to index some brackets (inferred, not proven). So single years of the same plans were given to PolicyEngine:
 

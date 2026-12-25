@@ -20,7 +20,7 @@
 // "Never worse than refine false" is asserted by `via` (viaRule): unless via is 'off', against the same planning with refine
 // false; with 'off', against the levers-off planning with refine true (the plan then is toggle off's refined plan).
 // Fixtures near the keep margin: W reaches 'off' at about +0.113% (bracketCandidateBetter keeps above 0.1%), measured 2026-12-16 with
-// conversions from 45; from 46 since V300 (test (o)).
+// conversions from 45; from 46 since V301 (test (o)).
 // A later engine or tax-table change can flip it. To re-find a
 // replacement, `npm run build` then `node tests/conversion_refine.js --sets work --budgets 128`: it lists the working-years
 // households per `via` ('off', 'unrefined', and the kept toggle-off sweeps).
@@ -328,7 +328,7 @@ it('(n) the refineCheck seam: unrefined, and off with no toggle-off sweep kept',
 });
 
 // (o) The 'off' branch, reached by household W (made up; tests/conversion_refine.js's working-years grid, measured 2026-12-16): R's
-// fields with the 401(k) A at $300,000, spending $40,000 and conversions from 46 (A retires at 47, B at 40, IL, Quick; from 45 until V300, whose charge for the
+// fields with the 401(k) A at $300,000, spending $40,000 and conversions from 46 (A retires at 47, B at 40, IL, Quick; from 45 until V301, whose charge for the
 // growth an emptied account missed ended the kept sweep there). With the mix
 // on, toggle on's refined plan does not stand against toggle off's refined end and toggle on's unrefined plan does not either, so
 // the plan is toggle off's refined plan: report.sized is toggle off's (the levers-off planning's with refine true, but for the keys

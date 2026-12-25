@@ -528,7 +528,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   money came from another account at the same household total). The inherited part is charged per account on the inherited ledger
   (`inheritedTimingLoss`, `inherited.js`); a closed account (its deadline year, when the draw is its whole grown balance) cannot
   take its part, which comes out of `bal.taxable` (where the lump went), then of the other accounts (next item). **An account a draw
-  emptied (V300, 2026-12-25)** has nothing left to lose its missed growth from. Each balance still stops at 0, because a negative one would
+  emptied (V301, 2026-12-25)** has nothing left to lose its missed growth from. Each balance still stops at 0, because a negative one would
   earn a return, but what it could not hold is no longer dropped (that flattered every plan in the year an account ran out):
   `chargeTimingLoss` takes it from the accounts that paid this year, then from the others, in the order of the withdrawals (`LOSS_ORDER`:
   taxable, traditional, Roth, cash, then the three bond buckets), as if the account had been that much smaller when the draw was

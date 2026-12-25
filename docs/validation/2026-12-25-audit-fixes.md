@@ -35,10 +35,10 @@ leaves out the minimum tax; in Pennsylvania a mixed IRA and 401(k) uses up the t
 
 ## Merging with `claude/tax-year-2027-states`
 
-Added by V299 (branch `claude/veracity-fixes`): in `src/us/core/tax/state-rules.js` Delaware's `retirementExclusion` and its note, and in
+Added by V300 (branch `claude/veracity-fixes`): in `src/us/core/tax/state-rules.js` Delaware's `retirementExclusion` and its note, and in
 `src/us/core/tax/state-tax.js` one line each in `compileRetirement` and `stateRetirementExclusion` (`investmentMinAge`). The other branch
 changes `state-tax.js` too, but not Delaware's row. Regenerate `docs/state-tax-rules.md`.
-V300 changes the end of the year loop in `src/us/core/projection/run-projection.js` (the timing step and the row); the other branch changes two
+V301 changes the end of the year loop in `src/us/core/projection/run-projection.js` (the timing step and the row); the other branch changes two
 lines near `iraRange` there, so they should merge. `balances.js`, `inherited.js`, `draws.js` and `bond-ladder.js` are changed here only. Both branches
 change the version badge, `README.md`, `engine-purity.json` and the snapshots: update the snapshots again after the merge.
 

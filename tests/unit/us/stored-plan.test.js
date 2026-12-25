@@ -22,7 +22,7 @@ const BROKE = {
   trad401kB: 0, rothIraA: 0, rothIraB: 0, roth401kA: 0, roth401kB: 0, tenure: 'own', homeValue: 450000, mortgagePrincipal: 300000, mortgage: 300000,
 };
 // BROKE draws on the house at 48 under every plan, so no plan can draw on it earlier: this variant (300,000 in A's 401(k),
-// converting from 48 to 74, spending 30,000) keeps the 22% bracket, whose plan draws on the house a year early at 38,000 (40,000 until V300).
+// converting from 48 to 74, spending 30,000) keeps the 22% bracket, whose plan draws on the house a year early at 38,000 (40,000 until V301).
 const BROKE_TRAD = { ...BROKE, trad401kA: 300000, rothConvEnabled: true, rothConvStartAge: 48, rothConvEndAge: 74, spending: 30000 };
 // CA at a spending of 150,000 keeps the user's 22% bracket since Bond reserve follow-ups PR B (the bracket search sizes the user's
 // bracket too: its sized plan beats the 12% plan sized; it kept 12% before). From 190,000 the 12% plan ran out a year early (from

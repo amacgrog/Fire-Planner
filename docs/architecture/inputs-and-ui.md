@@ -333,6 +333,10 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
 
 ## Field impacts, chart preferences, Sankey, MCP and mobile
 
+- **Typed fields are `type="search"` on Android** (`src/shared/ui/inputs/autofill-bar.js`, called from `refreshMoneyPreviews()`). Chrome for
+  Android draws its passwords / cards / addresses bar above the keyboard for every ordinary text or number box, whatever
+  `autocomplete` says, and leaves out search boxes. The markup stays `type="number"`: code that looks for typed fields by
+  type (a selector, `el.type`, a CSS rule) must accept `search` too. A box added outside a sync or a list rebuild calls `keepAutofillBarOff(root)`.
 - `impactSetup()` / `fieldImpact()` (`src/shared/core/analysis/field-impact.js`) — the guidance card's "moves your room ±$X/yr"
   figure, described under "The guidance card" below. They replaced the sensitivity (tornado) card and its lever checkboxes
   (removed in dashboard guidance PR 2): a field's realistic error is nudged both ways and the larger move in spending room is the figure.

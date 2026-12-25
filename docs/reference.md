@@ -8990,13 +8990,13 @@ lines, and the ±1 / ±3 yr key reads "Your plan (55 / 55)", "3 years later", "3
 - *"3 years later" can be untrue*: ages are held between today's age and 70, so the label counts the years really moved.
 Detail: `docs/architecture/inputs-and-ui.md`, "The projection's lines", "The retirement markers" and "First-run wizard".
 
-## Three errors found by the veracity checks (2026-12-25; US V299 and V300, no change in Canada)
+## Three errors found by the veracity checks (2026-12-25; US V300 and V301, no change in Canada)
 
 The checks are in `docs/validation/`. Three of their findings were fixed; findings 2, 4, 5, 6 and 8 stay as they are.
-- *Delaware (V299)*: the $12,500 exclusion from 60 left out interest, dividends and gains. `retirementExclusion.investmentMinAge` is the new key.
-- *The growth an emptied account missed (V300)*: each balance was floored at 0 after the withdrawal timing, only to keep it from going
+- *Delaware (V300)*: the $12,500 exclusion from 60 left out interest, dividends and gains. `retirementExclusion.investmentMinAge` is the new key.
+- *The growth an emptied account missed (V301)*: each balance was floored at 0 after the withdrawal timing, only to keep it from going
   negative, and the rest of the loss was dropped. Now it is charged to the next account that holds money, and what nobody holds is a shortfall.
   520 of 587 US snapshots moved; with the timing forced to `'end'` none did, which shows the whole change comes from this charge. Close calls
   can move further than the charge itself: the automatic plan may pick another conversion, or a guardrail step may fall in another year.
-- *Not a number (V300)*: a total kept by subtraction ended a hair below zero (`inheritedSum`).
+- *Not a number (V301)*: a total kept by subtraction ended a hair below zero (`inheritedSum`).
 Detail: `docs/architecture/engine.md`, "Withdrawal timing", and `docs/architecture/inherited-accounts.md`.

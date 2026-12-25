@@ -230,7 +230,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `tests/unit/us/gains-capped.test.js` (Vitest, in `npm test`, 823 checks (814 since S3, 9 more for bond reserve Step 4 Task 4a's switch-off replay); Batch 5 step 4b) — `takeStockTaxable` is `takeTaxable` to the bit without a cap and holds every stock-account taxable sale to the room under one, counted in `wd.cappableGain` (the ladder gain, the bond reserve and the release not counted; each strategy capped); `underEligible`'s gains-capped term (household lines only, no free-money bound, owner ruling R0 (c); a `c` with no `natGain` reads the old answer); the TX gap household's ages 62-63 kept as `aca400` stay-unders on the kept bracket, met and cheaper than `off`, never earlier than `off`; its year 0 at 22% offering a gains-driven stay-under that meets the line (also with `cash: 0`); `apply` of `choose` row for row on it and two gains-driven scan households; `magiStats.planMissed` 0 over its planning and historical cycles. And `planCandidateBetter`'s home-aware rule (decision 9): pure cases (an earlier depletion or first home draw never kept, a later one on either wins, then the $1 score test, then fewer intents; T5.1's cases without `homeDrawAge` unchanged); a property over 96 scan households (every 16th, both withdrawal modes, `search: false`; since S3 plus the grid's entry 11, the one household that moves, since none of the sample does: 814 checks) and the gap households (at 75 and 100, plus one searched planning each) that the kept candidate is no earlier on either age than `none` and the plan's run no earlier than `off`; the old rule replayed over each report never kept an earlier home draw (0), and the household whose kept family the rule moves (`none` -> `all`, a later home draw at equal depletion and value) is pinned.
 - `tests/unit/us/state-spouses-apart.test.js` (Vitest, in `npm test`; US V296) — spouses taxed separately on one state return (DC, DE, AR, MS, MO, KY)
   and Nebraska's cap at the federal tax, through `taxFor` with hand-computed figures, and the row shapes the calculation covers.
-- `tests/unit/us/state-delaware-investment.test.js` (Vitest, in `npm test`; 4 cases; US V299) — Delaware's $12,500 exclusion from 60 over interest, dividends
+- `tests/unit/us/state-delaware-investment.test.js` (Vitest, in `npm test`; 4 cases; US V300) — Delaware's $12,500 exclusion from 60 over interest, dividends
   and gains: under 60 nothing, half to each spouse, no spill to the other spouse, and the state's own worked example (hand-computed).
 - `tests/unit/us/state-rules.test.js` (Vitest, in `npm test`; US only, the Canada table is covered by `tests/unit/canada/province-rules.test.js`) — the state-tax table: every jurisdiction present, every field explicit, schema ranges.
   `tests/unit/us/state-mechanisms.test.js` — each mechanism on a synthetic jurisdiction `zz` (hand-computed): recapture, step tables,
@@ -698,7 +698,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   `'47067756'` and the default's different from it,
   historical and Monte Carlo success no higher at mid, year 0 identical across the three with the cliff plan and conversions on, and at the default `apply` of `choose`'s intents
   reproducing `choose` row for row (PLAN_G58).
-- `tests/unit/us/emptied-account.test.js` (Vitest, in `npm test`, US project; 10 cases; US V300) — an account emptied by a draw: its missed growth
+- `tests/unit/us/emptied-account.test.js` (Vitest, in `npm test`, US project; 10 cases; US V301) — an account emptied by a draw: its missed growth
   charged to the next account that paid, then to the others in order, bonds and cash included; a down year's credit; what no account
   holds taken back out of the draws and left as the shortfall (hand-computed, unit and engine); and no NaN and no speck below zero
   once inherited accounts are used up.
@@ -823,6 +823,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   button, Profile in its place on a change, a reload and Ctrl+B, the button back for a couple (24); a reload keeps the
   scroll position, `history.scrollRestoration` `auto` (25); a render, a resize and a viewport scroll above 820 px do not
   write `--phone-bar-h` (26; it reads the bar's container, `#dashBar.hidden`, since PR B).
+- `test_autofill_bar.js` (root Playwright, both planners at 915x412 with an Android user agent, in `npm run test:ui`) — the typed fields are search boxes on
+  Android (type, keypad, role, same look as the desktop's), still write the state (comma as point, stray letters, minus, money, names, added list rows), and stay number boxes on a desktop.
 - `test_phone_inputs.js` (root Playwright, both planners at 390x844, checks 13-15 also at 320 and 375 px, in `npm run test:ui`; input rail PR 2, phone clean-up; in `SHOW_ALL_OFF`)
   — numbered checks 1-17: a first visit lands on the dashboard; "Edit inputs" opens the grid (eleven tiles, rows of 4, 4 and 3, the displayed ones by `getClientRects()`: the
   CSS-hidden Layout button is still in the query; no `<main>`); a tile shows its section; the back path by the buttons and by the system back gesture (`page.goBack()`), a
