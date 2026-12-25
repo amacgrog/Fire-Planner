@@ -3,7 +3,7 @@
 import { money, escapeHtml } from '../../../shared/core/format/numbers.js';
 import { simulateWith } from '../../../shared/core/projection/runs.js';
 import { pricingContextFor } from '../../../shared/core/projection/run-source.js';
-import { displayValue } from '../../../shared/core/format/charts.js';
+import { balanceValue, displayValue } from '../../../shared/core/format/charts.js';
 import { ageRanges } from '../../../shared/core/format/answer-text.js';
 import { mode, state } from '../../../shared/core/store.js';
 import { ownPlanContextFor, variantContext } from '../../core/projection/store-context.js';
@@ -65,8 +65,8 @@ import { rowTax } from '../../core/projection/row-cost.js';
         price = pricingContextFor(ctx);
       return {
         bracket,
-        endAssets: displayValue(end.total, end.year, end.cumFactor),
-        afterTaxEnd: displayValue(endValue.value(price, sim), end.year, end.cumFactor),
+        endAssets: balanceValue(end.total, end),
+        afterTaxEnd: balanceValue(endValue.value(price, sim), end),
         score: endValue.score(price, sim),
         lifetimeTax: sim.rows.reduce((sum, r) => sum + displayValue(rowTax(r), r.year, r.cumFactor), 0),
         depletedAge: sim.depletedAge,

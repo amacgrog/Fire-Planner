@@ -1,6 +1,6 @@
 // How far a realistic error in one field moves the spending room (the guidance list's figure)
 
-import { displayValueOf } from '../format/display-value.js';
+import { balanceValueOf, displayValueOf } from '../format/display-value.js';
 import { simulateWith } from '../projection/runs.js';
 import { findSpendingRoom, spendingVariant } from './spending-room.js';
 
@@ -37,7 +37,7 @@ import { findSpendingRoom, spendingVariant } from './spending-room.js';
     const last = sim.rows[sim.rows.length - 1];
     let short = 0;
     for (const r of sim.rows) short += real(r.shortfall, r);
-    return real(last.total, last) - short;
+    return balanceValueOf('real', inputs.inflation, last.total, last) - short;
   }
 
   // The measure is the end position (final total minus the real sum of shortfalls), not `investable`. It is unfloored because the

@@ -1,0 +1,24 @@
+import json,sys,numpy as np
+from policyengine_us import Simulation
+part=sys.argv[1]; hh=json.load(open('hh.json'))
+if part!='fed':
+    k=int(part); hh=[h for i,h in enumerate(hh) if (i//24)%2==k]
+P={};T={};H={};M={};S={};F={}
+Y=lambda x:{"2026":x}
+for i,h in enumerate(hh):
+    m=[]
+    for w in 'AB'[:2 if h['joint'] else 1]:
+        n=f'{w}{i:05d}';m.append(n)
+        d=dict(age=h['age'+w],employment_income=h['wage'+w],social_security_retirement=h['ss'+w])
+        if w=='A': d.update(taxable_private_pension_income=h['pensionA'],taxable_ira_distributions=h['trad'],long_term_capital_gains=h['gain'],qualified_dividend_income=h['qdiv'],taxable_interest_income=h['int'])
+        P[n]={a:Y(b) for a,b in d.items()}
+    g=f'g{i:05d}'; T[g]={"members":m};S[g]={"members":m};F[g]={"members":m}
+    if h['joint']: M[g]={"members":m}
+    else: M[g]={"members":m}
+    H[g]={"members":m,"state_name":Y('TX' if part=='fed' else h['st'].upper())}
+s=Simulation(situation=dict(people=P,tax_units=T,marital_units=M,households=H,spm_units=S,families=F))
+g=lambda v:np.array(s.calculate(v,2026)).tolist()
+vs=["adjusted_gross_income","income_tax","tax_unit_taxable_social_security","net_investment_income_tax","taxable_income"]
+if part!='fed': vs=["state_income_tax","adjusted_gross_income","income_tax"]
+o={v:g(v) for v in vs}; o['ix']=[(h['st'],) for h in hh]
+json.dump(o,open(f'pe_{part}.json','w'));print(part,'ok',len(hh))

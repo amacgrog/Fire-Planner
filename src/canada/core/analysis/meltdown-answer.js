@@ -1,6 +1,6 @@
 // The Canada meltdown goal's answer: the RRSP meltdown at each bracket against none, the best bracket and the sentence
 
-import { displayValueOf } from '../../../shared/core/format/display-value.js';
+import { balanceValueOf } from '../../../shared/core/format/display-value.js';
 import { compact } from '../../../shared/core/format/numbers.js';
 import { pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { simulateWith } from '../../../shared/core/projection/runs.js';
@@ -9,7 +9,7 @@ import { afterTaxEstate } from './estate.js';
   // The after-tax estate of one run in today's dollars (priced with the context of the run it prices).
   function realEstate(ctx, sim, inflation) {
     const last = sim.rows[sim.rows.length - 1];
-    return displayValueOf('real', inflation, afterTaxEstate(pricingContextFor(ctx), sim), last.year, last.cumFactor);
+    return balanceValueOf('real', inflation, afterTaxEstate(pricingContextFor(ctx), sim), last);
   }
 
   // One run per bracket with the meltdown on, and one with it off. `selected` is the run of `base`. `best` follows the card's

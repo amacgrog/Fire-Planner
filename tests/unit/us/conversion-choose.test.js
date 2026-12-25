@@ -359,5 +359,5 @@ afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
   // revision 2 (Task R1): the depletion and first home draw in apply == choose (6), the ties to the bracket (47), I-4 (4);
   // (Task R2) the shortlist (25) and its absence with the switch off and on the exempt ages (2)
-  expect(c.total).toBe(158);
+  expect(c.total).toBe(123);
 });

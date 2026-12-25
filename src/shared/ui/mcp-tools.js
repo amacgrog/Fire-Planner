@@ -8,6 +8,7 @@ import { syncContributionControls } from './inputs/sync-contribution-controls.js
 import { planStartAccepts, planStartEditLabel, planStartEditName, planStartKeys, planStartSchemaFor, setPlanStartKey } from './inputs/plan-start-inputs.js';
 import { FIELDS } from '#country/ui/seam-FIELDS';
 import { mcpAccepts } from '#country/core/seam-mcpAccepts';
+import { numberInLimits } from '../core/inputs/field-limits.js';
 import { mcpSchemaFor } from '#country/core/seam-mcpSchemaFor';
 import { render } from '#country/ui/seam-render';
 import { syncControls } from '#country/ui/seam-syncControls';
@@ -51,7 +52,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
         execute: async (input) => {
           // What the call accepts, found first with no write: a call that accepts nothing skips the edit (an empty one that is not
           // a merge would close an open typed entry).
-          const fields = MCP_FIELDS.filter((f) => input && Object.hasOwn(input, f.key) && mcpAccepts(f, input[f.key]));
+          const fields = MCP_FIELDS.filter((f) => input && Object.hasOwn(input, f.key) && mcpAccepts(f, input[f.key]) && (typeof input[f.key] !== 'number' || numberInLimits(f.key, input[f.key])));
           const starts = planStartKeys().filter((k) => input && Object.hasOwn(input, k) && planStartAccepts(k, input[k]));
           if (fields.length || starts.length) {
             // The write order: the accepted fields in registry order (the writes are independent), then the plan start keys (the month first).

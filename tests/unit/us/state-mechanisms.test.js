@@ -549,10 +549,11 @@ it('7D mechanisms (commit B): Social Security rules, income-tested credits, gain
   const moTax = { basis: 'tax', tables: cols([[0, 0.35], [25000, 0.25], [50000, 0.15], [100000, 0.05], [125000, 0]]) };
   near(lagTax(lag({ cap: cap5, phase: moTax }), lp({})), 9802.45, 'federal tax paid: a share of the tax (15% at income 100,000)');
   near(lagTax(lag({ cap: cap5, phase: moTax }), lp({ wageA: 30000, otherA: 30000 })), 2964.5, 'federal tax paid: income 30,000, the 25% step of the federal tax 1,420 (355)');
-  const itemizedRow = (o) => ({ standardDeduction: cols(3000), federalTaxSubtraction: { kind: 'lagged', placement: 'itemized', cap: null, phase: null, ...o } });
-  near(lagTax(itemizedRow({}), lp({})), 8683, 'federal tax paid, itemized: 13,170 beats the 3,000 standard deduction');
-  near(lagTax(itemizedRow({ cap: cap5 }), lp({})), 9500, 'federal tax paid, itemized: capped at 5,000, still above 3,000');
-  near(lagTax(itemizedRow({}), lp({ wageA: 20000, otherA: 20000 })), 1700, 'federal tax paid, itemized: 390 of federal tax loses to the 3,000 standard deduction');
+  // ('deduction': beside the standard deduction, as Alabama's Form 40 does; it replaced the old 'itemized', the larger of the two.)
+  const besideRow = (o) => ({ standardDeduction: cols(3000), federalTaxSubtraction: { kind: 'lagged', placement: 'deduction', cap: null, phase: null, ...o } });
+  near(lagTax(besideRow({}), lp({})), 8383, 'federal tax paid, deduction: 13,170 and the 3,000 standard deduction');
+  near(lagTax(besideRow({ cap: cap5 }), lp({})), 9200, 'federal tax paid, deduction: capped at 5,000');
+  near(lagTax(besideRow({}), lp({ wageA: 20000, otherA: 20000 })), 1661, 'federal tax paid, deduction: 390 of federal tax');
 });
 
 it('taxFor plumbing: traditional draw shares and the E1e inherited kinds', async () => {

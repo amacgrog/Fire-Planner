@@ -358,6 +358,7 @@ import { assignCountryAnalysis } from '../../shared/ui/install-test-hooks.js';
     };
     window.__test_streamPlanContributions = (items, rooms, limits, personalPretax) => {
       const r = JSON.parse(JSON.stringify(rooms));
+      r.comp = r.comp || [Infinity, Infinity];
       streamPlanContributions({ n: items.length, items }, r, limits, pair(personalPretax), STREAM_PLAN);
       return { out: JSON.parse(JSON.stringify(STREAM_PLAN)), rooms: r };
     };

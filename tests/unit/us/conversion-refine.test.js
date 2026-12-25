@@ -420,12 +420,12 @@ it("(s) household W with the toggle check's fallback: a kept sweep after it", as
   c.expect(t.app.value).toBe(t.k.value);
 });
 
-// (t) M3: the lifetimeCost objective, on household W (the sweep keeps a plan, via 'on'). "Never worse" by that objective's own
+// (t) M3: the lifetimeCost objective, on household R45 (W until V287; the sweep keeps a plan, via 'on'). "Never worse" by that objective's own
 // comparison (bracketCandidateBetter on score -cost): neither age earlier, and with both equal no higher cost, against refine false.
-it('(t) household W on lifetimeCost: never worse than refine false, the plan reproduces the kept candidate', async () => {
+it('(t) household R45 on lifetimeCost: never worse than refine false, the plan reproduces the kept candidate', async () => {
   const opts = { objective: 'lifetimeCost' };
-  const on = await keptOf('W', W, { ...opts, refine: true }),
-    off = await keptOf('W', W, { ...opts, refine: false });
+  const on = await keptOf('R45', R45, { ...opts, refine: true }),
+    off = await keptOf('R45', R45, { ...opts, refine: false });
   c.expect(on.sized.refine.kept, JSON.stringify(on.sized.refine)).toBe(true);
   c.expect(on.sized.refine.via).toBe('on');
   c.expect(late(on.k.depletedAge) >= late(off.k.depletedAge), 'run-out').toBe(true);

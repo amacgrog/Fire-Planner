@@ -165,6 +165,12 @@ Related: [engine.md](engine.md), [magi-iteration.md](magi-iteration.md), [self-e
   `min(pay, annual limit) - deferrals` (catch-ups outside it); the mega backdoor is further capped at pay less deferral and catch-up (the employee's own money never exceeds pay); match and profit sharing count pay only up to the compensation limit. `profitSharingPctA/B` (0-25, clamped in
   `normalizeState` and while typing) is the employer's share of pay into the traditional 401(k). Partner income
   (`incomeA/B`) is a money field, not a slider. Optional `min` / `max` on a `FIELDS` number entry bound MCP input only (`mcpAccepts`, US-only; profit sharing 0-25). Test: `tests/unit/us/contribution-limits.test.js`.
+- **An IRA contribution stops at the pay left after pre-tax deferrals** (V283; 26 U.S.C. 219(b)(1)(B), 408A(c)(2)): `retirementContributions`
+  caps it at pay less the traditional 401(k) deferral and catch-up. A spousal IRA on the other partner's pay is not modeled.
+- **A conversion in a down year** (V283) stops at what the year's fall leaves in the traditional pool (`convertible` in the year loop,
+  `fromBondConv` in `roth-conversion.js`): the conversion is moved after the return, so a larger one created money.
+- **RMD divisors** (V283) run to age 120 (2.0), the Uniform Lifetime Table of 26 CFR 1.401(a)(9)-9(c). Test for all three:
+  `tests/unit/us/retirement-account-limits.test.js`.
 
 ## Early-withdrawal penalty (no Canada equivalent)
 

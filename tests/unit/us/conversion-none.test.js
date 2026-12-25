@@ -208,10 +208,11 @@ it("the all-none candidate only ever replaces the walk's plan by a better one", 
 // 500k; 2000k; 130k; none`: the family stage keeps stay-unders that only suppress the over-the-line conversions, and neither walk
 // nor the all-none candidate gets back to the plan that converts nothing. Re-found for V232 (the fill counts the year's interest
 // and dividends; the IRMAA cap's $1 margin) in the same scan grid: that household's pass is now kept ('none' at 62-67 by the second
-// walk, at the 10% bracket), so the no-conversion candidate is not; of the grid's 5 households that keep it, this is `HoH 66; 500k;
-// 2000k; 130k; none`.
+// walk, at the 10% bracket), so the no-conversion candidate is not; of the grid's 5 households that keep it, this was `HoH 66; 500k;
+// 2000k; 130k; none`. Re-found for V287 (surcharges that grow, the other
+// engine fixes of 2026-12-25): of the grid's 3 that keep it, this is `MFJ 58; 500k; 2000k; 130k; none`.
 it('the no-conversion candidate: kept over the final plan, converting nothing at any window age', async () => {
-  const patch = gridOf('hoh', 66, 500000, 2000000, 130000, 'none');
+  const patch = gridOf('mfj', 58, 500000, 2000000, 130000, 'none');
   // the household's own conversions-off planning (PR 1: the candidate is its plan, with 'none' at every sizable age), planned
   // first: each setup makes a new world
   const off = await (await setup({ ...patch, rothConvEnabled: false })).plan();
@@ -226,9 +227,10 @@ it('the no-conversion candidate: kept over the final plan, converting nothing at
   expect([on.plan.family, on.plan.intents, on.plan.orders, on.plan.splits]).toStrictEqual([off.plan.family, off.plan.intents, off.plan.orders, off.plan.splits]);
   expect(on.plan.bracket).toBe(on.plan.bracketFrom);
   expect(on.report.keptBracket).toBe(on.plan.bracketFrom);
-  // the window is 66-72 (rothConvStartAge 66, rothConvEndAge 72): 'none' at every age, and every window row converts 0
-  expect(on.plan.conv).toStrictEqual({ 66: 'none', 67: 'none', 68: 'none', 69: 'none', 70: 'none', 71: 'none', 72: 'none' });
-  for (let a = 66; a <= 72; a++) expect(mk.rows.find((x) => x.age === a).conversionAmount, `age ${a}`).toBe(0);
+  // the window is 58-72 (rothConvStartAge 58, rothConvEndAge 72): 'none' at every age, and every window row converts 0
+  const ages = Array.from({ length: 15 }, (_, i) => 58 + i);
+  expect(on.plan.conv).toStrictEqual(Object.fromEntries(ages.map((a) => [a, 'none'])));
+  for (let a = 58; a <= 72; a++) expect(mk.rows.find((x) => x.age === a).conversionAmount, `age ${a}`).toBe(0);
   // appended last and named by keptIndex; the kept measure is the plan's applied run, and it beats every other candidate
   expect(on.report.keptIndex).toBe(on.report.candidates.length - 1);
   expect([k.depletedAge, k.homeDrawAge, k.value]).toStrictEqual([mk.depletedAge, mk.homeDrawAge, mk.value]);
@@ -320,10 +322,10 @@ it('samePlanShape: equal regardless of key order; null equals an absent map', as
 
 // Review Focus 1 and 3: with the withdrawal toggle on, the candidate is the conversions-off lever planning (orders kept) when it
 // stands against the lever-free one, so the toggle-on plan never ends below toggle off's. The household (found on the grid's
-// 2000k-taxable rows with withdrawalMixEnabled: true): couple, MFJ; age 52; 401(k) 750k A + 750k B; taxable 2000k; spending 60k;
+// 2000k-taxable rows with withdrawalMixEnabled: true): couple, MFJ; age 52; 401(k) 250k A + 250k B; taxable 2000k; spending 60k;
 // elections none, whose conversions-off planning holds orders.
 it('the toggle on: the plan never ends below toggle off (the conversions-off planning keeps orders)', async () => {
-  const patch = gridOf('mfj', 52, 1500000, 2000000, 60000, 'none');
+  const patch = gridOf('mfj', 52, 500000, 2000000, 60000, 'none');
   const OffOn = await setup({ ...patch, rothConvEnabled: false, withdrawalMixEnabled: true });
   const offLever = await OffOn.plan();
   // premise: the conversions-off planning with the toggle on holds orders

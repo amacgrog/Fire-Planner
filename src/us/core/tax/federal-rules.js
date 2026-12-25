@@ -173,6 +173,36 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     const found = brackets.find(([p]) => p === pctTarget);
     return found ? found[1] : brackets[brackets.length - 1][1];
   }
+  // The limit on itemized deductions for the top bracket (IRC 68 as replaced by P.L. 119-21 section 70111, tax years from 2026): cut
+  // by 2/37 of the smaller of the deductions and the income over the start of the 37% bracket, before them. `agi` stands in for
+  // that income (the senior deduction is gone at it; a business-income deduction is not taken off, so a little more is cut).
+  export function limitedItemized(ctx, filing, yearIndex, agi, itemized) {
+    const brackets = ORDINARY_BRACKETS[filingKey(filing, 'brackets')],
+      over = agi - brackets[brackets.length - 2][0] * taxIndexFactor(ctx, yearIndex);
+    return over > 0 ? itemized - (2 / 37) * Math.min(itemized, over) : itemized;
+  }
+  // The alternative minimum tax (IRC 55; 2026 amounts of Rev. Proc. 2025-32 section 4.10, indexed): the exemption, the income
+  // it starts to shrink at (by half of the excess), and the excess the 28% rate starts at. A head of household has the single amounts.
+  const AMT_EXEMPTION = { mfj: 140200, single: 90100, hoh: 90100 },
+    AMT_PHASE_START = { mfj: 1000000, single: 500000, hoh: 500000 },
+    AMT_28_START = 244500;
+  // The exemption of the year before any phase-out: under it no return owes the tax.
+  export const amtExemption = (ctx, filing, yearIndex) => AMT_EXEMPTION[filingKey(filing, 'deduction')] * taxIndexFactor(ctx, yearIndex);
+  // What is left of the exemption at an alternative minimum taxable income of `amti`.
+  export function amtExemptionLeft(ctx, filing, yearIndex, amti) {
+    const start = AMT_PHASE_START[filingKey(filing, 'deduction')] * taxIndexFactor(ctx, yearIndex);
+    return Math.max(0, amtExemption(ctx, filing, yearIndex) - 0.5 * Math.max(0, amti - start));
+  }
+  export function amtFlatTax(ctx, yearIndex, excess) {
+    return 0.26 * excess + 0.02 * Math.max(0, excess - AMT_28_START * taxIndexFactor(ctx, yearIndex));
+  }
+  // The itemized deductions the alternative minimum tax allows (IRC 56(b)(1)): mortgage interest and medical, no state or
+  // property tax, and no section 68 cut; 0 for a return on the standard deduction, which it does not allow either.
+  export function amtDeductions(ctx, filing, yearIndex, ages, agi, deduction, mortgageInterest, medical) {
+    if (!(mortgageInterest > 0 || medical > 0)) return 0;
+    if (deduction <= standardDeduction(ctx, filing, yearIndex, ages) + seniorDeduction(ctx, filing, yearIndex, ages, agi)) return 0;
+    return Math.max(0, mortgageInterest) + Math.max(0, medical - MEDICAL_FLOOR_PCT * Math.max(0, agi));
+  }
   // What one return deducts: the larger of the (age-adjusted) standard deduction
   // and the itemized total, plus the senior deduction on top of either. `agi` is
   // the return's income before the deduction (it stands in for MAGI).
@@ -181,7 +211,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     if (stateTaxPaid > 0 || propertyTax > 0 || mortgageInterest > 0 || (medical > 0 && medical > MEDICAL_FLOOR_PCT * agi))
       deduction = Math.max(
         deduction,
-        itemizedDeduction(ctx, yearIndex, agi, stateTaxPaid, propertyTax, mortgageInterest, medical),
+        limitedItemized(ctx, filing, yearIndex, agi, itemizedDeduction(ctx, yearIndex, agi, stateTaxPaid, propertyTax, mortgageInterest, medical)),
       );
     return deduction + seniorDeduction(ctx, filing, yearIndex, ages, agi);
   }

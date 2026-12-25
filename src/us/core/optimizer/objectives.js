@@ -1,5 +1,6 @@
 // The US objective registry: the after-tax end value and lifetime tax + healthcare, their breakdown and gain
 
+import { balanceValueOf } from '../../../shared/core/format/display-value.js';
 import { pct } from '../../../shared/core/format/numbers.js';
 import { afterTaxEndValueUS, endTaxUS } from '../cliff-plan/solver.js';
 import { rowCost, rowTax } from '../projection/row-cost.js';
@@ -38,7 +39,7 @@ function realCost(ctx, sim) {
   return sim.rows.reduce((s, r) => s + rowCost(r) / (r.cumFactor ?? Math.pow(1 + infl, r.year)), 0);
 }
 
-// The breakdown, in today's dollars: each row sum deflated per row; the end figures at the last row's year.
+// The breakdown, in today's dollars: each row sum deflated per row; the end figures at the last row's year-end prices.
 export function objectiveBreakdown(ctx, sim) {
   const infl = pct(ctx.inputs.inflation);
   const rows = sim.rows;
@@ -49,14 +50,14 @@ export function objectiveBreakdown(ctx, sim) {
     healthcare += (r.taxSettled !== undefined ? r.healthcareSettled : r.healthcare) / f;
     rmds += r.rmd / f;
   }
-  const lastF = rows.length ? (rows[rows.length - 1].cumFactor ?? Math.pow(1 + infl, rows[rows.length - 1].year)) : 1;
+  const atEnd = (n) => (rows.length ? balanceValueOf('real', ctx.inputs.inflation, n, rows[rows.length - 1]) : n);
   return {
     lifetimeCost: realCost(ctx, sim),
     lifetimeTax,
     healthcare,
     rmds,
-    endTax: endTaxUS(ctx, sim) / lastF,
-    endValue: afterTaxEndValueUS(ctx, sim) / lastF,
+    endTax: atEnd(endTaxUS(ctx, sim)),
+    endValue: atEnd(afterTaxEndValueUS(ctx, sim)),
     depletedAge: sim.depletedAge,
   };
 }
@@ -65,9 +66,7 @@ export function objectiveBreakdown(ctx, sim) {
 export function gainInTodaysDollars(objective, ctx, winnerSim, baseSim) {
   if (objective.sense === 'max') {
     const rows = winnerSim.rows;
-    const last = rows[rows.length - 1],
-      f = last.cumFactor ?? Math.pow(1 + pct(ctx.inputs.inflation), last.year);
-    return (objective.value(ctx, winnerSim) - objective.value(ctx, baseSim)) / f;
+    return balanceValueOf('real', ctx.inputs.inflation, objective.value(ctx, winnerSim) - objective.value(ctx, baseSim), rows[rows.length - 1]);
   }
   return objective.value(ctx, baseSim) - objective.value(ctx, winnerSim);
 }

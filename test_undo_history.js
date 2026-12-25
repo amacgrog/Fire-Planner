@@ -731,6 +731,7 @@ async function us(browser) {
       await page.evaluate(() => document.getElementById('wizardSinglePerson').click());
       await domClick(page, '#wizardNextBtn');
       await domClick(page, '#wizardNextBtn');
+      await domClick(page, '#wizardNextBtn');
       await domClick(page, '[data-wizard-goal="convert"]');
     }
     if (way === 'close') {

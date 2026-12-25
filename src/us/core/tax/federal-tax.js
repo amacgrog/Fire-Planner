@@ -1,6 +1,6 @@
 // US federal tax: brackets, gains, NIIT, payroll, child credits, taxFor
 
-import { filingKey, NIIT_THRESHOLD, taxYearOf, FILING, filingRow, GAIN_BANDS, ORDINARY_BRACKETS, SS_WAGE_BASE, standardDeduction, federalDeduction, fedRateScale, fedGainRateScale } from './federal-rules.js';
+import { filingKey, NIIT_THRESHOLD, taxYearOf, FILING, filingRow, GAIN_BANDS, ORDINARY_BRACKETS, SS_WAGE_BASE, standardDeduction, federalDeduction, amtDeductions, amtExemption, amtExemptionLeft, amtFlatTax, fedRateScale, fedGainRateScale } from './federal-rules.js';
 import { clamp, pct } from '../../../shared/core/format/numbers.js';
 import { dependentsInYear, NO_DEPENDENTS } from '../../../shared/core/inputs/lists.js';
 import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js';
@@ -146,6 +146,22 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       twentyGain = Math.max(0, gain - zeroGain - fifteenGain);
     return (fifteenGain * 0.15 + twentyGain * 0.2) * scale;
   }
+  // The alternative minimum tax one return owes on top of its regular tax (IRC 55): 26% / 28% of the income over the exemption,
+  // with the gains at their own rates (55(b)(3); the 0% and 15% room as on the regular return), less the regular tax. `ordinary` and
+  // `gains` are the return's income, `deduction` its federal deduction, `qbi` the business-income deduction (allowed here too).
+  // `scale` is the rate what-if (1 without one), which the regular tax passed in already carries: `regular` is then priced again.
+  export function amtTax(ctx, ordinary, gains, yearIndex, filing, ages, deduction, qbi, regular, mortgageInterest, medical, scale) {
+    const agi = ordinary + gains;
+    if (agi <= amtExemption(ctx, filing, yearIndex)) return 0;
+    const amti = agi - qbi - amtDeductions(ctx, filing, yearIndex, ages, agi, deduction, mortgageInterest, medical),
+      excess = amti - amtExemptionLeft(ctx, filing, yearIndex, amti);
+    if (excess <= 0) return 0;
+    const law = scale === 1 ? regular : ordinaryTax(ctx, ordinary, yearIndex, filing, deduction + qbi, 1) + longTermGainTax(ctx, gains, ordinary, yearIndex, filing, deduction + qbi, 1),
+      flat = amtFlatTax(ctx, yearIndex, excess);
+    if (flat <= law) return 0;
+    const tentative = gains > 0 ? Math.min(flat, amtFlatTax(ctx, yearIndex, Math.max(0, excess - gains)) + longTermGainTax(ctx, Math.min(gains, excess), Math.max(0, ordinary - deduction - qbi), yearIndex, filing, 0, 1)) : flat;
+    return Math.max(0, tentative - law) * scale;
+  }
   export function childCredits(ctx, dependents, filing, yearIndex, magi, federalTax, earnedIncome) {
     if (!dependents || !dependents.length) return NO_CHILD_CREDIT;
     let ctcChildren = 0,
@@ -197,13 +213,27 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
     const f = frac || 0;
     return rmd * f + draw * (drawFrac === undefined ? f : drawFrac) + conv401k;
   }
+  // Contributions the state does not deduct (Pennsylvania, New Jersey, Massachusetts; STATE_RULES base.taxedContributions): they are
+  // wages on the state return, and what they already paid tax on (the basis at the year's start, by filer) comes out of later
+  // traditional draws first. Rewrites the state scratch object the caller has just filled
+  // (its per-person draws are there: such a row sets needsPerPerson).
+  function stateContributions(sources, added, basisA, basisB) {
+    sources.wages += added;
+    if (!(basisA + basisB > 0)) return;
+    const outA = Math.min(basisA, Math.max(0, sources.retirementA)),
+      outB = Math.min(basisB, Math.max(0, sources.retirementB));
+    sources.retirementA -= outA;
+    sources.retirementB -= outB;
+    sources.retirement -= outA + outB;
+  }
   export function taxFor(ctx, profile, gains = 0, traditionalExtra = 0) {
     // Annual dividends/interest (profile.invOrd ordinary, profile.invQual
     // qualified) are household-level and taxed every year; qualified
     // dividends stack with realized gains at long-term rates and, like
     // ordinary interest, count toward provisional income and NIIT.
-    const invOrd = Math.max(0, profile.invOrd || 0);
-    gains += Math.max(0, profile.invQual || 0);
+    const invOrd = Math.max(0, profile.invOrd || 0),
+      invQual = Math.max(0, profile.invQual || 0);
+    gains += invQual;
     const dependents = profile.dependents || NO_DEPENDENTS,
       propertyTax = profile.propertyTax || 0,
       rent = profile.rent || 0,
@@ -227,6 +257,8 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       stateRule = stateRuleFor(ctx.inputs.stateTax),
       stateOn = !!stateRule && !stateRule.noTax,
       lagged = stateOn && stateRule.lagged !== null,
+      // Nebraska's tax is capped at the federal tax before credits: the same extra pass, without the child credits.
+      capped = stateOn && stateRule.federalCap,
       perPerson = stateOn && stateRule.needsPerPerson;
     // E1c: self-employment net rides in other; the state taxes it as wages, and it is earned income for the ACTC. The fields
     // (and every term built from them below) are read only when the profile has self-employment (profile.seOn, set by
@@ -267,6 +299,8 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
         sources.pension = profile.pensionA + profile.pensionB;
         sources.retirement = profile.rmdA + profile.rmdB + traditionalExtra;
         sources.gains = gains;
+        sources.qualifiedDividends = invQual;
+        sources.interest = invOrd;
         sources.taxableSS = taxableSS;
         sources.ages[0] = profile.ageA;
         sources.ages[1] = profile.ageB;
@@ -276,6 +310,12 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
           const shareA = profile.ownerShareA === undefined ? 0.5 : profile.ownerShareA;
           sources.pensionA = profile.pensionA;
           sources.pensionB = profile.pensionB;
+          sources.wagesA = profile.wageA + extraA;
+          sources.wagesB = profile.wageB + extraB;
+          if (seOn) {
+            sources.wagesA += seNetA - seHA;
+            sources.wagesB += seNetB - seHB;
+          }
           sources.retirementA = profile.rmdA + traditionalExtra * shareA;
           sources.retirementB = profile.rmdB + traditionalExtra * (1 - shareA);
           // The year's Roth conversion is the first dollars of traditionalExtra, split like the draw. The 401(k) part
@@ -295,6 +335,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
           sources.taxableSSB = profile.ssA + profile.ssB > 0 ? (taxableSS * profile.ssB) / (profile.ssA + profile.ssB) : 0;
         }
         sources.federalTax = !lagged ? 0 : federalLiabilityForState(ctx, 'mfj', profile.year, [profile.ageA, profile.ageB], ordinary, gains, profile.propertyTax || 0, profile.mortgageInterest || 0, profile.dependents, profile.wageA + profile.wageB + (seEarnedA + seEarnedB), profile.medicalExpense || 0, sePlanNetA + sePlanNetB - seHA - seHB, rs, gs);
+        if (capped) sources.federalBeforeCredits = federalLiabilityForState(ctx, 'mfj', profile.year, [profile.ageA, profile.ageB], ordinary, gains, profile.propertyTax || 0, profile.mortgageInterest || 0, NO_DEPENDENTS, profile.wageA + profile.wageB + (seEarnedA + seEarnedB), profile.medicalExpense || 0, sePlanNetA + sePlanNetB - seHA - seHB, rs, gs);
         sources.ssBenefits = profile.ssA + profile.ssB;
         sources.dependents = dependents;
         sources.propertyTax = propertyTax;
@@ -314,6 +355,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
           sources.inheritedExclB = 0;
         }
       }
+      if (stateOn && profile.stateAddOn === true) stateContributions(sources, profile.stateAddA + profile.stateAddB, profile.stateBasisA, profile.stateBasisB);
       const stateTaxPaid = stateIncomeTax(ctx, sources, 'mfj', profile.year),
         deduction = federalDeduction(
           ctx,
@@ -331,9 +373,11 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
           seOn && sePlanNetA + sePlanNetB > 0
             ? deduction + qbiDeduction(ctx, sePlanNetA - seHA + (sePlanNetB - seHB), Math.max(0, ordinary + gains - deduction), gains, true, profile.year)
             : deduction;
-      const federal =
+      let federal =
         ordinaryTax(ctx, ordinary, profile.year, 'mfj', deductionQ, rs) +
         longTermGainTax(ctx, gains, ordinary, profile.year, 'mfj', deductionQ, gs);
+      if (ordinary + gains > amtExemption(ctx, 'mfj', profile.year))
+        federal += amtTax(ctx, ordinary, gains, profile.year, 'mfj', [profile.ageA, profile.ageB], deduction, deductionQ - deduction, federal, profile.mortgageInterest || 0, profile.medicalExpense || 0, rs);
       const credits = childCredits(ctx, profile.dependents, 'mfj', profile.year, ordinary + gains, federal, seOn ? profile.wageA + profile.wageB + (seEarnedA + seEarnedB) : profile.wageA + profile.wageB);
       return (
         federal - credits.nonrefundable - credits.refundable +
@@ -364,6 +408,8 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
         sources.pension = profile.pensionA;
         sources.retirement = profile.rmdA + traditionalExtra;
         sources.gains = gains;
+        sources.qualifiedDividends = invQual;
+        sources.interest = invOrd;
         sources.taxableSS = taxableSS;
         sources.ages[0] = profile.ageA;
         if (perPerson) {
@@ -384,6 +430,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
           sources.taxableSSB = 0;
         }
         sources.federalTax = !lagged ? 0 : federalLiabilityForState(ctx, status, profile.year, [profile.ageA], ordinary, gains, profile.propertyTax || 0, profile.mortgageInterest || 0, profile.dependents, profile.wageA + seEarnedA, profile.medicalExpense || 0, sePlanNetA - seHA, rs, gs);
+        if (capped) sources.federalBeforeCredits = federalLiabilityForState(ctx, status, profile.year, [profile.ageA], ordinary, gains, profile.propertyTax || 0, profile.mortgageInterest || 0, NO_DEPENDENTS, profile.wageA + seEarnedA, profile.medicalExpense || 0, sePlanNetA - seHA, rs, gs);
         sources.ssBenefits = profile.ssA;
         sources.dependents = dependents;
         sources.propertyTax = propertyTax;
@@ -402,6 +449,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
           sources.inheritedExclB = 0;
         }
       }
+      if (stateOn && profile.stateAddOn === true) stateContributions(sources, profile.stateAddA, profile.stateBasisA, 0);
       const stateTaxPaid = stateIncomeTax(ctx, sources, status, profile.year),
         deduction = federalDeduction(
           ctx,
@@ -418,9 +466,11 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
           seOn && sePlanNetA > 0
             ? deduction + qbiDeduction(ctx, sePlanNetA - seHA, Math.max(0, ordinary + gains - deduction), gains, false, profile.year)
             : deduction;
-      const federal =
+      let federal =
         ordinaryTax(ctx, ordinary, profile.year, status, deductionQ, rs) +
         longTermGainTax(ctx, gains, ordinary, profile.year, status, deductionQ, gs);
+      if (ordinary + gains > amtExemption(ctx, status, profile.year))
+        federal += amtTax(ctx, ordinary, gains, profile.year, status, [profile.ageA], deduction, deductionQ - deduction, federal, profile.mortgageInterest || 0, profile.medicalExpense || 0, rs);
       const credits = childCredits(ctx, profile.dependents, status, profile.year, ordinary + gains, federal, seOn ? profile.wageA + seEarnedA : profile.wageA);
       return (
         federal - credits.nonrefundable - credits.refundable +
@@ -475,6 +525,8 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       sourcesA.pension = profile.pensionA;
       sourcesA.retirement = profile.rmdA + tradA;
       sourcesA.gains = gainA;
+      sourcesA.qualifiedDividends = invQual / 2;
+      sourcesA.interest = invA;
       sourcesA.taxableSS = taxableSSA;
       sourcesA.ages[0] = profile.ageA;
       if (perPerson) {
@@ -495,6 +547,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
         sourcesA.taxableSSB = 0;
       }
       sourcesA.federalTax = !lagged ? 0 : federalLiabilityForState(ctx, statusA, profile.year, [profile.ageA], ordinaryA, gainA, halfProperty, (profile.mortgageInterest || 0) / 2, profile.dependents, profile.wageA + seEarnedA, (profile.medicalExpense || 0) / 2, sePlanNetA - seHA, rs, gs);
+      if (capped) sourcesA.federalBeforeCredits = federalLiabilityForState(ctx, statusA, profile.year, [profile.ageA], ordinaryA, gainA, halfProperty, (profile.mortgageInterest || 0) / 2, NO_DEPENDENTS, profile.wageA + seEarnedA, (profile.medicalExpense || 0) / 2, sePlanNetA - seHA, rs, gs);
       sourcesA.ssBenefits = profile.ssA;
       sourcesA.dependents = dependents;
       sourcesA.propertyTax = halfProperty;
@@ -517,6 +570,8 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       sourcesB.pension = profile.pensionB;
       sourcesB.retirement = profile.rmdB + tradB;
       sourcesB.gains = gainB;
+      sourcesB.qualifiedDividends = invQual / 2;
+      sourcesB.interest = invB;
       sourcesB.taxableSS = taxableSSB;
       sourcesB.ages[0] = profile.ageB;
       if (perPerson) {
@@ -537,6 +592,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
         sourcesB.taxableSSB = 0;
       }
       sourcesB.federalTax = !lagged ? 0 : federalLiabilityForState(ctx, 'single', profile.year, [profile.ageB], ordinaryB, gainB, halfProperty, (profile.mortgageInterest || 0) / 2, NO_DEPENDENTS, profile.wageB + seEarnedB, (profile.medicalExpense || 0) / 2, sePlanNetB - seHB, rs, gs);
+      if (capped) sourcesB.federalBeforeCredits = federalLiabilityForState(ctx, 'single', profile.year, [profile.ageB], ordinaryB, gainB, halfProperty, (profile.mortgageInterest || 0) / 2, NO_DEPENDENTS, profile.wageB + seEarnedB, (profile.medicalExpense || 0) / 2, sePlanNetB - seHB, rs, gs);
       sourcesB.ssBenefits = profile.ssB;
       sourcesB.dependents = NO_DEPENDENTS;
       sourcesB.propertyTax = halfProperty;
@@ -556,6 +612,10 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
     // Two separate returns: the household's property tax and deductible mortgage
     // interest are split 50/50 between them, and each return picks its own
     // standard-or-itemized deduction.
+    if (stateOn && profile.stateAddOn === true) {
+      stateContributions(sourcesA, profile.stateAddA, profile.stateBasisA, 0);
+      stateContributions(sourcesB, profile.stateAddB, profile.stateBasisB, 0);
+    }
     const stateTaxA = stateIncomeTax(ctx, sourcesA, statusA, profile.year),
       stateTaxB = stateIncomeTax(ctx, sourcesB, 'single', profile.year),
       halfInterest = (profile.mortgageInterest || 0) / 2,
@@ -571,13 +631,20 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
         seOn && sePlanNetB > 0
           ? deductionB0 + qbiDeduction(ctx, sePlanNetB - seHB, Math.max(0, ordinaryB + gainB - deductionB0), gainB, false, profile.year)
           : deductionB0;
+    // The alternative minimum tax of each return (0 for nearly every household).
+    let amtA = 0, amtB = 0;
+    if (ordinaryA + gainA > amtExemption(ctx, statusA, profile.year))
+      amtA = amtTax(ctx, ordinaryA, gainA, profile.year, statusA, [profile.ageA], deductionA0, deductionA - deductionA0, ordinaryTax(ctx, ordinaryA, profile.year, statusA, deductionA, rs) + longTermGainTax(ctx, gainA, ordinaryA, profile.year, statusA, deductionA, gs), halfInterest, halfMedical, rs);
+    if (ordinaryB + gainB > amtExemption(ctx, 'single', profile.year))
+      amtB = amtTax(ctx, ordinaryB, gainB, profile.year, 'single', [profile.ageB], deductionB0, deductionB - deductionB0, ordinaryTax(ctx, ordinaryB, profile.year, 'single', deductionB, rs) + longTermGainTax(ctx, gainB, ordinaryB, profile.year, 'single', deductionB, gs), halfInterest, halfMedical, rs);
     // The child credits go on Partner A's return (A claims the children). Computed only when
     // there are children, and subtracted last, so the no-children sum keeps its exact order.
     let creditA = 0;
     if (profile.dependents && profile.dependents.length) {
       const federalA =
         ordinaryTax(ctx, ordinaryA, profile.year, statusA, deductionA, rs) +
-        longTermGainTax(ctx, gainA, ordinaryA, profile.year, statusA, deductionA, gs);
+        longTermGainTax(ctx, gainA, ordinaryA, profile.year, statusA, deductionA, gs) +
+        amtA;
       const c = childCredits(ctx, profile.dependents, statusA, profile.year, ordinaryA + gainA, federalA, seOn ? profile.wageA + seEarnedA : profile.wageA);
       creditA = c.nonrefundable + c.refundable;
     }
@@ -589,7 +656,9 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       stateTaxA +
       stateTaxB +
       niitTax(ordinaryA + gainA, lumpOn ? gainA + invA - profile.lumpGainNoNiitA : gainA + invA, statusA) +
-      niitTax(ordinaryB + gainB, lumpOn ? gainB + invB - profile.lumpGainNoNiitB : gainB + invB, 'single') -
+      niitTax(ordinaryB + gainB, lumpOn ? gainB + invB - profile.lumpGainNoNiitB : gainB + invB, 'single') +
+      amtA +
+      amtB -
       creditA
     );
   }

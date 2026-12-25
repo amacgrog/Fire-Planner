@@ -83,12 +83,15 @@ import { projectionWordSteps } from './projection-verdict.js';
   }
 
   // The change to base spending (negative) the cut-spending move applies: a Short plan's own shown cut; for a Tight plan the
-  // smallest multiple of 500 whose cut makes the shown room reach the Comfortable share of the reduced spending. null under
+  // smallest multiple of 500 whose cut makes the shown room reach the Comfortable share of the reduced spending and, when the plan
+  // spends the home's value, keeps the home out of it (`roomWithoutHome`; null there: no cut does, so no move). null under
   // guardrails (the margin is the cut, not the room) or when no cut fixes the plan.
   export function cutSpendingDelta(baseVerdict) {
     if (baseVerdict.guardrails || baseVerdict.unfixable) return null;
     if (baseVerdict.word === 'short') return baseVerdict.shown;
-    let c = 500;
+    const onHome = (baseVerdict.homeDrawAge ?? null) !== null;
+    if (onHome && (baseVerdict.roomWithoutHome ?? null) === null) return null;
+    let c = onHome ? Math.max(500, -displayRoom(baseVerdict.roomWithoutHome)) : 500;
     while (displayRoom(baseVerdict.room + c) < VERDICT_RULES.minRoomShare * (baseVerdict.shareBase - c) && c < baseVerdict.shareBase) c += 500;
     return -c;
   }

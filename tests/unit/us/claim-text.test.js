@@ -315,12 +315,12 @@ it('a couple: names, the Apply label, the cells and the tooltips', async () => {
 
 it('a couple: the same-age pick and the headline', async () => {
   const t = await load();
-  // LOW_EARLY's totals (claim-search.test.js): (70, 62) 704,640, the diagonal rising to (70, 70) 690,720.
-  const diag = [591720, 607680, 620040, 642400, 659720, 672000, 682848, 689088, 690720];
+  // LOW_EARLY's totals (claim-search.test.js): (70, 62) 704,640, the diagonal rising to (70, 70) 684,960.
+  const diag = [591720, 607680, 620040, 642400, 659720, 672000, 680160, 684480, 684960];
   const low = couple({ value: (a, b) => (a === b ? diag[a - 62] : a === 70 && b === 62 ? 704640 : 500000) });
-  c.expect(t.claimSameAge(low)).toStrictEqual({ cell: cAt(low, 70, 70), canon: cAt(low, 70, 70), measure: M(690720) });
+  c.expect(t.claimSameAge(low)).toStrictEqual({ cell: cAt(low, 70, 70), canon: cAt(low, 70, 70), measure: M(684960) });
   c.expect(t.claimHeadline(low)).toBe(
-    "Best: Partner A at 70, Partner B at 62. After-tax end value $112,920 more than your current choice (both at 62), in today's dollars. Same age for both: best at 70, $13,920 less than the best.",
+    "Best: Partner A at 70, Partner B at 62. After-tax end value $112,920 more than your current choice (both at 62), in today's dollars. Same age for both: best at 70, $19,680 less than the best.",
   );
   // The best on the diagonal.
   const onDiag = couple({ value: (a, b) => (a === b && a === 67 ? 600000 : 500000), best: cAt(couple(), 67, 67) });
@@ -410,7 +410,7 @@ it('reads a real couple search', async () => {
   const r = claimSearch(contextFor(state), contextFor, (p, q) => ownPlanContextFor(p)(q));
   c.expect(t.claimChoiceText(r, r.best.cell)).toBe('Partner A at 70, Partner B at 62');
   c.expect(t.claimHeadline(r)).toBe(
-    "Best: Partner A at 70, Partner B at 62. After-tax end value $112,920 more than your current choice (both at 62), in today's dollars. Same age for both: best at 70, $13,920 less than the best.",
+    "Best: Partner A at 70, Partner B at 62. After-tax end value $112,920 more than your current choice (both at 62), in today's dollars. Same age for both: best at 70, $19,680 less than the best.",
   );
   const s = t.claimSameAge(r);
   c.expect([r.cells[s.cell].a, r.cells[s.cell].b]).toStrictEqual([70, 70]);

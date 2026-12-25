@@ -393,11 +393,12 @@ it('B0.11.9: TX at 100 with sizing on, toggle on keeps the toggle-off sized plan
 // Re-found for V232 (the fill counts the year's interest and dividends; the IRMAA cap's $1 margin): the single 66 now sizes to
 // toggle off's own plan in one pass (no second pass, the same value). No grid household in TX (768, both modes, timing end or mid)
 // nor any GAP_CASES household (75 and 100, both modes and timings) has the case any more. Sweeping the RI grid rows (both modes,
-// timing mid then end, the bond reserve held then built), the first that does is this single person at 58 (default withdrawals,
-// SEPP, RI, timing end, the bond reserve held).
-it('B0.11.9: a kept toggle-on plan with no orders but its own guard intents is checked after sizing (single 58, RI, held)', async () => {
+// timing mid then end, the bond reserve held then built), the first that did was a single person at 58 (default withdrawals,
+// SEPP, RI, timing end, the bond reserve held). Re-found for V293 (the engine fixes of 2026-12-25 and RI's 2026 limits) on the same
+// RI rows: the single person at 66 (60k, no elections).
+it('B0.11.9: a kept toggle-on plan with no orders but its own guard intents is checked after sizing (single 66, RI, held)', async () => {
   // ACA settlement (2026-12-23): the household was picked for its over-the-line year, which the under-the-line try now settles under, so it is pinned without the try (ctx.test.acaRetryMode 'off')
-  const NAME = 'single person; age 58; 401(k) 500k A; taxable 2000k; spending 60k; elections sepp; conversions on';
+  const NAME = 'single person; age 66; 401(k) 500k A; taxable 2000k; spending 60k; elections none; conversions on';
   const h = scanHouseholds().find((x) => x.name === NAME);
   const H = { ...h.patch, stateTax: 'ri', bondStart: 'held' };
   const off = await planned({ ...H, withdrawalMixEnabled: false }, { sizingOn: true, retryOff: true });

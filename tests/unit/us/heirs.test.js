@@ -7,9 +7,9 @@ import { makeCounter } from '../helpers/count.js';
 
 const require = createRequire(import.meta.url);
 const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
-// A household whose plan ended lower at its own rate without the check (random household 300118 of tests/helpers/random-households.mjs,
+// A household whose plan ended lower at its own rate without the check (random household 300099 of tests/helpers/random-households.mjs,
 // guardrails off so the guardrails rule of spend-floor.js has no part, 22%), measured on the bond settings before Step 6. (Until V272:
-// 300023 with guardrails on, whose plan that rule changed.)
+// 300023 with guardrails on, whose plan that rule changed; until V287 300118, which the engine fixes of 2026-12-25 moved.)
 const MOVER = { ...PRE_STEP6_BOND, ...require('../helpers/heirs-household.json') };
 
 const NEW_COUNT = 99;
@@ -220,7 +220,7 @@ it('the "What I leave behind" clause: the run total less the rate times the trad
   const { legacyExtra } = await w.load('us/core/analysis/legacy-value.js');
   // The estate and the last row of a run, by hand: $1,000,000 in all, $400,000 of it traditional (no basis), prices doubled.
   const sim = {
-    rows: [{ total: 1000000, year: 30, cumFactor: 2 }],
+    rows: [{ total: 1000000, year: 30, cumFactor: 1.9, endFactor: 2 }],
     estate: { profile: {}, traditional: 400000, traditionalBasis: 0, roth: 0, taxable: 600000, cash: 0, homeEquity: 0, loans: 0 },
   };
   const clause = async (patch) => {

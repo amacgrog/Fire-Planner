@@ -10,15 +10,17 @@ import { simulate } from '../../../shared/core/projection/simulate.js';
 import { monthYear } from '../../../shared/core/format/stub-label.js';
 import { CURRENT_YEAR } from '../../../shared/core/inputs/current-year.js';
 import { dynApplyVisibility } from '../../../shared/ui/inputs/dynamic-lists.js';
-import { displayValue } from '../../../shared/core/format/charts.js';
+import { balanceValue } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
 import { getBondYears } from '../../../shared/core/projection/year-factors.js';
 import { reserveReadoutYear } from '../../../shared/core/withdrawals/bond-ladder.js';
-import { retirementRow } from '../../../shared/core/projection/retirement-row.js';
+import { investmentsEnd } from '../../../shared/core/format/answer-text.js';
+import { retirementDay } from '../../../shared/core/projection/retirement-row.js';
 import { renderTable } from '../../../shared/ui/results/projection-table.js';
 import { computeCountedEstimateIds, markDefaultFields, renderEstimateBadges } from '../../../shared/ui/inputs/estimate-badges.js';
 import { renderEstimateReview } from '../../../shared/ui/inputs/estimate-review.js';
 import { renderGuidance, scheduleFieldImpacts } from '../../../shared/ui/results/guidance.js';
+import { paintExampleNote } from '../../../shared/ui/results/example-note.js';
 import { refreshPlanStatusBar, renderPlanVerdict } from '../../../shared/ui/results/plan-verdict.js';
 import { renderRothOptimizer } from '../../../shared/ui/results/roth-optimizer-card.js';
 import { renderSankey } from '../../../shared/ui/charts/sankey.js';
@@ -42,6 +44,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     if (!light) cancelDeferredRender();
     document.body.classList.toggle('single-person', !!state.singlePerson);
     markDefaultFields();
+    paintExampleNote();
     renderGroupSummaries();
     const countedEstimateIds = computeCountedEstimateIds();
     renderEstimateBadges(countedEstimateIds);
@@ -49,10 +52,10 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     renderEstimateReview();
     const selected = simulate();
     const retirement =
-        retirementRow(selected.rows, selected.retirementYear),
+        retirementDay(selected.rows, selected.retirementYear),
       end = selected.rows.at(-1);
     document.getElementById('retireAssets').textContent = compact(
-      displayValue(retirement.investable, retirement.year, retirement.cumFactor),
+      balanceValue(retirement.investable, retirement),
     );
     document.getElementById('dashRetireAge').textContent = state.singlePerson
       ? `Age ${state.retireAgeA}`
@@ -62,25 +65,26 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
       ? 'Retire at ' + state.retireAgeA
       : 'Retire at ' + state.retireAgeA + ' · ' + state.retireAgeB;
     document.getElementById('retireNW').textContent = compact(
-      displayValue(retirement.total, retirement.year, retirement.cumFactor),
+      balanceValue(retirement.total, retirement),
     );
-    document.getElementById('retireAssetsSub').textContent = state.singlePerson
-      ? `when retired at age ${retirement.age}`
-      : `when both retire (A ${retirement.age} / B ${retirement.ageB})`;
-    const lasts = document.getElementById('lastsTo');
-    lasts.textContent = selected.depletedAge
-      ? `Age ${selected.depletedAge}`
-      : `Age ${Math.max(state.lifeExpectancyA, state.singlePerson ? 0 : state.lifeExpectancyB)}+`;
-    lasts.className = selected.depletedAge ? 'negative' : 'positive';
-    document.getElementById('lastsSub').textContent = selected.depletedAge
-      ? 'Projected shortfall begins'
-      : 'No projected depletion';
+    document.getElementById('retireAssetsSub').textContent = retirement.firstYearEnd
+      ? 'at the end of your first retired year'
+      : state.singlePerson
+        ? `when you retire at age ${retirement.age}`
+        : `when both retire (A ${retirement.age} / B ${retirement.ageB})`;
+    const invest = investmentsEnd(selected, state),
+      lasts = document.getElementById('lastsTo');
+    lasts.textContent = invest.text;
+    lasts.className = invest.age === null ? 'positive' : 'negative';
+    document.getElementById('lastsLabel').textContent = invest.label;
+    document.getElementById('lastsLabel').dataset.short = invest.age === null ? 'Lasts to' : 'Run out at';
+    document.getElementById('lastsSub').textContent = invest.note;
     // The build's last year (reserveReadoutYear: rows carry whole years, so a fractional retirementYear never matches R - 1).
     const bondRowYear = reserveReadoutYear(selected.retirementYear),
       bondRow = selected.rows.find((r) => r.year === bondRowYear) || retirement,
       bondAtRetirement = bondRow.bonds;
     document.getElementById('bondLadder').textContent = compact(
-      displayValue(bondAtRetirement, bondRow.year, bondRow.cumFactor),
+      balanceValue(bondAtRetirement, bondRow),
     );
     // A plan that retires this year with the default build: say the reserve is built over the first retired years, and that
     // held is the choice for someone who already owns the bonds (held is opt-in; the buttons follow state.bondStart).
@@ -154,10 +158,10 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
       retirementAgeA: state.retireAgeA,
       retirementAgeB: state.retireAgeB,
       mortgagePayoffAge: selected.payoffAge,
-      investableAtRetirement: displayValue(retirement.investable, retirement.year, retirement.cumFactor),
-      netWorthAtRetirement: displayValue(retirement.total, retirement.year, retirement.cumFactor),
+      investableAtRetirement: balanceValue(retirement.investable, retirement),
+      netWorthAtRetirement: balanceValue(retirement.total, retirement),
       depletedAge: selected.depletedAge,
-      endAssets: displayValue(end.total, end.year, end.cumFactor),
+      endAssets: balanceValue(end.total, end),
     };
     window.fireProjectionRows = selected.rows;
     renderScenarioComparison();

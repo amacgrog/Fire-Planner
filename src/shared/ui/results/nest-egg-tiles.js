@@ -2,9 +2,8 @@
 
 import { mode, state } from '../../core/store.js';
 import { compact, pct } from '../../core/format/numbers.js';
-import { displayValueOf } from '../../core/format/display-value.js';
 import { fiMultiple } from '../../core/analysis/decisions.js';
-import { fundedPercent, nestEggs } from '../../core/analysis/nest-egg.js';
+import { fundedPercent, nestEggAge, nestEggs } from '../../core/analysis/nest-egg.js';
 import { simulate } from '../../core/projection/simulate.js';
 
   // A nest egg's figure (today's dollars) in the display mode: future dollars are those of the nest egg's own year.
@@ -25,12 +24,11 @@ import { simulate } from '../../core/projection/simulate.js';
       document.getElementById(`${id}Funded`).textContent = `${fundedPercent(savings, egg)}% funded`;
       document.getElementById(`${id}Basis`).textContent = `${label} · ${nestEggBasis(egg)}`;
     }
-    // The nest egg is in today's dollars, so each year's balance is deflated to them before the two are compared.
-    const crossing = simulate(110, 110).rows.find((r) => displayValueOf('real', state.inflation, r.investable, r.year, r.cumFactor) >= eggs.retirement.total);
-    document.getElementById('fiRetireAge').textContent = crossing
-      ? `Age ${crossing.age}`
+    const age = nestEggAge(simulate(110, 110).rows, eggs.retirement.total, savings, state);
+    document.getElementById('fiRetireAge').textContent = age !== null
+      ? `Age ${age}`
       : 'Beyond plan horizon';
-    document.getElementById('fiRetireAgeSub').textContent = crossing
+    document.getElementById('fiRetireAgeSub').textContent = age !== null
       ? 'first age liquid assets reach your retirement nest egg, at current savings rate'
       : 'Retirement nest egg not reached by your plan’s life expectancy at this savings rate';
   }

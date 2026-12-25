@@ -134,6 +134,8 @@ import { storeContext } from '#country/core/seam-storeContext';
   export function loanPayoffNote(item) {
     const i = state.loans.indexOf(item);
     if (i < 0 || item.type === 'revolving') return { text: '', warn: false };
+    if (Number(item.balance) > 0 && !loanStartsLater(item) && !(Number(item.term) > 0))
+      return { text: 'Enter the loan term: without it, no payment is counted.', warn: true };
     const p = loanPayoffFor(storeContext({ withPlan: false }), i);
     if (p === null) return { text: '', warn: false };
     if (p.sale) {

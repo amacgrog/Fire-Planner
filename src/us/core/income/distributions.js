@@ -37,8 +37,27 @@
       98: 7.3,
       99: 6.8,
       100: 6.4,
+      101: 6.0,
+      102: 5.6,
+      103: 5.2,
+      104: 4.9,
+      105: 4.6,
+      106: 4.3,
+      107: 4.1,
+      108: 3.9,
+      109: 3.7,
+      110: 3.5,
+      111: 3.4,
+      112: 3.3,
+      113: 3.1,
+      114: 3.0,
+      115: 2.9,
+      116: 2.8,
+      117: 2.7,
+      118: 2.5,
+      119: 2.3,
     };
-    return table[age] || Math.max(2.0, 6.4 - (age - 100) * 0.2);
+    return table[age] || 2.0; // 120 and older
   }
   // IRS Single Life Expectancy Table (Pub. 590-B, effective for distribution
   // calendar years beginning 2022+) — used only for the 72(t) SEPP "RMD

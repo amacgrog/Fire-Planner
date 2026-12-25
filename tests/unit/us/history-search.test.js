@@ -324,13 +324,13 @@ it('bondPairsFor: pairs by size then glide, the 0-year pair keeps the inputs own
   c.expect(own.some((p) => p.bondYears === 8 && p.bondGlideYears === 5)).toBe(false);
 });
 
-// The pair path: "4.5% renter retires now single" (draw households, index 24) at bondYears 2, ranked on histSurvive, budget 3:
+// The pair path: "5.0% renter retires now single" (draw households, index 36; index 24 until V287) at bondYears 2, ranked on histSurvive, budget 3:
 // candidate 0 is (2, 0), then (0, 0) and (2, 5) are tried.
 it('the pair: a glide win at a size the single-value path would have left (2, 5 over 0, 0)', async () =>
   timed('pair', async () => {
     const S = await setup();
-    const h = drawHouseholds()[24];
-    c.expect(h.name).toBe('4.5% renter retires now single');
+    const h = drawHouseholds()[36];
+    c.expect(h.name).toBe('5.0% renter retires now single');
     await S.w.setState({ ...h.patch, bondYears: 2 });
     const { r } = await S.search({ ranking: 'histSurvive', bonds: true, reRank: false, fields: ['bondYears', 'bondGlideYears'], budget: 3 });
     console.log(`history-search pair: ranked ${r.ranked}, settings ${JSON.stringify(r.settings)}, changed ${JSON.stringify(r.changed)}, winner ${r.winner}`);
@@ -340,7 +340,7 @@ it('the pair: a glide win at a size the single-value path would have left (2, 5 
     c.expect(r.changed).toStrictEqual(['bondGlideYears']);
   }));
 
-// Bond reserve Step 4 (H7): a held plan's reserve is searched for its glide alone. The same household (index 24) held at its own 5
+// Bond reserve Step 4 (H7): a held plan's reserve is searched for its glide alone. The household of index 24 (4.5% renter retires now single) held at its own 5
 // reserve years, glide 0, ranked on histSurvive: candidate 0 is glide 0, then glide 5 is tried and wins (found by running the search,
 // 2026-12-12).
 it('a held plan can pick glide 5: the glide alone is searched, the size kept', async () =>
@@ -358,7 +358,7 @@ it('a held plan can pick glide 5: the glide alone is searched, the size kept', a
 
 // ---- Bond reserve Step 6, PR 2: the owned-bonds floor (N6, owner O2), the near shapes and `next` (O3, O4) ----
 
-// The floor household: "4.5% renter retires in 5 single" (draw households, index 28; Build, no bridge, retiring at 65, gross
+// The floor household: "4.5% renter retires now single" (draw households, index 24; Build, no bridge, retiring at 65, gross
 // sizing) at a 2-year reserve with the new defaults' glide, trigger and cap (5, 10, 20). The bondNowTradPct slider is set from the
 // household's own reserveYearToday (a standard run at its 2 years), so the owned bonds equal about `years` reserve years.
 const FLOOR_IDX = 28;
@@ -525,15 +525,15 @@ it('near after the re-rank: a trial winner, the reference is the automatic plan 
     c.expect(steps[steps.length - 1].estimate).toBe(r.ranked);
   }));
 
-// The estimate through a near phase that ranks (O4): "5.0% renter retires in 5 single" (draw households, index 40) owning about 3.4
+// The estimate through a near phase that ranks (O4): "4.5% renter retires in 3 single" (draw households, index 26; index 40 until V287) owning about 3.4
 // reserve years at its own 2 years (floor 5), the pair and the split searched, reRank off. Found by a scratch scan (2026-12-15): the
 // split moves to 0, so candidate 0's own shape (2, 5), below the floor, is first ranked at the new split by the near phase, the last
 // ranking of the search; the last step's estimate is the final count. About 1.6 s.
 it('the estimate through a near phase that ranks: the last step is the final count', async () =>
   timed('near estimate', async () => {
     const S = await setup();
-    const h = drawHouseholds()[40];
-    c.expect(h.name).toBe('5.0% renter retires in 5 single');
+    const h = drawHouseholds()[26];
+    c.expect(h.name).toBe('4.5% renter retires in 3 single');
     const base = { ...h.patch, bondYears: 2, bondGlideYears: 5, bondDrawdownPct: 10, bondCapPct: 20 };
     await S.w.setState(base);
     const y = (await engine(S.w)).simulateRaw().reserveYearToday;
