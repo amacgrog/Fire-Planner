@@ -86,7 +86,7 @@
   const short = (n) => (n >= 999500 ? '$' + (n / 1e6).toFixed(2) + 'M' : '$' + Math.round(n / 1e3) + 'K');
   const end = ex.points[ex.points.length - 1], lasts = ex.depletedAge === null, { lasted, of } = ex.history;
   const claim = ex.ssStartAgeA === ex.ssStartAgeB ? `both claim Social Security at ${ex.ssStartAgeA}` : `claim Social Security at ${ex.ssStartAgeA} and ${ex.ssStartAgeB}`;
-  el('who').textContent = `Take a couple in Colorado, ${ex.ageA} and ${ex.ageB}. They earn ${short(ex.incomeA)} and ${short(ex.incomeB)} and have ${usd(ex.saved)} saved. They plan to retire at ${ex.retireAgeA} and ${ex.retireAgeB}, ${claim}, and spend ${usd(ex.spending)} a year, or ${usd(ex.later.amount)} from age ${ex.later.age}.`;
+  el('who').textContent = `Take a couple in Colorado, ${ex.ageA} and ${ex.ageB}. They earn ${short(ex.incomeA)} and ${short(ex.incomeB)} and have ${usd(ex.saved)} saved. They plan to retire at ${ex.retireAgeA} and ${ex.retireAgeB}, ${claim}, and spend ${usd(ex.spending)} a year, changing to ${usd(ex.later.amount)} at age ${ex.later.age}.`;
   el('answer').textContent = `Their money lasts in ${lasted} of ${of} past markets`;
   el('detail').textContent = (lasted < of ? `It ran short in ${of - lasted}. ` : '') + `The line assumes steady ${ex.returnRate}% returns.`;
   // Age, note, and the shorter note a phone has room for (null: left out there).
