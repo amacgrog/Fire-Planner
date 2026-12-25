@@ -1,7 +1,6 @@
 // Delaware's $12,500 exclusion from 60 covers interest, dividends and gains (30 Del. C. 1106(b)(3); resident return instructions).
 //
-// The rule as the Division of Revenue states it (FAQ and the PIT-RES instructions for 2024 and 2025, seen in search excerpts on
-// 2026-12-25, so secondary): from 60, pension plus "eligible retirement income" (dividends, capital gains net of losses, interest,
+// The rule as the Division of Revenue states it (2025 PIT-RES instructions, line 6, page 6: read on the page 2026-12-25): from 60, pension plus "eligible retirement income" (dividends, capital gains net of losses, interest,
 // net rental income, qualified plans), $12,500 for each person; under 60 pensions only, $2,000; what spouses own together counts half
 // each; an amount over one spouse's limit does not move to the other. Tax year 2026, inflation 0; figures worked by hand.
 // Tax on the first 25,000 of taxable income: 66 + 195 + 480 + 260 = 1,001; on 60,000: 1,001 + 1,942.50 = 2,943.50.

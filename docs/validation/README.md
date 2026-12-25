@@ -15,7 +15,7 @@ with two planners written by other people, apart from named causes; state tax is
 | C | A second calculation written for the check, from the law, by the same kind of AI that wrote the planner |
 | D | The planner's own tests |
 
-A level C check finds slips, not a misunderstanding both sides share. No check so far is level A as a whole.
+A level C check finds slips, not a misunderstanding both sides share. No area is level A as a whole; single rules that are stand in their own table below.
 
 ## What has been checked (US)
 
@@ -50,12 +50,18 @@ each mismatch means: `2026-12-25-veracity-checks.md` ("the report" below).
 | Every audit finding | three reviewers trying to disprove it | C | V274 | 98 of 183 confirmed, 27 on behavior only, 9 deliberate, 6 overstated, 8 unsure, 35 not reached | |
 | Cliff plan | see `2026-12-20-cliff-plan-validation.md` | C | that file | that file | |
 
+## Read on the official page
+
+| Rule | Page | Level | Result |
+|---|---|---|---|
+| Delaware's exclusion from 60 (V300) | [2025 resident instructions](https://revenuefiles.delaware.gov/2025/PITForms_Instructions/Instructions/PIT-RES_Instructions_2025-01.pdf), page 6, opened by the owner 2026-12-25 | A, for this rule only | interest, dividends and gains count, half each on joint accounts, $2,000 and pensions only under 60; the state's worked example ($12,500 + $4,500 = $17,000) is a test. Rental income and military pensions also count there and are not modeled |
+
 ## Still to do, in order
 
 | # | Check | Why | Who |
 |---|---|---|---|
 | 1 | Decide on the report's open findings: 2 (California, waits for 2027), 4, 5, 6 and 8 | all small or rare; 1, 3 and 7 are fixed | the owner, then a session |
-| 2 | Open the official state pages listed in `2026-12-25-audit-fixes.md`, and [Delaware's 2025 instructions](https://revenuefiles.delaware.gov/2025/PITForms_Instructions/Instructions/PIT-RES_Instructions_2025-01.pdf), page 6 | those rules rest on excerpts or secondary sources | a person with a browser |
+| 2 | Open the official state pages listed in `2026-12-25-audit-fixes.md`, except Delaware's exclusion from 60, read on 2026-12-25 | those rules rest on excerpts or secondary sources | a person with a browser |
 | 3 | Enter the eleven households of `2026-12-25-household-sheet.md` in one or two paid planners | the outside planners so far are free ones, whose own checking we do not know | a person |
 | 4 | A tax professional reads five to ten sample years | the only way past "AI checked AI" | a person |
 | 5 | Whole plans at the default withdrawal timing, with conversions, bonds and changing markets, against another planner | the outside comparison covers simple plans only | a session, if a planner that can do it is found |
