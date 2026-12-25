@@ -1458,6 +1458,10 @@ today's dollars (the engine's two figures are nominal: showing `retirementExpens
 `nestEggShown` converts to the display mode. Funded % compares
 `currentInvestable` (liquid accounts only, no home equity) to the number, today's dollars on both sides, so it does not change
 with the display mode; `#fiRetireAge` deflates each year's balance before comparing it with the nest egg.
+**Which year a figure is of (V286 / V140).** Rows are end-of-year. "Investable at retirement" is the last working year's end balance, the
+day work stops (`retirementDay`, `retirement-row.js`), at the retirement year's prices; `#fiRetireAge` is the age after the first year
+whose end balance covers the nest egg (`nestEggAge`). The verdict's history line names the starting years it ran
+(`verdictHistSpan`), not all of 1928-2025.
 
 **The guidance card** (`src/shared/ui/results/guidance.js`, `#guidanceCard`, dashboard guidance PR 2) replaced the "N of your numbers
 are still estimated" rollup banner. Goal chips (`setGoal`, the only writer of `state.guidanceGoals`) sit over a ranked "Fill these in

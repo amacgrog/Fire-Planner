@@ -112,7 +112,7 @@ import { renderCashFlowChart } from '../../../shared/ui/charts/cash-flow-chart.j
       // hovering any line already identifies it directly. So this just
       // points at hover instead of listing years; the success-rate sub-line
       // above already gives the count.
-      noteEl.textContent = `Bond reserve sized to ${getBondYears(state)} years of expenses: down years draw cash then bonds only; up years pay from taxable→traditional→Roth and refill the bond reserve the same way. Bond/HYSA/mortgage rates stay at your entered values — only stock growth and inflation follow history. Hover over any line to see its starting year, outcome, and value at that age.`;
+      noteEl.textContent = `Bond reserve sized to ${getBondYears(state)} years of expenses: down years draw cash then bonds only; up years pay from taxable→traditional→Roth and refill the bond reserve the same way. Stock growth, bond returns and inflation follow history; the HYSA and mortgage rates stay at your entered values. Hover over any line to see its starting year, outcome, and value at that age.`;
       canvas.setAttribute(
         'aria-label',
         `Projected total assets by age across ${cycles.length} historical starting years`,

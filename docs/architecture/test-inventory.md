@@ -470,7 +470,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `test_fractional_retirement.js` (root Playwright, both planners, in `npm run test:ui`; US V245 / Canada V113, the build note
   V246 / V114) — with retireAgeA 60.5
   (a retirement year of 5.5) and 60 the "at retirement" figures read row 5 (`retirementRow`): the retirement assets and net worth
-  tiles (to the tile's rounding) and "when retired at age 60", the printed report's two rows (to the dollar) and, US, the scenario
+  tiles (to the tile's rounding) and "when you retire at age 60", the printed report's two rows (to the dollar) and, US, the scenario
   comparison's metrics (`__test_scenarioMetrics`, to a cent). At 55.5 (a retirement year of 0.5) `#bondStartNote` shows the
   retire-now build note (Canada tested `retirementYear === 0` and hid it); at 56 it is hidden.
 - `test_heirs.js` (root Playwright, US, in `npm run test:ui`) — Plan for heirs: the box reveals the rate and moves the rows, the group

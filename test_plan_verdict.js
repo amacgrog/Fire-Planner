@@ -55,7 +55,7 @@ async function run(browser, file) {
   }
 
   // historical line (arrives after the 500 ms debounce), then the status bar
-  const HIST_RE = /Held up in \d+% of historical markets since 1928/;
+  const HIST_RE = /Held up in \d+% of \d+ past starting years \(1928–\d{4}\)/;
   const BAR_RE = /^(Comfortable|Tight) · \+\$[\d.]+K\+?\/yr room · \d+% historical$/;
   const histArrived = () => page.waitForFunction((src) => new RegExp(src).test(document.getElementById('planVerdictHist').textContent), HIST_RE.source);
   const bar = () => page.locator('#planStatusText').textContent();

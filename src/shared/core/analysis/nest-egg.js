@@ -65,3 +65,16 @@ import { fiMultiple } from './decisions.js';
   export function fundedPercent(savings, egg) {
     return egg.total > 0 ? Math.min(999, (savings / egg.total) * 100).toFixed(0) : '0';
   }
+  // Partner A's first age with savings of at least `target` (today's dollars), or null: today's `savings`, else the first year end
+  // that reaches it. A year-end balance is reached a birthday later and is priced at the next year's prices, so it is compared, and
+  // the age counted, at the start of the next year. `rows` is a run that keeps working; `inputs` give the age and the plan's inflation.
+  export function nestEggAge(rows, target, savings, inputs) {
+    if (savings >= target) return inputs.ageA;
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i],
+        next = rows[i + 1],
+        price = next ? displayValueOf('real', inputs.inflation, r.investable, next.year, next.cumFactor) : displayValueOf('real', inputs.inflation, r.investable, r.year, r.cumFactor) / (1 + pct(inputs.inflation));
+      if (price >= target) return r.age + 1;
+    }
+    return null;
+  }

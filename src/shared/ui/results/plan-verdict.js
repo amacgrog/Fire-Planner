@@ -26,6 +26,7 @@ import { stateContextFor } from './state-context.js';
   // The starting years of that backtest that ran out, and how many there were (null with the rate). Assigned only in this module.
   let verdictHistFailed = null;
   let verdictHistTotal = null;
+  let verdictHistSpan = ''; // '1928–1968': the first and last starting year of the backtest
   // The last projection verdict the card computed, for the goal answers' job to reuse as its base unit when it is provably the
   // same computation: { state (the object), key (impactKey), plan (the kept plan the state's context applied; null in Canada),
   // verdict (projectionVerdict's result) }, or null. Assigned only in this module.
@@ -138,7 +139,7 @@ import { stateContextFor } from './state-context.js';
       ? `Inside the scenario: ${v.scenarioText}.`
       : verdictHistRate === null
         ? ''
-        : `Held up in ${successPercent(verdictHistRate)}% of historical markets since 1928 · <button type="button" class="link-btn" data-verdict-action="bad-years">see the bad ones</button>`;
+        : `Held up in ${successPercent(verdictHistRate)}% of ${verdictHistTotal} past starting years (${verdictHistSpan}) · <button type="button" class="link-btn" data-verdict-action="bad-years">see the bad ones</button>`;
   }
 
   // Builds (or removes) #planVerdictGauge: a bar from $0 to 1.15 times the most the plan supports, green to 90% of it, amber to
@@ -231,6 +232,7 @@ import { stateContextFor } from './state-context.js';
     verdictHistRate = successRate;
     verdictHistFailed = successRate === null ? null : cycles.filter((c) => c.depletedAge).length;
     verdictHistTotal = successRate === null ? null : cycles.length;
+    verdictHistSpan = successRate === null ? '' : `${cycles[0].startYear}–${cycles.at(-1).startYear}`;
     document.getElementById('planVerdictHist')?.classList.remove('stale');
     // The tile reuses this same backtest rather than running it a second time.
     const tile = document.getElementById('dashHistSuccess'),
@@ -243,7 +245,7 @@ import { stateContextFor } from './state-context.js';
     } else if (tile) {
       tile.textContent = `${successPercent(verdictHistRate)}%`;
       tile.className = successTone(verdictHistRate);
-      if (tileSub) tileSub.textContent = 'Every 1928–2025 starting year';
+      if (tileSub) tileSub.textContent = `${verdictHistTotal} starting years, ${verdictHistSpan}`;
     }
     if (lastVerdict !== null) {
       // Re-decide the word: this is the only way history downgrades it to Tight.

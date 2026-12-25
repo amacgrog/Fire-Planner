@@ -3,7 +3,7 @@
 import { escapeHtml, compact, money } from '../../core/format/numbers.js';
 import { simulate } from '../../core/projection/simulate.js';
 import { ageScale, investmentsEnd } from '../../core/format/answer-text.js';
-import { retirementRow } from '../../core/projection/retirement-row.js';
+import { retirementDay } from '../../core/projection/retirement-row.js';
 import { deltaAge, deltaMoney, overlayColors } from '../../core/analysis/scenario-helpers.js';
 import { displayValue } from '../../core/format/charts.js';
 import { compareIds, scenarios, state } from '../../core/store.js';
@@ -15,7 +15,7 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
   export function computeScenarioMetrics(scenarioState) {
     return withTemporaryState(normalizeState(scenarioState, { save: true }), () => {
       const sim = simulate();
-      const retirement = retirementRow(sim.rows, sim.retirementYear),
+      const retirement = retirementDay(sim.rows, sim.retirementYear),
         end = sim.rows.at(-1),
         invest = investmentsEnd(sim, state),
         scale = ageScale(state);

@@ -7,7 +7,7 @@ import { currentMarketScenarioText } from '../../../shared/ui/results/market-sce
 import { movePreview } from '../../../shared/ui/plans/move-preview-snapshot.js';
 import { simulate } from '../../../shared/core/projection/simulate.js';
 import { investmentsEnd } from '../../../shared/core/format/answer-text.js';
-import { retirementRow } from '../../../shared/core/projection/retirement-row.js';
+import { retirementDay } from '../../../shared/core/projection/retirement-row.js';
 import { pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { displayValue } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
@@ -31,7 +31,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
   }
   export function buildPrintReport() {
     const sim = simulate(),
-      retirement = retirementRow(sim.rows, sim.retirementYear),
+      retirement = retirementDay(sim.rows, sim.retirementYear),
       investments = investmentsEnd(sim, state),
       end = sim.rows.at(-1),
       currentInvestable = state.taxable + state.traditional + state.roth + state.cash + state.fhsa,
@@ -56,10 +56,10 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
           : `Partner A: ${state.retireAgeA} · Partner B: ${state.retireAgeB}`,
       ],
       [
-        'Investable assets at retirement',
+        retirement.firstYearEnd ? 'Investable assets at the end of the first retired year' : 'Investable assets at retirement',
         money(displayValue(retirement.investable, retirement.year, retirement.cumFactor)),
       ],
-      ['Net worth at retirement', money(displayValue(retirement.total, retirement.year, retirement.cumFactor))],
+      [retirement.firstYearEnd ? 'Net worth at the end of the first retired year' : 'Net worth at retirement', money(displayValue(retirement.total, retirement.year, retirement.cumFactor))],
       [
         investments.label,
         `${investments.text} (${investments.note.charAt(0).toLowerCase() + investments.note.slice(1)})`,

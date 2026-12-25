@@ -15,7 +15,7 @@ import { mode, state } from '../../../shared/core/store.js';
 import { getBondYears } from '../../../shared/core/projection/year-factors.js';
 import { reserveReadoutYear } from '../../../shared/core/withdrawals/bond-ladder.js';
 import { investmentsEnd } from '../../../shared/core/format/answer-text.js';
-import { retirementRow } from '../../../shared/core/projection/retirement-row.js';
+import { retirementDay } from '../../../shared/core/projection/retirement-row.js';
 import { renderTable } from '../../../shared/ui/results/projection-table.js';
 import { computeCountedEstimateIds, markDefaultFields, renderEstimateBadges } from '../../../shared/ui/inputs/estimate-badges.js';
 import { renderEstimateReview } from '../../../shared/ui/inputs/estimate-review.js';
@@ -52,7 +52,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     renderEstimateReview();
     const selected = simulate();
     const retirement =
-        retirementRow(selected.rows, selected.retirementYear),
+        retirementDay(selected.rows, selected.retirementYear),
       end = selected.rows.at(-1);
     document.getElementById('retireAssets').textContent = compact(
       displayValue(retirement.investable, retirement.year, retirement.cumFactor),
@@ -67,9 +67,11 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     document.getElementById('retireNW').textContent = compact(
       displayValue(retirement.total, retirement.year, retirement.cumFactor),
     );
-    document.getElementById('retireAssetsSub').textContent = state.singlePerson
-      ? `when retired at age ${retirement.age}`
-      : `when both retire (A ${retirement.age} / B ${retirement.ageB})`;
+    document.getElementById('retireAssetsSub').textContent = retirement.firstYearEnd
+      ? 'at the end of your first retired year'
+      : state.singlePerson
+        ? `when you retire at age ${retirement.age}`
+        : `when both retire (A ${retirement.age} / B ${retirement.ageB})`;
     const invest = investmentsEnd(selected, state),
       lasts = document.getElementById('lastsTo');
     lasts.textContent = invest.text;

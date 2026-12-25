@@ -33,7 +33,7 @@ import { bondBuyYearsText } from '../inputs/fields.js';
 import { syncBondDefaultsNote } from '../inputs/bond-defaults-note.js';
 import { reserveReadoutYear } from '../../../shared/core/withdrawals/bond-ladder.js';
 import { investmentsEnd } from '../../../shared/core/format/answer-text.js';
-import { retirementRow } from '../../../shared/core/projection/retirement-row.js';
+import { retirementDay } from '../../../shared/core/projection/retirement-row.js';
 import { renderGroupSummaries } from '../inputs/render-group-summaries.js';
 import { renderSsBasisNotes } from '../inputs/ss-basis-notes.js';
 import { renderSsSurvivorNotes } from '../inputs/ss-survivor-inputs.js';
@@ -83,7 +83,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
   function renderBody(selected, { light = false, deferredPass = false } = {}) {
     drawnPlanJson = JSON.stringify(cliffPlanStore.plan);
     const retirement =
-        retirementRow(selected.rows, selected.retirementYear),
+        retirementDay(selected.rows, selected.retirementYear),
       end = selected.rows.at(-1);
     document.getElementById('retireAssets').textContent = compact(
       displayValue(retirement.investable, retirement.year, retirement.cumFactor),
@@ -100,9 +100,11 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     );
     // PR 8: the net worth includes the other assets' values when there are any.
     document.getElementById('retireNWSub').textContent = state.otherAssets.length > 0 ? 'Includes home equity and other assets' : 'Includes home equity';
-    document.getElementById('retireAssetsSub').textContent = state.singlePerson
-      ? `when retired at age ${retirement.age}`
-      : `when both retire (A ${retirement.age} / B ${retirement.ageB})`;
+    document.getElementById('retireAssetsSub').textContent = retirement.firstYearEnd
+      ? 'at the end of your first retired year'
+      : state.singlePerson
+        ? `when you retire at age ${retirement.age}`
+        : `when both retire (A ${retirement.age} / B ${retirement.ageB})`;
     const invest = investmentsEnd(selected, state),
       lasts = document.getElementById('lastsTo');
     lasts.textContent = invest.text;
