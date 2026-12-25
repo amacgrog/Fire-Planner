@@ -1,6 +1,6 @@
 # Eleven households to enter in another planner (2026-12-25)
 
-For paid or web-only planners (ProjectionLab, Boldin, Pralana and others), which need a person at the screen. Our figures are from US V298.
+For paid or web-only planners (ProjectionLab, Boldin, Pralana and others), which need a person at the screen. Our figures are from US V300.
 Made by `outside-check/whole-plans/sheet.py`; the same households are in `households.json` there.
 
 ## Settings for every household
@@ -75,14 +75,14 @@ The money: lasts (start), lasts (mid). Lifetime tax, future dollars: $823,325 (s
 
 | Age | Balance, start | Balance, mid | Tax that year, start | Tax that year, mid |
 |---|---|---|---|---|
-| 65 | $2,053,701 | $2,062,837 | $12,225 | $12,225 |
-| 70 | $2,159,979 | $2,188,855 | $11,530 | $11,530 |
-| 75 | $2,512,896 | $2,561,817 | $20,564 | $20,962 |
-| 80 | $2,878,731 | $2,954,719 | $27,516 | $28,193 |
-| 85 | $3,267,128 | $3,379,448 | $36,837 | $38,058 |
-| 95 | $4,078,665 | $4,298,442 | $55,574 | $58,415 |
+| 65 | $2,048,399 | $2,060,100 | $12,225 | $12,225 |
+| 70 | $2,152,883 | $2,185,192 | $11,530 | $11,530 |
+| 75 | $2,503,485 | $2,556,958 | $20,484 | $20,921 |
+| 80 | $2,868,670 | $2,948,505 | $27,411 | $28,136 |
+| 85 | $3,254,488 | $3,371,563 | $36,684 | $37,975 |
+| 95 | $4,058,811 | $4,285,802 | $55,332 | $58,281 |
 
-The money: lasts (start), lasts (mid). Lifetime tax, future dollars: $922,882 (start), $951,588 (mid).
+The money: lasts (start), lasts (mid). Lifetime tax, future dollars: $919,596 (start), $949,808 (mid).
 
 ### Couple, 63, mostly Roth
 
@@ -92,14 +92,14 @@ The money: lasts (start), lasts (mid). Lifetime tax, future dollars: $922,882 (s
 
 | Age | Balance, start | Balance, mid | Tax that year, start | Tax that year, mid |
 |---|---|---|---|---|
-| 65 | $1,359,651 | $1,366,932 | $1,633 | $1,118 |
-| 70 | $1,527,611 | $1,545,615 | $2,193 | $2,193 |
-| 75 | $1,797,315 | $1,826,538 | $0 | $0 |
-| 80 | $2,131,763 | $2,178,610 | $0 | $0 |
-| 85 | $2,543,396 | $2,614,844 | $0 | $0 |
-| 95 | $3,690,367 | $3,842,785 | $0 | $0 |
+| 65 | $1,358,771 | $1,366,353 | $1,633 | $1,118 |
+| 70 | $1,526,433 | $1,544,840 | $2,193 | $2,193 |
+| 75 | $1,794,732 | $1,824,381 | $0 | $0 |
+| 80 | $2,128,306 | $2,175,722 | $0 | $0 |
+| 85 | $2,538,770 | $2,610,980 | $0 | $0 |
+| 95 | $3,682,082 | $3,835,866 | $0 | $0 |
 
-The money: lasts (start), lasts (mid). Lifetime tax, future dollars: $19,550 (start), $20,935 (mid).
+The money: lasts (start), lasts (mid). Lifetime tax, future dollars: $19,550 (start), $20,764 (mid).
 
 ### Couple, 60, large brokerage account
 
@@ -144,13 +144,13 @@ The money: lasts (start), lasts (mid). Lifetime tax, future dollars: $328,254 (s
 | Age | Balance, start | Balance, mid | Tax that year, start | Tax that year, mid |
 |---|---|---|---|---|
 | 65 | $2,146,297 | $2,153,221 | $0 | $0 |
-| 70 | $2,408,117 | $2,427,635 | $4,043 | $4,043 |
-| 75 | $2,921,128 | $2,955,567 | $10,020 | $10,227 |
-| 80 | $3,517,087 | $3,572,921 | $18,424 | $18,680 |
-| 85 | $4,229,292 | $4,314,084 | $26,099 | $26,922 |
-| 95 | $6,113,246 | $6,287,992 | $44,907 | $46,921 |
+| 70 | $2,403,420 | $2,427,339 | $4,043 | $4,043 |
+| 75 | $2,914,883 | $2,955,173 | $9,981 | $10,225 |
+| 80 | $3,508,960 | $3,572,407 | $18,386 | $18,678 |
+| 85 | $4,218,868 | $4,313,426 | $26,000 | $26,916 |
+| 95 | $6,096,409 | $6,286,927 | $44,745 | $46,910 |
 
-The money: lasts (start), lasts (mid). Lifetime tax, future dollars: $700,396 (start), $717,766 (mid).
+The money: lasts (start), lasts (mid). Lifetime tax, future dollars: $698,440 (start), $717,641 (mid).
 
 ### Couple, 64 and 62, with a mortgage
 
@@ -163,12 +163,12 @@ The money: lasts (start), lasts (mid). Lifetime tax, future dollars: $700,396 (s
 |---|---|---|---|---|
 | 65 | $1,587,914 | $1,593,853 | $0 | $0 |
 | 70 | $1,695,868 | $1,715,961 | $0 | $0 |
-| 75 | $1,921,559 | $1,959,110 | $8,266 | $5,380 |
-| 80 | $2,185,915 | $2,245,880 | $10,288 | $10,576 |
-| 85 | $2,561,704 | $2,650,083 | $13,199 | $13,639 |
-| 94 | $3,427,675 | $3,594,495 | $18,571 | $19,739 |
+| 75 | $1,918,937 | $1,958,718 | $8,266 | $5,380 |
+| 80 | $2,182,492 | $2,245,366 | $10,271 | $10,573 |
+| 85 | $2,557,241 | $2,649,413 | $13,177 | $13,636 |
+| 94 | $3,420,476 | $3,593,414 | $18,528 | $19,733 |
 
-The money: lasts (start), lasts (mid). Lifetime tax, future dollars: $261,389 (start), $267,754 (mid).
+The money: lasts (start), lasts (mid). Lifetime tax, future dollars: $260,957 (start), $267,690 (mid).
 
 ### Couple, 68 and 66; the first dies at 80
 
@@ -194,13 +194,13 @@ The money: lasts (start), lasts (mid). Lifetime tax, future dollars: $438,734 (s
 
 | Age | Balance, start | Balance, mid | Tax that year, start | Tax that year, mid |
 |---|---|---|---|---|
-| 70 | $298,431 | $304,664 | $4,408 | $4,408 |
-| 75 | $145,666 | $161,188 | $5,245 | $5,245 |
+| 70 | $297,229 | $303,966 | $4,408 | $4,408 |
+| 75 | $144,057 | $160,254 | $5,245 | $5,245 |
 | 80 | $0 | $0 | $0 | $0 |
 | 85 | $0 | $0 | $0 | $0 |
 | 95 | $0 | $0 | $0 | $0 |
 
-The money: runs out during age 79 (start), runs out during age 80 (mid). Lifetime tax, future dollars: $38,782 (start), $40,949 (mid).
+The money: runs out during age 79 (start), runs out during age 80 (mid). Lifetime tax, future dollars: $38,782 (start), $40,717 (mid).
 
 ## What to compare, and what to expect
 

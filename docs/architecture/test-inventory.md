@@ -698,6 +698,10 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   `'47067756'` and the default's different from it,
   historical and Monte Carlo success no higher at mid, year 0 identical across the three with the cliff plan and conversions on, and at the default `apply` of `choose`'s intents
   reproducing `choose` row for row (PLAN_G58).
+- `tests/unit/us/emptied-account.test.js` (Vitest, in `npm test`, US project; 10 cases; US V300) — an account emptied by a draw: its missed growth
+  charged to the next account that paid, then to the others in order, bonds and cash included; a down year's credit; what no account
+  holds taken back out of the draws and left as the shortfall (hand-computed, unit and engine); and no NaN and no speck below zero
+  once inherited accounts are used up.
 - `tests/unit/us/withdrawal-timing-monthly.test.js` (Vitest, in `npm test`, US project) — the planner's year rule at mid against a
   monthly engine (fixed nominal draw of 4%, 30 years, r 5.4% and 8%): within 0.05%, nearer than the end-of-year rule; start below
   mid below end. Pure arithmetic.

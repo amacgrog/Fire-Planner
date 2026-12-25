@@ -257,7 +257,7 @@ keep separate data; use scenario export and import to move a plan between copies
   years), "End of year" (the older convention: withdrawals come out after a full year of growth) or "Start of year" (a full year). Each bond bucket
   is priced at the bond return. The part of an RMD (or of an inherited IRA's scheduled draw) that pays for the year's spending is
   timed like any other withdrawal; the part reinvested, Roth conversions and one-time amounts are not, and the timing never
-  changes the year's tax.
+  changes the year's tax. When a withdrawal empties an account, the growth it missed comes out of the next account with money.
 - Income changes (US): an age-based list of changes to a partner's pay (a raise, a pay cut, unpaid leave) or an "Unemployed" row with a weekly
   benefit and weeks (up to the row's end month), paid from its start as ordinary income. Unemployed years drop the payroll premium and the job's employer
   health plan, so the marketplace (or Medicare from 65) applies unless an income stream's plan or the other partner's employer plan

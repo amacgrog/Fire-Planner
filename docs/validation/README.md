@@ -3,7 +3,7 @@
 The register of every check of the planners' results: what was checked, against what, the result, and what is still open. Update it in the
 same commit as a new check, and mark a row stale when the code or the tax year behind it changes.
 
-**In one line (2026-12-25, US V298):** ordinary US federal tax and the year-by-year arithmetic are well checked; eleven simple whole plans agree
+**In one line (2026-12-25, US V300):** ordinary US federal tax and the year-by-year arithmetic are well checked; eleven simple whole plans agree
 with two planners written by other people, apart from named causes; state tax is an estimate; Canadian taxes have not been checked with outside software.
 
 ## How strong is a check
@@ -19,7 +19,8 @@ A level C check finds slips, not a misunderstanding both sides share. No check s
 
 ## What has been checked (US)
 
-Version is the one the check ran on. V298 is `main` at 98129a5. The date is 2026-12-25 unless a row says otherwise. Details, causes and what
+Version is the one the check ran on. V298 is `main` at 98129a5; V299 and V300 fix findings 1, 3 and 7 of the report, and only the rows those
+fixes touch were run again. The date is 2026-12-25 unless a row says otherwise. Details, causes and what
 each mismatch means: `2026-12-25-veracity-checks.md` ("the report" below).
 
 | Area | Against | Level | Version | Result | Weak point |
@@ -32,17 +33,18 @@ each mismatch means: `2026-12-25-veracity-checks.md` ("the report" below).
 | Spouses taxed separately on one state return (AR, DC, DE, KY, MS, MO) | PolicyEngine, 72 couples, investments half each | B | V299 | 41 of the 48 in KY, MS, DE and MO within $5 (all 12 in Delaware, 7 before V299), 18 of the 24 in DC and AR within $100 | the law was read in excerpts for five of the six |
 | State tax in single years of whole plans | PolicyEngine, 294 household-years in CA, GA, IL, MN, NC, NY, PA | B | V298 | 267 within $5, worst $264 (California's 2025 amounts); federal 294 of 294 | seven states |
 | Health insurance credit | PolicyEngine, 1,632 households | B | V298 | 1,460 within $25, the rest explained | |
-| Money conservation | 8,100 random households, about 348,000 years, and 93,489 years of past markets | C | V298 | no leak; one household gives "not a number" after its money is gone | an error that keeps the total does not show |
+| Money conservation | 8,100 random households, about 348,000 years, and 95,474 years of past markets | C | V300 | no leak, and no "not a number" (one household before V300) | an error that keeps the total does not show |
 | Housing, loans, pay, Social Security, withdrawals, inherited accounts | formulas written for the check | C | V298 | match | see `evidence-2026-12-25/projection-coverage.md` |
 | The fixes of V275 to V298 | hand figures, 22 checks, and the rows above | C | V298 | no fix found wrong | Nebraska's cap and separate filing rest on the audit's reading of the law |
 | Pay, rent and housing costs on a path's inflation | the same plan typed in at that inflation | C | V298 | equal in every year | two households |
 | Balances in today's dollars | 1,668 figures read in the page (tiles, table, export, report) | C | V298 | none wrong | chart, tooltips and comparison by reading the code |
-| **Whole plans** | Owl 2026.11.19 and RetireGolden 0.6.0, eleven households, year by year, Texas | B | V298 | Owl: ten within 0.7% at the end, one running out a year apart; RetireGolden: eight within 2.2%, two apart by its own rules (10% to 19%), one the same; causes named | money leaving on 1 January, not our default; no conversions, no bonds, steady returns |
-| Whole plans with state tax | Owl, six households each in New York and California | B | V298 | within 0.24% | two states |
+| **Whole plans** | Owl 2026.11.19 and RetireGolden 0.6.0, eleven households, year by year, Texas | B | V300 | Owl: ten within 0.5% at the end, one running out a year apart; RetireGolden: eight within 2.2%, two apart by its own rules (10% to 19%), one the same; causes named | money leaving on 1 January, not our default; no conversions, no bonds, steady returns |
+| Whole plans with state tax | Owl, the eleven households in New York and in California | B | V300 | nineteen of the twenty plans that last within 0.7%; the large brokerage plan in New York ends 1.2% lower than Owl's (the same in V298, not explained) | two states |
 | Whole projection | a separate model, 3 retired Texas households | C | V298 | two within 0.2%; the third runs short at the same age | very few households |
 | Market history | Shiller's data, 66 start years, six spending levels | B | V298 | 0 to 2 start years differ at each level | stocks only; the planner's named source not read |
 | Bucket strategy and Monte Carlo | a separate copy of the method; 20,000 separate paths | C | V298 | start years that last: 0 to 2 apart; Monte Carlo within 2.2 points | balances with bonds differ, the copy does not trim the reserve as the planner does |
-| Spending room, retirement age, optimizer, claiming age | brute force on the same engine | C | V298 | match | an engine error would not show |
+| Spending room | brute force on the same engine, 44 households | C | V300 | match | an engine error would not show |
+| Retirement age, optimizer, claiming age | brute force on the same engine | C | V298 | match | an engine error would not show |
 | Main page flows | real clicks and typing, computer and phone width | C | V298 | no page error, nothing hangs | no real phone, Safari, Firefox or screen reader |
 | Wording, example values, saved plans, files, accessibility | the first-user audit | C | V274; main fixes again on V296 | findings listed | stale: read again after the next change of texts |
 | Every audit finding | three reviewers trying to disprove it | C | V274 | 98 of 183 confirmed, 27 on behavior only, 9 deliberate, 6 overstated, 8 unsure, 35 not reached | |
@@ -52,8 +54,8 @@ each mismatch means: `2026-12-25-veracity-checks.md` ("the report" below).
 
 | # | Check | Why | Who |
 |---|---|---|---|
-| 1 | Decide on the findings of the report, first Delaware's investment income and the growth of an emptied account | the two that matter most: one is over the $500 line, the other touches many plans | the owner, then a session |
-| 2 | Open the official state pages listed in `2026-12-25-audit-fixes.md`, and Delaware Code title 30, section 1106(b)(3) | those rules rest on excerpts or secondary sources | a person with a browser |
+| 1 | Decide on the report's open findings: 2 (California, waits for 2027), 4, 5, 6 and 8 | all small or rare; 1, 3 and 7 are fixed | the owner, then a session |
+| 2 | Open the official state pages listed in `2026-12-25-audit-fixes.md`, and [Delaware's 2025 instructions](https://revenuefiles.delaware.gov/2025/PITForms_Instructions/Instructions/PIT-RES_Instructions_2025-01.pdf), page 6 | those rules rest on excerpts or secondary sources | a person with a browser |
 | 3 | Enter the eleven households of `2026-12-25-household-sheet.md` in one or two paid planners | the outside planners so far are free ones, whose own checking we do not know | a person |
 | 4 | A tax professional reads five to ten sample years | the only way past "AI checked AI" | a person |
 | 5 | Whole plans at the default withdrawal timing, with conversions, bonds and changing markets, against another planner | the outside comparison covers simple plans only | a session, if a planner that can do it is found |

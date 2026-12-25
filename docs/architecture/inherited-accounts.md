@@ -19,9 +19,12 @@ row at the year's stock return, takes the draw, closes an emptied or expired row
 that year's growth, with no scheduled draw in its receipt year; it gets its slot and post-remap slot when it opens, `b816cc9`).
 **Withdrawal timing** (follow-up C, 2026-11-29; engine.md, "December money"): at `'mid'` / `'start'`, `inheritedTimingLoss(inh, bal,
 share, rate)` charges each open traditional row its scheduled draw's spent share times `stockReturn * f`, once, on the kept pass after
-convergence (not in the snapshot: it runs after the last restore), and moves `bal.inheritedTrad` by the change; next year's
+convergence (not in the snapshot: it runs after the last restore), and re-sums `bal.inheritedTrad`; next year's
 `inheritedClone` and draw read the reduced balance. A row closed this year (its deadline year) takes nothing; the caller charges its part to
-`bal.taxable`. The last-resort draws are not timed. **The
+`bal.taxable`. The last-resort draws are not timed. When no other account can hold the growth an emptied account missed, `inheritedCharge(inh, bal, amount)`
+takes it here. **The sums are never kept by subtraction:** `inheritedSum(inh, bal)` adds up the open accounts again after `takeInherited` and after a
+timing loss. A running subtraction once ended at -0.0000000000055, the bond cap (a percent of the portfolio) went below 0, and trimming the
+empty reserve gave NaN for the rest of the plan (`trimBondReserve` also returns early on an empty reserve now). **The
 schedule** is `inheritedDraw(b, r, k, L, roth, stretch)`: a 10-year traditional row `min(grown, max(grown / (11 - k), b / (L - k + 1)))`
 (the RMD on the heir's factor as a floor, the account as a cap; the whole account in year 10 or when `L - k + 1 <= 1`); a Roth row
 nothing until year 10, then the whole account, a tax-free transfer to `bal.cash` (no flow, tax or MAGI); a **stretch** row (decision 17:

@@ -18,8 +18,8 @@ mkdir rg && npm install --prefix rg @retiregolden/engine@0.6.0
 | Couples who file separately in one state return | the same `hh.json`, then `pe/bin/python R/separate-filing.py` |
 | Whole projections, market history | `node R/projection.mjs`, `python3 R/replica.py`, `python3 R/backtest.py` (Shiller's data as `data/shiller.csv`, from github.com/datasets/s-and-p-500) |
 | Eleven whole plans | `node R/whole-plans/ours.mjs TX ours.json`; `node R/whole-plans/retiregolden.mjs rg/node_modules TX rg.json`; `OMP_NUM_THREADS=1 owl/bin/python -I R/whole-plans/owl.py R/whole-plans TX owl.json`; then `python3 R/whole-plans/yearly.py ours.json owl.json` |
-| The same without dividends, or with two timing rules lined up | `DIV=0` on all three; `ALIGN=12` on `ours.mjs` |
-| What the emptied-account error is worth | `node R/emptied-account.mjs` (2 seconds) |
+| The same without dividends, or with the December rule lined up | `DIV=0` on all three; `ALIGN=1` on `ours.mjs` (the second rule of V298's report is in the engine since V300) |
+| What the emptied-account error was worth (V299 against now) | `node R/emptied-account.mjs` (2 seconds) |
 | State tax inside those plans | `ours.mjs CA ours_CA.json` and so on, `state-years.mjs ours_CA.json ...`, then `pe/bin/python R/whole-plans/state_years_policyengine.py` |
 
 `engine-checks/` holds the wider scripts (levels B and C): `mk.mjs` (3,480 households) with `pex.py`, `tcx.py`, `cmp.py`; `law.mjs` (later years, needs

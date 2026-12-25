@@ -521,14 +521,22 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   `surplusScale`): `spentShare = (D - min(D, max(0, flow))) / D`, on `flow` (the carry in it), not `flowOwn`. The RMD's spent part
   is priced by bucket (`withdrawRequiredDistributions` returns its stock part): the stock loss comes out of `bal.traditional` first
   and, when that is empty by timing time (the RMD, the reserve's rotation or refill, or a draw emptied it), out of taxable stock,
-  then Roth stock, and is dropped only if no stock balance holds it; it never comes out of a bond bucket (an earlier version carried
+  then Roth stock; it comes out of a bond bucket only when no stock balance holds it (an earlier version always carried
   it into `bondTraditional`, which left the maintained reserve under its target at `'mid'`). The bond part is priced at the bond
   return on `bondTraditional` (a 72(t) amount above the pool after a crash is floored in `withdrawRequiredDistributions` but priced
   here in full; the bond floor bounds it). All of it falls on the pool's accounts pro rata (the RMD owner's slot is not singled out; under the December reading the bridging
   money came from another account at the same household total). The inherited part is charged per account on the inherited ledger
   (`inheritedTimingLoss`, `inherited.js`); a closed account (its deadline year, when the draw is its whole grown balance) cannot
-  take its part, which comes out of `bal.taxable` (where the lump went), floored at 0, and only what even that cannot hold is
-  dropped. Not timed: the reinvested part of `D`, the inherited last-resort draws (`inheritedGrossA/B`, `inheritedRothWithdrawn`:
+  take its part, which comes out of `bal.taxable` (where the lump went), then of the other accounts (next item). **An account a draw
+  emptied (V300, 2026-12-25)** has nothing left to lose its missed growth from. Each balance still stops at 0, because a negative one would
+  earn a return, but what it could not hold is no longer dropped (that flattered every plan in the year an account ran out):
+  `chargeTimingLoss` takes it from the accounts that paid this year, then from the others, in the order of the withdrawals (`LOSS_ORDER`:
+  taxable, traditional, Roth, cash, then the three bond buckets), as if the account had been that much smaller when the draw was
+  made. Like every timing loss it is not income or tax. What no account holds is left in `wd.timingUnplaced`, and `runProjection`
+  goes on as the withdrawals do: the inherited accounts (`inheritedCharge`), then home equity, then the year's `shortfall`. That
+  money was never there to draw, so `uncountDraws` first takes it back out of the row's draws; a dollar not drawn misses no growth either, so
+  each stands for 1 + its rate of the loss. The year's tax stays as settled. At `'end'` nothing changes, to the bit. Canada has no withdrawal
+  timing (its money leaves on December 31), so none of this applies there. Not timed: the reinvested part of `D`, the inherited last-resort draws (`inheritedGrossA/B`, `inheritedRothWithdrawn`:
   `inh.lastResort` is the decedent cap's running counter, not this year's draw per account; a follow-up), Roth conversions, the
   backdoor, the ladder build, trims and refills and the tax part of their sales, home equity. Deposits earn
   `f` of a year: the contributions per account slot through `accountsContribute` (less the backdoor's IRA dollars), the surplus to

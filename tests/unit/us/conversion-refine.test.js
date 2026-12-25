@@ -19,7 +19,8 @@
 // Test (n) forces the lever rule's later branches through ctx.test.refineCheck; test (o) reaches the 'off' branch on household W.
 // "Never worse than refine false" is asserted by `via` (viaRule): unless via is 'off', against the same planning with refine
 // false; with 'off', against the levers-off planning with refine true (the plan then is toggle off's refined plan).
-// Fixtures near the keep margin: W reaches 'off' at about +0.113% (bracketCandidateBetter keeps above 0.1%), measured 2026-12-16.
+// Fixtures near the keep margin: W reaches 'off' at about +0.113% (bracketCandidateBetter keeps above 0.1%), measured 2026-12-16 with
+// conversions from 45; from 46 since V300 (test (o)).
 // A later engine or tax-table change can flip it. To re-find a
 // replacement, `npm run build` then `node tests/conversion_refine.js --sets work --budgets 128`: it lists the working-years
 // households per `via` ('off', 'unrefined', and the kept toggle-off sweeps).
@@ -327,12 +328,13 @@ it('(n) the refineCheck seam: unrefined, and off with no toggle-off sweep kept',
 });
 
 // (o) The 'off' branch, reached by household W (made up; tests/conversion_refine.js's working-years grid, measured 2026-12-16): R's
-// fields with the 401(k) A at $300,000, spending $40,000 and conversions from 45 (A retires at 47, B at 40, IL, Quick). With the mix
+// fields with the 401(k) A at $300,000, spending $40,000 and conversions from 46 (A retires at 47, B at 40, IL, Quick; from 45 until V300, whose charge for the
+// growth an emptied account missed ended the kept sweep there). With the mix
 // on, toggle on's refined plan does not stand against toggle off's refined end and toggle on's unrefined plan does not either, so
 // the plan is toggle off's refined plan: report.sized is toggle off's (the levers-off planning's with refine true, but for the keys
 // toOffReport sets), noConvKept false, the `brackets` entry at the kept bracket is the kept candidate, and the plan's own `apply`
 // run reproduces the kept candidate.
-const W = { ...R, trad401kA: 300000, spending: 40000, rothConvStartAge: 45 };
+const W = { ...R, trad401kA: 300000, spending: 40000, rothConvStartAge: 46 };
 const OWN_KEYS = ['offPass', 'userTried', 'userKept', 'noConvTried', 'noConvKept', 'starts', 'refine'];
 it("(o) household W reaches via 'off': toggle off's refined plan and report", async () => {
   const p = await planned(W, { refine: true });
