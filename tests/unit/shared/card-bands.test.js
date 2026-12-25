@@ -42,12 +42,17 @@ describe('resizeTrack', () => {
   it('takes the stack along and the neighbour gives way', async () => {
     const { resizeTrack } = await load();
     const band = { tracks: [t(0, 1, 'a', 'b'), t(1, 2, 'c')] };
-    expect(resizeTrack({ band, track: band.tracks[0] }, 0, 2)).toStrictEqual([{ id: 'a', c: 0, s: 2 }, { id: 'b', c: 0, s: 2 }, { id: 'c', c: 2, s: 1 }]);
-    expect(resizeTrack({ band, track: band.tracks[1] }, 0, 2)).toBe(null);
+    expect(resizeTrack({ band, track: band.tracks[0] }, 0, 2, 3)).toStrictEqual([{ id: 'a', c: 0, s: 2 }, { id: 'b', c: 0, s: 2 }, { id: 'c', c: 2, s: 1 }]);
+      });
+  it('a neighbour covered whole joins the stack that is left', async () => {
+    const { resizeTrack } = await load();
+    const band = { tracks: [t(0, 1, 'a'), t(1, 1, 'b'), t(2, 1, 'c')] };
+    expect(resizeTrack({ band, track: band.tracks[0] }, 0, 2, 3)).toStrictEqual([{ id: 'a', c: 0, s: 2 }, { id: 'b', c: 2, s: 1 }]);
+    expect(resizeTrack({ band, track: band.tracks[2] }, 1, 2, 3)).toStrictEqual([{ id: 'c', c: 1, s: 2 }, { id: 'b', c: 0, s: 1 }]);
   });
   it('narrower leaves the neighbour as it is', async () => {
     const { resizeTrack } = await load();
     const band = { tracks: [t(0, 2, 'a'), t(2, 1, 'b')] };
-    expect(resizeTrack({ band, track: band.tracks[0] }, 0, 1)).toStrictEqual([{ id: 'a', c: 0, s: 1 }]);
+    expect(resizeTrack({ band, track: band.tracks[0] }, 0, 1, 3)).toStrictEqual([{ id: 'a', c: 0, s: 1 }]);
   });
 });

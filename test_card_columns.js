@@ -49,7 +49,7 @@ async function open(browser, file, { width = 1440, height = 1400, saved } = {}) 
   await page.goto('file://' + plannerPath(file));
   await page.waitForFunction(() => typeof window.__test_cardLayoutSet === 'function');
   if (!saved) await page.evaluate(() => window.__test_openSection(null));
-  await page.waitForFunction(() => window.__test_cardLayout().columns.now > 1);
+  await page.waitForFunction(() => document.querySelector('.content').getBoundingClientRect().width >= 880);
   // The closing panel's column transition: until .content keeps its width for a few frames.
   await page.evaluate(async () => { for (let w = -1, n = 0; n < 12; ) { await new Promise(requestAnimationFrame); const now = document.querySelector('.content').getBoundingClientRect().width; n = now === w ? n + 1 : 0; w = now; } });
   await settle(page);
@@ -185,13 +185,120 @@ async function checkSaved(browser, file) {
   await ctx.close();
 }
 
+// The cases of the review (a drag must change what the mark showed and nothing else), each on a fresh page.
+async function checkReview(browser, file) {
+  const half = (c) => ({ w: 'half', c });
+  const start = async (cards, size) => {
+    const o = await open(browser, file, { saved: { v: 1, section: null, last: 'profile', cards }, height: 2600, ...size });
+    await o.page.evaluate(() => document.querySelector('.metrics-primary').scrollIntoView());
+    await still(o.page);
+    return o;
+  };
+  const end = async ({ ctx, errors }, name) => {
+    ok(`no page errors (${name})`, errors.length === 0, errors);
+    await ctx.close();
+  };
+  const two = { size: { mainChartCard: half(0), moreResultsCard: half(1), timelineTableCard: half(1) } };
+  const grip = (id) => `#${id} .card-grip`;
+  const above = async (page, id, target) => {
+    const b = await box(page, '#' + target);
+    return drag(page, grip(id), b.x + b.w / 2, b.y + 8);
+  };
+
+  // A plain reorder while one column shows (a narrow window, then "1 column") keeps every width and the choice.
+  let o = await start(two, { width: 1440 });
+  await o.page.setViewportSize({ width: 870, height: 2600 });
+  await o.page.waitForFunction(() => window.__test_cardLayout().columns.now === 1 && window.__test_cardLayout().bands.length === 0);
+  await above(o.page, 'timelineTableCard', 'moreResultsCard');
+  let L = await layout(o.page);
+  ok('one column by the window: a drag changes the order only', L.placed.indexOf('timelineTableCard') < L.placed.indexOf('moreResultsCard') && same(L.prefs.size, two.size), L.prefs);
+  await end(o, 'narrow window');
+  o = await start({ ...two, cols: 1 });
+  await above(o.page, 'timelineTableCard', 'moreResultsCard');
+  L = await layout(o.page);
+  ok('"1 column" chosen: a drag changes the order only', L.placed.indexOf('timelineTableCard') < L.placed.indexOf('moreResultsCard') && same(L.prefs.size, two.size) && L.columns.cols === 1 && L.bands.length === 0, L);
+  await end(o, '1 column');
+
+  // A card two columns wide, moved while only two fit, is still two columns wide in the wide window.
+  o = await start({ cols: 3, size: { mainChartCard: { w: 'wide', c: 0 } } });
+  await above(o.page, 'mainChartCard', 'moreResultsCard');
+  L = await layout(o.page);
+  ok('a two-column card moved where two fit keeps its width', L.placed.indexOf('mainChartCard') < L.placed.indexOf('moreResultsCard') && same(L.prefs.size, { mainChartCard: { w: 'wide', c: 0 } }), L.prefs);
+  await end(o, 'wide card');
+
+  // The empty column beside the chart, with another band above that has the same column free.
+  const wide = { width: 1900 };
+  o = await start({ cols: 3, size: { moreResultsCard: half(1), mainChartCard: { w: 'wide', c: 1 } } }, wide);
+  let m = await box(o.page, '#mainChartCard');
+  await drag(o.page, grip('timelineTableCard'), m.x - 200, m.y + m.h / 2);
+  ok('an empty column beside a wide card: in its band, not the one above', same(await stacks(o.page), [['2 / span 1: moreResultsCard'], ['1 / span 1: timelineTableCard', '2 / span 2: mainChartCard']]), await stacks(o.page));
+  await end(o, 'empty column');
+
+  // An edge drawn over a whole neighbouring stack: its cards join the stack that is left.
+  o = await start({ cols: 3, size: { mainChartCard: half(0), moreResultsCard: half(1), timelineTableCard: half(2) } }, wide);
+  const e = await box(o.page, '#mainChartCard .card-edge-right');
+  m = await box(o.page, '#mainChartCard');
+  await drag(o.page, '#mainChartCard .card-edge-right', e.x + m.w, e.y + e.h / 2);
+  ok('an edge drawn over a neighbour: the chart grows in place, the neighbour joins the next stack', same(await stacks(o.page), [['1 / span 2: mainChartCard', '3 / span 1: moreResultsCard timelineTableCard']]), await stacks(o.page));
+  await end(o, 'edge over a neighbour');
+
+  // Beside a stack under a pinned full card: the pinned card is not the neighbour.
+  o = await start({ pinned: ['mainChartCard'], size: { moreResultsCard: half(0) } });
+  m = await box(o.page, '#moreResultsCard');
+  await drag(o.page, grip('timelineTableCard'), m.x + m.w + 200, m.y + m.h / 2);
+  L = await layout(o.page);
+  ok('a drop under a pinned card pins nothing', same(L.prefs.pinned, ['mainChartCard']) && same(await stacks(o.page), [['1 / span 1: moreResultsCard', '2 / span 1: timelineTableCard']]), [L.prefs.pinned, await stacks(o.page)]);
+  await end(o, 'pinned');
+
+  // An open tool still on the shelf as the target: the mark is where the card goes, and at its side the two are together.
+  for (const side of [false, true]) {
+    o = await start({ hidden: ['moreResultsCard'], size: { mainChartCard: { h: 'compact' } } });
+    await o.page.evaluate(() => { document.getElementById('sankeyCard').open = true; });
+    await settle(o.page);
+    await still(o.page);
+    await o.page.evaluate(() => document.getElementById('timelineTableCard').scrollIntoView());
+    await still(o.page);
+    const t = await box(o.page, '#sankeyCard'),
+      shelf = await box(o.page, '.tool-shelf');
+    const mark = await drag(o.page, grip('timelineTableCard'), t.x + (side ? 60 : t.w / 2), t.y + (side ? t.h / 2 : 10), { look: () => box(o.page, '.card-drop-mark') });
+    if (side) ok('at the left side of an open tool: side by side, the tool placed', same(await stacks(o.page), [['1 / span 1: timelineTableCard', '2 / span 1: sankeyCard']]) && (await layout(o.page)).shelves.length === 1, await stacks(o.page));
+    else ok('above an open tool: the mark is above the shelf, where the card goes', mark.y < shelf.y && (await layout(o.page)).shelves.length === 1 && (await o.page.evaluate(() => document.querySelector('.tool-shelf').previousElementSibling.id)) === 'timelineTableCard', { mark, shelf });
+    await end(o, 'open tool');
+  }
+
+  // A conditional chart that appears in a column is drawn at the column's width.
+  o = await open(browser, file);
+  await set(o.page, 'setColumns', 2);
+  await o.page.evaluate(() => {
+    window.__test_openSection('scenarios');
+    document.getElementById('scenarioName').value = 'A';
+    document.getElementById('saveScenarioBtn').click();
+  });
+  await o.page.waitForTimeout(500); // the panel's column transition and the render at its end, which would hide the fault
+  await o.page.evaluate(() => { const el = document.querySelector('[data-compare]'); el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); });
+  await o.page.evaluate(() => new Promise((done) => setTimeout(done, 100)));
+  const c = await o.page.evaluate(() => { const el = document.getElementById('overlayChart'); return { drawn: el.width, shown: el.getBoundingClientRect().width * Math.min(2, devicePixelRatio), column: !!el.closest('.card-col') }; });
+  ok('a scenario overlay that appears in a column is drawn at its width', c.column && Math.abs(c.drawn - c.shown) <= 1, c);
+  await end(o, 'overlay');
+
+  // A finger does not resize: the edges are the mouse's.
+  o = await start(two);
+  const h0 = (await box(o.page, '#mainChartCard .chart-wrap')).h;
+  const moved = await o.page.evaluate(() => {
+    const low = document.querySelector('#mainChartCard .card-edge-low'), r = low.getBoundingClientRect();
+    const send = (type, y) => low.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'touch', pointerId: 5, button: 0, clientX: r.x + 50, clientY: y }));
+    return !send('pointerdown', r.y);
+  }).catch((err) => String(err));
+  ok('a touch on an edge starts nothing', moved === false && (await box(o.page, '#mainChartCard .chart-wrap')).h === h0, moved);
+  await o.ctx.close();
+}
+
 (async () => {
   const browser = await chromium.launch();
   for (const file of ['Planner_US.html', 'Planner_Canada.html']) {
     console.log(file);
-    await checkMouse(browser, file);
-    await checkButtons(browser, file);
-    await checkSaved(browser, file);
+    const only = process.argv[2]; // one group: node ... test_card_columns.js Review
+    for (const check of [checkMouse, checkButtons, checkSaved, checkReview]) if (!only || check.name === 'check' + only) await check(browser, file);
   }
   await browser.close();
   console.log(`\n${pass} passed, ${fail} failed`);

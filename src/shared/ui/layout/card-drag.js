@@ -1,6 +1,6 @@
 // Moving and resizing the result cards with the mouse: the header grip, the edges, and the grip's arrow keys
 
-import { CHART_H, canMoveCard, cardEntries, cardPlan, columnsNow, dragColumns, dropCard, isCardDisplayed, moveCard, moveCardSideways, returnToShelf, setCardSize, setCardSpan } from './card-layout.js';
+import { CHART_H, canMoveCard, cardEntries, cardPlan, cardPrefs, columnsNow, dragColumns, dropCard, isCardDisplayed, moveCard, moveCardSideways, returnToShelf, setCardSize, setCardSpan, shelfRun } from './card-layout.js';
 import { isPhone } from './phone-only.js';
 import { trackOf } from './card-bands.js';
 
@@ -57,11 +57,12 @@ import { trackOf } from './card-bands.js';
       across = (t) => x >= t.r.left - GAP / 2 && x <= t.r.right + GAP / 2;
     // The columns of the card dropped above or below `t`, not in a stack: its own width, under the pointer when it is narrow.
     const keep = () => (own.s >= cols ? { c: 0, s: cols } : { c: Math.min(pointed, cols - own.s), s: own.s });
-    const edge = (t, after, span) => ({
-      plan: { target: t.id, after, ...span },
-      box: { ...columnBox(span.c, span.s, cols), top: after ? t.r.bottom + GAP / 2 - 2 : t.r.top - GAP / 2 - 2, height: 4 },
-      line: true,
-    });
+    // The line where it goes: at the target's edge, or, for a tool on the shelf, at that of the shelf with its open tools.
+    const edge = (t, after, span) => {
+      const group = targets.filter((k) => k === t || shelfRun(t.id).includes(k.id)).map((k) => k.r);
+      const top = after ? Math.max(...group.map((r) => r.bottom)) + GAP / 2 : Math.min(...group.map((r) => r.top)) - GAP / 2;
+      return { plan: { target: t.id, after, ...span }, box: { ...columnBox(span.c, span.s, cols), top: top - 2, height: 4 }, line: true };
+    };
 
     const over = targets.find((t) => across(t) && y >= t.r.top && y <= t.r.bottom);
     if (over) {
@@ -80,14 +81,19 @@ import { trackOf } from './card-bands.js';
     }
     // Between cards, or in the empty part of a column: after the lowest card above the pointer in this column.
     const above = targets.filter((t) => across(t) && t.r.bottom < y).sort((a, b) => b.r.bottom - a.r.bottom)[0];
-    const band = [...content().querySelectorAll(':scope > .card-band')].map((el) => el.getBoundingClientRect()).find((r) => y >= r.top && y <= r.bottom);
-    if (band && cols > 1) {
-      const span = above?.at && above.r.top >= band.top - 1 ? { c: above.at.c, s: above.at.s } : { c: pointed, s: 1 };
-      const top = above?.at && above.r.top >= band.top - 1 ? above.r.bottom + GAP : band.top;
-      const box = { ...columnBox(span.c, span.s, cols), top, height: Math.max(40, band.bottom - top) };
-      if (above) return { plan: { target: above.id, after: true, ...span }, box };
-      const first = targets.filter((t) => t.r.top >= band.top - 1).sort((a, b) => a.r.top - b.r.top)[0];
-      return first ? { plan: { target: first.id, after: false, ...span }, box } : { plan: { target: id, after: false, ...span }, box };
+    const bandEl = [...content().querySelectorAll(':scope > .card-band')].find((el) => { const r = el.getBoundingClientRect(); return y >= r.top && y <= r.bottom; });
+    if (bandEl && cols > 1) {
+      const r = bandEl.getBoundingClientRect(),
+        ids = [...bandEl.querySelectorAll('.result-card')].map((el) => el.id),
+        stacked = above && ids.includes(above.id) ? above : null;
+      const span = stacked ? { c: stacked.at.c, s: stacked.at.s } : pointed >= own.c && pointed < own.c + own.s && ids.includes(id) ? own : { c: pointed, s: 1 };
+      const top = stacked ? stacked.r.bottom + GAP : r.top;
+      // In an empty column the target is a card of this band, never one before it (whose band could take the card in), and one
+      // that is pinned, or not, as the dragged card is where there is a choice.
+      const others = ids.filter((k) => k !== id),
+        isPinned = (k) => cardPrefs.pinned.includes(k);
+      const target = stacked?.id ?? others.find((k) => isPinned(k) === isPinned(id)) ?? others[0] ?? id;
+      return { plan: { target, after: true, ...span }, box: { ...columnBox(span.c, span.s, cols), top, height: Math.max(40, r.bottom - top) } };
     }
     if (above) return edge(above, true, keep());
     const below = targets.filter((t) => across(t) && t.r.top > y).sort((a, b) => a.r.top - b.r.top)[0];
@@ -187,7 +193,7 @@ import { trackOf } from './card-bands.js';
   // The left or right edge: the nearest column line, at least one column wide.
   function startWidth(ev, e, handle, side) {
     const cols = dragColumns();
-    if (cols < 2) return;
+    if (cols < 2 || ev.pointerType === 'touch') return;
     let next = null;
     follow(ev, handle, {
       move(x) {
@@ -209,6 +215,7 @@ import { trackOf } from './card-bands.js';
   }
   // A chart card's bottom edge: the chart's height follows the pointer (its canvas stretches) and is drawn anew at the end.
   function startHeight(ev, e, handle) {
+    if (ev.pointerType === 'touch') return;
     const wrap = e.el.querySelector('.chart-wrap'),
       // The pointer's distance below the chart's bottom: the height is read from the chart's top on the screen, so a scroll
       // during the drag cannot add to it.

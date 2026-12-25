@@ -201,7 +201,7 @@ import { render } from '#country/ui/seam-render';
         pin.title = on ? `Unpin ${e.title}` : `Pin ${e.title} to the top`;
       }
     }
-    document.querySelector('.content')?.classList.toggle('cards-three', cardPrefs.cols === 3);
+    document.querySelector('.content')?.classList.toggle('cards-three', chosenColumns() === 3);
     syncMoveButtons();
   }
   // The ↑ ↓ beside the pins: a pinned card carries the class `card-movable` while two or more pinned cards are displayed (the
@@ -356,7 +356,7 @@ import { render } from '#country/ui/seam-render';
     cardPrefs.size = size;
   }
   // Before a card is put somewhere by hand: every narrow card whose column followed from the order keeps the one it has now, so
-  // only the card that is moved moves. One column chosen gives way to the columns the move needs.
+  // only the card that is moved moves.
   function holdColumns() {
     for (const band of lastPlan) {
       for (const t of band.tracks ?? []) {
@@ -366,6 +366,10 @@ import { render } from '#country/ui/seam-render';
         }
       }
     }
+  }
+  // One column chosen gives way to an arrangement that needs more: a drop at a card's side, an edge, ← and →.
+  function wantColumns() {
+    holdColumns();
     if (cardPrefs.cols === 1) cardPrefs.cols = null;
   }
   // Gives a card the columns [c, c + s) of dragColumns() (its edge dragged). The cards stacked with it go along and a
@@ -375,8 +379,8 @@ import { render } from '#country/ui/seam-render';
     if (!entryOf(id) || !cardPrefs || cols < 2) return false;
     const at = columnsNow() > 1 ? trackOf(lastPlan, id) : null;
     if (at ? at.track.c === c && at.track.s === s : s >= cols) return false;
-    holdColumns();
-    const moves = at && s < cols ? resizeTrack(at, c, s) : null;
+    wantColumns();
+    const moves = at && s < cols ? resizeTrack(at, c, s, cols) : null;
     for (const m of moves ?? [{ id, c, s }]) writeSpan(m.id, m.c, m.s, cols);
     commitCardPrefs();
     render();
@@ -390,14 +394,14 @@ import { render } from '#country/ui/seam-render';
       s = at ? at.track.s : 1,
       c = at ? at.track.c + dir : dir < 0 ? 0 : cols - 1;
     if (c < 0 || c + s > cols) return false;
-    holdColumns();
+    wantColumns();
     writeSpan(id, c, s, cols);
     commitCardPrefs();
     render();
     return true;
   }
   // The unpinned cards around `id` that share its tool shelf (a run of `order`), or only itself for a card off the shelf.
-  function shelfRun(id) {
+  export function shelfRun(id) {
     const list = cardPrefs.order.filter((x) => !cardPrefs.pinned.includes(x)),
       onShelf = (x) => entryOf(x).shelf && !offShelf(x);
     let from = list.indexOf(id),
@@ -409,13 +413,28 @@ import { render } from '#country/ui/seam-render';
   }
   // Drops a card: before or after the card `target` (among the pinned ones when that is pinned; past a whole shelf when it is on
   // one), at the columns [c, c + s) of dragColumns(); `split` ({ c, s }) is what the target keeps when the card is dropped at its
-  // side. A tool dropped on the page is `placed`: it stays there, open or closed, until it goes back to the shelf.
+  // side. A card that keeps the columns it is shown at keeps its saved width: a move in a narrower window is a change of order only.
+  // A tool dropped on the page, or with a card dropped at its side, is `placed`: it stays there, open or closed, until it goes
+  // back to the shelf.
   export function dropCard(id, { target, after, c, s, split }) {
     const e = entryOf(id),
       cols = dragColumns();
     if (!e || !cardPrefs || !entryOf(target)) return;
-    holdColumns();
+    const at = columnsNow() > 1 ? trackOf(lastPlan, id)?.track : null,
+      stays = at ? at.c === c && at.s === s : s >= cols;
+    if (split) wantColumns();
+    else holdColumns();
     if (target !== id) {
+      if (split && entryOf(target).shelf && !offShelf(target)) {
+        // An open tool stands after its shelf's tiles: it leaves the run there, or the two would not be neighbours.
+        const last = shelfRun(target).at(-1);
+        if (last !== target) {
+          const order = cardPrefs.order.filter((x) => x !== target);
+          order.splice(order.indexOf(last) + 1, 0, target);
+          cardPrefs.order = order;
+        }
+        cardPrefs.placed.add(target);
+      }
       const run = shelfRun(target).filter((x) => x !== id),
         beside = after ? run[run.length - 1] : run[0];
       const toPinned = cardPrefs.pinned.includes(target);
@@ -427,7 +446,7 @@ import { render } from '#country/ui/seam-render';
       if (split) writeSpan(target, split.c, split.s, cols);
     }
     if (e.shelf && !cardPrefs.pinned.includes(id)) cardPrefs.placed.add(id);
-    writeSpan(id, c, s, cols);
+    if (!stays) writeSpan(id, c, s, cols);
     commitCardPrefs();
     render();
   }
@@ -461,7 +480,7 @@ import { render } from '#country/ui/seam-render';
     3: { mainChartCard: 0, overlayCard: 0, scenarioCompareCard: 1, moreResultsCard: 1, timelineTableCard: 2 },
   };
   export function setColumns(n) {
-    if (!cardPrefs || ![1, 2, 3].includes(n) || (n === chosenColumns() && n !== 1)) return;
+    if (!cardPrefs || ![1, 2, 3].includes(n) || (n === chosenColumns() && (n > 1 || cardPrefs.cols !== 3))) return;
     cardPrefs.cols = n === 3 || (n === 1 && Object.values(cardPrefs.size).some((z) => z.w)) ? n : null;
     if (n > 1) {
       const narrow = Object.values(cardPrefs.size).filter((z) => z.w);
@@ -889,7 +908,14 @@ import { render } from '#country/ui/seam-render';
       let seen = shownNow();
       const watch = new MutationObserver(() => {
         const now = shownNow();
-        if (now !== seen && columnsNow() > 1 && chosenColumns() > 1) placeCards();
+        if (now !== seen && columnsNow() > 1 && chosenColumns() > 1) {
+          placeCards();
+          // One that appeared was drawn before it had its column's width.
+          if (cardEntries().some((e, i) => now[i] === '1' && seen[i] === '0' && trackOf(lastPlan, e.id))) {
+            seen = now;
+            render();
+          }
+        }
         seen = now;
         syncMoveButtons();
       });

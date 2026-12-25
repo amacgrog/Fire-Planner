@@ -64,16 +64,18 @@
     }
     return null;
   }
-  // The new places after a card in a track takes the columns [c, c + s): every card of its track goes with it, and a
-  // neighbouring track it now covers in part gives those columns up. Returns [{ id, c, s }], or null when a neighbour would
-  // be left with none.
-  export function resizeTrack({ band, track }, c, s) {
-    const out = track.ids.map((id) => ({ id, c, s }));
+  // The new places after a card in a track takes the columns [c, c + s) of `cols` (s < cols): every card of its track goes with
+  // it, and a track it now covers gives those columns up. One covered whole goes to the columns left beside it, where its cards
+  // join the stack there. Returns [{ id, c, s }], the cards whose place changes.
+  export function resizeTrack({ band, track }, c, s, cols) {
+    const out = track.ids.map((id) => ({ id, c, s })),
+      end = c + s;
     for (const t of band.tracks) {
-      if (t === track || c >= t.c + t.s || t.c >= c + s) continue;
-      const from = t.c > track.c ? c + s : t.c,
-        to = t.c > track.c ? t.c + t.s : c;
-      if (to <= from) return null;
+      const tEnd = t.c + t.s;
+      if (t === track || c >= tEnd || t.c >= end) continue;
+      let from = t.c > track.c ? end : t.c,
+        to = t.c > track.c ? tEnd : c;
+      if (to <= from) [from, to] = end < cols ? [end, cols] : [0, c];
       for (const id of t.ids) out.push({ id, c: from, s: to - from });
     }
     return out;

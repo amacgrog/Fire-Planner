@@ -493,7 +493,8 @@
       .card-edge-low::after{top:4px;height:4px;left:calc(50% - 28px);width:56px}
       .content:not(.cards-wide):not(.cards-can-split) .card-edge:is(.card-edge-left,.card-edge-right){display:none}
       details.result-card:not([open])>:is(.card-grip,.card-edge),.chart-expanded :is(.card-grip,.card-edge){display:none}
-      @media(hover:none){.card-grip{opacity:1}}
+      /* The edges are the mouse's: unseen under a finger, they would turn a scroll into a resize. */
+      @media(hover:none){.card-grip{opacity:1}.card-edge{display:none!important}}
     }
     .result-card.is-dragged{opacity:.45}
     .card-drop-mark{position:fixed;z-index:12;pointer-events:none;box-sizing:border-box;border:2px dashed var(--blue);border-radius:18px;background:color-mix(in srgb,var(--blue) 12%,transparent)}

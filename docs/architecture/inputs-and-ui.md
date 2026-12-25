@@ -978,7 +978,7 @@ so a layout without them is byte for byte what it was, and an old Half card stil
 cards into full-width cards and bands; a band has tracks (`c`, span `s`), each a stack. `placeCards()` makes a `.card-band` grid holding one
 `.card-col` per track, so stacks grow independently and nothing is measured. **With every card full, or one column, there is no wrapper**:
 the cards are direct children of `.content`, as before. A card that is not displayed (`hidden`, user-hidden) never splits a band; the
-`hidden` observer in `wireCardLayout()` places the cards again when one comes or goes. A result card's parent is therefore
+`hidden` observer in `wireCardLayout()` places the cards again when one comes or goes, and renders when one that came is in a column (it was drawn before it had that width). A result card's parent is therefore
 `.content`, `.card-col` or `.tool-shelf`: never select `.content > .result-card`.
 
 **How many columns.** `fitCols` from `.content`'s width: 2 from 880 px, 3 from 1,350 px (`TWO_MIN`, `THREE_MIN`); `columnsNow()` is the lesser of it and
@@ -990,8 +990,10 @@ renders once if a narrow card is displayed. `syncCardsWideNow()` does the first 
 
 **The setters.** `setColumns(n)` (the Layout list's buttons: 1 keeps the arrangement for later; 2 and 3 keep one that reaches the last
 column, else lay out `READY_MADE`), `dropCard`, `setCardSpan` (an edge: the whole stack goes along and the neighbouring stack gives way,
-`resizeTrack()`), `moveCardSideways`, `returnToShelf`. Each first calls `holdColumns()`, which writes the current column of every narrow card
-that has none, so only the moved card moves. `moveCard` passes over cards of the band's other stacks. A tool dropped on the page is
+`resizeTrack()`; one it covers whole joins the stack that is left), `moveCardSideways`, `returnToShelf`. Each first calls `holdColumns()`,
+which writes the current column of every narrow card that has none, so only the moved card moves; `wantColumns()` also gives up "1 column"
+where the move needs more. `dropCard` writes no width for a card that keeps the columns it is shown at, so a move in a narrow window is a
+change of order only. `moveCard` passes over cards of the band's other stacks. A tool dropped on the page is
 `placed` (`offShelf()`): it keeps its place open or closed; the phone ignores `placed` and keeps the tool in Explore.
 
 **The mouse** (`src/shared/ui/layout/card-drag.js`, `wireCardDrag()`, right after `wireCardLayout()`): a `.card-grip` in each head and `.card-edge`
@@ -999,7 +1001,7 @@ handles, above 820 px only. A drag moves nothing: a fixed mark shows the place, 
 changes nothing. `findDrop()` holds the rules (left or right third of a full card: side by side; a stacked card: above or below in its
 stack; the empty part of a band: one column there; the shelf: back to it). The chart's height is read from its top on the screen, and
 `html.card-dragging` switches scroll anchoring off: with it, a growing chart scrolls the page, which grew the chart again. The
-handles are mouse-only (`aria-hidden`); the grip's arrow keys and the Layout list are the keyboard's way.
+handles are mouse-only (`aria-hidden`, not displayed without hover, a touch ignored); the grip's arrow keys and the Layout list are the keyboard's way.
 
 **Charts.** A canvas is drawn at least 600 px wide, squeezed to fit, except in a column, where it is drawn at its own width
 (`canvasWidth()`, `src/shared/ui/charts/canvas-width.js`). The Cash flow diagram keeps its 660 px minimum and scrolls sideways in a narrow column.
