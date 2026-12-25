@@ -40,6 +40,12 @@ import { parseMoney } from '../format/money-text.js';
   };
   const storedLimit = (key) => STORED_LIMITS[key] || FIELD_LIMITS[key] || (/Pct|Ratio/.test(key) ? SHARE : { min: 0, max: MONEY_MAX });
 
+  // Whether a number the assistant sends for `key` is one its box would take.
+  export function numberInLimits(key, v) {
+    const limit = FIELD_LIMITS[key] || storedLimit(key);
+    return v >= limit.min && v <= limit.max;
+  }
+
   // Why a typed box's text cannot be used, as the end of a sentence, or '' when it can. `money`: a dollar box (empty reads as $0).
   export function typedProblem(limit, text, { money = false } = {}) {
     const blank = String(text).trim() === '';
@@ -51,7 +57,7 @@ import { parseMoney } from '../format/money-text.js';
   }
 
   // Repairs the numbers of `s` (a raw plan already merged over `defaults`), in place: every key whose default is a number. Text
-  // that reads as a number or as dollars ("$90,000") becomes it; anything else takes the default; a number outside its limits takes
+  // that reads as a number, or in a dollar box as dollars ("$90,000"), becomes it; anything else takes the default; a number outside its limits takes
   // the nearest one, a loan term in months its years, and any other term the default. Each change of meaning is pushed on `problems` as
   // { key, was, now }, for the note the person sees.
   export function repairNumbers(s, raw, defaults, problems = []) {
@@ -71,15 +77,18 @@ import { parseMoney } from '../format/money-text.js';
       // An amount or share saved as null (how JSON writes a number that was not one) is 0, never the example's; a calendar year and the bond reserve's
       // settings take the default.
       let v = typeof was === 'number' ? was : was === null && !FIELD_LIMITS[key] && !STORED_LIMITS[key] && !/Year$|^bond/.test(key) ? 0 : NaN;
-      if (typeof was === 'string') v = was.trim() === '' ? NaN : Number.isFinite(Number(was)) ? Number(was) : /\d/.test(was) && /^[\s$\d.,kKmM]+$/.test(was) ? parseMoney(was) : NaN;
+      if (typeof was === 'string') v = was.trim() === '' ? NaN : Number.isFinite(Number(was)) ? Number(was) : !limit.unit && /\d/.test(was) && /^[\s$\d.,kKmM]+$/.test(was) ? parseMoney(was) : NaN;
       if (Number.isFinite(v) && v >= limit.min && v <= limit.max) {
         s[key] = v;
         continue;
       }
+      // An emptied box used to store 0: for an age that means "from now", as the lowest age does, and the term of a home nobody plans to
+      // buy is not read. Nothing the person had changes, so nothing is said.
+      const silent = v === 0 && (limit === AGE || (key === 'buyTerm' && s.tenure !== 'rentThenBuy'));
       if (!Number.isFinite(v)) s[key] = fallback;
       else if (limit.term) s[key] = v / 12 >= 1 && v / 12 <= limit.max ? v / 12 : fallback;
       else s[key] = Math.min(limit.max, Math.max(limit.min, v));
-      problems.push({ key, was, now: s[key] });
+      if (!silent) problems.push({ key, was, now: s[key] });
     }
     return problems;
   }

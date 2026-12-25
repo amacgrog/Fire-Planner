@@ -68,6 +68,7 @@ async function run(browser, file) {
   assert.strictEqual(await state('ageA'), age, `${file}: wizard age`);
   assert.strictEqual(await page.locator('#wizardAgeA').inputValue(), String(age), `${file}: the wizard box shows the age in use`);
   assert(/can't be empty/.test(await note('wizardAgeA').textContent()), `${file}: wizard note`);
+  assert(!(await state('dismissedEstimates')).includes('ageA'), `${file}: a refused entry confirms nothing`);
   assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, `${file}: no overflow at 390`);
   await context.close();
 
@@ -91,12 +92,13 @@ async function run(browser, file) {
     context = await browser.newContext({ viewport });
     page = await open(context);
     const text = await send({ name: 'Mine <b>', state: { spending: 77777, ageA: 'forty', incomeA: '$90,000' } });
-    assert(/^Opened "Mine <b>" from your file\./.test(text) && /starting age: the file had "forty", now 48\./.test(text), `${file}: opened: ${text}`);
+    assert(/^Opened "Mine <b>" from your file\./.test(text) && /starting age: it was "forty", now 48\./.test(text), `${file}: opened: ${text}`);
     assert.deepStrictEqual([await state('spending'), await state('ageA'), await state('incomeA')], [77777, 48, 90000], `${file}: the plan is on screen`);
     assert.strictEqual(await banner(), false, `${file}: the example banner goes`);
     assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, `${file}: no overflow with the note`);
     await page.locator('#undoToast button').first().click();
     assert.strictEqual(await state('spending'), 60000, `${file}: Undo goes back`);
+    assert.strictEqual(await page.locator('#planNote').count(), 0, `${file}: and the note about the file goes`);
     // now a person's plan: an import is only added, and offers to open
     assert(/The plan on screen is unchanged/.test(await send({ name: 'Two', state: { spending: 50000 } })), `${file}: added only`);
     assert.strictEqual(await state('spending'), 60000, `${file}: not opened by itself`);

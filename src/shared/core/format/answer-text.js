@@ -155,8 +155,9 @@ import { compact, money } from './numbers.js';
           const age = partner === 'B' ? `A's age ${v.depletedAge}` : `B's age ${v.depletedAge - base.ageA + base.ageB}`;
           return `${head} Short, the money runs out at ${age}.`;
         }
-        if (v.guardrails) return `${head} ${capital(v.word)}, guardrails cut spending by up to ${v.cutPct}%.`;
-        return `${head} ${capital(v.word)}, about ${compact(v.shown)} a year of room${(v.homeDrawAge ?? null) !== null ? ", but only by spending your home's value" : ''}.`;
+        const byHome = (v.homeDrawAge ?? null) !== null ? ", but only by spending your home's value" : '';
+        if (v.guardrails) return `${head} ${capital(v.word)}, guardrails cut spending by up to ${v.cutPct}%${byHome}.`;
+        return `${head} ${capital(v.word)}, about ${compact(v.shown)} a year of room${byHome}.`;
       })
       .join(' ');
   }

@@ -13,7 +13,7 @@ import { syncPanelMaxHeight } from '../layout/layout-metrics.js';
         name = field ? fieldName(key) : key,
         money = document.getElementById(key)?.classList.contains('money'),
         show = (v) => (typeof v !== 'number' ? (v === null || v === '' ? 'nothing' : `"${String(typeof v === 'object' ? 'data' : v).slice(0, 30)}"`) : money ? moneyText(v) : String(v));
-      return `${name}: the file had ${show(was)}, now ${show(now)}.`;
+      return `${name}: it was ${show(was)}, now ${show(now)}.`;
     });
   }
   // Shows (or replaces) the note; `action` { label, run } adds a button. Every text is set as text, since names come from a file.

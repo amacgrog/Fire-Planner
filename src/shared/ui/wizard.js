@@ -11,7 +11,7 @@ import { movePreview } from './plans/move-preview-snapshot.js';
 import { dismissFirstRunBanner } from './plans/saved-plan.js';
 import { resetSetupFeatures, setGoal } from './results/guidance.js';
 import { currentMarketScenarioText } from './results/market-scenario-banner.js';
-import { isExampleValue } from '../core/inputs/example-values.js';
+import { EXAMPLE_GROUPS, isExampleValue } from '../core/inputs/example-values.js';
 import { dismissEstimateField } from './inputs/estimate-badges.js';
 import { copyNote } from './inputs/field-note.js';
 import { defaults } from '#country/core/seam-defaults';
@@ -152,8 +152,8 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
         const note = real.parentNode.querySelector(`:scope > .field-note[data-for="${real.id}"]`);
         if (note) wizardEl.value = real.value;
         copyNote(wizardEl, note);
-        // The example's own value, chosen on purpose, is the person's answer.
-        if (isExampleValue(state, real.id) && dismissEstimateField(real.id)) render();
+        // The example's own value, chosen on purpose (not left by a refused entry), is the person's answer.
+        if (!note && EXAMPLE_GROUPS.some((g) => g.ids.includes(real.id)) && isExampleValue(state, real.id) && dismissEstimateField(real.id)) render();
         syncWizardChoices();
       });
     });

@@ -143,8 +143,8 @@ import { stateContextFor } from './state-context.js';
         : `Held up in ${successPercent(verdictHistRate)}% of ${verdictHistTotal} past starting years (${verdictHistSpan}) · <button type="button" class="link-btn" data-verdict-action="bad-years">see the bad ones</button>`;
   }
 
-  // Builds (or removes) #planVerdictGauge: a bar from $0 to 1.15 times the most the plan supports, green to 90% of it, amber to
-  // it, red beyond, with a marker at today's spending. It applies to a plan that lasts with room to spend, or one that runs out
+  // Builds (or removes) #planVerdictGauge: a bar from $0 to 1.15 times the most the plan supports, green to 90% of it (or to the
+  // most that never spends the home, when that is less: past it the word is Tight), amber to it, red beyond, with a marker at today's spending. It applies to a plan that lasts with room to spend, or one that runs out
   // with a cut that fixes it (the marker then sits in the red, past the most), with no guardrails and no spending tiers (a tier
   // replaces the base spending the marker shows).
   function paintVerdictGauge() {
@@ -156,14 +156,15 @@ import { stateContextFor } from './state-context.js';
       gaugeHover = false;
       return;
     }
+    const green = Math.max(0, v.withoutHome === undefined ? 0.9 * most : Math.min(0.9 * most, v.withoutHome === null ? 0 : v.spending + v.withoutHome));
     const axis = 1.15 * Math.max(most, v.spending);
     const at = (n) => `${((n / axis) * 100).toFixed(2)}%`;
     const gauge = document.createElement('div');
     gauge.id = 'planVerdictGauge';
     gauge.className = 'verdict-gauge';
     gauge.innerHTML =
-      `<div class="gauge-bar" style="background:linear-gradient(to right,var(--green) 0,var(--green) ${at(0.9 * most)},` +
-      `var(--amber) ${at(0.9 * most)},var(--amber) ${at(most)},var(--red) ${at(most)},var(--red) 100%)">` +
+      `<div class="gauge-bar" style="background:linear-gradient(to right,var(--green) 0,var(--green) ${at(green)},` +
+      `var(--amber) ${at(green)},var(--amber) ${at(most)},var(--red) ${at(most)},var(--red) 100%)">` +
       `<span class="gauge-marker" style="left:${at(v.spending)}"></span></div>` +
       `<div class="gauge-labels"><span>$0</span>` +
       // The labels read left to right as the bar does: today's spending is past the most when the money runs out.

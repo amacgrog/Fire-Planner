@@ -72,3 +72,29 @@ it('readPlanFile: a plan, a list, the other country, and files that are no plan'
   const foreign = isUS ? { cppMonthlyA: 1, ageA: 50 } : { ssMonthlyA: 1, ageA: 50 };
   expect(read(foreign).error).toBe(isUS ? 'That file is a Canadian plan. Open it in the Canadian planner.' : 'That file is a US plan. Open it in the US planner.');
 });
+
+it('an emptied box of an older save (0) says nothing when it changes nothing', async () => {
+  const w = await world();
+  const { normalizeState } = await w.load(isUS ? 'us/ui/inputs/normalize-state.js' : 'canada/core/inputs/normalize-state.js');
+  const run = (raw) => {
+    const problems = [];
+    const s = normalizeState(raw, { problems });
+    return [s, problems.map((p) => p.key)];
+  };
+  const [quiet, none] = run({ pensionStartAgeA: 0, ltcAgeB: 0, marriageAgeA: 0, buyTerm: 0, tenure: 'own' });
+  expect(none).toStrictEqual([]);
+  expect(quiet.pensionStartAgeA).toBe(18);
+  expect(run({ buyTerm: 0, tenure: 'rentThenBuy' })[1]).toStrictEqual(['buyTerm']);
+  // A rate is never read as dollars: "2,5" is not 25%.
+  const [rate, told] = run({ inflation: '2,5' });
+  expect(rate.inflation).toBe(run({})[0].inflation);
+  expect(told).toStrictEqual(['inflation']);
+});
+
+it('the assistant is held to the limits of the boxes', async () => {
+  const w = await world();
+  const { numberInLimits } = await w.load('shared/core/inputs/field-limits.js');
+  const T = [['ageA', 5, false], ['ageA', 40, true], ['spending', -100, false], ['spending', 0, true], ['mortgageYears', 360, false],
+    ['returnRate', 500, false], ['returnRate', -3, true], ['incomeA', 2e9, false]];
+  for (const [key, v, ok] of T) expect(numberInLimits(key, v), `${key} ${v}`).toBe(ok);
+});

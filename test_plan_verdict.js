@@ -114,6 +114,13 @@ async function run(browser, file) {
   if (!v0.atCap && !v0.guardrails && v0.shown > 0) {
     assert(/more a year \(today's dollars\), or about \$[\d.]+K? and keep your home\./.test(await text()), file + ': room with and without the home: ' + (await text()));
     assert.strictEqual(await page.locator('#lastsLabel').textContent(), 'Investments last through', file + ': tile label');
+    // Just under the edge the plan still needs the home: the gauge's green ends at the most that keeps it, left of today's spending.
+    await setField('spending', v0.spending + v0.room - 2000);
+    const g = await page.evaluate(() => {
+      const el = document.getElementById('planVerdictGauge');
+      return { home: window.__test_planVerdict().homeDrawAge, green: parseFloat(/var\(--green\) ([\d.]+)%/.exec(el.innerHTML)[1]), you: parseFloat(el.querySelector('.gauge-marker').style.left) };
+    });
+    assert(g.home !== null && g.green < g.you, file + ': the gauge is not green at a spending that needs the home: ' + JSON.stringify(g));
     await setField('spending', v0.spending + v0.room);
     const run = await page.evaluate(() => { const s = window.__test_planVerdict(); return { home: s.homeDrawAge, gone: s.depletedAge, end: window.fireProjectionRows.at(-1).investable, age: window.__test_getState().ageA, ageB: window.__test_getState().ageB }; });
     assert(run.gone === null && run.home !== null && run.end < 1, file + ': the edge plan ends on the home: ' + JSON.stringify(run));
