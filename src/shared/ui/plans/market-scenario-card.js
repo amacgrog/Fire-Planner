@@ -12,6 +12,7 @@ import { movePreview } from './move-preview-snapshot.js';
 import { storage, storageKey } from './storage.js';
 import { renderMarketScenarioPreview, wireMarketScenarioPreview } from '../results/market-scenario-preview.js';
 import { MS_PORTFOLIO_TIP } from '#country/ui/seam-MS_PORTFOLIO_TIP';
+import { MS_SPELL_OWN_RATES } from '#country/ui/seam-MS_SPELL_OWN_RATES';
 import { render } from '#country/ui/seam-render';
 
   // The open crash row (an index into the settings' rows), never saved: the first row opens on load. The one field editor sits under it.
@@ -284,6 +285,7 @@ import { render } from '#country/ui/seam-render';
     openCrash = 0;
     editorEl = $('msCrashEditor');
     $('msPortfolioTip').dataset.tip = MS_PORTFOLIO_TIP;
+    $('msSpellOwnRates').textContent = MS_SPELL_OWN_RATES;
     $('msCrashList').addEventListener('click', onCrashListClick);
     $('msAddCrash').addEventListener('click', () => {
       if (cardCrashCount(cardSettings) + 1 > MAX_CRASHES) return;

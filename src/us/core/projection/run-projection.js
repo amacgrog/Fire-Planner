@@ -9,7 +9,7 @@ import { guardrailSpendingMultiplier, newGuardrails, recordGuardrailWithdrawal }
 import { pensionIncome } from '../../../shared/core/income/pension-income.js';
 import { sweepExcessCash } from '../../../shared/core/withdrawals/draws.js';
 import { newRunContext } from '../../../shared/core/projection/run-context.js';
-import { getBondYears, getBondGlideYears, getBondDrawdownPct, getBondCapPct, bondSizingNet, getBridgeYears, bridgeOverAt, medicalGrowth, homeGrowthForYear } from '../../../shared/core/projection/year-factors.js';
+import { getBondYears, getBondGlideYears, getBondDrawdownPct, getBondCapPct, bondSizingNet, getBridgeYears, bridgeOverAt, medicalGrowth, homeGrowthForYear, priceRatioFor } from '../../../shared/core/projection/year-factors.js';
 import { guaranteedIncomeAt, fillReserveWindow, netReserveTarget } from '../withdrawals/reserve-size.js';
 import { runSourceFor, pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { MAGI_ITER_MAX, MAGI_ITER_TOL, PREMIUM_SAME_TOL } from './engine-state.js';
@@ -591,7 +591,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       // Step 5: the net target's window for this year (a year-top const every pass reads: not pass-dependent, no snapshot entry).
       // True when a window year has a benefit or a modeled death; false (gross sizing, or nothing in the window): the gross target.
       const windowG = sizeNet && fillReserveWindow(ctx, reserveG, reserveF, year, bondYears, age, ageB, factor, singlePerson, deathYear, deceasedIsA);
-      const incomeFactor = Math.pow(1 + wageGrowth, year);
+      // Pay and the housing costs grow at typed nominal rates: on a path with other prices than the plan's they move with it.
+      const priceRatio = priceRatioFor(factor, source.inflation, year),
+        incomeFactor = Math.pow(1 + wageGrowth, year) * priceRatio;
       // PR 5: the income change active for each working partner (null with no rows: the pay is then incomeX * incomeFactor, the
       // same operation as before). An Unemployed change pays 0 and ends the job's coverage; a $0 change without the box keeps it.
       const chgA = workingA ? activeIncomeChange(inputs, 'A', age) : null,
@@ -797,9 +799,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       });
       // Months PR 1: in a stub year `housing` is the cash (the stub's share; the schedules' own stub payments) and the return's
       // values stay a whole year's; housingFull (the reserve sizing) is the whole year's cash.
-      const housingYear = housingForYear(ctx, year, factor, schedule, futureBuy, share);
+      const housingYear = housingForYear(ctx, year, factor, schedule, futureBuy, share, false, priceRatio);
       const housing = housingYear.housing,
-        housingFull = stub ? housingForYear(ctx, year, factor, schedule, futureBuy, 1, true).housing : housing;
+        housingFull = stub ? housingForYear(ctx, year, factor, schedule, futureBuy, 1, true, priceRatio).housing : housing;
       if (housingYear.mortgage !== null) bal.mortgage = housingYear.mortgage;
       if (housingYear.homeValue !== null) bal.home = housingYear.homeValue;
       const { loanPayment, loanCash, loanPaymentFull } = loanPaymentForYear(ctx, { year, deathYear, isSurvivorPeriod, loans, stub });

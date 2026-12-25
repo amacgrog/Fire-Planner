@@ -17,18 +17,20 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
   // of the rent, maintenance and property costs and the schedule's own (stub) payment; the purchase cash stays whole. The return's
   // values (propertyTax, rent, mortgageInterest) stay a whole year's (the mortgage's fullInterest0 in year 0). `fullYear` (year 0
   // as a whole year: projectedExpense) reads the mortgage's fullYear0 and fullInterest0.
-  export function housingForYear(ctx, year, factor, schedule, futureBuy, share = 1, fullYear = false) {
+  // `priceRatio`: the path's price level over the plan's (priceRatioFor). The rent, property tax and insurance growths are nominal at
+  // the plan's inflation, like the home's own growth, so a historical year with other prices moves them with it (1 on the plan's path).
+  export function housingForYear(ctx, year, factor, schedule, futureBuy, share = 1, fullYear = false, priceRatio = 1) {
     const ownsHome =
       ctx.inputs.tenure === 'own' || (ctx.inputs.tenure === 'rentThenBuy' && year >= futureBuy.buyYear);
     const propCosts = ownsHome
-      ? ctx.inputs.propertyTax * Math.pow(1 + pct(ctx.inputs.propertyTaxGrowth), year) +
-        ctx.inputs.homeInsurance * Math.pow(1 + pct(ctx.inputs.homeInsuranceGrowth), year)
+      ? ctx.inputs.propertyTax * Math.pow(1 + pct(ctx.inputs.propertyTaxGrowth), year) * priceRatio +
+        ctx.inputs.homeInsurance * Math.pow(1 + pct(ctx.inputs.homeInsuranceGrowth), year) * priceRatio
       : 0;
-    const rent = ctx.inputs.rent * 12 * Math.pow(1 + pct(ctx.inputs.rentGrowth), year);
+    const rent = ctx.inputs.rent * 12 * Math.pow(1 + pct(ctx.inputs.rentGrowth), year) * priceRatio;
     // Federal itemizing inputs: property tax and the deductible share of this
     // year's mortgage interest (limited to $750,000 of original debt).
     const propertyTax = ownsHome
-      ? ctx.inputs.propertyTax * Math.pow(1 + pct(ctx.inputs.propertyTaxGrowth), year)
+      ? ctx.inputs.propertyTax * Math.pow(1 + pct(ctx.inputs.propertyTaxGrowth), year) * priceRatio
       : 0;
     const whole0 = year === 0 && (fullYear || share !== 1);
     if (ctx.inputs.tenure === 'own') {

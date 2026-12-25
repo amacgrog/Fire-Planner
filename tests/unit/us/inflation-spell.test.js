@@ -32,10 +32,11 @@ it("in today's dollars the spending is the entered figure every year", async () 
   for (const r of rows) expect(displayValueOf('real', 0, r.expenses, r.year, r.cumFactor)).toBe(40000);
 });
 
-it("a working partner's wages keep the plan's growth through a spell", async () => {
+it("a working partner's wages rise with a spell's prices", async () => {
   const COUPLE = { ...SINGLE, singlePerson: false, ageB: 60, retireAgeB: 64, lifeExpectancyB: 90, incomeB: 80000, ssMonthlyB: 0, ssStartAgeB: 67 };
   const plain = (await rowsOf(COUPLE)).rows, spell = (await rowsOf({ ...COUPLE, marketScenario: SPELL })).rows;
-  expect(spell.slice(0, 4).map((r) => r.wages)).toStrictEqual(plain.slice(0, 4).map((r) => r.wages));
-  expect(spell[3].wages > 0).toBe(true);
+  // The plan's growth to year 2; the spell's first year (25% inflation at the plan's 0%) lifts the next year's pay by 25%.
+  expect(spell.slice(0, 3).map((r) => r.wages)).toStrictEqual(plain.slice(0, 3).map((r) => r.wages));
+  expect(Math.abs(spell[3].wages - plain[3].wages * 1.25) <= 1e-6).toBe(true);
   expect(spell[3].ss).toBe(30000);
 });
