@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="How to use {{brand}}, what its words mean, the strategies it models, and how its numbers were checked.">
+<title>Help — {{brand}}</title>
+{{icon}}
+<style>
+{{style}}
+{{css}}
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<header class="top">
+  <a class="name" href="#index">{{mark}}<span>{{brand}} <span class="help-word">Help</span></span></a>
+  <form class="find" role="search"><label class="sr" for="q">Search the help</label><input id="q" type="search" placeholder="Search the help" autocomplete="off" enterkeyhint="search"></form>
+  <button type="button" class="menu" id="menuBtn" aria-expanded="false" aria-controls="nav">Contents</button>
+</header>
+<div class="frame">
+  <nav id="nav" aria-label="Contents"><ul>{{nav}}</ul>
+    <p class="to-planner"><a href="Planner_US.html">US planner</a><br><a href="Planner_Canada.html">Canada planner</a></p>
+    <p><button type="button" class="plain" id="themeBtn">Dark</button></p></nav>
+  <main id="content">
+    <section id="results" hidden aria-live="polite"></section>
+    <article id="index"><h1 tabindex="-1">Help</h1>
+      <p class="lead">How to use the planner, what its words mean, the strategies it can try, and how far you can trust its numbers.</p>
+      <p><strong>New here?</strong> Start with <a href="#start">your first plan</a>, then <a href="#reading-results">reading the results</a>. If a word is unfamiliar, look it up in the <a href="#glossary">glossary</a>.</p>
+      {{index}}
+    </article>
+    {{articles}}
+    <footer>Written for the US planner {{us}} and the Canada planner {{canada}}. Tax figures are for {{year}} unless a page says otherwise. General information, not advice about your own situation.</footer>
+  </main>
+</div>
+<script>
+{{js}}
+</script>
+</body>
+</html>
