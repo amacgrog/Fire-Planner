@@ -2539,8 +2539,11 @@ async function check14(browser, file) {
   onIt = await openCardTile(page, 'methodologyCard');
   await page.setViewportSize({ width: 1280, height: 900 });
   await until(page, () => window.innerWidth === 1280);
+  await settle(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await until(page, () => window.innerWidth === 390);
+  // innerWidth changes before the resize event: a jump in between is undone by the event's own switch to the dashboard.
+  await settle(page);
   onIt = onIt && (await screenIs(page, 'dashboard'));
   await page.evaluate(() => window.__test_revealField('spending'));
   onIt = onIt && (await screenIs(page, 'section'));

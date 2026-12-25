@@ -280,7 +280,7 @@ import { drawTaxable } from './draws.js';
     const held = bridgeHeld(bal),
       retTaxable = bal.bondTaxable - held,
       total = retTaxable + bal.bondTraditional + bal.bondRoth;
-    if (!(total > target)) return;
+    if (!(total > target) || !(total > 0)) return; // (an empty reserve has nothing to trim, whatever the target)
     const f = (total - target) / total;
     const fromTaxable = retTaxable * f,
       basisMoved = held > 0 ? bal.bondTaxableBasis * (retTaxable / bal.bondTaxable) * f : bal.bondTaxableBasis * f,

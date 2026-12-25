@@ -217,7 +217,7 @@ keep separate data; use scenario export and import to move a plan between copies
   list one field at a time; "Next →" confirms the field and moves on.
 - Results wait for a pause in the input: a dragged slider redraws once it is still for 150 ms, a typed number 400 ms
   after the last keystroke (at once on Enter, Tab or releasing the slider), so typing 120000 does not redraw per digit.
-- Light and dark mode, a mobile layout (the dashboard, with an "Edit inputs" button that opens the section grid and an "Explore" button beside it that opens the goals, the tools and the other result cards), and keyboard and screen-reader support.
+- Light and dark mode, a mobile layout (the dashboard, with an "Edit inputs" button that opens the section grid and an "Explore" button beside it that opens the goals, the tools and the other result cards), no Chrome password/card bar over the keyboard on Android, and keyboard and screen-reader support.
 - In-page MCP tools (`read_fire_projection`, `update_fire_assumptions`) for reading and changing the projection
   programmatically.
 
@@ -235,7 +235,8 @@ keep separate data; use scenario export and import to move a plan between copies
   Massachusetts tax contributions other states deduct (401(k), IRA or self-employed plans, by state); the planner charges that
   tax now and leaves the same dollars untaxed by the state when you withdraw them. Arkansas, Delaware, DC, Kentucky, Mississippi
   and Missouri let a couple work out each spouse's tax separately on one return, and the planner does so when it costs less;
-  Nebraska's tax is never more than the federal income tax.
+  Nebraska's tax is never more than the federal income tax. Delaware's $12,500 exclusion from 60 covers interest, dividends and
+  gains as well as pensions and withdrawals, for each spouse.
 - Standard or itemized deduction, the senior deduction, the Child Tax Credit and Credit for Other Dependents, the
   QBI deduction, payroll taxes including the Additional Medicare Tax, and self-employment tax.
 
@@ -256,7 +257,7 @@ keep separate data; use scenario export and import to move a plan between copies
   years), "End of year" (the older convention: withdrawals come out after a full year of growth) or "Start of year" (a full year). Each bond bucket
   is priced at the bond return. The part of an RMD (or of an inherited IRA's scheduled draw) that pays for the year's spending is
   timed like any other withdrawal; the part reinvested, Roth conversions and one-time amounts are not, and the timing never
-  changes the year's tax.
+  changes the year's tax. When a withdrawal empties an account, the growth it missed comes out of the next account with money.
 - Income changes (US): an age-based list of changes to a partner's pay (a raise, a pay cut, unpaid leave) or an "Unemployed" row with a weekly
   benefit and weeks (up to the row's end month), paid from its start as ordinary income. Unemployed years drop the payroll premium and the job's employer
   health plan, so the marketplace (or Medicare from 65) applies unless an income stream's plan or the other partner's employer plan

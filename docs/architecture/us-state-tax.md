@@ -133,8 +133,9 @@ Related: [us-federal-tax.md](us-federal-tax.md), [inherited-accounts.md](inherit
     added and shared; and `employerPlanMinAge` (ME: 401(k) money from 55, an IRA from 59 and a half; `k401Fractions` then counts the
     share while working too). `seniorExemption: { kind: 'alternative', age, amount, lessSocialSecurity }` (MI): a deduction from all
     income in place of the retirement exclusion and the exemptions, used when it leaves less.
-  - `applies.investment: true` (GA): interest, dividends and gains count toward the exclusion, half to each filer of a joint return
-    (`sources.interest`). `traditionalCap` (AL): the withdrawals' own limit beside an uncapped pension.
+  - `applies.investment: true` (GA, DE): interest, dividends and gains count toward the exclusion, half to each filer of a joint return
+    (`sources.interest`); `investmentMinAge` (DE: 60) is the filer's age from which their half counts, for a state whose lower tier
+    covers pensions only (`tests/unit/us/state-delaware-investment.test.js`). `traditionalCap` (AL): the withdrawals' own limit beside an uncapped pension.
     `federalTaxSubtraction.placement: 'deduction'` (AL) is taken beside the standard deduction; it replaced `'itemized'`, which took the
     larger of the two.
   - An addition of kind `agiExcess` (WA from 2028): a rate on the federal AGI over a threshold, less the tax so far (the excise is
