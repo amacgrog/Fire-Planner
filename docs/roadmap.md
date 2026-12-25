@@ -49,8 +49,8 @@ replaced by the input rail.
   side-by-side scenario comparison; B5 results-first onboarding; B6's remaining part, named dashboard sections (the tool
   shelf and Explore cover some of it); B7 "what changed" after an edit; B8's remaining part, a table behind every chart (the
   touch readout is done).
-- **Input rail PR 4** (`docs/superpowers/plans/2026-12-19-input-rail.md`): drag cards on the page, resize by dragging,
-  expand a card in place.
+- **Input rail PR 4**'s remaining part: expand a card in place (C5). Dragging, resizing and the one to three columns are done
+  (US V275 / Canada V135; `docs/architecture/inputs-and-ui.md`, "Columns, dragging and resizing").
 
 ### First-user feedback still open (`docs/superpowers/specs/2026-11-15-first-user-feedback-plan.md`)
 - **C1** the cash rate over time, **C5** flexible guardrails, **C4** the Social Security means test, in the owner's order.

@@ -1,7 +1,8 @@
 // The result cards: the registry, their places on the page, the tool shelf, the card preferences and showing a card a link points at
 
 import { cardScreenId, closeCardScreen, phoneScreen, setMobileView } from './mobile-view.js';
-import { isPhone } from './phone-only.js';
+import { isPhone, onPhoneChange } from './phone-only.js';
+import { buildBands, resizeTrack, spanOf, trackOf, widthOf } from './card-bands.js';
 import { layoutPrefs, saveLayoutPrefs } from './layout-prefs.js';
 import { render } from '#country/ui/seam-render';
 
@@ -11,17 +12,17 @@ import { render } from '#country/ui/seam-render';
   // `heights` are the layout list's options (used from PR 3b), kept here so one entry says everything about a card. The
   // timeline table sits above the tools (owner), so the six tools share one shelf.
   export const CARD_REGISTRY = [
-    { id: 'moreResultsCard', title: 'More results', shelf: false, hide: true, widths: ['full', 'half'] },
-    { id: 'scenarioCompareCard', title: 'Scenario comparison', shelf: false, hide: true, widths: ['full'] },
-    { id: 'mainChartCard', title: 'Main chart', shelf: false, hide: false, widths: ['full', 'half'], heights: ['compact', 'standard', 'tall'] },
-    { id: 'overlayCard', title: 'Scenario overlay', shelf: false, hide: true, widths: ['full', 'half'] },
-    { id: 'timelineTableCard', title: 'Retirement timeline table', shelf: false, hide: true, widths: ['full'] },
-    { id: 'rothOptimizerCard', title: null, shelf: true, hide: true, widths: ['full'] },
-    { id: 'claimingCard', title: 'When to claim Social Security', shelf: true, hide: true, widths: ['full'] },
-    { id: 'planOptimizerCard', title: 'Plan optimizer', shelf: true, hide: true, widths: ['full'] },
-    { id: 'marketScenarioCard', title: 'Market scenario', shelf: true, hide: true, widths: ['full', 'half'] },
-    { id: 'sankeyCard', title: 'Cash flow diagram', shelf: true, hide: true, widths: ['full', 'half'] },
-    { id: 'methodologyCard', title: 'Methodology & assumptions', shelf: true, hide: false, widths: ['full'] },
+    { id: 'moreResultsCard', title: 'More results', shelf: false, hide: true, widths: ['full', 'half', 'wide'] },
+    { id: 'scenarioCompareCard', title: 'Scenario comparison', shelf: false, hide: true, widths: ['full', 'half', 'wide'] },
+    { id: 'mainChartCard', title: 'Main chart', shelf: false, hide: false, widths: ['full', 'half', 'wide'], heights: ['compact', 'standard', 'tall'] },
+    { id: 'overlayCard', title: 'Scenario overlay', shelf: false, hide: true, widths: ['full', 'half', 'wide'], heights: ['compact', 'standard', 'tall'] },
+    { id: 'timelineTableCard', title: 'Retirement timeline table', shelf: false, hide: true, widths: ['full', 'half', 'wide'] },
+    { id: 'rothOptimizerCard', title: null, shelf: true, hide: true, widths: ['full', 'half', 'wide'] },
+    { id: 'claimingCard', title: 'When to claim Social Security', shelf: true, hide: true, widths: ['full', 'half', 'wide'] },
+    { id: 'planOptimizerCard', title: 'Plan optimizer', shelf: true, hide: true, widths: ['full', 'half', 'wide'] },
+    { id: 'marketScenarioCard', title: 'Market scenario', shelf: true, hide: true, widths: ['full', 'half', 'wide'] },
+    { id: 'sankeyCard', title: 'Cash flow diagram', shelf: true, hide: true, widths: ['full', 'half', 'wide'] },
+    { id: 'methodologyCard', title: 'Methodology & assumptions', shelf: true, hide: false, widths: ['full', 'half', 'wide'] },
   ];
   // A tile's dynamic line: [the box that is shown while there is one, the element holding its text]. Every other card shows
   // its data-shelf-line (cardLine).
@@ -35,9 +36,11 @@ import { render } from '#country/ui/seam-render';
   let entries = null;
   // A restore of .content's aria-live is waiting for its animation frame.
   let livePending = false;
-  // The card preferences after loadCardPrefs(): { order, pinned, hidden: Set, size: { id: { w?, h? } } }. `order` holds every
+  // The card preferences after loadCardPrefs(): { order, pinned, hidden: Set, size: { id: { w?, h?, c? } }, cols, placed, open }. `order` holds every
   // entry of this page (a pinned card's slot kept), `pinned` the pinned ones in pin order, `size` only what differs from the
-  // defaults (Full width, Standard height). Saved under the `cards` member of the layout value, `hidden` as a sorted array.
+  // defaults (Full width, Standard height; `h` may be a number of pixels, `c` is a narrow card's first column). `cols` is the
+  // most columns the person asked for (null: two), `placed` the tools taken off the shelf to a place of their own, `open` the
+  // tools off the shelf that were left open (reopened by a reload). Saved under the `cards` member of the layout value, `hidden` as a sorted array.
   // Never in `state`, the undo history, the autosave or a scenario export.
   export let cardPrefs = null;
   // The header pins, id -> button, filled by wireCardLayout().
@@ -50,8 +53,15 @@ import { render } from '#country/ui/seam-render';
   // The shelf cards the phone's card screen closed as it was left (the `phone-screen-change` listener in wireCardLayout): their
   // next `toggle` skips keepInView once, so a window widened past 820 px on the card screen is not scrolled to the shelf.
   const closedByCardScreen = new WeakSet();
-  // `.content` is at least this wide (px) while a Half card sits beside another (the `cards-wide` class).
-  const WIDE_MIN = 1100;
+  // `.content` is at least this wide (px) for two and for three columns.
+  const TWO_MIN = 880,
+    THREE_MIN = 1350;
+  // The height a chart can be dragged to (px).
+  export const CHART_H = { min: 260, max: 800 };
+  // How many columns .content has room for (1 to 3), from its last measured width, and the arrangement placeCards() last made
+  // (buildBands()).
+  let fitCols = 1,
+    lastPlan = [];
 
   // The text of a summary without its tile line.
   function summaryTitle(summary) {
@@ -79,6 +89,26 @@ import { render } from '#country/ui/seam-render';
   function pinnedIds() {
     return cardPrefs ? cardPrefs.pinned : [];
   }
+  // Whether a tool stands on the page by itself, not on the shelf: pinned, or placed by the person (above 820 px only; the
+  // phone shows no shelf and keeps its placed tools in Explore).
+  function offShelf(id) {
+    return !!cardPrefs && (cardPrefs.pinned.includes(id) || (cardPrefs.placed.has(id) && !isPhone()));
+  }
+  // The columns in use now, and the most a drag can use (two when there is room, also while the person has one).
+  export function columnsNow() {
+    return isPhone() ? 1 : Math.min(fitCols, cardPrefs?.cols ?? 2);
+  }
+  export function dragColumns() {
+    return isPhone() ? 1 : Math.max(columnsNow(), Math.min(fitCols, 2));
+  }
+  export function cardPlan() {
+    return lastPlan;
+  }
+  // The column button that is pressed: one while no card is narrow.
+  export function chosenColumns() {
+    if (!cardPrefs || cardPrefs.cols === 1 || !Object.values(cardPrefs.size).some((z) => z.w)) return 1;
+    return cardPrefs.cols ?? 2;
+  }
   // Every card in its order, the slot of a pinned one kept.
   function orderIds() {
     return cardPrefs ? cardPrefs.order : cardEntries().map((e) => e.id);
@@ -86,7 +116,7 @@ import { render } from '#country/ui/seam-render';
 
   // The preferences of a default layout: the registry order, nothing pinned, hidden or sized.
   function defaultCardPrefs() {
-    return { order: cardEntries().map((e) => e.id), pinned: [], hidden: new Set(), size: {} };
+    return { order: cardEntries().map((e) => e.id), pinned: [], hidden: new Set(), size: {}, cols: null, placed: new Set(), open: [] };
   }
   // A size value kept: `w` in the entry's widths and `h` in its heights, each only when it is not the default (Full, Standard).
   // Null for nothing kept.
@@ -94,7 +124,9 @@ import { render } from '#country/ui/seam-render';
     if (!raw || typeof raw !== 'object') return null;
     const out = {};
     if (raw.w !== 'full' && (entry.widths ?? []).includes(raw.w)) out.w = raw.w;
+    if (out.w && Number.isInteger(raw.c) && raw.c >= 0 && raw.c <= 2) out.c = raw.c;
     if (raw.h !== 'standard' && (entry.heights ?? []).includes(raw.h)) out.h = raw.h;
+    else if (entry.heights && Number.isFinite(raw.h)) out.h = Math.min(CHART_H.max, Math.max(CHART_H.min, Math.round(raw.h)));
     return out.w || out.h ? out : null;
   }
   // Reads the `cards` member of the layout value, validated: what is bad (an unknown id, a repeat, a card that cannot hide, a
@@ -129,6 +161,9 @@ import { render } from '#country/ui/seam-render';
           if (kept) prefs.size[id] = kept;
         }
       }
+      if ([1, 3].includes(raw.cols)) prefs.cols = raw.cols;
+      prefs.placed = new Set(ids(raw.placed).filter((id) => byId.get(id).shelf));
+      prefs.open = ids(raw.open).filter((id) => byId.get(id).shelf && !prefs.hidden.has(id) && (prefs.placed.has(id) || prefs.pinned.includes(id)));
     }
     cardPrefs = prefs;
     applyCardPrefs();
@@ -139,21 +174,26 @@ import { render } from '#country/ui/seam-render';
     return (
       cardPrefs.pinned.length === 0 &&
       cardPrefs.hidden.size === 0 &&
+      cardPrefs.cols === null &&
+      cardPrefs.placed.size === 0 &&
       Object.keys(cardPrefs.size).length === 0 &&
       cardPrefs.order.length === reg.length &&
       cardPrefs.order.every((id, i) => id === reg[i].id)
     );
   }
   // The class and attributes of every card from the preferences: `card-user-hidden` (never the `hidden` attribute, which the
-  // renderers own), `data-width="half"` and, on the main chart, `data-height="compact" | "tall"` (none for the defaults).
+  // renderers own), `data-width="half" | "wide"` and, on a chart card, `data-height="compact" | "tall" | "custom"` with the custom height in
+  // `--card-h` (none for the defaults).
   function applyCardPrefs() {
     for (const e of cardEntries()) {
       e.el.classList.toggle('card-user-hidden', cardPrefs.hidden.has(e.id));
       const size = cardPrefs.size[e.id];
       if (size?.w) e.el.dataset.width = size.w;
       else delete e.el.dataset.width;
-      if (size?.h) e.el.dataset.height = size.h;
+      if (size?.h) e.el.dataset.height = typeof size.h === 'number' ? 'custom' : size.h;
       else delete e.el.dataset.height;
+      if (typeof size?.h === 'number') e.el.style.setProperty('--card-h', `${size.h}px`);
+      else e.el.style.removeProperty('--card-h');
       const pin = headerPins?.get(e.id);
       if (pin) {
         const on = cardPrefs.pinned.includes(e.id);
@@ -161,6 +201,7 @@ import { render } from '#country/ui/seam-render';
         pin.title = on ? `Unpin ${e.title}` : `Pin ${e.title} to the top`;
       }
     }
+    document.querySelector('.content')?.classList.toggle('cards-three', cardPrefs.cols === 3);
     syncMoveButtons();
   }
   // The ↑ ↓ beside the pins: a pinned card carries the class `card-movable` while two or more pinned cards are displayed (the
@@ -196,13 +237,17 @@ import { render } from '#country/ui/seam-render';
       content.setAttribute('aria-live', 'polite');
     });
   }
+  function savePrefs() {
+    if (!isPhone()) cardPrefs.open = cardEntries().filter((e) => e.shelf && offShelf(e.id) && !isCardHidden(e.id) && e.el.open).map((e) => e.id);
+    const value = { order: [...cardPrefs.order], pinned: [...cardPrefs.pinned], hidden: [...cardPrefs.hidden].sort(), size: JSON.parse(JSON.stringify(cardPrefs.size)) };
+    if (cardPrefs.cols !== null) value.cols = cardPrefs.cols;
+    if (cardPrefs.placed.size) value.placed = [...cardPrefs.placed].sort();
+    if (cardPrefs.open.length) value.open = [...cardPrefs.open];
+    saveLayoutPrefs({ cards: isDefaultLayout() ? null : value });
+  }
   // After every setter: saved (an all-default layout as null, which keeps the value small), applied, placed, announced.
   function commitCardPrefs() {
-    saveLayoutPrefs({
-      cards: isDefaultLayout()
-        ? null
-        : { order: [...cardPrefs.order], pinned: [...cardPrefs.pinned], hidden: [...cardPrefs.hidden].sort(), size: JSON.parse(JSON.stringify(cardPrefs.size)) },
-    });
+    savePrefs();
     applyCardPrefs();
     placeCards();
     document.dispatchEvent(new CustomEvent('card-layout-change'));
@@ -251,9 +296,12 @@ import { render } from '#country/ui/seam-render';
   function displayedNeighbour(id, dir) {
     const pinned = cardPrefs.pinned.includes(id),
       list = pinned ? cardPrefs.pinned : cardPrefs.order,
-      pinnedSet = new Set(cardPrefs.pinned);
+      pinnedSet = new Set(cardPrefs.pinned),
+      at = columnsNow() > 1 ? trackOf(lastPlan, id) : null;
     for (let j = list.indexOf(id) + dir; j >= 0 && j < list.length; j += dir) {
       if (!pinned && pinnedSet.has(list[j])) continue;
+      // In a band only the cards of its own column count: passing one of another column would move nothing on the page.
+      if (at && at.band.tracks.some((t) => t !== at.track && t.ids.includes(list[j]))) continue;
       if (isCardDisplayed(list[j])) return list[j];
     }
     return null;
@@ -277,17 +325,20 @@ import { render } from '#country/ui/seam-render';
     commitCardPrefs();
     return true;
   }
-  // Sets a card's width (`w`: 'full' | 'half') and, for the main chart, height (`h`: 'compact' | 'standard' | 'tall'); a
-  // value outside the entry's widths / heights is ignored. Renders once (the charts measure their wrap).
+  // Sets a card's width (`w`: 'full' | 'half' | 'wide') and, for a chart card, height (`h`: 'compact' | 'standard' | 'tall' or a
+  // number of pixels); a value outside the entry's widths / heights is ignored. Renders once (the charts measure their wrap).
   export function setCardSize(id, { w, h } = {}) {
     const e = entryOf(id);
     if (!e || !cardPrefs) return;
     const cur = cardPrefs.size[id] ?? {},
       next = { ...cur };
     if (w !== undefined && (e.widths ?? []).includes(w)) next.w = w;
-    if (h !== undefined && (e.heights ?? []).includes(h)) next.h = h;
+    if (h !== undefined && ((e.heights ?? []).includes(h) || (e.heights && Number.isFinite(h)))) next.h = h;
+    // A narrow card chosen while the person has one column: the columns come back, or the choice would show nothing.
+    const widen = (w === 'half' || w === 'wide') && cardPrefs.cols === 1;
     const kept = cleanSize(e, next);
-    if ((kept?.w ?? null) === (cur.w ?? null) && (kept?.h ?? null) === (cur.h ?? null)) return;
+    if ((kept?.w ?? null) === (cur.w ?? null) && (kept?.h ?? null) === (cur.h ?? null) && !widen) return;
+    if (widen) cardPrefs.cols = null;
     const size = { ...cardPrefs.size };
     if (kept) size[id] = kept;
     else delete size[id];
@@ -295,13 +346,145 @@ import { render } from '#country/ui/seam-render';
     commitCardPrefs();
     render();
   }
+  // Writes a card's columns: [c, c + s) of `cols`, full width dropping both.
+  function writeSpan(id, c, s, cols) {
+    const w = widthOf(s, cols),
+      kept = cleanSize(entryOf(id), { ...cardPrefs.size[id], w, c }),
+      size = { ...cardPrefs.size };
+    if (kept) size[id] = kept;
+    else delete size[id];
+    cardPrefs.size = size;
+  }
+  // Before a card is put somewhere by hand: every narrow card whose column followed from the order keeps the one it has now, so
+  // only the card that is moved moves. One column chosen gives way to the columns the move needs.
+  function holdColumns() {
+    for (const band of lastPlan) {
+      for (const t of band.tracks ?? []) {
+        for (const id of t.ids) {
+          const size = cardPrefs.size[id];
+          if (size?.w && size.c === undefined) cardPrefs.size = { ...cardPrefs.size, [id]: { ...size, c: t.c } };
+        }
+      }
+    }
+    if (cardPrefs.cols === 1) cardPrefs.cols = null;
+  }
+  // Gives a card the columns [c, c + s) of dragColumns() (its edge dragged). The cards stacked with it go along and a
+  // neighbouring stack gives way (resizeTrack()); full width takes only the card itself. Returns whether anything changed.
+  export function setCardSpan(id, c, s) {
+    const cols = dragColumns();
+    if (!entryOf(id) || !cardPrefs || cols < 2) return false;
+    const at = columnsNow() > 1 ? trackOf(lastPlan, id) : null;
+    if (at ? at.track.c === c && at.track.s === s : s >= cols) return false;
+    holdColumns();
+    const moves = at && s < cols ? resizeTrack(at, c, s) : null;
+    for (const m of moves ?? [{ id, c, s }]) writeSpan(m.id, m.c, m.s, cols);
+    commitCardPrefs();
+    render();
+    return true;
+  }
+  // Moves a card one column sideways (dir -1 left, 1 right); a full card becomes one column wide at that side.
+  export function moveCardSideways(id, dir) {
+    const cols = dragColumns();
+    if (!entryOf(id) || !cardPrefs || cols < 2) return false;
+    const at = columnsNow() > 1 ? trackOf(lastPlan, id) : null,
+      s = at ? at.track.s : 1,
+      c = at ? at.track.c + dir : dir < 0 ? 0 : cols - 1;
+    if (c < 0 || c + s > cols) return false;
+    holdColumns();
+    writeSpan(id, c, s, cols);
+    commitCardPrefs();
+    render();
+    return true;
+  }
+  // The unpinned cards around `id` that share its tool shelf (a run of `order`), or only itself for a card off the shelf.
+  function shelfRun(id) {
+    const list = cardPrefs.order.filter((x) => !cardPrefs.pinned.includes(x)),
+      onShelf = (x) => entryOf(x).shelf && !offShelf(x);
+    let from = list.indexOf(id),
+      to = from;
+    if (from < 0 || !onShelf(id)) return [id];
+    while (from > 0 && onShelf(list[from - 1])) from--;
+    while (to < list.length - 1 && onShelf(list[to + 1])) to++;
+    return list.slice(from, to + 1);
+  }
+  // Drops a card: before or after the card `target` (among the pinned ones when that is pinned; past a whole shelf when it is on
+  // one), at the columns [c, c + s) of dragColumns(); `split` ({ c, s }) is what the target keeps when the card is dropped at its
+  // side. A tool dropped on the page is `placed`: it stays there, open or closed, until it goes back to the shelf.
+  export function dropCard(id, { target, after, c, s, split }) {
+    const e = entryOf(id),
+      cols = dragColumns();
+    if (!e || !cardPrefs || !entryOf(target)) return;
+    holdColumns();
+    if (target !== id) {
+      const run = shelfRun(target).filter((x) => x !== id),
+        beside = after ? run[run.length - 1] : run[0];
+      const toPinned = cardPrefs.pinned.includes(target);
+      cardPrefs.pinned = cardPrefs.pinned.filter((x) => x !== id);
+      const list = (toPinned ? cardPrefs.pinned : cardPrefs.order).filter((x) => x !== id);
+      list.splice(list.indexOf(beside) + (after ? 1 : 0), 0, id);
+      if (toPinned) cardPrefs.pinned = list;
+      else cardPrefs.order = list;
+      if (split) writeSpan(target, split.c, split.s, cols);
+    }
+    if (e.shelf && !cardPrefs.pinned.includes(id)) cardPrefs.placed.add(id);
+    writeSpan(id, c, s, cols);
+    commitCardPrefs();
+    render();
+  }
+  // Whether a tool is off the shelf by the person's placing, and back to the shelf (its place in `order` returns to the other
+  // tools', its width to Full).
+  export function isCardPlaced(id) {
+    return !!cardPrefs?.placed.has(id);
+  }
+  export function returnToShelf(id) {
+    const e = entryOf(id);
+    if (!e?.shelf || !cardPrefs || !offShelf(id)) return;
+    holdColumns();
+    cardPrefs.placed.delete(id);
+    cardPrefs.pinned = cardPrefs.pinned.filter((x) => x !== id);
+    const order = cardPrefs.order.filter((x) => x !== id),
+      reg = cardEntries().filter((x) => x.shelf && x.id !== id && !offShelf(x.id)).map((x) => x.id),
+      mine = cardEntries().findIndex((x) => x.id === id);
+    // Before the first tool on the shelf that comes after it in the registry, else after the last one, else at the end.
+    const later = reg.find((x) => cardEntries().findIndex((y) => y.id === x) > mine);
+    order.splice(later ? order.indexOf(later) : reg.length ? order.indexOf(reg[reg.length - 1]) + 1 : order.length, 0, id);
+    cardPrefs.order = order;
+    writeSpan(id, 0, 3, 3);
+    commitCardPrefs();
+    render();
+  }
+  // The column buttons. One: every card at full width, the arrangement kept for later. Two or three: the arrangement there is,
+  // when it already reaches the last column, else a ready-made one: the main chart leads the first column, More results and the
+  // tables fill the others, and the tools the person took off the shelf are dealt out in turn.
+  const READY_MADE = {
+    2: { scenarioCompareCard: 0, mainChartCard: 0, overlayCard: 0, moreResultsCard: 1, timelineTableCard: 1 },
+    3: { mainChartCard: 0, overlayCard: 0, scenarioCompareCard: 1, moreResultsCard: 1, timelineTableCard: 2 },
+  };
+  export function setColumns(n) {
+    if (!cardPrefs || ![1, 2, 3].includes(n) || (n === chosenColumns() && n !== 1)) return;
+    cardPrefs.cols = n === 3 || (n === 1 && Object.values(cardPrefs.size).some((z) => z.w)) ? n : null;
+    if (n > 1) {
+      const narrow = Object.values(cardPrefs.size).filter((z) => z.w);
+      const reaches = narrow.some((z) => (z.c ?? n - 1) + spanOf(z.w, n) >= n && (n === 2 || z.c !== undefined));
+      if (!reaches) {
+        let turn = 0;
+        for (const e of cardEntries()) {
+          if (e.shelf && !offShelf(e.id)) continue;
+          writeSpan(e.id, READY_MADE[n][e.id] ?? turn++ % n, 1, n);
+        }
+      }
+    }
+    if (isDefaultLayout()) cardPrefs = defaultCardPrefs();
+    commitCardPrefs();
+    render();
+  }
   // Back to the default layout (the `cards` member only; the open section is kept). Not an edit: no undo entry, no toast.
-  // Renders once when a card was hidden or sized (it is drawn again, at its default size), with .content's aria-live off for
+  // Renders once when a card was hidden or sized or the columns changed (it is drawn again, at its default size), with .content's aria-live off for
   // that frame.
   export function resetCardLayout() {
     if (!cardPrefs) return;
     if (isDefaultLayout()) return;
-    const redraw = cardPrefs.hidden.size > 0 || Object.keys(cardPrefs.size).length > 0;
+    const redraw = cardPrefs.hidden.size > 0 || cardPrefs.cols !== null || Object.keys(cardPrefs.size).length > 0;
     if (redraw) quietContent();
     cardPrefs = defaultCardPrefs();
     commitCardPrefs();
@@ -382,9 +565,19 @@ import { render } from '#country/ui/seam-render';
     return shelf;
   }
 
+  // The `index`th direct child of `parent` with class `cls`, or a new one (reused, so cards that stay do not move).
+  function wrapperAt(parent, index, cls) {
+    const found = [...parent.children].filter((el) => el.classList.contains(cls))[index];
+    if (found) return found;
+    const el = document.createElement('div');
+    el.className = cls;
+    return el;
+  }
+
   // Puts every registered card in its place: the pinned cards, then the rest of the order. Each run of consecutive shelf cards
   // that are not pinned becomes a .tool-shelf holding its closed members (tiles) in run order, then its open members, full width,
-  // in run order. The list goes right after .metrics-primary; the footer note and anything after the cards are untouched.
+  // in run order. Narrow cards go side by side: `.card-band` holds a run of them, one `.card-col` stack per track
+  // (buildBands()); with every card full, or one column, there is no such wrapper. The list goes right after .metrics-primary; the footer note and anything after the cards are untouched.
   // Moves only what is out of place, with .content's aria-live off for them (a re-inserted card counts as an addition, so a
   // screen reader could read a whole card), and gives back the focus a move took away (with preventScroll). A focused input
   // inside a moved card is blurred by the move and may fire `change` and `focusout` before its focus comes back: the same as a
@@ -398,33 +591,60 @@ import { render } from '#country/ui/seam-render';
     const pinned = pinnedIds().filter((id) => byId.has(id)),
       pinnedSet = new Set(pinned),
       sequence = [...pinned, ...orderIds().filter((id) => byId.has(id) && !pinnedSet.has(id))];
-    const top = [],
+    const items = [],
       runs = [];
     let run = null;
+    const card = (e) => ({ id: e.id, el: e.el, w: cardPrefs?.size[e.id]?.w, c: cardPrefs?.size[e.id]?.c, shown: isCardDisplayed(e.id) });
     for (const id of sequence) {
       const e = byId.get(id);
-      if (e.shelf && !pinnedSet.has(id)) {
+      if (e.shelf && !offShelf(id)) {
         if (run === null) {
           run = { shelf: shelfAt(content, runs.length), closed: [], open: [] };
           runs.push(run);
-          top.push(run.shelf);
+          items.push({ id: run.shelf, el: run.shelf, shown: true });
         }
-        (e.el.open ? run.open : run.closed).push(e.el);
+        if (e.el.open) run.open.push(card(e));
+        else run.closed.push(e.el);
         continue;
       }
-      if (run !== null) top.push(...run.open);
+      if (run !== null) items.push(...run.open);
       run = null;
-      top.push(e.el);
+      items.push(card(e));
     }
-    if (run !== null) top.push(...run.open);
+    if (run !== null) items.push(...run.open);
+    const cols = columnsNow(),
+      elOf = new Map(items.map((i) => [i.id, i.el])),
+      bands = [];
+    lastPlan = buildBands(items, cols);
+    const top = lastPlan.map((p) => {
+      if (!p.tracks) return elOf.get(p.id);
+      const el = wrapperAt(content, bands.length, 'card-band');
+      el.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      bands.push({ el, tracks: p.tracks });
+      return el;
+    });
 
     const active = document.activeElement;
     const beforeMove = quietContent;
     let moved = arrange(content, anchor, top, beforeMove);
     for (const r of runs) if (arrange(r.shelf, null, r.closed, beforeMove)) moved = true;
+    for (const band of bands) {
+      const stacks = band.tracks.map((t, i) => {
+        const el = wrapperAt(band.el, i, 'card-col');
+        el.style.gridColumn = `${t.c + 1} / span ${t.s}`;
+        return el;
+      });
+      if (arrange(band.el, null, stacks, beforeMove)) moved = true;
+      band.tracks.forEach((t, i) => {
+        if (arrange(stacks[i], null, t.ids.map((id) => elOf.get(id)), beforeMove)) moved = true;
+      });
+    }
+    // Every card is in its place now, so a wrapper past the ones in use is empty.
+    for (const cls of ['.card-col', '.card-band']) for (const el of content.querySelectorAll(cls)) if (!el.children.length) el.remove();
     const used = new Set(runs.map((r) => r.shelf));
     for (const shelf of content.querySelectorAll(':scope > .tool-shelf')) if (!used.has(shelf)) shelf.remove();
     if (moved && active && active.isConnected && document.activeElement !== active) active.focus({ preventScroll: true });
+    syncColumnClasses(content, content.getBoundingClientRect().width);
     syncMoveButtons();
   }
 
@@ -585,19 +805,30 @@ import { render } from '#country/ui/seam-render';
     btn.before(...pair);
     headerMoves.set(e.id, pair);
   }
-  // `.content.cards-wide` while .content is at least WIDE_MIN px wide: a Half card takes one of two columns only then. When the
-  // class flips and a Half card is displayed among .content's children, one render() in the next frame (coalesced): the charts
-  // measure their wrap. With no Half card the flip changes no width and renders nothing (a load with the panel closed costs no
-  // extra render). During the panel's column transition the class may flip once mid-animation and render before the
-  // transitionend render: harmless.
+  // `.content.cards-wide` while two or more columns are in use; `.cards-tight` while one of them is narrow for the main chart's
+  // toolbar. Returns whether the number of columns changed.
+  function measureColumns(content, width) {
+    const before = columnsNow();
+    fitCols = width >= THREE_MIN ? 3 : width >= TWO_MIN ? 2 : 1;
+    syncColumnClasses(content, width);
+    return columnsNow() !== before;
+  }
+  function syncColumnClasses(content, width) {
+    const cols = columnsNow();
+    content.classList.toggle('cards-wide', cols > 1);
+    // One column chosen where two have room: the edges still work (a drag brings the columns back).
+    content.classList.toggle('cards-can-split', cols < 2 && dragColumns() > 1);
+    content.classList.toggle('cards-tight', cols > 1 && (width - 18 * (cols - 1)) / cols < 560);
+  }
+  // From the ResizeObserver. When the number of columns changes, the cards are placed again in the next frame and, with a narrow
+  // card displayed, one render() follows (the charts measure their wrap). With none, no width changes and nothing is rendered.
   function syncCardsWide(content, width) {
-    const wide = width >= WIDE_MIN;
-    if (content.classList.contains('cards-wide') === wide) return;
-    content.classList.toggle('cards-wide', wide);
-    if (wideFrame || !cardEntries().some((e) => e.el.dataset.width === 'half' && e.el.parentElement === content && isCardDisplayed(e.id))) return;
+    if (!measureColumns(content, width) || wideFrame) return;
     wideFrame = requestAnimationFrame(() => {
       wideFrame = 0;
-      render();
+      placeCards();
+      if (cardEntries().some((e) => e.el.dataset.width && isCardDisplayed(e.id))) render();
+      document.dispatchEvent(new CustomEvent('card-layout-change'));
     });
   }
 
@@ -632,6 +863,8 @@ import { render } from '#country/ui/seam-render';
         const active = document.activeElement;
         const leftCardScreen = closedByCardScreen.delete(e.el);
         placeCards();
+        // A tool off the shelf is reopened by a reload when it was left open.
+        if (offShelf(e.id) && !isPhone()) savePrefs();
         // A card closed on the phone went back to the hidden shelf (no rects): nothing to keep in view. Nor for a card the card
         // screen closed as it was left (on a crossing of 820 px the desktop keeps its scroll position).
         if (!leftCardScreen && e.el.getClientRects().length) keepInView(e.el);
@@ -651,18 +884,29 @@ import { render } from '#country/ui/seam-render';
     });
     // A registered card's `hidden` written by its renderer (a conditional card that appeared or went) re-syncs the pairs.
     if (window.MutationObserver) {
-      const watch = new MutationObserver(() => syncMoveButtons());
+      // The renderers write `hidden` on every render: the cards are placed again only when one came or went among columns.
+      const shownNow = () => cardEntries().map((e) => (e.el.hidden ? '0' : '1')).join('');
+      let seen = shownNow();
+      const watch = new MutationObserver(() => {
+        const now = shownNow();
+        if (now !== seen && columnsNow() > 1 && chosenColumns() > 1) placeCards();
+        seen = now;
+        syncMoveButtons();
+      });
       for (const e of cardEntries()) watch.observe(e.el, { attributes: true, attributeFilter: ['hidden'] });
     }
     loadCardPrefs();
+    if (!isPhone()) for (const id of cardPrefs.open) entryOf(id).el.open = true;
     placeCards();
     refreshShelfLines();
+    // Placed tools leave the page on the phone and come back above 820 px.
+    onPhoneChange(() => placeCards());
     const content = document.querySelector('.content');
     if (content) {
       if (window.ResizeObserver) new ResizeObserver((list) => syncCardsWide(content, list[list.length - 1].contentRect.width)).observe(content);
     }
   }
-  // Measures .content and sets `.content.cards-wide`, with no render: called once from main.js after wireInputRail() has applied
+  // Measures .content, sets `.content.cards-wide` and places the cards in their columns, with no render: called once from main.js after wireInputRail() has applied
   // a saved panel state, so the first render already has the class (the observer keeps it after that).
   // The workspace's column transition is switched off for the read (a transition just started by the panel state would give a
   // width part-way to its end) and the style put back at once: with no change of computed style after the read, none starts.
@@ -673,5 +917,5 @@ import { render } from '#country/ui/seam-render';
     if (workspace) workspace.style.transition = 'none';
     const width = content.getBoundingClientRect().width;
     if (workspace) workspace.style.transition = '';
-    content.classList.toggle('cards-wide', width >= WIDE_MIN);
+    if (measureColumns(content, width)) placeCards();
   }

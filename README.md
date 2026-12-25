@@ -180,13 +180,17 @@ keep separate data; use scenario export and import to move a plan between copies
   below the bars that stay at the top of the page: a goal answer's link opens and flashes the card, the disclaimer link flashes the
   limitations note, and "see the bad ones" switches to the historical view.
 - A Layout item, last on the rail (the twelfth; not on a phone), lists every result card. Each can be shown or hidden (the main chart and Methodology always
-  show), pinned to the top, and moved up or down. The main chart, Scenario overlay, More results, Market scenario and the Cash flow diagram can
-  also be set to Half width, and the main chart has three heights (Compact, Standard, Tall; above 820 px). Two Half cards sit side by side while
-  the results are at least 1,100 px wide (close the inputs panel to make room); a Half row says so while the results are narrower. Clicking Up or
+  show), pinned to the top, and moved up or down. The results can be
+  laid out as your own dashboard in one, two or three columns ("1 column", "2 columns", "3 columns" arrange the cards at once; two columns need
+  results at least 880 px wide, three 1,350 px, and with fewer the arrangement is kept for later). Clicking Up or
   Down again at the same spot keeps moving the same card. In the US, the plan optimizer's row says so when it is hidden while a plan is applied
   (the card holds the Clear button). An open card carries a pin in its header too. "Reset layout" puts everything back. Ctrl+B reopens the
   Layout list when it was the last thing open. The layout is remembered in this browser and is not part of the plan: Ctrl+Z undoes plan edits, never a layout change,
   and a layout change does not end the example plan.
+- On a computer the cards are moved and sized on the page itself: drag a card by the grip in its header (or press the arrow keys on it) above or
+  below another card, into a column, or onto the left or right side of a full-width card to put the two side by side; drag its left or right
+  edge to set how many columns it takes, and a chart's bottom edge to set its height (double-click for the standard height). An opened tool dragged
+  onto the page stays there, open or closed, until it is dragged back to the tools. Esc cancels a drag. Not on a phone.
 - Markers for fields still at their example values, and a warning for modeling assumptions outside a realistic range.
 - Plain statements of what the projection takes on trust: a "Before you rely on this" note on the wizard's first step and
   in the methodology card (you spend and save what you entered and owe nothing you left out), an "Assumptions: what stays

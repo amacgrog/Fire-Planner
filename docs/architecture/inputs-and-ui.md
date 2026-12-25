@@ -896,10 +896,10 @@ again in the next frame, so it is announced again.
 - **The rows' notes**, each a `<small>` in the row's text, and the descriptions: the checkbox's `aria-describedby` names the
   shown ones among its reason (a card that cannot hide), its absent line (`layoutWhen-<id>`, while the card's `hidden` attribute
   is set) and its hint; the width select's names its Half note while shown. `syncNotes(r)` sets them.
-- **The Half note** (`layoutHalf-<id>`): a row whose size is Half while `.content` is not `cards-wide` (the card is full width
-  then) says "Half width shows when the results are wider — close the panel or widen the window". A MutationObserver on
-  `.content`'s `class` updates the notes when the class flips, open or not (no render writes that class). The general note
-  ("Half width applies while the results are at least 1,100 px wide ...") sits above the rows, under the intro.
+- **The column buttons** (`#layoutColumns`) and their note (`#layoutColumnsNote`: why fewer columns show than were chosen).
+- **The width note** (`layoutHalf-<id>`): a narrow card's row while `.content` is not `cards-wide` says it is shown at full width for now.
+  A MutationObserver on `.content`'s `class` updates the notes when the class flips, open or not. A placed tool's row has a "Back to
+  the tools" button (`.layout-shelf`).
 - **The applied-plan hint** (US, owner 2026-12-20): while the plan optimizer is hidden by the person and a plan is applied
   (`#planOptimizerStatus` shown: `renderPlanOptimizerStatus()` writes its `hidden` on every render), its row says "A plan is
   applied — show this card to clear it" (`layoutHint-planOptimizerCard`; the card holds the only Clear button). `HIDDEN_HINTS` in
@@ -926,8 +926,7 @@ again in the next frame, so it is announced again.
   undoes the last plan edit, never a layout change**, even while the Layout list has focus (the README says so).
 - Example mode: `saved-plan.js`'s listener that ends it on a panel edit ignores `#layoutList` (`'.panel-title, .field-search-wrap,
   #layoutList'`), so a click in the list leaves the example banner up.
-- At 820 px and under the size selects, the Half notes, the general note ("Half width applies while the results are at least
-  1,100 px wide") and the intro's "and size" are not displayed: no size step applies on a phone, and the intro promises none.
+- At 820 px and under the size selects, the width notes, the column buttons and the intro's "and size" are not displayed: no size step applies on a phone, and the intro promises none.
 
 **Header pins.** `wireCardLayout()` adds a `button.card-pin` (`aria-pressed`, constant `aria-label` "Pin <card title> to the top", the `title` tooltip says "Unpin <title>" while pinned, an inline
 icon) to every registered card, kept in step with `cardPrefs.pinned` by `applyCardPrefs()`. In a div card it is last in the
@@ -944,30 +943,51 @@ it below the sticky bars); a pin from the Layout list does not scroll the page.
 status bar (14), the rail (13) and the top bar (20) still paint above it, and the chart's tooltip (z-index 6) still paints above the
 next card, which is now positioned too (a positioned `z-index:auto` card paints at layer 0, under the tooltip's 6).
 
-**Sizes** (D13). `data-width="half"` on a card whose saved `w` is `half` (none for Full); `data-height="compact" | "tall"` on
-`#mainChartCard` (none for Standard). Two attributes, not the design's one `data-size`: the steps are independent. Width is Full or
-Half for the main chart, Scenario overlay, More results, Market scenario and Cash flow diagram (the tables stay full). Half takes
-effect only while `.content` is at least 1,100 px wide: `.content.cards-wide` makes `.content` a two-column grid, every child
-spans both, and a `.result-card[data-width="half"]` spans one (an open tool is a direct child of `.content`, so Half applies to it
-too). Two Half cards in a row sit side by side, each aligned to the top of its row (`align-self:start`, so the shorter one is not
-stretched); a Half card followed by a full one leaves the right cell empty (accepted). A Half More results shows its figures in two
-columns (`.content.cards-wide>.result-card[data-width="half"] .metrics`); the main chart's `.metrics` holds only full-row success
-lines, so the rule changes nothing there. Heights
-are 300 px (Compact), 390 px (Standard, as before) and 560 px (Tall) on `.chart-wrap`, inside `@media(min-width:821px)` and never
-while the chart is expanded. The charts' canvases are drawn at least 600 px wide (`projection-chart.js`, `scenario-comparison.js`),
-so at a device pixel ratio of 1 a Half chart is squeezed horizontally, as on a phone today: about 18% at the narrowest wide layout
-(the chart's wrap 509 px for the 600 px canvas at a `.content` of 1,114 px; checked by eye, not fixed). The printed report copies the
-on-screen canvas (`toDataURL`), so a Half or Compact chart prints at that size (no code change).
+### Columns, dragging and resizing (input rail PR 4, US V275 / Canada V135)
 
-**`.content.cards-wide`** (D14). A `ResizeObserver` on `.content` (in `wireCardLayout()`, guarded on `window.ResizeObserver`) toggles
-the class at a width of 1,100 px or more; the class is first set by `syncCardsWideNow()` (measure and set, no render), which `main.js` calls right after `wireInputRail()`, so a saved closed panel is in effect and the first render has the class (the workspace's column transition is switched off for the read). It is **not a container
-query**: container queries imply layout containment, which would make `.content` the containing block of the expanded chart and the
-Sankey overlay, both `position:fixed`. When the class flips and a displayed Half card is a child of `.content`, one `render()` is
-asked for in the next frame (coalesced), since the charts measure their wrap; with no Half card the flip changes no width and
-renders nothing, so a load with the panel closed costs no extra render. During the panel's column transition the class may flip once
-mid-animation and render before the `transitionend` render: harmless. Known edge: when `.content` is within a scrollbar's width of
-1,100 px, a vertical scrollbar appearing or going away (a long card opening) can flip the class and the layout, then flip it back
-(a theoretical flicker; not seen in the tests, not guarded).
+Owner, 2026-12-25: a dashboard of one, two or three columns, like Boldin's, that the person arranges. Width snaps to columns, only
+charts have a free height, the handles show on hover, and it works with the inputs panel open on a 1,440 px screen.
+
+**The value** (`cardPrefs`, the `cards` member). `size[id]` is `{ w, c, h }`: `w` `'half'` (one column; the name saved before) or
+`'wide'` (two), `c` the first column (0 to 2; missing: it follows from the order), `h` a step name or a number of pixels (260 to 800,
+`CHART_H`). `cols` is the most columns asked for (1 or 3; missing: two), `placed` the tools taken off the shelf, `open` the tools off
+the shelf (placed or pinned) that were left open, reopened at start-up above 820 px. The three new members are saved only when set,
+so a layout without them is byte for byte what it was, and an old Half card still works.
+
+**Bands** (`src/shared/ui/layout/card-bands.js`, pure; `tests/unit/shared/card-bands.test.js`). `buildBands(items, cols)` turns the ordered
+cards into full-width cards and bands; a band has tracks (`c`, span `s`), each a stack. `placeCards()` makes a `.card-band` grid holding one
+`.card-col` per track, so stacks grow independently and nothing is measured. **With every card full, or one column, there is no wrapper**:
+the cards are direct children of `.content`, as before. A card that is not displayed (`hidden`, user-hidden) never splits a band; the
+`hidden` observer in `wireCardLayout()` places the cards again when one comes or goes. A result card's parent is therefore
+`.content`, `.card-col` or `.tool-shelf`: never select `.content > .result-card`.
+
+**How many columns.** `fitCols` from `.content`'s width: 2 from 880 px, 3 from 1,350 px (`TWO_MIN`, `THREE_MIN`); `columnsNow()` is the lesser of it and
+`cols ?? 2`, and 1 on the phone. A narrower window changes what is shown, never what is saved. `.content.cards-wide` means two or more now;
+`.cards-tight` that a column is under 560 px (the main chart's head stacks); `.cards-three` raises `.content`'s 1,400 px limit to 2,100.
+The classes come from a `ResizeObserver`, not a container query: that implies layout containment, which would make `.content` the containing
+block of the expanded chart and the Sankey overlay, both `position:fixed`. A change of the count places the cards in the next frame and
+renders once if a narrow card is displayed. `syncCardsWideNow()` does the first measurement from `main.js`, after `wireInputRail()`.
+
+**The setters.** `setColumns(n)` (the Layout list's buttons: 1 keeps the arrangement for later; 2 and 3 keep one that reaches the last
+column, else lay out `READY_MADE`), `dropCard`, `setCardSpan` (an edge: the whole stack goes along and the neighbouring stack gives way,
+`resizeTrack()`), `moveCardSideways`, `returnToShelf`. Each first calls `holdColumns()`, which writes the current column of every narrow card
+that has none, so only the moved card moves. `moveCard` passes over cards of the band's other stacks. A tool dropped on the page is
+`placed` (`offShelf()`): it keeps its place open or closed; the phone ignores `placed` and keeps the tool in Explore.
+
+**The mouse** (`src/shared/ui/layout/card-drag.js`, `wireCardDrag()`, right after `wireCardLayout()`): a `.card-grip` in each head and `.card-edge`
+handles, above 820 px only. A drag moves nothing: a fixed mark shows the place, the drop calls one setter, Esc or a lost pointer
+changes nothing. `findDrop()` holds the rules (left or right third of a full card: side by side; a stacked card: above or below in its
+stack; the empty part of a band: one column there; the shelf: back to it). The chart's height is read from its top on the screen, and
+`html.card-dragging` switches scroll anchoring off: with it, a growing chart scrolls the page, which grew the chart again. The
+handles are mouse-only (`aria-hidden`); the grip's arrow keys and the Layout list are the keyboard's way.
+
+**Charts.** A canvas is drawn at least 600 px wide, squeezed to fit, except in a column, where it is drawn at its own width
+(`canvasWidth()`, `src/shared/ui/charts/canvas-width.js`). The Cash flow diagram keeps its 660 px minimum and scrolls sideways in a narrow column.
+Heights are 300 / 390 / 560 px or `--card-h` on `.chart-wrap`, above 820 px and never while expanded. The printed report copies the on-screen
+canvas, so a narrow or low chart prints at that size.
+
+**Test note.** A Playwright init script that touches `localStorage` on a `file://` page can lose it at a later reload (seen on a blank page), so
+`test_card_columns.js` seeds that way only where it does not reload.
 
 **The D10 skips and the D20 rule.** The two skips are in "Hide" above. `placeCards()` still never runs while the chart is expanded, a
 card holds the fullscreen element, or the Sankey overlay is up (3a); the next placement catches up.

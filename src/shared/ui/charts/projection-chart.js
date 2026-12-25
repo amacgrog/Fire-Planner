@@ -1,5 +1,6 @@
 // Draws the main projection chart
 
+import { canvasWidth } from './canvas-width.js';
 import { chartView, logScale } from '../../core/chart-prefs.js';
 import { compact } from '../../core/format/numbers.js';
 import { ageAxisTicks, displayValue, logTicks, niceTicks } from '../../core/format/charts.js';
@@ -42,7 +43,7 @@ import { drawRetirementMarkers } from './retirement-markers.js';
     const canvas = document.getElementById('chart'),
       rect = canvas.getBoundingClientRect(),
       dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.max(600, rect.width * dpr);
+    canvas.width = canvasWidth(canvas, dpr);
     canvas.height = Math.max(300, rect.height * dpr);
     const ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);

@@ -1,6 +1,6 @@
 // The Layout list: every result card as a row to show or hide, pin, move up or down and size
 
-import { cardEntries, cardPrefs, cardWhen, canMoveCard, isCardHidden, moveCard, pinIcon, resetCardLayout, setCardHidden, setCardPinned, setCardSize } from './card-layout.js';
+import { cardEntries, cardPrefs, cardWhen, canMoveCard, chosenColumns, columnsNow, isCardHidden, isCardPlaced, moveCard, pinIcon, resetCardLayout, returnToShelf, setCardHidden, setCardPinned, setCardSize, setColumns } from './card-layout.js';
 
   // The list in the docked panel (#layoutList, shown while the Layout item is the open panel key: category-rail.js sets the
   // panel's data-open and the stylesheet does the rest). One row per entry of cardEntries(), in the stored order (the pinned
@@ -16,13 +16,13 @@ import { cardEntries, cardPrefs, cardWhen, canMoveCard, isCardHidden, moveCard, 
 
   // The reason a card cannot be hidden (an entry with hide: false).
   const ALWAYS_SHOWN = { methodologyCard: 'Always shown: it holds the limitations', mainChartCard: 'Always shown' };
-  const WIDTH_NAMES = { full: 'Full', half: 'Half' };
-  const HEIGHT_NAMES = { compact: 'Compact', standard: 'Standard', tall: 'Tall' };
+  const WIDTH_NAMES = { full: 'Full width', half: 'One column', wide: 'Two columns' };
+  const HEIGHT_NAMES = { compact: 'Compact', standard: 'Standard', tall: 'Tall', custom: 'Custom' };
   // A row's hint while its card is hidden by the person and the element named is shown: [that element's id, the hint]. The
   // plan optimizer (US) holds the applied plan's status line and its Clear button, so hiding it hides the only way to clear the
   // plan (owner, 2026-12-20).
   const HIDDEN_HINTS = { planOptimizerCard: ['planOptimizerStatus', 'A plan is applied — show this card to clear it'] };
-  // id -> { e, row, show, pin, up, down, width, height, when, half, hint }, filled by wireLayoutList().
+  // id -> { e, row, show, pin, up, down, shelf, width, height, when, half, hint }, filled by wireLayoutList().
   let rows = null;
   // A repeated status text is set again a frame after it is cleared (a screen reader announces a change, not a write of the
   // same text); the frame waiting, if any.
@@ -63,7 +63,7 @@ import { cardEntries, cardPrefs, cardWhen, canMoveCard, isCardHidden, moveCard, 
       text.append(hint);
     }
     if ((e.widths ?? []).includes('half')) {
-      half = el('small', { class: 'layout-half-note', id: `layoutHalf-${e.id}`, text: 'Half width shows when the results are wider — close the panel or widen the window' });
+      half = el('small', { class: 'layout-half-note', id: `layoutHalf-${e.id}`, text: 'Shown at full width: columns need wider results — close the panel or widen the window' });
       half.hidden = true;
       text.append(half);
     }
@@ -71,18 +71,27 @@ import { cardEntries, cardPrefs, cardWhen, canMoveCard, isCardHidden, moveCard, 
     const up = el('button', { type: 'button', class: 'layout-up', 'aria-label': `Move ${e.title} up`, text: '↑' });
     const down = el('button', { type: 'button', class: 'layout-down', 'aria-label': `Move ${e.title} down`, text: '↓' });
     const controls = el('div', { class: 'layout-controls' }, pin, up, down);
+    let shelf = null;
+    if (e.shelf) {
+      shelf = el('button', { type: 'button', class: 'layout-shelf', 'aria-label': `Put ${e.title} back with the tools`, title: 'Back to the tools', text: '⤓' });
+      shelf.hidden = true;
+      controls.append(shelf);
+    }
     let width = null,
       height = null;
     if ((e.widths ?? []).length > 1) {
       width = selectOf('layout-width layout-size', `${e.title} width`, e.widths, WIDTH_NAMES);
+      width.querySelector('[value="wide"]').hidden = true;
       controls.append(width);
     }
     if ((e.heights ?? []).length > 1) {
-      height = selectOf('layout-height layout-size', 'Main chart height', e.heights, HEIGHT_NAMES);
+      height = selectOf('layout-height layout-size', `${e.title} height`, [...e.heights, 'custom'], HEIGHT_NAMES);
+      // A height dragged on the page: shown, not chosen here.
+      height.querySelector('[value="custom"]').hidden = height.querySelector('[value="custom"]').disabled = true;
       controls.append(height);
     }
     const row = el('div', { class: 'layout-row', 'data-card': e.id }, text, controls);
-    return { e, row, show, pin, up, down, width, height, when, half, hint };
+    return { e, row, show, pin, up, down, shelf, width, height, when, half, hint };
   }
   // Sets (or removes, for none) an element's aria-describedby to the ids of the descriptions shown.
   function describedBy(node, ids) {
@@ -99,7 +108,7 @@ import { cardEntries, cardPrefs, cardWhen, canMoveCard, isCardHidden, moveCard, 
     }
     if (r.half) {
       const wide = !!document.querySelector('.content')?.classList.contains('cards-wide');
-      r.half.hidden = wide || cardPrefs?.size[e.id]?.w !== 'half';
+      r.half.hidden = wide || cardPrefs?.cols === 1 || !cardPrefs?.size[e.id]?.w;
     }
     const ids = [];
     if (!e.hide) ids.push(`layoutReason-${e.id}`);
@@ -131,13 +140,23 @@ import { cardEntries, cardPrefs, cardWhen, canMoveCard, isCardHidden, moveCard, 
       r.up.disabled = !canMoveCard(e.id, -1);
       r.down.disabled = !canMoveCard(e.id, 1);
       const size = cardPrefs?.size[e.id] ?? {};
-      if (r.width) r.width.value = size.w ?? 'full';
-      if (r.height) r.height.value = size.h ?? 'standard';
+      if (r.shelf) r.shelf.hidden = !isCardPlaced(e.id);
+      if (r.width) {
+        r.width.querySelector('[value="wide"]').hidden = cardPrefs?.cols !== 3 && size.w !== 'wide';
+        r.width.value = size.w ?? 'full';
+      }
+      if (r.height) r.height.value = typeof size.h === 'number' ? 'custom' : (size.h ?? 'standard');
       const absent = e.el.hidden;
       r.row.classList.toggle('is-absent', absent);
       r.when.hidden = !absent || !r.when.textContent;
       syncNotes(r);
     }
+    const chosen = chosenColumns();
+    for (const b of document.querySelectorAll('#layoutColumns button')) {
+      b.setAttribute('aria-pressed', String(Number(b.dataset.columns) === chosen));
+      b.classList.toggle('active', Number(b.dataset.columns) === chosen);
+    }
+    syncColumnsNote();
     const list = document.getElementById('layoutRows');
     let prev = null;
     for (const id of listOrder()) {
@@ -157,6 +176,18 @@ import { cardEntries, cardPrefs, cardWhen, canMoveCard, isCardHidden, moveCard, 
       target = other && !other.disabled ? other : active.parentNode.querySelector('.layout-pin');
     }
     if (target.isConnected && document.activeElement !== target) target.focus({ preventScroll: true });
+  }
+  // Under the column buttons: why fewer columns show than were chosen, or what the buttons do.
+  function syncColumnsNote() {
+    const note = document.getElementById('layoutColumnsNote'),
+      chosen = chosenColumns(),
+      now = columnsNow();
+    if (!note) return;
+    const text =
+      chosen > now
+        ? `Showing ${now} for now: ${chosen} columns need results at least ${chosen === 3 ? '1,350' : '880'} px wide (close this panel or widen the window).`
+        : 'Then drag a card by its grip, or drag its edges, to arrange them.';
+    if (note.textContent !== text) note.textContent = text;
   }
   // What the last action did, for a screen reader (the paragraph is visually hidden). The same text twice in a row (Reset
   // again) is cleared and set again in the next frame, so it is announced again.
@@ -208,7 +239,12 @@ import { cardEntries, cardPrefs, cardWhen, canMoveCard, isCardHidden, moveCard, 
     // The intro's "and size" and the note are not displayed at 820 px and under, where no size step applies (D13).
     host.replaceChildren(
       el('p', { class: 'layout-intro' }, 'Show or hide the result cards, pin them to the top and change their order', el('span', { class: 'layout-intro-sizes', text: ' and size' }), '. Saved in this browser, not in the plan.'),
-      el('p', { class: 'layout-note', text: 'Half width applies while the results are at least 1,100 px wide (close the inputs panel to make room).' }),
+      el(
+        'div',
+        { class: 'layout-columns' },
+        el('div', { id: 'layoutColumns', class: 'chart-view-toggle', role: 'group', 'aria-label': 'Columns' }, ...[1, 2, 3].map((n) => el('button', { type: 'button', 'data-columns': n, 'aria-pressed': 'false', text: n === 1 ? '1 column' : `${n} columns` }))),
+        el('p', { class: 'layout-note', id: 'layoutColumnsNote' }),
+      ),
       list,
       el('div', { class: 'layout-foot' }, el('button', { type: 'button', class: 'btn-card', id: 'layoutResetBtn', text: 'Reset layout' })),
       el('p', { class: 'layout-status', id: 'layoutStatus', 'aria-live': 'polite' }),
@@ -226,7 +262,7 @@ import { cardEntries, cardPrefs, cardWhen, canMoveCard, isCardHidden, moveCard, 
         announce(`${e.title}: ${WIDTH_NAMES[r.width.value].toLowerCase()} width`);
       } else if (ev.target === r.height) {
         setCardSize(e.id, { h: r.height.value });
-        announce(`Main chart: ${HEIGHT_NAMES[r.height.value].toLowerCase()} height`);
+        announce(`${e.title}: ${HEIGHT_NAMES[r.height.value].toLowerCase()} height`);
       }
       syncRows();
     });
@@ -239,6 +275,10 @@ import { cardEntries, cardPrefs, cardWhen, canMoveCard, isCardHidden, moveCard, 
         const pinned = !cardPrefs?.pinned.includes(e.id);
         setCardPinned(e.id, pinned);
         announce(`${e.title} ${pinned ? 'pinned to the top' : 'unpinned'}`);
+      } else if (btn === r.shelf) {
+        returnToShelf(e.id);
+        announce(`${e.title} back with the tools`);
+        r.pin.focus({ preventScroll: true });
       } else if (btn === r.up || btn === r.down) {
         const dir = btn === r.up ? -1 : 1;
         // A mouse click (detail > 0; Enter and Space give 0) keeps the button under the pointer.
@@ -250,6 +290,13 @@ import { cardEntries, cardPrefs, cardWhen, canMoveCard, isCardHidden, moveCard, 
         }
       }
       syncRows();
+    });
+    document.getElementById('layoutColumns').addEventListener('click', (ev) => {
+      const btn = ev.target.closest('button');
+      if (!btn) return;
+      setColumns(Number(btn.dataset.columns));
+      syncRows();
+      announce(btn.textContent);
     });
     document.getElementById('layoutResetBtn').addEventListener('click', () => {
       resetCardLayout();
@@ -274,6 +321,7 @@ import { cardEntries, cardPrefs, cardWhen, canMoveCard, isCardHidden, moveCard, 
       if (content) {
         new MutationObserver(() => {
           for (const r of rows.values()) syncNotes(r);
+          syncColumnsNote();
         }).observe(content, { attributes: true, attributeFilter: ['class'] });
       }
       for (const [boxId] of Object.values(HIDDEN_HINTS)) {

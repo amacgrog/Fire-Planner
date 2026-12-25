@@ -1019,6 +1019,10 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   the disclaimer link flashing the limitations callout, and on a phone `__test_revealCard` from a section screen (7); focus kept
   on a tile's summary through the move (8); every tool open: no shelf displayed and only the grid's 12 px gap (9); 390x844: no
   `.content > .tool-shelf` and no closed shelf card displayed (its cards are on Explore) and no horizontal overflow (10); no page errors.
+- `test_card_columns.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 4) — the dashboard's columns with a real
+  mouse: the grip (beside a full card, into a stack, Esc), the edges (width, a chart's height), the grip's arrow keys, a placed tool kept and
+  reopened by a reload, back to the shelf, the column buttons, narrower windows and the phone, bad saved values.
+- `tests/unit/shared/card-bands.test.js` (Vitest) — `buildBands` and `resizeTrack`, the pure part of the columns.
 - `test_card_layout.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3b; in `SHOW_ALL_OFF`, since it tests the real
   sections) — numbered checks as the plan's: the Layout item (twelve rail buttons at 1400 px, the list shown in place of the fields, a reload reopening it,
   Ctrl+B reopening the last input section, never Layout) (1); the rows in page order, the cards that cannot hide, the absent ones greyed (2);
@@ -1026,7 +1030,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   diagram's SVG, the claiming card's search count in the US, the overlay's draw count) while `hidden` stays right (4); pins from the list and
   a header in step, overlapping no other button, a closed tile carrying none (the closed-tile list is asserted not empty), the header pin
   scrolling its card below the status bar (5); Up and Down with the focus kept (6); sizes: Half side by side only while `.content` is at
-  least 1,100 px, the main chart's canvas redrawn at its wrap's width after each width change, three heights with the canvas following
+  least 880 px, the main chart's canvas redrawn at its wrap's width after each width change, three heights with the canvas following
   (7); the expanded chart and the Sankey full screen covering the window with a pinned Half card (8); a hidden card a goal answer links to
   shown for good (9); Reset layout (10); not the plan: no undo entry, nothing under the autosave key, the example banner kept (11; the
   plan side is read once the autosave's 250 ms debounce has landed, or a late save would rewrite the text after the first read); bad

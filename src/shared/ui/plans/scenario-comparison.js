@@ -1,5 +1,6 @@
 // Scenario metrics and the side-by-side comparison
 
+import { canvasWidth } from '../charts/canvas-width.js';
 import { escapeHtml, compact, money } from '../../core/format/numbers.js';
 import { simulate } from '../../core/projection/simulate.js';
 import { retirementRow } from '../../core/projection/retirement-row.js';
@@ -69,7 +70,7 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
       .join('');
     const rect = canvas.getBoundingClientRect(),
       dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.max(600, rect.width * dpr);
+    canvas.width = canvasWidth(canvas, dpr);
     canvas.height = Math.max(300, rect.height * dpr);
     const ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
