@@ -17,8 +17,8 @@ import { stateContextFor } from './state-context.js';
 
   // What the last preview drew (the two charts' inputs), for the resize redraw without a new simulation.
   let lastDraw = null;
-  const BLUE = '#2563eb',
-    RED = '#dc4c64';
+  const BLUE = '#2450a4',
+    RED = '#bf2f36';
 
   // Draws the preview for `settings` (the card's), or the running note while a scenario is on.
   export function renderMarketScenarioPreview(settings) {

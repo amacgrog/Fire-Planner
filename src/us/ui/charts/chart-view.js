@@ -76,7 +76,7 @@ import { updateChartGapPartnerButtons, updateChartShiftModeButtons } from './cha
       titleEl.textContent = `Monte Carlo: ${mc.pathCount.toLocaleString()} simulated paths`;
       subEl.textContent =
         'Shaded bands show total assets by age across all simulated paths: the darker band is where the middle 50% of paths landed (25th–75th percentile), the lighter band is the middle 80% (10th–90th percentile). The line is the median (50th percentile) path. Narrower bands with even fewer paths (500) can look artificially tight — 1,000–2,000 gives a smoother read.';
-      legend.innerHTML = `<span><i class="swatch" style="background:#2563eb"></i><span>Median</span></span><span><i class="swatch" style="background:rgba(37,99,235,0.4)"></i><span>25th–75th pct. (middle 50%)</span></span><span><i class="swatch" style="background:rgba(37,99,235,0.2)"></i><span>10th–90th pct. (middle 80%)</span></span>`;
+      legend.innerHTML = `<span><i class="swatch" style="background:#2450a4"></i><span>Median</span></span><span><i class="swatch" style="background:rgba(37,99,235,0.4)"></i><span>25th–75th pct. (middle 50%)</span></span><span><i class="swatch" style="background:rgba(37,99,235,0.2)"></i><span>10th–90th pct. (middle 80%)</span></span>`;
       noteEl.textContent = `Each path stitches together 5-year blocks (picked pseudo-randomly, seeded by your inputs) of real historical stock/inflation/bond returns (block bootstrap), rather than sampling each year independently — this preserves real sequencing and market regime behavior instead of allowing unrealistic runs. Bond reserve sized to ${getBondYears(state)} years of ${getBondYears(state) > 0 && bondSizingNet(state) ? 'the net draw (spending less Social Security and pensions)' : 'expenses'}${getBondYears(state) > 0 && getBondCapPct(state) > 0 ? `, capped at ${getBondCapPct(state)}% of the portfolio` : ''}${getBondYears(state) > 0 && getBondGlideYears(state) > 0 ? ` (or moved to stocks over ${getBondGlideYears(state)} years)` : ''}, same withdrawal order as the historical backtest${getBondDrawdownPct(state) > 0 ? `, with a down market meaning stocks more than ${getBondDrawdownPct(state)}% below their peak after inflation, at last year's close` : ''}.`;
       canvas.setAttribute(
         'aria-label',
@@ -104,7 +104,7 @@ import { updateChartGapPartnerButtons, updateChartShiftModeButtons } from './cha
       sub.textContent = `Portfolio survived to the end of the projection in ${cycles.filter((c) => !c.depletedAge).length} of ${cycles.length} historical starting years (${cycles[0].startYear}–${cycles.at(-1).startYear}). Those windows overlap heavily (only about ${Math.max(1, Math.floor(98 / Math.max(1, projectionYears)))} are fully independent), so treat the rate as approximate.`;
       titleEl.textContent = 'Total assets across every historical starting year';
       subEl.textContent = `Same inputs, replayed starting from each calendar year 1928–2025 that has a full ${projectionYears}-year run of actual S&P 500 returns, inflation, and bond returns available.`;
-      legend.innerHTML = `<span><i class="swatch" style="background:#0e9f9a"></i><span>Survived</span></span><span><i class="swatch" style="background:#dc2626"></i><span>Depleted</span></span>`;
+      legend.innerHTML = `<span><i class="swatch" style="background:#2b7a50"></i><span>Survived</span></span><span><i class="swatch" style="background:#dc2626"></i><span>Depleted</span></span>`;
       // Naming every failing starting year in this note text (an earlier
       // version of this feature did) doesn't scale — a rougher scenario
       // can fail dozens of starting years, and a long comma-separated list
@@ -117,7 +117,7 @@ import { updateChartGapPartnerButtons, updateChartShiftModeButtons } from './cha
         'aria-label',
         `Projected total assets by age across ${cycles.length} historical starting years`,
       );
-      const series = cycles.map((c) => ({ sim: c, color: c.depletedAge ? '#dc2626' : '#0e9f9a' }));
+      const series = cycles.map((c) => ({ sim: c, color: c.depletedAge ? '#dc2626' : '#2b7a50' }));
       renderChart(series, (r) => (mode === 'real' ? r.total / r.cumFactor : r.total));
       return;
     }
@@ -278,9 +278,9 @@ import { updateChartGapPartnerButtons, updateChartShiftModeButtons } from './cha
         `Projected total assets by age for three retirement dates, ${ariaSuffix}`,
       );
       renderChart([
-        { sim: selected, color: '#2563eb', highlight: true, label: 'Your plan', endLabel: 'Your plan' },
-        { sim: late, color: '#0e9f9a', dash: [10, 5], label: lateLabel, endLabel: lateEnd },
-        { sim: early, color: '#d97706', dash: [3, 4], label: earlyLabel, endLabel: earlyEnd },
+        { sim: selected, color: '#2450a4', highlight: true, label: 'Your plan', endLabel: 'Your plan' },
+        { sim: late, color: '#2b7a50', dash: [10, 5], label: lateLabel, endLabel: lateEnd },
+        { sim: early, color: '#c2622b', dash: [3, 4], label: earlyLabel, endLabel: earlyEnd },
       ], undefined, { marketBand: true });
     }
   }

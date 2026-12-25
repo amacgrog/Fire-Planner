@@ -78,5 +78,5 @@ import { state } from '../../../shared/core/store.js';
       f('Investable assets', 'investable'),
       f('Net assets', 'total'),
     ];
-    return { rows: sim.rows, columns, fileStem: 'fire-planner-canada-annual-projection' };
+    return { rows: sim.rows, columns, fileStem: 'quitting-time-canada-annual-projection' };
   }

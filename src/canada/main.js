@@ -47,6 +47,7 @@ import { wireHeadlineTiles } from '../shared/ui/results/headline-tiles.js';
 import { wireHousingButtons } from '../shared/ui/inputs/housing-buttons.js';
 import { wireBondStartButtons } from '../shared/ui/inputs/bond-start-buttons.js';
 import { wireLayoutListeners } from '../shared/ui/layout/layout-listeners.js';
+import { wireWebFonts } from '../shared/ui/layout/web-fonts.js';
 import { registerMcpTools } from '../shared/ui/mcp-tools.js';
 import { wireScenarios } from '../shared/ui/plans/scenarios.js';
 import { wireThemeToggle } from '../shared/ui/layout/theme.js';
@@ -125,6 +126,7 @@ import { wireResetButton } from '../shared/ui/plans/reset-plan.js';
   syncTopbarHeight();
   syncPanelMaxHeight();
   syncKeyboardInset();
+  wireWebFonts();
   initChartHover();
   initCashFlowHover();
 

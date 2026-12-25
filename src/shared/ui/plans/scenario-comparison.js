@@ -87,7 +87,7 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
     const x = (age) => p.l + ((age - minAge) / ageSpan) * (w - p.l - p.r),
       y = (v) => p.t + ((max - v) / (max - min || 1)) * (h - p.t - p.b);
     ctx.clearRect(0, 0, w, h);
-    ctx.font = '12px Inter,system-ui';
+    ctx.font = '12px "Libre Franklin",Arial,sans-serif';
     ctx.fillStyle = chartAxisColor();
     ctx.strokeStyle = chartGridColor();
     ctx.lineWidth = 1;

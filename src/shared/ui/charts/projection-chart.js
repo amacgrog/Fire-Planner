@@ -61,7 +61,7 @@ import { drawRetirementMarkers } from './retirement-markers.js';
       logMin = Math.log10(floor);
     }
     // The y ticks and their labels come first: on the phone the left pad is sized to the widest label (plotPad).
-    ctx.font = '12px Inter,system-ui';
+    ctx.font = '12px "Libre Franklin",Arial,sans-serif';
     const ticks = logScale ? logTicks(floor, Math.pow(10, logMax)) : niceTicks(min, max, 5),
       labels = ticks.map((val) => compact(val)),
       endLabels = !isPhone() && w >= 640 && series.every((s) => s.endLabel),
