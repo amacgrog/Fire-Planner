@@ -49,7 +49,8 @@
     .banner-toggle{position:absolute;top:9px;right:16px;border:1px solid var(--surface-border);background:var(--surface);color:var(--ink2);border-radius:8px;width:30px;height:30px;font-size:1.3rem;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
     .banner-toggle:hover{background:var(--surface-hover)}
     #goalAnswers>.banner-toggle{top:4px;right:16px}
-    #planVerdict.banner-collapsed .verdict-text,#planVerdict.banner-collapsed .verdict-hist,#planVerdict.banner-collapsed .verdict-gauge{display:none}
+    #planVerdict.banner-collapsed .verdict-text,#planVerdict.banner-collapsed .verdict-hist,#planVerdict.banner-collapsed .verdict-gauge,#planVerdict.banner-collapsed .verdict-examples,.example-mode .verdict-examples{display:none}
+    .verdict-examples{margin-top:6px}
     #movesCard.banner-collapsed .moves-list{display:none}
     #movesCard.banner-collapsed .moves-head,#guidanceCard.banner-collapsed .guidance-head{margin:0}
     #unusualAssumptionsBanner.banner-collapsed ul{display:none}
@@ -254,6 +255,7 @@
     .wizard-steps li{flex:1 1 0;min-width:0;border-top:4px solid var(--surface-border);border-radius:2px;padding-top:5px;font-size:.78rem;font-weight:600;color:var(--hint)}
     .wizard-steps li.done,.wizard-steps li[aria-current]{border-top-color:var(--blue)}
     .wizard-steps li.done::before{content:'✓ '}
+    @media(max-width:600px){.wizard-steps li{font-size:.72rem;white-space:nowrap}.wizard-steps li.done::before{content:none}}
     .wizard-steps li[aria-current]{color:var(--ink);font-weight:800}
     /* While the on-screen keyboard is up the overlay covers only what is left above it (syncWizardToKeyboard). */
     #wizardOverlay.wizard-keyboard{bottom:auto;padding:8px 20px;box-shadow:0 0 0 100vmax rgba(11,19,32,.55)}

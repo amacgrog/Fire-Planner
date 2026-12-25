@@ -547,7 +547,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   pooled vocabulary (`traditional`, `roth`, `traditionalSharePctA`, `rothBasisPct`) into the
   per-partner account fields (`legacyToAccounts` for state patches, `translateFieldList` and
   `setBalance` for DOM-driven tests); the snapshot grid and many older tests still speak the old
-  vocabulary through it. `test_wizard_accounts.js` — both planners' three-step wizard (the step bar,
+  vocabulary through it. `test_wizard_accounts.js` — both planners' four-step wizard (the step bar, the home step, the example-values line under the verdict,
   the pinned footer on every step, the spending bubble and its Escape, a faked on-screen keyboard at 390 px) and the
   Retirement accounts group.
 - `tests/unit/{us,canada}/bond-refill.test.js` (Vitest, in `npm test`, one file per planner) — the cases are in `tests/unit/helpers/bond-refill.js`: hand-computed unit tests of `refillBondReserve` (cap, order,
@@ -791,7 +791,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   wizard's copy of a box (whose value reaches the sidebar field). `tests/unit/shared/money-text.test.js` (Vitest) holds the parser's cases.
 - `test_input_checks.js` (root Playwright, both planners, in `npm run test:ui`) — refused and empty boxes (a term of 360, an empty or early start age), their
   notes, and importing a file: opened from the example card with Undo, added to the list later, repaired numbers listed, a bad file leaving the
-  example card; and the contrast of the panel's links in both themes. `tests/unit/shared/field-limits.test.js` (Vitest) holds `typedProblem`, `repairNumbers` and `readPlanFile`.
+  example card; and the contrast of the panel's links in both themes. `tests/unit/shared/example-values.test.js` (Vitest) holds which example values are left; `tests/unit/shared/field-limits.test.js` (Vitest) holds `typedProblem`, `repairNumbers` and `readPlanFile`.
 - `test_input_rail.js` (root Playwright, both planners, above 820 px, in `npm run test:ui`; input rail PR 2; in `SHOW_ALL_OFF`,
   so it runs against the real section filter; it replaced `test_mobile_category_rail.js` with `test_phone_inputs.js`) — numbered
   checks 1-26: the rail's twelve buttons in order (the eleven sections, then Layout) with their ARIA and no leftover of the pills, tabs or collapse buttons; each

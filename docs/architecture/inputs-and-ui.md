@@ -1410,10 +1410,18 @@ jurisdictions. `test_info_tips.js` 6d checks its place and its limits.
 
 `#wizardModal` is a list of `[data-wizard-step]` panels in document order, each carrying its own
 `data-title`, `data-note` (`renderWizardStep` in `src/shared/ui/wizard.js` adds "Step i of N") and `data-label`, its name in the step bar
-`#wizardSteps` (filled by `wireWizard()`; the current step has `aria-current="step"`, the ones before it `done`; not clickable). Both planners have three steps: the
+`#wizardSteps` (filled by `wireWizard()`; the current step has `aria-current="step"`, the ones before it `done`; not clickable). Both planners have four steps: the
 basics, the balances (US: taxable, cash, the eight retirement accounts and the Roth basis fields `wizardRothIraBasisA/B` and
-`wizardRoth401kBasisPctA/B`; Canada: taxable, RRSP, TFSA, cash) and "What are you trying to decide?". Every input names the sidebar control
+`wizardRoth401kBasisPctA/B`; Canada: taxable, RRSP, TFSA, cash), the state or province with housing, Social Security
+(CPP, OAS) and health costs, and "What are you trying to decide?". Every input names the sidebar control
 it proxies in `data-wizard-mirror`, so the mirrors, the value sync in `syncControls` and the step count are all markup, not lists in code.
+On the home step `#wizardTenure` clicks the real Own / Rent / Buy later button, a field with `data-wizard-when` shows only for the
+housing it names (`loan`: an owner with a mortgage left), and the state or province list opens on a "Choose (the example: ...)" line while
+it still holds the example's value (`syncWizardChoices`); choosing or typing the example's own value confirms it (`dismissEstimateField`).
+**The example-values line** (`#planVerdictExamples` under the verdict, `src/shared/ui/results/example-note.js`) names the groups of inputs that still
+hold the example's value (`EXAMPLE_GROUPS`, `src/shared/core/inputs/example-values.js`): shown fields only, not one the person confirmed, and not a default
+of 0, except property tax and home insurance, which every home has. "Enter yours" opens the setup at the first of them (`openWizardAt`), "They are
+right" confirms them all as one undo entry. It is independent of the goals and of the "Fill in next" list, and CSS hides it in example mode.
 Step grids use `.wizard-grid`. The goals step is an empty `#wizardGoalList` that `wireWizard()` fills once from `GOALS`
 (`#country/core/seam-GUIDANCE_FIELDS`), one `[data-wizard-goal]` checkbox per goal (the survivor row carries `data-partner-b`); the
 labels exist only in the tables. Opening the wizard calls `resetSetupFeatures()` and ticks the boxes from `state.guidanceGoals`; a box's
