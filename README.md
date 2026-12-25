@@ -118,6 +118,8 @@ keep separate data; use scenario export and import to move a plan between copies
 - The FIRE number, and the FI number for today's lifestyle under More results, are the year's ongoing costs over the withdrawal rate
   plus the mortgage and loans still owed (a payment that ends is not multiplied by 25), in the dollar view you choose. Income
   taxes, Social Security and pensions are not in them: the plan verdict is the full test.
+- Dollar boxes read what you type or paste: `$120,000.00`, `120k` and `1.5m` all work, and clicking or tapping a box selects the amount, so typing
+  replaces it.
 - A year-by-year table (narrow age columns; the age stays in view as you scroll sideways, and a fade marks columns off the right edge; amounts are always in full, such as $10,731,204) and chart, in today's or future dollars, with CSV export and a printable report. The CSV (in the dollar
   view on screen) has every year's income by source, withdrawals by account, conversions, spending by category, taxes,
   contributions and balances, and in the US each partner's IRA, 401(k), Roth IRA and Roth 401(k); the report adds a

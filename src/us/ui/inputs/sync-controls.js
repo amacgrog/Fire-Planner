@@ -4,6 +4,7 @@ import { isDomWired } from '../../../shared/core/inputs/dyn-fields.js';
 import { state } from '../../../shared/core/store.js';
 import { syncFieldOut, syncFieldDom } from '../../../shared/ui/inputs/field-dom-sync.js';
 import { dynApplyVisibility, renderDynList, renderLoanFields } from '../../../shared/ui/inputs/dynamic-lists.js';
+import { parseMoney } from '../../../shared/core/format/money-text.js';
 import { refreshMoneyPreviews } from '../../../shared/ui/inputs/money-format.js';
 import { syncPlanStartInputs } from '../../../shared/ui/inputs/plan-start-inputs.js';
 import { revealHidden } from '../../core/inputs/list-rules.js';
@@ -32,7 +33,7 @@ import { syncSsSurvivorStart } from './ss-survivor-inputs.js';
       // already backed out of. Comparing against the current numeric value
       // (stripping the money field's "$"/commas) keeps this a no-op guard
       // only — a field whose value genuinely needs updating still gets it.
-      const currentNumeric = Number(String(el.value).replace(/[^0-9.-]/g, '')) || 0;
+      const currentNumeric = el.classList.contains('money') ? parseMoney(el.value) : Number(el.value) || 0;
       if (!(el === document.activeElement && currentNumeric === state[id])) el.value = state[id];
       if (field.out && field.outSync === 'controls') syncFieldOut(field);
     });

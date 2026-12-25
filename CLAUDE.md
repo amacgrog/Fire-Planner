@@ -294,10 +294,11 @@ side before porting a feature:
 Every dollar field has `class="money"` and is runtime-converted from
 `type="number"` to `type="text"` so it can show `"$1,850,000"` in place as you
 type (`attachMoneyPreview`/`refreshMoneyPreviews`). Any code reading a
-`.money` field's `.value` must strip non-digits first
-(`.replace(/[^0-9]/g, '')`) before `Number(...)`, or it silently reads `NaN`
-and falls back to `|| 0`. A new dollar field needs both: the `class="money"`
-attribute, and non-digit stripping at every call site that parses it.
+`.money` field's `.value` calls `parseMoney` (`src/shared/core/format/money-text.js`),
+never its own character stripping: it reads commas, cents and `120k` / `1.5m`
+(stripping non-digits read `$120,000.00` as $12,000,000). Write a stored amount as
+text with `moneyText`. A new dollar field needs both: the `class="money"`
+attribute, and `parseMoney` at every call site that reads it.
 
 ## Field descriptors and info bubbles
 

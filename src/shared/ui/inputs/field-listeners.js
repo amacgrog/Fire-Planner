@@ -1,5 +1,6 @@
 // Input listeners for the registered sidebar fields
 
+import { parseMoney } from '../../core/format/money-text.js';
 import { isDomWired } from '../../core/inputs/dyn-fields.js';
 import { wholeAge } from '../../core/inputs/clamps.js';
 import { state } from '../../core/store.js';
@@ -20,7 +21,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
       const id = field.key;
       document.getElementById(id).addEventListener('input', (e) => {
         const value = Number(
-          e.target.classList.contains('money') ? e.target.value.replace(/[^0-9]/g, '') : e.target.value,
+          e.target.classList.contains('money') ? parseMoney(e.target.value) : e.target.value,
         ) || 0;
         applyEdit(fieldEditLabel(field), (s) => {
           // A whole age field (`int`) holds the nearest whole age; the box is rewritten on `change` (or by syncControls for `resync`).

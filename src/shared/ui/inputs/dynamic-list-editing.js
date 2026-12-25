@@ -1,5 +1,6 @@
 // Add, remove and edit handlers for the add-as-you-go lists
 
+import { parseMoney } from '../../core/format/money-text.js';
 import { LIST_MAX } from '../../core/inputs/lists.js';
 import { LIST_NAME_MAX } from '../../core/inputs/list-titles.js';
 import { listRowLabel } from '../../core/inputs/dyn-fields.js';
@@ -60,7 +61,7 @@ import { render } from '#country/ui/seam-render';
           // `numeric: true` (opt-in): the option's value is stored as a number.
           else if (f.kind === 'select' && f.numeric) it[f.key] = Number(el.value);
           else if (f.kind === 'select') it[f.key] = el.value;
-          else if (f.kind === 'money') it[f.key] = Number(String(el.value).replace(/[^0-9]/g, '')) || 0;
+          else if (f.kind === 'money') it[f.key] = parseMoney(el.value);
           // `blank: true`: an empty box (a number input also reports '' for partly typed invalid text) deletes the key.
           else if (f.blank && String(el.value).trim() === '') delete it[f.key];
           // `blankTo: n`: an empty box reads as n (the end age of an open-ended row); a function of the row gives n for that row.
