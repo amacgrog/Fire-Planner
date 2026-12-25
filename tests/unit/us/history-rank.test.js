@@ -180,7 +180,7 @@ it('historyOutcomeSteps: survived / n equals the historical view success rate, o
   const { simulateHistoricalWith } = await w.load('shared/core/projection/runs.js');
   const { afterTaxEndValueUS } = await w.load('us/core/cliff-plan/solver.js');
   const { HIST } = await w.load('shared/core/projection/historical-data.js');
-  await w.setState({});
+  await w.setState({ spending: 70000 });
   const sc = storeContext();
   const { steps, result } = drain(historyOutcomeSteps(sc, sc.inputs, sc.plan));
   const ref = runHistoricalCyclesWith(sc);
@@ -190,7 +190,7 @@ it('historyOutcomeSteps: survived / n equals the historical view success rate, o
   c.expect(result.outcomes.length).toBe(result.n);
   c.expect(result.survived / result.n).toBe(ref.successRate);
   c.expect(result.outcomes.every((x) => x >= 0)).toBe(true);
-  // The default household has depleted cycles at the 2-year default, so this sum is not trivially 0.
+  // The default household spending 70,000 has depleted cycles (at its own 60,000 it has none since V285), so this sum is not trivially 0.
   c.expect(result.survived < result.n).toBe(true);
   const failedOf = (cycles) =>
     cycles.reduce((t, cy) => (cy.depletedAge ? t + cy.rows.length - cy.rows.findIndex((r) => r.age === cy.depletedAge) : t), 0);
@@ -206,7 +206,7 @@ it('historyOutcomeSteps: survived / n equals the historical view success rate, o
     });
     const sim = simulateHistoricalWith(pathCtx, (y) => HIST[i + y]);
     c.expect(!sim.depletedAge).toBe(true);
-    c.expect(r.outcomes[i]).toBe(Math.max(0, afterTaxEndValueUS(pathCtx, sim) / sim.rows.at(-1).cumFactor));
+    c.expect(r.outcomes[i]).toBe(Math.max(0, afterTaxEndValueUS(pathCtx, sim) / sim.rows.at(-1).endFactor));
   };
   check(sc, sc.inputs, sc.plan);
   let plan = sc.plan;

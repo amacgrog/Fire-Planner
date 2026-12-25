@@ -394,5 +394,6 @@ afterAll(({}, suite) => {
   // TX 100 8, NY 100 5, one more in all)
   // 222 with the ACA settlement (2026-12-23): TX at 100's unsized plan, its early years now under the 400% line, is worth more than
   // the sized one was, and its sized pass is not kept (8 ages and 3 checks fewer)
-  expect(c.total).toBe(222);
+  // 225 since V287: the surcharges that grow and the other engine fixes of 2026-12-25 move the kept plans the counts loop over
+  expect(c.total).toBe(225);
 });

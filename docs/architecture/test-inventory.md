@@ -227,12 +227,17 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `test_live_withdrawal_mix.js` (Playwright, root, `npm run test:ui`; Batch 5 step 4c, 17 checks with 4d's) — the "Tax-aware withdrawal order" checkbox is now the order lever: on `ORDER_H1` (MFJ 62) the plan keeps orders at 65-67 and the rows carry `drawOrder: 'traditional'`, the light and deferred plans agree on `orders`, the toggle with the cliff plan off changes no row (A9), and the info tip opens. Batch 5 step 4d adds a split check on `SPLIT_H1` (a couple filing single): toggle on, `fireProjectionRows[0].drawSplit === 'A'`, toggle off, no row carries `drawSplit`, and no horizontal scroll at 390x844.
 - `tests/unit/us/irmaa-next-tier.test.js` (Vitest, in `npm test`, 4 cases; 2026-11-09) — `apply` of an IRMAA stay-under whose tier is under the year's floor: a single 75-year-old (TX, inflation 0) whose RMD and Social Security are over tier 1 and whose natural draw is over tier 2; a tier-1 plan stays under tier 2 (`planStats.nextTier` 1, `absent` 0, a Roth draw replaces gains), row for row the tier-2 plan's run; a tier-5 plan (above the reach) and an absent `aca400` intent still count `absent` and keep `off`'s rows.
 - `tests/unit/us/gains-capped.test.js` (Vitest, in `npm test`, 823 checks (814 since S3, 9 more for bond reserve Step 4 Task 4a's switch-off replay); Batch 5 step 4b) — `takeStockTaxable` is `takeTaxable` to the bit without a cap and holds every stock-account taxable sale to the room under one, counted in `wd.cappableGain` (the ladder gain, the bond reserve and the release not counted; each strategy capped); `underEligible`'s gains-capped term (household lines only, no free-money bound, owner ruling R0 (c); a `c` with no `natGain` reads the old answer); the TX gap household's ages 62-63 kept as `aca400` stay-unders on the kept bracket, met and cheaper than `off`, never earlier than `off`; its year 0 at 22% offering a gains-driven stay-under that meets the line (also with `cash: 0`); `apply` of `choose` row for row on it and two gains-driven scan households; `magiStats.planMissed` 0 over its planning and historical cycles. And `planCandidateBetter`'s home-aware rule (decision 9): pure cases (an earlier depletion or first home draw never kept, a later one on either wins, then the $1 score test, then fewer intents; T5.1's cases without `homeDrawAge` unchanged); a property over 96 scan households (every 16th, both withdrawal modes, `search: false`; since S3 plus the grid's entry 11, the one household that moves, since none of the sample does: 814 checks) and the gap households (at 75 and 100, plus one searched planning each) that the kept candidate is no earlier on either age than `none` and the plan's run no earlier than `off`; the old rule replayed over each report never kept an earlier home draw (0), and the household whose kept family the rule moves (`none` -> `all`, a later home draw at equal depletion and value) is pinned.
+- `tests/unit/us/state-spouses-apart.test.js` (Vitest, in `npm test`; US V296) — spouses taxed separately on one state return (DC, DE, AR, MS, MO, KY)
+  and Nebraska's cap at the federal tax, through `taxFor` with hand-computed figures, and the row shapes the calculation covers.
 - `tests/unit/us/state-rules.test.js` (Vitest, in `npm test`; US only, the Canada table is covered by `tests/unit/canada/province-rules.test.js`) — the state-tax table: every jurisdiction present, every field explicit, schema ranges.
   `tests/unit/us/state-mechanisms.test.js` — each mechanism on a synthetic jurisdiction `zz` (hand-computed): recapture, step tables,
   every credit kind, per-person exclusions, columns, indexing, and the `taxFor` per-person plumbing.
   `tests/unit/us/state-primary-sources.test.js` (Vitest, in `npm test`; V1, 2026-11-16) — one case per state rule figure
   corrected against the state's own forms or statute, on the real row at projection year 0 (hand-computed, form line
   cited).
+  `tests/unit/us/state-audit-2026.test.js` (Vitest, in `npm test`; V288-V294, 2026-12-25) — hand-computed cases for the state
+  findings of the first-user audit: dividends outside the gains breaks, income measures, shared retirement caps, the corrected
+  2026 rows, and PA / NJ / MA contributions taxed now and their state basis coming out untaxed.
   `tests/bench_runs.js [--root DIR]` — the timing gate (400 `simulate()` + 120 historical runs, median of 3, per
   state); not in `npm test`; compare a worktree of the previous commit (run `npm ci && npm run build` in the worktree first) with the working tree (+5% allowed).
   Wall-clock noise between runs is ±10% on this machine, so for a decision compare two trees in ONE process, interleaved
@@ -394,7 +399,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   `runSsSpousal`) mirrored partners of 3,000 and 1,000 with the higher earner dying at 75: the spousal excess before the death,
   the survivor benefit after, A-dies equal to B-dies; and (couple-survivor PR B, `runSsCoupleStart`) a death at 63 with the key at 66,
   the survivor keeping their own 16,800 until the start, A-dies equal to B-dies.
-- `tests/unit/us/ss-spousal.test.js` (Vitest, US, in `npm test`; SS claiming optimizer PR 5, 102 checks) — the spousal benefit:
+- `tests/unit/us/ss-spousal.test.js` (Vitest, US, in `npm test`; SS claiming optimizer PR 5, 105 checks) — the spousal benefit:
   the factor (units of 1/3600, no delayed credits); the excess at 62 and at full retirement age in the rows' own order; deemed
   filing in both orders and at different ages, a worker past 70 under the "law changes" switch; the marriage gate (`marryLater`
   in the wedding year, before it, after it; two single filers); whose PIA is known (an amount of 0 in either basis, `atClaim`,
@@ -470,7 +475,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `test_fractional_retirement.js` (root Playwright, both planners, in `npm run test:ui`; US V245 / Canada V113, the build note
   V246 / V114) — with retireAgeA 60.5
   (a retirement year of 5.5) and 60 the "at retirement" figures read row 5 (`retirementRow`): the retirement assets and net worth
-  tiles (to the tile's rounding) and "when retired at age 60", the printed report's two rows (to the dollar) and, US, the scenario
+  tiles (to the tile's rounding) and "when you retire at age 60", the printed report's two rows (to the dollar) and, US, the scenario
   comparison's metrics (`__test_scenarioMetrics`, to a cent). At 55.5 (a retirement year of 0.5) `#bondStartNote` shows the
   retire-now build note (Canada tested `retirementYear === 0` and hid it); at 56 it is hidden.
 - `test_heirs.js` (root Playwright, US, in `npm run test:ui`) — Plan for heirs: the box reveals the rate and moves the rows, the group
@@ -547,12 +552,14 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   pooled vocabulary (`traditional`, `roth`, `traditionalSharePctA`, `rothBasisPct`) into the
   per-partner account fields (`legacyToAccounts` for state patches, `translateFieldList` and
   `setBalance` for DOM-driven tests); the snapshot grid and many older tests still speak the old
-  vocabulary through it. `test_wizard_accounts.js` — both planners' three-step wizard (the step bar,
+  vocabulary through it. `test_wizard_accounts.js` — both planners' four-step wizard (the step bar, the home step, the example-values line under the verdict,
   the pinned footer on every step, the spending bubble and its Escape, a faked on-screen keyboard at 390 px) and the
   Retirement accounts group.
 - `tests/unit/{us,canada}/bond-refill.test.js` (Vitest, in `npm test`, one file per planner) — the cases are in `tests/unit/helpers/bond-refill.js`: hand-computed unit tests of `refillBondReserve` (cap, order,
   realized gain, never home/cash) and of `rotateIntoBondLadder`, plus engine checks of the cap and the surplus path (the US engine
   cases run under the retire-now build switch, bond reserve Step 4: their households retire now and refill from the brokerage).
+- `tests/unit/shared/year-end-prices.test.js` (Vitest, in `npm test`, both projects; US V295 / Canada V142) — a balance in today's dollars is divided by
+  the price at the end of its year and a flow by the year's price, on standard and historical rows, in the tiles' helpers, the CSV and the analyses.
 - `tests/unit/shared/retirement-row.test.js` (Vitest, in `npm test`, both projects; US V245 / Canada V113) — `retirementRow`: the row of
   `floor(retirementYear)` for whole and fractional years, row 0 for a plan retiring now and past the last row.
 - `tests/unit/shared/retirement-year-lookups.test.js` (Vitest, in `npm test`, both projects, counted: 43 US / 25 Canada; fractional-age
@@ -786,6 +793,12 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   (flushed with `pagehide`); undo toast hidden; the Historical and Monte Carlo notes; the CSV's first line; a reload drops the scenario; Revert restores the rows exactly; Reset then Undo ends on the
   real state; 390 px; US: the plan card's "made for the normal market" line and Revert restoring `storedPlan`.
 - `tests/unit/shared/market-scenario-card.test.js` (Vitest, in `npm test`, runs in both projects) — the card's DOM-free helpers, hand-computed: `CRASH_PRESETS` rates, `presetCrashShape` literals at a plan return, `normalizeCardSettings` (defaults, garbage, the age clamps into `[ageA, L]`, a chip turning Custom, a stale return), `cardSettingsToScenario`, `previewSummaryText`, `planLastAge`, `marketScenarioWindows` and `scenarioMarketPath`; PR 4 adds the crash list (`crashLegs`, `cardCrashCount`, the cap, `nextCrashAge` / `newCrashRow`, the two-leg Depression entry and its `cardSettingsToScenario` order) and `unionWindows` (in the text suite); `market-scenario-card-text.test.js` covers `crashRowSummary` and `secondLegNote`; Task 1 also added cases to the normalize, text, scenario-source and run-source suites (the kind `'plan'`) and to `tests/unit/us/roth-optimizer-ages.test.js` (`scheduleRows` carries `factor` with `cumFactor`); C3 adds `SPELL_PRESETS` (pinned to the cited `HIST` rows' compound means), the spell's settings (clamps, the chip and a blank stock box) and its `cardSettingsToScenario`.
+- `test_money_entry.js` (root Playwright, both planners, in `npm run test:ui`) — dollar boxes by real clicks, taps and keystrokes: a click or tap then
+  typing replaces the amount, a second click or tap places the caret, `120k` / `1.5m`, commas, cents, paste, the caret in the middle of an amount, and the
+  wizard's copy of a box (whose value reaches the sidebar field). `tests/unit/shared/money-text.test.js` (Vitest) holds the parser's cases.
+- `test_input_checks.js` (root Playwright, both planners, in `npm run test:ui`) — refused and empty boxes (a term of 360, an empty or early start age), their
+  notes, and importing a file: opened from the example card with Undo, added to the list later, repaired numbers listed, a bad file leaving the
+  example card; and the contrast of the panel's links in both themes. `tests/unit/shared/example-values.test.js` (Vitest) holds which example values are left; `tests/unit/shared/field-limits.test.js` (Vitest) holds `typedProblem`, `repairNumbers` and `readPlanFile`.
 - `test_input_rail.js` (root Playwright, both planners, above 820 px, in `npm run test:ui`; input rail PR 2; in `SHOW_ALL_OFF`,
   so it runs against the real section filter; it replaced `test_mobile_category_rail.js` with `test_phone_inputs.js`) — numbered
   checks 1-26: the rail's twelve buttons in order (the eleven sections, then Layout) with their ARIA and no leftover of the pills, tabs or collapse buttons; each

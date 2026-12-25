@@ -127,7 +127,10 @@
       "SE_HEALTH": "scratch",
       "ACA_KIND": "scratch",
       "ENHANCED_PTS": "constant",
-      "REGULAR_PTS": "constant"
+      "REGULAR_PTS": "constant",
+      "FPL": "constant",
+      "FPL_AK": "constant",
+      "FPL_HI": "constant"
     },
     "src/us/core/healthcare/irmaa.js": {
       "IRMAA_TIERS": "constant",
@@ -238,7 +241,9 @@
       "NIIT_THRESHOLD": "constant",
       "GAIN_BANDS": "constant",
       "SS_BASE": "constant",
-      "ORDINARY_BRACKETS": "constant"
+      "ORDINARY_BRACKETS": "constant",
+      "AMT_EXEMPTION": "constant",
+      "AMT_PHASE_START": "constant"
     },
     "src/us/core/tax/federal-tax.js": {
       "QBI_LIMITS": "constant",
@@ -255,6 +260,7 @@
     },
     "src/us/core/tax/state-tax.js": {
       "stateRuleCache": "memo",
+      "EXCLUDED": "scratch",
       "SOURCES_JOINT": "scratch",
       "SOURCES_SINGLE": "scratch",
       "SOURCES_A": "scratch",

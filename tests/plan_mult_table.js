@@ -79,7 +79,7 @@ const LIMIT = Number(opt('--limit', Infinity));
         for (let age = st.ageA; age <= st.ageA + span; age++) reached[phaseOf(age)] = true;
         // Today's dollars: the end value deflated over the projection (gainInTodaysDollars's factor); a cost is already real.
         const off = window.__test_runPlanMode({ planMode: 'off' });
-        const f = Math.pow(1 + st.inflation / 100, off.rows.at(-1).year);
+        const f = Math.pow(1 + st.inflation / 100, off.rows.at(-1).year + 1);
         const start = r.trials[0];
         const overStart = OBJECTIVE === 'endValue' ? (r.measure.value - start.measure.value) / f : start.measure.cost - r.measure.cost;
         return {

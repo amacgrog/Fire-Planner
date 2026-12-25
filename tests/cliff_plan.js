@@ -325,8 +325,9 @@ const LINE_IDS = ['medicaid', 'acaFloor', 'aca400', 'irmaa1', 'irmaa2', 'irmaa3'
     const both = await refresh(SCAN);
     // S1 Task 2g: a second `all`, the superset of the met stay-unders (cliffAltIntents), measured after choose's own `all`
     assert.deepStrictEqual(both.report.candidates.map((c) => c.family), ['none', 'aca', 'irmaa', 'all', 'all'], `T5.3: five candidates (${JSON.stringify(both.report)})`);
+    // one family: no separate 'aca' / 'irmaa' candidates (since V280 this one's plan also drops a met stay-under, so its superset follows)
     const one = await refresh(household('std G hoh 62 aca smooth'));
-    assert.deepStrictEqual(one.report.candidates.map((c) => c.family), ['none', 'all'], `T5.3: one family, two candidates (${JSON.stringify(one.report)})`);
+    assert.deepStrictEqual(one.report.candidates.map((c) => c.family), ['none', 'all', 'all'], `T5.3: one family, no subsets (${JSON.stringify(one.report)})`);
   }
 
   // T5.4 Guard off: no plan.
@@ -513,11 +514,12 @@ const LINE_IDS = ['medicaid', 'acaFloor', 'aca400', 'irmaa1', 'irmaa2', 'irmaa3'
   // dividends; the IRMAA cap's $1 margin): 'std G two returns 66 irmaa default' now plans the same in both years, and so does
   // every std scenario under this page's 'end' timing (the procedure below, all 122). Under the default timing ('mid') one does:
   // 'std G hoh 66 1966 household smooth' (2026 keeps stay-unders under the second IRMAA tier at 66-71, 2027 keeps no steering), so R
-  // carries withdrawalTiming 'mid' (this case tests the tax-year key, not the timing).
+  // carries a withdrawalTiming of its own (this case tests the tax-year key, not the timing). Since V287 (the engine fixes of 2026-12-25)
+  // it is 'std S two returns 58 rule55 guard' (either timing): 2026 stays under an IRMAA tier in two years, 2027 under the ACA line.
   {
     const full = (name) => { const sc = household(name); return legacyToAccounts(sc.patch, { singlePerson: !!sc.patch.singlePerson }); };
     const P = full('std G hoh 62 aca smooth'),
-      R = { ...full('std G hoh 66 1966 household smooth'), withdrawalTiming: 'mid' };
+      R = { ...full('std S two returns 58 rule55 guard'), withdrawalTiming: 'end' };
     const out = await page.evaluate(
       ({ P, R }) => {
         const base = JSON.parse(JSON.stringify(window.__test_getState())),
@@ -615,7 +617,7 @@ const LINE_IDS = ['medicaid', 'acaFloor', 'aca400', 'irmaa1', 'irmaa2', 'irmaa3'
     const d = await page.evaluate(() => [document.getElementById('cliffPlanSummary').textContent, window.__test_cliffPlanSummary(window.__test_refreshCliffPlan().plan, window.__test_refreshCliffPlan().report)]);
     assert.strictEqual(d[0], d[1], 'T7 d');
     // (e)
-    assert(on.tips.length > 0 && on.tips.every((t) => /^Income (stayed under|filled to) /.test(t)), 'T7 e: ' + JSON.stringify(on.tips));
+    assert(on.tips.length > 0 && on.tips.every((t) => /^(Income (stayed under|filled to)|Conversion:) /.test(t)), 'T7 e: ' + JSON.stringify(on.tips));
     assert(on.tips.every((t) => !/lambda|first|Drawn from|split|order/i.test(t)), 'T7 e: nothing about lambda, order or split');
     // Mobile: the Task 5 case 3 household (both families), long summary, no horizontal overflow at 390x844.
     const SCAN = hand({

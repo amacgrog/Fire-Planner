@@ -3,6 +3,7 @@
 import { normalizeGoals } from '../../../shared/core/inputs/guidance-scope.js';
 import { normalizeLists } from '../../../shared/core/inputs/lists.js';
 import { wholeAge } from '../../../shared/core/inputs/clamps.js';
+import { repairNumbers } from '../../../shared/core/inputs/field-limits.js';
 import { prunePlanStartKeys, US_PLAN_START_KEYS } from '../../../shared/core/inputs/plan-start-keys.js';
 import { normalizeMarketScenario } from '../../../shared/core/inputs/market-scenario.js';
 import { isValidStoredPlan, migrateStoredPlan } from '../../core/cliff-plan/plan-shape.js';
@@ -17,6 +18,7 @@ import { getBondYears } from '../../../shared/core/projection/year-factors.js';
 import { FIELDS } from './fields.js';
 import { assignBondOfferPending } from './bond-defaults-flag.js';
 
+  // opts.problems: an array that collects what could not be read as stored (repairNumbers, the pooled balances), for the note a load shows.
   // opts.save: `raw` is a stored state (a save, a scenario, an imported file) becoming the plan or being simulated, so it first
   // reads the bond reserve keys it lacks at their pre-Step 6 values (bond-defaults-migration.js). opts.plan ('boot' or 'load')
   // names the plan-load site: there the offer of the new defaults (bond-defaults-flag.js) is set from what `raw` lacked, before the
@@ -30,6 +32,7 @@ import { assignBondOfferPending } from './bond-defaults-flag.js';
       raw = migrateSaveBondDefaults(raw);
     }
     const s = { ...defaults, ...(raw || {}) };
+    repairNumbers(s, raw, defaults, opts?.problems);
     if (offer !== null) {
       const on = offer && getBondYears(s) > 0;
       if (opts.plan === 'load' || on) assignBondOfferPending(on);
@@ -113,6 +116,13 @@ import { assignBondOfferPending } from './bond-defaults-flag.js';
     // (traditional, roth, traditionalSharePctA, rothBasisPct) are retired and not migrated
     // (owner decision, Batch 3A): they are deleted here because the spread above carries
     // unknown keys through, and an old save opens with empty retirement accounts.
+    // An old save has none of the account keys, which would otherwise read as the example's balances.
+    const accounts = ['tradIra', 'trad401k', 'rothIra', 'roth401k'].flatMap((k) => [k + 'A', k + 'B']);
+    const pooled = ['traditional', 'roth'].filter((k) => Number(raw?.[k]) > 0);
+    if (pooled.length > 0 && !accounts.some((k) => Object.hasOwn(raw, k))) {
+      accounts.forEach((k) => (s[k] = 0));
+      opts?.problems?.push({ key: 'pooled', was: pooled.map((k) => Number(raw[k])), now: 0 });
+    }
     ['traditional', 'roth', 'traditionalSharePctA', 'rothBasisPct'].forEach((k) => delete s[k]);
     ['A', 'B'].forEach((p) => {
       ['tradIra', 'trad401k', 'rothIra', 'roth401k', 'rothIraBasis'].forEach((k) => {

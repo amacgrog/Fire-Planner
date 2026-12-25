@@ -15,6 +15,8 @@ Related: [magi-iteration.md](magi-iteration.md), [cliff-plan.md](cliff-plan.md),
   A MAGI of 0 is no longer a free pass. `medicaidLimit(code)` is cached per code and `hasChildAtMost` loops the children list in place (a child counts from its join year, E2), so the
   path allocates nothing. `conversionMagiCeiling` was not changed by 7O: the new cliffs (the floor, the 138% line, the 2027 start) are priced by the cost
   and listed in the plan's cliffs register; 3C decides the policy. At the step-down cliffs the MAGI iteration has no fixed point: after the cap the pass that overpaid the least is re-run once (`forcedPass`), the cost at the realized MAGI is charged and the refund goes to cash (`magiStats`, 7O follow-up F5; filling to the line is 3C); the guardrail record and `firstWithdrawal` are re-recorded net of the refund so the guardrails do not cut spending for a premium that was never paid. Tests: `tests/aca_medicaid.js`.
+- **Poverty lines by state** (V281). `fplForHousehold` reads the guidelines of Alaska and Hawaii for those two states (HHS, January 2025,
+  the ones a 2026 credit uses) and the 48-state ones elsewhere. Hawaii's one-person figure ($17,990) is secondary.
 
 ## The applicable percentage
 
@@ -89,6 +91,13 @@ sits in the same place (after its "Benefits" group, `data-cat="benefits"`, close
   `MAGI_ITER_TOL` ($1), as the ACA cap: a converged year lands at or under its tier line, never cents over it (the engine-to-Medicare
   translation is monotone). The rule, the gate and the replay argument:
   [magi-iteration.md](magi-iteration.md), "The IRMAA tier holds within a year".
+- **The surcharge's price** (V280). `irmaaSurcharge` returns 2026 dollars (`IRMAA_TIERS`' monthly Part B and D add-ons). Every caller prices
+  it for the year: `healthcareCost` (its `inflate`: the price level times `medicalGrowth`, as the base premium), the year loop's
+  `irmaaAt` (`irmaaPrice`) and the solver's tier steps. That growth is an assumption (the add-ons are set as shares of the program's
+  cost per person, 42 U.S.C. 1395r(i)(3)), the same one the base premium makes. The tier lines index with the price level, except the top
+  one ($500,000 single / $750,000 joint), fixed through 2027 and indexed from 2028 (42 U.S.C. 1395r(i)(5)(C)): `irmaaTopLineFactor`.
+  A year's plan prices the charge two years on with `irmaaSurchargeAhead` / `irmaaTopLineGrowth`, which grow the top line only by the years
+  the law lets it rise.
 - **The ACA conversion ceiling** (`conversionMagiCeiling`, the same function; Batch 5 follow-ups S3, PR 3, US V153). In a
   marketplace year (`acaEnabled`, not enhanced, a partner eligible) the 400% line caps the conversion at the line less
   `MAGI_ITER_TOL` ($1: the knife-edge margin, Task 8b; a converged year's realized MAGI exceeds its estimate by at most the

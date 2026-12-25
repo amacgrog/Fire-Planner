@@ -49,30 +49,31 @@ const fullDollars = (t) => Number(t.replace(/[^0-9]/g, ''));
           window.__test_flushRender();
           const infl = Number(document.getElementById('inflation').value) / 100,
             real = (r, v) => v / (r.cumFactor ?? Math.pow(1 + infl, r.year)),
-            r5 = window.fireProjectionRows.find((r) => r.year === 5);
+            r5 = window.fireProjectionRows.find((r) => r.year === 5),
+            r4 = window.fireProjectionRows.find((r) => r.year === 4); // the day retirement starts: year 4's end balances at year 5's prices
           return {
             assets: document.getElementById('retireAssets').textContent, nw: document.getElementById('retireNW').textContent,
-            sub: document.getElementById('retireAssetsSub').textContent, investable: real(r5, r5.investable), total: real(r5, r5.total),
+            sub: document.getElementById('retireAssetsSub').textContent, investable: real(r5, r4.investable), total: real(r5, r4.total),
             metrics: typeof window.__test_scenarioMetrics === 'function' ? window.__test_scenarioMetrics(window.__test_getState()) : null, // US only
           };
         });
-        compactNear(t.assets, t.investable, n + 'the retirement assets tile is row 5');
-        compactNear(t.nw, t.total, n + 'the net worth tile is row 5');
-        assert.strictEqual(t.sub, 'when retired at age 60', n + 'the tile line names row 5 age');
+        compactNear(t.assets, t.investable, n + 'the retirement assets tile is the balance as year 5 starts');
+        compactNear(t.nw, t.total, n + 'the net worth tile is the balance as year 5 starts');
+        assert.strictEqual(t.sub, 'when you retire at age 60', n + 'the tile line names row 5 age');
         // the printed report (window.print stubbed): the two "at retirement" rows, to the dollar
         await page.evaluate(() => { window.print = () => {}; });
         await page.click('#printReportBtn');
         const cells = await page.$$eval('#printReport tr', (trs) => Object.fromEntries(trs.map((tr) => [...tr.cells].map((c) => c.textContent)).filter((c) => c.length === 2)));
-        assert(Math.abs(fullDollars(cells['Investable assets at retirement']) - t.investable) <= 1, `${n}the report's investable row is row 5: ${cells['Investable assets at retirement']}`);
-        assert(Math.abs(fullDollars(cells['Net worth at retirement']) - t.total) <= 1, `${n}the report's net worth row is row 5: ${cells['Net worth at retirement']}`);
+        assert(Math.abs(fullDollars(cells['Investable assets at retirement']) - t.investable) <= 1, `${n}the report's investable row is the balance as year 5 starts: ${cells['Investable assets at retirement']}`);
+        assert(Math.abs(fullDollars(cells['Net worth at retirement']) - t.total) <= 1, `${n}the report's net worth row is the balance as year 5 starts: ${cells['Net worth at retirement']}`);
         // US: the scenario comparison's metrics read the same row (a written-out tolerance of a cent for the round trip)
         assert.strictEqual(t.metrics !== null, p.name === 'US', n + 'the scenario comparison hook is there in the US only');
         if (t.metrics) {
-          assert(Math.abs(t.metrics.investableAtRetirement - t.investable) <= 0.01, `${n}the comparison's investable is row 5: ${t.metrics.investableAtRetirement}`);
-          assert(Math.abs(t.metrics.netWorthAtRetirement - t.total) <= 0.01, `${n}the comparison's net worth is row 5: ${t.metrics.netWorthAtRetirement}`);
+          assert(Math.abs(t.metrics.investableAtRetirement - t.investable) <= 0.01, `${n}the comparison's investable is the balance as year 5 starts: ${t.metrics.investableAtRetirement}`);
+          assert(Math.abs(t.metrics.netWorthAtRetirement - t.total) <= 0.01, `${n}the comparison's net worth is the balance as year 5 starts: ${t.metrics.netWorthAtRetirement}`);
         }
         assert.deepStrictEqual(errors, [], n + 'page errors');
-        console.log(`${n}ok (row 5 investable ${Math.round(t.investable)})`);
+        console.log(`${n}ok (investable as year 5 starts ${Math.round(t.investable)})`);
         await context.close();
       }
       // A retirement within the year at a fractional age (55.5, a retirement year of 0.5) is a retire-now plan: the build note shows

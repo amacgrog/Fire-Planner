@@ -76,7 +76,7 @@ async function runSuite(browser, file) {
     ok('no tile figure overflows', tiles.every((t) => !t.over));
     ok('every tile has the card surface', tiles.every((t) => t.bg === card), { card, bgs: tiles.map((t) => t.bg) });
     const green = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--green').trim());
-    ok('"Investments last through" figure is green (a status)', tiles[2].color === 'rgb(22, 163, 74)', { color: tiles[2].color, green });
+    ok('"Investments last through" figure is green (a status)', tiles[2].color === 'rgb(35, 117, 74)', { color: tiles[2].color, green });
     ok('a figure with no status is not coloured', tiles[0].color !== tiles[2].color && tiles[1].color === tiles[0].color, tiles.map((t) => t.color));
     const chip = await page.evaluate(() => getComputedStyle(document.getElementById('dashRetireChip')).backgroundColor);
     ok('retire chip has the card surface', chip === card, chip);

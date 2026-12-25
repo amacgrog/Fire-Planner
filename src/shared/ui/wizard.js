@@ -11,6 +11,11 @@ import { movePreview } from './plans/move-preview-snapshot.js';
 import { dismissFirstRunBanner } from './plans/saved-plan.js';
 import { resetSetupFeatures, setGoal } from './results/guidance.js';
 import { currentMarketScenarioText } from './results/market-scenario-banner.js';
+import { EXAMPLE_GROUPS, isExampleValue } from '../core/inputs/example-values.js';
+import { dismissEstimateField } from './inputs/estimate-badges.js';
+import { copyNote } from './inputs/field-note.js';
+import { defaults } from '#country/core/seam-defaults';
+import { render } from '#country/ui/seam-render';
 import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
 
   // load-time: looks up a static element; reads nothing a statement writes.
@@ -79,7 +84,50 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     // open) so each step always starts at its own top.
     document.getElementById('wizardModal').scrollTop = 0;
   }
+  // The wizard's lists, and the boxes this home needs. The state (province) list stays on its "Choose" line while it holds the
+  // example's. Touches no typed box, so it is safe while one is being filled.
+  function syncWizardChoices() {
+    document.querySelectorAll('select[data-wizard-mirror]').forEach((el) => {
+      const id = el.dataset.wizardMirror;
+      el.value = isExampleValue(state, id) ? '' : state[id];
+    });
+    document.getElementById('wizardTenure').value = state.tenure;
+    document.querySelectorAll('[data-wizard-when]').forEach((el) => {
+      const on = el.dataset.wizardWhen.split(' ');
+      el.hidden = !(on.includes(state.tenure) || (on.includes('loan') && state.tenure === 'own' && state.mortgage > 0));
+    });
+  }
+  // Every wizard box from the state (the sync functions, which format the dollar boxes after it).
+  export function syncWizardMirrors() {
+    document.querySelectorAll('input[data-wizard-mirror]').forEach((el) => {
+      el.value = state[el.dataset.wizardMirror];
+    });
+    syncWizardChoices();
+  }
+  // Fills a wizard list from its sidebar one, after a "Choose" line naming what the example uses.
+  function fillWizardSelect(el) {
+    const real = document.getElementById(el.dataset.wizardMirror);
+    const first = document.createElement('option');
+    first.value = '';
+    first.disabled = true;
+    const at = [...real.options].find((o) => o.value === defaults[real.id]);
+    first.textContent = `Choose (the example: ${at ? at.textContent : ''})`;
+    el.append(first, ...[...real.options].map((o) => o.cloneNode(true)));
+  }
+  // Opens the setup on the step that asks for `id`, with the focus in its box.
+  export function openWizardAt(id) {
+    document.getElementById('wizardBtn').click();
+    const box = document.querySelector(`[data-wizard-mirror="${id}"]`);
+    if (!box) return;
+    wizardStep = wizardSteps.indexOf(box.closest('[data-wizard-step]')) + 1;
+    renderWizardStep();
+    box.focus();
+  }
   export function wireWizard() {
+    document.querySelectorAll('select[data-wizard-mirror]').forEach(fillWizardSelect);
+    document.getElementById('wizardTenure').addEventListener('change', (e) => {
+      document.getElementById({ own: 'ownBtn', rent: 'rentBtn', rentThenBuy: 'buyLaterBtn' }[e.target.value]).click();
+    });
     document.getElementById('wizardSteps').append(
       ...wizardSteps.map((step) => {
         const li = document.createElement('li');
@@ -100,6 +148,13 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
         real.value = e.target.value;
         real.dispatchEvent(new Event('input', { bubbles: true }));
         real.dispatchEvent(new Event('change', { bubbles: true }));
+        // A value the sidebar box refused: this box shows the one still in use, with the same note.
+        const note = real.parentNode.querySelector(`:scope > .field-note[data-for="${real.id}"]`);
+        if (note) wizardEl.value = real.value;
+        copyNote(wizardEl, note);
+        // The example's own value, chosen on purpose (not left by a refused entry), is the person's answer.
+        if (!note && EXAMPLE_GROUPS.some((g) => g.ids.includes(real.id)) && isExampleValue(state, real.id) && dismissEstimateField(real.id)) render();
+        syncWizardChoices();
       });
     });
     // The goal step: one checkbox per goal in the country's table, filled once. A tick is setGoal from the

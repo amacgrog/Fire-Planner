@@ -1308,7 +1308,7 @@ const DESK_PAD = { l: 66, r: 18, t: 16, b: 40 };
 // The phone's left pad from the labels drawn, measured in the chart's own font: the widest + 13 (plot-pad.js).
 const expectL = (page, labels) => page.evaluate((ls) => {
   const ctx = document.createElement('canvas').getContext('2d');
-  ctx.font = '12px Inter,system-ui';
+  ctx.font = '12px "Libre Franklin",Arial,sans-serif';
   return Math.ceil(Math.max(0, ...ls.map((t) => ctx.measureText(t).width))) + 13;
 }, labels || []);
 // A phone pad: l is the labels' width + 13 (under the desktop's 66), r is 10; l prints as info (it depends on the font).

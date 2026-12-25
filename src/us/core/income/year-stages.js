@@ -17,18 +17,20 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
   // of the rent, maintenance and property costs and the schedule's own (stub) payment; the purchase cash stays whole. The return's
   // values (propertyTax, rent, mortgageInterest) stay a whole year's (the mortgage's fullInterest0 in year 0). `fullYear` (year 0
   // as a whole year: projectedExpense) reads the mortgage's fullYear0 and fullInterest0.
-  export function housingForYear(ctx, year, factor, schedule, futureBuy, share = 1, fullYear = false) {
+  // `priceRatio`: the path's price level over the plan's (priceRatioFor). The rent, property tax and insurance growths are nominal at
+  // the plan's inflation, like the home's own growth, so a historical year with other prices moves them with it (1 on the plan's path).
+  export function housingForYear(ctx, year, factor, schedule, futureBuy, share = 1, fullYear = false, priceRatio = 1) {
     const ownsHome =
       ctx.inputs.tenure === 'own' || (ctx.inputs.tenure === 'rentThenBuy' && year >= futureBuy.buyYear);
     const propCosts = ownsHome
-      ? ctx.inputs.propertyTax * Math.pow(1 + pct(ctx.inputs.propertyTaxGrowth), year) +
-        ctx.inputs.homeInsurance * Math.pow(1 + pct(ctx.inputs.homeInsuranceGrowth), year)
+      ? ctx.inputs.propertyTax * Math.pow(1 + pct(ctx.inputs.propertyTaxGrowth), year) * priceRatio +
+        ctx.inputs.homeInsurance * Math.pow(1 + pct(ctx.inputs.homeInsuranceGrowth), year) * priceRatio
       : 0;
-    const rent = ctx.inputs.rent * 12 * Math.pow(1 + pct(ctx.inputs.rentGrowth), year);
+    const rent = ctx.inputs.rent * 12 * Math.pow(1 + pct(ctx.inputs.rentGrowth), year) * priceRatio;
     // Federal itemizing inputs: property tax and the deductible share of this
     // year's mortgage interest (limited to $750,000 of original debt).
     const propertyTax = ownsHome
-      ? ctx.inputs.propertyTax * Math.pow(1 + pct(ctx.inputs.propertyTaxGrowth), year)
+      ? ctx.inputs.propertyTax * Math.pow(1 + pct(ctx.inputs.propertyTaxGrowth), year) * priceRatio
       : 0;
     const whole0 = year === 0 && (fullYear || share !== 1);
     if (ctx.inputs.tenure === 'own') {
@@ -88,7 +90,7 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
   // single person or the survivor) owns the whole pool. Read by two state rules: Pennsylvania (employerPlanAfterRetirement:
   // 401(k) money drawn after retirement is exempt at any age), so the share is 0 while that filer still works; and Rhode
   // Island (employerPlanOnly: from 67 only 401(k) money qualifies, never an IRA), which has no "stopped working" test
-  // (PUB 2026-01, Example 4), so the share counts while working too. Writes [A, B] into `out` (positional arguments: buildTaxProfile
+  // (PUB 2026-01, Example 4), so the share counts while working too (as in Maryland, the same flag, and Maine, employerPlanMinAge). Writes [A, B] into `out` (positional arguments: buildTaxProfile
   // calls it every year).
   export function k401Fractions(ctx, shares, year, singlePerson, isSurvivorPeriod, deceasedIsA, workingA, workingB, out) {
     out[0] = 0;
@@ -96,7 +98,7 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
     const ownA = shares[0] + shares[1],
       ownB = shares[2] + shares[3],
       yr = stateRuleForYear(ctx, year),
-      anyWork = !!(yr && yr.retirement && yr.retirement.employerPlanOnly);
+      anyWork = !!(yr && yr.retirement && (yr.retirement.employerPlanOnly || yr.retirement.planFrom < Infinity));
     if (singlePerson || isSurvivorPeriod) {
       const stopped = anyWork || (isSurvivorPeriod && deceasedIsA ? !workingB : !workingA);
       out[0] = stopped ? shares[1] + shares[3] : 0;
@@ -111,7 +113,12 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
   export function stateReadsK401(ctx, year) {
     const yr = stateRuleForYear(ctx, year),
       r = yr && yr.retirement;
-    return !!(r && (r.employerPlan || r.employerPlanOnly || r.conversionExempt));
+    return !!(r && (r.employerPlan || r.employerPlanOnly || r.conversionExempt || r.planFrom < Infinity));
+  }
+  // One partner's pre-tax contributions the state taxes: the W-2 plan deferrals (the pay cuts less the IRA dollars in them), the
+  // traditional IRA and the self-employed plan money, each where the row's base.taxedContributions says so. The employer's money never counts.
+  export function stateTaxedContributions(taxed, wageCuts, iraTrad, soloPlanCut, soloIraCut) {
+    return (taxed.plan401k ? Math.max(0, wageCuts - (iraTrad - soloIraCut)) : 0) + (taxed.ira ? iraTrad : 0) + (taxed.selfEmployed ? soloPlanCut : 0);
   }
   // The tax profile handed to taxFor() for the year, plus each partner's
   // "other" ordinary income (wages net of pre-tax contributions and premiums,
@@ -246,6 +253,12 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
             // E1c: the 162(l) permission follows the survivor; the deduction itself is set every MAGI pass.
             seAllowA: seAllowB,
             seAllowB: false,
+            // Contributions the state taxes and the state basis they built (set by the year loop; see stateTaxedContributions).
+            stateAddOn: false,
+            stateAddA: 0,
+            stateAddB: 0,
+            stateBasisA: 0,
+            stateBasisB: 0,
             seHealthA: 0,
             seHealthB: 0,
             // E1d: a dead owner's gain never reaches the profile (it is tax-free); B's moves to the survivor's slot.
@@ -311,6 +324,11 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
             // E1c: may each person take the 162(l) deduction this year; the deduction itself is set every MAGI pass.
             seAllowA,
             seAllowB,
+            stateAddOn: false,
+            stateAddA: 0,
+            stateAddB: 0,
+            stateBasisA: 0,
+            stateBasisB: 0,
             seHealthA: 0,
             seHealthB: 0,
             // E1d: this year's taxable one-time gains per owner (false and zeros outside a lump year; taxFor and

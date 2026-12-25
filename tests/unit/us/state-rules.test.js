@@ -17,7 +17,7 @@ import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 import { stateSelectorValues } from '../helpers/markup.js';
 
-const NEW_COUNT = 4189;
+const NEW_COUNT = 4760;
 const c = makeCounter();
 
 afterAll(({}, suite) => {
@@ -45,11 +45,14 @@ async function rulesOf() {
     none: [],
     perPerson: ['pensionMinAge', 'traditionalMinAge', 'applies', 'tiers', 'reducedBy', 'share'], agiPhasedShare: ['inclusive', 'tables'],
   };
+  // Per-person parameters a row may leave out (audit fixes, 2026-12-25): each is checked when it is there.
+  const EXCLUSION_OPTIONAL = { employerPlanMinAge: (v) => isNum(v) && v > 0, traditionalCap: (v) => isNum(v) && v > 0, sharedCap: (v) => v === 'return' || v === 'sum' };
   const CREDIT_PARAMS = {
     exemptionCredits: ['personal', 'personalCount', 'senior', 'dependent', 'phaseOut'], renterCredit: ['amount', 'agiLimit'],
     childCredit: ['tiers', 'phaseOut'], propertyTaxCredit: ['max', 'limit', 'stepWidth', 'stepPct'],
     taxForgiveness: ['limit', 'perDependent', 'stepWidth', 'stepPct'], agiStepFraction: ['tables'],
     incomeTestedCredit: ['amount', 'perSenior', 'perDependent', 'limit', 'taper'], ssCredit: ['rate', 'phase'], taxShareCredit: ['share', 'max'], propertyTaxShareCredit: ['rate', 'agiLimit'], childStepCredit: ['tables'],
+    seniorCredit: ['age', 'one', 'two', 'limit'],
   };
   const stepOk = (rows) => Array.isArray(rows) && rows.length > 0 && rows.every((r, i) => r.length === 2 && isNum(r[0]) && isNum(r[1]) && (i === 0 || r[0] > rows[i - 1][0]));
   const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -88,12 +91,13 @@ async function rulesOf() {
     for (const a of r.additions || []) {
       need(typeof a.indexed === 'boolean', at + 'every addition says whether it indexes');
       if (a.kind === 'threshold') need((isNum(a.threshold) || columns.every((c) => isNum(a.threshold[c]))) && isNum(a.rate), at + 'threshold addition');
+      else if (a.kind === 'agiExcess') need(isNum(a.threshold) && isNum(a.rate) && a.rate > 0 && a.rate < 0.15, at + 'agiExcess addition');
       else if (a.kind === 'agiStep') need(columns.every((c) => stepOk(a.tables[c])), at + 'agiStep tables');
       else if (a.kind === 'thresholdAmount') need((isNum(a.threshold) || columns.every((c) => isNum(a.threshold[c]))) && isNum(a.amount) && a.amount > 0 && typeof a.label === 'string', at + 'thresholdAmount addition');
       else if (a.kind === 'benefitRecapture') need(isNum(a.agiStart) && isNum(a.phaseWidth) && isNum(a.flatAbove) && isNum(a.flatRate) && columns.every((c) => stepOk(a.tiers[c])), at + 'benefitRecapture');
       else fail(at + 'addition kind ' + a.kind);
     }
-    need(r.exemptionPhaseOut.kind === 'none' || (r.exemptionPhaseOut.kind === 'stepDown' && columns.every((c) => isNum(r.exemptionPhaseOut.start[c])) && (isNum(r.exemptionPhaseOut.step) || columns.every((c) => isNum(r.exemptionPhaseOut.step[c]))) && isNum(r.exemptionPhaseOut.width)) || (r.exemptionPhaseOut.kind === 'linear' && columns.every((c) => isNum(r.exemptionPhaseOut.start[c]) && isNum(r.exemptionPhaseOut.rate[c]) && r.exemptionPhaseOut.rate[c] > 0) && isNum(r.exemptionPhaseOut.full) && r.exemptionPhaseOut.full > 0 && isNum(r.exemptionPhaseOut.dependent)) || (r.exemptionPhaseOut.kind === 'cutoff' && columns.every((c) => isNum(r.exemptionPhaseOut.below[c]) && r.exemptionPhaseOut.below[c] > 0)), at + 'exemptionPhaseOut');
+    need(r.exemptionPhaseOut.kind === 'none' || (r.exemptionPhaseOut.kind === 'stepDown' && columns.every((c) => isNum(r.exemptionPhaseOut.start[c])) && (isNum(r.exemptionPhaseOut.step) || columns.every((c) => isNum(r.exemptionPhaseOut.step[c]))) && isNum(r.exemptionPhaseOut.width)) || (r.exemptionPhaseOut.kind === 'share' && columns.every((c) => stepOk(r.exemptionPhaseOut.tables[c]))) || (r.exemptionPhaseOut.kind === 'linear' && columns.every((c) => isNum(r.exemptionPhaseOut.start[c]) && isNum(r.exemptionPhaseOut.rate[c]) && r.exemptionPhaseOut.rate[c] > 0) && isNum(r.exemptionPhaseOut.full) && r.exemptionPhaseOut.full > 0 && isNum(r.exemptionPhaseOut.dependent)) || (r.exemptionPhaseOut.kind === 'cutoff' && columns.every((c) => isNum(r.exemptionPhaseOut.below[c]) && r.exemptionPhaseOut.below[c] > 0)), at + 'exemptionPhaseOut');
     need((isNum(r.dependentExemption) && r.dependentExemption >= 0) || (r.dependentExemption && r.dependentExemption.kind === 'agiTiered' && columns.every((c) => stepOk(r.dependentExemption.tables[c]))) || (r.dependentExemption && r.dependentExemption.kind === 'afterFirst' && isNum(r.dependentExemption.amount) && r.dependentExemption.amount > 0), at + 'dependentExemption');
     const sp = r.standardDeductionPhase;
     if (sp.kind === 'none') need(Object.keys(sp).length === 1, at + 'standardDeductionPhase none carries nothing');
@@ -102,7 +106,8 @@ async function rulesOf() {
     else fail(at + 'standardDeductionPhase kind ' + sp.kind);
     const se = r.seniorExemption;
     if (se.kind === 'none') need(Object.keys(se).length === 1, at + 'seniorExemption none carries nothing');
-    else need(se.kind === 'perSenior' && isNum(se.age) && ((isNum(se.amount) && se.amount > 0) || columns.every((c) => isNum(se.amount[c]) && se.amount[c] > 0)) && (se.phaseOut === null || (((isNum(se.phaseOut.rate) && se.phaseOut.rate > 0) || columns.every((c) => isNum(se.phaseOut.rate[c]) && se.phaseOut.rate[c] > 0)) && columns.every((c) => isNum(se.phaseOut.start[c])) && (se.phaseOut.basis === undefined || se.phaseOut.basis === 'federal'))), at + 'seniorExemption');
+    else if (se.kind === 'alternative') need(isNum(se.age) && columns.every((c) => isNum(se.amount[c]) && se.amount[c] > 0) && typeof se.lessSocialSecurity === 'boolean' && Object.keys(se).length === 4, at + 'seniorExemption alternative');
+    else need(se.kind === 'perSenior' && isNum(se.age) && ((isNum(se.amount) && se.amount > 0) || columns.every((c) => isNum(se.amount[c]) && se.amount[c] > 0)) && (se.phaseOut === null || (((isNum(se.phaseOut.rate) && se.phaseOut.rate > 0) || columns.every((c) => isNum(se.phaseOut.rate[c]) && se.phaseOut.rate[c] > 0)) && columns.every((c) => isNum(se.phaseOut.start[c])) && (se.phaseOut.perReturn === undefined || (se.phaseOut.perReturn === true && isNum(se.amount) && isNum(se.phaseOut.rate) && se.phaseOut.basis === undefined)) && (se.phaseOut.basis === undefined || se.phaseOut.basis === 'federal'))), at + 'seniorExemption');
     const fc = r.federalConformity;
     need(JSON.stringify(Object.keys(fc)) === JSON.stringify(['standardDeduction', 'seniorDeduction', 'ageAdditional']) && Object.values(fc).every((v) => typeof v === 'boolean'), at + 'federalConformity declares three booleans');
     // A row with its own deduction may add the federal 65+ amount and the senior deduction to it (DC 2026-2029, V1); it then carries a deduction of its own.
@@ -119,7 +124,7 @@ async function rulesOf() {
     const ex = r.retirementExclusion;
     need(ex && ex.kind in EXCLUSION_PARAMS, at + 'retirementExclusion kind ' + (ex && ex.kind));
     if (ex && ex.kind in EXCLUSION_PARAMS)
-      need(JSON.stringify(Object.keys(ex).sort()) === JSON.stringify(['kind'].concat(EXCLUSION_PARAMS[ex.kind]).sort()) && EXCLUSION_PARAMS[ex.kind].every((k) => (k === 'tables' ? columns.every((c) => stepOk(ex.tables[c])) : k === 'inclusive' ? typeof ex[k] === 'boolean' : ex.kind === 'perPerson' && k === 'applies' ? typeof ex.applies.pension === 'boolean' && typeof ex.applies.traditional === 'boolean' : ex.kind === 'perPerson' && k === 'tiers' ? Array.isArray(ex.tiers) && ex.tiers.length > 0 && ex.tiers.every((t, i) => t.length === 2 && isNum(t[0]) && (t[1] === null || (isNum(t[1]) && t[1] >= 0) || (typeof t[1] === 'object' && columns.every((c) => isNum(t[1][c]) && t[1][c] >= 0))) && (i === 0 || t[0] > ex.tiers[i - 1][0])) : ex.kind === 'perPerson' && k === 'reducedBy' ? ['none', 'socialSecuritySubtracted', 'benefitsReceived'].includes(ex.reducedBy) : ex.kind === 'perPerson' && k === 'share' ? ex.share === null || (typeof ex.share.inclusive === 'boolean' && columns.every((c) => stepOk(ex.share.tables[c]))) : isNum(ex[k]))), at + 'retirementExclusion parameters');
+      need((ex.kind !== 'perPerson' || Object.keys(EXCLUSION_OPTIONAL).every((k) => ex[k] === undefined || EXCLUSION_OPTIONAL[k](ex[k]))) && JSON.stringify(Object.keys(ex).filter((k) => ex.kind !== 'perPerson' || !(k in EXCLUSION_OPTIONAL)).sort()) === JSON.stringify(['kind'].concat(EXCLUSION_PARAMS[ex.kind]).sort()) && EXCLUSION_PARAMS[ex.kind].every((k) => (k === 'tables' ? columns.every((c) => stepOk(ex.tables[c])) : k === 'inclusive' ? typeof ex[k] === 'boolean' : ex.kind === 'perPerson' && k === 'applies' ? typeof ex.applies.pension === 'boolean' && typeof ex.applies.traditional === 'boolean' : ex.kind === 'perPerson' && k === 'tiers' ? Array.isArray(ex.tiers) && ex.tiers.length > 0 && ex.tiers.every((t, i) => t.length === 2 && isNum(t[0]) && (t[1] === null || (isNum(t[1]) && t[1] >= 0) || (typeof t[1] === 'object' && columns.every((c) => isNum(t[1][c]) && t[1][c] >= 0))) && (i === 0 || t[0] > ex.tiers[i - 1][0])) : ex.kind === 'perPerson' && k === 'reducedBy' ? ['none', 'socialSecuritySubtracted', 'benefitsReceived'].includes(ex.reducedBy) : ex.kind === 'perPerson' && k === 'share' ? ex.share === null || (typeof ex.share.inclusive === 'boolean' && columns.every((c) => stepOk(ex.share.tables[c]))) : isNum(ex[k]))), at + 'retirementExclusion parameters');
     need(Array.isArray(r.credits), at + 'credits must be a list ([] for none)');
     for (const cr of r.credits || []) {
       need(cr.kind in CREDIT_PARAMS && typeof cr.label === 'string' && typeof cr.refundable === 'boolean', at + 'credit kind/label/refundable ' + cr.kind);
@@ -127,7 +132,7 @@ async function rulesOf() {
       if (cr.kind === 'taxShareCredit' && 'agiBelow' in cr) need(columns.every((c) => isNum(cr.agiBelow[c]) && cr.agiBelow[c] > 0), at + 'taxShareCredit agiBelow');
     }
     const ft = r.federalTaxSubtraction;
-    need(ft === 'none' || (ft && ft.kind === 'lagged' && ['subtraction', 'itemized'].includes(ft.placement) && (ft.cap === null || columns.every((c) => isNum(ft.cap[c]) && ft.cap[c] >= 0)) && (ft.phase === null || ((ft.phase.basis === 'cap' || ft.phase.basis === 'tax') && columns.every((c) => stepOk(ft.phase.tables[c])))) && JSON.stringify(Object.keys(ft).sort()) === JSON.stringify(['cap', 'kind', 'phase', 'placement'])), at + 'federalTaxSubtraction');
+    need(ft === 'none' || (ft && ft.kind === 'lagged' && ['subtraction', 'deduction'].includes(ft.placement) && (ft.cap === null || columns.every((c) => isNum(ft.cap[c]) && ft.cap[c] >= 0)) && (ft.phase === null || ([undefined, 'federal', 'beforeExclusions'].includes(ft.phase.measure) && (ft.phase.basis === 'cap' || ft.phase.basis === 'tax') && columns.every((c) => stepOk(ft.phase.tables[c])))) && JSON.stringify(Object.keys(ft).sort()) === JSON.stringify(['cap', 'kind', 'phase', 'placement'])), at + 'federalTaxSubtraction');
     need(r.localTax === 'notModeled' || (r.localTax && r.localTax.kind === 'flat' && isNum(r.localTax.rate) && r.localTax.rate > 0 && r.localTax.rate < 0.06 && Object.keys(r.localTax).length === 2), at + 'localTax');
     need(typeof r.notes === 'string', at + 'notes');
   };
@@ -157,7 +162,7 @@ it('schema: every row and every scheduled variant', async () => {
     for (const s of r.schedule || []) {
       const { fromYear, baseYear, ...over } = s;
       need(Number.isInteger(fromYear) && fromYear > prevYear, at + 'schedule years must increase and start after 2025');
-      need(baseYear === undefined || (Number.isInteger(baseYear) && baseYear >= fromYear), at + 'schedule baseYear is not before fromYear');
+      need(baseYear === undefined || (Number.isInteger(baseYear) && baseYear >= 2026), at + 'schedule baseYear is 2026 or later');
       need(Object.keys(over).length > 0 && Object.keys(over).every((k) => SCHEDULE_KEYS.includes(k)), at + 'schedule overrides ' + Object.keys(over));
       prevYear = fromYear;
       built = { ...built, ...over, schedule: [] };
@@ -199,7 +204,7 @@ it("the per-person exclusion's buckets", async () => {
   // The per-person exclusion's buckets: pension and traditional always, two optional employer-plan flags, all booleans.
   // employerPlanOnly (Rhode Island: a traditional draw qualifies only for its 401(k) part, never an IRA) needs the traditional bucket.
   // conversionExempt (Pennsylvania: a Roth conversion is excluded at any age) too.
-  const APPLIES = ['pension', 'traditional', 'employerPlanAfterRetirement', 'employerPlanOnly', 'conversionExempt'];
+  const APPLIES = ['pension', 'traditional', 'employerPlanAfterRetirement', 'employerPlanOnly', 'conversionExempt', 'investment'];
   for (const [code, row] of Object.entries(rules)) {
     for (const ex of [row.retirementExclusion].concat((row.schedule || []).map((s) => s.retirementExclusion).filter(Boolean))) {
       if (ex.kind !== 'perPerson') continue;

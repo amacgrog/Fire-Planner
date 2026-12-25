@@ -41,7 +41,7 @@ async function setup(patch) {
       sim = runProjection(await w.ctx({ plan, planMode: 'apply', withPlan: true }), { mode: STANDARD_MODE, source: standardYearSource(s), retireAgeA: s.retireAgeA, retireAgeB: s.retireAgeB }),
       value = US_OBJECTIVES.endValue.value(await w.ctx(), sim),
       last = sim.rows[sim.rows.length - 1];
-    const out = { sim, value, score: value, depletedAge: sim.depletedAge, homeDrawAge: sim.homeDrawAge, spend: lifetimeSpending(s, sim), deflator: Math.pow(1 + pct(s.inflation), last.year) };
+    const out = { sim, value, score: value, depletedAge: sim.depletedAge, homeDrawAge: sim.homeDrawAge, spend: lifetimeSpending(s, sim), deflator: Math.pow(1 + pct(s.inflation), last.year + 1) };
     store.assignState(was);
     return out;
   };
@@ -75,7 +75,7 @@ async function setup(patch) {
 // One move at a time: the part of the plan that move writes is the only part that changed (an order drops with orderPhases).
 for (const [name, n, moves, fields] of [
   ['a stay-under in one year', 300003, 'i', ['intents', 'family']],
-  ['stay-unders in two neighbouring years', 300003, 'p', ['intents', 'family']],
+  ['stay-unders in two neighbouring years', 300012, 'p', ['intents', 'family']],
   ['a conversion target in one year', 300025, 'c', ['conv']],
   ['a conversion target over a run of years', 300025, 'b', ['conv']],
   ['the withdrawal order', 300031, 'o', ['orders']],
@@ -116,9 +116,9 @@ it('every move: the gain is against the automatic plan, Optimize is untouched an
   c.expect(await deep()).toStrictEqual(r);
 });
 
-// Seed 300013: conversions on, Optimize offers nothing over the automatic plan (its winner is 'base').
+// Seed 300019 (300013 until V287): conversions on, Optimize offers nothing over the automatic plan (its winner is 'base').
 it('the polish stands where Optimize finds nothing', async () => {
-  const { deep, optimize, checkOffered } = await setup(seed(300013));
+  const { deep, optimize, checkOffered } = await setup(seed(300019));
   const o = await optimize(),
     r = await deep({ moves: 'o' });
   c.expect(o.winner).toBe('base');
@@ -152,9 +152,9 @@ it('an applied plan in use: polished from it, the gain against it; made for anot
   c.expect(other.measure).toStrictEqual(r.measure);
 });
 
-// Seed 300028 with guardrails: without the rule the search offers a plan that spends about $37,000 less over life.
+// Seed 300004 with guardrails (300028 until V287): with the rule switched off the search offers another plan, one that spends less over life.
 it('guardrails: a plan that wins by spending less is refused', async () => {
-  const { deep, optimize, checkOffered } = await setup(seed(300028, { guardrailsEnabled: true }));
+  const { deep, optimize, checkOffered } = await setup(seed(300004, { guardrailsEnabled: true }));
   await checkOffered(await deep(), await optimize());
 });
 
@@ -164,9 +164,10 @@ it('a plan that names a stay-under its year misses is refused', async () => {
   await checkOffered(await deep(), await optimize());
 });
 
-// Seed 300020: without the rule one pass keeps a line target that fell back in its year.
+// Seed 300017 (300020 until V287, where one pass without the rule kept a line target that fell back in its year; of the first 140 seeds
+// none does now, so the rule itself is held by the lineFell test below and this checks the offered plan).
 it('a plan whose line target falls back is refused', async () => {
-  const { deep, optimize, checkOffered } = await setup(seed(300020));
+  const { deep, optimize, checkOffered } = await setup(seed(300017));
   await checkOffered(await deep({ moves: 'cbo', passes: 1 }), await optimize());
 });
 

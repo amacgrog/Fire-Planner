@@ -1,7 +1,7 @@
 // Decision helpers: the FI multiple and the end-assets phrase the unusual-assumption warnings use
 
 import { compact } from '../format/numbers.js';
-import { displayValueOf } from '../format/display-value.js';
+import { balanceValueOf } from '../format/display-value.js';
 
   // Retirement-number multiplier for the safe withdrawal rate (4% -> 25x).
   export function fiMultiple(inputs) {
@@ -10,7 +10,7 @@ import { displayValueOf } from '../format/display-value.js';
   // The display conversion takes the inputs whose inflation deflates the figure and the display mode, both explicit.
   export function decisionEndAssets(sim, inputs, displayMode) {
     const r = sim.rows.at(-1);
-    return displayValueOf(displayMode, inputs.inflation, r.total, r.year, r.cumFactor);
+    return balanceValueOf(displayMode, inputs.inflation, r.total, r);
   }
   function decisionDepletionLabel(sim) {
     return sim.depletedAge ? `age ${sim.depletedAge}` : 'the end of the plan';

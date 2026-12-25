@@ -171,3 +171,18 @@ afterAll(({}, suite) => {
   expect(seen.bandNoCredit > 0).toBe(true);
   expect([seen.workReq, seen.exempt]).toStrictEqual([4, 4]);
 });
+
+it('Alaska and Hawaii have their own poverty lines (2025 guidelines: 19,550 + 6,880 and 17,990 + 6,330)', async () => {
+  const w = await world();
+  const aca = await w.load('us/core/healthcare/aca.js');
+  for (const [stateTax, one, two] of [['ak', 19550, 26430], ['hi', 17990, 24320], ['wa', 15650, 21150]]) {
+    await w.setState({ ...base, stateTax });
+    const ctx = await w.ctx();
+    expect(aca.fplForHousehold(ctx, 1, 0)).toBe(one);
+    expect(aca.fplForHousehold(ctx, 2, 0)).toBe(two);
+    // A MAGI of 70,000 is over 400% of the 48-state line (no credit) and under it in Alaska and Hawaii: 9.96% of income.
+    const net = aca.acaNetCost(ctx, 70000, 1, 15000, 0, 0);
+    if (stateTax === 'wa') expect(net).toBe(15000);
+    else expect(Math.abs(net - 6972) <= 0.01).toBe(true);
+  }
+});

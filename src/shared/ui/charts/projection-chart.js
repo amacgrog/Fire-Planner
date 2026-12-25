@@ -2,7 +2,7 @@
 
 import { chartView, logScale } from '../../core/chart-prefs.js';
 import { compact } from '../../core/format/numbers.js';
-import { ageAxisTicks, displayValue, logTicks, niceTicks } from '../../core/format/charts.js';
+import { ageAxisTicks, balanceValue, logTicks, niceTicks } from '../../core/format/charts.js';
 import { spreadLabels } from '../../core/format/chart-labels.js';
 import { marketScenarioWindows, unionWindows } from '../../core/format/market-scenario-text.js';
 import { state } from '../../core/store.js';
@@ -38,7 +38,7 @@ import { drawRetirementMarkers } from './retirement-markers.js';
   // series: { sim, color, label (the readout's), highlight (heavier, drawn on top), dash (a canvas dash pattern), endLabel (drawn
   // at the line's end where the chart is wide: above 820 px and at least 640 px across) }.
   // opts.marketBand: shade the ages a running market scenario changes (the projection views pass it, the historical view does not).
-  export function renderChart(series, valueFn = (r) => displayValue(r.total, r.year, r.cumFactor), opts = {}) {
+  export function renderChart(series, valueFn = (r) => balanceValue(r.total, r), opts = {}) {
     const canvas = document.getElementById('chart'),
       rect = canvas.getBoundingClientRect(),
       dpr = Math.min(2, window.devicePixelRatio || 1);

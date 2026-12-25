@@ -1,17 +1,20 @@
 // Saved scenarios: wires the save, load, compare and import controls
 
 import { escapeHtml } from '../../core/format/numbers.js';
+import { readPlanFile } from '../../core/inputs/plan-file.js';
 import { cloneState } from '../../core/analysis/scenario-helpers.js';
 import { assignScenarios, compareIds, scenarios, state } from '../../core/store.js';
 import { replaceState } from '../../core/edits.js';
 import { saveInputs } from './autosave.js';
 import { scenarioSnapshot } from './market-scenario-snapshot.js';
 import { movePreview } from './move-preview-snapshot.js';
-import { dismissFirstRunBanner } from './saved-plan.js';
+import { hasPersonalizedData } from './saved-plan.js';
+import { showPlanNote } from './plan-note.js';
 import { renderScenarioComparison } from './scenario-comparison.js';
 import { exportAllScenarios, exportScenario } from './scenario-export.js';
 import { SCENARIO_SCHEMA_VERSION } from './storage.js';
 import { syncContributionControls } from '../inputs/sync-contribution-controls.js';
+import { defaults } from '#country/core/seam-defaults';
 import { normalizeState } from '#country/ui/seam-normalizeState';
 import { render } from '#country/ui/seam-render';
 import { syncControls } from '#country/ui/seam-syncControls';
@@ -52,31 +55,40 @@ import { syncControls } from '#country/ui/seam-syncControls';
     renderScenarioList();
     renderScenarioComparison();
   }
+  // Reads a plan file into the list. While the example household is on screen (the banner's import, or a first visitor's) its first plan
+  // is opened too, with Undo; otherwise the note offers to open it. A file that is not a plan changes nothing, the banner included.
   function importScenarioFile(file) {
     if (scenarioSnapshot || movePreview) return;
     const reader = new FileReader();
+    reader.onerror = () => showPlanNote('That file could not be read. Nothing changed.', { tone: 'bad' });
     reader.onload = () => {
-      try {
-        const parsed = JSON.parse(reader.result);
-        const items = Array.isArray(parsed.scenarios) ? parsed.scenarios : [parsed];
-        let added = 0;
-        items.forEach((item) => {
-          if (!item || typeof item !== 'object') return;
-          const rawState = item.state && typeof item.state === 'object' ? item.state : item;
-          scenarios.push({
-            id: `sc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-            name: item.name || 'Imported scenario',
-            savedAt: item.savedAt || new Date().toISOString(),
-            schemaVersion: SCENARIO_SCHEMA_VERSION,
-            state: withoutMarketScenario(normalizeState(rawState, { save: true })),
-          });
-          added++;
+      const read = readPlanFile(String(reader.result), defaults);
+      if (read.error) return showPlanNote(`${read.error} Nothing changed.`, { tone: 'bad' });
+      const added = read.plans.map((plan) => {
+        const problems = [];
+        const sc = {
+          id: `sc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+          name: plan.name,
+          savedAt: plan.savedAt || new Date().toISOString(),
+          schemaVersion: SCENARIO_SCHEMA_VERSION,
+          state: withoutMarketScenario(normalizeState(plan.state, { save: true, problems })),
+        };
+        scenarios.push(sc);
+        return { sc, problems };
+      });
+      renderScenarioList();
+      renderScenarioComparison();
+      const [{ sc, problems }] = added,
+        rest = added.length - 1,
+        others = rest > 0 ? ` ${rest} more ${rest === 1 ? 'is' : 'are'} in the Scenarios list.` : '';
+      if (!hasPersonalizedData) {
+        loadScenario(sc.id);
+        showPlanNote(`Opened "${sc.name}" from your file.${others}`, { problems });
+      } else {
+        showPlanNote(rest > 0 ? `Added ${added.length} plans to the Scenarios list.` : `Added "${sc.name}" to the Scenarios list. The plan on screen is unchanged.`, {
+          problems: added.flatMap((x) => x.problems),
+          action: rest > 0 ? null : { label: 'Open it', run: () => loadScenario(sc.id) },
         });
-        if (!added) throw new Error('empty');
-        renderScenarioList();
-        renderScenarioComparison();
-      } catch (err) {
-        alert('Could not read that file as a scenario export (invalid or unrecognized JSON).');
       }
     };
     reader.readAsText(file);
@@ -154,10 +166,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
       .addEventListener('click', () => document.getElementById('importScenarioInput').click());
     document.getElementById('importScenarioInput').addEventListener('change', (e) => {
       const f = e.target.files && e.target.files[0];
-      if (f) {
-        importScenarioFile(f);
-        dismissFirstRunBanner();
-      }
+      if (f) importScenarioFile(f);
       e.target.value = '';
     });
     document.getElementById('exportAllScenariosBtn').addEventListener('click', exportAllScenarios);

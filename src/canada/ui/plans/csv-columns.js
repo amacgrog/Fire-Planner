@@ -5,11 +5,12 @@ import { simulate } from '../../../shared/core/projection/simulate.js';
 import { state } from '../../../shared/core/store.js';
 
   // Each column: its header, its value for row i (a number, a boolean or '' for blank) and whether it is money (the
-  // writer converts money to the dollar view on screen).
+  // writer converts money to the dollar view on screen, a `balance` at its year end's prices).
   export function csvColumns() {
     const sim = simulate(),
       single = !!state.singlePerson,
-      f = (label, key) => ({ label, money: true, value: (r) => r[key] ?? 0 });
+      f = (label, key) => ({ label, money: true, value: (r) => r[key] ?? 0 }),
+      bal = (label, key) => ({ ...f(label, key), balance: true });
     const columns = [
       { label: 'Calendar year', value: (r) => CURRENT_YEAR + r.year },
       { label: 'Year index', value: (r) => r.year },
@@ -68,15 +69,15 @@ import { state } from '../../../shared/core/store.js';
       f('Into non-registered (incl. bond reserve)', 'reinvested'),
       f('Into bond reserve', 'toBondReserve'),
       // Balances
-      f('Non-registered', 'taxable'),
-      f('Bonds (all accounts)', 'bonds'),
-      f('RRSP/RRIF (household)', 'traditional'),
-      f('TFSA (household)', 'roth'),
-      f('Cash / HYSA (incl. FHSA)', 'cash'),
-      f('Home equity', 'homeEquity'),
-      f('Loan balances', 'loanBalance'),
-      f('Investable assets', 'investable'),
-      f('Net assets', 'total'),
+      bal('Non-registered', 'taxable'),
+      bal('Bonds (all accounts)', 'bonds'),
+      bal('RRSP/RRIF (household)', 'traditional'),
+      bal('TFSA (household)', 'roth'),
+      bal('Cash / HYSA (incl. FHSA)', 'cash'),
+      bal('Home equity', 'homeEquity'),
+      bal('Loan balances', 'loanBalance'),
+      bal('Investable assets', 'investable'),
+      bal('Net assets', 'total'),
     ];
     return { rows: sim.rows, columns, fileStem: 'outlast-canada-annual-projection' };
   }

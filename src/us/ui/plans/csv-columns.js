@@ -6,7 +6,7 @@ import { state } from '../../../shared/core/store.js';
 import { storeContext } from '../../core/projection/store-context.js';
 
   // Each column: its header, its value for row i (a number, a boolean or '' for blank) and whether it is money (the
-  // writer converts money to the dollar view on screen). Optional row fields are 0 when the row does not carry them.
+  // writer converts money to the dollar view on screen, a `balance` at its year end's prices). Optional row fields are 0 when the row does not carry them.
   export function csvColumns() {
     const { sim, accountLog } = simulateWithAccountLog(storeContext()),
       single = !!state.singlePerson,
@@ -14,7 +14,8 @@ import { storeContext } from '../../core/projection/store-context.js';
       withAssets = state.otherAssets.length > 0,
       assetCols = (...cols) => (withAssets ? cols : []),
       f = (label, key) => ({ label, money: true, value: (r) => r[key] ?? 0 }),
-      slot = (label, kind, i, partnerB) => ({ label, money: true, value: (r, n) => (partnerB && single ? '' : accountLog[n][kind][i]) });
+      bal = (label, key) => ({ ...f(label, key), balance: true }),
+      slot = (label, kind, i, partnerB) => ({ label, money: true, balance: true, value: (r, n) => (partnerB && single ? '' : accountLog[n][kind][i]) });
     const columns = [
       { label: 'Calendar year', value: (r) => CURRENT_YEAR + r.year },
       { label: 'Year index', value: (r) => r.year },
@@ -78,16 +79,16 @@ import { storeContext } from '../../core/projection/store-context.js';
       f('Into brokerage (incl. bond reserve)', 'reinvested'),
       f('Into bond reserve', 'toBondReserve'),
       // Balances
-      f('Taxable brokerage', 'taxable'),
-      f('Bonds (all accounts)', 'bonds'),
-      f('Traditional (all, incl. inherited; excl. bonds)', 'traditional'),
-      f('Roth (all, incl. inherited; excl. bonds)', 'roth'),
-      f('Cash / HYSA', 'cash'),
-      f('Home equity', 'homeEquity'),
-      ...assetCols(f('Other assets', 'otherAssets')),
-      f('Loan balances', 'loanBalance'),
-      f('Investable assets', 'investable'),
-      f('Net assets', 'total'),
+      bal('Taxable brokerage', 'taxable'),
+      bal('Bonds (all accounts)', 'bonds'),
+      bal('Traditional (all, incl. inherited; excl. bonds)', 'traditional'),
+      bal('Roth (all, incl. inherited; excl. bonds)', 'roth'),
+      bal('Cash / HYSA', 'cash'),
+      bal('Home equity', 'homeEquity'),
+      ...assetCols(bal('Other assets', 'otherAssets')),
+      bal('Loan balances', 'loanBalance'),
+      bal('Investable assets', 'investable'),
+      bal('Net assets', 'total'),
       // Per account, by original owner, each with its share of that account type's bonds (ACCOUNT_SLOTS order)
       slot('Partner A traditional IRA (incl. its bonds)', 'trad', 0, false),
       slot('Partner A 401(k) (incl. its bonds)', 'trad', 1, false),
@@ -97,9 +98,9 @@ import { storeContext } from '../../core/projection/store-context.js';
       slot('Partner A Roth 401(k) (incl. its bonds)', 'roth', 1, false),
       slot('Partner B Roth IRA (incl. its bonds)', 'roth', 2, true),
       slot('Partner B Roth 401(k) (incl. its bonds)', 'roth', 3, true),
-      f('Inherited IRA', 'inheritedTrad'),
-      f('Inherited Roth', 'inheritedRoth'),
-      f('IRA basis (after-tax dollars)', 'iraBasis'),
+      bal('Inherited IRA', 'inheritedTrad'),
+      bal('Inherited Roth', 'inheritedRoth'),
+      bal('IRA basis (after-tax dollars)', 'iraBasis'),
     ];
     return { rows: sim.rows, columns, fileStem: 'outlast-annual-projection' };
   }

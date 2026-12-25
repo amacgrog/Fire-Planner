@@ -1,7 +1,8 @@
 // Renders the year-by-year projection table
 
-import { pct, money } from '../../core/format/numbers.js';
-import { displayValue } from '../../core/format/charts.js';
+import { money } from '../../core/format/numbers.js';
+import { balanceValue } from '../../core/format/charts.js';
+import { balanceValueOf } from '../../core/format/display-value.js';
 import { state } from '../../core/store.js';
 import { keyTableYears } from '../../core/projection/retirement-row.js';
 
@@ -27,12 +28,12 @@ import { keyTableYears } from '../../core/projection/retirement-row.js';
           'loanBalance',
           'total',
         ]
-          .map((k) => `<td>${money(displayValue(r[k], r.year, r.cumFactor))}</td>`)
+          .map((k) => `<td>${money(balanceValue(r[k], r))}</td>`)
           .join('');
         let cls =
           r.investable <= 0
             ? 'fail'
-            : r.investable < state.spending * (r.cumFactor ?? Math.pow(1 + pct(state.inflation), r.year)) * 3
+            : balanceValueOf('real', state.inflation, r.investable, r) < state.spending * 3
               ? 'warn'
               : '';
         let status = state.singlePerson
