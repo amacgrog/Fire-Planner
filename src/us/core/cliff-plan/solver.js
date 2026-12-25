@@ -437,7 +437,7 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
       } else {
         const f = taxIndexFactor(ctx, y);
         let k = 0;
-        for (const [edge, , inclusive] of IRMAA_TIERS[filingKey(ir ? ir.filing : c.filing, 'irmaa')]) if (edge < Infinity) add(magiForIrmaaLine(edge * (inclusive ? f * g : irmaaTopLineFactor(ctx, y) * irmaaTopLineGrowth(ctx, y, g)), ssH, c.filing), 'IRMAA tier', 'irmaa' + ++k, 'H', 'irmaa');
+        for (const [edge, , inclusive] of IRMAA_TIERS[filingKey(ir ? ir.filing : c.filing, 'irmaa')]) if (edge < Infinity) add(magiForIrmaaLine(edge * (inclusive ? f : irmaaTopLineFactor(ctx, y)) * (inclusive ? g : irmaaTopLineGrowth(ctx, y, g)), ssH, c.filing), 'IRMAA tier', 'irmaa' + ++k, 'H', 'irmaa');
       }
     }
     if (taxYear <= SENIOR_DEDUCTION_LAST_YEAR && (c.age >= 65 || (!c.singlePerson && c.ageB >= 65)))
