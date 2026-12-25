@@ -24,6 +24,8 @@ const example = require('./scripts/landing-example.json');
     ok(`${width}: both planners are linked and built`, links.length === 2 && links.every((l) => fs.existsSync(path.join(dist, l))), links);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     ok(`${width}: no sideways overflow, no errors`, over <= 0 && !errors.length, { over, errors });
+    const small = await page.evaluate(() => [...document.querySelectorAll('main *')].filter((e) => e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 16).map((e) => e.textContent));
+    ok(`${width}: no text under 16px`, !small.length, small);
     text = await page.evaluate(() => document.querySelector('.sheet').innerText);
     await page.close();
   }

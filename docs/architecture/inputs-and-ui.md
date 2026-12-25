@@ -1612,4 +1612,4 @@ so saved plans and links still work). The look is a yellow legal pad: a pad-yell
 - The landing page (`index.html`) shows an example plan on a sheet of the pad. Its inputs are `scripts/landing-example.json`; at each build
   `scripts/lib/landing-example.js` runs them through the US planner's own engine (normal projection and historical runs) and
   `scripts/build.js` puts the result at the page's `{{example}}`, so the figures follow every engine change. Never type a figure into the
-  page. `test_landing.js` loads the same inputs into the built planner and compares every year. To change the example, edit the JSON.
+  page, and keep its text at 16 px or more (many readers are 55-75). `test_landing.js` loads the same inputs into the built planner and compares every year. To change the example, edit the JSON.
