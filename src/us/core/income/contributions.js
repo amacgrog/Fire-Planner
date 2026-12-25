@@ -207,8 +207,12 @@ import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
       catchupTypeB = wageB > rothCatchupThreshold ? 'roth' : ctx.inputs.k401TypeB;
     const iraLimitA = (PLAN_LIMITS.ira + (age >= 50 ? PLAN_LIMITS.iraCatchUp : 0)) * limitFactor,
       iraLimitB = singlePerson ? 0 : (PLAN_LIMITS.ira + (ageB >= 50 ? PLAN_LIMITS.iraCatchUp : 0)) * limitFactor;
-    const iraA = Math.min(wageA, iraLimitA) * pct(ctx.inputs.iraPctA),
-      iraB = Math.min(wageB, iraLimitB) * pct(ctx.inputs.iraPctB);
+    // The IRA limit is the pay included in gross income when that is lower (26 U.S.C. 219(b)(1)(B), 408A(c)(2)): what is left
+    // after the pre-tax deferrals. A spouse's pay (219(c)) is not counted here (listed as not modeled).
+    const preTaxA = (ctx.inputs.k401TypeA === 'traditional' ? kBaseA : 0) + (catchupTypeA === 'traditional' ? kCatchupA : 0),
+      preTaxB = (ctx.inputs.k401TypeB === 'traditional' ? kBaseB : 0) + (catchupTypeB === 'traditional' ? kCatchupB : 0);
+    const iraA = Math.min(wageA - preTaxA, iraLimitA) * pct(ctx.inputs.iraPctA),
+      iraB = Math.min(wageB - preTaxB, iraLimitB) * pct(ctx.inputs.iraPctB);
     const traditionalContribA =
       (ctx.inputs.k401TypeA === 'traditional' ? kBaseA : 0) +
       (catchupTypeA === 'traditional' ? kCatchupA : 0) +

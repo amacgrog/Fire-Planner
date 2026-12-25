@@ -881,7 +881,13 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       // the convertible balance reads its taxable part, convertibleT (conversionTaxable on convDollars: the slot dollars at the
       // moment of conversion, the ledger steps accountsConvertPreview replays with a conversion of 0). Without basis, or outside
       // the conversion window, convertibleT is convertible and nothing runs.
-      const convertible = Math.max(0, traditionalBeforeRmd - rmd - seppLocked);
+      // A conversion moves the balance after the year's return, so in a year the balance falls the cap is what is left then (the
+      // locked dollars falling with it): more would tax, and move, dollars that are gone.
+      let convertible = Math.max(0, traditionalBeforeRmd - rmd - seppLocked);
+      if (convertible > 0 && (stockReturn < 0 || bondReturn < 0)) {
+        const left = bal.traditional * (1 + stockReturn) + bal.bondTraditional * (1 + bondReturn);
+        if (left < traditionalBeforeRmd) convertible = Math.min(convertible, Math.max(0, left - rmd - (seppLocked * left) / traditionalBeforeRmd));
+      }
       let convertibleT = convertible;
       const basisConv = basisOn && inputs.rothConvEnabled && age >= inputs.rothConvStartAge && age <= inputs.rothConvEndAge;
       if (basisConv) {
