@@ -3,7 +3,7 @@ title: The cliff plan
 summary: Keep your income just under the lines where health insurance suddenly costs more.
 related: health roth-conversions f-health-insurance f-medicare tax-aware-order
 ---
-Most tax rules are gentle slopes. A few are cliffs. In {{year}} a couple with an income of {{aca.cliff.2}} can get a credit for marketplace insurance. With a dollar more, they get none. For a couple near 60 that can be over $15,000 a year. Medicare surcharges have steps like this too.
+Most tax rules are gentle slopes. A few are cliffs. In {{year}} a couple with an income of {{aca.cliff.2}} can get a credit for marketplace insurance. With a dollar more, they get none. For the couple in the example below, that credit is worth about $11,000 a year. Medicare surcharges have steps like this too.
 
 The cliff plan looks for years in which you can stay under a line by taking money from somewhere else, usually a Roth or cash. It is **on in every new plan**.
 

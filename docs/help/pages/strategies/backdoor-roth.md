@@ -34,6 +34,8 @@ Many people avoid this by moving the old IRA into their 401(k) first, if the pla
 
 **It leaves out** the days between the contribution and the conversion. It treats both as one step.
 
+It also doesn't check whether you earn too much for a Roth IRA. That part is up to you.
+
 ## Risks and trade-offs
 
 - File Form 8606 every year. Without it, you may pay tax twice on the same money.

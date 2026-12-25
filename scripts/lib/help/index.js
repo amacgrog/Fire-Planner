@@ -239,6 +239,12 @@ async function buildHelp({ check = false } = {}) {
     'state-list': () => `<ul class="columns">${[...pages.values()].filter((p) => p.hidden).map((p) => `<li><a href="#${p.id}">${escapeHtml(p.title.replace(/ income tax$/, ''))}</a></li>`).join('')}</ul>`,
     register: (_a, _b, _md, ctx) => register.html(reg, { escapeHtml }),
     'register-todo': () => register.todoHtml(reg, { escapeHtml }),
+    'planner-list': (a, _b, _md, _ctx, page) => {
+      // A list of the planner's own method text, word for word, so the help can't tell another story.
+      const country = a.country ?? 'us', at = read(path.join(root, 'src', country, 'index.html')).match(new RegExp(`<h3>${a.heading}</h3>\\s*(<ul>[\\s\\S]*?</ul>)`));
+      if (!at) { problems.push(`${page.id}: the ${country} planner has no list called "${a.heading}"`); return ''; }
+      return at[1].replace(/ (?:class|hidden|id)(?:="[^"]*")?/g, '');
+    },
     'formula-list': () => {
       const by = new Map();
       for (const f of formulas) by.set(f.page, [...(by.get(f.page) ?? []), f]);

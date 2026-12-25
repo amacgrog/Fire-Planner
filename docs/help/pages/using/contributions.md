@@ -18,7 +18,7 @@ The planner raises the limits with inflation every year. It adds the extra amoun
 3. Choose [[Traditional]] or [[Roth]] for each. [Which is better?](traditional-or-roth)
 4. Enter your employer's match as a share of **your pay**. If they add 50 cents per dollar up to 6% of pay, and you save at least 6%, that is 3.
 
-If your income is too high to pay into a Roth IRA directly, the planner moves the contribution to a traditional IRA. Turn on [[Roll funds over the phase-out limit to Roth]] if you do a [backdoor Roth](backdoor-roth).
+**The planner doesn't know the income limit for paying into a Roth IRA.** If you choose Roth, it puts the money there at any income. If you earn too much for that, choose [[Traditional]], and turn on [[Roll funds over the phase-out limit to Roth]] if you do a [backdoor Roth](backdoor-roth).
 
 ## What it changes
 

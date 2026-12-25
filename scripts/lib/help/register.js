@@ -41,6 +41,6 @@ function read(text, plain) {
 
 const html = (reg, { escapeHtml: h }) => reg.rows.map((r) => `<section class="check" id="checks/${r.id}"><h3>${h(r.plain.title)}</h3><p>${h(r.plain.what)}</p><dl class="facts"><dt>Compared with</dt><dd>${h(r.against)}</dd><dt>Kind of check</dt><dd>${h(LEVELS[r.level]?.long ?? r.level)}</dd><dt>When</dt><dd>US planner ${h(r.version)}, ${h(reg.date)}</dd><dt>Result</dt><dd>${h(r.plain.result)}</dd><dt>Weak point</dt><dd>${h(r.plain.weak)}</dd></dl></section>`).join('')
   + (reg.official.length ? `<h2 id="checks/official">Rules read on the official page</h2>${reg.official.map((o) => `<p><strong>${h(o.rule)}.</strong> <a href="${h(o.url)}" target="_blank" rel="noopener">${h(o.page.split(',')[0])}</a>. ${h(o.result)}.</p>`).join('')}` : '');
-const todoHtml = (reg, { escapeHtml: h }) => `<ol>${reg.todo.map((t) => `<li>${h(reg.plain.todo[t.n] ?? t.check)} <span class="who">Who could do it: ${h(t.who)}.</span></li>`).join('')}</ol>`;
+const todoHtml = (reg, { escapeHtml: h }) => `<ol>${reg.todo.map((t) => `<li>${h(reg.plain.todo[t.n] ?? t.check)} <span class="who">Who could do it: ${h(t.who.replace(/, or allow the host$/, ''))}.</span></li>`).join('')}</ol>`;
 
 module.exports = { read, html, todoHtml, LEVELS };
