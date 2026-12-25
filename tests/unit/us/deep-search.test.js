@@ -74,7 +74,7 @@ async function setup(patch) {
 
 // One move at a time: the part of the plan that move writes is the only part that changed (an order drops with orderPhases).
 for (const [name, n, moves, fields] of [
-  ['a stay-under in one year', 300003, 'i', ['intents', 'family']],
+  ['a stay-under in one year', 300008, 'i', ['intents', 'family']],
   ['stay-unders in two neighbouring years', 300012, 'p', ['intents', 'family']],
   ['a conversion target in one year', 300025, 'c', ['conv']],
   ['a conversion target over a run of years', 300025, 'b', ['conv']],

@@ -327,12 +327,12 @@ it('(n) the refineCheck seam: unrefined, and off with no toggle-off sweep kept',
 });
 
 // (o) The 'off' branch, reached by household W (made up; tests/conversion_refine.js's working-years grid, measured 2026-12-16): R's
-// fields with the 401(k) A at $300,000, spending $40,000 and conversions from 45 (A retires at 47, B at 40, IL, Quick). With the mix
+// fields with the 401(k) A at $275,000, spending $38,000 (300,000 and 40,000 until V298) and conversions from 45 (A retires at 47, B at 40, IL, Quick). With the mix
 // on, toggle on's refined plan does not stand against toggle off's refined end and toggle on's unrefined plan does not either, so
 // the plan is toggle off's refined plan: report.sized is toggle off's (the levers-off planning's with refine true, but for the keys
 // toOffReport sets), noConvKept false, the `brackets` entry at the kept bracket is the kept candidate, and the plan's own `apply`
 // run reproduces the kept candidate.
-const W = { ...R, trad401kA: 300000, spending: 40000, rothConvStartAge: 45 };
+const W = { ...R, trad401kA: 275000, spending: 38000, rothConvStartAge: 45 };
 const OWN_KEYS = ['offPass', 'userTried', 'userKept', 'noConvTried', 'noConvKept', 'starts', 'refine'];
 it("(o) household W reaches via 'off': toggle off's refined plan and report", async () => {
   const p = await planned(W, { refine: true });
@@ -360,12 +360,12 @@ it("(o) household W reaches via 'off': toggle off's refined plan and report", as
 // (q) M1 (review 2026-12-17): a line target the year cannot carry runs the plain bracket fill, the run of null (back to the bracket);
 // the sweep never accepts such a trial (trialAt; since 2026-12-17-no-fallen-line-targets.md any line of the trial's conv, and the
 // pass's walk refuses them too: conversion-line-fell.test.js), so no kept conv entry is a line its year falls back from. Household Q (made up):
-// R's fields with the 401(k) A at $700,000, spending $70,000, MA, conversions from 45, Thorough (the sweep on by default). Before the
+// R's fields with the 401(k) A at $700,000, spending $70,000, MA, conversions from 44 (45 until V298), Thorough (the sweep on by default). Before the
 // fix its kept plan carried a Medicaid line at an age whose row read the fallback, and the summary named the line there. Table (a)
 // is unchanged: the fix drops the trial rather than reordering the targets (the order alone would not hold when the start's measure
 // is not trialAt's, or for an age with no entry, whose fallen-back line ties the start rather than null).
 const FELL = 'the bracket conversion (target not reachable this year)';
-const Q = { ...R, stateTax: 'ma', trad401kA: 700000, spending: 70000, rothConvStartAge: 45, rothConvStartSearch: 'thorough' };
+const Q = { ...R, stateTax: 'ma', trad401kA: 700000, spending: 70000, rothConvStartAge: 44, rothConvStartSearch: 'thorough' };
 it('(q) household Q: no kept conv entry is a line target its year falls back from', async () => {
   const p = await planned(Q);
   check(p, 'Q');
@@ -382,7 +382,7 @@ it('(q) household Q: no kept conv entry is a line target its year falls back fro
 
 // (r) M2: the start sentence after a kept sweep. Constructed plan and report (cliffPlanSummary is pure): refined ages before the
 // start that convert (a target other than 'none', or removed from conv: the bracket fill) are named; otherwise the sentence says the
-// plan was refined; without a kept sweep it is the search's own. Then household W, Thorough (the sweep on by default): a kept start
+// plan was refined; without a kept sweep it is the search's own. Then household W with $350,000 and spending $36,000, Thorough (the sweep on by default): a kept start
 // and a kept sweep that changed no age before it.
 it('(r) the start sentence after a kept sweep', async () => {
   const w = await world();
@@ -393,25 +393,27 @@ it('(r) the start sentence after a kept sweep', async () => {
   c.expect(at({ kept: true, ages: [44, 45, 46, 50] })).toBe(head + ' Conversion start ages searched: starting at 48 did best; refining one age at a time then added conversions at 44, 45.');
   c.expect(at({ kept: true, ages: [46, 50] })).toBe(head + ' Conversion start ages searched: starting at 48 did best; the plan was then refined one age at a time.');
   c.expect(at({ kept: false, ages: [] })).toBe(head + ' Conversion start ages searched: starting at 48 did best.');
-  const p = await planned({ ...W, rothConvStartSearch: 'thorough' });
-  check(p, 'W/thorough');
+  const p = await planned({ ...W, trad401kA: 350000, spending: 36000, rothConvStartSearch: 'thorough' });
+  check(p, 'W350/thorough');
   const sized = p.out.report.sized;
   c.expect(sized.refine.kept, JSON.stringify(sized.refine)).toBe(true);
   c.expect(sized.starts.kept !== null && sized.refine.ages.every((a) => a >= sized.starts.kept), JSON.stringify([sized.starts, sized.refine])).toBe(true);
   c.expect(p.summary.endsWith(' Conversion start ages searched: starting at ' + sized.starts.kept + ' did best; the plan was then refined one age at a time.'), p.summary).toBe(true);
 });
 
-// (s) M3: the toggle check's fallback followed by a kept sweep, on household W with ctx.test.startCheck 'revert': the fallback makes
+// (s) M3: the toggle check's fallback followed by a kept sweep, on household S (W until V298: its
+// 401(k) A at $325,000, spending $40,000) with ctx.test.startCheck 'revert': the fallback makes
 // toggle off's searched end the plan (as the refine false planning shows), and the one sweep that follows keeps a plan (via 'on'),
 // so noConvKept is cleared on the swapped report. The 'off' pick after a fallback (`if (!fellBack) toOffReport()` skipped) is not
 // reached: after the fallback both toggle ends are one object at one bracket, so one sweep runs and `via` is 'on' or 'unrefined'.
-it("(s) household W with the toggle check's fallback: a kept sweep after it", async () => {
+const S = { ...W, trad401kA: 325000, spending: 40000 };
+it("(s) household S with the toggle check's fallback: a kept sweep after it", async () => {
   const test = { startCheck: 'revert' };
-  const f = await keptOf('W', W, { refine: false, test }),
-    lo = await keptOf('W', W, { refine: false, levers: LEVERS_OFF });
+  const f = await keptOf('S', S, { refine: false, test }),
+    lo = await keptOf('S', S, { refine: false, levers: LEVERS_OFF });
   c.expect(f.sized.starts.kept !== null).toBe(true);
   c.expect(f.plan.conv).toStrictEqual(lo.plan.conv);
-  const t = await keptOf('W', W, { refine: true, test });
+  const t = await keptOf('S', S, { refine: true, test });
   c.expect(t.sized.refine.via, JSON.stringify(t.sized.refine)).toBe('on');
   c.expect(t.sized.refine.kept).toBe(true);
   c.expect(t.sized.noConvKept).toBe(false);

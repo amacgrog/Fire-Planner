@@ -16,7 +16,7 @@ const c = makeCounter();
 // 36 since V232 (the bracket fill counts the year's interest and dividends): the default plan's sizing moved from {60: 12%,
 // 63: 12%} (converting at 60-63) to {60: 12%, 62: none} (converting at 60, 61, 63), one converting year fewer (37 before).
 // 45 since V271: the ACA answer names only the years the run carried out (4 more sentences, 5 checks on validation household 2).
-const EXPECTED = 45;
+const EXPECTED = 46; // one check per converting age, so it moves with the plan
 
 const CA = 'us/core/analysis/conversion-answer.js';
 const NORMALIZE = 'us/ui/inputs/normalize-state.js';
