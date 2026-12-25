@@ -564,7 +564,10 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         meltdown: meltdownAmount,
       };
       // Historical and scenario rows also carry the running inflation factor (real-dollar charts divide by it).
-      if (rowFactor) row.cumFactor = factor;
+      if (rowFactor) {
+        row.cumFactor = factor;
+        row.endFactor = factor * (1 + yearInflation); // the prices its year-end balances are read at
+      }
       // Months PR 1: a stub year 0 carries its share of a year and the tax withheld before the start (only then: readers use
       // row.share ?? 1).
       if (stub) row.share = share;

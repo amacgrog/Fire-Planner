@@ -141,8 +141,8 @@ it('debtAtEndOf: the last row\'s loan balance in today\'s dollars, $1 or more', 
   const sim = (last) => ({ rows: [{ loanBalance: 9999, total: 0, year: 0 }, last] });
   expect(debtAtEndOf(sim({ loanBalance: 5000, total: 10, year: 2 }), { inflation: 0 })).toStrictEqual({ debtLeft: 5000, debtExceedsAssets: false });
   expect(debtAtEndOf(sim({ loanBalance: 5000, total: -1, year: 2 }), { inflation: 0 })).toStrictEqual({ debtLeft: 5000, debtExceedsAssets: true });
-  // A scenario row's own factor: 5000 / 1.25
-  expect(debtAtEndOf(sim({ loanBalance: 5000, total: 10, year: 2, cumFactor: 1.25 }), { inflation: 3 })).toStrictEqual({ debtLeft: 4000, debtExceedsAssets: false });
+  // A scenario row's own end-of-year price: 5000 / 1.25
+  expect(debtAtEndOf(sim({ loanBalance: 5000, total: 10, year: 2, cumFactor: 1.2, endFactor: 1.25 }), { inflation: 3 })).toStrictEqual({ debtLeft: 4000, debtExceedsAssets: false });
   expect(debtAtEndOf(sim({ loanBalance: 0.99, total: -5, year: 2 }), { inflation: 0 })).toStrictEqual({ debtLeft: 0, debtExceedsAssets: false });
   expect(debtAtEndOf(sim({ loanBalance: 0, total: 10, year: 2 }), { inflation: 0 })).toStrictEqual({ debtLeft: 0, debtExceedsAssets: false });
 });

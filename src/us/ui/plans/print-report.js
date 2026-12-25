@@ -6,7 +6,7 @@ import { movePreview } from '../../../shared/ui/plans/move-preview-snapshot.js';
 import { simulate } from '../../../shared/core/projection/simulate.js';
 import { investmentsEnd } from '../../../shared/core/format/answer-text.js';
 import { retirementDay } from '../../../shared/core/projection/retirement-row.js';
-import { displayValue } from '../../../shared/core/format/charts.js';
+import { balanceValue, displayValue } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
 import { getBondCapPct, getBondDrawdownPct, getBondGlideYears, getBondYears, getBridgeYears } from '../../../shared/core/projection/year-factors.js';
 import { retirementTotal } from '../../core/accounts/account-ledger.js';
@@ -100,14 +100,14 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       ],
       [
         retirement.firstYearEnd ? 'Investable assets at the end of the first retired year' : 'Investable assets at retirement',
-        money(displayValue(retirement.investable, retirement.year, retirement.cumFactor)),
+        money(balanceValue(retirement.investable, retirement)),
       ],
-      [retirement.firstYearEnd ? 'Net worth at the end of the first retired year' : 'Net worth at retirement', money(displayValue(retirement.total, retirement.year, retirement.cumFactor))],
+      [retirement.firstYearEnd ? 'Net worth at the end of the first retired year' : 'Net worth at retirement', money(balanceValue(retirement.total, retirement))],
       [
         investments.label,
         `${investments.text} (${investments.note.charAt(0).toLowerCase() + investments.note.slice(1)})`,
       ],
-      ['End assets', money(displayValue(end.total, end.year, end.cumFactor))],
+      ['End assets', money(balanceValue(end.total, end))],
       ['Lifetime taxes (est.)', money(lifetimeTaxes(sim.rows))],
       [`FI number, today's lifestyle (${nestEggBasis(eggs.now, money)}, ${state.fiWithdrawalRate}% withdrawal rate)`, money(nestEggShown(eggs.now.total, eggs.now))],
       [`FIRE number, your retirement (${nestEggBasis(eggs.retirement, money)})`, money(nestEggShown(eggs.retirement.total, eggs.retirement))],
@@ -171,7 +171,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
     const projRows = sim.rows
       .map(
         (r) =>
-          `<tr><td>${r.age}${state.singlePerson ? '' : ` / ${r.ageB}`}</td><td>${money(displayValue(r.income, r.year, r.cumFactor))}</td><td>${money(displayValue(r.expenses, r.year, r.cumFactor))}</td><td>${money(displayValue(r.tax, r.year, r.cumFactor))}</td><td>${money(displayValue(r.taxable, r.year, r.cumFactor))}</td><td>${money(displayValue(r.bonds, r.year, r.cumFactor))}</td><td>${money(displayValue(r.traditional, r.year, r.cumFactor))}</td><td>${money(displayValue(r.roth, r.year, r.cumFactor))}</td><td>${money(displayValue(r.cash, r.year, r.cumFactor))}</td><td>${money(displayValue(r.homeEquity, r.year, r.cumFactor))}</td>${withAssets ? `<td>${money(displayValue(r.otherAssets ?? 0, r.year, r.cumFactor))}</td>` : ''}<td>${money(displayValue(r.total, r.year, r.cumFactor))}</td></tr>`,
+          `<tr><td>${r.age}${state.singlePerson ? '' : ` / ${r.ageB}`}</td><td>${money(displayValue(r.income, r.year, r.cumFactor))}</td><td>${money(displayValue(r.expenses, r.year, r.cumFactor))}</td><td>${money(displayValue(r.tax, r.year, r.cumFactor))}</td><td>${money(balanceValue(r.taxable, r))}</td><td>${money(balanceValue(r.bonds, r))}</td><td>${money(balanceValue(r.traditional, r))}</td><td>${money(balanceValue(r.roth, r))}</td><td>${money(balanceValue(r.cash, r))}</td><td>${money(balanceValue(r.homeEquity, r))}</td>${withAssets ? `<td>${money(balanceValue(r.otherAssets ?? 0, r))}</td>` : ''}<td>${money(balanceValue(r.total, r))}</td></tr>`,
       )
       .join('');
     const msText = currentMarketScenarioText();

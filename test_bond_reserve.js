@@ -151,7 +151,7 @@ const year0Bonds = (page) => page.evaluate(() => (window.__test_flushRender(), w
         const read = (pg) => pg.evaluate(() => {
           window.__test_flushRender();
           const infl = Number(document.getElementById('inflation').value) / 100,
-            rows = window.fireProjectionRows.map((r) => r.bonds / (r.cumFactor ?? Math.pow(1 + infl, r.year)));
+            rows = window.fireProjectionRows.map((r) => r.bonds / (r.endFactor ?? Math.pow(1 + infl, r.year + 1)));
           return { fig: document.getElementById('bondLadder').textContent, sub: document.getElementById('bondLadderSub').textContent, rows };
         });
         const capOff = p.name === 'US' ? { bondCapPct: 0 } : {};
@@ -430,7 +430,7 @@ const year0Bonds = (page) => page.evaluate(() => (window.__test_flushRender(), w
         const rows = window.fireProjectionRows, infl = Number(document.getElementById('inflation').value) / 100,
           // the build ends at the peak of the bonds (the last row before retirement); the next row is the first retired year
           r = rows.findIndex((x, i) => x.bonds > 0 && !(rows[i + 1].bonds > x.bonds)),
-          real = (i) => rows[i].bonds / Math.pow(1 + infl, rows[i].year);
+          real = (i) => rows[i].bonds / Math.pow(1 + infl, rows[i].year + 1);
         return {
           fig: document.getElementById('bondLadder').textContent, sub: document.getElementById('bondLadderSub').textContent,
           first: real(r + 1), build: real(r), r,
@@ -455,7 +455,7 @@ const year0Bonds = (page) => page.evaluate(() => (window.__test_flushRender(), w
       await page.close();
     }
     // US only: the tile's capped figure on a held plan retiring later, a plan retiring now and the future-dollars view. The expected
-    // figures come from the rows (each row's own cumFactor, or the inflation price factor when the row has none).
+    // figures come from the rows (each at its year-end price: the row's own endFactor, or inflation to the end of that year).
     {
       const p = PLANNERS[0];
       const kilo = (t) => { const m = /^\$([\d.]+)([KM])$/.exec(t); return Number(m[1]) * (m[2] === 'M' ? 1e6 : 1e3); };
@@ -463,7 +463,7 @@ const year0Bonds = (page) => page.evaluate(() => (window.__test_flushRender(), w
       const read = (pg, nominal) => pg.evaluate((nom) => {
         window.__test_flushRender();
         const infl = Number(document.getElementById('inflation').value) / 100,
-          rows = window.fireProjectionRows.map((r) => (nom ? r.bonds : r.bonds / (r.cumFactor ?? Math.pow(1 + infl, r.year))));
+          rows = window.fireProjectionRows.map((r) => (nom ? r.bonds : r.bonds / (r.endFactor ?? Math.pow(1 + infl, r.year + 1))));
         return { fig: document.getElementById('bondLadder').textContent, sub: document.getElementById('bondLadderSub').textContent, rows };
       }, nominal);
       const cap = { bondCapPct: 20 };

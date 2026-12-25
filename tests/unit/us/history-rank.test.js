@@ -206,7 +206,7 @@ it('historyOutcomeSteps: survived / n equals the historical view success rate, o
     });
     const sim = simulateHistoricalWith(pathCtx, (y) => HIST[i + y]);
     c.expect(!sim.depletedAge).toBe(true);
-    c.expect(r.outcomes[i]).toBe(Math.max(0, afterTaxEndValueUS(pathCtx, sim) / sim.rows.at(-1).cumFactor));
+    c.expect(r.outcomes[i]).toBe(Math.max(0, afterTaxEndValueUS(pathCtx, sim) / sim.rows.at(-1).endFactor));
   };
   check(sc, sc.inputs, sc.plan);
   let plan = sc.plan;

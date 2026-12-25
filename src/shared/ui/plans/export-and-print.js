@@ -1,6 +1,6 @@
 // Wires the export and print buttons
 
-import { displayValue } from '../../core/format/charts.js';
+import { balanceValue, displayValue } from '../../core/format/charts.js';
 import { mode } from '../../core/store.js';
 import { currentMarketScenarioText } from '../results/market-scenario-banner.js';
 import { flushRender } from '../results/render-scheduler.js';
@@ -17,7 +17,7 @@ import { csvColumns } from '#country/ui/seam-csvColumns';
         const value = col.value(row, i);
         if (value === '' || value === null || value === undefined) return '';
         if (typeof value === 'string') return `"${value.replaceAll('"', '""')}"`;
-        return col.money && typeof value === 'number' ? Math.round(displayValue(value, row.year, row.cumFactor) * 100) / 100 : value;
+        return col.money && typeof value === 'number' ? Math.round((col.balance ? balanceValue(value, row) : displayValue(value, row.year, row.cumFactor)) * 100) / 100 : value;
       },
       scenarioText = currentMarketScenarioText(),
       quoted = (text) => `"${text.replaceAll('"', '""')}"`,

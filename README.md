@@ -120,6 +120,8 @@ keep separate data; use scenario export and import to move a plan between copies
 - The FIRE number, and the FI number for today's lifestyle under More results, are the year's ongoing costs over the withdrawal rate
   plus the mortgage and loans still owed (a payment that ends is not multiplied by 25), in the dollar view you choose. Income
   taxes, Social Security and pensions are not in them: the plan verdict is the full test.
+- Balances in today's dollars (tiles, chart, year table, CSV, printed report, scenario comparison) use the prices at the end of the year they
+  are for; yearly amounts such as spending and tax use that year's prices.
 - A box that cannot use what you typed (a 360-year loan, a Social Security start age of 50, an empty age) keeps its last value and says so under
   the box; the numbers in an imported or saved plan get the same checks, and a note lists each one that was changed.
 - Dollar boxes read what you type or paste: `$120,000.00`, `120k` and `1.5m` all work, and clicking or tapping a box selects the amount, so typing

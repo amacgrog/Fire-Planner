@@ -126,7 +126,7 @@ with a mouse or a phone.
 10. Smaller: the itemized deduction limit (R), Roth conversions after a down year, withdrawals required past 100.
 
 **3. Labels and wording**
-1. "Today's dollars" balances 1.2% to 2.5% high, depending on the price date meant (a convention to settle, not a clear error); "Investable at retirement" is a year late; "Estimated early retirement age" a year or two early;
+1. "Today's dollars" balances 1.2% to 2.5% high, depending on the price date meant (settled by the owner on 2026-12-25: end-of-year prices; done in V295 / Canada V142); "Investable at retirement" is a year late; "Estimated early retirement age" a year or two early;
    "last through" gives Partner A's age unnamed; "every 1928-2025 starting year" is 41 of them in the example (R).
 2. The nest egg leaves out Social Security and income tax (a recorded choice) without saying so.
 3. Stale text: spousal benefits "not modeled" (R), "autosaved" on a first visit, the "Get started" spending tip.

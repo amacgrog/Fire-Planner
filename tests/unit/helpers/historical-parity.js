@@ -71,7 +71,7 @@ export const SCENARIOS = {
 };
 
 // Fields only one engine reports.
-const HIST_ONLY = new Set(['cumFactor']);
+const HIST_ONLY = new Set(['cumFactor', 'endFactor']);
 // ~$2: the documented ~1e-7 bisection-bracket difference compounds over 40+ years.
 const REL_TOL = 2e-5, ABS_TOL = 2;
 

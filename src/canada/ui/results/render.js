@@ -10,7 +10,7 @@ import { simulate } from '../../../shared/core/projection/simulate.js';
 import { monthYear } from '../../../shared/core/format/stub-label.js';
 import { CURRENT_YEAR } from '../../../shared/core/inputs/current-year.js';
 import { dynApplyVisibility } from '../../../shared/ui/inputs/dynamic-lists.js';
-import { displayValue } from '../../../shared/core/format/charts.js';
+import { balanceValue } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
 import { getBondYears } from '../../../shared/core/projection/year-factors.js';
 import { reserveReadoutYear } from '../../../shared/core/withdrawals/bond-ladder.js';
@@ -55,7 +55,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
         retirementDay(selected.rows, selected.retirementYear),
       end = selected.rows.at(-1);
     document.getElementById('retireAssets').textContent = compact(
-      displayValue(retirement.investable, retirement.year, retirement.cumFactor),
+      balanceValue(retirement.investable, retirement),
     );
     document.getElementById('dashRetireAge').textContent = state.singlePerson
       ? `Age ${state.retireAgeA}`
@@ -65,7 +65,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
       ? 'Retire at ' + state.retireAgeA
       : 'Retire at ' + state.retireAgeA + ' · ' + state.retireAgeB;
     document.getElementById('retireNW').textContent = compact(
-      displayValue(retirement.total, retirement.year, retirement.cumFactor),
+      balanceValue(retirement.total, retirement),
     );
     document.getElementById('retireAssetsSub').textContent = retirement.firstYearEnd
       ? 'at the end of your first retired year'
@@ -84,7 +84,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
       bondRow = selected.rows.find((r) => r.year === bondRowYear) || retirement,
       bondAtRetirement = bondRow.bonds;
     document.getElementById('bondLadder').textContent = compact(
-      displayValue(bondAtRetirement, bondRow.year, bondRow.cumFactor),
+      balanceValue(bondAtRetirement, bondRow),
     );
     // A plan that retires this year with the default build: say the reserve is built over the first retired years, and that
     // held is the choice for someone who already owns the bonds (held is opt-in; the buttons follow state.bondStart).
@@ -158,10 +158,10 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
       retirementAgeA: state.retireAgeA,
       retirementAgeB: state.retireAgeB,
       mortgagePayoffAge: selected.payoffAge,
-      investableAtRetirement: displayValue(retirement.investable, retirement.year, retirement.cumFactor),
-      netWorthAtRetirement: displayValue(retirement.total, retirement.year, retirement.cumFactor),
+      investableAtRetirement: balanceValue(retirement.investable, retirement),
+      netWorthAtRetirement: balanceValue(retirement.total, retirement),
       depletedAge: selected.depletedAge,
-      endAssets: displayValue(end.total, end.year, end.cumFactor),
+      endAssets: balanceValue(end.total, end),
     };
     window.fireProjectionRows = selected.rows;
     renderScenarioComparison();

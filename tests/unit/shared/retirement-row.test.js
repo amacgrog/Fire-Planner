@@ -20,7 +20,7 @@ it('retirementDay: the last working year\'s end balances at the retirement year\
   const w = await world();
   const { retirementDay } = await w.load('shared/core/projection/retirement-row.js');
   const full = [0, 1, 2].map((year) => ({ year, age: 60 + year, cumFactor: Math.pow(2, year), investable: 100 + year, total: 200 + year }));
-  expect(retirementDay(full, 2)).toStrictEqual({ year: 2, age: 62, cumFactor: 4, investable: 101, total: 201, firstYearEnd: false });
+  expect(retirementDay(full, 2)).toStrictEqual({ year: 2, age: 62, cumFactor: 4, investable: 101, total: 201, balanceYear: 2, endFactor: 4, firstYearEnd: false });
   expect(retirementDay(full, 2.5).investable).toBe(101);
   expect(retirementDay(full, 0)).toStrictEqual({ year: 0, age: 60, cumFactor: 1, investable: 100, total: 200, firstYearEnd: true });
 });

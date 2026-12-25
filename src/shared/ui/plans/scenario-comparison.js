@@ -5,7 +5,7 @@ import { simulate } from '../../core/projection/simulate.js';
 import { ageScale, investmentsEnd } from '../../core/format/answer-text.js';
 import { retirementDay } from '../../core/projection/retirement-row.js';
 import { deltaAge, deltaMoney, overlayColors } from '../../core/analysis/scenario-helpers.js';
-import { displayValue } from '../../core/format/charts.js';
+import { balanceValue } from '../../core/format/charts.js';
 import { compareIds, scenarios, state } from '../../core/store.js';
 import { withTemporaryState } from '../../core/edits.js';
 import { chartAxisColor, chartGridColor, chartZeroLineColor } from '../charts/chart-colors.js';
@@ -23,19 +23,19 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
         retireLabel: state.singlePerson
           ? `Age ${state.retireAgeA}`
           : `A ${state.retireAgeA} / B ${state.retireAgeB}`,
-        investableAtRetirement: displayValue(retirement.investable, retirement.year, retirement.cumFactor),
-        netWorthAtRetirement: displayValue(retirement.total, retirement.year, retirement.cumFactor),
+        investableAtRetirement: balanceValue(retirement.investable, retirement),
+        netWorthAtRetirement: balanceValue(retirement.total, retirement),
         lastsTo: invest.age === null ? invest.text : `${invest.text} (${invest.byHome ? 'then the home' : 'run out'})`,
         lastsToAge: invest.age === null ? scale.end : invest.age + scale.shift,
         depleted: invest.age !== null,
-        endAssets: displayValue(end.total, end.year, end.cumFactor),
+        endAssets: balanceValue(end.total, end),
       };
     });
   }
   function computeOverlaySeriesFor(name, scenarioState) {
     const rows = withTemporaryState(normalizeState(scenarioState, { save: true }), () => {
       const sim = simulate();
-      return sim.rows.map((r) => ({ age: r.age, value: displayValue(r.total, r.year, r.cumFactor) }));
+      return sim.rows.map((r) => ({ age: r.age, value: balanceValue(r.total, r) }));
     });
     return { name, rows };
   }

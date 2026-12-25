@@ -5,7 +5,7 @@ import { simulate } from '../../../shared/core/projection/simulate.js';
 import { monthYear } from '../../../shared/core/format/stub-label.js';
 import { CURRENT_YEAR } from '../../../shared/core/inputs/current-year.js';
 import { dynApplyVisibility } from '../../../shared/ui/inputs/dynamic-lists.js';
-import { displayValue } from '../../../shared/core/format/charts.js';
+import { balanceValue } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
 import { getBondCapPct, getBondDrawdownPct, getBondGlideYears, getBondYears, getBridgeYears } from '../../../shared/core/projection/year-factors.js';
 import { renderTable } from '../../../shared/ui/results/projection-table.js';
@@ -86,7 +86,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
         retirementDay(selected.rows, selected.retirementYear),
       end = selected.rows.at(-1);
     document.getElementById('retireAssets').textContent = compact(
-      displayValue(retirement.investable, retirement.year, retirement.cumFactor),
+      balanceValue(retirement.investable, retirement),
     );
     document.getElementById('dashRetireAge').textContent = state.singlePerson
       ? `Age ${state.retireAgeA}`
@@ -96,7 +96,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
       ? 'Retire at ' + state.retireAgeA
       : 'Retire at ' + state.retireAgeA + ' · ' + state.retireAgeB;
     document.getElementById('retireNW').textContent = compact(
-      displayValue(retirement.total, retirement.year, retirement.cumFactor),
+      balanceValue(retirement.total, retirement),
     );
     // PR 8: the net worth includes the other assets' values when there are any.
     document.getElementById('retireNWSub').textContent = state.otherAssets.length > 0 ? 'Includes home equity and other assets' : 'Includes home equity';
@@ -118,7 +118,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
       // The bridge's bonds are not the retirement reserve: the funded-years readout counts the retirement reserve alone.
       bondAtRetirement = selected.bridgeAtRetirement > 0 ? bondRow.bonds - selected.bridgeAtRetirement : bondRow.bonds;
     document.getElementById('bondLadder').textContent = compact(
-      displayValue(bondAtRetirement, bondRow.year, bondRow.cumFactor),
+      balanceValue(bondAtRetirement, bondRow),
     );
     // A plan that retires this year with the default build buys its reserve on day one inside the retirement accounts (a swap, no
     // tax); the note says what the accounts could not hold and what the bridge got. Held is opt-in and has no note.
@@ -241,8 +241,8 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
       capRow = capBinds ? selected.rows.find((r) => !r.working) ?? selected.rows[0] : undefined;
     // Owner's choice (O1 a): when the cap binds, the figure is what the reserve holds once capped (the capped target, nominal at that
     // year, shown in the display's dollars) and the line names the reserve held before retirement.
-    if (capRow) document.getElementById('bondLadder').textContent = compact(displayValue(selected.reserveCappedAt, capRow.year, capRow.cumFactor));
-    const preRetireFig = () => compact(displayValue(bondAtRetirement, bondRow.year, bondRow.cumFactor));
+    if (capRow) document.getElementById('bondLadder').textContent = compact(balanceValue(selected.reserveCappedAt, capRow));
+    const preRetireFig = () => compact(balanceValue(bondAtRetirement, bondRow));
     document.getElementById('bondLadderSub').textContent =
       netSized && !selected.ladderTarget
         ? "Your Social Security and pensions cover your spending in the reserve's years from retirement: no reserve is bought at retirement (a later rise in spending or fall in benefits can still bring one)."
@@ -316,10 +316,10 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
       retirementAgeA: state.retireAgeA,
       retirementAgeB: state.retireAgeB,
       mortgagePayoffAge: selected.payoffAge,
-      investableAtRetirement: displayValue(retirement.investable, retirement.year, retirement.cumFactor),
-      netWorthAtRetirement: displayValue(retirement.total, retirement.year, retirement.cumFactor),
+      investableAtRetirement: balanceValue(retirement.investable, retirement),
+      netWorthAtRetirement: balanceValue(retirement.total, retirement),
       depletedAge: selected.depletedAge,
-      endAssets: displayValue(end.total, end.year, end.cumFactor),
+      endAssets: balanceValue(end.total, end),
     };
     window.fireProjectionRows = selected.rows;
     renderScenarioComparison();

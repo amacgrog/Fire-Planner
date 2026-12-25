@@ -1,6 +1,6 @@
 // The US Social Security claiming-age search (SS claiming optimizer PR 3): the status, the ranking, the grid, the dedupe, the re-measure and the longevity row
 
-import { pct } from '../../../shared/core/format/numbers.js';
+import { balanceValueOf } from '../../../shared/core/format/display-value.js';
 import { simulateWith } from '../../../shared/core/projection/runs.js';
 import { pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { drainSteps } from '../../../shared/core/analysis/spending-room.js';
@@ -34,9 +34,8 @@ export { claimBetter, claimPick } from './claim-rank.js';
 function measureOf(runCtx, sim) {
   const rows = sim.rows,
     last = rows[rows.length - 1],
-    value = US_OBJECTIVES.endValue.value(pricingContextFor(runCtx), sim),
-    f = last ? (last.cumFactor ?? Math.pow(1 + pct(runCtx.inputs.inflation), last.year)) : 1;
-  return { depletedAge: sim.depletedAge || null, value, today: value / f };
+    value = US_OBJECTIVES.endValue.value(pricingContextFor(runCtx), sim);
+  return { depletedAge: sim.depletedAge || null, value, today: last ? balanceValueOf('real', runCtx.inputs.inflation, value, last) : value };
 }
 // The sort key of the re-measure's top three: never runs out first, then the higher value; runs that run out by the later age,
 // then the higher value. 0 keeps the earlier-ages order (Array.prototype.sort is stable).

@@ -41,7 +41,7 @@ async function setup(patch) {
       sim = runProjection(await w.ctx({ plan, planMode: 'apply', withPlan: true }), { mode: STANDARD_MODE, source: standardYearSource(s), retireAgeA: s.retireAgeA, retireAgeB: s.retireAgeB }),
       value = US_OBJECTIVES.endValue.value(await w.ctx(), sim),
       last = sim.rows[sim.rows.length - 1];
-    const out = { sim, value, score: value, depletedAge: sim.depletedAge, homeDrawAge: sim.homeDrawAge, spend: lifetimeSpending(s, sim), deflator: Math.pow(1 + pct(s.inflation), last.year) };
+    const out = { sim, value, score: value, depletedAge: sim.depletedAge, homeDrawAge: sim.homeDrawAge, spend: lifetimeSpending(s, sim), deflator: Math.pow(1 + pct(s.inflation), last.year + 1) };
     store.assignState(was);
     return out;
   };

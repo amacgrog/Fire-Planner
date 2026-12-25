@@ -1,6 +1,6 @@
 // Spending room: how much more (or less) a year the plan supports, and the verdict word
 
-import { displayValueOf } from '../format/display-value.js';
+import { balanceValueOf, displayValueOf } from '../format/display-value.js';
 import { simulateWith } from '../projection/runs.js';
 
   export const ROOM_STEP = 100;
@@ -136,7 +136,7 @@ import { simulateWith } from '../projection/runs.js';
   export function debtAtEndOf(sim, inputs) {
     const last = sim.rows[sim.rows.length - 1];
     if (!last || !(last.loanBalance > 0)) return { debtLeft: 0, debtExceedsAssets: false };
-    const real = displayValueOf('real', inputs.inflation, last.loanBalance, last.year, last.cumFactor);
+    const real = balanceValueOf('real', inputs.inflation, last.loanBalance, last);
     return real >= 1 ? { debtLeft: real, debtExceedsAssets: last.total < 0 } : { debtLeft: 0, debtExceedsAssets: false };
   }
 

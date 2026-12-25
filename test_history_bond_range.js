@@ -200,9 +200,9 @@ const cardText = (page) => page.evaluate(() => document.getElementById('planOpti
     await context.close();
   }
 
-  // 3 and 5. Household 8, histWorst: no reserve wins from 4 years; Apply sets it, Undo restores it.
+  // 3 and 5. Household 1, histWorst: no reserve wins from 4 years; Apply sets it, Undo restores it.
   {
-    const { context, page } = await openHousehold(browser, named(8, '3.5% owner retires in 3 single'));
+    const { context, page } = await openHousehold(browser, named(1, '3.5% renter retires now couple'));
     const before = await getState(page);
     const r = await histSearch(page, 'histWorst', PAIR);
     const c = await card(page);

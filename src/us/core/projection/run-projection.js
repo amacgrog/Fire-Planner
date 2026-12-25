@@ -3689,7 +3689,10 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           row.seSettlement = seSettle;
         }
         // Historical and scenario rows also carry the running inflation factor (real-dollar charts divide by it).
-        if (rowFactor) row.cumFactor = factor;
+        if (rowFactor) {
+          row.cumFactor = factor;
+          row.endFactor = factor * (1 + yearInflation); // the prices its year-end balances are read at
+        }
         // Withdrawal timing: the year's growth change from it, on a row of a run with the setting on only (an 'end' run's rows are those of the code before the setting).
         if (timingF !== 0) row.timingGrowth = timingGrowth;
         if (twoReturns) {

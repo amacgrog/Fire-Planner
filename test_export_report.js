@@ -87,7 +87,8 @@ async function us(browser) {
     year0 = new Date().getFullYear();
   check(csv.rows.every((r, i) => Number(r[yi]) === i && Number(r[cy]) === year0 + i), 'Year index and Calendar year count up from 0 and ' + year0);
   const net = csv.col('Net assets');
-  check(Number(csv.rows[0][net]) === cents(rows[0].total), 'year 0 Net assets is the row total: ' + csv.rows[0][net]);
+  const infl = await page.evaluate(() => Number(window.__test_getState().inflation) / 100);
+  check(Math.abs(Number(csv.rows[0][net]) - rows[0].total / (1 + infl)) <= 0.0051, 'year 0 Net assets is the row total at the year-end price: ' + csv.rows[0][net]);
   // The per-account traditional columns add up to the household column (no bonds, no inherited accounts); rounding to the
   // cent leaves at most 2.5 cents.
   const tradCols = ['Partner A traditional IRA (incl. its bonds)', 'Partner A 401(k) (incl. its bonds)', 'Partner B traditional IRA (incl. its bonds)', 'Partner B 401(k) (incl. its bonds)'].map(csv.col),

@@ -118,7 +118,7 @@ import { updateChartGapPartnerButtons, updateChartShiftModeButtons } from './cha
         `Projected total assets by age across ${cycles.length} historical starting years`,
       );
       const series = cycles.map((c) => ({ sim: c, color: c.depletedAge ? '#dc2626' : '#0e9f9a' }));
-      renderChart(series, (r) => (mode === 'real' ? r.total / r.cumFactor : r.total));
+      renderChart(series, (r) => (mode === 'real' ? r.total / r.endFactor : r.total));
       return;
     }
     if (chartView === 'cagr') {

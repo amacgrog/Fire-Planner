@@ -10,11 +10,14 @@
   }
   // The balances on the day retirement starts, as a row: the last working year's end balances at the prices (and with the ages) of the
   // year retirement falls in. A row's own balances are its year END's: read from the retirement row they are a year of withdrawals late.
+  // `balanceYear` / `endFactor` tell balanceValueOf that these two figures stand at the START of the row's year.
   // A plan that retires in year 0 has no row before it: its first row, marked `firstYearEnd` for the label.
   export function retirementDay(rows, retirementYear) {
     const row = retirementRow(rows, retirementYear),
       before = rows.find((r) => r.year === row.year - 1);
-    return before ? { ...row, investable: before.investable, total: before.total, firstYearEnd: false } : { ...row, firstYearEnd: true };
+    return before
+      ? { ...row, investable: before.investable, total: before.total, balanceYear: row.year, ...(row.cumFactor === undefined ? null : { endFactor: row.cumFactor }), firstYearEnd: false }
+      : { ...row, firstYearEnd: true };
   }
   // The first retired year of one person: the first year index y >= 0 with age + y >= retireAge, counted up as the year loop counts
   // (rows carry whole years, and a year is working while age < retireAge: 60.5 from 55 works years 0-5 and is first retired in year
