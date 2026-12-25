@@ -45,7 +45,7 @@ it('synthetic sim at inflation 25', async () => {
   const ctx = await w.ctx();
   const sim = synth();
   c.expect(m.US_OBJECTIVES.lifetimeCost.value(ctx, sim)).toBe(3100);
-  c.expect(m.objectiveBreakdown(ctx, sim)).toStrictEqual({ lifetimeCost: 3100, lifetimeTax: 2600, healthcare: 500, rmds: 2400, endTax: 0, endValue: 1080, depletedAge: null });
+  c.expect(m.objectiveBreakdown(ctx, sim)).toStrictEqual({ lifetimeCost: 3100, lifetimeTax: 2600, healthcare: 500, rmds: 2400, endTax: 0, endValue: 864, depletedAge: null });
   c.expect(m.US_OBJECTIVES.endValue.value(ctx, sim)).toBe(1350);
   c.expect(m.US_OBJECTIVES.endValue.score(ctx, sim)).toBe(1350);
   c.expect(m.US_OBJECTIVES.lifetimeCost.score(ctx, sim)).toBe(-3100);
@@ -78,7 +78,7 @@ it('gainInTodaysDollars', async () => {
   const { w, m } = await load();
   await w.setState({ inflation: 25 });
   const ctx = await w.ctx();
-  c.expect(m.gainInTodaysDollars(m.US_OBJECTIVES.endValue, ctx, synth(350), synth(100))).toBe(200);
+  c.expect(m.gainInTodaysDollars(m.US_OBJECTIVES.endValue, ctx, synth(350), synth(100))).toBe(160);
   c.expect(m.gainInTodaysDollars(m.US_OBJECTIVES.lifetimeCost, ctx, synth(100, 900), synth(100, 1000))).toBe(100);
 });
 
@@ -120,7 +120,7 @@ for (const [name, patch] of Object.entries(HOUSEHOLDS)) {
     const tax = rows.reduce((s, r) => s + rowTax(r) / Math.pow(1 + infl, r.year), 0);
     const hc = rows.reduce((s, r) => s + (r.taxSettled !== undefined ? r.healthcareSettled : r.healthcare) / Math.pow(1 + infl, r.year), 0);
     const rmd = rows.reduce((s, r) => s + r.rmd / Math.pow(1 + infl, r.year), 0);
-    const f = Math.pow(1 + infl, rows[rows.length - 1].year);
+    const f = Math.pow(1 + infl, rows[rows.length - 1].year + 1); // the end figures: the prices at the last year's end
     const e = sim.estate;
     // the traditional IRA basis left (PR 2: the default plan's nondeductible IRA contributions) is not taxed again
     const taxedT = e.traditionalBasis > 0 ? e.traditional - e.traditionalBasis : e.traditional;

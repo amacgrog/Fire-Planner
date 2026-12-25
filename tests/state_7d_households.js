@@ -67,14 +67,14 @@ const CASES = [
 
   // --- G2: flat-rate states ---------------------------------------------------------------------------------------------
   // AZ 2.5%. Federal base standard deduction 32,200; 25% of gains subtracted; one filer 65+ (2,100); no exemption for a child (V1: Form 140 line 40);
-  // dependent credit 100 per child under 17.
-  //   retiree: 40,000 + 40,000 + 0.75 x 10,000 = 87,500 (Social Security exempt); 87,500 - 32,200 - 2,100 = 53,200 x 2.5% = 1,330
-  //   family:  130,000 + 0.75 x 2,000 = 131,500; 131,500 - 32,200 = 99,300 x 2.5% = 2,482.50; minus 2 x 100 = 2,282.50
-  { code: 'az', retiree: 1330, family: 2282.5, why: 'federal deduction, 25% gains subtraction, 65+ exemption, dependent credit' },
-  // ID 5.3%. Federal deduction 32,200 + 1,650 (one filer 65+) + senior deduction 6,000 (AGI 90,000 under 150,000); food credit 155 per person, refundable.
-  //   retiree: 90,000 - 39,850 = 50,150 x 5.3% = 2,657.95; credit 310 -> 2,347.95
-  //   family:  132,000 - 32,200 = 99,800 x 5.3% = 5,289.40; credit 4 x 155 = 620 -> 4,669.40
-  { code: 'id', retiree: 2347.95, family: 4669.4, why: 'conformity with the 65+ add-on and senior deduction, refundable per-person food credit' },
+  // dependent credit 125 per child under 17; the federal senior deduction 6,000 from 2026 (HB 4168).
+  //   retiree: 40,000 + 40,000 + 0.75 x 10,000 = 87,500 (Social Security exempt); 87,500 - 32,200 - 2,100 - 6,000 = 47,200 x 2.5% = 1,180
+  //   family:  130,000 + 0.75 x 2,000 = 131,500; 131,500 - 32,200 = 99,300 x 2.5% = 2,482.50; minus 2 x 125 = 2,232.50
+  { code: 'az', retiree: 1180, family: 2232.5, why: 'federal deduction, 25% gains subtraction, 65+ exemption, dependent credit' },
+  // ID 5.3% over 9,622 (joint). Federal deduction 32,200 + 1,650 (one filer 65+) + senior deduction 6,000 (AGI 90,000 under 150,000); food credit 155 per person, refundable.
+  //   retiree: 90,000 - 39,850 = 50,150 - 9,622 = 40,528 x 5.3% = 2,147.984; credit 310 -> 1,837.984
+  //   family:  132,000 - 32,200 = 99,800 - 9,622 = 90,178 x 5.3% = 4,779.434; credit 4 x 155 = 620 -> 4,159.434
+  { code: 'id', retiree: 1837.984, family: 4159.434, why: 'conformity with the 65+ add-on and senior deduction, refundable per-person food credit' },
   // IN 2.95% (2.90% from 2027) plus the 1.77% average county rate. Exemptions 1,000 each (2,000 joint), 1,000 per filer 65+, 2,500 per child.
   //   retiree: 90,000 - 2,000 - 1,000 = 87,000 x (2.95% + 1.77%) = 2,566.50 + 1,539.90 = 4,106.40; 2027: 87,000 x (2.90% + 1.77%) = 2,523 + 1,539.90 = 4,062.90
   //   family:  132,000 - 2,000 - 2 x 2,500 = 125,000 x 4.72% = 3,687.50 + 2,212.50 = 5,900
@@ -103,11 +103,11 @@ const CASES = [
   { code: 'ut', retiree: 3482.462, family: 4930.462, why: 'credits with a straight-line phase-out, Social Security credit' },
 
   // --- G3: progressive states, simpler ----------------------------------------------------------------------------------------------
-  // AR (joint column). Gains half taxed; 6,000 retirement exclusion per filer; std 4,940; brackets 0 / 2% from 5,600 / 3% from 11,200 / 3.4% from 16,000 / 3.9% from 26,400;
+  // AR (joint column). Gains half taxed; 6,000 retirement exclusion per filer; std 4,940; brackets 0 / 2% from 5,600 / 3% from 11,200 / 3.4% from 16,000 / 3.7% from 26,400; the lower steps (287.30) taken back over 94,700;
   // credits 29 per filer, 29 per filer 65+, 29 per dependent.
-  //   retiree: 40,000 + 40,000 + 5,000 = 85,000; - 6,000 (A) - 6,000 (B) = 73,000; - 4,940 = 68,060: 112 + 144 + 353.60 + 41,660 x 3.9% (1,624.74) = 2,234.34; credits 58 + 29 = 87 -> 2,147.34
-  //   family:  130,000 + 1,000 = 131,000 - 4,940 = 126,060: 112 + 144 + 353.60 + 99,660 x 3.9% (3,886.74) = 4,496.34; credits 58 + 58 = 116 -> 4,380.34
-  { code: 'ar', retiree: 2147.34, family: 4380.34, why: 'half of gains, per-filer retirement cap, personal credits' },
+  //   retiree: 40,000 + 40,000 + 5,000 = 85,000; - 6,000 (A) - 6,000 (B) = 73,000; - 4,940 = 68,060: 112 + 144 + 353.60 + 41,660 x 3.7% (1,541.42) = 2,151.02; credits 58 + 29 = 87 -> 2,064.02
+  //   family:  130,000 + 1,000 = 131,000 - 4,940 = 126,060: 112 + 144 + 353.60 + 99,660 x 3.7% (3,687.42) = 4,297.02; + 287.30 = 4,584.32; credits 58 + 58 = 116 -> 4,468.32
+  { code: 'ar', retiree: 2064.02, family: 4468.32, why: 'half of gains, per-filer retirement cap, personal credits' },
   // HI (joint column, 2026). Pension income (40,000) excluded, IRA withdrawals taxed; std 16,000; exemption 1,144 per person and dependent;
   // brackets 1.4% to 19,200, 3.2% to 28,800, 5.5% to 38,400, 6.4% to 48,000, 6.8% to 72,000, 7.2% to 96,000, 7.6% above.
   //   retiree: 40,000 + 40,000 + 10,000 - 40,000 = 50,000 - 16,000 - 2,288 = 31,712: 268.80 + 307.20 + 2,912 x 5.5% (160.16) = 736.16
@@ -164,11 +164,12 @@ const CASES = [
   { code: 'wv', retiree: 2774.9, family: 4881.7, why: 'SB 392 rates, senior modification' },
 
   // --- G4a: states with large retirement rules (AL CO DE GA IL IA) -----------------------------------------------------------------------
-  // AL (joint). Defined-benefit pension (40,000) exempt, IRA withdrawals taxed; standard deduction falls to 5,000 at this income, so the federal tax 6,962 is deducted instead;
+  // AL (joint). Defined-benefit pension (40,000) exempt, IRA withdrawals taxed; standard deduction falls to 5,000 at this income, and the federal tax is deducted beside it;
+  // 6,000 of withdrawals off for a filer 65 or older (A);
   // exemption 3,000; 2% / 4% / 5% at 1,000 / 6,000.
-  //   retiree: 90,000 - 40,000 = 50,000 - 6,962 - 3,000 = 40,038: 20 + 200 + 34,038 x 5% (1,701.90) = 1,921.90
-  //   family:  132,000 - 6,975 - 3,000 - 2 x 300 (income over 100,000) = 121,425: 20 + 200 + 115,425 x 5% (5,771.25) = 5,991.25
-  { code: 'al', retiree: 1921.9, family: 5991.25, why: 'federal tax deducted, income-tiered dependents, defined-benefit pension' },
+  //   retiree: 90,000 - 40,000 = 50,000 - 6,000 - 5,000 - 6,962 - 3,000 = 29,038: 20 + 200 + 23,038 x 5% (1,151.90) = 1,371.90
+  //   family:  132,000 - 5,000 - 6,975 - 3,000 - 2 x 300 (income over 100,000) = 116,425: 20 + 200 + 110,425 x 5% (5,521.25) = 5,741.25
+  { code: 'al', retiree: 1371.9, family: 5741.25, why: 'federal tax deducted, income-tiered dependents, defined-benefit pension' },
   // CO (joint). 4.4% of federal taxable income. Federal deduction 32,200 + 1,650 + senior 6,000 (retiree); Social Security: A (66) all 14,000, B (64) 8,000 (AGI 112,000 is over 95,000 but the cap 20,000 is not binding);
   // pension caps shared: A 24,000 - 14,000 = 10,000, B 20,000 - 8,000 = 12,000.
   //   retiree: 112,000 - 22,000 - 22,000 = 68,000 - 39,850 = 28,150 x 4.4% = 1,238.60
@@ -180,10 +181,10 @@ const CASES = [
   //   retiree: 90,000 - 25,000 = 65,000 - 6,500 - 2,500 (A is 66) = 56,000: 66 + 195 + 480 + 260 + 31,000 x 5.55% (1,720.50) = 2,721.50; - 440 = 2,281.50
   //   family:  132,000 - 6,500 = 125,500: 66 + 195 + 480 + 260 + 35,000 x 5.55% (1,942.50) + 65,500 x 6.6% (4,323) = 7,266.50; - 220 - 220 = 6,826.50
   { code: 'de', retiree: 2281.5, family: 6826.5, why: 'statutory brackets, 65+ deduction, age-tiered exclusion, credits' },
-  // GA (joint). 4.99%; std 30,000; A (66) excludes up to 65,000 (55,000), B (64) up to 35,000 (25,000); 4,000 per dependent. From 2027 the 65+ cap is 70,000 (nothing changes here).
+  // GA (joint). 4.99%; std 30,000; A (66) excludes up to 65,000 (55,000), B (64) up to 35,000 (25,000); 5,000 per dependent. From 2027 the 65+ cap is 70,000 (nothing changes here).
   //   retiree: 90,000 - 80,000 = 10,000 -> inside the standard deduction: 0; at ages 60 and 58 (no exclusion): 90,000 - 30,000 = 60,000 x 4.99% = 2,994
-  //   family:  132,000 - 30,000 - 8,000 = 94,000 x 4.99% = 4,690.60
-  { code: 'ga', retiree: 0, family: 4690.6, why: 'age-tiered retirement exclusion', extra: [{ household: 'retiree', ages: [60, 58], expect: 2994, why: 'no exclusion under 62' }] },
+  //   family:  132,000 - 30,000 - 10,000 = 92,000 x 4.99% = 4,590.80
+  { code: 'ga', retiree: 0, family: 4590.8, why: 'age-tiered retirement exclusion', extra: [{ household: 'retiree', ages: [60, 58], expect: 2994, why: 'no exclusion under 62' }] },
   // IL (joint). 4.95%; all retirement income exempt; exemptions 5,850 + 1,000 for a filer 65+ + 2,925 per child; 5% property tax credit.
   //   retiree: 90,000 - 80,000 = 10,000 - 5,850 - 1,000 = 3,150 x 4.95% = 155.925
   //   family:  132,000 - 5,850 - 5,850 = 120,300 x 4.95% = 5,954.85; - 5% x 6,000 (300) = 5,654.85
@@ -206,27 +207,27 @@ const CASES = [
   { code: 'ms', retiree: 0, family: 4096, why: 'exemptions, retirement income exempt, scheduled rate cuts', extra: [
     { household: 'family', yearIndex: 1, expect: 3840, why: '2027 rate 3.75%' }, { household: 'family', yearIndex: 4, expect: 3072, why: '2030 rate 3%' } ] },
   // MO (joint). Gains fully subtracted; Social Security exempt at 62+ (22,000); pension exemption lost (income 102,000 is over the joint limit); federal tax paid deducted
-  // at 15% of 6,962 (income 80,000) = 1,044.30; federal deduction 32,200 + 1,650; 2% from 1,348 ... 4.5% from 8,088, 4.7% above 9,436 (the six brackets 2% to 4.5% add 195 x 1,348 / 1,000).
-  //   retiree: 90,000 - 10,000 (gains) = 80,000 start 102,000 less 22,000 = 80,000; - 1,044.30 = 78,955.70 - 33,850 = 45,105.70: 262.86 + 35,669.70 x 4.7% (1,676.476) = 1,939.336
+  // at 5% of 6,962 (Missouri AGI with the Social Security, 102,000: over 100,000) = 348.10; federal deduction 32,200 + 1,650; 2% from 1,348 ... 4.5% from 8,088, 4.7% above 9,436 (the six brackets 2% to 4.5% add 195 x 1,348 / 1,000).
+  //   retiree: 90,000 - 10,000 (gains) = 80,000 start 102,000 less 22,000 = 80,000; - 348.10 = 79,651.90 - 33,850 = 45,801.90: 262.86 + 36,365.90 x 4.7% (1,709.197) = 1,972.057
   //   family:  130,000 - 32,200 = 97,800 (gains subtracted, the deduction share is 0 over 125,000): 262.86 + 88,364 x 4.7% (4,153.108) = 4,415.968
-  { code: 'mo', retiree: 1939.3359, family: 4415.968, why: 'federal tax deducted by income, gains subtracted, conformity' },
+  { code: 'mo', retiree: 1972.0573, family: 4415.968, why: 'federal tax deducted by income, gains subtracted, conformity' },
   // NJ (joint). Retirement exclusion for a filer 62+: all 80,000 (income 90,000 is under 100,000); exemptions 2,000 + 1,000 (one filer 65+) + 1,500 per child;
   // joint brackets 1.4% to 20,000, 1.75% to 50,000, 2.45% to 70,000, 3.5% to 80,000, 5.525% to 150,000.
   //   retiree: 90,000 - 80,000 - 3,000 = 7,000 x 1.4% = 98
   //   family:  132,000 - 2,000 - 3,000 = 127,000: 280 + 525 + 490 + 350 + 47,000 x 5.525% (2,596.75) = 4,241.75
   { code: 'nj', retiree: 98, family: 4241.75, why: 'income-tested pension exclusion, exemptions' },
-  // SC (joint). 44% of gains deducted; B (64) deducts 3,000 of retirement income, A (66) none (the age deduction applies instead); SCIAD 30,000 less (income - 80,000)/110,000 of it;
+  // SC (joint). 44% of gains deducted; B (64) deducts 3,000 of retirement income, A (66) none (the age deduction applies instead); SCIAD 30,000 less (federal AGI - 80,000)/110,000 of it;
   // age deduction 15,000 for A; 1.99% to 30,000, 5.21% above (597 + 5.21%).
-  //   retiree: 40,000 + 40,000 + 5,600 - 3,000 = 82,600; SCIAD 30,000 x (1 - 2,600/110,000) = 29,290.91; - 15,000: taxable 38,309.09 -> 597 + 8,309.09 x 5.21% (432.90) = 1,029.904
-  //   family:  130,000 + 1,120 = 131,120; SCIAD 30,000 x (1 - 51,120/110,000) = 16,058.18; dependents 9,860: taxable 105,201.82 -> 597 + 75,201.82 x 5.21% (3,918.015) = 4,515.015
-  { code: 'sc', retiree: 1029.9036, family: 4515.0147, why: 'SCIAD phase-out, 65+ deduction, gains deduction' },
+  //   retiree: 40,000 + 40,000 + 5,600 - 3,000 = 82,600; SCIAD 30,000 x (1 - 32,000/110,000) = 21,272.73; - 15,000: taxable 46,327.27 -> 597 + 16,327.27 x 5.21% (850.651) = 1,447.651
+  //   family:  130,000 + 1,120 = 131,120; SCIAD 30,000 x (1 - 52,000/110,000) = 15,818.18; dependents 9,860: taxable 105,441.82 -> 597 + 75,441.82 x 5.21% (3,930.519) = 4,527.519
+  { code: 'sc', retiree: 1447.6509, family: 4527.5187, why: 'SCIAD phase-out, 65+ deduction, gains deduction' },
 
   // --- G5: MD MI MN MT OR VT WI ---------------------------------------------------------------------------------------------------
   // MD (joint). Pension exclusion for a filer 65+: 40,600 less benefits received (A: 40,600 - 24,000 = 16,600 of 30,000 pension; B is 64: none; IRA withdrawals not eligible);
   // std 6,700; exemptions 6,400 + 1,000 (65+), +3,200 per child; 2% / 3% / 4% to 3,000, 4.75% to 150,000; local 3.2%.
-  //   retiree: 90,000 - 16,600 = 73,400 - 6,700 - 7,400 = 59,300: 20 + 30 + 40 + 56,300 x 4.75% (2,674.25) = 2,764.25; + 3.2% x 59,300 (1,897.60) = 4,661.85
+  //   retiree: 90,000 - 16,600 = 73,400 - 6,700 - 7,400 = 59,300: 20 + 30 + 40 + 56,300 x 4.75% (2,674.25) = 2,764.25; + 3.2% x 59,300 (1,897.60) = 4,661.85; senior credit 1,000 (one of the two is 65+, federal AGI 112,000 under 150,000) -> 3,661.85
   //   family:  132,000 - 6,700 - 6,400 - 6,400 = 112,500: 90 + 109,500 x 4.75% (5,201.25) = 5,291.25; + 3.2% x 112,500 (3,600) = 8,891.25
-  { code: 'md', retiree: 4661.85, family: 8891.25, why: 'pension exclusion less benefits, county tax' },
+  { code: 'md', retiree: 3661.85, family: 8891.25, why: 'pension exclusion less benefits, county tax' },
   // MI (joint). 4.25%; exemptions 11,800 + 5,900 per child; retirement deduction up to 135,220 per filer: all 80,000.
   //   retiree: 90,000 - 80,000 = 10,000 - 11,800 < 0: 0
   //   family:  132,000 - 11,800 - 11,800 = 108,400 x 4.25% = 4,607
@@ -238,10 +239,10 @@ const CASES = [
   { code: 'mn', retiree: 3373.85, family: 5468.25, why: 'Social Security subtraction phase-out' },
   // MT (joint). Starts from federal taxable income: deduction 32,200 + 1,650 + 6,000 (retiree); taxable Social Security included; gains 3.0% / 4.1% stacked on the ordinary income;
   // 4.7% to 95,000, 5.65% above (2027: 4.7% to 130,000, 5.4% above).
-  //   retiree: ordinary 112,000 - 10,000 - 39,850 = 62,150 x 4.7% = 2,921.05; gains 10,000 at 3.0% = 300 -> 3,221.05
+  //   retiree: ordinary 112,000 - 10,000 - 39,850 = 62,150 - 5,660 (one filer 65+) = 56,490 x 4.7% = 2,655.03; gains 10,000 at 3.0% = 300 -> 2,955.03
   //   family:  ordinary 130,000 - 32,200 = 97,800: 95,000 x 4.7% (4,465) + 2,800 x 5.65% (158.20) = 4,623.20; gains 2,000 all above 95,000 at 4.1% = 82 -> 4,705.20
   //   family 2027: 97,800 x 4.7% = 4,596.60 + gains 2,000 at 3.0% = 60 -> 4,656.60
-  { code: 'mt', retiree: 3221.05, family: 4705.2, why: 'conformity, stacked gains rates, scheduled 2027 brackets', extra: [{ household: 'family', yearIndex: 1, expect: 4656.6, why: '2027 brackets' }] },
+  { code: 'mt', retiree: 2955.03, family: 4705.2, why: 'conformity, stacked gains rates, scheduled 2027 brackets', extra: [{ household: 'family', yearIndex: 1, expect: 4656.6, why: '2027 brackets' }] },
   // OR (joint, 2026: V1, withholding formulas 150-206-436). Federal tax paid deducted (retiree 6,962, family 6,975; both under the 8,750 cap and the 250,000 phase-out);
   // std 5,820 plus 1,000 per filer 65+ (2025 OR-40 line 17); 4.75% to 9,100, 6.75% to 22,800, 8.75% above; exemption credit 263 per person and child.
   //   retiree: 90,000 - 6,962 - 5,820 - 1,000 (A is 66) = 76,218: 432.25 + 924.75 + 53,418 x 8.75% (4,674.075) = 6,031.075; - 526 = 5,505.075

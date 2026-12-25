@@ -4,6 +4,7 @@ import { logScale } from '../../core/chart-prefs.js';
 import { mode, state } from '../../core/store.js';
 import { entryBefore, history, onHistoryChange, redo, redoList, undoThrough, undoTo } from '../../core/edits.js';
 import { saveInputs } from './autosave.js';
+import { hidePlanNote } from './plan-note.js';
 import { setMode } from '../charts/chart-view-mode.js';
 import { syncContributionControls } from '../inputs/sync-contribution-controls.js';
 import { renderDynList } from '../inputs/dynamic-lists.js';
@@ -57,6 +58,8 @@ import { syncControls } from '#country/ui/seam-syncControls';
   // first, forced: an unforced redraw skips a list with the focus in it and an unchanged row count, which would leave its boxes
   // showing the undone values (Ctrl+Z on a focused row checkbox, an undo right after a Tab into the next box).
   export function afterRestore() {
+    // "Opened ... from your file" is no longer true once an undo changes the plan.
+    hidePlanNote();
     // A redraw drops the focus from a box inside a list: remember it, and give it back to the rebuilt box.
     const active = document.activeElement;
     const focusId =

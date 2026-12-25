@@ -1,6 +1,6 @@
 // Spending room: how much more (or less) a year the plan supports, and the verdict word
 
-import { displayValueOf } from '../format/display-value.js';
+import { balanceValueOf, displayValueOf } from '../format/display-value.js';
 import { simulateWith } from '../projection/runs.js';
 
   export const ROOM_STEP = 100;
@@ -21,13 +21,46 @@ import { simulateWith } from '../projection/runs.js';
   // The largest multiple of ROOM_STEP a year the plan can add to (room > 0) or must cut from (room < 0) its spending and still
   // last. `selected` is the run on the base inputs; `contextFor` builds a run context from a variant's inputs.
   // Lasting is assumed monotone in delta (more spending never lasts when less does not).
-  export function* spendingRoomSteps(selected, base, contextFor) {
+  // `withoutHome` (the verdict card; an owner's plan): also the room that never draws on home equity, `roomWithoutHome` (null: no
+  // cut keeps the home out of it). It is searched between the levels the first search already ran.
+  export function* spendingRoomSteps(selected, base, contextFor, { withoutHome = false } = {}) {
     let runs = 0;
-    const lasts = function* (d) {
+    const seen = new Map([[0, selected]]);
+    const run = function* (d) {
+      if (seen.has(d) && d !== 0) return seen.get(d);
       runs++;
-      const ok = !simulateWith(contextFor(spendingVariant(base, d))).depletedAge;
+      const sim = simulateWith(contextFor(spendingVariant(base, d)));
+      if (withoutHome) seen.set(d, { depletedAge: sim.depletedAge, homeDrawAge: sim.homeDrawAge });
       yield 'run';
-      return ok;
+      return sim;
+    };
+    const lasts = function* (d) {
+      return !(yield* run(d)).depletedAge;
+    };
+    const keepsHome = (sim) => !sim.depletedAge && (sim.homeDrawAge ?? null) === null;
+    const finish = function* (found) {
+      if (!withoutHome) return { ...found, runs };
+      const known = [...seen].sort((x, y) => x[0] - y[0]);
+      let lo = null, hi = null;
+      for (const [d, sim] of known) {
+        if (keepsHome(sim)) lo = d;
+        else {
+          hi = d;
+          break;
+        }
+      }
+      if (hi === null) return { ...found, roomWithoutHome: lo, runs };
+      if (lo === null) {
+        const floor = -ROOM_STEP * Math.ceil(Math.max(base.spending, ...base.spendingTiers.map((t) => t.amount)) / ROOM_STEP);
+        if (!keepsHome(yield* run(floor))) return { ...found, roomWithoutHome: null, runs };
+        lo = floor;
+      }
+      while (hi - lo > ROOM_STEP) {
+        const mid = ROOM_STEP * Math.floor((lo + hi) / 2 / ROOM_STEP);
+        if (keepsHome(yield* run(mid))) lo = mid;
+        else hi = mid;
+      }
+      return { ...found, roomWithoutHome: lo, runs };
     };
     // The largest k in [loK, hiK) with lasts(k * ROOM_STEP), given that loK lasts and hiK does not.
     const bisect = function* (loK, hiK) {
@@ -40,12 +73,12 @@ import { simulateWith } from '../projection/runs.js';
     };
     if (!selected.depletedAge) {
       const cap = ROOM_STEP * Math.ceil(Math.max(100000, 2 * base.spending) / ROOM_STEP);
-      if (yield* lasts(cap)) return { room: cap, atCap: true, unfixable: false, runs };
-      return { room: (yield* bisect(0, cap / ROOM_STEP)) * ROOM_STEP, atCap: false, unfixable: false, runs };
+      if (yield* lasts(cap)) return yield* finish({ room: cap, atCap: true, unfixable: false });
+      return yield* finish({ room: (yield* bisect(0, cap / ROOM_STEP)) * ROOM_STEP, atCap: false, unfixable: false });
     }
     const lo = -ROOM_STEP * Math.ceil(Math.max(base.spending, ...base.spendingTiers.map((t) => t.amount)) / ROOM_STEP);
-    if (!(yield* lasts(lo))) return { room: lo, atCap: false, unfixable: true, runs };
-    return { room: (yield* bisect(lo / ROOM_STEP, 0)) * ROOM_STEP, atCap: false, unfixable: false, runs };
+    if (!(yield* lasts(lo))) return yield* finish({ room: lo, atCap: false, unfixable: true });
+    return yield* finish({ room: (yield* bisect(lo / ROOM_STEP, 0)) * ROOM_STEP, atCap: false, unfixable: false });
   }
 
   // Runs a generator to its end and returns its return value.
@@ -103,23 +136,23 @@ import { simulateWith } from '../projection/runs.js';
   export function debtAtEndOf(sim, inputs) {
     const last = sim.rows[sim.rows.length - 1];
     if (!last || !(last.loanBalance > 0)) return { debtLeft: 0, debtExceedsAssets: false };
-    const real = displayValueOf('real', inputs.inflation, last.loanBalance, last.year, last.cumFactor);
+    const real = balanceValueOf('real', inputs.inflation, last.loanBalance, last);
     return real >= 1 ? { debtLeft: real, debtExceedsAssets: last.total < 0 } : { debtLeft: 0, debtExceedsAssets: false };
   }
 
   // `debtAtEnd` (feedback B5): a loan balance outlives the plan, which caps the word at Tight (never Short: the money lasts,
-  // and no spending cut clears a debt).
-  export function planVerdict({ depleted, roomShare, histRate, guardrails, cutPct, scenario, debtAtEnd }) {
+  // and no spending cut clears a debt). `onHome` (owner, 2026-12-25): the plan lasts only by spending the home's value, which caps it too.
+  export function planVerdict({ depleted, roomShare, histRate, guardrails, cutPct, scenario, debtAtEnd, onHome }) {
     if (depleted) return 'short';
-    if (debtAtEnd) return 'tight';
+    if (debtAtEnd || onHome) return 'tight';
     const histOk = scenario || histRate == null || histRate >= VERDICT_RULES.minHistSuccess;
     return histOk && marginOk({ roomShare, guardrails, cutPct }) ? 'comfortable' : 'tight';
   }
 
   // Whether the historical success rate alone set the word (feedback B4): the plan lasts, its margin reads Comfortable, and the
-  // backtest (landed, and not ignored for a market scenario) is under the line, and no debt outlives the plan. Only then does the verdict say history made it Tight.
-  export function historySetsWord({ depleted, roomShare, histRate, guardrails, cutPct, scenario, debtAtEnd }) {
-    return !depleted && !debtAtEnd && !scenario && histRate != null && histRate < VERDICT_RULES.minHistSuccess &&
+  // backtest (landed, and not ignored for a market scenario) is under the line, no debt outlives the plan and the home is not spent. Only then does the verdict say history made it Tight.
+  export function historySetsWord({ depleted, roomShare, histRate, guardrails, cutPct, scenario, debtAtEnd, onHome }) {
+    return !depleted && !debtAtEnd && !onHome && !scenario && histRate != null && histRate < VERDICT_RULES.minHistSuccess &&
       marginOk({ roomShare, guardrails, cutPct });
   }
 

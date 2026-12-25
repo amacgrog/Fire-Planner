@@ -45,7 +45,7 @@ export function* historyOutcomeSteps(ctx, inputs, plan) {
       failedYears += sim.rows.length - at;
     }
     const last = sim.rows[sim.rows.length - 1];
-    outcomes.push(outcomeOf(depleted ? 0 : afterTaxEndValueUS(pathCtx, sim) / last.cumFactor, depleted));
+    outcomes.push(outcomeOf(depleted ? 0 : afterTaxEndValueUS(pathCtx, sim) / last.endFactor, depleted));
     yield { kind: 'step' };
   }
   return { outcomes, survived, failedYears, n: outcomes.length };

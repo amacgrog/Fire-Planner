@@ -18,6 +18,11 @@ import { clamp, pct } from '../format/numbers.js';
   export function homeGrowthForYear(homeGrowth, yearInflation, planInflation) {
     return yearInflation === planInflation ? homeGrowth : ((1 + homeGrowth) * (1 + yearInflation)) / (1 + planInflation) - 1;
   }
+  // The same for a yearly amount that grows at a typed nominal rate (rent, property tax, insurance, pay): the path's price level in
+  // `year` over the plan's. The normal projection's factor is the plan's own power, so it gives exactly 1.
+  export function priceRatioFor(factor, planInflation, year) {
+    return factor / Math.pow(1 + planInflation, year);
+  }
   export function getBondYears(inputs) {
     const v = Number(inputs.bondYears);
     return Number.isFinite(v) ? clamp(v, 0, 15) : 5;

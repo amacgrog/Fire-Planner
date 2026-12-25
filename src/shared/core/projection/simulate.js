@@ -229,7 +229,7 @@ import { monteCarloBands } from '../format/monte-carlo-bands.js';
         projectionYears,
         bands: {
           nominal: monteCarloBands(paths, projectionYears, (r) => r.total),
-          real: monteCarloBands(paths, projectionYears, (r) => r.total / r.cumFactor),
+          real: monteCarloBands(paths, projectionYears, (r) => r.total / r.endFactor),
         },
       };
     });

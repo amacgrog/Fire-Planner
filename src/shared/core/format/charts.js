@@ -1,12 +1,16 @@
 // Chart formatting helpers: display values, x-axis labels, hues and chart groups
 
-import { displayValueOf } from './display-value.js';
+import { balanceValueOf, displayValueOf } from './display-value.js';
 import { mode, state } from '../store.js';
 import { chartXAxisMode, chartView } from '../chart-prefs.js';
 import { CURRENT_YEAR } from '../inputs/current-year.js';
 
   export function displayValue(n, yearIndex, factor) {
     return displayValueOf(mode, state.inflation, n, yearIndex, factor);
+  }
+  // A year-end balance of row `row`: priced at the end of its year (balanceValueOf).
+  export function balanceValue(n, row) {
+    return balanceValueOf(mode, state.inflation, n, row);
   }
   // Converts an internal chart `age` (always Partner A's age — every row
   // from simulate()/simulateHistorical() carries one) to whatever the

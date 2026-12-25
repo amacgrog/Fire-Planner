@@ -12,7 +12,7 @@ const DRAW = { singlePerson: true, ageA: 65, retireAgeA: 65, lifeExpectancyA: 74
   rothIraA: 400000, rothIraBasisA: 400000 };
 const TIER = { name: '', amount: 50000, startAge: 65, endAge: 69, followGrowth: true, growth: 0 };
 
-async function room(patch) {
+async function room(patch, options) {
   const w = await world();
   const state = await w.setState({ ...DRAW, ...patch });
   const { refreshCliffPlan } = await w.load('us/core/cliff-plan/planning.js');
@@ -20,8 +20,8 @@ async function room(patch) {
   const ctxFor = (await w.load('shared/ui/results/state-context.js')).stateContextFor();
   const selected = (await w.load('shared/core/projection/runs.js')).simulateWith(ctxFor(state));
   const m = await w.load(ROOM);
-  const { runs, ...rest } = m.findSpendingRoom(selected, state, ctxFor);
-  expect(runs <= 20).toBe(true);
+  const { runs, ...rest } = m.drainSteps(m.spendingRoomSteps(selected, state, ctxFor, options));
+  expect(runs <= (options ? 32 : 20)).toBe(true);
   return rest;
 }
 
@@ -36,6 +36,22 @@ const CASES = [
 for (const [name, patch, want] of CASES) {
   usIt(name, async () => {
     expect(await room(patch)).toStrictEqual(want);
+  });
+}
+
+// The room that never spends the home: $400,000 of savings over 10 years, then $100,000 of home, no growth or prices.
+const OWN = { tenure: 'own', homeValue: 100000, mortgagePrincipal: 0, mortgage: 0, homeGrowth: 0, maintenance: 0,
+  propertyTax: 0, homeInsurance: 0, homeInsuranceGrowth: 0 };
+const HOME_CASES = [
+  ['savings outlast the plan', { spending: 30000 }, { room: 20000, atCap: false, unfixable: false, roomWithoutHome: 10000 }],
+  ['only the home makes it last', { spending: 45000 }, { room: 5000, atCap: false, unfixable: false, roomWithoutHome: -5000 }],
+  ['short even with the home', { spending: 60000 }, { room: -10000, atCap: false, unfixable: false, roomWithoutHome: -20000 }],
+  ['no cut keeps the home', { spending: 30000, rothIraA: 50000, rothIraBasisA: 50000, homeValue: 400000, homeInsurance: 12000 },
+    { room: 3000, atCap: false, unfixable: false, roomWithoutHome: null }],
+];
+for (const [name, patch, want] of HOME_CASES) {
+  usIt(`room without the home: ${name}`, async () => {
+    expect(await room({ ...OWN, ...patch }, { withoutHome: true })).toStrictEqual(want);
   });
 }
 
@@ -115,6 +131,11 @@ it('planVerdict', async () => {
     [{ debtAtEnd: true, guardrails: true, cutPct: 0 }, 'tight'],
     [{ debtAtEnd: true, depleted: true }, 'short'],
     [{ debtAtEnd: false }, 'comfortable'],
+    // The plan lasts only by spending the home's value (owner, 2026-12-25): Tight at best.
+    [{ onHome: true }, 'tight'],
+    [{ onHome: true, guardrails: true, cutPct: 0 }, 'tight'],
+    [{ onHome: true, scenario: true }, 'tight'],
+    [{ onHome: true, depleted: true }, 'short'],
   ];
   for (const [p, o] of T) expect(planVerdict({ ...base, ...p })).toBe(o);
 });
@@ -125,8 +146,8 @@ it('debtAtEndOf: the last row\'s loan balance in today\'s dollars, $1 or more', 
   const sim = (last) => ({ rows: [{ loanBalance: 9999, total: 0, year: 0 }, last] });
   expect(debtAtEndOf(sim({ loanBalance: 5000, total: 10, year: 2 }), { inflation: 0 })).toStrictEqual({ debtLeft: 5000, debtExceedsAssets: false });
   expect(debtAtEndOf(sim({ loanBalance: 5000, total: -1, year: 2 }), { inflation: 0 })).toStrictEqual({ debtLeft: 5000, debtExceedsAssets: true });
-  // A scenario row's own factor: 5000 / 1.25
-  expect(debtAtEndOf(sim({ loanBalance: 5000, total: 10, year: 2, cumFactor: 1.25 }), { inflation: 3 })).toStrictEqual({ debtLeft: 4000, debtExceedsAssets: false });
+  // A scenario row's own end-of-year price: 5000 / 1.25
+  expect(debtAtEndOf(sim({ loanBalance: 5000, total: 10, year: 2, cumFactor: 1.2, endFactor: 1.25 }), { inflation: 3 })).toStrictEqual({ debtLeft: 4000, debtExceedsAssets: false });
   expect(debtAtEndOf(sim({ loanBalance: 0.99, total: -5, year: 2 }), { inflation: 0 })).toStrictEqual({ debtLeft: 0, debtExceedsAssets: false });
   expect(debtAtEndOf(sim({ loanBalance: 0, total: 10, year: 2 }), { inflation: 0 })).toStrictEqual({ debtLeft: 0, debtExceedsAssets: false });
 });
@@ -152,6 +173,7 @@ it('historySetsWord: only when the margin passes and history alone fails', async
     [{ guardrails: true, roomShare: 0, cutPct: 10 }, true],
     [{ guardrails: true, roomShare: 0, cutPct: 11 }, false],
     [{ debtAtEnd: true }, false],
+    [{ onHome: true }, false],
   ];
   for (const [p, o] of T) {
     const args = { ...base, ...p };

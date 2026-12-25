@@ -33,30 +33,38 @@
   //                    withdrawals) yes/no; the share of long-term gains included; Social
   //                    Security 'exempt' | 'taxed' (the federally taxable part) | a subtraction
   //                    | { kind: 'agiTested' } (exempt below an AGI, else a share of benefits)
+  //                    base.gainsOnly (optional, true): the gains rule is for capital gains only, so the qualified dividends the
+  //                    engine carries inside the gains join the ordinary income (untaxed where `ordinary` is false: WA)
   //   standardDeduction, exemption   per column, then exemptionPhaseOut (AGI step-down) and
   //                    dependentExemption (per qualifying child)
   //   retirementExclusion            see stateRetirementExclusion
   //   credits          see stateCreditAmount (nonrefundable credits are capped by the tax;
   //                    refundable ones can take the state tax below zero)
-  //   standardDeductionPhase  { kind: 'none' } | { kind: 'stepDown' | 'linear', columns } (statePhasedDeduction)
+  //   standardDeductionPhase  { kind: 'none' } | { kind: 'stepDown' | 'linear', columns[, measure: 'federal'] } (statePhasedDeduction)
   //   seniorExemption  { kind: 'none' } | { kind: 'perSenior', age, amount, phaseOut } (a deduction per filer at or over `age`, `amount` a number or by column,
-  //                    phaseOut null or { start by column, rate } cutting each filer's amount per dollar of AGI over start)
+  //                    phaseOut null or { start by column, rate } cutting each filer's amount per dollar of AGI over start; phaseOut.perReturn: true
+  //                    cuts the filers' amounts together, once: VA)
+  //                    | { kind: 'alternative', age, amount by column, lessSocialSecurity } (MI: a deduction from all income, in place of the retirement
+  //                    exclusion and the exemptions, once a filer is `age`)
   //   dependentExemption  a number per qualifying child, { kind: 'agiTiered', tables } (an AGI step table per column), or
   //                    { kind: 'afterFirst', amount } (an amount per qualifying child beyond the first)
   //   exemptionPhaseOut  { kind: 'none' } | { kind: 'stepDown', start, step, width } | { kind: 'linear', start, rate, full, dependent }
-  //                    (linear: every exemption, the filers' and `dependent` per child, loses `rate` x the federal AGI over `start`, by column, none at `full`)
+  //                    | { kind: 'share', tables }
+  //                    (share: every exemption keeps the step table's share of itself at the federal AGI; linear: every exemption, the filers' and `dependent` per child, loses `rate` x the federal AGI over `start`, by column, none at `full`)
   //   federalConformity   { standardDeduction, seniorDeduction, ageAdditional }: the state deducts the federal standard
   //                    deduction (the columns' standardDeduction are then 0), optionally with the 65+ add-on and the senior deduction
   //   schedule         [] or [{ fromYear, baseYear?, ...overrides }]: from tax year `fromYear` the listed fields replace the
   //                    base row's whole field (tax, standardDeduction, credits, ...); the overridden amounts are statutory
   //                    dollars of `baseYear` (default fromYear), so an indexed family grows from that year, not from plan start
-  //   federalTaxSubtraction  'none' | { kind: 'lagged', placement: 'subtraction' | 'itemized', cap, phase }: the state lets the filer
+  //   federalTaxSubtraction  'none' | { kind: 'lagged', placement: 'subtraction' | 'deduction', cap, phase }: the state lets the filer
   //                    deduct the year's federal income tax (taxFor runs ONE extra federal pass with state tax zero, no iteration;
-  //                    'subtraction' lowers the state AGI, 'itemized' replaces the standard deduction when larger); `cap` is null or
-  //                    a dollar amount by column, `phase` null or a step table of the AGI share of the cap
+  //                    'subtraction' lowers the state AGI, 'deduction' is taken beside the standard deduction, so no AGI test sees it); `cap` is null or
+  //                    a dollar amount by column, `phase` null or a step table of the AGI share of the cap (its optional `measure`: 'federal' AGI, or
+  //                    'beforeExclusions', the state AGI before Social Security and retirement money come off; default the state AGI)
   //   base.gainsRate / base.gainsDeduction  null / 0 where gains simply join the base; a rate taxes the included gains
   //                    separately at that flat rate (the ordinary deduction does not offset them), a dollar deduction is
   //                    taken from the included gains first
+  //   base.taxedContributions (optional): { plan401k, ira, selfEmployed }, the pre-tax contributions the state taxes (PA, NJ, MA)
   //   localTax         'notModeled' | { kind: 'flat', rate }: a flat county rate on the state taxable income (MD, IN)
   //   notes
   // Step tables are [[lowerBound, value], ...] per column; a value applies when the AGI is
@@ -114,17 +122,18 @@
       retirementExclusion: {
         kind: 'perPerson',
         pensionMinAge: 0,
-        traditionalMinAge: 0,
-        applies: { pension: true, traditional: false },
+        traditionalMinAge: 65,
+        traditionalCap: 6000,
+        applies: { pension: true, traditional: true },
         tiers: [ [ 0, null ] ],
         reducedBy: 'none',
         share: null
       },
       inherited: { kind: 'ordinary' },
       credits: [],
-      federalTaxSubtraction: { kind: 'lagged', placement: 'itemized', cap: null, phase: null },
+      federalTaxSubtraction: { kind: 'lagged', placement: 'deduction', cap: null, phase: null },
       localTax: 'notModeled',
-      notes: "Rates 2% / 4% / 5% (breaks at $500 and $3,000, or $1,000 and $6,000 joint). Standard deduction by income from the Department of Revenue's 2025 chart (read): $3,000 single, $8,500 joint, $5,200 head of family, falling $25, $175 and $135 per $500 of income over $25,999 to $2,500, $5,000 and $2,500 at $35,500. Exemptions $1,500 single and $3,000 joint or head of family; $1,000 per dependent at income to $50,000, $500 to $100,000, $300 above (the Form 40A chart). Federal income tax paid is deducted in full; it replaces the standard deduction when larger (the planner computes it in one extra pass; the Net Investment Income Tax that Alabama also lets you deduct is left out). Social Security and defined-benefit pensions are exempt, IRA and 401(k) withdrawals are taxed (the planner treats its pension stream as defined-benefit); the $6,000 exclusion for retirement income at 65 and the state's senior deduction were not confirmed and are not modeled. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).",
+      notes: "Rates 2% / 4% / 5% (breaks at $500 and $3,000, or $1,000 and $6,000 joint). Standard deduction by income from the Department of Revenue's 2025 chart (read): $3,000 single, $8,500 joint, $5,200 head of family, falling $25, $175 and $135 per $500 of income over $25,999 to $2,500, $5,000 and $2,500 at $35,500. Exemptions $1,500 single and $3,000 joint or head of family; $1,000 per dependent at income to $50,000, $500 to $100,000, $300 above (the Form 40A chart). Federal income tax paid is deducted in full, beside the standard deduction (Form 40 lines 11 and 12, secondary; the planner computes it in one extra pass; the Net Investment Income Tax that Alabama also lets you deduct is left out). Social Security and defined-benefit pensions are exempt, IRA and 401(k) withdrawals are taxed (the planner treats its pension stream as defined-benefit), less $6,000 a year for each filer 65 or older (Schedule RS, 2025, secondary; no 2026 increase was found). Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).",
     },
     ak: {
       name: 'Alaska',
@@ -183,7 +192,7 @@
       dependentExemption: 0,
       standardDeductionPhase: { kind: 'none' },
       seniorExemption: { kind: 'perSenior', age: 65, amount: 2100, phaseOut: null },
-      federalConformity: { standardDeduction: true, seniorDeduction: false, ageAdditional: false },
+      federalConformity: { standardDeduction: true, seniorDeduction: true, ageAdditional: false },
       schedule: [],
       retirementExclusion: { kind: 'none' },
       inherited: { kind: 'ordinary' },
@@ -192,13 +201,13 @@
           kind: 'childCredit',
           label: 'Dependent tax credit',
           refundable: false,
-          tiers: [ [ 16, 100 ], [ 200, 25 ] ],
+          tiers: [ [ 16, 125 ], [ 200, 25 ] ],
           phaseOut: { start: { single: 10000000, mfj: 10000000 }, width: 1000, per: 0 }
         }
       ],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: 'Flat 2.5%. The standard deduction is the federal base amount (2026: $16,100 single, $32,200 joint, $24,150 head of household). An exemption of $2,100 per filer 65 or older (Form 140 line 38). A child gets no exemption: the $2,300 "other exemption" (line 40) is only for a person 65 or older whose care costs the filer pays, or a stillborn child, and cannot be taken for anyone claimed for the dependent tax credit (not modeled). Social Security is exempt. Net long-term gains are 75% included (the 25% subtraction). Dependent tax credit $100 per child under 17 and $25 for other dependents (the Department of Revenue page; its high-income phase-out and the $125 increase, which the governor vetoed in May 2026, are not modeled). The U.S. and Arizona government pension subtraction ($2,500) is not modeled because the planner cannot tell public pensions from private ones. Arizona has not adopted the federal $6,000 senior deduction as far as could be confirmed. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir). Primary sources (read 2026-11-16): the 2025 Form 140 instructions, lines 24 (the 25% long-term gain subtraction), 38 ($2,100 at 65), 40 (other exemptions), 43 (the standard deduction, the federal amount), 46 (2.5%) and 49 (the dependent tax credit, reduced over $200,000 / $400,000 of federal AGI).',
+      notes: 'Flat 2.5%. The standard deduction is the federal base amount (2026: $16,100 single, $32,200 joint, $24,150 head of household). An exemption of $2,100 per filer 65 or older (Form 140 line 38). A child gets no exemption: the $2,300 "other exemption" (line 40) is only for a person 65 or older whose care costs the filer pays, or a stillborn child, and cannot be taken for anyone claimed for the dependent tax credit (not modeled). Social Security is exempt. Net long-term gains are 75% included (the 25% subtraction). Dependent tax credit $125 per child under 17 (from 2026, House Bill 4168, Laws 2026 ch. 140, signed 2026-06-13, secondary) and $25 for other dependents (its reduction over $200,000 / $400,000 of federal AGI is not modeled). The 25% subtraction is applied to qualified dividends too; the form asks for long-term gains, and whether dividends count was not confirmed. The U.S. and Arizona government pension subtraction ($2,500) is not modeled because the planner cannot tell public pensions from private ones. The same act subtracts the federal $6,000 senior deduction, with its income test, while the federal one lasts (through 2028). Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir). Primary sources (read 2026-11-16): the 2025 Form 140 instructions, lines 24 (the 25% long-term gain subtraction), 38 ($2,100 at 65), 40 (other exemptions), 43 (the standard deduction, the federal amount), 46 (2.5%) and 49 (the dependent tax credit, reduced over $200,000 / $400,000 of federal AGI).',
     },
     ar: {
       name: 'Arkansas',
@@ -218,12 +227,15 @@
       tax: {
         kind: 'graduated',
         columns: {
-          single: [ [ 0, 0 ], [ 5600, 0.02 ], [ 11200, 0.03 ], [ 16000, 0.034 ], [ 26400, 0.039 ] ],
-          mfj: [ [ 0, 0 ], [ 5600, 0.02 ], [ 11200, 0.03 ], [ 16000, 0.034 ], [ 26400, 0.039 ] ]
+          single: [ [ 0, 0 ], [ 5600, 0.02 ], [ 11200, 0.03 ], [ 16000, 0.034 ], [ 26400, 0.037 ] ],
+          mfj: [ [ 0, 0 ], [ 5600, 0.02 ], [ 11200, 0.03 ], [ 16000, 0.034 ], [ 26400, 0.037 ] ]
         }
       },
-      additions: [],
-      base: { ordinary: true, gainsIncluded: 0.5, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt' },
+      additions: [
+        { kind: 'threshold', threshold: 94700, rate: 0.0990689655, indexed: true },
+        { kind: 'threshold', threshold: 97600, rate: -0.0990689655, indexed: true }
+      ],
+      base: { ordinary: true, gainsIncluded: 0.5, gainsRate: null, gainsOnly: true, gainsDeduction: 0, spouses: { deductions: 'own' }, socialSecurity: 'exempt' },
       standardDeduction: { single: 2470, mfj: 4940 },
       exemption: { single: 0, mfj: 0 },
       exemptionPhaseOut: { kind: 'none' },
@@ -256,7 +268,7 @@
       ],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: 'Top rate 3.9% on a 2026 table of 0% to $5,599, 2% to $11,199, 3% to $15,999, 3.4% to $26,399 and 3.9% above, after a $2,470 standard deduction ($4,940 joint) (Department of Finance and Administration 2026 withholding formula, read). Only half of net long-term gains is taxed. Social Security is exempt. Each filer excludes up to $6,000 of retirement income (a pension at any age, an IRA from 59 and a half). Personal tax credits of $29 per filer, per dependent and for each filer 65 or older. Military retirement pay is exempt in Arkansas but not modeled, and the planner uses one table for single and joint returns as the state does. Inherited IRA and 401(k) distributions count toward your $6,000 exemption at any age.',
+      notes: 'Top rate 3.7% for 2026 (cut from 3.9% in the First Extraordinary Session of 2026, back to January 1; secondary) on a table of 0% to $5,599, 2% to $11,199, 3% to $15,999, 3.4% to $26,399 and 3.7% above; over $94,700 a second table (2% to $4,700, 3.7% above) takes back the lower steps, worth $287.30, which the planner phases in evenly to $97,600 (the exact steps of the state were not seen); all after a $2,470 standard deduction ($4,940 joint) (Department of Finance and Administration 2026 withholding formula, read). Only half of net long-term gains is taxed. Qualified dividends are taxed as ordinary income: the break is for net long-term capital gain as in IRC 1222, which leaves dividends out (secondary for this state). Social Security is exempt. Each filer excludes up to $6,000 of retirement income (a pension at any age, an IRA from 59 and a half). Personal tax credits of $29 per filer, per dependent and for each filer 65 or older. Military retirement pay is exempt in Arkansas but not modeled, and the planner uses one table for single and joint returns as the state does. Inherited IRA and 401(k) distributions count toward your $6,000 exemption at any age. A couple is taxed as married filing separately on the same return (filing status 4: $2,470 for each spouse, each on the full table) when that costs less; interest, dividends and gains half each (2025 AR1000F instructions, search excerpt: secondary).',
     },
     ca: {
       name: 'California',
@@ -550,7 +562,7 @@
         }
       },
       additions: [],
-      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt' },
+      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, spouses: { deductions: 'own', ownCredits: true }, socialSecurity: 'exempt' },
       standardDeduction: { single: 3250, mfj: 6500, hoh: 3250 },
       exemption: { single: 0, mfj: 0, hoh: 0 },
       exemptionPhaseOut: { kind: 'none' },
@@ -583,7 +595,7 @@
       ],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: 'Brackets from 30 Del. C. sec. 1102(a)(14), for taxable years after 2013 and unchanged for 2026 (read 2026-11-16): nothing to $2,000, then 2.2%, 3.9% from $5,000, 4.8% from $10,000, 5.2% from $20,000, 5.55% from $25,000 and 6.6% from $60,000. House Bill 13 of 2025, which would have added 6.75% to 6.95% brackets, and both its substitutes died in committee. Standard deduction $3,250 single or head of household, $6,500 joint, plus $2,500 for each filer 65 or older (sec. 1108; 2025 PIT-RES instructions, line 21; the blind add-on is not modeled); personal credit $110 per exemption and $110 more for each filer 60 or older (sec. 1110(b)). Social Security is exempt. Pension and eligible retirement income: $2,000 per filer under 60 (pensions only), $12,500 from 60 (including IRA and 401(k) distributions; the state also counts interest, dividends, gains and rental income inside that cap, which the planner leaves out, so it is conservative). Inherited IRA and 401(k) distributions share your own retirement exclusion, on your own age. Primary sources (read 2026-11-16): 30 Del. C. secs. 1102 (rates), 1106 (pension exclusion), 1108 (standard deduction) and 1110 (personal credits), and the 2025 PIT-RES instructions (line 21).',
+      notes: 'Brackets from 30 Del. C. sec. 1102(a)(14), for taxable years after 2013 and unchanged for 2026 (read 2026-11-16): nothing to $2,000, then 2.2%, 3.9% from $5,000, 4.8% from $10,000, 5.2% from $20,000, 5.55% from $25,000 and 6.6% from $60,000. House Bill 13 of 2025, which would have added 6.75% to 6.95% brackets, and both its substitutes died in committee. Standard deduction $3,250 single or head of household, $6,500 joint, plus $2,500 for each filer 65 or older (sec. 1108; 2025 PIT-RES instructions, line 21; the blind add-on is not modeled); personal credit $110 per exemption and $110 more for each filer 60 or older (sec. 1110(b)). Social Security is exempt. Pension and eligible retirement income: $2,000 per filer under 60 (pensions only), $12,500 from 60 (including IRA and 401(k) distributions; the state also counts interest, dividends, gains and rental income inside that cap, which the planner leaves out, so it is conservative). Inherited IRA and 401(k) distributions share your own retirement exclusion, on your own age. Primary sources (read 2026-11-16): 30 Del. C. secs. 1102 (rates), 1106 (pension exclusion), 1108 (standard deduction) and 1110 (personal credits), and the 2025 PIT-RES instructions (line 21). A couple is taxed as married filing combined separate (filing status 4: $3,250, the $2,500 at 65 and the personal credits in each spouse\'s own column) when that costs less; interest, dividends and gains half each (resident instructions, search excerpts of 2016 to 2025: secondary).',
     },
     fl: {
       name: 'Florida',
@@ -639,7 +651,7 @@
       standardDeduction: { single: 15000, mfj: 30000 },
       exemption: { single: 0, mfj: 0 },
       exemptionPhaseOut: { kind: 'none' },
-      dependentExemption: 4000,
+      dependentExemption: 5000,
       standardDeductionPhase: { kind: 'none' },
       seniorExemption: { kind: 'none' },
       federalConformity: { standardDeduction: false, seniorDeduction: false, ageAdditional: false },
@@ -650,7 +662,7 @@
             kind: 'perPerson',
             pensionMinAge: 0,
             traditionalMinAge: 0,
-            applies: { pension: true, traditional: true },
+            applies: { pension: true, traditional: true, investment: true },
             tiers: [ [ 62, 35000 ], [ 65, 70000 ] ],
             reducedBy: 'none',
             share: null
@@ -661,16 +673,25 @@
         kind: 'perPerson',
         pensionMinAge: 0,
         traditionalMinAge: 0,
-        applies: { pension: true, traditional: true },
+        applies: { pension: true, traditional: true, investment: true },
         tiers: [ [ 62, 35000 ], [ 65, 65000 ] ],
         reducedBy: 'none',
         share: null
       },
       inherited: { kind: 'heir' },
-      credits: [],
+      credits: [
+        {
+          kind: 'childCredit',
+          label: 'Child tax credit (under 6)',
+          refundable: false,
+          fixed: true,
+          tiers: [ [ 5, 250 ] ],
+          phaseOut: { start: { single: 10000000, mfj: 10000000 }, width: 1000, per: 0 }
+        }
+      ],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: 'Flat 4.99% from 2026 (House Bill 463, 2026; the further 0.1-point cuts depend on revenue and are left out) with a $15,000 single and $30,000 joint standard deduction (Department of Revenue, read). $4,000 per dependent (secondary). Each filer 62 to 64 excludes up to $35,000 of retirement income and each filer 65 or older $65,000, rising to $70,000 from 2027 (press release on House Bill 463, read; the age 62 amount is from memory of the statute). Social Security is exempt. The $5,000 earned-income limit on the exclusion for those under 65 and the military retirement exclusion are not modeled. Inherited IRA and 401(k) distributions share your own retirement exclusion, on your own age.',
+      notes: 'Flat 4.99% from 2026 (House Bill 463, 2026; the further 0.1-point cuts depend on revenue and are left out) with a $15,000 single and $30,000 joint standard deduction (Department of Revenue, read). $5,000 per dependent (House Bill 463, 2026, secondary; the $125-a-year steps to $6,000 from 2027 rest on weaker sources and are left out). A nonrefundable $250 credit for each child under six (O.C.G.A. 48-7-29.27, from 2026, secondary; a reported end after 2030 was not confirmed). Each filer 62 to 64 excludes up to $35,000 of retirement income and each filer 65 or older $65,000, rising to $70,000 from 2027 (press release on House Bill 463, read; the age 62 amount is from memory of the statute). Retirement income includes interest, dividends and capital gains (Ga. Comp. R. & Regs. 560-7-4-.02, read 2026-12-25); joint accounts count half to each spouse, and the planner treats all of them as joint. Social Security is exempt. Up to $5,000 of earned income that also counts, rent and the military retirement exclusion are not modeled. Inherited IRA and 401(k) distributions share your own retirement exclusion, on your own age.',
     },
     hi: {
       name: 'Hawaii',
@@ -883,12 +904,19 @@
         creditThresholdsIndexed: false,
         retirementExclusionIndexed: false,
       },
-      statusAs: { mfj: 'mfj', single: 'single', hoh: 'single', qss: 'mfj' },
-      tax: { kind: 'flat', rate: 0.053 },
+      statusAs: { mfj: 'mfj', single: 'single', hoh: 'hoh', qss: 'mfj' },
+      tax: {
+        kind: 'graduated',
+        columns: {
+          single: [ [ 0, 0 ], [ 4811, 0.053 ] ],
+          mfj: [ [ 0, 0 ], [ 9622, 0.053 ] ],
+          hoh: [ [ 0, 0 ], [ 9622, 0.053 ] ]
+        }
+      },
       additions: [],
       base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt' },
-      standardDeduction: { single: 0, mfj: 0 },
-      exemption: { single: 0, mfj: 0 },
+      standardDeduction: { single: 0, mfj: 0, hoh: 0 },
+      exemption: { single: 0, mfj: 0, hoh: 0 },
       exemptionPhaseOut: { kind: 'none' },
       dependentExemption: 0,
       standardDeductionPhase: { kind: 'none' },
@@ -911,7 +939,7 @@
       ],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: "Flat 5.3% since 2025 (Tax Commission). Idaho starts from federal taxable income: the federal standard deduction with the 65+ add-on and, after House Bill 559 (2026, retroactive to 2025), the federal senior deduction. Social Security is exempt. The food tax credit is $155 per person (2025 amount; the 2026 amount was not found) and refundable. Idaho's retirement benefits deduction for public pensions is not modeled because the planner cannot tell public pensions from private ones, and private pensions and IRA withdrawals are fully taxed. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).",
+      notes: "5.3% since 2025, on taxable income over $4,811 single or $9,622 joint and head of household (the 2025 amounts, which the state indexes; the 2026 ones were not published when read; Tax Commission). Idaho starts from federal taxable income: the federal standard deduction with the 65+ add-on and, after House Bill 559 (2026, retroactive to 2025), the federal senior deduction. Social Security is exempt. The food tax credit is $155 per person (2025 amount; the 2026 amount was not found) and refundable. Idaho's retirement benefits deduction for public pensions is not modeled because the planner cannot tell public pensions from private ones, and private pensions and IRA withdrawals are fully taxed. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).",
     },
     il: {
       name: 'Illinois',
@@ -1104,7 +1132,7 @@
       statusAs: { mfj: 'mfj', single: 'single', hoh: 'single', qss: 'mfj' },
       tax: { kind: 'flat', rate: 0.035 },
       additions: [],
-      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt' },
+      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, spouses: { deductions: 'own' }, socialSecurity: 'exempt' },
       standardDeduction: { single: 3360, mfj: 3360 },
       exemption: { single: 0, mfj: 0 },
       exemptionPhaseOut: { kind: 'none' },
@@ -1137,7 +1165,7 @@
       ],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: 'Flat 3.5% from 2026 (HB 1, 2025) with a $3,360 standard deduction per return (Department of Revenue 2026 withholding formula; later cuts depend on revenue and are left out). Social Security is exempt. Each filer excludes up to $31,110 of pension, annuity, IRA and 401(k) income (secondary source; a bill to restore $41,110 died in committee in 2025). $40 credit for each filer 65 or older. The family size tax credit for low incomes, the blind credit and local occupational taxes are not modeled. Inherited IRA and 401(k) distributions share your own retirement exclusion, on your own age.',
+      notes: 'Flat 3.5% from 2026 (HB 1, 2025) with a $3,360 standard deduction per return (Department of Revenue 2026 withholding formula; later cuts depend on revenue and are left out). Social Security is exempt. Each filer excludes up to $31,110 of pension, annuity, IRA and 401(k) income (secondary source; a bill to restore $41,110 died in committee in 2025). $40 credit for each filer 65 or older. The family size tax credit for low incomes, the blind credit and local occupational taxes are not modeled. Inherited IRA and 401(k) distributions share your own retirement exclusion, on your own age. A couple is taxed as married filing separately on a combined return (filing status 2: the standard deduction in each column) when that costs less; interest, dividends and gains half each (2025 Form 740 instructions and 103 KAR 17:020, search excerpts: secondary).',
     },
     la: {
       name: 'Louisiana',
@@ -1223,7 +1251,8 @@
       retirementExclusion: {
         kind: 'perPerson',
         pensionMinAge: 0,
-        traditionalMinAge: 0,
+        traditionalMinAge: 59.5,
+        employerPlanMinAge: 55,
         applies: { pension: true, traditional: true },
         tiers: [ [ 0, 49824 ] ],
         reducedBy: 'benefitsReceived',
@@ -1241,7 +1270,7 @@
       ],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: "5.8% / 6.75% / 7.15% with 2026 limits of $27,400 and $64,850 single, $54,850 and $129,750 joint, $41,100 and $97,300 head of household; a new 2% surcharge on income over $1,000,000 single or $1,500,000 joint (Maine Revenue Services 2026 rate schedule, read). Standard deduction $15,700 / $31,400 / $23,550, personal exemption $5,300 per filer and none for dependents (36 M.R.S. 5126-A: dependents get the dependent exemption tax credit instead), and an extra $1,650 for a married filer 65 or older ($2,050 unmarried; the planner uses $1,650). Social Security is exempt. The pension deduction is $49,824 per filer in 2026 minus all Social Security and railroad benefits received (Maine Revenue Services, search excerpts); its phase-out above $125,000 single / $250,000 joint of AGI and the standard deduction's phase-out over $102,250 / $204,550 are not modeled. The property tax fairness credit and the personal exemption phase-out (a share of the exemption equal to the Maine AGI over $266,700 single, $293,350 head of household or $320,000 joint, statutory base amounts that are indexed, divided by $125,000; 36 M.R.S. 5126-A(2); it only matters above about $267,000) are not modeled. Dependent exemption tax credit (36 M.R.S. 5219-SS, primary): $300 for each dependent from 2026, doubled for each child under six for tax years from 2025 on with no end date (subsection 5), refundable, reduced by $20 for each $500 or fraction of Maine AGI over $100,000 single, $125,000 head of household and $150,000 joint; the amounts and the thresholds are indexed (36 M.R.S. 5403, subsections 9 and 10). The row uses the 2025 Maine Revenue Services worksheet figures ($305 and $610) for 2026 until the 2026 worksheet is published; the round-downs to $5 and $50 are not modeled. The planner counts the children in its list, not other dependents. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).",
+      notes: "5.8% / 6.75% / 7.15% with 2026 limits of $27,400 and $64,850 single, $54,850 and $129,750 joint, $41,100 and $97,300 head of household; a new 2% surcharge on income over $1,000,000 single or $1,500,000 joint (Maine Revenue Services 2026 rate schedule, read). Standard deduction $15,700 / $31,400 / $23,550, personal exemption $5,300 per filer and none for dependents (36 M.R.S. 5126-A: dependents get the dependent exemption tax credit instead), and an extra $1,650 for a married filer 65 or older ($2,050 unmarried; the planner uses $1,650). Social Security is exempt. The pension deduction is $49,824 per filer in 2026 minus all Social Security and railroad benefits received (Maine Revenue Services, search excerpts). An IRA withdrawal counts from 59 and a half (one that bears the federal 10% tax does not qualify) and 401(k) money from 55 (36 M.R.S. 5122(2)(M-2) as amended by P.L. 2025 c. 271; secondary; equal payments before those ages are not modeled); its phase-out above $125,000 single / $250,000 joint of AGI and the standard deduction's phase-out over $102,250 / $204,550 are not modeled. The property tax fairness credit and the personal exemption phase-out (a share of the exemption equal to the Maine AGI over $266,700 single, $293,350 head of household or $320,000 joint, statutory base amounts that are indexed, divided by $125,000; 36 M.R.S. 5126-A(2); it only matters above about $267,000) are not modeled. Dependent exemption tax credit (36 M.R.S. 5219-SS, primary): $300 for each dependent from 2026, doubled for each child under six for tax years from 2025 on with no end date (subsection 5), refundable, reduced by $20 for each $500 or fraction of Maine AGI over $100,000 single, $125,000 head of household and $150,000 joint; the amounts and the thresholds are indexed (36 M.R.S. 5403, subsections 9 and 10). The row uses the 2025 Maine Revenue Services worksheet figures ($305 and $610) for 2026 until the 2026 worksheet is published; the round-downs to $5 and $50 are not modeled. The planner counts the children in its list, not other dependents. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).",
     },
     md: {
       name: 'Maryland',
@@ -1304,10 +1333,12 @@
       standardDeduction: { single: 3350, mfj: 6700, hoh: 6700 },
       exemption: { single: 3200, mfj: 6400, hoh: 3200 },
       exemptionPhaseOut: {
-        kind: 'stepDown',
-        start: { single: 100000, mfj: 150000, hoh: 100000 },
-        step: { single: 1600, mfj: 3200, hoh: 1600 },
-        width: 25000
+        kind: 'share',
+        tables: {
+          single: [ [ 0, 1 ], [ 100000, 0.5 ], [ 125000, 0.25 ], [ 150000, 0 ] ],
+          mfj: [ [ 0, 1 ], [ 150000, 0.5 ], [ 175000, 0.25 ], [ 200000, 0 ] ],
+          hoh: [ [ 0, 1 ], [ 150000, 0.5 ], [ 175000, 0.25 ], [ 200000, 0 ] ]
+        }
       },
       dependentExemption: 3200,
       standardDeductionPhase: { kind: 'none' },
@@ -1318,16 +1349,26 @@
         kind: 'perPerson',
         pensionMinAge: 65,
         traditionalMinAge: 65,
-        applies: { pension: true, traditional: false },
+        applies: { pension: true, traditional: true, employerPlanOnly: true },
         tiers: [ [ 0, 40600 ] ],
         reducedBy: 'benefitsReceived',
         share: null
       },
       inherited: { kind: 'ordinary' },
-      credits: [],
+      credits: [
+        {
+          kind: 'seniorCredit',
+          label: 'Senior tax credit',
+          refundable: false,
+          age: 65,
+          one: { single: 1000, mfj: 1000, hoh: 1750 },
+          two: { single: 1000, mfj: 1750, hoh: 1750 },
+          limit: { single: 100000, mfj: 150000, hoh: 150000 }
+        }
+      ],
       federalTaxSubtraction: 'none',
       localTax: { kind: 'flat', rate: 0.032 },
-      notes: "Ten brackets from 2% to 6.5% (the Comptroller's tax alert on the 2025 session, read: 5.75% from $250,000 single or $300,000 joint, 6.25% from $500,000 / $600,000 and 6.5% from $1,000,000 / $1,200,000), a $3,350 single and $6,700 joint or head of household standard deduction with no income test, indexed (the 2025 amounts; 2026 not found), and a $3,200 exemption per person and dependent that shrinks over $100,000 ($150,000 joint) of income (about 1,600 per $25,000; the real schedule has a 800 step the planner rounds), $1,000 more at 65. Social Security is exempt. A filer 65 or older excludes up to $40,600 of pension (defined-benefit) income, less all benefits received (Comptroller pension exclusion page, search excerpt); a 2026 bill phasing in a larger exclusion that includes IRAs (30% in 2026) was not confirmed as law and is not modeled. Every county also taxes income at 2.25% to 3.3%; the planner adds 3.2%, the most common county rate (Comptroller 2026 withholding information), to the Maryland taxable income. The 2% surtax on gains for incomes over $350,000 is not modeled. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).",
+      notes: "Ten brackets from 2% to 6.5% (the Comptroller's tax alert on the 2025 session, read: 5.75% from $250,000 single or $300,000 joint, 6.25% from $500,000 / $600,000 and 6.5% from $1,000,000 / $1,200,000), a $3,350 single and $6,700 joint or head of household standard deduction with no income test, indexed (the 2025 amounts; 2026 not found), and a $3,200 exemption per person and dependent that is $1,600 over $100,000 of federal adjusted gross income, $800 over $125,000 and nothing over $150,000 ($150,000, $175,000 and $200,000 joint and head of household; 2026 MW507 instructions and Tax-General 10-211, secondary), $1,000 more at 65 (not reduced: not confirmed). Senior tax credit, nonrefundable: $1,000 for a filer 65 or older with federal AGI to $100,000, and to $150,000 $1,750 for a couple both 65 or older or a head of household, $1,000 for a couple with one (Comptroller Tax Tip 51, secondary). Social Security is exempt. A filer 65 or older excludes up to $40,600 of pension, 401(k), 403(b) and 457(b) income, less that filer's Social Security, never an IRA (Comptroller Technical Bulletin 51, secondary; the 401(k) part of the draw is pro rata); a 2026 bill phasing in a larger exclusion that includes IRAs (30% in 2026) was not confirmed as law and is not modeled. Every county also taxes income at 2.25% to 3.3%; the planner adds 3.2%, the most common county rate (Comptroller 2026 withholding information), to the Maryland taxable income. The 2% surtax on gains for incomes over $350,000 is not modeled. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).",
     },
     ma: {
       name: 'Massachusetts',
@@ -1346,7 +1387,7 @@
       statusAs: { mfj: 'mfj', single: 'single', hoh: 'hoh', qss: 'mfj' },
       tax: { kind: 'flat', rate: 0.05 },
       additions: [ { kind: 'threshold', threshold: 1107750, rate: 0.04, indexed: true } ],
-      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt' },
+      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt', taxedContributions: { plan401k: false, ira: true, selfEmployed: true } },
       standardDeduction: { single: 0, mfj: 0, hoh: 0 },
       exemption: { single: 4400, mfj: 8800, hoh: 6800 },
       exemptionPhaseOut: { kind: 'none' },
@@ -1368,7 +1409,7 @@
       ],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: 'Flat 5% on wages, pensions, IRA withdrawals and long-term gains, plus a 4% surtax on income over $1,107,750 in 2026 (indexed). Personal exemption $4,400 single, $8,800 joint, $6,800 head of household, $1,000 per dependent and $700 per filer 65 or older (Department of Revenue, Personal Income Tax Exemptions, updated 2026-10-14). Social Security is exempt. Child and Family Tax Credit $440 per dependent under 13, refundable, no income test (the dependent 65-plus and disabled variants are not modeled). Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir). Not modeled: short-term gains (8.5%), the 50% rent deduction (up to $4,000), the senior circuit-breaker credit, and the exemption for public pensions. Primary sources: the Department of Revenue pages on tax rates (updated 2025-12-30) and exemptions (both read 2026-10-23), and on the Child and Family Tax Credit (updated 2026-03-11, read 2026-11-16: $440 for each child under 13, dependent 65 or older or disabled dependent, Form 1 line 46a).',
+      notes: 'Flat 5% on wages, pensions, IRA withdrawals and long-term gains, plus a 4% surtax on income over $1,107,750 in 2026 (indexed). Personal exemption $4,400 single, $8,800 joint, $6,800 head of household, $1,000 per dependent and $700 per filer 65 or older (Department of Revenue, Personal Income Tax Exemptions, updated 2026-10-14). Social Security is exempt. A traditional IRA contribution and self-employed plan money are not deducted (mass.gov and Directive 08-3, secondary); a W-2 401(k) deferral is. The planner keeps count of what it adds during the plan and takes it out of later traditional withdrawals first; contributions made before the plan are not known, so withdrawals of them are taxed as if they had been deducted. Child and Family Tax Credit $440 per dependent under 13, refundable, no income test (the dependent 65-plus and disabled variants are not modeled). Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir). Not modeled: short-term gains (8.5%), the 50% rent deduction (up to $4,000), the senior circuit-breaker credit, and the exemption for public pensions. Primary sources: the Department of Revenue pages on tax rates (updated 2025-12-30) and exemptions (both read 2026-10-23), and on the Child and Family Tax Credit (updated 2026-03-11, read 2026-11-16: $440 for each child under 13, dependent 65 or older or disabled dependent, Form 1 line 46a).',
     },
     mi: {
       name: 'Michigan',
@@ -1393,13 +1434,16 @@
       exemptionPhaseOut: { kind: 'none' },
       dependentExemption: 5900,
       standardDeductionPhase: { kind: 'none' },
-      seniorExemption: { kind: 'none' },
+      seniorExemption: { kind: 'alternative', age: 67, amount: { single: 20000, mfj: 40000 }, lessSocialSecurity: false },
       federalConformity: { standardDeduction: false, seniorDeduction: false, ageAdditional: false },
-      schedule: [],
+      schedule: [
+        { fromYear: 2029, baseYear: 2026, seniorExemption: { kind: 'alternative', age: 67, amount: { single: 20000, mfj: 40000 }, lessSocialSecurity: true } }
+      ],
       retirementExclusion: {
         kind: 'perPerson',
         pensionMinAge: 0,
-        traditionalMinAge: 0,
+        traditionalMinAge: 59.5,
+        sharedCap: 'return',
         applies: { pension: true, traditional: true },
         tiers: [ [ 0, { single: 67610, mfj: 135220, hoh: 67610 } ] ],
         reducedBy: 'none',
@@ -1409,7 +1453,7 @@
       credits: [],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: 'Flat 4.25% with a $5,900 exemption per person and dependent for 2026. Social Security is exempt. From 2026 every retiree, whatever the birth year, deducts retirement and pension benefits up to $67,610 single or $135,220 joint (the 2025 limits of $65,897 single and $131,794 joint from the Treasury Tax Year 2025 page, raised 2.6% for 2026 as MCL 206.30 indexes them; Treasury had not published the 2026 figure when read; 100% of the limit from 2026 per the Treasury retirement and pension page; the planner applies the joint figure to each spouse, so a couple can exclude more than the joint limit). The alternative standard deduction at 67 ($20,000 / $40,000) is never larger and is not modeled. The homestead property tax credit and city income taxes (Detroit and others) are not modeled. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir). Primary sources (read 2026-11-16): the Treasury withholding page (2026: 4.25%, $5,900 exemption), the Tax Year 2025 information page and the retirement and pension benefits page (Public Act 24 of 2025 also lets a filer born after 1952 and 67 or older take the standard deduction and the Social Security deduction together for 2026 to 2028; not modeled).',
+      notes: 'Flat 4.25% with a $5,900 exemption per person and dependent for 2026. Social Security is exempt. From 2026 a retiree of any birth year deducts retirement and pension benefits up to $67,610 single or $135,220 for a joint return, one limit the couple shares (Form MI-W4P and RAB 2026-1, secondary). IRA and 401(k) withdrawals count from 59 and a half (Form 4884 instructions, secondary; the plan tests for a 401(k), and 457 plans, are not modeled). A filer 67 or older can instead take $20,000 ($40,000 joint, on the age of the older spouse) off all income; for 2026 to 2028 on top of the Social Security subtraction, from 2029 less it (Public Act 24 of 2025, secondary). The planner uses whichever leaves less tax, and gives the second no personal exemption (sources conflict on 2026 to 2028; with it, the tax of a couple is up to $502 lower). The homestead property tax credit and city income taxes (Detroit and others) are not modeled. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir). Primary sources (read 2026-11-16): the Treasury withholding page (2026: 4.25%, $5,900 exemption), the Tax Year 2025 information page and the retirement and pension benefits page.',
     },
     mn: {
       name: 'Minnesota',
@@ -1533,7 +1577,7 @@
         }
       },
       additions: [],
-      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt' },
+      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, spouses: { deductions: 'any' }, socialSecurity: 'exempt' },
       standardDeduction: { single: 2300, mfj: 4600, hoh: 3400 },
       exemption: { single: 6000, mfj: 12000, hoh: 8000 },
       exemptionPhaseOut: { kind: 'none' },
@@ -1600,7 +1644,7 @@
       credits: [],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: "0% on the first $10,000 and 4% above for 2026, then 3.75% in 2027, 3.5% in 2028, 3.25% in 2029 and 3% from 2030 (House Bill 1, 2025, read; cuts after 2030 depend on revenue and are left out). Standard deduction $2,300 single, $4,600 joint, $3,400 head of family; exemptions $6,000 single, $12,000 joint, $8,000 head of family, $1,500 per dependent and $1,500 more for a filer 65 or older (Department of Revenue forms and the worklist; the age and dependent amounts are secondary). Social Security and retirement income are fully exempt once the plan's retirement requirements are met (the planner reads a pension at any age and IRA withdrawals from 59 and a half). Local taxes are none. Inherited IRA and 401(k) distributions are exempt (a distribution after death is not an early distribution).",
+      notes: "0% on the first $10,000 and 4% above for 2026, then 3.75% in 2027, 3.5% in 2028, 3.25% in 2029 and 3% from 2030 (House Bill 1, 2025, read; cuts after 2030 depend on revenue and are left out). Standard deduction $2,300 single, $4,600 joint, $3,400 head of family; exemptions $6,000 single, $12,000 joint, $8,000 head of family, $1,500 per dependent and $1,500 more for a filer 65 or older (Department of Revenue forms and the worklist; the age and dependent amounts are secondary). Social Security and retirement income are fully exempt once the plan's retirement requirements are met (the planner reads a pension at any age and IRA withdrawals from 59 and a half). Local taxes are none. Inherited IRA and 401(k) distributions are exempt (a distribution after death is not an early distribution). On a combined return each spouse's tax is worked out separately, with a $10,000 zero bracket each and the deduction and exemptions divided as they choose; interest, dividends and gains half each (Department of Revenue general information, search excerpt: secondary).",
     },
     mo: {
       name: 'Missouri',
@@ -1647,7 +1691,7 @@
         ordinary: true,
         gainsIncluded: 0,
         gainsRate: null,
-        gainsDeduction: 0,
+        gainsOnly: true, gainsDeduction: 0, spouses: { deductions: 'share' },
         socialSecurity: { kind: 'ageAgiTiered', tiers: [ { minAge: 62, agiLimit: null, capOverLimit: 0 } ] }
       },
       standardDeduction: { single: 0, mfj: 0 },
@@ -1698,7 +1742,7 @@
         placement: 'subtraction',
         cap: { single: 5000, mfj: 10000, hoh: 5000 },
         phase: {
-          basis: 'tax',
+          basis: 'tax', measure: 'beforeExclusions',
           tables: {
             single: [ [ 0, 0.35 ], [ 25000, 0.25 ], [ 50000, 0.15 ], [ 100000, 0.05 ], [ 125000, 0 ] ],
             mfj: [ [ 0, 0.35 ], [ 25000, 0.25 ], [ 50000, 0.15 ], [ 100000, 0.05 ], [ 125000, 0 ] ],
@@ -1707,7 +1751,7 @@
         }
       },
       localTax: 'notModeled',
-      notes: 'Eight brackets, 0% to $1,348 and then 2% to 4.7% above $9,436 (Department of Revenue 2026 withholding formula, read), with the federal standard deduction and 65+ add-on. All capital gains are subtracted from 2025 (House Bill 594, signed July 2025; Department of Revenue, read). Social Security is exempt for a filer 62 or older. Federal income tax paid is deducted at 35%, 25%, 15% or 5% of the tax by income (none above $125,000), at most $5,000 single and $10,000 joint (RSMo 143.171, read). The private pension exemption of $6,000 per filer shrinks dollar for dollar over $25,000 single or $32,000 joint of income (six steps approximate it); a public pension is deductible up to the Social Security maximum, which the planner cannot tell from a private one, so it is treated as private. The property tax credit is not modeled. Inherited IRA and 401(k) distributions share your own retirement exclusion, on your own age.',
+      notes: 'Eight brackets, 0% to $1,348 and then 2% to 4.7% above $9,436 (Department of Revenue 2026 withholding formula, read), with the federal standard deduction and 65+ add-on. All capital gains are subtracted from 2025 (House Bill 594, signed July 2025; Department of Revenue, read); qualified dividends are not (Form MO-A line 18 takes federal Form 1040 line 7a; Letter Ruling 8397, read 2026-12-25). Social Security is exempt for a filer 62 or older. Federal income tax paid is deducted at 35%, 25%, 15% or 5% of the tax by Missouri adjusted gross income, which still holds taxable Social Security, pensions and withdrawals but not capital gains (MO-1040 line 6, 2025 instructions, read 2026-12-25; none above $125,000), at most $5,000 single and $10,000 joint (RSMo 143.171, read). The private pension exemption of $6,000 per filer shrinks dollar for dollar over $25,000 single or $32,000 joint of income (six steps approximate it); a public pension is deductible up to the Social Security maximum, which the planner cannot tell from a private one, so it is treated as private. The property tax credit is not modeled. Inherited IRA and 401(k) distributions share your own retirement exclusion, on your own age. On a combined return the taxable income is divided by each spouse\'s share of Missouri adjusted gross income and each part is taxed on its own (Form MO-1040, 2025, lines 7 and 27 to 36, read 2026-12-25; the form\'s rounding of the shares to a whole percent is not applied); interest, dividends and gains half each.',
     },
     mt: {
       name: 'Montana',
@@ -1718,7 +1762,7 @@
       indexing: {
         bracketsIndexed: true,
         standardDeductionIndexed: true,
-        personalExemptionIndexed: false,
+        personalExemptionIndexed: true,
         creditAmountsIndexed: false,
         creditThresholdsIndexed: false,
         retirementExclusionIndexed: false,
@@ -1733,13 +1777,13 @@
         }
       },
       additions: [],
-      base: { ordinary: true, gainsIncluded: 1, gainsRate: [ 0.03, 0.041 ], gainsDeduction: 0, socialSecurity: 'taxed' },
+      base: { ordinary: true, gainsIncluded: 1, gainsRate: [ 0.03, 0.041 ], gainsOnly: true, gainsDeduction: 0, socialSecurity: 'taxed' },
       standardDeduction: { single: 0, mfj: 0, hoh: 0 },
       exemption: { single: 0, mfj: 0, hoh: 0 },
       exemptionPhaseOut: { kind: 'none' },
       dependentExemption: 0,
       standardDeductionPhase: { kind: 'none' },
-      seniorExemption: { kind: 'none' },
+      seniorExemption: { kind: 'perSenior', age: 65, amount: 5660, phaseOut: null },
       federalConformity: { standardDeduction: true, seniorDeduction: true, ageAdditional: true },
       schedule: [
         {
@@ -1759,7 +1803,7 @@
       credits: [],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: 'From 2026 Montana starts from federal taxable income, so the federal standard deduction, 65+ add-on and senior deduction come through, and taxable Social Security is taxed as federally. Two brackets: 4.7% to $47,500 single, $71,250 head of household, $95,000 joint and 5.65% above; in 2027 4.7% to $65,000 / $97,500 / $130,000 and 5.4% above (House Bill 337, Department of Revenue, read). Long-term gains are taxed at 3.0% in the lower bracket and 4.1% in the upper, stacked on top of the other income. Montana does not deduct federal income tax (the earlier guess was wrong). The earned income credit (20% of the federal one), the elderly homeowner credit and the pension exclusion for 65+ are not modeled. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).',
+      notes: 'From 2026 Montana starts from federal taxable income, so the federal standard deduction, 65+ add-on and senior deduction come through, and taxable Social Security is taxed as federally. Two brackets: 4.7% to $47,500 single, $71,250 head of household, $95,000 joint and 5.65% above; in 2027 4.7% to $65,000 / $97,500 / $130,000 and 5.4% above (House Bill 337, Department of Revenue, read). Long-term gains are taxed at 3.0% in the lower bracket and 4.1% in the upper, stacked on top of the other income. Qualified dividends are taxed as ordinary income: the break is for net long-term capital gain as in IRC 1222, which leaves dividends out (MCA 15-30-2103, secondary). Montana does not deduct federal income tax (the earlier guess was wrong). The earned income credit (20% of the federal one), and the elderly homeowner credit are not modeled. Each filer 65 or older subtracts $5,660 (the 2025 amount, indexed; Department of Revenue table, secondary). Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).',
     },
     ne: {
       name: 'Nebraska',
@@ -1785,7 +1829,7 @@
         }
       },
       additions: [],
-      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt' },
+      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, federalTaxCap: true, socialSecurity: 'exempt' },
       standardDeduction: { single: 8850, mfj: 17700, hoh: 13000 },
       exemption: { single: 0, mfj: 0, hoh: 0 },
       exemptionPhaseOut: { kind: 'none' },
@@ -1822,7 +1866,7 @@
       ],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: '2026 rates 2.46%, 3.51% and 4.55% (the last two brackets share the top rate) on the Department of Revenue 2026 estimated tax schedule (read), and 3.99% from 2027 on the 2027 draft schedule (statute: same rate for the third and fourth brackets). Standard deduction $8,850 single and $17,700 joint (rate chronology, read; the head of household figure of $13,000 is derived), plus $2,050 / $1,700 for age 65 or older (the planner uses $1,700). A $176 credit for each exemption (filer, spouse, dependent). Social Security is fully exempt. Military retirement and the credit for the elderly are not modeled. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).',
+      notes: '2026 rates 2.46%, 3.51% and 4.55% (the last two brackets share the top rate) on the Department of Revenue 2026 estimated tax schedule (read), and 3.99% from 2027 on the 2027 draft schedule (statute: same rate for the third and fourth brackets). Standard deduction $8,850 single and $17,700 joint (rate chronology, read; the head of household figure of $13,000 is derived), plus $2,050 / $1,700 for age 65 or older (the planner uses $1,700). A $176 credit for each exemption (filer, spouse, dependent). Social Security is fully exempt. Military retirement and the credit for the elderly are not modeled. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir). The tax after credits is never over the federal income tax before credits (Neb. Rev. Stat. sec. 77-2715, for a filer with under $5,000 of Nebraska additions to income, which the planner does not model; 2025 Form 1040N line 35 and its worksheet, read in the audit of 2026-12-25).',
     },
     nv: {
       name: 'Nevada',
@@ -1940,7 +1984,7 @@
         }
       },
       additions: [],
-      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt' },
+      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt', taxedContributions: { plan401k: false, ira: true, selfEmployed: false } },
       standardDeduction: { single: 0, mfj: 0, hoh: 0 },
       exemption: { single: 1000, mfj: 2000, hoh: 1000 },
       exemptionPhaseOut: { kind: 'none' },
@@ -1948,13 +1992,32 @@
       standardDeductionPhase: { kind: 'none' },
       seniorExemption: { kind: 'perSenior', age: 65, amount: 1000, phaseOut: null },
       federalConformity: { standardDeduction: false, seniorDeduction: false, ageAdditional: false },
-      schedule: [],
+      schedule: [
+        {
+          fromYear: 2029,
+    credits: [
+            {
+              kind: 'childStepCredit',
+              label: 'Child Tax Credit',
+              refundable: true,
+              maxAge: 5,
+              measure: 'income',
+              tables: {
+                single: [[0, 1000], [30000, 800], [40000, 600], [50000, 400], [60000, 200], [80000, 0]],
+                mfj: [[0, 1000], [30000, 800], [40000, 600], [50000, 400], [60000, 200], [80000, 0]],
+                hoh: [[0, 1000], [30000, 800], [40000, 600], [50000, 400], [60000, 200], [80000, 0]],
+              },
+            },
+          ]
+        }
+      ],
       retirementExclusion: {
         kind: 'perPerson',
         pensionMinAge: 62,
         traditionalMinAge: 62,
         applies: { pension: true, traditional: true },
         tiers: [ [ 0, { single: 75000, mfj: 100000, hoh: 75000 } ] ],
+        sharedCap: 'return',
         reducedBy: 'none',
         share: {
           inclusive: false,
@@ -1974,15 +2037,15 @@
           maxAge: 5,
           measure: 'income',
           tables: {
-            single: [[0, 1000], [30000, 800], [40000, 600], [50000, 400], [60000, 200], [80000, 0]],
-            mfj: [[0, 1000], [30000, 800], [40000, 600], [50000, 400], [60000, 200], [80000, 0]],
-            hoh: [[0, 1000], [30000, 800], [40000, 600], [50000, 400], [60000, 200], [80000, 0]],
+            single: [[0, 1250], [30000, 1000], [40000, 750], [50000, 500], [60000, 250], [80000, 0]],
+            mfj: [[0, 1250], [30000, 1000], [40000, 750], [50000, 500], [60000, 250], [80000, 0]],
+            hoh: [[0, 1250], [30000, 1000], [40000, 750], [50000, 500], [60000, 250], [80000, 0]],
           },
         },
       ],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: 'Seven brackets (eight joint) from 1.4% to 10.75% (NJ-1040 2025 schedules, search excerpts; unchanged for 2026; head of household uses the joint table). No standard deduction: exemption $1,000 per filer, $1,000 more at 65, $1,500 per dependent (secondary). Social Security is exempt. The pension, annuity and IRA exclusion (Division of Taxation, read): a filer 62 or older excludes up to $75,000 single or head of household and $100,000 joint when total income is $100,000 or less, 37.5% / 18.75% of that single (50% / 25% joint) between $100,000 and $125,000 and $125,000 and $150,000, nothing above; the planner applies the joint cap per eligible filer, so two large pensions can be over-excluded. Child Tax Credit (Division of Taxation, 2025, primary): $1,000 for each child five or younger at the end of the year while NJ taxable income is $30,000 or less, then $800, $600, $400 and $200 for each further $10,000 to $80,000, nothing above; refundable (the planner reads the model taxable income after exemptions and deductions). The property tax deduction (up to $15,000) and credit, and the blind and veteran exemptions, are not modeled. Inherited IRA and 401(k) distributions share your own retirement exclusion, on your own age.',
+      notes: 'Seven brackets (eight joint) from 1.4% to 10.75% (NJ-1040 2025 schedules, search excerpts; unchanged for 2026; head of household uses the joint table). No standard deduction: exemption $1,000 per filer, $1,000 more at 65, $1,500 per dependent (secondary). Social Security is exempt. The pension, annuity and IRA exclusion (Division of Taxation, read): a filer 62 or older excludes up to $75,000 single or head of household and $100,000 joint when total income is $100,000 or less, 37.5% / 18.75% of that single (50% / 25% joint) between $100,000 and $125,000 and $125,000 and $150,000, nothing above; the joint cap is one for the couple. Child Tax Credit (Division of Taxation, 2025, primary): $1,000 for each child five or younger at the end of the year while NJ taxable income is $30,000 or less, then $800 to $40,000, $600 to $50,000, $400 to $60,000 and $200 to $80,000, nothing above; a quarter more for 2026 to 2028 (P.L. 2026 c. 26, secondary); refundable (the planner reads the model taxable income after exemptions and deductions). A traditional IRA contribution is not deducted (Division of Taxation GIT-1 and 2, secondary); 401(k) deferrals are, and so is a self-employed 401(k). 403(b) and 457 contributions, which the state also taxes, are entered as a 401(k) here and so deducted. The planner keeps count of what it adds during the plan and takes it out of later traditional withdrawals first; contributions made before the plan are not known, so withdrawals of them are taxed as if they had been deducted. The property tax deduction (up to $15,000) and credit, and the blind and veteran exemptions, are not modeled. Inherited IRA and 401(k) distributions share your own retirement exclusion, on your own age.',
     },
     nm: {
       name: 'New Mexico',
@@ -2033,7 +2096,7 @@
         ordinary: true,
         gainsIncluded: 1,
         gainsRate: null,
-        gainsDeduction: 2500,
+        gainsOnly: true, gainsDeduction: 2500,
         socialSecurity: { kind: 'agiTested', exemptBelow: { single: 100000, mfj: 150000, hoh: 150000 }, taxedShareOfBenefits: 1 }
       },
       standardDeduction: { single: 0, mfj: 0, hoh: 0 },
@@ -2099,7 +2162,7 @@
       ],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: 'Six brackets, 1.5% to 5.9% (5,500 / 16,500 / 33,500 / 66,500 / 210,000 single; 8,000 / 25,000 / 50,000 / 100,000 / 315,000 joint and head of household; secondary sources, not indexed). The deduction is the federal standard deduction with the 65+ add-on (the 2025 Form PIT-1 instructions, line 12, read). Exemptions: a low- and middle-income exemption of $2,500 per person and dependent, reduced by 15 cents (single) or 10 cents (joint, head of household) per dollar of federal AGI over $20,000 or $30,000 and gone by $36,667 / $55,000 (PIT-1 worksheet, read); $4,000 for each dependent beyond the first (PIT-1 line 13); and for each filer 65 or older up to $8,000, falling by $1,000 per $1,500 of federal AGI over $18,000 single or per $3,000 over $30,000 joint, none over $28,500 / $51,000 (PIT-ADJ Table 1, read; the planner cuts it in a straight line, a few hundred dollars off the table in places). Social Security is exempt while federal AGI is under $100,000 single or $150,000 joint or head of household, and fully taxable at the federal amount from there (cliff; PIT-ADJ, read). Capital gains: a deduction of the first $2,500 (the 40% deduction is only for a New Mexico business sale; PIT-ADJ line 16, read). No retirement-income exclusion for private pensions or IRAs. Child Income Tax Credit per qualifying child by federal AGI, refundable: $637 to $25,000, then $424, $212, $106, $79 over $100,000, $53 over $200,000 and $26 over $350,000 (the 2025 amounts from PIT-RC Table 4, read; indexed by the planner). Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir). Not modeled: the low-income comprehensive tax rebate, the working families credit (state EITC), the medical care credit and exemption for 65+ with large medical costs, blind status, and the active-duty military exemption.',
+      notes: 'Six brackets, 1.5% to 5.9% (5,500 / 16,500 / 33,500 / 66,500 / 210,000 single; 8,000 / 25,000 / 50,000 / 100,000 / 315,000 joint and head of household; secondary sources, not indexed). The deduction is the federal standard deduction with the 65+ add-on (the 2025 Form PIT-1 instructions, line 12, read). Exemptions: a low- and middle-income exemption of $2,500 per person and dependent, reduced by 15 cents (single) or 10 cents (joint, head of household) per dollar of federal AGI over $20,000 or $30,000 and gone by $36,667 / $55,000 (PIT-1 worksheet, read); $4,000 for each dependent beyond the first (PIT-1 line 13); and for each filer 65 or older up to $8,000, falling by $1,000 per $1,500 of federal AGI over $18,000 single or per $3,000 over $30,000 joint, none over $28,500 / $51,000 (PIT-ADJ Table 1, read; the planner cuts it in a straight line, a few hundred dollars off the table in places). Social Security is exempt while federal AGI is under $100,000 single or $150,000 joint or head of household, and fully taxable at the federal amount from there (cliff; PIT-ADJ, read). Capital gains: a deduction of the first $2,500 (the 40% deduction is only for a New Mexico business sale; PIT-ADJ line 16, read). Qualified dividends are taxed as ordinary income: the break is for net long-term capital gain as in IRC 1222, which leaves dividends out (NMSA 7-2-34, secondary). No retirement-income exclusion for private pensions or IRAs. Child Income Tax Credit per qualifying child by federal AGI, refundable: $637 to $25,000, then $424, $212, $106, $79 over $100,000, $53 over $200,000 and $26 over $350,000 (the 2025 amounts from PIT-RC Table 4, read; indexed by the planner). Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir). Not modeled: the low-income comprehensive tax rebate, the working families credit (state EITC), the medical care credit and exemption for 65+ with large medical costs, blind status, and the active-duty military exemption.',
     },
     ny: {
       name: 'New York',
@@ -2410,7 +2473,7 @@
       retirementExclusion: {
         kind: 'perPerson',
         pensionMinAge: 0,
-        traditionalMinAge: 59.5,
+        traditionalMinAge: 0,
         applies: { pension: true, traditional: true },
         tiers: [ [ 0, 10000 ] ],
         reducedBy: 'none',
@@ -2420,7 +2483,7 @@
       credits: [],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: "From 2026 three brackets (House Bill 2764, read): 0% to $3,750, 2.5% to $4,900, 3.5% to $7,200 and 4.5% above for a single filer; double the first three limits for joint returns (head of household is read as joint, from memory of the statute). Not indexed. Standard deduction $6,350 / $12,700 / $9,350 and a $1,000 exemption per person (Tax Commission 2026 withholding tables). Social Security is exempt; each filer excludes up to $10,000 of retirement benefits (the 59 and a half age for IRAs is the planner's reading). The sales tax and child credits for low incomes are not modeled. Inherited IRA and 401(k) distributions count toward your $10,000 exclusion at any age.",
+      notes: "From 2026 three brackets (House Bill 2764, read): 0% to $3,750, 2.5% to $4,900, 3.5% to $7,200 and 4.5% above for a single filer; double the first three limits for joint returns (head of household is read as joint, from memory of the statute). Not indexed. Standard deduction $6,350 / $12,700 / $9,350 and a $1,000 exemption per person (Tax Commission 2026 withholding tables). Social Security is exempt; each filer excludes up to $10,000 of retirement benefits from any plan or IRA, at any age (OAC 710:50-15-49(d) and (e), read 2026-12-25). The sales tax and child credits for low incomes are not modeled. Inherited IRA and 401(k) distributions count toward your $10,000 exclusion at any age.",
     },
     or: {
       name: 'Oregon',
@@ -2440,12 +2503,12 @@
       tax: {
         kind: 'graduated',
         columns: {
-          single: [ [ 0, 0.0475 ], [ 4550, 0.0675 ], [ 11400, 0.0875 ], [ 125000, 0.099 ] ],
-          mfj: [ [ 0, 0.0475 ], [ 9100, 0.0675 ], [ 22800, 0.0875 ], [ 250000, 0.099 ] ],
-          hoh: [ [ 0, 0.0475 ], [ 9100, 0.0675 ], [ 22800, 0.0875 ], [ 250000, 0.099 ] ]
+          single: [ [ 0, 0.0475 ], [ 4550, 0.0675 ], [ 11400, 0.0875 ] ],
+          mfj: [ [ 0, 0.0475 ], [ 9100, 0.0675 ], [ 22800, 0.0875 ] ],
+          hoh: [ [ 0, 0.0475 ], [ 9100, 0.0675 ], [ 22800, 0.0875 ] ]
         }
       },
-      additions: [],
+      additions: [ { kind: 'threshold', threshold: { single: 125000, mfj: 250000, hoh: 250000 }, rate: 0.0115, indexed: false } ],
       base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt' },
       standardDeduction: { single: 2910, mfj: 5820, hoh: 4560 },
       exemption: { single: 0, mfj: 0, hoh: 0 },
@@ -2482,7 +2545,7 @@
         placement: 'subtraction',
         cap: { single: 8750, mfj: 8750, hoh: 8750 },
         phase: {
-          basis: 'cap',
+          basis: 'cap', measure: 'federal',
           tables: {
             single: [ [ 0, 1 ], [ 125000, 0.8 ], [ 130000, 0.6 ], [ 135000, 0.4 ], [ 140000, 0.2 ], [ 145000, 0 ] ],
             mfj: [ [ 0, 1 ], [ 250000, 0.8 ], [ 260000, 0.6 ], [ 270000, 0.4 ], [ 280000, 0.2 ], [ 290000, 0 ] ],
@@ -2491,7 +2554,7 @@
         }
       },
       localTax: 'notModeled',
-      notes: '2026 brackets 4.75% / 6.75% / 8.75% / 9.9% at $4,550, $11,400 and $125,000 single ($9,100, $22,800 and $250,000 joint and head of household; the top bracket is not indexed), standard deduction $2,910 single and $5,820 joint, a $263 credit per exemption, and a deduction for federal income tax paid of up to $8,750 (Oregon Withholding Tax Formulas 150-206-436, Rev. 12-31-25, read 2026-11-16). The head of household deduction is the 2025 figure, $4,560 (2025 Form OR-40 instructions, Table 5; the 2026 figure is not yet published). Each filer 65 or older adds $1,200 single or head of household and $1,000 otherwise (line 17; the blind add-on is not modeled). The exemption credit ends over $100,000 of income single and $200,000 joint; the federal tax deduction steps down by a fifth of the cap per $5,000 ($10,000 joint) from $125,000 single and $250,000 joint, none from $145,000 and $290,000 (2025 instructions, Table 4). Social Security is exempt. The retirement income credit and Portland and Multnomah taxes are not modeled. Oregon Kids Credit (ORS 315.273 and the 2025 Form OR-40 worksheet, primary): $1,050 for each dependent under six (at most five, counted first), refundable, full at Oregon AGI up to $26,550 and then reduced by the share of the whole credit equal to the income over $26,550 divided by $5,000 (rounded to two decimals as on the worksheet), so nothing is left at $31,550 for any number of children. The statute sets $1,000 and $25,000, indexes the amount and the start (the divisor is fixed) and applies to tax years before 2029 (2023 c.538 section 11); the 2025 values stand for 2026 and the credit is modeled in every year (owner decision; recheck yearly). Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir). Primary sources (read 2026-11-16): the 2026 withholding formulas and the 2025 Form OR-40 instructions (Tables 4 and 5, line 17).',
+      notes: '2026 brackets 4.75% / 6.75% / 8.75% / 9.9% at $4,550, $11,400 and $125,000 single ($9,100, $22,800 and $250,000 joint and head of household; the top bracket is not indexed, ORS 316.037, so it is entered as 1.15% more over a fixed amount), standard deduction $2,910 single and $5,820 joint, a $263 credit per exemption, and a deduction for federal income tax paid of up to $8,750 (Oregon Withholding Tax Formulas 150-206-436, Rev. 12-31-25, read 2026-11-16). The head of household deduction is the 2025 figure, $4,560 (2025 Form OR-40 instructions, Table 5; the 2026 figure is not yet published). Each filer 65 or older adds $1,200 single or head of household and $1,000 otherwise (line 17; the blind add-on is not modeled). The exemption credit ends over $100,000 of income single and $200,000 joint; the federal tax deduction steps down on federal adjusted gross income (taxable Social Security included) by a fifth of the cap per $5,000 ($10,000 joint) from $125,000 single and $250,000 joint, none from $145,000 and $290,000 (2025 instructions, Table 4). Social Security is exempt. The retirement income credit and Portland and Multnomah taxes are not modeled. Oregon Kids Credit (ORS 315.273 and the 2025 Form OR-40 worksheet, primary): $1,050 for each dependent under six (at most five, counted first), refundable, full at Oregon AGI up to $26,550 and then reduced by the share of the whole credit equal to the income over $26,550 divided by $5,000 (rounded to two decimals as on the worksheet), so nothing is left at $31,550 for any number of children. The statute sets $1,000 and $25,000, indexes the amount and the start (the divisor is fixed) and applies to tax years before 2029 (2023 c.538 section 11); the 2025 values stand for 2026 and the credit is modeled in every year (owner decision; recheck yearly). Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir). Primary sources (read 2026-11-16): the 2026 withholding formulas and the 2025 Form OR-40 instructions (Tables 4 and 5, line 17).',
     },
     pa: {
       name: 'Pennsylvania',
@@ -2510,7 +2573,7 @@
       statusAs: { mfj: 'mfj', single: 'single', hoh: 'single', qss: 'mfj' },
       tax: { kind: 'flat', rate: 0.0307 },
       additions: [],
-      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt' },
+      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt', taxedContributions: { plan401k: true, ira: true, selfEmployed: true } },
       standardDeduction: { single: 0, mfj: 0 },
       exemption: { single: 0, mfj: 0 },
       exemptionPhaseOut: { kind: 'none' },
@@ -2534,7 +2597,7 @@
       ],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: 'Flat 3.07% with no standard deduction or exemption (pa.gov). Social Security is not taxed. Pension income is excluded. Traditional withdrawals are excluded from age 59 and a half per filer, and taxed before it, except the employer-plan (401(k)) part drawn after that filer has stopped working, which is excluded at any age (PA Personal Income Tax Guide, Gross Compensation: payments to persons retired from service; 61 Pa. Code 101.6): the 401(k) part is the share of the traditional accounts of that filer held in a 401(k), drawn pro rata. An IRA draw before 59 and a half is taxable (the guide: only the part over previously taxed contributions; cost recovery is not modeled, so the whole draw is taxed). A Roth conversion is not taxed at any age (PA-40 instructions 2025, Roth IRA Rollover and 1099-R code G; Personal Income Tax Guide, Special Rules for Converting Traditional IRAs to Roth IRAs, read 2026-10-24): the planner pays the tax on a conversion from other money, so all of it reaches the Roth IRA. A conversion straight out of a 401(k) is read the same way (an interpretation: the 1099-R tips call a code G rollover not taxable, while the employer-plan section exempts a rollover only when it is not federally taxable); the planner converts IRA money first. Inherited IRA and 401(k) distributions are not taxed (paid by reason of death). Not modeled: the retirement-age or years-of-service condition of the plan itself, Roth cost recovery, the property tax / rent rebate (a paid program), a nontaxable conversion or IRA draw counted as Tax Forgiveness eligibility income. Tax Forgiveness: 100% of the tax at or under $6,500 of eligibility income ($13,000 married) plus $9,500 per dependent, then 10% less per $250 (pa.gov tables); eligibility income is taken as the PA base (qualified retirement payments and Social Security are excluded from it). Primary sources (read 2026-11-16): the Department of Revenue personal income tax page (3.07%) and its Tax Forgiveness page (the eligibility income tables).',
+      notes: 'Flat 3.07% with no standard deduction or exemption (pa.gov). Social Security is not taxed. Pension income is excluded. Traditional withdrawals are excluded from age 59 and a half per filer, and taxed before it, except the employer-plan (401(k)) part drawn after that filer has stopped working, which is excluded at any age (PA Personal Income Tax Guide, Gross Compensation: payments to persons retired from service; 61 Pa. Code 101.6): the 401(k) part is the share of the traditional accounts of that filer held in a 401(k), drawn pro rata. Contributions of your own to a 401(k), an IRA or a self-employed plan are taxed when made (61 Pa. Code 101.6(c)(8), read 2026-12-25); the match is not. The planner keeps count of what it adds during the plan and takes it out of later traditional withdrawals first; contributions made before the plan are not known, so withdrawals of them are taxed as if they had been deducted. An IRA draw before 59 and a half is taxable only over those contributions. A Roth conversion is not taxed at any age (PA-40 instructions 2025, Roth IRA Rollover and 1099-R code G; Personal Income Tax Guide, Special Rules for Converting Traditional IRAs to Roth IRAs, read 2026-10-24): the planner pays the tax on a conversion from other money, so all of it reaches the Roth IRA. A conversion straight out of a 401(k) is read the same way (an interpretation: the 1099-R tips call a code G rollover not taxable, while the employer-plan section exempts a rollover only when it is not federally taxable); the planner converts IRA money first. Inherited IRA and 401(k) distributions are not taxed (paid by reason of death). Not modeled: the retirement-age or years-of-service condition of the plan itself, Roth cost recovery, the property tax / rent rebate (a paid program), a nontaxable conversion or IRA draw counted as Tax Forgiveness eligibility income. Tax Forgiveness: 100% of the tax at or under $6,500 of eligibility income ($13,000 married) plus $9,500 per dependent, then 10% less per $250 (pa.gov tables); eligibility income is taken as the PA base (qualified retirement payments and Social Security are excluded from it). Primary sources (read 2026-11-16): the Department of Revenue personal income tax page (3.07%) and its Tax Forgiveness page (the eligibility income tables).',
     },
     ri: {
       name: 'Rhode Island',
@@ -2546,8 +2609,8 @@
         bracketsIndexed: true,
         standardDeductionIndexed: true,
         personalExemptionIndexed: true,
-        creditAmountsIndexed: false,
-        creditThresholdsIndexed: false,
+        creditAmountsIndexed: true,
+        creditThresholdsIndexed: true,
         retirementExclusionIndexed: true,
       },
       statusAs: { mfj: 'mfj', single: 'single', hoh: 'hoh', qss: 'mfj' },
@@ -2567,7 +2630,7 @@
         gainsDeduction: 0,
         socialSecurity: {
           kind: 'ageAgiTiered',
-          tiers: [ { minAge: 67, agiLimit: { single: 107000, mfj: 133750, hoh: 107000 }, capOverLimit: 0 } ]
+          tiers: [ { minAge: 67, agiLimit: { single: 110500, mfj: 138100, hoh: 110500 }, capOverLimit: 0 } ]
         }
       },
       standardDeduction: { single: 11200, mfj: 22400, hoh: 16800 },
@@ -2577,7 +2640,30 @@
       standardDeductionPhase: { kind: 'none' },
       seniorExemption: { kind: 'none' },
       federalConformity: { standardDeduction: false, seniorDeduction: false, ageAdditional: false },
-      schedule: [],
+      schedule: [
+        {
+          fromYear: 2027,
+          base: {
+            ordinary: true,
+            gainsIncluded: 1,
+            gainsRate: null,
+            gainsDeduction: 0,
+            socialSecurity: { kind: 'ageAgiTiered', tiers: [ { minAge: 0, agiLimit: { single: 110500, mfj: 138100, hoh: 110500 }, capOverLimit: 0 } ] }
+          },
+          additions: [ { kind: 'threshold', threshold: 1000000, rate: 0.01, indexed: true } ],
+          credits: [
+            {
+              kind: 'childCredit',
+              label: 'Child tax credit',
+              refundable: true,
+              tiers: [ [ 18, 330 ] ],
+              phaseOut: { start: { single: 88500, mfj: 110640, hoh: 88500, qss: 88500 }, width: { single: 2875, mfj: 3590, hoh: 2875 }, per: 66, perChild: true }
+            }
+          ]
+        },
+        { fromYear: 2028, baseYear: 2027, additions: [ { kind: 'threshold', threshold: 1000000, rate: 0.02, indexed: true } ] },
+        { fromYear: 2029, baseYear: 2027, additions: [ { kind: 'threshold', threshold: 1000000, rate: 0.03, indexed: true } ] }
+      ],
       retirementExclusion: {
         kind: 'perPerson',
         pensionMinAge: 67,
@@ -2588,9 +2674,9 @@
         share: {
           inclusive: true,
           tables: {
-            single: [ [ 0, 1 ], [ 107000, 0 ] ],
-            mfj: [ [ 0, 1 ], [ 133750, 0 ] ],
-            hoh: [ [ 0, 1 ], [ 107000, 0 ] ]
+            single: [ [ 0, 1 ], [ 110500, 0 ] ],
+            mfj: [ [ 0, 1 ], [ 138100, 0 ] ],
+            hoh: [ [ 0, 1 ], [ 110500, 0 ] ]
           }
         }
       },
@@ -2598,7 +2684,7 @@
       credits: [],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: 'One schedule for every filer: 3.75% to $82,050, 4.75% to $186,450, 5.99% above; standard deduction $11,200 / $22,400 / $16,800 and $5,250 per person and dependent for 2026 (Division of Taxation Advisory 2025-22, read). Social Security is subtracted, and up to $50,000 of pension, 401(k) and annuity income per filer, for a filer at full retirement age (the planner uses 67) when federal AGI is under $107,000 single or $133,750 joint (the 2025 limits; the pension cap of $50,000 is from the same Advisory). IRA distributions never qualify (PUB 2026-01 Retirement Income Guide, read): only the 401(k) part of the traditional draw of each filer counts, taken pro rata to the 401(k) and IRA balances of that filer, whether or not that filer still works (PUB 2026-01, Example 4). A Roth conversion follows the account it comes from: converted IRA money never qualifies, converted 401(k) money does (its taxable amount is on Form 1040 line 5b, the test of PUB 2026-01; the guide does not name Roth conversions, and its "completed rollovers" are read as the untaxed ones). The planner converts IRA money first, so a conversion counts toward the cap only once the IRAs are used up, and the draw after it is taken at the 401(k) share left by the conversion. The phase-out of the deduction and exemptions between $261,000 and $290,800, the property tax relief credit and the earned income credit are not modeled. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).',
+      notes: 'One schedule for every filer: 3.75% to $82,050, 4.75% to $186,450, 5.99% above; standard deduction $11,200 / $22,400 / $16,800 and $5,250 per person and dependent for 2026 (Division of Taxation Advisory 2025-22, read). Social Security is subtracted, and up to $50,000 of pension, 401(k) and annuity income per filer, for a filer at full retirement age (the planner uses 67) when federal AGI is under $110,500 single or $138,100 joint (Division of Taxation Advisory 2026-24, read 2026-12-25; the pension cap of $50,000 is from the same Advisory). IRA distributions never qualify (PUB 2026-01 Retirement Income Guide, read): only the 401(k) part of the traditional draw of each filer counts, taken pro rata to the 401(k) and IRA balances of that filer, whether or not that filer still works (PUB 2026-01, Example 4). A Roth conversion follows the account it comes from: converted IRA money never qualifies, converted 401(k) money does (its taxable amount is on Form 1040 line 5b, the test of PUB 2026-01; the guide does not name Roth conversions, and its "completed rollovers" are read as the untaxed ones). The planner converts IRA money first, so a conversion counts toward the cap only once the IRAs are used up, and the draw after it is taken at the 401(k) share left by the conversion. From 2027 (2026 summary of legislative changes and Advisory 2026-24, read): no age test for Social Security, 1% more on taxable income over $1,000,000 (2% in 2028, 3% from 2029), and a refundable $330 credit for each child 18 or younger that loses a fifth for each $2,875 of federal AGI over $88,500 ($3,590 over $110,640 joint). The phase-out of the deduction and exemptions between $261,000 and $290,800, the property tax relief credit and the earned income credit are not modeled. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).',
     },
     sc: {
       name: 'South Carolina',
@@ -2624,13 +2710,14 @@
         }
       },
       additions: [],
-      base: { ordinary: true, gainsIncluded: 0.56, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt' },
+      base: { ordinary: true, gainsIncluded: 0.56, gainsRate: null, gainsOnly: true, gainsDeduction: 0, socialSecurity: 'exempt' },
       standardDeduction: { single: 15000, mfj: 30000, hoh: 22500 },
       exemption: { single: 0, mfj: 0, hoh: 0 },
       exemptionPhaseOut: { kind: 'none' },
       dependentExemption: 4930,
       standardDeductionPhase: {
         kind: 'linear',
+        measure: 'federal',
         columns: {
           single: { start: 40000, end: 95000, floor: 0 },
           mfj: { start: 80000, end: 190000, floor: 0 },
@@ -2653,7 +2740,7 @@
       credits: [],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: 'From 2026 (H. 4216, Act 110, signed March 30, 2026; Department of Revenue and the bill text, read): 1.99% below $30,000 of taxable income and 5.21% above (the Department states it as 5.21% minus $966); the South Carolina income adjusted deduction replaces the federal standard deduction: $15,000 single, $22,500 head of household, $30,000 joint, reduced in proportion to income over $40,000 (range $55,000), $60,000 (range $82,500) and $80,000 (range $110,000). Later automatic rate cuts depend on revenue and are left out. Social Security is exempt. 44% of net long-term gains is deducted (statute 12-6-1150). A filer under 65 deducts up to $3,000 of retirement income; from 65 the $15,000 age deduction against any income (which absorbs the retirement deduction) applies. Dependent exemption $4,930 (2025 amount, indexed; the extra amount for a child under six and the military retirement deduction are not modeled). The earned income credit ($200 cap) is not modeled. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).',
+      notes: 'From 2026 (H. 4216, Act 110, signed March 30, 2026; Department of Revenue and the bill text, read): 1.99% below $30,000 of taxable income and 5.21% above (the Department states it as 5.21% minus $966); the South Carolina income adjusted deduction replaces the federal standard deduction: $15,000 single, $22,500 head of household, $30,000 joint, reduced in proportion to federal adjusted gross income (taxable Social Security and all gains included; DOR IL26-20, secondary) over $40,000 (range $55,000), $60,000 (range $82,500) and $80,000 (range $110,000). Later automatic rate cuts depend on revenue and are left out. Social Security is exempt. 44% of net long-term gains is deducted (statute 12-6-1150). Qualified dividends are taxed as ordinary income: the break is for net long-term capital gain as in IRC 1222, which leaves dividends out (secondary). A filer under 65 deducts up to $3,000 of retirement income; from 65 the $15,000 age deduction against any income (which absorbs the retirement deduction) applies. Dependent exemption $4,930 (2025 amount, indexed; the extra amount for a child under six and the military retirement deduction are not modeled). The earned income credit ($200 cap) is not modeled. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).',
     },
     sd: {
       name: 'South Dakota',
@@ -2811,7 +2898,7 @@
       ],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: "Flat 4.45% from 2026 (SB 60, retroactive to January 1; secondary source). No standard deduction: Utah gives a taxpayer tax credit of 6% of the federal standard deduction (2026: $16,100 single, $32,200 joint, $24,150 head of household) plus $2,111 per dependent, reduced by 1.3 cents per dollar of income over $18,213 single, $36,426 joint, $27,320 head of household (Tax Commission, 2025 thresholds; the 65-plus add-on is approximated at 6% of $2,050, and an itemizer's credit is not modeled). Taxable Social Security is included, then a credit of 4.45% of it, reduced by 2.5 cents per dollar of income over $54,000 single and $90,000 joint (Tax Commission). The separate retirement credit is only for people born in 1952 or earlier and is not modeled. Child Tax Credit (Utah Code 59-10-1047, effective 1/1/2026, primary): $1,000 nonrefundable for each child under six who is a federal Child Tax Credit child, reduced by 10 cents per dollar of modified AGI over $49,000 single or head of household and $61,000 joint (the statute does not index it). Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).",
+      notes: "Flat 4.45% from 2026 (SB 60, retroactive to January 1; secondary source). No standard deduction: Utah gives a taxpayer tax credit of 6% of the federal standard deduction (2026: $16,100 single, $32,200 joint, $24,150 head of household) plus $2,111 per dependent, reduced by 1.3 cents per dollar of income over $18,213 single, $36,426 joint, $27,320 head of household (Tax Commission, 2025 thresholds; the 65-plus add-on is approximated at 6% of $2,050, and an itemizer's credit is not modeled). Taxable Social Security is included, then a credit of 4.45% of it (the credit follows the benefits, so it is not indexed itself), reduced by 2.5 cents per dollar of income over $54,000 single and $90,000 joint (Tax Commission). The separate retirement credit is only for people born in 1952 or earlier and is not modeled. Child Tax Credit (Utah Code 59-10-1047, effective 1/1/2026, primary): $1,000 nonrefundable for each child under six who is a federal Child Tax Credit child, reduced by 10 cents per dollar of modified AGI over $49,000 single or head of household and $61,000 joint (the statute does not index it). Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).",
     },
     vt: {
       name: 'Vermont',
@@ -2825,7 +2912,7 @@
         personalExemptionIndexed: true,
         creditAmountsIndexed: false,
         creditThresholdsIndexed: false,
-        retirementExclusionIndexed: true,
+        retirementExclusionIndexed: false,
       },
       statusAs: { mfj: 'mfj', single: 'single', hoh: 'hoh', qss: 'mfj' },
       tax: {
@@ -2877,7 +2964,7 @@
       ],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: '2025 schedules (Department of Taxes, read; the 2026 ones were not found, and the figures index): 3.35% / 6.6% / 7.6% / 8.75% with limits $49,400, $119,700 and $249,700 single, $82,500, $199,450 and $304,000 joint, $66,200, $171,000 and $276,850 head of household; standard deduction $7,650 / $15,300 / $11,450, plus $1,250 at 65; exemption $5,300 per person and dependent. Social Security is fully exempt up to $55,000 of AGI single or $70,000 joint and phases to nothing at $65,000 / $80,000 (Department of Taxes, search excerpt). Up to $10,000 of pension income per filer is exempt (the planner reads its pension stream as the eligible retirement system income; the military exemption and the income conditions on the $10,000 were not confirmed). The 3%-of-income minimum above $150,000, the renter credit is not modeled. Child Tax Credit (32 V.S.A. 5830f, primary): $1,000 per child six or younger at the end of the year, refundable, reduced by $20 for each $1,000 or fraction of AGI over $125,000, taken off each child (the statute reduces the amount per child; gone at $175,000 for any number of children; not indexed). Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).',
+      notes: '2025 schedules (Department of Taxes, read; the 2026 ones were not found, and the figures index): 3.35% / 6.6% / 7.6% / 8.75% with limits $49,400, $119,700 and $249,700 single, $82,500, $199,450 and $304,000 joint, $66,200, $171,000 and $276,850 head of household; standard deduction $7,650 / $15,300 / $11,450, plus $1,250 at 65; exemption $5,300 per person and dependent. Social Security is fully exempt up to $55,000 of AGI single or $70,000 joint and phases to nothing at $65,000 / $80,000 (32 V.S.A. 5830e, limits the statute fixes and does not index, secondary). Up to $10,000 of pension income per filer is exempt (the planner reads its pension stream as the eligible retirement system income; the military exemption and the income conditions on the $10,000 were not confirmed). The 3%-of-income minimum above $150,000, the renter credit is not modeled. Child Tax Credit (32 V.S.A. 5830f, primary): $1,000 per child six or younger at the end of the year, refundable, reduced by $20 for each $1,000 or fraction of AGI over $125,000, taken off each child (the statute reduces the amount per child; gone at $175,000 for any number of children; not indexed). Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).',
     },
     va: {
       name: 'Virginia',
@@ -2908,15 +2995,19 @@
       exemptionPhaseOut: { kind: 'none' },
       dependentExemption: 930,
       standardDeductionPhase: { kind: 'none' },
-      seniorExemption: { kind: 'perSenior', age: 65, amount: 12000, phaseOut: { start: { single: 50000, mfj: 75000 }, rate: 1 } },
+      seniorExemption: { kind: 'perSenior', age: 65, amount: 12000, phaseOut: { start: { single: 50000, mfj: 75000 }, rate: 1, perReturn: true } },
       federalConformity: { standardDeduction: false, seniorDeduction: false, ageAdditional: false },
-      schedule: [],
+      schedule: [
+        { fromYear: 2027, standardDeduction: { single: 9200, mfj: 18400 } },
+        { fromYear: 2028, standardDeduction: { single: 9300, mfj: 18600 } },
+        { fromYear: 2030, standardDeduction: { single: 3000, mfj: 6000 } }
+      ],
       retirementExclusion: { kind: 'none' },
       inherited: { kind: 'ordinary' },
       credits: [],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: "Rates 2% to $3,000, 3% to $5,000, 5% to $17,000, 5.75% above; standard deduction $8,750 single and $17,500 joint through 2026; $930 per person and dependent (Department of Taxation, deductions page and 2026 estimated payment form). Social Security is exempt. Each filer 65 or older deducts up to $12,000, reduced dollar for dollar by income over $50,000 single or $75,000 joint (measured before taxable Social Security); the extra $800 age exemption, the military retirement subtraction and Virginia's low-income credit are not modeled. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).",
+      notes: "Rates 2% to $3,000, 3% to $5,000, 5% to $17,000, 5.75% above; standard deduction $8,750 single and $17,500 joint for 2026, $9,200 / $18,400 for 2027, $9,300 / $18,600 for 2028 and 2029 and, unless it is extended again, $3,000 / $6,000 from 2030 (Department of Taxation 2026 legislative summary, secondary); $930 per person and dependent (Department of Taxation, deductions page and 2026 estimated payment form). Social Security is exempt. Each filer 65 or older deducts up to $12,000, reduced dollar for dollar, once for a couple, by income over $50,000 single or $75,000 joint (measured before taxable Social Security); the extra $800 age exemption, the military retirement subtraction and Virginia's low-income credit are not modeled. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).",
     },
     wa: {
       name: 'Washington',
@@ -2935,7 +3026,7 @@
       statusAs: { mfj: 'mfj', single: 'single', hoh: 'single', qss: 'mfj' },
       tax: { kind: 'graduated', columns: { single: [[0, 0.07], [1000000, 0.099]], mfj: [[0, 0.07], [1000000, 0.099]] } },
       additions: [],
-      base: { ordinary: false, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt' },
+      base: { ordinary: false, gainsIncluded: 1, gainsRate: null, gainsOnly: true, gainsDeduction: 0, socialSecurity: 'exempt' },
       standardDeduction: { single: 278000, mfj: 278000 },
       exemption: { single: 0, mfj: 0 },
       exemptionPhaseOut: { kind: 'none' },
@@ -2943,13 +3034,16 @@
       standardDeductionPhase: { kind: 'none' },
       seniorExemption: { kind: 'none' },
       federalConformity: { standardDeduction: false, seniorDeduction: false, ageAdditional: false },
-      schedule: [],
+      schedule: [
+        { fromYear: 2028, additions: [ { kind: 'agiExcess', threshold: 1000000, rate: 0.099, indexed: false } ] },
+        { fromYear: 2030, baseYear: 2029, additions: [ { kind: 'agiExcess', threshold: 1000000, rate: 0.099, indexed: true } ] }
+      ],
       retirementExclusion: { kind: 'none' },
       inherited: { kind: 'ordinary' },
       credits: [],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: 'A tax on long-term capital gains only (real estate and retirement accounts excluded; the engine\'s gains are brokerage gains). 7% on the first $1 million above the $278,000 standard deduction (the same for a couple), 9.9% above (ESSB 5813, 2025; DOR). The standard deduction is indexed for inflation; the $1 million tier is not. No wage or retirement income tax. Inherited IRA and 401(k) distributions are not taxed (no tax on ordinary income).',
+      notes: 'A tax on long-term capital gains only (real estate, retirement accounts and dividends excluded: WAC 458-20-301, read 2026-12-25; the engine\'s gains are brokerage gains). 7% on the first $1 million above the $278,000 standard deduction (the same for a couple), 9.9% above (ESSB 5813, 2025; DOR). The standard deduction is indexed for inflation; the $1 million tier is not. From 2028 (ESSB 6346, Laws 2026 ch. 238, secondary; a court challenge is pending) 9.9% of federal adjusted gross income over $1,000,000, the same for a couple, less the gains tax already paid; the $1,000,000 indexes from 2030. No other wage or retirement income tax. Inherited IRA and 401(k) distributions are not taxed (no tax on ordinary income).',
     },
     wv: {
       name: 'West Virginia',
@@ -3013,7 +3107,7 @@
         }
       },
       additions: [],
-      base: { ordinary: true, gainsIncluded: 0.7, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt' },
+      base: { ordinary: true, gainsIncluded: 0.7, gainsRate: null, gainsOnly: true, gainsDeduction: 0, socialSecurity: 'exempt' },
       standardDeduction: { single: 13560, mfj: 25110 },
       exemption: { single: 700, mfj: 1400 },
       exemptionPhaseOut: { kind: 'none' },
@@ -3029,8 +3123,9 @@
         kind: 'perPerson',
         pensionMinAge: 67,
         traditionalMinAge: 67,
+        sharedCap: 'sum',
         applies: { pension: true, traditional: true },
-        tiers: [ [ 0, 24000 ] ],
+        tiers: [ [ 67, 24000 ] ],
         reducedBy: 'none',
         share: null
       },
@@ -3038,7 +3133,7 @@
       credits: [],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: '2025 schedule (Form 1 instructions, read): 3.5% to $14,680 and 4.4% to $50,480 single, 3.5% to $19,580 and 4.4% to $67,300 joint, 5.3% to $323,290 / $431,060, 7.65% above (the 2026 limits were not found). The standard deduction slides down with income from $13,560 single and $25,110 joint; the planner approximates the sliding scale with a straight line (within about 5% of the printed table). Exemption $700 per person and dependent, $250 more at 65. 30% of net long-term gains is excluded. Social Security is exempt. A filer 67 or older subtracts up to $24,000 of retirement income (new for 2025; Form 1 instructions, read); the older $5,000 subtraction is covered by it. The homestead credit and the earned income credit are not modeled. Inherited IRA and 401(k) distributions share your own retirement exclusion, on your own age.',
+      notes: '2025 schedule (Form 1 instructions, read): 3.5% to $14,680 and 4.4% to $50,480 single, 3.5% to $19,580 and 4.4% to $67,300 joint, 5.3% to $323,290 / $431,060, 7.65% above (the 2026 limits were not found). The standard deduction slides down with income from $13,560 single and $25,110 joint; the planner approximates the sliding scale with a straight line (within about 5% of the printed table). Exemption $700 per person and dependent, $250 more at 65. 30% of net long-term gains is excluded. Qualified dividends are taxed as ordinary income: the break is for net long-term capital gain as in IRC 1222, which leaves dividends out (federal Schedule D line 15, secondary). Social Security is exempt. A filer 67 or older subtracts up to $24,000 of retirement income, and a couple both 67 or older up to $48,000 together, whoever received it (Wis. Stat. 71.05(6)(b)54m; new for 2025; Form 1 instructions, read; the shared limit secondary); the older $5,000 subtraction is covered by it. The homestead credit and the earned income credit are not modeled. Inherited IRA and 401(k) distributions share your own retirement exclusion, on your own age.',
     },
     wy: {
       name: 'Wyoming',
@@ -3121,7 +3216,7 @@
         }
       },
       additions: [],
-      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt' },
+      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, spouses: { deductions: 'any' }, socialSecurity: 'exempt' },
       standardDeduction: { single: 15000, mfj: 30000, hoh: 22500 },
       exemption: { single: 0, mfj: 0, hoh: 0 },
       exemptionPhaseOut: { kind: 'none' },
@@ -3134,19 +3229,10 @@
       ],
       retirementExclusion: { kind: 'none' },
       inherited: { kind: 'ordinary' },
-      credits: [
-        {
-          kind: 'childCredit',
-          label: 'Child tax credit',
-          refundable: true,
-          tiers: [ [ 5, 420 ] ],
-          maxChildren: 3,
-          phaseOut: { start: { single: 160000, mfj: 240000, hoh: 160000, qss: 160000 }, measure: 'stateAgi', width: 1000, per: 20 }
-        }
-      ],
+      credits: [],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: 'Seven brackets, 4% to 10.75% (4% to $10,000, 6% to $40,000, 6.5% to $60,000, 8.5% to $250,000, 9.25% to $500,000, 9.75% to $1,000,000; the 2025 rate schedule on the Office of Tax and Revenue page, read; same for every filing status, not indexed). Standard deduction (D.C. Code sec. 47-1801.04(4)(A)(v) and (3A)): for 2026 to 2029 the District basic amount, $15,000 single, $22,500 head of household and $30,000 joint for 2025, raised by the District cost-of-living adjustment from 2026 (not yet published when read, so the 2025 amounts stand for 2026 and the plan index carries them on), plus the federal 65+ add-on (IRC 63(c)(3)) and the senior deduction (allowed for years after 2025 by sec. 47-1803.04(e)(6); (d)(9) disallowed it before 2026); from 2030 the federal standard deduction (the schedule). No personal exemptions. Social Security is exempt; capital gains are ordinary income; the old $3,000 exclusion for District and federal pensions at 62 was repealed (so no pension exclusion is modeled). Child tax credit (D.C. Code sec. 47-1806.17, read 2026-11-16): $420 for each child under 6, at most three, refundable, reduced by $20 per $1,000 (or fraction) of AGI over $160,000 (single, head of household, qualifying widow(er)) or $240,000 (joint), all indexed from 2026 by the District cost-of-living adjustment (the planner applies its plan index). The $1,000 credit for children under 18 that the Council passed in 2025 is not in the Code as read (Congress disapproved the act that carried it; see the Council for later changes). Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir). Not modeled: the earned income credit, the Schedule H property tax credit, the Keep Child Care Affordable credit, and the rounding of the District cost-of-living adjustment. Primary sources (read 2026-11-16): D.C. Code secs. 47-1806.03(a)(11) (rates, which match), 47-1806.17 (the child tax credit), 47-1801.04 and 47-1803.04.',
+      notes: 'Seven brackets, 4% to 10.75% (4% to $10,000, 6% to $40,000, 6.5% to $60,000, 8.5% to $250,000, 9.25% to $500,000, 9.75% to $1,000,000; the 2025 rate schedule on the Office of Tax and Revenue page, read; same for every filing status, not indexed). Standard deduction (D.C. Code sec. 47-1801.04(4)(A)(v) and (3A)): for 2026 to 2029 the District basic amount, $15,000 single, $22,500 head of household and $30,000 joint for 2025, raised by the District cost-of-living adjustment from 2026 (not yet published when read, so the 2025 amounts stand for 2026 and the plan index carries them on), plus the federal 65+ add-on (IRC 63(c)(3)) and the senior deduction (allowed for years after 2025 by sec. 47-1803.04(e)(6); (d)(9) disallowed it before 2026); from 2030 the federal standard deduction (the schedule). No personal exemptions. Social Security is exempt; capital gains are ordinary income; the old $3,000 exclusion for District and federal pensions at 62 was repealed (so no pension exclusion is modeled). No child credit is modeled: the $420 credit for children under 6 (D.C. Code sec. 47-1806.17) was repealed by D.C. Law 26-55 (secondary), and whether the temporary $1,000 credit for children under 18 (D.C. Law 26-89) reaches 2026 returns was not confirmed (Congress passed a resolution against it, and the act was temporary). Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir). Not modeled: the earned income credit, the Schedule H property tax credit, the Keep Child Care Affordable credit, and the rounding of the District cost-of-living adjustment. Primary sources (read 2026-11-16): D.C. Code secs. 47-1806.03(a)(11) (rates, which match), 47-1806.17 (the child tax credit), 47-1801.04 and 47-1803.04. A couple is taxed separately on the same return (D-40 Schedule S, Calculation J: each spouse\'s own income on the same table, the deduction divided as they wish) when that costs less; interest, dividends and gains half each (Office of Tax and Revenue booklets, search excerpts: secondary).',
     },
   };
   // STATE_RULES:end

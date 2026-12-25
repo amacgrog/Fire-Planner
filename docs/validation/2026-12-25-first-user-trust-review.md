@@ -126,7 +126,7 @@ with a mouse or a phone.
 10. Smaller: the itemized deduction limit (R), Roth conversions after a down year, withdrawals required past 100.
 
 **3. Labels and wording**
-1. "Today's dollars" balances 1.2% to 2.5% high, depending on the price date meant (a convention to settle, not a clear error); "Investable at retirement" is a year late; "Estimated early retirement age" a year or two early;
+1. "Today's dollars" balances 1.2% to 2.5% high, depending on the price date meant (settled by the owner on 2026-12-25: end-of-year prices; done in V295 / Canada V142); "Investable at retirement" is a year late; "Estimated early retirement age" a year or two early;
    "last through" gives Partner A's age unnamed; "every 1928-2025 starting year" is 41 of them in the example (R).
 2. The nest egg leaves out Social Security and income tax (a recorded choice) without saying so.
 3. Stale text: spousal benefits "not modeled" (R), "autosaved" on a first visit, the "Get started" spending tip.
@@ -202,13 +202,14 @@ Applied to the 44 (dollar figures are the auditors' highest, not typical):
   South Carolina $688, Arkansas $585; the same fix covers the smaller Wisconsin, New Mexico, Montana and Arizona cases); Maryland 401(k)
   withdrawals from 65 ($3,200 a person without Social Security, $1,320 with $24,000 of it; `employerPlanOnly` exists), senior credit ($1,757) and exemption phase-out ($540); Georgia
   investment income in the retirement exclusion ($2,900); the 65+ deductions of Montana ($656 a couple) and Alabama ($600 a couple).
-- **Leave out, and say so in the state's note: needs its own calculation.** Nebraska's cap at the federal tax ($2,840), New Jersey's other
+- **Leave out, and say so in the state's note: needs its own calculation.** New Jersey's other
   retirement income exclusion ($1,700), Minnesota's marriage credit ($1,894 maximum), Colorado's add-back above $300,000 ($1,474, already
   noted), Montana's unused deduction against gains ($966), Wisconsin's married-couple and property tax credits ($780), and the health
   premium subtractions (Wisconsin $670, Idaho $516). Vermont's private pensions ($760) fall under the recorded decision not to tell public
   pensions from private ones.
-- **Open, owner's call:** each spouse taxed separately on one return (District of Columbia $2,725, Delaware $1,016). It needs a new
-  calculation, but one calculation would serve both and the smaller Arkansas, Mississippi, Missouri and Kentucky cases.
+- **Decided by the owner on 2026-12-25, after this review:** each spouse taxed separately on one return is built, as one calculation for
+  the District of Columbia ($2,725), Delaware ($1,016), Arkansas, Mississippi, Missouri and Kentucky; Nebraska's cap at the federal tax ($2,840),
+  first listed under "Leave out", is built too; and balances in "today's dollars" use end-of-year prices.
 - **Leave out: under $500** and not covered above.
 
 Most state sites refuse automated reading, so many of these rest on search excerpts or another program's code; read the official form before

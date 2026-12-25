@@ -141,7 +141,9 @@ not for survivor benefits (GN 00204.035).
   ages, 62, and the marriage gate: paid in year y only when `marriedAtYear(ctx, y - 1)` (every year under `mfj`, from the year
   after the wedding year of "start single, then marry", never for two single filers). Deemed filing applies to everyone: anyone
   born before 1954 is past 70 in 2026.
-- **How much** (`spousalExcessYearly`): `(0.5 * other - own) * 12 * ssSpousalFactor(fra, x) * factor * paid` from x, with
+- **How much** (`spousalExcessYearly`): `spousalExcessMonthly` is `0.5 * other - own * f`, `f` the own delayed credits (a claim after full
+  retirement age; 1 at or before it, so an early claim's cut adds nothing): the spouse's benefit is reduced by the whole own benefit (42 U.S.C.
+  402(k)(3)(A); V282, it came off the PIA before). Yearly: `(0.5 * other - own) * 12 * ssSpousalFactor(fra, x) * factor * paid` from x, with
   `ssSpousalFactor` counted in units of 1/3600 (25 and 15 a month; 62 with an FRA of 67 is `2340 / 3600`) and 1 from full
   retirement age on. The benefit cut applies.
 - **Where.** Living years only: A's and B's slots through `paidBenefitYearly` (the year loop's stage, the Sankey, the cliff

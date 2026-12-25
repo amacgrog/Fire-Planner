@@ -119,7 +119,7 @@ async function run(browser, file) {
   // --- Dashboard tiles
   const tiles = await page.$$eval('.metrics-primary .metric .kicker', (n) => n.map((x) => x.textContent.trim()));
   check(tiles.length === 3, 'three primary tiles (got ' + tiles.length + ')');
-  check(/Investable at retirement/.test(tiles[0]) && /Nest egg for your retirement/i.test(tiles[1]) && /last through/i.test(tiles[2]), 'primary tile order: ' + tiles.join(' | '));
+  check(/Investable at retirement/.test(tiles[0]) && /Nest egg for your retirement/i.test(tiles[1]) && /last through|run out at/i.test(tiles[2]), 'primary tile order: ' + tiles.join(' | '));
   check(!!(await page.$('#moreResultsCard #fiNumber')) && !(await page.$('#moreResultsCard #fireNumber')), "today's nest egg is in More results, the retirement one is not");
   check(!!(await page.$('#moreResultsCard #dashHistSuccess')), 'Historical success moved into More results');
   check(await page.locator('#fireNumber').isVisible(), 'the retirement nest egg is visible without opening More results');

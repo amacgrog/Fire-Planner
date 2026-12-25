@@ -126,14 +126,21 @@ import { basePayAt } from './income-changes.js';
   // spec 5.4): half the other's PIA less p's own (POMS RS 00615.020: the full own benefit comes off the full spouse's benefit),
   // or 0. Both PIAs must be known: the other's amount entered at full retirement age and above 0, p's at full retirement age or
   // 0 (no own benefit, in either basis). So a plan in the start-age basis never has one.
-  function spousalExcessMonthly(inputs, p) {
+  // A lower earner who claims after full retirement age has the delayed credits in their own benefit, and the spouse's benefit is
+  // reduced by that whole benefit (42 U.S.C. 402(k)(3)(A), 402(w)): the credits come off the excess too. An early claim's cut
+  // does not add to it.
+  function spousalExcessMonthly(ctx, p) {
+    const inputs = ctx.inputs;
     if (inputs.singlePerson || (p === 'A' ? inputs.ssBenefitBasisB : inputs.ssBenefitBasisA) !== 'pia') return 0;
     const worker = p === 'A' ? inputs.ssMonthlyB : inputs.ssMonthlyA,
       own = p === 'A' ? inputs.ssMonthlyA : inputs.ssMonthlyB;
     if (!(worker > 0)) return 0;
     if (own > 0 && (p === 'A' ? inputs.ssBenefitBasisA : inputs.ssBenefitBasisB) !== 'pia') return 0;
     const e = 0.5 * worker - (own > 0 ? own : 0);
-    return e > 0 ? e : 0;
+    if (!(e > 0)) return 0;
+    if (!(own > 0)) return e;
+    const f = ssOwnFactor(ctx, p);
+    return f <= 1 ? e : Math.max(0, 0.5 * worker - own * f);
   }
   // The first projection year the spousal benefit can be paid (20 CFR 404.330(a)(1): a marriage of at least a year, read in whole
   // years as marriedAtYear(ctx, y - 1)): every year for a married couple, the year after the wedding year of "start single, then
@@ -147,7 +154,7 @@ import { basePayAt } from './income-changes.js';
   // partner's filing age moved to p's ages, 62 and the marriage gate. A number, so the year loop allocates nothing.
   export function spousalStartAge(ctx, p) {
     const inputs = ctx.inputs;
-    if (spousalExcessMonthly(inputs, p) === 0) return Infinity;
+    if (spousalExcessMonthly(ctx, p) === 0) return Infinity;
     const ageP = p === 'A' ? inputs.ageA : inputs.ageB,
       ageW = p === 'A' ? inputs.ageB : inputs.ageA;
     return Math.max(ssFactorAge(ctx, p), ageP + (ssFactorAge(ctx, p === 'A' ? 'B' : 'A') - ageW), 62, ageP + spousalGateYear(inputs));
@@ -158,7 +165,7 @@ import { basePayAt } from './income-changes.js';
     const x = spousalStartAge(ctx, p);
     if (!(a >= x)) return 0;
     const inputs = ctx.inputs;
-    return spousalExcessMonthly(inputs, p) * 12 * ssSpousalFactor(ssFullRetirementAgeMonths(ctx.taxYear - (p === 'A' ? inputs.ageA : inputs.ageB)), x) * factor * paid;
+    return spousalExcessMonthly(ctx, p) * 12 * ssSpousalFactor(ssFullRetirementAgeMonths(ctx.taxYear - (p === 'A' ? inputs.ageA : inputs.ageB)), x) * factor * paid;
   }
   // The spousal excess as the sidebar's check line and the tests read it: { x, monthly } (the start age and the reduced monthly
   // excess, today's dollars), or null. Allocates: not for the year loop.
@@ -166,7 +173,7 @@ import { basePayAt } from './income-changes.js';
     const x = spousalStartAge(ctx, p);
     if (x === Infinity) return null;
     const inputs = ctx.inputs;
-    return { x, monthly: spousalExcessMonthly(inputs, p) * ssSpousalFactor(ssFullRetirementAgeMonths(ctx.taxYear - (p === 'A' ? inputs.ageA : inputs.ageB)), x) };
+    return { x, monthly: spousalExcessMonthly(ctx, p) * ssSpousalFactor(ssFullRetirementAgeMonths(ctx.taxYear - (p === 'A' ? inputs.ageA : inputs.ageB)), x) };
   }
   // The benefit a living partner `p` is paid in the year they are `a`, outside a survivor period: their own benefit; for a couple
   // plus any spousal excess (SS PR 5), added only when the bases allow one, so every other couple gets exactly ownBenefitYearly;
@@ -176,7 +183,7 @@ import { basePayAt } from './income-changes.js';
   export function paidBenefitYearly(ctx, p, a, factor, paid) {
     const own = ownBenefitYearly(ctx, p, a, factor, paid),
       inputs = ctx.inputs;
-    if (!inputs.singlePerson) return spousalExcessMonthly(inputs, p) > 0 ? own + spousalExcessYearly(ctx, p, a, factor, paid) : own;
+    if (!inputs.singlePerson) return spousalExcessMonthly(ctx, p) > 0 ? own + spousalExcessYearly(ctx, p, a, factor, paid) : own;
     if (p !== 'A' || inputs.ssWidowed !== true) return own;
     return Math.max(own, a >= ssSurvivorStartResolved(ctx) ? widowedSurvivorYearly(ctx) * factor * paid : 0);
   }
@@ -300,7 +307,7 @@ import { basePayAt } from './income-changes.js';
       age = p === 'A' ? inputs.ageA : inputs.ageB;
     const amount = p === 'A' ? inputs.ssMonthlyA : inputs.ssMonthlyB,
       // A spouse with no own benefit still files for the spousal excess (SS PR 5), so the age is a choice when one is possible.
-      spousal = spousalExcessMonthly(inputs, p) > 0 && spousalGateYear(inputs) !== Infinity;
+      spousal = spousalExcessMonthly(ctx, p) > 0 && spousalGateYear(inputs) !== Infinity;
     let fixed = null;
     if (!(amount > 0) && !spousal) fixed = 'none';
     else if ((p === 'A' ? inputs.ssCollectingA : inputs.ssCollectingB) === true && start <= age) fixed = 'collecting';

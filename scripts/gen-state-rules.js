@@ -44,6 +44,10 @@ function baseText(b) {
   parts.push(b.gainsIncluded === 1 ? 'gains in full' : `gains ${pct(b.gainsIncluded)} included`);
   if (b.gainsRate !== null) parts.push(Array.isArray(b.gainsRate) ? `gains taxed at a rate per bracket (${b.gainsRate.map((x) => pct(x)).join(' / ')})` : `gains taxed separately at ${pct(b.gainsRate)}`);
   if (b.gainsDeduction > 0) parts.push(`${money(b.gainsDeduction)} gains exclusion`);
+  if (b.gainsOnly) parts.push('qualified dividends as ordinary income');
+  if (b.taxedContributions) parts.push('taxes contributions to ' + [['plan401k', 'a 401(k)'], ['ira', 'a traditional IRA'], ['selfEmployed', 'a self-employed plan']].filter(([k]) => b.taxedContributions[k]).map(([, t]) => t).join(', '));
+  if (b.spouses) parts.push('a couple taxed separately on one return when that costs less');
+  if (b.federalTaxCap) parts.push('tax capped at the federal income tax');
   const ss = b.socialSecurity;
   const ssText = {
     agiTested: () => `Social Security exempt below an AGI, else ${pct(ss.taxedShareOfBenefits)} of benefits taxed`,
@@ -59,9 +63,9 @@ function exclusionText(e) {
   switch (e.kind) {
     case 'none': return 'none';
     case 'perPerson': {
-      const buckets = [e.applies.pension ? `pension from ${e.pensionMinAge}` : '', e.applies.traditional ? (e.applies.employerPlanOnly ? `401(k) withdrawals (not IRA) from ${e.traditionalMinAge}` : `traditional withdrawals from ${e.traditionalMinAge}`) : '', e.applies.employerPlanAfterRetirement ? '401(k) money drawn after retirement at any age' : '', e.applies.conversionExempt ? 'Roth conversions at any age' : ''].filter(Boolean).join(', ');
-      const caps = e.tiers.map(([age, cap]) => (cap === null ? `no limit from ${age}` : `${money(cap)} from ${age}`)).join(', ');
-      const extras = [e.reducedBy === 'none' ? '' : `reduced by ${e.reducedBy === 'benefitsReceived' ? 'all benefits received' : 'the Social Security subtraction'}`, e.share ? 'times an AGI share' : ''].filter(Boolean).join(', ');
+      const buckets = [e.applies.pension ? `pension from ${e.pensionMinAge}` : '', e.applies.traditional ? (e.applies.employerPlanOnly ? `401(k) withdrawals (not IRA) from ${e.traditionalMinAge}` : `traditional withdrawals from ${e.traditionalMinAge}`) : '', e.applies.employerPlanAfterRetirement ? '401(k) money drawn after retirement at any age' : '', e.applies.conversionExempt ? 'Roth conversions at any age' : '', e.applies.investment ? 'interest, dividends and gains (half to each filer)' : '', e.employerPlanMinAge ? `401(k) money from ${e.employerPlanMinAge}` : ''].filter(Boolean).join(', ');
+      const caps = e.tiers.map(([age, cap]) => (cap === null ? `no limit from ${age}` : `${typeof cap === 'number' ? money(cap) : Object.entries(cap).map(([k, v]) => k + ' ' + money(v)).join(' / ')} from ${age}`)).join(', ');
+      const extras = [e.reducedBy === 'none' ? '' : `reduced by ${e.reducedBy === 'benefitsReceived' ? 'all benefits received' : 'the Social Security subtraction'}`, e.share ? 'times an AGI share' : '', e.traditionalCap ? `withdrawals to ${money(e.traditionalCap)}` : '', e.sharedCap === 'return' ? 'one cap for the return' : e.sharedCap === 'sum' ? 'the filers share their caps' : ''].filter(Boolean).join(', ');
       return `per filer: ${buckets}; cap ${caps}${extras ? '; ' + extras : ''}`;
     }
     case 'agiPhasedShare': return 'all, phased out by AGI (step table)';
@@ -81,7 +85,7 @@ function indexingText(ix, long) {
 }
 function additionsText(list) {
   if (!list.length) return 'none';
-  return list.map((a) => (a.kind === 'threshold' ? `${pct(a.rate)} over ${typeof a.threshold === 'number' ? money(a.threshold) : Object.entries(a.threshold).map(([k, v]) => k + ' ' + money(v)).join(' / ')}${a.indexed ? '' : ' (fixed)'}` : a.kind === 'agiStep' ? a.label : a.kind === 'benefitRecapture' ? `benefit recapture from ${money(a.agiStart)} AGI` : a.kind === 'thresholdAmount' ? `${money(a.amount)} once over ${typeof a.threshold === 'number' ? money(a.threshold) : Object.entries(a.threshold).map(([k, v]) => k + ' ' + money(v)).join(' / ')}${a.indexed ? '' : ' (fixed)'}` : a.kind)).join('; ');
+  return list.map((a) => (a.kind === 'threshold' ? `${pct(a.rate)} over ${typeof a.threshold === 'number' ? money(a.threshold) : Object.entries(a.threshold).map(([k, v]) => k + ' ' + money(v)).join(' / ')}${a.indexed ? '' : ' (fixed)'}` : a.kind === 'agiExcess' ? `${pct(a.rate)} of federal AGI over ${money(a.threshold)}${a.indexed ? '' : ' (fixed)'}, less the tax so far` : a.kind === 'agiStep' ? a.label : a.kind === 'benefitRecapture' ? `benefit recapture from ${money(a.agiStart)} AGI` : a.kind === 'thresholdAmount' ? `${money(a.amount)} once over ${typeof a.threshold === 'number' ? money(a.threshold) : Object.entries(a.threshold).map(([k, v]) => k + ' ' + money(v)).join(' / ')}${a.indexed ? '' : ' (fixed)'}` : a.kind)).join('; ');
 }
 function deductionText(r) {
   const col = (k) => {
@@ -89,7 +93,7 @@ function deductionText(r) {
     return s || e ? `${money(s)}${e ? ' + ' + money(e) + ' exemption' : ''}` : '0';
   };
   const conf = r.federalConformity.standardDeduction ? 'federal standard deduction' : '';
-  const extras = [conf, r.standardDeductionPhase.kind === 'none' ? '' : 'phased by AGI', r.seniorExemption.kind === 'none' ? '' : 'senior exemption', r.schedule.length ? 'scheduled changes ' + r.schedule.map((s) => s.fromYear).join(', ') : '', r.federalTaxSubtraction === 'none' ? '' : 'federal income tax deducted', r.localTax === 'notModeled' ? '' : `local tax ${pct(r.localTax.rate)}`].filter(Boolean);
+  const extras = [conf, r.standardDeductionPhase.kind === 'none' ? '' : 'phased by AGI', r.seniorExemption.kind === 'none' ? '' : r.seniorExemption.kind === 'alternative' ? `or, from ${r.seniorExemption.age}, a deduction from all income` : 'senior exemption', r.schedule.length ? 'scheduled changes ' + r.schedule.map((s) => s.fromYear).join(', ') : '', r.federalTaxSubtraction === 'none' ? '' : 'federal income tax deducted', r.localTax === 'notModeled' ? '' : `local tax ${pct(r.localTax.rate)}`].filter(Boolean);
   return Object.keys(r.standardDeduction).map((k) => `${k} ${col(k)}`).join(', ') + (extras.length ? ' (' + extras.join('; ') + ')' : '');
 }
 function sourceText(r) {
