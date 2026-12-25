@@ -18,8 +18,8 @@ npm ci
 npm run build
 ```
 
-`npm run build` writes `dist/Planner_US.html`, `dist/Planner_Canada.html` and a landing page, `dist/index.html`.
-Open any of them in a browser; each planner is one self-contained file. `npm run dev` rebuilds on every save.
+`npm run build` writes `dist/Planner_US.html`, `dist/Planner_Canada.html`, the help, `dist/Help.html`, and a landing page,
+`dist/index.html`. Open any of them in a browser; each is one self-contained file. Keep the help beside the planner so its Help links work. `npm run dev` rebuilds on every save.
 
 Your inputs autosave to the browser's local storage, per site or file location, so the hosted page and a local copy
 keep separate data; use scenario export and import to move a plan between copies.
@@ -218,6 +218,10 @@ keep separate data; use scenario export and import to move a plan between copies
 - Results wait for a pause in the input: a dragged slider redraws once it is still for 150 ms, a typed number 400 ms
   after the last keystroke (at once on Enter, Tab or releasing the slider), so typing 120000 does not redraw per digit.
 - Light and dark mode, a mobile layout (the dashboard, with an "Edit inputs" button that opens the section grid and an "Explore" button beside it that opens the goals, the tools and the other result cards), no Chrome password/card bar over the keyboard on Android, and keyboard and screen-reader support.
+- Help (US V303 / Canada V147): one offline file, `Help.html`, beside the planners, opened from the top bar, from each input
+  section and from the landing page. It explains every feature and input, has a page for each strategy with the planner's own example, a
+  glossary, every formula with worked examples, the sources, what has been checked and what has not. It has a search and works on
+  a phone.
 - In-page MCP tools (`read_fire_projection`, `update_fire_assumptions`) for reading and changing the projection
   programmatically.
 

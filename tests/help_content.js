@@ -1,0 +1,53 @@
+// The help (docs/help/, built into dist/Help.html): nothing in it may be broken, missing or out of step with the planners.
+//   node tests/help_content.js
+// It fails when a link leads nowhere, a quoted button name is not on the page, a worked example's hand figure and the planner's answer
+// differ, a claim about an example plan is untrue, a register row has no plain text, a new input, list, control or result card is on no
+// help page (list its id in the `covers` line of the page that explains it), an abbreviation is not in the glossary, or Help.html loads
+// anything from outside. `npm test` runs it after the build.
+const fs = require('fs');
+const path = require('path');
+const { buildHelp } = require('../scripts/lib/help/index.js');
+const { abbreviations } = require('../scripts/lib/help/abbreviations.js');
+const { readPage } = require('../scripts/lib/help/markup.js');
+
+const ROOT = path.resolve(__dirname, '..');
+const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+// Controls that need no line of their own, with the reason.
+const NO_ENTRY = [[/^wizard/, 'the set-up window repeats the sidebar\'s boxes: page "start"']];
+// Capitals that are no term: codes, names spelled out where they stand, and words in capitals.
+const NOT_TERMS = new Set('AL FL KS SC TN WY BC PEI NYU README'.split(' '));
+
+(async () => {
+  const { model, html } = await buildHelp();
+  const errors = [...model.problems];
+  const excused = (id) => NO_ENTRY.some(([re]) => re.test(id));
+  for (const country of ['us', 'canada']) {
+    const has = (id) => model.covers[country].has(id) || (country === 'canada' && model.covers.us.has(id));
+    const wanted = new Set();
+    for (const g of model.groups[country]) for (const item of g.items) for (const id of item.list ? [`list:${item.list}`] : item.ids ?? []) wanted.add(id);
+    for (const c of model.controls[country]) wanted.add(c.id);
+    for (const id of wanted) if (!has(id) && !excused(id)) errors.push(`${country}: ${id} is on no help page (add it to a page's covers line)`);
+  }
+  const cards = [...read('src/shared/ui/layout/card-layout.js').matchAll(/\{ id: '(\w+Card)', title:/g)].map((m) => m[1]);
+  if (cards.length < 10) errors.push('the result cards could not be read from card-layout.js');
+  for (const id of cards) if (!model.covers.us.has(id)) errors.push(`the result card ${id} is on no help page`);
+  for (const m of read('src/shared/ui/layout/help-links.js').matchAll(/: '([a-z0-9-]+)'/g)) if (!model.pages.some((p) => p.id === m[1])) errors.push(`help-links.js names the page ${m[1]}, which does not exist`);
+  for (const f of ['src/us/index.html', 'src/canada/index.html']) for (const m of read(f).matchAll(/Help\.html#([\w/-]+)/g)) if (!html.includes(` id="${m[1]}"`)) errors.push(`${f} links to Help.html#${m[1]}, which does not exist`);
+
+  const known = new Set(model.glossary.flatMap((g) => `${g.term} ${g.full ?? ''}`.split(/[\s/,()]+/)).concat(model.glossary.map((g) => g.term)));
+  for (const country of ['us', 'canada']) {
+    for (const [word, n] of abbreviations(readPage(ROOT, country), model.dyn[country])) {
+      if (!known.has(word) && !NOT_TERMS.has(word) && !/^V\d+$/.test(word)) errors.push(`${country}: ${word} (${n} times on the page) is not in docs/help/glossary.md`);
+    }
+  }
+
+  if (/<(?:script|link|img|iframe)[^>]*(?:src|href)=["']?(?!data:)https?:/i.test(html) || /@import|url\(["']?https?:/i.test(html)) errors.push('Help.html loads something from outside');
+  if (fs.readFileSync(path.join(ROOT, 'dist', 'Help.html'), 'utf8') !== html) errors.push('dist/Help.html is not the current help (run npm run build)');
+
+  if (errors.length) {
+    console.error(errors.join('\n'));
+    console.error(`help content: ${errors.length} problems`);
+    process.exit(1);
+  }
+  console.log(`help content OK: ${model.pages.length} pages, ${model.glossary.length} terms, ${model.formulas.length} formulas, ${model.gaps.length} marked gaps`);
+})().catch((e) => { console.error(e); process.exit(1); });

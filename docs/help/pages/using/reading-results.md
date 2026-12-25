@@ -1,0 +1,50 @@
+---
+title: Reading your results
+summary: The verdict, the figures under it, the suggestions, and what each one means.
+related: start charts f-results trust more-cards
+covers: planVerdict exampleEnterBtn exampleRightBtn movesCard goalsEditBtn guidanceCard reviewEstimatesBtn guidanceMoreBtn unusualAssumptionsBanner moreResultsCard planStatusBar goalsDialog goalsCloseBtn movePreviewBanner movePreviewKeepBtn movePreviewRevertBtn reviewNavNext reviewNavClose unusualToastBtn unusualToastClose
+---
+## The verdict
+
+The card at the top gives your plan one word.
+
+| Word | What it means |
+|---|---|
+| [[Comfortable]] | Your money lasts to the end of the plan, with room to spend at least 10% more, and the plan held up in at least 80% of past markets. |
+| [[Tight]] | Your money lasts, but one of those is missing. Or the plan ends with debt, or lasts only by spending the value of your home. |
+| [[Short]] | Your money runs out before the end of the plan. |
+
+If you turned on [spending guardrails](guardrails), the planner looks at how deep they cut your spending instead of at the room.
+
+**You could spend about $X more a year** is your room: how much you could add to your spending every year, in today's dollars, and still reach the end. If the plan runs out, the sentence says how much to cut. Hover over the figure, or tap it, for a gauge.
+
+**Held up in … of past starting years** replays your plan through real history. It starts once in 1928, once in 1929, and so on. Press [[see the bad ones]] to look at the years that failed. This line matters as much as the word: the main projection assumes the same return every year, and real markets don't do that.
+
+## The figures below it
+
+- [[Investable at retirement]]: savings you can spend, without your home, in the year you retire. For a couple, the year you have both retired.
+- [[Nest egg for your retirement]]: a rule of thumb. It is your yearly costs divided by a withdrawal rate (4% means 25 times), plus what you still owe on loans. It leaves out taxes, Social Security and pensions. The verdict is the fuller test, so don't worry if you are “15% funded” and still Comfortable.
+- [[Investments last through]]: the age your savings reach. Green means to the end.
+- [[More results]] adds net worth, the nest egg for today's lifestyle, your bonds at retirement, the earliest retirement age the planner estimates, and the success rate in past markets.
+
+On a phone, tap a figure to see its details.
+
+## Your goals and their answers
+
+Press [[Pick your goals]] and choose from seven questions, such as [[When can I retire?]] or [[Should I do Roth conversions?]] Each gets a short answer from your own plan, with a link to the setting behind it.
+
+## Suggestions to try
+
+When the verdict is Tight or Short, the planner tests up to four changes, such as retiring later or spending less, and shows what each did. [[Try]] previews one. A bar then asks you to [[Keep]] it or [[Revert]].
+
+These are tests on your own numbers, not advice. Many of them, such as working longer, are choices only you can weigh.
+
+## What still needs your attention
+
+- **Still example values** names boxes that hold the example's numbers. [[Enter yours]] takes you to them. [[They are right]] clears the line if they happen to match.
+- [[Fill these in next]] lists what is missing or guessed, most important first.
+- [[Worth a second look]] points at inputs that are unusual, such as a very high return. They may be right. It only asks.
+
+## The bar that follows you
+
+When the verdict has scrolled away, a thin bar keeps it in view. Click it to go back up.

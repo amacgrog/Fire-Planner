@@ -1,0 +1,32 @@
+---
+title: Property and vehicles
+summary: A second home, land, a boat or a car, with what it costs to keep and when you sell it.
+related: housing loans income
+---
+Open [[Assets]], then [[Other assets]], and press [[Add an asset]]. This is in the US planner only.
+
+## What to enter
+
+- Choose [[Property]] or [[Vehicle]].
+- Tick [[I own it now]] and enter its value, or enter the age you'll buy it and the price.
+- [[Yearly carrying cost]]: tax, insurance and upkeep.
+- [[Growth above inflation, %/yr]] for property. For a vehicle, [[Depreciation, %/yr]].
+- [[Sell at Partner A age]], or leave it blank to keep it.
+
+To buy with a loan, first add the loan under **Spending**, then pick it in [[Paid with]]. The loan then starts and ends with the asset.
+
+## What it changes
+
+The value counts in your net worth, never in your investable savings. When you sell property, the gain over what you paid is taxed as a long-term gain. Selling a vehicle isn't taxed.
+
+## Common mistakes
+
+- **Adding your main home here.** It has [its own section](housing).
+- **Forgetting the rent it earns.** Add that as an [income stream](income).
+- **Leaving out [[What you paid]].** The planner needs it to work out the taxable gain.
+
+::: note
+A car you replace every ten years is simpler as a repeating [one-time expense](spending).
+:::
+
+::: inputs group="Other assets" /

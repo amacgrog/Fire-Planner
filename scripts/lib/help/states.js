@@ -1,0 +1,56 @@
+// One help page per state, written from the planner's rule table (STATE_RULES): what is taxed, the rates, the exclusions, the source.
+const { table, escapeHtml: h } = require('./markdown');
+const { usd, pct } = require('./figures');
+
+const COLUMN = { mfj: 'joint', single: 'single', hoh: 'head of household' };
+const amounts = (v) => (typeof v === 'number' ? usd(v) : Object.entries(v).map(([k, x]) => `${usd(x)} ${COLUMN[k] ?? k}`).join(', '));
+const list = (parts) => `<ul>${parts.map((p) => `<li>${p}</li>`).join('')}</ul>`;
+
+function social(ss) {
+  if (ss === 'exempt') return 'Social Security is not taxed.';
+  if (ss === 'taxed') return 'The part of Social Security that the federal return taxes is taxed here too.';
+  if (ss.kind === 'agiPhaseOut' || ss.kind === 'agiShare') return 'Social Security is left out of the tax below an income limit, and less of it is left out above that.';
+  if (ss.kind === 'agiTested') return 'Social Security is not taxed below an income limit.';
+  return 'Some or all of Social Security is left out of the tax, depending on age and income.';
+}
+function exclusion(e) {
+  if (e.kind === 'none') return 'There is no general exclusion for pensions or for withdrawals from retirement accounts in this estimate.';
+  if (e.kind !== 'perPerson') return 'Retirement income can be left out of the tax, less of it as income rises.';
+  const what = [e.applies.pension && 'pensions', e.applies.traditional && (e.applies.employerPlanOnly ? '401(k) withdrawals (not IRA withdrawals)' : 'withdrawals from traditional accounts'), e.applies.investment && 'investment income'].filter(Boolean).join(', ');
+  const caps = e.tiers.map(([age, cap]) => `${cap === null ? 'no limit' : `up to ${amounts(cap)}`}${age > 0 ? ` from age ${age}` : ''}`).join('; ');
+  return `Each person can leave out ${what || 'some retirement income'}: ${caps}.${e.reducedBy && e.reducedBy !== 'none' ? ' Social Security already left out counts against that limit.' : ''}${e.share ? ' The amount shrinks as income rises.' : ''}`;
+}
+
+function statePages(rules) {
+  return Object.entries(rules).map(([code, r]) => {
+    const none = r.tax.kind === 'none';
+    const parts = [];
+    if (none) parts.push('<p>This state has no income tax on pay, pensions or withdrawals, so the planner charges none for them.</p>');
+    else if (r.tax.kind === 'flat') parts.push(`<p>One rate for everyone: <strong>${pct(r.tax.rate, 4)}</strong>.</p>`);
+    else {
+      const cols = Object.entries(r.tax.columns);
+      for (const [k, b] of cols) parts.push(table([cols.length > 1 ? `Income above, ${COLUMN[k] ?? k}` : 'Income above', 'Rate'], b.map(([from, rate]) => [usd(from), pct(rate, 4)])));
+    }
+    if (!none) {
+      parts.push('<h2>What is taxed and what is not</h2>');
+      const facts = [social(r.base.socialSecurity), exclusion(r.retirementExclusion)];
+      if (r.base.gainsRate !== null) facts.push('Long-term gains have a rate of their own.');
+      else facts.push(r.base.gainsIncluded === 1 ? 'Long-term gains are taxed like other income.' : `${pct(r.base.gainsIncluded)} of long-term gains is taxed.`);
+      if (r.base.spouses) facts.push('A couple can be taxed separately on one return; the planner does that when it costs less.');
+      const ded = Object.entries(r.standardDeduction).filter(([, v]) => v > 0), ex = Object.entries(r.exemption).filter(([, v]) => v > 0);
+      if (r.federalConformity.standardDeduction) facts.push('It uses the federal standard deduction.');
+      else if (ded.length) facts.push(`Standard deduction: ${ded.map(([k, v]) => `${usd(v)} ${COLUMN[k] ?? k}`).join(', ')}.`);
+      if (ex.length) facts.push(`Personal exemption: ${ex.map(([k, v]) => `${usd(v)} ${COLUMN[k] ?? k}`).join(', ')}.`);
+      for (const c of r.credits) facts.push(`Credit: ${h(c.label)}${c.refundable ? ' (paid out even if you owe no tax)' : ''}.`);
+      if (typeof r.localTax === 'object') facts.push(`An average local income tax of ${pct(r.localTax.rate)} is added.`);
+      else facts.push('City and county income taxes are not included.');
+      parts.push(list(facts));
+    } else if (r.additions.length) parts.push(`<p>It does tax some other income: ${r.additions.map((a) => (a.rate ? pct(a.rate) : 'see the notes')).join(', ')}. The notes below say on what.</p>`);
+    const weak = /secondary|memory|not confirmed|unconfirmed|excerpt/i.test(r.notes ?? '');
+    parts.push(`<h2>Where this comes from</h2><p><a href="${h(r.source)}" target="_blank" rel="noopener">${h(new URL(r.source).hostname.replace(/^www\./, ''))}</a>, amounts of ${r.asOf}.${weak ? ' <strong>Some of the figures came from a second-hand source, a search excerpt or memory</strong>; the notes say which.' : ''}</p>`);
+    if (r.notes) parts.push(`<details class="ref"><summary>The planner's own notes on ${h(r.name)}</summary><p>${h(r.notes)}</p></details>`);
+    return { id: `state-${code}`, title: `${r.name} income tax`, summary: none ? 'No tax on ordinary income.' : `How the planner estimates it, ${r.asOf} amounts. A simplified estimate, not a return.`, html: parts.join('\n') };
+  });
+}
+
+module.exports = { statePages };
