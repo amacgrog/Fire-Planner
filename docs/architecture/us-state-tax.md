@@ -147,3 +147,15 @@ Related: [us-federal-tax.md](us-federal-tax.md), [inherited-accounts.md](inherit
     adds the first to the state wages and takes the second out of later traditional draws, basis first. The basis is read at the
     year's top and written once after the passes have settled, so it is not in the MAGI snapshot. Employer money never counts. A one-person return holds
     both partners' in slot A. Such a row sets `needsPerPerson`.
+  - `base.spouses: { deductions, ownCredits }` (owner's decision of 2026-12-25; `tests/unit/us/state-spouses-apart.test.js`): the state lets
+    spouses who file one return be taxed separately. `stateSpouseTax` works out both columns on the `single` table and the joint
+    tax is replaced when they cost less (before the credits). Wages, pensions, withdrawals and benefits are their owner's
+    (`sources.wagesA/B`, set on the one-return branch only); interest, dividends and gains are half each. `deductions` says how the
+    couple's deductions reach the columns: `'own'` (DE, AR, KY: each the `single` amount), `'any'` (DC, MS: divided as they like, so the
+    taxable incomes are evened out as far as the smaller income reaches), `'share'` (MO: the joint taxable income divided by each
+    spouse's share of Missouri AGI). `ownCredits` (DE): a personal credit one column cannot use is lost. `EXCLUDED` is the retirement
+    exclusion by filer of the last per-person call. Such a row sets `needsPerPerson`; the last test of that suite holds the row shapes
+    the calculation covers (extend it before giving the option to a row with a sharedCap, an AGI-tested deduction or a gains rate).
+  - `base.federalTaxCap: true` (NE): the tax after credits is at most `sources.federalBeforeCredits`, the federal income tax before
+    credits (Neb. Rev. Stat. 77-2715), from the same extra pass as `federalTax` without the child credits; no NIIT, which the statute's
+    words do not settle.

@@ -260,6 +260,7 @@
     },
     "src/us/core/tax/state-tax.js": {
       "stateRuleCache": "memo",
+      "EXCLUDED": "scratch",
       "SOURCES_JOINT": "scratch",
       "SOURCES_SINGLE": "scratch",
       "SOURCES_A": "scratch",

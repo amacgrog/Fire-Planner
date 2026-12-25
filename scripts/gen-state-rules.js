@@ -46,6 +46,8 @@ function baseText(b) {
   if (b.gainsDeduction > 0) parts.push(`${money(b.gainsDeduction)} gains exclusion`);
   if (b.gainsOnly) parts.push('qualified dividends as ordinary income');
   if (b.taxedContributions) parts.push('taxes contributions to ' + [['plan401k', 'a 401(k)'], ['ira', 'a traditional IRA'], ['selfEmployed', 'a self-employed plan']].filter(([k]) => b.taxedContributions[k]).map(([, t]) => t).join(', '));
+  if (b.spouses) parts.push('a couple taxed separately on one return when that costs less');
+  if (b.federalTaxCap) parts.push('tax capped at the federal income tax');
   const ss = b.socialSecurity;
   const ssText = {
     agiTested: () => `Social Security exempt below an AGI, else ${pct(ss.taxedShareOfBenefits)} of benefits taxed`,

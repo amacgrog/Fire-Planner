@@ -257,6 +257,8 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       stateRule = stateRuleFor(ctx.inputs.stateTax),
       stateOn = !!stateRule && !stateRule.noTax,
       lagged = stateOn && stateRule.lagged !== null,
+      // Nebraska's tax is capped at the federal tax before credits: the same extra pass, without the child credits.
+      capped = stateOn && stateRule.federalCap,
       perPerson = stateOn && stateRule.needsPerPerson;
     // E1c: self-employment net rides in other; the state taxes it as wages, and it is earned income for the ACTC. The fields
     // (and every term built from them below) are read only when the profile has self-employment (profile.seOn, set by
@@ -308,6 +310,12 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
           const shareA = profile.ownerShareA === undefined ? 0.5 : profile.ownerShareA;
           sources.pensionA = profile.pensionA;
           sources.pensionB = profile.pensionB;
+          sources.wagesA = profile.wageA + extraA;
+          sources.wagesB = profile.wageB + extraB;
+          if (seOn) {
+            sources.wagesA += seNetA - seHA;
+            sources.wagesB += seNetB - seHB;
+          }
           sources.retirementA = profile.rmdA + traditionalExtra * shareA;
           sources.retirementB = profile.rmdB + traditionalExtra * (1 - shareA);
           // The year's Roth conversion is the first dollars of traditionalExtra, split like the draw. The 401(k) part
@@ -327,6 +335,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
           sources.taxableSSB = profile.ssA + profile.ssB > 0 ? (taxableSS * profile.ssB) / (profile.ssA + profile.ssB) : 0;
         }
         sources.federalTax = !lagged ? 0 : federalLiabilityForState(ctx, 'mfj', profile.year, [profile.ageA, profile.ageB], ordinary, gains, profile.propertyTax || 0, profile.mortgageInterest || 0, profile.dependents, profile.wageA + profile.wageB + (seEarnedA + seEarnedB), profile.medicalExpense || 0, sePlanNetA + sePlanNetB - seHA - seHB, rs, gs);
+        if (capped) sources.federalBeforeCredits = federalLiabilityForState(ctx, 'mfj', profile.year, [profile.ageA, profile.ageB], ordinary, gains, profile.propertyTax || 0, profile.mortgageInterest || 0, NO_DEPENDENTS, profile.wageA + profile.wageB + (seEarnedA + seEarnedB), profile.medicalExpense || 0, sePlanNetA + sePlanNetB - seHA - seHB, rs, gs);
         sources.ssBenefits = profile.ssA + profile.ssB;
         sources.dependents = dependents;
         sources.propertyTax = propertyTax;
@@ -421,6 +430,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
           sources.taxableSSB = 0;
         }
         sources.federalTax = !lagged ? 0 : federalLiabilityForState(ctx, status, profile.year, [profile.ageA], ordinary, gains, profile.propertyTax || 0, profile.mortgageInterest || 0, profile.dependents, profile.wageA + seEarnedA, profile.medicalExpense || 0, sePlanNetA - seHA, rs, gs);
+        if (capped) sources.federalBeforeCredits = federalLiabilityForState(ctx, status, profile.year, [profile.ageA], ordinary, gains, profile.propertyTax || 0, profile.mortgageInterest || 0, NO_DEPENDENTS, profile.wageA + seEarnedA, profile.medicalExpense || 0, sePlanNetA - seHA, rs, gs);
         sources.ssBenefits = profile.ssA;
         sources.dependents = dependents;
         sources.propertyTax = propertyTax;
@@ -537,6 +547,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
         sourcesA.taxableSSB = 0;
       }
       sourcesA.federalTax = !lagged ? 0 : federalLiabilityForState(ctx, statusA, profile.year, [profile.ageA], ordinaryA, gainA, halfProperty, (profile.mortgageInterest || 0) / 2, profile.dependents, profile.wageA + seEarnedA, (profile.medicalExpense || 0) / 2, sePlanNetA - seHA, rs, gs);
+      if (capped) sourcesA.federalBeforeCredits = federalLiabilityForState(ctx, statusA, profile.year, [profile.ageA], ordinaryA, gainA, halfProperty, (profile.mortgageInterest || 0) / 2, NO_DEPENDENTS, profile.wageA + seEarnedA, (profile.medicalExpense || 0) / 2, sePlanNetA - seHA, rs, gs);
       sourcesA.ssBenefits = profile.ssA;
       sourcesA.dependents = dependents;
       sourcesA.propertyTax = halfProperty;
@@ -581,6 +592,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
         sourcesB.taxableSSB = 0;
       }
       sourcesB.federalTax = !lagged ? 0 : federalLiabilityForState(ctx, 'single', profile.year, [profile.ageB], ordinaryB, gainB, halfProperty, (profile.mortgageInterest || 0) / 2, NO_DEPENDENTS, profile.wageB + seEarnedB, (profile.medicalExpense || 0) / 2, sePlanNetB - seHB, rs, gs);
+      if (capped) sourcesB.federalBeforeCredits = federalLiabilityForState(ctx, 'single', profile.year, [profile.ageB], ordinaryB, gainB, halfProperty, (profile.mortgageInterest || 0) / 2, NO_DEPENDENTS, profile.wageB + seEarnedB, (profile.medicalExpense || 0) / 2, sePlanNetB - seHB, rs, gs);
       sourcesB.ssBenefits = profile.ssB;
       sourcesB.dependents = NO_DEPENDENTS;
       sourcesB.propertyTax = halfProperty;

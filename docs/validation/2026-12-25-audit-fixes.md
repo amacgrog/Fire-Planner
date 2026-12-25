@@ -1,7 +1,7 @@
 # What was fixed after the first-user audit (2026-12-25)
 
 Branch `claude/audit-fixes`, from main at 163f4c4. The findings are in `2026-12-25-audit-findings.md`, the order and the $500 rule in
-`2026-12-25-first-user-trust-review.md`. Versions: US V287 to V294, Canada V141 for the last batches; the git log has one commit per topic.
+`2026-12-25-first-user-trust-review.md`. Versions: US V287 to V296, Canada V141 and V142 for the last batches; the git log has one commit per topic.
 
 ## Pages for the owner to open
 
@@ -34,14 +34,21 @@ so) or was left as it was. Only a page that disagrees with the note needs a chan
 | OR | https://www.oregonlegislature.gov/bills_laws/ors/ors316.html | 316.037: the $125,000 / $250,000 "may not be adjusted" |
 | WI | https://docs.legis.wisconsin.gov/statutes/statutes/71/i/05/6/b/54m | $48,000 for a couple, whoever received it |
 | NM | https://law.justia.com/codes/new-mexico/chapter-7/article-2/section-7-2-34 | $2,500 per return or per person |
+| DC | https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2025_D40_Book_082026_v1.pdf | Schedule S, Calculation J: may the couple divide the deduction as they wish |
+| DE | https://revenuefiles.delaware.gov/2025/PITForms_Instructions/Instructions/PIT-RES_Instructions_2025-01.pdf | filing status 4: $3,250, the $2,500 at 65 and the $110 credits in each column |
+| AR | https://www.dfa.arkansas.gov/wp-content/uploads/2025_AR1000F_and_AR1000NR_Instructions.pdf | filing status 4: $2,470 for each spouse; can one spouse's unused credit reduce the other's tax (yes assumed) |
+| MS | https://www.dor.ms.gov/general-information | combined return: each spouse's tax separately, deductions divided as they choose |
+| KY | https://revenue.ky.gov/Forms/740%20Packet%20Instructions.pdf | filing status 2: the standard deduction in columns A and B; the $40 credits at 65 in each column |
 
 ## Left out on purpose
 
 Recorded owner decisions (7D, O6) and everything the review lists under "Leave out". Not modeled, and said in the row notes where it
 matters: New Jersey's other-retirement-income exclusion, Minnesota's marriage credit, Colorado's add-back over $300,000, health-premium subtractions (WI, ID).
 
-Open for the owner: separate filing by spouses on one state return (DC, DE, AR, MS, MO, KY); Nebraska's cap at the federal tax; which
-date's prices "today's dollars" balances use; the word of the verdict when only the home makes a plan last.
+Decided by the owner on 2026-12-25 and done: separate filing by spouses on one state return (DC, DE, AR, MS, MO, KY) and Nebraska's cap at the
+federal tax (V296); end-of-year prices for balances in today's dollars (V295 / Canada V142; the Canadian planner shares that code).
+
+Open for the owner: the word of the verdict when only the home makes a plan last.
 
 One earlier decision was replaced, as the brief asked: rent, property tax, insurance and wages now follow the path's inflation in
 historical, Monte Carlo and inflation-scenario runs of the US planner (`docs/architecture/market-scenarios.md`, the choice of 2026-11-20).
@@ -50,7 +57,7 @@ The Canadian planner still uses its own rates.
 ## Merging with `claude/tax-year-2027-states`
 
 State rows both branches change: **Maine, Missouri and Rhode Island** (the other branch in `schedule` and `notes`; Rhode Island has 2027
-steps here too, so its variants need joining by hand). A trial merge on 2026-12-25 conflicted in these source files:
+steps here too, so its variants need joining by hand). V296 adds one key to `base` in Arkansas, DC, Delaware, Kentucky, Mississippi, Missouri and Nebraska. A trial merge on 2026-12-25 conflicted in these source files:
 `src/us/core/tax/state-rules.js`, `src/us/core/tax/federal-tax.js`, `src/us/core/cliff-plan/solver.js`,
 `src/us/core/healthcare/aca.js`, `src/us/core/healthcare/irmaa.js`, `src/us/core/income/contributions.js`, the two `index.html` version
 badges and `README.md`; in the tests `engine-purity.json`, `state-rules.test.js`, `tax-brackets.test.js` and `ui_us.json`. Regenerate rather than

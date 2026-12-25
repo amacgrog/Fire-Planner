@@ -235,7 +235,7 @@
         { kind: 'threshold', threshold: 94700, rate: 0.0990689655, indexed: true },
         { kind: 'threshold', threshold: 97600, rate: -0.0990689655, indexed: true }
       ],
-      base: { ordinary: true, gainsIncluded: 0.5, gainsRate: null, gainsOnly: true, gainsDeduction: 0, socialSecurity: 'exempt' },
+      base: { ordinary: true, gainsIncluded: 0.5, gainsRate: null, gainsOnly: true, gainsDeduction: 0, spouses: { deductions: 'own' }, socialSecurity: 'exempt' },
       standardDeduction: { single: 2470, mfj: 4940 },
       exemption: { single: 0, mfj: 0 },
       exemptionPhaseOut: { kind: 'none' },
@@ -268,7 +268,7 @@
       ],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: 'Top rate 3.7% for 2026 (cut from 3.9% in the First Extraordinary Session of 2026, back to January 1; secondary) on a table of 0% to $5,599, 2% to $11,199, 3% to $15,999, 3.4% to $26,399 and 3.7% above; over $94,700 a second table (2% to $4,700, 3.7% above) takes back the lower steps, worth $287.30, which the planner phases in evenly to $97,600 (the exact steps of the state were not seen); all after a $2,470 standard deduction ($4,940 joint) (Department of Finance and Administration 2026 withholding formula, read). Only half of net long-term gains is taxed. Qualified dividends are taxed as ordinary income: the break is for net long-term capital gain as in IRC 1222, which leaves dividends out (secondary for this state). Social Security is exempt. Each filer excludes up to $6,000 of retirement income (a pension at any age, an IRA from 59 and a half). Personal tax credits of $29 per filer, per dependent and for each filer 65 or older. Military retirement pay is exempt in Arkansas but not modeled, and the planner uses one table for single and joint returns as the state does. Inherited IRA and 401(k) distributions count toward your $6,000 exemption at any age.',
+      notes: 'Top rate 3.7% for 2026 (cut from 3.9% in the First Extraordinary Session of 2026, back to January 1; secondary) on a table of 0% to $5,599, 2% to $11,199, 3% to $15,999, 3.4% to $26,399 and 3.7% above; over $94,700 a second table (2% to $4,700, 3.7% above) takes back the lower steps, worth $287.30, which the planner phases in evenly to $97,600 (the exact steps of the state were not seen); all after a $2,470 standard deduction ($4,940 joint) (Department of Finance and Administration 2026 withholding formula, read). Only half of net long-term gains is taxed. Qualified dividends are taxed as ordinary income: the break is for net long-term capital gain as in IRC 1222, which leaves dividends out (secondary for this state). Social Security is exempt. Each filer excludes up to $6,000 of retirement income (a pension at any age, an IRA from 59 and a half). Personal tax credits of $29 per filer, per dependent and for each filer 65 or older. Military retirement pay is exempt in Arkansas but not modeled, and the planner uses one table for single and joint returns as the state does. Inherited IRA and 401(k) distributions count toward your $6,000 exemption at any age. A couple is taxed as married filing separately on the same return (filing status 4: $2,470 for each spouse, each on the full table) when that costs less; interest, dividends and gains half each (2025 AR1000F instructions, search excerpt: secondary).',
     },
     ca: {
       name: 'California',
@@ -562,7 +562,7 @@
         }
       },
       additions: [],
-      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt' },
+      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, spouses: { deductions: 'own', ownCredits: true }, socialSecurity: 'exempt' },
       standardDeduction: { single: 3250, mfj: 6500, hoh: 3250 },
       exemption: { single: 0, mfj: 0, hoh: 0 },
       exemptionPhaseOut: { kind: 'none' },
@@ -595,7 +595,7 @@
       ],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: 'Brackets from 30 Del. C. sec. 1102(a)(14), for taxable years after 2013 and unchanged for 2026 (read 2026-11-16): nothing to $2,000, then 2.2%, 3.9% from $5,000, 4.8% from $10,000, 5.2% from $20,000, 5.55% from $25,000 and 6.6% from $60,000. House Bill 13 of 2025, which would have added 6.75% to 6.95% brackets, and both its substitutes died in committee. Standard deduction $3,250 single or head of household, $6,500 joint, plus $2,500 for each filer 65 or older (sec. 1108; 2025 PIT-RES instructions, line 21; the blind add-on is not modeled); personal credit $110 per exemption and $110 more for each filer 60 or older (sec. 1110(b)). Social Security is exempt. Pension and eligible retirement income: $2,000 per filer under 60 (pensions only), $12,500 from 60 (including IRA and 401(k) distributions; the state also counts interest, dividends, gains and rental income inside that cap, which the planner leaves out, so it is conservative). Inherited IRA and 401(k) distributions share your own retirement exclusion, on your own age. Primary sources (read 2026-11-16): 30 Del. C. secs. 1102 (rates), 1106 (pension exclusion), 1108 (standard deduction) and 1110 (personal credits), and the 2025 PIT-RES instructions (line 21).',
+      notes: 'Brackets from 30 Del. C. sec. 1102(a)(14), for taxable years after 2013 and unchanged for 2026 (read 2026-11-16): nothing to $2,000, then 2.2%, 3.9% from $5,000, 4.8% from $10,000, 5.2% from $20,000, 5.55% from $25,000 and 6.6% from $60,000. House Bill 13 of 2025, which would have added 6.75% to 6.95% brackets, and both its substitutes died in committee. Standard deduction $3,250 single or head of household, $6,500 joint, plus $2,500 for each filer 65 or older (sec. 1108; 2025 PIT-RES instructions, line 21; the blind add-on is not modeled); personal credit $110 per exemption and $110 more for each filer 60 or older (sec. 1110(b)). Social Security is exempt. Pension and eligible retirement income: $2,000 per filer under 60 (pensions only), $12,500 from 60 (including IRA and 401(k) distributions; the state also counts interest, dividends, gains and rental income inside that cap, which the planner leaves out, so it is conservative). Inherited IRA and 401(k) distributions share your own retirement exclusion, on your own age. Primary sources (read 2026-11-16): 30 Del. C. secs. 1102 (rates), 1106 (pension exclusion), 1108 (standard deduction) and 1110 (personal credits), and the 2025 PIT-RES instructions (line 21). A couple is taxed as married filing combined separate (filing status 4: $3,250, the $2,500 at 65 and the personal credits in each spouse\'s own column) when that costs less; interest, dividends and gains half each (resident instructions, search excerpts of 2016 to 2025: secondary).',
     },
     fl: {
       name: 'Florida',
@@ -1132,7 +1132,7 @@
       statusAs: { mfj: 'mfj', single: 'single', hoh: 'single', qss: 'mfj' },
       tax: { kind: 'flat', rate: 0.035 },
       additions: [],
-      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt' },
+      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, spouses: { deductions: 'own' }, socialSecurity: 'exempt' },
       standardDeduction: { single: 3360, mfj: 3360 },
       exemption: { single: 0, mfj: 0 },
       exemptionPhaseOut: { kind: 'none' },
@@ -1165,7 +1165,7 @@
       ],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: 'Flat 3.5% from 2026 (HB 1, 2025) with a $3,360 standard deduction per return (Department of Revenue 2026 withholding formula; later cuts depend on revenue and are left out). Social Security is exempt. Each filer excludes up to $31,110 of pension, annuity, IRA and 401(k) income (secondary source; a bill to restore $41,110 died in committee in 2025). $40 credit for each filer 65 or older. The family size tax credit for low incomes, the blind credit and local occupational taxes are not modeled. Inherited IRA and 401(k) distributions share your own retirement exclusion, on your own age.',
+      notes: 'Flat 3.5% from 2026 (HB 1, 2025) with a $3,360 standard deduction per return (Department of Revenue 2026 withholding formula; later cuts depend on revenue and are left out). Social Security is exempt. Each filer excludes up to $31,110 of pension, annuity, IRA and 401(k) income (secondary source; a bill to restore $41,110 died in committee in 2025). $40 credit for each filer 65 or older. The family size tax credit for low incomes, the blind credit and local occupational taxes are not modeled. Inherited IRA and 401(k) distributions share your own retirement exclusion, on your own age. A couple is taxed as married filing separately on a combined return (filing status 2: the standard deduction in each column) when that costs less; interest, dividends and gains half each (2025 Form 740 instructions and 103 KAR 17:020, search excerpts: secondary).',
     },
     la: {
       name: 'Louisiana',
@@ -1577,7 +1577,7 @@
         }
       },
       additions: [],
-      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt' },
+      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, spouses: { deductions: 'any' }, socialSecurity: 'exempt' },
       standardDeduction: { single: 2300, mfj: 4600, hoh: 3400 },
       exemption: { single: 6000, mfj: 12000, hoh: 8000 },
       exemptionPhaseOut: { kind: 'none' },
@@ -1644,7 +1644,7 @@
       credits: [],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: "0% on the first $10,000 and 4% above for 2026, then 3.75% in 2027, 3.5% in 2028, 3.25% in 2029 and 3% from 2030 (House Bill 1, 2025, read; cuts after 2030 depend on revenue and are left out). Standard deduction $2,300 single, $4,600 joint, $3,400 head of family; exemptions $6,000 single, $12,000 joint, $8,000 head of family, $1,500 per dependent and $1,500 more for a filer 65 or older (Department of Revenue forms and the worklist; the age and dependent amounts are secondary). Social Security and retirement income are fully exempt once the plan's retirement requirements are met (the planner reads a pension at any age and IRA withdrawals from 59 and a half). Local taxes are none. Inherited IRA and 401(k) distributions are exempt (a distribution after death is not an early distribution).",
+      notes: "0% on the first $10,000 and 4% above for 2026, then 3.75% in 2027, 3.5% in 2028, 3.25% in 2029 and 3% from 2030 (House Bill 1, 2025, read; cuts after 2030 depend on revenue and are left out). Standard deduction $2,300 single, $4,600 joint, $3,400 head of family; exemptions $6,000 single, $12,000 joint, $8,000 head of family, $1,500 per dependent and $1,500 more for a filer 65 or older (Department of Revenue forms and the worklist; the age and dependent amounts are secondary). Social Security and retirement income are fully exempt once the plan's retirement requirements are met (the planner reads a pension at any age and IRA withdrawals from 59 and a half). Local taxes are none. Inherited IRA and 401(k) distributions are exempt (a distribution after death is not an early distribution). On a combined return each spouse's tax is worked out separately, with a $10,000 zero bracket each and the deduction and exemptions divided as they choose; interest, dividends and gains half each (Department of Revenue general information, search excerpt: secondary).",
     },
     mo: {
       name: 'Missouri',
@@ -1691,7 +1691,7 @@
         ordinary: true,
         gainsIncluded: 0,
         gainsRate: null,
-        gainsOnly: true, gainsDeduction: 0,
+        gainsOnly: true, gainsDeduction: 0, spouses: { deductions: 'share' },
         socialSecurity: { kind: 'ageAgiTiered', tiers: [ { minAge: 62, agiLimit: null, capOverLimit: 0 } ] }
       },
       standardDeduction: { single: 0, mfj: 0 },
@@ -1751,7 +1751,7 @@
         }
       },
       localTax: 'notModeled',
-      notes: 'Eight brackets, 0% to $1,348 and then 2% to 4.7% above $9,436 (Department of Revenue 2026 withholding formula, read), with the federal standard deduction and 65+ add-on. All capital gains are subtracted from 2025 (House Bill 594, signed July 2025; Department of Revenue, read); qualified dividends are not (Form MO-A line 18 takes federal Form 1040 line 7a; Letter Ruling 8397, read 2026-12-25). Social Security is exempt for a filer 62 or older. Federal income tax paid is deducted at 35%, 25%, 15% or 5% of the tax by Missouri adjusted gross income, which still holds taxable Social Security, pensions and withdrawals but not capital gains (MO-1040 line 6, 2025 instructions, read 2026-12-25; none above $125,000), at most $5,000 single and $10,000 joint (RSMo 143.171, read). The private pension exemption of $6,000 per filer shrinks dollar for dollar over $25,000 single or $32,000 joint of income (six steps approximate it); a public pension is deductible up to the Social Security maximum, which the planner cannot tell from a private one, so it is treated as private. The property tax credit is not modeled. Inherited IRA and 401(k) distributions share your own retirement exclusion, on your own age.',
+      notes: 'Eight brackets, 0% to $1,348 and then 2% to 4.7% above $9,436 (Department of Revenue 2026 withholding formula, read), with the federal standard deduction and 65+ add-on. All capital gains are subtracted from 2025 (House Bill 594, signed July 2025; Department of Revenue, read); qualified dividends are not (Form MO-A line 18 takes federal Form 1040 line 7a; Letter Ruling 8397, read 2026-12-25). Social Security is exempt for a filer 62 or older. Federal income tax paid is deducted at 35%, 25%, 15% or 5% of the tax by Missouri adjusted gross income, which still holds taxable Social Security, pensions and withdrawals but not capital gains (MO-1040 line 6, 2025 instructions, read 2026-12-25; none above $125,000), at most $5,000 single and $10,000 joint (RSMo 143.171, read). The private pension exemption of $6,000 per filer shrinks dollar for dollar over $25,000 single or $32,000 joint of income (six steps approximate it); a public pension is deductible up to the Social Security maximum, which the planner cannot tell from a private one, so it is treated as private. The property tax credit is not modeled. Inherited IRA and 401(k) distributions share your own retirement exclusion, on your own age. On a combined return the taxable income is divided by each spouse\'s share of Missouri adjusted gross income and each part is taxed on its own (Form MO-1040, 2025, lines 7 and 27 to 36, read 2026-12-25; the form\'s rounding of the shares to a whole percent is not applied); interest, dividends and gains half each.',
     },
     mt: {
       name: 'Montana',
@@ -1829,7 +1829,7 @@
         }
       },
       additions: [],
-      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt' },
+      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, federalTaxCap: true, socialSecurity: 'exempt' },
       standardDeduction: { single: 8850, mfj: 17700, hoh: 13000 },
       exemption: { single: 0, mfj: 0, hoh: 0 },
       exemptionPhaseOut: { kind: 'none' },
@@ -1866,7 +1866,7 @@
       ],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: '2026 rates 2.46%, 3.51% and 4.55% (the last two brackets share the top rate) on the Department of Revenue 2026 estimated tax schedule (read), and 3.99% from 2027 on the 2027 draft schedule (statute: same rate for the third and fourth brackets). Standard deduction $8,850 single and $17,700 joint (rate chronology, read; the head of household figure of $13,000 is derived), plus $2,050 / $1,700 for age 65 or older (the planner uses $1,700). A $176 credit for each exemption (filer, spouse, dependent). Social Security is fully exempt. Military retirement and the credit for the elderly are not modeled. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).',
+      notes: '2026 rates 2.46%, 3.51% and 4.55% (the last two brackets share the top rate) on the Department of Revenue 2026 estimated tax schedule (read), and 3.99% from 2027 on the 2027 draft schedule (statute: same rate for the third and fourth brackets). Standard deduction $8,850 single and $17,700 joint (rate chronology, read; the head of household figure of $13,000 is derived), plus $2,050 / $1,700 for age 65 or older (the planner uses $1,700). A $176 credit for each exemption (filer, spouse, dependent). Social Security is fully exempt. Military retirement and the credit for the elderly are not modeled. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir). The tax after credits is never over the federal income tax before credits (Neb. Rev. Stat. sec. 77-2715, for a filer with under $5,000 of Nebraska additions to income, which the planner does not model; 2025 Form 1040N line 35 and its worksheet, read in the audit of 2026-12-25).',
     },
     nv: {
       name: 'Nevada',
@@ -3216,7 +3216,7 @@
         }
       },
       additions: [],
-      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt' },
+      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, spouses: { deductions: 'any' }, socialSecurity: 'exempt' },
       standardDeduction: { single: 15000, mfj: 30000, hoh: 22500 },
       exemption: { single: 0, mfj: 0, hoh: 0 },
       exemptionPhaseOut: { kind: 'none' },
@@ -3232,7 +3232,7 @@
       credits: [],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: 'Seven brackets, 4% to 10.75% (4% to $10,000, 6% to $40,000, 6.5% to $60,000, 8.5% to $250,000, 9.25% to $500,000, 9.75% to $1,000,000; the 2025 rate schedule on the Office of Tax and Revenue page, read; same for every filing status, not indexed). Standard deduction (D.C. Code sec. 47-1801.04(4)(A)(v) and (3A)): for 2026 to 2029 the District basic amount, $15,000 single, $22,500 head of household and $30,000 joint for 2025, raised by the District cost-of-living adjustment from 2026 (not yet published when read, so the 2025 amounts stand for 2026 and the plan index carries them on), plus the federal 65+ add-on (IRC 63(c)(3)) and the senior deduction (allowed for years after 2025 by sec. 47-1803.04(e)(6); (d)(9) disallowed it before 2026); from 2030 the federal standard deduction (the schedule). No personal exemptions. Social Security is exempt; capital gains are ordinary income; the old $3,000 exclusion for District and federal pensions at 62 was repealed (so no pension exclusion is modeled). No child credit is modeled: the $420 credit for children under 6 (D.C. Code sec. 47-1806.17) was repealed by D.C. Law 26-55 (secondary), and whether the temporary $1,000 credit for children under 18 (D.C. Law 26-89) reaches 2026 returns was not confirmed (Congress passed a resolution against it, and the act was temporary). Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir). Not modeled: the earned income credit, the Schedule H property tax credit, the Keep Child Care Affordable credit, and the rounding of the District cost-of-living adjustment. Primary sources (read 2026-11-16): D.C. Code secs. 47-1806.03(a)(11) (rates, which match), 47-1806.17 (the child tax credit), 47-1801.04 and 47-1803.04.',
+      notes: 'Seven brackets, 4% to 10.75% (4% to $10,000, 6% to $40,000, 6.5% to $60,000, 8.5% to $250,000, 9.25% to $500,000, 9.75% to $1,000,000; the 2025 rate schedule on the Office of Tax and Revenue page, read; same for every filing status, not indexed). Standard deduction (D.C. Code sec. 47-1801.04(4)(A)(v) and (3A)): for 2026 to 2029 the District basic amount, $15,000 single, $22,500 head of household and $30,000 joint for 2025, raised by the District cost-of-living adjustment from 2026 (not yet published when read, so the 2025 amounts stand for 2026 and the plan index carries them on), plus the federal 65+ add-on (IRC 63(c)(3)) and the senior deduction (allowed for years after 2025 by sec. 47-1803.04(e)(6); (d)(9) disallowed it before 2026); from 2030 the federal standard deduction (the schedule). No personal exemptions. Social Security is exempt; capital gains are ordinary income; the old $3,000 exclusion for District and federal pensions at 62 was repealed (so no pension exclusion is modeled). No child credit is modeled: the $420 credit for children under 6 (D.C. Code sec. 47-1806.17) was repealed by D.C. Law 26-55 (secondary), and whether the temporary $1,000 credit for children under 18 (D.C. Law 26-89) reaches 2026 returns was not confirmed (Congress passed a resolution against it, and the act was temporary). Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir). Not modeled: the earned income credit, the Schedule H property tax credit, the Keep Child Care Affordable credit, and the rounding of the District cost-of-living adjustment. Primary sources (read 2026-11-16): D.C. Code secs. 47-1806.03(a)(11) (rates, which match), 47-1806.17 (the child tax credit), 47-1801.04 and 47-1803.04. A couple is taxed separately on the same return (D-40 Schedule S, Calculation J: each spouse\'s own income on the same table, the deduction divided as they wish) when that costs less; interest, dividends and gains half each (Office of Tax and Revenue booklets, search excerpts: secondary).',
     },
   };
   // STATE_RULES:end

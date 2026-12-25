@@ -206,6 +206,11 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       else if (a.kind === 'agiStep') tax += stateStepValue(a.tables[colKey], agi, false, fa);
       else if (a.kind === 'benefitRecapture') tax = stateBenefitRecapture(a, colKey, col, agi, income, tax, fa);
     }
+    // Spouses taxed separately on one return, where the state allows it and it costs less (base.spouses).
+    if (rule.spouseSplit !== 0 && filing === 'mfj' && sources.wagesA !== undefined && income > 0) {
+      const apart = stateSpouseTax(rule, sources, includedGains + dividends, income, fBr, fSd, fEx, by.ad > cy ? base / taxIndexFactor(ctx, by.ad - cy) : base);
+      if (apart < tax) tax = apart;
+    }
     if (rule.credits.length) {
       // `left`: the tax after the nonrefundable credits listed before this one (Ohio's joint filing credit is a share of it).
       const cc = { agi, fedAgi: start, trueFedAgi: fedAgi, income, tax, left: tax, sources, fEx, fCa, fCt, filing };
@@ -220,9 +225,69 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       }
       tax = remaining - refundable;
     }
+    // Nebraska: the tax after credits is never over the federal income tax before credits (Neb. Rev. Stat. 77-2715).
+    if (rule.federalCap && tax > sources.federalBeforeCredits) tax = sources.federalBeforeCredits;
     if (rule.localRate > 0) tax += income * rule.localRate;
     return tax;
   }
+  // The tax before credits of a couple taxed separately on one return (base.spouses.deductions):
+  //   'own'    each spouse's income less the single deductions, on the single table (DE, AR, KY)
+  //   'any'    the couple's deductions divided as they like: the split that costs least evens the two taxable incomes out, as far as
+  //            the smaller income reaches (DC, MS)
+  //   'share'  the joint taxable income divided by each spouse's share of the income before exclusions (MO)
+  // Wages, pensions, withdrawals and benefits are their owner's; interest, dividends and gains are half each. `invest` is the
+  // taxed part of the gains with any dividends taken out of them, `income` the joint taxable income.
+  function stateSpouseTax(rule, sources, invest, income, fBr, fSd, fEx, fAd) {
+    const half = (invest + (sources.interest || 0)) / 2,
+      inhOn = sources.inherited > 0 && rule.inhKind !== INH_EXEMPT,
+      ssOn = rule.ss !== SS_EXEMPT;
+    let a = Math.max(0, sources.wagesA + sources.pensionA + sources.retirementA) + half + (inhOn ? sources.inheritedA : 0) + (ssOn ? sources.taxableSSA : 0),
+      b = Math.max(0, sources.wagesB + sources.pensionB + sources.retirementB) + half + (inhOn ? sources.inheritedB : 0) + (ssOn ? sources.taxableSSB : 0);
+    if (rule.spouseSplit === SPLIT_SHARE) {
+      a = a + b > 0 ? (income * a) / (a + b) : income;
+      b = income - a;
+    } else {
+      if (rule.retirement.kind === 'perPerson') {
+        a -= EXCLUDED[0];
+        b -= EXCLUDED[1];
+      }
+      if (rule.spouseSplit === SPLIT_ANY) {
+        const small = Math.max(0, Math.min(a, b, income / 2));
+        a = income - small;
+        b = small;
+      } else {
+        const own = rule.cols.single.standard * fSd + rule.cols.single.exemption * fEx,
+          se = rule.seniorExemption,
+          ages = sources.ages;
+        a = Math.max(0, a - own - (se && ages[0] >= se.age ? se.amount * fEx : 0));
+        b = Math.max(0, b - own - (se && ages[1] >= se.age ? se.amount * fEx : 0));
+      }
+    }
+    let taxA = stateColumnTax(rule, a, fBr, fAd),
+      taxB = stateColumnTax(rule, b, fBr, fAd);
+    // A spouse's personal credits stay in that spouse's column (Delaware): what one column cannot use is lost, so the tax is raised
+    // to them here and the household's credits then come off the sum.
+    const own = rule.spouseCredits;
+    if (own !== null) {
+      taxA = Math.max(taxA, (own.personal.single + (sources.ages[0] >= own.senior.age ? own.senior.amount : 0)) * fEx);
+      taxB = Math.max(taxB, (own.personal.single + (sources.ages[1] >= own.senior.age ? own.senior.amount : 0)) * fEx);
+    }
+    return taxA + taxB;
+  }
+  // One spouse's column: the single table (or the flat rate) and the 'threshold' additions.
+  function stateColumnTax(rule, income, fBr, fAd) {
+    let tax = rule.graduated ? graduatedTax(income, rule.cols.single.starts, rule.cols.single.rates, fBr) : income * rule.flatRate;
+    for (let i = 0; i < rule.additions.length; i++) {
+      const x = rule.additions[i];
+      tax += Math.max(0, income - x.threshold * (x.indexed ? fAd : 1)) * x.rate;
+    }
+    return tax;
+  }
+  const SPLIT_OWN = 1,
+    SPLIT_ANY = 2,
+    SPLIT_SHARE = 3;
+  // Each filer's retirement exclusion of the last per-person stateRetirementExclusion call (read by stateSpouseTax right after it).
+  const EXCLUDED = [0, 0];
   // load-time: creates a null-prototype cache object; reads nothing
   // Each row is resolved once per state code into flat arrays (no allocation per call).
   const stateRuleCache = Object.create(null);
@@ -262,6 +327,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         rates: brackets && brackets.map((b) => b[1]),
       };
     }
+    const spouses = row.base.spouses || null;
     const phase = row.federalTaxSubtraction === 'none' ? null : row.federalTaxSubtraction.phase,
       ss = row.base.socialSecurity,
       dep = row.dependentExemption,
@@ -284,6 +350,10 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       gainsIncluded: row.base.gainsIncluded,
       gainsOnly: row.base.gainsOnly === true,
       taxedContributions: row.base.taxedContributions || null,
+      // Spouses taxed separately on one return (stateSpouseTax), and the tax capped at the federal tax.
+      spouseSplit: spouses === null ? 0 : spouses.deductions === 'own' ? SPLIT_OWN : spouses.deductions === 'any' ? SPLIT_ANY : SPLIT_SHARE,
+      spouseCredits: spouses !== null && spouses.ownCredits ? row.credits.find((c) => c.kind === 'exemptionCredits') : null,
+      federalCap: row.base.federalTaxCap === true,
       ss:
         ss === 'taxed'
           ? SS_TAXED
@@ -312,7 +382,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       inhCap: ik === 'decedent' ? row.inherited.cap : 0,
       needsSsSplit: row.retirementExclusion.kind === 'perPerson' && row.retirementExclusion.reducedBy === 'socialSecuritySubtracted',
       // Whether the row reads the per-person inputs of the sources (pension, traditional draw, Social Security by partner).
-      needsPerPerson: !!row.base.taxedContributions || row.retirementExclusion.kind === 'perPerson' || (typeof ss === 'object' && ss.kind === 'ageAgiTiered'),
+      needsPerPerson: !!row.base.taxedContributions || spouses !== null || row.retirementExclusion.kind === 'perPerson' || (typeof ss === 'object' && ss.kind === 'ageAgiTiered'),
       exemptionPhaseOut: row.exemptionPhaseOut.kind === 'stepDown' ? row.exemptionPhaseOut : null,
       exemptionLinear: row.exemptionPhaseOut.kind === 'linear' ? row.exemptionPhaseOut : null,
       exemptionShare: row.exemptionPhaseOut.kind === 'share' ? row.exemptionPhaseOut.tables : null,
@@ -383,6 +453,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     if (ex.kind === 'perPerson') {
       let total = 0,
         sharedCap = 0;
+      EXCLUDED[0] = 0;
+      EXCLUDED[1] = 0;
       for (let i = 0; i < 2; i++) {
         const age = ages[i];
         if (age === null || age === undefined) continue;
@@ -395,7 +467,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         if (ex.shared !== 0 && cap > 0) sharedCap = ex.shared === 1 ? cap : sharedCap + cap;
         if (cap < 0) {
           // Colorado under 55: only the inherited amount (a death benefit) is excluded, up to the first tier's cap.
-          if (inhKind === INH_HEIR_ANY && inhI > 0) total += Math.min(inhI, (typeof ex.tierCaps[0] === 'number' ? ex.tierCaps[0] : ex.tierCaps[0][colKey]) * factor);
+          if (inhKind === INH_HEIR_ANY && inhI > 0) total += EXCLUDED[i] = Math.min(inhI, (typeof ex.tierCaps[0] === 'number' ? ex.tierCaps[0] : ex.tierCaps[0][colKey]) * factor);
           continue;
         }
         const pension = age >= ex.pensionFrom ? Math.max(0, (i === 0 ? sources.pensionA : sources.pensionB) || 0) : 0,
@@ -418,7 +490,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         let room = ex.shared !== 0 ? Infinity : cap;
         if (ex.reducedBy === 1) room = Math.max(0, cap - ((i === 0 ? sources.ssBenefitsA : sources.ssBenefitsB) || 0));
         else if (ex.reducedBy === 2) room = Math.max(0, cap - (ssSplit ? ssSplit[i] : 0));
-        total += Math.min(pension + traditionalAll, room);
+        total += EXCLUDED[i] = Math.min(pension + traditionalAll, room);
       }
       if (ex.shared !== 0) total = Math.min(total, sharedCap);
       return ex.share ? total * stateStepValue(ex.share.tables[colKey], agi, ex.share.inclusive, factor) : total;
@@ -670,8 +742,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   // so only valid) when the selected row reads them (rule.needsPerPerson); every row reads the others.
   function newStateSources(agesCount) {
     return {
-      wages: 0, pension: 0, retirement: 0, gains: 0, qualifiedDividends: 0, interest: 0, taxableSS: 0, ages: new Array(agesCount).fill(0),
-      pensionA: 0, pensionB: 0, retirementA: 0, retirementB: 0, retirement401kA: 0, retirement401kB: 0, convA: 0, convB: 0, conv401kA: 0, conv401kB: 0, federalTax: 0,
+      wages: 0, wagesA: 0, wagesB: 0, pension: 0, retirement: 0, gains: 0, qualifiedDividends: 0, interest: 0, taxableSS: 0, ages: new Array(agesCount).fill(0),
+      pensionA: 0, pensionB: 0, retirementA: 0, retirementB: 0, retirement401kA: 0, retirement401kB: 0, convA: 0, convB: 0, conv401kA: 0, conv401kB: 0, federalTax: 0, federalBeforeCredits: 0,
       ssBenefits: 0, ssBenefitsA: 0, ssBenefitsB: 0, taxableSSA: 0, taxableSSB: 0,
       dependents: NO_DEPENDENTS, propertyTax: 0, rent: 0,
       // E1e: an inherited traditional draw by partner (slot A of its own sources for a second return) and the New York decedent room.

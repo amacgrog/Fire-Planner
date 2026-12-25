@@ -233,7 +233,9 @@ keep separate data; use scenario export and import to move a plan between copies
   "Remove the rate change". Payroll tax, the NIIT and state tax are not scaled.
 - Income tax for all 50 states and DC from one researched rules table (see `docs/state-tax-rules.md`). Pennsylvania, New Jersey and
   Massachusetts tax contributions other states deduct (401(k), IRA or self-employed plans, by state); the planner charges that
-  tax now and leaves the same dollars untaxed by the state when you withdraw them.
+  tax now and leaves the same dollars untaxed by the state when you withdraw them. Arkansas, Delaware, DC, Kentucky, Mississippi
+  and Missouri let a couple work out each spouse's tax separately on one return, and the planner does so when it costs less;
+  Nebraska's tax is never more than the federal income tax.
 - Standard or itemized deduction, the senior deduction, the Child Tax Credit and Credit for Other Dependents, the
   QBI deduction, payroll taxes including the Additional Medicare Tax, and self-employment tax.
 
