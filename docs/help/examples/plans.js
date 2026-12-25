@@ -171,6 +171,25 @@ module.exports = [
     ],
   },
   {
+    id: 'roth-limit', base: { ...high40, tradIraA: 0 },
+    who: 'The same person, with no other traditional IRA money. At $230,000 they earn too much to pay into a Roth IRA directly.',
+    variants: [{ label: 'Set to Roth (limit ignored)', patch: { iraTypeA: 'roth' } }, { label: 'Backdoor Roth', patch: { iraTypeA: 'traditional', iraBackdoorA: true } }],
+    rows: [tax, end],
+    claims: [
+      { text: (r, k) => `Nearly the same: set to Roth, the plan ends ${k(r[0].endAfterTax - r[1].endAfterTax)} higher (${((r[0].endAfterTax / r[1].endAfterTax - 1) * 100).toFixed(1)}%). The tax is the same. The gap is growth: in a backdoor year the planner counts none on the contribution before it is converted.`, holds: (r) => r[0].endAfterTax > r[1].endAfterTax && r[0].endAfterTax / r[1].endAfterTax < 1.01 && Math.abs(r[0].tax - r[1].tax) < 500 },
+    ],
+  },
+  {
+    id: 'roth-limit-old-ira', base: { ...high40, tradIraA: 200000 },
+    who: 'The same person, but with $200,000 of untaxed money in an old rollover IRA.',
+    variants: [{ label: 'Set to Roth (limit ignored)', patch: { iraTypeA: 'roth' } }, { label: 'Backdoor Roth', patch: { iraTypeA: 'traditional', iraBackdoorA: true } }, { label: 'No IRA contribution', patch: { iraTypeA: 'roth', iraPctA: 0 } }],
+    rows: [tax, end],
+    claims: [
+      { text: (r, k) => `Set to Roth, the plan ends ${k(r[0].endAfterTax - r[1].endAfterTax)} higher than a real backdoor would (${Math.round((r[0].endAfterTax / r[1].endAfterTax - 1) * 100)}%), because it misses the tax on each conversion.`, holds: (r) => r[0].endAfterTax > r[1].endAfterTax * 1.01 },
+      { text: () => 'For this person the backdoor even does worse than skipping the IRA and saving in the brokerage account.', holds: (r) => r[1].endAfterTax < r[2].endAfterTax },
+    ],
+  },
+  {
     id: 'mega', base: high40,
     who: 'The same made-up person: 40, earning $230,000, spending $90,000 a year and retiring at 60.',
     variants: [{ label: 'Extra savings go to a brokerage account', patch: {} }, { label: 'Mega backdoor Roth', patch: { megaBackdoor: true } }],

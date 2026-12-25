@@ -13,6 +13,7 @@ This list is taken word for word from the planner's own method section.
 
 ## What you can do about some of them
 
+- **The Roth IRA income limit.** Set to Roth, the planner acts as if you did a backdoor Roth without any tax. That makes the plan look slightly too good, and more so if you have an old traditional IRA. See [the backdoor Roth](backdoor-roth).
 - **HSA.** Leave it out, and see it as a reserve for health costs. Or, if you'll spend it only on those, add it to your Roth IRA balance. That is close, not exact.
 - **A pension that continues for your spouse.** Turn on the survivor model and add the survivor's part as other income from the year of the death.
 - **A pension without raises.** Add it as other income with 0% growth instead of as a pension.

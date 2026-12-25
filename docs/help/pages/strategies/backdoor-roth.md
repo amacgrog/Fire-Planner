@@ -34,7 +34,21 @@ Many people avoid this by moving the old IRA into their 401(k) first, if the pla
 
 **It leaves out** the days between the contribution and the conversion. It treats both as one step.
 
-It also doesn't check whether you earn too much for a Roth IRA. That part is up to you.
+## If you set the IRA to Roth and earn too much
+
+**The planner doesn't check the income limit.** In 2026 you can't pay the full amount into a Roth IRA above $153,000 (single) or $242,000 (married, filing together), and nothing at all from $168,000 or $252,000. Set to [[Roth]], the planner puts the money there anyway, with no tax and no warning.
+
+In effect it assumes you get the money in through a backdoor Roth that costs nothing. How far off that is depends on your other IRAs.
+
+**With no other traditional IRA money, it is very close.**
+
+::: plan id="roth-limit" /
+
+**With an old traditional IRA, the plan looks too good.**
+
+::: plan id="roth-limit-old-ira" /
+
+If you earn too much and won't do a backdoor Roth, the plan also looks too good. Set the IRA contribution to 0%, so the money goes to your other savings.
 
 ## Risks and trade-offs
 
