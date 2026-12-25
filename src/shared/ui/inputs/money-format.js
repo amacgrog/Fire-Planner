@@ -1,5 +1,7 @@
 // In-place dollar formatting for money fields
 
+import { keepAutofillBarOff } from './autofill-bar.js';
+
   // Dollar-amount fields (class="money") show live comma formatting right
   // in the field ("$1,850,000") — a plain <input type="number"> can't do
   // this itself (a number input strips anything that isn't a numeral), so
@@ -65,4 +67,6 @@
   }
   export function refreshMoneyPreviews(root) {
     (root || document).querySelectorAll('input.money').forEach(attachMoneyPreview);
+    // Here because every load, sync and list rebuild passes through; after the money boxes have become text boxes.
+    keepAutofillBarOff(root || document);
   }

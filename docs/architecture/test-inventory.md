@@ -803,6 +803,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   button, Profile in its place on a change, a reload and Ctrl+B, the button back for a couple (24); a reload keeps the
   scroll position, `history.scrollRestoration` `auto` (25); a render, a resize and a viewport scroll above 820 px do not
   write `--phone-bar-h` (26; it reads the bar's container, `#dashBar.hidden`, since PR B).
+- `test_autofill_bar.js` (root Playwright, both planners at 915x412 with an Android user agent, in `npm run test:ui`) — the typed fields are search boxes on
+  Android (type, keypad, role, same look as the desktop's), still write the state (comma as point, stray letters, minus, money, names, added list rows), and stay number boxes on a desktop.
 - `test_phone_inputs.js` (root Playwright, both planners at 390x844, checks 13-15 also at 320 and 375 px, in `npm run test:ui`; input rail PR 2, phone clean-up; in `SHOW_ALL_OFF`)
   — numbered checks 1-17: a first visit lands on the dashboard; "Edit inputs" opens the grid (eleven tiles, rows of 4, 4 and 3, the displayed ones by `getClientRects()`: the
   CSS-hidden Layout button is still in the query; no `<main>`); a tile shows its section; the back path by the buttons and by the system back gesture (`page.goBack()`), a

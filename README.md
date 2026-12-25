@@ -207,7 +207,7 @@ keep separate data; use scenario export and import to move a plan between copies
   list one field at a time; "Next →" confirms the field and moves on.
 - Results wait for a pause in the input: a dragged slider redraws once it is still for 150 ms, a typed number 400 ms
   after the last keystroke (at once on Enter, Tab or releasing the slider), so typing 120000 does not redraw per digit.
-- Light and dark mode, a mobile layout (the dashboard, with an "Edit inputs" button that opens the section grid and an "Explore" button beside it that opens the goals, the tools and the other result cards), and keyboard and screen-reader support.
+- Light and dark mode, a mobile layout (the dashboard, with an "Edit inputs" button that opens the section grid and an "Explore" button beside it that opens the goals, the tools and the other result cards), no Chrome password/card bar over the keyboard on Android, and keyboard and screen-reader support.
 - In-page MCP tools (`read_fire_projection`, `update_fire_assumptions`) for reading and changing the projection
   programmatically.
 
