@@ -46,13 +46,14 @@ th,td{text-align:left;vertical-align:top;padding:7px 12px 7px 0;border-bottom:1p
 th{border-bottom:2px solid var(--ink);font-weight:700}
 .num{text-align:right}
 .note,.gap,.fits{margin:1.4rem 0;padding:.9rem 1.1rem;background:var(--surface)}
+.eq span{display:block;padding-left:1.4em;text-indent:-1.4em;white-space:normal}
 .note>:last-child,.gap>:last-child,.fits>:last-child{margin-bottom:0}
 .gap{background:none;border:2px dashed var(--amber-text)}
 .gap strong:first-child,.tag{color:var(--amber-text)}
 .tag{font-size:.86rem;font-weight:700;white-space:nowrap}
 .who,.seen,.see,.made,.src{font-size:.92rem;color:var(--muted)}
 .fits h3{margin-top:0}
-.eq{font-family:inherit;font-size:1.02rem;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 1rem;padding:.8rem 1rem;background:var(--surface)}
+.eq{font-family:inherit;font-size:1.02rem;line-height:1.7;white-space:normal;overflow-wrap:anywhere;margin:0 0 1rem;padding:.8rem 1rem;background:var(--surface)}
 .steps .calc{display:block;font-variant-numeric:tabular-nums}
 .formula{margin-top:2.2rem}
 .status{font-size:.95rem}

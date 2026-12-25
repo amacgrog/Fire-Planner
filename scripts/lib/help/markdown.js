@@ -47,7 +47,7 @@ function render(text, ctx) {
       const eq = [];
       for (i++; !/^```/.test(lines[i] ?? '```'); i++) eq.push(lines[i]);
       i++;
-      out.push(`<pre class="eq">${inline(eq.join('\n'), ctx)}</pre>`);
+      out.push(`<pre class="eq">${eq.map((l) => { const pad = /^ */.exec(l)[0].length; return `<span${pad ? ` style="margin-left:${Math.min(pad, 6) / 2}em"` : ''}>${inline(l.trim(), ctx) || ' '}</span>`; }).join('\n')}</pre>`);
       continue;
     }
     if ((m = /^(#{2,4}) (.+?)(?:\s+\{#([\w-]+)\})?$/.exec(line))) {
