@@ -4,7 +4,8 @@ import { parseMoney } from '../format/money-text.js';
 
   // The most a dollar box takes. Far above any plan, and low enough that no search runs away on it.
   export const MONEY_MAX = 1e9;
-  const AGE = { min: 18, max: 110 };
+  const AGE = { min: 18, max: 110 },
+    STORED_AGE = { min: 0, max: 110 };
   const TERM = { min: 1, max: 50, unit: 'years, not months', term: true };
   // load-time: the term limits above, under the list specs' name; reads nothing else
   export const LOAN_TERM_LIMIT = TERM;
@@ -29,7 +30,9 @@ import { parseMoney } from '../format/money-text.js';
   // load-time: an object literal of the constants above; reads nothing else
   // Keys that are not typed boxes with a limit of their own, but are repaired in a stored plan.
   const STORED_LIMITS = {
-    lifeExpectancyA: AGE, lifeExpectancyB: AGE, retireAgeA: AGE, retireAgeB: AGE, bondYears: { min: 0, max: 50 },
+    // A stored age under 18 loads (its box refuses it when typed): only a damaged one is replaced.
+    ageA: STORED_AGE, ageB: STORED_AGE, lifeExpectancyA: STORED_AGE, lifeExpectancyB: STORED_AGE, retireAgeA: STORED_AGE, retireAgeB: STORED_AGE,
+    bondYears: { min: 0, max: 50 },
     fedRateChangePct: { min: -50, max: 50 },
     // The box starts at 62; a stored start of 60 or 61 keeps its age and is paid at 62's factor (us-social-security.md).
     ssStartAgeA: { min: 60, max: 75 }, ssStartAgeB: { min: 60, max: 75 },
@@ -64,8 +67,9 @@ import { parseMoney } from '../format/money-text.js';
       }
       // No mortgage: its term is not read, whatever it is.
       if (key === 'mortgageYears' && !(parseMoney(s.mortgage) > 0) && !(parseMoney(s.mortgagePrincipal) > 0) && Number.isFinite(was)) continue;
-      // An amount or share saved as null (how JSON writes a number that was not one) is 0, never the example's; a calendar year takes the default.
-      let v = typeof was === 'number' ? was : was === null && !FIELD_LIMITS[key] && !STORED_LIMITS[key] && !/Year$/.test(key) ? 0 : NaN;
+      // An amount or share saved as null (how JSON writes a number that was not one) is 0, never the example's; a calendar year and the bond reserve's
+      // settings take the default.
+      let v = typeof was === 'number' ? was : was === null && !FIELD_LIMITS[key] && !STORED_LIMITS[key] && !/Year$|^bond/.test(key) ? 0 : NaN;
       if (typeof was === 'string') v = was.trim() === '' ? NaN : Number.isFinite(Number(was)) ? Number(was) : /\d/.test(was) && /^[\s$\d.,kKmM]+$/.test(was) ? parseMoney(was) : NaN;
       if (Number.isFinite(v) && v >= limit.min && v <= limit.max) {
         s[key] = v;
