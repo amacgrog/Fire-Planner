@@ -88,7 +88,9 @@ const FITS = [
   ['a stub year 0 (July)', { ...BASE, planStartMonth: 7 }, {}],
   ['a couple both retiring now', { ...BASE, singlePerson: false, ageB: 60, retireAgeB: 60, lifeExpectancyB: 90, filingStatus: 'mfj' }, {}],
   // B (55, retiring at 60) dies at 55: the death clamp moves B's retirement to 55, so the household retires in year 0.
-  ['the death clamp', { ...BASE, singlePerson: false, ageB: 55, retireAgeB: 60, lifeExpectancyB: 90, filingStatus: 'mfj', survivorEnabled: true, survivorPartner: 'B', survivorDeathAge: 55 }, {}],
+  // Life to 88: from 89 the required withdrawals pass the year's costs (since V280, whose growing surcharge lines cost less) and the
+  // surplus tops the held reserve up in the brokerage account.
+  ['the death clamp', { ...BASE, lifeExpectancyA: 88, singlePerson: false, ageB: 55, retireAgeB: 60, lifeExpectancyB: 83, filingStatus: 'mfj', survivorEnabled: true, survivorPartner: 'B', survivorDeathAge: 55 }, {}],
 ];
 for (const [name, hh, opts] of FITS) {
   it('fits, ' + name + ': the build run is the held run', async () => {

@@ -7,9 +7,9 @@ import { makeCounter } from '../helpers/count.js';
 
 const require = createRequire(import.meta.url);
 const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
-// A household whose plan ended lower at its own rate without the check (random household 300118 of tests/helpers/random-households.mjs,
+// A household whose plan ended lower at its own rate without the check (random household 300099 of tests/helpers/random-households.mjs,
 // guardrails off so the guardrails rule of spend-floor.js has no part, 22%), measured on the bond settings before Step 6. (Until V272:
-// 300023 with guardrails on, whose plan that rule changed.)
+// 300023 with guardrails on, whose plan that rule changed; until V287 300118, which the engine fixes of 2026-12-25 moved.)
 const MOVER = { ...PRE_STEP6_BOND, ...require('../helpers/heirs-household.json') };
 
 const NEW_COUNT = 99;

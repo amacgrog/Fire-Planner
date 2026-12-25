@@ -11,7 +11,9 @@ it('typedProblem: empty, out of range, in range, dollars', async () => {
   expect(typedProblem(L.mortgageYears, '0')).toBe('goes from 1 to 50 years, not months');
   expect(typedProblem(L.mortgageYears, '360')).toBe('goes from 1 to 50 years, not months');
   expect(typedProblem(L.mortgageYears, '30')).toBe('');
-  expect(typedProblem(L.ssStartAgeA, '55')).toBe('goes from 62 to 75');
+  expect(typedProblem(L.ssStartAgeA, '55')).toBe('starts at 62');
+  // over 70 is no refusal: the box lowers it to the latest start age
+  expect(typedProblem(L.ssStartAgeA, '76')).toBe('');
   expect(typedProblem(L.returnRate, '700')).toBe('goes from -20 to 30%');
   expect(typedProblem(undefined, '')).toBe('');
   expect(typedProblem(undefined, '', { money: true })).toBe('');
