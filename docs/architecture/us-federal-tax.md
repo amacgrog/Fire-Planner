@@ -121,7 +121,7 @@ credit carryforward. The Roth conversion's bracket fill does not look at it, nor
 - Tests: `tests/unit/us/ira-deduction.test.js` (the formula and the ranges), `tests/unit/us/ira-deduction-engine.test.js` (the
   year loop).
 
-## The Roth IRA income limit (IRC 408A(c)(3), V303)
+## The Roth IRA income limit (IRC 408A(c)(3), V304)
 
 - **The rule.** Every filer's Roth IRA contribution is held to `iraDeductionLimit(limit, magi, lower, upper)`: 408A(c)(3)(A) takes
   219(g)(2)(B)-(C)'s rounding and $200 floor, so it is the same formula. `rothIraRange(filing, twoReturns, f)` gives the range from

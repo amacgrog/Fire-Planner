@@ -413,7 +413,7 @@ Related: [engine.md](engine.md), [self-employment.md](self-employment.md), [us-h
   `iraOn`) `iraMagi`, the final pass's 219(g) MAGI (A's on two returns), in every year with traditional IRA dollars. Test-only
   `ctx.test.iraPhaseoutOff` forces `iraOn` false (the comparison run). Every term is behind `iraOn` (the `magiBase0 + iraAdd` reads
   add an exact 0 without it). Test: `tests/unit/us/ira-deduction-engine.test.js`.
-  **The Roth IRA income limit (US, V303, IRC 408A(c)(3)).** A year with Roth IRA dollars (`rothOn`: `rothAskA/B`, the contributions'
+  **The Roth IRA income limit (US, V304, IRC 408A(c)(3)).** A year with Roth IRA dollars (`rothOn`: `rothAskA/B`, the contributions'
   Roth IRA slots) runs the same pass-start block (`iraPass = iraOn || rothOn`) and reads the same MAGI less 15% of Social Security.
   `rothOverA/B`, the part over the limit, is a pure function of the pass's estimates like `iraNdA/B`, so nothing new is converged, recorded or
   replayed. Unlike the deduction it changes the year's contributions: each pass start rebuilds `rothContrib`, `traditionalContrib` and
