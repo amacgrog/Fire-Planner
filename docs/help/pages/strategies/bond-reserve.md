@@ -25,7 +25,7 @@ That may surprise you. Bonds protect the first years, but they earn less in all 
 
 ## How the planner does it
 
-- You choose the size in **years of spending**. A new plan has four years, capped at 20% of your savings.
+- You choose the size in **years of spending**. A new plan has four years, capped at 20% of your savings. [Where those settings come from](starting-bonds).
 - It buys the bonds in the years just before you retire, inside your retirement accounts where it can, because moving money there costs no tax.
 - **In the main projection** the return is the same every year, so there is never a bad year. The reserve just earns the lower bond return. Bonds will always look like a cost there.
 - **In the Historical, Monte Carlo and scenario views**, a down year means stocks have fallen well below their peak (10% in a new plan, after inflation). Then spending comes from cash and bonds. In better years it comes from stocks, and the reserve is refilled by at most one year of spending.

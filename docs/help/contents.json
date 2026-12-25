@@ -8,5 +8,5 @@
   { "id": "formulas-section", "title": "Formulas and worked examples", "intro": "How each number is worked out, with examples done by hand beside the planner's own answer.",
     "pages": ["formulas", "f-year", "f-income-tax", "f-gains", "f-other-federal", "f-payroll", "f-social-security-tax", "f-social-security", "f-health-insurance", "f-medicare", "f-contributions", "f-withdrawals", "f-roth", "f-loans-home", "f-state-tax", "f-strategies", "f-results"] },
   { "id": "validation", "title": "Can you trust the numbers?", "intro": "What was checked, against what, what was left out, and what nobody has checked yet.",
-    "pages": ["trust", "checks", "not-modeled", "state-tax", "sources", "not-checked"] }
+    "pages": ["trust", "checks", "starting-bonds", "not-modeled", "state-tax", "sources", "not-checked"] }
 ]

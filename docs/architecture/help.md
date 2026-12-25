@@ -54,3 +54,14 @@ A change to `docs/validation/README.md` needs the matching text in `register.jso
 `#helpBtn` in the top bar (in the ⋯ menu on the phone), `#panelHelpLink` in the input panel's heading (`src/shared/ui/layout/help-links.js`
 maps each section to a page), two links in the US method card, and one on the landing page. A planner opened as a file can't see whether
 `Help.html` lies beside it, so a click there also shows a note with the online address (`#helpToast`). On the web there is no note.
+
+## The figures typed by hand: `starting-bonds.md`
+
+The table of `docs/help/pages/validation/starting-bonds.md` is a measurement, not generated at build time (about 25 s per set on four
+processes). Run it again, and update the page's version and date, when the engine's bond, draw or history code changes:
+
+`node tests/history_draw_scan.mjs [--set income] --jobs 4 --plain-only --timing mid --keys 0g0,2g0,2g5t10-c20,3g5t10-c20,4g5t10-c20,5g5t10-c20,4g0t10-c20 --json OUT`
+
+Money ran out = the sum of `n - survived` over the 48 households. Leave out `--std-mc`: since V295 its own copy of the history loop
+(`earlyHistory` in the scan) still turns balances into today's dollars the old way, and the scan stops on its cross-check with
+`historyOutcomeSteps`. The other countries' figures behind the choice are in `docs/reference.md`, "Bond reserve Step 6 (PR 1)" (V242, not rerun).

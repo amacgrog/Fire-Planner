@@ -73,6 +73,7 @@
     "https://www.law.cornell.edu/uscode/text/26/72": "ok",
     "https://www.law.cornell.edu/uscode/text/42/1395r": "ok",
     "https://www.leg.state.nv.us/Const/NvConst.html": "unreachable",
+    "https://www.macrohistory.net/database/": "unreachable",
     "https://www.maine.gov/revenue/sites/maine.gov.revenue/files/2026-05/ind_tax_rate_sched_2026_rev.pdf": "refused",
     "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/legal-publications/alerts/tax-alert-changes-to-standard-and-itemized-deductions-and-to-state-and-local-income-tax-rates-from-the-2025-legislative-session.pdf": "unreachable",
     "https://www.mass.gov/info-details/personal-income-tax-exemptions": "unreachable",

@@ -21,7 +21,7 @@ The danger of a crash is greatest just after you retire. Ten years in, your plan
 
 ## How the planner does it
 
-- [[Move the bonds to stocks over (years)]] sets how long it takes. A new plan has five years. 0 keeps the reserve for life.
+- [[Move the bonds to stocks over (years)]] sets how long it takes. A new plan has five years ([why](starting-bonds)). 0 keeps the reserve for life.
 - The reserve shrinks by the same share every year, whatever the market does. The bonds move to stocks inside the same account, with no tax.
 - Bridge bonds aren't affected.
 

@@ -50,7 +50,7 @@ If you entered amounts “as paid at the start age”, the planner takes a short
 ::: example id="survivor" /
 :::
 
-::: formula id="benefit-cut" title="Testing a benefit cut" source="planner-rule trustees" row="" gap="No check of this setting is recorded in the register of checks." who="session"
+::: formula id="benefit-cut" title="Testing a benefit cut" source="planner-rule trustees crs-if13256" row="" gap="No check of this setting is recorded in the register of checks." who="session"
 ```
 paid = benefit × (1 − your percentage), from the year you choose
 ```
