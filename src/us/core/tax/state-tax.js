@@ -175,6 +175,11 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         taxable -= seniors * per;
       }
     }
+    // A deduction against all income from an age, instead of the retirement exclusion and the exemptions, when it leaves less (Michigan).
+    if (rule.altSenior !== null && countAtLeast(sources.ages || NO_AGES, rule.altSenior.age) > 0) {
+      const alt = start - Math.max(0, rule.altSenior.amount[colKey] - (rule.altSenior.lessSocialSecurity ? taxableSS : 0));
+      if (alt < taxable) taxable = alt;
+    }
     const income = Math.max(0, taxable);
     let tax = rule.graduated ? graduatedTax(income, col.starts, col.rates, fBr) : income * rule.flatRate;
     if (separateGains > 0) {
@@ -310,7 +315,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       dependentExemption: typeof dep === 'number' ? dep : dep.kind === 'afterFirst' ? dep.amount : 0,
       dependentSkip: typeof dep !== 'number' && dep.kind === 'afterFirst' ? 1 : 0,
       dependentTiers: typeof dep === 'number' || dep.kind === 'afterFirst' ? null : dep.tables,
-      seniorExemption: row.seniorExemption.kind === 'none' ? null : row.seniorExemption,
+      seniorExemption: row.seniorExemption.kind === 'perSenior' ? row.seniorExemption : null,
+      altSenior: row.seniorExemption.kind === 'alternative' ? row.seniorExemption : null,
       stdPhase: row.standardDeductionPhase.kind === 'none' ? null : row.standardDeductionPhase,
       conformStd: conform.standardDeduction,
       conformAge: conform.ageAdditional,
@@ -332,6 +338,10 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       tradFrom: ex.applies.traditional ? ex.traditionalMinAge : Infinity,
       // Employer-plan (401(k)) money drawn after retirement is exempt at any age (Pennsylvania); see sources.retirement401kA/B.
       employerPlan: ex.applies.employerPlanAfterRetirement === true,
+      // The age from which employer-plan (401(k)) money qualifies while IRA money waits for `traditionalMinAge` (Maine: 55).
+      planFrom: ex.employerPlanMinAge === undefined ? Infinity : ex.employerPlanMinAge,
+      // One limit for the whole return: 1 the column's cap (Michigan), 2 the sum of the filers' caps (Wisconsin), 0 one each.
+      shared: ex.sharedCap === 'return' ? 1 : ex.sharedCap === 'sum' ? 2 : 0,
       // From the minimum age only employer-plan (401(k)) money qualifies, never an IRA (Rhode Island, PUB 2026-01); same 401(k) share.
       employerPlanOnly: ex.applies.employerPlanOnly === true,
       // A Roth conversion is excluded at any age (Pennsylvania, PA-40 instructions: Roth IRA Rollover); see sources.convA/B.
@@ -353,13 +363,17 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   //                                      'benefitsReceived' (all the filer's benefits, taxable or not: ME)
   //   share                              null, or { inclusive, tables }: the total times a step-table
   //                                      value of the AGI (NJ-style, or ME's phase-out)
+  //   employerPlanMinAge (optional)      401(k) money counts from this age, before IRA money does (ME)
+  //   sharedCap (optional)               'return': the cap is the return's, both filers share it (MI) | 'sum': the
+  //                                      filers' caps are added and shared (WI)
   // ssSplit is [A, B]: each filer's Social Security subtraction (the household's, in proportion to the
   // taxable benefits), or null.
   function stateRetirementExclusion(ex, sources, factor, colKey, agi, ssSplit, inhKind = INH_ORDINARY) {
     if (ex.kind === 'none') return 0;
     const ages = sources.ages || [];
     if (ex.kind === 'perPerson') {
-      let total = 0;
+      let total = 0,
+        sharedCap = 0;
       for (let i = 0; i < 2; i++) {
         const age = ages[i];
         if (age === null || age === undefined) continue;
@@ -368,6 +382,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
           if (age >= ex.tierAges[t]) cap = (typeof ex.tierCaps[t] === 'number' ? ex.tierCaps[t] : ex.tierCaps[t][colKey]) * factor;
         // E1e: the inherited draw of this filer (heir kinds only); every read is behind sources.inherited > 0.
         const inhI = (inhKind === INH_HEIR || inhKind === INH_HEIR_ANY) && sources.inherited > 0 ? Math.max(0, (i === 0 ? sources.inheritedA : sources.inheritedB) || 0) : 0;
+        // One limit for the return, not one per filer: the sum of the filers' limits (Wisconsin), or the column's (Michigan).
+        if (ex.shared !== 0 && cap > 0) sharedCap = ex.shared === 1 ? cap : sharedCap + cap;
         if (cap < 0) {
           // Colorado under 55: only the inherited amount (a death benefit) is excluded, up to the first tier's cap.
           if (inhKind === INH_HEIR_ANY && inhI > 0) total += Math.min(inhI, (typeof ex.tierCaps[0] === 'number' ? ex.tierCaps[0] : ex.tierCaps[0][colKey]) * factor);
@@ -377,6 +393,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
           retirement = Math.max(0, (i === 0 ? sources.retirementA : sources.retirementB) || 0),
           traditional = age >= ex.tradFrom
             ? ex.employerPlanOnly ? Math.min(retirement, Math.max(0, (i === 0 ? sources.retirement401kA : sources.retirement401kB) || 0)) : retirement
+            : age >= ex.planFrom
+              ? Math.min(retirement, Math.max(0, (i === 0 ? sources.retirement401kA : sources.retirement401kB) || 0))
             : ex.employerPlan || ex.conversionExempt
               ? Math.min(retirement, ex.conversionExempt
                 ? Math.max(0, ((i === 0 ? sources.convA : sources.convB) || 0) + (ex.employerPlan ? ((i === 0 ? sources.retirement401kA : sources.retirement401kB) || 0) - ((i === 0 ? sources.conv401kA : sources.conv401kB) || 0) : 0))
@@ -384,11 +402,12 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
                 : Math.max(0, (i === 0 ? sources.retirement401kA : sources.retirement401kB) || 0))
               : 0;
         const traditionalAll = inhI > 0 && (inhKind === INH_HEIR_ANY || age >= ex.tradFrom) ? traditional + inhI : traditional;
-        let room = cap;
+        let room = ex.shared !== 0 ? Infinity : cap;
         if (ex.reducedBy === 1) room = Math.max(0, cap - ((i === 0 ? sources.ssBenefitsA : sources.ssBenefitsB) || 0));
         else if (ex.reducedBy === 2) room = Math.max(0, cap - (ssSplit ? ssSplit[i] : 0));
         total += Math.min(pension + traditionalAll, room);
       }
+      if (ex.shared !== 0) total = Math.min(total, sharedCap);
       return ex.share ? total * stateStepValue(ex.share.tables[colKey], agi, ex.share.inclusive, factor) : total;
     }
     let retirement = Math.max(0, sources.pension + sources.retirement);

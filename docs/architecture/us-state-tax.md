@@ -129,3 +129,7 @@ Related: [us-federal-tax.md](us-federal-tax.md), [inherited-accounts.md](inherit
   - `exemptionPhaseOut: { kind: 'share', tables }` (MD): every exemption, the filers' and the dependents', keeps the table's share of
     itself at the federal AGI. Credit kind `seniorCredit` (`age`, `one`, `two`, `limit`, all but the age by column): an amount by how many filers
     are old enough, gone over a federal AGI limit. `applies.employerPlanOnly` now serves Maryland too (401(k) money, never an IRA).
+  - The per-person exclusion takes `sharedCap`: `'return'` (MI, NJ), one limit for the return, or `'sum'` (WI), the filers' limits
+    added and shared; and `employerPlanMinAge` (ME: 401(k) money from 55, an IRA from 59 and a half; `k401Fractions` then counts the
+    share while working too). `seniorExemption: { kind: 'alternative', age, amount, lessSocialSecurity }` (MI): a deduction from all
+    income in place of the retirement exclusion and the exemptions, used when it leaves less.

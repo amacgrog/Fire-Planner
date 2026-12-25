@@ -17,7 +17,7 @@ import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 import { stateSelectorValues } from '../helpers/markup.js';
 
-const NEW_COUNT = 4191;
+const NEW_COUNT = 4228;
 const c = makeCounter();
 
 afterAll(({}, suite) => {

@@ -94,3 +94,37 @@ it('Maryland: 401(k) money in the pension exclusion, the senior credit and the e
   // Joint 180,000 with two children: a quarter of four exemptions of 3,200.
   near(tax('md', { wages: 180000, ages: [40, 40], dependents: [kid(5), kid(10)] }, 'mfj') - tax('md', { wages: 176800, ages: [40, 40] }, 'mfj'), 1600 * 0.082, 'a quarter of the exemptions, at 5% + 3.2%');
 });
+
+const two = (code, tax) => (a, b, ages, o) => tax(code, { retirement: a + b, retirementA: a, retirementB: b, ages, ...o }, 'mfj');
+
+it('Michigan: early withdrawals, one joint limit, the deduction from 67', async () => {
+  const tax = await states();
+  const one = (o, y) => tax('mi', { retirement: 50000, retirementA: 50000, ages: [55], ...o }, 'single', y);
+  near(one({}), 44100 * 0.0425, 'at 55: 50,000 less the 5,900 exemption is taxed');
+  near(one({ ages: [60] }), 0, 'at 60: excluded');
+  // 100,000 each at 62: 200,000 - 135,220 - 11,800 = 52,980.
+  near(two('mi', tax)(100000, 100000, [62, 62]), 52980 * 0.0425, 'joint limit');
+  // 68 and 68, 100,000 of gains and 20,000 of taxable Social Security: 100,000 - 40,000 = 60,000 at 4.25%; from 2029 the
+  // Social Security comes off the 40,000: 80,000.
+  const g = { gains: 100000, taxableSS: 20000, ages: [68, 68] };
+  near(tax('mi', g, 'mfj', 0), 2550, '2026');
+  near(tax('mi', g, 'mfj', 3), 3400, '2029');
+});
+
+it('Maine: IRA money from 59 and a half, 401(k) money from 55', async () => {
+  const tax = await states();
+  // 40,000 at 56: wages of 40,000 owe the same when none of it is excluded, 20,000 when half is 401(k) money.
+  const me = (o) => tax('me', { retirement: 40000, retirementA: 40000, retirement401kA: 0, ages: [56], ...o });
+  near(me({}), tax('me', { wages: 40000 }), 'IRA at 56');
+  near(me({ retirement401kA: 20000 }), tax('me', { wages: 20000 }), 'half 401(k) at 56');
+  near(me({ retirement401kA: 40000, ages: [54] }), tax('me', { wages: 40000 }), '401(k) at 54');
+  near(me({ ages: [60] }), 0, 'IRA at 60');
+});
+
+it('Wisconsin: a couple both 67 or older shares $48,000; Oklahoma: no age test', async () => {
+  const tax = await states();
+  const wi = two('wi', tax);
+  near(wi(60000, 0, [70, 70]), tax('wi', { wages: 12000, ages: [70, 70] }, 'mfj'), 'one spouse drew it all');
+  near(wi(60000, 0, [70, 60]), tax('wi', { wages: 36000, ages: [70, 60] }, 'mfj'), 'one is 67 or older');
+  near(tax('ok', { retirement: 30000, retirementA: 30000, ages: [50] }), tax('ok', { wages: 20000, ages: [50] }), 'ok at 50');
+});

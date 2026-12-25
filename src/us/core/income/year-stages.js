@@ -90,7 +90,7 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
   // single person or the survivor) owns the whole pool. Read by two state rules: Pennsylvania (employerPlanAfterRetirement:
   // 401(k) money drawn after retirement is exempt at any age), so the share is 0 while that filer still works; and Rhode
   // Island (employerPlanOnly: from 67 only 401(k) money qualifies, never an IRA), which has no "stopped working" test
-  // (PUB 2026-01, Example 4), so the share counts while working too. Writes [A, B] into `out` (positional arguments: buildTaxProfile
+  // (PUB 2026-01, Example 4), so the share counts while working too (as in Maryland, the same flag, and Maine, employerPlanMinAge). Writes [A, B] into `out` (positional arguments: buildTaxProfile
   // calls it every year).
   export function k401Fractions(ctx, shares, year, singlePerson, isSurvivorPeriod, deceasedIsA, workingA, workingB, out) {
     out[0] = 0;
@@ -98,7 +98,7 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
     const ownA = shares[0] + shares[1],
       ownB = shares[2] + shares[3],
       yr = stateRuleForYear(ctx, year),
-      anyWork = !!(yr && yr.retirement && yr.retirement.employerPlanOnly);
+      anyWork = !!(yr && yr.retirement && (yr.retirement.employerPlanOnly || yr.retirement.planFrom < Infinity));
     if (singlePerson || isSurvivorPeriod) {
       const stopped = anyWork || (isSurvivorPeriod && deceasedIsA ? !workingB : !workingA);
       out[0] = stopped ? shares[1] + shares[3] : 0;
@@ -113,7 +113,7 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
   export function stateReadsK401(ctx, year) {
     const yr = stateRuleForYear(ctx, year),
       r = yr && yr.retirement;
-    return !!(r && (r.employerPlan || r.employerPlanOnly || r.conversionExempt));
+    return !!(r && (r.employerPlan || r.employerPlanOnly || r.conversionExempt || r.planFrom < Infinity));
   }
   // The tax profile handed to taxFor() for the year, plus each partner's
   // "other" ordinary income (wages net of pre-tax contributions and premiums,
