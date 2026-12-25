@@ -8,7 +8,7 @@ An AI session did this work. It is not an independent audit, and no person with 
 - **Holds up.** Two retirement planners written by other people give nearly the same whole plans. Without state tax, ten of the eleven
   households end within 0.7% of Owl; the gaps have named causes, mostly the date on which money is assumed to move.
 - **The audit's fixes hold up.** No fix was found to be wrong, and nothing needs a quick correction after the merge.
-- **One gap is large enough to consider fixing:** Delaware couples of 65 and over with investment income pay $611 to $1,255 a year too much in the planner.
+- **One gap was large enough to consider fixing, and is fixed in V299:** Delaware couples of 65 and over with investment income paid $611 to $1,255 a year too much in the planner.
 - **Still unproven:** see the end of this file. The main ones: the default timing of withdrawals, conversions and bonds against another
   planner, state tax beyond one outside program, and any reading by a tax professional.
 - **One new small error on the hopeful side** (finding 3), found only because two other planners were set beside ours year by year.
@@ -17,7 +17,7 @@ An AI session did this work. It is not an independent audit, and no person with 
 
 | # | Finding | Who | Size | Kind |
 |---|---|---|---|---|
-| 1 | Delaware's $12,500 exclusion at 60 and over leaves out interest, dividends and gains | couples 65+ in Delaware with investments | $611 to $1,255 a year too much tax in the cases run | known simplification (states1-de-inv), above the owner's $500 line; the statute's text was not readable here |
+| 1 (fixed in V299) | Delaware's $12,500 exclusion at 60 and over leaves out interest, dividends and gains | couples 65+ in Delaware with investments | $611 to $1,255 a year too much tax in the cases run | known simplification (states1-de-inv), above the owner's $500 line; the statute's text was not readable here |
 | 2 | California starts from 2025 amounts, as its note says | California | $13 to $264 a year too much | waits for the 2027 tax-year refresh |
 | 3 | In the year an account is emptied, the growth lost by taking that money out before the year's end is not charged. Known in the code ("floored at 0"), its size not | anyone whose brokerage, traditional or Roth account runs out, at the default setting too | flatters the plan: sustainable spending $36 to $71 a year too high in five plans, end balance 0.1% to 2% too high (more when almost nothing is left), 1 of 65 past start years in one plan | small error |
 | 4 | The taxable share of a brokerage sale is measured after the year's growth, though the money leaves earlier | large brokerage accounts | $230 to $630 a year too much for $3.5 million with money leaving on 1 January; about half that growth at the default setting | small simplification, on the careful side |
@@ -25,6 +25,20 @@ An AI session did this work. It is not an independent audit, and no person with 
 | 6 | Interaction of the lowest gains rate with the worksheet's floor | 8 of 3,480 households | $5 to $45 too much | rare error |
 | 7 | One odd random household gives "not a number" from age 92, after its money has run out | 1 of 8,100 random households | the late years of that plan are unusable | old error (also in V274): a balance of −0.0000000000055 is not treated as zero |
 | 8 | Tax credit for three or more children, unusual incomes | 4 of 3,480 households | −$344 to +$172 | the two outside programs disagree with each other too |
+
+## Fixed since: finding 1, Delaware (US V299)
+
+- **The rule.** From 60, each person excludes up to $12,500 of pensions and "eligible retirement income": withdrawals from IRAs and 401(k)s,
+  interest, dividends, gains after losses, and net rental income. Under 60 it is $2,000, of pensions only. Spouses each have their own limit and
+  one cannot use the other's; income held jointly counts half to each.
+- **How it was seen.** Search excerpts of the state's own pages (the 2025 PIT-RES instructions for this line, the Division of Revenue's questions
+  and answers, and section 1106(b)(3) itself), and PolicyEngine's code, which has the same rule. All of them agree. The pages could not be opened here
+  (every delaware.gov site is blocked), so a person should still read the
+  [2025 instructions](https://revenuefiles.delaware.gov/2025/PITForms_Instructions/Instructions/PIT-RES_Instructions_2025-01.pdf), page 6.
+- **Result.** All 12 couples match PolicyEngine to the dollar (7 before; the other five paid $611 to $1,255 too much). In the 960-household run only five
+  Delaware couples moved. That run gives the outside program all investments on one spouse, so a gap stays there that is not an error of the planner.
+- **Left out:** rental income inside the limit (the planner has no such input), the larger limits for military pensions, and a new test of years
+  lived in Delaware (three; five for people who move there from 2027), which the planner assumes is met.
 
 ## Check 1: review of the fixes
 
@@ -49,7 +63,7 @@ Couples who file separately on one state return (72 couples, PolicyEngine with t
 | Kentucky | 12 of 12 within $5 | |
 | Mississippi | 9 of 12 within $5 | $720 to $5,120 on withdrawals before 59½; the audit's reading of the law backs the planner |
 | Missouri | 8 of 12 within $5 | $136 to $334, a health premium subtraction (the audit's reading, not rechecked) |
-| Delaware | 7 of 12 within $5 | finding 1 |
+| Delaware | 7 of 12 within $5; all 12 since V299 | finding 1, fixed |
 | DC | 10 of 12 within $100 | $55: the 2026 deduction is not published; two others where PolicyEngine leaves out the deduction for older people |
 | Arkansas | 8 of 12 within $100 | about $100, not explained |
 

@@ -235,7 +235,8 @@ keep separate data; use scenario export and import to move a plan between copies
   Massachusetts tax contributions other states deduct (401(k), IRA or self-employed plans, by state); the planner charges that
   tax now and leaves the same dollars untaxed by the state when you withdraw them. Arkansas, Delaware, DC, Kentucky, Mississippi
   and Missouri let a couple work out each spouse's tax separately on one return, and the planner does so when it costs less;
-  Nebraska's tax is never more than the federal income tax.
+  Nebraska's tax is never more than the federal income tax. Delaware's $12,500 exclusion from 60 covers interest, dividends and
+  gains as well as pensions and withdrawals, for each spouse.
 - Standard or itemized deduction, the senior deduction, the Child Tax Credit and Credit for Other Dependents, the
   QBI deduction, payroll taxes including the Additional Medicare Tax, and self-employment tax.
 
