@@ -45,8 +45,11 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       fRe = rule.idx.retirementExclusionIndexed ? (by.re > cy ? base / taxIndexFactor(ctx, by.re - cy) : base) : 1,
       colKey = rule.statusAs[filing] || 'single',
       col = rule.cols[colKey],
-      ordinaryNonSS = Math.max(0, sources.wages + sources.pension + sources.retirement),
-      gains = Math.max(0, sources.gains),
+      // The qualified dividends inside the gains, where the state's break is for capital gains only (base.gainsOnly).
+      dividends = rule.gainsOnly && sources.qualifiedDividends > 0 ? Math.min(sources.qualifiedDividends, Math.max(0, sources.gains)) : 0,
+      ordinary0 = Math.max(0, sources.wages + sources.pension + sources.retirement),
+      ordinaryNonSS = dividends > 0 ? ordinary0 + dividends : ordinary0,
+      gains = dividends > 0 ? sources.gains - dividends : Math.max(0, sources.gains),
       taxableSS = Math.max(0, sources.taxableSS);
     let includedGains = gains * rule.gainsIncluded;
     if (rule.gainsDeduction > 0) includedGains = Math.max(0, includedGains - rule.gainsDeduction * fSd);
@@ -133,7 +136,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     if (rule.conformStd) {
       const ages = sources.ages || NO_AGES;
       deduction = standardDeduction(ctx, filing, yearIndex, rule.conformAge ? ages : NO_AGES);
-      if (rule.conformSenior) deduction += seniorDeduction(ctx, filing, yearIndex, ages, federalMagi(start, sources, rule, includedGains));
+      if (rule.conformSenior) deduction += seniorDeduction(ctx, filing, yearIndex, ages, federalMagi(start, sources, rule, includedGains + dividends));
     } else {
       deduction = col.standard * fSd;
       if (rule.stdPhase) deduction = statePhasedDeduction(rule.stdPhase, colKey, deduction, agi, fSd, fCt);
@@ -142,7 +145,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       if (rule.conformAge || rule.conformSenior) {
         const ages = sources.ages || NO_AGES;
         if (rule.conformAge) deduction += ageAdditionalDeduction(ctx, filing, yearIndex, ages);
-        if (rule.conformSenior) deduction += seniorDeduction(ctx, filing, yearIndex, ages, federalMagi(start, sources, rule, includedGains));
+        if (rule.conformSenior) deduction += seniorDeduction(ctx, filing, yearIndex, ages, federalMagi(start, sources, rule, includedGains + dividends));
       }
     }
     if (federalAllowance > deduction && rule.lagged.placement === 'itemized') deduction = federalAllowance;
@@ -264,6 +267,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       lumpIndexed: lump ? lump.indexed : false,
       ordinary: row.base.ordinary,
       gainsIncluded: row.base.gainsIncluded,
+      gainsOnly: row.base.gainsOnly === true,
       ss:
         ss === 'taxed'
           ? SS_TAXED
@@ -619,7 +623,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   // so only valid) when the selected row reads them (rule.needsPerPerson); every row reads the others.
   function newStateSources(agesCount) {
     return {
-      wages: 0, pension: 0, retirement: 0, gains: 0, taxableSS: 0, ages: new Array(agesCount).fill(0),
+      wages: 0, pension: 0, retirement: 0, gains: 0, qualifiedDividends: 0, taxableSS: 0, ages: new Array(agesCount).fill(0),
       pensionA: 0, pensionB: 0, retirementA: 0, retirementB: 0, retirement401kA: 0, retirement401kB: 0, convA: 0, convB: 0, conv401kA: 0, conv401kB: 0, federalTax: 0,
       ssBenefits: 0, ssBenefitsA: 0, ssBenefitsB: 0, taxableSSA: 0, taxableSSB: 0,
       dependents: NO_DEPENDENTS, propertyTax: 0, rent: 0,

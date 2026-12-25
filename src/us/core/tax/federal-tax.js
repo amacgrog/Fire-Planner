@@ -218,8 +218,9 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
     // qualified) are household-level and taxed every year; qualified
     // dividends stack with realized gains at long-term rates and, like
     // ordinary interest, count toward provisional income and NIIT.
-    const invOrd = Math.max(0, profile.invOrd || 0);
-    gains += Math.max(0, profile.invQual || 0);
+    const invOrd = Math.max(0, profile.invOrd || 0),
+      invQual = Math.max(0, profile.invQual || 0);
+    gains += invQual;
     const dependents = profile.dependents || NO_DEPENDENTS,
       propertyTax = profile.propertyTax || 0,
       rent = profile.rent || 0,
@@ -283,6 +284,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
         sources.pension = profile.pensionA + profile.pensionB;
         sources.retirement = profile.rmdA + profile.rmdB + traditionalExtra;
         sources.gains = gains;
+        sources.qualifiedDividends = invQual;
         sources.taxableSS = taxableSS;
         sources.ages[0] = profile.ageA;
         sources.ages[1] = profile.ageB;
@@ -382,6 +384,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
         sources.pension = profile.pensionA;
         sources.retirement = profile.rmdA + traditionalExtra;
         sources.gains = gains;
+        sources.qualifiedDividends = invQual;
         sources.taxableSS = taxableSS;
         sources.ages[0] = profile.ageA;
         if (perPerson) {
@@ -495,6 +498,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       sourcesA.pension = profile.pensionA;
       sourcesA.retirement = profile.rmdA + tradA;
       sourcesA.gains = gainA;
+      sourcesA.qualifiedDividends = invQual / 2;
       sourcesA.taxableSS = taxableSSA;
       sourcesA.ages[0] = profile.ageA;
       if (perPerson) {
@@ -537,6 +541,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       sourcesB.pension = profile.pensionB;
       sourcesB.retirement = profile.rmdB + tradB;
       sourcesB.gains = gainB;
+      sourcesB.qualifiedDividends = invQual / 2;
       sourcesB.taxableSS = taxableSSB;
       sourcesB.ages[0] = profile.ageB;
       if (perPerson) {

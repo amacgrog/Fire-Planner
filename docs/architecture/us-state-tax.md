@@ -113,3 +113,12 @@ Related: [us-federal-tax.md](us-federal-tax.md), [inherited-accounts.md](inherit
   - The federal senior deduction, wherever a row takes it (`federalConformity.seniorDeduction`), phases out on the federal
     modified AGI (`federalMagi` in `state-tax.js`: all of the gains and, in a state that exempts it, the taxable Social Security
     added back to the state's start), not on the state's own start. It is computed only inside those branches.
+
+## Rule options from the first-user audit (2026-12-25)
+
+- **Rule options from the audit** (`docs/validation/2026-12-25-audit-findings.md`; hand-computed cases in
+  `tests/unit/us/state-audit-2026.test.js`). As above, a row that does not set one takes the path it took before.
+  - `base.gainsOnly: true` (AR, MO, MT, NM, SC, WI, WA): the state's break is for net long-term capital gains (IRC 1222), so the
+    qualified dividends that `taxFor` carries inside `gains` (`sources.qualifiedDividends`, half on each of two returns) are ordinary
+    income there, and in Washington are outside the excise. Arizona keeps its 25% on dividends (not confirmed either way); North
+    Dakota's 40% covers both.

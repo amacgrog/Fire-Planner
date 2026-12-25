@@ -1,0 +1,61 @@
+// State rules corrected after the first-user audit (2026-12-25; docs/validation/2026-12-25-audit-findings.md).
+//
+// Each case runs real STATE_RULES rows for tax year 2026 (yearIndex 0) or later with inflation 0. Expected values are worked by
+// hand in the comments, or compare two runs that must agree; the tolerance is half a cent, written out.
+import { it, expect } from 'vitest';
+import { world } from '../helpers/world.js';
+
+const near = (a, b, label) => {
+  expect.soft(Math.abs(a - b) <= 0.005, label + ': expected ' + b + ', got ' + a).toBe(true);
+};
+
+// (code, sources, filing, yearIndex) => the state's tax; one world per test.
+async function states() {
+  const w = await world();
+  const { stateIncomeTax } = await w.load('us/core/tax/state-tax.js');
+  const st = await w.setState({ inflation: 0 });
+  w.setTaxYear(2026);
+  const now = await w.ctxBuilder();
+  return (code, sources, filing = 'single', yearIndex = 0) => {
+    st.stateTax = code;
+    return stateIncomeTax(now(), Object.assign({ wages: 0, pension: 0, retirement: 0, gains: 0, taxableSS: 0, ages: [40] }, sources), filing, yearIndex);
+  };
+}
+const kid = (age) => ({ age, student: false, qualifyingChild: true });
+
+it('qualified dividends are ordinary income where the state only favors capital gains', async () => {
+  const tax = await states();
+  // 60,000 of wages and 10,000 of qualified dividends (carried inside the gains) are taxed as 70,000 of wages.
+  for (const code of ['ar', 'mo', 'mt', 'nm', 'sc', 'wi'])
+    for (const filing of ['single', 'mfj'])
+      near(tax(code, { wages: 60000, gains: 10000, qualifiedDividends: 10000 }, filing), tax(code, { wages: 70000 }, filing), code + ' ' + filing);
+  // Wisconsin, 5,000 of the 10,000 are gains: 30% of those only is left out, so 60,000 + 5,000 + 3,500 of income.
+  near(tax('wi', { wages: 60000, gains: 10000, qualifiedDividends: 5000 }), tax('wi', { wages: 68500 }), 'wi, half gains');
+  // North Dakota leaves out 40% of both, so the split changes nothing.
+  near(tax('nd', { wages: 90000, gains: 10000, qualifiedDividends: 10000 }), tax('nd', { wages: 90000, gains: 10000 }), 'nd');
+  // Washington's excise is on capital gains: 378,000 of gains and dividends, 100,000 of it dividends, is exactly the deduction;
+  // with 20,000 of dividends 80,000 is over it, 7%.
+  near(tax('wa', { gains: 378000, qualifiedDividends: 100000 }), 0, 'wa under the deduction');
+  near(tax('wa', { gains: 378000, qualifiedDividends: 20000 }), 5600, 'wa over it');
+});
+
+it('taxFor hands the state the qualified dividends, on one return and on two', async () => {
+  const w = await world();
+  const { taxFor } = await w.load('us/core/tax/federal-tax.js');
+  const st = await w.setState({ inflation: 0 });
+  w.setTaxYear(2026);
+  const now = await w.ctxBuilder();
+  const person = (o) => Object.assign({ year: 0, filing: 'single', singlePerson: true, otherA: 0, otherB: 0, wageA: 0, wageB: 0, pensionA: 0, pensionB: 0, rmdA: 0, rmdB: 0, ssA: 0, ssB: 0, ageA: 55, ageB: null, invOrd: 0, invQual: 0, propertyTax: 0, mortgageInterest: 0, dependents: [], ownerShareA: 1, k401FracA: 0, k401FracB: 0, conv: 0 }, o);
+  const state = (p, gains) => {
+    st.stateTax = 'wa';
+    const a = taxFor(now(), p, gains, 0);
+    st.stateTax = 'tx';
+    return a - taxFor(now(), p, gains, 0);
+  };
+  // Washington, standard deduction: 1,000,000 of dividends owes nothing; 378,000 of realized gains owes 7% of 100,000.
+  near(state(person({ invQual: 1000000 }), 0), 0, 'single, dividends');
+  near(state(person({ filing: 'mfj', singlePerson: false, ageB: 55, invQual: 1000000 }), 0), 0, 'joint, dividends');
+  near(state(person({ filing: 'mfj', singlePerson: false, ageB: 55, invQual: 50000 }), 378000), 7000, 'joint, both');
+  // Two returns split both in half: 189,000 of gains each is under the deduction.
+  near(state(person({ singlePerson: false, ageB: 55, ownerShareA: 0.5, invQual: 2000000 }), 378000), 0, 'two returns');
+});
