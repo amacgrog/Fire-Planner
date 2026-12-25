@@ -395,3 +395,17 @@ afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
   expect(c.total).toBe(EXPECTED);
 });
+
+it('investmentsEnd: the first of the home draw and the shortfall ends the investments', async () => {
+  const w = await world();
+  const { investmentsEnd } = await w.load('shared/core/format/answer-text.js');
+  const one = { singlePerson: true, ageA: 60, lifeExpectancyA: 95 },
+    two = { singlePerson: false, ageA: 60, ageB: 50, lifeExpectancyA: 85, lifeExpectancyB: 95 };
+  const at = (sim, s) => { const r = investmentsEnd(sim, s); return [r.age, r.byHome, r.label, r.text, r.note]; };
+  expect(at({ depletedAge: null, homeDrawAge: null }, one)).toStrictEqual([null, false, 'Investments last through', 'Age 95+', 'Never run out']);
+  expect(at({ depletedAge: null, homeDrawAge: null }, two)[3]).toBe("B's age 95+");
+  expect(at({ depletedAge: 80, homeDrawAge: null }, one)).toStrictEqual([80, false, 'Investments run out at', 'Age 80', 'Not enough to cover spending']);
+  expect(at({ depletedAge: null, homeDrawAge: 82 }, two)).toStrictEqual([82, true, 'Investments run out at', "B's age 72", 'Then your home pays the rest']);
+  expect(at({ depletedAge: 86, homeDrawAge: 82 }, two)[4]).toBe("Then your home, until B's age 76");
+  expect(at({ depletedAge: 82, homeDrawAge: 82 }, one).slice(0, 2)).toStrictEqual([82, false]);
+});

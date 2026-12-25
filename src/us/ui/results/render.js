@@ -31,6 +31,7 @@ import { renderChartView } from '../charts/chart-view.js';
 import { bondBuyYearsText } from '../inputs/fields.js';
 import { syncBondDefaultsNote } from '../inputs/bond-defaults-note.js';
 import { reserveReadoutYear } from '../../../shared/core/withdrawals/bond-ladder.js';
+import { investmentsEnd } from '../../../shared/core/format/answer-text.js';
 import { retirementRow } from '../../../shared/core/projection/retirement-row.js';
 import { renderGroupSummaries } from '../inputs/render-group-summaries.js';
 import { renderSsBasisNotes } from '../inputs/ss-basis-notes.js';
@@ -100,14 +101,13 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     document.getElementById('retireAssetsSub').textContent = state.singlePerson
       ? `when retired at age ${retirement.age}`
       : `when both retire (A ${retirement.age} / B ${retirement.ageB})`;
-    const lasts = document.getElementById('lastsTo');
-    lasts.textContent = selected.depletedAge
-      ? `Age ${selected.depletedAge}`
-      : `Age ${Math.max(state.lifeExpectancyA, state.singlePerson ? 0 : state.lifeExpectancyB)}+`;
-    lasts.className = selected.depletedAge ? 'negative' : 'positive';
-    document.getElementById('lastsSub').textContent = selected.depletedAge
-      ? 'Projected shortfall begins'
-      : 'No projected depletion';
+    const invest = investmentsEnd(selected, state),
+      lasts = document.getElementById('lastsTo');
+    lasts.textContent = invest.text;
+    lasts.className = invest.age === null ? 'positive' : 'negative';
+    document.getElementById('lastsLabel').textContent = invest.label;
+    document.getElementById('lastsLabel').dataset.short = invest.age === null ? 'Lasts to' : 'Run out at';
+    document.getElementById('lastsSub').textContent = invest.note;
     // The build's last year (reserveReadoutYear: rows carry whole years, so a fractional retirementYear never matches R - 1).
     const bondRowYear = reserveReadoutYear(selected.retirementYear),
       bondRow = selected.rows.find((r) => r.year === bondRowYear) || retirement,

@@ -8,7 +8,8 @@ import {
 
   // The verdict of `base` read as the projection alone (no historical rate, no scenario). `selected` is the run of `base` when
   // the caller has it; otherwise it is run here. Yields 'run' after every projection; returns the verdict fields and the run count.
-  export function* projectionVerdictSteps(base, contextFor, selected = null) {
+  // `withoutHome` adds the room that keeps the home unspent (spendingRoomSteps) for a household that owns or will own one.
+  export function* projectionVerdictSteps(base, contextFor, selected = null, { withoutHome = false } = {}) {
     let runs = 0;
     if (selected === null) {
       selected = simulateWith(contextFor(base));
@@ -24,7 +25,7 @@ import {
       yield 'run';
       cutPct = Math.round(deepestGuardrailCut(selected, off) * 100);
     } else {
-      const f = yield* spendingRoomSteps(selected, base, contextFor);
+      const f = yield* spendingRoomSteps(selected, base, contextFor, { withoutHome: withoutHome && base.tenure !== 'rent' });
       runs += f.runs;
       found = f;
     }
@@ -42,11 +43,11 @@ import {
       debtAtEnd: debtLeft > 0,
     });
     return { word, room: found.room, shown, atCap: found.atCap, unfixable: found.unfixable, guardrails, cutPct, depletedAge,
-      shareBase, debtLeft, debtExceedsAssets, selected, runs };
+      shareBase, debtLeft, debtExceedsAssets, homeDrawAge: selected.homeDrawAge ?? null, roomWithoutHome: found.roomWithoutHome, selected, runs };
   }
 
-  export function projectionVerdict(base, contextFor, selected = null) {
-    return drainSteps(projectionVerdictSteps(base, contextFor, selected));
+  export function projectionVerdict(base, contextFor, selected = null, options = {}) {
+    return drainSteps(projectionVerdictSteps(base, contextFor, selected, options));
   }
 
   // The same word in at most two runs: one at base, then one more (the guardrails-off run, or one at the Comfortable threshold).

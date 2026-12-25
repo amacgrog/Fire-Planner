@@ -65,7 +65,8 @@ async function verdict(patch) {
 
 usIt('projectionVerdict on DRAW', async () => {
   c.expect(await verdict({ spending: 30000 })).toStrictEqual({ word: 'comfortable', room: 10000, shown: 10000, atCap: false,
-    unfixable: false, guardrails: false, cutPct: 0, depletedAge: null, shareBase: 30000, debtLeft: 0, debtExceedsAssets: false });
+    unfixable: false, guardrails: false, cutPct: 0, depletedAge: null, shareBase: 30000, debtLeft: 0, debtExceedsAssets: false,
+    homeDrawAge: null, roomWithoutHome: undefined });
   const short = await verdict({ spending: 45000 });
   c.expect(short.word).toBe('short');
   c.expect(short.room).toBe(-5000);

@@ -90,7 +90,7 @@ async function run(browser, file) {
   assert(/runs out (at|during the plan's last year,) (A's |B's )?age \d+/.test(shortText), file + ': says when it runs out: ' + shortText);
   // A couple's ages are on one partner's scale, named: the default household ends on B's life expectancy (B is younger).
   const s0 = await page.evaluate(() => window.__test_getState());
-  if (!s0.singlePerson && s0.lifeExpectancyB - s0.ageB > s0.lifeExpectancyA - s0.ageA) assert(/runs out at B's age \d+\. .*to make it through B's age \d+\.$/.test(shortText), file + ': ages on the scale of B: ' + shortText);
+  if (!s0.singlePerson && s0.lifeExpectancyB - s0.ageB > s0.lifeExpectancyA - s0.ageA) assert(/runs out at B's age \d+\. .*to make it through B's age \d+(, or about \$[\d.]+K less to keep your home)?\.$/.test(shortText), file + ': ages on the scale of B: ' + shortText);
   assert(/less a year/.test(shortText), file + ': says how much less: ' + shortText);
   assert.strictEqual(await page.locator('#shortfallBanner').count(), 0, file + ': no shortfall banner (the moves card replaces it)');
   // the cut figure pins the gauge open too, with today's spending past the most the plan supports; a second click unpins it
@@ -108,6 +108,22 @@ async function run(browser, file) {
   assert(/^Short · runs out at (A's |B's )?age \d+/.test(await bar()), file + ': short bar: ' + (await bar()));
   await setField('spending', v0.spending);
   if (!v0.atCap && !v0.guardrails && v0.shown > 0) assert.strictEqual(await page.locator('#planVerdictGauge').isHidden(), true, file + ': the gauge is not pinned open after a Short plan');
+
+  // The home takes over (trust review A2): a plan that lasts only by spending the home says when the savings run out, on the
+  // verdict, the bar and the tile, and what keeps the home; the default one shows its room with and without the home.
+  if (!v0.atCap && !v0.guardrails && v0.shown > 0) {
+    assert(/more a year \(today's dollars\) and still make it, or about \$[\d.]+K? more without spending your home\./.test(await text()), file + ': room with and without the home: ' + (await text()));
+    assert.strictEqual(await page.locator('#lastsLabel').textContent(), 'Investments last through', file + ': tile label');
+    await setField('spending', v0.spending + v0.room);
+    const run = await page.evaluate(() => { const s = window.__test_planVerdict(); return { home: s.homeDrawAge, gone: s.depletedAge, end: window.fireProjectionRows.at(-1).investable, age: window.__test_getState().ageA, ageB: window.__test_getState().ageB }; });
+    assert(run.gone === null && run.home !== null && run.end < 1, file + ': the edge plan ends on the home: ' + JSON.stringify(run));
+    const at = `B's age ${run.home - run.age + run.ageB}`;
+    assert((await text()).includes(`but only by spending your home's value: your savings run out at ${at}.`), file + ': the home takes over: ' + (await text()));
+    assert(/; to keep your home, spend about \$[\d.]+K? less/.test(await text()), file + ': the cut that keeps the home: ' + (await text()));
+    assert.deepStrictEqual(await page.locator('#lastsLabel, #lastsTo, #lastsSub').allTextContents(), ['Investments run out at', at, 'Then your home pays the rest'], file + ': the tile');
+    assert((await bar()).includes(`spends the home from ${at}`), file + ': the bar: ' + (await bar()));
+    await setField('spending', v0.spending);
+  }
 
   // unfixable (US): rent so high that no spending cut helps
   if (file === 'Planner_US.html') {

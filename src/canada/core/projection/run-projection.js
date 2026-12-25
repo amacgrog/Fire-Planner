@@ -66,6 +66,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       rows = [],
       magiHistory = [];
     let depletedAge = null,
+      homeDrawAge = null, // the first age that drew more than $1 from home equity (null: never), as in the US engine
       firstWithdrawal = 0;
     // Guyton-Klinger guardrails (simplified, opt-in): once the first
     // portfolio withdrawal occurs, that year's draw as a fraction of the
@@ -460,6 +461,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
           if (stdBondTarget !== null) refillBondReserve(wd, stdBondTarget, { maxMove: reserveSpend });
         }
         if (wd.need > 1 && !depletedAge) depletedAge = age;
+        if (wd.homeDrawn > 1 && homeDrawAge === null) homeDrawAge = age;
         totalTax = cppTax + taxFor(ctx, profile, wd.taxableGainGross, wd.traditionalGross);
         oasRecoveryNow = OAS_RECOVERY.a + OAS_RECOVERY.b;
         totalIncome = totalA + totalB + wd.traditionalGross + wd.taxableGainGross;
@@ -574,6 +576,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
     const result = {
       rows,
       depletedAge,
+      homeDrawAge,
       firstWithdrawal,
       retirementYear,
       currentExpense: projectedExpense(0),

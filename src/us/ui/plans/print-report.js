@@ -4,6 +4,7 @@ import { escapeHtml, money } from '../../../shared/core/format/numbers.js';
 import { currentMarketScenarioText } from '../../../shared/ui/results/market-scenario-banner.js';
 import { movePreview } from '../../../shared/ui/plans/move-preview-snapshot.js';
 import { simulate } from '../../../shared/core/projection/simulate.js';
+import { investmentsEnd } from '../../../shared/core/format/answer-text.js';
 import { retirementRow } from '../../../shared/core/projection/retirement-row.js';
 import { displayValue } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
@@ -74,6 +75,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
   export function buildPrintReport() {
     const sim = simulate(),
       retirement = retirementRow(sim.rows, sim.retirementYear),
+      investments = investmentsEnd(sim, state),
       end = sim.rows.at(-1),
       currentInvestable = state.taxable + retirementTotal(state) + state.cash,
       eggs = nestEggs(storeContext({ withPlan: false }), sim),
@@ -102,10 +104,8 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       ],
       ['Net worth at retirement', money(displayValue(retirement.total, retirement.year, retirement.cumFactor))],
       [
-        'Investments last through',
-        sim.depletedAge
-          ? `Age ${sim.depletedAge} (projected shortfall)`
-          : `Age ${Math.max(state.lifeExpectancyA, state.singlePerson ? 0 : state.lifeExpectancyB)}+ (not depleted)`,
+        investments.label,
+        `${investments.text} (${investments.note.charAt(0).toLowerCase() + investments.note.slice(1)})`,
       ],
       ['End assets', money(displayValue(end.total, end.year, end.cumFactor))],
       ['Lifetime taxes (est.)', money(lifetimeTaxes(sim.rows))],

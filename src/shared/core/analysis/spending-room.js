@@ -21,13 +21,46 @@ import { simulateWith } from '../projection/runs.js';
   // The largest multiple of ROOM_STEP a year the plan can add to (room > 0) or must cut from (room < 0) its spending and still
   // last. `selected` is the run on the base inputs; `contextFor` builds a run context from a variant's inputs.
   // Lasting is assumed monotone in delta (more spending never lasts when less does not).
-  export function* spendingRoomSteps(selected, base, contextFor) {
+  // `withoutHome` (the verdict card; an owner's plan): also the room that never draws on home equity, `roomWithoutHome` (null: no
+  // cut keeps the home out of it). It is searched between the levels the first search already ran.
+  export function* spendingRoomSteps(selected, base, contextFor, { withoutHome = false } = {}) {
     let runs = 0;
-    const lasts = function* (d) {
+    const seen = new Map([[0, selected]]);
+    const run = function* (d) {
+      if (seen.has(d) && d !== 0) return seen.get(d);
       runs++;
-      const ok = !simulateWith(contextFor(spendingVariant(base, d))).depletedAge;
+      const sim = simulateWith(contextFor(spendingVariant(base, d)));
+      if (withoutHome) seen.set(d, { depletedAge: sim.depletedAge, homeDrawAge: sim.homeDrawAge });
       yield 'run';
-      return ok;
+      return sim;
+    };
+    const lasts = function* (d) {
+      return !(yield* run(d)).depletedAge;
+    };
+    const keepsHome = (sim) => !sim.depletedAge && (sim.homeDrawAge ?? null) === null;
+    const finish = function* (found) {
+      if (!withoutHome) return { ...found, runs };
+      const known = [...seen].sort((x, y) => x[0] - y[0]);
+      let lo = null, hi = null;
+      for (const [d, sim] of known) {
+        if (keepsHome(sim)) lo = d;
+        else {
+          hi = d;
+          break;
+        }
+      }
+      if (hi === null) return { ...found, roomWithoutHome: lo, runs };
+      if (lo === null) {
+        const floor = -ROOM_STEP * Math.ceil(Math.max(base.spending, ...base.spendingTiers.map((t) => t.amount)) / ROOM_STEP);
+        if (!keepsHome(yield* run(floor))) return { ...found, roomWithoutHome: null, runs };
+        lo = floor;
+      }
+      while (hi - lo > ROOM_STEP) {
+        const mid = ROOM_STEP * Math.floor((lo + hi) / 2 / ROOM_STEP);
+        if (keepsHome(yield* run(mid))) lo = mid;
+        else hi = mid;
+      }
+      return { ...found, roomWithoutHome: lo, runs };
     };
     // The largest k in [loK, hiK) with lasts(k * ROOM_STEP), given that loK lasts and hiK does not.
     const bisect = function* (loK, hiK) {
@@ -40,12 +73,12 @@ import { simulateWith } from '../projection/runs.js';
     };
     if (!selected.depletedAge) {
       const cap = ROOM_STEP * Math.ceil(Math.max(100000, 2 * base.spending) / ROOM_STEP);
-      if (yield* lasts(cap)) return { room: cap, atCap: true, unfixable: false, runs };
-      return { room: (yield* bisect(0, cap / ROOM_STEP)) * ROOM_STEP, atCap: false, unfixable: false, runs };
+      if (yield* lasts(cap)) return yield* finish({ room: cap, atCap: true, unfixable: false });
+      return yield* finish({ room: (yield* bisect(0, cap / ROOM_STEP)) * ROOM_STEP, atCap: false, unfixable: false });
     }
     const lo = -ROOM_STEP * Math.ceil(Math.max(base.spending, ...base.spendingTiers.map((t) => t.amount)) / ROOM_STEP);
-    if (!(yield* lasts(lo))) return { room: lo, atCap: false, unfixable: true, runs };
-    return { room: (yield* bisect(lo / ROOM_STEP, 0)) * ROOM_STEP, atCap: false, unfixable: false, runs };
+    if (!(yield* lasts(lo))) return yield* finish({ room: lo, atCap: false, unfixable: true });
+    return yield* finish({ room: (yield* bisect(lo / ROOM_STEP, 0)) * ROOM_STEP, atCap: false, unfixable: false });
   }
 
   // Runs a generator to its end and returns its return value.

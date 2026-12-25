@@ -26,6 +26,27 @@ import { compact, money } from './numbers.js';
     return `${scale.who}age ${ageA + scale.shift}`;
   }
 
+  // When the investments end, for the "last through" tile, the reports and the scenario comparison. A run's first draw on home
+  // equity (homeDrawAge) comes after every account is spent, so it ends them as a shortfall (depletedAge) does; the home then
+  // pays until depletedAge or the end. { age (Partner A's age, null when they last), byHome, label (the tile's heading), text,
+  // note }; text is on the plan's scale and names the partner, as the verdict's sentence does.
+  export function investmentsEnd(sim, s) {
+    const scale = ageScale(s),
+      short = sim.depletedAge || null,
+      home = sim.homeDrawAge ?? null,
+      byHome = home !== null && (short === null || home < short),
+      age = byHome ? home : short,
+      capital = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+    if (age === null) return { age, byHome, label: 'Investments last through', text: `${capital(endAgeText(scale))}+`, note: 'Never run out' };
+    return {
+      age,
+      byHome,
+      label: 'Investments run out at',
+      text: capital(scaledAgeText(scale, age)),
+      note: !byHome ? 'Not enough to cover spending' : short === null ? 'Then your home pays the rest' : `Then your home, until ${scaledAgeText(scale, short)}`,
+    };
+  }
+
   // Distinct integer ages as ascending ranges (S4 ruling 7): [60,61,62] -> "60-62", [59,61,62,63] -> "59, 61-63", [60] -> "60",
   // [] -> "".
   export function ageRanges(ages) {

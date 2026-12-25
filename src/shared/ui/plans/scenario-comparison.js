@@ -2,6 +2,7 @@
 
 import { escapeHtml, compact, money } from '../../core/format/numbers.js';
 import { simulate } from '../../core/projection/simulate.js';
+import { ageScale, investmentsEnd } from '../../core/format/answer-text.js';
 import { retirementRow } from '../../core/projection/retirement-row.js';
 import { deltaAge, deltaMoney, overlayColors } from '../../core/analysis/scenario-helpers.js';
 import { displayValue } from '../../core/format/charts.js';
@@ -15,20 +16,18 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
     return withTemporaryState(normalizeState(scenarioState, { save: true }), () => {
       const sim = simulate();
       const retirement = retirementRow(sim.rows, sim.retirementYear),
-        end = sim.rows.at(-1);
+        end = sim.rows.at(-1),
+        invest = investmentsEnd(sim, state),
+        scale = ageScale(state);
       return {
         retireLabel: state.singlePerson
           ? `Age ${state.retireAgeA}`
           : `A ${state.retireAgeA} / B ${state.retireAgeB}`,
         investableAtRetirement: displayValue(retirement.investable, retirement.year, retirement.cumFactor),
         netWorthAtRetirement: displayValue(retirement.total, retirement.year, retirement.cumFactor),
-        lastsTo: sim.depletedAge
-          ? `Age ${sim.depletedAge}`
-          : `Age ${Math.max(state.lifeExpectancyA, state.singlePerson ? 0 : state.lifeExpectancyB)}+`,
-        lastsToAge:
-          sim.depletedAge ||
-          Math.max(state.lifeExpectancyA, state.singlePerson ? 0 : state.lifeExpectancyB),
-        depleted: !!sim.depletedAge,
+        lastsTo: invest.age === null ? invest.text : `${invest.text} (${invest.byHome ? 'then the home' : 'run out'})`,
+        lastsToAge: invest.age === null ? scale.end : invest.age + scale.shift,
+        depleted: invest.age !== null,
         endAssets: displayValue(end.total, end.year, end.cumFactor),
       };
     });

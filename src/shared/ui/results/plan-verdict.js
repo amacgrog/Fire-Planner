@@ -5,7 +5,7 @@ import { failedYearsText, successPercent, successTone } from '../../core/format/
 import { compact } from '../../core/format/numbers.js';
 import { runHistoricalCycles } from '../../core/projection/simulate.js';
 import { projectionVerdict } from '../../core/analysis/projection-verdict.js';
-import { historySetsWord, planVerdict } from '../../core/analysis/spending-room.js';
+import { displayRoom, historySetsWord, planVerdict } from '../../core/analysis/spending-room.js';
 import { state } from '../../core/store.js';
 import { setChartView } from '../charts/chart-view-mode.js';
 import { revealCard } from '../layout/card-layout.js';
@@ -40,7 +40,7 @@ import { stateContextFor } from './state-context.js';
   export function renderPlanVerdict(selected) {
     const ctxFor = stateContextFor();
     const scenarioText = currentMarketScenarioText();
-    const v = projectionVerdict(state, ctxFor, selected);
+    const v = projectionVerdict(state, ctxFor, selected, { withoutHome: true });
     verdictRun = { state, key: impactKey(state), plan: ctxFor(state).plan, verdict: v };
     const { guardrails, cutPct, shown, shareBase } = v;
     const rules = {
@@ -62,6 +62,9 @@ import { stateContextFor } from './state-context.js';
       guardrails,
       cutPct,
       depletedAge: selected.depletedAge || null,
+      homeDrawAge: v.homeDrawAge,
+      // The shown room that never spends the home: undefined without a home or under guardrails, null when no cut keeps it.
+      withoutHome: v.roomWithoutHome == null ? v.roomWithoutHome : displayRoom(v.roomWithoutHome),
       debtLeft: v.debtLeft,
       debtExceedsAssets: v.debtExceedsAssets,
       scale: ageScale(state),
@@ -76,6 +79,16 @@ import { stateContextFor } from './state-context.js';
     paintPlanVerdict();
   }
 
+  // The end of the room sentence for a home owner: the room (or the cut) that never spends the home, when it reads differently.
+  function homeCut(v, onHome) {
+    const n = v.withoutHome;
+    if (n === undefined || n === v.shown) return '';
+    if (n === null) return onHome ? '; no spending cut alone keeps your home out of it' : '';
+    if (n > 0) return `, or about ${compact(n)} more without spending your home`;
+    if (n === 0) return ', but nothing more without spending your home';
+    return v.shown < 0 ? `, or about ${compact(-n)} less to keep your home` : `; to keep your home, spend about ${compact(-n)} less`;
+  }
+
   // Paints the verdict block from lastVerdict and the historical rate; computes nothing.
   export function paintPlanVerdict() {
     const box = document.getElementById('planVerdict');
@@ -84,24 +97,29 @@ import { stateContextFor } from './state-context.js';
     const retiring = v.retiring;
     const room = (text) => `<b class="verdict-room" tabindex="0">${text}</b>`;
     const end = endAgeText(v.scale);
+    // The savings end before the plan (or the money) does and the home pays from then on: the sentence says so, and what spending
+    // keeps the home out of it.
+    const onHome = v.homeDrawAge !== null && (!v.depletedAge || v.homeDrawAge < v.depletedAge);
+    const byHome = onHome ? `, but only by spending your home's value: your savings run out at ${scaledAgeText(v.scale, v.homeDrawAge)}` : '';
     let text;
     // When history alone set the word, the sentence says the margin is the average market's, and how often history ran out.
     const market = v.byHistory ? ' in an average market' : '';
     if (v.guardrails) {
-      text = `${retiring}, your money lasts through ${end}${market}. ` +
+      text = `${retiring}, your money lasts through ${end}${market}${byHome}. ` +
         (v.cutPct === 0 ? 'Guardrails never cut your spending.' : `Guardrails cut your spending by up to <b>${v.cutPct}%</b> in the worst year.`);
     } else if (v.depletedAge) {
       // The plan runs through the end age, so running out at it is running out during its last year, not making it.
       const runsOut = v.depletedAge + v.scale.shift === v.scale.end
         ? `runs out during the plan's last year, ${end}`
         : `runs out at ${scaledAgeText(v.scale, v.depletedAge)}`;
+      const spent = onHome ? `your savings run out at ${scaledAgeText(v.scale, v.homeDrawAge)}. Then your home pays, and your money ${runsOut}` : `your money ${runsOut}`;
       text = v.unfixable
-        ? `${retiring}, your money ${runsOut}. Cutting household spending alone can't fix this.`
-        : `${retiring}, your money ${runsOut}. You would need to spend about ${room(`${compact(-v.shown)} less a year`)} (today's dollars) to make it through ${end}.`;
+        ? `${retiring}, ${spent}. Cutting household spending alone can't fix this.`
+        : `${retiring}, ${spent}. You would need to spend about ${room(`${compact(-v.shown)} less a year`)} (today's dollars) to make it through ${end}${homeCut(v, onHome)}.`;
     } else if (v.shown > 0) {
-      text = `${retiring}, your money lasts through ${end}${market}. You could spend about ${room(`${v.atCap ? 'more than ' : ''}${compact(v.shown)} more a year`)} (today's dollars) and still make it.`;
+      text = `${retiring}, your money lasts through ${end}${market}${byHome}. You could spend ${room(`${v.atCap ? 'more than' : 'about'} ${compact(v.shown)} more a year`)} (today's dollars) and still make it${homeCut(v, onHome)}.`;
     } else {
-      text = `${retiring}, your money lasts through ${end}${market}, with no room to spend more.`;
+      text = `${retiring}, your money lasts through ${end}${market}${byHome}${onHome ? '. There is' : ', with'} no room to spend more${homeCut(v, onHome)}.`;
     }
     if (v.byHistory) {
       const failed = failedYearsText(verdictHistFailed, verdictHistTotal);
@@ -171,6 +189,7 @@ import { stateContextFor } from './state-context.js';
     else if (v.guardrails) parts.push(v.cutPct === 0 ? 'no guardrail cuts' : `cuts up to ${v.cutPct}%`);
     else if (v.shown > 0) parts.push(`+${compact(v.shown)}${v.atCap ? '+' : ''}/yr room`);
     else parts.push('no room to spare');
+    if (v.homeDrawAge !== null && !v.depletedAge) parts.push(`spends the home from ${scaledAgeText(v.scale, v.homeDrawAge)}`);
     if (v.debtLeft > 0) parts.push('debt left at end');
     if (verdictHistRate !== null && v.scenarioText === null) parts.push(`${successPercent(verdictHistRate)}% historical`);
     return parts.join(' · ');
