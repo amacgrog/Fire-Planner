@@ -8,6 +8,7 @@ import { CURRENT_YEAR } from '../../core/inputs/current-year.js';
 import { state } from '../../core/store.js';
 import { placeTouchReadout, resetReadoutBox, wireReadout } from './chart-readout.js';
 import { lastChart, renderChart } from './projection-chart.js';
+import { chartAxisColor } from './chart-colors.js';
 
   function clearChartHover() {
     if (chartHoverEnabled() && lastChart) renderChart(lastChart.series, lastChart.valueFn, lastChart.opts);
@@ -39,7 +40,7 @@ import { lastChart, renderChart } from './projection-chart.js';
         rx = x(age);
       ctx.save();
       ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = '#4c5a6b';
+      ctx.strokeStyle = chartAxisColor();
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(rx, p.t);

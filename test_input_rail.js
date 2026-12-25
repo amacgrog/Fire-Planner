@@ -259,7 +259,7 @@ async function checks8to9(browser, file) {
   ok(`8. light theme: the idle name's contrast is at least 4.5:1 (${contrast(light.idleName, light.bg).toFixed(2)})`, contrast(light.idleName, light.bg) >= 4.5);
   await page.evaluate(() => document.getElementById('themeToggleBtn').click());
   const dark = await colours();
-  ok('8. dark theme: the rail\'s colours', dark.bg === 'rgb(24, 36, 53)' && dark.idle === 'rgb(154, 168, 184)' && dark.open === 'rgb(22, 38, 61)' && dark.openBg === 'rgb(181, 208, 230)', dark);
+  ok('8. dark theme: the rail\'s colours', dark.bg === 'rgb(39, 58, 76)' && dark.idle === 'rgb(185, 200, 213)' && dark.open === 'rgb(22, 38, 61)' && dark.openBg === 'rgb(181, 208, 230)', dark);
   ok(`8. dark theme: the idle name's contrast is at least 4.5:1 (${contrast(dark.idleName, dark.bg).toFixed(2)})`, contrast(dark.idleName, dark.bg) >= 4.5);
   await page.evaluate(() => document.getElementById('themeToggleBtn').click());
   // 9. The tooltip.

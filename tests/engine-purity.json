@@ -59,7 +59,8 @@
       "TAXABLE_BASIS_KEY": "constant"
     },
     "src/shared/core/analysis/scenario-helpers.js": {
-      "overlayColors": "constant"
+      "overlayColors": "constant",
+      "overlayColorsDark": "constant"
     },
     "src/shared/core/analysis/field-impact.js": {
       "IMPACT_RULES": "constant"

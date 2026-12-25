@@ -1599,7 +1599,9 @@ answers' banner chevron is hidden on the phone, and the box's `.banner-collapsed
 
 The product is called Outlast (the built file names, the repository, the Pages URL and the local-storage keys keep their old names,
 so saved plans and links still work). The look is light blue and navy: a light blue top bar, navy ink and buttons, a deeper blue for links
-and the plan's line, and flat white sheets on a pale blue page, with no borders, shadows, gradients, pills or decorative icons.
+and the plan's line, and flat white sheets on a pale blue page, with no borders, shadows, gradients, pills or decorative icons. The dark theme is a
+dusk blue-grey (page `#273a4c`, card `#31475c`), not a near-black navy: a mid tone, so a colour for it must be light enough
+to reach 4.5:1 as text or 3:1 as a mark on the card (the chart fills in `charts.js` and `overlayColorsDark` have their own values).
 
 - **The results sheet** (the end of `styles.css`): the verdict, the three figures and, while it is the first card and not Half, More
   results read as one white sheet. CSS `order` on `.content`'s children puts `.metrics-primary` (and that More results) straight after

@@ -5,7 +5,7 @@ import { compact } from '../../core/format/numbers.js';
 import { ageAxisTicks, logTicks, niceTicks } from '../../core/format/charts.js';
 import { mode, state } from '../../core/store.js';
 import { plotPad } from './plot-pad.js';
-import { chartAxisColor, chartGridColor, chartPlanColor, chartZeroLineColor } from './chart-colors.js';
+import { chartAxisColor, chartBandColor, chartGridColor, chartPlanColor, chartZeroLineColor } from './chart-colors.js';
 import { drawRetirementMarkers } from './retirement-markers.js';
 
   // Renders a Monte Carlo run as a percentile "fan" (10-90 and 25-75 bands
@@ -94,8 +94,8 @@ import { drawRetirementMarkers } from './retirement-markers.js';
       ctx.fillStyle = fill;
       ctx.fill();
     };
-    drawBand('p90', 'p10', 'rgba(68,112,190,0.12)');
-    drawBand('p75', 'p25', 'rgba(68,112,190,0.26)');
+    drawBand('p90', 'p10', chartBandColor(0.12));
+    drawBand('p75', 'p25', chartBandColor(0.26));
     ctx.beginPath();
     bands.forEach((b, i) => {
       const px = x(state.ageA + b.year),
