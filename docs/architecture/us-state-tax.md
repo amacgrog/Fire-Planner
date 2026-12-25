@@ -113,3 +113,49 @@ Related: [us-federal-tax.md](us-federal-tax.md), [inherited-accounts.md](inherit
   - The federal senior deduction, wherever a row takes it (`federalConformity.seniorDeduction`), phases out on the federal
     modified AGI (`federalMagi` in `state-tax.js`: all of the gains and, in a state that exempts it, the taxable Social Security
     added back to the state's start), not on the state's own start. It is computed only inside those branches.
+
+## Rule options from the first-user audit (2026-12-25)
+
+- **Rule options from the audit** (`docs/validation/2026-12-25-audit-findings.md`; hand-computed cases in
+  `tests/unit/us/state-audit-2026.test.js`). As above, a row that does not set one takes the path it took before.
+  - `base.gainsOnly: true` (AR, MO, MT, NM, SC, WI, WA): the state's break is for net long-term capital gains (IRC 1222), so the
+    qualified dividends that `taxFor` carries inside `gains` (`sources.qualifiedDividends`, half on each of two returns) are ordinary
+    income there, and in Washington are outside the excise. Arizona keeps its 25% on dividends (not confirmed either way); North
+    Dakota's 40% covers both.
+  - `measure` on an income test says which income it reads. `standardDeductionPhase.measure: 'federal'` (SC) and
+    `federalTaxSubtraction.phase.measure: 'federal'` (OR) read the federal AGI (`federalMagi`: every gain, dividend and taxable
+    benefit); `'beforeExclusions'` (MO, MO-1040 line 6) the state AGI before Social Security and retirement money come off. The
+    default stays the state AGI after them.
+  - `exemptionPhaseOut: { kind: 'share', tables }` (MD): every exemption, the filers' and the dependents', keeps the table's share of
+    itself at the federal AGI. Credit kind `seniorCredit` (`age`, `one`, `two`, `limit`, all but the age by column): an amount by how many filers
+    are old enough, gone over a federal AGI limit. `applies.employerPlanOnly` now serves Maryland too (401(k) money, never an IRA).
+  - The per-person exclusion takes `sharedCap`: `'return'` (MI, NJ), one limit for the return, or `'sum'` (WI), the filers' limits
+    added and shared; and `employerPlanMinAge` (ME: 401(k) money from 55, an IRA from 59 and a half; `k401Fractions` then counts the
+    share while working too). `seniorExemption: { kind: 'alternative', age, amount, lessSocialSecurity }` (MI): a deduction from all
+    income in place of the retirement exclusion and the exemptions, used when it leaves less.
+  - `applies.investment: true` (GA): interest, dividends and gains count toward the exclusion, half to each filer of a joint return
+    (`sources.interest`). `traditionalCap` (AL): the withdrawals' own limit beside an uncapped pension.
+    `federalTaxSubtraction.placement: 'deduction'` (AL) is taken beside the standard deduction; it replaced `'itemized'`, which took the
+    larger of the two.
+  - An addition of kind `agiExcess` (WA from 2028): a rate on the federal AGI over a threshold, less the tax so far (the excise is
+    credited). `seniorExemption.phaseOut.perReturn: true` (VA): the filers' amounts are added, then reduced once. A `childCredit`
+    phase-out width can be by column (RI). The Social Security credit (UT) is a rate on the benefits and no longer indexes itself.
+    A schedule variant's `baseYear` can be earlier than its `fromYear`, when its amounts are an earlier year's.
+  - `base.taxedContributions: { plan401k, ira, selfEmployed }` (PA all three, NJ the IRA, MA the IRA and self-employed plans): pre-tax
+    contributions the state does not deduct. The year loop puts them on the profile (`stateAddA/B`, net of the dollars the federal
+    return already did not deduct) and keeps a **state basis** per partner (`stateBasis`, from zero at the plan's start): `taxFor`
+    adds the first to the state wages and takes the second out of later traditional draws, basis first. The basis is read at the
+    year's top and written once after the passes have settled, so it is not in the MAGI snapshot. Employer money never counts. A one-person return holds
+    both partners' in slot A. Such a row sets `needsPerPerson`.
+  - `base.spouses: { deductions, ownCredits }` (owner's decision of 2026-12-25; `tests/unit/us/state-spouses-apart.test.js`): the state lets
+    spouses who file one return be taxed separately. `stateSpouseTax` works out both columns on the `single` table and the joint
+    tax is replaced when they cost less (before the credits). Wages, pensions, withdrawals and benefits are their owner's
+    (`sources.wagesA/B`, set on the one-return branch only); interest, dividends and gains are half each. `deductions` says how the
+    couple's deductions reach the columns: `'own'` (DE, AR, KY: each the `single` amount), `'any'` (DC, MS: divided as they like, so the
+    taxable incomes are evened out as far as the smaller income reaches), `'share'` (MO: the joint taxable income divided by each
+    spouse's share of Missouri AGI). `ownCredits` (DE): a personal credit one column cannot use is lost. `EXCLUDED` is the retirement
+    exclusion by filer of the last per-person call. Such a row sets `needsPerPerson`; the last test of that suite holds the row shapes
+    the calculation covers (extend it before giving the option to a row with a sharedCap, an AGI-tested deduction or a gains rate).
+  - `base.federalTaxCap: true` (NE): the tax after credits is at most `sources.federalBeforeCredits`, the federal income tax before
+    credits (Neb. Rev. Stat. 77-2715), from the same extra pass as `federalTax` without the child credits; no NIIT, which the statute's
+    words do not settle.

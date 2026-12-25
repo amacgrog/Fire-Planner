@@ -6,7 +6,7 @@ import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
 const c = makeCounter();
-const EXPECTED = 116;
+const EXPECTED = 117;
 
 const GA = 'shared/core/analysis/goal-answers.js';
 const AT = 'shared/core/format/answer-text.js';
@@ -385,6 +385,7 @@ it('moveText', async () => {
   // B five years younger: A's 83 is B's 78
   c.expect(movesHeadText(short, ageScale({ ...base, ageB: 43 }))).toBe("Runs out at B's age 78 in the projection. Biggest fixes:");
   c.expect(movesHeadText(tight, sc)).toBe('Tight in the projection. What helps most:');
+  c.expect(movesHeadText({ ...tight, homeDrawAge: 90 }, sc)).toMatch(/^Tight in the projection: your savings run out at .*90 and your home pays the rest\. What helps most:$/);
   c.expect(movesHeadText({ ...tight, debtLeft: 2400 }, sc)).toBe("Tight: $2.4K (today's dollars) of debt is still owed at A's age 95. Raise its payment to clear it inside the plan.");
   c.expect([debtText(593.6), debtText(999.4), debtText(2400)]).toStrictEqual(['$594', '$999', '$2.4K']);
   c.expect(movesHeadText({ ...short, debtLeft: 2400 }, sc)).toBe("Runs out at A's age 83 in the projection. Biggest fixes:");
@@ -394,4 +395,18 @@ it('moveText', async () => {
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
   expect(c.total).toBe(EXPECTED);
+});
+
+it('investmentsEnd: the first of the home draw and the shortfall ends the investments', async () => {
+  const w = await world();
+  const { investmentsEnd } = await w.load('shared/core/format/answer-text.js');
+  const one = { singlePerson: true, ageA: 60, lifeExpectancyA: 95 },
+    two = { singlePerson: false, ageA: 60, ageB: 50, lifeExpectancyA: 85, lifeExpectancyB: 95 };
+  const at = (sim, s) => { const r = investmentsEnd(sim, s); return [r.age, r.byHome, r.label, r.text, r.note]; };
+  expect(at({ depletedAge: null, homeDrawAge: null }, one)).toStrictEqual([null, false, 'Investments last through', 'Age 95+', 'Never run out']);
+  expect(at({ depletedAge: null, homeDrawAge: null }, two)[3]).toBe("B's age 95+");
+  expect(at({ depletedAge: 80, homeDrawAge: null }, one)).toStrictEqual([80, false, 'Investments run out at', 'Age 80', 'Not enough to cover spending']);
+  expect(at({ depletedAge: null, homeDrawAge: 82 }, two)).toStrictEqual([82, true, 'Investments run out at', "B's age 72", 'Then your home pays the rest']);
+  expect(at({ depletedAge: 86, homeDrawAge: 82 }, two)[4]).toBe("Then your home, until B's age 76");
+  expect(at({ depletedAge: 82, homeDrawAge: 82 }, one).slice(0, 2)).toStrictEqual([82, false]);
 });

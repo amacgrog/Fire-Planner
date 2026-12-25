@@ -98,7 +98,7 @@ keep separate data; use scenario export and import to move a plan between copies
 - A Market scenario card: design one or more crashes (depth, timing, how much comes back and how fast, with presets from
   real episodes, from the Great Depression with its 1937 second fall to 2022, that can also set the drop and recovery), an
   inflation spell with no crash (inflation, bond and optional stock returns for a run of years from an age, with presets like
-  1966–81 and 2021–23; spending and benefits entered in today's dollars rise with it, wages keep the plan's growth), or
+  1966–81 and 2021–23; spending and benefits entered in today's dollars rise with it, and so do pay, rent, property tax and insurance), or
   replay real market history from a chosen year and age, preview it against your plan, then run the whole planner inside it,
   optimizers included, and revert with one click.
 - A plan verdict card at the top of the results (Comfortable, Tight or Short) with a plain sentence: how long your money
@@ -106,6 +106,8 @@ keep separate data; use scenario export and import to move a plan between copies
   how deep they cut instead); a line under it says how the plan fared in historical markets, or names the market scenario
   that is on. The word is judged on both: when the average market alone would read Comfortable but history does not, the
   sentence says so and how many historical starting years ran out, and the status bar reads "Tight (history)". For a
+  home owner it gives the room with and without spending the home, and when the plan lasts only by spending the home it says when
+  the savings run out (so does the "Investments run out at" tile, the report and the scenario comparison), and the word is Tight at best. For a
   couple the sentence's ages name the partner whose life expectancy ends the plan ("lasts through B's age 100"), and so do the moves and goal answers. Hover or tap the room figure (or, when the money runs out, the cut figure) for a gauge of your spending against the most the plan supports (not shown
   with guardrails or spending changes by age). Running out at the last age of the plan reads "runs out during the plan's last year". The pinned plan status bar shows the verdict too. A loan or card balance still
   owed at the end of the plan makes the word Tight at best, and the sentence names it ("But $2.4K (today's dollars) of debt is
@@ -118,6 +120,12 @@ keep separate data; use scenario export and import to move a plan between copies
 - The FIRE number, and the FI number for today's lifestyle under More results, are the year's ongoing costs over the withdrawal rate
   plus the mortgage and loans still owed (a payment that ends is not multiplied by 25), in the dollar view you choose. Income
   taxes, Social Security and pensions are not in them: the plan verdict is the full test.
+- Balances in today's dollars (tiles, chart, year table, CSV, printed report, scenario comparison) use the prices at the end of the year they
+  are for; yearly amounts such as spending and tax use that year's prices.
+- A box that cannot use what you typed (a 360-year loan, a Social Security start age of 50, an empty age) keeps its last value and says so under
+  the box; the numbers in an imported or saved plan get the same checks, and a note lists each one that was changed.
+- Dollar boxes read what you type or paste: `$120,000.00`, `120k` and `1.5m` all work, and clicking or tapping a box selects the amount, so typing
+  replaces it.
 - A year-by-year table (narrow age columns; the age stays in view as you scroll sideways, and a fade marks columns off the right edge; amounts are always in full, such as $10,731,204) and chart, in today's or future dollars, with CSV export and a printable report. The CSV (in the dollar
   view on screen) has every year's income by source, withdrawals by account, conversions, spending by category, taxes,
   contributions and balances, and in the US each partner's IRA, 401(k), Roth IRA and Roth 401(k); the report adds a
@@ -140,12 +148,14 @@ keep separate data; use scenario export and import to move a plan between copies
 - On a Tight or Short projection, up to four tested moves (retire later, for a partner still working; spend less; turn on a
   feature such as conversions, the withdrawal order, the meltdown, pension splitting or guardrails), fixing moves first, each
   with its measured result and a Try button that previews the change with Keep and Revert.
-- Named scenarios with a comparison table and overlay chart, plus JSON export and import.
+- Named scenarios with a comparison table and overlay chart, plus JSON export and import. On a first visit an imported plan opens at once,
+  with Undo; later it joins the scenario list, with a button to open it. A file that is not a plan says so.
 
 **Ease of use**
 - On a first visit, one card says the plan on screen is an example household (who they are, in one line), with "Enter your
   numbers" (the wizard) and "import a saved scenario"; the "Fill these in next" list appears after the first change.
-- A guided setup wizard in three steps (the basics, your balances with the Roth basis in the US, then "What are you trying to decide?", where the goals you tick turn on the matching feature and choose what the guidance card asks about first), with the named steps, the close button and Back / Next always in view, a field search, short field descriptions with info bubbles, and summaries on collapsed
+- While any of the example's numbers are left in your plan, a line under the verdict names them, with "Enter yours" and "They are right".
+- A guided setup wizard in four steps (the basics, your balances with the Roth basis in the US, your state or province with housing, Social Security or CPP and health costs, then "What are you trying to decide?", where the goals you tick turn on the matching feature and choose what the guidance card asks about first), with the named steps, the close button and Back / Next always in view, a field search, short field descriptions with info bubbles, and summaries on collapsed
   sections. The inputs are in eleven sections, each an icon on a rail down the left edge: Profile, Timeline, Income, Spending,
   Housing, Assets, Markets, Benefits, Strategy, Survivor and Scenarios (hover or focus an icon for its name and a line on
   what each of its groups is set to). A click opens that section in a panel docked beside the results, one section at a
@@ -214,13 +224,18 @@ keep separate data; use scenario export and import to move a plan between copies
 ## US planner
 
 **Taxes**
+- For high incomes (US): the alternative minimum tax and the 2026 limit on itemized deductions in the top bracket.
 - Federal brackets for every filing status (joint, single, head of household, surviving spouse), with an optional
   "marry later" age.
 - A federal income-tax rate what-if: every bracket rate scaled by a percent (-50% to +50%) from a calendar year on, the
   brackets' income ranges unchanged, with a box (ticked by default) that scales the 15% and 20% capital-gains and
   qualified-dividend rates too; a "Rates rise 20% from 2030" button applies a plain stress test, and with a change on reads
   "Remove the rate change". Payroll tax, the NIIT and state tax are not scaled.
-- Income tax for all 50 states and DC from one researched rules table (see `docs/state-tax-rules.md`).
+- Income tax for all 50 states and DC from one researched rules table (see `docs/state-tax-rules.md`). Pennsylvania, New Jersey and
+  Massachusetts tax contributions other states deduct (401(k), IRA or self-employed plans, by state); the planner charges that
+  tax now and leaves the same dollars untaxed by the state when you withdraw them. Arkansas, Delaware, DC, Kentucky, Mississippi
+  and Missouri let a couple work out each spouse's tax separately on one return, and the planner does so when it costs less;
+  Nebraska's tax is never more than the federal income tax.
 - Standard or itemized deduction, the senior deduction, the Child Tax Credit and Credit for Other Dependents, the
   QBI deduction, payroll taxes including the Additional Medicare Tax, and self-employment tax.
 
@@ -264,7 +279,7 @@ keep separate data; use scenario export and import to move a plan between copies
 - SSA's spousal benefit for a couple (with the amounts entered at full retirement age, or 0 for a spouse with no own
   benefit): a spouse whose own amount is under half the other's also gets the difference, from the later of the two start ages
   (deemed filing), 62 and a year of marriage, reduced for the spouse's age then (65% at 62 for anyone born 1960 or later), with
-  no delayed credits; a check line under the basis choice shows it.
+  no delayed credits, and with the spouse's own delayed credits taken off it; a check line under the basis choice shows it.
 - A "When to claim Social Security" card for a single person, a couple and a widow(er) (with the amounts entered at full
   retirement age): it runs your plan once for every claiming age, for a couple every pair of start ages (Partner A's by
   Partner B's), and for a widow(er) every survivor start (60 to the survivor full retirement age) by every own start, and ranks
@@ -284,12 +299,12 @@ keep separate data; use scenario export and import to move a plan between copies
   undo). A higher full retirement age is modeled as a cut.
 
 **Healthcare**
-- ACA premium tax credit (the 2026 rules, or the enhanced-subsidy bands as an option), Medicaid eligibility, and
+- ACA premium tax credit (the 2026 rules, with the higher poverty lines of Alaska and Hawaii, or the enhanced-subsidy bands as an option), Medicaid eligibility, and
   employer coverage of a retired spouse. With the cliff guard on, a year that can settle on either side of the 400% line, because the
   full premium itself takes a larger withdrawal, settles under it with the credit (single and joint returns).
 - The healthcare before Medicare (the premium after leaving work, the ACA and Medicaid switches, and the payroll premiums
   while working) is the first group under Spending, open from the start.
-- Medicare premiums and IRMAA surcharges, with the two-year income lookback.
+- Medicare premiums and IRMAA surcharges, both rising with prices and medical costs, with the two-year income lookback.
 
 **Conversions and planning**
 - A Roth conversion ladder that fills ordinary income, the year's own traditional withdrawals and taxable interest and dividends

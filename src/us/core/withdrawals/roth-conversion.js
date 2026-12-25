@@ -23,9 +23,9 @@ import { MAGI_ITER_TOL } from '../projection/engine-state.js';
     if (conversionAmount <= 0) return;
     const to = accountsConvert(accts, bal.traditional + bal.bondTraditional, bal.roth + bal.bondRoth, conversionAmount, seppActive);
     const fromTradConv = Math.min(bal.traditional, conversionAmount),
-      fromBondConv = conversionAmount - fromTradConv;
+      fromBondConv = Math.min(bal.bondTraditional, conversionAmount - fromTradConv); // never more than is there
     bal.traditional -= fromTradConv;
-    bal.bondTraditional = Math.max(0, bal.bondTraditional - fromBondConv);
+    bal.bondTraditional -= fromBondConv;
     bal.roth += fromTradConv;
     bal.bondRoth += fromBondConv;
     if (iraRatio === null) rothAccountsConvert(rothAccts, to, year);

@@ -2,6 +2,7 @@
 
 import { defaults } from './defaults.js';
 import { DYN_GROWTH_FIELDS, DYN_ROW_MONTHS_NOTE, dynRowMonthField, DYN_LOAN_TYPE_FIELD, DYN_LOAN_START_FIELD, DYN_LOAN_MONTH_FIELD, DYN_LOAN_STARTED_NOTE, DYN_LOAN_PAYOFF_NOTE, DYN_REVOLVING_FIELDS, isFixedTermLoan, loanStartsLater } from '../../../shared/core/inputs/dyn-fields.js';
+import { LOAN_TERM_LIMIT } from '../../../shared/core/inputs/field-limits.js';
 import { LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
 
   // load-time: builds the list specs and calls DYN_GROWTH_FIELDS (a function of a module outside any cycle), spreading the loan field groups and naming DYN_LOAN_MONTH_FIELD and DYN_LOAN_PAYOFF_NOTE (literals of the same module); defaults is read only inside arrows
@@ -50,6 +51,7 @@ import { LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
           tip: "The loan's original term — not how many years you have left. If you've paid extra, the model works out the real remaining time from your current balance.",
           min: 0,
           max: 50,
+          limit: LOAN_TERM_LIMIT,
           step: 1,
           showIf: isFixedTermLoan,
         },

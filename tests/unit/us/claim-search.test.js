@@ -541,7 +541,8 @@ const ZERO_COUPLE = {
 // A 2,000 and B 400 (excess 600), B dying at 75, both life expectancies 90. A's own: units x (91 - k) years, rising to 93,744 at
 // 70; B's own: units x (75 - k), highest at 62 (32,760); the excess from max(kA, kB) is 600 x 12 x 5 = 36,000 with A at 70.
 // Household totals: (70, 62) 704,640; the current (62, 62) 591,720; the diagonal (k, k) 591,720; 607,680; 620,040; 642,400;
-// 659,720; 672,000; 682,848; 689,088; 690,720.
+// 659,720; 672,000; then B's own delayed credits (32 a month a year) come off the excess (42 U.S.C. 402(k)(3)(A), 402(w): V282), 2,688, 4,608 and
+// 5,760 less than without that: 680,160; 684,480; 684,960.
 const LOW_EARLY = { ...ZERO_COUPLE, ssMonthlyA: 2000, ssMonthlyB: 400, lifeExpectancyA: 90, lifeExpectancyB: 90 };
 // A 2,000, B with no own benefit (excess 1,000), B dying at 75, both life expectancies 85. A's own (20/3) x units x (86 - k):
 // 66 448,000; 67 456,000; 68 466,560; 69 473,280; 70 476,160. The excess (10/3) x units x (75 - x), x = max(kA, kB): 66 99,000;
@@ -560,7 +561,7 @@ it('a couple: the lower earner claims early and the higher earner waits', async 
   // The gain the excess sets (written-out tolerance: the sums of many yearly doubles).
   c.expect(Math.abs(res.best.gain - (704640 - 591720)) <= 0.01).toBe(true);
   const diag = range(62, 70).map((k) => res.cells[cellOf(res, null, k, k)].measure.today - res.current.measure.today),
-    want = [591720, 607680, 620040, 642400, 659720, 672000, 682848, 689088, 690720].map((t) => t - 591720);
+    want = [591720, 607680, 620040, 642400, 659720, 672000, 680160, 684480, 684960].map((t) => t - 591720);
   c.expect(diag.every((d, i) => Math.abs(d - want[i]) <= 0.01)).toBe(true);
   for (const i of [cellOf(res, null, 70, 62), cellOf(res, null, 70, 70), cellOf(res, null, 66, 64)]) checkDirect(s, res, i);
 });

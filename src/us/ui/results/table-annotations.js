@@ -1,7 +1,7 @@
 // Adds solver, inherited-account and IRMAA-appeal notes to the projection table rows
 
 import { money } from '../../../shared/core/format/numbers.js';
-import { displayValue } from '../../../shared/core/format/charts.js';
+import { balanceValue, displayValue } from '../../../shared/core/format/charts.js';
 import { state } from '../../../shared/core/store.js';
 import { APPEAL_EVENT } from '../../core/healthcare/irmaa.js';
 import { taxYearOf } from '../../core/tax/federal-rules.js';
@@ -29,11 +29,11 @@ import { storeContext } from '../../core/projection/store-context.js';
         r = sim.rows.find((x) => x.age === age),
         cell = tr.querySelector('.table-status');
       if (!r || !cell || r.inheritedTrad === undefined) continue;
-      // The shared table shows money(displayValue(x, year)); the tooltip uses the same units.
-      const d = (x) => money(displayValue(x, r.year, r.cumFactor)),
+      // The shared table shows money(balanceValue(x, r)); the tooltip uses the same units.
+      const d = (x) => money(balanceValue(x, r)),
         drew = r.inheritedDraw > 0;
       if (!(r.inheritedTrad > 0 || r.inheritedRoth > 0 || drew)) continue;
-      const note = `includes inherited traditional ${d(r.inheritedTrad)} / Roth ${d(r.inheritedRoth)}${drew ? ` · inherited drawn this year ${d(r.inheritedDraw)}` : ''}`;
+      const note = `includes inherited traditional ${d(r.inheritedTrad)} / Roth ${d(r.inheritedRoth)}${drew ? ` · inherited drawn this year ${money(displayValue(r.inheritedDraw, r.year, r.cumFactor))}` : ''}`;
       cell.title = cell.title ? `${cell.title} · ${note}` : note;
     }
   }

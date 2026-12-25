@@ -1,6 +1,7 @@
 // The one-year cash-flow diagram's money-in and money-out groups for one US projection row, list items recomputed from the inputs
 
 import { pct } from '../../../shared/core/format/numbers.js';
+import { priceRatioFor } from '../../../shared/core/projection/year-factors.js';
 import { cashFlowParts } from '../../../shared/core/format/cash-flow-parts.js';
 import { foldItems } from '../../../shared/core/format/sankey-fold.js';
 import { itemLabel, LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
@@ -65,7 +66,7 @@ import { basePayAt, basePayMonths, incomeChangeBoundary } from './income-changes
       age = row.age,
       ageB = singlePerson ? null : row.ageB,
       factor = row.cumFactor ?? Math.pow(1 + pct(inputs.inflation), year),
-      incomeFactor = Math.pow(1 + pct(inputs.incomeGrowth), year),
+      incomeFactor = Math.pow(1 + pct(inputs.incomeGrowth), year) * priceRatioFor(factor, pct(inputs.inflation), year),
       // Months PR 1: a stub year 0 (the row carries `share`) gets that share of every recurring item rebuilt here, as the engine
       // prorates them; one-time items (lumps, lump expenses, borrowed cash, asset purchases and sales) stay whole.
       share = row.share ?? 1,

@@ -115,7 +115,7 @@ const measureChunk = (page, slice) =>
         window.__test_replaceState({ ...window.__refineBase, ...patch });
         const offRun = window.__test_runPlanMode({ planMode: 'off' });
         const last = offRun.rows[offRun.rows.length - 1];
-        const lastF = last.cumFactor ?? Math.pow(1 + Number(window.__test_getState().inflation) / 100, last.year);
+        const lastF = last.endFactor ?? Math.pow(1 + Number(window.__test_getState().inflation) / 100, last.year + 1);
         const off = plan(false, null);
         delete off.conv;
         let loOff = null;

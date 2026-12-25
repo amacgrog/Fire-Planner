@@ -1,5 +1,7 @@
 // Add, remove and edit handlers for the add-as-you-go lists
 
+import { parseMoney } from '../../core/format/money-text.js';
+import { held, settle } from './field-note.js';
 import { LIST_MAX } from '../../core/inputs/lists.js';
 import { LIST_NAME_MAX } from '../../core/inputs/list-titles.js';
 import { listRowLabel } from '../../core/inputs/dyn-fields.js';
@@ -51,16 +53,20 @@ import { render } from '#country/ui/seam-render';
           return;
         }
         const prev = item[f.key];
+        // A box with `limit` (the loan term) refuses an empty or out-of-range text, as a sidebar field does.
+        const refused = typed && f.limit ? held(el, f.limit, prev) : null;
+        if (refused && prev === refused.before) return;
         let redraw = false;
         applyEdit(label, (s) => {
           const it = s[spec.key][i];
-          if (f.kind === 'check') it[f.key] = el.checked;
+          if (refused) it[f.key] = refused.before;
+          else if (f.kind === 'check') it[f.key] = el.checked;
           // `blank: true` on a select: its '' option deletes the key (an optional value, read as absent), ahead of `numeric`.
           else if (f.kind === 'select' && f.blank && el.value === '') delete it[f.key];
           // `numeric: true` (opt-in): the option's value is stored as a number.
           else if (f.kind === 'select' && f.numeric) it[f.key] = Number(el.value);
           else if (f.kind === 'select') it[f.key] = el.value;
-          else if (f.kind === 'money') it[f.key] = Number(String(el.value).replace(/[^0-9]/g, '')) || 0;
+          else if (f.kind === 'money') it[f.key] = parseMoney(el.value);
           // `blank: true`: an empty box (a number input also reports '' for partly typed invalid text) deletes the key.
           else if (f.blank && String(el.value).trim() === '') delete it[f.key];
           // `blankTo: n`: an empty box reads as n (the end age of an open-ended row); a function of the row gives n for that row.
@@ -99,6 +105,7 @@ import { render } from '#country/ui/seam-render';
             apply(e.target);
             closeEdit(mergeKey(e.target));
           } else {
+            if (f && f.limit) settle(e.target, () => String(state[spec.key][Number(e.target.dataset.dynI)]?.[f.key] ?? ''));
             // A box left empty under a `blankTo` function shows the value in use (a start age, unlike an open end age, is not obvious).
             if (f && typeof f.blankTo === 'function' && String(e.target.value).trim() === '') {
               const item = state[spec.key][Number(e.target.dataset.dynI)];

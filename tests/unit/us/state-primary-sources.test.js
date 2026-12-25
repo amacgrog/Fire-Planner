@@ -26,11 +26,11 @@ const kid = (age) => ({ age, student: false, qualifyingChild: true });
 it('Arizona: a child gets the dependent tax credit, not a $2,300 exemption', async () => {
   // Arizona Form 140 instructions (2025): line 40 "Other Exemptions" ($2,300) is only for a person 65 or over whose
   // care costs the filer pays, or a stillborn child, and a person claimed there cannot be claimed for the line 49
-  // dependent tax credit. A child gets the line 49 credit only: $100 under 17.
+  // dependent tax credit. A child gets the line 49 credit only: $125 under 17 from 2026 (HB 4168, Laws 2026 ch. 140).
   // Joint, both 40, wages 100,000, children 5 and 10. Line 43: the federal standard deduction, 2026 $32,200.
-  // Line 45: 100,000 - 32,200 = 67,800. Line 46: 67,800 x 2.5% = 1,695.00. Line 49: 2 x $100 = 200. Tax 1,495.00.
+  // Line 45: 100,000 - 32,200 = 67,800. Line 46: 67,800 x 2.5% = 1,695.00. Line 49: 2 x $125 = 250. Tax 1,445.00.
   const tax = await stateTax('az', { wages: 100000, ages: [40, 40], dependents: [kid(5), kid(10)] }, 'mfj');
-  near(tax, 1495, 'AZ joint, two children');
+  near(tax, 1445, 'AZ joint, two children');
 });
 
 it('California: the renter\'s credit reaches a California AGI of $53,994 single', async () => {
@@ -118,19 +118,10 @@ it('Oregon: an added standard deduction for each filer 65 or older', async () =>
   near(tax, 3226.75, 'OR joint, both 67, pensions 30,000 each');
 });
 
-it('DC: the child tax credit is $420 per child under 6, cut $20 per $1,000 over the threshold', async () => {
-  // D.C. Code sec. 47-1806.17 (read 2026-11-16): for taxable years after 2025, $420 for each qualifying child under 6
-  // at the end of the year, at most three, refundable; reduced by $20 for each $1,000 (or fraction) of AGI over $160,000
-  // (single, head of household) or $240,000 (joint), not below zero. Each case is the tax with the children less the
-  // tax without them, so it is the credit alone (negative).
-  // Joint, wages 100,000, children 3 and 10: one child under 6, under the threshold: -420.00.
+it('DC: no child credit (the $420 one was repealed)', async () => {
+  // D.C. Law 26-55 repealed sec. 47-1806.17 (secondary); the temporary $1,000 credit of D.C. Law 26-89 was not confirmed for 2026.
   const base = await stateTax('dc', { wages: 100000, ages: [40, 40] }, 'mfj');
-  const kids = await stateTax('dc', { wages: 100000, ages: [40, 40], dependents: [kid(3), kid(10)] }, 'mfj');
-  near(kids - base, -420, 'DC joint, one child under 6');
-  // Single, wages 165,000, one child of 2: AGI 5,000 over $160,000, five steps of $20: 420 - 100 = 320, so -320.00.
-  const b1 = await stateTax('dc', { wages: 165000 }, 'single');
-  const k1 = await stateTax('dc', { wages: 165000, dependents: [kid(2)] }, 'single');
-  near(k1 - b1, -320, 'DC single at 165,000, one child of 2');
+  near((await stateTax('dc', { wages: 100000, ages: [40, 40], dependents: [kid(3), kid(10)] }, 'mfj')) - base, 0, 'DC joint, two children');
 });
 
 it('Ohio: income over $26,050 owes $332 plus 2.75% of the excess', async () => {

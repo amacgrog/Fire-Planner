@@ -11,7 +11,7 @@ import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 import { usCoreFilesContaining } from '../helpers/markup.js';
 
-const NEW_COUNT = 102;
+const NEW_COUNT = 105;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -78,8 +78,13 @@ it('deemed filing, in both orders and at different ages', async () => {
   c.expect(await paid(diff, 'B', [63, 64])).toStrictEqual([1000 * 12 * (2520 / 3600), 1000 * 12 * (2520 / 3600) + 500 * 12 * (2700 / 3600)]);
   const { m, ctx } = await ssModule(diff);
   c.expect(m.ssSpousalStart(ctx, 'B')).toStrictEqual({ x: 64, monthly: 500 * (2700 / 3600) });
-  // No delayed credits on the excess: B at 70.
-  c.expect(await paid({ ssStartAgeB: 70 }, 'B', [69, 70])).toStrictEqual([0, 1000 * 12 * (4464 / 3600) + 500 * 12 * 1]);
+  // B at 70: the delayed credits (24%) are part of B's own benefit, which comes off the spouse's half (42 U.S.C. 402(k)(3)(A),
+  // (w)): 1,240 + (1,500 - 1,240) = 1,500 a month, not 1,740.
+  c.expect((await paid({ ssStartAgeB: 70 }, 'B', [69]))[0]).toBe(0);
+  c.expect(Math.abs((await paid({ ssStartAgeB: 70 }, 'B', [70]))[0] - 1500 * 12) <= 1e-9).toBe(true);
+  // At 69 the credits are 16%: 1,160 + 340; an own benefit over the half with its credits leaves no excess (1,300 at 70: 1,612).
+  c.expect(Math.abs((await paid({ ssStartAgeB: 69 }, 'B', [69]))[0] - 1500 * 12) <= 1e-9).toBe(true);
+  c.expect((await paid({ ssMonthlyB: 1300, ssStartAgeB: 70 }, 'B', [70]))[0]).toBe(1300 * 12 * (4464 / 3600));
   // A past 70 under the late-start switch: the excess starts at B's 73.
   c.expect(await paid({ ssLateStartEnabled: true, ssStartAgeA: 73 }, 'B', [72, 73])).toStrictEqual([1000 * 12 * (2520 / 3600), 1000 * 12 * (2520 / 3600) + 500 * 12 * 1]);
 });

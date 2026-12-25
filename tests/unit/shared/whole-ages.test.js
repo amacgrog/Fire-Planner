@@ -92,7 +92,7 @@ it('normalizeState rounds every whole age field to the nearest and keeps a fract
   const w = await world();
   for (const key of INT_KEYS[w.country]) {
     // ageA / ageB stay at or under the retirement ages, so the clamps leave the result alone: 40.4 and 40.5.
-    const base = key.startsWith('age') ? 40 : key.startsWith('lifeExpectancy') ? 88 : key.startsWith('ssStartAge') ? 66 : key === 'ssSurvivorQuoteAge' ? 62 : 64;
+    const base = key.startsWith('age') ? 40 : key.startsWith('lifeExpectancy') ? 88 : key.startsWith('ssStartAge') || key.startsWith('oasStartAge') ? 66 : key === 'ssSurvivorQuoteAge' ? 62 : 64;
     const low = await w.setState({ retireAgeA: 60.5, retireAgeB: 60.5, [key]: base + 0.4 });
     c.expect(low[key], `${key} ${base}.4`).toBe(base);
     c.expect(low.retireAgeA, `${key}: retireAgeA`).toBe(60.5);

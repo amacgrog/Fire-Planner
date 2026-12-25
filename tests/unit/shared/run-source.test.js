@@ -108,9 +108,9 @@ it('with order "standard", the rows before the crash equal the no-scenario rows'
   const off = S.runs.simulateWith(await S.w.ctx());
   await S.w.setState({ marketScenario: { ...crashAt(S.store.state.ageA + 5, { inflation: 2.5 }), order: 'standard' } });
   const on = S.runs.simulateWith(await S.w.ctx());
-  // the scenario's rows also carry cumFactor (the plan's own factor until the crash)
+  // the scenario's rows also carry cumFactor and endFactor (the plan's own factor until the crash)
   const first5 = on.rows.slice(0, 5).map((row) => {
-    const { cumFactor, ...rest } = row;
+    const { cumFactor, endFactor, ...rest } = row;
     return rest;
   });
   expect(first5).toStrictEqual(off.rows.slice(0, 5));
@@ -130,10 +130,11 @@ it("kind 'plan' with order \"standard\" runs the no-scenario rows, each carrying
   expect(on.rows.length).toBe(off.rows.length);
   const infl = S.store.state.inflation / 100;
   on.rows.forEach((row, i) => {
-    const { cumFactor, ...rest } = row;
+    const { cumFactor, endFactor, ...rest } = row;
     expect(rest).toStrictEqual(off.rows[i]);
     // Math.pow computed here: it can differ in the last bit between Node 22 and 24, so no literal (CLAUDE.md Vitest rule 6)
     expect(cumFactor).toBe(Math.pow(1 + infl, row.year));
+    expect(endFactor).toBe(Math.pow(1 + infl, row.year) * (1 + infl));
   });
 });
 

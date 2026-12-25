@@ -5,7 +5,9 @@ import { isDomWired } from '../../../shared/core/inputs/dyn-fields.js';
 import { state } from '../../../shared/core/store.js';
 import { syncFieldOut, syncFieldDom } from '../../../shared/ui/inputs/field-dom-sync.js';
 import { renderLoanFields } from '../../../shared/ui/inputs/dynamic-lists.js';
+import { parseMoney } from '../../../shared/core/format/money-text.js';
 import { refreshMoneyPreviews } from '../../../shared/ui/inputs/money-format.js';
+import { syncWizardMirrors } from '../../../shared/ui/wizard.js';
 import { syncPlanStartInputs } from '../../../shared/ui/inputs/plan-start-inputs.js';
 
   export function syncControls() {
@@ -26,7 +28,7 @@ import { syncPlanStartInputs } from '../../../shared/ui/inputs/plan-start-inputs
       // already backed out of. Comparing against the current numeric value
       // (stripping the money field's "$"/commas) keeps this a no-op guard
       // only — a field whose value genuinely needs updating still gets it.
-      const currentNumeric = Number(String(el.value).replace(/[^0-9.-]/g, '')) || 0;
+      const currentNumeric = el.classList.contains('money') ? parseMoney(el.value) : Number(el.value) || 0;
       if (!(el === document.activeElement && currentNumeric === state[id])) el.value = state[id];
       if (field.out && field.outSync === 'controls') syncFieldOut(field);
     });
@@ -75,17 +77,7 @@ import { syncPlanStartInputs } from '../../../shared/ui/inputs/plan-start-inputs
     document.querySelectorAll('.swr-input').forEach((el) => {
       if (document.activeElement !== el) el.value = String(state.fiWithdrawalRate);
     });
-    document.getElementById('wizardAgeA').value = state.ageA;
-    document.getElementById('wizardAgeB').value = state.ageB;
-    document.getElementById('wizardIncomeA').value = state.incomeA;
-    document.getElementById('wizardIncomeB').value = state.incomeB;
-    document.getElementById('wizardRetireAgeA').value = state.retireAgeA;
-    document.getElementById('wizardRetireAgeB').value = state.retireAgeB;
-    document.getElementById('wizardTaxable').value = state.taxable;
-    document.getElementById('wizardTraditional').value = state.traditional;
-    document.getElementById('wizardRoth').value = state.roth;
-    document.getElementById('wizardCash').value = state.cash;
-    document.getElementById('wizardSpending').value = state.spending;
+    syncWizardMirrors();
     [
       ['buyMortgageBtn', false],
       ['buyCashBtn', true],

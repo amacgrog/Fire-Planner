@@ -1088,8 +1088,8 @@ it('a non-ACA plain-fill year at the cap keeps its smallest-drift pass', async (
   const L = t.passLog;
   expect(t.capPicked).toBe(true);
   expect(L.length > 1).toBe(true);
-  const least = Math.min(...L.map((p) => p.drift));
-  const first = L.findIndex((p) => p.drift === least);
+  const least = Math.min(...L.filter((p) => !p.released).map((p) => p.drift)); // a pass that released its hold is skipped (below)
+  const first = L.findIndex((p) => !p.released && p.drift === least);
   expect(t.picked).toBe(first); // the first logged pass at the least drift
   expect(L[first].drift).toBe(least);
   expect(least < 50461).toBe(true);

@@ -4,12 +4,15 @@ import { defaults } from './defaults.js';
 import { FIELDS } from './fields.js';
 import { normalizeGoals } from '../../../shared/core/inputs/guidance-scope.js';
 import { normalizeLists } from '../../../shared/core/inputs/lists.js';
+import { repairNumbers } from '../../../shared/core/inputs/field-limits.js';
 import { prunePlanStartKeys, CANADA_PLAN_START_KEYS } from '../../../shared/core/inputs/plan-start-keys.js';
 import { normalizeMarketScenario } from '../../../shared/core/inputs/market-scenario.js';
 import { wholeAge } from '../../../shared/core/inputs/clamps.js';
 
-  export function normalizeState(raw) {
+  // opts.problems: an array that collects what repairNumbers changed (a load tells the person); opts.save and opts.plan are US only.
+  export function normalizeState(raw, opts = {}) {
     const s = { ...defaults, ...(raw || {}) };
+    repairNumbers(s, raw, defaults, opts?.problems);
     FIELDS.forEach((field) => {
       if (field.fallback !== undefined && !field.values.includes(s[field.key])) s[field.key] = field.fallback;
       if (field.trueUnlessFalse) s[field.key] = s[field.key] !== false;

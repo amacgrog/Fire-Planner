@@ -9,7 +9,7 @@ import { guardrailSpendingMultiplier, newGuardrails, recordGuardrailWithdrawal }
 import { pensionIncome } from '../../../shared/core/income/pension-income.js';
 import { sweepExcessCash } from '../../../shared/core/withdrawals/draws.js';
 import { newRunContext } from '../../../shared/core/projection/run-context.js';
-import { getBondYears, getBondGlideYears, getBondDrawdownPct, getBondCapPct, bondSizingNet, getBridgeYears, bridgeOverAt, medicalGrowth, homeGrowthForYear } from '../../../shared/core/projection/year-factors.js';
+import { getBondYears, getBondGlideYears, getBondDrawdownPct, getBondCapPct, bondSizingNet, getBridgeYears, bridgeOverAt, medicalGrowth, homeGrowthForYear, priceRatioFor } from '../../../shared/core/projection/year-factors.js';
 import { guaranteedIncomeAt, fillReserveWindow, netReserveTarget } from '../withdrawals/reserve-size.js';
 import { runSourceFor, pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { MAGI_ITER_MAX, MAGI_ITER_TOL, PREMIUM_SAME_TOL } from './engine-state.js';
@@ -23,7 +23,7 @@ import { growBalances, withdrawRequiredDistributions, applyWithdrawalTiming } fr
 import { withdrawalTimingFraction } from '../../../shared/core/projection/withdrawal-timing.js';
 import { planStartMonthOf, planYearShare, rowHasMonths, stubReturn } from '../../../shared/core/income/year-share.js';
 import { COVER_CTX, listAmountsForYear, streamCoverBits } from '../income/streams-and-lumps.js';
-import { irmaaAppealKind, irmaaAppealTable, returnMagis, irmaaSurcharge, irmaaMagiOf } from '../healthcare/irmaa.js';
+import { irmaaAppealKind, irmaaAppealTable, returnMagis, irmaaSurcharge, irmaaSurchargeAhead, irmaaMagiOf } from '../healthcare/irmaa.js';
 import { investmentIncome, filingStatusFor, SE_OUT, payrollTax, selfEmploymentTax, taxFor } from '../tax/federal-tax.js';
 import { retirementContributions } from '../income/contributions.js';
 import { SE_HEALTH, seHealthDeduction, acaEligibility, healthcareCost, ACA_KIND } from '../healthcare/aca.js';
@@ -40,7 +40,7 @@ import { marriedAtYear, socialSecurityIncome, ssCollectedBefore } from '../incom
 import { activeIncomeChange, basePayMonths, basePayTimed, incomeChangeBoundary, unemploymentBenefitAt } from '../income/income-changes.js';
 import { newAssetRun, assetYearTop } from '../../../shared/core/income/other-assets.js';
 import { requiredDistributions } from '../income/distributions.js';
-import { housingForYear, buildTaxProfile, k401Fractions, stateReadsK401 } from '../income/year-stages.js';
+import { housingForYear, buildTaxProfile, k401Fractions, stateReadsK401, stateTaxedContributions } from '../income/year-stages.js';
 import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
 import { iraDeductionLimit, iraRange } from '../income/ira-deduction.js';
 import { iraBasisOpening, iraBasisRatios, conversionTaxable, conversionGross, backdoorMove } from '../accounts/ira-basis.js';
@@ -308,6 +308,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     // A year that starts with basis (basisOn) fixes each partner's ratio on the grown IRA (iraRatio, deviation 4; iraDollars is
     // its scratch, the grown dollars per slot) and recovers basis pro rata on every outflow; the year end subtracts what was
     // recovered and adds the year's nondeductible contributions. Mutated in the year body: in scalarSnapshot.
+    // A state that taxes pre-tax contributions (base.taxedContributions): what each partner has paid state tax on and not yet drawn, from
+    // the plan's start. Read at the year's top, written once after the year has settled, so no pass rewinds it.
+    const stateBasis = [0, 0];
     const iraBasis = iraBasisOpening(ctx.inputs),
       iraRatio = [0, 0],
       iraDollars = [0, 0, 0, 0],
@@ -591,7 +594,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       // Step 5: the net target's window for this year (a year-top const every pass reads: not pass-dependent, no snapshot entry).
       // True when a window year has a benefit or a modeled death; false (gross sizing, or nothing in the window): the gross target.
       const windowG = sizeNet && fillReserveWindow(ctx, reserveG, reserveF, year, bondYears, age, ageB, factor, singlePerson, deathYear, deceasedIsA);
-      const incomeFactor = Math.pow(1 + wageGrowth, year);
+      // Pay and the housing costs grow at typed nominal rates: on a path with other prices than the plan's they move with it.
+      const priceRatio = priceRatioFor(factor, source.inflation, year),
+        incomeFactor = Math.pow(1 + wageGrowth, year) * priceRatio;
       // PR 5: the income change active for each working partner (null with no rows: the pay is then incomeX * incomeFactor, the
       // same operation as before). An Unemployed change pays 0 and ends the job's coverage; a $0 change without the box keeps it.
       const chgA = workingA ? activeIncomeChange(inputs, 'A', age) : null,
@@ -797,9 +802,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       });
       // Months PR 1: in a stub year `housing` is the cash (the stub's share; the schedules' own stub payments) and the return's
       // values stay a whole year's; housingFull (the reserve sizing) is the whole year's cash.
-      const housingYear = housingForYear(ctx, year, factor, schedule, futureBuy, share);
+      const housingYear = housingForYear(ctx, year, factor, schedule, futureBuy, share, false, priceRatio);
       const housing = housingYear.housing,
-        housingFull = stub ? housingForYear(ctx, year, factor, schedule, futureBuy, 1, true).housing : housing;
+        housingFull = stub ? housingForYear(ctx, year, factor, schedule, futureBuy, 1, true, priceRatio).housing : housing;
       if (housingYear.mortgage !== null) bal.mortgage = housingYear.mortgage;
       if (housingYear.homeValue !== null) bal.home = housingYear.homeValue;
       const { loanPayment, loanCash, loanPaymentFull } = loanPaymentForYear(ctx, { year, deathYear, isSurvivorPeriod, loans, stub });
@@ -881,7 +886,13 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       // the convertible balance reads its taxable part, convertibleT (conversionTaxable on convDollars: the slot dollars at the
       // moment of conversion, the ledger steps accountsConvertPreview replays with a conversion of 0). Without basis, or outside
       // the conversion window, convertibleT is convertible and nothing runs.
-      const convertible = Math.max(0, traditionalBeforeRmd - rmd - seppLocked);
+      // A conversion moves the balance after the year's return, so in a year the balance falls the cap is what is left then (the
+      // locked dollars falling with it): more would tax, and move, dollars that are gone.
+      let convertible = Math.max(0, traditionalBeforeRmd - rmd - seppLocked);
+      if (convertible > 0 && (stockReturn < 0 || bondReturn < 0)) {
+        const left = bal.traditional * (1 + stockReturn) + bal.bondTraditional * (1 + bondReturn);
+        if (left < traditionalBeforeRmd) convertible = Math.min(convertible, Math.max(0, left - rmd - (seppLocked * left) / traditionalBeforeRmd));
+      }
       let convertibleT = convertible;
       const basisConv = basisOn && inputs.rothConvEnabled && age >= inputs.rothConvStartAge && age <= inputs.rothConvEndAge;
       if (basisConv) {
@@ -949,6 +960,22 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         inheritedA: inhDrawA,
         inheritedB: inhDrawB,
       });
+      // Contributions the state taxes, and their basis (slot A on a one-person return holds both partners').
+      const stateYearRule = stateRuleForYear(ctx, year),
+        stateTaxed = stateYearRule ? stateYearRule.taxedContributions : null,
+        onePerson = singlePerson || isSurvivorPeriod;
+      let stateAddA = 0, stateAddB = 0;
+      if (stateTaxed !== null) {
+        stateAddA = stateTaxedContributions(stateTaxed, traditionalContribA + streamWageCutA, iraTradA, soloPlanCutA, soloIraCutA);
+        stateAddB = stateTaxedContributions(stateTaxed, traditionalContribB + streamWageCutB, iraTradB, soloPlanCutB, soloIraCutB);
+        if (stateAddA + stateAddB + stateBasis[0] + stateBasis[1] > 0) {
+          profile.stateAddOn = true;
+          profile.stateAddA = onePerson ? stateAddA + stateAddB : stateAddA;
+          profile.stateAddB = onePerson ? 0 : stateAddB;
+          profile.stateBasisA = onePerson ? stateBasis[0] + stateBasis[1] : stateBasis[0];
+          profile.stateBasisB = onePerson ? 0 : stateBasis[1];
+        }
+      }
       // E1e: New York's decedent room (spec 6.4): per post-remap slot, the sum over the traditional rows of min(the row's draw, the cap), set once a
       // year; the pass-top base the last resort (Task 6) adds to.
       let inhExclBaseA = 0, inhExclBaseB = 0;
@@ -1245,6 +1272,11 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             iraNdA = iraRangeA === null ? 0 : iraTradA - Math.min(iraTradA, iraDeductionLimit(iraLimitA, mA, iraRangeA[0], iraRangeA[1]));
             iraNdB = iraRangeB === null ? 0 : iraTradB - Math.min(iraTradB, iraDeductionLimit(iraLimitB, mB, iraRangeB[0], iraRangeB[1]));
             iraMagi = mA;
+            // The nondeductible dollars join the wages below: the state's own add-back holds only the deducted ones.
+            if (stateTaxed !== null && stateTaxed.ira) {
+              profile.stateAddA = onePerson ? stateAddA + stateAddB - iraNdA - iraNdB : stateAddA - iraNdA;
+              profile.stateAddB = onePerson ? 0 : stateAddB - iraNdB;
+            }
             if (!bdOn) {
               iraAdd = iraNdA + iraNdB;
               // The nondeductible dollars are the partner's wages again (federal, state and the bracket fill); a survivor's on slot A.
@@ -1520,6 +1552,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         const convLinesAt = convTarget === null && !convChoose ? null : (preMagi, preA, preB, hi) => magiThresholds(ctx, { year, filing, twoReturns, profile, preMagi, preMagiA: preA, preMagiB: preB, acaEligibleA, acaEligibleB, singlePerson, isSurvivorPeriod, deceasedIsA, deceasedIsB, workingA: employerA, workingB: employerB, age, ageB, irmaa: { filing, a: medA, b: medB }, irmaaGrowth: irmaaGrowth2, irmaaGrowthA: irmaaGrowth2, irmaaGrowthB: irmaaGrowth2, lo: preMagi, hi });
         // B5 (spec 6.7): sa / sb, a 162(l) deduction pair (the pass's estimate unless given, as costAt): the phase-end block
         // prices a settled phase at its settled pair. At the estimate the expressions are the in-year ones, the same doubles.
+        // The surcharge in this year's money (irmaaSurcharge is at 2026 prices).
+        const irmaaPrice = medA || medB ? factor * medicalGrowth(ctx, year) : 0;
         const irmaaAt = (trad, gain, ia = estInhA, ib = estInhB, sa = estSeA, sb = estSeB) => {
           if (!medA && !medB) return 0;
           if (twoReturns) {
@@ -1531,8 +1565,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             profile.seHealthA = ra;
             profile.seHealthB = rb;
             return (
-              (medA ? irmaaSurcharge(ctx, irmaaMagiOf(ma, profile.ssA || 0, irmaaStA) / irmaaGrowth2, 'single', year) : 0) +
-              (medB ? irmaaSurcharge(ctx, irmaaMagiOf(mb, profile.ssB || 0, 'single') / irmaaGrowth2, 'single', year) : 0)
+              ((medA ? irmaaSurchargeAhead(ctx, irmaaMagiOf(ma, profile.ssA || 0, irmaaStA), 'single', year, irmaaGrowth2) : 0) +
+                (medB ? irmaaSurchargeAhead(ctx, irmaaMagiOf(mb, profile.ssB || 0, 'single'), 'single', year, irmaaGrowth2) : 0)) *
+              irmaaPrice
             );
           }
           let m;
@@ -1542,7 +1577,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             m = magiBase0 + iraAdd - sa - sb + trad + gain;
             if (inh !== null) m += ia + ib;
           }
-          const s = irmaaSurcharge(ctx, irmaaMagiOf(m, irmaaSsH, filing) / irmaaGrowth2, filing, year);
+          const s = irmaaSurchargeAhead(ctx, irmaaMagiOf(m, irmaaSsH, filing), filing, year, irmaaGrowth2) * irmaaPrice;
           return (medA ? s : 0) + (medB ? s : 0);
         };
         // lambda for the year, from the start-of-year traditional pool; computed once (on first use) and held. Its pool
@@ -3525,6 +3560,14 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
               : 0,
           // PR 7: the other assets held at the year's end count in net worth (appended, only in a run with assets)
           total = assetRun === null ? investable + homeEquity - loanBalance : investable + homeEquity - loanBalance + assetRun.held;
+        // The state basis at the year end: the year's draws take it first (a conversion too, where the state taxes one), then the
+        // year's taxed contributions join it.
+        if (profile.stateAddOn) {
+          const drawn = Math.max(0, traditionalGross - (stateYearRule.retirement.conversionExempt ? conversionAmount : 0)),
+            shareA = onePerson ? 1 : profile.ownerShareA;
+          stateBasis[0] = Math.max(0, profile.stateBasisA - Math.max(0, profile.rmdA) - drawn * shareA) + profile.stateAddA;
+          stateBasis[1] = Math.max(0, profile.stateBasisB - Math.max(0, profile.rmdB) - drawn * (1 - shareA)) + profile.stateAddB;
+        }
         const row = {
           age,
           ageB,
@@ -3646,7 +3689,10 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           row.seSettlement = seSettle;
         }
         // Historical and scenario rows also carry the running inflation factor (real-dollar charts divide by it).
-        if (rowFactor) row.cumFactor = factor;
+        if (rowFactor) {
+          row.cumFactor = factor;
+          row.endFactor = factor * (1 + yearInflation); // the prices its year-end balances are read at
+        }
         // Withdrawal timing: the year's growth change from it, on a row of a run with the setting on only (an 'end' run's rows are those of the code before the setting).
         if (timingF !== 0) row.timingGrowth = timingGrowth;
         if (twoReturns) {

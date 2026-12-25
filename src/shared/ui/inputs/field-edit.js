@@ -1,5 +1,6 @@
 // Field names and the undo labels of a sidebar field edit ("Annual household spending: $60,000 → $72,000")
 
+import { moneyText } from '../../core/format/money-text.js';
 import { FIELDS } from '#country/ui/seam-FIELDS';
 
   // mainLabelText() pulls only a label's direct text nodes, skipping the nested <small> help blurb, checkbox and "Estimated"
@@ -84,7 +85,7 @@ import { FIELDS } from '#country/ui/seam-FIELDS';
   export function fieldValueText(field, v) {
     if (field.out) return field.out(v);
     const el = document.getElementById(field.key);
-    if (el && el.classList.contains('money')) return '$' + Number(v).toLocaleString('en-US');
+    if (el && el.classList.contains('money')) return moneyText(v);
     if (field.type === 'bool') return v ? 'on' : 'off';
     if (el && el.tagName === 'SELECT') {
       const opt = Array.from(el.options).find((o) => o.value === String(v));
@@ -107,7 +108,7 @@ import { FIELDS } from '#country/ui/seam-FIELDS';
       name = own ? mainLabelText(own) : typeof f.label === 'string' ? f.label : f.key,
       opts = f.kind === 'select' && el.tagName === 'SELECT' ? new Map(Array.from(el.options).map((o) => [o.value, o.textContent.trim()])) : null;
     const show = (v) => {
-      if (f.kind === 'money') return '$' + Number(v || 0).toLocaleString('en-US');
+      if (f.kind === 'money') return moneyText(v);
       if (f.kind === 'check') return v ? 'on' : 'off';
       if (f.kind === 'select') {
         const key = v === undefined ? '' : String(v);

@@ -2,10 +2,10 @@
 
 import { spendRank } from './spend-floor.js';
 import { NO_DEPENDENTS, dependentsInYear, qualifyingChildCount } from '../../../shared/core/inputs/lists.js';
-import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js';
+import { medicalGrowth, taxIndexFactor } from '../../../shared/core/projection/year-factors.js';
 import { acaHouseholdSize, fplForHousehold } from '../healthcare/aca.js';
 import { filingKey, SENIOR_DEDUCTION_LAST_YEAR, SENIOR_PHASE_START, taxYearOf, filingRow } from '../tax/federal-rules.js';
-import { IRMAA_TIERS, magiForIrmaaLine, irmaaSurcharge, irmaaMagiOf } from '../healthcare/irmaa.js';
+import { IRMAA_TIERS, irmaaTopLineFactor, irmaaTopLineGrowth, magiForIrmaaLine, irmaaSurcharge, irmaaMagiOf } from '../healthcare/irmaa.js';
 import { MEDICAID_RULES, medicaidLimit } from '../healthcare/medicaid-rules.js';
 import { CTC_MAX_AGE, CTC_PHASE_START, taxFor } from '../tax/federal-tax.js';
 import { returnStatusA, irmaaSsOf } from '../tax/social-security-tax.js';
@@ -418,25 +418,26 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
         ssH = irmaaSsOf(p),
         stA = returnStatusA(p.dependents);
       if (c.twoReturns) {
-        const f = taxIndexFactor(ctx, y),
+        const fy = taxIndexFactor(ctx, y),
           gA = c.irmaaGrowthA === undefined ? g : c.irmaaGrowthA, // E3 (spec 5.5): per return
           gB = c.irmaaGrowthB === undefined ? g : c.irmaaGrowthB;
         let k = 0;
-        for (const [edge] of IRMAA_TIERS[filingKey('single', 'irmaa')]) {
+        for (const [edge, , inclusive] of IRMAA_TIERS[filingKey('single', 'irmaa')]) {
+          const f = inclusive ? fy : irmaaTopLineFactor(ctx, y);
           if (edge < Infinity) k++;
           if (irmaaA && edge < Infinity) {
-            const own = magiForIrmaaLine(edge * f * gA, p.ssA || 0, stA);
+            const own = magiForIrmaaLine(edge * f * (inclusive ? gA : irmaaTopLineGrowth(ctx, y, gA)), p.ssA || 0, stA);
             add(toHousehold(own, c.preMagiA, shareA), 'IRMAA tier', 'irmaa' + k, 'A', 'irmaa', own);
           }
           if (irmaaB && edge < Infinity) {
-            const own = magiForIrmaaLine(edge * f * gB, p.ssB || 0, 'single');
+            const own = magiForIrmaaLine(edge * f * (inclusive ? gB : irmaaTopLineGrowth(ctx, y, gB)), p.ssB || 0, 'single');
             add(toHousehold(own, c.preMagiB, 1 - shareA), 'IRMAA tier', 'irmaa' + k, 'B', 'irmaa', own);
           }
         }
       } else {
         const f = taxIndexFactor(ctx, y);
         let k = 0;
-        for (const [edge] of IRMAA_TIERS[filingKey(ir ? ir.filing : c.filing, 'irmaa')]) if (edge < Infinity) add(magiForIrmaaLine(edge * f * g, ssH, c.filing), 'IRMAA tier', 'irmaa' + ++k, 'H', 'irmaa');
+        for (const [edge, , inclusive] of IRMAA_TIERS[filingKey(ir ? ir.filing : c.filing, 'irmaa')]) if (edge < Infinity) add(magiForIrmaaLine(edge * (inclusive ? f : irmaaTopLineFactor(ctx, y)) * (inclusive ? g : irmaaTopLineGrowth(ctx, y, g)), ssH, c.filing), 'IRMAA tier', 'irmaa' + ++k, 'H', 'irmaa');
       }
     }
     if (taxYear <= SENIOR_DEDUCTION_LAST_YEAR && (c.age >= 65 || (!c.singlePerson && c.ageB >= 65)))
@@ -606,6 +607,8 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
           onMedicare = (P.ageA >= 65 ? 1 : 0) + (!onePerson && P.ageB >= 65 ? 1 : 0);
         irmaaStep = onMedicare * (irmaaSurcharge(ctx, irmaaMagiOf(magi + step, P.ssA + P.ssB, P.filing), P.filing, year) - irmaaSurcharge(ctx, irmaaMagiOf(magi, P.ssA + P.ssB, P.filing), P.filing, year));
       }
+      // irmaaSurcharge is at 2026 prices; the walk is in this year's money.
+      if (irmaaStep !== 0) irmaaStep *= factor * medicalGrowth(ctx, year);
       rateSum += (t1 - t0 + irmaaStep) / step;
       tauSum += (g1 - t0) / step;
     }
