@@ -1,6 +1,6 @@
 // US federal tax: brackets, gains, NIIT, payroll, child credits, taxFor
 
-import { filingKey, NIIT_THRESHOLD, taxYearOf, FILING, filingRow, GAIN_BANDS, ORDINARY_BRACKETS, SS_WAGE_BASE, standardDeduction, federalDeduction, fedRateScale, fedGainRateScale } from './federal-rules.js';
+import { filingKey, NIIT_THRESHOLD, taxYearOf, FILING, filingRow, GAIN_BANDS, ORDINARY_BRACKETS, SS_WAGE_BASE, standardDeduction, federalDeduction, amtDeductions, amtExemption, amtExemptionLeft, amtFlatTax, fedRateScale, fedGainRateScale } from './federal-rules.js';
 import { clamp, pct } from '../../../shared/core/format/numbers.js';
 import { dependentsInYear, NO_DEPENDENTS } from '../../../shared/core/inputs/lists.js';
 import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js';
@@ -145,6 +145,22 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       ),
       twentyGain = Math.max(0, gain - zeroGain - fifteenGain);
     return (fifteenGain * 0.15 + twentyGain * 0.2) * scale;
+  }
+  // The alternative minimum tax one return owes on top of its regular tax (IRC 55): 26% / 28% of the income over the exemption,
+  // with the gains at their own rates (55(b)(3); the 0% and 15% room as on the regular return), less the regular tax. `ordinary` and
+  // `gains` are the return's income, `deduction` its federal deduction, `qbi` the business-income deduction (allowed here too).
+  // `scale` is the rate what-if (1 without one), which the regular tax passed in already carries: `regular` is then priced again.
+  export function amtTax(ctx, ordinary, gains, yearIndex, filing, ages, deduction, qbi, regular, mortgageInterest, medical, scale) {
+    const agi = ordinary + gains;
+    if (agi <= amtExemption(ctx, filing, yearIndex)) return 0;
+    const amti = agi - qbi - amtDeductions(ctx, filing, yearIndex, ages, agi, deduction, mortgageInterest, medical),
+      excess = amti - amtExemptionLeft(ctx, filing, yearIndex, amti);
+    if (excess <= 0) return 0;
+    const law = scale === 1 ? regular : ordinaryTax(ctx, ordinary, yearIndex, filing, deduction + qbi, 1) + longTermGainTax(ctx, gains, ordinary, yearIndex, filing, deduction + qbi, 1),
+      flat = amtFlatTax(ctx, yearIndex, excess);
+    if (flat <= law) return 0;
+    const tentative = gains > 0 ? Math.min(flat, amtFlatTax(ctx, yearIndex, Math.max(0, excess - gains)) + longTermGainTax(ctx, Math.min(gains, excess), Math.max(0, ordinary - deduction - qbi), yearIndex, filing, 0, 1)) : flat;
+    return Math.max(0, tentative - law) * scale;
   }
   export function childCredits(ctx, dependents, filing, yearIndex, magi, federalTax, earnedIncome) {
     if (!dependents || !dependents.length) return NO_CHILD_CREDIT;
@@ -331,9 +347,11 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
           seOn && sePlanNetA + sePlanNetB > 0
             ? deduction + qbiDeduction(ctx, sePlanNetA - seHA + (sePlanNetB - seHB), Math.max(0, ordinary + gains - deduction), gains, true, profile.year)
             : deduction;
-      const federal =
+      let federal =
         ordinaryTax(ctx, ordinary, profile.year, 'mfj', deductionQ, rs) +
         longTermGainTax(ctx, gains, ordinary, profile.year, 'mfj', deductionQ, gs);
+      if (ordinary + gains > amtExemption(ctx, 'mfj', profile.year))
+        federal += amtTax(ctx, ordinary, gains, profile.year, 'mfj', [profile.ageA, profile.ageB], deduction, deductionQ - deduction, federal, profile.mortgageInterest || 0, profile.medicalExpense || 0, rs);
       const credits = childCredits(ctx, profile.dependents, 'mfj', profile.year, ordinary + gains, federal, seOn ? profile.wageA + profile.wageB + (seEarnedA + seEarnedB) : profile.wageA + profile.wageB);
       return (
         federal - credits.nonrefundable - credits.refundable +
@@ -418,9 +436,11 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
           seOn && sePlanNetA > 0
             ? deduction + qbiDeduction(ctx, sePlanNetA - seHA, Math.max(0, ordinary + gains - deduction), gains, false, profile.year)
             : deduction;
-      const federal =
+      let federal =
         ordinaryTax(ctx, ordinary, profile.year, status, deductionQ, rs) +
         longTermGainTax(ctx, gains, ordinary, profile.year, status, deductionQ, gs);
+      if (ordinary + gains > amtExemption(ctx, status, profile.year))
+        federal += amtTax(ctx, ordinary, gains, profile.year, status, [profile.ageA], deduction, deductionQ - deduction, federal, profile.mortgageInterest || 0, profile.medicalExpense || 0, rs);
       const credits = childCredits(ctx, profile.dependents, status, profile.year, ordinary + gains, federal, seOn ? profile.wageA + seEarnedA : profile.wageA);
       return (
         federal - credits.nonrefundable - credits.refundable +
@@ -571,13 +591,20 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
         seOn && sePlanNetB > 0
           ? deductionB0 + qbiDeduction(ctx, sePlanNetB - seHB, Math.max(0, ordinaryB + gainB - deductionB0), gainB, false, profile.year)
           : deductionB0;
+    // The alternative minimum tax of each return (0 for nearly every household).
+    let amtA = 0, amtB = 0;
+    if (ordinaryA + gainA > amtExemption(ctx, statusA, profile.year))
+      amtA = amtTax(ctx, ordinaryA, gainA, profile.year, statusA, [profile.ageA], deductionA0, deductionA - deductionA0, ordinaryTax(ctx, ordinaryA, profile.year, statusA, deductionA, rs) + longTermGainTax(ctx, gainA, ordinaryA, profile.year, statusA, deductionA, gs), halfInterest, halfMedical, rs);
+    if (ordinaryB + gainB > amtExemption(ctx, 'single', profile.year))
+      amtB = amtTax(ctx, ordinaryB, gainB, profile.year, 'single', [profile.ageB], deductionB0, deductionB - deductionB0, ordinaryTax(ctx, ordinaryB, profile.year, 'single', deductionB, rs) + longTermGainTax(ctx, gainB, ordinaryB, profile.year, 'single', deductionB, gs), halfInterest, halfMedical, rs);
     // The child credits go on Partner A's return (A claims the children). Computed only when
     // there are children, and subtracted last, so the no-children sum keeps its exact order.
     let creditA = 0;
     if (profile.dependents && profile.dependents.length) {
       const federalA =
         ordinaryTax(ctx, ordinaryA, profile.year, statusA, deductionA, rs) +
-        longTermGainTax(ctx, gainA, ordinaryA, profile.year, statusA, deductionA, gs);
+        longTermGainTax(ctx, gainA, ordinaryA, profile.year, statusA, deductionA, gs) +
+        amtA;
       const c = childCredits(ctx, profile.dependents, statusA, profile.year, ordinaryA + gainA, federalA, seOn ? profile.wageA + seEarnedA : profile.wageA);
       creditA = c.nonrefundable + c.refundable;
     }

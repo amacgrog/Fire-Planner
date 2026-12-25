@@ -43,6 +43,14 @@ Related: [us-state-tax.md](us-state-tax.md), [self-employment.md](self-employmen
   `propertyTaxGrowth` starts after it) so each planner can word its label
   differently; keep it outside the shared partials.
 
+**High incomes (V284).** `limitedItemized` cuts the itemized total by 2/37 of the smaller of it and the income over the start of the 37%
+bracket (IRC 68 as replaced by P.L. 119-21, from 2026), before the comparison with the standard deduction. `amtTax` adds the alternative
+minimum tax per return in each of `taxFor`'s three branches (amounts: Rev. Proc. 2025-32 section 4.10, indexed): 26% / 28% of the income
+over the exemption (halving away over $500,000 / $1,000,000), gains at their own rates, less the regular tax. It adds back the standard
+or senior deduction, state and property tax; mortgage interest, medical costs and the QBI deduction stay. A return at or under the
+exemption never enters it. Left out: the AMT foreign tax credit, incentive stock options, private-activity bonds and the minimum-tax
+credit carryforward. The Roth conversion's bracket fill does not look at it. Test: `tests/unit/us/federal-high-income.test.js`.
+
 ## Filing-status table
 
 - **Filing-status table (US, `FILING`, in `src/us/core/tax/federal-rules.js`).** Each status row names, per

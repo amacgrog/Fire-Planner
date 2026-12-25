@@ -222,6 +222,7 @@ keep separate data; use scenario export and import to move a plan between copies
 ## US planner
 
 **Taxes**
+- For high incomes (US): the alternative minimum tax and the 2026 limit on itemized deductions in the top bracket.
 - Federal brackets for every filing status (joint, single, head of household, surviving spouse), with an optional
   "marry later" age.
 - A federal income-tax rate what-if: every bracket rate scaled by a percent (-50% to +50%) from a calendar year on, the
