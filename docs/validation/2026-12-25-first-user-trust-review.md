@@ -91,17 +91,53 @@ written by an AI assistant that had also seen parts of the planner's source, so 
 
 ## What to do, in order
 
-1. Fix amount entry (both planners).
-2. Fix Michigan, Maine and Idaho, then read the list in item 4 above.
-3. Reconcile the headline: one line under the nest-egg tile, for example "This ignores Social Security, about $60K a year from 62. Your plan counts it, which is why it works with less."
-4. Mark unfinished plans: "Draft: 15 of 29 answers are still the example's" in place of the verdict word, and ask for state, housing and Social Security in the wizard.
-5. Add a "Can I trust this?" link beside the verdict and on the landing page, using the copy below.
-6. Add "Show the math" for a year: the tax return lines behind the number.
-7. Put the outside tax comparison in CI, so the claim stays true after each tax-year refresh.
+From the full US audit (eight parts, finished 2026-12-25; every finding: `docs/validation/2026-12-25-audit-findings.md`). (R) means rechecked in
+the page, the code or a primary source by the reviewer; the rest are the auditors' results.
+
+**1. A first-time user gets a wrong or misleading answer**
+1. Dollar boxes misread cents, "k" and click-then-type (R). Handled in a separate session.
+2. The example values flatter the plan and "Get started" never asks for them: Social Security, home costs, health costs, state. With realistic
+   values the example goes from Comfortable to Short. Ask, and mark what is left as an example value.
+3. "Investments last / no projected depletion" while investments are at $0 and the house is being spent (R). Say when the home takes over;
+   show spending room with and without it.
+4. Importing a plan does not open it and removes the "example" banner, so the example reads as the person's own answer (R).
+5. Blank boxes: an empty mortgage term means no payments (R), an empty Social Security start age pays from today (R).
+6. Bad values in a file: a text age blanks the page on every reload (R), "$90,000" as text gives a broken total that says Comfortable. Old pooled
+   balances are replaced by the example's. An absurdly large typed number freezes the page.
+
+**2. Wrong calculations**
+1. Medicare high-income surcharges never grow (R): about $20,000 to $31,000 over 30 years for the lowest-tier couple.
+2. Spousal Social Security too high when the lower earner claims late (R): $2,880 a year in the example.
+3. Early retirement withdrawals untaxed in Michigan (R) and Maine: to about $4,700 a year.
+4. Alaska and Hawaii use the mainland poverty line (R): can cost the whole health insurance credit.
+5. Rent (R), property tax, insurance and wages ignore each historical path's inflation.
+6. Dividends treated as capital gains by state tax (R): eight states, to $5,940 a year in Washington.
+7. No alternative minimum tax (R): $3,220 or more on gains of about $1 million.
+8. The other out-of-date or wrong state rules, then the simplifications the $500 rule selects (below).
+9. Smaller: mortgage interest limit, the itemized deduction limit (R), Roth conversions after a down year, withdrawals required past 100.
+
+**3. Labels and wording**
+1. "Today's dollars" balances about 2.5% high; "Investable at retirement" is a year late; "Estimated early retirement age" a year or two early;
+   "last through" gives Partner A's age unnamed; "every 1928-2025 starting year" is 41 of them in the example (R).
+2. The nest egg leaves out Social Security and income tax without saying so.
+3. Stale text: spousal benefits "not modeled" (R), "autosaved" on a first visit, the "Get started" spending tip.
+4. A "Can I trust this?" link beside the verdict, with the copy below; "Show the math" for a year; the outside tax comparison in CI.
+
+**4. Accessibility**
+1. "Get started" does not take keyboard focus: 65 Tab presses to reach it (R).
+2. The whole results area is one live region, so the verdict is buried (R); on the phone a verdict change is not announced.
+3. Chart values need a pointer; the dark-mode Social Security link has too little contrast.
+
+**What held up:** ordinary federal income tax (3,452 of 3,480 new households within $1 of an outside calculator, alternative minimum tax set
+aside); money conservation in 8,000 random plans; spending room, retirement age, optimizer and claiming answers against brute force; export and
+import of eight plans; no code ran from a hostile plan file; no network requests.
+
+**Open:** Canadian taxes and benefits are not audited. Shared code (dollar boxes, import, labels, accessibility) probably has the same problems
+in the Canadian planner. The stock and bond returns were not checked against their stated source. No real screen reader or phone was used.
 
 ## Draft copy: "Can I trust these numbers?"
 
-Use it only after steps 1 and 2 ship, with the state line updated to match.
+Use it only after groups 1 and 2 ship, with the state line updated to match.
 
 > **Trust the arithmetic more than the forecast.**
 >
@@ -122,7 +158,7 @@ From an empty folder: `node <repo>/docs/validation/outside-check/households.mjs`
 Shiller's `data/shiller.csv` (github.com/datasets/s-and-p-500, `data/data.csv`). In environments with `policyengine-us` and `taxcalc`:
 `policyengine_check.py fed`, `0` and `1`, `taxcalc_check.py`, then `compare.py`. `state-impact.mjs` gives the Michigan, Maine and Idaho costs.
 
-## Full audit in progress: how the state findings are sorted
+## How the state findings are sorted
 
 The planner simplifies state taxes on purpose (owner, 2026-12-25): similar rules in different states were modeled with one shared rule, and
 items such as credits were left out where their effect on a projection was judged small. So the 75 differences the three state auditors reported
