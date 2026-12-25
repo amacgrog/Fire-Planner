@@ -12,7 +12,7 @@ import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 import { usPlan } from '../helpers/us-plan.js';
 
-const NEW_COUNT = 82;
+const NEW_COUNT = 86;
 const c = makeCounter();
 
 afterAll(({}, suite) => {
@@ -379,6 +379,12 @@ it('the top line is fixed through 2027, then rises on prices from August 2026 (4
   near(irmaa.irmaaTiers(ctx, 'single', 1)[0][0], 109000 * 1.03, 1e-6, 'the lower lines rise from 2027');
   // $505,000 in 2027 is in the top tier: 578.00 a month.
   same(irmaa.irmaaSurcharge(ctx, 505000, 'single', 1), 578 * 12, '505,000 in 2027');
+  // Seen from 2026, two years of 3% ahead: the 2028 top line is one year of prices up, 515,000; the lower lines two years.
+  const g = 1.03 * 1.03;
+  same(irmaa.irmaaSurchargeAhead(ctx, 514999, 'single', 0, g), 529.6 * 12, 'under the 2028 top line');
+  same(irmaa.irmaaSurchargeAhead(ctx, 515001, 'single', 0, g), 578 * 12, 'over it');
+  near(500000 * irmaa.irmaaTopLineGrowth(ctx, 1, g), 500000 * g, 1e-6, 'from 2027 to 2029: two years');
+  same(irmaa.irmaaTopLineGrowth(ctx, 0, 1), 1, "an appeal keeps this year's line");
   w.setTaxYear(2027);
   const later = await w.ctx();
   same(irmaa.irmaaTiers(later, 'single', 0)[4][0], 500000, 'a plan starting in 2027');

@@ -1,7 +1,7 @@
 # What was fixed after the first-user audit (2026-12-25)
 
 Branch `claude/audit-fixes`, from main at 163f4c4. The findings are in `2026-12-25-audit-findings.md`, the order and the $500 rule in
-`2026-12-25-first-user-trust-review.md`. Versions: US V287 to V297, Canada V141 to V143 for the last batches; the git log has one commit per topic.
+`2026-12-25-first-user-trust-review.md`. Versions: US V287 to V298, Canada V141 to V144 for the last batches; the git log has one commit per topic.
 
 ## Tax pages still to check
 
@@ -22,6 +22,16 @@ Decided by the owner on 2026-12-25 and done: a plan that lasts only by spending 
 One earlier decision was replaced, as the brief asked: rent, property tax, insurance and wages now follow the path's inflation in
 historical, Monte Carlo and inflation-scenario runs of the US planner (`docs/architecture/market-scenarios.md`, the choice of 2026-11-20).
 The Canadian planner still uses its own rates.
+
+## Review of these fixes (2026-12-25, US V298 / Canada V144)
+
+An independent review of the whole branch found, and this version fixes: the minimum tax left out for a couple on two returns; Michigan's personal
+exemption losing its indexing from 2029; the year-0 plan's top surcharge line a year of prices too high; the IRA limit not counting the deferrals
+beside a second job or self-employment; the spending gauge green for a plan that spends the home; a loan note that said no payment was counted when
+one was; a note about emptied age boxes of older saves; a refused entry in Get started confirming the example's value; the "Opened" note staying
+after Undo. Two older gaps closed: the assistant tool is held to the limits of the boxes, and a stored rate such as "2,5" is no longer read as 25%.
+Left as they are: text amounts inside the list rows of a hand-edited file load as 0 without a note; the federal tax a state deducts or caps on
+leaves out the minimum tax; in Pennsylvania a mixed IRA and 401(k) uses up the taxed contributions by the whole draw.
 
 ## Merging with `claude/tax-year-2027-states`
 

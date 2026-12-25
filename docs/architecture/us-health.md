@@ -96,6 +96,8 @@ sits in the same place (after its "Benefits" group, `data-cat="benefits"`, close
   `irmaaAt` (`irmaaPrice`) and the solver's tier steps. That growth is an assumption (the add-ons are set as shares of the program's
   cost per person, 42 U.S.C. 1395r(i)(3)), the same one the base premium makes. The tier lines index with the price level, except the top
   one ($500,000 single / $750,000 joint), fixed through 2027 and indexed from 2028 (42 U.S.C. 1395r(i)(5)(C)): `irmaaTopLineFactor`.
+  A year's plan prices the charge two years on with `irmaaSurchargeAhead` / `irmaaTopLineGrowth`, which grow the top line only by the years
+  the law lets it rise.
 - **The ACA conversion ceiling** (`conversionMagiCeiling`, the same function; Batch 5 follow-ups S3, PR 3, US V153). In a
   marketplace year (`acaEnabled`, not enhanced, a partner eligible) the 400% line caps the conversion at the line less
   `MAGI_ITER_TOL` ($1: the knife-edge margin, Task 8b; a converged year's realized MAGI exceeds its estimate by at most the

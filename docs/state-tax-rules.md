@@ -295,7 +295,7 @@ Indexing: indexed: personalExemption, retirementExclusion; not indexed: brackets
 - Retirement exclusion: `{"kind":"perPerson","pensionMinAge":0,"traditionalMinAge":59.5,"sharedCap":"return","applies":{"pension":true,"traditional":true},"tiers":[[0,{"single":67610,"mfj":135220,"hoh":67610}]],"reducedBy":"none","share":null}`
 - Dependent exemption: `5900`
 - Senior exemption: `{"kind":"alternative","age":67,"amount":{"single":20000,"mfj":40000},"lessSocialSecurity":false}`
-- Scheduled changes: `[{"fromYear":2029,"seniorExemption":{"kind":"alternative","age":67,"amount":{"single":20000,"mfj":40000},"lessSocialSecurity":true}}]`
+- Scheduled changes: `[{"fromYear":2029,"baseYear":2026,"seniorExemption":{"kind":"alternative","age":67,"amount":{"single":20000,"mfj":40000},"lessSocialSecurity":true}}]`
 - Inherited IRA / 401(k) draws (E1e): `{"kind":"ordinary"}`
 
 ### MN Minnesota

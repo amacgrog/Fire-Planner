@@ -1437,7 +1437,7 @@
       seniorExemption: { kind: 'alternative', age: 67, amount: { single: 20000, mfj: 40000 }, lessSocialSecurity: false },
       federalConformity: { standardDeduction: false, seniorDeduction: false, ageAdditional: false },
       schedule: [
-        { fromYear: 2029, seniorExemption: { kind: 'alternative', age: 67, amount: { single: 20000, mfj: 40000 }, lessSocialSecurity: true } }
+        { fromYear: 2029, baseYear: 2026, seniorExemption: { kind: 'alternative', age: 67, amount: { single: 20000, mfj: 40000 }, lessSocialSecurity: true } }
       ],
       retirementExclusion: {
         kind: 'perPerson',

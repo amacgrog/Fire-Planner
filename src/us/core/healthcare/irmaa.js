@@ -172,6 +172,20 @@ import { firstRetiredYear } from '../../../shared/core/projection/retirement-row
     const held = Math.max(0, TOP_LINE_FIXED_THROUGH - ctx.taxYear);
     return yearIndex <= held ? 1 : taxIndexFactor(ctx, yearIndex) / taxIndexFactor(ctx, held);
   }
+  // What the top line grows by from year `yearIndex` to the year the surcharge is charged, two years on, when the other lines grow by
+  // `growth` (two years of inflation; 1: this year's lines, an appeal): the part of the two years in which the law holds it adds nothing.
+  export function irmaaTopLineGrowth(ctx, yearIndex, growth) {
+    const heldYears = Math.min(2, Math.max(0, TOP_LINE_FIXED_THROUGH - ctx.taxYear - yearIndex));
+    return heldYears === 0 ? growth : heldYears === 1 ? Math.sqrt(growth) : 1;
+  }
+  // irmaaSurcharge of this year's MAGI as it is charged two years on (the lines grown by `growth`).
+  export function irmaaSurchargeAhead(ctx, magi, filing, yearIndex, growth) {
+    const tiers = irmaaTiers(ctx, filing, yearIndex),
+      low = magi / growth;
+    for (const [cap, amt, inclusive] of tiers)
+      if (inclusive ? low <= cap : cap === Infinity || magi / irmaaTopLineGrowth(ctx, yearIndex, growth) < cap) return amt * 12;
+    return tiers[tiers.length - 1][1] * 12;
+  }
   export function irmaaTiers(ctx, filing, yearIndex) {
     const factor = taxIndexFactor(ctx, yearIndex);
     // The top tier's line is the one whose bound is exclusive: it has its own index (irmaaTopLineFactor).

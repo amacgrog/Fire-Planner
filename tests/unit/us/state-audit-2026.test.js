@@ -286,3 +286,13 @@ it('a taxed contribution comes out first and is not taxed twice', async () => {
   const joint = { filing: 'mfj', singlePerson: false, ageB: 50, ownerShareA: 0.1 };
   near(state('pa', person(joint), 100000) - state('pa', person({ ...joint, ...on }), 100000), 307, 'pa, joint');
 });
+
+it("Michigan: the 2029 change to the senior deduction leaves the personal exemption's indexing alone", async () => {
+  const w = await world();
+  const { stateIncomeTax } = await w.load('us/core/tax/state-tax.js');
+  await w.setState({ stateTax: 'mi', inflation: 2.5 });
+  w.setTaxYear(2026);
+  const ctx = await w.ctx();
+  // Four exemptions of 5,900 indexed from 2026: 23,600 x 1.025^3 = 25,414.62 in 2029; (100,000 - 25,414.62) x 4.25% = 3,169.88.
+  near(stateIncomeTax(ctx, { wages: 100000, pension: 0, retirement: 0, gains: 0, taxableSS: 0, ages: [40, 40], dependents: [kid(8), kid(10)] }, 'mfj', 3), 3169.88, '2029');
+});

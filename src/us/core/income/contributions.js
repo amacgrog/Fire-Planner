@@ -32,13 +32,14 @@ import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
   // E1b: retirement contributions from contributing W-2 income streams, after the salary. Pure (rooms, limits and rates
   // passed in; country-neutral names; no allocation). The deferral and IRA rooms are per person and are what the salary
   // left (IRC 402(g), 219(b)); each stream is its own employer for the annual-additions room (415(c)) and the
-  // compensation limit. Order per stream: deferral (base, then catch-up), the match, after-tax money; then the IRA.
+  // compensation limit. Order per stream: deferral (base, then catch-up), the match, after-tax money; then, after every stream's
+  // plan, the IRAs, on the pay left after the pre-tax deferrals (`rooms.comp`: that pay after the salary's own; 219(b)(1)(B)).
   // Slots: ACCOUNT_SLOTS order (IRA A, 401(k) A, IRA B, 401(k) B).
   export const STREAM_PLAN = { trad: [0, 0, 0, 0], roth: [0, 0, 0, 0], employer: 0, employeeTrad: 0, employeeRoth: 0, wageCut: [0, 0] },
     STREAM_REQ = [0],
     STREAM_GOT = [0],
     NO_STREAM_LIST = { n: 0, items: [] },
-    STREAM_ROOMS = { deferral: [0, 0], catchUp: [0, 0], personal: [0, 0] },
+    STREAM_ROOMS = { deferral: [0, 0], catchUp: [0, 0], personal: [0, 0], comp: [0, 0] },
     STREAM_PRETAX = [false, false],
     STREAM_LIMITS = { annualAdditions: 0, compensation: 0, rothCatchUpWages: 0 };
   export function streamPlanContributions(list, rooms, limits, personalPretax, out) {
@@ -46,7 +47,7 @@ import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
     out.employer = 0; out.employeeTrad = 0; out.employeeRoth = 0; out.wageCut[0] = 0; out.wageCut[1] = 0;
     for (let i = 0; i < list.n; i++) {
       const it = list.items[i], s = it.stream, o = it.owner, pay = it.pay,
-        plan = o * 2 + 1, ira = o * 2;
+        plan = o * 2 + 1;
       if (s.kind !== 'wages' || s.contribute !== true) continue;
       const want = Math.min(pay, rooms.deferral[o] + rooms.catchUp[o]) * pct(s.deferralPct),
         base = Math.min(want, rooms.deferral[o]),
@@ -64,12 +65,17 @@ import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
       out.trad[plan] += match;
       out.employer += match;
       out.roth[plan] += afterTax;
+      out.employeeTrad += (baseRoth ? 0 : base) + (cuRoth ? 0 : cu);
+      out.employeeRoth += (baseRoth ? base : 0) + (cuRoth ? cu : 0) + afterTax;
+    }
+    for (let o = 0; o < 2; o++) rooms.personal[o] = Math.max(0, Math.min(rooms.personal[o], rooms.comp[o] - out.wageCut[o]));
+    for (let i = 0; i < list.n; i++) {
+      const it = list.items[i], s = it.stream, o = it.owner, ira = o * 2;
+      if (s.kind !== 'wages' || s.contribute !== true) continue;
       const personal = rooms.personal[o] * pct(s.personalPct);
       rooms.personal[o] -= personal;
-      const pretax = personalPretax[o];
-      if (pretax) { out.trad[ira] += personal; out.wageCut[o] += personal; } else out.roth[ira] += personal;
-      out.employeeTrad += (baseRoth ? 0 : base) + (cuRoth ? 0 : cu) + (pretax ? personal : 0);
-      out.employeeRoth += (baseRoth ? base : 0) + (cuRoth ? cu : 0) + afterTax + (pretax ? 0 : personal);
+      if (personalPretax[o]) { out.trad[ira] += personal; out.wageCut[o] += personal; out.employeeTrad += personal; }
+      else { out.roth[ira] += personal; out.employeeRoth += personal; }
     }
     return out;
   }
@@ -248,8 +254,10 @@ import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
     STREAM_ROOMS.deferral[1] = singlePerson ? 0 : Math.max(0, baseLimitB - kBaseB);
     STREAM_ROOMS.catchUp[0] = Math.max(0, catchupBaseA - kCatchupA);
     STREAM_ROOMS.catchUp[1] = Math.max(0, catchupBaseB - kCatchupB);
-    STREAM_ROOMS.personal[0] = Math.max(0, Math.min(iraLimitA - iraA, wageA + streamWagesA - iraA));
-    STREAM_ROOMS.personal[1] = Math.max(0, Math.min(iraLimitB - iraB, wageB + streamWagesB - iraB));
+    STREAM_ROOMS.personal[0] = Math.max(0, iraLimitA - iraA);
+    STREAM_ROOMS.personal[1] = Math.max(0, iraLimitB - iraB);
+    STREAM_ROOMS.comp[0] = wageA + streamWagesA - preTaxA - iraA;
+    STREAM_ROOMS.comp[1] = wageB + streamWagesB - preTaxB - iraB;
     STREAM_LIMITS.annualAdditions = annualAdditionLimit;
     STREAM_LIMITS.compensation = compLimit;
     STREAM_LIMITS.rothCatchUpWages = rothCatchupThreshold;
@@ -264,8 +272,9 @@ import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
       P.mainPct[0].afterTax = ctx.inputs.megaPctA; P.mainPct[0].ira = ctx.inputs.iraPctA;
       P.mainPct[1].deferral = ctx.inputs.k401PctB; P.mainPct[1].catchUp = ctx.inputs.catchupPctB; P.mainPct[1].profit = ctx.inputs.profitSharingPctB;
       P.mainPct[1].afterTax = ctx.inputs.megaPctB; P.mainPct[1].ira = ctx.inputs.iraPctB;
-      P.w2Comp[0] = wageA + streamWagesA - iraA - (sp.trad[0] + sp.roth[0]);
-      P.w2Comp[1] = wageB + streamWagesB - iraB - (sp.trad[2] + sp.roth[2]);
+      // The W-2 pay left after the pre-tax deferrals (wageCut also holds a pre-tax IRA, taken back out) and the IRAs so far.
+      P.w2Comp[0] = STREAM_ROOMS.comp[0] - (sp.wageCut[0] - sp.trad[0]) - (sp.trad[0] + sp.roth[0]);
+      P.w2Comp[1] = STREAM_ROOMS.comp[1] - (sp.wageCut[1] - sp.trad[2]) - (sp.trad[2] + sp.roth[2]);
       P.iraLeft[0] = iraLimitA - iraA - (sp.trad[0] + sp.roth[0]);
       P.iraLeft[1] = iraLimitB - iraB - (sp.trad[2] + sp.roth[2]);
       P.list = streamList; P.rooms = STREAM_ROOMS;

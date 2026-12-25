@@ -23,7 +23,7 @@ import { growBalances, withdrawRequiredDistributions, applyWithdrawalTiming } fr
 import { withdrawalTimingFraction } from '../../../shared/core/projection/withdrawal-timing.js';
 import { planStartMonthOf, planYearShare, rowHasMonths, stubReturn } from '../../../shared/core/income/year-share.js';
 import { COVER_CTX, listAmountsForYear, streamCoverBits } from '../income/streams-and-lumps.js';
-import { irmaaAppealKind, irmaaAppealTable, returnMagis, irmaaSurcharge, irmaaMagiOf } from '../healthcare/irmaa.js';
+import { irmaaAppealKind, irmaaAppealTable, returnMagis, irmaaSurcharge, irmaaSurchargeAhead, irmaaMagiOf } from '../healthcare/irmaa.js';
 import { investmentIncome, filingStatusFor, SE_OUT, payrollTax, selfEmploymentTax, taxFor } from '../tax/federal-tax.js';
 import { retirementContributions } from '../income/contributions.js';
 import { SE_HEALTH, seHealthDeduction, acaEligibility, healthcareCost, ACA_KIND } from '../healthcare/aca.js';
@@ -1565,8 +1565,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             profile.seHealthA = ra;
             profile.seHealthB = rb;
             return (
-              ((medA ? irmaaSurcharge(ctx, irmaaMagiOf(ma, profile.ssA || 0, irmaaStA) / irmaaGrowth2, 'single', year) : 0) +
-                (medB ? irmaaSurcharge(ctx, irmaaMagiOf(mb, profile.ssB || 0, 'single') / irmaaGrowth2, 'single', year) : 0)) *
+              ((medA ? irmaaSurchargeAhead(ctx, irmaaMagiOf(ma, profile.ssA || 0, irmaaStA), 'single', year, irmaaGrowth2) : 0) +
+                (medB ? irmaaSurchargeAhead(ctx, irmaaMagiOf(mb, profile.ssB || 0, 'single'), 'single', year, irmaaGrowth2) : 0)) *
               irmaaPrice
             );
           }
@@ -1577,7 +1577,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             m = magiBase0 + iraAdd - sa - sb + trad + gain;
             if (inh !== null) m += ia + ib;
           }
-          const s = irmaaSurcharge(ctx, irmaaMagiOf(m, irmaaSsH, filing) / irmaaGrowth2, filing, year) * irmaaPrice;
+          const s = irmaaSurchargeAhead(ctx, irmaaMagiOf(m, irmaaSsH, filing), filing, year, irmaaGrowth2) * irmaaPrice;
           return (medA ? s : 0) + (medB ? s : 0);
         };
         // lambda for the year, from the start-of-year traditional pool; computed once (on first use) and held. Its pool

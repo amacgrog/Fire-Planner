@@ -656,7 +656,9 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       stateTaxA +
       stateTaxB +
       niitTax(ordinaryA + gainA, lumpOn ? gainA + invA - profile.lumpGainNoNiitA : gainA + invA, statusA) +
-      niitTax(ordinaryB + gainB, lumpOn ? gainB + invB - profile.lumpGainNoNiitB : gainB + invB, 'single') -
+      niitTax(ordinaryB + gainB, lumpOn ? gainB + invB - profile.lumpGainNoNiitB : gainB + invB, 'single') +
+      amtA +
+      amtB -
       creditA
     );
   }

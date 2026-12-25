@@ -56,3 +56,13 @@ it('the 37% bracket keeps 35 cents of an itemized dollar', async () => {
   near(rules.federalDeduction(ctx, 'single', 0, [50], 640600, 0, 20000, 50000), 60000);
   near(rules.federalDeduction(ctx, 'single', 0, [50], 900000, 0, 0, 0), 16100);
 });
+
+it('two single returns pay their own minimum tax', async () => {
+  // As above, A owes 7,780. B has the gain alone, 700,000: exemption 90,100 - 50% x (700,000 - 500,000) = 0, so the whole gain is in the
+  // minimum tax base; it is taxed at the gain rates, without the 16,100 standard deduction: 20% x 16,100 = 3,220.
+  // The regular tax: A 1,240 + 1,380 = 2,620 on 23,900; A's gain fills 23,900 to 723,900: 0% to 49,450, 15% to 545,500, 20% above =
+  // 74,407.50 + 35,680 = 110,087.50. B's 683,900: 74,407.50 + 27,680 = 102,087.50. The 3.8% tax: A 20,520 (540,000), B 19,000 (500,000).
+  const { tax, rules } = await setup({ filingStatus: 'single' });
+  const got = tax({ filing: 'single', wageA: 40000, otherA: 40000 }, 1400000);
+  near(got, 2620 + 110087.5 + 102087.5 + 20520 + 19000 + 7780 + 3220);
+});

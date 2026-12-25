@@ -5,7 +5,7 @@ import { NO_DEPENDENTS, dependentsInYear, qualifyingChildCount } from '../../../
 import { medicalGrowth, taxIndexFactor } from '../../../shared/core/projection/year-factors.js';
 import { acaHouseholdSize, fplForHousehold } from '../healthcare/aca.js';
 import { filingKey, SENIOR_DEDUCTION_LAST_YEAR, SENIOR_PHASE_START, taxYearOf, filingRow } from '../tax/federal-rules.js';
-import { IRMAA_TIERS, irmaaTopLineFactor, magiForIrmaaLine, irmaaSurcharge, irmaaMagiOf } from '../healthcare/irmaa.js';
+import { IRMAA_TIERS, irmaaTopLineFactor, irmaaTopLineGrowth, magiForIrmaaLine, irmaaSurcharge, irmaaMagiOf } from '../healthcare/irmaa.js';
 import { MEDICAID_RULES, medicaidLimit } from '../healthcare/medicaid-rules.js';
 import { CTC_MAX_AGE, CTC_PHASE_START, taxFor } from '../tax/federal-tax.js';
 import { returnStatusA, irmaaSsOf } from '../tax/social-security-tax.js';
@@ -426,18 +426,18 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
           const f = inclusive ? fy : irmaaTopLineFactor(ctx, y);
           if (edge < Infinity) k++;
           if (irmaaA && edge < Infinity) {
-            const own = magiForIrmaaLine(edge * f * gA, p.ssA || 0, stA);
+            const own = magiForIrmaaLine(edge * f * (inclusive ? gA : irmaaTopLineGrowth(ctx, y, gA)), p.ssA || 0, stA);
             add(toHousehold(own, c.preMagiA, shareA), 'IRMAA tier', 'irmaa' + k, 'A', 'irmaa', own);
           }
           if (irmaaB && edge < Infinity) {
-            const own = magiForIrmaaLine(edge * f * gB, p.ssB || 0, 'single');
+            const own = magiForIrmaaLine(edge * f * (inclusive ? gB : irmaaTopLineGrowth(ctx, y, gB)), p.ssB || 0, 'single');
             add(toHousehold(own, c.preMagiB, 1 - shareA), 'IRMAA tier', 'irmaa' + k, 'B', 'irmaa', own);
           }
         }
       } else {
         const f = taxIndexFactor(ctx, y);
         let k = 0;
-        for (const [edge, , inclusive] of IRMAA_TIERS[filingKey(ir ? ir.filing : c.filing, 'irmaa')]) if (edge < Infinity) add(magiForIrmaaLine(edge * (inclusive ? f : irmaaTopLineFactor(ctx, y)) * g, ssH, c.filing), 'IRMAA tier', 'irmaa' + ++k, 'H', 'irmaa');
+        for (const [edge, , inclusive] of IRMAA_TIERS[filingKey(ir ? ir.filing : c.filing, 'irmaa')]) if (edge < Infinity) add(magiForIrmaaLine(edge * (inclusive ? f * g : irmaaTopLineFactor(ctx, y) * irmaaTopLineGrowth(ctx, y, g)), ssH, c.filing), 'IRMAA tier', 'irmaa' + ++k, 'H', 'irmaa');
       }
     }
     if (taxYear <= SENIOR_DEDUCTION_LAST_YEAR && (c.age >= 65 || (!c.singlePerson && c.ageB >= 65)))

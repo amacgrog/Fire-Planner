@@ -49,7 +49,8 @@ minimum tax per return in each of `taxFor`'s three branches (amounts: Rev. Proc.
 over the exemption (halving away over $500,000 / $1,000,000), gains at their own rates, less the regular tax. It adds back the standard
 or senior deduction, state and property tax; mortgage interest, medical costs and the QBI deduction stay. A return at or under the
 exemption never enters it. Left out: the AMT foreign tax credit, incentive stock options, private-activity bonds and the minimum-tax
-credit carryforward. The Roth conversion's bracket fill does not look at it. Test: `tests/unit/us/federal-high-income.test.js`.
+credit carryforward. The Roth conversion's bracket fill does not look at it, nor does
+`federalLiabilityForState` (the federal tax a state deducts or caps on). Test: `tests/unit/us/federal-high-income.test.js`.
 
 ## Filing-status table
 
