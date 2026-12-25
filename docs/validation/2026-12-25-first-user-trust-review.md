@@ -121,3 +121,24 @@ Use it only after steps 1 and 2 ship, with the state line updated to match.
 From an empty folder: `node <repo>/docs/validation/outside-check/households.mjs` and `projection.mjs`; then `replica.py`; `backtest.py` with
 Shiller's `data/shiller.csv` (github.com/datasets/s-and-p-500, `data/data.csv`). In environments with `policyengine-us` and `taxcalc`:
 `policyengine_check.py fed`, `0` and `1`, `taxcalc_check.py`, then `compare.py`. `state-impact.mjs` gives the Michigan, Maine and Idaho costs.
+
+## Full audit in progress: how the state findings are sorted
+
+The planner simplifies state taxes on purpose (owner, 2026-12-25): similar rules in different states were modeled with one shared rule, and
+items such as credits were left out where their effect on a projection was judged small. So the 75 differences the three state auditors reported
+as errors are sorted into two groups (all the states, 2026-12-25; the sorting is by what kind of difference it is, not by a record of
+each decision, which the repository has only for some):
+
+- **43 simplified or left out** (a missing credit or deduction, a spouse's separate filing, a rule shared between states). Not errors by
+  themselves. The questions are whether the effect is really small, and whether the user is told. Ten can exceed about $1,000 a year in the
+  cases run or by their maximum: Washington (qualified dividends under the gains excise, up to $5,940), Maryland (no pension exclusion for
+  401(k) withdrawals, up to $3,200 a person; senior credit, up to $1,757), Georgia (investment income outside the retirement exclusion, up to
+  $2,900), Nebraska (tax not capped at the federal tax, up to $2,840), District of Columbia and Delaware (no separate filing on one return, up to
+  $2,725 and $1,016), Minnesota (marriage credit, maximum $1,894, $260 seen), New Jersey (other retirement income exclusion, up to $1,700) and
+  Colorado (deduction add-back above $300,000, up to $1,474, already disclosed). 36 of the 43 are not mentioned on screen.
+- **32 wrong or out of date** (the rule is modeled, but with a wrong condition, an old figure or a law since replaced). These are errors
+  whatever the simplification policy: for example Michigan and Maine (early withdrawals exempt at any age), Pennsylvania (401(k) deferrals),
+  Idaho (0% band), Arkansas (top rate), Utah (credit indexed) and North Carolina (enacted cuts).
+
+Most state sites refuse automated reading, so many of these rest on search excerpts or another program's code; read the official form before
+changing a rule.
