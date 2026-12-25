@@ -55,7 +55,8 @@ written by an AI assistant that had also seen parts of the planner's source, so 
    These set the minimum age to 59½ for everyone; a 72(t) schedule would qualify earlier in Michigan.
 
 3. **Idaho has no 0% band.** The planner taxes the first dollar at 5.3%; the 2025 schedule starts at $4,811 single and $9,622 joint, so it overcharges
-   about $250 and $510 a year. The figures come from secondary sources; the state's own page still has to be read.
+   about $250 and $510 a year. Confirmed in the State Tax Commission's 2025 individual income tax instructions (EIN00046, 03-02-2026: subtract
+   $4,811 or $9,622, then multiply by 5.3%). The 2026 amounts were not found; the 2025 ones are the closest published.
 
 4. **Other state differences to read next**, not yet decided either way. The cause given is a guess from the size of the gap:
    - Massachusetts, the default state: $100 per worker too high (the deduction for up to $2,000 of payroll tax).
