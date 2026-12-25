@@ -40,7 +40,9 @@ import { accountsContribute } from '../accounts/account-ledger.js';
   // conversions, the backdoor, the ladder build, trims and refills (not in the *Withdrawn totals). Deposits: the
   // surplus to cash, bonds and taxable (`cashIn`, `bondsIn`, `taxableIn`, already cut to the share not funded by the RMD), the fill's
   // kept proceeds (wd.cashKept) and the contributions `acct` ({ trad, roth } by account slot) less the backdoor's IRA dollars
-  // (`bdA`, `bdB`), credited per account through the share ledger. Every balance floors at 0 and the basis is clamped to it.
+  // (`bdA`, `bdB`), credited per account through the share ledger. No balance goes below 0 and the basis is clamped to it: a loss an
+  // account cannot hold (the draw emptied it) goes to the next account that holds money (chargeTimingLoss); what no account holds is
+  // left in wd.timingUnplaced for the caller (the inherited accounts, then uncountDraws).
   // Returns the change in the household's investable balances (credits less losses). Allocates only for a contribution's credit
   // (accountsContribute), and only when the setting is on.
   // Months PR 2 (deposit timing): the deposits earn their own fractions instead of f when month-dated pay funded them (the caller
@@ -60,20 +62,36 @@ import { accountsContribute } from '../accounts/account-ledger.js';
       sfA = fContribA === f ? sf : stockReturn * fContribA,
       sfB = fContribB === f ? sf : stockReturn * fContribB;
     // Draws: each bucket loses its own draw times its own rate.
-    bal.traditional = Math.max(0, bal.traditional - Math.max(0, wd.traditionalWithdrawn - rmd - inhTrad - wd.bondTraditionalWithdrawn) * sf);
-    bal.bondTraditional = Math.max(0, bal.bondTraditional - wd.bondTraditionalWithdrawn * bf);
-    bal.taxable = Math.max(0, bal.taxable - Math.max(0, wd.taxableWithdrawn - wd.bondTaxableWithdrawn) * sf + taxableIn * sfIn);
-    const bondTaxable0 = bal.bondTaxable;
-    bal.bondTaxable = Math.max(0, bal.bondTaxable - wd.bondTaxableWithdrawn * bf + bondsIn * bfIn);
+    // `lost`: what the emptied accounts could not hold.
+    let lost = 0;
+    const trad = bal.traditional - Math.max(0, wd.traditionalWithdrawn - rmd - inhTrad - wd.bondTraditionalWithdrawn) * sf,
+      bondTrad = bal.bondTraditional - wd.bondTraditionalWithdrawn * bf,
+      taxable = bal.taxable - Math.max(0, wd.taxableWithdrawn - wd.bondTaxableWithdrawn) * sf + taxableIn * sfIn,
+      bondTaxable0 = bal.bondTaxable,
+      bondTaxable = bondTaxable0 - wd.bondTaxableWithdrawn * bf + bondsIn * bfIn,
+      roth = bal.roth - Math.max(0, wd.rothWithdrawn - wd.inheritedRothWithdrawn - wd.bondRothWithdrawn) * sf,
+      bondRoth = bal.bondRoth - wd.bondRothWithdrawn * bf,
+      cash = bal.cash - wd.cashWithdrawn * cf + (fSurplus === f ? (cashIn + wd.cashKept) * cf : cashIn * (hysa * fSurplus) + wd.cashKept * cf);
+    if (trad < 0) lost -= trad;
+    if (bondTrad < 0) lost -= bondTrad;
+    if (taxable < 0) lost -= taxable;
+    if (bondTaxable < 0) lost -= bondTaxable;
+    if (roth < 0) lost -= roth;
+    if (bondRoth < 0) lost -= bondRoth;
+    if (cash < 0) lost -= cash;
+    bal.traditional = Math.max(0, trad);
+    bal.bondTraditional = Math.max(0, bondTrad);
+    bal.taxable = Math.max(0, taxable);
+    bal.bondTaxable = Math.max(0, bondTaxable);
     // The bridge's counter is a part of bondTaxable: it moves in proportion.
     if (bal.bridgeBonds > 0) bal.bridgeBonds = bondTaxable0 > 0 ? Math.min(bal.bondTaxable, (bal.bridgeBonds * bal.bondTaxable) / bondTaxable0) : 0;
-    bal.roth = Math.max(0, bal.roth - Math.max(0, wd.rothWithdrawn - wd.inheritedRothWithdrawn - wd.bondRothWithdrawn) * sf);
-    bal.bondRoth = Math.max(0, bal.bondRoth - wd.bondRothWithdrawn * bf);
-    bal.cash = Math.max(0, bal.cash - wd.cashWithdrawn * cf + (fSurplus === f ? (cashIn + wd.cashKept) * cf : cashIn * (hysa * fSurplus) + wd.cashKept * cf));
+    bal.roth = Math.max(0, roth);
+    bal.bondRoth = Math.max(0, bondRoth);
+    bal.cash = Math.max(0, cash);
     if (rmdSpentStock !== 0 || rmdSpentBond !== 0) {
       // The spent RMD. Its stock part is a stock-rate loss: out of stock traditional, and when that is empty by now (the RMD, the
-      // reserve's rotation or refill, or a draw emptied it) out of taxable stock, then Roth stock; never out of a bond bucket, which
-      // only takes the bond part at the bond return. What no stock balance holds is dropped.
+      // reserve's rotation or refill, or a draw emptied it) out of taxable stock, then Roth stock; a bond bucket only takes the bond
+      // part at the bond return, unless no stock is left (chargeTimingLoss).
       const stockLoss = rmdSpentStock * sf;
       if (stockLoss > 0) {
         let rest = stockLoss;
@@ -83,16 +101,77 @@ import { accountsContribute } from '../accounts/account-ledger.js';
         const fromTaxable = Math.min(bal.taxable, rest);
         bal.taxable -= fromTaxable;
         rest -= fromTaxable;
+        if (rest > bal.roth) lost += rest - bal.roth;
         bal.roth = Math.max(0, bal.roth - rest);
       } else bal.traditional -= stockLoss;
-      bal.bondTraditional = Math.max(0, bal.bondTraditional - rmdSpentBond * bf);
+      const bondLeft = bal.bondTraditional - rmdSpentBond * bf;
+      if (bondLeft < 0) lost -= bondLeft;
+      bal.bondTraditional = Math.max(0, bondLeft);
     }
+    wd.timingUnplaced = lost > 0 ? chargeTimingLoss(wd, lost, rmd, inhTrad) : 0;
     bal.taxableBasis = Math.min(bal.taxable, bal.taxableBasis);
     bal.bondTaxableBasis = Math.min(bal.bondTaxable, bal.bondTaxableBasis);
     // Contributions: the credit lands in the account that took the contribution (the ledger's shares move with it).
     timingCredit(wd.accts.trad, bal, 'traditional', bal.traditional + bal.bondTraditional, acct.trad, bdA, bdB, sfA, sfB);
     timingCredit(wd.accts.roth, bal, 'roth', bal.roth + bal.bondRoth, acct.roth, 0, 0, sfA, sfB);
     return bal.taxable + bal.bondTaxable + bal.traditional + bal.bondTraditional + bal.roth + bal.bondRoth + bal.cash - before;
+  }
+  // The accounts in the order the withdrawals reach them (strategies.js, withdrawStandard).
+  const LOSS_ORDER = ['taxable', 'traditional', 'roth', 'cash', 'bondTaxable', 'bondTraditional', 'bondRoth'];
+  // What the year's discretionary draws took from the account LOSS_ORDER[i].
+  function drawnFrom(wd, i, rmd, inhTrad) {
+    switch (i) {
+      case 0: return wd.taxableWithdrawn - wd.bondTaxableWithdrawn;
+      case 1: return wd.traditionalWithdrawn - rmd - inhTrad - wd.bondTraditionalWithdrawn;
+      case 2: return wd.rothWithdrawn - wd.inheritedRothWithdrawn - wd.bondRothWithdrawn;
+      case 3: return wd.cashWithdrawn;
+      case 4: return wd.bondTaxableWithdrawn;
+      case 5: return wd.bondTraditionalWithdrawn;
+      default: return wd.bondRothWithdrawn;
+    }
+  }
+  // Charges `lost`, the missed growth an emptied account could not hold, where the money would have come from: had the account been
+  // that much smaller when the draw was made, the draw would have gone on to the next one. So first the accounts that paid this year,
+  // then the others, each time in the order of the withdrawals. Like every timing loss it is not income or tax. Returns what no
+  // account holds.
+  export function chargeTimingLoss(wd, lost, rmd, inhTrad) {
+    const { bal } = wd;
+    let rest = lost;
+    for (let pass = 0; pass < 2 && rest > 0; pass++)
+      for (let i = 0; i < 7 && rest > 0; i++) {
+        const key = LOSS_ORDER[i],
+          held = bal[key];
+        if (!(held > 0) || (pass === 0 && !(drawnFrom(wd, i, rmd, inhTrad) > 0))) continue;
+        const taken = Math.min(held, rest);
+        bal[key] = held - taken;
+        rest -= taken;
+        if (key === 'bondTaxable' && bal.bridgeBonds > 0) bal.bridgeBonds = Math.min(bal[key], (bal.bridgeBonds * bal[key]) / held);
+      }
+    bal.taxableBasis = Math.min(bal.taxable, bal.taxableBasis);
+    bal.bondTaxableBasis = Math.min(bal.bondTaxable, bal.bondTaxableBasis);
+    return rest;
+  }
+  // The missed growth no account holds (`rest`): the year drew money that was never there. Takes it back out of the draws, the last
+  // account first, and returns the spending it leaves unpaid: a dollar not drawn also misses no growth, so each stands for
+  // 1 + its rate of `rest`. The tax stays as the year settled it (a little high when the dollar came from a traditional account).
+  export function uncountDraws(wd, rest, f, stockReturn, bondReturn, hysa, rmd, inhTrad) {
+    let unpaid = 0;
+    for (let i = 6; i >= 0 && rest > 0; i--) {
+      const drawn = drawnFrom(wd, i, rmd, inhTrad);
+      if (!(drawn > 0)) continue;
+      const per = 1 + (i < 3 ? stockReturn : i === 3 ? hysa : bondReturn) * f,
+        back = Math.min(drawn, rest / per);
+      rest = Math.max(0, rest - back * per);
+      unpaid += back;
+      if (i === 3) wd.cashWithdrawn -= back;
+      else if (i === 0 || i === 4) wd.taxableWithdrawn -= back;
+      else if (i === 1 || i === 5) wd.traditionalWithdrawn -= back;
+      else wd.rothWithdrawn -= back;
+      if (i === 4) wd.bondTaxableWithdrawn -= back;
+      else if (i === 5) wd.bondTraditionalWithdrawn -= back;
+      else if (i === 6) wd.bondRothWithdrawn -= back;
+    }
+    return unpaid + rest; // (rest: a required withdrawal alone emptied everything)
   }
   // `rateA` prices A's slots (0-1), `rateB` B's (2-3).
   function timingCredit(shares, bal, key, pool, amounts, skipA, skipB, rateA, rateB) {

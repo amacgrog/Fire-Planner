@@ -9,6 +9,7 @@ import { drawTaxable, takeTaxable, takeBridgeOnly, takeBondTaxable, takeRetireme
 import { clamp } from '../../../shared/core/format/numbers.js';
 import { TAXABLE_BASIS_KEY } from './taxable-basis-key.js';
 import { groupTaxableFraction } from '../accounts/ira-basis.js';
+import { inheritedSum } from '../income/inherited.js';
 import { solveNet, bisectNet, shortTopMayDip, NET_ROOT } from '../../../shared/core/withdrawals/net-solver.js';
 
   // MAGI room left under this year's target for MAGI-bearing draws: penalty-free traditional draws (takeTraditional) and stock-account
@@ -84,6 +85,7 @@ import { solveNet, bisectNet, shortTopMayDip, NET_ROOT } from '../../../shared/c
       bondTraditionalWithdrawn: 0,
       bondTaxableWithdrawn: 0,
       bondRothWithdrawn: 0,
+      timingUnplaced: 0, // the missed growth no account of the household could hold (applyWithdrawalTiming)
       inhPost: inh === null ? null : inh.post,
       inhRule,
       bal,
@@ -501,6 +503,8 @@ import { solveNet, bisectNet, shortTopMayDip, NET_ROOT } from '../../../shared/c
       bal.inheritedTrad -= x;
       wd.need = Math.max(0, wd.need - net);
     }
+    // the sum of what is left: subtracting draw by draw can end a hair below 0
+    inheritedSum(inh, bal);
   }
   // Same job as solveTraditionalForNet, but on the bracket [need, 6*need + 1]
   // instead of [0, min(balance, 6*need + 1)]. Under the old bisection the two

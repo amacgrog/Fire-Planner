@@ -134,8 +134,35 @@ import { singleLifeFactor } from './distributions.js';
       change += after - inh.bal[i];
       inh.bal[i] = after;
     }
-    bal.inheritedTrad += change;
+    inheritedSum(inh, bal);
     return change;
+  }
+  // Sets bal.inheritedTrad and bal.inheritedRoth to the sums of the open accounts (a closed one holds 0). A total kept by subtraction
+  // instead ends a rounding error away from 0 once the accounts are used up: at -5e-12 the bond cap, a percent of the portfolio, went
+  // below 0 and the trim of the empty reserve gave NaN.
+  export function inheritedSum(inh, bal) {
+    let trad = 0, roth = 0;
+    for (let i = 0; i < inh.n; i++) {
+      if (inh.open[i] !== 1) continue;
+      if (inh.roth[i]) roth += inh.bal[i];
+      else trad += inh.bal[i];
+    }
+    bal.inheritedTrad = trad;
+    bal.inheritedRoth = roth;
+  }
+  // Withdrawal timing: takes up to `amount` of missed growth out of the open inherited accounts, in the order of the last resort (Roth
+  // first), once the household's own accounts are empty. Returns what it took.
+  export function inheritedCharge(inh, bal, amount) {
+    let rest = amount;
+    for (let pass = 0; pass < 2; pass++)
+      for (let i = 0; i < inh.n && rest > 0; i++) {
+        if (inh.open[i] !== 1 || !!inh.roth[i] !== (pass === 0)) continue;
+        const x = Math.min(rest, inh.bal[i]);
+        inh.bal[i] -= x;
+        rest -= x;
+      }
+    inheritedSum(inh, bal);
+    return amount - rest;
   }
   // The MAGI iteration's snapshot of the ledger (preallocated: nothing is allocated per year).
   export function inheritedClone(inh) {

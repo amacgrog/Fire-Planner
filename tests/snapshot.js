@@ -109,6 +109,8 @@
 //   node tests/snapshot.js --dump /tmp/dumpB
 //   node tests/snapshot.js --compare /tmp/dumpA /tmp/dumpB
 // (`--update-nothing` runs without checking or writing the baseline.)
+// V301 (owner's request, 2026-12-25): the growth missed by money that emptied an account is charged to the next account instead of being
+// dropped. 520 of 587 US scenarios moved against V298, 0 with withdrawalTimingFraction forced to 0 in both trees; no Canada scenario moved.
 
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');

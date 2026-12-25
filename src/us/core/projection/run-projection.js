@@ -7,7 +7,7 @@ import { withdrawBucket } from '../../../shared/core/withdrawals/bucket-order.js
 import { loanPaymentForYear, baseSpendingNominal, futureHomePurchase, loanSchedules, loanSchedule, loanHorizon, mortgageSchedule, mortgageResultAges } from '../../../shared/core/income/spending-and-loans.js';
 import { guardrailSpendingMultiplier, newGuardrails, recordGuardrailWithdrawal } from '../../../shared/core/projection/guardrails.js';
 import { pensionIncome } from '../../../shared/core/income/pension-income.js';
-import { sweepExcessCash } from '../../../shared/core/withdrawals/draws.js';
+import { sweepExcessCash, takeHomeEquity } from '../../../shared/core/withdrawals/draws.js';
 import { newRunContext } from '../../../shared/core/projection/run-context.js';
 import { getBondYears, getBondGlideYears, getBondDrawdownPct, getBondCapPct, bondSizingNet, getBridgeYears, bridgeOverAt, medicalGrowth, homeGrowthForYear, priceRatioFor } from '../../../shared/core/projection/year-factors.js';
 import { guaranteedIncomeAt, fillReserveWindow, netReserveTarget } from '../withdrawals/reserve-size.js';
@@ -19,7 +19,7 @@ import { historyPlanFingerprint } from '../cliff-plan/plan-fingerprint.js';
 import { BRACKET_CANDIDATES, HISTORY_OBJECTIVE_IDS, PLAN_LEVERS, PLAN_LINE_IDS, lineNameOf, makePlan, orderPhasesOf, phaseOf } from '../cliff-plan/plan-shape.js';
 import { filingRow, taxYearOf } from '../tax/federal-rules.js';
 import { freeTraditionalFills, newWithdrawal, fillTraditional } from '../withdrawals/draws.js';
-import { growBalances, withdrawRequiredDistributions, applyWithdrawalTiming } from './balances.js';
+import { growBalances, withdrawRequiredDistributions, applyWithdrawalTiming, chargeTimingLoss, uncountDraws } from './balances.js';
 import { withdrawalTimingFraction } from '../../../shared/core/projection/withdrawal-timing.js';
 import { planStartMonthOf, planYearShare, rowHasMonths, stubReturn } from '../../../shared/core/income/year-share.js';
 import { COVER_CTX, listAmountsForYear, streamCoverBits } from '../income/streams-and-lumps.js';
@@ -34,7 +34,7 @@ import { hasPenalizedMoney, penaltyFreeMoney, tradGroup } from '../accounts/pena
 import { withdrawBucketPenaltyAware, withdrawStandard } from '../withdrawals/strategies.js';
 import { accountBalances, accountsClone, accountsContribute, accountsConvertPreview, accountsDraw, accountsDrawSlots, accountsNew, accountsOwnerShareA, accountsRestore, accountStatuses, openingAccounts, ownedBonds, sumSlots } from '../accounts/account-ledger.js';
 import { routeSurplus, SURPLUS_OUT } from './year-modes.js';
-import { inheritedLedger, INH_OUT, INH_CTX, inheritedYear, inheritedApply, inheritedClone, inheritedRestore, inheritedTimingLoss } from '../income/inherited.js';
+import { inheritedLedger, INH_OUT, INH_CTX, inheritedYear, inheritedApply, inheritedClone, inheritedRestore, inheritedTimingLoss, inheritedCharge } from '../income/inherited.js';
 import { returnStatusA, irmaaSsOf } from '../tax/social-security-tax.js';
 import { marriedAtYear, socialSecurityIncome, ssCollectedBefore } from '../income/social-security.js';
 import { activeIncomeChange, basePayMonths, basePayTimed, incomeChangeBoundary, unemploymentBenefitAt } from '../income/income-changes.js';
@@ -2083,7 +2083,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           rothAccountsContribute(rothAccts, acctContrib.roth);
         }
         // Realized totals for the MAGI convergence check, the next year's seed, and the row.
-        const { traditionalGross, taxableGainGross, traditionalWithdrawn, taxableWithdrawn, rothWithdrawn, earlyPenalty } = wd;
+        const { traditionalGross, taxableGainGross, rothWithdrawn, earlyPenalty } = wd;
         const resolvedMixCandidate = wd.mixCandidate;
         // E1e: the realized last-resort draws of the pass (0 when nothing was drawn).
         const inhRealA = wd.inheritedGrossA, inhRealB = wd.inheritedGrossB;
@@ -3507,7 +3507,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // stream with cash) the deposits earn their own fractions: fContribA / fContribB over each partner's earned pay (the main
         // pay by runs of months, basePayTimed; the contributing streams) and fSurplus over the year's cash income. Every source
         // without months is f. Otherwise (every plan without row months) all three are timingF itself.
-        let timingGrowth = 0;
+        let timingGrowth = 0,
+          timingUnpaid = 0; // spending that only growth the money missed would have paid
         if (timingF !== 0) {
           let fContribA = timingF, fContribB = timingF, fSurplus = timingF;
           if (bA || bB || stMonthCash > 0) {
@@ -3544,6 +3545,32 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
               bal.taxableBasis = Math.min(bal.taxable, bal.taxableBasis);
             }
             timingGrowth += placed + (bal.taxable - taxable0);
+            // what taxable could not hold: the household's other accounts
+            if (unplaced > taxable0) {
+              const rest = unplaced - taxable0,
+                left = chargeTimingLoss(wd, rest, rmd, wd.inheritedGrossA + wd.inheritedGrossB);
+              timingGrowth -= rest - left;
+              wd.timingUnplaced += left;
+            }
+          }
+          // No account of the household holds the rest: the inherited accounts pay it, then the home, and what is left was not there to
+          // spend (the withdrawals' own last steps).
+          if (wd.timingUnplaced > 0) {
+            let rest = wd.timingUnplaced;
+            if (inh !== null) {
+              const taken = inheritedCharge(inh, bal, rest);
+              timingGrowth -= taken;
+              rest -= taken;
+            }
+            if (rest > 0) {
+              const unpaid = uncountDraws(wd, rest, timingF, stockReturn, bondReturn, hysaY, rmd, wd.inheritedGrossA + wd.inheritedGrossB),
+                home = takeHomeEquity(wd, unpaid);
+              timingGrowth -= unpaid;
+              wd.homeDrawn += home;
+              timingUnpaid = unpaid - home;
+              if (wd.homeDrawn > 1 && homeDrawAge === null) homeDrawAge = age;
+              if (Math.max(0, wd.need) + timingUnpaid > 1 && !depletedAge) depletedAge = age;
+            }
           }
         }
         bal.mortgage = Math.max(0, bal.mortgage);
@@ -3597,9 +3624,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           rmd,
           sepp72: sepp72A + sepp72B,
           earlyPenalty,
-          traditionalWithdrawn,
-          taxableWithdrawn,
-          rothWithdrawn,
+          traditionalWithdrawn: wd.traditionalWithdrawn, // (read off wd: uncountDraws may have lowered them since the pass)
+          taxableWithdrawn: wd.taxableWithdrawn,
+          rothWithdrawn: wd.rothWithdrawn,
           housing,
           healthcare,
           ltc,
@@ -3626,7 +3653,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           loanCash,
           inheritedRothPayout: inhRothPayout,
           taxableSaleForTax: cfLadderTax + wd.saleForTax,
-          shortfall: flow < 0 && wd.need > 0 ? wd.need : 0,
+          shortfall: (flow < 0 && wd.need > 0 ? wd.need : 0) + timingUnpaid,
         };
         // PR 5: a year that pays an unemployment benefit carries it (household, A's, B's; in row.wages too). Only then: a key on
         // every row would change every row's shape.
