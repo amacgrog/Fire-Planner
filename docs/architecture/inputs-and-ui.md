@@ -1609,7 +1609,7 @@ so saved plans and links still work). The look is a yellow legal pad: a pad-yell
   before they decode has the fallback font: `wireWebFonts` (`src/shared/ui/layout/web-fonts.js`) renders once more when they are ready.
 - New UI keeps to it: 3 px corners, a 1 px border instead of a shadow (`--shadow` is for things that float), no gradients, no emoji,
   no coloured left stripe on a box, labels in sentence case.
-- The landing page (`index.html`) shows an example plan on a sheet of the pad. Its inputs are `scripts/landing-example.json`; at each build
+- The landing page (`index.html`) shows an example plan on a legal pad: a red margin line with the ages left of it, and text on blue rules one `--row` apart (keep every line in `.ruled` one `--row` high; no black frame or row dividers, which read as a nutrition label). Its inputs are `scripts/landing-example.json`; at each build
   `scripts/lib/landing-example.js` runs them through the US planner's own engine (normal projection and historical runs) and
   `scripts/build.js` puts the result at the page's `{{example}}`, so the figures follow every engine change. Never type a figure into the
   page, and keep its text at 16 px or more (many readers are 55-75). `test_landing.js` loads the same inputs into the built planner and compares every year. To change the example, edit the JSON.
