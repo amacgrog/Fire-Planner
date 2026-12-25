@@ -34,6 +34,13 @@ import { makeCounter } from '../helpers/count.js';
 
 const c = makeCounter();
 const late = (x) => (x === null ? Infinity : x);
+// A world with the Roth IRA income limit off: household R and its variants were picked before the limit (V303), pay into Roth IRAs over
+// it, and these checks pin the search's own steps on them.
+async function limitlessWorld() {
+  const w = await world();
+  (await w.load('us/core/test-hooks.js')).testHooks.testRothLimitOff = true;
+  return w;
+}
 // Household R (tests/unit/helpers/refine-household.json).
 const R = JSON.parse(readFileSync(new URL('../helpers/refine-household.json', import.meta.url), 'utf8'));
 const RM = { ...R, withdrawalMixEnabled: false };
@@ -51,7 +58,7 @@ const crashAt = (age) => ({ kind: 'crash', order: 'bucket', crashes: [{ age, dro
 // its kept candidate, `applied(p)` p's `apply` run through runSourceFor, measured as computeCliffPlan measures a candidate (the
 // endValue score is the value), with its rows; `summary` is cliffPlanSummary of the planning.
 async function planned(patch, { refine, levers, objective, test = null } = {}) {
-  const w = await world();
+  const w = await limitlessWorld();
   await w.setState(patch);
   const { computeCliffPlan, runProjection } = await w.load('us/core/projection/run-projection.js');
   const { newRunContext } = await w.load('shared/core/projection/run-context.js');
@@ -129,13 +136,13 @@ const TABLE = [
 ];
 
 it('(a) refineTargets: the try order per kind of current target', async () => {
-  const w = await world();
+  const w = await limitlessWorld();
   const { refineTargets } = await w.load('us/core/cliff-plan/solver.js');
   for (const [args, want] of TABLE) c.expect(refineTargets(...args), JSON.stringify(args)).toStrictEqual(want);
 });
 
 it('(b) refineTargets: only the plan\'s own lines, never current, null exactly when current is set, no duplicates', async () => {
-  const w = await world();
+  const w = await limitlessWorld();
   const { refineTargets } = await w.load('us/core/cliff-plan/solver.js');
   for (const [args] of TABLE) {
     const [current, , lines] = args,
@@ -387,7 +394,7 @@ it('(q) household Q: no kept conv entry is a line target its year falls back fro
 // plan was refined; without a kept sweep it is the search's own. Then household W, Thorough (the sweep on by default): a kept start
 // and a kept sweep that changed no age before it.
 it('(r) the start sentence after a kept sweep', async () => {
-  const w = await world();
+  const w = await limitlessWorld();
   const { cliffPlanSummary } = await w.load('us/core/cliff-plan/planning.js');
   const plan = { intents: {}, orders: null, splits: null, bracket: 10, bracketFrom: 10, conv: { 45: 'b12', 46: 'none', 50: 'b10' } };
   const at = (refine) => cliffPlanSummary(plan, { sized: { kept: true, starts: { kept: 48 }, refine } });

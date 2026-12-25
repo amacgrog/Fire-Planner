@@ -129,10 +129,12 @@ Related: [engine.md](engine.md), [magi-iteration.md](magi-iteration.md), [self-e
   conversion dollars (oldest first); `rothFreeCaps` adds the free entries ahead of the first unseasoned taxable one
   (408A(d)(4)(B)). The UI readers of the conversion as money moved (the cash-flow chart's `cashFlowParts`, the schedule card in
   `roth-optimizer.js`) read `conversionGross ?? conversionAmount`.
-- **The backdoor Roth (PR 3).** `iraBackdoorA/B` (checkboxes, default off; each partner's row shows only while that partner's
-  `iraType` is `'traditional'`, B's also hides for a single person, through the fields' registry reveals) converts each year
-  the partner's nondeductible dollars (`bdA/B = iraNdA/B`, per pass) to that partner's Roth IRA. A year constant gates it:
-  `bdOn_p = iraOn && iraBackdoor_p && iraTrad_p > 0 && !seppActive[2p]` (a 72(t) IRA never converts: it would break the plan,
+- **The backdoor Roth (PR 3; V303 for a Roth IRA over its income limit).** `iraBackdoorA/B` (checkboxes, default off, shown for
+  either IRA type; B's hides for a single person) converts each year the partner's nondeductible dollars, or the part of a Roth
+  IRA contribution over the income limit (`bd_p = iraNd_p + rothOver_p`, per pass; one of the two is always 0, since a partner's IRA
+  money is all one type), to that partner's Roth IRA. Below, read `bd_p` for `iraNd_p` in the Roth case, whose dollars were never
+  deducted and so are not added back to wages. A year constant gates it:
+  `bdOn_p = iraBackdoor_p && !seppActive[2p] && ((iraOn && iraTrad_p > 0) || rothAsk_p > 0)` (a 72(t) IRA never converts: it would break the plan,
   so its nondeductible dollars stay as basis). Its taxable part is Form 8606 lines 6-9 with the year's contribution (the
   exception to deviation 4): `bdTax_p = bd_p * (1 - min(1, (iraBasis_p + iraNd_p) / D_p))`, where `D_p` is the partner's grown
   IRA dollars (`accts.trad[2p]` times the grown pool, as `iraDollars`, computed even without basis) plus the whole contribution,
@@ -150,6 +152,22 @@ Related: [engine.md](engine.md), [magi-iteration.md](magi-iteration.md), [self-e
 - **The estate.** `estate.traditionalBasis` is the basis left, each partner's capped at that partner's IRA dollars of the final pool (basis
   carried above a fallen IRA never shelters 401(k) or inherited dollars); `endTaxUS` taxes only `traditional - traditionalBasis`, and
   `afterTaxEndValueUS` adds the gross (and subtracts `estate.loans`, the loans still owed in the last year). The cliff plan's `lambdaEstimate` and `phaseScore` ignore basis.
+
+## The Roth IRA income limit (V303)
+
+- **The rule** (the range, the MAGI, the rounding) is in [us-federal-tax.md](us-federal-tax.md), "The Roth IRA income limit"; the
+  pass mechanics are in [magi-iteration.md](magi-iteration.md).
+- **Where the money over the limit goes** (the owner's choice, 2026-12-25). Box off: it is not contributed, so it stays in the
+  year's flow (it pays bills, or a surplus routes it to cash, bonds or brokerage): the run equals one that never contributed it.
+  Box on: it goes into the partner's traditional IRA slot as a nondeductible contribution and `backdoorMove` converts it. A 72(t)
+  IRA never converts, so there it stays in the flow even with the box on.
+- **An older save** set to Roth over the limit opens with the limit applied and the box as it was saved (the owner's choice: nothing
+  is switched on for anyone). A box ticked under Traditional before the type was switched to Roth was hidden and did nothing; it
+  now shows ticked and works.
+- **Rows** (only in a year with money over the limit): `rothIraOver` (A + B), `rothIraOverA/B`, `rothIraViaA/B` (through the
+  backdoor), `rothIraTaxedA/B` (the taxable part) and `rothIraMagi`. `contribRoth` / `contribTraditional` are what was really put in.
+- **The page:** `src/us/ui/inputs/roth-ira-limit-notes.js` writes the line under each partner's IRA type from those rows.
+- Tests: `tests/unit/us/roth-ira-limit.test.js`, `test_ira_basis.js`.
 
 ## Contribution limits and profit sharing
 

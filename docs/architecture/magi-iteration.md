@@ -413,6 +413,14 @@ Related: [engine.md](engine.md), [self-employment.md](self-employment.md), [us-h
   `iraOn`) `iraMagi`, the final pass's 219(g) MAGI (A's on two returns), in every year with traditional IRA dollars. Test-only
   `ctx.test.iraPhaseoutOff` forces `iraOn` false (the comparison run). Every term is behind `iraOn` (the `magiBase0 + iraAdd` reads
   add an exact 0 without it). Test: `tests/unit/us/ira-deduction-engine.test.js`.
+  **The Roth IRA income limit (US, V303, IRC 408A(c)(3)).** A year with Roth IRA dollars (`rothOn`: `rothAskA/B`, the contributions'
+  Roth IRA slots) runs the same pass-start block (`iraPass = iraOn || rothOn`) and reads the same MAGI less 15% of Social Security.
+  `rothOverA/B`, the part over the limit, is a pure function of the pass's estimates like `iraNdA/B`, so nothing new is converged, recorded or
+  replayed. Unlike the deduction it changes the year's contributions: each pass start rebuilds `rothContrib`, `traditionalContrib` and
+  the IRA slots of `acctContrib` from the year's constants (`rothContribFull`, `traditionalContribFull`, `rothAskA/B`, `iraTradA/B`)
+  before the flow reads them, so a repeated pass never subtracts twice. A `rothOn` year sets `estUsed`. `iraAdd` gets only
+  the backdoor's taxable part from it (Roth dollars were never deducted). A clean backdoor has `iraAdd` 0, so the basis year end
+  also tests `bdA + bdB > 0`. Test-only `ctx.test.rothLimitOff` forces `rothOn` false.
   **IRMAA appeal and the lookback's filing status (US, E3).** The household lookback charges on the tiers of the lookback
   return's filing status (`irmaaFilingHistory`, written once per year before `hcArgs`; `irmaaLookbackFiling`: years 0 and 1
   read year 0's status, except an entered prior return from before a married partner's death, which is joint), so a survivor's

@@ -42,7 +42,7 @@ import { newAssetRun, assetYearTop } from '../../../shared/core/income/other-ass
 import { requiredDistributions } from '../income/distributions.js';
 import { housingForYear, buildTaxProfile, k401Fractions, stateReadsK401, stateTaxedContributions } from '../income/year-stages.js';
 import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
-import { iraDeductionLimit, iraRange } from '../income/ira-deduction.js';
+import { iraDeductionLimit, iraRange, rothIraRange } from '../income/ira-deduction.js';
 import { iraBasisOpening, iraBasisRatios, conversionTaxable, conversionGross, backdoorMove } from '../accounts/ira-basis.js';
 import { stateRuleForYear } from '../tax/state-tax.js';
 import { rothAccountsNew, rothAccountsSeason, rothAccountsClone, rothAccountsRestore, rothAccountsContribute } from '../accounts/roth-ledger.js';
@@ -1008,14 +1008,26 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         if (iraTradB > 0) iraRangeB = iraRange(filing, coveredB, coveredA, twoReturns, limitFactor);
       }
       const iraLimited = iraRangeA !== null || iraRangeB !== null;
+      // IRC 408A(c)(3): the Roth IRA dollars asked for (rothAskA/B, the contributions' Roth IRA slots) are held to the income limit
+      // by the pass's MAGI. rothOverA/B, per pass like iraNdA/B, is the part over it: through the backdoor with the partner's box
+      // on, else not contributed (it stays in the year's cash flow). The contribution totals and the ledger slots of the pass are
+      // rebuilt at each pass start from the *Full values.
+      const rothAskA = acctContrib.roth[0], rothAskB = acctContrib.roth[2],
+        rothOn = rothAskA + rothAskB > 0 && testCtl.rothLimitOff !== true,
+        rothRange = rothOn ? rothIraRange(filing, twoReturns, limitFactor) : null,
+        traditionalContribFull = traditionalContrib, rothContribFull = rothContrib,
+        iraPass = iraOn || rothOn;
+      let rothOverA = 0, rothOverB = 0, rothMagi = 0;
       let iraNdA = 0, iraNdB = 0, iraAdd = 0, iraMagi = 0;
       // PR 3 (backdoor Roth): a partner whose box is ticked converts the year's nondeductible contribution (bdA/B, per pass) to
       // the Roth IRA at the year end, taxed pro rata (bdTaxA/B, per pass) by Form 8606 lines 6-9: the basis at the year's start
       // plus the pass's nondeductible dollars, over the IRA's grown dollars plus the whole contribution (bdDA/B, a year
       // constant). A 72(t) IRA never converts (it would break the plan): its nondeductible dollars stay as basis. With both
       // boxes off nothing runs.
-      const bdOnA = iraOn && inputs.iraBackdoorA === true && iraTradA > 0 && !seppActive[0],
-        bdOnB = iraOn && inputs.iraBackdoorB === true && iraTradB > 0 && !seppActive[2],
+      // A Roth IRA contribution over its income limit takes the same road: rothOver_p goes in as a nondeductible traditional
+      // contribution (joining the basis and the IRA's dollars) and is converted.
+      const bdOnA = inputs.iraBackdoorA === true && !seppActive[0] && ((iraOn && iraTradA > 0) || (rothOn && rothAskA > 0)),
+        bdOnB = inputs.iraBackdoorB === true && !seppActive[2] && ((iraOn && iraTradB > 0) || (rothOn && rothAskB > 0)),
         bdOn = bdOnA || bdOnB;
       let bdDA = 0, bdDB = 0, bdA = 0, bdB = 0, bdTaxA = 0, bdTaxB = 0;
       if (bdOn) {
@@ -1258,7 +1270,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           convReadEst = false;
           ceilRead = false;
           convFell = false;
-          if (iraOn) {
+          if (iraPass) {
             // IRC 219(g): the pass's 219(g) MAGI (magiBase before the add-back, plus the IRA contributions and the pass's estimated
             // draw and gains; the conversion is left out, deviation 1), each partner's own on two returns.
             let mA, mB;
@@ -1272,6 +1284,23 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             iraNdA = iraRangeA === null ? 0 : iraTradA - Math.min(iraTradA, iraDeductionLimit(iraLimitA, mA, iraRangeA[0], iraRangeA[1]));
             iraNdB = iraRangeB === null ? 0 : iraTradB - Math.min(iraTradB, iraDeductionLimit(iraLimitB, mB, iraRangeB[0], iraRangeB[1]));
             iraMagi = mA;
+            if (rothOn) {
+              // IRC 408A(c)(3)(B): the same MAGI, conversions left out by the statute. The planner's MAGI counts all Social Security;
+              // at these incomes exactly 85% of it is taxable, so the other 15% comes off.
+              const rA = mA - 0.15 * (twoReturns ? profile.ssA : ss),
+                rB = mB - 0.15 * (twoReturns ? profile.ssB : ss);
+              rothOverA = rothAskA > 0 ? rothAskA - Math.min(rothAskA, iraDeductionLimit(iraLimitA, rA, rothRange[0], rothRange[1])) : 0;
+              rothOverB = rothAskB > 0 ? rothAskB - Math.min(rothAskB, iraDeductionLimit(iraLimitB, rB, rothRange[0], rothRange[1])) : 0;
+              rothMagi = rothAskA > 0 ? rA : rB;
+              const viaA = bdOnA ? rothOverA : 0,
+                viaB = bdOnB ? rothOverB : 0;
+              acctContrib.roth[0] = rothAskA - rothOverA;
+              acctContrib.roth[2] = rothAskB - rothOverB;
+              acctContrib.trad[0] = iraTradA + viaA;
+              acctContrib.trad[2] = iraTradB + viaB;
+              rothContrib = rothContribFull - (rothOverA + rothOverB);
+              traditionalContrib = traditionalContribFull + (viaA + viaB);
+            }
             // The nondeductible dollars join the wages below: the state's own add-back holds only the deducted ones.
             if (stateTaxed !== null && stateTaxed.ira) {
               profile.stateAddA = onePerson ? stateAddA + stateAddB - iraNdA - iraNdB : stateAddA - iraNdA;
@@ -1293,13 +1322,14 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
               // PR 3: the backdoor converts the pass's nondeductible dollars; its taxable part is income taxed like the partner's
               // RMD (deviation 2), rebuilt from the *0 values each pass, so a pass never adds it twice. It is added after the
               // 219(g) MAGI above, which leaves conversions out (deviation 1).
+              // (one of iraNd_p and rothOver_p is 0: a partner's IRA money is all traditional or all Roth)
               if (bdOnA) {
-                bdA = iraNdA;
-                bdTaxA = bdA * (1 - Math.min(1, (iraBasis[0] + iraNdA) / bdDA));
+                bdA = iraNdA + rothOverA;
+                bdTaxA = bdA > 0 ? bdA * (1 - Math.min(1, (iraBasis[0] + bdA) / (bdDA + rothOverA))) : 0;
               }
               if (bdOnB) {
-                bdB = iraNdB;
-                bdTaxB = bdB * (1 - Math.min(1, (iraBasis[1] + iraNdB) / bdDB));
+                bdB = iraNdB + rothOverB;
+                bdTaxB = bdB > 0 ? bdB * (1 - Math.min(1, (iraBasis[1] + bdB) / (bdDB + rothOverB))) : 0;
               }
               iraAdd = iraNdA + iraNdB + bdTaxA + bdTaxB;
               if (isSurvivorPeriod && deceasedIsA) {
@@ -1316,8 +1346,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
               }
             }
             magiBase += iraAdd;
-            // the deduction reads the estimates: the pass must converge on them
-            if (iraLimited) estUsed = true;
+            // the deduction and the Roth limit read the estimates: the pass must converge on them
+            if (iraLimited || rothOn) estUsed = true;
           }
           // Task 2f, the replay check (test-only): a replayed or forced pass enters with its record's holds, a seeded phase's first
           // pass with its seed's.
@@ -1765,7 +1795,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // funded mostly by withdrawals.
         let totalIncome = otherA + otherB + ss + inv.ordinary + inv.qualified + conversionAmount;
         if (lumpYear) totalIncome += lumpGainA + lumpGainB; // E1d: the year's lump gains (appended)
-        if (iraOn) totalIncome += iraAdd; // the IRA dollars added back to income: the nondeductible contributions and the backdoor's taxable part (appended)
+        if (iraPass) totalIncome += iraAdd; // the IRA dollars added back to income: the nondeductible contributions and the backdoor's taxable part (appended)
         const baseSpendFull =
           baseSpendingNominal(ctx, age, year, factor, incomeFactor) *
           guardrailSpendingMultiplier(ctx, guardrails, working) *
@@ -1977,8 +2007,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         const nowGap = buyNow && year < maintainFrom;
         const surplusBondTarget = mode.bucketStrategy ? (!bucketDown && !nowGap ? bondTarget : null) : stdBondTarget;
         if (flow >= 0) {
-          if (basisOn || iraAdd > 0)
-            iraRecovered = iraBasisYearEnd(iraBasis, basisOn ? iraRatio : null, iraDollars, accts.trad, bal.traditional + bal.bondTraditional, iraNdA, iraNdB);
+          if (basisOn || iraAdd > 0 || (bdOn && bdA + bdB > 0))
+            iraRecovered = iraBasisYearEnd(iraBasis, basisOn ? iraRatio : null, iraDollars, accts.trad, bal.traditional + bal.bondTraditional, bdOnA ? bdA : iraNdA, bdOnB ? bdB : iraNdB);
           accountsContribute(accts.trad, bal.traditional + bal.bondTraditional, acctContrib.trad);
           accountsContribute(accts.roth, bal.roth + bal.bondRoth, acctContrib.roth);
           rothAccountsContribute(rothAccts, acctContrib.roth);
@@ -2071,9 +2101,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             otherA + otherB + ss + inv.ordinary + inv.qualified + wd.traditionalGross + wd.taxableGainGross;
           if (lumpYear) totalIncome += lumpGainA + lumpGainB; // E1d: the year's lump gains (appended)
           if (inh !== null) totalIncome += wd.inheritedGrossA + wd.inheritedGrossB; // E1e: the last-resort draws (appended)
-          if (iraOn) totalIncome += iraAdd; // the IRA dollars added back to income: the nondeductible contributions and the backdoor's taxable part (appended)
-          if (basisOn || iraAdd > 0)
-            iraRecovered = iraBasisYearEnd(iraBasis, basisOn ? iraRatio : null, iraDollars, accts.trad, bal.traditional + bal.bondTraditional, iraNdA, iraNdB);
+          if (iraPass) totalIncome += iraAdd; // the IRA dollars added back to income: the nondeductible contributions and the backdoor's taxable part (appended)
+          if (basisOn || iraAdd > 0 || (bdOn && bdA + bdB > 0))
+            iraRecovered = iraBasisYearEnd(iraBasis, basisOn ? iraRatio : null, iraDollars, accts.trad, bal.traditional + bal.bondTraditional, bdOnA ? bdA : iraNdA, bdOnB ? bdB : iraNdB);
           accountsContribute(accts.trad, bal.traditional + bal.bondTraditional, acctContrib.trad);
           accountsContribute(accts.roth, bal.roth + bal.bondRoth, acctContrib.roth);
           bal.traditional += traditionalContrib + employerMatch;
@@ -3692,12 +3722,24 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         }
         // PR 2: a year with IRA basis at its start, or that adds some, carries the basis at its end (A + B) and the basis its
         // outflows recovered (the tax-free dollars out); a basis year with an RMD carries the RMD's taxable part.
-        if (basisOn || iraAdd > 0) {
+        if (basisOn || iraAdd > 0 || (bdOn && bdA + bdB > 0)) {
           row.iraBasis = iraBasis[0] + iraBasis[1];
           row.iraBasisRecovered = iraRecovered;
           if (basisOn && rmd > 0) row.rmdTaxable = rmdTaxA + rmdTaxB;
           // Task 5b: the conversion's gross (the dollars moved to Roth); conversionAmount is its taxable part
           if (basisOn) row.conversionGross = convGross;
+        }
+        // IRC 408A(c)(3): a year whose Roth IRA contribution is over the income limit carries the part over it (A + B, and each
+        // partner's) and the MAGI the limit read (A's on two returns, when A contributes).
+        if (rothOverA + rothOverB > 0) {
+          row.rothIraOver = rothOverA + rothOverB;
+          row.rothIraOverA = rothOverA;
+          row.rothIraOverB = rothOverB;
+          row.rothIraViaA = bdOnA ? rothOverA : 0; // through the backdoor, and the taxable part of it
+          row.rothIraViaB = bdOnB ? rothOverB : 0;
+          row.rothIraTaxedA = bdOnA && rothOverA > 0 ? bdTaxA : 0;
+          row.rothIraTaxedB = bdOnB && rothOverB > 0 ? bdTaxB : 0;
+          row.rothIraMagi = rothMagi;
         }
         // PR 3: a backdoor year carries the gross converted (A + B) and its taxable part; row.iraBasis above is after the move.
         if (bdOn && bdA + bdB > 0) {

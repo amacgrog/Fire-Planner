@@ -74,6 +74,7 @@ import { storeContext } from '../../core/projection/store-context.js';
       // Saving
       f('Contributions: traditional', 'contribTraditional'),
       f('Contributions: Roth', 'contribRoth'),
+      f('Roth IRA money over the income limit', 'rothIraOver'),
       f('Employer contributions', 'employerContrib'),
       f('Into cash', 'cashTopUp'),
       f('Into brokerage (incl. bond reserve)', 'reinvested'),

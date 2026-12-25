@@ -248,8 +248,11 @@ keep separate data; use scenario export and import to move a plan between copies
   nondeductible part is still contributed and becomes after-tax basis.
 - Traditional IRA after-tax basis per partner (a slider for the share of today's balance, plus the nondeductible
   contributions): draws, RMDs, 72(t) payments and Roth conversions come out pro rata, partly tax-free (Form 8606).
-- A backdoor Roth box per partner ("Roll funds over the phase-out limit to Roth"): each year the nondeductible part of that
-  partner's traditional IRA contribution is converted to their Roth IRA, taxed pro rata on their whole traditional IRA.
+- The Roth IRA income limit (IRC 408A(c)(3), the 2026 ranges): the part of a Roth IRA contribution over it stays in ordinary
+  savings, and a line under the IRA type says how much, at which ages and where it goes.
+- A backdoor Roth box per partner ("Use a backdoor Roth over the income limits"), for either IRA type: each year the
+  nondeductible part of a traditional IRA contribution, or the part of a Roth one over the income limit, is converted to the Roth
+  IRA, taxed pro rata on that partner's whole traditional IRA and its after-tax basis (Form 8606).
 - Roth access rules (basis, five-year conversions, earnings), the 10% early-withdrawal penalty per account,
   Rule of 55 and 72(t) payments, and required minimum distributions.
 - Withdrawal timing, when money leaves the account (Market assumptions): "Through the year" (the default: each dollar spent misses

@@ -531,6 +531,10 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   and the payroll premiums; its summary names the pre-65 premium and follows the ACA switch, which the Retirement income summary
   no longer names; no overflow at 390 px.
 - `tests/unit/us/end-value-loans.test.js` (Vitest, in `npm test`; V210) — `afterTaxEndValueUS` subtracts `estate.loans` exactly (hand-built estate); a loan outliving a short plan leaves its last-row `loanBalance` in `estate.loans`; a paid-off loan and a survivor run (loans paid in the death year) leave 0.
+- `tests/unit/us/roth-ira-limit.test.js` (Vitest, in `npm test`; V303) — the Roth IRA income limit: Pub 590-A's worksheet example, the 2026
+  ranges and their indexing, a single person under, inside, at the $200 floor and over the range, the box off (the run that never
+  contributed), the box on (clean, pro rata with and without basis, a 401(k) left out, inside the range), couples partner by partner
+  (one box, one of each IRA type, two returns), Social Security at 85%, a year whose draws move the MAGI, and a 72(t) IRA.
 - `tests/unit/us/ira-backdoor.test.js` (Vitest, in `npm test`; IRA deduction PR 3) — the backdoor Roth box: a clean backdoor (the
   owner case, both ticked) is tax-free and taxes as the unticked run; a partial phase-out taxes the backdoor pro rata (2,150 of 4,300);
   pre-tax IRA money makes it taxable (8606 lines 6-9) and basis is conserved; a Roth IRA partner never backs door; a deficit year still

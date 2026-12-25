@@ -31,6 +31,9 @@ export const testHooks = {
   testAcaRetryMode: null,
   // PR 2 (IRC 219(g)): the IRA deduction phase-out off (ctx.test.iraPhaseoutOff): the deduction is never limited (the comparison run)
   testIraPhaseoutOff: false,
+  // The Roth IRA income limit off (ctx.test.rothLimitOff, IRC 408A(c)(3)): the whole Roth contribution at any income, as before V303
+  // (the suites whose household was picked before it)
+  testRothLimitOff: false,
   // Bond reserve Step 4: the pre-Step 4 retire-now build (ctx.test.retireNowBuild): a 'build' plan retiring in year 0 ramps its
   // reserve over its first retired years again, as before the day-one purchase (the suites whose household was picked at it)
   testRetireNowBuild: false,
