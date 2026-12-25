@@ -25,6 +25,7 @@
        of tiles (below). */
     .app-body{display:flex;align-items:flex-start}
     .input-rail{--rail-bg:#ffffff;--rail-idle:#4c5a6b;--rail-hover:#16263d;--rail-open:#16263d;--rail-open-bg:#b5d0e6;border-right:1px solid var(--line);position:sticky;top:var(--topbar-h,82px);height:var(--rail-h,calc(100vh - var(--topbar-h,82px)));width:64px;flex:0 0 64px;display:flex;flex-direction:column;padding:6px 0;overflow-y:auto;overflow-x:hidden;z-index:13;background:var(--rail-bg);scrollbar-width:thin}
+    [data-theme="dark"] ::placeholder{color:var(--hint);opacity:1}
     [data-theme="dark"] .input-rail{--rail-bg:#273a4c;--rail-idle:#b9c8d5;--rail-hover:#ffffff;--rail-open:#16263d;--rail-open-bg:#b5d0e6}
     .input-rail button[data-cat]{width:64px;height:38px;flex:0 0 auto;padding:3px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0;background:transparent;color:var(--rail-idle);font-family:inherit;cursor:pointer}
     .input-rail button[data-cat][hidden]{display:none}
