@@ -272,7 +272,7 @@ keep separate data; use scenario export and import to move a plan between copies
 - SSA's spousal benefit for a couple (with the amounts entered at full retirement age, or 0 for a spouse with no own
   benefit): a spouse whose own amount is under half the other's also gets the difference, from the later of the two start ages
   (deemed filing), 62 and a year of marriage, reduced for the spouse's age then (65% at 62 for anyone born 1960 or later), with
-  no delayed credits; a check line under the basis choice shows it.
+  no delayed credits, and with the spouse's own delayed credits taken off it; a check line under the basis choice shows it.
 - A "When to claim Social Security" card for a single person, a couple and a widow(er) (with the amounts entered at full
   retirement age): it runs your plan once for every claiming age, for a couple every pair of start ages (Partner A's by
   Partner B's), and for a widow(er) every survivor start (60 to the survivor full retirement age) by every own start, and ranks

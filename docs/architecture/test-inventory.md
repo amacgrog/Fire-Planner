@@ -394,7 +394,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   `runSsSpousal`) mirrored partners of 3,000 and 1,000 with the higher earner dying at 75: the spousal excess before the death,
   the survivor benefit after, A-dies equal to B-dies; and (couple-survivor PR B, `runSsCoupleStart`) a death at 63 with the key at 66,
   the survivor keeping their own 16,800 until the start, A-dies equal to B-dies.
-- `tests/unit/us/ss-spousal.test.js` (Vitest, US, in `npm test`; SS claiming optimizer PR 5, 102 checks) — the spousal benefit:
+- `tests/unit/us/ss-spousal.test.js` (Vitest, US, in `npm test`; SS claiming optimizer PR 5, 105 checks) — the spousal benefit:
   the factor (units of 1/3600, no delayed credits); the excess at 62 and at full retirement age in the rows' own order; deemed
   filing in both orders and at different ages, a worker past 70 under the "law changes" switch; the marriage gate (`marryLater`
   in the wedding year, before it, after it; two single filers); whose PIA is known (an amount of 0 in either basis, `atClaim`,
