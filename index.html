@@ -38,12 +38,12 @@
   .ages div{justify-content:flex-start}.ages dt{flex:none;width:1.7em;font-weight:700}.ages dd{font-weight:400;text-align:left}
   .fine{margin:0;padding:0 22px 16px;font-size:1rem;line-height:1.4}
   #sketch .age{fill:var(--ink)}
-  .about{margin:clamp(36px,5vw,64px) 0 0;padding:22px 0 0;border-top:3px solid var(--ink)}
+  .about{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px clamp(28px,4.5vw,64px);margin:clamp(36px,5vw,64px) 0 0;padding:22px 0 0;border-top:3px solid var(--ink)}
   .about p{margin:0 0 14px;max-width:44em}
   .about a{color:inherit;font-weight:600;text-underline-offset:3px}
   h2{font:700 1.3rem/1.25 var(--slab);margin:0 0 6px}
   .foot{margin:16px 0 0}
-  @media(max-width:900px){.hero{grid-template-columns:1fr}.go,.lead{max-width:none}.name{margin-bottom:20px}}
+  @media(max-width:900px){.hero,.about{grid-template-columns:1fr}.go,.lead{max-width:none}.name{margin-bottom:20px}}
   @media(max-width:640px){.cols{grid-template-columns:1fr}.who,.result,.cols{padding-left:16px;padding-right:16px}.fine{padding:4px 16px 14px}}
 </style>
 </head>
@@ -69,9 +69,15 @@
     </div>
   </section>
   <section class="about">
+    <div>
+    <h2>Why I built this</h2>
+    <p>I recently went through a spell of unemployment, and my future was uncertain. I wanted a reliable tool to plan with, but the ones I found were expensive. So I built one that's free, easy to get to, and doesn't take your data.</p>
+    </div>
+    <div>
     <h2>How it gets to an answer</h2>
     <p>Outlast works out your income, tax and withdrawals for every year of the plan, using federal rules plus those of your state or province. Then it reruns the whole plan from each starting year since 1928 that has enough history after it, including the ones that led straight into the Depression or the inflation of the 1970s. If there are two of you, each keeps their own age, pay and retirement date, and you can check what happens if one of you dies first.</p>
     <p><a href="https://github.com/amacgrog/Fire-Planner#readme">Read what it covers and assumes</a>, or <a href="https://github.com/amacgrog/Fire-Planner/tree/main/src">look through the source code</a>.</p>
+    </div>
   </section>
   <p class="foot">These are planning estimates, not financial advice.</p>
 </main>
