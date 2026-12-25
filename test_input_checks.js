@@ -119,6 +119,18 @@ async function run(browser, file) {
   await page.reload();
   assert(/could not be read/.test(await page.locator('#planNote').textContent()), `${file}: a broken save says so`);
   assert.notStrictEqual((await page.locator('#planVerdictWord').textContent()).trim(), '', `${file}: and has a verdict`);
+  // The links in the panel can be read in both themes (4.5:1 against the panel).
+  for (const scheme of ['light', 'dark']) {
+    await page.evaluate((t) => { if ((document.documentElement.dataset.theme || 'light') !== t) document.getElementById('themeToggleBtn').click(); }, scheme);
+    const worst = await page.evaluate(() => {
+      const rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map((v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
+      const lum = (c) => { const [r, g, b] = rgb(c); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      const bg = lum(getComputedStyle(document.querySelector('.panel')).backgroundColor);
+      return Math.min(...[...document.querySelectorAll('.panel a')].map((el) => ratio(lum(getComputedStyle(el).color), bg)));
+    });
+    assert(worst >= 4.5, `${file}: panel links in ${scheme}: contrast ${worst}`);
+  }
   await context.close();
   assert.deepStrictEqual(errors, [], file + ': page errors');
   console.log('OK ' + file);
