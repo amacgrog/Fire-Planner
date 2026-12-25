@@ -76,7 +76,7 @@
           active &&
           active !== t &&
           active instanceof HTMLInputElement &&
-          (active.type === 'text' || active.type === 'number') &&
+          (active.type === 'text' || active.type === 'number' || active.type === 'search') &&
           typeof active.blur === 'function'
         ) {
           active.blur();
