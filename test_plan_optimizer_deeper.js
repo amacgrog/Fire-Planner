@@ -216,9 +216,9 @@ const edit = (page, spending) => page.evaluate((v) => {
     await context.close();
   }
 
-  // Seed 300026: an applied plan made with another bracket stays in use with conversions turned off; the plan found names neither.
+  // Seed 300033: an applied plan made with another bracket stays in use with conversions turned off; the plan found names neither.
   {
-    const { context, page } = await openHousehold(browser, seed(300026));
+    const { context, page } = await openHousehold(browser, seed(300033));
     await page.evaluate(() => (window.__test_optimizePlan('endValue'), window.__test_applyStoredPlan()));
     const sp = await stored(page);
     ok('the applied plan has another bracket', !!sp && sp.plan.bracket !== sp.plan.bracketFrom, sp);

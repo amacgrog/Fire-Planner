@@ -14,8 +14,8 @@
 //   8. the owned-bonds floor (N6): bonds owned now force a floor above 0; no shape below it but the user's own;
 //   7. 390 px: no sideways scroll, the summary fits.
 // Households: the draw scan's synthetic households (tests/unit/helpers/draw-households.mjs) at the new bond defaults (4 years moved to
-// stocks over 5, trigger 10, cap 20): index 6 "3.5% owner retires now single", 0 "3.5% renter retires now single", 1 "3.5% renter
-// retires now couple", 24 "4.5% renter retires now single" (held). Found by a scratch scan of the 48 at both rankings (2026-12-15).
+// stocks over 5, trigger 10, cap 20): index 6 "3.5% owner retires now single", 14 "4.0% renter retires in 3 single", 8 "3.5% owner
+// retires in 3 single" (14 and 8 found again 2026-12-25, after the engine fixes of the first-user audit), 24 "4.5% renter retires now single" (held). Found by a scratch scan of the 48 at both rankings (2026-12-15).
 // (The held plan's Apply note, "Apply moves your reserve to stocks over G years" / "Apply keeps your reserve for life", is checked in case 4 only if a held household draws it.)
 // Every check reads the hook's result and the DOM, never a pasted engine figure.
 // The pages are held (tests/helpers/hold-guidance.js, as tests/ui_scripts.js holds them).
@@ -184,9 +184,9 @@ const cardText = (page) => page.evaluate(() => document.getElementById('planOpti
   }
   await A.context.close();
 
-  // 2. Household 0, histSurvive: a single shape, the user's own.
+  // 2. Household 14, histSurvive: a single shape, the user's own.
   {
-    const { context, page } = await openHousehold(browser, named(0, '3.5% renter retires now single'));
+    const { context, page } = await openHousehold(browser, named(14, '4.0% renter retires in 3 single'));
     const r = await histSearch(page, 'histSurvive', PAIR);
     const c = await card(page);
     summaries.push(c.summary);
@@ -200,9 +200,9 @@ const cardText = (page) => page.evaluate(() => document.getElementById('planOpti
     await context.close();
   }
 
-  // 3 and 5. Household 1, histWorst: no reserve wins from 4 years; Apply sets it, Undo restores it.
+  // 3 and 5. Household 8, histWorst: no reserve wins from 4 years; Apply sets it, Undo restores it.
   {
-    const { context, page } = await openHousehold(browser, named(1, '3.5% renter retires now couple'));
+    const { context, page } = await openHousehold(browser, named(8, '3.5% owner retires in 3 single'));
     const before = await getState(page);
     const r = await histSearch(page, 'histWorst', PAIR);
     const c = await card(page);
