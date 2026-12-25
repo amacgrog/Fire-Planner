@@ -141,3 +141,9 @@ Related: [us-federal-tax.md](us-federal-tax.md), [inherited-accounts.md](inherit
     credited). `seniorExemption.phaseOut.perReturn: true` (VA): the filers' amounts are added, then reduced once. A `childCredit`
     phase-out width can be by column (RI). The Social Security credit (UT) is a rate on the benefits and no longer indexes itself.
     A schedule variant's `baseYear` can be earlier than its `fromYear`, when its amounts are an earlier year's.
+  - `base.taxedContributions: { plan401k, ira, selfEmployed }` (PA all three, NJ the IRA, MA the IRA and self-employed plans): pre-tax
+    contributions the state does not deduct. The year loop puts them on the profile (`stateAddA/B`, net of the dollars the federal
+    return already did not deduct) and keeps a **state basis** per partner (`stateBasis`, from zero at the plan's start): `taxFor`
+    adds the first to the state wages and takes the second out of later traditional draws, basis first. The basis is read at the
+    year's top and written once after the passes have settled, so it is not in the MAGI snapshot. Employer money never counts. A one-person return holds
+    both partners' in slot A. Such a row sets `needsPerPerson`.

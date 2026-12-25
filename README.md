@@ -229,7 +229,9 @@ keep separate data; use scenario export and import to move a plan between copies
   brackets' income ranges unchanged, with a box (ticked by default) that scales the 15% and 20% capital-gains and
   qualified-dividend rates too; a "Rates rise 20% from 2030" button applies a plain stress test, and with a change on reads
   "Remove the rate change". Payroll tax, the NIIT and state tax are not scaled.
-- Income tax for all 50 states and DC from one researched rules table (see `docs/state-tax-rules.md`).
+- Income tax for all 50 states and DC from one researched rules table (see `docs/state-tax-rules.md`). Pennsylvania, New Jersey and
+  Massachusetts tax contributions other states deduct (401(k), IRA or self-employed plans, by state); the planner charges that
+  tax now and leaves the same dollars untaxed by the state when you withdraw them.
 - Standard or itemized deduction, the senior deduction, the Child Tax Credit and Credit for Other Dependents, the
   QBI deduction, payroll taxes including the Additional Medicare Tax, and self-employment tax.
 

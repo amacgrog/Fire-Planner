@@ -115,6 +115,11 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
       r = yr && yr.retirement;
     return !!(r && (r.employerPlan || r.employerPlanOnly || r.conversionExempt || r.planFrom < Infinity));
   }
+  // One partner's pre-tax contributions the state taxes: the W-2 plan deferrals (the pay cuts less the IRA dollars in them), the
+  // traditional IRA and the self-employed plan money, each where the row's base.taxedContributions says so. The employer's money never counts.
+  export function stateTaxedContributions(taxed, wageCuts, iraTrad, soloPlanCut, soloIraCut) {
+    return (taxed.plan401k ? Math.max(0, wageCuts - (iraTrad - soloIraCut)) : 0) + (taxed.ira ? iraTrad : 0) + (taxed.selfEmployed ? soloPlanCut : 0);
+  }
   // The tax profile handed to taxFor() for the year, plus each partner's
   // "other" ordinary income (wages net of pre-tax contributions and premiums,
   // pension, distributions; not-earned income streams ride in their owner's slot,
@@ -248,6 +253,12 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
             // E1c: the 162(l) permission follows the survivor; the deduction itself is set every MAGI pass.
             seAllowA: seAllowB,
             seAllowB: false,
+            // Contributions the state taxes and the state basis they built (set by the year loop; see stateTaxedContributions).
+            stateAddOn: false,
+            stateAddA: 0,
+            stateAddB: 0,
+            stateBasisA: 0,
+            stateBasisB: 0,
             seHealthA: 0,
             seHealthB: 0,
             // E1d: a dead owner's gain never reaches the profile (it is tax-free); B's moves to the survivor's slot.
@@ -313,6 +324,11 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
             // E1c: may each person take the 162(l) deduction this year; the deduction itself is set every MAGI pass.
             seAllowA,
             seAllowB,
+            stateAddOn: false,
+            stateAddA: 0,
+            stateAddB: 0,
+            stateBasisA: 0,
+            stateBasisB: 0,
             seHealthA: 0,
             seHealthB: 0,
             // E1d: this year's taxable one-time gains per owner (false and zeros outside a lump year; taxFor and

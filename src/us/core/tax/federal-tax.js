@@ -213,6 +213,19 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
     const f = frac || 0;
     return rmd * f + draw * (drawFrac === undefined ? f : drawFrac) + conv401k;
   }
+  // Contributions the state does not deduct (Pennsylvania, New Jersey, Massachusetts; STATE_RULES base.taxedContributions): they are
+  // wages on the state return, and what they already paid tax on (the basis at the year's start, by filer) comes out of later
+  // traditional draws first. Rewrites the state scratch object the caller has just filled
+  // (its per-person draws are there: such a row sets needsPerPerson).
+  function stateContributions(sources, added, basisA, basisB) {
+    sources.wages += added;
+    if (!(basisA + basisB > 0)) return;
+    const outA = Math.min(basisA, Math.max(0, sources.retirementA)),
+      outB = Math.min(basisB, Math.max(0, sources.retirementB));
+    sources.retirementA -= outA;
+    sources.retirementB -= outB;
+    sources.retirement -= outA + outB;
+  }
   export function taxFor(ctx, profile, gains = 0, traditionalExtra = 0) {
     // Annual dividends/interest (profile.invOrd ordinary, profile.invQual
     // qualified) are household-level and taxed every year; qualified
@@ -333,6 +346,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
           sources.inheritedExclB = 0;
         }
       }
+      if (stateOn && profile.stateAddOn === true) stateContributions(sources, profile.stateAddA + profile.stateAddB, profile.stateBasisA, profile.stateBasisB);
       const stateTaxPaid = stateIncomeTax(ctx, sources, 'mfj', profile.year),
         deduction = federalDeduction(
           ctx,
@@ -425,6 +439,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
           sources.inheritedExclB = 0;
         }
       }
+      if (stateOn && profile.stateAddOn === true) stateContributions(sources, profile.stateAddA, profile.stateBasisA, 0);
       const stateTaxPaid = stateIncomeTax(ctx, sources, status, profile.year),
         deduction = federalDeduction(
           ctx,
@@ -585,6 +600,10 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
     // Two separate returns: the household's property tax and deductible mortgage
     // interest are split 50/50 between them, and each return picks its own
     // standard-or-itemized deduction.
+    if (stateOn && profile.stateAddOn === true) {
+      stateContributions(sourcesA, profile.stateAddA, profile.stateBasisA, 0);
+      stateContributions(sourcesB, profile.stateAddB, profile.stateBasisB, 0);
+    }
     const stateTaxA = stateIncomeTax(ctx, sourcesA, statusA, profile.year),
       stateTaxB = stateIncomeTax(ctx, sourcesB, 'single', profile.year),
       halfInterest = (profile.mortgageInterest || 0) / 2,

@@ -233,6 +233,9 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   `tests/unit/us/state-primary-sources.test.js` (Vitest, in `npm test`; V1, 2026-11-16) — one case per state rule figure
   corrected against the state's own forms or statute, on the real row at projection year 0 (hand-computed, form line
   cited).
+  `tests/unit/us/state-audit-2026.test.js` (Vitest, in `npm test`; V288-V294, 2026-12-25) — hand-computed cases for the state
+  findings of the first-user audit: dividends outside the gains breaks, income measures, shared retirement caps, the corrected
+  2026 rows, and PA / NJ / MA contributions taxed now and their state basis coming out untaxed.
   `tests/bench_runs.js [--root DIR]` — the timing gate (400 `simulate()` + 120 historical runs, median of 3, per
   state); not in `npm test`; compare a worktree of the previous commit (run `npm ci && npm run build` in the worktree first) with the working tree (+5% allowed).
   Wall-clock noise between runs is ±10% on this machine, so for a decision compare two trees in ONE process, interleaved

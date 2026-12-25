@@ -40,7 +40,7 @@ import { marriedAtYear, socialSecurityIncome, ssCollectedBefore } from '../incom
 import { activeIncomeChange, basePayMonths, basePayTimed, incomeChangeBoundary, unemploymentBenefitAt } from '../income/income-changes.js';
 import { newAssetRun, assetYearTop } from '../../../shared/core/income/other-assets.js';
 import { requiredDistributions } from '../income/distributions.js';
-import { housingForYear, buildTaxProfile, k401Fractions, stateReadsK401 } from '../income/year-stages.js';
+import { housingForYear, buildTaxProfile, k401Fractions, stateReadsK401, stateTaxedContributions } from '../income/year-stages.js';
 import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
 import { iraDeductionLimit, iraRange } from '../income/ira-deduction.js';
 import { iraBasisOpening, iraBasisRatios, conversionTaxable, conversionGross, backdoorMove } from '../accounts/ira-basis.js';
@@ -308,6 +308,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     // A year that starts with basis (basisOn) fixes each partner's ratio on the grown IRA (iraRatio, deviation 4; iraDollars is
     // its scratch, the grown dollars per slot) and recovers basis pro rata on every outflow; the year end subtracts what was
     // recovered and adds the year's nondeductible contributions. Mutated in the year body: in scalarSnapshot.
+    // A state that taxes pre-tax contributions (base.taxedContributions): what each partner has paid state tax on and not yet drawn, from
+    // the plan's start. Read at the year's top, written once after the year has settled, so no pass rewinds it.
+    const stateBasis = [0, 0];
     const iraBasis = iraBasisOpening(ctx.inputs),
       iraRatio = [0, 0],
       iraDollars = [0, 0, 0, 0],
@@ -957,6 +960,22 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         inheritedA: inhDrawA,
         inheritedB: inhDrawB,
       });
+      // Contributions the state taxes, and their basis (slot A on a one-person return holds both partners').
+      const stateYearRule = stateRuleForYear(ctx, year),
+        stateTaxed = stateYearRule ? stateYearRule.taxedContributions : null,
+        onePerson = singlePerson || isSurvivorPeriod;
+      let stateAddA = 0, stateAddB = 0;
+      if (stateTaxed !== null) {
+        stateAddA = stateTaxedContributions(stateTaxed, traditionalContribA + streamWageCutA, iraTradA, soloPlanCutA, soloIraCutA);
+        stateAddB = stateTaxedContributions(stateTaxed, traditionalContribB + streamWageCutB, iraTradB, soloPlanCutB, soloIraCutB);
+        if (stateAddA + stateAddB + stateBasis[0] + stateBasis[1] > 0) {
+          profile.stateAddOn = true;
+          profile.stateAddA = onePerson ? stateAddA + stateAddB : stateAddA;
+          profile.stateAddB = onePerson ? 0 : stateAddB;
+          profile.stateBasisA = onePerson ? stateBasis[0] + stateBasis[1] : stateBasis[0];
+          profile.stateBasisB = onePerson ? 0 : stateBasis[1];
+        }
+      }
       // E1e: New York's decedent room (spec 6.4): per post-remap slot, the sum over the traditional rows of min(the row's draw, the cap), set once a
       // year; the pass-top base the last resort (Task 6) adds to.
       let inhExclBaseA = 0, inhExclBaseB = 0;
@@ -1253,6 +1272,11 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             iraNdA = iraRangeA === null ? 0 : iraTradA - Math.min(iraTradA, iraDeductionLimit(iraLimitA, mA, iraRangeA[0], iraRangeA[1]));
             iraNdB = iraRangeB === null ? 0 : iraTradB - Math.min(iraTradB, iraDeductionLimit(iraLimitB, mB, iraRangeB[0], iraRangeB[1]));
             iraMagi = mA;
+            // The nondeductible dollars join the wages below: the state's own add-back holds only the deducted ones.
+            if (stateTaxed !== null && stateTaxed.ira) {
+              profile.stateAddA = onePerson ? stateAddA + stateAddB - iraNdA - iraNdB : stateAddA - iraNdA;
+              profile.stateAddB = onePerson ? 0 : stateAddB - iraNdB;
+            }
             if (!bdOn) {
               iraAdd = iraNdA + iraNdB;
               // The nondeductible dollars are the partner's wages again (federal, state and the bracket fill); a survivor's on slot A.
@@ -3536,6 +3560,14 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
               : 0,
           // PR 7: the other assets held at the year's end count in net worth (appended, only in a run with assets)
           total = assetRun === null ? investable + homeEquity - loanBalance : investable + homeEquity - loanBalance + assetRun.held;
+        // The state basis at the year end: the year's draws take it first (a conversion too, where the state taxes one), then the
+        // year's taxed contributions join it.
+        if (profile.stateAddOn) {
+          const drawn = Math.max(0, traditionalGross - (stateYearRule.retirement.conversionExempt ? conversionAmount : 0)),
+            shareA = onePerson ? 1 : profile.ownerShareA;
+          stateBasis[0] = Math.max(0, profile.stateBasisA - Math.max(0, profile.rmdA) - drawn * shareA) + profile.stateAddA;
+          stateBasis[1] = Math.max(0, profile.stateBasisB - Math.max(0, profile.rmdB) - drawn * (1 - shareA)) + profile.stateAddB;
+        }
         const row = {
           age,
           ageB,

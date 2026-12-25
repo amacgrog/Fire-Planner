@@ -238,3 +238,51 @@ it('New Jersey: one joint retirement cap and the 2026-2028 child credit', async 
   near(c(27500, 0) - c(27500, 3), 250, 'credit, 2026 against 2029');
   near(tax('nj', { wages: 27500, dependents: [kid(3)] }), 280 + 5000 * 0.0175 - 1250, 'credit, 2026');
 });
+
+it('Pennsylvania, New Jersey, Massachusetts: contributions the state taxes', async () => {
+  const w = await world();
+  const { runProjection } = await w.load('us/core/projection/run-projection.js');
+  const { STANDARD_MODE } = await w.load('us/core/projection/year-modes.js');
+  const { standardYearSource } = await w.load('shared/core/projection/year-sources.js');
+  // One worker, 40, $120,000 of pay, nothing else: the state's part of the first year's tax is the run in the state less the run in
+  // Texas. Itemizing is off the table (no property tax, and state tax under the standard deduction), so the federal tax is the same.
+  const run = async (stateTax, patch) => {
+    const st = await w.setState({ singlePerson: true, filingStatus: 'single', ageA: 40, retireAgeA: 60, incomeA: 120000, inflation: 0, raise: 0, stateTax, tenure: 'rent', rent: 0, spending: 20000, healthcare: 0, ssMonthlyA: 0, matchA: 0, k401PctA: 0, iraPctA: 0, k401TypeA: 'traditional', iraTypeA: 'traditional', ...patch });
+    w.setTaxYear(2026);
+    return runProjection(await w.ctx(), { mode: STANDARD_MODE, source: standardYearSource(st), retireAgeA: st.retireAgeA, retireAgeB: st.retireAgeB }).rows;
+  };
+  const stateTaxOf = async (code, patch) => (await run(code, patch))[0].tax - (await run('tx', patch))[0].tax;
+  const none = {}, plan = { k401PctA: 100 }, ira = { iraPctA: 100 };
+  // Pennsylvania taxes both: the same tax with and without.
+  const pa = await stateTaxOf('pa', none);
+  near(await stateTaxOf('pa', plan), pa, 'pa, 401(k)');
+  near(await stateTaxOf('pa', ira), pa, 'pa, IRA');
+  // New Jersey and Massachusetts tax the IRA contribution only.
+  for (const [code, rate] of [['nj', 0.0637], ['ma', 0.05]]) {
+    const base = await stateTaxOf(code, none);
+    near(await stateTaxOf(code, ira), base, code + ', IRA');
+    near(base - (await stateTaxOf(code, plan)), 24500 * rate, code + ', 401(k)');
+  }
+});
+
+it('a taxed contribution comes out first and is not taxed twice', async () => {
+  const w = await world();
+  const { taxFor } = await w.load('us/core/tax/federal-tax.js');
+  const st = await w.setState({ inflation: 0 });
+  w.setTaxYear(2026);
+  const now = await w.ctxBuilder();
+  const person = (o) => Object.assign({ year: 0, filing: 'single', singlePerson: true, otherA: 0, otherB: 0, wageA: 0, wageB: 0, pensionA: 0, pensionB: 0, rmdA: 0, rmdB: 0, ssA: 0, ssB: 0, ageA: 50, ageB: null, invOrd: 0, invQual: 0, propertyTax: 0, mortgageInterest: 0, dependents: [], ownerShareA: 1, k401FracA: 0, k401FracB: 0, conv: 0 }, o);
+  const state = (code, p, draw) => {
+    st.stateTax = code;
+    const a = taxFor(now(), p, 0, draw);
+    st.stateTax = 'tx';
+    return a - taxFor(now(), p, 0, draw);
+  };
+  const on = { stateAddOn: true, stateAddA: 0, stateAddB: 0, stateBasisA: 30000, stateBasisB: 0 };
+  // Massachusetts, 100,000 drawn at 50 with 30,000 of basis: 5% of 30,000 less.
+  near(state('ma', person({}), 100000) - state('ma', person(on), 100000), 1500, 'ma');
+  near(state('pa', person({}), 100000) - state('pa', person(on), 100000), 921, 'pa');
+  // Joint, the basis is Partner A's and A owns a tenth of the pool: only 10,000 of the 30,000 is used this year.
+  const joint = { filing: 'mfj', singlePerson: false, ageB: 50, ownerShareA: 0.1 };
+  near(state('pa', person(joint), 100000) - state('pa', person({ ...joint, ...on }), 100000), 307, 'pa, joint');
+});

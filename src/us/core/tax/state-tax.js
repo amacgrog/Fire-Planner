@@ -283,6 +283,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       ordinary: row.base.ordinary,
       gainsIncluded: row.base.gainsIncluded,
       gainsOnly: row.base.gainsOnly === true,
+      taxedContributions: row.base.taxedContributions || null,
       ss:
         ss === 'taxed'
           ? SS_TAXED
@@ -311,7 +312,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       inhCap: ik === 'decedent' ? row.inherited.cap : 0,
       needsSsSplit: row.retirementExclusion.kind === 'perPerson' && row.retirementExclusion.reducedBy === 'socialSecuritySubtracted',
       // Whether the row reads the per-person inputs of the sources (pension, traditional draw, Social Security by partner).
-      needsPerPerson: row.retirementExclusion.kind === 'perPerson' || (typeof ss === 'object' && ss.kind === 'ageAgiTiered'),
+      needsPerPerson: !!row.base.taxedContributions || row.retirementExclusion.kind === 'perPerson' || (typeof ss === 'object' && ss.kind === 'ageAgiTiered'),
       exemptionPhaseOut: row.exemptionPhaseOut.kind === 'stepDown' ? row.exemptionPhaseOut : null,
       exemptionLinear: row.exemptionPhaseOut.kind === 'linear' ? row.exemptionPhaseOut : null,
       exemptionShare: row.exemptionPhaseOut.kind === 'share' ? row.exemptionPhaseOut.tables : null,

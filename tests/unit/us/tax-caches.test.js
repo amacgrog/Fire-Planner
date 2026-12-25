@@ -75,7 +75,8 @@ it('needsPerPerson: compiled flags equal per-person inputs built for every row',
   const codes = Object.keys(R);
   // Which rows should carry the flag: a per-person retirement kind or the age-and-AGI-tiered Social Security kind.
   const expectFlag = (row) => {
-    const hit = (r) => r.retirementExclusion.kind === 'perPerson' || (typeof r.base.socialSecurity === 'object' && r.base.socialSecurity.kind === 'ageAgiTiered');
+    // (or a row that taxes pre-tax contributions: the basis is each partner's own)
+    const hit = (r) => !!r.base.taxedContributions || r.retirementExclusion.kind === 'perPerson' || (typeof r.base.socialSecurity === 'object' && r.base.socialSecurity.kind === 'ageAgiTiered');
     return hit(row) || (row.schedule || []).some((v) => (v.retirementExclusion ? v.retirementExclusion.kind === 'perPerson' : false) || (v.base && v.base.socialSecurity && v.base.socialSecurity.kind === 'ageAgiTiered'));
   };
   const flagWrong = codes.filter((code) => !!stateRuleFor(code).needsPerPerson !== expectFlag(R[code]));
@@ -131,8 +132,8 @@ it('needsPerPerson: compiled flags equal per-person inputs built for every row',
   }
   expect.soft(first).toBe(null);
   c.expect(bad, `${forced.size} state x change projections: compiled flags == per-person inputs built for every row`).toBe(0);
-  expect.soft(unflagged.length).toBe(20);
+  expect.soft(unflagged.length).toBe(19);
   expect.soft(controls).toStrictEqual(['al', 'ak']);
-  expect.soft(forced.size).toBe(198);
+  expect.soft(forced.size).toBe(189);
   expect.soft(asCompiled.size).toBe(396);
 });
