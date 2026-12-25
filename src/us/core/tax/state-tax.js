@@ -96,6 +96,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         ssSubtraction = ssSplit[0] + ssSplit[1];
       }
     }
+    // The federal AGI, for a test that reads it (`measure: 'federal'`): every gain, dividend and taxable benefit.
+    const fedAgi = rule.readsFederalAgi ? federalMagi(start, sources, rule, rule.ordinary ? includedGains + dividends : includedGains) : 0;
     // Each filer's own Social Security subtraction, for a retirement cap it shares (the household's, in
     // proportion to the taxable benefits).
     if (ssSplit === null && rule.needsSsSplit && ssSubtraction > 0 && taxableSS > 0)
@@ -110,7 +112,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     // The federal income tax paid (one lagged pass, see taxFor), as a subtraction from the state AGI.
     let federalAllowance = 0;
     if (rule.lagged !== null) {
-      federalAllowance = stateFederalTaxAllowance(rule.lagged, colKey, agi, sources.federalTax || 0, fSd, fCt);
+      federalAllowance = stateFederalTaxAllowance(rule.lagged, colKey, rule.laggedMeasure === 2 ? fedAgi : rule.laggedMeasure === 1 ? start : agi, sources.federalTax || 0, fSd, fCt);
       if (rule.lagged.placement === 'subtraction') agi -= federalAllowance;
     }
     let exemption = col.exemption * fEx;
@@ -136,16 +138,16 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     if (rule.conformStd) {
       const ages = sources.ages || NO_AGES;
       deduction = standardDeduction(ctx, filing, yearIndex, rule.conformAge ? ages : NO_AGES);
-      if (rule.conformSenior) deduction += seniorDeduction(ctx, filing, yearIndex, ages, federalMagi(start, sources, rule, includedGains + dividends));
+      if (rule.conformSenior) deduction += seniorDeduction(ctx, filing, yearIndex, ages, federalMagi(start, sources, rule, rule.ordinary ? includedGains + dividends : includedGains));
     } else {
       deduction = col.standard * fSd;
-      if (rule.stdPhase) deduction = statePhasedDeduction(rule.stdPhase, colKey, deduction, agi, fSd, fCt);
+      if (rule.stdPhase) deduction = statePhasedDeduction(rule.stdPhase, colKey, deduction, rule.stdPhase.measure === 'federal' ? fedAgi : agi, fSd, fCt);
       // The state's own deduction plus the federal 65+ add-on and the senior deduction (DC 2026-2029, D.C. Code 47-1801.04(4)(A)(v)
       // and 47-1803.04); a row that sets neither flag skips this.
       if (rule.conformAge || rule.conformSenior) {
         const ages = sources.ages || NO_AGES;
         if (rule.conformAge) deduction += ageAdditionalDeduction(ctx, filing, yearIndex, ages);
-        if (rule.conformSenior) deduction += seniorDeduction(ctx, filing, yearIndex, ages, federalMagi(start, sources, rule, includedGains + dividends));
+        if (rule.conformSenior) deduction += seniorDeduction(ctx, filing, yearIndex, ages, federalMagi(start, sources, rule, rule.ordinary ? includedGains + dividends : includedGains));
       }
     }
     if (federalAllowance > deduction && rule.lagged.placement === 'itemized') deduction = federalAllowance;
@@ -248,7 +250,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         rates: brackets && brackets.map((b) => b[1]),
       };
     }
-    const ss = row.base.socialSecurity,
+    const phase = row.federalTaxSubtraction === 'none' ? null : row.federalTaxSubtraction.phase,
+      ss = row.base.socialSecurity,
       dep = row.dependentExemption,
       conform = row.federalConformity,
       lump = row.additions.find((a) => a.kind === 'thresholdAmount') || null,
@@ -286,6 +289,9 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       gainsRates: Array.isArray(row.base.gainsRate) ? row.base.gainsRate : null,
       gainsDeduction: row.base.gainsDeduction,
       lagged: row.federalTaxSubtraction === 'none' ? null : row.federalTaxSubtraction,
+      // The income the subtraction's step table reads: 0 the state AGI, 1 before the state's own exclusions, 2 the federal AGI.
+      laggedMeasure: phase === null ? 0 : phase.measure === 'federal' ? 2 : phase.measure === 'beforeExclusions' ? 1 : 0,
+      readsFederalAgi: (phase !== null && phase.measure === 'federal') || row.standardDeductionPhase.measure === 'federal',
       localRate: row.localTax === 'notModeled' ? 0 : row.localTax.rate,
       ssRule: typeof ss === 'object' ? ss : null,
       retirement: compileRetirement(row.retirementExclusion),
@@ -403,7 +409,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   // A standard deduction that steps down or phases out with the state AGI (`standardDeductionPhase`):
   // 'stepDown' loses `step` per `width` of AGI over `start` down to `floor`; 'linear' falls from the
   // full amount at `start` to `floor` at `end`. The amounts index with the deduction family, the AGI
-  // bounds with the credit-threshold family.
+  // bounds with the credit-threshold family. `agi` is the income the row's `measure` names.
   function statePhasedDeduction(p, colKey, amount, agi, fSd, fCt) {
     const c = p.columns[colKey],
       over = agi - c.start * fCt;

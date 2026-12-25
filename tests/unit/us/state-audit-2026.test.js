@@ -59,3 +59,18 @@ it('taxFor hands the state the qualified dividends, on one return and on two', a
   // Two returns split both in half: 189,000 of gains each is under the deduction.
   near(state(person({ singlePerson: false, ageB: 55, ownerShareA: 0.5, invQual: 2000000 }), 378000), 0, 'two returns');
 });
+
+it('income tests read the income the state names', async () => {
+  const tax = await states();
+  // South Carolina, single, 68. Pension 40,000, taxable Social Security 20,000: federal AGI 60,000. The $15,000 deduction loses
+  // 20,000 / 55,000 of itself: 9,545.4545. Taxable 40,000 - 9,545.4545 - 15,000 (age 65) = 15,454.5455 at 1.99% = 307.5455.
+  near(tax('sc', { pension: 40000, pensionA: 40000, taxableSS: 20000, ages: [68] }), 307.5455, 'sc');
+  // Missouri, single, 70: withdrawals 40,000, taxable Social Security 20,000, federal tax 5,000. Line 6 is 60,000, so 15% of the
+  // federal tax (750) is deducted, not the 25% of 40,000. The private pension exemption is gone over 31,000.
+  const mo = { retirement: 40000, retirementA: 40000, taxableSS: 20000, taxableSSA: 20000, federalTax: 5000, ages: [70] };
+  near(tax('mo', mo), tax('mo', { ...mo, federalTax: 0, retirement: 39250, retirementA: 39250 }), 'mo');
+  // Oregon, single, 70: withdrawals 110,000 and taxable Social Security 21,000 make 131,000, over 130,000: 60% of the $8,750 cap,
+  // 5,250, of a federal tax of 20,000. (An added 65+ deduction applies to both sides.)
+  const or = { retirement: 110000, taxableSS: 21000, federalTax: 20000, ages: [70] };
+  near(tax('or', or), tax('or', { ...or, federalTax: 0, retirement: 104750 }), 'or');
+});

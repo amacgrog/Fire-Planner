@@ -122,3 +122,7 @@ Related: [us-federal-tax.md](us-federal-tax.md), [inherited-accounts.md](inherit
     qualified dividends that `taxFor` carries inside `gains` (`sources.qualifiedDividends`, half on each of two returns) are ordinary
     income there, and in Washington are outside the excise. Arizona keeps its 25% on dividends (not confirmed either way); North
     Dakota's 40% covers both.
+  - `measure` on an income test says which income it reads. `standardDeductionPhase.measure: 'federal'` (SC) and
+    `federalTaxSubtraction.phase.measure: 'federal'` (OR) read the federal AGI (`federalMagi`: every gain, dividend and taxable
+    benefit); `'beforeExclusions'` (MO, MO-1040 line 6) the state AGI before Social Security and retirement money come off. The
+    default stays the state AGI after them.
