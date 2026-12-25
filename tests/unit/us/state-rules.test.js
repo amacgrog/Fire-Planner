@@ -17,7 +17,7 @@ import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 import { stateSelectorValues } from '../helpers/markup.js';
 
-const NEW_COUNT = 4228;
+const NEW_COUNT = 4232;
 const c = makeCounter();
 
 afterAll(({}, suite) => {
@@ -132,7 +132,7 @@ async function rulesOf() {
       if (cr.kind === 'taxShareCredit' && 'agiBelow' in cr) need(columns.every((c) => isNum(cr.agiBelow[c]) && cr.agiBelow[c] > 0), at + 'taxShareCredit agiBelow');
     }
     const ft = r.federalTaxSubtraction;
-    need(ft === 'none' || (ft && ft.kind === 'lagged' && ['subtraction', 'itemized'].includes(ft.placement) && (ft.cap === null || columns.every((c) => isNum(ft.cap[c]) && ft.cap[c] >= 0)) && (ft.phase === null || ([undefined, 'federal', 'beforeExclusions'].includes(ft.phase.measure) && (ft.phase.basis === 'cap' || ft.phase.basis === 'tax') && columns.every((c) => stepOk(ft.phase.tables[c])))) && JSON.stringify(Object.keys(ft).sort()) === JSON.stringify(['cap', 'kind', 'phase', 'placement'])), at + 'federalTaxSubtraction');
+    need(ft === 'none' || (ft && ft.kind === 'lagged' && ['subtraction', 'deduction'].includes(ft.placement) && (ft.cap === null || columns.every((c) => isNum(ft.cap[c]) && ft.cap[c] >= 0)) && (ft.phase === null || ([undefined, 'federal', 'beforeExclusions'].includes(ft.phase.measure) && (ft.phase.basis === 'cap' || ft.phase.basis === 'tax') && columns.every((c) => stepOk(ft.phase.tables[c])))) && JSON.stringify(Object.keys(ft).sort()) === JSON.stringify(['cap', 'kind', 'phase', 'placement'])), at + 'federalTaxSubtraction');
     need(r.localTax === 'notModeled' || (r.localTax && r.localTax.kind === 'flat' && isNum(r.localTax.rate) && r.localTax.rate > 0 && r.localTax.rate < 0.06 && Object.keys(r.localTax).length === 2), at + 'localTax');
     need(typeof r.notes === 'string', at + 'notes');
   };

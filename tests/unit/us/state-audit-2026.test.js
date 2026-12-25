@@ -128,3 +128,23 @@ it('Wisconsin: a couple both 67 or older shares $48,000; Oklahoma: no age test',
   near(wi(60000, 0, [70, 60]), tax('wi', { wages: 36000, ages: [70, 60] }, 'mfj'), 'one is 67 or older');
   near(tax('ok', { retirement: 30000, retirementA: 30000, ages: [50] }), tax('ok', { wages: 20000, ages: [50] }), 'ok at 50');
 });
+
+it('Georgia: investment income in the exclusion, the dependent exemption and the credit under 6', async () => {
+  const tax = await states();
+  // Single, 66: withdrawals 30,000, interest 20,000 (inside the wages line, as taxFor builds it) and gains 40,000: 90,000 less 65,000
+  // less 15,000 = 10,000 at 4.99%.
+  near(tax('ga', { retirement: 30000, retirementA: 30000, wages: 20000, interest: 20000, gains: 40000, ages: [66] }), 499, 'single');
+  // Joint, 66 and 50, gains 100,000: only the older spouse's half. 100,000 - 50,000 - 30,000 = 20,000.
+  near(tax('ga', { gains: 100000, ages: [66, 50] }, 'mfj'), 998, 'joint');
+  // Joint 100,000 of pay, children 3 and 8: 100,000 - 30,000 - 10,000 = 60,000, 2,994 less 250.
+  near(tax('ga', { wages: 100000, ages: [40, 40], dependents: [kid(3), kid(8)] }, 'mfj'), 2744, 'children');
+});
+
+it('Alabama: the federal tax beside the standard deduction, and $6,000 at 65', async () => {
+  const tax = await states();
+  // Single, 40, pay 60,000, federal tax 5,000: 60,000 - 2,500 - 5,000 - 1,500 = 51,000: 10 + 100 + 48,000 x 5% = 2,510.
+  near(tax('al', { wages: 60000, federalTax: 5000 }), 2510, 'federal tax');
+  // Joint, 70 and 60, withdrawals 30,000 each and a 20,000 pension: the pension is exempt, 6,000 of the older one's draw too.
+  const p = { pension: 20000, pensionA: 20000, retirement: 60000, retirementA: 30000, retirementB: 30000, ages: [70, 60] };
+  near(tax('al', p, 'mfj'), tax('al', { wages: 54000, ages: [70, 60] }, 'mfj'), 'withdrawals');
+});

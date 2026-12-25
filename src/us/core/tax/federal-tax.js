@@ -285,6 +285,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
         sources.retirement = profile.rmdA + profile.rmdB + traditionalExtra;
         sources.gains = gains;
         sources.qualifiedDividends = invQual;
+        sources.interest = invOrd;
         sources.taxableSS = taxableSS;
         sources.ages[0] = profile.ageA;
         sources.ages[1] = profile.ageB;
@@ -385,6 +386,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
         sources.retirement = profile.rmdA + traditionalExtra;
         sources.gains = gains;
         sources.qualifiedDividends = invQual;
+        sources.interest = invOrd;
         sources.taxableSS = taxableSS;
         sources.ages[0] = profile.ageA;
         if (perPerson) {
@@ -499,6 +501,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       sourcesA.retirement = profile.rmdA + tradA;
       sourcesA.gains = gainA;
       sourcesA.qualifiedDividends = invQual / 2;
+      sourcesA.interest = invA;
       sourcesA.taxableSS = taxableSSA;
       sourcesA.ages[0] = profile.ageA;
       if (perPerson) {
@@ -542,6 +545,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
       sourcesB.retirement = profile.rmdB + tradB;
       sourcesB.gains = gainB;
       sourcesB.qualifiedDividends = invQual / 2;
+      sourcesB.interest = invB;
       sourcesB.taxableSS = taxableSSB;
       sourcesB.ages[0] = profile.ageB;
       if (perPerson) {

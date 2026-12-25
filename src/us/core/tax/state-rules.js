@@ -55,9 +55,9 @@
   //   schedule         [] or [{ fromYear, baseYear?, ...overrides }]: from tax year `fromYear` the listed fields replace the
   //                    base row's whole field (tax, standardDeduction, credits, ...); the overridden amounts are statutory
   //                    dollars of `baseYear` (default fromYear), so an indexed family grows from that year, not from plan start
-  //   federalTaxSubtraction  'none' | { kind: 'lagged', placement: 'subtraction' | 'itemized', cap, phase }: the state lets the filer
+  //   federalTaxSubtraction  'none' | { kind: 'lagged', placement: 'subtraction' | 'deduction', cap, phase }: the state lets the filer
   //                    deduct the year's federal income tax (taxFor runs ONE extra federal pass with state tax zero, no iteration;
-  //                    'subtraction' lowers the state AGI, 'itemized' replaces the standard deduction when larger); `cap` is null or
+  //                    'subtraction' lowers the state AGI, 'deduction' is taken beside the standard deduction, so no AGI test sees it); `cap` is null or
   //                    a dollar amount by column, `phase` null or a step table of the AGI share of the cap (its optional `measure`: 'federal' AGI, or
   //                    'beforeExclusions', the state AGI before Social Security and retirement money come off; default the state AGI)
   //   base.gainsRate / base.gainsDeduction  null / 0 where gains simply join the base; a rate taxes the included gains
@@ -120,17 +120,18 @@
       retirementExclusion: {
         kind: 'perPerson',
         pensionMinAge: 0,
-        traditionalMinAge: 0,
-        applies: { pension: true, traditional: false },
+        traditionalMinAge: 65,
+        traditionalCap: 6000,
+        applies: { pension: true, traditional: true },
         tiers: [ [ 0, null ] ],
         reducedBy: 'none',
         share: null
       },
       inherited: { kind: 'ordinary' },
       credits: [],
-      federalTaxSubtraction: { kind: 'lagged', placement: 'itemized', cap: null, phase: null },
+      federalTaxSubtraction: { kind: 'lagged', placement: 'deduction', cap: null, phase: null },
       localTax: 'notModeled',
-      notes: "Rates 2% / 4% / 5% (breaks at $500 and $3,000, or $1,000 and $6,000 joint). Standard deduction by income from the Department of Revenue's 2025 chart (read): $3,000 single, $8,500 joint, $5,200 head of family, falling $25, $175 and $135 per $500 of income over $25,999 to $2,500, $5,000 and $2,500 at $35,500. Exemptions $1,500 single and $3,000 joint or head of family; $1,000 per dependent at income to $50,000, $500 to $100,000, $300 above (the Form 40A chart). Federal income tax paid is deducted in full; it replaces the standard deduction when larger (the planner computes it in one extra pass; the Net Investment Income Tax that Alabama also lets you deduct is left out). Social Security and defined-benefit pensions are exempt, IRA and 401(k) withdrawals are taxed (the planner treats its pension stream as defined-benefit); the $6,000 exclusion for retirement income at 65 and the state's senior deduction were not confirmed and are not modeled. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).",
+      notes: "Rates 2% / 4% / 5% (breaks at $500 and $3,000, or $1,000 and $6,000 joint). Standard deduction by income from the Department of Revenue's 2025 chart (read): $3,000 single, $8,500 joint, $5,200 head of family, falling $25, $175 and $135 per $500 of income over $25,999 to $2,500, $5,000 and $2,500 at $35,500. Exemptions $1,500 single and $3,000 joint or head of family; $1,000 per dependent at income to $50,000, $500 to $100,000, $300 above (the Form 40A chart). Federal income tax paid is deducted in full, beside the standard deduction (Form 40 lines 11 and 12, secondary; the planner computes it in one extra pass; the Net Investment Income Tax that Alabama also lets you deduct is left out). Social Security and defined-benefit pensions are exempt, IRA and 401(k) withdrawals are taxed (the planner treats its pension stream as defined-benefit), less $6,000 a year for each filer 65 or older (Schedule RS, 2025, secondary; no 2026 increase was found). Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).",
     },
     ak: {
       name: 'Alaska',
@@ -645,7 +646,7 @@
       standardDeduction: { single: 15000, mfj: 30000 },
       exemption: { single: 0, mfj: 0 },
       exemptionPhaseOut: { kind: 'none' },
-      dependentExemption: 4000,
+      dependentExemption: 5000,
       standardDeductionPhase: { kind: 'none' },
       seniorExemption: { kind: 'none' },
       federalConformity: { standardDeduction: false, seniorDeduction: false, ageAdditional: false },
@@ -656,7 +657,7 @@
             kind: 'perPerson',
             pensionMinAge: 0,
             traditionalMinAge: 0,
-            applies: { pension: true, traditional: true },
+            applies: { pension: true, traditional: true, investment: true },
             tiers: [ [ 62, 35000 ], [ 65, 70000 ] ],
             reducedBy: 'none',
             share: null
@@ -667,16 +668,25 @@
         kind: 'perPerson',
         pensionMinAge: 0,
         traditionalMinAge: 0,
-        applies: { pension: true, traditional: true },
+        applies: { pension: true, traditional: true, investment: true },
         tiers: [ [ 62, 35000 ], [ 65, 65000 ] ],
         reducedBy: 'none',
         share: null
       },
       inherited: { kind: 'heir' },
-      credits: [],
+      credits: [
+        {
+          kind: 'childCredit',
+          label: 'Child tax credit (under 6)',
+          refundable: false,
+          fixed: true,
+          tiers: [ [ 5, 250 ] ],
+          phaseOut: { start: { single: 10000000, mfj: 10000000 }, width: 1000, per: 0 }
+        }
+      ],
       federalTaxSubtraction: 'none',
       localTax: 'notModeled',
-      notes: 'Flat 4.99% from 2026 (House Bill 463, 2026; the further 0.1-point cuts depend on revenue and are left out) with a $15,000 single and $30,000 joint standard deduction (Department of Revenue, read). $4,000 per dependent (secondary). Each filer 62 to 64 excludes up to $35,000 of retirement income and each filer 65 or older $65,000, rising to $70,000 from 2027 (press release on House Bill 463, read; the age 62 amount is from memory of the statute). Social Security is exempt. The $5,000 earned-income limit on the exclusion for those under 65 and the military retirement exclusion are not modeled. Inherited IRA and 401(k) distributions share your own retirement exclusion, on your own age.',
+      notes: 'Flat 4.99% from 2026 (House Bill 463, 2026; the further 0.1-point cuts depend on revenue and are left out) with a $15,000 single and $30,000 joint standard deduction (Department of Revenue, read). $5,000 per dependent (House Bill 463, 2026, secondary; the $125-a-year steps to $6,000 from 2027 rest on weaker sources and are left out). A nonrefundable $250 credit for each child under six (O.C.G.A. 48-7-29.27, from 2026, secondary; a reported end after 2030 was not confirmed). Each filer 62 to 64 excludes up to $35,000 of retirement income and each filer 65 or older $65,000, rising to $70,000 from 2027 (press release on House Bill 463, read; the age 62 amount is from memory of the statute). Retirement income includes interest, dividends and capital gains (Ga. Comp. R. & Regs. 560-7-4-.02, read 2026-12-25); joint accounts count half to each spouse, and the planner treats all of them as joint. Social Security is exempt. Up to $5,000 of earned income that also counts, rent and the military retirement exclusion are not modeled. Inherited IRA and 401(k) distributions share your own retirement exclusion, on your own age.',
     },
     hi: {
       name: 'Hawaii',

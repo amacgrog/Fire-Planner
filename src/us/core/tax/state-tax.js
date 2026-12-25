@@ -153,7 +153,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         if (rule.conformSenior) deduction += seniorDeduction(ctx, filing, yearIndex, ages, federalMagi(start, sources, rule, rule.ordinary ? includedGains + dividends : includedGains));
       }
     }
-    if (federalAllowance > deduction && rule.lagged.placement === 'itemized') deduction = federalAllowance;
+    if (federalAllowance > 0 && rule.lagged.placement === 'deduction') deduction += federalAllowance;
     // Gains with their own flat rate leave the bracketed base (the ordinary deduction does not offset them).
     const separateGains = rule.gainsRate === null && rule.gainsRates === null ? 0 : Math.min(includedGains, Math.max(0, agi));
     let taxable = agi - separateGains - deduction - exemption;
@@ -338,6 +338,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       tradFrom: ex.applies.traditional ? ex.traditionalMinAge : Infinity,
       // Employer-plan (401(k)) money drawn after retirement is exempt at any age (Pennsylvania); see sources.retirement401kA/B.
       employerPlan: ex.applies.employerPlanAfterRetirement === true,
+      tradCap: ex.traditionalCap === undefined ? Infinity : ex.traditionalCap,
+      investment: ex.applies.investment === true,
       // The age from which employer-plan (401(k)) money qualifies while IRA money waits for `traditionalMinAge` (Maine: 55).
       planFrom: ex.employerPlanMinAge === undefined ? Infinity : ex.employerPlanMinAge,
       // One limit for the whole return: 1 the column's cap (Michigan), 2 the sum of the filers' caps (Wisconsin), 0 one each.
@@ -363,6 +365,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   //                                      'benefitsReceived' (all the filer's benefits, taxable or not: ME)
   //   share                              null, or { inclusive, tables }: the total times a step-table
   //                                      value of the AGI (NJ-style, or ME's phase-out)
+  //   applies.investment (optional)      interest, dividends and gains count as well, half to each filer (GA)
+  //   traditionalCap (optional)          the traditional bucket's own limit per filer (AL)
   //   employerPlanMinAge (optional)      401(k) money counts from this age, before IRA money does (ME)
   //   sharedCap (optional)               'return': the cap is the return's, both filers share it (MI) | 'sum': the
   //                                      filers' caps are added and shared (WI)
@@ -401,7 +405,11 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
                 // (a row with the employer-plan rule and no conversion rule would count a 401(k) conversion here: none today)
                 : Math.max(0, (i === 0 ? sources.retirement401kA : sources.retirement401kB) || 0))
               : 0;
-        const traditionalAll = inhI > 0 && (inhKind === INH_HEIR_ANY || age >= ex.tradFrom) ? traditional + inhI : traditional;
+        let traditionalAll = inhI > 0 && (inhKind === INH_HEIR_ANY || age >= ex.tradFrom) ? traditional + inhI : traditional;
+        // Withdrawals under a cap of their own, beside an uncapped pension (Alabama).
+        if (traditionalAll > ex.tradCap) traditionalAll = ex.tradCap;
+        // Investment income counts too, half to each filer of a joint return (Georgia).
+        if (ex.investment) traditionalAll += Math.max(0, sources.gains + (sources.interest || 0)) / (ages.length > 1 && ages[0] !== null && ages[1] !== null && ages[1] !== undefined ? 2 : 1);
         let room = ex.shared !== 0 ? Infinity : cap;
         if (ex.reducedBy === 1) room = Math.max(0, cap - ((i === 0 ? sources.ssBenefitsA : sources.ssBenefitsB) || 0));
         else if (ex.reducedBy === 2) room = Math.max(0, cap - (ssSplit ? ssSplit[i] : 0));
@@ -657,7 +665,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   // so only valid) when the selected row reads them (rule.needsPerPerson); every row reads the others.
   function newStateSources(agesCount) {
     return {
-      wages: 0, pension: 0, retirement: 0, gains: 0, qualifiedDividends: 0, taxableSS: 0, ages: new Array(agesCount).fill(0),
+      wages: 0, pension: 0, retirement: 0, gains: 0, qualifiedDividends: 0, interest: 0, taxableSS: 0, ages: new Array(agesCount).fill(0),
       pensionA: 0, pensionB: 0, retirementA: 0, retirementB: 0, retirement401kA: 0, retirement401kB: 0, convA: 0, convB: 0, conv401kA: 0, conv401kB: 0, federalTax: 0,
       ssBenefits: 0, ssBenefitsA: 0, ssBenefitsB: 0, taxableSSA: 0, taxableSSB: 0,
       dependents: NO_DEPENDENTS, propertyTax: 0, rent: 0,

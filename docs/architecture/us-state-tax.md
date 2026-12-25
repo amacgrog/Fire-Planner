@@ -133,3 +133,7 @@ Related: [us-federal-tax.md](us-federal-tax.md), [inherited-accounts.md](inherit
     added and shared; and `employerPlanMinAge` (ME: 401(k) money from 55, an IRA from 59 and a half; `k401Fractions` then counts the
     share while working too). `seniorExemption: { kind: 'alternative', age, amount, lessSocialSecurity }` (MI): a deduction from all
     income in place of the retirement exclusion and the exemptions, used when it leaves less.
+  - `applies.investment: true` (GA): interest, dividends and gains count toward the exclusion, half to each filer of a joint return
+    (`sources.interest`). `traditionalCap` (AL): the withdrawals' own limit beside an uncapped pension.
+    `federalTaxSubtraction.placement: 'deduction'` (AL) is taken beside the standard deduction; it replaced `'itemized'`, which took the
+    larger of the two.
