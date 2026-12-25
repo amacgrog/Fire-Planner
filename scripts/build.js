@@ -9,6 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const { assembleHtml } = require('./lib/assemble-html');
+const { landingExample } = require('./lib/landing-example');
 
 const root = path.join(__dirname, '..');
 const args = process.argv.slice(2);
@@ -69,7 +70,10 @@ async function buildAll() {
     });
     fs.writeFileSync(path.join(outDir, file), html);
   }
-  fs.writeFileSync(path.join(outDir, 'index.html'), inlineFonts(read(path.join(root, 'index.html'))));
+  const landing = inlineFonts(read(path.join(root, 'index.html')));
+  const example = JSON.stringify(await landingExample());
+  if (landing.split('{{example}}').length !== 2) throw new Error('index.html must hold {{example}} exactly once');
+  fs.writeFileSync(path.join(outDir, 'index.html'), landing.replace('{{example}}', () => example));
   console.log(`built ${PLANNERS.length} planners into ${path.relative(root, outDir) || '.'}`);
 }
 
