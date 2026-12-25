@@ -532,7 +532,12 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   `inh.lastResort` is the decedent cap's running counter, not this year's draw per account; a follow-up), Roth conversions, the
   backdoor, the ladder build, trims and refills and the tax part of their sales, home equity. Deposits earn
   `f` of a year: the contributions per account slot through `accountsContribute` (less the backdoor's IRA dollars), the surplus to
-  cash, bonds and taxable scaled down by the share the RMD and the scheduled inherited draw paid, and the fill's kept cash. **Deposit
+  cash, bonds and taxable scaled down by the share the RMD and the scheduled inherited draw paid, and the fill's kept cash. **An emptied
+  account (V299, 2026-12-25):** the draw that empties an account takes the whole grown balance, the growth it missed included, so the
+  loss has nothing left to come out of there. `applyWithdrawalTiming` adds up what each bucket could not take (`lost`) and takes it
+  from taxable, traditional, then Roth stock (never a bond bucket or cash; what no stock balance holds is dropped). Before, it was
+  dropped with the empty account, which flattered every plan that ran one out ([checks](../validation/2026-12-25-veracity-checks.md)).
+  **Deposit
   timing follows the row's months (Months PR 2, 2026-12-06):** money from month-dated pay comes in over its own months, so in a
   year with month-dated pay (a boundary year of a partner's main pay, `bA` / `bB`, or a month-dated stream with cash) the deposits
   earn their own fractions, passed as `applyWithdrawalTiming`'s trailing `fContribA`, `fContribB` (A's slots 0-1, B's 2-3) and

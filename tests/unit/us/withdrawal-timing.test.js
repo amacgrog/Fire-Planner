@@ -11,7 +11,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { PRE_STEP6_BOND } = require('../../helpers/pre-step6-bond.js');
 
-const NEW_COUNT = 170;
+const NEW_COUNT = 179;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -159,6 +159,26 @@ it('a pool the loss would take below zero floors at 0, and its basis with it', a
   c.expect(b.taxable).toBe(0);
   c.expect(b.taxableBasis).toBe(0);
   c.expect(g).toBe(-4);
+});
+
+it('an account emptied by its draw: the loss it cannot take comes out of the next stock account', async () => {
+  const { applyWithdrawalTiming } = await loadFns();
+  // 100 drawn at 1/8 for a whole year is 12.5; taxable holds 4, traditional gives the other 8.5.
+  const b = bal({ taxable: 4, taxableBasis: 4, traditional: 800, roth: 50 });
+  c.expect(applyWithdrawalTiming(wdOf(b, { taxableWithdrawn: 100 }), 1, R, BR, H, 0, 0, 0, 0, 0, NO_ACCT, 0, 0)).toBe(-12.5);
+  c.expect(b.taxable).toBe(0);
+  c.expect(b.traditional).toBe(791.5);
+  c.expect(b.roth).toBe(50);
+  // Traditional holds 2 of it: the last 6.5 from Roth.
+  const b2 = bal({ taxable: 4, traditional: 2, roth: 50 });
+  c.expect(applyWithdrawalTiming(wdOf(b2, { taxableWithdrawn: 100 }), 1, R, BR, H, 0, 0, 0, 0, 0, NO_ACCT, 0, 0)).toBe(-12.5);
+  c.expect(b2.traditional).toBe(0);
+  c.expect(b2.roth).toBe(43.5);
+  // An emptied bond bucket (100 at 1/16: 6.25) is paid from stock, never from another bond bucket.
+  const b3 = bal({ bondTraditional: 0, bondTaxable: 90, traditional: 100 });
+  applyWithdrawalTiming(wdOf(b3, { traditionalWithdrawn: 100, bondTraditionalWithdrawn: 100 }), 1, R, BR, H, 0, 0, 0, 0, 0, NO_ACCT, 0, 0);
+  c.expect(b3.traditional).toBe(93.75);
+  c.expect(b3.bondTaxable).toBe(90);
 });
 
 it('bond taxable draws at the bond rate; the bridge counter moves in proportion', async () => {

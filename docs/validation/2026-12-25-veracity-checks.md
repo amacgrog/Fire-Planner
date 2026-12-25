@@ -3,6 +3,10 @@
 Tested: `main` at 98129a5 (US V298), the version after the first-user audit's fixes. "Before" is V274 (163f4c4). Canada was not tested.
 An AI session did this work. It is not an independent audit, and no person with tax training has read it.
 
+**Fixed the same day, by the owner's decision (US V299):** findings 1 and 3. After the fix Delaware matches PolicyEngine within $1 for all 12
+couples (investments half each) and 12 single people. The rerun of the whole plans on V299 is in the section at the end. Everything else below
+describes V298.
+
 ## In short
 
 - **Holds up.** Two retirement planners written by other people give nearly the same whole plans. Without state tax, ten of the eleven
@@ -131,6 +135,16 @@ Federal tax was within $5 in all 294 years.
 Could not be matched: Owl has the standard deduction only and no minimum tax, and it is an optimizer held to our order. RetireGolden has no payroll tax (added by hand)
 and needs yearly insurance contracts. A third planner, Ignidash, could not be fetched here. For paid and web-only planners a
 person can use `2026-12-25-household-sheet.md`.
+
+## After the fixes (US V299)
+
+Whole plans again, end balance against Owl: Texas from −0.45% to +0.35% for ten households, New York and California from −0.53% to +0.03% for
+six each. The small lean toward our plans being richer is gone. Against RetireGolden the traditional plan went from +0.44% to −0.05%; the two plans
+apart by its own rules stay apart. Money conservation: 1,200 random households, 52,553 years, and 14,270 years of past markets, no leak.
+`emptied-account.mjs` compares the engine without the rule and with it.
+
+Delaware's rule was read in search excerpts of the state's own instructions (2013 to 2025) and in PolicyEngine's results, not on the page: the
+state's file site is blocked here too. Rental income counts under the rule as well; the planner still leaves that out.
 
 ## Looked like findings, turned out wrong
 

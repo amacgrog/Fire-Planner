@@ -440,7 +440,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   //                                      'benefitsReceived' (all the filer's benefits, taxable or not: ME)
   //   share                              null, or { inclusive, tables }: the total times a step-table
   //                                      value of the AGI (NJ-style, or ME's phase-out)
-  //   applies.investment (optional)      interest, dividends and gains count as well, half to each filer (GA)
+  //   applies.investment (optional)      interest, dividends and gains count as well, half to each filer, from traditionalMinAge (GA, DE)
   //   traditionalCap (optional)          the traditional bucket's own limit per filer (AL)
   //   employerPlanMinAge (optional)      401(k) money counts from this age, before IRA money does (ME)
   //   sharedCap (optional)               'return': the cap is the return's, both filers share it (MI) | 'sum': the
@@ -485,8 +485,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         let traditionalAll = inhI > 0 && (inhKind === INH_HEIR_ANY || age >= ex.tradFrom) ? traditional + inhI : traditional;
         // Withdrawals under a cap of their own, beside an uncapped pension (Alabama).
         if (traditionalAll > ex.tradCap) traditionalAll = ex.tradCap;
-        // Investment income counts too, half to each filer of a joint return (Georgia).
-        if (ex.investment) traditionalAll += Math.max(0, sources.gains + (sources.interest || 0)) / (ages.length > 1 && ages[0] !== null && ages[1] !== null && ages[1] !== undefined ? 2 : 1);
+        // Investment income counts too, half to each filer of a joint return, from the age withdrawals count (Georgia, Delaware).
+        if (ex.investment && age >= ex.tradFrom) traditionalAll += Math.max(0, sources.gains + (sources.interest || 0)) / (ages.length > 1 && ages[0] !== null && ages[1] !== null && ages[1] !== undefined ? 2 : 1);
         let room = ex.shared !== 0 ? Infinity : cap;
         if (ex.reducedBy === 1) room = Math.max(0, cap - ((i === 0 ? sources.ssBenefitsA : sources.ssBenefitsB) || 0));
         else if (ex.reducedBy === 2) room = Math.max(0, cap - (ssSplit ? ssSplit[i] : 0));

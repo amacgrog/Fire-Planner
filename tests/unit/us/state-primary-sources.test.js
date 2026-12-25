@@ -68,6 +68,15 @@ it('Delaware: $2,500 more standard deduction for each filer 65 or older', async 
   near(tax, 1587.75, 'DE joint, both 67, pensions 40,000 each');
 });
 
+it('Delaware: interest, dividends and gains count inside the $12,500 exclusion from 60, half to each spouse', async () => {
+  // Single, 67, gains and dividends 30,000, interest 10,000 (inside the wages line, as taxFor builds it): 40,000 - 12,500 - 3,250 - 2,500 = 21,750.
+  // 66 + 195 + 480 + 1,750 x 5.2% (91.00) = 832.00, less 2 x 110 = 612.00.
+  const inv = { gains: 30000, wages: 10000, interest: 10000, pensionA: 0, pensionB: 0, retirementA: 0, retirementB: 0 };
+  near(await stateTax('de', { ...inv, ages: [67] }, 'single'), 612, 'DE single, 67, investments 40,000');
+  // At 59 none of it: 40,000 - 3,250 = 36,750: 66 + 195 + 480 + 260 + 11,750 x 5.55% (652.125) = 1,653.125, less 110 = 1,543.125.
+  near(await stateTax('de', { ...inv, ages: [59] }, 'single'), 1543.125, 'DE single, 59, investments 40,000');
+});
+
 it('Louisiana: the 2026 standard deduction and retirement exemption are the inflation-adjusted amounts', async () => {
   // La. R.S. 47:294(B) and 47:44.1 index both from 2026. Department of Revenue RIB 26-005 (2026 withholding tables):
   // standard deduction $12,875 single, $25,750 joint and head of household (the final return amounts may differ

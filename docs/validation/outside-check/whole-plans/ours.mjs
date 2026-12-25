@@ -4,19 +4,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ensureUsConditions, loadEngine } from '../../../../tests/helpers/engine-node.mjs';
 ensureUsConditions();
-// ALIGN=1, ALIGN=2 or ALIGN=12 (rules 1, 2 or both): a temporary copy of the engine in which the part of a required withdrawal that is not spent also leaves at the start of the year
+// ALIGN=1: a temporary copy of the engine in which the part of a required withdrawal that is not spent also leaves at the start of the year
 // (the planner treats it as December money; the outside tools do not). It proves what is left of a gap comes from that rule. src/ is not touched.
 const ALIGN = process.env.ALIGN ? { patches: [
   ['us/core/projection/run-projection.js', 'const surplusScale = flow > 0 ? Math.max(0, flow - rmd - inhDraw) / flow : 0;', 'const surplusScale = flow > 0 ? 1 : 0;'],
   ['us/core/projection/run-projection.js', 'spentShare = decMoney > 0 ? (decMoney - Math.min(decMoney, Math.max(0, flow))) / decMoney : 0;', 'spentShare = decMoney > 0 ? 1 : 0;'],
-  // rule 2: the year's growth on money that emptied an account is charged to the next account, instead of being dropped with the empty one
-  ['us/core/projection/balances.js', "bal.traditional = Math.max(0, bal.traditional - Math.max(0, wd.traditionalWithdrawn - rmd - inhTrad - wd.bondTraditionalWithdrawn) * sf);",
-   "let lost = 0; const keep = (v) => (v < 0 ? ((lost -= v), 0) : v); bal.traditional = keep(bal.traditional - Math.max(0, wd.traditionalWithdrawn - rmd - inhTrad - wd.bondTraditionalWithdrawn) * sf);"],
-  ['us/core/projection/balances.js', "bal.taxable = Math.max(0, bal.taxable - Math.max(0, wd.taxableWithdrawn - wd.bondTaxableWithdrawn) * sf + taxableIn * sfIn);",
-   "bal.taxable = keep(bal.taxable - Math.max(0, wd.taxableWithdrawn - wd.bondTaxableWithdrawn) * sf + taxableIn * sfIn);"],
-  ['us/core/projection/balances.js', "bal.roth = Math.max(0, bal.roth - Math.max(0, wd.rothWithdrawn - wd.inheritedRothWithdrawn - wd.bondRothWithdrawn) * sf);",
-   "bal.roth = keep(bal.roth - Math.max(0, wd.rothWithdrawn - wd.inheritedRothWithdrawn - wd.bondRothWithdrawn) * sf); for (const k of ['taxable', 'traditional', 'roth']) { const t = Math.min(bal[k], lost); bal[k] -= t; lost -= t; }"],
-].filter((_, i) => process.env.ALIGN.includes(i < 2 ? '1' : '2')) } : {};
+] } : {};
 const E = await loadEngine(ALIGN), here = path.dirname(fileURLToPath(import.meta.url));
 const { common: C, households } = JSON.parse(fs.readFileSync(path.join(here, 'households.json'), 'utf8'));
 if (process.env.DIV) C.div = +process.env.DIV; // DIV=0: the same plans without dividends

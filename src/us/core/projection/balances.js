@@ -40,7 +40,8 @@ import { accountsContribute } from '../accounts/account-ledger.js';
   // conversions, the backdoor, the ladder build, trims and refills (not in the *Withdrawn totals). Deposits: the
   // surplus to cash, bonds and taxable (`cashIn`, `bondsIn`, `taxableIn`, already cut to the share not funded by the RMD), the fill's
   // kept proceeds (wd.cashKept) and the contributions `acct` ({ trad, roth } by account slot) less the backdoor's IRA dollars
-  // (`bdA`, `bdB`), credited per account through the share ledger. Every balance floors at 0 and the basis is clamped to it.
+  // (`bdA`, `bdB`), credited per account through the share ledger. Every balance floors at 0 and the basis is clamped to it; a loss an emptied
+  // balance cannot take comes out of taxable, traditional, then Roth stock.
   // Returns the change in the household's investable balances (credits less losses). Allocates only for a contribution's credit
   // (accountsContribute), and only when the setting is on.
   // Months PR 2 (deposit timing): the deposits earn their own fractions instead of f when month-dated pay funded them (the caller
@@ -60,16 +61,32 @@ import { accountsContribute } from '../accounts/account-ledger.js';
       sfA = fContribA === f ? sf : stockReturn * fContribA,
       sfB = fContribB === f ? sf : stockReturn * fContribB;
     // Draws: each bucket loses its own draw times its own rate.
-    bal.traditional = Math.max(0, bal.traditional - Math.max(0, wd.traditionalWithdrawn - rmd - inhTrad - wd.bondTraditionalWithdrawn) * sf);
-    bal.bondTraditional = Math.max(0, bal.bondTraditional - wd.bondTraditionalWithdrawn * bf);
-    bal.taxable = Math.max(0, bal.taxable - Math.max(0, wd.taxableWithdrawn - wd.bondTaxableWithdrawn) * sf + taxableIn * sfIn);
+    // `lost`: what a balance emptied by its draw could not take; it is charged below.
+    let lost = 0,
+      left = bal.traditional - Math.max(0, wd.traditionalWithdrawn - rmd - inhTrad - wd.bondTraditionalWithdrawn) * sf;
+    if (left < 0) lost -= left;
+    bal.traditional = Math.max(0, left);
+    left = bal.bondTraditional - wd.bondTraditionalWithdrawn * bf;
+    if (left < 0) lost -= left;
+    bal.bondTraditional = Math.max(0, left);
+    left = bal.taxable - Math.max(0, wd.taxableWithdrawn - wd.bondTaxableWithdrawn) * sf + taxableIn * sfIn;
+    if (left < 0) lost -= left;
+    bal.taxable = Math.max(0, left);
     const bondTaxable0 = bal.bondTaxable;
-    bal.bondTaxable = Math.max(0, bal.bondTaxable - wd.bondTaxableWithdrawn * bf + bondsIn * bfIn);
+    left = bondTaxable0 - wd.bondTaxableWithdrawn * bf + bondsIn * bfIn;
+    if (left < 0) lost -= left;
+    bal.bondTaxable = Math.max(0, left);
     // The bridge's counter is a part of bondTaxable: it moves in proportion.
     if (bal.bridgeBonds > 0) bal.bridgeBonds = bondTaxable0 > 0 ? Math.min(bal.bondTaxable, (bal.bridgeBonds * bal.bondTaxable) / bondTaxable0) : 0;
-    bal.roth = Math.max(0, bal.roth - Math.max(0, wd.rothWithdrawn - wd.inheritedRothWithdrawn - wd.bondRothWithdrawn) * sf);
-    bal.bondRoth = Math.max(0, bal.bondRoth - wd.bondRothWithdrawn * bf);
-    bal.cash = Math.max(0, bal.cash - wd.cashWithdrawn * cf + (fSurplus === f ? (cashIn + wd.cashKept) * cf : cashIn * (hysa * fSurplus) + wd.cashKept * cf));
+    left = bal.roth - Math.max(0, wd.rothWithdrawn - wd.inheritedRothWithdrawn - wd.bondRothWithdrawn) * sf;
+    if (left < 0) lost -= left;
+    bal.roth = Math.max(0, left);
+    left = bal.bondRoth - wd.bondRothWithdrawn * bf;
+    if (left < 0) lost -= left;
+    bal.bondRoth = Math.max(0, left);
+    left = bal.cash - wd.cashWithdrawn * cf + (fSurplus === f ? (cashIn + wd.cashKept) * cf : cashIn * (hysa * fSurplus) + wd.cashKept * cf);
+    if (left < 0) lost -= left;
+    bal.cash = Math.max(0, left);
     if (rmdSpentStock !== 0 || rmdSpentBond !== 0) {
       // The spent RMD. Its stock part is a stock-rate loss: out of stock traditional, and when that is empty by now (the RMD, the
       // reserve's rotation or refill, or a draw emptied it) out of taxable stock, then Roth stock; never out of a bond bucket, which
@@ -86,6 +103,16 @@ import { accountsContribute } from '../accounts/account-ledger.js';
         bal.roth = Math.max(0, bal.roth - rest);
       } else bal.traditional -= stockLoss;
       bal.bondTraditional = Math.max(0, bal.bondTraditional - rmdSpentBond * bf);
+    }
+    // An emptied account's draw took out the year's growth it had not earned yet: the money came from the next account, so the loss does.
+    // Stock balances in the withdrawal order, never a bond bucket or the cash reserve; what no stock balance holds is dropped.
+    if (lost > 0) {
+      const t = Math.min(bal.taxable, lost);
+      bal.taxable -= t;
+      lost -= t;
+      const q = Math.min(bal.traditional, lost);
+      bal.traditional -= q;
+      bal.roth = Math.max(0, bal.roth - (lost - q));
     }
     bal.taxableBasis = Math.min(bal.taxable, bal.taxableBasis);
     bal.bondTaxableBasis = Math.min(bal.bondTaxable, bal.bondTaxableBasis);

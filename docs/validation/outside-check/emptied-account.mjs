@@ -1,13 +1,8 @@
-// What the growth dropped with an emptied account is worth at the default setting (money leaves through the year): the planner as it is
-// against a temporary copy that charges it to the next account. node docs/validation/outside-check/emptied-account.mjs
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+// What charging the growth missed by an emptied account is worth at the default setting (money leaves through the year): a temporary
+// copy without the rule (V298 and before) against the planner (V299). node docs/validation/outside-check/emptied-account.mjs
 import { ensureUsConditions, loadEngine } from '../../../tests/helpers/engine-node.mjs';
 ensureUsConditions();
-const here = path.dirname(fileURLToPath(import.meta.url)), text = fs.readFileSync(path.join(here, 'whole-plans/ours.mjs'), 'utf8');
-const P = eval(text.slice(text.indexOf('patches: [') + 9, text.indexOf('].filter')) + ']').slice(2); // rule 2 of ours.mjs
-const A = await loadEngine(), B = await loadEngine({ patches: P });
+const A = await loadEngine({ patches: [['us/core/projection/balances.js', 'if (lost > 0) {', 'if (lost < 0) {']] }), B = await loadEngine();
 const base = { singlePerson: true, stateTax: 'tx', ageA: 62, retireAgeA: 62, lifeExpectancyA: 95, incomeA: 0, taxable: 300000, basisRatio: 60, tradIraA: 500000, trad401kA: 0, rothIraA: 200000, rothIraBasisA: 200000, roth401kA: 0, cash: 0, cashReserve: 0, bondYears: 0, tenure: 'rent', rent: 0, ssMonthlyA: 2200, ssStartAgeA: 67 };
 const rate = (E, p) => { const i = E.inputsOf(p), c = E.historical(E.ctxOf(i)); const l = Array.isArray(c) ? c : c.cycles; return [l.filter((x) => !x.depletedAge).length, l.length]; };
 const run = (E, p) => { const r = E.run(E.ctxOf(E.inputsOf(p))); return r; };
