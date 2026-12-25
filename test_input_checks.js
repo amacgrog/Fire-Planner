@@ -43,7 +43,7 @@ async function run(browser, file) {
   for (const text of ['', '55']) {
     await type(start, text);
     assert.strictEqual(await state(start), startAge, `${file}: start age "${text}" is not used`);
-    assert(new RegExp(text ? `goes from ${low} to` : "can't be empty").test(await note(start).textContent()), `${file}: start age "${text}" note`);
+    assert(new RegExp(text ? (us ? `starts at ${low}` : `goes from ${low} to`) : "can't be empty").test(await note(start).textContent()), `${file}: start age "${text}" note`);
   }
   // a held key in a dollar box does not freeze the page
   const spending = await state('spending');
