@@ -1,0 +1,118 @@
+# First-user trust review, 2026-12-25 (US V274 / Canada V134)
+
+Two questions: what makes a first-time visitor doubt the numbers, and do the numbers deserve the doubt? Nothing under `src/`
+changed. The scripts are in [outside-check/](outside-check/).
+
+## Verdict
+
+- **The US engine's core holds up.** Federal tax, a whole projection and the historical backtest all agree with calculations made
+  outside the planner.
+- **State tax is the weak part.** Two state rules undercharge early retirees by tens of thousands of dollars, and one overcharges.
+- **The bigger risk to a visitor is what goes in.** Ordinary typing can turn an amount into one 100 to 1,000,000 times too large,
+  with no warning.
+- **Canadian tax was not confirmed.** The outside package found for it has almost no 2026 figures.
+
+## What was tested
+
+| Check | Compared with | Result |
+|---|---|---|
+| Federal income tax and taxable Social Security, 2026: 1,224 random households | PolicyEngine US 2.273.0 and Tax-Calculator 6.9.1 (tax); PolicyEngine (Social Security) | All 1,224 within $1 |
+| Whole projection: 3 retired households in Texas, 25 to 33 years | A replica written from the method card's text | Two within 0.2% in total savings in every year printed; the third runs short at 94 in both |
+| Historical backtest: all stocks, 30 years, six spending levels, 66 start years | Shiller's monthly data, not the planner's dataset | 61 vs 62 of 66 succeed at a 4% start; 0 to 2 start years differ at each level |
+| "You could spend about $12K more" (example plan) | Reruns at higher spending | +$12K lasts; +$13K runs out |
+| State income tax: 960 of those households (40 taxing states and DC, less MD and IN) | PolicyEngine US | 52% within $5, 68% within $100, 88% within $500 |
+
+Not covered: inputs the random households lack (children, self-employment, itemized deductions beyond state tax, ACA credits,
+IRMAA), working years in the whole-projection check, the cliff plan and the optimizer, Monte Carlo, and all Canadian tax. Maryland and
+Indiana are left out because the planner adds county tax. The nine states without a tax on this income match exactly.
+PolicyEngine and Tax-Calculator are other people's software, so those two checks are independent. The replica and backtest were
+written by an AI assistant that had also seen parts of the planner's source, so they are weaker evidence. This is not a professional audit.
+
+## Wrong numbers to fix first
+
+1. **Amounts typed or pasted normally are misread, silently, in both planners.** `src/shared/ui/inputs/money-format.js` deletes every
+   non-digit, and nothing range-checks dollar fields.
+
+   | What the person does | What the planner stores |
+   |---|---|
+   | Pastes `$120,000.00` | $12,000,000 |
+   | Types `120k` | $120 |
+   | Clicks or taps once in a box showing `$100,000`, types `120000` | $101,200,000,000 |
+
+   One wizard run reached a $1.1 trillion retirement and the verdict was still "Comfortable". Fix: drop cents, accept `k` and `m`, select
+   the whole amount on focus, and flag implausible dollar amounts beside the field.
+
+2. **Michigan and Maine exempt early withdrawals.** Both rows set `traditionalMinAge: 0`. Michigan Treasury requires age 59½ (or a 72(t)
+   schedule, death or disability) for an IRA. Maine's Schedule 1S leaves out IRA distributions that owe the 10% federal penalty
+   (search excerpt; the site refuses automated downloads, so read the form). For someone who retires at 45 on a 401(k), tax to
+   59 is too low by:
+
+   | | Single, $55K spending | Couple, $80K spending |
+   |---|---:|---:|
+   | Michigan | about $48,000 | about $62,000 |
+   | Maine | about $54,000 | about $56,000 |
+
+   These set the minimum age to 59½ for everyone; a 72(t) schedule would qualify earlier in Michigan.
+
+3. **Idaho has no 0% band.** The planner taxes the first dollar at 5.3%; the 2025 schedule starts at $4,811 single and $9,622 joint, so it overcharges
+   about $250 and $510 a year. The figures come from secondary sources; the state's own page still has to be read.
+
+4. **Other state differences to read next**, not yet decided either way. The cause given is a guess from the size of the gap:
+   - Massachusetts, the default state: $100 per worker too high (the deduction for up to $2,000 of payroll tax).
+   - New Jersey: up to about $1,500 too high for some retirees (the rest of its retirement exclusions).
+   - Wisconsin: about $1,400 too high for some couples of 67 and over.
+   - Alabama: about $300 to $550 too high for retirees of 65 and over (the exclusion for retirement income).
+   - West Virginia: $367 per person of 65 and over too low.
+   - Oklahoma: $450 too high before 59½.
+   - Virginia: about $257 too high for two-earner couples.
+   - High earners in Oregon, Colorado, Rhode Island, Maine and Minnesota: $1,000 to $4,600 too low in some cases (deduction phase-outs).
+
+## Why a first-time visitor would doubt it
+
+1. **The headline seems to contradict itself.** "Comfortable" sits above "Investable at retirement $1.4M" and "Nest egg for your
+   retirement $2.3M, 15% funded". A visitor reads: I need $2.3M, will have $1.4M, and that is fine? Part of the answer is that the
+   nest egg covers full spending while the projection also counts $60,000 a year of Social Security. The screen never says so.
+2. **"Get started" leaves the example's life in the plan.** It never asks for state, housing or Social Security. A single renter
+   ends with a $450,000 house, a $300,000 mortgage, Massachusetts tax and $2,500 a month of Social Security. A line says "15 of 29
+   estimated", but the verdict above it is just as confident as for a finished plan.
+3. **The evidence is buried.** "How this was checked" is near the end of a long method section, in a card at the bottom that is closed by default.
+   The top bar links only to limitations. The landing page mentions no checking at all.
+4. **Nobody can check a year by hand.** The tax is one number a year. There is no view of the income, deduction, bracket and credit lines behind it.
+5. **Neither the source code nor a place to report an error is linked**, though the project is public.
+6. **Precision is oversold.** "Held up in 97% of historical markets" rests on overlapping stretches of one country's past, and the table prints
+   100-year-old balances to the dollar.
+7. **Smaller:** the first row (age 48) shows the balance after a year, so $200,000 of 401(k) reads as $280,240 with no "end of year" label; and
+   "You could spend about more than $100K more a year" is garbled.
+
+## What to do, in order
+
+1. Fix amount entry (both planners).
+2. Fix Michigan, Maine and Idaho, then read the list in item 4 above.
+3. Reconcile the headline: one line under the nest-egg tile, for example "This ignores Social Security, about $60K a year from 62. Your plan counts it, which is why it works with less."
+4. Mark unfinished plans: "Draft: 15 of 29 answers are still the example's" in place of the verdict word, and ask for state, housing and Social Security in the wizard.
+5. Add a "Can I trust this?" link beside the verdict and on the landing page, using the copy below.
+6. Add "Show the math" for a year: the tax return lines behind the number.
+7. Put the outside tax comparison in CI, so the claim stays true after each tax-year refresh.
+
+## Draft copy: "Can I trust these numbers?"
+
+Use it only after steps 1 and 2 ship, with the state line updated to match.
+
+> **Trust the arithmetic more than the forecast.**
+>
+> **Checked against outside software.** Federal income tax matched two independent tax calculators to within $1 for all 1,224 test
+> households. The 30-year market history test agreed with a separate dataset in at least 64 of 66 starting years.
+>
+> **Less certain.** State tax is an estimate: about two in three test households were within $100 a year of an outside calculator. Canadian tax
+> has not been compared with outside software.
+>
+> **What nobody can know.** Future returns, inflation, tax law and your own spending. Those matter more than any calculation here. Try
+> a lower return and a crash before you decide.
+>
+> **Who made it.** Built with AI assistance. It has not been audited by a tax or financial professional. The code and the tests are public.
+
+## Rerunning
+
+From an empty folder: `node <repo>/docs/validation/outside-check/households.mjs` and `projection.mjs`; then `replica.py`; `backtest.py` with
+Shiller's `data/shiller.csv` (github.com/datasets/s-and-p-500, `data/data.csv`). In environments with `policyengine-us` and `taxcalc`:
+`policyengine_check.py fed`, `0` and `1`, `taxcalc_check.py`, then `compare.py`. `state-impact.mjs` gives the Michigan, Maine and Idaho costs.
