@@ -125,6 +125,9 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     // A cutoff (Ohio from 2026, R.C. 5747.025): no exemption, the filers' or the dependents', once the state AGI reaches `below`.
     const noExemptions = rule.exemptionCutoff !== null && agi >= rule.exemptionCutoff[colKey] * fCt;
     if (noExemptions) exemption = 0;
+    // Steps of a share (Maryland): every exemption, the filers' and the dependents', keeps the table's share at this federal AGI.
+    const exemptionShare = rule.exemptionShare === null ? 1 : stateStepValue(rule.exemptionShare[colKey], fedAgi, false, fCt);
+    if (exemptionShare !== 1) exemption *= exemptionShare;
     // A straight-line exemption (New Mexico): each exemption (the filers' and `dependent` per qualifying child) loses `rate` dollars per
     // dollar of federal AGI over the start, none left at `full`.
     if (rule.exemptionLinear) {
@@ -155,7 +158,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     const separateGains = rule.gainsRate === null && rule.gainsRates === null ? 0 : Math.min(includedGains, Math.max(0, agi));
     let taxable = agi - separateGains - deduction - exemption;
     if (rule.dependentExemption && !noExemptions)
-      taxable -= Math.max(0, countQualifyingChildren(sources.dependents || NO_DEPENDENTS) - rule.dependentSkip) * rule.dependentExemption * fEx;
+      taxable -= Math.max(0, countQualifyingChildren(sources.dependents || NO_DEPENDENTS) - rule.dependentSkip) * rule.dependentExemption * fEx * exemptionShare;
     else if (rule.dependentTiers && !noExemptions) {
       const kids = countQualifyingChildren(sources.dependents || NO_DEPENDENTS);
       if (kids) taxable -= kids * stateStepValue(rule.dependentTiers[colKey], agi, false, fCt) * fEx;
@@ -196,7 +199,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     }
     if (rule.credits.length) {
       // `left`: the tax after the nonrefundable credits listed before this one (Ohio's joint filing credit is a share of it).
-      const cc = { agi, fedAgi: start, income, tax, left: tax, sources, fEx, fCa, fCt, filing };
+      const cc = { agi, fedAgi: start, trueFedAgi: fedAgi, income, tax, left: tax, sources, fEx, fCa, fCt, filing };
       let remaining = tax,
         refundable = 0;
       for (let i = 0; i < rule.credits.length; i++) {
@@ -291,7 +294,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       lagged: row.federalTaxSubtraction === 'none' ? null : row.federalTaxSubtraction,
       // The income the subtraction's step table reads: 0 the state AGI, 1 before the state's own exclusions, 2 the federal AGI.
       laggedMeasure: phase === null ? 0 : phase.measure === 'federal' ? 2 : phase.measure === 'beforeExclusions' ? 1 : 0,
-      readsFederalAgi: (phase !== null && phase.measure === 'federal') || row.standardDeductionPhase.measure === 'federal',
+      readsFederalAgi: (phase !== null && phase.measure === 'federal') || row.standardDeductionPhase.measure === 'federal' || row.exemptionPhaseOut.kind === 'share' || row.credits.some((c) => c.kind === 'seniorCredit'),
       localRate: row.localTax === 'notModeled' ? 0 : row.localTax.rate,
       ssRule: typeof ss === 'object' ? ss : null,
       retirement: compileRetirement(row.retirementExclusion),
@@ -302,6 +305,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       needsPerPerson: row.retirementExclusion.kind === 'perPerson' || (typeof ss === 'object' && ss.kind === 'ageAgiTiered'),
       exemptionPhaseOut: row.exemptionPhaseOut.kind === 'stepDown' ? row.exemptionPhaseOut : null,
       exemptionLinear: row.exemptionPhaseOut.kind === 'linear' ? row.exemptionPhaseOut : null,
+      exemptionShare: row.exemptionPhaseOut.kind === 'share' ? row.exemptionPhaseOut.tables : null,
       exemptionCutoff: row.exemptionPhaseOut.kind === 'cutoff' ? row.exemptionPhaseOut.below : null,
       dependentExemption: typeof dep === 'number' ? dep : dep.kind === 'afterFirst' ? dep.amount : 0,
       dependentSkip: typeof dep !== 'number' && dep.kind === 'afterFirst' ? 1 : 0,
@@ -586,6 +590,11 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         if (cr.agiBelow !== undefined && c.agi >= cr.agiBelow[colKey] * fCt) return 0;
         const sh = cr.share[colKey];
         return Math.min(cr.max[colKey] * fCa, (typeof sh === 'number' ? sh : stateStepValue(sh, c.income, false, fCt)) * Math.max(0, c.left));
+      }
+      case 'seniorCredit': {
+        // An amount by the number of filers at or over `age` (Maryland: `one` or `two` by column), none over the `limit` of federal AGI.
+        const seniors = countAtLeast(sources.ages || [], cr.age);
+        return seniors > 0 && c.trueFedAgi <= cr.limit[colKey] * fCt ? (seniors > 1 ? cr.two : cr.one)[colKey] * fCa : 0;
       }
       case 'ssCredit':
         // A credit of `rate` on the taxable Social Security benefits, reduced by `phase.rate` per dollar of AGI over `phase.start`.

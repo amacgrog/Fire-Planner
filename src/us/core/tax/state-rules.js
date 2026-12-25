@@ -46,7 +46,8 @@
   //   dependentExemption  a number per qualifying child, { kind: 'agiTiered', tables } (an AGI step table per column), or
   //                    { kind: 'afterFirst', amount } (an amount per qualifying child beyond the first)
   //   exemptionPhaseOut  { kind: 'none' } | { kind: 'stepDown', start, step, width } | { kind: 'linear', start, rate, full, dependent }
-  //                    (linear: every exemption, the filers' and `dependent` per child, loses `rate` x the federal AGI over `start`, by column, none at `full`)
+  //                    | { kind: 'share', tables }
+  //                    (share: every exemption keeps the step table's share of itself at the federal AGI; linear: every exemption, the filers' and `dependent` per child, loses `rate` x the federal AGI over `start`, by column, none at `full`)
   //   federalConformity   { standardDeduction, seniorDeduction, ageAdditional }: the state deducts the federal standard
   //                    deduction (the columns' standardDeduction are then 0), optionally with the 65+ add-on and the senior deduction
   //   schedule         [] or [{ fromYear, baseYear?, ...overrides }]: from tax year `fromYear` the listed fields replace the
@@ -1307,10 +1308,12 @@
       standardDeduction: { single: 3350, mfj: 6700, hoh: 6700 },
       exemption: { single: 3200, mfj: 6400, hoh: 3200 },
       exemptionPhaseOut: {
-        kind: 'stepDown',
-        start: { single: 100000, mfj: 150000, hoh: 100000 },
-        step: { single: 1600, mfj: 3200, hoh: 1600 },
-        width: 25000
+        kind: 'share',
+        tables: {
+          single: [ [ 0, 1 ], [ 100000, 0.5 ], [ 125000, 0.25 ], [ 150000, 0 ] ],
+          mfj: [ [ 0, 1 ], [ 150000, 0.5 ], [ 175000, 0.25 ], [ 200000, 0 ] ],
+          hoh: [ [ 0, 1 ], [ 150000, 0.5 ], [ 175000, 0.25 ], [ 200000, 0 ] ]
+        }
       },
       dependentExemption: 3200,
       standardDeductionPhase: { kind: 'none' },
@@ -1321,16 +1324,26 @@
         kind: 'perPerson',
         pensionMinAge: 65,
         traditionalMinAge: 65,
-        applies: { pension: true, traditional: false },
+        applies: { pension: true, traditional: true, employerPlanOnly: true },
         tiers: [ [ 0, 40600 ] ],
         reducedBy: 'benefitsReceived',
         share: null
       },
       inherited: { kind: 'ordinary' },
-      credits: [],
+      credits: [
+        {
+          kind: 'seniorCredit',
+          label: 'Senior tax credit',
+          refundable: false,
+          age: 65,
+          one: { single: 1000, mfj: 1000, hoh: 1750 },
+          two: { single: 1000, mfj: 1750, hoh: 1750 },
+          limit: { single: 100000, mfj: 150000, hoh: 150000 }
+        }
+      ],
       federalTaxSubtraction: 'none',
       localTax: { kind: 'flat', rate: 0.032 },
-      notes: "Ten brackets from 2% to 6.5% (the Comptroller's tax alert on the 2025 session, read: 5.75% from $250,000 single or $300,000 joint, 6.25% from $500,000 / $600,000 and 6.5% from $1,000,000 / $1,200,000), a $3,350 single and $6,700 joint or head of household standard deduction with no income test, indexed (the 2025 amounts; 2026 not found), and a $3,200 exemption per person and dependent that shrinks over $100,000 ($150,000 joint) of income (about 1,600 per $25,000; the real schedule has a 800 step the planner rounds), $1,000 more at 65. Social Security is exempt. A filer 65 or older excludes up to $40,600 of pension (defined-benefit) income, less all benefits received (Comptroller pension exclusion page, search excerpt); a 2026 bill phasing in a larger exclusion that includes IRAs (30% in 2026) was not confirmed as law and is not modeled. Every county also taxes income at 2.25% to 3.3%; the planner adds 3.2%, the most common county rate (Comptroller 2026 withholding information), to the Maryland taxable income. The 2% surtax on gains for incomes over $350,000 is not modeled. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).",
+      notes: "Ten brackets from 2% to 6.5% (the Comptroller's tax alert on the 2025 session, read: 5.75% from $250,000 single or $300,000 joint, 6.25% from $500,000 / $600,000 and 6.5% from $1,000,000 / $1,200,000), a $3,350 single and $6,700 joint or head of household standard deduction with no income test, indexed (the 2025 amounts; 2026 not found), and a $3,200 exemption per person and dependent that is $1,600 over $100,000 of federal adjusted gross income, $800 over $125,000 and nothing over $150,000 ($150,000, $175,000 and $200,000 joint and head of household; 2026 MW507 instructions and Tax-General 10-211, secondary), $1,000 more at 65 (not reduced: not confirmed). Senior tax credit, nonrefundable: $1,000 for a filer 65 or older with federal AGI to $100,000, and to $150,000 $1,750 for a couple both 65 or older or a head of household, $1,000 for a couple with one (Comptroller Tax Tip 51, secondary). Social Security is exempt. A filer 65 or older excludes up to $40,600 of pension, 401(k), 403(b) and 457(b) income, less that filer's Social Security, never an IRA (Comptroller Technical Bulletin 51, secondary; the 401(k) part of the draw is pro rata); a 2026 bill phasing in a larger exclusion that includes IRAs (30% in 2026) was not confirmed as law and is not modeled. Every county also taxes income at 2.25% to 3.3%; the planner adds 3.2%, the most common county rate (Comptroller 2026 withholding information), to the Maryland taxable income. The 2% surtax on gains for incomes over $350,000 is not modeled. Inherited IRA and 401(k) distributions are taxed as ordinary income (no exclusion for a non-spouse heir).",
     },
     ma: {
       name: 'Massachusetts',

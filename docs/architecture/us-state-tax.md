@@ -126,3 +126,6 @@ Related: [us-federal-tax.md](us-federal-tax.md), [inherited-accounts.md](inherit
     `federalTaxSubtraction.phase.measure: 'federal'` (OR) read the federal AGI (`federalMagi`: every gain, dividend and taxable
     benefit); `'beforeExclusions'` (MO, MO-1040 line 6) the state AGI before Social Security and retirement money come off. The
     default stays the state AGI after them.
+  - `exemptionPhaseOut: { kind: 'share', tables }` (MD): every exemption, the filers' and the dependents', keeps the table's share of
+    itself at the federal AGI. Credit kind `seniorCredit` (`age`, `one`, `two`, `limit`, all but the age by column): an amount by how many filers
+    are old enough, gone over a federal AGI limit. `applies.employerPlanOnly` now serves Maryland too (401(k) money, never an IRA).

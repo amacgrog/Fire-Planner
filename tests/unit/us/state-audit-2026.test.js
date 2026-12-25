@@ -74,3 +74,23 @@ it('income tests read the income the state names', async () => {
   const or = { retirement: 110000, taxableSS: 21000, federalTax: 20000, ages: [70] };
   near(tax('or', or), tax('or', { ...or, federalTax: 0, retirement: 104750 }), 'or');
 });
+
+it('Maryland: 401(k) money in the pension exclusion, the senior credit and the exemption steps', async () => {
+  const tax = await states();
+  // Single, 70, benefits 24,000 received (taxable 10,000), withdrawals 50,000, all from a 401(k): 40,600 - 24,000 = 16,600 is
+  // excluded. AGI 33,400 - 3,350 - 3,200 - 1,000 = 25,850: 20 + 30 + 40 + 22,850 x 4.75% = 1,175.375, less the 1,000 credit,
+  // plus 3.2% county tax of 25,850 = 827.20. From an IRA nothing is excluded: 16,600 more at 7.95%.
+  const p = { retirement: 50000, retirementA: 50000, retirement401kA: 50000, ssBenefits: 24000, ssBenefitsA: 24000, taxableSS: 10000, ages: [70] };
+  near(tax('md', p), 175.375 + 827.2, '401(k)');
+  near(tax('md', { ...p, retirement401kA: 0 }), 175.375 + 827.2 + 16600 * 0.0795, 'IRA');
+  // The credit reads federal AGI: 95,000 with 10,000 of Social Security is over 100,000 and has none.
+  const w = (o) => tax('md', { wages: 95000, ages: [70], ...o });
+  near(w({ taxableSS: 5000 }), w({}), 'at the limit');
+  // Over it the 1,000 credit goes and the exemption halves (1,600 more taxed at 4.75% + 3.2%).
+  near(w({ taxableSS: 10000 }) - w({}), 1000 + 1600 * 0.0795, 'over the limit');
+  // Joint, both 65: 1,750; one: 1,000 (and the other's 1,000 exemption is gone: 79.50).
+  const j = (ages) => tax('md', { wages: 100000, ages }, 'mfj');
+  near(j([70, 60]) - j([70, 70]), 750 + 79.5, 'joint credit');
+  // Joint 180,000 with two children: a quarter of four exemptions of 3,200.
+  near(tax('md', { wages: 180000, ages: [40, 40], dependents: [kid(5), kid(10)] }, 'mfj') - tax('md', { wages: 176800, ages: [40, 40] }, 'mfj'), 1600 * 0.082, 'a quarter of the exemptions, at 5% + 3.2%');
+});
