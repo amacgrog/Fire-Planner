@@ -135,4 +135,27 @@ function controls(page) {
   return out;
 }
 
-module.exports = { parse, find, textOf, squash, hasClass, readPage, inputGroups, controls };
+// Every word the planners can show: the pages, the lists, and the text inside the UI's own code. `has(label)` compares letters and
+// digits only as printed (quotes straightened, icons and extra spaces ignored).
+function wording(root, pages, dyns) {
+  const plain = (t) => t.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/<\/?[a-z][^<>]*>/g, ' ').replace(/[^\p{L}\p{N}\p{P}$%+<>=|±]+/gu, ' ').trim();
+  const parts = [], tips = [];
+  const walk = (n) => {
+    if (n.text !== undefined) parts.push(n.text);
+    if (hasClass(n, 'info-tip')) { tips.push(n.attrs['data-tip'] ?? '', '|'); return; }
+    for (const [k, v] of Object.entries(n.attrs ?? {})) if (/^(title|aria-label|placeholder|data-)/.test(k) && typeof v === 'string') parts.push(v, '|');
+    for (const c of n.children ?? []) walk(c);
+    if (n.tag && !['span', 'b', 'strong', 'em', 'i'].includes(n.tag)) parts.push('|');
+  };
+  pages.forEach(walk);
+  for (const d of dyns.flatMap((x) => Object.values(x))) {
+    parts.push('|', String(d.addLabel ?? ''), '|');
+    for (const f of d.fields) parts.push('|', typeof f.label === 'string' ? f.label : '', '|', ...(Array.isArray(f.options) ? f.options.flatMap((o) => [o[1], '|']) : []));
+  }
+  const files = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(path.join(dir, e.name)) : e.name.endsWith('.js') ? [path.join(dir, e.name)] : []));
+  for (const d of ['us/ui', 'shared/ui', 'canada/ui', 'us/core/inputs', 'shared/core/inputs']) for (const f of files(path.join(root, 'src', d))) parts.push(fs.readFileSync(f, 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+  const all = plain([...parts, '|', ...tips].join(' ')).toLowerCase();
+  return { has: (label) => all.includes(plain(label).toLowerCase()) };
+}
+
+module.exports = { parse, find, textOf, squash, hasClass, readPage, inputGroups, controls, wording };

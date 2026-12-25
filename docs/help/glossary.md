@@ -55,7 +55,7 @@ Putting money into a traditional IRA that you cannot deduct, then converting it 
 see: backdoor-roth
 
 ### Basis
-Money in an account that has already been taxed, so it is not taxed again when it comes out. A brokerage account has a **cost basis** (what you paid). A traditional IRA can have basis from contributions you did not deduct. A Roth IRA's basis is what you paid in, which you can take out at any age. If you leave the basis boxes at 0, the planner may charge more tax than you will owe.
+Money in an account that has already been taxed, so it is not taxed again when it comes out. A brokerage account has a **cost basis** (what you paid). A traditional IRA can have basis from contributions you did not deduct. A Roth IRA's basis is what you paid in, which you can take out at any age. A Roth IRA's box left at 0 means the planner guesses half the balance. A traditional IRA's box left at 0 means none, so you may be charged too much tax.
 see: savings, f-roth, f-gains
 
 ### Benchmark plan

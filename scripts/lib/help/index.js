@@ -94,6 +94,7 @@ async function buildHelp({ check = false } = {}) {
   }
   for (const st of statePages(us.STATE_RULES)) add({ ...st, section: 'validation', hidden: true, related: ['state-tax'], covers: [], coversCanada: [] });
 
+  const wording = markup.wording(root, [pageUs, pageCa], [us.DYN, canada.DYN]);
   const makeCtx = (page) => {
     const ctx = {
       page: page.id,
@@ -108,6 +109,11 @@ async function buildHelp({ check = false } = {}) {
         const to = href.startsWith('term:') ? `glossary/${href.slice(5)}` : href.replace(/^#/, '');
         links.push({ page: page.id, to });
         return `#${to}`;
+      },
+      // [[Label]]: the planner's own words for a control. Words it no longer shows are a problem, so an instruction cannot go stale.
+      label(text) {
+        if (!wording.has(text)) problems.push(`${page.id}: the planner shows no "${text}"`);
+        return `<b class="ui">${text}</b>`;
       },
       block: (name, attrs, body, md) => {
         const fn = blocks[name];
@@ -175,6 +181,15 @@ async function buildHelp({ check = false } = {}) {
       }
       close();
       return `<details class="ref" id="${page.id}/inputs-${slug(a.group)}${country === 'canada' ? '-canada' : ''}"><summary>Every input in “${escapeHtml(a.group)}”${country === 'canada' ? ' (Canada)' : ''}</summary>${html}</details>`;
+    },
+    // The boxes of the Canadian planner that the US one does not have, by group.
+    'canada-inputs': (_a, _b, _md, _ctx, page) => {
+      const usIds = new Set(groups.us.flatMap((g) => g.items.flatMap((it) => it.ids ?? [])));
+      return groups.canada.map((g) => {
+        if (g.id) covers.canada.add(g.id);
+        const own = g.items.filter((it) => it.ids && !it.ids.every((id) => usIds.has(id)));
+        return own.length ? `<details class="ref" id="${page.id}/inputs-${slug(g.title)}"><summary>${escapeHtml(g.title)}</summary><dl class="inputs">${own.map((it) => inputDef(it, 'canada', page)).join('')}</dl></details>` : '';
+      }).join('');
     },
     note: (a, body, md) => `<div class="note">${md(body)}</div>`,
     fits: (a, body, md) => `<div class="fits"><h3>${escapeHtml(a.title)}</h3>${md(body)}</div>`,

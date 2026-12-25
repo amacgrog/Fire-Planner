@@ -37,7 +37,7 @@ Say a couple has $60,000 of income in a year when the 12% bracket reaches {{gros
 - It stops short of the line where the health insurance credit ends, and of the next Medicare surcharge.
 - It compares plans by what is left **after tax**, never by the balance alone.
 
-**It leaves out** state rules that treat conversions differently from withdrawals, except where [the state's page](state-tax) says otherwise. It also assumes today's tax law continues. If you expect higher rates, try the “Federal income tax rates change” box.
+**It leaves out** state rules that treat conversions differently from withdrawals, except where [the state's page](state-tax) says otherwise. It also assumes today's tax law continues. If you expect higher rates, try the [[Federal income tax rates change, %]] box.
 
 ## Risks and trade-offs
 
@@ -48,13 +48,13 @@ Say a couple has $60,000 of income in a year when the 12% bracket reaches {{gros
 
 ## Try it
 
-1. Open **Strategy**, then **Withdrawal & tax strategy**.
-2. Tick **Enable Roth conversion ladder**. Set the start age to your first year without a paycheck, and the end age to the year before required withdrawals start.
+1. Open [[Strategy]], then [[Withdrawal & tax strategy]].
+2. Tick [[Enable Roth conversion ladder]]. Set the start age to your first year without a paycheck, and the end age to the year before required withdrawals start.
 3. Pick a bracket. 12% or 22% is a common start.
-4. Open **Roth conversion bracket search**. On a computer it is on the shelf of tools under the results; on a phone, tap **Explore**. It shows what each bracket would leave you, next to no conversions at all.
+4. Open [[Roth conversion bracket search]]. On a computer it is on the shelf of tools under the results; on a phone, tap [[Explore]]. It shows what each bracket would leave you, next to no conversions at all.
 5. Look at the conversion schedule in the same card. It gives the amount for every year and the reason for it.
 
-To undo it, press **Undo** in the top bar.
+To undo it, press [[Undo]] in the top bar.
 
 ::: notchecked id="outside" who="session" what="How the planner sizes conversions has been compared with trying every choice on its own engine, but not with another planner."
 :::

@@ -98,3 +98,4 @@ footer{margin-top:4rem;padding-top:1rem;border-top:1px solid var(--line);font-si
   .stack td:first-child{font-weight:700}
 }
 @media print{.top,nav,.related,.crumb{display:none}.frame,main{display:block;padding:0;border:0}}
+.ui{font-weight:650}

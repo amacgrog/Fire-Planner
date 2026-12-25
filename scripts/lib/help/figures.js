@@ -34,6 +34,7 @@ function figures(e, year, info) {
     'limit.compensation': usd(C.PLAN_LIMITS.compensation),
     'limit.rothcatchup': usd(C.PLAN_LIMITS.rothCatchUpWages),
     'limit.ira': usd(C.PLAN_LIMITS.ira),
+    'limit.ira50': usd(C.PLAN_LIMITS.ira + C.PLAN_LIMITS.iraCatchUp),
     'limit.iracatchup': usd(C.PLAN_LIMITS.iraCatchUp),
     'fpl.1': usd(A.FPL[0]),
     'fpl.next': usd(A.FPL[1]),

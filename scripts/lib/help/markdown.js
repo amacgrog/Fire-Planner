@@ -3,12 +3,14 @@
 const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const slug = (s) => s.toLowerCase().replace(/<[^>]*>/g, '').replace(/&[a-z]+;/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-// ctx.link(href) resolves a link to a page or a section of one; ctx.figure(name) gives the text of {{name}}.
+// ctx.link(href) resolves a link to a page or a section of one; ctx.figure(name) gives the text of {{name}};
+// ctx.label(text) shows [[a button or box as the planner names it]].
 function inline(text, ctx) {
   const code = [];
   let s = text.replace(/\{\{([^}]+)\}\}/g, (_, name) => ctx.figure(name.trim()));
   s = s.replace(/`([^`]+)`/g, (_, c) => `\u0000${code.push(escapeHtml(c)) - 1}\u0000`);
   s = escapeHtml(s).replace(/&quot;/g, '"');
+  s = s.replace(/\[\[(.+?)\]\](?!\])/g, (_, label) => ctx.label(label));
   s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href) => {
     const to = ctx.link(href);
     return /^https?:/.test(to) ? `<a href="${escapeHtml(to)}" target="_blank" rel="noopener">${label}</a>` : `<a href="${escapeHtml(to)}">${label}</a>`;
