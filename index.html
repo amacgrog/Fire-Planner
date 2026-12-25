@@ -3,40 +3,118 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A retirement planner for couples and singles in the US and Canada. Works offline; your numbers stay on your device.">
 <title>Outlast</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M7 5h42v54H7z' fill='%23f9d949' stroke='%231e201b' stroke-width='5'/%3E%3Cpath d='M7 5h42v11H7z' fill='%231e201b'/%3E%3Cpath d='M12 28h32M12 39h32M12 50h32' fill='none' stroke='none' stroke-width='1.5'/%3E%3Cpath d='M13 48l12-11 10 5 27-23' fill='none' stroke='%231e201b' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
   @font-face{font-family:"Libre Franklin";src:url(src/shared/styles/fonts/libre-franklin.woff2) format("woff2");font-weight:100 900}
   @font-face{font-family:"Besley";src:url(src/shared/styles/fonts/besley.woff2) format("woff2");font-weight:400 900}
-  *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;background:#f9d949;color:#1e201b;font:1.05rem/1.5 "Libre Franklin","Franklin Gothic Medium",Arial,sans-serif}
-  main{max-width:1080px;margin:0 auto;padding:clamp(28px,7vw,84px) clamp(20px,5vw,48px)}
-  .top{display:grid;grid-template-columns:minmax(0,1fr) clamp(190px,27vw,300px);gap:clamp(24px,5vw,64px);align-items:center}
-  .top svg{width:100%;display:block}
-  h1{font:800 clamp(2.9rem,9vw,6.2rem)/.95 "Besley",Rockwell,Georgia,serif;letter-spacing:-.02em;margin:0 0 22px}
-  .top p{margin:0;max-width:33em;font-size:1.15rem}
-  ul{list-style:none;margin:clamp(32px,6vw,64px) -12px 0;padding:0;border-top:2px solid}
-  li a{display:grid;grid-template-columns:minmax(0,14rem) minmax(0,1fr);gap:4px 28px;align-items:baseline;padding:20px 12px;color:inherit;text-decoration:none;border-bottom:2px solid}
-  li a:hover,li a:focus-visible{background:#1e201b;color:#f9d949;outline:0}
-  li b{font:700 1.7rem/1.2 "Besley",Rockwell,Georgia,serif;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
-  .foot{margin:24px 0 0;font-size:.92rem;max-width:46em}
-  @media(max-width:640px){.top{grid-template-columns:1fr}.top svg{width:150px;grid-row:1}li a{grid-template-columns:1fr}}
+  :root{--pad:#f9d949;--ink:#1e201b;--pen:#2450a4;--slab:"Besley",Rockwell,Georgia,serif}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;min-height:100vh;background:var(--pad);color:var(--ink);font:1.05rem/1.5 "Libre Franklin","Franklin Gothic Medium",Arial,sans-serif;overflow-x:clip}
+  main{max-width:1240px;margin:0 auto;padding:clamp(22px,4vw,52px) clamp(18px,4vw,44px)}
+  .hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,4.5vw,64px);align-items:center}
+  .name{display:flex;align-items:center;gap:12px;margin:0 0 clamp(20px,3.5vw,44px);font:800 1.7rem/1 var(--slab)}
+  .name svg{width:44px;height:44px;flex:none}
+  h1{font:800 clamp(2.5rem,5vw,4.3rem)/1 var(--slab);letter-spacing:-.02em;margin:0 0 20px;text-wrap:balance}
+  .lead{margin:0 0 28px;max-width:31em}
+  .go{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0;max-width:470px}
+  .go a{display:block;background:var(--ink);color:#fff;border:2px solid var(--ink);border-radius:3px;padding:15px 16px;font-weight:700;font-size:1.12rem;text-align:center;text-decoration:none}
+  .go a:hover{background:#fff;color:var(--ink)}
+  a:focus-visible,input:focus-visible{outline:3px solid var(--pen);outline-offset:3px}
+  .private{margin:14px 0 0;font-size:.92rem}
+  /* The sheet of legal pad: black binding, blue rules, the line drawn in pen. */
+  .sheet{background:#fff;border:4px solid var(--ink);border-top-width:26px;position:relative}
+  .result{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px;margin:0;padding:16px 22px 0;min-height:4.4rem}
+  .result strong{font:800 clamp(1.7rem,3.2vw,2.6rem)/1.15 var(--slab)}
+  #sketch{display:block;width:100%;height:clamp(210px,27vw,320px);overflow:visible}
+  #sketch text{font:600 13px "Libre Franklin",Arial,sans-serif;fill:#565b50}
+  .sliders{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 24px;padding:14px 22px 6px;border-top:1px solid #c9d8ea}
+  .sliders label{display:block;font-size:.92rem}
+  .sliders output{display:block;font:700 1.25rem/1.3 var(--slab)}
+  input[type=range]{display:block;width:100%;height:44px;margin:0;accent-color:var(--ink);cursor:pointer}
+  .fine{margin:0;padding:0 22px 16px;font-size:.84rem;color:#565b50}
+  .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px clamp(24px,4vw,56px);margin:clamp(36px,5vw,64px) 0 0;padding:22px 0 0;border-top:3px solid var(--ink)}
+  h2{font:700 1.3rem/1.25 var(--slab);margin:0 0 6px}
+  .facts p{margin:0}
+  .foot{margin:28px 0 0;font-size:.9rem}
+  @media(max-width:900px){.hero{grid-template-columns:1fr}.go,.lead{max-width:none}.name{margin-bottom:20px}}
+  @media(max-width:640px){.facts,.sliders{grid-template-columns:1fr}.sliders{gap:2px}.sliders label{display:grid;grid-template-columns:1fr auto;align-items:baseline}.sliders input{grid-column:1/-1}.result,.sliders{padding-left:16px;padding-right:16px}.fine{padding:4px 16px 14px}}
+  @media(prefers-reduced-motion:no-preference){#line.draw{stroke-dasharray:1;animation:draw 1.1s ease-out}@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}}
 </style>
 </head>
 <body>
 <main>
-  <div class="top">
+  <section class="hero">
     <div>
-      <h1>Outlast</h1>
-      <p>A retirement planner for couples and singles, whether you want out at 45 or you are already there at 67. See if the money outlasts you. It runs in your browser, works offline, and never sends your numbers anywhere.</p>
+      <p class="name"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M7 5h42v54H7z" fill="#fff" stroke="#1e201b" stroke-width="5"/><path d="M7 5h42v11H7z" fill="#1e201b"/><path d="M12 28h32M12 39h32M12 50h32" fill="none" stroke="#9db8dc" stroke-width="1.5"/><path d="M13 48l12-11 10 5 27-23" fill="none" stroke="#1e201b" stroke-width="6" stroke-linejoin="round"/></svg>Outlast</p>
+      <h1>Will your money outlast you?</h1>
+      <p class="lead">Find out with a plan built on your real taxes, benefits and accounts, whether you want to stop at 45 or you retired last year.</p>
+      <p class="go"><a href="Planner_US.html">Plan in the US</a><a href="Planner_Canada.html">Plan in Canada</a></p>
+      <p class="private">Free, no account. Your numbers never leave your device.</p>
     </div>
-    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M7 5h42v54H7z" fill="#fff" stroke="#1e201b" stroke-width="5"/><path d="M7 5h42v11H7z" fill="#1e201b"/><path d="M12 28h32M12 39h32M12 50h32" fill="none" stroke="#9db8dc" stroke-width="1.5"/><path d="M13 48l12-11 10 5 27-23" fill="none" stroke="#1e201b" stroke-width="6" stroke-linejoin="round"/></svg>
-  </div>
-  <ul>
-    <li><a href="Planner_US.html"><b>United States</b><span>Federal and state taxes, 401(k)s and IRAs, Social Security, Medicare, ACA subsidies, RMDs and Roth conversions.</span></a></li>
-    <li><a href="Planner_Canada.html"><b>Canada</b><span>Federal tax and all ten provinces, RRSP and TFSA, CPP and OAS with the clawback, RRIF minimums and pension splitting.</span></a></li>
-  </ul>
-  <p class="foot">Every plan is also replayed against actual market history from 1928 to 2025. These are planning estimates, not financial advice.</p>
+    <div class="sheet">
+      <p class="result" aria-live="polite"><strong id="answer">Lasts past 100</strong><span id="detail"></span></p>
+      <svg id="sketch" role="img" aria-label="Savings by age"></svg>
+      <div class="sliders">
+        <label for="savings">Savings<output id="savingsOut" for="savings"></output><input id="savings" type="range" min="100000" max="4000000" step="50000" value="1200000"></label>
+        <label for="spending">Spending a year<output id="spendingOut" for="spending"></output><input id="spending" type="range" min="20000" max="200000" step="2000" value="48000"></label>
+        <label for="age">Retire at<output id="ageOut" for="age"></output><input id="age" type="range" min="35" max="80" step="1" value="62"></label>
+      </div>
+      <p class="fine">A rough sketch: 3% growth after inflation, with no taxes, government benefits or pension. The planner works all of that out.</p>
+    </div>
+  </section>
+  <section class="facts">
+    <div><h2>Your actual taxes</h2><p>Federal plus every state, or all ten provinces, worked out year by year.</p></div>
+    <div><h2>Real market history</h2><p>Your plan is replayed through past markets back to 1928, crashes included.</p></div>
+    <div><h2>For one or two of you</h2><p>Different ages, incomes and retirement dates, and what happens if one of you dies first.</p></div>
+  </section>
+  <p class="foot">These are planning estimates, not financial advice.</p>
 </main>
+<script>
+{
+  const el = (id) => document.getElementById(id), END = 100;
+  const usd = (n) => '$' + n.toLocaleString('en-US');
+  const short = (n) => (n >= 1e6 ? '$' + +(n / 1e6).toFixed(2) + 'M' : '$' + Math.round(n / 1e3) + 'K');
+  // Spend at the start of each year, then 3% real growth on the rest. Returns the points and the age it runs out (null: past END).
+  const run = (savings, spending, age) => {
+    const pts = [[age, savings]];
+    let b = savings;
+    for (let a = age; a < END; a++) {
+      if (b < spending) return { pts: [...pts, [a + b / spending, 0]], out: a };
+      b = (b - spending) * 1.03;
+      pts.push([a + 1, b]);
+    }
+    return { pts, out: null };
+  };
+  const draw = () => {
+    const savings = +el('savings').value, spending = +el('spending').value, age = +el('age').value;
+    const { pts, out } = run(savings, spending, age);
+    el('savingsOut').textContent = usd(savings);
+    el('spendingOut').textContent = usd(spending);
+    el('ageOut').textContent = age;
+    el('answer').textContent = out === null ? 'Lasts past 100' : 'Runs out at ' + out;
+    el('detail').textContent = out === null ? 'with ' + short(pts[pts.length - 1][1]) + ' left at 100' : out - age + (out - age === 1 ? ' year' : ' years') + ' of retirement';
+    const svg = el('sketch'), W = svg.clientWidth, H = svg.clientHeight, L = 22, R = W - 30, T = 18, B = H - 34;
+    const top = Math.max(...pts.map((p) => p[1])) * 1.05;
+    const x = (a) => L + ((a - age) / (END - age)) * (R - L), y = (v) => B - (v / top) * (B - T);
+    const rules = [0, 1, 2, 3, 4].map((i) => { const v = T + ((B - T) * i) / 4; return `<path d="M0 ${v}H${W}" stroke="${i === 4 ? '#1e201b' : '#c9d8ea'}" stroke-width="${i === 4 ? 2 : 1.5}"/>`; }).join('');
+    // Money that lasts runs off the edge of the sheet, as in the logo.
+    const [last, prev] = [pts[pts.length - 1], pts[pts.length - 2]];
+    const over = out === null ? `L${W + 16} ${Math.min(B - 4, y(last[1]) + ((y(last[1]) - y(prev[1])) / (x(last[0]) - x(prev[0]))) * (W + 16 - R))}` : '';
+    const d = 'M' + pts.map((p) => `${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join('L') + over;
+    const step = END - age > 40 ? 10 : 5, ages = [age];
+    for (let a = Math.ceil((age + 3) / step) * step; a <= END; a += step) ages.push(a);
+    const first = !svg.firstChild, color = out === null ? '#2450a4' : '#bf2f36';
+    svg.innerHTML = rules + ages.map((a) => `<text x="${x(a)}" y="${H - 12}" text-anchor="middle">${a}</text>`).join('') +
+      `<path id="line" class="${first ? 'draw' : ''}" pathLength="1" d="${d}" fill="none" stroke="${color}" stroke-width="7" stroke-linejoin="round"/>` +
+      (out === null ? '' : `<circle cx="${x(last[0])}" cy="${B}" r="8" fill="${color}"/>`);
+  };
+  for (const id of ['savings', 'spending', 'age']) el(id).addEventListener('input', draw);
+  draw();
+  let width = innerWidth;
+  addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; draw(); } });
+}
+</script>
 </body>
 </html>
