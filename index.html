@@ -99,7 +99,7 @@
     [end[0], `${short(end[1])} left`, `${short(end[1])} left`],
   ];
   el('sketch').setAttribute('aria-label', "Their savings by the older partner's age. " + events.map(([a, t]) => `At ${a}: ${t}.`).join(' '));
-  el('fine').textContent = `A made-up household. Ages on the chart are the older partner's, and amounts are in ${ex.year} dollars, with ${ex.inflation}% inflation on the line. RMDs are the yearly withdrawals the IRS requires from traditional retirement accounts.`;
+  el('fine').textContent = `A fictional household. Ages on the chart are the older partner's, and amounts are in ${ex.year} dollars, with ${ex.inflation}% inflation on the line. RMDs are the yearly withdrawals the IRS requires from traditional retirement accounts.`;
   const draw = () => {
     const svg = el('sketch'), W = svg.clientWidth, H = svg.clientHeight, L = parseFloat(getComputedStyle(el('who')).paddingLeft) + 2, R = W - L, T = 46, B = H - 34;
     // A row's balance is the one at the end of its year, so it stands at the next birthday; the line starts at today's savings.
