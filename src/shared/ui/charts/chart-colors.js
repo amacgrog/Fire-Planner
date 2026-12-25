@@ -4,37 +4,37 @@
     return document.documentElement.getAttribute('data-theme') === 'dark';
   }
   export function chartAxisColor() {
-    return isDarkTheme() ? '#c3d1dd' : '#4c5a6b';
+    return isDarkTheme() ? '#98a49e' : '#475551';
   }
   export function chartGridColor() {
-    return isDarkTheme() ? '#435c74' : '#d5e0ea';
+    return isDarkTheme() ? '#26302b' : '#c8d0cb';
   }
   // A line or mark drawn over bars: the page's ink, outlined in the card color so it reads on both the bars and the card.
   export function chartInkColor() {
-    return isDarkTheme() ? '#e8eff5' : '#16263d';
+    return isDarkTheme() ? '#dce2de' : '#1d2a27';
   }
   export function chartHaloColor() {
-    return isDarkTheme() ? '#31475c' : '#ffffff';
+    return isDarkTheme() ? '#181f1c' : '#e4e8e4';
   }
   export function chartZeroLineColor() {
-    return isDarkTheme() ? '#7f9ab2' : '#9dabba';
+    return isDarkTheme() ? '#5a6862' : '#7c8a84';
   }
-  // The plan's line (ballpoint blue), the later or surviving line, the earlier line and the failed line, the same as --blue,
+  // The plan's line (the ink), the later or surviving line, the earlier line and the failed line, the same as --plan,
   // --cyan, --amber and --red in the stylesheet, for a canvas; an HTML swatch uses the variable.
   export function chartPlanColor() {
-    return isDarkTheme() ? '#b9d0f7' : '#1f56a0';
+    return isDarkTheme() ? '#dce2de' : '#1d2a27';
   }
   export function chartGoodColor() {
-    return isDarkTheme() ? '#8bd6b0' : '#2b7a50';
+    return isDarkTheme() ? '#7cc29a' : '#226343';
   }
   export function chartEarlyColor() {
-    return isDarkTheme() ? '#f5b688' : '#c2622b';
+    return isDarkTheme() ? '#dd9c6b' : '#a8501c';
   }
   export function chartBadColor() {
-    return isDarkTheme() ? '#f9b0ac' : '#bf2f36';
+    return isDarkTheme() ? '#e08d88' : '#a32a30';
   }
-  // The Monte Carlo bands: a blue that shows on the card in each theme (the outer band lies under the inner one). The key's
+  // The Monte Carlo bands: a green that shows on the card in each theme (the outer band lies under the inner one). The key's
   // swatches are --mc-inner and --mc-outer in the stylesheet.
   export function chartBandColor(alpha) {
-    return isDarkTheme() ? `rgba(185,208,247,${alpha})` : `rgba(68,112,190,${alpha})`;
+    return isDarkTheme() ? `rgba(141,189,180,${alpha})` : `rgba(38,90,78,${alpha})`;
   }

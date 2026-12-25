@@ -249,7 +249,7 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
     tooltipEl = document.createElement('div');
     tooltipEl.id = 'cashFlowTooltip';
     tooltipEl.style.cssText =
-      'position:absolute;pointer-events:none;background:#16263d;color:#fff;font-size:.72rem;padding:8px 10px;border-radius:3px;line-height:1.55;white-space:nowrap;max-width:calc(100% - 8px);display:none;z-index:6;box-shadow:0 6px 18px rgba(22,38,61,.25)';
+      'position:absolute;pointer-events:none;background:#1d2a27;color:#fff;font-size:.72rem;padding:8px 10px;border-radius:3px;line-height:1.55;white-space:nowrap;max-width:calc(100% - 8px);display:none;z-index:6;box-shadow:0 6px 18px rgba(20,30,27,.25)';
     wrap.appendChild(tooltipEl);
     markEl = document.createElement('div');
     markEl.id = 'cashFlowMark';

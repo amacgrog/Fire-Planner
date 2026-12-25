@@ -76,7 +76,7 @@ async function runSuite(browser, file) {
     ok('no tile figure overflows', tiles.every((t) => !t.over));
     ok('every tile has the card surface', tiles.every((t) => t.bg === card), { card, bgs: tiles.map((t) => t.bg) });
     const green = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--green').trim());
-    ok('"Investments last through" figure is green (a status)', tiles[2].color === 'rgb(35, 117, 74)', { color: tiles[2].color, green });
+    ok('"Investments last through" figure is green (a status)', tiles[2].color === 'rgb(34, 99, 67)', { color: tiles[2].color, green });
     ok('a figure with no status is not coloured', tiles[0].color !== tiles[2].color && tiles[1].color === tiles[0].color, tiles.map((t) => t.color));
 
     // 2. The status bar (above 820 px): hidden at the top, the sidebar lined up with the content column.

@@ -79,7 +79,7 @@ import { renderCashFlowChart } from '../../../shared/ui/charts/cash-flow-chart.j
       titleEl.textContent = `Monte Carlo: ${mc.pathCount.toLocaleString()} simulated paths`;
       subEl.textContent =
         'Shaded bands show total assets by age across all simulated paths: the darker band is where the middle 50% of paths landed (25th–75th percentile), the lighter band is the middle 80% (10th–90th percentile). The line is the median (50th percentile) path. Narrower bands with even fewer paths (500) can look artificially tight — 1,000–2,000 gives a smoother read.';
-      legend.innerHTML = `<span><i class="swatch" style="background:var(--blue)"></i><span>Median</span></span><span><i class="swatch" style="background:var(--mc-inner)"></i><span>25th–75th pct. (middle 50%)</span></span><span><i class="swatch" style="background:var(--mc-outer)"></i><span>10th–90th pct. (middle 80%)</span></span>`;
+      legend.innerHTML = `<span><i class="swatch" style="background:var(--plan)"></i><span>Median</span></span><span><i class="swatch" style="background:var(--mc-inner)"></i><span>25th–75th pct. (middle 50%)</span></span><span><i class="swatch" style="background:var(--mc-outer)"></i><span>10th–90th pct. (middle 80%)</span></span>`;
       noteEl.textContent = `Each path stitches together 5-year blocks (picked pseudo-randomly, seeded by your inputs) of real historical stock/inflation/bond returns (block bootstrap), rather than sampling each year independently — this preserves real sequencing and market regime behavior instead of allowing unrealistic runs. Bond reserve sized to ${getBondYears(state)} years of expenses, same withdrawal order as the historical backtest.`;
       canvas.setAttribute(
         'aria-label',

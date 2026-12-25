@@ -54,10 +54,10 @@ describe('sankeyModel', () => {
     c.expect(node('g:retirement').lines).toStrictEqual(['OAS recovery tax $10']);
     c.expect(node('g:essentials').items).toStrictEqual([{ label: 'Housing', value: 60 }, { label: 'Other essentials', value: 4 }]);
     // an account item keeps the bar chart's color (dark theme Roth); the first group item takes the group hue
-    c.expect(node('in:roth').color).toBe('#7fbf3f');
-    c.expect(node('in:wagesA').color).toBe('#6aa9f4');
-    // the second item of a group: the hue mixed 18% toward white in the dark theme (#6aa9f4 -> #85b8f6)
-    c.expect(node('in:employer').color).toBe('#85b8f6');
+    c.expect(node('in:roth').color).toBe('#008300');
+    c.expect(node('in:wagesA').color).toBe('#3987e5');
+    // the second item of a group: the hue mixed 18% toward white in the dark theme (#3987e5 -> #5d9dea)
+    c.expect(node('in:employer').color).toBe('#5d9dea');
   });
   it('null when the year has under one display dollar', async () => {
     const { sankeyModel } = await load();

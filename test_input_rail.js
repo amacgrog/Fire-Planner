@@ -255,11 +255,11 @@ async function checks8to9(browser, file) {
       open: getComputedStyle(open).color, openBg: getComputedStyle(open).backgroundColor };
   });
   const light = await colours();
-  ok('8. light theme: the rail\'s colours', light.bg === 'rgb(255, 255, 255)' && light.idle === 'rgb(76, 90, 107)' && light.open === 'rgb(22, 38, 61)' && light.openBg === 'rgb(181, 208, 230)', light);
+  ok('8. light theme: the rail\'s colours', light.bg === 'rgb(215, 221, 216)' && light.idle === 'rgb(71, 85, 81)' && light.open === 'rgb(237, 241, 238)' && light.openBg === 'rgb(38, 70, 63)', light);
   ok(`8. light theme: the idle name's contrast is at least 4.5:1 (${contrast(light.idleName, light.bg).toFixed(2)})`, contrast(light.idleName, light.bg) >= 4.5);
   await page.evaluate(() => document.getElementById('themeToggleBtn').click());
   const dark = await colours();
-  ok('8. dark theme: the rail\'s colours', dark.bg === 'rgb(39, 58, 76)' && dark.idle === 'rgb(185, 200, 213)' && dark.open === 'rgb(22, 38, 61)' && dark.openBg === 'rgb(181, 208, 230)', dark);
+  ok('8. dark theme: the rail\'s colours', dark.bg === 'rgb(20, 26, 23)' && dark.idle === 'rgb(152, 164, 158)' && dark.open === 'rgb(14, 22, 20)' && dark.openBg === 'rgb(127, 169, 156)', dark);
   ok(`8. dark theme: the idle name's contrast is at least 4.5:1 (${contrast(dark.idleName, dark.bg).toFixed(2)})`, contrast(dark.idleName, dark.bg) >= 4.5);
   await page.evaluate(() => document.getElementById('themeToggleBtn').click());
   // 9. The tooltip.

@@ -57,14 +57,14 @@ import { CURRENT_YEAR } from '../inputs/current-year.js';
     return niceTicks(lo, lo + (endAge - startAge), target, true).map((label) => ({ age: label - shift, label }));
   }
   export const cagrColors = [
-    '#b91c1c',
+    '#d23b3b',
     '#dc2626',
     '#ea580c',
     '#d97706',
     '#65a30d',
     '#16a34a',
     '#0d9488',
-    '#0e7490',
+    '#1787a6',
   ];
   // Which top-level chart "view" a given chartView value belongs to — the
   // primary Projection/Historical/Monte Carlo toggle (item 9) groups the
@@ -80,35 +80,33 @@ import { CURRENT_YEAR } from '../inputs/current-year.js';
   // money-in stack and the money-out set in both themes, validated as one 14-colour list (the out set uses
   // hues the in stack does not); shortfall is the only red, tax is rust. Spending is a deliberate neutral slate
   // (the validator's chroma floor flags it by design).
-  // The dark theme's card (#31475c) is a mid blue, so its colours are lighter than the validator's dark band; each is 3:1 or more
-  // on that card, and the worst neighbouring pair is no closer than before.
-  // The light aqua, yellow and magenta fall under 3:1 on the surface, so every item is also named in
-  // the legend and the tooltip, and the segments are separated by gaps.
+  // Every colour is 3:1 or more on its theme's card (#e4e8e4, #181f1c); every item is also named in the legend and the tooltip,
+  // and the segments are separated by gaps.
   export const CASH_FLOW_COLORS = {
-    income: { light: '#2a78d6', dark: '#6aa9f4' },
-    lifetime: { light: '#eb6834', dark: '#f0814f' },
-    rmd: { light: '#1baf7a', dark: '#35c08c' },
-    traditional: { light: '#7e57c2', dark: '#b39be6' },
-    roth: { light: '#008300', dark: '#7fbf3f' },
-    taxable: { light: '#e87ba4', dark: '#f08fb5' },
-    cash: { light: '#eda100', dark: '#eab02e' },
-    home: { light: '#0891b2', dark: '#3fbcdc' },
-    shortfall: { light: '#dc2626', dark: '#f4777a' },
-    tax: { light: '#a8541f', dark: '#d98a55' },
-    spending: { light: '#5f6f86', dark: '#a3b4c8' },
-    contributions: { light: '#8f9a00', dark: '#bcc64a' },
-    cashTopUp: { light: '#b0307a', dark: '#ec75ab' },
-    reinvested: { light: '#4a4fd0', dark: '#9a9ef5' },
+    income: { light: '#2a6fc4', dark: '#3987e5' },
+    lifetime: { light: '#d1531f', dark: '#d95926' },
+    rmd: { light: '#128257', dark: '#199e70' },
+    traditional: { light: '#7e57c2', dark: '#9575cd' },
+    roth: { light: '#3f8a12', dark: '#008300' },
+    taxable: { light: '#c94f80', dark: '#d55181' },
+    cash: { light: '#a87400', dark: '#c98500' },
+    home: { light: '#08809f', dark: '#1f9fc0' },
+    shortfall: { light: '#c4262b', dark: '#e5484d' },
+    tax: { light: '#8f4a1c', dark: '#c0652f' },
+    spending: { light: '#5a697f', dark: '#8497ad' },
+    contributions: { light: '#747d00', dark: '#8a9420' },
+    cashTopUp: { light: '#a52b72', dark: '#d0407f' },
+    reinvested: { light: '#4a4fd0', dark: '#6a6fe0' },
   };
   // The cash-flow chart's spending bands: an even run of the spending slate, dark to light from the axis, so Spending still
   // reads as one block; the 1 px gaps between segments and the legend name each band. Every shade differs from every
   // CASH_FLOW_COLORS value in its theme (spending included), so a pixel count of a swatch's color finds only its own segments.
   export const SPENDING_BAND_COLORS = {
-    housing: { light: '#2f3a4a', dark: '#62778f' },
-    healthcare: { light: '#48576c', dark: '#7c91a9' },
-    loans: { light: '#62728a', dark: '#97aac0' },
-    everyday: { light: '#8090a5', dark: '#b4c3d4' },
-    other: { light: '#a3afc0', dark: '#d2dce7' },
+    housing: { light: '#2f3a4a', dark: '#4b5b71' },
+    healthcare: { light: '#45546a', dark: '#66788f' },
+    loans: { light: '#62728a', dark: '#8294aa' },
+    everyday: { light: '#7b8ba0', dark: '#a1b0c3' },
+    other: { light: '#94a2b6', dark: '#c3ccd8' },
   };
   export const SPENDING_BAND_LABELS = {
     housing: 'Housing',
@@ -123,14 +121,14 @@ import { CURRENT_YEAR } from '../inputs/current-year.js';
   // group's hue in alternating shades, except the accounts, which keep their CASH_FLOW_COLORS (the two charts agree).
   export const SANKEY_GROUP_COLORS = {
     earned: CASH_FLOW_COLORS.income,
-    other: { light: '#2b98ab', dark: '#5cc3d4' },
+    other: { light: '#1c7f92', dark: '#3aa6b9' },
     retirement: CASH_FLOW_COLORS.lifetime,
-    savings: { light: '#6b7280', dark: '#b8c0cb' },
+    savings: { light: '#6b7280', dark: '#9ca3af' },
     shortfall: CASH_FLOW_COLORS.shortfall,
     taxes: CASH_FLOW_COLORS.tax,
-    essentials: { light: '#7e57c2', dark: '#b39be6' },
+    essentials: { light: '#7e57c2', dark: '#9575cd' },
     everyday: CASH_FLOW_COLORS.spending,
-    extra: { light: '#d0457f', dark: '#f08fb5' },
+    extra: { light: '#d0457f', dark: '#d55181' },
     saved: CASH_FLOW_COLORS.contributions,
-    hub: { light: '#8a8f98', dark: '#aab3bf' },
+    hub: { light: '#737a83', dark: '#8a8f98' },
   };

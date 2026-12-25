@@ -10,8 +10,8 @@ import { money } from '../format/numbers.js';
   // unrecognized old fields are simply dropped.
   export const cloneState = (s) => JSON.parse(JSON.stringify(s));
   // One colour per saved scenario, in this order, for each theme's card.
-  export const overlayColorsDark = ['#b9d0f7', '#f9b0ac', '#8bd6b0', '#f5b688', '#cdb4f5', '#7fd3df', '#f79cc4'];
-  export const overlayColors = ['#1f56a0', '#bf2f36', '#2b7a50', '#c2622b', '#6d4696', '#1c7f8c', '#db2777'];
+  export const overlayColorsDark = ['#dce2de', '#e08d88', '#7cc29a', '#dd9c6b', '#b79ad8', '#6fb8c4', '#e28ab0'];
+  export const overlayColors = ['#1d2a27', '#a32a30', '#226343', '#a8501c', '#6d4696', '#1c6f7c', '#b81f62'];
   // Higher is better for every metric in this table (more money, longer-lasting
   // portfolio), so a single up=green/down=red convention works for all of them.
   export function deltaMoney(diff) {

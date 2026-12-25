@@ -1598,10 +1598,10 @@ answers' banner chevron is hidden on the phone, and the box's `.banner-collapsed
 ## The look (the Outlast brand)
 
 The product is called Outlast (the built file names, the repository, the Pages URL and the local-storage keys keep their old names,
-so saved plans and links still work). The look is light blue and navy: a light blue top bar, navy ink and buttons, a deeper blue for links
-and the plan's line, and flat white sheets on a pale blue page, with no borders, shadows, gradients, pills or decorative icons. The dark theme is a
-dusk blue-grey (page `#273a4c`, card `#31475c`), not a near-black navy: a mid tone, so a colour for it must be light enough
-to reach 4.5:1 as text or 3:1 as a mark on the card (the chart fills in `charts.js` and `overlayColorsDark` have their own values).
+so saved plans and links still work). The look is Pine: a deep green top bar, grey-green paper and pale sheets that are never
+pure white, and a green-black dark theme, with no borders, shadows, gradients, pills or decorative icons. Both themes are kept dim on
+purpose (the owner found a white card, a light blue bar and a mid-tone dark theme too bright). The plan's line is the ink (`--plan`), so
+it is never taken for the green "later" line. Text is 4.5:1 or more on its card, chart fills 3:1.
 
 - **The results sheet** (the end of `styles.css`): the verdict, the three figures and, while it is the first card and not Half, More
   results read as one white sheet. CSS `order` on `.content`'s children puts `.metrics-primary` (and that More results) straight after
@@ -1615,7 +1615,7 @@ to reach 4.5:1 as text or 3:1 as a mark on the card (the chart fills in `charts.
   market scenario, storage unavailable); the everyday "works offline" and "saves in this browser" are in the footer note.
 
 - Colours are the variables at the top of `styles.css`, light and dark. `--btn` / `--btn-fg` are for solid buttons and chosen options,
-  `--blue` for links and the plan's line, `--green` / `--amber` / `--red` only for a result's status. A canvas reads the matching
+  `--blue` (a teal; the name is old) for links, `--plan` for the plan's line, `--green` / `--amber` / `--red` only for a result's status. A canvas reads the matching
   functions in `src/shared/ui/charts/chart-colors.js`; change both together.
 - Type: Besley for the name, card headings and the headline figures, Libre Franklin for the rest. The files are in
   `src/shared/styles/fonts/` and `scripts/build.js` inlines them (`inlineFonts`), so the built file still loads nothing. A canvas drawn
