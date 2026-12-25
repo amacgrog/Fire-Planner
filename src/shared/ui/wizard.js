@@ -11,6 +11,7 @@ import { movePreview } from './plans/move-preview-snapshot.js';
 import { dismissFirstRunBanner } from './plans/saved-plan.js';
 import { resetSetupFeatures, setGoal } from './results/guidance.js';
 import { currentMarketScenarioText } from './results/market-scenario-banner.js';
+import { copyNote } from './inputs/field-note.js';
 import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
 
   // load-time: looks up a static element; reads nothing a statement writes.
@@ -100,6 +101,10 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
         real.value = e.target.value;
         real.dispatchEvent(new Event('input', { bubbles: true }));
         real.dispatchEvent(new Event('change', { bubbles: true }));
+        // A value the sidebar box refused: this box shows the one still in use, with the same note.
+        const note = real.parentNode.querySelector(`:scope > .field-note[data-for="${real.id}"]`);
+        if (note) wizardEl.value = real.value;
+        copyNote(wizardEl, note);
       });
     });
     // The goal step: one checkbox per goal in the country's table, filled once. A tick is setGoal from the

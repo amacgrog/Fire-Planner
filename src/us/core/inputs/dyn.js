@@ -3,6 +3,7 @@
 import { assetBuyMonth, assetBuyYear, assetSaleYear, assetSellMonth } from '../../../shared/core/income/other-assets.js';
 import { assetNamingLoan } from '../../../shared/core/income/spending-and-loans.js';
 import { DYN_GROWTH_FIELDS, DYN_ROW_MONTHS_NOTE, dynRowMonthField, dynMonthField, monthName, DYN_LOAN_TYPE_FIELD, DYN_LOAN_START_FIELD, DYN_LOAN_MONTH_FIELD, DYN_LOAN_STARTED_NOTE, DYN_LOAN_PAYOFF_NOTE, DYN_REVOLVING_FIELDS, isFixedTermLoan, loanStartsLater, namedByAsset } from '../../../shared/core/inputs/dyn-fields.js';
+import { LOAN_TERM_LIMIT } from '../../../shared/core/inputs/field-limits.js';
 import { LIST_ROW_TITLES, itemLabel } from '../../../shared/core/inputs/list-titles.js';
 import { planLastAge } from '../../../shared/core/inputs/plan-last-age.js';
 import { state } from '../../../shared/core/store.js';
@@ -159,6 +160,7 @@ import { remapAssetLoans, unlinkAssetLoan } from './list-rules.js';
           tip: "The loan's original term — not how many years you have left. If you've paid extra, the model works out the real remaining time from your current balance.",
           min: 0,
           max: 50,
+          limit: LOAN_TERM_LIMIT,
           step: 1,
           showIf: isFixedTermLoan,
         },

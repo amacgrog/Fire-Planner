@@ -789,6 +789,9 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `test_money_entry.js` (root Playwright, both planners, in `npm run test:ui`) — dollar boxes by real clicks, taps and keystrokes: a click or tap then
   typing replaces the amount, a second click or tap places the caret, `120k` / `1.5m`, commas, cents, paste, the caret in the middle of an amount, and the
   wizard's copy of a box (whose value reaches the sidebar field). `tests/unit/shared/money-text.test.js` (Vitest) holds the parser's cases.
+- `test_input_checks.js` (root Playwright, both planners, in `npm run test:ui`) — refused and empty boxes (a term of 360, an empty or early start age), their
+  notes, and importing a file: opened from the example card with Undo, added to the list later, repaired numbers listed, a bad file leaving the
+  example card. `tests/unit/shared/field-limits.test.js` (Vitest) holds `typedProblem`, `repairNumbers` and `readPlanFile`.
 - `test_input_rail.js` (root Playwright, both planners, above 820 px, in `npm run test:ui`; input rail PR 2; in `SHOW_ALL_OFF`,
   so it runs against the real section filter; it replaced `test_mobile_category_rail.js` with `test_phone_inputs.js`) — numbered
   checks 1-26: the rail's twelve buttons in order (the eleven sections, then Layout) with their ARIA and no leftover of the pills, tabs or collapse buttons; each

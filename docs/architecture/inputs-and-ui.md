@@ -39,6 +39,17 @@ Related: [lists.md](lists.md), [module-system.md](module-system.md), [test-inven
   dropped. Any new enum-like field needs a guard here (see the
   `filingStatus`/`tenure`/`province` pattern) or a bad value can silently
   corrupt the simulation.
+- **Limits of the number boxes** (`src/shared/core/inputs/field-limits.js`): `FIELD_LIMITS` holds the fields whose box refuses a value outside a range
+  (and refuses an empty box: an empty age or term is not 0); a field not listed there reads an empty box as 0, and the box then shows 0. A dollar box takes up to
+  `MONEY_MAX`. While a box holds a refused text the state keeps the prior value, and on `change` or blur the box shows that value again with a
+  note under it saying what was refused and why (`src/shared/ui/inputs/field-note.js`; the wizard's copy shows the same note through `copyNote`). Never clamp a typed value without that
+  note. A list spec's `limit` (the loans' `term`, `LOAN_TERM_LIMIT`) does the same for a row. `normalizeState` calls `repairNumbers` for a stored
+  plan: text that reads as a number or as dollars becomes it, a loan term in months its years, a number out of range the nearest limit, and
+  anything else the default; the caller's `problems` option collects `{ key, was, now }` for the note.
+- **Reading a plan file** (`src/shared/core/inputs/plan-file.js`, `readPlanFile`): the plans in it, or one sentence saying why it is not one (not JSON,
+  the other country's plan, no plan). In example mode a one-plan file opens as the plan, as one undo entry; otherwise the plans join the scenario
+  list and the note (`#planNote`, `src/shared/ui/plans/plan-note.js`) has an "Open it" button. A failed import leaves the example card and
+  the autosave gate alone: the file input is exempt from "any panel edit ends example mode".
 - The save migration (bond reserve Step 6, US): `normalizeState(raw, { save: true })` first runs `migrateSaveBondDefaults(raw)`
   (`src/us/core/inputs/bond-defaults-migration.js`), a shallow copy in which each bond reserve key the save lacks reads its value
   from before Step 6 (`PRE_STEP6_BOND`: `bondYears` 2, `bondGlideYears`, `bondDrawdownPct` and `bondCapPct` 0). A new plan, Reset and a test's `setState` patch read the new `defaults` instead: `bondYears` 4, `bondGlideYears` 5, `bondDrawdownPct` 10, `bondCapPct` 20 (`bondSizing` `'gross'`); the Retirement bonds tip opens with a sentence built from them (`insertBondDefaultsTip`, `bond-buy-buttons.js`). `bondYears` lacks

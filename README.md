@@ -120,6 +120,8 @@ keep separate data; use scenario export and import to move a plan between copies
 - The FIRE number, and the FI number for today's lifestyle under More results, are the year's ongoing costs over the withdrawal rate
   plus the mortgage and loans still owed (a payment that ends is not multiplied by 25), in the dollar view you choose. Income
   taxes, Social Security and pensions are not in them: the plan verdict is the full test.
+- A box that cannot use what you typed (a 360-year loan, a Social Security start age of 50, an empty age) keeps its last value and says so under
+  the box; the numbers in an imported or saved plan get the same checks, and a note lists each one that was changed.
 - Dollar boxes read what you type or paste: `$120,000.00`, `120k` and `1.5m` all work, and clicking or tapping a box selects the amount, so typing
   replaces it.
 - A year-by-year table (narrow age columns; the age stays in view as you scroll sideways, and a fade marks columns off the right edge; amounts are always in full, such as $10,731,204) and chart, in today's or future dollars, with CSV export and a printable report. The CSV (in the dollar
@@ -144,7 +146,8 @@ keep separate data; use scenario export and import to move a plan between copies
 - On a Tight or Short projection, up to four tested moves (retire later, for a partner still working; spend less; turn on a
   feature such as conversions, the withdrawal order, the meltdown, pension splitting or guardrails), fixing moves first, each
   with its measured result and a Try button that previews the change with Keep and Revert.
-- Named scenarios with a comparison table and overlay chart, plus JSON export and import.
+- Named scenarios with a comparison table and overlay chart, plus JSON export and import. On a first visit an imported plan opens at once,
+  with Undo; later it joins the scenario list, with a button to open it. A file that is not a plan says so.
 
 **Ease of use**
 - On a first visit, one card says the plan on screen is an example household (who they are, in one line), with "Enter your

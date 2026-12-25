@@ -195,7 +195,8 @@ future year (`loanStartsLater`: the engine never reads it, even at principal 0),
 both above 0 (it borrows, so the balance is not read). It is shown only for a buy this year with principal or term 0 (for a loan of a bought asset; it borrows nothing,
 and a death in year 0 then reads the balance), beside a warning
 (`Enter the amount to borrow and the term: ...`); an owned asset's loan with balance 0 warns "Enter its remaining balance: the loan runs
-from it."
+from it." A row with a balance but no principal or no term warns that no payment is counted; a term outside 1 to 50 years is refused with a note
+(`limit: LOAN_TERM_LIMIT` in the spec, see "Limits of the number boxes" in [inputs-and-ui.md](inputs-and-ui.md)).
 
 **Results.** The projection table has an "Other assets" column (`th[data-col="otherAssets"]`, no id, hidden unless a row has the key; set on
 every render) after Home equity. The CSV adds six columns only with an asset (so the 66-column export is unchanged otherwise): "Other
