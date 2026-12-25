@@ -24,7 +24,8 @@ nav li li a{display:block;padding:5px 8px 5px 16px;color:var(--ink);text-decorat
 nav li li a:hover{text-decoration:underline}
 nav a[aria-current]{font-weight:700;background:var(--card);box-shadow:inset 3px 0 0 var(--ink)}
 main{padding:32px 24px 64px 44px;background:var(--card);border-left:1px solid var(--line);min-height:calc(100vh - 60px)}
-article,#results,footer{max-width:43rem}
+article,#results,footer{max-width:43rem;overflow-wrap:anywhere}
+table{overflow-wrap:normal}
 .js article{display:none}.js article.on{display:block}
 html:not(.js) article+article{margin-top:4rem;border-top:3px solid var(--ink);padding-top:1rem}
 h1{font-size:2rem;line-height:1.15;margin:0 0 .5rem;letter-spacing:-.01em;text-wrap:balance}

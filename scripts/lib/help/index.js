@@ -256,13 +256,16 @@ async function buildHelp({ check = false } = {}) {
     }).join('')}`,
     'source-list': (a) => {
       const kinds = [...new Set(sources.map((s) => s.group))];
-      const out = kinds.map((k) => `<h2 id="sources/${slug(k)}">${escapeHtml(k)}</h2><dl class="terms">${sources.filter((s) => s.group === k).map((s) => `<dt id="sources/${s.id}">${s.url ? `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.title)}</a>` : escapeHtml(s.title)}</dt><dd><p>Used for: ${escapeHtml(s.used)}</p><p class="seen">${escapeHtml(SEEN[s.seen] ?? '')}${s.when ? `, ${escapeHtml(s.when)}` : ''}. ${linkState(s)}</p></dd>`).join('')}</dl>`);
-      const states = Object.entries(us.STATE_RULES).map(([code, r]) => [`<a href="#state-${code}">${escapeHtml(r.name)}</a>`, r.source ? `<a href="${escapeHtml(r.source)}" target="_blank" rel="noopener">${escapeHtml(new URL(r.source).hostname.replace(/^www\./, ''))}</a>` : 'none recorded', escapeHtml(r.sourceKind ?? '–'), String(r.asOf ?? '–')]);
-      const provinces = Object.entries(canada.PROVINCE_RULES).map(([, r]) => [escapeHtml(r.name), r.source ? `<a href="${escapeHtml(r.source)}" target="_blank" rel="noopener">${escapeHtml(new URL(r.source).hostname.replace(/^www\./, ''))}</a>` : 'none recorded', escapeHtml(r.sourceKind ?? '–'), String(r.asOf ?? '–')]);
-      return `${out.join('')}<h2 id="sources/states">State income tax</h2><p>One main source per state, from the planner's rule table. “Primary” means the state's own page or form; “secondary” means the figures came through someone else's summary of it.</p>${table(['State', 'Source', 'Kind', 'As of'], states)}<h2 id="sources/provinces">Provincial income tax (Canada)</h2>${table(['Province', 'Source', 'Kind', 'As of'], provinces)}`;
+      const out = kinds.map((k) => `<h2 id="sources/${slug(k)}">${escapeHtml(k)}</h2><dl class="terms">${sources.filter((s) => s.group === k).map((s) => `<dt id="sources/${s.id}">${s.url ? `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.title)}</a>` : escapeHtml(s.title)}</dt><dd><p>Used for: ${escapeHtml(s.used)}</p><p class="seen">${['arithmetic', 'planner-rule'].includes(s.id) ? 'No outside source needed' : escapeHtml(SEEN[s.seen] ?? '')}${s.when ? `, ${escapeHtml(s.when)}` : ''}. ${linkState(s)}</p></dd>`).join('')}</dl>`);
+      const states = Object.entries(us.STATE_RULES).map(([code, r]) => [`<a href="#state-${code}">${escapeHtml(r.name)}</a>`, r.source ? `<a href="${escapeHtml(r.source)}" target="_blank" rel="noopener">${escapeHtml(new URL(r.source).hostname.replace(/^www\./, ''))}</a>` : 'none recorded', escapeHtml(r.sourceKind ?? '–'), String(r.asOf ?? '–'), r.source ? visited(r.source) : '–']);
+      const provinces = Object.entries(canada.PROVINCE_RULES).map(([, r]) => [escapeHtml(r.name), r.source ? `<a href="${escapeHtml(r.source)}" target="_blank" rel="noopener">${escapeHtml(new URL(r.source).hostname.replace(/^www\./, ''))}</a>` : 'none recorded', escapeHtml(r.sourceKind ?? '–'), String(r.asOf ?? '–'), r.source ? visited(r.source) : '–']);
+      return `${out.join('')}<h2 id="sources/states">State income tax</h2><p>One main source per state, from the planner's rule table. “Primary” means the state's own page or form; “secondary” means the figures came through someone else's summary of it.</p>${table(['State', 'Source', 'Kind', 'As of', 'Link'], states)}<h2 id="sources/provinces">Provincial income tax (Canada)</h2>${table(['Province', 'Source', 'Kind', 'As of', 'Link'], provinces)}`;
     },
   };
-  const linkState = (s) => (!s.url ? 'No link recorded.' : s.link === 'ok' ? `The link opened when tried on ${escapeHtml(s.tried)}.` : s.link === 'refused' ? `Link not checked: the site refused an automated visit on ${escapeHtml(s.tried)}.` : 'Link not checked yet.');
+  const visits = JSON.parse(read(path.join(HELP, 'links.json')));
+  const VISIT = { ok: 'opened', refused: 'the site refused an automated visit', unreachable: "couldn't be tried from the project's network", gone: 'page not found' };
+  const visited = (url) => VISIT[visits.links[url.split('#')[0]]] ?? 'not tried yet';
+  const linkState = (s) => (s.url ? `Link on ${visits.tried}: ${visited(s.url)}.` : ['arithmetic', 'planner-rule'].includes(s.id) ? '' : 'No link recorded.');
   const isTiny = (r) => Math.abs(r.difference) < 0.005;
   const diffText = (r) => (typeof r.hand === 'string' ? (r.hand === r.planner ? 'none' : 'differs') : isTiny(r) ? 'none' : show(r.difference, r.unit));
   const calcText = (c) => c.replace(/\d{4,}(\.\d+)?/g, (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 6 })).replace(/\*/g, '×').replace(/ - /g, ' − ').replace(/ \/ /g, ' ÷ ');
@@ -285,7 +288,7 @@ async function buildHelp({ check = false } = {}) {
   for (const id of plans.byId.keys()) if (!used.plans.has(id)) problems.push(`the example plan ${id} is on no page`);
   for (const f of formulas) if (formulas.filter((x) => x.page === f.page && x.id === f.id).length > 1) problems.push(`${f.page}: two formulas are called ${f.id}`);
 
-  const model = { pages: order, contents, gaps, formulas, covers, links, glossary, sources, reg, groups, problems: [...new Set(problems)], controls: { us: markup.controls(pageUs), canada: markup.controls(pageCa) }, info };
+  const model = { pages: order, contents, gaps, formulas, covers, links, glossary, sources, reg, groups, problems: [...new Set(problems)], controls: { us: markup.controls(pageUs), canada: markup.controls(pageCa) }, dyn: { us: us.DYN, canada: canada.DYN }, info };
   return { model, html: assemble(model) };
 }
 

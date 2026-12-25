@@ -1,5 +1,6 @@
 // The input rail: which section is open, the section filter and the rail's buttons
 
+import { syncPanelHelp } from '../layout/help-links.js';
 import { layoutPrefs, saveLayoutPrefs } from '../layout/layout-prefs.js';
 import { syncPanelMaxHeight } from '../layout/layout-metrics.js';
 
@@ -60,7 +61,10 @@ import { syncPanelMaxHeight } from '../layout/layout-metrics.js';
     const panel = document.getElementById('inputPanel');
     if (panel) panel.dataset.open = openSection ?? '';
     const title = document.getElementById('panelSectionTitle');
-    if (title && openSection) title.textContent = sectionLabel(openSection);
+    if (title && openSection) {
+      title.textContent = sectionLabel(openSection);
+      syncPanelHelp(openSection, sectionLabel(openSection));
+    }
     document.getElementById('workspace')?.classList.toggle('panel-closed', openSection === null);
   }
   // Opens a section (null closes the panel; an empty section opens Profile instead). `openLone`: a rail click, a tile tap,

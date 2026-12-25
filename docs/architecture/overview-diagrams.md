@@ -23,9 +23,11 @@ flowchart TB
   BUILD["npm run build<br/>esbuild, one bundle<br/>per country"]
   BUILD --> PUS["dist/<br/>Planner_US.html"]
   BUILD --> PIDX["dist/<br/>index.html"]
+  BUILD --> PHLP["dist/<br/>Help.html"]
   BUILD --> PCA["dist/<br/>Planner_Canada.html"]
   PUS --> BROWSER
   PIDX --> BROWSER
+  PHLP --> BROWSER
   PCA --> BROWSER
   BROWSER(["Browser: open the file<br/>no server, no network"])
   BUILD --> CI["CI: npm test<br/>+ UI scripts"]

@@ -39,11 +39,11 @@ They are part of your total return, not extra. They are taxed in the year they a
 ::: example id="dividends" /
 :::
 
-::: formula id="niit" title="Net investment income tax" source="irc-1" row="Federal tax, wider (children, self-employment, all filing setups, to $2M), minimum tax included" gap="The section of the law for this tax (26 U.S.C. 1411) has no entry in the list of sources. Someone should read it and link it." who="session"
+::: formula id="niit" title="Net investment income tax" source="irc-1411" row="Federal tax, wider (children, self-employment, all filing setups, to $2M), minimum tax included"
 ```
 tax = 3.8% × the smaller of: investment income, and MAGI − start
 ```
-**Start** is $250,000 for a couple and $200,000 for a single person. These amounts don't rise with inflation.
+**Start** is {{niit.joint}} for a couple and {{niit.single}} for a single person. These amounts don't rise with inflation.
 
 ::: example id="niit" /
 :::

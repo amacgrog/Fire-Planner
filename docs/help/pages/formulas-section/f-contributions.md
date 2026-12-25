@@ -12,7 +12,7 @@ employer = match % × pay + profit sharing % × pay
 ```
 ::: table name="limits" /
 
-The limits rise with inflation. Your sliders are a share **of the limit**, not of your pay. If you earned over $150,000 at the job, catch-up money must be Roth. The planner looks at this year's pay for that; the law looks at last year's.
+The limits rise with inflation. Your sliders are a share **of the limit**, not of your pay. If you earned over {{limit.rothcatchup}} at the job (in {{year}}), catch-up money must be Roth. The planner looks at this year's pay for that; the law looks at last year's.
 
 ::: example id="limits" /
 :::

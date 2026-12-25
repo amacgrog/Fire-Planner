@@ -2,6 +2,7 @@
 title: When something looks wrong
 summary: Common surprises and what is behind them.
 related: reading-results trust save-print-undo
+covers: helpToastClose
 ---
 ### The verdict changed and I don't know why
 Open the arrow beside **Undo**. It lists your last changes. Go back one at a time.

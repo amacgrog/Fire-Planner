@@ -26,7 +26,7 @@ Federal credits that are left out for similar reasons: the earned income credit,
 
 The planner uses one state for the whole plan. To compare two states, save the plan as a [scenario](scenarios), change the state and compare. Remember that housing, property tax and insurance change as well.
 
-::: notchecked id="state-pages" who="person" what="Many state websites refuse automated visits, so some rules rest on excerpts or on someone else's summary. A person with a browser should open those pages and compare the amounts."
+::: notchecked id="state-pages" who="person" what="The AI sessions couldn't open many state websites, so some rules rest on excerpts or on someone else's summary. A person with a browser should open those pages and compare the amounts."
 :::
 
 ## Pick your state

@@ -46,7 +46,7 @@ const GROUPS = [
       'survivor_symmetry', 'survivor_salary', 'account_inputs', 'income_streams', 'stream_contributions', 'se_health', 'lump_income',
       'inherited_accounts', 'penalty_status', 'rule55_per_partner', 'roth_accounts', 'traditional_penalty',
       'penalty_aware_withdrawals', 'sepp_per_account', 'child_dependents', 'filing_status', 'child_credits', 'snapshot',
-      'field_registry', 'legacy_state',
+      'field_registry', 'legacy_state', 'help_content', 'help_page',
     ].map((t) => node(`tests/${t}.js`)),
   },
   { name: 'snapshot_ui', alone: true, steps: [node('tests/snapshot_ui.js')] },

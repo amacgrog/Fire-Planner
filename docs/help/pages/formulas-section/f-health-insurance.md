@@ -10,7 +10,7 @@ ratio = MAGI ÷ poverty line for your household
 you pay = MAGI × the percentage for that ratio, at most the full premium
 credit = premium − what you pay
 ```
-**MAGI** here counts all of your Social Security, taxed or not. The credit for {{year}} is based on the poverty line of the year before: $15,650 for one person and $5,500 for each further one. Alaska and Hawaii have higher lines.
+**MAGI** here counts all of your Social Security, taxed or not. The credit for {{year}} is based on the poverty line of the year before: {{fpl.1}} for one person and {{fpl.next}} for each further one. Alaska and Hawaii have higher lines.
 
 ::: table name="aca" /
 
