@@ -105,7 +105,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `tests/npm_test.js [--jobs N] [--list]` — `npm test` itself (2026-12-04; it replaced the `&&` chain in `package.json`, same 88
   steps in the same order): the build, then five groups one after another, and a failed group stops the run once all of its steps
   have finished: `build`, `guards` (the generator checks, the module-map check and the structural guards, `assemble_html` through
-  `src_paths`), `vitest` (alone: it keeps every core busy), `checks` (`golden` through `legacy_state`) and `snapshot_ui` (alone: 8 pages
+  `src_paths`), `vitest` (alone: it keeps every core busy), `checks` (`golden` through `help_page`) and `snapshot_ui` (alone: 8 pages
   of its own and wall-clock waits). A pool group runs N steps at a time (default half the logical CPUs, at most 4; `--jobs 1` is the
   old one-at-a-time order) and prints each step's whole output when it ends, then the slowest five. While a pool runs more than one
   step it sets `FIRE_TEST_WORKERS=2` for the page-pool guards. A new check is added to its group's list in `tests/npm_test.js`, not
@@ -319,6 +319,10 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   (Playwright, `npm run test:ui`) covers the income-type buttons and the stream `self` kind in the UI.
 - `tests/field_registry.js` — guards the field registry (see `FIELDS`): every
   sidebar control registered, every entry resolvable, MCP schema == registry.
+- `tests/help_content.js` (plain Node; reads `docs/help/`, `src/` and `dist/Help.html`): the help has no dead link, unknown label, stale
+  worked example or untrue claim, and every input, control, result card and abbreviation of the planners has its place in it
+  ([help.md](help.md)). `tests/help_page.js` (Playwright, `file://`): every page at 390 and 1280 px, light and dark, the search, the
+  contents list, no network. `test_help.js` (root, both planners): the Help links, the note for a missing file, the ⋯ menu.
 - `tests/legacy_state.js` — a corpus of old/partial/invalid saved states whose
   `normalizeState()` result is pinned (`tests/snapshots/legacy_state.json`); run it
   when touching `normalizeState`, `normalizeLists`, or an enum guard. Four "ss couple start" cases (the couple survivor start key: '64' loads 64, '59', 'abc' and 70 load null) and the "empty" default are asserted beyond the hash too. Two more cases are asserted beyond the hash (Batch 5 step 5):

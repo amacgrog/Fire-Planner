@@ -1,0 +1,41 @@
+---
+title: How far can you trust the numbers?
+summary: What is solid, what is an estimate, and what nobody has checked.
+related: checks not-checked not-modeled markets
+---
+**In short:** the yearly arithmetic and ordinary US federal tax are well checked. State tax is an estimate. Nobody has checked the Canadian planner against outside software. And no planner can know what markets, laws or your health will do.
+
+## Who did the checking
+
+The planner was written by an AI. AI sessions also did the checks. Some of them compared the planner with programs that other people wrote. Others were a second calculation made by the same kind of AI, which can share the first one's misunderstandings. **This is not an independent audit, and no tax professional has reviewed it.**
+
+## What you can rely on more
+
+- **Money adds up.** In about 348,000 years of random households, no dollar appeared or vanished.
+- **Federal income tax for {{year}}.** In 1,224 ordinary households, all came within $1 of two outside tax programs. In a harder set of 3,480, all but 14 came within $1 of at least one of them.
+- **Simple whole plans.** For eleven households in Texas, two other planners ended close to this one, apart from differences whose cause is known.
+
+## What is an estimate
+
+- **State tax.** Against one outside program, 61% of 960 test households came within $5, 77% within $100, and 92% within $500. It is [simplified on purpose](state-tax).
+- **Later years.** The planner takes today's law and raises it with inflation. Congress and the states will change it.
+- **Your inputs.** Spending and the investment return matter far more than any tax detail. Try a return one point lower and see.
+
+## Small errors we know about
+
+These are open. They were left because they are small or rare.
+
+- **California:** the planner starts from the state's 2025 amounts. In the cases tried, tax came out $13 to $264 a year too high.
+- **Selling from a very large brokerage account:** the taxed part of a sale is measured after the year's growth. In one test with $3.5 million, tax was $230 to $630 a year too high.
+- **Gains above $1.2 million in one year, with a mortgage:** two of 3,480 households came out $1,686 to $2,380 too high.
+- **Health premiums:** the yearly cost after the credit can be about $20 higher than on the tax form, which rounds.
+- **Unusual child credit cases:** four of 3,480 households were off by up to $344. The two outside programs disagree with each other there too.
+
+## How to check it yourself
+
+1. Compare the first year with your last tax return. Similar income should give a similar tax.
+2. Open the year-by-year table and pick one year. Add up income and withdrawals, then spending and tax. They should match.
+3. Follow a [worked example](formulas) with a calculator.
+4. Enter the same plan in another planner. If the answers differ a lot, look for the input that explains it.
+
+If you find an error, please [report it](https://github.com/amacgrog/Fire-Planner/issues). Never post your real financial details there: that page is public.

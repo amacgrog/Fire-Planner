@@ -1,0 +1,67 @@
+# The help (`Help.html`)
+
+One self-contained file beside the planners, built by `npm run build` from `docs/help/` by `scripts/lib/help/`. It works from `file://`
+with no network. The planners only link to it: about 1 KB each. Related: [inputs-and-ui.md](inputs-and-ui.md),
+[test-inventory.md](test-inventory.md), `docs/validation/README.md`.
+
+## Where things are
+
+- `docs/help/contents.json`: the sections and the order of the pages. `docs/help/pages/<section>/<id>.md`: one file per page; the id is
+  its link (`Help.html#cliff-plan`), so never rename one that is linked from outside.
+- `docs/help/glossary.md`: `### TERM = Full name`, the text, `see: page, glossary/term`.
+- `docs/help/examples/*.js`: the worked examples. `examples/plans.js`: the example plans of the strategy pages.
+- `docs/help/sources.json`, `links.json` (what happened when each link was opened: `node scripts/check-help-links.js`, by hand, after a
+  build), `register.json` (a plain-language text for each row of the register of checks).
+- `docs/help/assets/`: the frame, the styles and the browser script. Colours, fonts, the brand name and icon come from
+  `src/shared/styles/styles.css` and `src/us/index.html`, so the help follows a change of look.
+- `scripts/lib/help/`: `index.js` (blocks, links, the page), `markdown.js`, `markup.js` (reads the inputs and labels from the planners'
+  markup), `engine.js` (bundles the engine for Node, with a few private tables), `figures.js`, `examples.js`, `plans.js`, `states.js`,
+  `register.js`, `abbreviations.js`.
+
+## Writing a page
+
+Front matter: `title`, `summary`, `related`, and `covers` (ids of inputs, controls and cards the page explains) with `coversCanada`.
+
+- `[text](page)`, `[text](page/anchor)`, `[text](term:ltc)`. `[[Label]]` quotes a label of the planner; the build checks that it exists.
+- `{{name}}` inserts a figure from the rule tables (`figures.js`). A dollar amount of a law that changes by the year is never typed in a
+  page. Amounts fixed by law, and made-up amounts in an example, may be.
+- Blocks start with `::: name` and end with `:::`, or fit on one line that ends in ` /`: `inputs group="…"` (every input of a group with
+  the planner's own explanation), `note`, `fits`, `table name="…"`, `plan id="…"`, `example id="…"`, `state-list`, `register`,
+  `planner-list heading="…"` (a list of the method card, word for word), `formula-list`, `gap-list`, `source-list`.
+- `::: notchecked id what who` marks a gap, `who` being `person`, `session` or `either`. The page "Not checked yet" collects them.
+- `::: formula id title source` needs a source and either `row` (the register's row that checked it) or `gap` and `who`. Both may be given.
+
+## Worked examples
+
+`{ id, title, given, steps, results }`. Each step's `calc` is plain arithmetic that the build recomputes. `hand` is worked out from the
+stated rule. **Never copy it from the planner.** `planner(e)` runs the engine. The build compares them to half a cent (or the stated
+`tolerance`). After a tax-year refresh the examples fail until someone works them out again: that is their purpose. `RULE_YEAR` in
+`engine.js` is the year of the tables; the refresh changes it.
+
+An example plan (`plans.js`) has variants, rows and `claims`: a sentence with a test, so a sentence about a result can't become untrue.
+
+## The checks
+
+- `tests/help_content.js` (plain Node): dead links, unknown labels, examples, claims, register rows without a text, inputs, controls and
+  cards on no page, abbreviations without a glossary entry, anything loaded from outside, and a stale `dist/Help.html`.
+- `tests/help_page.js` (Playwright, `file://`): every page at 390 and 1280 px, light and dark, the search, the contents list.
+- `test_help.js` (root): the planners' and the landing page's links.
+
+A change to `docs/validation/README.md` needs the matching text in `register.json`. A claim about checking names a row of that register.
+
+## The links from the planners
+
+`#helpBtn` in the top bar (in the ⋯ menu on the phone), `#panelHelpLink` in the input panel's heading (`src/shared/ui/layout/help-links.js`
+maps each section to a page), two links in the US method card, and one on the landing page. A planner opened as a file can't see whether
+`Help.html` lies beside it, so a click there also shows a note with the online address (`#helpToast`). On the web there is no note.
+
+## The figures typed by hand: `starting-bonds.md`
+
+The table of `docs/help/pages/validation/starting-bonds.md` is a measurement, not generated at build time (about 25 s per set on four
+processes). Run it again, and update the page's version and date, when the engine's bond, draw or history code changes:
+
+`node tests/history_draw_scan.mjs [--set income] --jobs 4 --plain-only --timing mid --keys 0g0,2g0,2g5t10-c20,3g5t10-c20,4g5t10-c20,5g5t10-c20,4g0t10-c20 --json OUT`
+
+Money ran out = the sum of `n - survived` over the 48 households. Leave out `--std-mc`: since V295 its own copy of the history loop
+(`earlyHistory` in the scan) still turns balances into today's dollars the old way, and the scan stops on its cross-check with
+`historyOutcomeSteps`. The other countries' figures behind the choice are in `docs/reference.md`, "Bond reserve Step 6 (PR 1)" (V242, not rerun).

@@ -1,0 +1,21 @@
+---
+title: What has been checked
+summary: Every check on record, what it was compared with, the result, and where it is weak.
+related: trust not-checked sources formulas
+---
+This is the project's own record, in plain words. The checks were run by AI sessions.
+
+**How strong is each kind of check?**
+
+- **Official example or trained person.** The strongest. No check on this list reaches it as a whole.
+- **Outside program or data.** Made by other people, so it can show a rule we misread.
+- **Second calculation.** Written for the check by the same kind of AI. It finds slips. It does not find a misunderstanding that both share.
+- **The planner's own tests.** They run at every change and catch accidents.
+
+A version such as V298 is the planner that the check ran on. The number at the top of the planner tells you which one you have.
+
+::: register /
+
+## Still to do
+
+::: register-todo /
