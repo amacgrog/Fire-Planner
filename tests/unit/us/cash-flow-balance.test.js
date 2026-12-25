@@ -228,7 +228,8 @@ itBoth('oneTime: a tax-free one-time income is credited to cash', async (on) => 
 itBoth('bucket: the reserve household on one historical path from a down year', async (on) => {
   const S = await setup(on, RESERVE);
   const { HIST } = await S.w.load('shared/core/projection/historical-data.js');
-  const i = HIST.findIndex((h) => h[0] === 1973);
+  // 1981 (1973 until V285: the rent now follows the start year's own inflation, and from 1973 the pension no longer covers it)
+  const i = HIST.findIndex((h) => h[0] === 1981);
   const rows = S.e.simulateHistoricalRaw((y) => HIST[i + y]).rows;
   balance('bucket', rows, S.cashFlowParts);
   feature(on, 'bucket: a draw in a down year', rows.some((r, y) => HIST[i + y][1] < 0 && r.taxableWithdrawn + r.traditionalWithdrawn + r.rothWithdrawn + r.cashWithdrawn > 0));

@@ -203,8 +203,8 @@ const edit = (page, spending) => page.evaluate((v) => {
     await context.close();
   }
 
-  // Seed 300157: the polish finds a plan and market history refuses it. Seed 300154: nothing better.
-  for (const [n, outcome, line] of [[300157, 'history', REFUSED], [300154, 'none', NOTHING]]) {
+  // Seed 300124: the polish finds a plan and market history refuses it. Seed 300154: nothing better.
+  for (const [n, outcome, line] of [[300124, 'history', REFUSED], [300154, 'none', NOTHING]]) {
     const { context, page } = await openHousehold(browser, seed(n));
     const plain = await page.evaluate(() => window.__test_optimizePlan('endValue')),
       before = await card(page);
@@ -216,9 +216,9 @@ const edit = (page, spending) => page.evaluate((v) => {
     await context.close();
   }
 
-  // Seed 300026: an applied plan made with another bracket stays in use with conversions turned off; the plan found names neither.
+  // Seed 300033: an applied plan made with another bracket stays in use with conversions turned off; the plan found names neither.
   {
-    const { context, page } = await openHousehold(browser, seed(300026));
+    const { context, page } = await openHousehold(browser, seed(300033));
     await page.evaluate(() => (window.__test_optimizePlan('endValue'), window.__test_applyStoredPlan()));
     const sp = await stored(page);
     ok('the applied plan has another bracket', !!sp && sp.plan.bracket !== sp.plan.bracketFrom, sp);

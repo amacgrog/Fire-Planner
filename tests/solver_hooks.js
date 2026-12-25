@@ -64,9 +64,10 @@ const taxCall = (page, patch, fn, args) =>
   // IRMAA from 63 (retired), single tiers; senior-deduction phase-out start at 65 through 2028.
   assert.deepStrictEqual(magis(await call({ acaEnabled: false }, 'magiThresholds', ctx({ age: 63, acaEligibleA: false }))), [109000, 137000, 171000, 205000, 500000]);
   assert.deepStrictEqual(magis(await call({ acaEnabled: false }, 'magiThresholds', ctx({ age: 66, acaEligibleA: false }))), [75000, 109000, 137000, 171000, 205000, 500000]);
-  // 13.7 A: the IRMAA lines sit on the tiers of the year the surcharge is charged (c.irmaaGrowth, default 1).
-  assert.deepStrictEqual(magis(await call({ acaEnabled: false }, 'magiThresholds', ctx({ age: 63, acaEligibleA: false, irmaaGrowth: 1.05 }))), [114450, 143850, 179550, 215250, 525000]);
-  assert.deepStrictEqual(magis(await call({ acaEnabled: false }, 'magiThresholds', ctx({ age: 66, acaEligibleA: false, irmaaGrowth: 1.05 }))), [75000, 114450, 143850, 179550, 215250, 525000]);
+  // 13.7 A: the IRMAA lines sit on the tiers of the year the surcharge is charged (c.irmaaGrowth, default 1). The top line is
+  // held through 2027, so seen from 2026 it grows one of the two years: 500,000 x sqrt(1.05) = 512,347.54.
+  assert.deepStrictEqual(magis(await call({ acaEnabled: false }, 'magiThresholds', ctx({ age: 63, acaEligibleA: false, irmaaGrowth: 1.05 }))), [114450, 143850, 179550, 215250, 512347.54]);
+  assert.deepStrictEqual(magis(await call({ acaEnabled: false }, 'magiThresholds', ctx({ age: 66, acaEligibleA: false, irmaaGrowth: 1.05 }))), [75000, 114450, 143850, 179550, 215250, 512347.54]);
   const twoIr = { twoReturns: true, singlePerson: false, age: 66, ageB: 66, acaEligibleA: false, preMagi: 100000, preMagiA: 40000, preMagiB: 60000, profile: { ownerShareA: 0.5 } };
   const grown = magis(await call({ acaEnabled: false }, 'magiThresholds', ctx({ ...twoIr, irmaaGrowth: 1.05 })));
   assert(grown.includes(208900) && grown.includes(248900), `two-return growth: ${JSON.stringify(grown)}`);

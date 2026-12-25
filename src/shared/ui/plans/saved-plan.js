@@ -5,6 +5,7 @@ import { checkStateWrites, onHistoryChange, swapState } from '../../core/edits.j
 import { compact } from '../../core/format/numbers.js';
 import { RESET_LABEL } from './reset-plan.js';
 import { scenarioSnapshot } from './market-scenario-snapshot.js';
+import { showPlanNote } from './plan-note.js';
 import { movePreview } from './move-preview-snapshot.js';
 import { legacyStorageKey, storage, storageKey } from './storage.js';
 import { syncPanelMaxHeight } from '../layout/layout-metrics.js';
@@ -15,6 +16,8 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
   // nothing "first-run" about a returning visitor whose numbers just
   // loaded back in).
   export let hadSavedState = false;
+  // What the saved plan held that could not be read (normalizeState's `problems`), said once the page is wired (wireFirstRunBanner).
+  const bootProblems = [];
   // Whether it's OK to actually persist `state` yet. Starts equal to
   // `hadSavedState` (a returning visitor's data is already "personalized")
   // and flips to true the moment `dismissFirstRunBanner()` runs for real —
@@ -56,7 +59,7 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
       storage?.removeItem(legacyStorageKey);
       const saved = JSON.parse(storage?.getItem(storageKey) || 'null');
       if (saved?.state) {
-        const loaded = normalizeState(saved.state, { save: true, plan: 'boot' });
+        const loaded = normalizeState(saved.state, { save: true, plan: 'boot', problems: bootProblems });
         // A hand-edited or old save never opens in a market scenario.
         delete loaded.marketScenario;
         swapState(loaded);
@@ -78,17 +81,18 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
     return `: a couple aged ${s.ageA} and ${s.ageB} earning ${earn}, ${spend}, ${retire}`;
   }
   // The panel's first input or change of a plan field ends example mode; the panel's header (the search box) and the Layout
-  // list (a layout choice, not the plan) are not plan fields, so typing or choosing there does not (it would lift the autosave
+  // list (a layout choice, not the plan) and the import's file input (which may hold no plan) are not plan fields, so typing or choosing there does not (it would lift the autosave
   // gate and save the untouched example). Not `once`: a search keystroke must not spend the listener. It removes itself on the
   // first event that counts.
   function endExampleOnPanelEdit(e) {
-    if (e.target?.closest?.('.panel-title, .field-search-wrap, #layoutList')) return;
+    if (e.target?.closest?.('.panel-title, .field-search-wrap, #layoutList, #importScenarioInput')) return;
     const panel = document.querySelector('.panel');
     panel.removeEventListener('input', endExampleOnPanelEdit, { capture: true });
     panel.removeEventListener('change', endExampleOnPanelEdit, { capture: true });
     dismissFirstRunBanner();
   }
   export function wireFirstRunBanner() {
+    if (bootProblems.length) showPlanNote('Part of the plan saved in this browser could not be read.', { problems: bootProblems });
     if (!hasPersonalizedData) {
       document.getElementById('workspace').classList.add('example-mode');
       const who = document.getElementById('firstRunWho');

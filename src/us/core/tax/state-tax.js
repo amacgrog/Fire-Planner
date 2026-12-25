@@ -45,8 +45,11 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       fRe = rule.idx.retirementExclusionIndexed ? (by.re > cy ? base / taxIndexFactor(ctx, by.re - cy) : base) : 1,
       colKey = rule.statusAs[filing] || 'single',
       col = rule.cols[colKey],
-      ordinaryNonSS = Math.max(0, sources.wages + sources.pension + sources.retirement),
-      gains = Math.max(0, sources.gains),
+      // The qualified dividends inside the gains, where the state's break is for capital gains only (base.gainsOnly).
+      dividends = rule.gainsOnly && sources.qualifiedDividends > 0 ? Math.min(sources.qualifiedDividends, Math.max(0, sources.gains)) : 0,
+      ordinary0 = Math.max(0, sources.wages + sources.pension + sources.retirement),
+      ordinaryNonSS = dividends > 0 ? ordinary0 + dividends : ordinary0,
+      gains = dividends > 0 ? sources.gains - dividends : Math.max(0, sources.gains),
       taxableSS = Math.max(0, sources.taxableSS);
     let includedGains = gains * rule.gainsIncluded;
     if (rule.gainsDeduction > 0) includedGains = Math.max(0, includedGains - rule.gainsDeduction * fSd);
@@ -93,6 +96,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         ssSubtraction = ssSplit[0] + ssSplit[1];
       }
     }
+    // The federal AGI, for a test that reads it (`measure: 'federal'`): every gain, dividend and taxable benefit.
+    const fedAgi = rule.readsFederalAgi ? federalMagi(start, sources, rule, rule.ordinary ? includedGains + dividends : includedGains) : 0;
     // Each filer's own Social Security subtraction, for a retirement cap it shares (the household's, in
     // proportion to the taxable benefits).
     if (ssSplit === null && rule.needsSsSplit && ssSubtraction > 0 && taxableSS > 0)
@@ -107,7 +112,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     // The federal income tax paid (one lagged pass, see taxFor), as a subtraction from the state AGI.
     let federalAllowance = 0;
     if (rule.lagged !== null) {
-      federalAllowance = stateFederalTaxAllowance(rule.lagged, colKey, agi, sources.federalTax || 0, fSd, fCt);
+      federalAllowance = stateFederalTaxAllowance(rule.lagged, colKey, rule.laggedMeasure === 2 ? fedAgi : rule.laggedMeasure === 1 ? start : agi, sources.federalTax || 0, fSd, fCt);
       if (rule.lagged.placement === 'subtraction') agi -= federalAllowance;
     }
     let exemption = col.exemption * fEx;
@@ -120,6 +125,9 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     // A cutoff (Ohio from 2026, R.C. 5747.025): no exemption, the filers' or the dependents', once the state AGI reaches `below`.
     const noExemptions = rule.exemptionCutoff !== null && agi >= rule.exemptionCutoff[colKey] * fCt;
     if (noExemptions) exemption = 0;
+    // Steps of a share (Maryland): every exemption, the filers' and the dependents', keeps the table's share at this federal AGI.
+    const exemptionShare = rule.exemptionShare === null ? 1 : stateStepValue(rule.exemptionShare[colKey], fedAgi, false, fCt);
+    if (exemptionShare !== 1) exemption *= exemptionShare;
     // A straight-line exemption (New Mexico): each exemption (the filers' and `dependent` per qualifying child) loses `rate` dollars per
     // dollar of federal AGI over the start, none left at `full`.
     if (rule.exemptionLinear) {
@@ -133,24 +141,24 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     if (rule.conformStd) {
       const ages = sources.ages || NO_AGES;
       deduction = standardDeduction(ctx, filing, yearIndex, rule.conformAge ? ages : NO_AGES);
-      if (rule.conformSenior) deduction += seniorDeduction(ctx, filing, yearIndex, ages, federalMagi(start, sources, rule, includedGains));
+      if (rule.conformSenior) deduction += seniorDeduction(ctx, filing, yearIndex, ages, federalMagi(start, sources, rule, rule.ordinary ? includedGains + dividends : includedGains));
     } else {
       deduction = col.standard * fSd;
-      if (rule.stdPhase) deduction = statePhasedDeduction(rule.stdPhase, colKey, deduction, agi, fSd, fCt);
+      if (rule.stdPhase) deduction = statePhasedDeduction(rule.stdPhase, colKey, deduction, rule.stdPhase.measure === 'federal' ? fedAgi : agi, fSd, fCt);
       // The state's own deduction plus the federal 65+ add-on and the senior deduction (DC 2026-2029, D.C. Code 47-1801.04(4)(A)(v)
       // and 47-1803.04); a row that sets neither flag skips this.
       if (rule.conformAge || rule.conformSenior) {
         const ages = sources.ages || NO_AGES;
         if (rule.conformAge) deduction += ageAdditionalDeduction(ctx, filing, yearIndex, ages);
-        if (rule.conformSenior) deduction += seniorDeduction(ctx, filing, yearIndex, ages, federalMagi(start, sources, rule, includedGains));
+        if (rule.conformSenior) deduction += seniorDeduction(ctx, filing, yearIndex, ages, federalMagi(start, sources, rule, rule.ordinary ? includedGains + dividends : includedGains));
       }
     }
-    if (federalAllowance > deduction && rule.lagged.placement === 'itemized') deduction = federalAllowance;
+    if (federalAllowance > 0 && rule.lagged.placement === 'deduction') deduction += federalAllowance;
     // Gains with their own flat rate leave the bracketed base (the ordinary deduction does not offset them).
     const separateGains = rule.gainsRate === null && rule.gainsRates === null ? 0 : Math.min(includedGains, Math.max(0, agi));
     let taxable = agi - separateGains - deduction - exemption;
     if (rule.dependentExemption && !noExemptions)
-      taxable -= Math.max(0, countQualifyingChildren(sources.dependents || NO_DEPENDENTS) - rule.dependentSkip) * rule.dependentExemption * fEx;
+      taxable -= Math.max(0, countQualifyingChildren(sources.dependents || NO_DEPENDENTS) - rule.dependentSkip) * rule.dependentExemption * fEx * exemptionShare;
     else if (rule.dependentTiers && !noExemptions) {
       const kids = countQualifyingChildren(sources.dependents || NO_DEPENDENTS);
       if (kids) taxable -= kids * stateStepValue(rule.dependentTiers[colKey], agi, false, fCt) * fEx;
@@ -158,7 +166,10 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     if (rule.seniorExemption) {
       const se = rule.seniorExemption,
         seniors = countAtLeast(sources.ages || NO_AGES, se.age);
-      if (seniors) {
+      if (seniors && se.phaseOut && se.phaseOut.perReturn === true) {
+        // One amount for the return, the filers' amounts together, reduced once (Virginia).
+        taxable -= Math.max(0, seniors * se.amount * fEx - se.phaseOut.rate * Math.max(0, agi - se.phaseOut.start[colKey] * fCt));
+      } else if (seniors) {
         let per = (typeof se.amount === 'number' ? se.amount : se.amount[colKey]) * fEx;
         if (se.phaseOut) {
           const rate = typeof se.phaseOut.rate === 'number' ? se.phaseOut.rate : se.phaseOut.rate[colKey];
@@ -166,6 +177,11 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         }
         taxable -= seniors * per;
       }
+    }
+    // A deduction against all income from an age, instead of the retirement exclusion and the exemptions, when it leaves less (Michigan).
+    if (rule.altSenior !== null && countAtLeast(sources.ages || NO_AGES, rule.altSenior.age) > 0) {
+      const alt = start - Math.max(0, rule.altSenior.amount[colKey] - (rule.altSenior.lessSocialSecurity ? taxableSS : 0));
+      if (alt < taxable) taxable = alt;
     }
     const income = Math.max(0, taxable);
     let tax = rule.graduated ? graduatedTax(income, col.starts, col.rates, fBr) : income * rule.flatRate;
@@ -186,12 +202,18 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       const fa = a.indexed ? (by.ad > cy ? base / taxIndexFactor(ctx, by.ad - cy) : base) : 1; // each addition says whether its thresholds index
       if (a.kind === 'threshold')
         tax += Math.max(0, income - (typeof a.threshold === 'number' ? a.threshold : a.threshold[colKey]) * fa) * a.rate;
+      else if (a.kind === 'agiExcess') tax = Math.max(tax, (fedAgi - a.threshold * fa) * a.rate); // the tax so far is credited against it (Washington)
       else if (a.kind === 'agiStep') tax += stateStepValue(a.tables[colKey], agi, false, fa);
       else if (a.kind === 'benefitRecapture') tax = stateBenefitRecapture(a, colKey, col, agi, income, tax, fa);
     }
+    // Spouses taxed separately on one return, where the state allows it and it costs less (base.spouses).
+    if (rule.spouseSplit !== 0 && filing === 'mfj' && sources.wagesA !== undefined && income > 0) {
+      const apart = stateSpouseTax(rule, sources, includedGains + dividends, income, fBr, fSd, fEx, by.ad > cy ? base / taxIndexFactor(ctx, by.ad - cy) : base);
+      if (apart < tax) tax = apart;
+    }
     if (rule.credits.length) {
       // `left`: the tax after the nonrefundable credits listed before this one (Ohio's joint filing credit is a share of it).
-      const cc = { agi, fedAgi: start, income, tax, left: tax, sources, fEx, fCa, fCt, filing };
+      const cc = { agi, fedAgi: start, trueFedAgi: fedAgi, income, tax, left: tax, sources, fEx, fCa, fCt, filing };
       let remaining = tax,
         refundable = 0;
       for (let i = 0; i < rule.credits.length; i++) {
@@ -203,9 +225,69 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       }
       tax = remaining - refundable;
     }
+    // Nebraska: the tax after credits is never over the federal income tax before credits (Neb. Rev. Stat. 77-2715).
+    if (rule.federalCap && tax > sources.federalBeforeCredits) tax = sources.federalBeforeCredits;
     if (rule.localRate > 0) tax += income * rule.localRate;
     return tax;
   }
+  // The tax before credits of a couple taxed separately on one return (base.spouses.deductions):
+  //   'own'    each spouse's income less the single deductions, on the single table (DE, AR, KY)
+  //   'any'    the couple's deductions divided as they like: the split that costs least evens the two taxable incomes out, as far as
+  //            the smaller income reaches (DC, MS)
+  //   'share'  the joint taxable income divided by each spouse's share of the income before exclusions (MO)
+  // Wages, pensions, withdrawals and benefits are their owner's; interest, dividends and gains are half each. `invest` is the
+  // taxed part of the gains with any dividends taken out of them, `income` the joint taxable income.
+  function stateSpouseTax(rule, sources, invest, income, fBr, fSd, fEx, fAd) {
+    const half = (invest + (sources.interest || 0)) / 2,
+      inhOn = sources.inherited > 0 && rule.inhKind !== INH_EXEMPT,
+      ssOn = rule.ss !== SS_EXEMPT;
+    let a = Math.max(0, sources.wagesA + sources.pensionA + sources.retirementA) + half + (inhOn ? sources.inheritedA : 0) + (ssOn ? sources.taxableSSA : 0),
+      b = Math.max(0, sources.wagesB + sources.pensionB + sources.retirementB) + half + (inhOn ? sources.inheritedB : 0) + (ssOn ? sources.taxableSSB : 0);
+    if (rule.spouseSplit === SPLIT_SHARE) {
+      a = a + b > 0 ? (income * a) / (a + b) : income;
+      b = income - a;
+    } else {
+      if (rule.retirement.kind === 'perPerson') {
+        a -= EXCLUDED[0];
+        b -= EXCLUDED[1];
+      }
+      if (rule.spouseSplit === SPLIT_ANY) {
+        const small = Math.max(0, Math.min(a, b, income / 2));
+        a = income - small;
+        b = small;
+      } else {
+        const own = rule.cols.single.standard * fSd + rule.cols.single.exemption * fEx,
+          se = rule.seniorExemption,
+          ages = sources.ages;
+        a = Math.max(0, a - own - (se && ages[0] >= se.age ? se.amount * fEx : 0));
+        b = Math.max(0, b - own - (se && ages[1] >= se.age ? se.amount * fEx : 0));
+      }
+    }
+    let taxA = stateColumnTax(rule, a, fBr, fAd),
+      taxB = stateColumnTax(rule, b, fBr, fAd);
+    // A spouse's personal credits stay in that spouse's column (Delaware): what one column cannot use is lost, so the tax is raised
+    // to them here and the household's credits then come off the sum.
+    const own = rule.spouseCredits;
+    if (own !== null) {
+      taxA = Math.max(taxA, (own.personal.single + (sources.ages[0] >= own.senior.age ? own.senior.amount : 0)) * fEx);
+      taxB = Math.max(taxB, (own.personal.single + (sources.ages[1] >= own.senior.age ? own.senior.amount : 0)) * fEx);
+    }
+    return taxA + taxB;
+  }
+  // One spouse's column: the single table (or the flat rate) and the 'threshold' additions.
+  function stateColumnTax(rule, income, fBr, fAd) {
+    let tax = rule.graduated ? graduatedTax(income, rule.cols.single.starts, rule.cols.single.rates, fBr) : income * rule.flatRate;
+    for (let i = 0; i < rule.additions.length; i++) {
+      const x = rule.additions[i];
+      tax += Math.max(0, income - x.threshold * (x.indexed ? fAd : 1)) * x.rate;
+    }
+    return tax;
+  }
+  const SPLIT_OWN = 1,
+    SPLIT_ANY = 2,
+    SPLIT_SHARE = 3;
+  // Each filer's retirement exclusion of the last per-person stateRetirementExclusion call (read by stateSpouseTax right after it).
+  const EXCLUDED = [0, 0];
   // load-time: creates a null-prototype cache object; reads nothing
   // Each row is resolved once per state code into flat arrays (no allocation per call).
   const stateRuleCache = Object.create(null);
@@ -245,7 +327,9 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         rates: brackets && brackets.map((b) => b[1]),
       };
     }
-    const ss = row.base.socialSecurity,
+    const spouses = row.base.spouses || null;
+    const phase = row.federalTaxSubtraction === 'none' ? null : row.federalTaxSubtraction.phase,
+      ss = row.base.socialSecurity,
       dep = row.dependentExemption,
       conform = row.federalConformity,
       lump = row.additions.find((a) => a.kind === 'thresholdAmount') || null,
@@ -264,6 +348,12 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       lumpIndexed: lump ? lump.indexed : false,
       ordinary: row.base.ordinary,
       gainsIncluded: row.base.gainsIncluded,
+      gainsOnly: row.base.gainsOnly === true,
+      taxedContributions: row.base.taxedContributions || null,
+      // Spouses taxed separately on one return (stateSpouseTax), and the tax capped at the federal tax.
+      spouseSplit: spouses === null ? 0 : spouses.deductions === 'own' ? SPLIT_OWN : spouses.deductions === 'any' ? SPLIT_ANY : SPLIT_SHARE,
+      spouseCredits: spouses !== null && spouses.ownCredits ? row.credits.find((c) => c.kind === 'exemptionCredits') : null,
+      federalCap: row.base.federalTaxCap === true,
       ss:
         ss === 'taxed'
           ? SS_TAXED
@@ -282,6 +372,9 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       gainsRates: Array.isArray(row.base.gainsRate) ? row.base.gainsRate : null,
       gainsDeduction: row.base.gainsDeduction,
       lagged: row.federalTaxSubtraction === 'none' ? null : row.federalTaxSubtraction,
+      // The income the subtraction's step table reads: 0 the state AGI, 1 before the state's own exclusions, 2 the federal AGI.
+      laggedMeasure: phase === null ? 0 : phase.measure === 'federal' ? 2 : phase.measure === 'beforeExclusions' ? 1 : 0,
+      readsFederalAgi: (phase !== null && phase.measure === 'federal') || row.standardDeductionPhase.measure === 'federal' || row.additions.some((a) => a.kind === 'agiExcess') || row.exemptionPhaseOut.kind === 'share' || row.credits.some((c) => c.kind === 'seniorCredit'),
       localRate: row.localTax === 'notModeled' ? 0 : row.localTax.rate,
       ssRule: typeof ss === 'object' ? ss : null,
       retirement: compileRetirement(row.retirementExclusion),
@@ -289,14 +382,16 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       inhCap: ik === 'decedent' ? row.inherited.cap : 0,
       needsSsSplit: row.retirementExclusion.kind === 'perPerson' && row.retirementExclusion.reducedBy === 'socialSecuritySubtracted',
       // Whether the row reads the per-person inputs of the sources (pension, traditional draw, Social Security by partner).
-      needsPerPerson: row.retirementExclusion.kind === 'perPerson' || (typeof ss === 'object' && ss.kind === 'ageAgiTiered'),
+      needsPerPerson: !!row.base.taxedContributions || spouses !== null || row.retirementExclusion.kind === 'perPerson' || (typeof ss === 'object' && ss.kind === 'ageAgiTiered'),
       exemptionPhaseOut: row.exemptionPhaseOut.kind === 'stepDown' ? row.exemptionPhaseOut : null,
       exemptionLinear: row.exemptionPhaseOut.kind === 'linear' ? row.exemptionPhaseOut : null,
+      exemptionShare: row.exemptionPhaseOut.kind === 'share' ? row.exemptionPhaseOut.tables : null,
       exemptionCutoff: row.exemptionPhaseOut.kind === 'cutoff' ? row.exemptionPhaseOut.below : null,
       dependentExemption: typeof dep === 'number' ? dep : dep.kind === 'afterFirst' ? dep.amount : 0,
       dependentSkip: typeof dep !== 'number' && dep.kind === 'afterFirst' ? 1 : 0,
       dependentTiers: typeof dep === 'number' || dep.kind === 'afterFirst' ? null : dep.tables,
-      seniorExemption: row.seniorExemption.kind === 'none' ? null : row.seniorExemption,
+      seniorExemption: row.seniorExemption.kind === 'perSenior' ? row.seniorExemption : null,
+      altSenior: row.seniorExemption.kind === 'alternative' ? row.seniorExemption : null,
       stdPhase: row.standardDeductionPhase.kind === 'none' ? null : row.standardDeductionPhase,
       conformStd: conform.standardDeduction,
       conformAge: conform.ageAdditional,
@@ -318,6 +413,12 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       tradFrom: ex.applies.traditional ? ex.traditionalMinAge : Infinity,
       // Employer-plan (401(k)) money drawn after retirement is exempt at any age (Pennsylvania); see sources.retirement401kA/B.
       employerPlan: ex.applies.employerPlanAfterRetirement === true,
+      tradCap: ex.traditionalCap === undefined ? Infinity : ex.traditionalCap,
+      investment: ex.applies.investment === true,
+      // The age from which employer-plan (401(k)) money qualifies while IRA money waits for `traditionalMinAge` (Maine: 55).
+      planFrom: ex.employerPlanMinAge === undefined ? Infinity : ex.employerPlanMinAge,
+      // One limit for the whole return: 1 the column's cap (Michigan), 2 the sum of the filers' caps (Wisconsin), 0 one each.
+      shared: ex.sharedCap === 'return' ? 1 : ex.sharedCap === 'sum' ? 2 : 0,
       // From the minimum age only employer-plan (401(k)) money qualifies, never an IRA (Rhode Island, PUB 2026-01); same 401(k) share.
       employerPlanOnly: ex.applies.employerPlanOnly === true,
       // A Roth conversion is excluded at any age (Pennsylvania, PA-40 instructions: Roth IRA Rollover); see sources.convA/B.
@@ -339,13 +440,21 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   //                                      'benefitsReceived' (all the filer's benefits, taxable or not: ME)
   //   share                              null, or { inclusive, tables }: the total times a step-table
   //                                      value of the AGI (NJ-style, or ME's phase-out)
+  //   applies.investment (optional)      interest, dividends and gains count as well, half to each filer (GA)
+  //   traditionalCap (optional)          the traditional bucket's own limit per filer (AL)
+  //   employerPlanMinAge (optional)      401(k) money counts from this age, before IRA money does (ME)
+  //   sharedCap (optional)               'return': the cap is the return's, both filers share it (MI) | 'sum': the
+  //                                      filers' caps are added and shared (WI)
   // ssSplit is [A, B]: each filer's Social Security subtraction (the household's, in proportion to the
   // taxable benefits), or null.
   function stateRetirementExclusion(ex, sources, factor, colKey, agi, ssSplit, inhKind = INH_ORDINARY) {
     if (ex.kind === 'none') return 0;
     const ages = sources.ages || [];
     if (ex.kind === 'perPerson') {
-      let total = 0;
+      let total = 0,
+        sharedCap = 0;
+      EXCLUDED[0] = 0;
+      EXCLUDED[1] = 0;
       for (let i = 0; i < 2; i++) {
         const age = ages[i];
         if (age === null || age === undefined) continue;
@@ -354,27 +463,36 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
           if (age >= ex.tierAges[t]) cap = (typeof ex.tierCaps[t] === 'number' ? ex.tierCaps[t] : ex.tierCaps[t][colKey]) * factor;
         // E1e: the inherited draw of this filer (heir kinds only); every read is behind sources.inherited > 0.
         const inhI = (inhKind === INH_HEIR || inhKind === INH_HEIR_ANY) && sources.inherited > 0 ? Math.max(0, (i === 0 ? sources.inheritedA : sources.inheritedB) || 0) : 0;
+        // One limit for the return, not one per filer: the sum of the filers' limits (Wisconsin), or the column's (Michigan).
+        if (ex.shared !== 0 && cap > 0) sharedCap = ex.shared === 1 ? cap : sharedCap + cap;
         if (cap < 0) {
           // Colorado under 55: only the inherited amount (a death benefit) is excluded, up to the first tier's cap.
-          if (inhKind === INH_HEIR_ANY && inhI > 0) total += Math.min(inhI, (typeof ex.tierCaps[0] === 'number' ? ex.tierCaps[0] : ex.tierCaps[0][colKey]) * factor);
+          if (inhKind === INH_HEIR_ANY && inhI > 0) total += EXCLUDED[i] = Math.min(inhI, (typeof ex.tierCaps[0] === 'number' ? ex.tierCaps[0] : ex.tierCaps[0][colKey]) * factor);
           continue;
         }
         const pension = age >= ex.pensionFrom ? Math.max(0, (i === 0 ? sources.pensionA : sources.pensionB) || 0) : 0,
           retirement = Math.max(0, (i === 0 ? sources.retirementA : sources.retirementB) || 0),
           traditional = age >= ex.tradFrom
             ? ex.employerPlanOnly ? Math.min(retirement, Math.max(0, (i === 0 ? sources.retirement401kA : sources.retirement401kB) || 0)) : retirement
+            : age >= ex.planFrom
+              ? Math.min(retirement, Math.max(0, (i === 0 ? sources.retirement401kA : sources.retirement401kB) || 0))
             : ex.employerPlan || ex.conversionExempt
               ? Math.min(retirement, ex.conversionExempt
                 ? Math.max(0, ((i === 0 ? sources.convA : sources.convB) || 0) + (ex.employerPlan ? ((i === 0 ? sources.retirement401kA : sources.retirement401kB) || 0) - ((i === 0 ? sources.conv401kA : sources.conv401kB) || 0) : 0))
                 // (a row with the employer-plan rule and no conversion rule would count a 401(k) conversion here: none today)
                 : Math.max(0, (i === 0 ? sources.retirement401kA : sources.retirement401kB) || 0))
               : 0;
-        const traditionalAll = inhI > 0 && (inhKind === INH_HEIR_ANY || age >= ex.tradFrom) ? traditional + inhI : traditional;
-        let room = cap;
+        let traditionalAll = inhI > 0 && (inhKind === INH_HEIR_ANY || age >= ex.tradFrom) ? traditional + inhI : traditional;
+        // Withdrawals under a cap of their own, beside an uncapped pension (Alabama).
+        if (traditionalAll > ex.tradCap) traditionalAll = ex.tradCap;
+        // Investment income counts too, half to each filer of a joint return (Georgia).
+        if (ex.investment) traditionalAll += Math.max(0, sources.gains + (sources.interest || 0)) / (ages.length > 1 && ages[0] !== null && ages[1] !== null && ages[1] !== undefined ? 2 : 1);
+        let room = ex.shared !== 0 ? Infinity : cap;
         if (ex.reducedBy === 1) room = Math.max(0, cap - ((i === 0 ? sources.ssBenefitsA : sources.ssBenefitsB) || 0));
         else if (ex.reducedBy === 2) room = Math.max(0, cap - (ssSplit ? ssSplit[i] : 0));
-        total += Math.min(pension + traditionalAll, room);
+        total += EXCLUDED[i] = Math.min(pension + traditionalAll, room);
       }
+      if (ex.shared !== 0) total = Math.min(total, sharedCap);
       return ex.share ? total * stateStepValue(ex.share.tables[colKey], agi, ex.share.inclusive, factor) : total;
     }
     let retirement = Math.max(0, sources.pension + sources.retirement);
@@ -399,7 +517,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   // A standard deduction that steps down or phases out with the state AGI (`standardDeductionPhase`):
   // 'stepDown' loses `step` per `width` of AGI over `start` down to `floor`; 'linear' falls from the
   // full amount at `start` to `floor` at `end`. The amounts index with the deduction family, the AGI
-  // bounds with the credit-threshold family.
+  // bounds with the credit-threshold family. `agi` is the income the row's `measure` names.
   function statePhasedDeduction(p, colKey, amount, agi, fSd, fCt) {
     const c = p.columns[colKey],
       over = agi - c.start * fCt;
@@ -502,7 +620,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
           measure = po.measure === 'stateAgi' ? c.agi : po.measure === 'income' ? c.income : c.fedAgi,
           start = po.start[c.filing] !== undefined ? po.start[c.filing] : po.start[colKey],
           over = measure - start * ct,
-          cut = po.share !== undefined ? 0 : over > 0 ? (po.rate !== undefined ? po.rate * over : Math.ceil(over / (po.width * ct)) * po.per * ca) : 0;
+          cut = po.share !== undefined ? 0 : over > 0 ? (po.rate !== undefined ? po.rate * over : Math.ceil(over / ((typeof po.width === 'number' ? po.width : po.width[colKey]) * ct)) * po.per * ca) : 0;
         let total = 0,
           counted = 0;
         for (let i = 0; i < deps.length; i++) {
@@ -577,9 +695,14 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         const sh = cr.share[colKey];
         return Math.min(cr.max[colKey] * fCa, (typeof sh === 'number' ? sh : stateStepValue(sh, c.income, false, fCt)) * Math.max(0, c.left));
       }
+      case 'seniorCredit': {
+        // An amount by the number of filers at or over `age` (Maryland: `one` or `two` by column), none over the `limit` of federal AGI.
+        const seniors = countAtLeast(sources.ages || [], cr.age);
+        return seniors > 0 && c.trueFedAgi <= cr.limit[colKey] * fCt ? (seniors > 1 ? cr.two : cr.one)[colKey] * fCa : 0;
+      }
       case 'ssCredit':
         // A credit of `rate` on the taxable Social Security benefits, reduced by `phase.rate` per dollar of AGI over `phase.start`.
-        return Math.max(0, cr.rate * Math.max(0, sources.taxableSS) * fCa - (cr.phase ? cr.phase.rate * Math.max(0, c.agi - cr.phase.start[colKey] * fCt) : 0));
+        return Math.max(0, cr.rate * Math.max(0, sources.taxableSS) - (cr.phase ? cr.phase.rate * Math.max(0, c.agi - cr.phase.start[colKey] * fCt) : 0));
       default:
         return 0;
     }
@@ -619,8 +742,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   // so only valid) when the selected row reads them (rule.needsPerPerson); every row reads the others.
   function newStateSources(agesCount) {
     return {
-      wages: 0, pension: 0, retirement: 0, gains: 0, taxableSS: 0, ages: new Array(agesCount).fill(0),
-      pensionA: 0, pensionB: 0, retirementA: 0, retirementB: 0, retirement401kA: 0, retirement401kB: 0, convA: 0, convB: 0, conv401kA: 0, conv401kB: 0, federalTax: 0,
+      wages: 0, wagesA: 0, wagesB: 0, pension: 0, retirement: 0, gains: 0, qualifiedDividends: 0, interest: 0, taxableSS: 0, ages: new Array(agesCount).fill(0),
+      pensionA: 0, pensionB: 0, retirementA: 0, retirementB: 0, retirement401kA: 0, retirement401kB: 0, convA: 0, convB: 0, conv401kA: 0, conv401kB: 0, federalTax: 0, federalBeforeCredits: 0,
       ssBenefits: 0, ssBenefitsA: 0, ssBenefitsB: 0, taxableSSA: 0, taxableSSB: 0,
       dependents: NO_DEPENDENTS, propertyTax: 0, rent: 0,
       // E1e: an inherited traditional draw by partner (slot A of its own sources for a second return) and the New York decedent room.

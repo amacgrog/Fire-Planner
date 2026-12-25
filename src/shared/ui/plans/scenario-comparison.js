@@ -3,9 +3,10 @@
 import { canvasWidth } from '../charts/canvas-width.js';
 import { escapeHtml, compact, money } from '../../core/format/numbers.js';
 import { simulate } from '../../core/projection/simulate.js';
-import { retirementRow } from '../../core/projection/retirement-row.js';
+import { ageScale, investmentsEnd } from '../../core/format/answer-text.js';
+import { retirementDay } from '../../core/projection/retirement-row.js';
 import { deltaAge, deltaMoney, overlayColors } from '../../core/analysis/scenario-helpers.js';
-import { displayValue } from '../../core/format/charts.js';
+import { balanceValue } from '../../core/format/charts.js';
 import { compareIds, scenarios, state } from '../../core/store.js';
 import { withTemporaryState } from '../../core/edits.js';
 import { chartAxisColor, chartGridColor, chartZeroLineColor } from '../charts/chart-colors.js';
@@ -15,29 +16,27 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
   export function computeScenarioMetrics(scenarioState) {
     return withTemporaryState(normalizeState(scenarioState, { save: true }), () => {
       const sim = simulate();
-      const retirement = retirementRow(sim.rows, sim.retirementYear),
-        end = sim.rows.at(-1);
+      const retirement = retirementDay(sim.rows, sim.retirementYear),
+        end = sim.rows.at(-1),
+        invest = investmentsEnd(sim, state),
+        scale = ageScale(state);
       return {
         retireLabel: state.singlePerson
           ? `Age ${state.retireAgeA}`
           : `A ${state.retireAgeA} / B ${state.retireAgeB}`,
-        investableAtRetirement: displayValue(retirement.investable, retirement.year, retirement.cumFactor),
-        netWorthAtRetirement: displayValue(retirement.total, retirement.year, retirement.cumFactor),
-        lastsTo: sim.depletedAge
-          ? `Age ${sim.depletedAge}`
-          : `Age ${Math.max(state.lifeExpectancyA, state.singlePerson ? 0 : state.lifeExpectancyB)}+`,
-        lastsToAge:
-          sim.depletedAge ||
-          Math.max(state.lifeExpectancyA, state.singlePerson ? 0 : state.lifeExpectancyB),
-        depleted: !!sim.depletedAge,
-        endAssets: displayValue(end.total, end.year, end.cumFactor),
+        investableAtRetirement: balanceValue(retirement.investable, retirement),
+        netWorthAtRetirement: balanceValue(retirement.total, retirement),
+        lastsTo: invest.age === null ? invest.text : `${invest.text} (${invest.byHome ? 'then the home' : 'run out'})`,
+        lastsToAge: invest.age === null ? scale.end : invest.age + scale.shift,
+        depleted: invest.age !== null,
+        endAssets: balanceValue(end.total, end),
       };
     });
   }
   function computeOverlaySeriesFor(name, scenarioState) {
     const rows = withTemporaryState(normalizeState(scenarioState, { save: true }), () => {
       const sim = simulate();
-      return sim.rows.map((r) => ({ age: r.age, value: displayValue(r.total, r.year, r.cumFactor) }));
+      return sim.rows.map((r) => ({ age: r.age, value: balanceValue(r.total, r) }));
     });
     return { name, rows };
   }

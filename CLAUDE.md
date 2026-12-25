@@ -122,6 +122,8 @@ One line each; the topic file named holds the background.
   person's higher of own and survivor) / `survivorBenefitYearly` (after a death) (`src/us/core/income/social-security.js`), never a
   copy of the formula and never `ownBenefitYearly` outside that file, which misses the spousal excess (`tests/unit/us/ss-claim-basis.test.js`,
   `ss-survivor.test.js` and `ss-spousal.test.js` scan `src/us/core/`; [us-social-security.md](docs/architecture/us-social-security.md)).
+- A year-end balance shown in today's dollars goes through `balanceValue(n, row)` / `balanceValueOf` (the price when the year ends), a yearly flow through
+  `displayValue` ([market-scenarios.md](docs/architecture/market-scenarios.md), "Two prices per year"; `tests/unit/shared/year-end-prices.test.js`).
 - A new run site of the normal projection goes through `runSourceFor` (`src/shared/core/projection/run-source.js`), or that run silently
   ignores a market scenario (`tests/unit/shared/run-source.test.js`; [market-scenarios.md](docs/architecture/market-scenarios.md)).
 - A US `refillBondReserve` call names `taxable`, and a US bucket options literal names `refillTaxable` (`!retireNowBuy` after retirement), or a retire-now Build plan silently sells brokerage stock for bonds (bond reserve Step 4, H11; `tests/refill_taxable.js`).
@@ -295,10 +297,11 @@ side before porting a feature:
 Every dollar field has `class="money"` and is runtime-converted from
 `type="number"` to `type="text"` so it can show `"$1,850,000"` in place as you
 type (`attachMoneyPreview`/`refreshMoneyPreviews`). Any code reading a
-`.money` field's `.value` must strip non-digits first
-(`.replace(/[^0-9]/g, '')`) before `Number(...)`, or it silently reads `NaN`
-and falls back to `|| 0`. A new dollar field needs both: the `class="money"`
-attribute, and non-digit stripping at every call site that parses it.
+`.money` field's `.value` calls `parseMoney` (`src/shared/core/format/money-text.js`),
+never its own character stripping: it reads commas, cents and `120k` / `1.5m`
+(stripping non-digits read `$120,000.00` as $12,000,000). Write a stored amount as
+text with `moneyText`. A new dollar field needs both: the `class="money"`
+attribute, and `parseMoney` at every call site that reads it.
 
 ## Field descriptors and info bubbles
 

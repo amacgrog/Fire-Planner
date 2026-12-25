@@ -1,6 +1,6 @@
 // The market scenario card's preview: the market and portfolio charts and the summary
 
-import { displayValueOf } from '../../core/format/display-value.js';
+import { balanceValueOf } from '../../core/format/display-value.js';
 import { planLastAge } from '../../core/inputs/plan-last-age.js';
 import { previewSummaryText } from '../../core/format/market-scenario-preview-text.js';
 import { compact } from '../../core/format/numbers.js';
@@ -32,7 +32,7 @@ import { stateContextFor } from './state-context.js';
       ctxFor = stateContextFor(),
       scen = simulateWith(ctxFor({ ...state, marketScenario: ms })),
       base = ms.order === 'standard' ? simulate() : simulateWith(ctxFor({ ...state, marketScenario: { kind: 'plan', order: 'bucket' } }));
-    const real = (r) => displayValueOf('real', state.inflation, r.total, r.year, r.cumFactor);
+    const real = (r) => balanceValueOf('real', state.inflation, r.total, r);
     // a spell's chart is the price level (its stocks are a flat rate); the other kinds' the stock index
     const spell = ms.kind === 'inflation',
       path = spell ? scenarioPricePath({ ...state, marketScenario: ms }) : scenarioMarketPath({ ...state, marketScenario: ms });

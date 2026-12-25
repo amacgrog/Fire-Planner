@@ -1,6 +1,6 @@
 // The nest egg a year's spending needs: its ongoing cost over the withdrawal rate plus the debt still owed
 
-import { displayValueOf } from '../format/display-value.js';
+import { balanceValueOf, displayValueOf } from '../format/display-value.js';
 import { pct } from '../format/numbers.js';
 import { firstRetiredYear } from '../projection/retirement-row.js';
 import { futureHomePurchase, loanSchedules, mortgageSchedule } from '../income/spending-and-loans.js';
@@ -64,4 +64,14 @@ import { fiMultiple } from './decisions.js';
   // Today's savings against a nest egg, both in today's dollars, as a whole percent (at most 999).
   export function fundedPercent(savings, egg) {
     return egg.total > 0 ? Math.min(999, (savings / egg.total) * 100).toFixed(0) : '0';
+  }
+  // Partner A's first age with savings of at least `target` (today's dollars), or null: today's `savings`, else the first year end
+  // that reaches it. A year-end balance is reached a birthday later and is priced at that day's prices, so it is compared, and
+  // the age counted, at the start of the next year. `rows` is a run that keeps working; `inputs` give the age and the plan's inflation.
+  export function nestEggAge(rows, target, savings, inputs) {
+    if (savings >= target) return inputs.ageA;
+    for (let i = 0; i < rows.length; i++) {
+      if (balanceValueOf('real', inputs.inflation, rows[i].investable, rows[i]) >= target) return rows[i].age + 1;
+    }
+    return null;
   }

@@ -12,7 +12,7 @@ import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 import { usPlan } from '../helpers/us-plan.js';
 
-const NEW_COUNT = 70;
+const NEW_COUNT = 86;
 const c = makeCounter();
 
 afterAll(({}, suite) => {
@@ -356,4 +356,37 @@ it('M14: the year loop irmaaAt on two returns prices each return Medicare MAGI',
   const nat = r.tr?.candidates?.find((cd) => cd.kind === 'none');
   check(!!nat, `M14 (P ${r.P}): a natural candidate`);
   same(nat?.cliffCost, r.row?.healthcare, `M14 (P ${r.P}): the natural cliffCost is the row's healthcare (no IRMAA estimate)`);
+});
+
+it('the surcharge grows with inflation and medical growth, the lines with inflation', async () => {
+  // A single 70-year-old, Texas, a pension of 125,000 rising with 2.5% inflation, medical growth 1%, 10,000 of Medicare: the income
+  // stays in the first surcharge tier (109,000 to 137,000, rising the same way), so every year charges
+  // (10,000 + 1,148.40) x 1.025^y x 1.01^y (half of Medicare's 10,000 each does not apply to one person).
+  const { sim } = await setup();
+  const rows = sim({ singlePerson: true, ageA: 70, retireAgeA: 60, lifeExpectancyA: 95, inflation: 2.5, medicalInflation: 1, pensionCoverage: 'a', pensionYearlyA: 125000, pensionStartAgeA: 60 });
+  for (const y of [0, 5, 10, 20]) near(rows[y].healthcare, 11148.4 * Math.pow(1.025, y) * Math.pow(1.01, y), 1e-6, `year ${y}`);
+});
+
+it('the top line is fixed through 2027, then rises on prices from August 2026 (42 U.S.C. 1395r(i)(5)(C))', async () => {
+  const { w, st, irmaa } = await setup();
+  st.inflation = 3;
+  const ctx = await w.ctx();
+  const top = (filing, y) => irmaa.irmaaTiers(ctx, filing, y)[4][0];
+  same(top('single', 0), 500000, '2026');
+  same(top('single', 1), 500000, '2027');
+  near(top('single', 2), 515000, 1e-6, '2028: one year of 3%');
+  near(top('mfj', 3), 750000 * 1.03 * 1.03, 1e-6, '2029, joint');
+  near(irmaa.irmaaTiers(ctx, 'single', 1)[0][0], 109000 * 1.03, 1e-6, 'the lower lines rise from 2027');
+  // $505,000 in 2027 is in the top tier: 578.00 a month.
+  same(irmaa.irmaaSurcharge(ctx, 505000, 'single', 1), 578 * 12, '505,000 in 2027');
+  // Seen from 2026, two years of 3% ahead: the 2028 top line is one year of prices up, 515,000; the lower lines two years.
+  const g = 1.03 * 1.03;
+  same(irmaa.irmaaSurchargeAhead(ctx, 514999, 'single', 0, g), 529.6 * 12, 'under the 2028 top line');
+  same(irmaa.irmaaSurchargeAhead(ctx, 515001, 'single', 0, g), 578 * 12, 'over it');
+  near(500000 * irmaa.irmaaTopLineGrowth(ctx, 1, g), 500000 * g, 1e-6, 'from 2027 to 2029: two years');
+  same(irmaa.irmaaTopLineGrowth(ctx, 0, 1), 1, "an appeal keeps this year's line");
+  w.setTaxYear(2027);
+  const later = await w.ctx();
+  same(irmaa.irmaaTiers(later, 'single', 0)[4][0], 500000, 'a plan starting in 2027');
+  near(irmaa.irmaaTiers(later, 'single', 1)[4][0], 515000, 1e-6, 'its 2028');
 });

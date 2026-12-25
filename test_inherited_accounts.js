@@ -85,7 +85,7 @@ const path = require('path');
   assert(inh67.inheritedDraw > 0, 'a draw in year 7');
   const tip67 = await tipAt(67);
   assert(/inherited drawn this year \$/.test(tip67), 'the draw appears: ' + tip67);
-  assert(Math.abs(amt(tip67, 'inherited traditional') - inh67.inheritedTrad / Math.pow(1.03, 7)) <= 1, "tooltip in today's dollars: " + tip67);
+  assert(Math.abs(amt(tip67, 'inherited traditional') - inh67.inheritedTrad / Math.pow(1.03, 8)) <= 1, "tooltip in today's dollars: " + tip67);
   assert(Math.abs(amt(tip67, 'drawn this year') - inh67.inheritedDraw / Math.pow(1.03, 7)) <= 1, "draw in today's dollars: " + tip67);
   await page.evaluate(() => document.getElementById('nominalBtn').click());
   await page.waitForTimeout(250);

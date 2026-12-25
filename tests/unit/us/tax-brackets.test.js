@@ -23,7 +23,7 @@ import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 184802;
+const NEW_COUNT = 184842;
 const c = makeCounter();
 
 afterAll(({}, suite) => {

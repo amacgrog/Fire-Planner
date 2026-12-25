@@ -94,17 +94,25 @@ Optimize's runs) therefore runs in `BUCKET_MODE` and with tax factors.
 reports `pathFactor: true`, so scenario rows carry `cumFactor` (equal to the year's factor), as historical rows do; standard rows have none.
 `pricingContextFor(ctx)` (`run-source.js`) is what pricing of a finished run reads (`afterTaxEndValueUS`, `afterTaxEstate`, the objectives'
 `runCtx` / `priceCtx` / `copyCtx`): the very ctx without a scenario or when `ctx.taxFactors !== null`, else a copy carrying the path. The
-objectives divide each row by `r.cumFactor ?? pow(1 + inflation, r.year)`.
+objectives divide each flow by `r.cumFactor ?? pow(1 + inflation, r.year)`.
 
 ## Today's dollars and pricing under a scenario (PR 2)
 
+**Two prices per year (V295 / Canada V142, owner's decision of 2026-12-25).** A yearly flow (spending, tax, a withdrawal) is divided by the
+year's price, `(1 + inflation)^year` or the row's `cumFactor`. A balance is what the accounts hold when the year ends, so it is divided by
+the price then, `(1 + inflation)^(year + 1)` or the row's `endFactor` (path rows carry it: `cumFactor` times the year's own inflation):
+`balanceValueOf(mode, inflation, n, row)` in `display-value.js`, and the store-reading `balanceValue(n, row)` in `charts.js`. Never show a
+balance through `displayValue`. `retirementDay`'s row holds the balances of the day retirement starts, so it carries its own `balanceYear`
+(the price at that day). Before, balances were divided by the price of the year's start and read one year of inflation high.
+`tests/unit/shared/year-end-prices.test.js`.
+
 A scenario run's rows carry `cumFactor` (the year's factor), and `displayValueOf(mode, inflation, n, yearIndex, factor?)` /
-`displayValue(n, yearIndex, factor?)` divide by it when given (every main-run display site passes `r.cumFactor`), so "today's dollars"
+`displayValue(n, yearIndex, factor?)` divide by it when given (every main-run display site of a flow passes `r.cumFactor`), so "today's dollars"
 follow the scenario's own inflation. Pricing code that runs outside the scenario run (the cliff plan, plan search, objectives, the Roth
 optimizers, `afterTaxEndValueUS`, the Canada print-report estate, the US test hooks) goes through `pricingContextFor(ctx)`
 (`run-source.js`): the very ctx when there is no scenario **or when `ctx.taxFactors !== null`** (a ctx that already carries its own
 path keeps it: `__test_runPlanMode`'s historical branch, and a scenario run's own copy), else a `newRunContext` copy carrying
-`scenarioFactorPath(inputs)`. The objectives divide each row by `r.cumFactor ?? pow(1 + inflation, r.year)`.
+`scenarioFactorPath(inputs)`. The objectives divide each flow by `r.cumFactor ?? pow(1 + inflation, r.year)`.
 
 Rulings of the PR 2 plan:
 
@@ -155,9 +163,14 @@ The historical cycles and the Monte Carlo runs ignore the scenario: they build t
 - **Lookahead approximations shared with the historical runs.** `irmaaGrowth2` and the ladder sizing use `source.inflation`
   (the plan's inflation; `run-projection.js` near :341, :349), and `lambdaEstimate` uses `returnRate` (`solver.js` near :388). The ladder and `retirementExpense` also keep the plan-priced
   rent-then-buy purchase (the no-lookahead choice); the year's cost re-prices it at the path's price level.
-- **Rates a scenario leaves on the plan.** Wage growth (`incomeFactor`), the cash/HYSA rate and the mortgage rate stay on the plan's
+- **Pay and home costs follow the path's prices (US, V285).** `priceRatioFor(factor, planInflation, year)` (`year-factors.js`), the path's price
+  level over the plan's, multiplies pay (`incomeFactor`), rent, property tax and home insurance (`housingForYear`) on every path with its
+  own prices: a historical row, a Monte Carlo path, a scenario. On the plan's own path it is exactly 1. The first-user audit's brief
+  (owner, 2026-12-25) replaced the 2026-11-20 choice (C3) to keep them on their typed rates. **Canada still keeps the typed rates**, so the
+  spell note's last sentences come from the country (`MS_SPELL_OWN_RATES`, `#msSpellOwnRates`). Test: `tests/unit/us/path-prices.test.js`.
+- **Rates a scenario leaves on the plan.** Wage growth (`incomeFactor`; Canada), the cash/HYSA rate and the mortgage rate stay on the plan's
   rates under a scenario, as in the historical run (so under a high-inflation crash spending inflates on the path while salaries grow at
-  the plan rate). So do the items with their own growth rates: rent, property tax and home insurance (`rentGrowth`,
+  the plan rate). So do the items with their own growth rates: in Canada rent, property tax and home insurance (`rentGrowth`,
   `propertyTaxGrowth`, `homeInsuranceGrowth`), list items and spending tiers with their own growth
   rate or `flat`, and loan payments (nominal); Canada's non-indexed provincial benefits stay unindexed. What follows the path's factor:
   the home's value (`homeGrowth` at the plan's inflation, the same real growth at the path's) and a later purchase's price,

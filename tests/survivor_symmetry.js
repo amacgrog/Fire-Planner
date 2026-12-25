@@ -389,6 +389,37 @@ async function runAssetJoint(browser) {
   console.log(`[US joint asset] survivor symmetry test passed (${a.length} years, A-dies == B-dies, a sale after the death)`);
 }
 
+// V294 (a state that taxes pre-tax contributions: Pennsylvania both, Massachusetts the IRA, whose later withdrawals it taxes): identical working partners contributing to a 401(k) and a traditional IRA,
+// one dying at 55; the survivor's withdrawals use both partners' state basis. A-dies must equal B-dies from the year after the death.
+async function runStateBasis(browser, state) {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('file://' + plannerPath('Planner_US.html'));
+  await page.waitForTimeout(250);
+  const base = {
+    taxable: 200000, cash: 20000, tradIraA: 100000, tradIraB: 100000, trad401kA: 200000, trad401kB: 200000, rothIraA: 0, rothIraB: 0,
+    roth401kA: 0, roth401kB: 0, singlePerson: false, filingStatus: 'mfj', ageA: 50, ageB: 50, retireAgeA: 60, retireAgeB: 60,
+    lifeExpectancyA: 90, lifeExpectancyB: 90, incomeA: 90000, incomeB: 90000, k401PctA: 10, k401PctB: 10, iraPctA: 5, iraPctB: 5, ssMonthlyA: 2000,
+    ssMonthlyB: 2000, ssStartAgeA: 67, ssStartAgeB: 67, acaEnabled: false, healthcare: 0, stateTax: state, inflation: 0, medicalInflation: 0,
+    survivorEnabled: true, survivorDeathAge: 55, survivorSpendingPct: 70, spending: 60000, tenure: 'rent', rent: 0,
+  };
+  const rowsFor = (patch) => page.evaluate((p) => { window.__test_replaceState(p); return JSON.parse(JSON.stringify(window.__test_simulate().rows)); }, { ...base, ...patch });
+  const a = await rowsFor({ survivorPartner: 'A' }), b = await rowsFor({ survivorPartner: 'B' });
+  assert.deepStrictEqual(errors, [], `page errors: ${errors}`);
+  await page.close();
+  const D = 6;
+  assert.strictEqual(a.length, b.length);
+  const diffs = [];
+  for (let i = D; i < a.length; i++)
+    for (const key of new Set([...Object.keys(a[i]), ...Object.keys(b[i])])) {
+      if (typeof a[i][key] !== 'number' && typeof b[i][key] !== 'number') continue;
+      if (!(Math.abs(a[i][key] - b[i][key]) <= 0.01)) diffs.push(`age ${a[i].age}: ${key} when A dies = ${a[i][key]}, when B dies = ${b[i][key]}`);
+    }
+  assert.deepStrictEqual(diffs.slice(0, 6), [], `US state basis ${state}: survivor outcome depends on who dies:\n${diffs.slice(0, 6).join('\n')}`);
+  console.log(`[US state basis ${state}] survivor symmetry test passed (${a.length} years, A-dies == B-dies, contributions the state taxes)`);
+}
+
 (async () => {
   const browser = await chromium.launch();
   await run(browser, 'Planner_US.html', true);
@@ -399,6 +430,8 @@ async function runAssetJoint(browser) {
   await runSsSpousal(browser);
   await runSsCoupleStart(browser);
   await runIraBackdoor(browser);
+  await runStateBasis(browser, 'pa');
+  await runStateBasis(browser, 'ma');
   await runAssetJoint(browser);
   await run(browser, 'Planner_Canada.html', false);
   await run(browser, 'Planner_Canada.html', false, true);

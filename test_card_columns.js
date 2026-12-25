@@ -50,6 +50,8 @@ async function open(browser, file, { width = 1440, height = 1400, saved } = {}) 
   await page.waitForFunction(() => typeof window.__test_cardLayoutSet === 'function');
   if (!saved) await page.evaluate(() => window.__test_openSection(null));
   await page.waitForFunction(() => window.__test_cardLayout().columns.now > 1);
+  // The closing panel's column transition: until .content keeps its width for a few frames.
+  await page.evaluate(async () => { for (let w = -1, n = 0; n < 12; ) { await new Promise(requestAnimationFrame); const now = document.querySelector('.content').getBoundingClientRect().width; n = now === w ? n + 1 : 0; w = now; } });
   await settle(page);
   return { ctx, page, errors };
 }

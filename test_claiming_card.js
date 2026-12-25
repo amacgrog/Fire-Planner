@@ -62,7 +62,7 @@ const WIDOWED = {
 const WIDOWED_BEST = 'your own benefit at 62, then the survivor benefit at 67 (the full survivor amount)';
 // PR 5: claim-search.test.js's LOW_EARLY, a zero-tax married couple of 62 (born 1964), A 2,000 and B 400 a month at full
 // retirement age (B's spousal excess 600), B dying at 75; hand winner A 70, B 62 (704,640 against the current 591,720), the best
-// same age for both 70 (690,720).
+// same age for both 70 (684,960: B's spousal part is 1,000 less the 496 the delayed credits make of B's own 400).
 const ZERO_COUPLE = {
   singlePerson: false, filingStatus: 'mfj', marryLater: false, ageA: 62, ageB: 62, retireAgeA: 62, retireAgeB: 62, lifeExpectancyA: 90,
   lifeExpectancyB: 90, incomeA: 0, incomeB: 0, tenure: 'rent', rent: 0, homeValue: 0, mortgage: 0, mortgagePrincipal: 0, maintenance: 0,
@@ -74,7 +74,7 @@ const ZERO_COUPLE = {
 };
 const COUPLE = { ...ZERO_COUPLE, ssMonthlyA: 2000, ssMonthlyB: 400 };
 const COUPLE_HEADLINE =
-  "Best: Partner A at 70, Partner B at 62. After-tax end value $112,920 more than your current choice (both at 62), in today's dollars. Same age for both: best at 70, $13,920 less than the best.";
+  "Best: Partner A at 70, Partner B at 62. After-tax end value $112,920 more than your current choice (both at 62), in today's dollars. Same age for both: best at 70, $19,680 less than the best.";
 // Couple survivor PR A: the same couple with Partner A dying at 66, so A's starts from 66 on are never paid and fold into one
 // "not claiming" row (66+).
 const COUPLE_A_DIES = { ...COUPLE, survivorPartner: 'A', survivorDeathAge: 66 };

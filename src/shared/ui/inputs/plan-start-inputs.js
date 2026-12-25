@@ -1,5 +1,6 @@
 // The plan start month, the buy month and the income before it: the hand-wired set-only inputs (a key is written when set, deleted when off)
 
+import { moneyText, parseMoney } from '../../core/format/money-text.js';
 import { state } from '../../core/store.js';
 import { applyEdit, closeEdit } from '../../core/edits.js';
 import { PLAN_START_KEYS, planStartValue, prunePlanStartKeys } from '../../core/inputs/plan-start-keys.js';
@@ -67,7 +68,7 @@ import { render } from '#country/ui/seam-render';
         v = state[key];
       if (kind === 'month') el.value = v === undefined ? '' : String(v);
       else if (kind === 'money') {
-        const cur = Number(String(el.value).replace(/[^0-9]/g, '')) || 0;
+        const cur = parseMoney(el.value);
         if (!(el === document.activeElement && cur === (v ?? 0))) el.value = v === undefined ? '' : String(v);
       } else if (kind === 'other') el.value = v === 'other' ? 'other' : 'wages';
       else if (kind === 'false') el.checked = v !== false;
@@ -101,7 +102,7 @@ import { render } from '#country/ui/seam-render';
           opt = Array.from(document.getElementById(key).options).find((o) => o.value === want);
         return opt ? opt.textContent.trim() : want;
       }
-      if (kind === 'money') return '$' + (v ?? 0).toLocaleString('en-US');
+      if (kind === 'money') return moneyText(v ?? 0);
       if (kind === 'other') {
         const want = v === 'other' ? 'other' : 'wages',
           opt = Array.from(document.getElementById(key).options).find((o) => o.value === want);
@@ -130,7 +131,7 @@ import { render } from '#country/ui/seam-render';
       if (kindOf(key) === 'money') {
         // A typed box: the light render after a pause, the pending passes on commit (CLAUDE.md "Inputs").
         el.addEventListener('input', () => {
-          const value = Number(el.value.replace(/[^0-9]/g, '')) || 0;
+          const value = parseMoney(el.value);
           applyEdit(planStartEditLabel(key), (s) => setPlanStartKey(s, key, value), { merge: 'field:' + key });
           // A key pruned by setPlanStartKey (no month) shows its default again (only then: no reformat on every keystroke).
           if (state[key] === undefined) syncPlanStartInputs();
