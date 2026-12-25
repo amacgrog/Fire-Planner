@@ -137,3 +137,7 @@ Related: [us-federal-tax.md](us-federal-tax.md), [inherited-accounts.md](inherit
     (`sources.interest`). `traditionalCap` (AL): the withdrawals' own limit beside an uncapped pension.
     `federalTaxSubtraction.placement: 'deduction'` (AL) is taken beside the standard deduction; it replaced `'itemized'`, which took the
     larger of the two.
+  - An addition of kind `agiExcess` (WA from 2028): a rate on the federal AGI over a threshold, less the tax so far (the excise is
+    credited). `seniorExemption.phaseOut.perReturn: true` (VA): the filers' amounts are added, then reduced once. A `childCredit`
+    phase-out width can be by column (RI). The Social Security credit (UT) is a rate on the benefits and no longer indexes itself.
+    A schedule variant's `baseYear` can be earlier than its `fromYear`, when its amounts are an earlier year's.

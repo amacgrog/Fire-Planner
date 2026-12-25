@@ -148,3 +148,93 @@ it('Alabama: the federal tax beside the standard deduction, and $6,000 at 65', a
   const p = { pension: 20000, pensionA: 20000, retirement: 60000, retirementA: 30000, retirementB: 30000, ages: [70, 60] };
   near(tax('al', p, 'mfj'), tax('al', { wages: 54000, ages: [70, 60] }, 'mfj'), 'withdrawals');
 });
+
+it('Idaho, Arkansas, Arizona, DC, Montana, Oregon', async () => {
+  const tax = await states();
+  // Idaho, single: 60,000 - 16,100 - 4,811 = 39,089 at 5.3%, less the $155 food credit.
+  near(tax('id', { wages: 60000 }), 39089 * 0.053 - 155, 'id');
+  // Arkansas, single, 80,000 of pay: 77,530 taxable: 112 + 144 + 353.60 + 51,130 x 3.7%, less $29.
+  near(tax('ar', { wages: 80000 }), 609.6 + 51130 * 0.037 - 29, 'ar');
+  // 102,470: 100,000 taxable on the second table: 94 + 95,300 x 3.7%, less $29.
+  near(tax('ar', { wages: 102470 }), 94 + 95300 * 0.037 - 29, 'ar, over 97,600');
+  // Arizona, single, 70: 60,000 - 16,100 - 6,000 (the federal senior deduction) - 2,100 = 35,800 at 2.5%.
+  near(tax('az', { wages: 60000, ages: [70] }), 895, 'az, 70');
+  near(tax('az', { wages: 60000 }) - tax('az', { wages: 60000, dependents: [kid(5), kid(17)] }), 150, 'az, children');
+  // DC: no child credit.
+  near(tax('dc', { wages: 60000, dependents: [kid(5)] }), tax('dc', { wages: 60000 }), 'dc');
+  // Montana, single, 70, low bracket: 5,660 more off at 4.7%, on top of what the federal deductions already take off.
+  const at = (y) => tax('mt', { wages: 60000, ages: [70] }, 'single', y);
+  near(at(0), (60000 - 16100 - 2050 - 6000 - 5660) * 0.047, 'mt');
+  // Oregon: 9.9% over 125,000 (no federal tax given); one dollar more costs 9.9 cents there and 8.75 just under.
+  near(tax('or', { wages: 200000 + 1000 }) - tax('or', { wages: 200000 }), 99, 'or, over');
+  near(tax('or', { wages: 121000 }) - tax('or', { wages: 120000 }), 87.5, 'or, under');
+});
+
+it('fixed limits do not grow with inflation (Oregon, Utah, Vermont)', async () => {
+  const w = await world();
+  const { stateIncomeTax } = await w.load('us/core/tax/state-tax.js');
+  const st = await w.setState({ inflation: 3 });
+  w.setTaxYear(2026);
+  const now = await w.ctxBuilder();
+  const tax = (code, o, y) => {
+    st.stateTax = code;
+    return stateIncomeTax(now(), { wages: 0, pension: 0, retirement: 0, gains: 0, taxableSS: 0, ages: [70], ...o }, 'single', y);
+  };
+  near(tax('or', { wages: 141000, ages: [40] }, 20) - tax('or', { wages: 140000, ages: [40] }, 20), 99, 'or: 9.9% over 125,000 in 2046');
+  // Utah, low income: the credit is the whole 4.45% on the benefits, no more.
+  near(tax('ut', { wages: 40000, taxableSS: 10000 }, 20), tax('ut', { wages: 50000 }, 20) - 445, 'ut');
+  // Vermont: 56,000 and more of AGI is in the phase-out in 2046 as in 2026; at 65,000 every benefit is taxed.
+  near(tax('vt', { wages: 55000, taxableSS: 10000 }, 20), tax('vt', { wages: 65000 }, 20), 'vt');
+});
+
+it('Virginia: one age deduction for a couple, and the standard deduction schedule', async () => {
+  const tax = await states();
+  // Joint, both 70, 85,000: 24,000 - 10,000 = 14,000. One of them 70: 12,000 - 10,000 = 2,000, 12,000 more taxed at 5.75%.
+  const j = (ages, y) => tax('va', { wages: 85000, ages }, 'mfj', y);
+  near(j([70, 60]) - j([70, 70]), 690, 'age deduction');
+  // 5.75% of each change of the joint deduction: 900, 200, -12,600.
+  const s = (y) => tax('va', { wages: 85000, ages: [40, 40] }, 'mfj', y);
+  near(s(0) - s(1), 51.75, '2027');
+  near(s(1) - s(2), 11.5, '2028');
+  near(s(4) - s(3), 724.5, '2030');
+});
+
+it('Rhode Island: the 2026 limits and the 2027 law', async () => {
+  const tax = await states();
+  const ss = (y, age, wages) => tax('ri', { wages, taxableSS: 20000, taxableSSA: 20000, ages: [age] }, 'single', y);
+  near(ss(0, 70, 90000), tax('ri', { wages: 90000, ages: [70] }), 'AGI 110,000 is under the limit');
+  near(ss(0, 63, 80000), tax('ri', { wages: 100000, ages: [63] }), '63 in 2026: taxed');
+  near(ss(1, 63, 80000), tax('ri', { wages: 80000, ages: [63] }), '63 in 2027: not taxed');
+  // Pay of 2,000,000: 1% more over 1,000,000 of taxable income in 2027, 2% in 2028, 3% from 2029.
+  const top = (y) => tax('ri', { wages: 2000000 + 16450 }, 'single', y) - tax('ri', { wages: 2000000 + 16450 }, 'single', 0);
+  near(top(1), 10000, '2027');
+  near(top(2), 20000, '2028');
+  near(top(3), 30000, '2029');
+  // Two children, joint: 660 to 110,640; 114,000 is one step over, 528; none in 2026.
+  const k = (wages, y) => tax('ri', { wages, ages: [40, 40] }, 'mfj', 0) - tax('ri', { wages, ages: [40, 40], dependents: [kid(18), kid(3)] }, 'mfj', y);
+  near(k(114000, 1) - k(114000, 0), 528, 'credit, one step');
+  near(k(110000, 1) - k(110000, 0), 660, 'credit, whole');
+});
+
+it('Washington from 2028: 9.9% of AGI over 1,000,000, less the gains tax', async () => {
+  const tax = await states();
+  const wa = (o, y) => tax('wa', { ages: [50, 50], ...o }, 'mfj', y);
+  near(wa({ wages: 1500000 }, 1), 0, '2027');
+  near(wa({ wages: 1500000 }, 2), 49500, '2028, pay');
+  // Gains alone, 1,278,000: the excise is 70,000, more than 9.9% of 278,000 = 27,522.
+  near(wa({ gains: 1278000 }, 2), 70000, '2028, gains');
+  // With 1,000,000 of pay: 9.9% of 1,278,000 = 126,522 in all.
+  near(wa({ wages: 1000000, gains: 1278000 }, 2), 126522, '2028, both');
+});
+
+it('New Jersey: one joint retirement cap and the 2026-2028 child credit', async () => {
+  const tax = await states();
+  // Joint, both 70, 50,000 each of retirement income (100,000): all excluded. 60,000 and 60,000 is 120,000: half of a 100,000 cap.
+  const nj = two('nj', tax);
+  near(nj(50000, 50000, [70, 70]), 0, '100,000');
+  near(nj(60000, 60000, [70, 70]), tax('nj', { wages: 70000, ages: [70, 70] }, 'mfj'), '120,000');
+  const c = (wages, y) => tax('nj', { wages }, 'single', y) - tax('nj', { wages, dependents: [kid(3)] }, 'single', y);
+  // Taxable 25,000 after 2,500 of exemptions (1,500 of it the child's, 1.75%): 1,250, from 2029 1,000.
+  near(c(27500, 0) - c(27500, 3), 250, 'credit, 2026 against 2029');
+  near(tax('nj', { wages: 27500, dependents: [kid(3)] }), 280 + 5000 * 0.0175 - 1250, 'credit, 2026');
+});

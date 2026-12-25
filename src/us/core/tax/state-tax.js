@@ -166,7 +166,10 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     if (rule.seniorExemption) {
       const se = rule.seniorExemption,
         seniors = countAtLeast(sources.ages || NO_AGES, se.age);
-      if (seniors) {
+      if (seniors && se.phaseOut && se.phaseOut.perReturn === true) {
+        // One amount for the return, the filers' amounts together, reduced once (Virginia).
+        taxable -= Math.max(0, seniors * se.amount * fEx - se.phaseOut.rate * Math.max(0, agi - se.phaseOut.start[colKey] * fCt));
+      } else if (seniors) {
         let per = (typeof se.amount === 'number' ? se.amount : se.amount[colKey]) * fEx;
         if (se.phaseOut) {
           const rate = typeof se.phaseOut.rate === 'number' ? se.phaseOut.rate : se.phaseOut.rate[colKey];
@@ -199,6 +202,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       const fa = a.indexed ? (by.ad > cy ? base / taxIndexFactor(ctx, by.ad - cy) : base) : 1; // each addition says whether its thresholds index
       if (a.kind === 'threshold')
         tax += Math.max(0, income - (typeof a.threshold === 'number' ? a.threshold : a.threshold[colKey]) * fa) * a.rate;
+      else if (a.kind === 'agiExcess') tax = Math.max(tax, (fedAgi - a.threshold * fa) * a.rate); // the tax so far is credited against it (Washington)
       else if (a.kind === 'agiStep') tax += stateStepValue(a.tables[colKey], agi, false, fa);
       else if (a.kind === 'benefitRecapture') tax = stateBenefitRecapture(a, colKey, col, agi, income, tax, fa);
     }
@@ -299,7 +303,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       lagged: row.federalTaxSubtraction === 'none' ? null : row.federalTaxSubtraction,
       // The income the subtraction's step table reads: 0 the state AGI, 1 before the state's own exclusions, 2 the federal AGI.
       laggedMeasure: phase === null ? 0 : phase.measure === 'federal' ? 2 : phase.measure === 'beforeExclusions' ? 1 : 0,
-      readsFederalAgi: (phase !== null && phase.measure === 'federal') || row.standardDeductionPhase.measure === 'federal' || row.exemptionPhaseOut.kind === 'share' || row.credits.some((c) => c.kind === 'seniorCredit'),
+      readsFederalAgi: (phase !== null && phase.measure === 'federal') || row.standardDeductionPhase.measure === 'federal' || row.additions.some((a) => a.kind === 'agiExcess') || row.exemptionPhaseOut.kind === 'share' || row.credits.some((c) => c.kind === 'seniorCredit'),
       localRate: row.localTax === 'notModeled' ? 0 : row.localTax.rate,
       ssRule: typeof ss === 'object' ? ss : null,
       retirement: compileRetirement(row.retirementExclusion),
@@ -543,7 +547,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
           measure = po.measure === 'stateAgi' ? c.agi : po.measure === 'income' ? c.income : c.fedAgi,
           start = po.start[c.filing] !== undefined ? po.start[c.filing] : po.start[colKey],
           over = measure - start * ct,
-          cut = po.share !== undefined ? 0 : over > 0 ? (po.rate !== undefined ? po.rate * over : Math.ceil(over / (po.width * ct)) * po.per * ca) : 0;
+          cut = po.share !== undefined ? 0 : over > 0 ? (po.rate !== undefined ? po.rate * over : Math.ceil(over / ((typeof po.width === 'number' ? po.width : po.width[colKey]) * ct)) * po.per * ca) : 0;
         let total = 0,
           counted = 0;
         for (let i = 0; i < deps.length; i++) {
@@ -625,7 +629,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       }
       case 'ssCredit':
         // A credit of `rate` on the taxable Social Security benefits, reduced by `phase.rate` per dollar of AGI over `phase.start`.
-        return Math.max(0, cr.rate * Math.max(0, sources.taxableSS) * fCa - (cr.phase ? cr.phase.rate * Math.max(0, c.agi - cr.phase.start[colKey] * fCt) : 0));
+        return Math.max(0, cr.rate * Math.max(0, sources.taxableSS) - (cr.phase ? cr.phase.rate * Math.max(0, c.agi - cr.phase.start[colKey] * fCt) : 0));
       default:
         return 0;
     }
