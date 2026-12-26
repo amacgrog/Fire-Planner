@@ -5,6 +5,8 @@ requests that are opened, watched and merged without the owner stepping in. This
 CPP / OAS part of "Batch 6" in `docs/next-batches-plan.md`, and the on-hold and backlog Canada items in `docs/roadmap.md`.
 Compared at US V306 / Canada V150.
 
+**Done (V156, 2026-12-26).** What comes next is in [canada-next-roadmap.md](canada-next-roadmap.md).
+
 ## Status (2026-12-26)
 
 Built in five pull requests: V151 (#211), V152 (#212), V153 (#213), V154 (#214) and V155 (#215), then V156 for the survivor's CPP. The table below is the starting point, kept as it was written. What is
