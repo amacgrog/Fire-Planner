@@ -76,6 +76,8 @@ function figures(e, year, info) {
     const ira = D.IRA_PHASEOUT.covered[k];
     f[`ira.phase.${name}`] = `${usd(ira[0])} to ${usd(ira[1])}`;
   }
+  f['roth.phase.single'] = D.rothIraRange('single', false, 1).map(usd).join(' to ');
+  f['roth.phase.joint'] = D.rothIraRange('mfj', false, 1).map(usd).join(' to ');
   f['ira.phase.spouse'] = D.IRA_PHASEOUT.spouseCovered.mfj.map(usd).join(' to ');
   return f;
 }

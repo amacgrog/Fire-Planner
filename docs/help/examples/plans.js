@@ -152,7 +152,7 @@ module.exports = [
   {
     id: 'trad-roth', base: saver40,
     who: 'A made-up person of 40 in Texas earning $140,000, saving the most allowed in a 401(k) and an IRA, retiring at 60 and spending $60,000 a year. The second person earns $230,000 and spends $90,000.',
-    variants: [{ label: '$140,000, traditional', patch: {} }, { label: '$140,000, Roth', patch: { k401TypeA: 'roth', iraTypeA: 'roth' } }, { label: '$230,000, traditional', patch: { incomeA: 230000, spending: 90000 } }, { label: '$230,000, Roth', patch: { incomeA: 230000, spending: 90000, k401TypeA: 'roth', iraTypeA: 'roth' } }],
+    variants: [{ label: '$140,000, traditional', patch: {} }, { label: '$140,000, Roth', patch: { k401TypeA: 'roth', iraTypeA: 'roth' } }, { label: '$230,000, traditional', patch: { incomeA: 230000, spending: 90000 } }, { label: '$230,000, Roth (IRA by backdoor)', patch: { incomeA: 230000, spending: 90000, k401TypeA: 'roth', iraTypeA: 'roth', iraBackdoorA: true } }],
     rows: [{ label: 'Tax while working', get: (x) => x.tax - x.retiredTax }, tax, end],
     claims: [
       { text: (r, k) => `Roth contributions cost more tax now and less later. In both cases Roth ends ahead: by about ${Math.round((r[1].endAfterTax / r[0].endAfterTax - 1) * 100)}% at $140,000 and ${Math.round((r[3].endAfterTax / r[2].endAfterTax - 1) * 100)}% at $230,000.`, holds: (r) => r[1].endAfterTax > r[0].endAfterTax && r[3].endAfterTax > r[2].endAfterTax },
@@ -171,22 +171,21 @@ module.exports = [
     ],
   },
   {
-    id: 'roth-limit', base: { ...high40, tradIraA: 0 },
-    who: 'The same person, with no other traditional IRA money. At $230,000 they earn too much to pay into a Roth IRA directly.',
-    variants: [{ label: 'Set to Roth (limit ignored)', patch: { iraTypeA: 'roth' } }, { label: 'Backdoor Roth', patch: { iraTypeA: 'traditional', iraBackdoorA: true } }],
+    id: 'roth-limit', base: { ...high40, tradIraA: 0, iraTypeA: 'roth' },
+    who: 'The same person, set to Roth, with no other traditional IRA money. At $230,000 they earn too much to pay into a Roth IRA directly.',
+    variants: [{ label: 'Backdoor off: ordinary savings', patch: {} }, { label: 'Backdoor on', patch: { iraBackdoorA: true } }],
     rows: [tax, end],
     claims: [
-      { text: (r, k) => `Nearly the same: set to Roth, the plan ends ${k(r[0].endAfterTax - r[1].endAfterTax)} higher (${((r[0].endAfterTax / r[1].endAfterTax - 1) * 100).toFixed(1)}%). The tax is the same. The gap is growth: in a backdoor year the planner counts none on the contribution before it is converted.`, holds: (r) => r[0].endAfterTax > r[1].endAfterTax && r[0].endAfterTax / r[1].endAfterTax < 1.01 && Math.abs(r[0].tax - r[1].tax) < 500 },
+      { text: (r, k) => `The backdoor leaves about ${k(r[1].endAfterTax - r[0].endAfterTax)} more after tax (${((r[1].endAfterTax / r[0].endAfterTax - 1) * 100).toFixed(1)}%). None of the conversions is taxed.`, holds: (r) => r[1].endAfterTax > r[0].endAfterTax && r[1].rows.some((y) => y.backdoor > 0) && r[1].rows.every((y) => !(y.backdoorTaxable > 0.01)) },
     ],
   },
   {
-    id: 'roth-limit-old-ira', base: { ...high40, tradIraA: 200000 },
+    id: 'roth-limit-old-ira', base: { ...high40, tradIraA: 200000, iraTypeA: 'roth' },
     who: 'The same person, but with $200,000 of untaxed money in an old rollover IRA.',
-    variants: [{ label: 'Set to Roth (limit ignored)', patch: { iraTypeA: 'roth' } }, { label: 'Backdoor Roth', patch: { iraTypeA: 'traditional', iraBackdoorA: true } }, { label: 'No IRA contribution', patch: { iraTypeA: 'roth', iraPctA: 0 } }],
+    variants: [{ label: 'Backdoor off: ordinary savings', patch: {} }, { label: 'Backdoor on', patch: { iraBackdoorA: true } }],
     rows: [tax, end],
     claims: [
-      { text: (r, k) => `Set to Roth, the plan ends ${k(r[0].endAfterTax - r[1].endAfterTax)} higher than a real backdoor would (${Math.round((r[0].endAfterTax / r[1].endAfterTax - 1) * 100)}%), because it misses the tax on each conversion.`, holds: (r) => r[0].endAfterTax > r[1].endAfterTax * 1.01 },
-      { text: () => 'For this person the backdoor even does worse than skipping the IRA and saving in the brokerage account.', holds: (r) => r[1].endAfterTax < r[2].endAfterTax },
+      { text: (r, k) => `Here the backdoor leaves about ${k(r[0].endAfterTax - r[1].endAfterTax)} less (${((1 - r[1].endAfterTax / r[0].endAfterTax) * 100).toFixed(1)}%), because almost all of each conversion is taxed.`, holds: (r) => { const y = r[1].rows.find((x) => x.backdoor > 0); return r[1].endAfterTax < r[0].endAfterTax && y.backdoorTaxable / y.backdoor > 0.9; } },
     ],
   },
   {

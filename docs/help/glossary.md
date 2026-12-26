@@ -51,7 +51,7 @@ A temporary tax number for a child being adopted. The planner assumes your child
 see: household
 
 ### Backdoor Roth
-Putting money into a traditional IRA that you cannot deduct, then converting it to a Roth IRA. People whose income is too high to pay into a Roth IRA directly use it.
+Putting money into a traditional IRA without deducting it, then converting it to a Roth IRA. People whose income is too high to pay into a Roth IRA directly use it.
 see: backdoor-roth
 
 ### Basis

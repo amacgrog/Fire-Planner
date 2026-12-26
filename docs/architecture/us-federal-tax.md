@@ -121,6 +121,26 @@ credit carryforward. The Roth conversion's bracket fill does not look at it, nor
 - Tests: `tests/unit/us/ira-deduction.test.js` (the formula and the ranges), `tests/unit/us/ira-deduction-engine.test.js` (the
   year loop).
 
+## The Roth IRA income limit (IRC 408A(c)(3), V307)
+
+- **The rule.** Every filer's Roth IRA contribution is held to `iraDeductionLimit(limit, magi, lower, upper)`: 408A(c)(3)(A) takes
+  219(g)(2)(B)-(C)'s rounding and $200 floor, so it is the same formula. `rothIraRange(filing, twoReturns, f)` gives the range from
+  `ROTH_IRA_PHASEOUT` (2026, Notice 2025-67, read 2026-12-25): $153,000 - $168,000 single and head of household, $242,000 -
+  $252,000 joint and `qss` (Pub 590-A Table 2-1). A two-return year reads the single range with each partner's own MAGI.
+- **Indexing.** Only the start is indexed (408A(c)(3)(D)); the $15,000 / $10,000 width is in the statute and never moves. The
+  statute's rounding of the start to $1,000 is left out, as deviation 3 above.
+- **The MAGI** is the 219(g) one: before the traditional IRA deduction, and without conversions, which here is the statute's own
+  rule (408A(c)(3)(B)(i)), not a deviation; the backdoor's taxable part is a conversion too. Social Security counts at 85%: at these
+  incomes exactly 85% is taxable, so 15% comes off the planner's all-benefits MAGI (deviation 6 does not apply here).
+- **Worksheet check.** Pub 590-A (2025) Worksheet 2-2's example, $151,000 against $150,000 - $165,000, leaves $6,540 of $7,000 (the
+  publication's running text says $6,530; the worksheet and the statute agree on $6,540).
+- **Deviation.** The reduction is taken on the dollar limit also when a single person's pay is below it (the statute starts from
+  the lower of the two), so someone with little pay and a high other income can put in slightly more than allowed. The 6% excise
+  tax and recharacterizing are not modeled: the contribution is held to the year's own MAGI, to within the limit's rounding steps
+  (magi-iteration.md). A plan that starts part-way through a year reads that year's MAGI as the 219(g) deduction does: pay earned before the start
+  counts only as far as it is entered, so the first year can allow more than the whole year's income would.
+- Test: `tests/unit/us/roth-ira-limit.test.js`.
+
 ## Child credits
 
 - **Child credits (US, `childCredits`, just above `taxFor`).** `childCredits(ctx, dependents, filing, yearIndex, magi,

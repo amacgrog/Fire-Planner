@@ -535,6 +535,10 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   and the payroll premiums; its summary names the pre-65 premium and follows the ACA switch, which the Retirement income summary
   no longer names; no overflow at 390 px.
 - `tests/unit/us/end-value-loans.test.js` (Vitest, in `npm test`; V210) — `afterTaxEndValueUS` subtracts `estate.loans` exactly (hand-built estate); a loan outliving a short plan leaves its last-row `loanBalance` in `estate.loans`; a paid-off loan and a survivor run (loans paid in the death year) leave 0.
+- `tests/unit/us/roth-ira-limit.test.js` (Vitest, in `npm test`; V307) — the Roth IRA income limit: Pub 590-A's worksheet example, the 2026
+  ranges and their indexing, a single person under, inside, at the $200 floor and over the range, the box off (the run that never
+  contributed), the box on (clean, pro rata with and without basis, a 401(k) left out, inside the range), couples partner by partner
+  (one box, one of each IRA type, two returns), Social Security at 85%, a year whose draws move the MAGI, and a 72(t) IRA.
 - `tests/unit/us/ira-backdoor.test.js` (Vitest, in `npm test`; IRA deduction PR 3) — the backdoor Roth box: a clean backdoor (the
   owner case, both ticked) is tax-free and taxes as the unticked run; a partial phase-out taxes the backdoor pro rata (2,150 of 4,300);
   pre-tax IRA money makes it taxable (8606 lines 6-9) and basis is conserved; a Roth IRA partner never backs door; a deficit year still
@@ -770,8 +774,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   hidden start box, started note and balance box, the type switch's `onSet`, `fresh`, `rowStatus` (kept, sold, a sale at the buy age, an
   owned row sold at today's age, a sale past the plan's end), `assetLoanOptions`, `assetNote` and `assetLoanNote`.
 - `test_other_assets.js` (root Playwright, US, in `npm run test:ui`; PR 8) — the sidebar list in the built file: no asset changes nothing
-  (66 CSV columns, no table column, the old subtitle and caption); a fresh row reads Kept, a blank sell box stores `keep`, a sale age reads
-  Sold at N; the table column, the 72 CSV columns with the six asset headers, the print report's column and line, the chart subtitle, the
+  (67 CSV columns, no table column, the old subtitle and caption); a fresh row reads Kept, a blank sell box stores `keep`, a sale age reads
+  Sold at N; the table column, the 73 CSV columns with the six asset headers, the print report's column and line, the chart subtitle, the
   net-worth caption and the Sankey label with an asset; removing the last asset restores all of it; the type switch and a typed growth
   clamped; owned and bought fields; the loan link (options, the loan's boxes and notes, removing and retyping a loan, reload); the
   balance-box rule; no overflow at 390x844. `test_dynamic_lists.js`'s US empty-list count is now 9 (the new list).

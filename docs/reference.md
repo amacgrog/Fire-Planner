@@ -9000,3 +9000,14 @@ The checks are in `docs/validation/`. Three of their findings were fixed; findin
   can move further than the charge itself: the automatic plan may pick another conversion, or a guardrail step may fall in another year.
 - *Not a number (V301)*: a total kept by subtraction ended a hair below zero (`inheritedSum`).
 Detail: `docs/architecture/engine.md`, "Withdrawal timing", and `docs/architecture/inherited-accounts.md`.
+
+## The Roth IRA income limit and the backdoor for a Roth contribution (2026-12-25; US V307)
+
+A partner whose IRA type was Roth put the whole contribution in at any income. Now the 2026 income limit applies (IRC 408A(c)(3),
+Notice 2025-67), and the existing backdoor box works for either IRA type; there is no second pro rata calculation.
+- *Owner's choices*: with the box off the money over the limit stays in ordinary savings (not an after-tax traditional IRA), and an
+  older save opens with the limit applied, the box left as saved, and a line under the IRA type that says so.
+- *The width is not indexed*: only the start of the range rises with inflation; the $15,000 / $10,000 is in the statute.
+- *A couple can cross the limit late*: Social Security and the gains of the bond build count, so $187,000 of pay can go over in a last
+  working year.
+Detail: `docs/architecture/us-accounts.md` and `us-federal-tax.md`, "The Roth IRA income limit".

@@ -147,13 +147,13 @@ it('2. Roth type: 401(k) money to the Roth 401(k), IRA money to the Roth IRA, ma
 
 it('2b. the same contributions in a cash-flow deficit year', async () => {
   // Withdrawals from taxable cover the shortfall; the contributions still land in the owners' accounts, through the
-  // other routing branch.
+  // other routing branch. (All basis: a gain would put the couple over the Roth IRA income limit.)
   const { run } = await setup();
   for (const [type, tradExpect, rothExpect] of [
     ['roth', [0, 204000, 0, 200000], [50000 + 7500, 24500, 50000, 12250]],
     ['traditional', [7500, 228500, 0, 212250], [50000, 0, 50000, 0]],
   ]) {
-    const { trace, rows } = run({ ...FLAT, k401TypeA: type, k401TypeB: type, iraTypeA: type, iraTypeB: type, spending: 400000 });
+    const { trace, rows } = run({ ...FLAT, k401TypeA: type, k401TypeB: type, iraTypeA: type, iraTypeB: type, spending: 400000, basisRatio: 100 });
     check(rows[0].taxableWithdrawn > 0, 'year 0 must be a deficit year');
     closeArr(trace[0].trad, tradExpect, `deficit year, ${type}: traditional accounts`);
     closeArr(trace[0].roth, rothExpect, `deficit year, ${type}: Roth accounts`);

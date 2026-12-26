@@ -28,7 +28,7 @@ If you can't tell, splitting between the two is reasonable. Having both gives yo
 
 You choose separately for each partner's 401(k) and IRA. The planner taxes your pay after traditional contributions, so the tax you save now stays in the plan: it goes into your brokerage account. The employer's match is always traditional.
 
-One rule applies by itself: above a wage limit, age-50 catch-up contributions must be Roth. **Another one is missing:** above a certain income the law doesn't let you pay into a Roth IRA directly, and the planner doesn't check that. If it applies to you, use the [backdoor Roth](backdoor-roth) settings.
+Two rules apply by themselves. Above a wage limit, age-50 catch-up contributions must be Roth. And above a certain income you can't pay into a Roth IRA directly: the planner then leaves that money in your ordinary savings, unless you turn on the [backdoor Roth](backdoor-roth).
 
 **It leaves out** a choice that changes over time. You can't plan “Roth until 45, traditional after”. Compare the two as [scenarios](scenarios).
 

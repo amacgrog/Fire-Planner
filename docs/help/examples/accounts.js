@@ -83,6 +83,16 @@ module.exports = [
     results: [{ label: 'Deduction', hand: 3750, planner: (e) => { const [a, b] = e.iraDed.iraRange('mfj', true, false, false, 1); return e.iraDed.iraDeductionLimit(7500, 139000, a, b); } }],
   },
   {
+    id: 'roth-limit', title: 'a Roth IRA contribution inside the income range',
+    given: 'A single person of 40 with an income (MAGI) of $160,500 in 2026, who wants to pay in the full $7,500.',
+    steps: [
+      { text: 'How far into the range from $153,000 to $168,000', calc: '(160500 - 153000) / (168000 - 153000)', value: 0.5, unit: 'of the way' },
+      { text: 'That part is over the limit', calc: '7500 * 0.5', value: 3750 },
+      { text: 'What can go into the Roth IRA', calc: '7500 - 3750', value: 3750 },
+    ],
+    results: [{ label: 'Most they can pay in', hand: 3750, planner: (e) => { const [a, b] = e.iraDed.rothIraRange('single', false, 1); return e.iraDed.iraDeductionLimit(7500, 160500, a, b); } }],
+  },
+  {
     id: 'pro-rata', title: 'the pro rata rule',
     given: 'An IRA holds $100,000, of which $7,000 was paid in after tax. The owner converts $7,000 to Roth.',
     steps: [

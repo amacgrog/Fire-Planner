@@ -28,27 +28,25 @@ Many people avoid this by moving the old IRA into their 401(k) first, if the pla
 
 ## How the planner does it
 
-- [[Roll funds over the phase-out limit to Roth]] converts the part of each year's IRA contribution that you couldn't deduct.
-- It applies the pro rata rule to that partner's whole traditional IRA, and taxes the conversion accordingly.
-- Without the switch, the money stays in the traditional IRA as after-tax [basis](term:basis).
+- [[Use a backdoor Roth over the income limits]] works for each partner. With the IRA set to [[Roth]], it sends the part over the Roth IRA income limit through the backdoor. Set to [[Traditional]], it converts the part you couldn't deduct.
+- It applies the pro rata rule to that partner's whole traditional IRA, with its after-tax [basis](term:basis), and taxes the conversion accordingly.
+- A line under the IRA type says how much is over the limit, at which ages, and how much of it is taxed.
 
 **It leaves out** the days between the contribution and the conversion. It treats both as one step.
 
-## If you set the IRA to Roth and earn too much
+## The income limit
 
-**The planner doesn't check the income limit.** In 2026 you can't pay the full amount into a Roth IRA above $153,000 (single) or $242,000 (married, filing together), and nothing at all from $168,000 or $252,000. Set to [[Roth]], the planner puts the money there anyway, with no tax and no warning.
+In {{year}} the amount you can pay into a Roth IRA shrinks from {{roth.phase.single}} of income (single or head of household), or {{roth.phase.joint}} (married, filing together). Above that it is nothing. The planner checks this every year, and [calculates it like this](f-contributions/roth-limit).
 
-In effect it assumes you get the money in through a backdoor Roth that costs nothing. How far off that is depends on your other IRAs.
+**Without the switch,** money over the Roth limit isn't put in an IRA. It stays in your ordinary savings. With the IRA set to [[Traditional]], the part you can't deduct stays in the traditional IRA as after-tax basis.
 
-**With no other traditional IRA money, it is very close.**
+**With no other traditional IRA money, the backdoor helps.**
 
 ::: plan id="roth-limit" /
 
-**With an old traditional IRA, the plan looks too good.**
+**With an old traditional IRA, it can cost more than it brings.**
 
 ::: plan id="roth-limit-old-ira" /
-
-If you earn too much and won't do a backdoor Roth, the plan also looks too good. Set the IRA contribution to 0%, so the money goes to your other savings.
 
 ## Risks and trade-offs
 
@@ -58,5 +56,5 @@ If you earn too much and won't do a backdoor Roth, the plan also looks too good.
 ## Try it
 
 1. Open [[Income]], then [[Retirement contributions]].
-2. Set the [[IRA contribution type]] to [[Traditional]] and tick the box above.
+2. Set the [[IRA contribution type]] to [[Roth]] and tick the box above.
 3. Enter any old after-tax money under [[traditional IRA basis]], in [[Assets]].
