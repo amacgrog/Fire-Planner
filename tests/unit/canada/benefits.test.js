@@ -52,7 +52,8 @@ async function setup() {
   const ben = { ...benMod, benefitsFor: live(benMod.benefitsFor), gisIncomeRoom: live(benMod.gisIncomeRoom) };
   const tax = { ...taxMod, taxFor: live(taxMod.taxFor), incomeTaxCA: live(taxMod.incomeTaxCA) };
   const ysMod = await w.load('canada/core/income/year-stages.js');
-  const ys = { ...ysMod, cppAndOasIncome: live(ysMod.cppAndOasIncome), housingForYear: live(ysMod.housingForYear) };
+  const cppMod = await w.load('canada/core/income/cpp-oas.js');
+  const ys = { ...ysMod, ...cppMod, cppAndOasIncome: live(cppMod.cppAndOasIncome), housingForYear: live(ysMod.housingForYear) };
   const sharedMod = await w.load('shared/core/withdrawals/draws.js');
   const shared = { ...sharedMod, drawTaxable: live(sharedMod.drawTaxable) };
   const canadaMod = await w.load('canada/core/withdrawals/draws.js');

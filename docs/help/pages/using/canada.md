@@ -19,7 +19,12 @@ The Canadian planner is a separate file with the same page. The results, charts,
 | Filing jointly | Two separate returns, with [pension splitting](term:pension-splitting) |
 | Roth conversions | Taking more from the RRSP early, called the meltdown |
 | State tax | Provincial tax, for ten provinces |
-| ACA credit, Medicare surcharges, cliff plan, plan optimizer, claiming table, other assets | None |
+| ACA credit, Medicare surcharges, cliff plan, plan optimizer, claiming table | None |
+| An inherited IRA, self-employment | None. An income stream is either pay ([[Employment]]) or [[Not from work]] |
+
+## CPP and OAS amounts
+
+Choose what your number is under [[Partner A CPP amount is]] and [[Partner A OAS amount is]]. If it is the amount you'd get at 65, the planner moves it to your start age: CPP pays 0.6% less for each month before 65 and 0.7% more for each month after, and OAS pays 0.6% more for each month after 65. If it is already the amount at your start age, the planner uses it as typed.
 
 ## What isn't written yet
 

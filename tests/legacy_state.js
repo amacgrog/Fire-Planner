@@ -170,6 +170,15 @@ const CA = {
   ...COMMON,
   'ca invalid province': { province: 'xx' },
   'ca valid province': { province: 'qc' },
+  // Parity roadmap PR 1: a save without the keys opens on today's meaning (asserted below); the new kinds are kept, junk is not.
+  'ca timing mid kept': { withdrawalTiming: 'mid' },
+  'ca timing junk': { withdrawalTiming: 'later' },
+  'ca benefit basis': { cppBenefitBasisA: 'at65', cppBenefitBasisB: 'x', oasBenefitBasisB: 'at65' },
+  'ca life events': {
+    incomeSources: [{ amount: 9000, startAge: 50, endAge: 60, kind: 'wages', owner: 'B' }, { amount: 1, startAge: 50, endAge: 60, kind: 'self' }],
+    oneTimeIncome: [{ amount: 50000, age: 60, kind: 'gain', owner: 'B', gainPct: 40 }, { amount: 1, age: 61, kind: 'inheritedTrad' }],
+    incomeChanges: [{ unemployed: true, benefitWeekly: 600, weeks: 90, startAge: 52.4, endAge: '' }], otherAssets: [{ type: 'boat', owned: 'yes', price: -4 }],
+  },
 };
 const PLANNERS = [
   { key: 'US', file: 'Planner_US.html', storage: 'fireCouplePlanner.massachusettsOffline.v1', cases: US },
@@ -234,6 +243,13 @@ const sha = (s) => crypto.createHash('sha256').update(s).digest('hex').slice(0, 
           assert.ok(!card.statusHidden, name + ': the card shows a status line');
           assert.strictEqual(/computed for different inputs/.test(card.status), !endPicked, name + ': stale only at the new default, got: ' + card.status);
           console.log(name + ': card line: ' + card.status);
+        }
+        if (p.key === 'Canada') {
+          const st = JSON.parse(state),
+            timing = name === 'ca timing mid kept' ? 'mid' : 'end';
+          assert.strictEqual(st.withdrawalTiming, timing, 'Canada ' + name + ': the timing');
+          const basis = [st.cppBenefitBasisA, st.cppBenefitBasisB, st.oasBenefitBasisA, st.oasBenefitBasisB];
+          assert.deepStrictEqual(basis, name === 'ca benefit basis' ? ['at65', 'atClaim', 'atClaim', 'at65'] : ['atClaim', 'atClaim', 'atClaim', 'atClaim'], 'Canada ' + name + ': the benefit basis');
         }
         if (p.key === 'US' && name === 'withdrawal timing end kept') assert.strictEqual(JSON.parse(state).withdrawalTiming, 'end', 'a saved end loads as end');
         if (p.key === 'US' && name === 'withdrawal timing junk') assert.strictEqual(JSON.parse(state).withdrawalTiming, 'mid', 'a junk timing loads as the default mid');

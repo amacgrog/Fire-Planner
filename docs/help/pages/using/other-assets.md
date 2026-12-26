@@ -3,7 +3,7 @@ title: Property and vehicles
 summary: A second home, land, a boat or a car, with what it costs to keep and when you sell it.
 related: housing loans income
 ---
-Open [[Assets]], then [[Other assets]], and press [[Add an asset]]. This is in the US planner only.
+Open [[Assets]], then [[Other assets]], and press [[Add an asset]]. Both planners have it.
 
 ## What to enter
 
@@ -17,7 +17,7 @@ To buy with a loan, first add the loan under **Spending**, then pick it in [[Pai
 
 ## What it changes
 
-The value counts in your net worth, never in your investable savings. When you sell property, the gain over what you paid is taxed as a long-term gain. Selling a vehicle isn't taxed.
+The value counts in your net worth, never in your investable savings. When you sell property, the gain over what you paid is taxed as a long-term gain. In the Canadian planner, half of the gain is taxed as income. Selling a vehicle isn't taxed.
 
 ## Common mistakes
 

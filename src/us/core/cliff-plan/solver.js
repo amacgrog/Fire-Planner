@@ -10,7 +10,7 @@ import { MEDICAID_RULES, medicaidLimit } from '../healthcare/medicaid-rules.js';
 import { CTC_MAX_AGE, CTC_PHASE_START, taxFor } from '../tax/federal-tax.js';
 import { returnStatusA, irmaaSsOf } from '../tax/social-security-tax.js';
 import { paidBenefitYearly, ssPaidShare, survivorBenefitYearly } from '../income/social-security.js';
-import { basePayAt } from '../income/income-changes.js';
+import { basePayAt } from '../../../shared/core/income/income-changes.js';
 import { pct } from '../../../shared/core/format/numbers.js';
 import { rmdDivisor, rmdStartAge } from '../income/distributions.js';
 import { BRACKET_CANDIDATES } from './plan-shape.js';

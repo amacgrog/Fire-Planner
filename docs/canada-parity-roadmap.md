@@ -45,15 +45,16 @@ and 72(t); the Roth five-year clocks and basis; backdoor and mega backdoor Roth;
 
 Five, in this order. Each leaves a complete planner.
 
-1. **Pensions, income and life events.** The table's PR 1 rows, plus two known bugs: the FHSA yearly cap is
-   indexed although the law fixes it at $8,000, and in a couple the RRSP meltdown fills neither partner's bracket. First because each item
+1. **Pensions, income and life events.** The table's PR 1 rows, plus a known bug: the FHSA yearly cap is
+   indexed although the law fixes it at $8,000. First because each item
    is independent, most of the code exists, and the later searches need start ages that change the benefit.
 2. **Accounts per partner.** The largest change to the engine's state. Before 3 and 4, so neither is built on the pooled balances and then
-   redone. A saved plan's pooled balance becomes two equal halves, which is how it is taxed today.
+   redone. With an RRSP each, the meltdown can fill each partner's own bracket (in a couple it now fills neither), so that bug is fixed here. A saved plan's pooled balance becomes two equal halves, which is how it is taxed today.
 3. **The bond reserve.** The shared code already takes the account split, the bridge and the owned bonds. Canada's defaults do not change.
 4. **Withdrawal order and the optimizer.** The scoring and search move to `src/shared/core/`, with each country supplying its lines,
    candidates and end value. The year loops stay separate. If this cannot be reviewed as one PR, it splits into engine, then card.
-5. **Claiming, what-ifs and a full check.** The start-age card, the two what-ifs, and an outside check of Canadian tax, which has
+5. **Claiming, what-ifs and a full check.** The CPP survivor's pension combined with the survivor's own (moved from PR 1: canada.ca gives only
+   the maxima, and the formula, section 58 of the CPP Act, could not be read from the build environment on 2026-12-26), the start-age card, the two what-ifs, and an outside check of Canadian tax, which has
    never been compared with another calculator.
 
 ## Rules for building without the owner

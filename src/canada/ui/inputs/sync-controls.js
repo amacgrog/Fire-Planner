@@ -4,7 +4,7 @@ import { FIELDS } from '../../core/inputs/fields.js';
 import { isDomWired } from '../../../shared/core/inputs/dyn-fields.js';
 import { state } from '../../../shared/core/store.js';
 import { syncFieldOut, syncFieldDom } from '../../../shared/ui/inputs/field-dom-sync.js';
-import { renderLoanFields } from '../../../shared/ui/inputs/dynamic-lists.js';
+import { dynApplyVisibility, renderDynList, renderLoanFields } from '../../../shared/ui/inputs/dynamic-lists.js';
 import { parseMoney } from '../../../shared/core/format/money-text.js';
 import { refreshMoneyPreviews } from '../../../shared/ui/inputs/money-format.js';
 import { syncWizardMirrors } from '../../../shared/ui/wizard.js';
@@ -34,6 +34,8 @@ import { syncPlanStartInputs } from '../../../shared/ui/inputs/plan-start-inputs
     });
     FIELDS.filter((field) => isDomWired(field) && field.sync === 'controls').forEach(syncFieldDom);
     renderLoanFields();
+    renderDynList('otherAssets');
+    renderDynList('incomeChanges');
     document
       .querySelectorAll('[data-partner-b]')
       .forEach((el) => (el.hidden = !!state.singlePerson));
@@ -41,6 +43,17 @@ import { syncPlanStartInputs } from '../../../shared/ui/inputs/plan-start-inputs
     document.getElementById('ageAHead').title = state.singlePerson ? '' : "Partner A's age";
     document.getElementById('ageBHead').hidden = !!state.singlePerson;
     document.getElementById('ltcLabelSuffix').textContent = state.singlePerson ? '' : ' (couple)';
+    dynApplyVisibility('incomeSources');
+    dynApplyVisibility('oneTimeIncome');
+    [
+      ['wtMidBtn', 'mid'],
+      ['wtStartBtn', 'start'],
+      ['wtEndBtn', 'end'],
+    ].forEach(([id, value]) => {
+      const active = state.withdrawalTiming === value;
+      document.getElementById(id).classList.toggle('active', active);
+      document.getElementById(id).setAttribute('aria-checked', active);
+    });
     [
       ['bondBuildBtn', 'build'],
       ['bondHeldBtn', 'held'],

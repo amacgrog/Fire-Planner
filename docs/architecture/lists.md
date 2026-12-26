@@ -73,7 +73,7 @@ records its IRMAA work-stoppage appeal (`E = endAge + 1 - age` was fractional, a
 
 An income stream (both planners) and a US income change may carry `startMonth` (an integer 2..12) and `endMonth` (1..11): the calendar
 month of the plan year in which the row's owner is the start age (Canada streams' months follow Partner A's age), and the last month of the year they are the end age. They are set-only
-like `planStartMonth`: the normalizers (`normalizeLists`, `normalizeUsIncomeChanges`) keep a valid integer (an integer-valued numeric
+like `planStartMonth`: the normalizers (`normalizeLists`, `normalizeIncomeChanges`) keep a valid integer (an integer-valued numeric
 string becomes the number) and drop anything else, so January as a start and December as an end are the absent key, which is the whole
 year. The helpers are in `src/shared/core/income/year-share.js`: `rowStartMonth`, `rowEndMonth`, `rowHasMonths` (validity, not presence),
 `rowMonthShare(row, age, from)` (the months of the year at `age` the row is active, from month `from`, over 12), `rowMonthsBefore`, and
@@ -118,11 +118,31 @@ changes, which reproduces the old projections exactly. Additional expenses
 (`#extraExpensesGroup`) is `data-cat="spending"`; one-time expenses and other loans are
 also `spending`; the pre-retirement healthcare group is `benefits`; additional income is `income`; survivor planning is `survivor`.
 
-## Income changes (US only)
+## The Canada lists (parity roadmap PR 1, V151)
+
+Canada's streams, one-time income, income changes and other assets run through the US list code: `listAmountsForYear`
+(`src/shared/core/income/streams-and-lumps.js`), `src/shared/core/income/income-changes.js` and `other-assets.js`, with the row specs and the
+normalizers of the last two shared. What differs:
+
+- **Streams** carry `owner` (`'A'` / `'B'`, on that partner's age) and `kind` `'other'` (the default, today's meaning) or `'wages'`: pay with CPP / QPP
+  and EI, which stops at the owner's death. There is no self-employment kind yet (roadmap PR 2). `normalizeCaStreams`, `src/canada/core/inputs/list-rules.js`.
+- **One-time income** carries `kind` `'free'` (the default), `'wages'`, `'ordinary'` or `'gain'`, with `owner` and `gainPct` (`normalizeCaLumps`). Half of
+  a gain is income on its owner's return. The taxable kinds join the year's flow and `row.wages`, as in the US, with `row.lumpTaxable` and `row.lumpGain`;
+  such a year records no guardrail or first withdrawal.
+- **`rollover: true`** (Canada's only extra argument): when an asset's or a gain's owner has died, their share stays taxable on the survivor's
+  return, because property passes to a spouse at its cost. There is no step-up (`assetYearTop`'s two flags are false).
+- **EI benefits** use the Unemployed row (default: 55% of weekly pay, at most $729 a week in 2026; canada.ca, read 2026-12-26). They are other income, with
+  no payroll items. An unemployed partner's workplace health plan ends, so the private insurance cost applies unless the other partner works.
+- **Assets at the last death:** `estate.otherAssets` and `estate.assetGains` (`heldAssetGains`) enter the deemed disposition and the probate base.
+- **Seeds:** `withoutInertListKeys` drops a Canada row's default owner, kind and gain share, so a plan saved before them keeps its Monte Carlo seed.
+
+`tests/unit/canada/life-events.test.js` covers these.
+
+## Income changes
 
 `state.incomeChanges` is a DYN list (ids `incChg<i>…`; container `#incomeChangeFields`, `DYN.incomeChanges` in `src/us/core/inputs/dyn.js`;
-Canada has none, `tests/unit/canada/income-changes-absent.test.js`). A row is `{ name, owner, unemployed, amount, benefitWeekly, weeks,
-startAge, endAge }`; `normalizeUsIncomeChanges` (`src/us/core/inputs/list-rules.js`, cap `LIST_MAX`) keeps `owner` `'A'` or `'B'`, `unemployed`
+both planners since Canada V151: the row spec is `incomeChangesSpec`, `src/shared/core/inputs/asset-rows.js`, with each country's words and weekly benefit; "The Canada lists" below). A row is `{ name, owner, unemployed, amount, benefitWeekly, weeks,
+startAge, endAge }`; `normalizeIncomeChanges` (`src/shared/core/inputs/life-event-lists.js`, cap `LIST_MAX`) keeps `owner` `'A'` or `'B'`, `unemployed`
 only when literally `true`, `amount` and `benefitWeekly` at 0 or more, `weeks` a whole number 0-52 (default 26), `startAge` a whole age 0-120
 (whole, because the benefit is paid at `age === startAge`) and a blank `endAge` as 120 (open-ended). `amount` is kept while Unemployed is
 ticked (unticking restores it) and the engine ignores it then. The row's fields are the `name`, the owner (hidden for a single person), the
@@ -133,7 +153,7 @@ switch of owner (the owner field's `onSet`, below) moves the start age and the b
 holds the previous owner's default, so a typed value stays. `endAge` is an `int` number field with `blankTo: 120` (open-ended) and `startAge`
 one with a `blankTo` function giving the owner's age + 1 (Partner A's for a single person), so a cleared start box never makes the change apply from age 0; on `change` the box shows that value. A note appears when the start is at or past the owner's retirement age (no effect).
 
-`src/us/core/income/income-changes.js` holds the helpers. `activeIncomeChange(inputs, p, age)` is the owner's row active at that partner's age
+`src/shared/core/income/income-changes.js` holds the helpers. `activeIncomeChange(inputs, p, age)` is the owner's row active at that partner's age
 (start through end, inclusive) that started **latest** (the spending tiers' rule; a tie of start ages goes to the later start month, then the
 first row), `null` when none or when the list is missing (a hand-built test profile); `activeIncomeChangeInMonth(inputs, p, age, k)` is the same
 for one month of the year. `basePayWhole(inputs, p, age)` is the yearly pick: 0 for an Unemployed row, the row's `amount` otherwise, else
@@ -153,12 +173,12 @@ Health coverage and the tax treatment: [us-health.md](us-health.md). The key is 
 A single person's Partner B row counts as Partner A's (`activeIncomeChange` reads `(inputs.singlePerson ? 'A' : r.owner)`, the rule income streams and lumps follow); survivor periods keep `singlePerson` false, so the survivor remap is unaffected.
 Test: `node test_dynamic_lists.js`.
 
-## Other assets (US only)
+## Other assets
 
-`state.otherAssets` (US `defaults`: `[]`; Canada has none, `tests/unit/canada/other-assets-absent.test.js`) is a list of things owned or
+`state.otherAssets` (`defaults`: `[]`; both planners since Canada V151, "The Canada lists" below) is a list of things owned or
 bought that the plan holds as net worth, not as investable money. PR 7 built the engine; PR 8 (V218) added the sidebar list (see "The list (PR 8)" below). A row is `{ name, type, owned, buyAge, price, paid, growth, depreciation, carry, sell,
-loan, owner, priceBasis }`; `normalizeUsOtherAssets(s, raw)` (`src/us/core/inputs/list-rules.js`, cap `LIST_MAX`, called after
-`normalizeUsIncomeChanges`, read from the raw save) keeps `type` `'property'` or `'vehicle'` (else property), `owned` only when literally
+loan, owner, priceBasis }`; `normalizeOtherAssets(s, raw)` (`src/shared/core/inputs/life-event-lists.js`, cap `LIST_MAX`, called after
+`normalizeIncomeChanges`, read from the raw save) keeps `type` `'property'` or `'vehicle'` (else property), `owned` only when literally
 `true`, `buyAge` a whole age 0-120 (default 60), `price`, `paid` and `carry` at 0 or more, `growth` -20 to 20 (default 0.5 property, 0 vehicle),
 `depreciation` 0 to 50 (default 0 property, 15 vehicle), `sell` `'keep'` or a whole age 0-120 (a bought row's sale at or below its `buyAge`
 becomes `buyAge + 1`), `owner` `'A'`, `'B'` or `'joint'` (default), `priceBasis` `'market'` or `'budget'` (default market) and `loan` a whole
@@ -210,7 +230,7 @@ caption (`#retireNWSub`) add "other assets" when there is a row. The Sankey and 
 `N asset(s) · $X today` (the prices).
 
 **Months (fractional-age series PR 3, US V252).** A row may carry `buyMonth` (a bought row only) and `sellMonth` (only with a sale age), each a
-whole month 2..12 (blank is January: the year's start, the whole-year behavior of before; a stored month is never 1). `normalizeUsOtherAssets`
+whole month 2..12 (blank is January: the year's start, the whole-year behavior of before; a stored month is never 1). `normalizeOtherAssets`
 keeps a month only on a row it applies to (an owned row's `buyMonth` and a kept row's `sellMonth` are dropped, so a change of mind is not
 stored); the UI selects "Buy month" (after the buy age; hidden for an owned row) and "Sell month" (after the sell age; hidden while kept)
 are `dynMonthField` (`dyn-fields.js`, the one `MONTH_NAMES` list, January the blank option). The pure helpers `assetBuyMonth(a)` /
@@ -433,7 +453,7 @@ Test: `node test_dynamic_lists.js`, `node test_spending_and_fi_widgets.js`.
   fraction; `projectedExpense` reads the start year's partial payment as a loan's last partial year already did. The rent-then-buy
   purchase month (`buyMonth`) and the purchase year's split are in [engine.md](engine.md), "Loan start months and the purchase month". Hashes:
   `withoutInertListKeys` drops `startMonth` wherever it drops or lacks `startAge`. Tests: `tests/unit/shared/loan-month-keys.test.js`,
-  `tests/unit/shared/loan-months.test.js`, `tests/unit/{us,canada}/loan-months-run.test.js`, `test_loan_months.js`. A loan an asset names starts at the asset's buy month and stops at its sell month ("Other assets (US only)", "Months").
+  `tests/unit/shared/loan-months.test.js`, `tests/unit/{us,canada}/loan-months-run.test.js`, `test_loan_months.js`. A loan an asset names starts at the asset's buy month and stops at its sell month ("Other assets ", "Months").
 
 ## Undo entries for list edits
 

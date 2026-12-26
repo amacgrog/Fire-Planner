@@ -30,6 +30,9 @@
     cashReserve: 30000,
     bondYears: 5,
     bondStart: 'build',
+    // When a year's withdrawals leave the accounts: 'mid' (through the year), 'start' or 'end'. Canada's default is still 'end'
+    // (the US default is 'mid'), so an earlier plan's results do not move.
+    withdrawalTiming: 'end',
     smoothWithdrawals: false,
     guardrailsEnabled: false,
     returnRate: 7,
@@ -60,6 +63,12 @@
     oasStartAgeA: 65,
     oasMonthlyB: 762.5,
     oasStartAgeB: 65,
+    // What the CPP and OAS amounts entered are: 'atClaim' the amount at the start age (used as it is), 'at65' the amount at 65 (the
+    // planner moves it to the start age).
+    cppBenefitBasisA: 'atClaim',
+    cppBenefitBasisB: 'atClaim',
+    oasBenefitBasisA: 'atClaim',
+    oasBenefitBasisB: 'atClaim',
     pensionCoverage: 'none',
     pensionYearlyA: 0,
     pensionStartAgeA: 67,
@@ -101,6 +110,8 @@
     extraExpenses: [],
     lumpExpenses: [],
     children: [],
+    incomeChanges: [],
+    otherAssets: [],
     dismissedEstimates: [],
     guidanceGoals: [],
     dismissedUnusualAssumptions: [],

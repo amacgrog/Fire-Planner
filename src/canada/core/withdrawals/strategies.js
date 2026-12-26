@@ -1,7 +1,7 @@
 // Canada withdrawal strategies: standard cascade and the bucket-step table
 
 import { takeTraditional, solveTraditionalForNetFromNeed, solveTraditionalForNet, takeRoth } from './draws.js';
-import { takeTaxable, takeCash, takeHomeEquity } from '../../../shared/core/withdrawals/draws.js';
+import { takeTaxable, takeBondTaxable, takeCash, takeHomeEquity } from '../../../shared/core/withdrawals/draws.js';
 
   // Smooth withdrawals (the only mix mode Canada has): the year's need is split
   // between taxable and RRSP/RRIF in proportion to their balances, shared by the
@@ -28,7 +28,7 @@ import { takeTaxable, takeCash, takeHomeEquity } from '../../../shared/core/with
   export const BUCKET_STEP = {
     cash: (wd) => (wd.need -= takeCash(wd, wd.need)),
     bondTaxable: (wd) => {
-      if (wd.bal.bondTaxable > 0) wd.need -= takeTaxable(wd, 'bondTaxable', wd.need);
+      if (wd.bal.bondTaxable > 0) wd.need -= takeBondTaxable(wd, wd.need);
     },
     taxable: (wd) => {
       if (wd.bal.taxable > 0) wd.need -= takeTaxable(wd, 'taxable', wd.need);
@@ -74,7 +74,7 @@ import { takeTaxable, takeCash, takeHomeEquity } from '../../../shared/core/with
     }
     wd.need -= takeRoth(wd, 'roth', wd.need);
     wd.need -= takeCash(wd, wd.need);
-    wd.need -= takeTaxable(wd, 'bondTaxable', wd.need);
+    wd.need -= takeBondTaxable(wd, wd.need);
     if (wd.need > 0 && bal.bondTraditional > 0)
       wd.need = Math.max(0, wd.need - takeTraditional(wd, 'bondTraditional', wd.need, solveTraditionalForNetFromNeed));
     wd.need -= takeRoth(wd, 'bondRoth', wd.need);

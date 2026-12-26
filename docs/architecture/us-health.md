@@ -68,7 +68,7 @@ sits in the same place (after its "Benefits" group, `data-cat="benefits"`, close
   argue for *lower* supplemental cost at 65, not a new mandatory expense —
   don't port `medicareYearly` to Canada.
 
-- **An Unemployed income change** (PR 5, [lists.md](lists.md), "Income changes (US only)") ends the partner's employer coverage for its
+- **An Unemployed income change** (PR 5, [lists.md](lists.md), "Income changes") ends the partner's employer coverage for its
   years: `jobA` / `jobB` (a W-2 main job and no Unemployed change) replace the old "working and not self-employed" test for the payroll
   premium and for `employerA` / `employerB`, so that partner has no premium and `acaEligibility()` sees them uncovered. A `$0` change
   without the box keeps the plan (unpaid leave). Side effects: it ends the spouse's coverage through `employerCoversSpouseA/B` (the flag

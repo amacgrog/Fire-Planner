@@ -3,7 +3,7 @@
 import { filingKey, SS_BASE } from '../tax/federal-rules.js';
 import { taxableSsOnRow, taxableSocialSecurity } from '../tax/social-security-tax.js';
 import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js';
-import { basePayWhole } from '../income/income-changes.js';
+import { basePayWhole } from '../../../shared/core/income/income-changes.js';
 import { rowActiveAt, rowHasMonths } from '../../../shared/core/income/year-share.js';
 import { firstRetiredYear } from '../../../shared/core/projection/retirement-row.js';
 

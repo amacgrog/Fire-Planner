@@ -9,7 +9,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 7392;
+const NEW_COUNT = 8720;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -246,3 +246,24 @@ for (const [name, scenario] of [['futureLoan', null], ['futureLoanScenario', { k
     feature(name + ': payments from 62', item(cols[at + 1], 'loan:0')?.value > 0 && item(cols[at - 1], 'loan:0') === undefined);
     feature(name + ': the ratio', scenario === null ? rows[at].loanRatios === null : rows[at].loanRatios[0] > 1);
   });
+
+// Parity roadmap PR 1: income changes and EI, a stream's owner and kind, taxable one-time income, other assets, withdrawal timing.
+for (const timing of ['end', 'mid']) it('life events (' + timing + ')', async () => {
+  const { rows, cols } = await planned('life ' + timing, {
+    ...LISTS0, ageA: 50, ageB: 48, lifeExpectancyA: 88, lifeExpectancyB: 88, retireAgeA: 60, retireAgeB: 58, incomeA: 110000, incomeB: 70000,
+    rrspPctA: 20, tfsaPctA: 5, tenure: 'rent', withdrawalTiming: timing,
+    survivorEnabled: true, survivorPartner: 'A', survivorDeathAge: 72,
+    incomeChanges: [{ owner: 'A', unemployed: true, benefitWeekly: 700, weeks: 40, startAge: 53, endAge: 54, startMonth: 4 }, { owner: 'B', amount: 40000, startAge: 52, endAge: 57 }],
+    incomeSources: [{ name: 'Consulting', amount: 15000, startAge: 58, endAge: 75, owner: 'A', kind: 'wages' }, { amount: 9000, startAge: 50, endAge: 80, owner: 'B' }],
+    oneTimeIncome: [{ name: 'Shares', age: 56, amount: 90000, kind: 'gain', gainPct: 40, owner: 'B' }, { age: 57, amount: 20000, kind: 'ordinary' }],
+    otherAssets: [{ name: 'Cottage', type: 'property', buyAge: 52, price: 250000, carry: 4000, sell: 70, loan: 0 }, { type: 'vehicle', owned: true, price: 30000, sell: 55 }],
+    loans: [{ name: 'Cottage loan', principal: 150000, balance: 150000, rate: 5, term: 25, extra: 0, startAge: 52 }],
+  });
+  const any = (key, ok = () => true) => cols.some((k) => { const it = item(k, key); return it !== undefined && ok(it); });
+  feature('life: EI benefits', any('unemploymentA', (it) => it.label === 'EI benefits · Partner A'));
+  feature('life: the wage stream is earned, and stops at the death', cols.some((k) => group(k, 'earned').items.some((it) => it.key === 'stream:0')) && !cols.some((k, i) => rows[i].age >= 72 && item(k, 'stream:0')));
+  feature('life: the other stream goes on', cols.some((k, i) => rows[i].age >= 72 && item(k, 'stream:1')));
+  feature('life: a taxable lump', any('lump:0', (it) => it.label === 'Shares'));
+  feature('life: the cottage bought, kept and sold', any('assetBuy:0', (it) => it.label === 'Cottage: purchase') && any('assetCarry:0') && any('assetSale:0', (it) => it.label === 'Cottage: sale'));
+  feature('life: the vehicle sold', any('assetSale:1'));
+});

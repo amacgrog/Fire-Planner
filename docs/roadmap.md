@@ -210,7 +210,7 @@ Withdrawal timing follow-ups (US shipped opt-in 2026-11-28, `docs/superpowers/sp
 the US default flipped from `end` to `mid` (follow-up A, 2026-11-28, V207, plan
 `docs/superpowers/plans/2026-11-28-withdrawal-timing-default-mid.md`). The Canada port is planned and reviewed, on hold for later
 (owner, 2026-11-28): `docs/superpowers/plans/2026-11-28-withdrawal-timing-canada.md` (default `'end'`, so Canada's results do not
-move). After it, flip Canada's default to `'mid'` in its own small PR; the US-only `'end'` pins that would then need a Canada pin:
+move). **Built in Canada V151** (parity roadmap PR 1). After it, flip Canada's default to `'mid'` in its own small PR; the US-only `'end'` pins that would then need a Canada pin:
 `tests/unit/shared/moves.test.js`, `tests/unit/shared/maintained-reserve.test.js`, `tests/helpers/plan-households.js`.
 
 Later, not scheduled: E5 (real assets), the Canada province move, and Monte Carlo in a Web Worker (the engine is

@@ -17,9 +17,9 @@ const BASE = { singlePerson: true, ageA: 50, lifeExpectancyA: 95 };
 
 async function setup(patch) {
   const w = await world();
-  const dyn = await w.load('us/core/inputs/dyn.js');
+  const dyn = { ...(await w.load('us/core/inputs/dyn.js')), ...(await w.load('shared/core/inputs/asset-rows.js')) };
   const fields = await w.load('shared/core/inputs/dyn-fields.js');
-  const rules = await w.load('us/core/inputs/list-rules.js');
+  const rules = await w.load('shared/core/inputs/life-event-lists.js');
   const store = await w.load('shared/core/store.js');
   if (patch) await w.setState({ ...BASE, ...patch });
   return { w, dyn, fields, rules, store };

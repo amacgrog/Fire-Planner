@@ -5,8 +5,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
 import { personTaxCA } from '../tax/tax.js';
 
   // After-tax estate (7N N8), a display figure that changes no projection. At the last death the RRSP/RRIF is income on the final
-  // return and the unrealized gains of the taxable accounts are deemed realized (50% inclusion); the TFSA and the principal residence
-  // are not taxed. Provincial probate fees fall on the estate that passes through probate: the taxable accounts, cash and the home
+  // return and the unrealized gains of the taxable accounts and of any other property (a cottage, a rental) are deemed realized (50% inclusion); the TFSA and the principal residence
+  // are not taxed. Provincial probate fees fall on the estate that passes through probate: the taxable accounts, cash, the home and the other assets
   // (registered accounts and the TFSA are assumed to pass by beneficiary designation, outside the estate; Ontario's page confirms that
   // designated RRSP, RRIF and TFSA are excluded). The final return is one person's: the deemed income is stacked on that person's share
   // of the last year's income, and the tax is the difference. Fee schedules are in today's dollars (indexed with the plan). Quebec: a
@@ -31,8 +31,8 @@ import { personTaxCA } from '../tax/tax.js';
       income = last.grossIncome - 0.5 * (e.lastGains || 0), // grossIncome carries the realized gains in full; net income counts half
       own = ctx.inputs.singlePerson || e.survivor ? income : income / 2,
       age = Math.max(last.age, last.ageB || 0),
-      gains = Math.max(0, e.taxable - e.taxableBasis),
+      gains = Math.max(0, e.taxable - e.taxableBasis) + e.assetGains,
       tax = personTaxCA(ctx, own + e.traditional, gains, y, 0, age, 0) - personTaxCA(ctx, own, 0, y, 0, age, 0),
-      probate = probateFee(currentProvince(ctx).rule, (e.taxable + e.cash + e.homeEquity) / f) * f;
+      probate = probateFee(currentProvince(ctx).rule, (e.taxable + e.cash + e.homeEquity + e.otherAssets) / f) * f;
     return last.total - Math.max(0, tax) - probate;
   }

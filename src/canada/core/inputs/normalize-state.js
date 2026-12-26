@@ -2,6 +2,8 @@
 
 import { defaults } from './defaults.js';
 import { FIELDS } from './fields.js';
+import { normalizeCaLumps, normalizeCaStreams } from './list-rules.js';
+import { normalizeIncomeChanges, normalizeOtherAssets } from '../../../shared/core/inputs/life-event-lists.js';
 import { normalizeGoals } from '../../../shared/core/inputs/guidance-scope.js';
 import { normalizeLists } from '../../../shared/core/inputs/lists.js';
 import { repairNumbers } from '../../../shared/core/inputs/field-limits.js';
@@ -28,6 +30,10 @@ import { wholeAge } from '../../../shared/core/inputs/clamps.js';
     if (Number(s.meltdownBracket) === 29.29) s.meltdownBracket = 29;
     s.fiWithdrawalRate = Math.min(15, Math.max(0.5, Number(s.fiWithdrawalRate) || defaults.fiWithdrawalRate));
     normalizeLists(s, raw);
+    normalizeCaStreams(s, raw);
+    normalizeCaLumps(s, raw);
+    normalizeIncomeChanges(s, raw);
+    normalizeOtherAssets(s, raw);
     prunePlanStartKeys(s, CANADA_PLAN_START_KEYS);
     s.dismissedEstimates = Array.isArray(raw?.dismissedEstimates) ? raw.dismissedEstimates : [];
     s.guidanceGoals = normalizeGoals(raw?.guidanceGoals);

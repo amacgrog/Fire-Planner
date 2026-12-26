@@ -1,6 +1,6 @@
-// Income changes (US): the change active for a partner at an age, and the base pay in force
+// Income changes: the change active for a partner at an age, and the base pay in force
 
-import { rowActiveAt, rowEndMonth, rowHasMonths, rowStartMonth, uiWeeksAfterStart, windowDepositFraction } from '../../../shared/core/income/year-share.js';
+import { rowActiveAt, rowEndMonth, rowHasMonths, rowStartMonth, uiWeeksAfterStart, windowDepositFraction } from './year-share.js';
 
   // The income change of partner `p` ('A' | 'B') active at the partner's own age `age`: the one that started latest among those
   // active (rowActiveAt: start age through end age, inclusive; the spending tiers' rule); on a tie of start ages the later start

@@ -222,7 +222,7 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   remember. Hand-written lines remain only for effects that are not a single
   control (singlePerson's partner-B hiding and headings, the tenure/choice
   button groups, the wizard's numeric mirrors, the safe-withdrawal-rate boxes).
-  Button groups (`tenure`, `buyCash`, `buyPriceBasis`, `bondStart`, `withdrawalTiming` (US), `k401TypeA/B`, `iraTypeA/B`, `pensionCoverage`,
+  Button groups (`tenure`, `buyCash`, `buyPriceBasis`, `bondStart`, `withdrawalTiming`, `k401TypeA/B`, `iraTypeA/B`, `pensionCoverage`,
   `filingStatus`) are still wired by hand (`manual: true`) but registered so
   MCP and `normalizeState` share their value lists.
   The `pensionCoverage` row (`#pensionCoverageField`) carries `data-partner-b`: a single person never sees it, and the engine pays

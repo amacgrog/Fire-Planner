@@ -10,7 +10,10 @@ import { state } from '../../../shared/core/store.js';
     const sim = simulate(),
       single = !!state.singlePerson,
       f = (label, key) => ({ label, money: true, value: (r) => r[key] ?? 0 }),
-      bal = (label, key) => ({ ...f(label, key), balance: true });
+      bal = (label, key) => ({ ...f(label, key), balance: true }),
+      // the other-asset columns, only with assets (each a part of an existing column, named so nothing is counted twice)
+      withAssets = state.otherAssets.length > 0,
+      assetCols = (...cols) => (withAssets ? cols : []);
     const columns = [
       { label: 'Calendar year', value: (r) => CURRENT_YEAR + r.year },
       { label: 'Year index', value: (r) => r.year },
@@ -56,6 +59,13 @@ import { state } from '../../../shared/core/store.js';
       f('Loan payments', 'loanPayment'),
       f('Other recurring expenses', 'extraExpense'),
       f('One-time expenses', 'lumpExpense'),
+      ...assetCols(
+        f('Asset purchases (in one-time expenses)', 'assetBuy'),
+        f('Asset carrying costs (in other recurring expenses)', 'assetCarry'),
+        f('Asset sales (gross; the untaxed part, less a loan paid off, in one-time income, the gain in wages)', 'assetSale'),
+        f('Asset sale gains (in wages)', 'assetGain'),
+        f('Loan paid off from a sale', 'loanPayoff'),
+      ),
       f('Payroll premiums (not in spending)', 'payrollPremiums'),
       // Taxes
       f('Taxes (before income-tested benefits)', 'tax'),
@@ -75,6 +85,7 @@ import { state } from '../../../shared/core/store.js';
       bal('TFSA (household)', 'roth'),
       bal('Cash / HYSA (incl. FHSA)', 'cash'),
       bal('Home equity', 'homeEquity'),
+      ...assetCols(bal('Other assets', 'otherAssets')),
       bal('Loan balances', 'loanBalance'),
       bal('Investable assets', 'investable'),
       bal('Net assets', 'total'),
