@@ -696,14 +696,15 @@ async function checks16to22(browser, file) {
     await page.evaluate(() => window.scrollTo(0, 0));
   }
   await page.evaluate(() => window.__test_openSection('profile'));
-  // 20. The first autosave's longer status text leaves the top bar's actions as wide as they were (it could wrap the bar and move the page).
-  const widths = await page.evaluate(() => {
+  // 20. The first autosave changes the status text. It could wrap the top bar and move the page: the bar shows it only for a failed save.
+  const moved = await page.evaluate(() => {
     const el = document.getElementById('saveStatus'), text = el.textContent;
-    const w = ['Changes save in this browser', 'Plan autosaved in this browser'].map((t) => { el.textContent = t; return el.getBoundingClientRect().width; });
+    const at = () => [document.querySelector('.topbar').offsetHeight, document.getElementById('topbarActions').offsetWidth, document.querySelector('.workspace').getBoundingClientRect().top];
+    const w = ['Changes save in this browser', 'Plan autosaved in this browser'].map((t) => { el.textContent = t; return at(); });
     el.textContent = text;
     return w;
   });
-  ok('20. the save status is as wide before the first autosave as after it', widths[0] > 0 && widths[0] === widths[1], widths);
+  ok('20. the first autosave moves nothing', moved[0].every((v) => v > 0) && moved[0].join() === moved[1].join(), moved);
   // The scroll compensation in the docked panel.
   // The first change in the panel ends example mode, which removes the example card above the panel: tick twice first.
   await page.click('#singlePerson');

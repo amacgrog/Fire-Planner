@@ -30,8 +30,8 @@ Related: [lists.md](lists.md), [module-system.md](module-system.md), [test-inven
   [market-scenarios.md](market-scenarios.md)). It holds `crashes`, a list of rows (a PR 3 save held one `crash` object; it loads as
   a one-row list and is never rewritten as `crash`): loading never writes the key, and card edits never call `render()`,
   `scheduleRender()` or `saveInputs()`; only the preview (debounced 250 ms) and the card's own repaint follow.
-- `#saveStatus` keeps the width of its longer everyday text from the start (a hidden copy in `.save-status::after`): the first autosave's
-  change of text could wrap the top bar and move the page 53 px (`test_input_rail.js` check 20).
+- `#saveStatus` is shown only while it carries `data-notice` (something the user must know, such as a failed save). Its everyday text is
+  hidden, so the first autosave's change of text cannot wrap the top bar and move the page (`test_input_rail.js` check 20).
 - While a market scenario is on (`scenarioSnapshot` non-null): autosave writes the snapshot (the real settings) and `#saveStatus` reads
   "Market scenario on: changes here are not saved"; boot load strips `marketScenario`; Run stashes the undo history and Revert restores it; Reset reverts
   first, then resets (its Undo returns to the real settings); the saved-scenario controls are locked.
