@@ -322,6 +322,12 @@ keep separate data; use scenario export and import to move a plan between copies
   full premium itself takes a larger withdrawal, settles under it with the credit (single and joint returns).
 - The healthcare before Medicare (the premium after leaving work, the ACA and Medicaid switches, and the payroll premiums
   while working) is the first group under Spending, open from the start.
+- Medical care costs the household pays itself (deductibles, co-pays, dental, vision, medicines), kept apart from household spending, with an
+  optional list of changes by age (from an age to an age, another yearly figure).
+- A health savings account (HSA) per partner: balance, own and employer contributions held to the 2026 limits ($4,400 self-only, $8,750
+  family, $1,000 more from 55), free of income and payroll tax when made from pay, and ended at Medicare or when the main job stops. It pays
+  medical care, long-term care and, once its owner is 65, the standard Part B premium before any other account does, tax-free, as costs come up or
+  only once retired. California and New Jersey tax the contributions and dividends. It pays health costs only.
 - Medicare premiums and IRMAA surcharges, both rising with prices and medical costs, with the two-year income lookback.
 
 **Conversions and planning**

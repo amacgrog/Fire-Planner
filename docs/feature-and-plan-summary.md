@@ -18,6 +18,7 @@ Snapshot of the `claude/batch-7o` working tree (2026-10-06), compiled from `READ
 - Guyton-Klinger guardrails, opt-in.
 - Survivor planning, opt-in: filing status, benefit swap, spending cut, account consolidation, and OAS in Canada.
 - Healthcare and LTC costs grow faster than CPI; LTC can be toggled off.
+- US (2026-12-26): a separate medical care cost, with changes by age, and an HSA per partner that pays it first. California and New Jersey tax its contributions.
 - Tax brackets, deductions and credits follow each historical path's own inflation.
 
 **Housing and add-as-you-go lists** (up to 10 each)
@@ -102,7 +103,7 @@ Batch 1 (historical parity), Batch 2 (US tax and Medicare correctness), 3A and 3
 - **O4: not started.** State child credits as data rows: MN, OR, VT, UT, NJ and ME. The California Young Child Tax Credit is a conditional candidate.
 - **O5: not started.** A warning (no number change) when Social Security starts before both retirement and full retirement age, since the earnings test is not modeled.
 - **O6: not started.** Docs only. Records what's deliberately left out: federal and state EITC, Saver's Credit/Match, circuit breakers, other local taxes, the Credit for the Elderly or Disabled, means-tested aid, and education and energy credits.
-- **Deferred past 7O (need new fields):** an HSA account, and a pension type (private, government or military) per partner.
+- **Deferred past 7O (need new fields):** a pension type (private, government or military) per partner. The HSA was built on 2026-12-26.
 
 ## Upcoming, in order
 1. **3C: safe-MAGI room.** Withdrawals avoid crossing the 400% FPL cliff or the next IRMAA tier. It also has to price the new Medicaid cliffs from O1, and add a behavioral test that has been missing. A related carried item is exact Roth-conversion sizing for 65+ filers.
@@ -115,7 +116,7 @@ Batch 1 (historical parity), Batch 2 (US tax and Medicare correctness), 3A and 3
    - "Searches for a tax-efficient strategy" wording instead of "optimal".
 5. **Batch 6: independent items.**
    - Social Security guided PIA entry, claim-age rules, spousal and survivor benefits, and a trustee benefit-cut what-if.
-   - HSA.
+   - HSA: built (2026-12-26, US), with a separate medical care cost and changes to it by age.
    - Canada CPP/OAS claim-age adjustments, optionally with a CPP survivor pension.
    - Loose ends: the bond coupon proxy and confirming 2025 CPI to two decimals.
 6. **Batch 8: Social Security survivor-claim optimizer.** A grid search over survivor and own-benefit start ages.

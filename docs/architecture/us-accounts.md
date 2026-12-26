@@ -203,6 +203,8 @@ Related: [engine.md](engine.md), [magi-iteration.md](magi-iteration.md), [self-e
 - **Own money of a W-2 job rides with the premium:** `pretaxA/B` goes to the self-employment tax's wage base, the cash `wages`, the
   profile and `payrollTax`. A new reader of `healthPremiumA/B` for tax or cash must read `pretaxA/B`. A self-employed owner's (`hsaSeA/B`)
   comes out of `seNet` and the cash.
+- **Limits** (`HSA_LIMITS`, the 2026 figures of Rev. Proc. 2025-19): the two base limits are 2026 dollars x `limitFactor`; the $1,000 from 55
+  is fixed in the law. The yearly refresh updates the two and `PART_B_MONTHLY`.
 - **From 65** contributions need employer coverage and no Social Security (`hsaMayContribute`): a self-employed person is on Medicare then.
 - **`medAdj`** (medical care less what the HSA paid) is added wherever `profile.medicalExpense` is set: a new site must add it too.
 - **Timing.** The balance's own `f` is inside `hsaYear`; `row.timingGrowth` includes it.

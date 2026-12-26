@@ -77,8 +77,8 @@ Open, neither one planned:
 - The two market-history goals do not use V272's spending rule, so with guardrails on a plan picked under them can still spend less (the note says so).
 
 ### Batches still open (`docs/next-batches-plan.md`)
-- **E4** state relocation (US); **4A / 4B** Canada mixed withdrawals and the optimizer port; from **Batch 6**, the HSA account and
-  the CPP / OAS claim-age basis. Batch 6's Social Security items are built, and **Batch 8** was replaced by the claiming card.
+- **E4** state relocation (US); **4A / 4B** Canada mixed withdrawals and the optimizer port; from **Batch 6**,
+  the CPP / OAS claim-age basis. Batch 6's Social Security items and its HSA (2026-12-26) are built, and **Batch 8** was replaced by the claiming card.
 - **Canada:** the bond reserve series, withdrawal timing, 4A / 4B and every other Canada gap now have one plan and order,
   [docs/canada-parity-roadmap.md](canada-parity-roadmap.md) (owner, 2026-12-26). That one is built (V151 to V156); what comes next is in
   [docs/canada-next-roadmap.md](canada-next-roadmap.md). It replaces the on-hold and backlog Canada items below.
@@ -196,8 +196,8 @@ cost is about two weeks before learning how they use the tool, and guessing whic
   30-year cap (`ROTH_PER_YEAR_MAX_WINDOW`) were deleted in Batch 5 step 5, so the cap is moot; the follow-ups are listed in the Batch 5 status line of
   `docs/next-batches-plan.md`. First because the optimizer is the US planner's headline value and where the Roth-conversion question lives.
 - **E4. State relocation (US)** (`docs/next-batches-plan.md`, "Batch E: life events", E4).
-- **6. Social Security and others** (**the US Social Security items are built, V181-V197; the HSA and the CPP/OAS basis are
-  open**; `docs/next-batches-plan.md`, "Batch 6"): guided PIA estimate, claim-age
+- **6. Social Security and others** (**the US Social Security items are built, V181-V197, and so is the HSA, 2026-12-26;
+  the CPP/OAS basis is open**; `docs/next-batches-plan.md`, "Batch 6"): guided PIA estimate, claim-age
   rules, spousal and survivor benefits, trust-fund benefit-cut what-if; HSA; CPP/OAS claim-age basis; loose
   ends. Its first task is unit tests for the Social Security module (about 42% covered today). E4 and 6 may
   swap if the users' questions are about Social Security first.
@@ -317,7 +317,8 @@ PR #24. The follow-ups are in "Current plan".
 - **Done (US V181-V197).** **Social Security:** ssa.gov estimate assumes earnings continue to claiming
   (too high for an early retiree); no trust-fund benefit-cut scenario; spousal
   and survivor rules simplified.
-- **Open: Batch 6.** **HSA** account type.
+- **Done (2026-12-26, US).** **HSA** account type, with medical care costs of their own and changes to them by age
+  (`docs/next-batches-plan.md`, "Batch 6 notes"). Open from it: living costs from the HSA from 65.
 - **Age and pension credits done (7J); CPP/OAS claim ages open (Batch 6).** **Canada:** federal age amount and pension income credits (verify current
   amounts); CPP/OAS claim-age adjustments (a design decision, since it changes
   saved scenarios).
