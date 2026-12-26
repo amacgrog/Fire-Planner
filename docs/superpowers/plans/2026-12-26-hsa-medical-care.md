@@ -18,9 +18,9 @@ Spec: [2026-12-26-hsa-medical-care-design.md](../specs/2026-12-26-hsa-medical-ca
 
 ## Task 2: engine
 
-- `run-projection.js`: opening, death transfer, year-top constants, tax profile, payroll tax, `medicalExpense` at every site that reads `healthcare + ltc`, expenses, flow, reserve, `growBalances` step, last resort, totals, rows, estate.
-- `year-stages.js` (`hsaDeductA/B`), `strategies.js` / `draws.js` (last resort, both strategies and the penalty-aware bucket order), `solver.js` (`afterTaxValue`), `state-rules.js` + `state-tax.js` (`hsaTaxed`; regenerate the docs table),
-  `net-worth` readers of today's balances.
+- `run-projection.js`: opening, death transfer, year-top constants, tax profile, payroll tax, `medicalExpense` at every site that reads `healthcare + ltc`, expenses, flow, reserve, end balance, totals, rows, estate.
+- `year-stages.js` (the self-employed deduction in `seNet`, `stateHsaA/B`), `federal-tax.js`, `state-rules.js` + `state-tax.js` (`hsaTaxed`; regenerate the docs table),
+  readers of today's balances. No new estimate, so `tests/estimate_sites.js` is untouched. `tests/survivor_symmetry.js` gets the swap case.
 - Vitest: `tests/unit/us/hsa-engine.test.js`: every row of the spec's risk table.
 - Bench: `tests/bench_runs_interleaved.js` against `main` with the HSA off.
 
@@ -36,4 +36,4 @@ Spec: [2026-12-26-hsa-medical-care-design.md](../specs/2026-12-26-hsa-medical-ca
 
 ## Reviews
 
-1. Fable on this spec and plan, before the code. 2. Opus on each task's diff. 3. Fable on the engine diff. 4. `npm test` and `npm run test:ui` in full.
+1. Fable on this spec and plan, before the code (done 2026-12-26: decisions 6, 7, 8, 9 rerouted, 10 dropped). 2. Opus on each task's diff. 3. Fable on the engine diff. 4. `npm test` and `npm run test:ui` in full.
