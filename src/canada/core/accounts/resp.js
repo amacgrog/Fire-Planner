@@ -14,7 +14,8 @@
       kids: inputs.children.filter(usable).map((c) => ({
         birthYear: c.birthYear,
         yearly: c.respYearly || 0,
-        studyAge: c.respStudyAge || 18,
+        studyAge: Math.min(30, Math.max(16, c.respStudyAge || 18)),
+        from: c.joinYear || 0, // a child who joins later: nothing paid in or out before
         balance: c.respBalance || 0,
         grants: Math.min(RESP.lifeGrantMax, c.respGrants || 0),
         // What was paid in before the plan is not asked: the contributions that earned the grants stand for it.
@@ -38,6 +39,10 @@
       const age = calendarYear - k.birthYear;
       if (age < 0) continue;
       k.balance *= 1 + stockReturn;
+      if (calendarYear < k.from) {
+        run.held += k.balance;
+        continue;
+      }
       if (age <= RESP.lastGrantAge && age < k.studyAge) {
         const contrib = Math.max(0, Math.min(k.yearly * share, RESP.lifeContribMax - k.paidIn)),
           // Room opens every year from birth; a year can catch up one earlier year.

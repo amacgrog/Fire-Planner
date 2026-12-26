@@ -35,8 +35,9 @@ import { fnv1a32 } from '../../../shared/core/format/hash.js';
     if (!inputs.singlePerson && spousalPctB > 0) rest.spousalPctB = spousalPctB;
     if (!inputs.singlePerson && spousalPastA > 0) rest.spousalPastA = spousalPastA;
     if (!inputs.singlePerson && spousalPastB > 0) rest.spousalPastB = spousalPastB;
-    if (lockedA > 0) Object.assign(rest, { lockedA, lockedStartAgeA, lockedUnlockPctA, lockedLawA });
-    if (!inputs.singlePerson && lockedB > 0) Object.assign(rest, { lockedB, lockedStartAgeB, lockedUnlockPctB, lockedLawB });
+    // (the pension law is left out: no projection reads it yet)
+    if (lockedA > 0) Object.assign(rest, { lockedA, lockedStartAgeA, lockedUnlockPctA });
+    if (!inputs.singlePerson && lockedB > 0) Object.assign(rest, { lockedB, lockedStartAgeB, lockedUnlockPctB });
     const sorted = (k, v) =>
       v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).filter((x) => x !== 'name').sort().map((x) => [x, v[x]])) : v;
     return String(fnv1a32(JSON.stringify(rest, sorted)));

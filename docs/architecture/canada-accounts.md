@@ -31,11 +31,12 @@ Related: [canada-tax.md](canada-tax.md), [engine.md](engine.md), [us-accounts.md
 - **Spousal RRSP.** `spousalPctA/B` is the share of a partner's own contribution (never the match) that joins the other's part of the pool: `shareAfter` moves it, the
   room and the deduction stay. The run object `spousal` keeps the last three years' amounts, net of what was already taxed back. `spousalYearTop` puts the sums on the
   profile (`attrToA`: B's draws A can be taxed on), and `extraDrawA` moves that much of the draw to the contributor's return, so tax and benefits agree.
-  `settleSpousal` uses the amounts up, oldest first. No separate spousal plan is kept: the draws count as its money first. A partner's meltdown is 0 while theirs would be taxed back.
-- **Simplified:** the income line (`rrspRoomUnder`) and a LIF's draws do not read the attribution. A contributor over 71 cannot contribute (the law allows it for a younger spouse).
+  `settleSpousal` uses the amounts up, oldest first. No separate spousal plan is kept: the RRSP draws count as its money first, a LIF's never (`lifDrawnA/B`, `lifRoomA/B` on the profile).
+  A partner's meltdown waits while more than a tenth of it would be taxed back (`meltAfterRule`). `spousalPastA/B` (paid in during the two years before the plan) starts the window as last year's amount.
+- **Simplified:** the income line (`rrspRoomUnder`) does not read the attribution. A contributor over 71 cannot contribute (the law allows it for a younger spouse).
 - **RESP.** Each child's keys (`respBalance`, `respYearly`, `respGrants`, `respStudyAge`) exist only when set (`normalizeCaChildren`). `respYear` runs once a year:
-  the contribution joins `lumpExpense` (it sizes no reserve and is no guardrail draw), the payment joins `wages` (untaxed: the student's income). The balance (`row.resp`) is in no total.
-- **Simplified:** amounts are nominal; the $50,000 limit counts five times the grants entered as already paid in; the grant at 16 and 17 needs a balance or a contribution before the
+  the contribution joins `lumpExpense` (it sizes no reserve and is no guardrail draw), the payment joins `wages` (untaxed: the student's income) and is left out of the recorded yearly draw (`flowDraw`: guardrails, first withdrawal). The keys are left out of the Monte Carlo seed. The balance (`row.resp`) is in no total.
+- **Simplified:** amounts are nominal; the $50,000 limit counts five times the grants entered as already paid in; the grant at 16 and 17 reads a balance entered (less its grants) as paid in before the
   year of 16; the RESP is all in stocks; no additional CESG, learning bond, provincial grant, or child who does not study.
 - Tests: `tests/unit/canada/family-accounts.test.js`.
 

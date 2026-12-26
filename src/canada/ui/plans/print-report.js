@@ -36,6 +36,8 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       ['Cash / HYSA', state.cash],
     ];
     const held = items.filter(([, v]) => v > 0).map(([k, v]) => [`Balance today: ${k}`, money(v)]);
+    for (const p of state.singlePerson ? ['A'] : ['A', 'B'])
+      if (state['locked' + p] > 0) held.push([`LIF start${state.singlePerson ? '' : `, Partner ${p}`}`, `Age ${state['lockedStartAge' + p]}, ${state['lockedUnlockPct' + p]}% unlocked once`]);
     return held.length ? held : [['Balances today', 'None entered']];
   }
   // Which CPP and OAS amounts are the amounts at 65, moved to the start age (none while every amount is paid as entered).
@@ -132,9 +134,9 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       ...(getBondYears(state) > 0 && getBondGlideYears(state) > 0 ? [['Bonds moved to stocks over', `${getBondGlideYears(state)} years`]] : []),
       ...(getBondDrawdownPct(state) > 0 ? [['Down market', `Stocks more than ${getBondDrawdownPct(state)}% below their peak (after inflation)`]] : []),
       ...(!state.singlePerson ? ['A', 'B'].filter((p) => state['spousalPct' + p] > 0).map((p) => [`Partner ${p}'s spousal RRSP share`, `${state['spousalPct' + p]}% of the contributions`]) : []),
-      ...(!state.singlePerson ? ['A', 'B'].filter((p) => state['spousalPast' + p] > 0).map((p) => [`Partner ${p} spousal RRSP, last 2 years`, state['spousalPast' + p]]) : []),
+      ...(!state.singlePerson ? ['A', 'B'].filter((p) => state['spousalPast' + p] > 0).map((p) => [`Partner ${p} spousal RRSP, last 2 years`, money(state['spousalPast' + p])]) : []),
       ...(state.children.some((c) => c.respBalance > 0 || c.respYearly > 0) ? [['RESPs', state.children.map((c, i) => [c, i]).filter(([c]) => c.respBalance > 0 || c.respYearly > 0).map(([c, i]) => `child ${i + 1}: ${money(c.respBalance || 0)} today, ${money(c.respYearly || 0)} a year`).join('; ')]] : []),
-      ...(state.withdrawalTiming === 'end' ? [] : [['Withdrawal timing', state.withdrawalTiming === 'mid' ? 'Through the year' : 'Start of year']]),
+      ['Withdrawal timing', state.withdrawalTiming === 'mid' ? 'Through the year' : state.withdrawalTiming === 'end' ? 'End of year' : 'Start of year'],
       ...benefitBasisRows(),
       ...survivorRows(),
     ]);

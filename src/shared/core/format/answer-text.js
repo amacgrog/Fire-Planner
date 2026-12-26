@@ -2,6 +2,7 @@
 
 import { MOVE_RULES, workingPartners } from '../analysis/moves.js';
 import { displayRoom } from '../analysis/spending-room.js';
+import { balanceValueOf } from './display-value.js';
 import { compact, money } from './numbers.js';
 
   // The age scale of the verdict's and the answers' sentences: the partner whose life expectancy ends the run (A on a tie or
@@ -26,6 +27,19 @@ import { compact, money } from './numbers.js';
     return `${scale.who}age ${ageA + scale.shift}`;
   }
 
+  // Canada: the locked-in money (row.locked: LIRAs and LIFs) still held in the year of `ageA` (Partner A's age), when the other savings are
+  // gone; null without any (the US rows have none). row.lockedWait is the partner whose closed account opens first. { amount (today's dollars), until ("65", "Partner B is 65" for a couple, null when every
+  // LIF is open and only its yearly maximum holds the money back) }.
+  export function lockedThen(sim, s, ageA) {
+    const row = ageA === null ? undefined : sim.rows.find((r) => r.age === ageA);
+    if (!row || !(row.locked > 1)) return null;
+    const p = row.lockedWait;
+    return {
+      amount: balanceValueOf('real', s.inflation, row.locked, row),
+      until: p === undefined ? null : `${s.singlePerson ? '' : `Partner ${p} is `}${Math.min(s['lockedStartAge' + p], 71)}`,
+    };
+  }
+
   // When the investments end, for the "last through" tile, the reports and the scenario comparison. A run's first draw on home
   // equity (homeDrawAge) comes after every account is spent, so it ends them as a shortfall (depletedAge) does; the home then
   // pays until depletedAge or the end. { age (Partner A's age, null when they last), byHome, label (the tile's heading), text,
@@ -38,12 +52,14 @@ import { compact, money } from './numbers.js';
       age = byHome ? home : short,
       capital = (t) => t.charAt(0).toUpperCase() + t.slice(1);
     if (age === null) return { age, byHome, label: 'Investments last through', text: `${capital(endAgeText(scale))}+`, note: 'Never run out' };
+    const locked = lockedThen(sim, s, age),
+      more = locked === null ? '' : `${compact(locked.amount)} more is ${locked.until === null ? 'in a LIF, at its yearly limit' : `locked in until ${locked.until}`}`;
     return {
       age,
       byHome,
-      label: 'Investments run out at',
+      label: locked === null ? 'Investments run out at' : 'Available money runs out at',
       text: capital(scaledAgeText(scale, age)),
-      note: !byHome ? 'Not enough to cover spending' : short === null ? 'Then your home pays the rest' : `Then your home, until ${scaledAgeText(scale, short)}`,
+      note: more ? more : !byHome ? 'Not enough to cover spending' : short === null ? 'Then your home pays the rest' : `Then your home, until ${scaledAgeText(scale, short)}`,
     };
   }
 

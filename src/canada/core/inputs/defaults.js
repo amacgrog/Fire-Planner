@@ -70,8 +70,8 @@
     bondNowTradPct: 0,
     bondNowRothPct: 0,
     bondNowTaxablePct: 0,
-    // When a year's withdrawals leave the accounts: 'mid' (through the year), 'start' or 'end'. Canada's default is still 'end'
-    // (the US default is 'mid'), so an earlier plan's results do not move.
+    // When a year's withdrawals leave the accounts: 'mid' (through the year), 'start' or 'end'. New plans start on 'mid'; a plan saved
+    // without the key keeps 'end', so its results do not move.
     withdrawalTiming: 'mid', // a plan saved without the key loads as 'end' (normalize-state.js)
     smoothWithdrawals: false,
     // Which of the non-registered account and the RRSP is drawn first ('taxable' or 'rrsp'), and the income line RRSP draws stop at

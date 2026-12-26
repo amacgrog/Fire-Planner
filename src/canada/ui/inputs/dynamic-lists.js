@@ -48,6 +48,7 @@ import { CHILD_BIRTH_YEAR_MAX, CHILD_BIRTH_YEAR_MIN } from '../../../shared/core
         {
           key: 'respBalance',
           kind: 'money',
+          dropZero: true,
           label: 'RESP balance today',
           short: 'Education savings; not in your own savings',
           tip: "What the child's registered education savings plan holds. It grows at your stock return, tax-free, and is not counted in your savings or net worth: it pays for the studies.",
@@ -56,14 +57,16 @@ import { CHILD_BIRTH_YEAR_MAX, CHILD_BIRTH_YEAR_MIN } from '../../../shared/core
         {
           key: 'respYearly',
           kind: 'money',
+          dropZero: true,
           label: 'RESP contribution a year',
           short: 'Until the studies start, 17 at the latest',
-          tip: 'The same dollars every year, not raised with inflation. The federal grant adds 20%, up to $500 a year ($1,000 when an earlier year was missed) and $7,200 for the child. Contributions stop at $50,000. For the full grant, $2,500 a year is enough.',
+          tip: 'The same dollars every year, not raised with inflation. The federal grant adds 20%, up to $500 a year ($1,000 when an earlier year was missed) and $7,200 for the child. Contributions stop at $50,000. $2,500 a year earns the full grant if you start by about age 3; later, up to $5,000 a year catches up.',
           step: 100,
         },
         {
           key: 'respGrants',
           kind: 'money',
+          dropZero: true,
           label: 'Grants received so far',
           short: 'On the RESP statement; 0 if none',
           tip: 'The Canada Education Savings Grant the plan has received. It sets how much grant is left, this year\'s catch-up included, and the planner takes five times this as what you have contributed.',
@@ -72,6 +75,7 @@ import { CHILD_BIRTH_YEAR_MAX, CHILD_BIRTH_YEAR_MIN } from '../../../shared/core
         {
           key: 'respStudyAge',
           kind: 'num',
+          clamp: true,
           int: true,
           blank: true,
           placeholder: '18',

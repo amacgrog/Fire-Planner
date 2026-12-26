@@ -63,9 +63,11 @@ import { monteCarloBands } from '../format/monte-carlo-bands.js';
   // would change every seed, and a plan with changes gets its own seed. otherAssets (PR 7) is the same, appended after incomeChanges.
   // drawOrder, drawLine and drawPlan (Canada, parity roadmap PR 4) are left out by name too: the same seed runs the same market paths under
   // any draw order, so the difference is the order's alone.
-  // The locked-in accounts (locked...; Canada) are left out by name too: the same seed runs the same market paths with the money locked or in the RRSP. The spousal RRSP shares
-  // (spousalPct...) are left out for the same reason.
+  // The locked-in accounts (locked...; Canada) are left out by name too: adding them leaves the paths of the rest of the plan alone. (Moving money from
+  // the RRSP changes the seed, as any change of the RRSP balance does.) The spousal RRSP keys
+  // (spousalPct..., spousalPast...) are left out too.
   // heirsEnabled and heirsTaxPct (US, Plan for heirs) are left out by name too: they price the end value and never change a market path.
+  // A child's RESP boxes (Canada) are left out of the children's rows too.
   export function monteCarloSeed(taxYear, pathCount, inputs) {
     const { dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, storedPlan, marketScenario, drawOrder, drawLine, drawPlan, rothConvStartSearch, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, benefitCutPct, benefitCutYear, ssBenefitBasisA, ssBenefitBasisB, cppBenefitBasisA, cppBenefitBasisB, oasBenefitBasisA, oasBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, ssSurvivorCoupleStartAge, cppWidowed, cppLateSpouseMonthly, pensionSurvivorPctA, pensionSurvivorPctB, lockedA, lockedB, lockedStartAgeA, lockedStartAgeB, lockedUnlockPctA, lockedUnlockPctB, lockedLawA, lockedLawB, spousalPctA, spousalPctB, spousalPastA, spousalPastB, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, buyPriceBasis, bondTradPct, bridgeBondYears, bondGlideYears, bondNowTradPct, bondNowRothPct, bondNowTaxablePct, bondBuyStart, bondBuyYears, bondDrawdownPct, bondSizing, bondCapPct, withdrawalTiming, incomeChanges, otherAssets, heirsEnabled, heirsTaxPct, planStartMonth, preStartIncomeA, preStartIncomeB, preStartKindA, preStartKindB, preStartWithheldA, preStartWithheldB, pensionWithheldA, pensionWithheldB, ssWithheldA, ssWithheldB, cppOasWithheldA, cppOasWithheldB, rrspA, rrspB, tfsaA, tfsaB, rrspRoomA, rrspRoomB, rrspCatchUpA, rrspCatchUpB, tfsaRoomA, tfsaRoomB, tfsaCatchUpA, tfsaCatchUpB, ...rest } = withoutInertListKeys(inputs);
     // Canada's balances per partner hash as the one balance they replaced (`traditional`, `roth`), so a plan keeps its paths; the room keys
@@ -74,6 +76,8 @@ import { monteCarloBands } from '../format/monte-carlo-bands.js';
       rest.traditional = rrspA + (inputs.singlePerson ? 0 : rrspB);
       rest.roth = tfsaA + (inputs.singlePerson ? 0 : tfsaB);
     }
+    if (rest.children && rest.children.some((c) => 'respBalance' in c || 'respYearly' in c || 'respGrants' in c || 'respStudyAge' in c))
+      rest.children = rest.children.map(({ respBalance, respYearly, respGrants, respStudyAge, ...child }) => child);
     const withChanges = incomeChanges !== undefined && incomeChanges.length > 0 ? { ...rest, incomeChanges } : rest;
     const hashed = otherAssets !== undefined && otherAssets.length > 0 ? { ...withChanges, otherAssets } : withChanges;
     const canonical = JSON.stringify(hashed, (k, v) =>
