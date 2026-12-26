@@ -198,7 +198,7 @@ One line each; the topic file named holds the background.
   for that flush: `tests/ui_scripts.js` sets it in every root script's pages (`tests/helpers/hold-guidance.js`, preloaded) except
   its `HOLD_OFF` scripts (`test_guidance.js`, `test_guidance_answers.js`), so a held script that reads guidance without the flush
   reads it unmeasured. The US claiming card (`#claimingCard`) is a third job under the same hold: a test that reads it calls
-  `__test_flushClaimSearch()` after `__test_flushRender()`. The US rows can change
+  `__test_flushClaimSearch()` after `__test_flushRender()`. The Canada plan optimizer's search is held too (`__test_flushPlanSearch()`). The US rows can change
   in the deferred pass too (the cliff plan's bracket search runs there: `searchPending()`), so a test that dispatches `input` and
   reads rows calls `__test_flushRender()` first. The one exception is a list row's `name` box (a `text` field): its `input` listener
   writes the state, the row header and the autosave without rendering, and its `change` renders only while `#sankeyCard` is open,
@@ -425,6 +425,7 @@ Read the one for the area you are touching. Each lists its related topics.
 - [inherited-accounts.md](docs/architecture/inherited-accounts.md) — inherited IRAs and Roths: the ledger, the draws, state kinds, the last resort (US, E1e).
 - [lists.md](docs/architecture/lists.md) — the add-as-you-go lists, income streams, one-time income, spending tiers, children, loan schedules.
 - [canada-accounts.md](docs/architecture/canada-accounts.md) — Canada's RRSP and TFSA per partner: the pooled balances and Partner A's share, contribution room, the meltdown.
+- [canada-draw-plan.md](docs/architecture/canada-draw-plan.md) — Canada's draw order and income lines, the yearly draw plan (`drawPlan`), the plan search and its card.
 - [canada-tax.md](docs/architecture/canada-tax.md) — Canada federal and provincial tax, credits, OAS recovery, payroll items, the after-tax estate.
 - [canada-benefits.md](docs/architecture/canada-benefits.md) — `BENEFIT_RULES`, `benefitsFor`, GIS and the provincial programs.
 - [inputs-and-ui.md](docs/architecture/inputs-and-ui.md) — `defaults`, `normalizeState`, `FIELDS`, the sync functions, `render()`, charts, MCP, the wizard, the dashboard tiles, the input rail, the docked panel and the phone's screens.

@@ -1,0 +1,58 @@
+// The yearly draw plan: its shape and guard, its fingerprint and its description in words
+
+import { DRAW_LINES, DRAW_LINE_IDS, DRAW_ORDERS } from './draw-lines.js';
+import { fnv1a32 } from '../../../shared/core/format/hash.js';
+
+  // { v: 1, years: { <Partner A's age>: { order, line, melt } }, goal, madeFor }: `order` and `line` as the two settings, `melt` 'none' or
+  // the line the RRSP meltdown fills that year. A key a year does not name follows the setting, and so does a year the plan leaves out.
+  // The engine reads it as an input (inputs.drawPlan), so every view and every what-if runs it.
+
+  // load-time: a literal of imported constants (draw-lines.js is outside any cycle); reads nothing else
+  const YEAR_KEYS = { order: DRAW_ORDERS, line: DRAW_LINE_IDS, melt: DRAW_LINE_IDS };
+  export const PLAN_GOALS = ['endValue', 'histSurvive', 'histWorst'];
+  function validYear(y) {
+    if (!y || typeof y !== 'object' || Array.isArray(y)) return false;
+    const keys = Object.keys(y);
+    // A meltdown to 'zero' is no meltdown, and is written 'none'.
+    return keys.length > 0 && keys.every((k) => Object.hasOwn(YEAR_KEYS, k) && YEAR_KEYS[k].includes(y[k])) && y.melt !== 'zero';
+  }
+  export function isValidDrawPlan(p) {
+    if (!p || typeof p !== 'object' || p.v !== 1 || !PLAN_GOALS.includes(p.goal) || typeof p.madeFor !== 'string') return false;
+    if (!p.years || typeof p.years !== 'object' || Array.isArray(p.years)) return false;
+    const ages = Object.keys(p.years);
+    return ages.length > 0 && ages.every((a) => /^\d{1,3}$/.test(a) && validYear(p.years[a]));
+  }
+  // What a plan was made for: every input but the plan itself and the keys no projection reads.
+  export function drawPlanFingerprint(inputs) {
+    const { drawPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, marketScenario, ...rest } = inputs;
+    const sorted = (k, v) =>
+      v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).filter((x) => x !== 'name').sort().map((x) => [x, v[x]])) : v;
+    return String(fnv1a32(JSON.stringify(rest, sorted)));
+  }
+
+  const labelOf = (id) => DRAW_LINES.find((l) => l.id === id).label;
+  function yearText(y, settings) {
+    const order = y.order === undefined ? settings.drawOrder : y.order,
+      line = y.line === undefined ? settings.drawLine : y.line,
+      parts = [];
+    if (settings.smoothWithdrawals) {
+      if (line === 'none') parts.push('non-registered and RRSP split by balance, then TFSA');
+      else if (line === 'zero') parts.push('non-registered, then TFSA, and the RRSP last');
+      else parts.push(`non-registered and RRSP split by balance, the RRSP up to ${labelOf(line)}, then TFSA`);
+    } else if (line === 'zero') parts.push('non-registered, then TFSA, and the RRSP last');
+    else if (line === 'none') parts.push(order === 'rrsp' ? 'RRSP first, then non-registered, then TFSA' : 'non-registered first, then RRSP, then TFSA');
+    else parts.push(`${order === 'rrsp' ? 'RRSP first' : 'non-registered first, then RRSP'} up to ${labelOf(line)}, then ${order === 'rrsp' ? 'non-registered and ' : ''}TFSA`);
+    if (y.melt !== undefined) parts.push(y.melt === 'none' ? (settings.meltdownEnabled ? 'no meltdown' : '') : `melt the RRSP down to fill ${labelOf(y.melt)}`);
+    return parts.filter(Boolean).join('; ');
+  }
+  // The plan as a list of age ranges: [{ from, to, text }], neighbouring years that do the same joined.
+  export function drawPlanPhases(years, settings) {
+    const out = [];
+    for (const age of Object.keys(years).map(Number).sort((a, b) => a - b)) {
+      const text = yearText(years[age], settings),
+        last = out[out.length - 1];
+      if (last && last.to === age - 1 && last.text === text) last.to = age;
+      else out.push({ from: age, to: age, text });
+    }
+    return out;
+  }

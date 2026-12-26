@@ -21,7 +21,7 @@ import { historyPlanFingerprint, planFingerprintJson } from '../../core/cliff-pl
 import { optimizePlan } from '../../core/optimizer/plan-search.js';
 import { deepSearchSteps, fullStartsOf } from '../../core/optimizer/deep-search.js';
 import { HISTORY_BUDGET, historySearchSteps } from '../../core/optimizer/history-search.js';
-import { HISTORY_RANKINGS, historyDecidingKey, keysOf } from '../../core/optimizer/history-rank.js';
+import { HISTORY_RANKINGS, historyDecidingKey, keysOf } from '../../../shared/core/analysis/history-rank.js';
 import { applyGateOpen, DEFAULT_OBJECTIVE_ID } from '../../core/optimizer/objectives.js';
 import { currentYear } from '../../core/tax-year.js';
 import { normalizeState } from '../inputs/normalize-state.js';

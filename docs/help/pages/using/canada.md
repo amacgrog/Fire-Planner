@@ -19,7 +19,8 @@ The Canadian planner is a separate file with the same page. The results, charts,
 | Filing jointly | Two separate returns, with [pension splitting](term:pension-splitting) |
 | Roth conversions | Taking more from the RRSP early, called the meltdown |
 | State tax | Provincial tax, for ten provinces |
-| ACA credit, Medicare surcharges, cliff plan, plan optimizer, claiming table | None |
+| ACA credit, Medicare surcharges, claiming table | None |
+| Cliff plan | [[Stop RRSP draws at this income]], and a plan optimizer that sets it age by age |
 | An inherited IRA | None |
 | Self-employment tax | Both halves of CPP or QPP, on an income stream marked [[Self-employment]] |
 
@@ -43,6 +44,17 @@ The [bond reserve](bond-reserve) works as it does in the US planner, with the RR
 - [[Bond reserve split]] sets how much sits in the RRSP and how much in the TFSA. Bonds in the RRSP leave the TFSA in stocks, whose growth is never taxed.
 - There are no [bridge bonds](bridge-bonds): you can take money from an RRSP at any age without a penalty, only the tax.
 - A plan that retires this year buys its reserve over its first years.
+
+## Which account pays first
+
+Spending in retirement comes from the non-registered account, then the RRSP, then the TFSA. Two settings under Strategy change that:
+
+- [[Draw first]] can put the RRSP ahead of the non-registered account.
+- [[Stop RRSP draws at this income]] keeps each partner's income under a line, such as the income where [OAS](term:oas) recovery starts. Other savings pay the rest. If they run out, the RRSP pays anyway, so your spending never goes short because of the line. RRIF minimums and gains can still take you past it.
+
+The **Plan optimizer** card picks these for you, age by age, along with how much RRSP to melt down. Choose a goal, press [[Search →]], and read the list of ages before you press [[Apply this plan →]]. [[After-tax estate]] uses the returns you entered. The two history goals test plans on past markets, and may change your bond reserve too. [[Search deeper]] takes longer and checks its plan against past markets before offering it.
+
+An applied plan is used everywhere: the charts, the history view and your what-ifs. If you change your inputs, the card says so, and for an after-tax estate plan it also tells you whether your settings alone would now do better.
 
 ## A large gain
 

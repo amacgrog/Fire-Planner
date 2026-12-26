@@ -128,6 +128,8 @@ import { bondBuyYearsText, roundBondBuyYears, roundBondNowPct } from '../../../s
     // Not exposed through MCP.
     { key: 'ltcEnabled', type: 'bool', sync: 'controls', resync: ['controls'], reveals: [{ id: 'ltcFields', hidden: (s) => !s.ltcEnabled }] },
     { key: 'smoothWithdrawals', type: 'bool', sync: 'controls', resync: [] },
+    { key: 'drawOrder', type: 'choice', sync: 'controls', resync: [], values: ['taxable', 'rrsp'], fallback: 'taxable', mcp: true },
+    { key: 'drawLine', type: 'choice', sync: 'controls', resync: [], values: ['none', 'zero', 'basic', 'age', 'b14', 'oas', 'b20', 'b26'], fallback: 'none', mcp: true },
     { key: 'guardrailsEnabled', type: 'bool', sync: 'controls', resync: ['controls'] },
     { key: 'payFrequency', type: 'choice', sync: 'controls', resync: [], values: ['weekly', 'biweekly', 'semimonthly', 'monthly'], fallback: 'biweekly' },
     { key: 'meltdownBracket', type: 'choice', sync: 'contrib', resync: [], valueAs: 'number' },

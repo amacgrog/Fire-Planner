@@ -44,7 +44,7 @@ async function setup() {
   const { historyPlanFingerprint } = await w.load('us/core/cliff-plan/plan-fingerprint.js');
   const { optimizePlan } = await w.load('us/core/optimizer/plan-search.js');
   const { PLAN_KEYS } = await w.load('us/core/cliff-plan/plan-shape.js');
-  const { deterministicOk } = await w.load('us/core/optimizer/history-rank.js');
+  const { deterministicOk } = await w.load('shared/core/analysis/history-rank.js');
   // The search on the store's state; its yields counted by kind.
   const search = async (opts) => {
     const gen = hs.historySearchSteps(await w.ctx(), opts),
@@ -167,7 +167,7 @@ it('material threshold: conversions off wins on MAT by at least 3% and $1,000 on
     c.expect(r.stats.winner.worst10 >= Math.max(r.stats.now.worst10 * 1.03, r.stats.now.worst10 + 1000)).toBe(true);
     c.expect(r.stats.winner.survived >= r.stats.now.survived).toBe(true);
     // now's failedYears is what a direct run of the now plan gives, in this process (nowPlan null runs no plan: the automatic plan is passed)
-    const { historyOutcomeSteps } = await S.w.load('us/core/optimizer/history-rank.js');
+    const { historyOutcomeSteps } = await S.w.load('shared/core/analysis/history-rank.js');
     const ctxNow = await S.w.ctx();
     const direct = (() => {
       const sc = { ...S.store.state, storedPlan: null };
@@ -435,7 +435,7 @@ it('the floored search: no size below the floor but candidate 0 own shape', asyn
 it('near and next: the shapes the winner does not beat materially, and the best of the rest', async () =>
   timed('near', async () => {
     const S = await setup();
-    const { historyBetter } = await S.w.load('us/core/optimizer/history-rank.js');
+    const { historyBetter } = await S.w.load('shared/core/analysis/history-rank.js');
     const h = drawHouseholds()[6];
     c.expect(h.name).toBe('3.5% owner retires now single');
     await S.w.setState({ ...h.patch, bondYears: 4, bondGlideYears: 5, bondDrawdownPct: 10, bondCapPct: 20 });
@@ -504,7 +504,7 @@ it('a held plan: the shapes are the glides at the held size', async () =>
 it('near after the re-rank: a trial winner, the reference is the automatic plan at its settings', async () =>
   timed('near re-rank', async () => {
     const S = await setup();
-    const { historyBetter } = await S.w.load('us/core/optimizer/history-rank.js');
+    const { historyBetter } = await S.w.load('shared/core/analysis/history-rank.js');
     const h = drawHouseholds()[24];
     c.expect(h.name).toBe('4.5% renter retires now single');
     await S.w.setState({ ...h.patch, bondYears: 4, bondGlideYears: 5, bondDrawdownPct: 10, bondCapPct: 20 });

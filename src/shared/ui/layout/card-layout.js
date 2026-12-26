@@ -6,7 +6,7 @@ import { layoutPrefs, saveLayoutPrefs } from './layout-prefs.js';
 import { render } from '#country/ui/seam-render';
 
   // Every result card below the headline tiles, in the default order (one shared list; an entry whose element is not in this
-  // planner's page, the US-only claiming and plan optimizer cards in Canada, is skipped). `shelf`: a closed one is a small tile
+  // planner's page, the US-only claiming card in Canada, is skipped). `shelf`: a closed one is a small tile
   // on a tool shelf. `title: null` reads the card's <summary> (the bracket search's title is per country). `hide`, `widths` and
   // `heights` are the layout list's options (used from PR 3b), kept here so one entry says everything about a card. The
   // timeline table sits above the tools (owner), so the six tools share one shelf.

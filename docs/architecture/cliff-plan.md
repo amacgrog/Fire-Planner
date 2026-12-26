@@ -179,7 +179,7 @@ Related: [magi-iteration.md](magi-iteration.md), [engine.md](engine.md), [us-hea
   `cliffChoice` years and tells of the `'missed'` ones apart. With Guyton-Klinger guardrails on, `guardrailNoteText` (`src/us/ui/results/guardrail-note.js`)
   adds a caveat under the summary (`#cliffPlanGuardrailNote`) and in the Plan optimizer (`#planOptimizerGuardrailNote`), with the lifetime spending given up
   against no cliff plan from 1% of it and why the plan was picked all the same (one extra run, never in the light render).
-  **The guardrails rule (V272; `src/us/core/cliff-plan/spend-floor.js`; spec `docs/superpowers/specs/2026-12-24-guardrails-plan-spending-design.md`).** A plan
+  **The guardrails rule (V272; `src/shared/core/analysis/spend-floor.js`; spec `docs/superpowers/specs/2026-12-24-guardrails-plan-spending-design.md`).** A plan
   could win by triggering guardrail spending cuts. So with guardrails on, `computeCliffPlan` finds a floor, the plan-off run's `lifetimeSpending` at the user's
   settings, and `measure` marks a run more than $1 under it `spendsLess: true` (absent otherwise; report entries and `keptMeasure` carry it). Every
   rank reads it through `spendRank` after the two ages and before the score: `planCandidateBetter`, `bracketCandidateBetter`, `greedyAccepts`,

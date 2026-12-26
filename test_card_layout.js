@@ -29,7 +29,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 const IDS = {
   'Planner_US.html': ['moreResultsCard', 'scenarioCompareCard', 'mainChartCard', 'overlayCard', 'timelineTableCard', 'rothOptimizerCard', 'claimingCard', 'planOptimizerCard', 'marketScenarioCard', 'sankeyCard', 'methodologyCard'],
-  'Planner_Canada.html': ['moreResultsCard', 'scenarioCompareCard', 'mainChartCard', 'overlayCard', 'timelineTableCard', 'rothOptimizerCard', 'marketScenarioCard', 'sankeyCard', 'methodologyCard'],
+  'Planner_Canada.html': ['moreResultsCard', 'scenarioCompareCard', 'mainChartCard', 'overlayCard', 'timelineTableCard', 'rothOptimizerCard', 'planOptimizerCard', 'marketScenarioCard', 'sankeyCard', 'methodologyCard'],
 };
 const KEY = { 'Planner_US.html': 'fireCouplePlanner.massachusettsOffline.v1', 'Planner_Canada.html': 'fireCouplePlanner.canadaOffline.v1' };
 
@@ -118,7 +118,7 @@ async function checkReset(browser, file) {
   ok('moveCard: More results now right after the main chart on the page (the absent comparison passed over)', movedPlaced.indexOf('moreResultsCard') === movedPlaced.indexOf('mainChartCard') + 1, movedPlaced);
   // Down again passes over the overlay (absent and hidden), the pinned table and every card not displayed after it (the bracket
   // search, absent with no ladder; Market scenario, hidden; the pinned Cash flow diagram) to the next displayed card (US: the
-  // claiming card; Canada: Methodology). Up then passes only that card: the cards passed over on the way down stay above.
+  // claiming card; Canada: the plan optimizer). Up then passes only that card: the cards passed over on the way down stay above.
   ok('moveCard: down again passes over the cards not displayed', (await set(page, 'moveCard', 'moreResultsCard', 1)) === true);
   ok('moveCard: up comes back before the card it passed', (await set(page, 'moveCard', 'moreResultsCard', -1)) === true);
   await set(page, 'setCardSize', 'mainChartCard', { w: 'half', h: 'tall' });
@@ -128,7 +128,7 @@ async function checkReset(browser, file) {
   ok('set up: pinned first (Cash flow diagram, then the table)', mid.placed[0] === 'sankeyCard' && mid.placed[1] === 'timelineTableCard', mid.placed);
   ok('set up: the order after the moves (the cards passed over keep their places)', same(mid.prefs.order, file === 'Planner_US.html'
     ? ['scenarioCompareCard', 'mainChartCard', 'overlayCard', 'timelineTableCard', 'rothOptimizerCard', 'moreResultsCard', 'claimingCard', 'planOptimizerCard', 'marketScenarioCard', 'sankeyCard', 'methodologyCard']
-    : ['scenarioCompareCard', 'mainChartCard', 'overlayCard', 'timelineTableCard', 'rothOptimizerCard', 'marketScenarioCard', 'sankeyCard', 'moreResultsCard', 'methodologyCard']), mid.prefs.order);
+    : ['scenarioCompareCard', 'mainChartCard', 'overlayCard', 'timelineTableCard', 'rothOptimizerCard', 'moreResultsCard', 'planOptimizerCard', 'marketScenarioCard', 'sankeyCard', 'methodologyCard']), mid.prefs.order);
   ok('set up: the sizes are on the cards', same(await page.evaluate(() => [document.getElementById('mainChartCard').dataset.width, document.getElementById('mainChartCard').dataset.height, document.getElementById('sankeyCard').dataset.width]), ['half', 'tall', 'half']));
   const savedMid = await stored(page, file);
   ok('set up: saved', same(savedMid?.cards?.pinned, ['sankeyCard', 'timelineTableCard']) && same(savedMid?.cards?.hidden, ['marketScenarioCard', 'overlayCard']) && same(savedMid?.cards?.size, { mainChartCard: { w: 'half', h: 'tall' }, sankeyCard: { w: 'half' } }), savedMid?.cards);
@@ -174,7 +174,7 @@ async function checkBad(browser, file) {
       prefs: {
         order: us
           ? ['sankeyCard', 'methodologyCard', 'claimingCard', 'planOptimizerCard', 'marketScenarioCard', 'moreResultsCard', 'scenarioCompareCard', 'mainChartCard', 'overlayCard', 'timelineTableCard', 'rothOptimizerCard']
-          : ['sankeyCard', 'methodologyCard', 'moreResultsCard', 'scenarioCompareCard', 'mainChartCard', 'overlayCard', 'timelineTableCard', 'rothOptimizerCard', 'marketScenarioCard'],
+          : ['sankeyCard', 'methodologyCard', 'moreResultsCard', 'scenarioCompareCard', 'mainChartCard', 'overlayCard', 'timelineTableCard', 'rothOptimizerCard', 'planOptimizerCard', 'marketScenarioCard'],
         pinned: [],
         hidden: ['overlayCard'],
         size: { mainChartCard: { w: 'half', h: 'tall' }, sankeyCard: { w: 'half' } },

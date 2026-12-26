@@ -3,7 +3,7 @@
 import { money } from '../../../shared/core/format/numbers.js';
 import { simulateWith } from '../../../shared/core/projection/runs.js';
 import { storeRunContext } from '../../core/cliff-plan/planning.js';
-import { lifetimeSpending } from '../../core/cliff-plan/spend-floor.js';
+import { lifetimeSpending } from '../../../shared/core/analysis/spend-floor.js';
 
   const GUARDRAIL_NOTE =
     "Guardrails are on. They change your spending as the plan runs, so the best plan here can differ from the one you'd get with them off. A plan isn't picked if it spends less over your lifetime than having no cliff plan, unless it makes the money last longer.";

@@ -1,9 +1,9 @@
 // The history rankings (optimizer plan quality, Part 3): a plan's outcome on every historical start year, the stats of those outcomes and the comparisons of two plans
 
-import { HIST } from '../../../shared/core/projection/historical-data.js';
-import { simulateHistoricalWith } from '../../../shared/core/projection/runs.js';
-import { newRunContext } from '../../../shared/core/projection/run-context.js';
-import { afterTaxEndValueUS } from '../cliff-plan/solver.js';
+import { HIST } from '../projection/historical-data.js';
+import { simulateHistoricalWith } from '../projection/runs.js';
+import { newRunContext } from '../projection/run-context.js';
+import { afterTaxEndValue } from '#country/core/seam-afterTaxEndValue';
 
 // load-time: a frozen literal list; reads nothing.
 // The two rankings a history search can order its candidates by.
@@ -45,7 +45,7 @@ export function* historyOutcomeSteps(ctx, inputs, plan) {
       failedYears += sim.rows.length - at;
     }
     const last = sim.rows[sim.rows.length - 1];
-    outcomes.push(outcomeOf(depleted ? 0 : afterTaxEndValueUS(pathCtx, sim) / last.endFactor, depleted));
+    outcomes.push(outcomeOf(depleted ? 0 : afterTaxEndValue(pathCtx, sim) / last.endFactor, depleted));
     yield { kind: 'step' };
   }
   return { outcomes, survived, failedYears, n: outcomes.length };

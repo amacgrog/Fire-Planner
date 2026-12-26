@@ -58,6 +58,12 @@
     // (the US default is 'mid'), so an earlier plan's results do not move.
     withdrawalTiming: 'end',
     smoothWithdrawals: false,
+    // Which of the non-registered account and the RRSP is drawn first ('taxable' or 'rrsp'), and the income line RRSP draws stop at
+    // while other money lasts (draw-lines.js; 'none': no line). The defaults are the order the planner always had.
+    drawOrder: 'taxable',
+    drawLine: 'none',
+    // The yearly plan the optimizer applied (draw-plan.js), or null.
+    drawPlan: null,
     guardrailsEnabled: false,
     returnRate: 7,
     bondReturn: 4,

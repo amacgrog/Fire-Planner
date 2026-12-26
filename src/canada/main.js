@@ -39,6 +39,7 @@ import { wireChartToolbar, wireDollarModeDropdown } from '../shared/ui/charts/ch
 import { wireChartControls } from './ui/charts/chart-controls.js';
 import { wirePensionButtons } from './ui/inputs/pension-buttons.js';
 import { wirePlanStartInputs } from '../shared/ui/inputs/plan-start-inputs.js';
+import { wirePlanOptimizer } from './ui/results/plan-optimizer.js';
 import { wireRothOptimizerControls } from './ui/results/roth-optimizer-controls.js';
 import { wireDisclaimerLink } from '../shared/ui/layout/disclaimer-link.js';
 import { wireDynamicListEditing } from '../shared/ui/inputs/dynamic-list-editing.js';
@@ -120,6 +121,7 @@ import { wireResetButton } from '../shared/ui/plans/reset-plan.js';
   wireExampleNote();
   wireWizardDismiss();
   wireRothOptimizerControls();
+  wirePlanOptimizer();
   wireSankeyCard();
   wireSankeyAge();
   wireSankeyFullscreen();

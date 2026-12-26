@@ -1,6 +1,6 @@
 // The guardrails rule: a cliff plan that spends less over life than no cliff plan ranks below every plan that does not, at the same ages
 
-import { pct } from '../../../shared/core/format/numbers.js';
+import { pct } from '../format/numbers.js';
 
   // The spending a run pays for over life, in today's dollars (the guardrails' cuts are in it; tax, healthcare and housing are not).
   export function lifetimeSpending(inputs, sim) {
