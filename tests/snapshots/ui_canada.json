@@ -271,30 +271,30 @@
     "other"
    ]
   },
-  "executeProjectionHash": "b3c3dd21911feaf8",
-  "executeStateHash": "7bb52ec03fb1f2f9",
+  "executeProjectionHash": "2a8f647d63806f1f",
+  "executeStateHash": "eb79943a62addfee",
   "readMatchesExecute": true
  },
  "surfaces": {
   "std default": {
-   "textHash": "2d5049bae0f621ee",
-   "textLength": 32119,
+   "textHash": "679bfadddb07a66d",
+   "textLength": 32165,
    "projectionHash": "7a047fb70257e770",
    "rowsHash": "63e6ce1e7c563f14",
    "histSuccess": "87%",
    "errors": []
   },
   "std R": {
-   "textHash": "f1e32f49130c9bf3",
-   "textLength": 31965,
+   "textHash": "84933d9b3ade5db0",
+   "textLength": 32011,
    "projectionHash": "fe3668a275be287c",
    "rowsHash": "d957a247c5ca96d9",
    "histSuccess": "94%",
    "errors": []
   },
   "std R everything": {
-   "textHash": "7a6d426b7bcdc8df",
-   "textLength": 33572,
+   "textHash": "56d93fdcb8b04c47",
+   "textLength": 33618,
    "projectionHash": "6eb58e6093a2c0b9",
    "rowsHash": "fdf239cd7d014484",
    "histSuccess": "56%",
@@ -1282,12 +1282,14 @@
    "domChanged": [
     "homeGrowth"
    ],
-   "hiddenNowVisible": [],
+   "hiddenNowVisible": [
+    "movesCard"
+   ],
    "hiddenNowHidden": [
     "firstRunBanner"
    ],
-   "domHash": "eb4112cb7e0e",
-   "reloadDomHash": "eb4112cb7e0e",
+   "domHash": "e3d8912a6456",
+   "reloadDomHash": "e3d8912a6456",
    "reloadMatchesLive": true,
    "reloadStateMatchesLive": true,
    "errors": []
@@ -2028,12 +2030,14 @@
    "domChanged": [
     "mortgageRate"
    ],
-   "hiddenNowVisible": [],
+   "hiddenNowVisible": [
+    "movesCard"
+   ],
    "hiddenNowHidden": [
     "firstRunBanner"
    ],
-   "domHash": "02e9e2779fe5",
-   "reloadDomHash": "4b662e5a74a0",
+   "domHash": "34cdea36b970",
+   "reloadDomHash": "3a2982a40ecf",
    "reloadMatchesLive": false,
    "reloadStateMatchesLive": true,
    "errors": []
