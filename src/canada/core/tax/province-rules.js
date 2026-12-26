@@ -19,6 +19,8 @@
   // step 19 of its second example, read 2026-12-26); indexed with the brackets.
   // Credits are subtracted from the tax at `creditRate`, floored at zero, never taken
   // off income as deductions. Quebec's mechanisms are the `pooled` and `payroll` fields and the federal abatement.
+  // PLACEHOLDER 5, 8, 9 and 10 (docs/canada-figures-to-check.md): Quebec's drug premium table, PEI's 20% bracket, every row's 2026
+  // medical floor and British Columbia's paused indexing. Their `verified` entries describe the family, not these figures.
   // PROVINCE_RULES:begin
   export const PROVINCE_RULES = {
     on: {

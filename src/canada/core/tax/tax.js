@@ -536,7 +536,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     return r > 0 ? (r < pTotal ? r : pTotal) : 0;
   }
   // `age` is the earner's: CPP contributions stop at 70 (canada.ca "Contributions to the Canada Pension Plan", read 2026-12-26); EI has no age
-  // limit. The QPP's own end age was not readable then, so Quebec keeps contributing (Methodology card, "Not modeled").
+  // limit. PLACEHOLDER 3 (docs/canada-figures-to-check.md): the QPP's own end age was not readable, so Quebec keeps contributing (Methodology card, "Not modeled").
   // `self` is net self-employment income (Schedule 8, 2025, read 2026-12-26): both halves of the CPP on what the wages leave of the same
   // yearly limits, half of the base part a credit and the rest a deduction, and no EI (optional for the self-employed; not modeled).
   export function payrollItems(ctx, wages, yearIndex, age = 0, self = 0) {

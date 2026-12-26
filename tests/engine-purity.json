@@ -32,6 +32,9 @@
       "BEN_NO_EXIT": "constant",
       "BEN": "scratch"
     },
+    "src/canada/core/income/cpp-oas.js": {
+      "CPP_SURVIVOR": "constant"
+    },
     "src/canada/core/income/pre-start.js": {
       "NO_INV": "constant"
     },

@@ -23,9 +23,15 @@ Related: [canada-accounts.md](canada-accounts.md), [canada-benefits.md](canada-b
 - **Checked against the CRA (2026-12-26).** `tests/unit/canada/cra-payroll-examples.test.js` holds the worked examples of the January 2026 T4032 guides for Ontario,
   Alberta and Nova Scotia. It found Alberta's supplemental credit missing (now `creditTopUp` in the province row). British Columbia's guide uses 5.06% on the first
   bracket and the planner the later 5.6%, so it is left out. Not covered by those examples: age, pension and dividend credits, gains, the recovery tax, benefits.
-- **The survivor's CPP is still the simplified rule** (the larger of the two pensions; since V155 the deceased's `'at65'` amount counts as entered, never moved to
-  a start age, from the year they would have been 65 or from the death if they had started it, so the start-age card cannot gain by delaying a pension its owner does not live to collect). Canada.ca gives the shares (60% at 65 and over; a flat part plus 37.5% below 65) and the
-  maxima but not how the survivor's pension combines with the survivor's own; sections 56 to 58 of the CPP Act do.
+- **The survivor's CPP (V156, `survivorCppYearly` in `src/canada/core/income/cpp-oas.js`)** is their own pension plus the CPP survivor's pension, section 58 of the CPP Act (read
+  2026-12-26 in `eng/acts/C-8.xml` of github.com/justicecanada/laws-lois-xml; the Act's own site puts a browser check in front of automated readers). It is worked out from both pensions *at
+  65* (`cppAt65`: an `'atClaim'` amount is divided by its start factor), so the deceased's start age does not matter (s. 57(2)(c)). 65 and over: 60% of
+  theirs; under 65: `flat` plus 37.5%. Less 40% of the smaller of that share and the survivor's own pension at 65, once their own has started. The
+  base part of the two together stops at `baseMax`; the Act has no maximum on the enhancement, and one amount is entered, so what is above `baseMax`
+  counts as enhancement. An early start does not reduce the part taken off (s. 46(5)). It lands in the survivor's CPP slot, so tax, GIS and the reserve
+  see it. Paid from the start of the death year, like the rest of the survivor period; the Act starts it the month after. Not modeled: the reduction for a disability pension, a second survivor's pension.
+  `CPP_SURVIVOR` holds the 2026 figures: refresh them each year from ESDC's quarterly page and the CRA's earnings ceilings.
+- **Stand-ins.** A figure whose page could not be read is marked `PLACEHOLDER` in the code (or `'secondary'` in a rule row) and listed in `docs/canada-figures-to-check.md`.
 - **Self-employment (V152, `selfEmployedCpp` in `tax.js`).** `payrollItems(ctx, wages, yearIndex, age, self)` adds Schedule 8's two halves on what the
   wages leave of the exemption, the first band and the second band: half of the base part a credit, the other half and the enhanced parts a deduction.
   No EI. `profile.earnedX` includes `selfX`; Quebec's HSF and RAMQ treat it as not from employment. Not modeled: optional EI, the QPIP
