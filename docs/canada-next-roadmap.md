@@ -62,7 +62,7 @@ First among the new features: money from a former employer's pension often sits 
 
 ## 4. An automatic yearly tax choice, and mid-year withdrawals
 
-**Done** (Canada V159, 2026-12-26): the timing is in; the automatic choice was measured and left out.
+**Done** (Canada V160, 2026-12-26): the timing is in; the automatic choice was measured and left out.
 
 - **Automatic yearly choice: left out.** On the 77 different households of the stored Canadian scenarios (`tests/snapshot_scenarios.js`), 56 keep money to the end. Their gain in after-tax
   estate over the same plan with no line:
