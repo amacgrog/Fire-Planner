@@ -34,6 +34,12 @@
     rrspRoomB: 0,
     rrspCatchUpA: 0,
     rrspCatchUpB: 0,
+    // The share of a partner's own RRSP contributions paid into the other's account (a spousal RRSP).
+    spousalPctA: 0,
+    spousalPctB: 0,
+    // Paid into the partner's spousal RRSP in the two years before the plan (the three-year rule).
+    spousalPastA: 0,
+    spousalPastB: 0,
     tfsaRoomA: 0,
     tfsaRoomB: 0,
     tfsaCatchUpA: 0,
@@ -64,8 +70,8 @@
     bondNowTradPct: 0,
     bondNowRothPct: 0,
     bondNowTaxablePct: 0,
-    // When a year's withdrawals leave the accounts: 'mid' (through the year), 'start' or 'end'. Canada's default is still 'end'
-    // (the US default is 'mid'), so an earlier plan's results do not move.
+    // When a year's withdrawals leave the accounts: 'mid' (through the year), 'start' or 'end'. New plans start on 'mid'; a plan saved
+    // without the key keeps 'end', so its results do not move.
     withdrawalTiming: 'mid', // a plan saved without the key loads as 'end' (normalize-state.js)
     smoothWithdrawals: false,
     // Which of the non-registered account and the RRSP is drawn first ('taxable' or 'rrsp'), and the income line RRSP draws stop at

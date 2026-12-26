@@ -25,6 +25,9 @@
     "src/canada/core/accounts/partner-accounts.js": {
       "ROOM_OUT": "scratch"
     },
+    "src/canada/core/accounts/resp.js": {
+      "RESP": "constant"
+    },
     "src/canada/core/analysis/move-levers.js": {
       "MOVE_LEVERS": "constant"
     },

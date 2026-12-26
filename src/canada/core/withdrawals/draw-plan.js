@@ -33,12 +33,16 @@ import { fnv1a32 } from '../../../shared/core/format/hash.js';
     return plan.madeFor === drawPlanFingerprint(inputs) || plan.madeFor === fingerprintOf(inputs);
   }
   function fingerprintOf(inputs) {
-    const { drawPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, marketScenario, benefitCutPct, benefitCutYear, fedRateChangePct, fedRateChangeYear, cppWidowed, cppLateSpouseMonthly, pensionSurvivorPctA, pensionSurvivorPctB, lockedA, lockedB, lockedStartAgeA, lockedStartAgeB, lockedUnlockPctA, lockedUnlockPctB, lockedLawA, lockedLawB, ...rest } = inputs;
+    const { drawPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, marketScenario, benefitCutPct, benefitCutYear, fedRateChangePct, fedRateChangeYear, cppWidowed, cppLateSpouseMonthly, pensionSurvivorPctA, pensionSurvivorPctB, lockedA, lockedB, lockedStartAgeA, lockedStartAgeB, lockedUnlockPctA, lockedUnlockPctB, lockedLawA, lockedLawB, spousalPctA, spousalPctB, spousalPastA, spousalPastB, ...rest } = inputs;
     if (benefitCutPct) Object.assign(rest, { benefitCutPct, benefitCutYear });
     if (fedRateChangePct) Object.assign(rest, { fedRateChangePct, fedRateChangeYear });
     if (inputs.singlePerson && cppWidowed) Object.assign(rest, { cppWidowed, cppLateSpouseMonthly });
     const goesOn = inputs.survivorPartner === 'A' ? pensionSurvivorPctA : pensionSurvivorPctB;
     if (!inputs.singlePerson && inputs.survivorEnabled && goesOn) Object.assign(rest, { pensionGoesOnPct: goesOn });
+    if (!inputs.singlePerson && spousalPctA > 0) rest.spousalPctA = spousalPctA;
+    if (!inputs.singlePerson && spousalPctB > 0) rest.spousalPctB = spousalPctB;
+    if (!inputs.singlePerson && spousalPastA > 0) rest.spousalPastA = spousalPastA;
+    if (!inputs.singlePerson && spousalPastB > 0) rest.spousalPastB = spousalPastB;
     // (the pension law is left out: no projection reads it yet)
     if (lockedA > 0) Object.assign(rest, { lockedA, lockedStartAgeA, lockedUnlockPctA });
     if (!inputs.singlePerson && lockedB > 0) Object.assign(rest, { lockedB, lockedStartAgeB, lockedUnlockPctB });

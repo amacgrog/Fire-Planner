@@ -75,6 +75,23 @@ Locked-in money counts in your savings and in the funded percentages, though you
 
 **The provinces' own limits aren't in yet.** [[Partner A pension law]] records which law your pension was under, but every choice uses the federal rule for now. A province can set a different yearly maximum and unlock a different share.
 
+## A spousal RRSP
+
+Part of one partner's RRSP contributions can go into the other's account: set [[Partner A spousal RRSP share, %]] or [[Partner B spousal RRSP share, %]]. The contributor uses their own room and gets the deduction. Later the money is the other partner's income, which helps when one of you would otherwise have most of the RRSP money. Pension splitting does the same from 65, but not before.
+
+One rule to watch: what your partner takes out in the year of a contribution, or the two years after it, is taxed to the contributor, up to the amount contributed. The RRIF minimum is not. The planner applies this to your partner's first RRSP draws, and holds their meltdown back while more than a tenth of it would be taxed that way. If you paid into a spousal plan in the two years before this one starts, enter it in [[Partner A spousal RRSP, last 2 years]] or [[Partner B spousal RRSP, last 2 years]].
+
+## Education savings (RESP)
+
+Add a child under [[Children]], then fill in what the RESP holds, what you put in each year and the grants received so far.
+
+- The federal grant adds 20% of what you contribute: up to $500 a year, $1,000 when you are catching up a missed year, and $7,200 in all. $2,500 a year earns the full grant if you start by about age 3; later, up to $5,000 a year catches up. At 16 and 17 the grant is paid only if at least $2,000, or $100 in each of four years, went in before the end of the year the child turned 15.
+- Contributions count as spending. They stop when the studies start, after the year the child turns 17, or at $50,000.
+- The RESP is paid out over four years of studies, from 18 unless you type another age. The payments lower what your savings must pay. Add what the studies cost as an extra expense.
+- The RESP is not in your savings or net worth.
+
+Not counted: the extra grant for lower incomes, the Canada Learning Bond, Quebec's and British Columbia's own grants, and what happens if a child doesn't study (the grants go back, and the growth is taxed).
+
 ## Bonds
 
 The [bond reserve](bond-reserve) works as it does in the US planner, with the RRSP and TFSA in place of the traditional and Roth accounts. A new Canadian plan starts plainer: five years of expenses, held for life, with no cap. To [move the bonds to stocks](bond-glide) after you retire, set [[Move the bonds to stocks over (years)]].

@@ -132,7 +132,10 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       ...(getBondYears(state) > 0 && getBondCapPct(state) > 0 ? [['Bond cap', `${getBondCapPct(state)}% of savings`]] : []),
       ...(getBondYears(state) > 0 && getBondGlideYears(state) > 0 ? [['Bonds moved to stocks over', `${getBondGlideYears(state)} years`]] : []),
       ...(getBondDrawdownPct(state) > 0 ? [['Down market', `Stocks more than ${getBondDrawdownPct(state)}% below their peak (after inflation)`]] : []),
-      ...(state.withdrawalTiming === 'end' ? [] : [['Withdrawal timing', state.withdrawalTiming === 'mid' ? 'Through the year' : 'Start of year']]),
+      ...(!state.singlePerson ? ['A', 'B'].filter((p) => state['spousalPct' + p] > 0).map((p) => [`Partner ${p}'s spousal RRSP share`, `${state['spousalPct' + p]}% of the contributions`]) : []),
+      ...(!state.singlePerson ? ['A', 'B'].filter((p) => state['spousalPast' + p] > 0).map((p) => [`Partner ${p} spousal RRSP, last 2 years`, money(state['spousalPast' + p])]) : []),
+      ...(state.children.some((c) => c.respBalance > 0 || c.respYearly > 0) ? [['RESPs', state.children.map((c, i) => [c, i]).filter(([c]) => c.respBalance > 0 || c.respYearly > 0).map(([c, i]) => `child ${i + 1}: ${money(c.respBalance || 0)} today, ${money(c.respYearly || 0)} a year`).join('; ')]] : []),
+      ['Withdrawal timing', state.withdrawalTiming === 'mid' ? 'Through the year' : state.withdrawalTiming === 'end' ? 'End of year' : 'Start of year'],
       ...benefitBasisRows(),
       ...survivorRows(),
     ]);

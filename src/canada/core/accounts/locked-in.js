@@ -86,7 +86,15 @@ import { shareAfter } from './partner-accounts.js';
   export function openLockedDraws(run, profile, couple, rrspShareA, bal) {
     run.couple = couple;
     run.shareA = couple ? rrspShareA : 1;
+    nextIsStock(run, profile, bal);
+  }
+  // The profile as the next draw on the stocks finds it.
+  function nextIsStock(run, profile, bal) {
     profile.tradShareA = stockShareA(run, bal);
+    profile.lifDrawnA = run.lifA;
+    profile.lifDrawnB = run.lifB;
+    profile.lifRoomA = leftA(run);
+    profile.lifRoomB = leftB(run);
   }
   const leftA = (run) => Math.max(0, run.roomA - run.lifA),
     leftB = (run) => Math.max(0, run.roomB - run.lifB);
@@ -101,7 +109,9 @@ import { shareAfter } from './partner-accounts.js';
   }
   // The share a draw from `bucket` is taxed by, set before the draw is sized: a LIF holds no reserve bonds.
   export function lockedStep(run, profile, bucket) {
-    if (bucket === 'bondTraditional' && run.couple) profile.tradShareA = run.shareA;
+    if (bucket !== 'bondTraditional') return;
+    profile.lifRoomA = profile.lifRoomB = 0;
+    if (run.couple) profile.tradShareA = run.shareA;
   }
   // Books a draw of `x` from `bucket`: each partner's own LIF pays before their RRSP (the two are taxed alike, and only the LIF has a
   // yearly limit that is lost when unused). Partner A's taxed part is fixed on the profile (extraDrawA), and the next draw gets its own share.
@@ -120,7 +130,7 @@ import { shareAfter } from './partner-accounts.js';
     run.lifB += lifB;
     run.taken += lifA + lifB;
     bal[bucket] = Math.max(0, bal[bucket] - (x - lifA - lifB));
-    if (run.couple) profile.tradShareA = stockShareA(run, bal);
+    nextIsStock(run, profile, bal);
   }
   // The end of the withdrawals: what the LIFs paid leaves them.
   export function settleLocked(run) {

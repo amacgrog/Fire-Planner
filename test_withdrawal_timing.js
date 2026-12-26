@@ -1,4 +1,4 @@
-// Withdrawal timing UI check (both planners; Canada's block is `canada`, with End of year the default; CI: `npm run test:ui`): each of the three buttons sets withdrawalTiming and changes the rows
+// Withdrawal timing UI check (both planners; Canada's block is `canada`, whose saved plan without the key reads End of year; CI: `npm run test:ui`): each of the three buttons sets withdrawalTiming and changes the rows
 // (a retiree drawing from stocks in a positive-return plan ends lower through the year, lower still at the start of the year;
 // End of year has no timing field), Through the year (the default) gives back the default rows exactly, the saved choice opens
 // again in a fresh page, and every button of the choice groups this check lists sits inside its sidebar group and the viewport
@@ -65,7 +65,12 @@ async function checkFits(page, id, label, width) {
 async function canada(browser) {
   const wide = { width: 1280, height: 900 }, checked = (page) => page.evaluate(() => ['wtMidBtn', 'wtStartBtn', 'wtEndBtn'].map((id) => document.getElementById(id).getAttribute('aria-checked')));
   const { page, errors, context } = await open(browser, wide, CA_PLAN, CA_KEY, 'Planner_Canada.html');
-  assert.deepStrictEqual(await checked(page), ['false', 'false', 'true'], 'Canada: End of year is the default');
+  assert.deepStrictEqual(await checked(page), ['false', 'false', 'true'], 'Canada: a saved plan without the key keeps End of year');
+  const fresh = await browser.newContext({ viewport: wide }), first = await fresh.newPage();
+  await first.goto('file://' + path.join(__dirname, 'dist', 'Planner_Canada.html'));
+  await first.waitForFunction(() => window.fireProjectionRows && window.fireProjectionRows.length > 0);
+  assert.deepStrictEqual(await checked(first), ['true', 'false', 'false'], 'Canada: a new plan starts on Through the year');
+  await fresh.close();
   const end = await rows(page);
   assert.strictEqual('timingGrowth' in end[0], false, 'Canada: an End of year row has no timingGrowth');
   await page.click('#wtStartBtn');

@@ -77,7 +77,7 @@ it('the applied plan stays current when only the FI withdrawal rate changes, and
   c.expect(D.drawPlanIsFor(plan, { ...s, fiWithdrawalRate: s.fiWithdrawalRate + 1 })).toBe(true);
   c.expect(D.drawPlanIsFor(plan, { ...s, spending: s.spending + 1 })).toBe(false);
   // As V154 to V156 made it: the withdrawal rate counted.
-  const { drawPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, marketScenario, benefitCutPct, benefitCutYear, fedRateChangePct, fedRateChangeYear, cppWidowed, cppLateSpouseMonthly, pensionSurvivorPctA, pensionSurvivorPctB, lockedA, lockedB, lockedStartAgeA, lockedStartAgeB, lockedUnlockPctA, lockedUnlockPctB, lockedLawA, lockedLawB, ...rest } = s;
+  const { drawPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, marketScenario, benefitCutPct, benefitCutYear, fedRateChangePct, fedRateChangeYear, cppWidowed, cppLateSpouseMonthly, pensionSurvivorPctA, pensionSurvivorPctB, lockedA, lockedB, lockedStartAgeA, lockedStartAgeB, lockedUnlockPctA, lockedUnlockPctB, lockedLawA, lockedLawB, spousalPctA, spousalPctB, spousalPastA, spousalPastB, ...rest } = s;
   const sorted = (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).filter((x) => x !== 'name').sort().map((x) => [x, v[x]])) : v);
   const old = String(fnv1a32(JSON.stringify(rest, sorted)));
   c.expect(old === plan.madeFor).toBe(false);

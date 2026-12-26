@@ -13,7 +13,8 @@ import { state } from '../../../shared/core/store.js';
       bal = (label, key) => ({ ...f(label, key), balance: true }),
       // the other-asset columns, only with assets (each a part of an existing column, named so nothing is counted twice)
       withAssets = state.otherAssets.length > 0,
-      assetCols = (...cols) => (withAssets ? cols : []);
+      assetCols = (...cols) => (withAssets ? cols : []),
+      respCols = (...cols) => (sim.rows.some((r) => r.resp !== undefined) ? cols : []);
     const columns = [
       { label: 'Calendar year', value: (r) => CURRENT_YEAR + r.year },
       { label: 'Year index', value: (r) => r.year },
@@ -62,6 +63,7 @@ import { state } from '../../../shared/core/store.js';
       f('Loan payments', 'loanPayment'),
       f('Other recurring expenses', 'extraExpense'),
       f('One-time expenses', 'lumpExpense'),
+      ...respCols(f('RESP contributions (in one-time expenses)', 'respContrib'), f('RESP grants received', 'respGrant'), f('RESP payments (in wages and other income)', 'respPaid')),
       ...assetCols(
         f('Asset purchases (in one-time expenses)', 'assetBuy'),
         f('Asset carrying costs (in other recurring expenses)', 'assetCarry'),
@@ -76,6 +78,7 @@ import { state } from '../../../shared/core/store.js';
       f('OAS recovery tax (deducted from CPP/OAS, not in taxes)', 'oasClawback'),
       // Saving
       f('Contributions: RRSP', 'contribRrsp'),
+      ...(sim.rows.some((r) => r.spousalContrib > 0) ? [f('Paid into the partner\'s RRSP (in RRSP contributions)', 'spousalContrib'), f('Spousal RRSP draws taxed to the contributor', 'spousalAttributed')] : []),
       f('Contributions: TFSA', 'contribTfsa'),
       f('Contributions: FHSA', 'contribFhsa'),
       f('Employer contributions', 'employerContrib'),
@@ -88,6 +91,7 @@ import { state } from '../../../shared/core/store.js';
       bal('RRSP/RRIF (household)', 'traditional'),
       ...(sim.rows.some((r) => r.locked !== undefined) ? [bal('Locked-in, LIRA/LIF (in RRSP/RRIF)', 'locked')] : []),
       bal('TFSA (household)', 'roth'),
+      ...respCols(bal('RESP (the children\'s, in no total)', 'resp')),
       bal('Cash / HYSA (incl. FHSA)', 'cash'),
       bal('Home equity', 'homeEquity'),
       ...assetCols(bal('Other assets', 'otherAssets')),

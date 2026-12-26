@@ -172,10 +172,16 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
             gainHalfB,
             // The year loop sets these once the RRIF minimums and the meltdown have left their owners' accounts (extraDrawA reads them).
             tradShareA: 0.5,
+            attrToA: 0, // (a spousal RRSP's: spousalYearTop)
+            attrToB: 0,
             meltA: 0,
             meltB: 0,
             drawnA: 0,
             drawnAll: 0,
+            lifDrawnA: 0,
+            lifDrawnB: 0,
+            lifRoomA: 0,
+            lifRoomB: 0,
           };
     return { aliveA, aliveB, totalA, totalB, splitA, splitB, profile };
   }
