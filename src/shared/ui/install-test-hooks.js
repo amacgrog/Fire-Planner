@@ -34,7 +34,7 @@ import { fieldName } from './inputs/field-edit.js';
 import { revealField } from './inputs/reveal-field.js';
 import { isPanelDocked, lastSection, openSection, setOpenSection, showAll } from './inputs/category-rail.js';
 import { phoneScreen, setMobileView, showPhoneScreen } from './layout/mobile-view.js';
-import { cardEntries, cardPrefs, moveCard, resetCardLayout, revealCard, setCardHidden, setCardPinned, setCardSize } from './layout/card-layout.js';
+import { cardEntries, cardPrefs, moveCard, resetCardLayout, revealCard, setCardHidden, setCardPinned, setCardSize, columnsNow, dropCard, returnToShelf, setCardSpan, setColumns } from './layout/card-layout.js';
 import { overlayDraws } from './plans/scenario-comparison.js';
 import { lastChart } from './charts/projection-chart.js';
 import { lastMcDraw } from './charts/monte-carlo-chart.js';
@@ -165,14 +165,17 @@ import { lastCashFlow } from './charts/cash-flow-chart.js';
           hidden: [...cardPrefs.hidden].sort(),
           size: JSON.parse(JSON.stringify(cardPrefs.size)),
         },
+        // The columns: in use, asked for (null: two), the tools placed on the page, the ones reopened by a reload, and the stacks.
+        columns: { now: columnsNow(), cols: cardPrefs?.cols ?? null, placed: [...(cardPrefs?.placed ?? [])].sort(), open: [...(cardPrefs?.open ?? [])] },
+        bands: [...document.querySelectorAll('.content > .card-band')].map((b) => [...b.children].map((c) => ({ at: c.style.gridColumn, ids: [...c.children].map((el) => el.id) }))),
         overlayDraws,
         // Whether `.content.cards-wide` is set (a Half card takes one of two columns only then).
         wide: !!document.querySelector('.content')?.classList.contains('cards-wide'),
       };
     };
     // Calls a card preference setter by name, as the Layout list does (also the list's tests' set-up): setCardHidden,
-    // setCardPinned, moveCard, setCardSize or resetCardLayout. Returns the setter's result.
-    const CARD_SETTERS = { setCardHidden, setCardPinned, moveCard, setCardSize, resetCardLayout };
+    // setCardPinned, moveCard, setCardSize, resetCardLayout and the column ones. Returns the setter's result.
+    const CARD_SETTERS = { setCardHidden, setCardPinned, moveCard, setCardSize, resetCardLayout, setColumns, setCardSpan, dropCard, returnToShelf };
     window.__test_cardLayoutSet = (name, ...args) => {
       if (!Object.hasOwn(CARD_SETTERS, name)) throw new Error('__test_cardLayoutSet: unknown setter ' + name);
       return CARD_SETTERS[name](...args);

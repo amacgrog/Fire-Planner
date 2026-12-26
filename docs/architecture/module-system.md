@@ -137,6 +137,7 @@ nothing needs converting by hand.
   `results/render-scheduler.js` and `results/unusual-warnings.js`, plus that country's `ui/charts/chart-controls.js`,
   `ui/charts/chart-view.js`, `ui/inputs/sync-controls.js` and `ui/results/render.js` (the US also `ui/inputs/bond-defaults-note.js`,
   `ui/inputs/ss-survivor-inputs.js`, `ui/results/claiming-card.js` and `ui/results/plan-optimizer.js`); `inputs/category-rail.js`,
+  `layout/card-drag.js` (input rail PR 4) and `charts/canvas-width.js`, `layout/card-bands.js` (they import nothing) are outside it too,
   `layout/layout-list.js` (input rail PR 3b: it imports `layout/card-layout.js` and only `main.js` imports it, so it is a leaf, not a member),
   `layout/layout-prefs.js` and `plans/undo.js` are outside it. Allowed because every one passes the load-time guard below. It
   started with the chain country `render` -> (the removed decision questions) -> `setChartView` -> `render` (an example, not the whole cycle).
