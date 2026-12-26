@@ -209,6 +209,15 @@ import { rowMonthKeys } from '../income/year-share.js';
     }
     return out;
   }
+  // A stream or lump row without its inert owner, kind and gain share; `usKey` marks a US row, which is returned as it is.
+  function withoutDefaultKind(r, usKey, plainKind) {
+    if (!r || typeof r !== 'object' || usKey in r || !('kind' in r || 'owner' in r)) return r;
+    const { owner, kind, gainPct, ...rest } = r;
+    if (kind !== undefined && kind !== plainKind) rest.kind = kind;
+    if (owner === 'B') rest.owner = owner;
+    if (kind === 'gain') rest.gainPct = gainPct;
+    return rest;
+  }
   // The inputs as the seed, the stored-plan fingerprint and the guidance memo hash them: without the row names, without a
   // fixed-term loan's revolving keys (feedback B3; the engine reads none of them for that row), so a save with a fixed-term
   // loan hashes as it did before revolving rows existed, and without a start age the engine ignores (PR 6: a revolving row's,
@@ -231,6 +240,10 @@ import { rowMonthKeys } from '../income/year-share.js';
         if (!('startAge' in rest)) delete rest.startMonth;
         return rest;
       });
+    // A Canada row's owner and kind at their defaults (the meaning a row had before it could carry them) are left out, so an earlier
+    // save hashes as it did. A US row (it carries contribute / activeBusiness) always kept them.
+    if (Array.isArray(out.incomeSources)) out.incomeSources = out.incomeSources.map((r) => withoutDefaultKind(r, 'contribute', 'other'));
+    if (Array.isArray(out.oneTimeIncome)) out.oneTimeIncome = out.oneTimeIncome.map((r) => withoutDefaultKind(r, 'activeBusiness', 'free'));
     // Months PR 3: the buy month means something only while the tenure is rent-then-buy.
     if ('buyMonth' in out && out.tenure !== 'rentThenBuy') delete out.buyMonth;
     // Months PR 3: an other asset's buyMonth means something only on a bought row, sellMonth only on one sold at an age; a kept

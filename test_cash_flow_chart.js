@@ -22,6 +22,8 @@ async function run(browser, file) {
   };
   await load();
   await page.click('#chartGroupCashFlowBtn');
+  assert(await page.locator('#cashFlowStyleRow').isHidden(), file + ': the options start folded');
+  await openChartOptions(page);
   assert(await page.locator('#cashFlowStyleRow').isVisible(), file + ': style row visible');
   assert(await page.locator('#projectionSubToggle').isHidden(), file + ': sub toggle hidden');
   assert(await page.locator('#chartLogScaleRow').isHidden(), file + ': log row hidden');
@@ -47,6 +49,7 @@ async function run(browser, file) {
   await load();
   await page.click('#chartGroupCashFlowBtn');
   assert.strictEqual(await page.locator('#cashFlowStyleInOutBtn').getAttribute('aria-checked'), 'true', 'style remembered');
+  await openChartOptions(page);
   await page.click('#chartGroupProjectionBtn');
   assert(await page.locator('#chartLogScaleRow').isVisible(), 'log row back');
   assert(await page.locator('#projectionSubToggle').isVisible(), 'sub toggle back');
@@ -61,7 +64,7 @@ async function run(browser, file) {
 }
 
 // A plan that converts (US: the fixture couple at a 24% bracket; Canada: a couple with the meltdown on).
-const CA_COUPLE = { singlePerson: false, province: 'on', ageA: 60, ageB: 60, retireAgeA: 60, retireAgeB: 60, lifeExpectancyA: 95, lifeExpectancyB: 95, taxable: 100000, traditional: 1500000, roth: 100000, cash: 30000, spending: 70000, meltdownStartAge: 60, meltdownEndAge: 70, meltdownBracket: 20.5 };
+const CA_COUPLE = { singlePerson: false, province: 'on', ageA: 60, ageB: 60, retireAgeA: 60, retireAgeB: 60, lifeExpectancyA: 95, lifeExpectancyB: 95, taxable: 100000, rrspA: 750000, rrspB: 750000, tfsaA: 50000, tfsaB: 50000, cash: 30000, spending: 70000, meltdownStartAge: 60, meltdownEndAge: 70, meltdownBracket: 20.5 };
 const US_COUPLE = { ...FIXTURE.state, rothConvBracket: 24, rothConvEndAge: 71, lifeExpectancyA: 95, lifeExpectancyB: 95 };
 const PLANS = {
   'Planner_US.html': { conv: { ...US_COUPLE, rothConvEnabled: true }, off: { ...US_COUPLE, rothConvEnabled: false }, convLabel: 'Roth conversion' },
@@ -105,7 +108,7 @@ function expectedItems(parts, style) {
   if (big(parts.conversion)) out.conversion = parts.conversion;
   return out;
 }
-// Opens the phone's Chart options and waits out the redraw it schedules (two frames), which would hide a tooltip shown before it.
+// Opens Chart options and waits out the redraw it schedules (two frames), which would hide a tooltip shown before it.
 async function openChartOptions(page) {
   await page.click('#chartOptionsBtn');
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
@@ -145,6 +148,7 @@ async function tooltipRun(browser, file) {
   await page.waitForFunction(() => typeof window.__test_cashFlowParts === 'function');
   await setPlan(page, plan.conv);
   await page.click('#chartGroupCashFlowBtn');
+  await openChartOptions(page);
   const n = await page.evaluate(() => window.fireProjectionRows.length);
   const convIdx = await page.evaluate(() => window.fireProjectionRows.findIndex((r) => (r.conversionGross ?? r.conversionAmount ?? r.meltdown ?? 0) >= 1));
   assert(convIdx >= 0, file + ': the plan converts somewhere');
@@ -290,6 +294,7 @@ async function bandsRun(browser, file) {
   await page.waitForFunction(() => typeof window.__test_cashFlowParts === 'function');
   await setPlan(page, BAND_PLANS[file]);
   await page.click('#chartGroupCashFlowBtn');
+  await openChartOptions(page);
   // A bar where every band counts (one display dollar or more).
   const idx = await page.evaluate(() => {
     for (let i = 0; i < window.fireProjectionRows.length; i++) {

@@ -20,7 +20,7 @@ const PLANNERS = [
   },
   {
     name: 'Canada', file: 'Planner_Canada.html', key: 'fireCouplePlanner.canadaOffline.v1',
-    accounts: { traditional: 800000, roth: 200000, province: 'on' },
+    accounts: { rrspA: 800000, tfsaA: 200000, province: 'on' },
   },
 ];
 const base = (p, over) => ({

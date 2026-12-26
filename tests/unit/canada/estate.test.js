@@ -10,14 +10,14 @@
 // The plan's projection does not change (the estate is a non-enumerable field), the meltdown table is ranked by this figure.
 //
 // Converted from tests/estate.js (Playwright); the old script executed 32 near and assert checks (page-error check excluded).
-// This file asserts 27 of them (NEW_COUNT tracks them); the other 5, which need the ui/ function computeRothOptimizer, stay in
+// This file asserts 27 of them, and one for the other assets (NEW_COUNT tracks them); the other 5, which need the ui/ function computeRothOptimizer, stay in
 // Playwright as tests/estate_optimizer.js. Each it block sets up its own world and state.
 import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 27;
+const NEW_COUNT = 28;
 const c = makeCounter();
 
 afterAll(({}, suite) => {
@@ -76,7 +76,7 @@ it('probate fee schedules', async () => {
   near(fee('nl', 100000), 60 + 6 * 99, 1e-9, 'Newfoundland and Labrador 100,000');
 });
 
-const BASE = { traditional: 0, taxable: 0, taxableBasis: 0, roth: 0, cash: 0, homeEquity: 0 };
+const BASE = { traditional: 0, taxable: 0, taxableBasis: 0, roth: 0, cash: 0, homeEquity: 0, otherAssets: 0, assetGains: 0 };
 
 it('the after-tax estate of a synthetic final state', async () => {
   const { state, est, tax, fee } = await setup();
@@ -93,6 +93,9 @@ it('the after-tax estate of a synthetic final state', async () => {
   const mixedTax = tax.personTaxCA(30000, 200000, 0, 0, 90, 0) - tax.personTaxCA(30000, 0, 0, 0, 90, 0);
   const mixedProbate = fee('on', 300000 + 20000 + 400000);
   const mixedTotal = mixed.rows[0].total;
+  // Another property (a cottage): its gain is deemed realized and its value goes through probate, like the taxable accounts'.
+  const cottage = est.afterTaxEstate({ rows: [{ ...row, total: 400000 }], estate: { ...BASE, otherAssets: 400000, assetGains: 150000 } });
+  const asTaxable = est.afterTaxEstate({ rows: [{ ...row, total: 400000 }], estate: { ...BASE, taxable: 400000, taxableBasis: 250000 } });
   // A survivor's last year: the whole last-year income is one person's (the review fix), not half of it. BC, age 90, 100,000 of income.
   state.province = 'bc';
   state.singlePerson = false;
@@ -114,6 +117,7 @@ it('the after-tax estate of a synthetic final state', async () => {
   near(rrspAfter, 500000 - rrspTax, 1e-6, 'an RRSP/RRIF estate: total less the tax of the final return');
   check(rrspTax > 200000 && rrspTax < 260000, 'tax on 500,000 of RRSP at the top of the Ontario brackets, got ' + rrspTax);
   near(mixedAfter, mixedTotal - mixedTax - mixedProbate, 1e-6, 'mixed estate: gains (200,000 deemed, 50% included), probate on taxable + cash + home, TFSA and the residence untaxed');
+  near(cottage, asTaxable, 1e-6, 'a cottage is taxed as the taxable accounts are');
   near(survivor, 150000 - survivorTax, 1e-6, 'a survivor year: the final-return tax stacks on ALL of the last-year income');
   near(couple, 150000 - coupleTax, 1e-6, 'a two-person last year: half the income each');
   check(survivorTax > coupleTax + 5000, 'the survivor case must cost more tax than the half-income reading');
@@ -126,5 +130,5 @@ it('the estate does not enumerate on the projection', async () => {
   state.singlePerson = true;
   const sim = e.simulate();
   check(!Object.keys(sim).includes('estate'), 'the estate must not be an enumerable result field');
-  eq(Object.keys(sim.estate || {}).sort(), ['cash', 'homeEquity', 'lastGains', 'roth', 'survivor', 'taxable', 'taxableBasis', 'traditional'], 'estate fields');
+  eq(Object.keys(sim.estate || {}).sort(), ['assetGains', 'cash', 'homeEquity', 'lastGains', 'otherAssets', 'roth', 'survivor', 'taxable', 'taxableBasis', 'traditional'], 'estate fields');
 });

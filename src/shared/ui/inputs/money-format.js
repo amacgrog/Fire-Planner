@@ -1,5 +1,6 @@
 // In-place dollar formatting for money fields
 
+import { keepAutofillBarOff } from './autofill-bar.js';
 import { moneyText, parseMoney, splitMoney } from '../../core/format/money-text.js';
 
   // Dollar-amount fields (class="money") show live comma formatting right
@@ -93,4 +94,6 @@ import { moneyText, parseMoney, splitMoney } from '../../core/format/money-text.
   }
   export function refreshMoneyPreviews(root) {
     (root || document).querySelectorAll('input.money').forEach(attachMoneyPreview);
+    // Here because every load, sync and list rebuild passes through; after the money boxes have become text boxes.
+    keepAutofillBarOff(root || document);
   }

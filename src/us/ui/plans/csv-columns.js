@@ -74,6 +74,7 @@ import { storeContext } from '../../core/projection/store-context.js';
       // Saving
       f('Contributions: traditional', 'contribTraditional'),
       f('Contributions: Roth', 'contribRoth'),
+      f('Roth IRA money over the income limit', 'rothIraOver'),
       f('Employer contributions', 'employerContrib'),
       f('Into cash', 'cashTopUp'),
       f('Into brokerage (incl. bond reserve)', 'reinvested'),
@@ -102,5 +103,5 @@ import { storeContext } from '../../core/projection/store-context.js';
       bal('Inherited Roth', 'inheritedRoth'),
       bal('IRA basis (after-tax dollars)', 'iraBasis'),
     ];
-    return { rows: sim.rows, columns, fileStem: 'fire-planner-annual-projection' };
+    return { rows: sim.rows, columns, fileStem: 'outlast-annual-projection' };
   }

@@ -1,6 +1,6 @@
 // Other assets in the US year loop (PR 7): the year-top values and basis (newAssetRun / assetYearTop in
 // src/shared/core/income/other-assets.js), the sale, purchase and carrying cost in listAmountsForYear
-// (src/us/core/income/streams-and-lumps.js), the named loan's payoff from the sale, the row keys, net worth, the end value
+// (src/shared/core/income/streams-and-lumps.js), the named loan's payoff from the sale, the row keys, net worth, the end value
 // (afterTaxEndValueUS) and the plan-time expense (makeProjectedExpense). Hand figures at inflation 0, growth 0 where exactness
 // needs it, or same-process comparisons; values with growth come from assetValue in the same process, never a Math.pow literal
 // (rule 6).

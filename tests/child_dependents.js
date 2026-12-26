@@ -231,7 +231,7 @@ const EXPECT_2026 = [
         const st = window.__test_getState();
         Object.assign(st, {
           province: 'on', singlePerson: false, ageA: 40, ageB: 40, retireAgeA: 40, retireAgeB: 40, inflation: 0,
-          taxable: 0, traditional: 0, roth: 2000000, cash: 0, cashReserve: 0, bondYears: 0, dividendYield: 0, hysaRate: 0,
+          taxable: 0, rrspA: 0, rrspB: 0, tfsaA: 1000000, tfsaB: 1000000, cash: 0, cashReserve: 0, bondYears: 0, dividendYield: 0, hysaRate: 0,
           incomeA: 0, incomeB: 0, cppMonthlyA: 0, cppMonthlyB: 0, oasMonthlyA: 0, oasMonthlyB: 0, pensionYearlyA: 0,
           pensionYearlyB: 0, tenure: 'rent', spending: 40000,
         });

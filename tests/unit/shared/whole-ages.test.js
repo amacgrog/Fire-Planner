@@ -6,9 +6,9 @@ import { it, expect, afterAll, inject } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-// 43 checks plus three for each whole age field (20 in the US, 16 in Canada), the list-spec scan (one per list: 8 US, 6 Canada) and, US, the
+// 43 checks plus three for each whole age field (20 in the US, 16 in Canada), the list-spec scan (one per list: 8 in each) and, US, the
 // late-start check (2).
-const NEW_COUNT = inject('country') === 'us' ? 103 + 2 + 8 : 91 + 6;
+const NEW_COUNT = inject('country') === 'us' ? 103 + 2 + 8 : 97 + 8;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -20,7 +20,7 @@ const INT_KEYS = {
   us: ['ageA', 'ageB', 'lifeExpectancyA', 'lifeExpectancyB', 'ssStartAgeA', 'ssStartAgeB', 'ssSurvivorQuoteAge', 'pensionStartAgeA',
     'pensionStartAgeB', 'ltcAgeA', 'ltcAgeB', 'marriageAgeA', 'survivorDeathAge', 'rothConvStartAge', 'rothConvEndAge',
     'sepp72tIraAgeA', 'sepp72tK401AgeA', 'sepp72tIraAgeB', 'sepp72tK401AgeB', 'buyAge'],
-  canada: ['ageA', 'ageB', 'lifeExpectancyA', 'lifeExpectancyB', 'cppStartAgeA', 'cppStartAgeB', 'oasStartAgeA', 'oasStartAgeB',
+  canada: ['ageA', 'ageB', 'lifeExpectancyA', 'lifeExpectancyB', 'lockedStartAgeA', 'lockedStartAgeB', 'cppStartAgeA', 'cppStartAgeB', 'oasStartAgeA', 'oasStartAgeB',
     'pensionStartAgeA', 'pensionStartAgeB', 'ltcAgeA', 'ltcAgeB', 'survivorDeathAge', 'meltdownStartAge', 'meltdownEndAge', 'buyAge'],
 };
 // Each list's age keys and the direction each rounds (both planners: the shared normalizeLists).

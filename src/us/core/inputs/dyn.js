@@ -1,100 +1,17 @@
-// DYN: the US add-as-you-go list specs (loans, income, expenses, other assets) and the asset rows' status, loan options and notes
+// DYN: the US add-as-you-go list specs (loans, income, expenses, other assets, income changes)
 
-import { assetBuyMonth, assetBuyYear, assetSaleYear, assetSellMonth } from '../../../shared/core/income/other-assets.js';
-import { assetNamingLoan } from '../../../shared/core/income/spending-and-loans.js';
-import { DYN_GROWTH_FIELDS, DYN_ROW_MONTHS_NOTE, dynRowMonthField, dynMonthField, monthName, DYN_LOAN_TYPE_FIELD, DYN_LOAN_START_FIELD, DYN_LOAN_MONTH_FIELD, DYN_LOAN_STARTED_NOTE, DYN_LOAN_PAYOFF_NOTE, DYN_REVOLVING_FIELDS, isFixedTermLoan, loanStartsLater, namedByAsset } from '../../../shared/core/inputs/dyn-fields.js';
+import { assetLoanNote, incomeChangesSpec, otherAssetsSpec } from '../../../shared/core/inputs/asset-rows.js';
+import { DYN_GROWTH_FIELDS, DYN_ROW_MONTHS_NOTE, dynRowMonthField, DYN_LOAN_TYPE_FIELD, DYN_LOAN_START_FIELD, DYN_LOAN_MONTH_FIELD, DYN_LOAN_STARTED_NOTE, DYN_LOAN_PAYOFF_NOTE, DYN_REVOLVING_FIELDS, isFixedTermLoan, loanStartsLater, namedByAsset } from '../../../shared/core/inputs/dyn-fields.js';
 import { LOAN_TERM_LIMIT } from '../../../shared/core/inputs/field-limits.js';
-import { LIST_ROW_TITLES, itemLabel } from '../../../shared/core/inputs/list-titles.js';
-import { planLastAge } from '../../../shared/core/inputs/plan-last-age.js';
+import { LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
 import { state } from '../../../shared/core/store.js';
 import { defaults } from './defaults.js';
-import { remapAssetLoans, unlinkAssetLoan } from './list-rules.js';
+import { remapAssetLoans, unlinkAssetLoan } from '../../../shared/core/inputs/life-event-lists.js';
 
-  // An income change's defaults for partner p ('A' | 'B'): it starts next year (the partner's age + 1), and its weekly benefit is
-  // about half the partner's weekly pay, capped at $600 (0 for a self-employed partner). Read when a row is added, when its owner
-  // changes, and when its start-age box is cleared.
-  function incomeChangeDefaults(p) {
-    return {
-      benefitWeekly: state['incomeKind' + p] === 'self' ? 0 : Math.min(600, Math.round(state['income' + p] / 104)),
-      startAge: state['age' + p] + 1,
-    };
-  }
-  // PR 8: an asset row's sale age as the run has it, or null when it is kept: a sale age typed at or before the buy age (today's age
-  // for an owned row) sells the year after (assetSaleYear's max), and a sale past the plan's last age never comes (a keep).
-  function assetSaleAge(item, inputs) {
-    const y = assetSaleYear(item, inputs.ageA);
-    if (y === Infinity) return null;
-    const age = inputs.ageA + y;
-    return age > planLastAge(inputs) ? null : age;
-  }
-  // When a bought asset is bought, for the notes: 'this year' (a past or present buy age) or 'at age N'; with a buy month, 'this
-  // April' or 'in April, at age N'.
-  function assetBoughtWhen(item, inputs) {
-    const b = assetBuyYear(item, inputs.ageA),
-      m = assetBuyMonth(item);
-    if (m > 1) return b === 0 ? `this ${monthName(m)}` : `in ${monthName(m)}, at age ${inputs.ageA + b}`;
-    return b === 0 ? 'this year' : `at age ${inputs.ageA + b}`;
-  }
-  // The sale's month for the notes: ' in July' with a sell month, else ''.
-  function assetSoldIn(item) {
-    const m = assetSellMonth(item);
-    return m > 1 ? ` in ${monthName(m)}` : '';
-  }
-  // PR 8: the asset row's status in its header (and the print report): 'Kept' or 'Sold at N', the run's sale age.
-  export function assetRowStatus(item, inputs = state) {
-    const age = assetSaleAge(item, inputs);
-    if (age === null) return 'Kept';
-    const m = assetSellMonth(item);
-    return m > 1 ? `Sold at ${age} (${monthName(m)})` : `Sold at ${age}`;
-  }
-  // PR 8: the asset's "Paid with" options: cash, then each fixed-term loan row that no other asset names. The row's own link is
-  // always listed. Values are strings (the select stores them as numbers: `numeric`).
-  export function assetLoanOptions(item, i, inputs = state) {
-    const assets = inputs.otherAssets,
-      k = typeof i === 'number' ? i : assets.indexOf(item),
-      out = [['-1', 'Cash from savings']];
-    inputs.loans.forEach((l, j) => {
-      if (item.loan !== j && (l.type === 'revolving' || assets.some((a, m) => m !== k && a.loan === j))) return;
-      out.push([String(j), 'Loan: ' + itemLabel('loans', l, j)]);
-    });
-    return out;
-  }
-  // PR 8: the asset row's note, the first that applies: a sale age that sells the year after the purchase (a warning), what a linked
-  // loan does, or where to add a loan when there is none to pick.
-  export function assetNote(item, inputs = state) {
-    const ageA = inputs.ageA,
-      saleAge = assetSaleAge(item, inputs);
-    if (saleAge !== null && typeof item.sell === 'number' && Math.round(item.sell - ageA) <= assetBuyYear(item, ageA))
-      return { text: item.owned ? `Sold next year (age ${saleAge}).` : `Sold the year after it is bought (age ${saleAge}).`, warn: true };
-    const loan = item.loan >= 0 ? inputs.loans[item.loan] : undefined;
-    if (loan !== undefined) {
-      if (item.owned) return { text: saleAge === null ? 'The loan runs its term.' : "The loan's balance is paid from the sale.", warn: false };
-      return {
-        text: `The loan starts when it is bought (${assetBoughtWhen(item, inputs)}) and borrows its original principal (today's dollars, rising with inflation). ${saleAge === null ? 'It runs its term.' : `What is still owed at the sale${assetSoldIn(item)} is paid from the sale.`}`,
-        warn: false,
-      };
-    }
-    if (Number(item.price) > 0 && assetLoanOptions(item, inputs.otherAssets.indexOf(item), inputs).length === 1)
-      return { text: 'To borrow for it, add a fixed-term loan under Other loans first.', warn: false };
-    return { text: '', warn: false };
-  }
-  // PR 8: a loan row's note when an asset names it: what starts and ends it, or a warning while a bought asset's loan has no amount
-  // or term (it then borrows nothing), or while an owned asset's loan has no balance (it runs from its balance).
-  export function assetLoanNote(loan, inputs = state) {
-    const j = inputs.loans.indexOf(loan),
-      a = j < 0 ? null : assetNamingLoan(inputs, j);
-    if (a === null) return { text: '', warn: false };
-    const label = itemLabel('otherAssets', a, inputs.otherAssets.indexOf(a)),
-      end = assetSaleAge(a, inputs) === null ? 'runs its term' : `ends when it is sold${assetSoldIn(a)}`;
-    if (a.owned && !(Number(loan.balance) > 0)) return { text: 'Enter its remaining balance: the loan runs from it.', warn: true };
-    if (a.owned) return { text: `Tied to ${label}, owned now: it ${end}.`, warn: false };
-    if (!(Number(loan.principal) > 0 && Number(loan.term) > 0))
-      return { text: `Enter the amount to borrow and the term: it starts when ${label} is bought.`, warn: true };
-    return { text: `Pays for ${label}: it starts when the asset is bought (${assetBoughtWhen(a, inputs)}) and ${end}.`, warn: false };
-  }
-  // The asset type's default growth and depreciation (the normalizer's).
-  const ASSET_TYPE_DEFAULTS = { property: { growth: 0.5, depreciation: 0 }, vehicle: { growth: 0, depreciation: 15 } };
-  // load-time: builds the list specs and calls DYN_GROWTH_FIELDS (a function of a module outside any cycle), spreading the loan field groups and DYN_LOAN_TYPE_FIELD and naming DYN_LOAN_MONTH_FIELD and DYN_LOAN_PAYOFF_NOTE (literals of the same module); defaults, state, ASSET_TYPE_DEFAULTS and the asset helpers are read only inside arrows
+  // An income change's weekly benefit for partner p ('A' | 'B'): about half the partner's weekly pay, capped at $600 (0 for a
+  // self-employed partner).
+  const weeklyBenefit = (p) => (state['incomeKind' + p] === 'self' ? 0 : Math.min(600, Math.round(state['income' + p] / 104)));
+  // load-time: builds the list specs and calls DYN_GROWTH_FIELDS, otherAssetsSpec and incomeChangesSpec (functions of modules outside any cycle), spreading the loan field groups and DYN_LOAN_TYPE_FIELD and naming DYN_LOAN_MONTH_FIELD and DYN_LOAN_PAYOFF_NOTE (literals of a module outside any cycle) and weeklyBenefit (an arrow above); defaults and state are read only inside arrows
   export const DYN = {
     loans: {
       key: 'loans',
@@ -169,74 +86,10 @@ import { remapAssetLoans, unlinkAssetLoan } from './list-rules.js';
         ...DYN_REVOLVING_FIELDS,
       ],
     },
-    otherAssets: {
-      key: 'otherAssets',
-      container: 'otherAssetsFields',
-      prefix: 'asset',
-      noun: 'asset',
-      rowTitle: LIST_ROW_TITLES.otherAssets,
-      addLabel: '+ Add an asset',
-      note: 'A second home, land, a car or a boat: bought and sold on your schedule, or kept.',
+    otherAssets: otherAssetsSpec({
       tip: "Property or a vehicle you own or plan to buy, held until a sale age or kept. Its value grows with inflation plus its growth, less its depreciation, and counts in net assets apart from your investments: it never pays for spending before it is sold, and it is not in \"investments last through\" or the success rate. A kept asset counts in the end value at its value, untaxed. Buying takes the price from savings that year (a one-time expense, left out of the guardrails and the bond reserve), less what a linked loan borrows (its original principal, in today's dollars); the loan's payments come after. The carrying cost is spending from the purchase (its month, if set) until the sale (its month, if set; else the year before the sale age), rising with inflation. At a sale, a property's gain over what was paid is a long-term capital gain on the owner's return that year: it pays its own federal and state tax, the 3.8% net investment income tax, and counts toward the ACA and IRMAA income. The rest of the sale (up to what was paid) comes back as cash, after paying off a linked loan; if the loan is larger, the difference comes from savings. A vehicle's sale is not taxed. A kept asset's loan runs its term. With survivor modeling, every loan is paid off in the death year, and the basis of the dead partner's share steps up to its value then. Enter selling costs by lowering the growth or the price; rent from it goes in Additional income. Not modeled: depreciation recapture on a rental, the home-sale exclusion (this is never your main home: use Housing for it), selling early to cover a shortfall.",
-      clampTyped: true,
-      // A loan row's notes and boxes read the asset that names it.
-      linked: ['loans'],
-      rowStatus: (it) => assetRowStatus(it),
-      // The normalizer's defaults, except the buy age: next year.
-      fresh: () => ({ name: '', type: 'property', owned: false, buyAge: state.ageA + 1, price: 0, paid: 0, growth: 0.5, depreciation: 0, carry: 0, sell: 'keep', loan: -1, owner: 'joint', priceBasis: 'market' }),
-      fields: [
-        { key: 'name', kind: 'text', label: 'Asset name', placeholder: 'e.g. Lake house' },
-        {
-          key: 'type', kind: 'select', label: 'Type', options: [['property', 'Property'], ['vehicle', 'Vehicle']],
-          // Growth and depreciation move to the new type's defaults, each only while it still holds the old type's (a value the user
-          // typed stays). The owner is kept (hidden for a vehicle). True: the list is redrawn.
-          onSet: (it, prev) => {
-            const was = ASSET_TYPE_DEFAULTS[prev === 'vehicle' ? 'vehicle' : 'property'],
-              now = ASSET_TYPE_DEFAULTS[it.type === 'vehicle' ? 'vehicle' : 'property'];
-            let moved = false;
-            for (const k of ['growth', 'depreciation'])
-              if (it[k] === was[k] && now[k] !== was[k]) { it[k] = now[k]; moved = true; }
-            return moved;
-          },
-        },
-        // True: the price's label and descriptor follow.
-        { key: 'owned', kind: 'check', label: 'I own it now', short: 'Already owned: enter its value today', onSet: () => true },
-        { key: 'buyAge', kind: 'num', int: true, label: 'Buy at Partner A age', min: 0, max: 120, step: 1, showIf: (it) => !it.owned, blankTo: () => state.ageA + 1 },
-        {
-          ...dynMonthField('buyMonth', 'Buy month', "In the buy age's year"),
-          tip: "The month of the purchase in the buy age's year. The carrying cost and a linked loan's payments start then; the price is the year's.",
-          showIf: (it) => !it.owned,
-        },
-        {
-          key: 'price', kind: 'money', step: 1000,
-          label: (it) => (it.owned ? 'Value today' : 'Price'),
-          short: (it) => (it.owned ? "In today's dollars" : "In today's dollars, including buying costs"),
-        },
-        { key: 'paid', kind: 'money', label: 'What you paid', short: "Plus improvements: the gain's basis", step: 1000, showIf: (it) => it.owned && it.type === 'property' },
-        {
-          key: 'priceBasis', kind: 'select', label: 'Price when I buy', options: [['market', 'Follows prices'], ['budget', 'Stays in my budget']],
-          tip: "Follows prices: you buy what you entered whatever it costs then, so a growth above inflation raises the price you pay. Stays in my budget: the price grows with inflation only, so you spend the same budget in today's dollars. Either way, once you own it, its value grows at its growth less its depreciation.",
-          showIf: (it) => !it.owned && Number(it.growth) !== 0,
-        },
-        { key: 'growth', kind: 'num', label: 'Growth above inflation, %/yr', short: 'Its price trend beyond inflation', min: -20, max: 20, step: 0.1 },
-        { key: 'depreciation', kind: 'num', label: 'Depreciation, %/yr', short: 'Loss of value from wear and age', min: 0, max: 50, step: 0.5 },
-        { key: 'carry', kind: 'money', label: 'Yearly carrying cost', short: "Today's dollars: taxes, insurance, upkeep", step: 100 },
-        // blankTo 'keep': an empty box keeps the asset (and a kept row's box shows empty).
-        { key: 'sell', kind: 'num', int: true, label: 'Sell at Partner A age', short: 'Blank: keep it', placeholder: 'Keep', blankTo: 'keep', min: 0, max: 120, step: 1 },
-        {
-          ...dynMonthField('sellMonth', 'Sell month', "In the sell age's year"),
-          tip: "The month of the sale in the sale age's year. The carrying cost and a linked loan's payments run until then; the loan's balance is paid from the sale. The sale's value and tax are the year's.",
-          showIf: (it) => typeof it.sell === 'number',
-        },
-        {
-          key: 'owner', kind: 'select', label: 'Owner', options: [['joint', 'Joint'], ['A', 'Partner A'], ['B', 'Partner B']],
-          tip: "Whose return the gain is on (a joint one: half on each). At a death, the basis of the dead partner's share steps up to its value then, and a later gain is on the survivor's return.",
-          showIf: (it) => !state.singlePerson && it.type === 'property',
-        },
-        { key: 'loan', kind: 'select', numeric: true, label: 'Paid with', options: (it, i) => assetLoanOptions(it, i) },
-        { key: 'assetNote', kind: 'note', text: (it) => assetNote(it) },
-      ],
-    },
+      ownerTip: "Whose return the gain is on (a joint one: half on each). At a death, the basis of the dead partner's share steps up to its value then, and a later gain is on the survivor's return.",
+    }),
     incomeSources: {
       key: 'incomeSources',
       container: 'incomeSourceFields',
@@ -385,56 +238,13 @@ import { remapAssetLoans, unlinkAssetLoan } from './list-rules.js';
         ...DYN_GROWTH_FIELDS('expense'),
       ],
     },
-    incomeChanges: {
-      key: 'incomeChanges',
-      container: 'incomeChangeFields',
-      prefix: 'incChg',
-      noun: 'income change',
-      rowTitle: LIST_ROW_TITLES.incomeChanges,
-      addLabel: '+ Add an income change',
-      note: 'Age-based changes to pay: a raise, a job loss, a gap between jobs.',
+    incomeChanges: incomeChangesSpec({
       tip: "e.g. a promotion, a job loss or a gap between jobs. While a change is active, its pay replaces that partner's income above and keeps growing at the annual income growth rate. Payroll tax, 401(k) and IRA contributions and the match follow it. A change at $0 keeps the employer health plan (unpaid leave). Tick Unemployed for no job: no pay, no contributions and no employer health plan (for the partner it covered too), so the marketplace applies (Medicare from 65) unless an income stream's plan covers them, or the other partner's employer plan, if it covers them. Unemployment benefits (weekly amount × weeks, in today's dollars, growing with inflation) are paid from its start month, at 52 weeks a year, up to the row's end month if it has one; weeks past December are paid the next year (a change that started before last year pays none). Months move pay only: the employer health plan follows whole ages. They are taxed as ordinary federal income with no payroll tax, count toward the ACA and IRMAA income, and are taxed by your state (some states, such as California, New Jersey and Pennsylvania, do not tax them; the planner does not yet model that). When two of a partner's changes overlap, the one that started later wins. After a change ends, pay returns to the income above. Pay and benefits still end at the retirement age. Add as many as you need; remove one with the × on its row.",
-      // A new row starts next year (Partner A's age + 1) with a benefit of about half of Partner A's weekly pay, capped at $600
-      // (0 when self-employed): incomeChangeDefaults.
-      fresh: () => ({ name: '', owner: 'A', unemployed: false, amount: 0, ...incomeChangeDefaults('A'), weeks: 26, endAge: 120 }),
-      fields: [
-        { key: 'name', kind: 'text', label: 'Change name', placeholder: 'e.g. Sabbatical' },
-        {
-          key: 'owner', kind: 'select', label: 'Owner', options: [['A', 'Partner A'], ['B', 'Partner B']], showIf: () => !state.singlePerson,
-          // A switch of owner moves the start age and the benefit to the new owner's defaults, each only while it still holds the
-          // previous owner's default (a value the user typed stays). True: the list is redrawn.
-          onSet: (it, prev) => {
-            const was = incomeChangeDefaults(prev === 'B' ? 'B' : 'A'),
-              now = incomeChangeDefaults(it.owner === 'B' ? 'B' : 'A');
-            let moved = false;
-            if (it.startAge === was.startAge && now.startAge !== was.startAge) { it.startAge = now.startAge; moved = true; }
-            if (it.benefitWeekly === was.benefitWeekly && now.benefitWeekly !== was.benefitWeekly) { it.benefitWeekly = now.benefitWeekly; moved = true; }
-            return moved;
-          },
-        },
-        { key: 'unemployed', kind: 'check', label: 'Unemployed', tip: 'No job in these years: no pay, no contributions and no employer health plan. Unemployment benefits are paid from the start month.' },
-        { key: 'amount', kind: 'money', label: 'New yearly pay', short: "In today's dollars", step: 1000, showIf: (it) => !it.unemployed },
-        { key: 'benefitWeekly', kind: 'money', label: 'Weekly unemployment benefit', short: "Today's dollars; check your state's estimate", step: 10, showIf: (it) => it.unemployed },
-        { key: 'weeks', kind: 'num', int: true, label: 'Weeks of benefits', short: 'Paid from the start month', min: 0, max: 52, step: 1, showIf: (it) => it.unemployed },
-        // blankTo: a cleared box reads as the owner's next age (a new row's start), not 0, which would make the row active from birth.
-        { key: 'startAge', kind: 'num', int: true, blankTo: (it) => incomeChangeDefaults(!state.singlePerson && it.owner === 'B' ? 'B' : 'A').startAge, label: "Starts at the partner's age", short: 'First age it applies', min: 18, max: 120, step: 1 },
-        dynRowMonthField('start', "In the start age's year"),
-        // blankTo: a cleared box means open-ended (120), the same as the normalizer reads it.
-        { key: 'endAge', kind: 'num', int: true, blankTo: 120, label: "Ends at the partner's age", short: 'Last age it applies', min: 18, max: 120, step: 1 },
-        dynRowMonthField('end', 'Last month it applies'),
-        DYN_ROW_MONTHS_NOTE,
-        {
-          key: 'retireNote',
-          kind: 'note',
-          text: (it) => {
-            const p = state.singlePerson ? 'A' : it.owner === 'B' ? 'B' : 'A',
-              r = state['retireAge' + p],
-              who = state.singlePerson ? 'your retirement age' : `Partner ${p}'s retirement age`;
-            return it.startAge >= r ? { text: `Starts at or after ${who} (${r}): no effect.`, warn: true } : { text: '', warn: false };
-          },
-        },
-      ],
-    },
+      unemployedTip: 'No job in these years: no pay, no contributions and no employer health plan. Unemployment benefits are paid from the start month.',
+      benefitLabel: 'Weekly unemployment benefit',
+      benefitShort: "Today's dollars; check your state's estimate",
+      weeklyBenefit,
+    }),
     lumpExpenses: {
       key: 'lumpExpenses',
       container: 'lumpExpenseFields',

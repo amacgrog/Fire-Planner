@@ -296,7 +296,7 @@ const eng = await loadEngine({
 // The loaded tree's modules (a patched copy's own graph for the early set; src/ itself otherwise).
 const imp = eng.src;
 const { historySearchSteps } = await imp('us/core/optimizer/history-search.js');
-const { historyOutcomeSteps, statsOf, projectionYearsOf, historyDecidingKey } = await imp('us/core/optimizer/history-rank.js');
+const { historyOutcomeSteps, statsOf, projectionYearsOf, historyDecidingKey } = await imp('shared/core/analysis/history-rank.js');
 
 const drain = (gen) => {
   let r;

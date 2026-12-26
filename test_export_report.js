@@ -78,8 +78,8 @@ async function us(browser) {
 
   let csv = await exportCsv(page);
   let rows = await runRows();
-  check(csv.name === 'fire-planner-annual-projection-todays-dollars.csv', 'file name names today\'s dollars: ' + csv.name);
-  check(csv.header.length === 66, '66 columns: ' + csv.header.length);
+  check(csv.name === 'outlast-annual-projection-todays-dollars.csv', 'file name names today\'s dollars: ' + csv.name);
+  check(csv.header.length === 67, '67 columns: ' + csv.header.length);
   check(csv.rows.length === rows.length, 'one CSV row per projection row: ' + csv.rows.length + ' vs ' + rows.length);
   check(csv.rows.every((r) => r.length === csv.header.length), 'every row has the header\'s cell count');
   const yi = csv.col('Year index'),
@@ -104,7 +104,7 @@ async function us(browser) {
   csv = await exportCsv(page);
   rows = await runRows();
   const k = rows.length - 5;
-  check(csv.name === 'fire-planner-annual-projection-future-dollars.csv', 'file name names future dollars: ' + csv.name);
+  check(csv.name === 'outlast-annual-projection-future-dollars.csv', 'file name names future dollars: ' + csv.name);
   check(Number(csv.rows[k][net]) === cents(rows[k].total), `row ${k} Net assets is the nominal row total: ${csv.rows[k][net]} vs ${cents(rows[k].total)}`);
 
   // A single person: Partner B's cells are blank.
@@ -140,7 +140,7 @@ async function canada(browser) {
   await page.waitForFunction(() => typeof window.__test_flushRender === 'function');
   const csv = await exportCsv(page);
   const n = await page.evaluate(() => window.fireProjectionRows.length);
-  check(csv.name === 'fire-planner-canada-annual-projection-todays-dollars.csv', 'file name: ' + csv.name);
+  check(csv.name === 'outlast-canada-annual-projection-todays-dollars.csv', 'file name: ' + csv.name);
   check(csv.header.length === 57, '57 columns: ' + csv.header.length);
   check(csv.rows.length === n && csv.rows.every((r) => r.length === csv.header.length), 'one full row per projection year');
   check(csv.header.includes('RRSP/RRIF (household)') && csv.header.includes('TFSA (household)'), 'RRSP and TFSA columns');
@@ -148,7 +148,7 @@ async function canada(browser) {
   const rep = await report(page);
   check(rep.tables === 2 && rep.rows === n, 'two tables, a cash-flow row per year');
   check(rep.worst <= 1, 'money in equals money out within $1 in every row, worst ' + rep.worst);
-  check(rep.kv.some((t) => t.startsWith('Balance today: RRSP$')), "today's balances list the RRSP");
+  check(rep.kv.some((t) => t.startsWith('Balance today: RRSP, Partner A$')) && rep.kv.some((t) => t.startsWith('Balance today: RRSP, Partner B$')), "today's balances list each partner's RRSP");
   check(errors.length === 0, 'no page errors: ' + errors.join(' | '));
   await page.close();
 }

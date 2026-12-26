@@ -6,7 +6,7 @@ import { isPhone, onPhoneChange } from './phone-only.js';
   // into the bar before ⋯; above 820 px it goes back before #resetBtn. The markup is the desktop placement, so a desktop load
   // touches no node and no attribute: place() acts only when the placement changes. The menu roles are set on the phone only.
   let placedPhone = false;
-  const MENU_ITEMS = ['wizardBtn', 'themeToggleBtn', 'printReportBtn', 'exportCsvBtn', 'resetBtn'];
+  const MENU_ITEMS = ['wizardBtn', 'helpBtn', 'themeToggleBtn', 'printReportBtn', 'exportCsvBtn', 'resetBtn'];
   const RADIOS = ['realBtn', 'nominalBtn'];
   function bar() {
     return document.querySelector('.topbar');
@@ -16,7 +16,7 @@ import { isPhone, onPhoneChange } from './phone-only.js';
   }
   // The displayed buttons of the menu in their visual order (CSS `order` makes it differ from the DOM's).
   function menuItems() {
-    return [...document.getElementById('topbarActions').querySelectorAll('button')]
+    return [...document.getElementById('topbarActions').querySelectorAll('button, #helpBtn')]
       .filter((b) => b.id !== 'dollarModeBtn' && b.getClientRects().length > 0)
       .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
   }
@@ -85,7 +85,7 @@ import { isPhone, onPhoneChange } from './phone-only.js';
     // An item's click (its own listener has run: the dollar rows change the mode first) closes the menu. Only while it is
     // open on the phone, so a scripted .click() with the menu closed moves no focus.
     actions.addEventListener('click', (e) => {
-      const btn = e.target.closest('button');
+      const btn = e.target.closest('button, #helpBtn');
       if (!btn || btn.id === 'dollarModeBtn' || !isOpen() || !isPhone()) return;
       setMenuOpen(false);
       if (!modalShowing()) more.focus({ preventScroll: true });

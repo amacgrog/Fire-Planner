@@ -60,7 +60,7 @@ async function run(browser, file) {
   const lists = ['loans', 'incomeSources', 'oneTimeIncome', 'extraExpenses', 'lumpExpenses'];
   for (const l of lists) check(await page.$(`[data-dyn-add="${l}"]`), `Add button for ${l}`);
   check((await page.$$('.dyn-row')).length === 0, 'no rows by default');
-  check((await page.$$('.dyn-empty')).length === (file === 'Planner_US.html' ? 9 : 7), 'empty-state text in every list');
+  check((await page.$$('.dyn-empty')).length === 9, 'empty-state text in every list');
   const base = await rows(page);
   const ageA = await num(page, '#ageA'),
     infl = (await num(page, '#inflation')) / 100,
@@ -203,9 +203,9 @@ async function run(browser, file) {
   await page.waitForTimeout(100);
   check(!(await page.$eval('[data-dyn-add="loans"]', (b) => b.disabled)), 'Add re-enabled after removing');
 
-  // 11b. US only: the Income changes list (PR 5).
+  // 11b. The Income changes list (PR 5; both planners).
   let incBaseRows;
-  if (file === 'Planner_US.html') {
+  {
     await fill(page, '#healthPremiumA', 200);
     incBaseRows = await rows(page);
     const baseRows = incBaseRows,
@@ -277,7 +277,7 @@ async function run(browser, file) {
       benefitA = await num(page, '#incChg1BenefitWeekly');
     await page.selectOption('#incChg1Owner', 'B');
     check((await num(page, '#incChg1StartAge')) === b0 + 1, 'owner switch moves the untouched start age to Partner B age + 1');
-    check((await num(page, '#incChg1BenefitWeekly')) === 500, 'owner switch moves the untouched benefit to half of Partner B weekly pay');
+    check((await num(page, '#incChg1BenefitWeekly')) === (file === 'Planner_US.html' ? 500 : 550), 'owner switch moves the untouched benefit to Partner B (half of the weekly pay; EI: 55%)');
     await page.selectOption('#incChg1Owner', 'A');
     check((await num(page, '#incChg1StartAge')) === startA && (await num(page, '#incChg1BenefitWeekly')) === benefitA, 'switching back restores Partner A defaults');
     check((await page.evaluate(() => document.activeElement && document.activeElement.id)) === 'incChg1Owner', 'focus returns to the owner select after the redraw');

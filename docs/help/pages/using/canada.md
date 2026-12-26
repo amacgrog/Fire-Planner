@@ -1,0 +1,132 @@
+---
+title: The Canadian planner
+summary: What works the same, what is different, and what this help doesn't cover yet.
+related: start finding-your-way ca-rrsp-meltdown f-ca-tax trust
+covers: cppClaimingCard cppClaimingFieldBtn cppClaimingApplyBtn fedRateChangeBtn
+---
+The Canadian planner is a separate file with the same page. The results, charts, scenarios, undo, market scenarios, loans, housing and spending all work as these pages describe.
+
+::: note
+**Its tax and benefit rules have been checked much less than the US planner's.** The checks described in this help cover the US planner only. For Canada, yearly income tax is within a dollar of the worked examples in the CRA's 2026 payroll guides for all nine provinces outside Quebec, and CPP and EI match them. Treat its answers with more caution.
+:::
+
+## What is different
+
+| In the US planner | In the Canadian planner |
+|---|---|
+| 401(k), traditional IRA | [RRSP](term:rrsp), which becomes a [RRIF](term:rrif) |
+| Roth IRA | [TFSA](term:tfsa) |
+| Social Security | [CPP](term:cpp) (or QPP) and [OAS](term:oas), each with its own start age |
+| Filing jointly | Two separate returns, with [pension splitting](term:pension-splitting) |
+| Roth conversions | Taking more from the RRSP early, called the meltdown |
+| State tax | Provincial tax, for ten provinces |
+| ACA credit, Medicare surcharges | None |
+| Cliff plan | [[Stop RRSP draws at this income]], and a plan optimizer that sets it age by age |
+| An inherited IRA | None |
+| Self-employment tax | Both halves of CPP or QPP, on an income stream marked [[Self-employment]] |
+
+## CPP and OAS amounts
+
+Choose what your number is under [[Partner A CPP amount is]] and [[Partner A OAS amount is]]. If it is the amount you'd get at 65, the planner moves it to your start age: CPP pays 0.6% less for each month before 65 and 0.7% more for each month after, and OAS pays 0.6% more for each month after 65. If it is already the amount at your start age, the planner uses it as typed.
+
+## When to start them
+
+The **When to start CPP and OAS** card tries every CPP age from 60 to 70 with every OAS age from 65 to 70, on your whole plan, and marks the pair that leaves the most after tax. Press [[Use these ages →]] to take it. For a couple, each partner's table keeps the other at the best ages found.
+
+It can only compare an amount entered at 65. The answer leans on how long you plan to live: for a single person, the line under the table shows the best ages if the plan ends at 80, 85, 90 or 95. Starting later also protects you if you live longer than you planned, which this ranking does not count.
+
+## If one of you dies first
+
+Under [[Survivor]], the partner who is left gets their own CPP plus the CPP survivor's pension. It is worked out from the late partner's amount at 65, whatever age they started:
+
+- **At 65 and over:** 60% of it.
+- **Before 65:** a flat $238 a month plus 37.5% of it.
+
+Once your own CPP has started, 40% of the smaller of that share and your own pension at 65 comes off, and the CPP has a maximum for the two together. With $1,000 a month each at 65, a survivor of 70 gets $1,000 + $600 − $240 = $1,360. OAS stops with the person who received it. A workplace pension stops too, unless you enter the share that goes on under [[Partner A's pension that goes on, %]] or [[Partner B's pension that goes on, %]].
+
+**Already widowed?** Choose a single person and tick [[I'm widowed: add my late spouse's CPP]]. Enter their amount at 65 under [[Late spouse's CPP at 65 / month]]. The survivor's pension is then paid from the start of the plan, and the card above takes it into account when it compares start ages. From 60 to 64 you may also get the Allowance for the Survivor, if your income is low enough. Untick the box if you have remarried and no longer qualify for the Allowance; add the survivor's pension you still get as an income stream.
+
+## Two what-ifs
+
+Both are off at 0, and neither is a forecast.
+
+- [[CPP and OAS cut, %]] takes that share off both pensions from a year you choose.
+- [[Federal income tax rates change, %]] raises or lowers every federal rate from a year you choose. The button sets a rise of 20% from 2030.
+
+## RRSP and TFSA room
+
+Each partner has their own RRSP and TFSA balance. Money taken out is taxed on its owner's return, and the RRIF minimum follows its owner's age.
+
+Type [[Partner A RRSP room]] and [[Partner A TFSA room]] if you know them: your notice of assessment shows the first and CRA My Account the second. Left at 0, the planner counts only the room that opens from this year on. That matters for the meltdown, which goes into the TFSA only while there is room; the rest goes to the non-registered account.
+
+A catch-up amount is contributed on top of your usual contribution each working year, until the unused room runs out.
+
+## Locked-in accounts (LIRA and LIF)
+
+Money from a former employer's pension often sits in a [LIRA](term:lira): yours, but kept for retirement by law. Leave it out of the RRSP balance and enter it under [[Partner A locked-in balance]] or [[Partner B locked-in balance]].
+
+- **Before it starts:** it grows like the RRSP and pays nothing. A plan can run short while money is still locked in. The verdict then says how much is locked and until when.
+- **From [[Partner A LIF start age]]:** it becomes a [LIF](term:lif). The RRIF minimum comes out every year, needed or not. When your spending needs RRSP money, the LIF pays first, up to the year's maximum. The maximum at 60 is about 5.5% of the balance and at 70 about 6.9%; from the year you turn 90 there is none.
+- **Unlocking:** [[Partner A share unlocked once, %]] moves up to half to your RRSP in the first year the LIF pays, or the year you turn 55 if that is later. From then on a balance of $37,300 or less is moved whole, even before the start age.
+
+It is taxed like RRIF income. The planner splits only the minimum with a spouse, from 65; the law lets you split everything a LIF pays from then. After a death it goes to the survivor. A LIF that was paying goes on; a LIRA follows the survivor's start age.
+
+Locked-in money counts in your savings and in the funded percentages, though you can't reach it yet.
+
+**The provinces' own limits aren't in yet.** [[Partner A pension law]] records which law your pension was under, but every choice uses the federal rule for now. A province can set a different yearly maximum and unlock a different share.
+
+## A spousal RRSP
+
+Part of one partner's RRSP contributions can go into the other's account: set [[Partner A spousal RRSP share, %]] or [[Partner B spousal RRSP share, %]]. The contributor uses their own room and gets the deduction. Later the money is the other partner's income, which helps when one of you would otherwise have most of the RRSP money. Pension splitting does the same from 65, but not before.
+
+One rule to watch: what your partner takes out in the year of a contribution, or the two years after it, is taxed to the contributor, up to the amount contributed. The RRIF minimum is not. The planner applies this to your partner's first RRSP draws, and holds their meltdown back while more than a tenth of it would be taxed that way. If you paid into a spousal plan in the two years before this one starts, enter it in [[Partner A spousal RRSP, last 2 years]] or [[Partner B spousal RRSP, last 2 years]].
+
+## Education savings (RESP)
+
+Add a child under [[Children]], then fill in what the RESP holds, what you put in each year and the grants received so far.
+
+- The federal grant adds 20% of what you contribute: up to $500 a year, $1,000 when you are catching up a missed year, and $7,200 in all. $2,500 a year earns the full grant if you start by about age 3; later, up to $5,000 a year catches up. At 16 and 17 the grant is paid only if at least $2,000, or $100 in each of four years, went in before the end of the year the child turned 15.
+- Contributions count as spending. They stop when the studies start, after the year the child turns 17, or at $50,000.
+- The RESP is paid out over four years of studies, from 18 unless you type another age. The payments lower what your savings must pay. Add what the studies cost as an extra expense.
+- The RESP is not in your savings or net worth.
+
+Not counted: the extra grant for lower incomes, the Canada Learning Bond, Quebec's and British Columbia's own grants, and what happens if a child doesn't study (the grants go back, and the growth is taxed).
+
+## Bonds
+
+The [bond reserve](bond-reserve) works as it does in the US planner, with the RRSP and TFSA in place of the traditional and Roth accounts. A new Canadian plan starts plainer: five years of expenses, held for life, with no cap. To [move the bonds to stocks](bond-glide) after you retire, set [[Move the bonds to stocks over (years)]].
+
+- [[Expenses less CPP, OAS and pensions]] sizes the reserve on what your savings must pay. GIS and provincial benefits don't count.
+- [[Bond reserve split]] sets how much sits in the RRSP and how much in the TFSA. Bonds in the RRSP leave the TFSA in stocks, whose growth is never taxed.
+- There are no [bridge bonds](bridge-bonds): you can take money from an RRSP at any age without a penalty, only the tax.
+- A plan that retires this year buys its reserve over its first years.
+
+## Which account pays first
+
+Spending in retirement comes from the non-registered account, then the RRSP, then the TFSA. Two settings under Strategy change that:
+
+- [[Draw first]] can put the RRSP ahead of the non-registered account.
+- [[Stop RRSP draws at this income]] keeps each partner's income under a line, such as the income where [OAS](term:oas) recovery starts. Other savings pay the rest. If they run out, the RRSP pays anyway, so your spending never goes short because of the line. RRIF minimums and gains can still take you past it.
+
+The **Plan optimizer** card picks these for you, age by age, along with how much RRSP to melt down. Choose a goal, press [[Search →]], and read the list of ages before you press [[Apply this plan →]]. [[After-tax estate]] uses the returns you entered. The two history goals test plans on past markets, and may change your bond reserve too. [[Search deeper]] takes longer and checks its plan against past markets before offering it.
+
+An applied plan is used everywhere: the charts, the history view and your what-ifs. If you change your inputs, the card says so, and for an after-tax estate plan it also tells you whether your settings alone would now do better.
+
+## A large gain
+
+Selling a cottage or a business can owe the alternative minimum tax, a second calculation that counts the whole gain. The planner charges it when it is higher than the regular tax, and credits it back in the next seven years when there is regular tax to take it off.
+
+## Strategies and formulas
+
+Each has a page with a worked example: [the RRSP meltdown](ca-rrsp-meltdown), [pension splitting](ca-pension-splitting), [when to start CPP and OAS](ca-cpp-oas), [which account pays first](ca-draw-order) and [locked-in money](ca-locked-in). The arithmetic is under [income tax](f-ca-tax), [CPP, OAS and GIS](f-ca-benefits) and [RRSP, RRIF, LIF and RESP](f-ca-accounts).
+
+## What isn't checked yet
+
+::: notchecked id="canada-rules" who="either" what="Quebec's income tax, the age, pension and dividend credits, capital gains, OAS recovery, GIS and the provincial benefits have not been checked against outside software or official examples. Quebec uses the CPP's survivor's pension and start-age rules in place of the QPP's own."
+:::
+
+## Every input that only Canada has
+
+These lists come from the planner itself.
+
+::: canada-inputs /

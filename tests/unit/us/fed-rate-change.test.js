@@ -1,5 +1,5 @@
 // Feedback C2: the federal income-tax rate what-if (fedRateScale / fedGainRateScale in src/us/core/tax/federal-rules.js, applied
-// in ordinaryTax and longTermGainTax; the input rules in src/us/core/inputs/fed-rate-change.js). Every bracket rate is scaled from
+// in ordinaryTax and longTermGainTax; the input rules in src/shared/core/inputs/fed-rate-change.js). Every bracket rate is scaled from
 // the start year on, the thresholds never move. Tax year 2026, inflation 0 (the index factor is exactly 1), Texas (no state tax).
 // Tax figures are hand-computed from Rev. Proc. 2025-32's 2026 tables (MFJ brackets 24,800 / 100,800 / 211,400 / ...; standard
 // deduction 32,200; MFJ gain bands 98,900 / 613,700) and compared to the half cent, written out, as tax-brackets.test.js does.
@@ -95,7 +95,7 @@ it('the top rate at the cap (+50) is 55.5%', async () => {
 
 it('the input rules: the clamps, the year and the gains box', async () => {
   const w = await world();
-  const k = await w.load('us/core/inputs/fed-rate-change.js');
+  const k = await w.load('shared/core/inputs/fed-rate-change.js');
   const clamp = (v) => {
     const s = { fedRateChangePct: v };
     k.clampFedRateChangePct(s);
@@ -111,7 +111,7 @@ it('the input rules: the clamps, the year and the gains box', async () => {
 
 it('the preset and the bubble', async () => {
   const w = await world();
-  const k = await w.load('us/core/inputs/fed-rate-change.js');
+  const k = await w.load('shared/core/inputs/fed-rate-change.js');
   c.expect([k.FED_RATE_PRESET_PCT, k.FED_RATE_PRESET_YEAR, k.FED_RATE_PCT_MIN, k.FED_RATE_PCT_MAX]).toStrictEqual([20, 2030, -50, 50]);
   const html = usShellText();
   const tip = /<label for="fedRateChangePct">[\s\S]*?data-tip="([^"]*)"/.exec(html)[1];

@@ -242,7 +242,7 @@ import { cardEntries, cardPrefs, cardWhen, canMoveCard, chosenColumns, columnsNo
       el(
         'div',
         { class: 'layout-columns' },
-        el('div', { id: 'layoutColumns', class: 'chart-view-toggle', role: 'group', 'aria-label': 'Columns' }, ...[1, 2, 3].map((n) => el('button', { type: 'button', 'data-columns': n, 'aria-pressed': 'false', text: n === 1 ? '1 column' : `${n} columns` }))),
+        el('div', { id: 'layoutColumns', class: 'chart-view-toggle', role: 'group', 'aria-label': 'Columns' }, ...['1 column', '2 columns', '3 columns'].map((text, i) => el('button', { type: 'button', 'data-columns': i + 1, 'aria-pressed': 'false', text }))),
         el('p', { class: 'layout-note', id: 'layoutColumnsNote' }),
       ),
       list,

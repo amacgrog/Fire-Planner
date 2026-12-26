@@ -52,7 +52,8 @@ async function setup() {
   const ben = { ...benMod, benefitsFor: live(benMod.benefitsFor), gisIncomeRoom: live(benMod.gisIncomeRoom) };
   const tax = { ...taxMod, taxFor: live(taxMod.taxFor), incomeTaxCA: live(taxMod.incomeTaxCA) };
   const ysMod = await w.load('canada/core/income/year-stages.js');
-  const ys = { ...ysMod, cppAndOasIncome: live(ysMod.cppAndOasIncome), housingForYear: live(ysMod.housingForYear) };
+  const cppMod = await w.load('canada/core/income/cpp-oas.js');
+  const ys = { ...ysMod, ...cppMod, cppAndOasIncome: live(cppMod.cppAndOasIncome), housingForYear: live(ysMod.housingForYear) };
   const sharedMod = await w.load('shared/core/withdrawals/draws.js');
   const shared = { ...sharedMod, drawTaxable: live(sharedMod.drawTaxable) };
   const canadaMod = await w.load('canada/core/withdrawals/draws.js');
@@ -422,11 +423,11 @@ it('review fixes: table 4 continuity, OAS not inherited, Allowance for the Survi
   near(r.oasGrossB, 9150, 1e-9, 'a survivor aged 66 keeps the greater-of OAS');
   near(r.oasGrossA, 0, 0, 'the deceased receives nothing');
   // I2: the Allowance for the Survivor in the engine. A (70) dies at 71; B (62) is the survivor from age 63: no OAS, the
-  // Allowance for the Survivor instead (ESDC table 5), and the pension income is the survivor's CPP only.
+  // Allowance for the Survivor instead (ESDC table 5), and the pension income is the CPP survivor's pension only (their own CPP starts at 65).
   Object.assign(state, { singlePerson: false, ageA: 70, ageB: 62, retireAgeA: 70, retireAgeB: 62, lifeExpectancyA: 95, lifeExpectancyB: 95, incomeA: 0, incomeB: 0, pensionCoverage: 'none', inflation: 0, survivorEnabled: true, survivorPartner: 'A', survivorDeathAge: 71, cppMonthlyA: 500, cppMonthlyB: 500, cppStartAgeA: 65, cppStartAgeB: 65, oasMonthlyA: 762.5, oasMonthlyB: 762.5, taxable: 0, traditional: 0, roth: 150000, cash: 50000, spending: 20000, healthcare: 0, dividendYield: 0, tenure: 'rent', rent: 0 });
   const row = e.simulate().rows.find((x) => x.ageB === 63);
   const sr = { ss: row.ss, allowance: row.benefitAllowance, gis: row.benefitGis };
-  near(sr.ss, 6000, 1e-6, 'survivor aged 63: CPP only (500 x 12), no inherited OAS');
+  near(sr.ss, 5108.04, 1e-6, 'survivor aged 63: the CPP survivor pension only (238.17 + 37.5% of 500, x 12), no inherited OAS');
   check(sr.allowance > 0 && sr.allowance < 20714.16, 'survivor aged 63 receives the Allowance for the Survivor, within the table-5 maximum (got ' + sr.allowance + ')');
   near(sr.gis, 0, 0, 'a survivor under 65 receives no GIS');
 });

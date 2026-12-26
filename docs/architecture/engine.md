@@ -186,8 +186,8 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   want (`target * tradShare - bondTraditional`), Roth for the rest, then traditional again for what Roth cannot hold; the taxable
   brokerage fill is the last resort, as before. At 100 the want is the whole amount, the old traditional-then-Roth order, so a default
   plan does not move. The trim (`trimBondReserve`) stays pro rata, so it keeps the split the fills made. No fill or trim moves
-  traditional money into Roth to restore a split a short Roth left (conversions are how Roth money appears). The Canada engine passes
-  no share (default 1). `bondTradPct` is left out of `monteCarloSeed` and of the plan fingerprint at its default.
+  traditional money into Roth to restore a split a short Roth left (conversions are how Roth money appears). Canada passes
+  its own share, over the RRSP and TFSA. `bondTradPct` is left out of `monteCarloSeed` and of the plan fingerprint at its default.
   Result field `bondSplitHeld`: the traditional share, in whole percent rounded, of `bondTraditional + bondRoth` at the fill, before any
   draw (a held plan: a const right after `placeHeldReserve`; a build plan: a `let` set right after `rotateIntoBondLadder` in year
   `rotationEndYear`, in `scalarSnapshot`); `null` with no reserve or nothing in the retirement part. The US render shows the note
@@ -196,7 +196,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
 - **The bonds you own now and the retire-now purchase (bond reserve Step 4, US; spec
   `docs/superpowers/specs/2026-12-12-bond-reserve-step-4-held-now-design.md`).** Three inputs, `bondNowTradPct`, `bondNowRothPct`,
   `bondNowTaxablePct` (whole percent 0-100, default 0, read only under `'build'`): the share of each account kind's opening balance that
-  is in bonds today. `ownedBonds(inputs, bal)` (`account-ledger.js`, beside `openingAccounts`) turns them into dollars of the opened
+  is in bonds today. `ownedBonds(inputs, bal)` (`src/shared/core/withdrawals/bond-ladder.js`) turns them into dollars of the opened
   `bal` (`traditional`, `roth`, `taxable`; a single person's B slots are already 0), or `null` when all three are 0. `retireNowBuy =
   !heldStart && retirementYear < 1 && ctx.test.retireNowBuild !== true` (planBondLadder's own retire-now test; the ages are not
   rounded). When `!heldStart` with a reserve or a bridge and `retireNowBuy || owned !== null`, `placeOwnedReserve` (shared
@@ -303,7 +303,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   (`!bucketDown || glideYears > 0`: the glide's every-year trim is unchanged, decision G), `surplusBondTarget` (`!bucketDown &&
   !nowGap`) and the bucket `wopts`, which passes `down: bucketDown` beside `yearReturn`. The two bucket orders (`withdrawBucket`,
   shared `bucket-order.js`, and `withdrawBucketPenaltyAware`, US `strategies.js`) read `opts.down` for the down order and the
-  refill, and fall back to `yearReturn < 0` when it is absent (Canada, which passes none). So cash and the bridge's spending (the
+  refill, and fall back to `yearReturn < 0` when it is absent. So cash and the bridge's spending (the
   bridge is spent inside `bondTaxable` in the down order) follow the trigger (decision H); the bridge's surplus top-up
   (`routeSurplus`'s `bridgeTarget`) and the build ramp do not (decision M). The standard mode never reads it (decision F:
   `withdrawStandard`'s down-year bridge keeps `yearReturn < 0`); a market scenario in the bucket order does, so its cliff plan can
@@ -317,7 +317,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
     sanctioned functions called directly, as `socialSecurityIncome` does, not a formula copy), plus `pensionTotal`, the
     non-allocating sibling of `pensionIncome` (`pension-income.js`; both sum the per-partner `pensionOf`), summed `ss + pension`.
     Not counted: wages, self-employment, the income list, RMDs, inherited draws, unemployment. Whole-year amounts in a stub year.
-  - **The window.** At each year top, under `sizeNet` only, `fillReserveWindow(ctx, G, F, year, bondYears, age, ageB, factor, ...)`
+  - **The window.** At each year top, under `sizeNet` only, `fillReserveWindow` (`src/shared/core/withdrawals/reserve-window.js`; it reads each country's `guaranteedIncomeAt` through its seam) `(ctx, G, F, year, bondYears, age, ageB, factor, ...)`
     writes `G[k] = G(year + k)` at this year's `factor` with the ages `age + k` / `ageB + k` (a single person's null `ageB` gives a
     number the single branch never reads; for a non-dyadic fractional age `age + k` can differ in the last bit from the loop's own
     `age` after k increments, equal at k = 0), and `F[k]`, the window year's survivor mask: 1 for a year at or after a modeled death
@@ -332,7 +332,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
     is bit-identical. `S` is `expensesFull - lumpExpense` (bucket) or `reserveSpend` (standard), and the glide
     multiplies the result as before (`(S × N) × glideF`). `G` depends only on the year and the inputs, so no snapshot entry, no
     estimate site. In working years the window is already net within N years of a benefit's start, as the build is.
-  - **The build's tranches.** `planBondLadder` takes an optional `reserveExpense` (default `projectedExpense`; Canada passes none)
+  - **The build's tranches.** `planBondLadder` takes an optional `reserveExpense` (default `projectedExpense`)
     for the retirement reserve's tranches only; under `sizeNet` it is `max(0, projectedExpense(y) - G(y))` at the plan's projected
     price level `f = (1 + inflation)^y`, and from a modeled death on `max(0, projectedExpense(y) - (1 - cut) ×
     baseSpendingNominal(ctx, ageA + y, y, f, f) - G(y))` (projectedExpense's own base term: the base spending cut only; a closure
@@ -352,6 +352,17 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
     capped target, for the readout) is a year-loop `let` in `scalarSnapshot` and its restore; `reserveCappedToday` is the same figure deflated by the engine's own price factor of that year (`(1 + source.inflation)^capFirstYear`, the readout's unit, divided by `reserveYearToday`); `tests/snapshot.js` leaves both out.
   - With both settings off the code takes today's expressions, so nothing moves (golden, `us.json`). Tests:
     `tests/unit/us/bond-net-sizing.test.js`.
+- **Canada's bond reserve (parity roadmap PR 3, V153).** The Canada engine reads the same settings with the same rules: `bondSizing`, `bondCapPct`,
+  `bondGlideYears`, `bondDrawdownPct`, `bondTradPct` (the RRSP share), `bondBuyStart` / `bondBuyYears` and the three `bondNow*Pct`. Its defaults are off or
+  what the planner did before, so a plan without the keys gives the same numbers. The differences:
+  - `guaranteedIncomeAt` (`src/canada/core/withdrawals/reserve-size.js`) is CPP or QPP, OAS and pensions through `cppAndOasIncome`: gross, before the OAS
+    recovery tax. GIS and the provincial benefits are left out, since they depend on the draws the reserve is sized for.
+  - A Build plan retiring now keeps its ramp over the first retired years. There is no day-one purchase: `placeOwnedReserve` runs only for bonds owned now,
+    with `retirementOnly` false. The maintained rules (cap, glide) start when the ramp ends.
+  - No bridge reserve and no `refillTaxable` rule: an RRSP or TFSA can be drawn at any age, so there is nothing to bridge.
+  - The cap's base counts the FHSA, as the guardrails' portfolio does. A reserve move stays inside its account, so `rrspShareA` / `tfsaShareA` do not change.
+  - The readouts' figures are on `result.reserve`, which is not enumerable, as `result.estate` is; `src/canada/ui/results/bond-reserve.js` reads it.
+  - Tests: `tests/unit/canada/bond-reserve.test.js`, `test_canada_bonds.js`.
 - **The bridge reserve (bond reserve split PR 3, US; `bridgeBondYears`, 0-15, default 0 = off).** A second bond reserve held only in the
   brokerage account, to pay the early retirement years before the retirement accounts open at 59 and a half without selling stocks
   at a low. It is a dollar counter, `bal.bridgeBonds`, inside `bal.bondTaxable` (not an account); `bridgeHeld(bal)` reads it clamped to
@@ -505,7 +516,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   rewound automatically; only scalars (depletedAge, homeDrawAge, firstWithdrawal) still need
   adding to `scalarSnapshot`; guardrail state lives in a `guardrails` object
   (`newGuardrails`, `guardrailSpendingMultiplier`, `recordGuardrailWithdrawal`).
-- **Withdrawal timing (US, 2026-11-28; spec `docs/superpowers/specs/2026-11-28-withdrawal-timing-design.md`).** `growBalances`
+- **Withdrawal timing (2026-11-28; spec `docs/superpowers/specs/2026-11-28-withdrawal-timing-design.md`).** `growBalances`
   grows every balance for the whole year and the draws come out after it: every dollar leaves on December 31 (`withdrawalTiming:
   'end'`, fraction 0, the planner's convention before the setting). At `'mid'` (0.5, close to a monthly engine:
   `withdrawal-timing-monthly.test.js`; **the default since 2026-11-28**, follow-up A) or `'start'` (1), `applyWithdrawalTiming` (`balances.js`) runs once a year **after the MAGI iteration has converged** (inside the
@@ -521,14 +532,25 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   `surplusScale`): `spentShare = (D - min(D, max(0, flow))) / D`, on `flow` (the carry in it), not `flowOwn`. The RMD's spent part
   is priced by bucket (`withdrawRequiredDistributions` returns its stock part): the stock loss comes out of `bal.traditional` first
   and, when that is empty by timing time (the RMD, the reserve's rotation or refill, or a draw emptied it), out of taxable stock,
-  then Roth stock, and is dropped only if no stock balance holds it; it never comes out of a bond bucket (an earlier version carried
+  then Roth stock; it comes out of a bond bucket only when no stock balance holds it (an earlier version always carried
   it into `bondTraditional`, which left the maintained reserve under its target at `'mid'`). The bond part is priced at the bond
   return on `bondTraditional` (a 72(t) amount above the pool after a crash is floored in `withdrawRequiredDistributions` but priced
   here in full; the bond floor bounds it). All of it falls on the pool's accounts pro rata (the RMD owner's slot is not singled out; under the December reading the bridging
   money came from another account at the same household total). The inherited part is charged per account on the inherited ledger
   (`inheritedTimingLoss`, `inherited.js`); a closed account (its deadline year, when the draw is its whole grown balance) cannot
-  take its part, which comes out of `bal.taxable` (where the lump went), floored at 0, and only what even that cannot hold is
-  dropped. Not timed: the reinvested part of `D`, the inherited last-resort draws (`inheritedGrossA/B`, `inheritedRothWithdrawn`:
+  take its part, which comes out of `bal.taxable` (where the lump went), then of the other accounts (next item). **An account a draw
+  emptied (V301, 2026-12-25)** has nothing left to lose its missed growth from. Each balance still stops at 0, because a negative one would
+  earn a return, but what it could not hold is no longer dropped (that flattered every plan in the year an account ran out):
+  `chargeTimingLoss` takes it from the accounts that paid this year, then from the others, in the order of the withdrawals (`LOSS_ORDER`:
+  taxable, traditional, Roth, cash, then the three bond buckets), as if the account had been that much smaller when the draw was
+  made. Like every timing loss it is not income or tax. What no account holds is left in `wd.timingUnplaced`, and `runProjection`
+  goes on as the withdrawals do: the inherited accounts (`inheritedCharge`), then home equity, then the year's `shortfall`. That
+  money was never there to draw, so `uncountDraws` first takes it back out of the row's draws; a dollar not drawn misses no growth either, so
+  each stands for 1 + its rate of the loss. The year's tax stays as settled. At `'end'` nothing changes, to the bit. **Canada (V151)** has the same three
+  values with the default `'end'`, so a saved plan does not move: `applyWithdrawalTimingCA` (`src/canada/core/projection/balances.js`), its own
+  buckets and the FHSA. The RRIF minimum follows the December-money rule above, and `chargeTimingLoss` / `uncountDraws` are shared
+  (`src/shared/core/withdrawals/timing-loss.js`). Its meltdown and the FHSA dollars that buy the home are not timed. Contributions paid out of a RRIF minimum keep their
+  full credit, as in the US. `tests/unit/canada/withdrawal-timing.test.js`. Not timed: the reinvested part of `D`, the inherited last-resort draws (`inheritedGrossA/B`, `inheritedRothWithdrawn`:
   `inh.lastResort` is the decedent cap's running counter, not this year's draw per account; a follow-up), Roth conversions, the
   backdoor, the ladder build, trims and refills and the tax part of their sales, home equity. Deposits earn
   `f` of a year: the contributions per account slot through `accountsContribute` (less the backdoor's IRA dollars), the surplus to
@@ -557,7 +579,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   scenario forced to `'end'` matched the old `us.json` 564/564). Since the flip the default is in the stored-plan fingerprint
   (`fingerprintJson` counts the key away from `'end'`): a plan applied before it reads "computed for different inputs" and
   fresh again at `'end'`; a save without the key loads at `'mid'`. Tests whose subject is not the timing pin `'end'` (the scan
-  grid's `timing` option, the property households in `plan-households.js`, per-test pins with a reason). Canada is a follow-up (its year loop is separate; `withdrawalTimingFraction` is shared).
+  grid's `timing` option, the property households in `plan-households.js`, per-test pins with a reason). Canada (V160): a new plan starts at `'mid'`; a save without the key loads at `'end'` (`normalizeState`), and the snapshot grid pins `'end'`.
 
 ## Cash-flow fields on the row
 
@@ -591,7 +613,7 @@ draw) and `meltdown`. They are numbers, 0 when nothing happened, and no engine p
   W-2 streams' `streams.premiumA + streams.premiumB`, which reduce the wages). Canada `contribRrsp`, `contribTfsa`, `contribFhsa`
   (sum is `contributions`), `employerContrib` (the match, `matchA + matchB`) and `payrollPremiums` (`healthPremiumA + healthPremiumB`). 0 when
   nothing happened; `tests/unit/{us,canada}/row-sankey-fields.test.js` covers them and `tests/se_health.js` drops them before its hashes.
-  **US base pay (PR 5):** a partner's base pay at an age is read through `basePayAt` (the year's month-weighted pay; `basePayWhole` is the yearly pick) / `activeIncomeChange` (`src/us/core/income/income-changes.js`: the income change active at that age, else `incomeA` / `incomeB`), never `inputs.incomeA` / `incomeB` directly; see [lists.md](lists.md), "Income changes (US only)".
+  **Base pay (PR 5; both planners since Canada V151):** a partner's base pay at an age is read through `basePayAt` (the year's month-weighted pay; `basePayWhole` is the yearly pick) / `activeIncomeChange` (`src/shared/core/income/income-changes.js`: the income change active at that age, else `incomeA` / `incomeB`), never `inputs.incomeA` / `incomeB` directly; see [lists.md](lists.md), "Income changes".
 
 ## Plan start month (Months PR 1, US V223 / Canada V105)
 
@@ -684,7 +706,7 @@ Carlo seeds and fingerprints: the keys are left out of `monteCarloSeed` by name)
   tax `× (13 − b0) / 12` and (US) the year's mortgage interest; `fullYear` (projectedExpense, the reserve sizing) the same by `b0`.
   **The asset months (US, V252):** an other asset's `buyMonth` / `sellMonth` use the same plan-start clamp (`assetBuyMonth` / `assetSellMonth`,
   `assetCarry`'s `from`): the carry runs from the buy month to the sell month, and the linked loan starts at the buy month and pays only the months before
-  the sell month in the sale year ([lists.md](lists.md), "Other assets (US only)", "Months").
+  the sell month in the sale year ([lists.md](lists.md), "Other assets", "Months").
   Every other year, and every plan without a buy month, runs today's code. `mortgageResultAges` (both engines' results) adds
   `payoffYearIdx` / `payoffCalMonth` (the reading schedule's last payment, null with no payment or still owed), `buyCalMonth`
   (the purchase mortgage's first payment month) and `buyYearIdx` (the purchase's year index, so render never re-derives it), which `#payoffHint` / `#buyPayoffHint` read ("Paid off Oct 2049 (age 57)",
@@ -819,7 +841,7 @@ keeps its six-key return; the year's asset totals (`yearBuy`, `yearCarry`, `year
 written onto the run's asset object by `assetAmountsForYear` (a fourth key on every return cost about 3.5% on the bench). So `listAmountsForYear`
 must stay the one call per year: a second caller would overwrite the totals. A sale joins `LUMP_OUT` before `oneTimeAmount` is read; the
 purchase and a payoff's rest go into `lumpExpense` and the carrying cost into `extraExpense`, only with assets ([lists.md](lists.md),
-"Other assets (US only)"). The rows, `total` and `estate.otherAssets` take the held values.
+"Other assets"). The rows, `total` and `estate.otherAssets` take the held values.
 
 ## Death clamp
 

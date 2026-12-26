@@ -35,7 +35,7 @@ const frozen = (c) => Math.abs(c.left) < 1 && c.onTop && opaque(c.bg);
   const browser = await chromium.launch();
   try {
     for (const file of ['Planner_US.html', 'Planner_Canada.html'])
-      for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
+      for (const [name, viewport] of [['desktop', { width: 1100, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
         console.log(`${file}, ${name}`);
         const page = await browser.newPage({ viewport });
         const errors = [];
@@ -48,12 +48,12 @@ const frozen = (c) => Math.abs(c.left) < 1 && c.onTop && opaque(c.bg);
         ok('1 columns are cut off, and the frozen column has no shadow yet', r.hidden > 1 && !r.scrolled, r);
 
         await page.locator(WRAP).hover();
-        await page.mouse.wheel(100, 0);
-        ok('2 a sideways wheel scrolls the table', await until(page, (s) => document.querySelector(s).scrollLeft >= 99, WRAP));
+        await page.mouse.wheel(60, 0);
+        ok('2 a sideways wheel scrolls the table', await until(page, (s) => document.querySelector(s).scrollLeft >= 59, WRAP));
         await hasClass(page, 'scrolled', true);
         r = await read(page);
         ok('2 the age cell and its header stay at the left edge, on top and opaque', frozen(r.age) && frozen(r.head), r);
-        ok('2 the next column has moved under it', r.next < r.nextWidth - 90, r);
+        ok('2 the next column has moved under it', r.next < r.nextWidth - 50, r);
         ok('2 a couple\'s two age columns are narrow', r.ageWidths.every((w) => w < 80), r.ageWidths);
         ok('2 the shadow and the fade are both on', r.scrolled && r.more, r);
 

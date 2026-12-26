@@ -21,7 +21,7 @@ import { newRunContext } from '../../shared/core/projection/run-context.js';
 import { storeContext } from '../core/projection/store-context.js';
 import { FILING, SENIOR_DEDUCTION_LAST_YEAR, itemizedDeduction, saltCap, seniorDeduction, mortgageInterestShare, standardDeduction, federalDeduction } from '../core/tax/federal-rules.js';
 import { freeTraditional, releaseMagiCap, magiCapLeft, newWithdrawal, takeTraditional, solveTraditionalForNet, fillTraditional } from '../core/withdrawals/draws.js';
-import { LUMP_OUT, lumpAmountsForYear, STREAM_OUT, streamAmountsForYear, streamCoverBits } from '../core/income/streams-and-lumps.js';
+import { LUMP_OUT, lumpAmountsForYear, STREAM_OUT, streamAmountsForYear, streamCoverBits } from '../../shared/core/income/streams-and-lumps.js';
 import { returnMagis, magiForIrmaaLine, irmaaSurcharge, irmaaTierCeiling, irmaaMagiOf } from '../core/healthcare/irmaa.js';
 import { mcpAccepts } from '../core/inputs/field-meta.js';
 import { hasChildAtMost } from '../core/healthcare/medicaid-rules.js';

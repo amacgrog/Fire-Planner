@@ -8989,3 +8989,25 @@ lines, and the ±1 / ±3 yr key reads "Your plan (55 / 55)", "3 years later", "3
 - *Escape*: the first info bubble inside the wizard showed that one Escape closed both the bubble and the wizard.
 - *"3 years later" can be untrue*: ages are held between today's age and 70, so the label counts the years really moved.
 Detail: `docs/architecture/inputs-and-ui.md`, "The projection's lines", "The retirement markers" and "First-run wizard".
+
+## Three errors found by the veracity checks (2026-12-25; US V300 and V301, no change in Canada)
+
+The checks are in `docs/validation/`. Three of their findings were fixed; findings 2, 4, 5, 6 and 8 stay as they are.
+- *Delaware (V300)*: the $12,500 exclusion from 60 left out interest, dividends and gains. `retirementExclusion.investmentMinAge` is the new key.
+- *The growth an emptied account missed (V301)*: each balance was floored at 0 after the withdrawal timing, only to keep it from going
+  negative, and the rest of the loss was dropped. Now it is charged to the next account that holds money, and what nobody holds is a shortfall.
+  520 of 587 US snapshots moved; with the timing forced to `'end'` none did, which shows the whole change comes from this charge. Close calls
+  can move further than the charge itself: the automatic plan may pick another conversion, or a guardrail step may fall in another year.
+- *Not a number (V301)*: a total kept by subtraction ended a hair below zero (`inheritedSum`).
+Detail: `docs/architecture/engine.md`, "Withdrawal timing", and `docs/architecture/inherited-accounts.md`.
+
+## The Roth IRA income limit and the backdoor for a Roth contribution (2026-12-25; US V307)
+
+A partner whose IRA type was Roth put the whole contribution in at any income. Now the 2026 income limit applies (IRC 408A(c)(3),
+Notice 2025-67), and the existing backdoor box works for either IRA type; there is no second pro rata calculation.
+- *Owner's choices*: with the box off the money over the limit stays in ordinary savings (not an after-tax traditional IRA), and an
+  older save opens with the limit applied, the box left as saved, and a line under the IRA type that says so.
+- *The width is not indexed*: only the start of the range rises with inflation; the $15,000 / $10,000 is in the statute.
+- *A couple can cross the limit late*: Social Security and the gains of the bond build count, so $187,000 of pay can go over in a last
+  working year.
+Detail: `docs/architecture/us-accounts.md` and `us-federal-tax.md`, "The Roth IRA income limit".

@@ -1,0 +1,538 @@
+{
+ "common": {
+  "ret": 6.0,
+  "infl": 2.5,
+  "div": 1.5,
+  "partB": 2434.8,
+  "order": "taxable, traditional, Roth"
+ },
+ "households": [
+  {
+   "k": "single",
+   "label": "Single, 65, modest savings",
+   "ages": [
+    65
+   ],
+   "end": [
+    95
+   ],
+   "spend": 52000,
+   "taxable": 400000,
+   "basisPct": 60,
+   "trad": [
+    600000
+   ],
+   "roth": [
+    100000
+   ],
+   "pia": [
+    2200
+   ],
+   "claim": [
+    67
+   ],
+   "retire": [
+    65
+   ],
+   "wages": [
+    0
+   ],
+   "deferral": [
+    0
+   ],
+   "pension": 0,
+   "pensionAge": 65,
+   "aca": 0,
+   "mortgage": null,
+   "home": 0,
+   "deathA": null,
+   "survivorPct": 100
+  },
+  {
+   "k": "couple",
+   "label": "Couple, 66 and 64",
+   "ages": [
+    66,
+    64
+   ],
+   "end": [
+    96,
+    94
+   ],
+   "spend": 90000,
+   "taxable": 500000,
+   "basisPct": 50,
+   "trad": [
+    500000,
+    300000
+   ],
+   "roth": [
+    100000,
+    50000
+   ],
+   "pia": [
+    2800,
+    1600
+   ],
+   "claim": [
+    67,
+    67
+   ],
+   "retire": [
+    66,
+    64
+   ],
+   "wages": [
+    0,
+    0
+   ],
+   "deferral": [
+    0,
+    0
+   ],
+   "pension": 0,
+   "pensionAge": 65,
+   "aca": 0,
+   "mortgage": null,
+   "home": 0,
+   "deathA": null,
+   "survivorPct": 100
+  },
+  {
+   "k": "early",
+   "label": "Couple retiring at 52 and 50 on marketplace insurance",
+   "ages": [
+    52,
+    50
+   ],
+   "end": [
+    94,
+    92
+   ],
+   "spend": 75000,
+   "taxable": 1300000,
+   "basisPct": 60,
+   "trad": [
+    700000,
+    300000
+   ],
+   "roth": [
+    150000,
+    50000
+   ],
+   "pia": [
+    2200,
+    1500
+   ],
+   "claim": [
+    67,
+    67
+   ],
+   "retire": [
+    52,
+    50
+   ],
+   "wages": [
+    0,
+    0
+   ],
+   "deferral": [
+    0,
+    0
+   ],
+   "pension": 0,
+   "pensionAge": 65,
+   "aca": 22000,
+   "mortgage": null,
+   "home": 0,
+   "deathA": null,
+   "survivorPct": 100
+  },
+  {
+   "k": "trad",
+   "label": "Single, 62, nearly all in traditional accounts",
+   "ages": [
+    62
+   ],
+   "end": [
+    95
+   ],
+   "spend": 80000,
+   "taxable": 150000,
+   "basisPct": 70,
+   "trad": [
+    1800000
+   ],
+   "roth": [
+    0
+   ],
+   "pia": [
+    3000
+   ],
+   "claim": [
+    70
+   ],
+   "retire": [
+    62
+   ],
+   "wages": [
+    0
+   ],
+   "deferral": [
+    0
+   ],
+   "pension": 0,
+   "pensionAge": 65,
+   "aca": 0,
+   "mortgage": null,
+   "home": 0,
+   "deathA": null,
+   "survivorPct": 100
+  },
+  {
+   "k": "roth",
+   "label": "Couple, 63, mostly Roth",
+   "ages": [
+    63,
+    63
+   ],
+   "end": [
+    95,
+    95
+   ],
+   "spend": 70000,
+   "taxable": 150000,
+   "basisPct": 80,
+   "trad": [
+    200000,
+    100000
+   ],
+   "roth": [
+    500000,
+    400000
+   ],
+   "pia": [
+    2400,
+    1200
+   ],
+   "claim": [
+    67,
+    67
+   ],
+   "retire": [
+    63,
+    63
+   ],
+   "wages": [
+    0,
+    0
+   ],
+   "deferral": [
+    0,
+    0
+   ],
+   "pension": 0,
+   "pensionAge": 65,
+   "aca": 0,
+   "mortgage": null,
+   "home": 0,
+   "deathA": null,
+   "survivorPct": 100
+  },
+  {
+   "k": "broker",
+   "label": "Couple, 60, large brokerage account",
+   "ages": [
+    60,
+    60
+   ],
+   "end": [
+    95,
+    95
+   ],
+   "spend": 160000,
+   "taxable": 3500000,
+   "basisPct": 40,
+   "trad": [
+    400000,
+    200000
+   ],
+   "roth": [
+    100000,
+    0
+   ],
+   "pia": [
+    3200,
+    2000
+   ],
+   "claim": [
+    70,
+    67
+   ],
+   "retire": [
+    60,
+    60
+   ],
+   "wages": [
+    0,
+    0
+   ],
+   "deferral": [
+    0,
+    0
+   ],
+   "pension": 0,
+   "pensionAge": 65,
+   "aca": 0,
+   "mortgage": null,
+   "home": 0,
+   "deathA": null,
+   "survivorPct": 100
+  },
+  {
+   "k": "pension",
+   "label": "Couple, 65 and 63, with an inflation-linked pension",
+   "ages": [
+    65,
+    63
+   ],
+   "end": [
+    95,
+    93
+   ],
+   "spend": 85000,
+   "taxable": 250000,
+   "basisPct": 70,
+   "trad": [
+    400000,
+    150000
+   ],
+   "roth": [
+    50000,
+    50000
+   ],
+   "pia": [
+    2000,
+    1500
+   ],
+   "claim": [
+    67,
+    67
+   ],
+   "retire": [
+    65,
+    63
+   ],
+   "wages": [
+    0,
+    0
+   ],
+   "deferral": [
+    0,
+    0
+   ],
+   "pension": 36000,
+   "pensionAge": 65,
+   "aca": 0,
+   "mortgage": null,
+   "home": 0,
+   "deathA": null,
+   "survivorPct": 100
+  },
+  {
+   "k": "stagger",
+   "label": "Couple, 58 and 55, retiring at 60 and 60",
+   "ages": [
+    58,
+    55
+   ],
+   "end": [
+    95,
+    92
+   ],
+   "spend": 85000,
+   "taxable": 300000,
+   "basisPct": 70,
+   "trad": [
+    800000,
+    300000
+   ],
+   "roth": [
+    50000,
+    50000
+   ],
+   "pia": [
+    2700,
+    2200
+   ],
+   "claim": [
+    67,
+    67
+   ],
+   "retire": [
+    60,
+    60
+   ],
+   "wages": [
+    110000,
+    70000
+   ],
+   "deferral": [
+    10000,
+    5000
+   ],
+   "pension": 0,
+   "pensionAge": 65,
+   "aca": 0,
+   "mortgage": null,
+   "home": 0,
+   "deathA": null,
+   "survivorPct": 100
+  },
+  {
+   "k": "home",
+   "label": "Couple, 64 and 62, with a mortgage",
+   "ages": [
+    64,
+    62
+   ],
+   "end": [
+    94,
+    92
+   ],
+   "spend": 75000,
+   "taxable": 600000,
+   "basisPct": 60,
+   "trad": [
+    600000,
+    250000
+   ],
+   "roth": [
+    100000,
+    50000
+   ],
+   "pia": [
+    2600,
+    1500
+   ],
+   "claim": [
+    67,
+    67
+   ],
+   "retire": [
+    64,
+    62
+   ],
+   "wages": [
+    0,
+    0
+   ],
+   "deferral": [
+    0,
+    0
+   ],
+   "pension": 0,
+   "pensionAge": 65,
+   "aca": 0,
+   "mortgage": {
+    "bal": 200000,
+    "rate": 5.0,
+    "years": 15
+   },
+   "home": 500000,
+   "deathA": null,
+   "survivorPct": 100
+  },
+  {
+   "k": "survivor",
+   "label": "Couple, 68 and 66; the first dies at 80",
+   "ages": [
+    68,
+    66
+   ],
+   "end": [
+    80,
+    95
+   ],
+   "spend": 85000,
+   "taxable": 400000,
+   "basisPct": 60,
+   "trad": [
+    700000,
+    200000
+   ],
+   "roth": [
+    100000,
+    50000
+   ],
+   "pia": [
+    3000,
+    1200
+   ],
+   "claim": [
+    70,
+    67
+   ],
+   "retire": [
+    68,
+    66
+   ],
+   "wages": [
+    0,
+    0
+   ],
+   "deferral": [
+    0,
+    0
+   ],
+   "pension": 0,
+   "pensionAge": 65,
+   "aca": 0,
+   "mortgage": null,
+   "home": 0,
+   "deathA": 80,
+   "survivorPct": 75
+  },
+  {
+   "k": "short",
+   "label": "Single, 66, runs out of money",
+   "ages": [
+    66
+   ],
+   "end": [
+    95
+   ],
+   "spend": 52000,
+   "taxable": 100000,
+   "basisPct": 80,
+   "trad": [
+    250000
+   ],
+   "roth": [
+    50000
+   ],
+   "pia": [
+    1900
+   ],
+   "claim": [
+    67
+   ],
+   "retire": [
+    66
+   ],
+   "wages": [
+    0
+   ],
+   "deferral": [
+    0
+   ],
+   "pension": 0,
+   "pensionAge": 65,
+   "aca": 0,
+   "mortgage": null,
+   "home": 0,
+   "deathA": null,
+   "survivorPct": 100
+  }
+ ]
+}

@@ -23,7 +23,7 @@ const path = require('path');
     const st = window.__test_getState();
     const run = (patch) => {
       const saved = JSON.parse(JSON.stringify(st));
-      Object.assign(st, { province: 'on', ageA: 40, ageB: 40, retireAgeA: 65, retireAgeB: 65, inflation: 0, taxable: 0, traditional: 0, roth: 0, bondYears: 0, cash: 50000, incomeGrowth: 0, healthPremiumA: 0, healthPremiumB: 0 }, patch);
+      Object.assign(st, { province: 'on', ageA: 40, ageB: 40, retireAgeA: 65, retireAgeB: 65, inflation: 0, taxable: 0, rrspA: 0, rrspB: 0, tfsaA: 0, tfsaB: 0, bondYears: 0, cash: 50000, incomeGrowth: 0, healthPremiumA: 0, healthPremiumB: 0 }, patch);
       const row = window.__test_simulate().rows[0];
       for (const k of Object.keys(saved)) st[k] = saved[k];
       return row;

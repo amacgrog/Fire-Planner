@@ -1,4 +1,4 @@
-// Other assets (US, PR 7): the pure buy / sale year, value, carrying cost, death share and gain of an asset row, and the run's asset state
+// Other assets (PR 7): the pure buy / sale year, value, carrying cost, death share and gain of an asset row, and the run's asset state
 
 import { pct } from '../format/numbers.js';
 import { planYearShare } from './year-share.js';
@@ -70,17 +70,17 @@ import { planYearShare } from './year-share.js';
   export function assetGain(a, value, basis) {
     return a.type === 'property' ? Math.max(0, value - basis) : 0;
   }
-  // The run's asset state (US year loop, PR 7): one object per run (null with no rows, every plan without assets), per-row arrays
+  // The run's asset state (PR 7): one object per run (null with no rows, every plan without assets), per-row arrays
   // of the buy and sale years, this year's value, the basis and this year's named-loan payoff, `held` (the values of the rows
-  // held at the year's end) and the year's totals. Written only at the year top (assetYearTop, then the US listAmountsForYear), once
+  // held at the year's end) and the year's totals. Written only at the year top (assetYearTop, then listAmountsForYear), once
   // a year before the MAGI passes (so it needs no snapshot entry).
   export function newAssetRun(inputs) {
     const rows = inputs.otherAssets;
     if (!Array.isArray(rows) || rows.length === 0) return null;
     const n = rows.length,
       run = {
-        rows, n, buy: new Array(n), sale: new Array(n), value: new Array(n).fill(0), basis: new Array(n), payoff: new Array(n).fill(0), held: 0,
-        // this year's totals, written by the US listAmountsForYear (assetAmountsForYear) once a year before the passes
+        rows, n, buy: new Array(n), sale: new Array(n), value: new Array(n).fill(0), basis: new Array(n), payoff: new Array(n).fill(0), held: 0, lastYear: 0,
+        // this year's totals, written by listAmountsForYear (assetAmountsForYear) once a year before the passes
         yearBuy: 0, yearCarry: 0, yearSale: 0, yearGain: 0, yearPayoff: 0, yearRest: 0, yearSales: null,
         // Months PR 3: the whole year's carry (from month 1, before a stub share): a stub year 0's whole-year carry from month 1, before the share; else equal to yearCarry
         yearCarryFull: 0,
@@ -115,4 +115,11 @@ import { planYearShare } from './year-share.js';
       if (year < run.sale[i]) held += v;
     }
     run.held = held;
+    run.lastYear = year;
+  }
+  // The unrealized taxable gains of the rows held at the run's end (after its last year): what a deemed sale then would realize.
+  export function heldAssetGains(run) {
+    let sum = 0;
+    for (let i = 0; i < run.n; i++) if (run.value[i] > 0 && run.sale[i] > run.lastYear) sum += assetGain(run.rows[i], run.value[i], run.basis[i]);
+    return sum;
   }

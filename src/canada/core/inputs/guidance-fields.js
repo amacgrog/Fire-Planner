@@ -1,8 +1,9 @@
 // Canada guidance goals: the goals, the fields each brings in, and each field's realistic error
 
   const RETIRE_FIELDS = [
-    'cppMonthlyA', 'cppMonthlyB', 'cppStartAgeA', 'cppStartAgeB', 'oasMonthlyA', 'oasMonthlyB', 'oasStartAgeA', 'oasStartAgeB',
+    'cppMonthlyA', 'cppMonthlyB', 'cppStartAgeA', 'cppStartAgeB', 'cppLateSpouseMonthly', 'oasMonthlyA', 'oasMonthlyB', 'oasStartAgeA', 'oasStartAgeB',
     'pensionYearlyA', 'pensionYearlyB', 'pensionStartAgeA', 'pensionStartAgeB', 'healthcare',
+    'lockedStartAgeA', 'lockedStartAgeB', 'lockedUnlockPctA', 'lockedUnlockPctB',
   ];
   const HOUSE_FIELDS = [
     'mortgage', 'mortgageRate', 'mortgageYears', 'mortgagePrincipal', 'maintenance', 'propertyTax', 'homeInsurance', 'rent',
@@ -14,7 +15,7 @@
     {
       key: 'convert',
       label: 'Should I do an RRSP meltdown?',
-      fields: ['traditional', 'oasMonthlyA', 'oasMonthlyB'],
+      fields: ['rrspA', 'rrspB', 'oasMonthlyA', 'oasMonthlyB'],
       critical: ['province'],
       feature: 'meltdownEnabled',
       couples: false,
@@ -44,7 +45,7 @@
     {
       key: 'legacy',
       label: 'What I leave behind',
-      fields: ['lifeExpectancyA', 'lifeExpectancyB', 'homeValue', 'traditional'],
+      fields: ['lifeExpectancyA', 'lifeExpectancyB', 'homeValue', 'rrspA', 'rrspB'],
       critical: ['province'],
       feature: null,
       couples: false,
@@ -53,7 +54,7 @@
   // load-time: derived from GOALS above, which this file declares.
   export const GOAL_KEYS = GOALS.map((g) => g.key);
   export const BASIC_IDS = [
-    'ageA', 'ageB', 'retireAgeA', 'retireAgeB', 'incomeA', 'incomeB', 'spending', 'taxable', 'cash', 'traditional', 'roth',
+    'ageA', 'ageB', 'retireAgeA', 'retireAgeB', 'incomeA', 'incomeB', 'spending', 'taxable', 'cash', 'rrspA', 'rrspB', 'tfsaA', 'tfsaB',
   ];
   export const CRITICAL = {
     province: { reason: 'Sets the provincial tax on withdrawals, the meltdown and the estate.', when: () => true },
@@ -61,10 +62,10 @@
   export const IMPACT_KIND = {
     age: [
       'ageA', 'ageB', 'retireAgeA', 'retireAgeB', 'lifeExpectancyA', 'lifeExpectancyB', 'pensionStartAgeA', 'pensionStartAgeB',
-      'ltcAgeA', 'ltcAgeB', 'survivorDeathAge', 'buyAge', 'meltdownStartAge', 'meltdownEndAge', 'mortgageYears', 'buyTerm',
+      'ltcAgeA', 'ltcAgeB', 'survivorDeathAge', 'buyAge', 'lockedStartAgeA', 'lockedStartAgeB', 'meltdownStartAge', 'meltdownEndAge', 'mortgageYears', 'buyTerm',
     ],
     rate: ['mortgageRate', 'matchA', 'matchB', 'buyClosingPct', 'tfsaPctA', 'tfsaPctB', 'fhsaPctA', 'fhsaPctB'],
-    share: ['basisRatio', 'survivorSpendingPct', 'buyDownPct', 'rrspPctA', 'rrspPctB'],
+    share: ['basisRatio', 'lockedUnlockPctA', 'lockedUnlockPctB', 'spousalPctA', 'spousalPctB', 'survivorSpendingPct', 'buyDownPct', 'rrspPctA', 'rrspPctB'],
   };
   export const IMPACT_BOUNDS = {
     mortgageYears: [1, 40],

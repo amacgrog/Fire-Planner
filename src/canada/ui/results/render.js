@@ -1,5 +1,7 @@
 // The render() function: redraws every result from the current state
 
+import { lockedTotal } from '../../core/accounts/locked-in.js';
+import { rrspTotal, tfsaTotal } from '../../core/accounts/partner-accounts.js';
 import { provinceTaxTreatmentNote } from '../../core/tax/province-rules.js';
 import { renderChartView } from '../charts/chart-view.js';
 import { renderGroupSummaries } from '../inputs/render-group-summaries.js';
@@ -12,8 +14,9 @@ import { CURRENT_YEAR } from '../../../shared/core/inputs/current-year.js';
 import { dynApplyVisibility } from '../../../shared/ui/inputs/dynamic-lists.js';
 import { balanceValue } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
-import { getBondYears } from '../../../shared/core/projection/year-factors.js';
-import { reserveReadoutYear } from '../../../shared/core/withdrawals/bond-ladder.js';
+import { renderCppClaiming } from './cpp-claiming.js';
+import { renderPlanOptimizer } from './plan-optimizer.js';
+import { renderBondReserve } from './bond-reserve.js';
 import { investmentsEnd } from '../../../shared/core/format/answer-text.js';
 import { retirementDay } from '../../../shared/core/projection/retirement-row.js';
 import { renderTable } from '../../../shared/ui/results/projection-table.js';
@@ -57,13 +60,11 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     document.getElementById('retireAssets').textContent = compact(
       balanceValue(retirement.investable, retirement),
     );
-    document.getElementById('dashRetireAge').textContent = state.singlePerson
-      ? `Age ${state.retireAgeA}`
-      : `A ${state.retireAgeA} / B ${state.retireAgeB}`;
-    // The phone shows the retire ages in the verdict (the chip is hidden there; CSS).
+    // Shown while the verdict is collapsed (CSS): its text, which names the ages, is hidden then.
     document.getElementById('planVerdictRetire').textContent = state.singlePerson
       ? 'Retire at ' + state.retireAgeA
       : 'Retire at ' + state.retireAgeA + ' · ' + state.retireAgeB;
+    document.getElementById('retireNWSub').textContent = state.otherAssets.length > 0 ? 'Includes home equity and other assets' : 'Includes home equity';
     document.getElementById('retireNW').textContent = compact(
       balanceValue(retirement.total, retirement),
     );
@@ -79,27 +80,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     document.getElementById('lastsLabel').textContent = invest.label;
     document.getElementById('lastsLabel').dataset.short = invest.age === null ? 'Lasts to' : 'Run out at';
     document.getElementById('lastsSub').textContent = invest.note;
-    // The build's last year (reserveReadoutYear: rows carry whole years, so a fractional retirementYear never matches R - 1).
-    const bondRowYear = reserveReadoutYear(selected.retirementYear),
-      bondRow = selected.rows.find((r) => r.year === bondRowYear) || retirement,
-      bondAtRetirement = bondRow.bonds;
-    document.getElementById('bondLadder').textContent = compact(
-      balanceValue(bondAtRetirement, bondRow),
-    );
-    // A plan that retires this year with the default build: say the reserve is built over the first retired years, and that
-    // held is the choice for someone who already owns the bonds (held is opt-in; the buttons follow state.bondStart).
-    const bondNote = document.getElementById('bondStartNote'),
-      bondYearsNow = getBondYears(state);
-    bondNote.hidden = !(selected.retirementYear < 1 && state.bondStart === 'build' && bondYearsNow > 0);
-    if (!bondNote.hidden) {
-      const n = Math.ceil(bondYearsNow);
-      bondNote.textContent = `You retire this year: the reserve is built over your first ${n === 1 ? 'year' : n + ' years'}. Choose held if you already own these bonds.`;
-    }
-    const fundedYears = selected.ladderTarget
-      ? bondAtRetirement / (selected.ladderTarget / getBondYears(state))
-      : 0;
-    document.getElementById('bondLadderSub').textContent =
-      `${fundedYears.toFixed(1)} years of projected costs funded`;
+    renderBondReserve(selected, retirement);
     // Months PR 3: the payoff's month and year come from the run (mortgageResultAges: payoffYearIdx / payoffCalMonth, null with no
     // payment and when still owed; with no payment the old payoffAge is today's age, or the buy age for a purchase).
     const payoffAt = () => `${monthYear(CURRENT_YEAR + selected.payoffYearIdx, selected.payoffCalMonth)} (age ${state.ageA + selected.payoffYearIdx})`;
@@ -130,7 +111,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     // The loan rows' payoff lines follow the plan start month, Partner A's age, inflation and an asset's sale age.
     dynApplyVisibility('loans');
     const currentInvestable =
-      state.taxable + state.traditional + state.roth + state.cash + state.fhsa;
+      state.taxable + rrspTotal(state) + lockedTotal(state) + tfsaTotal(state) + state.cash + state.fhsa;
     renderNestEggTiles(storeContext(), selected, currentInvestable);
     document.getElementById('stateTaxNote').innerHTML = provinceTaxTreatmentNote(state.province);
     document.getElementById('viewCaption').textContent =
@@ -147,6 +128,8 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     renderGuidanceAnswers();
     renderUnusualAssumptions(selected);
     document.getElementById('rothOptimizerCard').hidden = !state.meltdownEnabled;
+    renderPlanOptimizer(light);
+    renderCppClaiming(light);
     if (light) markDeferredStale();
     else {
       renderOpenCards(selected);
@@ -187,6 +170,8 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     if (isDeferredChartView()) renderChartView(selected);
     renderOpenCards(selected);
     refreshShelfLines();
+    renderPlanOptimizer(false);
+    renderCppClaiming(false);
     renderPlanVerdict(selected);
     clearStale();
     scheduleFieldImpacts();

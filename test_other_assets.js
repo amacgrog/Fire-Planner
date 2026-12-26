@@ -3,9 +3,9 @@
 // and depreciation, a typed growth clamped to 20, "I own it now", the link to a loan row (the loan's start box, started note and
 // balance box follow the asset, the asset's note, the principal-0 warning, the buy year's loan cash), a loan renamed (the option
 // follows, the link survives a reload), retyped to a card (the link goes), a removed loan (the link follows; Undo restores both
-// lists), the CSV (72 columns with an asset, 66 without), the print report, the chart subtitle and the net-worth caption, the
+// lists), the CSV (73 columns with an asset, 67 without), the print report, the chart subtitle and the net-worth caption, the
 // Sankey of the sale year, the buy and sell month selects (carry by month, the report line, Undo, the row header, hidden for an owned row),
-// a 390x844 layout with two rows open and both month selects shown; Canada has no group, no column and the old caption.
+// a 390x844 layout with two rows open and both month selects shown; Canada has the same list: an owned cottage reaches the rows, the table column and the caption.
 //   npm run build && node test_other_assets.js
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -99,7 +99,7 @@ async function us(browser) {
   check((await page.textContent('#retireNWSub')).trim() === 'Includes home equity', 'no asset: the net-worth caption is the old one');
   check(!/other assets/i.test(await page.textContent('#chartSub')), 'no asset: the chart subtitle does not mention other assets');
   let csv = await exportCsv(page);
-  check(csv.header.length === 66, 'no asset: the CSV keeps 66 columns: ' + csv.header.length);
+  check(csv.header.length === 67, 'no asset: the CSV keeps 67 columns: ' + csv.header.length);
   check(!csv.header.includes('Other assets'), 'no asset: no Other assets CSV column');
   let rep = await report(page);
   check(!rep.heads.includes('Other assets') && !rep.kv.some((t) => t.startsWith('Other asset')), 'no asset: the report has no asset column or line');
@@ -137,10 +137,10 @@ async function us(browser) {
 
   // ---- CSV and report with the asset.
   csv = await exportCsv(page);
-  check(csv.header.length === 72, 'with an asset: the CSV has 72 columns: ' + csv.header.length);
+  check(csv.header.length === 73, 'with an asset: the CSV has 73 columns: ' + csv.header.length);
   const six = ['Other assets', 'Asset purchases (in one-time expenses)', 'Asset carrying costs (in other recurring expenses)', 'Asset sales (gross; the untaxed part, less a loan paid off, in one-time income, the gain in wages)', 'Asset sale gains (in wages)', 'Loan paid off from a sale'];
   check(six.every((h) => csv.col(h) >= 0), 'the six asset columns are named: ' + csv.header.filter((h) => /asset|Loan paid/i.test(h)).join(' | '));
-  check(csv.rows.every((x) => x.length === 72), 'every CSV row has 72 cells');
+  check(csv.rows.every((x) => x.length === 73), 'every CSV row has 73 cells');
   check(Number(csv.rows[10][csv.col('Asset sales (gross; the untaxed part, less a loan paid off, in one-time income, the gain in wages)')]) > 0, 'the sale year has a CSV asset sale');
   rep = await report(page);
   check(rep.heads.includes('Other assets'), 'the report table has the Other assets column');
@@ -180,7 +180,7 @@ async function us(browser) {
   check(!(await colShown(page)), 'removing the last asset hides the table column again');
   check((await page.textContent('#retireNWSub')).trim() === 'Includes home equity', 'the caption is the old one again');
   check(!(await page.textContent('#chartSub')).includes('other assets'), 'the subtitle is the old one again');
-  check((await exportCsv(page)).header.length === 66, 'the CSV is back to 66 columns');
+  check((await exportCsv(page)).header.length === 67, 'the CSV is back to 67 columns');
   check((await rows(page)).every((x) => x.otherAssets === undefined), 'the rows have no otherAssets key again');
 
   // ---- 2. Type switch and clamp.
@@ -382,9 +382,21 @@ async function canada(browser) {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(dist('Planner_Canada.html'));
   await page.waitForFunction(() => typeof window.__test_flushRender === 'function' && window.fireProjectionRows?.length > 0);
-  check((await page.locator('#otherAssetsGroup').count()) === 0, 'Canada has no Other assets group');
-  check(await page.evaluate(() => document.querySelector('th[data-col="otherAssets"]').hidden), 'the table column stays hidden');
-  check((await page.textContent('#retireNWSub')).trim() === 'Includes home equity', 'the caption stays: Includes home equity');
+  check(await page.evaluate(() => document.querySelector('th[data-col="otherAssets"]').hidden), 'the table column is hidden without an asset');
+  check((await page.textContent('#retireNWSub')).trim() === 'Includes home equity', 'the caption without an asset');
+  await page.evaluate(() => { document.getElementById('otherAssetsGroup').open = true; });
+  await page.click('[data-dyn-add="otherAssets"]');
+  await page.check('#asset0Owned');
+  for (const [id, v] of [['asset0Price', '400000'], ['asset0Paid', '250000']]) {
+    await page.fill('#' + id, v);
+    await page.dispatchEvent('#' + id, 'change');
+  }
+  await page.evaluate(() => window.__test_flushRender());
+  check(await page.evaluate(() => window.fireProjectionRows[0].otherAssets === 400000), 'the cottage is in the rows at its price');
+  check(!(await page.evaluate(() => document.querySelector('th[data-col="otherAssets"]').hidden)), 'the table column shows');
+  check((await page.textContent('#retireNWSub')).trim() === 'Includes home equity and other assets', 'the caption names other assets');
+  await page.setViewportSize({ width: 390, height: 844 });
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'no sideways scroll at 390 px');
   check(errors.length === 0, 'no page errors: ' + errors.join(' | '));
   await page.close();
 }

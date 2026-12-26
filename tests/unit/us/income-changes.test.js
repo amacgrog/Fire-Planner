@@ -16,7 +16,7 @@ const row = (o) => ({ name: '', owner: 'A', unemployed: false, amount: 0, benefi
 describe('helpers', () => {
   it('no rows: incomeA / incomeB and null', async () => {
     const w = await world();
-    const { activeIncomeChange, basePayAt } = await w.load('us/core/income/income-changes.js');
+    const { activeIncomeChange, basePayAt } = await w.load('shared/core/income/income-changes.js');
     const inputs = { incomeA: 100000, incomeB: 50000, incomeChanges: [] };
     c.expect(activeIncomeChange(inputs, 'A', 55)).toBe(null);
     c.expect(basePayAt(inputs, 'A', 55)).toBe(100000);
@@ -24,7 +24,7 @@ describe('helpers', () => {
   });
   it('an active row gives its amount, outside its window incomeA', async () => {
     const w = await world();
-    const { basePayAt } = await w.load('us/core/income/income-changes.js');
+    const { basePayAt } = await w.load('shared/core/income/income-changes.js');
     const inputs = { incomeA: 100000, incomeB: 50000, incomeChanges: [row({ amount: 70000, startAge: 55, endAge: 57 })] };
     c.expect(basePayAt(inputs, 'A', 54)).toBe(100000);
     c.expect(basePayAt(inputs, 'A', 55)).toBe(70000);
@@ -33,14 +33,14 @@ describe('helpers', () => {
   });
   it('an Unemployed row pays 0', async () => {
     const w = await world();
-    const { basePayAt } = await w.load('us/core/income/income-changes.js');
+    const { basePayAt } = await w.load('shared/core/income/income-changes.js');
     const inputs = { incomeA: 100000, incomeB: 0, incomeChanges: [row({ unemployed: true, amount: 9, startAge: 55, endAge: 55 })] };
     c.expect(basePayAt(inputs, 'A', 55)).toBe(0);
     c.expect(basePayAt(inputs, 'A', 56)).toBe(100000);
   });
   it('overlapping rows: the later start wins; on a tie the first row', async () => {
     const w = await world();
-    const { activeIncomeChange, basePayAt } = await w.load('us/core/income/income-changes.js');
+    const { activeIncomeChange, basePayAt } = await w.load('shared/core/income/income-changes.js');
     const early = row({ amount: 1, startAge: 50 }),
       late = row({ amount: 2, startAge: 55 });
     c.expect(basePayAt({ incomeA: 0, incomeB: 0, incomeChanges: [early, late] }, 'A', 56)).toBe(2);
@@ -52,7 +52,7 @@ describe('helpers', () => {
   });
   it('a B row never changes A', async () => {
     const w = await world();
-    const { activeIncomeChange, basePayAt } = await w.load('us/core/income/income-changes.js');
+    const { activeIncomeChange, basePayAt } = await w.load('shared/core/income/income-changes.js');
     const inputs = { incomeA: 100000, incomeB: 50000, incomeChanges: [row({ owner: 'B', amount: 1 })] };
     c.expect(basePayAt(inputs, 'A', 60)).toBe(100000);
     c.expect(activeIncomeChange(inputs, 'A', 60)).toBe(null);
@@ -60,7 +60,7 @@ describe('helpers', () => {
   });
   it('a missing incomeChanges key reads as none', async () => {
     const w = await world();
-    const { activeIncomeChange, basePayAt, unemploymentBenefitAt } = await w.load('us/core/income/income-changes.js');
+    const { activeIncomeChange, basePayAt, unemploymentBenefitAt } = await w.load('shared/core/income/income-changes.js');
     const inputs = { incomeA: 7, incomeB: 8 };
     c.expect(activeIncomeChange(inputs, 'A', 60)).toBe(null);
     c.expect(basePayAt(inputs, 'A', 60)).toBe(7);
@@ -69,7 +69,7 @@ describe('helpers', () => {
   });
   it('the unemployment benefit: weekly x weeks, in the start year only, weeks capped at 52', async () => {
     const w = await world();
-    const { unemploymentBenefitAt } = await w.load('us/core/income/income-changes.js');
+    const { unemploymentBenefitAt } = await w.load('shared/core/income/income-changes.js');
     const inputs = { incomeA: 0, incomeB: 0, incomeChanges: [row({ unemployed: true, benefitWeekly: 400, weeks: 26, startAge: 55, endAge: 57 })] };
     c.expect(unemploymentBenefitAt(inputs, 'A', 54)).toBe(0);
     c.expect(unemploymentBenefitAt(inputs, 'A', 55)).toBe(10400);
@@ -229,7 +229,7 @@ describe('engine: pay', () => {
   });
   it("a single person's Partner B row counts as Partner A's", async () => {
     const w = await world();
-    const { basePayAt } = await w.load('us/core/income/income-changes.js');
+    const { basePayAt } = await w.load('shared/core/income/income-changes.js');
     const asB = { ...SINGLE, incomeB: 0, incomeChanges: [row({ owner: 'B', amount: 150000, startAge: 51 })] };
     const asA = { ...SINGLE, incomeChanges: [row({ owner: 'A', amount: 150000, startAge: 51 })] };
     c.expect(await rowsOf(w, asB)).toStrictEqual(await rowsOf(w, asA));

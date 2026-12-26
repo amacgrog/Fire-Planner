@@ -7,7 +7,7 @@ import { trackOf } from './card-bands.js';
   // Above 820 px only (the CSS shows the grip and the edges there, on hover or focus). Nothing on the page moves during a drag:
   // a mark shows where the card would go, and the drop calls one card-layout.js setter. Esc, a lost pointer or a drop where
   // there is no place leaves everything as it was. A layout choice, not the plan: no undo entry.
-  const GAP = 18;
+  const GAP = 22;
   // The drag under way: { stop } (one at a time), the mark and the live line for screen readers, made by wireCardDrag().
   let drag = null,
     mark = null,

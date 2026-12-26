@@ -1,5 +1,10 @@
 // The one-line summaries on the collapsed sidebar groups
 
+import { benefitCutText } from '../../core/inputs/benefit-cut.js';
+import { fedRateChangeText } from '../../../shared/core/inputs/fed-rate-change.js';
+import { lockedTotal } from '../../core/accounts/locked-in.js';
+import { rrspDrawnFirst } from '../../core/withdrawals/draw-plan.js';
+import { rrspTotal, tfsaTotal } from '../../core/accounts/partner-accounts.js';
 import { compact, pct } from '../../../shared/core/format/numbers.js';
 import { mortgagePayment, revolvingSchedule } from '../../../shared/core/income/spending-and-loans.js';
 import { state } from '../../../shared/core/store.js';
@@ -34,7 +39,8 @@ import { state } from '../../../shared/core/store.js';
       : state.incomeA === state.incomeB
         ? `${compact(state.incomeA)} each`
         : `${compact(state.incomeA)} + ${compact(state.incomeB)}`;
-    setGroupState('incomeGroupState', `${incomeText} · ${state.incomeGrowth}%/yr growth`);
+    const changeCount = (state.incomeChanges || []).length;
+    setGroupState('incomeGroupState', `${incomeText} · ${state.incomeGrowth}%/yr growth${changeCount ? ` · ${changeCount} change${changeCount === 1 ? '' : 's'}` : ''}`);
 
     // Retirement contributions: RRSP + TFSA contribution %. No account-type
     // choice and no mega backdoor equivalent in Canada.
@@ -62,8 +68,11 @@ import { state } from '../../../shared/core/store.js';
     setGroupState('spendingGroupState', spendingText);
 
     // Assets: taxable + RRSP + TFSA as "invested", cash separately.
-    const invested = (state.taxable || 0) + (state.traditional || 0) + (state.roth || 0);
+    const invested = (state.taxable || 0) + rrspTotal(state) + tfsaTotal(state);
     setGroupState('assetsGroupState', `${compact(invested)} invested · ${compact(state.cash || 0)} cash`);
+
+    // Locked-in accounts: the balance, or none.
+    setGroupState('lockedGroupState', lockedTotal(state) > 0 ? `${compact(lockedTotal(state))} locked in` : 'None');
 
     // Market assumptions: return, bond return, inflation.
     setGroupState(
@@ -84,8 +93,13 @@ import { state } from '../../../shared/core/store.js';
 
     // Benefits: CPP/OAS start ages + LTC clause.
     let riText = `CPP ${state.cppStartAgeA} · OAS ${state.oasStartAgeA}`;
+    if (state.singlePerson && state.cppWidowed) riText += ' · widowed';
     if (state.ltcEnabled) riText += ' · LTC on';
+    const cut = benefitCutText(state),
+      rates = fedRateChangeText(state);
+    if (cut) riText += ` · Pensions cut ${cut}`;
     setGroupState('retireIncomeHealthGroupState', riText);
+    setGroupState('provinceGroupState', rates ? `Federal rates ${rates}` : '');
 
     // --- Hide-when-off groups: empty string when off, '✓ ...' when on. ---
 
@@ -106,11 +120,20 @@ import { state } from '../../../shared/core/store.js';
       setGroupState('otherLoansGroupState', '', false);
     }
 
+    // Other assets.
+    if (state.otherAssets.length) {
+      const n = state.otherAssets.length,
+        total = state.otherAssets.reduce((sum, a) => sum + (Number(a.price) || 0), 0);
+      setGroupState('otherAssetsGroupState', `✓ ${n} asset${n === 1 ? '' : 's'} · ${compact(total)} today`, true);
+    } else {
+      setGroupState('otherAssetsGroupState', '', false);
+    }
+
     // Children.
     if (state.children.length) {
       setGroupState(
         'childrenGroupState',
-        `✓ ${state.children.length} child${state.children.length === 1 ? '' : 'ren'}`,
+        `✓ ${state.children.length} child${state.children.length === 1 ? '' : 'ren'}${state.children.some((c) => c.respBalance > 0 || c.respYearly > 0) ? ' · RESP' : ''}`,
         true,
       );
     } else {
@@ -167,8 +190,10 @@ import { state } from '../../../shared/core/store.js';
 
     // Withdrawal & tax strategy: no single master flag — off means every
     // one of these is false.
-    if (state.guardrailsEnabled || state.meltdownEnabled || state.pensionSplitEnabled) {
+    if (state.guardrailsEnabled || state.meltdownEnabled || state.pensionSplitEnabled || state.drawPlan || rrspDrawnFirst(state) || state.drawLine !== 'none') {
       const parts = [];
+      if (state.drawPlan) parts.push('Applied plan');
+      else if (rrspDrawnFirst(state) || state.drawLine !== 'none') parts.push(rrspDrawnFirst(state) ? 'RRSP first' : 'RRSP draws limited');
       if (state.guardrailsEnabled) parts.push('Guyton-Klinger');
       if (state.meltdownEnabled) parts.push('RRSP meltdown on');
       if (state.pensionSplitEnabled) parts.push('Pension splitting on');

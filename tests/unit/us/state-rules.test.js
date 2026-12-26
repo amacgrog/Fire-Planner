@@ -46,7 +46,7 @@ async function rulesOf() {
     perPerson: ['pensionMinAge', 'traditionalMinAge', 'applies', 'tiers', 'reducedBy', 'share'], agiPhasedShare: ['inclusive', 'tables'],
   };
   // Per-person parameters a row may leave out (audit fixes, 2026-12-25): each is checked when it is there.
-  const EXCLUSION_OPTIONAL = { employerPlanMinAge: (v) => isNum(v) && v > 0, traditionalCap: (v) => isNum(v) && v > 0, sharedCap: (v) => v === 'return' || v === 'sum' };
+  const EXCLUSION_OPTIONAL = { employerPlanMinAge: (v) => isNum(v) && v > 0, investmentMinAge: (v) => isNum(v) && v > 0, traditionalCap: (v) => isNum(v) && v > 0, sharedCap: (v) => v === 'return' || v === 'sum' };
   const CREDIT_PARAMS = {
     exemptionCredits: ['personal', 'personalCount', 'senior', 'dependent', 'phaseOut'], renterCredit: ['amount', 'agiLimit'],
     childCredit: ['tiers', 'phaseOut'], propertyTaxCredit: ['max', 'limit', 'stepWidth', 'stepPct'],

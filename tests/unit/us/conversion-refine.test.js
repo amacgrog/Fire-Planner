@@ -19,7 +19,8 @@
 // Test (n) forces the lever rule's later branches through ctx.test.refineCheck; test (o) reaches the 'off' branch on household W.
 // "Never worse than refine false" is asserted by `via` (viaRule): unless via is 'off', against the same planning with refine
 // false; with 'off', against the levers-off planning with refine true (the plan then is toggle off's refined plan).
-// Fixtures near the keep margin: W reaches 'off' at about +0.113% (bracketCandidateBetter keeps above 0.1%), measured 2026-12-16.
+// Fixtures near the keep margin: W reaches 'off' at about +0.113% (bracketCandidateBetter keeps above 0.1%), measured 2026-12-16 with
+// conversions from 45; from 46 since V301 (test (o)).
 // A later engine or tax-table change can flip it. To re-find a
 // replacement, `npm run build` then `node tests/conversion_refine.js --sets work --budgets 128`: it lists the working-years
 // households per `via` ('off', 'unrefined', and the kept toggle-off sweeps).
@@ -33,6 +34,13 @@ import { makeCounter } from '../helpers/count.js';
 
 const c = makeCounter();
 const late = (x) => (x === null ? Infinity : x);
+// A world with the Roth IRA income limit off: household R and its variants were picked before the limit (V307), pay into Roth IRAs over
+// it, and these checks pin the search's own steps on them.
+async function limitlessWorld() {
+  const w = await world();
+  (await w.load('us/core/test-hooks.js')).testHooks.testRothLimitOff = true;
+  return w;
+}
 // Household R (tests/unit/helpers/refine-household.json).
 const R = JSON.parse(readFileSync(new URL('../helpers/refine-household.json', import.meta.url), 'utf8'));
 const RM = { ...R, withdrawalMixEnabled: false };
@@ -50,7 +58,7 @@ const crashAt = (age) => ({ kind: 'crash', order: 'bucket', crashes: [{ age, dro
 // its kept candidate, `applied(p)` p's `apply` run through runSourceFor, measured as computeCliffPlan measures a candidate (the
 // endValue score is the value), with its rows; `summary` is cliffPlanSummary of the planning.
 async function planned(patch, { refine, levers, objective, test = null } = {}) {
-  const w = await world();
+  const w = await limitlessWorld();
   await w.setState(patch);
   const { computeCliffPlan, runProjection } = await w.load('us/core/projection/run-projection.js');
   const { newRunContext } = await w.load('shared/core/projection/run-context.js');
@@ -128,13 +136,13 @@ const TABLE = [
 ];
 
 it('(a) refineTargets: the try order per kind of current target', async () => {
-  const w = await world();
+  const w = await limitlessWorld();
   const { refineTargets } = await w.load('us/core/cliff-plan/solver.js');
   for (const [args, want] of TABLE) c.expect(refineTargets(...args), JSON.stringify(args)).toStrictEqual(want);
 });
 
 it('(b) refineTargets: only the plan\'s own lines, never current, null exactly when current is set, no duplicates', async () => {
-  const w = await world();
+  const w = await limitlessWorld();
   const { refineTargets } = await w.load('us/core/cliff-plan/solver.js');
   for (const [args] of TABLE) {
     const [current, , lines] = args,
@@ -327,12 +335,13 @@ it('(n) the refineCheck seam: unrefined, and off with no toggle-off sweep kept',
 });
 
 // (o) The 'off' branch, reached by household W (made up; tests/conversion_refine.js's working-years grid, measured 2026-12-16): R's
-// fields with the 401(k) A at $300,000, spending $40,000 and conversions from 45 (A retires at 47, B at 40, IL, Quick). With the mix
+// fields with the 401(k) A at $300,000, spending $40,000 and conversions from 46 (A retires at 47, B at 40, IL, Quick; from 45 until V301, whose charge for the
+// growth an emptied account missed ended the kept sweep there). With the mix
 // on, toggle on's refined plan does not stand against toggle off's refined end and toggle on's unrefined plan does not either, so
 // the plan is toggle off's refined plan: report.sized is toggle off's (the levers-off planning's with refine true, but for the keys
 // toOffReport sets), noConvKept false, the `brackets` entry at the kept bracket is the kept candidate, and the plan's own `apply`
 // run reproduces the kept candidate.
-const W = { ...R, trad401kA: 300000, spending: 40000, rothConvStartAge: 45 };
+const W = { ...R, trad401kA: 300000, spending: 40000, rothConvStartAge: 46 };
 const OWN_KEYS = ['offPass', 'userTried', 'userKept', 'noConvTried', 'noConvKept', 'starts', 'refine'];
 it("(o) household W reaches via 'off': toggle off's refined plan and report", async () => {
   const p = await planned(W, { refine: true });
@@ -385,7 +394,7 @@ it('(q) household Q: no kept conv entry is a line target its year falls back fro
 // plan was refined; without a kept sweep it is the search's own. Then household W, Thorough (the sweep on by default): a kept start
 // and a kept sweep that changed no age before it.
 it('(r) the start sentence after a kept sweep', async () => {
-  const w = await world();
+  const w = await limitlessWorld();
   const { cliffPlanSummary } = await w.load('us/core/cliff-plan/planning.js');
   const plan = { intents: {}, orders: null, splits: null, bracket: 10, bracketFrom: 10, conv: { 45: 'b12', 46: 'none', 50: 'b10' } };
   const at = (refine) => cliffPlanSummary(plan, { sized: { kept: true, starts: { kept: 48 }, refine } });

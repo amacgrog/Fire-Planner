@@ -10,7 +10,7 @@ import { assetValue, assetCarry, assetBuyYear } from '../../../shared/core/incom
 import { planYearShare, planStartMonthOf, rowActiveAt, rowHasMonths, rowMonthShare } from '../../../shared/core/income/year-share.js';
 import { pensionIncome } from '../../../shared/core/income/pension-income.js';
 import { socialSecurityIncome } from './social-security.js';
-import { basePayAt, basePayMonths, incomeChangeBoundary } from './income-changes.js';
+import { basePayAt, basePayMonths, incomeChangeBoundary } from '../../../shared/core/income/income-changes.js';
 
   // A list row's item: its name (or row title) as the label, the row title as `sub` when it is named, the list it came from.
   function listItem(key, listKey, row, i, value) {

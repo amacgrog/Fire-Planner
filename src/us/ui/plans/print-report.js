@@ -1,5 +1,6 @@
 // Builds the printable report
 
+import { continuedPensionRows } from '../../../shared/core/income/pension-income.js';
 import { escapeHtml, money } from '../../../shared/core/format/numbers.js';
 import { currentMarketScenarioText } from '../../../shared/ui/results/market-scenario-banner.js';
 import { movePreview } from '../../../shared/ui/plans/move-preview-snapshot.js';
@@ -10,12 +11,9 @@ import { balanceValue, displayValue } from '../../../shared/core/format/charts.j
 import { mode, state } from '../../../shared/core/store.js';
 import { getBondCapPct, getBondDrawdownPct, getBondGlideYears, getBondYears, getBridgeYears } from '../../../shared/core/projection/year-factors.js';
 import { retirementTotal } from '../../core/accounts/account-ledger.js';
-import { fedRateChangeText } from '../../core/inputs/fed-rate-change.js';
+import { fedRateChangeText } from '../../../shared/core/inputs/fed-rate-change.js';
 import { heirsText } from '../../core/inputs/heirs.js';
-import { assetRowStatus } from '../../core/inputs/dyn.js';
-import { itemLabel } from '../../../shared/core/inputs/list-titles.js';
-import { assetBuyMonth, assetBuyYear } from '../../../shared/core/income/other-assets.js';
-import { monthName } from '../../../shared/core/inputs/dyn-fields.js';
+import { otherAssetReportRows } from '../../../shared/core/inputs/asset-rows.js';
 import { fundedPercent, nestEggs } from '../../../shared/core/analysis/nest-egg.js';
 import { nestEggBasis, nestEggShown } from '../../../shared/ui/results/nest-egg-tiles.js';
 import { storeContext } from '../../core/projection/store-context.js';
@@ -54,23 +52,6 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
     if (!state.singlePerson || !state.ssWidowed || !(state.ssSurvivorMonthlyFra > 0)) return [];
     const from = state.ssSurvivorStartAge === null ? 'from full retirement age' : `from ${state.ssSurvivorStartAge}`;
     return [['Survivor benefit', `${money(state.ssSurvivorMonthlyFra)} a month at full retirement age, ${from}`]];
-  }
-  // When a bought asset is bought, for the report: 'bought this year', 'bought at 61', or with a buy month 'bought this April' / 'bought in April at 61'.
-  function assetBoughtText(a) {
-    const m = assetBuyMonth(a);
-    if (assetBuyYear(a, state.ageA) === 0) return m > 1 ? 'bought this ' + monthName(m) : 'bought this year';
-    return m > 1 ? `bought in ${monthName(m)} at ${a.buyAge}` : 'bought at ' + a.buyAge;
-  }
-  // PR 8: one key-assumption row per other asset: its kind, when it is held from, its price, its status (the row header's) and
-  // the loan that pays for it.
-  function otherAssetRows() {
-    return state.otherAssets.map((a, i) => {
-      const loan = a.loan >= 0 ? state.loans[a.loan] : undefined;
-      return [
-        `Other asset: ${itemLabel('otherAssets', a, i)}`,
-        `${a.type === 'vehicle' ? 'Vehicle' : 'Property'}, ${a.owned ? 'owned, worth ' + money(a.price) + ' today' : assetBoughtText(a) + ' for ' + money(a.price) + " (today's dollars)"}, ${assetRowStatus(a)}${loan === undefined ? '' : ', with ' + itemLabel('loans', loan, a.loan)}`,
-      ];
-    });
   }
   export function buildPrintReport() {
     const sim = simulate(),
@@ -135,7 +116,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       ['Annual household spending', money(state.spending)],
       ...currentBalances(),
       ['Housing', tenureLabels[state.tenure] || state.tenure],
-      ...otherAssetRows(),
+      ...otherAssetReportRows(),
       ['Filing status', state.filingStatus === 'mfj' ? 'Married filing jointly' : 'Single'],
       ['Resident state', stateLabel],
       ['Stock return assumption', `${state.returnRate}%`],
@@ -153,6 +134,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       // SS claiming optimizer PR 1: an amount entered at full retirement age, only while one is.
       ...ssBasisRow(),
       ...ssSurvivorRow(),
+      ...continuedPensionRows(state),
       // Feedback B2: the benefit-cut what-if, only while it is on.
       ...(state.ssBenefitCutPct > 0 ? [['Social Security benefit cut', `${state.ssBenefitCutPct}% from ${state.ssBenefitCutStartYear}`]] : []),
       // Feedback C2: the federal rate what-if, only while it is on.
@@ -176,7 +158,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       .join('');
     const msText = currentMarketScenarioText();
     document.getElementById('printReport').innerHTML = `
-      <h1>FIRE Planner — Report</h1>
+      <h1>Outlast: plan report</h1>
       <p class="pr-meta">Generated ${genDate} · Values shown in ${mode === 'real' ? "inflation-adjusted 2026 dollars" : "future nominal dollars"} · Planning estimate only — not tax, investment, or legal advice.</p>
       ${msText === null ? '' : `<p class="pr-meta">Market scenario on: ${escapeHtml(msText)}. Every number below assumes it, in today's dollars on the scenario's own inflation.</p>`}
       ${movePreview === null ? '' : `<p class="pr-meta">Previewing a change: ${escapeHtml(movePreview.label)}. Not saved.</p>`}

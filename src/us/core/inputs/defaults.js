@@ -98,6 +98,9 @@
     survivorPartner: 'A',
     survivorDeathAge: 85,
     survivorSpendingPct: 75,
+    // The share of each partner's pension that goes on to the other after a modeled death (0: it stops).
+    pensionSurvivorPctA: 0,
+    pensionSurvivorPctB: 0,
     returnRate: 7,
     bondReturn: 4,
     hysaRate: 4,
@@ -146,7 +149,7 @@
     ssBenefitCutPct: 0,
     ssBenefitCutStartYear: 2033,
     // Feedback C2: a federal income-tax rate what-if, a percent from a calendar year on, and whether the gain rates follow
-    // (src/us/core/inputs/fed-rate-change.js; the engine's fedRateScale in src/us/core/tax/federal-rules.js).
+    // (src/shared/core/inputs/fed-rate-change.js; the engine's fedRateScale in src/us/core/tax/federal-rules.js).
     fedRateChangePct: 0,
     fedRateChangeYear: 2030,
     fedRateChangeGains: true,

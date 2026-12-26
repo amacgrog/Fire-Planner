@@ -15,8 +15,12 @@
   // dividend), Ontario's `surtax` and `healthPremium`. `indexing` has one boolean per
   // family; a true flag scales that family by `taxIndexFactor`. `verified` records, per
   // family, whether the figure was read on a primary page or only on a secondary one.
+  // `creditTopUp`: Alberta's supplemental tax credit, a further 2% on credit amounts over the first bracket (CRA T4032-AB, January 2026,
+  // step 19 of its second example, read 2026-12-26); indexed with the brackets.
   // Credits are subtracted from the tax at `creditRate`, floored at zero, never taken
   // off income as deductions. Quebec's mechanisms are the `pooled` and `payroll` fields and the federal abatement.
+  // PLACEHOLDER 5, 8, 9 and 10 (docs/canada-figures-to-check.md): Quebec's drug premium table, PEI's 20% bracket, every row's 2026
+  // medical floor and British Columbia's paused indexing. Their `verified` entries describe the family, not these figures.
   // PROVINCE_RULES:begin
   export const PROVINCE_RULES = {
     on: {
@@ -27,6 +31,7 @@
       retrieved: '2026-10-05',
       verified: { probate: 'primary', healthContributions: 'primary', lowIncome: 'primary', medical: 'primary', spouse: 'primary', brackets: 'primary', bpa: 'primary', age: 'primary', pension: 'primary', dividend: 'primary' },
       creditRate: 0.0505,
+      creditTopUp: null,
       brackets: [[53891, 0.0505], [107785, 0.0915], [150000, 0.1116], [220000, 0.1216], [Infinity, 0.1316]],
       bpa: { amount: 12989, phase: null },
       age: { amount: 6342, threshold: 47210, rate: 0.15, supplement: 0 },
@@ -45,7 +50,7 @@
       surtax: { first: 5818, firstRate: 0.2, second: 7446, secondRate: 0.36 },
       healthPremium: true,
       indexing: { bracketsIndexed: true, bpaIndexed: true, ageAmountIndexed: true, pensionAmountIndexed: true, surtaxIndexed: true },
-      notes: 'Surtax: 20% of Ontario tax over $5,818 plus 36% of Ontario tax over $7,446 (both apply above the second threshold, a 56% surtax on the top slice), computed on the tax after non-refundable credits and before the dividend tax credit (the order on CRA form ON428). Until 7K the code used 16% for the second tier, a bug. The Ontario Health Premium (up to $900) is based on taxable income. Ontario tax reduction is a low-income item (not yet modeled). Medical and dividend families (read 2026-11-16): the 2025 ON428 (https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/5006-c/5006-c-25e.pdf), line 40, medical floor the lesser of 3% of net income and $2,885 for 2025, and Worksheet ON428 (5006-D), line 61520, the eligible dividend credit; the 2026 floor is the 2025 one raised by the 2026 index rate in CRA T4127 (122nd edition) Table 8.2. 2026: 2,885 x 1.019 = 2,940.',
+      notes: 'Surtax: 20% of Ontario tax over $5,818 plus 36% of Ontario tax over $7,446 (both apply above the second threshold, a 56% surtax on the top slice), computed on the tax after non-refundable credits and before the dividend tax credit (the order on CRA form ON428). Until 7K the code used 16% for the second tier, a bug. The Ontario Health Premium (up to $900) is based on taxable income. The Ontario tax reduction for low incomes is in the reduction row (7N N6). Medical and dividend families (read 2026-11-16): the 2025 ON428 (https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/5006-c/5006-c-25e.pdf), line 40, medical floor the lesser of 3% of net income and $2,885 for 2025, and Worksheet ON428 (5006-D), line 61520, the eligible dividend credit; the 2026 floor is the 2025 one raised by the 2026 index rate in CRA T4127 (122nd edition) Table 8.2. 2026: 2,885 x 1.019 = 2,940.',
     },
     bc: {
       name: 'British Columbia',
@@ -55,6 +60,7 @@
       retrieved: '2026-10-05',
       verified: { probate: 'primary', healthContributions: 'primary', lowIncome: 'primary', medical: 'primary', spouse: 'primary', brackets: 'primary', bpa: 'primary', age: 'primary', pension: 'primary', dividend: 'primary' },
       creditRate: 0.056,
+      creditTopUp: null,
       brackets: [[50363, 0.056], [100728, 0.077], [115648, 0.105], [140430, 0.1229], [190405, 0.147], [265545, 0.168], [Infinity, 0.205]],
       bpa: { amount: 13216, phase: null },
       age: { amount: 5927, threshold: 44119, rate: 0.15, supplement: 0 },
@@ -66,14 +72,14 @@
       homeBuyer: null,
       medical: { threshold: 2748, familyIncome: false },
       careAtHome: null,
-      lowIncomeReduction: { kind: "income", basic: 575, spouse: 0, dependant: 0, child: 0, age: 0, multiplier: 1, rate: 0.0356, base: 25570, baseWithDependants: null, eligibility: null, ageTaxCredit: null },
+      lowIncomeReduction: { kind: "income", basic: 690, spouse: 0, dependant: 0, child: 0, age: 0, multiplier: 1, rate: 0.0356, base: 25570, baseWithDependants: null, eligibility: null, ageTaxCredit: null },
       healthContributions: null,
       probate: { steps: [[25000, 0]], base: 0, bands: [[25000, 6], [50000, 14]] },
       dividend: { eligible: 0.12 },
       surtax: null,
       healthPremium: false,
       indexing: { bracketsIndexed: true, bpaIndexed: true, ageAmountIndexed: true, pensionAmountIndexed: false, surtaxIndexed: false },
-      notes: 'The lowest rate is 5.60% for 2026 (BC Ministry of Finance); CRA payroll tables still show 5.06%, a stale payroll figure. No Medical Services Plan premium since 2020. Medical and dividend families (read 2026-11-16): the 2025 BC428 (https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/5010-c/5010-c-25e.pdf), line 50, medical floor the lesser of 3% of net income and $2,689 for 2025, and Worksheet BC428 (5010-D), line 61520, the eligible dividend credit; the 2026 floor is the 2025 one raised by the 2026 index rate in CRA T4127 (122nd edition) Table 8.2. 2026: 2,689 x 1.022 = 2,748.',
+      notes: 'The lowest rate is 5.60% for 2026 (BC Ministry of Finance); the CRA payroll guide used 5.06% until June and a prorated 6.14% from July (T4032-BC, July 2026, read 2026-12-26). The same guide: the basic tax reduction is $690 for 2026, not the $575 of January. No Medical Services Plan premium since 2020. Medical and dividend families (read 2026-11-16): the 2025 BC428 (https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/5010-c/5010-c-25e.pdf), line 50, medical floor the lesser of 3% of net income and $2,689 for 2025, and Worksheet BC428 (5010-D), line 61520, the eligible dividend credit; the 2026 floor is the 2025 one raised by the 2026 index rate in CRA T4127 (122nd edition) Table 8.2. 2026: 2,689 x 1.022 = 2,748.',
     },
     ab: {
       name: 'Alberta',
@@ -83,6 +89,7 @@
       retrieved: '2026-10-05',
       verified: { probate: 'primary', healthContributions: 'primary', lowIncome: 'primary', medical: 'primary', spouse: 'primary', brackets: 'primary', bpa: 'primary', age: 'primary', pension: 'primary', dividend: 'primary' },
       creditRate: 0.08,
+      creditTopUp: { over: 61200, rate: 0.02 },
       brackets: [[61200, 0.08], [154259, 0.1], [185111, 0.12], [246813, 0.13], [370220, 0.14], [Infinity, 0.15]],
       bpa: { amount: 22769, phase: null },
       age: { amount: 6345, threshold: 47234, rate: 0.15, supplement: 0 },
@@ -111,6 +118,7 @@
       retrieved: '2026-10-05',
       verified: { probate: 'primary', healthContributions: 'primary', lowIncome: 'primary', medical: 'primary', spouse: 'primary', brackets: 'primary', bpa: 'primary', age: 'primary', pension: 'primary', dividend: 'primary' },
       creditRate: 0.105,
+      creditTopUp: null,
       brackets: [[54532, 0.105], [155805, 0.125], [Infinity, 0.145]],
       bpa: { amount: 20381, phase: null },
       age: { amount: 5901, threshold: 43927, rate: 0.15, supplement: 2569 },
@@ -139,6 +147,7 @@
       retrieved: '2026-10-05',
       verified: { probate: 'primary', healthContributions: 'primary', lowIncome: 'primary', medical: 'primary', spouse: 'primary', brackets: 'primary', bpa: 'primary', age: 'primary', pension: 'primary', dividend: 'primary' },
       creditRate: 0.108,
+      creditTopUp: null,
       brackets: [[47000, 0.108], [100000, 0.1275], [Infinity, 0.174]],
       bpa: { amount: 15780, phase: { start: 200000, end: 400000, floor: 0 } },
       age: { amount: 3728, threshold: 27749, rate: 0.15, supplement: 0 },
@@ -167,6 +176,7 @@
       retrieved: '2026-10-05',
       verified: { probate: 'primary', healthContributions: 'primary', lowIncome: 'primary', medical: 'primary', spouse: 'primary', brackets: 'primary', bpa: 'primary', age: 'primary', pension: 'primary', dividend: 'primary' },
       creditRate: 0.14,
+      creditTopUp: null,
       brackets: [[54345, 0.14], [108680, 0.19], [132245, 0.24], [Infinity, 0.2575]],
       bpa: { amount: 18952, phase: null },
       age: null,
@@ -195,6 +205,7 @@
       retrieved: '2026-10-05',
       verified: { probate: 'primary', healthContributions: 'primary', lowIncome: 'primary', medical: 'primary', spouse: 'primary', brackets: 'primary', bpa: 'primary', age: 'primary', pension: 'primary', dividend: 'primary' },
       creditRate: 0.094,
+      creditTopUp: null,
       brackets: [[52333, 0.094], [104666, 0.14], [193861, 0.16], [Infinity, 0.195]],
       bpa: { amount: 13664, phase: null },
       age: { amount: 6158, threshold: 45844, rate: 0.15, supplement: 0 },
@@ -223,6 +234,7 @@
       retrieved: '2026-10-05',
       verified: { probate: 'primary', healthContributions: 'primary', lowIncome: 'primary', medical: 'primary', spouse: 'primary', brackets: 'primary', bpa: 'primary', age: 'primary', pension: 'primary', dividend: 'primary' },
       creditRate: 0.0879,
+      creditTopUp: null,
       brackets: [[30995, 0.0879], [61991, 0.1495], [97417, 0.1667], [157124, 0.175], [Infinity, 0.21]],
       bpa: { amount: 11932, phase: null },
       age: { amount: 5826, threshold: 30828, rate: 0.15, supplement: 0 },
@@ -251,6 +263,7 @@
       retrieved: '2026-10-05',
       verified: { probate: 'primary', healthContributions: 'primary', lowIncome: 'primary', medical: 'primary', spouse: 'primary', brackets: 'primary', bpa: 'primary', age: 'primary', pension: 'primary', dividend: 'primary' },
       creditRate: 0.095,
+      creditTopUp: null,
       brackets: [[33928, 0.095], [65820, 0.1347], [106890, 0.166], [142520, 0.1762], [200000, 0.19], [Infinity, 0.2]],
       bpa: { amount: 15000, phase: null },
       age: { amount: 6510, threshold: 36600, rate: 0.15, supplement: 0 },
@@ -269,7 +282,7 @@
       surtax: null,
       healthPremium: false,
       indexing: { bracketsIndexed: true, bpaIndexed: true, ageAmountIndexed: true, pensionAmountIndexed: false, surtaxIndexed: false },
-      notes: 'The fourth threshold is $142,520 (CRA T4127 and PEI Finance; the code had $142,250). The 20% bracket over $200,000 applies from 2026 per EY (the CRA payroll table still lists 19% as the top rate; backlog). CRA says no statutory indexing applies for 2026 (the budget raised thresholds by hand); modeled as indexed as a planning assumption. Medical and dividend families (read 2026-11-16): the 2025 PE428 (https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/5002-c/5002-c-25e.pdf), the medical expense lines, medical floor the lesser of 3% of net income and $1,678 for 2025, and Worksheet PE428 (5002-D), line 61520, the eligible dividend credit; the 2026 floor is the 2025 one raised by the 2026 index rate in CRA T4127 (122nd edition) Table 8.2. No indexing applies to Prince Edward Island (T4127): $1,678 for 2026. Probate: Probate Act, R.S.P.E.I. c. P-21, s. 119.1(4) (office consolidation current to 2026-03-30): $50 to $10,000, $100 to $25,000, $200 to $50,000, $400 to $100,000, then $400 plus $4 per $1,000 or part.',
+      notes: 'The fourth threshold is $142,520 (CRA T4127 and PEI Finance; the code had $142,250). The 20% bracket over $200,000 applies from 2026 (CRA T4032-PE, July 2026, read 2026-12-26; it withholds a prorated 21% from July). CRA says no statutory indexing applies for 2026 (the budget raised thresholds by hand); modeled as indexed as a planning assumption. Medical and dividend families (read 2026-11-16): the 2025 PE428 (https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/5002-c/5002-c-25e.pdf), the medical expense lines, medical floor the lesser of 3% of net income and $1,678 for 2025, and Worksheet PE428 (5002-D), line 61520, the eligible dividend credit; the 2026 floor is the 2025 one raised by the 2026 index rate in CRA T4127 (122nd edition) Table 8.2. No indexing applies to Prince Edward Island (T4127): $1,678 for 2026. Probate: Probate Act, R.S.P.E.I. c. P-21, s. 119.1(4) (office consolidation current to 2026-03-30): $50 to $10,000, $100 to $25,000, $200 to $50,000, $400 to $100,000, then $400 plus $4 per $1,000 or part.',
     },
     nl: {
       name: 'Newfoundland and Labrador',
@@ -279,6 +292,7 @@
       retrieved: '2026-10-05',
       verified: { probate: 'primary', healthContributions: 'primary', lowIncome: 'primary', medical: 'primary', spouse: 'primary', brackets: 'primary', bpa: 'primary', age: 'primary', pension: 'primary', dividend: 'primary' },
       creditRate: 0.087,
+      creditTopUp: null,
       brackets: [[44678, 0.087], [89354, 0.145], [159528, 0.158], [223340, 0.178], [285319, 0.198], [570638, 0.208], [1141275, 0.213], [Infinity, 0.218]],
       bpa: { amount: 13094, phase: null },
       age: { amount: 7142, threshold: 39138, rate: 0.15, supplement: 0 },
@@ -297,7 +311,7 @@
       surtax: null,
       healthPremium: false,
       indexing: { bracketsIndexed: true, bpaIndexed: true, ageAmountIndexed: true, pensionAmountIndexed: false, surtaxIndexed: false },
-      notes: '2026 transitional basic personal amount: $13,094, reflecting $11,188 for January to June and $15,000 from July 1, 2026 (a time-weighted figure, not an indexed amount; backlog: not read on an NL Finance page). The full-year amount is $15,000 from 2027 (not modeled); the planner indexes $13,094 forward. Medical and dividend families (read 2026-11-16): the 2025 NL428 (https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/5001-c/5001-c-25e.pdf), the medical expense lines, medical floor the lesser of 3% of net income and $2,410 for 2025, and Worksheet NL428 (5001-D), line 61520, the eligible dividend credit; the 2026 floor is the 2025 one raised by the 2026 index rate in CRA T4127 (122nd edition) Table 8.2. 2026: 2,410 x 1.011 = 2,437.',
+      notes: 'Basic personal amount: $13,094 for the whole of 2026 (CRA T4032-NL, July 2026, read 2026-12-26: raised from $11,188 on April 29; payroll withholds on a prorated $15,000 from July). The planner indexes $13,094 forward. Medical and dividend families (read 2026-11-16): the 2025 NL428 (https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/5001-c/5001-c-25e.pdf), the medical expense lines, medical floor the lesser of 3% of net income and $2,410 for 2025, and Worksheet NL428 (5001-D), line 61520, the eligible dividend credit; the 2026 floor is the 2025 one raised by the 2026 index rate in CRA T4127 (122nd edition) Table 8.2. 2026: 2,410 x 1.011 = 2,437.',
     },
   };
   // PROVINCE_RULES:end

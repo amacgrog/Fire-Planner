@@ -12,7 +12,7 @@ import { CANADA_PLAN_START_KEYS } from '../../../shared/core/inputs/plan-start-k
   export const ESTIMATE_ALWAYS_IDS = [
     'ageA', 'ageB', 'retireAgeA', 'retireAgeB', 'incomeA', 'incomeB', 'matchA', 'matchB',
     'rrspPctA', 'rrspPctB', 'tfsaPctA', 'tfsaPctB', 'spending', 'taxable', 'basisRatio',
-    'traditional', 'roth', 'cash', 'cashReserve', 'homeValue', 'mortgagePrincipal', 'mortgage',
+    'rrspA', 'rrspB', 'tfsaA', 'tfsaB', 'cash', 'cashReserve', 'homeValue', 'mortgagePrincipal', 'mortgage',
     'mortgageRate', 'mortgageYears', 'extraPrincipal', 'maintenance', 'propertyTax',
     'homeInsurance', 'rent', 'cppMonthlyA', 'cppStartAgeA', 'cppMonthlyB', 'cppStartAgeB',
     'oasMonthlyA', 'oasStartAgeA', 'oasMonthlyB', 'oasStartAgeB', 'pensionYearlyA',
@@ -21,6 +21,9 @@ import { CANADA_PLAN_START_KEYS } from '../../../shared/core/inputs/plan-start-k
   ];
   export const ESTIMATE_GATED_GROUPS = [
     { ids: ['survivorDeathAge', 'survivorSpendingPct'], gate: (s = state) => !!s.survivorEnabled },
+    { ids: ['cppLateSpouseMonthly'], gate: (s = state) => !!s.singlePerson && s.cppWidowed === true },
+    { ids: ['lockedStartAgeA', 'lockedUnlockPctA'], gate: (s = state) => s.lockedA > 0 },
+    { ids: ['lockedStartAgeB', 'lockedUnlockPctB'], gate: (s = state) => !s.singlePerson && s.lockedB > 0 },
     { ids: ['meltdownStartAge', 'meltdownEndAge'], gate: (s = state) => !!s.meltdownEnabled },
     { ids: ['ltcYearlyA', 'ltcAgeA', 'ltcYearlyB', 'ltcAgeB'], gate: (s = state) => !!s.ltcEnabled },
     {
@@ -36,7 +39,7 @@ import { CANADA_PLAN_START_KEYS } from '../../../shared/core/inputs/plan-start-k
         : { type: 'string', enum: field.values };
   export const mcpAccepts = (field, v) =>
     field.type === 'number'
-      ? Number.isFinite(v)
+      ? Number.isFinite(v) && (field.min === undefined || v >= field.min) && (field.max === undefined || v <= field.max)
       : field.type === 'bool'
         ? typeof v === 'boolean'
         : field.values.includes(v);

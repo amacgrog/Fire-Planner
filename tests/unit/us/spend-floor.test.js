@@ -1,4 +1,4 @@
-// The guardrails rule (spec 2026-12-24-guardrails-plan-spending-design.md; src/us/core/cliff-plan/spend-floor.js): with guardrails on, a plan
+// The guardrails rule (spec 2026-12-24-guardrails-plan-spending-design.md; src/shared/core/analysis/spend-floor.js): with guardrails on, a plan
 // that spends less over life than no cliff plan ranks below every plan that does not, at the same run-out and first-home-draw ages.
 // `spendFloor: null` is the planning without the rule.
 import { it, expect, afterAll } from 'vitest';
@@ -35,7 +35,7 @@ it('every rank: the ages first, then the rule, then the score', async () => {
 
 it('the floor and the mark', async () => {
   const w = await world();
-  const { lifetimeSpending, spendFloorOf, spendsUnder } = await w.load('us/core/cliff-plan/spend-floor.js');
+  const { lifetimeSpending, spendFloorOf, spendsUnder } = await w.load('shared/core/analysis/spend-floor.js');
   const sim = { rows: [{ year: 0, baseSpend: 100 }, { year: 1, baseSpend: 110 }] },
     on = { inflation: 10, guardrailsEnabled: true };
   c.expect(lifetimeSpending({ inflation: 0 }, sim)).toBe(210);
@@ -62,7 +62,7 @@ it('the automatic plan, Optimize and a stored plan', async () => {
   const { optimizePlan } = await w.load('us/core/optimizer/plan-search.js');
   const { storeRunContext } = await w.load('us/core/cliff-plan/planning.js');
   const { simulateWith } = await w.load('shared/core/projection/runs.js');
-  const { lifetimeSpending } = await w.load('us/core/cliff-plan/spend-floor.js');
+  const { lifetimeSpending } = await w.load('shared/core/analysis/spend-floor.js');
   const spend = (plan) => lifetimeSpending(state, simulateWith(plan ? storeRunContext(state, { plan, planMode: 'apply' }) : storeRunContext(state)));
   const none = spend(null),
     now = computeCliffPlan(storeRunContext(state)),

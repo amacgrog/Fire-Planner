@@ -24,13 +24,62 @@
     inflation: 2.5,
     medicalInflation: 1,
     taxable: 50000,
-    traditional: 200000,
-    roth: 50000,
+    // The RRSP / RRIF and TFSA balances per partner (one pooled balance each before V152; an old save is split in half).
+    rrspA: 100000,
+    rrspB: 100000,
+    tfsaA: 25000,
+    tfsaB: 25000,
+    // Contribution room now, this year's included (0: not entered), and the extra a year contributed from unused room.
+    rrspRoomA: 0,
+    rrspRoomB: 0,
+    rrspCatchUpA: 0,
+    rrspCatchUpB: 0,
+    // The share of a partner's own RRSP contributions paid into the other's account (a spousal RRSP).
+    spousalPctA: 0,
+    spousalPctB: 0,
+    // Paid into the partner's spousal RRSP in the two years before the plan (the three-year rule).
+    spousalPastA: 0,
+    spousalPastB: 0,
+    tfsaRoomA: 0,
+    tfsaRoomB: 0,
+    tfsaCatchUpA: 0,
+    tfsaCatchUpB: 0,
+    // Locked-in accounts (LIRA, LIF) per partner: the balance, the age the LIF starts to pay, the share unlocked once then, and the
+    // pension law they are under (every law uses the federal rule until its own table is read).
+    lockedA: 0,
+    lockedB: 0,
+    lockedStartAgeA: 65,
+    lockedStartAgeB: 65,
+    lockedUnlockPctA: 0,
+    lockedUnlockPctB: 0,
+    lockedLawA: 'federal',
+    lockedLawB: 'federal',
     cash: 50000,
     cashReserve: 30000,
     bondYears: 5,
     bondStart: 'build',
+    // The reserve's settings, as in the US planner; each default is what the planner did before it had them (V153).
+    bondSizing: 'gross',
+    bondCapPct: 0,
+    bondGlideYears: 0,
+    bondDrawdownPct: 0,
+    bondTradPct: 100, // the RRSP share of the reserve
+    bondBuyStart: 'retire',
+    bondBuyYears: 0,
+    // The share (whole percent) of each kind of account that is in bonds today: RRSP / RRIF, TFSA, non-registered.
+    bondNowTradPct: 0,
+    bondNowRothPct: 0,
+    bondNowTaxablePct: 0,
+    // When a year's withdrawals leave the accounts: 'mid' (through the year), 'start' or 'end'. New plans start on 'mid'; a plan saved
+    // without the key keeps 'end', so its results do not move.
+    withdrawalTiming: 'mid', // a plan saved without the key loads as 'end' (normalize-state.js)
     smoothWithdrawals: false,
+    // Which of the non-registered account and the RRSP is drawn first ('taxable' or 'rrsp'), and the income line RRSP draws stop at
+    // while other money lasts (draw-lines.js; 'none': no line). The defaults are the order the planner always had.
+    drawOrder: 'taxable',
+    drawLine: 'none',
+    // The yearly plan the optimizer applied (draw-plan.js), or null.
+    drawPlan: null,
     guardrailsEnabled: false,
     returnRate: 7,
     bondReturn: 4,
@@ -60,6 +109,21 @@
     oasStartAgeA: 65,
     oasMonthlyB: 762.5,
     oasStartAgeB: 65,
+    // A single person who is already widowed: their late spouse's monthly CPP at 65 (the CPP survivor's pension, the Allowance for the Survivor).
+    cppWidowed: false,
+    cppLateSpouseMonthly: 0,
+    // What the CPP and OAS amounts entered are: 'atClaim' the amount at the start age (used as it is), 'at65' the amount at 65 (the
+    // planner moves it to the start age). A new plan starts at 'at65' (V155); normalizeState gives a stored plan without the key 'atClaim'.
+    cppBenefitBasisA: 'at65',
+    cppBenefitBasisB: 'at65',
+    oasBenefitBasisA: 'at65',
+    oasBenefitBasisB: 'at65',
+    // The two what-ifs (parity roadmap PR 5): a cut to CPP and OAS, and a change to every federal bracket rate, each from January of
+    // its year on. 0 is today's law.
+    benefitCutPct: 0,
+    benefitCutYear: 2035,
+    fedRateChangePct: 0,
+    fedRateChangeYear: 2030,
     pensionCoverage: 'none',
     pensionYearlyA: 0,
     pensionStartAgeA: 67,
@@ -79,6 +143,9 @@
     survivorPartner: 'A',
     survivorDeathAge: 85,
     survivorSpendingPct: 75,
+    // The share of each partner's pension that goes on to the other after a modeled death (0: it stops).
+    pensionSurvivorPctA: 0,
+    pensionSurvivorPctB: 0,
     meltdownEnabled: false,
     meltdownStartAge: 60,
     meltdownEndAge: 70,
@@ -101,6 +168,8 @@
     extraExpenses: [],
     lumpExpenses: [],
     children: [],
+    incomeChanges: [],
+    otherAssets: [],
     dismissedEstimates: [],
     guidanceGoals: [],
     dismissedUnusualAssumptions: [],

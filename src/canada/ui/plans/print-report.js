@@ -1,7 +1,15 @@
 // Builds the printable report
 
+import { isWidowed } from '../../core/income/cpp-oas.js';
+import { continuedPensionRows } from '../../../shared/core/income/pension-income.js';
+import { benefitCutText } from '../../core/inputs/benefit-cut.js';
+import { fedRateChangeText } from '../../../shared/core/inputs/fed-rate-change.js';
+import { lockedTotal } from '../../core/accounts/locked-in.js';
+import { drawOrderText, drawPlanPhases, rrspDrawnFirst } from '../../core/withdrawals/draw-plan.js';
+import { rrspTotal, tfsaTotal } from '../../core/accounts/partner-accounts.js';
 import { afterTaxEstate } from '../../core/analysis/estate.js';
 import { storeContext } from '../../core/projection/store-context.js';
+import { otherAssetReportRows } from '../../../shared/core/inputs/asset-rows.js';
 import { escapeHtml, money } from '../../../shared/core/format/numbers.js';
 import { currentMarketScenarioText } from '../../../shared/ui/results/market-scenario-banner.js';
 import { movePreview } from '../../../shared/ui/plans/move-preview-snapshot.js';
@@ -11,30 +19,46 @@ import { retirementDay } from '../../../shared/core/projection/retirement-row.js
 import { pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { balanceValue, displayValue } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
-import { getBondYears } from '../../../shared/core/projection/year-factors.js';
+import { getBondCapPct, getBondDrawdownPct, getBondGlideYears, getBondYears } from '../../../shared/core/projection/year-factors.js';
 import { fundedPercent, nestEggs } from '../../../shared/core/analysis/nest-egg.js';
 import { nestEggBasis, nestEggShown } from '../../../shared/ui/results/nest-egg-tiles.js';
 import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-flow-table.js';
 
-  // Today's balances, as entered, one key-value row each: each account that holds money (household totals; the engine pools
-  // RRSP and TFSA).
+  // Today's balances, as entered, one key-value row each: each account that holds money.
   function currentBalances() {
     const items = [
       ['Non-registered', state.taxable],
-      ['RRSP', state.traditional],
-      ['TFSA', state.roth],
+      ...(state.singlePerson
+        ? [['RRSP', state.rrspA], ['Locked-in (LIRA, LIF)', state.lockedA], ['TFSA', state.tfsaA]]
+        : [['RRSP, Partner A', state.rrspA], ['RRSP, Partner B', state.rrspB], ['Locked-in (LIRA, LIF), Partner A', state.lockedA], ['Locked-in (LIRA, LIF), Partner B', state.lockedB], ['TFSA, Partner A', state.tfsaA], ['TFSA, Partner B', state.tfsaB]]),
       ['FHSA', state.fhsa],
       ['Cash / HYSA', state.cash],
     ];
     const held = items.filter(([, v]) => v > 0).map(([k, v]) => [`Balance today: ${k}`, money(v)]);
+    for (const p of state.singlePerson ? ['A'] : ['A', 'B'])
+      if (state['locked' + p] > 0) held.push([`LIF start${state.singlePerson ? '' : `, Partner ${p}`}`, `Age ${state['lockedStartAge' + p]}, ${state['lockedUnlockPct' + p]}% unlocked once`]);
     return held.length ? held : [['Balances today', 'None entered']];
+  }
+  // Which CPP and OAS amounts are the amounts at 65, moved to the start age (none while every amount is paid as entered).
+  function benefitBasisRows() {
+    const rows = [];
+    for (const [key, name] of [['cppBenefitBasis', 'CPP'], ['oasBenefitBasis', 'OAS']]) {
+      const who = ['A', 'B'].filter((p) => state[key + p] === 'at65' && !(p === 'B' && state.singlePerson));
+      if (who.length) rows.push([`${name} amount${state.singlePerson || who.length === 2 ? '' : ` (Partner ${who[0]})`}`, 'At 65, adjusted for the start age']);
+    }
+    return rows;
+  }
+  // A widowed person's late spouse, or a couple's pensions that go on after the modeled death.
+  function survivorRows() {
+    if (!state.singlePerson) return continuedPensionRows(state);
+    return isWidowed(state) ? [["Late spouse's CPP at 65", `${money(state.cppLateSpouseMonthly)} a month`]] : [];
   }
   export function buildPrintReport() {
     const sim = simulate(),
       retirement = retirementDay(sim.rows, sim.retirementYear),
       investments = investmentsEnd(sim, state),
       end = sim.rows.at(-1),
-      currentInvestable = state.taxable + state.traditional + state.roth + state.cash + state.fhsa,
+      currentInvestable = state.taxable + rrspTotal(state) + lockedTotal(state) + tfsaTotal(state) + state.cash + state.fhsa,
       eggs = nestEggs(storeContext(), sim),
       tenureLabels = { own: 'Own', rent: 'Rent', rentThenBuy: 'Rent, then buy' },
       provinceSelect = document.getElementById('province'),
@@ -93,12 +117,27 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       ['Annual household spending', money(state.spending)],
       ...currentBalances(),
       ['Housing', tenureLabels[state.tenure] || state.tenure],
+      ...otherAssetReportRows(),
       ['Province', provinceLabel],
+      ...(benefitCutText(state) ? [['CPP and OAS cut', benefitCutText(state)]] : []),
+      ...(fedRateChangeText(state) ? [['Federal rate change', fedRateChangeText(state)]] : []),
       ['Stock return assumption', `${state.returnRate}%`],
       ['Bond return assumption', `${state.bondReturn}%`],
       ['HYSA / cash rate assumption', `${state.hysaRate}%`],
       ['Inflation assumption', `${state.inflation}%`],
       ['Bond reserve', `${getBondYears(state)} years of expenses`],
+      ...(rrspDrawnFirst(state) || state.drawLine !== 'none' ? [['Withdrawal order', drawOrderText(state)]] : []),
+      ...(state.drawPlan ? [['Applied plan', drawPlanPhases(state.drawPlan.years, state).map((p) => `${p.from === p.to ? p.from : `${p.from}-${p.to}`}: ${p.text}`).join('. ')]] : []),
+      ...(getBondYears(state) > 0 && state.bondSizing === 'net' ? [['Bonds sized on', 'Expenses less CPP, OAS and pensions']] : []),
+      ...(getBondYears(state) > 0 && getBondCapPct(state) > 0 ? [['Bond cap', `${getBondCapPct(state)}% of savings`]] : []),
+      ...(getBondYears(state) > 0 && getBondGlideYears(state) > 0 ? [['Bonds moved to stocks over', `${getBondGlideYears(state)} years`]] : []),
+      ...(getBondDrawdownPct(state) > 0 ? [['Down market', `Stocks more than ${getBondDrawdownPct(state)}% below their peak (after inflation)`]] : []),
+      ...(!state.singlePerson ? ['A', 'B'].filter((p) => state['spousalPct' + p] > 0).map((p) => [`Partner ${p}'s spousal RRSP share`, `${state['spousalPct' + p]}% of the contributions`]) : []),
+      ...(!state.singlePerson ? ['A', 'B'].filter((p) => state['spousalPast' + p] > 0).map((p) => [`Partner ${p} spousal RRSP, last 2 years`, money(state['spousalPast' + p])]) : []),
+      ...(state.children.some((c) => c.respBalance > 0 || c.respYearly > 0) ? [['RESPs', state.children.map((c, i) => [c, i]).filter(([c]) => c.respBalance > 0 || c.respYearly > 0).map(([c, i]) => `child ${i + 1}: ${money(c.respBalance || 0)} today, ${money(c.respYearly || 0)} a year`).join('; ')]] : []),
+      ['Withdrawal timing', state.withdrawalTiming === 'mid' ? 'Through the year' : state.withdrawalTiming === 'end' ? 'End of year' : 'Start of year'],
+      ...benefitBasisRows(),
+      ...survivorRows(),
     ]);
     const chartCanvas = document.getElementById('chart');
     let chartImg = '';
@@ -107,15 +146,16 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
     } catch (e) {
       chartImg = '';
     }
+    const withAssets = state.otherAssets.length > 0;
     const projRows = sim.rows
       .map(
         (r) =>
-          `<tr><td>${r.age}${state.singlePerson ? '' : ` / ${r.ageB}`}</td><td>${money(displayValue(r.grossIncome, r.year, r.cumFactor))}</td><td>${money(displayValue(r.expenses, r.year, r.cumFactor))}</td><td>${money(displayValue(r.tax, r.year, r.cumFactor))}</td><td>${money(displayValue(r.benefits || 0, r.year, r.cumFactor))}</td><td>${money(balanceValue(r.taxable, r))}</td><td>${money(balanceValue(r.bonds, r))}</td><td>${money(balanceValue(r.traditional, r))}</td><td>${money(balanceValue(r.roth, r))}</td><td>${money(balanceValue(r.cash, r))}</td><td>${money(balanceValue(r.homeEquity, r))}</td><td>${money(balanceValue(r.total, r))}</td></tr>`,
+          `<tr><td>${r.age}${state.singlePerson ? '' : ` / ${r.ageB}`}</td><td>${money(displayValue(r.grossIncome, r.year, r.cumFactor))}</td><td>${money(displayValue(r.expenses, r.year, r.cumFactor))}</td><td>${money(displayValue(r.tax, r.year, r.cumFactor))}</td><td>${money(displayValue(r.benefits || 0, r.year, r.cumFactor))}</td><td>${money(balanceValue(r.taxable, r))}</td><td>${money(balanceValue(r.bonds, r))}</td><td>${money(balanceValue(r.traditional, r))}</td><td>${money(balanceValue(r.roth, r))}</td><td>${money(balanceValue(r.cash, r))}</td><td>${money(balanceValue(r.homeEquity, r))}</td>${withAssets ? `<td>${money(balanceValue(r.otherAssets ?? 0, r))}</td>` : ''}<td>${money(balanceValue(r.total, r))}</td></tr>`,
       )
       .join('');
     const msText = currentMarketScenarioText();
     document.getElementById('printReport').innerHTML = `
-      <h1>FIRE Planner — Report</h1>
+      <h1>Outlast: plan report</h1>
       <p class="pr-meta">Generated ${genDate} · Values shown in ${mode === 'real' ? "inflation-adjusted 2026 dollars" : "future nominal dollars"} · Planning estimate only — not tax, investment, or legal advice.</p>
       ${msText === null ? '' : `<p class="pr-meta">Market scenario on: ${escapeHtml(msText)}. Every number below assumes it, in today's dollars on the scenario's own inflation.</p>`}
       ${movePreview === null ? '' : `<p class="pr-meta">Previewing a change: ${escapeHtml(movePreview.label)}. Not saved.</p>`}
@@ -126,7 +166,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       <h2>Projected total assets</h2>
       ${chartImg}
       <h2>Year-by-year projection</h2>
-      <table class="pr-proj"><thead><tr><th>Age${state.singlePerson ? '' : ' (A / B)'}</th><th>Income</th><th>Expenses</th><th>Taxes</th><th>Benefits</th><th>Taxable</th><th>Bonds</th><th>RRSP</th><th>TFSA</th><th>Cash</th><th>Home equity</th><th>Net assets</th></tr></thead><tbody>${projRows}</tbody></table>
+      <table class="pr-proj"><thead><tr><th>Age${state.singlePerson ? '' : ' (A / B)'}</th><th>Income</th><th>Expenses</th><th>Taxes</th><th>Benefits</th><th>Taxable</th><th>Bonds</th><th>RRSP</th><th>TFSA</th><th>Cash</th><th>Home equity</th>${withAssets ? '<th>Other assets</th>' : ''}<th>Net assets</th></tr></thead><tbody>${projRows}</tbody></table>
       <h2>Year-by-year cash flow</h2>
       ${cashFlowTableHtml(sim.rows)}
       <p class="pr-disclaimer">"Income" is income before deductions: wages after retirement contributions, CPP, OAS, pension, RRSP/RRIF withdrawals, any RRSP meltdown, and realized non-registered gains; no deduction is taken. "Expenses" is household spending plus healthcare, long-term care, housing, and any other loan payments; "Taxes" is estimated federal/provincial income tax plus CPP contributions. This tool was built with AI assistance (Claude) and may contain mistakes; verify all figures independently before making financial decisions. Federal/provincial tax parameters, RRSP/TFSA/FHSA limits, CPP/OAS amounts, and RRIF minimum withdrawal factors are 2026 planning estimates and held constant in real terms. "Benefits" are the income-tested payments (GIS, Allowance, child benefits, groceries benefit and provincial benefits) estimated on the same year's income. "Cash flow" shows where each year's money came from and where it went (money in equals money out, apart from rounding); the RRSP meltdown moves money between accounts, so it is on neither side. Lifetime taxes is the sum of the projection's taxes, before the income-tested benefits and without the OAS recovery tax.</p>

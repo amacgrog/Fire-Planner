@@ -68,7 +68,7 @@ async function checkMouse(browser, file) {
   await settle(page);
   let m = await box(page, '#mainChartCard');
   const mark = await drag(page, '#timelineTableCard .card-grip', m.x + m.w * 0.85, m.y + m.h / 2, { look: () => box(page, '.card-drop-mark') });
-  ok('the mark shows the right half of the chart', Math.abs(mark.x + mark.w - (m.x + m.w)) <= 1 && Math.abs(mark.w - (m.w - 18) / 2) <= 1 && Math.abs(mark.h - m.h) <= 1, { mark, m });
+  ok('the mark shows the right half of the chart', Math.abs(mark.x + mark.w - (m.x + m.w)) <= 1 && Math.abs(mark.w - (m.w - 22) / 2) <= 1 && Math.abs(mark.h - m.h) <= 1, { mark, m });
   ok('dropped at the side of a full card: the two side by side', same(await stacks(page), [['1 / span 1: mainChartCard', '2 / span 1: timelineTableCard']]), await stacks(page));
   const a = await box(page, '#mainChartCard'),
     b = await box(page, '#timelineTableCard');

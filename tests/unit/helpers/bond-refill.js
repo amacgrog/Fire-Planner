@@ -191,7 +191,7 @@ export function bondRefillCases(isUS, c) {
     const baseState = JSON.parse(JSON.stringify(st));
     const run = (patch) => {
       for (const k of Object.keys(st)) delete st[k];
-      Object.assign(st, JSON.parse(JSON.stringify(baseState)), isUS ? legacyToAccounts(patch, baseState) : patch);
+      Object.assign(st, JSON.parse(JSON.stringify(baseState)), legacyToAccounts(patch, baseState));
       const res = e.simulateHistorical(PATH);
       return res.rows.map((r) => ({ age: r.age, bonds: r.bonds, expenses: r.expenses, lump: r.lumpExpense, home: r.homeEquity, working: r.working }));
     };

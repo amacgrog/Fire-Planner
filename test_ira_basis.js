@@ -1,6 +1,7 @@
 // Traditional IRA basis slider (US, IRA deduction PR 2): present for A, hidden for B in single-person mode, no horizontal scroll at 390x844,
 // the value reaches state, and moving A's slider changes the projection in the first year with a traditional draw (Task 6).
-// PR 3: the backdoor Roth box per partner shows only for a traditional IRA (B's also hides for a single person), and ticking it converts.
+// PR 3: the backdoor Roth box per partner shows for either IRA type (B's hides for a single person), and ticking it converts; the
+// line under a Roth IRA over the income limit says how much, and changes with the box.
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');
@@ -46,13 +47,13 @@ const path = require('path');
   assert(after[i].iraBasisRecovered > 0, 'the draw recovers basis (0 before): ' + after[i].iraBasisRecovered);
   assert(after[i].income < before[i].income, 'basis lowers the draw year\'s taxable income: ' + before[i].income + ' -> ' + after[i].income);
   assert.strictEqual((await page.locator('#tradIraBasisPctAOut').textContent()).trim(), '40%', 'output shows the percent');
-  // PR 3 (backdoor Roth): the box shows only while the partner's IRA contributions are traditional
+  // PR 3 (backdoor Roth): the box shows for either IRA type
   await page.evaluate(() => {
     const d = document.querySelector('#iraRothBtnA').closest('details');
     if (d) d.open = true;
   });
   await page.locator('#iraRothBtnA').click();
-  assert(await page.locator('#iraBackdoorAField').isHidden(), 'A backdoor row hidden while A\'s IRA is Roth');
+  assert(await page.locator('#iraBackdoorAField').isVisible(), 'A backdoor row visible while A\'s IRA is Roth');
   assert(await page.locator('#iraBackdoorBField').isVisible(), 'B backdoor row visible for a couple with a traditional IRA');
   await page.locator('#iraTraditionalBtnA').click();
   assert(await page.locator('#iraBackdoorAField').isVisible(), 'A backdoor row visible after Traditional');
@@ -75,6 +76,29 @@ const path = require('path');
   await page.evaluate(() => window.__test_flushRender());
   const bd1 = await page.evaluate(() => window.fireProjectionRows[0].backdoor);
   assert(bd1 > 0, 'ticking A\'s box converts the nondeductible part: ' + bd1);
+  // the Roth IRA income limit: no line under a traditional IRA or under the limit; over it, the line, then the box
+  const lineA = page.locator('#rothIraLimitNoteA');
+  assert(await lineA.isHidden(), 'no limit line for a traditional IRA');
+  await page.locator('#iraBackdoorA').uncheck();
+  await page.locator('#iraRothBtnA').click();
+  const setPay = (v) => page.evaluate((x) => {
+    const el = document.getElementById('incomeA');
+    el.value = x;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    window.__test_flushRender();
+  }, v);
+  await setPay('40000');
+  assert(await lineA.isHidden(), 'no limit line under the limit');
+  await setPay('300000');
+  const overRow = await page.evaluate(() => { const r = window.fireProjectionRows[0]; return { over: r.rothIraOverA, roth: r.contribRoth, via: r.rothIraViaA }; });
+  assert(overRow.over > 0 && overRow.via === 0, 'over the limit, nothing through the backdoor: ' + JSON.stringify(overRow));
+  assert(/^Income over the Roth IRA limit in \d+ years, ages 58 to \d+\. \$8,600 in the first of them can't go in and stays in your ordinary savings\./.test(await lineA.textContent()), await lineA.textContent());
+  assert(await page.locator('#rothIraLimitNoteB').isHidden(), 'no line for B, whose IRA is traditional');
+  await page.locator('#iraBackdoorA').check();
+  await page.evaluate(() => window.__test_flushRender());
+  assert.strictEqual(await page.evaluate(() => window.fireProjectionRows[0].rothIraViaA), 8600, 'the box sends it through the backdoor');
+  assert(/goes in through the backdoor; none of it is taxed\.$/.test(await lineA.textContent()), await lineA.textContent());
   await page.check('#singlePerson', { force: true }).catch(() => {});
   await page.evaluate(() => {
     const el = document.getElementById('singlePerson');
@@ -85,6 +109,7 @@ const path = require('path');
   assert(await page.locator('#tradIraBasisPctA').isVisible(), 'A slider still visible');
   assert(await page.locator('#iraBackdoorBField').isHidden(), 'B backdoor row hidden for a single person');
   assert(await page.locator('#iraBackdoorAField').isVisible(), 'A backdoor row still visible');
+  assert(await lineA.isVisible(), 'the line shows at phone width');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   assert.strictEqual(overflow, false, 'no horizontal scroll at 390x844');
   assert.deepStrictEqual(errors, [], 'no page errors');

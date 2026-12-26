@@ -25,7 +25,7 @@ const path = require('path');
     const res = {};
     for (const province of ['on', 'bc', 'qc']) {
       const saved = JSON.parse(JSON.stringify(st));
-      Object.assign(st, { province, singlePerson: true, ageA: 40, retireAgeA: 65, incomeA: 60000, inflation: 0, incomeGrowth: 0, taxable: 0, traditional: 0, roth: 0, bondYears: 0, cash: 50000, hysaRate: 0, dividendYield: 0, healthPremiumA: 0 });
+      Object.assign(st, { province, singlePerson: true, ageA: 40, retireAgeA: 65, incomeA: 60000, inflation: 0, incomeGrowth: 0, taxable: 0, rrspA: 0, tfsaA: 0, bondYears: 0, cash: 50000, hysaRate: 0, dividendYield: 0, healthPremiumA: 0 });
       const row = window.__test_simulate().rows[0];
       for (const k of Object.keys(saved)) st[k] = saved[k];
       Object.assign(st, { province });
@@ -42,7 +42,7 @@ const path = require('path');
       const R = t.PROVINCE_RULES.sk;
       const run = () => {
         const saved = JSON.parse(JSON.stringify(st));
-        Object.assign(st, { province: 'sk', singlePerson: true, ageA: 40, retireAgeA: 65, incomeA: 90000, inflation: 0, incomeGrowth: 0, taxable: 0, traditional: 0, roth: 0, bondYears: 0, cash: 300000, hysaRate: 0, dividendYield: 0, healthPremiumA: 0, tenure: 'rentThenBuy', buyAge: 43, buyCash: true });
+        Object.assign(st, { province: 'sk', singlePerson: true, ageA: 40, retireAgeA: 65, incomeA: 90000, inflation: 0, incomeGrowth: 0, taxable: 0, rrspA: 0, tfsaA: 0, bondYears: 0, cash: 300000, hysaRate: 0, dividendYield: 0, healthPremiumA: 0, tenure: 'rentThenBuy', buyAge: 43, buyCash: true });
         const rows = window.__test_simulate().rows;
         for (const k of Object.keys(saved)) st[k] = saved[k];
         return rows;

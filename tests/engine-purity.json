@@ -19,6 +19,15 @@
     "canada": []
   },
   "mutables": {
+    "src/canada/core/accounts/locked-in.js": {
+      "LIF_MAX": "constant"
+    },
+    "src/canada/core/accounts/partner-accounts.js": {
+      "ROOM_OUT": "scratch"
+    },
+    "src/canada/core/accounts/resp.js": {
+      "RESP": "constant"
+    },
     "src/canada/core/analysis/move-levers.js": {
       "MOVE_LEVERS": "constant"
     },
@@ -28,6 +37,9 @@
     "src/canada/core/benefits/benefits.js": {
       "BEN_NO_EXIT": "constant",
       "BEN": "scratch"
+    },
+    "src/canada/core/income/cpp-oas.js": {
+      "CPP_SURVIVOR": "constant"
     },
     "src/canada/core/income/pre-start.js": {
       "NO_INV": "constant"
@@ -39,6 +51,10 @@
       "STANDARD_MODE": "constant",
       "BUCKET_MODE": "constant",
       "SURPLUS_OUT": "scratch"
+    },
+    "src/canada/core/tax/amt.js": {
+      "AMT_PROVINCE_RATE": "constant",
+      "AMT_OUT": "scratch"
     },
     "src/canada/core/tax/province-rules.js": {
       "PROVINCE_RULES": "constant",
@@ -59,7 +75,8 @@
       "TAXABLE_BASIS_KEY": "constant"
     },
     "src/shared/core/analysis/scenario-helpers.js": {
-      "overlayColors": "constant"
+      "overlayColors": "constant",
+      "overlayColorsDark": "constant"
     },
     "src/shared/core/analysis/field-impact.js": {
       "IMPACT_RULES": "constant"
@@ -166,7 +183,8 @@
       "INH_CTX": "scratch"
     },
     "src/us/core/income/ira-deduction.js": {
-      "IRA_PHASEOUT": "constant"
+      "IRA_PHASEOUT": "constant",
+      "ROTH_IRA_PHASEOUT": "constant"
     },
     "src/us/core/income/pre-start.js": {
       "NO_INV": "constant"
@@ -174,7 +192,7 @@
     "src/us/core/income/social-security.js": {
       "SS_EARNINGS_TEST_2026": "constant"
     },
-    "src/us/core/income/streams-and-lumps.js": {
+    "src/shared/core/income/streams-and-lumps.js": {
       "STREAM_OUT": "scratch",
       "LUMP_OUT": "scratch",
       "STREAM_CTX": "scratch",
@@ -197,7 +215,21 @@
       "CONV_RUNS": "constant",
       "ORDER_RUNS": "constant"
     },
-    "src/us/core/optimizer/history-rank.js": {
+    "src/canada/core/optimizer/claim-search.js": {
+      "CLAIM_END_AGES": "constant",
+      "KEYS": "constant",
+      "MIN_AGE": "constant"
+    },
+    "src/canada/core/optimizer/plan-search.js": {
+      "PLAN_RUNS": "constant",
+      "RESERVE_SHAPES": "constant"
+    },
+    "src/canada/core/withdrawals/draw-lines.js": {
+      "DRAW_LINES": "constant",
+      "DRAW_LINE_IDS": "constant",
+      "DRAW_ORDERS": "constant"
+    },
+    "src/shared/core/analysis/history-rank.js": {
       "HISTORY_RANKINGS": "constant"
     },
     "src/us/core/optimizer/history-search.js": {
@@ -220,6 +252,9 @@
     "src/us/core/projection/engine-state.js": {
       "magiStats": "counter",
       "planStats": "counter"
+    },
+    "src/shared/core/withdrawals/timing-loss.js": {
+      "LOSS_ORDER": "constant"
     },
     "src/us/core/projection/balances.js": {
       "TIMING_SLOTS": "scratch"

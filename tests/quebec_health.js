@@ -61,7 +61,7 @@ const near = (a, b, tol, msg) => assert(Math.abs(a - b) <= tol, `${msg}: expecte
     // (no medical credit: the premium is under the 3% floor).
     {
       const saved = JSON.parse(JSON.stringify(st));
-      Object.assign(st, { province: 'qc', singlePerson: true, ageA: 70, retireAgeA: 65, lifeExpectancyA: 80, incomeA: 0, inflation: 0, taxable: 0, traditional: 0, roth: 400000, cash: 50000, bondYears: 0, hysaRate: 0, dividendYield: 0, healthcare: 0, ltcEnabled: false, pensionCoverage: 'a', pensionYearlyA: 60000, pensionStartAgeA: 65, cppMonthlyA: 0, oasMonthlyA: 0, spending: 40000 });
+      Object.assign(st, { province: 'qc', singlePerson: true, ageA: 70, retireAgeA: 65, lifeExpectancyA: 80, incomeA: 0, inflation: 0, taxable: 0, rrspA: 0, tfsaA: 400000, cash: 50000, bondYears: 0, hysaRate: 0, dividendYield: 0, healthcare: 0, ltcEnabled: false, pensionCoverage: 'a', pensionYearlyA: 60000, pensionStartAgeA: 65, cppMonthlyA: 0, oasMonthlyA: 0, spending: 40000 });
       const row = window.__test_simulate().rows[0];
       for (const key of Object.keys(saved)) st[key] = saved[key];
       st.province = 'qc';

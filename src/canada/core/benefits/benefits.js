@@ -1,5 +1,6 @@
 // Evaluates Canada income-tested benefits (GIS, CCB, provincial) for a tax profile
 
+import { extraDrawA } from '../accounts/partner-accounts.js';
 import { BENEFIT_RULES } from './benefit-rules.js';
 import { NO_DEPENDENTS } from '../../../shared/core/inputs/lists.js';
 import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js';
@@ -70,11 +71,12 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     const couple = !profile.singlePerson,
       f = taxIndexFactor(ctx, profile.year),
       trad = traditionalExtra || 0,
-      g = gains || 0;
-    // Family net income: each return's income plus half the extra RRSP draw and a quarter of the gains (50 percent
+      g = gains || 0,
+      tradA = couple ? extraDrawA(profile, trad) : trad;
+    // Family net income: each return's income plus its partner's part of the extra RRSP draw and a quarter of the gains (50 percent
     // inclusion, split evenly), as taxFor does for Quebec's family income.
-    const incA = Math.max(0, profile.otherA + (couple ? trad / 2 + g / 4 : trad + g * 0.5)),
-      incB = couple ? Math.max(0, profile.otherB + trad / 2 + g / 4) : 0,
+    const incA = Math.max(0, profile.otherA + (couple ? tradA + g / 4 : trad + g * 0.5)),
+      incB = couple ? Math.max(0, profile.otherB + (trad - tradA) + g / 4) : 0,
       fam = incA + incB;
     // Hot path: with no children, a family income above 125,000 (indexed) receives nothing from any program here (the
     // largest cutoff is the Ontario credit for a senior couple, nil at about 118,000; tests/benefits.js pins the boundary).

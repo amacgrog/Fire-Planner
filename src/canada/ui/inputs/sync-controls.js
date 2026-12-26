@@ -4,10 +4,11 @@ import { FIELDS } from '../../core/inputs/fields.js';
 import { isDomWired } from '../../../shared/core/inputs/dyn-fields.js';
 import { state } from '../../../shared/core/store.js';
 import { syncFieldOut, syncFieldDom } from '../../../shared/ui/inputs/field-dom-sync.js';
-import { renderLoanFields } from '../../../shared/ui/inputs/dynamic-lists.js';
+import { dynApplyVisibility, renderDynList, renderLoanFields } from '../../../shared/ui/inputs/dynamic-lists.js';
 import { parseMoney } from '../../../shared/core/format/money-text.js';
 import { refreshMoneyPreviews } from '../../../shared/ui/inputs/money-format.js';
 import { syncWizardMirrors } from '../../../shared/ui/wizard.js';
+import { FED_RATE_PRESET_PCT, FED_RATE_PRESET_YEAR } from '../../../shared/core/inputs/fed-rate-change.js';
 import { syncPlanStartInputs } from '../../../shared/ui/inputs/plan-start-inputs.js';
 
   export function syncControls() {
@@ -34,18 +35,53 @@ import { syncPlanStartInputs } from '../../../shared/ui/inputs/plan-start-inputs
     });
     FIELDS.filter((field) => isDomWired(field) && field.sync === 'controls').forEach(syncFieldDom);
     renderLoanFields();
+    renderDynList('otherAssets');
+    renderDynList('incomeChanges');
     document
       .querySelectorAll('[data-partner-b]')
       .forEach((el) => (el.hidden = !!state.singlePerson));
     document.getElementById('ageAHead').textContent = state.singlePerson ? 'Age' : 'A age';
     document.getElementById('ageAHead').title = state.singlePerson ? '' : "Partner A's age";
     document.getElementById('ageBHead').hidden = !!state.singlePerson;
+    // The rate preset's button removes any change (a negative one too).
+    const rateOn = state.fedRateChangePct !== 0;
+    document.getElementById('fedRateChangeBtn').textContent = rateOn ? 'Remove the rate change' : `Rates rise ${FED_RATE_PRESET_PCT}% from ${FED_RATE_PRESET_YEAR}`;
+    document.getElementById('fedRateChangeNote').textContent = rateOn
+      ? "Sets the change back to 0: today's federal rates"
+      : `Every federal rate ${FED_RATE_PRESET_PCT}% higher from ${FED_RATE_PRESET_YEAR}: a stress test, not a forecast`;
     document.getElementById('ltcLabelSuffix').textContent = state.singlePerson ? '' : ' (couple)';
+    dynApplyVisibility('incomeSources');
+    dynApplyVisibility('oneTimeIncome');
+    [
+      ['wtMidBtn', 'mid'],
+      ['wtStartBtn', 'start'],
+      ['wtEndBtn', 'end'],
+    ].forEach(([id, value]) => {
+      const active = state.withdrawalTiming === value;
+      document.getElementById(id).classList.toggle('active', active);
+      document.getElementById(id).setAttribute('aria-checked', active);
+    });
     [
       ['bondBuildBtn', 'build'],
       ['bondHeldBtn', 'held'],
     ].forEach(([id, value]) => {
       const active = state.bondStart === value;
+      document.getElementById(id).classList.toggle('active', active);
+      document.getElementById(id).setAttribute('aria-checked', active);
+    });
+    [
+      ['bondSizeGrossBtn', 'gross'],
+      ['bondSizeNetBtn', 'net'],
+    ].forEach(([id, value]) => {
+      const active = state.bondSizing === value;
+      document.getElementById(id).classList.toggle('active', active);
+      document.getElementById(id).setAttribute('aria-checked', active);
+    });
+    [
+      ['bondBuyRetireBtn', 'retire'],
+      ['bondBuyNowBtn', 'now'],
+    ].forEach(([id, value]) => {
+      const active = state.bondBuyStart === value;
       document.getElementById(id).classList.toggle('active', active);
       document.getElementById(id).setAttribute('aria-checked', active);
     });

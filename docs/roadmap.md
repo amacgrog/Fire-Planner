@@ -50,7 +50,7 @@ replaced by the input rail.
   shelf and Explore cover some of it); B7 "what changed" after an edit; B8's remaining part, a table behind every chart (the
   touch readout is done).
 - **Input rail PR 4**'s remaining part: expand a card in place (C5). Dragging, resizing and the one to three columns are done
-  (US V299 / Canada V145; `docs/architecture/inputs-and-ui.md`, "Columns, dragging and resizing").
+  (US V308 / Canada V163; `docs/architecture/inputs-and-ui.md`, "Columns, dragging and resizing").
 
 ### First-user feedback still open (`docs/superpowers/specs/2026-11-15-first-user-feedback-plan.md`)
 - **C1** the cash rate over time, **C5** flexible guardrails, **C4** the Social Security means test, in the owner's order.
@@ -79,7 +79,9 @@ Open, neither one planned:
 ### Batches still open (`docs/next-batches-plan.md`)
 - **E4** state relocation (US); **4A / 4B** Canada mixed withdrawals and the optimizer port; from **Batch 6**, the HSA account and
   the CPP / OAS claim-age basis. Batch 6's Social Security items are built, and **Batch 8** was replaced by the claiming card.
-- **Canada ports:** the bond reserve series ("Loose ends" below) and withdrawal timing (planned, on hold).
+- **Canada:** the bond reserve series, withdrawal timing, 4A / 4B and every other Canada gap now have one plan and order,
+  [docs/canada-parity-roadmap.md](canada-parity-roadmap.md) (owner, 2026-12-26). That one is built (V151 to V156); what comes next is in
+  [docs/canada-next-roadmap.md](canada-next-roadmap.md). It replaces the on-hold and backlog Canada items below.
 - The bond reserve follow-ups and the backlog items under "Loose ends" below are still open.
 
 ## Current plan (revised 2026-10-22; supersedes the Phase 3 and "After Phase 2" lists where they differ)
@@ -209,7 +211,7 @@ Withdrawal timing follow-ups (US shipped opt-in 2026-11-28, `docs/superpowers/sp
 the US default flipped from `end` to `mid` (follow-up A, 2026-11-28, V207, plan
 `docs/superpowers/plans/2026-11-28-withdrawal-timing-default-mid.md`). The Canada port is planned and reviewed, on hold for later
 (owner, 2026-11-28): `docs/superpowers/plans/2026-11-28-withdrawal-timing-canada.md` (default `'end'`, so Canada's results do not
-move). After it, flip Canada's default to `'mid'` in its own small PR; the US-only `'end'` pins that would then need a Canada pin:
+move). **Built in Canada V151** (parity roadmap PR 1). After it, flip Canada's default to `'mid'` in its own small PR; the US-only `'end'` pins that would then need a Canada pin:
 `tests/unit/shared/moves.test.js`, `tests/unit/shared/maintained-reserve.test.js`, `tests/helpers/plan-households.js`.
 
 Later, not scheduled: E5 (real assets), the Canada province move, and Monte Carlo in a Web Worker (the engine is

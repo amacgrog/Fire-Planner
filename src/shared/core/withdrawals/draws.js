@@ -89,7 +89,7 @@ import { solveNet, bisectNet, shortTopMayDip, NET_ROOT } from './net-solver.js';
     wd.taxableWithdrawn += d.taken;
     return d.net;
   }
-  // A draw on bondTaxable (US, the bridge reserve's counter inside it): the bridge's bonds go first, so the counter falls by
+  // A draw on bondTaxable, counted for the withdrawal timing (US: the bridge reserve's counter is inside it): the bridge's bonds go first, so the counter falls by
   // what the draw took, to 0 at the least. The key is written only when the counter was held, so a balance without a bridge is
   // untouched.
   export function takeBondTaxable(wd, amount) {

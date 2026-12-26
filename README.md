@@ -1,7 +1,7 @@
-# FIRE Planner
+# Outlast
 
-Offline, single-file retirement projection tools (FIRE: Financial Independence, Retire Early) for a couple or a
-single person, one for the US and one for Canada. Each runs entirely in the browser: no server, no account, no
+Offline, single-file retirement projection tools for a couple or a single person, whether you are retiring early
+(FIRE: Financial Independence, Retire Early) or at the usual age, one for the US and one for Canada. Each runs entirely in the browser: no server, no account, no
 network, and nothing leaves your device.
 
 The planners show projections from the assumptions you enter. They are planning estimates, not financial, tax or
@@ -18,8 +18,8 @@ npm ci
 npm run build
 ```
 
-`npm run build` writes `dist/Planner_US.html`, `dist/Planner_Canada.html` and a landing page, `dist/index.html`.
-Open any of them in a browser; each planner is one self-contained file. `npm run dev` rebuilds on every save.
+`npm run build` writes `dist/Planner_US.html`, `dist/Planner_Canada.html`, the help, `dist/Help.html`, and a landing page,
+`dist/index.html`. Open any of them in a browser; each is one self-contained file. Keep the help beside the planner so its Help links work. `npm run dev` rebuilds on every save.
 
 Your inputs autosave to the browser's local storage, per site or file location, so the hosted page and a local copy
 keep separate data; use scenario export and import to move a plan between copies.
@@ -59,8 +59,8 @@ keep separate data; use scenario export and import to move a plan between copies
   stays the start of the buy year's). The mortgage hints name the payoff month and year ("Paid off Oct 2049 (age 57)",
   "Mortgage starts Jul 2031 (age 40); paid off Jun 2061 (age 70)").
 - Pre- and post-retirement healthcare premiums, optional long-term-care costs, and medical inflation above CPI.
-- US: an Other assets list (property or vehicles): each owned now or bought at a Partner A age, with growth above inflation, depreciation and a yearly carrying cost, and then sold at an age or kept, each in a month you can pick. A property's gain over what was paid is a long-term capital gain on the owner's return in the sale year (a vehicle's sale is not taxed). The purchase is paid in cash or with a loan from Other loans (the loan then starts and ends with the asset). The value counts in net assets and the end value, apart from your investments, and shows in the table, the CSV, the print report, and the Sankey and cash-flow charts. A plan with no asset is unchanged.
-- Optional start and end months on income streams (both planners) and US income changes (V224 / V106): "Start month" and "End
+- An Other assets list (property or vehicles): each owned now or bought at a Partner A age, with growth above inflation, depreciation and a yearly carrying cost, and then sold at an age or kept, each in a month you can pick. A property's gain over what was paid is a long-term capital gain on the owner's return in the sale year (a vehicle's sale is not taxed). The purchase is paid in cash or with a loan from Other loans (the loan then starts and ends with the asset). In the Canada planner half of the gain is income, a spouse who inherits keeps the original cost, and a property still held at the last death is taxed in the after-tax estate. The value counts in net assets and the end value, apart from your investments, and shows in the table, the CSV, the print report, and the Sankey and cash-flow charts. A plan with no asset is unchanged.
+- Optional start and end months on income streams (both planners) and income changes (V224 / V106): "Start month" and "End
   month" refine the start and end ages, so a side income can run April to October or a raise start in September. Blank is the whole
   year. The months move pay and income only: an income change's employer health plan, Medicare and IRMAA appeal still follow whole ages
   (an Unemployed change starting in December drops the employer plan for that whole year), and unemployment benefits are paid from the
@@ -72,6 +72,15 @@ keep separate data; use scenario export and import to move a plan between copies
 - A bond reserve sized in years of expenses (loan payments included, a home purchase's cash left out), built before retirement and refilled after it (a new US plan starts with 4 years of expenses in bonds, moved to stocks over 5 years after retirement, spent first when stocks are 10% below their peak, and capped at 20% of savings; a saved plan keeps its own settings, and a plan saved before these defaults gets a one-time note above Retirement bonds offering them: Use the new defaults changes only the settings still at the old values, Keep mine dismisses it; Canada starts with 5 years). US: the "Move the bonds to stocks over (years)" setting (0-15; 0 holds the reserve for life) shrinks the reserve evenly to nothing after it is complete, with no tax. When the cap binds, the dashboard's bonds tile shows what the reserve holds once you retire (the capped amount) and its line says how much is built before retirement; the part above the cap moves to stocks at retirement. Its start choice (build or held)
   sits under its label, so both buttons stay inside the form on a phone.
 - The bond reserve can start held (opt-in): the balances you enter already include the bonds, with nothing sold and no tax, and the reserve is in bonds from the first year, so a crash in the first retired years falls on the stocks only. The default builds it from stocks over the years before retirement; US: a plan that retires this year instead buys its whole reserve on day one inside the traditional and Roth accounts (a swap, no tax), never by selling brokerage stocks, and says so. Because that reserve is held from day one for life, the main projection comes out a little lower than before for such a plan.
+- Canada (V153): the bond reserve takes the US planner's settings, each off or as before by default, so an earlier plan's results do not move: sized on full expenses or on expenses less CPP, OAS and pensions; capped at a share of your savings once you are retired and the reserve is complete; moved to stocks over a number of years; spent first only when stocks are a chosen percentage below their peak; split between the RRSP and the TFSA; bought before retirement or from now; and a slider per kind of account for the bonds you already own. A plan that retires this year still builds its reserve over its first retired years, and there is no bridge reserve: an RRSP has no early-withdrawal penalty.
+- Canada (V154): choose whether the RRSP or the non-registered account pays first, and an income where RRSP draws stop (the basic personal amount, where the age amount shrinks, where OAS recovery starts, or a bracket's top). A Plan optimizer card searches, age by age, for the order, the line and the RRSP meltdown that leave the most after-tax estate, or that do best over every historical start year; Apply stores the plan and Undo takes it back. The default order is unchanged. A fix with it: where a benefit starts or stops in a step, a withdrawal could raise more than the year needed and the rest was lost; it is now kept as cash.
+- Canada (V155): a card compares every CPP start age (60 to 70) with every OAS start age (65 to 70) for each partner, shows what each pair leaves after tax, and applies the best with one press. It needs the amounts entered at 65, which is now how a new plan starts; a saved plan keeps its amounts as typed. Two what-ifs, off by default: cut CPP and OAS by a percentage from a year on, and raise or lower every federal tax rate from a year on. Income tax and payroll contributions are checked against the worked examples in the CRA's 2026 payroll guides for Ontario, Alberta and Nova Scotia (yearly tax within 50 cents, the guides' own rounding); the check added Alberta's supplemental tax credit, which lowers tax for a household there with large credits (long-term care, for example). After a death, the deceased's CPP entered at 65 now counts as entered, instead of being raised or lowered for the start age the deceased had chosen.
+- Canada (V156): after a death, the survivor gets their own CPP plus the CPP survivor's pension by the CPP Act's own formula (60% of the late partner's amount at 65, or a flat amount plus 37.5% before the survivor is 65, less an offset for their own pension, up to the CPP maximum). It replaces keeping the larger of the two pensions, so a plan with a death modeled gets new results. Quebec uses the same rule for now.
+- Canada (V157): a single person who is already widowed can enter their late spouse's CPP at 65 and gets the CPP survivor's pension from the start of the plan, counted by the start-age card, and the Allowance for the Survivor from 60 to 64 when their income is low enough.
+- Canada (V161): a spousal RRSP (a share of one partner's contributions paid into the other's account, with the three-year rule on early withdrawals) and an RESP for each child: yearly contributions, the 20% federal grant with its catch-up and limits, and four years of payments during the studies.
+- Canada (V159): locked-in accounts (LIRA and LIF) for each partner: nothing before the start age, then between the RRIF minimum and the federal yearly maximum, with up to half unlocked once from 55. The provinces' own limits still use the federal rule. The timeline table and the CSV show the locked-in part.
+- A pension that pays a survivor (US V307 / Canada V157): under Survivor planning, the share of each partner's pension that goes on to the other after a modeled death (0, the default, stops it).
+- Canada (V158): fixes from a review of V151 to V156. The home buyers' amount goes to the partner with the higher income once the year's withdrawals are counted, so a couple with unequal RRSPs no longer loses it. With a yearly plan applied, the Meltdown optimizer and the RRSP question say that the plan already sets the meltdown. In a part first year whose benefits change after the withdrawals, the cash-flow chart and the bond reserve add up. A couple whose RRSP meltdowns end at the same income claims for a child on one return all year. The report and summaries describe the draw order as it is used, and out-of-range numbers are corrected in the box.
 - US: the retirement bond reserve can be sized on expenses less Social Security and pensions ("Size the bonds on": each reserve year is that year's spending less the benefits the plan pays, never below 0; a survivor's benefit after a death) and capped at a share of your investable savings from retirement on ("Cap the bonds at", 0-50%, excess to stocks with no tax). Net sizing is off by default (the reserve is sized on full expenses; the cap starts at 20% in a new plan; 0 sets no cap), the readout says when the reserve is capped or not needed at retirement, the printed report lists them when set, and under net sizing the "When to claim Social Security" card notes that each claiming age is run with its own net reserve.
 - US: a slider sets how much of the retirement bond reserve sits in traditional accounts and how much in Roth (default all traditional first, as before). It applies to the held reserve, the build before retirement and each refill; when the accounts cannot hold the share, a line under the slider says what the reserve held at retirement.
 - US: a "Bonds you own now" group of three sliders (traditional, Roth, brokerage: the share of each balance already in bonds) for a plan that builds its reserve. Owned bonds count as bonds from day one and are part of the balances entered; the rest is bought before retirement, or on day one inside the retirement accounts if you retire now. Brokerage bonds fill the bridge first, owned bonds above the reserve (its size in today's dollars) are counted as stocks (a line under the slider says how much), and each slider shows its dollars and years of your reserve. Hidden with the held start or with no reserve and no bridge. An optimizer plan applied before V239 still shows as current, but its run moved with these changes: re-optimize it.
@@ -156,27 +165,27 @@ keep separate data; use scenario export and import to move a plan between copies
   numbers" (the wizard) and "import a saved scenario"; the "Fill these in next" list appears after the first change.
 - While any of the example's numbers are left in your plan, a line under the verdict names them, with "Enter yours" and "They are right".
 - A guided setup wizard in four steps (the basics, your balances with the Roth basis in the US, your state or province with housing, Social Security or CPP and health costs, then "What are you trying to decide?", where the goals you tick turn on the matching feature and choose what the guidance card asks about first), with the named steps, the close button and Back / Next always in view, a field search, short field descriptions with info bubbles, and summaries on collapsed
-  sections. The inputs are in eleven sections, each an icon on a rail down the left edge: Profile, Timeline, Income, Spending,
-  Housing, Assets, Markets, Benefits, Strategy, Survivor and Scenarios (hover or focus an icon for its name and a line on
+  sections. The inputs are in eleven sections, each a name on a rail down the left edge: Profile, Timeline, Income, Spending,
+  Housing, Assets, Markets, Benefits, Strategy, Survivor and Scenarios (hover or focus one for a line on
   what each of its groups is set to). A click opens that section in a panel docked beside the results, one section at a
-  time; a rail item that holds a single group opens it, and one with nothing to show is left out (Survivor, for a single person). The × in the panel's header, a second click on the open icon or
+  time; a rail item that holds a single group opens it, and one with nothing to show is left out (Survivor, for a single person). The × in the panel's header, a second click on the open name or
   Ctrl+B (Cmd+B on a Mac) closes the panel, so the results take the full width; the open section, or that the panel is
   closed, is remembered in this browser. The search box in the panel finds a field in any section, and a link to a field
   (the review walk, a goal answer, a warning) opens its section. When a change that shows the Undo toast (Keep or a claiming Apply, for example; the plan optimizer's plain Apply writes only the stored plan, so it names none) touched
   a field in a section that is not on screen, the toast names the section ("Changed in Strategy."). On a phone the results are the first screen: a fixed "Edit inputs"
   button opens a grid of eleven tiles, one per section, a tile opens that section's screen, "‹ All sections" or the phone's back gesture
   returns to the grid, and a bar at the bottom of each section has Previous and Next (the neighbouring sections) with Results between
-  them; Results and the back gesture return to the top of the results. On a phone the verdict comes first: its word is larger and
-  in its colour, the retirement ages are in it ("Retire at 55 · 53"), and the status bar shows only once the verdict has
+  them; Results and the back gesture return to the top of the results. The verdict comes first, its word large and in its
+  colour, with three figures under it on the same sheet (what you have at retirement, the nest egg you need, how long it lasts); on a phone the status bar shows only once the verdict has
   scrolled away. The phone's top bar is one row: the title, Undo and a ⋯ menu that holds Get started, Light/Dark, the dollar view
   (real or future dollars), Print report, Export CSV and Reset. On a phone the goals are picked in a pop-up from "Goals ✎" above
   their answers, and each answer is one line until tapped. Beside "Edit inputs" an "Explore" button opens a grid of tiles:
   Goals (the goals pop-up), Fill these in next, and each result card (the tool cards, the scenario comparison and overlay,
   the timeline table), each of which opens that card alone on a screen of its own, scrollable, with "‹ Explore" at the top
-  (the back gesture works too); a dimmed tile says when its card shows, and a card hidden on the Layout list still has its tile (opening it there does not show it again on the dashboard). "Fill these in next" is one line ("Fill in next (23 of 47) ▾ · Review →"); a tap on it opens the list. The four
-  headline tiles sit two to a row, each a short name, its figure and at most "16% funded"; a tap on a tile shows its detail
-  (the full name, the sub lines and the withdrawal-rate box) in a row right under it. The chart's color key folds behind "Key"
-  (remembered in this browser), with the full-screen and pin buttons at the right. The chart's view buttons stay one row; its other
+  (the back gesture works too); a dimmed tile says when its card shows, and a card hidden on the Layout list still has its tile (opening it there does not show it again on the dashboard). "Fill these in next" is one line ("Fill in next (23 of 47) ▾ · Review →"); a tap on it opens the list. The three
+  headline figures sit side by side, each a short name, its figure and at most "16% funded"; a tap on a tile shows its detail
+  (the full name, the sub lines and the withdrawal-rate box) in a row right under them. The chart's color key folds behind "Key"
+  (remembered in this browser), with the full-screen and pin buttons at the right. The chart's views stay one row; at every width its other
   options (the comparison, log scale, the style, the x-axis) fold behind "Chart options", its subtitle is one line until tapped,
   and the plot uses the card's width. Each dashboard banner (the verdict, the moves, the goal answers, "Fill these in next",
   "Worth a second look") folds to its headline with the arrow in its corner, remembered in this browser; on a phone the goal
@@ -221,7 +230,12 @@ keep separate data; use scenario export and import to move a plan between copies
   list one field at a time; "Next →" confirms the field and moves on.
 - Results wait for a pause in the input: a dragged slider redraws once it is still for 150 ms, a typed number 400 ms
   after the last keystroke (at once on Enter, Tab or releasing the slider), so typing 120000 does not redraw per digit.
-- Light and dark mode, a mobile layout (the dashboard, with an "Edit inputs" button that opens the section grid and an "Explore" button beside it that opens the goals, the tools and the other result cards), and keyboard and screen-reader support.
+- Light and dark mode, a mobile layout (the dashboard, with an "Edit inputs" button that opens the section grid and an "Explore" button beside it that opens the goals, the tools and the other result cards), no Chrome password/card bar over the keyboard on Android, and keyboard and screen-reader support.
+- Help (US V303 / Canada V147): one offline file, `Help.html`, beside the planners, opened from the top bar, from each input
+  section and from the landing page. It explains every feature and input, has a page for each strategy with the planner's own example, a
+  glossary, every formula with worked examples (Canada's own section since V162: the RRSP meltdown, pension splitting, CPP and OAS
+  start ages, the draw order, locked-in money, and its tax, benefit and account formulas), the sources, what has been checked and what has not. It has a search and works on
+  a phone.
 - In-page MCP tools (`read_fire_projection`, `update_fire_assumptions`) for reading and changing the projection
   programmatically.
 
@@ -239,7 +253,8 @@ keep separate data; use scenario export and import to move a plan between copies
   Massachusetts tax contributions other states deduct (401(k), IRA or self-employed plans, by state); the planner charges that
   tax now and leaves the same dollars untaxed by the state when you withdraw them. Arkansas, Delaware, DC, Kentucky, Mississippi
   and Missouri let a couple work out each spouse's tax separately on one return, and the planner does so when it costs less;
-  Nebraska's tax is never more than the federal income tax.
+  Nebraska's tax is never more than the federal income tax. Delaware's $12,500 exclusion from 60 covers interest, dividends and
+  gains as well as pensions and withdrawals, for each spouse.
 - Standard or itemized deduction, the senior deduction, the Child Tax Credit and Credit for Other Dependents, the
   QBI deduction, payroll taxes including the Additional Medicare Tax, and self-employment tax.
 
@@ -251,17 +266,20 @@ keep separate data; use scenario export and import to move a plan between copies
   nondeductible part is still contributed and becomes after-tax basis.
 - Traditional IRA after-tax basis per partner (a slider for the share of today's balance, plus the nondeductible
   contributions): draws, RMDs, 72(t) payments and Roth conversions come out pro rata, partly tax-free (Form 8606).
-- A backdoor Roth box per partner ("Roll funds over the phase-out limit to Roth"): each year the nondeductible part of that
-  partner's traditional IRA contribution is converted to their Roth IRA, taxed pro rata on their whole traditional IRA.
+- The Roth IRA income limit (IRC 408A(c)(3), the 2026 ranges): the part of a Roth IRA contribution over it stays in ordinary
+  savings, and a line under the IRA type says how much, at which ages and where it goes.
+- A backdoor Roth box per partner ("Use a backdoor Roth over the income limits"), for either IRA type: each year the
+  nondeductible part of a traditional IRA contribution, or the part of a Roth one over the income limit, is converted to the Roth
+  IRA, taxed pro rata on that partner's whole traditional IRA and its after-tax basis (Form 8606).
 - Roth access rules (basis, five-year conversions, earnings), the 10% early-withdrawal penalty per account,
   Rule of 55 and 72(t) payments, and required minimum distributions.
-- Withdrawal timing, when money leaves the account (Market assumptions): "Through the year" (the default: each dollar spent misses
+- Withdrawal timing, when money leaves the account (Market assumptions; a Canadian plan saved before V160 keeps "End of year"): "Through the year" (the default: each dollar spent misses
   half a year of its account's return and each dollar saved or contributed earns it, within 0.05% of a monthly engine over 30
   years), "End of year" (the older convention: withdrawals come out after a full year of growth) or "Start of year" (a full year). Each bond bucket
   is priced at the bond return. The part of an RMD (or of an inherited IRA's scheduled draw) that pays for the year's spending is
   timed like any other withdrawal; the part reinvested, Roth conversions and one-time amounts are not, and the timing never
-  changes the year's tax.
-- Income changes (US): an age-based list of changes to a partner's pay (a raise, a pay cut, unpaid leave) or an "Unemployed" row with a weekly
+  changes the year's tax. When a withdrawal empties an account, the growth it missed comes out of the next account with money.
+- Income changes: an age-based list of changes to a partner's pay (a raise, a pay cut, unpaid leave) or an "Unemployed" row with a weekly
   benefit and weeks (up to the row's end month), paid from its start as ordinary income. Unemployed years drop the payroll premium and the job's employer
   health plan, so the marketplace (or Medicare from 65) applies unless an income stream's plan or the other partner's employer plan
   covers them; a self-employed partner can tick Unemployed too (profit stops; the benefit is whatever is entered, default 0). Where two overlap, the later start wins.
@@ -358,12 +376,17 @@ keep separate data; use scenario export and import to move a plan between copies
 
 - Federal tax and all 10 provinces (see `docs/province-tax-rules.md`), including the federal and provincial
   credits, the Ontario Health Premium and Quebec's abatement and health contributions.
-- RRSP, TFSA and FHSA accounts with contribution room, RRIF minimums from 71, and CPP or QPP and EI while working.
-- CPP (start 60–70) and OAS (start 65–70), with the OAS recovery tax.
+- RRSP and TFSA balances per partner, each taxed on its owner's return, with RRIF minimums from the owner's 71; an FHSA; CPP or QPP and EI while working.
+- RRSP and TFSA contribution room: the room you have now, unused room carried forward, and an optional catch-up amount a year. An employer match uses the same RRSP room.
+- Self-employment income (both halves of CPP or QPP, no EI), and the alternative minimum tax on a large gain, with its seven-year carryover.
+- CPP (start 60–70) and OAS (start 65–70), with the OAS recovery tax. Each amount is entered as paid at the start age, or as the
+  amount at 65, which the planner moves to the start age (V151).
+- Income streams by owner and kind (employment, or not from work), one-time income by tax treatment (tax-free, pay, ordinary income
+  or a capital gain), income changes with EI benefits, and other assets such as a cottage (V151).
 - Income-tested benefits: GIS and the Allowance, the Canada Child Benefit, the Groceries and Essentials Benefit,
   and provincial benefit programs (see `docs/benefits-rules.md`).
 - Pension income splitting between partners, solved for the lowest combined tax.
-- An RRSP meltdown ladder that fills a chosen bracket and moves the proceeds to the TFSA, with a bracket search card
+- An RRSP meltdown ladder that fills a chosen bracket and moves the proceeds to the TFSA while there is room (each partner from their own RRSP), with a bracket search card
   that shows the after-tax estate at each bracket.
 - An after-tax estate figure that includes the tax on the RRSP/RRIF, deemed gains and provincial probate fees.
 

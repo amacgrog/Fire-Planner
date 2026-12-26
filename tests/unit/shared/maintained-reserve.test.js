@@ -73,7 +73,7 @@ async function runner() {
   const baseState = JSON.parse(JSON.stringify(st));
   const load = (patch) => {
     for (const k of Object.keys(st)) delete st[k];
-    Object.assign(st, JSON.parse(JSON.stringify(baseState)), isUS ? legacyToAccounts(patch, baseState) : patch);
+    Object.assign(st, JSON.parse(JSON.stringify(baseState)), legacyToAccounts(patch, baseState));
   };
   const rowsOf = (res) => res.rows.map((r) => ({ age: r.age, bonds: r.bonds, target: (r.expenses - r.lumpExpense) * 4 }));
   const std = (patch) => (load(patch), rowsOf(e.simulateRaw()));
@@ -245,7 +245,7 @@ async function fullRunner() {
     isUS,
     std(patch) {
       for (const k of Object.keys(st)) delete st[k];
-      Object.assign(st, JSON.parse(JSON.stringify(baseState)), isUS ? legacyToAccounts(patch, baseState) : patch);
+      Object.assign(st, JSON.parse(JSON.stringify(baseState)), legacyToAccounts(patch, baseState));
       return e.simulateRaw().rows.map((r) => ({
         age: r.age, bonds: r.bonds, target: (r.expenses - r.lumpExpense) * 4, traditional: r.traditional, roth: r.roth,
         taxableWithdrawn: r.taxableWithdrawn, rothWithdrawn: r.rothWithdrawn || 0,

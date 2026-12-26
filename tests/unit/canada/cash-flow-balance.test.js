@@ -29,7 +29,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 606;
+const NEW_COUNT = 694;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -186,3 +186,19 @@ for (const [name, principal] of [['loanDeficit', 20000], ['loanSurplus', 250000]
     feature(name + ': the borrowed cash in the start year', r.loanCash > 0 && rows.filter((x) => x.loanCash > 0).length === 1);
     feature(name + (principal > 20000 ? ': a surplus year' : ': a drawing year'), principal > 20000 ? r.cashTopUp + r.reinvested > 0 : r.taxableWithdrawn + r.traditionalWithdrawn + r.rothWithdrawn + r.cashWithdrawn > 0);
   });
+
+// Parity roadmap PR 1: income changes and EI, a stream's owner and kind, taxable one-time income, other assets, withdrawal timing.
+for (const timing of ['end', 'mid']) it('life events (' + timing + ')', async () => {
+  const { rows } = await planned('life ' + timing, {
+    ...LISTS0, ageA: 50, ageB: 48, lifeExpectancyA: 88, lifeExpectancyB: 88, retireAgeA: 60, retireAgeB: 58, incomeA: 110000, incomeB: 70000,
+    rrspPctA: 20, tfsaPctA: 5, tenure: 'rent', withdrawalTiming: timing,
+    survivorEnabled: true, survivorPartner: 'A', survivorDeathAge: 72,
+    incomeChanges: [{ owner: 'A', unemployed: true, benefitWeekly: 700, weeks: 40, startAge: 53, endAge: 54, startMonth: 4 }, { owner: 'B', amount: 40000, startAge: 52, endAge: 57 }],
+    incomeSources: [{ name: 'Consulting', amount: 15000, startAge: 58, endAge: 75, owner: 'A', kind: 'wages' }, { amount: 9000, startAge: 50, endAge: 80, owner: 'B' }],
+    oneTimeIncome: [{ name: 'Shares', age: 56, amount: 90000, kind: 'gain', gainPct: 40, owner: 'B' }, { age: 57, amount: 20000, kind: 'ordinary' }],
+    otherAssets: [{ name: 'Cottage', type: 'property', buyAge: 52, price: 250000, carry: 4000, sell: 70, loan: 0 }, { type: 'vehicle', owned: true, price: 30000, sell: 55 }],
+    loans: [{ name: 'Cottage loan', principal: 150000, balance: 150000, rate: 5, term: 25, extra: 0, startAge: 52 }],
+  });
+  feature('life: EI, a taxable lump, an asset bought and sold', rows.some((r) => r.unemploymentBenefit > 0) && rows.some((r) => r.lumpGain > 0) && rows.some((r) => r.assetBuy > 0) && rows.some((r) => r.assetSale > 0));
+  feature('life: the timing', rows.some((r) => 'timingGrowth' in r) === (timing === 'mid'));
+});

@@ -256,7 +256,7 @@ async function surfaceChecks(browser, planner) {
       for (const k of Object.keys(state)) delete state[k];
       // The grid uses the old pooled retirement fields; a planner with per-partner accounts gets the equivalent.
       const toAccounts = eval('(' + convert + ')');
-      Object.assign(state, base, base.trad401kA !== undefined ? toAccounts(patch, base) : patch);
+      Object.assign(state, base, base.trad401kA !== undefined || base.rrspA !== undefined ? toAccounts(patch, base) : patch);
       // Re-render through the real input path, then open every collapsible card.
       document.getElementById('spending').dispatchEvent(new Event('input', { bubbles: true }));
       document.querySelectorAll('details').forEach((d) => (d.open = true));

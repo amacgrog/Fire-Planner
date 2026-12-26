@@ -33,9 +33,12 @@ read the topic file before touching its area.
 - `src/shared/` — code both planners import. `src/shared/core/` is DOM-free and importable in plain Node (the state modules
   `store.js` and `chart-prefs.js` at its top, every other module in a topic folder); `src/shared/ui/` holds the rest (DOM code and what it imports). `src/package.json`
   makes `src/` ES modules and defines the `#country/*` alias. Details: [module-system.md](docs/architecture/module-system.md).
-- `src/shared/styles/styles.css` and `src/shared/partials/*.html` — the stylesheet and the shared HTML partials. Edit them there:
+- `src/shared/styles/styles.css`, `src/shared/styles/fonts/` and `src/shared/partials/*.html` — the stylesheet, the two typefaces (inlined by the build) and the shared HTML partials. Edit them there:
   `scripts/build.js` reads them, and `assembleHtml` splices each partial in at the `<!-- @@include name -->` line of a shell.
-- `index.html` — a small landing page linking to both tools. It is the landing page *template*: the build copies it
+- `docs/help/` + `scripts/lib/help/` — the help's text (Markdown, worked examples, glossary, sources) and its generator; the build
+  writes `dist/Help.html`. A new input, control or result card needs a line on a help page (`tests/help_content.js` fails without
+  one). Details: [help.md](docs/architecture/help.md).
+- `index.html` — a small landing page linking to both tools and the help. It is the landing page *template*: the build copies it
   into `dist/`, where its relative links to the two planners resolve; at the repo root those links point at files that do not exist.
 - `tests/` — the Vitest unit tests (`tests/unit/`), the Playwright and plain-Node checks (`tests/*.js`), and the Playwright UI
   scripts at the repo root (`test_*.js`, CI: `npm run test:ui`); what each covers is in [test-inventory.md](docs/architecture/test-inventory.md).
@@ -109,7 +112,7 @@ One line each; the topic file named holds the background.
 - A new module-level mutable in an engine module is registered by kind in `tests/engine-purity.json` in the same commit. A memo is
   keyed on every input it reads, never cleared, and gives the very double the uncached path gives.
 - Hot paths (`taxFor`, the year loop, the per-year helpers) allocate nothing a year does not need. Module scratch objects
-  (`SOURCES_*`, `STREAM_OUT`, `LUMP_OUT`, `INH_OUT`, `SE_OUT`, `BEN`, `PAY`, `OAS_RECOVERY`, `PROV_TAX`, ...) are overwritten by the
+  (`SOURCES_*`, `STREAM_OUT`, `LUMP_OUT`, `INH_OUT`, `SE_OUT`, `ROOM_OUT`, `AMT_OUT`, `BEN`, `PAY`, `OAS_RECOVERY`, `PROV_TAX`, ...) are overwritten by the
   next call: read them right after the call that fills them, and keep nothing from them. `dependentsInYear` returns a shared frozen
   empty array: never mutate it; a profile without `dependents` has none.
 - No historical-only fork of the year loop: add a mode switch. A new per-year rule goes in the matching per-year helper, a shared
@@ -127,7 +130,7 @@ One line each; the topic file named holds the background.
 - A new run site of the normal projection goes through `runSourceFor` (`src/shared/core/projection/run-source.js`), or that run silently
   ignores a market scenario (`tests/unit/shared/run-source.test.js`; [market-scenarios.md](docs/architecture/market-scenarios.md)).
 - A US `refillBondReserve` call names `taxable`, and a US bucket options literal names `refillTaxable` (`!retireNowBuy` after retirement), or a retire-now Build plan silently sells brokerage stock for bonds (bond reserve Step 4, H11; `tests/refill_taxable.js`).
-- A US base-pay read goes through `basePayAt` (the year's month-weighted base pay) / `basePayWhole` (the yearly pick, for the yearly rules such as the IRMAA appeal) / `activeIncomeChange` (`src/us/core/income/income-changes.js`), never `inputs.incomeA` / `incomeB` directly. The input side stays direct: the field, the summary, the report, the wizard and the guidance read `state.incomeA` / `incomeB` themselves.
+- A base-pay read (both planners) goes through `basePayAt` (the year's month-weighted base pay) / `basePayWhole` (the yearly pick, for the yearly rules such as the IRMAA appeal) / `activeIncomeChange` (`src/shared/core/income/income-changes.js`), never `inputs.incomeA` / `incomeB` directly. The input side stays direct: the field, the summary, the report, the wizard and the guidance read `state.incomeA` / `incomeB` themselves.
 
 **MAGI iteration** ([magi-iteration.md](docs/architecture/magi-iteration.md)):
 
@@ -195,12 +198,12 @@ One line each; the topic file named holds the background.
   for that flush: `tests/ui_scripts.js` sets it in every root script's pages (`tests/helpers/hold-guidance.js`, preloaded) except
   its `HOLD_OFF` scripts (`test_guidance.js`, `test_guidance_answers.js`), so a held script that reads guidance without the flush
   reads it unmeasured. The US claiming card (`#claimingCard`) is a third job under the same hold: a test that reads it calls
-  `__test_flushClaimSearch()` after `__test_flushRender()`. The US rows can change
+  `__test_flushClaimSearch()` after `__test_flushRender()`. The Canada plan optimizer and start-age searches are held too (`__test_flushPlanSearch()`, `__test_flushCppClaiming()`). The US rows can change
   in the deferred pass too (the cliff plan's bracket search runs there: `searchPending()`), so a test that dispatches `input` and
   reads rows calls `__test_flushRender()` first. The one exception is a list row's `name` box (a `text` field): its `input` listener
   writes the state, the row header and the autosave without rendering, and its `change` renders only while `#sankeyCard` is open,
   because a name changes no number, seed or fingerprint (`withoutListNames`).
-- **One input section is displayed at a time** (the input rail; [inputs-and-ui.md](docs/architecture/inputs-and-ui.md), "The input rail and the docked panel"): a field outside the open section is not displayed, so a Playwright action on it waits its full 30 s timeout. The root scripts run with every section shown (`tests/helpers/show-all-sections.js`, preloaded by `tests/ui_scripts.js` except into its `SHOW_ALL_OFF` scripts; a single-script run needs `node -r ./tests/helpers/show-all-sections.js test_foo.js`), and a `tests/` Playwright script that acts on a sidebar field requires the helper at its top. A jump to a field goes through `revealField()` (`src/shared/ui/inputs/reveal-field.js`), never its own copy: it opens the field's section and every ancestor group and shows the phone's section screen. A link that shows a result card goes through `revealCard()` (`src/shared/ui/layout/card-layout.js`), never its own `open = true` and scroll. At 820 px and under, Get started, Light/Dark, Print, Export, Reset and the dollar view are inside the ⋯ menu (`#topbarMoreBtn` first) and the chart's secondary controls are folded behind `#chartOptionsBtn`, so a phone-width Playwright click on one opens them first; the tool shelf is not displayed (a closed shelf card is reached through Explore, `#exploreBtn`, or `__test_revealCard(id)`), and Layout is not shown on the phone.
+- **One input section is displayed at a time** (the input rail; [inputs-and-ui.md](docs/architecture/inputs-and-ui.md), "The input rail and the docked panel"): a field outside the open section is not displayed, so a Playwright action on it waits its full 30 s timeout. The root scripts run with every section shown (`tests/helpers/show-all-sections.js`, preloaded by `tests/ui_scripts.js` except into its `SHOW_ALL_OFF` scripts; a single-script run needs `node -r ./tests/helpers/show-all-sections.js test_foo.js`), and a `tests/` Playwright script that acts on a sidebar field requires the helper at its top. A jump to a field goes through `revealField()` (`src/shared/ui/inputs/reveal-field.js`), never its own copy: it opens the field's section and every ancestor group and shows the phone's section screen. A link that shows a result card goes through `revealCard()` (`src/shared/ui/layout/card-layout.js`), never its own `open = true` and scroll. At 820 px and under, Get started, Light/Dark, Print, Export, Reset and the dollar view are inside the ⋯ menu (`#topbarMoreBtn` first) and so a phone-width Playwright click on one opens it first; the chart's secondary controls are folded behind `#chartOptionsBtn` at every width (click it first); the tool shelf is not displayed (a closed shelf card is reached through Explore, `#exploreBtn`, or `__test_revealCard(id)`), and Layout is not shown on the phone.
 - **A result card's parent is `.content`, a `.card-col` or a `.tool-shelf`** (the dashboard's columns): never select `.content > .result-card`; only `placeCards()` moves a card ([inputs-and-ui.md](docs/architecture/inputs-and-ui.md), "Columns, dragging and resizing").
 - **A user's hide of a result card is the class `card-user-hidden`**, never the `hidden` attribute, which the renderers own (a conditional
   card's `hidden` follows its data). The card preferences (hide, pin, order, size) live under the `cards` member of the layout value
@@ -422,11 +425,14 @@ Read the one for the area you are touching. Each lists its related topics.
 - [self-employment.md](docs/architecture/self-employment.md) — self-employment tax, the Solo 401(k), 162(l), `self` streams (US, E1c).
 - [inherited-accounts.md](docs/architecture/inherited-accounts.md) — inherited IRAs and Roths: the ledger, the draws, state kinds, the last resort (US, E1e).
 - [lists.md](docs/architecture/lists.md) — the add-as-you-go lists, income streams, one-time income, spending tiers, children, loan schedules.
+- [canada-accounts.md](docs/architecture/canada-accounts.md) — Canada's RRSP and TFSA per partner: the pooled balances and Partner A's share, contribution room, the meltdown, the locked-in accounts (LIRA, LIF).
+- [canada-draw-plan.md](docs/architecture/canada-draw-plan.md) — Canada's draw order and income lines, the yearly draw plan (`drawPlan`), the plan search and its card.
 - [canada-tax.md](docs/architecture/canada-tax.md) — Canada federal and provincial tax, credits, OAS recovery, payroll items, the after-tax estate.
 - [canada-benefits.md](docs/architecture/canada-benefits.md) — `BENEFIT_RULES`, `benefitsFor`, GIS and the provincial programs.
 - [inputs-and-ui.md](docs/architecture/inputs-and-ui.md) — `defaults`, `normalizeState`, `FIELDS`, the sync functions, `render()`, charts, MCP, the wizard, the dashboard tiles, the input rail, the docked panel and the phone's screens.
 - [module-system.md](docs/architecture/module-system.md) — the `core/` and `ui/` topic folders, modules, seams, state modules, `main.js` and wiring functions, the load-time guard, the extraction, regroup and comparison tools.
 - [us-social-security.md](docs/architecture/us-social-security.md) — the US Social Security inputs, the benefit basis and the claim-age factors, the one benefit formula (`social-security.js`), claims now and collecting.
+- [help.md](docs/architecture/help.md) — the help file: its pages, blocks, figures, worked examples, the register of checks, coverage, the links from the planners.
 - [market-scenarios.md](docs/architecture/market-scenarios.md) — the marketScenario input, the scenario year source, runSourceFor (the run choke point), pricing under a scenario, scenario mode (snapshot, banner, autosave, undo, reset).
 - [test-inventory.md](docs/architecture/test-inventory.md) — every test, bench and scan script and what it covers.
 - [overview-diagrams.md](docs/architecture/overview-diagrams.md) — Mermaid diagrams of the whole project: build and delivery, the source tree and seams, start-up, one input change, the engine's year, the analyses above the engine.

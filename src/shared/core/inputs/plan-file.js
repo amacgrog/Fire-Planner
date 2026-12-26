@@ -30,5 +30,5 @@
       plans.push({ name: String(item.name ?? '').trim().slice(0, 60) || 'Imported scenario', savedAt: typeof item.savedAt === 'string' ? item.savedAt : null, state });
     }
     if (plans.length) return { plans };
-    return { error: foreign ? `That file is a ${COUNTRY_NAMES[other]} plan. Open it in the ${COUNTRY_NAMES[other]} planner.` : 'That file holds no FIRE Planner plan.' };
+    return { error: foreign ? `That file is a ${COUNTRY_NAMES[other]} plan. Open it in the ${COUNTRY_NAMES[other]} planner.` : 'That file holds no Outlast plan.' };
   }

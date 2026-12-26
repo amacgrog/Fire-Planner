@@ -70,6 +70,7 @@ import { clamp, pct } from '../../../shared/core/format/numbers.js';
   // read it right after the call. Everything is zero without wages. Computed once a year (not inside the solvers).
   export const EI_MIE = 68900,
     CPP_ENHANCED_RATE = 0.01,
+    CPP_END_AGE = 70, // CPP contributions stop here, working or not
     EMPLOYMENT_AMOUNT = 1501,
     QC_WORKERS_DEDUCTION_MAX = 1450,
     QC_WORKERS_DEDUCTION_RATE = 0.06;
@@ -125,7 +126,7 @@ import { clamp, pct } from '../../../shared/core/format/numbers.js';
   // also gives an age tax credit (65 and over, taxable income under 24,000), taken per return. Alberta, Saskatchewan, Manitoba and Quebec
   // have none (their forms were read). Not built: Ontario's dependants with an impairment, the LIFT credit (Schedule ON428-A), and the
   // reduction passing between spouses when the household's income is split unevenly beyond the family limit.
-  export const PROV_TAX = { last: 0, pre: 0, fed: 0 };
+  export const PROV_TAX = { last: 0, pre: 0, fed: 0, fedCredits: 0 };
   // load-time: creates an empty cache Map; reads nothing
   // Quebec health contributions (7N N7), charged on the Quebec return like the Ontario Health Premium. (1) The Health Services Fund
   // contribution on income other than employment income and OAS (Revenu Quebec Schedule F, 2025-12; the 2026 thresholds are in the Finance

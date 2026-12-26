@@ -10,8 +10,8 @@ import { chartHaloColor, isDarkTheme } from './chart-colors.js';
   // (placeMarkerLabels). Returns what it drew: { label, x, left, top, width } each, in the canvas's CSS pixels.
   export function drawRetirementMarkers(ctx, { x, maxAge, p, w, h }) {
     const dark = isDarkTheme(),
-      colorA = dark ? '#cbd5e1' : '#475569',
-      colorB = dark ? '#4cc3da' : '#0e7490',
+      colorA = dark ? '#dce2de' : '#1d2a27',
+      colorB = dark ? '#e08d88' : '#a32a30',
       ageOfB = state.ageA + (state.retireAgeB - state.ageB);
     let marks = [{ age: state.retireAgeA, label: state.singlePerson ? 'Retire' : 'A retires', color: colorA }];
     if (!state.singlePerson) {

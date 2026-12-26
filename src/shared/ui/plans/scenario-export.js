@@ -18,7 +18,7 @@ import { SCENARIO_SCHEMA_VERSION } from './storage.js';
     const sc = scenarios.find((s) => s.id === id);
     if (!sc) return;
     downloadJson(
-      `fire-planner-scenario-${(sc.name || 'scenario').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.json`,
+      `outlast-scenario-${(sc.name || 'scenario').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.json`,
       {
         firePlannerScenario: true,
         schemaVersion: SCENARIO_SCHEMA_VERSION,
@@ -29,7 +29,7 @@ import { SCENARIO_SCHEMA_VERSION } from './storage.js';
     );
   }
   export function exportAllScenarios() {
-    downloadJson('fire-planner-scenarios.json', {
+    downloadJson('outlast-scenarios.json', {
       firePlannerScenarioList: true,
       schemaVersion: SCENARIO_SCHEMA_VERSION,
       scenarios: scenarios.map((sc) => ({ name: sc.name, savedAt: sc.savedAt, state: sc.state })),

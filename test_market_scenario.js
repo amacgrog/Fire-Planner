@@ -26,7 +26,7 @@ const SINGLE52 = {
   trad401kA: 1500000, trad401kB: 0, rothIraA: 200000, rothIraB: 0, roth401kA: 0, roth401kB: 0, rothIraBasisA: 0, rothIraBasisB: 0,
   returnRate: 7,
 };
-const CANADA_SEED = { singlePerson: true, ageA: 50, retireAgeA: 55, lifeExpectancyA: 90, returnRate: 7, taxable: 1000000, traditional: 1000000, roth: 500000, cash: 100000 };
+const CANADA_SEED = { singlePerson: true, ageA: 50, retireAgeA: 55, lifeExpectancyA: 90, returnRate: 7, taxable: 1000000, rrspA: 1000000, tfsaA: 500000, cash: 100000 };
 const PLANNERS = [
   { name: 'US', file: 'Planner_US.html', key: 'fireCouplePlanner.massachusettsOffline.v1', seed: SINGLE52 },
   { name: 'Canada', file: 'Planner_Canada.html', key: 'fireCouplePlanner.canadaOffline.v1', seed: CANADA_SEED },

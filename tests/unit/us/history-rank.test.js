@@ -11,7 +11,7 @@ afterAll(({}, suite) => {
   expect(c.total).toBe(NEW_COUNT);
 });
 
-const load = async () => (await world()).load('us/core/optimizer/history-rank.js');
+const load = async () => (await world()).load('shared/core/analysis/history-rank.js');
 const st = (survived, worst10, median, failedYears = 0) => ({ survived, n: 20, failedYears, worst10, median });
 
 it('statsOf: a failed-path share above 10% zeroes the worst-10% figure', async () => {
@@ -173,7 +173,7 @@ function drain(gen) {
 
 it('historyOutcomeSteps: survived / n equals the historical view success rate, one step a start year', async () => {
   const w = await world();
-  const { historyOutcomeSteps } = await w.load('us/core/optimizer/history-rank.js');
+  const { historyOutcomeSteps } = await w.load('shared/core/analysis/history-rank.js');
   const { storeContext } = await w.load('us/core/projection/store-context.js');
   const { runHistoricalCyclesWith } = await w.load('shared/core/projection/simulate.js');
   const { newRunContext } = await w.load('shared/core/projection/run-context.js');
@@ -223,7 +223,7 @@ it('historyOutcomeSteps: survived / n equals the historical view success rate, o
 // not trivially 0.
 it('historyOutcomeSteps: failedYears sums the years from each depleted cycle first short year to the end', async () => {
   const w = await world();
-  const { historyOutcomeSteps } = await w.load('us/core/optimizer/history-rank.js');
+  const { historyOutcomeSteps } = await w.load('shared/core/analysis/history-rank.js');
   const { storeContext } = await w.load('us/core/projection/store-context.js');
   const { runHistoricalCyclesWith } = await w.load('shared/core/projection/simulate.js');
   await w.setState({
