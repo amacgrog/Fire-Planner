@@ -228,7 +228,8 @@ keep separate data; use scenario export and import to move a plan between copies
 - Light and dark mode, a mobile layout (the dashboard, with an "Edit inputs" button that opens the section grid and an "Explore" button beside it that opens the goals, the tools and the other result cards), no Chrome password/card bar over the keyboard on Android, and keyboard and screen-reader support.
 - Help (US V303 / Canada V147): one offline file, `Help.html`, beside the planners, opened from the top bar, from each input
   section and from the landing page. It explains every feature and input, has a page for each strategy with the planner's own example, a
-  glossary, every formula with worked examples, the sources, what has been checked and what has not. It has a search and works on
+  glossary, every formula with worked examples (Canada's own section since V161: the RRSP meltdown, pension splitting, CPP and OAS
+  start ages, the draw order, locked-in money, and its tax, benefit and account formulas), the sources, what has been checked and what has not. It has a search and works on
   a phone.
 - In-page MCP tools (`read_fire_projection`, `update_fire_assumptions`) for reading and changing the projection
   programmatically.

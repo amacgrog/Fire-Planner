@@ -11,7 +11,7 @@ function evaluate(calc) {
 }
 
 function readExamples(dir) {
-  const all = fs.readdirSync(dir).filter((f) => f.endsWith('.js') && f !== 'plans.js').sort().flatMap((f) => require(path.join(dir, f)));
+  const all = fs.readdirSync(dir).filter((f) => f.endsWith('.js') && !f.startsWith('plans')).sort().flatMap((f) => require(path.join(dir, f)));
   const byId = new Map();
   for (const ex of all) {
     if (byId.has(ex.id)) throw new Error(`two worked examples are called ${ex.id}`);

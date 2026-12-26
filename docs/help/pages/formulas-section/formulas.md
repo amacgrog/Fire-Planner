@@ -17,5 +17,4 @@ The examples were worked out by an AI session, like the planner. They would not 
 
 The tables for {{year}} are taken directly from the planner: [brackets and deductions](f-income-tax), [gains](f-gains), [insurance credit](f-health-insurance), [Medicare surcharges](f-medicare), [contribution limits](f-contributions), [each state](state-tax).
 
-::: notchecked id="canada-formulas" who="session" what="The formulas of the Canadian planner have not been written up here. Its tax, CPP, OAS, GIS and provincial benefits have not been audited."
-:::
+Canada has its own pages: [income tax](f-ca-tax), [CPP, OAS and GIS](f-ca-benefits) and [accounts](f-ca-accounts).
