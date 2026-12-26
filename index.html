@@ -3,52 +3,133 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FIRE Planner</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1320'/%3E%3Cpath d='M32 10c7 10 15 17 15 29 0 10-7 17-15 17S17 49 17 39c0-8 4-14 10-20 0 8 3 12 7 15-1-8 0-15-2-24z' fill='%23f59e0b'/%3E%3Cpath d='M32 35c5 5 7 9 7 13 0 5-3 8-7 8s-7-3-7-8c0-4 2-8 7-13z' fill='%23fde68a'/%3E%3C/svg%3E">
+<meta name="description" content="A retirement planner for couples and singles in the US and Canada. Works offline; your numbers stay on your device.">
+<title>Outlast</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M7 5h42v54H7z' fill='%23e4e8e4' stroke='%2326463f' stroke-width='5'/%3E%3Cpath d='M7 5h42v11H7z' fill='%2326463f'/%3E%3Cpath d='M12 28h32M12 39h32M12 50h32' fill='none' stroke='none' stroke-width='1.5'/%3E%3Cpath d='M13 48l12-11 10 5 27-23' fill='none' stroke='%2326463f' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
-  :root{--ink:#0b1320;--muted:#627083;--paper:#f5f7fa;--card:#fff;--line:#dce3eb;--blue:#2563eb;--shadow:0 12px 36px rgba(15,23,42,.08)}
-  *{box-sizing:border-box}html{font-size:16px}body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.45;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
-  .wrap{width:min(880px,100%)}
-  .header{text-align:center;margin-bottom:32px}
-  .header h1{font-size:1.7rem;margin:0 0 8px;letter-spacing:-.02em}
-  .header p{color:var(--muted);margin:0;font-size:.95rem}
-  .cards{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-  @media(max-width:640px){.cards{grid-template-columns:1fr}}
-  a.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:28px 24px;text-decoration:none;color:inherit;transition:transform .15s ease, box-shadow .15s ease}
-  a.card:hover{transform:translateY(-2px);box-shadow:0 16px 44px rgba(15,23,42,.12)}
-  .flag{font-size:2rem;margin-bottom:14px;display:block}
-  a.card h2{margin:0 0 8px;font-size:1.15rem;letter-spacing:-.01em;color:var(--ink)}
-  a.card p{margin:0 0 14px;color:var(--muted);font-size:.85rem}
-  .tags{display:flex;flex-wrap:wrap;gap:6px}
-  .tag{background:#eef3ff;color:#1d4ed8;font-size:.68rem;font-weight:800;padding:4px 9px;border-radius:999px;text-transform:uppercase;letter-spacing:.04em}
-  .go{margin-top:16px;font-size:.82rem;font-weight:800;color:var(--blue)}
-  .footer-note{text-align:center;color:var(--muted);font-size:.76rem;margin-top:28px}
+  @font-face{font-family:"Libre Franklin";src:url(src/shared/styles/fonts/libre-franklin.woff2) format("woff2");font-weight:100 900}
+  @font-face{font-family:"Besley";src:url(src/shared/styles/fonts/besley.woff2) format("woff2");font-weight:400 900}
+  :root{--pine:#26463f;--sheet:#e4e8e4;--pale:#e3ebe6;--ink:#1d2a27;--slab:"Besley",Rockwell,Georgia,serif}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;min-height:100vh;background:var(--pine);color:var(--pale);font:1.15rem/1.5 "Libre Franklin","Franklin Gothic Medium",Arial,sans-serif;overflow-x:clip}
+  main{max-width:1240px;margin:0 auto;padding:clamp(22px,4vw,52px) clamp(18px,4vw,44px)}
+  .hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,4.5vw,64px);align-items:center}
+  .name{display:flex;align-items:center;gap:12px;margin:0 0 clamp(20px,3.5vw,44px);font:800 1.7rem/1 var(--slab)}
+  .name svg{width:44px;height:44px;flex:none}
+  h1{font:800 clamp(2.5rem,5vw,4.3rem)/1 var(--slab);letter-spacing:-.02em;margin:0 0 20px;text-wrap:balance}
+  .lead{margin:0 0 28px;max-width:31em}
+  .go{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0;max-width:470px}
+  .go a{display:block;background:var(--pale);color:var(--ink);border:2px solid var(--pale);border-radius:3px;padding:15px 16px;font-weight:700;font-size:1.12rem;text-align:center;text-decoration:none}
+  .go a:hover{background:var(--pine);color:var(--pale)}
+  a:focus-visible{outline:3px solid var(--pale);outline-offset:3px}
+  .private{margin:14px 0 0;font-size:1.05rem}
+  /* One sheet off the pad: the dark binding, then the example in sentences and its results written on the chart. */
+  .sheet{--in:26px;background:var(--sheet);color:var(--ink);border-top:26px solid #141d1a}
+  .sheet p{margin:0;padding:0 var(--in)}
+  .sheet .who{padding-top:20px}
+  .result{font:800 clamp(1.6rem,2.8vw,2.3rem)/1.15 var(--slab)}
+  .sheet .result{padding-top:18px;padding-bottom:6px;text-wrap:balance}
+  #sketch{display:block;width:100%;height:340px}
+  #sketch text{font:500 16px "Libre Franklin",Arial,sans-serif;fill:var(--ink)}
+  #sketch .axis{fill:#475551}
+  #sketch .note{paint-order:stroke;stroke:var(--sheet);stroke-width:5px;stroke-linejoin:round}
+  #sketch .note tspan{font-weight:700}
+  .sheet .fine{font-size:1rem;line-height:1.45;padding-top:6px;padding-bottom:20px}
+  .about{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px clamp(28px,4.5vw,64px);margin:clamp(36px,5vw,64px) 0 0;padding:22px 0 0;border-top:3px solid var(--pale)}
+  .about p{margin:0 0 14px;max-width:44em}
+  .about .signed{font:700 1.15rem/1.3 var(--slab)}
+  .about a{color:inherit;font-weight:600;text-underline-offset:3px}
+  h2{font:700 1.3rem/1.25 var(--slab);margin:0 0 6px}
+  .foot{margin:16px 0 0}
+  @media(max-width:900px){.hero,.about{grid-template-columns:1fr}.go,.lead{max-width:none}.name{margin-bottom:20px}}
+  @media(max-width:640px){.sheet{--in:16px}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="header">
-    <h1>FIRE Planner</h1>
-    <p>Runs entirely offline — nothing leaves this device. Pick the version that matches where you live.</p>
-  </div>
-  <div class="cards">
-    <a class="card" href="Planner_US.html">
-      <span class="flag">🇺🇸</span>
-      <h2>US FIRE Planner</h2>
-      <p>Federal + all-state taxes, 401(k)/IRA, Social Security, Medicare IRMAA, ACA subsidies, RMDs, Roth ladder.</p>
-      <div class="tags"><span class="tag">401(k) / IRA</span><span class="tag">50 states</span><span class="tag">ACA & IRMAA</span></div>
-      <div class="go">Open the US planner →</div>
-    </a>
-    <a class="card" href="Planner_Canada.html">
-      <span class="flag">🇨🇦</span>
-      <h2>Canada FIRE Planner</h2>
-      <p>Federal + provincial taxes for all ten provinces, RRSP/TFSA, CPP/OAS with clawback, RRIF minimums, pension income splitting.</p>
-      <div class="tags"><span class="tag">RRSP / TFSA</span><span class="tag">10 provinces</span><span class="tag">CPP / OAS</span></div>
-      <div class="go">Open the Canada planner →</div>
-    </a>
-  </div>
-  <p class="footer-note"><a href="Help.html" style="color:var(--blue);font-weight:700">Help and glossary</a>: how to use the planners, what each strategy does, every formula, and what has and has not been checked.</p>
-  <p class="footer-note">Both tools share the same underlying engine — mortgage &amp; rent-to-buy modeling, a bond reserve for down markets, and the 1928–2025 historical S&amp;P 500 backtest.</p>
-</div>
+<main>
+  <section class="hero">
+    <div>
+      <p class="name"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M7 5h42v54H7z" fill="none" stroke="currentColor" stroke-width="5"/><path d="M7 5h42v11H7z" fill="currentColor"/><path d="M12 28h32M12 39h32M12 50h32" fill="none" stroke="none" stroke-width="1.5"/><path d="M13 48l12-11 10 5 27-23" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/></svg>Outlast</p>
+      <h1>Will your money outlast you?</h1>
+      <p class="lead">Find out with a plan built on your real taxes, benefits and accounts, whether you want to stop at 45 or you retired last year.</p>
+      <p class="go"><a href="Planner_US.html">Plan in the US</a><a href="Planner_Canada.html">Plan in Canada</a></p>
+      <p class="private">It's free and there's no account to make. Your numbers never leave your device.</p>
+    </div>
+    <div class="sheet">
+      <p class="who" id="who"></p>
+      <p class="result" id="answer"></p>
+      <p id="detail"></p>
+      <svg id="sketch" role="img"></svg>
+      <p class="fine" id="fine"></p>
+    </div>
+  </section>
+  <section class="about">
+    <div>
+    <h2>Why I built this</h2>
+    <p>I recently went through a spell of unemployment, and my future was uncertain. I wanted a reliable tool to plan with, but the ones I found were expensive. So I built one that's free, easy to get to, and doesn't take your data.</p>
+    <p class="signed">Alex MacGrogan</p>
+    </div>
+    <div>
+    <h2>How it gets to an answer</h2>
+    <p>Outlast works out your income, tax and withdrawals for every year of the plan, using federal rules plus those of your state or province. Then it reruns the whole plan from each starting year since 1928 that has enough history after it, including the ones that led straight into the Depression or the inflation of the 1970s. If there are two of you, each keeps their own age, pay and retirement date, and you can check what happens if one of you dies first.</p>
+    <p><a href="Help.html">Read the help</a> for every formula and what has and hasn't been checked, or <a href="https://github.com/amacgrog/Fire-Planner/tree/main/src">look through the source code</a>.</p>
+    </div>
+  </section>
+  <p class="foot">These are planning estimates, not financial advice.</p>
+</main>
+<script>
+{
+  // The example plan (scripts/landing-example.json) as the planner's own engine computed it when this page was built.
+  const ex = {{example}};
+  const el = (id) => document.getElementById(id);
+  const usd = (n) => '$' + n.toLocaleString('en-US');
+  const short = (n) => (n >= 999500 ? '$' + (n / 1e6).toFixed(2) + 'M' : '$' + Math.round(n / 1e3) + 'K');
+  const end = ex.points[ex.points.length - 1], lasts = ex.depletedAge === null, { lasted, of } = ex.history;
+  const claim = ex.ssStartAgeA === ex.ssStartAgeB ? `both claim Social Security at ${ex.ssStartAgeA}` : `claim Social Security at ${ex.ssStartAgeA} and ${ex.ssStartAgeB}`;
+  el('who').textContent = `Take a couple in Colorado, ${ex.ageA} and ${ex.ageB}. They earn ${short(ex.incomeA)} and ${short(ex.incomeB)} and have ${usd(ex.saved)} saved. They plan to retire at ${ex.retireAgeA} and ${ex.retireAgeB}, ${claim}, and spend ${usd(ex.spending)} a year, changing to ${usd(ex.later.amount)} at age ${ex.later.age}.`;
+  el('answer').textContent = `Their money lasts in ${lasted} of ${of} past markets`;
+  el('detail').textContent = (lasted < of ? `It ran short in ${of - lasted}. ` : '') + `The line assumes steady ${ex.returnRate}% returns.`;
+  // Age, note, and the shorter note a phone has room for (null: left out there).
+  const events = [
+    [ex.retireAgeA, `both retired, with ${short(ex.atRetirement)}`, `retired, with ${short(ex.atRetirement)}`],
+    [ex.ss.age, `first Social Security, ${short(ex.ss.amount)} a year`, 'first Social Security'],
+    [ex.ssBoth.age, `both collecting, ${short(ex.ssBoth.amount)} a year`, null],
+    [ex.rmd.age, `RMDs start, ${short(ex.rmd.amount)}`, 'RMDs start'],
+    [ex.later.age, `spending drops to ${short(ex.later.amount)}`, 'spending drops'],
+    [end[0], `${short(end[1])} left`, `${short(end[1])} left`],
+  ];
+  el('sketch').setAttribute('aria-label', "Their savings by the older partner's age. " + events.map(([a, t]) => `At ${a}: ${t}.`).join(' '));
+  el('fine').textContent = `A hypothetical household. Ages on the chart are the older partner's, and amounts are in ${ex.year} dollars, with ${ex.inflation}% inflation on the line. RMDs are the yearly withdrawals the IRS requires from traditional retirement accounts.`;
+  const draw = () => {
+    const svg = el('sketch'), W = svg.clientWidth, H = svg.clientHeight, L = parseFloat(getComputedStyle(el('who')).paddingLeft) + 2, R = W - L, T = 46, B = H - 34;
+    // A row's balance is the one at the end of its year, so it stands at the next birthday; the line starts at today's savings.
+    const line = [[ex.ageA, ex.saved], ...ex.points.map(([a, v]) => [a + 1, v])], stop = line[line.length - 1];
+    const a0 = ex.ageA, a1 = stop[0], top = Math.max(...line.map((p) => p[1]));
+    const x = (a) => L + ((a - a0) / (a1 - a0)) * (R - L), y = (v) => B - (v / top) * (B - T);
+    // The last event is the end of the plan's last year.
+    const spot = (a) => (a === end[0] ? a1 : a);
+    const at = new Map(line), step = top > 1e6 ? 5e5 : 2.5e5, color = lasts ? '#26463f' : '#a32a30';
+    let out = `<path d="M${L} ${B}H${R}" stroke="#1d2a27" stroke-width="1.5"/>`;
+    for (let v = step; v < top; v += step) out += `<path d="M${L} ${y(v)}H${R}" stroke="#c8d0cb"/><text class="axis" x="${W < 480 ? R - 6 : L}" y="${y(v) - 6}" text-anchor="${W < 480 ? 'end' : 'start'}">${v >= 1e6 ? '$' + v / 1e6 + 'M' : '$' + v / 1e3 + 'K'}</text>`;
+    for (let a = Math.ceil(a0 / 10) * 10; a <= a1; a += 10) out += `<text class="axis" x="${x(a)}" y="${H - 11}" text-anchor="middle">${a}</text>`;
+    // Each note stands on its own line, stepping down with the curve, over a thin rule to its dot.
+    const notes = W < 480 ? events.filter((e) => e[2]).map(([a, , t]) => [a, t]) : events;
+    const spots = notes.map(([a, text], i) => {
+      const px = x(spot(a)), py = y(at.get(spot(a)));
+      return { px, py, ty: Math.min(T - 18 + i * 25, py - 20), a, text };
+    });
+    out += spots.map((s) => `<path d="M${s.px} ${s.ty + 5}V${s.py}" stroke="#7c8a84"/>`).join('');
+    out += `<path d="M${line.map((p) => `${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join('L')}" fill="none" stroke="${color}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+    out += spots.map((s) => `<circle cx="${s.px}" cy="${s.py}" r="4" fill="#e4e8e4" stroke="#1d2a27" stroke-width="2"/><text class="note" x="${s.px - 4}" y="${s.ty}"><tspan>${s.a}</tspan> ${s.text}</text>`).join('');
+    svg.innerHTML = out;
+    // A note that would run past the edge slides left until it fits.
+    for (const t of svg.querySelectorAll('.note')) t.setAttribute('x', Math.max(4, Math.min(+t.getAttribute('x'), R - t.getComputedTextLength())));
+  };
+  draw();
+  document.fonts.ready.then(draw);
+  let width = innerWidth;
+  addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; draw(); } });
+}
+</script>
 </body>
 </html>

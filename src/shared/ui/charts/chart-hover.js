@@ -8,6 +8,7 @@ import { CURRENT_YEAR } from '../../core/inputs/current-year.js';
 import { state } from '../../core/store.js';
 import { placeTouchReadout, resetReadoutBox, wireReadout } from './chart-readout.js';
 import { lastChart, renderChart } from './projection-chart.js';
+import { chartAxisColor } from './chart-colors.js';
 
   function clearChartHover() {
     if (chartHoverEnabled() && lastChart) renderChart(lastChart.series, lastChart.valueFn, lastChart.opts);
@@ -21,7 +22,7 @@ import { lastChart, renderChart } from './projection-chart.js';
     chartTooltipEl = document.createElement('div');
     chartTooltipEl.id = 'chartTooltip';
     chartTooltipEl.style.cssText =
-      'position:absolute;pointer-events:none;background:rgba(15,23,42,.94);color:#fff;font-size:.72rem;padding:8px 10px;border-radius:8px;line-height:1.55;white-space:nowrap;display:none;z-index:6;box-shadow:0 6px 18px rgba(15,23,42,.25)';
+      'position:absolute;pointer-events:none;background:#1d2a27;color:#fff;font-size:.72rem;padding:8px 10px;border-radius:3px;line-height:1.55;white-space:nowrap;display:none;z-index:6;box-shadow:0 6px 18px rgba(20,30,27,.25)';
     wrap.appendChild(chartTooltipEl);
     const show = (pt, touch) => {
       if (!chartHoverEnabled() || !lastChart) return;
@@ -39,7 +40,7 @@ import { lastChart, renderChart } from './projection-chart.js';
         rx = x(age);
       ctx.save();
       ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = '#334155';
+      ctx.strokeStyle = chartAxisColor();
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(rx, p.t);

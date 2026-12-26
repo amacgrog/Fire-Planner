@@ -102,5 +102,5 @@ import { storeContext } from '../../core/projection/store-context.js';
       bal('Inherited Roth', 'inheritedRoth'),
       bal('IRA basis (after-tax dollars)', 'iraBasis'),
     ];
-    return { rows: sim.rows, columns, fileStem: 'fire-planner-annual-projection' };
+    return { rows: sim.rows, columns, fileStem: 'outlast-annual-projection' };
   }

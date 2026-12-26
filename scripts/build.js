@@ -10,6 +10,7 @@
 const fs = require('fs');
 const path = require('path');
 const { assembleHtml } = require('./lib/assemble-html');
+const { landingExample } = require('./lib/landing-example');
 
 const root = path.join(__dirname, '..');
 const args = process.argv.slice(2);
@@ -22,6 +23,11 @@ const PLANNERS = [
   { dir: 'canada', file: 'Planner_Canada.html' },
 ];
 const read = (file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+
+// Inlines every url(<...>fonts/<name>.woff2) of a stylesheet or page as a data: URI: the built files load nothing.
+const inlineFonts = (text) =>
+  text.replace(/url\((?:[\w./-]*\/)?fonts\/([\w-]+\.woff2)\)/g, (_, name) =>
+    `url(data:font/woff2;base64,${fs.readFileSync(path.join(root, 'src', 'shared', 'styles', 'fonts', name)).toString('base64')})`);
 
 // A classic (non-module) IIFE so the result runs from file:// in every browser.
 async function bundleJs(entry, country) {
@@ -53,7 +59,7 @@ function readPartials() {
 
 async function buildAll() {
   fs.mkdirSync(outDir, { recursive: true });
-  const css = read(path.join(root, 'src', 'shared', 'styles', 'styles.css'));
+  const css = inlineFonts(read(path.join(root, 'src', 'shared', 'styles', 'styles.css')));
   const partials = readPartials();
   for (const { dir, file } of PLANNERS) {
     const src = path.join(root, 'src', dir);
@@ -65,7 +71,10 @@ async function buildAll() {
     });
     fs.writeFileSync(path.join(outDir, file), html);
   }
-  fs.copyFileSync(path.join(root, 'index.html'), path.join(outDir, 'index.html'));
+  const landing = inlineFonts(read(path.join(root, 'index.html')));
+  const example = JSON.stringify(await landingExample());
+  if (landing.split('{{example}}').length !== 2) throw new Error('index.html must hold {{example}} exactly once');
+  fs.writeFileSync(path.join(outDir, 'index.html'), landing.replace('{{example}}', () => example));
   console.log(`built ${PLANNERS.length} planners into ${path.relative(root, outDir) || '.'}`);
 }
 

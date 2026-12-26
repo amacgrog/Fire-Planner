@@ -79,5 +79,5 @@ import { state } from '../../../shared/core/store.js';
       bal('Investable assets', 'investable'),
       bal('Net assets', 'total'),
     ];
-    return { rows: sim.rows, columns, fileStem: 'fire-planner-canada-annual-projection' };
+    return { rows: sim.rows, columns, fileStem: 'outlast-canada-annual-projection' };
   }

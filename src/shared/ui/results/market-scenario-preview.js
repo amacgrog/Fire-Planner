@@ -10,15 +10,13 @@ import { simulateWith } from '../../core/projection/runs.js';
 import { scenarioMarketPath, scenarioPricePath } from '../../core/projection/scenario-source.js';
 import { simulate } from '../../core/projection/simulate.js';
 import { state } from '../../core/store.js';
-import { chartAxisColor } from '../charts/chart-colors.js';
+import { chartAxisColor, chartBadColor, chartPlanColor } from '../charts/chart-colors.js';
 import { drawMiniLines } from '../charts/mini-line-chart.js';
 import { scenarioSnapshot } from '../plans/market-scenario-snapshot.js';
 import { stateContextFor } from './state-context.js';
 
   // What the last preview drew (the two charts' inputs), for the resize redraw without a new simulation.
   let lastDraw = null;
-  const BLUE = '#2563eb',
-    RED = '#dc4c64';
 
   // Draws the preview for `settings` (the card's), or the running note while a scenario is on.
   export function renderMarketScenarioPreview(settings) {
@@ -47,15 +45,15 @@ import { stateContextFor } from './state-context.js';
         xs: path.ages,
         series: [
           { values: path.plan, color: chartAxisColor(), dash: [4, 3] },
-          { values: path.scenario, color: RED },
+          { values: path.scenario, color: chartBadColor() },
         ],
         yFormat: (v) => v.toFixed(1) + '×',
       },
       portfolio: {
         xs: base.rows.map((r) => r.age),
         series: [
-          { values: base.rows.map(real), color: BLUE },
-          { values: scen.rows.map(real), color: RED },
+          { values: base.rows.map(real), color: chartPlanColor() },
+          { values: scen.rows.map(real), color: chartBadColor() },
         ],
         yFormat: compact,
       },

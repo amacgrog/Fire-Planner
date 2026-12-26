@@ -22,6 +22,16 @@ it('a shifted line says the years it really moves', async () => {
   expect(shiftLineLabel(3, 'earlier', [0, 0])).toBe('No earlier date possible');
 });
 
+it('the comparison heading says which way the dates really move', async () => {
+  const w = await world();
+  const { shiftTitle } = await w.load(LABELS);
+  expect(shiftTitle(3, [3, 3], [3, 3])).toBe('If you retired 3 years sooner or later');
+  expect(shiftTitle(1, [1], [1])).toBe('If you retired 1 year sooner or later');
+  expect(shiftTitle(3, [0, 0], [3, 3])).toBe('If you retired 3 years later');
+  expect(shiftTitle(3, [1.5], [3])).toBe('If you retired up to 3 years sooner or later');
+  expect(shiftTitle(3, [0], [0])).toBe('Total assets by age');
+});
+
 it('marker labels sit beside their own lines, clear of each other', async () => {
   const w = await world();
   const { placeMarkerLabels } = await w.load(LABELS);

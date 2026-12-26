@@ -4,13 +4,18 @@ import { escapeHtml, compact, money } from '../../core/format/numbers.js';
 import { simulate } from '../../core/projection/simulate.js';
 import { ageScale, investmentsEnd } from '../../core/format/answer-text.js';
 import { retirementDay } from '../../core/projection/retirement-row.js';
-import { deltaAge, deltaMoney, overlayColors } from '../../core/analysis/scenario-helpers.js';
+import { deltaAge, deltaMoney, overlayColors, overlayColorsDark } from '../../core/analysis/scenario-helpers.js';
 import { balanceValue } from '../../core/format/charts.js';
 import { compareIds, scenarios, state } from '../../core/store.js';
 import { withTemporaryState } from '../../core/edits.js';
-import { chartAxisColor, chartGridColor, chartZeroLineColor } from '../charts/chart-colors.js';
+import { chartAxisColor, chartGridColor, chartZeroLineColor, isDarkTheme } from '../charts/chart-colors.js';
 import { scenarioSnapshot } from './market-scenario-snapshot.js';
 import { normalizeState } from '#country/ui/seam-normalizeState';
+
+  const overlayColor = (i) => {
+    const colors = isDarkTheme() ? overlayColorsDark : overlayColors;
+    return colors[i % colors.length];
+  };
 
   export function computeScenarioMetrics(scenarioState) {
     return withTemporaryState(normalizeState(scenarioState, { save: true }), () => {
@@ -63,7 +68,7 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
     legend.innerHTML = series
       .map(
         (s, i) =>
-          `<span><i class="swatch" style="background:${overlayColors[i % overlayColors.length]}"></i><span>${escapeHtml(s.name)}</span></span>`,
+          `<span><i class="swatch" style="background:${overlayColor(i)}"></i><span>${escapeHtml(s.name)}</span></span>`,
       )
       .join('');
     const rect = canvas.getBoundingClientRect(),
@@ -86,7 +91,7 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
     const x = (age) => p.l + ((age - minAge) / ageSpan) * (w - p.l - p.r),
       y = (v) => p.t + ((max - v) / (max - min || 1)) * (h - p.t - p.b);
     ctx.clearRect(0, 0, w, h);
-    ctx.font = '12px Inter,system-ui';
+    ctx.font = '12px "Libre Franklin",Arial,sans-serif';
     ctx.fillStyle = chartAxisColor();
     ctx.strokeStyle = chartGridColor();
     ctx.lineWidth = 1;
@@ -128,7 +133,7 @@ import { normalizeState } from '#country/ui/seam-normalizeState';
           py = y(r.value);
         ri ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
       });
-      ctx.strokeStyle = overlayColors[i % overlayColors.length];
+      ctx.strokeStyle = overlayColor(i);
       ctx.lineWidth = i === 0 ? 3 : 2;
       ctx.stroke();
     });

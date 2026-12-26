@@ -5,7 +5,7 @@ import { compact } from '../../core/format/numbers.js';
 import { ageAxisTicks, logTicks, niceTicks } from '../../core/format/charts.js';
 import { mode, state } from '../../core/store.js';
 import { plotPad } from './plot-pad.js';
-import { chartAxisColor, chartGridColor, chartZeroLineColor } from './chart-colors.js';
+import { chartAxisColor, chartBandColor, chartGridColor, chartPlanColor, chartZeroLineColor } from './chart-colors.js';
 import { drawRetirementMarkers } from './retirement-markers.js';
 
   // Renders a Monte Carlo run as a percentile "fan" (10-90 and 25-75 bands
@@ -39,7 +39,7 @@ import { drawRetirementMarkers } from './retirement-markers.js';
       logMin = Math.log10(floor);
     }
     // The y ticks and their labels come first: on the phone the left pad is sized to the widest label (plotPad).
-    ctx.font = '12px Inter,system-ui';
+    ctx.font = '12px "Libre Franklin",Arial,sans-serif';
     const ticks = logScale ? logTicks(floor, Math.pow(10, logMax)) : niceTicks(min, max, 5),
       labels = ticks.map((val) => compact(val)),
       p = plotPad(ctx, labels);
@@ -94,15 +94,15 @@ import { drawRetirementMarkers } from './retirement-markers.js';
       ctx.fillStyle = fill;
       ctx.fill();
     };
-    drawBand('p90', 'p10', 'rgba(37,99,235,0.12)');
-    drawBand('p75', 'p25', 'rgba(37,99,235,0.26)');
+    drawBand('p90', 'p10', chartBandColor(0.12));
+    drawBand('p75', 'p25', chartBandColor(0.26));
     ctx.beginPath();
     bands.forEach((b, i) => {
       const px = x(state.ageA + b.year),
         py = y(b.p50);
       i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
     });
-    ctx.strokeStyle = '#2563eb';
+    ctx.strokeStyle = chartPlanColor();
     ctx.lineWidth = 2.5;
     ctx.stroke();
     lastMcDraw = { p, w, labels, markers: drawRetirementMarkers(ctx, { x, maxAge, p, w, h }) };
