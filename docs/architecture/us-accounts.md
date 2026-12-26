@@ -190,6 +190,24 @@ Related: [engine.md](engine.md), [magi-iteration.md](magi-iteration.md), [self-e
 - **RMD divisors** (V283) run to age 120 (2.0), the Uniform Lifetime Table of 26 CFR 1.401(a)(9)-9(c). Test for all three:
   `tests/unit/us/retirement-account-limits.test.js`.
 
+## Health savings accounts and medical care
+
+`src/us/core/accounts/hsa.js` (pure, scratch outputs) and the year loop; the numbered decisions are in
+`docs/superpowers/specs/2026-12-26-hsa-medical-care-design.md`.
+
+- **Balances.** `bal.hsaA/B` (always present, 0 without an HSA) are in no pool, no ledger, no withdrawal, not in `gpBase`, the reserve
+  cap or `afterTaxValue`. They are in `investable`, `total` and `estate.traditional`. The survivor takes the balance over at the year top.
+- **Everything is a year constant, set before the MAGI passes:** `hsaContributions` (before the self-employment tax, so the filing
+  status and Social Security are read there too) and `hsaYear` (after the profile). The pass only writes the year-end balances. Long-term
+  care comes from `ltcCostFor` and the Medicare test from `onMedicare` (`aca.js`), the ones `healthcareCost` uses.
+- **Own money of a W-2 job rides with the premium:** `pretaxA/B` goes to the self-employment tax's wage base, the cash `wages`, the
+  profile and `payrollTax`. A new reader of `healthPremiumA/B` for tax or cash must read `pretaxA/B`. A self-employed owner's (`hsaSeA/B`)
+  comes out of `seNet` and the cash.
+- **From 65** contributions need employer coverage and no Social Security (`hsaMayContribute`): a self-employed person is on Medicare then.
+- **`medAdj`** (medical care less what the HSA paid) is added wherever `profile.medicalExpense` is set: a new site must add it too.
+- **Timing.** The balance's own `f` is inside `hsaYear`; `row.timingGrowth` includes it.
+- **Rows:** `medicalCare` in a run with such costs; `hsaBalance`, `hsaPaid`, `hsaContrib` (own), `hsaEmployer` in a run with an HSA.
+
 ## Early-withdrawal penalty (no Canada equivalent)
 
 - US models a 10% early-withdrawal penalty (`ruleOf55A`/`ruleOf55B`: Rule of 55

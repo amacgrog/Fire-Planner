@@ -65,6 +65,7 @@
   //                    separately at that flat rate (the ordinary deduction does not offset them), a dollar deduction is
   //                    taken from the included gains first
   //   base.taxedContributions (optional): { plan401k, ira, selfEmployed }, the pre-tax contributions the state taxes (PA, NJ, MA)
+  //   base.hsaTaxed (optional): true where the state taxes health savings account contributions (own and employer) and the account's dividends (CA, NJ)
   //   localTax         'notModeled' | { kind: 'flat', rate }: a flat county rate on the state taxable income (MD, IN)
   //   notes
   // Step tables are [[lowerBound, value], ...] per column; a value applies when the AGI is
@@ -305,7 +306,7 @@
           indexed: false,
         },
       ],
-      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt' },
+      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt', hsaTaxed: true },
       standardDeduction: { single: 5706, mfj: 11412, hoh: 11412 },
       exemption: { single: 0, mfj: 0, hoh: 0 },
       exemptionPhaseOut: { kind: 'none' },
@@ -1985,7 +1986,7 @@
         }
       },
       additions: [],
-      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt', taxedContributions: { plan401k: false, ira: true, selfEmployed: false } },
+      base: { ordinary: true, gainsIncluded: 1, gainsRate: null, gainsDeduction: 0, socialSecurity: 'exempt', taxedContributions: { plan401k: false, ira: true, selfEmployed: false }, hsaTaxed: true },
       standardDeduction: { single: 0, mfj: 0, hoh: 0 },
       exemption: { single: 1000, mfj: 2000, hoh: 1000 },
       exemptionPhaseOut: { kind: 'none' },

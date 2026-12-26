@@ -39,9 +39,9 @@ IRS Publication 969 (2025 edition with 2026 tips), read 2026-12-26 on irs.gov, u
    entered Medicare cost, since the entered figure also holds a supplement. In a year with a 162(l) deduction open (`seAllowA || seAllowB`, never the realized deduction) the HSA pays no Medicare premium (the same dollar can't be deducted twice).
 4. **Who pays for whom.** Married (a joint return), single or survivor: the accounts pay the household's care pro rata to what they can pay; Part B only from an owner who is 65. Two unmarried people: each
    account pays half of the medical care, its owner's long-term care and its owner's Part B.
-5. **Contributions** go on while the owner has pay from the main job (not in an Unemployed change) and is under 65, or later while Social Security is not being collected (collecting it from 65 enrols one in
-   Part A). Amounts are today's dollars, grown with the limits' index, held to the limits: catch-up first, then the base; over a shared family limit both are cut in proportion; the employer's money is counted
-   first. At most the pay left after the premium. A stub year takes its share of the amount and of the limit.
+5. **Contributions** go on while the owner has pay from the main job (not in an Unemployed change) and is under 65, or later with employer coverage while Social Security is not being collected (collecting it from 65
+   enrols one in Part A; a self-employed person is on Medicare from 65 in the planner). Amounts are today's dollars, grown with the limits' index, held to the limits: catch-up first (each owner's only for their own account), then the base, the employer's money first. Over a shared family limit
+   the employers' money counts first across both accounts: own money is cut, in proportion to what needs the base limit, and the employers' only when it alone is over (in proportion too). At most the pay left after the premium. A stub year takes its share of the amount and of the limit.
 6. **Tax and cash of contributions.** W-2 pay: one local per partner, `pretax = health premium + own HSA contribution`, goes to every site that reads the premium today (the wage base for the
    self-employment tax, the cash `wages`, the tax profile, `payrollTax`), so it equals the same dollars of premium by construction. The row's `payrollPremiums` keeps the premium alone. Self-employment: out of `seNet` beside the
    Solo IRA cut (not `sePlanNet`, not the SE tax), and out of the cash `wages`. Both lower the MAGI. The employer's contribution is no one's income and no one's cash.

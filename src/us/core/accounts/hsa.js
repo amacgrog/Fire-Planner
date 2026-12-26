@@ -13,11 +13,23 @@
       owner65A: false, owner65B: false, pooled: false,
     },
     HSA_YEAR_OUT = { paidA: 0, paidB: 0, endA: 0, endB: 0 };
+  // The standard Medicare Part B premium a month (2026, CMS MLN Matters MM14279).
+  export const PART_B_MONTHLY = 202.9;
+  // Whether a partner may contribute this year: pay from the main job (`pay`, 0 in an Unemployed change) and not on Medicare: under
+  // 65, or later with employer coverage and no Social Security (collecting it from 65 enrols one in Part A).
+  export function hsaMayContribute(pay, age, employer, collecting) {
+    return pay > 0 && (age < 65 || (employer && !collecting));
+  }
+  // `x` less the part of it over the limit: `need` is what x needs of the base limit, `total` what all the money cut together needs.
+  function fitted(x, need, room, total) {
+    const left = Math.max(0, room);
+    return total <= left ? x : x - need + (need * left) / total;
+  }
   // One year's contributions (inputs in `p`, results in `out`; no allocation). The entered amounts are today's dollars: x limitFactor x share
   // of the year, for a partner who may contribute (okA, okB). Own money is first held to the pay left (payRoomA, payRoomB). Each account
-  // then fills its owner's catch-up room, then the base limit. A joint return with family coverage has one base limit for both,
-  // and over it both accounts' base parts are cut in proportion; otherwise each has a limit of their own (unmarried partners with
-  // family coverage: the family limit each). In an account that is cut, the employer's money is counted first.
+  // then fills its owner's catch-up room, then the base limit: the employers' money first, then the own money. A joint return with family
+  // coverage has one base limit for both accounts: over it own money is cut in proportion, and the employers' only when it alone is
+  // over; otherwise each has a limit of their own (unmarried partners with family coverage: the family limit each).
   export function hsaContributions(p, out) {
     const inputs = p.inputs,
       scale = p.limitFactor * p.share,
@@ -30,35 +42,18 @@
       ownB = p.okB ? Math.min(inputs.hsaContribB * scale, Math.max(0, p.payRoomB)) : 0,
       extraA = p.age >= 55 ? extra : 0,
       extraB = p.ageB >= 55 ? extra : 0,
-      wantA = Math.max(0, erA + ownA - extraA), // the part that needs the base limit
-      wantB = Math.max(0, erB + ownB - extraB);
-    let baseA = Math.min(wantA, base),
-      baseB = Math.min(wantB, base);
-    if (family && p.joint) {
-      const want = wantA + wantB;
-      if (want > base) {
-        baseA = (wantA * base) / want;
-        baseB = (wantB * base) / want;
-      } else {
-        baseA = wantA;
-        baseB = wantB;
-      }
-    }
-    // An account within its limit keeps its very amounts.
-    if (baseA < wantA) {
-      out.employerA = Math.min(erA, extraA + baseA);
-      out.ownA = extraA + baseA - out.employerA;
-    } else {
-      out.employerA = erA;
-      out.ownA = ownA;
-    }
-    if (baseB < wantB) {
-      out.employerB = Math.min(erB, extraB + baseB);
-      out.ownB = extraB + baseB - out.employerB;
-    } else {
-      out.employerB = erB;
-      out.ownB = ownB;
-    }
+      // what needs the base limit: the employer's money over the catch-up room, then the own money over what is left of it
+      erNeedA = Math.max(0, erA - extraA),
+      erNeedB = Math.max(0, erB - extraB),
+      ownNeedA = Math.min(ownA, Math.max(0, erA + ownA - extraA)),
+      ownNeedB = Math.min(ownB, Math.max(0, erB + ownB - extraB)),
+      shared = family && p.joint,
+      erTotal = erNeedA + erNeedB,
+      ownTotal = ownNeedA + ownNeedB;
+    out.employerA = fitted(erA, erNeedA, base, shared ? erTotal : erNeedA);
+    out.employerB = fitted(erB, erNeedB, base, shared ? erTotal : erNeedB);
+    out.ownA = fitted(ownA, ownNeedA, base - (shared ? erTotal : erNeedA), shared ? ownTotal : ownNeedA);
+    out.ownB = fitted(ownB, ownNeedB, base - (shared ? erTotal : erNeedB), shared ? ownTotal : ownNeedB);
     return out;
   }
   // What one account can pay in the year: the payment that leaves it at 0 at the year end.

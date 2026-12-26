@@ -3,7 +3,7 @@ import { describe, it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 74;
+const NEW_COUNT = 79;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -38,11 +38,23 @@ describe('hsaContributions', () => {
     is(await run({ hsaCoverage: 'self', hsaContribA: 5000, hsaContribB: 6000, hsaEmployerA: 1000 }), 3400, 4400, 1000, 0);
     is(await run({ hsaCoverage: 'self', hsaContribA: 100, hsaEmployerA: 5000 }), 0, 0, 4400, 0);
   });
-  it('family, joint: one limit, cut in proportion', async () => {
-    // wants 10,000 and 7,500 over 8,750: half of each
-    is(await run({ hsaContribA: 8000, hsaEmployerA: 2000, hsaContribB: 7500 }), 3000, 3750, 2000, 0);
-    // the employer's money is counted first within an account: 5,000 of A's 10,000, all of it the employer's 6,000
-    is(await run({ hsaContribA: 4000, hsaEmployerA: 6000, hsaContribB: 7500 }), 0, 3750, 5000, 0);
+  it('family, joint: one limit, the employers\' money first across both, own money cut in proportion', async () => {
+    // own 10,000 and 7,500 over 8,750: half of each
+    is(await run({ hsaContribA: 10000, hsaContribB: 7500 }), 5000, 3750, 0, 0);
+    // A's employer 2,750 leaves 6,000 for 12,000 of own money
+    is(await run({ hsaContribA: 6000, hsaEmployerA: 2750, hsaContribB: 6000 }), 3000, 3000, 2750, 0);
+    // both employers' 6,750 leaves 2,000 for 8,000: a quarter
+    is(await run({ hsaContribA: 1000, hsaEmployerA: 6000, hsaContribB: 7000, hsaEmployerB: 750 }), 250, 1750, 6000, 750);
+    // B's employer uses the limit up: A's own money goes, the employer's stays whole
+    is(await run({ hsaContribA: 5000, hsaEmployerB: 8750 }), 0, 0, 0, 8750);
+    // the employers alone are over it: 17,500 to 8,750, and no own money
+    is(await run({ hsaContribA: 100, hsaEmployerA: 10000, hsaContribB: 100, hsaEmployerB: 7500 }), 0, 0, 5000, 3750);
+  });
+  it('family, joint: the catch-up room only helps its owner\'s account, the employer\'s money first', async () => {
+    // A's employer 1,000 fills A's catch-up; own 10,000 and 7,500 share 8,750
+    is(await run({ hsaContribA: 10000, hsaEmployerA: 1000, hsaContribB: 7500 }, { age: 55 }), 5000, 3750, 1000, 0);
+    // the employers' 9,750 in A: 1,000 of catch-up and the whole base; B's own 500 has no room
+    is(await run({ hsaEmployerA: 9750, hsaContribB: 500 }, { age: 55 }), 0, 0, 9750, 0);
   });
   it('family, not joint: the family limit each', async () => {
     is(await run({ hsaContribA: 9000, hsaContribB: 10000 }, { joint: false }), 8750, 8750, 0, 0);

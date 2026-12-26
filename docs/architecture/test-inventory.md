@@ -406,6 +406,10 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   `runSsSpousal`) mirrored partners of 3,000 and 1,000 with the higher earner dying at 75: the spousal excess before the death,
   the survivor benefit after, A-dies equal to B-dies; and (couple-survivor PR B, `runSsCoupleStart`) a death at 63 with the key at 66,
   the survivor keeping their own 16,800 until the start, A-dies equal to B-dies.
+- `tests/unit/us/hsa-rules.test.js` and `hsa-engine.test.js` (Vitest, US, in `npm test`) — the HSA's limits, contributions and payment by hand;
+  then the engine: zero-return plans followed by hand in both strategies, conservation, the same dollars as a premium, self-employment, CA and NJ,
+  ACA and conversion years, the medical deduction, a death, a stub year, two returns, the estate. `tests/survivor_symmetry.js` (`runHsa`)
+  adds identical partners with an HSA in California.
 - `tests/unit/us/ss-spousal.test.js` (Vitest, US, in `npm test`; SS claiming optimizer PR 5, 105 checks) — the spousal benefit:
   the factor (units of 1/3600, no delayed credits); the excess at 62 and at full retirement age in the rows' own order; deemed
   filing in both orders and at different ages, a worker past 70 under the "law changes" switch; the marriage gate (`marryLater`
