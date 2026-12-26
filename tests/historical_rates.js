@@ -52,7 +52,7 @@ const SCENARIOS = {
         for (const k of Object.keys(state)) delete state[k];
         // The scenarios use the old pooled retirement fields; a planner with per-partner accounts gets the equivalent.
         const toAccounts = eval('(' + convert + ')');
-        Object.assign(state, JSON.parse(JSON.stringify(window.__base)), window.__base.trad401kA !== undefined ? toAccounts(patch, window.__base) : patch);
+        Object.assign(state, JSON.parse(JSON.stringify(window.__base)), window.__base.trad401kA !== undefined || window.__base.rrspA !== undefined ? toAccounts(patch, window.__base) : patch);
         const real = Math.random;
         let a = SEED | 0;
         Math.random = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };

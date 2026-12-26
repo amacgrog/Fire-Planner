@@ -106,7 +106,7 @@ import { cppAndOasIncome } from './cpp-oas.js';
         ? s.amount * itemGrowthFactor(s, year, 'income', factor, incomeFactor) * rowMonthShare(s, ownerAge, from)
         : s.amount * itemGrowthFactor(s, year, 'income', factor, incomeFactor) * share;
       // An employment stream stops at its owner's death; the others go on to the survivor.
-      if (s.kind === 'wages') {
+      if (s.kind === 'wages' || s.kind === 'self') {
         if (b ? deadB : deadA) continue;
         earned.push(listItem('stream:' + i, 'incomeSources', s, i, amount));
       } else other.push(listItem('stream:' + i, 'incomeSources', s, i, amount));

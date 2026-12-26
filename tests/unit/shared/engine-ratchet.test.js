@@ -251,5 +251,5 @@ it('nested planning gives the same historical run (US)', async () => {
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(isUS ? 206 : 87);
+  expect(c.total).toBe(isUS ? 206 : 89); // Canada: the RRSP and TFSA fields are one per partner (V152)
 });

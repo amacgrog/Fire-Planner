@@ -48,7 +48,7 @@ Five, in this order. Each leaves a complete planner.
 1. **Pensions, income and life events.** The table's PR 1 rows, plus a known bug: the FHSA yearly cap is
    indexed although the law fixes it at $8,000. First because each item
    is independent, most of the code exists, and the later searches need start ages that change the benefit.
-2. **Accounts per partner.** The largest change to the engine's state. Before 3 and 4, so neither is built on the pooled balances and then
+2. **Accounts per partner (built, V152; optional EI is left out).** The largest change to the engine's state. Before 3 and 4, so neither is built on the pooled balances and then
    redone. With an RRSP each, the meltdown can fill each partner's own bracket (in a couple it now fills neither), so that bug is fixed here. A saved plan's pooled balance becomes two equal halves, which is how it is taxed today.
 3. **The bond reserve.** The shared code already takes the account split, the bridge and the owned bonds. Canada's defaults do not change.
 4. **Withdrawal order and the optimizer.** The scoring and search move to `src/shared/core/`, with each country supplying its lines,

@@ -8,7 +8,7 @@ import { defaults } from '#country/core/seam-defaults';
     { label: 'ages', ids: ['ageA', 'ageB'] },
     { label: 'pay', ids: ['incomeA', 'incomeB'] },
     { label: 'spending', ids: ['spending'] },
-    { label: 'savings', ids: ['taxable', 'cash', 'trad401kA', 'trad401kB', 'rothIraA', 'rothIraB', 'traditional', 'roth'] },
+    { label: 'savings', ids: ['taxable', 'cash', 'trad401kA', 'trad401kB', 'rothIraA', 'rothIraB', 'rrspA', 'rrspB', 'tfsaA', 'tfsaB'] },
     { label: 'state', ids: ['stateTax'] },
     { label: 'province', ids: ['province'] },
     { label: 'home costs', ids: ['homeValue', 'mortgage', 'propertyTax', 'homeInsurance', 'maintenance'] },

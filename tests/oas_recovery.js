@@ -28,7 +28,7 @@ async function rowsFor(browser, over) {
   const fields = {
     singlePerson: false, province: 'on', ageA: 66, ageB: 66, retireAgeA: 66, retireAgeB: 66,
     lifeExpectancyA: 74, lifeExpectancyB: 74, incomeA: 0, incomeB: 0, inflation: 0, dividendYield: 0,
-    hysaRate: 0, taxable: 0, cash: 0, roth: 0, traditional: 3000000, healthcare: 0, ltcEnabled: false,
+    hysaRate: 0, taxable: 0, cash: 0, tfsaA: 0, tfsaB: 0, rrspA: 1500000, rrspB: 1500000, healthcare: 0, ltcEnabled: false,
     pensionYearlyA: 50000, pensionYearlyB: 50000, pensionStartAgeA: 60, pensionStartAgeB: 60,
     cppMonthlyA: 1000, cppMonthlyB: 1000, cppStartAgeA: 65, cppStartAgeB: 65,
     oasMonthlyA: 760, oasMonthlyB: 760, oasStartAgeA: 65, oasStartAgeB: 65,
@@ -73,7 +73,7 @@ async function rowsFor(browser, over) {
   assert(charged > 0, 'the scenario must cross the threshold through the draw');
 
   // Under the threshold: nothing is charged and nothing is reported.
-  const low = await rowsFor(browser, { spending: 60000, pensionYearlyA: 20000, pensionYearlyB: 20000, traditional: 300000 });
+  const low = await rowsFor(browser, { spending: 60000, pensionYearlyA: 20000, pensionYearlyB: 20000, rrspA: 150000, rrspB: 150000 });
   assert(low.every((r) => r.oasClawback === 0), 'a household under the threshold pays no recovery tax');
   await browser.close();
   console.log(`[Canada] OAS recovery tax engine test passed (${rows.length} years, ${charged} years charged)`);

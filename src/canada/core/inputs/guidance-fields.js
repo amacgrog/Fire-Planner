@@ -14,7 +14,7 @@
     {
       key: 'convert',
       label: 'Should I do an RRSP meltdown?',
-      fields: ['traditional', 'oasMonthlyA', 'oasMonthlyB'],
+      fields: ['rrspA', 'rrspB', 'oasMonthlyA', 'oasMonthlyB'],
       critical: ['province'],
       feature: 'meltdownEnabled',
       couples: false,
@@ -44,7 +44,7 @@
     {
       key: 'legacy',
       label: 'What I leave behind',
-      fields: ['lifeExpectancyA', 'lifeExpectancyB', 'homeValue', 'traditional'],
+      fields: ['lifeExpectancyA', 'lifeExpectancyB', 'homeValue', 'rrspA', 'rrspB'],
       critical: ['province'],
       feature: null,
       couples: false,
@@ -53,7 +53,7 @@
   // load-time: derived from GOALS above, which this file declares.
   export const GOAL_KEYS = GOALS.map((g) => g.key);
   export const BASIC_IDS = [
-    'ageA', 'ageB', 'retireAgeA', 'retireAgeB', 'incomeA', 'incomeB', 'spending', 'taxable', 'cash', 'traditional', 'roth',
+    'ageA', 'ageB', 'retireAgeA', 'retireAgeB', 'incomeA', 'incomeB', 'spending', 'taxable', 'cash', 'rrspA', 'rrspB', 'tfsaA', 'tfsaB',
   ];
   export const CRITICAL = {
     province: { reason: 'Sets the provincial tax on withdrawals, the meltdown and the estate.', when: () => true },

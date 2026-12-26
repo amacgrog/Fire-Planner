@@ -20,11 +20,24 @@ The Canadian planner is a separate file with the same page. The results, charts,
 | Roth conversions | Taking more from the RRSP early, called the meltdown |
 | State tax | Provincial tax, for ten provinces |
 | ACA credit, Medicare surcharges, cliff plan, plan optimizer, claiming table | None |
-| An inherited IRA, self-employment | None. An income stream is either pay ([[Employment]]) or [[Not from work]] |
+| An inherited IRA | None |
+| Self-employment tax | Both halves of CPP or QPP, on an income stream marked [[Self-employment]] |
 
 ## CPP and OAS amounts
 
 Choose what your number is under [[Partner A CPP amount is]] and [[Partner A OAS amount is]]. If it is the amount you'd get at 65, the planner moves it to your start age: CPP pays 0.6% less for each month before 65 and 0.7% more for each month after, and OAS pays 0.6% more for each month after 65. If it is already the amount at your start age, the planner uses it as typed.
+
+## RRSP and TFSA room
+
+Each partner has their own RRSP and TFSA balance. Money taken out is taxed on its owner's return, and the RRIF minimum follows its owner's age.
+
+Type [[Partner A RRSP room]] and [[Partner A TFSA room]] if you know them: your notice of assessment shows the first and CRA My Account the second. Left at 0, the planner counts only the room that opens from this year on. That matters for the meltdown, which goes into the TFSA only while there is room; the rest goes to the non-registered account.
+
+A catch-up amount is contributed on top of your usual contribution each working year, until the unused room runs out.
+
+## A large gain
+
+Selling a cottage or a business can owe the alternative minimum tax, a second calculation that counts the whole gain. The planner charges it when it is higher than the regular tax, and credits it back in the next seven years when there is regular tax to take it off.
 
 ## What isn't written yet
 

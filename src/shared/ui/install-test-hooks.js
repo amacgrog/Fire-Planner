@@ -70,13 +70,13 @@ import { lastCashFlow } from './charts/cash-flow-chart.js';
   function analysisForMode() {
     const out = {};
     // The guidance list's figures: one room search, then a few fields (without `runs`, a count that is not an output).
-    // The traditional balance is trad401kA in the US and traditional in Canada: the one BASIC_IDS has.
+    // The traditional balance is trad401kA in the US and rrspA in Canada: the one BASIC_IDS has.
     const setup = impactSetup(state, stateContextFor());
     out.impacts = setup === null ? null : {
       d0: setup.d0,
       m0: setup.m0,
       slope: setup.slope,
-      fields: ['retireAgeA', 'taxable', BASIC_IDS.includes('trad401kA') ? 'trad401kA' : 'traditional'].map((id) => ({
+      fields: ['retireAgeA', 'taxable', BASIC_IDS.includes('trad401kA') ? 'trad401kA' : 'rrspA'].map((id) => ({
         id,
         impact: fieldImpact(state, id, impactKind(id), impactBounds(id), setup, stateContextFor()),
       })),

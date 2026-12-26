@@ -332,7 +332,7 @@ async function doneCheck(page, name, country) {
     await openWizard(ca);
     let c = await cs();
     check(c.n === 4 && c.title === 'Get started: the basics' && c.note === 'Step 1 of 4 ' && !c.back && c.next && !c.done, `[${name}] Canada step 1: basics, Next only`);
-    for (const id of ['wizardTaxable', 'wizardTraditional', 'wizardRoth', 'wizardCash']) check(!(await vis('#' + id)), `[${name}] Canada ${id} is not on step 1`);
+    for (const id of ['wizardTaxable', 'wizardRrspA', 'wizardRrspB', 'wizardTfsaA', 'wizardTfsaB', 'wizardCash']) check(!(await vis('#' + id)), `[${name}] Canada ${id} is not on step 1`);
     check((await vis('#wizardStep1 .before-you-rely')) && (await ca.evaluate(() => document.querySelector('#wizardStep1 .before-you-rely').textContent.startsWith('Before you rely on this.'))), `[${name}] Canada step 1 shows the before-you-rely block`);
     if (name === 'mobile') check(!(await ovf()), `[${name}] Canada no horizontal overflow on step 1`);
     await frameCheck(ca, name, 'Canada', 1);
@@ -341,7 +341,7 @@ async function doneCheck(page, name, country) {
     c = await cs();
     await frameCheck(ca, name, 'Canada', 2);
     check(c.title === 'Your balances' && c.note === 'Step 2 of 4 ' && c.back && c.next && c.done, `[${name}] Canada step 2: balances, Back/Next/Done`);
-    for (const id of ['wizardTaxable', 'wizardTraditional', 'wizardRoth', 'wizardCash']) check(await vis('#' + id), `[${name}] Canada ${id} is on step 2`);
+    for (const id of ['wizardTaxable', 'wizardRrspA', 'wizardRrspB', 'wizardTfsaA', 'wizardTfsaB', 'wizardCash']) check(await vis('#' + id), `[${name}] Canada ${id} is on step 2`);
     await ca.fill('#wizardTraditional', '123000');
     await ca.dispatchEvent('#wizardTraditional', 'change');
     check((await ca.evaluate(() => window.__test_getState().traditional)) === 123000, `[${name}] Canada wizard RRSP field drives the real control`);

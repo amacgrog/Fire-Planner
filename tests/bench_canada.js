@@ -18,7 +18,7 @@ const ROUNDS = Number(opt('--rounds', 7)), RUNS = Number(opt('--runs', 300));
 const PROVINCES = opt('--provinces', 'on,bc,qc').split(',');
 const HOUSEHOLDS = {
   stock: {},
-  'retired 66 with OAS': { ageA: 66, ageB: 66, retireAgeA: 66, retireAgeB: 66, lifeExpectancyA: 92, lifeExpectancyB: 92, traditional: 1500000, taxable: 300000, roth: 200000, spending: 90000, pensionSplitEnabled: false },
+  'retired 66 with OAS': { ageA: 66, ageB: 66, retireAgeA: 66, retireAgeB: 66, lifeExpectancyA: 92, lifeExpectancyB: 92, rrspA: 750000, rrspB: 750000, taxable: 300000, tfsaA: 100000, tfsaB: 100000, spending: 90000, pensionSplitEnabled: false },
 };
 
 async function open(browser, root) {

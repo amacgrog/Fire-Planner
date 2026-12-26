@@ -1,0 +1,54 @@
+// Canada accounts per partner: opening balances, each partner's share of the RRSP and TFSA pools, and the contribution room
+
+  // The engine keeps one RRSP / RRIF pool and one TFSA pool (each with its bonds), as the US engine does, and beside them Partner A's
+  // share of each. Growth, reserve moves and a year's discretionary draws hit both partners in proportion, so a share only moves when
+  // money enters or leaves one partner's account: a contribution, a RRIF minimum, a meltdown. Partner B holds the rest.
+  export function openingRegistered(inputs) {
+    const b = !inputs.singlePerson;
+    return { rrspA: inputs.rrspA, rrspB: b ? inputs.rrspB : 0, tfsaA: inputs.tfsaA, tfsaB: b ? inputs.tfsaB : 0 };
+  }
+  export const rrspTotal = (inputs) => inputs.rrspA + (inputs.singlePerson ? 0 : inputs.rrspB);
+  export const tfsaTotal = (inputs) => inputs.tfsaA + (inputs.singlePerson ? 0 : inputs.tfsaB);
+  // Partner A's opening share of a pool (an empty couple's pool: half, nothing to divide; a single person's: all of it).
+  export function openingShareA(a, b, single) {
+    return single ? 1 : a + b > 0 ? a / (a + b) : 0.5;
+  }
+  // Partner A's share of a pool worth `pool` once `a` and `b` (negative: money out) have moved each partner's own part. A partner
+  // cannot go below nothing; an emptied pool keeps the share.
+  export function shareAfter(share, pool, a, b) {
+    const ownA = Math.max(0, share * pool + a),
+      ownB = Math.max(0, (1 - share) * pool + b),
+      total = ownA + ownB;
+    return total > 1e-9 ? ownA / total : share;
+  }
+
+  // Contribution room. RRSP: 18% of the year's earned income up to the dollar limit, less what the employer puts in (a match, a group
+  // plan or a pension adjustment uses the same room), plus what earlier years left unused. The law counts last year's income; the
+  // planner counts this year's. TFSA: the yearly limit, worked or not, plus what is unused, plus last year's withdrawals. (canada.ca,
+  // "How contributions affect your RRSP deduction limit" and "Calculate your TFSA contribution room", read 2026-12-26.)
+  // `enteredX` (year 0 only) is the room the person entered: the whole of it, this year's included; 0 is "not entered".
+  export const RRSP_LAST_AGE = 71; // an RRSP takes contributions until December 31 of this year
+  // ROOM_OUT: the contribution and the room left after it. A scratch object: read it right after the call.
+  export const ROOM_OUT = { contrib: 0, left: 0 };
+  // `rate` is the slider's share of the room this year's own pay opens; `catchUp` is the extra dollars taken from unused room; `share` is
+  // the part of the year a stub year 0 covers (the contribution is returned for the whole year, the room is used at its share).
+  export function rrspForPartner({ wage, match, moreEarned, rate, catchUp, carried, entered, limit, age, share }) {
+    const ownRoom = Math.max(0, Math.min(wage * 0.18, limit) - match),
+      newRoom = moreEarned > 0 ? Math.max(0, Math.min((wage + moreEarned) * 0.18, limit) - match) : ownRoom,
+      room = entered > 0 ? Math.max(0, entered - match) : carried + newRoom;
+    ROOM_OUT.contrib = age > RRSP_LAST_AGE || !(wage > 0) ? 0 : Math.min(wage, room, ownRoom * rate + catchUp);
+    ROOM_OUT.left = room - ROOM_OUT.contrib * share;
+    return ROOM_OUT;
+  }
+  export function tfsaForPartner({ wage, rate, catchUp, carried, entered, limit, share }) {
+    const room = entered > 0 ? entered : carried + limit;
+    ROOM_OUT.contrib = wage > 0 ? Math.min(wage, room, Math.min(wage * rate, limit) + catchUp) : 0;
+    ROOM_OUT.left = room - ROOM_OUT.contrib * share;
+    return ROOM_OUT;
+  }
+  // Partner A's part of a couple's RRSP / RRIF income beyond the profile's: their own meltdown, then their share of the draws (one half
+  // for a profile built without the share).
+  export function extraDrawA(profile, traditionalExtra) {
+    if (profile.tradShareA === undefined) return traditionalExtra / 2;
+    return profile.meltA + (traditionalExtra - profile.meltA - profile.meltB) * profile.tradShareA;
+  }

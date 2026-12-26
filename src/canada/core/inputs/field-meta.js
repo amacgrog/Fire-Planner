@@ -12,7 +12,7 @@ import { CANADA_PLAN_START_KEYS } from '../../../shared/core/inputs/plan-start-k
   export const ESTIMATE_ALWAYS_IDS = [
     'ageA', 'ageB', 'retireAgeA', 'retireAgeB', 'incomeA', 'incomeB', 'matchA', 'matchB',
     'rrspPctA', 'rrspPctB', 'tfsaPctA', 'tfsaPctB', 'spending', 'taxable', 'basisRatio',
-    'traditional', 'roth', 'cash', 'cashReserve', 'homeValue', 'mortgagePrincipal', 'mortgage',
+    'rrspA', 'rrspB', 'tfsaA', 'tfsaB', 'cash', 'cashReserve', 'homeValue', 'mortgagePrincipal', 'mortgage',
     'mortgageRate', 'mortgageYears', 'extraPrincipal', 'maintenance', 'propertyTax',
     'homeInsurance', 'rent', 'cppMonthlyA', 'cppStartAgeA', 'cppMonthlyB', 'cppStartAgeB',
     'oasMonthlyA', 'oasStartAgeA', 'oasMonthlyB', 'oasStartAgeB', 'pensionYearlyA',

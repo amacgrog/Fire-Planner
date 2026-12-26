@@ -29,8 +29,8 @@ const path = require('path');
       // Ontario at 40,000 (the care credit is income tested); British Columbia at 90,000 so the credit is really used.
       const pension = province === 'on' ? 40000 : 90000;
       Object.assign(st, {
-        province, singlePerson: true, ageA: 70, retireAgeA: 65, lifeExpectancyA: 80, incomeA: 0, inflation: 0, taxable: 0, traditional: 0,
-        roth: 400000, cash: 50000, bondYears: 0, hysaRate: 0, dividendYield: 0, healthcare: 4000, ltcEnabled: true, ltcYearlyA: 20000,
+        province, singlePerson: true, ageA: 70, retireAgeA: 65, lifeExpectancyA: 80, incomeA: 0, inflation: 0, taxable: 0, rrspA: 0,
+        tfsaA: 400000, cash: 50000, bondYears: 0, hysaRate: 0, dividendYield: 0, healthcare: 4000, ltcEnabled: true, ltcYearlyA: 20000,
         ltcAgeA: 70, pensionCoverage: 'a', pensionYearlyA: pension, pensionStartAgeA: 65, cppMonthlyA: 0, oasMonthlyA: 0, medicalInflation: 0, spending: 40000,
       });
       const row = window.__test_simulate().rows[0];

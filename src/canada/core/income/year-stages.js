@@ -4,6 +4,7 @@ import { PROVINCE_RULES } from '../tax/province-rules.js';
 import { countKids } from '../benefits/benefits.js';
 import { dependentsInYear } from '../../../shared/core/inputs/lists.js';
 import { medicalGrowth } from '../../../shared/core/projection/year-factors.js';
+import { ROOM_OUT, rrspForPartner, tfsaForPartner } from '../accounts/partner-accounts.js';
 import { solvePensionSplit, payrollItems } from '../tax/tax.js';
 import { pct } from '../../../shared/core/format/numbers.js';
 import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
@@ -56,16 +57,22 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
     preWageB = 0,
     preOtherA = 0,
     preOtherB = 0,
+    selfA = 0,
+    selfB = 0,
+    amtCarryA = 0,
+    amtCarryB = 0,
+    gainHalfA = 0,
+    gainHalfB = 0,
   }) {
     // preWageA/B and preOtherA/B are income beside the main pay: a wage stream's or lump's pay and other income (streams, lumps,
     // EI benefits, the taxable half of a gain), and (Months PR 1, a stub year 0) what a partner earned before the plan start month: employment income on the wage side (payroll items and the earned income see it), other income on the slot.
     // A deceased Partner A's remap carries B's with the rest of B's slot.
     // Payroll items per earner (7N N4): the enhanced CPP/QPP contribution is deducted from income, the base contribution,
     // EI and QPIP premiums and the employment amount become credit bases carried on the profile.
-    const payA = { ...payrollItems(ctx, Math.max(0, wageA + preWageA - healthPremiumA), year, age) },
-      payB = { ...payrollItems(ctx, Math.max(0, wageB + preWageB - healthPremiumB), year, ageB) };
-    const earnedA = Math.max(0, wageA + preWageA - rrspContribA - fhsaContribA - healthPremiumA),
-      earnedB = Math.max(0, wageB + preWageB - rrspContribB - fhsaContribB - healthPremiumB);
+    const payA = { ...payrollItems(ctx, Math.max(0, wageA + preWageA - healthPremiumA), year, age, selfA) },
+      payB = { ...payrollItems(ctx, Math.max(0, wageB + preWageB - healthPremiumB), year, ageB, selfB) };
+    const earnedA = Math.max(0, wageA + preWageA + selfA - rrspContribA - fhsaContribA - healthPremiumA),
+      earnedB = Math.max(0, wageB + preWageB + selfB - rrspContribB - fhsaContribB - healthPremiumB);
     const otherA =
         earnedA +
         pensionA +
@@ -126,7 +133,7 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
       splitB = totalB + splitTransfer;
     const profile =
       isSurvivorPeriod && deceasedIsA
-        ? { otherA: splitB, otherB: 0, dtcA: dtcB, dtcB: 0, penA: eligibleBOwn, penB: 0, ageA: ageB, ageB: null, singlePerson: true, year, oasA: oasGrossB, oasB: 0, earnedA: earnedB, earnedB: 0, survivor: true, dependents: dependentsInYear(ctx.inputs, ctx.taxYear + year), rentPaid, propertyTaxPaid, medical, fedCreditA: payB.fedCredit + hb[0], provCreditA: payB.provCredit + hb[1], provDedA: payB.provDeduction }
+        ? { otherA: splitB, otherB: 0, dtcA: dtcB, dtcB: 0, penA: eligibleBOwn, penB: 0, ageA: ageB, ageB: null, singlePerson: true, year, oasA: oasGrossB, oasB: 0, earnedA: earnedB, earnedB: 0, survivor: true, dependents: dependentsInYear(ctx.inputs, ctx.taxYear + year), rentPaid, propertyTaxPaid, medical, fedCreditA: payB.fedCredit + hb[0], provCreditA: payB.provCredit + hb[1], provDedA: payB.provDeduction, selfA: selfB, selfB: 0, amtCarryA: amtCarryB, amtCarryB: 0, gainHalfA: gainHalfB, gainHalfB: 0, tradShareA: 1, meltA: 0, meltB: 0 }
         : {
             otherA: splitA,
             otherB: splitB,
@@ -153,6 +160,16 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
             provCreditB: splitPay.provB,
             provDedA: splitPay.dedA,
             provDedB: splitPay.dedB,
+            selfA,
+            selfB,
+            amtCarryA,
+            amtCarryB,
+            gainHalfA, // the untaxed half of the one-time gains in otherA (the minimum tax counts it)
+            gainHalfB,
+            // The year loop sets these once the RRIF minimums and the meltdown have left their owners' accounts (extraDrawA reads them).
+            tradShareA: 0.5,
+            meltA: 0,
+            meltB: 0,
           };
     return { aliveA, aliveB, totalA, totalB, splitA, splitB, profile };
   }
@@ -222,21 +239,31 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
     return age >= 95 ? 0.2 : table[age] || 0.2;
   }
   // RRSP, TFSA and FHSA contributions for one year, from each partner's modeled
-  // wage (zero once retired). RRSP room is 18% of wages up to the dollar limit;
+  // wage (zero once retired). The RRSP and TFSA rooms, what they leave unused and the catch-up are partner-accounts.js (`room`, the
+  // unused room of each account, is updated in place);
   // the TFSA and FHSA take a percent of wages up to their annual limits (2026
   // values; the RRSP and TFSA limits scaled by limitFactor, the FHSA's fixed $8,000 not: the law does not index it). The FHSA is only open while saving for a
   // future purchase (rentThenBuy, before the buy year) and has a $40,000
   // lifetime cap, so the caller passes what each partner has already put in.
   // Returns RRSP amounts as traditionalContrib and TFSA amounts as rothContrib.
   // Months PR 1: a stub year 0 passes the whole year's wages and multiplies the outputs by its share (the caller).
-  export function retirementContributions(ctx, { wageA, wageB, year, limitFactor, futureBuy, fhsaUsedA, fhsaUsedB }) {
-    const rrspRoomA = Math.min(wageA * 0.18, 33810 * limitFactor),
-      rrspRoomB = Math.min(wageB * 0.18, 33810 * limitFactor);
-    const rrspContribA = Math.min(wageA, rrspRoomA) * pct(ctx.inputs.rrspPctA),
-      rrspContribB = Math.min(wageB, rrspRoomB) * pct(ctx.inputs.rrspPctB);
-    const tfsaLimit = 7000 * limitFactor,
-      tfsaContribA = Math.min(wageA * pct(ctx.inputs.tfsaPctA), tfsaLimit),
-      tfsaContribB = Math.min(wageB * pct(ctx.inputs.tfsaPctB), tfsaLimit);
+  export function retirementContributions(ctx, { wageA, wageB, year, limitFactor, futureBuy, fhsaUsedA, fhsaUsedB, room, matchA = 0, matchB = 0, moreEarnedA = 0, moreEarnedB = 0, age = 0, ageB = 0, factor = 1, share = 1 }) {
+    const inputs = ctx.inputs,
+      rrspLimit = 33810 * limitFactor,
+      tfsaLimit = 7000 * limitFactor,
+      first = year === 0;
+    rrspForPartner({ wage: wageA, match: matchA, moreEarned: moreEarnedA, rate: pct(inputs.rrspPctA), catchUp: inputs.rrspCatchUpA * factor, carried: room.rrspA, entered: first ? inputs.rrspRoomA : 0, limit: rrspLimit, age, share });
+    const rrspContribA = ROOM_OUT.contrib;
+    room.rrspA = ROOM_OUT.left;
+    rrspForPartner({ wage: wageB, match: matchB, moreEarned: moreEarnedB, rate: pct(inputs.rrspPctB), catchUp: inputs.rrspCatchUpB * factor, carried: room.rrspB, entered: first ? inputs.rrspRoomB : 0, limit: rrspLimit, age: ageB, share });
+    const rrspContribB = ROOM_OUT.contrib;
+    room.rrspB = ROOM_OUT.left;
+    tfsaForPartner({ wage: wageA, rate: pct(inputs.tfsaPctA), catchUp: inputs.tfsaCatchUpA * factor, carried: room.tfsaA, entered: first ? inputs.tfsaRoomA : 0, limit: tfsaLimit, share });
+    const tfsaContribA = ROOM_OUT.contrib;
+    room.tfsaA = ROOM_OUT.left;
+    tfsaForPartner({ wage: wageB, rate: pct(inputs.tfsaPctB), catchUp: inputs.tfsaCatchUpB * factor, carried: room.tfsaB, entered: first ? inputs.tfsaRoomB : 0, limit: tfsaLimit, share });
+    const tfsaContribB = ROOM_OUT.contrib;
+    room.tfsaB = ROOM_OUT.left;
     const traditionalContrib = rrspContribA + rrspContribB,
       rothContrib = tfsaContribA + tfsaContribB;
     const fhsaAnnualCap = 8000,
@@ -258,8 +285,8 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
     return { rrspContribA, rrspContribB, fhsaContribA, fhsaContribB, fhsaContrib, tfsaContribA, tfsaContribB, traditionalContrib, rothContrib };
   }
   // Mandatory RRIF minimum withdrawals for the year, from the pooled RRSP/RRIF
-  // balance. Each partner is assumed to own half (the whole balance once only
-  // one partner remains), and the deceased partner's minimum drops out in the
+  // balance: each partner's own part (`shareA` is Partner A's; the whole balance once only
+  // one partner remains) at the owner's age, and the deceased partner's minimum drops out in the
   // survivor period. rrifA/rrifB are ordinary income; `rmd` is capped at the balance.
   export function requiredDistributions({
     traditional,
@@ -269,12 +296,12 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
     singlePerson,
     isSurvivorPeriod,
     deceasedIsA,
+    shareA,
   }) {
     const traditionalBeforeRmd = traditional + bondTraditional,
-      traditionalShare =
-        singlePerson || isSurvivorPeriod ? traditionalBeforeRmd : traditionalBeforeRmd / 2;
-    let rrifA = rrifMinPct(age) * traditionalShare,
-      rrifB = !singlePerson ? rrifMinPct(ageB) * traditionalShare : 0;
+      whole = singlePerson || isSurvivorPeriod;
+    let rrifA = rrifMinPct(age) * (whole ? traditionalBeforeRmd : traditionalBeforeRmd * shareA),
+      rrifB = !singlePerson ? rrifMinPct(ageB) * (whole ? traditionalBeforeRmd : traditionalBeforeRmd * (1 - shareA)) : 0;
     if (isSurvivorPeriod) {
       if (deceasedIsA) rrifA = 0;
       else rrifB = 0;

@@ -1,5 +1,6 @@
 // Builds the printable report
 
+import { rrspTotal, tfsaTotal } from '../../core/accounts/partner-accounts.js';
 import { afterTaxEstate } from '../../core/analysis/estate.js';
 import { storeContext } from '../../core/projection/store-context.js';
 import { otherAssetReportRows } from '../../../shared/core/inputs/asset-rows.js';
@@ -17,13 +18,13 @@ import { fundedPercent, nestEggs } from '../../../shared/core/analysis/nest-egg.
 import { nestEggBasis, nestEggShown } from '../../../shared/ui/results/nest-egg-tiles.js';
 import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-flow-table.js';
 
-  // Today's balances, as entered, one key-value row each: each account that holds money (household totals; the engine pools
-  // RRSP and TFSA).
+  // Today's balances, as entered, one key-value row each: each account that holds money.
   function currentBalances() {
     const items = [
       ['Non-registered', state.taxable],
-      ['RRSP', state.traditional],
-      ['TFSA', state.roth],
+      ...(state.singlePerson
+        ? [['RRSP', state.rrspA], ['TFSA', state.tfsaA]]
+        : [['RRSP, Partner A', state.rrspA], ['RRSP, Partner B', state.rrspB], ['TFSA, Partner A', state.tfsaA], ['TFSA, Partner B', state.tfsaB]]),
       ['FHSA', state.fhsa],
       ['Cash / HYSA', state.cash],
     ];
@@ -44,7 +45,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       retirement = retirementDay(sim.rows, sim.retirementYear),
       investments = investmentsEnd(sim, state),
       end = sim.rows.at(-1),
-      currentInvestable = state.taxable + state.traditional + state.roth + state.cash + state.fhsa,
+      currentInvestable = state.taxable + rrspTotal(state) + tfsaTotal(state) + state.cash + state.fhsa,
       eggs = nestEggs(storeContext(), sim),
       tenureLabels = { own: 'Own', rent: 'Rent', rentThenBuy: 'Rent, then buy' },
       provinceSelect = document.getElementById('province'),

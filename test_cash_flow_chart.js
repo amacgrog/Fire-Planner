@@ -64,7 +64,7 @@ async function run(browser, file) {
 }
 
 // A plan that converts (US: the fixture couple at a 24% bracket; Canada: a couple with the meltdown on).
-const CA_COUPLE = { singlePerson: false, province: 'on', ageA: 60, ageB: 60, retireAgeA: 60, retireAgeB: 60, lifeExpectancyA: 95, lifeExpectancyB: 95, taxable: 100000, traditional: 1500000, roth: 100000, cash: 30000, spending: 70000, meltdownStartAge: 60, meltdownEndAge: 70, meltdownBracket: 20.5 };
+const CA_COUPLE = { singlePerson: false, province: 'on', ageA: 60, ageB: 60, retireAgeA: 60, retireAgeB: 60, lifeExpectancyA: 95, lifeExpectancyB: 95, taxable: 100000, rrspA: 750000, rrspB: 750000, tfsaA: 50000, tfsaB: 50000, cash: 30000, spending: 70000, meltdownStartAge: 60, meltdownEndAge: 70, meltdownBracket: 20.5 };
 const US_COUPLE = { ...FIXTURE.state, rothConvBracket: 24, rothConvEndAge: 71, lifeExpectancyA: 95, lifeExpectancyB: 95 };
 const PLANS = {
   'Planner_US.html': { conv: { ...US_COUPLE, rothConvEnabled: true }, off: { ...US_COUPLE, rothConvEnabled: false }, convLabel: 'Roth conversion' },

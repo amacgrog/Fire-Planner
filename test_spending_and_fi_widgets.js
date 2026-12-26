@@ -42,7 +42,7 @@ async function retirementTotal(page) {
     for (const id of ['tradIraA', 'trad401kA', 'rothIraA', 'roth401kA', 'tradIraB', 'trad401kB', 'rothIraB', 'roth401kB']) t += await num(page, '#' + id);
     return t;
   }
-  return (await num(page, '#traditional')) + (await num(page, '#roth'));
+  return (await num(page, '#rrspA')) + (await num(page, '#rrspB')) + (await num(page, '#tfsaA')) + (await num(page, '#tfsaB'));
 }
 async function fill(page, sel, v) {
   await page.fill(sel, String(v));

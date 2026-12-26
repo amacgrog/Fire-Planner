@@ -17,6 +17,15 @@ function legacyToAccounts(patch, base, opts = {}) {
   const out = { ...patch };
   const has = (k) => Object.prototype.hasOwnProperty.call(patch, k);
   const single = has('singlePerson') ? !!patch.singlePerson : !!(base && base.singlePerson);
+  if (base && base.rrspA !== undefined) {
+    // Canada (V152): one RRSP and one TFSA balance per partner, half each; a single person's is all on A.
+    if (!has('traditional') && !has('roth') && !(single && !has('rrspA') && !has('tfsaA'))) return out;
+    const total = (k, a, b) => (has(k) ? patch[k] : base[a] + base[b]);
+    const rrsp = total('traditional', 'rrspA', 'rrspB'), tfsa = total('roth', 'tfsaA', 'tfsaB');
+    delete out.traditional;
+    delete out.roth;
+    return Object.assign(out, single ? { rrspA: rrsp, rrspB: 0, tfsaA: tfsa, tfsaB: 0 } : { rrspA: rrsp / 2, rrspB: rrsp / 2, tfsaA: tfsa / 2, tfsaB: tfsa / 2 });
+  }
   const legacyKeys = ['traditional', 'roth', 'traditionalSharePctA', 'rothBasisPct'].some(has);
   const accountKeys = ['tradIraA', 'trad401kA', 'rothIraA', 'roth401kA', 'rothIraBasisA'].some(has);
   // A single-person patch that names no balances still has to put the household's money on A,
@@ -49,7 +58,7 @@ function legacyToAccounts(patch, base, opts = {}) {
 module.exports = { legacyToAccounts };
 
 // For Playwright tests that set the old pooled ids through the DOM as [id, value] lists.
-// US only (Canada keeps traditional/roth as RRSP/TFSA). The list is translated as a whole,
+// In Canada they become the RRSP and TFSA balances per partner, half each (all on A when single). The list is translated as a whole,
 // because the split between partners depends on singlePerson and the ownership slider,
 // wherever in the list they appear:
 //   traditional -> trad401kA/B (all on A when single, else split by traditionalSharePctA)
@@ -58,13 +67,16 @@ module.exports = { legacyToAccounts };
 // Both are numerically what the old pooled fields were: the engine treats the Roth 401(k) as
 // the same basis-first ledger until the pro-rata rules of Batch 3B.
 function translateFieldList(list, isUS, opts = {}) {
-  if (!isUS) return list;
   const last = (id, dflt) => {
     let v = dflt;
     for (const [i, x] of list) if (i === id) v = x;
     return v;
   };
   const single = opts.single !== undefined ? !!opts.single : !!last('singlePerson', false);
+  if (!isUS) {
+    const halves = (a, b, v) => (single ? [[a, v], [b, 0]] : [[a, v / 2], [b, v / 2]]);
+    return list.flatMap(([id, v]) => (id === 'traditional' ? halves('rrspA', 'rrspB', v) : id === 'roth' ? halves('tfsaA', 'tfsaB', v) : [[id, v]]));
+  }
   const pctA = last('traditionalSharePctA', 50) / 100;
   const basisPct = last('rothBasisPct', 100);
   const split = (total) => (single ? [total, 0] : [total * pctA, total - total * pctA]);
@@ -87,7 +99,6 @@ module.exports.translateFieldList = translateFieldList;
 // plan is single-person (all on A) or a couple (50/50).
 async function setBalance(setInput, page, id, value, single = true) {
   const isUS = await page.evaluate(() => !!document.getElementById('trad401kA'));
-  if (!isUS) return setInput(page, id, value);
-  for (const [i, v] of translateFieldList([[id, value]], true, { single })) await setInput(page, i, v);
+  for (const [i, v] of translateFieldList([[id, value]], isUS, { single })) await setInput(page, i, v);
 }
 module.exports.setBalance = setBalance;

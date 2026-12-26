@@ -18,7 +18,7 @@ const PLAN = {
 const CHOICES = [['wtMidBtn', 'withdrawal timing'], ['bondBuildBtn', 'bond reserve start']];
 
 const CA_KEY = 'fireCouplePlanner.canadaOffline.v1';
-const CA_PLAN = { singlePerson: true, ageA: 60, retireAgeA: 60, lifeExpectancyA: 85, incomeA: 0, traditional: 0, roth: 0, fhsa: 0, taxable: 1500000, basisRatio: 100, cash: 0, cashReserve: 0, spending: 60000, bondYears: 0 };
+const CA_PLAN = { singlePerson: true, ageA: 60, retireAgeA: 60, lifeExpectancyA: 85, incomeA: 0, rrspA: 0, tfsaA: 0, fhsa: 0, taxable: 1500000, basisRatio: 100, cash: 0, cashReserve: 0, spending: 60000, bondYears: 0 };
 
 async function open(browser, viewport, saved, key = KEY, file = 'Planner_US.html') {
   const context = await browser.newContext({ viewport });
