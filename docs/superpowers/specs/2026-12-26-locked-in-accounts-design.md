@@ -34,6 +34,10 @@ Each province has its own maximum, earliest age and unlocking. They wait for the
 5. **Never drawn early just to use the maximum up.** Some people do that to free money. It is a strategy, not a rule, and a later step if wanted.
 6. **At 0 the engine runs the arithmetic it ran before**, to the bit.
 
+
+**Left out, on the safe side or small:** unlocking for hardship or low income (up to half the earnings ceiling a year), which an early retiree may qualify for; the first year's maximum by months (the planner gives the whole year, as if
+the LIF opened on January 1); on past and random markets, an owner of 80 with all of a LIF in stocks.
+
 ## What can be wrong, and how it is caught
 
 | Risk | Check |
@@ -42,6 +46,7 @@ Each province has its own maximum, earliest age and unlocking. They wait for the
 | Income on the wrong partner's return | Mirrored couples give the same plan; a two-draw case by hand |
 | More than the maximum is paid | Property test on random plans |
 | A plan "runs out" with money in a LIF | Correct when the cap binds (shown in the year table); a twin plan with the same money in an RRSP agrees when it does not |
+| A province allows no LIF before 55, and the federal rule lets the plan start at 50 | The start age's tip says so; its rule waits with the other provincial ones (item 22) |
 | Saved plans move | `canada.json` and `us.json` unchanged |
 
 ## Plan
