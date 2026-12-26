@@ -18,7 +18,7 @@ wizard, search, the phone layout, Help, and the basic bond reserve.
 | US feature | Canada today | Canada version | PR |
 |---|---|---|---|
 | Benefit amount "at full retirement age", adjusted to the start age | CPP and OAS are used exactly as typed, so moving the start age is not priced | A basis choice: "at 65" (adjusted to the start age) or "at my start age" | 1 |
-| Survivor benefit rules | The larger of the two CPPs | The CPP / QPP survivor's pension with its combined maximum | 1 |
+| Survivor benefit rules | The larger of the two CPPs | The CPP / QPP survivor's pension with its combined maximum | 5 |
 | Withdrawal timing | Every draw at the year's end | The reviewed plan, `docs/superpowers/plans/2026-11-28-withdrawal-timing-canada.md` | 1 |
 | Income changes and unemployment | One salary until retirement | The same list, with EI in place of state unemployment benefits | 1 |
 | Other assets (property, vehicles) | None | The same list; half of a property's gain is taxed | 1 |
@@ -52,7 +52,8 @@ Five, in this order. Each leaves a complete planner.
    redone. With an RRSP each, the meltdown can fill each partner's own bracket (in a couple it now fills neither), so that bug is fixed here. A saved plan's pooled balance becomes two equal halves, which is how it is taxed today.
 3. **The bond reserve.** The shared code already takes the account split, the bridge and the owned bonds. Canada's defaults do not change.
 4. **Withdrawal order and the optimizer.** The scoring and search move to `src/shared/core/`, with each country supplying its lines,
-   candidates and end value. The year loops stay separate. If this cannot be reviewed as one PR, it splits into engine, then card.
+   candidates and end value. The year loops stay separate. If this cannot be reviewed as one PR, it splits into engine, then card. Also fix the small negative TFSA draw
+   `withdrawStandard` can record in a down year (up to about $100, found by PR 1's review; it was there before).
 5. **Claiming, what-ifs and a full check.** The CPP survivor's pension combined with the survivor's own (moved from PR 1: canada.ca gives only
    the maxima, and the formula, section 58 of the CPP Act, could not be read from the build environment on 2026-12-26), the start-age card, the two what-ifs, and an outside check of Canadian tax, which has
    never been compared with another calculator.

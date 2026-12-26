@@ -53,7 +53,7 @@ import { buildTaxProfile } from './year-stages.js';
       preWageA: wageA, preWageB: wageB, preOtherA: otherA, preOtherB: otherB,
     });
     // CPP/EI on the withheld employment income alone (payrollItems leaves its result in the scratch PAY: read at once).
-    const payroll = (wageA > 0 ? payrollItems(ctx, wageA, f.year).cash : 0) + (wageB > 0 ? payrollItems(ctx, wageB, f.year).cash : 0);
+    const payroll = (wageA > 0 ? payrollItems(ctx, wageA, f.year, f.age).cash : 0) + (wageB > 0 ? payrollItems(ctx, wageB, f.year, f.ageB).cash : 0);
     return Math.max(0, incomeTaxCA(ctx, profile, 0, 0) + payroll);
   }
 

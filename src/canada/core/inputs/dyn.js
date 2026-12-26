@@ -138,8 +138,8 @@ import { LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
         { key: 'amount', kind: 'money', label: 'Lump sum amount', short: "Today's dollars unless fixed below", step: 1000 },
         {
           key: 'kind', kind: 'select', label: 'Tax treatment',
-          options: [['free', 'Tax-free'], ['wages', 'Employment (severance, bonus)'], ['ordinary', 'Other taxable income'], ['gain', 'Capital gain']],
-          tip: "Employment: a bonus or severance, taxed on the owner's return with CPP (or QPP) and EI premiums on top of their salary. Other taxable income: taxed in full with no CPP or EI, such as a retiring allowance or a taxable benefit payout. Capital gain: the sale of a business, a rental or other property; half of the gain is income (the 50% inclusion rate) and the rest of the amount comes back tax-free. Not modeled: the lifetime capital gains exemption for a qualified small business or farm (enter that part as tax-free), recaptured depreciation on a rental, and moving a retiring allowance into an RRSP.",
+          options: [['free', 'Tax-free'], ['wages', 'Employment (bonus, vacation pay)'], ['ordinary', 'Other taxable income'], ['gain', 'Capital gain']],
+          tip: "Employment: a bonus or unused vacation pay, taxed on the owner's return with CPP (or QPP) and EI premiums on top of their salary. Other taxable income: taxed in full with no CPP or EI, such as severance (a retiring allowance) or a taxable benefit payout. Capital gain: the sale of a business, a rental or other property; half of the gain is income (the 50% inclusion rate) and the rest of the amount comes back tax-free. Not modeled: the lifetime capital gains exemption for a qualified small business or farm (enter that part as tax-free), recaptured depreciation on a rental, and moving a retiring allowance into an RRSP.",
         },
         { key: 'owner', kind: 'select', label: 'Owner', options: [['A', 'Partner A'], ['B', 'Partner B']], showIf: (it) => !state.singlePerson && it.kind !== 'free' },
         {
@@ -212,6 +212,7 @@ import { LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
       benefitLabel: 'Weekly EI benefit',
       benefitShort: '55% of insurable pay, at most $729 in 2026',
       weeklyBenefit: eiWeekly,
+      maxWeeks: 45, // the longest EI regular benefits run (canada.ca, read 2026-12-26)
     }),
     lumpExpenses: {
       key: 'lumpExpenses',

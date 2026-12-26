@@ -93,7 +93,7 @@ const SECTIONS = {
     benefits: ['Benefits', 'Healthcare before Medicare'] },
   'Planner_Canada.html': { ...SHARED,
     profile: ['Children', 'Province of residence'],
-    assets: ['Assets'],
+    assets: ['Assets', 'Other assets'],
     benefits: ['Benefits', 'Pre-retirement healthcare'] },
 };
 const shownTitles = (page) => page.evaluate(() =>

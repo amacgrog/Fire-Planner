@@ -32,7 +32,7 @@ import { wholeAge } from '../../../shared/core/inputs/clamps.js';
     normalizeLists(s, raw);
     normalizeCaStreams(s, raw);
     normalizeCaLumps(s, raw);
-    normalizeIncomeChanges(s, raw);
+    normalizeIncomeChanges(s, raw, 45);
     normalizeOtherAssets(s, raw);
     prunePlanStartKeys(s, CANADA_PLAN_START_KEYS);
     s.dismissedEstimates = Array.isArray(raw?.dismissedEstimates) ? raw.dismissedEstimates : [];

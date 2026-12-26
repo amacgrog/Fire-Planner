@@ -1,7 +1,7 @@
 // Canada federal, provincial and payroll tax, pension splitting and taxFor
 
 import { countKids, benefitsFor } from '../benefits/benefits.js';
-import { AGE_AMOUNT, AGE_AMOUNT_REDUCTION, AGE_AMOUNT_THRESHOLD, FEDERAL_ELIGIBLE_DTC, PENSION_INCOME_AMOUNT, CPP_ENHANCED_RATE, EI_MIE, EMPLOYMENT_AMOUNT, PAY, QC_WORKERS_DEDUCTION_MAX, QC_WORKERS_DEDUCTION_RATE, FED_MEDICAL_THRESHOLD, FED_BPA_ENHANCED, FED_BPA_MIN, FED_BPA_PHASE_END, FED_BPA_PHASE_START, FED_CAPS, FED_CREDIT_RATE, FED_RATES, RRIF_PENSION_AGE, OAS_RECOVERY_THRESHOLD, OAS_RECOVERY, PROV_TAX, RAMQ_CAP } from './rules.js';
+import { AGE_AMOUNT, AGE_AMOUNT_REDUCTION, AGE_AMOUNT_THRESHOLD, FEDERAL_ELIGIBLE_DTC, PENSION_INCOME_AMOUNT, CPP_ENHANCED_RATE, CPP_END_AGE, EI_MIE, EMPLOYMENT_AMOUNT, PAY, QC_WORKERS_DEDUCTION_MAX, QC_WORKERS_DEDUCTION_RATE, FED_MEDICAL_THRESHOLD, FED_BPA_ENHANCED, FED_BPA_MIN, FED_BPA_PHASE_END, FED_BPA_PHASE_START, FED_CAPS, FED_CREDIT_RATE, FED_RATES, RRIF_PENSION_AGE, OAS_RECOVERY_THRESHOLD, OAS_RECOVERY, PROV_TAX, RAMQ_CAP } from './rules.js';
 import { currentProvince } from './province-rules.js';
 import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js';
 
@@ -496,15 +496,18 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       r = items * fb - li.rate * Math.max(0, afi - baseIncome * fb);
     return r > 0 ? (r < pTotal ? r : pTotal) : 0;
   }
-  export function payrollItems(ctx, wages, yearIndex) {
+  // `age` is the earner's: CPP contributions stop at 70 (canada.ca "Contributions to the Canada Pension Plan", read 2026-12-26); EI has no age
+  // limit. The QPP's own end age was not readable then, so Quebec keeps contributing (Methodology card, "Not modeled").
+  export function payrollItems(ctx, wages, yearIndex, age = 0) {
     PAY.cash = PAY.fedCredit = PAY.provCredit = PAY.deduction = PAY.provDeduction = 0;
     if (!(wages > 0)) return PAY;
     const f = taxIndexFactor(ctx, yearIndex),
       rule = currentProvince(ctx).rule,
       payroll = rule.payroll,
-      band = Math.max(0, Math.min(wages, 74600 * f) - 3500 * f),
+      contributes = rule.pooled || !(age >= CPP_END_AGE),
+      band = contributes ? Math.max(0, Math.min(wages, 74600 * f) - 3500 * f) : 0,
       base = band * (payroll.pensionRate - CPP_ENHANCED_RATE),
-      enhanced = band * CPP_ENHANCED_RATE + Math.max(0, Math.min(wages, 85000 * f) - 74600 * f) * 0.04,
+      enhanced = contributes ? band * CPP_ENHANCED_RATE + Math.max(0, Math.min(wages, 85000 * f) - 74600 * f) * 0.04 : 0,
       ei = Math.min(wages, EI_MIE * f) * payroll.eiRate,
       qpip = payroll.premium ? Math.min(wages, payroll.premium.max * f) * payroll.premium.rate : 0,
       credit = base + ei + qpip;
@@ -517,9 +520,9 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   }
   // Employee CPP/QPP, QPIP and EI contributions on this year's wages (net of pre-tax health
   // premiums), both partners. Separate from taxFor(), which covers income tax.
-  export function payrollTax(ctx, { wageA, wageB, healthPremiumA, healthPremiumB, year }) {
+  export function payrollTax(ctx, { wageA, wageB, healthPremiumA, healthPremiumB, year, age, ageB }) {
     return (
-      payrollItems(ctx, Math.max(0, wageA - healthPremiumA), year).cash +
-      payrollItems(ctx, Math.max(0, wageB - healthPremiumB), year).cash
+      payrollItems(ctx, Math.max(0, wageA - healthPremiumA), year, age).cash +
+      payrollItems(ctx, Math.max(0, wageB - healthPremiumB), year, ageB).cash
     );
   }

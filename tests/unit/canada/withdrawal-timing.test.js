@@ -7,7 +7,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 63;
+const NEW_COUNT = 66;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -146,4 +146,14 @@ it('the Monte Carlo seed does not read the setting; the historical runs end lowe
   const end = await hist('end'), mid = await hist('mid');
   c.expect(mid.median < end.median).toBe(true);
   c.expect(mid.successRate <= end.successRate).toBe(true);
+});
+
+it('a plan that runs dry: the growth no account holds goes unpaid, and the year still balances', async () => {
+  const poor = { ...RETIRED, taxable: 120000, taxableBasis: 120000, cppMonthlyA: 0, oasMonthlyA: 0 };
+  const { sim, w } = await simOf({ ...poor, withdrawalTiming: 'mid' });
+  const { cashFlowParts } = await w.load('shared/core/format/cash-flow-parts.js');
+  const end = (await simOf(poor)).sim, sum = (x) => x.reduce((t, i) => t + i.value, 0);
+  c.expect(sim.depletedAge !== null && sim.depletedAge <= end.depletedAge).toBe(true);
+  c.expect(sim.rows.every((r) => { const p = cashFlowParts(r, null); return Math.abs(sum(p.in) - sum(p.out)) <= 1 && r.total >= 0; })).toBe(true);
+  c.expect(sum(sim.rows.map((r) => ({ value: r.shortfall }))) > sum(end.rows.map((r) => ({ value: r.shortfall })))).toBe(true);
 });

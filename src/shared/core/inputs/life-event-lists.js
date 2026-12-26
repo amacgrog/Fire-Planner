@@ -6,7 +6,8 @@ import { rowMonthKeys } from '../income/year-share.js';
 
   // PR 5: income changes. Rows are read from the raw save; the shared normalizeLists knows nothing of them. `num` and `nameOf`
   // copy the closure locals of normalizeLists (lists.js); a blank ('' or null) field takes its default, not 0.
-  export function normalizeIncomeChanges(s, raw) {
+  // `maxWeeks`: the most weeks of benefits a row may hold (Canada: 45, EI's longest).
+  export function normalizeIncomeChanges(s, raw, maxWeeks = 52) {
     const num = (v, d, lo = -Infinity, hi = Infinity) => {
         if (v === '' || v === null) return d;
         const n = Number(v);
@@ -22,7 +23,7 @@ import { rowMonthKeys } from '../income/year-share.js';
         // Kept while Unemployed is ticked, so unticking restores it; the engine ignores it then.
         amount: num(x.amount, 0, 0),
         benefitWeekly: num(x.benefitWeekly, 0, 0),
-        weeks: Math.round(num(x.weeks, 26, 0, 52)),
+        weeks: Math.round(num(x.weeks, 26, 0, maxWeeks)),
         // Whole ages: the benefit is paid at age === startAge, so a fractional start would never pay.
         startAge: Math.round(num(x.startAge, 50, 0, 120)),
         // A blank end age is open-ended.

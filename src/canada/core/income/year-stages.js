@@ -62,8 +62,8 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
     // A deceased Partner A's remap carries B's with the rest of B's slot.
     // Payroll items per earner (7N N4): the enhanced CPP/QPP contribution is deducted from income, the base contribution,
     // EI and QPIP premiums and the employment amount become credit bases carried on the profile.
-    const payA = { ...payrollItems(ctx, Math.max(0, wageA + preWageA - healthPremiumA), year) },
-      payB = { ...payrollItems(ctx, Math.max(0, wageB + preWageB - healthPremiumB), year) };
+    const payA = { ...payrollItems(ctx, Math.max(0, wageA + preWageA - healthPremiumA), year, age) },
+      payB = { ...payrollItems(ctx, Math.max(0, wageB + preWageB - healthPremiumB), year, ageB) };
     const earnedA = Math.max(0, wageA + preWageA - rrspContribA - fhsaContribA - healthPremiumA),
       earnedB = Math.max(0, wageB + preWageB - rrspContribB - fhsaContribB - healthPremiumB);
     const otherA =

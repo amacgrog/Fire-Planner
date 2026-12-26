@@ -50,7 +50,7 @@ alike. Editing: the name box is the one list field whose `input` writes state, h
 `'wages'` = W-2) and a contribution panel (`contribute`, `deferralType`, `deferralPct`, `matchPct`, `afterTaxPct`, `personalPct`),
 normalized by the US-only `normalizeUsStreams(s, raw)` (`src/us/core/inputs/list-rules.js`; the shared `normalizeLists`
 keeps only the common keys, so these are read from `raw`, aligned to the filtered list; anything but a literal `'B'` / `'wages'` /
-`true` / `'roth'` is the legacy meaning). Canada's streams are unchanged until E1-CA. The shared list renderer
+`true` / `'roth'` is the legacy meaning). Canada's streams: "The Canada lists" below. The shared list renderer
 (now `src/shared/core/inputs/dyn-fields.js`) has a `kind: 'select'` field (`options: [[value, label], ...]`). `streamAmountsForYear(streams, yearCtx, out)`
 (pure, scratch `STREAM_OUT`, just above `listAmountsForYear`) splits the year's streams: owner A in single-person mode, the window
 tested on the owner's age, W-2 skipped once the owner is dead, not-earned moved to the survivor's bucket; `total` is the old
@@ -131,7 +131,7 @@ normalizers of the last two shared. What differs:
   such a year records no guardrail or first withdrawal.
 - **`rollover: true`** (Canada's only extra argument): when an asset's or a gain's owner has died, their share stays taxable on the survivor's
   return, because property passes to a spouse at its cost. There is no step-up (`assetYearTop`'s two flags are false).
-- **EI benefits** use the Unemployed row (default: 55% of weekly pay, at most $729 a week in 2026; canada.ca, read 2026-12-26). They are other income, with
+- **EI benefits** use the Unemployed row (at most 45 weeks; default: 55% of weekly pay, at most $729 a week in 2026; canada.ca, read 2026-12-26). They are other income, with
   no payroll items. An unemployed partner's workplace health plan ends, so the private insurance cost applies unless the other partner works.
 - **Assets at the last death:** `estate.otherAssets` and `estate.assetGains` (`heldAssetGains`) enter the deemed disposition and the probate base.
 - **Seeds:** `withoutInertListKeys` drops a Canada row's default owner, kind and gain share, so a plan saved before them keeps its Monte Carlo seed.

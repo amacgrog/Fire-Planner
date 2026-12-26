@@ -381,7 +381,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       const baseSpend = stub ? baseSpendFull * share : baseSpendFull; // Months PR 1: the stub's share
       // Months PR 1 ("Decisions"): the payroll cost counts the employment income earned before the start too (preStartTaxPaid
       // pays back its withheld part).
-      const cppTax = payrollTax(ctx, { wageA: wageA + preWageA, wageB: wageB + preWageB, healthPremiumA, healthPremiumB, year });
+      const cppTax = payrollTax(ctx, { wageA: wageA + preWageA, wageB: wageB + preWageB, healthPremiumA, healthPremiumB, year, age, ageB });
       const tax = taxFor(ctx, profile, 0, meltdownAmount) + cppTax;
       // Months PR 1 ("Decisions"): the income-tested benefits are paid monthly, so a stub year's cash keeps its share of the
       // year's (taxFor just left them in BEN; the return's tax is unchanged). The flow takes off the rest.

@@ -6,7 +6,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 74;
+const NEW_COUNT = 98;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -188,4 +188,71 @@ it('every kind in one plan: historical and Monte Carlo runs finish with finite r
   c.expect(h.rows.every((r) => Object.values(r).every((v) => typeof v !== 'number' || Number.isFinite(v)))).toBe(true);
   const mc = e.monteCarloSummary(50);
   c.expect(mc.successRate >= 0 && mc.successRate <= 1).toBe(true);
+});
+
+it('CPP stops at 70, EI does not; Quebec keeps the QPP', async () => {
+  const w = await world();
+  const tx = await w.load('canada/core/tax/tax.js');
+  await w.setState({ province: 'on' });
+  const cash = async (age) => tx.payrollItems(await w.ctx(), 30000, 0, age).cash;
+  // (30,000 - 3,500) x 5.95% = 1,576.75
+  c.expect(cents(await cash(69) - await cash(70), 1576.75)).toBe(true);
+  c.expect(await cash(70) > 0, 'EI').toBe(true);
+  c.expect(await cash(69)).toBe(await cash(0));
+  await w.setState({ province: 'qc' });
+  c.expect(await cash(71)).toBe(await cash(60));
+  // In a plan: a job at 71 is taxed less than the same job would be with CPP on it.
+  const rows = await rowsOf({ ...TFSA, ageA: 68, retireAgeA: 68, incomeSources: [{ amount: 30000, startAge: 69, endAge: 70, kind: 'wages' }] });
+  c.expect(at(rows, 69).tax > at(rows, 70).tax).toBe(true);
+});
+
+it('EI: at most 45 weeks, the rest next year, none after retirement, and the workplace health plan ends', async () => {
+  const chg = (o) => ({ incomeChanges: [{ unemployed: true, benefitWeekly: 520, weeks: 45, startAge: 53, endAge: 55, ...o }] });
+  const w = await world();
+  c.expect((await w.setState(chg({ weeks: 90 }))).incomeChanges[0].weeks).toBe(45);
+  // From October: 13 weeks this year (6,760) and 32 the next (16,640).
+  const spill = await rowsOf({ ...FLAT, ...chg({ startMonth: 10 }) });
+  c.expect(cents(at(spill, 53).unemploymentBenefit, 6760)).toBe(true);
+  c.expect(cents(at(spill, 54).unemploymentBenefit, 16640)).toBe(true);
+  const retired = await rowsOf({ ...FLAT, retireAgeA: 54, ...chg({ startMonth: 10 }) });
+  c.expect('unemploymentBenefit' in at(retired, 54)).toBe(false);
+  const health = await rowsOf({ ...COUPLE, healthcare: 3000, retireAgeB: 50, ...chg({}) });
+  c.expect(at(health, 52).healthcare).toBe(0);
+  c.expect(at(health, 53).healthcare >= 3000).toBe(true);
+});
+
+it('identical partners: who dies does not matter, with every new list and at every timing', async () => {
+  for (const withdrawalTiming of ['end', 'mid']) {
+    const same = {
+      ...COUPLE, inflation: 2, returnRate: 5, incomeB: 80000, cppMonthlyB: 900, withdrawalTiming, survivorEnabled: true, survivorDeathAge: 57,
+      incomeChanges: ['A', 'B'].map((owner) => ({ owner, unemployed: true, benefitWeekly: 500, weeks: 20, startAge: 56, endAge: 58 })),
+      incomeSources: ['A', 'B'].flatMap((owner) => [{ owner, kind: 'wages', amount: 8000, startAge: 55, endAge: 66 }, { owner, kind: 'other', amount: 5000, startAge: 55, endAge: 80 }]),
+      oneTimeIncome: ['A', 'B'].map((owner) => ({ owner, age: 59, amount: 60000, kind: 'gain', gainPct: 50 })),
+      otherAssets: [{ type: 'property', owned: true, price: 300000, paid: 100000, growth: 1, sell: 64, owner: 'joint' }],
+    };
+    const a = await rowsOf({ ...same, survivorPartner: 'A' }), b = await rowsOf({ ...same, survivorPartner: 'B' });
+    for (const k of ['tax', 'wages', 'benefits', 'total']) c.expect(a.every((r, i) => cents(r[k], b[i][k])), withdrawalTiming + ' ' + k).toBe(true);
+  }
+});
+
+it('a plan start month: a year 0 with EI, a wage stream, a gain and a purchase balances', async () => {
+  const w = await world();
+  await w.setState({
+    ...COUPLE, inflation: 2, returnRate: 5, planStartMonth: 7, withdrawalTiming: 'mid', incomeChanges: [{ unemployed: true, benefitWeekly: 500, weeks: 30, startAge: 50, endAge: 51, startMonth: 9 }],
+    incomeSources: [{ amount: 12000, startAge: 50, endAge: 60, owner: 'B', kind: 'wages', startMonth: 3 }], oneTimeIncome: [{ age: 50, amount: 40000, kind: 'gain', gainPct: 50 }],
+    otherAssets: [{ type: 'property', buyAge: 50, price: 100000, sell: 60 }],
+  });
+  const row = (await engine(w)).simulate().rows[0];
+  const { cashFlowParts } = await w.load('shared/core/format/cash-flow-parts.js');
+  const { sankeyColumns } = await w.load('canada/core/income/sankey-columns.js');
+  const p = cashFlowParts(row, null), sum = (x) => x.reduce((t, i) => t + i.value, 0);
+  c.expect(row.unemploymentBenefit > 0 && row.lumpGain > 0 && row.assetBuy > 0 && row.share < 1).toBe(true);
+  c.expect(Math.abs(sum(p.in) - sum(p.out)) <= 1).toBe(true);
+  c.expect(sankeyColumns(await w.ctx(), row).issues).toStrictEqual([]);
+});
+
+it('the FHSA yearly limit is a flat $8,000, whatever inflation does', async () => {
+  const rows = await rowsOf({ ...FLAT, inflation: 5, incomeGrowth: 5, ageA: 30, retireAgeA: 60, incomeA: 200000, fhsaPctA: 20, tenure: 'rentThenBuy', buyAge: 40 });
+  c.expect([rows[0].contribFhsa, rows[1].contribFhsa, rows[4].contribFhsa]).toStrictEqual([8000, 8000, 8000]);
+  c.expect(cents(rows.reduce((t, r) => t + r.contribFhsa, 0), 40000)).toBe(true);
 });
