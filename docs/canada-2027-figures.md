@@ -3,6 +3,9 @@
 Compiled 2026-12-26 at Canada V162, at the owner's request. **Nothing here is in the planner yet**: it still uses 2026 amounts. A first set was built on the
 branch `claude/tax-year-2027-canada` (2026-12-23) and is not merged; building or merging it needs the owner's word.
 
+**Owner decision (2026-12-26):** correct the 2026 errors (section 5) together with the 2027 figures, later, in a session where the owner can connect Chrome. Until
+then build and merge neither. Start that session with section 4 (the pages to open), then look again for what section 3 says is not published.
+
 Status words: **read** = on the official page or document; **partly** = the rule or part of the figure was read, the rest is worked out or comes from a search
 summary, as the row says; **not out** = not published on 2026-12-26; **not opened** = the site refused or is not on the environment's allowed list.
 
