@@ -33,12 +33,15 @@ import { fnv1a32 } from '../../../shared/core/format/hash.js';
     return plan.madeFor === drawPlanFingerprint(inputs) || plan.madeFor === fingerprintOf(inputs);
   }
   function fingerprintOf(inputs) {
-    const { drawPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, marketScenario, benefitCutPct, benefitCutYear, fedRateChangePct, fedRateChangeYear, cppWidowed, cppLateSpouseMonthly, pensionSurvivorPctA, pensionSurvivorPctB, ...rest } = inputs;
+    const { drawPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, marketScenario, benefitCutPct, benefitCutYear, fedRateChangePct, fedRateChangeYear, cppWidowed, cppLateSpouseMonthly, pensionSurvivorPctA, pensionSurvivorPctB, lockedA, lockedB, lockedStartAgeA, lockedStartAgeB, lockedUnlockPctA, lockedUnlockPctB, lockedLawA, lockedLawB, ...rest } = inputs;
     if (benefitCutPct) Object.assign(rest, { benefitCutPct, benefitCutYear });
     if (fedRateChangePct) Object.assign(rest, { fedRateChangePct, fedRateChangeYear });
     if (inputs.singlePerson && cppWidowed) Object.assign(rest, { cppWidowed, cppLateSpouseMonthly });
     const goesOn = inputs.survivorPartner === 'A' ? pensionSurvivorPctA : pensionSurvivorPctB;
     if (!inputs.singlePerson && inputs.survivorEnabled && goesOn) Object.assign(rest, { pensionGoesOnPct: goesOn });
+    // (the pension law is left out: no projection reads it yet)
+    if (lockedA > 0) Object.assign(rest, { lockedA, lockedStartAgeA, lockedUnlockPctA });
+    if (!inputs.singlePerson && lockedB > 0) Object.assign(rest, { lockedB, lockedStartAgeB, lockedUnlockPctB });
     const sorted = (k, v) =>
       v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).filter((x) => x !== 'name').sort().map((x) => [x, v[x]])) : v;
     return String(fnv1a32(JSON.stringify(rest, sorted)));
