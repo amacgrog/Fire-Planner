@@ -119,15 +119,23 @@ import { shareAfter } from './partner-accounts.js';
     run.b = Math.max(0, run.b - run.lifB);
   }
   // Withdrawal timing: missed growth an emptied account could not hold. A draw that much larger would have gone on to the LIFs, so they
-  // carry it, up to the room they have left, each partner's in proportion. Returns what they took.
+  // carry it, up to the room they have left (which it uses up), each partner's in proportion. Returns what they took.
   export function chargeLocked(run, lost) {
+    const took = payFromRoom(run, lost);
+    run.charged += took;
+    return took;
+  }
+  // Takes `amount` out of the LIFs after the draws are settled, up to the room left, each partner's in proportion.
+  export function payFromRoom(run, amount) {
     const a = Math.min(run.a, leftA(run)),
       b = Math.min(run.b, leftB(run)),
-      took = Math.min(lost, a + b);
+      took = Math.min(amount, a + b);
     if (!(took > 0)) return 0;
-    run.a -= (took * a) / (a + b);
-    run.b -= (took * b) / (a + b);
-    run.charged += took;
+    const fromA = (took * a) / (a + b);
+    run.a -= fromA;
+    run.b -= took - fromA;
+    run.roomA -= fromA;
+    run.roomB -= took - fromA;
     return took;
   }
   // Withdrawal timing: the LIFs' payments miss `f` of a year of growth (the minimum's part `spentShare` only: the rest is December

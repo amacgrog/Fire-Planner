@@ -4,7 +4,7 @@ import { BEN, benefitsFor } from '../benefits/benefits.js';
 import { investmentIncomeCA, OAS_RECOVERY } from '../tax/rules.js';
 import { AMT_OUT, AMT_PROVINCE_RATE, amtCarryAt, amtSettle } from '../tax/amt.js';
 import { RRSP_LAST_AGE, openingRegistered, openingShareA, shareAfter } from '../accounts/partner-accounts.js';
-import { chargeLocked, growLocked, lockedHeld, lockedYearTop, newLockedRun, openLockedDraws, settleLocked, timeLocked } from '../accounts/locked-in.js';
+import { chargeLocked, growLocked, lockedHeld, lockedYearTop, newLockedRun, openLockedDraws, payFromRoom, settleLocked, timeLocked } from '../accounts/locked-in.js';
 import { payrollTax, taxFor } from '../tax/tax.js';
 import { growBalances, withdrawRequiredDistributions, applyWithdrawalTimingCA } from './balances.js';
 import { housingForYear, requiredDistributions, retirementContributions, rrifMinPct, buildTaxProfile, healthcareCost } from '../income/year-stages.js';
@@ -732,6 +732,12 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
             }
             bal.roth -= fromRoth;
             bal.traditional -= fromTrad;
+            if (locked !== null) {
+              // A LIF pays what its room allows; the rest is spending nothing could pay.
+              const rest = -bal.cash - fromTaxable - fromRoth - fromTrad,
+                unpaid = rest > 0 ? rest - payFromRoom(locked, rest) : 0;
+              if (unpaid > 0) wd.need = Math.max(0, wd.need) + unpaid;
+            }
             bal.cash = 0;
           }
           cfCashTopUp += benBack;
