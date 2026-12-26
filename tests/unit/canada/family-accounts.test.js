@@ -4,7 +4,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 80;
+const NEW_COUNT = 88;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -48,7 +48,9 @@ it('RESP: the grant, its catch-up, its yearly and lifetime caps', async () => {
   c.expect(run({ birthYear: 2016, respYearly: 20000, respGrants: 4000 }, 3).map((x) => x[0])).toStrictEqual([20000, 10000, 0]);
   // Nothing saved before the year of 16: no grant at 16 and 17; with a balance, there is.
   c.expect(run({ birthYear: 2010, respYearly: 2500 }, 2).map((x) => x[1])).toStrictEqual([0, 0]);
-  c.expect(run({ birthYear: 2010, respYearly: 2500, respBalance: 10 }, 2).map((x) => x[1])).toStrictEqual([500, 500]);
+  c.expect(run({ birthYear: 2010, respYearly: 2500, respBalance: 2000 }, 2).map((x) => x[1])).toStrictEqual([500, 500]);
+  // $1,000 at 15 is under the $2,000 asked: 20% of it at 15, then none.
+  c.expect(run({ birthYear: 2011, respYearly: 1000 }, 3).map((x) => x[1])).toStrictEqual([200, 0, 0]);
   // Growth on the opening balance; studies already under way: what is left over what is left of the four years; past them, at once.
   c.expect(run({ birthYear: 2006, respBalance: 1000 }, 2, 0.5)).toStrictEqual([[0, 0, 750, 750], [0, 0, 1125, 0]]);
   c.expect(run({ birthYear: 1996, respBalance: 1000 }, 1)).toStrictEqual([[0, 0, 1000, 0]]);
@@ -119,7 +121,7 @@ it('the three-year rule: draws are taxed to the contributor up to the last three
   c.expect([run.toBNow, p.attrToA]).toStrictEqual([0, 0]);
   c.expect(S.newSpousalRun({ singlePerson: true, spousalPctA: 100 })).toBe(null);
   // On the return: B's 40% of 10,000 is A's up to 2,500; a mirrored pot moves A's 6,000 the other way.
-  const prof = { tradShareA: 0.6, meltA: 0, meltB: 0, drawnA: 0, drawnAll: 0, attrToA: 2500, attrToB: 0 };
+  const prof = { tradShareA: 0.6, meltA: 0, meltB: 0, drawnA: 0, drawnAll: 0, lifDrawnA: 0, lifDrawnB: 0, lifRoomA: 0, lifRoomB: 0, attrToA: 2500, attrToB: 0 };
   c.expect(extraDrawA(prof, 10000)).toBe(8500);
   c.expect(extraDrawA({ ...prof, attrToA: 9000 }, 10000)).toBe(10000);
   c.expect(extraDrawA({ ...prof, attrToA: 0, attrToB: 2500 }, 10000)).toBe(3500);
@@ -128,6 +130,29 @@ it('the three-year rule: draws are taxed to the contributor up to the last three
   const { rows } = await simOf({ ...COUPLE, spousalPctA: 100 });
   c.expect(rows[5].spousalAttributed > 0 && rows[6].spousalAttributed > 0).toBe(true);
   c.expect(rows.slice(7).some((r) => r.spousalAttributed !== undefined)).toBe(false);
+  // B's 4,000 of a draw, 3,000 of it from a LIF: only 1,000 can be the spousal plan's.
+  c.expect(extraDrawA({ ...prof, attrToA: 9000, lifRoomB: 3000 }, 10000)).toBe(7000);
+  // Already retired: 20,000 paid in before the plan is A's income as B draws it, in the first two years at most.
+  const past = (await simOf({ ...COUPLE, ageA: 58, ageB: 56, retireAgeA: 58, retireAgeB: 56, spousalPastA: 20000 })).rows,
+    taxed = past.map((r) => r.spousalAttributed || 0);
+  c.expect(taxed[0] > 0 && taxed[0] + taxed[1] <= 20000.01 && taxed.slice(2).every((x) => x === 0)).toBe(true);
+});
+
+it('a small spousal contribution does not stop the other partner\'s meltdown', async () => {
+  const S = await (await world()).load('canada/core/accounts/spousal.js');
+  c.expect([S.meltAfterRule(50000, 5000), S.meltAfterRule(50000, 5001), S.meltAfterRule(50000, 0)]).toStrictEqual([50000, 0, 50000]);
+  const plan = { ...COUPLE, ageA: 50, ageB: 50, retireAgeA: 55, retireAgeB: 50, incomeA: 150000, incomeB: 0, rrspA: 100000, rrspB: 600000, taxable: 600000, meltdownEnabled: true, meltdownStartAge: 50, meltdownEndAge: 70 };
+  const none = (await simOf(plan)).rows, one = (await simOf({ ...plan, spousalPctA: 1 })).rows, all = (await simOf({ ...plan, spousalPctA: 100 })).rows;
+  c.expect(none[0].meltdown > 50000 && one[0].meltdown === none[0].meltdown).toBe(true);
+  c.expect(one[0].spousalAttributed > 0 && one[0].spousalAttributed === one[0].spousalContrib).toBe(true);
+  c.expect(all[0].meltdown).toBe(0);
+});
+
+it('an RESP does not make the yearly draw look small', async () => {
+  const plan = { ...COUPLE, ageA: 55, ageB: 55, retireAgeA: 55, retireAgeB: 55, incomeA: 0, rrspA: 900000, rrspB: 900000, returnRate: 4, guardrailsEnabled: true },
+    a = await simOf(plan), b = await simOf({ ...plan, children: [{ birthYear: 2008, respBalance: 120000 }] });
+  // The money helps for four years and never leads to a deeper cut.
+  c.expect(b.rows.every((r, i) => r.baseSpend >= a.rows[i].baseSpend - 0.01)).toBe(true);
 });
 
 it('money is kept: every year in equals out with both on, in each timing and in a down year', async () => {

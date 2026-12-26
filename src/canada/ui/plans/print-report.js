@@ -132,6 +132,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       ...(getBondYears(state) > 0 && getBondGlideYears(state) > 0 ? [['Bonds moved to stocks over', `${getBondGlideYears(state)} years`]] : []),
       ...(getBondDrawdownPct(state) > 0 ? [['Down market', `Stocks more than ${getBondDrawdownPct(state)}% below their peak (after inflation)`]] : []),
       ...(!state.singlePerson ? ['A', 'B'].filter((p) => state['spousalPct' + p] > 0).map((p) => [`Partner ${p}'s spousal RRSP share`, `${state['spousalPct' + p]}% of the contributions`]) : []),
+      ...(!state.singlePerson ? ['A', 'B'].filter((p) => state['spousalPast' + p] > 0).map((p) => [`Partner ${p} spousal RRSP, last 2 years`, state['spousalPast' + p]]) : []),
       ...(state.children.some((c) => c.respBalance > 0 || c.respYearly > 0) ? [['RESPs', state.children.map((c, i) => [c, i]).filter(([c]) => c.respBalance > 0 || c.respYearly > 0).map(([c, i]) => `child ${i + 1}: ${money(c.respBalance || 0)} today, ${money(c.respYearly || 0)} a year`).join('; ')]] : []),
       ...(state.withdrawalTiming === 'end' ? [] : [['Withdrawal timing', state.withdrawalTiming === 'mid' ? 'Through the year' : 'Start of year']]),
       ...benefitBasisRows(),

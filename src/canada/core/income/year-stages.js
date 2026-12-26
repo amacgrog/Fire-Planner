@@ -175,6 +175,10 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
             meltB: 0,
             drawnA: 0,
             drawnAll: 0,
+            lifDrawnA: 0,
+            lifDrawnB: 0,
+            lifRoomA: 0,
+            lifRoomB: 0,
           };
     return { aliveA, aliveB, totalA, totalB, splitA, splitB, profile };
   }
