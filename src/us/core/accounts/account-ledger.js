@@ -47,16 +47,6 @@ import { rule55Applies, penaltyStatus } from './penalty-status.js';
       roth: [inputs.rothIraA, inputs.roth401kA, b(inputs.rothIraB), b(inputs.roth401kB)],
     };
   }
-  // Bond reserve Step 4: the bonds the user owns now, in dollars ({ trad, roth, taxable }): the opened balances (`bal` right after
-  // openingAccounts, so a single person's B slots are already 0) times the bondNow sliders (whole percent). null when every slider
-  // is 0 (or absent), so a plan without owned bonds takes no new branch.
-  export function ownedBonds(inputs, bal) {
-    const pt = inputs.bondNowTradPct > 0 ? inputs.bondNowTradPct : 0,
-      pr = inputs.bondNowRothPct > 0 ? inputs.bondNowRothPct : 0,
-      pb = inputs.bondNowTaxablePct > 0 ? inputs.bondNowTaxablePct : 0;
-    if (pt === 0 && pr === 0 && pb === 0) return null;
-    return { trad: bal.traditional * (pt / 100), roth: bal.roth * (pr / 100), taxable: bal.taxable * (pb / 100) };
-  }
   export const sumSlots = (a) => a[0] + a[1] + a[2] + a[3];
   // All retirement-account money (traditional + Roth, both partners unless single-person).
   export function retirementTotal(inputs) {

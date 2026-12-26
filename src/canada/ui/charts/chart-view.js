@@ -11,7 +11,7 @@ import { planLineLabel, shiftLineLabel, shiftTitle } from '../../../shared/core/
 import { cagrColors } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
 import { scenarioSnapshot } from '../../../shared/ui/plans/market-scenario-snapshot.js';
-import { getBondYears } from '../../../shared/core/projection/year-factors.js';
+import { getBondCapPct, getBondDrawdownPct, getBondGlideYears, getBondYears, bondSizingNet } from '../../../shared/core/projection/year-factors.js';
 import { renderMonteCarloChart } from '../../../shared/ui/charts/monte-carlo-chart.js';
 import { renderChart } from '../../../shared/ui/charts/projection-chart.js';
 import { renderCashFlowChart } from '../../../shared/ui/charts/cash-flow-chart.js';
@@ -80,7 +80,7 @@ import { renderCashFlowChart } from '../../../shared/ui/charts/cash-flow-chart.j
       subEl.textContent =
         'Shaded bands show total assets by age across all simulated paths: the darker band is where the middle 50% of paths landed (25th–75th percentile), the lighter band is the middle 80% (10th–90th percentile). The line is the median (50th percentile) path. Narrower bands with even fewer paths (500) can look artificially tight — 1,000–2,000 gives a smoother read.';
       legend.innerHTML = `<span><i class="swatch" style="background:var(--plan)"></i><span>Median</span></span><span><i class="swatch" style="background:var(--mc-inner)"></i><span>25th–75th pct. (middle 50%)</span></span><span><i class="swatch" style="background:var(--mc-outer)"></i><span>10th–90th pct. (middle 80%)</span></span>`;
-      noteEl.textContent = `Each path stitches together 5-year blocks (picked pseudo-randomly, seeded by your inputs) of real historical stock/inflation/bond returns (block bootstrap), rather than sampling each year independently — this preserves real sequencing and market regime behavior instead of allowing unrealistic runs. Bond reserve sized to ${getBondYears(state)} years of expenses, same withdrawal order as the historical backtest.`;
+      noteEl.textContent = `Each path stitches together 5-year blocks (picked pseudo-randomly, seeded by your inputs) of real historical stock/inflation/bond returns (block bootstrap), rather than sampling each year independently — this preserves real sequencing and market regime behavior instead of allowing unrealistic runs. Bond reserve sized to ${getBondYears(state)} years of ${getBondYears(state) > 0 && bondSizingNet(state) ? 'the net draw (spending less CPP, OAS and pensions)' : 'expenses'}${getBondYears(state) > 0 && getBondCapPct(state) > 0 ? `, capped at ${getBondCapPct(state)}% of the portfolio` : ''}${getBondYears(state) > 0 && getBondGlideYears(state) > 0 ? ` (or moved to stocks over ${getBondGlideYears(state)} years)` : ''}, same withdrawal order as the historical backtest${getBondDrawdownPct(state) > 0 ? `, with a down market meaning stocks more than ${getBondDrawdownPct(state)}% below their peak after inflation, at last year's close` : ''}.`;
       canvas.setAttribute(
         'aria-label',
         `Projected total assets by age across ${mc.pathCount} Monte Carlo simulated paths`,
@@ -115,7 +115,7 @@ import { renderCashFlowChart } from '../../../shared/ui/charts/cash-flow-chart.j
       // hovering any line already identifies it directly. So this just
       // points at hover instead of listing years; the success-rate sub-line
       // above already gives the count.
-      noteEl.textContent = `Bond reserve sized to ${getBondYears(state)} years of expenses: down years draw cash then bonds only; up years pay from taxable→traditional→Roth and refill the bond reserve the same way. Stock growth, bond returns and inflation follow history; the HYSA and mortgage rates stay at your entered values. Hover over any line to see its starting year, outcome, and value at that age.`;
+      noteEl.textContent = `Bond reserve sized to ${getBondYears(state)} years of ${getBondYears(state) > 0 && bondSizingNet(state) ? 'the net draw (spending less CPP, OAS and pensions)' : 'expenses'}${getBondYears(state) > 0 && getBondCapPct(state) > 0 ? `, capped at ${getBondCapPct(state)}% of the portfolio` : ''}: down years${getBondDrawdownPct(state) > 0 ? ` (stocks more than ${getBondDrawdownPct(state)}% below their peak after inflation, at last year's close)` : ''} draw cash then bonds only; up years pay from taxable→traditional→Roth and refill the bond reserve the same way${getBondYears(state) > 0 && getBondGlideYears(state) > 0 ? ` (or move it to stocks over ${getBondGlideYears(state)} years)` : ''}. Stock growth, bond returns and inflation follow history; the HYSA and mortgage rates stay at your entered values. Hover over any line to see its starting year, outcome, and value at that age.`;
       canvas.setAttribute(
         'aria-label',
         `Projected total assets by age across ${cycles.length} historical starting years`,

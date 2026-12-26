@@ -22,7 +22,7 @@
     return { pensionA, pensionB, pension };
   }
   // The same household pension as pensionIncome, returned as the sum with positional arguments (no result object): the bond
-  // reserve's net sizing reads it for each year of its window (US, Step 5, src/us/core/withdrawals/reserve-size.js).
+  // reserve's net sizing reads it for each year of its window (src/<country>/core/withdrawals/reserve-size.js).
   export function pensionTotal(ctx, age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA) {
     return pensionOf(ctx, 'A', age, singlePerson, factor, isSurvivorPeriod, deceasedIsA) + pensionOf(ctx, 'B', ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA);
   }

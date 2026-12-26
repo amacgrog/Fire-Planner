@@ -6,6 +6,7 @@ import { normalizeCaLumps, normalizeCaStreams } from './list-rules.js';
 import { normalizeIncomeChanges, normalizeOtherAssets } from '../../../shared/core/inputs/life-event-lists.js';
 import { normalizeGoals } from '../../../shared/core/inputs/guidance-scope.js';
 import { normalizeLists } from '../../../shared/core/inputs/lists.js';
+import { normalizeBondFields } from '../../../shared/core/inputs/bond-fields.js';
 import { repairNumbers } from '../../../shared/core/inputs/field-limits.js';
 import { prunePlanStartKeys, CANADA_PLAN_START_KEYS } from '../../../shared/core/inputs/plan-start-keys.js';
 import { normalizeMarketScenario } from '../../../shared/core/inputs/market-scenario.js';
@@ -44,6 +45,7 @@ import { wholeAge } from '../../../shared/core/inputs/clamps.js';
     // The fourth federal bracket was saved as 29.29 before it was corrected to 29%; the old value matches no
     // bracket in federalBracketCeilingCA and would fall back to the 33% ceiling.
     if (Number(s.meltdownBracket) === 29.29) s.meltdownBracket = 29;
+    normalizeBondFields(s, defaults);
     s.fiWithdrawalRate = Math.min(15, Math.max(0.5, Number(s.fiWithdrawalRate) || defaults.fiWithdrawalRate));
     normalizeLists(s, raw);
     normalizeCaStreams(s, raw);

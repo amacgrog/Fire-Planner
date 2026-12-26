@@ -624,9 +624,9 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   `min` 0 / `max` 15 for MCP), read by the engine only for a Build plan retiring later ([engine.md](engine.md), "When a Build plan
   buys"). The first start button reads "Build it up" (its value stays `'build'`). Under the start buttons `#bondBuyGroup` holds the
   pair `#bondBuyRetireBtn` / `#bondBuyNowBtn` ("Before retirement" / "Now", `role="radio"`, wired by `wireBondBuyButtons`
-  (`src/us/ui/inputs/bond-buy-buttons.js`: one `applyEdit` per click with a `choiceEditLabel`, then `syncControls`, `render`,
+  (`src/shared/ui/inputs/bond-buy-buttons.js`, both planners: one `applyEdit` per click with a `choiceEditLabel`, then `syncControls`, `render`,
   `saveInputs`; `syncControls` sets `active` / `aria-checked`) and the slider "Buy over (years)", whose output reads "N years" ("1 year") or, at
-  0, "the reserve's length (N years)" (`bondBuyYearsText` in `fields.js`, from the state's reserve and bridge years; the render
+  0, "the reserve's length (N years)" (`bondBuyYearsText` in `src/shared/core/inputs/bond-fields.js`, which also holds the reserve fields' guards, `normalizeBondFields`; from the state's reserve and bridge years; the render
   rewrites it with the run's `bridgeYearsEff`, so N matches the engine's window and a new reserve size updates it). A window longer
   than the whole years before retirement (`floor(retirementYear)`, the engine's `lastBuy + 1`; the render passes the run's, typing
   uses the state's ages) reads what is used, "M years (until you retire)". Its `onInput`

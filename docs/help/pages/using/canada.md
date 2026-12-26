@@ -35,6 +35,15 @@ Type [[Partner A RRSP room]] and [[Partner A TFSA room]] if you know them: your 
 
 A catch-up amount is contributed on top of your usual contribution each working year, until the unused room runs out.
 
+## Bonds
+
+The [bond reserve](bond-reserve) works as it does in the US planner, with the RRSP and TFSA in place of the traditional and Roth accounts. A new Canadian plan starts plainer: five years of expenses, held for life, with no cap. To [move the bonds to stocks](bond-glide) after you retire, set [[Move the bonds to stocks over (years)]].
+
+- [[Expenses less CPP, OAS and pensions]] sizes the reserve on what your savings must pay. GIS and provincial benefits don't count.
+- [[Bond reserve split]] sets how much sits in the RRSP and how much in the TFSA. Bonds in the RRSP leave the TFSA in stocks, whose growth is never taxed.
+- There are no [bridge bonds](bridge-bonds): you can take money from an RRSP at any age without a penalty, only the tax.
+- A plan that retires this year buys its reserve over its first years.
+
 ## A large gain
 
 Selling a cottage or a business can owe the alternative minimum tax, a second calculation that counts the whole gain. The planner charges it when it is higher than the regular tax, and credits it back in the next seven years when there is regular tax to take it off.
