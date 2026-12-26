@@ -46,7 +46,7 @@ export { projectionVerdict } from './src/shared/core/analysis/projection-verdict
 export { HIST } from './src/shared/core/projection/historical-data.js';
 export { displayValueOf, balanceValueOf } from './src/shared/core/format/display-value.js';
 export { retirementDay } from './src/shared/core/projection/retirement-row.js';
-export { afterTaxEndValueUS, endTaxUS } from './src/us/core/cliff-plan/solver.js';
+export { afterTaxEndValueUS as afterTaxEnd, endTaxUS } from './src/us/core/cliff-plan/solver.js';
 export { newRunContext } from './src/shared/core/projection/run-context.js';
 export { storeRunContext, ownPlanFor } from './src/us/core/cliff-plan/planning.js';
 export { DYN } from './src/us/core/inputs/dyn.js';
@@ -75,6 +75,35 @@ addChildrenList();
 export { DYN } from './src/canada/core/inputs/dyn.js';
 export { defaults } from './src/canada/core/inputs/defaults.js';
 export { PROVINCE_RULES } from './src/canada/core/tax/province-rules.js';
+export * as rules from './src/canada/core/tax/rules.js';
+export * as tax from './src/canada/core/tax/tax.js';
+export * as amt from './src/canada/core/tax/amt.js';
+export * as cppOas from './src/canada/core/income/cpp-oas.js';
+export * as benefits from './src/canada/core/benefits/benefits.js';
+export { BENEFIT_RULES } from './src/canada/core/benefits/benefit-rules.js';
+export { rrifMinPct } from './src/canada/core/income/year-stages.js';
+export * as locked from './src/canada/core/accounts/locked-in.js';
+export * as resp from './src/canada/core/accounts/resp.js';
+export * as lines from './src/canada/core/withdrawals/draw-lines.js';
+export { solveMeltdown } from './src/canada/core/withdrawals/rrsp-meltdown.js';
+export { afterTaxEstate as afterTaxEnd, probateFee } from './src/canada/core/analysis/estate.js';
+export { displayValueOf, balanceValueOf } from './src/shared/core/format/display-value.js';
+import { normalizeState } from './src/canada/core/inputs/normalize-state.js';
+import { assignState, state } from './src/shared/core/store.js';
+import { runHistoricalCycles, simulate } from './src/shared/core/projection/simulate.js';
+import { storeContext } from './src/canada/core/projection/store-context.js';
+// One whole plan as the planner runs it. A patch leaves out what a new plan starts with, so the defaults of a new plan are filled in first
+// (normalizeState reads a missing key as an older save's).
+const fresh = normalizeState(null);
+export function runPlan(patch, { history = false } = {}) {
+  assignState(normalizeState({ ...fresh, ...patch }));
+  const sim = simulate(), inputs = state, ctx = storeContext();
+  return { inputs, sim, ctx, cycles: history ? runHistoricalCycles().cycles : null };
+}
+export function contextOf(patch) {
+  assignState(normalizeState({ ...fresh, ...patch }));
+  return storeContext();
+}
 `;
 
 const expose = {

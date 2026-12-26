@@ -1,7 +1,7 @@
 ---
 title: The Canadian planner
 summary: What works the same, what is different, and what this help doesn't cover yet.
-related: start finding-your-way benefits trust
+related: start finding-your-way ca-rrsp-meltdown f-ca-tax trust
 covers: cppClaimingCard cppClaimingFieldBtn cppClaimingApplyBtn fedRateChangeBtn
 ---
 The Canadian planner is a separate file with the same page. The results, charts, scenarios, undo, market scenarios, loans, housing and spending all work as these pages describe.
@@ -116,15 +116,13 @@ An applied plan is used everywhere: the charts, the history view and your what-i
 
 Selling a cottage or a business can owe the alternative minimum tax, a second calculation that counts the whole gain. The planner charges it when it is higher than the regular tax, and credits it back in the next seven years when there is regular tax to take it off.
 
-## What isn't written yet
+## Strategies and formulas
 
-::: notchecked id="canada-rules" who="either" what="Seven provinces' income tax, the age, pension and dividend credits, capital gains, OAS recovery, GIS and the provincial benefits have not been checked against outside software or official examples. Quebec uses the CPP's survivor's pension and start-age rules in place of the QPP's own."
-:::
+Each has a page with a worked example: [the RRSP meltdown](ca-rrsp-meltdown), [pension splitting](ca-pension-splitting), [when to start CPP and OAS](ca-cpp-oas), [which account pays first](ca-draw-order) and [locked-in money](ca-locked-in). The arithmetic is under [income tax](f-ca-tax), [CPP, OAS and GIS](f-ca-benefits) and [RRSP, RRIF, LIF and RESP](f-ca-accounts).
 
-::: notchecked id="canada-strategies" who="session" what="The strategies of the Canadian planner (the RRSP meltdown, pension splitting, CPP and OAS start ages) have no pages with worked examples yet."
-:::
+## What isn't checked yet
 
-::: notchecked id="canada-formulas" who="session" what="The Canadian formulas are not written out in this help yet. Until they are, the planner's own “Methodology & assumptions” card is the best description."
+::: notchecked id="canada-rules" who="either" what="Quebec's income tax, the age, pension and dividend credits, capital gains, OAS recovery, GIS and the provincial benefits have not been checked against outside software or official examples. Quebec uses the CPP's survivor's pension and start-age rules in place of the QPP's own."
 :::
 
 ## Every input that only Canada has

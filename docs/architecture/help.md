@@ -9,7 +9,8 @@ with no network. The planners only link to it: about 1 KB each. Related: [inputs
 - `docs/help/contents.json`: the sections and the order of the pages. `docs/help/pages/<section>/<id>.md`: one file per page; the id is
   its link (`Help.html#cliff-plan`), so never rename one that is linked from outside.
 - `docs/help/glossary.md`: `### TERM = Full name`, the text, `see: page, glossary/term`.
-- `docs/help/examples/*.js`: the worked examples. `examples/plans.js`: the example plans of the strategy pages.
+- `docs/help/examples/*.js`: the worked examples. `examples/plans.js`: the example plans of the strategy
+  pages; `examples/plans-canada.js`: the Canadian ones, run by the Canadian engine (`examples/canada.js`: `country: 'canada'` on each worked example).
 - `docs/help/sources.json`, `links.json` (what happened when each link was opened: `node scripts/check-help-links.js`, by hand, after a
   build), `register.json` (a plain-language text for each row of the register of checks).
 - `docs/help/assets/`: the frame, the styles and the browser script. Colours, fonts, the brand name and icon come from
@@ -23,7 +24,7 @@ with no network. The planners only link to it: about 1 KB each. Related: [inputs
 Front matter: `title`, `summary`, `related`, and `covers` (ids of inputs, controls and cards the page explains) with `coversCanada`.
 
 - `[text](page)`, `[text](page/anchor)`, `[text](term:ltc)`. `[[Label]]` quotes a label of the planner; the build checks that it exists.
-- `{{name}}` inserts a figure from the rule tables (`figures.js`). A dollar amount of a law that changes by the year is never typed in a
+- `{{name}}` inserts a figure from the rule tables (`figures.js`; `{{ca.…}}` for Canada). A dollar amount of a law that changes by the year is never typed in a
   page. Amounts fixed by law, and made-up amounts in an example, may be.
 - Blocks start with `::: name` and end with `:::`, or fit on one line that ends in ` /`: `inputs group="…"` (every input of a group with
   the planner's own explanation), `note`, `fits`, `table name="…"`, `plan id="…"`, `example id="…"`, `state-list`, `register`,
