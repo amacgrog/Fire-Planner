@@ -269,7 +269,7 @@ async function buildHelp({ check = false } = {}) {
   const linkState = (s) => (s.url ? `Link on ${visits.tried}: ${visited(s.url)}.` : ['arithmetic', 'planner-rule'].includes(s.id) ? '' : 'No link recorded.');
   const isTiny = (r) => Math.abs(r.difference) < 0.005;
   const diffText = (r) => (typeof r.hand === 'string' ? (r.hand === r.planner ? 'none' : 'differs') : isTiny(r) ? 'none' : show(r.difference, r.unit));
-  const calcText = (c) => c.replace(/(?<![\d.])\d{4,}(\.\d+)?/g, (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 6 })).replace(/\*/g, '×').replace(/ - /g, ' − ').replace(/ \/ /g, ' ÷ ');
+  const calcText = (c) => c.replace(/ \*\* -/g, '^−').replace(/(?<![\d.])\d{4,}(\.\d+)?/g, (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 6 })).replace(/\*/g, '×').replace(/ - /g, ' − ').replace(/ \/ /g, ' ÷ ');
 
   // Two passes: the list pages (formulas, gaps, sources) are written last, from what the others hold.
   const order = [...pages.values()];

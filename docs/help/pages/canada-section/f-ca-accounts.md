@@ -32,7 +32,7 @@ The cost uses a government bond yield for the first 15 years ({{ca.lif.rate}} fo
 grant = 20% × what you pay in, up to the room
 room = {{ca.resp.year}} for each calendar year since birth − the grants so far
 ```
-A year pays at most {{ca.resp.catchup}}, and a child gets at most {{ca.resp.life}} in all, until the year they turn 17. You can pay in at most {{ca.resp.contrib}} for each child.
+A year pays at most {{ca.resp.catchup}}, and a child gets at most {{ca.resp.life}} in all, until the year they turn 17. At 16 and 17 it is paid only if enough was paid in by the end of the year they turned 15; the planner takes any earlier saving as enough. You can pay in at most {{ca.resp.contrib}} for each child.
 
 ::: example id="ca-resp" /
 :::

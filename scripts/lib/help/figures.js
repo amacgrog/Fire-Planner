@@ -1,6 +1,6 @@
 // The figures the help quotes, by name ({{irmaa.single.1}}), and its larger tables, both read from the planner's rule tables, so a tax
 // refresh changes every page that quotes them. Percentages of a law and dollar amounts only: results of plans come from plans.js.
-const usd = (n) => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const usd = (n) => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: Number.isInteger(+(+n).toFixed(2)) ? 0 : 2 });
 const pct = (r, d = 2) => +(r * 100).toFixed(d) + '%';
 
 function figures(e, year, info) {

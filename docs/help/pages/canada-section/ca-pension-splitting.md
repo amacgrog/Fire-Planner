@@ -22,10 +22,14 @@ In Canada each partner files their own return. If one has most of the pension in
 
 ## How the planner does it
 
-- Every year it looks for the share, from none to half, that gives the two of you the **lowest tax together**. It counts the OAS each of you would pay back.
+- Every year it looks for the share, from none to half, that gives the two of you the **lowest tax together**, before that year's extra withdrawals. It counts the OAS each of you would pay back.
 - It splits a workplace pension at any age and the yearly minimum of a RRIF or a LIF from 65. A withdrawal from an RRSP doesn't count.
+- It keeps the money in an RRSP until 71. So before 72 it splits only a workplace pension and a LIF's minimum. You can open a RRIF from 65 yourself and split what it pays.
 - What you take from a RRIF beyond the minimum isn't split here. Real couples can split that too, so the planner may show a little too much tax.
 - CPP and OAS are never split here. Real couples can ask to share CPP; that is another rule, which the planner leaves out.
+
+::: notchecked id="quebec" who="either" what="In Quebec, the province is said to allow the split only from 65. The planner splits a workplace pension earlier there too, so before 65 it may show too little Quebec tax."
+:::
 
 ## Risks and trade-offs
 

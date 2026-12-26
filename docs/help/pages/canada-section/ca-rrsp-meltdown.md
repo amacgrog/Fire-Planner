@@ -11,11 +11,12 @@ It helps when **your tax rate now is lower than it will be later**, often betwee
 - You have a large RRSP and a few years of low income after you stop working.
 - The RRIF minimum, CPP, OAS and a pension together would put you in a higher bracket, or over the line where [OAS is paid back](f-ca-benefits/oas-recovery) ({{ca.oas.line}} in {{year}}).
 - You are single, or one of you is likely to live long alone. What is left in the RRSP at the last death is taxed all at once.
+- Your income will be low enough for [GIS](term:gis) from 65. Taking the RRSP out before then keeps it from cutting your GIS later. Stop before the year GIS looks at.
 - You have TFSA room to put the money in.
 :::
 
 ::: fits title="Tends not to fit"
-- You could get [GIS](term:gis). Most of what you take from an RRSP counts against it.
+- You already get [GIS](term:gis), or are about to. Everything you take from an RRSP counts as income for it, and can take away 50 cents or more of each dollar.
 - Your income will be lower later than it is now.
 - You have no TFSA room. The money then goes on growing in an account that is taxed each year.
 :::
