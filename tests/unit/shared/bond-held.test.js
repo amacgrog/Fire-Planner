@@ -165,7 +165,7 @@ async function runner({ retireNowBuild = false } = {}) {
   const baseState = JSON.parse(JSON.stringify(st));
   const load = (patch) => {
     for (const k of Object.keys(st)) delete st[k];
-    Object.assign(st, JSON.parse(JSON.stringify(baseState)), isUS ? legacyToAccounts(patch, baseState) : patch);
+    Object.assign(st, JSON.parse(JSON.stringify(baseState)), legacyToAccounts(patch, baseState));
   };
   const run = (patch) => (load(patch), e.simulateRaw());
   const rowsOf = (res) => res.rows.map((r) => ({ age: r.age, bonds: r.bonds, target: (r.expenses - r.lumpExpense) * 4 }));

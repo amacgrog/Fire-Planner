@@ -62,7 +62,7 @@ it('normalization: the new keys, their defaults and junk', async () => {
   c.expect([d.oneTimeIncome[0].kind, d.oneTimeIncome[0].owner, d.oneTimeIncome[0].gainPct]).toStrictEqual(['free', 'A', 100]);
   const j = await w.setState({
     cppBenefitBasisA: 'pia', oasBenefitBasisB: 7, incomeChanges: 'x', otherAssets: { a: 1 },
-    incomeSources: [null, { amount: 1, startAge: 50, endAge: 51, owner: 'C', kind: 'self' }, { amount: 2, startAge: 50, endAge: 51, owner: 'B', kind: 'wages' }],
+    incomeSources: [null, { amount: 1, startAge: 50, endAge: 51, owner: 'C', kind: 'junk' }, { amount: 2, startAge: 50, endAge: 51, owner: 'B', kind: 'wages' }],
     oneTimeIncome: [{ age: 55, amount: 10, kind: 'inheritedTrad', owner: 'B', gainPct: 140 }, { age: 56, amount: 10, kind: 'gain', gainPct: '' }],
   });
   c.expect([j.cppBenefitBasisA, j.oasBenefitBasisB]).toStrictEqual(['atClaim', 'atClaim']);

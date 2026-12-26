@@ -7,7 +7,7 @@
       src = !legacy && Array.isArray(raw?.incomeSources) ? raw.incomeSources.filter((x) => x && typeof x === 'object') : [];
     s.incomeSources = s.incomeSources.map((x, i) => {
       const r = src[i] || {};
-      return { ...x, owner: r.owner === 'B' ? 'B' : 'A', kind: r.kind === 'wages' ? 'wages' : 'other' };
+      return { ...x, owner: r.owner === 'B' ? 'B' : 'A', kind: r.kind === 'wages' || r.kind === 'self' ? r.kind : 'other' };
     });
   }
   // One-time income's tax treatment and owner, read the same way. Unknown values keep the old meaning: tax-free, Partner A's.

@@ -125,7 +125,7 @@ Canada's streams, one-time income, income changes and other assets run through t
 normalizers of the last two shared. What differs:
 
 - **Streams** carry `owner` (`'A'` / `'B'`, on that partner's age) and `kind` `'other'` (the default, today's meaning) or `'wages'`: pay with CPP / QPP
-  and EI, which stops at the owner's death. There is no self-employment kind yet (roadmap PR 2). `normalizeCaStreams`, `src/canada/core/inputs/list-rules.js`.
+  and EI, which stops at the owner's death. `self` (V152) is net self-employment income: both halves of the CPP or QPP, no EI, and it opens RRSP room ([canada-tax.md](canada-tax.md)). `normalizeCaStreams`, `src/canada/core/inputs/list-rules.js`.
 - **One-time income** carries `kind` `'free'` (the default), `'wages'`, `'ordinary'` or `'gain'`, with `owner` and `gainPct` (`normalizeCaLumps`). Half of
   a gain is income on its owner's return. The taxable kinds join the year's flow and `row.wages`, as in the US, with `row.lumpTaxable` and `row.lumpGain`;
   such a year records no guardrail or first withdrawal.

@@ -144,9 +144,9 @@ const PAGE_RUNNER = `(() => {
   const state = window.__test_getState();
   const base = JSON.parse(JSON.stringify(state));
   // The grid is written with the old pooled retirement fields; a planner that has the per-partner
-  // account fields (US, since Batch 3A) gets the equivalent accounts, an older tree is left alone.
+  // account fields (US since Batch 3A, Canada since V152) gets the equivalent accounts, an older tree is left alone.
   const legacyToAccounts = ${legacyToAccounts.toString()};
-  const HAS_ACCOUNTS = base.trad401kA !== undefined;
+  const HAS_ACCOUNTS = base.trad401kA !== undefined || base.rrspA !== undefined;
   const HIST = window.__test_HIST;
 
   function resetState(patch) {

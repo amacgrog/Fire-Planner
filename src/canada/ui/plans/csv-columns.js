@@ -50,6 +50,7 @@ import { state } from '../../../shared/core/store.js';
       f('Shortfall (not funded)', 'shortfall'),
       // Conversions
       f('RRSP meltdown', 'meltdown'),
+      ...(sim.rows.some((r) => r.meltdownToTaxable > 0) ? [f('Meltdown over the TFSA room (into non-registered)', 'meltdownToTaxable')] : []),
       // Spending
       f('Total spending', 'expenses'),
       f('Base spending', 'baseSpend'),
@@ -69,6 +70,7 @@ import { state } from '../../../shared/core/store.js';
       f('Payroll premiums (not in spending)', 'payrollPremiums'),
       // Taxes
       f('Taxes (before income-tested benefits)', 'tax'),
+      ...(sim.rows.some((r) => r.amt > 0 || r.amtCredit > 0) ? [f('Alternative minimum tax (in taxes)', 'amt'), f('Minimum tax carryover used (taken off taxes)', 'amtCredit')] : []),
       f('OAS recovery tax (deducted from CPP/OAS, not in taxes)', 'oasClawback'),
       // Saving
       f('Contributions: RRSP', 'contribRrsp'),

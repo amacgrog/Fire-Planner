@@ -19,6 +19,9 @@
     "canada": []
   },
   "mutables": {
+    "src/canada/core/accounts/partner-accounts.js": {
+      "ROOM_OUT": "scratch"
+    },
     "src/canada/core/analysis/move-levers.js": {
       "MOVE_LEVERS": "constant"
     },
@@ -39,6 +42,10 @@
       "STANDARD_MODE": "constant",
       "BUCKET_MODE": "constant",
       "SURPLUS_OUT": "scratch"
+    },
+    "src/canada/core/tax/amt.js": {
+      "AMT_PROVINCE_RATE": "constant",
+      "AMT_OUT": "scratch"
     },
     "src/canada/core/tax/province-rules.js": {
       "PROVINCE_RULES": "constant",

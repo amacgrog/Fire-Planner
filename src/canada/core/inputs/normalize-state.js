@@ -11,9 +11,25 @@ import { prunePlanStartKeys, CANADA_PLAN_START_KEYS } from '../../../shared/core
 import { normalizeMarketScenario } from '../../../shared/core/inputs/market-scenario.js';
 import { wholeAge } from '../../../shared/core/inputs/clamps.js';
 
+  // A save from before V152 holds one household RRSP and one TFSA balance (`traditional`, `roth`). Each becomes two equal halves, which is
+  // how the tax read it; a single person's is all theirs.
+  function splitPooledAccounts(s, raw, problems = []) {
+    if (!raw || typeof raw !== 'object') return;
+    for (const [old, keyA, keyB] of [['traditional', 'rrspA', 'rrspB'], ['roth', 'tfsaA', 'tfsaB']]) {
+      if (!(old in raw)) continue;
+      // Repaired as any stored amount is, before it is split (repairNumbers reads the new keys only).
+      const pooled = { [old]: raw[old] };
+      for (const p of repairNumbers(pooled, raw, { [old]: defaults[keyA] + defaults[keyB] })) problems.push({ ...p, key: keyA });
+      s[keyA] = raw.singlePerson ? pooled[old] : pooled[old] / 2;
+      s[keyB] = raw.singlePerson ? 0 : pooled[old] / 2;
+      delete s[old];
+    }
+  }
+
   // opts.problems: an array that collects what repairNumbers changed (a load tells the person); opts.save and opts.plan are US only.
   export function normalizeState(raw, opts = {}) {
     const s = { ...defaults, ...(raw || {}) };
+    splitPooledAccounts(s, raw, opts?.problems);
     repairNumbers(s, raw, defaults, opts?.problems);
     FIELDS.forEach((field) => {
       if (field.fallback !== undefined && !field.values.includes(s[field.key])) s[field.key] = field.fallback;

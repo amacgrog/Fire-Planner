@@ -104,8 +104,8 @@ import { LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
         { key: 'name', kind: 'text', label: 'Stream name', placeholder: 'e.g. Consulting' },
         { key: 'owner', kind: 'select', label: 'Owner', options: [['A', 'Partner A'], ['B', 'Partner B']], showIf: () => !state.singlePerson },
         {
-          key: 'kind', kind: 'select', label: 'Kind', options: [['other', 'Not from work'], ['wages', 'Employment']],
-          tip: "Employment: pay from an employer. It pays CPP (or QPP) and EI premiums on top of the owner's salary, counts as employment income for the credits, and stops in the owner's death year. No RRSP, TFSA or FHSA contribution is made from it. Not from work (rent, support payments, an annuity): taxed as ordinary income with no CPP or EI; it continues to the survivor.",
+          key: 'kind', kind: 'select', label: 'Kind', options: [['other', 'Not from work'], ['wages', 'Employment'], ['self', 'Self-employment']],
+          tip: "Employment: pay from an employer. It pays CPP (or QPP) and EI premiums on top of the owner's salary, counts as employment income for the credits, and stops in the owner's death year. No RRSP, TFSA or FHSA contribution is made from it, but it opens RRSP room. Self-employment: enter the net income, after business expenses; it pays both halves of CPP (or QPP) and no EI. Not from work (rent, support payments, an annuity): taxed as ordinary income with no CPP or EI; it continues to the survivor.",
         },
         {
           key: 'amount',

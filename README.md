@@ -362,7 +362,9 @@ keep separate data; use scenario export and import to move a plan between copies
 
 - Federal tax and all 10 provinces (see `docs/province-tax-rules.md`), including the federal and provincial
   credits, the Ontario Health Premium and Quebec's abatement and health contributions.
-- RRSP, TFSA and FHSA accounts with contribution room, RRIF minimums from 71, and CPP or QPP and EI while working.
+- RRSP and TFSA balances per partner, each taxed on its owner's return, with RRIF minimums from the owner's 71; an FHSA; CPP or QPP and EI while working.
+- RRSP and TFSA contribution room: the room you have now, unused room carried forward, and an optional catch-up amount a year. An employer match uses the same RRSP room.
+- Self-employment income (both halves of CPP or QPP, no EI), and the alternative minimum tax on a large gain, with its seven-year carryover.
 - CPP (start 60–70) and OAS (start 65–70), with the OAS recovery tax. Each amount is entered as paid at the start age, or as the
   amount at 65, which the planner moves to the start age (V151).
 - Income streams by owner and kind (employment, or not from work), one-time income by tax treatment (tax-free, pay, ordinary income
@@ -370,7 +372,7 @@ keep separate data; use scenario export and import to move a plan between copies
 - Income-tested benefits: GIS and the Allowance, the Canada Child Benefit, the Groceries and Essentials Benefit,
   and provincial benefit programs (see `docs/benefits-rules.md`).
 - Pension income splitting between partners, solved for the lowest combined tax.
-- An RRSP meltdown ladder that fills a chosen bracket and moves the proceeds to the TFSA, with a bracket search card
+- An RRSP meltdown ladder that fills a chosen bracket and moves the proceeds to the TFSA while there is room (each partner from their own RRSP), with a bracket search card
   that shows the after-tax estate at each bracket.
 - An after-tax estate figure that includes the tax on the RRSP/RRIF, deemed gains and provincial probate fees.
 

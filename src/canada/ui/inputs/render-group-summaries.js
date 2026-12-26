@@ -1,5 +1,6 @@
 // The one-line summaries on the collapsed sidebar groups
 
+import { rrspTotal, tfsaTotal } from '../../core/accounts/partner-accounts.js';
 import { compact, pct } from '../../../shared/core/format/numbers.js';
 import { mortgagePayment, revolvingSchedule } from '../../../shared/core/income/spending-and-loans.js';
 import { state } from '../../../shared/core/store.js';
@@ -63,7 +64,7 @@ import { state } from '../../../shared/core/store.js';
     setGroupState('spendingGroupState', spendingText);
 
     // Assets: taxable + RRSP + TFSA as "invested", cash separately.
-    const invested = (state.taxable || 0) + (state.traditional || 0) + (state.roth || 0);
+    const invested = (state.taxable || 0) + rrspTotal(state) + tfsaTotal(state);
     setGroupState('assetsGroupState', `${compact(invested)} invested · ${compact(state.cash || 0)} cash`);
 
     // Market assumptions: return, bond return, inflation.

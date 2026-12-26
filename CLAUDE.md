@@ -112,7 +112,7 @@ One line each; the topic file named holds the background.
 - A new module-level mutable in an engine module is registered by kind in `tests/engine-purity.json` in the same commit. A memo is
   keyed on every input it reads, never cleared, and gives the very double the uncached path gives.
 - Hot paths (`taxFor`, the year loop, the per-year helpers) allocate nothing a year does not need. Module scratch objects
-  (`SOURCES_*`, `STREAM_OUT`, `LUMP_OUT`, `INH_OUT`, `SE_OUT`, `BEN`, `PAY`, `OAS_RECOVERY`, `PROV_TAX`, ...) are overwritten by the
+  (`SOURCES_*`, `STREAM_OUT`, `LUMP_OUT`, `INH_OUT`, `SE_OUT`, `ROOM_OUT`, `AMT_OUT`, `BEN`, `PAY`, `OAS_RECOVERY`, `PROV_TAX`, ...) are overwritten by the
   next call: read them right after the call that fills them, and keep nothing from them. `dependentsInYear` returns a shared frozen
   empty array: never mutate it; a profile without `dependents` has none.
 - No historical-only fork of the year loop: add a mode switch. A new per-year rule goes in the matching per-year helper, a shared
@@ -424,6 +424,7 @@ Read the one for the area you are touching. Each lists its related topics.
 - [self-employment.md](docs/architecture/self-employment.md) — self-employment tax, the Solo 401(k), 162(l), `self` streams (US, E1c).
 - [inherited-accounts.md](docs/architecture/inherited-accounts.md) — inherited IRAs and Roths: the ledger, the draws, state kinds, the last resort (US, E1e).
 - [lists.md](docs/architecture/lists.md) — the add-as-you-go lists, income streams, one-time income, spending tiers, children, loan schedules.
+- [canada-accounts.md](docs/architecture/canada-accounts.md) — Canada's RRSP and TFSA per partner: the pooled balances and Partner A's share, contribution room, the meltdown.
 - [canada-tax.md](docs/architecture/canada-tax.md) — Canada federal and provincial tax, credits, OAS recovery, payroll items, the after-tax estate.
 - [canada-benefits.md](docs/architecture/canada-benefits.md) — `BENEFIT_RULES`, `benefitsFor`, GIS and the provincial programs.
 - [inputs-and-ui.md](docs/architecture/inputs-and-ui.md) — `defaults`, `normalizeState`, `FIELDS`, the sync functions, `render()`, charts, MCP, the wizard, the dashboard tiles, the input rail, the docked panel and the phone's screens.
