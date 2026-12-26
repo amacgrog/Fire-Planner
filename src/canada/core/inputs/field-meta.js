@@ -22,6 +22,8 @@ import { CANADA_PLAN_START_KEYS } from '../../../shared/core/inputs/plan-start-k
   export const ESTIMATE_GATED_GROUPS = [
     { ids: ['survivorDeathAge', 'survivorSpendingPct'], gate: (s = state) => !!s.survivorEnabled },
     { ids: ['cppLateSpouseMonthly'], gate: (s = state) => !!s.singlePerson && s.cppWidowed === true },
+    { ids: ['lockedStartAgeA', 'lockedUnlockPctA'], gate: (s = state) => s.lockedA > 0 },
+    { ids: ['lockedStartAgeB', 'lockedUnlockPctB'], gate: (s = state) => !s.singlePerson && s.lockedB > 0 },
     { ids: ['meltdownStartAge', 'meltdownEndAge'], gate: (s = state) => !!s.meltdownEnabled },
     { ids: ['ltcYearlyA', 'ltcAgeA', 'ltcYearlyB', 'ltcAgeB'], gate: (s = state) => !!s.ltcEnabled },
     {

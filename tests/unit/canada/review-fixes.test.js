@@ -39,7 +39,7 @@ it("incomeTaxCA places the amount by the income with the draws in it", async () 
   const ctx = await w.ctx();
   const { incomeTaxCA } = await w.load('canada/core/tax/tax.js');
   const base = { singlePerson: false, ageA: 60, ageB: 60, otherA: 0, otherB: 0, dtcA: 0, dtcB: 0, year: 0 };
-  const tax = (share, hbFed) => incomeTaxCA(ctx, { ...base, tradShareA: share, meltA: 0, meltB: 0, hbFed, hbProv: 0 }, 0, 100000);
+  const tax = (share, hbFed) => incomeTaxCA(ctx, { ...base, tradShareA: share, meltA: 0, meltB: 0, drawnA: 0, drawnAll: 0, hbFed, hbProv: 0 }, 0, 100000);
   // 10,000 at the 14% federal rate, for either partner.
   for (const share of [1, 0]) c.expect(Math.round((tax(share, 0) - tax(share, 10000)) * 100) / 100).toBe(1400);
 });
@@ -77,7 +77,7 @@ it('the applied plan stays current when only the FI withdrawal rate changes, and
   c.expect(D.drawPlanIsFor(plan, { ...s, fiWithdrawalRate: s.fiWithdrawalRate + 1 })).toBe(true);
   c.expect(D.drawPlanIsFor(plan, { ...s, spending: s.spending + 1 })).toBe(false);
   // As V154 to V156 made it: the withdrawal rate counted.
-  const { drawPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, marketScenario, benefitCutPct, benefitCutYear, fedRateChangePct, fedRateChangeYear, cppWidowed, cppLateSpouseMonthly, pensionSurvivorPctA, pensionSurvivorPctB, ...rest } = s;
+  const { drawPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, marketScenario, benefitCutPct, benefitCutYear, fedRateChangePct, fedRateChangeYear, cppWidowed, cppLateSpouseMonthly, pensionSurvivorPctA, pensionSurvivorPctB, lockedA, lockedB, lockedStartAgeA, lockedStartAgeB, lockedUnlockPctA, lockedUnlockPctB, lockedLawA, lockedLawB, ...rest } = s;
   const sorted = (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).filter((x) => x !== 'name').sort().map((x) => [x, v[x]])) : v);
   const old = String(fnv1a32(JSON.stringify(rest, sorted)));
   c.expect(old === plan.madeFor).toBe(false);

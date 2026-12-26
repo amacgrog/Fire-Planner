@@ -13,6 +13,9 @@ import { keyTableYears } from '../../core/projection/retirement-row.js';
     // render, so removing the last asset hides it again.
     const withAssets = sim.rows.some((r) => r.otherAssets !== undefined);
     document.querySelector('th[data-col="otherAssets"]').hidden = !withAssets;
+    // The locked-in part of the Traditional column (Canada's LIRA and LIF), only in a run that holds any.
+    const withLocked = sim.rows.some((r) => r.locked !== undefined);
+    document.querySelector('th[data-col="locked"]').hidden = !withLocked;
     document.getElementById('projectionRows').innerHTML = years
       .map((year) => {
         const r = sim.rows.find((x) => x.year === year);
@@ -21,6 +24,7 @@ import { keyTableYears } from '../../core/projection/retirement-row.js';
           'taxable',
           'bonds',
           'traditional',
+          ...(withLocked ? ['locked'] : []),
           'roth',
           'cash',
           'homeEquity',
