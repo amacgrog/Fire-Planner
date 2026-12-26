@@ -31,7 +31,7 @@ import { compact, money } from './numbers.js';
   // gone; null without any (the US rows have none). row.lockedWait is the partner whose closed account opens first. { amount (today's dollars), until ("65", "Partner B is 65" for a couple, null when every
   // LIF is open and only its yearly maximum holds the money back) }.
   export function lockedThen(sim, s, ageA) {
-    const row = ageA === null ? undefined : sim.rows.find((r) => r.age === ageA);
+    const row = ageA === null ? undefined : sim.rows?.find((r) => r.age === ageA);
     if (!row || !(row.locked > 1)) return null;
     const p = row.lockedWait;
     return {
