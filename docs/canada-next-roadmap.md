@@ -90,7 +90,7 @@ First among the new features: money from a former employer's pension often sits 
 
 ## 6. Help
 
-**Done (V161):** five strategy pages and three formula pages in their own section, eleven worked examples and five example plans, all run by the Canadian engine at build time.
+**Done (V162):** five strategy pages and three formula pages in their own section, eleven worked examples and five example plans, all run by the Canadian engine at build time.
 
 - **Strategy pages with a worked example, run by the planner's own engine at build time:** the RRSP meltdown, pension splitting, when to start CPP and OAS, draw order and the
   income line, locked-in accounts. The help's example engine already loads the Canadian planner (`scripts/lib/help/engine.js`).
