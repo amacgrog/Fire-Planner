@@ -10,6 +10,7 @@ import { normalizeBondFields } from '../../../shared/core/inputs/bond-fields.js'
 import { repairNumbers } from '../../../shared/core/inputs/field-limits.js';
 import { prunePlanStartKeys, CANADA_PLAN_START_KEYS } from '../../../shared/core/inputs/plan-start-keys.js';
 import { normalizeMarketScenario } from '../../../shared/core/inputs/market-scenario.js';
+import { isValidDrawPlan } from '../withdrawals/draw-plan.js';
 import { wholeAge } from '../../../shared/core/inputs/clamps.js';
 
   // A save from before V152 holds one household RRSP and one TFSA balance (`traditional`, `roth`). Each becomes two equal halves, which is
@@ -46,6 +47,7 @@ import { wholeAge } from '../../../shared/core/inputs/clamps.js';
     // bracket in federalBracketCeilingCA and would fall back to the 33% ceiling.
     if (Number(s.meltdownBracket) === 29.29) s.meltdownBracket = 29;
     normalizeBondFields(s, defaults);
+    if (!isValidDrawPlan(s.drawPlan)) s.drawPlan = null;
     s.fiWithdrawalRate = Math.min(15, Math.max(0.5, Number(s.fiWithdrawalRate) || defaults.fiWithdrawalRate));
     normalizeLists(s, raw);
     normalizeCaStreams(s, raw);

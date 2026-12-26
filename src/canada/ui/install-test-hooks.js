@@ -7,6 +7,7 @@ import { housingForYear, homeBuyerAmounts } from '../core/income/year-stages.js'
 import { cppAndOasIncome, oasAgeFactor } from '../core/income/cpp-oas.js';
 import { probateFee, afterTaxEstate } from '../core/analysis/estate.js';
 import { PROVINCE_RULES } from '../core/tax/province-rules.js';
+import { applyPlanSearch, clearDrawPlan, flushPlanSearch, startPlanSearch } from './results/plan-optimizer.js';
 import { computeRothOptimizer } from './results/roth-optimizer.js';
 import { drawTaxable } from '../../shared/core/withdrawals/draws.js';
 import { dependentsInYear, qualifyingChildCount } from '../../shared/core/inputs/lists.js';
@@ -30,5 +31,7 @@ import { assignCountryAnalysis } from '../../shared/ui/install-test-hooks.js';
     window.__test_getState = () => state;
     window.__test_children = { dependentsInYear: (y) => dependentsInYear(state, y), qualifyingChildCount: (y) => qualifyingChildCount(state, y) };
     window.__test_FIELDS = FIELDS;
+    window.__test_planSearch = { start: startPlanSearch, apply: applyPlanSearch, clear: clearDrawPlan };
+    window.__test_flushPlanSearch = flushPlanSearch;
     window.__test_tax = { displayValue, solveTraditionalForNet: withStoreCtx(solveTraditionalForNet), solveTraditionalForNetFromNeed: withStoreCtx(solveTraditionalForNetFromNeed), taxFor: withStoreCtx(taxFor), solvePensionSplit: withStoreCtx(solvePensionSplit), federalTaxCA: withStoreCtx(federalTaxCA), provincialTaxCA: withStoreCtx(provincialTaxCA), personTaxCA: withStoreCtx(personTaxCA), oasClawback: withStoreCtx(oasClawback), ontarioHealthPremium, PROVINCE_RULES, BENEFIT_RULES, interpKnots, gisAnnual, gisEmploymentExemption, oasAgeFactor, cppAndOasIncome: withStoreCtx(cppAndOasIncome), incomeTax: withStoreCtx(incomeTaxCA), benefitsFor: withStoreCtx(benefitsFor), getBenefits, gisIncomeRoom: withStoreCtx(gisIncomeRoom), housingForYear: withStoreCtx(housingForYear), drawTaxable: withStoreCtx(drawTaxable), cppContribution: withStoreCtx(cppContribution), quebecPoolAmount: withStoreCtx(quebecPoolAmount), taxIndexFactor: (y) => taxIndexFactor(storeContext(), y), payrollItems: (w, y) => ({ ...payrollItems(storeContext(), w, y) }), homeBuyerAmounts, medicalClaimToB: withStoreCtx(medicalClaimToB), quebecHsf: withStoreCtx(quebecHsf), quebecRamq: withStoreCtx(quebecRamq), probateFee, afterTaxEstate: withStoreCtx(afterTaxEstate), computeRothOptimizer };
   }

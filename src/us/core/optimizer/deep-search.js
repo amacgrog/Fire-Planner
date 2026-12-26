@@ -5,10 +5,10 @@ import { HIST } from '../../../shared/core/projection/historical-data.js';
 import { newRunContext } from '../../../shared/core/projection/run-context.js';
 import { runSourceFor, pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { makePlan, orderPhasesOf } from '../cliff-plan/plan-shape.js';
-import { lifetimeSpending } from '../cliff-plan/spend-floor.js';
+import { lifetimeSpending } from '../../../shared/core/analysis/spend-floor.js';
 import { bracketCandidateBetter, greedyAccepts, refineTargets } from '../cliff-plan/solver.js';
 import { conversionsInPlan, convExempt, lineFell, runProjection } from '../projection/run-projection.js';
-import { projectionYearsOf, historyOutcomeSteps, statsOf } from './history-rank.js';
+import { projectionYearsOf, historyOutcomeSteps, statsOf } from '../../../shared/core/analysis/history-rank.js';
 import { US_OBJECTIVES, gainInTodaysDollars } from './objectives.js';
 import { optimizePlanSteps } from './plan-search.js';
 

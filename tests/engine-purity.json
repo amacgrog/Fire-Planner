@@ -206,7 +206,16 @@
       "CONV_RUNS": "constant",
       "ORDER_RUNS": "constant"
     },
-    "src/us/core/optimizer/history-rank.js": {
+    "src/canada/core/optimizer/plan-search.js": {
+      "PLAN_RUNS": "constant",
+      "RESERVE_SHAPES": "constant"
+    },
+    "src/canada/core/withdrawals/draw-lines.js": {
+      "DRAW_LINES": "constant",
+      "DRAW_LINE_IDS": "constant",
+      "DRAW_ORDERS": "constant"
+    },
+    "src/shared/core/analysis/history-rank.js": {
       "HISTORY_RANKINGS": "constant"
     },
     "src/us/core/optimizer/history-search.js": {

@@ -53,7 +53,8 @@ import { solveNet, bisectNet, NET_ROOT } from '../../../shared/core/withdrawals/
   // minimum; traditionalWithdrawn / taxableWithdrawn fold the bond-reserve
   // buckets into their parent tax status so the Sankey does not undercount them. `ctx` is the run context the
   // draws read (wd.ctx).
-  export function newWithdrawal(ctx, { bal, profile, meltdownAmount, rmd }) {
+  // `drawOrder` and `drawLine` (one person's net income, Infinity: no line) say how the stock accounts are drawn (drawStockAccounts).
+  export function newWithdrawal(ctx, { bal, profile, meltdownAmount, rmd, drawOrder = 'taxable', drawLine = Infinity }) {
     return {
       bal,
       profile,
@@ -75,6 +76,8 @@ import { solveNet, bisectNet, NET_ROOT } from '../../../shared/core/withdrawals/
       bondRothWithdrawn: 0,
       inheritedRothWithdrawn: 0,
       timingUnplaced: 0,
+      drawOrder,
+      drawLine,
       ctx,
     };
   }
@@ -97,4 +100,14 @@ import { solveNet, bisectNet, NET_ROOT } from '../../../shared/core/withdrawals/
     wd.traditionalWithdrawn += fromTrad;
     if (bucket === 'bondTraditional') wd.bondTraditionalWithdrawn += fromTrad;
     return tradNet;
+  }
+  // The same draw from the RRSP / RRIF stocks, of at most `room` gross: the income line's limit.
+  export function takeTraditionalUpTo(wd, amount, room, solver) {
+    const { bal } = wd,
+      held = Math.max(0, bal.traditional - room);
+    if (held === 0) return takeTraditional(wd, 'traditional', amount, solver);
+    bal.traditional -= held;
+    const net = bal.traditional > 0 ? takeTraditional(wd, 'traditional', amount, solver) : 0;
+    bal.traditional += held;
+    return net;
   }

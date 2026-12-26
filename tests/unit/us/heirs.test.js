@@ -151,7 +151,7 @@ it('Optimize: only its starting planning runs the check, and it never ends below
 it('the rate reaches a market-history outcome and the claiming search', async () => {
   const at = async (pct) => {
     const { w, store } = await setup({ ...MOVER, rothConvEnabled: false, spending: 40000, ssBenefitBasisA: 'pia', ssBenefitBasisB: 'pia', heirsEnabled: true, heirsTaxPct: pct });
-    const { historyOutcomeSteps } = await w.load('us/core/optimizer/history-rank.js');
+    const { historyOutcomeSteps } = await w.load('shared/core/analysis/history-rank.js');
     const { claimSearchSteps } = await w.load('us/core/optimizer/claim-search.js');
     const { ownPlanContextFor } = await w.load('us/core/projection/store-context.js');
     const { stateContextFor } = await w.load('shared/ui/results/state-context.js');

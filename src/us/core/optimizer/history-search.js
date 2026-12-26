@@ -7,7 +7,7 @@ import { computeCliffPlan, runProjection } from '../projection/run-projection.js
 import { PLAN_KEYS, isValidStoredPlan } from '../cliff-plan/plan-shape.js';
 import { objectiveBreakdown } from './objectives.js';
 import { optimizePlanSteps, keptMeasure } from './plan-search.js';
-import { HISTORY_RANKINGS, projectionYearsOf, historyOutcomeSteps, statsOf, historyBetter, historyFloorOk, deterministicOk } from './history-rank.js';
+import { HISTORY_RANKINGS, projectionYearsOf, historyOutcomeSteps, statsOf, historyBetter, historyFloorOk, deterministicOk } from '../../../shared/core/analysis/history-rank.js';
 
 // The safety stop on the history runs of the settings search (spec I8, D12): the re-rank of Optimize's trials always runs to its end.
 export const HISTORY_BUDGET = 100;

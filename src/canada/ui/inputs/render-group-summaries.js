@@ -178,8 +178,10 @@ import { state } from '../../../shared/core/store.js';
 
     // Withdrawal & tax strategy: no single master flag — off means every
     // one of these is false.
-    if (state.guardrailsEnabled || state.meltdownEnabled || state.pensionSplitEnabled) {
+    if (state.guardrailsEnabled || state.meltdownEnabled || state.pensionSplitEnabled || state.drawPlan || state.drawOrder === 'rrsp' || state.drawLine !== 'none') {
       const parts = [];
+      if (state.drawPlan) parts.push('Applied plan');
+      else if (state.drawOrder === 'rrsp' || state.drawLine !== 'none') parts.push(state.drawOrder === 'rrsp' ? 'RRSP first' : 'RRSP draws limited');
       if (state.guardrailsEnabled) parts.push('Guyton-Klinger');
       if (state.meltdownEnabled) parts.push('RRSP meltdown on');
       if (state.pensionSplitEnabled) parts.push('Pension splitting on');

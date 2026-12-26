@@ -4,7 +4,7 @@ import { newRunContext } from '../../../shared/core/projection/run-context.js';
 import { runSourceFor, pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { computeCliffPlan, conversionsInPlan, runProjection } from '../projection/run-projection.js';
 import { MULT_GRID, HISTORY_OBJECTIVE_IDS, PLAN_LEVERS, isValidStoredPlan, phaseOf } from '../cliff-plan/plan-shape.js';
-import { spendFloorOf, spendRank, spendsUnder } from '../cliff-plan/spend-floor.js';
+import { spendFloorOf, spendRank, spendsUnder } from '../../../shared/core/analysis/spend-floor.js';
 import { historyPlanFingerprint } from '../cliff-plan/plan-fingerprint.js';
 import { storedPlanVerdict, historyPlanVerdict } from '../cliff-plan/solver.js';
 import { US_OBJECTIVES, gainInTodaysDollars, objectiveById } from './objectives.js';

@@ -47,7 +47,7 @@ async function scan() {
   const E = await loadEngine();
   const { normalizeState } = await E.src('us/ui/inputs/normalize-state.js'),
     { deepSearchSteps } = await E.src('us/core/optimizer/deep-search.js'),
-    { lifetimeSpending } = await E.src('us/core/cliff-plan/spend-floor.js'),
+    { lifetimeSpending } = await E.src('shared/core/analysis/spend-floor.js'),
     { isValidStoredPlan } = await E.src('us/core/cliff-plan/plan-shape.js');
   const [K, N] = opt('--shard', '0/1').split('/').map(Number),
     RATES = opt('--rates', 'now,24,12').split(','),

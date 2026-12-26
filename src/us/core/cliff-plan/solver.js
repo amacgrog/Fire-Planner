@@ -1,6 +1,6 @@
 // Per-year cliff solver: MAGI thresholds, lambda estimate, candidates, after-tax value
 
-import { spendRank } from './spend-floor.js';
+import { spendRank } from '../../../shared/core/analysis/spend-floor.js';
 import { NO_DEPENDENTS, dependentsInYear, qualifyingChildCount } from '../../../shared/core/inputs/lists.js';
 import { medicalGrowth, taxIndexFactor } from '../../../shared/core/projection/year-factors.js';
 import { acaHouseholdSize, fplForHousehold } from '../healthcare/aca.js';

@@ -14,7 +14,7 @@ import { newAssetRun, assetYearTop, heldAssetGains } from '../../../shared/core/
 import { withdrawalTimingFraction } from '../../../shared/core/projection/withdrawal-timing.js';
 import { uncountDraws } from '../../../shared/core/withdrawals/timing-loss.js';
 import { newWithdrawal } from '../withdrawals/draws.js';
-import { withdrawStandard } from '../withdrawals/strategies.js';
+import { withdrawStandard, bankOvershoot } from '../withdrawals/strategies.js';
 import { guaranteedIncomeAt } from '../withdrawals/reserve-size.js';
 import { fillReserveWindow, netReserveTarget } from '../../../shared/core/withdrawals/reserve-window.js';
 import { routeSurplus, SURPLUS_OUT } from './year-modes.js';
@@ -28,6 +28,7 @@ import { pensionIncome } from '../../../shared/core/income/pension-income.js';
 import { sweepExcessCash, takeHomeEquity } from '../../../shared/core/withdrawals/draws.js';
 import { bondSizingNet, getBondCapPct, getBondDrawdownPct, getBondGlideYears, getBondYears, medicalGrowth, homeGrowthForYear } from '../../../shared/core/projection/year-factors.js';
 import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.js';
+import { lineIncome } from '../withdrawals/draw-lines.js';
 import { planYearShare, planStartMonthOf, rowHasMonths, stubReturn } from '../../../shared/core/income/year-share.js';
 import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
 
@@ -448,14 +449,20 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       let meltdownAmount = 0,
         meltA = 0, // (slot A: the survivor's after a death)
         meltB = 0;
-      if (inputs.meltdownEnabled && age >= inputs.meltdownStartAge && age <= inputs.meltdownEndAge) {
+      // The year's draw order, income line and meltdown: a yearly plan's (inputs.drawPlan, by Partner A's age) or the settings'.
+      const planned = inputs.drawPlan ? inputs.drawPlan.years[age] : undefined,
+        drawOrder = planned && planned.order !== undefined ? planned.order : inputs.drawOrder,
+        drawLine = lineIncome(ctx, planned && planned.line !== undefined ? planned.line : inputs.drawLine, year),
+        meltPlanned = planned !== undefined && planned.melt !== undefined,
+        meltTarget = meltPlanned && planned.melt !== 'none' ? lineIncome(ctx, planned.melt, year) : null;
+      if (meltPlanned ? planned.melt !== 'none' : inputs.meltdownEnabled && age >= inputs.meltdownStartAge && age <= inputs.meltdownEndAge) {
         // Each partner fills their own bracket from their own RRSP, after their RRIF minimum. The balances grow before the money
         // moves, so a losing year offers only what will be left.
         const left = Math.min(1, 1 + stockReturn, 1 + bondReturn);
-        if (profile.singlePerson) meltA = solveMeltdown(ctx, profile.otherA, traditionalBeforeRmd * left - rmd, year);
+        if (profile.singlePerson) meltA = solveMeltdown(ctx, profile.otherA, traditionalBeforeRmd * left - rmd, year, meltTarget);
         else {
-          meltA = solveMeltdown(ctx, profile.otherA, traditionalBeforeRmd * rrspShareA * left - rrifA, year);
-          meltB = solveMeltdown(ctx, profile.otherB, traditionalBeforeRmd * (1 - rrspShareA) * left - rrifB, year);
+          meltA = solveMeltdown(ctx, profile.otherA, traditionalBeforeRmd * rrspShareA * left - rrifA, year, meltTarget);
+          meltB = solveMeltdown(ctx, profile.otherB, traditionalBeforeRmd * (1 - rrspShareA) * left - rrifB, year, meltTarget);
           profile.meltA = meltA;
           profile.meltB = meltB;
         }
@@ -601,7 +608,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       // A year with taxable one-time income is no yearly draw: it records none, and the year after holds.
       const noRecord = stub || lumpYear;
       if (lumpYear) guardrails.prevPortfolio = null;
-      const wd = newWithdrawal(ctx, { bal, profile, meltdownAmount, rmd });
+      const wd = newWithdrawal(ctx, { bal, profile, meltdownAmount, rmd, drawOrder, drawLine });
       // Gain realized by selling taxable stock for the pre-retirement ladder (a last resort).
       wd.taxableGainGross = ladderGain;
       // The bucket strategy only steers new surplus into the bond reserve in an up year; the standard mode does in every
@@ -649,6 +656,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
           // The bucket mode's refill (its own call, inside withdrawBucket).
           if (stdBondTarget !== null) refillBondReserve(wd, stdBondTarget, { maxMove: reserveSpend, tradShare });
         }
+        cfCashTopUp += bankOvershoot(wd);
         if (wd.need > 1 && !depletedAge) depletedAge = age;
         if (wd.homeDrawn > 1 && homeDrawAge === null) homeDrawAge = age;
         totalTax = cppTax + taxFor(ctx, profile, wd.taxableGainGross, wd.traditionalGross);
@@ -689,6 +697,19 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         const benBack = benLost - (1 - share) * benefitsNow;
         if (benBack !== 0) {
           bal.cash += benBack;
+          // More benefits than before the withdrawals: the part not received was never there to save, so it leaves the savings untaxed.
+          if (bal.cash < 0) {
+            const fromTaxable = Math.min(-bal.cash, bal.taxable),
+              fromRoth = Math.min(-bal.cash - fromTaxable, bal.roth),
+              fromTrad = Math.min(-bal.cash - fromTaxable - fromRoth, bal.traditional);
+            if (fromTaxable > 0) {
+              bal.taxableBasis *= 1 - fromTaxable / bal.taxable;
+              bal.taxable -= fromTaxable;
+            }
+            bal.roth -= fromRoth;
+            bal.traditional -= fromTrad;
+            bal.cash = 0;
+          }
           cfCashTopUp += benBack;
         }
       }
