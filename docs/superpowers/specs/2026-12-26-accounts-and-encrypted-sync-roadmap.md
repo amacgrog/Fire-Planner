@@ -37,7 +37,7 @@ the edition split, the new host with headers, minified hosted build).
 | D2 | Back end (2.2) | Supabase, Canada (Central) |
 | D3 | Sign-in methods (2.4) | Email code; add Google only if people ask |
 | D4 | Where the hosted edition lives (2.3) | A static host with header control, not GitHub Pages |
-| D5 | Stay open source, or close the source (2.8) | Stay open, minify only |
+| D5 | Stay open source, or close the source (2.8) | **Part decided 2026-12-26: minify, do not obfuscate.** Open or closed source is still to confirm; my pick is open |
 | D6 | Free or paid back-end plan at launch (2.9) | Paid before public sign-ups; free while testing |
 | D7 | Is this a business? (2.9) | Decide before launch; it changes which privacy laws apply |
 | D8 | Who reviews the security work (Phase 5) | A paid independent reviewer |
@@ -319,6 +319,10 @@ working logic, and free tools undo common obfuscators.
   obfuscated build is hard to find.
 - Results must stay exact to the cent. Every test would have to run against the obfuscated file too.
 
+**Decided (owner, 2026-12-26): minify, do not obfuscate.** The rest of this section is the reasoning, and the steps in
+case that changes. For comparison, ProjectionLab's web app, checked the same day, ships minified JavaScript with no sign of
+obfuscation, and runs its simulation in a browser worker.
+
 **The realistic options:**
 
 | Option | What it buys | What it costs |
@@ -534,6 +538,6 @@ on GitHub. Where marked *search summary*, I saw only a search engine's summary o
 - US state breach-notification laws and their encryption exemptions (*search summaries* of NCSL and IAPP).
   https://www.ncsl.org/technology-and-communication/security-breach-notification-laws
 
-**Not verified at all:** ProjectionLab's design (taken from the earlier advice, not re-checked); prices of any paid plan;
+**Not verified at all:** ProjectionLab's storage and encryption (taken from the earlier advice, not re-checked); prices of any paid plan;
 WebCrypto from `file://` in Firefox and Safari (it works in Chromium: 600,000 PBKDF2 iterations took about 0.1 s
 on a cloud machine; expect longer on a phone); Supabase's local test tooling; how an account deletes itself in Supabase; the `github.io` redirect.
