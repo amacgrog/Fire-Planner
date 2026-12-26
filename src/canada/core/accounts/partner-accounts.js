@@ -46,9 +46,10 @@
     ROOM_OUT.left = room - ROOM_OUT.contrib * share;
     return ROOM_OUT;
   }
-  // Partner A's part of a couple's RRSP / RRIF income beyond the profile's: their own meltdown, then their share of the draws (one half
-  // for a profile built without the share).
+  // Partner A's part of a couple's RRSP / RRIF income beyond the profile's: their own meltdown, what is fixed of the draws already made
+  // (drawnA of drawnAll; only with a LIF, whose limits give each draw its own split), then their share of the rest (one half for a
+  // profile built without the share).
   export function extraDrawA(profile, traditionalExtra) {
     if (profile.tradShareA === undefined) return traditionalExtra / 2;
-    return profile.meltA + (traditionalExtra - profile.meltA - profile.meltB) * profile.tradShareA;
+    return profile.meltA + (profile.drawnA + (traditionalExtra - profile.meltA - profile.meltB - profile.drawnAll) * profile.tradShareA);
   }

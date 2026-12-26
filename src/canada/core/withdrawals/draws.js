@@ -1,7 +1,7 @@
 // Canada withdrawal object and the RRSP/RRIF and TFSA draw solvers
 
 import { taxFor } from '../tax/tax.js';
-import { lockedRoom, takeLocked } from '../accounts/locked-in.js';
+import { lockedRoom, lockedStep, takeLocked } from '../accounts/locked-in.js';
 import { solveNet, bisectNet, NET_ROOT } from '../../../shared/core/withdrawals/net-solver.js';
 
   // How much RRSP to withdraw to net `targetNet` after tax, on the bracket [0, min(balance, 3*target + 1)] (solveRrspNet).
@@ -97,14 +97,11 @@ import { solveNet, bisectNet, NET_ROOT } from '../../../shared/core/withdrawals/
   export function takeTraditional(wd, bucket, amount, solver = solveTraditionalForNet) {
     const { bal } = wd,
       lif = wd.locked !== null && bucket === 'traditional' ? lockedRoom(wd.locked) : 0;
+    if (wd.locked !== null) lockedStep(wd.locked, wd.profile, bucket);
     const { fromTrad, tradNet } = solver(wd.ctx, bal[bucket] + lif, amount, wd.taxableGainGross, wd.traditionalGross, wd.profile);
     // With a LIF, its part of the draw leaves the LIF at the year's end (settleLocked), not the RRSP.
     if (wd.locked === null) bal[bucket] -= fromTrad;
-    else if (bucket === 'traditional') bal.traditional = Math.max(0, bal.traditional - (fromTrad - takeLocked(wd.locked, fromTrad, bal.traditional)));
-    else {
-      bal[bucket] -= fromTrad;
-      wd.locked.drawn += fromTrad;
-    }
+    else takeLocked(wd.locked, wd.profile, bal, bucket, fromTrad);
     wd.traditionalGross += fromTrad;
     wd.traditionalWithdrawn += fromTrad;
     if (bucket === 'bondTraditional') wd.bondTraditionalWithdrawn += fromTrad;

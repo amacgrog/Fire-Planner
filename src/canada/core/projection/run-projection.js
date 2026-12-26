@@ -4,7 +4,7 @@ import { BEN, benefitsFor } from '../benefits/benefits.js';
 import { investmentIncomeCA, OAS_RECOVERY } from '../tax/rules.js';
 import { AMT_OUT, AMT_PROVINCE_RATE, amtCarryAt, amtSettle } from '../tax/amt.js';
 import { RRSP_LAST_AGE, openingRegistered, openingShareA, shareAfter } from '../accounts/partner-accounts.js';
-import { growLocked, lockedDrawShare, lockedHeld, lockedYearTop, newLockedRun, settleLocked, timeLocked } from '../accounts/locked-in.js';
+import { chargeLocked, growLocked, lockedHeld, lockedYearTop, newLockedRun, openLockedDraws, settleLocked, timeLocked } from '../accounts/locked-in.js';
 import { payrollTax, taxFor } from '../tax/tax.js';
 import { growBalances, withdrawRequiredDistributions, applyWithdrawalTimingCA } from './balances.js';
 import { housingForYear, requiredDistributions, retirementContributions, rrifMinPct, buildTaxProfile, healthcareCost } from '../income/year-stages.js';
@@ -627,8 +627,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       const noRecord = stub || lumpYear;
       if (lumpYear) guardrails.prevPortfolio = null;
       // What each partner's LIF may still pay is drawn with (and before) the RRSP: the year's draws are split by the two together.
-      const poolBefore = bal.traditional + bal.bondTraditional;
-      if (locked !== null) profile.tradShareA = lockedDrawShare(locked, couple, rrspShareA, poolBefore);
+      if (locked !== null) openLockedDraws(locked, profile, couple, rrspShareA, bal);
       const wd = newWithdrawal(ctx, { bal, profile, meltdownAmount, rmd, drawOrder, drawLine, locked });
       // Gain realized by selling taxable stock for the pre-retirement ladder (a last resort).
       wd.taxableGainGross = ladderGain;
@@ -678,7 +677,10 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
           if (stdBondTarget !== null) refillBondReserve(wd, stdBondTarget, { maxMove: reserveSpend, tradShare });
         }
         cfCashTopUp += bankOvershoot(wd);
-        if (locked !== null) rrspShareA = settleLocked(locked, couple, rrspShareA, poolBefore);
+        if (locked !== null) {
+          settleLocked(locked);
+          if (couple) rrspShareA = locked.shareA;
+        }
         if (wd.need > 1 && !depletedAge) depletedAge = age;
         if (wd.homeDrawn > 1 && homeDrawAge === null) homeDrawAge = age;
         totalTax = cppTax + taxFor(ctx, profile, wd.taxableGainGross, wd.traditionalGross);
@@ -760,9 +762,10 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
           (flow >= 0 ? SURPLUS_OUT.cashTopUp : 0) * surplusScale, cfToBonds * surplusScale, cfToTaxable * surplusScale,
           (rrspContribA + matchA) * fA + (rrspContribB + matchB) * fB, tfsaContribA * fA + tfsaContribB * fB, fhsaContribA * fA + fhsaContribB * fB, fSurplus);
         if (locked !== null) {
+          timingGrowth -= locked.charged;
           timingGrowth += timeLocked(locked, stockReturn, timingF, spentShare);
           if (locked.short > 0) {
-            const left = chargeTimingLoss(wd, locked.short, rmdOut, 0);
+            const left = chargeTimingLoss(wd, locked.short, rmdOut, 0, chargeLocked);
             timingGrowth -= locked.short - left;
             wd.timingUnplaced += left;
           }
