@@ -10,6 +10,7 @@ import { MEDICAID_RULES, medicaidLimit } from '../healthcare/medicaid-rules.js';
 import { CTC_MAX_AGE, CTC_PHASE_START, taxFor } from '../tax/federal-tax.js';
 import { returnStatusA, irmaaSsOf } from '../tax/social-security-tax.js';
 import { paidBenefitYearly, ssPaidShare, survivorBenefitYearly } from '../income/social-security.js';
+import { continuedPension } from '../../../shared/core/income/pension-income.js';
 import { basePayAt } from '../../../shared/core/income/income-changes.js';
 import { pct } from '../../../shared/core/format/numbers.js';
 import { rmdDivisor, rmdStartAge } from '../income/distributions.js';
@@ -518,7 +519,9 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
     const samples = y1 > y3 ? [y3, y3, y3] : [y1, Math.round((y1 + y3) / 2), y3];
     const P = LAMBDA_PROFILE,
       pensionOf = (p, a) =>
-        (inputs.pensionCoverage === 'both' || inputs.pensionCoverage === p.toLowerCase() || (p === 'A' && singlePerson)) && a >= inputs['pensionStartAge' + p] ? inputs['pensionYearly' + p] * factor : 0;
+        (inputs.pensionCoverage === 'both' || inputs.pensionCoverage === p.toLowerCase() || (p === 'A' && singlePerson)) && a >= inputs['pensionStartAge' + p] ? inputs['pensionYearly' + p] * factor : 0,
+      // The late partner's pension that goes on to the survivor (the engine's own, modeled deaths only).
+      goesOn = (late, lateAge) => (inputs.survivorEnabled ? continuedPension(ctx, late, lateAge, factor) : 0);
     // Note 1 (spec 13.1): walk the pool forward in real dollars net of the traditional share of each year's need
     // (this year's dollars); Social Security and pensions that start later take over part of the need. The walk
     // uses the household's benefits even past a death (close enough for an estimate; the sample's own income
@@ -555,13 +558,13 @@ import { BRACKET_CANDIDATES } from './plan-shape.js';
         ownerAge = ageBs;
         startAge = rmdStartAge(ctx, inputs.ageB);
         P.ssA = survivorBenefitYearly(ctx, true, isSurvivorPeriod ? deathYear : firstDeath, ageAs, ageBs, factor, paid);
-        P.pensionA = pensionOf('B', ageBs);
+        P.pensionA = pensionOf('B', ageBs) + goesOn('A', ageAs);
         P.ageA = ageBs;
       } else {
         ownerAge = ageAs;
         startAge = rmdStartAge(ctx, inputs.ageA);
         P.ssA = onePerson && !singlePerson ? survivorBenefitYearly(ctx, false, isSurvivorPeriod ? deathYear : firstDeath, ageAs, ageBs, factor, paid) : paidBenefitYearly(ctx, 'A', ageAs, factor, paid);
-        P.pensionA = pensionOf('A', ageAs);
+        P.pensionA = pensionOf('A', ageAs) + (onePerson && !singlePerson ? goesOn('B', ageBs) : 0);
         P.ageA = ageAs;
       }
       if (onePerson) {

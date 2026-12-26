@@ -28,14 +28,17 @@ import { fnv1a32 } from '../../../shared/core/format/hash.js';
     const { fiWithdrawalRate, ...read } = inputs;
     return fingerprintOf(read);
   }
-  // Whether a plan was made for these inputs. Before V157 the fingerprint counted the FI withdrawal rate, which no projection reads.
+  // Whether a plan was made for these inputs. Before V158 the fingerprint counted the FI withdrawal rate, which no projection reads.
   export function drawPlanIsFor(plan, inputs) {
     return plan.madeFor === drawPlanFingerprint(inputs) || plan.madeFor === fingerprintOf(inputs);
   }
   function fingerprintOf(inputs) {
-    const { drawPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, marketScenario, benefitCutPct, benefitCutYear, fedRateChangePct, fedRateChangeYear, ...rest } = inputs;
+    const { drawPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, marketScenario, benefitCutPct, benefitCutYear, fedRateChangePct, fedRateChangeYear, cppWidowed, cppLateSpouseMonthly, pensionSurvivorPctA, pensionSurvivorPctB, ...rest } = inputs;
     if (benefitCutPct) Object.assign(rest, { benefitCutPct, benefitCutYear });
     if (fedRateChangePct) Object.assign(rest, { fedRateChangePct, fedRateChangeYear });
+    if (inputs.singlePerson && cppWidowed) Object.assign(rest, { cppWidowed, cppLateSpouseMonthly });
+    const goesOn = inputs.survivorPartner === 'A' ? pensionSurvivorPctA : pensionSurvivorPctB;
+    if (!inputs.singlePerson && inputs.survivorEnabled && goesOn) Object.assign(rest, { pensionGoesOnPct: goesOn });
     const sorted = (k, v) =>
       v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).filter((x) => x !== 'name').sort().map((x) => [x, v[x]])) : v;
     return String(fnv1a32(JSON.stringify(rest, sorted)));

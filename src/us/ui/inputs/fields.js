@@ -137,6 +137,8 @@ import { bondBuyYearsText, roundBondBuyYears, roundBondNowPct } from '../../../s
     { key: 'marriageAgeA', type: 'number', int: true },
     { key: 'survivorDeathAge', type: 'number', int: true },
     { key: 'survivorSpendingPct', type: 'number' },
+    { key: 'pensionSurvivorPctA', type: 'number' },
+    { key: 'pensionSurvivorPctB', type: 'number' },
     { key: 'rothConvStartAge', type: 'number', int: true },
     { key: 'rothConvEndAge', type: 'number', int: true },
     { key: 'sepp72tIraAgeA', type: 'number', int: true },

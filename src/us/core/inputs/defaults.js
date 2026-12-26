@@ -98,6 +98,9 @@
     survivorPartner: 'A',
     survivorDeathAge: 85,
     survivorSpendingPct: 75,
+    // The share of each partner's pension that goes on to the other after a modeled death (0: it stops).
+    pensionSurvivorPctA: 0,
+    pensionSurvivorPctB: 0,
     returnRate: 7,
     bondReturn: 4,
     hysaRate: 4,

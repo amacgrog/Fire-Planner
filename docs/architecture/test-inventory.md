@@ -689,8 +689,10 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `tests/unit/canada/bond-reserve.test.js` (Vitest, in `npm test`, Canada, 64 checks; parity roadmap PR 3) — the reserve's settings against hand-computed
   balances at zero returns: the guards and the Monte Carlo seed, net sizing (CPP, OAS with its 75-plus step, a pension, a half year, a death of
   either partner), the cap, the glide (in a down year too), the split, the buy start, the bonds owned now, the down-market trigger.
-- `tests/unit/canada/cra-payroll-examples.test.js` (Vitest, Canada, 21 checks) — income tax, CPP and EI against the worked examples in the CRA's January 2026 payroll guides (Ontario,
-  Alberta, Nova Scotia), and the federal bracket constants.
+- `tests/unit/canada/cra-payroll-examples.test.js` (Vitest, Canada, 47 checks) — income tax, CPP and EI against the worked examples in the CRA's 2026 payroll guides for the nine
+  provinces outside Quebec (British Columbia and Newfoundland and Labrador: the average of the January and July guides), the federal constants, and the spring's changes.
+- `tests/unit/canada/widowed.test.js` (Vitest, Canada, 18 checks) — already widowed: the survivor's pension by hand at 58, 62 and 65, the Allowance for the Survivor, a plan start month, the start-age search, the guards.
+- `tests/unit/shared/pension-survivor.test.js` (Vitest, both projects) — the share of a pension that goes on after a modeled death: either partner, not started yet, the tax, the reserve, the fingerprints.
 - `tests/unit/canada/cpp-survivor.test.js` (Vitest, Canada, 23 checks) — the CPP survivor's pension by hand: ESDC's 2026 maxima, both age rules, the offset, the maximum, early and late starts, both amount bases, either partner.
 - `tests/unit/canada/claiming-what-ifs.test.js` (Vitest, Canada, 42 checks) — the benefit cut and the rate change by hand, their ranges and the seed, the amount-basis default, which ages are
   compared, the single search against trying all 66 pairs, a couple's result against each partner's grid.

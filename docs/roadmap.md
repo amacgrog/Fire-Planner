@@ -80,7 +80,8 @@ Open, neither one planned:
 - **E4** state relocation (US); **4A / 4B** Canada mixed withdrawals and the optimizer port; from **Batch 6**, the HSA account and
   the CPP / OAS claim-age basis. Batch 6's Social Security items are built, and **Batch 8** was replaced by the claiming card.
 - **Canada:** the bond reserve series, withdrawal timing, 4A / 4B and every other Canada gap now have one plan and order,
-  [docs/canada-parity-roadmap.md](canada-parity-roadmap.md) (owner, 2026-12-26). It replaces the on-hold and backlog Canada items below.
+  [docs/canada-parity-roadmap.md](canada-parity-roadmap.md) (owner, 2026-12-26). That one is built (V151 to V156); what comes next is in
+  [docs/canada-next-roadmap.md](canada-next-roadmap.md). It replaces the on-hold and backlog Canada items below.
 - The bond reserve follow-ups and the backlog items under "Loose ends" below are still open.
 
 ## Current plan (revised 2026-10-22; supersedes the Phase 3 and "After Phase 2" lists where they differ)

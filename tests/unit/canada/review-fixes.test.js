@@ -1,4 +1,4 @@
-// The Canada review fixes of V157: the home buyers' amount on the higher income after the draws, a part first year whose benefits change
+// The Canada review fixes of V158: the home buyers' amount on the higher income after the draws, a part first year whose benefits change
 // after the draws, the applied plan's fingerprint and wording, and the MCP tool's limits.
 import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
@@ -8,7 +8,7 @@ import { makeCounter } from '../helpers/count.js';
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(26);
+  expect(c.total).toBe(28);
 });
 
 const COUPLE = {
@@ -44,6 +44,18 @@ it("incomeTaxCA places the amount by the income with the draws in it", async () 
   for (const share of [1, 0]) c.expect(Math.round((tax(share, 0) - tax(share, 10000)) * 100) / 100).toBe(1400);
 });
 
+it('a rounding difference between equal incomes does not move the claims for a child', async () => {
+  // Two partners melted down to the same line: in Ontario the parent who claims changes the total tax here (90.70).
+  const w = await world();
+  await w.setState({ ...COUPLE, children: [{ birthYear: 2021 }] });
+  const ctx = await w.ctx();
+  const { incomeTaxCA } = await w.load('canada/core/tax/tax.js');
+  const tax = (otherA, otherB) => incomeTaxCA(ctx, { singlePerson: false, ageA: 65, ageB: 68, penA: 7000, otherA, otherB, dtcA: 0, dtcB: 0, year: 0, dependents: [{ age: 5 }] }, 0, 0);
+  const tie = tax(45000, 45000);
+  c.expect(Math.abs(tax(45000 + 1e-9, 45000) - tie) < 0.01).toBe(true);
+  c.expect(Math.abs(tax(45000, 45000 + 1e-9) - tie) < 0.01).toBe(true);
+});
+
 it('a part first year whose benefits rise after the withdrawals takes the rest from the bond reserve and shows no negative cash', async () => {
   // Nine months in British Columbia, all the money in a bond reserve: 40,000 less the spending and the tax plus the benefits is what is left.
   const one = { ...COUPLE, singlePerson: true, tenure: 'rent', province: 'bc', ageA: 55, retireAgeA: 55, planStartMonth: 4, spending: 40000, rrspA: 40000, rrspB: 0, bondYears: 1, bondStart: 'held', bondTradPct: 0, bondReturn: 0, smoothWithdrawals: true };
@@ -65,7 +77,7 @@ it('the applied plan stays current when only the FI withdrawal rate changes, and
   c.expect(D.drawPlanIsFor(plan, { ...s, fiWithdrawalRate: s.fiWithdrawalRate + 1 })).toBe(true);
   c.expect(D.drawPlanIsFor(plan, { ...s, spending: s.spending + 1 })).toBe(false);
   // As V154 to V156 made it: the withdrawal rate counted.
-  const { drawPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, marketScenario, benefitCutPct, benefitCutYear, fedRateChangePct, fedRateChangeYear, ...rest } = s;
+  const { drawPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, marketScenario, benefitCutPct, benefitCutYear, fedRateChangePct, fedRateChangeYear, cppWidowed, cppLateSpouseMonthly, pensionSurvivorPctA, pensionSurvivorPctB, ...rest } = s;
   const sorted = (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).filter((x) => x !== 'name').sort().map((x) => [x, v[x]])) : v);
   const old = String(fnv1a32(JSON.stringify(rest, sorted)));
   c.expect(old === plan.madeFor).toBe(false);

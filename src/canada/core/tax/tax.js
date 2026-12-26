@@ -321,12 +321,16 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       family = netA + netB;
     // One spouse amount a household: the higher-income partner claims for the other (A on a tie); the children go
     // to the lower-income parent (A on a tie), as the Saskatchewan child amount requires.
-    const spouseA = netA >= netB ? netB : -1,
-      spouseB = netB > netA ? netA : -1,
-      kidsA = netA <= netB ? kids : 0,
-      kidsB = netB < netA ? kids : 0;
+    // Two partners melted down to the same line differ only by rounding, which must not move a claim between two pricings of one year.
+    const even = Math.abs(netA - netB) < 0.005,
+      highA = even || netA > netB,
+      lowA = even || netA < netB;
+    const spouseA = highA ? netB : -1,
+      spouseB = highA ? -1 : netA,
+      kidsA = lowA ? kids : 0,
+      kidsB = lowA ? 0 : kids;
     // The home buyers' amount goes to the higher income too, as the spouse amount does.
-    const hbA = netA >= netB,
+    const hbA = highA,
       fedCreditA = (profile.fedCreditA || 0) + (hbA ? profile.hbFed || 0 : 0),
       provCreditA = (profile.provCreditA || 0) + (hbA ? profile.hbProv || 0 : 0),
       fedCreditB = (profile.fedCreditB || 0) + (hbA ? 0 : profile.hbFed || 0),
@@ -360,14 +364,14 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       bestCost = 0;
     for (let attempt = 0; attempt < 2; attempt++) {
       const toB = attempt === 0 ? medPrefB : !medPrefB;
-      const tA = personTaxCA(ctx, profile.otherA + tradA, gainA, profile.year, profile.dtcA, ageA, pensionA, family, quebecPoolAmount(ctx, ageB, pensionB, profile.year), oasA, spouseA, 0, kidsA, fedCreditA, provCreditA, profile.provDedA || 0, toB ? 0 : med, netA >= netB ? kids18 : 0, profile.amtCarryA, profile.gainHalfA);
+      const tA = personTaxCA(ctx, profile.otherA + tradA, gainA, profile.year, profile.dtcA, ageA, pensionA, family, quebecPoolAmount(ctx, ageB, pensionB, profile.year), oasA, spouseA, 0, kidsA, fedCreditA, provCreditA, profile.provDedA || 0, toB ? 0 : med, highA ? kids18 : 0, profile.amtCarryA, profile.gainHalfA);
       const qA = PROV_TAX.last,
         fedA = PROV_TAX.fed,
         preA = PROV_TAX.pre,
         addA = AMT_OUT.add,
         usedA = AMT_OUT.used;
       if (oasA > 0) OAS_RECOVERY.a = OAS_RECOVERY.last;
-      const tB = personTaxCA(ctx, profile.otherB + tradB, gainB, profile.year, profile.dtcB, ageB, pensionB, family, quebecPoolAmount(ctx, ageA, pensionA, profile.year), oasB, spouseB, 0, kidsB, fedCreditB, provCreditB, profile.provDedB || 0, toB ? med : 0, netB > netA ? kids18 : 0, profile.amtCarryB, profile.gainHalfB);
+      const tB = personTaxCA(ctx, profile.otherB + tradB, gainB, profile.year, profile.dtcB, ageB, pensionB, family, quebecPoolAmount(ctx, ageA, pensionA, profile.year), oasB, spouseB, 0, kidsB, fedCreditB, provCreditB, profile.provDedB || 0, toB ? med : 0, highA ? 0 : kids18, profile.amtCarryB, profile.gainHalfB);
       const qB = PROV_TAX.last,
         fedB = PROV_TAX.fed,
         preB = PROV_TAX.pre;

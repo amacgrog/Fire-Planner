@@ -93,6 +93,9 @@
     oasStartAgeA: 65,
     oasMonthlyB: 762.5,
     oasStartAgeB: 65,
+    // A single person who is already widowed: their late spouse's monthly CPP at 65 (the CPP survivor's pension, the Allowance for the Survivor).
+    cppWidowed: false,
+    cppLateSpouseMonthly: 0,
     // What the CPP and OAS amounts entered are: 'atClaim' the amount at the start age (used as it is), 'at65' the amount at 65 (the
     // planner moves it to the start age). A new plan starts at 'at65' (V155); normalizeState gives a stored plan without the key 'atClaim'.
     cppBenefitBasisA: 'at65',
@@ -124,6 +127,9 @@
     survivorPartner: 'A',
     survivorDeathAge: 85,
     survivorSpendingPct: 75,
+    // The share of each partner's pension that goes on to the other after a modeled death (0: it stops).
+    pensionSurvivorPctA: 0,
+    pensionSurvivorPctB: 0,
     meltdownEnabled: false,
     meltdownStartAge: 60,
     meltdownEndAge: 70,

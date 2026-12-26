@@ -89,6 +89,7 @@ import { state } from '../../../shared/core/store.js';
 
     // Benefits: CPP/OAS start ages + LTC clause.
     let riText = `CPP ${state.cppStartAgeA} · OAS ${state.oasStartAgeA}`;
+    if (state.singlePerson && state.cppWidowed) riText += ' · widowed';
     if (state.ltcEnabled) riText += ' · LTC on';
     const cut = benefitCutText(state),
       rates = fedRateChangeText(state);

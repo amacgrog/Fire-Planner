@@ -186,8 +186,8 @@ it("Ontario and the provincial credits (7K)", async () => {
     };
     // BC, age 66, $40k (under the 44,119 age threshold): tax 40,000 * 5.6% = 2,240; credits at 5.6% of
     // 13,216 + 5,927 = 19,143 (1,072.008) -> 1,167.992
-    // 7N N6: British Columbia's low-income tax reduction takes 575 - 3.56% x (40,000 - 25,570) = 61.292 off.
-    near(prov('bc', 40000, 0, 0, 66, 0), 1167.992 - (575 - 0.0356 * (40000 - 25570)), 0.005, 'BC age amount at $40k');
+    // 7N N6: British Columbia's low-income tax reduction takes 690 - 3.56% x (40,000 - 25,570) = 176.292 off.
+    near(prov('bc', 40000, 0, 0, 66, 0), 1167.992 - (690 - 0.0356 * (40000 - 25570)), 0.005, 'BC age amount at $40k');
     // AB, age 70, $60k, $5k pension: 4,800 less 8% of 22,769 + age amount (6,345 - 15% * (60,000 - 47,234)
     // = 4,430.1) + pension 1,753 = 28,952.1 (2,316.168) -> 2,483.832
     near(prov('ab', 60000, 0, 0, 70, 5000), 2483.832, 0.005, 'AB age and pension amounts');
@@ -235,7 +235,7 @@ it("every province against its own table", async () => {
         base0 = Math.max(0, refTax(inc, table.brackets) - table.creditRate * (bpa + living));
       let base = base0;
       // British Columbia's low-income reduction (7N N6) comes off its tax; Ontario's is checked as a floor below.
-      if (code === 'bc') base = Math.max(0, base - Math.max(0, 575 - 0.0356 * Math.max(0, inc - 25570)));
+      if (code === 'bc') base = Math.max(0, base - Math.max(0, 690 - 0.0356 * Math.max(0, inc - 25570)));
       if (code !== 'on') near(t.provincialTaxCA(inc, 0), base, 0.005, `${code} provincial ${inc}`);
       else guard(!(t.provincialTaxCA(inc, 0) < 0), `on ${inc}: negative provincial tax`);
     }
@@ -710,7 +710,7 @@ it("low-income provincial tax reductions (7N N6)", async () => {
   // --- Low-income provincial tax reductions (7N N6) --------------------------------
   // Read on the CRA 2025 provincial forms (ON428 p.3, BC428 p.3, NB428/NL428/NS428/PE428 Part C). Ontario: per return, 2 x (294 + 544
   // per dependent child) less the Ontario tax, taken off the tax (so it clears tax up to the basic reduction and halves the rest);
-  // British Columbia: 575 (2026, CRA T4127; 562 on the 2025 form) less 3.56% of net income over 25,570; New Brunswick, Newfoundland
+  // British Columbia: 690 (2026, CRA T4032-BC of July 2026; 562 on the 2025 form) less 3.56% of net income over 25,570; New Brunswick, Newfoundland
   // and Labrador, Nova Scotia and PEI: one family reduction (basic + spouse or eligible dependant + children + PEI age amounts) less a rate on
   // adjusted family income over a base, limited to the family's provincial tax (an unused part passes to the spouse); Nova Scotia
   // also a 1,000 age tax credit under 24,000 of taxable income. Alberta, Saskatchewan, Manitoba and Quebec have none (forms read).
@@ -735,11 +735,11 @@ it("low-income provincial tax reductions (7N N6)", async () => {
     near(t.provincialTaxCA(15000, 0), 0, 1e-9, 'ON tax is cleared at 15,000');
     near(effect('on', () => t.provincialTaxCA(20000, 0, 0, 0, 0, null, 0, -1, 0, 0, 0, 0, 1)) - 233.9445, 354.0555 - 233.9445, 1e-4, 'ON: a dependent child clears the whole tax (effect = the tax)');
     near(effect('on', () => t.provincialTaxCA(80000, 0)), 0, 1e-9, 'no Ontario reduction at 80,000');
-    // British Columbia: net 30,000: 575 - 3.56% x 4,430 = 417.292 (tax 522.6 after credits); 20,000: capped at the tax 379.9.
+    // British Columbia: net 30,000: 690 - 3.56% x 4,430 = 532.292 (tax 522.6 after credits); 20,000: capped at the tax 379.9.
     st.province = 'bc';
-    near(effect('bc', () => t.provincialTaxCA(30000, 0)), 575 - 0.0356 * (30000 - 25570), 1e-6, 'BC tax reduction at 30,000');
+    near(effect('bc', () => t.provincialTaxCA(30000, 0)), 690 - 0.0356 * (30000 - 25570), 1e-6, 'BC tax reduction at 30,000');
     near(effect('bc', () => t.provincialTaxCA(20000, 0)), 20000 * 0.056 - 0.056 * 13216, 1e-6, 'BC reduction is limited to the tax');
-    near(effect('bc', () => t.provincialTaxCA(41722, 0)), 0, 1e-9, 'BC reduction is nil at 41,722');
+    near(effect('bc', () => t.provincialTaxCA(44953, 0)), 0, 1e-9, 'BC reduction is nil from 44,953');
     // New Brunswick: single 25,000: 802 - 3% x 3,080 = 709.6, below the 1,065.6 of tax; single over 48,653 gets none.
     st.province = 'nb';
     near(effect('nb', () => t.incomeTax(pr6({ singlePerson: true, otherA: 25000 }), 0, 0)), 802 - 0.03 * (25000 - 21920), 1e-6, 'NB family reduction, single');

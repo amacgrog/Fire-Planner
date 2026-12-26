@@ -72,14 +72,14 @@
       homeBuyer: null,
       medical: { threshold: 2748, familyIncome: false },
       careAtHome: null,
-      lowIncomeReduction: { kind: "income", basic: 575, spouse: 0, dependant: 0, child: 0, age: 0, multiplier: 1, rate: 0.0356, base: 25570, baseWithDependants: null, eligibility: null, ageTaxCredit: null },
+      lowIncomeReduction: { kind: "income", basic: 690, spouse: 0, dependant: 0, child: 0, age: 0, multiplier: 1, rate: 0.0356, base: 25570, baseWithDependants: null, eligibility: null, ageTaxCredit: null },
       healthContributions: null,
       probate: { steps: [[25000, 0]], base: 0, bands: [[25000, 6], [50000, 14]] },
       dividend: { eligible: 0.12 },
       surtax: null,
       healthPremium: false,
       indexing: { bracketsIndexed: true, bpaIndexed: true, ageAmountIndexed: true, pensionAmountIndexed: false, surtaxIndexed: false },
-      notes: 'The lowest rate is 5.60% for 2026 (BC Ministry of Finance); CRA payroll tables still show 5.06%, a stale payroll figure. No Medical Services Plan premium since 2020. Medical and dividend families (read 2026-11-16): the 2025 BC428 (https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/5010-c/5010-c-25e.pdf), line 50, medical floor the lesser of 3% of net income and $2,689 for 2025, and Worksheet BC428 (5010-D), line 61520, the eligible dividend credit; the 2026 floor is the 2025 one raised by the 2026 index rate in CRA T4127 (122nd edition) Table 8.2. 2026: 2,689 x 1.022 = 2,748.',
+      notes: 'The lowest rate is 5.60% for 2026 (BC Ministry of Finance); the CRA payroll guide used 5.06% until June and a prorated 6.14% from July (T4032-BC, July 2026, read 2026-12-26). The same guide: the basic tax reduction is $690 for 2026, not the $575 of January. No Medical Services Plan premium since 2020. Medical and dividend families (read 2026-11-16): the 2025 BC428 (https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/5010-c/5010-c-25e.pdf), line 50, medical floor the lesser of 3% of net income and $2,689 for 2025, and Worksheet BC428 (5010-D), line 61520, the eligible dividend credit; the 2026 floor is the 2025 one raised by the 2026 index rate in CRA T4127 (122nd edition) Table 8.2. 2026: 2,689 x 1.022 = 2,748.',
     },
     ab: {
       name: 'Alberta',
@@ -282,7 +282,7 @@
       surtax: null,
       healthPremium: false,
       indexing: { bracketsIndexed: true, bpaIndexed: true, ageAmountIndexed: true, pensionAmountIndexed: false, surtaxIndexed: false },
-      notes: 'The fourth threshold is $142,520 (CRA T4127 and PEI Finance; the code had $142,250). The 20% bracket over $200,000 applies from 2026 per EY (the CRA payroll table still lists 19% as the top rate; backlog). CRA says no statutory indexing applies for 2026 (the budget raised thresholds by hand); modeled as indexed as a planning assumption. Medical and dividend families (read 2026-11-16): the 2025 PE428 (https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/5002-c/5002-c-25e.pdf), the medical expense lines, medical floor the lesser of 3% of net income and $1,678 for 2025, and Worksheet PE428 (5002-D), line 61520, the eligible dividend credit; the 2026 floor is the 2025 one raised by the 2026 index rate in CRA T4127 (122nd edition) Table 8.2. No indexing applies to Prince Edward Island (T4127): $1,678 for 2026. Probate: Probate Act, R.S.P.E.I. c. P-21, s. 119.1(4) (office consolidation current to 2026-03-30): $50 to $10,000, $100 to $25,000, $200 to $50,000, $400 to $100,000, then $400 plus $4 per $1,000 or part.',
+      notes: 'The fourth threshold is $142,520 (CRA T4127 and PEI Finance; the code had $142,250). The 20% bracket over $200,000 applies from 2026 (CRA T4032-PE, July 2026, read 2026-12-26; it withholds a prorated 21% from July). CRA says no statutory indexing applies for 2026 (the budget raised thresholds by hand); modeled as indexed as a planning assumption. Medical and dividend families (read 2026-11-16): the 2025 PE428 (https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/5002-c/5002-c-25e.pdf), the medical expense lines, medical floor the lesser of 3% of net income and $1,678 for 2025, and Worksheet PE428 (5002-D), line 61520, the eligible dividend credit; the 2026 floor is the 2025 one raised by the 2026 index rate in CRA T4127 (122nd edition) Table 8.2. No indexing applies to Prince Edward Island (T4127): $1,678 for 2026. Probate: Probate Act, R.S.P.E.I. c. P-21, s. 119.1(4) (office consolidation current to 2026-03-30): $50 to $10,000, $100 to $25,000, $200 to $50,000, $400 to $100,000, then $400 plus $4 per $1,000 or part.',
     },
     nl: {
       name: 'Newfoundland and Labrador',
@@ -311,7 +311,7 @@
       surtax: null,
       healthPremium: false,
       indexing: { bracketsIndexed: true, bpaIndexed: true, ageAmountIndexed: true, pensionAmountIndexed: false, surtaxIndexed: false },
-      notes: '2026 transitional basic personal amount: $13,094, reflecting $11,188 for January to June and $15,000 from July 1, 2026 (a time-weighted figure, not an indexed amount; backlog: not read on an NL Finance page). The full-year amount is $15,000 from 2027 (not modeled); the planner indexes $13,094 forward. Medical and dividend families (read 2026-11-16): the 2025 NL428 (https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/5001-c/5001-c-25e.pdf), the medical expense lines, medical floor the lesser of 3% of net income and $2,410 for 2025, and Worksheet NL428 (5001-D), line 61520, the eligible dividend credit; the 2026 floor is the 2025 one raised by the 2026 index rate in CRA T4127 (122nd edition) Table 8.2. 2026: 2,410 x 1.011 = 2,437.',
+      notes: 'Basic personal amount: $13,094 for the whole of 2026 (CRA T4032-NL, July 2026, read 2026-12-26: raised from $11,188 on April 29; payroll withholds on a prorated $15,000 from July). The planner indexes $13,094 forward. Medical and dividend families (read 2026-11-16): the 2025 NL428 (https://www.canada.ca/content/dam/cra-arc/formspubs/pbg/5001-c/5001-c-25e.pdf), the medical expense lines, medical floor the lesser of 3% of net income and $2,410 for 2025, and Worksheet NL428 (5001-D), line 61520, the eligible dividend credit; the 2026 floor is the 2025 one raised by the 2026 index rate in CRA T4127 (122nd edition) Table 8.2. 2026: 2,410 x 1.011 = 2,437.',
     },
   };
   // PROVINCE_RULES:end
