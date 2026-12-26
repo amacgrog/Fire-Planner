@@ -14,7 +14,7 @@ import { shareAfter } from './partner-accounts.js';
     LIF_LAST_START = 71, // as the RRIF: the year the minimum starts
     UNLOCK_AGE = 55, // s. 20.3(1)(n) and 20.1(1)(l)
     UNLOCK_MAX_PCT = 50,
-    SMALL_BALANCE = 0.5 * 74600; // half the year's maximum pensionable earnings (2026)
+    SMALL_BALANCE = 37300; // half the year's maximum pensionable earnings (2026)
   export function lifMaxShare(age, rate = LIF_RATE) {
     if (age >= 89) return 1; // (age on January 1: the year they turn 90)
     let factor = 0;
