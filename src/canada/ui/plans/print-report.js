@@ -1,5 +1,7 @@
 // Builds the printable report
 
+import { isWidowed } from '../../core/income/cpp-oas.js';
+import { continuedPensionRows } from '../../../shared/core/income/pension-income.js';
 import { benefitCutText } from '../../core/inputs/benefit-cut.js';
 import { fedRateChangeText } from '../../../shared/core/inputs/fed-rate-change.js';
 import { DRAW_LINES } from '../../core/withdrawals/draw-lines.js';
@@ -43,6 +45,11 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       if (who.length) rows.push([`${name} amount${state.singlePerson || who.length === 2 ? '' : ` (Partner ${who[0]})`}`, 'At 65, adjusted for the start age']);
     }
     return rows;
+  }
+  // A widowed person's late spouse, or a couple's pensions that go on after the modeled death.
+  function survivorRows() {
+    if (!state.singlePerson) return continuedPensionRows(state);
+    return isWidowed(state) ? [["Late spouse's CPP at 65", `${money(state.cppLateSpouseMonthly)} a month`]] : [];
   }
   export function buildPrintReport() {
     const sim = simulate(),
@@ -125,6 +132,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       ...(getBondDrawdownPct(state) > 0 ? [['Down market', `Stocks more than ${getBondDrawdownPct(state)}% below their peak (after inflation)`]] : []),
       ...(state.withdrawalTiming === 'end' ? [] : [['Withdrawal timing', state.withdrawalTiming === 'mid' ? 'Through the year' : 'Start of year']]),
       ...benefitBasisRows(),
+      ...survivorRows(),
     ]);
     const chartCanvas = document.getElementById('chart');
     let chartImg = '';

@@ -20,9 +20,18 @@ Related: [canada-accounts.md](canada-accounts.md), [canada-benefits.md](canada-b
   plan search's `planBeats`. A pension is left out when its amount is 0, it started before the current age, or its basis is `'atClaim'`. A couple's two
   grids are searched in turn from today's ages and from 70: each partner is at their best given the other, but not every pair of pairs is tried.
   The card (`src/canada/ui/results/cpp-claiming.js`) follows the plan optimizer's job pattern; `__test_flushCppClaiming()` runs it under the hold.
-- **Checked against the CRA (2026-12-26).** `tests/unit/canada/cra-payroll-examples.test.js` holds the worked examples of the January 2026 T4032 guides for Ontario,
-  Alberta and Nova Scotia. It found Alberta's supplemental credit missing (now `creditTopUp` in the province row). British Columbia's guide uses 5.06% on the first
-  bracket and the planner the later 5.6%, so it is left out. Not covered by those examples: age, pension and dividend credits, gains, the recovery tax, benefits.
+- **Checked against the CRA (2026-12-26).** `tests/unit/canada/cra-payroll-examples.test.js` holds the worked examples of the 2026 T4032 guides for the nine
+  provinces outside Quebec. It found Alberta's supplemental credit missing (now `creditTopUp` in the province row) and British Columbia's basic reduction for
+  2026 (690, not 575). British Columbia and Newfoundland and Labrador changed their 2026 tax in the spring, so the guides withhold a prorated rate or amount
+  from July: the year's own tax is the average of the January and July examples. **Never copy a prorated figure from a July guide into a row.**
+  Not covered by those examples: age, pension and dividend credits, gains, the recovery tax, benefits.
+- **Already widowed (V157, `cppWidowed`, `cppLateSpouseMonthly`).** Single person only (`isWidowed`). `widowedCppYearly` is `survivorCppYearly`'s formula with the
+  late spouse's amount at 65 typed in, paid from year 0, in Partner A's CPP slot. The profile's `survivor` flag is set in every year, which opens the
+  Allowance for the Survivor (60 to 64). In a stub year 0 the return also has the survivor's pension of the months before the start (`cppBeforeA`).
+  Out of the Monte Carlo seed; in the draw plan's fingerprint only while ticked.
+- **A pension that pays a survivor (V157, both planners, `pensionSurvivorPctA/B`).** `continuedPension` (`src/shared/core/income/pension-income.js`) adds that share of the
+  late partner's pension to the survivor's own slot in the survivor period, so the tax remap, the reserve and the Sankey see it as the survivor's pension.
+  A pension not started at the death goes on from the year the late partner would have reached its start age. 0 keeps every plan as it was.
 - **The survivor's CPP (V156, `survivorCppYearly` in `src/canada/core/income/cpp-oas.js`)** is their own pension plus the CPP survivor's pension, section 58 of the CPP Act (read
   2026-12-26 in `eng/acts/C-8.xml` of github.com/justicecanada/laws-lois-xml; the Act's own site puts a browser check in front of automated readers). It is worked out from both pensions *at
   65* (`cppAt65`: an `'atClaim'` amount is divided by its start factor), so the deceased's start age does not matter (s. 57(2)(c)). 65 and over: 60% of

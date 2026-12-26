@@ -7,7 +7,7 @@ covers: cppClaimingCard cppClaimingFieldBtn cppClaimingApplyBtn fedRateChangeBtn
 The Canadian planner is a separate file with the same page. The results, charts, scenarios, undo, market scenarios, loans, housing and spending all work as these pages describe.
 
 ::: note
-**Its tax and benefit rules have been checked much less than the US planner's.** The checks described in this help cover the US planner only. For Canada, yearly income tax is within 50 cents of the worked examples in the CRA's 2026 payroll guides for Ontario, Alberta and Nova Scotia, and CPP and EI match them. Treat its answers with more caution.
+**Its tax and benefit rules have been checked much less than the US planner's.** The checks described in this help cover the US planner only. For Canada, yearly income tax is within a dollar of the worked examples in the CRA's 2026 payroll guides for all nine provinces outside Quebec, and CPP and EI match them. Treat its answers with more caution.
 :::
 
 ## What is different
@@ -42,7 +42,9 @@ Under [[Survivor]], the partner who is left gets their own CPP plus the CPP surv
 - **At 65 and over:** 60% of it.
 - **Before 65:** a flat $238 a month plus 37.5% of it.
 
-Once your own CPP has started, 40% of the smaller of that share and your own pension at 65 comes off, and the CPP has a maximum for the two together. With $1,000 a month each at 65, a survivor of 70 gets $1,000 + $600 − $240 = $1,360. OAS stops with the person who received it.
+Once your own CPP has started, 40% of the smaller of that share and your own pension at 65 comes off, and the CPP has a maximum for the two together. With $1,000 a month each at 65, a survivor of 70 gets $1,000 + $600 − $240 = $1,360. OAS stops with the person who received it. A workplace pension stops too, unless you enter the share that goes on under [[Partner A's pension that goes on, %]] or [[Partner B's pension that goes on, %]].
+
+**Already widowed?** Choose a single person and tick [[I'm widowed: add my late spouse's CPP]]. Enter their amount at 65 under [[Late spouse's CPP at 65 / month]]. The survivor's pension is then paid from the start of the plan, and the card above takes it into account when it compares start ages. From 60 to 64 you may also get the Allowance for the Survivor, if your income is low enough. Untick the box if you have remarried and no longer qualify for the Allowance; add the survivor's pension you still get as an income stream.
 
 ## Two what-ifs
 

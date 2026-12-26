@@ -26,6 +26,7 @@ import { parseMoney } from '../format/money-text.js';
     propertyTaxGrowth: RATE, homeInsuranceGrowth: RATE, medicalInflation: RATE,
     mortgageRate: { min: 0, max: 30, unit: '%' }, dividendYield: { min: 0, max: 30, unit: '%' },
     qualifiedDivPct: SHARE, matchA: SHARE, matchB: SHARE, survivorSpendingPct: SHARE,
+    pensionSurvivorPctA: SHARE, pensionSurvivorPctB: SHARE,
   };
 
   // load-time: an object literal of the constants above; reads nothing else

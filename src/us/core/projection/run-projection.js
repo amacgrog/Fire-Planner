@@ -6,7 +6,7 @@ import { planBondLadder, reserveReadoutYear, placeHeldReserve, placeOwnedReserve
 import { withdrawBucket } from '../../../shared/core/withdrawals/bucket-order.js';
 import { loanPaymentForYear, baseSpendingNominal, futureHomePurchase, loanSchedules, loanSchedule, loanHorizon, mortgageSchedule, mortgageResultAges } from '../../../shared/core/income/spending-and-loans.js';
 import { guardrailSpendingMultiplier, newGuardrails, recordGuardrailWithdrawal } from '../../../shared/core/projection/guardrails.js';
-import { pensionIncome } from '../../../shared/core/income/pension-income.js';
+import { pensionIncome, pensionPaidBefore } from '../../../shared/core/income/pension-income.js';
 import { sweepExcessCash, takeHomeEquity } from '../../../shared/core/withdrawals/draws.js';
 import { newRunContext } from '../../../shared/core/projection/run-context.js';
 import { getBondYears, getBondGlideYears, getBondDrawdownPct, getBondCapPct, bondSizingNet, getBridgeYears, bridgeOverAt, medicalGrowth, homeGrowthForYear, priceRatioFor } from '../../../shared/core/projection/year-factors.js';
@@ -776,10 +776,10 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       // Social Security is the whole year's on the return and in the MAGI only for a
       // partner who collected it before the start (ssCollectedBefore: the collecting boxes); one who
       // starts in year 0 carries the stub there too (Task 4 fix 1). The cash is the stub's share of the whole year either way.
-      const pensionColA = stub && inputs.pensionStartAgeA < inputs.ageA,
-        pensionColB = stub && !singlePerson && inputs.pensionStartAgeB < inputs.ageB,
-        pensionA = stub && !pensionColA ? pensionFullA * share : pensionFullA,
-        pensionB = stub && !pensionColB ? pensionFullB * share : pensionFullB;
+      const pensionPreA = stub ? pensionPaidBefore(ctx, 'A', pensionFullA, age, ageB, factor, isSurvivorPeriod, deceasedIsA) : 0,
+        pensionPreB = stub && !singlePerson ? pensionPaidBefore(ctx, 'B', pensionFullB, age, ageB, factor, isSurvivorPeriod, deceasedIsA) : 0,
+        pensionA = stub ? pensionPreA + (pensionFullA - pensionPreA) * share : pensionFullA,
+        pensionB = stub ? pensionPreB + (pensionFullB - pensionPreB) * share : pensionFullB;
       const ssColA = stub && ssCollectedBefore(inputs, 'A', singlePerson),
         ssColB = stub && ssCollectedBefore(inputs, 'B', singlePerson),
         ssA = stub && !ssColA ? ssFullA * share : ssFullA,
@@ -817,7 +817,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         ? preStartTaxPaid(ctx, {
             year, share, age, ageB, filing, singlePerson, isSurvivorPeriod, deceasedIsA,
             deadA: deceasedIsA && year >= deathYear, deadB: deceasedIsB && year >= deathYear,
-            ssA: ssColA ? ssA : 0, ssB: ssColB ? ssB : 0, pensionA: pensionColA ? pensionA : 0, pensionB: pensionColB ? pensionB : 0,
+            ssA: ssColA ? ssA : 0, ssB: ssColB ? ssB : 0, pensionA: pensionPreA, pensionB: pensionPreB,
             streamWholeWagesA: streams.preWholeWagesA, streamWholeWagesB: streams.preWholeWagesB,
             streamWholePremiumA: streams.preWholePremiumA, streamWholePremiumB: streams.preWholePremiumB,
             streamHeldWagesA: streams.heldWagesA, streamHeldWagesB: streams.heldWagesB,

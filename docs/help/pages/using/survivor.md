@@ -20,7 +20,7 @@ Enter each partner's Social Security [at full retirement age](benefits), so that
 
 ## What it changes
 
-From that year the survivor files as single, keeps the higher of the two Social Security benefits, and inherits the accounts. A pension stops with the person who earned it. If yours pays a survivor, add that part as an [income stream](income) for the other partner.
+From that year the survivor files as single, keeps the higher of the two Social Security benefits, and inherits the accounts. A pension stops with the person who earned it, unless you enter the share that goes on under [[Partner A's pension that goes on, %]] or [[Partner B's pension that goes on, %]]. The plan's administrator can tell you the share.
 
 ## Common mistakes
 

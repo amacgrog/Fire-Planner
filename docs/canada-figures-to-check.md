@@ -23,10 +23,8 @@ benefits (12 to 20, and Quebec's 6 and 7) are marked in the table itself instead
 
 | # | What to read | The stand-in now | Where in the code | Page |
 |---|---|---|---|---|
-| 8 | Prince Edward Island: does the 20% bracket over $200,000 start in 2026? | Yes (from EY; the CRA's January payroll table stops at 19%) | the `pe` row, `src/canada/core/tax/province-rules.js` | PEI Department of Finance, 2026 budget |
 | 9 | Each province's 2026 medical expense floor | The 2025 form's amount, raised by the 2026 index rate | `medical` in each row, same file | The 2026 forms 428, once the CRA publishes them |
 | 10 | British Columbia: does the pause in indexing, 2027 to 2030, cover the brackets only? | Brackets are indexed every year, so BC tax from 2027 is slightly low | the `bc` row's `indexing`, same file | BC government, personal income tax rates |
-| 11 | British Columbia's July 2026 payroll guide examples | Left out of the test (the January guide still uses 5.06%) | `tests/unit/canada/cra-payroll-examples.test.js` | CRA, T4032-BC, July 2026 |
 
 ## Provincial benefits
 
@@ -43,6 +41,14 @@ All in `src/canada/core/benefits/benefit-rules.js`.
 | 18 | Manitoba 55 PLUS, senior component (`mb55s`): the income counted, and the last six rows of the couples' table | Family income without OAS and GIS; rows filled in from the table's steps | Manitoba Regulation 65/90 |
 | 19 | Manitoba Homeowners Affordability Tax Credit (`mbhatc`): the 2026 form | The 2025 maximum of 1,500, indexed; all property tax counts as school tax | Form MB479 for 2026 |
 | 20 | Newfoundland and Labrador Child Benefit (`nlcb`) and Income Supplement (`nlis`) | Child Benefit: a straight line between the published ends. Income Supplement: the 2025 benefit year's thresholds | Newfoundland and Labrador, Department of Finance |
+
+## Read since
+
+- **8, Prince Edward Island's 20% bracket over $200,000:** in force for 2026 (CRA, T4032-PE, July 2026, read 2026-12-26). The planner had it.
+- **11, British Columbia's July 2026 payroll guide:** read 2026-12-26 and in the test. It showed one figure to correct: the low-income tax reduction is 690 for 2026, not
+  575. The same reading confirmed Newfoundland and Labrador's basic amount of 13,094.
+
+The numbers of the rows that are left do not change.
 
 ## Not on this list
 

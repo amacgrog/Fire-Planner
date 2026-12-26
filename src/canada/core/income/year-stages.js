@@ -1,5 +1,6 @@
 // Canada per-year stages: CPP/OAS, housing, contributions, health cost, tax profile
 
+import { isWidowed } from './cpp-oas.js';
 import { PROVINCE_RULES } from '../tax/province-rules.js';
 import { countKids } from '../benefits/benefits.js';
 import { dependentsInYear } from '../../../shared/core/inputs/lists.js';
@@ -149,7 +150,7 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
             oasB: aliveB ? oasGrossB : 0,
             earnedA,
             earnedB,
-            survivor: isSurvivorPeriod,
+            survivor: isSurvivorPeriod || isWidowed(ctx.inputs), // the Allowance for the Survivor (benefitsFor)
             dependents: dependentsInYear(ctx.inputs, ctx.taxYear + year),
             rentPaid,
             propertyTaxPaid,
