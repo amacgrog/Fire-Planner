@@ -25,8 +25,8 @@ To use it you turn it into a [LIF](term:lif). A LIF has two limits each year: a 
 
 - Until the start age, the balance grows and pays nothing.
 - From then on it pays at least the minimum. If you need more, it pays along with the RRSP, up to the maximum.
-- The share you unlock moves to your RRSP once, when the LIF opens, from age 55.
-- A balance of {{ca.lif.small}} or less moves to the RRSP whole, from 55.
+- The share you unlock moves to your RRSP once, when the LIF opens, from the year you turn 55.
+- A balance of {{ca.lif.small}} or less moves to the RRSP whole, from the year you turn 55, even if the LIF is not open yet.
 
 ::: notchecked id="provinces" who="either" what="Every pension law uses the federal rule for now. Each province has its own maximum, earliest age and share you can unlock, and some differ a lot."
 :::
