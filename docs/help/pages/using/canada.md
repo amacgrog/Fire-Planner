@@ -65,11 +65,13 @@ A catch-up amount is contributed on top of your usual contribution each working 
 
 Money from a former employer's pension often sits in a [LIRA](term:lira): yours, but kept for retirement by law. Leave it out of the RRSP balance and enter it under [[Partner A locked-in balance]] or [[Partner B locked-in balance]].
 
-- **Before it starts:** it grows like the RRSP and pays nothing. A plan can run short while money is still locked in, and the planner shows that.
+- **Before it starts:** it grows like the RRSP and pays nothing. A plan can run short while money is still locked in. The verdict then says how much is locked and until when.
 - **From [[Partner A LIF start age]]:** it becomes a [LIF](term:lif). The RRIF minimum comes out every year, needed or not. When your spending needs RRSP money, the LIF pays first, up to the year's maximum. The maximum at 60 is about 5.5% of the balance and at 70 about 6.9%; from the year you turn 90 there is none.
-- **Unlocking:** [[Partner A share unlocked once, %]] moves up to half to your RRSP in the first year the LIF pays, from the year you turn 55. From then on a balance of $37,300 or less is moved whole, even before the start age.
+- **Unlocking:** [[Partner A share unlocked once, %]] moves up to half to your RRSP in the first year the LIF pays, or the year you turn 55 if that is later. From then on a balance of $37,300 or less is moved whole, even before the start age.
 
-It is taxed like RRIF income and can be split with a spouse from 65. After a death it goes to the survivor and follows their start age.
+It is taxed like RRIF income. The planner splits only the minimum with a spouse, from 65; the law lets you split everything a LIF pays from then. After a death it goes to the survivor. A LIF that was paying goes on; a LIRA follows the survivor's start age.
+
+Locked-in money counts in your savings and in the funded percentages, though you can't reach it yet.
 
 **The provinces' own limits aren't in yet.** [[Partner A pension law]] records which law your pension was under, but every choice uses the federal rule for now. A province can set a different yearly maximum and unlock a different share.
 

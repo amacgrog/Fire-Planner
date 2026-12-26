@@ -36,6 +36,8 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       ['Cash / HYSA', state.cash],
     ];
     const held = items.filter(([, v]) => v > 0).map(([k, v]) => [`Balance today: ${k}`, money(v)]);
+    for (const p of state.singlePerson ? ['A'] : ['A', 'B'])
+      if (state['locked' + p] > 0) held.push([`LIF start${state.singlePerson ? '' : `, Partner ${p}`}`, `Age ${state['lockedStartAge' + p]}, ${state['lockedUnlockPct' + p]}% unlocked once`]);
     return held.length ? held : [['Balances today', 'None entered']];
   }
   // Which CPP and OAS amounts are the amounts at 65, moved to the start age (none while every amount is paid as entered).

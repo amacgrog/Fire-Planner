@@ -3,6 +3,7 @@
   const RETIRE_FIELDS = [
     'cppMonthlyA', 'cppMonthlyB', 'cppStartAgeA', 'cppStartAgeB', 'cppLateSpouseMonthly', 'oasMonthlyA', 'oasMonthlyB', 'oasStartAgeA', 'oasStartAgeB',
     'pensionYearlyA', 'pensionYearlyB', 'pensionStartAgeA', 'pensionStartAgeB', 'healthcare',
+    'lockedStartAgeA', 'lockedStartAgeB', 'lockedUnlockPctA', 'lockedUnlockPctB',
   ];
   const HOUSE_FIELDS = [
     'mortgage', 'mortgageRate', 'mortgageYears', 'mortgagePrincipal', 'maintenance', 'propertyTax', 'homeInsurance', 'rent',

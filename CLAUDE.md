@@ -424,7 +424,7 @@ Read the one for the area you are touching. Each lists its related topics.
 - [self-employment.md](docs/architecture/self-employment.md) — self-employment tax, the Solo 401(k), 162(l), `self` streams (US, E1c).
 - [inherited-accounts.md](docs/architecture/inherited-accounts.md) — inherited IRAs and Roths: the ledger, the draws, state kinds, the last resort (US, E1e).
 - [lists.md](docs/architecture/lists.md) — the add-as-you-go lists, income streams, one-time income, spending tiers, children, loan schedules.
-- [canada-accounts.md](docs/architecture/canada-accounts.md) — Canada's RRSP and TFSA per partner: the pooled balances and Partner A's share, contribution room, the meltdown.
+- [canada-accounts.md](docs/architecture/canada-accounts.md) — Canada's RRSP and TFSA per partner: the pooled balances and Partner A's share, contribution room, the meltdown, the locked-in accounts (LIRA, LIF).
 - [canada-draw-plan.md](docs/architecture/canada-draw-plan.md) — Canada's draw order and income lines, the yearly draw plan (`drawPlan`), the plan search and its card.
 - [canada-tax.md](docs/architecture/canada-tax.md) — Canada federal and provincial tax, credits, OAS recovery, payroll items, the after-tax estate.
 - [canada-benefits.md](docs/architecture/canada-benefits.md) — `BENEFIT_RULES`, `benefitsFor`, GIS and the provincial programs.

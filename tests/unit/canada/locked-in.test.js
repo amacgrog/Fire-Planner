@@ -6,7 +6,7 @@ import { makeCounter } from '../helpers/count.js';
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(73);
+  expect(c.total).toBe(80);
 });
 const near = (a, b, tol = 0.01) => c.expect(Math.abs(a - b) <= tol, `${a} is not ${b}`).toBe(true);
 // Nothing grows and prices stand still, so every figure can be followed by hand.
@@ -153,13 +153,28 @@ it('a part-year start creates no money when a LIF is all there is', async () => 
   near(r.investable, 500000 + r.benefits - r.tax - (r.expenses - r.shortfall), 0.05);
 });
 
-it('after a death it is the survivor\'s, on their own start age', async () => {
-  const s = await sim({ singlePerson: false, ageB: 55, retireAgeB: 55, lifeExpectancyB: 90, incomeB: 0, taxable: 900000, lockedA: 300000, lockedStartAgeA: 60, lockedStartAgeB: 65, survivorEnabled: true, survivorPartner: 'A', survivorDeathAge: 63 });
-  c.expect(s.rows[2].rmd > 0).toBe(true);
+it('after a death a closed account is the survivor\'s on their own start age, and a LIF that was paying goes on', async () => {
+  const s = await sim({ singlePerson: false, ageB: 55, retireAgeB: 55, lifeExpectancyB: 90, incomeB: 0, taxable: 900000, lockedA: 300000, lockedStartAgeA: 65, lockedStartAgeB: 65, survivorEnabled: true, survivorPartner: 'A', survivorDeathAge: 63 });
+  c.expect(s.rows[2].rmd).toBe(0);
   // Partner B is 58 in the year of the death: the money waits until 65.
   c.expect(s.rows.slice(3, 10).map((r) => r.rmd)).toStrictEqual([0, 0, 0, 0, 0, 0, 0]);
   c.expect(s.rows[9].locked).toBe(s.rows[2].locked);
   c.expect(s.rows[10].rmd > 0).toBe(true);
+  c.expect([s.rows[2].lockedWait, s.rows[3].lockedWait, s.rows[10].lockedWait]).toStrictEqual(['A', 'B', undefined]);
+  // Open from 60 and paying when A dies at 63: it pays B every year from the death on.
+  const open = await sim({ singlePerson: false, ageB: 55, retireAgeB: 55, lifeExpectancyB: 90, incomeB: 0, taxable: 900000, lockedA: 300000, lockedStartAgeA: 60, lockedStartAgeB: 65, survivorEnabled: true, survivorPartner: 'A', survivorDeathAge: 63 });
+  c.expect(open.rows.slice(0, 10).every((r) => r.rmd > 0 && r.lockedWait === undefined)).toBe(true);
+});
+
+it('the sentences say what is still locked when the other savings end', async () => {
+  const w = await world(), { investmentsEnd, lockedThen } = await w.load('shared/core/format/answer-text.js');
+  const inputs = await w.setState({ ...FLAT, ageA: 58, retireAgeA: 58, taxable: 50000, lockedA: 600000, lockedStartAgeA: 65 }),
+    { simulateFresh } = await w.load('shared/core/projection/simulate.js'), s = simulateFresh();
+  c.expect(s.depletedAge).toBe(60);
+  c.expect(lockedThen(s, inputs, 60)).toStrictEqual({ amount: 600000, until: '65' });
+  c.expect(investmentsEnd(s, inputs).label).toBe('Available money runs out at');
+  c.expect(investmentsEnd(s, inputs).note).toBe('$600K more is locked in until 65');
+  c.expect(lockedThen({ rows: [{ age: 60 }] }, inputs, 60)).toBe(null);
 });
 
 it('it counts as RRIF income and in the after-tax estate, and moves nothing at 0', async () => {
