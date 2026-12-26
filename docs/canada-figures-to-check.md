@@ -7,6 +7,9 @@ list: read the page, correct the code if it differs, record the source and the d
 A stand-in in `src/canada/` is marked `PLACEHOLDER` with its number here: `grep -rn PLACEHOLDER src/canada`. The provincial
 benefits (12 to 20, and Quebec's 6 and 7) are marked in the table itself instead: `'secondary'` in the row's `verified` object.
 
+**Most rows were read on 2026-12-26 without Chrome**, after the owner allowed the provincial sites. The answers are in
+[canada-2027-figures.md](canada-2027-figures.md), section 5 (what is wrong), section 6 (22) and its "Still open" line. A row stays here until the code is corrected.
+
 ## Quebec: rules the planner replaces with the CPP's or leaves out
 
 | # | What to read | The stand-in now | Where in the code | Page |
