@@ -1,6 +1,6 @@
 // US Social Security income by year (one benefit formula for the engine, the cliff plan and the Sankey: own, spousal, widowed and survivor benefits), with the earnings test, claiming text and the claiming search's axes
 
-import { basePayAt } from './income-changes.js';
+import { basePayAt } from '../../../shared/core/income/income-changes.js';
 
   // The share of scheduled Social Security paid in projection year `year` (feedback B2): 1, or 1 less the benefit cut from
   // January of its calendar start year on (a what-if: the trust fund running out, or a higher full retirement age).

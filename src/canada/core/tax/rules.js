@@ -70,6 +70,7 @@ import { clamp, pct } from '../../../shared/core/format/numbers.js';
   // read it right after the call. Everything is zero without wages. Computed once a year (not inside the solvers).
   export const EI_MIE = 68900,
     CPP_ENHANCED_RATE = 0.01,
+    CPP_END_AGE = 70, // CPP contributions stop here, working or not
     EMPLOYMENT_AMOUNT = 1501,
     QC_WORKERS_DEDUCTION_MAX = 1450,
     QC_WORKERS_DEDUCTION_RATE = 0.06;

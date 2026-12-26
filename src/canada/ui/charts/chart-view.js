@@ -256,7 +256,7 @@ import { renderCashFlowChart } from '../../../shared/ui/charts/cash-flow-chart.j
       }
       titleEl.textContent = title;
       subEl.textContent =
-        'Investments + cash + home equity, after projected spending and estimated federal + provincial income tax.';
+        `Investments + cash + home equity${state.otherAssets.length > 0 ? ' + other assets' : ''}, after projected spending and estimated federal + provincial income tax.`;
       // The legend and the readout list the plan first, then the later and the earlier dates ("farther" and "closer" when one
       // partner is fixed); the lines differ by dash and weight as well as color, and the swatches repeat the dashes.
       const planLabel = planLineLabel(state);

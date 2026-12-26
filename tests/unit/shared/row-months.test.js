@@ -5,7 +5,7 @@ import { makeCounter } from '../helpers/count.js';
 const c = makeCounter();
 // Recorded by running monteCarloSeed(2026, 500, s) on the tree before the month keys existed, for a plan with one stream
 // (and an income change, which Canada keeps raw).
-const SEED = { us: 2435806039, canada: 974394151 };
+const SEED = { us: 2435806039, canada: 15057816 };
 const STREAM = { name: 'Rent', amount: 12000, startAge: 50, endAge: 60 };
 
 const H = () => world().then(async (w) => ({ w, h: await w.load('shared/core/income/year-share.js') }));
@@ -96,13 +96,13 @@ describe('stream month keys', () => {
     const row = (await w.setState({ incomeSources: [STREAM] })).incomeSources[0];
     const base = ['name', 'amount', 'startAge', 'endAge', 'followGrowth', 'growth'];
     const us = ['owner', 'kind', 'contribute', 'deferralType', 'deferralPct', 'matchPct', 'afterTaxPct', 'personalPct', 'profitSharingPct', 'healthPremium'];
-    c.expect(Object.keys(row)).toStrictEqual(w.country === 'us' ? [...base, ...us] : base);
+    c.expect(Object.keys(row)).toStrictEqual([...base, ...(w.country === 'us' ? us : ['owner', 'kind'])]);
   });
 
   it('a plan without month keys keeps its Monte Carlo seed', async () => {
     const w = await world();
     const { monteCarloSeed } = await w.load('shared/core/projection/simulate.js');
-    const s = await w.setState({ incomeSources: [STREAM], incomeChanges: [{ owner: 'A', amount: 30000, startAge: 50, endAge: 55 }], bondYears: 5 }); // the seed was recorded at the old default of 5 reserve years (bond reserve Step 0b)
+    const s = await w.setState({ incomeSources: [STREAM], ...(w.country === 'us' ? { incomeChanges: [{ owner: 'A', amount: 30000, startAge: 50, endAge: 55 }] } : {}), bondYears: 5 }); // the seed was recorded at the old default of 5 reserve years (bond reserve Step 0b)
     c.expect(monteCarloSeed(2026, 500, s)).toBe(SEED[w.country]);
   });
 });

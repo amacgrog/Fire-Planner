@@ -3,7 +3,8 @@
 import { cppContribution, federalTaxCA, incomeTaxCA, medicalClaimToB, oasClawback, payrollItems, personTaxCA, provincialTaxCA, quebecHsf, quebecPoolAmount, quebecRamq, solvePensionSplit, taxFor, ontarioHealthPremium } from '../core/tax/tax.js';
 import { FIELDS } from '../core/inputs/fields.js';
 import { getBenefits, gisAnnual, gisEmploymentExemption, interpKnots, benefitsFor, gisIncomeRoom } from '../core/benefits/benefits.js';
-import { cppAndOasIncome, housingForYear, oasAgeFactor, homeBuyerAmounts } from '../core/income/year-stages.js';
+import { housingForYear, homeBuyerAmounts } from '../core/income/year-stages.js';
+import { cppAndOasIncome, oasAgeFactor } from '../core/income/cpp-oas.js';
 import { probateFee, afterTaxEstate } from '../core/analysis/estate.js';
 import { PROVINCE_RULES } from '../core/tax/province-rules.js';
 import { computeRothOptimizer } from './results/roth-optimizer.js';

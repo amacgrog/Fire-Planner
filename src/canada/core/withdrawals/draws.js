@@ -68,6 +68,13 @@ import { solveNet, bisectNet, NET_ROOT } from '../../../shared/core/withdrawals/
       traditionalGross: meltdownAmount,
       traditionalWithdrawn: rmd,
       taxableWithdrawn: 0,
+      // Withdrawal timing: the bond buckets' part of the three totals above (each is its own rate of return); Canada has no
+      // inherited accounts, whose draws the shared timing-loss.js leaves out.
+      bondTraditionalWithdrawn: 0,
+      bondTaxableWithdrawn: 0,
+      bondRothWithdrawn: 0,
+      inheritedRothWithdrawn: 0,
+      timingUnplaced: 0,
       ctx,
     };
   }
@@ -77,6 +84,7 @@ import { solveNet, bisectNet, NET_ROOT } from '../../../shared/core/withdrawals/
     const from = Math.min(wd.bal[bucket], amount);
     wd.bal[bucket] -= from;
     wd.rothWithdrawn += from;
+    if (bucket === 'bondRoth') wd.bondRothWithdrawn += from;
     return from;
   }
   // RRSP/RRIF withdrawals are fully taxable income. `bucket` is 'traditional' |
@@ -87,5 +95,6 @@ import { solveNet, bisectNet, NET_ROOT } from '../../../shared/core/withdrawals/
     bal[bucket] -= fromTrad;
     wd.traditionalGross += fromTrad;
     wd.traditionalWithdrawn += fromTrad;
+    if (bucket === 'bondTraditional') wd.bondTraditionalWithdrawn += fromTrad;
     return tradNet;
   }

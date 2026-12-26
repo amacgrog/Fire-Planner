@@ -2,6 +2,7 @@
 
 import { afterTaxEstate } from '../../core/analysis/estate.js';
 import { storeContext } from '../../core/projection/store-context.js';
+import { otherAssetReportRows } from '../../../shared/core/inputs/asset-rows.js';
 import { escapeHtml, money } from '../../../shared/core/format/numbers.js';
 import { currentMarketScenarioText } from '../../../shared/ui/results/market-scenario-banner.js';
 import { movePreview } from '../../../shared/ui/plans/move-preview-snapshot.js';
@@ -28,6 +29,15 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
     ];
     const held = items.filter(([, v]) => v > 0).map(([k, v]) => [`Balance today: ${k}`, money(v)]);
     return held.length ? held : [['Balances today', 'None entered']];
+  }
+  // Which CPP and OAS amounts are the amounts at 65, moved to the start age (none while every amount is paid as entered).
+  function benefitBasisRows() {
+    const rows = [];
+    for (const [key, name] of [['cppBenefitBasis', 'CPP'], ['oasBenefitBasis', 'OAS']]) {
+      const who = ['A', 'B'].filter((p) => state[key + p] === 'at65' && !(p === 'B' && state.singlePerson));
+      if (who.length) rows.push([`${name} amount${state.singlePerson || who.length === 2 ? '' : ` (Partner ${who[0]})`}`, 'At 65, adjusted for the start age']);
+    }
+    return rows;
   }
   export function buildPrintReport() {
     const sim = simulate(),
@@ -93,12 +103,15 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       ['Annual household spending', money(state.spending)],
       ...currentBalances(),
       ['Housing', tenureLabels[state.tenure] || state.tenure],
+      ...otherAssetReportRows(),
       ['Province', provinceLabel],
       ['Stock return assumption', `${state.returnRate}%`],
       ['Bond return assumption', `${state.bondReturn}%`],
       ['HYSA / cash rate assumption', `${state.hysaRate}%`],
       ['Inflation assumption', `${state.inflation}%`],
       ['Bond reserve', `${getBondYears(state)} years of expenses`],
+      ...(state.withdrawalTiming === 'end' ? [] : [['Withdrawal timing', state.withdrawalTiming === 'mid' ? 'Through the year' : 'Start of year']]),
+      ...benefitBasisRows(),
     ]);
     const chartCanvas = document.getElementById('chart');
     let chartImg = '';
@@ -107,10 +120,11 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
     } catch (e) {
       chartImg = '';
     }
+    const withAssets = state.otherAssets.length > 0;
     const projRows = sim.rows
       .map(
         (r) =>
-          `<tr><td>${r.age}${state.singlePerson ? '' : ` / ${r.ageB}`}</td><td>${money(displayValue(r.grossIncome, r.year, r.cumFactor))}</td><td>${money(displayValue(r.expenses, r.year, r.cumFactor))}</td><td>${money(displayValue(r.tax, r.year, r.cumFactor))}</td><td>${money(displayValue(r.benefits || 0, r.year, r.cumFactor))}</td><td>${money(balanceValue(r.taxable, r))}</td><td>${money(balanceValue(r.bonds, r))}</td><td>${money(balanceValue(r.traditional, r))}</td><td>${money(balanceValue(r.roth, r))}</td><td>${money(balanceValue(r.cash, r))}</td><td>${money(balanceValue(r.homeEquity, r))}</td><td>${money(balanceValue(r.total, r))}</td></tr>`,
+          `<tr><td>${r.age}${state.singlePerson ? '' : ` / ${r.ageB}`}</td><td>${money(displayValue(r.grossIncome, r.year, r.cumFactor))}</td><td>${money(displayValue(r.expenses, r.year, r.cumFactor))}</td><td>${money(displayValue(r.tax, r.year, r.cumFactor))}</td><td>${money(displayValue(r.benefits || 0, r.year, r.cumFactor))}</td><td>${money(balanceValue(r.taxable, r))}</td><td>${money(balanceValue(r.bonds, r))}</td><td>${money(balanceValue(r.traditional, r))}</td><td>${money(balanceValue(r.roth, r))}</td><td>${money(balanceValue(r.cash, r))}</td><td>${money(balanceValue(r.homeEquity, r))}</td>${withAssets ? `<td>${money(balanceValue(r.otherAssets ?? 0, r))}</td>` : ''}<td>${money(balanceValue(r.total, r))}</td></tr>`,
       )
       .join('');
     const msText = currentMarketScenarioText();
@@ -126,7 +140,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       <h2>Projected total assets</h2>
       ${chartImg}
       <h2>Year-by-year projection</h2>
-      <table class="pr-proj"><thead><tr><th>Age${state.singlePerson ? '' : ' (A / B)'}</th><th>Income</th><th>Expenses</th><th>Taxes</th><th>Benefits</th><th>Taxable</th><th>Bonds</th><th>RRSP</th><th>TFSA</th><th>Cash</th><th>Home equity</th><th>Net assets</th></tr></thead><tbody>${projRows}</tbody></table>
+      <table class="pr-proj"><thead><tr><th>Age${state.singlePerson ? '' : ' (A / B)'}</th><th>Income</th><th>Expenses</th><th>Taxes</th><th>Benefits</th><th>Taxable</th><th>Bonds</th><th>RRSP</th><th>TFSA</th><th>Cash</th><th>Home equity</th>${withAssets ? '<th>Other assets</th>' : ''}<th>Net assets</th></tr></thead><tbody>${projRows}</tbody></table>
       <h2>Year-by-year cash flow</h2>
       ${cashFlowTableHtml(sim.rows)}
       <p class="pr-disclaimer">"Income" is income before deductions: wages after retirement contributions, CPP, OAS, pension, RRSP/RRIF withdrawals, any RRSP meltdown, and realized non-registered gains; no deduction is taken. "Expenses" is household spending plus healthcare, long-term care, housing, and any other loan payments; "Taxes" is estimated federal/provincial income tax plus CPP contributions. This tool was built with AI assistance (Claude) and may contain mistakes; verify all figures independently before making financial decisions. Federal/provincial tax parameters, RRSP/TFSA/FHSA limits, CPP/OAS amounts, and RRIF minimum withdrawal factors are 2026 planning estimates and held constant in real terms. "Benefits" are the income-tested payments (GIS, Allowance, child benefits, groceries benefit and provincial benefits) estimated on the same year's income. "Cash flow" shows where each year's money came from and where it went (money in equals money out, apart from rounding); the RRSP meltdown moves money between accounts, so it is on neither side. Lifetime taxes is the sum of the projection's taxes, before the income-tested benefits and without the OAS recovery tax.</p>

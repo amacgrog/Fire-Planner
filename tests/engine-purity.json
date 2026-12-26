@@ -176,7 +176,7 @@
     "src/us/core/income/social-security.js": {
       "SS_EARNINGS_TEST_2026": "constant"
     },
-    "src/us/core/income/streams-and-lumps.js": {
+    "src/shared/core/income/streams-and-lumps.js": {
       "STREAM_OUT": "scratch",
       "LUMP_OUT": "scratch",
       "STREAM_CTX": "scratch",
@@ -223,8 +223,10 @@
       "magiStats": "counter",
       "planStats": "counter"
     },
+    "src/shared/core/withdrawals/timing-loss.js": {
+      "LOSS_ORDER": "constant"
+    },
     "src/us/core/projection/balances.js": {
-      "LOSS_ORDER": "constant",
       "TIMING_SLOTS": "scratch"
     },
     "src/us/core/projection/run-projection.js": {

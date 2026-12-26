@@ -12,10 +12,7 @@ import { getBondCapPct, getBondDrawdownPct, getBondGlideYears, getBondYears, get
 import { retirementTotal } from '../../core/accounts/account-ledger.js';
 import { fedRateChangeText } from '../../core/inputs/fed-rate-change.js';
 import { heirsText } from '../../core/inputs/heirs.js';
-import { assetRowStatus } from '../../core/inputs/dyn.js';
-import { itemLabel } from '../../../shared/core/inputs/list-titles.js';
-import { assetBuyMonth, assetBuyYear } from '../../../shared/core/income/other-assets.js';
-import { monthName } from '../../../shared/core/inputs/dyn-fields.js';
+import { otherAssetReportRows } from '../../../shared/core/inputs/asset-rows.js';
 import { fundedPercent, nestEggs } from '../../../shared/core/analysis/nest-egg.js';
 import { nestEggBasis, nestEggShown } from '../../../shared/ui/results/nest-egg-tiles.js';
 import { storeContext } from '../../core/projection/store-context.js';
@@ -54,23 +51,6 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
     if (!state.singlePerson || !state.ssWidowed || !(state.ssSurvivorMonthlyFra > 0)) return [];
     const from = state.ssSurvivorStartAge === null ? 'from full retirement age' : `from ${state.ssSurvivorStartAge}`;
     return [['Survivor benefit', `${money(state.ssSurvivorMonthlyFra)} a month at full retirement age, ${from}`]];
-  }
-  // When a bought asset is bought, for the report: 'bought this year', 'bought at 61', or with a buy month 'bought this April' / 'bought in April at 61'.
-  function assetBoughtText(a) {
-    const m = assetBuyMonth(a);
-    if (assetBuyYear(a, state.ageA) === 0) return m > 1 ? 'bought this ' + monthName(m) : 'bought this year';
-    return m > 1 ? `bought in ${monthName(m)} at ${a.buyAge}` : 'bought at ' + a.buyAge;
-  }
-  // PR 8: one key-assumption row per other asset: its kind, when it is held from, its price, its status (the row header's) and
-  // the loan that pays for it.
-  function otherAssetRows() {
-    return state.otherAssets.map((a, i) => {
-      const loan = a.loan >= 0 ? state.loans[a.loan] : undefined;
-      return [
-        `Other asset: ${itemLabel('otherAssets', a, i)}`,
-        `${a.type === 'vehicle' ? 'Vehicle' : 'Property'}, ${a.owned ? 'owned, worth ' + money(a.price) + ' today' : assetBoughtText(a) + ' for ' + money(a.price) + " (today's dollars)"}, ${assetRowStatus(a)}${loan === undefined ? '' : ', with ' + itemLabel('loans', loan, a.loan)}`,
-      ];
-    });
   }
   export function buildPrintReport() {
     const sim = simulate(),
@@ -135,7 +115,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       ['Annual household spending', money(state.spending)],
       ...currentBalances(),
       ['Housing', tenureLabels[state.tenure] || state.tenure],
-      ...otherAssetRows(),
+      ...otherAssetReportRows(),
       ['Filing status', state.filingStatus === 'mfj' ? 'Married filing jointly' : 'Single'],
       ['Resident state', stateLabel],
       ['Stock return assumption', `${state.returnRate}%`],

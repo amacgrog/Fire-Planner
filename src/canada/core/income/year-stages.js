@@ -1,14 +1,12 @@
 // Canada per-year stages: CPP/OAS, housing, contributions, health cost, tax profile
 
 import { PROVINCE_RULES } from '../tax/province-rules.js';
-import { itemGrowthFactor, lumpExpenseHits } from '../../../shared/core/income/spending-and-loans.js';
 import { countKids } from '../benefits/benefits.js';
 import { dependentsInYear } from '../../../shared/core/inputs/lists.js';
 import { medicalGrowth } from '../../../shared/core/projection/year-factors.js';
 import { solvePensionSplit, payrollItems } from '../tax/tax.js';
-import { BENEFIT_RULES } from '../benefits/benefit-rules.js';
 import { pct } from '../../../shared/core/format/numbers.js';
-import { rowHasMonths, rowActiveAt, rowMonthShare, planStartMonthOf } from '../../../shared/core/income/year-share.js';
+import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
 
   // Home buyers' amounts for a first-time buyer in the purchase year (7N N10): the federal 10,000 and the province's own
   // (Saskatchewan 15,000 from 2025, Quebec 10,000 = the 1,400 maximum at its 14% rate), each a non-refundable credit base.
@@ -17,50 +15,6 @@ import { rowHasMonths, rowActiveAt, rowMonthShare, planStartMonthOf } from '../.
   export function homeBuyerAmounts(code) {
     const rule = PROVINCE_RULES[code];
     return [HOME_BUYERS_AMOUNT, rule && rule.homeBuyer ? rule.homeBuyer.amount : 0];
-  }
-  // ---- Per-year helpers shared by simulate() and simulateHistoricalCore() ----
-  // This year's amounts from the add-as-you-go lists: recurring extra income
-  // and extra expenses (active between their start and end age, growing with
-  // inflation or their own rate), one-time income at an exact age, and lump
-  // expenses (which may repeat). Ages are Partner A's.
-  // Months PR 1: `share` (below 1 only in a stub year 0) prorates the recurring rows (extraIncome, extraExpense); extraIncomeFull
-  // and extraExpenseFull are the whole year's (the return carries every stream active in year 0 as a whole year: each began at
-  // or before the current age; the reserve sizing reads the whole year's expense). One-time income and lump expenses stay whole.
-  export function listAmountsForYear(ctx, { age, year, factor, incomeFactor, share = 1, startMonth = 0 }) {
-    // Months PR 2: a stream with months pays its months of the year (the return's full amount the year's months, the cash in a
-    // stub the months from the plan start month); a plan without month-dated streams runs the statements it always did.
-    const streams = ctx.inputs.incomeSources;
-    let extraIncomeFull, monthCash = -1;
-    if (streams.some(rowHasMonths)) {
-      extraIncomeFull = 0;
-      monthCash = 0;
-      for (const s of streams) {
-        if (!rowActiveAt(s, age)) continue;
-        const full = s.amount * itemGrowthFactor(s, year, 'income', factor, incomeFactor);
-        if (rowHasMonths(s)) {
-          extraIncomeFull += full * rowMonthShare(s, age, 1);
-          monthCash += full * rowMonthShare(s, age, share !== 1 ? startMonth : 1);
-        } else {
-          extraIncomeFull += full;
-          monthCash += full * share;
-        }
-      }
-    } else {
-      extraIncomeFull = streams
-        .filter((s) => age >= s.startAge && age <= s.endAge)
-        .reduce((sum, s) => sum + s.amount * itemGrowthFactor(s, year, 'income', factor, incomeFactor), 0);
-    }
-    const oneTimeAmount = ctx.inputs.oneTimeIncome
-      .filter((o) => Math.round(o.age) === age)
-      .reduce((sum, o) => sum + o.amount * (o.flat ? 1 : factor), 0);
-    const extraExpenseFull = ctx.inputs.extraExpenses
-      .filter((e) => age >= e.startAge && age <= e.endAge)
-      .reduce((sum, e) => sum + e.amount * itemGrowthFactor(e, year, 'expense', factor, incomeFactor), 0);
-    const lumpExpense = ctx.inputs.lumpExpenses
-      .filter((e) => lumpExpenseHits(e, age))
-      .reduce((sum, e) => sum + e.amount * itemGrowthFactor(e, year, 'expense', factor, incomeFactor), 0);
-    if (share !== 1) return { extraIncome: monthCash >= 0 ? monthCash : extraIncomeFull * share, oneTimeAmount, extraExpense: extraExpenseFull * share, lumpExpense, extraIncomeFull, extraExpenseFull };
-    return { extraIncome: monthCash >= 0 ? monthCash : extraIncomeFull, oneTimeAmount, extraExpense: extraExpenseFull, lumpExpense, extraIncomeFull, extraExpenseFull };
   }
   // The tax profile handed to taxFor() for the year, and each partner's income. Canada taxes spouses as two individuals, so
   // `totalA`/`totalB` are each partner's own income (zero if deceased), and with
@@ -103,13 +57,13 @@ import { rowHasMonths, rowActiveAt, rowMonthShare, planStartMonthOf } from '../.
     preOtherA = 0,
     preOtherB = 0,
   }) {
-    // Months PR 1: preWageA/B and preOtherA/B are the income a partner earned before the plan start month (a stub year 0 only;
-    // 0 otherwise): employment income on the wage side (payroll items and the earned income see it), other income on the slot.
+    // preWageA/B and preOtherA/B are income beside the main pay: a wage stream's or lump's pay and other income (streams, lumps,
+    // EI benefits, the taxable half of a gain), and (Months PR 1, a stub year 0) what a partner earned before the plan start month: employment income on the wage side (payroll items and the earned income see it), other income on the slot.
     // A deceased Partner A's remap carries B's with the rest of B's slot.
     // Payroll items per earner (7N N4): the enhanced CPP/QPP contribution is deducted from income, the base contribution,
     // EI and QPIP premiums and the employment amount become credit bases carried on the profile.
-    const payA = { ...payrollItems(ctx, Math.max(0, wageA + preWageA - healthPremiumA), year) },
-      payB = { ...payrollItems(ctx, Math.max(0, wageB + preWageB - healthPremiumB), year) };
+    const payA = { ...payrollItems(ctx, Math.max(0, wageA + preWageA - healthPremiumA), year, age) },
+      payB = { ...payrollItems(ctx, Math.max(0, wageB + preWageB - healthPremiumB), year, ageB) };
     const earnedA = Math.max(0, wageA + preWageA - rrspContribA - fhsaContribA - healthPremiumA),
       earnedB = Math.max(0, wageB + preWageB - rrspContribB - fhsaContribB - healthPremiumB);
     const otherA =
@@ -270,7 +224,7 @@ import { rowHasMonths, rowActiveAt, rowMonthShare, planStartMonthOf } from '../.
   // RRSP, TFSA and FHSA contributions for one year, from each partner's modeled
   // wage (zero once retired). RRSP room is 18% of wages up to the dollar limit;
   // the TFSA and FHSA take a percent of wages up to their annual limits (2026
-  // values scaled by limitFactor). The FHSA is only open while saving for a
+  // values; the RRSP and TFSA limits scaled by limitFactor, the FHSA's fixed $8,000 not: the law does not index it). The FHSA is only open while saving for a
   // future purchase (rentThenBuy, before the buy year) and has a $40,000
   // lifetime cap, so the caller passes what each partner has already put in.
   // Returns RRSP amounts as traditionalContrib and TFSA amounts as rothContrib.
@@ -285,7 +239,7 @@ import { rowHasMonths, rowActiveAt, rowMonthShare, planStartMonthOf } from '../.
       tfsaContribB = Math.min(wageB * pct(ctx.inputs.tfsaPctB), tfsaLimit);
     const traditionalContrib = rrspContribA + rrspContribB,
       rothContrib = tfsaContribA + tfsaContribB;
-    const fhsaAnnualCap = 8000 * limitFactor,
+    const fhsaAnnualCap = 8000,
       fhsaLifetimeCap = 40000;
     const fhsaEligible = ctx.inputs.tenure === 'rentThenBuy' && year < futureBuy.buyYear;
     const fhsaContribA = fhsaEligible
@@ -301,49 +255,7 @@ import { rowHasMonths, rowActiveAt, rowMonthShare, planStartMonthOf } from '../.
         )
       : 0;
     const fhsaContrib = fhsaContribA + fhsaContribB;
-    return { rrspContribA, rrspContribB, fhsaContribA, fhsaContribB, fhsaContrib, traditionalContrib, rothContrib };
-  }
-  // CPP and OAS (gross, before the OAS recovery tax that personTaxCA charges) for the year: each partner's own
-  // benefit once they reach their start age, inflated by `factor`. In the
-  // survivor period the household keeps the greater CPP (a simplified survivor swap, not the full CPP survivor-benefit rules)
-  // and the survivor's OWN OAS (never inherited; 7N N9).
-  // OAS 75-plus step: the pension is increased 10 percent from age 75 (permanent since July 2022; the ESDC
-  // maximums are 762.50 a month at 65 to 74 and 838.75 at 75 and over, a ratio of exactly 1.10). The OAS
-  // input is the 65 to 74 amount in today's dollars; this factor is applied by the partner's actual age.
-  // Deferral increases (0.6 percent a month, up to 36 percent at 70) are not applied: raise the input.
-  export function oasAgeFactor(age) {
-    const f = BENEFIT_RULES.oas.ageFactors;
-    return age >= f[0].from ? f[0].factor : 1;
-  }
-  export function cppAndOasIncome(ctx, { age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA }) {
-    let cppA = (age >= ctx.inputs.cppStartAgeA ? ctx.inputs.cppMonthlyA * 12 : 0) * factor,
-      cppB = singlePerson
-        ? 0
-        : (ageB >= ctx.inputs.cppStartAgeB ? ctx.inputs.cppMonthlyB * 12 : 0) * factor;
-    let oasGrossA = (age >= ctx.inputs.oasStartAgeA ? ctx.inputs.oasMonthlyA * 12 * oasAgeFactor(age) : 0) * factor,
-      oasGrossB = singlePerson
-        ? 0
-        : (ageB >= ctx.inputs.oasStartAgeB ? ctx.inputs.oasMonthlyB * 12 * oasAgeFactor(ageB) : 0) * factor;
-    if (isSurvivorPeriod) {
-      // Simplified survivor-benefit swap: the survivor keeps the greater
-      // of the two benefits (each computed as if both were still alive),
-      // rather than modeling full CPP survivor pension / OAS allowance
-      // rules.
-      // OAS is never inherited (7N N9): the survivor keeps their OWN OAS, with their own start age and their own 75-plus step (none
-      // before their start age; a survivor under 65 may get the Allowance for the Survivor instead, see benefitsFor). Only the CPP keeps
-      // the greater-of simplification.
-      const survivorCpp = Math.max(cppA, cppB);
-      if (deceasedIsA) {
-        cppA = 0;
-        oasGrossA = 0;
-        cppB = survivorCpp;
-      } else {
-        cppB = 0;
-        oasGrossB = 0;
-        cppA = survivorCpp;
-      }
-    }
-    return { cppA, cppB, oasGrossA, oasGrossB };
+    return { rrspContribA, rrspContribB, fhsaContribA, fhsaContribB, fhsaContrib, tfsaContribA, tfsaContribB, traditionalContrib, rothContrib };
   }
   // Mandatory RRIF minimum withdrawals for the year, from the pooled RRSP/RRIF
   // balance. Each partner is assumed to own half (the whole balance once only

@@ -18,7 +18,7 @@ const CHANGE = (o) => ({ name: '', owner: 'A', unemployed: false, amount: 0, ben
 
 it('basePayTimed: a run of months earns its window; a plan start clips the period', async () => {
   const w = await world();
-  const { basePayTimed } = await w.load('us/core/income/income-changes.js');
+  const { basePayTimed } = await w.load('shared/core/income/income-changes.js');
   const inputs = { singlePerson: true, incomeA: 0, incomeB: 0, incomeChanges: [CHANGE({ startMonth: 10, amount: 120000 })] };
   // 120000 x 3 / 12 = 30000 over October-December: 3 / 12 of the year at "start", 1.5 / 12 at "mid"
   c.expect(basePayTimed(inputs, 'A', 41, 1, 1)).toBe(7500);

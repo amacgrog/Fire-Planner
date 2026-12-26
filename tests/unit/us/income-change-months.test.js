@@ -12,7 +12,7 @@ afterAll(({}, suite) => {
 });
 
 const row = (o) => ({ name: '', owner: 'A', unemployed: false, amount: 0, benefitWeekly: 0, weeks: 26, startAge: 50, endAge: 120, ...o });
-const helpers = async () => (await world()).load('us/core/income/income-changes.js');
+const helpers = async () => (await world()).load('shared/core/income/income-changes.js');
 
 describe('income changes by month', () => {
   it('a tie of start ages goes to the later start month', async () => {
@@ -142,7 +142,7 @@ describe('the readers that stay yearly', () => {
 
   it('streamCoverBits: a same-year wage row ending before it starts covers nobody', async () => {
     const w = await world();
-    const { streamCoverBits } = await w.load('us/core/income/streams-and-lumps.js');
+    const { streamCoverBits } = await w.load('shared/core/income/streams-and-lumps.js');
     const yc = { ageA: 41, ageB: null, deadA: false, deadB: false, single: true };
     const s = { kind: 'wages', owner: 'A', healthPremium: 500, startAge: 41, endAge: 41 };
     c.expect(streamCoverBits([s], yc)).toBe(1);

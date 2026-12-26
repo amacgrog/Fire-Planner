@@ -61,6 +61,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     document.getElementById('planVerdictRetire').textContent = state.singlePerson
       ? 'Retire at ' + state.retireAgeA
       : 'Retire at ' + state.retireAgeA + ' · ' + state.retireAgeB;
+    document.getElementById('retireNWSub').textContent = state.otherAssets.length > 0 ? 'Includes home equity and other assets' : 'Includes home equity';
     document.getElementById('retireNW').textContent = compact(
       balanceValue(retirement.total, retirement),
     );

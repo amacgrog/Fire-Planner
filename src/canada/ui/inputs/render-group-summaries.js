@@ -34,7 +34,8 @@ import { state } from '../../../shared/core/store.js';
       : state.incomeA === state.incomeB
         ? `${compact(state.incomeA)} each`
         : `${compact(state.incomeA)} + ${compact(state.incomeB)}`;
-    setGroupState('incomeGroupState', `${incomeText} · ${state.incomeGrowth}%/yr growth`);
+    const changeCount = (state.incomeChanges || []).length;
+    setGroupState('incomeGroupState', `${incomeText} · ${state.incomeGrowth}%/yr growth${changeCount ? ` · ${changeCount} change${changeCount === 1 ? '' : 's'}` : ''}`);
 
     // Retirement contributions: RRSP + TFSA contribution %. No account-type
     // choice and no mega backdoor equivalent in Canada.
@@ -104,6 +105,15 @@ import { state } from '../../../shared/core/store.js';
       );
     } else {
       setGroupState('otherLoansGroupState', '', false);
+    }
+
+    // Other assets.
+    if (state.otherAssets.length) {
+      const n = state.otherAssets.length,
+        total = state.otherAssets.reduce((sum, a) => sum + (Number(a.price) || 0), 0);
+      setGroupState('otherAssetsGroupState', `✓ ${n} asset${n === 1 ? '' : 's'} · ${compact(total)} today`, true);
+    } else {
+      setGroupState('otherAssetsGroupState', '', false);
     }
 
     // Children.

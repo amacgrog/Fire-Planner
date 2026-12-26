@@ -1,10 +1,10 @@
-// US income stream and one-time income amounts for a year, by owner and kind
+// Income stream and one-time income amounts for a year, by owner and kind
 
-import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
-import { itemGrowthFactor, lumpExpenseHits } from '../../../shared/core/income/spending-and-loans.js';
-import { medicalGrowth } from '../../../shared/core/projection/year-factors.js';
-import { rowActiveAt, rowEndMonth, rowHasMonths, rowMonthShare, rowMonthsBefore, rowStartMonth, windowDepositFraction } from '../../../shared/core/income/year-share.js';
-import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../shared/core/income/other-assets.js';
+import { LIST_MAX } from '../inputs/lists.js';
+import { itemGrowthFactor, lumpExpenseHits } from './spending-and-loans.js';
+import { medicalGrowth } from '../projection/year-factors.js';
+import { rowActiveAt, rowEndMonth, rowHasMonths, rowMonthShare, rowMonthsBefore, rowStartMonth, windowDepositFraction } from './year-share.js';
+import { assetCarry as assetCarryOf, assetGain as assetGainOf } from './other-assets.js';
 
   // load-time: a literal scratch object whose arrays are sized by LIST_MAX, imported from a module outside any cycle
   // This year's amounts from the add-as-you-go lists: recurring extra income
@@ -135,7 +135,7 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
   // E1d: this year's one-time income split by kind and owner. Pure (reads no state). Any kind but wages, ordinary or gain is
   // tax-free and any owner but 'B' is A (rows may arrive unnormalized); owner A in single-person mode. A dead owner's
   // wages or ordinary income goes to the living partner as ordinary income (no payroll tax); a dead owner's gain is
-  // tax-free (stepped-up basis); the owner is dead from the death year on. Only the gain share of a gain row is taxable;
+  // tax-free (stepped-up basis; yearCtx.rollover, Canada: the cost passes to the survivor, whose gain it is); the owner is dead from the death year on. Only the gain share of a gain row is taxable;
   // its basis joins taxFree. flowTotal (the taxable part) is the one gate: a lump year is flowTotal > 0. taxFree runs from
   // 0 in list order: for all-free rows it is the old oneTimeAmount, bit for bit.
   // Rows of kind inheritedTrad / inheritedRoth (E1e) are skipped here: inheritedLedger reads them.
@@ -157,13 +157,13 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
       const b = !yearCtx.single && o.owner === 'B',
         dead = b ? yearCtx.deadB : yearCtx.deadA;
       if (k === 'gain') {
-        if (dead) {
+        if (dead && yearCtx.rollover !== true) {
           out.taxFree += amt;
           continue;
         }
         const p = o.gainPct !== '' && o.gainPct !== null && Number.isFinite(Number(o.gainPct)) ? Math.min(100, Math.max(0, Number(o.gainPct))) : 100,
           g = (amt * p) / 100;
-        if (b) out.gainB += g; else out.gainA += g;
+        if (b !== dead) out.gainB += g; else out.gainA += g; // (dead only under a rollover: the living partner's gain)
         if (o.activeBusiness === true) { if (b) out.gainNoNiitB += g; else out.gainNoNiitA += g; }
         out.taxFree += amt - g;
         out.flowTotal += g;
@@ -176,7 +176,7 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
     }
     return out;
   }
-  const STREAM_CTX = { ageA: 0, ageB: null, deadA: false, deadB: false, single: false, year: 0, factor: 1, incomeFactor: 1, premiumFactor: 1, share: 1, startMonth: 0, timingF: 0 };
+  const STREAM_CTX = { ageA: 0, ageB: null, deadA: false, deadB: false, single: false, year: 0, factor: 1, incomeFactor: 1, premiumFactor: 1, share: 1, startMonth: 0, timingF: 0, rollover: false };
   // PR 7: a year of the run's other assets (`assets`: newAssetRun's state, its year values filled by assetYearTop). A row sold this
   // year joins LUMP_OUT (`lumps`) before oneTimeAmount is read: its gain is taxable (flowTotal, on the owner's slot: joint half
   // each, single person A, after a death the living partner's), the rest tax-free less the named loan's payoff it pays. The year's
@@ -226,10 +226,10 @@ import { assetCarry as assetCarryOf, assetGain as assetGainOf } from '../../../s
   // purchases and sales stay whole. extraExpenseFull is the whole year's extraExpense (extraExpense itself with no stub).
   // Months PR 2: `startMonth` is the plan start month in a stub year 0 (0 otherwise): the streams' months after it are cash.
   // `timingF` is the withdrawal timing fraction (0: the deposit timing fields stay 0).
-  export function listAmountsForYear(ctx, { age, ageB, year, factor, incomeFactor, deadA, deadB, single, assets = null, share = 1, startMonth = 0, timingF = 0 }) {
+  export function listAmountsForYear(ctx, { age, ageB, year, factor, incomeFactor, deadA, deadB, single, assets = null, share = 1, startMonth = 0, timingF = 0, rollover = false }) {
     STREAM_CTX.ageA = age; STREAM_CTX.ageB = ageB; STREAM_CTX.deadA = deadA; STREAM_CTX.deadB = deadB;
     STREAM_CTX.single = single; STREAM_CTX.year = year; STREAM_CTX.factor = factor; STREAM_CTX.incomeFactor = incomeFactor;
-    STREAM_CTX.share = share; STREAM_CTX.startMonth = startMonth; STREAM_CTX.timingF = timingF;
+    STREAM_CTX.share = share; STREAM_CTX.startMonth = startMonth; STREAM_CTX.timingF = timingF; STREAM_CTX.rollover = rollover;
     // (the premium's growth factor is a Math.pow: only worth computing when there is a stream to carry a premium)
     STREAM_CTX.premiumFactor = ctx.inputs.incomeSources.length ? factor * medicalGrowth(ctx, year) : 1;
     const streams = streamAmountsForYear(ctx.inputs.incomeSources, STREAM_CTX, STREAM_OUT),

@@ -1,11 +1,14 @@
-// Canada per-year balance growth and required-distribution withdrawals
+// Canada per-year balance growth, required-distribution withdrawals and the withdrawal timing adjustment
 
-  // Takes the year's mandatory distribution (RMD + 72(t) SEPP) out of the
-  // traditional balance first, then out of the traditional bond bucket.
+import { chargeTimingLoss } from '../../../shared/core/withdrawals/timing-loss.js';
+
+  // Takes the year's RRIF minimum out of the RRSP/RRIF stock balance first, then out of its bond bucket. Returns the part taken
+  // from the stock balance (withdrawal timing prices the rest at the bond return).
   export function withdrawRequiredDistributions(bal, rmd) {
     const rmdFromTraditional = Math.min(bal.traditional, rmd);
     bal.traditional = Math.max(0, bal.traditional - rmdFromTraditional);
     bal.bondTraditional = Math.max(0, bal.bondTraditional - (rmd - rmdFromTraditional));
+    return rmdFromTraditional;
   }
   // One year of growth on every account. Stocks (taxable/RRSP/TFSA and the FHSA),
   // bonds (the three bond-reserve buckets) and cash each grow at their own rate;
@@ -24,4 +27,63 @@
     bal.bondTaxableBasis = Math.min(bal.bondTaxable, bal.bondTaxableBasis + inv.bondInterest);
     bal.fhsa *= 1 + stockReturn;
     if (ctx.inputs.tenure === 'own' || ctx.inputs.tenure === 'rentThenBuy') bal.home *= 1 + homeGrowth;
+  }
+  // Withdrawal timing (withdrawalTiming 'mid' / 'start', fraction f of a year: withdrawalTimingFraction), as the US
+  // applyWithdrawalTiming: growBalances grows every balance for the whole year and the draws come out after it, as if every dollar
+  // left on December 31. With f > 0, after the year is settled (none of this is income or tax), each dollar drawn misses f of a
+  // year of its own bucket's return and each dollar deposited earns it. The RRIF minimum (`rmd`) is December money: only the part
+  // that paid for the year's spending is timed (`rmdSpentStock` at the stock return, `rmdSpentBond` at the bond return). Not timed:
+  // the RRSP meltdown, the FHSA's move at a purchase, the ladder build, trims and refills, one-time cash and home equity.
+  // Deposits: `cashIn`, `bondsIn`, `taxableIn` (the surplus, already cut to the share the RRIF minimum did not pay) at fSurplus;
+  // `tradIn` (RRSP contributions and the match), `rothIn` (TFSA) and `fhsaIn` are already times their partner's fraction.
+  // No balance goes below 0 and a basis is held to its balance; a loss an emptied account cannot hold goes to the next account that
+  // holds money (chargeTimingLoss), and what none holds is left in wd.timingUnplaced for the caller.
+  // Returns the change in the investable balances (credits less losses). Allocates nothing.
+  export function applyWithdrawalTimingCA(wd, f, stockReturn, bondReturn, hysa, rmd, rmdSpentStock, rmdSpentBond, cashIn, bondsIn, taxableIn, tradIn, rothIn, fhsaIn, fSurplus = f) {
+    const bal = wd.bal,
+      before = bal.taxable + bal.bondTaxable + bal.traditional + bal.bondTraditional + bal.roth + bal.bondRoth + bal.cash + bal.fhsa,
+      sf = stockReturn * f,
+      bf = bondReturn * f;
+    let lost = 0;
+    const trad = bal.traditional - Math.max(0, wd.traditionalWithdrawn - rmd - wd.bondTraditionalWithdrawn) * sf + tradIn * stockReturn,
+      bondTrad = bal.bondTraditional - (wd.bondTraditionalWithdrawn + rmdSpentBond) * bf,
+      taxable = bal.taxable - Math.max(0, wd.taxableWithdrawn - wd.bondTaxableWithdrawn) * sf + taxableIn * stockReturn * fSurplus,
+      bondTaxable = bal.bondTaxable - wd.bondTaxableWithdrawn * bf + bondsIn * bondReturn * fSurplus,
+      roth = bal.roth - Math.max(0, wd.rothWithdrawn - wd.bondRothWithdrawn) * sf + rothIn * stockReturn,
+      bondRoth = bal.bondRoth - wd.bondRothWithdrawn * bf,
+      cash = bal.cash - wd.cashWithdrawn * hysa * f + cashIn * hysa * fSurplus;
+    if (trad < 0) lost -= trad;
+    if (bondTrad < 0) lost -= bondTrad;
+    if (taxable < 0) lost -= taxable;
+    if (bondTaxable < 0) lost -= bondTaxable;
+    if (roth < 0) lost -= roth;
+    if (bondRoth < 0) lost -= bondRoth;
+    if (cash < 0) lost -= cash;
+    bal.traditional = Math.max(0, trad);
+    bal.bondTraditional = Math.max(0, bondTrad);
+    bal.taxable = Math.max(0, taxable);
+    bal.bondTaxable = Math.max(0, bondTaxable);
+    bal.roth = Math.max(0, roth);
+    bal.bondRoth = Math.max(0, bondRoth);
+    bal.cash = Math.max(0, cash);
+    bal.fhsa = Math.max(0, bal.fhsa + fhsaIn * stockReturn);
+    if (rmdSpentStock !== 0) {
+      // The spent minimum's stock part: out of RRSP/RRIF stock, then non-registered and TFSA stock when that is empty.
+      const stockLoss = rmdSpentStock * sf;
+      if (stockLoss > 0) {
+        let rest = stockLoss;
+        const fromTrad = Math.min(bal.traditional, rest);
+        bal.traditional -= fromTrad;
+        rest -= fromTrad;
+        const fromTaxable = Math.min(bal.taxable, rest);
+        bal.taxable -= fromTaxable;
+        rest -= fromTaxable;
+        if (rest > bal.roth) lost += rest - bal.roth;
+        bal.roth = Math.max(0, bal.roth - rest);
+      } else bal.traditional -= stockLoss;
+    }
+    wd.timingUnplaced = lost > 0 ? chargeTimingLoss(wd, lost, rmd, 0) : 0;
+    bal.taxableBasis = Math.min(bal.taxable, bal.taxableBasis);
+    bal.bondTaxableBasis = Math.min(bal.bondTaxable, bal.bondTaxableBasis);
+    return bal.taxable + bal.bondTaxable + bal.traditional + bal.bondTraditional + bal.roth + bal.bondRoth + bal.cash + bal.fhsa - before;
   }

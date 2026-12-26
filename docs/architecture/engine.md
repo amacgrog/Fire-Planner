@@ -505,7 +505,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   rewound automatically; only scalars (depletedAge, homeDrawAge, firstWithdrawal) still need
   adding to `scalarSnapshot`; guardrail state lives in a `guardrails` object
   (`newGuardrails`, `guardrailSpendingMultiplier`, `recordGuardrailWithdrawal`).
-- **Withdrawal timing (US, 2026-11-28; spec `docs/superpowers/specs/2026-11-28-withdrawal-timing-design.md`).** `growBalances`
+- **Withdrawal timing (2026-11-28; spec `docs/superpowers/specs/2026-11-28-withdrawal-timing-design.md`).** `growBalances`
   grows every balance for the whole year and the draws come out after it: every dollar leaves on December 31 (`withdrawalTiming:
   'end'`, fraction 0, the planner's convention before the setting). At `'mid'` (0.5, close to a monthly engine:
   `withdrawal-timing-monthly.test.js`; **the default since 2026-11-28**, follow-up A) or `'start'` (1), `applyWithdrawalTiming` (`balances.js`) runs once a year **after the MAGI iteration has converged** (inside the
@@ -535,8 +535,11 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   made. Like every timing loss it is not income or tax. What no account holds is left in `wd.timingUnplaced`, and `runProjection`
   goes on as the withdrawals do: the inherited accounts (`inheritedCharge`), then home equity, then the year's `shortfall`. That
   money was never there to draw, so `uncountDraws` first takes it back out of the row's draws; a dollar not drawn misses no growth either, so
-  each stands for 1 + its rate of the loss. The year's tax stays as settled. At `'end'` nothing changes, to the bit. Canada has no withdrawal
-  timing (its money leaves on December 31), so none of this applies there. Not timed: the reinvested part of `D`, the inherited last-resort draws (`inheritedGrossA/B`, `inheritedRothWithdrawn`:
+  each stands for 1 + its rate of the loss. The year's tax stays as settled. At `'end'` nothing changes, to the bit. **Canada (V151)** has the same three
+  values with the default `'end'`, so a saved plan does not move: `applyWithdrawalTimingCA` (`src/canada/core/projection/balances.js`), its own
+  buckets and the FHSA. The RRIF minimum follows the December-money rule above, and `chargeTimingLoss` / `uncountDraws` are shared
+  (`src/shared/core/withdrawals/timing-loss.js`). Its meltdown and the FHSA dollars that buy the home are not timed. Contributions paid out of a RRIF minimum keep their
+  full credit, as in the US. `tests/unit/canada/withdrawal-timing.test.js`. Not timed: the reinvested part of `D`, the inherited last-resort draws (`inheritedGrossA/B`, `inheritedRothWithdrawn`:
   `inh.lastResort` is the decedent cap's running counter, not this year's draw per account; a follow-up), Roth conversions, the
   backdoor, the ladder build, trims and refills and the tax part of their sales, home equity. Deposits earn
   `f` of a year: the contributions per account slot through `accountsContribute` (less the backdoor's IRA dollars), the surplus to
@@ -599,7 +602,7 @@ draw) and `meltdown`. They are numbers, 0 when nothing happened, and no engine p
   W-2 streams' `streams.premiumA + streams.premiumB`, which reduce the wages). Canada `contribRrsp`, `contribTfsa`, `contribFhsa`
   (sum is `contributions`), `employerContrib` (the match, `matchA + matchB`) and `payrollPremiums` (`healthPremiumA + healthPremiumB`). 0 when
   nothing happened; `tests/unit/{us,canada}/row-sankey-fields.test.js` covers them and `tests/se_health.js` drops them before its hashes.
-  **US base pay (PR 5):** a partner's base pay at an age is read through `basePayAt` (the year's month-weighted pay; `basePayWhole` is the yearly pick) / `activeIncomeChange` (`src/us/core/income/income-changes.js`: the income change active at that age, else `incomeA` / `incomeB`), never `inputs.incomeA` / `incomeB` directly; see [lists.md](lists.md), "Income changes (US only)".
+  **Base pay (PR 5; both planners since Canada V151):** a partner's base pay at an age is read through `basePayAt` (the year's month-weighted pay; `basePayWhole` is the yearly pick) / `activeIncomeChange` (`src/shared/core/income/income-changes.js`: the income change active at that age, else `incomeA` / `incomeB`), never `inputs.incomeA` / `incomeB` directly; see [lists.md](lists.md), "Income changes".
 
 ## Plan start month (Months PR 1, US V223 / Canada V105)
 
@@ -692,7 +695,7 @@ Carlo seeds and fingerprints: the keys are left out of `monteCarloSeed` by name)
   tax `× (13 − b0) / 12` and (US) the year's mortgage interest; `fullYear` (projectedExpense, the reserve sizing) the same by `b0`.
   **The asset months (US, V252):** an other asset's `buyMonth` / `sellMonth` use the same plan-start clamp (`assetBuyMonth` / `assetSellMonth`,
   `assetCarry`'s `from`): the carry runs from the buy month to the sell month, and the linked loan starts at the buy month and pays only the months before
-  the sell month in the sale year ([lists.md](lists.md), "Other assets (US only)", "Months").
+  the sell month in the sale year ([lists.md](lists.md), "Other assets", "Months").
   Every other year, and every plan without a buy month, runs today's code. `mortgageResultAges` (both engines' results) adds
   `payoffYearIdx` / `payoffCalMonth` (the reading schedule's last payment, null with no payment or still owed), `buyCalMonth`
   (the purchase mortgage's first payment month) and `buyYearIdx` (the purchase's year index, so render never re-derives it), which `#payoffHint` / `#buyPayoffHint` read ("Paid off Oct 2049 (age 57)",
@@ -827,7 +830,7 @@ keeps its six-key return; the year's asset totals (`yearBuy`, `yearCarry`, `year
 written onto the run's asset object by `assetAmountsForYear` (a fourth key on every return cost about 3.5% on the bench). So `listAmountsForYear`
 must stay the one call per year: a second caller would overwrite the totals. A sale joins `LUMP_OUT` before `oneTimeAmount` is read; the
 purchase and a payoff's rest go into `lumpExpense` and the carrying cost into `extraExpense`, only with assets ([lists.md](lists.md),
-"Other assets (US only)"). The rows, `total` and `estate.otherAssets` take the held values.
+"Other assets"). The rows, `total` and `estate.otherAssets` take the held values.
 
 ## Death clamp
 

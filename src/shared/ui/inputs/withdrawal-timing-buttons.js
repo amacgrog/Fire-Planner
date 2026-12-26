@@ -1,10 +1,10 @@
 // Wiring for the withdrawal timing buttons (through the year / start of year / end of year)
 
-import { applyEdit } from '../../../shared/core/edits.js';
-import { choiceEditLabel } from '../../../shared/ui/inputs/field-edit.js';
-import { saveInputs } from '../../../shared/ui/plans/autosave.js';
-import { render } from '../results/render.js';
-import { syncControls } from './sync-controls.js';
+import { applyEdit } from '../../core/edits.js';
+import { choiceEditLabel } from './field-edit.js';
+import { saveInputs } from '../plans/autosave.js';
+import { render } from '#country/ui/seam-render';
+import { syncControls } from '#country/ui/seam-syncControls';
 
   function setWithdrawalTiming(value) {
     applyEdit(choiceEditLabel('Withdrawal timing', 'withdrawalTiming', { mid: 'wtMidBtn', start: 'wtStartBtn', end: 'wtEndBtn' }), (s) => {

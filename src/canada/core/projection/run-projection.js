@@ -3,8 +3,14 @@
 import { BEN, benefitsFor } from '../benefits/benefits.js';
 import { investmentIncomeCA, OAS_RECOVERY } from '../tax/rules.js';
 import { payrollTax, taxFor } from '../tax/tax.js';
-import { growBalances, withdrawRequiredDistributions } from './balances.js';
-import { cppAndOasIncome, housingForYear, requiredDistributions, retirementContributions, listAmountsForYear, buildTaxProfile, healthcareCost } from '../income/year-stages.js';
+import { growBalances, withdrawRequiredDistributions, applyWithdrawalTimingCA } from './balances.js';
+import { housingForYear, requiredDistributions, retirementContributions, buildTaxProfile, healthcareCost } from '../income/year-stages.js';
+import { cppAndOasIncome } from '../income/cpp-oas.js';
+import { listAmountsForYear } from '../../../shared/core/income/streams-and-lumps.js';
+import { activeIncomeChange, basePayMonths, basePayTimed, incomeChangeBoundary, unemploymentBenefitAt } from '../../../shared/core/income/income-changes.js';
+import { newAssetRun, assetYearTop, heldAssetGains } from '../../../shared/core/income/other-assets.js';
+import { withdrawalTimingFraction } from '../../../shared/core/projection/withdrawal-timing.js';
+import { uncountDraws } from '../../../shared/core/withdrawals/timing-loss.js';
 import { newWithdrawal } from '../withdrawals/draws.js';
 import { withdrawStandard } from '../withdrawals/strategies.js';
 import { routeSurplus, SURPLUS_OUT } from './year-modes.js';
@@ -15,10 +21,10 @@ import { withdrawBucket } from '../../../shared/core/withdrawals/bucket-order.js
 import { loanPaymentForYear, baseSpendingNominal, futureHomePurchase, loanSchedules, loanSchedule, loanHorizon, mortgageSchedule, mortgageResultAges } from '../../../shared/core/income/spending-and-loans.js';
 import { guardrailSpendingMultiplier, newGuardrails, recordGuardrailWithdrawal } from '../../../shared/core/projection/guardrails.js';
 import { pensionIncome } from '../../../shared/core/income/pension-income.js';
-import { sweepExcessCash } from '../../../shared/core/withdrawals/draws.js';
+import { sweepExcessCash, takeHomeEquity } from '../../../shared/core/withdrawals/draws.js';
 import { getBondYears, medicalGrowth, homeGrowthForYear } from '../../../shared/core/projection/year-factors.js';
 import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.js';
-import { planYearShare, planStartMonthOf, stubReturn } from '../../../shared/core/income/year-share.js';
+import { planYearShare, planStartMonthOf, rowHasMonths, stubReturn } from '../../../shared/core/income/year-share.js';
 import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
 
   // The projection engine, one year at a time, for both the standard projection and the
@@ -138,6 +144,11 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       ? Math.max(0, inputs.lifeExpectancyA - inputs.ageA)
       : Math.max(0, inputs.lifeExpectancyA - inputs.ageA, inputs.lifeExpectancyB - inputs.ageB);
     let lastGains = 0; // the last year's realized gains, for the after-tax estate
+    // The other assets' run state (null without any), whether an income change carries months, and the withdrawal timing (0: 'end').
+    const assetRun = newAssetRun(inputs),
+      chgMonths = Array.isArray(inputs.incomeChanges) && inputs.incomeChanges.some(rowHasMonths),
+      timingF = withdrawalTimingFraction(inputs.withdrawalTiming),
+      startMonth = planStartMonthOf(inputs);
     for (let age = inputs.ageA, year = 0; year <= projectionYears; age++, year++) {
       const { stockReturn: stockReturn0, bondReturn: bondReturn0, bondYield, factor, limitFactor, yearInflation } = source.yearInputs(year);
       // Months PR 1: the year's share of a year (below 1 only in a stub year 0, from the start month to December). The recurring
@@ -168,34 +179,69 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
             loans[i] = loanSchedule(ctx, i, loanHorizon(ctx), loanRatio);
           }
       }
+      // At a death an asset passes to the surviving spouse at its cost (the spousal rollover: no step-up), so no partner's share of the
+      // basis is reset (the two false flags).
+      if (assetRun !== null) assetYearTop(ctx, assetRun, year, factor, loans, deathYear, false, false);
       const ageB = singlePerson ? null : inputs.ageB + year,
         workingA = age < retireAgeA,
         workingB = !singlePerson && ageB < retireAgeB,
         working = workingA || workingB,
         isSurvivorPeriod = year >= deathYear;
       const incomeFactor = Math.pow(1 + wageGrowth, year);
+      const deadA = deceasedIsA && isSurvivorPeriod,
+        deadB = deceasedIsB && isSurvivorPeriod;
+      // The income change active for each working partner (null: the base pay). An Unemployed change pays 0 and ends the job's health
+      // premium; a year a month-dated change starts or ends in is weighted by month (basePayMonths).
+      const chgA = workingA ? activeIncomeChange(inputs, 'A', age) : null,
+        chgB = workingB ? activeIncomeChange(inputs, 'B', ageB) : null,
+        bA = workingA && chgMonths && incomeChangeBoundary(inputs, 'A', age),
+        bB = workingB && chgMonths && incomeChangeBoundary(inputs, 'B', ageB),
+        jobA = workingA && (chgA === null || !chgA.unemployed),
+        jobB = workingB && (chgB === null || !chgB.unemployed);
       // Months PR 1: wageFullA/B are the whole year's pay (the contributions are priced on it); wageA/B the stub's share of it.
-      const wageFullA = workingA ? inputs.incomeA * incomeFactor : 0,
-        wageFullB = workingB ? inputs.incomeB * incomeFactor : 0,
-        wageA = stub ? wageFullA * share : wageFullA,
-        wageB = stub ? wageFullB * share : wageFullB,
+      const wageFullA = workingA ? (bA ? basePayMonths(inputs, 'A', age, 1) : chgA === null ? inputs.incomeA : chgA.unemployed ? 0 : chgA.amount) * incomeFactor : 0,
+        wageFullB = workingB ? (bB ? basePayMonths(inputs, 'B', ageB, 1) : chgB === null ? inputs.incomeB : chgB.unemployed ? 0 : chgB.amount) * incomeFactor : 0,
+        wageA = stub ? (bA ? basePayMonths(inputs, 'A', age, startMonth) * incomeFactor : wageFullA * share) : wageFullA,
+        wageB = stub ? (bB ? basePayMonths(inputs, 'B', ageB, startMonth) * incomeFactor : wageFullB * share) : wageFullB,
+        // EI regular benefits (the row's weekly amount and weeks): taxable, no payroll items.
+        eiA = workingA ? unemploymentBenefitAt(inputs, 'A', age, stub ? startMonth : 0) * factor : 0,
+        eiB = workingB ? unemploymentBenefitAt(inputs, 'B', ageB, stub ? startMonth : 0) * factor : 0,
         matchA = workingA ? wageA * pct(inputs.matchA) : 0,
         matchB = workingB ? wageB * pct(inputs.matchB) : 0,
         employerMatch = matchA + matchB;
-      const { extraIncome, oneTimeAmount, extraExpense, lumpExpense, extraIncomeFull, extraExpenseFull } = listAmountsForYear(ctx, { age, year, factor, incomeFactor, share, startMonth: planStartMonthOf(inputs) });
+      const { extraIncome, streams, lumps, oneTimeAmount, extraExpense, lumpExpense, extraExpenseFull } = listAmountsForYear(ctx, {
+        age, ageB, year, factor, incomeFactor, single: singlePerson, deadA, deadB, assets: assetRun, share, startMonth: stub ? startMonth : 0, timingF, rollover: true,
+      });
+      // This year's taxable one-time income (LUMP_OUT and STREAM_OUT are scratch objects: read here). Half of a capital gain is
+      // income, on its owner's return; the rest of the gain joins the reported income only.
+      const lumpFlow = lumps.flowTotal,
+        lumpYear = lumpFlow > 0,
+        lumpGains = lumps.gainA + lumps.gainB,
+        stMonthCash = streams.monthCash,
+        stMonthTimed = streams.monthTimed;
+      // The employment and other income each partner's return carries beside the main pay: the streams (a stub year 0: the whole
+      // year's), the taxable one-time income and the EI benefits.
+      const earnMoreA = (stub ? streams.preWagesA : streams.wagesA) + lumps.wagesA,
+        earnMoreB = (stub ? streams.preWagesB : streams.wagesB) + lumps.wagesB,
+        otherMoreA = (stub ? streams.preOtherA : streams.otherA) + lumps.otherA + lumps.gainA * 0.5 + eiA,
+        otherMoreB = (stub ? streams.preOtherB : streams.otherB) + lumps.otherB + lumps.gainB * 0.5 + eiB,
+        heldWagesA = stub ? streams.preWholeWagesA * (1 - share) + streams.heldWagesA : 0,
+        heldWagesB = stub ? streams.preWholeWagesB * (1 - share) + streams.heldWagesB : 0;
       const paychecks = paychecksPerYear[inputs.payFrequency] || 26;
-      const healthPremiumFullA = workingA ? inputs.healthPremiumA * paychecks * factor * medicalGrowth(ctx, year) : 0,
-        healthPremiumFullB = !singlePerson && workingB ? inputs.healthPremiumB * paychecks * factor * medicalGrowth(ctx, year) : 0,
+      const healthPremiumFullA = jobA ? inputs.healthPremiumA * paychecks * factor * medicalGrowth(ctx, year) : 0,
+        healthPremiumFullB = !singlePerson && jobB ? inputs.healthPremiumB * paychecks * factor * medicalGrowth(ctx, year) : 0,
         healthPremiumA = stub ? healthPremiumFullA * share : healthPremiumFullA,
         healthPremiumB = stub ? healthPremiumFullB * share : healthPremiumFullB;
-      const wages =
+      let wages =
         wageA + wageB + extraIncome - healthPremiumA - healthPremiumB;
+      if (lumpYear) wages += lumpFlow;
+      if (eiA + eiB > 0) wages += eiA + eiB;
       // Months PR 1 ("Decisions"): a stub year contributes its share of what the whole year's pay contributes.
-      let { rrspContribA, rrspContribB, fhsaContribA, fhsaContribB, fhsaContrib, traditionalContrib, rothContrib } =
+      let { rrspContribA, rrspContribB, fhsaContribA, fhsaContribB, fhsaContrib, tfsaContribA, tfsaContribB, traditionalContrib, rothContrib } =
         retirementContributions(ctx, { wageA: wageFullA, wageB: wageFullB, year, limitFactor, futureBuy, fhsaUsedA, fhsaUsedB });
       if (stub) {
         rrspContribA *= share; rrspContribB *= share; fhsaContribA *= share; fhsaContribB *= share;
-        fhsaContrib *= share; traditionalContrib *= share; rothContrib *= share;
+        tfsaContribA *= share; tfsaContribB *= share; fhsaContrib *= share; traditionalContrib *= share; rothContrib *= share;
       }
       fhsaUsedA += fhsaContribA;
       fhsaUsedB += fhsaContribB;
@@ -262,15 +308,13 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         inv.ordinary *= share; inv.eligGrossed *= share; inv.divTotal *= share; inv.bondInterest *= share;
       }
       // Healthcare and long-term care are worked out first: together they are the year's eligible medical expenses.
-      const { healthcare, ltc, healthcareFull, ltcFull } = healthcareCost(ctx, { workingA, workingB, singlePerson, isSurvivorPeriod, deceasedIsA, deceasedIsB, factor, year, age, ageB, share });
-      // Months PR 1 (Task 5): in a stub year 0 the return carries the whole year's income: the streams' whole year
-      // (extraIncomeFull: every row active in year 0 began at or before the current age) and the before-start income a partner
+      const { healthcare, ltc, healthcareFull, ltcFull } = healthcareCost(ctx, { workingA: jobA, workingB: jobB, singlePerson, isSurvivorPeriod, deceasedIsA, deceasedIsB, factor, year, age, ageB, share });
+      // Months PR 1 (Task 5): in a stub year 0 the return carries the whole year's income: the streams' whole year (earnMore,
+      // otherMore) and the before-start income a partner
       // entered (preStartIncomeX: employment on the wage side, so the payroll items count it; 'other' on the slot). A dead
       // partner's entry and Partner B's in a single-person plan are dropped. The cash keeps the stub's share.
       let preWageA = 0, preWageB = 0, preOtherA = 0, preOtherB = 0, preTax = 0;
       if (stub) {
-        const deadA = deceasedIsA && year >= deathYear,
-          deadB = deceasedIsB && year >= deathYear;
         const amtA = deadA ? 0 : preStartAmount(inputs.preStartIncomeA),
           amtB = singlePerson || deadB ? 0 : preStartAmount(inputs.preStartIncomeB);
         if (inputs.preStartKindA === 'other') preOtherA = amtA; else preWageA = amtA;
@@ -279,9 +323,11 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         preTax = preStartTaxPaid(ctx, {
           year, share, age, ageB, singlePerson, isSurvivorPeriod, deceasedIsA, deceasedIsB, deadA, deadB,
           cppA: cppColA ? cppA : 0, cppB: cppColB ? cppB : 0, oasA: oasColA ? oasGrossA : 0, oasB: oasColB ? oasGrossB : 0,
-          pensionA: pensionColA ? pensionA : 0, pensionB: pensionColB ? pensionB : 0,
+          pensionA: pensionColA ? pensionA : 0, pensionB: pensionColB ? pensionB : 0, heldWagesA, heldWagesB,
         });
       }
+      preWageA += earnMoreA;
+      preWageB += earnMoreB;
       const { aliveA, aliveB, totalA, totalB, splitA, splitB, profile } = buildTaxProfile(ctx, {
         wageA,
         wageB,
@@ -295,7 +341,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         pensionB,
         rrifA,
         rrifB,
-        extraIncome: stub ? extraIncomeFull : extraIncome,
+        extraIncome: deadA ? otherMoreB : otherMoreA, // (the household's other income sits in slot A's total, a surviving B's in B's)
         cppA,
         cppB,
         oasGrossA,
@@ -315,7 +361,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         preWageA,
         preWageB,
         preOtherA,
-        preOtherB,
+        preOtherB: deadA ? preOtherB : otherMoreB + preOtherB,
       });
       let meltdownAmount = 0;
       if (inputs.meltdownEnabled && age >= inputs.meltdownStartAge && age <= inputs.meltdownEndAge) {
@@ -335,7 +381,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       const baseSpend = stub ? baseSpendFull * share : baseSpendFull; // Months PR 1: the stub's share
       // Months PR 1 ("Decisions"): the payroll cost counts the employment income earned before the start too (preStartTaxPaid
       // pays back its withheld part).
-      const cppTax = payrollTax(ctx, { wageA: wageA + preWageA, wageB: wageB + preWageB, healthPremiumA, healthPremiumB, year });
+      const cppTax = payrollTax(ctx, { wageA: wageA + preWageA, wageB: wageB + preWageB, healthPremiumA, healthPremiumB, year, age, ageB });
       const tax = taxFor(ctx, profile, 0, meltdownAmount) + cppTax;
       // Months PR 1 ("Decisions"): the income-tested benefits are paid monthly, so a stub year's cash keeps its share of the
       // year's (taxFor just left them in BEN; the return's tax is unchanged). The flow takes off the rest.
@@ -354,6 +400,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       // is corrected after the waterfall to include realized RRSP
       // withdrawals and taxable-brokerage gains.
       let totalIncome = totalA + totalB + meltdownAmount;
+      if (lumpGains > 0) totalIncome += lumpGains * 0.5; // the untaxed half: the reported income carries a gain in full
       const expenses = baseSpend + healthcare + ltc + housing + loanPayment + extraExpense + lumpExpense;
       // Months PR 1 ("Decisions"): the reserves are sized on a whole year's spending (a stub year's whole-year values).
       const expensesFull = stub ? baseSpendFull + healthcareFull + ltcFull + housingFull + loanPaymentFull + extraExpenseFull + lumpExpense : expenses;
@@ -396,7 +443,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       // yearly draw).
       const flow = loanCash > 0 ? flowOwn + loanCash : flowOwn;
       growBalances(ctx, bal, { stockReturn, bondReturn, hysa: hysaY, homeGrowth: homeGrowthYear, inv });
-      withdrawRequiredDistributions(bal, rmd);
+      const rmdFromStock = withdrawRequiredDistributions(bal, rmd);
       applyRrspMeltdown(bal, meltdownAmount);
       bal.cash += oneTimeAmount;
       const reserveTarget = inputs.cashReserve * factor;
@@ -409,13 +456,16 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       // The cash-flow chart (display only): the ladder sale's tax, and below the surplus's cash top-up, its reinvested part
       // and the bond-reserve part of that.
       const cfLadderTax = heldStart ? 0 : LADDER_OUT.saleTax;
-      let cfCashTopUp = 0, cfReinvested = 0, cfToBonds = 0;
+      let cfCashTopUp = 0, cfReinvested = 0, cfToBonds = 0, cfToTaxable = 0;
       if (stdBondTarget !== null) trimBondReserve(bal, stdBondTarget);
       // The bucket strategy trims in an up year, the mirror of its up-year refill (Batch 5 step 5b): a conversion or meltdown
       // of reserve money keeps it in bonds, so without the trim the reserve would grow past its target for good.
       else if (mode.bucketStrategy && stockReturn >= 0 && bondYears > 0 && year >= maintainFrom) trimBondReserve(bal, bondTarget);
       const guardrailPortfolioNow =
         bal.taxable + bal.bondTaxable + bal.traditional + bal.bondTraditional + bal.roth + bal.bondRoth + bal.cash + bal.fhsa;
+      // A year with taxable one-time income is no yearly draw: it records none, and the year after holds.
+      const noRecord = stub || lumpYear;
+      if (lumpYear) guardrails.prevPortfolio = null;
       const wd = newWithdrawal(ctx, { bal, profile, meltdownAmount, rmd });
       // Gain realized by selling taxable stock for the pre-retirement ladder (a last resort).
       wd.taxableGainGross = ladderGain;
@@ -434,11 +484,12 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         });
         cfCashTopUp = SURPLUS_OUT.cashTopUp;
         cfToBonds = SURPLUS_OUT.toBonds;
+        cfToTaxable = SURPLUS_OUT.toTaxable;
         cfReinvested = SURPLUS_OUT.toBonds + SURPLUS_OUT.toTaxable;
         // PR 6: a year whose own flow draws but a loan's cash covers records that draw, as the deficit branch does.
         if (flowOwn < 0) {
-          if (!working && !stub && year === firstYear) firstWithdrawal = Math.max(0, -flowOwn - lumpExpense);
-          if (!stub) recordGuardrailWithdrawal(ctx, guardrails, Math.max(0, -flowOwn - lumpExpense), guardrailPortfolioNow, working);
+          if (!working && !noRecord && year === firstYear) firstWithdrawal = Math.max(0, -flowOwn - lumpExpense);
+          if (!noRecord) recordGuardrailWithdrawal(ctx, guardrails, Math.max(0, -flowOwn - lumpExpense), guardrailPortfolioNow, working);
         }
         // A surplus year that holds the reserve refills it too, after the spare cash (Batch 5 step 5b fix): stocks move to
         // bonds inside the RRSP / RRIF, then the TFSA, never a taxable sale (no gain, no income). So a RRIF minimum drawn from
@@ -451,8 +502,8 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         }
       } else {
         wd.need = -flow;
-        if (!working && !stub && year === firstYear) firstWithdrawal = Math.max(0, -flowOwn - lumpExpense);
-        if (!stub) recordGuardrailWithdrawal(ctx, guardrails, Math.max(0, -flowOwn - lumpExpense), guardrailPortfolioNow, working);
+        if (!working && !noRecord && year === firstYear) firstWithdrawal = Math.max(0, -flowOwn - lumpExpense);
+        if (!noRecord) recordGuardrailWithdrawal(ctx, guardrails, Math.max(0, -flowOwn - lumpExpense), guardrailPortfolioNow, working);
         // Months PR 1: the bucket refill's cap is the whole year's spending, as the standard mode's maxMove (reserveSpend).
         if (mode.bucketStrategy) withdrawBucket(wd, { yearReturn: stockReturn, bondTarget, refillCap: expensesFull - lumpExpense });
         else {
@@ -465,6 +516,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         totalTax = cppTax + taxFor(ctx, profile, wd.taxableGainGross, wd.traditionalGross);
         oasRecoveryNow = OAS_RECOVERY.a + OAS_RECOVERY.b;
         totalIncome = totalA + totalB + wd.traditionalGross + wd.taxableGainGross;
+        if (lumpGains > 0) totalIncome += lumpGains * 0.5;
         bal.traditional += traditionalContrib + employerMatch;
         bal.roth += rothContrib;
         bal.fhsa += fhsaContrib;
@@ -487,6 +539,40 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
           cfCashTopUp += benBack;
         }
       }
+      // Withdrawal timing: applied once, after the year is settled, so it is not income or tax (balances.js). The surplus credits leave
+      // out the share of the surplus the RRIF minimum paid (December money); the rest of the minimum paid for the year's spending
+      // and is timed. A year with month-dated pay prices its deposits at their own fractions, as the US engine.
+      let timingGrowth = 0,
+        timingUnpaid = 0; // spending that only growth the money missed would have paid
+      if (timingF !== 0) {
+        let fA = timingF, fB = timingF, fSurplus = timingF;
+        if (bA || bB || stMonthCash > 0) {
+          const from = stub ? startMonth : 1,
+            timedA = bA ? basePayTimed(inputs, 'A', age, from, timingF) * incomeFactor : wageA * timingF,
+            timedB = bB ? basePayTimed(inputs, 'B', ageB, from, timingF) * incomeFactor : wageB * timingF,
+            rest = extraIncome - stMonthCash + cppCashA + cppCashB + oasCashA + oasCashB + pensionCash + eiA + eiB + lumpFlow + loanCash,
+            all = wageA + wageB + stMonthCash + rest;
+          if (bA && wageA > 0) fA = timedA / wageA;
+          if (bB && wageB > 0) fB = timedB / wageB;
+          if (all > 0) fSurplus = (timedA + timedB + stMonthTimed + rest * timingF) / all;
+        }
+        const surplusScale = flow > 0 ? Math.max(0, flow - rmd) / flow : 0,
+          spentShare = rmd > 0 ? (rmd - Math.min(rmd, Math.max(0, flow))) / rmd : 0;
+        timingGrowth = applyWithdrawalTimingCA(wd, timingF, stockReturn, bondReturn, hysaY, rmd,
+          rmdFromStock * spentShare, (rmd - rmdFromStock) * spentShare,
+          (flow >= 0 ? SURPLUS_OUT.cashTopUp : 0) * surplusScale, cfToBonds * surplusScale, cfToTaxable * surplusScale,
+          (rrspContribA + matchA) * fA + (rrspContribB + matchB) * fB, tfsaContribA * fA + tfsaContribB * fB, fhsaContribA * fA + fhsaContribB * fB, fSurplus);
+        // No account holds the rest: the draws that took it are undone, then the home pays, and what is left goes unpaid.
+        if (wd.timingUnplaced > 0) {
+          const unpaid = uncountDraws(wd, wd.timingUnplaced, timingF, stockReturn, bondReturn, hysaY, rmd, 0),
+            home = takeHomeEquity(wd, unpaid);
+          timingGrowth -= unpaid;
+          wd.homeDrawn += home;
+          timingUnpaid = unpaid - home;
+          if (wd.homeDrawn > 1 && homeDrawAge === null) homeDrawAge = age;
+          if (Math.max(0, wd.need) + timingUnpaid > 1 && !depletedAge) depletedAge = age;
+        }
+      }
       const { traditionalWithdrawn, taxableWithdrawn } = wd;
       bal.mortgage = Math.max(0, bal.mortgage);
       // Survivor years: loanPaymentForYear pays every loan off in the death year, so nothing is owed from then on.
@@ -497,7 +583,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
           inputs.tenure === 'own' || inputs.tenure === 'rentThenBuy'
             ? Math.max(0, bal.home - bal.mortgage)
             : 0,
-        total = investable + homeEquity - loanBalance;
+        total = assetRun === null ? investable + homeEquity - loanBalance : investable + homeEquity - loanBalance + assetRun.held;
       const row = {
         age,
         ageB,
@@ -560,7 +646,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         // PR 6: the cash the loans starting this year brought in (in the year's flow)
         loanCash,
         taxableSaleForTax: cfLadderTax + wd.saleForTax,
-        shortfall: flow < 0 && wd.need > 0 ? wd.need : 0,
+        shortfall: (flow < 0 && wd.need > 0 ? wd.need : 0) + timingUnpaid,
         meltdown: meltdownAmount,
       };
       // Historical and scenario rows also carry the running inflation factor (real-dollar charts divide by it).
@@ -572,7 +658,26 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       // row.share ?? 1).
       if (stub) row.share = share;
       if (preTax > 0) row.preStartTaxPaid = preTax;
-      lastGains = wd.taxableGainGross;
+      if (eiA + eiB > 0) {
+        row.unemploymentBenefit = eiA + eiB;
+        row.unemploymentBenefitA = eiA;
+        row.unemploymentBenefitB = eiB;
+      }
+      if (lumpYear) {
+        row.lumpTaxable = lumpFlow;
+        row.lumpGain = lumpGains;
+      }
+      if (assetRun !== null) {
+        row.otherAssets = assetRun.held;
+        row.assetBuy = assetRun.yearBuy;
+        row.assetCarry = assetRun.yearCarry;
+        row.assetSale = assetRun.yearSale;
+        row.assetGain = assetRun.yearGain;
+        if (assetRun.yearPayoff > 0) row.loanPayoff = assetRun.yearPayoff;
+        if (assetRun.yearSales !== null) row.assetSales = assetRun.yearSales;
+      }
+      if (timingF !== 0) row.timingGrowth = timingGrowth;
+      lastGains = wd.taxableGainGross + lumpGains;
       rows.push(row);
       source.endOfYear();
     }
@@ -597,6 +702,9 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         roth: bal.roth + bal.bondRoth,
         cash: bal.cash + bal.fhsa,
         homeEquity: Math.max(0, bal.home - bal.mortgage),
+        // The other assets still held, and the property's unrealized gain (the deemed disposition at the last death).
+        otherAssets: assetRun === null ? 0 : assetRun.held,
+        assetGains: assetRun === null ? 0 : heldAssetGains(assetRun),
         lastGains: lastGains,
         survivor: projectionYears >= deathYear, // the last year is the survivor's alone: all of its income is one person's
       },

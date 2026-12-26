@@ -1,5 +1,6 @@
 // US per-year balance growth, required-distribution withdrawals and the withdrawal timing adjustment
 
+import { chargeTimingLoss } from '../../../shared/core/withdrawals/timing-loss.js';
 import { accountsContribute } from '../accounts/account-ledger.js';
 
   // One year of growth on every account. Stocks (taxable/traditional/Roth),
@@ -115,63 +116,6 @@ import { accountsContribute } from '../accounts/account-ledger.js';
     timingCredit(wd.accts.trad, bal, 'traditional', bal.traditional + bal.bondTraditional, acct.trad, bdA, bdB, sfA, sfB);
     timingCredit(wd.accts.roth, bal, 'roth', bal.roth + bal.bondRoth, acct.roth, 0, 0, sfA, sfB);
     return bal.taxable + bal.bondTaxable + bal.traditional + bal.bondTraditional + bal.roth + bal.bondRoth + bal.cash - before;
-  }
-  // The accounts in the order the withdrawals reach them (strategies.js, withdrawStandard).
-  const LOSS_ORDER = ['taxable', 'traditional', 'roth', 'cash', 'bondTaxable', 'bondTraditional', 'bondRoth'];
-  // What the year's discretionary draws took from the account LOSS_ORDER[i].
-  function drawnFrom(wd, i, rmd, inhTrad) {
-    switch (i) {
-      case 0: return wd.taxableWithdrawn - wd.bondTaxableWithdrawn;
-      case 1: return wd.traditionalWithdrawn - rmd - inhTrad - wd.bondTraditionalWithdrawn;
-      case 2: return wd.rothWithdrawn - wd.inheritedRothWithdrawn - wd.bondRothWithdrawn;
-      case 3: return wd.cashWithdrawn;
-      case 4: return wd.bondTaxableWithdrawn;
-      case 5: return wd.bondTraditionalWithdrawn;
-      default: return wd.bondRothWithdrawn;
-    }
-  }
-  // Charges `lost`, the missed growth an emptied account could not hold, where the money would have come from: had the account been
-  // that much smaller when the draw was made, the draw would have gone on to the next one. So first the accounts that paid this year,
-  // then the others, each time in the order of the withdrawals. Like every timing loss it is not income or tax. Returns what no
-  // account holds.
-  export function chargeTimingLoss(wd, lost, rmd, inhTrad) {
-    const { bal } = wd;
-    let rest = lost;
-    for (let pass = 0; pass < 2 && rest > 0; pass++)
-      for (let i = 0; i < 7 && rest > 0; i++) {
-        const key = LOSS_ORDER[i],
-          held = bal[key];
-        if (!(held > 0) || (pass === 0 && !(drawnFrom(wd, i, rmd, inhTrad) > 0))) continue;
-        const taken = Math.min(held, rest);
-        bal[key] = held - taken;
-        rest -= taken;
-        if (key === 'bondTaxable' && bal.bridgeBonds > 0) bal.bridgeBonds = Math.min(bal[key], (bal.bridgeBonds * bal[key]) / held);
-      }
-    bal.taxableBasis = Math.min(bal.taxable, bal.taxableBasis);
-    bal.bondTaxableBasis = Math.min(bal.bondTaxable, bal.bondTaxableBasis);
-    return rest;
-  }
-  // The missed growth no account holds (`rest`): the year drew money that was never there. Takes it back out of the draws, the last
-  // account first, and returns the spending it leaves unpaid: a dollar not drawn also misses no growth, so each stands for
-  // 1 + its rate of `rest`. The tax stays as the year settled it (a little high when the dollar came from a traditional account).
-  export function uncountDraws(wd, rest, f, stockReturn, bondReturn, hysa, rmd, inhTrad) {
-    let unpaid = 0;
-    for (let i = 6; i >= 0 && rest > 0; i--) {
-      const drawn = drawnFrom(wd, i, rmd, inhTrad);
-      if (!(drawn > 0)) continue;
-      const per = 1 + (i < 3 ? stockReturn : i === 3 ? hysa : bondReturn) * f,
-        back = Math.min(drawn, rest / per);
-      rest = Math.max(0, rest - back * per);
-      unpaid += back;
-      if (i === 3) wd.cashWithdrawn -= back;
-      else if (i === 0 || i === 4) wd.taxableWithdrawn -= back;
-      else if (i === 1 || i === 5) wd.traditionalWithdrawn -= back;
-      else wd.rothWithdrawn -= back;
-      if (i === 4) wd.bondTaxableWithdrawn -= back;
-      else if (i === 5) wd.bondTraditionalWithdrawn -= back;
-      else if (i === 6) wd.bondRothWithdrawn -= back;
-    }
-    return unpaid + rest; // (rest: a required withdrawal alone emptied everything)
   }
   // `rateA` prices A's slots (0-1), `rateB` B's (2-3).
   function timingCredit(shares, bal, key, pool, amounts, skipA, skipB, rateA, rateB) {

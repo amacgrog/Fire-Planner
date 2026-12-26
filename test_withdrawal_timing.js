@@ -1,4 +1,4 @@
-// Withdrawal timing UI check (US, CI: `npm run test:ui`): each of the three buttons sets withdrawalTiming and changes the rows
+// Withdrawal timing UI check (both planners; Canada's block is `canada`, with End of year the default; CI: `npm run test:ui`): each of the three buttons sets withdrawalTiming and changes the rows
 // (a retiree drawing from stocks in a positive-return plan ends lower through the year, lower still at the start of the year;
 // End of year has no timing field), Through the year (the default) gives back the default rows exactly, the saved choice opens
 // again in a fresh page, and every button of the choice groups this check lists sits inside its sidebar group and the viewport
@@ -17,18 +17,21 @@ const PLAN = {
 // full-width layout.
 const CHOICES = [['wtMidBtn', 'withdrawal timing'], ['bondBuildBtn', 'bond reserve start']];
 
-async function open(browser, viewport, saved) {
+const CA_KEY = 'fireCouplePlanner.canadaOffline.v1';
+const CA_PLAN = { singlePerson: true, ageA: 60, retireAgeA: 60, lifeExpectancyA: 85, incomeA: 0, traditional: 0, roth: 0, fhsa: 0, taxable: 1500000, basisRatio: 100, cash: 0, cashReserve: 0, spending: 60000, bondYears: 0 };
+
+async function open(browser, viewport, saved, key = KEY, file = 'Planner_US.html') {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
   // Seeds the saved plan before the page loads: `saved` is a state object, or the exact JSON string a page saved. Each open()
   // makes a new context, so its storage starts empty and the seed is the only plan there.
   if (saved) {
     const json = typeof saved === 'string' ? saved : JSON.stringify({ state: saved, mode: 'real' });
-    await page.addInitScript(([k, v]) => { if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, [KEY, json]);
+    await page.addInitScript(([k, v]) => { if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, [key, json]);
   }
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('file://' + path.resolve(__dirname, 'dist', 'Planner_US.html'));
+  await page.goto('file://' + path.resolve(__dirname, 'dist', file));
   await page.waitForFunction(() => Array.isArray(window.fireProjectionRows) && typeof window.__test_flushRender === 'function');
   // The timing choice sits in the Market assumptions group, closed by default.
   await page.evaluate(() => { document.getElementById('wtMidBtn').closest('details').open = true; });
@@ -57,6 +60,31 @@ async function checkFits(page, id, label, width) {
     assert(b.right <= b.gRight + 0.5 && b.left >= b.gLeft - 0.5, `${label} at ${width}: ${b.id} spans ${b.left}-${b.right}, group ${b.gLeft}-${b.gRight}`);
     assert(b.right <= b.vw + 0.5, `${label} at ${width}: ${b.id} ends at ${b.right}, past the ${b.vw} px viewport`);
   }
+}
+
+async function canada(browser) {
+  const wide = { width: 1280, height: 900 }, checked = (page) => page.evaluate(() => ['wtMidBtn', 'wtStartBtn', 'wtEndBtn'].map((id) => document.getElementById(id).getAttribute('aria-checked')));
+  const { page, errors, context } = await open(browser, wide, CA_PLAN, CA_KEY, 'Planner_Canada.html');
+  assert.deepStrictEqual(await checked(page), ['false', 'false', 'true'], 'Canada: End of year is the default');
+  const end = await rows(page);
+  assert.strictEqual('timingGrowth' in end[0], false, 'Canada: an End of year row has no timingGrowth');
+  await page.click('#wtStartBtn');
+  const start = await rows(page);
+  await page.click('#wtMidBtn');
+  const mid = await rows(page);
+  assert(mid[0].timingGrowth < 0 && last(start) < last(mid) && last(mid) < last(end), `Canada: ${last(start)} < ${last(mid)} < ${last(end)}`);
+  await page.waitForFunction((k) => { try { return JSON.parse(localStorage.getItem(k)).state.withdrawalTiming === 'mid'; } catch { return false; } }, CA_KEY);
+  const reopened = await open(browser, wide, await page.evaluate((k) => localStorage.getItem(k), CA_KEY), CA_KEY, 'Planner_Canada.html');
+  assert.deepStrictEqual(await checked(reopened.page), ['true', 'false', 'false'], 'Canada: the saved choice opens again');
+  await reopened.context.close();
+  await page.click('#wtEndBtn');
+  assert.deepStrictEqual(await rows(page), end, 'Canada: End of year gives back the default rows');
+  for (const [id, label] of CHOICES) await checkFits(page, id, 'Canada ' + label, 1280);
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [id, label] of CHOICES) await checkFits(page, id, 'Canada ' + label, 390);
+  assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, 'Canada: no horizontal overflow at 390x844');
+  assert.deepStrictEqual(errors, [], 'Canada: page errors');
+  await context.close();
 }
 
 (async () => {
@@ -108,6 +136,7 @@ async function checkFits(page, id, label, width) {
       assert.deepStrictEqual(errors, [], 'page errors (390)');
       await context.close();
     }
+    await canada(browser);
     console.log('withdrawal timing UI: OK');
   } catch (e) {
     console.error(e);

@@ -48,7 +48,7 @@ import { wireFieldSearch } from '../shared/ui/inputs/field-search.js';
 import { wireHeadlineTiles } from '../shared/ui/results/headline-tiles.js';
 import { wireHousingButtons } from '../shared/ui/inputs/housing-buttons.js';
 import { wireBondStartButtons } from '../shared/ui/inputs/bond-start-buttons.js';
-import { wireWithdrawalTimingButtons } from './ui/inputs/withdrawal-timing-buttons.js';
+import { wireWithdrawalTimingButtons } from '../shared/ui/inputs/withdrawal-timing-buttons.js';
 import { wireBondBuyButtons } from './ui/inputs/bond-buy-buttons.js';
 import { wireBondDefaultsNote } from './ui/inputs/bond-defaults-note.js';
 import { wireLayoutListeners } from '../shared/ui/layout/layout-listeners.js';

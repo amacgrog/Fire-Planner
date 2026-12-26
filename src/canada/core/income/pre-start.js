@@ -12,13 +12,13 @@ import { buildTaxProfile } from './year-stages.js';
   // unticked (preStartWithheldX false; CPP/EI too when its kind is employment), (1 - share) of a partner's CPP and OAS when
   // cppOasWithheldX is ticked (the caller passes 0 for a benefit not collected before the start: its start age is not below the
   // current age), and (1 - share) of a pension unless pensionWithheldX is unticked (0 too for one not paid before the start, by
-  // the same rule). The streams (no kind, no owner) are not
-  // withheld. The amount is incomeTaxCA (not taxFor, which nets off the income-tested benefits) plus the CPP/EI on that money
+  // the same rule). Employment
+  // streams' pay earned before the start (heldWagesA/B) is withheld at source; the other streams are not. The amount is incomeTaxCA (not taxFor, which nets off the income-tested benefits) plus the CPP/EI on that money
   // alone, built through buildTaxProfile with every other input 0 (so the survivor remap, the single-person rule and the pension
   // split come from the same code). A dead partner's entered amount is dropped, Partner B's in a single-person plan too.
   // Approximation: the alone return gets the household's credits (as withholding at source would), floored at 0.
   // yearFacts: { year, share, age, ageB, singlePerson, isSurvivorPeriod, deceasedIsA, deceasedIsB, deadA, deadB, cppA, cppB,
-  // oasA, oasB, pensionA, pensionB } (the benefit values: the whole year's).
+  // oasA, oasB, pensionA, pensionB, heldWagesA, heldWagesB } (the benefit values: the whole year's).
   // Called once, in a stub year 0, before the year's tax. Allocates (one year a run).
   export function preStartTaxPaid(ctx, f) {
     const inputs = ctx.inputs,
@@ -34,6 +34,8 @@ import { buildTaxProfile } from './year-stages.js';
       if (inputs.preStartKindB === 'other') otherB = amtB;
       else wageB = amtB;
     }
+    wageA += f.heldWagesA || 0;
+    wageB += f.heldWagesB || 0;
     const heldA = inputs.cppOasWithheldA === true,
       heldB = inputs.cppOasWithheldB === true;
     const cppA = heldA && f.cppA > 0 ? f.cppA * rest : 0,
@@ -51,7 +53,7 @@ import { buildTaxProfile } from './year-stages.js';
       preWageA: wageA, preWageB: wageB, preOtherA: otherA, preOtherB: otherB,
     });
     // CPP/EI on the withheld employment income alone (payrollItems leaves its result in the scratch PAY: read at once).
-    const payroll = (wageA > 0 ? payrollItems(ctx, wageA, f.year).cash : 0) + (wageB > 0 ? payrollItems(ctx, wageB, f.year).cash : 0);
+    const payroll = (wageA > 0 ? payrollItems(ctx, wageA, f.year, f.age).cash : 0) + (wageB > 0 ? payrollItems(ctx, wageB, f.year, f.ageB).cash : 0);
     return Math.max(0, incomeTaxCA(ctx, profile, 0, 0) + payroll);
   }
 

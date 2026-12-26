@@ -5,15 +5,26 @@ import { cashFlowParts } from '../../../shared/core/format/cash-flow-parts.js';
 import { foldItems } from '../../../shared/core/format/sankey-fold.js';
 import { itemLabel, LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
 import { itemGrowthFactor, lumpExpenseHits, loanSchedule, loanHorizon, loanYearPayment } from '../../../shared/core/income/spending-and-loans.js';
-import { planStartMonthOf, rowActiveAt, rowHasMonths, rowMonthShare } from '../../../shared/core/income/year-share.js';
+import { assetBuyYear, assetCarry, assetValue } from '../../../shared/core/income/other-assets.js';
+import { basePayAt, basePayMonths, incomeChangeBoundary } from '../../../shared/core/income/income-changes.js';
+import { planStartMonthOf, planYearShare, rowActiveAt, rowHasMonths, rowMonthShare } from '../../../shared/core/income/year-share.js';
 import { pensionIncome } from '../../../shared/core/income/pension-income.js';
-import { cppAndOasIncome } from './year-stages.js';
+import { cppAndOasIncome } from './cpp-oas.js';
 
   // A list row's item: its name (or row title) as the label, the row title as `sub` when it is named, the list it came from.
   function listItem(key, listKey, row, i, value) {
     const label = itemLabel(listKey, row, i),
       title = LIST_ROW_TITLES[listKey](i, row),
       it = { key, label, value, list: listKey };
+    if (label !== title) it.sub = title;
+    return it;
+  }
+  // PR 8: an asset row's item, labeled by the asset and the kind ('Cabin: sale'), so the cash-flow tooltip (labels only) tells the
+  // items apart; the row title as `sub` only when the row is named (not listItem's rule: an unnamed row's label already holds it).
+  function assetItem(key, row, i, kind, value) {
+    const label = itemLabel('otherAssets', row, i),
+      title = LIST_ROW_TITLES.otherAssets(i, row),
+      it = { key, label: `${label}: ${kind}`, value, list: 'otherAssets' };
     if (label !== title) it.sub = title;
     return it;
   }
@@ -46,8 +57,8 @@ import { cppAndOasIncome } from './year-stages.js';
   // tooltip of the cash-flow chart's Loans and Other expenses bands reads them.
   // Raw nominal dollars, the same shape as the US sankeyColumns (src/us/core/income/sankey-columns.js). The year context is rebuilt
   // as runProjection builds it (run-projection.js: the death year and the retirement-age clamp at a death, the factors, the
-  // premiums, cppAndOasIncome, pensionIncome, and listAmountsForYear's rules: Partner A's age, streams with no kind, owner or death
-  // rule, and loanPaymentForYear); the from-savings, tax, benefit, essentials and savings figures come from the row.
+  // premiums, cppAndOasIncome, pensionIncome, the income changes, listAmountsForYear's rules for owners, kinds, deaths and other
+  // assets, and loanPaymentForYear); the from-savings, tax, benefit, essentials and savings figures come from the row.
   export function sankeyColumns(ctx, row) {
     const inputs = ctx.inputs,
       singlePerson = !!inputs.singlePerson,
@@ -59,7 +70,11 @@ import { cppAndOasIncome } from './year-stages.js';
       // Months PR 1: a stub year 0 (the row carries `share`) gets that share of every recurring item rebuilt here and of the
       // row's whole-year benefit split (row.benefits is already the cash share), as the engine prorates them; one-time items
       // (lumps, lump expenses, borrowed cash) and the OAS recovery (charged on the year's return) stay whole.
-      share = row.share ?? 1;
+      share = row.share ?? 1,
+      // the first month the year's cash covers (the plan start month in a stub year 0, else January)
+      from = share !== 1 ? planStartMonthOf(inputs) : 1;
+    // The partner's pay as the engine pays it: month-weighted in a year a month-dated change starts or ends.
+    const payOf = (p, a) => (incomeChangeBoundary(inputs, p, a) ? basePayMonths(inputs, p, a, from) * incomeFactor : basePayAt(inputs, p, a) * incomeFactor * share);
     const deceasedIsA = inputs.survivorEnabled && !singlePerson && inputs.survivorPartner === 'A',
       deceasedIsB = inputs.survivorEnabled && !singlePerson && inputs.survivorPartner === 'B',
       deathYear = deceasedIsA
@@ -67,7 +82,9 @@ import { cppAndOasIncome } from './year-stages.js';
         : deceasedIsB
           ? inputs.survivorDeathAge - inputs.ageB
           : Infinity,
-      isSurvivorPeriod = year >= deathYear;
+      isSurvivorPeriod = year >= deathYear,
+      deadA = deceasedIsA && isSurvivorPeriod,
+      deadB = deceasedIsB && isSurvivorPeriod;
     const who = (p) => (singlePerson ? '' : ' · Partner ' + p);
     const issues = [];
 
@@ -76,18 +93,23 @@ import { cppAndOasIncome } from './year-stages.js';
     const earned = [],
       other = [];
     const workingB = !singlePerson && row.workingB;
-    if (row.workingA) earned.push({ key: 'wagesA', label: 'Wages' + who('A'), value: inputs.incomeA * incomeFactor * share });
-    if (workingB) earned.push({ key: 'wagesB', label: 'Wages' + who('B'), value: inputs.incomeB * incomeFactor * share });
+    if (row.workingA) earned.push({ key: 'wagesA', label: 'Wages' + who('A'), value: payOf('A', age) });
+    if (workingB) earned.push({ key: 'wagesB', label: 'Wages' + who('B'), value: payOf('B', ageB) });
     earned.push({ key: 'employer', label: 'Employer contributions', value: row.employerContrib });
-    // Every stream is Other inflows: Canada streams have no kind and no owner and are not stopped at a death.
     const streams = inputs.incomeSources;
     for (let i = 0; i < streams.length; i++) {
-      const s = streams[i];
-      if (!rowActiveAt(s, age)) continue;
-      // Months PR 2: a stream with months pays its months of the year (in a stub year 0 the months from the plan start month)
-      other.push(listItem('stream:' + i, 'incomeSources', s, i, rowHasMonths(s)
-        ? s.amount * itemGrowthFactor(s, year, 'income', factor, incomeFactor) * rowMonthShare(s, age, share !== 1 ? planStartMonthOf(inputs) : 1)
-        : s.amount * itemGrowthFactor(s, year, 'income', factor, incomeFactor) * share));
+      const s = streams[i],
+        b = !singlePerson && s.owner === 'B',
+        ownerAge = b ? ageB : age;
+      if (!rowActiveAt(s, ownerAge)) continue;
+      const amount = rowHasMonths(s)
+        ? s.amount * itemGrowthFactor(s, year, 'income', factor, incomeFactor) * rowMonthShare(s, ownerAge, from)
+        : s.amount * itemGrowthFactor(s, year, 'income', factor, incomeFactor) * share;
+      // An employment stream stops at its owner's death; the others go on to the survivor.
+      if (s.kind === 'wages') {
+        if (b ? deadB : deadA) continue;
+        earned.push(listItem('stream:' + i, 'incomeSources', s, i, amount));
+      } else other.push(listItem('stream:' + i, 'incomeSources', s, i, amount));
     }
     const lumps = inputs.oneTimeIncome;
     for (let i = 0; i < lumps.length; i++) {
@@ -95,6 +117,9 @@ import { cppAndOasIncome } from './year-stages.js';
       if (Math.round(o.age) !== age) continue;
       other.push(listItem('lump:' + i, 'oneTimeIncome', o, i, o.amount * (o.flat ? 1 : factor)));
     }
+    // The EI benefits (the row carries them per partner, only in a year that pays them; in row.wages).
+    if (row.unemploymentBenefitA > 0) other.push({ key: 'unemploymentA', label: 'EI benefits' + who('A'), value: row.unemploymentBenefitA });
+    if (row.unemploymentBenefitB > 0) other.push({ key: 'unemploymentB', label: 'EI benefits' + who('B'), value: row.unemploymentBenefitB });
     // PR 6: the loans' schedules as the run built them (a loan re-priced at its start carries the run's ratio on the row), and
     // the cash a loan starting this year brought in, one Other inflows item per loan.
     const loanRows = inputs.loans,
@@ -106,6 +131,11 @@ import { cppAndOasIncome } from './year-stages.js';
         const l = schedules[i];
         if (l.startYear === year && l.borrowed > 0) other.push({ key: 'borrowed:' + i, label: 'Borrowed', sub: itemLabel('loans', loanRows[i], i), value: l.borrowed, list: 'loans' });
       }
+    // A sold asset's net proceeds (the sale's value less what went straight to its named loan), one Other inflows item per row
+    // sold; the gain is inside the row's wages, so the pair's figure holds.
+    const assets = Array.isArray(inputs.otherAssets) && inputs.otherAssets.length > 0 ? inputs.otherAssets : null;
+    if (assets !== null && row.assetSales !== undefined)
+      for (const s of row.assetSales) other.push(assetItem('assetSale:' + s.i, assets[s.i], s.i, 'sale', s.value - s.paid));
     // The pair has one row figure (spec 3.4): the rest goes to Other inflows; an excess drops both splits into one item.
     let earnedItems = earned,
       otherItems = other;
@@ -184,6 +214,21 @@ import { cppAndOasIncome } from './year-stages.js';
     inputs.lumpExpenses.forEach((e, i) => {
       if (lumpExpenseHits(e, age)) extra.push(listItem('lumpExp:' + i, 'lumpExpenses', e, i, e.amount * itemGrowthFactor(e, year, 'expense', factor, incomeFactor)));
     });
+    // Each asset row's carrying cost and purchase, and the underwater remainder of a sale's named loan.
+    if (assets !== null) {
+      for (let i = 0; i < assets.length; i++) {
+        const a = assets[i],
+          carry = assetCarry(a, inputs.ageA, year, factor, year === 0 && share !== 1 ? planStartMonthOf(inputs) : 1) * share;
+        if (carry > 0) extra.push(assetItem('assetCarry:' + i, a, i, 'carrying cost', carry));
+        if (!a.owned && year === assetBuyYear(a, inputs.ageA)) {
+          const price = assetValue(a, inputs.ageA, year, factor, planYearShare(inputs, 0));
+          if (price > 0) extra.push(assetItem('assetBuy:' + i, a, i, 'purchase', price));
+        }
+      }
+      if (row.assetSales !== undefined)
+        for (const s of row.assetSales)
+          if (s.rest > 0) extra.push(assetItem('loanPayoff:' + s.i, assets[s.i], s.i, 'loan payoff', s.rest));
+    }
     const extraItems = reconcile('extra', 'Extra & one-time', extra, row.extraExpense + row.lumpExpense, issues);
     const employerShown = row.employerContrib >= 1;
     const saved = [

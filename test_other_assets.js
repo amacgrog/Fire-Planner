@@ -5,7 +5,7 @@
 // follows, the link survives a reload), retyped to a card (the link goes), a removed loan (the link follows; Undo restores both
 // lists), the CSV (73 columns with an asset, 67 without), the print report, the chart subtitle and the net-worth caption, the
 // Sankey of the sale year, the buy and sell month selects (carry by month, the report line, Undo, the row header, hidden for an owned row),
-// a 390x844 layout with two rows open and both month selects shown; Canada has no group, no column and the old caption.
+// a 390x844 layout with two rows open and both month selects shown; Canada has the same list: an owned cottage reaches the rows, the table column and the caption.
 //   npm run build && node test_other_assets.js
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -382,9 +382,21 @@ async function canada(browser) {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(dist('Planner_Canada.html'));
   await page.waitForFunction(() => typeof window.__test_flushRender === 'function' && window.fireProjectionRows?.length > 0);
-  check((await page.locator('#otherAssetsGroup').count()) === 0, 'Canada has no Other assets group');
-  check(await page.evaluate(() => document.querySelector('th[data-col="otherAssets"]').hidden), 'the table column stays hidden');
-  check((await page.textContent('#retireNWSub')).trim() === 'Includes home equity', 'the caption stays: Includes home equity');
+  check(await page.evaluate(() => document.querySelector('th[data-col="otherAssets"]').hidden), 'the table column is hidden without an asset');
+  check((await page.textContent('#retireNWSub')).trim() === 'Includes home equity', 'the caption without an asset');
+  await page.evaluate(() => { document.getElementById('otherAssetsGroup').open = true; });
+  await page.click('[data-dyn-add="otherAssets"]');
+  await page.check('#asset0Owned');
+  for (const [id, v] of [['asset0Price', '400000'], ['asset0Paid', '250000']]) {
+    await page.fill('#' + id, v);
+    await page.dispatchEvent('#' + id, 'change');
+  }
+  await page.evaluate(() => window.__test_flushRender());
+  check(await page.evaluate(() => window.fireProjectionRows[0].otherAssets === 400000), 'the cottage is in the rows at its price');
+  check(!(await page.evaluate(() => document.querySelector('th[data-col="otherAssets"]').hidden)), 'the table column shows');
+  check((await page.textContent('#retireNWSub')).trim() === 'Includes home equity and other assets', 'the caption names other assets');
+  await page.setViewportSize({ width: 390, height: 844 });
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'no sideways scroll at 390 px');
   check(errors.length === 0, 'no page errors: ' + errors.join(' | '));
   await page.close();
 }

@@ -59,8 +59,8 @@ keep separate data; use scenario export and import to move a plan between copies
   stays the start of the buy year's). The mortgage hints name the payoff month and year ("Paid off Oct 2049 (age 57)",
   "Mortgage starts Jul 2031 (age 40); paid off Jun 2061 (age 70)").
 - Pre- and post-retirement healthcare premiums, optional long-term-care costs, and medical inflation above CPI.
-- US: an Other assets list (property or vehicles): each owned now or bought at a Partner A age, with growth above inflation, depreciation and a yearly carrying cost, and then sold at an age or kept, each in a month you can pick. A property's gain over what was paid is a long-term capital gain on the owner's return in the sale year (a vehicle's sale is not taxed). The purchase is paid in cash or with a loan from Other loans (the loan then starts and ends with the asset). The value counts in net assets and the end value, apart from your investments, and shows in the table, the CSV, the print report, and the Sankey and cash-flow charts. A plan with no asset is unchanged.
-- Optional start and end months on income streams (both planners) and US income changes (V224 / V106): "Start month" and "End
+- An Other assets list (property or vehicles): each owned now or bought at a Partner A age, with growth above inflation, depreciation and a yearly carrying cost, and then sold at an age or kept, each in a month you can pick. A property's gain over what was paid is a long-term capital gain on the owner's return in the sale year (a vehicle's sale is not taxed). The purchase is paid in cash or with a loan from Other loans (the loan then starts and ends with the asset). In the Canada planner half of the gain is income, a spouse who inherits keeps the original cost, and a property still held at the last death is taxed in the after-tax estate. The value counts in net assets and the end value, apart from your investments, and shows in the table, the CSV, the print report, and the Sankey and cash-flow charts. A plan with no asset is unchanged.
+- Optional start and end months on income streams (both planners) and income changes (V224 / V106): "Start month" and "End
   month" refine the start and end ages, so a side income can run April to October or a raise start in September. Blank is the whole
   year. The months move pay and income only: an income change's employer health plan, Medicare and IRMAA appeal still follow whole ages
   (an Unemployed change starting in December drops the employer plan for that whole year), and unemployment benefits are paid from the
@@ -259,13 +259,13 @@ keep separate data; use scenario export and import to move a plan between copies
   IRA, taxed pro rata on that partner's whole traditional IRA and its after-tax basis (Form 8606).
 - Roth access rules (basis, five-year conversions, earnings), the 10% early-withdrawal penalty per account,
   Rule of 55 and 72(t) payments, and required minimum distributions.
-- Withdrawal timing, when money leaves the account (Market assumptions): "Through the year" (the default: each dollar spent misses
+- Withdrawal timing, when money leaves the account (Market assumptions; the Canada planner's default is "End of year"): "Through the year" (the US default: each dollar spent misses
   half a year of its account's return and each dollar saved or contributed earns it, within 0.05% of a monthly engine over 30
   years), "End of year" (the older convention: withdrawals come out after a full year of growth) or "Start of year" (a full year). Each bond bucket
   is priced at the bond return. The part of an RMD (or of an inherited IRA's scheduled draw) that pays for the year's spending is
   timed like any other withdrawal; the part reinvested, Roth conversions and one-time amounts are not, and the timing never
   changes the year's tax. When a withdrawal empties an account, the growth it missed comes out of the next account with money.
-- Income changes (US): an age-based list of changes to a partner's pay (a raise, a pay cut, unpaid leave) or an "Unemployed" row with a weekly
+- Income changes: an age-based list of changes to a partner's pay (a raise, a pay cut, unpaid leave) or an "Unemployed" row with a weekly
   benefit and weeks (up to the row's end month), paid from its start as ordinary income. Unemployed years drop the payroll premium and the job's employer
   health plan, so the marketplace (or Medicare from 65) applies unless an income stream's plan or the other partner's employer plan
   covers them; a self-employed partner can tick Unemployed too (profit stops; the benefit is whatever is entered, default 0). Where two overlap, the later start wins.
@@ -363,7 +363,10 @@ keep separate data; use scenario export and import to move a plan between copies
 - Federal tax and all 10 provinces (see `docs/province-tax-rules.md`), including the federal and provincial
   credits, the Ontario Health Premium and Quebec's abatement and health contributions.
 - RRSP, TFSA and FHSA accounts with contribution room, RRIF minimums from 71, and CPP or QPP and EI while working.
-- CPP (start 60–70) and OAS (start 65–70), with the OAS recovery tax.
+- CPP (start 60–70) and OAS (start 65–70), with the OAS recovery tax. Each amount is entered as paid at the start age, or as the
+  amount at 65, which the planner moves to the start age (V151).
+- Income streams by owner and kind (employment, or not from work), one-time income by tax treatment (tax-free, pay, ordinary income
+  or a capital gain), income changes with EI benefits, and other assets such as a cottage (V151).
 - Income-tested benefits: GIS and the Allowance, the Canada Child Benefit, the Groceries and Essentials Benefit,
   and provincial benefit programs (see `docs/benefits-rules.md`).
 - Pension income splitting between partners, solved for the lowest combined tax.
