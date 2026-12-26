@@ -120,6 +120,8 @@ import { cppAndOasIncome } from './cpp-oas.js';
     // The EI benefits (the row carries them per partner, only in a year that pays them; in row.wages).
     if (row.unemploymentBenefitA > 0) other.push({ key: 'unemploymentA', label: 'EI benefits' + who('A'), value: row.unemploymentBenefitA });
     if (row.unemploymentBenefitB > 0) other.push({ key: 'unemploymentB', label: 'EI benefits' + who('B'), value: row.unemploymentBenefitB });
+    // An RESP's payments in the study years (in row.wages).
+    if (row.respPaid > 0) other.push({ key: 'resp', label: 'RESP payments (studies)', value: row.respPaid });
     // PR 6: the loans' schedules as the run built them (a loan re-priced at its start carries the run's ratio on the row), and
     // the cash a loan starting this year brought in, one Other inflows item per loan.
     const loanRows = inputs.loans,
@@ -214,6 +216,7 @@ import { cppAndOasIncome } from './cpp-oas.js';
     inputs.lumpExpenses.forEach((e, i) => {
       if (lumpExpenseHits(e, age)) extra.push(listItem('lumpExp:' + i, 'lumpExpenses', e, i, e.amount * itemGrowthFactor(e, year, 'expense', factor, incomeFactor)));
     });
+    if (row.respContrib > 0) extra.push({ key: 'respContrib', label: 'RESP contributions', value: row.respContrib });
     // Each asset row's carrying cost and purchase, and the underwater remainder of a sale's named loan.
     if (assets !== null) {
       for (let i = 0; i < assets.length; i++) {

@@ -3,7 +3,7 @@
 import { clampBenefitCutPct } from './benefit-cut.js';
 import { defaults } from './defaults.js';
 import { FIELDS } from './fields.js';
-import { normalizeCaLumps, normalizeCaStreams } from './list-rules.js';
+import { normalizeCaChildren, normalizeCaLumps, normalizeCaStreams } from './list-rules.js';
 import { normalizeIncomeChanges, normalizeOtherAssets } from '../../../shared/core/inputs/life-event-lists.js';
 import { normalizeGoals } from '../../../shared/core/inputs/guidance-scope.js';
 import { normalizeLists } from '../../../shared/core/inputs/lists.js';
@@ -63,6 +63,7 @@ import { wholeAge } from '../../../shared/core/inputs/clamps.js';
     normalizeLists(s, raw);
     normalizeCaStreams(s, raw);
     normalizeCaLumps(s, raw);
+    normalizeCaChildren(s, raw);
     normalizeIncomeChanges(s, raw, 45);
     normalizeOtherAssets(s, raw);
     prunePlanStartKeys(s, CANADA_PLAN_START_KEYS);

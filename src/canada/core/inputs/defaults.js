@@ -34,6 +34,9 @@
     rrspRoomB: 0,
     rrspCatchUpA: 0,
     rrspCatchUpB: 0,
+    // The share of a partner's own RRSP contributions paid into the other's account (a spousal RRSP).
+    spousalPctA: 0,
+    spousalPctB: 0,
     tfsaRoomA: 0,
     tfsaRoomB: 0,
     tfsaCatchUpA: 0,

@@ -4,6 +4,8 @@ import { BEN, benefitsFor } from '../benefits/benefits.js';
 import { investmentIncomeCA, OAS_RECOVERY } from '../tax/rules.js';
 import { AMT_OUT, AMT_PROVINCE_RATE, amtCarryAt, amtSettle } from '../tax/amt.js';
 import { RRSP_LAST_AGE, openingRegistered, openingShareA, shareAfter } from '../accounts/partner-accounts.js';
+import { newRespRun, respYear } from '../accounts/resp.js';
+import { newSpousalRun, settleSpousal, spousalYearTop } from '../accounts/spousal.js';
 import { growLocked, lockedDrawShare, lockedHeld, lockedYearTop, newLockedRun, settleLocked, timeLocked } from '../accounts/locked-in.js';
 import { payrollTax, taxFor } from '../tax/tax.js';
 import { growBalances, withdrawRequiredDistributions, applyWithdrawalTimingCA } from './balances.js';
@@ -81,6 +83,9 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       amtLotsB = [];
     // Locked-in accounts (locked-in.js): each partner's own balance beside the pool, or null without any.
     const locked = newLockedRun(inputs);
+    // The children's education savings (resp.js) and the spousal RRSP contributions (spousal.js), or null without any.
+    const resp = newRespRun(inputs),
+      spousal = newSpousalRun(inputs);
     let fhsaUsedA = 0,
       fhsaUsedB = 0;
     const schedule = mortgageSchedule(ctx),
@@ -284,7 +289,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         matchA = workingA && age <= RRSP_LAST_AGE ? wageA * pct(inputs.matchA) : 0,
         matchB = workingB && ageB <= RRSP_LAST_AGE ? wageB * pct(inputs.matchB) : 0,
         employerMatch = matchA + matchB;
-      const { extraIncome, streams, lumps, oneTimeAmount, extraExpense, lumpExpense, extraExpenseFull } = listAmountsForYear(ctx, {
+      const { extraIncome, streams, lumps, oneTimeAmount, extraExpense, lumpExpense: lumpExpenseList, extraExpenseFull } = listAmountsForYear(ctx, {
         age, ageB, year, factor, incomeFactor, single: singlePerson, deadA, deadB, assets: assetRun, share, startMonth: stub ? startMonth : 0, timingF, rollover: true,
       });
       // This year's taxable one-time income (LUMP_OUT and STREAM_OUT are scratch objects: read here). Half of a capital gain is
@@ -314,6 +319,12 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         wageA + wageB + extraIncome - healthPremiumA - healthPremiumB;
       if (lumpYear) wages += lumpFlow;
       if (eiA + eiB > 0) wages += eiA + eiB;
+      // An RESP: the contributions are spending that sizes no reserve, as a one-time expense; the payments are the student's income, so no tax here.
+      if (resp !== null) {
+        respYear(resp, ctx.taxYear + year, stockReturn, share);
+        wages += resp.paid;
+      }
+      const lumpExpense = resp === null ? lumpExpenseList : lumpExpenseList + resp.contrib;
       // Months PR 1 ("Decisions"): a stub year contributes its share of what the whole year's pay contributes.
       let { rrspContribA, rrspContribB, fhsaContribA, fhsaContribB, fhsaContrib, tfsaContribA, tfsaContribB, traditionalContrib, rothContrib } =
         retirementContributions(ctx, { wageA: wageFullA, wageB: wageFullB, year, limitFactor, futureBuy, fhsaUsedA, fhsaUsedB, room, matchA: matchA / share, matchB: matchB / share, moreEarnedA: earnMoreA + selfA, moreEarnedB: earnMoreB + selfB, age, ageB, factor, share });
@@ -463,6 +474,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         gainHalfA: lumps.gainA * 0.5,
         gainHalfB: lumps.gainB * 0.5,
       });
+      if (spousal !== null) spousalYearTop(spousal, inputs, profile, { rrspContribA, rrspContribB, age, ageB });
       let meltdownAmount = 0,
         meltA = 0, // (slot A: the survivor's after a death)
         meltB = 0;
@@ -480,6 +492,9 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         else {
           meltA = solveMeltdown(ctx, profile.otherA, traditionalBeforeRmd * rrspShareA * left - rrifA, year, meltTarget);
           meltB = solveMeltdown(ctx, profile.otherB, traditionalBeforeRmd * (1 - rrspShareA) * left - rrifB, year, meltTarget);
+          // A partner's meltdown waits while it would be taxed to the spouse who paid into the plan.
+          if (profile.attrToA > 0) meltB = 0;
+          if (profile.attrToB > 0) meltA = 0;
           profile.meltA = meltA;
           profile.meltB = meltB;
         }
@@ -578,6 +593,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       // expense) before anything is drawn. The guardrail and first-withdrawal records read the flow before it (a loan is not a
       // yearly draw).
       const flow = loanCash > 0 ? flowOwn + loanCash : flowOwn;
+      let attributed = 0; // draws taxed to the partner who contributed (a spousal RRSP)
       growBalances(ctx, bal, { stockReturn, bondReturn, hysa: hysaY, homeGrowth: homeGrowthYear, inv });
       if (locked !== null) growLocked(locked, stockReturn);
       // Each partner's RRIF minimum and meltdown leave their own RRSP; the meltdown goes to the same partner's TFSA while they have room.
@@ -679,6 +695,8 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         }
         cfCashTopUp += bankOvershoot(wd);
         if (locked !== null) rrspShareA = settleLocked(locked, couple, rrspShareA, poolBefore);
+        // (the meltdown is 0 for a partner whose draws can be taxed to the other)
+        if (spousal !== null && couple) attributed = settleSpousal(spousal, (wd.traditionalGross - meltdownAmount) * profile.tradShareA, (wd.traditionalGross - meltdownAmount) * (1 - profile.tradShareA));
         if (wd.need > 1 && !depletedAge) depletedAge = age;
         if (wd.homeDrawn > 1 && homeDrawAge === null) homeDrawAge = age;
         totalTax = cppTax + taxFor(ctx, profile, wd.taxableGainGross, wd.traditionalGross);
@@ -691,7 +709,8 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         bal.fhsa += fhsaContrib;
       }
       if (couple) {
-        if (traditionalContrib + employerMatch > 0) rrspShareA = shareAfter(rrspShareA, bal.traditional + bal.bondTraditional - traditionalContrib - employerMatch, rrspContribA + matchA, rrspContribB + matchB);
+        const toSpouse = spousal === null ? 0 : spousal.toBNow - spousal.toANow; // (net, from A's account to B's)
+        if (traditionalContrib + employerMatch > 0) rrspShareA = shareAfter(rrspShareA, bal.traditional + bal.bondTraditional - traditionalContrib - employerMatch, rrspContribA + matchA - toSpouse, rrspContribB + matchB + toSpouse);
         if (rothContrib > 0) tfsaShareA = shareAfter(tfsaShareA, bal.roth + bal.bondRoth - rothContrib, tfsaContribA, tfsaContribB);
       }
       // A TFSA withdrawal opens the same room again next year (all of it the survivor's after a death).
@@ -746,7 +765,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
           const from = stub ? startMonth : 1,
             timedA = bA ? basePayTimed(inputs, 'A', age, from, timingF) * incomeFactor : wageA * timingF,
             timedB = bB ? basePayTimed(inputs, 'B', ageB, from, timingF) * incomeFactor : wageB * timingF,
-            rest = extraIncome - stMonthCash + cppCashA + cppCashB + oasCashA + oasCashB + pensionCash + eiA + eiB + lumpFlow + loanCash,
+            rest = extraIncome - stMonthCash + cppCashA + cppCashB + oasCashA + oasCashB + pensionCash + eiA + eiB + lumpFlow + loanCash + (resp === null ? 0 : resp.paid),
             all = wageA + wageB + stMonthCash + rest;
           if (bA && wageA > 0) fA = timedA / wageA;
           if (bB && wageB > 0) fB = timedB / wageB;
@@ -880,6 +899,17 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         row.lifPaid = lifMin + locked.taken;
         row.lifMinimum = lifMin;
         if (locked.freedA + locked.freedB > 0) row.unlocked = locked.freedA + locked.freedB;
+      }
+      // The RESPs: the balance (the children's: in no total), the contributions (in lumpExpense), the grants and the payments (in wages).
+      if (resp !== null) {
+        row.resp = resp.held;
+        row.respContrib = resp.contrib;
+        row.respGrant = resp.grant;
+        row.respPaid = resp.paid;
+      }
+      if (spousal !== null) {
+        row.spousalContrib = spousal.toBNow + spousal.toANow;
+        if (attributed > 0) row.spousalAttributed = attributed;
       }
       if (amtAddA + amtAddB > 0) row.amt = (amtAddA + amtAddB) * (inputs.province === 'qc' ? 0.835 : 1 + AMT_PROVINCE_RATE[inputs.province]);
       if (amtUsedA + amtUsedB > 0) row.amtCredit = (amtUsedA + amtUsedB) * (inputs.province === 'qc' ? 0.835 : 1 + AMT_PROVINCE_RATE[inputs.province]);

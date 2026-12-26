@@ -50,5 +50,8 @@
   // for a profile built without the share).
   export function extraDrawA(profile, traditionalExtra) {
     if (profile.tradShareA === undefined) return traditionalExtra / 2;
-    return profile.meltA + (traditionalExtra - profile.meltA - profile.meltB) * profile.tradShareA;
+    const a = profile.meltA + (traditionalExtra - profile.meltA - profile.meltB) * profile.tradShareA;
+    if (!(profile.attrToA > 0 || profile.attrToB > 0)) return a;
+    // A spousal RRSP's recent contributions: the other partner's draws up to them are the contributor's income (spousal.js).
+    return a + Math.min(profile.attrToA, Math.max(0, traditionalExtra - a)) - Math.min(profile.attrToB, Math.max(0, a));
   }
