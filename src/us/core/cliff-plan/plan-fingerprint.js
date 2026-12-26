@@ -79,10 +79,10 @@ function fingerprintBody(inputs, history) {
     out.heirsEnabled = true;
     out.heirsTaxPct = heirsTaxPct;
   }
-  // The pension that goes on to a survivor counts only away from 0 and for a couple with survivor modeling (the engine reads it only then).
+  // The pension that goes on to a survivor counts only away from 0, for a couple with survivor modeling, and for the partner who dies (the engine reads no other).
   if (!rest.singlePerson && rest.survivorEnabled) {
-    if (pensionSurvivorPctA > 0) out.pensionSurvivorPctA = pensionSurvivorPctA;
-    if (pensionSurvivorPctB > 0) out.pensionSurvivorPctB = pensionSurvivorPctB;
+    if (pensionSurvivorPctA > 0 && rest.survivorPartner === 'A') out.pensionSurvivorPctA = pensionSurvivorPctA;
+    if (pensionSurvivorPctB > 0 && rest.survivorPartner === 'B') out.pensionSurvivorPctB = pensionSurvivorPctB;
   }
   // historyPlanFingerprint only: the start-age switch counts (D27), appended last.
   if (history && ssLateStartEnabled !== undefined) out.ssLateStartEnabled = ssLateStartEnabled;

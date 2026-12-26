@@ -29,6 +29,17 @@
     const pension = pensionA + pensionB;
     return { pensionA, pensionB, pension };
   }
+  // The part of one partner's whole-year pension `full` already being paid before a plan that starts during the year (a start age below
+  // the current age): the return counts that part for the whole year. A late partner's part goes by the late partner's own start age.
+  export function pensionPaidBefore(ctx, p, full, age, ageB, factor, isSurvivorPeriod, deceasedIsA) {
+    const inputs = ctx.inputs,
+      paidA = inputs.pensionStartAgeA < inputs.ageA,
+      paidB = inputs.pensionStartAgeB < inputs.ageB,
+      a = p === 'A',
+      goesOn = isSurvivorPeriod && !!deceasedIsA !== a ? continuedPension(ctx, a ? 'B' : 'A', a ? ageB : age, factor) : 0;
+    if (goesOn === 0) return (a ? paidA : paidB) ? full : 0;
+    return ((a ? paidA : paidB) ? full - goesOn : 0) + ((a ? paidB : paidA) ? goesOn : 0);
+  }
   // The same household pension as pensionIncome, returned as the sum with positional arguments (no result object): the bond
   // reserve's net sizing reads it for each year of its window (src/<country>/core/withdrawals/reserve-size.js).
   export function pensionTotal(ctx, age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA) {
@@ -37,6 +48,7 @@
   // The printed report's row for a pension that goes on after the modeled death: the late partner's only, [] at 0.
   export function continuedPensionRows(s) {
     const late = s.survivorPartner,
-      share = s['pensionSurvivorPct' + late];
-    return !s.singlePerson && s.survivorEnabled && share > 0 ? [[`Partner ${late}'s pension after their death`, `${share}% goes on to Partner ${late === 'A' ? 'B' : 'A'}`]] : [];
+      share = s['pensionSurvivorPct' + late],
+      paid = ownPension(s, late, Infinity, false, 1);
+    return !s.singlePerson && s.survivorEnabled && share > 0 && paid > 0 ? [[`Partner ${late}'s pension after their death`, `${share}% goes on to Partner ${late === 'A' ? 'B' : 'A'}`]] : [];
   }

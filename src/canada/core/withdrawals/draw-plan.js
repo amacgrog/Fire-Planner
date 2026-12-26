@@ -29,7 +29,8 @@ import { fnv1a32 } from '../../../shared/core/format/hash.js';
     if (benefitCutPct) Object.assign(rest, { benefitCutPct, benefitCutYear });
     if (fedRateChangePct) Object.assign(rest, { fedRateChangePct, fedRateChangeYear });
     if (inputs.singlePerson && cppWidowed) Object.assign(rest, { cppWidowed, cppLateSpouseMonthly });
-    if (!inputs.singlePerson && inputs.survivorEnabled && (pensionSurvivorPctA || pensionSurvivorPctB)) Object.assign(rest, { pensionSurvivorPctA, pensionSurvivorPctB });
+    const goesOn = inputs.survivorPartner === 'A' ? pensionSurvivorPctA : pensionSurvivorPctB;
+    if (!inputs.singlePerson && inputs.survivorEnabled && goesOn) Object.assign(rest, { pensionGoesOnPct: goesOn });
     const sorted = (k, v) =>
       v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).filter((x) => x !== 'name').sort().map((x) => [x, v[x]])) : v;
     return String(fnv1a32(JSON.stringify(rest, sorted)));

@@ -8,7 +8,7 @@ const isUS = inject('country') === 'us';
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(isUS ? 26 : 25);
+  expect(c.total).toBe(isUS ? 32 : 31);
 });
 const COUPLE = {
   singlePerson: false, ageA: 66, ageB: 64, retireAgeA: 66, retireAgeB: 64, lifeExpectancyA: 75, lifeExpectancyB: 75, inflation: 0, spending: 40000, taxable: 900000,
@@ -56,6 +56,30 @@ it('it is taxed as the survivor: the same plan mirrored gives the same rows', as
   }
 });
 
+it('a plan start month: the return goes by the late partner\'s own start age, not the survivor\'s', async () => {
+  // July, Partner A (70) dies in the first year; 60% of A's 60,000 goes on to B, who has no pension.
+  const row = async (patch) => {
+    const w = await world();
+    await w.setState({ ...COUPLE, ageA: 70, retireAgeA: 70, ageB: 62, retireAgeB: 62, taxable: 0, cash: 0, pensionCoverage: 'a', pensionYearlyA: 60000, pensionStartAgeA: 65, pensionSurvivorPctA: 60, survivorDeathAge: 70, planStartMonth: 7, ...patch });
+    return (await engine(w)).simulateRaw().rows[0];
+  };
+  const late = await row({ pensionStartAgeB: 67 }),
+    early = await row({ pensionStartAgeB: 60 });
+  c.expect(late.pension).toBe(18000);
+  c.expect(late.grossIncome).toBe(early.grossIncome);
+  c.expect(late.tax).toBe(early.tax);
+  // A pension of A's that starts with the plan was not paid from January.
+  c.expect((await row({ pensionStartAgeB: 60, pensionStartAgeA: 70 })).tax < late.tax).toBe(true);
+});
+
+it('the report names it only when there is a pension to go on', async () => {
+  const w = await world();
+  const { continuedPensionRows } = await w.load('shared/core/income/pension-income.js');
+  const on = await w.setState({ ...COUPLE, pensionSurvivorPctA: 60 });
+  c.expect(continuedPensionRows(on)).toStrictEqual([["Partner A's pension after their death", '60% goes on to Partner B']]);
+  c.expect(continuedPensionRows({ ...on, pensionCoverage: 'none' })).toStrictEqual([]);
+});
+
 it('the reserve sees it, the Monte Carlo paths do not, and a stored plan keeps its fingerprint at 0', async () => {
   const w = await world();
   const s = await w.setState({ ...COUPLE });
@@ -67,6 +91,6 @@ it('the reserve sees it, the Monte Carlo paths do not, and a stored plan keeps i
   c.expect(monteCarloSeed(2026, 500, on)).toBe(monteCarloSeed(2026, 500, s));
   const { pensionSurvivorPctA, pensionSurvivorPctB, ...before } = s;
   const fp = isUS ? (await w.load('us/core/cliff-plan/plan-fingerprint.js')).planFingerprintJson : (await w.load('canada/core/withdrawals/draw-plan.js')).drawPlanFingerprint;
-  c.expect(fp(before) === fp(s) && fp(s) !== fp(on)).toBe(true);
+  c.expect(fp(before) === fp(s) && fp(s) !== fp(on) && fp({ ...s, pensionSurvivorPctB: 60 }) === fp(s)).toBe(true);
   if (isUS) c.expect((await w.load('us/core/cliff-plan/plan-fingerprint.js')).historyPlanFingerprint(on) === (await w.load('us/core/cliff-plan/plan-fingerprint.js')).historyPlanFingerprint(s)).toBe(false);
 });

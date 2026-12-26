@@ -7,7 +7,7 @@ import { RRSP_LAST_AGE, openingRegistered, openingShareA, shareAfter } from '../
 import { payrollTax, taxFor } from '../tax/tax.js';
 import { growBalances, withdrawRequiredDistributions, applyWithdrawalTimingCA } from './balances.js';
 import { housingForYear, requiredDistributions, retirementContributions, buildTaxProfile, healthcareCost } from '../income/year-stages.js';
-import { cppAndOasIncome, isWidowed, widowedCppYearly } from '../income/cpp-oas.js';
+import { benefitPrices, cppAndOasIncome, isWidowed, widowedCppYearly } from '../income/cpp-oas.js';
 import { listAmountsForYear } from '../../../shared/core/income/streams-and-lumps.js';
 import { activeIncomeChange, basePayMonths, basePayTimed, incomeChangeBoundary, unemploymentBenefitAt } from '../../../shared/core/income/income-changes.js';
 import { newAssetRun, assetYearTop, heldAssetGains } from '../../../shared/core/income/other-assets.js';
@@ -24,7 +24,7 @@ import { planBondLadder, placeHeldReserve, placeOwnedReserve, ownedBonds, rotate
 import { withdrawBucket } from '../../../shared/core/withdrawals/bucket-order.js';
 import { loanPaymentForYear, baseSpendingNominal, futureHomePurchase, loanSchedules, loanSchedule, loanHorizon, mortgageSchedule, mortgageResultAges } from '../../../shared/core/income/spending-and-loans.js';
 import { guardrailSpendingMultiplier, newGuardrails, recordGuardrailWithdrawal } from '../../../shared/core/projection/guardrails.js';
-import { pensionIncome } from '../../../shared/core/income/pension-income.js';
+import { pensionIncome, pensionPaidBefore } from '../../../shared/core/income/pension-income.js';
 import { sweepExcessCash, takeHomeEquity } from '../../../shared/core/withdrawals/draws.js';
 import { bondSizingNet, getBondCapPct, getBondDrawdownPct, getBondGlideYears, getBondYears, medicalGrowth, homeGrowthForYear } from '../../../shared/core/projection/year-factors.js';
 import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.js';
@@ -335,12 +335,12 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         cppColB = stub && !singlePerson && inputs.cppStartAgeB < inputs.ageB,
         oasColA = stub && inputs.oasStartAgeA < inputs.ageA,
         oasColB = stub && !singlePerson && inputs.oasStartAgeB < inputs.ageB,
-        pensionColA = stub && inputs.pensionStartAgeA < inputs.ageA,
-        pensionColB = stub && !singlePerson && inputs.pensionStartAgeB < inputs.ageB;
-      const pensionA = stub && !pensionColA ? pensionFullA * share : pensionFullA,
-        pensionB = stub && !pensionColB ? pensionFullB * share : pensionFullB;
+        pensionPreA = stub ? pensionPaidBefore(ctx, 'A', pensionFullA, age, ageB, factor, isSurvivorPeriod, deceasedIsA) : 0,
+        pensionPreB = stub && !singlePerson ? pensionPaidBefore(ctx, 'B', pensionFullB, age, ageB, factor, isSurvivorPeriod, deceasedIsA) : 0;
+      const pensionA = stub ? pensionPreA + (pensionFullA - pensionPreA) * share : pensionFullA,
+        pensionB = stub ? pensionPreB + (pensionFullB - pensionPreB) * share : pensionFullB;
       // A widowed person's survivor's pension was paid before the start too, though their own may start with the plan.
-      const cppBeforeA = stub && !cppColA && isWidowed(inputs) ? widowedCppYearly(inputs, age, false) * factor : 0;
+      const cppBeforeA = stub && !cppColA && isWidowed(inputs) ? widowedCppYearly(inputs, age, false) * benefitPrices(ctx, year, factor) : 0;
       const cppA = stub && !cppColA ? cppFullA * share + cppBeforeA * (1 - share) : cppFullA,
         cppB = stub && !cppColB ? cppFullB * share : cppFullB,
         oasGrossA = stub && !oasColA ? oasFullA * share : oasFullA,
@@ -402,7 +402,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         preTax = preStartTaxPaid(ctx, {
           year, share, age, ageB, singlePerson, isSurvivorPeriod, deceasedIsA, deceasedIsB, deadA, deadB,
           cppA: cppColA ? cppA : cppBeforeA, cppB: cppColB ? cppB : 0, oasA: oasColA ? oasGrossA : 0, oasB: oasColB ? oasGrossB : 0,
-          pensionA: pensionColA ? pensionA : 0, pensionB: pensionColB ? pensionB : 0, heldWagesA, heldWagesB,
+          pensionA: pensionPreA, pensionB: pensionPreB, heldWagesA, heldWagesB,
         });
       }
       preWageA += earnMoreA;

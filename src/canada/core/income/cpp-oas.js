@@ -82,15 +82,19 @@ import { BENEFIT_RULES } from '../benefits/benefit-rules.js';
       restored = cutBy * Math.max(0, 1 - cppStartFactor(startAge));
     return paid + (pension + restored + (age >= 65 ? 0 : CPP_SURVIVOR.flat)) * 12;
   }
+  // The price factor of the CPP and OAS in a year: the benefit cut's (benefitCutPct) from January of its year.
+  export function benefitPrices(ctx, year, prices) {
+    const { benefitCutPct: cut, benefitCutYear } = ctx.inputs;
+    return cut > 0 && ctx.taxYear + year >= benefitCutYear ? (prices * (100 - cut)) / 100 : prices;
+  }
   // CPP and OAS (gross, before the OAS recovery tax that personTaxCA charges) for the year: each partner's own
   // benefit once they reach their start age, inflated by `factor`. In the
   // survivor period the survivor has their own CPP with the CPP survivor's pension (survivorCppYearly) and their OWN OAS (never
   // inherited; 7N N9). A single person who is already widowed has the survivor's pension from the first year (widowedCppYearly).
-  // `year` is the projection year: the benefit-cut what-if (benefitCutPct) scales both benefits from January of benefitCutYear on.
+  // `year` is the projection year: the benefit-cut what-if (benefitCutPct, benefitPrices) scales both benefits from January of benefitCutYear on.
   export function cppAndOasIncome(ctx, { age, ageB, singlePerson, factor: prices, isSurvivorPeriod, deceasedIsA, year }) {
     const inputs = ctx.inputs,
-      cut = inputs.benefitCutPct,
-      factor = cut > 0 && ctx.taxYear + year >= inputs.benefitCutYear ? (prices * (100 - cut)) / 100 : prices;
+      factor = benefitPrices(ctx, year, prices);
     let cppA = (isWidowed(inputs) ? widowedCppYearly(inputs, age) : age >= inputs.cppStartAgeA ? cppYearly(inputs, 'A') : 0) * factor,
       cppB = singlePerson
         ? 0

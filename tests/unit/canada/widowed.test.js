@@ -7,7 +7,7 @@ import { makeCounter } from '../helpers/count.js';
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(18);
+  expect(c.total).toBe(19);
 });
 const HH = {
   singlePerson: true, ageA: 58, retireAgeA: 58, lifeExpectancyA: 70, spending: 30000, tenure: 'rent', rent: 0, rentGrowth: 0, inflation: 0, returnRate: 0, bondReturn: 0, hysaRate: 0,
@@ -60,6 +60,9 @@ it('a plan start month: what was paid before the start stays on the return', asy
   c.expect(cents(stub[0].ss)).toBe(cents(965.97 * 6));
   const gross = (r) => r.grossIncome;
   c.expect(cents(gross(stub[0]))).toBe(cents(965.97 * 6 + 613.17 * 6));
+  // The benefit cut takes the whole year, the months before the start with it.
+  const cut = await rowsOf({ ageA: 62, retireAgeA: 62, planStartMonth: 7, benefitCutPct: 50, benefitCutYear: 2026 });
+  c.expect(cents(gross(cut[0]))).toBe(cents((965.97 * 6 + 613.17 * 6) / 2));
 });
 
 it('the start-age card counts it, and the guards hold', async () => {
