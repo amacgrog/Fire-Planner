@@ -23,10 +23,12 @@ import { wholeAge } from '../../../shared/core/inputs/clamps.js';
       if (!(old in raw)) continue;
       // Repaired as any stored amount is, before it is split (repairNumbers reads the new keys only).
       const pooled = { [old]: raw[old] };
-      for (const p of repairNumbers(pooled, raw, { [old]: defaults[keyA] + defaults[keyB] })) problems.push({ ...p, key: keyA });
+      const found = repairNumbers(pooled, raw, { [old]: defaults[keyA] + defaults[keyB] });
       s[keyA] = raw.singlePerson ? pooled[old] : pooled[old] / 2;
       s[keyB] = raw.singlePerson ? 0 : pooled[old] / 2;
       delete s[old];
+      // Told per partner, at the amount each one now holds.
+      for (const p of found) for (const key of raw.singlePerson ? [keyA] : [keyA, keyB]) problems.push({ ...p, key, now: s[key] });
     }
   }
 

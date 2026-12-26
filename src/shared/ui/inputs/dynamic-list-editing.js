@@ -75,8 +75,8 @@ import { render } from '#country/ui/seam-render';
             const n = Number(el.value) || 0;
             // `int`: a whole number, to the nearest or, for a range row's age (`intHow`), up for a start and down for an end.
             it[f.key] = f.int ? Math.max(0, wholeAge(n, f.intHow)) : n;
-            // `clampTyped: true` (a spec option): a typed number is held to the field's min / max (the box is rewritten on `change`).
-            if (spec.clampTyped && f.kind === 'num') {
+            // `clampTyped: true` (a spec option) or `clamp: true` (a field's): a typed number is held to the field's min / max (the box is rewritten on `change`).
+            if ((spec.clampTyped || f.clamp) && f.kind === 'num') {
               if (f.min !== undefined && it[f.key] < f.min) it[f.key] = f.min;
               if (f.max !== undefined && it[f.key] > f.max) it[f.key] = f.max;
             }

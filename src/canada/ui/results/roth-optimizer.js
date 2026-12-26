@@ -5,6 +5,7 @@ import { money } from '../../../shared/core/format/numbers.js';
 import { simulateWith } from '../../../shared/core/projection/runs.js';
 import { pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { balanceValue, displayValue } from '../../../shared/core/format/charts.js';
+import { planSetsMeltdown } from '../../core/withdrawals/draw-plan.js';
 import { state } from '../../../shared/core/store.js';
 import { variantContext } from '../../core/projection/store-context.js';
 
@@ -53,7 +54,13 @@ import { variantContext } from '../../core/projection/store-context.js';
         r.depletedAge
           ? `Age ${r.depletedAge}`
           : `Age ${Math.max(state.lifeExpectancyA, state.singlePerson ? 0 : state.lifeExpectancyB)}+`;
-    if (best.bracket === currentBracket) {
+    // An applied plan's own meltdown overrides the bracket in the years it names, so the brackets cannot be told apart.
+    if (planSetsMeltdown(state)) {
+      summaryEl.textContent = 'Your applied plan sets the RRSP meltdown year by year, so the bracket has little or no effect. Clear the plan in the Plan optimizer to compare brackets.';
+      rowsEl.innerHTML = '';
+      return;
+    }
+    if (best.bracket === currentBracket || best.afterTaxEstate <= current.afterTaxEstate) {
       summaryEl.innerHTML = `Your current <b>${currentBracket}%</b> bracket target already left the highest estimated after-tax estate of the targets tried here.`;
     } else {
       const gain = best.afterTaxEstate - current.afterTaxEstate,

@@ -12,7 +12,7 @@ import { movePreview } from '../../../shared/ui/plans/move-preview-snapshot.js';
 import { guidanceHeld } from '../../../shared/ui/results/guidance.js';
 import { variantContext } from '../../core/projection/store-context.js';
 import { historySearchSteps, planBeats, planGain, searchPlanSteps } from '../../core/optimizer/plan-search.js';
-import { drawPlanFingerprint, drawPlanPhases, isValidDrawPlan } from '../../core/withdrawals/draw-plan.js';
+import { drawPlanFingerprint, drawPlanIsFor, drawPlanPhases, isValidDrawPlan } from '../../core/withdrawals/draw-plan.js';
 import { syncControls } from '../inputs/sync-controls.js';
 import { render } from './render.js';
 
@@ -227,7 +227,7 @@ import { render } from './render.js';
     fillPhases(el('planOptimizerStatusPhases'), plan ? plan.years : null, state);
     if (!plan) el('planOptimizerStatusText').textContent = '';
     else {
-      const stale = drawPlanFingerprint(state) !== plan.madeFor;
+      const stale = !drawPlanIsFor(plan, state);
       el('planOptimizerStatusText').textContent = `Applied plan in use. Goal: ${GOAL_LABEL[plan.goal]}.${stale ? ` Your inputs changed since it was made.${light || plan.goal !== 'endValue' ? '' : beatenText(raw)}` : ''}`;
     }
     // A drawn result against the live inputs: Apply hides while they differ, and comes back with them.
