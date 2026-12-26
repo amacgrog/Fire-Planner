@@ -2,6 +2,7 @@
 
 import { benefitCutText } from '../../core/inputs/benefit-cut.js';
 import { fedRateChangeText } from '../../../shared/core/inputs/fed-rate-change.js';
+import { rrspDrawnFirst } from '../../core/withdrawals/draw-plan.js';
 import { rrspTotal, tfsaTotal } from '../../core/accounts/partner-accounts.js';
 import { compact, pct } from '../../../shared/core/format/numbers.js';
 import { mortgagePayment, revolvingSchedule } from '../../../shared/core/income/spending-and-loans.js';
@@ -185,10 +186,10 @@ import { state } from '../../../shared/core/store.js';
 
     // Withdrawal & tax strategy: no single master flag — off means every
     // one of these is false.
-    if (state.guardrailsEnabled || state.meltdownEnabled || state.pensionSplitEnabled || state.drawPlan || state.drawOrder === 'rrsp' || state.drawLine !== 'none') {
+    if (state.guardrailsEnabled || state.meltdownEnabled || state.pensionSplitEnabled || state.drawPlan || rrspDrawnFirst(state) || state.drawLine !== 'none') {
       const parts = [];
       if (state.drawPlan) parts.push('Applied plan');
-      else if (state.drawOrder === 'rrsp' || state.drawLine !== 'none') parts.push(state.drawOrder === 'rrsp' ? 'RRSP first' : 'RRSP draws limited');
+      else if (rrspDrawnFirst(state) || state.drawLine !== 'none') parts.push(rrspDrawnFirst(state) ? 'RRSP first' : 'RRSP draws limited');
       if (state.guardrailsEnabled) parts.push('Guyton-Klinger');
       if (state.meltdownEnabled) parts.push('RRSP meltdown on');
       if (state.pensionSplitEnabled) parts.push('Pension splitting on');

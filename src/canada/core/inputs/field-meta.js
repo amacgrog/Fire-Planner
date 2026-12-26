@@ -37,7 +37,7 @@ import { CANADA_PLAN_START_KEYS } from '../../../shared/core/inputs/plan-start-k
         : { type: 'string', enum: field.values };
   export const mcpAccepts = (field, v) =>
     field.type === 'number'
-      ? Number.isFinite(v)
+      ? Number.isFinite(v) && (field.min === undefined || v >= field.min) && (field.max === undefined || v <= field.max)
       : field.type === 'bool'
         ? typeof v === 'boolean'
         : field.values.includes(v);

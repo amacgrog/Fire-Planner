@@ -710,6 +710,19 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
             }
             bal.roth -= fromRoth;
             bal.traditional -= fromTrad;
+            // The stocks are empty: the bond reserve pays the rest.
+            let rest = -bal.cash - fromTaxable - fromRoth - fromTrad;
+            if (rest > 0) {
+              const fromBondTaxable = Math.min(rest, bal.bondTaxable);
+              if (fromBondTaxable > 0) {
+                bal.bondTaxableBasis *= 1 - fromBondTaxable / bal.bondTaxable;
+                bal.bondTaxable -= fromBondTaxable;
+                rest -= fromBondTaxable;
+              }
+              const fromBondRoth = Math.min(rest, bal.bondRoth);
+              bal.bondRoth -= fromBondRoth;
+              bal.bondTraditional -= Math.min(rest - fromBondRoth, bal.bondTraditional);
+            }
             bal.cash = 0;
           }
           cfCashTopUp += benBack;
@@ -805,10 +818,10 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         // The cash-flow chart (display only; spec 5.2): the cash, TFSA and home-equity draws, the one-time cash (credited to
         // cash outside the flow) and the surplus's top-up, where the surplus was reinvested, the employee contributions, the
         // tax part of the reserve sales, the need no account covered, and the meltdown (cashFlowParts' conversion).
-        cashWithdrawn: wd.cashWithdrawn,
+        cashWithdrawn: wd.cashWithdrawn + Math.max(0, -(oneTimeAmount + cfCashTopUp)), // (a stub year's benefits can take cash back)
         homeWithdrawn: wd.homeDrawn,
         rothWithdrawn: wd.rothWithdrawn,
-        cashTopUp: oneTimeAmount + cfCashTopUp,
+        cashTopUp: Math.max(0, oneTimeAmount + cfCashTopUp),
         reinvested: cfReinvested,
         toBondReserve: cfToBonds,
         contributions: traditionalContrib + rothContrib + fhsaContrib,
