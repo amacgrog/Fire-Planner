@@ -38,6 +38,16 @@
     tfsaRoomB: 0,
     tfsaCatchUpA: 0,
     tfsaCatchUpB: 0,
+    // Locked-in accounts (LIRA, LIF) per partner: the balance, the age the LIF starts to pay, the share unlocked once then, and the
+    // pension law they are under (every law uses the federal rule until its own table is read).
+    lockedA: 0,
+    lockedB: 0,
+    lockedStartAgeA: 65,
+    lockedStartAgeB: 65,
+    lockedUnlockPctA: 0,
+    lockedUnlockPctB: 0,
+    lockedLawA: 'federal',
+    lockedLawB: 'federal',
     cash: 50000,
     cashReserve: 30000,
     bondYears: 5,

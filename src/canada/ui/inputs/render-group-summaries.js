@@ -2,6 +2,7 @@
 
 import { benefitCutText } from '../../core/inputs/benefit-cut.js';
 import { fedRateChangeText } from '../../../shared/core/inputs/fed-rate-change.js';
+import { lockedTotal } from '../../core/accounts/locked-in.js';
 import { rrspTotal, tfsaTotal } from '../../core/accounts/partner-accounts.js';
 import { compact, pct } from '../../../shared/core/format/numbers.js';
 import { mortgagePayment, revolvingSchedule } from '../../../shared/core/income/spending-and-loans.js';
@@ -68,6 +69,9 @@ import { state } from '../../../shared/core/store.js';
     // Assets: taxable + RRSP + TFSA as "invested", cash separately.
     const invested = (state.taxable || 0) + rrspTotal(state) + tfsaTotal(state);
     setGroupState('assetsGroupState', `${compact(invested)} invested · ${compact(state.cash || 0)} cash`);
+
+    // Locked-in accounts: the balance, or none.
+    setGroupState('lockedGroupState', lockedTotal(state) > 0 ? `${compact(lockedTotal(state))} locked in` : 'None');
 
     // Market assumptions: return, bond return, inflation.
     setGroupState(

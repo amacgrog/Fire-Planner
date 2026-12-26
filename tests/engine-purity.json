@@ -19,6 +19,9 @@
     "canada": []
   },
   "mutables": {
+    "src/canada/core/accounts/locked-in.js": {
+      "LIF_MAX": "constant"
+    },
     "src/canada/core/accounts/partner-accounts.js": {
       "ROOM_OUT": "scratch"
     },

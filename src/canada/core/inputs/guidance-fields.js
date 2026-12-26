@@ -61,10 +61,10 @@
   export const IMPACT_KIND = {
     age: [
       'ageA', 'ageB', 'retireAgeA', 'retireAgeB', 'lifeExpectancyA', 'lifeExpectancyB', 'pensionStartAgeA', 'pensionStartAgeB',
-      'ltcAgeA', 'ltcAgeB', 'survivorDeathAge', 'buyAge', 'meltdownStartAge', 'meltdownEndAge', 'mortgageYears', 'buyTerm',
+      'ltcAgeA', 'ltcAgeB', 'survivorDeathAge', 'buyAge', 'lockedStartAgeA', 'lockedStartAgeB', 'meltdownStartAge', 'meltdownEndAge', 'mortgageYears', 'buyTerm',
     ],
     rate: ['mortgageRate', 'matchA', 'matchB', 'buyClosingPct', 'tfsaPctA', 'tfsaPctB', 'fhsaPctA', 'fhsaPctB'],
-    share: ['basisRatio', 'survivorSpendingPct', 'buyDownPct', 'rrspPctA', 'rrspPctB'],
+    share: ['basisRatio', 'lockedUnlockPctA', 'lockedUnlockPctB', 'survivorSpendingPct', 'buyDownPct', 'rrspPctA', 'rrspPctB'],
   };
   export const IMPACT_BOUNDS = {
     mortgageYears: [1, 40],

@@ -21,7 +21,7 @@ const INT_KEYS = {
     'pensionStartAgeB', 'ltcAgeA', 'ltcAgeB', 'marriageAgeA', 'survivorDeathAge', 'rothConvStartAge', 'rothConvEndAge',
     'sepp72tIraAgeA', 'sepp72tK401AgeA', 'sepp72tIraAgeB', 'sepp72tK401AgeB', 'buyAge'],
   canada: ['ageA', 'ageB', 'lifeExpectancyA', 'lifeExpectancyB', 'cppStartAgeA', 'cppStartAgeB', 'oasStartAgeA', 'oasStartAgeB',
-    'pensionStartAgeA', 'pensionStartAgeB', 'ltcAgeA', 'ltcAgeB', 'survivorDeathAge', 'meltdownStartAge', 'meltdownEndAge', 'buyAge'],
+    'pensionStartAgeA', 'pensionStartAgeB', 'ltcAgeA', 'ltcAgeB', 'survivorDeathAge', 'lockedStartAgeA', 'lockedStartAgeB', 'meltdownStartAge', 'meltdownEndAge', 'buyAge'],
 };
 // Each list's age keys and the direction each rounds (both planners: the shared normalizeLists).
 const LIST_AGES = {

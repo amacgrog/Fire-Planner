@@ -25,3 +25,18 @@ Related: [canada-tax.md](canada-tax.md), [engine.md](engine.md), [us-accounts.md
 - **Known gaps.** With a withdrawal timing other than the year's end, a contribution's part-year growth joins the pool, not its owner's share. A match
   larger than the room is deposited in full. The pension-split solver is not symmetric in the partners (before V152 too), and the meltdown reads its result.
 - Tests: `tests/unit/canada/partner-accounts.test.js`, `reserve-meltdown.test.js`.
+
+## Locked-in accounts (V158, `src/canada/core/accounts/locked-in.js`)
+
+- **Inputs:** `lockedA/B`, `lockedStartAgeA/B` (50 to 71), `lockedUnlockPctA/B` (0 to 50), `lockedLawA/B` (stored, not read by the engine: every law uses the federal rule).
+- **Not in the pool.** The run object `locked` holds each partner's own balance, because each has its own yearly cap; it is null without any, and the year loop then runs the
+  arithmetic it ran before. A new sum of the savings adds `lockedHeld(locked)`; the rows' `traditional` includes it, with `row.locked`, `lifPaid`, `lifMinimum` and `unlocked` beside it.
+- **A year:** `lockedYearTop` (a death moves the balance; unlocking joins the RRSP pool through `shareAfter`; minimum and maximum), `growLocked`, then the draws.
+  `rmd` is the household's forced income, LIFs included; `rmdRrsp` is the RRSP pool's alone, and only it may touch `bal.traditional`.
+- **The draws.** `takeTraditional` sees the RRSP stocks plus the LIFs' room as one balance (`rrspStock`), so order, line, smoothing and both strategies need nothing of their own.
+  `takeLocked` gives the draw to each partner's LIF first, then the RRSP. A couple's draw is split by `profile.tradShareA`, which with a LIF is each partner's RRSP plus room over the total;
+  `settleLocked` then takes the LIFs' part and moves the RRSP share by the rest.
+- **Not in the bond reserve:** a LIF holds stocks only. The meltdown takes RRSP money only, though the LIF's minimum fills part of the bracket.
+- **Simplified:** the LIF starts on January 1 with a full first-year minimum; a balance inherited from a partner is not unlocked again once the survivor's own chance is used; the maximum keeps 2026's bond yield; no hardship or
+  non-resident unlocking, no annuity purchase. Nothing is drawn early to use up a year's maximum.
+- Tests: `tests/unit/canada/locked-in.test.js`.

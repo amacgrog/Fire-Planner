@@ -4,15 +4,16 @@ import { BEN, benefitsFor } from '../benefits/benefits.js';
 import { investmentIncomeCA, OAS_RECOVERY } from '../tax/rules.js';
 import { AMT_OUT, AMT_PROVINCE_RATE, amtCarryAt, amtSettle } from '../tax/amt.js';
 import { RRSP_LAST_AGE, openingRegistered, openingShareA, shareAfter } from '../accounts/partner-accounts.js';
+import { growLocked, lockedDrawShare, lockedHeld, lockedYearTop, newLockedRun, settleLocked, timeLocked } from '../accounts/locked-in.js';
 import { payrollTax, taxFor } from '../tax/tax.js';
 import { growBalances, withdrawRequiredDistributions, applyWithdrawalTimingCA } from './balances.js';
-import { housingForYear, requiredDistributions, retirementContributions, buildTaxProfile, healthcareCost } from '../income/year-stages.js';
+import { housingForYear, requiredDistributions, retirementContributions, rrifMinPct, buildTaxProfile, healthcareCost } from '../income/year-stages.js';
 import { benefitPrices, cppAndOasIncome, isWidowed, widowedCppYearly } from '../income/cpp-oas.js';
 import { listAmountsForYear } from '../../../shared/core/income/streams-and-lumps.js';
 import { activeIncomeChange, basePayMonths, basePayTimed, incomeChangeBoundary, unemploymentBenefitAt } from '../../../shared/core/income/income-changes.js';
 import { newAssetRun, assetYearTop, heldAssetGains } from '../../../shared/core/income/other-assets.js';
 import { withdrawalTimingFraction } from '../../../shared/core/projection/withdrawal-timing.js';
-import { uncountDraws } from '../../../shared/core/withdrawals/timing-loss.js';
+import { chargeTimingLoss, uncountDraws } from '../../../shared/core/withdrawals/timing-loss.js';
 import { newWithdrawal } from '../withdrawals/draws.js';
 import { withdrawStandard, bankOvershoot } from '../withdrawals/strategies.js';
 import { guaranteedIncomeAt } from '../withdrawals/reserve-size.js';
@@ -78,6 +79,8 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
     const room = { rrspA: 0, rrspB: 0, tfsaA: 0, tfsaB: 0 },
       amtLotsA = [],
       amtLotsB = [];
+    // Locked-in accounts (locked-in.js): each partner's own balance beside the pool, or null without any.
+    const locked = newLockedRun(inputs);
     let fhsaUsedA = 0,
       fhsaUsedB = 0;
     const schedule = mortgageSchedule(ctx),
@@ -350,7 +353,16 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         oasCashA = stub ? oasFullA * share : oasFullA,
         oasCashB = stub ? oasFullB * share : oasFullB,
         pensionCash = stub ? pension * share : pension;
-      const { traditionalBeforeRmd, rrifA, rrifB, rmd } = requiredDistributions({
+      // A LIF's year: the freed share joins its owner's RRSP, then the minimum and the maximum are set.
+      if (locked !== null) {
+        lockedYearTop(locked, inputs, { age, ageB, factor, isSurvivorPeriod, deceasedIsA, rrifMinPct });
+        const freed = locked.freedA + locked.freedB;
+        if (freed > 0) {
+          if (!singlePerson && !isSurvivorPeriod) rrspShareA = shareAfter(rrspShareA, bal.traditional + bal.bondTraditional, locked.freedA, locked.freedB);
+          bal.traditional += freed;
+        }
+      }
+      const { traditionalBeforeRmd, rrifA, rrifB, rmd: rmdRrsp } = requiredDistributions({
         traditional: bal.traditional,
         bondTraditional: bal.bondTraditional,
         age,
@@ -360,6 +372,9 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         deceasedIsA,
         shareA: rrspShareA,
       });
+      // The year's forced payments: the RRIF minimum and the LIFs' own.
+      const lifMin = locked === null ? 0 : locked.minA + locked.minB,
+        rmd = locked === null ? rmdRrsp : rmdRrsp + lifMin;
       // Months PR 1: in a stub year `housing` is the cash (the stub's share; the schedules' own stub payments) and the return's
       // values stay a whole year's; housingFull (the reserve sizing) is the whole year's cash.
       const housingYear = housingForYear(ctx, year, factor, schedule, futureBuy, bal.fhsa, false, share);
@@ -418,8 +433,8 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         healthPremiumB,
         pensionA,
         pensionB,
-        rrifA,
-        rrifB,
+        rrifA: locked === null ? rrifA : rrifA + locked.minA,
+        rrifB: locked === null ? rrifB : rrifB + locked.minB,
         extraIncome: deadA ? otherMoreB : otherMoreA, // (the household's other income sits in slot A's total, a surviving B's in B's)
         cppA,
         cppB,
@@ -461,7 +476,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         // Each partner fills their own bracket from their own RRSP, after their RRIF minimum. The balances grow before the money
         // moves, so a losing year offers only what will be left.
         const left = Math.min(1, 1 + stockReturn, 1 + bondReturn);
-        if (profile.singlePerson) meltA = solveMeltdown(ctx, profile.otherA, traditionalBeforeRmd * left - rmd, year, meltTarget);
+        if (profile.singlePerson) meltA = solveMeltdown(ctx, profile.otherA, traditionalBeforeRmd * left - rmdRrsp, year, meltTarget);
         else {
           meltA = solveMeltdown(ctx, profile.otherA, traditionalBeforeRmd * rrspShareA * left - rrifA, year, meltTarget);
           meltB = solveMeltdown(ctx, profile.otherB, traditionalBeforeRmd * (1 - rrspShareA) * left - rrifB, year, meltTarget);
@@ -526,7 +541,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       // The cap, from the first maintained year: at most capF of the savings at the year's start (the balances here are the opening ones;
       // the FHSA counts, as in the guardrails' portfolio). The build is not capped.
       if (capF > 0 && year >= maintainFrom) {
-        const capNow = capF * (bal.taxable + bal.bondTaxable + bal.traditional + bal.bondTraditional + bal.roth + bal.bondRoth + bal.cash + bal.fhsa);
+        const capNow = capF * (bal.taxable + bal.bondTaxable + bal.traditional + bal.bondTraditional + bal.roth + bal.bondRoth + bal.cash + bal.fhsa + lockedHeld(locked));
         let capped = false;
         if (bondTarget !== null && bondTarget > capNow) { bondTarget = capNow; capped = true; }
         if (stdBondTarget !== null && stdBondTarget > capNow) { stdBondTarget = capNow; capped = true; }
@@ -564,10 +579,11 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       // yearly draw).
       const flow = loanCash > 0 ? flowOwn + loanCash : flowOwn;
       growBalances(ctx, bal, { stockReturn, bondReturn, hysa: hysaY, homeGrowth: homeGrowthYear, inv });
+      if (locked !== null) growLocked(locked, stockReturn);
       // Each partner's RRIF minimum and meltdown leave their own RRSP; the meltdown goes to the same partner's TFSA while they have room.
       const couple = !profile.singlePerson;
-      if (couple && rmd > 0) rrspShareA = shareAfter(rrspShareA, bal.traditional + bal.bondTraditional, -rrifA, -rrifB);
-      const rmdFromStock = withdrawRequiredDistributions(bal, rmd);
+      if (couple && rmdRrsp > 0) rrspShareA = shareAfter(rrspShareA, bal.traditional + bal.bondTraditional, -rrifA, -rrifB);
+      const rmdFromStock = withdrawRequiredDistributions(bal, rmdRrsp);
       let meltToTfsa = 0;
       if (meltdownAmount > 0) {
         const survivorB = isSurvivorPeriod && deceasedIsA,
@@ -606,11 +622,14 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       // While gliding it trims in a down year too (the glide is a schedule).
       else if (mode.bucketStrategy && (!bucketDown || glideYears > 0) && bondYears > 0 && year >= maintainFrom) trimBondReserve(bal, bondTarget);
       const guardrailPortfolioNow =
-        bal.taxable + bal.bondTaxable + bal.traditional + bal.bondTraditional + bal.roth + bal.bondRoth + bal.cash + bal.fhsa;
+        bal.taxable + bal.bondTaxable + bal.traditional + bal.bondTraditional + bal.roth + bal.bondRoth + bal.cash + bal.fhsa + lockedHeld(locked);
       // A year with taxable one-time income is no yearly draw: it records none, and the year after holds.
       const noRecord = stub || lumpYear;
       if (lumpYear) guardrails.prevPortfolio = null;
-      const wd = newWithdrawal(ctx, { bal, profile, meltdownAmount, rmd, drawOrder, drawLine });
+      // What each partner's LIF may still pay is drawn with (and before) the RRSP: the year's draws are split by the two together.
+      const poolBefore = bal.traditional + bal.bondTraditional;
+      if (locked !== null) profile.tradShareA = lockedDrawShare(locked, couple, rrspShareA, poolBefore);
+      const wd = newWithdrawal(ctx, { bal, profile, meltdownAmount, rmd, drawOrder, drawLine, locked });
       // Gain realized by selling taxable stock for the pre-retirement ladder (a last resort).
       wd.taxableGainGross = ladderGain;
       // The bucket strategy only steers new surplus into the bond reserve in an up year; the standard mode does in every
@@ -659,6 +678,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
           if (stdBondTarget !== null) refillBondReserve(wd, stdBondTarget, { maxMove: reserveSpend, tradShare });
         }
         cfCashTopUp += bankOvershoot(wd);
+        if (locked !== null) rrspShareA = settleLocked(locked, couple, rrspShareA, poolBefore);
         if (wd.need > 1 && !depletedAge) depletedAge = age;
         if (wd.homeDrawn > 1 && homeDrawAge === null) homeDrawAge = age;
         totalTax = cppTax + taxFor(ctx, profile, wd.taxableGainGross, wd.traditionalGross);
@@ -733,14 +753,23 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
           if (all > 0) fSurplus = (timedA + timedB + stMonthTimed + rest * timingF) / all;
         }
         const surplusScale = flow > 0 ? Math.max(0, flow - rmd) / flow : 0,
+          rmdOut = locked === null ? rmd : rmd + locked.taken, // (the LIFs' draws are timed on their own balances)
           spentShare = rmd > 0 ? (rmd - Math.min(rmd, Math.max(0, flow))) / rmd : 0;
-        timingGrowth = applyWithdrawalTimingCA(wd, timingF, stockReturn, bondReturn, hysaY, rmd,
-          rmdFromStock * spentShare, (rmd - rmdFromStock) * spentShare,
+        timingGrowth = applyWithdrawalTimingCA(wd, timingF, stockReturn, bondReturn, hysaY, rmdOut,
+          rmdFromStock * spentShare, (rmdRrsp - rmdFromStock) * spentShare,
           (flow >= 0 ? SURPLUS_OUT.cashTopUp : 0) * surplusScale, cfToBonds * surplusScale, cfToTaxable * surplusScale,
           (rrspContribA + matchA) * fA + (rrspContribB + matchB) * fB, tfsaContribA * fA + tfsaContribB * fB, fhsaContribA * fA + fhsaContribB * fB, fSurplus);
+        if (locked !== null) {
+          timingGrowth += timeLocked(locked, stockReturn, timingF, spentShare);
+          if (locked.short > 0) {
+            const left = chargeTimingLoss(wd, locked.short, rmdOut, 0);
+            timingGrowth -= locked.short - left;
+            wd.timingUnplaced += left;
+          }
+        }
         // No account holds the rest: the draws that took it are undone, then the home pays, and what is left goes unpaid.
         if (wd.timingUnplaced > 0) {
-          const unpaid = uncountDraws(wd, wd.timingUnplaced, timingF, stockReturn, bondReturn, hysaY, rmd, 0),
+          const unpaid = uncountDraws(wd, wd.timingUnplaced, timingF, stockReturn, bondReturn, hysaY, rmdOut, 0),
             home = takeHomeEquity(wd, unpaid);
           timingGrowth -= unpaid;
           wd.homeDrawn += home;
@@ -754,7 +783,8 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       // Survivor years: loanPaymentForYear pays every loan off in the death year, so nothing is owed from then on.
       const loanBalance = isSurvivorPeriod ? 0 : loans.reduce((sum, l) => sum + (l.balances[year] || 0), 0),
         bonds = bal.bondTaxable + bal.bondTraditional + bal.bondRoth,
-        investable = bal.taxable + bonds + bal.traditional + bal.roth + bal.cash + bal.fhsa,
+        held = lockedHeld(locked),
+        investable = bal.taxable + bonds + bal.traditional + bal.roth + bal.cash + bal.fhsa + held,
         homeEquity =
           inputs.tenure === 'own' || inputs.tenure === 'rentThenBuy'
             ? Math.max(0, bal.home - bal.mortgage)
@@ -766,7 +796,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         year,
         taxable: bal.taxable,
         bonds,
-        traditional: bal.traditional,
+        traditional: bal.traditional + held,
         roth: bal.roth,
         cash: bal.cash + bal.fhsa,
         homeEquity,
@@ -844,6 +874,13 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         row.lumpGain = lumpGains;
       }
       if (meltdownAmount - meltToTfsa > 0) row.meltdownToTaxable = meltdownAmount - meltToTfsa;
+      // The locked-in part of `traditional`, what the LIFs paid (in rmd and traditionalWithdrawn) and what was unlocked.
+      if (locked !== null) {
+        row.locked = held;
+        row.lifPaid = lifMin + locked.taken;
+        row.lifMinimum = lifMin;
+        if (locked.freedA + locked.freedB > 0) row.unlocked = locked.freedA + locked.freedB;
+      }
       if (amtAddA + amtAddB > 0) row.amt = (amtAddA + amtAddB) * (inputs.province === 'qc' ? 0.835 : 1 + AMT_PROVINCE_RATE[inputs.province]);
       if (amtUsedA + amtUsedB > 0) row.amtCredit = (amtUsedA + amtUsedB) * (inputs.province === 'qc' ? 0.835 : 1 + AMT_PROVINCE_RATE[inputs.province]);
       if (assetRun !== null) {
@@ -880,7 +917,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
     // The final balances, for the after-tax estate (N8): not enumerable, so the result's own fields and every snapshot stay as they were.
     Object.defineProperty(result, 'estate', {
       value: {
-        traditional: bal.traditional + bal.bondTraditional,
+        traditional: bal.traditional + bal.bondTraditional + lockedHeld(locked),
         taxable: bal.taxable + bal.bondTaxable,
         taxableBasis: bal.taxableBasis + bal.bondTaxableBasis,
         roth: bal.roth + bal.bondRoth,

@@ -43,6 +43,8 @@ Record each comparison as a unit test, as `tests/unit/canada/cra-payroll-example
 
 ## 3. Locked-in accounts (LIRA and LIF)
 
+**Federal rule done** (Canada V158, 2026-12-26). The provinces' own tables wait for Chrome (items 21 and 22 of canada-figures-to-check.md).
+
 First among the new features: money from a former employer's pension often sits in one, and its yearly limit can decide whether an early retirement works.
 
 - **Inputs, per partner:** the balance; whose law governs it (federal or a province; it follows the pension, not where you live); the age it starts to pay; the

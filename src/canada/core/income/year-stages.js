@@ -209,7 +209,7 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
   // 65-70 use the 1/(90-age) formula for a RRIF opened voluntarily before
   // then, though this planner only applies the minimum starting at 71 to
   // match its simplified single conversion-age assumption.
-  function rrifMinPct(age) {
+  export function rrifMinPct(age) {
     if (age < 71) return 0;
     const table = {
       71: 0.0528,

@@ -1,6 +1,6 @@
 // Canada withdrawal strategies: standard cascade and the bucket-step table
 
-import { takeTraditional, takeTraditionalUpTo, solveTraditionalForNetFromNeed, solveTraditionalForNet, takeRoth } from './draws.js';
+import { rrspStock, takeTraditional, takeTraditionalUpTo, solveTraditionalForNetFromNeed, solveTraditionalForNet, takeRoth } from './draws.js';
 import { rrspRoomUnder } from './draw-lines.js';
 import { takeTaxable, takeBondTaxable, takeCash, takeHomeEquity } from '../../../shared/core/withdrawals/draws.js';
 
@@ -22,18 +22,19 @@ import { takeTaxable, takeBondTaxable, takeCash, takeHomeEquity } from '../../..
   function drawSmoothStockAccounts(wd, solver) {
     if (!wd.ctx.inputs.smoothWithdrawals) return false;
     const { bal } = wd;
-    const pool = bal.taxable + bal.traditional;
+    const trad = rrspStock(wd),
+      pool = bal.taxable + trad;
     if (pool > 0 && wd.need > 0) {
       const taxableShare = wd.need * (bal.taxable / pool),
-        traditionalShare = wd.need * (bal.traditional / pool);
+        traditionalShare = wd.need * (trad / pool);
       wd.need -= takeTaxable(wd, 'taxable', taxableShare);
-      if (traditionalShare > 0 && bal.traditional > 0)
+      if (traditionalShare > 0 && trad > 0)
         paid(wd, takeTraditionalUpTo(wd, traditionalShare, rrspRoomUnder(wd), solver));
     }
     return true;
   }
   const drawRrspTo = (wd, room) => {
-    if (wd.need > 0 && wd.bal.traditional > 0 && room > 0)
+    if (wd.need > 0 && rrspStock(wd) > 0 && room > 0)
       paid(wd, takeTraditionalUpTo(wd, wd.need, room, solveTraditionalForNetFromNeed));
   };
   // The stock accounts with a draw order or an income line set (the settings or a yearly plan), the same in both strategies: the
@@ -65,7 +66,7 @@ import { takeTaxable, takeBondTaxable, takeCash, takeHomeEquity } from '../../..
         paid(wd, takeTraditional(wd, 'bondTraditional', wd.need, solveTraditionalForNetFromNeed));
     },
     traditional: (wd) => {
-      if (wd.bal.traditional > 0)
+      if (rrspStock(wd) > 0)
         paid(wd, takeTraditional(wd, 'traditional', wd.need, solveTraditionalForNetFromNeed));
     },
     bondRoth: (wd) => (wd.need -= takeRoth(wd, 'bondRoth', wd.need)),
