@@ -77,7 +77,7 @@ It is taxed like RRIF income and can be split with a spouse from 65. After a dea
 
 Part of one partner's RRSP contributions can go into the other's account: set [[Partner A spousal RRSP share, %]] or [[Partner B spousal RRSP share, %]]. The contributor uses their own room and gets the deduction. Later the money is the other partner's income, which helps when one of you would otherwise have most of the RRSP money. Pension splitting does the same from 65, but not before.
 
-One rule to watch: what your partner takes out in the year of a contribution, or the two years after it, is taxed to the contributor, up to the amount contributed. The RRIF minimum is not. The planner applies this to your partner's first RRSP draws, and holds their meltdown back until it no longer applies.
+One rule to watch: what your partner takes out in the year of a contribution, or the two years after it, is taxed to the contributor, up to the amount contributed. The RRIF minimum is not. The planner applies this to your partner's first RRSP draws, and holds their meltdown back while more than a tenth of it would be taxed that way. If you paid into a spousal plan in the two years before this one starts, enter it in [[Partner A spousal RRSP, last 2 years]] or [[Partner B spousal RRSP, last 2 years]].
 
 ## Education savings (RESP)
 

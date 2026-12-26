@@ -54,5 +54,9 @@
     const a = profile.meltA + (profile.drawnA + (traditionalExtra - profile.meltA - profile.meltB - profile.drawnAll) * profile.tradShareA);
     if (!(profile.attrToA > 0 || profile.attrToB > 0)) return a;
     // A spousal RRSP's recent contributions: the other partner's draws up to them are the contributor's income (spousal.js).
-    return a + Math.min(profile.attrToA, Math.max(0, traditionalExtra - a)) - Math.min(profile.attrToB, Math.max(0, a));
+    // A LIF is never a spousal plan, so its part of each draw stays out: what it paid already, and its room's share of the draw being sized.
+    const rest = traditionalExtra - profile.meltA - profile.meltB - profile.drawnAll,
+      lifA = profile.lifDrawnA + Math.min(profile.lifRoomA, rest * profile.tradShareA),
+      lifB = profile.lifDrawnB + Math.min(profile.lifRoomB, rest * (1 - profile.tradShareA));
+    return a + Math.min(profile.attrToA, Math.max(0, traditionalExtra - a - lifB)) - Math.min(profile.attrToB, Math.max(0, a - lifA));
   }

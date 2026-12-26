@@ -25,7 +25,7 @@ import { fnv1a32 } from '../../../shared/core/format/hash.js';
   // What a plan was made for: every input but the plan itself and the keys no projection reads. A setting newer than V154 is left out while
   // it is off, so a plan applied before it existed still matches.
   export function drawPlanFingerprint(inputs) {
-    const { drawPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, marketScenario, benefitCutPct, benefitCutYear, fedRateChangePct, fedRateChangeYear, cppWidowed, cppLateSpouseMonthly, pensionSurvivorPctA, pensionSurvivorPctB, lockedA, lockedB, lockedStartAgeA, lockedStartAgeB, lockedUnlockPctA, lockedUnlockPctB, lockedLawA, lockedLawB, spousalPctA, spousalPctB, ...rest } = inputs;
+    const { drawPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, marketScenario, benefitCutPct, benefitCutYear, fedRateChangePct, fedRateChangeYear, cppWidowed, cppLateSpouseMonthly, pensionSurvivorPctA, pensionSurvivorPctB, lockedA, lockedB, lockedStartAgeA, lockedStartAgeB, lockedUnlockPctA, lockedUnlockPctB, lockedLawA, lockedLawB, spousalPctA, spousalPctB, spousalPastA, spousalPastB, ...rest } = inputs;
     if (benefitCutPct) Object.assign(rest, { benefitCutPct, benefitCutYear });
     if (fedRateChangePct) Object.assign(rest, { fedRateChangePct, fedRateChangeYear });
     if (inputs.singlePerson && cppWidowed) Object.assign(rest, { cppWidowed, cppLateSpouseMonthly });
@@ -33,6 +33,8 @@ import { fnv1a32 } from '../../../shared/core/format/hash.js';
     if (!inputs.singlePerson && inputs.survivorEnabled && goesOn) Object.assign(rest, { pensionGoesOnPct: goesOn });
     if (!inputs.singlePerson && spousalPctA > 0) rest.spousalPctA = spousalPctA;
     if (!inputs.singlePerson && spousalPctB > 0) rest.spousalPctB = spousalPctB;
+    if (!inputs.singlePerson && spousalPastA > 0) rest.spousalPastA = spousalPastA;
+    if (!inputs.singlePerson && spousalPastB > 0) rest.spousalPastB = spousalPastB;
     if (lockedA > 0) Object.assign(rest, { lockedA, lockedStartAgeA, lockedUnlockPctA, lockedLawA });
     if (!inputs.singlePerson && lockedB > 0) Object.assign(rest, { lockedB, lockedStartAgeB, lockedUnlockPctB, lockedLawB });
     const sorted = (k, v) =>
