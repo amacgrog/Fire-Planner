@@ -83,7 +83,7 @@ One rule to watch: what your partner takes out in the year of a contribution, or
 
 Add a child under [[Children]], then fill in what the RESP holds, what you put in each year and the grants received so far.
 
-- The federal grant adds 20% of what you contribute: up to $500 a year, $1,000 when you are catching up a missed year, and $7,200 in all. $2,500 a year earns the full grant.
+- The federal grant adds 20% of what you contribute: up to $500 a year, $1,000 when you are catching up a missed year, and $7,200 in all. $2,500 a year earns the full grant if you start by about age 3; later, up to $5,000 a year catches up. At 16 and 17 the grant is paid only if at least $2,000, or $100 in each of four years, went in before the end of the year the child turned 15.
 - Contributions count as spending. They stop when the studies start, after the year the child turns 17, or at $50,000.
 - The RESP is paid out over four years of studies, from 18 unless you type another age. The payments lower what your savings must pay. Add what the studies cost as an extra expense.
 - The RESP is not in your savings or net worth.

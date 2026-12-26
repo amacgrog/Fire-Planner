@@ -4,7 +4,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 88;
+const NEW_COUNT = 91;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -49,6 +49,9 @@ it('RESP: the grant, its catch-up, its yearly and lifetime caps', async () => {
   // Nothing saved before the year of 16: no grant at 16 and 17; with a balance, there is.
   c.expect(run({ birthYear: 2010, respYearly: 2500 }, 2).map((x) => x[1])).toStrictEqual([0, 0]);
   c.expect(run({ birthYear: 2010, respYearly: 2500, respBalance: 2000 }, 2).map((x) => x[1])).toStrictEqual([500, 500]);
+  // A study age typed out of range is held to 16; a child who joins in 2028 has nothing paid in before.
+  c.expect(run({ birthYear: 2012, respBalance: 1000, respStudyAge: 12 }, 3).map((x) => x[2])).toStrictEqual([0, 0, 250]);
+  c.expect(run({ birthYear: 2016, joinYear: 2028, respYearly: 1000 }, 3).map((x) => x[0])).toStrictEqual([0, 0, 1000]);
   // $1,000 at 15 is under the $2,000 asked: 20% of it at 15, then none.
   c.expect(run({ birthYear: 2011, respYearly: 1000 }, 3).map((x) => x[1])).toStrictEqual([200, 0, 0]);
   // Growth on the opening balance; studies already under way: what is left over what is left of the four years; past them, at once.
@@ -146,6 +149,11 @@ it('a small spousal contribution does not stop the other partner\'s meltdown', a
   c.expect(none[0].meltdown > 50000 && one[0].meltdown === none[0].meltdown).toBe(true);
   c.expect(one[0].spousalAttributed > 0 && one[0].spousalAttributed === one[0].spousalContrib).toBe(true);
   c.expect(all[0].meltdown).toBe(0);
+});
+
+it('the RESP boxes do not change the market paths', async () => {
+  const w = await world(), { monteCarloSeed } = await w.load('shared/core/projection/simulate.js'), kid = { birthYear: 2015, student: false };
+  c.expect(monteCarloSeed(2026, 100, { children: [{ ...kid, respBalance: 5, respYearly: 9, respGrants: 1, respStudyAge: 19 }] })).toBe(monteCarloSeed(2026, 100, { children: [kid] }));
 });
 
 it('an RESP does not make the yearly draw look small', async () => {
