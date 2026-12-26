@@ -56,11 +56,19 @@ import { BENEFIT_RULES } from '../benefits/benefit-rules.js';
   // an early start reduced the survivor's own pension, the reduction does not apply to the part of it that the survivor's pension was
   // cut by (s. 46(5)). No survivor's pension when the deceased's amount is 0.
   export function survivorCppYearly(inputs, survivor, age) {
+    return cppWithSurvivor(inputs, survivor, age, cppAt65(inputs, survivor === 'A' ? 'B' : 'A'));
+  }
+  // The same for a single person who is already widowed (cppWidowed): the late spouse's monthly CPP at 65 is entered, not modeled.
+  // Paid from the start of the plan. `ownStarted` false: what was paid before their own pension started.
+  export function widowedCppYearly(inputs, age, ownStarted = true) {
+    return cppWithSurvivor(inputs, 'A', age, inputs.cppLateSpouseMonthly, ownStarted);
+  }
+  export const isWidowed = (inputs) => inputs.singlePerson && inputs.cppWidowed === true;
+  function cppWithSurvivor(inputs, survivor, age, theirs, ownStarted = true) {
     const a = survivor === 'A',
       startAge = a ? inputs.cppStartAgeA : inputs.cppStartAgeB,
-      started = age >= startAge,
-      paid = started ? cppYearly(inputs, survivor) : 0,
-      theirs = cppAt65(inputs, a ? 'B' : 'A');
+      started = ownStarted && age >= startAge,
+      paid = started ? cppYearly(inputs, survivor) : 0;
     if (!(theirs > 0)) return paid;
     const { baseMax } = CPP_SURVIVOR,
       own = started ? cppAt65(inputs, survivor) : 0,
@@ -77,13 +85,13 @@ import { BENEFIT_RULES } from '../benefits/benefit-rules.js';
   // CPP and OAS (gross, before the OAS recovery tax that personTaxCA charges) for the year: each partner's own
   // benefit once they reach their start age, inflated by `factor`. In the
   // survivor period the survivor has their own CPP with the CPP survivor's pension (survivorCppYearly) and their OWN OAS (never
-  // inherited; 7N N9).
+  // inherited; 7N N9). A single person who is already widowed has the survivor's pension from the first year (widowedCppYearly).
   // `year` is the projection year: the benefit-cut what-if (benefitCutPct) scales both benefits from January of benefitCutYear on.
   export function cppAndOasIncome(ctx, { age, ageB, singlePerson, factor: prices, isSurvivorPeriod, deceasedIsA, year }) {
     const inputs = ctx.inputs,
       cut = inputs.benefitCutPct,
       factor = cut > 0 && ctx.taxYear + year >= inputs.benefitCutYear ? (prices * (100 - cut)) / 100 : prices;
-    let cppA = (age >= inputs.cppStartAgeA ? cppYearly(inputs, 'A') : 0) * factor,
+    let cppA = (isWidowed(inputs) ? widowedCppYearly(inputs, age) : age >= inputs.cppStartAgeA ? cppYearly(inputs, 'A') : 0) * factor,
       cppB = singlePerson
         ? 0
         : (ageB >= inputs.cppStartAgeB ? cppYearly(inputs, 'B') : 0) * factor;

@@ -1,5 +1,6 @@
 // Builds the printable report
 
+import { continuedPensionRows } from '../../../shared/core/income/pension-income.js';
 import { escapeHtml, money } from '../../../shared/core/format/numbers.js';
 import { currentMarketScenarioText } from '../../../shared/ui/results/market-scenario-banner.js';
 import { movePreview } from '../../../shared/ui/plans/move-preview-snapshot.js';
@@ -133,6 +134,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       // SS claiming optimizer PR 1: an amount entered at full retirement age, only while one is.
       ...ssBasisRow(),
       ...ssSurvivorRow(),
+      ...continuedPensionRows(state),
       // Feedback B2: the benefit-cut what-if, only while it is on.
       ...(state.ssBenefitCutPct > 0 ? [['Social Security benefit cut', `${state.ssBenefitCutPct}% from ${state.ssBenefitCutStartYear}`]] : []),
       // Feedback C2: the federal rate what-if, only while it is on.

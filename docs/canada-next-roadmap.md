@@ -16,6 +16,8 @@ The planned order puts being right before being bigger. Six pull requests; each 
 
 ## 1. Survivors, and the tax check that needs no browser
 
+**Done** (US V307 / Canada V157, 2026-12-26).
+
 - **Already widowed.** A single person ticks "I'm widowed" and enters the late spouse's CPP at 65. They get the survivor's pension from today, by
   `survivorCppYearly`, and the start-age card takes it into account. The US planner has this (`ssWidowed`). Also open the Allowance for the Survivor to them from 60 to
   64: `benefitsFor` pays it now only after a death inside the plan.

@@ -16,7 +16,7 @@ import { fnv1a32 } from '../../../shared/core/format/hash.js';
 // 'mid' (2026-11-28), so the default is in the hash: a deliberate break from spec 9's rule, because the numbers moved. A plan
 // applied before the flip reads "computed for different inputs" (the guard still compares it), and fresh again at 'end'.
 function fingerprintBody(inputs, history) {
-  const { storedPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, ssSurvivorCoupleStartAge, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, buyPriceBasis, bondTradPct, bridgeBondYears, bondGlideYears, bondNowTradPct, bondNowRothPct, bondNowTaxablePct, bondBuyStart, bondBuyYears, bondDrawdownPct, bondSizing, bondCapPct, withdrawalTiming, incomeChanges, otherAssets, heirsEnabled, heirsTaxPct, ...rest } = withoutInertListKeys(inputs);
+  const { storedPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, ssLateStartEnabled, ssBenefitCutPct, ssBenefitCutStartYear, ssBenefitBasisA, ssBenefitBasisB, ssCollectingA, ssCollectingB, ssWidowed, ssSurvivorMonthlyFra, ssSurvivorQuoteMonthly, ssSurvivorQuoteAge, ssSurvivorStartAge, ssSurvivorCollecting, ssSurvivorCoupleStartAge, pensionSurvivorPctA, pensionSurvivorPctB, fedRateChangePct, fedRateChangeYear, fedRateChangeGains, bondStart, buyPriceBasis, bondTradPct, bridgeBondYears, bondGlideYears, bondNowTradPct, bondNowRothPct, bondNowTaxablePct, bondBuyStart, bondBuyYears, bondDrawdownPct, bondSizing, bondCapPct, withdrawalTiming, incomeChanges, otherAssets, heirsEnabled, heirsTaxPct, ...rest } = withoutInertListKeys(inputs);
   const out = ssBenefitCutPct > 0 ? { ...rest, ssBenefitCutPct, ssBenefitCutStartYear } : rest;
   if (ssBenefitBasisA !== 'atClaim') out.ssBenefitBasisA = ssBenefitBasisA;
   if (ssBenefitBasisB !== 'atClaim') out.ssBenefitBasisB = ssBenefitBasisB;
@@ -78,6 +78,11 @@ function fingerprintBody(inputs, history) {
   if (heirsEnabled) {
     out.heirsEnabled = true;
     out.heirsTaxPct = heirsTaxPct;
+  }
+  // The pension that goes on to a survivor counts only away from 0 and for a couple with survivor modeling (the engine reads it only then).
+  if (!rest.singlePerson && rest.survivorEnabled) {
+    if (pensionSurvivorPctA > 0) out.pensionSurvivorPctA = pensionSurvivorPctA;
+    if (pensionSurvivorPctB > 0) out.pensionSurvivorPctB = pensionSurvivorPctB;
   }
   // historyPlanFingerprint only: the start-age switch counts (D27), appended last.
   if (history && ssLateStartEnabled !== undefined) out.ssLateStartEnabled = ssLateStartEnabled;

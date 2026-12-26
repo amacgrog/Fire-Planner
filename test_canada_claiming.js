@@ -39,6 +39,39 @@ const path = require('path');
   await page.click('#fedRateChangeBtn');
   check('the button takes it off', (await drawn()) === base);
 
+  // Already widowed (single person only), and a pension that goes on after a modeled death.
+  const shown = (id) => page.evaluate((i) => !document.getElementById(i).hidden, id);
+  const tick = async (id) => {
+    // (some of these sit in a closed group)
+    await page.evaluate((i) => {
+      document.getElementById(i).click();
+      window.__test_flushRender();
+    }, id);
+  };
+  check('a couple is not asked', !(await shown('cppWidowedField')));
+  await set('pensionYearlyA', '30000');
+  await tick('pensionABtn');
+  await tick('survivorEnabled');
+  const stops = await drawn();
+  await set('pensionSurvivorPctA', '60');
+  check('a pension that goes on moves the projection', (await drawn()) !== stops);
+  await set('pensionSurvivorPctA', '0');
+  check('0 stops it', (await drawn()) === stops);
+  await tick('survivorEnabled');
+  await tick('pensionNoneBtn');
+  await set('pensionYearlyA', '0');
+  await tick('singlePerson');
+  const single = await drawn();
+  check('a single person is asked', (await shown('cppWidowedField')) && !(await shown('cppWidowedFields')));
+  await tick('cppWidowed');
+  await set('cppLateSpouseMonthly', '1,000');
+  check("the late spouse's CPP moves the projection", (await shown('cppWidowedFields')) && (await drawn()) !== single);
+  check('the group says so', /widowed/.test(await page.textContent('#retireIncomeHealthGroupState')));
+  await tick('cppWidowed');
+  check('unticked, as before', (await drawn()) === single);
+  await tick('singlePerson');
+  check('the couple as before', (await drawn()) === base);
+
   // The card.
   await page.evaluate(() => window.__test_revealCard('cppClaimingCard'));
   await page.waitForFunction(() => !document.getElementById('cppClaimingMeasuring').hidden);

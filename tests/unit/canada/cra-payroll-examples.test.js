@@ -1,7 +1,9 @@
 // The outside check of Canadian income tax and payroll contributions: the worked examples the Canada Revenue Agency prints in its 2026
-// payroll guides (T4032, January 2026, Section A, "Step-by-step calculation of tax deductions"; the Ontario, Alberta and Nova Scotia
-// guides, t4032-on-1-26e.pdf, t4032-ab-1-26e.pdf and t4032-ns-1-26e.pdf on canada.ca, read 2026-12-26). Every figure below is copied from the guide.
-// British Columbia is left out: its January guide uses 5.06% on the first bracket, and the province's rate for 2026 is 5.6%.
+// payroll guides (T4032, Section A, "Step-by-step calculation of tax deductions"), for the nine provinces outside Quebec. On canada.ca
+// under content/dam/cra-arc/migration/cra-arc/tx/bsnss/tpcs/pyrll/t4032/2026/, t4032-<province>-1-26e.pdf (January) and -7-26e.pdf (July:
+// British Columbia, Newfoundland and Labrador, Prince Edward Island), read 2026-12-26. Every figure below is copied from a guide.
+// Two provinces changed their 2026 tax in the spring, so the CRA withholds too little for six months and too much for six: the
+// year's own tax is the average of the January and July examples.
 import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
@@ -9,7 +11,7 @@ import { makeCounter } from '../helpers/count.js';
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(21);
+  expect(c.total).toBe(47);
 });
 const near = (actual, expected, tol, label) => {
   c.tick();
@@ -19,24 +21,24 @@ const near = (actual, expected, tol, label) => {
 // $1,300 a week with $80 to an RRSP (line 6 taxable 62,798.84); $1,600 a week (79,872.00). CPP and EI credit amounts, and each province's own
 // total. Ontario's includes its health premium (600 and 750).
 const EXAMPLES = [
-  { taxable: 62798.84, cpp: 3173.04, ei: 1101.88, federal: 5957.85, on: 3264.26, ab: 2892.37, ns: 6067.98 },
-  { taxable: 79872, cpp: 3519.45, ei: 1123.07, federal: 9406.39, on: 4957.9, ns: 8881.76 },
+  { taxable: 62798.84, cpp: 3173.04, ei: 1101.88, federal: 5957.85, on: 3264.26, ab: 2892.37, ns: 6067.98, mb: 4923.92, nb: 4698.58, sk: 4169.99, pe: 5280.88, bc: [2620.47, 2975.57], nl: [5169.56, 4837.91] },
+  { taxable: 79872, cpp: 3519.45, ei: 1123.07, federal: 9406.39, on: 4957.9, ns: 8881.76, mb: 7061.05, nb: 7054.27, sk: 6265.53, pe: 7985.71, bc: [3916.5, 4267.63], nl: [7613.18, 7281.54] },
 ];
 
-it("income tax matches the guide's yearly totals ", async () => {
+it("income tax matches the guide's yearly totals", async () => {
   const w = await world();
   const { personTaxCA } = await w.load('canada/core/tax/tax.js');
   const { PROV_TAX } = await w.load('canada/core/tax/rules.js');
-  for (const province of ['on', 'ab', 'ns']) {
+  for (const province of ['on', 'ab', 'ns', 'mb', 'nb', 'sk', 'pe', 'bc', 'nl']) {
     await w.setState({ province });
     const ctx = await w.ctx();
     for (const e of EXAMPLES) {
       if (e[province] === undefined) continue;
       const total = personTaxCA(ctx, e.taxable, 0, 0, 0, 40, 0, null, 0, 0, -1, 0, 0, e.cpp + e.ei + 1501, e.cpp + e.ei),
         federal = PROV_TAX.fed;
-      // The guide rounds each line to the cent, and Ontario's and Nova Scotia's constants to the dollar.
+      // The guide rounds each line to the cent, and most provinces' constants to the dollar (Manitoba's 916.50 to 917).
       near(federal, e.federal, 0.02, `${province} ${e.taxable} federal`);
-      near(total - federal, e[province], province === 'ab' ? 0.02 : 0.5, `${province} ${e.taxable} provincial`);
+      near(total - federal, Array.isArray(e[province]) ? (e[province][0] + e[province][1]) / 2 : e[province], province === 'ab' ? 0.02 : 0.51, `${province} ${e.taxable} provincial`);
     }
   }
 });
@@ -82,4 +84,17 @@ it("each bracket table gives the guide's constants", async () => {
     const bpa = income <= 181440 ? 16452 : 14829;
     near(federalTaxCA(ctx, income, 0), income * rate - k - 0.14 * bpa, 0.6, `federal at ${income}`);
   }
+});
+
+it("the spring's changes, as the July guides describe them", async () => {
+  const w = await world();
+  const { provincialTaxCA } = await w.load('canada/core/tax/tax.js');
+  // British Columbia: 5.6% on the first bracket and a basic reduction of 690 (575 withheld to June, 805 after), 3.56% of the income over
+  // 25,570 less. At 30,000: 5.6% x (30,000 - 13,216) = 939.904, less 690 - 157.708 = 532.292.
+  await w.setState({ province: 'bc' });
+  near(provincialTaxCA(await w.ctx(), 30000, 0), 407.612, 1e-6, 'British Columbia at 30,000');
+  // Prince Edward Island: 20% over 200,000. From 210,000 to 220,000: 2,000.
+  await w.setState({ province: 'pe' });
+  const pe = await w.ctx();
+  near(provincialTaxCA(pe, 220000, 0) - provincialTaxCA(pe, 210000, 0), 2000, 1e-6, 'Prince Edward Island over 200,000');
 });

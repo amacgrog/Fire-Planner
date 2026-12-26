@@ -1,7 +1,7 @@
 // Canada guidance goals: the goals, the fields each brings in, and each field's realistic error
 
   const RETIRE_FIELDS = [
-    'cppMonthlyA', 'cppMonthlyB', 'cppStartAgeA', 'cppStartAgeB', 'oasMonthlyA', 'oasMonthlyB', 'oasStartAgeA', 'oasStartAgeB',
+    'cppMonthlyA', 'cppMonthlyB', 'cppStartAgeA', 'cppStartAgeB', 'cppLateSpouseMonthly', 'oasMonthlyA', 'oasMonthlyB', 'oasStartAgeA', 'oasStartAgeB',
     'pensionYearlyA', 'pensionYearlyB', 'pensionStartAgeA', 'pensionStartAgeB', 'healthcare',
   ];
   const HOUSE_FIELDS = [

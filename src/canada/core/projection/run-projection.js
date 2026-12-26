@@ -7,7 +7,7 @@ import { RRSP_LAST_AGE, openingRegistered, openingShareA, shareAfter } from '../
 import { payrollTax, taxFor } from '../tax/tax.js';
 import { growBalances, withdrawRequiredDistributions, applyWithdrawalTimingCA } from './balances.js';
 import { housingForYear, requiredDistributions, retirementContributions, buildTaxProfile, healthcareCost } from '../income/year-stages.js';
-import { cppAndOasIncome } from '../income/cpp-oas.js';
+import { cppAndOasIncome, isWidowed, widowedCppYearly } from '../income/cpp-oas.js';
 import { listAmountsForYear } from '../../../shared/core/income/streams-and-lumps.js';
 import { activeIncomeChange, basePayMonths, basePayTimed, incomeChangeBoundary, unemploymentBenefitAt } from '../../../shared/core/income/income-changes.js';
 import { newAssetRun, assetYearTop, heldAssetGains } from '../../../shared/core/income/other-assets.js';
@@ -339,7 +339,9 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         pensionColB = stub && !singlePerson && inputs.pensionStartAgeB < inputs.ageB;
       const pensionA = stub && !pensionColA ? pensionFullA * share : pensionFullA,
         pensionB = stub && !pensionColB ? pensionFullB * share : pensionFullB;
-      const cppA = stub && !cppColA ? cppFullA * share : cppFullA,
+      // A widowed person's survivor's pension was paid before the start too, though their own may start with the plan.
+      const cppBeforeA = stub && !cppColA && isWidowed(inputs) ? widowedCppYearly(inputs, age, false) * factor : 0;
+      const cppA = stub && !cppColA ? cppFullA * share + cppBeforeA * (1 - share) : cppFullA,
         cppB = stub && !cppColB ? cppFullB * share : cppFullB,
         oasGrossA = stub && !oasColA ? oasFullA * share : oasFullA,
         oasGrossB = stub && !oasColB ? oasFullB * share : oasFullB;
@@ -399,7 +401,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         // The tax already withheld on the money earned before the start (the flow adds it back).
         preTax = preStartTaxPaid(ctx, {
           year, share, age, ageB, singlePerson, isSurvivorPeriod, deceasedIsA, deceasedIsB, deadA, deadB,
-          cppA: cppColA ? cppA : 0, cppB: cppColB ? cppB : 0, oasA: oasColA ? oasGrossA : 0, oasB: oasColB ? oasGrossB : 0,
+          cppA: cppColA ? cppA : cppBeforeA, cppB: cppColB ? cppB : 0, oasA: oasColA ? oasGrossA : 0, oasB: oasColB ? oasGrossB : 0,
           pensionA: pensionColA ? pensionA : 0, pensionB: pensionColB ? pensionB : 0, heldWagesA, heldWagesB,
         });
       }

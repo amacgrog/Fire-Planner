@@ -50,6 +50,7 @@ import { wholeAge } from '../../../shared/core/inputs/clamps.js';
     // The fourth federal bracket was saved as 29.29 before it was corrected to 29%; the old value matches no
     // bracket in federalBracketCeilingCA and would fall back to the 33% ceiling.
     if (Number(s.meltdownBracket) === 29.29) s.meltdownBracket = 29;
+    s.cppWidowed = s.cppWidowed === true;
     clampBenefitCutPct(s);
     s.benefitCutYear = fedRateYear(s.benefitCutYear, defaults.benefitCutYear);
     clampFedRateChangePct(s);

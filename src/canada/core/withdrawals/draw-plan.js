@@ -25,9 +25,11 @@ import { fnv1a32 } from '../../../shared/core/format/hash.js';
   // What a plan was made for: every input but the plan itself and the keys no projection reads. A setting newer than V154 is left out while
   // it is off, so a plan applied before it existed still matches.
   export function drawPlanFingerprint(inputs) {
-    const { drawPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, marketScenario, benefitCutPct, benefitCutYear, fedRateChangePct, fedRateChangeYear, ...rest } = inputs;
+    const { drawPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, marketScenario, benefitCutPct, benefitCutYear, fedRateChangePct, fedRateChangeYear, cppWidowed, cppLateSpouseMonthly, pensionSurvivorPctA, pensionSurvivorPctB, ...rest } = inputs;
     if (benefitCutPct) Object.assign(rest, { benefitCutPct, benefitCutYear });
     if (fedRateChangePct) Object.assign(rest, { fedRateChangePct, fedRateChangeYear });
+    if (inputs.singlePerson && cppWidowed) Object.assign(rest, { cppWidowed, cppLateSpouseMonthly });
+    if (!inputs.singlePerson && inputs.survivorEnabled && (pensionSurvivorPctA || pensionSurvivorPctB)) Object.assign(rest, { pensionSurvivorPctA, pensionSurvivorPctB });
     const sorted = (k, v) =>
       v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).filter((x) => x !== 'name').sort().map((x) => [x, v[x]])) : v;
     return String(fnv1a32(JSON.stringify(rest, sorted)));
