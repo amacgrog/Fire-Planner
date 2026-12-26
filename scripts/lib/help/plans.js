@@ -22,7 +22,7 @@ function summarize(e, run) {
     ss: total(rows, (r) => r.ss),
     end: balance(last.total, last),
     endInvestable: balance(last.investable, last),
-    endAfterTax: balance(e.afterTaxEndValueUS(run.ctx, sim), last),
+    endAfterTax: balance(e.afterTaxEnd(run.ctx, sim), last),
     lasts: sim.depletedAge === null || sim.depletedAge === undefined,
     depletedAge: sim.depletedAge ?? null,
     history: run.cycles ? { lasted: run.cycles.filter((c) => !c.depletedAge).length, of: run.cycles.length, cycles: run.cycles } : null,

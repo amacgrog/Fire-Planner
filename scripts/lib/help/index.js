@@ -6,7 +6,7 @@ const { load, RULE_YEAR, root } = require('./engine');
 const markup = require('./markup');
 const { render, inline, table, frontMatter, escapeHtml, slug } = require('./markdown');
 const { readExamples, runExample, show } = require('./examples');
-const { figures, tables } = require('./figures');
+const { figures, figuresCa, tables, tablesCa } = require('./figures');
 const { statePages } = require('./states');
 const register = require('./register');
 const { runPlans } = require('./plans');
@@ -67,11 +67,12 @@ async function buildHelp({ check = false } = {}) {
   const sources = readJson('sources.json');
   const reg = register.read(read(path.join(root, 'docs', 'validation', 'README.md')), readJson('register.json'));
   const examples = readExamples(path.join(HELP, 'examples'));
-  const plans = runPlans(require(path.join(HELP, 'examples', 'plans.js')), us);
+  const plans = runPlans(require(path.join(HELP, 'examples', 'plans.js')), us), plansCa = runPlans(require(path.join(HELP, 'examples', 'plans-canada.js')), canada);
+  for (const [id, p] of plansCa.byId) plans.byId.has(id) ? plans.problems.push(`two example plans are called ${id}`) : plans.byId.set(id, { ...p, canada: true });
   const glossary = readGlossary(read(path.join(HELP, 'glossary.md')));
-  const fig = figures(us, RULE_YEAR, info);
-  const tab = tables(us, RULE_YEAR);
-  const problems = [...reg.problems, ...plans.problems];
+  const fig = { ...figures(us, RULE_YEAR, info), ...figuresCa(canada) };
+  const tab = { ...tables(us, RULE_YEAR), ...tablesCa(canada, RULE_YEAR) };
+  const problems = [...reg.problems, ...plans.problems, ...plansCa.problems];
   const gaps = [], formulas = [], used = { examples: new Set(), plans: new Set(), figures: new Set(), sources: new Map(), groups: new Set(), rows: new Set() };
   const links = [], covers = { us: new Set(), canada: new Set() };
 
@@ -206,7 +207,7 @@ async function buildHelp({ check = false } = {}) {
       const ex = examples.get(a.id);
       if (!ex) { problems.push(`${page.id}: no worked example is called ${a.id}`); return ''; }
       used.examples.add(a.id);
-      const run = runExample(ex, us);
+      const run = runExample(ex, ex.country === 'canada' ? canada : us);
       problems.push(...run.problems);
       const steps = ex.steps.map((s) => `<li>${text(s.text, ctx)}${s.calc ? `<span class="calc">${escapeHtml(calcText(s.calc))} = <b>${escapeHtml(show(s.value, s.unit))}</b></span>` : s.value !== undefined ? `<span class="calc"><b>${escapeHtml(show(s.value, s.unit))}</b></span>` : ''}</li>`).join('');
       const rows = run.results.map((r) => [text(r.label, ctx), show(r.hand, r.unit), show(typeof r.planner === 'number' && isTiny(r) ? r.hand : r.planner, r.unit), diffText(r)]);
@@ -216,7 +217,7 @@ async function buildHelp({ check = false } = {}) {
       const p = plans.byId.get(a.id);
       if (!p) { problems.push(`${page.id}: no example plan is called ${a.id}`); return ''; }
       used.plans.add(a.id);
-      return `<section class="plan" id="${page.id}/plan-${a.id}"><p>${text(p.who, ctx)}</p>${table(p.head, p.rows)}${p.claims.length ? `<ul>${p.claims.map((c) => `<li>${text(c, ctx)}</li>`).join('')}</ul>` : ''}<p class="made">These figures come from the planner itself, ${info.us}, run when this help was built. ${escapeHtml(p.basis)}</p></section>`;
+      return `<section class="plan" id="${page.id}/plan-${a.id}"><p>${text(p.who, ctx)}</p>${table(p.head, p.rows)}${p.claims.length ? `<ul>${p.claims.map((c) => `<li>${text(c, ctx)}</li>`).join('')}</ul>` : ''}<p class="made">These figures come from the planner itself, ${p.canada ? `Canada ${info.canada}` : info.us}, run when this help was built. ${escapeHtml(p.basis)}</p></section>`;
     },
     table(a, _b, _md, _ctx, page) {
       if (!tab[a.name]) { problems.push(`${page.id}: no table is called ${a.name}`); return ''; }
@@ -268,7 +269,7 @@ async function buildHelp({ check = false } = {}) {
   const linkState = (s) => (s.url ? `Link on ${visits.tried}: ${visited(s.url)}.` : ['arithmetic', 'planner-rule'].includes(s.id) ? '' : 'No link recorded.');
   const isTiny = (r) => Math.abs(r.difference) < 0.005;
   const diffText = (r) => (typeof r.hand === 'string' ? (r.hand === r.planner ? 'none' : 'differs') : isTiny(r) ? 'none' : show(r.difference, r.unit));
-  const calcText = (c) => c.replace(/\d{4,}(\.\d+)?/g, (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 6 })).replace(/\*/g, '×').replace(/ - /g, ' − ').replace(/ \/ /g, ' ÷ ');
+  const calcText = (c) => c.replace(/ \*\* -/g, '^−').replace(/(?<![\d.])\d{4,}(\.\d+)?/g, (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 6 })).replace(/\*/g, '×').replace(/ - /g, ' − ').replace(/ \/ /g, ' ÷ ');
 
   // Two passes: the list pages (formulas, gaps, sources) are written last, from what the others hold.
   const order = [...pages.values()];

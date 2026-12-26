@@ -1,6 +1,6 @@
 // The figures the help quotes, by name ({{irmaa.single.1}}), and its larger tables, both read from the planner's rule tables, so a tax
 // refresh changes every page that quotes them. Percentages of a law and dollar amounts only: results of plans come from plans.js.
-const usd = (n) => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const usd = (n) => '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: Number.isInteger(+(+n).toFixed(2)) ? 0 : 2 });
 const pct = (r, d = 2) => +(r * 100).toFixed(d) + '%';
 
 function figures(e, year, info) {
@@ -135,4 +135,29 @@ function tables(e, year) {
   };
 }
 
-module.exports = { figures, tables, usd, pct };
+// The Canadian planner's: {{ca.…}}, and its two tables.
+function figuresCa(e) {
+  const { rules: R, amt: M, locked: L, resp: E, cppOas: P } = e;
+  const f = {
+    'ca.oas.line': usd(R.OAS_RECOVERY_THRESHOLD), 'ca.oas.month': usd(e.BENEFIT_RULES.oas.recommendedMonthly), 'ca.bpa': usd(R.FED_BPA_MIN + R.FED_BPA_ENHANCED), 'ca.bpa.min': usd(R.FED_BPA_MIN),
+    'ca.bpa.from': usd(R.FED_BPA_PHASE_START), 'ca.bpa.to': usd(R.FED_BPA_PHASE_END), 'ca.age.amount': usd(R.AGE_AMOUNT), 'ca.age.line': usd(R.AGE_AMOUNT_THRESHOLD), 'ca.pension.amount': usd(R.PENSION_INCOME_AMOUNT),
+    'ca.amt.exemption': usd(M.AMT_EXEMPTION), 'ca.cpp.flat': usd(P.CPP_SURVIVOR.flat), 'ca.cpp.max': usd(P.CPP_SURVIVOR.baseMax), 'ca.lif.rate': pct(L.LIF_RATE), 'ca.lif.small': usd(L.SMALL_BALANCE),
+    'ca.lif.60': pct(L.lifMaxShare(60), 1), 'ca.lif.70': pct(L.lifMaxShare(70), 1), 'ca.resp.contrib': usd(E.RESP.lifeContribMax), 'ca.resp.life': usd(E.RESP.lifeGrantMax), 'ca.resp.year': usd(E.RESP.yearRoom), 'ca.resp.catchup': usd(E.RESP.yearGrantMax),
+  };
+  R.FED_CAPS.forEach((cap, i) => { if (cap !== Infinity) f[`ca.top${+(R.FED_RATES[i] * 100).toFixed(1)}`] = usd(cap); });
+  return f;
+}
+function tablesCa(e, year) {
+  const { FED_CAPS, FED_RATES } = e.rules, top = (n) => (n === Infinity ? 'no top' : usd(n));
+  return {
+    'ca-brackets': { caption: `Federal income tax brackets in Canada, ${year}: each person's income up to each amount`, head: ['Rate', 'Up to'], rows: FED_CAPS.map((c, i) => [pct(FED_RATES[i]), top(c)]) },
+    'ca-provinces': {
+      caption: `Provincial income tax, ${year}`, head: ['Province', 'Rates, and the income each goes up to', 'Basic amount', 'Credit rate'],
+      rows: Object.values(e.PROVINCE_RULES).map((r) => [r.name, r.brackets.map(([t, x]) => `${pct(x)} ${t === Infinity ? 'above' : `to ${usd(t)}`}`).join(', '), usd(r.bpa.amount), pct(r.creditRate)]),
+    },
+    'ca-rrif': { caption: 'RRIF minimum as a share of the balance on January 1, by age on that day', head: ['Age', 'Share'], rows: [71, 72, 75, 80, 85, 90, 95].map((a) => [a === 95 ? '95 and over' : String(a), pct(e.rrifMinPct(a))]) },
+    'ca-start': { caption: 'CPP and OAS as a share of the amount at 65, by start age', head: ['Started at', 'CPP', 'OAS'], rows: [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70].map((a) => [String(a), pct(e.cppOas.cppStartFactor(a), 1), a < 65 ? 'not yet' : pct(e.cppOas.oasStartFactor(a), 1)]) },
+  };
+}
+
+module.exports = { figures, figuresCa, tables, tablesCa, usd, pct };
