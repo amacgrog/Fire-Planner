@@ -6,7 +6,7 @@ import { makeCounter } from '../helpers/count.js';
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(71);
+  expect(c.total).toBe(73);
 });
 const near = (a, b, tol = 0.01) => c.expect(Math.abs(a - b) <= tol, `${a} is not ${b}`).toBe(true);
 // Nothing grows and prices stand still, so every figure can be followed by hand.
@@ -140,6 +140,17 @@ it('growth missed by an emptied account is carried by a LIF that can still pay',
     rrsp = await sim({ ...base, rrspA: 600000 });
   c.expect(lif.depletedAge).toBe(rrsp.depletedAge);
   c.expect(lif.rows.every((r, i) => Math.abs(r.total - rrsp.rows[i].total) < 0.05)).toBe(true);
+  // The room is used up once: $1,000 left, charged twice.
+  const { newLockedRun, chargeLocked } = await (await world()).load('canada/core/accounts/locked-in.js');
+  const run = newLockedRun({ singlePerson: true, lockedA: 50000 });
+  run.roomA = 3000;
+  run.lifA = 2000;
+  c.expect([chargeLocked(run, 800), chargeLocked(run, 800), run.a, run.charged]).toStrictEqual([800, 200, 49000, 1000]);
+});
+
+it('a part-year start creates no money when a LIF is all there is', async () => {
+  const r = (await sim({ ageA: 58, retireAgeA: 58, lockedA: 500000, lockedStartAgeA: 56, spending: 100000, planStartMonth: 6 })).rows[0];
+  near(r.investable, 500000 + r.benefits - r.tax - (r.expenses - r.shortfall), 0.05);
 });
 
 it('after a death it is the survivor\'s, on their own start age', async () => {
