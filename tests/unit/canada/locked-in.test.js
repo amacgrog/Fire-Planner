@@ -6,7 +6,7 @@ import { makeCounter } from '../helpers/count.js';
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(62);
+  expect(c.total).toBe(71);
 });
 const near = (a, b, tol = 0.01) => c.expect(Math.abs(a - b) <= tol, `${a} is not ${b}`).toBe(true);
 // Nothing grows and prices stand still, so every figure can be followed by hand.
@@ -61,19 +61,21 @@ it('no start age is later than 71, and from the year of age 90 all of it can be 
   c.expect(s.rows[1].locked < 1).toBe(true);
 });
 
-it('half is unlocked once, from 55, untaxed; a small balance whole', async () => {
+it('half is unlocked once, from the year they turn 55, untaxed; a small balance whole', async () => {
   const half = (await sim({ lockedA: 400000, lockedStartAgeA: 60, lockedUnlockPctA: 50 })).rows;
   c.expect([half[0].unlocked, half[1].unlocked]).toStrictEqual([200000, undefined]);
   near(half[0].lifMinimum, 200000 / 30);
   // The RRSP pays what the LIF cannot: nothing is short.
   c.expect((await sim({ lockedA: 400000, lockedStartAgeA: 60, lockedUnlockPctA: 50, spending: 60000 })).rows[0].shortfall).toBe(0);
-  // Before 55 nothing is unlocked; at 55 it is.
+  // Ages are those on January 1: nothing at 53, half at 54, the year they turn 55.
   const early = (await sim({ ageA: 53, retireAgeA: 53, lockedA: 400000, lockedStartAgeA: 53, lockedUnlockPctA: 50 })).rows;
-  c.expect([early[0].unlocked, early[1].unlocked, early[2].unlocked > 175000 && early[3].unlocked === undefined]).toStrictEqual([undefined, undefined, true]);
+  c.expect([early[0].unlocked, early[1].unlocked > 175000, early[2].unlocked]).toStrictEqual([undefined, true, undefined]);
   // Half the 2026 earnings ceiling is 37,300.
   const small = (await sim({ lockedA: 37300, lockedStartAgeA: 60 })).rows[0],
     over = (await sim({ lockedA: 37301, lockedStartAgeA: 60 })).rows[0];
   c.expect([small.unlocked, over.unlocked]).toStrictEqual([37300, undefined]);
+  // It leaves a LIRA too, years before it would have become a LIF.
+  c.expect((await sim({ ageA: 58, retireAgeA: 58, lockedA: 30000, lockedStartAgeA: 65 })).rows[0].unlocked).toBe(30000);
 });
 
 it('no dollar appears or disappears', async () => {
@@ -106,6 +108,38 @@ it('each partner\'s cap is their own: mirrored partners give the same plan', asy
     const gap = Math.max(...x.map((r, i) => Math.max(Math.abs(r.locked - y[i].locked), Math.abs(r.tax - y[i].tax), Math.abs(r.total - y[i].total))));
     c.expect(gap < 0.5, String(gap)).toBe(true);
   }
+});
+
+it('each draw is taxed to the partners it came from', async () => {
+  const w = await world();
+  const { newLockedRun, openLockedDraws, lockedStep, takeLocked, settleLocked } = await w.load('canada/core/accounts/locked-in.js'),
+    { extraDrawA } = await w.load('canada/core/accounts/partner-accounts.js');
+  // $20,000 of RRSP stocks and $20,000 of its bonds, half each; Partner A's LIF can pay $10,000 more.
+  const run = newLockedRun({ singlePerson: false, lockedA: 50000, lockedB: 0 }),
+    bal = { traditional: 20000, bondTraditional: 20000 },
+    profile = { tradShareA: 0.5, meltA: 0, meltB: 0, drawnA: 0, drawnAll: 0 };
+  run.roomA = 10000;
+  openLockedDraws(run, profile, true, 0.5, bal);
+  // The stocks: A can draw 10,000 + 10,000 of the 30,000, so two thirds of 15,000, all from the LIF. B's 5,000 leaves the RRSP.
+  takeLocked(run, profile, bal, 'traditional', 15000);
+  near(run.lifA, 10000);
+  near(bal.traditional, 15000);
+  near(run.shareA, 20000 / 35000);
+  // The bonds hold no LIF money: 7,000 of them is 4 / 7 A's.
+  lockedStep(run, profile, 'bondTraditional');
+  takeLocked(run, profile, bal, 'bondTraditional', 7000);
+  near(extraDrawA(profile, 22000), 14000);
+  near(run.shareA * 28000, 16000);
+  settleLocked(run);
+  near(run.a, 40000);
+});
+
+it('growth missed by an emptied account is carried by a LIF that can still pay', async () => {
+  const base = { ageA: 89, retireAgeA: 89, lifeExpectancyA: 99, tfsaA: 30000, spending: 60000, returnRate: 7, inflation: 2, drawLine: 'zero', withdrawalTiming: 'start' },
+    lif = await sim({ ...base, lockedA: 600000, lockedStartAgeA: 65 }),
+    rrsp = await sim({ ...base, rrspA: 600000 });
+  c.expect(lif.depletedAge).toBe(rrsp.depletedAge);
+  c.expect(lif.rows.every((r, i) => Math.abs(r.total - rrsp.rows[i].total) < 0.05)).toBe(true);
 });
 
 it('after a death it is the survivor\'s, on their own start age', async () => {

@@ -34,8 +34,10 @@ Related: [canada-tax.md](canada-tax.md), [engine.md](engine.md), [us-accounts.md
 - **A year:** `lockedYearTop` (a death moves the balance; unlocking joins the RRSP pool through `shareAfter`; minimum and maximum), `growLocked`, then the draws.
   `rmd` is the household's forced income, LIFs included; `rmdRrsp` is the RRSP pool's alone, and only it may touch `bal.traditional`.
 - **The draws.** `takeTraditional` sees the RRSP stocks plus the LIFs' room as one balance (`rrspStock`), so order, line, smoothing and both strategies need nothing of their own.
-  `takeLocked` gives the draw to each partner's LIF first, then the RRSP. A couple's draw is split by `profile.tradShareA`, which with a LIF is each partner's RRSP plus room over the total;
-  `settleLocked` then takes the LIFs' part and moves the RRSP share by the rest.
+  `openLockedDraws` and `takeLocked` split a couple's draw by what each partner can still draw from that bucket (their LIF's room and their RRSP stocks; for reserve
+  bonds the RRSP share alone), each partner's LIF first. The split is fixed per draw (`profile.drawnA` of `drawnAll`, read by `extraDrawA` and `rrspRoomUnder`), so income is
+  never taxed to a partner who had no such money. `settleLocked` takes what the LIFs paid out of them. With a mid-year or January timing, growth an emptied account missed goes
+  on to the LIFs' unused room (`chargeLocked`, in the RRSP's place in `chargeTimingLoss`).
 - **Not in the bond reserve:** a LIF holds stocks only. The meltdown takes RRSP money only, though the LIF's minimum fills part of the bracket.
 - **Simplified:** the LIF starts on January 1 with a full first-year minimum; a balance inherited from a partner is not unlocked again once the survivor's own chance is used; the maximum keeps 2026's bond yield; no hardship or
   non-resident unlocking, no annuity purchase. Nothing is drawn early to use up a year's maximum.
