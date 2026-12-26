@@ -25,7 +25,15 @@ On a computer, open [[Layout]] at the bottom of the left strip.
 - Untick a card to hide it.
 - Pin a card to keep it at the top.
 - The arrows change the order.
-- [[Full]] and [[Half]] set the width, and the main chart has three heights.
+- [[1 column]], [[2 columns]] and [[3 columns]] arrange the cards at once. Three need a wide screen; closing the inputs panel gives more room.
+- Each card's own menu sets how many columns it takes. The two charts also have a height.
 - [[Reset layout]] puts everything back.
+
+You can also do it with the mouse, on the cards themselves:
+
+- Point at a card and drag the dotted handle at its top to move it. A mark shows where it will go. Drop it at the side of another card to put the two next to each other.
+- Drag a card's left or right edge to change how many columns it takes, or a chart's bottom edge to make it taller. Double-click the bottom edge for the usual height.
+- Open a tool, such as the cash flow diagram, and drag it among the other cards to keep it there.
+- Press Esc during a drag to leave everything as it was.
 
 The layout is kept in this browser. It isn't part of your plan, so it doesn't travel with an exported file. On a phone the cards are under [[Explore]], and there is no layout list.

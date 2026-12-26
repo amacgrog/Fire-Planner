@@ -8,7 +8,7 @@
 // other); 9 a hidden card a goal answer's link points at (shown again for good); 10 Reset layout (by the hook and the list's
 // button); 11 not the plan (no undo entry, nothing in the autosave, example mode kept); 12 bad saved values; 13 the scroll
 // compensation on the list's checkboxes (docked and on the phone); 14 the Layout item's tooltip; 15 the phone's grid (eleven tiles, no Layout), no Layout tile on Explore
-// and the Layout section screen by the test hooks; 7 the sizes (Half side by side only while .content is at least 1,100 px wide; the main chart's
+// and the Layout section screen by the test hooks; 7 the sizes (Half side by side only while .content is at least 880 px wide; the main chart's
 // heights and its canvas); 8 the expanded chart and the Sankey full screen with a pinned Half card. In tests/ui_scripts.js's SHOW_ALL_OFF (it tests the real sections); a single run is
 //   npm run build && node test_card_layout.js
 const { chromium } = require('playwright');
@@ -168,7 +168,7 @@ async function checkBad(browser, file) {
         order: ['sankeyCard', 'claimingCard', 'moreResultsCard', 'mainChartCard', 'sankeyCard', 7, 'overlayCard', 'timelineTableCard'],
         pinned: 'sankeyCard',
         hidden: ['overlayCard', 'overlayCard', 'methodologyCard', 'nope'],
-        size: { mainChartCard: { w: 'half', h: 'tall' }, sankeyCard: { w: 'half', h: 'tall' }, overlayCard: { w: 'full' }, timelineTableCard: { w: 'half' }, nope: { w: 'half' } },
+        size: { mainChartCard: { w: 'half', h: 'tall' }, sankeyCard: { w: 'half', h: 'tall' }, overlayCard: { w: 'full' }, timelineTableCard: { w: 'third' }, nope: { w: 'half' } },
         extra: 1,
       },
       prefs: {
@@ -638,16 +638,16 @@ async function checkPins(browser, file) {
   await ctx.close();
 }
 
-// 7. Sizes: Half side by side while .content is at least 1,100 px wide, full width while it is not; the main chart's heights.
+// 7. Sizes: Half side by side while .content is at least 880 px wide, full width while it is not; the main chart's heights.
 async function checkSizes(browser, file) {
   console.log(`${file}: 7. sizes`);
-  const { ctx, page, errors } = await open(browser, file);
+  const { ctx, page, errors } = await open(browser, file, undefined, { width: 1300, height: 900 });
   await compareTwo(page);
   await set(page, 'setCardSize', 'mainChartCard', { w: 'half' });
   await set(page, 'setCardSize', 'overlayCard', { w: 'half' });
   await set(page, 'setCardSize', 'moreResultsCard', { w: 'half' });
   await page.evaluate(() => { document.getElementById('moreResultsCard').open = true; });
-  // The Half notes: with the panel open (.content under 1,100 px) a Half row says it cannot take effect, its width select
+  // The Half notes: with the panel open (.content under 880 px) a Half row says it cannot take effect, its width select
   // described by the note; a Full row says nothing.
   await railClick(page, 'layout');
   const halfNotes = () => page.evaluate(() => Object.fromEntries(['mainChartCard', 'overlayCard', 'moreResultsCard', 'sankeyCard'].map((id) => {
@@ -657,10 +657,10 @@ async function checkSizes(browser, file) {
   let notes = await halfNotes();
   ok('7. panel open: the Half rows show their note, described by it; a Full row has none',
     ['mainChartCard', 'overlayCard', 'moreResultsCard'].every((id) => notes[id].shown && notes[id].by === `layoutHalf-${id}`) && !notes.sankeyCard.shown && notes.sankeyCard.by === null, notes);
-  const wideIs = (want) => page.waitForFunction((w) => window.__test_cardLayout().wide === w && document.querySelector('.content').getBoundingClientRect().width >= 1100 === w, want, { timeout: 10000 }).then(() => true, () => false);
+  const wideIs = (want) => page.waitForFunction((w) => window.__test_cardLayout().wide === w && document.querySelector('.content').getBoundingClientRect().width >= 880 === w, want, { timeout: 10000 }).then(() => true, () => false);
   // The panel closed (a click on its open rail item) and its column transition finished.
   await railClick(page, (await section(page)).open);
-  ok('7. the panel closed: .content at least 1,100 px, cards-wide', await wideIs(true));
+  ok('7. the panel closed: .content at least 880 px, cards-wide', await wideIs(true));
   await page.evaluate(() => window.__test_flushRender());
   const pair = async () => {
     const m = await rectOf(page, '#mainChartCard'), o = await rectOf(page, '#overlayCard'), c = await page.evaluate(() => document.querySelector('.content').getBoundingClientRect().width);
@@ -668,25 +668,25 @@ async function checkSizes(browser, file) {
   };
   // The column transition can still move the cards: wait until two reads agree.
   await page.waitForFunction(() => { const t = document.getElementById('mainChartCard').getBoundingClientRect().width; const same = window.__pw === t; window.__pw = t; return same; }, null, { polling: 100, timeout: 10000 }).catch(() => {});
-  // The chart's canvas is redrawn at its wrap's width (projection-chart.js: canvas.width = max(600, rect.width * dpr), dpr capped
+  // The chart's canvas is redrawn at its wrap's width (projection-chart.js: canvas-width.js: canvas.width = max(600, or 300 in a column, rect.width * dpr), dpr capped
   // at 2; the plan's "canvas.width / dpr equals max(600, wrap width)" is that with dpr 1). Polled: the redraw is a frame after the flip.
   const drawnAtWidth = () =>
     page.waitForFunction(() => {
       const canvas = document.getElementById('chart'), dpr = Math.min(2, window.devicePixelRatio || 1);
-      return Math.abs(canvas.width - Math.max(600, canvas.getBoundingClientRect().width * dpr)) <= 1;
+      return Math.abs(canvas.width - Math.max(canvas.closest('.card-col') ? 300 : 600, canvas.getBoundingClientRect().width * dpr)) <= 1;
     }, null, { timeout: 5000 }).then(() => true, () => false);
   let p = await pair();
   ok('7. the main chart canvas was redrawn at its new (Half) width', await drawnAtWidth());
   ok('7. Half on the main chart and the overlay: side by side (same top, different left)', Math.abs(p.m.top - p.o.top) <= 1 && p.o.left > p.m.left + 100 && p.m.width < p.c * 0.6 && p.o.width < p.c * 0.6, p);
   const halfStyle = await page.evaluate(() => ({
     cols: getComputedStyle(document.querySelector('#moreResultsCard .metrics')).gridTemplateColumns.split(' ').length,
-    align: ['mainChartCard', 'overlayCard', 'moreResultsCard'].map((id) => getComputedStyle(document.getElementById(id)).alignSelf),
+    align: ['mainChartCard', 'overlayCard', 'moreResultsCard'].map((id) => getComputedStyle(document.getElementById(id).closest('.card-band')).alignItems),
   }));
   ok('7. a Half More results: its figures in two columns; the Half cards align to the top of their row', halfStyle.cols === 2 && halfStyle.align.every((a) => a === 'start'), halfStyle);
   notes = await halfNotes();
   ok('7. cards-wide: the Half notes are hidden', ['mainChartCard', 'overlayCard', 'moreResultsCard'].every((id) => notes[id].hidden && notes[id].by === null), notes);
   await railClick(page, 'profile');
-  ok('7. the panel open: .content under 1,100 px, no cards-wide', await wideIs(false));
+  ok('7. the panel open: .content under 880 px, no cards-wide', await wideIs(false));
   await page.waitForFunction(() => { const t = document.getElementById('mainChartCard').getBoundingClientRect().width; const same = window.__pw === t; window.__pw = t; return same; }, null, { polling: 100, timeout: 10000 }).catch(() => {});
   p = await pair();
   ok('7. ... the main chart canvas was redrawn at its full width', await drawnAtWidth());
@@ -765,7 +765,7 @@ async function checkWideAtStart(browser, file) {
   await page.goto('file://' + plannerPath(file));
   await ready(page);
   ok('7b. a saved closed panel and a Half chart: cards-wide when start-up ends', (await page.evaluate(() => window.__wideAtStart)) === true);
-  ok('7b. .content is at least 1,100 px wide', await page.evaluate(() => document.querySelector('.content').getBoundingClientRect().width >= 1100));
+  ok('7b. .content is at least 880 px wide', await page.evaluate(() => document.querySelector('.content').getBoundingClientRect().width >= 880));
   ok('no page errors (check 7b)', errors.length === 0, errors);
   await ctx.close();
 }

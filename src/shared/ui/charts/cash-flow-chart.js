@@ -1,5 +1,6 @@
 // Draws the yearly cash-flow chart (three styles), its legend, and the Style row wiring
 
+import { canvasWidth } from './canvas-width.js';
 import { cashFlowParts } from '../../core/format/cash-flow-parts.js';
 import { CASH_FLOW_COLORS, SPENDING_BAND_COLORS, SPENDING_BAND_LABELS, displayValue, niceTicks, xAxisLabel } from '../../core/format/charts.js';
 import { foldItems } from '../../core/format/sankey-fold.js';
@@ -381,7 +382,7 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
       dpr = Math.min(2, window.devicePixelRatio || 1);
     hideCashFlowTooltip();
     bandItemsCache = null;
-    canvas.width = Math.max(600, rect.width * dpr);
+    canvas.width = canvasWidth(canvas, dpr);
     canvas.height = Math.max(300, rect.height * dpr);
     const ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
