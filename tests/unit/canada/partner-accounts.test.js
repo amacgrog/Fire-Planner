@@ -36,7 +36,8 @@ it('an old save: the pooled balances become two halves, or all of a single perso
   c.expect(pick(normalizeState({ singlePerson: 1, traditional: '300,000', roth: 0 }, { save: true }))).toStrictEqual([300000, 0, 0, 0, false, false]);
   const problems = [];
   c.expect(normalizeState({ traditional: 5e12 }, { save: true, problems }).rrspB).toBe(500000000);
-  c.expect(problems.map((p) => p.key)).toStrictEqual(['rrspA']);
+  // Told for each partner, at the half each one holds.
+  c.expect(problems.map((p) => [p.key, p.now])).toStrictEqual([['rrspA', 500000000], ['rrspB', 500000000]]);
   c.expect(pick(normalizeState({ rrspA: 1, rrspB: 2, tfsaA: 3, tfsaB: 4 }, { save: true }))).toStrictEqual([1, 2, 3, 4, false, false]);
 });
 

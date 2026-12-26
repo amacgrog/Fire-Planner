@@ -27,7 +27,7 @@ Related: [canada-accounts.md](canada-accounts.md), [canada-tax.md](canada-tax.md
 - **It is an input, not `ctx.plan`:** every view, what-if, history run and Monte Carlo path follows it, the result cache keys on it through the inputs, and the engine needs
   no plan mode. It is left out of the Monte Carlo seed, as the two settings are. There is no automatic plan and no guard that drops a stale one: the card says when the inputs changed and
   whether the settings alone now do better.
-- `drawPlanFingerprint` hashes every input but the plan, the scenario and the display-only keys. `drawPlanPhases` puts a plan into words.
+- `drawPlanFingerprint` hashes every input but the plan, the scenario and the display-only keys (the FI withdrawal rate too, since V157). Compare with `drawPlanIsFor(plan, inputs)`, never the hash itself: it also accepts the hash as made before V157. Where `planSetsMeltdown(s)` is true, the meltdown card and answer say that the plan sets the meltdown instead of comparing brackets that do nothing; `rrspDrawnFirst(s)` / `drawOrderText(s)` say what the order setting really does (smooth withdrawals and the `zero` line override it). `drawPlanPhases` puts a plan into words.
 
 ## The search (`src/canada/core/optimizer/plan-search.js`)
 

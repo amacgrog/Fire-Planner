@@ -59,6 +59,18 @@ const path = require('path');
   check('the plan is applied', (await drawn()) !== base && /^Applied plan in use\. Goal: the most after-tax estate\.$/.test(await status()), await status());
   check('the status lists its phases', (await page.locator('#planOptimizerStatusPhases li').count()) === found.phases);
   check('the Strategy section says so', !(await page.evaluate(() => document.getElementById('drawPlanNote').hidden)));
+  // A plan that sets the meltdown makes the bracket do nothing: the meltdown card says so instead of suggesting one.
+  const planMelts = await page.evaluate(() => {
+    window.__test_editState((s) => {
+      s.drawPlan = { ...s.drawPlan, years: { ...s.drawPlan.years, [s.ageA + 1]: { ...s.drawPlan.years[s.ageA + 1], melt: 'none' } } };
+    });
+    window.__test_flushRender();
+    window.__test_revealCard('rothOptimizerCard');
+    window.__test_flushRender();
+    return document.getElementById('rothOptimizerCard').textContent;
+  });
+  check('the meltdown card names the applied plan', planMelts.includes('Your applied plan sets the RRSP meltdown year by year'), planMelts.slice(0, 300));
+  await page.click('#undoBtn');
   await page.reload();
   check('the plan survives a reload', (await drawn()) !== base);
   await page.evaluate(() => window.__test_revealCard('planOptimizerCard'));

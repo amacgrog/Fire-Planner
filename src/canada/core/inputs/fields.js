@@ -85,7 +85,7 @@ import { bondBuyYearsText, roundBondBuyYears, roundBondNowPct } from '../../../s
     { key: 'oasStartAgeA', type: 'number', int: true },
     { key: 'oasMonthlyB', type: 'number' },
     { key: 'oasStartAgeB', type: 'number', int: true },
-    { key: 'benefitCutPct', type: 'number', min: 0, max: 100, onInput: (s) => clampBenefitCutPct(s) },
+    { key: 'benefitCutPct', type: 'number', min: 0, max: 100, resync: true, onInput: (s) => clampBenefitCutPct(s) },
     { key: 'benefitCutYear', type: 'number', min: 2000, max: 2200, onChange: (s) => { s.benefitCutYear = fedRateYear(s.benefitCutYear, 2035); } },
     { key: 'fedRateChangePct', type: 'number', min: -50, max: 50, resync: true, onInput: (s) => clampFedRateChangePct(s) },
     { key: 'fedRateChangeYear', type: 'number', min: 2000, max: 2200, onChange: (s) => { s.fedRateChangeYear = fedRateYear(s.fedRateChangeYear, FED_RATE_PRESET_YEAR); } },

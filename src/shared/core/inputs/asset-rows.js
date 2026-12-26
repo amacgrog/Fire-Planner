@@ -205,7 +205,7 @@ import { state } from '../store.js';
         { key: 'unemployed', kind: 'check', label: 'Unemployed', tip: unemployedTip },
         { key: 'amount', kind: 'money', label: 'New yearly pay', short: "In today's dollars", step: 1000, showIf: (it) => !it.unemployed },
         { key: 'benefitWeekly', kind: 'money', label: benefitLabel, short: benefitShort, step: 10, showIf: (it) => it.unemployed },
-        { key: 'weeks', kind: 'num', int: true, label: 'Weeks of benefits', short: 'Paid from the start month', min: 0, max: maxWeeks, step: 1, showIf: (it) => it.unemployed },
+        { key: 'weeks', kind: 'num', int: true, label: 'Weeks of benefits', short: 'Paid from the start month', min: 0, max: maxWeeks, clamp: true, step: 1, showIf: (it) => it.unemployed },
         // blankTo: a cleared box reads as the owner's next age (a new row's start), not 0, which would make the row active from birth.
         { key: 'startAge', kind: 'num', int: true, blankTo: (it) => defaultsFor(!state.singlePerson && it.owner === 'B' ? 'B' : 'A').startAge, label: "Starts at the partner's age", short: 'First age it applies', min: 18, max: 120, step: 1 },
         dynRowMonthField('start', "In the start age's year"),
