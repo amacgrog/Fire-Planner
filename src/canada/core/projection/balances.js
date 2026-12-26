@@ -83,7 +83,7 @@ import { chargeLocked } from '../accounts/locked-in.js';
         bal.roth = Math.max(0, bal.roth - rest);
       } else bal.traditional -= stockLoss;
     }
-    wd.timingUnplaced = lost > 0 ? chargeTimingLoss(wd, lost, rmd, 0, wd.locked === null ? null : chargeLocked) : 0;
+    wd.timingUnplaced = lost > 0 ? chargeTimingLoss(wd, lost, rmd, 0, wd.locked ? chargeLocked : null) : 0;
     bal.taxableBasis = Math.min(bal.taxable, bal.taxableBasis);
     bal.bondTaxableBasis = Math.min(bal.bondTaxable, bal.bondTaxableBasis);
     return bal.taxable + bal.bondTaxable + bal.traditional + bal.bondTraditional + bal.roth + bal.bondRoth + bal.cash + bal.fhsa - before;
