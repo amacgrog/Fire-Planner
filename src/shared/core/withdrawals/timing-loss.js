@@ -17,15 +17,21 @@
   // Charges `lost`, the missed growth an emptied account could not hold, where the money would have come from: had the account been
   // that much smaller when the draw was made, the draw would have gone on to the next one. So first the accounts that paid this year,
   // then the others, each time in the order of the withdrawals. Like every timing loss it is not income or tax. Returns what no
-  // account holds.
-  export function chargeTimingLoss(wd, lost, rmd, inhTrad) {
+  // account holds. `chargeLocked` (Canada, a run with locked-in money): the LIFs pay with the RRSP and stand in its place in the order.
+  export function chargeTimingLoss(wd, lost, rmd, inhTrad, chargeLocked = null) {
     const { bal } = wd;
     let rest = lost;
     for (let pass = 0; pass < 2 && rest > 0; pass++)
       for (let i = 0; i < 7 && rest > 0; i++) {
         const key = LOSS_ORDER[i],
           held = bal[key];
-        if (!(held > 0) || (pass === 0 && !(drawnFrom(wd, i, rmd, inhTrad) > 0))) continue;
+        if (chargeLocked !== null && i === 1) {
+          // (the difference of three totals: under a cent is rounding)
+          const drew = drawnFrom(wd, i, rmd, inhTrad) > 0.01;
+          if (pass === 1 || drew || wd.locked.taken > 0) rest -= chargeLocked(wd.locked, rest);
+          if (pass === 0 && !drew) continue;
+        }
+        if (!(held > 0) || !(rest > 0) || (pass === 0 && !(drawnFrom(wd, i, rmd, inhTrad) > 0))) continue;
         const taken = Math.min(held, rest);
         bal[key] = held - taken;
         rest -= taken;
