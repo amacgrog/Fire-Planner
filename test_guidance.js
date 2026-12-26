@@ -279,6 +279,12 @@ async function run(browser, file) {
   assert.deepStrictEqual(wrap, { inWrap: true, text: true, hidden: false }, file + ': the separator and the Review button share one wrap');
 
   // the walk survives a chip
+  // Canada: at the default timing no retire field is worth the $500 a year a figure needs (Partner A's CPP is just under it), so the
+  // walk runs with withdrawals at the end of the year, where it is $500.
+  if (!us) {
+    await page.evaluate(() => document.getElementById('wtEndBtn').click());
+    await settle(page);
+  }
   await clickChip(page, 'retire');
   g = await guidance(page);
   const keep = new Set([...T.basicIds, ...goalIds('house')]);
