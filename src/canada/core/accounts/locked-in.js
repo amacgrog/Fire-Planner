@@ -34,11 +34,19 @@ import { shareAfter } from './partner-accounts.js';
   // shareA Partner A's share of the RRSP / RRIF pool during the draws; charged the missed growth the LIFs carried for other accounts.
   export function newLockedRun(inputs) {
     if (!(lockedTotal(inputs) > 0)) return null;
-    return { a: ownA(inputs), b: ownB(inputs), unlockedA: false, unlockedB: false, minA: 0, minB: 0, roomA: 0, roomB: 0, freedA: 0, freedB: 0, taken: 0, lifA: 0, lifB: 0, shareA: 1, couple: false, charged: 0, short: 0 };
+    return { a: ownA(inputs), b: ownB(inputs), unlockedA: false, unlockedB: false, openA: false, openB: false, minA: 0, minB: 0, roomA: 0, roomB: 0, freedA: 0, freedB: 0, taken: 0, lifA: 0, lifB: 0, shareA: 1, couple: false, charged: 0, short: 0 };
+  }
+  // The partner whose still closed account opens first, or null when every account that holds money is open.
+  export function lockedWait(run, inputs, age, ageB) {
+    const a = run.a > 0 && !run.openA ? Math.min(inputs.lockedStartAgeA, LIF_LAST_START) - age : Infinity,
+      b = run.b > 0 && !run.openB ? Math.min(inputs.lockedStartAgeB, LIF_LAST_START) - ageB : Infinity;
+    return a === Infinity && b === Infinity ? null : b < a ? 'B' : 'A';
   }
   export const lockedHeld = (run) => (run === null ? 0 : run.a + run.b);
   function openYear(run, slot, balance, age, start, pct, done, factor, rrifMin) {
-    const open = age >= Math.min(start, LIF_LAST_START);
+    const openKey = slot === 'a' ? 'openA' : 'openB',
+      open = run[openKey] || age >= Math.min(start, LIF_LAST_START);
+    run[openKey] = open;
     let freed = 0;
     if (age >= UNLOCK_AGE) {
       if (balance <= SMALL_BALANCE * factor) freed = balance; // a LIRA too, before it opens: s. 20(1)(f)
@@ -57,8 +65,9 @@ import { shareAfter } from './partner-accounts.js';
   // share the owner chose (or a small balance whole) to their RRSP, and the year's minimum and maximum are set on what is left.
   export function lockedYearTop(run, inputs, { age, ageB, factor, isSurvivorPeriod, deceasedIsA, rrifMinPct }) {
     if (isSurvivorPeriod) {
-      if (deceasedIsA) { run.b += run.a; run.a = 0; }
-      else { run.a += run.b; run.b = 0; }
+      // A LIF that was paying goes on paying the survivor, whatever their own start age.
+      if (deceasedIsA) { if (run.a > 0 && run.openA) run.openB = true; run.b += run.a; run.a = 0; }
+      else { if (run.b > 0 && run.openB) run.openA = true; run.a += run.b; run.b = 0; }
     }
     run.charged = run.short = run.taken = run.lifA = run.lifB = 0;
     run.freedA = run.freedB = run.minA = run.minB = run.roomA = run.roomB = 0;

@@ -702,6 +702,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `test_canada_plan_optimizer.js` (root Playwright, Canada, in `npm run test:ui`) — the two settings, the three goals, Apply, a stale result, reload, Clear, Undo, the sliced job on real timers, 390 px.
 - `test_canada_bonds.js` (root Playwright, Canada, in `npm run test:ui`) — each bond setting at its default, changing the projection (the down-market
   setting: a historical run), its readout, method clause or report row, Undo, a plan retiring now, and no overflow at 390 px.
+- `tests/unit/canada/locked-in.test.js` (Vitest, in `npm test`, Canada) — the LIF maximum and minimum by hand, unlocking, small balances, deaths, the draw order, timing, conservation of money, and what the verdict and tile say while money is locked.
 - `tests/unit/canada/partner-accounts.test.js` (Vitest, in `npm test`, Canada, 81 checks; parity roadmap PR 2) — the split of an old save, RRSP and TFSA room, the RRIF minimum on its
   owner's age, swapped partners give the same plan, the meltdown per partner and its TFSA room, Schedule 8 and form T691 against hand-computed figures,
   the minimum tax carryover.

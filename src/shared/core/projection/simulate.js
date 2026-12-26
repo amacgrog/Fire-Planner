@@ -63,8 +63,9 @@ import { monteCarloBands } from '../format/monte-carlo-bands.js';
   // would change every seed, and a plan with changes gets its own seed. otherAssets (PR 7) is the same, appended after incomeChanges.
   // drawOrder, drawLine and drawPlan (Canada, parity roadmap PR 4) are left out by name too: the same seed runs the same market paths under
   // any draw order, so the difference is the order's alone.
-  // The locked-in accounts (locked...; Canada) are left out by name too: the same seed runs the same market paths with the money locked or in the RRSP. The spousal RRSP shares
-  // (spousalPct...) are left out for the same reason.
+  // The locked-in accounts (locked...; Canada) are left out by name too: adding them leaves the paths of the rest of the plan alone. (Moving money from
+  // the RRSP changes the seed, as any change of the RRSP balance does.) The spousal RRSP keys
+  // (spousalPct..., spousalPast...) are left out too.
   // heirsEnabled and heirsTaxPct (US, Plan for heirs) are left out by name too: they price the end value and never change a market path.
   // A child's RESP boxes (Canada) are left out of the children's rows too.
   export function monteCarloSeed(taxYear, pathCount, inputs) {
