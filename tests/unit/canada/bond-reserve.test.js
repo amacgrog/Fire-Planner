@@ -75,12 +75,13 @@ it('net sizing takes CPP, OAS and pensions off each year of the reserve', async 
 });
 
 it("net sizing follows a death: the survivor's CPP, their own OAS and the cut in spending", async () => {
-  // Year 7 is the death. Couple: CPP 12,000 and 6,000. Years 5 and 6: 40,000 - 18,000; from year 7: 24,000 - 12,000.
+  // Year 7 is the death. Couple: CPP 12,000 and 6,000. Years 5 and 6: 40,000 - 18,000; from year 7 the survivor's own CPP and the
+  // survivor's pension: A dies, 500 + 600 - 200 = 900 a month (24,000 - 10,800); B dies, 1,000 + 300 - 120 = 1,180 (24,000 - 14,160).
   const couple = { singlePerson: false, ageB: 60, retireAgeB: 65, lifeExpectancyB: 90, rrspB: 0, tfsaB: 0, bondSizing: 'net', cppMonthlyA: 1000, cppMonthlyB: 500, cppStartAgeA: 65, cppStartAgeB: 65, survivorEnabled: true, survivorSpendingPct: 60, survivorDeathAge: 67 };
-  for (const survivorPartner of ['A', 'B']) {
+  for (const [survivorPartner, net] of [['A', 13200], ['B', 9840]]) {
     const r = await run({ ...couple, survivorPartner });
-    c.expect(r.ladderTarget).toBe(22000 + 22000 + 12000);
-    c.expect(bonds(r, 5, 8)).toStrictEqual([56000, 46000, 36000, 36000]);
+    c.expect(r.ladderTarget).toBe(22000 + 22000 + net);
+    c.expect(bonds(r, 5, 8)).toStrictEqual([44000 + net, 22000 + 2 * net, 3 * net, 3 * net]);
   }
 });
 

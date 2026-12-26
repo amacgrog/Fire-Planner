@@ -691,6 +691,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   either partner), the cap, the glide (in a down year too), the split, the buy start, the bonds owned now, the down-market trigger.
 - `tests/unit/canada/cra-payroll-examples.test.js` (Vitest, Canada, 21 checks) — income tax, CPP and EI against the worked examples in the CRA's January 2026 payroll guides (Ontario,
   Alberta, Nova Scotia), and the federal bracket constants.
+- `tests/unit/canada/cpp-survivor.test.js` (Vitest, Canada, 23 checks) — the CPP survivor's pension by hand: ESDC's 2026 maxima, both age rules, the offset, the maximum, early and late starts, both amount bases, either partner.
 - `tests/unit/canada/claiming-what-ifs.test.js` (Vitest, Canada, 42 checks) — the benefit cut and the rate change by hand, their ranges and the seed, the amount-basis default, which ages are
   compared, the single search against trying all 66 pairs, a couple's result against each partner's grid.
 - `test_canada_claiming.js` (root Playwright, Canada, in `npm run test:ui`) — both what-ifs, the start-age card's grids, Apply, Undo, its explanations, real timers and 390 px.

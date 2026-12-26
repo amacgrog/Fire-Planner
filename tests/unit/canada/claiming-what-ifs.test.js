@@ -131,17 +131,17 @@ it('a couple: neither partner can do better alone', async () => {
 it("a deceased partner's CPP counts at its amount at 65, so delaying it gains nothing", async () => {
   const S = await claimWorld({ singlePerson: false, ageB: 60, retireAgeB: 60, lifeExpectancyB: 90, rrspB: 0, tfsaB: 0, cppMonthlyB: 300, spending: 60000, survivorEnabled: true, survivorPartner: 'A', survivorDeathAge: 66 });
   const { cppAndOasIncome } = await S.w.load('canada/core/income/cpp-oas.js');
-  // Partner A never reaches a start at 70. The survivor, 67, gets 1,000 a month (A's amount at 65), more than their own 300.
+  // Partner A never reaches a start at 70. The survivor, 67, has 300 of their own and 600 - 120 from A's 1,000 at 65: 780 a month.
   for (const cppStartAgeA of [60, 65, 70]) {
     await S.w.setState({ ...S.s, cppStartAgeA });
-    c.expect(cppAndOasIncome(await S.w.ctx(), { age: 67, ageB: 67, singlePerson: false, factor: 1, isSurvivorPeriod: true, deceasedIsA: true, year: 7 }).cppB).toBe(12000);
+    c.expect(cppAndOasIncome(await S.w.ctx(), { age: 67, ageB: 67, singlePerson: false, factor: 1, isSurvivorPeriod: true, deceasedIsA: true, year: 7 }).cppB).toBe(9360);
   }
-  // Would-be age 62: nothing after a death at 61 before a start at 65; from the death when they had started at 60.
+  // Survivor 58, not yet started: the flat 238.17 and 375 a month from the death, whether or not the deceased had started.
   const at62 = async (patch) => {
     await S.w.setState({ ...S.s, survivorDeathAge: 61, ...patch });
-    return cppAndOasIncome(await S.w.ctx(), { age: 62, ageB: 58, singlePerson: false, factor: 1, isSurvivorPeriod: true, deceasedIsA: true, year: 2 }).cppB;
+    return Math.round(cppAndOasIncome(await S.w.ctx(), { age: 62, ageB: 58, singlePerson: false, factor: 1, isSurvivorPeriod: true, deceasedIsA: true, year: 2 }).cppB * 100);
   };
-  c.expect([await at62({ cppStartAgeA: 65 }), await at62({ cppStartAgeA: 60 })]).toStrictEqual([0, 12000]);
+  c.expect([await at62({ cppStartAgeA: 65 }), await at62({ cppStartAgeA: 60 })]).toStrictEqual([735804, 735804]);
   await S.w.setState(S.s);
   const r = drain(S.claimSearchSteps(S.s, S.contextFor));
   c.expect(r.best.ages.cppStartAgeA < 66 || r.best.isCurrent).toBe(true);

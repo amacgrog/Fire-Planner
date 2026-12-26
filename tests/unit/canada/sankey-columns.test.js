@@ -181,11 +181,13 @@ it('shortfall: a renter whose portfolio runs out', async () => {
 });
 
 it('survivor: Partner A dies at 66 with a loan and a stream', async () => {
-  // inflation 0: the survivor's CPP is a hand-computed literal (A's 1,500 a month)
+  // inflation 0: the survivor's CPP is a hand-computed literal. B, 65 or over, gets 700 at 65, started at 62 (x 0.784): 548.80. From A's
+  // 1,500: 60% of 1,441.25 is 864.75, less 40% of 700, and 60% of the other 58.75: 620.00. The early start does not reduce the 280
+  // taken off: 280 x 0.216 = 60.48. In all 1,229.28 a month.
   const { rows, cols } = await planned('survivor', {
     ...LISTS0, ageA: 60, ageB: 58, retireAgeA: 64, retireAgeB: 64, lifeExpectancyA: 90, lifeExpectancyB: 90, inflation: 0, survivorEnabled: true,
     survivorPartner: 'A', survivorDeathAge: 66, pensionCoverage: 'both', pensionYearlyA: 20000, pensionStartAgeA: 62, pensionYearlyB: 10000,
-    pensionStartAgeB: 62, cppStartAgeA: 62, cppStartAgeB: 62, cppMonthlyA: 1500, cppMonthlyB: 700,
+    pensionStartAgeB: 62, cppStartAgeA: 62, cppStartAgeB: 62, cppMonthlyA: 1500, cppMonthlyB: 700, cppBenefitBasisA: 'at65', cppBenefitBasisB: 'at65',
     incomeSources: [stream({ name: 'Annuity', amount: 9000, startAge: 60, endAge: 100, followGrowth: false })],
     // rate 0: the payments are principal over the term, so the expected figures stay hand-computable
     loans: [{ name: 'Boat', ...LOAN, rate: 0, extra: 0 }],
@@ -196,7 +198,7 @@ it('survivor: Partner A dies at 66 with a loan and a stream', async () => {
   feature("survivor: A's wages before the death", cols.some((k, i) => rows[i].year < deathYear && item(k, 'wagesA')));
   c.expect(after.filter((k) => item(k, 'pensionA') || item(k, 'wagesA')).length, 'survivor: no pension or wages of A after the death').toBe(0);
   c.expect(after.filter((k) => !item(k, 'stream:0')).length, 'survivor: the stream after the death').toBe(0);
-  c.expect(after.filter((k) => item(k, 'cppA') || item(k, 'cppB')?.value !== 18000).length, 'survivor: B keeps the greater CPP').toBe(0);
+  c.expect(after.filter((k) => item(k, 'cppA') || Math.round(item(k, 'cppB')?.value * 100) !== 1475136).length, 'survivor: B gets their own CPP and the survivor pension').toBe(0);
   feature('survivor: the loan paid off in the death year', item(cols[deathYear], 'loan:0')?.label === 'Boat' && rows[deathYear].loanPayment > 0);
   c.expect(after.filter((k) => item(k, 'loan:0')).length, 'survivor: no loan after the death').toBe(0);
 });
@@ -205,12 +207,15 @@ it('survivor B: Partner B dies at 64', async () => {
   const { rows, cols } = await planned('survivorB', {
     ...LISTS0, ageA: 58, ageB: 60, retireAgeA: 64, retireAgeB: 64, lifeExpectancyA: 90, lifeExpectancyB: 90, inflation: 0, survivorEnabled: true,
     survivorPartner: 'B', survivorDeathAge: 64, pensionCoverage: 'both', pensionYearlyA: 10000, pensionStartAgeA: 62, pensionYearlyB: 20000,
-    pensionStartAgeB: 62, cppStartAgeA: 62, cppStartAgeB: 62, cppMonthlyA: 700, cppMonthlyB: 1500,
+    pensionStartAgeB: 62, cppStartAgeA: 62, cppStartAgeB: 62, cppMonthlyA: 700, cppMonthlyB: 1500, cppBenefitBasisA: 'at65', cppBenefitBasisB: 'at65',
   });
   const after = cols.filter((k, i) => rows[i].year > 4);
   feature('survivorB: years after the death', after.length > 10);
   c.expect(after.filter((k) => item(k, 'pensionB') || item(k, 'wagesB') || item(k, 'cppB')).length, 'survivorB: nothing of B after the death').toBe(0);
-  c.expect(after.filter((k) => item(k, 'cppA')?.value !== 18000).length, 'survivorB: A keeps the greater CPP').toBe(0);
+  // Ages 63 and 64: 548.80, the flat 238.17, 37.5% of 1,500 (562.50) less 40% of 540.46875 (216.1875), and 216.1875 x 0.216: 1,179.97875
+  // a month. From 65: 1,229.28, as above.
+  const cents = after.map((k) => Math.round(item(k, 'cppA')?.value * 100));
+  c.expect(cents.filter((v, i) => v !== (i < 2 ? 1415975 : 1475136)).length, 'survivorB: A gets their own CPP and the survivor pension').toBe(0);
 });
 
 it("refund: a negative year's tax is a Tax refund in Other inflows", async () => {

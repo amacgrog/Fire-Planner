@@ -35,6 +35,15 @@ The **When to start CPP and OAS** card tries every CPP age from 60 to 70 with ev
 
 It can only compare an amount entered at 65. The answer leans on how long you plan to live: for a single person, the line under the table shows the best ages if the plan ends at 80, 85, 90 or 95. Starting later also protects you if you live longer than you planned, which this ranking does not count.
 
+## If one of you dies first
+
+Under [[Survivor]], the partner who is left gets their own CPP plus the CPP survivor's pension. It is worked out from the late partner's amount at 65, whatever age they started:
+
+- **At 65 and over:** 60% of it.
+- **Before 65:** a flat $238 a month plus 37.5% of it.
+
+Once your own CPP has started, 40% of the smaller of that share and your own pension at 65 comes off, and the CPP has a maximum for the two together. With $1,000 a month each at 65, a survivor of 70 gets $1,000 + $600 − $240 = $1,360. OAS stops with the person who received it.
+
 ## Two what-ifs
 
 Both are off at 0, and neither is a forecast.
@@ -76,7 +85,7 @@ Selling a cottage or a business can owe the alternative minimum tax, a second ca
 
 ## What isn't written yet
 
-::: notchecked id="canada-rules" who="either" what="Seven provinces' income tax, the age, pension and dividend credits, capital gains, OAS recovery, GIS and the provincial benefits have not been checked against outside software or official examples. The CPP survivor's pension is simplified: the survivor keeps the larger of the two pensions."
+::: notchecked id="canada-rules" who="either" what="Seven provinces' income tax, the age, pension and dividend credits, capital gains, OAS recovery, GIS and the provincial benefits have not been checked against outside software or official examples. Quebec uses the CPP's survivor's pension and start-age rules in place of the QPP's own."
 :::
 
 ::: notchecked id="canada-strategies" who="session" what="The strategies of the Canadian planner (the RRSP meltdown, pension splitting, CPP and OAS start ages) have no pages with worked examples yet."

@@ -7,11 +7,11 @@ Compared at US V306 / Canada V150.
 
 ## Status (2026-12-26)
 
-Built in five pull requests: V151 (#211), V152 (#212), V153 (#213), V154 (#214) and V155. The table below is the starting point, kept as it was written. What is
+Built in five pull requests: V151 (#211), V152 (#212), V153 (#213), V154 (#214) and V155 (#215), then V156 for the survivor's CPP. The table below is the starting point, kept as it was written. What is
 not there, or is simpler than the US feature:
 
-- **The survivor's CPP** is still the larger of the two pensions, not the CPP survivor's pension combined with the survivor's own. That formula is in the CPP Act (sections 56
-  to 58), on a site the build environment cannot open.
+- **The survivor's CPP** follows section 58 of the CPP Act since V156 (read in Justice Canada's own copy of the Act on GitHub). Quebec uses the same rule in place of the QPP's.
+- **Figures that could not be read** on their own page have a stand-in and are listed, with the page to read, in [canada-figures-to-check.md](canada-figures-to-check.md).
 - **The outside check** covers yearly income tax, CPP and EI on wages in Ontario, Alberta and Nova Scotia, from the CRA's own 2026 examples. Not compared with anything outside: the
   other seven provinces, the age, pension and dividend credits, gains, the OAS recovery and the benefits.
 - **No automatic yearly plan:** the income lines and the optimizer card do that job, and a plan is used only after Apply.

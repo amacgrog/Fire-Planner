@@ -99,8 +99,8 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
     const guardrails = newGuardrails();
     // Survivor modeling (simplified, opt-in): from the chosen partner's
     // death age onward, the household switches to single filing, the
-    // survivor keeps the greater of the two CPP benefits (a simplified
-    // survivor-benefit swap) and their own OAS (never inherited), the
+    // survivor has their own CPP and the CPP survivor's pension
+    // (survivorCppYearly) and their own OAS (never inherited), the
     // deceased partner's pension/LTC/healthcare share drops out, the full
     // RRSP/RRIF balance consolidates under the survivor's own minimum-
     // withdrawal schedule, pension income splitting disables itself (it
