@@ -119,7 +119,7 @@ it('the three-year rule: draws are taxed to the contributor up to the last three
   c.expect([run.toBNow, p.attrToA]).toStrictEqual([0, 0]);
   c.expect(S.newSpousalRun({ singlePerson: true, spousalPctA: 100 })).toBe(null);
   // On the return: B's 40% of 10,000 is A's up to 2,500; a mirrored pot moves A's 6,000 the other way.
-  const prof = { tradShareA: 0.6, meltA: 0, meltB: 0, attrToA: 2500, attrToB: 0 };
+  const prof = { tradShareA: 0.6, meltA: 0, meltB: 0, drawnA: 0, drawnAll: 0, attrToA: 2500, attrToB: 0 };
   c.expect(extraDrawA(prof, 10000)).toBe(8500);
   c.expect(extraDrawA({ ...prof, attrToA: 9000 }, 10000)).toBe(10000);
   c.expect(extraDrawA({ ...prof, attrToA: 0, attrToB: 2500 }, 10000)).toBe(3500);
