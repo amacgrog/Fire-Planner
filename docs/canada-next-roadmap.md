@@ -80,7 +80,7 @@ First among the new features: money from a former employer's pension often sits 
 
 ## 5. Family accounts
 
-**Done** (Canada V160, 2026-12-26). Left out: the additional CESG for lower incomes (two CRA pages of October 2026 give different income bands), the learning bond, Quebec's and British Columbia's own grants.
+**Done** (Canada V161, 2026-12-26). Left out: the additional CESG for lower incomes (two CRA pages of October 2026 give different income bands), the learning bond, Quebec's and British Columbia's own grants.
 
 - **Spousal RRSP.** A share of one partner's RRSP contributions that goes to the other's account. It uses the contributor's room and deduction; a withdrawal too soon after a contribution is taxed
   to the contributor. Most useful where pension splitting does not reach: before 65.

@@ -26,7 +26,7 @@ Related: [canada-tax.md](canada-tax.md), [engine.md](engine.md), [us-accounts.md
   larger than the room is deposited in full. The pension-split solver is not symmetric in the partners (before V152 too), and the meltdown reads its result.
 - Tests: `tests/unit/canada/partner-accounts.test.js`, `reserve-meltdown.test.js`.
 
-## Spousal RRSP and RESP (V160, `spousal.js`, `resp.js`)
+## Spousal RRSP and RESP (V161, `spousal.js`, `resp.js`)
 
 - **Spousal RRSP.** `spousalPctA/B` is the share of a partner's own contribution (never the match) that joins the other's part of the pool: `shareAfter` moves it, the
   room and the deduction stay. The run object `spousal` keeps the last three years' amounts, net of what was already taxed back. `spousalYearTop` puts the sums on the
