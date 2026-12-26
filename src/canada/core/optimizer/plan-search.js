@@ -1,6 +1,7 @@
 // The Canada plan search: a yearly draw order, income line and RRSP meltdown that leave the most after-tax estate, or do best in market history
 
 import { afterTaxEstate } from '../analysis/estate.js';
+import { lockedTotal } from '../accounts/locked-in.js';
 import { rrspTotal } from '../accounts/partner-accounts.js';
 import { balanceValueOf } from '../../../shared/core/format/display-value.js';
 import { pricingContextFor } from '../../../shared/core/projection/run-source.js';
@@ -37,7 +38,7 @@ import { lifetimeSpending } from '../../../shared/core/analysis/spend-floor.js';
   // The choices a year can take. 'zero' reads the same in both orders. The 26% line only matters to a large RRSP.
   function choicesFor(inputs) {
     const lines = ['basic', 'age', 'b14', 'oas', 'b20'];
-    if (rrspTotal(inputs) > 1000000) lines.push('b26');
+    if (rrspTotal(inputs) + lockedTotal(inputs) > 1000000) lines.push('b26');
     const draws = [{ order: 'taxable', line: 'zero' }];
     // (smooth withdrawals split by balance: no order to try)
     for (const order of inputs.smoothWithdrawals ? ['taxable'] : ['taxable', 'rrsp']) for (const line of ['none', ...lines]) draws.push({ order, line });

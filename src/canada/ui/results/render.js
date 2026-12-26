@@ -1,5 +1,6 @@
 // The render() function: redraws every result from the current state
 
+import { lockedTotal } from '../../core/accounts/locked-in.js';
 import { rrspTotal, tfsaTotal } from '../../core/accounts/partner-accounts.js';
 import { provinceTaxTreatmentNote } from '../../core/tax/province-rules.js';
 import { renderChartView } from '../charts/chart-view.js';
@@ -110,7 +111,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     // The loan rows' payoff lines follow the plan start month, Partner A's age, inflation and an asset's sale age.
     dynApplyVisibility('loans');
     const currentInvestable =
-      state.taxable + rrspTotal(state) + tfsaTotal(state) + state.cash + state.fhsa;
+      state.taxable + rrspTotal(state) + lockedTotal(state) + tfsaTotal(state) + state.cash + state.fhsa;
     renderNestEggTiles(storeContext(), selected, currentInvestable);
     document.getElementById('stateTaxNote').innerHTML = provinceTaxTreatmentNote(state.province);
     document.getElementById('viewCaption').textContent =

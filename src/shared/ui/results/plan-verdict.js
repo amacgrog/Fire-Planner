@@ -1,6 +1,6 @@
 // The plan verdict: Comfortable / Tight / Short, the spending room and the historical line
 
-import { ageScale, debtText, endAgeText, scaledAgeText } from '../../core/format/answer-text.js';
+import { ageScale, debtText, endAgeText, lockedThen, scaledAgeText } from '../../core/format/answer-text.js';
 import { failedYearsText, successPercent, successTone } from '../../core/format/history-text.js';
 import { compact } from '../../core/format/numbers.js';
 import { runHistoricalCycles } from '../../core/projection/simulate.js';
@@ -65,6 +65,8 @@ import { stateContextFor } from './state-context.js';
       cutPct,
       depletedAge: selected.depletedAge || null,
       homeDrawAge: v.homeDrawAge,
+      // Canada: the money still locked in when the other savings end (null without any).
+      locked: lockedThen(selected, state, v.homeDrawAge ?? (selected.depletedAge || null)),
       // The shown room that never spends the home: undefined without a home or under guardrails, null when no cut keeps it.
       withoutHome: v.roomWithoutHome == null ? v.roomWithoutHome : displayRoom(v.roomWithoutHome),
       debtLeft: v.debtLeft,
@@ -102,7 +104,8 @@ import { stateContextFor } from './state-context.js';
     // The savings end before the plan (or the money) does and the home pays from then on: the sentence says so, and what spending
     // keeps the home out of it.
     const onHome = v.homeDrawAge !== null && (!v.depletedAge || v.homeDrawAge < v.depletedAge);
-    const byHome = onHome ? `, but only by spending your home's value: your savings run out at ${scaledAgeText(v.scale, v.homeDrawAge)}` : '';
+    const free = v.locked === null ? '' : 'available ';
+    const byHome = onHome ? `, but only by spending your home's value: your ${free}savings run out at ${scaledAgeText(v.scale, v.homeDrawAge)}` : '';
     let text;
     // When history alone set the word, the sentence says the margin is the average market's, and how often history ran out.
     const market = v.byHistory ? ' in an average market' : '';
@@ -114,7 +117,7 @@ import { stateContextFor } from './state-context.js';
       const runsOut = v.depletedAge + v.scale.shift === v.scale.end
         ? `runs out during the plan's last year, ${end}`
         : `runs out at ${scaledAgeText(v.scale, v.depletedAge)}`;
-      const spent = onHome ? `your savings run out at ${scaledAgeText(v.scale, v.homeDrawAge)}. Then your home pays, and your money ${runsOut}` : `your money ${runsOut}`;
+      const spent = onHome ? `your ${free}savings run out at ${scaledAgeText(v.scale, v.homeDrawAge)}. Then your home pays, and your money ${runsOut}` : `your ${free}money ${runsOut}`;
       text = v.unfixable
         ? `${retiring}, ${spent}. Cutting household spending alone can't fix this.`
         : `${retiring}, ${spent}. You would need to spend about ${room(`${compact(-v.shown)} less a year`)} (today's dollars) to make it through ${end}${homeCut(v, onHome)}.`;
@@ -123,6 +126,8 @@ import { stateContextFor } from './state-context.js';
     } else {
       text = `${retiring}, your money lasts through ${end}${market}${byHome}${onHome ? '. There is' : ', with'} no room to spend more${homeCut(v, onHome)}.`;
     }
+    if (v.locked !== null)
+      text += ` <span class="verdict-locked"><b>${compact(v.locked.amount)}</b> (today's dollars) is still ${v.locked.until === null ? 'in a LIF then, which can pay only up to its yearly maximum' : `locked in then, until ${v.locked.until}. Starting the LIF earlier may close the gap`}.</span>`;
     if (v.byHistory) {
       const failed = failedYearsText(verdictHistFailed, verdictHistTotal);
       const stale = document.getElementById('planVerdictHist')?.classList.contains('stale') ? ' stale' : '';

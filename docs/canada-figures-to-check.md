@@ -26,6 +26,14 @@ benefits (12 to 20, and Quebec's 6 and 7) are marked in the table itself instead
 | 9 | Each province's 2026 medical expense floor | The 2025 form's amount, raised by the 2026 index rate | `medical` in each row, same file | The 2026 forms 428, once the CRA publishes them |
 | 10 | British Columbia: does the pause in indexing, 2027 to 2030, cover the brackets only? | Brackets are indexed every year, so BC tax from 2027 is slightly low | the `bc` row's `indexing`, same file | BC government, personal income tax rates |
 
+## Locked-in accounts
+
+| # | What to read | The stand-in now | Where in the code | Page |
+|---|---|---|---|---|
+| 21 | The federal 2026 maximum by age, and the November 2025 long bond yield (series V122487) behind it | 3.49%, as a web search quotes OSFI's table; the formula is the regulation's (SOR/87-19) and gives the 4.88% an insurer printed for age 50 in 2025 | `LIF_RATE`, `src/canada/core/accounts/locked-in.js` | OSFI, "Life Income Funds, Restricted Life Income Funds, and Variable Benefits Accounts"; Bank of Canada, V122487 |
+| 22 | For each province: the yearly maximum and its rate, the share unlocked and from what age, the earliest start, the small-balance limit. **Quebec first:** search results say it has had no yearly maximum from 55 since January 2025 | The federal rule, whatever law is picked; the field says so | `openYear`, same file (it would read `lockedLawA/B`) | Each pension regulator: FSRA (Ontario), Retraite Québec, BCFSA, Alberta, Saskatchewan FCAA, Manitoba, Nova Scotia, FCNB (New Brunswick), Newfoundland and Labrador |
+| 23 | Whether Quebec allows pension splitting on its own return before 65 (search results say only from 65 since 2014) | Both returns split a workplace pension at any age | `buildTaxProfile`, `src/canada/core/income/year-stages.js`, and `solvePensionSplit`, `src/canada/core/tax/tax.js` | Revenu Québec, retirement income transferred to your spouse |
+
 ## Provincial benefits
 
 All in `src/canada/core/benefits/benefit-rules.js`.

@@ -50,6 +50,8 @@ import { state } from '../../../shared/core/store.js';
       f('Shortfall (not funded)', 'shortfall'),
       // Conversions
       f('RRSP meltdown', 'meltdown'),
+      ...(sim.rows.some((r) => r.lifPaid > 0) ? [f('Paid by the LIF (in the RRIF minimum and RRSP/RRIF withdrawals)', 'lifPaid')] : []),
+      ...(sim.rows.some((r) => r.unlocked > 0) ? [f('Unlocked to the RRSP (untaxed)', 'unlocked')] : []),
       ...(sim.rows.some((r) => r.meltdownToTaxable > 0) ? [f('Meltdown over the TFSA room (into non-registered)', 'meltdownToTaxable')] : []),
       // Spending
       f('Total spending', 'expenses'),
@@ -84,6 +86,7 @@ import { state } from '../../../shared/core/store.js';
       bal('Non-registered', 'taxable'),
       bal('Bonds (all accounts)', 'bonds'),
       bal('RRSP/RRIF (household)', 'traditional'),
+      ...(sim.rows.some((r) => r.locked !== undefined) ? [bal('Locked-in, LIRA/LIF (in RRSP/RRIF)', 'locked')] : []),
       bal('TFSA (household)', 'roth'),
       bal('Cash / HYSA (incl. FHSA)', 'cash'),
       bal('Home equity', 'homeEquity'),

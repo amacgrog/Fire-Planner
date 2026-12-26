@@ -4,6 +4,7 @@ import { isWidowed } from '../../core/income/cpp-oas.js';
 import { continuedPensionRows } from '../../../shared/core/income/pension-income.js';
 import { benefitCutText } from '../../core/inputs/benefit-cut.js';
 import { fedRateChangeText } from '../../../shared/core/inputs/fed-rate-change.js';
+import { lockedTotal } from '../../core/accounts/locked-in.js';
 import { drawOrderText, drawPlanPhases, rrspDrawnFirst } from '../../core/withdrawals/draw-plan.js';
 import { rrspTotal, tfsaTotal } from '../../core/accounts/partner-accounts.js';
 import { afterTaxEstate } from '../../core/analysis/estate.js';
@@ -28,12 +29,14 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
     const items = [
       ['Non-registered', state.taxable],
       ...(state.singlePerson
-        ? [['RRSP', state.rrspA], ['TFSA', state.tfsaA]]
-        : [['RRSP, Partner A', state.rrspA], ['RRSP, Partner B', state.rrspB], ['TFSA, Partner A', state.tfsaA], ['TFSA, Partner B', state.tfsaB]]),
+        ? [['RRSP', state.rrspA], ['Locked-in (LIRA, LIF)', state.lockedA], ['TFSA', state.tfsaA]]
+        : [['RRSP, Partner A', state.rrspA], ['RRSP, Partner B', state.rrspB], ['Locked-in (LIRA, LIF), Partner A', state.lockedA], ['Locked-in (LIRA, LIF), Partner B', state.lockedB], ['TFSA, Partner A', state.tfsaA], ['TFSA, Partner B', state.tfsaB]]),
       ['FHSA', state.fhsa],
       ['Cash / HYSA', state.cash],
     ];
     const held = items.filter(([, v]) => v > 0).map(([k, v]) => [`Balance today: ${k}`, money(v)]);
+    for (const p of state.singlePerson ? ['A'] : ['A', 'B'])
+      if (state['locked' + p] > 0) held.push([`LIF start${state.singlePerson ? '' : `, Partner ${p}`}`, `Age ${state['lockedStartAge' + p]}, ${state['lockedUnlockPct' + p]}% unlocked once`]);
     return held.length ? held : [['Balances today', 'None entered']];
   }
   // Which CPP and OAS amounts are the amounts at 65, moved to the start age (none while every amount is paid as entered).
@@ -55,7 +58,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       retirement = retirementDay(sim.rows, sim.retirementYear),
       investments = investmentsEnd(sim, state),
       end = sim.rows.at(-1),
-      currentInvestable = state.taxable + rrspTotal(state) + tfsaTotal(state) + state.cash + state.fhsa,
+      currentInvestable = state.taxable + rrspTotal(state) + lockedTotal(state) + tfsaTotal(state) + state.cash + state.fhsa,
       eggs = nestEggs(storeContext(), sim),
       tenureLabels = { own: 'Own', rent: 'Rent', rentThenBuy: 'Rent, then buy' },
       provinceSelect = document.getElementById('province'),

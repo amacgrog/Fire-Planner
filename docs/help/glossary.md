@@ -231,7 +231,7 @@ The file format of an exported scenario. You don't need to open it: import it in
 see: scenarios
 
 ### LIF = Life Income Fund
-A Canadian account that pays income from locked-in pension money. The planner has no separate box for it.
+A Canadian account that pays income from locked-in pension money. Each year it must pay at least the RRIF minimum and can pay no more than a legal maximum. The Canadian planner has its own boxes for it.
 see: canada
 
 ### LIFT = Low-Income Individuals and Families Tax Credit
