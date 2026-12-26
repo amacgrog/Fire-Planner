@@ -1,5 +1,7 @@
 // The dashboard's columns: how an ordered list of result cards becomes bands of side-by-side column stacks (pure, no DOM)
 
+  // The space between columns and stacks (.content's --gap above 820 px), in px.
+  export const GAP = 22;
   // A card's width: 'full', 'half' (one column) or 'wide' (two columns; full width while there are only two). 'half' is the
   // name saved before there were three columns.
   export function spanOf(w, cols) {

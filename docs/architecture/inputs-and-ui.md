@@ -991,9 +991,9 @@ The classes come from a `ResizeObserver`, not a container query: that implies la
 block of the expanded chart and the Sankey overlay, both `position:fixed`. A change of the count places the cards in the next frame and
 renders once if a narrow card is displayed. `syncCardsWideNow()` does the first measurement from `main.js`, after `wireInputRail()`.
 
-**The setters.** `setColumns(n)` (the Layout list's buttons: 1 keeps the arrangement for later; 2 and 3 keep one that reaches the last
-column, else lay out `READY_MADE`), `dropCard`, `setCardSpan` (an edge: the whole stack goes along and the neighbouring stack gives way,
-`resizeTrack()`; one it covers whole joins the stack that is left), `moveCardSideways`, `returnToShelf`. Each first calls `holdColumns()`,
+**The setters.** `setColumns(n)` (the Layout list's buttons: 1 keeps the arrangement for later; 2 and 3 bring back the one left at that count, kept until
+the page is closed, else keep one that reaches the last column, else lay out `READY_MADE`), `dropCard`, `setCardSpan` (an edge: the whole stack goes along and the neighbouring stack gives way,
+`resizeTrack()`; one it covers whole joins the stack that is left), `moveCardSideways` (a card alone in its column changes places with the stack beside it), `returnToShelf`. Each first calls `holdColumns()`,
 which writes the current column of every narrow card that has none, so only the moved card moves; `wantColumns()` also gives up "1 column"
 where the move needs more. `dropCard` writes no width for a card that keeps the columns it is shown at, so a move in a narrow window is a
 change of order only. `moveCard` passes over cards of the band's other stacks. A tool dropped on the page is
@@ -1002,7 +1002,8 @@ change of order only. `moveCard` passes over cards of the band's other stacks. A
 **The mouse** (`src/shared/ui/layout/card-drag.js`, `wireCardDrag()`, right after `wireCardLayout()`): a `.card-grip` in each head and `.card-edge`
 handles, above 820 px only. The handles lie inside the card: over its side they left stale pixels when a card opened (Chromium). A drag moves nothing: a fixed mark shows the place, the drop calls one setter, Esc or a lost pointer
 changes nothing. `findDrop()` holds the rules (left or right third of a full card: side by side; a stacked card: above or below in its
-stack; the empty part of a band: one column there; the shelf: back to it). The chart's height is read from its top on the screen, and
+stack; the empty part of a band: one column there; the shelf: back to it). While More results is joined to the figures, the CSS `order` shows the
+moves, goals and notes below it, so a mark at it is drawn under those (`notesBelow()`), where the card lands. An open tool let go where it stands stays on the shelf. The chart's height is read from its top on the screen, and
 `html.card-dragging` switches scroll anchoring off: with it, a growing chart scrolls the page, which grew the chart again. The
 handles are mouse-only (`aria-hidden`, not displayed without hover, a touch ignored); the grip's arrow keys and the Layout list are the keyboard's way.
 
@@ -1019,7 +1020,8 @@ card holds the fullscreen element, or the Sankey overlay is up (3a); the next pl
 
 **Hooks.** `__test_cardLayout()` also returns `prefs` (a copy of `cardPrefs`, `hidden` a sorted array), `wide` (`.content.cards-wide`)
 and `overlayDraws` (how many times the scenario overlay was drawn: a hidden overlay's count must not move);
-`__test_cardLayoutSet(name, ...args)` calls one of `setCardHidden`, `setCardPinned`, `moveCard`, `setCardSize` and `resetCardLayout`
+`__test_cardLayoutSet(name, ...args)` calls one of the setters (`setCardHidden`, `setCardPinned`, `moveCard`, `setCardSize`, `resetCardLayout`, `setColumns`, `setCardSpan`,
+`dropCard`, `returnToShelf`); `__test_cardLayout()` also has `columns` and `bands`
 (the list's tests use it for set-up too). `test_card_layout.js` covers all of it.
 
 `aria-live`: a card that moves inside `.content`'s live region is silenced for the move (`aria-live="off"`, 3a), but a screen

@@ -2,7 +2,7 @@
 
 import { cardScreenId, closeCardScreen, phoneScreen, setMobileView } from './mobile-view.js';
 import { isPhone, onPhoneChange } from './phone-only.js';
-import { buildBands, resizeTrack, spanOf, trackOf, widthOf } from './card-bands.js';
+import { GAP, buildBands, resizeTrack, spanOf, trackOf, widthOf } from './card-bands.js';
 import { layoutPrefs, saveLayoutPrefs } from './layout-prefs.js';
 import { render } from '#country/ui/seam-render';
 
@@ -388,7 +388,18 @@ import { render } from '#country/ui/seam-render';
     render();
     return true;
   }
-  // Moves a card one column sideways (dir -1 left, 1 right); a full card becomes one column wide at that side.
+  // Takes a tool off its shelf where it stands open: after the shelf's tiles, or the shelf would be split around it.
+  function takeOffShelf(id) {
+    const last = shelfRun(id).at(-1);
+    if (last !== id) {
+      const order = cardPrefs.order.filter((x) => x !== id);
+      order.splice(order.indexOf(last) + 1, 0, id);
+      cardPrefs.order = order;
+    }
+    cardPrefs.placed.add(id);
+  }
+  // Moves a card one column sideways (dir -1 left, 1 right); a full card becomes one column wide at that side. A card alone in
+  // its column changes places with the stack beside it, so that no column is left empty.
   export function moveCardSideways(id, dir) {
     const cols = dragColumns();
     if (!entryOf(id) || !cardPrefs || cols < 2) return false;
@@ -396,8 +407,13 @@ import { render } from '#country/ui/seam-render';
       s = at ? at.track.s : 1,
       c = at ? at.track.c + dir : dir < 0 ? 0 : cols - 1;
     if (c < 0 || c + s > cols) return false;
+    const next = at?.track.ids.length === 1 ? at.band.tracks.find((t) => (dir < 0 ? t.c + t.s === at.track.c : t.c === at.track.c + s)) : null;
     wantColumns();
-    writeSpan(id, c, s, cols);
+    if (entryOf(id).shelf && !offShelf(id)) takeOffShelf(id);
+    if (next) {
+      for (const x of next.ids) writeSpan(x, dir < 0 ? next.c + s : at.track.c, next.s, cols);
+      writeSpan(id, dir < 0 ? next.c : at.track.c + next.s, s, cols);
+    } else writeSpan(id, c, s, cols);
     commitCardPrefs();
     render();
     return true;
@@ -424,19 +440,15 @@ import { render } from '#country/ui/seam-render';
     if (!e || !cardPrefs || !entryOf(target)) return;
     const at = columnsNow() > 1 ? trackOf(lastPlan, id)?.track : null,
       stays = at ? at.c === c && at.s === s : s >= cols;
+    // An open tool let go where it stands, the last thing under its own shelf: still on the shelf.
+    if (e.shelf && !offShelf(id) && stays && !split && after) {
+      const run = shelfRun(id);
+      if (run.includes(target) && !run.slice(run.indexOf(id) + 1).some((x) => entryOf(x).el.open && isCardDisplayed(x))) return;
+    }
     if (split) wantColumns();
     else holdColumns();
     if (target !== id) {
-      if (split && entryOf(target).shelf && !offShelf(target)) {
-        // An open tool stands after its shelf's tiles: it leaves the run there, or the two would not be neighbours.
-        const last = shelfRun(target).at(-1);
-        if (last !== target) {
-          const order = cardPrefs.order.filter((x) => x !== target);
-          order.splice(order.indexOf(last) + 1, 0, target);
-          cardPrefs.order = order;
-        }
-        cardPrefs.placed.add(target);
-      }
+      if (split && entryOf(target).shelf && !offShelf(target)) takeOffShelf(target);
       const run = shelfRun(target).filter((x) => x !== id),
         beside = after ? run[run.length - 1] : run[0];
       const toPinned = cardPrefs.pinned.includes(target);
@@ -474,20 +486,33 @@ import { render } from '#country/ui/seam-render';
     commitCardPrefs();
     render();
   }
-  // The column buttons. One: every card at full width, the arrangement kept for later. Two or three: the arrangement there is,
-  // when it already reaches the last column, else a ready-made one: the main chart leads the first column, More results and the
+  // The column buttons. One: every card at full width, the arrangement kept for later. Two or three: the arrangement the person
+  // had at that count (kept until the page is closed), else the one there is, when it already reaches the last column, else a ready-made one: the main chart leads the first column, More results and the
   // tables fill the others, and the tools the person took off the shelf are dealt out in turn.
   const READY_MADE = {
     2: { scenarioCompareCard: 0, mainChartCard: 0, overlayCard: 0, moreResultsCard: 1, timelineTableCard: 1 },
     3: { mainChartCard: 0, overlayCard: 0, scenarioCompareCard: 1, moreResultsCard: 1, timelineTableCard: 2 },
   };
+  // The widths left behind at two and at three columns, and the count the present widths were made for while one column shows.
+  let leftWidths = {},
+    madeFor = 2;
   export function setColumns(n) {
     if (!cardPrefs || ![1, 2, 3].includes(n) || (n === chosenColumns() && (n > 1 || cardPrefs.cols !== 3))) return;
+    const from = cardPrefs.cols === 1 ? madeFor : (cardPrefs.cols ?? 2),
+      widths = Object.entries(cardPrefs.size).filter(([, z]) => z.w);
+    if (n === 1) madeFor = from;
+    else if (widths.length) leftWidths[from] = widths;
     cardPrefs.cols = n === 3 || (n === 1 && Object.values(cardPrefs.size).some((z) => z.w)) ? n : null;
     if (n > 1) {
       const narrow = Object.values(cardPrefs.size).filter((z) => z.w);
       const reaches = narrow.some((z) => (z.c ?? n - 1) + spanOf(z.w, n) >= n && (n === 2 || z.c !== undefined));
-      if (!reaches) {
+      if (n !== from && leftWidths[n]) {
+        for (const e of cardEntries()) writeSpan(e.id, 0, 3, 3);
+        for (const [id, z] of leftWidths[n]) {
+          if (entryOf(id).shelf && !offShelf(id)) continue;
+          cardPrefs.size = { ...cardPrefs.size, [id]: cleanSize(entryOf(id), { ...cardPrefs.size[id], w: z.w, c: z.c }) };
+        }
+      } else if (!reaches) {
         let turn = 0;
         for (const e of cardEntries()) {
           if (e.shelf && !offShelf(e.id)) continue;
@@ -504,6 +529,7 @@ import { render } from '#country/ui/seam-render';
   // that frame.
   export function resetCardLayout() {
     if (!cardPrefs) return;
+    leftWidths = {};
     if (isDefaultLayout()) return;
     const redraw = cardPrefs.hidden.size > 0 || cardPrefs.cols !== null || Object.keys(cardPrefs.size).length > 0;
     if (redraw) quietContent();
@@ -839,7 +865,7 @@ import { render } from '#country/ui/seam-render';
     content.classList.toggle('cards-wide', cols > 1);
     // One column chosen where two have room: the edges still work (a drag brings the columns back).
     content.classList.toggle('cards-can-split', cols < 2 && dragColumns() > 1);
-    content.classList.toggle('cards-tight', cols > 1 && (width - 18 * (cols - 1)) / cols < 560);
+    content.classList.toggle('cards-tight', cols > 1 && (width - GAP * (cols - 1)) / cols < 560);
   }
   // From the ResizeObserver. When the number of columns changes, the cards are placed again in the next frame and, with a narrow
   // card displayed, one render() follows (the charts measure their wrap). With none, no width changes and nothing is rendered.

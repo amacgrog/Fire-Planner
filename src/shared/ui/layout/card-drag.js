@@ -2,12 +2,11 @@
 
 import { CHART_H, canMoveCard, cardEntries, cardPlan, cardPrefs, columnsNow, dragColumns, dropCard, isCardDisplayed, moveCard, moveCardSideways, returnToShelf, setCardSize, setCardSpan, shelfRun } from './card-layout.js';
 import { isPhone } from './phone-only.js';
-import { trackOf } from './card-bands.js';
+import { GAP, trackOf } from './card-bands.js';
 
   // Above 820 px only (the CSS shows the grip and the edges there, on hover or focus). Nothing on the page moves during a drag:
   // a mark shows where the card would go, and the drop calls one card-layout.js setter. Esc, a lost pointer or a drop where
   // there is no place leaves everything as it was. A layout choice, not the plan: no undo entry.
-  const GAP = 22;
   // The drag under way: { stop } (one at a time), the mark and the live line for screen readers, made by wireCardDrag().
   let drag = null,
     mark = null,
@@ -39,6 +38,14 @@ import { trackOf } from './card-bands.js';
     for (const k of ['left', 'top', 'width', 'height']) mark.style[k] = `${box[k]}px`;
   }
 
+  // Under the last note (the moves, the goals, ...) when `id` is More results joined to the figures: the CSS shows those notes
+  // below it, and a card dropped at any side of it goes under them. Null for any other card, or with no note.
+  function notesBelow(id) {
+    if (getComputedStyle(document.getElementById(id)).order !== '-2') return null;
+    const notes = [...content().children].filter((el) => el.getClientRects().length && getComputedStyle(el).order === '-1');
+    return notes.length ? Math.max(...notes.map((el) => el.getBoundingClientRect().bottom)) : null;
+  }
+
   // Where a card dropped at (x, y) would go: { plan, box, line }, `plan` for dropCard() or { shelf: true }, or null. On a card
   // at full width, its left and right thirds put the two side by side; elsewhere the nearer of its top and bottom edge. On
   // a stacked card, above or below it in that stack. In an empty column beside a band, a place of one column there.
@@ -61,7 +68,8 @@ import { trackOf } from './card-bands.js';
     const edge = (t, after, span) => {
       const group = targets.filter((k) => k === t || shelfRun(t.id).includes(k.id)).map((k) => k.r);
       const top = after ? Math.max(...group.map((r) => r.bottom)) + GAP / 2 : Math.min(...group.map((r) => r.top)) - GAP / 2;
-      return { plan: { target: t.id, after, ...span }, box: { ...columnBox(span.c, span.s, cols), top: top - 2, height: 4 }, line: true };
+      const low = notesBelow(t.id);
+      return { plan: { target: t.id, after, ...span }, box: { ...columnBox(span.c, span.s, cols), top: (low === null ? top : low + GAP / 2) - 2, height: 4 }, line: true };
     };
 
     const over = targets.find((t) => across(t) && y >= t.r.top && y <= t.r.bottom);
@@ -71,10 +79,11 @@ import { trackOf } from './card-bands.js';
       const part = (x - over.r.left) / over.r.width;
       if (!over.shelf && cols > 1 && (part < 1 / 3 || part > 2 / 3)) {
         const right = part > 0.5,
-          mine = { c: right ? cols - 1 : 0, s: 1 };
+          mine = { c: right ? cols - 1 : 0, s: 1 },
+          low = notesBelow(over.id);
         return {
           plan: { target: over.id, after: right, ...mine, split: { c: right ? 0 : 1, s: cols - 1 } },
-          box: { ...columnBox(mine.c, 1, cols), top: over.r.top, height: over.r.height },
+          box: { ...columnBox(mine.c, 1, cols), top: low === null ? over.r.top : low + GAP, height: over.r.height },
         };
       }
       return edge(over, y > (over.r.top + over.r.bottom) / 2, keep());
@@ -155,8 +164,8 @@ import { trackOf } from './card-bands.js';
         e.stopPropagation();
         stop(false);
       };
-    drag = { stop };
     handle.setPointerCapture(ev.pointerId);
+    drag = { stop };
     handle.addEventListener('pointermove', onMove);
     handle.addEventListener('pointerup', onUp);
     handle.addEventListener('pointercancel', onCancel);

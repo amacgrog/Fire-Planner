@@ -81,7 +81,7 @@ import { cardEntries, cardPrefs, cardWhen, canMoveCard, chosenColumns, columnsNo
       height = null;
     if ((e.widths ?? []).length > 1) {
       width = selectOf('layout-width layout-size', `${e.title} width`, e.widths, WIDTH_NAMES);
-      width.querySelector('[value="wide"]').hidden = true;
+      width.querySelector('[value="wide"]').hidden = width.querySelector('[value="wide"]').disabled = true;
       controls.append(width);
     }
     if ((e.heights ?? []).length > 1) {
@@ -142,7 +142,9 @@ import { cardEntries, cardPrefs, cardWhen, canMoveCard, chosenColumns, columnsNo
       const size = cardPrefs?.size[e.id] ?? {};
       if (r.shelf) r.shelf.hidden = !isCardPlaced(e.id);
       if (r.width) {
-        r.width.querySelector('[value="wide"]').hidden = cardPrefs?.cols !== 3 && size.w !== 'wide';
+        // Disabled too: Safari shows a hidden option.
+        const wide = r.width.querySelector('[value="wide"]');
+        wide.hidden = wide.disabled = cardPrefs?.cols !== 3 && size.w !== 'wide';
         r.width.value = size.w ?? 'full';
       }
       if (r.height) r.height.value = typeof size.h === 'number' ? 'custom' : (size.h ?? 'standard');

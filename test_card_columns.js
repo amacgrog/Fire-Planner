@@ -281,6 +281,64 @@ async function checkReview(browser, file) {
   ok('a scenario overlay that appears in a column is drawn at its width', c.column && Math.abs(c.drawn - c.shown) <= 1, c);
   await end(o, 'overlay');
 
+  // "3 columns" and back: the arrangement made by hand at two columns returns.
+  const mine = { timelineTableCard: half(0), mainChartCard: half(1) };
+  o = await start({ size: mine }, wide);
+  await set(o.page, 'setColumns', 3);
+  ok('"3 columns" from a hand-made two: three stacks', (await layout(o.page)).bands[0].length === 3, await stacks(o.page));
+  await set(o.page, 'setColumns', 1);
+  await set(o.page, 'setColumns', 2);
+  L = await layout(o.page);
+  ok('back at two columns: the hand-made arrangement', same(Object.entries(L.prefs.size).sort(), Object.entries(mine).sort()), L.prefs.size);
+  await end(o, '3 and back');
+
+  // → on a card alone in its column: the two change places.
+  o = await start({ size: { moreResultsCard: half(0), mainChartCard: half(1) } });
+  await o.page.evaluate(() => { document.getElementById('moreResultsCard').open = true; });
+  await still(o.page);
+  await o.page.focus(grip('moreResultsCard'));
+  await o.page.keyboard.press('ArrowRight');
+  await still(o.page);
+  ok('→ on a card alone in its column: it changes places with its neighbour', same(await stacks(o.page), [['1 / span 1: mainChartCard', '2 / span 1: moreResultsCard']]), await stacks(o.page));
+  await end(o, 'swap');
+
+  // "Back to the tools" shows for a placed tool only; an open tool let go where it stands is not placed.
+  o = await start({});
+  await o.page.evaluate(() => { document.getElementById('methodologyCard').open = true; });
+  await settle(o.page);
+  await still(o.page);
+  await o.page.evaluate(() => document.getElementById('methodologyCard').scrollIntoView({ block: 'center' }));
+  await still(o.page);
+  const mg = await box(o.page, grip('methodologyCard'));
+  await drag(o.page, grip('methodologyCard'), mg.x + mg.w / 2 + 14, mg.y + mg.h / 2 + 8);
+  await o.page.evaluate(() => window.__test_openSection('layout'));
+  const back = () => o.page.evaluate(() => [...document.querySelectorAll('.layout-shelf')].filter((el) => el.getClientRects().length).map((el) => el.getAttribute('aria-label')));
+  ok('an open tool let go where it stands stays on the shelf: no "Back to the tools" button', same(await back(), []), await back());
+  await o.page.focus(grip('methodologyCard'));
+  await o.page.keyboard.press('ArrowRight');
+  await still(o.page);
+  ok('→ on an open tool takes it off the shelf, and its button shows', (await back()).length === 1 && same(await stacks(o.page), [['2 / span 1: methodologyCard']]), [await stacks(o.page), await back()]);
+  await end(o, 'back to the tools');
+
+  // A note between the figures and the cards (More results is joined to the figures): the mark is where the card lands.
+  for (const side of [false, true]) {
+    o = await start({});
+    await o.page.evaluate(() => {
+      document.getElementById('moreResultsCard').open = true;
+      const note = document.createElement('div');
+      note.id = 'testNote';
+      note.className = 'moves-card';
+      note.style.height = '120px';
+      document.querySelector('.metrics-primary').before(note);
+    });
+    await still(o.page);
+    const r = await box(o.page, '#moreResultsCard');
+    const at = await drag(o.page, grip('timelineTableCard'), r.x + r.w * (side ? 0.9 : 0.5), r.y + 20, { look: async () => (await box(o.page, '.card-drop-mark')).y - (await box(o.page, '#testNote')).y });
+    const landed = (await box(o.page, '#timelineTableCard')).y - (await box(o.page, '#testNote')).y;
+    ok(`a note under More results: the mark is where the card lands (${side ? 'side' : 'above'})`, at > 120 && Math.abs(at - landed) <= (side ? 1 : 14), { at, landed });
+    await end(o, 'note');
+  }
+
   // A finger does not resize: the edges are the mouse's.
   o = await start(two);
   const h0 = (await box(o.page, '#mainChartCard .chart-wrap')).h;
