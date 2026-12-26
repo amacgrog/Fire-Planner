@@ -26,7 +26,7 @@ Related: [canada-tax.md](canada-tax.md), [engine.md](engine.md), [us-accounts.md
   larger than the room is deposited in full. The pension-split solver is not symmetric in the partners (before V152 too), and the meltdown reads its result.
 - Tests: `tests/unit/canada/partner-accounts.test.js`, `reserve-meltdown.test.js`.
 
-## Locked-in accounts (V158, `src/canada/core/accounts/locked-in.js`)
+## Locked-in accounts (V159, `src/canada/core/accounts/locked-in.js`)
 
 - **Inputs:** `lockedA/B`, `lockedStartAgeA/B` (50 to 71), `lockedUnlockPctA/B` (0 to 50), `lockedLawA/B` (stored, not read by the engine: every law uses the federal rule).
 - **Not in the pool.** The run object `locked` holds each partner's own balance, because each has its own yearly cap; it is null without any, and the year loop then runs the

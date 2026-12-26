@@ -25,6 +25,14 @@ import { fnv1a32 } from '../../../shared/core/format/hash.js';
   // What a plan was made for: every input but the plan itself and the keys no projection reads. A setting newer than V154 is left out while
   // it is off, so a plan applied before it existed still matches.
   export function drawPlanFingerprint(inputs) {
+    const { fiWithdrawalRate, ...read } = inputs;
+    return fingerprintOf(read);
+  }
+  // Whether a plan was made for these inputs. Before V158 the fingerprint counted the FI withdrawal rate, which no projection reads.
+  export function drawPlanIsFor(plan, inputs) {
+    return plan.madeFor === drawPlanFingerprint(inputs) || plan.madeFor === fingerprintOf(inputs);
+  }
+  function fingerprintOf(inputs) {
     const { drawPlan, dismissedEstimates, dismissedUnusualAssumptions, guidanceGoals, marketScenario, benefitCutPct, benefitCutYear, fedRateChangePct, fedRateChangeYear, cppWidowed, cppLateSpouseMonthly, pensionSurvivorPctA, pensionSurvivorPctB, lockedA, lockedB, lockedStartAgeA, lockedStartAgeB, lockedUnlockPctA, lockedUnlockPctB, lockedLawA, lockedLawB, ...rest } = inputs;
     if (benefitCutPct) Object.assign(rest, { benefitCutPct, benefitCutYear });
     if (fedRateChangePct) Object.assign(rest, { fedRateChangePct, fedRateChangeYear });
@@ -54,6 +62,15 @@ import { fnv1a32 } from '../../../shared/core/format/hash.js';
     if (y.melt !== undefined) parts.push(y.melt === 'none' ? (settings.meltdownEnabled ? 'no meltdown' : '') : `melt the RRSP down to fill ${labelOf(y.melt)}`);
     return parts.filter(Boolean).join('; ');
   }
+  // The settings' own order and line in words, for the report.
+  export function drawOrderText(settings) {
+    const text = yearText({}, settings);
+    return text[0].toUpperCase() + text.slice(1);
+  }
+  // Whether the draw order setting does anything: smooth withdrawals split by balance, and the 'zero' line keeps the RRSP last.
+  export const rrspDrawnFirst = (s) => s.drawOrder === 'rrsp' && !s.smoothWithdrawals && s.drawLine !== 'zero';
+  // Whether the applied plan sets the RRSP meltdown in some year (it then overrides the meltdown settings in that year).
+  export const planSetsMeltdown = (s) => !!s.drawPlan && Object.values(s.drawPlan.years).some((y) => y.melt !== undefined);
   // The plan as a list of age ranges: [{ from, to, text }], neighbouring years that do the same joined.
   export function drawPlanPhases(years, settings) {
     const out = [];

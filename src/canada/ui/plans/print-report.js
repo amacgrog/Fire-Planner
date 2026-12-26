@@ -4,9 +4,8 @@ import { isWidowed } from '../../core/income/cpp-oas.js';
 import { continuedPensionRows } from '../../../shared/core/income/pension-income.js';
 import { benefitCutText } from '../../core/inputs/benefit-cut.js';
 import { fedRateChangeText } from '../../../shared/core/inputs/fed-rate-change.js';
-import { DRAW_LINES } from '../../core/withdrawals/draw-lines.js';
-import { drawPlanPhases } from '../../core/withdrawals/draw-plan.js';
 import { lockedTotal } from '../../core/accounts/locked-in.js';
+import { drawOrderText, drawPlanPhases, rrspDrawnFirst } from '../../core/withdrawals/draw-plan.js';
 import { rrspTotal, tfsaTotal } from '../../core/accounts/partner-accounts.js';
 import { afterTaxEstate } from '../../core/analysis/estate.js';
 import { storeContext } from '../../core/projection/store-context.js';
@@ -127,7 +126,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       ['HYSA / cash rate assumption', `${state.hysaRate}%`],
       ['Inflation assumption', `${state.inflation}%`],
       ['Bond reserve', `${getBondYears(state)} years of expenses`],
-      ...(state.drawOrder === 'rrsp' || state.drawLine !== 'none' ? [['Withdrawal order', `${state.drawOrder === 'rrsp' ? 'RRSP first' : 'Non-registered first'}${state.drawLine !== 'none' ? `, RRSP draws up to ${DRAW_LINES.find((l) => l.id === state.drawLine).label}` : ''}`]] : []),
+      ...(rrspDrawnFirst(state) || state.drawLine !== 'none' ? [['Withdrawal order', drawOrderText(state)]] : []),
       ...(state.drawPlan ? [['Applied plan', drawPlanPhases(state.drawPlan.years, state).map((p) => `${p.from === p.to ? p.from : `${p.from}-${p.to}`}: ${p.text}`).join('. ')]] : []),
       ...(getBondYears(state) > 0 && state.bondSizing === 'net' ? [['Bonds sized on', 'Expenses less CPP, OAS and pensions']] : []),
       ...(getBondYears(state) > 0 && getBondCapPct(state) > 0 ? [['Bond cap', `${getBondCapPct(state)}% of savings`]] : []),
