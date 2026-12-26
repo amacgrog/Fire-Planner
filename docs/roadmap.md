@@ -37,6 +37,11 @@ plan's first year, so a US federal or Canada plan starting in 2026 does not chan
   made for a market-history goal stops being used until it is searched again.
 - Some states and provinces publish late; the notes above list what was not found.
 
+### Accounts and encrypted sync
+Proposed 2026-12-26, nothing built: `docs/superpowers/specs/2026-12-26-accounts-and-encrypted-sync-roadmap.md`. Optional accounts and
+end-to-end encrypted plans in a separate hosted edition; the offline file stays as it is. Waits for the owner's decisions D1 to D9 there.
+Its Phase 1 (an encrypted export file, named scenarios that survive a reload) needs only the owner's go-ahead.
+
 ### UI ideas still open (`docs/superpowers/specs/2026-12-18-ui-brainstorm.md` has each write-up)
 Q1 to Q12, M1, M2, M5 and M6 are done, or done apart from a part left out on purpose (see each idea's Status line). M4 was
 replaced by the input rail.
