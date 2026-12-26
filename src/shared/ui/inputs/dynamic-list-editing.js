@@ -66,6 +66,8 @@ import { render } from '#country/ui/seam-render';
           // `numeric: true` (opt-in): the option's value is stored as a number.
           else if (f.kind === 'select' && f.numeric) it[f.key] = Number(el.value);
           else if (f.kind === 'select') it[f.key] = el.value;
+          // `dropZero: true`: 0 or an empty box deletes the key, as a load does.
+          else if (f.kind === 'money' && f.dropZero && !(parseMoney(el.value) > 0)) delete it[f.key];
           else if (f.kind === 'money') it[f.key] = parseMoney(el.value);
           // `blank: true`: an empty box (a number input also reports '' for partly typed invalid text) deletes the key.
           else if (f.blank && String(el.value).trim() === '') delete it[f.key];

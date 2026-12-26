@@ -133,7 +133,7 @@ import { state } from '../../../shared/core/store.js';
     if (state.children.length) {
       setGroupState(
         'childrenGroupState',
-        `✓ ${state.children.length} child${state.children.length === 1 ? '' : 'ren'}`,
+        `✓ ${state.children.length} child${state.children.length === 1 ? '' : 'ren'}${state.children.some((c) => c.respBalance > 0 || c.respYearly > 0) ? ' · RESP' : ''}`,
         true,
       );
     } else {

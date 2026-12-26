@@ -28,6 +28,7 @@ import { parseMoney } from '../format/money-text.js';
     qualifiedDivPct: SHARE, matchA: SHARE, matchB: SHARE, survivorSpendingPct: SHARE,
     pensionSurvivorPctA: SHARE, pensionSurvivorPctB: SHARE,
     lockedStartAgeA: { min: 50, max: 71 }, lockedStartAgeB: { min: 50, max: 71 },
+    spousalPctA: { min: 0, max: 100, unit: '%' }, spousalPctB: { min: 0, max: 100, unit: '%' },
     lockedUnlockPctA: { min: 0, max: 50, unit: '%' }, lockedUnlockPctB: { min: 0, max: 50, unit: '%' },
   };
 
