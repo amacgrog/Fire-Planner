@@ -67,7 +67,7 @@ Money from a former employer's pension often sits in a [LIRA](term:lira): yours,
 
 - **Before it starts:** it grows like the RRSP and pays nothing. A plan can run short while money is still locked in, and the planner shows that.
 - **From [[Partner A LIF start age]]:** it becomes a [LIF](term:lif). The RRIF minimum comes out every year, needed or not. When your spending needs RRSP money, the LIF pays first, up to the year's maximum. The maximum at 60 is about 5.5% of the balance and at 70 about 6.9%; from the year you turn 90 there is none.
-- **Unlocking:** [[Partner A share unlocked once, %]] moves up to half to your RRSP in the first year the LIF pays, if you are 55 or older. A balance of $37,300 or less is moved whole.
+- **Unlocking:** [[Partner A share unlocked once, %]] moves up to half to your RRSP in the first year the LIF pays, from the year you turn 55. From then on a balance of $37,300 or less is moved whole, even before the start age.
 
 It is taxed like RRIF income and can be split with a spouse from 65. After a death it goes to the survivor and follows their start age.
 

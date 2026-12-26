@@ -1,6 +1,7 @@
 // Canada per-year balance growth, required-distribution withdrawals and the withdrawal timing adjustment
 
 import { chargeTimingLoss } from '../../../shared/core/withdrawals/timing-loss.js';
+import { chargeLocked } from '../accounts/locked-in.js';
 
   // Takes the year's RRIF minimum out of the RRSP/RRIF stock balance first, then out of its bond bucket. Returns the part taken
   // from the stock balance (withdrawal timing prices the rest at the bond return).
@@ -82,7 +83,7 @@ import { chargeTimingLoss } from '../../../shared/core/withdrawals/timing-loss.j
         bal.roth = Math.max(0, bal.roth - rest);
       } else bal.traditional -= stockLoss;
     }
-    wd.timingUnplaced = lost > 0 ? chargeTimingLoss(wd, lost, rmd, 0) : 0;
+    wd.timingUnplaced = lost > 0 ? chargeTimingLoss(wd, lost, rmd, 0, wd.locked === null ? null : chargeLocked) : 0;
     bal.taxableBasis = Math.min(bal.taxable, bal.taxableBasis);
     bal.bondTaxableBasis = Math.min(bal.bondTaxable, bal.bondTaxableBasis);
     return bal.taxable + bal.bondTaxable + bal.traditional + bal.bondTraditional + bal.roth + bal.bondRoth + bal.cash + bal.fhsa - before;

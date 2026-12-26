@@ -33,8 +33,10 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     const share = p.tradShareA === undefined ? 0.5 : p.tradShareA,
       meltA = p.meltA || 0,
       meltB = p.meltB || 0,
-      drawn = wd.traditionalGross - meltA - meltB,
-      roomA = share > 1e-9 ? (line - (p.otherA + meltA + drawn * share + half / 2)) / share : Infinity,
-      roomB = share < 1 - 1e-9 ? (line - (p.otherB + meltB + drawn * (1 - share) + half / 2)) / (1 - share) : Infinity;
+      drawnA = p.drawnA || 0,
+      drawnAll = p.drawnAll || 0,
+      drawn = wd.traditionalGross - meltA - meltB - drawnAll,
+      roomA = share > 1e-9 ? (line - (p.otherA + meltA + (drawnA + drawn * share) + half / 2)) / share : Infinity,
+      roomB = share < 1 - 1e-9 ? (line - (p.otherB + meltB + (drawnAll - drawnA + drawn * (1 - share)) + half / 2)) / (1 - share) : Infinity;
     return Math.max(0, Math.min(roomA, roomB));
   }

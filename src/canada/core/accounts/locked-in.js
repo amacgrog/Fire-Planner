@@ -12,7 +12,7 @@ import { shareAfter } from './partner-accounts.js';
   export const LIF_RATE = 0.0349, // PLACEHOLDER (21): November 2025, as a search result quotes OSFI's 2026 table; the page was not read. Kept for later years.
     LIF_LATE_RATE = 0.06,
     LIF_LAST_START = 71, // as the RRIF: the year the minimum starts
-    UNLOCK_AGE = 55, // s. 20.3(1)(n) and 20.1(1)(l)
+    UNLOCK_AGE = 54, // s. 20.3(1)(n) and 20.1(1)(l): from the calendar year they reach 55 (age on January 1, as everywhere here)
     UNLOCK_MAX_PCT = 50,
     SMALL_BALANCE = 37300; // half the year's maximum pensionable earnings (2026)
   export function lifMaxShare(age, rate = LIF_RATE) {
@@ -30,19 +30,19 @@ import { shareAfter } from './partner-accounts.js';
     ownB = (inputs) => (inputs.singlePerson ? 0 : inputs.lockedB || 0);
   export const lockedTotal = (inputs) => ownA(inputs) + ownB(inputs);
   // The run's locked-in money, or null without any (the year loop then does nothing). a / b are the partners' balances; minA / minB the
-  // year's forced payments; roomA / roomB what each may still draw this year; drawn, taken the year's RRSP / RRIF / LIF draws and
-  // the part the LIFs paid.
+  // year's forced payments; roomA / roomB the most each may draw beyond them; lifA / lifB what they paid of it, taken the two together;
+  // shareA Partner A's share of the RRSP / RRIF pool during the draws; charged the missed growth the LIFs carried for other accounts.
   export function newLockedRun(inputs) {
     if (!(lockedTotal(inputs) > 0)) return null;
-    return { a: ownA(inputs), b: ownB(inputs), unlockedA: false, unlockedB: false, minA: 0, minB: 0, roomA: 0, roomB: 0, freedA: 0, freedB: 0, drawn: 0, taken: 0, share: 1, lifA: 0, lifB: 0 };
+    return { a: ownA(inputs), b: ownB(inputs), unlockedA: false, unlockedB: false, minA: 0, minB: 0, roomA: 0, roomB: 0, freedA: 0, freedB: 0, taken: 0, lifA: 0, lifB: 0, shareA: 1, couple: false, charged: 0, short: 0 };
   }
   export const lockedHeld = (run) => (run === null ? 0 : run.a + run.b);
   function openYear(run, slot, balance, age, start, pct, done, factor, rrifMin) {
     const open = age >= Math.min(start, LIF_LAST_START);
     let freed = 0;
-    if (open && age >= UNLOCK_AGE) {
-      if (balance <= SMALL_BALANCE * factor) freed = balance;
-      else if (!done) freed = (balance * Math.min(UNLOCK_MAX_PCT, Math.max(0, pct))) / 100;
+    if (age >= UNLOCK_AGE) {
+      if (balance <= SMALL_BALANCE * factor) freed = balance; // a LIRA too, before it opens: s. 20(1)(f)
+      else if (open && !done) freed = (balance * Math.min(UNLOCK_MAX_PCT, Math.max(0, pct))) / 100;
     }
     const left = balance - freed,
       min = open ? left * lifMinShare(age, rrifMin) : 0,
@@ -60,7 +60,7 @@ import { shareAfter } from './partner-accounts.js';
       if (deceasedIsA) { run.b += run.a; run.a = 0; }
       else { run.a += run.b; run.b = 0; }
     }
-    run.drawn = run.taken = run.lifA = run.lifB = 0;
+    run.charged = run.short = run.taken = run.lifA = run.lifB = 0;
     run.freedA = run.freedB = run.minA = run.minB = run.roomA = run.roomB = 0;
     if (run.a > 0) run.unlockedA = openYear(run, 'a', run.a, Math.floor(age), inputs.lockedStartAgeA, inputs.lockedUnlockPctA, run.unlockedA, factor, rrifMinPct(Math.floor(age)));
     if (run.b > 0) run.unlockedB = openYear(run, 'b', run.b, Math.floor(ageB), inputs.lockedStartAgeB, inputs.lockedUnlockPctB, run.unlockedB, factor, rrifMinPct(Math.floor(ageB)));
@@ -72,38 +72,63 @@ import { shareAfter } from './partner-accounts.js';
     run.roomA = Math.min(run.roomA, run.a);
     run.roomB = Math.min(run.roomB, run.b);
   }
-  // Partner A's part of the year's draws with the LIFs' room beside the RRSP pool (1 for one person).
-  export function lockedDrawShare(run, couple, rrspShareA, pool) {
-    const all = pool + run.roomA + run.roomB;
-    run.share = !couple ? 1 : all > 0 ? (rrspShareA * pool + run.roomA) / all : rrspShareA;
-    return run.share;
+  // Opens the year's draws. `rrspShareA` is Partner A's share of the RRSP / RRIF pool; the run keeps it up to date from here on, since a
+  // draw the LIFs share in does not leave the pool in proportion.
+  export function openLockedDraws(run, profile, couple, rrspShareA, bal) {
+    run.couple = couple;
+    run.shareA = couple ? rrspShareA : 1;
+    profile.tradShareA = stockShareA(run, bal);
   }
+  const leftA = (run) => Math.max(0, run.roomA - run.lifA),
+    leftB = (run) => Math.max(0, run.roomB - run.lifB);
   // What the LIFs can still pay this year.
-  export const lockedRoom = (run) => (run ? Math.max(0, run.roomA + run.roomB - run.taken) : 0);
-  // Splits a draw of `x`: each partner's own LIF pays before their RRSP (the two are taxed alike, and only the LIF has a yearly limit
-  // that is lost when unused). Returns the LIFs' part; `stock` is what the RRSP stocks can pay.
-  export function takeLocked(run, x, stock) {
-    run.drawn += x;
-    const both = run.roomA + run.roomB,
-      // one person: whichever slot holds the money
-      own = run.share === 1 && run.roomB > 0 && run.roomA === 0 ? Math.min(both, run.drawn) : Math.min(run.roomA, run.share * run.drawn) + Math.min(run.roomB, (1 - run.share) * run.drawn),
-      lif = Math.min(x, both - run.taken, Math.max(0, own - run.taken, x - stock));
-    run.taken += lif;
-    return lif;
+  export const lockedRoom = (run) => (run ? leftA(run) + leftB(run) : 0);
+  // Partner A's part of the next draw on the stocks: what they can still draw (their LIF's room and their RRSP stocks) of what both can.
+  function stockShareA(run, bal) {
+    if (!run.couple) return 1;
+    const own = run.shareA * bal.traditional + leftA(run),
+      all = bal.traditional + lockedRoom(run);
+    return all > 0 ? own / all : run.shareA;
   }
-  // The end of the withdrawals: each partner's LIF gives up its part. Returns Partner A's share of the RRSP pool (`pool`: before the draws).
-  export function settleLocked(run, couple, rrspShareA, pool) {
-    const { taken, drawn, share } = run;
-    if (!couple) {
-      run.lifA = Math.min(taken, run.roomA);
-      run.lifB = taken - run.lifA;
-    } else {
-      run.lifA = Math.min(taken, Math.max(taken - run.roomB, Math.min(run.roomA, share * drawn)));
-      run.lifB = taken - run.lifA;
+  // The share a draw from `bucket` is taxed by, set before the draw is sized: a LIF holds no reserve bonds.
+  export function lockedStep(run, profile, bucket) {
+    if (bucket === 'bondTraditional' && run.couple) profile.tradShareA = run.shareA;
+  }
+  // Books a draw of `x` from `bucket`: each partner's own LIF pays before their RRSP (the two are taxed alike, and only the LIF has a
+  // yearly limit that is lost when unused). Partner A's taxed part is fixed on the profile (extraDrawA), and the next draw gets its own share.
+  export function takeLocked(run, profile, bal, bucket, x) {
+    const share = run.couple ? profile.tradShareA : run.roomA > 0 ? 1 : 0,
+      partA = share * x,
+      stock = bucket === 'traditional',
+      lifA = stock ? Math.min(leftA(run), partA) : 0,
+      lifB = stock ? Math.min(leftB(run), x - partA) : 0;
+    if (run.couple) {
+      run.shareA = shareAfter(run.shareA, bal.traditional + bal.bondTraditional, lifA - partA, lifB - (x - partA));
+      profile.drawnA += partA;
+      profile.drawnAll += x;
     }
+    run.lifA += lifA;
+    run.lifB += lifB;
+    run.taken += lifA + lifB;
+    bal[bucket] = Math.max(0, bal[bucket] - (x - lifA - lifB));
+    if (run.couple) profile.tradShareA = stockShareA(run, bal);
+  }
+  // The end of the withdrawals: what the LIFs paid leaves them.
+  export function settleLocked(run) {
     run.a = Math.max(0, run.a - run.lifA);
     run.b = Math.max(0, run.b - run.lifB);
-    return couple && drawn > 0 ? shareAfter(rrspShareA, pool, run.lifA - share * drawn, run.lifB - (1 - share) * drawn) : rrspShareA;
+  }
+  // Withdrawal timing: missed growth an emptied account could not hold. A draw that much larger would have gone on to the LIFs, so they
+  // carry it, up to the room they have left, each partner's in proportion. Returns what they took.
+  export function chargeLocked(run, lost) {
+    const a = Math.min(run.a, leftA(run)),
+      b = Math.min(run.b, leftB(run)),
+      took = Math.min(lost, a + b);
+    if (!(took > 0)) return 0;
+    run.a -= (took * a) / (a + b);
+    run.b -= (took * b) / (a + b);
+    run.charged += took;
+    return took;
   }
   // Withdrawal timing: the LIFs' payments miss `f` of a year of growth (the minimum's part `spentShare` only: the rest is December
   // money). Returns the change in the balances; `run.short` is what an emptied LIF could not hold.
