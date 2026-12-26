@@ -148,7 +148,7 @@ async function canada(browser) {
   const rep = await report(page);
   check(rep.tables === 2 && rep.rows === n, 'two tables, a cash-flow row per year');
   check(rep.worst <= 1, 'money in equals money out within $1 in every row, worst ' + rep.worst);
-  check(rep.kv.some((t) => t.startsWith('Balance today: RRSP$')), "today's balances list the RRSP");
+  check(rep.kv.some((t) => t.startsWith('Balance today: RRSP, Partner A$')) && rep.kv.some((t) => t.startsWith('Balance today: RRSP, Partner B$')), "today's balances list each partner's RRSP");
   check(errors.length === 0, 'no page errors: ' + errors.join(' | '));
   await page.close();
 }

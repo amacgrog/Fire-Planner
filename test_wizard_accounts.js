@@ -342,9 +342,9 @@ async function doneCheck(page, name, country) {
     await frameCheck(ca, name, 'Canada', 2);
     check(c.title === 'Your balances' && c.note === 'Step 2 of 4 ' && c.back && c.next && c.done, `[${name}] Canada step 2: balances, Back/Next/Done`);
     for (const id of ['wizardTaxable', 'wizardRrspA', 'wizardRrspB', 'wizardTfsaA', 'wizardTfsaB', 'wizardCash']) check(await vis('#' + id), `[${name}] Canada ${id} is on step 2`);
-    await ca.fill('#wizardTraditional', '123000');
-    await ca.dispatchEvent('#wizardTraditional', 'change');
-    check((await ca.evaluate(() => window.__test_getState().traditional)) === 123000, `[${name}] Canada wizard RRSP field drives the real control`);
+    await ca.fill('#wizardRrspA', '123000');
+    await ca.dispatchEvent('#wizardRrspA', 'change');
+    check((await ca.evaluate(() => window.__test_getState().rrspA)) === 123000, `[${name}] Canada wizard RRSP field drives the real control`);
     if (name === 'mobile') check(!(await ovf()), `[${name}] Canada no horizontal overflow on step 2`);
     await ca.click('#wizardNextBtn');
     await frameCheck(ca, name, 'Canada', 3);
