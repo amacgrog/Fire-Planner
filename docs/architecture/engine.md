@@ -579,7 +579,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   scenario forced to `'end'` matched the old `us.json` 564/564). Since the flip the default is in the stored-plan fingerprint
   (`fingerprintJson` counts the key away from `'end'`): a plan applied before it reads "computed for different inputs" and
   fresh again at `'end'`; a save without the key loads at `'mid'`. Tests whose subject is not the timing pin `'end'` (the scan
-  grid's `timing` option, the property households in `plan-households.js`, per-test pins with a reason). Canada is a follow-up (its year loop is separate; `withdrawalTimingFraction` is shared).
+  grid's `timing` option, the property households in `plan-households.js`, per-test pins with a reason). Canada (V159): a new plan starts at `'mid'`; a save without the key loads at `'end'` (`normalizeState`), and the snapshot grid pins `'end'`.
 
 ## Cash-flow fields on the row
 

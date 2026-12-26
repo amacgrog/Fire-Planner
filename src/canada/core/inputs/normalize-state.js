@@ -37,6 +37,8 @@ import { wholeAge } from '../../../shared/core/inputs/clamps.js';
     repairNumbers(s, raw, defaults, opts?.problems);
     // A stored plan from before the choice existed keeps its amounts as typed; the default ('at65') is for a new plan.
     if (raw && typeof raw === 'object') for (const key of ['cppBenefitBasisA', 'cppBenefitBasisB', 'oasBenefitBasisA', 'oasBenefitBasisB']) if (!(key in raw)) s[key] = 'atClaim';
+    // The same for the withdrawal timing: 'mid' is for a new plan, and a save without the key was worked out at the year's end.
+    if (raw && typeof raw === 'object' && !('withdrawalTiming' in raw)) s.withdrawalTiming = 'end';
     FIELDS.forEach((field) => {
       if (field.fallback !== undefined && !field.values.includes(s[field.key])) s[field.key] = field.fallback;
       if (field.trueUnlessFalse) s[field.key] = s[field.key] !== false;

@@ -1,13 +1,13 @@
 // Withdrawal timing in Canada (withdrawalTiming end / mid / start): applyWithdrawalTimingCA on hand-built balances (rates of 1/8, 1/16
 // and 1/32 keep every product exact, so the expected values are hand-computed literals), the bond counters the draws keep, and the
-// engine: 'end' is the default, the setting never reaches tax or benefits, and it lowers a drawing plan and raises a saving one.
+// engine: 'mid' is a new plan's value and 'end' an older save's, the setting never reaches tax or benefits, and it lowers a drawing plan and raises a saving one.
 // The US counterpart is tests/unit/us/withdrawal-timing.test.js.
 import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 66;
+const NEW_COUNT = 68;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -93,11 +93,15 @@ async function simOf(patch) {
   return { e, w, sim: e.simulate() };
 }
 
-it('normalization: the three values are kept, anything else and a missing key are End of year', async () => {
+it('normalization: the three values are kept, anything else and a missing key are End of year, a new plan is Through the year', async () => {
   const w = await world();
   for (const v of ['end', 'mid', 'start']) c.expect((await w.setState({ withdrawalTiming: v })).withdrawalTiming).toBe(v);
   for (const v of ['later', 1, null]) c.expect((await w.setState({ withdrawalTiming: v })).withdrawalTiming).toBe('end');
   c.expect((await w.setState({})).withdrawalTiming).toBe('end');
+  // A new plan (nothing saved, or Reset) starts through the year.
+  const { normalizeState } = await w.load('canada/core/inputs/normalize-state.js');
+  c.expect(normalizeState(null).withdrawalTiming).toBe('mid');
+  c.expect(normalizeState(undefined).withdrawalTiming).toBe('mid');
 });
 
 it("no key and 'end' are the same run, with no timingGrowth; mid and start only change balances in year 0", async () => {
