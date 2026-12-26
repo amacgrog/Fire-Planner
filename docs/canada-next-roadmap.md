@@ -62,10 +62,21 @@ First among the new features: money from a former employer's pension often sits 
 
 ## 4. An automatic yearly tax choice, and mid-year withdrawals
 
-- **Automatic yearly choice.** Today a person picks one income line for RRSP draws, or applies the optimizer's plan. The US planner can choose each year by itself. Add a
-  "choose for me each year" line that picks, from the lines that already exist (basic amount, age amount, OAS recovery, a bracket's top), the one that leaves the most after tax.
-- **Measure first.** Before any interface work, compare it with the optimizer on the stored Canadian scenarios. If it gains little, leave it out and record the figures here.
-- **Mid-year withdrawals.** The setting exists (V151) and starts at the year's end; the US planner starts at mid-year. Move the starting value for new plans.
+**Done** (Canada V160, 2026-12-26): the timing is in; the automatic choice was measured and left out.
+
+- **Automatic yearly choice: left out.** On the 77 different households of the stored Canadian scenarios (`tests/snapshot_scenarios.js`), 56 keep money to the end. Their gain in after-tax
+  estate over the same plan with no line:
+
+  | Choice | Median | Middle half | Time for one plan |
+  |---|---|---|---|
+  | The best single order and line for the whole retirement | 5.0% | 1.9% to 8.4% | 0.1 s |
+  | The best order and line chosen year by year, each year tested on the whole plan | 5.1% | 1.0% to 16.8% | 1.5 s |
+  | The plan optimizer's quick search | 11.0% | 5.6% to 20.3% | 4.2 s |
+
+  Where the optimizer gains over 1%, a choice for each year reaches about 57% of its gain. It did better in 8 of the 77 (four of them by over 7 points), because the quick search tries runs of three years or more and
+  then simplifies. An automatic line would need at least 13 projections for every one the page runs now (history and Monte Carlo included), for about half of what one press of Search finds.
+  Worth doing instead, later: start the optimizer's search from the year-by-year choice as well.
+- **Mid-year withdrawals.** The setting exists (V151) and starts at the year's end; the US planner starts at mid-year. New plans now start at mid-year; saved plans keep theirs.
 
 ## 5. Family accounts
 
