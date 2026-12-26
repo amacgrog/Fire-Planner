@@ -1,6 +1,6 @@
-// Bond reserve Step 6 UI check (CI: `npm run test:ui`): the US-only clauses that qualify the shared "kept at that size", "no glide path"
+// Bond reserve Step 6 UI check (CI: `npm run test:ui`): the clauses that qualify the shared "kept at that size", "no glide path"
 // and "refilled" statements are hidden with the glide and the cap at 0, shown while each is on, and the scenario tip names them;
-// the Canada page has none of them.
+// the same on the Canada page (V153).
 // Run: node test_bond_held_clauses.js (after npm run build)
 const { chromium } = require('playwright');
 const assert = require('assert');
@@ -50,8 +50,18 @@ const edit = async (page, patch) => {
     ca.on('pageerror', (e) => caErrors.push(e.message));
     await ca.goto('file://' + path.resolve(__dirname, 'dist', 'Planner_Canada.html'));
     await ca.waitForFunction(() => Array.isArray(window.fireProjectionRows));
-    assert.strictEqual(await ca.$$eval('.bond-held-glide-clause, .bond-held-cap-clause', (els) => els.length), 0, 'Canada has no held clauses');
-    assert(!/With a glide set/.test(await ca.getAttribute('#marketScenarioCard .ms-label .info-tip', 'data-tip')), 'Canada tip unchanged');
+    await ca.waitForFunction(() => typeof window.__test_flushRender === 'function');
+    await edit(ca, { bondYears: 2, bondGlideYears: 0, bondCapPct: 0 });
+    assert.deepStrictEqual(await shown(ca, '.bond-held-glide-clause'), [false], 'Canada: glide clause hidden at 0');
+    assert.deepStrictEqual(await shown(ca, '.bond-held-cap-clause'), [false], 'Canada: cap clause hidden at 0');
+    await edit(ca, { bondGlideYears: 5 });
+    assert.deepStrictEqual(await shown(ca, '.bond-held-glide-clause'), [true], 'Canada: glide clause shows with a glide');
+    assert.deepStrictEqual(await shown(ca, '.bond-held-cap-clause'), [false], 'Canada: cap clause still hidden');
+    await edit(ca, { bondGlideYears: 0, bondCapPct: 20 });
+    assert.deepStrictEqual(await shown(ca, '.bond-held-glide-clause'), [false], 'Canada: glide clause hides again');
+    assert.deepStrictEqual(await shown(ca, '.bond-held-cap-clause'), [true], 'Canada: cap clause shows with a cap');
+    const caTip = await ca.getAttribute('#marketScenarioCard .ms-label .info-tip', 'data-tip');
+    assert(/With a glide set/.test(caTip) && /With a cap set/.test(caTip), 'Canada: the scenario tip names the glide and the cap');
     assert.deepStrictEqual(caErrors, [], 'no Canada page errors');
     console.log('bond held clauses UI: ok');
   } catch (e) {
