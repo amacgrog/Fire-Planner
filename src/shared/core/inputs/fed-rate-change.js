@@ -1,10 +1,10 @@
-// US federal tax-rate what-if: the preset and the input rules (feedback C2)
+// Federal tax-rate what-if (both planners): the preset and the input rules (feedback C2)
 
   // The preset ("Rates rise 20% from 2030"): a plain stress test, every federal income-tax rate a fifth higher from 2030. It
   // models no particular bill.
   export const FED_RATE_PRESET_PCT = 20;
   export const FED_RATE_PRESET_YEAR = 2030;
-  // The percent's range: -50 lowers every rate by half; +50 puts the top rate at 55.5%, inside the engine's own rate
+  // The percent's range: -50 lowers every rate by half; +50 puts the US top rate at 55.5%, inside the engine's own rate
   // assumptions (docs/architecture/us-federal-tax.md, "The federal rate what-if").
   export const FED_RATE_PCT_MIN = -50;
   export const FED_RATE_PCT_MAX = 50;

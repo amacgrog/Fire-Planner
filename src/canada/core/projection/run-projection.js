@@ -321,7 +321,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       fhsaUsedA += fhsaContribA;
       fhsaUsedB += fhsaContribB;
       const { cppA: cppFullA, cppB: cppFullB, oasGrossA: oasFullA, oasGrossB: oasFullB } =
-        cppAndOasIncome(ctx, { age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA });
+        cppAndOasIncome(ctx, { age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA, year });
       const { pensionA: pensionFullA, pensionB: pensionFullB, pension } =
         pensionIncome(ctx, { age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA });
       // Months PR 1 ("Decisions"): a pension is the whole year's on the return only when paid before the start (its start age below

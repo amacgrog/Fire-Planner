@@ -543,8 +543,8 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   `fedRateChangeGains` (default true, a `trueUnlessFalse` bool, MCP-exposed): the engine side is in
   [us-federal-tax.md](us-federal-tax.md), "The federal rate what-if". The input rules, the preset constants
   (`FED_RATE_PRESET_PCT` 20, `FED_RATE_PRESET_YEAR` 2030) and `fedRateChangeText` (the summary and print wording) are in
-  `src/us/core/inputs/fed-rate-change.js`; the percent is clamped on typing and on load, the year follows B2's rule (`fedRateYear`:
-  used as typed, rounded up into 2000-2200 on `change`, after MCP and on load, a blank is 2030). `src/us/ui/inputs/fed-rate-change-button.js`
+  `src/shared/core/inputs/fed-rate-change.js`; the percent is clamped on typing and on load, the year follows B2's rule (`fedRateYear`:
+  used as typed, rounded up into 2000-2200 on `change`, after MCP and on load, a blank is 2030). `src/shared/ui/inputs/fed-rate-change-button.js`
   wires the "Rates rise 20% from 2030" button, B2's toggle (any change on, a negative one too, reads "Remove the rate change" and
   sets the percent to 0; an undo entry; the banner dismissed) and the year's `change` rule; `syncControls` draws its label and
   note. The fields sit at the end of `#taxFilingGroup`, whose summary gained the `group-summary-text` wrapper and

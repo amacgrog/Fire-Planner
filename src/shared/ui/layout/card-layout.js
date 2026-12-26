@@ -18,6 +18,7 @@ import { render } from '#country/ui/seam-render';
     { id: 'timelineTableCard', title: 'Retirement timeline table', shelf: false, hide: true, widths: ['full'] },
     { id: 'rothOptimizerCard', title: null, shelf: true, hide: true, widths: ['full'] },
     { id: 'claimingCard', title: 'When to claim Social Security', shelf: true, hide: true, widths: ['full'] },
+    { id: 'cppClaimingCard', title: 'When to start CPP and OAS', shelf: true, hide: true, widths: ['full'] },
     { id: 'planOptimizerCard', title: 'Plan optimizer', shelf: true, hide: true, widths: ['full'] },
     { id: 'marketScenarioCard', title: 'Market scenario', shelf: true, hide: true, widths: ['full', 'half'] },
     { id: 'sankeyCard', title: 'Cash flow diagram', shelf: true, hide: true, widths: ['full', 'half'] },
@@ -27,6 +28,7 @@ import { render } from '#country/ui/seam-render';
   // its data-shelf-line (cardLine).
   const DYNAMIC_LINES = {
     claimingCard: ['claimingStatus', 'claimingStatusLine'],
+    cppClaimingCard: ['cppClaimingStatus', 'cppClaimingStatusLine'],
     planOptimizerCard: ['planOptimizerStatus', 'planOptimizerStatusText'],
   };
 

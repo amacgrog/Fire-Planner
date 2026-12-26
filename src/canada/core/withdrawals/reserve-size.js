@@ -9,6 +9,6 @@ import { cppAndOasIncome } from '../income/cpp-oas.js';
   // ages in year `y` (a single person's `ageB` is never read). Called only under net sizing.
   export function guaranteedIncomeAt(ctx, y, ageA, ageB, factor, singlePerson, deathYear, deceasedIsA) {
     const survivor = y >= deathYear,
-      { cppA, cppB, oasGrossA, oasGrossB } = cppAndOasIncome(ctx, { age: ageA, ageB, singlePerson, factor, isSurvivorPeriod: survivor, deceasedIsA });
+      { cppA, cppB, oasGrossA, oasGrossB } = cppAndOasIncome(ctx, { age: ageA, ageB, singlePerson, factor, isSurvivorPeriod: survivor, deceasedIsA, year: y });
     return cppA + cppB + oasGrossA + oasGrossB + pensionTotal(ctx, ageA, ageB, singlePerson, factor, survivor, deceasedIsA);
   }

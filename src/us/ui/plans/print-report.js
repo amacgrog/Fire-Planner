@@ -10,7 +10,7 @@ import { balanceValue, displayValue } from '../../../shared/core/format/charts.j
 import { mode, state } from '../../../shared/core/store.js';
 import { getBondCapPct, getBondDrawdownPct, getBondGlideYears, getBondYears, getBridgeYears } from '../../../shared/core/projection/year-factors.js';
 import { retirementTotal } from '../../core/accounts/account-ledger.js';
-import { fedRateChangeText } from '../../core/inputs/fed-rate-change.js';
+import { fedRateChangeText } from '../../../shared/core/inputs/fed-rate-change.js';
 import { heirsText } from '../../core/inputs/heirs.js';
 import { otherAssetReportRows } from '../../../shared/core/inputs/asset-rows.js';
 import { fundedPercent, nestEggs } from '../../../shared/core/analysis/nest-egg.js';

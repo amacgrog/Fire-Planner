@@ -94,11 +94,17 @@
     oasMonthlyB: 762.5,
     oasStartAgeB: 65,
     // What the CPP and OAS amounts entered are: 'atClaim' the amount at the start age (used as it is), 'at65' the amount at 65 (the
-    // planner moves it to the start age).
-    cppBenefitBasisA: 'atClaim',
-    cppBenefitBasisB: 'atClaim',
-    oasBenefitBasisA: 'atClaim',
-    oasBenefitBasisB: 'atClaim',
+    // planner moves it to the start age). A new plan starts at 'at65' (V155); normalizeState gives a stored plan without the key 'atClaim'.
+    cppBenefitBasisA: 'at65',
+    cppBenefitBasisB: 'at65',
+    oasBenefitBasisA: 'at65',
+    oasBenefitBasisB: 'at65',
+    // The two what-ifs (parity roadmap PR 5): a cut to CPP and OAS, and a change to every federal bracket rate, each from January of
+    // its year on. 0 is today's law.
+    benefitCutPct: 0,
+    benefitCutYear: 2035,
+    fedRateChangePct: 0,
+    fedRateChangeYear: 2030,
     pensionCoverage: 'none',
     pensionYearlyA: 0,
     pensionStartAgeA: 67,

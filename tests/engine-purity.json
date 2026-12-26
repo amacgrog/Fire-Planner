@@ -206,6 +206,11 @@
       "CONV_RUNS": "constant",
       "ORDER_RUNS": "constant"
     },
+    "src/canada/core/optimizer/claim-search.js": {
+      "CLAIM_END_AGES": "constant",
+      "KEYS": "constant",
+      "MIN_AGE": "constant"
+    },
     "src/canada/core/optimizer/plan-search.js": {
       "PLAN_RUNS": "constant",
       "RESERVE_SHAPES": "constant"

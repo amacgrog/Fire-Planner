@@ -15,6 +15,8 @@
   // dividend), Ontario's `surtax` and `healthPremium`. `indexing` has one boolean per
   // family; a true flag scales that family by `taxIndexFactor`. `verified` records, per
   // family, whether the figure was read on a primary page or only on a secondary one.
+  // `creditTopUp`: Alberta's supplemental tax credit, a further 2% on credit amounts over the first bracket (CRA T4032-AB, January 2026,
+  // step 19 of its second example, read 2026-12-26); indexed with the brackets.
   // Credits are subtracted from the tax at `creditRate`, floored at zero, never taken
   // off income as deductions. Quebec's mechanisms are the `pooled` and `payroll` fields and the federal abatement.
   // PROVINCE_RULES:begin
@@ -27,6 +29,7 @@
       retrieved: '2026-10-05',
       verified: { probate: 'primary', healthContributions: 'primary', lowIncome: 'primary', medical: 'primary', spouse: 'primary', brackets: 'primary', bpa: 'primary', age: 'primary', pension: 'primary', dividend: 'primary' },
       creditRate: 0.0505,
+      creditTopUp: null,
       brackets: [[53891, 0.0505], [107785, 0.0915], [150000, 0.1116], [220000, 0.1216], [Infinity, 0.1316]],
       bpa: { amount: 12989, phase: null },
       age: { amount: 6342, threshold: 47210, rate: 0.15, supplement: 0 },
@@ -55,6 +58,7 @@
       retrieved: '2026-10-05',
       verified: { probate: 'primary', healthContributions: 'primary', lowIncome: 'primary', medical: 'primary', spouse: 'primary', brackets: 'primary', bpa: 'primary', age: 'primary', pension: 'primary', dividend: 'primary' },
       creditRate: 0.056,
+      creditTopUp: null,
       brackets: [[50363, 0.056], [100728, 0.077], [115648, 0.105], [140430, 0.1229], [190405, 0.147], [265545, 0.168], [Infinity, 0.205]],
       bpa: { amount: 13216, phase: null },
       age: { amount: 5927, threshold: 44119, rate: 0.15, supplement: 0 },
@@ -83,6 +87,7 @@
       retrieved: '2026-10-05',
       verified: { probate: 'primary', healthContributions: 'primary', lowIncome: 'primary', medical: 'primary', spouse: 'primary', brackets: 'primary', bpa: 'primary', age: 'primary', pension: 'primary', dividend: 'primary' },
       creditRate: 0.08,
+      creditTopUp: { over: 61200, rate: 0.02 },
       brackets: [[61200, 0.08], [154259, 0.1], [185111, 0.12], [246813, 0.13], [370220, 0.14], [Infinity, 0.15]],
       bpa: { amount: 22769, phase: null },
       age: { amount: 6345, threshold: 47234, rate: 0.15, supplement: 0 },
@@ -111,6 +116,7 @@
       retrieved: '2026-10-05',
       verified: { probate: 'primary', healthContributions: 'primary', lowIncome: 'primary', medical: 'primary', spouse: 'primary', brackets: 'primary', bpa: 'primary', age: 'primary', pension: 'primary', dividend: 'primary' },
       creditRate: 0.105,
+      creditTopUp: null,
       brackets: [[54532, 0.105], [155805, 0.125], [Infinity, 0.145]],
       bpa: { amount: 20381, phase: null },
       age: { amount: 5901, threshold: 43927, rate: 0.15, supplement: 2569 },
@@ -139,6 +145,7 @@
       retrieved: '2026-10-05',
       verified: { probate: 'primary', healthContributions: 'primary', lowIncome: 'primary', medical: 'primary', spouse: 'primary', brackets: 'primary', bpa: 'primary', age: 'primary', pension: 'primary', dividend: 'primary' },
       creditRate: 0.108,
+      creditTopUp: null,
       brackets: [[47000, 0.108], [100000, 0.1275], [Infinity, 0.174]],
       bpa: { amount: 15780, phase: { start: 200000, end: 400000, floor: 0 } },
       age: { amount: 3728, threshold: 27749, rate: 0.15, supplement: 0 },
@@ -167,6 +174,7 @@
       retrieved: '2026-10-05',
       verified: { probate: 'primary', healthContributions: 'primary', lowIncome: 'primary', medical: 'primary', spouse: 'primary', brackets: 'primary', bpa: 'primary', age: 'primary', pension: 'primary', dividend: 'primary' },
       creditRate: 0.14,
+      creditTopUp: null,
       brackets: [[54345, 0.14], [108680, 0.19], [132245, 0.24], [Infinity, 0.2575]],
       bpa: { amount: 18952, phase: null },
       age: null,
@@ -195,6 +203,7 @@
       retrieved: '2026-10-05',
       verified: { probate: 'primary', healthContributions: 'primary', lowIncome: 'primary', medical: 'primary', spouse: 'primary', brackets: 'primary', bpa: 'primary', age: 'primary', pension: 'primary', dividend: 'primary' },
       creditRate: 0.094,
+      creditTopUp: null,
       brackets: [[52333, 0.094], [104666, 0.14], [193861, 0.16], [Infinity, 0.195]],
       bpa: { amount: 13664, phase: null },
       age: { amount: 6158, threshold: 45844, rate: 0.15, supplement: 0 },
@@ -223,6 +232,7 @@
       retrieved: '2026-10-05',
       verified: { probate: 'primary', healthContributions: 'primary', lowIncome: 'primary', medical: 'primary', spouse: 'primary', brackets: 'primary', bpa: 'primary', age: 'primary', pension: 'primary', dividend: 'primary' },
       creditRate: 0.0879,
+      creditTopUp: null,
       brackets: [[30995, 0.0879], [61991, 0.1495], [97417, 0.1667], [157124, 0.175], [Infinity, 0.21]],
       bpa: { amount: 11932, phase: null },
       age: { amount: 5826, threshold: 30828, rate: 0.15, supplement: 0 },
@@ -251,6 +261,7 @@
       retrieved: '2026-10-05',
       verified: { probate: 'primary', healthContributions: 'primary', lowIncome: 'primary', medical: 'primary', spouse: 'primary', brackets: 'primary', bpa: 'primary', age: 'primary', pension: 'primary', dividend: 'primary' },
       creditRate: 0.095,
+      creditTopUp: null,
       brackets: [[33928, 0.095], [65820, 0.1347], [106890, 0.166], [142520, 0.1762], [200000, 0.19], [Infinity, 0.2]],
       bpa: { amount: 15000, phase: null },
       age: { amount: 6510, threshold: 36600, rate: 0.15, supplement: 0 },
@@ -279,6 +290,7 @@
       retrieved: '2026-10-05',
       verified: { probate: 'primary', healthContributions: 'primary', lowIncome: 'primary', medical: 'primary', spouse: 'primary', brackets: 'primary', bpa: 'primary', age: 'primary', pension: 'primary', dividend: 'primary' },
       creditRate: 0.087,
+      creditTopUp: null,
       brackets: [[44678, 0.087], [89354, 0.145], [159528, 0.158], [223340, 0.178], [285319, 0.198], [570638, 0.208], [1141275, 0.213], [Infinity, 0.218]],
       bpa: { amount: 13094, phase: null },
       age: { amount: 7142, threshold: 39138, rate: 0.15, supplement: 0 },

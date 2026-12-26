@@ -1,5 +1,7 @@
 // The one-line summaries on the collapsed sidebar groups
 
+import { benefitCutText } from '../../core/inputs/benefit-cut.js';
+import { fedRateChangeText } from '../../../shared/core/inputs/fed-rate-change.js';
 import { rrspTotal, tfsaTotal } from '../../core/accounts/partner-accounts.js';
 import { compact, pct } from '../../../shared/core/format/numbers.js';
 import { mortgagePayment, revolvingSchedule } from '../../../shared/core/income/spending-and-loans.js';
@@ -87,7 +89,11 @@ import { state } from '../../../shared/core/store.js';
     // Benefits: CPP/OAS start ages + LTC clause.
     let riText = `CPP ${state.cppStartAgeA} · OAS ${state.oasStartAgeA}`;
     if (state.ltcEnabled) riText += ' · LTC on';
+    const cut = benefitCutText(state),
+      rates = fedRateChangeText(state);
+    if (cut) riText += ` · Pensions cut ${cut}`;
     setGroupState('retireIncomeHealthGroupState', riText);
+    setGroupState('provinceGroupState', rates ? `Federal rates ${rates}` : '');
 
     // --- Hide-when-off groups: empty string when off, '✓ ...' when on. ---
 

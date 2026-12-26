@@ -1743,7 +1743,7 @@ async function check8(browser, file) {
 
 const KEYS = {
   'Planner_US.html': ['goals', 'fill', 'scenarioCompareCard', 'overlayCard', 'timelineTableCard', 'rothOptimizerCard', 'claimingCard', 'planOptimizerCard', 'marketScenarioCard', 'sankeyCard', 'methodologyCard'],
-  'Planner_Canada.html': ['goals', 'fill', 'scenarioCompareCard', 'overlayCard', 'timelineTableCard', 'rothOptimizerCard', 'planOptimizerCard', 'marketScenarioCard', 'sankeyCard', 'methodologyCard'],
+  'Planner_Canada.html': ['goals', 'fill', 'scenarioCompareCard', 'overlayCard', 'timelineTableCard', 'rothOptimizerCard', 'cppClaimingCard', 'planOptimizerCard', 'marketScenarioCard', 'sankeyCard', 'methodologyCard'],
 };
 const BRACKET = { 'Planner_US.html': 'Roth conversion bracket search', 'Planner_Canada.html': 'RRSP meltdown bracket search' };
 const LADDER = { 'Planner_US.html': 'rothConvEnabled', 'Planner_Canada.html': 'meltdownEnabled' };
@@ -2086,7 +2086,7 @@ async function check10(browser, file) {
 
 // --- Check 11: the tool shelf is not shown on the phone; its cards are on Explore (B2, D11) ---
 
-const SHELF_IDS = ['rothOptimizerCard', 'claimingCard', 'planOptimizerCard', 'marketScenarioCard', 'sankeyCard', 'methodologyCard'];
+const SHELF_IDS = ['rothOptimizerCard', 'claimingCard', 'cppClaimingCard', 'planOptimizerCard', 'marketScenarioCard', 'sankeyCard', 'methodologyCard'];
 // The shelves and the shelf cards: which are displayed, which are inside a shelf, which are open.
 const shelfView = (page) => page.evaluate((ids) => ({
   shelves: [...document.querySelectorAll('.content > .tool-shelf')].map((s) => s.checkVisibility()),

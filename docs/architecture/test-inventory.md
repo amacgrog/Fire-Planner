@@ -689,6 +689,11 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `tests/unit/canada/bond-reserve.test.js` (Vitest, in `npm test`, Canada, 64 checks; parity roadmap PR 3) — the reserve's settings against hand-computed
   balances at zero returns: the guards and the Monte Carlo seed, net sizing (CPP, OAS with its 75-plus step, a pension, a half year, a death of
   either partner), the cap, the glide (in a down year too), the split, the buy start, the bonds owned now, the down-market trigger.
+- `tests/unit/canada/cra-payroll-examples.test.js` (Vitest, Canada, 21 checks) — income tax, CPP and EI against the worked examples in the CRA's January 2026 payroll guides (Ontario,
+  Alberta, Nova Scotia), and the federal bracket constants.
+- `tests/unit/canada/claiming-what-ifs.test.js` (Vitest, Canada, 42 checks) — the benefit cut and the rate change by hand, their ranges and the seed, the amount-basis default, which ages are
+  compared, the single search against trying all 66 pairs, a couple's result against each partner's grid.
+- `test_canada_claiming.js` (root Playwright, Canada, in `npm run test:ui`) — both what-ifs, the start-age card's grids, Apply, Undo, its explanations, real timers and 390 px.
 - `tests/unit/canada/draw-plan.test.js` (Vitest, in `npm test`, Canada, 81 checks; parity roadmap PR 4) — the draw order and income lines against hand-computed draws in both
   strategies and for a couple, the yearly plan's guard and precedence, money conserved under random plans, the searches' promises, the plan in words and its fingerprint.
 - `test_canada_plan_optimizer.js` (root Playwright, Canada, in `npm run test:ui`) — the two settings, the three goals, Apply, a stale result, reload, Clear, Undo, the sliced job on real timers, 390 px.

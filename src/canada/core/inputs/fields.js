@@ -1,5 +1,7 @@
 // FIELDS: the Canada field registry that wires every sidebar control to state
 
+import { clampBenefitCutPct } from './benefit-cut.js';
+import { FED_RATE_PRESET_YEAR, clampFedRateChangePct, fedRateYear } from '../../../shared/core/inputs/fed-rate-change.js';
 import { clampRetireAgeA, clampRetireAgeB } from '../../../shared/core/inputs/clamps.js';
 import { money } from '../../../shared/core/format/numbers.js';
 import { bondBuyYearsText, roundBondBuyYears, roundBondNowPct } from '../../../shared/core/inputs/bond-fields.js';
@@ -83,6 +85,10 @@ import { bondBuyYearsText, roundBondBuyYears, roundBondNowPct } from '../../../s
     { key: 'oasStartAgeA', type: 'number', int: true },
     { key: 'oasMonthlyB', type: 'number' },
     { key: 'oasStartAgeB', type: 'number', int: true },
+    { key: 'benefitCutPct', type: 'number', min: 0, max: 100, onInput: (s) => clampBenefitCutPct(s) },
+    { key: 'benefitCutYear', type: 'number', min: 2000, max: 2200, onChange: (s) => { s.benefitCutYear = fedRateYear(s.benefitCutYear, 2035); } },
+    { key: 'fedRateChangePct', type: 'number', min: -50, max: 50, resync: true, onInput: (s) => clampFedRateChangePct(s) },
+    { key: 'fedRateChangeYear', type: 'number', min: 2000, max: 2200, onChange: (s) => { s.fedRateChangeYear = fedRateYear(s.fedRateChangeYear, FED_RATE_PRESET_YEAR); } },
     { key: 'pensionYearlyA', type: 'number' },
     { key: 'pensionStartAgeA', type: 'number', int: true },
     { key: 'pensionYearlyB', type: 'number' },

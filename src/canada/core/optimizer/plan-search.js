@@ -13,12 +13,14 @@ import { lifetimeSpending } from '../../../shared/core/analysis/spend-floor.js';
   export const PLAN_RUNS = { quick: 2500, deep: 6000 };
   const late = (x) => (x === null || x === undefined ? Infinity : x);
 
-  // One plan's run and what it is ranked on. `years` null: the settings alone.
-  function measure(contextFor, inputs, years) {
-    const ctx = contextFor({ ...inputs, drawPlan: years === null ? null : { years } }),
+  // One run of the inputs and what it is ranked on (the start-age search too, claim-search.js).
+  export function measureInputs(contextFor, inputs) {
+    const ctx = contextFor(inputs),
       sim = simulateWith(ctx);
-    return { years, sim, depletedAge: sim.depletedAge || null, homeDrawAge: sim.homeDrawAge ?? null, spend: lifetimeSpending(inputs, sim), value: afterTaxEstate(pricingContextFor(ctx), sim) };
+    return { sim, depletedAge: sim.depletedAge || null, homeDrawAge: sim.homeDrawAge ?? null, spend: lifetimeSpending(inputs, sim), value: afterTaxEstate(pricingContextFor(ctx), sim) };
   }
+  // One plan's run. `years` null: the settings alone.
+  const measure = (contextFor, inputs, years) => ({ years, ...measureInputs(contextFor, { ...inputs, drawPlan: years === null ? null : { years } }) });
   // Whether `a` ranks above `b`: the money lasts longer, the home is drawn on later, more is spent (guardrails can cut spending, and a
   // plan must not win by it), then more after-tax estate. A dollar is a tie.
   export function planBeats(a, b) {

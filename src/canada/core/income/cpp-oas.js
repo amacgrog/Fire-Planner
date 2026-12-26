@@ -24,7 +24,7 @@ import { BENEFIT_RULES } from '../benefits/benefit-rules.js';
     return age >= f[0].from ? f[0].factor : 1;
   }
   // A partner's yearly CPP and OAS in today's dollars once started, before the 75-plus step. The basis inputs say what the entered
-  // amount is: 'atClaim' (the default) the amount at the start age, taken as it is; 'at65' the amount at 65, moved to the start age.
+  // amount is: 'atClaim' the amount at the start age, taken as it is; 'at65' (a new plan's default) the amount at 65, moved to the start age.
   export function cppYearly(inputs, p) {
     const a = p === 'A',
       yearly = (a ? inputs.cppMonthlyA : inputs.cppMonthlyB) * 12;
@@ -39,8 +39,11 @@ import { BENEFIT_RULES } from '../benefits/benefit-rules.js';
   // benefit once they reach their start age, inflated by `factor`. In the
   // survivor period the household keeps the greater CPP (a simplified survivor swap, not the full CPP survivor-benefit rules)
   // and the survivor's OWN OAS (never inherited; 7N N9).
-  export function cppAndOasIncome(ctx, { age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA }) {
-    const inputs = ctx.inputs;
+  // `year` is the projection year: the benefit-cut what-if (benefitCutPct) scales both benefits from January of benefitCutYear on.
+  export function cppAndOasIncome(ctx, { age, ageB, singlePerson, factor: prices, isSurvivorPeriod, deceasedIsA, year }) {
+    const inputs = ctx.inputs,
+      cut = inputs.benefitCutPct,
+      factor = cut > 0 && ctx.taxYear + year >= inputs.benefitCutYear ? (prices * (100 - cut)) / 100 : prices;
     let cppA = (age >= inputs.cppStartAgeA ? cppYearly(inputs, 'A') : 0) * factor,
       cppB = singlePerson
         ? 0
@@ -50,13 +53,16 @@ import { BENEFIT_RULES } from '../benefits/benefit-rules.js';
         ? 0
         : (ageB >= inputs.oasStartAgeB ? oasYearly(inputs, 'B') * oasAgeFactor(ageB) : 0) * factor;
     if (isSurvivorPeriod) {
-      // Simplified survivor-benefit swap: the survivor keeps the greater
-      // of the two benefits (each computed as if both were still alive),
-      // rather than modeling full CPP survivor pension / OAS allowance
-      // rules.
+      // Simplified survivor-benefit swap: the survivor keeps the greater of the two CPP pensions, not the full CPP survivor rules. A
+      // deceased partner whose amount is entered at 65 counts at that amount, whatever age they chose to start: the survivor's pension
+      // is worked out from the pension at 65 (canada.ca "Survivor's pension", read 2026-12-26). It counts from the year they would have
+      // been 65, or from the death when they had started it: the real one starts at once but is much smaller for a survivor under 65,
+      // which is not modeled. An amount entered as paid at the start age has no amount at 65, and counts from that age.
       // OAS is never inherited (7N N9): the survivor keeps their OWN OAS, with their own start age and their own 75-plus step (none
       // before their start age; a survivor under 65 may get the Allowance for the Survivor instead, see benefitsFor). Only the CPP keeps
       // the greater-of simplification.
+      if (deceasedIsA && inputs.cppBenefitBasisA === 'at65') cppA = age >= 65 || inputs.survivorDeathAge > inputs.cppStartAgeA ? inputs.cppMonthlyA * 12 * factor : 0;
+      else if (!deceasedIsA && inputs.cppBenefitBasisB === 'at65') cppB = ageB >= 65 || inputs.survivorDeathAge > inputs.cppStartAgeB ? inputs.cppMonthlyB * 12 * factor : 0;
       const survivorCpp = Math.max(cppA, cppB);
       if (deceasedIsA) {
         cppA = 0;

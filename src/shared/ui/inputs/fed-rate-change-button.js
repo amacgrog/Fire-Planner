@@ -1,14 +1,14 @@
-// Wiring for the federal tax-rate what-if: the preset / remove button and the start year's clamp (feedback C2)
+// Wiring for the federal tax-rate what-if: the preset / remove button and the start year's clamp (feedback C2; both planners)
 
-import { state } from '../../../shared/core/store.js';
-import { applyEdit } from '../../../shared/core/edits.js';
-import { fieldEditLabel } from '../../../shared/ui/inputs/field-edit.js';
-import { saveInputs } from '../../../shared/ui/plans/autosave.js';
-import { dismissFirstRunBanner } from '../../../shared/ui/plans/saved-plan.js';
+import { state } from '../../core/store.js';
+import { applyEdit } from '../../core/edits.js';
+import { fieldEditLabel } from './field-edit.js';
+import { saveInputs } from '../plans/autosave.js';
+import { dismissFirstRunBanner } from '../plans/saved-plan.js';
 import { FED_RATE_PRESET_PCT, FED_RATE_PRESET_YEAR, fedRateYear } from '../../core/inputs/fed-rate-change.js';
-import { defaults } from '../../core/inputs/defaults.js';
-import { render } from '../results/render.js';
-import { syncControls } from './sync-controls.js';
+import { defaults } from '#country/core/seam-defaults';
+import { render } from '#country/ui/seam-render';
+import { syncControls } from '#country/ui/seam-syncControls';
 
   // B2's toggle: with no change it sets the preset's percent and year (the gains box is left as it is); with any change on (from
   // it, typed, loaded or MCP; negative too) it sets the percent back to 0 and leaves the year. syncControls draws its label and
@@ -30,16 +30,19 @@ import { syncControls } from './sync-controls.js';
   }
   // The start year is rounded up and kept in range once the box is left (normalizeState's rule); a blank box is the default.
   // A capture listener, so it runs before the field listener's `change`, whose flushRender then draws the settled year once.
-  function settleStartYear(e) {
-    const v = e.target.value.trim() === '' ? defaults.fedRateChangeYear : fedRateYear(state.fedRateChangeYear, defaults.fedRateChangeYear);
-    if (v === state.fedRateChangeYear && e.target.value === String(v)) return;
-    applyEdit(fieldEditLabel({ key: 'fedRateChangeYear' }), (s) => {
-      s.fedRateChangeYear = v;
-    }, { merge: 'field:fedRateChangeYear' });
-    syncControls();
-    saveInputs();
+  // (Canada's CPP and OAS cut year has the same rule.)
+  export function wireStartYear(key) {
+    document.getElementById(key).addEventListener('change', (e) => {
+      const v = e.target.value.trim() === '' ? defaults[key] : fedRateYear(state[key], defaults[key]);
+      if (v === state[key] && e.target.value === String(v)) return;
+      applyEdit(fieldEditLabel({ key }), (s) => {
+        s[key] = v;
+      }, { merge: 'field:' + key });
+      syncControls();
+      saveInputs();
+    }, true);
   }
   export function wireFedRateChangeButton() {
     document.getElementById('fedRateChangeBtn').addEventListener('click', toggleRatePreset);
-    document.getElementById('fedRateChangeYear').addEventListener('change', settleStartYear, true);
+    wireStartYear('fedRateChangeYear');
   }
