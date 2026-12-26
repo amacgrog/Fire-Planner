@@ -52,6 +52,7 @@ import { wireWithdrawalTimingButtons } from './ui/inputs/withdrawal-timing-butto
 import { wireBondBuyButtons } from './ui/inputs/bond-buy-buttons.js';
 import { wireBondDefaultsNote } from './ui/inputs/bond-defaults-note.js';
 import { wireLayoutListeners } from '../shared/ui/layout/layout-listeners.js';
+import { wireWebFonts } from '../shared/ui/layout/web-fonts.js';
 import { registerMcpTools } from '../shared/ui/mcp-tools.js';
 import { wireScenarios } from '../shared/ui/plans/scenarios.js';
 import { wireThemeToggle } from '../shared/ui/layout/theme.js';
@@ -155,6 +156,7 @@ import { installTestHooks } from './ui/install-test-hooks.js';
   syncTopbarHeight();
   syncPanelMaxHeight();
   syncKeyboardInset();
+  wireWebFonts();
   initChartHover();
   initCashFlowHover();
 

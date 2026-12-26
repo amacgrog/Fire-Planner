@@ -42,6 +42,6 @@ The answer turns on how long you live, which no one knows. Think of waiting as b
 
 ## Try it
 
-1. Open [[Benefits]]. Enter each amount and choose [[At full retirement age (adjusted for the start age)]].
+1. Open [[Benefits]]. Enter each amount and choose [[At full retirement age (adjusted)]].
 2. Open [[When to claim Social Security]] and read the table.
 3. Change the age the plan runs to by ten years, and see if the answer changes.

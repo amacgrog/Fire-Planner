@@ -1,7 +1,7 @@
-# FIRE Planner
+# Outlast
 
-Offline, single-file retirement projection tools (FIRE: Financial Independence, Retire Early) for a couple or a
-single person, one for the US and one for Canada. Each runs entirely in the browser: no server, no account, no
+Offline, single-file retirement projection tools for a couple or a single person, whether you are retiring early
+(FIRE: Financial Independence, Retire Early) or at the usual age, one for the US and one for Canada. Each runs entirely in the browser: no server, no account, no
 network, and nothing leaves your device.
 
 The planners show projections from the assumptions you enter. They are planning estimates, not financial, tax or
@@ -156,27 +156,27 @@ keep separate data; use scenario export and import to move a plan between copies
   numbers" (the wizard) and "import a saved scenario"; the "Fill these in next" list appears after the first change.
 - While any of the example's numbers are left in your plan, a line under the verdict names them, with "Enter yours" and "They are right".
 - A guided setup wizard in four steps (the basics, your balances with the Roth basis in the US, your state or province with housing, Social Security or CPP and health costs, then "What are you trying to decide?", where the goals you tick turn on the matching feature and choose what the guidance card asks about first), with the named steps, the close button and Back / Next always in view, a field search, short field descriptions with info bubbles, and summaries on collapsed
-  sections. The inputs are in eleven sections, each an icon on a rail down the left edge: Profile, Timeline, Income, Spending,
-  Housing, Assets, Markets, Benefits, Strategy, Survivor and Scenarios (hover or focus an icon for its name and a line on
+  sections. The inputs are in eleven sections, each a name on a rail down the left edge: Profile, Timeline, Income, Spending,
+  Housing, Assets, Markets, Benefits, Strategy, Survivor and Scenarios (hover or focus one for a line on
   what each of its groups is set to). A click opens that section in a panel docked beside the results, one section at a
-  time; a rail item that holds a single group opens it, and one with nothing to show is left out (Survivor, for a single person). The × in the panel's header, a second click on the open icon or
+  time; a rail item that holds a single group opens it, and one with nothing to show is left out (Survivor, for a single person). The × in the panel's header, a second click on the open name or
   Ctrl+B (Cmd+B on a Mac) closes the panel, so the results take the full width; the open section, or that the panel is
   closed, is remembered in this browser. The search box in the panel finds a field in any section, and a link to a field
   (the review walk, a goal answer, a warning) opens its section. When a change that shows the Undo toast (Keep or a claiming Apply, for example; the plan optimizer's plain Apply writes only the stored plan, so it names none) touched
   a field in a section that is not on screen, the toast names the section ("Changed in Strategy."). On a phone the results are the first screen: a fixed "Edit inputs"
   button opens a grid of eleven tiles, one per section, a tile opens that section's screen, "‹ All sections" or the phone's back gesture
   returns to the grid, and a bar at the bottom of each section has Previous and Next (the neighbouring sections) with Results between
-  them; Results and the back gesture return to the top of the results. On a phone the verdict comes first: its word is larger and
-  in its colour, the retirement ages are in it ("Retire at 55 · 53"), and the status bar shows only once the verdict has
+  them; Results and the back gesture return to the top of the results. The verdict comes first, its word large and in its
+  colour, with three figures under it on the same sheet (what you have at retirement, the nest egg you need, how long it lasts); on a phone the status bar shows only once the verdict has
   scrolled away. The phone's top bar is one row: the title, Undo and a ⋯ menu that holds Get started, Light/Dark, the dollar view
   (real or future dollars), Print report, Export CSV and Reset. On a phone the goals are picked in a pop-up from "Goals ✎" above
   their answers, and each answer is one line until tapped. Beside "Edit inputs" an "Explore" button opens a grid of tiles:
   Goals (the goals pop-up), Fill these in next, and each result card (the tool cards, the scenario comparison and overlay,
   the timeline table), each of which opens that card alone on a screen of its own, scrollable, with "‹ Explore" at the top
-  (the back gesture works too); a dimmed tile says when its card shows, and a card hidden on the Layout list still has its tile (opening it there does not show it again on the dashboard). "Fill these in next" is one line ("Fill in next (23 of 47) ▾ · Review →"); a tap on it opens the list. The four
-  headline tiles sit two to a row, each a short name, its figure and at most "16% funded"; a tap on a tile shows its detail
-  (the full name, the sub lines and the withdrawal-rate box) in a row right under it. The chart's color key folds behind "Key"
-  (remembered in this browser), with the full-screen and pin buttons at the right. The chart's view buttons stay one row; its other
+  (the back gesture works too); a dimmed tile says when its card shows, and a card hidden on the Layout list still has its tile (opening it there does not show it again on the dashboard). "Fill these in next" is one line ("Fill in next (23 of 47) ▾ · Review →"); a tap on it opens the list. The three
+  headline figures sit side by side, each a short name, its figure and at most "16% funded"; a tap on a tile shows its detail
+  (the full name, the sub lines and the withdrawal-rate box) in a row right under them. The chart's color key folds behind "Key"
+  (remembered in this browser), with the full-screen and pin buttons at the right. The chart's views stay one row; at every width its other
   options (the comparison, log scale, the style, the x-axis) fold behind "Chart options", its subtitle is one line until tapped,
   and the plot uses the card's width. Each dashboard banner (the verdict, the moves, the goal answers, "Fill these in next",
   "Worth a second look") folds to its headline with the arrow in its corner, remembered in this browser; on a phone the goal

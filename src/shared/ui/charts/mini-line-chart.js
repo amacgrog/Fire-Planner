@@ -15,7 +15,7 @@ import { chartAxisColor, chartGridColor } from './chart-colors.js';
     const ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, w, h);
-    ctx.font = '11px Inter,system-ui';
+    ctx.font = '11px "Libre Franklin",Arial,sans-serif';
     const p = { l: 52, r: 10, t: 8, b: 22 },
       all = series.flatMap((s) => s.values);
     const lo = Math.min(0, ...all),

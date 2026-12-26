@@ -9001,7 +9001,7 @@ The checks are in `docs/validation/`. Three of their findings were fixed; findin
 - *Not a number (V301)*: a total kept by subtraction ended a hair below zero (`inheritedSum`).
 Detail: `docs/architecture/engine.md`, "Withdrawal timing", and `docs/architecture/inherited-accounts.md`.
 
-## The Roth IRA income limit and the backdoor for a Roth contribution (2026-12-25; US V304)
+## The Roth IRA income limit and the backdoor for a Roth contribution (2026-12-25; US V307)
 
 A partner whose IRA type was Roth put the whole contribution in at any income. Now the 2026 income limit applies (IRC 408A(c)(3),
 Notice 2025-67), and the existing backdoor box works for either IRA type; there is no second pro rata calculation.

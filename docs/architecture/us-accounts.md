@@ -129,7 +129,7 @@ Related: [engine.md](engine.md), [magi-iteration.md](magi-iteration.md), [self-e
   conversion dollars (oldest first); `rothFreeCaps` adds the free entries ahead of the first unseasoned taxable one
   (408A(d)(4)(B)). The UI readers of the conversion as money moved (the cash-flow chart's `cashFlowParts`, the schedule card in
   `roth-optimizer.js`) read `conversionGross ?? conversionAmount`.
-- **The backdoor Roth (PR 3; V304 for a Roth IRA over its income limit).** `iraBackdoorA/B` (checkboxes, default off, shown for
+- **The backdoor Roth (PR 3; V307 for a Roth IRA over its income limit).** `iraBackdoorA/B` (checkboxes, default off, shown for
   either IRA type; B's hides for a single person) converts each year the partner's nondeductible dollars, or the part of a Roth
   IRA contribution over the income limit (`bd_p = iraNd_p + rothOver_p`, per pass; one of the two is always 0, since a partner's IRA
   money is all one type), to that partner's Roth IRA. Below, read `bd_p` for `iraNd_p` in the Roth case, whose dollars were never
@@ -153,7 +153,7 @@ Related: [engine.md](engine.md), [magi-iteration.md](magi-iteration.md), [self-e
   carried above a fallen IRA never shelters 401(k) or inherited dollars); `endTaxUS` taxes only `traditional - traditionalBasis`, and
   `afterTaxEndValueUS` adds the gross (and subtracts `estate.loans`, the loans still owed in the last year). The cliff plan's `lambdaEstimate` and `phaseScore` ignore basis.
 
-## The Roth IRA income limit (V304)
+## The Roth IRA income limit (V307)
 
 - **The rule** (the range, the MAGI, the rounding) is in [us-federal-tax.md](us-federal-tax.md), "The Roth IRA income limit"; the
   pass mechanics are in [magi-iteration.md](magi-iteration.md).

@@ -16,7 +16,7 @@ import { render } from '#country/ui/seam-render';
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', theme);
     const btn = document.getElementById('themeToggleBtn');
-    if (btn) btn.textContent = theme === 'dark' ? '☀️ Light' : '🌙 Dark';
+    if (btn) btn.textContent = theme === 'dark' ? 'Light' : 'Dark';
     render();
   }
   export function wireThemeToggle() {

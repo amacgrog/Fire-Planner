@@ -68,7 +68,7 @@ it('readPlanFile: a plan, a list, the other country, and files that are no plan'
   expect(read({ spending: 1 }).plans[0].name).toBe('Imported scenario');
   expect(read({ scenarios: [{ name: 'a', state: { ageA: 1 } }, null, { name: 'left-pad' }] }).plans.length).toBe(1);
   expect(read('not json').error).toMatch(/^That file is not a plan/);
-  for (const x of [{}, { name: 'left-pad', version: '1.0.0' }, [], 7, null, { scenarios: [] }]) expect(read(x)).toStrictEqual({ error: 'That file holds no FIRE Planner plan.' });
+  for (const x of [{}, { name: 'left-pad', version: '1.0.0' }, [], 7, null, { scenarios: [] }]) expect(read(x)).toStrictEqual({ error: 'That file holds no Outlast plan.' });
   const foreign = isUS ? { cppMonthlyA: 1, ageA: 50 } : { ssMonthlyA: 1, ageA: 50 };
   expect(read(foreign).error).toBe(isUS ? 'That file is a Canadian plan. Open it in the Canadian planner.' : 'That file is a US plan. Open it in the US planner.');
 });

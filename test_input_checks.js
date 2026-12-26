@@ -79,7 +79,7 @@ async function run(browser, file) {
     return page.locator('#planNote').textContent();
   };
   const banner = () => page.locator('#firstRunBanner').isVisible();
-  for (const [bad, said] of [['not json', /not a plan/], [{ name: 'left-pad' }, /holds no FIRE Planner plan/], [us ? { cppMonthlyA: 5 } : { ssMonthlyA: 5 }, us ? /Canadian planner/ : /US planner/]]) {
+  for (const [bad, said] of [['not json', /not a plan/], [{ name: 'left-pad' }, /holds no Outlast plan/], [us ? { cppMonthlyA: 5 } : { ssMonthlyA: 5 }, us ? /Canadian planner/ : /US planner/]]) {
     context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     page = await open(context);
     assert(said.test(await send(bad)), `${file}: a bad file says why`);

@@ -255,11 +255,11 @@ async function checks8to9(browser, file) {
       open: getComputedStyle(open).color, openBg: getComputedStyle(open).backgroundColor };
   });
   const light = await colours();
-  ok('8. light theme: the rail\'s colours', light.bg === 'rgb(30, 41, 59)' && light.idle === 'rgb(148, 163, 184)' && light.open === 'rgb(255, 255, 255)' && light.openBg === 'rgba(255, 255, 255, 0.12)', light);
+  ok('8. light theme: the rail\'s colours', light.bg === 'rgb(215, 221, 216)' && light.idle === 'rgb(71, 85, 81)' && light.open === 'rgb(237, 241, 238)' && light.openBg === 'rgb(38, 70, 63)', light);
   ok(`8. light theme: the idle name's contrast is at least 4.5:1 (${contrast(light.idleName, light.bg).toFixed(2)})`, contrast(light.idleName, light.bg) >= 4.5);
   await page.evaluate(() => document.getElementById('themeToggleBtn').click());
   const dark = await colours();
-  ok('8. dark theme: the rail\'s colours (idle grey lightened to #74839a)', dark.bg === 'rgb(10, 16, 24)' && dark.idle === 'rgb(116, 131, 154)' && dark.open === 'rgb(91, 141, 239)' && dark.openBg === 'rgba(91, 141, 239, 0.14)', dark);
+  ok('8. dark theme: the rail\'s colours', dark.bg === 'rgb(20, 26, 23)' && dark.idle === 'rgb(152, 164, 158)' && dark.open === 'rgb(14, 22, 20)' && dark.openBg === 'rgb(127, 169, 156)', dark);
   ok(`8. dark theme: the idle name's contrast is at least 4.5:1 (${contrast(dark.idleName, dark.bg).toFixed(2)})`, contrast(dark.idleName, dark.bg) >= 4.5);
   await page.evaluate(() => document.getElementById('themeToggleBtn').click());
   // 9. The tooltip.
@@ -696,14 +696,15 @@ async function checks16to22(browser, file) {
     await page.evaluate(() => window.scrollTo(0, 0));
   }
   await page.evaluate(() => window.__test_openSection('profile'));
-  // 20. The first autosave's longer status text leaves the top bar's actions as wide as they were (it could wrap the bar and move the page).
-  const widths = await page.evaluate(() => {
+  // 20. The first autosave changes the status text. It could wrap the top bar and move the page: the bar shows it only for a failed save.
+  const moved = await page.evaluate(() => {
     const el = document.getElementById('saveStatus'), text = el.textContent;
-    const w = ['Changes save in this browser', 'Plan autosaved in this browser'].map((t) => { el.textContent = t; return el.getBoundingClientRect().width; });
+    const at = () => [document.querySelector('.topbar').offsetHeight, document.getElementById('topbarActions').offsetWidth, document.querySelector('.workspace').getBoundingClientRect().top];
+    const w = ['Changes save in this browser', 'Plan autosaved in this browser'].map((t) => { el.textContent = t; return at(); });
     el.textContent = text;
     return w;
   });
-  ok('20. the save status is as wide before the first autosave as after it', widths[0] > 0 && widths[0] === widths[1], widths);
+  ok('20. the first autosave moves nothing', moved[0].every((v) => v > 0) && moved[0].join() === moved[1].join(), moved);
   // The scroll compensation in the docked panel.
   // The first change in the panel ends example mode, which removes the example card above the panel: tick twice first.
   await page.click('#singlePerson');
@@ -731,7 +732,7 @@ async function checks16to22(browser, file) {
       ok(`22. no horizontal overflow at ${width}x900, panel ${closed ? 'closed' : 'open'}`, !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)));
     }
   }
-  // 17. The rail's fit (every item on screen at scroll 0; names from 600 px of height).
+  // 17. The rail's fit (every item on screen at scroll 0, with its name at every height).
   const fit = [];
   for (const height of [640, 600, 560]) {
     await page.setViewportSize({ width: 1351, height });
@@ -743,9 +744,8 @@ async function checks16to22(browser, file) {
     }));
     fit.push({ height, items: r.map((x) => `${x.key}:${x.top}-${x.bottom}`).join(' ') });
     if (height !== 600) {
-      const named = height === 640;
-      ok(`17. at 1351x${height} every rail item is inside the window at scroll 0, names ${named ? 'shown' : 'hidden'}`,
-        r.every((x) => x.top >= 0 && x.bottom <= height) && r.every((x) => x.name === named), r);
+      ok(`17. at 1351x${height} every rail item is inside the window at scroll 0, names shown`,
+        r.every((x) => x.top >= 0 && x.bottom <= height) && r.every((x) => x.name), r);
     }
   }
   console.log('  measure rail fit:', JSON.stringify(fit));

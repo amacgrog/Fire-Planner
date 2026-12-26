@@ -126,11 +126,10 @@ import { render } from '#country/ui/seam-render';
     // See chartToolbarCollapsed's declaration: never leave the toolbar
     // stuck collapsed with no visible button to bring it back once we're
     // off a context (expanded, or the phone) where a button for it shows.
-    // On the phone the expanded view opens with its options showing, and
-    // closing it gives back the phone's default (folded, behind Chart
-    // options); above 820 px expanding changes nothing and closing unfolds.
-    if (next && isPhone()) setChartToolbarCollapsed(false, { redraw: false });
-    if (!next) setChartToolbarCollapsed(isPhone(), { redraw: false });
+    // The expanded view opens with its options showing, and closing it
+    // gives back the default (folded, behind Chart options).
+    if (next) setChartToolbarCollapsed(false, { redraw: false });
+    if (!next) setChartToolbarCollapsed(true, { redraw: false });
     // The canvas is sized from its own bounding box on every renderChart()
     // call (see the "Mobile layout" note in CLAUDE.md on this same
     // pattern for the Dashboard tab switch), so entering/leaving the
@@ -146,8 +145,8 @@ import { render } from '#country/ui/seam-render';
     btn.title = chartToolbarCollapsed || plain ? 'Show chart options' : 'Hide chart options';
     btn.setAttribute('aria-label', btn.title);
   }
-  // Folds or unfolds the toolbar: the expanded view's chevron and, on the phone, Chart options (#chartOptionsBtn) show its state.
-  // redraw false: the caller draws (setChartExpanded) or nothing moved the canvas (the phone's default at start-up).
+  // Folds or unfolds the toolbar: the expanded view's chevron and Chart options (#chartOptionsBtn) show its state.
+  // redraw false: the caller draws (setChartExpanded) or nothing moved the canvas (the default at start-up).
   function setChartToolbarCollapsed(next, { redraw = true } = {}) {
     assignChartToolbarCollapsed(next);
     document.getElementById('mainChartCard').classList.toggle('chart-toolbar-collapsed', next);
@@ -208,9 +207,8 @@ import { render } from '#country/ui/seam-render';
     wireLegendFold();
     wireDoubleTap(document.getElementById('chart'));
     document.getElementById('chartOptionsBtn').addEventListener('click', () => setChartToolbarCollapsed(!chartToolbarCollapsed));
-    // The phone's default: folded behind Chart options (never saved; chart-prefs.js's default stays false). Crossing 820 px gives
-    // each side its default; the expanded view keeps its options showing.
-    if (isPhone()) setChartToolbarCollapsed(true, { redraw: false });
+    // The default: folded behind Chart options (never saved; chart-prefs.js's default stays false).
+    setChartToolbarCollapsed(true, { redraw: false });
     // The subtitle is one line on the phone; a tap shows it in full (chart-sub-open), a second folds it.
     const sub = document.getElementById('chartSub');
     phoneToggle(sub);
@@ -218,8 +216,7 @@ import { render } from '#country/ui/seam-render';
       if (!isPhone()) return;
       setToggleExpanded(sub, sub.classList.toggle('chart-sub-open'));
     });
-    onPhoneChange((phone) => {
-      setChartToolbarCollapsed(phone && !chartExpanded);
+    onPhoneChange(() => {
       sub.classList.remove('chart-sub-open');
       syncGroupFade();
     });

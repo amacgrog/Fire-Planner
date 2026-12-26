@@ -34,7 +34,7 @@ import { makeCounter } from '../helpers/count.js';
 
 const c = makeCounter();
 const late = (x) => (x === null ? Infinity : x);
-// A world with the Roth IRA income limit off: household R and its variants were picked before the limit (V304), pay into Roth IRAs over
+// A world with the Roth IRA income limit off: household R and its variants were picked before the limit (V307), pay into Roth IRAs over
 // it, and these checks pin the search's own steps on them.
 async function limitlessWorld() {
   const w = await world();

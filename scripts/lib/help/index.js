@@ -37,7 +37,7 @@ function brand() {
   const ver = (h) => /<h1>[\s\S]*?>(V\d+)</.exec(h)[1];
   return {
     name: /class="brand-name">([^<]+)</.exec(html)[1],
-    mark: /<div class="mark">\s*(<svg[\s\S]*?<\/svg>)/.exec(html)?.[1] ?? '',
+    mark: /<div class="mark"[^>]*>\s*(<svg[\s\S]*?<\/svg>)/.exec(html)?.[1] ?? '',
     icon: /<link rel="icon"[^>]*>/.exec(html)[0],
     us: ver(html),
     canada: ver(caHtml),

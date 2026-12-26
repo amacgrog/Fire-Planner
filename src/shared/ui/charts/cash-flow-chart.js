@@ -249,7 +249,7 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
     tooltipEl = document.createElement('div');
     tooltipEl.id = 'cashFlowTooltip';
     tooltipEl.style.cssText =
-      'position:absolute;pointer-events:none;background:rgba(15,23,42,.94);color:#fff;font-size:.72rem;padding:8px 10px;border-radius:8px;line-height:1.55;white-space:nowrap;max-width:calc(100% - 8px);display:none;z-index:6;box-shadow:0 6px 18px rgba(15,23,42,.25)';
+      'position:absolute;pointer-events:none;background:#1d2a27;color:#fff;font-size:.72rem;padding:8px 10px;border-radius:3px;line-height:1.55;white-space:nowrap;max-width:calc(100% - 8px);display:none;z-index:6;box-shadow:0 6px 18px rgba(20,30,27,.25)';
     wrap.appendChild(tooltipEl);
     markEl = document.createElement('div');
     markEl.id = 'cashFlowMark';
@@ -399,7 +399,7 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
     const top = (inout ? Math.max(upMax, downMax) : upMax) * 1.08;
     const bottom = inout ? -top : 0;
     // The y ticks and their labels come first: on the phone the left pad is sized to the widest label (plotPad).
-    ctx.font = '12px Inter,system-ui';
+    ctx.font = '12px "Libre Franklin",Arial,sans-serif';
     const ticks = niceTicks(bottom, top, inout ? 10 : 5),
       labels = ticks.map((val) => compact(Math.abs(val))),
       p = plotPad(ctx, labels);
@@ -474,13 +474,13 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
       ctx.lineTo(w - p.r, y(0));
       ctx.stroke();
       ctx.fillStyle = axis;
-      ctx.font = '700 11px Inter,system-ui';
+      ctx.font = '700 11px "Libre Franklin",Arial,sans-serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.fillText('MONEY IN ▲', p.l + 6, p.t + 4);
       ctx.textBaseline = 'bottom';
       ctx.fillText('MONEY OUT ▼', p.l + 6, h - p.b - 4);
-      ctx.font = '12px Inter,system-ui';
+      ctx.font = '12px "Libre Franklin",Arial,sans-serif';
     }
     // The lines and the asterisks are drawn in the page's ink over a wider card-colored outline, so they read on the bars and
     // on the card in both themes.
@@ -512,7 +512,7 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
     lines.forEach((l) => stepLine(l, false));
     // Asterisk above the taller of the bar top and the line.
     ctx.save();
-    ctx.font = '800 20px Inter,system-ui';
+    ctx.font = '800 20px "Libre Franklin",Arial,sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
     ctx.lineJoin = 'round';
@@ -527,7 +527,7 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
       ctx.fillText('*', cx(i), ay);
     });
     ctx.restore();
-    ctx.font = '12px Inter,system-ui';
+    ctx.font = '12px "Libre Franklin",Arial,sans-serif';
     buildLegend(style, drows, rows);
     // A bar's drawn top and bottom (canvas pixels): the In / out style's bar runs below zero too.
     const barSpan = (i) => {

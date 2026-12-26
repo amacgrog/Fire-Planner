@@ -61,7 +61,7 @@ import { drawRetirementMarkers } from './retirement-markers.js';
       logMin = Math.log10(floor);
     }
     // The y ticks and their labels come first: on the phone the left pad is sized to the widest label (plotPad).
-    ctx.font = '12px Inter,system-ui';
+    ctx.font = '12px "Libre Franklin",Arial,sans-serif';
     const ticks = logScale ? logTicks(floor, Math.pow(10, logMax)) : niceTicks(min, max, 5),
       labels = ticks.map((val) => compact(val)),
       endLabels = !isPhone() && w >= 640 && series.every((s) => s.endLabel),
@@ -136,6 +136,8 @@ import { drawRetirementMarkers } from './retirement-markers.js';
     const markers = drawRetirementMarkers(ctx, { x, maxAge, p, w, h });
     // labels and view: the y labels drawn and the chart view it was drawn for (__test_chartPads); markers and ends: the
     // retirement markers and the line-end labels drawn (__test_chartMarks).
+    // Every line named at its end: the card needs no key above 820 px (CSS).
+    document.getElementById('mainChartCard').classList.toggle('chart-lines-named', ends.length === series.length);
     lastChart = { series, valueFn, opts, x, y, p, w, h, maxAge, labels, markers, ends, view: chartView };
   }
   export let lastChart = null;
