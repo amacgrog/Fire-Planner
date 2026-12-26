@@ -71,7 +71,7 @@ import { wireFilingStatusButtons } from './ui/inputs/filing-status-buttons.js';
 import { wirePensionButtons } from './ui/inputs/pension-buttons.js';
 import { wirePlanStartInputs } from '../shared/ui/inputs/plan-start-inputs.js';
 import { wireSsBenefitCutButton } from './ui/inputs/ss-benefit-cut-button.js';
-import { wireFedRateChangeButton } from './ui/inputs/fed-rate-change-button.js';
+import { wireFedRateChangeButton } from '../shared/ui/inputs/fed-rate-change-button.js';
 import { wireSsSurvivorInputs } from './ui/inputs/ss-survivor-inputs.js';
 import { wireResetButton } from '../shared/ui/plans/reset-plan.js';
 import { installTestHooks } from './ui/install-test-hooks.js';

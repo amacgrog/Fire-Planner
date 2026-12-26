@@ -12,7 +12,7 @@ import { bondKeysLacking, migrateSaveBondDefaults } from '../../core/inputs/bond
 import { normalizeUsLumps, normalizeUsStreams } from '../../core/inputs/list-rules.js';
 import { normalizeIncomeChanges, normalizeOtherAssets } from '../../../shared/core/inputs/life-event-lists.js';
 import { clampSsBenefitCutPct, ssBenefitCutYear } from '../../core/inputs/ss-benefit-cut.js';
-import { clampFedRateChangePct, fedRateYear } from '../../core/inputs/fed-rate-change.js';
+import { clampFedRateChangePct, fedRateYear } from '../../../shared/core/inputs/fed-rate-change.js';
 import { clampHeirsTaxPct } from '../../core/inputs/heirs.js';
 import { clampSsStartAges } from '../../core/inputs/ss-start-age.js';
 import { getBondYears } from '../../../shared/core/projection/year-factors.js';

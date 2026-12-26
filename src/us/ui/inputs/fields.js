@@ -5,7 +5,7 @@ import { money } from '../../../shared/core/format/numbers.js';
 import { clampLifeExpectancyA, clampLifeExpectancyB } from '../../core/inputs/list-rules.js';
 import { defaults } from '../../core/inputs/defaults.js';
 import { clampSsBenefitCutPct, ssBenefitCutYear } from '../../core/inputs/ss-benefit-cut.js';
-import { clampFedRateChangePct, fedRateYear } from '../../core/inputs/fed-rate-change.js';
+import { clampFedRateChangePct, fedRateYear } from '../../../shared/core/inputs/fed-rate-change.js';
 import { clampHeirsTaxPct } from '../../core/inputs/heirs.js';
 import { clampSsStartAges } from '../../core/inputs/ss-start-age.js';
 import { bondBuyYearsText, roundBondBuyYears, roundBondNowPct } from '../../../shared/core/inputs/bond-fields.js';

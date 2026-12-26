@@ -176,7 +176,7 @@ credit carryforward. The Roth conversion's bracket fill does not look at it, nor
 - **Not scaled:** payroll tax and self-employment tax, the 0.9% Additional Medicare Tax, the 3.8% NIIT, state tax, and every
   amount (deductions, the SALT cap, QBI, the child credits). The ACA credit, IRMAA, the Medicaid line, the IRA deduction phase-out
   and Pub. 915 read MAGI or provisional income, not the tax.
-- **The range is -50 to +50** (`FED_RATE_PCT_MIN/MAX`, `src/us/core/inputs/fed-rate-change.js`). At +50 the top ordinary rate is
+- **The range is -50 to +50** (`FED_RATE_PCT_MIN/MAX`, `src/shared/core/inputs/fed-rate-change.js`). At +50 the top ordinary rate is
   55.5% and the top gain rate 30%. Higher rates would break the engine's own rate assumptions: the withdrawal bisection's upper
   bound `6 * need + 1` (`draws.js`, a tax plus penalty under about 83% of the draw), `REACH_GROSS_UP = 2` (50%), `LAMBDA_MAX = 0.6`
   and `TAU_GAIN_MAX = 0.5` (`solver.js`), with Social Security's phase-in multiplying a bracket rate by up to 1.85. Raise the cap

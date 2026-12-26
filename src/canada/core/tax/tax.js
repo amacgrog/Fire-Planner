@@ -52,6 +52,14 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     const found = brackets.find(([p]) => p === pctTarget);
     return found ? found[1] : brackets[brackets.length - 1][1];
   }
+  // The federal rate what-if (fedRateChangePct, shared with the US planner): every federal bracket rate, and with it the credit rate
+  // (which the law ties to the lowest bracket's), times 1 + percent / 100 from January of fedRateChangeYear on. Exactly 1 while off.
+  // Half of a gain is ordinary income, so gains follow. The minimum tax's rate is scaled too (personTaxCA),
+  // or a cut would raise it. Not scaled: the dividend credit, the OAS recovery.
+  function fedRateScale(ctx, yearIndex) {
+    const p = ctx.inputs.fedRateChangePct;
+    return p && ctx.taxYear + Math.floor(yearIndex) >= ctx.inputs.fedRateChangeYear ? (100 + p) / 100 : 1;
+  }
   export function federalTaxCA(ctx, income, yearIndex, extraCreditBase = 0, claimMinus = -1) {
     const factor = taxIndexFactor(ctx, yearIndex);
     const phaseStart = FED_BPA_PHASE_START * factor,
@@ -61,9 +69,10 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         FED_BPA_ENHANCED *
           factor *
           (income <= phaseStart ? 1 : income >= phaseEnd ? 0 : (phaseEnd - income) / (phaseEnd - phaseStart));
-    const credits = FED_CREDIT_RATE * (bpa + extraCreditBase + (claimMinus >= 0 ? Math.max(0, bpa - claimMinus) : 0));
+    const scale = fedRateScale(ctx, yearIndex),
+      credits = scale * FED_CREDIT_RATE * (bpa + extraCreditBase + (claimMinus >= 0 ? Math.max(0, bpa - claimMinus) : 0));
     PROV_TAX.fedCredits = credits; // the minimum tax allows half of them (personTaxCA)
-    return Math.max(0, scaledProgressiveTax(Math.max(0, income), FED_CAPS, FED_RATES, factor) - credits);
+    return Math.max(0, scale * scaledProgressiveTax(Math.max(0, income), FED_CAPS, FED_RATES, factor) - credits);
   }
   // Quebec: a person's age amount (65+) plus retirement-income amount (the lesser of the amount and
   // 1.25 times the eligible pension or RRIF income); zero outside Quebec. The living-alone amount is
@@ -142,7 +151,9 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
         credits += Math.max(0, total - reduction) * (own / total);
       }
     }
-    let tax = Math.max(0, base - rule.creditRate * credits);
+    let creditTax = rule.creditRate * credits;
+    if (rule.creditTopUp !== null) creditTax += rule.creditTopUp.rate * Math.max(0, credits - rule.creditTopUp.over * (ix.bracketsIndexed ? f : 1));
+    let tax = Math.max(0, base - creditTax);
     if (rule.surtax) {
       const s = rule.surtax,
         sf = ix.surtaxIndexed ? f : 1;
@@ -215,7 +226,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     AMT_OUT.add = AMT_OUT.used = 0;
     if (amtCarry > 0 || (amtCarry === 0 && (gains > 0 || gainHalf > 0 || dtcBase > 0))) {
       const over = taxableIncome + Math.max(0, gains) * 0.5 + gainHalf - dtcBase * DIVIDEND_GROSS_UP_SHARE - AMT_EXEMPTION * taxIndexFactor(ctx, yearIndex),
-        minimum = over > 0 ? Math.max(0, over * AMT_RATE - AMT_CREDIT_SHARE * PROV_TAX.fedCredits) : 0;
+        minimum = over > 0 ? Math.max(0, over * AMT_RATE * fedRateScale(ctx, yearIndex) - AMT_CREDIT_SHARE * PROV_TAX.fedCredits) : 0;
       if (minimum > fedTax) AMT_OUT.add = amt = minimum - fedTax;
       else if (amtCarry > 0) {
         AMT_OUT.used = Math.min(amtCarry, fedTax - minimum);

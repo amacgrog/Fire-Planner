@@ -153,7 +153,7 @@ import { cppAndOasIncome } from './cpp-oas.js';
     }
     // CPP per partner; OAS one band for the household, net of the recovery tax (the row carries only its total), with the gross
     // and the recovery on the item for the tooltip.
-    const cpp = cppAndOasIncome(ctx, { age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA }),
+    const cpp = cppAndOasIncome(ctx, { age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA, year }),
       pension = pensionIncome(ctx, { age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA }),
       oasGross = (cpp.oasGrossA + cpp.oasGrossB) * share,
       // Months PR 1: the year's whole recovery tax can exceed a stub's OAS, so a stub year shows it with the taxes instead

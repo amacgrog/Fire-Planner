@@ -1,0 +1,95 @@
+// The Canada start-age card and the two what-ifs: the card hides and explains itself, compares ages, applies them (Undo takes them back),
+// goes stale with an edit; the benefit cut and the rate change move the projection; no overflow at 390 px.
+const { chromium } = require('playwright');
+const path = require('path');
+
+(async () => {
+  const browser = await chromium.launch();
+  const fails = [];
+  const check = (name, ok, got) => {
+    if (!ok) fails.push(`${name}${got === undefined ? '' : `: ${JSON.stringify(got)}`}`);
+  };
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  page.on('pageerror', (e) => fails.push('page error: ' + e.message));
+  await page.goto('file://' + path.join(__dirname, 'dist', 'Planner_Canada.html'));
+  const drawn = () => page.evaluate(() => JSON.stringify(window.fireProjectionRows.map((r) => Math.round(r.total))));
+  const set = async (id, value) => {
+    await page.evaluate(([i, v]) => {
+      const el = document.getElementById(i);
+      el.value = v;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      window.__test_flushRender();
+    }, [id, value]);
+  };
+  const base = await drawn();
+  // The what-ifs.
+  await set('benefitCutPct', '30');
+  check('a cut lowers the projection', (await drawn()) !== base);
+  check('the group names it', /Pensions cut 30% from 2035/.test(await page.textContent('#retireIncomeHealthGroupState')));
+  await set('benefitCutYear', '2090');
+  check('a cut after the plan changes nothing', (await drawn()) === base);
+  await set('benefitCutYear', '');
+  check('a blank year is the default', (await page.inputValue('#benefitCutYear')) === '2035');
+  await set('benefitCutPct', '0');
+  check('no cut, the projection as before', (await drawn()) === base);
+  await page.click('#fedRateChangeBtn');
+  check('the preset sets 20% from 2030', (await page.inputValue('#fedRateChangePct')) === '20' && (await page.inputValue('#fedRateChangeYear')) === '2030' && (await drawn()) !== base);
+  check('the group names it', /Federal rates \+20% from 2030/.test(await page.textContent('#provinceGroupState')));
+  await page.click('#fedRateChangeBtn');
+  check('the button takes it off', (await drawn()) === base);
+
+  // The card.
+  await page.evaluate(() => window.__test_revealCard('cppClaimingCard'));
+  await page.waitForFunction(() => !document.getElementById('cppClaimingMeasuring').hidden);
+  await page.evaluate(() => window.__test_flushCppClaiming());
+  const headline = () => page.textContent('#cppClaimingHeadline');
+  check('a couple gets a grid each', (await page.locator('#cppClaimingGrids table').count()) === 2);
+  check('every pair of ages', (await page.locator('#cppClaimingGrids .claim-cell').count()) === 132);
+  check('one best and one current per grid', (await page.locator('#cppClaimingGrids .best').count()) === 2 && (await page.locator('#cppClaimingGrids .current').count()) === 2);
+  check('the headline names the ages', /^Best found: Partner A: CPP at \d\d, OAS at \d\d; Partner B: CPP at \d\d, OAS at \d\d\. That /.test(await headline()), await headline());
+  // A list row's name draws no render, and must not leave Apply dead.
+  await page.evaluate(() => window.__test_editState((s) => s.incomeSources.push({ ...(s.incomeSources[0] || {}), name: 'x', amount: 0 })));
+  await set('spending', await page.inputValue('#spending'));
+  await page.evaluate(() => {
+    window.__test_flushCppClaiming();
+    window.__test_editState((s) => (s.incomeSources[s.incomeSources.length - 1].name = 'renamed'));
+  });
+  await page.click('#cppClaimingApplyBtn');
+  const after = await page.evaluate(() => {
+    window.__test_flushRender();
+    window.__test_flushCppClaiming();
+    return window.__test_getState();
+  });
+  check('Apply writes the ages', (await headline()).startsWith('Your start ages already do best:') && (await drawn()) !== base, [await headline(), after.cppStartAgeA]);
+  check('and the boxes', (await page.inputValue('#cppStartAgeA')) === String(after.cppStartAgeA));
+  await page.click('#undoBtn');
+  await page.evaluate(() => window.__test_flushRender());
+  check('Undo takes them back', (await drawn()) === base);
+  // Amounts entered as paid at the start age.
+  for (const id of ['cppBenefitBasisA', 'oasBenefitBasisA', 'cppBenefitBasisB', 'oasBenefitBasisB']) await page.selectOption('#' + id, 'atClaim');
+  check('nothing to compare as typed', /entered as paid at your start ages/.test(await page.textContent('#cppClaimingStatusLine')) && (await page.isHidden('#cppClaimingBody')));
+  await page.click('#cppClaimingFieldBtn');
+  check('the button goes to the field', await page.isVisible('#cppBenefitBasisA'));
+  for (const id of ['cppMonthlyA', 'cppMonthlyB', 'oasMonthlyA', 'oasMonthlyB']) await set(id, '0');
+  check('hidden with no pension', await page.evaluate(() => document.getElementById('cppClaimingCard').hidden));
+  await page.close();
+
+  // Real timers and a phone.
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  phone.on('pageerror', (e) => fails.push('phone page error: ' + e.message));
+  await phone.goto('file://' + path.join(__dirname, 'dist', 'Planner_Canada.html'));
+  await phone.evaluate(() => {
+    globalThis.__testHoldGuidance = false;
+    window.__test_revealCard('cppClaimingCard');
+  });
+  await phone.waitForFunction(() => document.querySelectorAll('#cppClaimingGrids .claim-cell').length === 132);
+  check('no overflow at 390 px', await phone.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+  if (process.env.SHOT) await phone.screenshot({ path: process.env.SHOT });
+  await browser.close();
+  if (fails.length) {
+    for (const f of fails) console.log('FAIL ' + f);
+    process.exit(1);
+  }
+  console.log('test_canada_claiming OK');
+})();

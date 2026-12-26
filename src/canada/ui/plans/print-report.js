@@ -1,5 +1,7 @@
 // Builds the printable report
 
+import { benefitCutText } from '../../core/inputs/benefit-cut.js';
+import { fedRateChangeText } from '../../../shared/core/inputs/fed-rate-change.js';
 import { DRAW_LINES } from '../../core/withdrawals/draw-lines.js';
 import { drawPlanPhases } from '../../core/withdrawals/draw-plan.js';
 import { rrspTotal, tfsaTotal } from '../../core/accounts/partner-accounts.js';
@@ -108,6 +110,8 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       ['Housing', tenureLabels[state.tenure] || state.tenure],
       ...otherAssetReportRows(),
       ['Province', provinceLabel],
+      ...(benefitCutText(state) ? [['CPP and OAS cut', benefitCutText(state)]] : []),
+      ...(fedRateChangeText(state) ? [['Federal rate change', fedRateChangeText(state)]] : []),
       ['Stock return assumption', `${state.returnRate}%`],
       ['Bond return assumption', `${state.bondReturn}%`],
       ['HYSA / cash rate assumption', `${state.hysaRate}%`],

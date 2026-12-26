@@ -35,6 +35,7 @@ import { isPhone } from './phone-only.js';
     timelineTableCard: 'i-table',
     rothOptimizerCard: 'i-bracket',
     claimingCard: 'i-claim',
+    cppClaimingCard: 'i-claim',
     planOptimizerCard: 'i-optimizer',
     marketScenarioCard: 'i-markets',
     sankeyCard: 'i-flow',

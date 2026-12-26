@@ -1,5 +1,6 @@
 // normalizeState for Canada: merges a raw saved state over defaults with guards
 
+import { clampBenefitCutPct } from './benefit-cut.js';
 import { defaults } from './defaults.js';
 import { FIELDS } from './fields.js';
 import { normalizeCaLumps, normalizeCaStreams } from './list-rules.js';
@@ -11,6 +12,7 @@ import { repairNumbers } from '../../../shared/core/inputs/field-limits.js';
 import { prunePlanStartKeys, CANADA_PLAN_START_KEYS } from '../../../shared/core/inputs/plan-start-keys.js';
 import { normalizeMarketScenario } from '../../../shared/core/inputs/market-scenario.js';
 import { isValidDrawPlan } from '../withdrawals/draw-plan.js';
+import { clampFedRateChangePct, fedRateYear } from '../../../shared/core/inputs/fed-rate-change.js';
 import { wholeAge } from '../../../shared/core/inputs/clamps.js';
 
   // A save from before V152 holds one household RRSP and one TFSA balance (`traditional`, `roth`). Each becomes two equal halves, which is
@@ -33,6 +35,8 @@ import { wholeAge } from '../../../shared/core/inputs/clamps.js';
     const s = { ...defaults, ...(raw || {}) };
     splitPooledAccounts(s, raw, opts?.problems);
     repairNumbers(s, raw, defaults, opts?.problems);
+    // A stored plan from before the choice existed keeps its amounts as typed; the default ('at65') is for a new plan.
+    if (raw && typeof raw === 'object') for (const key of ['cppBenefitBasisA', 'cppBenefitBasisB', 'oasBenefitBasisA', 'oasBenefitBasisB']) if (!(key in raw)) s[key] = 'atClaim';
     FIELDS.forEach((field) => {
       if (field.fallback !== undefined && !field.values.includes(s[field.key])) s[field.key] = field.fallback;
       if (field.trueUnlessFalse) s[field.key] = s[field.key] !== false;
@@ -46,6 +50,10 @@ import { wholeAge } from '../../../shared/core/inputs/clamps.js';
     // The fourth federal bracket was saved as 29.29 before it was corrected to 29%; the old value matches no
     // bracket in federalBracketCeilingCA and would fall back to the 33% ceiling.
     if (Number(s.meltdownBracket) === 29.29) s.meltdownBracket = 29;
+    clampBenefitCutPct(s);
+    s.benefitCutYear = fedRateYear(s.benefitCutYear, defaults.benefitCutYear);
+    clampFedRateChangePct(s);
+    s.fedRateChangeYear = fedRateYear(s.fedRateChangeYear, defaults.fedRateChangeYear);
     normalizeBondFields(s, defaults);
     if (!isValidDrawPlan(s.drawPlan)) s.drawPlan = null;
     s.fiWithdrawalRate = Math.min(15, Math.max(0.5, Number(s.fiWithdrawalRate) || defaults.fiWithdrawalRate));

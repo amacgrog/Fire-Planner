@@ -4,7 +4,7 @@ import { compact, pct } from '../../../shared/core/format/numbers.js';
 import { mortgagePayment, revolvingSchedule } from '../../../shared/core/income/spending-and-loans.js';
 import { state } from '../../../shared/core/store.js';
 import { seppElections } from '../../core/income/distributions.js';
-import { fedRateChangeText } from '../../core/inputs/fed-rate-change.js';
+import { fedRateChangeText } from '../../../shared/core/inputs/fed-rate-change.js';
 import { heirsText } from '../../core/inputs/heirs.js';
 import { ssCoupleSurvivorStart } from '../../core/income/social-security.js';
 import { storeContext } from '../../core/projection/store-context.js';

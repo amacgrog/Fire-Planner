@@ -2,11 +2,12 @@
 title: The Canadian planner
 summary: What works the same, what is different, and what this help doesn't cover yet.
 related: start finding-your-way benefits trust
+covers: cppClaimingCard cppClaimingFieldBtn cppClaimingApplyBtn fedRateChangeBtn
 ---
 The Canadian planner is a separate file with the same page. The results, charts, scenarios, undo, market scenarios, loans, housing and spending all work as these pages describe.
 
 ::: note
-**Its tax and benefit rules have not been through the checks described in this help.** Those checks cover the US planner only. Treat its answers with more caution.
+**Its tax and benefit rules have been checked much less than the US planner's.** The checks described in this help cover the US planner only. For Canada, yearly income tax is within 50 cents of the worked examples in the CRA's 2026 payroll guides for Ontario, Alberta and Nova Scotia, and CPP and EI match them. Treat its answers with more caution.
 :::
 
 ## What is different
@@ -19,7 +20,7 @@ The Canadian planner is a separate file with the same page. The results, charts,
 | Filing jointly | Two separate returns, with [pension splitting](term:pension-splitting) |
 | Roth conversions | Taking more from the RRSP early, called the meltdown |
 | State tax | Provincial tax, for ten provinces |
-| ACA credit, Medicare surcharges, claiming table | None |
+| ACA credit, Medicare surcharges | None |
 | Cliff plan | [[Stop RRSP draws at this income]], and a plan optimizer that sets it age by age |
 | An inherited IRA | None |
 | Self-employment tax | Both halves of CPP or QPP, on an income stream marked [[Self-employment]] |
@@ -27,6 +28,19 @@ The Canadian planner is a separate file with the same page. The results, charts,
 ## CPP and OAS amounts
 
 Choose what your number is under [[Partner A CPP amount is]] and [[Partner A OAS amount is]]. If it is the amount you'd get at 65, the planner moves it to your start age: CPP pays 0.6% less for each month before 65 and 0.7% more for each month after, and OAS pays 0.6% more for each month after 65. If it is already the amount at your start age, the planner uses it as typed.
+
+## When to start them
+
+The **When to start CPP and OAS** card tries every CPP age from 60 to 70 with every OAS age from 65 to 70, on your whole plan, and marks the pair that leaves the most after tax. Press [[Use these ages →]] to take it. For a couple, each partner's table keeps the other at the best ages found.
+
+It can only compare an amount entered at 65. The answer leans on how long you plan to live: for a single person, the line under the table shows the best ages if the plan ends at 80, 85, 90 or 95. Starting later also protects you if you live longer than you planned, which this ranking does not count.
+
+## Two what-ifs
+
+Both are off at 0, and neither is a forecast.
+
+- [[CPP and OAS cut, %]] takes that share off both pensions from a year you choose.
+- [[Federal income tax rates change, %]] raises or lowers every federal rate from a year you choose. The button sets a rise of 20% from 2030.
 
 ## RRSP and TFSA room
 
@@ -62,7 +76,7 @@ Selling a cottage or a business can owe the alternative minimum tax, a second ca
 
 ## What isn't written yet
 
-::: notchecked id="canada-rules" who="either" what="Canadian federal and provincial tax, CPP, OAS, GIS and the provincial benefits have not been checked against outside software or official examples."
+::: notchecked id="canada-rules" who="either" what="Seven provinces' income tax, the age, pension and dividend credits, capital gains, OAS recovery, GIS and the provincial benefits have not been checked against outside software or official examples. The CPP survivor's pension is simplified: the survivor keeps the larger of the two pensions."
 :::
 
 ::: notchecked id="canada-strategies" who="session" what="The strategies of the Canadian planner (the RRSP meltdown, pension splitting, CPP and OAS start ages) have no pages with worked examples yet."
