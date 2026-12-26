@@ -190,8 +190,8 @@ import { bondBuyYearsText, roundBondBuyYears, roundBondNowPct } from '../../../s
     { key: 'k401TypeB', type: 'choice', manual: true, values: ['traditional', 'roth'], fallback: 'traditional', mcp: true },
     // E1c: a partner's main income is W-2 pay or self-employment (business profit). Self-employed hides the match and the
     // per-paycheck premium (the engine ignores them: wageX is 0 for a self-employed partner).
-    { key: 'incomeKindA', type: 'choice', manual: true, values: ['wages', 'self'], fallback: 'wages', mcp: true, reveals: [{ id: 'matchAField', hidden: (s) => s.incomeKindA === 'self' }, { id: 'healthPremiumAField', hidden: (s) => s.incomeKindA === 'self' }] },
-    { key: 'incomeKindB', type: 'choice', manual: true, values: ['wages', 'self'], fallback: 'wages', mcp: true, reveals: [{ id: 'matchBField', hidden: (s) => s.singlePerson || s.incomeKindB === 'self' }, { id: 'healthPremiumBField', hidden: (s) => s.singlePerson || s.incomeKindB === 'self' }] },
+    { key: 'incomeKindA', type: 'choice', manual: true, values: ['wages', 'self'], fallback: 'wages', mcp: true, reveals: [{ id: 'hsaEmployerAField', hidden: (s) => s.incomeKindA === 'self' }, { id: 'matchAField', hidden: (s) => s.incomeKindA === 'self' }, { id: 'healthPremiumAField', hidden: (s) => s.incomeKindA === 'self' }] },
+    { key: 'incomeKindB', type: 'choice', manual: true, values: ['wages', 'self'], fallback: 'wages', mcp: true, reveals: [{ id: 'hsaEmployerBField', hidden: (s) => s.singlePerson || s.incomeKindB === 'self' }, { id: 'matchBField', hidden: (s) => s.singlePerson || s.incomeKindB === 'self' }, { id: 'healthPremiumBField', hidden: (s) => s.singlePerson || s.incomeKindB === 'self' }] },
     { key: 'iraTypeA', type: 'choice', manual: true, values: ['traditional', 'roth'], fallback: 'traditional', mcp: true },
     { key: 'iraTypeB', type: 'choice', manual: true, values: ['traditional', 'roth'], fallback: 'traditional', mcp: true },
     // The backdoor Roth box, for either IRA type: Traditional converts the part that can't be deducted, Roth the part over the

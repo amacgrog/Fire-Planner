@@ -410,6 +410,12 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   then the engine: zero-return plans followed by hand in both strategies, conservation, the same dollars as a premium, self-employment, CA and NJ,
   ACA and conversion years, the medical deduction, a death, a stub year, two returns, the estate. `tests/survivor_symmetry.js` (`runHsa`)
   adds identical partners with an HSA in California.
+- `tests/unit/us/hsa-display.test.js` (Vitest, US, in `npm test`; 52 checks) — the HSA and medical care on the results: in every row of
+  twelve runs (couple, single, unmarried, self-employed, surplus, deficit, long-term care, a death, a stub year, no HSA, historical) the
+  cash-flow chart and the diagram take in what they pay out; the contributions part and its label; today's balance, the limit line, the report's rows.
+- `test_hsa.js` (root Playwright, in `npm run test:ui`) — the "Medical costs and HSA" group: the fields and the change list (add, edit,
+  remove, undo) move the rows, the table column, the diagram, the CSV and the report, an unused feature adds nothing, a reload keeps it,
+  Partner B's and a self-employed partner's employer boxes hide, no sideways scroll at 390 px, and Canada has none of it.
 - `tests/unit/us/ss-spousal.test.js` (Vitest, US, in `npm test`; SS claiming optimizer PR 5, 105 checks) — the spousal benefit:
   the factor (units of 1/3600, no delayed credits); the excess at 62 and at full retirement age in the rows' own order; deemed
   filing in both orders and at different ages, a worker past 70 under the "law changes" switch; the marriage gate (`marryLater`

@@ -426,7 +426,7 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   asterisks are drawn in the page's ink (`chartInkColor`, `--ink`) over a wider outline in the card color (`chartHaloColor`,
   `--card`), all outlines before any ink, so they read on the bars and the card in both themes; account draws are labelled
   "From ..." and money into an account "Into ...". **Spending bands:** `cashFlowParts(...).spendingBands` is
-  `spendingBands(row)`: the year's spending in five bands, in the order housing, healthcare (`row.healthcare + row.ltc`),
+  `spendingBands(row)`: the year's spending in five bands, in the order housing, healthcare (`row.healthcare + row.ltc`, plus the US `row.medicalCare`),
   loans, everyday and other (extra and lump expenses), colored by `SPENDING_BAND_COLORS` (a dark-to-light slate run, all distinct
   from `CASH_FLOW_COLORS`) and named by `SPENDING_BAND_LABELS`. Payroll premiums are left out of Healthcare on purpose (the chart's
   money in is wages net of them; the Sankey shows them as their own Essentials item, Payroll health premiums). In / out draws the bands in
@@ -440,6 +440,14 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   harmless, it settles at the render. A rent-then-buy buy year's Housing band holds the purchase cash with no sub line (the Sankey
   shows it the same way). The test hook `window.__test_cashFlowParts`
   (`src/shared/ui/install-test-hooks.js`) exposes the parts function to Playwright. Copy is descriptive ("drawn"), never advice.
+- **The HSA and medical care on the results (US).** The row keys exist only in a run that uses them, and so does everything drawn from
+  them: the table's HSA column (`th[data-col="hsa"]`, in the shared partial, hidden like `otherAssets`), the CSV and report columns, the
+  chart's `hsa` part (`From the HSA`) and the diagram's items. `row.wages` is net of the own contributions, so `cashFlowParts` adds
+  `row.hsaContrib` to both the income and the contributions part; `cashFlowLabelsFor(labels, rows)` then names that part "401(k) / IRA /
+  HSA contributions" (and the RMD with the 72(t) payments). The employer's money is in the diagram only, on both sides, as the employer's
+  401(k) money is. The withdrawal rate in the tooltip counts what the HSA paid, since the savings it is divided by hold the HSA. Today's
+  savings (the nest egg tiles, the report) add `hsaToday(state)` (`src/us/core/inputs/hsa-inputs.js`), which also holds the line under the
+  fields (`#hsaNote`: over the 2026 limit, or never made). `tests/unit/us/hsa-display.test.js` holds money in equal to money out.
 - **The cash-flow diagram** (`#sankeyCard`, a `<details>` drawn only while open) shows one year in five columns: items in →
   groups in (Earned income, Other inflows, Retirement income, From savings, Shortfall) → the year's total → groups out (Taxes,
   Essentials, Everyday spending, Extra & one-time, Savings) → items out. The modules, data to pixels:
@@ -672,7 +680,7 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   full benefits, traditional draws and realized gains, nothing deducted. US "RMD" includes the 72(t) payments, and
   "From traditional" includes the RMD, the 72(t) payments and the inherited IRA draw. Canada "Taxes" is before the
   income-tested benefits and excludes the OAS recovery tax, which is netted out of "CPP / OAS"; Canada "Cash" includes the
-  FHSA. "Total spending" is exactly base spending, housing, healthcare, long-term care, loan payments, other recurring and
+  FHSA. "Total spending" is exactly base spending, housing, healthcare, medical care (US, when entered), long-term care, loan payments, other recurring and
   one-time expenses; the payroll health premiums are outside it. "Into brokerage" / "Into non-registered" (`reinvested`)
   includes the surplus sent to the bond reserve, which "Into bond reserve" shows again on its own; the US 162(l) carry column is
   signed (a negative is a balance paid).
@@ -1366,7 +1374,7 @@ groups' DOM order. Each section's groups, in DOM order:
 | `housing` | Housing | Housing | Housing |
 | `assets` | Assets | Assets, Retirement accounts, Other assets | Assets |
 | `markets` | Markets | Market assumptions | Market assumptions |
-| `benefits` | Benefits | Benefits, Healthcare before Medicare | Benefits, Pre-retirement healthcare |
+| `benefits` | Benefits | Benefits, Healthcare before Medicare, Medical costs and HSA | Benefits, Pre-retirement healthcare |
 | `strategy` | Strategy | Withdrawal & tax strategy | Withdrawal & tax strategy |
 | `survivor` | Survivor | Survivor planning | Survivor planning |
 | `scenarios` | Scenarios | Scenarios | Scenarios |

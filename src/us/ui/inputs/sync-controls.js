@@ -49,8 +49,8 @@ import { syncSsSurvivorStart } from './ss-survivor-inputs.js';
     document
       .querySelectorAll('[data-partner-b]')
       .forEach((el) => (el.hidden = !!state.singlePerson || revealHidden(el.id)));
-    // E1c: the main job's match and premium fields hide for a self-employed partner.
-    for (const id of ['matchAField', 'healthPremiumAField']) document.getElementById(id).hidden = revealHidden(id);
+    // E1c: the main job's match, premium and employer HSA fields hide for a self-employed partner.
+    for (const id of ['matchAField', 'healthPremiumAField', 'hsaEmployerAField']) document.getElementById(id).hidden = revealHidden(id);
     // Rule of 55 needs retirement at 55 or later and does nothing from 60 (no penalty left to avoid).
     for (const p of ['A', 'B']) {
       const r = state['retireAge' + p],

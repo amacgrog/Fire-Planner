@@ -13,6 +13,9 @@ import { storeContext } from '../../core/projection/store-context.js';
       // PR 8: the other-asset columns, only with assets (each a part of an existing column, named so nothing is counted twice).
       withAssets = state.otherAssets.length > 0,
       assetCols = (...cols) => (withAssets ? cols : []),
+      // Medical care and the HSA (2026-12-26): only in a run with them. What the HSA paid is part of the spending above it.
+      withCare = sim.rows.some((r) => r.medicalCare !== undefined),
+      withHsa = state.hsaEnabled,
       f = (label, key) => ({ label, money: true, value: (r) => r[key] ?? 0 }),
       bal = (label, key) => ({ ...f(label, key), balance: true }),
       slot = (label, kind, i, partnerB) => ({ label, money: true, balance: true, value: (r, n) => (partnerB && single ? '' : accountLog[n][kind][i]) });
@@ -45,6 +48,7 @@ import { storeContext } from '../../core/projection/store-context.js';
       f('From Roth', 'rothWithdrawn'),
       f('Inherited Roth payout', 'inheritedRothPayout'),
       f('From cash', 'cashWithdrawn'),
+      ...(withHsa ? [f('From HSA', 'hsaPaid')] : []),
       f('From home equity', 'homeWithdrawn'),
       f('Shortfall (not funded)', 'shortfall'),
       // Conversions
@@ -56,6 +60,7 @@ import { storeContext } from '../../core/projection/store-context.js';
       f('Base spending', 'baseSpend'),
       f('Housing', 'housing'),
       f('Healthcare', 'healthcare'),
+      ...(withCare ? [f('Medical care', 'medicalCare')] : []),
       f('Long-term care', 'ltc'),
       f('Loan payments', 'loanPayment'),
       f('Other recurring expenses', 'extraExpense'),
@@ -76,6 +81,7 @@ import { storeContext } from '../../core/projection/store-context.js';
       f('Contributions: Roth', 'contribRoth'),
       f('Roth IRA money over the income limit', 'rothIraOver'),
       f('Employer contributions', 'employerContrib'),
+      ...(withHsa ? [f('HSA contributions (yours, not in wages)', 'hsaContrib'), f('HSA contributions (employer)', 'hsaEmployer')] : []),
       f('Into cash', 'cashTopUp'),
       f('Into brokerage (incl. bond reserve)', 'reinvested'),
       f('Into bond reserve', 'toBondReserve'),
@@ -85,6 +91,7 @@ import { storeContext } from '../../core/projection/store-context.js';
       bal('Traditional (all, incl. inherited; excl. bonds)', 'traditional'),
       bal('Roth (all, incl. inherited; excl. bonds)', 'roth'),
       bal('Cash / HYSA', 'cash'),
+      ...(withHsa ? [bal('HSA', 'hsaBalance')] : []),
       bal('Home equity', 'homeEquity'),
       ...assetCols(bal('Other assets', 'otherAssets')),
       bal('Loan balances', 'loanBalance'),

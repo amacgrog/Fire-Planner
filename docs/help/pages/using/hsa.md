@@ -25,7 +25,7 @@ Tick [[I have an HSA]]. Each partner has their own account, because an [HSA](ter
 
 1. [[Partner A HSA balance]]: today's balance. Don't also count it under Savings.
 2. [[Partner A yearly HSA contribution]]: your own money for the year.
-3. [[Partner A employer HSA contribution]]: what the employer adds. It is not part of your pay above.
+3. [[Partner A employer HSA contribution]]: what the employer adds. It is not part of your pay above. A self-employed partner has no such box.
 4. [[Health plan covers]]: one person or family. This sets the yearly limit.
 5. [[HSA starts to pay]]: [[As costs come up]], or [[Once retired]] if you want to let it grow while you work. For a couple, “retired” means both of you.
 
@@ -43,6 +43,8 @@ It doesn't pay the Medicare surcharge, a supplement or drug plan, or insurance b
 ## Limits
 
 In {{year}} an HSA can take {{hsa.self}} for one person or {{hsa.family}} for a family, **the employer's money included**. From 55 each owner can add {{hsa.catchup}} to their own account. A married couple with a family plan shares one family limit. The planner cuts what is over the limit: your own money first, the employer's only if it is over the limit alone. The limits rise with inflation, but not the extra from 55.
+
+Your own money is also held to the pay you have left after the health premium and your traditional retirement contributions. A self-employed person's is held to the profit left after half of the self-employment tax and those contributions.
 
 Contributions stop when the pay from your main job stops, and at Medicare. The planner stops them at 65, or later if you still have insurance from an employer and don't collect Social Security yet. If you are self-employed, they stop at 65.
 

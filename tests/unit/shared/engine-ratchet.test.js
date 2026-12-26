@@ -251,5 +251,5 @@ it('nested planning gives the same historical run (US)', async () => {
 
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(isUS ? 206 : 94); // Canada: the late spouse's CPP, the four locked-in guidance fields, the RRSP and TFSA fields are one per partner (V152)
+  expect(c.total).toBe(isUS ? 208 : 94); // US 208: medicalCare is a guidance field (one check in each of two households). Canada: the late spouse's CPP, the four locked-in guidance fields, the RRSP and TFSA fields are one per partner (V152)
 });

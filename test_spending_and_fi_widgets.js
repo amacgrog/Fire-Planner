@@ -248,7 +248,7 @@ async function run(browser, file) {
   }
 }
 
-// US: "Healthcare before Medicare" is a Benefits group after the Benefits group (pensions) and before Survivor planning, open on load, and holds the pre-65 premium, the ACA and
+// US: "Healthcare before Medicare" is a Benefits group after the Benefits group (pensions), before Medical costs and HSA and Survivor planning, open on load, and holds the pre-65 premium, the ACA and
 // Medicaid switches and the payroll premiums (feedback 2026-11-29, piece 3). Its own page: open() opens every group.
 async function healthGroupUS(browser) {
   console.log('Planner_US.html: Healthcare before Medicare group');
@@ -266,7 +266,8 @@ async function healthGroupUS(browser) {
         'employerCoversSpouseA', 'employerCoversSpouseB', 'payFrequency'];
       return {
         placed: !!g && g.dataset.cat === 'benefits' && g.previousElementSibling === ri
-          && g.nextElementSibling === document.getElementById('survivorGroup'),
+          && g.nextElementSibling === document.getElementById('medicalGroup')
+          && g.nextElementSibling.nextElementSibling === document.getElementById('survivorGroup'),
         open: !!(g && g.open),
         title: g ? g.querySelector('.group-title').textContent : null,
         inside: ids.filter((id) => !g || document.getElementById(id).closest('details.group') !== g),
@@ -274,7 +275,7 @@ async function healthGroupUS(browser) {
       };
     });
     const tag = `${viewport.width}px: `;
-    check(info.placed, tag + 'Healthcare before Medicare is a Benefits group between the Benefits group and Survivor planning');
+    check(info.placed, tag + 'Healthcare before Medicare is a Benefits group after the Benefits group, then Medical costs and HSA, then Survivor planning');
     check(info.open, tag + 'it is open on load');
     check(info.title === 'Healthcare before Medicare', tag + 'its title (got ' + info.title + ')');
     check(info.inside.length === 0, tag + 'it holds every pre-65 and payroll premium field (outside: ' + info.inside.join(', ') + ')');

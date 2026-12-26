@@ -256,7 +256,7 @@ import { remapAssetLoans, unlinkAssetLoan } from '../../../shared/core/inputs/li
       tip: 'e.g. higher costs from 75, or a costly few years. While a change is active it replaces the medical care figure above. When two overlap, the one that started later wins. After a change ends, costs return to the figure above, or to an earlier change that is still active.',
       fresh: () => ({ name: '', amount: 8000, startAge: 65, endAge: 120 }),
       fields: [
-        { key: 'name', kind: 'text', label: 'Change name', placeholder: 'e.g. Later years' },
+        { key: 'name', kind: 'text', label: 'Change name', placeholder: 'e.g. Dental' },
         {
           key: 'amount',
           kind: 'money',

@@ -5,12 +5,12 @@ import { money } from './numbers.js';
 
   // Items whose own account or flow the bar chart colors: the same color here.
   const ACCOUNT_COLOR = {
-    rmd: 'rmd', traditional: 'traditional', roth: 'roth', taxable: 'taxable', cash: 'cash', home: 'home', shortfall: 'shortfall',
+    rmd: 'rmd', traditional: 'traditional', roth: 'roth', taxable: 'taxable', cash: 'cash', hsa: 'hsa', home: 'home', shortfall: 'shortfall',
     intoCash: 'cashTopUp', intoBrokerage: 'reinvested', intoNonRegistered: 'reinvested', intoBonds: 'reinvested',
   };
   // load-time: a Set of string literals; reads nothing
   // Savings items in the bar chart's contributions color.
-  const SAVED_INTO = new Set(['intoTrad', 'intoTradEmployer', 'intoRoth', 'intoRrsp', 'intoRrspEmployer', 'intoTfsa', 'intoFhsa']);
+  const SAVED_INTO = new Set(['intoTrad', 'intoTradEmployer', 'intoRoth', 'intoRrsp', 'intoRrspEmployer', 'intoTfsa', 'intoFhsa', 'intoHsa', 'intoHsaEmployer']);
   const SHADES = [0, 0.18, 0.32];
   // Mixes a #rrggbb color toward black (light theme) or white (dark theme) by t, so a shade keeps its contrast on the card.
   function shade(hex, t, dark) {

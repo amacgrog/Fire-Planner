@@ -95,6 +95,9 @@ import { basePayAt, basePayMonths, incomeChangeBoundary } from '../../../shared/
       workingB = !singlePerson && row.workingB;
     if (row.workingA && !selfA) earned.push({ key: 'wagesA', label: 'Wages' + who('A'), value: payOf('A', age) });
     if (workingB && !selfB) earned.push({ key: 'wagesB', label: 'Wages' + who('B'), value: payOf('B', ageB) });
+    // A run with an HSA: the own contributions left row.wages and the employers' never were in it; both are earned and saved.
+    const hsaContrib = row.hsaContrib ?? 0,
+      hsaEmployer = row.hsaEmployer ?? 0;
     const streams = inputs.incomeSources;
     for (let i = 0; i < streams.length; i++) {
       const s = streams[i],
@@ -111,7 +114,7 @@ import { basePayAt, basePayMonths, incomeChangeBoundary } from '../../../shared/
     }
     if (row.workingA && selfA) earned.push({ key: 'seA', label: 'Self-employment' + who('A'), value: payOf('A', age) });
     if (workingB && selfB) earned.push({ key: 'seB', label: 'Self-employment' + who('B'), value: payOf('B', ageB) });
-    earned.push({ key: 'employer', label: 'Employer contributions', value: row.employerContrib });
+    earned.push({ key: 'employer', label: 'Employer contributions', value: row.employerContrib + hsaEmployer });
     const lumps = inputs.oneTimeIncome;
     for (let i = 0; i < lumps.length; i++) {
       const o = lumps[i];
@@ -144,7 +147,7 @@ import { basePayAt, basePayMonths, incomeChangeBoundary } from '../../../shared/
     let earnedItems = earned,
       otherItems = other;
     {
-      const figure = row.wages + row.oneTimeCash + (row.loanCash ?? 0) + Math.max(0, seIn) + row.payrollPremiums + row.employerContrib,
+      const figure = row.wages + row.oneTimeCash + (row.loanCash ?? 0) + Math.max(0, seIn) + row.payrollPremiums + row.employerContrib + hsaContrib + hsaEmployer,
         diff = figure - (sumOf(earned) + sumOf(other));
       if (diff >= 1) {
         otherItems = [...other, { key: 'rest', label: 'Other other inflows', value: diff }];
@@ -171,6 +174,7 @@ import { basePayAt, basePayMonths, incomeChangeBoundary } from '../../../shared/
       { key: 'roth', label: 'Roth', value: part('roth') },
       { key: 'taxable', label: 'Brokerage', value: part('taxable') },
       { key: 'cash', label: 'Cash', value: part('cash') },
+      ...(row.hsaPaid === undefined ? [] : [{ key: 'hsa', label: 'HSA', value: part('hsa') }]),
       { key: 'home', label: 'Home equity', value: part('home') },
     ];
 
@@ -188,10 +192,11 @@ import { basePayAt, basePayMonths, incomeChangeBoundary } from '../../../shared/
     const essentials = reconcile('essentials', 'Essentials', [
       { key: 'housing', label: 'Housing', value: row.housing },
       { key: 'healthcare', label: 'Healthcare', value: row.healthcare },
+      ...(row.medicalCare === undefined ? [] : [{ key: 'medicalCare', label: 'Medical care', value: row.medicalCare }]),
       { key: 'premiums', label: 'Payroll health premiums', value: row.payrollPremiums },
       { key: 'ltc', label: 'Long-term care', value: row.ltc },
       ...loanItems,
-    ], row.housing + row.healthcare + row.ltc + row.loanPayment + row.payrollPremiums, issues);
+    ], row.housing + row.healthcare + (row.medicalCare ?? 0) + row.ltc + row.loanPayment + row.payrollPremiums, issues);
     // The active spending tier (baseSpendingNominal's rule: the active change that started latest).
     let tier = null;
     for (const t of inputs.spendingTiers) if (age >= t.startAge && age <= t.endAge && (!tier || t.startAge > tier.startAge)) tier = t;
@@ -229,6 +234,8 @@ import { basePayAt, basePayMonths, incomeChangeBoundary } from '../../../shared/
       { key: 'intoTrad', label: employerShown ? 'Into traditional (your contributions)' : 'Into traditional', value: row.contribTraditional },
       { key: 'intoTradEmployer', label: 'Into traditional (employer)', value: row.employerContrib },
       { key: 'intoRoth', label: 'Into Roth', value: row.contribRoth },
+      { key: 'intoHsa', label: hsaEmployer >= 1 ? 'Into HSA (your contributions)' : 'Into HSA', value: hsaContrib },
+      { key: 'intoHsaEmployer', label: 'Into HSA (employer)', value: hsaEmployer },
       { key: 'intoCash', label: 'Into cash', value: row.cashTopUp },
       { key: 'intoBrokerage', label: 'Into brokerage', value: row.reinvested - row.toBondReserve },
       { key: 'intoBonds', label: 'Into the bond reserve', value: row.toBondReserve },

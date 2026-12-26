@@ -138,6 +138,12 @@ normalizers of the last two shared. What differs:
 
 `tests/unit/canada/life-events.test.js` covers these.
 
+## Medical cost changes (US)
+
+`state.medicalChanges` (US) is a DYN list (ids `medChange<i>…`; container `#medicalChangeFields` in the group "Medical costs and HSA"). A row
+is `{ name, amount, startAge, endAge }`: a yearly figure in today's dollars that replaces `medicalCare` at those of Partner A's ages; the
+one that started latest wins (`medicalCareAt`, `src/shared/core/income/medical-care.js`). `normalizeMedicalChanges` guards it on load.
+
 ## Income changes
 
 `state.incomeChanges` is a DYN list (ids `incChg<i>…`; container `#incomeChangeFields`, `DYN.incomeChanges` in `src/us/core/inputs/dyn.js`;

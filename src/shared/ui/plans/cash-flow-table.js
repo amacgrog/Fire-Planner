@@ -1,6 +1,6 @@
 // The printed report's year-by-year cash-flow table and lifetime taxes, from the cash-flow chart's parts
 
-import { cashFlowParts } from '../../core/format/cash-flow-parts.js';
+import { cashFlowLabelsFor, cashFlowParts } from '../../core/format/cash-flow-parts.js';
 import { displayValue } from '../../core/format/charts.js';
 import { escapeHtml, money } from '../../core/format/numbers.js';
 import { state } from '../../core/store.js';
@@ -13,8 +13,8 @@ import { CASH_FLOW_LABELS } from '#country/ui/seam-CASH_FLOW_LABELS';
     if (!rows.length) return '';
     const parts = rows.map((r, i) => cashFlowParts(r, i ? rows[i - 1].investable : null)),
       dv = (n, i) => displayValue(n, rows[i].year, rows[i].cumFactor),
-      sepp = rows.some((r) => (r.sepp72 ?? 0) >= 1),
-      label = (key) => (key === 'rmd' && sepp && CASH_FLOW_LABELS.rmdWithSepp) || CASH_FLOW_LABELS[key] || key,
+      labels = cashFlowLabelsFor(CASH_FLOW_LABELS, rows),
+      label = (key) => labels[key] || key,
       used = (side, key) => key === 'tax' || key === 'spending' || parts.some((p, i) => Math.abs(dv(p[side].find((x) => x.key === key).value, i)) >= 1),
       cols = [
         ...parts[0].in.filter((p) => used('in', p.key)).map((p) => ({ side: 'in', key: p.key })),
