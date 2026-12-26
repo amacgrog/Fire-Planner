@@ -197,12 +197,19 @@ Related: [engine.md](engine.md), [magi-iteration.md](magi-iteration.md), [self-e
 
 - **Balances.** `bal.hsaA/B` (always present, 0 without an HSA) are in no pool, no ledger, no withdrawal, not in `gpBase`, the reserve
   cap or `afterTaxValue`. They are in `investable`, `total` and `estate.traditional`. The survivor takes the balance over at the year top.
-- **Everything is a year constant, set before the MAGI passes:** `hsaContributions` (before the self-employment tax, so the filing
-  status and Social Security are read there too) and `hsaYear` (after the profile). The pass only writes the year-end balances. Long-term
+- **Everything is a year constant, set before the MAGI passes:** `hsaContributions` (after `retirementContributions`,
+  whose traditional money and half of the self-employment tax set the room; the filing status and Social Security are read before both) and `hsaYear` (after the profile). The pass only writes the year-end balances. Long-term
   care comes from `ltcCostFor` and the Medicare test from `onMedicare` (`aca.js`), the ones `healthcareCost` uses.
 - **Own money of a W-2 job rides with the premium:** `pretaxA/B` goes to the self-employment tax's wage base, the cash `wages`, the
   profile and `payrollTax`. A new reader of `healthPremiumA/B` for tax or cash must read `pretaxA/B`. A self-employed owner's (`hsaSeA/B`)
   comes out of `seNet` and the cash.
+- **Room for own money** is the pay the return has left, so `buildTaxProfile`'s floors lose no deduction: W-2 pay less the premium and
+  its traditional contributions; self-employed, profit less half the self-employment tax, the Solo 401(k) and the Solo IRA. It is not
+  circular: a salary's traditional contributions read the pay alone, and a self-employed owner's HSA money is outside the
+  self-employment tax. A W-2 owner who also has a business gets one second pass of that tax and the contributions (`hsaRepass`),
+  since the HSA money leaves the Social Security wages. A self-employed owner has no employer: `hsaEmployerX` counts as 0.
+- **Bond reserve.** The maintained years are sized on costs less the HSA's payment; the build before retirement (`projectedExpense`) counts
+  medical care in full, so it is somewhat too large until the first maintained year trims it. Accepted, on the safe side.
 - **Limits** (`HSA_LIMITS`, the 2026 figures of Rev. Proc. 2025-19): the two base limits are 2026 dollars x `limitFactor`; the $1,000 from 55
   is fixed in the law. The yearly refresh updates the two and `PART_B_MONTHLY`.
 - **From 65** contributions need employer coverage and no Social Security (`hsaMayContribute`): a self-employed person is on Medicare then.

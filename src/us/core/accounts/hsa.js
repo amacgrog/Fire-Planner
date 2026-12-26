@@ -26,7 +26,7 @@
     return total <= left ? x : x - need + (need * left) / total;
   }
   // One year's contributions (inputs in `p`, results in `out`; no allocation). The entered amounts are today's dollars: x limitFactor x share
-  // of the year, for a partner who may contribute (okA, okB). Own money is first held to the pay left (payRoomA, payRoomB). Each account
+  // of the year, for a partner who may contribute (okA, okB); a self-employed partner has no employer, so that amount counts as 0. Own money is first held to the pay left (payRoomA, payRoomB). Each account
   // then fills its owner's catch-up room, then the base limit: the employers' money first, then the own money. A joint return with family
   // coverage has one base limit for both accounts: over it own money is cut in proportion, and the employers' only when it alone is
   // over; otherwise each has a limit of their own (unmarried partners with family coverage: the family limit each).
@@ -36,8 +36,8 @@
       family = inputs.hsaCoverage === 'family',
       base = (family ? HSA_LIMITS.family : HSA_LIMITS.self) * scale,
       extra = HSA_LIMITS.catchUp55 * p.share,
-      erA = p.okA ? inputs.hsaEmployerA * scale : 0,
-      erB = p.okB ? inputs.hsaEmployerB * scale : 0,
+      erA = p.okA && inputs.incomeKindA !== 'self' ? inputs.hsaEmployerA * scale : 0,
+      erB = p.okB && inputs.incomeKindB !== 'self' ? inputs.hsaEmployerB * scale : 0,
       ownA = p.okA ? Math.min(inputs.hsaContribA * scale, Math.max(0, p.payRoomA)) : 0,
       ownB = p.okB ? Math.min(inputs.hsaContribB * scale, Math.max(0, p.payRoomB)) : 0,
       extraA = p.age >= 55 ? extra : 0,

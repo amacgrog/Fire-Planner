@@ -41,7 +41,9 @@ IRS Publication 969 (2025 edition with 2026 tips), read 2026-12-26 on irs.gov, u
    account pays half of the medical care, its owner's long-term care and its owner's Part B.
 5. **Contributions** go on while the owner has pay from the main job (not in an Unemployed change) and is under 65, or later with employer coverage while Social Security is not being collected (collecting it from 65
    enrols one in Part A; a self-employed person is on Medicare from 65 in the planner). Amounts are today's dollars, grown with the limits' index, held to the limits: catch-up first (each owner's only for their own account), then the base, the employer's money first. Over a shared family limit
-   the employers' money counts first across both accounts: own money is cut, in proportion to what needs the base limit, and the employers' only when it alone is over (in proportion too). At most the pay left after the premium. A stub year takes its share of the amount and of the limit.
+   the employers' money counts first across both accounts: own money is cut, in proportion to what needs the base limit, and the employers' only when it alone is over (in proportion too). Own money is at most the pay the
+   return has left for it, so no deduction is lost: W-2 pay less the premium and that pay's traditional contributions; a self-employed owner's profit less half the self-employment tax, the Solo 401(k) and the Solo IRA (what `seNet` has left).
+   A self-employed owner has no employer: `hsaEmployerA/B` counts as 0 in the engine and the UI hides the box. A stub year takes its share of the amount and of the limit.
 6. **Tax and cash of contributions.** W-2 pay: one local per partner, `pretax = health premium + own HSA contribution`, goes to every site that reads the premium today (the wage base for the
    self-employment tax, the cash `wages`, the tax profile, `payrollTax`), so it equals the same dollars of premium by construction. The row's `payrollPremiums` keeps the premium alone. Self-employment: out of `seNet` beside the
    Solo IRA cut (not `sePlanNet`, not the SE tax), and out of the cash `wages`. Both lower the MAGI. The employer's contribution is no one's income and no one's cash.
@@ -49,7 +51,8 @@ IRS Publication 969 (2025 edition with 2026 tips), read 2026-12-26 on irs.gov, u
    added to the state's `sources.wages` in `taxFor`'s three branches only when above 0. `stateAddA/B` and the state basis are not touched.
 8. **Medical deduction.** One per-year constant, `medAdj = medical care - all that the HSA paid`, is appended at every site that sets `profile.medicalExpense`.
 9. **Cash flow.** `expenses` holds the full medical care. After both strategies' sums, as the inherited draw is, the flow takes off the medical care (where `expenses` is not already in the sum) and adds the HSA's payment, before `flowOwn`: the
-   guardrails' need and the first withdrawal don't count what the HSA paid. Nothing is appended when it is 0. The bond reserve is sized on costs less the HSA's payment, whole-year values in a stub year. The
+   guardrails' need and the first withdrawal don't count what the HSA paid. Nothing is appended when it is 0. The bond reserve is sized on costs less the HSA's payment, whole-year values in a stub year. Its build before retirement (`planBondLadder` through `projectedExpense`)
+   counts medical care in full, so it builds somewhat too large when an HSA will pay; the first maintained year trims it to costs less the HSA. Accepted: it errs on the safe side. The
    planned FI number counts medical care in full, since the HSA is in the investments it is compared with.
 10. **The HSA pays only health costs.** Drawing on it for living costs from 65 was designed as a taxed traditional draw and dropped at the Fable review: it would take the states' retirement exclusions, use up the state basis and land on the
     wrong partner. So a plan can run out of money with a balance left in the HSA; the help says so.

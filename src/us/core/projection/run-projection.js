@@ -713,68 +713,100 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         socialSecurityIncome(ctx, { year, age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA, deathYear });
       const { filing } = filingStatusFor(ctx, { age, singlePerson, isSurvivorPeriod, year, deathYear });
       const jointYear = filingRow(filing).joint && !singlePerson && !isSurvivorPeriod;
-      // The year's HSA contributions (own, employer), fixed here: they don't depend on the year's income tax. Own money of a W-2
-      // main job is pre-tax pay as the premium is (pretaxA/B goes wherever the premium's tax or cash does); a self-employed owner's
-      // (hsaSeA/B) comes out of the business net on the return, not out of the self-employment tax.
-      let hsaOwnA = 0, hsaOwnB = 0, hsaErA = 0, hsaErB = 0, hsaSeA = 0, hsaSeB = 0,
-        pretaxA = healthPremiumA, pretaxB = healthPremiumB;
-      if (hsaOn) {
-        const p = HSA_CONTRIB_IN;
-        p.inputs = inputs; p.limitFactor = limitFactor; p.share = share; p.age = age; p.ageB = ageB; p.joint = jointYear;
-        p.okA = hsaMayContribute(chgA !== null && chgA.unemployed ? 0 : payA, age, jobA || streams.coverA, ssFullA > 0);
-        p.okB = hsaMayContribute(chgB !== null && chgB.unemployed ? 0 : payB, ageB, jobB || streams.coverB, ssFullB > 0);
-        p.payRoomA = payA - healthPremiumA; p.payRoomB = payB - healthPremiumB;
-        hsaContributions(p, HSA_CONTRIB_OUT);
-        hsaOwnA = HSA_CONTRIB_OUT.ownA; hsaOwnB = HSA_CONTRIB_OUT.ownB; hsaErA = HSA_CONTRIB_OUT.employerA; hsaErB = HSA_CONTRIB_OUT.employerB;
-        if (inputs.incomeKindA === 'self') hsaSeA = hsaOwnA; else pretaxA += hsaOwnA;
-        if (inputs.incomeKindB === 'self') hsaSeB = hsaOwnB; else pretaxB += hsaOwnB;
-      }
       // E1c: self-employment profit per person (main income plus self streams), SE tax, its deductible half and the net
       // earnings that carry the Additional Medicare Tax. Social Security wages (net of the premium) use up the wage base.
       // Months PR 1 (Task 4): a stub year's self streams carry their months before the start on the return (whole-year SE tax).
       const seA = seMainA + (stub ? streams.preSelfA : streams.selfA),
         seB = seMainB + (stub ? streams.preSelfB : streams.selfB);
       let seTaxA = 0, halfA = 0, seNeA = 0, seTaxB = 0, halfB = 0, seNeB = 0;
-      if (seA > 0) {
-        selfEmploymentTax(ctx, seA, Math.max(0, wageA - pretaxA) + Math.max(0, ssWagesA - retPremiumA), year, SE_OUT);
-        seTaxA = SE_OUT.tax; halfA = SE_OUT.half; seNeA = SE_OUT.ne;
-      }
-      if (seB > 0) {
-        selfEmploymentTax(ctx, seB, Math.max(0, wageB - pretaxB) + Math.max(0, ssWagesB - retPremiumB), year, SE_OUT);
-        seTaxB = SE_OUT.tax; halfB = SE_OUT.half; seNeB = SE_OUT.ne;
-      }
-      // Months PR 1 ("Decisions"): a stub year's contributions are priced on the whole year's pay (wages, self-employment profit
-      // and its SE tax half, the streams' whole-year amounts), then prorated below; with no stub these are the year's own.
       let wageFullA = wageA, wageFullB = wageB, seMainFullA = seMainA, seMainFullB = seMainB, seFullA = seA, seFullB = seB,
-        halfFullA = halfA, halfFullB = halfB, streamWagesFullA = streams.wagesA, streamWagesFullB = streams.wagesB;
-      if (stub) {
-        // Months PR 2: month-dated pay (bA/bB) is priced on the stub's pay annualized (payA / share), not the year's blend.
-        const payAnnA = bA ? payA / share : payFullA,
-          payAnnB = bB ? payB / share : payFullB;
-        wageFullA = inputs.incomeKindA !== 'self' ? payAnnA : 0;
-        wageFullB = inputs.incomeKindB !== 'self' ? payAnnB : 0;
-        seMainFullA = inputs.incomeKindA === 'self' ? payAnnA : 0;
-        seMainFullB = inputs.incomeKindB === 'self' ? payAnnB : 0;
-        // Months PR 2: the streams on the items' basis (contrib*: a month-dated row's stub amount annualized, PR 1's whole year
-        // for the rest), so the Solo 401(k)'s per-stream shares and the W-2 rooms read one basis; the return keeps pre*.
-        seFullA = seMainFullA + streams.contribSelfA;
-        seFullB = seMainFullB + streams.contribSelfB;
-        streamWagesFullA = streams.contribWagesA;
-        streamWagesFullB = streams.contribWagesB;
-        halfFullA = 0;
-        halfFullB = 0;
-        // the whole year's pre-tax pay: the premium and, as the stub's share of the HSA money is, its amount over the share
-        const pretaxFullA = hsaOwnA > hsaSeA ? healthPremiumFullA + hsaOwnA / share : healthPremiumFullA,
-          pretaxFullB = hsaOwnB > hsaSeB ? healthPremiumFullB + hsaOwnB / share : healthPremiumFullB;
-        if (seFullA > 0) {
-          selfEmploymentTax(ctx, seFullA, Math.max(0, wageFullA - pretaxFullA) + Math.max(0, streamWagesFullA + lumpWagesA - streams.contribPremiumA), year, SE_OUT);
-          halfFullA = SE_OUT.half;
+        halfFullA = 0, halfFullB = 0, streamWagesFullA = streams.wagesA, streamWagesFullB = streams.wagesB;
+      let traditionalContribA, traditionalContribB, traditionalContrib, rothContrib, acctContrib,
+        employerMatch, streamWageCutA, streamWageCutB, soloPlanCutA, soloPlanCutB, soloIraCutA, soloIraCutB,
+        coveredA, coveredB, iraTradA, iraTradB, iraLimitA, iraLimitB;
+      // The year's HSA contributions (own, employer), fixed here: they don't depend on the year's income tax. Own money of a W-2
+      // main job is pre-tax pay as the premium is (pretaxA/B goes wherever the premium's tax or cash does); a self-employed owner's
+      // (hsaSeA/B) comes out of the business net on the return, not out of the self-employment tax.
+      let hsaOwnA = 0, hsaOwnB = 0, hsaErA = 0, hsaErB = 0, hsaSeA = 0, hsaSeB = 0,
+        pretaxA = healthPremiumA, pretaxB = healthPremiumB;
+      // One pass, except when a W-2 owner with own HSA money also has self-employment: that money leaves the Social Security wages,
+      // so the SE tax and the Solo contributions are priced again with it. The HSA room itself is the same in both passes (the
+      // salary's traditional contributions read the pay alone, and a self-employed owner's HSA money is outside the SE tax).
+      let hsaRepass = false;
+      do {
+        if (seA > 0) {
+          selfEmploymentTax(ctx, seA, Math.max(0, wageA - pretaxA) + Math.max(0, ssWagesA - retPremiumA), year, SE_OUT);
+          seTaxA = SE_OUT.tax; halfA = SE_OUT.half; seNeA = SE_OUT.ne;
         }
-        if (seFullB > 0) {
-          selfEmploymentTax(ctx, seFullB, Math.max(0, wageFullB - pretaxFullB) + Math.max(0, streamWagesFullB + lumpWagesB - streams.contribPremiumB), year, SE_OUT);
-          halfFullB = SE_OUT.half;
+        if (seB > 0) {
+          selfEmploymentTax(ctx, seB, Math.max(0, wageB - pretaxB) + Math.max(0, ssWagesB - retPremiumB), year, SE_OUT);
+          seTaxB = SE_OUT.tax; halfB = SE_OUT.half; seNeB = SE_OUT.ne;
         }
-      }
+        // Months PR 1 ("Decisions"): a stub year's contributions are priced on the whole year's pay (wages, self-employment profit
+        // and its SE tax half, the streams' whole-year amounts), then prorated below; with no stub these are the year's own.
+        halfFullA = halfA; halfFullB = halfB;
+        if (stub) {
+          // Months PR 2: month-dated pay (bA/bB) is priced on the stub's pay annualized (payA / share), not the year's blend.
+          const payAnnA = bA ? payA / share : payFullA,
+            payAnnB = bB ? payB / share : payFullB;
+          wageFullA = inputs.incomeKindA !== 'self' ? payAnnA : 0;
+          wageFullB = inputs.incomeKindB !== 'self' ? payAnnB : 0;
+          seMainFullA = inputs.incomeKindA === 'self' ? payAnnA : 0;
+          seMainFullB = inputs.incomeKindB === 'self' ? payAnnB : 0;
+          // Months PR 2: the streams on the items' basis (contrib*: a month-dated row's stub amount annualized, PR 1's whole year
+          // for the rest), so the Solo 401(k)'s per-stream shares and the W-2 rooms read one basis; the return keeps pre*.
+          seFullA = seMainFullA + streams.contribSelfA;
+          seFullB = seMainFullB + streams.contribSelfB;
+          streamWagesFullA = streams.contribWagesA;
+          streamWagesFullB = streams.contribWagesB;
+          halfFullA = 0;
+          halfFullB = 0;
+          // the whole year's pre-tax pay: the premium and, as the stub's share of the HSA money is, its amount over the share
+          const pretaxFullA = hsaOwnA > hsaSeA ? healthPremiumFullA + hsaOwnA / share : healthPremiumFullA,
+            pretaxFullB = hsaOwnB > hsaSeB ? healthPremiumFullB + hsaOwnB / share : healthPremiumFullB;
+          if (seFullA > 0) {
+            selfEmploymentTax(ctx, seFullA, Math.max(0, wageFullA - pretaxFullA) + Math.max(0, streamWagesFullA + lumpWagesA - streams.contribPremiumA), year, SE_OUT);
+            halfFullA = SE_OUT.half;
+          }
+          if (seFullB > 0) {
+            selfEmploymentTax(ctx, seFullB, Math.max(0, wageFullB - pretaxFullB) + Math.max(0, streamWagesFullB + lumpWagesB - streams.contribPremiumB), year, SE_OUT);
+            halfFullB = SE_OUT.half;
+          }
+        }
+        ({
+          traditionalContribA, traditionalContribB, traditionalContrib, rothContrib, acct: acctContrib,
+          employerContrib: employerMatch, streamWageCutA, streamWageCutB, soloPlanCutA, soloPlanCutB, soloIraCutA, soloIraCutB,
+          coveredA, coveredB, iraTradA, iraTradB, iraLimitA, iraLimitB,
+        } = retirementContributions(ctx, {
+          wageA: wageFullA, wageB: wageFullB, age, ageB, singlePerson, limitFactor,
+          streamList: streams.contrib, streamWagesA: streamWagesFullA, streamWagesB: streamWagesFullB,
+          seA: seFullA, seB: seFullB, seMainA: seMainFullA, seMainB: seMainFullB, halfA: halfFullA, halfB: halfFullB,
+        }));
+        // Months PR 1: a stub year contributes its share of the whole year's money (the coverage and the IRA limits are the year's).
+        if (stub) {
+          traditionalContribA *= share; traditionalContribB *= share; traditionalContrib *= share; rothContrib *= share;
+          for (let i = 0; i < 4; i++) { acctContrib.trad[i] *= share; acctContrib.roth[i] *= share; }
+          employerMatch *= share; streamWageCutA *= share; streamWageCutB *= share;
+          soloPlanCutA *= share; soloPlanCutB *= share; soloIraCutA *= share; soloIraCutB *= share;
+          iraTradA *= share; iraTradB *= share;
+        }
+        const hsaFirst = hsaOn && !hsaRepass;
+        hsaRepass = false;
+        if (hsaFirst) {
+          const p = HSA_CONTRIB_IN, selfA = inputs.incomeKindA === 'self', selfB = inputs.incomeKindB === 'self';
+          p.inputs = inputs; p.limitFactor = limitFactor; p.share = share; p.age = age; p.ageB = ageB; p.joint = jointYear;
+          p.okA = hsaMayContribute(chgA !== null && chgA.unemployed ? 0 : payA, age, jobA || streams.coverA, ssFullA > 0);
+          p.okB = hsaMayContribute(chgB !== null && chgB.unemployed ? 0 : payB, ageB, jobB || streams.coverB, ssFullB > 0);
+          // The pay the return has left for it: a deduction above that would be lost at the floors of buildTaxProfile.
+          p.payRoomA = selfA ? seA - halfA - soloPlanCutA - soloIraCutA : payA - healthPremiumA - traditionalContribA;
+          p.payRoomB = selfB ? seB - halfB - soloPlanCutB - soloIraCutB : payB - healthPremiumB - traditionalContribB;
+          hsaContributions(p, HSA_CONTRIB_OUT);
+          hsaOwnA = HSA_CONTRIB_OUT.ownA; hsaOwnB = HSA_CONTRIB_OUT.ownB; hsaErA = HSA_CONTRIB_OUT.employerA; hsaErB = HSA_CONTRIB_OUT.employerB;
+          if (selfA) hsaSeA = hsaOwnA; else pretaxA += hsaOwnA;
+          if (selfB) hsaSeB = hsaOwnB; else pretaxB += hsaOwnB;
+          hsaRepass = (seA > 0 && hsaOwnA > hsaSeA) || (seB > 0 && hsaOwnB > hsaSeB);
+        }
+      } while (hsaRepass);
       // E1c: employer health coverage this year: a W-2 main job while working, or a W-2 stream with a premium. It replaces
       // "working" in every health-insurance rule (marketplace eligibility, Medicare, IRMAA); `workingX` keeps its meaning
       // for pay, contributions and account statuses.
@@ -788,23 +820,6 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       if (uiA + uiB > 0) wages += uiA + uiB;
       // A self-employed owner's HSA contribution leaves the cash too.
       if (hsaSeA + hsaSeB > 0) wages -= hsaSeA + hsaSeB;
-      let {
-        traditionalContribA, traditionalContribB, traditionalContrib, rothContrib, acct: acctContrib,
-        employerContrib: employerMatch, streamWageCutA, streamWageCutB, soloPlanCutA, soloPlanCutB, soloIraCutA, soloIraCutB,
-        coveredA, coveredB, iraTradA, iraTradB, iraLimitA, iraLimitB,
-      } = retirementContributions(ctx, {
-        wageA: wageFullA, wageB: wageFullB, age, ageB, singlePerson, limitFactor,
-        streamList: streams.contrib, streamWagesA: streamWagesFullA, streamWagesB: streamWagesFullB,
-        seA: seFullA, seB: seFullB, seMainA: seMainFullA, seMainB: seMainFullB, halfA: halfFullA, halfB: halfFullB,
-      });
-      // Months PR 1: a stub year contributes its share of the whole year's money (the coverage and the IRA limits are the year's).
-      if (stub) {
-        traditionalContribA *= share; traditionalContribB *= share; traditionalContrib *= share; rothContrib *= share;
-        for (let i = 0; i < 4; i++) { acctContrib.trad[i] *= share; acctContrib.roth[i] *= share; }
-        employerMatch *= share; streamWageCutA *= share; streamWageCutB *= share;
-        soloPlanCutA *= share; soloPlanCutB *= share; soloIraCutA *= share; soloIraCutB *= share;
-        iraTradA *= share; iraTradB *= share;
-      }
       const { pensionA: pensionFullA, pensionB: pensionFullB, pension } =
         pensionIncome(ctx, { age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA });
       // Months PR 1 ("Decisions"): a pension is the whole year's on the return and in the MAGI only when it was paid before the

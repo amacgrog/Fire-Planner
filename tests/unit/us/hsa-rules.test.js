@@ -3,7 +3,7 @@ import { describe, it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 79;
+const NEW_COUNT = 81;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -79,6 +79,9 @@ describe('hsaContributions', () => {
     is(await run({ hsaContribA: 5000, hsaEmployerA: 1000 }, { payRoomA: 700 }), 700, 0, 1000, 0);
     is(await run({ hsaContribA: 5000, hsaEmployerA: 1000 }, { payRoomA: -50 }), 0, 0, 1000, 0);
     is(await run({ hsaContribA: 8750, hsaContribB: 8750 }, { payRoomA: 0 }), 0, 8750, 0, 0);
+    // a self-employed partner's employer amount counts as 0 and takes no room
+    is(await run({ hsaContribA: 8750, hsaEmployerA: 2000, incomeKindA: 'self' }), 8750, 0, 0, 0);
+    is(await run({ hsaContribA: 8750, hsaEmployerA: 750, hsaEmployerB: 2000, incomeKindB: 'self' }), 8000, 0, 750, 0);
   });
   it('a partner who may not contribute gets nothing, the employer\'s included, and leaves the limit to the other', async () => {
     is(await run({ hsaContribA: 8750, hsaEmployerA: 500, hsaContribB: 8750 }, { okA: false }), 0, 8750, 0, 0);

@@ -4,7 +4,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 137;
+const NEW_COUNT = 163;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -166,6 +166,47 @@ describe('contributions and tax', () => {
     c.expect(on.trace[0].profile.sePlanNetA).toBe(off.trace[0].profile.sePlanNetA);
     c.expect(on.rows[0].tax < off.rows[0].tax).toBe(true);
     near(on.rows[0].investable, off.rows[0].investable + off.rows[0].tax - on.rows[0].tax, 'the tax saved');
+  });
+  it('own money is held to the pay the return has left, so no deduction is lost', async () => {
+    // $30,000 of pay, 80% of it to a traditional 401(k) (80% of the $24,500 limit and 55% of the $8,000 from 50: $24,000): $6,000 is left, and nothing is taxed
+    const W2 = { ...SINGLE, retireAgeA: 60, incomeA: 30000, k401PctA: 80, catchupPctA: 55, k401TypeA: 'traditional', ...HSA, hsaContribA: 8750 };
+    const w2 = (await run(W2)).rows[0];
+    c.expect(w2.hsaContrib).toBe(6000);
+    c.expect(w2.magiProxy).toBe(0);
+    // the premium counts too: 100 x 26
+    c.expect((await run({ ...W2, healthPremiumA: 100 })).rows[0].hsaContrib).toBe(3400);
+    // a Roth 401(k) is taxed pay: the limit holds
+    c.expect((await run({ ...W2, k401TypeA: 'roth' })).rows[0].hsaContrib).toBe(8750);
+    // from July: $15,000 of pay, $12,000 to the 401(k)
+    near((await run({ ...W2, planStartMonth: 7 })).rows[0].hsaContrib, 3000, 'half a year');
+    // $6,000 of profit: 6,000 x 0.9235 x 0.153 = 847.773 of self-employment tax, half of it 423.8865, leaves 5,576.1135
+    const SE = { ...COUPLE, retireAgeA: 60, retireAgeB: 60, incomeA: 6000, incomeKindA: 'self', incomeB: 80000, ...HSA, hsaContribA: 6000 };
+    const se = (await run(SE)).rows[0];
+    near(se.hsaContrib, 5576.1135, 'self-employed');
+    near(se.magiProxy, 80000, 'the other income is untouched');
+    // half of that to the Solo 401(k) (2,788.05675), half of the rest to a traditional IRA (1,394.028375)
+    near((await run({ ...SE, k401PctA: 50, k401TypeA: 'traditional', iraPctA: 50, iraTypeA: 'traditional' })).rows[0].hsaContrib, 1394.028375, 'after the plans');
+  });
+  it('a self-employed partner has no employer: the amount counts as 0', async () => {
+    const P = { ...WORK, incomeKindA: 'self', ...HSA, hsaContribA: 8000, hsaEmployerA: 3000, hsaEmployerB: 500 };
+    const { rows } = await run(P);
+    c.expect(rows[0].hsaEmployer).toBe(500);
+    c.expect(rows[0].hsaContrib).toBe(8000);
+    c.expect((await run({ ...P, incomeKindA: 'w2' })).rows[0].hsaEmployer).toBe(3500);
+  });
+  it('W-2 pay with a business beside it: the contribution frees Social Security wage base, as the premium does', async () => {
+    const P = {
+      ...SINGLE, retireAgeA: 60, incomeA: 180000,
+      incomeSources: [{ name: '', kind: 'self', owner: 'A', amount: 20000, startAge: 50, endAge: 60, contribute: true, deferralPct: 20, deferralType: 'traditional', profitSharingPct: 10 }],
+    };
+    for (const more of [{}, { planStartMonth: 7 }]) {
+      const hsa = (await run({ ...P, ...more, ...HSA, hsaContribA: 2600 })).rows,
+        prem = (await run({ ...P, ...more, healthPremiumA: 100 })).rows;
+      for (const k of SAME) c.expect(col(hsa, k)).toStrictEqual(col(prem, k));
+    }
+    // 2,600 less pay under the $184,500 base: 12.4% more on the business (322.40), 7.65% less on the pay (198.90)
+    const off = await run(P, { taxFn: true }), on = await run({ ...P, ...HSA, hsaContribA: 2600 }, { taxFn: true });
+    near(on.trace[0].ficaTax, off.trace[0].ficaTax + 123.5, 'payroll and self-employment tax');
   });
   it('California and New Jersey tax both contributions and the dividends; Texas and New York do not', async () => {
     const one = { ...SINGLE, retireAgeA: 60, incomeA: 150000 },
