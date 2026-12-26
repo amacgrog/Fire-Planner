@@ -17,15 +17,15 @@ spec arrived while the code was being written. It is reviewed before the merge, 
 **Decisions.**
 
 1. **A percentage of each partner's own contribution**, 0 by default. The employer's match stays with the employee.
-2. **No separate spousal plan.** The spouse's draws count as spousal money first. That is the cautious reading: it never shows too little tax to the contributor.
+2. **No separate spousal plan.** The spouse's draws count as spousal money first. That is the cautious reading: it never shows the contributor too little tax (for the household it can go either way).
 3. **The meltdown of a partner waits** while it would be taxed back. Melting money onto the higher return is never the aim.
 4. **Attribution sits in `extraDrawA`**, which both the tax and the benefits read, so the two agree.
-5. Left out: a contributor over 71 paying into a younger spouse's plan; the income line does not know that a draw will be taxed to the other partner.
+5. Left out: a contributor over 71 paying into a younger spouse's plan; the income line does not know that a draw will be taxed to the other partner; a LIF's draws are treated as if they came from the spousal plan.
 
 ## RESP
 
 **The rules** (canada.ca, read 2026-12-26): a 20% grant; $500 of grant room for each calendar year from birth, $1,000 a year with catch-up, $7,200 in all, to the end of the year of 17;
-at 16 and 17 only if at least $2,000 was paid in (or $100 in each of four years) before the end of the year of 15; $50,000 of contributions per child for life; the grant and growth are the
+at 16 and 17 only if at least $2,000 was paid in (or $100 in each of four years) before the end of the year of 15 (the planner accepts any balance or any earlier contribution); $50,000 of contributions per child for life; the grant and growth are the
 student's income, the contributions nobody's.
 
 **Decisions.**

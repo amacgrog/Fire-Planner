@@ -21,7 +21,7 @@ Pension Benefits Standards Regulations, 1985 (SOR/87-19), read in Justice Canada
 | Small balance (up to half the earnings ceiling) may leave whole, from the year of 55; a LIRA too, s. 20(1)(f) | Always taken |
 | After a death the money is the surviving spouse's | It joins the survivor's locked balance |
 
-Each province has its own maximum, earliest age and unlocking. They wait for the owner's browser (item 22): the pension law can be chosen and is saved, and every choice uses the federal rule, which the field says.
+Each province has its own maximum, earliest age and unlocking. They wait for the owner's browser (item 22). The one that matters most: Quebec has had no yearly maximum from 55 since January 2025 (search results of 2026-12-26; its own page not read), so the federal cap can show a Quebec plan as short of money it could use. Until the provinces are in: the pension law can be chosen and is saved, and every choice uses the federal rule, which the field says.
 
 ## Decisions
 
