@@ -394,7 +394,7 @@ function scenarios(isUS) {
     : ['default', 'R', 'R single', 'R smooth', 'R meltdown+split', 'R guardrails', 'R survivor A',
        'R bondYears0', 'R bondYears8', 'R bondYears3 working', 'R held', 'R loans', 'R lumpExpenses', 'R rentThenBuy', 'R fhsa', 'R all lists', 'R everything'];
   const all = [...std, ...shifts(std), ...histGrid(std, histNames), ...(isUS ? [...usGuard(), ...usSplit()] : [])];
-  // Canada's grid was recorded with withdrawals at the year's end, the default before V159, so it pins it.
+  // Canada's grid was recorded with withdrawals at the year's end, the default before V160, so it pins it.
   return isUS ? all : all.map((s) => ({ ...s, patch: { withdrawalTiming: 'end', ...s.patch } }));
 }
 

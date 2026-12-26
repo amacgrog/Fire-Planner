@@ -134,7 +134,7 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
       splitB = totalB + splitTransfer;
     const profile =
       isSurvivorPeriod && deceasedIsA
-        ? { otherA: splitB, otherB: 0, dtcA: dtcB, dtcB: 0, penA: eligibleBOwn, penB: 0, ageA: ageB, ageB: null, singlePerson: true, year, oasA: oasGrossB, oasB: 0, earnedA: earnedB, earnedB: 0, survivor: true, dependents: dependentsInYear(ctx.inputs, ctx.taxYear + year), rentPaid, propertyTaxPaid, medical, fedCreditA: payB.fedCredit + hb[0], provCreditA: payB.provCredit + hb[1], provDedA: payB.provDeduction, selfA: selfB, selfB: 0, amtCarryA: amtCarryB, amtCarryB: 0, gainHalfA: gainHalfB, gainHalfB: 0, tradShareA: 1, meltA: 0, meltB: 0 }
+        ? { otherA: splitB, otherB: 0, dtcA: dtcB, dtcB: 0, penA: eligibleBOwn, penB: 0, ageA: ageB, ageB: null, singlePerson: true, year, oasA: oasGrossB, oasB: 0, earnedA: earnedB, earnedB: 0, survivor: true, dependents: dependentsInYear(ctx.inputs, ctx.taxYear + year), rentPaid, propertyTaxPaid, medical, fedCreditA: payB.fedCredit + hb[0], provCreditA: payB.provCredit + hb[1], provDedA: payB.provDeduction, selfA: selfB, selfB: 0, amtCarryA: amtCarryB, amtCarryB: 0, gainHalfA: gainHalfB, gainHalfB: 0, tradShareA: 1, meltA: 0, meltB: 0, hbFed: 0, hbProv: 0 }
         : {
             otherA: splitA,
             otherB: splitB,
@@ -155,12 +155,15 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
             rentPaid,
             propertyTaxPaid,
             medical,
-            fedCreditA: splitPay.fedA,
-            fedCreditB: splitPay.fedB,
-            provCreditA: splitPay.provA,
-            provCreditB: splitPay.provB,
+            // A couple's home buyers' amount is carried apart: incomeTaxCA puts it on the higher income with the year's draws counted.
+            fedCreditA: payA.fedCredit,
+            fedCreditB: payB.fedCredit,
+            provCreditA: payA.provCredit,
+            provCreditB: payB.provCredit,
             provDedA: splitPay.dedA,
             provDedB: splitPay.dedB,
+            hbFed: hb[0],
+            hbProv: hb[1],
             selfA,
             selfB,
             amtCarryA,
