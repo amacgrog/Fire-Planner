@@ -128,6 +128,13 @@ import { bondBuyYearsText, roundBondBuyYears, roundBondNowPct } from '../../../s
     { key: 'healthPremiumB', type: 'number' },
     { key: 'healthcare', type: 'number' },
     { key: 'medicareYearly', type: 'number' },
+    { key: 'medicalCare', type: 'number' },
+    { key: 'hsaBalanceA', type: 'number' },
+    { key: 'hsaBalanceB', type: 'number' },
+    { key: 'hsaContribA', type: 'number' },
+    { key: 'hsaContribB', type: 'number' },
+    { key: 'hsaEmployerA', type: 'number' },
+    { key: 'hsaEmployerB', type: 'number' },
     { key: 'irmaaMagiPrior2', type: 'number' },
     { key: 'irmaaMagiPrior1', type: 'number' },
     { key: 'ltcYearlyA', type: 'number' },
@@ -158,6 +165,7 @@ import { bondBuyYearsText, roundBondBuyYears, roundBondNowPct } from '../../../s
     { key: 'singlePerson', type: 'bool', sync: 'controls', resync: ['controls', 'contrib'], mirrors: ['wizardSinglePerson'], mcp: true },
     { key: 'megaBackdoor', type: 'bool', sync: 'contrib', resync: ['contrib'], reveals: [{ id: 'megaAField', hidden: (s) => !s.megaBackdoor }, { id: 'megaBField', hidden: (s) => !s.megaBackdoor || s.singlePerson }], mcp: true },
     { key: 'ltcEnabled', type: 'bool', sync: 'controls', resync: ['controls'], reveals: [{ id: 'ltcFields', hidden: (s) => !s.ltcEnabled }], mcp: true },
+    { key: 'hsaEnabled', type: 'bool', sync: 'controls', resync: ['controls'], reveals: [{ id: 'hsaFields', hidden: (s) => !s.hsaEnabled }], mcp: true },
     { key: 'acaEnabled', type: 'bool', sync: 'contrib', resync: ['contrib'], reveals: [{ id: 'acaEnhancedField', hidden: (s) => !s.acaEnabled }, { id: 'medicaidWhenEligibleField', hidden: (s) => !s.acaEnabled }], mcp: true },
     { key: 'medicaidWhenEligible', type: 'bool', sync: 'contrib', resync: [], trueUnlessFalse: true, mcp: true },
     { key: 'irmaaPriorKnown', type: 'bool', sync: 'contrib', resync: ['contrib'], reveals: [{ id: 'irmaaPriorFields', hidden: (s) => !s.irmaaPriorKnown }], mcp: true },
@@ -194,6 +202,8 @@ import { bondBuyYearsText, roundBondBuyYears, roundBondNowPct } from '../../../s
     { key: 'filingStatus', type: 'choice', manual: true, values: ['mfj', 'single'], fallback: 'mfj', mcp: true },
     { key: 'ssBenefitBasisA', type: 'choice', sync: 'controls', resync: ['controls'], values: ['atClaim', 'pia'], fallback: 'atClaim', mcp: true },
     { key: 'ssBenefitBasisB', type: 'choice', sync: 'controls', resync: ['controls'], values: ['atClaim', 'pia'], fallback: 'atClaim', mcp: true },
+    { key: 'hsaCoverage', type: 'choice', sync: 'controls', resync: [], values: ['self', 'family'], fallback: 'family', mcp: true },
+    { key: 'hsaUse', type: 'choice', sync: 'controls', resync: [], values: ['now', 'retired'], fallback: 'now', mcp: true },
     // SS PR 2: the survivor start age, null (at the survivor full retirement age) or 60-70. A select wired by hand
     // (ss-survivor-inputs.js): the shared choice listener would read the null option as Number('') = 0. Not offered over MCP
     // (its schema would be a string enum); normalizeState falls anything off the list back to null.

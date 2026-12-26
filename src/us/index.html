@@ -227,6 +227,22 @@
             <div class="field"><label for="irmaaMagiPrior1">MAGI last tax year<small>Sets next year&#x27;s Medicare surcharge</small></label><input id="irmaaMagiPrior1" type="number" class="money" min="0" step="1000"></div>
           </div>
     <!-- @@include ltcEnabled -->
+        <details class="group" id="medicalGroup" data-cat="benefits">
+          <summary><span class="group-summary-text"><span class="group-title">Medical costs and HSA</span><span class="group-state" id="medicalGroupState"></span></span></summary>
+          <div class="field"><label for="medicalCare">Medical care, per year<small>What you pay yourselves, in today&#x27;s dollars. Not premiums.</small></label><input id="medicalCare" type="number" class="money" min="0" step="100"></div>
+          <div id="medicalChangeFields"></div>
+          <div class="field"><label for="hsaEnabled"><input id="hsaEnabled" type="checkbox"> I have an HSA<small>A health savings account pays medical costs tax-free</small></label></div>
+          <div id="hsaFields">
+            <div class="field"><label for="hsaBalanceA">Partner A HSA balance<small>Today&#x27;s balance</small></label><input id="hsaBalanceA" type="number" class="money" min="0" step="1000"></div>
+            <div class="field"><label for="hsaContribA">Partner A yearly HSA contribution<small>Your own money, in today&#x27;s dollars</small></label><input id="hsaContribA" type="number" class="money" min="0" step="100"></div>
+            <div class="field"><label for="hsaEmployerA">Partner A employer HSA contribution<small>What the employer adds each year</small></label><input id="hsaEmployerA" type="number" class="money" min="0" step="100"></div>
+            <div data-partner-b class="field"><label for="hsaBalanceB">Partner B HSA balance<small>Today&#x27;s balance</small></label><input id="hsaBalanceB" type="number" class="money" min="0" step="1000"></div>
+            <div data-partner-b class="field"><label for="hsaContribB">Partner B yearly HSA contribution<small>Your own money, in today&#x27;s dollars</small></label><input id="hsaContribB" type="number" class="money" min="0" step="100"></div>
+            <div data-partner-b class="field"><label for="hsaEmployerB">Partner B employer HSA contribution<small>What the employer adds each year</small></label><input id="hsaEmployerB" type="number" class="money" min="0" step="100"></div>
+            <div class="field"><label for="hsaCoverage">Health plan covers<small>Sets the yearly contribution limit</small></label><select id="hsaCoverage"><option value="self">One person</option><option value="family">Family</option></select></div>
+            <div class="field"><label for="hsaUse">HSA starts to pay<small>When it begins to cover medical costs</small></label><select id="hsaUse"><option value="now">As costs come up</option><option value="retired">Once retired</option></select></div>
+          </div>
+        </details>
         <details class="group" id="preRetireHealthGroup" data-cat="benefits" open>
           <summary><span class="group-summary-text"><span class="group-title">Healthcare before Medicare</span><span class="group-state" id="preRetireHealthGroupState"></span></span></summary>
           <div class="group-subhead">After you leave work, before 65</div>

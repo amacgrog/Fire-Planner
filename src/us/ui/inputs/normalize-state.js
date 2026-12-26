@@ -9,7 +9,7 @@ import { normalizeMarketScenario } from '../../../shared/core/inputs/market-scen
 import { isValidStoredPlan, migrateStoredPlan } from '../../core/cliff-plan/plan-shape.js';
 import { defaults } from '../../core/inputs/defaults.js';
 import { bondKeysLacking, migrateSaveBondDefaults } from '../../core/inputs/bond-defaults-migration.js';
-import { normalizeUsLumps, normalizeUsStreams } from '../../core/inputs/list-rules.js';
+import { normalizeMedicalChanges, normalizeUsLumps, normalizeUsStreams } from '../../core/inputs/list-rules.js';
 import { normalizeIncomeChanges, normalizeOtherAssets } from '../../../shared/core/inputs/life-event-lists.js';
 import { clampSsBenefitCutPct, ssBenefitCutYear } from '../../core/inputs/ss-benefit-cut.js';
 import { clampFedRateChangePct, fedRateYear } from '../../../shared/core/inputs/fed-rate-change.js';
@@ -80,11 +80,15 @@ import { assignBondOfferPending } from './bond-defaults-flag.js';
     s.fiWithdrawalRate = Math.min(15, Math.max(0.5, Number(s.fiWithdrawalRate) || defaults.fiWithdrawalRate));
     // Employer profit sharing, % of pay: 0 to 25 (the employer's deduction limit, and the usual ceiling for an owner).
     for (const k of ['profitSharingPctA', 'profitSharingPctB']) s[k] = Math.min(25, Math.max(0, Number(s[k]) || 0));
+    // Medical care and the HSA (2026-12-26): dollars, never negative (the coverage and the use are FIELDS choices).
+    s.hsaEnabled = s.hsaEnabled === true;
+    for (const k of ['medicalCare', 'hsaBalanceA', 'hsaBalanceB', 'hsaContribA', 'hsaContribB', 'hsaEmployerA', 'hsaEmployerB']) s[k] = Math.max(0, Number(s[k]) || 0);
     normalizeLists(s, raw);
     normalizeUsStreams(s, raw);
     normalizeUsLumps(s, raw);
     normalizeIncomeChanges(s, raw);
     normalizeOtherAssets(s, raw);
+    normalizeMedicalChanges(s, raw);
     prunePlanStartKeys(s, US_PLAN_START_KEYS);
     s.dismissedEstimates = Array.isArray(raw?.dismissedEstimates) ? raw.dismissedEstimates : [];
     s.guidanceGoals = normalizeGoals(raw?.guidanceGoals);

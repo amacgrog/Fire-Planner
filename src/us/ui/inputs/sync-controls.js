@@ -42,6 +42,7 @@ import { syncSsSurvivorStart } from './ss-survivor-inputs.js';
     renderLoanFields();
     renderDynList('otherAssets');
     renderDynList('incomeChanges');
+    renderDynList('medicalChanges');
     syncSsSurvivorStart();
     // Partner B's elements hide in single-person mode, and otherwise only when their own registry reveal
     // hides them (the 72(t) first-payment fields while their box is unchecked).
