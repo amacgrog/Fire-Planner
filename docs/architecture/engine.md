@@ -186,8 +186,8 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   want (`target * tradShare - bondTraditional`), Roth for the rest, then traditional again for what Roth cannot hold; the taxable
   brokerage fill is the last resort, as before. At 100 the want is the whole amount, the old traditional-then-Roth order, so a default
   plan does not move. The trim (`trimBondReserve`) stays pro rata, so it keeps the split the fills made. No fill or trim moves
-  traditional money into Roth to restore a split a short Roth left (conversions are how Roth money appears). The Canada engine passes
-  no share (default 1). `bondTradPct` is left out of `monteCarloSeed` and of the plan fingerprint at its default.
+  traditional money into Roth to restore a split a short Roth left (conversions are how Roth money appears). Canada passes
+  its own share, over the RRSP and TFSA. `bondTradPct` is left out of `monteCarloSeed` and of the plan fingerprint at its default.
   Result field `bondSplitHeld`: the traditional share, in whole percent rounded, of `bondTraditional + bondRoth` at the fill, before any
   draw (a held plan: a const right after `placeHeldReserve`; a build plan: a `let` set right after `rotateIntoBondLadder` in year
   `rotationEndYear`, in `scalarSnapshot`); `null` with no reserve or nothing in the retirement part. The US render shows the note
@@ -196,7 +196,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
 - **The bonds you own now and the retire-now purchase (bond reserve Step 4, US; spec
   `docs/superpowers/specs/2026-12-12-bond-reserve-step-4-held-now-design.md`).** Three inputs, `bondNowTradPct`, `bondNowRothPct`,
   `bondNowTaxablePct` (whole percent 0-100, default 0, read only under `'build'`): the share of each account kind's opening balance that
-  is in bonds today. `ownedBonds(inputs, bal)` (`account-ledger.js`, beside `openingAccounts`) turns them into dollars of the opened
+  is in bonds today. `ownedBonds(inputs, bal)` (`src/shared/core/withdrawals/bond-ladder.js`) turns them into dollars of the opened
   `bal` (`traditional`, `roth`, `taxable`; a single person's B slots are already 0), or `null` when all three are 0. `retireNowBuy =
   !heldStart && retirementYear < 1 && ctx.test.retireNowBuild !== true` (planBondLadder's own retire-now test; the ages are not
   rounded). When `!heldStart` with a reserve or a bridge and `retireNowBuy || owned !== null`, `placeOwnedReserve` (shared
@@ -303,7 +303,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
   (`!bucketDown || glideYears > 0`: the glide's every-year trim is unchanged, decision G), `surplusBondTarget` (`!bucketDown &&
   !nowGap`) and the bucket `wopts`, which passes `down: bucketDown` beside `yearReturn`. The two bucket orders (`withdrawBucket`,
   shared `bucket-order.js`, and `withdrawBucketPenaltyAware`, US `strategies.js`) read `opts.down` for the down order and the
-  refill, and fall back to `yearReturn < 0` when it is absent (Canada, which passes none). So cash and the bridge's spending (the
+  refill, and fall back to `yearReturn < 0` when it is absent. So cash and the bridge's spending (the
   bridge is spent inside `bondTaxable` in the down order) follow the trigger (decision H); the bridge's surplus top-up
   (`routeSurplus`'s `bridgeTarget`) and the build ramp do not (decision M). The standard mode never reads it (decision F:
   `withdrawStandard`'s down-year bridge keeps `yearReturn < 0`); a market scenario in the bucket order does, so its cliff plan can
@@ -317,7 +317,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
     sanctioned functions called directly, as `socialSecurityIncome` does, not a formula copy), plus `pensionTotal`, the
     non-allocating sibling of `pensionIncome` (`pension-income.js`; both sum the per-partner `pensionOf`), summed `ss + pension`.
     Not counted: wages, self-employment, the income list, RMDs, inherited draws, unemployment. Whole-year amounts in a stub year.
-  - **The window.** At each year top, under `sizeNet` only, `fillReserveWindow(ctx, G, F, year, bondYears, age, ageB, factor, ...)`
+  - **The window.** At each year top, under `sizeNet` only, `fillReserveWindow` (`src/shared/core/withdrawals/reserve-window.js`; it reads each country's `guaranteedIncomeAt` through its seam) `(ctx, G, F, year, bondYears, age, ageB, factor, ...)`
     writes `G[k] = G(year + k)` at this year's `factor` with the ages `age + k` / `ageB + k` (a single person's null `ageB` gives a
     number the single branch never reads; for a non-dyadic fractional age `age + k` can differ in the last bit from the loop's own
     `age` after k increments, equal at k = 0), and `F[k]`, the window year's survivor mask: 1 for a year at or after a modeled death
@@ -332,7 +332,7 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
     is bit-identical. `S` is `expensesFull - lumpExpense` (bucket) or `reserveSpend` (standard), and the glide
     multiplies the result as before (`(S × N) × glideF`). `G` depends only on the year and the inputs, so no snapshot entry, no
     estimate site. In working years the window is already net within N years of a benefit's start, as the build is.
-  - **The build's tranches.** `planBondLadder` takes an optional `reserveExpense` (default `projectedExpense`; Canada passes none)
+  - **The build's tranches.** `planBondLadder` takes an optional `reserveExpense` (default `projectedExpense`)
     for the retirement reserve's tranches only; under `sizeNet` it is `max(0, projectedExpense(y) - G(y))` at the plan's projected
     price level `f = (1 + inflation)^y`, and from a modeled death on `max(0, projectedExpense(y) - (1 - cut) ×
     baseSpendingNominal(ctx, ageA + y, y, f, f) - G(y))` (projectedExpense's own base term: the base spending cut only; a closure
@@ -352,6 +352,17 @@ each planner's `main.js` only calls the start-up functions (see [module-system.m
     capped target, for the readout) is a year-loop `let` in `scalarSnapshot` and its restore; `reserveCappedToday` is the same figure deflated by the engine's own price factor of that year (`(1 + source.inflation)^capFirstYear`, the readout's unit, divided by `reserveYearToday`); `tests/snapshot.js` leaves both out.
   - With both settings off the code takes today's expressions, so nothing moves (golden, `us.json`). Tests:
     `tests/unit/us/bond-net-sizing.test.js`.
+- **Canada's bond reserve (parity roadmap PR 3, V153).** The Canada engine reads the same settings with the same rules: `bondSizing`, `bondCapPct`,
+  `bondGlideYears`, `bondDrawdownPct`, `bondTradPct` (the RRSP share), `bondBuyStart` / `bondBuyYears` and the three `bondNow*Pct`. Its defaults are off or
+  what the planner did before, so a plan without the keys gives the same numbers. The differences:
+  - `guaranteedIncomeAt` (`src/canada/core/withdrawals/reserve-size.js`) is CPP or QPP, OAS and pensions through `cppAndOasIncome`: gross, before the OAS
+    recovery tax. GIS and the provincial benefits are left out, since they depend on the draws the reserve is sized for.
+  - A Build plan retiring now keeps its ramp over the first retired years. There is no day-one purchase: `placeOwnedReserve` runs only for bonds owned now,
+    with `retirementOnly` false. The maintained rules (cap, glide) start when the ramp ends.
+  - No bridge reserve and no `refillTaxable` rule: an RRSP or TFSA can be drawn at any age, so there is nothing to bridge.
+  - The cap's base counts the FHSA, as the guardrails' portfolio does. A reserve move stays inside its account, so `rrspShareA` / `tfsaShareA` do not change.
+  - The readouts' figures are on `result.reserve`, which is not enumerable, as `result.estate` is; `src/canada/ui/results/bond-reserve.js` reads it.
+  - Tests: `tests/unit/canada/bond-reserve.test.js`, `test_canada_bonds.js`.
 - **The bridge reserve (bond reserve split PR 3, US; `bridgeBondYears`, 0-15, default 0 = off).** A second bond reserve held only in the
   brokerage account, to pay the early retirement years before the retirement accounts open at 59 and a half without selling stocks
   at a low. It is a dollar counter, `bal.bridgeBonds`, inside `bal.bondTaxable` (not an account); `bridgeHeld(bal)` reads it clamped to

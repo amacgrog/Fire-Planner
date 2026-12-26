@@ -15,16 +15,18 @@ import { withdrawalTimingFraction } from '../../../shared/core/projection/withdr
 import { uncountDraws } from '../../../shared/core/withdrawals/timing-loss.js';
 import { newWithdrawal } from '../withdrawals/draws.js';
 import { withdrawStandard } from '../withdrawals/strategies.js';
+import { guaranteedIncomeAt } from '../withdrawals/reserve-size.js';
+import { fillReserveWindow, netReserveTarget } from '../../../shared/core/withdrawals/reserve-window.js';
 import { routeSurplus, SURPLUS_OUT } from './year-modes.js';
 import { paychecksPerYear, pct } from '../../../shared/core/format/numbers.js';
 import { makeProjectedExpense } from '../../../shared/core/income/projected-expense.js';
-import { planBondLadder, placeHeldReserve, rotateIntoBondLadder, refillBondReserve, trimBondReserve, LADDER_OUT } from '../../../shared/core/withdrawals/bond-ladder.js';
+import { planBondLadder, placeHeldReserve, placeOwnedReserve, ownedBonds, rotateIntoBondLadder, refillBondReserve, trimBondReserve, LADDER_OUT } from '../../../shared/core/withdrawals/bond-ladder.js';
 import { withdrawBucket } from '../../../shared/core/withdrawals/bucket-order.js';
 import { loanPaymentForYear, baseSpendingNominal, futureHomePurchase, loanSchedules, loanSchedule, loanHorizon, mortgageSchedule, mortgageResultAges } from '../../../shared/core/income/spending-and-loans.js';
 import { guardrailSpendingMultiplier, newGuardrails, recordGuardrailWithdrawal } from '../../../shared/core/projection/guardrails.js';
 import { pensionIncome } from '../../../shared/core/income/pension-income.js';
 import { sweepExcessCash, takeHomeEquity } from '../../../shared/core/withdrawals/draws.js';
-import { getBondYears, medicalGrowth, homeGrowthForYear } from '../../../shared/core/projection/year-factors.js';
+import { bondSizingNet, getBondCapPct, getBondDrawdownPct, getBondGlideYears, getBondYears, medicalGrowth, homeGrowthForYear } from '../../../shared/core/projection/year-factors.js';
 import { solveMeltdown, applyRrspMeltdown } from '../withdrawals/rrsp-meltdown.js';
 import { planYearShare, planStartMonthOf, rowHasMonths, stubReturn } from '../../../shared/core/income/year-share.js';
 import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
@@ -144,12 +146,66 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
     // A reserve held from the start (bondStart 'held', opt-in): the opening balances are relabelled into bonds before year 0's
     // growth (no sale, no tax), and the build window never runs (rotateIntoBondLadder is skipped). 'build' (the default) builds
     // it over the window, a plan that retires in year 0 included.
-    const heldStart = inputs.bondStart === 'held';
-    const ladder = planBondLadder({ retirementYear, sizeFrom: retiredFrom, bondYears, held: heldStart, projectedExpense });
+    const heldStart = inputs.bondStart === 'held',
+      tradShare = inputs.bondTradPct / 100, // the reserve's RRSP share (0-100); a move stays inside its account, so no partner's share changes
+      owned = heldStart || !(bondYears > 0) ? null : ownedBonds(inputs, bal); // { trad, roth, taxable } dollars, or null when every slider is 0
+    // The reserve's sizing (net: spending less the CPP, OAS and pensions of each of the reserve's years) and its cap (a share of the
+    // savings at the year's start, on the maintained target only; 0 off). Under net sizing the build's tranches are each year's projected
+    // spending less that year's guaranteed income at the plan's prices, floored at 0; from a modeled death on the projected base
+    // spending is cut to the survivor's share, as the year loop cuts it. The same rules as the US engine's.
+    const sizeNet = bondYears > 0 && bondSizingNet(inputs),
+      capF = bondYears > 0 ? getBondCapPct(inputs) / 100 : 0,
+      survivorCut = sizeNet ? pct(inputs.survivorSpendingPct) : 1;
+    const ladder = planBondLadder({
+      retirementYear, sizeFrom: retiredFrom, bondYears, held: heldStart, projectedExpense,
+      reserveExpense: sizeNet
+        ? (y) => {
+            const f = Math.pow(1 + source.inflation, y),
+              g = guaranteedIncomeAt(ctx, y, inputs.ageA + y, inputs.ageB + y, f, singlePerson, deathYear, deceasedIsA);
+            return y >= deathYear
+              ? Math.max(0, projectedExpense(y) - (1 - survivorCut) * baseSpendingNominal(ctx, inputs.ageA + y, y, f, f) - g)
+              : Math.max(0, projectedExpense(y) - g);
+          }
+        : projectedExpense,
+    });
+    // The net target's window, filled at each year top by fillReserveWindow: per run, allocated once, only under net sizing.
+    const reserveG = sizeNet ? new Float64Array(16) : null,
+      reserveF = sizeNet ? new Float64Array(16) : null;
     // Fractional-age PR 2: the first maintained year, the first retired year once the build is over (a whole R >= 1: R; at 5.5 the
     // build ends with year 4 and year 5 is still working, a gap year with no maintained rule: 6; at R = 0 the build's end + 1).
     const maintainFrom = Math.max(Math.floor(ladder.rotationEndYear) + 1, retiredFrom);
-    if (heldStart && bondYears > 0) placeHeldReserve(bal, { target: ladder.ladderTarget });
+    // The capped size in the first maintained year, when the cap binds in it (else null), for the readout.
+    let reserveCappedAt = null;
+    // The glide to stocks: from the first maintained year the target falls evenly to 0 over glideYears years; 0 is off.
+    const glideYears = bondYears > 0 ? getBondGlideYears(inputs) : 0;
+    // The bucket mode's down-market threshold (0: a year is down when its own stock return is below 0) and the real level of the run's
+    // stock series, which the year end advances.
+    const ddX = mode.bucketStrategy ? getBondDrawdownPct(inputs) / 100 : 0;
+    let mktLevel = 1, mktPeak = 1;
+    if (heldStart && bondYears > 0) placeHeldReserve(bal, { target: ladder.ladderTarget, tradShare });
+    // The bonds owned now count from day one, up to the target in today's dollars (a plan retiring this year: the nominal target, which
+    // its ramp fills); what lies above counts as stocks. Unlike the US, a plan retiring now has no day-one purchase: the ramp over its
+    // first retired years buys the rest.
+    const reserveDefl = retirementYear < 1 ? 1 : Math.pow(1 + source.inflation, retiredFrom),
+      ownedPlace = owned !== null ? placeOwnedReserve(bal, { target: ladder.ladderTarget / reserveDefl, tradShare, owned }) : null;
+    // When a Build plan retiring in year 1 or later buys (bondBuyStart, bondBuyYears; 0 is the reserve's length, so the defaults keep
+    // `ladder` itself). 'retire': the last buyYears years before retirement, toward the nominal target. 'now': from year 0 over buyLen
+    // years, toward the target in the prices of the window's last year; then nothing until the last working year (lastBuy), which tops
+    // the reserve up to the nominal target. The US engine's rule (docs/architecture/engine.md, "When a Build plan buys").
+    const buyCustom = !heldStart && retirementYear >= 1 && bondYears > 0 && (inputs.bondBuyStart === 'now' || inputs.bondBuyYears > 0),
+      buyNow = buyCustom && inputs.bondBuyStart === 'now',
+      lastBuy = Math.floor(ladder.rotationEndYear),
+      buyYears = buyCustom ? (inputs.bondBuyYears > 0 ? Math.max(1, Math.round(inputs.bondBuyYears)) : Math.ceil(bondYears)) : 0,
+      buyLen = buyNow ? Math.min(buyYears, lastBuy + 1) : 0,
+      buyWindow = !buyCustom
+        ? ladder
+        : buyNow
+          ? { ladderTarget: ladder.ladderTarget / Math.pow(1 + source.inflation, lastBuy + 1 - buyLen), bridgeTarget: 0, rotationStartYear: 0, rotationEndYear: buyLen - 1 }
+          : { ladderTarget: ladder.ladderTarget, bridgeTarget: 0, rotationStartYear: Math.max(0, retirementYear - buyYears), rotationEndYear: ladder.rotationEndYear },
+      buyTopUp = buyNow ? { ladderTarget: ladder.ladderTarget, bridgeTarget: 0, rotationStartYear: lastBuy, rotationEndYear: lastBuy } : null;
+    // The RRSP share, in whole percent, the reserve held at the fill (a held plan: right after the placement; a build plan: in lastBuy).
+    const heldSplitPct = (b) => (b.bondTraditional + b.bondRoth > 0 ? Math.round((100 * b.bondTraditional) / (b.bondTraditional + b.bondRoth)) : null);
+    let bondSplitHeld = heldStart && bondYears > 0 ? heldSplitPct(bal) : null;
     const projectionYears = singlePerson
       ? Math.max(0, inputs.lifeExpectancyA - inputs.ageA)
       : Math.max(0, inputs.lifeExpectancyA - inputs.ageA, inputs.lifeExpectancyB - inputs.ageB);
@@ -170,6 +226,9 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         stockReturn = stub ? stubReturn(stockReturn0, share) : stockReturn0,
         bondReturn = stub ? stubReturn(bondReturn0, share) : bondReturn0,
         hysaY = stub ? stubReturn(hysa, share) : hysa;
+      // The year is down when stocks ended last year more than ddX below their real peak since the plan start (no peek at this year's
+      // return); with the trigger off, when the year's own return is below 0.
+      const bucketDown = ddX > 0 ? 1 - mktLevel / mktPeak > ddX : stockReturn < 0;
       // The home follows this run's inflation (a path year with the plan's own inflation gives homeGrowth itself); a purchase this
       // year is priced at the path's price level.
       const homeGrowthYear = stub ? stubReturn(homeGrowthForYear(homeGrowth, yearInflation, source.inflation), share) : homeGrowthForYear(homeGrowth, yearInflation, source.inflation);
@@ -197,6 +256,8 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         workingB = !singlePerson && ageB < retireAgeB,
         working = workingA || workingB,
         isSurvivorPeriod = year >= deathYear;
+      // True when the net target's window holds a benefit or a modeled death; false (gross sizing included): the gross target.
+      const windowG = sizeNet && fillReserveWindow(ctx, reserveG, reserveF, year, bondYears, age, ageB, factor, singlePerson, deathYear, deceasedIsA);
       const incomeFactor = Math.pow(1 + wageGrowth, year);
       const deadA = deceasedIsA && isSurvivorPeriod,
         deadB = deceasedIsB && isSurvivorPeriod;
@@ -434,13 +495,34 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       const expenses = baseSpend + healthcare + ltc + housing + loanPayment + extraExpense + lumpExpense;
       // Months PR 1 ("Decisions"): the reserves are sized on a whole year's spending (a stub year's whole-year values).
       const expensesFull = stub ? baseSpendFull + healthcareFull + ltcFull + housingFull + loanPaymentFull + extraExpenseFull + lumpExpense : expenses;
-      const bondTarget = mode.bucketStrategy ? (expensesFull - lumpExpense) * bondYears : null;
+      // The glide's share of the reserve this year (1 up to the first maintained year; 0 from glideYears later on), and the survivor's cut
+      // of this year's base spending, which the net window's years from a death on take off.
+      const glideF = glideYears > 0 && year > maintainFrom ? Math.max(0, 1 - (year - maintainFrom) / glideYears) : 1,
+        reserveCutD = windowG ? baseSpendFull * (1 - survivorCut) : 0;
+      let bondTarget = null;
+      if (mode.bucketStrategy) {
+        bondTarget = windowG ? netReserveTarget(reserveG, reserveF, expensesFull - lumpExpense, reserveCutD, bondYears) : (expensesFull - lumpExpense) * bondYears;
+        if (glideYears > 0) bondTarget *= glideF;
+      }
       // The standard mode's maintained reserve (Batch 5 step 5b): after the ladder build, the same target, held by a trim
       // before the withdrawal, a refill after it (withdrawal years) and the surplus (surplus years). Null: no reserve to hold.
       // The year's spending it is sized on leaves out the one-off outlays: the lump expenses, as the bucket mode does, and the
       // buy year's purchase cash (homePurchase), or the buy year's target and refill would be years of the house price.
       const reserveSpend = expensesFull - lumpExpense - homePurchase;
-      const stdBondTarget = !mode.bucketStrategy && bondYears > 0 && year >= maintainFrom ? reserveSpend * bondYears : null;
+      let stdBondTarget = null;
+      if (!mode.bucketStrategy && bondYears > 0 && year >= maintainFrom) {
+        stdBondTarget = windowG ? netReserveTarget(reserveG, reserveF, reserveSpend, reserveCutD, bondYears) : reserveSpend * bondYears;
+        if (glideYears > 0) stdBondTarget *= glideF;
+      }
+      // The cap, from the first maintained year: at most capF of the savings at the year's start (the balances here are the opening ones;
+      // the FHSA counts, as in the guardrails' portfolio). The build is not capped.
+      if (capF > 0 && year >= maintainFrom) {
+        const capNow = capF * (bal.taxable + bal.bondTaxable + bal.traditional + bal.bondTraditional + bal.roth + bal.bondRoth + bal.cash + bal.fhsa);
+        let capped = false;
+        if (bondTarget !== null && bondTarget > capNow) { bondTarget = capNow; capped = true; }
+        if (stdBondTarget !== null && stdBondTarget > capNow) { stdBondTarget = capNow; capped = true; }
+        if (capped && year === maintainFrom) reserveCappedAt = capNow;
+      }
       // Cash flow after spending, tax and contributions. The two modes sum the same terms in a
       // different order. The results differ only by rounding, but the withdrawal bisection can
       // amplify that into visibly different numbers, so each keeps its own order until the
@@ -502,7 +584,9 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       // retirement, so the full target is always reached by rotationEndYear
       // (retirement itself) regardless of how large bondYears is set.
       // A held reserve has no build window (a held reserve below the ramp in a down path is not rebuilt by a taxed sale).
-      const ladderGain = heldStart ? 0 : rotateIntoBondLadder(ctx, bal, { year, ...ladder }, profile, meltdownAmount);
+      // buyWindow is `ladder` at the defaults; under 'now' lastBuy takes the top-up.
+      const ladderGain = heldStart ? 0 : rotateIntoBondLadder(ctx, bal, { year, ...(buyTopUp !== null && year === lastBuy ? buyTopUp : buyWindow) }, profile, meltdownAmount, tradShare);
+      if (!heldStart && bondYears > 0 && year === lastBuy) bondSplitHeld = heldSplitPct(bal);
       // The cash-flow chart (display only): the ladder sale's tax, and below the surplus's cash top-up, its reinvested part
       // and the bond-reserve part of that.
       const cfLadderTax = heldStart ? 0 : LADDER_OUT.saleTax;
@@ -510,7 +594,8 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       if (stdBondTarget !== null) trimBondReserve(bal, stdBondTarget);
       // The bucket strategy trims in an up year, the mirror of its up-year refill (Batch 5 step 5b): a conversion or meltdown
       // of reserve money keeps it in bonds, so without the trim the reserve would grow past its target for good.
-      else if (mode.bucketStrategy && stockReturn >= 0 && bondYears > 0 && year >= maintainFrom) trimBondReserve(bal, bondTarget);
+      // While gliding it trims in a down year too (the glide is a schedule).
+      else if (mode.bucketStrategy && (!bucketDown || glideYears > 0) && bondYears > 0 && year >= maintainFrom) trimBondReserve(bal, bondTarget);
       const guardrailPortfolioNow =
         bal.taxable + bal.bondTaxable + bal.traditional + bal.bondTraditional + bal.roth + bal.bondRoth + bal.cash + bal.fhsa;
       // A year with taxable one-time income is no yearly draw: it records none, and the year after holds.
@@ -521,7 +606,9 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       wd.taxableGainGross = ladderGain;
       // The bucket strategy only steers new surplus into the bond reserve in an up year; the standard mode does in every
       // year it holds the reserve.
-      const surplusBondTarget = mode.bucketStrategy ? (stockReturn >= 0 ? bondTarget : null) : stdBondTarget;
+      // Under 'now' the bucket mode buys no bonds before retirement (nowGap): neither from a surplus nor by the refill.
+      const nowGap = buyNow && year < maintainFrom;
+      const surplusBondTarget = mode.bucketStrategy ? (!bucketDown && !nowGap ? bondTarget : null) : stdBondTarget;
       if (flow >= 0) {
         routeSurplus(bal, {
           flow,
@@ -544,7 +631,7 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         // A surplus year that holds the reserve refills it too, after the spare cash (Batch 5 step 5b fix): stocks move to
         // bonds inside the RRSP / RRIF, then the TFSA, never a taxable sale (no gain, no income). So a RRIF minimum drawn from
         // the reserve, or a bond loss, no longer leaves it decaying below target. A year routeSurplus already filled moves nothing.
-        if (stdBondTarget !== null) refillBondReserve(wd, stdBondTarget, { maxMove: reserveSpend, taxable: false });
+        if (stdBondTarget !== null) refillBondReserve(wd, stdBondTarget, { maxMove: reserveSpend, taxable: false, tradShare });
         if (ladderGain > 0) {
           totalTax = cppTax + taxFor(ctx, profile, ladderGain, meltdownAmount);
           oasRecoveryNow = OAS_RECOVERY.a + OAS_RECOVERY.b;
@@ -556,11 +643,11 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         if (!working && !noRecord && year === firstYear) firstWithdrawal = Math.max(0, -flowOwn - lumpExpense);
         if (!noRecord) recordGuardrailWithdrawal(ctx, guardrails, Math.max(0, -flowOwn - lumpExpense), guardrailPortfolioNow, working);
         // Months PR 1: the bucket refill's cap is the whole year's spending, as the standard mode's maxMove (reserveSpend).
-        if (mode.bucketStrategy) withdrawBucket(wd, { yearReturn: stockReturn, bondTarget, refillCap: expensesFull - lumpExpense });
+        if (mode.bucketStrategy) withdrawBucket(wd, { yearReturn: stockReturn, down: bucketDown, bondTarget: nowGap ? 0 : bondTarget, refillCap: expensesFull - lumpExpense, tradShare });
         else {
           withdrawStandard(wd);
           // The bucket mode's refill (its own call, inside withdrawBucket).
-          if (stdBondTarget !== null) refillBondReserve(wd, stdBondTarget, { maxMove: reserveSpend });
+          if (stdBondTarget !== null) refillBondReserve(wd, stdBondTarget, { maxMove: reserveSpend, tradShare });
         }
         if (wd.need > 1 && !depletedAge) depletedAge = age;
         if (wd.homeDrawn > 1 && homeDrawAge === null) homeDrawAge = age;
@@ -748,6 +835,11 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       if (timingF !== 0) row.timingGrowth = timingGrowth;
       lastGains = wd.taxableGainGross + lumpGains;
       rows.push(row);
+      // The real level advances by the return the balances grew at and the year's inflation over the same share (a stub's).
+      if (ddX > 0) {
+        mktLevel = (mktLevel * (1 + stockReturn)) / (1 + (stub ? stubReturn(yearInflation, share) : yearInflation));
+        if (mktLevel > mktPeak) mktPeak = mktLevel;
+      }
       source.endOfYear();
     }
     const result = {
@@ -776,6 +868,19 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
         assetGains: assetRun === null ? 0 : heldAssetGains(assetRun),
         lastGains: lastGains,
         survivor: projectionYears >= deathYear, // the last year is the survivor's alone: all of its income is one person's
+      },
+    });
+    // What the bond reserve's readouts show (not enumerable, as `estate`): the split held at the fill, the owned bonds above the target
+    // (whole dollars, null with every slider at 0), whether those bonds set the split, one reserve year in today's dollars, and the
+    // capped size in the first maintained year, in that year's and today's dollars (null when the cap does not bind in it).
+    Object.defineProperty(result, 'reserve', {
+      value: {
+        splitHeld: bondSplitHeld,
+        ownedAbove: ownedPlace !== null ? { trad: Math.round(ownedPlace.ownedAbove.trad), roth: Math.round(ownedPlace.ownedAbove.roth), taxable: Math.round(ownedPlace.ownedAbove.taxable) } : null,
+        splitFromOwned: ownedPlace !== null && ownedPlace.splitFromOwned,
+        yearToday: bondYears > 0 ? ladder.ladderTarget / reserveDefl / bondYears : 0,
+        cappedAt: reserveCappedAt,
+        cappedToday: reserveCappedAt === null ? null : reserveCappedAt / Math.pow(1 + source.inflation, maintainFrom),
       },
     });
     return result;

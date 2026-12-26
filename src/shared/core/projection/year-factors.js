@@ -32,24 +32,24 @@ import { clamp, pct } from '../format/numbers.js';
     const v = Number(inputs.bridgeBondYears);
     return Number.isFinite(v) ? clamp(v, 0, 15) : 0;
   }
-  // The retirement reserve's glide to stocks (US, bond reserve Step 2): whole years 0-15, 0 (off) when blank or not a number.
+  // The retirement reserve's glide to stocks (bond reserve Step 2): whole years 0-15, 0 (off) when blank or not a number.
   export function getBondGlideYears(inputs) {
     const v = Number(inputs.bondGlideYears);
     return Number.isFinite(v) ? clamp(Math.round(v), 0, 15) : 0;
   }
-  // The bucket strategy's down-market threshold (US, bond reserve Step 3): whole percent 0-50 of the real drawdown from the peak,
+  // The bucket strategy's down-market threshold (bond reserve Step 3): whole percent 0-50 of the real drawdown from the peak,
   // 0 (off: a year is down when its own stock return is below 0) when blank or not a number.
   export function getBondDrawdownPct(inputs) {
     const v = Number(inputs.bondDrawdownPct);
     return Number.isFinite(v) ? clamp(Math.round(v), 0, 50) : 0;
   }
-  // The retirement reserve's cap (US, bond reserve Step 5): whole percent 0-50 of the investable portfolio at the start of the year,
+  // The retirement reserve's cap (bond reserve Step 5): whole percent 0-50 of the investable portfolio at the start of the year,
   // 0 (off) when blank or not a number.
   export function getBondCapPct(inputs) {
     const v = Number(inputs.bondCapPct);
     return Number.isFinite(v) ? clamp(Math.round(v), 0, 50) : 0;
   }
-  // The reserve's sizing (US, Step 5): 'net' (spending less Social Security and pensions) or 'gross' (anything else, Canada's inputs).
+  // The reserve's sizing (Step 5): 'net' (spending less Social Security / CPP and OAS, and pensions) or 'gross' (anything else).
   export const bondSizingNet = (inputs) => inputs.bondSizing === 'net';
   // Whether the bridge is already over in a year: every living partner is 59 and a half or more (a partner counts until
   // their death year). `year` is the year index (age = the input age + year); the survivor fields are run-projection's own.

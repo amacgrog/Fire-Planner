@@ -83,8 +83,8 @@ import { drawTaxable } from './draws.js';
   // over its first retired years (rotationEndYear = the window less one), unless its reserve is held from
   // the start (`held`: bondStart 'held', placeHeldReserve; or, US Step 4, a retire-now 'build' plan that buys it on day one,
   // placeOwnedReserve), which gives it an empty window (rotationEndYear -1).
-  // `reserveExpense` (US Step 5, net sizing: a year's spending less its Social Security and pensions, floored at 0) sizes the
-  // retirement reserve's tranches only; the bridge's stay on projectedExpense. Omitted (Canada, gross sizing) it is projectedExpense.
+  // `reserveExpense` (Step 5, net sizing: a year's spending less its guaranteed income, floored at 0) sizes the
+  // retirement reserve's tranches only; the bridge's stay on projectedExpense. Omitted (gross sizing) it is projectedExpense.
   // `sizeFrom` (the engines pass the first retired year, retiredFrom: 6 at a retirementYear of 5.5, which works year 5) is the year
   // the tranches and the bridge are priced from: the expense tables (the loans' and the mortgage's payments) hold whole years only, so
   // a fractional year read no loan. It defaults to retirementYear (equal at a whole age). The window still reads retirementYear.
@@ -162,9 +162,19 @@ import { drawTaxable } from './draws.js';
       bal.bondTaxableBasis += basisMoved;
     }
   }
-  // Bond reserve Step 4 (US): the bonds the user owns now (`owned`, { trad, roth, taxable } dollars of the opening balances, from
+  // Bond reserve Step 4: the bonds the user owns now, in dollars ({ trad, roth, taxable }): the opened balances (`bal` before
+  // year 0, so a single person's Partner B accounts are already left out) times the bondNow sliders (whole percent). null when every slider
+  // is 0 (or absent), so a plan without owned bonds takes no new branch.
+  export function ownedBonds(inputs, bal) {
+    const pt = inputs.bondNowTradPct > 0 ? inputs.bondNowTradPct : 0,
+      pr = inputs.bondNowRothPct > 0 ? inputs.bondNowRothPct : 0,
+      pb = inputs.bondNowTaxablePct > 0 ? inputs.bondNowTaxablePct : 0;
+    if (pt === 0 && pr === 0 && pb === 0) return null;
+    return { trad: bal.traditional * (pt / 100), roth: bal.roth * (pr / 100), taxable: bal.taxable * (pb / 100) };
+  }
+  // Bond reserve Step 4: the bonds the user owns now (`owned`, { trad, roth, taxable } dollars of the opening balances, from
   // the bondNow sliders), relabelled into the reserve before year 0's growth (no sale, no tax, no gain), and, for a plan retiring now
-  // (`retirementOnly`), the rest of the reserve bought on day one inside the retirement accounts only.
+  // (`retirementOnly`, US only), the rest of the reserve bought on day one inside the retirement accounts only.
   //  - The bridge first (brokerage only): the owned brokerage bonds up to bridgeTarget, carrying their basis share.
   //  - Then the retirement reserve, up to `target`: owned traditional and Roth bonds first (both scaled by the same fraction when
   //    they alone exceed it), then what is left of the owned brokerage bonds. Owned bonds above the targets stay stocks

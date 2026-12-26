@@ -344,7 +344,7 @@ it('the bondNow sliders from MCP or a typed value are rounded and clamped by the
 it('the Buy over readout: "1 year" in the singular, and a window longer than the years before retirement reads what is used', async () => {
   const w = await world();
   await w.setState({ singlePerson: true, ageA: 45, retireAgeA: 55, bondYears: 1, bridgeBondYears: 0 });
-  const { bondBuyYearsText } = await w.load('us/ui/inputs/fields.js');
+  const { bondBuyYearsText } = await w.load('shared/core/inputs/bond-fields.js');
   c.expect(bondBuyYearsText(1)).toBe('1 year');
   c.expect(bondBuyYearsText(3)).toBe('3 years');
   c.expect(bondBuyYearsText(0)).toBe("the reserve's length (1 year)");

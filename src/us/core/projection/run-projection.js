@@ -2,7 +2,7 @@
 
 import { paychecksPerYear, pct } from '../../../shared/core/format/numbers.js';
 import { makeProjectedExpense } from '../../../shared/core/income/projected-expense.js';
-import { planBondLadder, reserveReadoutYear, placeHeldReserve, placeOwnedReserve, bridgeHeld, rotateIntoBondLadder, endBridge, refillBondReserve, trimBondReserve, LADDER_OUT } from '../../../shared/core/withdrawals/bond-ladder.js';
+import { planBondLadder, reserveReadoutYear, placeHeldReserve, placeOwnedReserve, ownedBonds, bridgeHeld, rotateIntoBondLadder, endBridge, refillBondReserve, trimBondReserve, LADDER_OUT } from '../../../shared/core/withdrawals/bond-ladder.js';
 import { withdrawBucket } from '../../../shared/core/withdrawals/bucket-order.js';
 import { loanPaymentForYear, baseSpendingNominal, futureHomePurchase, loanSchedules, loanSchedule, loanHorizon, mortgageSchedule, mortgageResultAges } from '../../../shared/core/income/spending-and-loans.js';
 import { guardrailSpendingMultiplier, newGuardrails, recordGuardrailWithdrawal } from '../../../shared/core/projection/guardrails.js';
@@ -10,7 +10,8 @@ import { pensionIncome } from '../../../shared/core/income/pension-income.js';
 import { sweepExcessCash, takeHomeEquity } from '../../../shared/core/withdrawals/draws.js';
 import { newRunContext } from '../../../shared/core/projection/run-context.js';
 import { getBondYears, getBondGlideYears, getBondDrawdownPct, getBondCapPct, bondSizingNet, getBridgeYears, bridgeOverAt, medicalGrowth, homeGrowthForYear, priceRatioFor } from '../../../shared/core/projection/year-factors.js';
-import { guaranteedIncomeAt, fillReserveWindow, netReserveTarget } from '../withdrawals/reserve-size.js';
+import { guaranteedIncomeAt } from '../withdrawals/reserve-size.js';
+import { fillReserveWindow, netReserveTarget } from '../../../shared/core/withdrawals/reserve-window.js';
 import { runSourceFor, pricingContextFor } from '../../../shared/core/projection/run-source.js';
 import { MAGI_ITER_MAX, MAGI_ITER_TOL, PREMIUM_SAME_TOL } from './engine-state.js';
 import { afterTaxValue, fillEligible, fillPlanOf, lineFamily, nextIrmaaTier, NO_PLAN, NO_PLANS, planMet, underEligible, underPlanOf, yearPlanCandidates, planCandidateBetter, heirsCheckTakes, bracketCandidateBetter, greedyAccepts, refineTargets, keptBracketOf, leverPlanStands, leverPassStands, userBracketStands, samePlanShape, storedPlanVerdict, historyPlanVerdict, NO_THRESHOLDS, REACH_GROSS_UP, magiThresholds, lambdaEstimate, bridgeNeed } from '../cliff-plan/solver.js';
@@ -33,7 +34,7 @@ import { resolveConvTarget, convLineTargets, convScore, pickConvTarget, bridgeSh
 import { INH_DECEDENT } from '../tax/state-rules.js';
 import { hasPenalizedMoney, penaltyFreeMoney, tradGroup } from '../accounts/penalty-status.js';
 import { withdrawBucketPenaltyAware, withdrawStandard } from '../withdrawals/strategies.js';
-import { accountBalances, accountsClone, accountsContribute, accountsConvertPreview, accountsDraw, accountsDrawSlots, accountsNew, accountsOwnerShareA, accountsRestore, accountStatuses, openingAccounts, ownedBonds, sumSlots } from '../accounts/account-ledger.js';
+import { accountBalances, accountsClone, accountsContribute, accountsConvertPreview, accountsDraw, accountsDrawSlots, accountsNew, accountsOwnerShareA, accountsRestore, accountStatuses, openingAccounts, sumSlots } from '../accounts/account-ledger.js';
 import { routeSurplus, SURPLUS_OUT } from './year-modes.js';
 import { inheritedLedger, INH_OUT, INH_CTX, inheritedYear, inheritedApply, inheritedClone, inheritedRestore, inheritedTimingLoss, inheritedCharge } from '../income/inherited.js';
 import { returnStatusA, irmaaSsOf } from '../tax/social-security-tax.js';

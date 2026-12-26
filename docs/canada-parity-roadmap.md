@@ -50,7 +50,7 @@ Five, in this order. Each leaves a complete planner.
    is independent, most of the code exists, and the later searches need start ages that change the benefit.
 2. **Accounts per partner (built, V152; optional EI is left out).** The largest change to the engine's state. Before 3 and 4, so neither is built on the pooled balances and then
    redone. With an RRSP each, the meltdown can fill each partner's own bracket (in a couple it now fills neither), so that bug is fixed here. A saved plan's pooled balance becomes two equal halves, which is how it is taxed today.
-3. **The bond reserve.** The shared code already takes the account split, the bridge and the owned bonds. Canada's defaults do not change.
+3. **The bond reserve.** The shared code already takes the account split, the bridge and the owned bonds. Canada's defaults do not change. No bridge reserve: an RRSP has no early-withdrawal penalty.
 4. **Withdrawal order and the optimizer.** The scoring and search move to `src/shared/core/`, with each country supplying its lines,
    candidates and end value. The year loops stay separate. If this cannot be reviewed as one PR, it splits into engine, then card. Also fix the small negative TFSA draw
    `withdrawStandard` can record in a down year (up to about $100, found by PR 1's review; it was there before).

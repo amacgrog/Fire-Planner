@@ -42,6 +42,18 @@
     cashReserve: 30000,
     bondYears: 5,
     bondStart: 'build',
+    // The reserve's settings, as in the US planner; each default is what the planner did before it had them (V153).
+    bondSizing: 'gross',
+    bondCapPct: 0,
+    bondGlideYears: 0,
+    bondDrawdownPct: 0,
+    bondTradPct: 100, // the RRSP share of the reserve
+    bondBuyStart: 'retire',
+    bondBuyYears: 0,
+    // The share (whole percent) of each kind of account that is in bonds today: RRSP / RRIF, TFSA, non-registered.
+    bondNowTradPct: 0,
+    bondNowRothPct: 0,
+    bondNowTaxablePct: 0,
     // When a year's withdrawals leave the accounts: 'mid' (through the year), 'start' or 'end'. Canada's default is still 'end'
     // (the US default is 'mid'), so an earlier plan's results do not move.
     withdrawalTiming: 'end',

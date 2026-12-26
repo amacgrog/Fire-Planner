@@ -8,8 +8,7 @@ import { clampSsBenefitCutPct, ssBenefitCutYear } from '../../core/inputs/ss-ben
 import { clampFedRateChangePct, fedRateYear } from '../../core/inputs/fed-rate-change.js';
 import { clampHeirsTaxPct } from '../../core/inputs/heirs.js';
 import { clampSsStartAges } from '../../core/inputs/ss-start-age.js';
-import { state } from '../../../shared/core/store.js';
-import { getBondYears, getBridgeYears } from '../../../shared/core/projection/year-factors.js';
+import { bondBuyYearsText, roundBondBuyYears, roundBondNowPct } from '../../../shared/core/inputs/bond-fields.js';
 
   // Employer profit sharing, % of pay, strictly 0 to 25; the box is rewritten only when the typed value was out of range.
   const clampProfitSharing = (s, key) => {
@@ -18,29 +17,6 @@ import { getBondYears, getBridgeYears } from '../../../shared/core/projection/ye
       s[key] = v;
       document.getElementById(key).value = v;
     }
-  };
-  // Bond reserve Step 4 (H14): the buy-over slider's readout; 0 is the reserve's length (the longer of the reserve and the bridge,
-  // in whole years: the engine's default window). The render rewrites it with the run's effective bridge (`bridgeYearsEff`: a bridge
-  // already over at retirement is none), so N matches the engine; typing uses the state's until that render.
-  // A window longer than the whole years before retirement (`avail`, floor(retirementYear)) buys over those years only, and the
-  // readout says so: "10 years (until you retire)". Under 'now' the engine caps it at lastBuy + 1; under 'retire' the window starts
-  // at max(0, R - X), so it holds because the start clamps at year 0. The render passes the run's retirementYear (after the
-  // death clamp); typing uses the state's ages until that render.
-  const yearsText = (n) => `${n} year${n === 1 ? '' : 's'}`;
-  const availFromState = () => Math.floor(state.singlePerson ? state.retireAgeA - state.ageA : Math.max(state.retireAgeA - state.ageA, state.retireAgeB - state.ageB));
-  export const bondBuyYearsText = (v, bridgeYears = getBridgeYears(state), avail = availFromState()) => {
-    const n = v > 0 ? v : Math.max(0, Math.ceil(getBondYears(state)), Math.ceil(bridgeYears));
-    if (avail >= 1 && n > avail) return `${yearsText(avail)} (until you retire)`;
-    return v > 0 ? yearsText(v) : `the reserve's length (${yearsText(n)})`;
-  };
-  // The buy window's length is whole years: an MCP value (mcpAccepts takes any number in 0-15) is rounded as normalizeState does.
-  const roundBondBuyYears = (s) => {
-    s.bondBuyYears = Math.min(15, Math.max(0, Math.round(Number(s.bondBuyYears) || 0)));
-  };
-  // The bonds-owned-now sliders are whole percents 0-100: an MCP value (mcpAccepts takes any number in 0-100) is rounded and clamped
-  // as normalizeState does.
-  const roundBondNowPct = (s, key) => {
-    s[key] = Math.min(100, Math.max(0, Math.round(Number(s[key]) || 0)));
   };
   export const FIELDS = [
     { key: 'ageA', type: 'number', int: true, resync: true, onInput: (s) => { clampRetireAgeA(s); clampLifeExpectancyA(s); } },

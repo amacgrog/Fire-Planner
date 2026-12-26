@@ -13,8 +13,7 @@ import { CURRENT_YEAR } from '../../../shared/core/inputs/current-year.js';
 import { dynApplyVisibility } from '../../../shared/ui/inputs/dynamic-lists.js';
 import { balanceValue } from '../../../shared/core/format/charts.js';
 import { mode, state } from '../../../shared/core/store.js';
-import { getBondYears } from '../../../shared/core/projection/year-factors.js';
-import { reserveReadoutYear } from '../../../shared/core/withdrawals/bond-ladder.js';
+import { renderBondReserve } from './bond-reserve.js';
 import { investmentsEnd } from '../../../shared/core/format/answer-text.js';
 import { retirementDay } from '../../../shared/core/projection/retirement-row.js';
 import { renderTable } from '../../../shared/ui/results/projection-table.js';
@@ -78,27 +77,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     document.getElementById('lastsLabel').textContent = invest.label;
     document.getElementById('lastsLabel').dataset.short = invest.age === null ? 'Lasts to' : 'Run out at';
     document.getElementById('lastsSub').textContent = invest.note;
-    // The build's last year (reserveReadoutYear: rows carry whole years, so a fractional retirementYear never matches R - 1).
-    const bondRowYear = reserveReadoutYear(selected.retirementYear),
-      bondRow = selected.rows.find((r) => r.year === bondRowYear) || retirement,
-      bondAtRetirement = bondRow.bonds;
-    document.getElementById('bondLadder').textContent = compact(
-      balanceValue(bondAtRetirement, bondRow),
-    );
-    // A plan that retires this year with the default build: say the reserve is built over the first retired years, and that
-    // held is the choice for someone who already owns the bonds (held is opt-in; the buttons follow state.bondStart).
-    const bondNote = document.getElementById('bondStartNote'),
-      bondYearsNow = getBondYears(state);
-    bondNote.hidden = !(selected.retirementYear < 1 && state.bondStart === 'build' && bondYearsNow > 0);
-    if (!bondNote.hidden) {
-      const n = Math.ceil(bondYearsNow);
-      bondNote.textContent = `You retire this year: the reserve is built over your first ${n === 1 ? 'year' : n + ' years'}. Choose held if you already own these bonds.`;
-    }
-    const fundedYears = selected.ladderTarget
-      ? bondAtRetirement / (selected.ladderTarget / getBondYears(state))
-      : 0;
-    document.getElementById('bondLadderSub').textContent =
-      `${fundedYears.toFixed(1)} years of projected costs funded`;
+    renderBondReserve(selected, retirement);
     // Months PR 3: the payoff's month and year come from the run (mortgageResultAges: payoffYearIdx / payoffCalMonth, null with no
     // payment and when still owed; with no payment the old payoffAge is today's age, or the buy age for a purchase).
     const payoffAt = () => `${monthYear(CURRENT_YEAR + selected.payoffYearIdx, selected.payoffCalMonth)} (age ${state.ageA + selected.payoffYearIdx})`;

@@ -2,6 +2,7 @@
 
 import { clampRetireAgeA, clampRetireAgeB } from '../../../shared/core/inputs/clamps.js';
 import { money } from '../../../shared/core/format/numbers.js';
+import { bondBuyYearsText, roundBondBuyYears, roundBondNowPct } from '../../../shared/core/inputs/bond-fields.js';
 
   const clampLifeExpectancyA = (s) =>
     (s.lifeExpectancyA = Math.min(110, Math.max(s.lifeExpectancyA, s.ageA + 1)));
@@ -43,7 +44,17 @@ import { money } from '../../../shared/core/format/numbers.js';
     { key: 'cash', type: 'number' },
     { key: 'cashReserve', type: 'number', out: (v) => money(v), outSync: 'controls', resync: true },
     { key: 'bondYears', type: 'number' },
+    { key: 'bondSizing', type: 'choice', manual: true, values: ['gross', 'net'], fallback: 'gross', mcp: true },
+    { key: 'bondCapPct', type: 'number', min: 0, max: 50 },
+    { key: 'bondGlideYears', type: 'number', min: 0, max: 15 },
+    { key: 'bondDrawdownPct', type: 'number', min: 0, max: 50 },
+    { key: 'bondTradPct', type: 'number', out: (v) => `${v}% RRSP`, outSync: 'controls', inlineOut: true, mcp: true, min: 0, max: 100 },
+    { key: 'bondNowTradPct', type: 'number', out: (v) => `${v}%`, outSync: 'controls', inlineOut: true, mcp: true, min: 0, max: 100, onInput: (s) => roundBondNowPct(s, 'bondNowTradPct') },
+    { key: 'bondNowRothPct', type: 'number', out: (v) => `${v}%`, outSync: 'controls', inlineOut: true, mcp: true, min: 0, max: 100, onInput: (s) => roundBondNowPct(s, 'bondNowRothPct') },
+    { key: 'bondNowTaxablePct', type: 'number', out: (v) => `${v}%`, outSync: 'controls', inlineOut: true, mcp: true, min: 0, max: 100, onInput: (s) => roundBondNowPct(s, 'bondNowTaxablePct') },
     { key: 'bondStart', type: 'choice', manual: true, values: ['build', 'held'], fallback: 'build', mcp: true },
+    { key: 'bondBuyStart', type: 'choice', manual: true, values: ['retire', 'now'], fallback: 'retire', mcp: true },
+    { key: 'bondBuyYears', type: 'number', out: (v) => bondBuyYearsText(v), outSync: 'controls', inlineOut: true, mcp: true, min: 0, max: 15, onInput: (s) => roundBondBuyYears(s) },
     { key: 'withdrawalTiming', type: 'choice', manual: true, values: ['end', 'mid', 'start'], fallback: 'end', mcp: true },
     { key: 'returnRate', type: 'number' },
     { key: 'bondReturn', type: 'number' },

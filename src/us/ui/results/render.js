@@ -29,7 +29,7 @@ import { STATE_TAX_NOT_MODELED_NOTE, stateTaxTipText } from '../../core/tax/stat
 import { openingAccounts, retirementTotal, sumSlots } from '../../core/accounts/account-ledger.js';
 import { annotateAppealRows, annotateInheritedRows, annotateSolverRows } from './table-annotations.js';
 import { renderChartView } from '../charts/chart-view.js';
-import { bondBuyYearsText } from '../inputs/fields.js';
+import { bondBuyYearsText } from '../../../shared/core/inputs/bond-fields.js';
 import { syncBondDefaultsNote } from '../inputs/bond-defaults-note.js';
 import { reserveReadoutYear } from '../../../shared/core/withdrawals/bond-ladder.js';
 import { investmentsEnd } from '../../../shared/core/format/answer-text.js';
