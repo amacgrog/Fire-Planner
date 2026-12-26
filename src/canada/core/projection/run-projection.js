@@ -693,20 +693,16 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
           if (stdBondTarget !== null) refillBondReserve(wd, stdBondTarget, { maxMove: reserveSpend, tradShare });
         }
         cfCashTopUp += bankOvershoot(wd);
-<<<<<<< HEAD
-        if (locked !== null) rrspShareA = settleLocked(locked, couple, rrspShareA, poolBefore);
+        if (locked !== null) {
+          settleLocked(locked);
+          if (couple) rrspShareA = locked.shareA;
+        }
         // (the meltdown is 0 for a partner whose draws can be taxed to the other)
         if (spousal !== null && couple) {
           const drew = wd.traditionalGross - meltdownAmount,
             drewA = profile.drawnA + (drew - profile.drawnAll) * profile.tradShareA;
           attributed = settleSpousal(spousal, drewA, drew - drewA);
         }
-=======
-        if (locked !== null) {
-          settleLocked(locked);
-          if (couple) rrspShareA = locked.shareA;
-        }
->>>>>>> wip-auto-line
         if (wd.need > 1 && !depletedAge) depletedAge = age;
         if (wd.homeDrawn > 1 && homeDrawAge === null) homeDrawAge = age;
         totalTax = cppTax + taxFor(ctx, profile, wd.taxableGainGross, wd.traditionalGross);
