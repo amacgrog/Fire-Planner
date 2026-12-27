@@ -43,7 +43,7 @@ most of the savings in bonds for 26 years. The result is a cliff: contributing m
 | at 100% | 10 | 32 |
 | US example couple | 41 of 41 | 41 of 41 |
 | US retired at 67 | 65 of 65 | 65 of 65, same median end |
-| Canada single, 34, RRSP at 15% / 50% / 100% | 29 / 25 / 19 of 32 | 32 / 32 / 32 |
+| Canada single, 34, RRSP at 15% / 50% / 100% | 30 / 25 / 19 of 32 | 32 / 32 / 32 |
 | Canada example couple | 34 of 41 | 35 of 41 |
 | The landing page's couple | 52 of 59 | 50 of 59 |
 
@@ -55,7 +55,7 @@ move it, which is how the cap, the trim and the glide already read it). The buyi
 same numbers to the bit. The bridge reserve's own top-up is untouched.
 
 It also covers a reserve you already hold ("Held"). If a bad market before retirement uses some of it, it is topped up again after retirement, not while you work.
-Measured on the single US household: 10 to 16 of 32 with no contributions, 19 to 20 at 40%; Canada at 50%, 11 to 26.
+Measured on the single US household: 10 to 16 of 32 with no contributions, 19 to 20 at 40%; Canada at 50%, 14 to 29.
 
 **Owner decides 1.** This reverses a Batch 1 decision: "surplus cash refills the reserve uncapped" was tested for a high earner
 30 years from retirement (`tests/unit/helpers/bond-refill.js`, the `earner` case). Recommended: reverse it, because the later defaults
