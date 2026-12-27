@@ -71,7 +71,7 @@ read the topic file before touching its area.
   `"use strict";` banner (the app runs in strict mode), and esbuild renames identifiers in
   the bundled output, so tests must never regex-match source text in `dist/*.html`; read
   `src/` instead, as `tests/unit/helpers/historical-parity.js` (used by `tests/unit/us/historical-parity.test.js`) does.
-- `npm run test:ui` — builds, then runs every root `test_*.js` Playwright UI script (`tests/ui_scripts.js`, about 11 to 18 minutes for all of them, so leave that to GitHub;
+- `npm run test:ui` — builds, then runs every root `test_*.js` Playwright UI script (`tests/ui_scripts.js`, all of them: about 6 minutes on GitHub, in three parallel jobs; locally about 18, or 12 with `--jobs 4`;
   `node tests/ui_scripts.js test_foo.js test_bar.js` runs some, `--jobs N` sets the parallelism, default 2, and `--shard i/n` runs one part). Not part of `npm test`.
 - `node test_foo.js` — run one Playwright UI script (repo root, committed; CI runs them all through `tests/ui_scripts.js`). Add/extend one
   of these when you add a UI feature: a new root `test_*.js` is picked up by the runner by its name, so it must pass and exit 1
