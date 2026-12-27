@@ -1096,7 +1096,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   link and the disclaimer link land open, out of the shelf, below the status bar once the smooth scroll has moved and settled,
   the disclaimer link flashing the limitations callout, and on a phone `__test_revealCard` from a section screen (7); focus kept
   on a tile's summary through the move (8); every tool open: no shelf displayed and only the grid's 12 px gap (9); 390x844: no
-  `.content > .tool-shelf` and no closed shelf card displayed (its cards are on Explore) and no horizontal overflow (10); no page errors.
+  `.content > .tool-shelf` and no closed shelf card displayed (its cards are on Explore) and no horizontal overflow (10); in light and dark, the text links of the opening
+  page and the open Methodology card at 4.5:1 or more, `color-scheme` the theme's, and light in print from dark mode, the report's table headings black and not sticky (12); no page errors.
 - `test_card_columns.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 4) — the dashboard's columns with a real
   mouse: the grip (beside a full card, into a stack, Esc), the edges (width, a chart's height), the grip's arrow keys, a placed tool kept and
   reopened by a reload, back to the shelf, the column buttons, narrower windows and the phone, bad saved values.

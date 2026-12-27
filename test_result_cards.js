@@ -3,7 +3,8 @@
 // the US), a tile opened by a click or by a script leaving the shelf for a full-width place right after it and going back
 // when closed, the focus kept on a tile's summary when it moves, every tool open (no shelf, no empty grid row), no tool shelf on the
 // phone (its cards are on Explore), and the links that show a card (a goal answer's link, the disclaimer link, a phone section screen)
-// landing on it below the sticky bars. Runs under the show-all-sections preload in CI; it acts on no sidebar field (the Strategy checkbox it
+// landing on it below the sticky bars, and the two themes: links that can be read, the browser's own controls, a light print.
+// Runs under the show-all-sections preload in CI; it acts on no sidebar field (the Strategy checkbox it
 // turns on is clicked by script), so a single run is
 //   npm run build && node test_result_cards.js
 const { chromium } = require('playwright');
@@ -346,6 +347,49 @@ async function phoneChecks(browser, file) {
   await ctx.close();
 }
 
+// 12. Light and dark: every visible text link (a real link, or a button that looks like one) on the opening page and in the open
+// Methodology card has at least 4.5:1 contrast with what is behind it, the browser's own controls follow the theme, and a page
+// printed from dark mode is light.
+async function themeChecks(browser, file) {
+  const { ctx, page, errors } = await open(browser, file, { width: 1400, height: 900 });
+  const scheme = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
+  const links = (root) => page.evaluate((sel) => {
+    const parts = (c) => c.match(/[\d.]+/g).map(Number);
+    const lum = (c) => { const [r, g, b] = parts(c).slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const behind = (el) => {
+      for (let e = el; e; e = e.parentElement) {
+        const c = getComputedStyle(e).backgroundColor, p = parts(c);
+        if (p.length < 4 || p[3] === 1) return c;
+      }
+      return 'rgb(255, 255, 255)';
+    };
+    return [...document.querySelectorAll(sel)].flatMap((r) => [...r.querySelectorAll('a[href], .link-btn')])
+      .filter((el) => el.textContent.trim() && el.checkVisibility())
+      .map((el) => {
+        const color = getComputedStyle(el).color, bg = behind(el), [hi, lo] = [lum(color), lum(bg)].sort((a, b) => b - a);
+        return { text: el.textContent.trim().slice(0, 40), color, bg, ratio: Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100 };
+      });
+  }, root);
+  const cardLinks = file === 'Planner_US.html' ? 2 : 0; // Canada's card has no link today
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((t) => { if ((document.documentElement.dataset.theme || 'light') !== t) document.getElementById('themeToggleBtn').click(); }, theme);
+    ok(`12. ${theme}: the browser's own controls are ${theme}`, (await scheme()) === theme, await scheme());
+    await page.evaluate(() => { document.getElementById('methodologyCard').open = false; });
+    const opening = await links('body');
+    ok(`12. ${theme}: the opening page's links, 4.5:1 or more (${opening.length})`, opening.length > 0 && opening.every((l) => l.ratio >= 4.5), opening.filter((l) => l.ratio < 4.5));
+    await page.evaluate(() => { document.getElementById('methodologyCard').open = true; });
+    const card = await links('#methodologyCard');
+    ok(`12. ${theme}: the open Methodology card's links, 4.5:1 or more (${card.length})`, card.length >= cardLinks && card.every((l) => l.ratio >= 4.5), card);
+  }
+  await page.evaluate(() => { window.print = () => {}; document.getElementById('printReportBtn').click(); });
+  await page.emulateMedia({ media: 'print' });
+  ok('12. printed from dark mode: the page is light', (await scheme()) === 'light', await scheme());
+  const heads = await page.evaluate(() => [...new Set([...document.querySelectorAll('#printReport th')].map((el) => getComputedStyle(el).color + ' ' + getComputedStyle(el).position))]);
+  ok('12. printed from dark mode: the tables\' headings are black and stay above their rows', JSON.stringify(heads) === '["rgb(0, 0, 0) static"]', heads);
+  ok(`no page errors (${file}, themes)`, errors.length === 0, errors);
+  await ctx.close();
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -353,6 +397,7 @@ async function phoneChecks(browser, file) {
       console.log(`\n== ${file} ==`);
       await desktopChecks(browser, file);
       await phoneChecks(browser, file);
+      await themeChecks(browser, file);
     }
   } finally {
     await browser.close();

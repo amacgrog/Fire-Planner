@@ -1673,6 +1673,12 @@ it is never taken for the green "later" line. Text is 4.5:1 or more on its card,
 - Colours are the variables at the top of `styles.css`, light and dark. `--btn` / `--btn-fg` are for solid buttons and chosen options,
   `--blue` (a teal; the name is old) for links, `--plan` for the plan's line, `--green` / `--amber` / `--red` only for a result's status. A canvas reads the matching
   functions in `src/shared/ui/charts/chart-colors.js`; change both together.
+- Links and native controls: the base rule `a{color:var(--blue)}` colours a link nothing else colours (the browser's blue is 1.8:1 on
+  the dark card); it is an element rule, so any class wins. Each `:root` block sets `color-scheme`, which gives unticked checkboxes,
+  open select lists and scrollbars the theme's look. The help takes both `:root` blocks from this stylesheet, so its controls follow too.
+  `@media print` sets it back to light, so the planners' report prints on white from dark mode (its `th` is black
+  and not sticky for the same reason). The report's chart is a picture of the canvas, so from dark mode it has the dark theme's pale lines.
+  `test_result_cards.js` (12) measures the links and the report's headings.
 - Type: Besley for the name, card headings and the headline figures, Libre Franklin for the rest. The files are in
   `src/shared/styles/fonts/` and `scripts/build.js` inlines them (`inlineFonts`), so the built file still loads nothing. A canvas drawn
   before they decode has the fallback font: `wireWebFonts` (`src/shared/ui/layout/web-fonts.js`) renders once more when they are ready.

@@ -121,7 +121,10 @@ keep separate data; use scenario export and import to move a plan between copies
   with guardrails or spending changes by age). Running out at the last age of the plan reads "runs out during the plan's last year". The pinned plan status bar shows the verdict too. A loan or card balance still
   owed at the end of the plan makes the word Tight at best, and the sentence names it ("But $2.4K (today's dollars) of debt is
   still owed at age 100"); the moves card then says to raise its payment, since no move tested there clears a debt. A card
-  with a 0% minimum, a $0 floor and no payment is read as a 1% minimum.
+  with a 0% minimum, a $0 floor and no payment is read as a 1% minimum. When the money runs out while somebody still works, the sentence
+  says so. When the word is Short but most past starting years lasted, the history line says those runs use real market returns, not
+  the one you entered. When you pay into retirement accounts and draw on them in the same years, because pay doesn't cover both, a line
+  gives the ages and, in the US, the early-withdrawal penalties it costs.
 - Headline tiles: assets at retirement, the FIRE number (the nest egg for your retirement) at an adjustable withdrawal rate, and how long the
   portfolio lasts, three in a row on a wide screen, with colour only on a figure that carries a status (green when the money
   lasts, red when it runs out). On a wide screen the plan status bar appears, pinned over the results, once the verdict card
@@ -231,7 +234,7 @@ keep separate data; use scenario export and import to move a plan between copies
   list one field at a time; "Next →" confirms the field and moves on.
 - Results wait for a pause in the input: a dragged slider redraws once it is still for 150 ms, a typed number 400 ms
   after the last keystroke (at once on Enter, Tab or releasing the slider), so typing 120000 does not redraw per digit.
-- Light and dark mode, a mobile layout (the dashboard, with an "Edit inputs" button that opens the section grid and an "Explore" button beside it that opens the goals, the tools and the other result cards), no Chrome password/card bar over the keyboard on Android, and keyboard and screen-reader support.
+- Light and dark mode (the browser's own checkboxes, menus and scrollbars follow it; a report printed from dark mode is still on white), a mobile layout (the dashboard, with an "Edit inputs" button that opens the section grid and an "Explore" button beside it that opens the goals, the tools and the other result cards), no Chrome password/card bar over the keyboard on Android, and keyboard and screen-reader support.
 - Help (US V303 / Canada V147): one offline file, `Help.html`, beside the planners, opened from the top bar, from each input
   section and from the landing page. It explains every feature and input, has a page for each strategy with the planner's own example, a
   glossary, every formula with worked examples (Canada's own section since V162: the RRSP meltdown, pension splitting, CPP and OAS
