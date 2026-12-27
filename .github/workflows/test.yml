@@ -10,7 +10,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  golden-tests:
+  # Builds dist/ once and runs the structural guards; every test job below runs against this build.
+  build:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -23,17 +24,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Playwright's Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Build and structural guards
+        run: node tests/npm_test.js --group build,guards
 
-      - name: Build and run all tests
-        run: npm test
-
-      # The Playwright UI scripts at the repo root (test_*.js), against the dist/ npm test just built.
-      - name: UI scripts
-        run: node tests/ui_scripts.js
-
-      # The exact files the tests ran against: downloadable from any PR or main run, and what the deploy job publishes.
+      # The exact files the tests run against: downloadable from any PR or main run, and what the deploy job publishes.
       - uses: actions/upload-artifact@v4
         with:
           name: fire-planner-dist
@@ -41,8 +35,66 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # The rest of `npm test` and the root UI scripts, in parallel jobs. tests/ci_shards.js (a guard) reads the `run:` lines here and
+  # fails when a group of tests/npm_test.js, or a shard, is missing.
+  tests:
+    needs: build
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Vitest 1
+            run: npx vitest run --shard=1/2
+          - name: Vitest 2
+            run: npx vitest run --shard=2/2
+          - name: Checks 1
+            run: node tests/npm_test.js --group checks --shard 1/2
+            browser: true
+          - name: Checks 2
+            run: node tests/npm_test.js --group checks --shard 2/2
+            browser: true
+          - name: UI snapshot US
+            run: node tests/snapshot_ui.js --only US
+            browser: true
+          - name: UI snapshot Canada
+            run: node tests/snapshot_ui.js --only Canada
+            browser: true
+          - name: UI scripts 1
+            run: node tests/ui_scripts.js --shard 1/3
+            browser: true
+          - name: UI scripts 2
+            run: node tests/ui_scripts.js --shard 2/3
+            browser: true
+          - name: UI scripts 3
+            run: node tests/ui_scripts.js --shard 3/3
+            browser: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright's Chromium
+        if: matrix.browser
+        run: npx playwright install --with-deps chromium
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: fire-planner-dist
+          path: dist
+
+      - name: Run
+        run: ${{ matrix.run }}
+
   deploy:
-    needs: golden-tests
+    needs: tests
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

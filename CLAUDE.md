@@ -52,10 +52,10 @@ read the topic file before touching its area.
 - Node: Vitest 5 needs Node 22.12 or newer (CI's `node-version: 22` resolves to the latest 22.x).
 - `npm test` — `tests/npm_test.js`: builds `dist/` first, then runs the generator checks (`gen-*-rules.js --check`),
   the module-map check (`module-map.js --check --require-purpose`), the build and tool tests and
-  the structural guards (`assemble_html` through `src_paths`), then `vitest run` alone, then
+  the structural guards (`assemble_html` through `ci_shards`), then `vitest run` alone, then
   `tests/golden.js` and the rest of the checks, then `tests/snapshot_ui.js` alone (requires `playwright`; `npm install` first if
   `node_modules` isn't present). Must stay exact-to-the-cent. The steps of a group run several at a time (`--jobs N`, default
-  half the CPUs, at most 4; `node tests/npm_test.js --jobs 1` runs them one at a time), and a failed group stops the run. A new
+  half the CPUs, at most 4; `node tests/npm_test.js --jobs 1` runs them one at a time; `--group name[,name]` runs only the named groups, `--shard i/n` one part of a pool group), and a failed group stops the run. A new
   check goes in its group's list in `tests/npm_test.js`, not in `package.json` ([test-inventory.md](docs/architecture/test-inventory.md)).
 - `npm run test:unit` — all Vitest unit tests (`vitest run`, both planners, about 2½ minutes (the US project about 150 s); the slowest files (plan-search, order-lever, engine-ratchet, gains-capped, bracket-search, ...) take 10-50 s each). `npm run test:unit:us` and
   `npm run test:unit:canada` run one project (`vitest run --project us|canada`); `npm run test:unit:watch` is
@@ -72,8 +72,8 @@ read the topic file before touching its area.
   the bundled output, so tests must never regex-match source text in `dist/*.html`; read
   `src/` instead, as `tests/unit/helpers/historical-parity.js` (used by `tests/unit/us/historical-parity.test.js`) does.
 - `npm run test:ui` — builds, then runs every root `test_*.js` Playwright UI script (`tests/ui_scripts.js`, about 2½ minutes;
-  `node tests/ui_scripts.js test_foo.js test_bar.js` runs some, `--jobs N` sets the parallelism, default 2). Not part of `npm test`.
-- `node test_foo.js` — run one Playwright UI script (repo root, committed; in CI through `npm run test:ui`). Add/extend one
+  `node tests/ui_scripts.js test_foo.js test_bar.js` runs some, `--jobs N` sets the parallelism, default 2, and `--shard i/n` runs one part). Not part of `npm test`.
+- `node test_foo.js` — run one Playwright UI script (repo root, committed; CI runs them all through `tests/ui_scripts.js`). Add/extend one
   of these when you add a UI feature: a new root `test_*.js` is picked up by the runner by its name, so it must pass and exit 1
   on a failure, and it should earn its run time (no fixed waits a locator wait could replace; a hidden element makes a Playwright
   action wait its full 30 s timeout). Single-script runs (`node tests/x.js`, `node test_foo.js`) read whatever
@@ -87,7 +87,7 @@ read the topic file before touching its area.
   in Playwright and watch `page.on('pageerror')`.
 - There is no lint step. The only build step is the esbuild bundle; the delivered file
   is still a single self-contained HTML file that needs no server.
-- CI: `.github/workflows/test.yml` runs `npm test` (which builds first), then the root UI scripts (`node tests/ui_scripts.js`), on every push/PR to `main` and uploads the built `dist/` as the `fire-planner-dist` artifact (14 days; download it from any run to open the exact files the tests ran against). On pushes to `main` the `deploy` job publishes that same artifact to GitHub Pages (https://amacgrog.github.io/Fire-Planner/) instead of rebuilding; the repository's Settings > Pages > Source must be "GitHub Actions" (restored 2026-11-04 when the repository went public; removed 2026-10-22 while it was private). A failed deploy is redone by running the whole workflow on `main` by hand (Actions > Tests > Run workflow, `workflow_dispatch`); re-running only the deploy job always fails, since it uploads a second `github-pages` artifact to the same run.
+- CI: `.github/workflows/test.yml` runs everything in `npm test` and the root UI scripts on every push/PR to `main`, split into parallel jobs: `build` (the build and the guards) uploads the built `dist/` as the `fire-planner-dist` artifact (14 days; download it from any run to open the exact files the tests ran against, even from a run whose tests failed), then nine `tests` jobs run against it (Vitest 1-2, Checks 1-2, UI snapshot US / Canada, UI scripts 1-3). `tests/ci_shards.js` fails when a group or shard is missing from the workflow. To repeat one job: its `run:` line, after `npm run build`. On pushes to `main` the `deploy` job publishes that same artifact to GitHub Pages (https://amacgrog.github.io/Fire-Planner/) instead of rebuilding; the repository's Settings > Pages > Source must be "GitHub Actions" (restored 2026-11-04 when the repository went public; removed 2026-10-22 while it was private). A failed deploy is redone by running the whole workflow on `main` by hand (Actions > Tests > Run workflow, `workflow_dispatch`); re-running only the deploy job always fails, since it uploads a second `github-pages` artifact to the same run.
 
 ## Invariants that cause silent bugs
 

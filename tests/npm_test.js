@@ -1,8 +1,10 @@
 // `npm test`: builds dist/, then runs every check in GROUPS, group after group; a failed group stops the run (as the old
 // `&&` chain stopped at its first failure), after every step of that group has finished and printed.
-//   node tests/npm_test.js [--jobs N] [--list]
+//   node tests/npm_test.js [--jobs N] [--group name[,name]] [--shard i/n] [--list]
+// CI runs the groups in parallel jobs (.github/workflows/test.yml): `--group` runs only the named groups, and `--shard i/n` one
+// part of a pool group (tests/helpers/shard.js). tests/ci_shards.js checks that the workflow covers every group and shard.
 // The steps of a pool group run N at a time (default half the logical CPUs, at most 4; `--jobs 1` runs one at a time, in the
-// listed order; with N > 1 the LONG_FIRST steps start first), each in its own Node process, and print their whole output when they finish, so two steps' lines never
+// listed order; with N > 1 the longest steps start first, so the group does not wait on one that began last), each in its own Node process, and print their whole output when they finish, so two steps' lines never
 // interleave. An `alone` group runs its one step with nothing beside it: Vitest keeps every core busy with its own forks, and
 // snapshot_ui.js runs 8 pages of its own and waits on wall-clock timers. The Playwright guards that spread their households over
 // several pages (tests/helpers/page-pool.js) get FIRE_TEST_WORKERS = 2 when the pool runs more than one step, so the browsers
@@ -11,6 +13,7 @@
 const { spawn } = require('child_process');
 const os = require('os');
 const path = require('path');
+const { parseShard, shardOf } = require('./helpers/shard');
 
 const ROOT = path.resolve(__dirname, '..');
 const VITEST = path.join(ROOT, 'node_modules', 'vitest', 'vitest.mjs');
@@ -29,7 +32,7 @@ const GROUPS = [
         'assemble_html', 'build_output', 'closure_analyzer', 'planner_path', 'closure_names', 'country_contract', 'state_modules',
         'marker_source', 'extraction_plan', 'extract_units', 'compare_builds', 'regroup_modules', 'core_purity', 'core_import',
         'ui_cycles', 'engine_purity', 'state_writes', 'state_writes_runner', 'estimate_sites', 'refill_taxable', 'normalize_state_sites', 'no_bare_imports', 'no_markers', 'doc_paths', 'main_entry', 'module_map',
-        'module_names', 'src_paths',
+        'module_names', 'src_paths', 'ci_shards',
       ].map((t) => node(`tests/${t}.js`)),
     ],
   },
@@ -52,70 +55,89 @@ const GROUPS = [
   { name: 'snapshot_ui', alone: true, steps: [node('tests/snapshot_ui.js')] },
 ];
 
-const args = process.argv.slice(2);
-const cpus = typeof os.availableParallelism === 'function' ? os.availableParallelism() : os.cpus().length;
-let jobs = Math.max(1, Math.min(4, Math.floor(cpus / 2)));
-for (let i = 0; i < args.length; i++) {
-  if (args[i] === '--jobs') jobs = Math.max(1, Number(args[++i]) || 1);
-  else if (args[i] === '--list') {
-    GROUPS.forEach((g) => console.log(`${g.name}${g.alone ? ' (alone)' : ''}:\n` + g.steps.map((s) => '  ' + s.name).join('\n')));
-    process.exit(0);
-  } else {
-    console.error('npm_test: unknown argument ' + args[i] + ' (--jobs N, --list)');
-    process.exit(1);
-  }
-}
+// Seconds of the longest steps on a CI runner (2026-12-27; every other step is under 35 s), to order a pool and balance its shards.
+const SECS = {
+  'tests/bracket_search.js': 237, 'tests/conversion_sizing.js': 108, 'tests/legacy_state.js': 105, 'tests/survivor_symmetry.js': 90,
+  'tests/deductions.js': 32, 'tests/dividend_income.js': 31, 'tests/snapshot.js': 31, 'tests/cliff_plan.js': 28,
+  'tests/child_dependents.js': 26, 'tests/golden.js': 23, 'tests/medicare_enrollment.js': 23,
+};
+const secsOf = (step) => SECS[step.name] || 7;
 
-function runOne(step, env) {
-  return new Promise((resolve) => {
-    const t0 = Date.now();
-    const child = spawn(process.execPath, step.argv, { cwd: ROOT, env });
-    let out = '';
-    child.stdout.on('data', (d) => (out += d));
-    child.stderr.on('data', (d) => (out += d));
-    child.on('error', (e) => (out += String(e)));
-    child.on('close', (code, signal) => {
-      const r = { name: step.name, code: code === null ? 1 : code, signal, secs: (Date.now() - t0) / 1000 };
-      process.stdout.write(`\n${r.code === 0 ? 'ok  ' : 'FAIL'} ${step.name} (${r.secs.toFixed(1)}s)${signal ? ' ' + signal : ''}\n`);
-      if (out.trim()) process.stdout.write(out.replace(/\s+$/, '').replace(/^/gm, '    | ') + '\n');
-      resolve(r);
-    });
-  });
-}
+module.exports = { GROUPS, secsOf };
 
-// The longest steps of a pool start first when it runs more than one at a time, so the group does not wait on one that began
-// last (about a minute or more each on a 2026 laptop). Order only: every step still runs.
-const LONG_FIRST = ['tests/bracket_search.js', 'tests/conversion_sizing.js', 'tests/survivor_symmetry.js', 'tests/legacy_state.js', 'tests/cliff_plan.js', 'tests/snapshot.js'];
+if (require.main === module) main();
 
-async function runGroup(group) {
-  const n = group.alone ? 1 : Math.min(jobs, group.steps.length);
-  const env = { ...process.env };
-  if (n > 1 && !env.FIRE_TEST_WORKERS) env.FIRE_TEST_WORKERS = '2';
-  const rank = (s) => (LONG_FIRST.includes(s.name) ? LONG_FIRST.indexOf(s.name) : LONG_FIRST.length);
-  const steps = n > 1 ? [...group.steps].sort((a, b) => rank(a) - rank(b)) : group.steps;
-  const results = [];
-  let next = 0;
-  const worker = async () => {
-    while (next < steps.length) results.push(await runOne(steps[next++], env));
-  };
-  await Promise.all(Array.from({ length: n }, worker));
-  return results;
-}
-
-(async () => {
-  const t0 = Date.now();
-  const all = [];
-  for (const group of GROUPS) {
-    const g0 = Date.now();
-    const results = await runGroup(group);
-    all.push(...results);
-    const failed = results.filter((r) => r.code !== 0);
-    console.log(`\n== ${group.name}: ${results.length - failed.length} of ${results.length} passed in ${((Date.now() - g0) / 1000).toFixed(1)}s`);
-    if (failed.length) {
-      console.log(`\nnpm_test: FAILED in group ${group.name}: ${failed.map((r) => r.name).join(', ')} (later groups not run)`);
+function main() {
+  const args = process.argv.slice(2);
+  const cpus = typeof os.availableParallelism === 'function' ? os.availableParallelism() : os.cpus().length;
+  let jobs = Math.max(1, Math.min(4, Math.floor(cpus / 2)));
+  let only = null, shard = null;
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--jobs') jobs = Math.max(1, Number(args[++i]) || 1);
+    else if (args[i] === '--group') only = (args[++i] || '').split(',');
+    else if (args[i] === '--shard') shard = parseShard(args[++i]);
+    else if (args[i] === '--list') {
+      GROUPS.forEach((g) => console.log(`${g.name}${g.alone ? ' (alone)' : ''}:\n` + g.steps.map((s) => '  ' + s.name).join('\n')));
+      process.exit(0);
+    } else {
+      console.error('npm_test: unknown argument ' + args[i] + ' (--jobs N, --group name[,name], --shard i/n, --list)');
       process.exit(1);
     }
   }
-  const slow = [...all].sort((a, b) => b.secs - a.secs).slice(0, 5).map((r) => `${r.name} ${r.secs.toFixed(0)}s`);
-  console.log(`\nnpm_test: all ${all.length} steps passed in ${((Date.now() - t0) / 1000).toFixed(1)}s (${jobs} jobs; slowest: ${slow.join(', ')})`);
-})();
+  const unknown = (only || []).filter((n) => !GROUPS.some((g) => g.name === n));
+  if (unknown.length) throw new Error('npm_test: no such group: ' + unknown.join(', '));
+  let groups = only ? GROUPS.filter((g) => only.includes(g.name)) : GROUPS;
+  if (shard) {
+    if (groups.length !== 1 || groups[0].alone) throw new Error('npm_test: --shard needs --group with one pool group');
+    groups = [{ ...groups[0], steps: shardOf(groups[0].steps, shard, secsOf) }];
+  }
+
+  function runOne(step, env) {
+    return new Promise((resolve) => {
+      const t0 = Date.now();
+      const child = spawn(process.execPath, step.argv, { cwd: ROOT, env });
+      let out = '';
+      child.stdout.on('data', (d) => (out += d));
+      child.stderr.on('data', (d) => (out += d));
+      child.on('error', (e) => (out += String(e)));
+      child.on('close', (code, signal) => {
+        const r = { name: step.name, code: code === null ? 1 : code, signal, secs: (Date.now() - t0) / 1000 };
+        process.stdout.write(`\n${r.code === 0 ? 'ok  ' : 'FAIL'} ${step.name} (${r.secs.toFixed(1)}s)${signal ? ' ' + signal : ''}\n`);
+        if (out.trim()) process.stdout.write(out.replace(/\s+$/, '').replace(/^/gm, '    | ') + '\n');
+        resolve(r);
+      });
+    });
+  }
+
+  async function runGroup(group) {
+    const n = group.alone ? 1 : Math.min(jobs, group.steps.length);
+    const env = { ...process.env };
+    if (n > 1 && !env.FIRE_TEST_WORKERS) env.FIRE_TEST_WORKERS = '2';
+    const steps = n > 1 ? [...group.steps].sort((a, b) => secsOf(b) - secsOf(a)) : group.steps;
+    const results = [];
+    let next = 0;
+    const worker = async () => {
+      while (next < steps.length) results.push(await runOne(steps[next++], env));
+    };
+    await Promise.all(Array.from({ length: n }, worker));
+    return results;
+  }
+
+  (async () => {
+    const t0 = Date.now();
+    const all = [];
+    for (const group of groups) {
+      const g0 = Date.now();
+      const results = await runGroup(group);
+      all.push(...results);
+      const failed = results.filter((r) => r.code !== 0);
+      console.log(`\n== ${group.name}: ${results.length - failed.length} of ${results.length} passed in ${((Date.now() - g0) / 1000).toFixed(1)}s`);
+      if (failed.length) {
+        console.log(`\nnpm_test: FAILED in group ${group.name}: ${failed.map((r) => r.name).join(', ')} (later groups not run)`);
+        process.exit(1);
+      }
+    }
+    const slow = [...all].sort((a, b) => b.secs - a.secs).slice(0, 5).map((r) => `${r.name} ${r.secs.toFixed(0)}s`);
+    console.log(`\nnpm_test: all ${all.length} steps passed in ${((Date.now() - t0) / 1000).toFixed(1)}s (${jobs} jobs; slowest: ${slow.join(', ')})`);
+  })();
+}

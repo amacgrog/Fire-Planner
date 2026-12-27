@@ -92,9 +92,24 @@ async function run(browser, planner, isUS, low = false, province = null, high = 
       }
     // 7M: a province with property-tax programs (the household owns and pays 3,000 a year).
     if (province) fields.push(['province', province], ['propertyTax', 3000]);
-    for (const [id, v] of translateFieldList(fields, isUS)) await set(id, v);
+    // A typed field writes the state on `input` and its render waits for a pause, so the page plans once for a run of them, not
+    // twice per field. A checkbox or a select writes the state on `change` only, and any render before that puts its old value
+    // back: both events at once, in the list's order.
+    await page.evaluate((list) => {
+      for (const [id, v] of list) {
+        const e = document.getElementById(id);
+        if (e.type === 'checkbox') e.checked = v;
+        else e.value = v;
+        e.dispatchEvent(new Event('input', { bubbles: true }));
+        if (e.type === 'checkbox' || e.tagName === 'SELECT') e.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      for (const [id] of list) document.getElementById(id).dispatchEvent(new Event('change', { bubbles: true }));
+    }, translateFieldList(fields, isUS));
     await page.click('#pensionBothBtn');
     await set('survivorPartner', deceased);
+    // Without the death the two runs are the same household, and the comparison below checks nothing.
+    const died = await page.evaluate(() => { const { survivorEnabled, survivorPartner, survivorDeathAge } = window.__test_getState(); return { survivorEnabled, survivorPartner, survivorDeathAge }; });
+    assert.deepStrictEqual(died, { survivorEnabled: true, survivorPartner: deceased, survivorDeathAge: 75 }, `${planner}: the household's survivor inputs did not take`);
     // A household income stream (it lives in Partner A's slot in the engines).
     if (!low) {
       await page.evaluate(() => document.querySelectorAll('details.group').forEach((d) => (d.open = true)));
