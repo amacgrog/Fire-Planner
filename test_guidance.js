@@ -51,6 +51,11 @@ async function run(browser, file) {
     return [...g.fields, ...g.critical];
   };
 
+  // The setup record is not in the memo key: answering an item measures nothing again.
+  const keys = await page.evaluate(() => [{}, { setupRecord: { open: ['spending'], skipped: [], typical: [] } }].map((patch) => window.__test_impactKey(patch)));
+  assert(keys[0].length > 1000, file + ': the memo key holds the inputs');
+  assert.strictEqual(keys[1], keys[0], file + ': the memo key leaves the setup record out');
+
   // first run
   let g = await guidance(page);
   assert.deepStrictEqual(g.goals, [], file + ': no goals on a fresh page');

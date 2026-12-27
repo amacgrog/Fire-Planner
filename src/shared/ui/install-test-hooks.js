@@ -15,7 +15,7 @@ import { renderUnusualAssumptions } from './results/unusual-warnings.js';
 import { stateContextFor } from './results/state-context.js';
 import { flushLightRender, flushRender } from './results/render-scheduler.js';
 import { flushVerdictHistRate, lastVerdict } from './results/plan-verdict.js';
-import { guidanceSnapshot, runGuidanceJobToEnd } from './results/guidance.js';
+import { guidanceSnapshot, impactKey, runGuidanceJobToEnd } from './results/guidance.js';
 import { evaluateMoves, guidanceAnswersSnapshot, runGuidanceAnswersToEnd } from './results/guidance-answers.js';
 import { impactBounds, impactKind, isPartnerBId } from '../core/inputs/guidance-scope.js';
 import { assignScenarioHistory, assignScenarioSnapshot, scenarioSnapshot } from './plans/market-scenario-snapshot.js';
@@ -210,6 +210,8 @@ import { lastCashFlow } from './charts/cash-flow-chart.js';
     // Runs a pending historical backtest of the verdict now (its 500 ms pause skipped): the word, the line, the bar and the tile.
     window.__test_flushVerdictHist = flushVerdictHistRate;
     window.__test_guidance = () => guidanceSnapshot();
+    // The memo key of the measuring jobs, for the plan with `patch` over it.
+    window.__test_impactKey = (patch) => impactKey({ ...state, ...patch });
     // Runs both background jobs to their end: the guidance list's figures, then the goal answers and moves.
     window.__test_flushGuidance = () => {
       runGuidanceJobToEnd();
