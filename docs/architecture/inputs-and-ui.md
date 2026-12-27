@@ -410,7 +410,7 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   release, a second finger or a page scroll (the document's `scroll` event once the finger has moved up or down, as the page also shifts by itself: Chrome sends no `touchcancel` for a passive touch that
   turns into a scroll). Mouse events within a second of a touch are a tap's leftovers and are dropped.
   `placeTouchReadout(tip, box)` puts it at the chart's edge away from the finger, wrapped to the room beside the touched bar, never
-  over it. `#cashFlowMark` outlines the touched bar, no taller than it (`lastCashFlow.barSpan(i)`), without a redraw. The Sankey keeps its own tap behavior.
+  over it. The mouse's tooltip sits `MOUSE_GAP` px from it, so the neighboring bars show. `#cashFlowMark` outlines the bar under the finger or the mouse, no taller than it (`lastCashFlow.barSpan(i)`), without a redraw. The Sankey keeps its own tap behavior.
 - **The Cash flow view** (`chartView === 'cashflow'`): a yearly stacked-bar chart of money in and money out, drawn by
   `renderCashFlowChart(rows)` in `src/shared/ui/charts/cash-flow-chart.js` (`wireCashFlowControls()` wires the Style row and
   `initCashFlowHover()` the tooltip, both called from start-up). The bars come from `cashFlowParts(row, prevInvestable)`

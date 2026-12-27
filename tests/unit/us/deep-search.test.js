@@ -152,7 +152,7 @@ it('an applied plan in use: polished from it, the gain against it; made for anot
   c.expect(other.measure).toStrictEqual(r.measure);
 });
 
-// Seed 300024 with guardrails (300028 until V287, 300004 until the state corrections of V310): with the rule switched off the search offers another plan, one that spends less over life.
+// Seed 300024 with guardrails (300028 until V287, 300004 until the state corrections of V311): with the rule switched off the search offers another plan, one that spends less over life.
 it('guardrails: a plan that wins by spending less is refused', async () => {
   const { deep, optimize, checkOffered } = await setup(seed(300024, { guardrailsEnabled: true }));
   await checkOffered(await deep(), await optimize());

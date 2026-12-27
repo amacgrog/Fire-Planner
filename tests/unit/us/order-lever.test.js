@@ -395,7 +395,7 @@ it('B0.11.9: TX at 100 with sizing on, toggle on keeps the toggle-off sized plan
 // nor any GAP_CASES household (75 and 100, both modes and timings) has the case any more. Sweeping the RI grid rows (both modes,
 // timing mid then end, the bond reserve held then built), the first that did was a single person at 58 (default withdrawals,
 // SEPP, RI, timing end, the bond reserve held). Re-found for V293 (the engine fixes of 2026-12-25 and RI's 2026 limits) on the same
-// RI rows: the single person at 66 (60k, no elections). Re-found after RI's 2027 amounts (V310) on the same rows (default mode, timing end, held;
+// RI rows: the single person at 66 (60k, no elections). Re-found after RI's 2027 amounts (V311) on the same rows (default mode, timing end, held;
 // 315 of the 384 with conversions on were planned): the single person at 52 with SEPP is the only one, and it is the case as S3 first had it: the
 // second pass's plan ends at toggle off's own value.
 it('B0.11.9: a kept toggle-on plan with no orders but its own guard intents is checked after sizing (single 52, RI, held)', async () => {

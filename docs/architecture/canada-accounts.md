@@ -43,7 +43,7 @@ Related: [canada-tax.md](canada-tax.md), [engine.md](engine.md), [us-accounts.md
 ## Locked-in accounts (V159, `src/canada/core/accounts/locked-in.js`)
 
 - **Inputs:** `lockedA/B`, `lockedStartAgeA/B` (50 to 71), `lockedUnlockPctA/B` (0 to 50), `lockedLawA/B` (the pension law, a row of `LIF_LAWS`).
-- **`LIF_LAWS` (V164).** One row per law: the yearly maximum (`bond`, `six`, `factors`, `quebec`, `none`), whether last year's return can be drawn when it is more
+- **`LIF_LAWS` (V165).** One row per law: the yearly maximum (`bond`, `six`, `factors`, `quebec`, `none`), whether last year's return can be drawn when it is more
   (`earned`; `run.earnedA/B`, set by `growLocked` on the balance before the year's draws), the age from which all is free, the one-time unlocking and the small balance.
   `lawMaxShare` and `smallBalance` read a row. A death moves the balance with its law, unless the survivor has a locked balance of their own.
 - **Not in the pool.** The run object `locked` holds each partner's own balance, because each has its own yearly cap; it is null without any, and the year loop then runs the

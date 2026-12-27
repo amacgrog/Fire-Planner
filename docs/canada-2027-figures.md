@@ -1,6 +1,6 @@
 # Canada: the 2027 figures
 
-Compiled 2026-12-26. **In the planner since Canada V164** (2026-12-26): sections 1, 5 and 6, with the pages of section 4 that the owner's Chrome could open. What is left is in
+Compiled 2026-12-26. **In the planner since Canada V165** (2026-12-26): sections 1, 5 and 6, with the pages of section 4 that the owner's Chrome could open. What is left is in
 [canada-figures-to-check.md](canada-figures-to-check.md).
 
 Status words: **read** = on the official page or document; **partly** = the rule or part of the figure was read, the rest is worked out or comes from a search
@@ -59,9 +59,9 @@ summary, as the row says; **not out** = not published on 2026-12-26; **not opene
 
 ## 5. What the planner had wrong for 2026
 
-Found on the way and corrected in V164. The numbers are those of [canada-figures-to-check.md](canada-figures-to-check.md).
+Found on the way and corrected in V165. The numbers are those of [canada-figures-to-check.md](canada-figures-to-check.md).
 
-| # | Item | Planner before V164 | Official |
+| # | Item | Planner before V165 | Official |
 |---|---|---|---|
 | 6 | Quebec family allowance above the threshold | One line down to 107,000 for any family size | 4% of income over the threshold, on the family's total. A couple with two children at 107,000 gets 4,272, not 2,442; with three, 7,340, not 3,663 |
 | 1 | QPP survivor's pension maximum, a month | 803.54 under 65, 904.59 from 65 | Under 45 without children 719.50; 45 to 64 1,173.58; from 65 881.48 |
