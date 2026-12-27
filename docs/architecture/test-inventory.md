@@ -102,7 +102,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   sweep, the unusual-assumption impacts, `us.planEndValue` (the after-tax end value on one historical path), the flat-bracket card, in both display modes; it throws if the state changed)
   and `__test_replaceState` (replace the state as load / undo / reset do, without `render()`) are installed by
   `src/shared/ui/install-test-hooks.js`; each country installer registers its part with `assignCountryAnalysis`.
-- `tests/npm_test.js [--jobs N] [--list]` — `npm test` itself (2026-12-04; it replaced the `&&` chain in `package.json`, same 88
+- `tests/npm_test.js [--jobs N] [--group name[,name]] [--shard i/n] [--list]` — `npm test` itself (2026-12-04; it replaced the `&&` chain in `package.json`, same 88
   steps in the same order): the build, then five groups one after another, and a failed group stops the run once all of its steps
   have finished: `build`, `guards` (the generator checks, the module-map check and the structural guards, `assemble_html` through
   `src_paths`), `vitest` (alone: it keeps every core busy), `checks` (`golden` through `help_page`) and `snapshot_ui` (alone: 8 pages
@@ -113,6 +113,12 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   on several browser processes at once (one Chromium per worker, so the pages cannot share a renderer), a chunk per `page.evaluate`,
   and returns the results in item order; `workerCount()` reads `--workers N`, else `FIRE_TEST_WORKERS`, else half the logical CPUs,
   at most 4. Used by `bracket_search.js` and `conversion_sizing.js`.
+- CI's parallel jobs (2026-12-27; one serial job took 25-44 minutes): `.github/workflows/test.yml` builds once (with the guards), then
+  runs the other groups and the root UI scripts in nine jobs against that build. `--group` / `--shard i/n` (`tests/npm_test.js`) and
+  `--shard i/n` (`tests/ui_scripts.js`) pick a job's part through `tests/helpers/shard.js`, which balances by the seconds in each
+  runner's `SECS` table: a new step or script needs no entry, and a stale figure costs balance, never coverage. Vitest uses its own
+  `--shard`. `tests/ci_shards.js` (a guard) checks that the workflow's `run:` lines cover every group and shard and that the
+  shards are a partition; a new group in `GROUPS` needs a job in the workflow.
 - `tests/golden.js` — hand-verified year-by-year drawdown/compounding math
   checks, run via `npm test` along with the other `tests/*.js` files listed in
   `tests/npm_test.js` (all wired into CI). `tests/unit/us/tax-brackets.test.js` and
@@ -1161,7 +1167,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `test_*.js` (repo root, committed) — Playwright scripts covering UI/feature behavior (20: the wizard, children, the
   add-as-you-go lists, income streams, one-time income, inherited accounts, self-employment, the plan optimizer card, the input rail and the phone's screens, info bubbles, ...). `tests/ui_scripts.js` runs every root `test_*.js` (found by name, two
   at a time; a script that asserts a wall-clock limit would go in the `SERIAL` set and run alone afterwards, none does now) and fails if any fails: `npm run
-  test:ui` (builds first, about 2½ minutes), its own CI step after `npm test`. Run one with `node test_foo.js`. The runner preloads
+  test:ui` (builds first, about 2½ minutes); CI splits it over three jobs. Run one with `node test_foo.js`. The runner preloads
   `tests/helpers/hold-guidance.js` (`node -r`) into every script but its `HOLD_OFF` ones (`test_guidance.js`,
   `test_guidance_answers.js`, whose checks are about the jobs themselves): it wraps Playwright's `launch` so every context the
   script opens sets `globalThis.__testHoldGuidance = true` before the page runs, and the two guidance jobs wait for the script's
