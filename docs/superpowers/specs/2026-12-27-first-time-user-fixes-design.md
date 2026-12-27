@@ -1,6 +1,6 @@
 # First-time user fixes: early bonds, results wording, trust, landing page
 
-Status: draft for the owner's approval. Written against `main` at `6dd9c334` (#227, US V312, Canada V166).
+Status: approved by the owner on 2026-12-27, with the recommended answer to each of the three "Owner decides" points. Written against `main` at `6dd9c334` (#227, US V312, Canada V166).
 
 "Owner decides" marks a call only the owner can make; each has a recommendation. Everything measured here used invented households.
 
