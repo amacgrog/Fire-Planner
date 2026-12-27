@@ -5,7 +5,7 @@ import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 525;
+const NEW_COUNT = 531;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -129,6 +129,25 @@ it('held and still working: the reserve grows by no more than the bond return, f
     // not vacuous: under the rule before, some working year buys
     c.expect((await cyclesOf(hh, true)).some((x, i) => bought(x, i).length > 0), label).toBe(true);
   }
+});
+
+it('a market scenario in the bonds-first order: no reserve bonds before the window, where the rule before buys them', async () => {
+  // The projection's own run (runSourceFor), with a crash at 45, long before the window, and one at 65.
+  const run = async (old) => {
+    const w = await world();
+    const row = { drop: 40, fallYears: 1, recoverPct: 100, recoverYears: 4, inflation: 3, bondReturn: 0 };
+    const s = await w.setState({ ...EARLY, marketScenario: { kind: 'crash', order: 'bucket', crashes: [{ age: 45, ...row }, { age: 65, ...row }] } });
+    c.expect(s.marketScenario.order).toBe('bucket');
+    const { newRunContext } = await w.load('shared/core/projection/run-context.js');
+    const { simulateWith } = await w.load('shared/core/projection/runs.js');
+    const ctx = await w.ctx({ withPlan: true });
+    return simulateWith(newRunContext({ ...ctx, test: { ...ctx.test, workingYearBonds: old } })).rows;
+  };
+  const now = await run(false), before = await run(true);
+  c.expect(now[22].age).toBe(56); // the window's first year
+  c.expect(now.slice(0, 22).map((r) => r.bonds)).toStrictEqual(Array(22).fill(0)); // ages 34-55
+  c.expect(now[25].bonds > 0).toBe(true); // the window still buys
+  c.expect(before.slice(0, 22).some((r) => r.bonds > 0)).toBe(true);
 });
 
 it('the plan fingerprints: a plan somebody still works in goes stale where the bucket order runs, no other does', async () => {

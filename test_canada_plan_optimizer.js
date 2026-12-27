@@ -80,7 +80,7 @@ const path = require('path');
   check('the plan survives a reload', (await drawn()) !== base);
   await page.evaluate(() => window.__test_revealCard('planOptimizerCard'));
   await set('spending', '61,234');
-  check('changed inputs are said', /Your inputs changed since it was made\. (It still does|Your settings without it)/.test(await status()), await status());
+  check('changed inputs are said', /Your inputs, or the planner's rules, changed since it was made\. (It still does|Your settings without it)/.test(await status()), await status());
   await set('spending', spending);
   await page.click('#planOptimizerClearBtn');
   check('Clear removes the plan', (await drawn()) === base && (await page.isHidden('#planOptimizerStatus')));

@@ -529,7 +529,7 @@ import { render } from './render.js';
     if (scenarioSnapshot && sp.taxYear === currentYear && snapshotFingerprint() === sp.madeFor)
       return 'Your applied plan was checked against market history for the normal market; it is not used while a market scenario is on.';
     if (stored.used) return `Applied for: ${HISTORY_LABEL[sp.objective]}. Checked against market history on these inputs.`;
-    if (stored.reason === 'stale') return 'Your inputs changed since this plan was checked against market history; search again. The automatic plan is in use.';
+    if (stored.reason === 'stale') return "Your inputs, or the planner's rules, changed since this plan was checked against market history; search again. The automatic plan is in use.";
     const reason = stored.reason === 'depletes' ? ' (it runs out earlier)' : stored.reason === 'home' ? ' (it draws on home equity earlier)' : '';
     return `Your applied plan does not beat the automatic plan on these inputs${reason}. The automatic plan is in use; search again.`;
   }
