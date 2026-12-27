@@ -1,6 +1,6 @@
 // The goal answers' and moves' sentences, from their results (no engine)
 
-import { MOVE_RULES, workingPartners } from '../analysis/moves.js';
+import { MOVE_RULES, shiftAge, workingPartners } from '../analysis/moves.js';
 import { displayRoom } from '../analysis/spending-room.js';
 import { balanceValueOf } from './display-value.js';
 import { compact, money } from './numbers.js';
@@ -81,10 +81,10 @@ import { compact, money } from './numbers.js';
   // The retirement ages of `base` shifted by k years, naming only the partners the shift moves (retireShift): "at 58"
   // (single), "at A 58 / B 58", or "at A 58" / "at B 58" when the other partner has already retired.
   export function agesText(base, k) {
-    if (base.singlePerson) return `at ${base.retireAgeA + k}`;
+    if (base.singlePerson) return `at ${shiftAge(base.retireAgeA, k)}`;
     const w = workingPartners(base);
-    if (w.A && w.B) return `at A ${base.retireAgeA + k} / B ${base.retireAgeB + k}`;
-    return w.B ? `at B ${base.retireAgeB + k}` : `at A ${base.retireAgeA + k}`;
+    if (w.A && w.B) return `at A ${shiftAge(base.retireAgeA, k)} / B ${shiftAge(base.retireAgeB, k)}`;
+    return w.B ? `at B ${shiftAge(base.retireAgeB, k)}` : `at A ${shiftAge(base.retireAgeA, k)}`;
   }
 
   const bare = (s) => s.replace(/^at /, '');
@@ -191,7 +191,7 @@ import { compact, money } from './numbers.js';
   export function moveText(move, base, scale, baseVerdict) {
     let what;
     if (move.key === 'retire') {
-      const k = workingPartners(base).A ? move.patch.retireAgeA - base.retireAgeA : move.patch.retireAgeB - base.retireAgeB;
+      const k = Math.round(workingPartners(base).A ? move.patch.retireAgeA - base.retireAgeA : move.patch.retireAgeB - base.retireAgeB);
       what = `Retire ${plural(k, 'year')} later (${agesText(base, k)})`;
     } else if (move.key === 'spend') {
       what = `Spend about ${compact(base.spending - move.patch.spending)} less a year`;

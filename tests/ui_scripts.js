@@ -8,7 +8,8 @@
 // with the old optimizer in Batch 5 step 5).
 // Every script runs with the guidance jobs held (tests/helpers/hold-guidance.js, preloaded with `node -r`): they wait for the
 // script's __test_flushGuidance() instead of running on their own timers. A script in HOLD_OFF runs them on their timers, as
-// a person's page does: the two guidance scripts, whose checks are about the jobs themselves. A single-script run
+// a person's page does: the two guidance scripts, whose checks are about the jobs themselves, and test_part_year_retirement.js, whose
+// check is that the jobs end. A single-script run
 // (`node test_foo.js`) is not held.
 // Every script also runs with every input section shown (tests/helpers/show-all-sections.js, preloaded the same way), so a
 // fill or click on a field in a section that is not open does not wait 30 s. A script in SHOW_ALL_OFF tests the real section
@@ -22,7 +23,7 @@ const { parseShard, shardOf } = require('./helpers/shard');
 
 const ROOT = path.resolve(__dirname, '..');
 const SERIAL = new Set();
-const HOLD_OFF = new Set(['test_guidance.js', 'test_guidance_answers.js']);
+const HOLD_OFF = new Set(['test_guidance.js', 'test_guidance_answers.js', 'test_part_year_retirement.js']);
 const HOLD = path.join(__dirname, 'helpers', 'hold-guidance.js');
 const SHOW_ALL_OFF = new Set(['test_input_rail.js', 'test_phone_inputs.js', 'test_card_layout.js', 'test_phone_first_screen.js']);
 const SHOW_ALL = path.join(__dirname, 'helpers', 'show-all-sections.js');

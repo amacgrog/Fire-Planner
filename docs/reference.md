@@ -9011,3 +9011,14 @@ Notice 2025-67), and the existing backdoor box works for either IRA type; there 
 - *A couple can cross the limit late*: Social Security and the gains of the bond build count, so $187,000 of pay can go over in a last
   working year.
 Detail: `docs/architecture/us-accounts.md` and `us-federal-tax.md`, "The Roth IRA income limit".
+
+## The page that froze on a part-year retirement age (2026-12-27; US V315, Canada V169)
+
+A plan with a retirement age such as 60.5 that no later retirement fixed never finished loading, and since the plan is autosaved it could not be reopened.
+- *Cause*: `retireShiftRange` returned fractional bounds (70 - 60.5 = 9.5). `firstTrueSteps` then bisected between 9 and 10.5, whose floored midpoint is 9 again,
+  for ever; shift 9 was already known, so nothing was yielded either and the job's time slices could not stop it.
+- *Fix*: whole shifts only, in both functions. Whole retirement ages give the same bounds, tests and sentences as before.
+- *Also wrong before*: a fractional lower bound let the scan test one year too early (58 today, retiring at 60.5: "Comfortable from 57.5"), the fallback delay
+  could read "Retire 4.5 years later", and 60.1 could read "Retire 4.999999999999993 years later" (`shiftAge`).
+- *Testing an endless loop*: a cap on a generator's steps misses a loop that yields nothing; `tests/unit/helpers/endless-loop.js` watches the map it reads.
+Detail: `docs/architecture/inputs-and-ui.md` (the moves card and the goal answers).

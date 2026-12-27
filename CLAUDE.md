@@ -201,7 +201,7 @@ constant in the function; page text writes it as `[[name]]` (`wireYearText`), ne
   after the full or deferred render, and the hook runs both to their end. Under the test-only global
   `globalThis.__testHoldGuidance === true` (read at schedule time; production never sets it) both jobs start no timer and wait
   for that flush: `tests/ui_scripts.js` sets it in every root script's pages (`tests/helpers/hold-guidance.js`, preloaded) except
-  its `HOLD_OFF` scripts (`test_guidance.js`, `test_guidance_answers.js`), so a held script that reads guidance without the flush
+  its `HOLD_OFF` scripts (`test_guidance.js`, `test_guidance_answers.js`, `test_part_year_retirement.js`), so a held script that reads guidance without the flush
   reads it unmeasured. The US claiming card (`#claimingCard`) is a third job under the same hold: a test that reads it calls
   `__test_flushClaimSearch()` after `__test_flushRender()`. The Canada plan optimizer and start-age searches are held too (`__test_flushPlanSearch()`, `__test_flushCppClaiming()`). The US rows can change
   in the deferred pass too (the cliff plan's bracket search runs there: `searchPending()`), so a test that dispatches `input` and
