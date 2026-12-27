@@ -61,7 +61,8 @@ contributions (the "Estimated" badges in the sidebar do cover those), and neithe
 - The original mortgage, its rate and its length take no "None", and an original amount below what is still owed is refused with a note. (With 0
   there, a test couple went from 80% to 85%: the loan runs longer and cheaper than the real one.)
 - The purchase age is asked because its default, 50, is a plan and not an assumption: 50 against 60 was 68% against 73% (US).
-- Social Security is one answer per person: the amount and the start age, or "None". The amount alone does not answer it. The default start
+- Social Security is one answer per person: the amount and the start age, or "None". The amount alone does not answer it, and
+  "None" does not answer the start age: an amount given later asks for it. The default start
   age of 62 pays the typed amount in full, so an age-67 figure from a statement gave 95% instead of 80%. Canada asks CPP and OAS the
   same way; OAS has a one-tap **Full amount**. The box says where to find the figure (ssa.gov/myaccount, My Service Canada Account).
 - Other loans are a cost, so they hold the verdict: **None** or **Add**. At least one loan in the list, or None, answers it.
@@ -189,7 +190,8 @@ Settled here:
   `normalizeState` leaves a fresh plan unchanged in both countries.
 - The record is one new state key, `setupRecord`: an object with the unanswered, left-out and typical input keys. An old plan has no such
   key, which differs on purpose from an empty record, and keeps old saves and the snapshots as they are. `normalizeState` drops unknown
-  ids, and reads a damaged record as nothing answered. It is left out of the Monte Carlo seed and the plan fingerprints, as
+  ids, and reads a damaged record as nothing answered. On a plan with a record, a must-answer value that is missing or unreadable in
+  the file is asked for again, never filled in from the example. It is left out of the Monte Carlo seed and the plan fingerprints, as
   `dismissedEstimates` is, and the engine never reads it.
 - One shared module holds the item table and answers "what is still needed for this plan?". Every screen, export and tool asks it. Each
   country supplies its own items through a seam.
