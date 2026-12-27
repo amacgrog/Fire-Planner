@@ -16,6 +16,7 @@ const near = (a, b, tol = 1) => Math.abs(a - b) <= tol;
 async function open(browser, file, viewport) {
   const ctx = await browser.newContext({ viewport, acceptDownloads: true });
   const page = await ctx.newPage();
+  await page.clock.setFixedTime(new Date('2026-06-15T12:00:00Z')); // the limits below are those of 2026
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto('file://' + plannerPath(file));

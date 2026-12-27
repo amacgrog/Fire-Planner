@@ -5,13 +5,14 @@ import { assetLoanNote, incomeChangesSpec, otherAssetsSpec } from '../../../shar
 import { remapAssetLoans, unlinkAssetLoan } from '../../../shared/core/inputs/life-event-lists.js';
 import { state } from '../../../shared/core/store.js';
 import { DYN_GROWTH_FIELDS, DYN_ROW_MONTHS_NOTE, dynRowMonthField, DYN_LOAN_TYPE_FIELD, DYN_LOAN_START_FIELD, DYN_LOAN_MONTH_FIELD, DYN_LOAN_STARTED_NOTE, DYN_LOAN_PAYOFF_NOTE, DYN_REVOLVING_FIELDS, isFixedTermLoan, loanStartsLater, namedByAsset } from '../../../shared/core/inputs/dyn-fields.js';
+import { CURRENT_YEAR } from '../../../shared/core/inputs/current-year.js';
+import { figuresFor } from '../tax/year-tables.js';
 import { LOAN_TERM_LIMIT } from '../../../shared/core/inputs/field-limits.js';
 import { LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
 
-  // EI regular benefits, 2026 (canada.ca "EI regular benefits: How much you could receive", read 2026-12-26): 55% of average insurable
-  // weekly earnings, at most $729 a week, for 14 to 45 weeks.
-  const EI_WEEKLY_MAX = 729;
-  const eiWeekly = (p) => Math.min(EI_WEEKLY_MAX, Math.round((state['income' + p] * 0.55) / 52));
+  // EI regular benefits (canada.ca "EI regular benefits: How much you could receive", read 2026-12-26): 55% of average insurable
+  // weekly earnings, up to a yearly maximum (`eiWeekly`, year-tables.js), for 14 to 45 weeks.
+  const eiWeekly = (p) => Math.min(figuresFor(CURRENT_YEAR).eiWeekly, Math.round((state['income' + p] * 0.55) / 52));
   // load-time: builds the list specs and calls DYN_GROWTH_FIELDS, otherAssetsSpec and incomeChangesSpec (functions of modules outside any cycle), spreading the loan field groups and DYN_LOAN_TYPE_FIELD and naming DYN_LOAN_MONTH_FIELD and DYN_LOAN_PAYOFF_NOTE (literals of a module outside any cycle) and eiWeekly (an arrow above); defaults and state are read only inside arrows
   export const DYN = {
     loans: {
@@ -210,7 +211,7 @@ import { LIST_ROW_TITLES } from '../../../shared/core/inputs/list-titles.js';
       tip: "e.g. a promotion, a job loss or a gap between jobs. While a change is active, its pay replaces that partner's income above and keeps growing at the annual income growth rate. CPP and EI premiums, RRSP, TFSA and FHSA contributions and the match follow it. A change at $0 keeps the health premium (unpaid leave). Tick Unemployed for no job: no pay, no contributions and no employer health plan, so the private health insurance cost applies unless the other partner still has a job. EI benefits (weekly amount × weeks, in today's dollars, growing with inflation) are paid from its start month, at 52 weeks a year, up to the row's end month if it has one; weeks past December are paid the next year (a change that started before last year pays none). Months move pay only: the health premium follows whole ages. EI benefits are taxed as ordinary income with no CPP or EI premiums and make no RRSP room; the repayment of benefits at a high income is not modeled. When two of a partner's changes overlap, the one that started later wins. After a change ends, pay returns to the income above. Pay and benefits still end at the retirement age. Add as many as you need; remove one with the × on its row.",
       unemployedTip: 'No job in these years: no pay, no contributions and no employer health plan. EI benefits are paid from the start month.',
       benefitLabel: 'Weekly EI benefit',
-      benefitShort: '55% of insurable pay, at most $729 in 2026',
+      benefitShort: '55% of insurable pay, at most [[eiWeekly]] in [[taxYear]]',
       weeklyBenefit: eiWeekly,
       maxWeeks: 45, // the longest EI regular benefits run (canada.ca, read 2026-12-26)
     }),

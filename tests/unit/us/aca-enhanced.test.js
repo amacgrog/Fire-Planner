@@ -10,7 +10,9 @@ const FPL2 = 21150;
 
 it('acaExpectedPct, enhanced: the banded statutory table', async () => {
   const w = await world();
-  const { acaExpectedPct } = await w.load('us/core/healthcare/aca.js');
+  const { acaExpectedPct: pct } = await w.load('us/core/healthcare/aca.js');
+  const ctx = await w.ctx(),
+    acaExpectedPct = (...a) => pct(ctx, ...a);
   expect(acaExpectedPct(1, true)).toBe(0);
   expect(acaExpectedPct(1.5, true)).toBe(0);
   expect(acaExpectedPct(1.75, true)).toBe(1);
@@ -26,7 +28,9 @@ it('acaExpectedPct, enhanced: the banded statutory table', async () => {
 
 it('acaExpectedPct, regular: unchanged (Rev. Proc. 2025-25), 9.96% from 300% on', async () => {
   const w = await world();
-  const { acaExpectedPct } = await w.load('us/core/healthcare/aca.js');
+  const { acaExpectedPct: pct } = await w.load('us/core/healthcare/aca.js');
+  const ctx = await w.ctx(),
+    acaExpectedPct = (...a) => pct(ctx, ...a);
   expect(acaExpectedPct(1.2, false)).toBe(2.1);
   expect(acaExpectedPct(2, false)).toBe(6.6);
   expect(acaExpectedPct(3.5, false)).toBe(9.96);

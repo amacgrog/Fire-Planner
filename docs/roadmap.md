@@ -4,7 +4,7 @@ Planned work, in priority order. Sources: the earlier modeling-refinement list
 (what is done / not done is folded in below) and an external review of the US
 engine's ACA / IRMAA / payroll-tax handling.
 
-**Status (as of 2026-12-24):** US V274 / Canada V134. What is still open, with a proposed order, is in
+**Status (as of 2026-12-26):** US V311 / Canada V165 on `claude/tax-2027-us-canada-9656b9`. What is still open, with a proposed order, is in
 "Open work" just below; the sections after it are the record of the earlier plan. Every PR goes to `main`. The batch
 details, the owner's decisions and the per-batch notes stay in `docs/next-batches-plan.md`.
 
@@ -14,8 +14,8 @@ Collected from the UI brainstorm, the first-user feedback plan, the cliff-plan v
 against `main` at US V267 / Canada V132 and brought up to US V272 on 2026-12-24. The order under "Proposed next" is a proposal, not yet an owner decision.
 
 ### Proposed next
-1. **The 2027 tax-year refresh** (both planners; section below): built and tested on branches, not merged. The owner put it off on 2026-12-24
-   ("won't happen until later"). Until it merges, the planners go on using 2026 figures after 2027-01-01.
+1. **The 2027 tax-year refresh** (both planners; section below): built, merged with `main` and checked on the official pages (2026-12-26). It waits for
+   the owner's word to open the pull request. Until it merges, the planners go on using 2026 figures after 2027-01-01.
 2. **The year table, M5**: done (2026-12-24, US V273 / Canada V133): the age columns are narrower ("A age" / "B age"), the first is frozen, and a fade shows that the table scrolls.
 3. **The cash rate over time, C1, then flexible guardrails, C5** (2-4 days each): the next two in the owner's own feedback
    order (2026-11-16) that are not built.
@@ -23,14 +23,11 @@ against `main` at US V267 / Canada V132 and brought up to US V272 on 2026-12-24.
 5. **State relocation, E4 / D1** (a batch): the next large US feature in the current plan.
 
 ### The 2027 tax-year refresh
-**Built, waiting for figures to be checked.** Three branches, each on the one before: `claude/tax-year-2027` (US federal, limits, health),
-`claude/tax-year-2027-states` (US states) and `claude/tax-year-2027-canada` (Canada). The 2027 figures are a second set beside 2026's, picked by the
-plan's first year, so a US federal or Canada plan starting in 2026 does not change; some state rows (California's final 2026 figures) do.
-- **Before a pull request** (owner decision, 2026-12-23): check the secondary figures on seven official sites in the owner's own browser: ssa.gov,
-  revenue.ky.gov, tax.colorado.gov, tax.ri.gov, maine.gov, michigan.gov and revenuquebec.ca. The table of what to check is in
-  `docs/next-batches-plan.md` on the last branch, "2027 tax-year refresh notes". From a cloud session only Colorado's site loads.
-- **Then merge `main` in.** Checked 2026-12-24: conflicts in `README.md`, `src/us/index.html` and the US UI snapshot. The branches use badges
-  that `main` has since used (US V268 and V269), so they need new numbers, and the full tests again.
+**Built and checked, no pull request yet.** Everything is on `claude/tax-2027-us-canada-9656b9`, with `main` merged in up to the HSA (#224). The 2027
+figures are a second set beside 2026's, picked by the plan's first year, so US federal and Canadian income tax for a plan starting in 2026 change only
+where a 2026 figure was wrong; some state and province rows were corrected.
+- **Where each figure comes from:** `docs/help/figure-sources.js` (document, page, date), shown in the help.
+- **What is left to read:** [canada-figures-to-check.md](canada-figures-to-check.md) (five rows), and what the notes of single states call second-hand.
 - **If it is not merged by 1 January:** checked 2026-12-23 with the browser clock at 2027-01-02, both planners load and give the 2026 results for the
   default plan. Nothing breaks, but 2026 amounts stand in for 2027's and the labels still say "2026 dollars".
 - An applied US plan stores the tax year it was made for, so every applied plan reads as made for different inputs from 1 January, and one

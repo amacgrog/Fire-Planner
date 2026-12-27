@@ -20,7 +20,10 @@
   },
   "mutables": {
     "src/canada/core/accounts/locked-in.js": {
-      "LIF_MAX": "constant"
+      "LIF_LAWS": "constant",
+      "FACTORS": "constant",
+      "SIX_MAX": "constant",
+      "BOND_MAX": "memo"
     },
     "src/canada/core/accounts/partner-accounts.js": {
       "ROOM_OUT": "scratch"
@@ -32,7 +35,9 @@
       "MOVE_LEVERS": "constant"
     },
     "src/canada/core/benefits/benefit-rules.js": {
-      "BENEFIT_RULES": "constant"
+      "BENEFIT_RULES": "constant",
+      "BENEFIT_CHANGES_2027": "constant",
+      "BENEFIT_RULES_2027": "constant"
     },
     "src/canada/core/benefits/benefits.js": {
       "BEN_NO_EXIT": "constant",
@@ -58,15 +63,19 @@
     },
     "src/canada/core/tax/province-rules.js": {
       "PROVINCE_RULES": "constant",
+      "PROVINCE_CHANGES_2027": "constant",
       "PROVINCE_COMPILED": "memo"
     },
     "src/canada/core/tax/rules.js": {
       "PAY": "scratch",
-      "FED_CAPS": "constant",
       "FED_RATES": "constant",
       "OAS_RECOVERY": "scratch",
       "PROV_TAX": "scratch",
       "RAMQ_CAP": "memo"
+    },
+    "src/canada/core/tax/year-tables.js": {
+      "CA_2026": "constant",
+      "CA_2027": "constant"
     },
     "src/canada/core/withdrawals/strategies.js": {
       "BUCKET_STEP": "constant"
@@ -129,7 +138,6 @@
       "CONV_TAKEN": "scratch"
     },
     "src/us/core/accounts/hsa.js": {
-      "HSA_LIMITS": "constant",
       "HSA_CONTRIB_IN": "scratch",
       "HSA_CONTRIB_OUT": "scratch",
       "HSA_YEAR_IN": "scratch",
@@ -150,22 +158,19 @@
     "src/us/core/healthcare/aca.js": {
       "SE_HEALTH": "scratch",
       "ACA_KIND": "scratch",
-      "ENHANCED_PTS": "constant",
-      "REGULAR_PTS": "constant",
-      "FPL": "constant",
-      "FPL_AK": "constant",
-      "FPL_HI": "constant"
+      "ENHANCED_PTS": "constant"
     },
     "src/us/core/healthcare/irmaa.js": {
-      "IRMAA_TIERS": "constant",
       "APPEAL_EVENT": "constant"
     },
     "src/us/core/healthcare/medicaid-rules.js": {
       "MEDICAID_RULES": "constant",
       "medicaidLimitCache": "memo"
     },
+    "src/us/core/income/ira-deduction.js": {
+      "ROTH_IRA_WIDTH": "constant"
+    },
     "src/us/core/income/contributions.js": {
-      "PLAN_LIMITS": "constant",
       "STREAM_PLAN": "scratch",
       "STREAM_REQ": "scratch",
       "STREAM_GOT": "scratch",
@@ -189,15 +194,8 @@
       "INH_OUT": "scratch",
       "INH_CTX": "scratch"
     },
-    "src/us/core/income/ira-deduction.js": {
-      "IRA_PHASEOUT": "constant",
-      "ROTH_IRA_PHASEOUT": "constant"
-    },
     "src/us/core/income/pre-start.js": {
       "NO_INV": "constant"
-    },
-    "src/us/core/income/social-security.js": {
-      "SS_EARNINGS_TEST_2026": "constant"
     },
     "src/shared/core/income/streams-and-lumps.js": {
       "STREAM_OUT": "scratch",
@@ -277,21 +275,19 @@
     "src/us/core/tax/federal-rules.js": {
       "SALT_CAP_BY_YEAR": "constant",
       "FILING": "constant",
-      "STD_DEDUCTION": "constant",
-      "STD_EXTRA_65": "constant",
       "SENIOR_PHASE_START": "constant",
       "NIIT_THRESHOLD": "constant",
-      "GAIN_BANDS": "constant",
-      "SS_BASE": "constant",
-      "ORDINARY_BRACKETS": "constant",
-      "AMT_EXEMPTION": "constant",
-      "AMT_PHASE_START": "constant"
+      "SS_BASE": "constant"
     },
     "src/us/core/tax/federal-tax.js": {
-      "QBI_LIMITS": "constant",
+      "QBI_WIDTH": "constant",
       "SE_OUT": "scratch",
       "CTC_PHASE_START": "constant",
       "NO_CHILD_CREDIT": "constant"
+    },
+    "src/us/core/tax/year-tables.js": {
+      "US_2026": "constant",
+      "US_2027": "constant"
     },
     "src/us/core/tax/state-rules.js": {
       "STATE_RULES": "constant",

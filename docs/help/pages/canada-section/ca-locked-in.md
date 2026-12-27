@@ -9,7 +9,7 @@ To use it you turn it into a [LIF](term:lif). A LIF has two limits each year: a 
 
 ::: fits title="Opening it early tends to fit"
 - You stop working before 65 and your other savings are small.
-- You could move up to half of it out of the lock from 55.
+- Your pension law lets you move part of it out of the lock once. Under federal law that is up to half, from 55.
 :::
 
 ::: fits title="Waiting tends to fit"
@@ -26,9 +26,17 @@ To use it you turn it into a [LIF](term:lif). A LIF has two limits each year: a 
 - Until the start age, the balance grows and pays nothing.
 - From then on it pays at least the minimum. If you need more, it pays before that partner's RRSP, up to the maximum.
 - The share you unlock moves to your RRSP once, when the LIF opens, from the year you turn 55.
-- A balance of {{ca.lif.small}} or less moves to the RRSP whole, from the year you turn 55, even if the LIF is not open yet.
+- A small balance moves to the RRSP whole, even if the LIF is not open yet. Under federal law that is {{ca.lif.small}} or less, from the year you turn 55.
 
-::: notchecked id="provinces" who="either" what="Every pension law uses the federal rule for now. Each province has its own maximum, earliest age and share you can unlock. For example, Quebec is said to have had no yearly maximum from 55 since 2025, so this limit would be wrong for a Quebec pension."
+## The pension law matters
+
+The law that covered your pension decides the limits, not where you live now. Pick it under [[Partner A pension law]].
+
+::: table name="ca-lif-laws" /
+
+“Last year's return” means you can take what the account earned the year before when that is more than the share. Prince Edward Island has no pension law of its own.
+
+::: notchecked id="provinces" who="person" what="New Brunswick's limit for a small balance was worked out from one example on the regulator's page, not read as a rule. Quebec's temporary income before 55 is left out."
 :::
 
 ## Risks and trade-offs

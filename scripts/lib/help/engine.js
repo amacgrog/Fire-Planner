@@ -8,15 +8,15 @@ const root = path.join(__dirname, '..', '..', '..');
 // Constants a module keeps to itself, exported in the help's bundle only (an esbuild load step), so the source needs no change.
 const PRIVATE = {
   'src/us/core/tax/federal-rules.js': [
-    'STD_DEDUCTION', 'STD_EXTRA_65', 'SENIOR_DEDUCTION_AMOUNT', 'SENIOR_DEDUCTION_PHASE_RATE', 'SALT_CAP_BY_YEAR', 'SALT_CAP_FLOOR',
-    'SALT_PHASE_RATE', 'SALT_PHASE_START_2025', 'MORTGAGE_DEBT_LIMIT', 'MEDICAL_FLOOR_PCT', 'AMT_EXEMPTION', 'AMT_PHASE_START', 'AMT_28_START',
+    'SENIOR_DEDUCTION_AMOUNT', 'SENIOR_DEDUCTION_PHASE_RATE', 'SALT_CAP_BY_YEAR', 'SALT_CAP_FLOOR',
+    'SALT_PHASE_RATE', 'SALT_PHASE_START_2025', 'MORTGAGE_DEBT_LIMIT', 'MEDICAL_FLOOR_PCT',
   ],
-  'src/us/core/tax/federal-tax.js': ['QBI_LIMITS'],
-  'src/us/core/income/contributions.js': ['PLAN_LIMITS'],
-  'src/us/core/healthcare/aca.js': ['REGULAR_PTS', 'ENHANCED_PTS', 'FPL', 'FPL_AK', 'FPL_HI'],
+  'src/us/core/tax/federal-tax.js': ['QBI_WIDTH'],
+  'src/us/core/healthcare/aca.js': ['ENHANCED_PTS'],
 };
 
 const US_ENTRY = `
+export { figuresFor } from './src/us/core/tax/year-tables.js';
 export * as rules from './src/us/core/tax/federal-rules.js';
 export * as tax from './src/us/core/tax/federal-tax.js';
 export * as ssTax from './src/us/core/tax/social-security-tax.js';
@@ -75,13 +75,14 @@ import { addChildrenList } from './src/canada/ui/inputs/dynamic-lists.js';
 addChildrenList();
 export { DYN } from './src/canada/core/inputs/dyn.js';
 export { defaults } from './src/canada/core/inputs/defaults.js';
-export { PROVINCE_RULES } from './src/canada/core/tax/province-rules.js';
+export { figuresFor } from './src/canada/core/tax/year-tables.js';
+export { PROVINCE_RULES, currentProvince } from './src/canada/core/tax/province-rules.js';
 export * as rules from './src/canada/core/tax/rules.js';
 export * as tax from './src/canada/core/tax/tax.js';
 export * as amt from './src/canada/core/tax/amt.js';
 export * as cppOas from './src/canada/core/income/cpp-oas.js';
 export * as benefits from './src/canada/core/benefits/benefits.js';
-export { BENEFIT_RULES } from './src/canada/core/benefits/benefit-rules.js';
+export { BENEFIT_RULES, benefitRules } from './src/canada/core/benefits/benefit-rules.js';
 export { rrifMinPct } from './src/canada/core/income/year-stages.js';
 export * as locked from './src/canada/core/accounts/locked-in.js';
 export * as resp from './src/canada/core/accounts/resp.js';
@@ -121,7 +122,7 @@ const expose = {
 
 // The year the rule tables hold. The bundle's clock is set to it, so the help does not change on New Year's Day by itself: the yearly
 // tax refresh changes this line, the tables and every hand-worked example together.
-const RULE_YEAR = 2026;
+const RULE_YEAR = 2027;
 
 async function load(country) {
   const { build } = require('esbuild');

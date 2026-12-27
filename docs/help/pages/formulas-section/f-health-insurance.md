@@ -4,7 +4,7 @@ summary: The marketplace credit, its cliff, and Medicaid.
 related: health cliff-plan f-medicare
 ---
 
-::: formula id="credit" title="What you pay for a marketplace plan" source="irc-36b rp-2025-25 i8962" row="Health insurance credit"
+::: formula id="credit" title="What you pay for a marketplace plan" source="irc-36b rp-2026-26 hhs-poverty-2026 i8962" row="Health insurance credit"
 ```
 ratio = MAGI ÷ poverty line for your household
 you pay = MAGI × the percentage for that ratio, at most the full premium

@@ -158,10 +158,10 @@ const CASES = [
   //   retiree: 90,000 - 17,500 - 1,860 = 70,640: 60 + 60 + 600 + 53,640 x 5.75% (3,084.30) = 3,804.30
   //   family:  132,000 - 17,500 - 1,860 - 1,860 = 110,780: 720 + 93,780 x 5.75% (5,392.35) = 6,112.35
   { code: 'va', retiree: 3804.3, family: 6112.35, why: 'age deduction phased out by income' },
-  // WV (joint). Exemptions 4,000 + 2,000 per child; 8,000 for one filer 65+; 2.11% to 10,000, 2.81% to 25,000, 3.16% to 40,000, 4.22% to 60,000, 4.58% above.
-  //   retiree: 90,000 - 4,000 - 8,000 = 78,000: 211 + 421.50 + 474 + 844 + 18,000 x 4.58% (824.40) = 2,774.90
+  // WV (joint). Exemptions 4,000 + 2,000 per child; 8,000 for one filer 65+, less that filer's Social Security (24,000), so nothing (Schedule M line 47); 2.11% to 10,000, 2.81% to 25,000, 3.16% to 40,000, 4.22% to 60,000, 4.58% above.
+  //   retiree: 90,000 - 4,000 = 86,000: 211 + 421.50 + 474 + 844 + 26,000 x 4.58% (1,190.80) = 3,141.30
   //   family:  132,000 - 4,000 - 4,000 = 124,000: 1,950.50 + 64,000 x 4.58% (2,931.20) = 4,881.70
-  { code: 'wv', retiree: 2774.9, family: 4881.7, why: 'SB 392 rates, senior modification' },
+  { code: 'wv', retiree: 3141.3, family: 4881.7, why: 'SB 392 rates, senior modification' },
 
   // --- G4a: states with large retirement rules (AL CO DE GA IL IA) -----------------------------------------------------------------------
   // AL (joint). Defined-benefit pension (40,000) exempt, IRA withdrawals taxed; standard deduction falls to 5,000 at this income, and the federal tax is deducted beside it;
@@ -224,10 +224,10 @@ const CASES = [
 
   // --- G5: MD MI MN MT OR VT WI ---------------------------------------------------------------------------------------------------
   // MD (joint). Pension exclusion for a filer 65+: 40,600 less benefits received (A: 40,600 - 24,000 = 16,600 of 30,000 pension; B is 64: none; IRA withdrawals not eligible);
-  // std 6,700; exemptions 6,400 + 1,000 (65+), +3,200 per child; 2% / 3% / 4% to 3,000, 4.75% to 150,000; local 3.2%.
-  //   retiree: 90,000 - 16,600 = 73,400 - 6,700 - 7,400 = 59,300: 20 + 30 + 40 + 56,300 x 4.75% (2,674.25) = 2,764.25; + 3.2% x 59,300 (1,897.60) = 4,661.85; senior credit 1,000 (one of the two is 65+, federal AGI 112,000 under 150,000) -> 3,661.85
-  //   family:  132,000 - 6,700 - 6,400 - 6,400 = 112,500: 90 + 109,500 x 4.75% (5,201.25) = 5,291.25; + 3.2% x 112,500 (3,600) = 8,891.25
-  { code: 'md', retiree: 3661.85, family: 8891.25, why: 'pension exclusion less benefits, county tax' },
+  // std 6,850; exemptions 6,400 + 1,000 (65+), +3,200 per child; 2% / 3% / 4% to 3,000, 4.75% to 150,000; local 3.2%.
+  //   retiree: 90,000 - 16,600 = 73,400 - 6,850 - 7,400 = 59,150: 20 + 30 + 40 + 56,150 x 4.75% (2,667.125) = 2,757.125; + 3.2% x 59,150 (1,892.80) = 4,649.925; senior credit 1,000 (one of the two is 65+, federal AGI 112,000 under 150,000) -> 3,649.925
+  //   family:  132,000 - 6,850 - 6,400 - 6,400 = 112,350: 90 + 109,350 x 4.75% (5,194.125) = 5,284.125; + 3.2% x 112,350 (3,595.20) = 8,879.325
+  { code: 'md', retiree: 3649.925, family: 8879.325, why: 'pension exclusion less benefits, county tax' },
   // MI (joint). 4.25%; exemptions 11,800 + 5,900 per child; retirement deduction up to 135,220 per filer: all 80,000.
   //   retiree: 90,000 - 80,000 = 10,000 - 11,800 < 0: 0
   //   family:  132,000 - 11,800 - 11,800 = 108,400 x 4.25% = 4,607

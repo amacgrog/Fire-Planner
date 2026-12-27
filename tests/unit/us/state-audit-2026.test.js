@@ -33,10 +33,10 @@ it('qualified dividends are ordinary income where the state only favors capital 
   near(tax('wi', { wages: 60000, gains: 10000, qualifiedDividends: 5000 }), tax('wi', { wages: 68500 }), 'wi, half gains');
   // North Dakota leaves out 40% of both, so the split changes nothing.
   near(tax('nd', { wages: 90000, gains: 10000, qualifiedDividends: 10000 }), tax('nd', { wages: 90000, gains: 10000 }), 'nd');
-  // Washington's excise is on capital gains: 378,000 of gains and dividends, 100,000 of it dividends, is exactly the deduction;
+  // Washington's excise is on capital gains: 390,000 of gains and dividends, 100,000 of it dividends, is exactly the deduction;
   // with 20,000 of dividends 80,000 is over it, 7%.
-  near(tax('wa', { gains: 378000, qualifiedDividends: 100000 }), 0, 'wa under the deduction');
-  near(tax('wa', { gains: 378000, qualifiedDividends: 20000 }), 5600, 'wa over it');
+  near(tax('wa', { gains: 390000, qualifiedDividends: 100000 }), 0, 'wa under the deduction');
+  near(tax('wa', { gains: 390000, qualifiedDividends: 20000 }), 5600, 'wa over it');
 });
 
 it('taxFor hands the state the qualified dividends, on one return and on two', async () => {
@@ -52,12 +52,12 @@ it('taxFor hands the state the qualified dividends, on one return and on two', a
     st.stateTax = 'tx';
     return a - taxFor(now(), p, gains, 0);
   };
-  // Washington, standard deduction: 1,000,000 of dividends owes nothing; 378,000 of realized gains owes 7% of 100,000.
+  // Washington, standard deduction: 1,000,000 of dividends owes nothing; 390,000 of realized gains owes 7% of 100,000.
   near(state(person({ invQual: 1000000 }), 0), 0, 'single, dividends');
   near(state(person({ filing: 'mfj', singlePerson: false, ageB: 55, invQual: 1000000 }), 0), 0, 'joint, dividends');
-  near(state(person({ filing: 'mfj', singlePerson: false, ageB: 55, invQual: 50000 }), 378000), 7000, 'joint, both');
-  // Two returns split both in half: 189,000 of gains each is under the deduction.
-  near(state(person({ singlePerson: false, ageB: 55, ownerShareA: 0.5, invQual: 2000000 }), 378000), 0, 'two returns');
+  near(state(person({ filing: 'mfj', singlePerson: false, ageB: 55, invQual: 50000 }), 390000), 7000, 'joint, both');
+  // Two returns split both in half: 195,000 of gains each is under the deduction.
+  near(state(person({ singlePerson: false, ageB: 55, ownerShareA: 0.5, invQual: 2000000 }), 390000), 0, 'two returns');
 });
 
 it('income tests read the income the state names', async () => {
@@ -78,11 +78,11 @@ it('income tests read the income the state names', async () => {
 it('Maryland: 401(k) money in the pension exclusion, the senior credit and the exemption steps', async () => {
   const tax = await states();
   // Single, 70, benefits 24,000 received (taxable 10,000), withdrawals 50,000, all from a 401(k): 40,600 - 24,000 = 16,600 is
-  // excluded. AGI 33,400 - 3,350 - 3,200 - 1,000 = 25,850: 20 + 30 + 40 + 22,850 x 4.75% = 1,175.375, less the 1,000 credit,
-  // plus 3.2% county tax of 25,850 = 827.20. From an IRA nothing is excluded: 16,600 more at 7.95%.
+  // excluded. AGI 33,400 - 3,400 - 3,200 - 1,000 = 25,800: 20 + 30 + 40 + 22,800 x 4.75% = 1,173, less the 1,000 credit,
+  // plus 3.2% county tax of 25,800 = 825.60. From an IRA nothing is excluded: 16,600 more at 7.95%.
   const p = { retirement: 50000, retirementA: 50000, retirement401kA: 50000, ssBenefits: 24000, ssBenefitsA: 24000, taxableSS: 10000, ages: [70] };
-  near(tax('md', p), 175.375 + 827.2, '401(k)');
-  near(tax('md', { ...p, retirement401kA: 0 }), 175.375 + 827.2 + 16600 * 0.0795, 'IRA');
+  near(tax('md', p), 173 + 825.6, '401(k)');
+  near(tax('md', { ...p, retirement401kA: 0 }), 173 + 825.6 + 16600 * 0.0795, 'IRA');
   // The credit reads federal AGI: 95,000 with 10,000 of Social Security is over 100,000 and has none.
   const w = (o) => tax('md', { wages: 95000, ages: [70], ...o });
   near(w({ taxableSS: 5000 }), w({}), 'at the limit');
@@ -170,6 +170,27 @@ it('Idaho, Arkansas, Arizona, DC, Montana, Oregon', async () => {
   near(tax('or', { wages: 121000 }) - tax('or', { wages: 120000 }), 87.5, 'or, under');
 });
 
+it('West Virginia: the 8,000 at 65 is less the filer\'s own Social Security', async () => {
+  const tax = await states();
+  // Single, 70, 40,000 of pay and 5,000 of taxable benefits (exempt): 40,000 - 2,000 - 3,000 = 35,000. 211 + 421.50 + 316 = 948.50.
+  near(tax('wv', { wages: 40000, taxableSS: 5000, taxableSSA: 5000, ages: [70] }), 948.5, 'single');
+  // Joint, both 70, pensions of 60,000, benefits of 10,000 and 2,000: nothing left for one, 6,000 for the other.
+  // 60,000 - 4,000 - 6,000 = 50,000: 211 + 421.50 + 474 + 422 = 1,528.50.
+  near(tax('wv', { pension: 60000, taxableSS: 12000, taxableSSA: 10000, taxableSSB: 2000, ages: [70, 70] }, 'mfj'), 1528.5, 'joint');
+});
+
+it('Arizona: the 25% subtraction is for capital gains, not dividends', async () => {
+  const tax = await states();
+  // Single: gains 30,000 x 75% + dividends 10,000 - 16,100 = 16,400 at 2.5%.
+  near(tax('az', { gains: 40000, qualifiedDividends: 10000 }), 410, 'az');
+});
+
+it('Maine: the 2026 amount at 65 by filing status', async () => {
+  const tax = await states();
+  // Single, 70: 60,000 - 15,700 - 5,300 - 2,050 = 36,950: 5.8% x 27,400 = 1,589.20 + 6.75% x 9,550 = 644.625.
+  near(tax('me', { wages: 60000, ages: [70] }), 2233.825, 'single, 70');
+});
+
 it('fixed limits do not grow with inflation (Oregon, Utah, Vermont)', async () => {
   const w = await world();
   const { stateIncomeTax } = await w.load('us/core/tax/state-tax.js');
@@ -183,6 +204,8 @@ it('fixed limits do not grow with inflation (Oregon, Utah, Vermont)', async () =
   near(tax('or', { wages: 141000, ages: [40] }, 20) - tax('or', { wages: 140000, ages: [40] }, 20), 99, 'or: 9.9% over 125,000 in 2046');
   // Utah, low income: the credit is the whole 4.45% on the benefits, no more.
   near(tax('ut', { wages: 40000, taxableSS: 10000 }, 20), tax('ut', { wages: 50000 }, 20) - 445, 'ut');
+  // Utah: the credit's 54,000 start is fixed, so at 104,000 in 2046 the 2.5% over it (1,250) takes all 445 of it.
+  near(tax('ut', { wages: 94000, taxableSS: 10000 }, 20), tax('ut', { wages: 104000 }, 20), 'ut, over the start');
   // Vermont: 56,000 and more of AGI is in the phase-out in 2046 as in 2026; at 65,000 every benefit is taxed.
   near(tax('vt', { wages: 55000, taxableSS: 10000 }, 20), tax('vt', { wages: 65000 }, 20), 'vt');
 });
@@ -204,16 +227,20 @@ it('Rhode Island: the 2026 limits and the 2027 law', async () => {
   const ss = (y, age, wages) => tax('ri', { wages, taxableSS: 20000, taxableSSA: 20000, ages: [age] }, 'single', y);
   near(ss(0, 70, 90000), tax('ri', { wages: 90000, ages: [70] }), 'AGI 110,000 is under the limit');
   near(ss(0, 63, 80000), tax('ri', { wages: 100000, ages: [63] }), '63 in 2026: taxed');
-  near(ss(1, 63, 80000), tax('ri', { wages: 80000, ages: [63] }), '63 in 2027: not taxed');
-  // Pay of 2,000,000: 1% more over 1,000,000 of taxable income in 2027, 2% in 2028, 3% from 2029.
+  // 2027: 80,000 less 11,550 and 5,400 is 63,050, at 3.75%.
+  near(ss(1, 63, 80000), 2364.375, '63 in 2027: not taxed');
+  // Pay of 2,016,450. 2026: taxable 2,000,000, 3,076.875 + 4,959 + 5.99% of 1,813,550 = 116,667.52. From 2027 (11,550 and 5,400 off,
+  // brackets at 84,700 and 192,550): taxable 1,999,500, 3,176.25 + 5,122.875 + 5.99% of 1,806,950 = 116,535.43, 132.09 less;
+  // and 1% (2027), 2% (2028), 3% (from 2029) of the 999,500 over 1,000,000.
   const top = (y) => tax('ri', { wages: 2000000 + 16450 }, 'single', y) - tax('ri', { wages: 2000000 + 16450 }, 'single', 0);
-  near(top(1), 10000, '2027');
-  near(top(2), 20000, '2028');
-  near(top(3), 30000, '2029');
+  near(top(1), 9862.91, '2027');
+  near(top(2), 19857.91, '2028');
+  near(top(3), 29852.91, '2029');
   // Two children, joint: 660 to 110,640; 114,000 is one step over, 528; none in 2026.
+  // The 2027 deduction and four exemptions take 44,750 off, 2026's 43,400: 1,350 at 3.75% is 50.625 less tax.
   const k = (wages, y) => tax('ri', { wages, ages: [40, 40] }, 'mfj', 0) - tax('ri', { wages, ages: [40, 40], dependents: [kid(18), kid(3)] }, 'mfj', y);
-  near(k(114000, 1) - k(114000, 0), 528, 'credit, one step');
-  near(k(110000, 1) - k(110000, 0), 660, 'credit, whole');
+  near(k(114000, 1) - k(114000, 0), 578.625, 'credit, one step');
+  near(k(110000, 1) - k(110000, 0), 710.625, 'credit, whole');
 });
 
 it('Washington from 2028: 9.9% of AGI over 1,000,000, less the gains tax', async () => {
@@ -221,8 +248,10 @@ it('Washington from 2028: 9.9% of AGI over 1,000,000, less the gains tax', async
   const wa = (o, y) => tax('wa', { ages: [50, 50], ...o }, 'mfj', y);
   near(wa({ wages: 1500000 }, 1), 0, '2027');
   near(wa({ wages: 1500000 }, 2), 49500, '2028, pay');
-  // Gains alone, 1,278,000: the excise is 70,000, more than 9.9% of 278,000 = 27,522.
-  near(wa({ gains: 1278000 }, 2), 70000, '2028, gains');
+  // The gains tax: 7% over 290,000.
+  near(wa({ gains: 390000 }, 0), 7000, '2026, gains');
+  // Gains alone, 1,278,000: the excise is 7% of 988,000 = 69,160, more than 9.9% of 278,000 = 27,522.
+  near(wa({ gains: 1278000 }, 2), 69160, '2028, gains');
   // With 1,000,000 of pay: 9.9% of 1,278,000 = 126,522 in all.
   near(wa({ wages: 1000000, gains: 1278000 }, 2), 126522, '2028, both');
 });

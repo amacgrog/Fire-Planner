@@ -1,6 +1,7 @@
 // Field-spec HTML builders and growth fields for the add-as-you-go lists
 
 import { escapeHtml, money } from '../format/numbers.js';
+import { yearText } from '../format/year-text.js';
 import { monthYear } from '../format/stub-label.js';
 import { revolvingSchedule, loanStartYear, loanStartYearOf, assetNamingLoan, loanPayoffFor, projectionLastYear } from '../income/spending-and-loans.js';
 import { assetSellMonth } from '../income/other-assets.js';
@@ -18,7 +19,7 @@ import { storeContext } from '#country/core/seam-storeContext';
   // handling is delegated on each list's container (attached once, below), so
   // rebuilding a list's innerHTML never needs to re-wire listeners.
   export function dynTipBtn(tip) {
-    return `<button type="button" class="info-tip" aria-label="More info" aria-expanded="false" data-tip="${escapeHtml(tip)}">i</button>`;
+    return `<button type="button" class="info-tip" aria-label="More info" aria-expanded="false" data-tip="${escapeHtml(yearText(tip))}">i</button>`;
   }
   // Last word + the ⓘ button share a no-wrap span so the button can never wrap
   // onto a line of its own (see "Field descriptors and info bubbles" in CLAUDE.md).
@@ -230,7 +231,7 @@ import { storeContext } from '#country/core/seam-storeContext';
     const id = `${spec.prefix}${i}${f.key[0].toUpperCase()}${f.key.slice(1)}`,
       // `label` and `short` may be a function of the row (opt-in), read at draw time.
       labelText = typeof f.label === 'function' ? f.label(item) : f.label,
-      shortText = typeof f.short === 'function' ? f.short(item) : f.short,
+      shortText = yearText(typeof f.short === 'function' ? f.short(item) : f.short),
       small = shortText ? `<small>${escapeHtml(shortText)}</small>` : '',
       wrapAttrs = `class="field" data-dyn-wrap="${f.key}"${f.showIf && !f.showIf(item) ? ' hidden' : ''}`;
     if (f.kind === 'check') {

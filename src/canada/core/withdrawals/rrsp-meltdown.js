@@ -10,7 +10,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     // Brackets apply to income itself (credits come off the tax), so the top of
     // the chosen bracket is the income to fill up to.
     // `target`: a yearly plan's own income line in place of the bracket.
-    const targetGross = target === null ? federalBracketCeilingCA(ctx.inputs.meltdownBracket) * factor : target;
+    const targetGross = target === null ? federalBracketCeilingCA(ctx, ctx.inputs.meltdownBracket) * factor : target;
     if (otherIncome >= targetGross) return 0;
     return Math.min(maxAvailable, targetGross - otherIncome);
   }

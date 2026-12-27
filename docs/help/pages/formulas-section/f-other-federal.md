@@ -4,7 +4,7 @@ summary: Child credits, the minimum tax, business income, filing status, and rat
 related: f-income-tax f-payroll household
 ---
 
-::: formula id="child-credits" title="Child tax credit" source="irc-24 rp-2025-32" row="Federal tax, wider (children, self-employment, all filing setups, to $2M), minimum tax included"
+::: formula id="child-credits" title="Child tax credit" source="irc-24 rp-2026-35" row="Federal tax, wider (children, self-employment, all filing setups, to $2M), minimum tax included"
 ```
 credit = {{child.credit}} × children of 16 or younger + {{child.other}} × older children in your care
 reduction = $50 for each $1,000, or part of it, of MAGI above the start
@@ -14,7 +14,7 @@ reduction = $50 for each $1,000, or part of it, of MAGI above the start
 ::: example id="child-credit" /
 :::
 
-::: formula id="minimum-tax" title="Alternative minimum tax" source="irc-55 rp-2025-32" row="Federal tax, wider (children, self-employment, all filing setups, to $2M), minimum tax included"
+::: formula id="minimum-tax" title="Alternative minimum tax" source="irc-55 rp-2026-35" row="Federal tax, wider (children, self-employment, all filing setups, to $2M), minimum tax included"
 ```
 exemption = full exemption − 50% × (income − start)   (never below 0)
 minimum tax = 26% of ordinary income above the exemption, 28% above {{amt.28}}, plus the normal tax on gains
@@ -25,7 +25,7 @@ In {{year}} the exemption is {{amt.joint}} for a couple and {{amt.single}} for o
 ::: example id="amt" /
 :::
 
-::: formula id="business-income" title="Deduction for business income" source="irc-199a rp-2025-32" row="Federal tax, wider (children, self-employment, all filing setups, to $2M), minimum tax included"
+::: formula id="business-income" title="Deduction for business income" source="irc-199a rp-2026-35" row="Federal tax, wider (children, self-employment, all filing setups, to $2M), minimum tax included"
 ```
 deduction = the smaller of: 20% × business income, and 20% × (taxable income − gains)
 ```

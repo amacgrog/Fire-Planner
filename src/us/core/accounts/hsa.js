@@ -1,11 +1,11 @@
 // Health savings accounts (US): the contribution limits, a year's contributions, and what the accounts pay
 
-  // 2026 limits (Rev. Proc. 2025-19), the employer's money included; the base limits are indexed by limitFactor. The extra from 55 is
-  // fixed in the law (IRC 223(b)(3)) and never indexed.
-  export const HSA_LIMITS = { self: 4400, family: 8750, catchUp55: 1000 };
+  // The yearly limits, the employer's money included, are the year tables' `hsa` (tax/year-tables.js), indexed by limitFactor. The extra
+  // from 55 is fixed in the law (IRC 223(b)(3)) and never indexed.
+  export const HSA_CATCH_UP_55 = 1000;
   // Reused arguments and results of the two functions below: each is overwritten by the next call, so read a result right after it.
   export const HSA_CONTRIB_IN = {
-      inputs: null, limitFactor: 1, share: 1, okA: false, okB: false, payRoomA: 0, payRoomB: 0, age: 0, ageB: 0, joint: false,
+      inputs: null, limits: null, limitFactor: 1, share: 1, okA: false, okB: false, payRoomA: 0, payRoomB: 0, age: 0, ageB: 0, joint: false,
     },
     HSA_CONTRIB_OUT = { ownA: 0, ownB: 0, employerA: 0, employerB: 0 },
     HSA_YEAR_IN = {
@@ -13,8 +13,6 @@
       owner65A: false, owner65B: false, pooled: false,
     },
     HSA_YEAR_OUT = { paidA: 0, paidB: 0, endA: 0, endB: 0 };
-  // The standard Medicare Part B premium a month (2026, CMS MLN Matters MM14279).
-  export const PART_B_MONTHLY = 202.9;
   // Whether a partner may contribute this year: pay from the main job (`pay`, 0 in an Unemployed change) and not on Medicare: under
   // 65, or later with employer coverage and no Social Security (collecting it from 65 enrols one in Part A).
   export function hsaMayContribute(pay, age, employer, collecting) {
@@ -25,7 +23,7 @@
     const left = Math.max(0, room);
     return total <= left ? x : x - need + (need * left) / total;
   }
-  // One year's contributions (inputs in `p`, results in `out`; no allocation). The entered amounts are today's dollars: x limitFactor x share
+  // One year's contributions (inputs in `p`, `limits` the year table's `hsa`; results in `out`; no allocation). The entered amounts are today's dollars: x limitFactor x share
   // of the year, for a partner who may contribute (okA, okB); a self-employed partner has no employer, so that amount counts as 0. Own money is first held to the pay left (payRoomA, payRoomB). Each account
   // then fills its owner's catch-up room, then the base limit: the employers' money first, then the own money. A joint return with family
   // coverage has one base limit for both accounts: over it own money is cut in proportion, and the employers' only when it alone is
@@ -34,8 +32,8 @@
     const inputs = p.inputs,
       scale = p.limitFactor * p.share,
       family = inputs.hsaCoverage === 'family',
-      base = (family ? HSA_LIMITS.family : HSA_LIMITS.self) * scale,
-      extra = HSA_LIMITS.catchUp55 * p.share,
+      base = (family ? p.limits.family : p.limits.self) * scale,
+      extra = HSA_CATCH_UP_55 * p.share,
       erA = p.okA && inputs.incomeKindA !== 'self' ? inputs.hsaEmployerA * scale : 0,
       erB = p.okB && inputs.incomeKindB !== 'self' ? inputs.hsaEmployerB * scale : 0,
       ownA = p.okA ? Math.min(inputs.hsaContribA * scale, Math.max(0, p.payRoomA)) : 0,

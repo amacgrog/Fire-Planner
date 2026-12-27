@@ -3,7 +3,7 @@ title: When to start CPP and OAS
 summary: Smaller pensions sooner, or larger ones later, for as long as you live.
 related: canada ca-rrsp-meltdown f-ca-benefits survivor
 ---
-[CPP](term:cpp) can start at any month from 60 to 70, and [OAS](term:oas) from 65 to 70. Each month you wait makes the pension larger for life. Both rise with prices, so a larger one is protection against a long life and against inflation.
+[CPP](term:cpp) can start at any month from 60 to 70, and [OAS](term:oas) from 65 to 70. In Quebec the QPP takes CPP's place and can start as late as 72. Each month you wait makes the pension larger for life. Both rise with prices, so a larger one is protection against a long life and against inflation.
 
 ::: table name="ca-start" /
 

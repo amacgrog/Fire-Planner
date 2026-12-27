@@ -5,7 +5,7 @@ related: health cliff-plan f-health-insurance
 ---
 From 65 the planner charges each person half of the Medicare cost you entered. Higher incomes pay a surcharge on top, called [IRMAA](term:irmaa).
 
-::: formula id="surcharge" title="The surcharge" source="cms-2026 usc-1395r" row="Medicare surcharges, contribution limits, IRA deduction, self-employment tax, required withdrawals, penalties"
+::: formula id="surcharge" title="The surcharge" source="cms-2027 usc-1395r" row="Medicare surcharges, contribution limits, IRA deduction, self-employment tax, required withdrawals, penalties"
 ```
 surcharge = the amount for your band × 12 × number of people on Medicare
 the band is set by your MAGI of two years before

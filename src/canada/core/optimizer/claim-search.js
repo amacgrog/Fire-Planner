@@ -1,11 +1,13 @@
 // The Canada CPP and OAS start-age search: which start ages can vary, every pair of ages for each partner, and the best found
 
 import { balanceValueOf } from '../../../shared/core/format/display-value.js';
+import { cppStartAgeMax } from '../income/cpp-oas.js';
 import { measureInputs, planBeats } from './plan-search.js';
 
   // The end ages of the longevity line (a single person's plan).
   export const CLAIM_END_AGES = [80, 85, 90, 95];
   const MIN_AGE = { cpp: 60, oas: 65 };
+  const lastAge = (inputs, kind) => (kind === 'cpp' ? cppStartAgeMax(inputs) : 70);
   const KEYS = {
     A: { cpp: ['cppMonthlyA', 'cppStartAgeA', 'cppBenefitBasisA'], oas: ['oasMonthlyA', 'oasStartAgeA', 'oasBenefitBasisA'] },
     B: { cpp: ['cppMonthlyB', 'cppStartAgeB', 'cppBenefitBasisB'], oas: ['oasMonthlyB', 'oasStartAgeB', 'oasBenefitBasisB'] },
@@ -19,7 +21,7 @@ import { measureInputs, planBeats } from './plan-search.js';
       current = inputs[key],
       fixed = !(inputs[amount] > 0) ? 'none' : current < age ? 'collecting' : inputs[basis] !== 'at65' ? 'atClaim' : null,
       ages = [];
-    if (fixed === null) for (let a = Math.max(MIN_AGE[kind], Math.ceil(age)); a <= 70; a++) ages.push(a);
+    if (fixed === null) for (let a = Math.max(MIN_AGE[kind], Math.ceil(age)); a <= lastAge(inputs, kind); a++) ages.push(a);
     return { kind, key, current, fixed: fixed === null && ages.length === 0 ? 'collecting' : fixed, ages };
   }
   // The partners' pensions, before any run.
@@ -37,7 +39,7 @@ import { measureInputs, planBeats } from './plan-search.js';
 
   // claimSearchSteps(inputs, contextFor): yields after every run; returns plain data (no runs kept). A partner's grid is every CPP age by
   // every OAS age left to them. For a couple the two grids are searched in turn, each with the other partner at the best found, until
-  // neither moves, from today's ages and again from 70; so the pair is not guaranteed the best of all the pairs. Ranked by planBeats;
+  // neither moves, from today's ages and again from the latest ones; so the pair is not guaranteed the best of all the pairs. Ranked by planBeats;
   // today's ages win a tie, then the earlier ages.
   export function* claimSearchSteps(inputs, contextFor) {
     const axes = claimAxes(inputs),
@@ -85,7 +87,7 @@ import { measureInputs, planBeats } from './plan-search.js';
     const now = yield* run(current, null);
     let best = yield* climb(current, null);
     if (axes.length > 1) {
-      const late = Object.fromEntries(Object.keys(current).map((k) => [k, 70])),
+      const late = Object.fromEntries(Object.keys(current).map((k) => [k, lastAge(inputs, k.startsWith('cpp') ? 'cpp' : 'oas')])),
         other = yield* climb(late, null);
       if (planBeats(other.m, best.m)) best = other;
     }

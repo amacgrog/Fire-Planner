@@ -29,7 +29,8 @@ import { irmaaAppealKind, irmaaAppealTable, returnMagis, irmaaSurcharge, irmaaSu
 import { investmentIncome, filingStatusFor, SE_OUT, payrollTax, selfEmploymentTax, taxFor } from '../tax/federal-tax.js';
 import { retirementContributions } from '../income/contributions.js';
 import { SE_HEALTH, seHealthDeduction, acaEligibility, healthcareCost, ltcCostFor, onMedicare, ACA_KIND } from '../healthcare/aca.js';
-import { hsaContributions, hsaMayContribute, hsaYear, HSA_CONTRIB_IN, HSA_CONTRIB_OUT, HSA_YEAR_IN, HSA_YEAR_OUT, PART_B_MONTHLY } from '../accounts/hsa.js';
+import { hsaContributions, hsaMayContribute, hsaYear, HSA_CONTRIB_IN, HSA_CONTRIB_OUT, HSA_YEAR_IN, HSA_YEAR_OUT } from '../accounts/hsa.js';
+import { figures } from '../tax/year-tables.js';
 import { medicalCareAt } from '../../../shared/core/income/medical-care.js';
 import { solveRothConversion, solveRothConversionTop, convBracketFor, applyRothConversion, conversionMagiCeiling, CEIL_OUT } from '../withdrawals/roth-conversion.js';
 import { resolveConvTarget, convLineTargets, convScore, pickConvTarget, bridgeShort, convOffered } from '../../../shared/core/withdrawals/conversion-targets.js';
@@ -794,7 +795,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         hsaRepass = false;
         if (hsaFirst) {
           const p = HSA_CONTRIB_IN, selfA = inputs.incomeKindA === 'self', selfB = inputs.incomeKindB === 'self';
-          p.inputs = inputs; p.limitFactor = limitFactor; p.share = share; p.age = age; p.ageB = ageB; p.joint = jointYear;
+          p.inputs = inputs; p.limits = figures(ctx).hsa; p.limitFactor = limitFactor; p.share = share; p.age = age; p.ageB = ageB; p.joint = jointYear;
           p.okA = hsaMayContribute(chgA !== null && chgA.unemployed ? 0 : payA, age, jobA || streams.coverA, ssFullA > 0);
           p.okB = hsaMayContribute(chgB !== null && chgB.unemployed ? 0 : payB, ageB, jobB || streams.coverB, ssFullB > 0);
           // The pay the return has left for it: a deduction above that would be lost at the floors of buildTaxProfile.
@@ -1050,7 +1051,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         p.ltcB = ltcOn ? ltcCostFor(ctx, inputs.ltcYearlyB, inputs.ltcAgeB, ageB, goneB, factor, year) * share : 0;
         // The standard Part B premium, at most the partner's part of the entered Medicare cost; none in a year a 162(l) deduction is
         // open (the same dollar can't be deducted twice).
-        const partB = seAllowA || seAllowB ? 0 : Math.min(PART_B_MONTHLY * 12, singlePerson ? inputs.medicareYearly : inputs.medicareYearly / 2) * factor * medicalGrowth(ctx, year) * share;
+        const partB = seAllowA || seAllowB ? 0 : Math.min(figures(ctx).partB * 12, singlePerson ? inputs.medicareYearly : inputs.medicareYearly / 2) * factor * medicalGrowth(ctx, year) * share;
         p.partBA = onMedicare(age, employerA, goneA) ? partB : 0;
         p.partBB = onMedicare(ageB, employerB, goneB) ? partB : 0;
         p.owner65A = age >= 65; p.owner65B = ageB !== null && ageB >= 65;
@@ -1096,8 +1097,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       const iraOn = iraTradA + iraTradB > 0 && (coveredA || coveredB) && testCtl.iraPhaseoutOff !== true;
       let iraRangeA = null, iraRangeB = null;
       if (iraOn) {
-        if (iraTradA > 0) iraRangeA = iraRange(filing, coveredA, coveredB, twoReturns, limitFactor);
-        if (iraTradB > 0) iraRangeB = iraRange(filing, coveredB, coveredA, twoReturns, limitFactor);
+        if (iraTradA > 0) iraRangeA = iraRange(ctx, filing, coveredA, coveredB, twoReturns, limitFactor);
+        if (iraTradB > 0) iraRangeB = iraRange(ctx, filing, coveredB, coveredA, twoReturns, limitFactor);
       }
       const iraLimited = iraRangeA !== null || iraRangeB !== null;
       // IRC 408A(c)(3): the Roth IRA dollars asked for (rothAskA/B, the contributions' Roth IRA slots) are held to the income limit
@@ -1106,7 +1107,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       // rebuilt at each pass start from the *Full values.
       const rothAskA = acctContrib.roth[0], rothAskB = acctContrib.roth[2],
         rothOn = rothAskA + rothAskB > 0 && testCtl.rothLimitOff !== true,
-        rothRange = rothOn ? rothIraRange(filing, twoReturns, limitFactor) : null,
+        rothRange = rothOn ? rothIraRange(ctx, filing, twoReturns, limitFactor) : null,
         traditionalContribFull = traditionalContrib, rothContribFull = rothContrib,
         iraPass = iraOn || rothOn;
       let rothOverA = 0, rothOverB = 0, rothMagi = 0;

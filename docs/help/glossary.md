@@ -327,7 +327,7 @@ A gift to charity straight from an IRA. The planner does not model it.
 see: not-modeled
 
 ### QPP = Quebec Pension Plan
-Quebec's version of the CPP.
+Quebec's version of the CPP. It can start from 60 to 72, and it has its own survivor's pension.
 see: canada
 
 ### Qualified dividends

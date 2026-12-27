@@ -3,7 +3,7 @@ import { describe, it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 81;
+const NEW_COUNT = 82;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -20,16 +20,18 @@ describe('hsaContributions', () => {
     return hsaContributions(
       {
         inputs: { hsaCoverage: 'family', hsaContribA: 0, hsaContribB: 0, hsaEmployerA: 0, hsaEmployerB: 0, ...inputs },
-        limitFactor: 1, share: 1, okA: true, okB: true, payRoomA: 1e6, payRoomB: 1e6, age: 40, ageB: 40, joint: true, ...p,
+        limits: { self: 4400, family: 8750 }, limitFactor: 1, share: 1, okA: true, okB: true, payRoomA: 1e6, payRoomB: 1e6, age: 40, ageB: 40, joint: true, ...p,
       },
       { ownA: -1, ownB: -1, employerA: -1, employerB: -1 },
     );
   };
   const is = (out, ownA, ownB, employerA, employerB) => c.expect(out).toStrictEqual({ ownA, ownB, employerA, employerB });
 
-  it('the 2026 limits (Rev. Proc. 2025-19)', async () => {
-    const w = await world();
-    c.expect((await w.load(HSA)).HSA_LIMITS).toStrictEqual({ self: 4400, family: 8750, catchUp55: 1000 });
+  it('the limits of 2026 (Rev. Proc. 2025-19) and 2027 (Rev. Proc. 2026-24), Part B, the extra from 55', async () => {
+    const w = await world(),
+      { figuresFor } = await w.load('us/core/tax/year-tables.js');
+    c.expect((await w.load(HSA)).HSA_CATCH_UP_55).toBe(1000);
+    c.expect([2026, 2027].map((y) => [figuresFor(y).hsa, figuresFor(y).partB])).toStrictEqual([[{ self: 4400, family: 8750 }, 202.9], [{ self: 4500, family: 9000 }, 209.4]]);
   });
   it('under the limit the entered amounts go in', async () => {
     is(await run({ hsaContribA: 3000, hsaContribB: 2000, hsaEmployerA: 500, hsaEmployerB: 250 }), 3000, 2000, 500, 250);

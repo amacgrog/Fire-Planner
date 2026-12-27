@@ -4,7 +4,7 @@ summary: How much can go into each account, and what is deductible.
 related: contributions hsa traditional-or-roth mega-backdoor-roth f-roth
 ---
 
-::: formula id="plan-limits" title="Into a 401(k)" source="n-2025-67 irc-401" row="Medicare surcharges, contribution limits, IRA deduction, self-employment tax, required withdrawals, penalties"
+::: formula id="plan-limits" title="Into a 401(k)" source="n-2026-66 irc-401" row="Medicare surcharges, contribution limits, IRA deduction, self-employment tax, required withdrawals, penalties"
 ```
 your own = your percentage × the limit   (at most your pay)
 catch-up = your percentage × the catch-up for your age
@@ -17,14 +17,14 @@ The limits rise with inflation. Your sliders are a share **of the limit**, not o
 ::: example id="limits" /
 :::
 
-::: formula id="mega" title="Room for after-tax contributions" source="n-2025-67" row="Medicare surcharges, contribution limits, IRA deduction, self-employment tax, required withdrawals, penalties"
+::: formula id="mega" title="Room for after-tax contributions" source="n-2026-66" row="Medicare surcharges, contribution limits, IRA deduction, self-employment tax, required withdrawals, penalties"
 ```
 room = limit for everything into one plan − your own (without catch-up) − employer money
 ```
 ::: example id="mega-room" /
 :::
 
-::: formula id="ira" title="IRA contributions and the deduction" source="irc-219 n-2025-67" row="Medicare surcharges, contribution limits, IRA deduction, self-employment tax, required withdrawals, penalties"
+::: formula id="ira" title="IRA contributions and the deduction" source="irc-219 n-2026-66" row="Medicare surcharges, contribution limits, IRA deduction, self-employment tax, required withdrawals, penalties"
 ```
 deductible = contribution × (1 − (MAGI − start of the range) ÷ width of the range)
 ```
@@ -33,7 +33,7 @@ With a plan at work, the range is {{ira.phase.joint}} for a couple and {{ira.pha
 ::: example id="ira-deduction" /
 :::
 
-::: formula id="roth-limit" title="The income limit of a Roth IRA" source="irc-408a-limit n-2025-67" row="" gap="The Roth IRA income limit is newer than the register of checks. It was compared with the statute and the IRS worksheet when it was built." who="session"
+::: formula id="roth-limit" title="The income limit of a Roth IRA" source="irc-408a-limit n-2026-66" row="" gap="The Roth IRA income limit is newer than the register of checks. It was compared with the statute and the IRS worksheet when it was built." who="session"
 ```
 most you can pay in = IRA limit × (1 − (MAGI − start of the range) ÷ width of the range)
 ```
@@ -53,7 +53,7 @@ your own part = what is left of your limit after any job
 All of it together stays under the limit for one plan and under your counted earnings.
 :::
 
-::: formula id="hsa" title="A health savings account" source="p969 rp-2025-19 mm14279 ftb-1001 ftb-ca540" row="" gap="The HSA was tested by hand figures and the planner's own tests. It has not been compared with another program." who="session"
+::: formula id="hsa" title="A health savings account" source="p969 rp-2026-24 cms-2027 ftb-1001 ftb-ca540" row="" gap="The HSA was tested by hand figures and the planner's own tests. It has not been compared with another program." who="session"
 ```
 into it = your own + the employer's   (at most the limit)
 it can pay = [start × (1 + return) + into it × (1 + return × part of the year)] ÷ (1 + return × part of the year)

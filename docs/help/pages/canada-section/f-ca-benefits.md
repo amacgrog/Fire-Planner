@@ -3,21 +3,25 @@ title: CPP, OAS and GIS
 summary: Start ages, the survivor's pension, OAS that is paid back, and help for low incomes.
 related: ca-cpp-oas f-ca-tax canada survivor
 ---
-::: formula id="start-age" title="CPP and OAS by start age" source="ca-cpp-start" row="" gap="Read on the government's page and tested by hand. The Quebec plan uses the same shares here, which is not exact for small pensions." who="either"
+::: formula id="start-age" title="CPP and OAS by start age" source="ca-cpp-start ca-qpp" row="" gap="Read on the governments' pages and tested by hand, but not compared with another calculator." who="either"
 ```
 CPP = amount at 65 × (1 − 0.6% × months before 65)   or   × (1 + 0.7% × months after 65)
 OAS = amount at 65 × (1 + 0.6% × months after 65)
 ```
-Full OAS was {{ca.oas.month}} a month at the end of {{year}}. It takes 40 years in Canada after 18; with fewer, enter your share. It goes up by 10% at 75.
+The Quebec plan (QPP) differs before 65: it takes off 0.5% a month for a very small pension and 0.6% for the largest. It can start as late as 72.
+
+Full OAS was {{ca.oas.month}} a month at the end of 2026, the latest amount published. It takes 40 years in Canada after 18; with fewer, enter your share. It goes up by 10% at 75.
 
 ::: example id="ca-cpp-start" /
 :::
-::: formula id="survivor" title="The CPP survivor's pension" source="ca-cpp-act" row="" gap="Worked out from the Act and matched to the government's three published maximums for 2026. Quebec's own survivor's pension is not in the planner." who="either"
+::: formula id="survivor" title="The CPP survivor's pension" source="ca-cpp-act ca-qpp" row="" gap="Worked out from the Act and matched to the government's three published maximums for 2026. For the QPP, how this pension combines with your own was not read, so CPP's rule stands in." who="either"
 ```
 from 65:   60% × their amount at 65 − 40% × the smaller of that share and your own at 65
 before 65: 37.5% × their amount at 65 + a flat amount, less the same 40% once your own has started
 ```
 The flat amount is {{ca.cpp.flat}} a month. The two basic pensions together stop at {{ca.cpp.max}} a month; the newer, enhanced part of CPP comes on top.
+
+For the QPP the flat amount depends on the survivor's age and children, and from 65 the total is held to Quebec's own maximum.
 
 ::: example id="ca-survivor" /
 :::

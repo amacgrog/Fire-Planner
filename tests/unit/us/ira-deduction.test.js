@@ -18,7 +18,9 @@ it('iraDeductionLimit phases out, the reduction rounded down to $10, with a $200
 
 it('iraRange picks the range', async () => {
   const w = await world();
-  const { iraRange: r } = await w.load('us/core/income/ira-deduction.js');
+  const { iraRange } = await w.load('us/core/income/ira-deduction.js');
+  const ctx = await w.ctx(),
+    r = (...a) => iraRange(ctx, ...a);
   expect(r('mfj', true, false, false, 1)).toStrictEqual([129000, 149000]);
   expect(r('mfj', false, true, false, 1)).toStrictEqual([242000, 252000]);
   expect(r('mfj', false, false, false, 1)).toBe(null);
@@ -30,7 +32,9 @@ it('iraRange picks the range', async () => {
 
 it('qss reads the joint covered range', async () => {
   const w = await world();
-  const { iraRange: r } = await w.load('us/core/income/ira-deduction.js');
+  const { iraRange } = await w.load('us/core/income/ira-deduction.js');
+  const ctx = await w.ctx(),
+    r = (...a) => iraRange(ctx, ...a);
   expect(r('qss', true, false, false, 1)).toStrictEqual([129000, 149000]);
   expect(r('qss', false, true, false, 1)).toBe(null);
 });

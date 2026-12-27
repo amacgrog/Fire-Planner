@@ -1,7 +1,7 @@
 ---
 title: State income tax
 summary: A deliberate simplification. What it covers, what it leaves out, and a page for each state.
-related: f-state-tax not-modeled checks sources
+related: f-state-tax not-modeled checks figure-sources sources
 ---
 State tax in this planner is **simplified on purpose**. It covers what usually matters most in retirement: rates and brackets, deductions and exemptions, how the state treats Social Security, pensions, retirement withdrawals and gains, and the larger credits. It doesn't fill in a state tax return.
 
@@ -26,11 +26,11 @@ Federal credits that are left out for similar reasons: the earned income credit,
 
 The planner uses one state for the whole plan. To compare two states, save the plan as a [scenario](scenarios), change the state and compare. Remember that housing, property tax and insurance change as well.
 
-::: notchecked id="state-pages" who="person" what="The AI sessions couldn't open many state websites, so some rules rest on excerpts or on someone else's summary. A person with a browser should open those pages and compare the amounts."
+::: notchecked id="state-pages" who="person" what="In December 2026 an AI session read 29 state pages in a normal browser and corrected what differed. Some smaller amounts still rest on excerpts or on someone else's summary; each state's notes say which. A person should compare those with the state's own forms."
 :::
 
 ## Pick your state
 
-Each page shows the amounts the planner uses, their source, and their year.
+Each page shows the amounts the planner uses for a plan that starts in {{year}}, the documents they come from with the page or line, and their year. Many states publish the amounts of {{year}} late, so some are still those of the year before.
 
 ::: state-list /

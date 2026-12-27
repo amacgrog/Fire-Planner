@@ -11,6 +11,7 @@ import { normalizeBondFields } from '../../../shared/core/inputs/bond-fields.js'
 import { repairNumbers } from '../../../shared/core/inputs/field-limits.js';
 import { prunePlanStartKeys, CANADA_PLAN_START_KEYS } from '../../../shared/core/inputs/plan-start-keys.js';
 import { normalizeMarketScenario } from '../../../shared/core/inputs/market-scenario.js';
+import { clampCppStartAges } from '../income/cpp-oas.js';
 import { isValidDrawPlan } from '../withdrawals/draw-plan.js';
 import { clampFedRateChangePct, fedRateYear } from '../../../shared/core/inputs/fed-rate-change.js';
 import { wholeAge } from '../../../shared/core/inputs/clamps.js';
@@ -54,6 +55,7 @@ import { wholeAge } from '../../../shared/core/inputs/clamps.js';
     // The fourth federal bracket was saved as 29.29 before it was corrected to 29%; the old value matches no
     // bracket in federalBracketCeilingCA and would fall back to the 33% ceiling.
     if (Number(s.meltdownBracket) === 29.29) s.meltdownBracket = 29;
+    clampCppStartAges(s);
     s.cppWidowed = s.cppWidowed === true;
     clampBenefitCutPct(s);
     s.benefitCutYear = fedRateYear(s.benefitCutYear, defaults.benefitCutYear);

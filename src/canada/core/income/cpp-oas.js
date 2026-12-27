@@ -1,16 +1,35 @@
 // CPP and OAS for a year: the start-age factors, the 75-plus step, and the survivor's CPP
 
 import { BENEFIT_RULES } from '../benefits/benefit-rules.js';
+import { countKids } from '../benefits/benefits.js';
+import { figuresFor } from '../tax/year-tables.js';
+import { dependentsInYear } from '../../../shared/core/inputs/lists.js';
 
-  // The months from 65 to a start age, held to the range the benefit can start in (CPP 60 to 70, OAS 65 to 70).
-  const monthsFrom65 = (age, lo) => Math.round((Math.min(70, Math.max(lo, age)) - 65) * 12);
+  // The months from 65 to a start age, held to the range the benefit can start in (CPP 60 to 70, QPP 60 to 72, OAS 65 to 70).
+  const monthsFrom65 = (age, lo, hi = 70) => Math.round((Math.min(hi, Math.max(lo, age)) - 65) * 12);
   // CPP start-age factor (canada.ca "CPP retirement pension: When to start your pension", read 2026-12-26): 0.6% less for each month
-  // before 65 (36% less at 60), 0.7% more for each month after 65 (42% more at 70). PLACEHOLDER 2 (docs/canada-figures-to-check.md): the
-  // QPP uses the same factors here (its own reduction is said to run from 0.5% to 0.6% a month with the pension's size).
+  // before 65 (36% less at 60), 0.7% more for each month after 65 (42% more at 70).
   export function cppStartFactor(startAge) {
     const m = monthsFrom65(startAge, 60);
     return (1000 + (m < 0 ? 6 : 7) * m) / 1000;
   }
+  // QPP start-age factor (Act respecting the Quebec Pension Plan, CQLR c. R-9, s. 120.1, read 2026-12-26): before 65, 0.5% less a month and
+  // up to 0.1% more, by the size of the pension (`share`: the base pension at 65 as a share of the largest one); after 65, 0.7% more a month
+  // up to 72 (58.8%). At the maximum pension that is the 64% at 60 Retraite Quebec prints.
+  export function qppStartFactor(startAge, share) {
+    const m = monthsFrom65(startAge, 60, QPP_LAST_START);
+    return m < 0 ? 1 + (0.005 + 0.001 * Math.min(1, share)) * m : (1000 + 7 * m) / 1000;
+  }
+  export const QPP_LAST_START = 72;
+  // The latest age the plan's CPP or QPP can start: a Quebec resident's pension is read as the QPP's.
+  export const cppStartAgeMax = (inputs) => (inputs.province === 'qc' ? QPP_LAST_START : 70);
+  export function clampCppStartAges(s) {
+    const max = cppStartAgeMax(s);
+    for (const k of ['cppStartAgeA', 'cppStartAgeB']) if (Number(s[k]) > max) s[k] = max;
+  }
+  // The factor for a monthly amount at 65, by the province's plan.
+  const startFactor = (inputs, startAge, at65, taxYear) =>
+    inputs.province === 'qc' ? qppStartFactor(startAge, at65 / figuresFor(taxYear).qpp.baseMax) : cppStartFactor(startAge);
   // OAS start-age factor (canada.ca "Old Age Security: When to start your pension", read 2026-12-26): 0.6% more for each month after
   // 65, at most 36% at 70. It cannot start before 65.
   export function oasStartFactor(startAge) {
@@ -25,10 +44,11 @@ import { BENEFIT_RULES } from '../benefits/benefit-rules.js';
   }
   // A partner's yearly CPP and OAS in today's dollars once started, before the 75-plus step. The basis inputs say what the entered
   // amount is: 'atClaim' the amount at the start age, taken as it is; 'at65' (a new plan's default) the amount at 65, moved to the start age.
-  export function cppYearly(inputs, p) {
+  export function cppYearly(inputs, p, taxYear) {
     const a = p === 'A',
-      yearly = (a ? inputs.cppMonthlyA : inputs.cppMonthlyB) * 12;
-    return (a ? inputs.cppBenefitBasisA : inputs.cppBenefitBasisB) === 'at65' ? yearly * cppStartFactor(a ? inputs.cppStartAgeA : inputs.cppStartAgeB) : yearly;
+      monthly = a ? inputs.cppMonthlyA : inputs.cppMonthlyB,
+      yearly = monthly * 12;
+    return (a ? inputs.cppBenefitBasisA : inputs.cppBenefitBasisB) === 'at65' ? yearly * startFactor(inputs, a ? inputs.cppStartAgeA : inputs.cppStartAgeB, monthly, taxYear) : yearly;
   }
   export function oasYearly(inputs, p) {
     const a = p === 'A',
@@ -40,13 +60,34 @@ import { BENEFIT_RULES } from '../benefits/benefit-rules.js';
   // the most a base pension and the base part of a survivor's pension come to together, 25% of a twelfth of the average earnings
   // ceiling of 2022 to 2026 (64,900, 66,600, 68,500, 71,300 and 74,600, CRA). Checked against ESDC's 2026 maxima: 803.54 under 65,
   // 904.59 at 65 and over, and 1,531.56 together with the survivor's own pension at 65.
-  // PLACEHOLDER 1 (docs/canada-figures-to-check.md): Quebec uses these too; the QPP has its own survivor's pension.
   export const CPP_SURVIVOR = { flat: 238.17, shareUnder65: 0.375, share65: 0.6, offset: 0.4, baseMax: 1441.25 };
+  // The QPP's (CQLR c. R-9, s. 133 and 134, read 2026-12-26): the CPP's shares of the base pension, half of the enhancement at any age, and
+  // under 65 a flat amount that depends on the survivor's age and children. The flat amounts are worked out from the published maxima
+  // (`qpp` in year-tables.js), which the largest pension then gives to the cent; from 65 the published maximum is a cap.
+  // PLACEHOLDER 1 (docs/canada-figures-to-check.md): how it combines with the survivor's own pension (s. 135 and after) was not read, so
+  // the CPP's offset and combined maximum are used. Retraite Quebec's page agrees at the top: nothing of the base part beside a maximum pension.
+  const QPP_ENHANCED_SHARE = 0.5;
+  function qppFlat(Q, age, withChildren) {
+    const max = age >= 45 ? Q.survivor45 : withChildren ? Q.survivorParent : Q.survivorYoung;
+    return max - CPP_SURVIVOR.shareUnder65 * Q.baseMax - QPP_ENHANCED_SHARE * (Q.retirement - Q.baseMax);
+  }
   // A partner's monthly CPP at 65 in today's dollars: what the Act works a survivor's pension out from, whatever age they started.
-  function cppAt65(inputs, p) {
+  function cppAt65(inputs, p, taxYear) {
     const a = p === 'A',
       amount = a ? inputs.cppMonthlyA : inputs.cppMonthlyB;
-    return (a ? inputs.cppBenefitBasisA : inputs.cppBenefitBasisB) === 'at65' ? amount : amount / cppStartFactor(a ? inputs.cppStartAgeA : inputs.cppStartAgeB);
+    if ((a ? inputs.cppBenefitBasisA : inputs.cppBenefitBasisB) === 'at65') return amount;
+    const start = a ? inputs.cppStartAgeA : inputs.cppStartAgeB;
+    if (inputs.province !== 'qc') return amount / cppStartFactor(start);
+    // The QPP's early factor depends on the amount at 65 itself: at the largest reduction or above it, else the root of
+    // x (1 - 0.005 m) - 0.001 m x^2 / baseMax = amount.
+    const { baseMax } = figuresFor(taxYear).qpp,
+      m = -monthsFrom65(start, 60, QPP_LAST_START);
+    if (m <= 0) return amount / qppStartFactor(start, 1);
+    const top = amount / qppStartFactor(start, 1);
+    if (top >= baseMax) return top;
+    const b = 1 - 0.005 * m,
+      k = (0.001 * m) / baseMax;
+    return (b - Math.sqrt(b * b - 4 * k * amount)) / (2 * k);
   }
   // One part of the survivor's pension before the maximum: the share of the deceased's part less the offset, 40% of it or, if smaller,
   // 40% of the survivor's own part.
@@ -55,32 +96,38 @@ import { BENEFIT_RULES } from '../benefits/benefit-rules.js';
   // (2)). The one amount entered is read as base pension up to `baseMax` and as the enhancement above it (which has no maximum). Where
   // an early start reduced the survivor's own pension, the reduction does not apply to the part of it that the survivor's pension was
   // cut by (s. 46(5)). No survivor's pension when the deceased's amount is 0.
-  export function survivorCppYearly(inputs, survivor, age) {
-    return cppWithSurvivor(inputs, survivor, age, cppAt65(inputs, survivor === 'A' ? 'B' : 'A'));
+  // `taxYear`: the plan's first year (the QPP's figures follow it).
+  export function survivorCppYearly(inputs, survivor, age, taxYear) {
+    return cppWithSurvivor(inputs, survivor, age, cppAt65(inputs, survivor === 'A' ? 'B' : 'A', taxYear), true, taxYear);
   }
   // The same for a single person who is already widowed (cppWidowed): the late spouse's monthly CPP at 65 is entered, not modeled.
   // Paid from the start of the plan. `ownStarted` false: what was paid before their own pension started.
-  export function widowedCppYearly(inputs, age, ownStarted = true) {
-    return cppWithSurvivor(inputs, 'A', age, inputs.cppLateSpouseMonthly, ownStarted);
+  export function widowedCppYearly(inputs, age, ownStarted, taxYear) {
+    return cppWithSurvivor(inputs, 'A', age, inputs.cppLateSpouseMonthly, ownStarted, taxYear);
   }
   export const isWidowed = (inputs) => inputs.singlePerson && inputs.cppWidowed === true;
-  function cppWithSurvivor(inputs, survivor, age, theirs, ownStarted = true) {
+  function cppWithSurvivor(inputs, survivor, age, theirs, ownStarted, taxYear) {
     const a = survivor === 'A',
       startAge = a ? inputs.cppStartAgeA : inputs.cppStartAgeB,
       started = ownStarted && age >= startAge,
-      paid = started ? cppYearly(inputs, survivor) : 0;
+      paid = started ? cppYearly(inputs, survivor, taxYear) : 0;
     if (!(theirs > 0)) return paid;
-    const { baseMax } = CPP_SURVIVOR,
-      own = started ? cppAt65(inputs, survivor) : 0,
+    const Q = inputs.province === 'qc' ? figuresFor(taxYear).qpp : null,
+      baseMax = Q === null ? CPP_SURVIVOR.baseMax : Q.baseMax,
+      own = started ? cppAt65(inputs, survivor, taxYear) : 0,
       ownBase = Math.min(own, baseMax),
       theirBase = Math.min(theirs, baseMax),
       share = age >= 65 ? CPP_SURVIVOR.share65 : CPP_SURVIVOR.shareUnder65,
-      pension =
+      enhancedShare = Q === null ? share : QPP_ENHANCED_SHARE,
+      whole =
         Math.min(survivorPart(share * theirBase, ownBase), baseMax - ownBase) +
-        survivorPart(share * (theirs - theirBase), own - ownBase),
-      cutBy = Math.min(own, share * theirs - pension),
-      restored = cutBy * Math.max(0, 1 - cppStartFactor(startAge));
-    return paid + (pension + restored + (age >= 65 ? 0 : CPP_SURVIVOR.flat)) * 12;
+        survivorPart(enhancedShare * (theirs - theirBase), own - ownBase),
+      pension = Q !== null && age >= 65 ? Math.min(whole, Q.survivor65) : whole,
+      cutBy = Math.min(own, share * theirBase + enhancedShare * (theirs - theirBase) - whole),
+      restored = cutBy * Math.max(0, 1 - startFactor(inputs, startAge, own, taxYear));
+    let flat = 0;
+    if (age < 65) flat = Q === null ? CPP_SURVIVOR.flat : qppFlat(Q, age, age < 45 && countKids(dependentsInYear(inputs, taxYear + Math.floor(age - (a ? inputs.ageA : inputs.ageB))), 0, 17) > 0);
+    return paid + (pension + restored + flat) * 12;
   }
   // The price factor of the CPP and OAS in a year: the benefit cut's (benefitCutPct) from January of its year.
   export function benefitPrices(ctx, year, prices) {
@@ -95,10 +142,10 @@ import { BENEFIT_RULES } from '../benefits/benefit-rules.js';
   export function cppAndOasIncome(ctx, { age, ageB, singlePerson, factor: prices, isSurvivorPeriod, deceasedIsA, year }) {
     const inputs = ctx.inputs,
       factor = benefitPrices(ctx, year, prices);
-    let cppA = (isWidowed(inputs) ? widowedCppYearly(inputs, age) : age >= inputs.cppStartAgeA ? cppYearly(inputs, 'A') : 0) * factor,
+    let cppA = (isWidowed(inputs) ? widowedCppYearly(inputs, age, true, ctx.taxYear) : age >= inputs.cppStartAgeA ? cppYearly(inputs, 'A', ctx.taxYear) : 0) * factor,
       cppB = singlePerson
         ? 0
-        : (ageB >= inputs.cppStartAgeB ? cppYearly(inputs, 'B') : 0) * factor;
+        : (ageB >= inputs.cppStartAgeB ? cppYearly(inputs, 'B', ctx.taxYear) : 0) * factor;
     let oasGrossA = (age >= inputs.oasStartAgeA ? oasYearly(inputs, 'A') * oasAgeFactor(age) : 0) * factor,
       oasGrossB = singlePerson
         ? 0
@@ -106,7 +153,7 @@ import { BENEFIT_RULES } from '../benefits/benefit-rules.js';
     if (isSurvivorPeriod) {
       // OAS is never inherited (7N N9): the survivor keeps their OWN OAS, with their own start age and their own 75-plus step (none
       // before their start age; a survivor under 65 may get the Allowance for the Survivor instead, see benefitsFor).
-      const survivorCpp = survivorCppYearly(inputs, deceasedIsA ? 'B' : 'A', deceasedIsA ? ageB : age) * factor;
+      const survivorCpp = survivorCppYearly(inputs, deceasedIsA ? 'B' : 'A', deceasedIsA ? ageB : age, ctx.taxYear) * factor;
       if (deceasedIsA) {
         cppA = 0;
         oasGrossA = 0;

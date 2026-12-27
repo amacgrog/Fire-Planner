@@ -16,7 +16,7 @@ Related: [magi-iteration.md](magi-iteration.md), [us-federal-tax.md](us-federal-
   counts as employer coverage; a self-employed person does not. `seAllowA/B` (162(l) allowed) = self-employed profit, no employer
   coverage of their own, and no spouse-plan coverage in a joint year (`employerCoversSpouseA/B` ticked). Pure functions:
   `selfEmploymentTax(ctx, se, ssWages, yearIndex, out)` (scratch `SE_OUT`: `tax`, `half`, `ne`; 92.35%, nothing under $400 of net earnings,
-  Social Security to `SS_WAGE_BASE` less the W-2 wages, Medicare uncapped; the Additional Medicare Tax is in `payrollTax` on wages plus
+  Social Security to the year tables' `wageBase` less the W-2 wages, Medicare uncapped; the Additional Medicare Tax is in `payrollTax` on wages plus
   `ne`), `soloPlanContributions(p, out)` (scratch `SOLO_PLAN`, `ACCOUNT_SLOTS` order; C = profit less half the SE tax; deferrals in the
   room the W-2 plans left, profit sharing P = C x r / (1 + r) with the compensation limit, one annual-additions room, after-tax money,
   then the IRA on W-2 pay plus C; every dollar is household cash; no Roth catch-up rule) and `seHealthDeduction(healthcare, premA,

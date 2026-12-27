@@ -8,7 +8,7 @@ import { world } from '../helpers/world.js';
 import { engine } from '../helpers/engine.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 1419;
+const NEW_COUNT = 1420;
 const cnt = makeCounter();
 
 afterAll(({}, suite) => {
@@ -282,16 +282,19 @@ it('provincial rows: Ontario, British Columbia, Alberta, Quebec child and senior
   near(o.provSenior, 3946 - 0.1714 * (20000 - 9150), 1e-6, 'Alberta Seniors Benefit single');
 
   // Quebec Family Allowance (Finance Quebec Table 3, 2026): per child 3,068 down to 1,221; a single-parent family also gets
-  // 1,077 down to 430 once. Reduction starts at 60,398 (couple) or 44,032 (single parent) and ends at 107,000 (secondary).
-  // Two parents, 1 child, family income 83,699 = midway between 60,398 and 107,000: 3,068 - (3,068 - 1,221) x 0.5 = 2,144.50.
+  // 1,077 down to 430 once. The total falls by 4% of the income over 60,398 (couple) or 44,032 (single parent).
+  // Two parents, 1 child, family income 83,699: 3,068 - 4% x 23,301 = 2,135.96.
   o = withProv('qc', prof({ otherA: 41849.5, otherB: 41849.5, ageA: 40, ageB: 40, singlePerson: false, dependents: [kid(5)] }));
-  near(o.provChild, 3068 - (3068 - 1221) * 0.5, 1e-6, 'Quebec family allowance two parents midway');
+  near(o.provChild, 2135.96, 1e-6, 'Quebec family allowance two parents midway');
   // Single parent, 2 children, income 40,000 (at or under 44,032): 2 x 3,068 + 1,077 = 7,213.
   o = withProv('qc', prof({ otherA: 40000, ageA: 40, dependents: [kid(5), kid(8)] }));
   near(o.provChild, 2 * 3068 + 1077, 1e-6, 'Quebec family allowance single parent maximum');
-  // At or above 107,000: 2 x 1,221 + 430 = 2,872.
-  o = withProv('qc', prof({ otherA: 120000, ageA: 40, dependents: [kid(5), kid(8)] }));
+  // The minimum, 2 x 1,221 + 430 = 2,872, from 44,032 + 4,341 / 4% = 152,557.
+  o = withProv('qc', prof({ otherA: 160000, ageA: 40, dependents: [kid(5), kid(8)] }));
   near(o.provChild, 2 * 1221 + 430, 1e-6, 'Quebec family allowance single parent minimum');
+  // Two children, two parents, 107,000: 6,136 - 4% x 46,602 = 4,271.92.
+  o = withProv('qc', prof({ otherA: 53500, otherB: 53500, ageA: 40, ageB: 40, singlePerson: false, dependents: [kid(5), kid(8)] }));
+  near(o.provChild, 4271.92, 1e-6, 'Quebec family allowance: 4% on the family total');
   // Children over 17 are not counted.
   o = withProv('qc', prof({ otherA: 40000, ageA: 40, dependents: [kid(18)] }));
   near(o.provChild, 0, 0, 'Quebec: an 18-year-old gets no family allowance');
@@ -487,12 +490,12 @@ it('7M: rent and property-tax programs of New Brunswick, Nova Scotia and Manitob
   );
 
   // Manitoba Homeowners Affordability Tax Credit (2025 Form MB479, page 2, lines 22 to 28): the lesser of the base amount
-  // (1,500) and school taxes; the planner proxies school taxes by the property tax paid. No income test.
+  // (1,600 for 2026, Information Bulletin 126) and school taxes; the planner proxies school taxes by the property tax paid. No income test.
   const mbc = (inc, pt, extra = {}) => housing('mb', prof({ otherA: inc, ageA: 50, ...extra }), 'propertyTaxPaid', pt, 'provCredit');
-  near(mbc(50000, 3000), 1500, 1e-9, 'MB homeowners credit: capped at 1,500');
+  near(mbc(50000, 3000), 1600, 1e-9, 'MB homeowners credit: capped at 1,600');
   near(mbc(50000, 1000), 1000, 1e-9, 'MB homeowners credit: the property tax when smaller');
-  near(mbc(100000, 3000), 1500, 1e-9, 'MB homeowners credit has no income test');
-  near(mbc(300000, 3000), 1500, 1e-9, 'MB homeowners credit is paid above the 125,000 early-exit income');
+  near(mbc(100000, 3000), 1600, 1e-9, 'MB homeowners credit has no income test');
+  near(mbc(300000, 3000), 1600, 1e-9, 'MB homeowners credit is paid above the 125,000 early-exit income');
   near(mbc(50000, 0), 0, 0, 'MB renter: no homeowners credit');
   // Seniors School Tax Rebate (2025 Form MB479, page 4, lines 42 to 52): age 65 or older, school taxes less the homeowners
   // credit (maximum 235), less 1.0 percent of family income over 40,000; family income under 63,500. Single 70 at 50,000: 235 - 0.01 x 10,000 = 135.
@@ -506,10 +509,10 @@ it('7M: rent and property-tax programs of New Brunswick, Nova Scotia and Manitob
   near(housing('mb', prof({ otherA: 50000, ageA: 64 }), 'propertyTaxPaid', 3000, 'provSenior'), 0, 0, 'MB seniors rebate: not at 64');
   // The page says the rebate is based on school taxes less the credit received: with the whole property tax as the proxy,
   // the rebate cannot exceed what is left after the homeowners credit. Tax 1,000: credit 1,000, nothing left -> 0.
-  // Tax 1,700: credit 1,500, 200 left -> 200 (below 235). Tax 1,735: 235 left -> the full 235.
+  // Tax 1,800: credit 1,600, 200 left -> 200 (below 235). Tax 1,835: 235 left -> the full 235.
   near(mbs(20000, 1000), 0, 1e-9, 'MB seniors rebate: nothing left after the homeowners credit on a 1,000 bill');
-  near(mbs(20000, 1700), 200, 1e-9, 'MB seniors rebate: limited to the 200 left on a 1,700 bill');
-  near(mbs(20000, 1735), 235, 1e-9, 'MB seniors rebate: the full 235 on a 1,735 bill');
+  near(mbs(20000, 1800), 200, 1e-9, 'MB seniors rebate: limited to the 200 left on a 1,800 bill');
+  near(mbs(20000, 1835), 235, 1e-9, 'MB seniors rebate: the full 235 on a 1,835 bill');
   // Credit plus rebate never exceed the tax paid.
   {
     const o2 = withProv('mb', prof({ otherA: 20000, ageA: 70, propertyTaxPaid: 1000 }));
@@ -521,27 +524,26 @@ it('7M: rent and property-tax programs of New Brunswick, Nova Scotia and Manitob
     135, 1e-9, 'MB seniors rebate: couple with one 65-year-old',
   );
 
-  // Manitoba Renters Affordability Tax Credit (2025 Form MB479, page 3, lines 29 to 40): 575 a year (47.91 a month) to a
-  // renter, no income test; a household with a person 65 or older gets 903.57 less 0.8214 percent of family income (the
-  // reduction capped at 328.57), i.e. 575 + max(0, 328.57 - 0.008214 x income); the credit is the lesser of the rent paid
+  // Manitoba Renters Affordability Tax Credit (2025 Form MB479, page 3, lines 29 to 40, with Information Bulletin 126's 2026 amounts): 625 a year to a
+  // renter, no income test; a household with a person 65 or older gets 625 + max(0, 357.14 - 0.0089285 x income); the credit is the lesser of the rent paid
   // and that amount.
   const mbr = (inc, rent, extra = {}) => housing('mb', prof({ otherA: inc, ageA: 50, ...extra }), 'rentPaid', rent, 'provCredit');
-  near(mbr(20000, 12000), 575, 1e-9, 'MB renters credit: 575 at low income');
-  near(mbr(150000, 12000), 575, 1e-9, 'MB renters credit has no income test');
+  near(mbr(20000, 12000), 625, 1e-9, 'MB renters credit: 625 at low income');
+  near(mbr(150000, 12000), 625, 1e-9, 'MB renters credit has no income test');
   near(mbr(20000, 0), 0, 0, 'MB owner (no rent): no renters credit');
   // Line 39: the lesser of the rent paid and the computed amount: 300 of rent gives 300.
   near(mbr(20000, 300), 300, 1e-9, 'MB renters credit is limited by the rent paid');
-  // Single 70, income 20,000: 575 + (328.57 - 0.008214 x 20,000 = 164.29) = 739.29.
-  near(mbr(20000, 12000, { ageA: 70 }), 575 + 328.57 - 0.008214 * 20000, 1e-9, 'MB renters credit with the seniors top-up');
-  // Income 0: 903.57 (line 31); rent 800 limits it to 800.
-  near(mbr(0, 12000, { ageA: 70 }), 903.57, 1e-9, 'MB renters credit, senior at no income: 903.57');
+  // Single 70, income 20,000: 625 + (357.14 - 0.0089285 x 20,000 = 178.57) = 803.57.
+  near(mbr(20000, 12000, { ageA: 70 }), 803.57, 1e-9, 'MB renters credit with the seniors top-up');
+  // Income 0: 982.14 (line 31); rent 800 limits it to 800.
+  near(mbr(0, 12000, { ageA: 70 }), 982.14, 1e-9, 'MB renters credit, senior at no income: 982.14');
   near(mbr(0, 800, { ageA: 70 }), 800, 1e-9, 'MB renters credit, senior, limited by 800 of rent');
-  // Income 60,000: the reduction is capped at 328.57 so the credit is the 575 floor (line 36: whichever is more of 47.91).
-  near(mbr(60000, 12000, { ageA: 70 }), 575, 1e-9, 'MB seniors top-up is floored at 0');
-  // Couple, B is 65, combined income 30,000: one credit 575 + (328.57 - 0.008214 x 30,000 = 82.15) = 657.15.
+  // Income 60,000: the reduction is capped at 357.14, so the credit is the 625 floor.
+  near(mbr(60000, 12000, { ageA: 70 }), 625, 1e-9, 'MB seniors top-up is floored at 0');
+  // Couple, B is 65, combined income 30,000: one credit 625 + (357.14 - 0.0089285 x 30,000 = 89.285) = 714.285.
   near(
     housing('mb', prof({ otherA: 15000, otherB: 15000, ageA: 60, ageB: 65, singlePerson: false }), 'rentPaid', 12000, 'provCredit'),
-    575 + 328.57 - 0.008214 * 30000, 1e-9, 'MB renters credit: couple, one household credit, top-up once',
+    714.285, 1e-9, 'MB renters credit: couple, one household credit, top-up once',
   );
 });
 
@@ -555,13 +557,13 @@ it('7M: the programs in the engine rows', async () => {
     return { credit: row.benefitProvCredit, senior: row.benefitProvSenior };
   };
   // Income 15,150 (GIS income 6,000 > 0): NB allowance 300 (income under 22,001); NS rebate min(800, 1,500) = 800;
-  // MB: homeowners credit 1,500 and seniors rebate 235 (income under 40,000).
+  // MB: homeowners credit 1,600 and seniors rebate 235 (income under 40,000).
   let e1 = engineRun('nb', 3000), e0 = engineRun('nb', 0);
   near(e1.credit - e0.credit, 300, 1e-6, 'engine, NB: allowance in the row');
   e1 = engineRun('ns', 3000); e0 = engineRun('ns', 0);
   near(e1.senior - e0.senior, 800, 1e-6, 'engine, NS: rebate in the row');
   e1 = engineRun('mb', 3000); e0 = engineRun('mb', 0);
-  near(e1.credit - e0.credit, 1500, 1e-6, 'engine, MB: homeowners credit in the row');
+  near(e1.credit - e0.credit, 1600, 1e-6, 'engine, MB: homeowners credit in the row');
   near(e1.senior - e0.senior, 235, 1e-6, 'engine, MB: seniors rebate in the row');
 });
 
@@ -641,11 +643,11 @@ it('7M: Saskatchewan Low-Income Tax Credit and Seniors Income Plan', async () =>
   near(sip(par({ otherA: 9150 + 3720, otherB: 9150, oasA: 9150, oasB: 9150, ageA: 66, ageB: 66 })), 7800 * (1 - 3720 / 7440), 1e-6, 'SIP: couple both on OAS, halfway');
   // Seniors Income Plan Regulations s. 5(2): the maximum falls by 6.55 dollars for every dollar of reduction in the GIS. For a pensioner
   // whose spouse is not a pensioner (ESDC table 3) the base GIS is flat until income 9,184, so the benefit stays at the maximum, then
-  // falls to nil at the published 11,568 (a straight line between).
+  // falls to nil at the published 11,808 (a straight line between).
   near(sip(par({ otherA: 9150 + 5784, otherB: 0, oasA: 9150, ageA: 66, ageB: 50 })), 4320, 1e-9, 'SIP: spouse under 60, still the maximum at 5,784');
   near(sip(par({ otherA: 9150 + 9184, otherB: 0, oasA: 9150, ageA: 66, ageB: 50 })), 4320, 1e-9, 'SIP: spouse under 60, the maximum up to 9,184');
-  near(sip(par({ otherA: 9150 + 10376, otherB: 0, oasA: 9150, ageA: 66, ageB: 50 })), 2160, 1e-6, 'SIP: spouse under 60, halfway between 9,184 and 11,568');
-  near(sip(par({ otherA: 9150 + 11568, otherB: 0, oasA: 9150, ageA: 66, ageB: 50 })), 0, 1e-6, 'SIP: spouse under 60, nil at 11,568');
+  near(sip(par({ otherA: 9150 + 10496, otherB: 0, oasA: 9150, ageA: 66, ageB: 50 })), 2160, 1e-6, 'SIP: spouse under 60, halfway between 9,184 and 11,808');
+  near(sip(par({ otherA: 9150 + 11808, otherB: 0, oasA: 9150, ageA: 66, ageB: 50 })), 0, 1e-6, 'SIP: spouse under 60, nil at 11,808');
   near(sip(par({ otherA: 9150 + 4560, otherB: 0, oasA: 9150, ageA: 66, ageB: 62 })), 4320 * (1 - 4560 / 9120), 1e-6, 'SIP: spouse on the Allowance, halfway');
 });
 
@@ -876,7 +878,7 @@ it('NL Prenatal-Early Childhood Nutrition Supplement and the Manitoba 55 PLUS se
 
   // --- Manitoba 55 PLUS, senior component (Regulation 65/90 s. 2, current at 5 October 2026): quarterly amounts by total annual income
   // declared (income excluding OAS and GIS), for a pensioner (OAS recipient). Single (24 dollar bands): 161.80 at 0 to 23.99 down to
-  // 13.90 at 816 to 839.99. Both spouses pensioners (48 dollar bands), each: 173.90 down to 13.00 at 1,776 to 1,823.99. A pensioner whose
+  // 13.90 at 816 to 839.99. Both spouses pensioners (48 dollar bands), each: 173.90 down to 39.10 at 1,488 to 1,535.99. A pensioner whose
   // spouse is not a pensioner and gets no Allowance (bands start 47.99 above the OAS): 161.80 down to 18.30 at 528 to 575.99. A pensioner
   // whose spouse is 60 to 64 on the Allowance: 173.90 down to 10.70 at 3,600 to 3,647.99. A survivor 60 to 64 on the Allowance for the
   // Survivor: as the both-pensioners table. The amounts below are annual (4 x the quarterly amount).
@@ -886,8 +888,8 @@ it('NL Prenatal-Early Childhood Nutrition Supplement and the Manitoba 55 PLUS se
   near(seniorMb(prof({ otherA: 9150 + 839.99, oasA: 9150, ageA: 70 })), 4 * 13.9, 1e-9, 'senior 55 PLUS: single, last band');
   near(seniorMb(prof({ otherA: 9150 + 840, oasA: 9150, ageA: 70 })), 0, 0, 'senior 55 PLUS: single, nil at 840');
   near(seniorMb(par({ otherA: 9150, otherB: 9150, oasA: 9150, oasB: 9150, ageA: 66, ageB: 66 })), 2 * 4 * 173.9, 1e-9, 'senior 55 PLUS: couple both pensioners, each 173.90');
-  near(seniorMb(par({ otherA: 9150 + 1823.99, otherB: 9150, oasA: 9150, oasB: 9150, ageA: 66, ageB: 66 })), 2 * 4 * 13.0, 1e-9, 'senior 55 PLUS: couple, last band');
-  near(seniorMb(par({ otherA: 9150 + 1824, otherB: 9150, oasA: 9150, oasB: 9150, ageA: 66, ageB: 66 })), 0, 0, 'senior 55 PLUS: couple, nil at 1,824');
+  near(seniorMb(par({ otherA: 9150 + 1535.99, otherB: 9150, oasA: 9150, oasB: 9150, ageA: 66, ageB: 66 })), 2 * 4 * 39.1, 1e-9, 'senior 55 PLUS: couple, last band');
+  near(seniorMb(par({ otherA: 9150 + 1536, otherB: 9150, oasA: 9150, oasB: 9150, ageA: 66, ageB: 66 })), 0, 0, 'senior 55 PLUS: couple, nil at 1,536');
   near(seniorMb(par({ otherA: 9150, otherB: 0, oasA: 9150, ageA: 66, ageB: 50 })), 4 * 161.8, 1e-9, 'senior 55 PLUS: spouse not a pensioner, at no income');
   near(seniorMb(par({ otherA: 9150 + 623.98, otherB: 0, oasA: 9150, ageA: 66, ageB: 50 })), 4 * 18.3, 1e-9, 'senior 55 PLUS: spouse not a pensioner, last band (47.99 above 575.99)');
   near(seniorMb(par({ otherA: 9150 + 623.99, otherB: 0, oasA: 9150, ageA: 66, ageB: 50 })), 0, 0, 'senior 55 PLUS: spouse not a pensioner, nil above');

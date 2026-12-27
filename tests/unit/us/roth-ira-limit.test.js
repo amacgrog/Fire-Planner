@@ -30,15 +30,15 @@ it('the reduced limit: Publication 590-A Worksheet 2-2 and the statute\'s roundi
   // Pub 590-A (2025), Worksheet 2-2's illustrated example: $151,000 against $150,000-$165,000 leaves $6,540 of $7,000
   c.expect(iraDeductionLimit(7000, 151000, 150000, 165000)).toBe(6540);
   // 2026 (Notice 2025-67)
-  c.expect(rothIraRange('single', false, 1)).toStrictEqual([153000, 168000]);
-  c.expect(rothIraRange('hoh', false, 1)).toStrictEqual([153000, 168000]);
-  c.expect(rothIraRange('mfj', false, 1)).toStrictEqual([242000, 252000]);
-  c.expect(rothIraRange('qss', false, 1)).toStrictEqual([242000, 252000]);
+  c.expect(rothIraRange({ taxYear: 2026 }, 'single', false, 1)).toStrictEqual([153000, 168000]);
+  c.expect(rothIraRange({ taxYear: 2026 }, 'hoh', false, 1)).toStrictEqual([153000, 168000]);
+  c.expect(rothIraRange({ taxYear: 2026 }, 'mfj', false, 1)).toStrictEqual([242000, 252000]);
+  c.expect(rothIraRange({ taxYear: 2026 }, 'qss', false, 1)).toStrictEqual([242000, 252000]);
   // two returns in the year: each files as single
-  c.expect(rothIraRange('mfj', true, 1)).toStrictEqual([153000, 168000]);
+  c.expect(rothIraRange({ taxYear: 2026 }, 'mfj', true, 1)).toStrictEqual([153000, 168000]);
   // the start is indexed, the $15,000 / $10,000 width never is (408A(c)(3)(D) names only the start)
-  c.expect(rothIraRange('single', false, 2)).toStrictEqual([306000, 321000]);
-  c.expect(rothIraRange('mfj', false, 2)).toStrictEqual([484000, 494000]);
+  c.expect(rothIraRange({ taxYear: 2026 }, 'single', false, 2)).toStrictEqual([306000, 321000]);
+  c.expect(rothIraRange({ taxYear: 2026 }, 'mfj', false, 2)).toStrictEqual([484000, 494000]);
 });
 
 it('a single person: under, inside, at the $200 floor and over the range', async () => {

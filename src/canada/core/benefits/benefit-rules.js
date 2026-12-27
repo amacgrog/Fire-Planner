@@ -1,5 +1,7 @@
 // BENEFIT_RULES: the Canada income-tested benefit programs as data rows
 
+import { tableYearFor } from '../tax/year-tables.js';
+
   // ---- Income-tested benefits (7L) ----
   // One row per program; evaluators in benefitsFor read these by kind. Pure literals between the
   // begin and end markers (scripts/gen-benefit-rules.js evaluates the block). Amounts are annual
@@ -38,7 +40,8 @@
       verified: { amounts: 'primary', ageFactor: 'primary' },
       indexing: { quarterlyCpi: true },
       dependsOn: [],
-      // UPDATE FOR 2027: the recommended amount is the October to December 2026 maximum and changes every quarter.
+      // UPDATE WHEN PUBLISHED: the recommended amount is the October to December 2026 maximum and changes every quarter (canada.ca gives
+      // 0.4 percent for January 2027; its table still showed 762.50 on 2026-12-23).
       recommendedMonthly: 762.5,
       ageFactors: [{ from: 75, factor: 1.1 }],
       notes: 'The OAS inputs stay: enter the 65 to 74 amount in todays dollars (2026 maximum 762.50 a month, recommended default; prorate for partial residence; raise it yourself for a deferral, 0.6 percent per month up to 36 percent at 70). The planner applies the 10 percent increase from age 75 (ESDC maximum 838.75; the ratio 75 plus to 65 to 74 is exactly 1.10 in every quarter checked since July 2022 and 1.00 before). Quarterly CPI indexation is approximated by annual plan inflation.',
@@ -183,7 +186,7 @@
       source: 'https://cdn-contenu.quebec.ca/cdn-contenu/adm/min/finances/publications-adm/parametres/AUTEN_IncomeTax2026.pdf',
       asOf: '2026-01-01',
       retrieved: '2026-10-05',
-      verified: { amounts: 'primary', thresholds: 'primary', reductionEnd: 'secondary' },
+      verified: { amounts: 'primary', thresholds: 'primary', reduction: 'primary' },
       indexing: { amountsAndThresholds: true },
       dependsOn: [],
       style: 'qcfa',
@@ -191,8 +194,8 @@
       perChild: { max: 3068, min: 1221 },
       singleParentSupplement: { max: 1077, min: 430 },
       from: { twoParent: 60398, oneParent: 44032 },
-      to: 107000,
-      notes: 'Finance Quebec Table 3 (2026): 3,068 maximum and 1,221 minimum for each child, plus 1,077 maximum and 430 minimum once per single-parent family; reduction thresholds 60,398 for a couple and 44,032 for a single parent. The income where the minimum is reached (107,000, from the Retraite Quebec table) and the linear shape in between are secondary and on the verification backlog. The school supplies and handicapped children supplements are not modeled.',
+      rate: 0.04,
+      notes: 'Finance Quebec Table 3 (2026): 3,068 maximum and 1,221 minimum for each child, plus 1,077 maximum and 430 minimum once per single-parent family; reduction thresholds 60,398 for a couple and 44,032 for a single parent. The family total (the maximums of all the children and the supplement) falls by 4 percent of the income over the threshold, to the total of the minimums: Retraite Quebec family allowance table by family income, read 2026-12-26, which the rule reproduces for one to three children. The school supplies and handicapped children supplements are not modeled.',
     },
     oshptg: {
       name: 'Ontario Senior Homeowners Property Tax Grant',
@@ -269,14 +272,15 @@
       kind: 'occupancyCredit',
       scope: 'mb',
       source: 'https://www.canada.ca/en/revenue-agency/services/forms-publications/tax-packages-years/general-income-tax-benefit-package/manitoba/5007-tc.html',
-      asOf: '2025-01-01',
-      retrieved: '2026-10-05',
+      asOf: '2026-01-01',
+      retrieved: '2026-12-26',
       verified: { baseAmount: 'primary', schoolTaxProxy: 'secondary' },
       indexing: { amounts: true },
       dependsOn: [],
       style: 'mbhatc',
-      max: 1500,
-      notes: 'Form MB479 for 2025 (page 2, lines 22 to 28): the lesser of the base amount, 1,500 for 2025 (Information Bulletin 126 gives 1,600 for 2026 and 1,700 for 2027; the 2025 form is the latest published, owner ruling), and the school taxes on the principal residence. No income test. The planner has only total property tax, so school taxes are proxied by the property tax paid, an upper bound. The maximum scales with plan inflation.',
+      max: 1600,
+      assessed: null,
+      notes: 'Form MB479 for 2025 (page 2, lines 22 to 28): the lesser of the base amount, 1,600 for 2026 (Manitoba Information Bulletin 126), and the school taxes on the principal residence. No income test. The planner has only total property tax, so school taxes are proxied by the property tax paid, an upper bound. The maximum scales with plan inflation.',
     },
     mbsstr: {
       name: 'Manitoba Seniors School Tax Rebate',
@@ -300,17 +304,17 @@
       kind: 'occupancyCredit',
       scope: 'mb',
       source: 'https://www.canada.ca/en/revenue-agency/services/forms-publications/tax-packages-years/general-income-tax-benefit-package/manitoba/5007-tc.html',
-      asOf: '2025-01-01',
-      retrieved: '2026-10-05',
+      asOf: '2026-01-01',
+      retrieved: '2026-12-26',
       verified: { baseAmount: 'primary', seniorsTopUp: 'primary', rentLimit: 'primary' },
       indexing: { amountsAndThresholds: true },
       dependsOn: [],
       style: 'mbratc',
-      max: 575,
-      topUp: 328.57,
-      topUpRate: 0.008214,
+      max: 625,
+      topUp: 357.14,
+      topUpRate: 0.0089285,
       seniorAge: 65,
-      notes: 'Form MB479 for 2025 (page 3, lines 29 to 40): 575 a year (47.91 a month) for a renter, no income test; a household with a person 65 or older gets 903.57 less 0.8214 percent of family income, the reduction capped at 328.57 (so the credit is 575 plus the larger of zero and 328.57 less 0.008214 times family income); the credit is the lesser of the rent paid and that amount. One credit per household. A full year of rent is assumed. The 2025 form is the latest published (owner ruling); the 2026 maxima of 625 and 357 (Information Bulletin 126) are not used. Amounts and the income point scale with plan inflation.',
+      notes: 'Form MB479 for 2025 (page 3, lines 29 to 40) with the 2026 amounts of Manitoba Information Bulletin 126: 625 a year for a renter, no income test; a household with a person 65 or older gets 357.14 more, less 0.89285 percent of family income (the 2025 form and the 2027 law both end the top-up at an income of 40,000, so the 2026 rate is worked out); the credit is the lesser of the rent paid and that amount. One credit per household. A full year of rent is assumed. Amounts and the income point scale with plan inflation.',
     },
     sklitc: {
       name: 'Saskatchewan Low-Income Tax Credit',
@@ -339,15 +343,15 @@
       source: 'https://www.saskatchewan.ca/residents/family-and-social-support/seniors-services/seniors-income-plan',
       asOf: '2026-04-01',
       retrieved: '2026-10-05',
-      verified: { maxima: 'primary', zeroPoints: 'primary', shape: 'primary', spouseUnder60Endpoint: 'secondary' },
+      verified: { maxima: 'primary', zeroPoints: 'primary', shape: 'primary', spouseUnder60Endpoint: 'primary' },
       indexing: { amountsAndThresholds: true },
       dependsOn: ['oas', 'gis'],
       style: 'sksip',
       single: { max: 4320, zero: 4560, flatTo: 0 },
       couple: { max: 7800, zero: 7440, flatTo: 0 },
-      spouseUnder60: { max: 4320, zero: 11568, flatTo: 9184 },
+      spouseUnder60: { max: 4320, zero: 11808, flatTo: 9184 },
       spouseAllowance: { max: 4320, zero: 9120, flatTo: 0 },
-      notes: 'saskatchewan.ca, income thresholds effective April 1 2026: 360 a month for a single OAS and GIS recipient (4,320 a year), nil at income 4,560 (income excluding OAS and GIS); a couple both on OAS and GIS 325 each (7,800), nil at 7,440; a spouse under 60 360 nil at 11,568; a spouse aged 60 to 64 on the Allowance 360 nil at 9,120. The Seniors Income Plan Regulations (RRS c S-25.1 Reg 3, consolidated to SR 39/2023, section 5(2)) reduce the maximum by 1.90 (single), 2.10 (spouse a pensioner) or 6.55 (spouse not a pensioner) dollars for every dollar the GIS is reduced, and 1.90 for every 3 dollars the spouse Allowance is reduced. The base GIS falls 0.5 (single) or 0.25 (each of a couple) per dollar of income from the first dollar, so the benefit is a straight line from the maximum at no income to nil at about 4,547 and 7,429, which the published nil points 4,560 and 7,440 (190 bands of 24 and 155 bands of 48) confirm; with a spouse on the Allowance the line reaches nil near 9,095 (published 9,120). For a pensioner whose spouse is not a pensioner the base GIS is flat until income 9,184 (ESDC table 3), so the benefit stays at the maximum to there and then falls to nil at the published 11,568. Source validation (ESDC table 3, October to December 2026): the total GIS is flat to 4,096, falls 12.5 percent to 9,184 and 37.5 percent after; reducing the 360 by the total GIS drop would end the benefit at 9,216, and the same reading gives 3,720 for a single person against the published 4,560, so the published points use the base GIS reduction. For a spouse under 60, 49.67 bands of base reduction at 6.55 dollars equals 325, not 360, so the published 11,568 looks computed with the 325 maximum; the regulation formula with 360 gives about 11,822. The regulation maximum 360 is kept and the published nil point is used for the model (secondary). Paid while the household receives GIS. Not paid to a 60 to 64 survivor on the Allowance for the Survivor.',
+      notes: 'saskatchewan.ca, income thresholds effective April 1 2026: 360 a month for a single OAS and GIS recipient (4,320 a year), nil at income 4,560 (income excluding OAS and GIS); a couple both on OAS and GIS 325 each (7,800), nil at 7,440; a spouse under 60 360 nil at 11,808; a spouse aged 60 to 64 on the Allowance 360 nil at 9,120. The Seniors Income Plan Regulations (RRS c S-25.1 Reg 3, consolidated to SR 39/2023, section 5(2)) reduce the maximum by 1.90 (single), 2.10 (spouse a pensioner) or 6.55 (spouse not a pensioner) dollars for every dollar the GIS is reduced, and 1.90 for every 3 dollars the spouse Allowance is reduced. The base GIS falls 0.5 (single) or 0.25 (each of a couple) per dollar of income from the first dollar, so the benefit is a straight line from the maximum at no income to nil at about 4,547 and 7,429, which the published nil points 4,560 and 7,440 (190 bands of 24 and 155 bands of 48) confirm; with a spouse on the Allowance the line reaches nil near 9,095 (published 9,120). For a pensioner whose spouse is not a pensioner the base GIS is flat until income 9,184 (ESDC table 3), so the benefit stays at the maximum to there and then falls to nil at the published 11,808. Source validation (ESDC table 3, October to December 2026): the total GIS is flat to 4,096, falls 12.5 percent to 9,184 and 37.5 percent after; reducing the 360 by the total GIS drop would end the benefit at 9,216, and the same reading gives 3,720 for a single person against the published 4,560, so the published points use the base GIS reduction. With a spouse under 60 the regulation formula gives nil at about 11,822, which the published 11,808 confirms. Paid while the household receives GIS. Not paid to a 60 to 64 survivor on the Allowance for the Survivor.',
     },
     mbmcb: {
       name: 'Manitoba Child Benefit',
@@ -390,16 +394,16 @@
       source: 'https://web2.gov.mb.ca/laws/regs/current/_pdf-regs.php?reg=65/90',
       asOf: '2026-10-05',
       retrieved: '2026-10-05',
-      verified: { tables: 'primary', eligibility: 'primary', incomeBasis: 'secondary', lastRowsOfCoupleTable: 'secondary' },
+      verified: { tables: 'primary', eligibility: 'primary', incomeBasis: 'secondary', lastRowsOfCoupleTable: 'primary' },
       indexing: { amountsAndThresholds: false },
       dependsOn: ['oas', 'gis'],
       style: 'mb55s',
       single: { width: 24, shift: 0, values: [161.80, 157.50, 153.10, 148.80, 144.40, 140.10, 135.70, 131.40, 127.00, 122.70, 118.30, 114.00, 109.60, 105.30, 100.90, 96.60, 92.20, 87.90, 83.50, 79.20, 74.80, 70.50, 66.10, 61.80, 57.40, 53.10, 48.70, 44.40, 40.00, 35.70, 31.30, 27.00, 22.60, 18.30, 13.90] },
-      bothPensioners: { width: 48, shift: 0, values: [173.90, 169.60, 165.20, 160.90, 156.50, 152.20, 147.80, 143.50, 139.10, 134.80, 130.40, 126.10, 121.70, 117.40, 113.00, 108.70, 104.30, 100.00, 95.60, 91.30, 86.90, 82.60, 78.20, 73.90, 69.50, 65.20, 60.80, 56.50, 52.10, 47.80, 43.40, 39.10, 34.70, 30.40, 26.00, 21.70, 17.30, 13.00] },
+      bothPensioners: { width: 48, shift: 0, values: [173.90, 169.60, 165.20, 160.90, 156.50, 152.20, 147.80, 143.50, 139.10, 134.80, 130.40, 126.10, 121.70, 117.40, 113.00, 108.70, 104.30, 100.00, 95.60, 91.30, 86.90, 82.60, 78.20, 73.90, 69.50, 65.20, 60.80, 56.50, 52.10, 47.80, 43.40, 39.10] },
       spouseNeither: { width: 48, shift: 47.99, values: [161.80, 148.80, 135.70, 122.70, 109.60, 96.60, 83.50, 70.50, 57.40, 44.40, 31.30, 18.30] },
       spouseAllowance: { width: 48, shift: 0, values: [173.90, 171.70, 169.50, 167.30, 165.20, 163.00, 160.80, 158.60, 156.50, 154.30, 152.10, 149.90, 147.80, 145.60, 143.40, 141.20, 139.10, 136.90, 134.70, 132.50, 130.40, 128.20, 126.00, 123.80, 121.70, 119.50, 117.30, 115.10, 113.00, 110.80, 108.60, 106.40, 104.30, 102.10, 99.90, 97.70, 95.60, 93.40, 91.20, 89.00, 86.90, 84.70, 82.50, 80.30, 78.20, 76.00, 73.80, 71.60, 69.50, 67.30, 65.10, 62.90, 60.80, 58.60, 56.40, 54.20, 52.10, 49.90, 47.70, 45.50, 43.40, 41.20, 39.00, 36.80, 34.70, 32.50, 30.30, 28.10, 26.00, 23.80, 21.60, 19.40, 17.30, 15.10, 12.90, 10.70] },
-      survivorAllowance: { width: 48, shift: 0, values: [173.90, 169.60, 165.20, 160.90, 156.50, 152.20, 147.80, 143.50, 139.10, 134.80, 130.40, 126.10, 121.70, 117.40, 113.00, 108.70, 104.30, 100.00, 95.60, 91.30, 86.90, 82.60, 78.20, 73.90, 69.50, 65.20, 60.80, 56.50, 52.10, 47.80, 43.40, 39.10, 34.70, 30.40, 26.00, 21.70, 17.30, 13.00] },
-      notes: 'Regulation 65/90 (55 PLUS for persons eligible for OAS), section 2, current at 5 October 2026: quarterly amounts by total annual income declared in the GIS application (taken as family income excluding OAS and GIS; the application income is not otherwise modeled). Single pensioner: 161.80 at 0 to 23.99 in 24 dollar bands to 13.90 at 816 to 839.99. Both spouses pensioners, each: 173.90 in 48 dollar bands to 13.00 at 1,776 to 1,823.99. A pensioner whose spouse is not a pensioner and gets no Allowance (spouse under 60): 161.80 down to 18.30 at 528 to 575.99 on income less 47.99 (a reading of the table heading). A pensioner whose spouse is 60 to 64 on the Allowance: 173.90 to 10.70 at 3,600 to 3,647.99. A survivor 60 to 64 on the Allowance for the Survivor: the both-pensioners table (its visible rows are identical; the rest of that table was not read). The last six rows of the both-pensioners table are reconstructed from the regular 4.30 and 4.40 step pattern that ends at the 13.00 quoted for 1,776 to 1,823.99 (secondary). Annual amount is 4 times the quarterly amount. Not indexed.',
+      survivorAllowance: { width: 48, shift: 0, values: [173.90, 169.60, 165.20, 160.90, 156.50, 152.20, 147.80, 143.50, 139.10, 134.80, 130.40, 126.10, 121.70, 117.40, 113.00, 108.70, 104.30, 100.00, 95.60, 91.30, 86.90, 82.60, 78.20, 73.90, 69.50, 65.20, 60.80, 56.50, 52.10, 47.80, 43.40, 39.10] },
+      notes: 'Regulation 65/90 (55 PLUS for persons eligible for OAS), section 2, current at 5 October 2026: quarterly amounts by total annual income declared in the GIS application (taken as family income excluding OAS and GIS; the application income is not otherwise modeled). Single pensioner: 161.80 at 0 to 23.99 in 24 dollar bands to 13.90 at 816 to 839.99. Both spouses pensioners, each: 173.90 in 48 dollar bands to 39.10 at 1,488 to 1,535.99, where the table ends. A pensioner whose spouse is not a pensioner and gets no Allowance (spouse under 60): 161.80 down to 18.30 at 528 to 575.99 on income less 47.99 (a reading of the table heading). A pensioner whose spouse is 60 to 64 on the Allowance: 173.90 to 10.70 at 3,600 to 3,647.99. A survivor 60 to 64 on the Allowance for the Survivor: the both-pensioners table (its visible rows are identical; the rest of that table was not read). Annual amount is 4 times the quarterly amount. Not indexed.',
     },
     nsncb: {
       name: 'Nova Scotia Child Benefit',
@@ -660,3 +664,101 @@
     },
   };
   // BENEFIT_RULES:end
+  // The fields that change for a plan that starts in 2027: the benefit year that starts in 2027. Every program without a row here had no
+  // 2027 figure published on 2026-12-23 and keeps its latest one. Pure literals (scripts/gen-benefit-rules.js reads this block too).
+  // BENEFIT_CHANGES_2027:begin
+  export const BENEFIT_CHANGES_2027 = {
+    cgeb: {
+      source: 'https://www.canada.ca/en/revenue-agency/services/tax/individuals/frequently-asked-questions-individuals/adjustment-personal-income-tax-benefit-amounts.html',
+      asOf: '2027-07-01',
+      retrieved: '2026-12-23',
+      adult: 457,
+      spouse: 457,
+      eligibleDependant: 457,
+      child: 240,
+      singleParentExtra: 240,
+      singleSupplement: { max: 240, rate: 0.02, from: 11865 },
+      reduction: { rate: 0.05, from: 47639 },
+      notes: 'CRA indexation page (index 2.6 percent): the amounts from July 2027.',
+    },
+    ccb: {
+      source: 'https://www.canada.ca/en/revenue-agency/services/tax/individuals/frequently-asked-questions-individuals/adjustment-personal-income-tax-benefit-amounts.html',
+      asOf: '2027-07-01',
+      retrieved: '2026-12-23',
+      amounts: [{ maxAge: 5, amount: 8369 }, { maxAge: 17, amount: 7062 }],
+      reduction: {
+        from1: 39231,
+        from2: 85001,
+        rate1: [0.07, 0.135, 0.19, 0.23],
+        base2: [3204, 6179, 8696, 10527],
+        rate2: [0.032, 0.057, 0.08, 0.095],
+      },
+      notes: 'CRA indexation page (index 2.6 percent): the amounts from July 2027.',
+    },
+    qcfa: {
+      source: 'https://cdn-contenu.quebec.ca/cdn-contenu/adm/min/finances/publications-adm/parametres/AUTEN_IncomeTax2027.pdf',
+      asOf: '2027-01-01',
+      retrieved: '2026-12-23',
+      perChild: { max: 3165, min: 1259 },
+      singleParentSupplement: { max: 1111, min: 444 },
+      from: { twoParent: 62169, oneParent: 45328 },
+      notes: 'Finance Quebec 2027 parameters (index 3.15 percent).',
+    },
+    qcsol: {
+      source: 'https://cdn-contenu.quebec.ca/cdn-contenu/adm/min/finances/publications-adm/parametres/AUTEN_IncomeTax2027.pdf',
+      asOf: '2027-07-01',
+      retrieved: '2026-12-23',
+      qst: { basic: 374, spouse: 374, livingAlone: 177 },
+      housing: { couple: 935, singleOrParent: 769, child: 163 },
+      reductionFrom: 44555,
+      notes: 'Finance Quebec 2027 parameters, July 2027 to June 2028.',
+    },
+    qcwp: {
+      source: 'https://cdn-contenu.quebec.ca/cdn-contenu/adm/min/finances/publications-adm/parametres/AUTEN_IncomeTax2027.pdf',
+      asOf: '2027-01-01',
+      retrieved: '2026-12-23',
+      situations: {
+        alone: { rate: 0.116, threshold: 13132 },
+        coupleNoKids: { rate: 0.116, threshold: 20334 },
+        singleParent: { rate: 0.3, threshold: 13132 },
+        coupleKids: { rate: 0.25, threshold: 20334 },
+      },
+      notes: 'Finance Quebec 2027 parameters: maxima 1,244.91 / 1,941.14 / 3,219.60 / 4,183.50, the same rates and work income exclusions.',
+    },
+    mbhatc: {
+      source: 'https://www.gov.mb.ca/finance/taxation/pubs/bulletins/2026budget.pdf',
+      asOf: '2027-01-01',
+      retrieved: '2026-12-26',
+      max: 1700,
+      assessed: { from: 1000000, rate: 0.0034 },
+      notes: 'Manitoba 2026 budget bulletin: 1,700 from 2027, less 3.40 for each 1,000 of assessed value over 1,000,000 (nil at 1,500,000). The home value stands in for the assessed value.',
+    },
+    mbratc: {
+      source: 'https://www.gov.mb.ca/finance/taxation/pubs/bulletins/2026budget.pdf',
+      asOf: '2027-01-01',
+      retrieved: '2026-12-26',
+      max: 675,
+      topUp: 385.71,
+      topUpRate: 0.009643,
+      notes: 'Manitoba 2026 budget bulletin and Bill 53: 675 from 2027, and for a household with a person 65 or older 385.71 less 0.9643 percent of family income.',
+    },
+    nbpta: {
+      source: 'https://www2.gnb.ca/content/gnb/en/departments/attorney_general/acts_regulations.html',
+      asOf: '2027-01-01',
+      retrieved: '2026-12-26',
+      tiers: [[25001, 400], [28001, 300], [32001, 200], [35001, 100]],
+      notes: 'S.N.B. 2026, c. 26: from 2027, 400 to a combined taxable income of 25,000, 300 to 28,000, 200 to 32,000 and 100 to 35,000. The act indexes the amounts from 2028 (not modeled); family net income stands in for taxable income.',
+    },
+  };
+  // BENEFIT_CHANGES_2027:end
+
+  // load-time: builds the 2027 rows from the two literal tables above; reads nothing else
+  const BENEFIT_RULES_2027 = {
+    ...BENEFIT_RULES,
+    ...Object.fromEntries(Object.entries(BENEFIT_CHANGES_2027).map(([id, changes]) => [id, { ...BENEFIT_RULES[id], ...changes }])),
+  };
+  // The program rows a run reads, by the plan's first year (as `figures`). The GIS and OAS rows are the same in both: their readers
+  // (gisAnnual, gisEmploymentExemption, oasAgeFactor) read BENEFIT_RULES directly.
+  export function benefitRules(ctx) {
+    return tableYearFor(ctx.taxYear) >= 2027 ? BENEFIT_RULES_2027 : BENEFIT_RULES;
+  }

@@ -20,8 +20,8 @@ Related: [magi-iteration.md](magi-iteration.md), [cliff-plan.md](cliff-plan.md),
 
 ## The applicable percentage
 
-- **`acaExpectedPct(ratio, enhanced)`** (`src/us/core/healthcare/aca.js`) interpolates linearly between the points of a table. Regular
-  (`REGULAR_PTS`, Rev. Proc. 2025-25): 2.10% under 133% of FPL, 3.14% to 9.96% by 300%, 9.96% to 400%; above 400% `acaNetCost` charges
+- **`acaExpectedPct(ctx, ratio, enhanced)`** (`src/us/core/healthcare/aca.js`) interpolates linearly between the points of a table. Regular
+  (`acaPct` in `src/us/core/tax/year-tables.js`; 2026, Rev. Proc. 2025-25): 2.10% under 133% of FPL, 3.14% to 9.96% by 300%, 9.96% to 400%; above 400% `acaNetCost` charges
   the full premium (the cliff). Enhanced (`ENHANCED_PTS`, the "Assume enhanced ACA subsidies return" option, the 2021-2025 table of IRC
   36B(b)(3)(A)(iii)): 0% to 150%, then 0-2% (150-200%), 2-4% (200-250%), 4-6% (250-300%), 6-8.5% (300-400%), 8.5% above 400% with no
   cliff. Until 2026-10 the enhanced branch was one straight line from 0% at 150% to 8.5% at 400%, which understated the premium inside
@@ -43,7 +43,7 @@ Related: [magi-iteration.md](magi-iteration.md), [cliff-plan.md](cliff-plan.md),
 
 - `medicalCare` / `medicalChanges` (`medicalCareAt`, `src/shared/core/income/medical-care.js`) are a third health line beside the premiums and
   long-term care. They grow with prices and `medicalGrowth`, halve after a couple's death and are in no MAGI-dependent cost.
-- The HSA pays medical care and long-term care, then the standard Part B premium (`PART_B_MONTHLY`, 2026: $202.90, CMS MLN Matters MM14279;
+- The HSA pays medical care and long-term care, then the standard Part B premium (`figures(ctx).partB`, 2026: $202.90, 2027: $209.40, CMS;
   update it at the yearly refresh), at most the partner's part of `medicareYearly`. Never IRMAA: under an appeal it depends on the year's income,
   and everything the HSA pays is fixed before the MAGI passes. No Part B in a year a 162(l) deduction is open.
 - `ltcCostFor` and `onMedicare` (`aca.js`) are shared by `healthcareCost` and the HSA: change a rule there, never in a copy. The account

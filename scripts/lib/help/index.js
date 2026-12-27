@@ -8,6 +8,7 @@ const { render, inline, table, frontMatter, escapeHtml, slug } = require('./mark
 const { readExamples, runExample, show } = require('./examples');
 const { figures, figuresCa, tables, tablesCa } = require('./figures');
 const { statePages } = require('./states');
+const { provenance } = require('./provenance');
 const register = require('./register');
 const { runPlans } = require('./plans');
 
@@ -70,9 +71,10 @@ async function buildHelp({ check = false } = {}) {
   const plans = runPlans(require(path.join(HELP, 'examples', 'plans.js')), us), plansCa = runPlans(require(path.join(HELP, 'examples', 'plans-canada.js')), canada);
   for (const [id, p] of plansCa.byId) plans.byId.has(id) ? plans.problems.push(`two example plans are called ${id}`) : plans.byId.set(id, { ...p, canada: true });
   const glossary = readGlossary(read(path.join(HELP, 'glossary.md')));
-  const fig = { ...figures(us, RULE_YEAR, info), ...figuresCa(canada) };
+  const fig = { ...figures(us, RULE_YEAR, info), ...figuresCa(canada, RULE_YEAR) };
   const tab = { ...tables(us, RULE_YEAR), ...tablesCa(canada, RULE_YEAR) };
-  const problems = [...reg.problems, ...plans.problems, ...plansCa.problems];
+  const origins = provenance(us, canada, RULE_YEAR);
+  const problems = [...origins.problems, ...reg.problems, ...plans.problems, ...plansCa.problems];
   const gaps = [], formulas = [], used = { examples: new Set(), plans: new Set(), figures: new Set(), sources: new Map(), groups: new Set(), rows: new Set() };
   const links = [], covers = { us: new Set(), canada: new Set() };
 
@@ -93,7 +95,7 @@ async function buildHelp({ check = false } = {}) {
       if (f.endsWith('.md') && !section.pages.includes(f.slice(0, -3))) problems.push(`${section.id}/${f} is missing from contents.json`);
     }
   }
-  for (const st of statePages(us.STATE_RULES)) add({ ...st, section: 'validation', hidden: true, related: ['state-tax'], covers: [], coversCanada: [] });
+  for (const st of statePages(us.STATE_RULES, RULE_YEAR)) add({ ...st, section: 'validation', hidden: true, related: ['state-tax'], covers: [], coversCanada: [] });
 
   const wording = markup.wording(root, [pageUs, pageCa], [us.DYN, canada.DYN]);
   const makeCtx = (page) => {
@@ -255,6 +257,7 @@ async function buildHelp({ check = false } = {}) {
       const list = gaps.filter((g) => g.who === w);
       return list.length ? `<h3>For ${who[w]}</h3><ul>${list.map((g) => `<li><a href="#${g.page}/${g.id}">${escapeHtml(g.title)}</a>: ${text(g.what, makeCtx(pages.get('not-checked')))}</li>`).join('')}</ul>` : '';
     }).join('')}`,
+    'figure-sources': () => origins.html,
     'source-list': (a) => {
       const kinds = [...new Set(sources.map((s) => s.group))];
       const out = kinds.map((k) => `<h2 id="sources/${slug(k)}">${escapeHtml(k)}</h2><dl class="terms">${sources.filter((s) => s.group === k).map((s) => `<dt id="sources/${s.id}">${s.url ? `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.title)}</a>` : escapeHtml(s.title)}</dt><dd><p>Used for: ${escapeHtml(s.used)}</p><p class="seen">${['arithmetic', 'planner-rule'].includes(s.id) ? 'No outside source needed' : escapeHtml(SEEN[s.seen] ?? '')}${s.when ? `, ${escapeHtml(s.when)}` : ''}. ${linkState(s)}</p></dd>`).join('')}</dl>`);

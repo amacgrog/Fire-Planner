@@ -37,12 +37,19 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
     const base = rule.anyIndexed ? taxIndexFactor(ctx, yearIndex) : 1,
       by = rule.baseYears,
       cy = ctx.taxYear,
-      fBr = rule.idx.bracketsIndexed ? (by.br > cy ? base / taxIndexFactor(ctx, by.br - cy) : base) : 1,
-      fSd = rule.idx.standardDeductionIndexed ? (by.sd > cy ? base / taxIndexFactor(ctx, by.sd - cy) : base) : 1,
-      fEx = rule.idx.personalExemptionIndexed ? (by.ex > cy ? base / taxIndexFactor(ctx, by.ex - cy) : base) : 1,
-      fCa = rule.idx.creditAmountsIndexed ? (by.ca > cy ? base / taxIndexFactor(ctx, by.ca - cy) : base) : 1,
-      fCt = rule.idx.creditThresholdsIndexed ? (by.ct > cy ? base / taxIndexFactor(ctx, by.ct - cy) : base) : 1,
-      fRe = rule.idx.retirementExclusionIndexed ? (by.re > cy ? base / taxIndexFactor(ctx, by.re - cy) : base) : 1,
+      // Families of one base year share the factor (most schedules move every family in the same year), so it is worked out once.
+      sBr = by.br > cy ? base / taxIndexFactor(ctx, by.br - cy) : base,
+      sSd = by.sd === by.br ? sBr : by.sd > cy ? base / taxIndexFactor(ctx, by.sd - cy) : base,
+      sEx = by.ex === by.br ? sBr : by.ex === by.sd ? sSd : by.ex > cy ? base / taxIndexFactor(ctx, by.ex - cy) : base,
+      sCt = by.ct === by.br ? sBr : by.ct === by.ex ? sEx : by.ct > cy ? base / taxIndexFactor(ctx, by.ct - cy) : base,
+      sCa = by.ca === by.ct ? sCt : by.ca > cy ? base / taxIndexFactor(ctx, by.ca - cy) : base,
+      sRe = by.re === by.br ? sBr : by.re > cy ? base / taxIndexFactor(ctx, by.re - cy) : base,
+      fBr = rule.idx.bracketsIndexed ? sBr : 1,
+      fSd = rule.idx.standardDeductionIndexed ? sSd : 1,
+      fEx = rule.idx.personalExemptionIndexed ? sEx : 1,
+      fCa = rule.idx.creditAmountsIndexed ? sCa : 1,
+      fCt = rule.idx.creditThresholdsIndexed ? sCt : 1,
+      fRe = rule.idx.retirementExclusionIndexed ? sRe : 1,
       colKey = rule.statusAs[filing] || 'single',
       col = rule.cols[colKey],
       // The qualified dividends inside the gains, where the state's break is for capital gains only (base.gainsOnly).
@@ -169,6 +176,10 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       if (seniors && se.phaseOut && se.phaseOut.perReturn === true) {
         // One amount for the return, the filers' amounts together, reduced once (Virginia).
         taxable -= Math.max(0, seniors * se.amount * fEx - se.phaseOut.rate * Math.max(0, agi - se.phaseOut.start[colKey] * fCt));
+      } else if (seniors && se.lessSocialSecurity === true) {
+        // Per person, less the filer's own Social Security subtraction (West Virginia).
+        if (sources.ages[0] >= se.age) taxable -= Math.max(0, se.amount * fEx - (sources.taxableSSA || 0));
+        if (sources.ages[1] >= se.age) taxable -= Math.max(0, se.amount * fEx - (sources.taxableSSB || 0));
       } else if (seniors) {
         let per = (typeof se.amount === 'number' ? se.amount : se.amount[colKey]) * fEx;
         if (se.phaseOut) {
@@ -384,7 +395,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       inhCap: ik === 'decedent' ? row.inherited.cap : 0,
       needsSsSplit: row.retirementExclusion.kind === 'perPerson' && row.retirementExclusion.reducedBy === 'socialSecuritySubtracted',
       // Whether the row reads the per-person inputs of the sources (pension, traditional draw, Social Security by partner).
-      needsPerPerson: !!row.base.taxedContributions || spouses !== null || row.retirementExclusion.kind === 'perPerson' || (typeof ss === 'object' && ss.kind === 'ageAgiTiered'),
+      needsPerPerson: !!row.base.taxedContributions || spouses !== null || row.retirementExclusion.kind === 'perPerson' || row.seniorExemption.lessSocialSecurity === true || (typeof ss === 'object' && ss.kind === 'ageAgiTiered'),
       exemptionPhaseOut: row.exemptionPhaseOut.kind === 'stepDown' ? row.exemptionPhaseOut : null,
       exemptionLinear: row.exemptionPhaseOut.kind === 'linear' ? row.exemptionPhaseOut : null,
       exemptionShare: row.exemptionPhaseOut.kind === 'share' ? row.exemptionPhaseOut.tables : null,
@@ -706,7 +717,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       }
       case 'ssCredit':
         // A credit of `rate` on the taxable Social Security benefits, reduced by `phase.rate` per dollar of AGI over `phase.start`.
-        return Math.max(0, cr.rate * Math.max(0, sources.taxableSS) - (cr.phase ? cr.phase.rate * Math.max(0, c.agi - cr.phase.start[colKey] * fCt) : 0));
+        return Math.max(0, cr.rate * Math.max(0, sources.taxableSS) - (cr.phase ? cr.phase.rate * Math.max(0, c.agi - cr.phase.start[colKey] * (cr.fixed ? 1 : fCt)) : 0));
       default:
         return 0;
     }

@@ -8,6 +8,9 @@ import { simulate } from '../../../shared/core/projection/simulate.js';
 import { investmentsEnd } from '../../../shared/core/format/answer-text.js';
 import { retirementDay } from '../../../shared/core/projection/retirement-row.js';
 import { balanceValue, displayValue } from '../../../shared/core/format/charts.js';
+import { CURRENT_YEAR } from '../../../shared/core/inputs/current-year.js';
+import { tableYearNote } from '../../../shared/core/format/year-text.js';
+import { figuresFor, tableYearFor } from '../../core/tax/year-tables.js';
 import { mode, state } from '../../../shared/core/store.js';
 import { getBondCapPct, getBondDrawdownPct, getBondGlideYears, getBondYears, getBridgeYears } from '../../../shared/core/projection/year-factors.js';
 import { retirementTotal } from '../../core/accounts/account-ledger.js';
@@ -118,7 +121,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       ],
       ['Annual household spending', money(state.spending)],
       ...medicalReportRows(state),
-      ...hsaReportRows(state),
+      ...hsaReportRows(state, figuresFor(CURRENT_YEAR)),
       ...currentBalances(),
       ['Housing', tenureLabels[state.tenure] || state.tenure],
       ...otherAssetReportRows(),
@@ -165,7 +168,7 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
     const msText = currentMarketScenarioText();
     document.getElementById('printReport').innerHTML = `
       <h1>Outlast: plan report</h1>
-      <p class="pr-meta">Generated ${genDate} · Values shown in ${mode === 'real' ? "inflation-adjusted 2026 dollars" : "future nominal dollars"} · Planning estimate only — not tax, investment, or legal advice.</p>
+      <p class="pr-meta">Generated ${genDate} · Values shown in ${mode === 'real' ? `inflation-adjusted ${CURRENT_YEAR} dollars` : "future nominal dollars"} ·${tableYearNote(tableYearFor(CURRENT_YEAR)) && tableYearNote(tableYearFor(CURRENT_YEAR)) + ' ·'} Planning estimate only — not tax, investment, or legal advice.</p>
       ${msText === null ? '' : `<p class="pr-meta">Market scenario on: ${escapeHtml(msText)}. Every number below assumes it, in today's dollars on the scenario's own inflation.</p>`}
       ${movePreview === null ? '' : `<p class="pr-meta">Previewing a change: ${escapeHtml(movePreview.label)}. Not saved.</p>`}
       <h2>Key results</h2>
@@ -178,6 +181,6 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       <table class="pr-proj"><thead><tr><th>Age${state.singlePerson ? '' : ' (A / B)'}</th><th>Income</th><th>Expenses</th><th>Taxes</th><th>Taxable</th><th>Bonds</th><th>Traditional</th><th>Roth</th><th>Cash</th>${withHsa ? '<th>HSA</th>' : ''}<th>Home equity</th>${withAssets ? '<th>Other assets</th>' : ''}<th>Net assets</th></tr></thead><tbody>${projRows}</tbody></table>
       <h2>Year-by-year cash flow</h2>
       ${cashFlowTableHtml(sim.rows)}
-      <p class="pr-disclaimer">"Income" is income before deductions: wages after retirement contributions, full Social Security, pension, interest and dividends, traditional withdrawals (RMDs included), any Roth conversion, and realized brokerage gains; no deduction is taken. "Expenses" is household spending plus healthcare, ${medicalReportRows(state).length ? 'medical care, ' : ''}long-term care, housing, and any other loan payments; "Taxes" is estimated federal/state income tax plus payroll tax. This tool was built with AI assistance (Claude) and may contain mistakes; verify all figures independently before making financial decisions. Federal tax brackets, state brackets, retirement contribution limits, capital-gains thresholds, RMD tables, Medicare IRMAA tiers, and ACA premium tax credit rules are 2026 planning estimates and held constant in real terms; federal rates follow the rate what-if when one is set. "Cash flow" shows where each year's money came from and where it went (money in equals money out, apart from rounding); its Taxes column can differ from the year's taxes in a year that receives a self-employed health insurance (162(l)) carry, which it counts as income or tax, and the conversion moves money between accounts, so it is on neither side. Lifetime taxes is the sum of the projection's taxes.</p>
+      <p class="pr-disclaimer">"Income" is income before deductions: wages after retirement contributions, full Social Security, pension, interest and dividends, traditional withdrawals (RMDs included), any Roth conversion, and realized brokerage gains; no deduction is taken. "Expenses" is household spending plus healthcare, ${medicalReportRows(state).length ? 'medical care, ' : ''}long-term care, housing, and any other loan payments; "Taxes" is estimated federal/state income tax plus payroll tax. This tool was built with AI assistance (Claude) and may contain mistakes; verify all figures independently before making financial decisions. Federal tax brackets, state brackets, retirement contribution limits, capital-gains thresholds, RMD tables, Medicare IRMAA tiers, and ACA premium tax credit rules are ${tableYearFor(CURRENT_YEAR)} planning estimates and held constant in real terms; federal rates follow the rate what-if when one is set. "Cash flow" shows where each year's money came from and where it went (money in equals money out, apart from rounding); its Taxes column can differ from the year's taxes in a year that receives a self-employed health insurance (162(l)) carry, which it counts as income or tax, and the conversion moves money between accounts, so it is on neither side. Lifetime taxes is the sum of the projection's taxes.</p>
     `;
   }

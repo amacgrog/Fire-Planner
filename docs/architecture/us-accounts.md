@@ -175,7 +175,7 @@ Related: [engine.md](engine.md), [magi-iteration.md](magi-iteration.md), [self-e
   fallback `traditional`, eight buttons `k401TraditionalBtnA` ... `iraRothBtnB`, the B ones `data-partner-b`) replace the
   household `k401Type` / `iraType`; `normalizeState` copies an old household value to both partners and deletes the old key.
 
-- **Contribution limits and profit sharing (US, E1a).** `PLAN_LIMITS` (2026 values: the $72,000 annual limit, the
+- **Contribution limits and profit sharing (US, E1a).** `limits` in `year-tables.js` (by the plan's first year; in 2026 the $72,000 annual limit, the
   catch-ups outside it, the $360,000 compensation limit; indexed by `limitFactor`) and `allocatePlanRoom(room, amounts,
   out)` (pure, country-neutral, allocation-free; in `src/us/core/income/contributions.js`, to move to `src/shared/core/` at E1-CA) sit above `retirementContributions`, which
   returns the limited `matchA/B`, `profitA/B` and `employerContrib` (the year loop's `employerMatch`). One room per
@@ -210,8 +210,8 @@ Related: [engine.md](engine.md), [magi-iteration.md](magi-iteration.md), [self-e
   since the HSA money leaves the Social Security wages. A self-employed owner has no employer: `hsaEmployerX` counts as 0.
 - **Bond reserve.** The maintained years are sized on costs less the HSA's payment; the build before retirement (`projectedExpense`) counts
   medical care in full, so it is somewhat too large until the first maintained year trims it. Accepted, on the safe side.
-- **Limits** (`HSA_LIMITS`, the 2026 figures of Rev. Proc. 2025-19): the two base limits are 2026 dollars x `limitFactor`; the $1,000 from 55
-  is fixed in the law. The yearly refresh updates the two and `PART_B_MONTHLY`.
+- **Limits** (`hsa` of the year tables, `figures(ctx).hsa`: Rev. Proc. 2025-19 for 2026, 2026-24 for 2027): the two base limits are first-year dollars x `limitFactor`; the $1,000 from 55
+  is fixed in the law. The yearly refresh adds the two and `partB` to the new set.
 - **From 65** contributions need employer coverage and no Social Security (`hsaMayContribute`): a self-employed person is on Medicare then.
 - **`medAdj`** (medical care less what the HSA paid) is added wherever `profile.medicalExpense` is set: a new site must add it too.
 - **Timing.** The balance's own `f` is inside `hsaYear`; `row.timingGrowth` includes it.

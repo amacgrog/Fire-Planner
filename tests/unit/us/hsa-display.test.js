@@ -87,17 +87,18 @@ it("today's balance, the line under the fields and the report's rows", async () 
   const w = await world(),
     { hsaToday, hsaNoteText, medicalReportRows, hsaReportRows } = await w.load('us/core/inputs/hsa-inputs.js'),
     { state } = await w.load('shared/core/store.js'),
+    T = (await w.load('us/core/tax/year-tables.js')).figuresFor(2026),
     s = { ...state, ...HSA, singlePerson: false, filingStatus: 'mfj', ageA: 45, ageB: 45 },
     made = [{ hsaContrib: 1, hsaEmployer: 0 }],
     none = [{ hsaContrib: 0, hsaEmployer: 0 }];
   c.expect([hsaToday(s), hsaToday({ ...s, singlePerson: true }), hsaToday({ ...s, hsaEnabled: false })], 'today').toStrictEqual([42000, 30000, 0]);
-  c.expect(hsaNoteText(s, made), '7,500 under 8,750').toBe('');
-  c.expect(hsaNoteText({ ...s, hsaContribA: 8000 }, made), 'over: one shared family limit').toBe('Over the 2026 limit: $8,750 of the $11,500 a year goes in.');
-  c.expect(hsaNoteText({ ...s, hsaContribA: 8000, ageA: 55 }, made), 'the extra from 55').toBe('Over the 2026 limit: $9,750 of the $11,500 a year goes in.');
-  c.expect(hsaNoteText({ ...s, hsaContribA: 8000, singlePerson: true, hsaCoverage: 'self' }, made), 'single, self-only: Partner B is not counted').toBe('Over the 2026 limit: $4,400 of the $9,000 a year goes in.');
-  c.expect(hsaNoteText({ ...s, hsaContribA: 8000, incomeKindA: 'self' }, made), "a self-employed partner has no employer's money").toBe('Over the 2026 limit: $8,750 of the $10,500 a year goes in.');
-  c.expect(hsaNoteText(s, none), 'never made').toBe('No contributions go in: they need pay from a main job, and stop with Medicare.');
-  c.expect(hsaNoteText({ ...s, hsaEnabled: false }, made), 'off').toBe('');
+  c.expect(hsaNoteText(s, made, T), '7,500 under 8,750').toBe('');
+  c.expect(hsaNoteText({ ...s, hsaContribA: 8000 }, made, T), 'over: one shared family limit').toBe('Over the 2026 limit: $8,750 of the $11,500 a year goes in.');
+  c.expect(hsaNoteText({ ...s, hsaContribA: 8000, ageA: 55 }, made, T), 'the extra from 55').toBe('Over the 2026 limit: $9,750 of the $11,500 a year goes in.');
+  c.expect(hsaNoteText({ ...s, hsaContribA: 8000, singlePerson: true, hsaCoverage: 'self' }, made, T), 'single, self-only: Partner B is not counted').toBe('Over the 2026 limit: $4,400 of the $9,000 a year goes in.');
+  c.expect(hsaNoteText({ ...s, hsaContribA: 8000, incomeKindA: 'self' }, made, T), "a self-employed partner has no employer's money").toBe('Over the 2026 limit: $8,750 of the $10,500 a year goes in.');
+  c.expect(hsaNoteText(s, none, T), 'never made').toBe('No contributions go in: they need pay from a main job, and stop with Medicare.');
+  c.expect(hsaNoteText({ ...s, hsaEnabled: false }, made, T), 'off').toBe('');
   c.expect(medicalReportRows(s), 'care rows').toStrictEqual([['Medical care costs', '$5,000 a year'], ['Medical care: Medical change 1', '$9,000 a year, age 70 to 80']]);
-  c.expect(hsaReportRows(s).map((r) => r[1]), 'HSA rows').toStrictEqual(['$6,000 a year, and $1,500 from employers (2026 limit $8,750, more from 55)', 'As they come up']);
+  c.expect(hsaReportRows(s, T).map((r) => r[1]), 'HSA rows').toStrictEqual(['$6,000 a year, and $1,500 from employers (2026 limit $8,750, more from 55)', 'As they come up']);
 });

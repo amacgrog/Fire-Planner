@@ -14,6 +14,8 @@ This is the project's own record, in plain words. The checks were run by AI sess
 
 A version such as V298 is the planner that the check ran on. The number at the top of the planner tells you which one you have.
 
+The comparisons with outside programs used the amounts of 2026. The amounts of {{year}} were read afterwards, document by document: [where each figure comes from](figure-sources).
+
 ::: register /
 
 ## Still to do

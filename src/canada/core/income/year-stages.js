@@ -6,7 +6,8 @@ import { countKids } from '../benefits/benefits.js';
 import { dependentsInYear } from '../../../shared/core/inputs/lists.js';
 import { medicalGrowth } from '../../../shared/core/projection/year-factors.js';
 import { ROOM_OUT, rrspForPartner, tfsaForPartner } from '../accounts/partner-accounts.js';
-import { solvePensionSplit, payrollItems } from '../tax/tax.js';
+import { quebecKeeps, solvePensionSplit, payrollItems } from '../tax/tax.js';
+import { figures } from '../tax/year-tables.js';
 import { pct } from '../../../shared/core/format/numbers.js';
 import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
 
@@ -62,6 +63,9 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
     selfB = 0,
     amtCarryA = 0,
     amtCarryB = 0,
+    amtCarryQA = 0,
+    amtCarryQB = 0,
+    homeAssessed = 0,
     gainHalfA = 0,
     gainHalfB = 0,
   }) {
@@ -134,7 +138,7 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
       splitB = totalB + splitTransfer;
     const profile =
       isSurvivorPeriod && deceasedIsA
-        ? { otherA: splitB, otherB: 0, dtcA: dtcB, dtcB: 0, penA: eligibleBOwn, penB: 0, ageA: ageB, ageB: null, singlePerson: true, year, oasA: oasGrossB, oasB: 0, earnedA: earnedB, earnedB: 0, survivor: true, dependents: dependentsInYear(ctx.inputs, ctx.taxYear + year), rentPaid, propertyTaxPaid, medical, fedCreditA: payB.fedCredit + hb[0], provCreditA: payB.provCredit + hb[1], provDedA: payB.provDeduction, selfA: selfB, selfB: 0, amtCarryA: amtCarryB, amtCarryB: 0, gainHalfA: gainHalfB, gainHalfB: 0, tradShareA: 1, meltA: 0, meltB: 0, hbFed: 0, hbProv: 0 }
+        ? { otherA: splitB, otherB: 0, dtcA: dtcB, dtcB: 0, penA: eligibleBOwn, penB: 0, ageA: ageB, ageB: null, singlePerson: true, year, oasA: oasGrossB, oasB: 0, earnedA: earnedB, earnedB: 0, survivor: true, dependents: dependentsInYear(ctx.inputs, ctx.taxYear + year), rentPaid, propertyTaxPaid, medical, fedCreditA: payB.fedCredit + hb[0], provCreditA: payB.provCredit + hb[1], provDedA: payB.provDeduction, selfA: selfB, selfB: 0, amtCarryA: amtCarryB, amtCarryB: 0, amtCarryQA: amtCarryQB, amtCarryQB: 0, provShift: 0, homeAssessed, gainHalfA: gainHalfB, gainHalfB: 0, tradShareA: 1, meltA: 0, meltB: 0, hbFed: 0, hbProv: 0 }
         : {
             otherA: splitA,
             otherB: splitB,
@@ -168,6 +172,10 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
             selfB,
             amtCarryA,
             amtCarryB,
+            amtCarryQA,
+            amtCarryQB,
+            provShift: splitTransfer === 0 ? 0 : quebecKeeps(ctx, splitTransfer, age, ageB),
+            homeAssessed,
             gainHalfA, // the untaxed half of the one-time gains in otherA (the minimum tax counts it)
             gainHalfB,
             // The year loop sets these once the RRIF minimums and the meltdown have left their owners' accounts (extraDrawA reads them).
@@ -261,8 +269,9 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
   // Months PR 1: a stub year 0 passes the whole year's wages and multiplies the outputs by its share (the caller).
   export function retirementContributions(ctx, { wageA, wageB, year, limitFactor, futureBuy, fhsaUsedA, fhsaUsedB, room, matchA = 0, matchB = 0, moreEarnedA = 0, moreEarnedB = 0, age = 0, ageB = 0, factor = 1, share = 1 }) {
     const inputs = ctx.inputs,
-      rrspLimit = 33810 * limitFactor,
-      tfsaLimit = 7000 * limitFactor,
+      T = figures(ctx),
+      rrspLimit = T.rrsp * limitFactor,
+      tfsaLimit = T.tfsa * limitFactor,
       first = year === 0;
     rrspForPartner({ wage: wageA, match: matchA, moreEarned: moreEarnedA, rate: pct(inputs.rrspPctA), catchUp: inputs.rrspCatchUpA * factor, carried: room.rrspA, entered: first ? inputs.rrspRoomA : 0, limit: rrspLimit, age, share });
     const rrspContribA = ROOM_OUT.contrib;
@@ -278,7 +287,7 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
     room.tfsaB = ROOM_OUT.left;
     const traditionalContrib = rrspContribA + rrspContribB,
       rothContrib = tfsaContribA + tfsaContribB;
-    const fhsaAnnualCap = 8000,
+    const fhsaAnnualCap = T.fhsa,
       fhsaLifetimeCap = 40000;
     const fhsaEligible = ctx.inputs.tenure === 'rentThenBuy' && year < futureBuy.buyYear;
     const fhsaContribA = fhsaEligible

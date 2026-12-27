@@ -23,7 +23,8 @@ import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 184842;
+// 184,842 until 2026-12-23: three fully (or not at all) indexed states got a 2027 schedule, so their 6 plain indexing checks each are skipped.
+const NEW_COUNT = 184824;
 const c = makeCounter();
 
 afterAll(({}, suite) => {
@@ -186,12 +187,12 @@ it('state tax: hand-worked literals', async () => {
   near(stateTax('ma', src({ wages: 100000 }), 'single'), 4780, 0.005, 'MA 5%');
   // MA surtax: taxable 1,195,600 -> 5% = 59,780, plus 4% of the part above 1,107,750 (87,850) = 3,514
   near(stateTax('ma', src({ wages: 1200000 }), 'single'), 63294, 0.005, 'MA surtax');
-  // CA single $100k (2025 figures): 94,294 after the 5,706 deduction
-  //   110.79 + 303.70 + 607.52 + 965.40 + 1,214.56 + 2,006.01 = 5,207.98; less the $153 personal exemption credit = 5,054.98
-  near(stateTax('ca', src({ wages: 100000 }), 'single'), 5054.98, 0.005, 'CA single $100k');
-  // CA joint, wages 40,000, both under 65: 28,588 after the 11,412 deduction: 221.58 + 6,430 x 2% (128.60) = 350.18;
-  //   less the joint personal exemption credit 2 x 153 = 306 (2025 Form 540 line 7) = 44.18
-  near(stateTax('ca', src({ wages: 40000, ages: [40, 40] }), 'mfj'), 44.18, 0.005, 'CA joint $40k: the 306 joint exemption credit');
+  // CA single $100k (FTB 2026 schedule X): 94,100 after the 5,900 deduction
+  //   114.56 + 314.02 + 628.16 + 998.22 + 1,255.92 + 1,757.979 = 5,068.859; less the $158 personal exemption credit = 4,910.859
+  near(stateTax('ca', src({ wages: 100000 }), 'single'), 4910.859, 0.005, 'CA single $100k');
+  // CA joint, wages 40,000, both under 65: 28,200 after the 11,800 deduction: 229.12 + 5,288 x 2% (105.76) = 334.88;
+  //   less the joint personal exemption credit 2 x 158 = 316 (FTB Tax News, October 2026) = 18.88
+  near(stateTax('ca', src({ wages: 40000, ages: [40, 40] }), 'mfj'), 18.88, 0.005, 'CA joint $40k: the 316 joint exemption credit');
   // MN, the spot-check household H4 (2026 amounts, Department of Revenue; Minn. Stat. 290.0132 subd. 26): joint, 75 and 73,
   //   RMDs 48,780.49 + 18,867.92 = 67,648.41, taxable Social Security 48,960: federal AGI 116,608.41 is 5,828.41 over 110,780,
   //   two steps of 4,000 or fraction: 80% of 48,960 = 39,168 subtracted -> 77,440.41; standard deduction 30,600 + 2 x 1,600 (both 65+)
@@ -204,10 +205,10 @@ it('state tax: hand-worked literals', async () => {
   // WI single $100k (2025 amounts): standard deduction on the straight-line approximation 13,560 x (1 - 80,930 / 133,930) = 5,366.10, exemption 700 -> 93,933.90:
   //   14,680 x 3.5% (513.80) + 35,800 x 4.4% (1,575.20) + 43,453.90 x 5.3% (2,303.06) = 4,392.06
   near(stateTax('wi', src({ wages: 100000 }), 'single'), 4392.06, 0.005, 'WI single $100k');
-  // WA capital-gains tax: nothing on wages; 7% above 278,000, 9.9% above 1M of taxable gain (ESSB 5813, 2025).
+  // WA capital-gains tax: nothing on wages; 7% above 290,000 (2026), 9.9% above 1M of taxable gain (ESSB 5813, 2025).
   near(stateTax('wa', src({ wages: 500000 }), 'single'), 0, 1e-9, 'WA wages untaxed');
-  near(stateTax('wa', src({ gains: 378000 }), 'single'), 7000, 0.005, 'WA gains 7%');
-  near(stateTax('wa', src({ gains: 1378000 }), 'single'), 79900, 0.005, 'WA gains 9.9% tier'); // 70,000 + 100,000 x 9.9%
+  near(stateTax('wa', src({ gains: 390000 }), 'single'), 7000, 0.005, 'WA gains 7%');
+  near(stateTax('wa', src({ gains: 1390000 }), 'single'), 79900, 0.005, 'WA gains 9.9% tier'); // 70,000 + 100,000 x 9.9%
   // CO 4.4% flat on federal taxable income: (100,000 - 16,100) x 4.4% = 3,691.60
   near(stateTax('co', src({ wages: 100000 }), 'single'), 3691.6, 0.005, 'CO flat 4.4%');
   // IL / PA do not tax pension or traditional withdrawals.

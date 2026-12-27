@@ -64,7 +64,7 @@ import { MAGI_ITER_TOL } from '../projection/engine-state.js';
         standardDeduction(ctx, filing, yearIndex, joint ? [profile.ageA, profile.ageB] : [profile.ageA]),
         itemizedDeduction(ctx, yearIndex, 0, 0, profile.propertyTax || 0, profile.mortgageInterest || 0),
       ),
-      targetGrossOrdinary = bracketCeilingReal(bracketPct, filing) * factor + deduction;
+      targetGrossOrdinary = bracketCeilingReal(ctx, bracketPct, filing) * factor + deduction;
     const invOrd = Math.max(0, profile.invOrd || 0);
     let ssExtra = gainsBelow + Math.max(0, profile.invQual || 0);
     if (profile.lumpOn === true) ssExtra += profile.lumpGainA + profile.lumpGainB;

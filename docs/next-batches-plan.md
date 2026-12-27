@@ -11007,6 +11007,63 @@ _(to be added by the Batch 8 PR)_
 
 ---
 
+### 2027 tax-year refresh notes
+
+**US federal, contributions and health (US V268).** The 2027 figures are a second set beside 2026's, picked by the plan's first year, so the
+change takes effect by the device clock on 1 January 2027 and nothing changes before (`docs/architecture/us-federal-tax.md`, "The year tables").
+Sources, all read 2026-12-23:
+
+- Primary: Rev. Proc. 2026-35 (brackets, deductions, gain bands, QBI, child credit), Notice 2026-66 (plan and IRA limits, IRA deduction ranges),
+  Rev. Proc. 2026-26 (premium-credit percentages), Publication 15 for 2027 (wage base 192,300), the CMS fact sheet of November 2026 (IRMAA, Parts B and D).
+- Secondary: the Social Security earnings test (25,560 and 67,920; ssa.gov refuses automated reads) and the 2026 poverty guidelines that 2027
+  coverage uses (15,960 plus 5,680 a person; aspe.hhs.gov and federalregister.gov are not on the environment's allowed hosts).
+- Corrected leads: the joint QBI threshold is 416,600 (a search summary said 528,000).
+
+**States (US V269).** Read 2026-12-23. These change plans that start in 2026 as well: California from the first year, the others from 2027.
+
+- Primary: California's final 2026 schedules, deduction and credits (FTB; they replace the 2025 figures), Minnesota (Department of Revenue 2027
+  inflation-adjusted amounts), Missouri (2027 withholding formula), North Carolina 3.49% (2027 withholding tables).
+- Secondary, because the state's site refuses automated reads: Kentucky (deduction 3,470), Colorado (Amendment 87: six brackets, 3.7% to 8.4%),
+  Rhode Island (brackets, deduction, the surtax over $1 million, no age test for Social Security), Maine (brackets, federal standard deduction).
+- Derived by index, not published: California's exemption-credit phase-out starts; Rhode Island's head of household deduction; Maine's lower joint
+  and head of household bracket limits.
+- Already scheduled before this refresh: Georgia (exclusion), Hawaii, Indiana, Mississippi, Montana, Nebraska, New York.
+
+**Canada (V134).** Picked by the plan's first year, like the US federal set; a 2026 plan is unchanged. Read 2026-12-23.
+
+- Primary: the CRA indexation page (federal amounts, CGEB, CCB, OAS recovery), CRA T4127 124th edition and the 2027 TD1 forms (provinces, CPP 5.75%,
+  EI), the CRA limits page (RRSP 35,390, TFSA 7,500), Finance Quebec's 2027 parameters.
+- Derived by the province's index: the medical floors (ON, AB, SK, NB, NL) and the low-income reductions of New Brunswick and Newfoundland and Labrador.
+- Not published or not found, so the latest figure stays: OAS and GIS for January to March 2027 (canada.ca gives +0.4%; the maximum is still 762.50),
+  the provincial benefits from July 2027 outside Quebec, the 2027 RAMQ maximum, the end of the Quebec family allowance range, Manitoba's homeowners
+  credit (a bulletin gives 1,700; the owner's rule is the latest form). Dividend credit rates and probate fees were not re-read.
+- British Columbia does not index from 2027 to 2030; the planner still indexes it after the first year.
+
+**Checked on the official pages, 2026-12-26** (the owner's Chrome was connected; the owner's rule was no pull request before this). The document, page
+and date behind every yearly amount are in `docs/help/figure-sources.js`, shown on the help page "Where each figure comes from"; the year tables, the
+state rows and the province rows carry the same in their comments and notes. What is said above as secondary or derived was the state on 2026-12-23.
+
+- The seven sites of the owner's list were read and so were the 2026 rules of 24 states and DC (the list in `docs/validation/2026-12-25-audit-fixes.md`).
+  Corrected from them: Maine, Washington, West Virginia, Utah, Arizona and Maryland (commit 9c7e6ef4).
+- Canada: the rows of `docs/canada-figures-to-check.md` were read and corrected (the pension laws' LIF limits, the QPP's start ages and survivor's pension,
+  Quebec's own minimum tax, British Columbia's pause in indexing, the 2027 amounts of the benefits). Rows 1, 9, 14, 15 and 20 are left there.
+- Still not read on the page that sets it: the 2025 poverty lines of Alaska and Hawaii (used for 2026 coverage; taken from another program's code), some state amounts (each state's notes say which).
+
+**Merging with `claude/audit-fixes`** (US V296 / Canada V142 there): the two branches conflict in the US tax and health modules, `state-rules.js`, both
+badges, several tests and the generated files. Join the Maine, Missouri and Rhode Island rows by hand (Rhode Island's 2027 variants too), and regenerate
+the generated docs, the inventory and the snapshots. That branch adds keys to `base` for some states and indexes the Medicare surcharges and the
+poverty lines from a 2026 base: every 2027 `base` override must carry the new keys, and a plan that starts in 2027 must index from the 2027 tables, not
+index the 2026 step a second time.
+
+The other secondary, derived and unpublished figures (the 2026 poverty guidelines, California's phase-out starts, the provincial medical floors, OAS
+and GIS for 2027) are in the sections above; they wait on a publication or an allowed host, not on the browser.
+
+**Not refreshed:** every other state keeps its 2026 row (some 2025). Rates that wait on a state decision or were not found: Georgia, South Carolina,
+Idaho, Iowa, Oregon, Vermont, Wisconsin, Arkansas, Arizona, North Dakota, New Mexico. Still open from
+`docs/superpowers/specs/2026-11-15-first-user-feedback-plan.md`: New York (the child credit changes form in 2028), Ohio (exemption tiers, retirement
+income credit), Louisiana (final 2026 deduction), Michigan (2026 retirement limit derived; the joint limit is applied to each spouse), DC (2026
+basic deduction). The senior deduction and the SALT cap table were not re-checked against a 2027 primary source.
+
 ## Verification backlog (primary sources, to do at the end)
 
 Owner decision (2026-10-04): carry on without primary sources and verify everything in one pass at the

@@ -11,12 +11,14 @@ with no network. The planners only link to it: about 1 KB each. Related: [inputs
 - `docs/help/glossary.md`: `### TERM = Full name`, the text, `see: page, glossary/term`.
 - `docs/help/examples/*.js`: the worked examples. `examples/plans.js`: the example plans of the strategy
   pages; `examples/plans-canada.js`: the Canadian ones, run by the Canadian engine (`examples/canada.js`: `country: 'canada'` on each worked example).
+- `docs/help/figure-sources.js`: the document, page and date behind every yearly amount, for the page `figure-sources` and the state pages.
+  `scripts/lib/help/provenance.js` makes the page and fails the build when a key of a year table, a province or a state has no line there.
 - `docs/help/sources.json`, `links.json` (what happened when each link was opened: `node scripts/check-help-links.js`, by hand, after a
   build), `register.json` (a plain-language text for each row of the register of checks).
 - `docs/help/assets/`: the frame, the styles and the browser script. Colours, fonts, the brand name and icon come from
   `src/shared/styles/styles.css` and `src/us/index.html`, so the help follows a change of look.
 - `scripts/lib/help/`: `index.js` (blocks, links, the page), `markdown.js`, `markup.js` (reads the inputs and labels from the planners'
-  markup), `engine.js` (bundles the engine for Node, with a few private tables), `figures.js`, `examples.js`, `plans.js`, `states.js`,
+  markup), `engine.js` (bundles the engine for Node, with a few private tables), `figures.js`, `examples.js`, `plans.js`, `states.js`, `provenance.js`,
   `register.js`, `abbreviations.js`.
 
 ## Writing a page
@@ -37,7 +39,7 @@ Front matter: `title`, `summary`, `related`, and `covers` (ids of inputs, contro
 `{ id, title, given, steps, results }`. Each step's `calc` is plain arithmetic that the build recomputes. `hand` is worked out from the
 stated rule. **Never copy it from the planner.** `planner(e)` runs the engine. The build compares them to half a cent (or the stated
 `tolerance`). After a tax-year refresh the examples fail until someone works them out again: that is their purpose. `RULE_YEAR` in
-`engine.js` is the year of the tables; the refresh changes it.
+`engine.js` is the year of the tables (2027 since 2026-12-26); the refresh changes it, and the references in `figure-sources.js` with it.
 
 An example plan (`plans.js`) has variants, rows and `claims`: a sentence with a test, so a sentence about a result can't become untrue.
 
