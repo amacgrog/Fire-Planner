@@ -565,7 +565,9 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   types route each partner's 401(k) and IRA dollars on their own, a stream IRA follows its owner's type, and the Solo 401(k) / Solo IRA
   dollars follow each owner's type (hand-computed). `test_contribution_types.js` (Playwright, `npm run test:ui`) — the A/B type buttons:
   a click writes only that partner's key and changes the tax (B has no workplace plan there, so B's traditional IRA is deductible:
-  a fully phased-out one would tax like a Roth), the buttons hide for a single person.
+  a fully phased-out one would tax like a Roth), the buttons hide for a single person. Then the line under the verdict for contributions paid for
+  by withdrawals (first-time user fixes, W6, both planners), on invented early retirees at 390 px: the whole text with and without the penalty
+  sentence, on Partner B's ages for a couple, collapsed with the verdict, hidden at lower contributions, with a $60,000 expense at 40 and under a market scenario.
 - `tests/unit/us/account-ledger.test.js` (Vitest, in `npm test`) — the US per-account share ledger (contribution routing,
   conversion order, MAGI-iteration rewind, share invariants); `tests/account_inputs.js` —
   how the eight account inputs, the Roth basis rules, single-person mode and the opening
@@ -592,6 +594,9 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   the `bondsFromRetirement` key of the plan fingerprints (US: both; Canada: a history goal's, the form before V158 too).
 - `tests/unit/shared/year-end-prices.test.js` (Vitest, in `npm test`, both projects; US V295 / Canada V142) — a balance in today's dollars is divided by
   the price at the end of its year and a flow by the year's price, on standard and historical rows, in the tiles' helpers, the CSV and the analyses.
+- `tests/unit/shared/contribution-draws.test.js` (Vitest, in `npm test`, both projects, counted: 47 US / 45 Canada; first-time user fixes, W6) —
+  `contributionDraws` on hand-made rows: the ages and the summed penalty, today's dollars, a dollar or less, retirement (part-way too, either
+  partner), one-off costs, forced payouts, a LIF, the FHSA, a death; and on engine rows the rent-then-buy year and (US) an inherited IRA.
 - `tests/unit/shared/retirement-row.test.js` (Vitest, in `npm test`, both projects; US V245 / Canada V113) — `retirementRow`: the row of
   `floor(retirementYear)` for whole and fractional years, row 0 for a plan retiring now and past the last row.
 - `tests/unit/shared/retirement-year-lookups.test.js` (Vitest, in `npm test`, both projects, counted: 43 US / 25 Canada; fractional-age

@@ -309,6 +309,15 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   7% you entered." (`lastVerdict.returnRate`) and the status bar leaves its rate out. `lastVerdict.whileWorking` (`stillWorkingAt`: the run's row
   at the first run-out age, savings or money, has `working`) adds "That is while you are still working: what comes in doesn't cover what goes
   out." right after the sentence that says when the savings run out. The nest-egg tiles say "You have 15% of it today".
+  **Contributions paid for by withdrawals** (W6; `contributionDraws(rows, inputs)`, `core/analysis/contribution-draws.js`): the line
+  `#planVerdictContrib` under the history line, "From age 36 to 59 you pay into retirement accounts and draw on them in the same year, because
+  pay doesn't cover both. Early-withdrawal penalties in those years come to about $42K. Try lower contributions." (the penalty over $500 in
+  today's dollars, US only). It is painted from `lastVerdict.contributions` (`{ from, to, penalty }` or null), for saved plans too, and hidden under
+  a market scenario. A year counts when nobody has retired (the row's age is below the whole part of each retirement age; from a modeled
+  death on only the survivor is asked, and `inputs` keeps the dead partner's age), over $1 goes into retirement accounts (an FHSA is not one) and over $1 is
+  drawn from traditional or Roth money. `rmd` (RMDs, 72(t), RRIF and LIF minimums) and `inheritedDraw`, both inside `traditionalWithdrawn`, are
+  forced and come off first; an inherited account drawn as the last resort counts. A year with a one-time expense (Canada's RESP
+  contributions, inside `lumpExpense`, are not one), another asset bought, the rent-then-buy purchase or a death does not count.
   The spending gauge (`#planVerdictGauge`, built in `paintVerdictGauge`) hangs off the room figure `.verdict-room`: hover or focus shows it, a click pins it (`gaugePinned`, module-level, toggled only while a gauge exists); the delegated listeners are in `wirePlanVerdict`. It is absent, and the pin and hover reset, with guardrails, the unfixable case, a room at the search cap, no room to spend, or any spending tier (`lastVerdict.tiers`: a tier replaces the base spending the marker shows). A runs-out plan with a cut that fixes it has one too: its cut figure is `.verdict-room`, the axis runs to 1.15 times the larger of the most and today's spending, and the marker sits in the red. When the run-out age is the plan's end age the sentence says it "runs out during the plan's last year" (the plan runs through that age).
 - **Deferred rendering** (`src/shared/ui/results/render-scheduler.js`, responsiveness PR B). A typed field's `input` event
   (number fields in `field-listeners.js`, list-row boxes in `dynamic-list-editing.js`, the safe-withdrawal-rate box in

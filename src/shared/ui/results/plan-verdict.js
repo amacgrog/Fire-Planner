@@ -4,6 +4,7 @@ import { ageScale, debtText, endAgeText, lockedThen, scaledAgeText } from '../..
 import { failedYearsText, historyLine, shortButHeldUp, stillWorkingAt, successPercent, successTone } from '../../core/format/history-text.js';
 import { compact } from '../../core/format/numbers.js';
 import { runHistoricalCycles } from '../../core/projection/simulate.js';
+import { contributionDraws } from '../../core/analysis/contribution-draws.js';
 import { projectionVerdict } from '../../core/analysis/projection-verdict.js';
 import { displayRoom, historySetsWord, planVerdict } from '../../core/analysis/spending-room.js';
 import { state } from '../../core/store.js';
@@ -16,7 +17,8 @@ import { stateContextFor } from './state-context.js';
 
   // null before the first full render, else { word, byHistory, room, shown, atCap, unfixable, guardrails, cutPct, depletedAge,
   // homeDrawAge, whileWorking, locked, withoutHome, debtLeft, debtExceedsAssets, scale, spending, shareBase, tiers, returnRate,
-  // scenarioText, retiring }; whileWorking = somebody still works in the year the savings (or the money) run out; returnRate is the
+  // contributions, scenarioText, retiring }; contributions = contributionDraws of the run; whileWorking = somebody still works in the
+  // year the savings (or the money) run out; returnRate is the
   // plan's own, for the history line; debtLeft (today's dollars, 0 with none) and
   // debtExceedsAssets are projectionVerdict's (feedback B5); shown = displayRoom(room), byHistory = the historical rate alone set the
   // word (historySetsWord). depletedAge is Partner A's age; scale is ageScale(state), the one partner's scale the sentence's ages
@@ -80,6 +82,7 @@ import { stateContextFor } from './state-context.js';
       shareBase,
       tiers: (state.spendingTiers || []).length > 0,
       returnRate: state.returnRate,
+      contributions: contributionDraws(selected.rows, state),
       scenarioText,
       retiring: state.singlePerson || state.retireAgeA === state.retireAgeB
         ? `Retiring at ${state.retireAgeA}`
@@ -96,6 +99,15 @@ import { stateContextFor } from './state-context.js';
     if (n > 0) return `, or about ${compact(n)} and keep your home`;
     if (n === 0) return ', but nothing more without spending your home';
     return v.shown < 0 ? `, or about ${compact(-n)} less to keep your home` : `; to keep your home, spend about ${compact(-n)} less`;
+  }
+
+  // The line for contributions paid for by withdrawals (first-time user fixes, W6): `d` is contributionDraws' { from, to, penalty }.
+  // For a couple the ages are on the verdict's scale, whose partner is named once: "From B's age 36 to 59".
+  function contributionsText(scale, d) {
+    const one = d.from === d.to,
+      when = one ? `At ${scaledAgeText(scale, d.from)}` : `From ${scaledAgeText(scale, d.from)} to ${d.to + scale.shift}`,
+      penalty = d.penalty > 500 ? ` Early-withdrawal penalties in ${one ? 'that year' : 'those years'} come to about ${compact(d.penalty)}.` : '';
+    return `${when} you pay into retirement accounts and draw on them in the same year, because pay doesn't cover both.${penalty} Try lower contributions.`;
   }
 
   // Paints the verdict block from lastVerdict and the historical rate; computes nothing.
@@ -155,6 +167,10 @@ import { stateContextFor } from './state-context.js';
       hist = `${line.text} · <button type="button" class="link-btn" data-verdict-action="bad-years">${line.link}</button>`;
     }
     document.getElementById('planVerdictHist').innerHTML = hist;
+    // Not inside a market scenario: the scenario, not the plan, may be what the pay does not cover.
+    const contrib = document.getElementById('planVerdictContrib');
+    contrib.hidden = v.contributions === null || v.scenarioText !== null;
+    contrib.textContent = contrib.hidden ? '' : contributionsText(v.scale, v.contributions);
   }
 
   // Builds (or removes) #planVerdictGauge: a bar from $0 to 1.15 times the most the plan supports, green to 90% of it (or to the

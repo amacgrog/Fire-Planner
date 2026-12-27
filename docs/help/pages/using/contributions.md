@@ -22,7 +22,7 @@ The planner raises the limits with inflation every year. It adds the extra amoun
 
 ## What it changes
 
-Traditional contributions lower your tax now. Roth contributions lower it later. Either way, what you save reduces what you have to live on this year. If your contributions are more than you can afford after spending, the planner takes the shortfall from your other savings.
+Traditional contributions lower your tax now. Roth contributions lower it later. Either way, what you save reduces what you have to live on this year. If your contributions are more than you can afford after spending, the planner takes the shortfall from your other savings. If those run short, that means the retirement accounts themselves, which can cost a 10% penalty before 59½. A line under the verdict then names the ages at which this happens. Try lower contributions until it goes away.
 
 ## Common mistakes
 
