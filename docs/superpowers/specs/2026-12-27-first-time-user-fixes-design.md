@@ -1,0 +1,122 @@
+# First-time user fixes: early bonds, results wording, trust, landing page
+
+Status: draft for the owner's approval. Written against `main` at `6dd9c334` (#227, US V312, Canada V166).
+
+"Owner decides" marks a call only the owner can make; each has a recommendation. Everything measured here used invented households.
+
+## Why
+
+A review of the PR 227 build as a first-time user (2026-12-27) found one calculation rule that contradicts the help, several results
+sentences that contradict each other, two dark-mode faults, and a landing page that leaves out who wrote the planner. The wizard and the
+example household are the other half of that review. They belong to the fresh-start design
+(`docs/superpowers/specs/2026-12-26-fresh-start-design.md`, branch `claude/fresh-start-design`).
+
+## Goals
+
+- No history or Monte Carlo run holds a retirement bond reserve before the plan's own buying window.
+- No two sentences in the results contradict each other without saying why.
+- A doubting visitor finds who wrote the planner and what was checked, from the landing page and from the limitations card.
+
+## Non-goals
+
+- First visit, the setup, the sidebar's unanswered states, the example view and Reset: fresh start owns them.
+- Limiting contributions to what the pay leaves. The engine draws on accounts to fund them (existing behavior). This work only says so.
+- The size, glide, trigger and cap of the default reserve.
+- `defaults` in either country.
+
+## Part 1. Bonds bought in working years (both engines)
+
+**Today.** In the runs that use the bucket strategy (history, Monte Carlo, market scenarios), two rules buy bonds up to the whole reserve
+target in any up year, however far off retirement is: a working year's surplus (`routeSurplus`) and a working year that draws on savings
+(`refillBondReserve`). The target is not capped then: the 20% cap starts at `maintainFrom`. The main projection does neither before
+`maintainFrom`. Under "Start buying: Now" both are already off before retirement (`nowGap`, bond reserve Step 4, H17).
+
+**Why it is wrong.** The help says "The reserve is built only in the last years before it" (`bond-reserve.md`). A small overspend at 34 puts
+most of the savings in bonds for 26 years. The result is a cliff: contributing more lowers the success rate.
+
+| Household (starting years survived) | Today | Prototype |
+|---|---|---|
+| US single, 34, retiring at 60, 401(k) at 0% | 24 of 32 | 30 of 32 |
+| the same at 25% | 31 | 32 |
+| at 40% | 19 | 32 |
+| at 50% | 10 | 32 |
+| at 100% | 10 | 32 |
+| US example couple | 41 of 41 | 41 of 41 |
+| US retired at 67 | 65 of 65 | 65 of 65, same median end |
+| Canada single, 34, RRSP at 15% / 50% / 100% | 29 / 25 / 19 of 32 | 32 / 32 / 32 |
+| Canada example couple | 34 of 41 | 35 of 41 |
+| The landing page's couple | 52 of 59 | 50 of 59 |
+
+It is not a gain for everyone: the landing couple, six years from retirement, loses two starting years.
+
+**The rule.** In the bucket strategy no surplus and no refill buys retirement bonds in a year before `retiredFrom` (the first year nobody
+works). The buying window's yearly purchases do not change. From `retiredFrom` on nothing changes, so an already-retired plan gives the
+same numbers to the bit. The bridge reserve's own top-up is untouched.
+
+**Owner decides 1.** This reverses a Batch 1 decision: "surplus cash refills the reserve uncapped" was tested for a high earner
+30 years from retirement (`tests/unit/helpers/bond-refill.js`, the `earner` case). Recommended: reverse it, because the later defaults
+(four years, a cap, a five-year glide) and the help both describe a reserve that exists only around retirement.
+
+**What moves.** History and Monte Carlo rates of plans that still work, the word "Tight" where history alone sets it, stored history plans (the
+fingerprint must go stale), the help's worked examples, and the snapshots. The main projection does not move.
+
+**The default's evidence.** The starting bond settings rest on 96 households, some retiring in three or five years
+(`starting-bonds.md`). Those runs used today's rule. They are run again; the page's table is corrected. If another row now does best, that
+is reported to the owner, and the default is not changed here.
+
+## Part 2. Results wording and dark mode (both planners)
+
+| # | Today | After |
+|---|---|---|
+| W1 | "Held up in 100% of 41 … · see the bad ones" when none failed | "Held up in all 41 past starting years (1928–1968) · see them on the chart" |
+| W2 | "Short" beside a history rate of 80% or more | The history line ends: "These runs use each market's real returns, not the 7% you entered." (the plan's own rate) |
+| W3 | "Retiring at 60, your savings run out at age 50" | One more sentence: "That is while you are still working: pay doesn't cover spending, housing, taxes and contributions in those years." |
+| W4 | "15% funded" beside "Comfortable" | "You have 15% of it today" |
+| W5 | The chart stays high after "savings run out", because it includes home equity | A dashed marker "Savings run out" at that age, Projection view, only when the home pays afterwards |
+| W6 | Nothing says that contributions are paid for by early withdrawals | A line under the verdict (below) |
+| D1 | Two Methodology links are browser blue in dark mode, 1.8:1 | The theme's link color, at least 4.5:1 |
+| D2 | Unticked checkboxes are bright white in dark mode | Dark native controls (`color-scheme`) |
+
+**W3** applies when somebody still works in the first year the savings (or the money) run out.
+
+**W6.** It counts the years in which nobody has retired, contributions are above 0 and a traditional or Roth withdrawal is made. With at least
+one such year: "From age 36 to 59 you pay into retirement accounts and draw on them in the same year, because pay doesn't cover both.
+[In the US, when above $500 in total: That costs about $42K in early-withdrawal penalties.] Try lower contributions." The amounts are today's
+dollars. It shows for saved plans too. That does not break fresh start's "no new prompts for old plans", which is about unanswered items.
+
+A market scenario keeps its own sentence: W1 and W2 apply only when the history line shows.
+
+## Part 3. Trust and the landing page
+
+- **Limitations card:** the callout says "written by an AI (Claude) at one person's direction" in place of "built with AI assistance (Claude)", which
+  understates what the help says. It gains a link, "How far can you trust the numbers?" (`Help.html#trust`). "Learn about limitations"
+  still opens the card.
+- **Landing, "Why I built this":** one more sentence: "I'm not a programmer or a tax professional: an AI, Claude, wrote the code and did the checks, and the help says what
+  that means." **Owner decides 2:** the sentence speaks for the owner, so the owner writes or approves it. The build waits for it.
+- **Landing, Canada:** under the two buttons, "The Canadian planner covers CPP, OAS, RRSPs and TFSAs. The example here is American."
+- **Landing example:** it has no property tax and no home insurance. It gets $2,100 (Colorado's effective rate of about 0.5% on $420,000) and $4,300
+  (LendingTree's 2026 Colorado average, as cited by ColoradoBiz). **Owner decides 3:** those costs alone take it from 50 to 42 of 59 (with Part 1). Recommended:
+  they come out of the stated spending, $84,000 to $78,000 and $70,000 to $64,000 from 78, which gives 49 of 59. The household pays about the
+  same in total, and the page stops hiding a cost.
+
+## Working with the fresh-start design
+
+- **Order:** Parts 1 to 3 here, then fresh start's three PRs. That session agreed, subject to the owner.
+- Fresh start drops the landing wording from its PR 3 and takes its own figures again after Part 1.
+- Fresh start's example view may open the landing household (its open question). Part 3 therefore keeps `scripts/landing-example.json` a plain
+  patch of planner inputs.
+- Both edit `plan-verdict.js`. Part 2 adds W6 in its own element, `#planVerdictContrib`, so fresh start's "Left out" line can sit after it.
+
+## Done when
+
+- No bucket-strategy row before `retiredFrom` adds to the retirement reserve outside the buying window, in either country (a test on every
+  starting year).
+- The table's households give the prototype's figures; already-retired households are unchanged to the bit.
+- For each of W1 to W6, a test shows the new text and a near miss that does not show it.
+- Dark-mode text and links measure at least 4.5:1 on the opening screen and in the open Methodology card.
+- `npm test` and `npm run test:ui` pass.
+
+## Sources
+
+- https://coloradobiz.com/colorado-leads-nation-home-insurance-cost-surge/ (insurance; search excerpt, 2026-12-27; the builder opens the page)
+- https://lincolninst.edu/sites/default/files/co_january_2024_.pdf (property tax rate; search excerpt, 2026-12-27; the builder opens the page)
