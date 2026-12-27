@@ -25,6 +25,7 @@
 
 // Every input section is displayed (the panel shows one section otherwise), so the text snapshot (main.innerText, which
 // leaves out display:none) keeps covering the labels and state lines of every section, not the open one only.
+require('./helpers/example-start');
 require('./helpers/show-all-sections');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');

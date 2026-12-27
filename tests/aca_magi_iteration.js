@@ -9,6 +9,7 @@
 //     realized MAGI, withdrawals included;
 //   * the historical (bucket-strategy) engine obeys the same identities.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

@@ -4,6 +4,7 @@
 // traditional, 0% return, so each year's RMD is last year's ending balance
 // divided by the Uniform Lifetime divisor (73: 26.5, 74: 25.5, 75: 24.6).
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

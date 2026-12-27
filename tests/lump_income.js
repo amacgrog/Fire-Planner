@@ -1,5 +1,6 @@
 // One-time income by kind and owner (E1d, US). Spec: docs/superpowers/specs/2026-10-09-e1d-one-time-income-design.md.
 // Hand-computed; the clock is pinned to 2026-06-15.
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

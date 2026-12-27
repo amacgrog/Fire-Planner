@@ -12,6 +12,7 @@
 // Run: node tests/oas_recovery.js
 
 // Every input section is displayed (the panel shows one section otherwise): this script acts on, or reads, fields of several.
+require('./helpers/example-start');
 require('./helpers/show-all-sections');
 const { chromium } = require('playwright');
 const assert = require('assert');

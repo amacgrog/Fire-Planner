@@ -23,10 +23,14 @@ const { parseShard, shardOf } = require('./helpers/shard');
 
 const ROOT = path.resolve(__dirname, '..');
 const SERIAL = new Set();
-const HOLD_OFF = new Set(['test_guidance.js', 'test_guidance_answers.js', 'test_part_year_retirement.js']);
+const HOLD_OFF = new Set(['test_guidance.js', 'test_guidance_answers.js', 'test_part_year_retirement.js', 'test_fresh_first_visit.js']);
 const HOLD = path.join(__dirname, 'helpers', 'hold-guidance.js');
-const SHOW_ALL_OFF = new Set(['test_input_rail.js', 'test_phone_inputs.js', 'test_card_layout.js', 'test_phone_first_screen.js']);
+const SHOW_ALL_OFF = new Set(['test_input_rail.js', 'test_phone_inputs.js', 'test_card_layout.js', 'test_phone_first_screen.js', 'test_fresh_first_visit.js']);
 const SHOW_ALL = path.join(__dirname, 'helpers', 'show-all-sections.js');
+// Every script but these starts on the example couple with every input answered (tests/helpers/example-start.js), not on the blank
+// plan a person's first visit opens on: these three test that first visit, the setup and the example view.
+const EXAMPLE_START_OFF = new Set(['test_fresh_first_visit.js', 'test_fresh_setup.js', 'test_fresh_example.js']);
+const EXAMPLE_START = path.join(__dirname, 'helpers', 'example-start.js');
 // Check mode of the undo history's state-writes check: every script is preloaded with tests/helpers/check-state-writes.js (HOLD_OFF
 // ones too), which writes the keys the page wrote outside applyEdit to <STATE_WRITES_DIR>/<script>.json; a script whose file lists any key fails.
 const CHECK = path.join(__dirname, 'helpers', 'check-state-writes.js');
@@ -80,7 +84,7 @@ if (require.main === module) {
 
   const runOne = (file) => new Promise((resolve) => {
     const t0 = Date.now();
-    const preloads = [...(HOLD_OFF.has(file) ? [] : ['-r', HOLD]), ...(SHOW_ALL_OFF.has(file) ? [] : ['-r', SHOW_ALL]), '-r', CHECK];
+    const preloads = [...(HOLD_OFF.has(file) ? [] : ['-r', HOLD]), ...(SHOW_ALL_OFF.has(file) ? [] : ['-r', SHOW_ALL]), ...(EXAMPLE_START_OFF.has(file) ? [] : ['-r', EXAMPLE_START]), '-r', CHECK];
     const child = spawn(process.execPath, [...preloads, file], { cwd: ROOT, env: { ...process.env, STATE_WRITES_DIR: WRITES_DIR } });
     let out = '';
     child.stdout.on('data', (d) => (out += d));

@@ -26,6 +26,11 @@ function buildGraph(root, country) {
 
   function resolve(fromFile, spec) {
     let target = null;
+    // A data file is no module: it runs nothing and imports nothing.
+    if (spec.endsWith('.json')) {
+      if (!fs.existsSync(path.resolve(path.dirname(path.join(root, fromFile)), spec))) throw new Error(`${fromFile}: unresolved import '${spec}'`);
+      return null;
+    }
     if (spec.startsWith('.')) target = path.resolve(path.dirname(path.join(root, fromFile)), spec);
     else if (spec.startsWith('#country/')) target = path.join(srcDir, country, spec.slice('#country/'.length) + '.js');
     else return null; // a bare package specifier is not part of the graph

@@ -6,6 +6,7 @@
 // streams, which ride on Partner A's slot, vanished from the profile).
 
 // Every input section is displayed (the panel shows one section otherwise): this script acts on, or reads, fields of several.
+require('./helpers/example-start');
 require('./helpers/show-all-sections');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');

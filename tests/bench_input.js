@@ -12,6 +12,7 @@
 //   - release: the synchronous time of the `change` event that ends the drag (the slider released).
 // The slider is k401PctA (US) or rrspPctA (Canada). Uses only the DOM, so the same script times old and new builds.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');
 const path = require('path');

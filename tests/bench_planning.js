@@ -8,6 +8,7 @@
 //   (--base: a `git worktree` of the "before" ref, built; the "after" tree is this one; --household keeps the gap cases whose
 //   name contains NAME; --rounds N is the number of 3-change rounds, 27 samples at the default 9)
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');
 const path = require('path');

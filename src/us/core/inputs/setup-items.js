@@ -6,6 +6,9 @@ import { STATE_RULES } from '../tax/state-rules.js';
 const under65 = (s, isOpen) => ['A', 'B'].some((p) => inPlan(p, s, isOpen) && (isOpen('age' + p) || s['age' + p] < 65));
 
 // load-time: builds the table with the pure functions of setup-common-items.js; reads nothing else
+// Typical amounts, for a couple (one person: half). Insurance before 65: the 2026 national average benchmark silver premium of a
+// 60-year-old before any subsidy, $15,914 a person (KFF). Medicare: Part B, an average Part D plan and Medigap Plan G, $5,172 a person
+// (CMS, KFF). Sources: docs/help/sources.json. They are not `defaults`, which stay the example's.
 export const SETUP_ITEMS = [
   ...householdItems(),
   zeroItem('Savings', 'Brokerage', 'taxable'),
@@ -19,7 +22,7 @@ export const SETUP_ITEMS = [
   setupItem('Place', 'State', 'stateTax', { reads: (code) => Object.hasOwn(STATE_RULES, code) }),
   ...homeItems(),
   ...benefitItems('ss', 'Social Security'),
-  zeroItem('Health', 'Health insurance before 65', 'healthcare', { applies: under65, typical: 18000 }),
+  zeroItem('Health', 'Health insurance before 65', 'healthcare', { applies: under65, typical: 32000 }),
   zeroItem('Health', 'Medicare costs', 'medicareYearly', { typical: 10000 }),
   zeroItem('Health', 'Medical care you pay yourself', 'medicalCare'),
 ];

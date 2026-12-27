@@ -73,6 +73,7 @@
 // Cross-check: for the first HIST_CHECKS households with intents, __test_runHistoricalCycles() (the plan, then
 // __test_setCliffPlan(null)) must give the same per-cycle depletion and ending total as the per-path runs.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');
 const { installPathFingerprint } = require('./helpers/path-fingerprint');

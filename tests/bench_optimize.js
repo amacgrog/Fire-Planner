@@ -8,6 +8,7 @@
 //   (--base: a `git worktree` of the "before" ref, built; --household keeps the gap cases whose name contains NAME, e.g. a
 //   short test run is `--rounds 1 --household <part of a name>`)
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');
 const path = require('path');

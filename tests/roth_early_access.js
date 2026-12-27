@@ -6,6 +6,7 @@
 // income tax plus the 10% penalty before 59.5. After 59.5 everything is free.
 // Scenarios use 0% inflation and 0% returns so every number is hand-derivable.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

@@ -9,6 +9,7 @@
 // return (not indexed). The nonrefundable part is limited to the federal income tax. The ODC is
 // $500, nonrefundable, not indexed, and shares the phase-out.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

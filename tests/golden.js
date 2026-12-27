@@ -21,6 +21,7 @@
 //
 // If either of these ever drifts, the model's core arithmetic has changed.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');
 const assert = require('assert');

@@ -1,6 +1,7 @@
 // Additional Medicare Tax: 0.9% of Medicare wages above $250,000 (MFJ,
 // combined) / $200,000 (single, per person). Statutory, not CPI-indexed.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

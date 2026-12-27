@@ -3,6 +3,7 @@
 // plan doesn't cover them (employerCoversSpouseA/B, default true = the old
 // "pre-65 premium starts once both have stopped working" rule).
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

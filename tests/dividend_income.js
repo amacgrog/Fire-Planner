@@ -6,6 +6,7 @@
 // reinvested. Each scenario is built so the expected number can be derived by
 // hand from the model's documented rules.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');
 const assert = require('assert');

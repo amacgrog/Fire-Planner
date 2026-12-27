@@ -4,6 +4,7 @@
 // retire they enroll, and the surcharge is assessed on the MAGI two years
 // earlier, which still includes their wages.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

@@ -20,6 +20,7 @@
 //     `moves`: compare against a base from PR 3's Task 6 or later.
 // Not in `npm test`.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const path = require('path');
 const { plannerPath } = require('./helpers/planner-path');

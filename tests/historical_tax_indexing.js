@@ -21,6 +21,7 @@
 // convention, not a tax effect, so the test compares the implied real
 // withdrawal instead of the balance.)
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');
 const assert = require('assert');

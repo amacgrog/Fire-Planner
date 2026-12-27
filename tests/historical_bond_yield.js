@@ -16,6 +16,7 @@
 // extra tax paid in that one year (the drop in taxable that year, with the
 // yield minus the drop without it), so earlier years' smaller taxes do not count.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');
 const assert = require('assert');

@@ -10,6 +10,7 @@
 // Each round times REFRESH_REPS plans and OFF_REPS off runs back to back (alternating which goes first) and keeps the
 // per-call average, so a single call is not at the timer's resolution.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');
 const path = require('path');

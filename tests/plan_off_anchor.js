@@ -26,6 +26,7 @@
 //                           `rows` only, so a key anywhere else still shows as a difference)
 // Prints the count identical / different and the first differing scenarios; exits 1 on any difference. Not in `npm test`.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');
 const path = require('path');

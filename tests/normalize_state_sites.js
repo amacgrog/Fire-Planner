@@ -24,7 +24,10 @@ const NEW_PLAN = 'normalizeState(null): a new plan from the defaults, not a save
 const TEST_HOOK = 'a test hook: bare patches, not saves';
 const CURRENT = 'the current state, already normalized and migrated when it was loaded';
 const CURRENT_PATCH = 'the current state with a patch, already normalized and migrated when it was loaded';
+const EXAMPLE = 'the example household, a patch in this repository and not a save';
 const EXCEPTIONS = [
+  { file: 'src/us/ui/plans/example-household.js', call: 'normalizeState(JSON.parse(JSON.stringify(patch)))', reason: EXAMPLE },
+  { file: 'src/canada/ui/plans/example-household.js', call: 'normalizeState({ ...JSON.parse(JSON.stringify(defaults)), propertyTax: 3500, homeInsurance: 1600, maintenance: 1700 })', reason: EXAMPLE },
   { file: 'src/us/main.js', call: 'normalizeState(null)', reason: NEW_PLAN },
   { file: 'src/canada/main.js', call: 'normalizeState(null)', reason: NEW_PLAN },
   { file: 'src/shared/ui/install-test-hooks.js', call: 'normalizeState(raw)', reason: TEST_HOOK },

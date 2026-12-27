@@ -19,6 +19,7 @@
 // figures (see its row in docs/state-tax-rules.md for the source), never copied from the evaluator.
 // A row's `why` names the rules the case exercises.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

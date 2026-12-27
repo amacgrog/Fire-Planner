@@ -1,6 +1,7 @@
 // E3: the IRMAA appeal for a life-changing event (form SSA-44) and the lookback's filing status (US).
 // Spec: docs/superpowers/specs/2026-10-10-e3-irmaa-appeal-design.md; "case N" is the spec's section 8 numbering. Hand-computed:
 // 2026 tiers, no inflation, Medicare 10,000 a year for the household (half per partner), no Social Security.
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

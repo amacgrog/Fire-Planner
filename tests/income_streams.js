@@ -1,5 +1,6 @@
 // Income streams by owner and kind (E1b, US). Spec: docs/superpowers/specs/2026-10-08-e1b-income-streams-design.md.
 // Hand-computed; the clock is pinned to 2026-06-15.
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

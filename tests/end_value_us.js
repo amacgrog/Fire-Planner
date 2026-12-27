@@ -4,6 +4,7 @@
 // no gains), no Social Security, pension, dividends, healthcare or Medicare.
 // One slice: 100,000 of ordinary income; standard deduction 16,100 (under 65: no add-on, no senior deduction);
 // taxable 83,900; tax 10% x 12,400 + 12% x 38,000 + 22% x 33,500 = 1,240 + 4,560 + 7,370 = 13,170. Ten slices: 131,700.
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

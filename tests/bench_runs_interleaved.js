@@ -11,6 +11,7 @@
 //   node tests/bench_runs_interleaved.js --base DIR [--rounds 11] [--states tx,ca,ny,pa,ct,wa] [--household appeal|split] [--warm-analysis]
 //   (--base: a `git worktree` of the "before" ref; the "after" tree is this one)
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');
 const path = require('path');

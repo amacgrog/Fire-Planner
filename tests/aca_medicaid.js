@@ -7,6 +7,7 @@
 //   * above the Medicaid line nothing changes (applicable percentage, 400% cliff).
 // Plus the engine: each row's healthcare equals acaNetCost of its own MAGI, with the clock pinned to 2026.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');

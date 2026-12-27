@@ -1,5 +1,6 @@
 // A partner who dies before their retirement age stops working at death (E1b, both planners). Spec:
 // docs/superpowers/specs/2026-10-08-e1b-income-streams-design.md section 6. Hand-computed: zero growth, zero inflation.
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');
 const assert = require('assert');

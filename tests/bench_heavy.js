@@ -10,6 +10,7 @@
 // historical-success pass has finished) with every results card closed
 // and with every card open; then one Monte Carlo run (`paths` paths, seeded). Compare numbers only within one run configuration.
 
+require('./helpers/example-start');
 const { chromium } = require('playwright');
 const { plannerPath } = require('./helpers/planner-path');
 const path = require('path');
