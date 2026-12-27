@@ -16,6 +16,9 @@ import { keyTableYears } from '../../core/projection/retirement-row.js';
     // The locked-in part of the Traditional column (Canada's LIRA and LIF), only in a run that holds any.
     const withLocked = sim.rows.some((r) => r.locked !== undefined);
     document.querySelector('th[data-col="locked"]').hidden = !withLocked;
+    // The HSA column, only in a run with an HSA (US).
+    const withHsa = sim.rows.some((r) => r.hsaBalance !== undefined);
+    document.querySelector('th[data-col="hsa"]').hidden = !withHsa;
     document.getElementById('projectionRows').innerHTML = years
       .map((year) => {
         const r = sim.rows.find((x) => x.year === year);
@@ -27,6 +30,7 @@ import { keyTableYears } from '../../core/projection/retirement-row.js';
           ...(withLocked ? ['locked'] : []),
           'roth',
           'cash',
+          ...(withHsa ? ['hsaBalance'] : []),
           'homeEquity',
           ...(withAssets ? ['otherAssets'] : []),
           'loanBalance',

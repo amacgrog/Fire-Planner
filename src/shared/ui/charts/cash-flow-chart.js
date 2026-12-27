@@ -1,7 +1,7 @@
 // Draws the yearly cash-flow chart (three styles), its legend, and the Style row wiring
 
 import { canvasWidth } from './canvas-width.js';
-import { cashFlowParts } from '../../core/format/cash-flow-parts.js';
+import { cashFlowLabelsFor, cashFlowParts } from '../../core/format/cash-flow-parts.js';
 import { CASH_FLOW_COLORS, SPENDING_BAND_COLORS, SPENDING_BAND_LABELS, displayValue, niceTicks, xAxisLabel } from '../../core/format/charts.js';
 import { foldItems } from '../../core/format/sankey-fold.js';
 import { assignCashFlowStyle, cashFlowStyle } from '../../core/chart-prefs.js';
@@ -91,7 +91,7 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
       { key: 'required', value: get(inItems, 'rmd') },
       {
         key: 'other',
-        value: ['traditional', 'roth', 'taxable', 'cash', 'home'].reduce((a, k) => a + get(inItems, k), 0),
+        value: ['traditional', 'roth', 'taxable', 'cash', 'hsa', 'home'].reduce((a, k) => a + get(inItems, k), 0),
       },
       { key: 'shortfall', value: get(inItems, 'shortfall') },
     ].filter((p) => counts(p.value));
@@ -155,7 +155,9 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
           const joined = (list) => list.map((it) => `${it.label} ${money(it.value)}`).join(' · ');
           if (b.key === 'healthcare') {
             const hc = counted(items.healthcare);
-            if (hc.length === 2) html += sub(joined(hc));
+            if (hc.length > 1) html += sub(joined(hc));
+            // medical care alone (US): the band's name would read as premiums
+            else if (hc.length === 1 && hc[0].key === 'medicalCare') html += sub(hc[0].label);
           } else if (b.key === 'loans' || b.key === 'other') {
             const list = counted(items[b.key]);
             const own = list.length === 1 && (list[0].label === label || list[0].label === 'Extra & one-time');
@@ -166,13 +168,12 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
         })
         .join('');
     const bandItems = d.bands.length && style !== 'simple' ? bandItemsFor(rows, i) : null;
-    const sepp = rows.some((r) => r.sepp72 >= 1);
+    const labels = cashFlowLabelsFor(CASH_FLOW_LABELS, rows);
     const seppNow = dv(d.parts.sepp72);
     const excess = dv(d.parts.excessRmd);
     const bond = dv(d.parts.bondReserve);
     const saleNow = dv(d.parts.saleForTax);
     const rate = d.parts.rate;
-    const lbl = (k) => (k === 'rmd' && sepp ? CASH_FLOW_LABELS.rmdWithSepp : CASH_FLOW_LABELS[k]);
     const rmdSubs = () =>
       (counts(seppNow) ? sub(`${CASH_FLOW_LABELS.sepp72}: ${money(seppNow)}`) : '') +
       (counts(excess) ? sub(`RMD beyond the year's need: ${money(excess)}`) : '');
@@ -189,7 +190,7 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
         inHtml += item(s.key, s.value, sw(colorOf(meta.color)), names[s.key], s.key === 'shortfall' ? red : '');
         if (s.key === 'required') inHtml += rmdSubs();
         if (s.key === 'other') {
-          const accts = ['traditional', 'roth', 'taxable', 'cash', 'home']
+          const accts = ['traditional', 'roth', 'taxable', 'cash', 'hsa', 'home']
             .map((k) => d.inItems.find((x) => x.key === k))
             .filter(Boolean)
             // "From" once: "From traditional $X · Roth $Y · brokerage $Z".
@@ -200,7 +201,7 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
       });
     } else {
       d.inItems.forEach((p) => {
-        inHtml += item(p.key, p.value, sw(colorOf(p.key)), lbl(p.key), p.key === 'shortfall' ? red : '');
+        inHtml += item(p.key, p.value, sw(colorOf(p.key)), labels[p.key], p.key === 'shortfall' ? red : '');
         if (p.key === 'rmd') inHtml += rmdSubs();
         if (p.key === 'taxable') inHtml += saleSub;
       });
@@ -216,7 +217,7 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
         if (!p) return;
         // Spending is drawn as its bands, so its own row carries an empty swatch and the band lines follow it.
         const swatch = k === 'reinvested' ? hatchSw(colorOf(k)) : k === 'spending' && bandItems ? sw('transparent') : sw(colorOf(k));
-        outHtml += item(k, p.value, swatch, CASH_FLOW_LABELS[k]);
+        outHtml += item(k, p.value, swatch, labels[k]);
         if (k === 'spending' && bandItems) outHtml += bandLines(bandItems, true);
         if (k === 'reinvested') outHtml += bondSub;
       });
@@ -230,7 +231,7 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
         const adds = ['tax', 'contributions', 'cashTopUp']
           .map((k) => d.outItems.find((o) => o.key === k))
           .filter(Boolean)
-          .map((o) => (o.key === 'cashTopUp' ? `${money(o.value)} into cash` : `${CASH_FLOW_LABELS[o.key]} ${money(o.value)}`));
+          .map((o) => (o.key === 'cashTopUp' ? `${money(o.value)} into cash` : `${labels[o.key]} ${money(o.value)}`));
         if (adds.length) outHtml += sub(`incl. ${adds.join(' · ')}`);
       }
       if (counts(d.reinvested)) {
@@ -323,9 +324,8 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
 
   function buildLegend(style, drows, rows) {
     const seen = new Set();
-    let sepp = false;
-    drows.forEach((d, i) => {
-      if (rows[i].sepp72 >= 1) sepp = true;
+    const labels = cashFlowLabelsFor(CASH_FLOW_LABELS, rows);
+    drows.forEach((d) => {
       const lists = style === 'simple' ? [d.simple] : style === 'inout' ? [d.inItems, d.outDrawn] : [d.inItems];
       lists.forEach((l) => l.forEach((p) => seen.add(p.key)));
       if (style === 'bars') {
@@ -340,7 +340,7 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
     const items = [];
     const addKey = (key) => {
       if (!seen.has(key)) return;
-      const label = key === 'rmd' && sepp ? CASH_FLOW_LABELS.rmdWithSepp : CASH_FLOW_LABELS[key];
+      const label = labels[key];
       if (key === 'reinvested')
         items.push(item(sq(`repeating-linear-gradient(135deg,${colorOf(key)} 0 2px,transparent 2px 4px)`), label));
       else items.push(item(sq(colorOf(key)), label));
@@ -350,7 +350,7 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
         if (seen.has(s.key)) items.push(item(sq(colorOf(s.color)), s.label ?? CASH_FLOW_LABELS.shortfall));
       });
     } else {
-      ['income', 'lifetime', 'rmd', 'traditional', 'roth', 'taxable', 'cash', 'home', 'shortfall'].forEach(addKey);
+      ['income', 'lifetime', 'rmd', 'traditional', 'roth', 'taxable', 'cash', 'hsa', 'home', 'shortfall'].forEach(addKey);
       if (style === 'inout')
         OUT_ORDER.forEach((k) => {
           if (k !== 'spending') return addKey(k);

@@ -13,7 +13,7 @@ This list is taken word for word from the planner's own method section.
 
 ## What you can do about some of them
 
-- **HSA.** Leave it out, and see it as a reserve for health costs. Or, if you'll spend it only on those, add it to your Roth IRA balance. That is close, not exact.
+- **Living costs paid from an HSA.** The planner [models an HSA](hsa), but it pays health costs only. If a plan runs out with a balance left there, count that balance, less income tax, as a reserve from 65 on.
 - **A pension that continues for your spouse.** Turn on the survivor model and add the survivor's part as other income from the year of the death.
 - **A pension without raises.** Add it as other income with 0% growth instead of as a pension.
 - **Gifts to charity from an IRA.** Count the gift as spending. The planner will then show too much tax.

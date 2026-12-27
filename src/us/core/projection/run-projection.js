@@ -28,7 +28,9 @@ import { COVER_CTX, listAmountsForYear, streamCoverBits } from '../../../shared/
 import { irmaaAppealKind, irmaaAppealTable, returnMagis, irmaaSurcharge, irmaaSurchargeAhead, irmaaMagiOf } from '../healthcare/irmaa.js';
 import { investmentIncome, filingStatusFor, SE_OUT, payrollTax, selfEmploymentTax, taxFor } from '../tax/federal-tax.js';
 import { retirementContributions } from '../income/contributions.js';
-import { SE_HEALTH, seHealthDeduction, acaEligibility, healthcareCost, ACA_KIND } from '../healthcare/aca.js';
+import { SE_HEALTH, seHealthDeduction, acaEligibility, healthcareCost, ltcCostFor, onMedicare, ACA_KIND } from '../healthcare/aca.js';
+import { hsaContributions, hsaMayContribute, hsaYear, HSA_CONTRIB_IN, HSA_CONTRIB_OUT, HSA_YEAR_IN, HSA_YEAR_OUT, PART_B_MONTHLY } from '../accounts/hsa.js';
+import { medicalCareAt } from '../../../shared/core/income/medical-care.js';
 import { solveRothConversion, solveRothConversionTop, convBracketFor, applyRothConversion, conversionMagiCeiling, CEIL_OUT } from '../withdrawals/roth-conversion.js';
 import { resolveConvTarget, convLineTargets, convScore, pickConvTarget, bridgeShort, convOffered } from '../../../shared/core/withdrawals/conversion-targets.js';
 import { INH_DECEDENT } from '../tax/state-rules.js';
@@ -264,6 +266,10 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     const opening = openingAccounts(ctx.inputs);
     // Withdrawal timing: the fraction of a year of growth a withdrawn dollar misses (0 at 'end': nothing runs; the default 'mid' is 0.5).
     const timingF = withdrawalTimingFraction(inputs.withdrawalTiming);
+    // HSA and medical care (docs/superpowers/specs/2026-12-26-hsa-medical-care-design.md): whether the run has either. Every term of
+    // both is skipped without it, so such a run keeps its doubles.
+    const hsaOn = inputs.hsaEnabled === true,
+      careOn = inputs.medicalCare > 0 || (inputs.medicalChanges !== undefined && inputs.medicalChanges.some((r) => r.amount > 0));
     const hysa = pct(inputs.hysaRate),
       wageGrowth = pct(inputs.incomeGrowth),
       homeGrowth = pct(inputs.homeGrowth);
@@ -284,6 +290,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       // E1e: the open inherited accounts (sums of the ledger; always present so the shape is fixed).
       inheritedTrad: 0,
       inheritedRoth: 0,
+      // The health savings accounts, one per partner (0 without one): in no pool and no share ledger.
+      hsaA: hsaOn ? inputs.hsaBalanceA : 0,
+      hsaB: hsaOn && !singlePerson ? inputs.hsaBalanceB : 0,
     };
     const schedule = mortgageSchedule(ctx),
       loans = loanSchedules(ctx),
@@ -591,6 +600,11 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         workingB = !singlePerson && ageB < retireAgeB,
         working = workingA || workingB,
         isSurvivorPeriod = year >= deathYear;
+      // The survivor takes the HSA over at the top of the death year (before the year's snapshot; nothing is left to move later).
+      if (hsaOn && isSurvivorPeriod) {
+        if (deceasedIsA) { bal.hsaB += bal.hsaA; bal.hsaA = 0; }
+        else { bal.hsaA += bal.hsaB; bal.hsaB = 0; }
+      }
       // The bridge reserve is over this year (every living partner 59 and a half or more); false with no bridge, which nothing reads then.
       const bridgeOver = bridgeYears > 0 && bridgeOverAt(ctx.inputs, { year, singlePerson, deceasedIsA, deceasedIsB, deathYear });
       // Step 5: the net target's window for this year (a year-top const every pass reads: not pass-dependent, no snapshot entry).
@@ -695,79 +709,117 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         healthPremiumFullB = jobB ? inputs.healthPremiumB * paychecks * factor * medicalGrowth(ctx, year) : 0,
         healthPremiumA = stub ? healthPremiumFullA * share : healthPremiumFullA,
         healthPremiumB = stub ? healthPremiumFullB * share : healthPremiumFullB;
+      const { ssA: ssFullA, ssB: ssFullB, ss: ssFull } =
+        socialSecurityIncome(ctx, { year, age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA, deathYear });
+      const { filing } = filingStatusFor(ctx, { age, singlePerson, isSurvivorPeriod, year, deathYear });
+      const jointYear = filingRow(filing).joint && !singlePerson && !isSurvivorPeriod;
       // E1c: self-employment profit per person (main income plus self streams), SE tax, its deductible half and the net
       // earnings that carry the Additional Medicare Tax. Social Security wages (net of the premium) use up the wage base.
       // Months PR 1 (Task 4): a stub year's self streams carry their months before the start on the return (whole-year SE tax).
       const seA = seMainA + (stub ? streams.preSelfA : streams.selfA),
         seB = seMainB + (stub ? streams.preSelfB : streams.selfB);
       let seTaxA = 0, halfA = 0, seNeA = 0, seTaxB = 0, halfB = 0, seNeB = 0;
-      if (seA > 0) {
-        selfEmploymentTax(ctx, seA, Math.max(0, wageA - healthPremiumA) + Math.max(0, ssWagesA - retPremiumA), year, SE_OUT);
-        seTaxA = SE_OUT.tax; halfA = SE_OUT.half; seNeA = SE_OUT.ne;
-      }
-      if (seB > 0) {
-        selfEmploymentTax(ctx, seB, Math.max(0, wageB - healthPremiumB) + Math.max(0, ssWagesB - retPremiumB), year, SE_OUT);
-        seTaxB = SE_OUT.tax; halfB = SE_OUT.half; seNeB = SE_OUT.ne;
-      }
-      // Months PR 1 ("Decisions"): a stub year's contributions are priced on the whole year's pay (wages, self-employment profit
-      // and its SE tax half, the streams' whole-year amounts), then prorated below; with no stub these are the year's own.
       let wageFullA = wageA, wageFullB = wageB, seMainFullA = seMainA, seMainFullB = seMainB, seFullA = seA, seFullB = seB,
-        halfFullA = halfA, halfFullB = halfB, streamWagesFullA = streams.wagesA, streamWagesFullB = streams.wagesB;
-      if (stub) {
-        // Months PR 2: month-dated pay (bA/bB) is priced on the stub's pay annualized (payA / share), not the year's blend.
-        const payAnnA = bA ? payA / share : payFullA,
-          payAnnB = bB ? payB / share : payFullB;
-        wageFullA = inputs.incomeKindA !== 'self' ? payAnnA : 0;
-        wageFullB = inputs.incomeKindB !== 'self' ? payAnnB : 0;
-        seMainFullA = inputs.incomeKindA === 'self' ? payAnnA : 0;
-        seMainFullB = inputs.incomeKindB === 'self' ? payAnnB : 0;
-        // Months PR 2: the streams on the items' basis (contrib*: a month-dated row's stub amount annualized, PR 1's whole year
-        // for the rest), so the Solo 401(k)'s per-stream shares and the W-2 rooms read one basis; the return keeps pre*.
-        seFullA = seMainFullA + streams.contribSelfA;
-        seFullB = seMainFullB + streams.contribSelfB;
-        streamWagesFullA = streams.contribWagesA;
-        streamWagesFullB = streams.contribWagesB;
-        halfFullA = 0;
-        halfFullB = 0;
-        if (seFullA > 0) {
-          selfEmploymentTax(ctx, seFullA, Math.max(0, wageFullA - healthPremiumFullA) + Math.max(0, streamWagesFullA + lumpWagesA - streams.contribPremiumA), year, SE_OUT);
-          halfFullA = SE_OUT.half;
+        halfFullA = 0, halfFullB = 0, streamWagesFullA = streams.wagesA, streamWagesFullB = streams.wagesB;
+      let traditionalContribA, traditionalContribB, traditionalContrib, rothContrib, acctContrib,
+        employerMatch, streamWageCutA, streamWageCutB, soloPlanCutA, soloPlanCutB, soloIraCutA, soloIraCutB,
+        coveredA, coveredB, iraTradA, iraTradB, iraLimitA, iraLimitB;
+      // The year's HSA contributions (own, employer), fixed here: they don't depend on the year's income tax. Own money of a W-2
+      // main job is pre-tax pay as the premium is (pretaxA/B goes wherever the premium's tax or cash does); a self-employed owner's
+      // (hsaSeA/B) comes out of the business net on the return, not out of the self-employment tax.
+      let hsaOwnA = 0, hsaOwnB = 0, hsaErA = 0, hsaErB = 0, hsaSeA = 0, hsaSeB = 0,
+        pretaxA = healthPremiumA, pretaxB = healthPremiumB;
+      // One pass, except when a W-2 owner with own HSA money also has self-employment: that money leaves the Social Security wages,
+      // so the SE tax and the Solo contributions are priced again with it. The HSA room itself is the same in both passes (the
+      // salary's traditional contributions read the pay alone, and a self-employed owner's HSA money is outside the SE tax).
+      let hsaRepass = false;
+      do {
+        if (seA > 0) {
+          selfEmploymentTax(ctx, seA, Math.max(0, wageA - pretaxA) + Math.max(0, ssWagesA - retPremiumA), year, SE_OUT);
+          seTaxA = SE_OUT.tax; halfA = SE_OUT.half; seNeA = SE_OUT.ne;
         }
-        if (seFullB > 0) {
-          selfEmploymentTax(ctx, seFullB, Math.max(0, wageFullB - healthPremiumFullB) + Math.max(0, streamWagesFullB + lumpWagesB - streams.contribPremiumB), year, SE_OUT);
-          halfFullB = SE_OUT.half;
+        if (seB > 0) {
+          selfEmploymentTax(ctx, seB, Math.max(0, wageB - pretaxB) + Math.max(0, ssWagesB - retPremiumB), year, SE_OUT);
+          seTaxB = SE_OUT.tax; halfB = SE_OUT.half; seNeB = SE_OUT.ne;
         }
-      }
+        // Months PR 1 ("Decisions"): a stub year's contributions are priced on the whole year's pay (wages, self-employment profit
+        // and its SE tax half, the streams' whole-year amounts), then prorated below; with no stub these are the year's own.
+        halfFullA = halfA; halfFullB = halfB;
+        if (stub) {
+          // Months PR 2: month-dated pay (bA/bB) is priced on the stub's pay annualized (payA / share), not the year's blend.
+          const payAnnA = bA ? payA / share : payFullA,
+            payAnnB = bB ? payB / share : payFullB;
+          wageFullA = inputs.incomeKindA !== 'self' ? payAnnA : 0;
+          wageFullB = inputs.incomeKindB !== 'self' ? payAnnB : 0;
+          seMainFullA = inputs.incomeKindA === 'self' ? payAnnA : 0;
+          seMainFullB = inputs.incomeKindB === 'self' ? payAnnB : 0;
+          // Months PR 2: the streams on the items' basis (contrib*: a month-dated row's stub amount annualized, PR 1's whole year
+          // for the rest), so the Solo 401(k)'s per-stream shares and the W-2 rooms read one basis; the return keeps pre*.
+          seFullA = seMainFullA + streams.contribSelfA;
+          seFullB = seMainFullB + streams.contribSelfB;
+          streamWagesFullA = streams.contribWagesA;
+          streamWagesFullB = streams.contribWagesB;
+          halfFullA = 0;
+          halfFullB = 0;
+          // the whole year's pre-tax pay: the premium and, as the stub's share of the HSA money is, its amount over the share
+          const pretaxFullA = hsaOwnA > hsaSeA ? healthPremiumFullA + hsaOwnA / share : healthPremiumFullA,
+            pretaxFullB = hsaOwnB > hsaSeB ? healthPremiumFullB + hsaOwnB / share : healthPremiumFullB;
+          if (seFullA > 0) {
+            selfEmploymentTax(ctx, seFullA, Math.max(0, wageFullA - pretaxFullA) + Math.max(0, streamWagesFullA + lumpWagesA - streams.contribPremiumA), year, SE_OUT);
+            halfFullA = SE_OUT.half;
+          }
+          if (seFullB > 0) {
+            selfEmploymentTax(ctx, seFullB, Math.max(0, wageFullB - pretaxFullB) + Math.max(0, streamWagesFullB + lumpWagesB - streams.contribPremiumB), year, SE_OUT);
+            halfFullB = SE_OUT.half;
+          }
+        }
+        ({
+          traditionalContribA, traditionalContribB, traditionalContrib, rothContrib, acct: acctContrib,
+          employerContrib: employerMatch, streamWageCutA, streamWageCutB, soloPlanCutA, soloPlanCutB, soloIraCutA, soloIraCutB,
+          coveredA, coveredB, iraTradA, iraTradB, iraLimitA, iraLimitB,
+        } = retirementContributions(ctx, {
+          wageA: wageFullA, wageB: wageFullB, age, ageB, singlePerson, limitFactor,
+          streamList: streams.contrib, streamWagesA: streamWagesFullA, streamWagesB: streamWagesFullB,
+          seA: seFullA, seB: seFullB, seMainA: seMainFullA, seMainB: seMainFullB, halfA: halfFullA, halfB: halfFullB,
+        }));
+        // Months PR 1: a stub year contributes its share of the whole year's money (the coverage and the IRA limits are the year's).
+        if (stub) {
+          traditionalContribA *= share; traditionalContribB *= share; traditionalContrib *= share; rothContrib *= share;
+          for (let i = 0; i < 4; i++) { acctContrib.trad[i] *= share; acctContrib.roth[i] *= share; }
+          employerMatch *= share; streamWageCutA *= share; streamWageCutB *= share;
+          soloPlanCutA *= share; soloPlanCutB *= share; soloIraCutA *= share; soloIraCutB *= share;
+          iraTradA *= share; iraTradB *= share;
+        }
+        const hsaFirst = hsaOn && !hsaRepass;
+        hsaRepass = false;
+        if (hsaFirst) {
+          const p = HSA_CONTRIB_IN, selfA = inputs.incomeKindA === 'self', selfB = inputs.incomeKindB === 'self';
+          p.inputs = inputs; p.limitFactor = limitFactor; p.share = share; p.age = age; p.ageB = ageB; p.joint = jointYear;
+          p.okA = hsaMayContribute(chgA !== null && chgA.unemployed ? 0 : payA, age, jobA || streams.coverA, ssFullA > 0);
+          p.okB = hsaMayContribute(chgB !== null && chgB.unemployed ? 0 : payB, ageB, jobB || streams.coverB, ssFullB > 0);
+          // The pay the return has left for it: a deduction above that would be lost at the floors of buildTaxProfile.
+          p.payRoomA = selfA ? seA - halfA - soloPlanCutA - soloIraCutA : payA - healthPremiumA - traditionalContribA;
+          p.payRoomB = selfB ? seB - halfB - soloPlanCutB - soloIraCutB : payB - healthPremiumB - traditionalContribB;
+          hsaContributions(p, HSA_CONTRIB_OUT);
+          hsaOwnA = HSA_CONTRIB_OUT.ownA; hsaOwnB = HSA_CONTRIB_OUT.ownB; hsaErA = HSA_CONTRIB_OUT.employerA; hsaErB = HSA_CONTRIB_OUT.employerB;
+          if (selfA) hsaSeA = hsaOwnA; else pretaxA += hsaOwnA;
+          if (selfB) hsaSeB = hsaOwnB; else pretaxB += hsaOwnB;
+          hsaRepass = (seA > 0 && hsaOwnA > hsaSeA) || (seB > 0 && hsaOwnB > hsaSeB);
+        }
+      } while (hsaRepass);
       // E1c: employer health coverage this year: a W-2 main job while working, or a W-2 stream with a premium. It replaces
       // "working" in every health-insurance rule (marketplace eligibility, Medicare, IRMAA); `workingX` keeps its meaning
       // for pay, contributions and account statuses.
       const employerA = jobA || streams.coverA,
         employerB = jobB || streams.coverB;
       let wages =
-        wageA + wageB + extraIncome - healthPremiumA - healthPremiumB - streams.premiumA - streams.premiumB + seMainA + seMainB;
+        wageA + wageB + extraIncome - pretaxA - pretaxB - streams.premiumA - streams.premiumB + seMainA + seMainB;
       // E1d: the taxable part of the year's one-time income enters the cash flow (appended: the old sum order is unchanged).
       if (lumpYear) wages += lumpFlow;
       // PR 5: the unemployment benefit (appended: a year without it keeps the old sum).
       if (uiA + uiB > 0) wages += uiA + uiB;
-      let {
-        traditionalContribA, traditionalContribB, traditionalContrib, rothContrib, acct: acctContrib,
-        employerContrib: employerMatch, streamWageCutA, streamWageCutB, soloPlanCutA, soloPlanCutB, soloIraCutA, soloIraCutB,
-        coveredA, coveredB, iraTradA, iraTradB, iraLimitA, iraLimitB,
-      } = retirementContributions(ctx, {
-        wageA: wageFullA, wageB: wageFullB, age, ageB, singlePerson, limitFactor,
-        streamList: streams.contrib, streamWagesA: streamWagesFullA, streamWagesB: streamWagesFullB,
-        seA: seFullA, seB: seFullB, seMainA: seMainFullA, seMainB: seMainFullB, halfA: halfFullA, halfB: halfFullB,
-      });
-      // Months PR 1: a stub year contributes its share of the whole year's money (the coverage and the IRA limits are the year's).
-      if (stub) {
-        traditionalContribA *= share; traditionalContribB *= share; traditionalContrib *= share; rothContrib *= share;
-        for (let i = 0; i < 4; i++) { acctContrib.trad[i] *= share; acctContrib.roth[i] *= share; }
-        employerMatch *= share; streamWageCutA *= share; streamWageCutB *= share;
-        soloPlanCutA *= share; soloPlanCutB *= share; soloIraCutA *= share; soloIraCutB *= share;
-        iraTradA *= share; iraTradB *= share;
-      }
-      const { ssA: ssFullA, ssB: ssFullB, ss: ssFull } =
-        socialSecurityIncome(ctx, { year, age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA, deathYear });
+      // A self-employed owner's HSA contribution leaves the cash too.
+      if (hsaSeA + hsaSeB > 0) wages -= hsaSeA + hsaSeB;
       const { pensionA: pensionFullA, pensionB: pensionFullB, pension } =
         pensionIncome(ctx, { age, ageB, singlePerson, factor, isSurvivorPeriod, deceasedIsA });
       // Months PR 1 ("Decisions"): a pension is the whole year's on the return and in the MAGI only when it was paid before the
@@ -810,7 +862,6 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
       if (housingYear.mortgage !== null) bal.mortgage = housingYear.mortgage;
       if (housingYear.homeValue !== null) bal.home = housingYear.homeValue;
       const { loanPayment, loanCash, loanPaymentFull } = loanPaymentForYear(ctx, { year, deathYear, isSurvivorPeriod, loans, stub });
-      const { filing } = filingStatusFor(ctx, { age, singlePerson, isSurvivorPeriod, year, deathYear });
       // Months PR 1 (Task 4): the tax already withheld on the stub year's money earned before the start (preStartTaxPaid); the
       // flow adds it back. A constant fixed before the MAGI passes: no snapshot or estimate.
       const preTax = stub
@@ -826,8 +877,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         : 0;
       // E1c: 162(l) is barred in a year the person has employer coverage, or could join a spouse's employer plan (an
       // unticked box means no affordable offer; an unmarried partner's employer never bars it).
-      const jointYear = filingRow(filing).joint && !singlePerson && !isSurvivorPeriod,
-        seAllowA = seA > 0 && !employerA && !(jointYear && employerB && inputs.employerCoversSpouseB),
+      const seAllowA = seA > 0 && !employerA && !(jointYear && employerB && inputs.employerCoversSpouseB),
         seAllowB = seB > 0 && !employerB && !(jointYear && employerA && inputs.employerCoversSpouseA);
       // Dividends and interest earned this year on start-of-year balances;
       // taxed now (via profile.invOrd/invQual) and counted in MAGI.
@@ -912,8 +962,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         wageB,
         traditionalContribA,
         traditionalContribB,
-        healthPremiumA,
-        healthPremiumB,
+        healthPremiumA: pretaxA, // the premium and the HSA money taken from pay
+        healthPremiumB: pretaxB,
         pensionA,
         pensionB,
         rmdA: rmdTaxA, // the taxable RMD (PR 2: the gross without IRA basis)
@@ -949,8 +999,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         halfB,
         soloPlanCutA,
         soloPlanCutB,
-        soloIraCutA,
-        soloIraCutB,
+        soloIraCutA: hsaSeA > 0 ? soloIraCutA + hsaSeA : soloIraCutA, // both off the income only, not off the plan's net earnings
+        soloIraCutB: hsaSeB > 0 ? soloIraCutB + hsaSeB : soloIraCutB,
         seAllowA,
         seAllowB,
         lumpOn: lumpYear,
@@ -976,6 +1026,46 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           profile.stateAddB = onePerson ? 0 : stateAddB;
           profile.stateBasisA = onePerson ? stateBasis[0] + stateBasis[1] : stateBasis[0];
           profile.stateBasisB = onePerson ? 0 : stateBasis[1];
+        }
+      }
+      // The year's medical care (nominal: prices and the extra healthcare growth; a couple's halves after a death, as the premiums do)
+      // and what the HSA pays, all fixed before the MAGI passes: long-term care and the standard Part B read no income.
+      let careFull = 0, care = 0, hsaPaid = 0, hsaPaidFull = 0, hsaEndA = 0, hsaEndB = 0, medAdj = 0;
+      if (careOn) {
+        careFull = medicalCareAt(inputs, age) * factor * medicalGrowth(ctx, year) * (isSurvivorPeriod ? 0.5 : 1);
+        care = stub ? careFull * share : careFull;
+        medAdj = care;
+      }
+      if (hsaOn) {
+        const p = HSA_YEAR_IN,
+          goneA = isSurvivorPeriod && deceasedIsA,
+          goneB = singlePerson || (isSurvivorPeriod && deceasedIsB),
+          ltcOn = inputs.ltcEnabled,
+          pooled = onePerson || jointYear;
+        p.balA = bal.hsaA; p.balB = bal.hsaB; p.r = stockReturn; p.f = timingF; p.inA = hsaOwnA + hsaErA; p.inB = hsaOwnB + hsaErB;
+        p.pays = !working || inputs.hsaUse !== 'retired';
+        p.pooled = pooled;
+        p.careA = pooled ? care : care / 2; p.careB = pooled ? 0 : care / 2;
+        p.ltcA = ltcOn ? ltcCostFor(ctx, inputs.ltcYearlyA, inputs.ltcAgeA, age, goneA, factor, year) * share : 0;
+        p.ltcB = ltcOn ? ltcCostFor(ctx, inputs.ltcYearlyB, inputs.ltcAgeB, ageB, goneB, factor, year) * share : 0;
+        // The standard Part B premium, at most the partner's part of the entered Medicare cost; none in a year a 162(l) deduction is
+        // open (the same dollar can't be deducted twice).
+        const partB = seAllowA || seAllowB ? 0 : Math.min(PART_B_MONTHLY * 12, singlePerson ? inputs.medicareYearly : inputs.medicareYearly / 2) * factor * medicalGrowth(ctx, year) * share;
+        p.partBA = onMedicare(age, employerA, goneA) ? partB : 0;
+        p.partBB = onMedicare(ageB, employerB, goneB) ? partB : 0;
+        p.owner65A = age >= 65; p.owner65B = ageB !== null && ageB >= 65;
+        hsaYear(p, HSA_YEAR_OUT);
+        hsaPaid = HSA_YEAR_OUT.paidA + HSA_YEAR_OUT.paidB;
+        hsaEndA = HSA_YEAR_OUT.endA; hsaEndB = HSA_YEAR_OUT.endB;
+        hsaPaidFull = stub ? hsaPaid / share : hsaPaid;
+        // the medical expense deduction leaves out what the HSA paid
+        medAdj = care - hsaPaid;
+        if (stateYearRule && stateYearRule.hsaTaxed) {
+          const y = Math.max(0, pct(inputs.dividendYield)) * share,
+            taxedA = p.inA + bal.hsaA * y,
+            taxedB = p.inB + bal.hsaB * y;
+          profile.stateHsaA = onePerson ? taxedA + taxedB : taxedA;
+          profile.stateHsaB = onePerson ? 0 : taxedB;
         }
       }
       // E1e: New York's decedent room (spec 6.4): per post-remap slot, the sum over the traditional rows of min(the row's draw, the cap), set once a
@@ -1844,7 +1934,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // The year's medical expenses for the itemized deduction (O2): premiums, Medicare and the care itself, less the
         // premiums deducted under 162(l). Set every pass: it follows the premium, which follows this pass's MAGI estimate.
         profile.medicalExpense = seLive ? healthcare + ltc - (seRealA + seRealB) : healthcare + ltc;
-        const ficaTax = payrollTax(ctx, { wageA, wageB, healthPremiumA, healthPremiumB, filing, year, streamWagesA: ssWagesA, streamWagesB: ssWagesB, streamPremiumA: retPremiumA, streamPremiumB: retPremiumB, seTaxA, seTaxB, seNeA, seNeB });
+        if (medAdj !== 0) profile.medicalExpense += medAdj;
+        const ficaTax = payrollTax(ctx, { wageA, wageB, healthPremiumA: pretaxA, healthPremiumB: pretaxB, filing, year, streamWagesA: ssWagesA, streamWagesB: ssWagesB, streamPremiumA: retPremiumA, streamPremiumB: retPremiumB, seTaxA, seTaxB, seNeA, seNeB });
         const tax = taxFor(ctx, profile, 0, conversionAmount) + ficaTax;
         // E1e decisions 15, 16 (spec 6.7): the need as if the inheritance were not there: the scheduled draw net of its own tax and of
         // the premium credit it costs this year. One taxFor and one healthcareCost per pass, only in a draw year.
@@ -1860,6 +1951,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           profile.otherA = oA - iA; profile.otherB = oB - iB;
           profile.inheritedA = 0; profile.inheritedB = 0; profile.inhOn = false; profile.inhExclA = 0; profile.inhExclB = 0;
           profile.medicalExpense = seLive ? hcNoDraw + ltc - (seRealA + seRealB) : hcNoDraw + ltc;
+          if (medAdj !== 0) profile.medicalExpense += medAdj;
           const taxNoDraw = taxFor(ctx, profile, 0, conversionAmount) + ficaTax;
           // restore from the saved doubles, never by adding the draw back ((x - d) + d !== x)
           profile.otherA = oA; profile.otherB = oB; profile.inheritedA = iA; profile.inheritedB = iB; profile.inhOn = on;
@@ -1875,8 +1967,12 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // year.
         let totalTax = tax;
         let expenses = baseSpend + healthcare + ltc + housing + loanPayment + extraExpense + lumpExpense;
+        if (care > 0) expenses += care;
         // Months PR 1 ("Decisions"): the reserves are sized on a whole year's spending (a stub year's whole-year values).
-        const expensesFull = stub ? baseSpendFull + hcOut.healthcareFull + hcOut.ltcFull + housingFull + loanPaymentFull + extraExpenseFull + lumpExpense : expenses;
+        let expensesFull = stub ? baseSpendFull + hcOut.healthcareFull + hcOut.ltcFull + housingFull + loanPaymentFull + extraExpenseFull + lumpExpense : expenses;
+        if (stub && careFull > 0) expensesFull += careFull;
+        // What the HSA pays needs no reserve.
+        if (hsaPaidFull > 0) expensesFull -= hsaPaidFull;
         // The glide's share of the reserve this year (1 up to G0; 0 from G0 + glideYears on). A const per year: no snapshot entry.
         const glideF = glideYears > 0 && year > glideStart ? Math.max(0, 1 - (year - glideStart) / glideYears) : 1;
         // Step 5: under net sizing with a benefit or a death in the window, the window's sum of net draws (netReserveTarget); else
@@ -1925,6 +2021,9 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             tax -
             traditionalContrib -
             rothContrib;
+        // Medical care (in `expenses`, so in the bucket mode's sum already) and what the HSA paid of the year's health costs.
+        if (care > 0 && !mode.bucketStrategy) flow -= care;
+        if (hsaPaid > 0) flow += hsaPaid;
         // E1e: the scheduled inherited traditional draw is cash (appended after both strategies' sums: a legacy year is unchanged).
         if (inhDraw > 0) flow += inhDraw;
         // Months PR 1 (Task 4): the tax withheld before the start is already paid; the year's own money, so in flowOwn too.
@@ -1942,6 +2041,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         let cfCashTopUp = 0, cfReinvested = 0, cfToBonds = 0, cfForcedCash = 0, cfLadderTax = 0, cfToTaxable = 0;
         growBalances(ctx, bal, { stockReturn, bondReturn, hysa: hysaY, homeGrowth: homeGrowthYear, inv });
         if (inh !== null) inheritedApply(inh, bal, stockReturn, factor, year);
+        // The HSA's year end (its return, contributions, payment and their timing: hsaYear); in the pass, so a rewound pass sets it again.
+        if (hsaOn) { bal.hsaA = hsaEndA; bal.hsaB = hsaEndB; }
         // A 72(t) payment comes out of its own account; each partner's RMD out of their own accounts
         // pro rata (a single person or the survivor owns everything, so that draw is pro rata and no
         // share moves).
@@ -2635,6 +2736,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             profile.seHealthB = seRealB;
           }
           profile.medicalExpense = healthcare + ltc - (seRealA + seRealB);
+          if (medAdj !== 0) profile.medicalExpense += medAdj;
           const taxAfter = ficaTax + taxFor(ctx, profile, wd.taxableGainGross, wd.traditionalGross) + wd.earlyPenalty;
           cfForcedCash = refund + (totalTax - taxAfter);
           bal.cash += cfForcedCash;
@@ -2730,6 +2832,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
               profile.seHealthA = c.a;
               profile.seHealthB = c.b;
               profile.medicalExpense = h + ltc - (c.a + c.b);
+              if (medAdj !== 0) profile.medicalExpense += medAdj;
               sums.push(h + taxAsPaid());
             }
           }
@@ -2754,6 +2857,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           appealYrB = lastCost.appealB;
           // 5. The settled tax, with the return's medical deduction.
           profile.medicalExpense = healthcareSettled + ltc - (sdA + sdB);
+          if (medAdj !== 0) profile.medicalExpense += medAdj;
           taxSettled = taxAsPaid();
           // 6. The amount, and the settled pair as the year's.
           seSettle = (healthcare - healthcareSettled) + (totalTax - taxSettled);
@@ -2853,6 +2957,7 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
                 pIrm = irmaaAt(drawTrad + c, gain, inhRealA, inhRealB, pairA, pairB);
                 profile.conv = c;
                 profile.medicalExpense = seLive ? pPrem + ltc - (seRealA + seRealB) : pPrem + ltc;
+                if (medAdj !== 0) profile.medicalExpense += medAdj;
                 pTax = taxFor(ctx, profile, gain, drawTrad + c);
               };
               const lamConv = lambdaOf().lambda;
@@ -3622,6 +3727,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
             }
           }
         }
+        // The HSA's own timing is in its year end already (hsaYear): what its deposits and payments changed joins the total.
+        if (hsaOn && timingF !== 0) timingGrowth += (hsaOwnA + hsaOwnB + hsaErA + hsaErB - hsaPaid) * stockReturn * timingF;
         bal.mortgage = Math.max(0, bal.mortgage);
         // Survivor years: loanPaymentForYear pays every loan off in the death year, so nothing is owed from then on.
         if (ladder.bridgeTarget > 0 && year === bondReadoutYear) bridgeAtRetirement = bridgeHeld(bal);
@@ -3629,7 +3736,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
           bonds = bal.bondTaxable + bal.bondTraditional + bal.bondRoth,
           investableHousehold = bal.taxable + bonds + bal.traditional + bal.roth + bal.cash,
           // E1e: the open inherited accounts are investable (appended: a legacy year is the same double).
-          investable = inh === null ? investableHousehold : investableHousehold + bal.inheritedTrad + bal.inheritedRoth,
+          investableBase = inh === null ? investableHousehold : investableHousehold + bal.inheritedTrad + bal.inheritedRoth,
+          investable = hsaOn ? investableBase + (bal.hsaA + bal.hsaB) : investableBase,
           homeEquity =
             inputs.tenure === 'own' || inputs.tenure === 'rentThenBuy'
               ? Math.max(0, bal.home - bal.mortgage)
@@ -3709,6 +3817,15 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         // Months PR 1: a stub year 0 carries its share of a year (only then: readers use row.share ?? 1).
         if (stub) row.share = share;
         if (preTax > 0) row.preStartTaxPaid = preTax;
+        // A run with medical care costs carries the year's (in `expenses`); a run with an HSA its year-end balance, what it paid, the
+        // own contributions (out of `wages`) and the employers'.
+        if (careOn) row.medicalCare = care;
+        if (hsaOn) {
+          row.hsaBalance = bal.hsaA + bal.hsaB;
+          row.hsaPaid = hsaPaid;
+          row.hsaContrib = hsaOwnA + hsaOwnB;
+          row.hsaEmployer = hsaErA + hsaErB;
+        }
         if (uiA + uiB > 0) {
           row.unemploymentBenefit = uiA + uiB;
           row.unemploymentBenefitA = uiA;
@@ -3978,6 +4095,8 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
     }
     if (bal.inheritedTrad > 0) estateTrad += bal.inheritedTrad;
     if (bal.inheritedRoth > 0) estateRoth += bal.inheritedRoth;
+    // An HSA left to anyone but a spouse is income to them, as traditional money is.
+    if (hsaOn) estateTrad += bal.hsaA + bal.hsaB;
     // E3: the run's IRMAA appeal events (tests read the very table the run used); not enumerable, so the result's own
     // fields and every snapshot are unchanged.
     Object.defineProperty(result, 'irmaaAppeal', { value: appeal });

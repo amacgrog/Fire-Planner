@@ -1,7 +1,7 @@
 ---
 title: Contributions and their limits
 summary: How much can go into each account, and what is deductible.
-related: contributions traditional-or-roth mega-backdoor-roth f-roth
+related: contributions hsa traditional-or-roth mega-backdoor-roth f-roth
 ---
 
 ::: formula id="plan-limits" title="Into a 401(k)" source="n-2025-67 irc-401" row="Medicare surcharges, contribution limits, IRA deduction, self-employment tax, required withdrawals, penalties"
@@ -53,4 +53,16 @@ your own part = what is left of your limit after any job
 All of it together stays under the limit for one plan and under your counted earnings.
 :::
 
-**Left out:** IRA contributions for a spouse without pay, HSAs and 457(b) plans.
+::: formula id="hsa" title="A health savings account" source="p969 rp-2025-19 mm14279 ftb-1001 ftb-ca540" row="" gap="The HSA was tested by hand figures and the planner's own tests. It has not been compared with another program." who="session"
+```
+into it = your own + the employer's   (at most the limit)
+it can pay = [start × (1 + return) + into it × (1 + return × part of the year)] ÷ (1 + return × part of the year)
+it pays = medical care + long-term care + standard Part B from 65   (at most what it can pay)
+end = start × (1 + return) + (into it − what it pays) × (1 + return × part of the year)
+```
+The limit in {{year}} is {{hsa.self}} for one person or {{hsa.family}} for a family, and {{hsa.catchup}} more from 55. The first two rise with inflation, the third doesn't. **Part of the year** is ½ when money moves through the year ([growth](f-year/growth)).
+
+Your own part leaves your pay before income tax and payroll tax. A self-employed person's leaves income only. A [worked example](hsa) shows one year with and without it.
+:::
+
+**Left out:** IRA contributions for a spouse without pay, and 457(b) plans.

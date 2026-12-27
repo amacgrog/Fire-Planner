@@ -195,8 +195,8 @@ A tax status for an unmarried person with a dependent child. The planner applies
 see: household
 
 ### HSA = health savings account
-An account for medical costs. The planner does not model it.
-see: not-modeled
+An account for medical costs, for people with a high-deductible health plan. Money goes in before tax, grows without tax, and comes out without tax for care. The planner lets it pay your medical costs first.
+see: hsa, f-contributions
 
 ### HYSA = high-yield savings account
 A savings account that pays a higher rate. The planner uses its rate for all your cash.

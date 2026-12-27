@@ -14,13 +14,14 @@ import { storeContext } from '../../core/projection/store-context.js';
   }
 
   // The tooltip's items under the cash-flow chart's spending bands, for one row (raw nominal dollars, the Sankey's own split):
-  // the Healthcare band's two parts, each loan, each extra / one-time expense, and the active spending tier's name (or null).
+  // the Healthcare band's parts, each loan, each extra / one-time expense, and the active spending tier's name (or null).
   export function spendingBandItems(row) {
     const cols = sankeyColumns(storeContext({ withPlan: false }), row),
       everyday = cols.out.find((g) => g.key === 'everyday');
     return {
       healthcare: [
         { key: 'healthcare', label: 'Healthcare', value: row.healthcare },
+        ...(row.medicalCare === undefined ? [] : [{ key: 'medicalCare', label: 'Medical care', value: row.medicalCare }]),
         { key: 'ltc', label: 'Long-term care', value: row.ltc },
       ],
       loans: cols.spendItems.loans,

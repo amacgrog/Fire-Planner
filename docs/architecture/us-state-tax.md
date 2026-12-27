@@ -148,6 +148,9 @@ Related: [us-federal-tax.md](us-federal-tax.md), [inherited-accounts.md](inherit
     adds the first to the state wages and takes the second out of later traditional draws, basis first. The basis is read at the
     year's top and written once after the passes have settled, so it is not in the MAGI snapshot. Employer money never counts. A one-person return holds
     both partners' in slot A. Such a row sets `needsPerPerson`.
+  - `base.hsaTaxed: true` (CA, NJ): the state taxes HSA contributions (own and employer) and the account's dividends. The year loop puts
+    the year's amount in `profile.stateHsaA/B` (both in slot A on a one-person return) and `taxFor` adds it to the state wages in its
+    three branches. Nothing goes into the state basis, and the flag needs no `needsPerPerson`.
   - `base.spouses: { deductions, ownCredits }` (owner's decision of 2026-12-25; `tests/unit/us/state-spouses-apart.test.js`): the state lets
     spouses who file one return be taxed separately. `stateSpouseTax` works out both columns on the `single` table and the joint
     tax is replaced when they cost less (before the credits). Wages, pensions, withdrawals and benefits are their owner's

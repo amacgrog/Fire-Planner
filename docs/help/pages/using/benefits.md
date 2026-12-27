@@ -1,7 +1,7 @@
 ---
 title: Social Security and pensions
 summary: Your benefit, when it starts, spousal and survivor benefits, and pensions.
-related: claiming-age survivor f-social-security f-social-security-tax searches
+related: hsa claiming-age survivor f-social-security f-social-security-tax searches
 ---
 Open [[Benefits]].
 
@@ -38,5 +38,7 @@ Benefits rise with inflation and last for life, so they lower what your savings 
 - **Entering a yearly amount** in the monthly box.
 - **Changing the start age with “paid as entered” chosen.** The amount won't move, so waiting looks worse than it is.
 - **Using the statement's figure for an early retirement.**
+
+Medical costs and an HSA are in the same section: see [Medical costs and HSA](hsa).
 
 ::: inputs group="Benefits" /

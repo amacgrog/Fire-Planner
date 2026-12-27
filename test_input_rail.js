@@ -90,7 +90,7 @@ const SECTIONS = {
   'Planner_US.html': { ...SHARED,
     profile: ['Children', 'Tax filing status', 'State income tax'],
     assets: ['Assets', 'Retirement accounts', 'Other assets'],
-    benefits: ['Benefits', 'Healthcare before Medicare'] },
+    benefits: ['Benefits', 'Healthcare before Medicare', 'Medical costs and HSA'] },
   'Planner_Canada.html': { ...SHARED,
     profile: ['Children', 'Province of residence'],
     assets: ['Assets', 'Locked-in accounts (LIRA, LIF)', 'Other assets'],

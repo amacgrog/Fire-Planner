@@ -1,9 +1,9 @@
 ---
 title: Health costs
 summary: Insurance before 65, Medicare after it, surcharges, Medicaid and long-term care.
-related: cliff-plan f-health-insurance f-medicare benefits
+related: hsa cliff-plan f-health-insurance f-medicare benefits
 ---
-Everything here is under [[Benefits]]: Medicare and long-term care in the main group, and the years before 65 in [[Healthcare before Medicare]].
+Everything here is under [[Benefits]]: Medicare and long-term care in the main group, the years before 65 in [[Healthcare before Medicare]], and what you pay for care yourself in [Medical costs and HSA](hsa).
 
 ## While you work
 
@@ -34,7 +34,7 @@ Before 65, health insurance can cost a couple more than food. It is also the rea
 ## Common mistakes
 
 - **Entering the premium after the credit.** The planner would take the credit off twice.
-- **Adding co-pays to the premium.** They belong in everyday spending.
+- **Adding co-pays to the premium.** They belong in [Medical costs and HSA](hsa), or in everyday spending, but not in both.
 - **Leaving the subsidy off** when you will buy on the marketplace. The plan then pays the full price every year.
 
 ::: inputs group="Healthcare before Medicare" /

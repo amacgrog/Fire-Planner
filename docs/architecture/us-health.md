@@ -39,6 +39,16 @@ Related: [magi-iteration.md](magi-iteration.md), [cliff-plan.md](cliff-plan.md),
   fills the scratch `ACA_KIND`: slot 0 the household or A's return, slot 1 B's; 1 prices with `reconKindA` / `reconKindB`).
   Tests: `tests/unit/us/aca-reconcile.test.js`.
 
+## Medical care and what the HSA pays
+
+- `medicalCare` / `medicalChanges` (`medicalCareAt`, `src/shared/core/income/medical-care.js`) are a third health line beside the premiums and
+  long-term care. They grow with prices and `medicalGrowth`, halve after a couple's death and are in no MAGI-dependent cost.
+- The HSA pays medical care and long-term care, then the standard Part B premium (`PART_B_MONTHLY`, 2026: $202.90, CMS MLN Matters MM14279;
+  update it at the yearly refresh), at most the partner's part of `medicareYearly`. Never IRMAA: under an appeal it depends on the year's income,
+  and everything the HSA pays is fixed before the MAGI passes. No Part B in a year a 162(l) deduction is open.
+- `ltcCostFor` and `onMedicare` (`aca.js`) are shared by `healthcareCost` and the HSA: change a rule there, never in a copy. The account
+  itself: [us-accounts.md](us-accounts.md), "Health savings accounts and medical care".
+
 ## ACA and Medicare cost lines (no Canada equivalent)
 
 Sidebar: `healthcare`, `acaEnabled`, `acaEnhanced`, `medicaidWhenEligible` and the payroll premiums (`healthPremiumA/B`,
