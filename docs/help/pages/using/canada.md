@@ -71,7 +71,7 @@ Money from a former employer's pension often sits in a [LIRA](term:lira): yours,
 
 It is taxed like RRIF income. The planner splits only the minimum with a spouse, from 65; the law lets you split everything a LIF pays from then. After a death it goes to the survivor. A LIF that was paying goes on; a LIRA follows the survivor's start age.
 
-Locked-in money counts in your savings and in the funded percentages, though you can't reach it yet.
+Locked-in money counts in your savings and in the share of the nest egg you have today, though you can't reach it yet.
 
 **The pension law decides the limits.** [[Partner A pension law]] sets the yearly maximum, the share you can unlock and what counts as a small balance. [What each law allows](ca-locked-in/the-pension-law-matters).
 

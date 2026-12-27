@@ -301,7 +301,7 @@ async function runEarly(browser, file) {
   const { key, early, atRetirement } = PLANNERS[file];
   const WORKING = " That is while you are still working: what comes in doesn't cover what goes out.";
   // Paints the saved plan and returns what the verdict says before and after the backtest lands.
-  const open = async (patch) => {
+  const open = async (patch, word = 'short') => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
     const errors = [];
@@ -319,7 +319,7 @@ async function runEarly(browser, file) {
     });
     assert.deepStrictEqual(errors, [], file + ': page errors ' + errors);
     assert.strictEqual(seen.wide, false, file + ': no horizontal scroll at 390');
-    assert.strictEqual(seen.word, 'short', file + ': the early retiree is Short: ' + JSON.stringify(seen));
+    assert.strictEqual(seen.word, word, file + ': the early retiree\'s word: ' + JSON.stringify(seen));
     await context.close();
     return seen;
   };
@@ -340,6 +340,9 @@ async function runEarly(browser, file) {
   // With a home, the sentence follows the savings, not the later end of the money.
   const h = await open({ spending: 45000, tenure: 'own', homeValue: 400000 });
   assert(/your savings run out at age \d+\. That is while you are still working: [^.]+\. Then your home pays, and your money runs out at age \d+\. You would/.test(h.text), file + ': the home pays after a working-year end: ' + h.text);
+  // A home worth enough pays to the end: the sentence follows the clause that says when the savings run out.
+  const lasts = await open({ spending: 45000, tenure: 'own', homeValue: 3000000 }, 'tight');
+  assert(/^Retiring at 60, your money lasts through age 100, but only by spending your home's value: your savings run out at age (3[4-9]|[45]\d)\. /.test(lasts.text) && lasts.text.includes('.' + WORKING + ' You could spend'), file + ': lasts on the home after a working-year end: ' + lasts.text);
   // The near miss: the money runs out in the first retired year. And the same household already retired, at 67.
   const near = await open({ spending: atRetirement });
   assert(near.text.startsWith('Retiring at 60, your money runs out at age 60. You would need'), file + ': retired when it runs out: ' + near.text);

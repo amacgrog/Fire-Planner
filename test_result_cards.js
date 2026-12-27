@@ -370,7 +370,15 @@ async function themeChecks(browser, file) {
         return { text: el.textContent.trim().slice(0, 40), color, bg, ratio: Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100 };
       });
   }, root);
-  const cardLinks = file === 'Planner_US.html' ? 2 : 0; // Canada's card has no link today
+  const cardLinks = file === 'Planner_US.html' ? 2 : 0; // Canada's card has no link today: a new one changes this count
+  // --blue as a computed color, to compare a link's with.
+  const blue = () => page.evaluate(() => {
+    const el = document.body.appendChild(document.createElement('i'));
+    el.style.color = 'var(--blue)';
+    const color = getComputedStyle(el).color;
+    el.remove();
+    return color;
+  });
   for (const theme of ['light', 'dark']) {
     await page.evaluate((t) => { if ((document.documentElement.dataset.theme || 'light') !== t) document.getElementById('themeToggleBtn').click(); }, theme);
     ok(`12. ${theme}: the browser's own controls are ${theme}`, (await scheme()) === theme, await scheme());
@@ -379,7 +387,9 @@ async function themeChecks(browser, file) {
     ok(`12. ${theme}: the opening page's links, 4.5:1 or more (${opening.length})`, opening.length > 0 && opening.every((l) => l.ratio >= 4.5), opening.filter((l) => l.ratio < 4.5));
     await page.evaluate(() => { document.getElementById('methodologyCard').open = true; });
     const card = await links('#methodologyCard');
-    ok(`12. ${theme}: the open Methodology card's links, 4.5:1 or more (${card.length})`, card.length >= cardLinks && card.every((l) => l.ratio >= 4.5), card);
+    ok(`12. ${theme}: the open Methodology card's links, 4.5:1 or more (${card.length})`, card.length === cardLinks && card.every((l) => l.ratio >= 4.5), card);
+    const link = await blue();
+    ok(`12. ${theme}: the Methodology card's links are in the link color`, card.every((l) => l.color === link), { link, card });
   }
   await page.evaluate(() => { window.print = () => {}; document.getElementById('printReportBtn').click(); });
   await page.emulateMedia({ media: 'print' });

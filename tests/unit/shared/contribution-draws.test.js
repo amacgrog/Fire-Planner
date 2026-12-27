@@ -1,6 +1,6 @@
 // contributionDraws: the working years whose retirement contributions are paid for by withdrawals (first-time user fixes, W6).
-// The rows are hand-made (both countries' row keys); the last cases read how the engines' own rows show a home purchase, a death and
-// the forced payouts. The painted line: test_contribution_types.js.
+// The rows are hand-made (both countries' row keys), the deaths and the forced payouts (RMDs, LIF minimums) too; the last cases read the
+// engines' own rows for a home purchase and, in the US, an inherited IRA's payout. The painted line: test_contribution_types.js.
 import { it, expect, afterAll, inject } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
