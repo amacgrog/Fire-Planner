@@ -182,12 +182,14 @@ today's cues: the example-value line and the badges. The new lines appear only f
 Settled here:
 
 - `defaults` stays as it is in both countries: old saves, `normalizeState` and most tests read it. A new function builds the fresh
-  plan from it, with the record and a stated placeholder for every item: every amount 0, every contribution percent 0, no loans, and today's
-  default for the ages, retirement ages, start ages, purchase age, mortgage rate and length, couple, state or province, and tenure. Every
+  plan from it, with the record and a stated placeholder for every item: every amount 0, every contribution percent 0, no loans, 18 for
+  the two ages, and today's default for the retirement ages, start ages, purchase age, mortgage rate and length, couple, state or province, and tenure. An age of 18 is on purpose: the
+  load rule lifts a retirement age to the age, so at 48 a retirement age of 40 typed first would come back from a reload as 48. Every
   key is stored as a real value, never blank or missing: `normalizeState` turns a blank into the example's number. A test holds that
   `normalizeState` leaves a fresh plan unchanged in both countries.
-- The record is one new state key: `null` for an old plan, or an object with the unanswered, left-out and typical item ids. `null` and an
-  empty record differ on purpose. `normalizeState` drops unknown ids. It is excluded from every cache key and plan fingerprint, as
+- The record is one new state key, `setupRecord`: an object with the unanswered, left-out and typical input keys. An old plan has no such
+  key, which differs on purpose from an empty record, and keeps old saves and the snapshots as they are. `normalizeState` drops unknown
+  ids, and reads a damaged record as nothing answered. It is excluded from every cache key and plan fingerprint, as
   `dismissedEstimates` is, and the engine never reads it.
 - One shared module holds the item table and answers "what is still needed for this plan?". Every screen, export and tool asks it. Each
   country supplies its own items through a seam.
