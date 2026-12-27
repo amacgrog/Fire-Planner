@@ -24,7 +24,7 @@ The planner raises the limits with inflation every year. It adds the extra amoun
 
 Traditional contributions lower your tax now. Roth contributions lower it later. Either way, what you save reduces what you have to live on this year. If your contributions are more than you can afford after spending, the planner takes the shortfall from your other savings. If those run short, that means the retirement accounts themselves, which can cost a 10% penalty before 59½. A line under the verdict then names the ages at which this happens.
 
-Contributing somewhat less usually helps, because you avoid the penalty. Cutting much further can make your money run out sooner, because you also give up the tax saving. Move the slider and watch the age under [[Investments last through]]. In Canada there is no such penalty, and [contributing less may not help](reading-results).
+Contributing somewhat less usually helps, because you avoid the penalty. Cutting much further can make your money run out sooner, because you also give up the tax savings, now or later. Move the slider and watch the age under [[Investments last through]]. In Canada there is no such penalty, and [contributing less may not help](reading-results).
 
 ## Common mistakes
 

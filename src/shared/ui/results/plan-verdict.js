@@ -8,7 +8,6 @@ import { contributionDraws } from '../../core/analysis/contribution-draws.js';
 import { projectionVerdict } from '../../core/analysis/projection-verdict.js';
 import { displayRoom, historySetsWord, planVerdict } from '../../core/analysis/spending-room.js';
 import { state } from '../../core/store.js';
-import { CONTRIBUTIONS_ADVICE } from '#country/ui/seam-CONTRIBUTIONS_ADVICE';
 import { setChartView } from '../charts/chart-view-mode.js';
 import { revealCard } from '../layout/card-layout.js';
 import { impactKey } from './guidance.js';
@@ -106,12 +105,12 @@ import { stateContextFor } from './state-context.js';
   }
 
   // The line for contributions paid for by withdrawals (first-time user fixes, W6): `d` is contributionDraws' { from, to, penalty }.
-  // It ends with the country's advice (none in Canada). For a couple the ages are on the verdict's scale, whose partner is named once: "From B's age 36 to 59".
+  // Only a penalty (the US) makes lower contributions worth advising. For a couple the ages are on the verdict's scale, whose partner is named once: "From B's age 36 to 59".
   function contributionsText(scale, d) {
     const one = d.from === d.to,
       when = one ? `At ${scaledAgeText(scale, d.from)}` : `From ${scaledAgeText(scale, d.from)} to ${d.to + scale.shift}`,
-      penalty = d.penalty > 500 ? ` Early-withdrawal penalties in ${one ? 'that year' : 'those years'} come to about ${compact(d.penalty)}.` : '';
-    return `${when} you pay into retirement accounts and draw on them in the same year, because pay doesn't cover both.${penalty}${CONTRIBUTIONS_ADVICE}`;
+      penalty = d.penalty > 500 ? ` Early-withdrawal penalties in ${one ? 'that year' : 'those years'} come to about ${compact(d.penalty)}. Try lower contributions.` : '';
+    return `${when} you pay into retirement accounts and draw on them in the same year, because pay doesn't cover both.${penalty}`;
   }
 
   // Paints the verdict block from lastVerdict and the historical rate; computes nothing.
