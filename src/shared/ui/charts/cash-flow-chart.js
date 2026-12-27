@@ -113,9 +113,11 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
   }
 
   // The tooltip: its own element in .chart-wrap (never the projection hover's). A mouse move or a finger shows it for the
-  // bar under it, until the mouse leaves or the finger lifts (chart-readout.js). markEl outlines the bar a finger is on,
+  // bar under it, until the mouse leaves or the finger lifts (chart-readout.js). markEl outlines that bar,
   // no taller than the bar itself (barSpan).
   let tooltipEl = null;
+  // The mouse's tooltip sits this many pixels from it.
+  const MOUSE_GAP = 56;
   let markEl = null;
   let bandItemsCache = null;
   function hideCashFlowTooltip() {
@@ -275,23 +277,27 @@ import { spendingBandItems } from '#country/ui/seam-spendingBandItems';
       // A narrow chart (the phone layout) is too short for the band items' lines.
       tooltipEl.innerHTML = tooltipHtml(rows[i], i, cashFlowStyle, rows, rect.width < 520 || rect.height < 360, touch);
       tooltipEl.style.display = 'block';
-      markEl.style.display = touch ? 'block' : 'none';
+      const barL = (p.l + i * slot) / sx,
+        barR = barL + slot / sx,
+        span = lastCashFlow.barSpan(i);
+      markEl.style.display = 'block';
+      markEl.style.left = barL - 1 + 'px';
+      markEl.style.width = barR - barL + 2 + 'px';
+      markEl.style.top = span.top / sy - 2 + 'px';
+      markEl.style.height = (span.bottom - span.top) / sy + 4 + 'px';
       if (touch) {
-        const barL = (p.l + i * slot) / sx,
-          barR = barL + slot / sx;
-        markEl.style.left = barL - 1 + 'px';
-        markEl.style.width = barR - barL + 2 + 'px';
-        const span = lastCashFlow.barSpan(i);
-        markEl.style.top = span.top / sy - 2 + 'px';
-        markEl.style.height = (span.bottom - span.top) / sy + 4 + 'px';
         placeTouchReadout(tooltipEl, { width: rect.width, height: rect.height, plotL: p.l / sx, plotR: (w - p.r) / sx, y: my, barL, barR });
         return;
       }
       resetReadoutBox(tooltipEl, 'calc(100% - 8px)');
       const tw = tooltipEl.offsetWidth,
         th = tooltipEl.offsetHeight;
-      let left = mx + 14;
-      if (left + tw > rect.width) left = mx - tw - 14;
+      // Right of the mouse, else left of it, MOUSE_GAP away so the neighboring bars show; closer on the roomier side when neither fits.
+      const roomR = rect.width - 4 - tw - mx,
+        roomL = mx - tw - 4,
+        onRight = roomR >= MOUSE_GAP || (roomL < MOUSE_GAP && roomR >= roomL),
+        gap = Math.max(14, Math.min(MOUSE_GAP, onRight ? roomR : roomL));
+      let left = onRight ? mx + gap : mx - tw - gap;
       left = Math.max(4, Math.min(left, rect.width - tw - 4));
       let top = my - 12;
       if (top + th > rect.height) top = rect.height - th - 2;
