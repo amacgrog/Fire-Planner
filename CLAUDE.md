@@ -50,7 +50,7 @@ read the topic file before touching its area.
 ## Commands
 
 - Node: Vitest 5 needs Node 22.12 or newer (CI's `node-version: 22` resolves to the latest 22.x).
-- `npm test` — `tests/npm_test.js`: builds `dist/` first, then runs the generator checks (`gen-*-rules.js --check`),
+- `npm test` — the full run belongs on GitHub ("Testing checklist" below). `tests/npm_test.js`: builds `dist/` first, then runs the generator checks (`gen-*-rules.js --check`),
   the module-map check (`module-map.js --check --require-purpose`), the build and tool tests and
   the structural guards (`assemble_html` through `ci_shards`), then `vitest run` alone, then
   `tests/golden.js` and the rest of the checks, then `tests/snapshot_ui.js` alone (requires `playwright`; `npm install` first if
@@ -71,7 +71,7 @@ read the topic file before touching its area.
   `"use strict";` banner (the app runs in strict mode), and esbuild renames identifiers in
   the bundled output, so tests must never regex-match source text in `dist/*.html`; read
   `src/` instead, as `tests/unit/helpers/historical-parity.js` (used by `tests/unit/us/historical-parity.test.js`) does.
-- `npm run test:ui` — builds, then runs every root `test_*.js` Playwright UI script (`tests/ui_scripts.js`, about 2½ minutes;
+- `npm run test:ui` — builds, then runs every root `test_*.js` Playwright UI script (`tests/ui_scripts.js`, about 11 to 18 minutes for all of them, so leave that to GitHub;
   `node tests/ui_scripts.js test_foo.js test_bar.js` runs some, `--jobs N` sets the parallelism, default 2, and `--shard i/n` runs one part). Not part of `npm test`.
 - `node test_foo.js` — run one Playwright UI script (repo root, committed; CI runs them all through `tests/ui_scripts.js`). Add/extend one
   of these when you add a UI feature: a new root `test_*.js` is picked up by the runner by its name, so it must pass and exit 1
@@ -375,10 +375,21 @@ Writing a Vitest test (`tests/unit/shared/guard-imports.test.js` and `guard-exac
 
 ## Testing checklist for any change
 
-1. `npm test` (builds, then the structural guards, the Vitest unit tests and the golden math tests — exact-to-the-cent).
-   For a change to `core/` or an engine, first `npm run test:unit` (and `npx vitest run --sequence.shuffle` for a new suite):
-   it is the fast loop and needs no build.
-2. Run the specific `test_*.js` file(s) relevant to what changed (CI runs all of them: `npm run test:ui`), plus a
+**The full suite runs on GitHub, not locally** (owner, 2026-12-27): everything in `npm test` plus every root UI script takes about
+6½ minutes there and half an hour or more on the owner's computer. Locally run steps 1 to 3 below; then push and let CI run the rest.
+- A pull request to `main` starts the full run by itself (it tests the branch merged with `main`). For a branch without one:
+  `gh workflow run test.yml --ref <branch>`, then `gh run list --workflow test.yml --branch <branch>`.
+- A session may push its own branch for this without asking. Opening a pull request and merging still need the owner's OK. The
+  repository is public: a pushed branch is visible to everyone.
+- Nothing is merged, or called done, until the full run has passed on the final commit (read the result; do not assume it). A
+  failure is reproduced locally with that job's `run:` line, after `npm run build`.
+- Run the full suite locally only when GitHub cannot (no network, Actions down) or the owner asks. A plan or spec that asks for
+  `npm test` or `npm run test:ui` on the final commit is met by a passed full run on GitHub.
+
+1. `npm run build`, then `node tests/npm_test.js --group guards` (under a minute), and the Vitest files and `tests/*.js` checks of the
+   area you changed. For a change to `core/` or an engine, also `npm run test:unit` (and `npx vitest run --sequence.shuffle` for a
+   new suite). For a change to the page's text or controls, also `node tests/snapshot_ui.js`: baselines are updated locally (item 6).
+2. Run the specific `test_*.js` file(s) relevant to what changed (`node tests/ui_scripts.js test_foo.js`; CI runs all of them), plus a
    broader sweep if the change touches `simulate()`/`simulateHistorical()`,
    `syncControls()`/`syncContributionControls()`, or the shared per-year loop. Single-script runs read whatever
    `dist/` currently holds, so run `npm run build` first (or keep `npm run dev` running); only `npm test` rebuilds for you.
