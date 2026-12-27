@@ -1565,7 +1565,11 @@ held "turn on conversions" read as a loss where its own searched plan made it a 
 kept plan held within $700/yr, so the answers hold it, as the verdict does. The retirement scans (`retireShift`, `retireShiftRange`, `workingPartners` in `moves.js`) move only a partner
 still working (`retireAge > age`; `normalizeState` sets a retired partner's retireAge to their age), and the labels name only
 the partners moved (`Retire 3 years later (at A 63)`); with no partner still working the range is empty, so there is no
-retire-later move and the retire answer reads `you have already retired, so no retirement age is tested`. The job is PR 2's: keyed by `impactKey` (exported from
+retire-later move and the retire answer reads `you have already retired, so no retirement age is tested`. The shifts are whole
+years: a retirement age may be a part-year (60.5) and keeps it when it moves, so `retireShiftRange` returns the whole shifts inside the limits (`lo` rounded up, `hi`
+down; a life expectancy is read by the year the retirement falls in) and `firstTrueSteps` takes any bounds inward to whole ones. Until US V315 / Canada V169 the
+bounds were fractional: with no shift that fixed the plan the bisection never ended and froze the page at load, and an age already past could be named. `shiftAge`
+drops a sum's last bits (60.1 + 5). The job is PR 2's: keyed by `impactKey` (exported from
 `guidance.js`; a chip keeps every answer, a newly chosen goal is measured), started by the full `render()` and the end of
 `renderDeferred()` beside `scheduleFieldImpacts()` and by a `guidance-change` listener (a chip renders no projection), never while
 `searchPending()`; a slice runs steps for up to 40 ms or 8 steps, and a cliff search runs alone in its slice (a unit yields
