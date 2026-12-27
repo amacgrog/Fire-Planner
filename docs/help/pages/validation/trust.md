@@ -1,7 +1,7 @@
 ---
 title: How far can you trust the numbers?
 summary: What is solid, what is an estimate, and what nobody has checked.
-related: checks not-checked not-modeled markets
+related: checks figure-sources not-checked not-modeled markets
 ---
 **In short:** the yearly arithmetic and ordinary US federal tax are well checked. State tax is an estimate. Nobody has checked the Canadian planner against outside software. And no planner can know what markets, laws or your health will do.
 
@@ -12,7 +12,7 @@ The planner was written by an AI. AI sessions also did the checks. Some of them 
 ## What you can rely on more
 
 - **Money adds up.** In about 348,000 years of random households, no dollar appeared or vanished.
-- **Federal income tax for {{year}}.** In 1,224 ordinary households, all came within $1 of two outside tax programs. In a harder set of 3,480, all but 14 came within $1 of at least one of them.
+- **Federal income tax.** With the amounts of 2026, in 1,224 ordinary households all came within $1 of two outside tax programs. In a harder set of 3,480, all but 14 came within $1 of at least one of them. The amounts of {{year}} were read from the official documents and the same rules use them, but the comparison was not run again for {{year}}. [Where each figure comes from](figure-sources).
 - **Simple whole plans.** For eleven households in Texas, two other planners ended close to this one, apart from differences whose cause is known.
 
 ## What is an estimate
@@ -25,7 +25,6 @@ The planner was written by an AI. AI sessions also did the checks. Some of them 
 
 These are open. They were left because they are small or rare.
 
-- **California:** the planner starts from the state's 2025 amounts. In the cases tried, tax came out $13 to $264 a year too high.
 - **Selling from a very large brokerage account:** the taxed part of a sale is measured after the year's growth. In one test with $3.5 million, tax was $230 to $630 a year too high.
 - **Gains above $1.2 million in one year, with a mortgage:** two of 3,480 households came out $1,686 to $2,380 too high.
 - **Health premiums:** the yearly cost after the credit can be about $20 higher than on the tax form, which rounds.

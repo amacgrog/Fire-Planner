@@ -1,6 +1,7 @@
 // One help page per state, written from the planner's rule table (STATE_RULES): what is taxed, the rates, the exclusions, the source.
 const { table, escapeHtml: h } = require('./markdown');
 const { usd, pct } = require('./figures');
+const { stateSources } = require('./provenance');
 
 const COLUMN = { mfj: 'joint', single: 'single', hoh: 'head of household' };
 const amounts = (v) => (typeof v === 'number' ? usd(v) : Object.entries(v).map(([k, x]) => `${usd(x)} ${COLUMN[k] ?? k}`).join(', '));
@@ -21,8 +22,13 @@ function exclusion(e) {
   return `Each person can leave out ${what || 'some retirement income'}: ${caps}.${e.reducedBy && e.reducedBy !== 'none' ? ' Social Security already left out counts against that limit.' : ''}${e.share ? ' The amount shrinks as income rises.' : ''}`;
 }
 
-function statePages(rules) {
-  return Object.entries(rules).map(([code, r]) => {
+// The row a plan starting in `year` reads: the scheduled changes that have arrived, laid over it in order.
+const rowFor = (r, year) => (r.schedule ?? []).filter((s) => s.fromYear <= year).reduce((row, { fromYear, baseYear, ...over }) => ({ ...row, ...over }), r);
+
+function statePages(rules, year) {
+  return Object.entries(rules).map(([code, base]) => {
+    const r = rowFor(base, year), later = (base.schedule ?? []).filter((s) => s.fromYear > year).map((s) => s.fromYear);
+    const amountsOf = r === base ? r.asOf : year;
     const none = r.tax.kind === 'none';
     const parts = [];
     if (none) parts.push('<p>This state has no income tax on pay, pensions or withdrawals, so the planner charges none for them.</p>');
@@ -47,9 +53,9 @@ function statePages(rules) {
       parts.push(list(facts));
     } else if (r.additions.length) parts.push(`<p>It does tax some other income: ${r.additions.map((a) => (a.rate ? pct(a.rate) : 'see the notes')).join(', ')}. The notes below say on what.</p>`);
     const weak = /secondary|memory|not confirmed|unconfirmed|excerpt/i.test(r.notes ?? '');
-    parts.push(`<h2>Where this comes from</h2><p><a href="${h(r.source)}" target="_blank" rel="noopener">${h(new URL(r.source).hostname.replace(/^www\./, ''))}</a>, amounts of ${r.asOf}.${weak ? ' <strong>Some of the figures came from a second-hand source, a search excerpt or memory</strong>; the notes say which.' : ''}</p>`);
+    parts.push(`<h2>Where this comes from</h2><p>${stateSources(code, r)}</p><p>Amounts of ${amountsOf}.${later.length ? ` The planner also has changes already set by law for ${later.join(', ')}.` : ''}${weak ? ' <strong>Some of the figures came from a second-hand source, a search excerpt or memory</strong>; the notes say which.' : ''}</p>`);
     if (r.notes) parts.push(`<details class="ref"><summary>The planner's own notes on ${h(r.name)}</summary><p>${h(r.notes)}</p></details>`);
-    return { id: `state-${code}`, title: `${r.name} income tax`, summary: none ? 'No tax on ordinary income.' : `How the planner estimates it, ${r.asOf} amounts. A simplified estimate, not a return.`, html: parts.join('\n') };
+    return { id: `state-${code}`, title: `${r.name} income tax`, summary: none ? 'No tax on ordinary income.' : `How the planner estimates it, ${amountsOf} amounts. A simplified estimate, not a return.`, html: parts.join('\n') };
   });
 }
 

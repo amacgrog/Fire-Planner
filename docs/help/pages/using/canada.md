@@ -7,7 +7,7 @@ covers: cppClaimingCard cppClaimingFieldBtn cppClaimingApplyBtn fedRateChangeBtn
 The Canadian planner is a separate file with the same page. The results, charts, scenarios, undo, market scenarios, loans, housing and spending all work as these pages describe.
 
 ::: note
-**Its tax and benefit rules have been checked much less than the US planner's.** The checks described in this help cover the US planner only. For Canada, yearly income tax is within a dollar of the worked examples in the CRA's 2026 payroll guides for all nine provinces outside Quebec, and CPP and EI match them. Treat its answers with more caution.
+**Its tax and benefit rules have been checked much less than the US planner's.** The checks described in this help cover the US planner only. For Canada, yearly income tax is within a dollar of the worked examples in the CRA's 2026 payroll guides for all nine provinces outside Quebec, and CPP and EI match them. The amounts of {{year}} were read from the official pages ([where each figure comes from](figure-sources)), but not compared again. Treat its answers with more caution.
 :::
 
 ## What is different
@@ -66,14 +66,14 @@ A catch-up amount is contributed on top of your usual contribution each working 
 Money from a former employer's pension often sits in a [LIRA](term:lira): yours, but kept for retirement by law. Leave it out of the RRSP balance and enter it under [[Partner A locked-in balance]] or [[Partner B locked-in balance]].
 
 - **Before it starts:** it grows like the RRSP and pays nothing. A plan can run short while money is still locked in. The verdict then says how much is locked and until when.
-- **From [[Partner A LIF start age]]:** it becomes a [LIF](term:lif). The RRIF minimum comes out every year, needed or not. When your spending needs RRSP money, the LIF pays first, up to the year's maximum. The maximum at 60 is about 5.5% of the balance and at 70 about 6.9%; from the year you turn 90 there is none.
-- **Unlocking:** [[Partner A share unlocked once, %]] moves up to half to your RRSP in the first year the LIF pays, or the year you turn 55 if that is later. From then on a balance of $37,300 or less is moved whole, even before the start age.
+- **From [[Partner A LIF start age]]:** it becomes a [LIF](term:lif). The RRIF minimum comes out every year, needed or not. When your spending needs RRSP money, the LIF pays first, up to the year's maximum. Under federal law the maximum at 60 is about {{ca.lif.60}} of the balance and at 70 about {{ca.lif.70}}; from the year you turn 90 there is none.
+- **Unlocking:** [[Partner A share unlocked once, %]] moves part of it to your RRSP in the first year the LIF pays, or later if your law sets a later age. A small balance is moved whole, even before the start age.
 
 It is taxed like RRIF income. The planner splits only the minimum with a spouse, from 65; the law lets you split everything a LIF pays from then. After a death it goes to the survivor. A LIF that was paying goes on; a LIRA follows the survivor's start age.
 
 Locked-in money counts in your savings and in the funded percentages, though you can't reach it yet.
 
-**The provinces' own limits aren't in yet.** [[Partner A pension law]] records which law your pension was under, but every choice uses the federal rule for now. A province can set a different yearly maximum and unlock a different share.
+**The pension law decides the limits.** [[Partner A pension law]] sets the yearly maximum, the share you can unlock and what counts as a small balance. [What each law allows](ca-locked-in/the-pension-law-matters).
 
 ## A spousal RRSP
 
@@ -122,7 +122,7 @@ Each has a page with a worked example: [the RRSP meltdown](ca-rrsp-meltdown), [p
 
 ## What isn't checked yet
 
-::: notchecked id="canada-rules" who="either" what="Quebec's income tax, the age, pension and dividend credits, capital gains, OAS recovery, GIS and the provincial benefits have not been checked against outside software or official examples. Quebec uses the CPP's survivor's pension and start-age rules in place of the QPP's own."
+::: notchecked id="canada-rules" who="either" what="Quebec's income tax, the age, pension and dividend credits, capital gains, OAS recovery, GIS and the provincial benefits have not been checked against outside software or official examples. How the QPP's survivor's pension combines with your own pension was not read, so the CPP's rule stands in."
 :::
 
 ## Every input that only Canada has

@@ -4,7 +4,7 @@ summary: What comes out of pay for Social Security and Medicare.
 related: income f-income-tax f-contributions
 ---
 
-::: formula id="payroll-tax" title="Payroll tax" source="irc-1401 ssa-factsheet" row="Federal tax, wider (children, self-employment, all filing setups, to $2M), minimum tax included"
+::: formula id="payroll-tax" title="Payroll tax" source="irc-1401 p15-2027" row="Federal tax, wider (children, self-employment, all filing setups, to $2M), minimum tax included"
 ```
 tax = 6.2% × pay, up to {{wagebase}}
     + 1.45% × all pay

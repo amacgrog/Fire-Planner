@@ -146,11 +146,23 @@ function figuresCa(e, year) {
   const f = {
     'ca.oas.line': usd(Y.oasRecoveryThreshold), 'ca.oas.month': usd(e.BENEFIT_RULES.oas.recommendedMonthly), 'ca.bpa': usd(Y.bpaMin + Y.bpaEnhanced), 'ca.bpa.min': usd(Y.bpaMin),
     'ca.bpa.from': usd(Y.bpaPhaseStart), 'ca.bpa.to': usd(Y.bpaPhaseEnd), 'ca.age.amount': usd(Y.ageAmount), 'ca.age.line': usd(Y.ageThreshold), 'ca.pension.amount': usd(R.PENSION_INCOME_AMOUNT),
-    'ca.amt.exemption': usd(Y.amtExemption), 'ca.cpp.flat': usd(P.CPP_SURVIVOR.flat), 'ca.cpp.max': usd(P.CPP_SURVIVOR.baseMax), 'ca.lif.rate': pct(L.LIF_RATE), 'ca.lif.small': usd(L.SMALL_BALANCE),
-    'ca.lif.60': pct(L.lifMaxShare(60), 1), 'ca.lif.70': pct(L.lifMaxShare(70), 1), 'ca.resp.contrib': usd(E.RESP.lifeContribMax), 'ca.resp.life': usd(E.RESP.lifeGrantMax), 'ca.resp.year': usd(E.RESP.yearRoom), 'ca.resp.catchup': usd(E.RESP.yearGrantMax),
+    'ca.amt.exemption': usd(Y.amtExemption), 'ca.qc.amt': usd(Y.qcAmtExemption), 'ca.cpp.flat': usd(P.CPP_SURVIVOR.flat), 'ca.cpp.max': usd(P.CPP_SURVIVOR.baseMax), 'ca.lif.rate': pct(Y.lifRate), 'ca.lif.small': usd(Y.ympe / 2),
+    'ca.lif.60': pct(L.lifMaxShare(60, Y.lifRate), 1), 'ca.lif.70': pct(L.lifMaxShare(70, Y.lifRate), 1), 'ca.resp.contrib': usd(E.RESP.lifeContribMax), 'ca.resp.life': usd(E.RESP.lifeGrantMax), 'ca.resp.year': usd(E.RESP.yearRoom), 'ca.resp.catchup': usd(E.RESP.yearGrantMax),
   };
   Y.fedCaps.forEach((cap, i) => { if (cap !== Infinity) f[`ca.top${+(R.FED_RATES[i] * 100).toFixed(1)}`] = usd(cap); });
   return f;
+}
+// One line per pension law: the yearly maximum at 60 and 70, the unlocking and the small balance (LIF_LAWS).
+function lifLaws(e, year) {
+  const Y = e.figuresFor(year), L = e.locked;
+  const NAME = { federal: 'Federal', on: 'Ontario', qc: 'Quebec', bc: 'British Columbia', ab: 'Alberta', sk: 'Saskatchewan', mb: 'Manitoba', ns: 'Nova Scotia', nb: 'New Brunswick', nl: 'Newfoundland and Labrador' };
+  const most = (law, age) => (age >= law.free ? 'no limit' : pct(L.lawMaxShare(law, age, Y.lifRate), 1));
+  const from = (age) => (age <= 0 ? 'at any age' : `from ${age === 54 ? 55 : age}`);
+  return {
+    caption: `What each pension law allows, ${year}`, head: ['Law', 'Most at 60', 'Most at 70', 'Or last year’s return', 'Unlocked once', 'Small balance'],
+    rows: Object.entries(L.LIF_LAWS).map(([k, law]) => [NAME[k], most(law, 60), most(law, 70), law.earned ? 'yes' : 'no', law.unlock ? `${law.unlock[1]}%, ${from(law.unlock[0])}` : 'none',
+      law.small.map(([age, share]) => `${usd(share * Y.ympe)} ${from(age)}`).join(', ')]),
+  };
 }
 function tablesCa(e, year) {
   const { FED_RATES } = e.rules, FED_CAPS = e.figuresFor(year).fedCaps, top = (n) => (n === Infinity ? 'no top' : usd(n));
@@ -158,10 +170,11 @@ function tablesCa(e, year) {
     'ca-brackets': { caption: `Federal income tax brackets in Canada, ${year}: each person's income up to each amount`, head: ['Rate', 'Up to'], rows: FED_CAPS.map((c, i) => [pct(FED_RATES[i]), top(c)]) },
     'ca-provinces': {
       caption: `Provincial income tax, ${year}`, head: ['Province', 'Rates, and the income each goes up to', 'Basic amount', 'Credit rate'],
-      rows: Object.values(e.PROVINCE_RULES).map((r) => [r.name, r.brackets.map(([t, x]) => `${pct(x)} ${t === Infinity ? 'above' : `to ${usd(t)}`}`).join(', '), usd(r.bpa.amount), pct(r.creditRate)]),
+      rows: Object.keys(e.PROVINCE_RULES).map((province) => e.currentProvince({ inputs: { province }, taxYear: year }).rule).map((r) => [r.name, r.brackets.map(([t, x]) => `${pct(x)} ${t === Infinity ? 'above' : `to ${usd(t)}`}`).join(', '), usd(r.bpa.amount), pct(r.creditRate)]),
     },
     'ca-rrif': { caption: 'RRIF minimum as a share of the balance on January 1, by age on that day', head: ['Age', 'Share'], rows: [71, 72, 75, 80, 85, 90, 95].map((a) => [a === 95 ? '95 and over' : String(a), pct(e.rrifMinPct(a))]) },
-    'ca-start': { caption: 'CPP and OAS as a share of the amount at 65, by start age', head: ['Started at', 'CPP', 'OAS'], rows: [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70].map((a) => [String(a), pct(e.cppOas.cppStartFactor(a), 1), a < 65 ? 'not yet' : pct(e.cppOas.oasStartFactor(a), 1)]) },
+    'ca-lif-laws': lifLaws(e, year),
+    'ca-start': { caption: 'CPP, QPP and OAS as a share of the amount at 65, by start age', head: ['Started at', 'CPP', 'QPP, largest pension', 'QPP, very small pension', 'OAS'], rows: [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72].map((a) => [String(a), a > 70 ? 'as at 70' : pct(e.cppOas.cppStartFactor(a), 1), pct(e.cppOas.qppStartFactor(a, 1), 1), pct(e.cppOas.qppStartFactor(a, 0), 1), a < 65 ? 'not yet' : a > 70 ? 'as at 70' : pct(e.cppOas.oasStartFactor(a), 1)]) },
   };
 }
 

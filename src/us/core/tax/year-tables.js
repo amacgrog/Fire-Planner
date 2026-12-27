@@ -91,7 +91,7 @@
     amt: { exemption: { mfj: 144700, single: 93000, hoh: 93000 }, phaseStart: { mfj: 1031900, single: 515950, hoh: 515950 }, start28: 252500 },
     // The 2026 HHS guidelines (https://aspe.hhs.gov/topics/poverty-economic-mobility/poverty-guidelines, read 2026-12-26; 91 FR, document 2026-00755).
     fpl: { states: [15960, 5680], ak: [19950, 7100], hi: [18360, 6530] },
-    hsa: { self: 4500, family: 9000 }, // Rev. Proc. 2026-24 section 2.01, https://www.irs.gov/pub/irs-drop/rp-26-24.pdf, read 2026-12-26
+    hsa: { self: 4500, family: 9000 }, // Rev. Proc. 2026-24 section 3.01, https://www.irs.gov/pub/irs-drop/rp-26-24.pdf, read 2026-12-26
     partB: 209.4, // CMS fact sheet of November 17, 2026 (the address below), read 2026-12-26
     // Rev. Proc. 2026-26 section 3.01, https://www.irs.gov/pub/irs-drop/rp-26-26.pdf, read 2026-12-23.
     acaUnder133: 2.15,

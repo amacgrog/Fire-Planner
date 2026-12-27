@@ -19,11 +19,15 @@ taken = top of the bracket − your other income that year
 ```
 ::: example id="ca-meltdown" /
 :::
-::: formula id="lif" title="The most a LIF can pay" source="ca-pbsr" row="" gap="Written from the federal regulation. The bond yield for 2026 comes from a summary, not from the government's own table, and the provinces' rules are not in yet." who="either"
+::: formula id="lif" title="The most a LIF can pay" source="ca-pbsr ca-osfi-lif ca-lif-laws" row="" gap="The federal share was compared with every line of the government's 2026 and 2027 tables, and two provinces' printed tables were compared too. The yearly payments have not been compared with another calculator." who="session"
 ```
-maximum = balance on January 1 ÷ the cost of $1 a year until 90
+federal maximum = balance on January 1 ÷ the cost of $1 a year until 90
 ```
-The cost uses a government bond yield for the first 15 years ({{ca.lif.rate}} for 2026, kept for later years) and 6% after that. In the year you turn 90, all of it can come out. The minimum is the RRIF's.
+The cost uses a government bond yield for the first 15 years ({{ca.lif.rate}} for {{year}}, kept for later years) and 6% after that. In the year you turn 90, all of it can come out. The minimum is the RRIF's.
+
+Each province's law has its own maximum:
+
+::: table name="ca-lif-laws" /
 
 ::: example id="ca-lif-max" /
 :::
