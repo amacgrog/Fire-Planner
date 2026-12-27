@@ -58,12 +58,12 @@
   - `neededItems(s) → item[]`, in table order; `[]` for an old plan. An item is needed when it applies and one of its keys is open or `valid` is false.
   - `isReady(s) → boolean`
   - `leftOutItems(s) → item[]`
-  - `answerKeys(s, keys) → void`: takes them off `open` and `typical`
+  - `answerKeys(s, keys) → void`: takes them off `open` and `typical`; a key of a left-out item also takes that item's id off `skipped`
   - `answerNone(s, id) → boolean` and `answerTypical(s, id) → boolean`: write the values and answer the item; `false`, with nothing written, when it offers none. For a left-out id, `answerNone` takes it off `skipped`.
   - `typicalAmount(s, item) → number`: `defaults[item.typical]`, half of it for one person
-  - `reopenKeys(s, keys) → void`
-  - `settleMovedAges(s, before) → string[]`, with `before = { retireAgeA, retireAgeB, ready }` read before the edit: the answered retirement ages that a rule moved. When `before.ready` is false they are opened again. The caller leaves out a key the person edited.
-  - `allOpenKeys() → string[]`: every key of every item, plus the catch-up keys
+  - `reopenKeys(s, keys) → void`: puts them back in table order, the order a load gives
+  - `settleMovedAges(s, before) → string[]`, with `before = { retireAgeA, retireAgeB, ready }` read before the edit: the answered retirement ages that a rule moved. When `before.ready` is false they are opened again. The caller omits from `before` an age the person edited; a missing key is skipped.
+  - `allOpenKeys() → string[]`: every key of every item, plus the catch-up keys; not the left-out items' keys
   - Every change is a no-op on an old plan.
 
 **The items, in table order** (`p` is A, then B; B's apply only when the couple question is answered with a couple):
@@ -91,16 +91,36 @@
 | `loans` | `loans` | `[]` | |
 | US `ss`p | `ssMonthly`p, `ssStartAge`p | amount 0 | |
 | Canada `cpp`p, `oas`p | `cppMonthly`p + `cppStartAge`p; `oasMonthly`p + `oasStartAge`p | amount 0 | |
-| US `healthcare` | `healthcare` | 0 | somebody in the plan is under 65, or an age is open; typical |
+| US `healthcare` | `healthcare` | 0 | somebody in the plan is under 65, or has an open age; typical |
 | Canada `healthcare` | `healthcare` | 0 | always; typical |
 | US `medicareYearly` | `medicareYearly` | 0 | typical |
 | US `medicalCare` | `medicalCare` | 0 | no typical amount |
 
-`LEFT_OUT_ITEMS`: `pension` applies always. `match` applies when somebody still works for wages: `income`p above 0, `age`p below `retireAge`p, and `incomeKind`p not `'self'`.
+`LEFT_OUT_ITEMS`:
 
-**Groups**, used by the PR 2 list: Household, Work, Spending, Savings, Saving, Place, Home, Other loans, Income later, Health.
+| id | label | keys | None writes | Applies |
+|---|---|---|---|---|
+| `pension` | Pensions | `pensionCoverage`, `pensionYearlyA`, `pensionYearlyB` | `'none'`, 0, 0 (a single person's pension ignores the coverage) | always |
+| `match` | Employer match | `matchA`, `matchB` | 0, 0 | somebody in the plan works for wages: `income`p above 0, `age`p below `retireAge`p, `incomeKind`p not `'self'` |
 
-**The catch-up share (US):** `catchupPctA/B` are in `open` but belong to no item, so they are never "needed". `answerKeys` copies `k401Pct`p to `catchupPct`p whenever it is given `k401Pct`p and `catchupPct`p is still open, on every call. Answering `catchupPct`p itself ends that. `answerNone` on `saving401k`p goes through the same path.
+"In the plan" everywhere in these tables: Partner B counts only for a couple. A couple switched to one person keeps B's values in the state.
+
+**Groups and labels**, shown by PR 2, which adds the partner's name from `partner`:
+
+| group | labels, in table order |
+|---|---|
+| Household | One person or a couple; Age |
+| Work | Retirement age; Pay |
+| Spending | Yearly spending |
+| Savings | Brokerage (Canada: Non-registered savings); Cash; Traditional 401(k); Traditional IRA; Roth 401(k); Roth IRA; RRSP; TFSA |
+| Saving | Yearly 401(k) saving; Yearly IRA saving; Yearly RRSP saving; Yearly TFSA saving |
+| Place | State; Province or territory |
+| Home | Own or rent; Rent; Home value; Purchase age; Mortgage owed; Original mortgage; Mortgage rate; Mortgage length; Property tax; Home insurance; Home upkeep |
+| Other loans | Other loans |
+| Income later | Social Security; CPP; OAS |
+| Health | Health insurance before 65 (Canada: Extra health and dental insurance); Medicare costs; Medical care you pay yourself |
+
+**The catch-up share (US):** `catchupPctA/B` are in `open` but belong to no item, so they are never "needed". `answerKeys` copies `k401Pct`p to `catchupPct`p whenever it is given `k401Pct`p and `catchupPct`p is still open, on every call, unless `catchupPct`p is in the same `keys` (the assistant tool can send both). Answering `catchupPct`p itself ends that. `answerNone` on `saving401k`p goes through the same path.
 
 - [ ] **Step 1: Write the failing tests.** Start each from `{ ...defaults, setupRecord: { open: allOpenKeys(), skipped: ['pension', 'match'], typical: [] } }`, on a copy. `US` below means `'stateTax' in defaults`.
   - `an old plan needs nothing`: without the key, `isTracked` is false, `neededItems` is `[]`, `isReady` is true, and `answerKeys`, `answerNone`, `reopenKeys` leave the state `toStrictEqual` to its copy.
@@ -108,17 +128,17 @@
   - `one item left holds the plan`: answer every key, then for each id in `SETUP_ITEMS` that applies, reopen its keys: `neededItems(s).map((i) => i.id)` is `[id]` and `isReady` is false; answer them: ready. Run it for the three tenures, with `mortgage` 100000 and `mortgagePrincipal` 200000.
   - `a benefit needs its amount and its start age`: answering only `ssMonthlyA` (Canada `cppMonthlyA`) leaves the item needed; the start age too answers it; None alone answers it, writes 0 and leaves the start age.
   - `the original mortgage`: owed 280000 and original 0, both answered: `mortgagePrincipal` is needed. Original 280000: it is not. Owed raised to 300000: needed again.
-  - `a change of plan asks again`: a ready single renter; `singlePerson = false` needs B's items; `tenure = 'own'` needs the home's.
+  - `a change of plan asks again`: a ready single renter, made by answering only what `neededItems` lists until it is empty; `singlePerson = false` needs B's items; `tenure = 'own'` needs the home's.
   - `None is refused where it makes no sense`: `answerNone` returns false for `spending`, `mortgagePrincipal`, `mortgageRate`, `mortgageYears`, `rent`, `homeValue` and `buyAge`, and the state is unchanged.
   - `typical amounts`: US `healthcare` 18000 for a couple and 9000 for one person, `medicareYearly` 10000 and 5000; Canada `healthcare` 3000 and 1500. `answerTypical` writes the amount, answers the item and lists the key in `typical`; a later `answerKeys` takes it off. `medicalCare` returns false.
   - `health before 65` (US): ages 66 and 67, answered: `healthcare` is not needed; ages 66 and 60: needed; a single person of 66 with `ageB` 43: not needed.
-  - `the catch-up share follows`: `k401PctA` set to 10, then 40, each with `answerKeys(s, ['k401PctA'])`: `catchupPctA` is 40. `catchupPctA` set to 100 and answered, then `k401PctA` 20: `catchupPctA` stays 100.
+  - `the catch-up share follows`: `k401PctA` set to 10, then 40, each with `answerKeys(s, ['k401PctA'])`: `catchupPctA` is 40. `catchupPctA` set to 100 and answered, then `k401PctA` 20: `catchupPctA` stays 100. Both open, set to 50 and 100 and answered in one call: `catchupPctA` stays 100.
   - `a moved retirement age`: `retireAgeA` answered at 40, `before` read with `ready: false`, then `ageA = 66` and `retireAgeA = 66`: returns `['retireAgeA']` and it is needed again. With `ready: true`: the same return, and it is not needed. When `retireAgeA` was still open: returns `[]`.
-  - `left out`: `match` is named only while somebody works for wages; `answerNone(s, 'pension')` takes pension off the list.
+  - `left out`: `match` is named only while somebody works for wages; `answerNone(s, 'pension')` after `pensionYearlyA` 20000 takes pension off the list and leaves 0. `answerKeys(s, ['pensionYearlyA'])` and `answerKeys(s, ['matchA'])` each take their item off. One person with no pay is not named for a match, although `incomeB` is 100000.
 - [ ] **Step 2: Run** `npx vitest run tests/unit/shared/setup-record.test.js`. Expected: FAIL, the module is missing.
-- [ ] **Step 3: Implement.** `setup-common-items.js` exports functions that build the shared items, so each country's table keeps the order above. `answerNone` writes a new array for `loans`, never the table's own. No module here imports the store.
+- [ ] **Step 3: Implement.** `setup-common-items.js` exports functions that build the shared items, so each country's table keeps the order above. `answerNone` writes a new array for `loans`, never the table's own. No module here imports the store. `SETUP_ITEMS`, `LEFT_OUT_ITEMS` and any other constant built by a call carry a `// load-time: <reason>` comment directly above.
 - [ ] **Step 4: Run it again.** Expected: PASS in both projects.
-- [ ] **Step 5: Run** `npm run analyze`, then `node tests/country_contract.js`, `node tests/core_purity.js` and `node tests/module_names.js`. Expected: PASS.
+- [ ] **Step 5: Run** `npm run analyze`, then `node tests/country_contract.js`, `node tests/core_purity.js`, `node tests/ui_cycles.js`, `node tests/engine_purity.js` and `node tests/module_names.js`. Expected: PASS.
 - [ ] **Step 6: Commit** `Setup record: which inputs a new plan's owner has not answered`.
 
 ### Task 2: The fresh plan
@@ -146,14 +166,14 @@ Placeholders: every dollar amount and contribution percent among the open keys i
 
 **Files:**
 - Modify: `src/shared/core/inputs/setup-record.js` (add `normalizeSetupRecord`), `src/us/ui/inputs/normalize-state.js`, `src/canada/core/inputs/normalize-state.js`
-- Modify: `src/shared/core/projection/simulate.js` (`monteCarloSeed`), `src/us/core/cliff-plan/plan-fingerprint.js` (`fingerprintBody`), `src/canada/core/withdrawals/draw-plan.js` (`fingerprintOf`), `src/shared/ui/results/guidance.js` (`impactKey`)
-- Test: `tests/unit/shared/setup-record-load.test.js`
+- Modify: `src/shared/core/projection/simulate.js` (`monteCarloSeed`), `src/us/core/cliff-plan/plan-fingerprint.js` (`fingerprintBody`), `src/canada/core/withdrawals/draw-plan.js` (`fingerprintOf`), `src/shared/ui/results/guidance.js` (`impactKey`), `src/shared/ui/install-test-hooks.js` (`__test_impactKey(s)`)
+- Test: `tests/unit/shared/setup-record-load.test.js`, `test_guidance.js`
 
 **Interfaces:**
 - Produces: `normalizeSetupRecord(raw) → record | null`: `null` for `undefined` or `null`; else the three lists, each without unknown or repeated entries, `open` in table order. A list that is missing or not an array becomes: `open`, every key; `skipped`, both ids; `typical`, `[]`. Anything that is not a plain object gives the all-open record.
 - `normalizeState` sets `s.setupRecord`, or deletes the key when the result is `null`, as it does for `marketScenario`.
 
-The four modified functions add `setupRecord` to the keys they already take out by name, beside `guidanceGoals`. The raw `JSON.stringify(state)` comparisons (`planning.js`, the plan and claiming searches) stay as they are: they treat the record as they treat `dismissedEstimates`.
+The four modified functions add `setupRecord` to the keys they already take out by name, beside `guidanceGoals`. The raw `JSON.stringify(state)` comparisons (`planning.js`, the plan and claiming searches) and the result cache keys (`resultKey`, `successKey` in `simulate.js`) stay as they are. They hold `dismissedEstimates` today too: the cost is a run done again, never a different number.
 
 - [ ] **Step 1: Write the failing tests.**
   - `a fresh plan loads as it is`: `normalizeState(freshPlan())`, with and without `{ save: true }`, is `toStrictEqual` to `freshPlan()`, also after a trip through JSON.
@@ -161,18 +181,19 @@ The four modified functions add `setupRecord` to the keys they already take out 
   - `an empty record stays`: `{ open: [], skipped: [], typical: [] }` comes back `toStrictEqual`.
   - `a damaged record is unanswered`: `'x'`, `5`, `[]` and `{ open: 'x' }` each give `open` `toStrictEqual` `allOpenKeys()`; unknown keys and repeats are dropped.
   - `a retirement age typed first survives a reload`: a fresh plan with `retireAgeA` 40, answered, still has 40, still answered, after `normalizeState` with `{ save: true }`.
-  - `the record moves no result`: for a plan with `spending` 65000, with and without a record: equal `monteCarloSeed(2026, 1000, s)`, `impactKey(s)`, the country's fingerprints (US `planFingerprintJson` and `historyPlanFingerprint`, Canada `drawPlanFingerprint`), projection rows, and historical and Monte Carlo summaries from the uncached runs.
+  - `the record moves no result`: for a plan with `spending` 65000, with and without a record: equal `monteCarloSeed(2026, 1000, s)`, the country's fingerprints (US `planFingerprintJson` and `historyPlanFingerprint`, Canada `drawPlanFingerprint`), projection rows, and historical and Monte Carlo summaries from the uncached runs.
+  - In `test_guidance.js` (`guidance.js` needs a page, so Vitest cannot load it), both planners: `__test_impactKey` gives the same text for a state with and without a record.
 - [ ] **Step 2: Run** `npx vitest run tests/unit/shared/setup-record-load.test.js`. Expected: FAIL.
 - [ ] **Step 3: Implement.** A line in the seed's comment block names the new key and why.
-- [ ] **Step 4: Run it again.** Expected: PASS in both projects.
-- [ ] **Step 5: Commit** `Load the setup record, and keep it out of the seed and the fingerprints`.
+- [ ] **Step 4: Run it again.** Expected: PASS in both projects. Then `npm run build` and `node tests/ui_scripts.js test_guidance.js`. Expected: PASS.
+- [ ] **Step 5: Run** `npm run analyze` and commit `Load the setup record, and keep it out of the seed and the fingerprints`.
 
 ### Task 4: Docs and the full run
 
 **Files:**
-- Modify: `docs/architecture/inputs-and-ui.md` (a section "The setup record": the key, absent against empty, the item table, the catch-up rule, the age placeholder), `CLAUDE.md` (one line under "To add a field": a new personal input is in `SETUP_ITEMS`, or is a stated assumption), `docs/architecture/test-inventory.md`, `docs/next-batches-plan.md`
+- Modify: `docs/architecture/inputs-and-ui.md` (a section "The setup record": the key, absent against empty, the item table, the catch-up rule, the age placeholder), `CLAUDE.md` (one line under "To add a field": a new personal input is in `SETUP_ITEMS`, or is a stated assumption), `docs/architecture/module-system.md` (its count of seam names), `docs/architecture/test-inventory.md`, `docs/next-batches-plan.md`
 
 - [ ] **Step 1: Write them.**
 - [ ] **Step 2: Run** `npx vitest run --sequence.shuffle` on the three new files. Expected: PASS.
-- [ ] **Step 3: Run** `npm test`, then `npm run test:ui`. Expected: PASS, and `git status` shows no changed file under `tests/snapshots`.
+- [ ] **Step 3: Run** `npm test`, then `npm run test:ui`. `engine-ratchet.test.js` timed out at 60 s on this machine on unchanged code: if it does, run that file alone with `--testTimeout=120000` and report both. Expected: PASS, and `git status` shows no changed file under `tests/snapshots`.
 - [ ] **Step 4: Commit** `Docs: the setup record`.

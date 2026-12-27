@@ -189,7 +189,7 @@ Settled here:
   `normalizeState` leaves a fresh plan unchanged in both countries.
 - The record is one new state key, `setupRecord`: an object with the unanswered, left-out and typical input keys. An old plan has no such
   key, which differs on purpose from an empty record, and keeps old saves and the snapshots as they are. `normalizeState` drops unknown
-  ids, and reads a damaged record as nothing answered. It is excluded from every cache key and plan fingerprint, as
+  ids, and reads a damaged record as nothing answered. It is left out of the Monte Carlo seed and the plan fingerprints, as
   `dismissedEstimates` is, and the engine never reads it.
 - One shared module holds the item table and answers "what is still needed for this plan?". Every screen, export and tool asks it. Each
   country supplies its own items through a seam.
