@@ -125,16 +125,16 @@ function checks() {
 
   // ============================== Washington and Texas ==============================
   near(tax('wa', { wages: 500000 }), 0, 'WA wages untaxed');
-  near(tax('wa', { gains: 100000 }), 0, 'WA gains under the 278,000 deduction');
-  near(tax('wa', { wages: 500000, gains: 400000 }), 8540, 'WA gains over the deduction: (400,000 - 278,000) x 7%');
-  near(tax('wa', { gains: 378000 }, 'mfj'), 7000, 'WA the same deduction for a couple');
-  near(tax('wa', { gains: 1378000 }), 79900, 'WA 9.9% above 1,000,000 of taxable gains'); // 70,000 + 100,000 x 9.9%
+  near(tax('wa', { gains: 100000 }), 0, 'WA gains under the 290,000 deduction');
+  near(tax('wa', { wages: 500000, gains: 400000 }), 7700, 'WA gains over the deduction: (400,000 - 290,000) x 7%');
+  near(tax('wa', { gains: 390000 }, 'mfj'), 7000, 'WA the same deduction for a couple');
+  near(tax('wa', { gains: 1390000 }), 79900, 'WA 9.9% above 1,000,000 of taxable gains'); // 70,000 + 100,000 x 9.9%
   near(tax('tx', { wages: 500000, gains: 500000 }), 0, 'TX no income tax');
-  // Washington indexes the deduction but not the 1,000,000 tier: at year 10 (3%) the deduction is 278,000 x 1.3439 and a taxable
+  // Washington indexes the deduction but not the 1,000,000 tier: at year 10 (3%) the deduction is 290,000 x 1.3439 and a taxable
   // gain of 1,100,000 still pays 9.9% only on the last 100,000: 70,000 + 9,900
   st.inflation = 3;
   const f10 = Math.pow(1.03, 10);
-  near(tax('wa', { gains: 278000 * f10 + 1100000 }, 'single', 10), 79900, 'WA deduction indexed, $1M tier fixed');
+  near(tax('wa', { gains: 290000 * f10 + 1100000 }, 'single', 10), 79900, 'WA deduction indexed, $1M tier fixed');
   st.inflation = 0;
 
   // ============================== The engine runs with every reference state ==============================

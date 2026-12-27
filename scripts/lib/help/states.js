@@ -22,6 +22,18 @@ function exclusion(e) {
   return `Each person can leave out ${what || 'some retirement income'}: ${caps}.${e.reducedBy && e.reducedBy !== 'none' ? ' Social Security already left out counts against that limit.' : ''}${e.share ? ' The amount shrinks as income rises.' : ''}`;
 }
 
+// The taxes on top of the rates (`additions`), in words. A rate that a later line takes back (Arkansas) is a step, not a tax of its own.
+function extras(additions) {
+  const over = additions.filter((a) => a.kind === 'threshold' || a.kind === 'agiExcess');
+  return additions.flatMap((a) => {
+    if (!over.includes(a)) return a.label ? [`${a.label}.`] : [];
+    if (a.rate < 0) return [];
+    const back = over.find((b) => b.rate === -a.rate);
+    if (back) return [`Between ${amounts(a.threshold)} and ${amounts(back.threshold)} of taxable income the tax rises faster, until the lower rates of small incomes are paid back.`];
+    return [`${pct(a.rate, 2)} more on ${a.kind === 'agiExcess' ? 'income' : 'taxable income'} over ${amounts(a.threshold)}.`];
+  });
+}
+
 // The row a plan starting in `year` reads: the scheduled changes that have arrived, laid over it in order.
 const rowFor = (r, year) => (r.schedule ?? []).filter((s) => s.fromYear <= year).reduce((row, { fromYear, baseYear, ...over }) => ({ ...row, ...over }), r);
 
@@ -47,6 +59,7 @@ function statePages(rules, year) {
       if (r.federalConformity.standardDeduction) facts.push('It uses the federal standard deduction.');
       else if (ded.length) facts.push(`Standard deduction: ${ded.map(([k, v]) => `${usd(v)} ${COLUMN[k] ?? k}`).join(', ')}.`);
       if (ex.length) facts.push(`Personal exemption: ${ex.map(([k, v]) => `${usd(v)} ${COLUMN[k] ?? k}`).join(', ')}.`);
+      facts.push(...extras(r.additions).map(h));
       for (const c of r.credits) facts.push(`Credit: ${h(c.label)}${c.refundable ? ' (paid out even if you owe no tax)' : ''}.`);
       if (typeof r.localTax === 'object') facts.push(`An average local income tax of ${pct(r.localTax.rate)} is added.`);
       else facts.push('City and county income taxes are not included.');
