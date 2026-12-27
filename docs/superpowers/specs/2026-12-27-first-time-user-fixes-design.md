@@ -98,7 +98,7 @@ retirement, where the old rule helped a little; the large gain is for people dec
 **W6.** It counts the years in which nobody has retired, contributions are above 0 and a traditional or Roth withdrawal is made. A year with a one-time expense or a home purchase does not count. With at least
 one such year: "From age 36 to 59 you pay into retirement accounts and draw on them in the same year, because pay doesn't cover both.
 [In the US, when above $500 in total: Early-withdrawal penalties in those years come to about $42K.] Try lower contributions." The amounts are today's
-dollars. It shows for saved plans too. That does not break fresh start's "no new prompts for old plans", which is about unanswered items.
+dollars. (2026-12-27, owner: Canada drops the advice "Try lower contributions."; the US keeps it.) It shows for saved plans too. That does not break fresh start's "no new prompts for old plans", which is about unanswered items.
 
 A market scenario keeps its own sentence: W1 and W2 apply only when the history line shows.
 

@@ -46,7 +46,8 @@ async function contributionLine(browser, file) {
   const at100 = await load(high);
   assert.strictEqual(at100.line.hidden, false, file + ': the line shows at 100%');
   const penalty = us ? " Early-withdrawal penalties in those years come to about \\$[\\d.]+K\\." : '';
-  const whole = (when) => new RegExp('^' + when + ' ' + PAYS.replace(/\./g, '\\.') + penalty + ' Try lower contributions\\.$');
+  const advice = us ? ' Try lower contributions.' : ''; // the US only (owner, 2026-12-27)
+  const whole = (when) => new RegExp('^' + when + ' ' + PAYS.replace(/\./g, '\\.') + penalty + advice.replace('.', '\\.') + '$');
   assert.match(at100.line.text, whole('From age \\d+ to \\d+'), file + ': the whole line');
   // it collapses with the verdict
   await at100.page.evaluate(() => document.getElementById('planVerdict').classList.add('banner-collapsed'));
@@ -66,7 +67,7 @@ async function contributionLine(browser, file) {
 
   // retiring soon leaves one such year, whose draw costs no penalty
   const oneYear = await load({ ...high, retireAgeA: us ? 36 : 37 });
-  assert.strictEqual(oneYear.line.text, `At age ${us ? 35 : 36} ` + PAYS + ' Try lower contributions.', file + ': one year, no penalty');
+  assert.strictEqual(oneYear.line.text, `At age ${us ? 35 : 36} ` + PAYS + advice, file + ': one year, no penalty');
   await oneYear.close();
 
   // near misses: contributions the pay covers, also with a one-time expense at 40 that savings pay for
@@ -100,7 +101,7 @@ async function untilRunOut(load, file) {
     // The penalties in today's dollars, up to an age, as the line prints them.
     const penalties = (to) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 })
       .format(rows.filter((r) => r.age <= to).reduce((n, r) => n + (r.earlyPenalty || 0) / Math.pow(1 + s.inflation / 100, r.year), 0));
-    const line = text('planVerdictContrib').match(/^From age (\d+) to (\d+) .*?(?:come to about (\S+)\.)? Try lower contributions\.$/);
+    const line = text('planVerdictContrib').match(/^From age (\d+) to (\d+) .*?cover both\.(?: Early.* come to about (\S+)\.)?(?: Try lower contributions\.)?$/);
     const said = text('planVerdictText').match(/your (?:money|savings) runs? out at age (\d+)\. That is while you are still working/);
     const age = said && Number(said[1]);
     return {

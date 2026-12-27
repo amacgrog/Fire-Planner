@@ -312,7 +312,8 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   **Contributions paid for by withdrawals** (W6; `contributionDraws(rows, inputs)`, `core/analysis/contribution-draws.js`): the line
   `#planVerdictContrib` under the history line, "From age 36 to 59 you pay into retirement accounts and draw on them in the same year, because
   pay doesn't cover both. Early-withdrawal penalties in those years come to about $42K. Try lower contributions." (the penalty over $500 in
-  today's dollars, US only). `renderPlanVerdict` passes only the rows up to and including the first run-out age, savings or money (the age
+  today's dollars, US only). The last sentence is the US's only, whatever the penalty (`CONTRIBUTIONS_ADVICE`, `<country>/ui/results/verdict-copy.js`;
+  owner, 2026-12-27): Canada has no early-withdrawal penalty, and lower contributions there often end the money sooner. `renderPlanVerdict` passes only the rows up to and including the first run-out age, savings or money (the age
   `whileWorking` reads), so its last age and its penalties never go past the age the sentence names; no such year before it, no line.
   It is painted from `lastVerdict.contributions` (`{ from, to, penalty }` or null), for saved plans too, and hidden under
   a market scenario. A year counts when nobody has retired (the row's age is below the whole part of each retirement age; from a modeled

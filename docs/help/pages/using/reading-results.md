@@ -20,7 +20,12 @@ If you turned on [spending guardrails](guardrails), the planner looks at how dee
 
 **Held up in … of past starting years** replays your plan through real history. It starts once in 1928, once in 1929, and so on. Press [[see the bad ones]] to look at the years that failed, or [[see them on the chart]] when none did. This line matters as much as the word: the main projection assumes the same return every year, and real markets don't do that.
 
-**You pay into retirement accounts and draw on them in the same year** appears when you have to take money back out of those accounts while you still work. It names the ages, and in the US the early-withdrawal penalties when they come to more than $500. If your savings run out while you still work, it stops at that age. Lower contributions usually fix it. Years with a one-time expense, a home purchase or another large purchase are left out, and so are payouts you must take.
+**You pay into retirement accounts and draw on them in the same year** appears when you have to take money back out of those accounts while you still work. It names the ages, and in the US the early-withdrawal penalties when they come to more than $500. If your savings run out while you still work, it stops at that age. Years with a one-time expense, a home purchase or another large purchase are left out, and so are payouts you must take.
+
+- **In the US,** contributing somewhat less usually helps, because you avoid the penalty. Cutting much further can make your money run out sooner: you also give up the tax saving.
+- **In Canada,** there is no early-withdrawal penalty. Money taken from an RRSP is taxed, but the contribution is deducted. So contributing less may not help, and can make your money run out sooner. The line only explains what the plan does.
+
+To compare, move a contribution slider and watch the age under [[Investments last through]].
 
 ## The figures below it
 
