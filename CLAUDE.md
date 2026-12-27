@@ -179,7 +179,8 @@ constant in the function; page text writes it as `[[name]]` (`wireYearText`), ne
 - To add a field: the markup, the `defaults` value and one `FIELDS` entry (plus an `onInput` hook only for a side effect). An age
   field also gets `int: true` (a list row's age `int: true`, with `intHow: 'up'` for a range start, `'down'` for an end): every age
   but the retirement ages is whole, rounded on load, typing and the MCP tool; a part-year is a month picker
-  (`tests/unit/shared/whole-ages.test.js` holds the list).
+  (`tests/unit/shared/whole-ages.test.js` holds the list). A new personal input is also an item in `SETUP_ITEMS` (with a placeholder in
+  `freshPlan`), or a stated assumption, or a new plan counts its default as the person's answer ([inputs-and-ui.md](docs/architecture/inputs-and-ui.md), "The setup record").
 - A load path (a stored state becoming the plan or being simulated) calls `normalizeState(raw, { save: true })` (US: the save
   migration, `bond-defaults-migration.js`); every other call is on the exception list in `tests/normalize_state_sites.js`.
 - Loan payments come from the original principal and term (`mortgagePayment`), never the current balance; downstream code reads

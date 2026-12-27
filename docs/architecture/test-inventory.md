@@ -835,6 +835,10 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   death year and 0 from it on, the death year pays the $15,000 left, and `total` is `investable + homeEquity - loanBalance`;
   the same for two revolving rows (a $1,200 0% card paying the $25 floor, a $10,000 12% credit line paying only its interest,
   so its balance never falls), to the last row; without survivor modeling the schedule runs its full term.
+- The setup record (fresh start PR 1; Vitest, both projects): `tests/unit/shared/setup-record.test.js` (the items in order, what is needed as answers
+  come in any order, "None", typical amounts, the left-out list, moved retirement ages), `fresh-plan.test.js` (every placeholder, no example amount
+  left, the example's answers give the example) and `setup-record-load.test.js` (loading, damaged records and values, the seed, the fingerprints
+  and every run the same with a record). `test_guidance.js` holds that the measuring jobs' key leaves the record out.
 - `tests/unit/shared/market-scenario-normalize.test.js` (Vitest, in `npm test`, runs in both projects) — `normalizeMarketScenario`: off for
   bad shapes, the clamps and roundings of every crash and history field, the 10-crash cap, bad rows dropped, and the key deleted by both `normalizeState`s;
   C3: the inflation spell's clamps, its blank stock return (null) and the shapes that turn it off.

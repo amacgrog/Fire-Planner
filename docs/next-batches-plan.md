@@ -11125,6 +11125,20 @@ working year used is topped up from retirement on. The main projection does not 
 - A partner who dies before their retirement age counts as retired from the death (the engines lower the age), so when the last one working dies, the window
   and `retiredFrom` move to the death or the survivor's own retirement.
 
+### Fresh start notes
+
+Spec `docs/superpowers/specs/2026-12-26-fresh-start-design.md` (owner approved 2026-12-27).
+
+**PR 1, groundwork (no version bump: nothing visible, no result moves).** Plan `docs/superpowers/plans/2026-12-27-fresh-start-pr1.md`. The setup
+record, the item tables, the fresh plan and the load rules; see "The setup record" in `docs/architecture/inputs-and-ui.md`.
+
+- Two reviews of the plan changed its rules before any code: "None" on a benefit no longer answers the start age; a must-answer value a file lacks
+  or that cannot be read is asked for again, not filled from the example; a pension leaves the left-out list only when the plan counts it; the
+  employer match is tracked per partner.
+- The left-out list is the same in both countries, so it is one shared table with no seam.
+- Left for PR 2 (the plan's last section): Apply after "None" is answered during a search, typical amounts when the household changes, and the
+  OAS "Full amount" button.
+
 ## Verification backlog (primary sources, to do at the end)
 
 Owner decision (2026-10-04): carry on without primary sources and verify everything in one pass at the
