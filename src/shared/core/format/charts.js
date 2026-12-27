@@ -77,7 +77,7 @@ import { CURRENT_YEAR } from '../inputs/current-year.js';
   }
   // The cash-flow chart's fixed key -> color map (light, dark), checked with the dataviz validator:
   // lightness band, chroma floor, adjacent-pair CVD separation and normal-vision floor pass for the
-  // money-in stack and the money-out set in both themes, validated as one 14-colour list (the out set uses
+  // money-in stack and the money-out set in both themes, validated as one 14-colour list, the HSA's violet (US) added later against all of them (the out set uses
   // hues the in stack does not); shortfall is the only red, tax is rust. Spending is a deliberate neutral slate
   // (the validator's chroma floor flags it by design).
   // Every colour is 3:1 or more on its theme's card (#e4e8e4, #181f1c); every item is also named in the legend and the tooltip,
@@ -90,6 +90,7 @@ import { CURRENT_YEAR } from '../inputs/current-year.js';
     roth: { light: '#3f8a12', dark: '#008300' },
     taxable: { light: '#c94f80', dark: '#d55181' },
     cash: { light: '#a87400', dark: '#c98500' },
+    hsa: { light: '#5b2a86', dark: '#e0a3f5' },
     home: { light: '#08809f', dark: '#1f9fc0' },
     shortfall: { light: '#c4262b', dark: '#e5484d' },
     tax: { light: '#8f4a1c', dark: '#c0652f' },

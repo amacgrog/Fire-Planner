@@ -1,4 +1,4 @@
-// DYN: the US add-as-you-go list specs (loans, income, expenses, other assets, income changes)
+// DYN: the US add-as-you-go list specs (loans, income, expenses, other assets, income and medical cost changes)
 
 import { assetLoanNote, incomeChangesSpec, otherAssetsSpec } from '../../../shared/core/inputs/asset-rows.js';
 import { DYN_GROWTH_FIELDS, DYN_ROW_MONTHS_NOTE, dynRowMonthField, DYN_LOAN_TYPE_FIELD, DYN_LOAN_START_FIELD, DYN_LOAN_MONTH_FIELD, DYN_LOAN_STARTED_NOTE, DYN_LOAN_PAYOFF_NOTE, DYN_REVOLVING_FIELDS, isFixedTermLoan, loanStartsLater, namedByAsset } from '../../../shared/core/inputs/dyn-fields.js';
@@ -245,6 +245,30 @@ import { remapAssetLoans, unlinkAssetLoan } from '../../../shared/core/inputs/li
       benefitShort: "Today's dollars; check your state's estimate",
       weeklyBenefit,
     }),
+    medicalChanges: {
+      key: 'medicalChanges',
+      container: 'medicalChangeFields',
+      prefix: 'medChange',
+      noun: 'medical cost change',
+      rowTitle: LIST_ROW_TITLES.medicalChanges,
+      addLabel: '+ Add a medical cost change',
+      note: 'Medical costs that change with age.',
+      tip: 'e.g. higher costs from 75, or a costly few years. While a change is active it replaces the medical care figure above. When two overlap, the one that started later wins. After a change ends, costs return to the figure above, or to an earlier change that is still active.',
+      fresh: () => ({ name: '', amount: 8000, startAge: 65, endAge: 120 }),
+      fields: [
+        { key: 'name', kind: 'text', label: 'Change name', placeholder: 'e.g. Dental' },
+        {
+          key: 'amount',
+          kind: 'money',
+          label: 'New yearly medical costs',
+          short: "In today's dollars",
+          tip: "Replaces the medical care figure above. It grows from today with inflation plus the extra healthcare growth.",
+          step: 500,
+        },
+        { key: 'startAge', kind: 'num', int: true, intHow: 'up', label: 'Starts at Partner A age', min: 18, max: 120, step: 1 },
+        { key: 'endAge', kind: 'num', int: true, intHow: 'down', label: 'Ends at Partner A age', short: 'Last age it applies', min: 18, max: 120, step: 1 },
+      ],
+    },
     lumpExpenses: {
       key: 'lumpExpenses',
       container: 'lumpExpenseFields',

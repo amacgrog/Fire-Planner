@@ -357,6 +357,8 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       gainsIncluded: row.base.gainsIncluded,
       gainsOnly: row.base.gainsOnly === true,
       taxedContributions: row.base.taxedContributions || null,
+      // The year loop puts the HSA's contributions and dividends on the profile (stateHsaA/B); no per-person flag (needsPerPerson) needed.
+      hsaTaxed: row.base.hsaTaxed === true,
       // Spouses taxed separately on one return (stateSpouseTax), and the tax capped at the federal tax.
       spouseSplit: spouses === null ? 0 : spouses.deductions === 'own' ? SPLIT_OWN : spouses.deductions === 'any' ? SPLIT_ANY : SPLIT_SHARE,
       spouseCredits: spouses !== null && spouses.ownCredits ? row.credits.find((c) => c.kind === 'exemptionCredits') : null,

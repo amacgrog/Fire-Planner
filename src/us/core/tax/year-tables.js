@@ -44,6 +44,8 @@
     // The poverty guidelines a coverage year uses are the previous year's (HHS, January 2025, 90 FR 5917): the 48 states and DC, and
     // the higher ones of Alaska and Hawaii (26 U.S.C. 36B(d)(3) through 42 U.S.C. 9902(2)). [one person, each person more].
     fpl: { states: [15650, 5500], ak: [19550, 6880], hi: [17990, 6330] },
+    hsa: { self: 4400, family: 8750 }, // Rev. Proc. 2025-19; the extra from 55 is fixed in the law (accounts/hsa.js)
+    partB: 202.9, // the standard Medicare Part B premium a month (CMS MLN Matters MM14279)
     // IRC 36B(b)(3)(A)(i), Rev. Proc. 2025-25: [share of the poverty line, percent of income]; `under133` below the first point.
     acaUnder133: 2.1,
     acaPct: [[1.33, 3.14], [1.5, 4.19], [2.0, 6.6], [2.5, 8.44], [3.0, 9.96], [4.0, 9.96]],
@@ -69,8 +71,7 @@
     ctcPerChild: 2300,
     ctcRefundableCap: 1800,
     wageBase: 192300, // IRS Publication 15 (2027), https://www.irs.gov/pub/irs-pdf/p15.pdf, read 2026-12-23
-    // SSA's 2027 fact sheet (https://www.ssa.gov/news/en/cola/factsheets/2027.html), secondary: ssa.gov refuses automated reads, so
-    // the two amounts come from search extracts of that page and news reports (2026-12-23).
+    // SSA, https://www.ssa.gov/oact/cola/rtea.html, read 2026-12-26.
     earningsTest: { lower: 25560, higher: 67920 },
     // IRS Notice 2026-66, https://www.irs.gov/pub/irs-drop/n-26-66.pdf, read 2026-12-23 (each key's section: the 2026 set).
     limits: {
@@ -90,6 +91,8 @@
     amt: { exemption: { mfj: 144700, single: 93000, hoh: 93000 }, phaseStart: { mfj: 1031900, single: 515950, hoh: 515950 }, start28: 252500 },
     // The 2026 HHS guidelines (https://aspe.hhs.gov/topics/poverty-economic-mobility/poverty-guidelines, read 2026-12-26; 91 FR, document 2026-00755).
     fpl: { states: [15960, 5680], ak: [19950, 7100], hi: [18360, 6530] },
+    hsa: { self: 4500, family: 9000 }, // Rev. Proc. 2026-24 section 2.01, https://www.irs.gov/pub/irs-drop/rp-26-24.pdf, read 2026-12-26
+    partB: 209.4, // CMS fact sheet of November 17, 2026 (the address below), read 2026-12-26
     // Rev. Proc. 2026-26 section 3.01, https://www.irs.gov/pub/irs-drop/rp-26-26.pdf, read 2026-12-23.
     acaUnder133: 2.15,
     acaPct: [[1.33, 3.23], [1.5, 4.3], [2.0, 6.78], [2.5, 8.66], [3.0, 10.22], [4.0, 10.22]],

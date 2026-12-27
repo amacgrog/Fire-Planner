@@ -356,6 +356,14 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
         }
       }
       if (stateOn && profile.stateAddOn === true) stateContributions(sources, profile.stateAddA + profile.stateAddB, profile.stateBasisA, profile.stateBasisB);
+      // The HSA money the state taxes is wages on its return only (base.hsaTaxed; in all three branches).
+      if (stateOn && profile.stateHsaA + profile.stateHsaB > 0) {
+        sources.wages += profile.stateHsaA + profile.stateHsaB;
+        if (perPerson) {
+          sources.wagesA += profile.stateHsaA;
+          sources.wagesB += profile.stateHsaB;
+        }
+      }
       const stateTaxPaid = stateIncomeTax(ctx, sources, 'mfj', profile.year),
         deduction = federalDeduction(
           ctx,
@@ -450,6 +458,7 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
         }
       }
       if (stateOn && profile.stateAddOn === true) stateContributions(sources, profile.stateAddA, profile.stateBasisA, 0);
+      if (stateOn && profile.stateHsaA > 0) sources.wages += profile.stateHsaA;
       const stateTaxPaid = stateIncomeTax(ctx, sources, status, profile.year),
         deduction = federalDeduction(
           ctx,
@@ -615,6 +624,10 @@ import { returnStatusA, taxableSocialSecurity } from './social-security-tax.js';
     if (stateOn && profile.stateAddOn === true) {
       stateContributions(sourcesA, profile.stateAddA, profile.stateBasisA, 0);
       stateContributions(sourcesB, profile.stateAddB, profile.stateBasisB, 0);
+    }
+    if (stateOn && profile.stateHsaA + profile.stateHsaB > 0) {
+      sourcesA.wages += profile.stateHsaA;
+      sourcesB.wages += profile.stateHsaB;
     }
     const stateTaxA = stateIncomeTax(ctx, sourcesA, statusA, profile.year),
       stateTaxB = stateIncomeTax(ctx, sourcesB, 'single', profile.year),

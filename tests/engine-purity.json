@@ -134,6 +134,13 @@
       "CONV_PREVIEW": "scratch",
       "CONV_TAKEN": "scratch"
     },
+    "src/us/core/accounts/hsa.js": {
+      "HSA_CATCH_UP_55": "constant",
+      "HSA_CONTRIB_IN": "scratch",
+      "HSA_CONTRIB_OUT": "scratch",
+      "HSA_YEAR_IN": "scratch",
+      "HSA_YEAR_OUT": "scratch"
+    },
     "src/us/core/accounts/ira-basis.js": {
       "BD_SLOTS": "scratch",
       "BD_TO": "scratch",

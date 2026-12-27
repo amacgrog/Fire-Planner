@@ -3271,7 +3271,8 @@ order choice and the first conversion attempt) and its test `tax_aware.js`.
   excess with early claiming, survivor larger-of with delayed credits and the
   82.5% floor, survivor reduction at 60; the cut from the start year is covered by B2's suite),
   `survivor_symmetry.js`, legacy-state cases proving `atClaim` for old saves.
-- **HSA** account type: contributions (pre-tax, FICA-exempt via payroll),
+- **HSA** account type (**built 2026-12-26, US**; see "Batch 6 notes", "HSA and medical care costs". Not built: the post-65 non-medical use):
+  contributions (pre-tax, FICA-exempt via payroll),
   tax-free qualified medical withdrawals, post-65 non-medical treated as
   traditional. New balance in `bal`, snapshot, registry, MCP, Sankey/table
   columns.
@@ -3858,7 +3859,7 @@ credits. Closes the EITC, state EITC, PA 401(k) and CA Young Child Tax Credit op
   per-partner or household contribution, employer contribution, HDHP flag, a new `bal` pool and
   ledger slot, a withdrawal order (tax-free against medical costs) and a wizard field. Effect about
   $1,000-3,000 a year of tax plus tax-free growth. Until then an info tip can suggest entering an HSA
-  balance as a Roth IRA. Revisit after 3C.
+  balance as a Roth IRA. Revisit after 3C. **Built 2026-12-26** ("Batch 6 notes"), without an HDHP check or a wizard field.
 - **Pension type** (private / government / military) per partner plus a column in every state row:
   most states exempt military retirement pay, NC (Bailey) and KS exempt government pensions, others
   partly. Worth it if military or public-sector retirees become a target.
@@ -10968,6 +10969,38 @@ final plan (`cliff-plan.md`, "Then the no-conversion candidate"). Measured 2026-
 - Baselines: `tests/snapshots/ui_us.json` only, an intended update: the default couple now shows the card, so `claimingCard` and
   its shown children leave the hidden-id lists (every US wiring entry's `domHash`), the `singlePerson` / basis / amount toggles'
   hidden-now lists move, and the three couple text captures gain the card's summary, intro, status line and button.
+
+#### HSA and medical care costs (US, 2026-12-26; Canada untouched)
+
+Spec: `docs/superpowers/specs/2026-12-26-hsa-medical-care-design.md` (its numbered decisions). Plan:
+`docs/superpowers/plans/2026-12-26-hsa-medical-care.md`. Defaults are 0, an empty list and off, so no existing plan moves.
+
+**Decisions.**
+- Medical care is a cost of its own (`medicalCare`, `medicalChanges`), not a part of household spending. The HSA pays it and long-term care first,
+  then the standard Part B premium once the owner is 65.
+- Contributions, payment and year-end balance are fixed before the MAGI passes. No new estimate.
+- The HSA pays health costs only. Living costs from 65 (a taxed draw) were designed and dropped at the Fable review: such a draw would take
+  the states' retirement exclusions and use up the state basis. So a plan can run out with a balance left in the HSA. The help says so.
+- Not from the HSA: IRMAA (under an appeal it depends on the year's income), and Part B in a year a 162(l) deduction is open.
+- At the end the balance is priced as traditional money. A spouse takes it over at a death.
+
+**Figures and rules, read 2026-12-26.**
+
+| Item | Figure | Source |
+|---|---|---|
+| 2026 limits, employer's money included | $4,400 self-only, $8,750 family | Rev. Proc. 2025-19, section 2.01(1) |
+| More from 55, not indexed | $1,000 | IRC 223(b)(3); IRS Publication 969 (2025) |
+| Qualified costs, no contributions on Medicare, death, 20% on other use before 65 | | IRS Publication 969 (2025) |
+| Part B standard premium, 2026 | $202.90 a month | CMS MLN Matters MM14279 |
+| California taxes contributions (own, employer), interest and dividends | | FTB Publication 1001 (2025); Schedule CA (540) instructions (2025) |
+| New Jersey does the same | | **secondary sources only**: nj.gov was not reachable. Confirm it on the state's site |
+
+**Left out:** living costs from 65, the 20% early use, reimbursing old receipts, the limit by months in the year of 65, contributions after leaving work,
+IRMAA and COBRA from the HSA, a cash part, an HDHP check, gains on sales inside the account in California and New Jersey, a non-spouse heir's one-year
+taxation (it uses the plan's estate tax).
+
+**Help's worked example** (single, 45, Texas, $80,000 pay, $40,000 spending, $3,000 care, $10,000 saved, 0% growth): all tax $14,890 without the HSA
+and $13,704 with $4,000 paid in; savings at the year end $32,110 and $33,296.
 
 ### Batch 8 notes
 _(to be added by the Batch 8 PR)_

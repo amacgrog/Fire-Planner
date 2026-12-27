@@ -27,6 +27,7 @@ import { US_PLAN_START_KEYS } from '../../../shared/core/inputs/plan-start-keys.
     { ids: ['rothConvStartAge', 'rothConvEndAge'], gate: (s = state) => !!s.rothConvEnabled },
     { ids: ['heirsTaxPct'], gate: (s = state) => !!s.heirsEnabled },
     { ids: ['ltcYearlyA', 'ltcAgeA', 'ltcYearlyB', 'ltcAgeB'], gate: (s = state) => !!s.ltcEnabled },
+    { ids: ['hsaBalanceA', 'hsaBalanceB'], gate: (s = state) => !!s.hsaEnabled },
     {
       ids: ['buyAge', 'buyDownPct', 'buyClosingPct', 'buyTerm', 'buyExtraPrincipal'],
       gate: (s = state) => s.tenure === 'rentThenBuy',

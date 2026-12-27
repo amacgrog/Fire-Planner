@@ -1,4 +1,4 @@
-// The row titles of the six add-as-you-go lists and the label of a named row (pure, importable from core/)
+// The row titles of the add-as-you-go lists and the label of a named row (pure, importable from core/)
 
   // The longest a row name can be (the field's maxlength and the normalizer's clip).
   export const LIST_NAME_MAX = 40;
@@ -11,6 +11,7 @@
     extraExpenses: (i) => `Expense ${i + 1}`,
     spendingTiers: (i) => `Spending change ${i + 1}`,
     incomeChanges: (i) => `Income change ${i + 1}`,
+    medicalChanges: (i) => `Medical change ${i + 1}`,
     otherAssets: (i) => `Asset ${i + 1}`,
     lumpExpenses: (i) => `One-time expense ${i + 1}`,
   });

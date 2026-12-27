@@ -126,6 +126,15 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
   }
   // Scratch: the coverage kinds healthcareCost fills when called with recon -1 (slot 0 the household or A's return, slot 1 B's).
   export const ACA_KIND = [0, 0];
+  // One partner's long-term care cost in a year (nominal, a whole year): from their LTC age while alive (`gone`: not in the plan or
+  // dead). healthcareCost and the HSA's yearly payment both read it.
+  export function ltcCostFor(ctx, yearly, ltcAge, age, gone, factor, year) {
+    return (age >= ltcAge && !gone ? yearly : 0) * factor * medicalGrowth(ctx, year);
+  }
+  // Whether a partner is on Medicare: 65 or more without employer coverage, and in the plan (healthcareCost and the HSA's Part B).
+  export function onMedicare(age, employer, gone) {
+    return age >= 65 && !employer && !gone;
+  }
   // Healthcare and long-term-care cost for the year.
   //  - Pre-65 premium (ctx.inputs.healthcare): only for partners on the individual
   //    market (acaEligibleA/B, see acaEligibility). With ACA modeling on it is
@@ -231,9 +240,8 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
     // worked, or a W-2 stream with a premium): a partner still working at 65
     // is assumed to stay on the employer plan (no late-enrollment penalty,
     // which is not modeled) and to enroll the year they stop working.
-    const medicareEligibleA = age >= 65 && !workingA && !(isSurvivorPeriod && deceasedIsA),
-      medicareEligibleB =
-        !singlePerson && ageB >= 65 && !workingB && !(isSurvivorPeriod && deceasedIsB);
+    const medicareEligibleA = onMedicare(age, workingA, isSurvivorPeriod && deceasedIsA),
+      medicareEligibleB = onMedicare(ageB, workingB, singlePerson || (isSurvivorPeriod && deceasedIsB));
     healthcare += sharedCost(ctx.inputs.medicareYearly, medicareEligibleA, medicareEligibleB);
     if (twoReturns) {
       premA += inflate(medicareEligibleA ? ctx.inputs.medicareYearly / 2 : 0);
@@ -297,12 +305,8 @@ import { irmaaAppealWindow, irmaaLookbackFiling, irmaaLookbackMagi, irmaaLookbac
       if (twoReturns) premB += ib;
     }
     const ltc = ctx.inputs.ltcEnabled
-      ? (age >= ctx.inputs.ltcAgeA && !(isSurvivorPeriod && deceasedIsA) ? ctx.inputs.ltcYearlyA : 0) *
-          factor * medicalGrowth(ctx, year) +
-        (!singlePerson && ageB >= ctx.inputs.ltcAgeB && !(isSurvivorPeriod && deceasedIsB)
-          ? ctx.inputs.ltcYearlyB
-          : 0) *
-          factor * medicalGrowth(ctx, year)
+      ? ltcCostFor(ctx, ctx.inputs.ltcYearlyA, ctx.inputs.ltcAgeA, age, isSurvivorPeriod && deceasedIsA, factor, year) +
+        ltcCostFor(ctx, ctx.inputs.ltcYearlyB, ctx.inputs.ltcAgeB, ageB, singlePerson || (isSurvivorPeriod && deceasedIsB), factor, year)
       : 0;
     if (share !== 1) return { healthcare: healthcare * share, ltc: ltc * share, usesMagiEstimate, premA: premA * share, premB: premB * share, appealA, appealB, inYearA, inYearB, healthcareFull: healthcare, ltcFull: ltc };
     return { healthcare, ltc, usesMagiEstimate, premA, premB, appealA, appealB, inYearA, inYearB, healthcareFull: healthcare, ltcFull: ltc };

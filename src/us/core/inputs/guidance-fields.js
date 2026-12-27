@@ -14,7 +14,7 @@
     {
       key: 'spend',
       label: 'How much can I spend?',
-      fields: [...RETIRE_FIELDS, ...HOUSE_FIELDS, 'medicareYearly'],
+      fields: [...RETIRE_FIELDS, ...HOUSE_FIELDS, 'medicareYearly', 'medicalCare'],
       critical: BASIS_CRITICAL,
       feature: null,
       couples: false,

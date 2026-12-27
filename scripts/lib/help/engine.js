@@ -30,6 +30,7 @@ export * as dist from './src/us/core/income/distributions.js';
 export * as contrib from './src/us/core/income/contributions.js';
 export * as iraDed from './src/us/core/income/ira-deduction.js';
 export * as iraBasis from './src/us/core/accounts/ira-basis.js';
+export * as hsa from './src/us/core/accounts/hsa.js';
 export * as rothLedger from './src/us/core/accounts/roth-ledger.js';
 export * as penalty from './src/us/core/accounts/penalty-status.js';
 export * as draws from './src/us/core/withdrawals/draws.js';

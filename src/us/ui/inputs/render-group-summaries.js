@@ -5,6 +5,7 @@ import { mortgagePayment, revolvingSchedule } from '../../../shared/core/income/
 import { state } from '../../../shared/core/store.js';
 import { seppElections } from '../../core/income/distributions.js';
 import { fedRateChangeText } from '../../../shared/core/inputs/fed-rate-change.js';
+import { hsaToday } from '../../core/inputs/hsa-inputs.js';
 import { heirsText } from '../../core/inputs/heirs.js';
 import { ssCoupleSurvivorStart } from '../../core/income/social-security.js';
 import { storeContext } from '../../core/projection/store-context.js';
@@ -63,6 +64,14 @@ import { openingAccounts, retirementTotal, sumSlots } from '../../core/accounts/
     if (state.acaEnabled) healthParts.push('ACA on');
     if (annualPremium > 0) healthParts.push(`${compact(annualPremium / 12)}/mo payroll premiums`);
     setGroupState('preRetireHealthGroupState', healthParts.length ? healthParts.join(' · ') : 'None');
+
+    // Medical costs and HSA: the yearly figure, its changes and today's HSA balance; nothing while none is used.
+    const careParts = [],
+      careChanges = state.medicalChanges.length;
+    if (state.medicalCare > 0) careParts.push(`${compact(state.medicalCare)}/yr`);
+    if (careChanges) careParts.push(`${careChanges} change${careChanges === 1 ? '' : 's'}`);
+    if (state.hsaEnabled) careParts.push(`HSA ${compact(hsaToday(state))}`);
+    setGroupState('medicalGroupState', careParts.length ? `✓ ${careParts.join(' · ')}` : '', careParts.length > 0);
 
     // Household spending: core annual spending + any active spending tiers.
     const activeTierCount = (state.spendingTiers || []).length;

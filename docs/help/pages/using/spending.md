@@ -17,7 +17,7 @@ Open [[Spending]].
 - what you save for retirement
 - income tax, which the planner works out
 
-Put co-pays, dental care and medicines here. The premium box is for premiums only.
+Co-pays, dental care and medicines can go here **or** in [Medical costs and HSA](hsa), never in both. Use that group if you have an HSA, or if you expect these costs to rise with age. The premium box is for premiums only.
 
 ## Costs that change
 

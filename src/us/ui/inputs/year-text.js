@@ -21,6 +21,8 @@ import { rothIraRange } from '../../core/income/ira-deduction.js';
       saltStart: money(salt.start),
       rothSingle: roth('single'),
       rothJoint: roth('mfj'),
+      hsaSelf: money(T.hsa.self),
+      hsaFamily: money(T.hsa.family),
       compensationLimit: money(T.limits.compensation),
       annualAdditions: money(T.limits.annualAdditions),
       rothCatchUpWages: '$' + T.limits.rothCatchUpWages / 1000 + 'k',

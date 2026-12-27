@@ -1,5 +1,8 @@
 // US list rules: stream and lump normalization, life-expectancy clamps, reveal map
 
+import { wholeAge } from '../../../shared/core/inputs/clamps.js';
+import { LIST_NAME_MAX } from '../../../shared/core/inputs/list-titles.js';
+import { LIST_MAX } from '../../../shared/core/inputs/lists.js';
 import { state } from '../../../shared/core/store.js';
 
   // E1b: income stream owner, kind and retirement-contribution panel (US; Canada carries none of these keys until E1-CA).
@@ -43,6 +46,23 @@ import { state } from '../../../shared/core/store.js';
         activeBusiness: r.activeBusiness === true,
       };
     });
+  }
+  // The medical cost changes (US, 2026-12-26), read from the raw save as the income changes are: a blank ('' or null) field takes
+  // its default. Ages are Partner A's, whole: a start rounds up and an end down.
+  export function normalizeMedicalChanges(s, raw) {
+    const num = (v, d, hi) => {
+      if (v === '' || v === null) return d;
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.min(hi, Math.max(0, n)) : d;
+    };
+    s.medicalChanges = (Array.isArray(raw?.medicalChanges) ? raw.medicalChanges.filter((x) => x && typeof x === 'object') : [])
+      .slice(0, LIST_MAX)
+      .map((x) => ({
+        name: typeof x.name === 'string' ? x.name.trim().slice(0, LIST_NAME_MAX) : '',
+        amount: num(x.amount, 0, Infinity),
+        startAge: wholeAge(num(x.startAge, 65, 120), 'up'),
+        endAge: wholeAge(num(x.endAge, 120, 120), 'down'),
+      }));
   }
   export const clampLifeExpectancyA = (s) =>
     (s.lifeExpectancyA = Math.min(110, Math.max(s.lifeExpectancyA, s.ageA + 1)));

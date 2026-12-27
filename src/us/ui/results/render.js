@@ -37,6 +37,8 @@ import { reserveReadoutYear } from '../../../shared/core/withdrawals/bond-ladder
 import { investmentsEnd } from '../../../shared/core/format/answer-text.js';
 import { retirementDay } from '../../../shared/core/projection/retirement-row.js';
 import { renderGroupSummaries } from '../inputs/render-group-summaries.js';
+import { hsaToday } from '../../core/inputs/hsa-inputs.js';
+import { renderHsaNote } from '../inputs/hsa-note.js';
 import { renderRothIraLimitNotes } from '../inputs/roth-ira-limit-notes.js';
 import { renderSsBasisNotes } from '../inputs/ss-basis-notes.js';
 import { renderSsSurvivorNotes } from '../inputs/ss-survivor-inputs.js';
@@ -153,6 +155,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
       bondNote.hidden = parts.length === 0;
     }
     renderRothIraLimitNotes(selected.rows);
+    renderHsaNote(selected.rows);
     // The note offering an old save the new bond reserve defaults (Step 6; hidden during a market scenario or a move preview).
     syncBondDefaultsNote(state);
     // "Bonds you own now": shown with Build and a reserve or a bridge (with a bridge and no reserve, the brokerage slider alone: the
@@ -279,7 +282,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     }
     // The loan rows' payoff lines follow the plan start month, Partner A's age, inflation and an asset's sale age.
     dynApplyVisibility('loans');
-    const currentInvestable = state.taxable + retirementTotal(state) + state.cash;
+    const currentInvestable = state.taxable + retirementTotal(state) + state.cash + hsaToday(state);
     renderNestEggTiles(storeContext({ withPlan: false }), selected, currentInvestable);
     const stateTip = document.querySelector('label[for="stateTax"] .info-tip');
     if (stateTip) stateTip.dataset.tip = stateTaxTipText(state.stateTax);

@@ -5,6 +5,8 @@ const plain = { stateTax: 'tx', ...noHome, singlePerson: true, incomeA: 0, trad4
 const first = (e, patch) => e.runPlan({ ...plain, ...patch }).sim.rows[0];
 const contributions = (e, patch, wage, age) => e.contrib.retirementContributions(ctx(e, { singlePerson: true, megaBackdoor: false, profitSharingPctA: 0, iraPctA: 0, ...patch }), { wageA: wage, wageB: 0, age, ageB: null, singlePerson: true, limitFactor: 1 });
 const worker = { ...plain, ageA: 45, retireAgeA: 46, lifeExpectancyA: 47, incomeA: 80000, k401PctA: 0, catchupPctA: 0, iraPctA: 0, matchA: 0, profitSharingPctA: 0, healthPremiumA: 0, spending: 20000 };
+// The household of 'hsa-year': $10,000 in a brokerage account, or in an HSA with $4,000 more a year from pay.
+const hsaYear = (e, on) => first(e, { ...worker, spending: 40000, medicalCare: 3000, returnRate: 0, ...(on ? { hsaEnabled: true, hsaBalanceA: 10000, hsaContribA: 4000, hsaCoverage: 'self' } : { taxable: 10000, basisRatio: 100 }) });
 module.exports = [
   {
     id: 'one-year', title: 'one year of a plan without tax',
@@ -61,6 +63,29 @@ module.exports = [
       { text: 'Into the 401(k)', calc: '24500 + 11250 + 5600', value: 41350 },
     ],
     results: [{ label: 'Into the 401(k)', hand: 41350, planner: (e) => { const r = contributions(e, { k401PctA: 100, catchupPctA: 100, matchA: 4, k401TypeA: 'traditional' }, 140000, 61); return r.traditionalContribA + r.matchA; } }],
+  },
+  {
+    id: 'hsa-year', title: 'one year with and without an HSA',
+    given: 'A single person of 45 in Texas earns $80,000 in 2026, spends $40,000 and pays $3,000 for care. They have $10,000: in a brokerage account, or in an HSA with $4,000 more going in from pay. Growth is left at 0% to keep the figures plain.',
+    steps: [
+      { text: 'Without the HSA: taxable income, after the standard deduction', calc: '80000 - 16100', value: 63900 },
+      { text: 'Income tax: 10% up to $12,400, 12% up to $50,400, 22% above', calc: '12400 * 0.10 + 38000 * 0.12 + (63900 - 50400) * 0.22', value: 8770 },
+      { text: 'Payroll tax', calc: '80000 * 0.0765', value: 6120 },
+      { text: 'All tax', calc: '8770 + 6120', value: 14890 },
+      { text: 'Savings at the end of the year', calc: '10000 + 80000 - 14890 - 40000 - 3000', value: 32110 },
+      { text: 'With the HSA: the $4,000 is free of income tax at 22% and of payroll tax at 7.65%', calc: '4000 * 0.22 + 4000 * 0.0765', value: 1186 },
+      { text: 'All tax', calc: '14890 - 1186', value: 13704 },
+      { text: 'In the HSA at the end: it paid the care', calc: '10000 + 4000 - 3000', value: 11000 },
+      { text: 'In the brokerage account', calc: '80000 - 4000 - 13704 - 40000', value: 22296 },
+      { text: 'Savings at the end of the year, $1,186 more', calc: '11000 + 22296', value: 33296 },
+    ],
+    results: [
+      { label: 'Without: all tax', hand: 14890, planner: (e) => hsaYear(e, false).tax },
+      { label: 'Without: savings at the end', hand: 32110, planner: (e) => hsaYear(e, false).investable },
+      { label: 'With: all tax', hand: 13704, planner: (e) => hsaYear(e, true).tax },
+      { label: 'With: in the HSA at the end', hand: 11000, planner: (e) => hsaYear(e, true).hsaBalance },
+      { label: 'With: savings at the end', hand: 33296, planner: (e) => hsaYear(e, true).investable },
+    ],
   },
   {
     id: 'mega-room', title: 'room for after-tax contributions',

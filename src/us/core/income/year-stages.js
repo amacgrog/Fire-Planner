@@ -259,6 +259,9 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
             stateAddB: 0,
             stateBasisA: 0,
             stateBasisB: 0,
+            // HSA contributions and dividends the state taxes (base.hsaTaxed; set by the year loop).
+            stateHsaA: 0,
+            stateHsaB: 0,
             seHealthA: 0,
             seHealthB: 0,
             // E1d: a dead owner's gain never reaches the profile (it is tax-free); B's moves to the survivor's slot.
@@ -329,6 +332,9 @@ import { planStartMonthOf } from '../../../shared/core/income/year-share.js';
             stateAddB: 0,
             stateBasisA: 0,
             stateBasisB: 0,
+            // HSA contributions and dividends the state taxes (base.hsaTaxed; set by the year loop).
+            stateHsaA: 0,
+            stateHsaB: 0,
             seHealthA: 0,
             seHealthB: 0,
             // E1d: this year's taxable one-time gains per owner (false and zeros outside a lump year; taxFor and
