@@ -146,7 +146,7 @@ function figuresCa(e, year) {
   const f = {
     'ca.oas.line': usd(Y.oasRecoveryThreshold), 'ca.oas.month': usd(e.BENEFIT_RULES.oas.recommendedMonthly), 'ca.bpa': usd(Y.bpaMin + Y.bpaEnhanced), 'ca.bpa.min': usd(Y.bpaMin),
     'ca.bpa.from': usd(Y.bpaPhaseStart), 'ca.bpa.to': usd(Y.bpaPhaseEnd), 'ca.age.amount': usd(Y.ageAmount), 'ca.age.line': usd(Y.ageThreshold), 'ca.pension.amount': usd(R.PENSION_INCOME_AMOUNT),
-    'ca.amt.exemption': usd(Y.amtExemption), 'ca.qc.amt': usd(Y.qcAmtExemption), 'ca.cpp.flat': usd(P.CPP_SURVIVOR.flat), 'ca.cpp.max': usd(P.CPP_SURVIVOR.baseMax), 'ca.lif.rate': pct(Y.lifRate), 'ca.lif.small': usd(Y.ympe / 2),
+    'ca.amt.exemption': usd(Y.amtExemption), 'ca.qc.amt': usd(Y.qcAmtExemption), 'ca.cpp.flat': usd(Y.cpp.flat), 'ca.cpp.max': usd(Y.cpp.baseMax), 'ca.lif.rate': pct(Y.lifRate), 'ca.lif.small': usd(Y.ympe / 2),
     'ca.lif.60': pct(L.lifMaxShare(60, Y.lifRate), 1), 'ca.lif.70': pct(L.lifMaxShare(70, Y.lifRate), 1), 'ca.resp.contrib': usd(E.RESP.lifeContribMax), 'ca.resp.life': usd(E.RESP.lifeGrantMax), 'ca.resp.year': usd(E.RESP.yearRoom), 'ca.resp.catchup': usd(E.RESP.yearGrantMax),
   };
   Y.fedCaps.forEach((cap, i) => { if (cap !== Infinity) f[`ca.top${+(R.FED_RATES[i] * 100).toFixed(1)}`] = usd(cap); });

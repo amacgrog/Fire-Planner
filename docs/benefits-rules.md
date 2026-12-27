@@ -1218,8 +1218,8 @@ Finance Quebec Table 3 (2026 maxima 1,207.33 / 1,882.45 / 3,122.40 / 4,057.00 an
 
 ## Changes for 2027
 
-The fields a plan that starts in 2027 or later reads in place of the ones above (`BENEFIT_CHANGES_2027`). A program not listed had no 2027
-figure published on 2026-12-23 and keeps its latest one.
+The fields a plan that starts in 2027 or later reads in place of the ones above (`BENEFIT_CHANGES_2027`). A row marked
+estimated is not published: it is the latest amount raised by the published index. A program not listed keeps its latest amount.
 
 - **cgeb** Canada Groceries and Essentials Benefit (formerly the GST/HST credit): CRA indexation page (index 2.6 percent): the amounts from July 2027. [2027-07-01, retrieved 2026-12-23](https://www.canada.ca/en/revenue-agency/services/tax/individuals/frequently-asked-questions-individuals/adjustment-personal-income-tax-benefit-amounts.html)
   - adult: `457`
@@ -1251,3 +1251,30 @@ figure published on 2026-12-23 and keeps its latest one.
   - topUpRate: `0.009643`
 - **nbpta** New Brunswick Residential Property Tax Allowance for Low-Income Homeowners: S.N.B. 2026, c. 26: from 2027, 400 to a combined taxable income of 25,000, 300 to 28,000, 200 to 32,000 and 100 to 35,000. The act indexes the amounts from 2028 (not modeled); family net income stands in for taxable income. [2027-01-01, retrieved 2026-12-26](https://www2.gnb.ca/content/gnb/en/departments/attorney_general/acts_regulations.html)
   - tiers: `[[25001,400],[28001,300],[32001,200],[35001,100]]`
+- **gis** Guaranteed Income Supplement, Allowance and Allowance for the Survivor (**estimated, needs checking:** every amount and income limit): Estimated, needs checking: the tables of October to December 2026 raised by 0.4 percent, the increase canada.ca announced for January 2027 (the new dollar tables were not out on 2026-12-26). The 5,000 and 10,000 work exemptions are fixed by law and stay. [2027-01-01, retrieved 2026-12-26](https://www.canada.ca/en/services/benefits/publicpensions/old-age-security/payments.html)
+  - situations: `{"single":[[0,13721.47],[2048,12697.39],[10506,6348.09],[10554,6319.06],[23180,5.9],[23204,0]],"spouseOas":[[0,8259.63],[4096,7235.55],[8867,5440.52],[30650,0]],"spouseNoOas":[[0,13721.47],[4112,13709.42],[9221,13070.88],[21012,8649.26],[21108,8620.22],[55565,5.9],[55614,0]],"couplePensioner":[[0,8259.63],[4096,8259.63],[8835,7657.35],[12289,7657.35],[30265,3167.66],[42939,3167.66],[42939,0]],"coupleAllowance":[[0,17446.23],[4112,14361.94],[8867,10193.45],[12241,7663.37],[42939,0]],"survivorAllowance":[[0,20797.02],[2056,19266.92],[10506,10797.18],[12241,9491.05],[31277,0]]}`
+- **ocb** Ontario Child Benefit (**estimated, needs checking:** the amount and the income limit): Estimated, needs checking: the amounts of July 2026 raised by the Ontario index for 2027, 2.1 percent (CRA T4127), 149.74 a month. The amounts from July 2027 are not published. The index of 2026 (1.9 percent) gives the income limit of July 2026 from that of July 2025, and the amount within 2 cents a month. [2027-07-01, retrieved 2026-12-26](https://www.canada.ca/en/revenue-agency/services/child-family-benefits/provincial-territorial-programs/province-ontario.html)
+  - amountPerChild: `1796.88`
+  - reduction: `{"from":27429,"rate":0.08}`
+- **ostc** Ontario Sales Tax Credit (**estimated, needs checking:** the amounts and the income limits): Estimated, needs checking: the amounts of July 2026 raised by the Ontario index for 2027, 2.1 percent (CRA T4127). The amounts from July 2027 are not published. The same rule gives the 378 of July 2026 from the 371 of July 2025. [2027-07-01, retrieved 2026-12-26](https://www.canada.ca/en/revenue-agency/services/child-family-benefits/provincial-territorial-programs/province-ontario.html)
+  - adult: `386`
+  - spouse: `386`
+  - eligibleDependant: `386`
+  - child: `386`
+  - reduction: `{"rate":0.04,"from":37071,"fromSingle":29657}`
+- **oeptc** Ontario Energy and Property Tax Credit (**estimated, needs checking:** the largest amounts and the income limits): Estimated, needs checking: the amounts of July 2026 raised by the Ontario index for 2027, 2.1 percent (CRA T4127), to the nearest dollar. The amounts from July 2027 are not published. The index of 2026 gives the CRA sheets of July 2026 from those of July 2025 within a dollar. [2027-07-01, retrieved 2026-12-26](https://www.canada.ca/en/revenue-agency/services/child-family-benefits/provincial-territorial-programs/ontario-energy-property-tax-credit-oeptc-calculation-sheets/2026-ontario-energy-property-tax-credit-calculation-sheets.html)
+  - nonSenior: `{"propertyTaxCap":964,"propertyTaxAdd":75,"energyCap":296,"fromSingle":29657,"fromCouple":37071,"fromSingleParent":37071}`
+  - senior: `{"propertyTaxCap":593,"propertyTaxAdd":630,"energyCap":296,"fromSingle":37071,"fromCouple":44486,"fromSingleParent":44486}`
+- **acfb** Alberta Child and Family Benefit (**estimated, needs checking:** the largest amounts and the income limits): Estimated, needs checking: the amounts of July 2026 raised by the Alberta index for 2027, 2.0 percent (CRA T4127), to the nearest dollar. The amounts from July 2027 are not published. The index of 2026 (2.0 percent) gives the eight largest amounts of July 2026 from those of July 2025 within a dollar. [2027-07-01, retrieved 2026-12-26](https://www.alberta.ca/alberta-child-and-family-benefit)
+  - baseMax: `[1560,2339,3118,3897]`
+  - baseFrom: `28678`
+  - workingMax: `[798,1524,1958,2102]`
+  - workingFrom: `48057`
+- **sklitc** Saskatchewan Low-Income Tax Credit (**estimated, needs checking:** the amounts): Estimated, needs checking: the amounts of July 2026 raised by 5 percent (the law raises them so for four years from July 2025) and by the Saskatchewan index for 2027, 2.6 percent (CRA T4127). The amounts from July 2027 are not published. The same rule gives the 460 and 181 of July 2026 from the 429 and 169 of July 2025. It does not give the income limit, so 39,345 and the reduction rate stay. [2027-07-01, retrieved 2026-12-26](https://www.saskatchewan.ca/residents/taxes-and-investments/tax-credits/low-income-tax-credit)
+  - adult: `496`
+  - spouse: `496`
+  - eligibleDependant: `496`
+  - child: `195`
+- **nlsb** Newfoundland and Labrador Seniors Benefit (**estimated, needs checking:** the largest amount and the income limit): Estimated, needs checking: the amounts of July 2026 raised by the provincial index for 2027, 3.3 percent (CRA T4127). The amounts from July 2027 are not published. The index of 2026 (1.1 percent), with the 20 percent increase of that year, gives the amounts of July 2026 from those of July 2025. [2027-07-01, retrieved 2026-12-26](https://www.gov.nl.ca/fin/tax-programs-incentives/personal/income-supplement/)
+  - max: `1944`
+  - from: `31412`

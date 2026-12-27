@@ -28,10 +28,12 @@ summary, as the row says; **not out** = not published on 2026-12-26; **not opene
 
 ## 2. Partly known
 
+The planner uses the estimates in this section and in section 3 since V166, marked as needing checking; the help page "Estimated amounts for 2027" lists them.
+
 | Figure | What we have | What is missing |
 |---|---|---|
 | Minimum tax exemption, federal | 186,157, the 2027 start of the fourth bracket | No page states it for 2027 |
-| OAS and GIS, January to March | Up 0.4% (canada.ca); 762.50 x 1.004 = 765.55 at 65 to 74 | The dollar table |
+| OAS and GIS, January to March | Up 0.4% (canada.ca); 762.50 x 1.004 = 765.55 at 65 to 74. The GIS tables are raised by it; the OAS field still starts at 762.50 | The dollar table |
 | Medical expense floors (ON 3,002, AB 3,001, SK 2,806, NB 2,928, NL 2,517), and the low-income reductions of NB and NL | The earlier figure raised by the index rate | The 2027 forms (even the 2026 ones are not out) |
 | Quebec drug insurance premium | 2026's maximum is 777.50 | 2027's depends on the rate set in July 2027 |
 | LIF small-balance limits | Half of 76,700 is 38,350 (Nova Scotia prints it; Quebec's 40% is 30,680) | Printed 2027 amounts elsewhere |
@@ -39,7 +41,12 @@ summary, as the row says; **not out** = not published on 2026-12-26; **not opene
 ## 3. Not published yet
 
 - The CPP maximums for pensions that start in 2027, the survivor's flat amount included. Press figures (1,548.36) are 2026's raised by 2.7%, which is not how the maximum is set.
+  Estimated: the flat amount 244.60 (238.17 x 1.027), the largest basic pension 1,490.42 (25% of 71,540 / 12, which is also Retraite Québec's figure).
 - The provincial benefits that change in April or July: Ontario, BC, Alberta, Saskatchewan, Nova Scotia, Newfoundland and Labrador, PEI, and the rest of Manitoba's and New Brunswick's.
+  Estimated from the province's 2027 index, because its 2026 index gives the July 2026 amounts from those of July 2025: the Ontario Child Benefit (149.74 a month, from
+  27,429), the Ontario Sales Tax Credit (386; 29,657 and 37,071), Ontario's energy and property tax credit, Alberta's Child and Family Benefit, Saskatchewan's
+  Low-Income Tax Credit (496 and 195, with the 5% of the law; its income limit does not follow the index and stays) and Newfoundland and Labrador's Seniors' Benefit
+  (1,944 from 31,412). Not estimated: BC (its limits followed the province's 2.2% in 2026, but no 2027 rate is out, since the tax brackets are paused), and the rest.
 - Eligible dividend credit rates and provincial minimum tax rates for 2027: no table and no announced change. Saskatchewan's home buyers' amount: not found.
 - LIF tables for Alberta, New Brunswick and Newfoundland and Labrador. They should repeat 2026's: the bond yield is under their 6% floor.
 

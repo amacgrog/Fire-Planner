@@ -234,7 +234,7 @@ keep separate data; use scenario export and import to move a plan between copies
 - Help (US V303 / Canada V147): one offline file, `Help.html`, beside the planners, opened from the top bar, from each input
   section and from the landing page. It explains every feature and input, has a page for each strategy with the planner's own example, a
   glossary, every formula with worked examples (Canada's own section since V162: the RRSP meltdown, pension splitting, CPP and OAS
-  start ages, the draw order, locked-in money, and its tax, benefit and account formulas), the sources, the document, page and date behind every yearly amount (since US V311 / Canada V165), what has been checked and what has not. It has a search and works on
+  start ages, the draw order, locked-in money, and its tax, benefit and account formulas), the sources, the document, page and date behind every yearly amount (since US V311 / Canada V165), the amounts of 2027 that no government has published yet and the planner estimates from published rules, marked as needing checking (since US V312 / Canada V166), what has been checked and what has not. It has a search and works on
   a phone.
 - In-page MCP tools (`read_fire_projection`, `update_fire_assumptions`) for reading and changing the projection
   programmatically.

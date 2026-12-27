@@ -6,6 +6,9 @@ Related: [canada-accounts.md](canada-accounts.md), [canada-benefits.md](canada-b
 
 ## Canada tax
 
+- **Estimates for 2027 (V166).** `estimated` on a `PROVINCE_CHANGES_2027` or `BENEFIT_CHANGES_2027` row is words for which of its amounts are not published but
+  worked out from the published index; its notes say "Estimated, needs checking:" and the working. No engine code reads it. In the year table, a reference in
+  `docs/help/figure-sources.js` marked 'estimate' does the same (the minimum tax exemption, `cpp.flat`, `cpp.baseMax`). The help page `estimates` lists them all.
 - **The year tables (`core/tax/year-tables.js`).** `CA_2026` and `CA_2027` hold every yearly federal and payroll figure (bracket tops, basic
   personal amount, age amount, medical floor, employment amount, OAS recovery threshold, CPP/EI ceilings, RRSP/TFSA/FHSA limits); `figures(ctx)`
   picks by the plan's first year, as in the US planner ([us-federal-tax.md](us-federal-tax.md), "The year tables"), so a 2026 plan is unchanged and the
@@ -50,7 +53,7 @@ Related: [canada-accounts.md](canada-accounts.md), [canada-benefits.md](canada-b
   base part of the two together stops at `baseMax`; the Act has no maximum on the enhancement, and one amount is entered, so what is above `baseMax`
   counts as enhancement. An early start does not reduce the part taken off (s. 46(5)). It lands in the survivor's CPP slot, so tax, GIS and the reserve
   see it. Paid from the start of the death year, like the rest of the survivor period; the Act starts it the month after. Not modeled: the reduction for a disability pension, a second survivor's pension.
-  `CPP_SURVIVOR` holds the 2026 figures: refresh them each year from ESDC's quarterly page and the CRA's earnings ceilings.
+  `CPP_SURVIVOR` holds the shares; the flat rate and the largest basic pension are `cpp` in the year tables: refresh them each year from ESDC's quarterly page and the CRA's earnings ceilings.
 - **Stand-ins.** A figure whose page could not be read is marked `PLACEHOLDER` in the code (or `'secondary'` in a rule row) and listed in `docs/canada-figures-to-check.md`.
 - **Self-employment (V152, `selfEmployedCpp` in `tax.js`).** `payrollItems(ctx, wages, yearIndex, age, self)` adds Schedule 8's two halves on what the
   wages leave of the exemption, the first band and the second band: half of the base part a credit, the other half and the enhanced parts a deduction.

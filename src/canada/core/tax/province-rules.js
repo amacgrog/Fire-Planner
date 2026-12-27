@@ -320,8 +320,8 @@ import { tableYearFor } from './year-tables.js';
 
   // load-time: a literal data table (uses the global Infinity); reads nothing else
   // The fields that change for tax year 2027, per province; every other field keeps its 2026 value. CRA T4127, 124th edition (January
-  // 2027), Tables 8.1 and 8.2, and the 2027 TD1 forms, read 2026-12-23, except where a row names its own source; a figure its note
-  // calls derived is the 2026 one raised by the province's published index rate. Dividend credit rates, probate fees and the home
+  // 2027), Tables 8.1 and 8.2, and the 2027 TD1 forms, read 2026-12-23, except where a row names its own source; a figure that
+  // `estimated` names (text, for the help and the generated docs) is not published: it is the 2026 one raised by the province's published index rate. Dividend credit rates, probate fees and the home
   // buyers amounts were not re-read for 2027. Pure literals (scripts/gen-province-rules.js reads this block too).
   // T4127: https://www.canada.ca/en/revenue-agency/services/forms-publications/payroll/payroll-deductions-t4127-payroll-deductions-formulas/t4127-jan-124th-edition-effective-january-1-2027/t4127-jan-payroll-deductions-formulas-computer-programs.html
   // PROVINCE_CHANGES_2027:begin
@@ -336,7 +336,8 @@ import { tableYearFor } from './year-tables.js';
       lowIncomeReduction: { kind: "perReturn", basic: 306, spouse: 0, dependant: 0, child: 566, age: 0, multiplier: 2, rate: 0, base: 0, baseWithDependants: null, eligibility: null, ageTaxCredit: null },
       surtax: { first: 5940, firstRate: 0.2, second: 7603, secondRate: 0.36 },
       payroll: { pensionRate: 0.0575, eiRate: 0.0164, premium: null },
-      notes: 'The medical floor is derived: 2,940 x 1.021 (the T4127 index rate).',
+      estimated: 'the medical expense floor',
+      notes: 'Estimated, needs checking: the medical floor, 2,940 x 1.021 (the T4127 index rate); the 2027 form is not out.',
     },
     bc: {
       lowIncomeReduction: { kind: "income", basic: 690, spouse: 0, dependant: 0, child: 0, age: 0, multiplier: 1, rate: 0.0356, base: 25570, baseWithDependants: null, eligibility: null, ageTaxCredit: null },
@@ -352,7 +353,8 @@ import { tableYearFor } from './year-tables.js';
       spouse: { amount: 23225, threshold: 0 },
       medical: { threshold: 3001, familyIncome: false },
       payroll: { pensionRate: 0.0575, eiRate: 0.0164, premium: null },
-      notes: 'The medical floor is derived: 2,942 x 1.020.',
+      estimated: 'the medical expense floor',
+      notes: 'Estimated, needs checking: the medical floor, 2,942 x 1.020 (the T4127 index rate); the 2027 form is not out.',
     },
     sk: {
       brackets: [[55950, 0.105], [159856, 0.125], [Infinity, 0.145]],
@@ -362,7 +364,8 @@ import { tableYearFor } from './year-tables.js';
       childAmount: { amount: 9075, maxAge: 17 },
       medical: { threshold: 2806, familyIncome: false },
       payroll: { pensionRate: 0.0575, eiRate: 0.0164, premium: null },
-      notes: 'The basic, spouse, child and senior supplement amounts are the 2026 ones indexed by 2.6% plus the statutory $500. The medical floor is derived: 2,735 x 1.026.',
+      estimated: 'the medical expense floor',
+      notes: 'The basic, spouse, child and senior supplement amounts are the 2026 ones indexed by 2.6% plus the statutory $500. Estimated, needs checking: the medical floor, 2,735 x 1.026 (the T4127 index rate); the 2027 form is not out.',
     },
     mb: {
       payroll: { pensionRate: 0.0575, eiRate: 0.0164, premium: null },
@@ -386,7 +389,8 @@ import { tableYearFor } from './year-tables.js';
       medical: { threshold: 2928, familyIncome: false },
       lowIncomeReduction: { kind: "family", basic: 823, spouse: 823, dependant: 823, child: 0, age: 0, multiplier: 1, rate: 0.03, base: 22490, baseWithDependants: null, eligibility: { singleBelow: 49923, familyBelow: 77357 }, ageTaxCredit: null },
       payroll: { pensionRate: 0.0575, eiRate: 0.0164, premium: null },
-      notes: 'The medical floor and the low-income reduction are derived: the 2026 figures x 1.026.',
+      estimated: 'the medical expense floor and the low-income tax reduction',
+      notes: 'Estimated, needs checking: the medical floor and the low-income reduction, the 2026 figures x 1.026 (the T4127 index rate); the 2027 form is not out.',
     },
     ns: {
       brackets: [[32080, 0.0879], [64160, 0.1495], [100827, 0.1667], [162624, 0.175], [Infinity, 0.21]],
@@ -408,7 +412,8 @@ import { tableYearFor } from './year-tables.js';
       medical: { threshold: 2517, familyIncome: false },
       lowIncomeReduction: { kind: "family", basic: 1030, spouse: 575, dependant: 575, child: 0, age: 0, multiplier: 1, rate: 0.16, base: 24718, baseWithDependants: 41795, eligibility: null, ageTaxCredit: null },
       payroll: { pensionRate: 0.0575, eiRate: 0.0164, premium: null },
-      notes: 'The basic personal amount is the first full year at $15,000, indexed. The medical floor and the low-income reduction are derived: the 2026 figures x 1.033.',
+      estimated: 'the medical expense floor and the low-income tax reduction',
+      notes: 'The basic personal amount is the first full year at $15,000, indexed. Estimated, needs checking: the medical floor and the low-income reduction, the 2026 figures x 1.033 (the T4127 index rate); the 2027 form is not out.',
     },
   };
   // PROVINCE_CHANGES_2027:end

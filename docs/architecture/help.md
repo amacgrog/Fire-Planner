@@ -12,6 +12,7 @@ with no network. The planners only link to it: about 1 KB each. Related: [inputs
 - `docs/help/examples/*.js`: the worked examples. `examples/plans.js`: the example plans of the strategy
   pages; `examples/plans-canada.js`: the Canadian ones, run by the Canadian engine (`examples/canada.js`: `country: 'canada'` on each worked example).
 - `docs/help/figure-sources.js`: the document, page and date behind every yearly amount, for the page `figure-sources` and the state pages.
+  The page `estimates` lists every amount marked as estimated (`estimated` in a rule row, 'estimate' in a reference), with the working from the row's notes; a state page with one starts with a warning.
   `scripts/lib/help/provenance.js` makes the page and fails the build when a key of a year table, a province or a state has no line there.
 - `docs/help/sources.json`, `links.json` (what happened when each link was opened: `node scripts/check-help-links.js`, by hand, after a
   build), `register.json` (a plain-language text for each row of the register of checks).
@@ -30,7 +31,7 @@ Front matter: `title`, `summary`, `related`, and `covers` (ids of inputs, contro
   page. Amounts fixed by law, and made-up amounts in an example, may be.
 - Blocks start with `::: name` and end with `:::`, or fit on one line that ends in ` /`: `inputs group="…"` (every input of a group with
   the planner's own explanation), `note`, `fits`, `table name="…"`, `plan id="…"`, `example id="…"`, `state-list`, `register`,
-  `planner-list heading="…"` (a list of the method card, word for word), `formula-list`, `gap-list`, `source-list`.
+  `planner-list heading="…"` (a list of the method card, word for word), `formula-list`, `gap-list`, `source-list`, `estimate-list`.
 - `::: notchecked id what who` marks a gap, `who` being `person`, `session` or `either`. The page "Not checked yet" collects them.
 - `::: formula id title source` needs a source and either `row` (the register's row that checked it) or `gap` and `who`. Both may be given.
 

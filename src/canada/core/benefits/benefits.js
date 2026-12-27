@@ -57,9 +57,9 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
   }
   // Annual GIS (or Allowance) for one household situation at an annual income (net income less OAS and the
   // employment exemption, combined for couples). `factor` is the plan inflation factor: amounts and income
-  // cutoffs scale together.
-  export function gisAnnual(situation, income, factor = 1) {
-    return interpKnots(BENEFIT_RULES.gis.situations[situation], income / factor) * factor;
+  // cutoffs scale together. `rules`: the program rows the run reads (benefitRules).
+  export function gisAnnual(situation, income, factor = 1, rules = BENEFIT_RULES) {
+    return interpKnots(rules.gis.situations[situation], income / factor) * factor;
   }
   // GIS employment income exemption: the first 5,000 is exempt and half of the next 10,000 (per person).
   export function gisEmploymentExemption(earned) {
@@ -94,19 +94,19 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       const exemption = gisEmploymentExemption(profile.earnedA || 0) + (couple ? gisEmploymentExemption(profile.earnedB || 0) : 0),
         gisInc = Math.max(0, fam - oasA - oasB - exemption);
       if (!couple) {
-        if (pA) BEN.gis = gisAnnual('single', gisInc, f);
-        else BEN.allowance = gisAnnual('survivorAllowance', gisInc, f);
+        if (pA) BEN.gis = gisAnnual('single', gisInc, f, rules);
+        else BEN.allowance = gisAnnual('survivorAllowance', gisInc, f, rules);
       } else if (pA && pB) {
-        BEN.gis = 2 * gisAnnual('spouseOas', gisInc, f);
+        BEN.gis = 2 * gisAnnual('spouseOas', gisInc, f, rules);
       } else {
         const otherAge = pA ? ageB : ageA;
         // Table 4 (a spouse aged 60 to 64 on the Allowance) ends where that spouse's Allowance reaches 0; the pensioner
         // then continues on table 3 (a spouse who does not receive OAS or the Allowance), so the GIS is continuous.
-        const alw = otherAge >= 60 && otherAge < 65 ? gisAnnual('coupleAllowance', gisInc, f) : 0;
+        const alw = otherAge >= 60 && otherAge < 65 ? gisAnnual('coupleAllowance', gisInc, f, rules) : 0;
         if (alw > 0) {
-          BEN.gis = gisAnnual('couplePensioner', gisInc, f);
+          BEN.gis = gisAnnual('couplePensioner', gisInc, f, rules);
           BEN.allowance = alw;
-        } else BEN.gis = gisAnnual('spouseNoOas', gisInc, f);
+        } else BEN.gis = gisAnnual('spouseNoOas', gisInc, f, rules);
       }
     }
     // Canada Groceries and Essentials Benefit (ITA 122.5(3.005)): amounts and cutoffs scale with f from 2027.

@@ -24,10 +24,10 @@ it('the set a plan reads follows its first year, the nearest set outside the ran
   const { PROVINCE_RULES, PROVINCE_CHANGES_2027 } = await w.load('canada/core/tax/province-rules.js');
   expect(Object.keys(PROVINCE_CHANGES_2027)).toStrictEqual(Object.keys(PROVINCE_RULES));
   for (const code of Object.keys(PROVINCE_RULES))
-    for (const k of Object.keys(PROVINCE_CHANGES_2027[code])) expect(k in PROVINCE_RULES[code], code + '.' + k).toBe(true);
+    for (const k of Object.keys(PROVINCE_CHANGES_2027[code])) expect(k === 'estimated' || k in PROVINCE_RULES[code], code + '.' + k).toBe(true);
   const { BENEFIT_RULES, BENEFIT_CHANGES_2027 } = await w.load('canada/core/benefits/benefit-rules.js');
   for (const id of Object.keys(BENEFIT_CHANGES_2027))
-    for (const k of Object.keys(BENEFIT_CHANGES_2027[id])) expect(k in BENEFIT_RULES[id], id + '.' + k).toBe(true);
+    for (const k of Object.keys(BENEFIT_CHANGES_2027[id])) expect(k === 'estimated' || k in BENEFIT_RULES[id], id + '.' + k).toBe(true);
 });
 
 it('federal tax for 2027', async () => {
@@ -98,4 +98,43 @@ it('a plan that starts in 2026 keeps the 2026 set', async () => {
   const { tax, ctx } = await setup({ province: 'on' }, 2026);
   // 150,000: 8,193.22 + 11,997.01 + 26% x 32,955 (8,568.30) = 28,758.53; less 14% x 16,452.
   near(tax.federalTaxCA(ctx, 150000, 0), 26455.25, 'federal, 2026');
+});
+
+// Worked out from published indexing, not published on 2026-12-26 (`estimated` in the rows, and the comment on `cpp` in the year
+// table). When the official amounts are out, put them in and work these cases again.
+it('estimated for 2027: the provincial benefits and the GIS', async () => {
+  const run = async (province, profile) => {
+    const { w, ctx } = await setup({ province });
+    const b = await w.load('canada/core/benefits/benefits.js');
+    b.benefitsFor(ctx, { year: 0, otherB: 0, ageB: 40, ...profile }, 0, 0);
+    return b.getBenefits();
+  };
+  const kid = { age: 8, student: false, qualifyingChild: true };
+  const couple = { otherA: 30000, ageA: 40, dependents: [kid] };
+  // Ontario, one child, family income 30,000: 1,796.88 - 8% x (30,000 - 27,429) = 1,591.20. The sales tax credit: 3 x 386, under 37,071.
+  const on = await run('on', couple);
+  near(on.provChild, 1591.2, 'Ontario Child Benefit');
+  // With 12,000 of rent (2,400 of occupancy cost): 296 + 240 + 75 = 611 more.
+  near((await run('on', { ...couple, rentPaid: 12000 })).provCredit - on.provCredit, 611, 'Ontario energy and property tax credit');
+  near(on.provCredit, 1158, 'Ontario Sales Tax Credit');
+  // Alberta, one child, no wages, 30,000: 1,560 - 8.05% x (30,000 - 28,678) = 1,453.579.
+  near((await run('ab', couple)).provChild, 1453.579, 'Alberta Child and Family Benefit');
+  // Saskatchewan: 496 x 2 + 195, under 39,345.
+  near((await run('sk', couple)).provCredit, 1187, 'Saskatchewan Low-Income Tax Credit');
+  // A single person of 70 in Newfoundland and Labrador: 1,944 - 11.66% x (35,000 - 31,412) = 1,525.6392.
+  near((await run('nl', { singlePerson: true, otherA: 35000, ageA: 70, oasA: 9150 })).provSenior, 1525.6392, 'NL Seniors Benefit');
+  // The GIS of a single person with OAS and nothing else: 13,666.80 x 1.004.
+  near((await run('bc', { singlePerson: true, otherA: 9150, ageA: 70, oasA: 9150 })).gis, 13721.47, 'GIS');
+});
+
+it("estimated for 2027: the CPP survivor's pension", async () => {
+  const { w } = await setup();
+  const { survivorCppYearly } = await w.load('canada/core/income/cpp-oas.js');
+  const monthly = (age, late, own, year) =>
+    survivorCppYearly({ cppMonthlyA: late, cppMonthlyB: own, cppBenefitBasisA: 'at65', cppBenefitBasisB: 'at65', cppStartAgeA: 65, cppStartAgeB: 65 }, 'B', age, year) / 12;
+  // 244.60 + 37.5% x 1,000; the 2026 plan keeps 238.17.
+  near(monthly(50, 1000, 0, 2027), 619.6, 'under 65');
+  near(monthly(50, 1000, 0, 2026), 613.17, 'under 65, 2026');
+  // Their own 1,300 and the survivor's part together stop at 1,490.42 (1,300 + 600 - 240 = 1,660).
+  near(monthly(70, 1000, 1300, 2027), 1490.42, 'the largest basic pension');
 });

@@ -39,6 +39,9 @@
     // The Quebec Pension Plan's monthly maxima (Retraite Quebec, "Key data", read 2026-12-26): the retirement pension at 65, its base part, and
     // the surviving spouse's pension under 45 without and with children, from 45 to 64, and from 65.
     qpp: { retirement: 1507.65, baseMax: 1441.25, survivorYoung: 719.5, survivorParent: 1129.95, survivor45: 1173.58, survivor65: 881.48 },
+    // The CPP survivor's pension, a month (s. 58; income/cpp-oas.js). `flat`: the flat rate under 65 (ESDC "Maximum Benefit Amounts", January
+    // to March 2026). `baseMax`: the largest base pension, 25% of a twelfth of the average earnings ceiling of 2022 to 2026.
+    cpp: { flat: 238.17, baseMax: 1441.25 },
   };
   // load-time: a literal data table (uses the global Infinity); reads nothing else
   export const CA_2027 = {
@@ -70,6 +73,9 @@
     qcAmtExemption: 189465, // Finance Quebec, AUTEN_IncomeTax2027.pdf
     lifRate: 0.0392, // OSFI, the 2027 table
     qpp: { retirement: 1578.42, baseMax: 1490.42, survivorYoung: 759.33, survivorParent: 1180.86, survivor45: 1225.67, survivor65: 931.8 }, // Retraite Quebec
+    // ESTIMATED, not published on 2026-12-26 (ESDC, in January): 238.17 x 1.027, the CPP's increase of January 2027, and 25% x 71,540 / 12, the
+    // average earnings ceiling of 2023 to 2027 (the same number Retraite Quebec prints for the QPP).
+    cpp: { flat: 244.6, baseMax: 1490.42 },
   };
   // The set a plan starting in `taxYear` reads.
   export function figuresFor(taxYear) {

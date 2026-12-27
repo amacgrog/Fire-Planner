@@ -254,11 +254,11 @@ const CASES = [
   //   family:  132,000 - 15,300 - 10,600 - 10,600 = 95,500: 2,763.75 + 13,000 x 6.6% (858) = 3,621.75
   // O4 (7O): the Child Tax Credit for the child of 6 only (the child of 9 is too old): 1,000 less 7 steps x 20 for the 7,000 of AGI over 125,000 = 860: 3,621.75 - 860
   { code: 'vt', retiree: 2172.475, family: 2761.75, why: 'Social Security phase-out, pension exclusion; child credit 860' },
-  // WI (joint, 2025 amounts). 70% of gains; nobody is 67, so no retirement subtraction; standard deduction on the straight-line approximation 25,110 x (1 - (income - 35,600) / 131,200);
-  // exemptions 1,400 + 250 (one filer 65+) + 700 per child; 3.5% to 19,580, 4.4% to 67,300, 5.3% above.
-  //   retiree: 40,000 + 40,000 + 7,000 = 87,000; std 15,272.70; taxable 70,077.30: 685.30 + 2,099.68 + 2,777.30 x 5.3% (147.19) = 2,932.177
-  //   family:  130,000 + 1,400 = 131,400; std 6,775.11; taxable 121,824.89: 685.30 + 2,099.68 + 54,524.89 x 5.3% (2,889.82) = 5,674.80
-  { code: 'wi', retiree: 2932.177, family: 5674.7993, why: 'gains exclusion, sliding standard deduction (approximated)' },
+  // WI (joint, 2026 amounts, Form 1-ES). 70% of gains; nobody is 67, so no retirement subtraction; standard deduction 25,840 x (1 - (income - 29,040) / 130,650), the printed 19.778%;
+  // exemptions 1,400 + 250 (one filer 65+) + 700 per child; 3.5% to 20,150, 4.4% to 69,260, 5.3% above.
+  //   retiree: 40,000 + 40,000 + 7,000 = 87,000; std 14,376.65; taxable 70,973.35: 705.25 + 2,160.84 + 1,713.35 x 5.3% (90.81) = 2,956.897
+  //   family:  130,000 + 1,400 = 131,400; std 5,595.21; taxable 123,004.79: 705.25 + 2,160.84 + 53,744.79 x 5.3% (2,848.47) = 5,714.564
+  { code: 'wi', retiree: 2956.8974, family: 5714.5641, why: 'gains exclusion, sliding standard deduction' },
 
   // --- G6: NM DC ----------------------------------------------------------------------------------------------------------------------
   // NM (joint). Federal AGI 112,000 is under 150,000: the taxable Social Security 22,000 is exempt; gains deduction 2,500; standard deduction 32,200 + 1,650 (A is 66);
