@@ -7,13 +7,13 @@
 // rotateIntoBondLadder.
 // Converted from the US half of tests/bond_refill.js (Playwright, which ran one body against both planners; the
 // other half is tests/unit/canada/bond-refill.test.js). The old script executed 119 assert checks for this planner (page-error
-// check excluded); NEW_COUNT is the same. The case bodies are shared in tests/unit/helpers/bond-refill.js. Each it block
+// check excluded); NEW_COUNT has one more, the pensioner's small surplus. The case bodies are shared in tests/unit/helpers/bond-refill.js. Each it block
 // gets its own world and, for the US, the 2026 tax year.
 import { it, expect, afterAll } from 'vitest';
 import { makeCounter } from '../helpers/count.js';
 import { bondRefillCases } from '../helpers/bond-refill.js';
 
-const NEW_COUNT = 119;
+const NEW_COUNT = 120;
 const c = makeCounter();
 
 afterAll(({}, suite) => {

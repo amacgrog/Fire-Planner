@@ -37,6 +37,9 @@ export const testHooks = {
   // Bond reserve Step 4: the pre-Step 4 retire-now build (ctx.test.retireNowBuild): a 'build' plan retiring in year 0 ramps its
   // reserve over its first retired years again, as before the day-one purchase (the suites whose household was picked at it)
   testRetireNowBuild: false,
+  // First-time user fixes: the bucket strategy's old rule (ctx.test.workingYearBonds): a working year's surplus and refill buy
+  // retirement bonds outside the build window too (the comparison runs)
+  testWorkingYearBonds: false,
   // The replay check's counters: a replayed or forced pass (or a seeded phase's first pass) that did not repeat its source exactly,
   // and the passes checked per kind (the forced pass, the replays R2-R6, the seeds P1-P5, S1 and P4 of the site table).
   replayMismatch: 0,
@@ -83,4 +86,8 @@ export function assignIraPhaseoutOff(on) {
 // retired years, as before the day-one purchase.
 export function assignRetireNowBuild(on) {
   testHooks.testRetireNowBuild = on === true;
+}
+// Bonds bought in working years (testHooks.testWorkingYearBonds): the bucket strategy's rule before the first-time user fixes.
+export function assignWorkingYearBonds(on) {
+  testHooks.testWorkingYearBonds = on === true;
 }

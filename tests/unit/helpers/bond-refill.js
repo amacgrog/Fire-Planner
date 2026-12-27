@@ -222,17 +222,19 @@ export function bondRefillCases(isUS, c) {
 
     // Surplus years: the reserve is filled from surplus cash, limited only by the surplus and by the
     // bondYears target (bondYears x that year's expenses net of lump), NOT by the one-year cap.
-    // A high earner far from retirement has a large surplus: year 0 reaches the full 3-year target.
-    const earner = { ...base, ageA: 35, retireAgeA: 65, lifeExpectancyA: 90, incomeA: 1500000, taxable: 100000, traditional: 50000, roth: 20000, cash: 40000, spending: 60000, bondYears: 3 };
-    const wr = run(earner);
+    // Only a retired household's surplus buys (a working year's does not: bond-working-years.test.js): a retiree on a large pension
+    // reaches the full 3-year target in year 0. No stocks to move, so every bond is bought from the surplus.
+    const pensioner = { ...base, pensionYearlyA: 1500000, pensionStartAgeA: 61, taxable: 0, traditional: 0, roth: 0, cash: 40000, spending: 60000, bondYears: 3 };
+    const wr = run(pensioner);
     const target0 = 3 * (wr[0].expenses - wr[0].lump);
     near(wr[0].bonds, target0, `${name} surplus fills the whole 3-year target in year 0 (more than one year of expenses)`);
     check(wr[0].bonds > 2 * (wr[0].expenses - wr[0].lump), `${name} surplus refill is not held to one year of expenses`);
     for (let i = 1; i < 10; i++) check(wr[i].bonds <= 3 * (wr[i].expenses - wr[i].lump) + 1, `${name} surplus refill never exceeds the bondYears target (year ${i})`);
     // Limited by the surplus: a household with almost no surplus gets a partial reserve.
-    const thin = run({ ...earner, incomeA: 65000, spending: 62000 });
+    const thin = run({ ...pensioner, pensionYearlyA: 150000, spending: 62000 });
+    check(thin[0].bonds > 0, `${name} a small surplus buys some`);
     check(thin[0].bonds < 3 * (thin[0].expenses - thin[0].lump) - 1000, `${name} a small surplus cannot fill the target`);
-    const none = run({ ...earner, bondYears: 0 });
+    const none = run({ ...pensioner, bondYears: 0 });
     near(none[0].bonds, 0, `${name} bondYears 0 builds no reserve`);
 
     if (!isUS) return;

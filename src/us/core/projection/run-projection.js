@@ -2108,10 +2108,11 @@ import { US_OBJECTIVES, objectiveById } from '../optimizer/objectives.js';
         wd.taxableGainGross = ladderGain;
         // The bucket strategy only steers new surplus into the bond reserve in an up year; the standard mode does in every
         // year it holds the reserve.
-        // Step 4 (H17): under 'now' the bucket mode buys no bonds before retirement (nowGap), neither from a surplus nor by the
-        // withdrawal-year refill (its target 0 moves nothing); false at the defaults. Fractional-age PR 2: up to the first maintained
-        // year (at 10.5 the working year 10 after the build is in it; at a whole age the same years as year <= rotationEndYear).
-        const nowGap = buyNow && year < maintainFrom;
+        // nowGap: a year in which the bucket mode buys no retirement bonds, neither from a surplus nor by the withdrawal-year refill
+        // (its target 0 moves nothing). It is every year before retiredFrom, the first year in which nobody works (a partly worked
+        // last year counts as working); under 'now' (Step 4, H17) every year before the first maintained year. Only the build window
+        // buys before retirement. Test-only ctx.test.workingYearBonds: the rule before, the 'now' part alone.
+        const nowGap = (buyNow && year < maintainFrom) || (year < retiredFrom && ctx.test.workingYearBonds !== true);
         const surplusBondTarget = mode.bucketStrategy ? (!bucketDown && !nowGap ? bondTarget : null) : stdBondTarget;
         if (flow >= 0) {
           if (basisOn || iraAdd > 0 || (bdOn && bdA + bdB > 0))
