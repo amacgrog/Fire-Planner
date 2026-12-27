@@ -1,7 +1,8 @@
 // Runs every Playwright UI script at the repo root (`test_*.js`) against the built dist/, and fails if any fails.
-// Not part of `npm test`: CI runs it as its own step (`npm run test:ui`, which builds first). Every root script is
+// Not part of `npm test`: CI runs it in parallel shards, and `npm run test:ui` runs it whole (building first). Every root script is
 // picked up by its name, so a new `test_foo.js` is in CI as soon as it is committed.
-//   node tests/ui_scripts.js [--jobs N] [test_foo.js ...]
+//   node tests/ui_scripts.js [--jobs N] [--shard i/n] [test_foo.js ...]
+// `--shard i/n` runs one part of the scripts (tests/helpers/shard.js): CI runs the parts in parallel jobs. The longest start first.
 // Scripts run N at a time (default 2), each in its own Node process; a script in SERIAL asserts a wall-clock limit and runs
 // afterwards, one at a time, so a parallel neighbour cannot slow it. None does at present (test_optimizer_ui.js, the last, went
 // with the old optimizer in Batch 5 step 5).
@@ -18,6 +19,7 @@ const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { parseShard, shardOf } = require('./helpers/shard');
 
 const ROOT = path.resolve(__dirname, '..');
 const SERIAL = new Set();
@@ -39,25 +41,38 @@ function verdict({ code, signal, writes }) {
   return { ok: true, reason: '' };
 }
 
-module.exports = { verdict };
+// Seconds of the longest scripts on a CI runner (2026-12-27; every other script is under 35 s), to order the pool and balance its shards.
+const SECS = {
+  'test_phone_first_screen.js': 290, 'test_undo_history.js': 137, 'test_input_rail.js': 133, 'test_plan_optimizer.js': 115,
+  'test_plan_optimizer_deeper.js': 82, 'test_market_scenario.js': 72, 'test_card_columns.js': 69, 'test_phone_inputs.js': 67,
+  'test_dynamic_lists.js': 52, 'test_card_layout.js': 51, 'test_plan_optimizer_history.js': 48, 'test_bond_defaults_note.js': 39,
+  'test_chart_fullscreen.js': 33, 'test_history_bond_range.js': 32, 'test_market_scenario_mode.js': 31, 'test_guidance_answers.js': 30,
+  'test_wizard_accounts.js': 30, 'test_cash_flow_chart.js': 29, 'test_move_preview.js': 28,
+};
+const secsOf = (file) => SECS[file] || 13;
+const rootScripts = () => fs.readdirSync(ROOT).filter((f) => /^test_.*\.js$/.test(f)).sort();
+
+module.exports = { verdict, rootScripts, secsOf };
 
 if (require.main === module) {
   const WRITES_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'state-writes-'));
 
   const args = process.argv.slice(2);
-  let jobs = 2;
+  let jobs = 2, shard = null;
   const named = [];
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--jobs') jobs = Math.max(1, Number(args[++i]) || 1);
+    else if (args[i] === '--shard') shard = parseShard(args[++i]);
     else named.push(path.basename(args[i]));
   }
-  const all = fs.readdirSync(ROOT).filter((f) => /^test_.*\.js$/.test(f)).sort();
+  const all = rootScripts();
   const missing = named.filter((f) => !all.includes(f));
   if (missing.length) {
     console.error('ui_scripts: no such root script: ' + missing.join(', '));
     process.exit(1);
   }
-  const scripts = named.length ? named : all;
+  const picked = named.length ? named : all;
+  const scripts = (shard ? shardOf(picked, shard, secsOf) : [...picked]).sort((a, b) => secsOf(b) - secsOf(a));
   if (!scripts.length) {
     console.error('ui_scripts: no test_*.js scripts at the repo root');
     process.exit(1);

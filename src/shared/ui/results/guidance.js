@@ -51,10 +51,10 @@ import { storeContext } from '#country/core/seam-storeContext';
   // The features the wizard's goal step turned on, so turning the goal off there turns them off again.
   const turnedOnBySetup = new Set();
 
-  // The memo key: the tax year and the inputs, without the goals, the two dismissal lists, the list-row names and a fixed-term
+  // The memo key: the tax year and the inputs, without the goals, the two dismissal lists, the setup record, the list-row names and a fixed-term
   // loan's revolving keys (a chip, a dismissal or a rename keeps every figure). Also the key of the goal answers' job (guidance-answers.js).
   export function impactKey(s) {
-    const { guidanceGoals, dismissedEstimates, dismissedUnusualAssumptions, ...rest } = withoutInertListKeys(s);
+    const { guidanceGoals, dismissedEstimates, dismissedUnusualAssumptions, setupRecord, ...rest } = withoutInertListKeys(s);
     return storeContext({ withPlan: false }).taxYear + '|' + JSON.stringify(rest);
   }
 

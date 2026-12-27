@@ -6,6 +6,7 @@ import { wholeAge } from '../../../shared/core/inputs/clamps.js';
 import { repairNumbers } from '../../../shared/core/inputs/field-limits.js';
 import { prunePlanStartKeys, US_PLAN_START_KEYS } from '../../../shared/core/inputs/plan-start-keys.js';
 import { normalizeMarketScenario } from '../../../shared/core/inputs/market-scenario.js';
+import { normalizeSetupRecord, reopenUnread } from '../../../shared/core/inputs/setup-record.js';
 import { isValidStoredPlan, migrateStoredPlan } from '../../core/cliff-plan/plan-shape.js';
 import { defaults } from '../../core/inputs/defaults.js';
 import { bondKeysLacking, migrateSaveBondDefaults } from '../../core/inputs/bond-defaults-migration.js';
@@ -34,7 +35,8 @@ import { assignBondOfferPending } from './bond-defaults-flag.js';
       raw = migrateSaveBondDefaults(raw);
     }
     const s = { ...defaults, ...(raw || {}) };
-    repairNumbers(s, raw, defaults, opts?.problems);
+    const repaired = repairNumbers(s, raw, defaults, []);
+    opts?.problems?.push(...repaired);
     if (offer !== null) {
       const on = offer && getBondYears(s) > 0;
       if (opts.plan === 'load' || on) assignBondOfferPending(on);
@@ -154,5 +156,10 @@ import { assignBondOfferPending } from './bond-defaults-flag.js';
     const ms = normalizeMarketScenario(s.marketScenario);
     if (ms) s.marketScenario = ms;
     else delete s.marketScenario;
+    // The setup record (setup-record.js) is deleted when there is none, for the same reason: no key means a plan from before it.
+    const setupRecord = normalizeSetupRecord(s.setupRecord);
+    if (setupRecord) s.setupRecord = setupRecord;
+    else delete s.setupRecord;
+    reopenUnread(s, raw, repaired);
     return s;
   }

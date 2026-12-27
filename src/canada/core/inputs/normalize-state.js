@@ -11,6 +11,7 @@ import { normalizeBondFields } from '../../../shared/core/inputs/bond-fields.js'
 import { repairNumbers } from '../../../shared/core/inputs/field-limits.js';
 import { prunePlanStartKeys, CANADA_PLAN_START_KEYS } from '../../../shared/core/inputs/plan-start-keys.js';
 import { normalizeMarketScenario } from '../../../shared/core/inputs/market-scenario.js';
+import { normalizeSetupRecord, reopenUnread } from '../../../shared/core/inputs/setup-record.js';
 import { clampCppStartAges } from '../income/cpp-oas.js';
 import { isValidDrawPlan } from '../withdrawals/draw-plan.js';
 import { clampFedRateChangePct, fedRateYear } from '../../../shared/core/inputs/fed-rate-change.js';
@@ -37,7 +38,8 @@ import { wholeAge } from '../../../shared/core/inputs/clamps.js';
   export function normalizeState(raw, opts = {}) {
     const s = { ...defaults, ...(raw || {}) };
     splitPooledAccounts(s, raw, opts?.problems);
-    repairNumbers(s, raw, defaults, opts?.problems);
+    const repaired = repairNumbers(s, raw, defaults, []);
+    opts?.problems?.push(...repaired);
     // A stored plan from before the choice existed keeps its amounts as typed; the default ('at65') is for a new plan.
     if (raw && typeof raw === 'object') for (const key of ['cppBenefitBasisA', 'cppBenefitBasisB', 'oasBenefitBasisA', 'oasBenefitBasisB']) if (!(key in raw)) s[key] = 'atClaim';
     // The same for the withdrawal timing: 'mid' is for a new plan, and a save without the key was worked out at the year's end.
@@ -81,5 +83,10 @@ import { wholeAge } from '../../../shared/core/inputs/clamps.js';
     const ms = normalizeMarketScenario(s.marketScenario);
     if (ms) s.marketScenario = ms;
     else delete s.marketScenario;
+    // The setup record (setup-record.js) is deleted when there is none, for the same reason: no key means a plan from before it.
+    const setupRecord = normalizeSetupRecord(s.setupRecord);
+    if (setupRecord) s.setupRecord = setupRecord;
+    else delete s.setupRecord;
+    reopenUnread(s, raw, repaired);
     return s;
   }
