@@ -176,6 +176,10 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       if (seniors && se.phaseOut && se.phaseOut.perReturn === true) {
         // One amount for the return, the filers' amounts together, reduced once (Virginia).
         taxable -= Math.max(0, seniors * se.amount * fEx - se.phaseOut.rate * Math.max(0, agi - se.phaseOut.start[colKey] * fCt));
+      } else if (seniors && se.lessSocialSecurity === true) {
+        // Per person, less the filer's own Social Security subtraction (West Virginia).
+        if (sources.ages[0] >= se.age) taxable -= Math.max(0, se.amount * fEx - (sources.taxableSSA || 0));
+        if (sources.ages[1] >= se.age) taxable -= Math.max(0, se.amount * fEx - (sources.taxableSSB || 0));
       } else if (seniors) {
         let per = (typeof se.amount === 'number' ? se.amount : se.amount[colKey]) * fEx;
         if (se.phaseOut) {
@@ -391,7 +395,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       inhCap: ik === 'decedent' ? row.inherited.cap : 0,
       needsSsSplit: row.retirementExclusion.kind === 'perPerson' && row.retirementExclusion.reducedBy === 'socialSecuritySubtracted',
       // Whether the row reads the per-person inputs of the sources (pension, traditional draw, Social Security by partner).
-      needsPerPerson: !!row.base.taxedContributions || spouses !== null || row.retirementExclusion.kind === 'perPerson' || (typeof ss === 'object' && ss.kind === 'ageAgiTiered'),
+      needsPerPerson: !!row.base.taxedContributions || spouses !== null || row.retirementExclusion.kind === 'perPerson' || row.seniorExemption.lessSocialSecurity === true || (typeof ss === 'object' && ss.kind === 'ageAgiTiered'),
       exemptionPhaseOut: row.exemptionPhaseOut.kind === 'stepDown' ? row.exemptionPhaseOut : null,
       exemptionLinear: row.exemptionPhaseOut.kind === 'linear' ? row.exemptionPhaseOut : null,
       exemptionShare: row.exemptionPhaseOut.kind === 'share' ? row.exemptionPhaseOut.tables : null,
@@ -713,7 +717,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       }
       case 'ssCredit':
         // A credit of `rate` on the taxable Social Security benefits, reduced by `phase.rate` per dollar of AGI over `phase.start`.
-        return Math.max(0, cr.rate * Math.max(0, sources.taxableSS) - (cr.phase ? cr.phase.rate * Math.max(0, c.agi - cr.phase.start[colKey] * fCt) : 0));
+        return Math.max(0, cr.rate * Math.max(0, sources.taxableSS) - (cr.phase ? cr.phase.rate * Math.max(0, c.agi - cr.phase.start[colKey] * (cr.fixed ? 1 : fCt)) : 0));
       default:
         return 0;
     }

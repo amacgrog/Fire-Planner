@@ -205,10 +205,10 @@ it('state tax: hand-worked literals', async () => {
   // WI single $100k (2025 amounts): standard deduction on the straight-line approximation 13,560 x (1 - 80,930 / 133,930) = 5,366.10, exemption 700 -> 93,933.90:
   //   14,680 x 3.5% (513.80) + 35,800 x 4.4% (1,575.20) + 43,453.90 x 5.3% (2,303.06) = 4,392.06
   near(stateTax('wi', src({ wages: 100000 }), 'single'), 4392.06, 0.005, 'WI single $100k');
-  // WA capital-gains tax: nothing on wages; 7% above 278,000, 9.9% above 1M of taxable gain (ESSB 5813, 2025).
+  // WA capital-gains tax: nothing on wages; 7% above 290,000 (2026), 9.9% above 1M of taxable gain (ESSB 5813, 2025).
   near(stateTax('wa', src({ wages: 500000 }), 'single'), 0, 1e-9, 'WA wages untaxed');
-  near(stateTax('wa', src({ gains: 378000 }), 'single'), 7000, 0.005, 'WA gains 7%');
-  near(stateTax('wa', src({ gains: 1378000 }), 'single'), 79900, 0.005, 'WA gains 9.9% tier'); // 70,000 + 100,000 x 9.9%
+  near(stateTax('wa', src({ gains: 390000 }), 'single'), 7000, 0.005, 'WA gains 7%');
+  near(stateTax('wa', src({ gains: 1390000 }), 'single'), 79900, 0.005, 'WA gains 9.9% tier'); // 70,000 + 100,000 x 9.9%
   // CO 4.4% flat on federal taxable income: (100,000 - 16,100) x 4.4% = 3,691.60
   near(stateTax('co', src({ wages: 100000 }), 'single'), 3691.6, 0.005, 'CO flat 4.4%');
   // IL / PA do not tax pension or traditional withdrawals.
