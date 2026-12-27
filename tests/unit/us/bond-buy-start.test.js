@@ -32,8 +32,10 @@ const SHORT = { ...LATER, bondReturn: 0, inflation: 2 };
 const COUPLE = { ...LATER, singlePerson: false, ageB: 50, retireAgeB: 55, lifeExpectancyB: 90, incomeB: 100000, filingStatus: 'mfj' };
 
 // One run in a fresh world: the result (simulateHistoricalRaw from `hist`'s start year, else simulateRaw) and the year-end balances.
-async function run(patch, { hist } = {}) {
+// `workingYearBonds`: the test switch that turns off the rule against buying in any working year, so that only 'now''s own gate is left.
+async function run(patch, { hist, workingYearBonds = false } = {}) {
   const w = await world();
+  if (workingYearBonds) (await w.load('us/core/test-hooks.js')).assignWorkingYearBonds(true);
   w.setTaxYear(2026);
   const st = await w.setState();
   const e = await engine(w);
@@ -190,10 +192,11 @@ it("'now' at X = 0 is the reserve's length: 2 years (years 0-1), then grown", as
 });
 
 // ---- 4. The bucket mode under 'now': no bonds from a surplus or a refill before retirement (H17) ----
+// No working year buys outside the window under 'retire' either (bond-working-years.test.js), so 'now' runs with that rule off here.
 it("history from 1975, 'now' with X = 1: no surplus into bonds in a working year, the bonds only earn the year's bond return", async () => {
-  const before = await run(LATER, { hist: 1975 }), now = await run({ ...LATER, bondBuyStart: 'now', bondBuyYears: 1 }, { hist: 1975 });
-  // Today ('retire'): the bucket mode routes a working year's surplus into bonds in an up year.
-  c.expect(before.result.rows.slice(0, 8).some((r) => r.toBondReserve > 0)).toBe(true);
+  const before = await run(LATER, { hist: 1975 }), now = await run({ ...LATER, bondBuyStart: 'now', bondBuyYears: 1 }, { hist: 1975, workingYearBonds: true });
+  // 'retire' buys nothing before its window (years 8-9) either.
+  c.expect(before.result.rows.slice(0, 8).map((r) => r.bonds)).toStrictEqual(Array(8).fill(0));
   // 'now': none in any working year.
   c.expect(now.result.rows.slice(0, 10).map((r) => r.toBondReserve)).toStrictEqual(Array(10).fill(0));
   c.expect(now.trace.slice(0, 10).map((t) => t.bondTaxable)).toStrictEqual(Array(10).fill(0));
@@ -204,9 +207,9 @@ it("history from 1975, 'now' with X = 1: no surplus into bonds in a working year
 
 it("history from 1975, deficit working years (income 20,000), 'now' with X = 10: the withdrawal-year refill buys nothing before retirement", async () => {
   // Years 0 and 1 (1975, 1976) are up years that draw on savings (flowOwn below 0): without the gate the bucket refill would top the
-  // reserve up toward its whole target (up to a year of expenses a call), as it does under 'retire' (the contrast below).
+  // reserve up toward its whole target (up to a year of expenses a call).
   const hh = { ...LATER, incomeA: 20000 };
-  const now = await run({ ...hh, bondBuyStart: 'now', bondBuyYears: 10 }, { hist: 1975 }), before = await run(hh, { hist: 1975 });
+  const now = await run({ ...hh, bondBuyStart: 'now', bondBuyYears: 10 }, { hist: 1975, workingYearBonds: true }), before = await run(hh, { hist: 1975 });
   for (const y of [0, 1]) {
     c.expect(now.hist[y][1] > 0, `year ${y} is an up year`).toBe(true);
     c.expect(now.trace[y].flowOwn < 0, `year ${y} draws`).toBe(true);
@@ -217,9 +220,9 @@ it("history from 1975, deficit working years (income 20,000), 'now' with X = 10:
   c.expect(near(reserve(now.trace[0]), 12000)).toBe(true);
   c.expect(near(reserve(now.trace[1]), 24000)).toBe(true);
   c.expect([now.trace[0].bondTaxable, now.trace[1].bondTaxable]).toStrictEqual([0, 0]);
-  // 'retire' (no gate; its window is years 8-9, so no ramp yet): the refill buys in both years.
-  c.expect(reserve(before.trace[0]) > 12000).toBe(true);
-  c.expect(reserve(before.trace[1]) > reserve(before.trace[0]) * (1 + before.hist[1][3] / 100)).toBe(true);
+  // 'retire' buys nothing before its window (years 8-9) either: no refill in either year.
+  c.expect(reserve(before.trace[0])).toBe(0);
+  c.expect(reserve(before.trace[1])).toBe(0);
 });
 
 // ---- 5. A couple retiring years apart ----

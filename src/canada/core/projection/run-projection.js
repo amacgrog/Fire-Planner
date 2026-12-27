@@ -659,8 +659,12 @@ import { preStartTaxPaid, preStartAmount } from '../income/pre-start.js';
       wd.taxableGainGross = ladderGain;
       // The bucket strategy only steers new surplus into the bond reserve in an up year; the standard mode does in every
       // year it holds the reserve.
-      // Under 'now' the bucket mode buys no bonds before retirement (nowGap): neither from a surplus nor by the refill.
-      const nowGap = buyNow && year < maintainFrom;
+      // nowGap: a year in which the bucket mode buys no retirement bonds, neither from a surplus nor by the refill. It is every year
+      // before retiredFrom, the first year by which every partner has reached their retirement age (a partly worked last year counts as
+      // working; the age of a partner who dies before it is lowered to the death above, so the years after it wait for the survivor
+      // only); under 'now' every year before the first maintained year. Only the build window buys before retirement. Test-only
+      // ctx.test.workingYearBonds: the rule before, the 'now' part alone.
+      const nowGap = (buyNow && year < maintainFrom) || (year < retiredFrom && ctx.test.workingYearBonds !== true);
       const surplusBondTarget = mode.bucketStrategy ? (!bucketDown && !nowGap ? bondTarget : null) : stdBondTarget;
       if (flow >= 0) {
         routeSurplus(bal, {

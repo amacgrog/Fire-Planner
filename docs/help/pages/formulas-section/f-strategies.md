@@ -23,7 +23,7 @@ target = spending of the first years of retirement, added up for the years you c
 at most: your cap % × savings
 glide: target × (1 − years since retiring ÷ glide years)
 ```
-In a down year it pays your spending after cash does. In other years it is refilled by at most one year of spending.
+In a down year it pays your spending after cash does. In other years it is refilled by at most one year of spending. It is refilled only once everyone has retired. Before that, a plan that builds its reserve buys bonds in the years set for buying them, and one that buys from now tops them up in the last working year. A plan that retires within the year buys at once (in Canada, over its first years). A reserve held from the start buys none until everyone has retired.
 
 **Down year** means: stocks ended last year below their highest point so far, after inflation, by more than your percentage. With 0% it means a year in which stocks fall.
 

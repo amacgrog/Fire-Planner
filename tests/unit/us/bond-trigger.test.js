@@ -237,12 +237,12 @@ it('a down year within X draws stocks and refills; the first year after a fall o
 });
 
 it('the trim: the lifelong reserve is not trimmed in a triggered year, trimmed in the next untriggered one; the glide trims either way', async () => {
-  // A spending tier of $200,000 through 62 (year 2): the reserve is refilled to two years of those expenses in year 2 (-30%, read
+  // Retired from the start. A spending tier of $200,000 through 62 (year 2): the reserve is refilled to two years of those expenses in year 2 (-30%, read
   // at 0: up), then the expenses fall, so from year 3 the reserve holds about four years against a target of two. Year 3 (+50%)
   // reads 0.30: triggered at X 10. Its close, 1.1 × 1.1 × 0.7 × 1.5 = 1.2705, is a new peak, so year 4 reads 0.
   const tier = [{ name: 'Travel', amount: 200000, startAge: 60, endAge: 62, flat: false, followGrowth: true, growth: 0 }];
   const p = path([10, 10, -30, 50, 10]);
-  const run = (g, X) => hist({ ...HH, spendingTiers: tier, bondGlideYears: g, bondDrawdownPct: X }, p);
+  const run = (g, X) => hist({ ...HH, retireAgeA: 60, spendingTiers: tier, bondGlideYears: g, bondDrawdownPct: X }, p);
   const g0 = await run(0, 10);
   const e3 = g0.rows[3].expenses, e4 = g0.rows[4].expenses;
   c.expect(kind(g0, 3)).toBe('down');
@@ -254,28 +254,29 @@ it('the trim: the lifelong reserve is not trimmed in a triggered year, trimmed i
   // At X 0 year 3 (+50%) is up and trims.
   const g0off = await run(0, 0);
   c.expect(near(reserve(g0off.trace[3]), 2 * g0off.rows[3].expenses, e3)).toBe(true);
-  // Glide 5 (G0 = 2): the triggered year 3 trims to the glided target, 0.8 × 2 years, then spends from it.
+  // Glide 5 (from year 0): the triggered year 3 trims to the glided target, (1 - 3 / 5) × 2 years, then spends from it.
   const g5 = await run(5, 10);
   c.expect(kind(g5, 3)).toBe('down');
   c.expect(g5.rows[3].cashWithdrawn).toBe(30000);
-  c.expect(near(reserve(g5.trace[3]) + withdrawn(g5.rows[3]), 0.8 * 2 * g5.rows[3].expenses, e3)).toBe(true);
+  c.expect(near(reserve(g5.trace[3]) + withdrawn(g5.rows[3]), 0.4 * 2 * g5.rows[3].expenses, e3)).toBe(true);
 });
 
 it('the surplus: nothing is routed into the reserve while triggered; the bridge still takes it (decision M)', async () => {
-  // Working to 65 on $300,000: every year has a surplus. -30, +20, +15, +10: year 0 is the lag (up at X 10), years 1 and 2 read
+  // Retired on a $150,000 pension: every year has a surplus. All the savings are in the brokerage account, where a plan retiring now
+  // buys no bonds, so the reserve starts empty and only the surplus fills it. -30, +20, +15, +10: year 0 is the lag (up at X 10), years 1 and 2 read
   // 0.30 and 0.16 (triggered at X 10), year 3 reads 1 - 0.966 = 0.034.
   const p = path([-30, 20, 15, 10]);
-  const work = { ...HH, retireAgeA: 65, incomeA: 300000, bridgeBondYears: 0 };
-  const on = await hist({ ...work, bondDrawdownPct: 10 }, p), off = await hist({ ...work, bondDrawdownPct: 0 }, p);
+  const pension = { ...HH, retireAgeA: 60, pensionYearlyA: 150000, pensionStartAgeA: 60, taxable: 1500000, traditional: 0, roth: 0, bridgeBondYears: 0 };
+  const on = await hist({ ...pension, bondDrawdownPct: 10 }, p), off = await hist({ ...pension, bondDrawdownPct: 0 }, p);
   c.expect(on.rows[0].toBondReserve > 0).toBe(true);
   for (const y of [1, 2]) {
     c.expect(on.rows[y].toBondReserve, 'year ' + y).toBe(0);
     c.expect(on.rows[y].reinvested > 0, 'year ' + y).toBe(true);
     c.expect(reserve(on.trace[y]), 'year ' + y).toBe(reserve(on.trace[y - 1]));
   }
-  // Not vacuous: the reserve was below the year's target (X 0's year 1, +20%, routes into it; X 10 routes again from year 3).
+  // Not vacuous: the reserve was below the year's target (X 0 routes into it in years 1 and 2, both up; X 10 routes again from year 3).
   c.expect(off.rows[1].toBondReserve > 0).toBe(true);
-  c.expect(reserve(off.trace[1]) > reserve(on.trace[1])).toBe(true);
+  c.expect(reserve(off.trace[2]) > reserve(on.trace[2])).toBe(true);
   c.expect(on.rows[3].toBondReserve > 0).toBe(true);
   // At X 0 the -30 year routes nothing.
   c.expect(off.rows[0].toBondReserve).toBe(0);
