@@ -75,10 +75,10 @@ keep separate data; use scenario export and import to move a plan between copies
 - Canada (V153): the bond reserve takes the US planner's settings, each off or as before by default, so an earlier plan's results do not move: sized on full expenses or on expenses less CPP, OAS and pensions; capped at a share of your savings once you are retired and the reserve is complete; moved to stocks over a number of years; spent first only when stocks are a chosen percentage below their peak; split between the RRSP and the TFSA; bought before retirement or from now; and a slider per kind of account for the bonds you already own. A plan that retires this year still builds its reserve over its first retired years, and there is no bridge reserve: an RRSP has no early-withdrawal penalty.
 - Canada (V154): choose whether the RRSP or the non-registered account pays first, and an income where RRSP draws stop (the basic personal amount, where the age amount shrinks, where OAS recovery starts, or a bracket's top). A Plan optimizer card searches, age by age, for the order, the line and the RRSP meltdown that leave the most after-tax estate, or that do best over every historical start year; Apply stores the plan and Undo takes it back. The default order is unchanged. A fix with it: where a benefit starts or stops in a step, a withdrawal could raise more than the year needed and the rest was lost; it is now kept as cash.
 - Canada (V155): a card compares every CPP start age (60 to 70) with every OAS start age (65 to 70) for each partner, shows what each pair leaves after tax, and applies the best with one press. It needs the amounts entered at 65, which is now how a new plan starts; a saved plan keeps its amounts as typed. Two what-ifs, off by default: cut CPP and OAS by a percentage from a year on, and raise or lower every federal tax rate from a year on. Income tax and payroll contributions are checked against the worked examples in the CRA's 2026 payroll guides for Ontario, Alberta and Nova Scotia (yearly tax within 50 cents, the guides' own rounding); the check added Alberta's supplemental tax credit, which lowers tax for a household there with large credits (long-term care, for example). After a death, the deceased's CPP entered at 65 now counts as entered, instead of being raised or lowered for the start age the deceased had chosen.
-- Canada (V156): after a death, the survivor gets their own CPP plus the CPP survivor's pension by the CPP Act's own formula (60% of the late partner's amount at 65, or a flat amount plus 37.5% before the survivor is 65, less an offset for their own pension, up to the CPP maximum). It replaces keeping the larger of the two pensions, so a plan with a death modeled gets new results. Quebec uses the same rule for now.
+- Canada (V156): after a death, the survivor gets their own CPP plus the CPP survivor's pension by the CPP Act's own formula (60% of the late partner's amount at 65, or a flat amount plus 37.5% before the survivor is 65, less an offset for their own pension, up to the CPP maximum). It replaces keeping the larger of the two pensions, so a plan with a death modeled gets new results. From V164 the QPP has its own flat amounts and maximums.
 - Canada (V157): a single person who is already widowed can enter their late spouse's CPP at 65 and gets the CPP survivor's pension from the start of the plan, counted by the start-age card, and the Allowance for the Survivor from 60 to 64 when their income is low enough.
 - Canada (V161): a spousal RRSP (a share of one partner's contributions paid into the other's account, with the three-year rule on early withdrawals) and an RESP for each child: yearly contributions, the 20% federal grant with its catch-up and limits, and four years of payments during the studies.
-- Canada (V159): locked-in accounts (LIRA and LIF) for each partner: nothing before the start age, then between the RRIF minimum and the federal yearly maximum, with up to half unlocked once from 55. The provinces' own limits still use the federal rule. The timeline table and the CSV show the locked-in part.
+- Canada (V159): locked-in accounts (LIRA and LIF) for each partner: nothing before the start age, then between the RRIF minimum and the yearly maximum of the pension law you pick, with the share that law lets you unlock once (V164: each province's own limits). The timeline table and the CSV show the locked-in part.
 - A pension that pays a survivor (US V307 / Canada V157): under Survivor planning, the share of each partner's pension that goes on to the other after a modeled death (0, the default, stops it).
 - Canada (V158): fixes from a review of V151 to V156. The home buyers' amount goes to the partner with the higher income once the year's withdrawals are counted, so a couple with unequal RRSPs no longer loses it. With a yearly plan applied, the Meltdown optimizer and the RRSP question say that the plan already sets the meltdown. In a part first year whose benefits change after the withdrawals, the cash-flow chart and the bond reserve add up. A couple whose RRSP meltdowns end at the same income claims for a child on one return all year. The report and summaries describe the draw order as it is used, and out-of-range numbers are corrected in the box.
 - US: the retirement bond reserve can be sized on expenses less Social Security and pensions ("Size the bonds on": each reserve year is that year's spending less the benefits the plan pays, never below 0; a survivor's benefit after a death) and capped at a share of your investable savings from retirement on ("Cap the bonds at", 0-50%, excess to stocks with no tax). Net sizing is off by default (the reserve is sized on full expenses; the cap starts at 20% in a new plan; 0 sets no cap), the readout says when the reserve is capped or not needed at retirement, the printed report lists them when set, and under net sizing the "When to claim Social Security" card notes that each claiming age is run with its own net reserve.
@@ -234,7 +234,7 @@ keep separate data; use scenario export and import to move a plan between copies
 - Help (US V303 / Canada V147): one offline file, `Help.html`, beside the planners, opened from the top bar, from each input
   section and from the landing page. It explains every feature and input, has a page for each strategy with the planner's own example, a
   glossary, every formula with worked examples (Canada's own section since V162: the RRSP meltdown, pension splitting, CPP and OAS
-  start ages, the draw order, locked-in money, and its tax, benefit and account formulas), the sources, what has been checked and what has not. It has a search and works on
+  start ages, the draw order, locked-in money, and its tax, benefit and account formulas), the sources, the document, page and date behind every yearly amount (since US V310 / Canada V164), what has been checked and what has not. It has a search and works on
   a phone.
 - In-page MCP tools (`read_fire_projection`, `update_fire_assumptions`) for reading and changing the projection
   programmatically.
@@ -242,7 +242,7 @@ keep separate data; use scenario export and import to move a plan between copies
 ## US planner
 
 **Taxes**
-- For high incomes (US): the alternative minimum tax and the 2026 limit on itemized deductions in the top bracket.
+- For high incomes (US): the alternative minimum tax and the limit on itemized deductions in the top bracket.
 - Federal brackets for every filing status (joint, single, head of household, surviving spouse), with an optional
   "marry later" age.
 - A federal income-tax rate what-if: every bracket rate scaled by a percent (-50% to +50%) from a calendar year on, the
@@ -328,8 +328,8 @@ keep separate data; use scenario export and import to move a plan between copies
   while working) is the first group under Spending, open from the start.
 - Medical care costs the household pays itself (deductibles, co-pays, dental, vision, medicines), kept apart from household spending, with an
   optional list of changes by age (from an age to an age, another yearly figure).
-- A health savings account (HSA) per partner: balance, own and employer contributions held to the 2026 limits ($4,400 self-only, $8,750
-  family, $1,000 more from 55), free of income and payroll tax when made from pay, and ended at Medicare or when the main job stops. It pays
+- A health savings account (HSA) per partner: balance, own and employer contributions held to the year's limits (2027: $4,500 self-only, $9,000
+  family; $1,000 more from 55), free of income and payroll tax when made from pay, and ended at Medicare or when the main job stops. It pays
   medical care, long-term care and, once its owner is 65, the standard Part B premium before any other account does, tax-free, as costs come up or
   only once retired. California and New Jersey tax the contributions and dividends. It pays health costs only.
 - Medicare premiums and IRMAA surcharges, both rising with prices and medical costs, with the two-year income lookback.
@@ -384,8 +384,8 @@ keep separate data; use scenario export and import to move a plan between copies
   credits, the Ontario Health Premium and Quebec's abatement and health contributions.
 - RRSP and TFSA balances per partner, each taxed on its owner's return, with RRIF minimums from the owner's 71; an FHSA; CPP or QPP and EI while working.
 - RRSP and TFSA contribution room: the room you have now, unused room carried forward, and an optional catch-up amount a year. An employer match uses the same RRSP room.
-- Self-employment income (both halves of CPP or QPP, no EI), and the alternative minimum tax on a large gain, with its seven-year carryover.
-- CPP (start 60–70) and OAS (start 65–70), with the OAS recovery tax. Each amount is entered as paid at the start age, or as the
+- Self-employment income (both halves of CPP or QPP, no EI), and the alternative minimum tax on a large gain, with its seven-year carryover; Quebec's own minimum tax (V164).
+- CPP (start 60–70), or QPP in Quebec (start 60–72, with its own start-age and survivor rules, V164), and OAS (start 65–70), with the OAS recovery tax. Each amount is entered as paid at the start age, or as the
   amount at 65, which the planner moves to the start age (V151).
 - Income streams by owner and kind (employment, or not from work), one-time income by tax treatment (tax-free, pay, ordinary income
   or a capital gain), income changes with EI benefits, and other assets such as a cottage (V151).

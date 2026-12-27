@@ -11039,25 +11039,15 @@ Sources, all read 2026-12-23:
   credit (a bulletin gives 1,700; the owner's rule is the latest form). Dividend credit rates and probate fees were not re-read.
 - British Columbia does not index from 2027 to 2030; the planner still indexes it after the first year.
 
-**Owner decision (2026-12-23): no pull request for the 2027 work until the secondary figures are checked on the official pages** in the owner's own
-browser: ssa.gov (earnings test), revenue.ky.gov, tax.colorado.gov, tax.ri.gov, maine.gov, michigan.gov and revenuquebec.ca.
+**Checked on the official pages, 2026-12-26** (the owner's Chrome was connected; the owner's rule was no pull request before this). The document, page
+and date behind every yearly amount are in `docs/help/figure-sources.js`, shown on the help page "Where each figure comes from"; the year tables, the
+state rows and the province rows carry the same in their comments and notes. What is said above as secondary or derived was the state on 2026-12-23.
 
-**To verify in the owner's browser** (the owner will say when Chrome can be connected; screenshots or saved PDFs also work). Fix the row, its
-note and its hand-computed test if a page differs, then mark the item primary with the date read.
-
-| Site | Figure in the code now | Where |
-|---|---|---|
-| ssa.gov | 2027 earnings test 25,560, and 67,920 in the year of full retirement age | `US_2027`, `src/us/core/tax/year-tables.js` |
-| revenue.ky.gov | 2027 standard deduction 3,470; rate 3.5% | `ky`, `src/us/core/tax/state-rules.js` |
-| tax.colorado.gov | From 2027 (Amendment 87): 3.7% to 25,000, 4.2% to 100,000, 4.4% to 500,000, 7.4% to 750,000, 7.9% to 1,000,000, 8.4% above; same for joint; not indexed | `co` |
-| tax.ri.gov | Brackets 84,700 / 192,550; deduction 11,550 / 23,150, head of household 17,350 (derived); exemption 5,400; surtax over 1,000,000 of 1% (2027), 2% (2028), 3% (2029 on); no age test for Social Security; income limits 110,500 / 138,100 (reported for 2026, the 2027 ones not found) | `ri` |
-| maine.gov | Brackets 28,250 / 66,850 single, 56,550 (derived) / 133,750 joint, 42,350 (derived) / 100,300 head of household; the federal standard deduction from 2027; exemption 5,450 | `me` |
-| michigan.gov | 2026 retirement limit 67,610 / 135,220 (derived), and whether the joint limit is one per couple (the row applies it to each spouse) | `mi` |
-| revenuquebec.ca | 2027 drug insurance premium maximum (still 2026's 777.48) and its exemptions | `qc` in `PROVINCE_CHANGES_2027`, `src/canada/core/tax/province-rules.js` |
-
-**29 more pages for the same browser session** (added 2026-12-25): the table "Pages for the owner to open" in
-`docs/validation/2026-12-25-audit-fixes.md`, on the branch `claude/audit-fixes`. Those are 2026 rules in 24 states and DC, not 2027 figures; Kentucky,
-Maine and Michigan are in both lists, with different pages.
+- The seven sites of the owner's list were read and so were the 2026 rules of 24 states and DC (the list in `docs/validation/2026-12-25-audit-fixes.md`).
+  Corrected from them: Maine, Washington, West Virginia, Utah, Arizona and Maryland (commit 9c7e6ef4).
+- Canada: the rows of `docs/canada-figures-to-check.md` were read and corrected (the pension laws' LIF limits, the QPP's start ages and survivor's pension,
+  Quebec's own minimum tax, British Columbia's pause in indexing, the 2027 amounts of the benefits). Rows 1, 9, 14, 15 and 20 are left there.
+- Still not read on the page that sets it: the 2025 poverty lines of Alaska and Hawaii (used for 2026 coverage; taken from another program's code), some state amounts (each state's notes say which).
 
 **Merging with `claude/audit-fixes`** (US V296 / Canada V142 there): the two branches conflict in the US tax and health modules, `state-rules.js`, both
 badges, several tests and the generated files. Join the Maine, Missouri and Rhode Island rows by hand (Rhode Island's 2027 variants too), and regenerate
