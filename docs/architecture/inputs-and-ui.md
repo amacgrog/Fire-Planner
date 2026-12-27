@@ -294,7 +294,7 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   Canada V143): `onHome` in `planVerdict` and `historySetsWord`, a one-run Tight in `projectionWordSteps`. The moves' spending cut is then at least
   `-roomWithoutHome` (`cutSpendingDelta`; `movesSteps` measures it when the card's seed does not carry it), and the moves head and the survivor
   answer say the home pays.
-  The status bar (`plan-status-bar.js`, `paintPlanStatusBar(text)`) shows the verdict: `Comfortable · +$12.3K/yr room · 94% historical` (`runs out at <age>`, `no room to spare` or the guardrail cut instead of the room; the historical clause is left out under a market scenario). Every render calls `refreshPlanStatusBar()`, which queues the backtest and repaints the bar from `lastVerdict`. `verdictHistRate` is never reset after its first arrival, so the word does not flicker; `#planVerdictHist` carries `.stale` until the next one lands, and on arrival the word is re-decided (the only way history makes it Tight). **When history alone sets the word**
+  The status bar (`plan-status-bar.js`, `paintPlanStatusBar(text)`) shows the verdict: `Comfortable · +$12.3K/yr room · 94% historical` (`runs out at <age>`, `no room to spare` or the guardrail cut instead of the room; the historical clause is left out under a market scenario, and for a Short plan with a history rate of 80% or more, below). Every render calls `refreshPlanStatusBar()`, which queues the backtest and repaints the bar from `lastVerdict`. `verdictHistRate` is never reset after its first arrival, so the word does not flicker; `#planVerdictHist` carries `.stale` until the next one lands, and on arrival the word is re-decided (the only way history makes it Tight). **When history alone sets the word**
   (feedback B4, US V184 / Canada V88; `historySetsWord` in `spending-room.js`: the plan lasts, the margin reads Comfortable, no
   scenario, the rate landed and under 80%), `lastVerdict.byHistory` is true: the sentence adds "in an average market" after the
   end age and a bold `.verdict-hist-reason` span, "But [even with guardrails] it runs out in 13 of the 41 historical starting
@@ -331,6 +331,24 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   A's run-out age beside the other partner's end age. The `#dashHistSuccess` tile
   is green at 100%, amber (`warning`) from 80% and red only under 80%, the verdict word's history line (owner, 2026-11-16;
   `VERDICT_RULES` unchanged, Monte Carlo stays out of the word). `lastVerdict.retiring` holds the "Retiring at ..." text so a repaint never reads the live ages. Between a light render and the deferred pass the bar keeps the previous verdict's text, undimmed (accepted, at most ~250 ms).
+  **Sentences that agree with each other** (first-time user fixes W1-W4). `historyLine` (`history-text.js`) gives the history line's text and link:
+  "Held up in all 41 past starting years (1928–1968) · see them on the chart" when none failed, else the percent and "see the bad ones". When a
+  Short plan held up in 80% or more (`shortButHeldUp`, the one condition), the line adds "These runs use what markets actually returned, not the
+  7% you entered." (`lastVerdict.returnRate`) and the status bar leaves its rate out. `lastVerdict.whileWorking` (`stillWorkingAt`: the run's row
+  at the first run-out age, savings or money, has `working`) adds "That is while you are still working: what comes in doesn't cover what goes
+  out." right after the sentence that says when the savings run out. The nest-egg tiles say "You have 15% of it today".
+  **Contributions paid for by withdrawals** (W6; `contributionDraws(rows, inputs)`, `core/analysis/contribution-draws.js`): the line
+  `#planVerdictContrib` under the history line, "From age 36 to 59 you pay into retirement accounts and draw on them in the same year, because
+  pay doesn't cover both. Early-withdrawal penalties in those years come to about $42K. Try lower contributions." (the penalty over $500 in
+  today's dollars, US only). The last two sentences come together or not at all (owner, 2026-12-27): without a penalty, so always in Canada,
+  lower contributions often leave less. `renderPlanVerdict` passes only the rows up to and including the first run-out age, savings or money (the age
+  `whileWorking` reads), so its last age and its penalties never go past the age the sentence names; no such year before it, no line.
+  It is painted from `lastVerdict.contributions` (`{ from, to, penalty }` or null), for saved plans too, and hidden under
+  a market scenario. A year counts when nobody has retired (the row's age is below the whole part of each retirement age; from a modeled
+  death on only the survivor is asked, and `inputs` keeps the dead partner's age), over $1 goes into retirement accounts (an FHSA is not one) and over $1 is
+  drawn from traditional or Roth money. `rmd` (RMDs, 72(t), RRIF and LIF minimums) and `inheritedDraw`, both inside `traditionalWithdrawn`, are
+  forced and come off first; an inherited account drawn as the last resort counts. A year with a one-time expense (Canada's RESP
+  contributions, inside `lumpExpense`, are not one), another asset bought, the rent-then-buy purchase or a death does not count.
   The spending gauge (`#planVerdictGauge`, built in `paintVerdictGauge`) hangs off the room figure `.verdict-room`: hover or focus shows it, a click pins it (`gaugePinned`, module-level, toggled only while a gauge exists); the delegated listeners are in `wirePlanVerdict`. It is absent, and the pin and hover reset, with guardrails, the unfixable case, a room at the search cap, no room to spend, or any spending tier (`lastVerdict.tiers`: a tier replaces the base spending the marker shows). A runs-out plan with a cut that fixes it has one too: its cut figure is `.verdict-room`, the axis runs to 1.15 times the larger of the most and today's spending, and the marker sits in the red. When the run-out age is the plan's end age the sentence says it "runs out during the plan's last year" (the plan runs through that age).
 - **Deferred rendering** (`src/shared/ui/results/render-scheduler.js`, responsiveness PR B). A typed field's `input` event
   (number fields in `field-listeners.js`, list-row boxes in `dynamic-list-editing.js`, the safe-withdrawal-rate box in
@@ -398,9 +416,18 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   to fit (`lastChart.p.r`, no longer 18 in these two views), kept 16 px apart by `spreadLabels`.
 - **The retirement markers** (`drawRetirementMarkers`, `src/shared/ui/charts/retirement-markers.js`): the one drawing both
   `renderChart` (projection, historical) and `renderMonteCarloChart` call. `placeMarkerLabels` (`core/format/chart-labels.js`) puts
-  each label beside its own line, off the other line and label where there is room (the earlier partner's to the left when the
-  lines are close), on a second row where there is not, over a card-colored box; partners who retire at the same moment get one
-  "Both retire". `__test_chartMarks()` returns the markers, line-end labels and dashes last drawn.
+  each label beside its own line, off the other lines and labels where there is room (the earlier partner's to the left when the
+  lines are close), on a further row where there is not (two rows for two marks, three for three), over a card-colored box;
+  partners who retire at the same moment get one "Both retire". `__test_chartMarks()` returns the markers, line-end labels and
+  dashes last drawn.
+- **"Savings run out"** (W5): a third marker, amber, at the first year the home pays after the savings, so a line held up by home
+  equity is not read as money left. `renderChart` takes it from `opts.plan`, the plan's own run that the tile and the verdict read,
+  through `investmentsEnd` (`byHome`, the "Investments last through" tile's rule; no second copy), so it shows on the Projection
+  views only: ±1 yr, ±3 yr and CAGR. There the highlighted line is a run at the return rounded to a tenth of a percent, whose
+  savings can end a year away: the mark keeps the plan's age. Historical passes no `plan`; Monte Carlo passes no `runOut`. A plan
+  that runs short with no home to draw on has no marker (its line falls to zero). In Canada, with money still locked in then, it
+  reads "Available savings run out" (`investmentsEnd`'s `mark`, on the condition of the tile's heading). When it falls on a
+  retirement age the lines coincide, and the amber one's dashes fall in the other's gaps (`lineDashOffset`), so both show.
 - **The chart card on the phone** (820 px and under; phone first-screen A7; `src/shared/ui/charts/chart-toolbar.js`, the phone
   block at the end of `styles.css`). `chartToolbarCollapsed` (folds `#chartToolbar`'s rows and `#chartXAxisRow`) has two buttons:
   the chevron `#chartToolbarToggleBtn`, shown in the expanded view at every width (no longer at 520 px and under outside it), and
@@ -735,7 +762,7 @@ or more shows one row.
 wrapping) while its own text is `font-size:0`, so its
 `textContent` and accessible name stay the full name (an open tile keeps the short name: the full one is the detail's heading,
 and a full kicker would wrap and grow the row; it also keeps its closed height as an inline `min-height`, set at open and
-removed at close, since its funded line moves out); under the figure only "N% funded" (`#fireNumberFunded`, the first span of `#fireNumberSub`; the rest, " · liquid assets only", is
+removed at close, since its funded line moves out); under the figure only "You have N% of it today", which wraps to two or three lines (`#fireNumberFunded`, the first span of `#fireNumberSub`; the rest, " · liquid assets only", is
 `.metric-rest`; `nest-egg-tiles.js` writes the span, so the sub line's `textContent` is unchanged); the other smalls and the
 rate box are not displayed, and a small "▾" (`::after`) says a tile opens. Each kicker is a `phoneToggle` (Enter / Space). A tap
 anywhere on a tile (a delegated click on `.metrics-primary`, phone only) runs `setTileOpen`: it builds `#metricDetail` (no
@@ -878,7 +905,7 @@ closed `<details>`, calls `placeCards()` (synchronously) and scrolls to the card
 that check comes first, so such a link changes nothing, the phone's screen included.
 `.result-card` and `.tool-shelf` have the main chart's `scroll-margin-top`, so the card lands below the top bar and the status
 bar. Its three callers are the goal answers' `card:` links (`guidance-answers.js`), the disclaimer link (`disclaimer-link.js`,
-`flash: false`, then the limitations callout flashes) and the verdict's "see the bad ones" (`plan-verdict.js`, after
+`flash: false`, then the limitations callout flashes) and the history line's link in the verdict (`plan-verdict.js`, after
 `setChartView('hist')`). A new link to a card calls it, never its own `open = true` and scroll.
 
 Nothing here touches `state`, the undo history, the autosave or an export. Test hooks: `__test_cardLayout()` (`ids`, `placed`
@@ -1683,6 +1710,12 @@ it is never taken for the green "later" line. Text is 4.5:1 or more on its card,
 - Colours are the variables at the top of `styles.css`, light and dark. `--btn` / `--btn-fg` are for solid buttons and chosen options,
   `--blue` (a teal; the name is old) for links, `--plan` for the plan's line, `--green` / `--amber` / `--red` only for a result's status. A canvas reads the matching
   functions in `src/shared/ui/charts/chart-colors.js`; change both together.
+- Links and native controls: the base rule `a{color:var(--blue)}` colours a link nothing else colours (the browser's blue is 1.8:1 on
+  the dark card); it is an element rule, so any class wins. Each `:root` block sets `color-scheme`, which gives unticked checkboxes,
+  open select lists and scrollbars the theme's look. The help takes both `:root` blocks from this stylesheet, so its controls follow too.
+  `@media print` sets it back to light, so the planners' report prints on white from dark mode (its `th` is black
+  and not sticky for the same reason). The report's chart is a picture of the canvas, so from dark mode it has the dark theme's pale lines.
+  `test_result_cards.js` (12) measures the links and the report's headings.
 - Type: Besley for the name, card headings and the headline figures, Libre Franklin for the rest. The files are in
   `src/shared/styles/fonts/` and `scripts/build.js` inlines them (`inlineFonts`), so the built file still loads nothing. A canvas drawn
   before they decode has the fallback font: `wireWebFonts` (`src/shared/ui/layout/web-fonts.js`) renders once more when they are ready.

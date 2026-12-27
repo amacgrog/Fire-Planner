@@ -135,7 +135,7 @@ function controls(page) {
   return out;
 }
 
-// Every word the planners can show: the pages, the lists, and the text inside the UI's own code. `has(label)` compares letters and
+// Every word the planners can show: the pages, the lists, and the text inside the UI's own code and the shared text helpers. `has(label)` compares letters and
 // digits only as printed (quotes straightened, icons and extra spaces ignored).
 function wording(root, pages, dyns) {
   const plain = (t) => t.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/<\/?[a-z][^<>]*>/g, ' ').replace(/[^\p{L}\p{N}\p{P}$%+<>=|±]+/gu, ' ').trim();
@@ -153,7 +153,7 @@ function wording(root, pages, dyns) {
     for (const f of d.fields) parts.push('|', typeof f.label === 'string' ? f.label : '', '|', ...(Array.isArray(f.options) ? f.options.flatMap((o) => [o[1], '|']) : []));
   }
   const files = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(path.join(dir, e.name)) : e.name.endsWith('.js') ? [path.join(dir, e.name)] : []));
-  for (const d of ['us/ui', 'shared/ui', 'canada/ui', 'us/core/inputs', 'shared/core/inputs']) for (const f of files(path.join(root, 'src', d))) parts.push(fs.readFileSync(f, 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+  for (const d of ['us/ui', 'shared/ui', 'canada/ui', 'us/core/inputs', 'shared/core/inputs', 'shared/core/format']) for (const f of files(path.join(root, 'src', d))) parts.push(fs.readFileSync(f, 'utf8').replace(/^\s*\/\/.*$/gm, ''));
   const all = plain([...parts, '|', ...tips].join(' ')).toLowerCase();
   return { has: (label) => all.includes(plain(label).toLowerCase()) };
 }

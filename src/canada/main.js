@@ -89,7 +89,7 @@ import { wireResetButton } from '../shared/ui/plans/reset-plan.js';
   wireFieldListeners();
   wireHousingButtons();
   wireBondStartButtons();
-  wireBondBuyButtons({ group: 'Bond reserve size', from: 'after you retire and the reserve is complete,', capFrom: 'once you are retired and the reserve is complete' });
+  wireBondBuyButtons({ group: 'Bond reserve size', from: 'once everyone has retired and the reserve is complete,', capFrom: 'once everyone has retired and the reserve is complete' });
   wireWithdrawalTimingButtons();
   wireExportButtons();
   wireFieldSearch();

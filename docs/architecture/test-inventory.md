@@ -574,7 +574,10 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   types route each partner's 401(k) and IRA dollars on their own, a stream IRA follows its owner's type, and the Solo 401(k) / Solo IRA
   dollars follow each owner's type (hand-computed). `test_contribution_types.js` (Playwright, `npm run test:ui`) — the A/B type buttons:
   a click writes only that partner's key and changes the tax (B has no workplace plan there, so B's traditional IRA is deductible:
-  a fully phased-out one would tax like a Roth), the buttons hide for a single person.
+  a fully phased-out one would tax like a Roth), the buttons hide for a single person. Then the line under the verdict for contributions paid for
+  by withdrawals (first-time user fixes, W6, both planners), on invented early retirees at 390 px: the whole text with and without the penalty
+  sentence, on Partner B's ages for a couple, collapsed with the verdict, hidden at lower contributions, with a $60,000 expense at 40 and under a market scenario;
+  when the money or the savings run out at work, the line's last age and penalties stop there, at the age the sentence, the tile and the mark name.
 - `tests/unit/us/account-ledger.test.js` (Vitest, in `npm test`) — the US per-account share ledger (contribution routing,
   conversion order, MAGI-iteration rewind, share invariants); `tests/account_inputs.js` —
   how the eight account inputs, the Roth basis rules, single-person mode and the opening
@@ -601,6 +604,9 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   the `bondsFromRetirement` key of the plan fingerprints (US: both; Canada: a history goal's, the form before V158 too).
 - `tests/unit/shared/year-end-prices.test.js` (Vitest, in `npm test`, both projects; US V295 / Canada V142) — a balance in today's dollars is divided by
   the price at the end of its year and a flow by the year's price, on standard and historical rows, in the tiles' helpers, the CSV and the analyses.
+- `tests/unit/shared/contribution-draws.test.js` (Vitest, in `npm test`, both projects, counted: 47 US / 45 Canada; first-time user fixes, W6) —
+  `contributionDraws` on hand-made rows: the ages and the summed penalty, today's dollars, a dollar or less, retirement (part-way too, either
+  partner), one-off costs, forced payouts, a LIF, the FHSA, a death; and on engine rows the rent-then-buy year and (US) an inherited IRA.
 - `tests/unit/shared/retirement-row.test.js` (Vitest, in `npm test`, both projects; US V245 / Canada V113) — `retirementRow`: the row of
   `floor(retirementYear)` for whole and fractional years, row 0 for a plan retiring now and past the last row.
 - `tests/unit/shared/retirement-year-lookups.test.js` (Vitest, in `npm test`, both projects, counted: 43 US / 25 Canada; fractional-age
@@ -964,10 +970,10 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   line shows (`data-none`, 4.7). `test_guidance.js` taps `#guidanceHeadText` before its phone "Show N more" click.
   Checks 5.x (A6, the metric tiles; at 390 after `endExample` unless said): three tiles in one row (two to a row at 320), `.metrics-primary` 200 px or
   less, a row's tiles the same height; a closed tile hides `.swr-row`, `.metric-basis`, `#retireAssetsSub`, `#lastsSub` and
-  `.metric-rest`, and shows `#fireNumberFunded` reading "N% funded" on one line (at 320, 360, 375 and 390); each
+  `.metric-rest`, and shows `#fireNumberFunded` reading "You have N% of it today" on up to three lines, none cut (at 320, 360, 375 and 390); each
   kicker `font-size:0` with its `::before` (the `data-short` name) not, its `textContent` the full name; each tile's `::after` "▾" (5.1);
   a tap on `#fireNumber` (tile 2): `metric-open`, `aria-expanded="true"`, `aria-controls="metricDetail"`, the tiles' order, lefts and
-  widths unchanged, each tile's height unchanged (the open tile keeps its short kicker and its height), tiles 1-2 at the same place in the grid; `#metricDetail` (one, a labelled `role="region"`) right after the row, the tiles' width, inside the window, holding the title (the full kicker), `#fireNumberSub` ("N% funded · liquid
+  widths unchanged, each tile's height unchanged (the open tile keeps its short kicker and its height), tiles 1-2 at the same place in the grid; `#metricDetail` (one, a labelled `role="region"`) right after the row, the tiles' width, inside the window, holding the title (the full kicker), `#fireNumberSub` ("You have N% of it today · liquid
   assets only"), `#fireNumberBasis` and `.swr-row`, all displayed; both borders the computed `--blue`; the notch (`--notch-x`) inside
   the tile; the tile's "▴"; all of it again after `__test_flushRender()` (5.2); a click (unconditional, 3 s timeout) on the rate box and on its info button
   (Escape) keeps it open, a typed 5 % reaches the state and shrinks `#fireNumber` with the tile still open (5.3); tile 3 opens and tile
@@ -1092,7 +1098,10 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   page scroll; the mark no taller than its bar; the phone's folding Key and the head's buttons at the right. `SHOTS_DIR=<dir>` saves screenshots.
 - `test_chart_lines.js` (root Playwright, both planners at 390 and 1280 px): the retirement markers in the projection, historical and
   Monte Carlo views (58 and 60: labels off both lines and each other; the same date: one "Both retire"; next to the axis: two rows), the
-  key's words, order and swatches, the dashes, the line-end labels (desktop only), the readout's order, a shift cut short by a limit.
+  key's words, order and swatches, the dashes, the line-end labels (desktop only), the readout's order, a shift cut short by a limit;
+  "Savings run out" (W5: at the tile's age, three labels apart, on ±1 / ±3 yr and CAGR only, none when the savings last;
+  CAGR keeps the plan's age where the rounded line's differs; Canada's "Available savings run out" with money locked in; one age with a
+  retirement, both lines show).
 - `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —
   numbered checks: the registry ids in order (eleven in the US, nine in Canada) and `#timelineTableCard` (1); the default page at
   1400x900, `placed` equal to the ids, every closed tool in one `.tool-shelf`, the bracket search shown by its real checkbox (2);
@@ -1103,7 +1112,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   link and the disclaimer link land open, out of the shelf, below the status bar once the smooth scroll has moved and settled,
   the disclaimer link flashing the limitations callout, and on a phone `__test_revealCard` from a section screen (7); focus kept
   on a tile's summary through the move (8); every tool open: no shelf displayed and only the grid's 12 px gap (9); 390x844: no
-  `.content > .tool-shelf` and no closed shelf card displayed (its cards are on Explore) and no horizontal overflow (10); no page errors.
+  `.content > .tool-shelf` and no closed shelf card displayed (its cards are on Explore) and no horizontal overflow (10); in light and dark, the text links of the opening
+  page and the open Methodology card at 4.5:1 or more, `color-scheme` the theme's, and light in print from dark mode, the report's table headings black and not sticky (12); no page errors.
 - `test_card_columns.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 4) — the dashboard's columns with a real
   mouse: the grip (beside a full card, into a stack, Esc), the edges (width, a chart's height), the grip's arrow keys, a placed tool kept and
   reopened by a reload, back to the shelf, the column buttons, narrower windows and the phone, bad saved values.
@@ -1198,7 +1208,9 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   pending, mobile width; `returnRate` 7 gives small room with weak history, which keeps the plain sentence), the gauge pin not
   leaking from a Short plan, no `#shortfallBanner` left (the moves card replaced it), a card at its minimum that outlives the
   plan (feedback B5: Tight with the debt sentence, `debt left at end` in the bar, the moves head naming the debt with no moves,
-  mobile width, and no sentence once the balance is 0), the future-dollar view and mobile width.
+  mobile width, and no sentence once the balance is 0), the future-dollar view and mobile width. The first-time user wording (W1-W4):
+  the example's history line and nest-egg share, and the invented early retirees loaded at 390 px (Short beside a good history, a
+  run-out in a working year with and without a home, the near miss at the retirement age, already retired).
   `test_guidance.js` (both planners) checks the guidance card: the first-run ranking (the basics still at their example value lead
   the list in sidebar order with "Still the example value: enter yours." and no figure, the measured rows follow with their figure
   copy and descend, every ranked field badged, start ages under "Everything else"), that a chip is a pure filter (rows and every other input unchanged, the ranked ids within the
@@ -1268,7 +1280,7 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
 - `tests/unit/shared/spending-room.test.js` (both projects; the six hand-computed room cases are US only: room to spare, cut needed, tiers shifted with base spending, a tier above base spending, the cap, unfixable, each within 20 runs; the room is the edge on the default household (the next step depletes); `deepestGuardrailCut`, `displayRoom`, `planVerdict` and `historySetsWord` tables: which measure set the word at 0.79 / 0.80 historical and 10% room, scenario, null rate, depleted, guardrail cut 10 / 11).
 - `tests/unit/shared/chart-labels.test.js` (both projects): `planLineLabel`, `shiftLineLabel`, `placeMarkerLabels` (sides, rows, edges) and `spreadLabels`.
 - `tests/unit/shared/axis-ticks.test.js` (both projects): the round chart ticks (`niceTicks` steps and the integer axis, `logTicks` decades and 1-2-5, `ageAxisTicks` in Partner B's units) and `successTone` on the 80% verdict line.
-- `tests/unit/shared/history-text.test.js` (both projects): `successPercent` rounds down (0.796 is 79, 0.995 is 99, 0.29 is 29) and `failedYearsText` gives the exact count ("every one of the 70" when all ran out).
+- `tests/unit/shared/history-text.test.js` (both projects): `successPercent` rounds down (0.796 is 79, 0.995 is 99, 0.29 is 29) and `failedYearsText` gives the exact count ("every one of the 70" when all ran out); `historyLine` (all, or the percent: 40 of 41 is 97), its Short sentence at and under 80% (`shortButHeldUp`), and `stillWorkingAt`.
 - `tests/unit/shared/projection-verdict.test.js` (both projects; `comfortableThreshold` table and its edge, US only: the room steps drain to `findSpendingRoom` with one `'run'` per run, `projectionVerdict` on the draw household incl. the Comfortable edge at 330,000 vs 329,000; the word-only check agrees with the full verdict in at most 2 runs).
 - `tests/unit/shared/moves.test.js` (both projects, 75 checks counted in the US; dashboard guidance PR 3) — the moves (`src/shared/core/analysis/moves.js`): `retireShiftRange` on the default couple (-7 / 15), a partner near retirement, the age-70 cap and a single person, a partner already retired (not shifted, not bounding the range) and both retired (an empty range), `retireLaterSteps` null at the cap, with nobody working or on a Comfortable plan; `firstTrueSteps`'s bisection order (8, 4, 6, 5), its null and a `known` shift that narrows it; `cutSpendingDelta` (Short: the shown cut; Tight: the smallest $500 cut reading Comfortable; null under guardrails or unfixable); `moveOutcome` and `rankMoves` on hand-built verdicts (the $500 gain floor, fixers first by room or cut, the guardrails move last or dropped, at most 4); a move's verdict under `ownPlanContextFor` equals the card's verdict once its inputs are the state (the conversions / meltdown lever and a two-year delay on the Short default); guardrail-judged moves (US 64,000, Canada 60,000: no cut move, the delay's gain in cut points); the move levers and their `when`; US only, the own plan: the kept plan for the state or an equal copy, one searched plan per new JSON held for every variant and cached (`ownPlanComputes()`), never touching `cliffPlanStore.stateComputes` or `cliffPlanCache`, equal to the plan a fresh world keeps.
 - `tests/unit/shared/goal-answers.test.js` (both projects, 101 checks counted in the US; dashboard guidance PR 3) — the goal answers (`src/shared/core/analysis/goal-answers.js`) and every sentence of `src/shared/core/format/answer-text.js`: the retirement-age answer on the draw household (US only: already retired, so the range is empty) and its boundaries against `projectionWord` on the default and Short households, its edges (single person, a partner already retired: only the other is shifted and named, the age-70 cap; everyone retired and working past 70: an empty range and its sentence), `roomChangeSteps` (US only), the house and survivor variants, the legacy value and phrase through the `legacyValue` seam, and the retire, spend (tiers, cap, unfixable, guardrails), house, survivor, legacy and move sentences on literal inputs.

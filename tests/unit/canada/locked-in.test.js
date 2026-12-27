@@ -6,7 +6,7 @@ import { makeCounter } from '../helpers/count.js';
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
-  expect(c.total).toBe(80);
+  expect(c.total).toBe(82);
 });
 const near = (a, b, tol = 0.01) => c.expect(Math.abs(a - b) <= tol, `${a} is not ${b}`).toBe(true);
 // Nothing grows and prices stand still, so every figure can be followed by hand.
@@ -174,6 +174,8 @@ it('the sentences say what is still locked when the other savings end', async ()
   c.expect(lockedThen(s, inputs, 60)).toStrictEqual({ amount: 600000, until: '65' });
   c.expect(investmentsEnd(s, inputs).label).toBe('Available money runs out at');
   c.expect(investmentsEnd(s, inputs).note).toBe('$600K more is locked in until 65');
+  c.expect(investmentsEnd(s, inputs).mark).toBe('Available savings run out');
+  c.expect(investmentsEnd({ ...s, rows: s.rows.map((r) => ({ ...r, locked: 0 })) }, inputs).mark).toBe('Savings run out');
   c.expect(lockedThen({ rows: [{ age: 60 }] }, inputs, 60)).toBe(null);
 });
 

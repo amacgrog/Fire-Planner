@@ -277,12 +277,13 @@ import { lastCashFlow } from './charts/cash-flow-chart.js';
       cashFlow: lastCashFlow && { ...lastCashFlow.pad, labels: lastCashFlow.labels },
     });
     // What the last projection (or historical) and Monte Carlo draws put on the canvas besides the lines: the retirement markers
-    // { label, x, left, top, width }, the plot's edges, and the projection's line-end labels and dash patterns.
+    // { label, x, left, top, width }, the plot's edges, and the projection's line-end labels, dash patterns and
+    // each line's first draw on the home (homeDrawAge).
     window.__test_chartMarks = () => {
       const edges = (d) => ({ markers: d.markers, left: d.p.l, right: d.w - d.p.r });
       return {
         projection: lastChart && { ...edges(lastChart), view: lastChart.view, ends: lastChart.ends,
-          lines: lastChart.series.map((s) => ({ label: s.label, dash: s.dash || null, highlight: !!s.highlight })) },
+          lines: lastChart.series.map((s) => ({ label: s.label, dash: s.dash || null, highlight: !!s.highlight, homeDrawAge: s.sim.homeDrawAge ?? null })) },
         mc: lastMcDraw && edges(lastMcDraw),
       };
     };

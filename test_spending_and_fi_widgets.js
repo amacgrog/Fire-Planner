@@ -176,7 +176,7 @@ async function run(browser, file) {
     fire5 = parseCompact(await page.$eval('#fireNumber', (e) => e.textContent));
   check(near(fi5 / fi4, 0.8, 0.05) && near(fire5 / fire4, 0.8, 0.05), `5% rate scales both numbers by 20/25 (${fi5 / fi4}, ${fire5 / fire4})`);
   check((await swr[1].inputValue()) === '5', 'the two rate boxes stay in sync');
-  const funded = parseInt(await page.$eval('#fiNumberSub', (e) => e.textContent), 10);
+  const funded = parseInt((await page.$eval('#fiNumberSub', (e) => e.textContent)).replace(/^You have /, ''), 10);
   const liquid =
     (await num(page, '#taxable')) + (await retirementTotal(page)) + (await num(page, '#cash')) + ((await page.$('#fhsa')) ? await num(page, '#fhsa') : 0);
   check(/liquid/i.test(await page.$eval('#fiNumberSub', (e) => e.textContent)), 'funded % is labeled as liquid assets');
@@ -204,7 +204,7 @@ async function run(browser, file) {
   await page.evaluate(() => window.__test_flushRender());
   const fire0 = parseCompact(await page.$eval('#fireNumber', (e) => e.textContent));
   check(fire0 > 0, `bondYears 0: retirement nest egg is above $0 (${await page.$eval('#fireNumber', (e) => e.textContent)})`);
-  check(!/^0%/.test(await page.$eval('#fireNumberSub', (e) => e.textContent)), 'bondYears 0: funded % is not 0%');
+  check(!/^You have 0%/.test(await page.$eval('#fireNumberSub', (e) => e.textContent)), 'bondYears 0: funded % is not 0%');
   check(!/Beyond/.test(await page.$eval('#fiRetireAge', (e) => e.textContent)), 'bondYears 0: a rich household reaches the nest egg');
 
   // Mobile

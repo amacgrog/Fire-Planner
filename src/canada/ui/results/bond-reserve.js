@@ -80,7 +80,7 @@ import { rrspTotal, tfsaTotal } from '../../core/accounts/partner-accounts.js';
     // The method panel's paragraph and clauses, each shown only while its setting is on.
     const glideNote = document.getElementById('bondGlideMethodNote');
     glideNote.hidden = glide === 0;
-    glideNote.textContent = glide > 0 ? `Your bond reserve moves into stocks over ${glide} years once you are retired and it is complete (an exception to the "no glide path" note above; see Bond reserve size).` : '';
+    glideNote.textContent = glide > 0 ? `Your bond reserve moves into stocks over ${glide} years once everyone has retired and it is complete (an exception to the "no glide path" note above; see Bond reserve size).` : '';
     for (const el of document.querySelectorAll('.bond-glide-clause, .bond-held-glide-clause')) el.hidden = glide === 0;
     for (const el of document.querySelectorAll('.bond-held-cap-clause')) el.hidden = !(years > 0 && capPct > 0);
     for (const el of document.querySelectorAll('.bond-drawdown-clause')) el.hidden = getBondDrawdownPct(state) === 0;

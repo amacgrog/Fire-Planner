@@ -168,7 +168,7 @@ import { renderCashFlowChart } from '../../../shared/ui/charts/cash-flow-chart.j
         'aria-label',
         `Projected total assets by age across a sweep of real investment returns, including your current ${fmtRate(currentReal)} assumption`,
       );
-      renderChart(series, undefined, { marketBand: true });
+      renderChart(series, undefined, { marketBand: true, plan: selected });
     } else {
       const yrs = chartView === '1yr' ? 1 : 3,
         label = `${yrs} yr${yrs > 1 ? 's' : ''}`;
@@ -270,6 +270,6 @@ import { renderCashFlowChart } from '../../../shared/ui/charts/cash-flow-chart.j
         { sim: selected, color: chartPlanColor(), highlight: true, label: 'Your plan', endLabel: 'Your plan' },
         { sim: late, color: chartGoodColor(), dash: [10, 5], label: lateLabel, endLabel: lateEnd },
         { sim: early, color: chartEarlyColor(), dash: [3, 4], label: earlyLabel, endLabel: earlyEnd },
-      ], undefined, { marketBand: true });
+      ], undefined, { marketBand: true, plan: selected });
     }
   }

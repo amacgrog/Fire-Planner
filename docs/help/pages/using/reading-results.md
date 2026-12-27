@@ -18,12 +18,19 @@ If you turned on [spending guardrails](guardrails), the planner looks at how dee
 
 **You could spend about $X more a year** is your room: how much you could add to your spending every year, in today's dollars, and still reach the end. If the plan runs out, the sentence says how much to cut. Hover over the figure, or tap it, for a gauge.
 
-**Held up in … of past starting years** replays your plan through real history. It starts once in 1928, once in 1929, and so on. Press [[see the bad ones]] to look at the years that failed. This line matters as much as the word: the main projection assumes the same return every year, and real markets don't do that.
+**Held up in … of past starting years** replays your plan through real history. It starts once in 1928, once in 1929, and so on. Press [[see the bad ones]] to look at the years that failed, or [[see them on the chart]] when none did. This line matters as much as the word: the main projection assumes the same return every year, and real markets don't do that.
+
+**You pay into retirement accounts and draw on them in the same year** appears when you have to take money back out of those accounts while you still work. It names the ages, and in the US the early-withdrawal penalties when they come to more than $500. If your savings run out while you still work, it stops at that age. Years with a one-time expense, a home purchase or another large purchase are left out, and so are payouts you must take.
+
+- **In the US,** when the line names penalties, contributing somewhat less usually helps, because you avoid them. Cutting much further can make your money run out sooner: you also give up the tax savings, now for a traditional account or later for a Roth. Without penalties, contributing less may not help.
+- **In Canada,** there is no early-withdrawal penalty. Money taken from an RRSP is taxed, but the contribution is deducted. So contributing less may not help, and can make your money run out sooner. The line only explains what the plan does.
+
+To compare, move a contribution slider and watch the age under [[Investments last through]].
 
 ## The figures below it
 
 - [[Investable at retirement]]: savings you can spend, without your home, in the year you retire. For a couple, the year you have both retired.
-- [[Nest egg for your retirement]]: a rule of thumb. It is your yearly costs divided by a withdrawal rate (4% means 25 times), plus what you still owe on loans. It leaves out taxes, Social Security and pensions. The verdict is the fuller test, so don't worry if you are “15% funded” and still Comfortable.
+- [[Nest egg for your retirement]]: a rule of thumb. It is your yearly costs divided by a withdrawal rate (4% means 25 times), plus what you still owe on loans. It leaves out taxes, Social Security and pensions. The verdict is the fuller test, so don't worry if it says “You have 15% of it today” and you are still Comfortable.
 - [[Investments last through]]: the age your savings reach. Green means to the end.
 - [[More results]] adds net worth, the nest egg for today's lifestyle, your bonds at retirement, the earliest retirement age the planner estimates, and the success rate in past markets.
 
