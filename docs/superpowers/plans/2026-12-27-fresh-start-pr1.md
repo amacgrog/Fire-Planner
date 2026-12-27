@@ -14,7 +14,7 @@
 
 ## Global Constraints
 
-- Start only when all three first-time-user PRs are merged, from an up-to-date `main`.
+- Tasks 1 and 2 may start now (owner, 2026-12-27). Task 3 starts only after the first-time-user PR 1 (the bond rule, [#228](https://github.com/amacgrog/Fire-Planner/pull/228)) is merged, and begins by merging the updated `main` into this branch: that PR changes `plan-fingerprint.js` and `draw-plan.js`, and `drawPlanFingerprint` there now also takes the plan's goal. Task 4 follows Task 3. Fresh start PRs 2 and 3 still wait for all three first-time-user PRs.
 - `defaults` does not change in either country. No result, snapshot or saved plan changes. Never run `npm run snapshot:update`.
 - An old plan has no `setupRecord` key. Never add the key to `defaults`, and never store it as `null`.
 - The engine never reads `setupRecord`.
@@ -180,6 +180,7 @@ Placeholders: every dollar amount and contribution percent among the open keys i
 
 The four modified functions add `setupRecord` to the keys they already take out by name, beside `guidanceGoals`. The raw `JSON.stringify(state)` comparisons (`planning.js`, the plan and claiming searches) and the result cache keys (`resultKey`, `successKey` in `simulate.js`) stay as they are. They hold `dismissedEstimates` today too: the cost is a run done again, never a different number. One case matters to PR 2, below.
 
+- [ ] **Step 0: Merge the updated `main`** into this branch, once #228 is in it, and re-read `plan-fingerprint.js` and `draw-plan.js` (both changed there). Run the Task 1 and 2 tests again. Expected: PASS.
 - [ ] **Step 1: Write the failing tests.**
   - `a fresh plan loads as it is`: `normalizeState(freshPlan())`, with and without `{ save: true }`, is `toStrictEqual` to `freshPlan()`, also after a trip through JSON.
   - `an old plan gets no record`: `Object.hasOwn(normalizeState({}), 'setupRecord')` is false; the same for `{ setupRecord: null }`.
@@ -188,7 +189,7 @@ The four modified functions add `setupRecord` to the keys they already take out 
   - `an unknown key does not make a plan ready`: `{ setupRecord: { open: ['renamedKey'], skipped: [], typical: [] } }` loads with every key open.
   - `a damaged record is unanswered`: `'x'`, `5`, `[]` and `{ open: 'x' }` each give `open` `toStrictEqual` `allOpenKeys()`; unknown keys and repeats are dropped.
   - `a retirement age typed first survives a reload`: a fresh plan with `retireAgeA` 40, answered, still has 40, still answered, after `normalizeState` with `{ save: true }`.
-  - `the record moves no result`: for a plan with `spending` 65000, with and without a record: equal `monteCarloSeed(2026, 1000, s)`, the country's fingerprints (US `planFingerprintJson` and `historyPlanFingerprint`, Canada `drawPlanFingerprint`), projection rows, and historical and Monte Carlo summaries from the uncached runs.
+  - `the record moves no result`: for a plan with `spending` 65000, with and without a record: equal `monteCarloSeed(2026, 1000, s)`, the country's fingerprints (US `planFingerprintJson` and `historyPlanFingerprint`, Canada `drawPlanFingerprint`, for each goal it takes), projection rows, and historical and Monte Carlo summaries from the uncached runs.
   - In `test_guidance.js` (`guidance.js` needs a page, so Vitest cannot load it), both planners: `__test_impactKey` gives the same text for a state with and without a record.
 - [ ] **Step 2: Run** `npx vitest run tests/unit/shared/setup-record-load.test.js`. Expected: FAIL.
 - [ ] **Step 3: Implement.** A line in the seed's comment block names the new key and why.
