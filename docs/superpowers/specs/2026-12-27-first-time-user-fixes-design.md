@@ -50,8 +50,8 @@ most of the savings in bonds for 26 years. The result is a cliff: contributing m
 It is not a gain for everyone: the landing couple, six years from retirement, loses two starting years.
 
 **The rule.** In the bucket strategy no surplus and no refill buys retirement bonds in a year before `retiredFrom` (the first year by which
-every partner has reached their retirement age, as the plan stands today; a partly worked last year counts as working, and an early death does not
-move it, which is how the cap, the trim and the glide already read it). The buying window's yearly purchases do not change. From `retiredFrom` on nothing changes, so an already-retired plan gives the
+every partner has reached their retirement age, as the plan stands today; a partly worked last year counts as working; both engines lower a dying partner's
+retirement age to the death first, so after a death the wait is for the survivor only; the cap, the trim and the glide already read it so). The buying window's yearly purchases do not change. From `retiredFrom` on nothing changes, so an already-retired plan gives the
 same numbers to the bit. The bridge reserve's own top-up is untouched.
 
 It also covers a reserve you already hold ("Held"). If a bad market before retirement uses some of it, it is topped up again after retirement, not while you work.
