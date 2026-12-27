@@ -3947,6 +3947,9 @@ bond refill") on 2026-10-03, at the owner's request, after PR #2 merged. The two
 open items it raised stay tracked here (Open items, Batch 3B and 3C) and must be
 updated in that `reference.md` section when they are resolved.
 
+**Reversed in part on 2026-12-27 (owner):** "surplus cash refills the reserve uncapped" holds from retirement on only. While somebody still works,
+no surplus and no refill buys reserve bonds outside the buying window. See "First-time user fixes notes" below.
+
 ### Batch 2 notes
 
 US V80 -> V83 (V81 Medicare, V82 deductions, V83 state-tax copy). Canada untouched
@@ -11078,6 +11081,48 @@ Idaho, Iowa, Oregon, Vermont, Wisconsin, Arkansas, Arizona, North Dakota, New Me
 `docs/superpowers/specs/2026-11-15-first-user-feedback-plan.md`: New York (the child credit changes form in 2028), Ohio (exemption tiers, retirement
 income credit), Louisiana (final 2026 deduction), Michigan (2026 retirement limit derived; the joint limit is applied to each spouse), DC (2026
 basic deduction). The senior deduction and the SALT cap table were not re-checked against a 2027 primary source.
+
+### First-time user fixes notes
+
+Spec `docs/superpowers/specs/2026-12-27-first-time-user-fixes-design.md`.
+
+**Part 1: no reserve bonds bought in working years (US V313, Canada V167; owner approved 2026-12-27).** It reverses the Batch 1 decision that surplus
+cash refills the reserve uncapped, for the years somebody still works. In history, Monte Carlo and bonds-first scenarios a surplus or a refill could fill
+the whole reserve decades before retirement: a small overspend at 34 kept most of the savings in bonds for 26 years, and saving more lowered
+the success rate. Now only the build window buys before `retiredFrom` (`docs/architecture/engine.md`, "The bucket gate"). A held reserve that a
+working year used is topped up from retirement on. The main projection does not move outside a market scenario.
+
+| Household (starting years survived) | Before | After |
+|---|---|---|
+| US single, 34, retiring at 60, 401(k) at 0 / 25 / 40 / 50 / 100% | 24 / 31 / 19 / 10 / 10 of 32 | 30 / 32 / 32 / 32 / 32 |
+| the same with a held reserve | 10 / 16 / 19 / 10 / 10 | 16 / 18 / 20 / 24 / 24 |
+| Canada single, 34, RRSP at 15 / 50 / 100% | 30 / 25 / 19 of 32 | 32 / 32 / 32 |
+| the same with a held reserve | 11 / 14 / 15 | 16 / 29 / 32 |
+| US example couple | 41 of 41 | 41 of 41 |
+| US retired at 67 | 65 of 65 | 65 of 65, the same to the bit |
+| Canada example couple | 34 of 41 | 35 of 41 |
+| The landing page's couple | 52 of 59 | 50 of 59 |
+
+- Not a gain for everyone: the landing couple, six years from retirement, loses two starting years. The help's retirement-date example moves
+  from 32 to 31 of 53 (retiring at 58) and from 43 to 46 (at 60).
+- The starting bond settings, measured again (runs that ran out; 3,064 in set A, 3,184 in set B; `docs/architecture/help.md` has the command). Four years
+  stays level with the best, so the default does not change:
+
+| Bonds | Set A | Set B |
+|---|---|---|
+| None | 140 to 140 | 262 to 262 |
+| 2 years, kept for life | 197 to 197 | 394 to 396 |
+| 2 years, moved over 5 | 128 to 129 | 228 to 235 |
+| 3 years, moved over 5 | 122 to 122 | 215 to 225 |
+| **4 years, moved over 5 (a new plan)** | 118 to 119 | 215 to 219 |
+| 5 years, moved over 5 | 115 to 115 | 216 to 219 |
+| 4 years, kept for life | 134 to 134 | 261 to 267 |
+
+- Stored plans: the fingerprint key `bondsFromRetirement` makes a US history plan stale while somebody works and there is a reserve; an end-value plan only
+  under a bonds-first market scenario. The key is set for a Build plan that starts buying now too, whose runs did not change (H17 had
+  gated it already): such a plan reads stale once for nothing, and searching again gives it back.
+- A partner who dies before their retirement age counts as retired from the death (the engines lower the age), so when the last one working dies, the window
+  and `retiredFrom` move to the death or the survivor's own retirement.
 
 ## Verification backlog (primary sources, to do at the end)
 

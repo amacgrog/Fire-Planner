@@ -23,7 +23,7 @@ target = spending of the first years of retirement, added up for the years you c
 at most: your cap % × savings
 glide: target × (1 − years since retiring ÷ glide years)
 ```
-In a down year it pays your spending after cash does. In other years it is refilled by at most one year of spending.
+In a down year it pays your spending after cash does. In other years it is refilled by at most one year of spending. Before retirement, bonds are bought only in the years set for buying them.
 
 **Down year** means: stocks ended last year below their highest point so far, after inflation, by more than your percentage. With 0% it means a year in which stocks fall.
 

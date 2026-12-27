@@ -5,7 +5,7 @@ import { it, expect, afterAll } from 'vitest';
 import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 
-const NEW_COUNT = 434;
+const NEW_COUNT = 456;
 const c = makeCounter();
 afterAll(({}, suite) => {
   if (suite.tasks.some((t) => t.mode === 'skip')) return;
@@ -105,6 +105,47 @@ it('held and still working: the reserve grows by no more than the bond return, f
     (await cyclesOf(hh)).forEach((x, i) => c.expect(bought(x, i), `${label}, start ${i}`).toStrictEqual([]));
     // not vacuous: under the rule before, some working year buys
     c.expect((await cyclesOf(hh, true)).some((x, i) => bought(x, i).length > 0), label).toBe(true);
+  }
+});
+
+it('the plan fingerprints: a plan somebody still works in goes stale where the bucket order runs, no other does', async () => {
+  const w = await world();
+  const { normalizeState } = await w.load('us/ui/inputs/normalize-state.js');
+  const { planFingerprintJson, historyPlanFingerprint } = await w.load('us/core/cliff-plan/plan-fingerprint.js');
+  const { fnv1a32 } = await w.load('shared/core/format/hash.js');
+  // the history fingerprint as it was before the key: the same body, serialized with sorted keys, without it
+  const sorted = (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((key) => [key, v[key]])) : v);
+  const crash = (order) => ({ kind: 'crash', order, crashes: [{ age: 70, drop: 30, fallYears: 1, recoverPct: 100, recoverYears: 4, inflation: 3, bondReturn: 0 }] });
+  const s = (patch) => normalizeState({ ...EARLY, ...patch });
+  const has = (patch) => 'bondsFromRetirement' in JSON.parse(planFingerprintJson(s(patch)));
+  // the end-value plan: only under a scenario in the bucket order, only while somebody works, only with a reserve
+  const bucket = s({ marketScenario: crash('bucket') });
+  for (const hh of [{}, RETIRED, COUPLE]) c.expect(s({ ...hh, marketScenario: crash('bucket') }).marketScenario?.order).toBe('bucket'); // normalizeState keeps it
+  c.expect(has({ marketScenario: crash('bucket') })).toBe(true);
+  c.expect(Object.keys(JSON.parse(planFingerprintJson(bucket))).at(-1)).toBe('bondsFromRetirement'); // appended last
+  c.expect(has({})).toBe(false);
+  c.expect(has({ marketScenario: crash('standard') })).toBe(false);
+  c.expect(has({ marketScenario: crash('bucket'), bondYears: 0 })).toBe(false);
+  c.expect(has({ marketScenario: crash('bucket'), ageA: 60 })).toBe(false);
+  c.expect(has({ ...RETIRED, marketScenario: crash('bucket') })).toBe(false);
+  c.expect(has({ ...COUPLE, marketScenario: crash('bucket') })).toBe(true); // Partner A has retired, B works
+  c.expect(has({ ...COUPLE, singlePerson: true, marketScenario: crash('bucket') })).toBe(false); // B's ages do not count for a single person
+  // The history plan: the hash before the key for a retired household or no reserve, another one while somebody works. The body is the
+  // end-value one plus ssLateStartEnabled and the down-market threshold (always counted there).
+  const before = (x) => {
+    const { bondsFromRetirement, ...rest } = JSON.parse(planFingerprintJson(x));
+    return String(fnv1a32(JSON.stringify({ ...rest, bondDrawdownPct: x.bondDrawdownPct, ssLateStartEnabled: x.ssLateStartEnabled }, sorted)));
+  };
+  for (const [label, patch, stale] of [
+    ['working', {}, true],
+    ['one of a couple works', COUPLE, true],
+    ['working, no reserve', { bondYears: 0 }, false],
+    ['retired', RETIRED, false],
+    ['a retired couple', { ...COUPLE, retireAgeB: 50 }, false],
+  ]) {
+    const x = s(patch);
+    c.expect(x.bondDrawdownPct, label).toBe(10); // the default: counted in the history body
+    c.expect(historyPlanFingerprint(x) !== before(x), label).toBe(stale);
   }
 });
 

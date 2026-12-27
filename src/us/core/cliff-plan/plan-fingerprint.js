@@ -68,7 +68,8 @@ function fingerprintBody(inputs, history) {
   // Step 3: the down-market threshold counts only away from 0, with no reserve gate (it also decides when cash goes first): always in
   // the history fingerprint (the history runs read it), and in the end-value plan's only under a market scenario in the bucket order
   // (the only standard-side run that reads it), so setting it stales no saved plan it cannot change. Appended after otherAssets.
-  if (bondDrawdownPct !== 0 && (history || (rest.marketScenario && rest.marketScenario.order !== 'standard'))) out.bondDrawdownPct = bondDrawdownPct;
+  const bucketOrderRuns = history || (rest.marketScenario && rest.marketScenario.order !== 'standard');
+  if (bondDrawdownPct !== 0 && bucketOrderRuns) out.bondDrawdownPct = bondDrawdownPct;
   // Step 5: the reserve's sizing and cap count only away from their defaults and only with a retirement reserve, in both fingerprints
   // (every run mode reads them). Appended after bondDrawdownPct, so no saved plan goes stale.
   if (bondSizing === 'net' && rest.bondYears > 0) out.bondSizing = bondSizing;
@@ -89,8 +90,13 @@ function fingerprintBody(inputs, history) {
   if (medicalCare > 0) out.medicalCare = medicalCare;
   if (medicalChanges !== undefined && medicalChanges.length > 0) out.medicalChanges = medicalChanges;
   if (hsaEnabled) Object.assign(out, { hsaEnabled, hsaBalanceA, hsaBalanceB, hsaContribA, hsaContribB, hsaEmployerA, hsaEmployerB, hsaCoverage, hsaUse });
-  // historyPlanFingerprint only: the start-age switch counts (D27), appended last.
+  // historyPlanFingerprint only: the start-age switch counts (D27), appended after the rest.
   if (history && ssLateStartEnabled !== undefined) out.ssLateStartEnabled = ssLateStartEnabled;
+  // First-time user fixes (2026-12-27): the bucket strategy buys no reserve bonds while somebody still works. No input changed, but the runs
+  // did, so a plan made before the rule must go stale where it runs in the bucket order (bondDrawdownPct's test) with a reserve and
+  // a partner still working. A retired household's plan, and an end-value plan outside such a scenario, stay fresh. Appended last.
+  if (rest.bondYears > 0 && (rest.ageA < rest.retireAgeA || (!rest.singlePerson && rest.ageB < rest.retireAgeB)) && bucketOrderRuns)
+    out.bondsFromRetirement = true;
   return out;
 }
 

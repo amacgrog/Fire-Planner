@@ -14,24 +14,24 @@ Two sets of 48 made-up households were run through every past starting year that
 - **Set A** has no Social Security for single people, so more depends on savings.
 - **Set B** has Social Security for everyone, and the percentage is what they take on top of it.
 
-Below is how often the money ran out. Lower is better. This was run on US planner V302 on December 25, 2026. Every row with bonds uses the 10% and 20% settings above, except the second, which has neither.
+Below is how often the money ran out. Lower is better. This was run on US planner V313 on December 27, 2026. Every row with bonds uses the 10% and 20% settings above, except the second, which has neither.
 
 | Bonds | Set A, of 3,064 runs | Set B, of 3,184 runs |
 |---|---|---|
 | None | 140 (4.6%) | 262 (8.2%) |
-| 2 years, kept for life, used only after a year in which stocks fell | 197 (6.4%) | 394 (12.4%) |
-| 2 years, moved to stocks over 5 | 128 (4.2%) | 228 (7.2%) |
-| 3 years, moved over 5 | 122 (4.0%) | 215 (6.8%) |
-| **4 years, moved over 5 (a new plan)** | **118 (3.9%)** | **215 (6.8%)** |
-| 5 years, moved over 5 | 115 (3.8%) | 216 (6.8%) |
-| 4 years, kept for life | 134 (4.4%) | 261 (8.2%) |
+| 2 years, kept for life, used only after a year in which stocks fell | 197 (6.4%) | 396 (12.4%) |
+| 2 years, moved to stocks over 5 | 129 (4.2%) | 235 (7.4%) |
+| 3 years, moved over 5 | 122 (4.0%) | 225 (7.1%) |
+| **4 years, moved over 5 (a new plan)** | **119 (3.9%)** | **219 (6.9%)** |
+| 5 years, moved over 5 | 115 (3.8%) | 219 (6.9%) |
+| 4 years, kept for life | 134 (4.4%) | 267 (8.4%) |
 
 ## What it shows
 
-- **A reserve that fades out helped a little.** The money ran out in 16% to 18% fewer runs than with no bonds.
+- **A reserve that fades out helped a little.** The money ran out in 15% to 16% fewer runs than with no bonds.
 - **How you use the bonds matters more than how many you hold.** Two years kept for life did worse than none. Between two and five years, the size made little difference.
 - **It has a price.** The middle ending balance was about 5% lower than with no bonds in set A, and 9% lower in set B.
-- **It doesn't help everyone.** Compared with no bonds, the new-plan settings did better in 48 of the 96 households, worse in 17 and the same in 31.
+- **It doesn't help everyone.** Compared with no bonds, the new-plan settings did better in 49 of the 96 households, worse in 17 and the same in 30.
 
 ## Why four years and not five
 
