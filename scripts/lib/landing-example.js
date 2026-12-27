@@ -8,7 +8,7 @@ const ENTRY = `
 import { normalizeState } from './src/us/ui/inputs/normalize-state.js';
 import { assignState, state } from './src/shared/core/store.js';
 import { runHistoricalCycles, simulate } from './src/shared/core/projection/simulate.js';
-import { retirementDay } from './src/shared/core/projection/retirement-row.js';
+import { firstRetiredYear, retirementDay } from './src/shared/core/projection/retirement-row.js';
 import { balanceValueOf, displayValueOf } from './src/shared/core/format/display-value.js';
 import { CURRENT_YEAR } from './src/shared/core/inputs/current-year.js';
 
@@ -24,10 +24,13 @@ export function run(patch) {
     return row ? { age: row.age, amount: flow(key, row) } : null;
   };
   const bothSs = sim.rows.find((r) => r.age >= s.ssStartAgeA && r.ageB >= s.ssStartAgeB);
+  // The first year both are retired: what the plan pays besides the stated spending.
+  const retired = sim.rows.find((r) => r.year === Math.max(firstRetiredYear(s.ageA, s.retireAgeA), firstRetiredYear(s.ageB, s.retireAgeB)));
   return {
     year: CURRENT_YEAR,
     inputs: s,
     saved: s.tradIraA + s.tradIraB + s.trad401kA + s.trad401kB + s.rothIraA + s.rothIraB + s.roth401kA + s.roth401kB + s.taxable + s.cash,
+    besides: Math.round(displayValueOf('real', s.inflation, retired.housing + retired.healthcare, retired.year, retired.cumFactor)),
     points: sim.rows.map((r) => [r.age, balance(r)]),
     depletedAge: sim.depletedAge,
     atRetirement: balance(retirementDay(sim.rows, sim.retirementYear)),
@@ -53,7 +56,7 @@ async function landingExample() {
   const mod = { exports: {} };
   new Function('module', 'exports', 'require', out.outputFiles[0].text)(mod, mod.exports, require);
   const { inputs: s, ...result } = mod.exports.run(require('../landing-example.json'));
-  const pick = ['ageA', 'ageB', 'incomeA', 'incomeB', 'retireAgeA', 'retireAgeB', 'ssStartAgeA', 'ssStartAgeB', 'spending', 'returnRate', 'inflation', 'lifeExpectancyA', 'lifeExpectancyB'];
+  const pick = ['ageA', 'ageB', 'incomeA', 'incomeB', 'retireAgeA', 'retireAgeB', 'ssStartAgeA', 'ssStartAgeB', 'spending', 'homeValue', 'mortgage', 'returnRate', 'inflation', 'lifeExpectancyA', 'lifeExpectancyB'];
   const tier = s.spendingTiers[0];
   return { ...Object.fromEntries(pick.map((k) => [k, s[k]])), later: { age: tier.startAge, amount: tier.amount }, ...result };
 }

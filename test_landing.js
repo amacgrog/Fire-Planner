@@ -14,7 +14,7 @@ const example = require('./scripts/landing-example.json');
 
 (async () => {
   const browser = await chromium.launch();
-  let text = '', body = '';
+  let text = '', body = '', trust = '';
   for (const width of [320, 390, 768, 1280]) {
     const page = await browser.newPage({ viewport: { width, height: 844 } });
     const errors = [];
@@ -27,13 +27,14 @@ const example = require('./scripts/landing-example.json');
     const small = await page.evaluate(() => [...document.querySelectorAll('main *')].filter((e) => e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 16).map((e) => e.textContent));
     ok(`${width}: no text under 16px`, !small.length, small);
     text = await page.evaluate(() => document.querySelector('.sheet').innerText);
+    trust = await page.evaluate(() => document.querySelector('a[href="Help.html#trust"]')?.textContent);
     body = await page.evaluate(() => document.querySelector('main').innerText);
     await page.close();
   }
   // Who wrote the planner, what the Canadian one covers, and a homeowner example that pays its property tax and insurance.
   ok('the page says who wrote the planner', body.includes("I'm not a programmer or a tax professional: an AI, Claude, wrote the code and did the checks, and the help says what that means."), body);
   ok('the page tells Canadians what their planner covers', body.includes('The Canadian planner covers CPP, OAS, RRSPs and TFSAs. The example here is American.'), body);
-  ok('the example pays property tax and home insurance', example.propertyTax > 0 && example.homeInsurance > 0, example);
+  ok('the page links that to the help\'s trust page', trust === 'the help says what that means', trust);
   ok('nothing on the sheet is missing', !/undefined|NaN|null|\{\{/.test(text), text);
 
   const shown = JSON.parse(/const ex = (\{.*\});/.exec(fs.readFileSync(path.join(dist, 'index.html'), 'utf8'))[1]);
@@ -47,7 +48,9 @@ const example = require('./scripts/landing-example.json');
     const price = (year) => Math.pow(1 + s.inflation / 100, year);
     const cycles = window.__test_runHistoricalCycles().cycles;
     const rmd = rows.find((r) => r.rmd > 0);
+    const retired = rows.find((r) => r.age >= s.retireAgeA && r.ageB >= s.retireAgeB);
     return {
+      besides: Math.round((retired.housing + retired.healthcare) / price(retired.year)),
       points: rows.map((r) => [r.age, Math.round(r.investable / price(r.year + 1))]),
       atRetirement: Math.round(window.fireProjection.investableAtRetirement),
       depletedAge: window.fireProjection.depletedAge,
@@ -56,6 +59,20 @@ const example = require('./scripts/landing-example.json');
     };
   }, example);
   for (const key of Object.keys(planner)) ok(`the planner gives the same ${key}`, JSON.stringify(planner[key]) === JSON.stringify(shown[key]), { planner: planner[key], shown: shown[key] });
+  // The household owns its home, and the planner charges the property tax and insurance the example names (first year, today's prices).
+  const firstHousing = (patch) => page.evaluate((p) => {
+    window.__test_replaceState(p);
+    document.getElementById('themeToggleBtn').click();
+    window.__test_flushRender();
+    return window.fireProjectionRows[0].housing;
+  }, patch);
+  const costs = example.propertyTax + example.homeInsurance;
+  const charged = (await firstHousing(example)) - (await firstHousing({ ...example, propertyTax: 0, homeInsurance: 0 }));
+  ok('the example pays property tax and home insurance', costs > 0 && Math.abs(charged - costs) < 0.01, { costs, charged });
+  // What the stated spending leaves out is on the sheet.
+  const usd = (n) => '$' + n.toLocaleString('en-US');
+  ok('the page names the home and its mortgage', text.includes(`They own a ${usd(example.homeValue)} home with ${usd(example.mortgage)} left on the mortgage.`), text);
+  ok('the page says what spending leaves out', text.includes(`Spending leaves out housing and healthcare, which the plan also pays: about $${Math.round(planner.besides / 1e3)}K in their first retired year.`), { besides: planner.besides, text });
   await browser.close();
   process.exit(failed ? 1 : 0);
 })();

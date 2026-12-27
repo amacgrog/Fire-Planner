@@ -67,7 +67,7 @@
   <section class="about">
     <div>
     <h2>Why I built this</h2>
-    <p>I recently went through a spell of unemployment, and my future was uncertain. I wanted a reliable tool to plan with, but the ones I found were expensive. So I built one that's free, easy to get to, and doesn't take your data. I'm not a programmer or a tax professional: an AI, Claude, wrote the code and did the checks, and the help says what that means.</p>
+    <p>I recently went through a spell of unemployment, and my future was uncertain. I wanted a reliable tool to plan with, but the ones I found were expensive. So I built one that's free, easy to get to, and doesn't take your data. I'm not a programmer or a tax professional: an AI, Claude, wrote the code and did the checks, and <a href="Help.html#trust">the help says what that means</a>.</p>
     <p class="signed">Alex MacGrogan</p>
     </div>
     <div>
@@ -87,7 +87,7 @@
   const short = (n) => (n >= 999500 ? '$' + (n / 1e6).toFixed(2) + 'M' : '$' + Math.round(n / 1e3) + 'K');
   const end = ex.points[ex.points.length - 1], lasts = ex.depletedAge === null, { lasted, of } = ex.history;
   const claim = ex.ssStartAgeA === ex.ssStartAgeB ? `both claim Social Security at ${ex.ssStartAgeA}` : `claim Social Security at ${ex.ssStartAgeA} and ${ex.ssStartAgeB}`;
-  el('who').textContent = `Take a couple in Colorado, ${ex.ageA} and ${ex.ageB}. They earn ${short(ex.incomeA)} and ${short(ex.incomeB)} and have ${usd(ex.saved)} saved. They plan to retire at ${ex.retireAgeA} and ${ex.retireAgeB}, ${claim}, and spend ${usd(ex.spending)} a year, changing to ${usd(ex.later.amount)} at age ${ex.later.age}.`;
+  el('who').textContent = `Take a couple in Colorado, ${ex.ageA} and ${ex.ageB}. They earn ${short(ex.incomeA)} and ${short(ex.incomeB)} and have ${usd(ex.saved)} saved. They own a ${usd(ex.homeValue)} home with ${usd(ex.mortgage)} left on the mortgage. They plan to retire at ${ex.retireAgeA} and ${ex.retireAgeB}, ${claim}, and spend ${usd(ex.spending)} a year, changing to ${usd(ex.later.amount)} at age ${ex.later.age}.`;
   el('answer').textContent = `Their money lasts in ${lasted} of ${of} past markets`;
   el('detail').textContent = (lasted < of ? `It ran short in ${of - lasted}. ` : '') + `The line assumes steady ${ex.returnRate}% returns.`;
   // Age, note, and the shorter note a phone has room for (null: left out there).
@@ -100,7 +100,7 @@
     [end[0], `${short(end[1])} left`, `${short(end[1])} left`],
   ];
   el('sketch').setAttribute('aria-label', "Their savings by the older partner's age. " + events.map(([a, t]) => `At ${a}: ${t}.`).join(' '));
-  el('fine').textContent = `A hypothetical household. Ages on the chart are the older partner's, and amounts are in ${ex.year} dollars, with ${ex.inflation}% inflation on the line. RMDs are the yearly withdrawals the IRS requires from traditional retirement accounts.`;
+  el('fine').textContent = `A hypothetical household. Spending leaves out housing and healthcare, which the plan also pays: about ${short(ex.besides)} in their first retired year. Ages on the chart are the older partner's, and amounts are in ${ex.year} dollars, with ${ex.inflation}% inflation on the line. RMDs are the yearly withdrawals the IRS requires from traditional retirement accounts.`;
   const draw = () => {
     const svg = el('sketch'), W = svg.clientWidth, H = svg.clientHeight, L = parseFloat(getComputedStyle(el('who')).paddingLeft) + 2, R = W - L, T = 46, B = H - 34;
     // A row's balance is the one at the end of its year, so it stands at the next birthday; the line starts at today's savings.

@@ -1725,4 +1725,5 @@ it is never taken for the green "later" line. Text is 4.5:1 or more on its card,
   `scripts/lib/landing-example.js` runs them through the US planner's own engine (normal projection and historical runs) and
   `scripts/build.js` puts the result at the page's `{{example}}`, so the figures follow every engine change. Never type a figure into the
   page, and keep its text at 16 px or more (many readers are 55-75). `test_landing.js` loads the same inputs into the built planner and compares every year. To change the example, edit the JSON (a plain patch of planner inputs).
-  The household owns its home, so the patch has a property tax and a home insurance bill beside its spending. The page, the limitations callout (`#limitationsCallout`, which links to `Help.html#trust`) and the printed reports all say that an AI wrote the planner: change one, change all.
+  The household owns its home, so the patch has a property tax and a home insurance bill beside its spending. `spending` leaves out housing and healthcare, so the sheet names the home and its
+  mortgage and gives what the plan pays besides in the first retired year (`besides`, from the engine). The page, the limitations callout (`#limitationsCallout`, which links to `Help.html#trust`) and the printed reports all say that an AI wrote the planner: change one, change all.
