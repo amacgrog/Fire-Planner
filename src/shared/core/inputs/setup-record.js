@@ -4,6 +4,9 @@ import { SETUP_ITEMS } from '#country/core/seam-SETUP_ITEMS';
 import { defaults } from '#country/core/seam-defaults';
 import { LEFT_OUT_ITEMS } from './setup-common-items.js';
 
+// A blank plan's age, the lowest one: a load lifts a retirement age to the age, so a higher one would change a retirement age typed first.
+export const AGE_PLACEHOLDER = 18;
+
 // s.setupRecord = { open, skipped, typical }: `open` the unanswered state keys, `skipped` the ids of the left-out items not yet added or
 // answered "None", `typical` the keys filled with a typical amount. A plan from before the record has no such key: it counts as fully
 // answered, and no function here changes it. The engine never reads the record.
@@ -32,24 +35,35 @@ export function leftOutItems(s) {
 
 const without = (list, gone) => list.filter((x) => !gone.includes(x));
 
-// Whether an edit of `keys` settles a left-out item. A pension needs an amount for everyone it covers: the engine ignores the others'.
-function settlesLeftOut(s, item, keys) {
-  if (!item.keys.some((key) => keys.includes(key))) return false;
-  if (item.id !== 'pension') return true;
+// What an edit of `keys` does to a left-out item: true settles it, false names it (again), null leaves it. The engine pays a pension only to
+// the partners the coverage names (one person: always Partner A), so one with an amount nobody is covered for, or a cover with no amount, is
+// not in the plan. `grew`: one person became a couple, whose pensions nobody has asked about.
+function settlesLeftOut(s, item, keys, grew) {
+  if (item.id !== 'pension') return item.keys.some((key) => keys.includes(key)) || null;
+  if (!keys.includes('singlePerson') && !item.keys.some((key) => keys.includes(key))) return null;
   if (keys.includes('pensionCoverage') && s.pensionCoverage === 'none') return true;
+  if (grew) return false;
   const covered = s.singlePerson ? ['A'] : { a: ['A'], b: ['B'], both: ['A', 'B'] }[s.pensionCoverage] || [];
-  return covered.length > 0 && covered.every((p) => s['pensionYearly' + p] > 0);
+  const has = (p) => s['pensionYearly' + p] > 0;
+  if (covered.length > 0 && covered.every(has)) return true;
+  return !s.singlePerson && (covered.length > 0 || ['A', 'B'].some(has)) ? false : null;
+}
+function nameLeftOut(s, ids) {
+  s.setupRecord.skipped = LEFT_OUT_ITEMS.map((item) => item.id).filter((id) => s.setupRecord.skipped.includes(id) || ids.includes(id));
 }
 
 // The person gave these keys their values (already written to `s`).
 export function answerKeys(s, keys) {
   if (!isTracked(s)) return;
-  const r = s.setupRecord;
+  const r = s.setupRecord,
+    grew = keys.includes('singlePerson') && !r.open.includes('singlePerson') && !s.singlePerson;
   for (const { keys: [from], follow } of SETUP_ITEMS)
     if (follow !== null && keys.includes(from) && !keys.includes(follow) && r.open.includes(follow)) s[follow] = s[from];
   r.open = without(r.open, keys);
   r.typical = without(r.typical, keys);
-  r.skipped = without(r.skipped, LEFT_OUT_ITEMS.filter((item) => settlesLeftOut(s, item, keys)).map((item) => item.id));
+  const idsWhere = (answer) => LEFT_OUT_ITEMS.filter((item) => settlesLeftOut(s, item, keys, grew) === answer).map((item) => item.id);
+  r.skipped = without(r.skipped, idsWhere(true));
+  nameLeftOut(s, idsWhere(false));
 }
 
 // "None" for an item: false, with nothing written, when it is not offered.
@@ -107,7 +121,8 @@ export function normalizeSetupRecord(raw) {
 }
 
 // After a load on a plan with a record: asks again for each key whose saved value in `raw` was not used as it was (missing, null, repaired by
-// repairNumbers, which lists it in `problems`, or of the wrong kind), so the example's value or a silent 0 never counts as an answer.
+// repairNumbers, which lists it in `problems`, or of the wrong kind), so the example's value or a silent 0 never counts as an answer. A
+// left-out item is named again for the same reason.
 export function reopenUnread(s, raw, problems) {
   if (!isTracked(s)) return;
   const repaired = new Set(problems.map((p) => p.key));
@@ -116,7 +131,16 @@ export function reopenUnread(s, raw, problems) {
       normal = defaults[key];
     if (was === undefined || was === null || repaired.has(key)) return true;
     if (typeof normal === 'number') return false;
-    return Array.isArray(normal) ? !Array.isArray(was) : typeof was !== typeof normal || s[key] !== was;
+    if (Array.isArray(normal) ? !Array.isArray(was) : typeof was !== typeof normal || s[key] !== was) return true;
+    const item = [...SETUP_ITEMS, ...LEFT_OUT_ITEMS].find((i) => i.keys.includes(key));
+    return item !== undefined && !item.reads(was, key);
   };
   reopenKeys(s, allOpenKeys().filter(unread));
+  nameLeftOut(s, LEFT_OUT_ITEMS.filter((item) => item.keys.some(unread)).map((item) => item.id));
+  // An unread age loaded as the example's, which lifted the retirement age with it: back to the blank plan's age and the age as typed.
+  for (const p of ['A', 'B'])
+    if (unread('age' + p)) {
+      s['age' + p] = AGE_PLACEHOLDER;
+      if (!unread('retireAge' + p)) s['retireAge' + p] = Math.max(AGE_PLACEHOLDER, Number(raw['retireAge' + p]));
+    }
 }

@@ -106,7 +106,7 @@
 
 "In the plan" everywhere in these tables: Partner B counts only for a couple. A couple switched to one person keeps B's values in the state.
 
-**The pension rule:** given any pension key, `answerKeys` takes `pension` off `skipped` when `pensionCoverage` is among the keys and is `'none'`, or when every covered partner's amount is above 0 (one person: Partner A; a couple: by `pensionCoverage`). Choosing a coverage alone, or typing an amount the coverage ignores, leaves it on.
+**The pension rule:** given any pension key, `answerKeys` takes `pension` off `skipped` when `pensionCoverage` is among the keys and is `'none'`, or when every covered partner's amount is above 0 (one person: Partner A; a couple: by `pensionCoverage`). Choosing a coverage alone, or typing an amount the coverage ignores, leaves it on, and puts it back if it was off (final review). So does one person becoming a couple.
 
 **Groups and labels**, shown by PR 2, which adds the partner's name from `partner`:
 
@@ -211,4 +211,4 @@ The four modified functions add `setupRecord` to the keys they already take out 
 - **Answering during a search.** The searches compare the whole state's JSON, record included. The spec has Apply ask for the pension first; answering "None" there changes only the record, and Apply would then refuse with "Your inputs changed since this search". PR 2 compares without the record at the checks behind Apply (`src/canada/ui/results/plan-optimizer.js`, `cpp-claiming.js`; `src/us/ui/results/plan-optimizer.js`, `claiming-card.js`). A pension amount added there is a real change and still needs a new search.
 - **Typical amounts and a change of household.** A typical amount keeps the size it was given when the plan later switches between one person and a couple. PR 2 decides whether to adjust it or to say so.
 - **OAS "Full amount"** is per person and never halved, and leaves the start age to be answered. It is a button on that item and does not use `typical`.
-- **Marks** on boxes read `isOpenKey`, never the `open` list.
+- **Marks** on boxes read `isOpenKey`, never the `open` list. The original mortgage can be needed without being open (the owed amount was raised above it): its mark reads `neededItems`.

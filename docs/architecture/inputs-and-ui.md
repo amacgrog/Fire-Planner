@@ -163,13 +163,17 @@ its lists.
 - **Benefits.** The amount alone does not answer Social Security, CPP or OAS. "None" answers only the amount, so an amount given later asks for
   the start age.
 - **Pensions** leave the left-out list when everyone the coverage names has an amount above 0 (the engine ignores the others'), or at "None".
+  They are named again when the plan stops counting one: a coverage with no amount, an amount the coverage ignores, or one person becoming a
+  couple.
 - **The catch-up share (US)** follows the 401(k) share until it is answered itself, on a ready plan too. It sits in `open` but is never asked
-  for: mark boxes with `isOpenKey`, never from `open`.
+  for: mark boxes with `isOpenKey`, never from `open`. An original mortgage below what is owed is needed without being open, so its mark
+  reads `neededItems`.
 - **The fresh plan** (`fresh-plan.js`) holds a real value for every item, never a blank, which a load would turn into the example's number:
   amounts and percents 0, the choices at their default, and both ages 18. A load lifts a retirement age to the age, so a higher placeholder
   would change a retirement age typed first.
 - **On load**, `normalizeSetupRecord` reads a damaged record as unanswered, and `reopenUnread` asks again for each value the file lacks or that
-  could not be used as saved. So a must-answer key that is added or renamed is asked for on every plan saved with a record before it.
+  could not be used as saved (a loan row or a state code it cannot read included); a left-out amount like that is named again. An unread age goes
+  back to 18, so it does not lift the retirement age. Two damaged numbers still pass: a mortgage length saved with no mortgage, and an age of 0. So a must-answer key that is added or renamed is asked for on every plan saved with a record before it.
 
 ### Set-only keys: the plan start month (Months PR 1) and the buy month (Months PR 3)
 

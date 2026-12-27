@@ -53,7 +53,7 @@ describe('loading the setup record', () => {
 
   it('an unknown key does not make a plan ready', async () => {
     const t = await setup();
-    const s = t.normalizeState({ setupRecord: { open: ['renamedKey'], skipped: [], typical: [] } });
+    const s = t.normalizeState(t.finished({ setupRecord: { open: ['renamedKey'], skipped: [], typical: [] } }));
     expect(s.setupRecord.open).toStrictEqual(t.allOpenKeys());
   });
 
@@ -82,6 +82,49 @@ describe('loading the setup record', () => {
         expect(s.setupRecord).toStrictEqual(tracked ? { ...EMPTY, open: asked ? [key] : [] } : undefined);
         expect(Object.hasOwn(s, 'setupRecord')).toBe(tracked);
       }
+  });
+
+  it('a loan or a state that cannot be read is asked for again', async () => {
+    const t = await setup();
+    const loan = { name: 'Car', principal: 20000, balance: 9000, rate: 5, term: 5, extra: 0 };
+    const open = (values) => t.normalizeState(t.finished(values)).setupRecord.open;
+    expect(open({ loans: [loan] })).toStrictEqual([]);
+    expect(open({ loans: [{ ...loan, balance: '9000' }] })).toStrictEqual([]);
+    for (const row of ['x', null, { ...loan, balance: 'abc' }, { ...loan, principal: null }, { name: 'Car' }]) expect(open({ loans: [loan, row] })).toStrictEqual(['loans']);
+    const place = t.us ? 'stateTax' : 'province';
+    for (const code of ['abc', '', 5]) expect(open({ [place]: code })).toStrictEqual([place]);
+    expect(open({ [place]: t.us ? 'tx' : 'bc' })).toStrictEqual([]);
+  });
+
+  it('a left-out amount that cannot be read is named again', async () => {
+    const t = await setup();
+    const skipped = (values, drop) => {
+      const raw = t.finished(values);
+      if (drop) delete raw[drop];
+      return t.normalizeState(raw).setupRecord.skipped;
+    };
+    expect(skipped({})).toStrictEqual([]);
+    for (const was of ['abc', null]) {
+      expect(skipped({ pensionYearlyA: was })).toStrictEqual(['pension']);
+      expect(skipped({ matchB: was })).toStrictEqual(['matchB']);
+    }
+    expect(skipped({}, 'pensionYearlyB')).toStrictEqual(['pension']);
+    expect(skipped({ pensionCoverage: 'everyone' })).toStrictEqual(['pension']);
+    expect(skipped({}, 'matchA')).toStrictEqual(['matchA']);
+  });
+
+  it("an age that cannot be read leaves the retirement age as typed", async () => {
+    const t = await setup();
+    for (const p of ['A', 'B'])
+      for (const was of [undefined, null, 'abc']) {
+        const s = t.normalizeState(t.finished({ ['retireAge' + p]: 40, ['age' + p]: was }));
+        expect(s.setupRecord.open).toStrictEqual(['age' + p]);
+        expect(s['age' + p]).toBe(18);
+        expect(s['retireAge' + p]).toBe(40);
+      }
+    // An old plan keeps today's rule.
+    const old = t.normalizeState({ ...t.defaults, ageA: 'abc', retireAgeA: 40 });
+    expect([old.ageA, old.retireAgeA]).toStrictEqual([48, 48]);
   });
 
   it('still tells the caller what it repaired', async () => {

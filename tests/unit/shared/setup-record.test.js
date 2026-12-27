@@ -323,4 +323,48 @@ describe('the setup record', () => {
     expect(named(none)).toBe(false);
     expect([none.pensionCoverage, none.pensionYearlyA, none.pensionYearlyB]).toStrictEqual(['none', 0, 0]);
   });
+
+  it('left out: a pension the plan stops counting is named again', async () => {
+    const t = await setup();
+    const named = (s) => t.leftOut(s).includes('pension');
+    // One person with a pension becomes a couple: the coverage is still 'none', so the engine pays none of it.
+    const grown = t.answered({ singlePerson: true });
+    t.type(grown, { pensionYearlyA: 20000 });
+    expect(named(grown)).toBe(false);
+    t.type(grown, { singlePerson: false });
+    expect(named(grown)).toBe(true);
+    expect(grown.setupRecord.skipped).toStrictEqual(LEFT_OUT);
+    t.type(grown, { singlePerson: true });
+    expect(named(grown)).toBe(false);
+    // "None" from one person says nothing about the partner who joins.
+    const alone = t.answered({ singlePerson: true });
+    t.answerNone(alone, 'pension');
+    t.type(alone, { singlePerson: false });
+    expect(named(alone)).toBe(true);
+    t.answerNone(alone, 'pension');
+    t.type(alone, { spending: 50000 });
+    expect(named(alone)).toBe(false);
+    // The same values, in any order, end the same way.
+    const wider = t.answered();
+    t.type(wider, { pensionCoverage: 'a' });
+    t.type(wider, { pensionYearlyA: 20000 });
+    t.type(wider, { pensionCoverage: 'both' });
+    expect(named(wider)).toBe(true);
+    t.type(wider, { pensionYearlyB: 9000 });
+    expect(named(wider)).toBe(false);
+    // "None", then a coverage with no amount, or an amount the coverage ignores.
+    const none = t.answered();
+    t.answerNone(none, 'pension');
+    t.type(none, { pensionCoverage: 'a' });
+    expect(named(none)).toBe(true);
+    const ignored = t.answered();
+    t.answerNone(ignored, 'pension');
+    t.type(ignored, { pensionYearlyB: 9000 });
+    expect(named(ignored)).toBe(true);
+    // A 0 typed after "None" takes nothing back.
+    const zero = t.answered();
+    t.answerNone(zero, 'pension');
+    t.type(zero, { pensionYearlyB: 0 });
+    expect(named(zero)).toBe(false);
+  });
 });
