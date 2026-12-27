@@ -42,8 +42,8 @@ import { compact, money } from './numbers.js';
 
   // When the investments end, for the "last through" tile, the reports and the scenario comparison. A run's first draw on home
   // equity (homeDrawAge) comes after every account is spent, so it ends them as a shortfall (depletedAge) does; the home then
-  // pays until depletedAge or the end. { age (Partner A's age, null when they last), byHome, label (the tile's heading), text,
-  // note }; text is on the plan's scale and names the partner, as the verdict's sentence does.
+  // pays until depletedAge or the end. { age (Partner A's age, null when they last), byHome, label (the tile's heading), mark (the
+  // chart mark's words; none when they last), text, note }; text is on the plan's scale and names the partner, as the verdict's sentence does.
   export function investmentsEnd(sim, s) {
     const scale = ageScale(s),
       short = sim.depletedAge || null,
@@ -58,6 +58,7 @@ import { compact, money } from './numbers.js';
       age,
       byHome,
       label: locked === null ? 'Investments run out at' : 'Available money runs out at',
+      mark: locked === null ? 'Savings run out' : 'Available savings run out',
       text: capital(scaledAgeText(scale, age)),
       note: more ? more : !byHome ? 'Not enough to cover spending' : short === null ? 'Then your home pays the rest' : `Then your home, until ${scaledAgeText(scale, short)}`,
     };

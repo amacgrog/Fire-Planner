@@ -1,5 +1,5 @@
 // The asset charts' retirement markers (labels clear of their own lines and of each other, "Both retire"), the "Savings run out"
-// mark and the projection's
+// mark (Canada: "Available savings run out" with money locked in) and the projection's
 // lines (key order and words, dashes, the readout's names, the line-end labels), both planners, 390 and 1280 px. Run: node test_chart_lines.js
 const { chromium } = require('playwright');
 const { plannerPath } = require('./tests/helpers/planner-path');
@@ -42,6 +42,50 @@ function clear(tag, m, { crossOther = false } = {}) {
 
 const labels = (m) => m.markers.map((x) => x.label).join();
 const RUN_OUT = 'Savings run out';
+const AVAILABLE = 'Available savings run out'; // Canada, with money still locked in then
+// What the "last through" tile says, and the chart's mark: its label and its age (null without one), from Partner A at 45.
+const tileAndMark = async (page) => {
+  const m = (await marks(page)).projection, mark = m.markers.find((x) => x.label === RUN_OUT || x.label === AVAILABLE);
+  const t = await page.evaluate(() => ({ head: document.getElementById('lastsLabel').textContent, text: document.getElementById('lastsTo').textContent,
+    verdict: document.getElementById('planVerdictText').textContent, last: window.fireProjectionRows.at(-1).age }));
+  const age = Number(t.text.match(/age (\d+)$/)?.[1]);
+  return { m, ...t, age, label: mark?.label ?? null, at: mark ? Math.round((45 + ((mark.x - m.left) / (m.right - m.left)) * (t.last - 45)) * 100) / 100 : null };
+};
+
+// The CAGR view draws the current return rounded to a tenth of a percent, whose savings can end a year away from the plan's: the mark
+// stays at the plan's own age, the tile's.
+async function cagrMark(page, tag, file) {
+  await set(page, { returnRate: 6.95, spending: file === 'Planner_US.html' ? 92000 : 89000 });
+  await page.evaluate(() => document.getElementById('chartViewCagrBtn').click());
+  await page.waitForFunction(() => window.__test_chartMarks().projection.view === 'cagr');
+  const r = await tileAndMark(page), line = r.m.lines.find((l) => l.highlight);
+  ok(`${tag}: CAGR: the rounded line's savings end in another year (the premise)`, line.homeDrawAge !== null && line.homeDrawAge !== r.age, { age: r.age, line });
+  ok(`${tag}: CAGR: the mark is at the tile's age`, r.at === r.age, { age: r.age, at: r.at });
+  await page.evaluate(() => document.getElementById('chartView3Btn').click());
+  await page.waitForFunction(() => window.__test_chartMarks().projection.view === '3yr');
+  await set(page, { returnRate: 7 });
+}
+
+// Canada: with money still locked in when the savings end, the mark says "Available savings run out", as the verdict and the tile do.
+// The longer label keeps its place at both ends of the axis and among the retirement dates.
+async function lockedMark(page, tag) {
+  const { lifeExpectancyA, lifeExpectancyB } = await page.evaluate(() => window.__test_getState());
+  for (const [name, values] of [
+    ['among the retirement dates', { retireAgeA: 58, retireAgeB: 60, spending: 130000 }],
+    ['before the retirement dates', { spending: 150000 }],
+    ['at the start', { retireAgeA: 46, retireAgeB: 47, spending: 200000 }],
+    ['near the end', { retireAgeA: 58, retireAgeB: 60, spending: 130000, lifeExpectancyA: 65, lifeExpectancyB: 65 }],
+  ]) {
+    await set(page, { ...values, lockedA: 0 });
+    const free = await tileAndMark(page);
+    ok(`${tag} ${name}: nothing locked: "${RUN_OUT}"`, free.label === RUN_OUT && free.at === free.age && free.head === 'Investments run out at' && free.verdict.includes('your savings run out at'), free);
+    await set(page, { lockedA: 100000 });
+    const locked = await tileAndMark(page);
+    ok(`${tag} ${name}: money locked in: "${AVAILABLE}"`, locked.label === AVAILABLE && locked.at === locked.age && locked.head === 'Available money runs out at' && locked.verdict.includes('your available savings run out at'), locked);
+    clear(`${tag} locked in, ${name}`, locked.m, { crossOther: true });
+  }
+  await set(page, { lockedA: 0, lifeExpectancyA, lifeExpectancyB });
+}
 
 // "Savings run out": drawn at the age the tile names, only when the home pays afterwards, on the Projection views only.
 async function runOut(page, tag) {
@@ -82,6 +126,24 @@ async function runOut(page, tag) {
   ok(`${tag}: Monte Carlo: no run-out mark`, labels((await marks(page)).mc) === 'A retires,B retires');
   await page.evaluate(() => document.getElementById('chartGroupProjectionBtn').click());
   await page.waitForFunction(() => window.__test_chartMarks().projection.view === '3yr');
+}
+
+// The savings end at the retirement age: both dashed lines are at one x, and the amber one's dashes fall in the other's gaps.
+async function sameAge(page, tag, file) {
+  await set(page, { returnRate: 7, retireAgeA: 58, retireAgeB: 60, spending: file === 'Planner_US.html' ? 135000 : 140000 });
+  const seen = await page.evaluate(() => {
+    const strokes = [], proto = CanvasRenderingContext2D.prototype, stroke = proto.stroke;
+    proto.stroke = function () { if (String(this.getLineDash()) === '4,4') strokes.push({ color: this.strokeStyle, offset: this.lineDashOffset }); return stroke.call(this); };
+    document.getElementById('spending').dispatchEvent(new Event('input', { bubbles: true }));
+    document.getElementById('spending').dispatchEvent(new Event('change', { bubbles: true }));
+    window.__test_flushRender();
+    proto.stroke = stroke;
+    return { strokes: strokes.slice(-3), after: document.getElementById('chart').getContext('2d').lineDashOffset };
+  });
+  const r = await tileAndMark(page);
+  ok(`${tag}: B retires when the savings end (the premise)`, r.at === 60 && labels(r.m) === `A retires,B retires,${RUN_OUT}` && Math.abs(r.m.markers[1].x - r.m.markers[2].x) < 0.01, r);
+  ok(`${tag}: the two lines at one age both show`, seen.strokes.map((s) => s.offset).join() === '0,0,4' && seen.strokes[1].color !== seen.strokes[2].color && seen.after === 0, seen);
+  clear(`${tag} same age`, r.m, { crossOther: true });
 }
 
 async function run(browser, file, width) {
@@ -148,6 +210,9 @@ async function run(browser, file, width) {
   clear(`${tag} one person`, m);
   await set(page, { singlePerson: false });
   await runOut(page, tag);
+  await cagrMark(page, tag, file);
+  if (file === 'Planner_Canada.html') await lockedMark(page, tag);
+  await sameAge(page, tag, file);
   ok(`${tag}: no page errors`, errors.length === 0, errors);
   await ctx.close();
 }

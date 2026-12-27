@@ -392,11 +392,13 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   partners who retire at the same moment get one "Both retire". `__test_chartMarks()` returns the markers, line-end labels and
   dashes last drawn.
 - **"Savings run out"** (W5): a third marker, amber, at the first year the home pays after the savings, so a line held up by home
-  equity is not read as money left. `renderChart` takes it from the highlighted series' own run through `investmentsEnd`
-  (`byHome`, the "Investments last through" tile's rule; no second copy), so it shows on the Projection views only: ±1 yr, ±3 yr
-  and CAGR (there the current return's line). Historical has no highlighted line; Monte Carlo passes no `runOutAge`. A plan that
-  runs short with no home to draw on has no marker (its line falls to zero). When it falls on a retirement age the two dashed
-  lines coincide and the amber one is on top.
+  equity is not read as money left. `renderChart` takes it from `opts.plan`, the plan's own run that the tile and the verdict read,
+  through `investmentsEnd` (`byHome`, the "Investments last through" tile's rule; no second copy), so it shows on the Projection
+  views only: ±1 yr, ±3 yr and CAGR. There the highlighted line is a run at the return rounded to a tenth of a percent, whose
+  savings can end a year away: the mark keeps the plan's age. Historical passes no `plan`; Monte Carlo passes no `runOut`. A plan
+  that runs short with no home to draw on has no marker (its line falls to zero). In Canada, with money still locked in then, it
+  reads "Available savings run out" (`investmentsEnd`'s `mark`, on the condition of the tile's heading). When it falls on a
+  retirement age the lines coincide, and the amber one's dashes fall in the other's gaps (`lineDashOffset`), so both show.
 - **The chart card on the phone** (820 px and under; phone first-screen A7; `src/shared/ui/charts/chart-toolbar.js`, the phone
   block at the end of `styles.css`). `chartToolbarCollapsed` (folds `#chartToolbar`'s rows and `#chartXAxisRow`) has two buttons:
   the chevron `#chartToolbarToggleBtn`, shown in the expanded view at every width (no longer at 520 px and under outside it), and

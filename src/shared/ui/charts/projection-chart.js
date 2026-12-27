@@ -40,6 +40,7 @@ import { drawRetirementMarkers } from './retirement-markers.js';
   // series: { sim, color, label (the readout's), highlight (heavier, drawn on top), dash (a canvas dash pattern), endLabel (drawn
   // at the line's end where the chart is wide: above 820 px and at least 640 px across) }.
   // opts.marketBand: shade the ages a running market scenario changes (the projection views pass it, the historical view does not).
+  // opts.plan: the plan's own run, the one the tile and the verdict read, for the "Savings run out" mark (the projection views).
   export function renderChart(series, valueFn = (r) => balanceValue(r.total, r), opts = {}) {
     const canvas = document.getElementById('chart'),
       rect = canvas.getBoundingClientRect(),
@@ -135,10 +136,9 @@ import { drawRetirementMarkers } from './retirement-markers.js';
     series.forEach((s) => !s.highlight && drawLine(s));
     series.forEach((s) => s.highlight && drawLine(s));
     const ends = endLabels ? drawEndLabels(ctx, series, valueFn, { y, p, w, h }) : [];
-    // The highlighted line is the plan's own run (the CAGR view: the current return's); the historical view has none.
-    const plan = series.find((s) => s.highlight),
-      end = plan && investmentsEnd(plan.sim, state);
-    const markers = drawRetirementMarkers(ctx, { x, maxAge, p, w, h, runOutAge: end?.byHome ? end.age : null });
+    // Not the highlighted line's run: the CAGR view draws the return rounded to a tenth, whose savings can end in another year.
+    const end = opts.plan && investmentsEnd(opts.plan, state);
+    const markers = drawRetirementMarkers(ctx, { x, maxAge, p, w, h, runOut: end?.byHome ? { age: end.age, label: end.mark } : null });
     // labels and view: the y labels drawn and the chart view it was drawn for (__test_chartPads); markers and ends: the
     // retirement and run-out markers and the line-end labels drawn (__test_chartMarks).
     // Every line named at its end: the card needs no key above 820 px (CSS).
