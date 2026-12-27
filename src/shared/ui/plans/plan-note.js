@@ -54,7 +54,7 @@ import { syncPanelMaxHeight } from '../layout/layout-metrics.js';
     close.textContent = '✕';
     close.addEventListener('click', hidePlanNote);
     note.append(close);
-    document.getElementById('firstRunBanner').insertAdjacentElement('beforebegin', note);
+    document.getElementById('exampleBanner').insertAdjacentElement('beforebegin', note);
     syncPanelMaxHeight();
   }
   export function hidePlanNote() {

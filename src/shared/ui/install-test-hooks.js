@@ -1,5 +1,11 @@
 // Test hooks shared by both planners, exposed on window
 
+import { render } from '#country/ui/seam-render';
+import { syncControls } from '#country/ui/seam-syncControls';
+import { syncContributionControls } from './inputs/sync-contribution-controls.js';
+import { assignExampleVisit } from './plans/example-snapshot.js';
+import { neededItems } from '../core/inputs/setup-record.js';
+import { SETUP_ITEMS } from '#country/core/seam-SETUP_ITEMS';
 import { cashFlowParts } from '../core/format/cash-flow-parts.js';
 import { displayValue } from '../core/format/charts.js';
 import { HIST } from '../core/projection/historical-data.js';
@@ -247,10 +253,19 @@ import { lastCashFlow } from './charts/cash-flow-chart.js';
       assignScenarioSnapshot(null);
       assignScenarioHistory(null);
       assignMovePreview(null);
+      assignExampleVisit(null);
       // A seeded state starts with an empty history and a fresh baseline (the dropped stashes go with the snapshots).
       swapState(normalizeState(raw));
       clearHistory();
     };
+    // Every control and a full render, for a page whose state a test just replaced.
+    window.__test_showState = () => {
+      syncControls();
+      syncContributionControls();
+      render();
+    };
+    // The setup's items, in order: { id, keys, needed } for the plan on screen.
+    window.__test_setupItems = () => SETUP_ITEMS.map((item) => ({ id: item.id, keys: item.keys, needed: neededItems(state).includes(item) }));
     // Test-only write to the live state without an entry: fn(s) writes it; inside an open entry it joins it, otherwise it records nothing and moves the baseline.
     window.__test_editState = (fn) => { applyEdit('Test edit', fn, { record: false }); };
     // Market scenario mode: Run and Revert (no render wait: they render themselves), and the revert snapshot as a JSON clone.

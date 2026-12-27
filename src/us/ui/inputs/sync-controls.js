@@ -7,6 +7,7 @@ import { dynApplyVisibility, renderDynList, renderLoanFields } from '../../../sh
 import { parseMoney } from '../../../shared/core/format/money-text.js';
 import { refreshMoneyPreviews } from '../../../shared/ui/inputs/money-format.js';
 import { syncWizardMirrors } from '../../../shared/ui/wizard.js';
+import { syncSetup } from '../../../shared/ui/inputs/setup-marks.js';
 import { syncPlanStartInputs } from '../../../shared/ui/inputs/plan-start-inputs.js';
 import { revealHidden } from '../../core/inputs/list-rules.js';
 import { SS_TRUSTEES_CUT_PCT, SS_TRUSTEES_CUT_START_YEAR, SS_TRUSTEES_REPORT_YEAR } from '../../core/inputs/ss-benefit-cut.js';
@@ -193,4 +194,5 @@ import { syncSsSurvivorStart } from './ss-survivor-inputs.js';
     });
     syncPlanStartInputs();
     refreshMoneyPreviews();
+    syncSetup();
   }

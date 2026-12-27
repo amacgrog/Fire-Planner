@@ -3,6 +3,8 @@
 import { hadSavedState } from '../plans/saved-plan.js';
 import { openSection, sectionEmpty, sectionLabel, setOpenSection } from '../inputs/category-rail.js';
 import { keyboardUp, syncPlanStatusOffsets } from './layout-metrics.js';
+import { planReady } from '../plans/plan-ready.js';
+import { openSetupPanel } from '../plans/setup-panel.js';
 import { quietContent } from './card-layout.js';
 import { render } from '#country/ui/seam-render';
 
@@ -58,6 +60,11 @@ import { render } from '#country/ui/seam-render';
   // button or by code) is shown with push false and then trims the history (back(), below).
   export function showPhoneScreen(screen, { push = true, focus = true } = {}) {
     if (screen === 'section' && !openSection) screen = 'grid'; // no section to show
+    // A plan that still needs answers has no result to list or show: the dashboard, where the panel says what is missing.
+    if ((screen === 'explore' || screen === 'card') && !planReady()) {
+      screen = 'dashboard';
+      if (phoneScreen === 'dashboard') openSetupPanel();
+    }
     if (screen === 'card' && cardShown === null) screen = 'explore'; // no card to show (a forward step, a test hook)
     if (screen === phoneScreen) return;
     const from = phoneScreen;

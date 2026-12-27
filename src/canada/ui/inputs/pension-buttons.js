@@ -2,12 +2,12 @@
 
 import { render } from '../results/render.js';
 import { syncControls } from './sync-controls.js';
-import { applyEdit } from '../../../shared/core/edits.js';
+import { answerInput } from '../../../shared/ui/inputs/answer-input.js';
 import { choiceEditLabel } from '../../../shared/ui/inputs/field-edit.js';
 import { saveInputs } from '../../../shared/ui/plans/autosave.js';
 
   function setPensionCoverage(value) {
-    applyEdit(choiceEditLabel('Pension coverage', 'pensionCoverage', { none: 'pensionNoneBtn', a: 'pensionABtn', b: 'pensionBBtn', both: 'pensionBothBtn' }), (s) => {
+    answerInput(choiceEditLabel('Pension coverage', 'pensionCoverage', { none: 'pensionNoneBtn', a: 'pensionABtn', b: 'pensionBBtn', both: 'pensionBothBtn' }), ['pensionCoverage'], (s) => {
       s.pensionCoverage = value;
     });
     syncControls();

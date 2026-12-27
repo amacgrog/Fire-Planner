@@ -9,6 +9,7 @@ import { parseMoney } from '../../../shared/core/format/money-text.js';
 import { refreshMoneyPreviews } from '../../../shared/ui/inputs/money-format.js';
 import { syncWizardMirrors } from '../../../shared/ui/wizard.js';
 import { FED_RATE_PRESET_PCT, FED_RATE_PRESET_YEAR } from '../../../shared/core/inputs/fed-rate-change.js';
+import { syncSetup } from '../../../shared/ui/inputs/setup-marks.js';
 import { syncPlanStartInputs } from '../../../shared/ui/inputs/plan-start-inputs.js';
 
   export function syncControls() {
@@ -144,4 +145,5 @@ import { syncPlanStartInputs } from '../../../shared/ui/inputs/plan-start-inputs
     });
     syncPlanStartInputs();
     refreshMoneyPreviews();
+    syncSetup();
   }

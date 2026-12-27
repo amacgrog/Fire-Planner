@@ -4,7 +4,6 @@ import { state } from '../../core/store.js';
 import { applyEdit } from '../../core/edits.js';
 import { fieldEditLabel } from './field-edit.js';
 import { saveInputs } from '../plans/autosave.js';
-import { dismissFirstRunBanner } from '../plans/saved-plan.js';
 import { FED_RATE_PRESET_PCT, FED_RATE_PRESET_YEAR, fedRateYear } from '../../core/inputs/fed-rate-change.js';
 import { defaults } from '#country/core/seam-defaults';
 import { render } from '#country/ui/seam-render';
@@ -12,7 +11,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
 
   // B2's toggle: with no change it sets the preset's percent and year (the gains box is left as it is); with any change on (from
   // it, typed, loaded or MCP; negative too) it sets the percent back to 0 and leaves the year. syncControls draws its label and
-  // note. Each click takes an undo entry first and dismisses the first-run banner itself (a click is neither `input` nor `change`).
+  // note. Each click takes an undo entry first.
   function toggleRatePreset() {
     const removing = state.fedRateChangePct !== 0;
     applyEdit(removing ? 'Removed the federal rate change' : 'Applied the federal rate rise', (s) => {
@@ -23,7 +22,6 @@ import { syncControls } from '#country/ui/seam-syncControls';
         s.fedRateChangeYear = FED_RATE_PRESET_YEAR;
       }
     }, { toast: true });
-    dismissFirstRunBanner();
     syncControls();
     render();
     saveInputs();

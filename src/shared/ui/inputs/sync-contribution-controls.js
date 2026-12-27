@@ -4,6 +4,7 @@ import { isDomWired } from '../../core/inputs/dyn-fields.js';
 import { state } from '../../core/store.js';
 import { syncFieldOut, syncFieldDom } from './field-dom-sync.js';
 import { renderChildFields, renderExtraExpenseFields, renderIncomeSourceFields, renderLumpExpenseFields, renderOneTimeIncomeFields, renderSpendingTierFields } from './dynamic-lists.js';
+import { syncSetup } from './setup-marks.js';
 import { FIELDS } from '#country/ui/seam-FIELDS';
 
   export function syncContributionControls() {
@@ -16,4 +17,5 @@ import { FIELDS } from '#country/ui/seam-FIELDS';
     renderExtraExpenseFields();
     renderLumpExpenseFields();
     renderChildFields();
+    syncSetup();
   }

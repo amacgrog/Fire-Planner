@@ -1,8 +1,7 @@
 // UI check (CI: `npm run test:ui`) of the first screen, both planners (UI brainstorm Q4, Q7, Q8): the headline tiles on a
 // neutral surface with colour only on a status figure and four in a row at 1440 px; the status bar that appears, over the
-// content column only, once the verdict card has scrolled behind it (above 820 px; checked with real wheel scrolls); the
-// one "example household" card on a first visit, which hides the guidance card until the first recorded edit (but not
-// Reset); 1100 px, 390x844 and the dark theme.
+// content column only, once the verdict card has scrolled behind it (above 820 px; checked with real wheel scrolls); 1100 px,
+// 390x844 and the dark theme. The page starts on the finished example plan (the test start); the blank first visit is test_fresh_first_visit.js.
 //   node test_first_screen.js
 const { chromium } = require('playwright');
 const { plannerPath } = require('./tests/helpers/planner-path');
@@ -51,21 +50,14 @@ const box = (page, sel) => page.evaluate((s) => {
   return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height };
 }, sel);
 const barShown = (page) => page.evaluate(() => getComputedStyle(document.getElementById('planStatusBar')).visibility === 'visible');
-const exampleMode = (page) => page.evaluate(() => ({
-  banner: !document.getElementById('firstRunBanner').hidden,
-  guidance: getComputedStyle(document.getElementById('guidanceCard')).display !== 'none',
-}));
 const near = (a, b) => Math.abs(a - b) <= 1;
 
 async function runSuite(browser, file) {
   console.log(`\n== ${file} ==`);
 
-  // 1. 1440x900, first visit: the example card, the guidance card hidden, the tiles.
+  // 1. 1440x900, the tiles.
   {
     const { ctx, page, errors } = await open(browser, file, { width: 1440, height: 900 });
-    const who = await page.locator('#firstRunWho').textContent();
-    ok('example card names the example household', /a couple aged 48 and 43/.test(who) && /\$100K each/.test(who), who);
-    ok('first visit: card shown, guidance card hidden', JSON.stringify(await exampleMode(page)) === '{"banner":true,"guidance":false}');
     const tiles = await page.evaluate(() => [...document.querySelectorAll('.metrics-primary > .metric')].map((t) => {
       const r = t.getBoundingClientRect(),
         s = t.querySelector('strong');
@@ -110,7 +102,7 @@ async function runSuite(browser, file) {
         const io = new IntersectionObserver((es) => { io.disconnect(); resolve(es[es.length - 1].isIntersecting); }, { rootMargin: `-${margin}px 0px 0px 0px` });
         io.observe(document.getElementById('planVerdict'));
       });
-      return { margin, freshObserverSaysInView: fresh, flips: window.__barFlips.slice(-6), y: scrollY, topbarH: cs.getPropertyValue('--topbar-h'), statusH: cs.getPropertyValue('--plan-status-h'), topbarOffset: document.querySelector('.topbar').offsetHeight, barOffset: document.getElementById('planStatusBar').offsetHeight, banner: !document.getElementById('firstRunBanner').hidden };
+      return { margin, freshObserverSaysInView: fresh, flips: window.__barFlips.slice(-6), y: scrollY, topbarH: cs.getPropertyValue('--topbar-h'), statusH: cs.getPropertyValue('--plan-status-h'), topbarOffset: document.querySelector('.topbar').offsetHeight, barOffset: document.getElementById('planStatusBar').offsetHeight };
     });
     ok('verdict is behind the bar', verdict.bottom <= bar.bottom + 1, { verdict: verdict.bottom, bar: bar.bottom, verdictTop: verdict.top, topbar: topbar.bottom, ...layout });
     ok('sidebar was already stuck, so the bar appearing moved it by no more than the last wheel step', panelBefore && panel.top >= panelBefore.top - 41, { before: panelBefore && panelBefore.top, after: panel.top });
@@ -148,30 +140,6 @@ async function runSuite(browser, file) {
     await ctx.close();
   }
 
-  // 4. What ends example mode: a click-only sidebar button, the withdrawal-rate box; not Reset.
-  {
-    const { ctx, page } = await open(browser, file, { width: 1440, height: 900 });
-    await page.evaluate(() => document.getElementById('rentBtn').click());
-    ok('a click-only sidebar button ends example mode', JSON.stringify(await exampleMode(page)) === '{"banner":false,"guidance":true}');
-    await ctx.close();
-  }
-  {
-    const { ctx, page } = await open(browser, file, { width: 1440, height: 900 });
-    await page.locator('.swr-input').first().fill('3.5');
-    await page.locator('.swr-input').first().dispatchEvent('change');
-    ok('the withdrawal-rate box ends example mode', JSON.stringify(await exampleMode(page)) === '{"banner":false,"guidance":true}');
-    await ctx.close();
-  }
-  {
-    const { ctx, page } = await open(browser, file, { width: 1440, height: 900 });
-    await page.click('#resetBtn');
-    await page.evaluate(() => window.__test_flushRender());
-    await page.waitForTimeout(400);
-    ok('Reset keeps example mode', JSON.stringify(await exampleMode(page)) === '{"banner":true,"guidance":false}');
-    ok('Reset on a first visit saves nothing', (await page.evaluate((k) => localStorage.getItem(k), KEYS[file])) === null);
-    await ctx.close();
-  }
-
   // 5. 1000 px: two tiles in row 1, the last under them.
   {
     const { ctx, page } = await open(browser, file, { width: 1000, height: 900 });
@@ -180,10 +148,9 @@ async function runSuite(browser, file) {
     await ctx.close();
   }
 
-  // 6. 390x844: the card, the bar as before, no overflow, tiles three to a row.
+  // 6. 390x844: the bar as before, no overflow, tiles three to a row.
   {
     const { ctx, page, errors } = await open(browser, file, { width: 390, height: 844 });
-    ok('390: example card visible', await page.locator('#firstRunBanner').isVisible());
     ok('390: status bar visible on the section screen (the show-all start)', await barShown(page));
     ok('390: no horizontal overflow', !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)));
     await page.evaluate(() => window.__test_phoneScreen('dashboard'));

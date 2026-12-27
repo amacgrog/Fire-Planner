@@ -88,7 +88,7 @@ const SHARED = {
 };
 const SECTIONS = {
   'Planner_US.html': { ...SHARED,
-    profile: ['Children', 'Tax filing status', 'State income tax'],
+    profile: ['Children', 'Tax filing status', 'State and federal income tax'],
     assets: ['Assets', 'Retirement accounts', 'Other assets'],
     benefits: ['Benefits', 'Healthcare before Medicare', 'Medical costs and HSA'] },
   'Planner_Canada.html': { ...SHARED,
@@ -330,7 +330,7 @@ async function checks10to11(browser, file) {
 // 12. Every jump to a field lands it, whichever section was open before.
 async function check12(browser, file) {
   const { context, page } = await openPage(browser, file);
-  // End example mode with one real edit (the guidance card is hidden while the example card shows).
+  // One real edit first.
   await page.evaluate(() => {
     const el = document.getElementById('spending');
     el.value = String(window.__test_getState().spending + 1000);
@@ -444,14 +444,16 @@ async function check12(browser, file) {
   await context.close();
 }
 
-// 14. Example mode: the search box, opening and closing sections and Ctrl+B do not end it; a plan field does. Reset with
-// another section open brings the example back and keeps that section.
+// 14. A blank first visit: the search box, opening and closing sections and Ctrl+B leave the welcome up; a plan field brings the list
+// of what is missing. Start over with another section open keeps that section.
 async function check14(browser, file) {
   const key = STORAGE_KEY[file];
   const { context, page } = await openPage(browser, file);
-  const banner = () => page.locator('#firstRunBanner').isVisible();
+  await page.addInitScript(() => { globalThis.__testExampleStart = false; });
+  await page.reload();
+  const welcome = () => page.evaluate(() => !document.getElementById('setupPanel').hidden && /^Will your money/.test(document.getElementById('setupPanelTitle').textContent));
   const saved = () => page.evaluate((k) => localStorage.getItem(k), key);
-  ok('a first visit shows the example card', await banner());
+  ok('a first visit shows the welcome', await welcome());
   await page.fill('#fieldSearch', 'mortgage');
   await page.fill('#fieldSearch', '');
   await openSection(page, 'housing');
@@ -460,22 +462,21 @@ async function check14(browser, file) {
   await page.keyboard.press('Control+b');
   await page.keyboard.press('Control+b');
   await page.evaluate(() => window.__test_flushRender());
-  ok('typing in the search box, opening and closing sections and Ctrl+B leave the example card up', await banner());
+  ok('typing in the search box, opening and closing sections and Ctrl+B leave the welcome up', await welcome());
   ok('... and write nothing under the autosave key', (await saved()) === null);
   // Reset with the panel on another section.
   await openSection(page, 'housing');
   page.once('dialog', (d) => d.accept());
   await page.click('#resetBtn');
   await page.evaluate(() => window.__test_flushRender());
-  ok('Reset in example mode keeps the example card', await banner());
+  ok('Start over on a blank page keeps the welcome', await welcome());
   ok('Reset leaves the panel on the section that was open', await sectionIsOpen(page, 'housing'));
   ok('Reset leaves nothing under the autosave key', (await saved()) === null, await saved());
   await openSection(page, 'spending');
-  const before = await page.evaluate(() => window.__test_getState().spending);
-  await page.fill('#spending', String(before + 1000));
+  await page.fill('#spending', '61000');
   await page.locator('#spending').blur();
   await page.evaluate(() => window.__test_flushRender());
-  ok('editing a plan field ends example mode', !(await banner()));
+  ok('an answer ends the welcome', !(await welcome()));
   ok(`no page errors (check 14, ${file})`, page._errors.length === 0, page._errors);
   await context.close();
 }
@@ -611,7 +612,7 @@ async function check15(browser, file) {
     await page.click('#resetBtn');
     await page.evaluate(() => window.__test_flushRender());
     const reset = await toastText(page);
-    ok('15. a Reset that changes three sections: the label alone', where.seeded.length === 3 && reset === 'Reset to example data. ', { reset, seeded: where.seeded });
+    ok('15. a Reset that changes three sections: the label alone', where.seeded.length === 3 && reset === 'Started over with a blank plan. ', { reset, seeded: where.seeded });
     ok(`no page errors (check 15, ${file})`, page._errors.length === 0, page._errors);
     await context.close();
   }
@@ -706,7 +707,7 @@ async function checks16to22(browser, file) {
   });
   ok('20. the first autosave moves nothing', moved[0].every((v) => v > 0) && moved[0].join() === moved[1].join(), moved);
   // The scroll compensation in the docked panel.
-  // The first change in the panel ends example mode, which removes the example card above the panel: tick twice first.
+  // The first change can redraw notes above the panel: tick twice first.
   await page.click('#singlePerson');
   await page.click('#singlePerson');
   await page.waitForTimeout(200);

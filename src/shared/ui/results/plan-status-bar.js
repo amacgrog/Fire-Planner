@@ -2,12 +2,17 @@
 
 import { setMobileView } from '../layout/mobile-view.js';
 import { syncPanelMaxHeight, syncPlanStatusOffsets, syncTopbarHeight } from '../layout/layout-metrics.js';
+import { planReady } from '../plans/plan-ready.js';
+import { openSetupPanel } from '../plans/setup-panel.js';
 import { isPhone, onPhoneChange } from '../layout/phone-only.js';
 
   let planStatusLastText = null,
     planStatusUpdatedTimer = null,
     verdictObserver = null,
-    observedMargin = null;
+    observedMargin = null,
+    observedEl = null;
+  // What the bar repeats, so it is hidden while that is in view: the verdict, or the panel that stands in for it.
+  const answerAnchor = () => document.getElementById(planReady() ? 'planVerdict' : 'setupPanel');
   // Above 820px the bar sits over the content column only (CSS: margin-left / width from these two variables), so the
   // sidebar never needs to clear it. `.content` has a max-width, so its width is measured, not its grid track's.
   export function syncStatusBarPlace() {
@@ -27,12 +32,13 @@ import { isPhone, onPhoneChange } from '../layout/phone-only.js';
   // the class has no effect. The root margin is rebuilt only when it changed (and on a crossing of 820px, below).
   export function syncStatusBarObserver() {
     const bar = document.getElementById('planStatusBar'),
-      verdict = document.getElementById('planVerdict'),
+      verdict = answerAnchor(),
       topbar = document.querySelector('.topbar');
     if (!bar || !verdict || !window.IntersectionObserver) return;
     const margin = (topbar && getComputedStyle(topbar).position === 'sticky' ? topbar.offsetHeight : 0) + bar.offsetHeight;
-    if (margin === observedMargin) return;
+    if (margin === observedMargin && verdict === observedEl) return;
     observedMargin = margin;
+    observedEl = verdict;
     verdictObserver?.disconnect();
     verdictObserver = new IntersectionObserver(
       (entries) => bar.classList.toggle('verdict-in-view', entries[entries.length - 1].isIntersecting),
@@ -45,7 +51,8 @@ import { isPhone, onPhoneChange } from '../layout/phone-only.js';
     const textEl = document.getElementById('planStatusText');
     if (textEl) textEl.textContent = text;
     const updatedEl = document.getElementById('planStatusUpdated');
-    if (updatedEl && text !== planStatusLastText && planStatusLastText !== null) {
+    if (updatedEl && !planReady()) updatedEl.classList.remove('show'); // nothing was worked out
+    else if (updatedEl && text !== planStatusLastText && planStatusLastText !== null) {
       updatedEl.textContent = 'Updated just now';
       updatedEl.classList.add('show');
       clearTimeout(planStatusUpdatedTimer);
@@ -112,7 +119,7 @@ import { isPhone, onPhoneChange } from '../layout/phone-only.js';
     document.addEventListener('phone-screen-change', (e) => {
       if (e.detail.screen !== 'dashboard' || !isPhone()) return;
       const bar = document.getElementById('planStatusBar'),
-        verdict = document.getElementById('planVerdict');
+        verdict = answerAnchor();
       if (!bar || !verdict) return;
       bar.style.transition = 'none';
       const r = verdict.getBoundingClientRect();
@@ -130,7 +137,8 @@ import { isPhone, onPhoneChange } from '../layout/phone-only.js';
         setMobileView('dashboard');
       }
       const metrics = document.querySelector('.metrics');
-      if (metrics) {
+      if (!planReady()) openSetupPanel();
+      else if (metrics) {
         metrics.scrollIntoView({ behavior: 'smooth', block: 'start' });
         metrics.classList.add('flash-highlight');
         setTimeout(() => metrics.classList.remove('flash-highlight'), 1200);

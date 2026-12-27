@@ -5,7 +5,7 @@ import { cardEntries, cardPrefs, cardWhen, canMoveCard, chosenColumns, columnsNo
   // The list in the docked panel (#layoutList, shown while the Layout item is the open panel key: category-rail.js sets the
   // panel's data-open and the stylesheet does the rest). One row per entry of cardEntries(), in the stored order (the pinned
   // cards, then the rest; see listOrder()). Every control calls a card-layout.js setter: a layout choice, never `state`, the
-  // undo history or the autosave (saved-plan.js's example-mode listener ignores the list).
+  // undo history or the autosave.
   //
   // The rows are built once and updated in place, never rebuilt: the scroll compensation (input-gestures.js) reads the changed
   // checkbox's or select's rect in the capture phase and again two frames later, and a rebuilt row would leave it a detached

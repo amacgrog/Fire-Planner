@@ -84,41 +84,36 @@ async function endExample(page) {
   await page.click('#sectionResultsBtn');
 }
 
-// 13. The example card's actions ("Enter your numbers" or "import a saved scenario") stay inside the card at 320, 375 and
-// 390 px, on the dashboard and on a section screen (the card is in <main>, outside .content), and are 38 px or taller;
-// above 820 px they stay on one line. Containment, not page overflow: html, body and the phone's .panel are
+// 13. The welcome's buttons ("Enter your numbers", "See an example" and "Import a saved plan") stay inside the card at 320, 375 and
+// 390 px, and are 38 px or taller; above 820 px the two links stay on one line. Containment, not page overflow: html, body and the phone's .panel are
 // overflow-x:clip, so scrollWidth never sees it.
 const cardActions = (page) => page.evaluate(() => {
-  const card = document.getElementById('firstRunBanner'), cs = getComputedStyle(card), r = card.getBoundingClientRect();
+  const card = document.getElementById('setupPanel'), cs = getComputedStyle(card), r = card.getBoundingClientRect();
   const left = r.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft), right = r.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
   const btn = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return { left: b.left, right: b.right, h: b.height, cy: b.top + b.height / 2 }; };
-  return { shown: card.checkVisibility(), left, right, a: btn('firstRunGetStartedBtn'), b: btn('firstRunImportBtn') };
+  return { shown: card.checkVisibility(), left, right, a: btn('setupStartBtn'), b: btn('setupExampleBtn'), c: btn('setupImportBtn') };
 });
-async function exampleCardChecks(browser, file) {
+async function welcomeChecks(browser, file) {
   for (const width of [320, 375, 390]) {
     const context = await browser.newContext({ viewport: { width, height: 844 } });
+    await context.addInitScript(() => { globalThis.__testExampleStart = false; }); // a blank first visit
     const page = await context.newPage();
     await page.goto('file://' + plannerPath(file));
     await page.waitForFunction(() => typeof window.__test_flushRender === 'function');
     await page.evaluate(() => window.__test_flushRender());
-    for (const where of ['dashboard', 'section']) {
-      if (where === 'section') {
-        await page.click('#editInputsBtn');
-        await page.click('#categoryRail button[data-cat="income"]');
-      }
-      const c = await cardActions(page);
-      const inside = (x) => x.left >= c.left - 0.5 && x.right <= c.right + 0.5;
-      ok(`13. the example card's actions stay inside the card at ${width} px (${where})`, c.shown && inside(c.a) && inside(c.b), c);
-      ok(`13. ... are 38 px or taller (${width} px, ${where})`, c.a.h >= 38 && c.b.h >= 38, c);
-    }
+    const c = await cardActions(page);
+    const inside = (x) => x.left >= c.left - 0.5 && x.right <= c.right + 0.5;
+    ok(`13. the welcome's buttons stay inside the card at ${width} px`, c.shown && inside(c.a) && inside(c.b) && inside(c.c), c);
+    ok(`13. ... are 38 px or taller (${width} px)`, c.a.h >= 38 && c.b.h >= 38 && c.c.h >= 38, c);
     await context.close();
   }
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await context.addInitScript(() => { globalThis.__testExampleStart = false; });
   const page = await context.newPage();
   await page.goto('file://' + plannerPath(file));
   await page.waitForFunction(() => typeof window.__test_flushRender === 'function');
   const c = await cardActions(page);
-  ok('13. above 820 px the actions stay on one line', c.shown && Math.abs(c.a.cy - c.b.cy) < Math.min(c.a.h, c.b.h) / 2, c);
+  ok('13. above 820 px the two links stay on one line', c.shown && Math.abs(c.b.cy - c.c.cy) < Math.min(c.b.h, c.c.h) / 2, c);
   await context.close();
 }
 
@@ -492,7 +487,7 @@ async function suite(browser, file) {
   let s = await screen(page);
   const btn = await box(page, '#editInputsBtn');
   ok('1. a first visit lands on the dashboard', s.phone === 'dashboard' && s.view === 'dashboard' && s.attr === 'dashboard', s);
-  ok('1. the example card and the tiles show', (await shown(page, '#firstRunBanner')) && (await shown(page, '.metrics-primary')));
+  ok('1. the tiles show', await shown(page, '.metrics-primary'));
   ok('1. "Edit inputs" shows at the bottom edge', (await shown(page, '#editInputsBtn')) && btn.bottom > 844 - 40 && btn.bottom <= 844, btn);
   ok('1. there is no "Change assumptions" button', (await page.locator('#changeAssumptionsBtn, .change-assumptions-btn').count()) === 0);
   ok('1. no rail on screen', !(await shown(page, '#categoryRail button[data-cat="profile"]')));
@@ -813,7 +808,7 @@ async function suite(browser, file) {
 (async () => {
   const browser = await chromium.launch();
   try {
-    for (const file of ['Planner_US.html', 'Planner_Canada.html']) { await suite(browser, file); await exampleCardChecks(browser, file); await headerChecks(browser, file); await sectionNavChecks(browser, file); await touchChecks(browser, file); }
+    for (const file of ['Planner_US.html', 'Planner_Canada.html']) { await suite(browser, file); await welcomeChecks(browser, file); await headerChecks(browser, file); await sectionNavChecks(browser, file); await touchChecks(browser, file); }
   } finally {
     await browser.close();
   }

@@ -2,11 +2,11 @@
 title: Start here
 summary: Put in your own numbers and get a first answer in about ten minutes.
 related: reading-results finding-your-way choosing trust
-covers: wizardBtn wizardModal firstRunBanner firstRunGetStartedBtn firstRunImportBtn
+covers: wizardBtn wizardModal setupPanel setupStartBtn setupExampleBtn setupImportBtn setupContinueBtn exampleBtn exampleBanner exampleBackBtn planVerdictLeft planVerdictAssumptions
 ---
 The planner answers one question first: **will your money last as long as you do?** Then it helps you test changes: retiring earlier, spending more, or paying less tax.
 
-It opens with a made-up household, so that you can see what a finished plan looks like. Your first job is to replace those numbers with yours.
+It opens blank. Results show once it has the answers they need. To see what a finished plan looks like first, press [[See an example]]: a made-up household you can change as you like, with your own plan kept aside.
 
 ## Before you begin
 
@@ -20,18 +20,22 @@ Have these to hand. A rough figure is fine for a first try.
 
 ## Enter your numbers
 
-1. Press [[Enter your numbers]] at the top. Later, the same guide is behind [[Get started]] in the top bar. On a phone, tap **⋯** first.
-2. Go through the four steps: the basics, your balances, your home, state, Social Security and health costs, then what you want to decide.
-3. Skip what you don't know. The planner keeps the example's number for now, and says so on the dashboard.
-4. On the last step, tick your goals. They decide which questions the page answers for you.
-5. Press [[Done]].
+1. Press [[Enter your numbers]]. Later, the same guide is behind [[Get started]] in the top bar. On a phone, tap **⋯** first.
+2. Go through the six steps: you and your pay, what you have saved, what you put away each year, your home, income and costs later, then what you want to decide.
+3. Give every question an answer. **None** counts as one, and some health costs have a typical amount to use. The planner never fills in a number for you without saying so.
+4. Stop whenever you like with [[Save and close]]. The page lists what is still missing, and [[Continue setup]] picks up there.
+5. On the last step, tick your goals, then press [[Done]].
 
-Already have a saved plan? Press [[import a saved scenario]] instead.
+You can also fill in the boxes at the side yourself. The ones marked **Needed** are what the results wait for.
+
+Under the verdict, **Left out for now** names a pension or an employer match you have not added yet, and [[Assumptions we chose]] lists what the planner assumed for you, each with a link to change it.
+
+Already have a saved plan? Press [[Import a saved plan]] instead.
 
 ## Then do these three things
 
 1. **Read the verdict.** [Reading your results](reading-results) explains the word at the top.
-2. **Work through “Fill these in next”.** It lists the boxes that matter most and still hold an example or a guess. Press [[Review →]] to go through them one by one.
+2. **Work through “Fill these in next”.** It lists the boxes that matter most and still hold a typical amount or a guess. Press [[Review →]] to go through them one by one.
 3. **Try one change.** Move the retirement age by a year, or spending by $5,000, and watch the verdict. **Undo** takes you back.
 
 ## Common mistakes

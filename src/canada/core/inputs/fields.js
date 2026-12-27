@@ -128,10 +128,10 @@ import { bondBuyYearsText, roundBondBuyYears, roundBondNowPct } from '../../../s
     { key: 'fhsaPctB', type: 'number', out: (v) => `${v}%`, outSync: 'contrib', syncAfter: 'contrib' },
     // Checkboxes, selects and choices. `sync` says which sync function owns the control's DOM
     // ('controls' | 'contrib'); `resync` lists the sync functions its listener runs; `reveals` are
-    // the elements it shows/hides; `mirrors` are the wizard checkboxes that follow it; `manual`
+    // the elements it shows/hides; `manual`
     // marks button groups that are wired by hand (still registered for MCP and normalizeState);
     // `mcp` exposes it through the update_fire_assumptions tool. MCP order = order below.
-    { key: 'singlePerson', type: 'bool', sync: 'controls', resync: ['controls', 'contrib'], mirrors: ['wizardSinglePerson'], mcp: true },
+    { key: 'singlePerson', type: 'bool', sync: 'controls', resync: ['controls', 'contrib'], mcp: true },
     { key: 'tenure', type: 'choice', manual: true, values: ['own', 'rent', 'rentThenBuy'], fallback: 'own', mcp: true },
     { key: 'buyCash', type: 'bool', manual: true, mcp: true },
     { key: 'buyPriceBasis', type: 'choice', manual: true, values: ['market', 'budget'], fallback: 'market', mcp: true },

@@ -26,6 +26,14 @@ export function neededItems(s) {
   const isOpen = openTest(s);
   return SETUP_ITEMS.filter((item) => item.applies(s, isOpen) && (!item.valid(s) || item.keys.some((key) => isOpen(key) && item.counts(s, key))));
 }
+// No item answered yet: the plan a first visit starts from, whatever else was changed on it.
+export const nothingAnswered = (s) => isTracked(s) && s.setupRecord.open.length === allOpenKeys().length;
+// Of a needed item: its keys still to give, or all of them when what is there cannot stand (an original mortgage below what is owed).
+export function keysToGive(s, item) {
+  const isOpen = openTest(s),
+    open = item.keys.filter((key) => isOpen(key) && item.counts(s, key));
+  return open.length > 0 ? open : item.keys;
+}
 export const isReady = (s) => neededItems(s).length === 0;
 // An item's name on a list: with its partner in a couple's plan.
 export const itemName = (s, item) => (item.partner === null || s.singlePerson || openTest(s)('singlePerson') ? item.label : `${item.label}, Partner ${item.partner}`);

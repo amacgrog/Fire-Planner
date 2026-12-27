@@ -159,10 +159,10 @@ import { bondBuyYearsText, roundBondBuyYears, roundBondNowPct } from '../../../s
     { key: 'buyExtraPrincipal', type: 'number', out: (v) => `+${money(v)}/mo`, outSync: 'controls', resync: true },
     // Checkboxes, selects and choices. `sync` says which sync function owns the control's DOM
     // ('controls' | 'contrib'); `resync` lists the sync functions its listener runs; `reveals` are
-    // the elements it shows/hides; `mirrors` are the wizard checkboxes that follow it; `manual`
+    // the elements it shows/hides; `manual`
     // marks button groups that are wired by hand (still registered for MCP and normalizeState);
     // `mcp` exposes it through the update_fire_assumptions tool. MCP order = order below.
-    { key: 'singlePerson', type: 'bool', sync: 'controls', resync: ['controls', 'contrib'], mirrors: ['wizardSinglePerson'], mcp: true },
+    { key: 'singlePerson', type: 'bool', sync: 'controls', resync: ['controls', 'contrib'], mcp: true },
     { key: 'megaBackdoor', type: 'bool', sync: 'contrib', resync: ['contrib'], reveals: [{ id: 'megaAField', hidden: (s) => !s.megaBackdoor }, { id: 'megaBField', hidden: (s) => !s.megaBackdoor || s.singlePerson }], mcp: true },
     { key: 'ltcEnabled', type: 'bool', sync: 'controls', resync: ['controls'], reveals: [{ id: 'ltcFields', hidden: (s) => !s.ltcEnabled }], mcp: true },
     { key: 'hsaEnabled', type: 'bool', sync: 'controls', resync: ['controls'], reveals: [{ id: 'hsaFields', hidden: (s) => !s.hsaEnabled }], mcp: true },

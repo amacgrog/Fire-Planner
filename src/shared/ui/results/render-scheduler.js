@@ -1,6 +1,7 @@
 // Field-input rendering: the light render after a short pause, the deferred panels on release or after an idle pause
 
 import { chartView } from '../../core/chart-prefs.js';
+import { planReady } from '../plans/plan-ready.js';
 import { render } from '#country/ui/seam-render';
 import { renderDeferred } from '#country/ui/seam-renderDeferred';
 import { searchPending } from '#country/core/seam-searchPending';
@@ -33,10 +34,11 @@ import { searchPending } from '#country/core/seam-searchPending';
     clearTimeout(lightTimer);
     lightTimer = null;
     render({ light: true });
+    // A plan that still needs answers draws no result, so nothing waits for the deferred pass.
     // IDLE_MS is counted from the last input, part of which the light pause already waited; PAINT_GAP_MS at least, so the
     // light render's picture reaches the screen before the deferred pass takes the thread.
     const wait = Math.max(PAINT_GAP_MS, IDLE_MS - lightDelay);
-    deferredTimer = staleEls.length || searchPending() ? setTimeout(flushDeferred, wait) : null;
+    deferredTimer = planReady() && (staleEls.length || searchPending()) ? setTimeout(flushDeferred, wait) : null;
   }
   // Runs a pending light render now and arms the deferred pass after it, as its own timer would (a test hook).
   export function flushLightRender() {

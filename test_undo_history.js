@@ -250,7 +250,7 @@ async function us(browser) {
     await flush(page);
     const reset = await getState(page);
     await openMenu(page);
-    await page.locator('#undoList button', { hasText: 'Reset to example data' }).click();
+    await page.locator('#undoList button', { hasText: 'Started over with a blank plan' }).click();
     await flush(page);
     ok('US: Reset, then undo from the menu, view restored', reset.ageA !== before.ageA && isDeepStrictEqual(await getState(page), before)
       && (await page.evaluate(() => document.getElementById('nominalBtn').classList.contains('active')))
@@ -728,7 +728,7 @@ async function us(browser) {
       }
     });
     if (way === 'x') {
-      await page.evaluate(() => document.getElementById('wizardSinglePerson').click());
+      await page.evaluate(() => document.getElementById('wizardOneBtn').click());
       await domClick(page, '#wizardNextBtn');
       await domClick(page, '#wizardNextBtn');
       await domClick(page, '#wizardNextBtn');
@@ -751,7 +751,7 @@ async function us(browser) {
       : way === 'close' ? after.guidanceGoals.includes('convert') : true;
     await page.click('#undoBtn');
     await flush(page);
-    ok(`US: wizard (${way}): one entry, Undo restores`, h.undo[0] === 'Setup wizard' && h.undo.length === n0 + 1
+    ok(`US: wizard (${way}): one entry, Undo restores`, h.undo[0] === 'Setup' && h.undo.length === n0 + 1
       && after.spending === 81000 && clicks && isDeepStrictEqual(await getState(page), before), { h, spending: after.spending });
     await context.close();
   }
@@ -762,7 +762,7 @@ async function us(browser) {
     await page.keyboard.press('Escape');
     await flush(page);
     const h = await hist(page);
-    ok('US: wizard: Escape from a typed box is one entry', h.undo.length === 1 && h.undo[0] === 'Setup wizard'
+    ok('US: wizard: Escape from a typed box is one entry', h.undo.length === 1 && h.undo[0] === 'Setup'
       && (await page.inputValue('#spending')).replace(/[^0-9]/g, '') === '77000', h);
     await context.close();
   }
@@ -787,7 +787,7 @@ async function us(browser) {
     await page.keyboard.press('Escape');
     await typeInto(page, 'spending', 70000);
     const h = await hist(page);
-    ok('US: wizard: Escape with the wizard closed ends nothing', h.undo.length === 2 && h.undo[1] === 'Setup wizard' && h.undo[0] !== 'Setup wizard', h);
+    ok('US: wizard: Escape with the wizard closed ends nothing', h.undo.length === 2 && h.undo[1] === 'Setup' && h.undo[0] !== 'Setup', h);
     await context.close();
   }
 
@@ -908,7 +908,7 @@ async function us(browser) {
     await flush(page);
     const h = await hist(page);
     ok('wizard open: the topbar Undo and menu do nothing, then one Setup wizard entry', same && panelHidden && st0.spending === 66000
-      && isDeepStrictEqual(h.undo, ['Setup wizard']), { h0, h });
+      && isDeepStrictEqual(h.undo, ['Setup']), { h0, h });
     await context.close();
   }
 

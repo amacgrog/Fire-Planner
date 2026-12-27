@@ -1,5 +1,7 @@
 // The Canada plan optimizer card: the sliced search, its result, Apply and Clear of state.drawPlan, and the status line
 
+import { askPensionFirst } from './left-out-note.js';
+import { planReady } from '../../../shared/ui/plans/plan-ready.js';
 import { successPercent } from '../../../shared/core/format/history-text.js';
 import { money } from '../../../shared/core/format/numbers.js';
 import { monteCarloSummaryWith, runHistoricalCyclesWith } from '../../../shared/core/projection/simulate.js';
@@ -20,6 +22,11 @@ import { render } from './render.js';
   const GOAL_LABEL = { endValue: 'the most after-tax estate', histSurvive: 'survive the most market histories', histWorst: 'best worst case' };
   const STALE = 'Your inputs changed since this search; search again.';
   const LOCKED = 'Keep or revert the change you are previewing to apply a plan.';
+  // What a search is made for: the state without the setup record (which questions were answered changes no figure).
+  function stateKey() {
+    const { setupRecord, ...rest } = state;
+    return JSON.stringify(rest);
+  }
   // The running search, or null: { gen, raw (the state's JSON it is for), copy, it, goal, deep, parked }; `gen` tells a live timer from a
   // stale one. The last finished search: { r, goal, deep, raw, rates }. Assigned only in this module.
   let job = null;
@@ -126,8 +133,8 @@ import { render } from './render.js';
     renderGoalControls();
   }
   export function startPlanSearch(goal = checkedGoal(), deep = el('planSearchDeeper').checked) {
-    if (state.marketScenario) return;
-    const raw = JSON.stringify(state),
+    if (state.marketScenario || !planReady()) return;
+    const raw = stateKey(),
       copy = JSON.parse(raw);
     jobGen++;
     job = { gen: jobGen, raw, copy, goal, deep: goal === 'endValue' && deep, parked: false, it: goal === 'endValue' ? searchPlanSteps(copy, contextFor, { deep }) : historySearchSteps(copy, contextFor, { ranking: goal }) };
@@ -143,7 +150,7 @@ import { render } from './render.js';
   const cardShown = () => el('planOptimizerCard').open && !el('planOptimizerCard').hidden;
   function step(g, sync = false) {
     if (!job || job.gen !== g) return;
-    if (JSON.stringify(state) !== job.raw) return endJob('');
+    if (!planReady() || stateKey() !== job.raw) return endJob('');
     if (!sync && !cardShown()) {
       job.parked = true;
       return;
@@ -177,8 +184,9 @@ import { render } from './render.js';
       el('planOptimizerApplyNote').textContent = text;
       return false;
     };
-    if (JSON.stringify(state) !== last.raw) return refuse(STALE);
+    if (stateKey() !== last.raw) return refuse(STALE);
     if (movePreview || scenarioSnapshot) return refuse(LOCKED);
+    if (askPensionFirst(el('planOptimizerApplyNote'), applyPlanSearch)) return false;
     const { r, goal } = last,
       plan = r.years === null ? null : { v: 1, years: JSON.parse(JSON.stringify(r.years)), goal, madeFor: '' };
     if (plan !== null && !isValidDrawPlan(plan)) return false;
@@ -217,7 +225,7 @@ import { render } from './render.js';
   }
   // The applied plan's status, drawn by every render; a light one (a field being typed in) leaves the comparison to the full one.
   export function renderPlanOptimizer(light) {
-    const raw = JSON.stringify(state),
+    const raw = stateKey(),
       plan = state.drawPlan;
     if (job !== null && raw !== job.raw) endJob('');
     renderGoalControls();
@@ -239,6 +247,13 @@ import { render } from './render.js';
   }
 
   export function wirePlanOptimizer() {
+    document.addEventListener('plan-unfinished', () => {
+      if (job !== null) endJob('');
+      last = null;
+      el('planOptimizerResult').hidden = true;
+      for (const node of document.querySelectorAll('#planOptimizerResult p, #planOptimizerResult tbody, #planOptimizerResult li')) node.textContent = '';
+      el('planOptimizerStatusText').textContent = '';
+    });
     el('planOptimizerSearchBtn').addEventListener('click', () => startPlanSearch());
     el('planOptimizerStopBtn').addEventListener('click', () => {
       if (job !== null) endJob('Search stopped.');

@@ -2,10 +2,14 @@
 
 import { typedProblem } from '../../core/inputs/field-limits.js';
 
-  // Shows the note under `el`, or removes it when `problem` is ''.
+  // Shows the note under `el`, or removes it when `problem` is ''. `keptText` null: the box was never answered, so nothing is in use.
   export function noteFor(el, problem, keptText) {
+    noteText(el, !problem ? '' : keptText === null ? `This box ${problem}.` : `This box ${problem}. Still using ${keptText}.`);
+  }
+  // Shows `text` under `el`, or removes its note when `text` is ''.
+  export function noteText(el, text) {
     let note = el.parentNode.querySelector(`:scope > .field-note[data-for="${el.id}"]`);
-    if (!problem) {
+    if (!text) {
       note?.remove();
       return;
     }
@@ -16,7 +20,7 @@ import { typedProblem } from '../../core/inputs/field-limits.js';
       note.setAttribute('role', 'status');
       el.insertAdjacentElement('afterend', note);
     }
-    note.textContent = `This box ${problem}. Still using ${keptText}.`;
+    note.textContent = text;
   }
 
   // Shows another box's note under `el` (null: none).
@@ -31,24 +35,36 @@ import { typedProblem } from '../../core/inputs/field-limits.js';
   // load-time: an empty map; reads nothing
   // Tracks one box's typing. `held(el, limit, current)` is called on every `input`: it says whether the text cannot be used, and gives the
   // value to go back to, the one before this edit began (a half-typed "36" on the way to "360" must not stay). `settle(el, show)` is
-  // called on `change` / `blur`: a refused text is replaced by `show()`, with the note saying so.
+  // called on `change` / `blur`: a refused text is replaced by `show()`, with the note saying so; `show()` null (a box not answered yet)
+  // leaves it empty, and an emptied one says nothing.
+  // `more`: the setup record and the retirement ages before this edit (null for a plan without a record), which a refused text goes back to
+  // as well: a box answered and emptied again in one go was not answered.
   const edits = new WeakMap();
-  export function held(el, limit, current) {
+  export const isTyping = (el) => edits.has(el);
+  export function held(el, limit, current, more = null) {
     if (!edits.has(el)) {
-      edits.set(el, { before: current, problem: '' });
+      edits.set(el, { before: current, problem: '', more: more && JSON.parse(JSON.stringify(more)) });
       noteFor(el, '');
     }
     const edit = edits.get(el);
     edit.problem = typedProblem(limit, el.value, { money: el.classList.contains('money') });
     edit.typed = String(el.value).trim(); // the box can be rewritten before it is left
-    return edit.problem ? { before: edit.before } : null;
+    // An emptied dollar box is 0 on a finished plan; one that was open when this edit began is open again.
+    const reopened = edit.more !== null && edit.typed === '' && edit.more.setupRecord.open.includes(el.id);
+    return edit.problem || reopened ? { before: edit.before, more: edit.more } : null;
   }
   export function settle(el, show) {
     const edit = edits.get(el);
     edits.delete(el);
     if (!edit || !edit.problem) return;
-    const typed = edit.typed;
-    el.value = show();
+    const typed = edit.typed,
+      kept = show();
+    if (kept === null) {
+      el.value = '';
+      noteFor(el, typed ? `${edit.problem} (you typed ${typed})` : '', null);
+      return;
+    }
+    el.value = kept;
     const problem = typed && !el.classList.contains('money') ? `${edit.problem} (you typed ${typed})` : edit.problem;
     noteFor(el, problem, el.value);
   }

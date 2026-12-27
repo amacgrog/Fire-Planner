@@ -1,5 +1,7 @@
 // The result cards: the registry, their places on the page, the tool shelf, the card preferences and showing a card a link points at
 
+import { planReady } from '../plans/plan-ready.js';
+import { openSetupPanel } from '../plans/setup-panel.js';
 import { cardScreenId, closeCardScreen, phoneScreen, setMobileView } from './mobile-view.js';
 import { isPhone, onPhoneChange } from './phone-only.js';
 import { GAP, buildBands, resizeTrack, spanOf, trackOf, widthOf } from './card-bands.js';
@@ -736,6 +738,11 @@ import { render } from '#country/ui/seam-render';
   export function revealCard(id, { flash = true } = {}) {
     const el = document.getElementById(id);
     if (!el || el.hidden) return null;
+    // A plan that still needs answers has no card to show: the list of what is missing instead.
+    if (!planReady()) {
+      openSetupPanel();
+      return null;
+    }
     setMobileView('dashboard');
     if (isCardHidden(id)) setCardHidden(id, false);
     if (el.tagName === 'DETAILS' && !el.open) el.open = true;

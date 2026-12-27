@@ -1,14 +1,14 @@
 // The When to claim Social Security card (SS claiming optimizer PR 4; couples, PR 5): the cache key, the sliced search job, the grid and Apply
 
+import { planReady } from '../../../shared/ui/plans/plan-ready.js';
 import { escapeHtml } from '../../../shared/core/format/numbers.js';
 import { state } from '../../../shared/core/store.js';
-import { applyEdit } from '../../../shared/core/edits.js';
+import { answerInput } from '../../../shared/ui/inputs/answer-input.js';
 import { bondSizingNet, getBondYears } from '../../../shared/core/projection/year-factors.js';
 import { revealField } from '../../../shared/ui/inputs/reveal-field.js';
 import { saveInputs } from '../../../shared/ui/plans/autosave.js';
 import { scenarioSnapshot } from '../../../shared/ui/plans/market-scenario-snapshot.js';
 import { movePreview } from '../../../shared/ui/plans/move-preview-snapshot.js';
-import { dismissFirstRunBanner } from '../../../shared/ui/plans/saved-plan.js';
 import { guidanceHeld, keptMemo } from '../../../shared/ui/results/guidance.js';
 import { stateContextFor } from '../../../shared/ui/results/state-context.js';
 import { cliffPlanStore } from '../../core/cliff-plan-store.js';
@@ -119,7 +119,7 @@ import { render } from './render.js';
   // pass calls this again) and no result is kept for the key; a running job for the key goes on, a parked one is re-armed.
   // Under the test hold the job starts no timer and waits for __test_flushClaimSearch.
   export function scheduleClaimSearch() {
-    if (!cardShown() || searchPending()) return;
+    if (!planReady() || !cardShown() || searchPending()) return;
     const { status, axes } = statusNow();
     if (status !== 'ok') {
       paint(status, axes);
@@ -156,7 +156,7 @@ import { render } from './render.js';
   // hidden card parks it; the generator's return is kept and drawn.
   function step(g, sync = false) {
     if (!job || job.gen !== g) return;
-    if (state !== job.state || claimKey() !== job.key) {
+    if (!planReady() || state !== job.state || claimKey() !== job.key) {
       job = null;
       return;
     }
@@ -319,14 +319,13 @@ import { render } from './render.js';
       first = claimSurvivorFirst(r),
       nullStart = first === null ? null : ssCoupleSurvivorStart(stateContextFor()({ ...state, ssSurvivorCoupleStartAge: null })).x;
     appliedFrom = d.key;
-    applyEdit('Applied claiming ages', (s) => {
+    answerInput('Applied claiming ages', [...(cell.a !== null ? ['ssStartAgeA'] : []), ...(cell.b !== null ? ['ssStartAgeB'] : [])], (s) => {
       if (cell.a !== null) s.ssStartAgeA = cell.a;
       if (cell.b !== null) s.ssStartAgeB = cell.b;
       if (cell.survivor !== null && r.kind === 'couple') s.ssSurvivorCoupleStartAge = cell.survivor === first && nullStart === first ? null : cell.survivor;
       else if (cell.survivor !== null) s.ssSurvivorStartAge = cell.survivor === full ? null : cell.survivor;
     }, { toast: true });
     applyNote = 'applied';
-    dismissFirstRunBanner();
     syncControls();
     render();
     saveInputs();
@@ -390,6 +389,12 @@ import { render } from './render.js';
   }
 
   export function wireClaimingCard() {
+    document.addEventListener('plan-unfinished', () => {
+      job = null;
+      gen++;
+      $('claimingBody').hidden = true;
+      for (const id of ['claimingHeadline', 'claimingFixedLine', 'claimingDeathLine', 'claimingGrid', 'claimingCellNote', 'claimingLegend', 'claimingCurrentLine', 'claimingLongevity', 'claimingSentence', 'claimingLines']) $(id).textContent = '';
+    });
     const card = $('claimingCard');
     // Opening paints and schedules only: the card reads no selected run, so a full render (which would cancel the deferred pass
     // and run the bracket search at once) is not needed.

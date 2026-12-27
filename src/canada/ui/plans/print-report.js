@@ -12,6 +12,9 @@ import { storeContext } from '../../core/projection/store-context.js';
 import { otherAssetReportRows } from '../../../shared/core/inputs/asset-rows.js';
 import { escapeHtml, money } from '../../../shared/core/format/numbers.js';
 import { currentMarketScenarioText } from '../../../shared/ui/results/market-scenario-banner.js';
+import { LEFT_OUT_NOTE } from '../results/left-out-note.js';
+import { leftOutText } from '../../../shared/ui/results/plan-basis-lines.js';
+import { exampleVisit } from '../../../shared/ui/plans/example-snapshot.js';
 import { movePreview } from '../../../shared/ui/plans/move-preview-snapshot.js';
 import { simulate } from '../../../shared/core/projection/simulate.js';
 import { investmentsEnd } from '../../../shared/core/format/answer-text.js';
@@ -161,6 +164,8 @@ import { cashFlowTableHtml, lifetimeTaxes } from '../../../shared/ui/plans/cash-
       <h1>Outlast: plan report</h1>
       <p class="pr-meta">Generated ${genDate} · Values shown in ${mode === 'real' ? `inflation-adjusted ${CURRENT_YEAR} dollars` : "future nominal dollars"} ·${tableYearNote(tableYearFor(CURRENT_YEAR)) && tableYearNote(tableYearFor(CURRENT_YEAR)) + ' ·'} Planning estimate only — not tax, investment, or legal advice.</p>
       ${msText === null ? '' : `<p class="pr-meta">Market scenario on: ${escapeHtml(msText)}. Every number below assumes it, in today's dollars on the scenario's own inflation.</p>`}
+      ${leftOutText() === '' ? '' : `<p class="pr-meta">Left out: ${escapeHtml(leftOutText())}.${LEFT_OUT_NOTE}</p>`}
+      ${exampleVisit === null ? '' : '<p class="pr-meta"><b>Example household, not your plan</b></p>'}
       ${movePreview === null ? '' : `<p class="pr-meta">Previewing a change: ${escapeHtml(movePreview.label)}. Not saved.</p>`}
       <h2>Key results</h2>
       ${resultsTable}

@@ -1,19 +1,31 @@
-// The first-run wizard: steps, dismiss and close
+// The setup (Get started): its steps, its boxes and buttons, and closing it
 
 import { beginGroup, endGroup } from '../core/edits.js';
+import { moneyText } from '../core/format/money-text.js';
+import { LEFT_OUT_ITEMS } from '../core/inputs/setup-common-items.js';
+import { isOpenKey, isTracked, neededItems } from '../core/inputs/setup-record.js';
+import { simulate } from '../core/projection/simulate.js';
 import { state } from '../core/store.js';
 import { expandBanner } from './layout/collapsible-banners.js';
 import { keyboardUp } from './layout/layout-metrics.js';
 import { setMobileView } from './layout/mobile-view.js';
+import { revealField } from './inputs/reveal-field.js';
+import { planReady } from './plans/plan-ready.js';
+import { answerHousehold, answerNoneAll, controlFor, openSetupPanel, quickAnswers } from './plans/setup-panel.js';
+import { contributionWarning } from './results/plan-verdict.js';
 import { isPhone } from './layout/phone-only.js';
 import { hideUndoToast } from './plans/undo.js';
+import { leaveForSetup } from './plans/example-mode.js';
+import { exampleVisit } from './plans/example-snapshot.js';
 import { movePreview } from './plans/move-preview-snapshot.js';
-import { dismissFirstRunBanner } from './plans/saved-plan.js';
 import { resetSetupFeatures, setGoal } from './results/guidance.js';
 import { currentMarketScenarioText } from './results/market-scenario-banner.js';
 import { EXAMPLE_GROUPS, isExampleValue } from '../core/inputs/example-values.js';
 import { dismissEstimateField } from './inputs/estimate-badges.js';
 import { copyNote } from './inputs/field-note.js';
+import { refreshMoneyPreviews } from './inputs/money-format.js';
+import { SETUP_ITEMS } from '#country/core/seam-SETUP_ITEMS';
+import { yearlySaving } from '#country/core/seam-yearlySaving';
 import { defaults } from '#country/core/seam-defaults';
 import { render } from '#country/ui/seam-render';
 import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
@@ -25,6 +37,14 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
   // data-title, data-note (the "Step i of N" prefix is added here) and data-label (its name in the step bar).
   const wizardSteps = Array.from(document.querySelectorAll('#wizardModal [data-wizard-step]'));
   let wizardStep = 1;
+  // The furthest step seen in this visit of the page: a step not reached yet has no gaps to mark.
+  let reached = 1;
+  // The step an Add button left from, which Continue setup comes back to; and whether the results were there when the setup opened.
+  let leftFrom = null;
+  let readyAtOpen = true;
+  // load-time: creates an empty Set; reads nothing
+  // Each saving question whose "Part of it" was pressed, by its state key: its percent box shows while the stored share is still 0 or 100.
+  const partOpen = new Set();
   // The element focused when #wizardBtn opened the wizard (on the phone, an item of the ⋯ menu).
   let wizardOpener = null;
   // One wizard run is one undo entry: the group opens with the overlay and ends here. A typed box still holding a
@@ -61,20 +81,53 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     if (over > 0) modal.scrollTop += over;
     else if (under > 0) modal.scrollTop -= under;
   }
-  function renderWizardStep() {
-    wizardSteps.forEach((el, i) => (el.hidden = wizardStep !== i + 1));
-    const current = wizardSteps[wizardStep - 1];
+  // The step that asks for a state key: the one with its box, or with the buttons that name it.
+  function stepOf(key) {
+    const el = document.querySelector(`#wizardModal [data-wizard-mirror="${key}"], #wizardModal [data-setup-keys~="${key}"], #wizardModal [data-setup-quick="${key}"]`);
+    return el ? wizardSteps.indexOf(el.closest('[data-wizard-step]')) + 1 : 0;
+  }
+  // The step bar: where one is, and which steps before it still miss something, said in words too.
+  function paintStepBar() {
+    const missing = new Map();
+    for (const item of neededItems(state)) {
+      const step = stepOf(item.keys[0]);
+      missing.set(step, (missing.get(step) ?? 0) + 1);
+    }
     [...document.getElementById('wizardSteps').children].forEach((li, i) => {
-      li.classList.toggle('done', i + 1 < wizardStep);
+      const n = missing.get(i + 1) ?? 0,
+        past = i + 1 < reached || i + 1 < wizardStep;
+      li.classList.toggle('gaps', past && n > 0);
+      li.classList.toggle('done', past && n === 0);
+      li.querySelector('.sr-only').textContent = past && n > 0 ? `, ${n} left` : past ? ', done' : '';
       if (i + 1 === wizardStep) li.setAttribute('aria-current', 'step');
       else li.removeAttribute('aria-current');
     });
+  }
+  // The one figure the setup works out: pay that does not cover both the spending and the saving. It needs the ages, the pay, the
+  // spending and the home, so it shows on the saving step when one comes back to it, and on the last one.
+  function paintWarning() {
+    const el = wizardSteps[wizardStep - 1].querySelector('[data-setup-warning]');
+    if (!el || !wizardOverlay.classList.contains('open')) return;
+    const known = !neededItems(state).some((item) => ['Household', 'Work', 'Spending', 'Place', 'Home'].includes(item.group));
+    const text = known ? contributionWarning(simulate()) : '';
+    if (el.textContent !== text) el.textContent = text;
+    el.hidden = text === '';
+  }
+  function renderWizardStep() {
+    reached = Math.max(reached, wizardStep);
+    wizardSteps.forEach((el, i) => (el.hidden = wizardStep !== i + 1));
+    const current = wizardSteps[wizardStep - 1],
+      last = wizardStep === wizardSteps.length;
+    paintStepBar();
+    paintWarning();
     document.getElementById('wizardTitle').textContent = current.dataset.title;
     document.getElementById('wizardStepNote').textContent =
-      `Step ${wizardStep} of ${wizardSteps.length} — ${current.dataset.note}`;
+      `Step ${wizardStep} of ${wizardSteps.length}: ${current.dataset.note}`;
     document.getElementById('wizardBackBtn').hidden = wizardStep === 1;
-    document.getElementById('wizardNextBtn').hidden = wizardStep === wizardSteps.length;
-    document.getElementById('wizardCloseBtn').hidden = wizardStep === 1;
+    document.getElementById('wizardNextBtn').hidden = last;
+    const close = document.getElementById('wizardCloseBtn');
+    close.textContent = last ? 'Done' : 'Save and close';
+    close.className = last ? 'cta-btn' : 'btn-card';
     // #wizardModal itself is the scrolling container (overflow:auto) — it's
     // one persistent element across every step, never recreated, so its
     // scrollTop carries over from whatever step was showing before. Without
@@ -84,54 +137,178 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     // open) so each step always starts at its own top.
     document.getElementById('wizardModal').scrollTop = 0;
   }
-  // The wizard's lists, and the boxes this home needs. The state (province) list stays on its "Choose" line while it holds the
-  // example's. Touches no typed box, so it is safe while one is being filled.
+  // The setup's buttons and lists, and which boxes this plan needs. Touches no typed box, so it is safe while one is being filled.
   function syncWizardChoices() {
+    const tracked = isTracked(state);
     document.querySelectorAll('select[data-wizard-mirror]').forEach((el) => {
       const id = el.dataset.wizardMirror;
-      el.value = isExampleValue(state, id) ? '' : state[id];
+      const example = !tracked && isExampleValue(state, id);
+      el.value = isOpenKey(state, id) || example ? '' : state[id];
+      const at = [...el.options].find((o) => o.value === defaults[id]);
+      el.options[0].textContent = example ? `Choose (the example: ${at ? at.textContent : ''})` : 'Choose';
     });
-    document.getElementById('wizardTenure').value = state.tenure;
+    const tenureOpen = isOpenKey(state, 'tenure');
+    document.getElementById('wizardTenure').value = tenureOpen ? '' : state.tenure;
     document.querySelectorAll('[data-wizard-when]').forEach((el) => {
       const on = el.dataset.wizardWhen.split(' ');
-      el.hidden = !(on.includes(state.tenure) || (on.includes('loan') && state.tenure === 'own' && state.mortgage > 0));
+      el.hidden = tenureOpen || !(on.includes(state.tenure) || (on.includes('loan') && state.tenure === 'own' && state.mortgage > 0));
     });
+    // The basis of an account that holds nothing is not asked.
+    document.querySelectorAll('[data-wizard-if]').forEach((el) => {
+      el.hidden = !(state[el.dataset.wizardIf] > 0);
+    });
+    document.querySelectorAll('[data-wizard-applies]').forEach((el) => {
+      const item = itemOf(el.dataset.wizardApplies);
+      el.hidden = !item.applies(state, (key) => isOpenKey(state, key));
+    });
+    const household = isOpenKey(state, 'singlePerson') ? null : state.singlePerson;
+    press(document.getElementById('wizardOneBtn'), household === true);
+    press(document.getElementById('wizardCoupleBtn'), household === false);
+    document.querySelectorAll('[data-setup-saving]').forEach(syncSaving);
+    document.querySelectorAll('[data-setup-quick]').forEach(syncQuick);
+    document.getElementById('wizardRestNoneBtn').hidden = blankSavings().length === 0;
+    paintStepBar();
+  }
+  const itemOf = (id) => [...SETUP_ITEMS, ...LEFT_OUT_ITEMS].find((item) => item.id === id);
+  const blankSavings = () => neededItems(state).filter((item) => item.group === 'Savings');
+  function press(btn, on) {
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', String(on));
+  }
+  // One account's yearly saving: The maximum, Part of it (with its percent) or None, and what that is in dollars a year.
+  function syncSaving(box) {
+    const key = box.dataset.setupSaving,
+      open = isOpenKey(state, key),
+      value = state[key],
+      part = partOpen.has(key) || (!open && value > 0 && value < 100);
+    for (const btn of box.querySelectorAll('[data-saving]')) press(btn, btn.dataset.saving === 'part' ? part : !open && !part && value === Number(btn.dataset.saving));
+    box.querySelector('.wizard-part').hidden = !part;
+    const note = box.querySelector('.wizard-saving-note'),
+      known = !isOpenKey(state, 'income' + key.slice(-1)) && !isOpenKey(state, 'age' + key.slice(-1)),
+      yearly = open || value === 0 || !known ? null : yearlySaving(state, key, value),
+      text = yearly === null ? '' : `About ${moneyText(Math.round(yearly / 100) * 100)} a year at today's pay`;
+    if (note.textContent !== text) note.textContent = text;
+  }
+  // None, Use typical and Full amount beside a box, or None and Add for what the sidebar holds.
+  function syncQuick(box) {
+    const id = box.dataset.setupQuick,
+      item = itemOf(id),
+      tracked = isTracked(state),
+      list = tracked ? quickAnswers(item, { always: true }) : [];
+    if ('setupAdd' in box.dataset) list.push({ label: 'Add', name: `Add: ${item.label}`, run: () => addInSidebar(item) });
+    const labels = list.map((a) => a.name).join('|');
+    if (box.dataset.shown !== labels) {
+      box.dataset.shown = labels;
+      box.replaceChildren(
+        ...list.map((answer) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-card';
+          btn.textContent = answer.label;
+          btn.setAttribute('aria-label', answer.name);
+          btn.addEventListener('click', answer.run);
+          return btn;
+        }),
+      );
+    }
+    if (!tracked) return;
+    const settled = item.keys.every((key) => !isOpenKey(state, key)) && !state.setupRecord.skipped.includes(id),
+      none = !isOpenKey(state, item.keys[0]) && !state.setupRecord.skipped.includes(id) && Object.entries(item.none).every(([key, v]) => JSON.stringify(state[key]) === JSON.stringify(v));
+    for (const btn of box.children) {
+      if (btn.textContent === 'None') press(btn, none);
+      if (btn.textContent === 'Add') btn.textContent = settled && !none ? 'Change' : 'Add';
+    }
+  }
+  // Loans and pensions are entered in the sidebar: the setup closes there, and Continue setup comes back to this step.
+  function addInSidebar(item) {
+    leftFrom = wizardStep;
+    closeWizard();
+    revealField(controlFor(item.keys[0]));
+  }
+  // The panel's Continue setup: the step an Add left from, else the one asking for `key`.
+  export function continueWizard(key) {
+    if (leftFrom === null) return openWizardAt(key);
+    const step = leftFrom;
+    leftFrom = null;
+    document.getElementById('wizardBtn').click();
+    showStep(step);
+  }
+  function showStep(step) {
+    wizardStep = step;
+    renderWizardStep();
+    document.getElementById('wizardTitle').focus({ preventScroll: true });
   }
   // Every wizard box from the state (the sync functions, which format the dollar boxes after it).
   export function syncWizardMirrors() {
     document.querySelectorAll('input[data-wizard-mirror]').forEach((el) => {
-      el.value = state[el.dataset.wizardMirror];
+      const key = el.dataset.wizardMirror,
+        leftOut = isTracked(state) && state.setupRecord.skipped.includes(key);
+      el.value = isOpenKey(state, key) || leftOut ? '' : state[key];
     });
     syncWizardChoices();
   }
-  // Fills a wizard list from its sidebar one, after a "Choose" line naming what the example uses.
+  // Fills a wizard list from its sidebar one, after a "Choose" line.
   function fillWizardSelect(el) {
-    const real = document.getElementById(el.dataset.wizardMirror);
     const first = document.createElement('option');
     first.value = '';
     first.disabled = true;
-    const at = [...real.options].find((o) => o.value === defaults[real.id]);
-    first.textContent = `Choose (the example: ${at ? at.textContent : ''})`;
-    el.append(first, ...[...real.options].map((o) => o.cloneNode(true)));
+    el.append(first, ...[...document.getElementById(el.dataset.wizardMirror).options].filter((o) => o.value !== '').map((o) => o.cloneNode(true)));
   }
   // Opens the setup on the step that asks for `id`, with the focus in its box.
   export function openWizardAt(id) {
     document.getElementById('wizardBtn').click();
-    const box = document.querySelector(`[data-wizard-mirror="${id}"]`);
-    if (!box) return;
-    wizardStep = wizardSteps.indexOf(box.closest('[data-wizard-step]')) + 1;
-    renderWizardStep();
-    box.focus();
+    const step = stepOf(id);
+    if (step === 0) return;
+    showStep(step);
+    const box = wizardSteps[step - 1].querySelector(`[data-wizard-mirror="${id}"], [data-setup-keys~="${id}"], [data-setup-saving="${id}"], [data-setup-quick="${id}"]`),
+      saving = box.closest('[data-setup-saving]'),
+      target = saving ?? box;
+    (target.matches('input, select') ? target : target.querySelector('button')).focus();
+  }
+  // Writes a value into a sidebar control the way a person would, so its own listeners do the rest.
+  function drive(id, value) {
+    const real = document.getElementById(id);
+    real.value = value;
+    real.dispatchEvent(new Event('input', { bubbles: true }));
+    real.dispatchEvent(new Event('change', { bubbles: true }));
+    return real;
+  }
+  function wireSaving(box) {
+    const key = box.dataset.setupSaving;
+    for (const btn of box.querySelectorAll('[data-saving]'))
+      btn.addEventListener('click', () => {
+        if (btn.dataset.saving === 'part') {
+          partOpen.add(key);
+          syncSaving(box);
+          box.querySelector('input').focus();
+          return;
+        }
+        partOpen.delete(key);
+        drive(key, btn.dataset.saving);
+        syncWizardChoices();
+        paintWarning();
+      });
   }
   export function wireWizard() {
     document.querySelectorAll('select[data-wizard-mirror]').forEach(fillWizardSelect);
+    document.getElementById('wizardOneBtn').addEventListener('click', () => answerHousehold(true));
+    document.getElementById('wizardCoupleBtn').addEventListener('click', () => answerHousehold(false));
+    document.querySelectorAll('[data-setup-saving]').forEach(wireSaving);
+    document.getElementById('wizardRestNoneBtn').addEventListener('click', () => {
+      answerNoneAll(blankSavings());
+      document.getElementById('wizardNextBtn').focus({ preventScroll: true });
+    });
     document.getElementById('wizardTenure').addEventListener('change', (e) => {
-      document.getElementById({ own: 'ownBtn', rent: 'rentBtn', rentThenBuy: 'buyLaterBtn' }[e.target.value]).click();
+      const id = { own: 'ownBtn', rent: 'rentBtn', rentThenBuy: 'buyLaterBtn' }[e.target.value];
+      if (id) document.getElementById(id).click();
+      else syncWizardChoices(); // "Choose" is not an answer: the list goes back to the one in use
     });
     document.getElementById('wizardSteps').append(
       ...wizardSteps.map((step) => {
         const li = document.createElement('li');
-        li.textContent = step.dataset.label;
+        const words = document.createElement('span');
+        words.className = 'sr-only';
+        li.append(step.dataset.label, words);
         return li;
       }),
     );
@@ -144,17 +321,15 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
     // state, visibility and render logic runs once, from one source of truth.
     document.querySelectorAll('[data-wizard-mirror]').forEach((wizardEl) => {
       wizardEl.addEventListener('change', (e) => {
-        const real = document.getElementById(wizardEl.dataset.wizardMirror);
-        real.value = e.target.value;
-        real.dispatchEvent(new Event('input', { bubbles: true }));
-        real.dispatchEvent(new Event('change', { bubbles: true }));
+        const real = drive(wizardEl.dataset.wizardMirror, e.target.value);
         // A value the sidebar box refused: this box shows the one still in use, with the same note.
         const note = real.parentNode.querySelector(`:scope > .field-note[data-for="${real.id}"]`);
         if (note) wizardEl.value = real.value;
         copyNote(wizardEl, note);
         // The example's own value, chosen on purpose (not left by a refused entry), is the person's answer.
-        if (!note && EXAMPLE_GROUPS.some((g) => g.ids.includes(real.id)) && isExampleValue(state, real.id) && dismissEstimateField(real.id)) render();
+        if (!note && !isTracked(state) && EXAMPLE_GROUPS.some((g) => g.ids.includes(real.id)) && isExampleValue(state, real.id) && dismissEstimateField(real.id)) render();
         syncWizardChoices();
+        paintWarning();
       });
     });
     // The goal step: one checkbox per goal in the country's table, filled once. A tick is setGoal from the
@@ -174,6 +349,10 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
       goalList.append(field);
     }
     document.getElementById('wizardBtn').addEventListener('click', () => {
+      if (exampleVisit) {
+        leaveForSetup();
+        return;
+      }
       wizardOpener = document.activeElement;
       resetSetupFeatures();
       const locked = currentMarketScenarioText() !== null || movePreview !== null;
@@ -186,19 +365,22 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
             ? 'Keep or revert the change you are previewing to change your goals.'
             : 'Revert the market scenario to change your goals.';
       });
-      wizardStep = 1;
-      renderWizardStep();
-      if (!wizardOverlay.classList.contains('open')) beginGroup('Setup wizard');
+      if (!wizardOverlay.classList.contains('open')) {
+        beginGroup('Setup');
+        readyAtOpen = planReady();
+        partOpen.clear();
+      }
       wizardOverlay.classList.add('open');
+      syncWizardMirrors();
+      refreshMoneyPreviews();
+      showStep(1);
       hideUndoToast(); // the toast floats above the wizard, and its Undo is ignored while a modal is open
     });
     document.getElementById('wizardNextBtn').addEventListener('click', () => {
-      wizardStep = Math.min(wizardSteps.length, wizardStep + 1);
-      renderWizardStep();
+      showStep(Math.min(wizardSteps.length, wizardStep + 1));
     });
     document.getElementById('wizardBackBtn').addEventListener('click', () => {
-      wizardStep = Math.max(1, wizardStep - 1);
-      renderWizardStep();
+      showStep(Math.max(1, wizardStep - 1));
     });
   }
   export function wireWizardDismiss() {
@@ -223,9 +405,19 @@ import { GOALS } from '#country/core/seam-GUIDANCE_FIELDS';
       // landing on the Dashboard tab (harmless to call on desktop too, where
       // setMobileView has no visible effect; see the CSS note above).
       setMobileView('dashboard');
-      // The guidance card is where the goals just chosen take effect (shown now even if the wizard changed nothing: it
-      // is hidden while the example card shows).
-      dismissFirstRunBanner();
+      // Something is still missing: the list of it.
+      if (!planReady()) return openSetupPanel();
+      // The first results: the verdict.
+      if (!readyAtOpen) {
+        const verdict = document.getElementById('planVerdict');
+        expandBanner('planVerdict');
+        verdict.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        verdict.setAttribute('tabindex', '-1');
+        verdict.focus({ preventScroll: true });
+        flashDone(verdict);
+        return;
+      }
+      // The guidance card is where the goals just chosen take effect.
       // On the phone the card is one folded line without the chips (they are in the goals pop-up): the goal answers show
       // the goals' effect, or, with none chosen, the "Goals ✎" row that opens them.
       if (isPhone()) {

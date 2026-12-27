@@ -52,6 +52,10 @@ import { renderNestEggTiles } from '../../../shared/ui/results/nest-egg-tiles.js
 import { storeContext } from '../../core/projection/store-context.js';
 import { checkStateWrites } from '../../../shared/core/edits.js';
 import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStale } from '../../../shared/ui/results/render-scheduler.js';
+import { renderSetupMarks } from '../../../shared/ui/inputs/setup-marks.js';
+import { paintBasisLines } from '../../../shared/ui/results/plan-basis-lines.js';
+import { planReady } from '../../../shared/ui/plans/plan-ready.js';
+import { comesReady, gateResults } from '../../../shared/ui/plans/setup-panel.js';
 import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
 
   // The JSON of the cliff plan the rows on screen were drawn with (renderBody), so the deferred pass redraws them when the
@@ -60,8 +64,12 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
   // `light` (a field input, through scheduleRender): skips the deferred panels and marks them stale.
   export function render(opts) {
     checkStateWrites();
-    const light = !!(opts && opts.light);
+    const light = !!(opts && opts.light) && !comesReady();
     if (!light) cancelDeferredRender();
+    if (!planReady()) {
+      renderInputs();
+      return;
+    }
     // The cliff plan for this state, before anything projects (every run below applies it). The light render keeps the
     // user's-bracket plan and leaves the bracket search to the deferred pass (spec A7).
     refreshCliffPlan({ light });
@@ -75,12 +83,28 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
     renderEstimateBadges(countedEstimateIds);
     renderGuidance(countedEstimateIds);
     renderEstimateReview();
+    renderSetupMarks();
+    gateResults();
+    paintBasisLines();
     renderBody(simulate(), { light });
     if (!light) {
       scheduleFieldImpacts();
       scheduleGuidanceAnswers();
       scheduleClaimSearch();
     }
+  }
+  // The sidebar's part of a render, for a plan that still needs answers: the panel stands in for the results, and nothing is projected.
+  function renderInputs() {
+    document.body.classList.toggle('single-person', !!state.singlePerson);
+    markDefaultFields();
+    paintExampleNote();
+    renderGroupSummaries();
+    renderSsBasisNotes();
+    renderSsSurvivorNotes();
+    renderEstimateBadges(computeCountedEstimateIds());
+    renderEstimateReview();
+    renderSetupMarks();
+    gateResults();
   }
   // Everything render() draws from the selected run: the tiles, the chart, the table, the plan summary and headline, the
   // banners, window.fireProjection(Rows), the scenario comparison and the status bar. `deferredPass` (renderDeferred,
@@ -366,6 +390,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
   // still gains its conversion clause), then the panels the light render skipped.
   export function renderDeferred() {
     checkStateWrites();
+    if (!planReady()) return;
     refreshCliffPlan();
     const selected = simulate();
     if (JSON.stringify(cliffPlanStore.plan) !== drawnPlanJson) renderBody(selected, { light: true, deferredPass: true });

@@ -40,21 +40,29 @@ import { renderNestEggTiles } from '../../../shared/ui/results/nest-egg-tiles.js
 import { storeContext } from '../../core/projection/store-context.js';
 import { checkStateWrites } from '../../../shared/core/edits.js';
 import { cancelDeferredRender, clearStale, isDeferredChartView, markDeferredStale } from '../../../shared/ui/results/render-scheduler.js';
+import { renderSetupMarks } from '../../../shared/ui/inputs/setup-marks.js';
+import { paintBasisLines } from '../../../shared/ui/results/plan-basis-lines.js';
+import { planReady } from '../../../shared/ui/plans/plan-ready.js';
+import { comesReady, gateResults } from '../../../shared/ui/plans/setup-panel.js';
 import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
 
   // `light` (a field input, through scheduleRender): skips the deferred panels and marks them stale.
   export function render(opts) {
     checkStateWrites();
-    const light = !!(opts && opts.light);
+    const light = !!(opts && opts.light) && !comesReady();
     if (!light) cancelDeferredRender();
     document.body.classList.toggle('single-person', !!state.singlePerson);
     markDefaultFields();
     paintExampleNote();
     renderGroupSummaries();
+    renderSetupMarks();
     const countedEstimateIds = computeCountedEstimateIds();
     renderEstimateBadges(countedEstimateIds);
-    renderGuidance(countedEstimateIds);
+    if (planReady()) renderGuidance(countedEstimateIds);
     renderEstimateReview();
+    // A plan that still needs answers stops here: the panel stands in for the results, and nothing is projected.
+    if (gateResults()) return;
+    paintBasisLines();
     const selected = simulate();
     const retirement =
         retirementDay(selected.rows, selected.retirementYear),
@@ -165,6 +173,7 @@ import { refreshShelfLines } from '../../../shared/ui/layout/card-layout.js';
   // The deferred pass of a field input (scheduleRender): the panels the light render skipped.
   export function renderDeferred() {
     checkStateWrites();
+    if (!planReady()) return;
     const selected = simulate();
     if (isDeferredChartView()) renderChartView(selected);
     renderOpenCards(selected);

@@ -1,14 +1,15 @@
 // The When to start CPP and OAS card: the sliced start-age search, its grids and Apply
 
+import { planReady } from '../../../shared/ui/plans/plan-ready.js';
 import { compact, escapeHtml, money } from '../../../shared/core/format/numbers.js';
 import { withoutListNames } from '../../../shared/core/inputs/lists.js';
 import { state } from '../../../shared/core/store.js';
-import { applyEdit } from '../../../shared/core/edits.js';
+import { answerInput } from '../../../shared/ui/inputs/answer-input.js';
+import { askPensionFirst } from './left-out-note.js';
 import { revealField } from '../../../shared/ui/inputs/reveal-field.js';
 import { saveInputs } from '../../../shared/ui/plans/autosave.js';
 import { scenarioSnapshot } from '../../../shared/ui/plans/market-scenario-snapshot.js';
 import { movePreview } from '../../../shared/ui/plans/move-preview-snapshot.js';
-import { dismissFirstRunBanner } from '../../../shared/ui/plans/saved-plan.js';
 import { guidanceHeld } from '../../../shared/ui/results/guidance.js';
 import { claimAxes, claimSearchSteps, claimStatus } from '../../core/optimizer/claim-search.js';
 import { variantContext } from '../../core/projection/store-context.js';
@@ -24,7 +25,11 @@ import { render } from './render.js';
   let last = null;
   const el = (id) => document.getElementById(id);
   // The state without the list rows' names: typing a name changes no result, and draws no render.
-  const stateKey = () => JSON.stringify(withoutListNames(state));
+  // Without the setup record: which questions were answered changes no figure.
+  const stateKey = () => {
+    const { setupRecord, ...rest } = withoutListNames(state);
+    return JSON.stringify(rest);
+  };
   const cardShown = () => el('cppClaimingCard').open && !el('cppClaimingCard').hidden;
   const who = (p, axes) => (axes.length === 1 ? 'your' : `Partner ${p}'s`);
 
@@ -120,7 +125,7 @@ import { render } from './render.js';
   }
   export function scheduleCppClaiming() {
     const raw = stateKey();
-    if (!cardShown() || claimStatus(claimAxes(state)) !== 'ok' || (last !== null && last.raw === raw)) return;
+    if (!planReady() || !cardShown() || claimStatus(claimAxes(state)) !== 'ok' || (last !== null && last.raw === raw)) return;
     if (job !== null && job.raw === raw) {
       if (job.parked) {
         job.parked = false;
@@ -138,7 +143,7 @@ import { render } from './render.js';
   }
   function step(g, sync = false) {
     if (!job || job.gen !== g) return;
-    if (stateKey() !== job.raw) {
+    if (!planReady() || stateKey() !== job.raw) {
       job = null;
       return;
     }
@@ -163,16 +168,23 @@ import { render } from './render.js';
   export function applyCppClaiming() {
     if (last === null || last.raw !== stateKey() || last.r.best.isCurrent || scenarioSnapshot || movePreview) return false;
     const { ages } = last.r.best;
-    applyEdit('Applied CPP and OAS start ages', (s) => {
+    if (askPensionFirst(el('cppClaimingApplyNote'), applyCppClaiming)) return false;
+    answerInput('Applied CPP and OAS start ages', Object.keys(ages), (s) => {
       Object.assign(s, ages);
     }, { toast: true });
-    dismissFirstRunBanner();
     syncControls();
     render();
     saveInputs();
     return true;
   }
   export function wireCppClaiming() {
+    document.addEventListener('plan-unfinished', () => {
+      job = null;
+      jobGen++;
+      last = null;
+      el('cppClaimingBody').hidden = true;
+      for (const id of ['cppClaimingHeadline', 'cppClaimingFixed', 'cppClaimingGrids', 'cppClaimingLongevity']) el(id).textContent = '';
+    });
     el('cppClaimingCard').addEventListener('toggle', () => {
       if (!cardShown()) return;
       scheduleCppClaiming();

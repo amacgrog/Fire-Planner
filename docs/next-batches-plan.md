@@ -11139,6 +11139,21 @@ record, the item tables, the fresh plan and the load rules; see "The setup recor
 - Left for PR 2 (the plan's last section): Apply after "None" is answered during a search, typical amounts when the household changes, and the
   OAS "Full amount" button.
 
+**PR 2, the blank first visit (US V318, Canada V172).** Plan `docs/superpowers/plans/2026-12-27-fresh-start-pr2.md` (owner approved 2026-12-27, with its
+recommendations). See "A blank first visit" in `docs/architecture/inputs-and-ui.md`. No `defaults` value, projection or old plan's figure changed.
+
+- **What the browser checks found:** an explicit list of ids to empty missed the headline tiles, the timeline table, the chart's title and legend and the cash flow
+  diagram, all hidden but still in the page. `test_fresh_first_visit.js` reads every text node, so the next one left out fails.
+- **Setup answers against the full plan** (five invented households in each country): nine of ten give the same word. Canada's one person who rents is Comfortable on
+  the setup's answers (room $4,400 a year on $34,000, the line is 10%) and Tight with their own pay growth of 2.8% instead of 3% (room $3,400). Kept as it is.
+- **Measured, on the example with one value changed:** an original mortgage left at 0 with $250,000 owed takes $4,670 a year off the housing cost, so an original
+  below what is owed is asked for. A 4% match for both moves the US example at $80,000 of spending from Tight to Comfortable (room $6,800 to $8,200). Canada, a
+  couple of 64 already retired on $40,000 of spending: with CPP left out the plan counts $896,000 of lifetime GIS instead of $258,000 and still turns from Tight to
+  running out, which is why CPP must be answered and a left-out pension is asked about before Apply.
+- **Longest setup step** at 390 px, a couple who own a home: US 1,350 px (step 2), Canada 1,232 px (step 5); the limit was about 1,400.
+- The example is the only made-up household left in the app: `EXAMPLE_GROUPS` and the example dots serve old plans only.
+- Left for PR 3: the help's other pages, the landing page's sentence and the phone test fixes.
+
 ## Verification backlog (primary sources, to do at the end)
 
 Owner decision (2026-10-04): carry on without primary sources and verify everything in one pass at the

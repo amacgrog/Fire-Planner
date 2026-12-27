@@ -315,7 +315,7 @@ pure functions of `src/us/core/format/claim-text.js` (`tests/unit/us/claim-text.
   survivor axis (PR B, Decision 8) it writes `ssSurvivorCoupleStartAge`: `null` when the cell's start is the axis's first age
   (`claimSurvivorFirst`) and the key's `null` resolves to that age (`ssCoupleSurvivorStart` on the state with the key `null`;
   after a death in the past, or with a non-integer age, `null` resolves elsewhere and the age is written), else the age; with one undo
-  snapshot, then `dismissFirstRunBanner()`, `syncControls()`, `render()`, `saveInputs()`. The button shows only while the drawn
+  snapshot, then `syncControls()`, `render()`, `saveInputs()`. The button shows only while the drawn
   result is for the live key; it is disabled in market-scenario mode and during a move preview; a click after a change with no
   repaint is refused ("Your inputs changed since these ages were compared; the card is comparing them again."). With the cliff
   plan on, Apply is not always idempotent: the applied ages get their own kept plan, the grid's top three can change and a

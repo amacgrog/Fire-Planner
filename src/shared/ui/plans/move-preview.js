@@ -6,8 +6,8 @@ import { recordEntry, restoreHistory, stashHistory, swapState } from '../../core
 import { syncContributionControls } from '../inputs/sync-contribution-controls.js';
 import { saveInputs } from './autosave.js';
 import { scenarioSnapshot } from './market-scenario-snapshot.js';
+import { exampleVisit } from './example-snapshot.js';
 import { assignMovePreview, movePreview } from './move-preview-snapshot.js';
-import { dismissFirstRunBanner } from './saved-plan.js';
 import { renderScenarioList } from './scenarios.js';
 import { normalizeState } from '#country/ui/seam-normalizeState';
 import { render } from '#country/ui/seam-render';
@@ -16,7 +16,7 @@ import { syncControls } from '#country/ui/seam-syncControls';
   // Turns a move's preview on: keeps the real settings in the snapshot and shows the plan with the patch applied.
   // Returns false (and changes nothing) while a market scenario or another move is on.
   export function tryMove({ label, patch }) {
-    if (scenarioSnapshot || movePreview) return false;
+    if (scenarioSnapshot || movePreview || exampleVisit) return false;
     // The history is stashed while the move is previewed (the stash's 'clear' hides the toast) and comes back on Keep or Revert.
     assignMovePreview({ real: cloneState(state), label, history: stashHistory() });
     swapState(normalizeState({ ...cloneState(state), ...cloneState(patch) }));
@@ -34,8 +34,6 @@ import { syncControls } from '#country/ui/seam-syncControls';
     restoreHistory(movePreview.history);
     recordEntry(`Kept: ${label}`, real, { toast: true });
     assignMovePreview(null);
-    // autosave writes nothing before the page is personalized, so a Keep on the example data would be lost without this
-    dismissFirstRunBanner();
     render();
     renderScenarioList();
     saveInputs();

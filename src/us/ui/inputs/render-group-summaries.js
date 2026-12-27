@@ -121,9 +121,9 @@ import { openingAccounts, retirementTotal, sumSlots } from '../../core/accounts/
     if (state.ltcEnabled) riText += ' · LTC on';
     setGroupState('retireIncomeHealthGroupState', riText);
 
-    // Tax filing status: the federal rate what-if (feedback C2), only while it is on.
+    // State and federal income tax: the federal rate what-if (feedback C2), only while it is on.
     const rateText = fedRateChangeText(state);
-    setGroupState('taxFilingGroupState', rateText ? `Federal rates ${rateText}` : '', rateText !== null);
+    setGroupState('incomeTaxGroupState', rateText ? `Federal rates ${rateText}` : '', rateText !== null);
 
     // --- Hide-when-off groups: empty string when off, '✓ ...' when on. ---
 

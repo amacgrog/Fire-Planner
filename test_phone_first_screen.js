@@ -62,8 +62,8 @@ async function endExample(page) {
 
 // --- Check 1: the top bar in one row, and the ⋯ menu (A1) ---
 
-const MENU_IDS = ['wizardBtn', 'helpBtn', 'themeToggleBtn', 'realBtn', 'nominalBtn', 'printReportBtn', 'exportCsvBtn', 'resetBtn'];
-const DESKTOP_CHILDREN = ['saveStatus', 'wizardBtn', 'helpBtn', 'themeToggleBtn', 'printReportBtn', 'exportCsvBtn', 'undoDd', 'resetBtn', 'dollarModeDd'];
+const MENU_IDS = ['wizardBtn', 'helpBtn', 'themeToggleBtn', 'realBtn', 'nominalBtn', 'printReportBtn', 'exportCsvBtn', 'exampleBtn', 'resetBtn'];
+const DESKTOP_CHILDREN = ['saveStatus', 'wizardBtn', 'helpBtn', 'themeToggleBtn', 'printReportBtn', 'exportCsvBtn', 'exampleBtn', 'undoDd', 'resetBtn', 'dollarModeDd'];
 const menuOpen = (page) => page.evaluate(() => document.querySelector('.topbar').classList.contains('more-open') && document.querySelector('.topbar-actions').checkVisibility());
 // Opens the ⋯ menu; false (no click, so no 30 s wait) when there is no displayed ⋯.
 async function openMenu(page) {
@@ -100,7 +100,7 @@ async function topBarRow(page, width) {
       undoShown: document.getElementById('undoBtn').checkVisibility(),
       undoInBar: undo.top + undo.height / 2 >= br.top && undo.top + undo.height / 2 <= br.bottom,
       undoParentIsBar: document.getElementById('undoDd').parentElement === bar,
-      hiddenShown: ['wizardBtn', 'helpBtn', 'themeToggleBtn', 'printReportBtn', 'exportCsvBtn', 'resetBtn', 'dollarModeDd', 'saveStatus'].filter((id) => document.getElementById(id).checkVisibility()),
+      hiddenShown: ['wizardBtn', 'helpBtn', 'themeToggleBtn', 'printReportBtn', 'exportCsvBtn', 'exampleBtn', 'resetBtn', 'dollarModeDd', 'saveStatus'].filter((id) => document.getElementById(id).checkVisibility()),
       h1H: hr.height, lh,
       badge: badge ? { shown: badge.checkVisibility(), inH1: bdr.left >= hr.left - 0.5 && bdr.right <= hr.right + 0.5 && bdr.top >= hr.top - 0.5 && bdr.bottom <= hr.bottom + 0.5, inWin: bdr.left >= 0 && bdr.right <= window.innerWidth } : null,
     };
@@ -166,7 +166,7 @@ async function check1(browser, file) {
   page.once('dialog', (d) => { msg = d.message(); d.dismiss(); });
   opened = await openMenu(page);
   if (opened) await page.click('#resetBtn');
-  ok('1.3 Reset asks to confirm (dismissed), the menu closed', opened && typeof msg === 'string' && msg.includes('Reset all inputs') && (await closedAfter()), msg);
+  ok('1.3 Reset asks to confirm (dismissed), the menu closed', opened && typeof msg === 'string' && msg.startsWith('Start over with a blank plan?') && (await closedAfter()), msg);
   if (!opened) page.removeAllListeners('dialog');
 
   await page.evaluate(() => { window.print = () => {}; document.getElementById('printReport').textContent = ''; });
@@ -231,16 +231,18 @@ async function check1(browser, file) {
   await topBarRow(page, 320);
   await closePage(context, errors, `${file}, check 1, 320 px`);
 
-  // 1.5 Example mode: no Get started in the menu; the example card's button still opens the wizard.
+  // 1.5 A blank first visit: Get started is in the menu too, and the welcome's button opens the setup.
   ({ context, page, errors } = await openPhone(browser, file));
+  await page.addInitScript(() => { globalThis.__testExampleStart = false; });
+  await page.reload();
+  await settle(page);
   opened = await openMenu(page);
-  ok('1.5 example mode: Get started is not in the menu, the first item focused is Help',
-    opened && !(await shown(page, '#wizardBtn')) && (await activeId(page)) === 'helpBtn', await activeId(page));
+  ok('1.5 a blank first visit: the first item focused is Get started', opened && (await activeId(page)) === 'wizardBtn', await activeId(page));
   if (opened) await page.keyboard.press('Escape');
-  await page.click('#firstRunGetStartedBtn');
-  ok('1.5 "Enter your numbers" still opens the wizard', await until(page, () => document.getElementById('wizardModal').checkVisibility()));
+  await page.click('#setupStartBtn');
+  ok('1.5 "Enter your numbers" opens the setup', await until(page, () => document.getElementById('wizardModal').checkVisibility()));
   await page.keyboard.press('Escape');
-  await closePage(context, errors, `${file}, 1.5 example mode`);
+  await closePage(context, errors, `${file}, 1.5 a blank first visit`);
 
   // 1.6 Undo in the bar.
   ({ context, page, errors } = await openPhone(browser, file));
@@ -835,6 +837,7 @@ async function check3(browser, file) {
 
   // 3.7 Example mode: no "Goals ✎".
   ({ context, page, errors } = await openPhone(browser, file));
+  await page.evaluate(() => document.getElementById('exampleBtn').click());
   ok('3.7 example mode: #goalsEditRow is not displayed', !(await shown(page, '#goalsEditRow')));
   await closePage(context, errors, `${file}, 3.7`);
 
@@ -1546,6 +1549,7 @@ async function check7(browser, file) {
   for (const mode of ['example', 'ended']) {
     ({ context, page, errors } = await openPhone(browser, file, { width: WIDTHS_72[0][0], height: WIDTHS_72[0][1] }));
     if (mode === 'ended') await endExample(page);
+    else await page.evaluate(() => document.getElementById('exampleBtn').click());
     const skip = mode === 'example' ? ['#goalsEditBtn'] : [];
     for (const [w, h] of WIDTHS_72) {
       await page.setViewportSize({ width: w, height: h });
@@ -1966,6 +1970,7 @@ async function check9(browser, file) {
 
   // 9.9 Example mode: Goals and Fill these in next dimmed; then Reset while Explore shows.
   ({ context, page, errors } = await openPhone(browser, file));
+  await page.evaluate(() => document.getElementById('exampleBtn').click());
   const example = await page.evaluate(() => document.getElementById('workspace').classList.contains('example-mode'));
   onIt = await openExplore(page);
   list = await tiles(page);
@@ -1979,6 +1984,8 @@ async function check9(browser, file) {
   await cardTilesMatch(page, '9.9 example mode', list);
   await tapShown(page, '#exploreBackBtn');
   await screenIs(page, 'dashboard');
+  await page.evaluate(() => document.getElementById('exampleBackBtn').click());
+  await page.keyboard.press('Escape'); // from an untouched page the button goes on to the setup
   await endExample(page);
   onIt = await openExplore(page);
   await clickTile(page, 'goals');
@@ -2400,13 +2407,16 @@ async function check13(browser, file) {
 
   // 13.3 The back gesture, on a fresh page: card → Explore → dashboard, twice; history.length the same after both rounds.
   ({ context, page, errors } = await openPhone(browser, file));
-  // 13.12 Example mode (this page is fresh): the first-run banner is not displayed on the card screen.
-  const bannerDash = await shown(page, '#firstRunBanner');
+  // 13.12 In the example, its banner stays up on the card screen too: whose figures these are is never off screen.
+  await page.evaluate(() => document.getElementById('exampleBtn').click());
+  const bannerDash = await shown(page, '#exampleBanner');
   onIt = await openCardTile(page, 'sankeyCard');
-  const bannerCard = await shown(page, '#firstRunBanner');
-  ok('13.12 example mode: #firstRunBanner displayed on the dashboard, not on the card screen', bannerDash && onIt && !bannerCard, { bannerDash, onIt, bannerCard });
+  const bannerCard = await shown(page, '#exampleBanner');
+  ok('13.12 the example banner is displayed on the dashboard and on the card screen', bannerDash && onIt && bannerCard, { bannerDash, onIt, bannerCard });
   onIt = onIt && (await cardBack(page)) && (await tapShown(page, '#exploreBackBtn')) && (await screenIs(page, 'dashboard'));
   ok('13.12 back to the dashboard', onIt);
+  await page.evaluate(() => document.getElementById('exampleBackBtn').click());
+  await page.keyboard.press('Escape'); // from an untouched page the button goes on to the setup
   const round = async () => {
     const on = await openCardTile(page, 'marketScenarioCard');
     if (!on) return { on };
