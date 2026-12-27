@@ -82,3 +82,50 @@ it('a plan that starts in 2026 reads the published 2027 dollars in its second ye
   near(await stateTax('mn', { wages: 100000 }, 'single', { startYear: 2026, yearIndex: 1, inflation: 5 }), 5226.945, 'MN 2027');
   near(await stateTax('mn', { wages: 105000 }, 'single', { startYear: 2026, yearIndex: 2, inflation: 5 }), 5488.29225, 'MN 2028');
 });
+
+it('published for 2027: Oregon, Maryland single, Michigan and Vermont', async () => {
+  // Oregon single, wages 60,000, 5,000 of federal tax: 60,000 - 5,000 - 3,000 = 52,000. 4.75% x 4,700 = 223.25; 6.75% x 7,050 =
+  // 475.875; 8.75% x 40,250 = 3,521.875; 4,221.00; less the 272 credit.
+  near(await stateTax('or', { wages: 60000, federalTax: 5000 }, 'single'), 3949, 'OR single');
+  // 12,000 of federal tax counts to 9,000: 100,000 - 9,000 - 3,000 = 88,000: 699.125 + 8.75% x 76,250 (6,671.875) - 272.
+  near(await stateTax('or', { wages: 100000, federalTax: 12000 }, 'single'), 7099, 'OR single, the 9,000 cap');
+  // Maryland single, wages 60,000: 60,000 - 3,500 - 3,200 = 53,300: 90 + 4.75% x 50,300 (2,389.25) + 3.2% x 53,300 (1,705.60).
+  near(await stateTax('md', { wages: 60000 }, 'single'), 4184.85, 'MD single');
+  // Michigan single, wages 60,000: 53,900 x 4.25%.
+  near(await stateTax('mi', { wages: 60000 }, 'single'), 2290.75, 'MI single');
+  // The 6,100 grows from 2027, also past the change of 2029: 4% inflation, 2029: 60,000 - 6,100 x 1.0816 = 53,402.24 x 4.25%.
+  near(await stateTax('mi', { wages: 60000 }, 'single', { yearIndex: 2, inflation: 4 }), 2269.5952, 'MI single, 2029');
+  // Vermont joint, wages 150,000 (deduction 16,250 estimated): 150,000 - 16,250 - 11,200 = 122,550: 3.35% x 87,450 = 2,929.575;
+  // 6.6% x 35,100 = 2,316.60.
+  near(await stateTax('vt', { wages: 150000, ages: [40, 40] }, 'mfj'), 5246.175, 'VT joint');
+});
+
+// Worked out from each state's indexing rule, not published on 2026-12-26 (`estimated` in the row). When a state publishes its amounts,
+// put them in the row and work these cases again.
+it('estimated for 2027: Wisconsin, North Dakota, Arkansas, Idaho, Utah', async () => {
+  // Wisconsin single, wages 100,000: deduction 14,430 less 12% of 79,200 (9,504) = 4,926; exemption 700: 94,374. 3.5% x 15,620 =
+  // 546.70; 4.4% x 38,100 = 1,676.40; 5.3% x 40,654 = 2,154.662.
+  near(await stateTax('wi', { wages: 100000 }, 'single'), 4377.762, 'WI single');
+  // North Dakota single, wages 80,000: 63,400 - 51,175 = 12,225 x 1.95%. Joint, 160,000: 126,800 - 85,500 = 41,300 x 1.95%.
+  near(await stateTax('nd', { wages: 80000 }, 'single'), 238.3875, 'ND single');
+  near(await stateTax('nd', { wages: 160000, ages: [40, 40] }, 'mfj'), 805.35, 'ND joint');
+  // Arkansas single, wages 80,000: 77,460: 114 + 150 + 363.80 + 3.7% x 50,260 (1,859.62) = 2,487.42; less the 29 credit.
+  near(await stateTax('ar', { wages: 80000 }, 'single'), 2458.42, 'AR single');
+  // Over 100,500 of taxable income (120,000) the lower steps are gone: 2% x 4,800 + 3.7% x 115,200 = 96 + 4,262.40 = 4,358.40 - 29.
+  near(await stateTax('ar', { wages: 122540 }, 'single'), 4329.4, 'AR single, second table');
+  // Idaho single, wages 60,000: 43,400 - 5,112 = 38,288 x 5.3% = 2,029.264; less the 155 food credit.
+  near(await stateTax('id', { wages: 60000 }, 'single'), 1874.264, 'ID single');
+  // Utah single, wages 50,000: 2,225 less (996 - 1.3% x 30,692 = 398.996) = 597.004.
+  near(await stateTax('ut', { wages: 50000 }, 'single'), 1627.996, 'UT single');
+});
+
+it('estimated for 2027 beside published amounts: Maryland joint, Oregon and Vermont head of household, Michigan retirement', async () => {
+  // Maryland joint, wages 100,000: 100,000 - 7,050 - 6,400 = 86,550: 90 + 4.75% x 83,550 (3,968.625) + 3.2% x 86,550 (2,769.60).
+  near(await stateTax('md', { wages: 100000, ages: [40, 40] }, 'mfj'), 6828.225, 'MD joint');
+  // Oregon head of household, wages 60,000: 55,175: 446.50 + 951.75 + 8.75% x 31,675 (2,771.5625) - 272.
+  near(await stateTax('or', { wages: 60000 }, 'hoh'), 3897.8125, 'OR head of household');
+  // Vermont head of household, wages 100,000: 82,250: 3.35% x 70,200 (2,351.70) + 6.6% x 12,050 (795.30).
+  near(await stateTax('vt', { wages: 100000 }, 'hoh'), 3147, 'VT head of household');
+  // Michigan single, 62, 100,000 from an IRA: 100,000 - 69,976 - 6,100 = 23,924 x 4.25%.
+  near(await stateTax('mi', { retirement: 100000, retirementA: 100000, ages: [62] }, 'single'), 1016.77, 'MI single');
+});

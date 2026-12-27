@@ -19,7 +19,7 @@ Full OAS was {{ca.oas.month}} a month at the end of 2026, the latest amount publ
 from 65:   60% × their amount at 65 − 40% × the smaller of that share and your own at 65
 before 65: 37.5% × their amount at 65 + a flat amount, less the same 40% once your own has started
 ```
-The flat amount is {{ca.cpp.flat}} a month. The two basic pensions together stop at {{ca.cpp.max}} a month; the newer, enhanced part of CPP comes on top.
+The flat amount is {{ca.cpp.flat}} a month. The two basic pensions together stop at {{ca.cpp.max}} a month; the newer, enhanced part of CPP comes on top. Both amounts are [estimates for {{year}}](estimates) until the official ones are out.
 
 For the QPP the flat amount depends on the survivor's age and children, and from 65 the total is held to Quebec's own maximum.
 

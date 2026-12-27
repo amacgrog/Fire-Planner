@@ -1,7 +1,7 @@
 ---
 title: State income tax
 summary: A deliberate simplification. What it covers, what it leaves out, and a page for each state.
-related: f-state-tax not-modeled checks figure-sources sources
+related: f-state-tax not-modeled checks figure-sources estimates sources
 ---
 State tax in this planner is **simplified on purpose**. It covers what usually matters most in retirement: rates and brackets, deductions and exemptions, how the state treats Social Security, pensions, retirement withdrawals and gains, and the larger credits. It doesn't fill in a state tax return.
 
@@ -31,6 +31,6 @@ The planner uses one state for the whole plan. To compare two states, save the p
 
 ## Pick your state
 
-Each page shows the amounts the planner uses for a plan that starts in {{year}}, the documents they come from with the page or line, and their year. Many states publish the amounts of {{year}} late, so some are still those of the year before.
+Each page shows the amounts the planner uses for a plan that starts in {{year}}, the documents they come from with the page or line, and their year. Many states publish the amounts of {{year}} late, so a few are [estimates that still need checking](estimates) and some are those of the year before. Each page says which.
 
 ::: state-list /

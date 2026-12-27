@@ -84,12 +84,12 @@ function generate(rules, changes) {
   }
   L.push('## Changes for 2027');
   L.push('');
-  L.push('The fields a plan that starts in 2027 or later reads in place of the ones above (`BENEFIT_CHANGES_2027`). A program not listed had no 2027');
-  L.push('figure published on 2026-12-23 and keeps its latest one.');
+  L.push('The fields a plan that starts in 2027 or later reads in place of the ones above (`BENEFIT_CHANGES_2027`). A row marked');
+  L.push('estimated is not published: it is the latest amount raised by the published index. A program not listed keeps its latest amount.');
   L.push('');
   for (const id of Object.keys(changes)) {
-    const { notes, source, asOf, retrieved, ...fields } = changes[id];
-    L.push(`- **${id}** ${rules[id].name}: ${notes} [${asOf}, retrieved ${retrieved}](${source})`);
+    const { notes, source, asOf, retrieved, estimated, ...fields } = changes[id];
+    L.push(`- **${id}** ${rules[id].name}${estimated ? ` (**estimated, needs checking:** ${estimated})` : ''}: ${notes} [${asOf}, retrieved ${retrieved}](${source})`);
     for (const [k, v] of Object.entries(fields)) L.push(`  - ${k}: \`${JSON.stringify(v)}\``);
   }
   L.push('');

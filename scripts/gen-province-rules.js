@@ -158,8 +158,8 @@ function generate(rules, changes) {
   L.push(`value. Source unless a row names another: [CRA T4127, 124th edition](${T4127_2027}) and the 2027 TD1 forms, read 2026-12-23.`);
   L.push('');
   for (const c of codes) {
-    const { notes, source, amountsSource, ...fields } = changes[c];
-    L.push(`- **${c.toUpperCase()}** ${rules[c].name}: ${notes}${source ? ` Source: ${source}` : ''}`);
+    const { notes, source, amountsSource, estimated, ...fields } = changes[c];
+    L.push(`- **${c.toUpperCase()}** ${rules[c].name}${estimated ? ` (**estimated, needs checking:** ${estimated})` : ''}: ${notes}${source ? ` Source: ${source}` : ''}`);
     for (const [k, v] of Object.entries(fields)) L.push(`  - ${k}: \`${JSON.stringify(v, (key, x) => (x === Infinity ? 'above' : x))}\``);
   }
   L.push('');

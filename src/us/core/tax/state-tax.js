@@ -312,7 +312,7 @@ import { taxIndexFactor } from '../../../shared/core/projection/year-factors.js'
       let current = row;
       const years = { ...NO_BASE_YEARS };
       rule.variants = row.schedule.map((s) => {
-        const { fromYear, baseYear, ...over } = s;
+        const { fromYear, baseYear, estimated, ...over } = s;
         current = { ...current, ...over, schedule: [] };
         for (const key of Object.keys(over)) for (const f of SCHEDULE_FAMILIES[key] || []) years[f] = baseYear === undefined ? fromYear : baseYear;
         const v = compileRow(current);

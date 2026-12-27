@@ -17,7 +17,7 @@ import { world } from '../helpers/world.js';
 import { makeCounter } from '../helpers/count.js';
 import { stateSelectorValues } from '../helpers/markup.js';
 
-const NEW_COUNT = 5179;
+const NEW_COUNT = 5757;
 const c = makeCounter();
 
 afterAll(({}, suite) => {
@@ -161,9 +161,10 @@ it('schema: every row and every scheduled variant', async () => {
     need(r.schedule.every((s) => !('federalTaxSubtraction' in s) || (s.federalTaxSubtraction === 'none') === (r.federalTaxSubtraction === 'none')), at + 'a schedule cannot add or drop the federal tax deduction');
     let prevYear = 2025, built = r;
     for (const s of r.schedule || []) {
-      const { fromYear, baseYear, ...over } = s;
+      const { fromYear, baseYear, estimated, ...over } = s;
       need(Number.isInteger(fromYear) && fromYear > prevYear, at + 'schedule years must increase and start after 2025');
       need(baseYear === undefined || (Number.isInteger(baseYear) && baseYear >= 2026), at + 'schedule baseYear is 2026 or later');
+      need(estimated === undefined || (typeof estimated === 'string' && /Estimated, needs checking:/.test(r.notes)), at + 'an estimated amount is named in words and explained in the notes');
       need(Object.keys(over).length > 0 && Object.keys(over).every((k) => SCHEDULE_KEYS.includes(k)), at + 'schedule overrides ' + Object.keys(over));
       prevYear = fromYear;
       built = { ...built, ...over, schedule: [] };

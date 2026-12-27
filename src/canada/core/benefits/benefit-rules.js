@@ -664,8 +664,9 @@ import { tableYearFor } from '../tax/year-tables.js';
     },
   };
   // BENEFIT_RULES:end
-  // The fields that change for a plan that starts in 2027: the benefit year that starts in 2027. Every program without a row here had no
-  // 2027 figure published on 2026-12-23 and keeps its latest one. Pure literals (scripts/gen-benefit-rules.js reads this block too).
+  // The fields that change for a plan that starts in 2027: the benefit year that starts in 2027. A row with `estimated` (text: which
+  // amounts) is not published: it is the latest amount raised by the published index, as its notes say. Replace it when the program publishes. A
+  // program without a row here has no 2027 figure and no rule that gives one, and keeps its latest one. Pure literals (scripts/gen-benefit-rules.js reads this block too).
   // BENEFIT_CHANGES_2027:begin
   export const BENEFIT_CHANGES_2027 = {
     cgeb: {
@@ -749,6 +750,82 @@ import { tableYearFor } from '../tax/year-tables.js';
       tiers: [[25001, 400], [28001, 300], [32001, 200], [35001, 100]],
       notes: 'S.N.B. 2026, c. 26: from 2027, 400 to a combined taxable income of 25,000, 300 to 28,000, 200 to 32,000 and 100 to 35,000. The act indexes the amounts from 2028 (not modeled); family net income stands in for taxable income.',
     },
+    gis: {
+      source: 'https://www.canada.ca/en/services/benefits/publicpensions/old-age-security/payments.html',
+      asOf: '2027-01-01',
+      retrieved: '2026-12-26',
+      estimated: 'every amount and income limit',
+      situations: {
+        single: [[0, 13721.47], [2048, 12697.39], [10506, 6348.09], [10554, 6319.06], [23180, 5.9], [23204, 0]],
+        spouseOas: [[0, 8259.63], [4096, 7235.55], [8867, 5440.52], [30650, 0]],
+        spouseNoOas: [[0, 13721.47], [4112, 13709.42], [9221, 13070.88], [21012, 8649.26], [21108, 8620.22], [55565, 5.9], [55614, 0]],
+        couplePensioner: [[0, 8259.63], [4096, 8259.63], [8835, 7657.35], [12289, 7657.35], [30265, 3167.66], [42939, 3167.66], [42939, 0]],
+        coupleAllowance: [[0, 17446.23], [4112, 14361.94], [8867, 10193.45], [12241, 7663.37], [42939, 0]],
+        survivorAllowance: [[0, 20797.02], [2056, 19266.92], [10506, 10797.18], [12241, 9491.05], [31277, 0]],
+      },
+      notes: 'Estimated, needs checking: the tables of October to December 2026 raised by 0.4 percent, the increase canada.ca announced for January 2027 (the new dollar tables were not out on 2026-12-26). The 5,000 and 10,000 work exemptions are fixed by law and stay.',
+    },
+    ocb: {
+      source: 'https://www.canada.ca/en/revenue-agency/services/child-family-benefits/provincial-territorial-programs/province-ontario.html',
+      asOf: '2027-07-01',
+      retrieved: '2026-12-26',
+      estimated: 'the amount and the income limit',
+      amountPerChild: 1796.88,
+      reduction: { from: 27429, rate: 0.08 },
+      notes: 'Estimated, needs checking: the amounts of July 2026 raised by the Ontario index for 2027, 2.1 percent (CRA T4127), 149.74 a month. The amounts from July 2027 are not published. The index of 2026 (1.9 percent) gives the income limit of July 2026 from that of July 2025, and the amount within 2 cents a month.',
+    },
+    ostc: {
+      source: 'https://www.canada.ca/en/revenue-agency/services/child-family-benefits/provincial-territorial-programs/province-ontario.html',
+      asOf: '2027-07-01',
+      retrieved: '2026-12-26',
+      estimated: 'the amounts and the income limits',
+      adult: 386,
+      spouse: 386,
+      eligibleDependant: 386,
+      child: 386,
+      reduction: { rate: 0.04, from: 37071, fromSingle: 29657 },
+      notes: 'Estimated, needs checking: the amounts of July 2026 raised by the Ontario index for 2027, 2.1 percent (CRA T4127). The amounts from July 2027 are not published. The same rule gives the 378 of July 2026 from the 371 of July 2025.',
+    },
+    oeptc: {
+      source: 'https://www.canada.ca/en/revenue-agency/services/child-family-benefits/provincial-territorial-programs/ontario-energy-property-tax-credit-oeptc-calculation-sheets/2026-ontario-energy-property-tax-credit-calculation-sheets.html',
+      asOf: '2027-07-01',
+      retrieved: '2026-12-26',
+      estimated: 'the largest amounts and the income limits',
+      nonSenior: { propertyTaxCap: 964, propertyTaxAdd: 75, energyCap: 296, fromSingle: 29657, fromCouple: 37071, fromSingleParent: 37071 },
+      senior: { propertyTaxCap: 593, propertyTaxAdd: 630, energyCap: 296, fromSingle: 37071, fromCouple: 44486, fromSingleParent: 44486 },
+      notes: 'Estimated, needs checking: the amounts of July 2026 raised by the Ontario index for 2027, 2.1 percent (CRA T4127), to the nearest dollar. The amounts from July 2027 are not published. The index of 2026 gives the CRA sheets of July 2026 from those of July 2025 within a dollar.',
+    },
+    acfb: {
+      source: 'https://www.alberta.ca/alberta-child-and-family-benefit',
+      asOf: '2027-07-01',
+      retrieved: '2026-12-26',
+      estimated: 'the largest amounts and the income limits',
+      baseMax: [1560, 2339, 3118, 3897],
+      baseFrom: 28678,
+      workingMax: [798, 1524, 1958, 2102],
+      workingFrom: 48057,
+      notes: 'Estimated, needs checking: the amounts of July 2026 raised by the Alberta index for 2027, 2.0 percent (CRA T4127), to the nearest dollar. The amounts from July 2027 are not published. The index of 2026 (2.0 percent) gives the eight largest amounts of July 2026 from those of July 2025 within a dollar.',
+    },
+    sklitc: {
+      source: 'https://www.saskatchewan.ca/residents/taxes-and-investments/tax-credits/low-income-tax-credit',
+      asOf: '2027-07-01',
+      retrieved: '2026-12-26',
+      estimated: 'the amounts',
+      adult: 496,
+      spouse: 496,
+      eligibleDependant: 496,
+      child: 195,
+      notes: 'Estimated, needs checking: the amounts of July 2026 raised by 5 percent (the law raises them so for four years from July 2025) and by the Saskatchewan index for 2027, 2.6 percent (CRA T4127). The amounts from July 2027 are not published. The same rule gives the 460 and 181 of July 2026 from the 429 and 169 of July 2025. It does not give the income limit, so 39,345 and the reduction rate stay.',
+    },
+    nlsb: {
+      source: 'https://www.gov.nl.ca/fin/tax-programs-incentives/personal/income-supplement/',
+      asOf: '2027-07-01',
+      retrieved: '2026-12-26',
+      estimated: 'the largest amount and the income limit',
+      max: 1944,
+      from: 31412,
+      notes: 'Estimated, needs checking: the amounts of July 2026 raised by the provincial index for 2027, 3.3 percent (CRA T4127). The amounts from July 2027 are not published. The index of 2026 (1.1 percent), with the 20 percent increase of that year, gives the amounts of July 2026 from those of July 2025.',
+    },
   };
   // BENEFIT_CHANGES_2027:end
 
@@ -757,8 +834,8 @@ import { tableYearFor } from '../tax/year-tables.js';
     ...BENEFIT_RULES,
     ...Object.fromEntries(Object.entries(BENEFIT_CHANGES_2027).map(([id, changes]) => [id, { ...BENEFIT_RULES[id], ...changes }])),
   };
-  // The program rows a run reads, by the plan's first year (as `figures`). The GIS and OAS rows are the same in both: their readers
-  // (gisAnnual, gisEmploymentExemption, oasAgeFactor) read BENEFIT_RULES directly.
+  // The program rows a run reads, by the plan's first year (as `figures`). gisEmploymentExemption and oasAgeFactor read BENEFIT_RULES
+  // directly: their amounts are fixed by law.
   export function benefitRules(ctx) {
     return tableYearFor(ctx.taxYear) >= 2027 ? BENEFIT_RULES_2027 : BENEFIT_RULES;
   }

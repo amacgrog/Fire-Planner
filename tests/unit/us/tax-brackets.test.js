@@ -202,9 +202,9 @@ it('state tax: hand-worked literals', async () => {
   near(stateTax('mn', src({ retirement: 50000, retirementA: 50000, ages: [70] }), 'single'), 1749.45, 0.005, 'MN single 65+: the 2,000 additional deduction');
   // NJ single $100k: the $1,000 exemption first (99,000): 280 + 262.50 + 175 + 1,933.75 + 24,000 x 6.37% (1,528.80) = 4,180.05
   near(stateTax('nj', src({ wages: 100000 }), 'single'), 4180.05, 0.005, 'NJ single $100k');
-  // WI single $100k (2025 amounts): standard deduction on the straight-line approximation 13,560 x (1 - 80,930 / 133,930) = 5,366.10, exemption 700 -> 93,933.90:
-  //   14,680 x 3.5% (513.80) + 35,800 x 4.4% (1,575.20) + 43,453.90 x 5.3% (2,303.06) = 4,392.06
-  near(stateTax('wi', src({ wages: 100000 }), 'single'), 4392.06, 0.005, 'WI single $100k');
+  // WI single $100k (2026 amounts): standard deduction 13,960 x (1 - 79,880 / 116,333) = 4,374.37, exemption 700 -> 94,925.63:
+  //   15,110 x 3.5% (528.85) + 36,840 x 4.4% (1,620.96) + 42,975.63 x 5.3% (2,277.71) = 4,427.52
+  near(stateTax('wi', src({ wages: 100000 }), 'single'), 4427.52, 0.005, 'WI single $100k');
   // WA capital-gains tax: nothing on wages; 7% above 290,000 (2026), 9.9% above 1M of taxable gain (ESSB 5813, 2025).
   near(stateTax('wa', src({ wages: 500000 }), 'single'), 0, 1e-9, 'WA wages untaxed');
   near(stateTax('wa', src({ gains: 390000 }), 'single'), 7000, 0.005, 'WA gains 7%');

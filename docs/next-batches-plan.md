@@ -11049,6 +11049,21 @@ state rows and the province rows carry the same in their comments and notes. Wha
   Quebec's own minimum tax, British Columbia's pause in indexing, the 2027 amounts of the benefits). Rows 1, 9, 14, 15 and 20 are left there.
 - Still not read on the page that sets it: the 2025 poverty lines of Alaska and Hawaii (used for 2026 coverage; taken from another program's code), some state amounts (each state's notes say which).
 
+**Amounts not published yet, 2026-12-26 (US V312 / Canada V166).** The owner asked for the amounts that can be worked out from a published rule, "still
+clear that these are extrapolated values, and needs verification". Rule used: estimate only if the same rule gives the last published amounts. Each row's notes have
+the working and the check; the help page "Estimated amounts for 2027" lists them.
+
+- Published meanwhile and entered as read: Oregon 2027 (withholding formulas of 2026-12-09), Maryland's single deduction (3,500), Michigan's exemption (6,100),
+  Vermont's single and joint brackets and exemption (GB-1210-2027), and Wisconsin 2026 (Form 1-ES), which also corrected where its deduction starts to shrink
+  (20,120 / 29,040, not 19,070 / 35,600 on the 2025 row) and that those limits are indexed.
+- Estimated: Wisconsin, North Dakota, Arkansas, Idaho, Utah; Maryland joint; Oregon and Vermont head of household; Michigan's retirement limit. Canada: the list in
+  `docs/canada-2027-figures.md`, sections 2 and 3.
+- Price data: CPI-U from the BLS, Sep-Aug average 319.205 (2025) and 329.6563 (2026), August 314.796 (2024), 323.976 (2025), 334.980 (2026). December 2026 was not out:
+  Michigan and Idaho use November's in its place.
+- Tried and left alone, because the rule did not give the last published amount: Washington (290,000), South Carolina (17,830), Louisiana, Maryland's pension
+  exclusion (40,600). Can't be done ahead: California (June 2027 prices), Ohio (set in August 2027). Unclear or not read: DC, New Mexico's child credit.
+- Michigan's 2029 entry shares the exemption's index year, so its `baseYear` moved from 2026 to 2027 with the exemption.
+
 **Merging with `claude/audit-fixes`** (US V296 / Canada V142 there): the two branches conflict in the US tax and health modules, `state-rules.js`, both
 badges, several tests and the generated files. Join the Maine, Missouri and Rhode Island rows by hand (Rhode Island's 2027 variants too), and regenerate
 the generated docs, the inventory and the snapshots. That branch adds keys to `base` for some states and indexes the Medicare surcharges and the

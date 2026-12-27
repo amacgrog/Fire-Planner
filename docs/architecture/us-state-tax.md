@@ -96,6 +96,10 @@ Related: [us-federal-tax.md](us-federal-tax.md), [inherited-accounts.md](inherit
 - `base` is a scheduled family (index family `re`, the one the Social Security income tests use). A variant that overrides `base` in new dollars
   must override `retirementExclusion` too, since the two share the index year (Rhode Island does).
 - A field left out of the variant keeps the earlier dollars and its earlier index year.
+- **Estimates (V312).** An amount a state had not published yet is in the entry only when the state's indexing rule, tried on earlier years, gives the
+  published amounts. The entry then has `estimated`: words for which amounts (read by the help and the generated docs, never by the engine), and the row's notes end with
+  "Estimated, needs checking:" and the working. When the state publishes, enter its amounts, delete `estimated` and that part of the notes, and rework the case in
+  `state-2027.test.js`. Estimated for 2027: Arkansas, Idaho, North Dakota, Utah and Wisconsin, and part of Maryland, Michigan, Oregon and Vermont.
 - Which states were refreshed, and from what: `docs/next-batches-plan.md`, "2027 tax-year refresh notes". Hand-computed cases:
   `tests/unit/us/state-2027.test.js`.
 

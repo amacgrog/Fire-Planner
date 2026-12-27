@@ -258,6 +258,7 @@ async function buildHelp({ check = false } = {}) {
       return list.length ? `<h3>For ${who[w]}</h3><ul>${list.map((g) => `<li><a href="#${g.page}/${g.id}">${escapeHtml(g.title)}</a>: ${text(g.what, makeCtx(pages.get('not-checked')))}</li>`).join('')}</ul>` : '';
     }).join('')}`,
     'figure-sources': () => origins.html,
+    'estimate-list': () => origins.estimates,
     'source-list': (a) => {
       const kinds = [...new Set(sources.map((s) => s.group))];
       const out = kinds.map((k) => `<h2 id="sources/${slug(k)}">${escapeHtml(k)}</h2><dl class="terms">${sources.filter((s) => s.group === k).map((s) => `<dt id="sources/${s.id}">${s.url ? `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.title)}</a>` : escapeHtml(s.title)}</dt><dd><p>Used for: ${escapeHtml(s.used)}</p><p class="seen">${['arithmetic', 'planner-rule'].includes(s.id) ? 'No outside source needed' : escapeHtml(SEEN[s.seen] ?? '')}${s.when ? `, ${escapeHtml(s.when)}` : ''}. ${linkState(s)}</p></dd>`).join('')}</dl>`);
