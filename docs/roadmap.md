@@ -26,6 +26,7 @@ against `main` at US V267 / Canada V132 and brought up to US V272 on 2026-12-24.
 **Built, waiting for figures to be checked.** Three branches, each on the one before: `claude/tax-year-2027` (US federal, limits, health),
 `claude/tax-year-2027-states` (US states) and `claude/tax-year-2027-canada` (Canada). The 2027 figures are a second set beside 2026's, picked by the
 plan's first year, so a US federal or Canada plan starting in 2026 does not change; some state rows (California's final 2026 figures) do.
+- **Canada's figures were compiled again on 2026-12-26**, with what the branch lacks and what is not published: [canada-2027-figures.md](canada-2027-figures.md).
 - **Before a pull request** (owner decision, 2026-12-23): check the secondary figures on seven official sites in the owner's own browser: ssa.gov,
   revenue.ky.gov, tax.colorado.gov, tax.ri.gov, maine.gov, michigan.gov and revenuquebec.ca. The table of what to check is in
   `docs/next-batches-plan.md` on the last branch, "2027 tax-year refresh notes". From a cloud session only Colorado's site loads.
