@@ -3,6 +3,7 @@
 import { canvasWidth } from './canvas-width.js';
 import { chartView, logScale } from '../../core/chart-prefs.js';
 import { compact } from '../../core/format/numbers.js';
+import { investmentsEnd } from '../../core/format/answer-text.js';
 import { ageAxisTicks, balanceValue, logTicks, niceTicks } from '../../core/format/charts.js';
 import { spreadLabels } from '../../core/format/chart-labels.js';
 import { marketScenarioWindows, unionWindows } from '../../core/format/market-scenario-text.js';
@@ -134,9 +135,12 @@ import { drawRetirementMarkers } from './retirement-markers.js';
     series.forEach((s) => !s.highlight && drawLine(s));
     series.forEach((s) => s.highlight && drawLine(s));
     const ends = endLabels ? drawEndLabels(ctx, series, valueFn, { y, p, w, h }) : [];
-    const markers = drawRetirementMarkers(ctx, { x, maxAge, p, w, h });
+    // The highlighted line is the plan's own run (the CAGR view: the current return's); the historical view has none.
+    const plan = series.find((s) => s.highlight),
+      end = plan && investmentsEnd(plan.sim, state);
+    const markers = drawRetirementMarkers(ctx, { x, maxAge, p, w, h, runOutAge: end?.byHome ? end.age : null });
     // labels and view: the y labels drawn and the chart view it was drawn for (__test_chartPads); markers and ends: the
-    // retirement markers and the line-end labels drawn (__test_chartMarks).
+    // retirement and run-out markers and the line-end labels drawn (__test_chartMarks).
     // Every line named at its end: the card needs no key above 820 px (CSS).
     document.getElementById('mainChartCard').classList.toggle('chart-lines-named', ends.length === series.length);
     lastChart = { series, valueFn, opts, x, y, p, w, h, maxAge, labels, markers, ends, view: chartView };

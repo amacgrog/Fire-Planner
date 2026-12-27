@@ -385,9 +385,16 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   to fit (`lastChart.p.r`, no longer 18 in these two views), kept 16 px apart by `spreadLabels`.
 - **The retirement markers** (`drawRetirementMarkers`, `src/shared/ui/charts/retirement-markers.js`): the one drawing both
   `renderChart` (projection, historical) and `renderMonteCarloChart` call. `placeMarkerLabels` (`core/format/chart-labels.js`) puts
-  each label beside its own line, off the other line and label where there is room (the earlier partner's to the left when the
-  lines are close), on a second row where there is not, over a card-colored box; partners who retire at the same moment get one
-  "Both retire". `__test_chartMarks()` returns the markers, line-end labels and dashes last drawn.
+  each label beside its own line, off the other lines and labels where there is room (the earlier partner's to the left when the
+  lines are close), on a further row where there is not (two rows for two marks, three for three), over a card-colored box;
+  partners who retire at the same moment get one "Both retire". `__test_chartMarks()` returns the markers, line-end labels and
+  dashes last drawn.
+- **"Savings run out"** (W5): a third marker, amber, at the first year the home pays after the savings, so a line held up by home
+  equity is not read as money left. `renderChart` takes it from the highlighted series' own run through `investmentsEnd`
+  (`byHome`, the "Investments last through" tile's rule; no second copy), so it shows on the Projection views only: ±1 yr, ±3 yr
+  and CAGR (there the current return's line). Historical has no highlighted line; Monte Carlo passes no `runOutAge`. A plan that
+  runs short with no home to draw on has no marker (its line falls to zero). When it falls on a retirement age the two dashed
+  lines coincide and the amber one is on top.
 - **The chart card on the phone** (820 px and under; phone first-screen A7; `src/shared/ui/charts/chart-toolbar.js`, the phone
   block at the end of `styles.css`). `chartToolbarCollapsed` (folds `#chartToolbar`'s rows and `#chartXAxisRow`) has two buttons:
   the chevron `#chartToolbarToggleBtn`, shown in the expanded view at every width (no longer at 520 px and under outside it), and

@@ -140,7 +140,8 @@ keep separate data; use scenario export and import to move a plan between copies
   contributions and balances, and in the US each partner's IRA, 401(k), Roth IRA and Roth 401(k); the report adds a
   year-by-year cash-flow table, lifetime taxes and today's balances.
 - Chart views: your plan beside retiring 1 or 3 years later and earlier (named in the key and, on a wide screen, at the lines' ends;
-  solid, dashed and dotted, so they differ without color; the dashed upright lines mark each partner's retirement, or "Both retire"), a 0–7% real return sweep, a historical backtest over 1928–2025 S&P
+  solid, dashed and dotted, so they differ without color; the dashed upright lines mark each partner's retirement, or "Both retire", and, when the home pays after the savings,
+  "Savings run out"), a 0–7% real return sweep, a historical backtest over 1928–2025 S&P
   500, Treasury and CPI data, and a Monte Carlo view built from 5-year blocks of the same history; the home's value
   follows each run's inflation.
 - A Cash flow chart view (money in by source, stacked, against spending and taxes each year) in three styles: Bars + lines,

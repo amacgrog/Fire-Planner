@@ -1084,7 +1084,8 @@ Related: [module-system.md](module-system.md), [engine.md](engine.md).
   page scroll; the mark no taller than its bar; the phone's folding Key and the head's buttons at the right. `SHOTS_DIR=<dir>` saves screenshots.
 - `test_chart_lines.js` (root Playwright, both planners at 390 and 1280 px): the retirement markers in the projection, historical and
   Monte Carlo views (58 and 60: labels off both lines and each other; the same date: one "Both retire"; next to the axis: two rows), the
-  key's words, order and swatches, the dashes, the line-end labels (desktop only), the readout's order, a shift cut short by a limit.
+  key's words, order and swatches, the dashes, the line-end labels (desktop only), the readout's order, a shift cut short by a limit;
+  "Savings run out" (W5: at the tile's age, three labels apart, on ±1 / ±3 yr and CAGR only, none when the savings last).
 - `test_result_cards.js` (root Playwright, both planners, in `npm run test:ui`; input rail PR 3a; runs under the show-all preload) —
   numbered checks: the registry ids in order (eleven in the US, nine in Canada) and `#timelineTableCard` (1); the default page at
   1400x900, `placed` equal to the ids, every closed tool in one `.tool-shelf`, the bracket search shown by its real checkbox (2);

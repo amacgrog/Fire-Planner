@@ -1,4 +1,5 @@
-// The asset charts' retirement markers (labels clear of their own lines and of each other, "Both retire") and the projection's
+// The asset charts' retirement markers (labels clear of their own lines and of each other, "Both retire"), the "Savings run out"
+// mark and the projection's
 // lines (key order and words, dashes, the readout's names, the line-end labels), both planners, 390 and 1280 px. Run: node test_chart_lines.js
 const { chromium } = require('playwright');
 const { plannerPath } = require('./tests/helpers/planner-path');
@@ -25,7 +26,7 @@ const set = (page, values) =>
     window.__test_flushRender();
   }, values);
 
-// Every label is inside the plot, at least 3 px off every marker line it can avoid (its own always), and off the other label.
+// Every label is inside the plot, at least 3 px off every marker line it can avoid (its own always), and off every other label.
 function clear(tag, m, { crossOther = false } = {}) {
   for (const a of m.markers) {
     ok(`${tag}: "${a.label}" is inside the plot`, a.left >= m.left && a.left + a.width <= m.right, m);
@@ -34,8 +35,53 @@ function clear(tag, m, { crossOther = false } = {}) {
       ok(`${tag}: "${a.label}" is off the "${b.label}" line`, a.left >= b.x + 3 || a.left + a.width <= b.x - 3, m);
     }
   }
-  const [a, b] = m.markers;
-  if (b) ok(`${tag}: the two labels do not overlap`, a.left + a.width <= b.left || b.left + b.width <= a.left || Math.abs(a.top - b.top) >= 14, m);
+  m.markers.forEach((a, i) =>
+    m.markers.slice(i + 1).forEach((b) =>
+      ok(`${tag}: "${a.label}" and "${b.label}" do not overlap`, a.left + a.width <= b.left || b.left + b.width <= a.left || Math.abs(a.top - b.top) >= 14, m)));
+}
+
+const labels = (m) => m.markers.map((x) => x.label).join();
+const RUN_OUT = 'Savings run out';
+
+// "Savings run out": drawn at the age the tile names, only when the home pays afterwards, on the Projection views only.
+async function runOut(page, tag) {
+  await set(page, { ageA: 45, ageB: 45, retireAgeA: 58, retireAgeB: 60 });
+  ok(`${tag}: no run-out mark when the savings never run out`, !labels((await marks(page)).projection).includes(RUN_OUT));
+  // Among the retirement ages (both planners' savings end between 54 and 63), at the axis's start, and near its end.
+  for (const [name, values, crossOther] of [
+    ['among the retirement dates', { spending: 130000 }, true],
+    ['before the retirement dates', { spending: 150000 }, true],
+    ['at the start', { retireAgeA: 46, retireAgeB: 47, spending: 200000 }, true],
+    ['late', { retireAgeA: 58, retireAgeB: 60, spending: 90000 }, false],
+  ]) {
+    await set(page, values);
+    const m = (await marks(page)).projection;
+    const t = await page.evaluate(() => ({
+      tile: document.getElementById('lastsTo').textContent,
+      note: document.getElementById('lastsSub').textContent,
+      last: window.fireProjectionRows.at(-1).age,
+    }));
+    ok(`${tag} ${name}: the home pays afterwards`, t.note.startsWith('Then your home'), t);
+    ok(`${tag} ${name}: three markers`, labels(m) === `A retires,B retires,${RUN_OUT}`, m.markers);
+    const mark = m.markers.find((x) => x.label === RUN_OUT);
+    const age = Number(t.tile.match(/age (\d+)/)[1]);
+    const x = m.left + ((age - 45) / (t.last - 45)) * (m.right - m.left);
+    ok(`${tag} ${name}: the mark is at the tile's age`, !!mark && Math.abs(mark.x - x) < 0.01, { age, x, mark });
+    clear(`${tag} run out ${name}`, m, { crossOther });
+  }
+  for (const [button, view] of [['chartView1Btn', '1yr'], ['chartViewCagrBtn', 'cagr'], ['chartView3Btn', '3yr']]) {
+    await page.evaluate((id) => document.getElementById(id).click(), button);
+    await page.waitForFunction((v) => window.__test_chartMarks().projection.view === v, view);
+    ok(`${tag} ${view}: the run-out mark`, labels((await marks(page)).projection).includes(RUN_OUT));
+  }
+  await page.evaluate(() => document.getElementById('chartGroupHistBtn').click());
+  await page.waitForFunction(() => window.__test_chartMarks().projection.view === 'hist');
+  ok(`${tag}: historical: no run-out mark`, labels((await marks(page)).projection) === 'A retires,B retires');
+  await page.evaluate(() => document.getElementById('chartGroupMcBtn').click());
+  await page.waitForFunction(() => window.__test_chartMarks().mc);
+  ok(`${tag}: Monte Carlo: no run-out mark`, labels((await marks(page)).mc) === 'A retires,B retires');
+  await page.evaluate(() => document.getElementById('chartGroupProjectionBtn').click());
+  await page.waitForFunction(() => window.__test_chartMarks().projection.view === '3yr');
 }
 
 async function run(browser, file, width) {
@@ -98,8 +144,10 @@ async function run(browser, file, width) {
   await set(page, { singlePerson: true, retireAgeA: 69 });
   m = (await marks(page)).projection;
   key = await legend(page);
-  ok(`${tag}: one person`, m.markers.length === 1 && m.markers[0].label === 'Retire' && key.map((k) => k.text).join('|') === 'Your plan (69)|1 year later|3 years earlier', { key, m: m.markers });
+  ok(`${tag}: one person, whose home pays at the end`, labels(m) === `Retire,${RUN_OUT}` && key.map((k) => k.text).join('|') === 'Your plan (69)|1 year later|3 years earlier', { key, m: m.markers });
   clear(`${tag} one person`, m);
+  await set(page, { singlePerson: false });
+  await runOut(page, tag);
   ok(`${tag}: no page errors`, errors.length === 0, errors);
   await ctx.close();
 }

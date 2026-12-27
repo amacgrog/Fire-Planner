@@ -24,34 +24,44 @@
     return `If you retired ${whole ? '' : 'up to '}${years} year${years === 1 ? '' : 's'} ${words.join(' or ')}`;
   }
 
-  // Where the retirement markers' labels go. marks: one or two { x, width } (the line's x and the label's text width);
-  // left / right: the plot's edges. Returns { side: 'right' | 'left', row, left } for each: beside its own line (GAP px off it),
-  // off the other line and the other label where there is room, on a second row where there is not.
+  // Where the chart markers' labels go (the retirement lines and "Savings run out"). marks: one to three { x, width } (the line's
+  // x and the label's text width); left / right: the plot's edges. Returns { side: 'right' | 'left', row, left } for each: beside
+  // its own line (GAP px off it), off the other lines and labels where there is room, on a further row where there is not. Two
+  // rows for one or two marks, three for three.
   const GAP = 5;
   export function placeMarkerLabels(marks, { left, right }) {
+    const rows = marks.length > 2 ? [0, 1, 2] : [0, 1];
     const spots = (m) =>
-      [0, 1].flatMap((row) => [
+      rows.flatMap((row) => [
         { side: 'right', row, left: m.x + GAP },
         { side: 'left', row, left: m.x - GAP - m.width },
       ]);
     const own = (s, m) => (s.left < left || s.left + m.width > right ? 1000 : 0) + s.row * 3 + (s.side === 'left' ? 1 : 0);
     const crosses = (s, m, x) => (x > s.left - GAP && x < s.left + m.width + GAP ? 10 : 0);
-    const [a, b] = marks;
+    const overlaps = (sa, a, sb, b) => sa.row === sb.row && sa.left < sb.left + b.width + GAP && sb.left < sa.left + a.width + GAP;
     let best = null,
       bestCost = Infinity;
-    for (const sa of spots(a)) {
-      for (const sb of b ? spots(b) : [null]) {
-        let cost = own(sa, a);
-        if (sb) {
-          const overlap = sa.row === sb.row && sa.left < sb.left + b.width + GAP && sb.left < sa.left + a.width + GAP;
-          cost += own(sb, b) + crosses(sa, a, b.x) + crosses(sb, b, a.x) + (overlap ? 1000 : 0);
-        }
+    // Every choice of one spot per mark, the first mark's outermost; the first of the cheapest wins.
+    const place = (chosen, cost) => {
+      const i = chosen.length,
+        m = marks[i];
+      if (!m) {
         if (cost < bestCost) {
           bestCost = cost;
-          best = sb ? [sa, sb] : [sa];
+          best = chosen;
         }
+        return;
       }
-    }
+      for (const s of spots(m)) {
+        let c = cost + own(s, m);
+        chosen.forEach((t, j) => {
+          const n = marks[j];
+          c += crosses(s, m, n.x) + crosses(t, n, m.x) + (overlaps(s, m, t, n) ? 1000 : 0);
+        });
+        place([...chosen, s], c);
+      }
+    };
+    place([], 0);
     return best;
   }
 

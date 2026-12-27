@@ -68,6 +68,35 @@ it('close to an edge the marker labels take two rows and stay inside the plot', 
   }
 });
 
+it('three marker labels near each other are all placed, none over another', async () => {
+  const w = await world();
+  const { placeMarkerLabels } = await w.load(LABELS);
+  const plot = { left: 40, right: 340 };
+  const marks = (...xs) => xs.map((x) => ({ x, width: 50 }));
+  // Far apart: each at the right of its line, on the first row.
+  expect(placeMarkerLabels(marks(50, 150, 250), plot)).toStrictEqual([
+    { side: 'right', row: 0, left: 55 },
+    { side: 'right', row: 0, left: 155 },
+    { side: 'right', row: 0, left: 255 },
+  ]);
+  // Close together: the first outward to the left; the middle one has no clear spot, so it crosses the third's line on the first
+  // row and the third drops to the second.
+  expect(placeMarkerLabels(marks(150, 160, 170), plot)).toStrictEqual([
+    { side: 'left', row: 0, left: 95 },
+    { side: 'right', row: 0, left: 165 },
+    { side: 'right', row: 1, left: 175 },
+  ]);
+  // Against an edge only one side has room: three rows.
+  for (const xs of [[45, 50, 55], [325, 330, 335]]) {
+    const got = placeMarkerLabels(marks(...xs), plot);
+    expect(got.map((g) => g.row).sort()).toStrictEqual([0, 1, 2]);
+    for (const g of got) {
+      expect(g.left).toBeGreaterThanOrEqual(40);
+      expect(g.left + 50).toBeLessThanOrEqual(340);
+    }
+  }
+});
+
 it('line-end labels keep their gap and their order inside the plot', async () => {
   const w = await world();
   const { spreadLabels } = await w.load(LABELS);
