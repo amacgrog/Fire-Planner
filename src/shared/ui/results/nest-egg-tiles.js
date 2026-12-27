@@ -21,7 +21,7 @@ import { simulate } from '../../core/projection/simulate.js';
     const eggs = nestEggs(ctx, selected);
     for (const [id, label, egg] of [['fiNumber', 'FI number', eggs.now], ['fireNumber', 'FIRE number', eggs.retirement]]) {
       document.getElementById(id).textContent = compact(nestEggShown(egg.total, egg));
-      document.getElementById(`${id}Funded`).textContent = `${fundedPercent(savings, egg)}% funded`;
+      document.getElementById(`${id}Funded`).textContent = `You have ${fundedPercent(savings, egg)}% of it today`;
       document.getElementById(`${id}Basis`).textContent = `${label} · ${nestEggBasis(egg)}`;
     }
     const age = nestEggAge(simulate(110, 110).rows, eggs.retirement.total, savings, state);

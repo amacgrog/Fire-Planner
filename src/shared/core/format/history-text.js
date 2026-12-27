@@ -1,4 +1,4 @@
-// The historical backtest in words: a success percent that never reads better than the rate, and the starting years that ran out
+// The historical backtest in words: a success percent that never reads better than the rate, the starting years that ran out, the verdict's history line
 
 import { VERDICT_RULES } from '../analysis/spending-room.js';
 
@@ -19,4 +19,24 @@ import { VERDICT_RULES } from '../analysis/spending-room.js';
     return failed === total
       ? `every one of the ${total} historical starting years with a full record`
       : `${failed} of the ${total} historical starting years with a full record`;
+  }
+
+  // A plan the projection calls Short that history held up at the Comfortable line or above: the two disagree because history uses
+  // what markets returned, so the history line says so and the status bar leaves its rate out.
+  export function shortButHeldUp(word, rate) {
+    return word === 'short' && rate >= VERDICT_RULES.minHistSuccess;
+  }
+
+  // The verdict's history line and the text of the link after it. failed and total count the starting years, span is their first and
+  // last ('1928–1968'), word is the verdict's, returnRate the plan's own yearly return in percent.
+  export function historyLine({ failed, total, span, word, returnRate }) {
+    const rate = (total - failed) / total;
+    const held = failed === 0 ? `all ${total}` : `${successPercent(rate)}% of ${total}`;
+    const why = shortButHeldUp(word, rate) ? `. These runs use what markets actually returned, not the ${returnRate}% you entered.` : '';
+    return { text: `Held up in ${held} past starting years (${span})${why}`, link: failed === 0 ? 'see them on the chart' : 'see the bad ones' };
+  }
+
+  // Whether somebody still works in the year Partner A is `age` (a run's rows carry A's age; `working` is either partner's).
+  export function stillWorkingAt(rows, age) {
+    return rows.some((r) => r.age === age && r.working);
   }

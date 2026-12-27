@@ -1085,9 +1085,8 @@ const compactView = (page) => page.evaluate(() => {
   const funded = ['fireNumberFunded'].map((id) => {
     const el = document.getElementById(id);
     if (!el) return { id, missing: true };
-    const sub = el.parentElement, cs = getComputedStyle(sub);
-    const lh = cs.lineHeight === 'normal' ? parseFloat(cs.fontSize) * 1.2 : parseFloat(cs.lineHeight);
-    return { id, text: el.textContent, shown: el.checkVisibility(), lines: el.getClientRects().length, h: sub.getBoundingClientRect().height, lh };
+    const sub = el.parentElement, tile = sub.parentElement;
+    return { id, text: el.textContent, shown: el.checkVisibility(), lines: el.getClientRects().length, cut: sub.scrollWidth > sub.clientWidth || tile.scrollWidth > tile.clientWidth };
   });
   // Each short kicker's ::before (a block): one line when the kicker's height is under 1.5 of its line height; the text's own
   // width (measured in its font) against the kicker's prints as info.
@@ -1107,7 +1106,8 @@ const compactView = (page) => page.evaluate(() => {
 const sameNums = (a, b) => Math.abs(a - b) < 0.5;
 // "$1.2M" → 1200000; "$850K" → 850000.
 const compactNum = (s) => { const m = String(s).replace(/[$,\s]/g, '').match(/^(-?[\d.]+)([KMB]?)$/i); if (!m) return NaN; return parseFloat(m[1]) * ({ '': 1, K: 1e3, M: 1e6, B: 1e9 }[m[2].toUpperCase()]); };
-const fundedOneLine = (c) => c.funded.every((f) => !f.missing && f.shown && /^\d+% funded$/.test(f.text) && f.lines === 1 && f.h < 1.5 * f.lh);
+// The nest egg's line wraps in the narrow tile, to three lines at most, with none of its text cut.
+const fundedFits = (c) => c.funded.every((f) => !f.missing && f.shown && /^You have \d+% of it today$/.test(f.text) && f.lines <= 3 && !f.cut);
 const tileByFig = (v, fig) => v.tiles.find((t) => t.fig === fig);
 const TILE_ORDER = ['retireAssets', 'fireNumber', 'lastsTo'];
 // 5.1: each short kicker is one line (nowrap, cut with an ellipsis when it does not fit); the widths print as info.
@@ -1130,7 +1130,7 @@ async function check5(browser, file) {
   let c = await compactView(page);
   ok('5.1 closed tiles: .swr-row, .metric-basis, #retireAssetsSub, #lastsSub and .metric-rest are not displayed',
     [...c.hidden.swr, ...c.hidden.basis, ...c.hidden.sub, ...c.hidden.rest].every((s) => s === false) && c.hidden.rest.length === 1 && c.hidden.swr.length === 1, c.hidden);
-  ok('5.1 #fireNumberFunded displayed, "N% funded", one line (390)', fundedOneLine(c), c.funded);
+  ok('5.1 #fireNumberFunded displayed, "You have N% of it today", not cut (390)', fundedFits(c), c.funded);
   ok('5.1 each kicker: font-size 0px, its ::before not, the full text, data-short the short one',
     c.kickers.length === 3 && c.kickers.every((k, i) => k.size === '0px' && k.before !== '0px' && k.text === KICKERS[i][0] && k.short === KICKERS[i][1]), c.kickers);
   ok('5.1 each tile\'s ::after starts with "▾"', v.tiles.every((t) => t.after.startsWith('"▾"')), v.tiles.map((t) => t.after));
@@ -1154,7 +1154,7 @@ async function check5(browser, file) {
     const keys = d ? d.children.map((ch) => ch.key) : [];
     ok(`5.2${tag} the detail: the title (the full kicker), #fireNumberSub, #fireNumberBasis, .swr-row, all displayed`,
       !!d && JSON.stringify(keys) === JSON.stringify(['metric-detail-title', 'fireNumberSub', 'fireNumberBasis', 'swr-row']) && d.children.every((ch) => ch.shown) &&
-      d.children[0].text === KICKERS[1][0] && /^\d+% funded · liquid assets only$/.test(d.children[1].text), d && d.children);
+      d.children[0].text === KICKERS[1][0] && /^You have \d+% of it today · liquid assets only$/.test(d.children[1].text), d && d.children);
     ok(`5.2${tag} the detail is a labelled region`, !!d && d.role === 'region' && d.label === `${KICKERS[1][0]} details`, d && { role: d.role, label: d.label });
     ok(`5.2${tag} the tile's and the detail's border are --blue`, !!d && t2.border === v.blue && d.border === v.blue, { tile: t2.border, detail: d && d.border, blue: v.blue });
     ok(`5.2${tag} the notch points inside tile 2`, !!d && Number.isFinite(d.notchX) && d.left + d.notchX >= t2.left && d.left + d.notchX <= t2.right, { notchX: d && d.notchX, dLeft: d && d.left, t2 });
@@ -1205,7 +1205,7 @@ async function check5(browser, file) {
   ok('5.5 Space closes it', !v.tiles[0].open && v.tiles[0].exp === 'false' && !v.detail, v.tiles[0]);
   await closePage(context, errors, `${file}, check 5, 390 px`);
 
-  // 5.6 (and 5.1 at the narrow widths): one-line funded lines and kickers, equal heights; no overflow and the open detail inside
+  // 5.6 (and 5.1 at the narrow widths): the nest egg's line whole, one-line kickers, equal heights; no overflow and the open detail inside
   // the window. One page, resized through the widths (no 820 px crossing); the tile is closed again before the next width.
   ({ context, page, errors } = await openPhone(browser, file, { width: 320, height: 844 }));
   await endExample(page);
@@ -1214,7 +1214,8 @@ async function check5(browser, file) {
     await until(page, (w) => window.innerWidth === w, width);
     await settle(page);
     c = await compactView(page);
-    ok(`5.1 the funded lines are one line (${width} px)`, fundedOneLine(c), c.funded);
+    ok(`5.1 the nest egg's line is not cut (${width} px)`, fundedFits(c), c.funded);
+    console.log(`  info 5.1 ${width} px nest egg line: ${c.funded.map((f) => f.lines)} lines`);
     kickerLines(c, width);
     v = await tilesView(page);
     ok(`5.1 the tiles of a row are the same height; three to a row from 360 px (${width} px)`, v.tiles.length === 3 && sameNums(v.tiles[1].height, v.tiles[0].height) && sameNums(v.tiles[1].top, v.tiles[0].top) && (width < 360 ? v.tiles[2].top >= v.tiles[0].bottom : sameNums(v.tiles[2].top, v.tiles[0].top)), v.tiles.map((t) => t.height));

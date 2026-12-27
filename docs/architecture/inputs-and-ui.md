@@ -266,7 +266,7 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   Canada V143): `onHome` in `planVerdict` and `historySetsWord`, a one-run Tight in `projectionWordSteps`. The moves' spending cut is then at least
   `-roomWithoutHome` (`cutSpendingDelta`; `movesSteps` measures it when the card's seed does not carry it), and the moves head and the survivor
   answer say the home pays.
-  The status bar (`plan-status-bar.js`, `paintPlanStatusBar(text)`) shows the verdict: `Comfortable · +$12.3K/yr room · 94% historical` (`runs out at <age>`, `no room to spare` or the guardrail cut instead of the room; the historical clause is left out under a market scenario). Every render calls `refreshPlanStatusBar()`, which queues the backtest and repaints the bar from `lastVerdict`. `verdictHistRate` is never reset after its first arrival, so the word does not flicker; `#planVerdictHist` carries `.stale` until the next one lands, and on arrival the word is re-decided (the only way history makes it Tight). **When history alone sets the word**
+  The status bar (`plan-status-bar.js`, `paintPlanStatusBar(text)`) shows the verdict: `Comfortable · +$12.3K/yr room · 94% historical` (`runs out at <age>`, `no room to spare` or the guardrail cut instead of the room; the historical clause is left out under a market scenario, and for a Short plan with a history rate of 80% or more, below). Every render calls `refreshPlanStatusBar()`, which queues the backtest and repaints the bar from `lastVerdict`. `verdictHistRate` is never reset after its first arrival, so the word does not flicker; `#planVerdictHist` carries `.stale` until the next one lands, and on arrival the word is re-decided (the only way history makes it Tight). **When history alone sets the word**
   (feedback B4, US V184 / Canada V88; `historySetsWord` in `spending-room.js`: the plan lasts, the margin reads Comfortable, no
   scenario, the rate landed and under 80%), `lastVerdict.byHistory` is true: the sentence adds "in an average market" after the
   end age and a bold `.verdict-hist-reason` span, "But [even with guardrails] it runs out in 13 of the 41 historical starting
@@ -303,6 +303,12 @@ other list draws and edits as before (Other assets, [lists.md](lists.md), is the
   A's run-out age beside the other partner's end age. The `#dashHistSuccess` tile
   is green at 100%, amber (`warning`) from 80% and red only under 80%, the verdict word's history line (owner, 2026-11-16;
   `VERDICT_RULES` unchanged, Monte Carlo stays out of the word). `lastVerdict.retiring` holds the "Retiring at ..." text so a repaint never reads the live ages. Between a light render and the deferred pass the bar keeps the previous verdict's text, undimmed (accepted, at most ~250 ms).
+  **Sentences that agree with each other** (first-time user fixes W1-W4). `historyLine` (`history-text.js`) gives the history line's text and link:
+  "Held up in all 41 past starting years (1928–1968) · see them on the chart" when none failed, else the percent and "see the bad ones". When a
+  Short plan held up in 80% or more (`shortButHeldUp`, the one condition), the line adds "These runs use what markets actually returned, not the
+  7% you entered." (`lastVerdict.returnRate`) and the status bar leaves its rate out. `lastVerdict.whileWorking` (`stillWorkingAt`: the run's row
+  at the first run-out age, savings or money, has `working`) adds "That is while you are still working: what comes in doesn't cover what goes
+  out." right after the sentence that says when the savings run out. The nest-egg tiles say "You have 15% of it today".
   The spending gauge (`#planVerdictGauge`, built in `paintVerdictGauge`) hangs off the room figure `.verdict-room`: hover or focus shows it, a click pins it (`gaugePinned`, module-level, toggled only while a gauge exists); the delegated listeners are in `wirePlanVerdict`. It is absent, and the pin and hover reset, with guardrails, the unfixable case, a room at the search cap, no room to spend, or any spending tier (`lastVerdict.tiers`: a tier replaces the base spending the marker shows). A runs-out plan with a cut that fixes it has one too: its cut figure is `.verdict-room`, the axis runs to 1.15 times the larger of the most and today's spending, and the marker sits in the red. When the run-out age is the plan's end age the sentence says it "runs out during the plan's last year" (the plan runs through that age).
 - **Deferred rendering** (`src/shared/ui/results/render-scheduler.js`, responsiveness PR B). A typed field's `input` event
   (number fields in `field-listeners.js`, list-row boxes in `dynamic-list-editing.js`, the safe-withdrawal-rate box in
@@ -707,7 +713,7 @@ or more shows one row.
 wrapping) while its own text is `font-size:0`, so its
 `textContent` and accessible name stay the full name (an open tile keeps the short name: the full one is the detail's heading,
 and a full kicker would wrap and grow the row; it also keeps its closed height as an inline `min-height`, set at open and
-removed at close, since its funded line moves out); under the figure only "N% funded" (`#fireNumberFunded`, the first span of `#fireNumberSub`; the rest, " · liquid assets only", is
+removed at close, since its funded line moves out); under the figure only "You have N% of it today", which wraps to two or three lines (`#fireNumberFunded`, the first span of `#fireNumberSub`; the rest, " · liquid assets only", is
 `.metric-rest`; `nest-egg-tiles.js` writes the span, so the sub line's `textContent` is unchanged); the other smalls and the
 rate box are not displayed, and a small "▾" (`::after`) says a tile opens. Each kicker is a `phoneToggle` (Enter / Space). A tap
 anywhere on a tile (a delegated click on `.metrics-primary`, phone only) runs `setTileOpen`: it builds `#metricDetail` (no
@@ -850,7 +856,7 @@ closed `<details>`, calls `placeCards()` (synchronously) and scrolls to the card
 that check comes first, so such a link changes nothing, the phone's screen included.
 `.result-card` and `.tool-shelf` have the main chart's `scroll-margin-top`, so the card lands below the top bar and the status
 bar. Its three callers are the goal answers' `card:` links (`guidance-answers.js`), the disclaimer link (`disclaimer-link.js`,
-`flash: false`, then the limitations callout flashes) and the verdict's "see the bad ones" (`plan-verdict.js`, after
+`flash: false`, then the limitations callout flashes) and the history line's link in the verdict (`plan-verdict.js`, after
 `setChartView('hist')`). A new link to a card calls it, never its own `open = true` and scroll.
 
 Nothing here touches `state`, the undo history, the autosave or an export. Test hooks: `__test_cardLayout()` (`ids`, `placed`

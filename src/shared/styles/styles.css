@@ -602,7 +602,7 @@
       #guidanceCard[data-none]:not([data-open])>.guidance-other.guidance-other:not([hidden]){display:block}
     }
     /* The phone's headline tiles (A6): two to a row and compact (the kicker's short name by ::before, the figure, at most the
-       "N% funded" line); a ▾ says a tile opens. A tap opens #metricDetail (headline-tiles.js), a full-width row of its own
+       "You have N% of it today" line, which wraps); a ▾ says a tile opens. A tap opens #metricDetail (headline-tiles.js), a full-width row of its own
        between the grid's rows holding the tile's sub lines and rate box: the tiles never move. The open tile and the row share
        the --blue border and a notch on the row's top edge points at the tile (--notch-x, set by the script). After the 520 px
        rules by source order. */
@@ -612,7 +612,7 @@
       .metrics-primary>.metric{padding:10px 12px;cursor:pointer}
       .metrics-primary>.metric strong{margin:4px 0 2px}
       .metrics-primary>.metric>small:not(#fireNumberSub),.metrics-primary>.metric>.swr-row,.metrics-primary>.metric .metric-rest{display:none}
-      .metrics-primary>.metric>#fireNumberSub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .metrics-primary>.metric>#fireNumberSub{display:block;line-height:1.3}
       .metrics-primary>.metric{position:relative;padding-right:24px}
       .metrics-primary>.metric::after{content:"▾";content:"▾" / "";position:absolute;top:9px;right:10px;font-size:.8rem;color:var(--hint)}
       .metrics-primary>.metric.metric-open::after{content:"▴";content:"▴" / "";color:var(--blue)}

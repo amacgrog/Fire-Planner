@@ -183,7 +183,7 @@ keep separate data; use scenario export and import to move a plan between copies
   Goals (the goals pop-up), Fill these in next, and each result card (the tool cards, the scenario comparison and overlay,
   the timeline table), each of which opens that card alone on a screen of its own, scrollable, with "‹ Explore" at the top
   (the back gesture works too); a dimmed tile says when its card shows, and a card hidden on the Layout list still has its tile (opening it there does not show it again on the dashboard). "Fill these in next" is one line ("Fill in next (23 of 47) ▾ · Review →"); a tap on it opens the list. The three
-  headline figures sit side by side, each a short name, its figure and at most "16% funded"; a tap on a tile shows its detail
+  headline figures sit side by side, each a short name, its figure and a line such as "You have 16% of it today"; a tap on a tile shows its detail
   (the full name, the sub lines and the withdrawal-rate box) in a row right under them. The chart's color key folds behind "Key"
   (remembered in this browser), with the full-screen and pin buttons at the right. The chart's views stay one row; at every width its other
   options (the comparison, log scale, the style, the x-axis) fold behind "Chart options", its subtitle is one line until tapped,
@@ -195,9 +195,9 @@ keep separate data; use scenario export and import to move a plan between copies
   Opening a tile draws that tool full width right below the shelf, and closing it puts the tile back; a tile that opens or closes out of
   view is scrolled into view. On a phone there is no shelf: the tools are on Explore, a tool opened from its tile shows alone on a
   screen of its own (the "Edit inputs" and "Explore" buttons stay at the bottom), and going back (or closing it) returns to Explore. A tool pinned there
-  stays on the dashboard; unpinning it takes it off. With two or more cards pinned, ↑ and ↓ beside each pin reorder them. A link to a card (a goal answer, the disclaimer link, "see the bad ones") takes you to what it names, landing
+  stays on the dashboard; unpinning it takes it off. With two or more cards pinned, ↑ and ↓ beside each pin reorder them. A link to a card (a goal answer, the disclaimer link, "see the bad ones", or "see them on the chart" when none failed) takes you to what it names, landing
   below the bars that stay at the top of the page: a goal answer's link opens and flashes the card, the disclaimer link flashes the
-  limitations note, and "see the bad ones" switches to the historical view.
+  limitations note, and the history line's link switches to the historical view.
 - A Layout item, last on the rail (the twelfth; not on a phone), lists every result card. Each can be shown or hidden (the main chart and Methodology always
   show), pinned to the top, and moved up or down. The results can be
   laid out as your own dashboard in one, two or three columns ("1 column", "2 columns", "3 columns" arrange the cards at once; two columns need

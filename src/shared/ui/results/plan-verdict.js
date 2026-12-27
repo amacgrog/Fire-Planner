@@ -1,7 +1,7 @@
 // The plan verdict: Comfortable / Tight / Short, the spending room and the historical line
 
 import { ageScale, debtText, endAgeText, lockedThen, scaledAgeText } from '../../core/format/answer-text.js';
-import { failedYearsText, successPercent, successTone } from '../../core/format/history-text.js';
+import { failedYearsText, historyLine, shortButHeldUp, stillWorkingAt, successPercent, successTone } from '../../core/format/history-text.js';
 import { compact } from '../../core/format/numbers.js';
 import { runHistoricalCycles } from '../../core/projection/simulate.js';
 import { projectionVerdict } from '../../core/analysis/projection-verdict.js';
@@ -15,7 +15,9 @@ import { paintPlanStatusBar } from './plan-status-bar.js';
 import { stateContextFor } from './state-context.js';
 
   // null before the first full render, else { word, byHistory, room, shown, atCap, unfixable, guardrails, cutPct, depletedAge,
-  // debtLeft, debtExceedsAssets, scale, spending, tiers, scenarioText, retiring }; debtLeft (today's dollars, 0 with none) and
+  // homeDrawAge, whileWorking, locked, withoutHome, debtLeft, debtExceedsAssets, scale, spending, shareBase, tiers, returnRate,
+  // scenarioText, retiring }; whileWorking = somebody still works in the year the savings (or the money) run out; returnRate is the
+  // plan's own, for the history line; debtLeft (today's dollars, 0 with none) and
   // debtExceedsAssets are projectionVerdict's (feedback B5); shown = displayRoom(room), byHistory = the historical rate alone set the
   // word (historySetsWord). depletedAge is Partner A's age; scale is ageScale(state), the one partner's scale the sentence's ages
   // are on. Assigned only in this module.
@@ -65,6 +67,8 @@ import { stateContextFor } from './state-context.js';
       cutPct,
       depletedAge: selected.depletedAge || null,
       homeDrawAge: v.homeDrawAge,
+      // At the first of the two run-out ages, the one the sentence names first.
+      whileWorking: stillWorkingAt(selected.rows, Math.min(v.homeDrawAge ?? Infinity, selected.depletedAge || Infinity)),
       // Canada: the money still locked in when the other savings end (null without any).
       locked: lockedThen(selected, state, v.homeDrawAge ?? (selected.depletedAge || null)),
       // The shown room that never spends the home: undefined without a home or under guardrails, null when no cut keeps it.
@@ -75,6 +79,7 @@ import { stateContextFor } from './state-context.js';
       spending: state.spending,
       shareBase,
       tiers: (state.spendingTiers || []).length > 0,
+      returnRate: state.returnRate,
       scenarioText,
       retiring: state.singlePerson || state.retireAgeA === state.retireAgeB
         ? `Retiring at ${state.retireAgeA}`
@@ -106,25 +111,27 @@ import { stateContextFor } from './state-context.js';
     const onHome = v.homeDrawAge !== null && (!v.depletedAge || v.homeDrawAge < v.depletedAge);
     const free = v.locked === null ? '' : 'available ';
     const byHome = onHome ? `, but only by spending your home's value: your ${free}savings run out at ${scaledAgeText(v.scale, v.homeDrawAge)}` : '';
+    // Follows the sentence that says when the savings run out.
+    const working = v.whileWorking ? " That is while you are still working: what comes in doesn't cover what goes out." : '';
     let text;
     // When history alone set the word, the sentence says the margin is the average market's, and how often history ran out.
     const market = v.byHistory ? ' in an average market' : '';
     if (v.guardrails) {
-      text = `${retiring}, your money lasts through ${end}${market}${byHome}. ` +
+      text = `${retiring}, your money lasts through ${end}${market}${byHome}.${working} ` +
         (v.cutPct === 0 ? 'Guardrails never cut your spending.' : `Guardrails cut your spending by up to <b>${v.cutPct}%</b> in the worst year.`);
     } else if (v.depletedAge) {
       // The plan runs through the end age, so running out at it is running out during its last year, not making it.
       const runsOut = v.depletedAge + v.scale.shift === v.scale.end
         ? `runs out during the plan's last year, ${end}`
         : `runs out at ${scaledAgeText(v.scale, v.depletedAge)}`;
-      const spent = onHome ? `your ${free}savings run out at ${scaledAgeText(v.scale, v.homeDrawAge)}. Then your home pays, and your money ${runsOut}` : `your ${free}money ${runsOut}`;
+      const spent = onHome ? `your ${free}savings run out at ${scaledAgeText(v.scale, v.homeDrawAge)}.${working} Then your home pays, and your money ${runsOut}.` : `your ${free}money ${runsOut}.${working}`;
       text = v.unfixable
-        ? `${retiring}, ${spent}. Cutting household spending alone can't fix this.`
-        : `${retiring}, ${spent}. You would need to spend about ${room(`${compact(-v.shown)} less a year`)} (today's dollars) to make it through ${end}${homeCut(v, onHome)}.`;
+        ? `${retiring}, ${spent} Cutting household spending alone can't fix this.`
+        : `${retiring}, ${spent} You would need to spend about ${room(`${compact(-v.shown)} less a year`)} (today's dollars) to make it through ${end}${homeCut(v, onHome)}.`;
     } else if (v.shown > 0) {
-      text = `${retiring}, your money lasts through ${end}${market}${byHome}. You could spend ${room(`${v.atCap ? 'more than' : 'about'} ${compact(v.shown)} more a year`)} (today's dollars)${v.withoutHome > 0 && v.withoutHome !== v.shown ? '' : ' and still make it'}${homeCut(v, onHome)}.`;
+      text = `${retiring}, your money lasts through ${end}${market}${byHome}.${working} You could spend ${room(`${v.atCap ? 'more than' : 'about'} ${compact(v.shown)} more a year`)} (today's dollars)${v.withoutHome > 0 && v.withoutHome !== v.shown ? '' : ' and still make it'}${homeCut(v, onHome)}.`;
     } else {
-      text = `${retiring}, your money lasts through ${end}${market}${byHome}${onHome ? '. There is' : ', with'} no room to spend more${homeCut(v, onHome)}.`;
+      text = `${retiring}, your money lasts through ${end}${market}${byHome}${onHome ? `.${working} There is` : ', with'} no room to spend more${homeCut(v, onHome)}.`;
     }
     if (v.locked !== null)
       text += ` <span class="verdict-locked"><b>${compact(v.locked.amount)}</b> (today's dollars) is still ${v.locked.until === null ? 'in a LIF then, which can pay only up to its yearly maximum' : `locked in then, until ${v.locked.until}. Starting the LIF earlier may close the gap`}.</span>`;
@@ -141,11 +148,13 @@ import { stateContextFor } from './state-context.js';
     document.getElementById('planVerdictText').innerHTML = text;
     paintVerdictGauge();
     paintVerdictStatusBar();
-    document.getElementById('planVerdictHist').innerHTML = v.scenarioText !== null
-      ? `Inside the scenario: ${v.scenarioText}.`
-      : verdictHistRate === null
-        ? ''
-        : `Held up in ${successPercent(verdictHistRate)}% of ${verdictHistTotal} past starting years (${verdictHistSpan}) · <button type="button" class="link-btn" data-verdict-action="bad-years">see the bad ones</button>`;
+    let hist = '';
+    if (v.scenarioText !== null) hist = `Inside the scenario: ${v.scenarioText}.`;
+    else if (verdictHistRate !== null) {
+      const line = historyLine({ failed: verdictHistFailed, total: verdictHistTotal, span: verdictHistSpan, word: v.word, returnRate: v.returnRate });
+      hist = `${line.text} · <button type="button" class="link-btn" data-verdict-action="bad-years">${line.link}</button>`;
+    }
+    document.getElementById('planVerdictHist').innerHTML = hist;
   }
 
   // Builds (or removes) #planVerdictGauge: a bar from $0 to 1.15 times the most the plan supports, green to 90% of it (or to the
@@ -190,7 +199,8 @@ import { stateContextFor } from './state-context.js';
     if (gauge) gauge.hidden = !(gaugePinned || gaugeHover);
   }
 
-  // The status bar's text from the verdict: the word, the room (or when it runs out, or the guardrail cut), the historical share.
+  // The status bar's text from the verdict: the word, the room (or when it runs out, or the guardrail cut), the historical share
+  // (left out when the history line has to explain it: shortButHeldUp).
   function statusBarText(v) {
     const parts = [v.byHistory ? `${WORDS[v.word]} (history)` : WORDS[v.word]];
     if (v.depletedAge) parts.push(`runs out at ${scaledAgeText(v.scale, v.depletedAge)}`);
@@ -199,7 +209,7 @@ import { stateContextFor } from './state-context.js';
     else parts.push('no room to spare');
     if (v.homeDrawAge !== null && !v.depletedAge) parts.push(`spends the home from ${scaledAgeText(v.scale, v.homeDrawAge)}`);
     if (v.debtLeft > 0) parts.push('debt left at end');
-    if (verdictHistRate !== null && v.scenarioText === null) parts.push(`${successPercent(verdictHistRate)}% historical`);
+    if (verdictHistRate !== null && v.scenarioText === null && !shortButHeldUp(v.word, verdictHistRate)) parts.push(`${successPercent(verdictHistRate)}% historical`);
     return parts.join(' · ');
   }
 
